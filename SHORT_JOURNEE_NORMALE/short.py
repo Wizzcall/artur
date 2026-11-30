@@ -5,15 +5,12 @@ SHORT GTA 6 — « J'AI ESSAYÉ DE VIVRE NORMALEMENT À VICE CITY »
 Uniquement des clips GTA 6 déjà existants du créateur :
   --long : GTA6_VIDEO_FINALE_SANS_VOIX.mp4 (vue aérienne, clips officiels Jason / Lucia / Raul…)
   --dyn  : short_dynamique.mp4           (gameplay : Jason chez lui, évier, porte)
-  --wide : gta6_1_day_left_16x9.mp4      (gameplay : hydroglisseur, jet-ski, terrasse, course,
-                                           explosion — on n'en prend que le panneau central,
-                                           à droite du compte à rebours incrusté)
 Voix off : Kokoro (voix ff_siwis, voix de travail) — remplaçable par la voix du créateur
 (mêmes noms de fichiers l1.wav … l6.wav dans --tts). Musique et bruitages : 100 % synthétisés
 ici (aucun droit d'auteur).
 
 USAGE
-  python short.py --long … --dyn … --wide … --tts dossier_voix [--out fichier.mp4]
+  python short.py --long … --dyn … --tts dossier_voix [--out fichier.mp4]
 """
 
 import argparse, os, subprocess, tempfile, wave
@@ -38,31 +35,31 @@ SHOTS = [
     (0.00,  2.30, "long", 174.40, 1.0, ("full", 0.70), "push"),     # Leonida vue du ciel
     (2.30,  4.80, "dyn",  20.80,  1.0, ("dyn", 1.0, .5, .5), None),   # Jason se retourne, prêt à sortir
     # SCÈNE 2 — TOUT VA BIEN
-    (4.80,  6.10, "wide", 0.30,   1.0, ("wide", 136), None),          # hydroglisseur dans le marais
-    (6.10,  7.30, "long", 363.00, 1.0, ("full", 0.62), "push"),      # Jason & Lucia, la voiture, les palmiers
-    (7.30,  8.80, "wide", 18.00,  1.0, ("wide", 160), None),          # déjeuner en terrasse
-    (8.80, 10.20, "wide", 28.00,  1.0, ("wide", 200), None),          # en voiture, tranquille
+    (4.80,  6.10, "long", 87.00,  1.0, ("full", 0.45), "push"),      # Jason & Lucia, palmiers au couchant
+    (6.10,  7.30, "long", 363.00, 1.0, ("full", 0.62), "push"),      # la voiture, les palmiers
+    (7.30,  8.80, "long", 182.40, 1.0, ("full", 0.50), "push"),      # balade en bateau, Vice City
+    (8.80, 10.20, "long", 184.70, 1.0, ("full", 0.50), "push"),      # la Cheetah, tranquille
     # SCÈNE 3 — PREMIÈRE ERREUR
     (10.20, 10.50, "freeze", 0,   0,   None, "scratch"),              # arrêt sur image (scratch)
     (10.50, 13.40, "long", 306.40, 1.0, ("full", 0.58), "oops"),      # Jason braque la supérette
     (13.40, 15.00, "long", 225.00, 1.0, ("full", 0.62), None),        # Lucia, arme à la portière
-    (15.00, 16.00, "wide", 5.00,  1.0, ("wide", 100), None),          # Vice City de nuit
-    (16.00, 17.00, "wide", 6.00,  0.9, ("wide", 136), None),          # la rue s'agite
+    (15.00, 16.00, "long", 279.40, 1.0, ("full", 0.50), "push"),      # Vice City de nuit, Lucia au cocktail
+    (16.00, 17.00, "long", 186.30, 1.0, ("full", 0.50), "push"),      # la boîte de nuit
     # SCÈNE 4 — ÇA DÉGÉNÈRE (coupes de plus en plus rapides)
-    (17.00, 18.30, "wide", 24.30, 1.0, ("wide", 200), "shake"),       # poursuite sur le circuit
+    (17.00, 18.30, "long", 231.10, 1.0, ("full", 0.55), "shake"),     # braquage de la station-service
     (18.30, 19.30, "long", 311.40, 1.0, ("card", 0.50), "shake"),     # Raul ouvre le feu
-    (19.30, 20.20, "wide", 12.00, 1.0, ("wide", 136), None),          # rue de nuit
+    (19.30, 20.20, "long", 102.30, 1.0, ("full", 0.50), "push"),      # le regard de Jason
     (20.20, 21.10, "long", 286.40, 1.0, ("full", 0.50), "push"),      # les bikers débarquent
-    (21.10, 22.00, "long", 312.40, 1.0, ("card", 0.50), "shake"),     # Raul, encore
-    (22.00, 22.70, "long", 328.00, 1.0, ("card", 0.55), None),        # la boîte de nuit
-    (22.70, 23.50, "long", 161.80, 1.0, ("full", 0.66), "push"),      # Jason sort l'arme
-    (23.50, 24.30, "long", 408.00, 1.0, ("card", 0.50), None),        # Dre'Quan
-    (24.30, 25.60, "long", 313.30, 1.0, ("card", 0.50), "shake"),     # Raul dans la fumée
+    (21.10, 21.90, "long", 328.00, 1.0, ("card", 0.55), "shake"),     # la boîte de nuit dégénère
+    (21.90, 22.70, "long", 161.80, 1.0, ("full", 0.66), "push"),      # Jason sort l'arme
+    (22.70, 23.50, "long", 408.00, 1.0, ("card", 0.50), None),        # Dre'Quan
+    (23.50, 24.40, "long", 451.70, 1.0, ("full", 0.50), "shake"),     # le duo, armes au poing
+    (24.40, 25.60, "long", 205.80, 1.0, ("full", 0.50), "shake"),     # Lucia & Jason, ça chauffe
     # SCÈNE 5 — LE CHAOS FINAL
-    (25.60, 26.70, "wide", 30.50, 0.7, ("wide", 200), "shake"),       # la course part en vrille
+    (25.60, 26.70, "long", 312.40, 1.0, ("card", 0.50), "shake"),     # fusillade dans la rue
     (26.70, 28.60, "long", 309.30, 0.7, ("full", 0.78), "push"),      # « JE NE SORS PLUS… »
-    (28.60, 29.40, "wide", 4.00,  0.5, ("wide", 136), "shake"),       # boule de feu
-    (29.40, 33.60, "wide", 16.10, 0.43, ("wide", 136), "boom"),       # la voiture explose et vole
+    (28.60, 29.40, "long", 313.50, 0.6, ("card", 0.50), "shake"),     # Raul épaule
+    (29.40, 33.60, "long", 314.00, 0.25, ("card", 0.50), "boom"),     # rafale dans la fumée, ralenti
     # SCÈNE 6 — LA CHUTE
     (33.60, END,   "dyn",  1.00,  1.0, ("dyn", 1.25, .42, .40), "push"),  # retour à la maison : l'évier
 ]
@@ -382,7 +379,12 @@ def sfx():
     # aspiration avant l'explosion
     n = int(0.8 * SR); tn = np.arange(n) / SR
     add(s, BOOM_AT - 0.8, hp_fast(rng.normal(0, 1, n), 1500) * (tn / tn[-1]) ** 3, 0.3)
-    # EXPLOSION : coup de sub + grondement + débris + acouphène
+    # rafale de Raul au ralenti (coups graves espacés)
+    for kk in range(7):
+        n = int(0.6 * SR); tn = np.arange(n) / SR
+        g = lp_fast(rng.normal(0, 1, n), 2500) * np.exp(-tn / 0.08) + np.sin(2 * np.pi * 55 * tn) * np.exp(-tn / 0.25)
+        add(s, BOOM_AT + 0.25 + kk * 0.55, g, 0.45)
+    # IMPACT : coup de sub + grondement + débris + acouphène
     n = int(4.0 * SR); tn = np.arange(n) / SR
     sub = np.sin(2 * np.pi * np.cumsum(38 + 60 * np.exp(-tn / 0.15)) / SR) * np.exp(-tn / 0.9)
     rum = lp_fast(rng.normal(0, 1, n), 600, 2) * np.exp(-tn / 1.2) * 3
@@ -536,7 +538,7 @@ def build(args):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--long", required=True); ap.add_argument("--dyn", required=True)
-    ap.add_argument("--wide", required=True); ap.add_argument("--tts", required=True)
+    ap.add_argument("--wide", default=None); ap.add_argument("--tts", required=True)
     ap.add_argument("--out", default=OUT)
     a = ap.parse_args()
     for s in build(a):
