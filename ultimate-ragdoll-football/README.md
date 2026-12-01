@@ -1,4 +1,4 @@
-# ULTIMATE RAGDOLL FOOTBALL — V8 (finition)
+# ULTIMATE RAGDOLL FOOTBALL — V9 (fautes, gardiens, mode Arbitre)
 
 Jeu de football multijoueur Roblox (Luau).
 - **Étape 1** : terrain, deux équipes, ballon physique, sprint/endurance, tir chargé, passe assistée,
@@ -7,7 +7,7 @@ Jeu de football multijoueur Roblox (Luau).
   ballon qui renverse, têtes, reprises de volée, célébrations physiques.
 - **Étape 3** : 10 attributs à répartir (budget commun), fiche joueur complète, note de match /10,
   XP et 100 niveaux, homme du match, historique, sauvegarde DataStore avec verrou de session.
-- **Étape 4** : 10 modes (Match rapide, 1v1, 2v2, 4v4, 5v5, Classé, Pro League, Tirs au but, Entraînement,
+- **Étape 4** : 10 modes, 11 avec le mode Arbitre (Match rapide, 1v1, 2v2, 4v4, 5v5, Classé, Pro League, Tirs au but, Entraînement,
   Free Play), matchmaking entre serveurs (MemoryStore + serveurs réservés), cote Elo, prolongation,
   tirs au but, forfait, terrain adapté à chaque mode.
 - **Étape 5** : 17 rangs compétitifs (Bronze III → Légende), saisons automatiques de 8 semaines avec
@@ -22,6 +22,9 @@ Jeu de football multijoueur Roblox (Luau).
   ambiance sonore, jeu de lumières sur les buts, réglage de qualité des effets.
 - **Finition** : tests automatisés de la logique (Luau réel), tutoriel des nouveaux joueurs, optimisations
   mobile, corrections, kit de publication (icône, vignette, descriptions, bande-annonce, plan YouTube).
+- **Fautes, gardiens, mode Arbitre** : 5 fautes détectées par le serveur (tacle irrégulier, charge, main,
+  hors-jeu, obstruction du gardien), cartons et expulsions, coups francs, penalties, sorties de but ;
+  rôle de gardien (prise en main, relance, plongeon renforcé) ; 11ᵉ mode « Arbitre » avec un arbitre joueur.
 
 > **Pour installer le jeu dans Studio : `dist/UltimateRagdollFootball.zip`** → voir `INSTALLATION.md`.
 > Le fichier `UltimateRagdollFootball.rbxlx` s'ouvre directement avec *Fichier → Ouvrir depuis un fichier*.
@@ -270,7 +273,7 @@ max selon la qualité, animé en un seul appel `BulkMoveTo` à 15 images/s ; ola
 
 ## 5 septies. Finition
 
-**Tests automatisés** (`tests/run_tests.luau`, 37 tests) : exécutés avec un vrai moteur Luau sur les VRAIS
+**Tests automatisés** (`tests/run_tests.luau`, 46 tests) : exécutés avec un vrai moteur Luau sur les VRAIS
 modules de `src/` (seules les classes Roblox sont simulées) : attributs, courbe d'XP, rangs, saisons et passage
 de saison, récompenses de niveau, tenues, paramètres, boutique et sélection du jour, cohérence modes / stades /
 météos / terrains. Vérifiés par mutation (un bug introduit volontairement fait bien échouer les tests).
@@ -286,6 +289,34 @@ manette / tactile, +150 crédits une seule fois (pas si passé), uniquement pour
 protégée contre la reprise par les scripts de caméra Roblox.
 
 **Publication** : voir `publication/PUBLICATION.md`.
+
+## 5 octies. Fautes, gardiens et mode Arbitre
+
+| # | Faute | Détectée quand… | Carton | Reprise |
+|---|---|---|---|---|
+| 1 | Tacle irrégulier | tacle dans le dos (regard de la victime aligné avec le tacle), ou contact sans jouer le ballon (ballon à plus de 7 studs) | jaune si par derrière | coup franc / penalty dans la surface |
+| 2 | Charge irrégulière | choc à pleine course, l'attaquant 1,6× plus rapide, la victime à plus de 8 studs du ballon | — | coup franc / penalty |
+| 3 | Main | le ballon touche un bras ou une main au-dessus du sol (le gardien dans sa surface est autorisé) | rouge si elle empêche un but | coup franc / penalty |
+| 4 | Hors-jeu | un coéquipier reçoit le ballon en étant devant le ballon et l'avant-dernier défenseur (5v5, Pro League, Arbitre) | — | coup franc (jamais penalty) |
+| 5 | Obstruction du gardien | tacle ou charge sur le gardien dans sa surface | jaune | coup franc |
+
+Cumul : 3ᵉ faute du match = jaune ; 2 jaunes = rouge = **exclu jusqu'à la fin du match** (même en matchmaking).
+Coup franc : adversaires repoussés à 10 studs, l'équipe qui tire joue seule le ballon jusqu'à la première frappe (6 s max).
+Penalty : tireur = victime, gardien désigné dans le but ; raté → sortie de but. Le chrono est arrêté pendant les reprises.
+Note du match : −0,2 par faute, −0,5 par jaune, −1,5 par rouge ; fautes et cartons sauvegardés en carrière.
+
+**Politique par mode** : arbitrage automatique (Match rapide, 1v1 à 5v5, Classé, Pro League), pas de fautes
+(Entraînement, Free Play, Tirs au but), arbitre joueur (mode Arbitre).
+
+**Gardien** (un par équipe, touche G, sinon désigné à partir de 3 joueurs : meilleurs Réflexes) : tenue verte
+(AZUR) / jaune (VOLCAN) + gants ; dans sa surface : prise en main (si le tir fait moins de 95 studs/s, et pas sur
+une passe d'un coéquipier : règle de la passe en retrait), 6 s ballon en main puis PASSE = relance, TIR = dégagement
++15 %, plongeon +20 % de vitesse, +40 % de portée, récupération −20 %, main autorisée.
+
+**Mode Arbitre** (3 contre 3 + 1 arbitre, 5 min, hors-jeu) : l'arbitre, en noir, traverse joueurs et ballon
+(groupes de collision), siffle les 5 fautes (touches 1-5, X) avec le carton de son choix, et reçoit les fautes
+détectées par le serveur à VALIDER ou IGNORER. Matchmaking : case « Je veux arbitrer », sinon le joueur de plus
+haut niveau. Sans arbitre, l'arbitrage automatique prend le relais. L'arbitre gagne 80 XP par match.
 
 ## 6. Sécurité (serveur autoritaire)
 - Ballon **toujours** possédé par le serveur (`SetNetworkOwner(nil)`) : un client ne peut pas le déplacer.
@@ -310,6 +341,10 @@ protégée contre la reprise par les scripts de caméra Roblox.
 - `SaveSettings` : types et bornes revalidés.
 - `DebugEnvironment` : ignoré par le serveur hors de Studio (`RunService:IsStudio()`).
 - `CompleteTutorial` : récompense accordée une seule fois par profil, jamais si le tutoriel est passé.
+- `RefereeCall` : accepté uniquement de l'arbitre désigné, faute et carton en liste blanche, pendant le jeu ;
+  la reprise (coup franc / penalty) et sa position sont calculées par le serveur.
+- `RequestRole` / `BecomeReferee` : un gardien par équipe, un arbitre uniquement en mode Arbitre et si la place est libre.
+- Fautes : toutes détectées par le serveur avec ses propres positions ; le client ne peut ni provoquer ni annuler une faute.
 - `SetSprint` : booléen uniquement ; l'endurance est calculée et décomptée côté serveur.
 - Buts, scores, chrono, buteur/passeur, stats : exclusivement serveur.
 - Données malformées répétées → expulsion (25 infractions). Les échecs de distance (lag) ne sont jamais sanctionnés.

@@ -43,7 +43,9 @@ puis passer en **Public**.
 ⚽ ULTIMATE RAGDOLL FOOTBALL — le foot où chaque tacle envoie valser !
 
 🔥 Physique ragdoll : tacles glissés, plongeons, têtes, reprises de volée, chocs à pleine course
-🏆 10 modes : Match rapide, 1v1, 2v2, 4v4, 5v5, Classé (Elo), Pro League, Tirs au but, Entraînement, Free Play
+🏆 11 modes : Match rapide, 1v1, 2v2, 4v4, 5v5, Classé (Elo), Pro League, Tirs au but, Mode Arbitre, Entraînement, Free Play
+🟨 Vrai arbitrage : tacles, charges, mains, hors-jeu, cartons, coups francs, penalties — ou deviens l'ARBITRE !
+🧤 Joue gardien : arrête, attrape et relance le ballon
 📈 100 niveaux, 17 rangs (Bronze → Légende), saisons de 8 semaines avec récompenses
 🎽 Personnalise ta tenue : motifs, couleurs, chaussures néon/chrome/or, numéro, accessoires, animations
 🏟️ 5 stades + météo : pluie, orage, neige, brouillard… et un public qui réagit à chaque occasion
@@ -60,7 +62,9 @@ Commandes PC : clic gauche (maintenir) = tir · E = passe · Maj = sprint · F =
 ⚽ ULTIMATE RAGDOLL FOOTBALL — football where every tackle sends players flying!
 
 🔥 Ragdoll physics: slide tackles, dives, headers, volleys, full-speed collisions
-🏆 10 modes: Quick Match, 1v1, 2v2, 4v4, 5v5, Ranked (Elo), Pro League, Penalties, Training, Free Play
+🏆 11 modes: Quick Match, 1v1, 2v2, 4v4, 5v5, Ranked (Elo), Pro League, Penalties, Referee Mode, Training, Free Play
+🟨 Real refereeing: fouls, cards, free kicks, penalties, offside — or be the REFEREE yourself!
+🧤 Play goalkeeper: save, catch and throw the ball
 📈 100 levels, 17 ranks (Bronze → Legend), 8-week seasons with rewards
 🎽 Customize your kit: patterns, colors, neon/chrome/gold boots, number, accessories, emotes
 🏟️ 5 stadiums + weather: rain, storm, snow, fog… and a crowd that reacts to every chance
@@ -133,7 +137,7 @@ ou banque sous licence). Jamais de musique commerciale : la vidéo serait bloqu�
 ### Titres (curiosité, sans mensonge)
 1. J'ai créé le jeu de FOOT le plus CHAOTIQUE de Roblox
 2. J'ai codé un jeu de foot Roblox… et le ragdoll a tout cassé
-3. Mon jeu de foot Roblox : 10 modes, 5 stades, 1 tacle légendaire
+3. Mon jeu de foot Roblox : 11 modes, 5 stades, 1 tacle légendaire
 4. J'ai passé des semaines à créer ce jeu de foot Roblox (vous pouvez y jouer)
 5. Le foot ragdoll, mais en CLASSÉ (mon propre jeu Roblox)
 
@@ -162,7 +166,7 @@ physique ragdoll, matchmaking classé, 5 stades, météo et personnalisation.
 Le meilleur tacle filmé par un abonné passera dans la prochaine vidéo !
 ```
 
-### 10 idées de Shorts (9:16, < 30 s, hook dans la 1ʳᵉ seconde)
+### 12 idées de Shorts (9:16, < 30 s, hook dans la 1ʳᵉ seconde)
 1. Le tacle le plus violent de la semaine (ralenti + impact)
 2. « Ce gardien a plongé… dans le mauvais sens »
 3. 1 seconde de chaque stade (5 stades en 5 s)
@@ -173,6 +177,8 @@ Le meilleur tacle filmé par un abonné passera dans la prochaine vidéo !
 8. Mon tir sous la NEIGE (le ballon s'arrête net)
 9. « Le bug ragdoll le plus drôle de mon jeu »
 10. Vestiaire : je te laisse choisir ma tenue (sondage en commentaire)
+11. « Je suis l'ARBITRE : carton rouge ou pas ? » (vote en commentaire)
+12. Le gardien qui attrape une frappe à bout portant
 
 ### Hashtags
 `#Roblox #RobloxFootball #RagdollFootball #Football #GameDev #RobloxGames #Shorts`

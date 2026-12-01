@@ -143,7 +143,7 @@ local function writeQueueEntry(player, info)
 	end)
 end
 
-local function joinGlobalQueue(player, mode)
+local function joinGlobalQueue(player, mode, wantsReferee)
 	local profile = profileOf(player)
 	local info = {
 		modeId = mode.id,
@@ -153,6 +153,7 @@ local function joinGlobalQueue(player, mode)
 			mmr = profile.MMR,
 			level = profile.Level,
 			joined = os.time(),
+			wantsReferee = wantsReferee == true,
 		},
 	}
 	local ok, err = writeQueueEntry(player, info)
@@ -186,12 +187,16 @@ local function joinFreePlay(player, mode)
 	end
 end
 
-local function onQueueJoin(player, modeId)
+local function onQueueJoin(player, modeId, option)
 	if not deps.Security.allow(player, "QueueJoin", 0.5, 3) then
 		return
 	end
 	if typeof(modeId) ~= "string" or not ModeDefinitions.get(modeId) then
 		deps.Security.flag(player, "QueueJoin: mode invalide")
+		return
+	end
+	if option ~= nil and option ~= "Referee" then
+		deps.Security.flag(player, "QueueJoin: option invalide")
 		return
 	end
 	local mode = ModeDefinitions.get(modeId)
@@ -224,7 +229,7 @@ local function onQueueJoin(player, modeId)
 	elseif mode.queue == "Open" then
 		joinFreePlay(player, mode)
 	else
-		joinGlobalQueue(player, mode)
+		joinGlobalQueue(player, mode, option == "Referee" and mode.referee == true)
 	end
 end
 
@@ -246,8 +251,27 @@ local function acquireLock()
 end
 
 local function createMatch(mode, entries)
+	-- Mode Arbitre : un joueur arbitre (volontaire en priorité, sinon le plus haut niveau)
+	local refereeEntry = nil
+	if mode.referee then
+		local function isBetterReferee(candidate, current)
+			local candidateWants, currentWants = candidate.wantsReferee == true, current.wantsReferee == true
+			if candidateWants ~= currentWants then
+				return candidateWants
+			end
+			return (candidate.level or 1) > (current.level or 1)
+		end
+		local refereeIndex = 1
+		for index, entry in entries do
+			if isBetterReferee(entry.value, entries[refereeIndex].value) then
+				refereeIndex = index
+			end
+		end
+		refereeEntry = table.remove(entries, refereeIndex)
+	end
+
 	-- Composition des équipes
-	local teams = { Home = {}, Away = {} }
+	local teams = { Home = {}, Away = {}, Referee = refereeEntry and { refereeEntry.value.userId } or nil }
 	if mode.ranked then
 		table.sort(entries, function(a, b)
 			return a.value.mmr > b.value.mmr
@@ -264,8 +288,11 @@ local function createMatch(mode, entries)
 		end
 	end
 
-	-- Retire les joueurs de la file
+	-- Retire les joueurs de la file (arbitre compris)
 	local queue = getQueue(mode.id)
+	if refereeEntry then
+		table.insert(entries, refereeEntry)
+	end
 	for _, entry in entries do
 		pcall(function()
 			queue:RemoveAsync(entry.key)
@@ -297,7 +324,7 @@ local function formMatches(mode)
 			table.insert(entries, { key = item.key, value = item.value })
 		end
 	end
-	local needed = mode.teamSize * 2
+	local needed = mode.teamSize * 2 + (mode.referee and 1 or 0)
 	local now = os.time()
 	local i = 1
 	while i + needed - 1 <= #entries do

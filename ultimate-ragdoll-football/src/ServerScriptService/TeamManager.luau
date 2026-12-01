@@ -131,6 +131,12 @@ function TeamManager.assign(player)
 		return nil
 	end
 	local teamKey = fixedTeams and fixedTeams[player.UserId]
+	if teamKey == "Referee" then
+		-- Arbitre désigné par le matchmaking : sur le terrain, mais sans équipe
+		TeamManager.unassign(player)
+		player:SetAttribute("Role", "Referee")
+		return nil
+	end
 	if not teamKey and soloTeam then
 		teamKey = "Home"
 	end

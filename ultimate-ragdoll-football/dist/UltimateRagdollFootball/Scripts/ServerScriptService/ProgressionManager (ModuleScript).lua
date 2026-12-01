@@ -83,7 +83,11 @@ local function refreshNameplate(player)
 	gui.Title.TextColor3 = Color3.fromRGB(255, 210, 90)
 	gui.PlayerName.Text = player.DisplayName
 	gui.PlayerName.TextColor3 = nameplate.color
-	gui.Info.Text = string.format("Niv. %d  ·  %s", data and data.Level or 1, rank.name)
+	local role = player:GetAttribute("Role")
+	local prefix = role == "Goalkeeper" and "GARDIEN  ·  " or role == "Referee" and "ARBITRE  ·  " or ""
+	local yellows = player:GetAttribute("Yellows") or 0
+	local cards = yellows > 0 and string.rep("🟨", yellows) .. "  " or ""
+	gui.Info.Text = string.format("%s%sNiv. %d  ·  %s", cards, prefix, data and data.Level or 1, rank.name)
 	gui.Info.TextColor3 = rank.color
 end
 
@@ -130,6 +134,12 @@ function ProgressionManager.init(dependencies)
 	local function onPlayer(player)
 		player.CharacterAdded:Connect(function(character)
 			character:WaitForChild("Head", 10)
+			refreshNameplate(player)
+		end)
+		player:GetAttributeChangedSignal("Role"):Connect(function()
+			refreshNameplate(player)
+		end)
+		player:GetAttributeChangedSignal("Yellows"):Connect(function()
 			refreshNameplate(player)
 		end)
 		if player.Character then

@@ -233,6 +233,9 @@ Config.Progression = {
 		Tackle = 0.25,
 		Shot = 0.05,
 		OwnGoal = -0.8,
+		Foul = -0.2,
+		Yellow = -0.5,
+		Red = -1.5,
 		Win = 0.6,
 		Draw = 0.1,
 		Loss = -0.4,
@@ -263,6 +266,34 @@ Config.Shop = {
 		{ productId = 0, credits = 1200, name = "Sac de crédits" },
 		{ productId = 0, credits = 3000, name = "Coffre de crédits" },
 	},
+}
+
+-- Fautes et arbitrage (FoulDefinitions pour la liste des 5 fautes)
+Config.Fouls = {
+	StoppageCooldown = 1.5, -- une seule faute sifflée par arrêt de jeu
+	TackleLateDistance = 7, -- tacle qui touche un adversaire à plus de 7 studs du ballon = sans le ballon
+	TackleBehindDot = 0.45, -- tacle dans le dos : direction du tacle alignée avec le regard de la victime
+	ChargeMinSpeedRatio = 1.6, -- l'attaquant arrive au moins 1,6× plus vite que la victime
+	ChargeBallDistance = 8, -- la victime n'a pas le ballon à moins de 8 studs
+	HandballMinHeight = 1.6, -- ballon au-dessus du sol (centre) : on ignore les rebonds au ras du sol
+	FreeKickWallDistance = 10, -- adversaires repoussés à 10 studs du ballon
+	FreeKickWhitelistTime = 6, -- l'équipe qui tire le coup franc a seule le droit de toucher le ballon
+	SetPieceCountdown = 2,
+	SuggestionLifetime = 15, -- mode Arbitre : durée de vie d'une faute proposée
+	RefereeXP = 80, -- XP de l'arbitre en fin de match
+	SendOffOnRed = true, -- carton rouge = exclu jusqu'à la fin du match
+}
+
+-- Gardiens de but
+Config.Goalkeeper = {
+	AutoAssignMinTeamSize = 3, -- un gardien est désigné automatiquement à partir de 3 joueurs
+	CatchRadius = 3.6, -- distance HumanoidRootPart → ballon pour l'attraper debout
+	CatchMaxSpeed = 95, -- au-delà, le ballon est seulement repoussé (frappe trop puissante)
+	HoldMax = 6, -- secondes maximum ballon en main
+	PuntBoost = 1.15, -- dégagement à la main / au pied plus puissant
+	DiveSpeedMultiplier = 1.2,
+	DiveReachMultiplier = 1.4,
+	DiveCooldownMultiplier = 0.8,
 }
 
 -- Tutoriel des nouveaux joueurs

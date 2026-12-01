@@ -30,8 +30,11 @@ local STAT_KEYS = {
 	Tacles = "Tackles",
 	Tirs = "Shots",
 	CSC = "OwnGoals",
+	Fautes = "Fouls",
+	Jaunes = "Yellows",
+	Rouges = "Reds",
 }
-local COUNTERS = { "Goals", "Assists", "Saves", "Tackles", "Shots", "OwnGoals" }
+local COUNTERS = { "Goals", "Assists", "Saves", "Tackles", "Shots", "OwnGoals", "Fouls", "Yellows", "Reds" }
 local LEADERBOARD = { { "Niv.", nil }, { "Buts", "Goals" }, { "Passes D.", "Assists" }, { "Arrêts", "Saves" } }
 
 local match = {
@@ -123,6 +126,9 @@ local function computeRating(counters, result)
 		+ counters.Tackles * r.Tackle
 		+ counters.Shots * r.Shot
 		+ counters.OwnGoals * r.OwnGoal
+		+ counters.Fouls * r.Foul
+		+ counters.Yellows * r.Yellow
+		+ counters.Reds * r.Red
 		+ (r[result] or 0)
 	rating = math.clamp(rating, r.Min, r.Max)
 	return math.floor(rating * 10 + 0.5) / 10
@@ -172,6 +178,31 @@ function PlayerStats.init(dependencies)
 	end)
 	-- Un joueur qui part en plein match garde ses buts / passes / arrêts
 	DataManager.onBeforeRelease(commitPartial)
+end
+
+-- XP directe (arbitre en fin de match) ; renvoie true si un niveau est gagné
+function PlayerStats.grantXP(player, amount)
+	local leveledUp, rewards = false, {}
+	local updated = DataManager.update(player, function(data)
+		leveledUp = addXP(data, amount)
+		rewards = ProgressionDefinitions.grantLevelRewards(data)
+	end)
+	if updated then
+		refreshLeaderboard(player)
+		Remotes.MatchNotify:FireClient(player, "MatchReport", {
+			valid = true,
+			eligible = true,
+			result = "Draw",
+			rating = 0,
+			xp = amount,
+			leveledUp = leveledUp,
+			level = DataManager.getData(player).Level,
+			referee = true,
+			rewards = rewards,
+			guest = DataManager.isGuest(player),
+		})
+	end
+	return leveledUp
 end
 
 -- Ajoute 1 (ou amount) à une statistique du match en cours. Ignoré hors match.

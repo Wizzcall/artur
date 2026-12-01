@@ -36,6 +36,11 @@ local ActionManager = require(server.ActionManager)
 local AppearanceManager = require(server.AppearanceManager)
 local ShopManager = require(server.ShopManager)
 local MenuManager = require(server.MenuManager)
+local GoalkeeperManager = require(server.GoalkeeperManager)
+local RefereeManager = require(server.RefereeManager)
+
+-- Groupes de collision (l'arbitre traverse joueurs et ballon) : avant le ballon et les personnages
+RefereeManager.setupCollisionGroups()
 
 -- Groupes de sons : le volume est réglé par chaque joueur dans PARAMÈTRES (côté client)
 local SoundService = game:GetService("SoundService")
@@ -89,6 +94,7 @@ PenaltyRules.init({
 	MovementManager = MovementManager,
 	RagdollManager = RagdollManager,
 	TeamManager = TeamManager,
+	GoalkeeperManager = GoalkeeperManager,
 })
 
 -- 4. Match et matchmaking
@@ -105,7 +111,32 @@ MatchManager.init({
 	FieldBuilder = FieldBuilder,
 	StadiumManager = StadiumManager,
 	MatchmakingManager = MatchmakingManager,
+	RefereeManager = RefereeManager,
+	GoalkeeperManager = GoalkeeperManager,
 	Field = field,
+})
+
+-- Gardiens et arbitrage (lisent ReplicatedStorage.MatchState, créé par MatchManager)
+GoalkeeperManager.init({
+	Remotes = Remotes,
+	Security = SecurityManager,
+	TeamManager = TeamManager,
+	BallManager = BallManager,
+	RagdollManager = RagdollManager,
+	PlayerAttributes = PlayerAttributes,
+	PlayerStats = PlayerStats,
+})
+RunService.Heartbeat:Connect(GoalkeeperManager.step)
+RefereeManager.init({
+	Remotes = Remotes,
+	Security = SecurityManager,
+	TeamManager = TeamManager,
+	BallManager = BallManager,
+	PlayerStats = PlayerStats,
+	GoalkeeperManager = GoalkeeperManager,
+	ModeManager = ModeManager,
+	onSendOff = MenuManager.sendOff,
+	onBecomeReferee = MenuManager.enterAsReferee,
 })
 MatchmakingManager.init({
 	Remotes = Remotes,
@@ -126,10 +157,12 @@ ActionManager.init({
 	PlayerStats = PlayerStats,
 	PlayerAttributes = PlayerAttributes,
 	ProgressionManager = ProgressionManager,
+	RefereeManager = RefereeManager,
+	GoalkeeperManager = GoalkeeperManager,
 })
 RunService.Heartbeat:Connect(ActionManager.step)
 
 -- 5. Le stade est prêt : apparition des joueurs (menu principal, ou terrain sur un serveur de match)
 MenuManager.start()
 
-print(string.format("[URF] Serveur prêt — Ultimate Ragdoll Football V7 — mode : %s", mode.name))
+print(string.format("[URF] Serveur prêt — Ultimate Ragdoll Football V9 — mode : %s", mode.name))

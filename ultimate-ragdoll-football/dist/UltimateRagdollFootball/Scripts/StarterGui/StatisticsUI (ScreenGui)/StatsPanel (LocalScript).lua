@@ -483,7 +483,17 @@ end
 
 local function canEditNow()
 	local state = matchState:GetAttribute("State")
-	return state ~= "Playing" and state ~= "Kickoff" and state ~= "Overtime" and state ~= "Penalty"
+	local locked = {
+		Playing = true,
+		Kickoff = true,
+		Overtime = true,
+		Penalty = true,
+		Foul = true,
+		FreeKick = true,
+		GoalKick = true,
+		PenaltyKick = true,
+	}
+	return not locked[state]
 end
 
 function refreshAttributes()
@@ -1057,13 +1067,15 @@ local function refreshFiche()
 	local goalsPerMatch = s.Matches > 0 and s.Goals / s.Matches or 0
 	local ranked = snapshot.Ranked or {}
 	extraLine.Text = string.format(
-		"Cote classée : %d (record %d, %d matchs)   •   Tirs : %s   •   Buts / match : %.2f   •   CSC : %d",
+		"Cote %d (record %d)  •  Tirs %s  •  Buts/match %.2f  •  CSC %d  •  Fautes %d  •  🟨 %d  •  🟥 %d",
 		ranked.MMR or 1000,
 		ranked.Peak or 1000,
-		ranked.Matches or 0,
 		formatNumber(s.Shots),
 		goalsPerMatch,
-		s.OwnGoals
+		s.OwnGoals,
+		s.Fouls or 0,
+		s.Yellows or 0,
+		s.Reds or 0
 	)
 end
 
@@ -1169,7 +1181,16 @@ Remotes.MatchNotify.OnClientEvent:Connect(function(eventName, payload)
 	if typeof(payload) ~= "table" then
 		return
 	end
-	if eventName == "MatchReport" then
+	if eventName == "MatchReport" and payload.referee then
+		showReport(
+			"ARBITRAGE TERMINÉ",
+			"—",
+			"+" .. formatNumber(payload.xp or 0) .. " XP",
+			payload.leveledUp and string.format("NIVEAU %d ATTEINT !", payload.level or 0)
+				or "Merci d'avoir arbitré le match.",
+			GOLD
+		)
+	elseif eventName == "MatchReport" then
 		local resultInfo = RESULT_TEXT[payload.result] or RESULT_TEXT.Draw
 		local details
 		if not payload.valid then

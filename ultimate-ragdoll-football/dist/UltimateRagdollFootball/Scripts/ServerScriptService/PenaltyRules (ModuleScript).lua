@@ -23,7 +23,7 @@ local SHOT_CLOCK = 8
 local RESOLVE_TIME = 4
 local MAX_SUDDEN_DEATH = 10
 
-local deps -- { BallManager, MovementManager, RagdollManager, TeamManager, Remotes }
+local deps -- { BallManager, MovementManager, RagdollManager, TeamManager, GoalkeeperManager }
 local currentShooter = nil
 local kickedBy = nil
 
@@ -165,6 +165,11 @@ local function takeKick(ctx, shooterTeam, shooter, keeper, label)
 	return result
 end
 
+-- Penalty isolé sifflé pendant le match (faute dans la surface)
+function PenaltyRules.takeSingleKick(ctx, shooterTeam, shooter, keeper, label)
+	return takeKick(ctx, shooterTeam, shooter, keeper, label)
+end
+
 --[[
 	Séance complète.
 	ctx = { setAttr, notify, findGoalZone, shouldStop }
@@ -192,7 +197,9 @@ function PenaltyRules.runShootout(ctx, rounds)
 	local function shoot(teamKey, round, suddenDeath)
 		local defending = teamKey == "Home" and "Away" or "Home"
 		local shooter = nextFrom(deps.TeamManager.getPlayers(teamKey), shooterIndex, teamKey)
-		local keeper = nextFrom(deps.TeamManager.getPlayers(defending), keeperIndex, defending)
+		-- Le gardien désigné garde le but ; sinon les défenseurs se relaient
+		local keeper = (deps.GoalkeeperManager and deps.GoalkeeperManager.getKeeper(defending))
+			or nextFrom(deps.TeamManager.getPlayers(defending), keeperIndex, defending)
 		local result
 		if not shooter then
 			result = "Miss" -- équipe vide : tir perdu

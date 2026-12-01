@@ -104,6 +104,8 @@ local function formatLabel(mode)
 			or string.format("Jusqu'à %d · sans chrono", mode.maxPlayers or 16)
 	elseif mode.queue == "Public" then
 		return string.format("Jusqu'à %d contre %d · %d min", mode.teamSize, mode.teamSize, mode.duration // 60)
+	elseif mode.referee then
+		return string.format("%d contre %d + arbitre · %d min", mode.teamSize, mode.teamSize, mode.duration // 60)
 	end
 	return string.format("%d contre %d · %d min", mode.teamSize, mode.teamSize, mode.duration // 60)
 end
@@ -143,7 +145,7 @@ local panel = create("Frame", {
 	Name = "Panel",
 	AnchorPoint = Vector2.new(0.5, 0.5),
 	Position = UDim2.fromScale(0.5, 0.5),
-	Size = UDim2.fromOffset(980, 520),
+	Size = UDim2.fromOffset(980, 640),
 	BackgroundColor3 = DARK,
 	BackgroundTransparency = 0.04,
 	Visible = false,
@@ -177,12 +179,12 @@ local closeButton = button({
 
 local grid = create("Frame", {
 	Position = UDim2.fromOffset(24, 84),
-	Size = UDim2.new(1, -48, 1, -104),
+	Size = UDim2.new(1, -48, 1, -140),
 	BackgroundTransparency = 1,
 	Parent = panel,
 }, {
 	create("UIGridLayout", {
-		CellSize = UDim2.new(0.2, -10, 0.5, -10),
+		CellSize = UDim2.new(0.25, -10, 1 / 3, -10), -- 4 × 3 : 11 modes
 		CellPadding = UDim2.fromOffset(10, 10),
 		SortOrder = Enum.SortOrder.LayoutOrder,
 	}),
@@ -204,6 +206,22 @@ if isStudio then
 		end)
 	end
 end
+
+-- Case "Je veux arbitrer" (file du mode Arbitre ; dans Studio : bouton DEVENIR ARBITRE en jeu)
+local wantsToReferee = false
+local refereeToggle = button({
+	AnchorPoint = Vector2.new(0, 1),
+	Position = UDim2.new(0, 24, 1, -12),
+	Size = UDim2.fromOffset(300, 30),
+	BackgroundColor3 = CARD_LIGHT,
+	Text = "☐  Je veux arbitrer (mode Arbitre)",
+	Parent = panel,
+})
+refereeToggle.Activated:Connect(function()
+	wantsToReferee = not wantsToReferee
+	refereeToggle.Text = (wantsToReferee and "☑" or "☐") .. "  Je veux arbitrer (mode Arbitre)"
+	refereeToggle.BackgroundColor3 = wantsToReferee and Color3.fromRGB(120, 100, 20) or CARD_LIGHT
+end)
 
 local cards = {}
 for index, modeId in ModeDefinitions.Order do
@@ -270,7 +288,9 @@ for index, modeId in ModeDefinitions.Order do
 		Parent = card,
 	})
 	card.Activated:Connect(function()
-		Remotes.QueueJoin:FireServer(modeId)
+		-- Mode Arbitre : la case "Je veux arbitrer" est transmise au matchmaking
+		local option = (mode.referee and wantsToReferee) and "Referee" or nil
+		Remotes.QueueJoin:FireServer(modeId, option)
 	end)
 	cards[modeId] = { card = card, badge = badge, stroke = stroke, mode = mode }
 end

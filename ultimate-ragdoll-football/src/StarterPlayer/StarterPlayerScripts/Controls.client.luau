@@ -11,6 +11,7 @@
 	  Plongeon | Q                      | Y / Triangle| bouton PLONGEON
 	  Ragdoll  | R (réappuyer = relever)| Croix bas   | —
 	  Célébrer | C (hors temps de jeu)  | Croix haut  | bouton FÊTE (hors jeu)
+	  Gardien  | G (devenir / quitter)  | L1          | bouton GARDIEN
 	  Ballon   | T (entraînement)       | Croix droite| bouton BALLON
 
 	Le client n'envoie que des intentions (type, puissance 0-1, direction caméra).
@@ -191,6 +192,17 @@ ContextActionService:BindAction(
 	Enum.KeyCode.R,
 	Enum.KeyCode.DPadDown
 )
+
+-- G : devenir gardien / redevenir joueur de champ (le serveur vérifie qu'il n'y a qu'un gardien par équipe)
+ContextActionService:BindAction("URF_Goalkeeper", function(_, inputState)
+	if inputState == Enum.UserInputState.Begin then
+		local wantsKeeper = player:GetAttribute("Role") ~= "Goalkeeper"
+		Remotes.RequestRole:FireServer(wantsKeeper and "Goalkeeper" or "Field")
+	end
+	return Enum.ContextActionResult.Sink
+end, true, Enum.KeyCode.G, Enum.KeyCode.ButtonL1)
+ContextActionService:SetTitle("URF_Goalkeeper", "GARDIEN")
+ContextActionService:SetPosition("URF_Goalkeeper", UDim2.new(1, -335, 1, -150))
 
 -- Le bouton FÊTE n'existe que lorsque les célébrations sont autorisées
 local function refreshCelebrateBinding()

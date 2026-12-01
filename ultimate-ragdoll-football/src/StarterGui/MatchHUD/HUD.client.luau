@@ -262,6 +262,10 @@ local PHASE_TEXT = {
 	Penalty = "TIRS AU BUT",
 	Training = "ENTRAÎNEMENT · T = ballon",
 	FreePlay = "FREE PLAY · T = ballon",
+	Foul = "FAUTE",
+	FreeKick = "COUP FRANC",
+	GoalKick = "SORTIE DE BUT",
+	PenaltyKick = "PENALTY",
 }
 local FREE_STATES = { Training = true, FreePlay = true }
 
@@ -331,10 +335,15 @@ end
 local function refreshMyTeam()
 	local team = player.Team
 	local teamKey = team and team:GetAttribute("TeamKey")
-	if teamKey then
+	local role = player:GetAttribute("Role")
+	if role == "Referee" then
+		myTeamLabel.Text = "TU ES L'ARBITRE"
+		myTeamLabel.TextColor3 = Color3.fromRGB(255, 220, 90)
+	elseif teamKey then
 		local cfg = Config.Teams[teamKey]
 		local direction = cfg.AttackDirection == 1 and "→" or "←"
-		myTeamLabel.Text = string.format("TU JOUES POUR %s %s", cfg.Name, direction)
+		local post = role == "Goalkeeper" and "  ·  GARDIEN (G pour quitter)" or ""
+		myTeamLabel.Text = string.format("TU JOUES POUR %s %s%s", cfg.Name, direction, post)
 		myTeamLabel.TextColor3 = cfg.Color
 	else
 		myTeamLabel.Text = ""
@@ -411,7 +420,7 @@ local helpPanel = create("Frame", {
 	Name = "ControlsHelp",
 	AnchorPoint = Vector2.new(0, 1),
 	Position = UDim2.new(0, 16, 1, -16),
-	Size = UDim2.fromOffset(250, 258),
+	Size = UDim2.fromOffset(250, 276),
 	BackgroundColor3 = DARK,
 	BackgroundTransparency = 0.3,
 	Visible = UserInputService.KeyboardEnabled and not UserInputService.TouchEnabled,
@@ -445,6 +454,7 @@ create("TextLabel", {
 		"<b>J</b>  modes de jeu / matchmaking",
 		"<b>L</b>  classements",
 		"<b>M</b>  menu  ·  <b>V</b>  animation",
+		"<b>G</b>  devenir / quitter gardien",
 		"<b>T</b>  ballon devant soi (entraînement)",
 		"<b>H</b>  masquer cette aide",
 	}, "\n"),
@@ -497,6 +507,55 @@ end
 
 Remotes.MatchNotify.OnClientEvent:Connect(function(eventName, payload)
 	if typeof(payload) ~= "table" then
+		return
+	end
+	if eventName == "Foul" then
+		local titles = { Offside = "HORS-JEU !" }
+		local title = payload.restart == "Penalty" and "PENALTY !" or titles[payload.foul] or "FAUTE !"
+		local cardText = payload.card == "Yellow" and "  ·  🟨 CARTON JAUNE"
+			or payload.card == "Red" and "  ·  🟥 CARTON ROUGE — EXCLU"
+			or ""
+		local team = Config.Teams[payload.team]
+		local restart = payload.restart == "Penalty" and "Penalty" or "Coup franc"
+		local subtitle = string.format(
+			"%s — %s%s  ·  %s %s%s",
+			tostring(payload.name or ""),
+			tostring(payload.offender or "?"),
+			cardText,
+			restart,
+			team and team.Name or "",
+			payload.byReferee and "  (arbitre)" or ""
+		)
+		local color = payload.card == "Red" and Color3.fromRGB(200, 40, 40)
+			or payload.card == "Yellow" and Color3.fromRGB(220, 180, 30)
+			or Color3.fromRGB(90, 96, 120)
+		showBanner(title, subtitle, color, 2.4)
+		return
+	elseif eventName == "KeeperHolding" then
+		showToast(
+			string.format("BALLON EN MAIN (%d s) · PASSE = relance · TIR = dégagement", payload.seconds or 6),
+			Color3.fromRGB(120, 230, 160)
+		)
+		return
+	elseif eventName == "Keeper" then
+		local team = Config.Teams[payload.team]
+		showToast(
+			"GARDIEN " .. (team and team.Name or "") .. " : " .. tostring(payload.player or ""),
+			team and team.Color or WHITE
+		)
+		return
+	elseif eventName == "RoleResult" then
+		showToast(tostring(payload.message or ""), WHITE)
+		refreshMyTeam()
+		return
+	elseif eventName == "RefereeAssigned" then
+		showToast("ARBITRE : " .. tostring(payload.player or ""), Color3.fromRGB(255, 220, 90))
+		return
+	elseif eventName == "RefereeLeft" then
+		showToast("L'ARBITRE EST PARTI · ARBITRAGE AUTOMATIQUE", Color3.fromRGB(255, 220, 90))
+		return
+	elseif eventName == "SentOffInfo" then
+		showToast("EXCLU (carton rouge) : retour au prochain match", Color3.fromRGB(255, 90, 70))
 		return
 	end
 	if eventName == "Action" then
@@ -584,6 +643,7 @@ matchState:GetAttributeChangedSignal("PenaltyHome"):Connect(refreshPhase)
 matchState:GetAttributeChangedSignal("PenaltyAway"):Connect(refreshPhase)
 matchState:GetAttributeChangedSignal("Message"):Connect(refreshMessage)
 player:GetPropertyChangedSignal("Team"):Connect(refreshMyTeam)
+player:GetAttributeChangedSignal("Role"):Connect(refreshMyTeam)
 player:GetAttributeChangedSignal("Stamina"):Connect(refreshStamina)
 player:GetAttributeChangedSignal("ShotCharge"):Connect(refreshPower)
 

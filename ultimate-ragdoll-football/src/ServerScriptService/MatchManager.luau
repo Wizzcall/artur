@@ -23,11 +23,13 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Modules.Config)
+local FoulDefinitions = require(ReplicatedStorage.Modules.FoulDefinitions)
 
 local MatchManager = {}
 
 local deps -- { Remotes, BallManager, TeamManager, MovementManager, PlayerStats, RagdollManager,
--- RankingManager, ModeManager, PenaltyRules, FieldBuilder, MatchmakingManager, Field }
+-- RankingManager, ModeManager, PenaltyRules, FieldBuilder, StadiumManager, MatchmakingManager,
+-- RefereeManager, GoalkeeperManager, Field }
 local field
 local stateFolder
 local score = { Home = 0, Away = 0 }
@@ -115,10 +117,17 @@ local function placePlayers(kickingTeam)
 
 	for _, teamKey in { "Home", "Away" } do
 		local attackDir = Config.Teams[teamKey].AttackDirection
-		for index, player in deps.TeamManager.getPlayers(teamKey) do
+		local index = 0
+		for _, player in deps.TeamManager.getPlayers(teamKey) do
 			local character = player.Character
 			local root = character and character:FindFirstChild("HumanoidRootPart")
-			if root then
+			if root and deps.GoalkeeperManager.isKeeper(player) then
+				-- Le gardien commence dans son but
+				local position = Vector3.new(center.X - attackDir * (halfL - 3), center.Y + 3.5, center.Z)
+				character:PivotTo(CFrame.lookAt(position, position + Vector3.new(attackDir, 0, 0)))
+				root.AssemblyLinearVelocity = Vector3.zero
+			elseif root then
+				index += 1
 				local slot = KICKOFF_SLOTS[((index - 1) % #KICKOFF_SLOTS) + 1]
 				local fracX = slot.X
 				if index == 1 and teamKey ~= kickingTeam then
@@ -137,6 +146,14 @@ local function placePlayers(kickingTeam)
 			end
 		end
 	end
+
+	-- L'arbitre (mode Arbitre) sur la ligne médiane, au bord du terrain
+	local referee = deps.RefereeManager.getReferee()
+	local refereeRoot = referee and referee.Character and referee.Character:FindFirstChild("HumanoidRootPart")
+	if refereeRoot then
+		local position = Vector3.new(center.X, center.Y + 3.5, center.Z - halfW + 4)
+		referee.Character:PivotTo(CFrame.lookAt(position, center + Vector3.new(0, 3.5, 0)))
+	end
 end
 
 local function playersByTeam()
@@ -149,6 +166,7 @@ local function applyMode(mode)
 	deps.RagdollManager.recoverAll()
 	deps.MovementManager.setFrozen(false)
 	field = deps.StadiumManager.setup(mode)
+	deps.RefereeManager.setMode(mode)
 	deps.BallManager.setField(field)
 	deps.BallManager.reset()
 	deps.BallManager.setFrozen(false)
@@ -281,6 +299,8 @@ local function doKickoff(kickingTeam)
 	-- Un corps en ragdoll ne peut pas être téléporté proprement : tout le monde se relève
 	deps.RagdollManager.recoverAll()
 	deps.MovementManager.setFrozen(true)
+	deps.GoalkeeperManager.clearHold()
+	deps.GoalkeeperManager.ensureKeepers(currentMode())
 	placePlayers(kickingTeam)
 	deps.PlayerStats.markParticipants()
 	for _, teamKey in { "Home", "Away" } do
@@ -325,6 +345,9 @@ local function playUntilStoppage(stateName)
 		local zone = findGoalZone()
 		if zone then
 			return "Goal", zone
+		end
+		if deps.RefereeManager.hasPending() then
+			return "Foul", deps.RefereeManager.takePending()
 		end
 
 		local home, away = teamCount("Home"), teamCount("Away")
@@ -430,6 +453,7 @@ local function fullTime(mode, winner, extra)
 		xpMultiplier = mode.xpMultiplier,
 	})
 	deps.RankingManager.endMatch(winner)
+	deps.RefereeManager.endMatch(true)
 
 	task.wait(Config.Match.FullTimeDuration)
 	deps.TeamManager.shuffle()
@@ -459,6 +483,7 @@ end
 local function abortCurrentMatch(reason)
 	deps.PlayerStats.abortMatch()
 	deps.RankingManager.cancelMatch()
+	deps.RefereeManager.endMatch(false)
 	if reason ~= "Switch" then
 		notify("Aborted", {})
 	end
@@ -466,29 +491,190 @@ end
 
 ---------------------------------------------------------------- Règles
 
+---------------------------------------------------------------- Fautes : reprises de jeu
+
+local setPieceToken = 0
+local setPieceActive = false
+
+local function placeCharacter(player, position, lookDirection)
+	local character = player and player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if root then
+		character:PivotTo(CFrame.lookAt(position, position + lookDirection))
+		root.AssemblyLinearVelocity = Vector3.zero
+	end
+end
+
+local function nearestPlayer(players, position, exclude)
+	local best, bestDistance = nil, math.huge
+	for _, player in players do
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		if root and player ~= exclude then
+			local distance = (root.Position - position).Magnitude
+			if distance < bestDistance then
+				best, bestDistance = player, distance
+			end
+		end
+	end
+	return best
+end
+
+local function goalKickPosition(teamKey)
+	local attackDir = Config.Teams[teamKey].AttackDirection
+	local center = Config.Field.Center
+	return Vector3.new(center.X - attackDir * (Config.Field.Length / 2 - 8), center.Y, center.Z)
+end
+
+-- Coup franc / sortie de but : ballon placé, adversaires à 10 studs, l'équipe "team" joue en premier
+local function doSetPiece(kind, team, position)
+	setAttr("State", kind)
+	deps.BallManager.setKicksEnabled(false)
+	deps.RagdollManager.recoverAll()
+	deps.GoalkeeperManager.clearHold()
+	local f = Config.Field
+	local cx, cz = FoulDefinitions.clampToField(position.X, position.Z, deps.GoalkeeperManager.fieldDims())
+	local ballPosition = Vector3.new(cx, f.Center.Y + Config.Ball.Diameter / 2 + 0.3, cz)
+	deps.BallManager.reset(ballPosition)
+	deps.MovementManager.setFrozen(true)
+
+	local attackDir = Config.Teams[team].AttackDirection
+	local forward = Vector3.new(attackDir, 0, 0)
+	local wall = Config.Fouls.FreeKickWallDistance
+	for _, opponent in deps.TeamManager.getPlayers(deps.TeamManager.other(team)) do
+		local root = opponent.Character and opponent.Character:FindFirstChild("HumanoidRootPart")
+		if root then
+			local offset = Vector3.new(root.Position.X - cx, 0, root.Position.Z - cz)
+			if offset.Magnitude < wall then
+				local direction = offset.Magnitude > 0.1 and offset.Unit or forward
+				local target = Vector3.new(cx, f.Center.Y + 3.5, cz) + direction * (wall + 0.5)
+				placeCharacter(opponent, target, -direction)
+			end
+		end
+	end
+	local players = deps.TeamManager.getPlayers(team)
+	local taker = (kind == "GoalKick" and deps.GoalkeeperManager.getKeeper(team))
+		or nearestPlayer(players, ballPosition, nil)
+	if taker then
+		placeCharacter(taker, Vector3.new(cx, f.Center.Y + 3.5, cz) - forward * 4, forward)
+	end
+
+	setAttr("Message", kind == "GoalKick" and "SORTIE DE BUT" or "COUP FRANC")
+	task.wait(Config.Fouls.SetPieceCountdown)
+	setAttr("Message", "")
+
+	-- Seule l'équipe qui bénéficie de la reprise peut toucher le ballon en premier
+	local whitelist = {}
+	for _, player in players do
+		whitelist[player] = true
+	end
+	setPieceToken += 1
+	local token = setPieceToken
+	setPieceActive = true
+	deps.BallManager.setKickWhitelist(whitelist)
+	deps.MovementManager.setFrozen(false)
+	deps.BallManager.setFrozen(false)
+	deps.BallManager.setKicksEnabled(true)
+	task.delay(Config.Fouls.FreeKickWhitelistTime, function()
+		if token == setPieceToken and setPieceActive then
+			setPieceActive = false
+			deps.BallManager.setKickWhitelist(nil)
+		end
+	end)
+end
+
+-- Penalty sifflé pendant le match. Renvoie "Goal", zone | "Resume" | "Abort" | "Switch"
+local function takeFoulPenalty(decision)
+	setAttr("State", "PenaltyKick")
+	local team = decision.team
+	local defending = deps.TeamManager.other(team)
+	local victim = decision.victim
+	local shooter = (victim and victim.Parent and deps.TeamManager.getTeamKey(victim) == team) and victim
+		or nearestPlayer(deps.TeamManager.getPlayers(team), decision.position, nil)
+	if not shooter then
+		doSetPiece("GoalKick", defending, goalKickPosition(defending))
+		return "Resume"
+	end
+	local keeper = deps.GoalkeeperManager.getKeeper(defending) or deps.TeamManager.getPlayers(defending)[1]
+	local result = deps.PenaltyRules.takeSingleKick(penaltyContext(), team, shooter, keeper, "PENALTY")
+	if result == "Abort" then
+		return switchRequested() and "Switch" or "Abort"
+	end
+	if result == "Goal" then
+		local zone = findGoalZone()
+		if zone then
+			return "Goal", zone
+		end
+	end
+	doSetPiece("GoalKick", defending, goalKickPosition(defending))
+	return "Resume"
+end
+
+-- Exécute la décision de l'arbitre. Renvoie "Goal", zone | "Resume" | "Abort" | "Switch"
+local function handleFoul(decision)
+	setAttr("State", "Foul")
+	deps.BallManager.setKicksEnabled(false)
+	deps.GoalkeeperManager.clearHold()
+	playSound(Config.Sounds.Whistle)
+	task.wait(2.2) -- le temps de lire la décision (bannière)
+	if switchRequested() then
+		return "Switch"
+	end
+	if decision.kind == "Penalty" then
+		return takeFoulPenalty(decision)
+	end
+	doSetPiece("FreeKick", decision.team, decision.position)
+	return "Resume"
+end
+
+--[[
+	Joue une période (temps réglementaire ou prolongation "but en or"), fautes comprises.
+	Renvoie "Time" | "GoldenGoal" | "Switch" | "Abort" | "Forfeit", gagnant
+]]
+local function playPeriod(stateName, kickingTeam, goldenGoal)
+	local needKickoff = true
+	while timeLeft > 0 do
+		if needKickoff then
+			doKickoff(kickingTeam)
+		end
+		needKickoff = true
+		local result, extra = playUntilStoppage(stateName)
+		if result == "Goal" then
+			handleGoal(extra)
+			kickingTeam = deps.TeamManager.other(extra.ScoringTeam)
+			if goldenGoal then
+				return "GoldenGoal"
+			end
+		elseif result == "Foul" then
+			local restart, zone = handleFoul(extra)
+			if restart == "Goal" then
+				handleGoal(zone)
+				kickingTeam = deps.TeamManager.other(zone.ScoringTeam)
+				if goldenGoal then
+					return "GoldenGoal"
+				end
+			elseif restart == "Abort" or restart == "Switch" then
+				return restart
+			else
+				needKickoff = false -- le jeu reprend sur coup franc, pas d'engagement
+			end
+		elseif result == "Time" then
+			return "Time"
+		else
+			return result, extra
+		end
+	end
+	return "Time"
+end
+
 -- Renvoie "Finished" | "Switch" | "Aborted"
 local function runStandard(mode)
 	resetScore(mode.duration)
 	notify("MatchStart", { modeId = mode.id, name = mode.name })
 	deps.PlayerStats.beginMatch()
+	deps.RefereeManager.beginMatch()
 	deps.RankingManager.beginMatch(mode, playersByTeam())
 
-	local kickingTeam = math.random(2) == 1 and "Home" or "Away"
-	local outcome, forfeitWinner = "Time", nil
-
-	while timeLeft > 0 do
-		doKickoff(kickingTeam)
-		local result, extra = playUntilStoppage("Playing")
-		if result == "Goal" then
-			handleGoal(extra)
-			kickingTeam = deps.TeamManager.other(extra.ScoringTeam)
-		elseif result == "Time" then
-			break
-		else
-			outcome, forfeitWinner = result, extra
-			break
-		end
-	end
+	local outcome, forfeitWinner = playPeriod("Playing", math.random(2) == 1 and "Home" or "Away", false)
 
 	-- Prolongation : but en or
 	if outcome == "Time" and score.Home == score.Away and mode.goldenGoal then
@@ -497,11 +683,8 @@ local function runStandard(mode)
 		notify("Overtime", { duration = mode.goldenGoal })
 		task.wait(2.5)
 		timeLeft = mode.goldenGoal
-		doKickoff(math.random(2) == 1 and "Home" or "Away")
-		local result, extra = playUntilStoppage("Overtime")
-		if result == "Goal" then
-			handleGoal(extra)
-		elseif result ~= "Time" then
+		local result, extra = playPeriod("Overtime", math.random(2) == 1 and "Home" or "Away", true)
+		if result ~= "Time" and result ~= "GoldenGoal" then
 			outcome, forfeitWinner = result, extra
 		end
 	end
@@ -682,6 +865,16 @@ function MatchManager.init(dependencies)
 	elseif mode.id == "Training" then
 		deps.TeamManager.setSolo(true)
 	end
+
+	deps.RefereeManager.setMode(mode)
+
+	-- Première frappe d'un coup franc : tout le monde peut de nouveau jouer le ballon
+	deps.BallManager.onKicked(function()
+		if setPieceActive then
+			setPieceActive = false
+			deps.BallManager.setKickWhitelist(nil)
+		end
+	end)
 
 	-- Tirs : toute frappe volontaire (sauf passe) pendant le jeu
 	deps.BallManager.onKicked(function(player, _touchKind, _power, requestedKind)

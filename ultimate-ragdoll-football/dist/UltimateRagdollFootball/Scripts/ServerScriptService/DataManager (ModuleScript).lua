@@ -60,6 +60,9 @@ local TEMPLATE = {
 		RatingCount = 0,
 		BestRating = 0,
 		ManOfTheMatch = 0,
+		Fouls = 0,
+		Yellows = 0,
+		Reds = 0,
 	},
 	History = {},
 	Ranked = { -- saison en cours
@@ -373,7 +376,17 @@ local function onSaveBuild(player, attributes, buildName)
 	end
 	local matchState = ReplicatedStorage:FindFirstChild("MatchState")
 	local state = matchState and matchState:GetAttribute("State")
-	if state == "Playing" or state == "Kickoff" or state == "Overtime" or state == "Penalty" then
+	local locked = {
+		Playing = true,
+		Kickoff = true,
+		Overtime = true,
+		Penalty = true,
+		Foul = true,
+		FreeKick = true,
+		GoalKick = true,
+		PenaltyKick = true,
+	}
+	if locked[state] then
 		return reply(false, "Modifiable uniquement hors match (échauffement, but, fin de match)")
 	end
 	if os.clock() - (lastBuildChange[player] or 0) < Config.Progression.BuildChangeCooldown then

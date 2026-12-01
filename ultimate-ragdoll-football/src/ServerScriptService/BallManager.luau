@@ -76,6 +76,22 @@ local function playSound(soundId, parent)
 	end)
 end
 
+local touchedCallbacks = {} -- callback(player, kind) quand un NOUVEAU joueur touche le ballon (hors-jeu)
+local heldBy = nil -- gardien qui tient le ballon en main
+local preKickHook = nil -- function(player) avant chaque frappe (le gardien relâche le ballon)
+local handballReporter = nil -- function(player, hitPart, ballVelocity)
+
+local ARM_PARTS = {
+	LeftHand = true,
+	RightHand = true,
+	LeftLowerArm = true,
+	RightLowerArm = true,
+	LeftUpperArm = true,
+	RightUpperArm = true,
+	["Left Arm"] = true,
+	["Right Arm"] = true,
+}
+
 local function registerTouch(player, kind)
 	local now = os.clock()
 	if lastTouch and lastTouch.player == player then
@@ -90,6 +106,9 @@ local function registerTouch(player, kind)
 		time = now,
 		kind = kind or "Touch",
 	}
+	for _, callback in touchedCallbacks do
+		task.spawn(callback, player, lastTouch.kind)
+	end
 end
 
 local function createBall()
@@ -133,17 +152,25 @@ local function createBall()
 	antiGravity.ApplyAtCenterOfMass = true
 	antiGravity.Parent = part
 
+	pcall(function()
+		part.CollisionGroup = "URF_Ball" -- l'arbitre traverse le ballon (groupes créés par RefereeManager)
+	end)
 	part.Parent = folder
 	antiGravity.Force = Vector3.new(0, part.AssemblyMass * workspace.Gravity * (1 - cfg.GravityScale), 0)
 
 	part.Touched:Connect(function(hit)
 		local character = hit:FindFirstAncestorOfClass("Model")
 		local player = character and Players:GetPlayerFromCharacter(character)
-		if not player then
+		-- Arbitre et spectateurs (sans équipe) n'interagissent pas avec le ballon
+		if not player or not TeamManager.getTeamKey(player) or heldBy then
 			return
 		end
 		if kicksEnabled then
 			registerTouch(player, "Touch")
+			-- Main : le ballon touche un bras ou une main
+			if handballReporter and ARM_PARTS[hit.Name] then
+				handballReporter(player, hit, part.AssemblyLinearVelocity)
+			end
 		end
 		-- Frappe violente reçue dans le corps → le joueur est renversé
 		local knock = Config.Actions.BallKnock
@@ -192,6 +219,10 @@ local function onKickRequest(player, kind, power, aim)
 	-- 1. Débit : 8 requêtes max d'affilée, 5/s en continu
 	if not Security.allow(player, "KickBall", 5, 8) then
 		return
+	end
+	-- Le gardien qui tient le ballon le relâche pour frapper / relancer
+	if preKickHook then
+		preKickHook(player)
 	end
 	-- 2. Types et valeurs
 	if kind ~= "Shot" and kind ~= "Pass" then
@@ -425,6 +456,54 @@ function BallManager.reset(position)
 	ball.AssemblyAngularVelocity = Vector3.zero
 	ball.CFrame = CFrame.new(position or spawnPosition)
 	lastTouch, previousTouch = nil, nil
+	heldBy = nil
+end
+
+---------------------------------------------------------------- Gardien : ballon en main
+
+function BallManager.hold(player)
+	if not ball then
+		return
+	end
+	heldBy = player
+	ball.Anchored = true
+	ball.AssemblyLinearVelocity = Vector3.zero
+	ball.AssemblyAngularVelocity = Vector3.zero
+	registerTouch(player, "Catch")
+	kickWhitelist = { [player] = true }
+end
+
+function BallManager.moveHeld(cframe)
+	if ball and heldBy then
+		ball.CFrame = cframe
+	end
+end
+
+function BallManager.release(velocity)
+	if not ball or not heldBy then
+		return
+	end
+	heldBy = nil
+	kickWhitelist = nil
+	ball.Anchored = false
+	setServerOwnership()
+	ball.AssemblyLinearVelocity = velocity or Vector3.zero
+end
+
+function BallManager.getHolder()
+	return heldBy
+end
+
+function BallManager.setPreKickHook(hook)
+	preKickHook = hook
+end
+
+function BallManager.setHandballReporter(reporter)
+	handballReporter = reporter
+end
+
+function BallManager.onTouched(callback)
+	table.insert(touchedCallbacks, callback)
 end
 
 -- frozen = true : ballon immobile (coup d'envoi). false : ballon libre.

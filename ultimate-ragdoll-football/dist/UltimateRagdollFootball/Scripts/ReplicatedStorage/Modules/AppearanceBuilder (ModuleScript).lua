@@ -323,14 +323,16 @@ function AppearanceBuilder.apply(character, appearance, teamColor, playerName)
 			or contrastOn(teamColor)
 		local front = surfaceGui(torso, Enum.NormalId.Front, "Front")
 		drawPattern(front, appearance.Pattern, accent, teamColor)
-		label(front, tostring(appearance.Number), {
-			AnchorPoint = Vector2.new(1, 0),
-			Position = UDim2.fromScale(0.88, 0.16),
-			Size = UDim2.fromScale(0.26, 0.26),
-			TextColor3 = numberColor,
-			TextStrokeColor3 = contrastOn(numberColor),
-			TextStrokeTransparency = 0.4,
-		})
+		if not appearance.HideNumber then
+			label(front, tostring(appearance.Number), {
+				AnchorPoint = Vector2.new(1, 0),
+				Position = UDim2.fromScale(0.88, 0.16),
+				Size = UDim2.fromScale(0.26, 0.26),
+				TextColor3 = numberColor,
+				TextStrokeColor3 = contrastOn(numberColor),
+				TextStrokeTransparency = 0.4,
+			})
+		end
 
 		local back = surfaceGui(torso, Enum.NormalId.Back, "Back")
 		drawPattern(back, appearance.Pattern, accent, teamColor)
@@ -343,14 +345,16 @@ function AppearanceBuilder.apply(character, appearance, teamColor, playerName)
 				TextStrokeTransparency = 0.4,
 			})
 		end
-		label(back, tostring(appearance.Number), {
-			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.fromScale(0.5, 0.26),
-			Size = UDim2.fromScale(0.7, 0.6),
-			TextColor3 = numberColor,
-			TextStrokeColor3 = contrastOn(numberColor),
-			TextStrokeTransparency = 0.3,
-		})
+		if not appearance.HideNumber then
+			label(back, tostring(appearance.Number), {
+				AnchorPoint = Vector2.new(0.5, 0),
+				Position = UDim2.fromScale(0.5, 0.26),
+				Size = UDim2.fromScale(0.7, 0.6),
+				TextColor3 = numberColor,
+				TextStrokeColor3 = contrastOn(numberColor),
+				TextStrokeTransparency = 0.3,
+			})
+		end
 	end
 
 	buildAccessories(character, folder, appearance.Accessories or {}, accent)

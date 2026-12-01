@@ -197,7 +197,17 @@ function StadiumManager.init(dependencies)
 			if stadium and stadium.dynamic and state and mode and mode.duration then
 				local phase = state:GetAttribute("State")
 				local progress = 0
-				if phase == "Playing" or phase == "Goal" or phase == "Kickoff" or phase == "Overtime" then
+				local inMatch = {
+					Playing = true,
+					Goal = true,
+					Kickoff = true,
+					Overtime = true,
+					Foul = true,
+					FreeKick = true,
+					GoalKick = true,
+					PenaltyKick = true,
+				}
+				if inMatch[phase] then
 					progress = math.clamp(1 - (state:GetAttribute("TimeLeft") or mode.duration) / mode.duration, 0, 1)
 				elseif phase == "FullTime" then
 					progress = 1

@@ -100,6 +100,7 @@ for _, name in {
 	"CustomizationDefinitions",
 	"ModeDefinitions",
 	"StadiumDefinitions",
+	"FoulDefinitions",
 } do
 	modulePaths[name] = "src/ReplicatedStorage/Modules/" .. name .. ".luau"
 end
@@ -579,6 +580,86 @@ test("effet météo sur le ballon modéré (entre ×0,75 et ×1,3)", function()
 	for id, weather in Stadiums.Weathers do
 		expect(weather.drag >= 0.75 and weather.drag <= 1.3, id)
 	end
+end)
+
+---------------------------------------------------------------- Fautes, gardiens, arbitrage
+
+group("Fautes et arbitrage (FoulDefinitions)")
+local Fouls = load("FoulDefinitions")
+local FIELD = { centerX = 0, centerZ = 0, length = 220, width = 140, penaltyDepth = 36, penaltyWidth = 72 }
+test("les 5 fautes sont définies", function()
+	eq(#Fouls.Order, 5, "nombre de fautes")
+	for _, id in Fouls.Order do
+		expect(Fouls.Fouls[id] and Fouls.Fouls[id].name, id)
+	end
+	expect(not Fouls.isValidFoul("Hack"), "faute inconnue refusée")
+	expect(not Fouls.isValidCard("Blue"), "carton inconnu refusé")
+end)
+test("cartons : selon la faute", function()
+	local clean = { fouls = 0, yellows = 0 }
+	eq(Fouls.decideCard({ type = "Tackle" }, clean), "None", "tacle sans ballon")
+	eq(Fouls.decideCard({ type = "Tackle", fromBehind = true }, clean), "Yellow", "tacle par derrière")
+	eq(Fouls.decideCard({ type = "Obstruction" }, clean), "Yellow", "obstruction du gardien")
+	eq(Fouls.decideCard({ type = "Handball", preventsGoal = true }, clean), "Red", "main qui empêche un but")
+	eq(Fouls.decideCard({ type = "Charge" }, clean), "None", "charge simple")
+end)
+test("cartons : cumul (3e faute = jaune, 2 jaunes = rouge, hors-jeu exclu du cumul)", function()
+	eq(Fouls.decideCard({ type = "Charge" }, { fouls = 2, yellows = 0 }), "Yellow", "3e faute")
+	eq(Fouls.decideCard({ type = "Offside" }, { fouls = 5, yellows = 0 }), "None", "hors-jeu")
+	eq(Fouls.decideCard({ type = "Tackle", fromBehind = true }, { fouls = 1, yellows = 1 }), "Red", "2e jaune")
+	eq(Fouls.escalate("Yellow", { yellows = 1 }), "Red", "carton forcé par l'arbitre")
+	eq(Fouls.escalate("Yellow", { yellows = 0 }), "Yellow", "1er jaune")
+end)
+test("reprise : penalty dans sa propre surface, coup franc ailleurs", function()
+	-- AZUR attaque vers +X : sa surface est côté -X
+	eq(Fouls.decideRestart("Tackle", -100, 0, 1, FIELD).kind, "Penalty", "tacle AZUR dans sa surface")
+	eq(Fouls.decideRestart("Tackle", -60, 0, 1, FIELD).kind, "FreeKick", "hors de la surface")
+	eq(Fouls.decideRestart("Tackle", -100, 50, 1, FIELD).kind, "FreeKick", "à côté de la surface")
+	eq(Fouls.decideRestart("Handball", 100, 10, -1, FIELD).kind, "Penalty", "main VOLCAN dans sa surface")
+	eq(Fouls.decideRestart("Obstruction", 100, 0, 1, FIELD).kind, "FreeKick", "obstruction : toujours coup franc")
+	eq(Fouls.decideRestart("Offside", -100, 0, 1, FIELD).kind, "FreeKick", "hors-jeu : jamais penalty")
+end)
+test("position de coup franc ramenée dans le terrain", function()
+	local restart = Fouls.decideRestart("Charge", 200, 100, 1, FIELD)
+	eq(restart.x, 107, "x")
+	eq(restart.z, 68, "z")
+end)
+test("hors-jeu : avant-dernier défenseur, ballon, propre camp", function()
+	local defenders = { 80, 40, 10 } -- gardien à 80, défenseurs à 40 et 10
+	expect(Fouls.isOffsidePosition(50, 20, defenders, 110), "devant l'avant-dernier défenseur")
+	expect(not Fouls.isOffsidePosition(30, 20, defenders, 110), "derrière l'avant-dernier défenseur")
+	expect(not Fouls.isOffsidePosition(-5, -30, defenders, 110), "dans son propre camp")
+	expect(not Fouls.isOffsidePosition(50, 60, defenders, 110), "derrière le ballon")
+	expect(Fouls.isOffsidePosition(90, 20, { 80 }, 110), "un seul défenseur dépassé")
+	expect(not Fouls.isOffsidePosition(50, 20, { 80 }, 110), "un seul défenseur, pas dépassé")
+end)
+test("modes : politique de fautes valide, hors-jeu seulement pour les grandes équipes", function()
+	for _, id in Modes.Order do
+		local mode = Modes.get(id)
+		expect(mode.fouls == "Auto" or mode.fouls == "Referee" or mode.fouls == "Off", id .. " : fouls")
+		if mode.offside then
+			expect(mode.teamSize >= 3, id .. " : hors-jeu avec de petites équipes")
+		end
+		if mode.ruleset ~= "Standard" then
+			eq(mode.fouls, "Off", id .. " : pas de fautes hors match chronométré")
+		end
+	end
+end)
+test("mode Arbitre : 3 contre 3 + arbitre, arbitre humain, 6 joueurs minimum", function()
+	local referee = Modes.get("Referee")
+	expect(referee, "mode présent")
+	expect(table.find(Modes.Order, "Referee"), "dans le menu")
+	expect(referee.referee, "arbitre")
+	eq(referee.fouls, "Referee", "politique")
+	eq(referee.teamSize, 3, "taille d'équipe")
+	eq(referee.minPlayers, 6, "joueurs minimum (arbitre en plus)")
+end)
+test("réglages gardien / fautes présents et cohérents", function()
+	expect(Config.Goalkeeper.CatchMaxSpeed > 0 and Config.Goalkeeper.HoldMax > 0, "gardien")
+	expect(Config.Goalkeeper.AutoAssignMinTeamSize >= 2, "désignation automatique")
+	expect(Config.Fouls.FreeKickWallDistance >= 8, "mur à 8 studs minimum")
+	expect(Config.Progression.Rating.Red < Config.Progression.Rating.Yellow, "rouge plus pénalisant que jaune")
+	expect(Config.Progression.Rating.Foul < 0, "faute pénalisante")
 end)
 
 ---------------------------------------------------------------- Bilan

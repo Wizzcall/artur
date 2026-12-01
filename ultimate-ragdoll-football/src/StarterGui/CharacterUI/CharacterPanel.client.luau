@@ -385,7 +385,16 @@ end)
 
 ---------------------------------------------------------------- Animations (touche V)
 
-local EMOTE_BLOCKED = { Playing = true, Overtime = true, Kickoff = true, Penalty = true }
+local EMOTE_BLOCKED = {
+	Playing = true,
+	Overtime = true,
+	Kickoff = true,
+	Penalty = true,
+	Foul = true,
+	FreeKick = true,
+	GoalKick = true,
+	PenaltyKick = true,
+}
 local currentTrack = nil
 
 local function playEmote()

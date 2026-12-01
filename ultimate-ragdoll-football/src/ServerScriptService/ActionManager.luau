@@ -22,7 +22,8 @@ local Config = require(ReplicatedStorage.Modules.Config)
 
 local ActionManager = {}
 
-local deps -- { Remotes, Security, RagdollManager, BallManager, MovementManager, TeamManager, PlayerStats, PlayerAttributes }
+local deps -- { Remotes, Security, RagdollManager, BallManager, MovementManager, TeamManager, PlayerStats,
+-- PlayerAttributes, ProgressionManager, RefereeManager, GoalkeeperManager }
 
 -- Raccourci : effet d'un attribut (low à 40 points, high à 99)
 local function attr(player, id, low, high)
@@ -166,9 +167,16 @@ local function startDive(player, root, aim)
 	if not deps.MovementManager.consumeStamina(player, cfg.Stamina) then
 		return
 	end
+	-- Gardien dans sa surface : plongeon plus rapide, plus long, récupération plus courte
+	local keeper = deps.GoalkeeperManager ~= nil and deps.GoalkeeperManager.isKeeperInOwnArea(player)
+	local gk = Config.Goalkeeper
 	-- Réflexes : plongeon plus rapide, plus long, récupération plus courte
-	setCooldown(player, "Dive", cfg.Cooldown * attr(player, "Reflexes", 1.15, 0.85))
-	local diveSpeed = cfg.Speed * attr(player, "Reflexes", 0.9, 1.12)
+	setCooldown(
+		player,
+		"Dive",
+		cfg.Cooldown * attr(player, "Reflexes", 1.15, 0.85) * (keeper and gk.DiveCooldownMultiplier or 1)
+	)
+	local diveSpeed = cfg.Speed * attr(player, "Reflexes", 0.9, 1.12) * (keeper and gk.DiveSpeedMultiplier or 1)
 
 	local direction = horizontalDirection(aim, root)
 	-- Le corps tourne sur le côté pendant le plongeon (plus spectaculaire, meilleure couverture)
@@ -189,7 +197,7 @@ local function startDive(player, root, aim)
 			ballDone = false,
 			parts = collectParts(player.Character),
 			teamKey = deps.TeamManager.getTeamKey(player),
-			ballReach = cfg.BallReach * attr(player, "Reflexes", 0.85, 1.18),
+			ballReach = cfg.BallReach * attr(player, "Reflexes", 0.85, 1.18) * (keeper and gk.DiveReachMultiplier or 1),
 		}
 	end
 end
@@ -278,8 +286,53 @@ end
 
 ---------------------------------------------------------------- Détections (Heartbeat)
 
-local function knockVictim(tackler, victim, direction)
+-- Faute éventuelle d'un contact (tacle ou charge), signalée à l'arbitrage
+local function reportContactFoul(kind, offender, victim, victimRoot, direction, ballWon)
+	if not deps.RefereeManager or not victimRoot then
+		return
+	end
+	-- Obstruction : contact sur le gardien dans sa surface
+	if deps.GoalkeeperManager and deps.GoalkeeperManager.isKeeperInOwnArea(victim) then
+		deps.RefereeManager.report({
+			type = "Obstruction",
+			offender = offender,
+			victim = victim,
+			position = victimRoot.Position,
+		})
+		return
+	end
+	local ball = deps.BallManager.getBall()
+	local ballDistance = ball and (ball.Position - victimRoot.Position).Magnitude or math.huge
+	if kind == "Tackle" then
+		local facing = flat(victimRoot.CFrame.LookVector)
+		local fromBehind = facing.Magnitude > 0.1 and facing.Unit:Dot(direction) > Config.Fouls.TackleBehindDot
+		local late = not ballWon and ballDistance > Config.Fouls.TackleLateDistance
+		if fromBehind or late then
+			deps.RefereeManager.report({
+				type = "Tackle",
+				offender = offender,
+				victim = victim,
+				position = victimRoot.Position,
+				fromBehind = fromBehind,
+			})
+		end
+	elseif kind == "Charge" and ballDistance > Config.Fouls.ChargeBallDistance then
+		deps.RefereeManager.report({
+			type = "Charge",
+			offender = offender,
+			victim = victim,
+			position = victimRoot.Position,
+		})
+	end
+end
+
+local function knockVictim(tackler, victim, direction, ballWon)
 	local cfg = Config.Actions.Tackle
+	-- Analyse AVANT le ragdoll (orientation de la victime au moment du contact)
+	local _, _, victimRoot = deps.Security.getAliveCharacter(victim)
+	if victimRoot then
+		reportContactFoul("Tackle", tackler, victim, victimRoot, direction, ballWon)
+	end
 	local push = direction * cfg.VictimKnock + Vector3.new(0, cfg.VictimLift, 0)
 	-- Équilibre de la victime : se relève plus vite
 	local duration = cfg.VictimDuration * attr(victim, "Balance", 1.12, 0.82)
@@ -296,6 +349,12 @@ local function updateTackle(player, data, ball)
 		return
 	end
 
+	-- Ballon joué en premier ? (un tacle qui prend le ballon avant l'adversaire est régulier)
+	if not data.ballDone and ball and closestDistance(data.parts, ball.Position) <= cfg.BallRadius then
+		data.ballDone = true
+		deps.BallManager.applyTouch(player, data.direction * cfg.BallSpeed + Vector3.new(0, 6, 0), "Tackle")
+	end
+
 	-- Adversaires touchés par les jambes du tacleur
 	for _, other in Players:GetPlayers() do
 		if other ~= player and not data.hitVictims[other] then
@@ -304,16 +363,10 @@ local function updateTackle(player, data, ball)
 				local _, _, otherRoot = deps.Security.getAliveCharacter(other)
 				if otherRoot and closestDistance(data.parts, otherRoot.Position) <= data.hitRadius then
 					data.hitVictims[other] = true
-					knockVictim(player, other, data.direction)
+					knockVictim(player, other, data.direction, data.ballDone)
 				end
 			end
 		end
-	end
-
-	-- Ballon récupéré par le tacle
-	if not data.ballDone and ball and closestDistance(data.parts, ball.Position) <= cfg.BallRadius then
-		data.ballDone = true
-		deps.BallManager.applyTouch(player, data.direction * cfg.BallSpeed + Vector3.new(0, 6, 0), "Tackle")
 	end
 end
 
@@ -327,6 +380,11 @@ local function updateDive(player, data, ball)
 		return
 	end
 	data.ballDone = true
+
+	-- Gardien dans sa surface : il attrape le ballon si la frappe n'est pas trop puissante
+	if deps.GoalkeeperManager and deps.GoalkeeperManager.tryCatch(player) then
+		return
+	end
 
 	local attackDir = Config.Teams[data.teamKey].AttackDirection
 	local incoming = ball.AssemblyLinearVelocity
@@ -392,6 +450,13 @@ local function updateBumps()
 						-- Un joueur très stable demande un choc plus violent pour tomber
 						local threshold = cfg.MinClosingSpeed * attr(victim.player, "Balance", 0.9, 1.2)
 						if closing >= threshold then
+							-- Charge irrégulière : l'attaquant arrive bien plus vite sur un adversaire sans ballon
+							local attacker = victim == b and a or b
+							local attackerSpeed = victim == b and va:Dot(normal) or -vb:Dot(normal)
+							local victimSpeed = victim == b and -vb:Dot(normal) or va:Dot(normal)
+							if attackerSpeed >= math.max(victimSpeed, 1) * Config.Fouls.ChargeMinSpeedRatio then
+								reportContactFoul("Charge", attacker.player, victim.player, victim.root, push, false)
+							end
 							deps.RagdollManager.ragdoll(
 								victim.player,
 								push * closing * cfg.Knock + Vector3.new(0, cfg.Lift, 0),

@@ -14,6 +14,7 @@ local Config = require(ReplicatedStorage.Modules.Config)
 local CustomizationDefinitions = require(ReplicatedStorage.Modules.CustomizationDefinitions)
 local ProgressionDefinitions = require(ReplicatedStorage.Modules.ProgressionDefinitions)
 local AppearanceBuilder = require(ReplicatedStorage.Modules.AppearanceBuilder)
+local FoulDefinitions = require(ReplicatedStorage.Modules.FoulDefinitions)
 
 local AppearanceManager = {}
 
@@ -44,7 +45,31 @@ function AppearanceManager.apply(player)
 	end
 	local teamKey = deps.TeamManager.getTeamKey(player)
 	local teamColor = teamKey and Config.Teams[teamKey].Color or NEUTRAL_COLOR
-	local ok, err = pcall(AppearanceBuilder.apply, character, getAppearance(player), teamColor, player.DisplayName)
+	local appearance = getAppearance(player)
+	local displayName = player.DisplayName
+	local role = player:GetAttribute("Role")
+	if role == "Goalkeeper" and teamKey then
+		-- Gardien : couleur distincte de son équipe + gants
+		teamColor = FoulDefinitions.KeeperColors[teamKey]
+		appearance = table.clone(appearance)
+		appearance.Accessories = table.clone(appearance.Accessories or {})
+		if not table.find(appearance.Accessories, "Gloves") then
+			table.insert(appearance.Accessories, "Gloves")
+		end
+	elseif role == "Referee" then
+		-- Arbitre : tenue noire, "ARBITRE" au dos, sans numéro
+		teamColor = FoulDefinitions.RefereeColor
+		appearance = table.clone(appearance)
+		appearance.Pattern = "Collar"
+		appearance.Accent = "White"
+		appearance.Shorts = "Team"
+		appearance.Socks = "Team"
+		appearance.Accessories = {}
+		appearance.ShowName = true
+		appearance.HideNumber = true
+		displayName = "ARBITRE"
+	end
+	local ok, err = pcall(AppearanceBuilder.apply, character, appearance, teamColor, displayName)
 	if not ok then
 		warn("[AppearanceManager] Tenue non appliquée pour " .. player.Name .. " : " .. tostring(err))
 	end
@@ -87,6 +112,9 @@ function AppearanceManager.init(dependencies)
 			AppearanceManager.apply(player)
 		end)
 		player:GetPropertyChangedSignal("Team"):Connect(function()
+			AppearanceManager.apply(player)
+		end)
+		player:GetAttributeChangedSignal("Role"):Connect(function()
 			AppearanceManager.apply(player)
 		end)
 		if player.Character then

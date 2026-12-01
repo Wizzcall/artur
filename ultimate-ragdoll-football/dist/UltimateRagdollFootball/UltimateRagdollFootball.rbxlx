@@ -1,25 +1,25 @@
 <roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4">
 	<Meta name="ExplicitAutoJoints">true</Meta>
-	<Item class="Workspace" referent="RBX9430C2B5E832440EB902F4D1FAC1DD55">
+	<Item class="Workspace" referent="RBXE583B9C8F1D74802A52D243EF41B31CF">
 		<Properties>
 			<string name="Name">Workspace</string>
 		</Properties>
 	</Item>
-	<Item class="Lighting" referent="RBXB4E4C254213F4623818C1D62ED876040">
+	<Item class="Lighting" referent="RBX20281CE10AED43A5B28751901F7FE3CA">
 		<Properties>
 			<string name="Name">Lighting</string>
 			<token name="Technology">4</token>
 		</Properties>
 	</Item>
-	<Item class="ReplicatedStorage" referent="RBX1481D0FDE40F4728AD76D24288E44F0F">
+	<Item class="ReplicatedStorage" referent="RBXC8A5EAAE1DAD4D5986E92BF8088D217B">
 		<Properties>
 			<string name="Name">ReplicatedStorage</string>
 		</Properties>
-		<Item class="Folder" referent="RBX6428A2FDF4824A7F88FE4118DD0A6D51">
+		<Item class="Folder" referent="RBX0FFBB713222545929F11018DCF7BC9AE">
 			<Properties>
 				<string name="Name">Modules</string>
 			</Properties>
-			<Item class="ModuleScript" referent="RBX535BDD737D084B91B7EF718D70EAEC63">
+			<Item class="ModuleScript" referent="RBX3056C2B062574E5ABEA0EFBAAF1017A3">
 				<Properties>
 					<string name="Name">AppearanceBuilder</string>
 					<ProtectedString name="Source"><![CDATA[--[[
@@ -347,14 +347,16 @@ function AppearanceBuilder.apply(character, appearance, teamColor, playerName)
 			or contrastOn(teamColor)
 		local front = surfaceGui(torso, Enum.NormalId.Front, "Front")
 		drawPattern(front, appearance.Pattern, accent, teamColor)
-		label(front, tostring(appearance.Number), {
-			AnchorPoint = Vector2.new(1, 0),
-			Position = UDim2.fromScale(0.88, 0.16),
-			Size = UDim2.fromScale(0.26, 0.26),
-			TextColor3 = numberColor,
-			TextStrokeColor3 = contrastOn(numberColor),
-			TextStrokeTransparency = 0.4,
-		})
+		if not appearance.HideNumber then
+			label(front, tostring(appearance.Number), {
+				AnchorPoint = Vector2.new(1, 0),
+				Position = UDim2.fromScale(0.88, 0.16),
+				Size = UDim2.fromScale(0.26, 0.26),
+				TextColor3 = numberColor,
+				TextStrokeColor3 = contrastOn(numberColor),
+				TextStrokeTransparency = 0.4,
+			})
+		end
 
 		local back = surfaceGui(torso, Enum.NormalId.Back, "Back")
 		drawPattern(back, appearance.Pattern, accent, teamColor)
@@ -367,14 +369,16 @@ function AppearanceBuilder.apply(character, appearance, teamColor, playerName)
 				TextStrokeTransparency = 0.4,
 			})
 		end
-		label(back, tostring(appearance.Number), {
-			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.fromScale(0.5, 0.26),
-			Size = UDim2.fromScale(0.7, 0.6),
-			TextColor3 = numberColor,
-			TextStrokeColor3 = contrastOn(numberColor),
-			TextStrokeTransparency = 0.3,
-		})
+		if not appearance.HideNumber then
+			label(back, tostring(appearance.Number), {
+				AnchorPoint = Vector2.new(0.5, 0),
+				Position = UDim2.fromScale(0.5, 0.26),
+				Size = UDim2.fromScale(0.7, 0.6),
+				TextColor3 = numberColor,
+				TextStrokeColor3 = contrastOn(numberColor),
+				TextStrokeTransparency = 0.3,
+			})
+		end
 	end
 
 	buildAccessories(character, folder, appearance.Accessories or {}, accent)
@@ -385,7 +389,7 @@ return AppearanceBuilder
 ]]></ProtectedString>
 				</Properties>
 			</Item>
-			<Item class="ModuleScript" referent="RBXFE58F776AA5149BDAD48A5F94967E437">
+			<Item class="ModuleScript" referent="RBX955A37F772AD4EC8AD29222DFEE3E945">
 				<Properties>
 					<string name="Name">Config</string>
 					<ProtectedString name="Source"><![CDATA[--[[
@@ -623,6 +627,9 @@ Config.Progression = {
 		Tackle = 0.25,
 		Shot = 0.05,
 		OwnGoal = -0.8,
+		Foul = -0.2,
+		Yellow = -0.5,
+		Red = -1.5,
 		Win = 0.6,
 		Draw = 0.1,
 		Loss = -0.4,
@@ -655,6 +662,34 @@ Config.Shop = {
 	},
 }
 
+-- Fautes et arbitrage (FoulDefinitions pour la liste des 5 fautes)
+Config.Fouls = {
+	StoppageCooldown = 1.5, -- une seule faute sifflée par arrêt de jeu
+	TackleLateDistance = 7, -- tacle qui touche un adversaire à plus de 7 studs du ballon = sans le ballon
+	TackleBehindDot = 0.45, -- tacle dans le dos : direction du tacle alignée avec le regard de la victime
+	ChargeMinSpeedRatio = 1.6, -- l'attaquant arrive au moins 1,6× plus vite que la victime
+	ChargeBallDistance = 8, -- la victime n'a pas le ballon à moins de 8 studs
+	HandballMinHeight = 1.6, -- ballon au-dessus du sol (centre) : on ignore les rebonds au ras du sol
+	FreeKickWallDistance = 10, -- adversaires repoussés à 10 studs du ballon
+	FreeKickWhitelistTime = 6, -- l'équipe qui tire le coup franc a seule le droit de toucher le ballon
+	SetPieceCountdown = 2,
+	SuggestionLifetime = 15, -- mode Arbitre : durée de vie d'une faute proposée
+	RefereeXP = 80, -- XP de l'arbitre en fin de match
+	SendOffOnRed = true, -- carton rouge = exclu jusqu'à la fin du match
+}
+
+-- Gardiens de but
+Config.Goalkeeper = {
+	AutoAssignMinTeamSize = 3, -- un gardien est désigné automatiquement à partir de 3 joueurs
+	CatchRadius = 3.6, -- distance HumanoidRootPart → ballon pour l'attraper debout
+	CatchMaxSpeed = 95, -- au-delà, le ballon est seulement repoussé (frappe trop puissante)
+	HoldMax = 6, -- secondes maximum ballon en main
+	PuntBoost = 1.15, -- dégagement à la main / au pied plus puissant
+	DiveSpeedMultiplier = 1.2,
+	DiveReachMultiplier = 1.4,
+	DiveCooldownMultiplier = 0.8,
+}
+
 -- Tutoriel des nouveaux joueurs
 Config.Tutorial = {
 	RewardCredits = 150, -- donné une seule fois, si le tutoriel est terminé (pas s'il est passé)
@@ -678,7 +713,7 @@ return Config
 ]]></ProtectedString>
 				</Properties>
 			</Item>
-			<Item class="ModuleScript" referent="RBXE2C34E54F6D2484687959C4C0B06EA04">
+			<Item class="ModuleScript" referent="RBX425F55BC44294E9ABDA8B3CC04076DA6">
 				<Properties>
 					<string name="Name">CustomizationDefinitions</string>
 					<ProtectedString name="Source"><![CDATA[--[[
@@ -963,7 +998,177 @@ return CustomizationDefinitions
 ]]></ProtectedString>
 				</Properties>
 			</Item>
-			<Item class="ModuleScript" referent="RBXCC69862220874159A8698063238AFAE8">
+			<Item class="ModuleScript" referent="RBXECD127E5E93B459EB1A7AEE86C021549">
+				<Properties>
+					<string name="Name">FoulDefinitions</string>
+					<ProtectedString name="Source"><![CDATA[--[[
+	FoulDefinitions (ModuleScript) — ReplicatedStorage/Modules/FoulDefinitions
+	Les 5 fautes du jeu, les cartons et les reprises de jeu (serveur + client).
+	Les décisions sont des fonctions PURES (aucune dépendance Roblox) : testées automatiquement.
+
+	  1. Tackle      Tacle irrégulier      — par derrière (jaune) ou sans jouer le ballon
+	  2. Charge      Charge irrégulière    — percuter à pleine course un adversaire loin du ballon
+	  3. Handball    Main                  — ballon touché du bras / de la main (sauf gardien dans sa surface)
+	  4. Offside     Hors-jeu              — recevoir le ballon en position de hors-jeu (modes à grandes équipes)
+	  5. Obstruction Obstruction du gardien — contact sur le gardien dans sa surface
+
+	Reprises : coup franc (à l'endroit de la faute), penalty si la faute est commise par un défenseur
+	dans sa propre surface (sauf hors-jeu et obstruction : toujours coup franc).
+	Cartons : selon la faute + cumul (3ᵉ faute du match = jaune, 2 jaunes = rouge = expulsion).
+]]
+
+local FoulDefinitions = {}
+
+FoulDefinitions.Order = { "Tackle", "Charge", "Handball", "Offside", "Obstruction" }
+
+FoulDefinitions.Fouls = {
+	Tackle = {
+		name = "Tacle irrégulier",
+		short = "TACLE",
+		description = "Tacle par derrière, ou tacle qui touche l'adversaire sans jouer le ballon.",
+		penaltyInBox = true,
+	},
+	Charge = {
+		name = "Charge irrégulière",
+		short = "CHARGE",
+		description = "Percuter à pleine course un adversaire qui n'est pas en train de jouer le ballon.",
+		penaltyInBox = true,
+	},
+	Handball = {
+		name = "Main",
+		short = "MAIN",
+		description = "Toucher le ballon du bras ou de la main (le gardien peut, dans sa surface).",
+		penaltyInBox = true,
+	},
+	Offside = {
+		name = "Hors-jeu",
+		short = "HORS-JEU",
+		description = "Recevoir le ballon en étant plus près du but adverse que le ballon et l'avant-dernier défenseur.",
+		penaltyInBox = false,
+	},
+	Obstruction = {
+		name = "Obstruction du gardien",
+		short = "GARDIEN",
+		description = "Charger ou tacler le gardien dans sa surface de réparation.",
+		penaltyInBox = false,
+	},
+}
+
+FoulDefinitions.Cards = { "None", "Yellow", "Red" }
+FoulDefinitions.CardNames = { None = "Sans carton", Yellow = "Carton jaune", Red = "Carton rouge" }
+
+-- Couleurs des tenues spéciales
+FoulDefinitions.KeeperColors = {
+	Home = Color3.fromRGB(40, 200, 120), -- gardien AZUR : vert
+	Away = Color3.fromRGB(240, 200, 40), -- gardien VOLCAN : jaune
+}
+FoulDefinitions.RefereeColor = Color3.fromRGB(22, 22, 26)
+
+FoulDefinitions.FoulsBeforeYellow = 3 -- 3ᵉ faute du match = avertissement
+
+function FoulDefinitions.isValidFoul(foulType)
+	return typeof(foulType) == "string" and FoulDefinitions.Fouls[foulType] ~= nil
+end
+
+function FoulDefinitions.isValidCard(card)
+	return card == "None" or card == "Yellow" or card == "Red"
+end
+
+---------------------------------------------------------------- Terrain
+
+--[[
+	field = { centerX, centerZ, length, width, penaltyDepth, penaltyWidth }
+	attackDirection : +1 si l'équipe attaque vers +X (son propre but est donc côté -X)
+]]
+function FoulDefinitions.isInOwnPenaltyArea(x, z, attackDirection, field)
+	local ownGoalX = field.centerX - attackDirection * field.length / 2
+	local depth = (x - ownGoalX) * attackDirection -- distance vers l'intérieur du terrain
+	return depth >= -2 and depth <= field.penaltyDepth and math.abs(z - field.centerZ) <= field.penaltyWidth / 2
+end
+
+-- Ramène une position de coup franc à l'intérieur du terrain
+function FoulDefinitions.clampToField(x, z, field)
+	local halfL, halfW = field.length / 2 - 3, field.width / 2 - 2
+	return math.clamp(x, field.centerX - halfL, field.centerX + halfL),
+		math.clamp(z, field.centerZ - halfW, field.centerZ + halfW)
+end
+
+---------------------------------------------------------------- Décisions
+
+--[[
+	Carton pour une faute.
+	foul   = { type, fromBehind, preventsGoal }
+	record = { fouls, yellows } AVANT cette faute (cumul du match pour ce joueur)
+	Renvoie "None" | "Yellow" | "Red"
+]]
+function FoulDefinitions.decideCard(foul, record)
+	local card = "None"
+	if foul.preventsGoal then
+		card = "Red" -- main ou faute qui empêche un but tout fait
+	elseif (foul.type == "Tackle" and foul.fromBehind) or foul.type == "Obstruction" then
+		card = "Yellow"
+	end
+	-- Cumul : la 3ᵉ faute du match est sanctionnée d'un jaune
+	if card == "None" and (record.fouls or 0) + 1 >= FoulDefinitions.FoulsBeforeYellow and foul.type ~= "Offside" then
+		card = "Yellow"
+	end
+	return FoulDefinitions.escalate(card, record)
+end
+
+-- Deux jaunes = rouge
+function FoulDefinitions.escalate(card, record)
+	if card == "Yellow" and (record.yellows or 0) >= 1 then
+		return "Red"
+	end
+	return card
+end
+
+--[[
+	Reprise de jeu.
+	offenderAttackDirection : sens d'attaque de l'équipe fautive
+	Renvoie { kind = "Penalty" | "FreeKick", x, z }
+]]
+function FoulDefinitions.decideRestart(foulType, x, z, offenderAttackDirection, field)
+	local definition = FoulDefinitions.Fouls[foulType]
+	if
+		definition
+		and definition.penaltyInBox
+		and FoulDefinitions.isInOwnPenaltyArea(x, z, offenderAttackDirection, field)
+	then
+		return { kind = "Penalty", x = x, z = z }
+	end
+	local cx, cz = FoulDefinitions.clampToField(x, z, field)
+	return { kind = "FreeKick", x = cx, z = cz }
+end
+
+--[[
+	Hors-jeu (position au moment de la passe / du tir d'un coéquipier).
+	Valeurs "rel" = position projetée sur l'axe d'attaque (0 = ligne médiane, + = vers le but adverse).
+	defenderRels : positions des adversaires (gardien compris) ; halfLength : distance ligne médiane → but.
+]]
+function FoulDefinitions.isOffsidePosition(playerRel, ballRel, defenderRels, halfLength)
+	if playerRel <= 0 or playerRel <= ballRel + 0.5 then
+		return false -- dans son camp, ou derrière le ballon
+	end
+	local sorted = table.clone(defenderRels)
+	table.sort(sorted, function(a, b)
+		return a > b
+	end)
+	-- Avant-dernier défenseur (le gardien compte) ; avec un seul défenseur, c'est lui la référence
+	local secondLast
+	if #sorted >= 2 then
+		secondLast = sorted[2]
+	else
+		secondLast = math.min(sorted[1] or halfLength, halfLength)
+	end
+	return playerRel > secondLast + 0.5
+end
+
+return FoulDefinitions
+]]></ProtectedString>
+				</Properties>
+			</Item>
+			<Item class="ModuleScript" referent="RBX6D397147210E4C25B0D874ADEFA44574">
 				<Properties>
 					<string name="Name">ModeDefinitions</string>
 					<ProtectedString name="Source"><![CDATA[--[[
@@ -1003,6 +1208,8 @@ ModeDefinitions.Modes = {
 		duration = 240,
 		field = "Large",
 		stadiums = { "Classic", "Pro", "Urban", "Night", "International" },
+		fouls = "Auto",
+		offside = false,
 		countsStats = true,
 		xpMultiplier = 1,
 	},
@@ -1016,6 +1223,8 @@ ModeDefinitions.Modes = {
 		duration = 180,
 		field = "Small",
 		stadiums = { "Urban", "Classic", "Night" },
+		fouls = "Auto",
+		offside = false,
 		countsStats = true,
 		xpMultiplier = 1,
 	},
@@ -1029,6 +1238,8 @@ ModeDefinitions.Modes = {
 		duration = 210,
 		field = "Small",
 		stadiums = { "Urban", "Classic", "Night" },
+		fouls = "Auto",
+		offside = false,
 		countsStats = true,
 		xpMultiplier = 1,
 	},
@@ -1042,6 +1253,8 @@ ModeDefinitions.Modes = {
 		duration = 240,
 		field = "Medium",
 		stadiums = { "Classic", "Night", "Urban", "Pro" },
+		fouls = "Auto",
+		offside = false,
 		countsStats = true,
 		xpMultiplier = 1,
 	},
@@ -1055,6 +1268,8 @@ ModeDefinitions.Modes = {
 		duration = 300,
 		field = "Large",
 		stadiums = { "Pro", "Night", "Classic", "International" },
+		fouls = "Auto",
+		offside = true,
 		countsStats = true,
 		xpMultiplier = 1,
 	},
@@ -1068,6 +1283,8 @@ ModeDefinitions.Modes = {
 		duration = 240,
 		field = "Small",
 		stadiums = { "Pro", "Night", "Urban" },
+		fouls = "Auto",
+		offside = false,
 		ranked = true,
 		kFactor = 32,
 		goldenGoal = 120, -- prolongation (secondes) en cas d'égalité
@@ -1085,6 +1302,8 @@ ModeDefinitions.Modes = {
 		duration = 360,
 		field = "Large",
 		stadiums = { "International", "Pro" },
+		fouls = "Auto",
+		offside = true,
 		ranked = true,
 		kFactor = 24,
 		goldenGoal = 120,
@@ -1103,6 +1322,8 @@ ModeDefinitions.Modes = {
 		rounds = 5,
 		field = "Small",
 		stadiums = { "Night", "International", "Urban" },
+		fouls = "Off",
+		offside = false,
 		countsStats = false, -- résultat + XP, mais pas de buts/arrêts de carrière
 		xpMultiplier = 0.5,
 	},
@@ -1116,8 +1337,26 @@ ModeDefinitions.Modes = {
 		minPlayers = 1,
 		field = "Large",
 		stadiums = { "Classic" },
+		fouls = "Off",
+		offside = false,
 		countsStats = false,
 		xpMultiplier = 0,
+	},
+	Referee = {
+		name = "Mode Arbitre",
+		short = "ARBITRE",
+		description = "3 contre 3 avec un arbitre joueur qui siffle les 5 fautes et sort les cartons. Hors-jeu actif.",
+		ruleset = "Standard",
+		queue = "Global",
+		teamSize = 3,
+		duration = 300,
+		field = "Medium",
+		stadiums = { "Pro", "Night", "Classic" },
+		fouls = "Referee", -- les fautes détectées sont proposées à l'arbitre, qui décide
+		offside = true,
+		referee = true, -- un joueur en plus des équipes : l'arbitre
+		countsStats = true,
+		xpMultiplier = 1,
 	},
 	FreePlay = {
 		name = "Free Play",
@@ -1130,6 +1369,8 @@ ModeDefinitions.Modes = {
 		maxPlayers = 16,
 		field = "Large",
 		stadiums = { "Urban", "Classic", "Night" },
+		fouls = "Off",
+		offside = false,
 		countsStats = false,
 		xpMultiplier = 0,
 	},
@@ -1145,6 +1386,7 @@ ModeDefinitions.Order = {
 	"Team5v5",
 	"ProLeague",
 	"Penalty",
+	"Referee",
 	"Training",
 	"FreePlay",
 }
@@ -1180,7 +1422,7 @@ return ModeDefinitions
 ]]></ProtectedString>
 				</Properties>
 			</Item>
-			<Item class="ModuleScript" referent="RBX715517CFD2334341B2E414DB0D53EAB2">
+			<Item class="ModuleScript" referent="RBX5BDC82EFC7E34116A48062C6100BBCBC">
 				<Properties>
 					<string name="Name">ProgressionDefinitions</string>
 					<ProtectedString name="Source"><![CDATA[--[[
@@ -1469,7 +1711,7 @@ return ProgressionDefinitions
 ]]></ProtectedString>
 				</Properties>
 			</Item>
-			<Item class="ModuleScript" referent="RBX13C33766138C441BAB4C35608BD51CAD">
+			<Item class="ModuleScript" referent="RBX412BBF8604DD433D8705ACD4F94BF43F">
 				<Properties>
 					<string name="Name">Remotes</string>
 					<ProtectedString name="Source"><![CDATA[--[[
@@ -1504,6 +1746,9 @@ local NAMES = {
 	"SaveSettings", -- client → serveur : (settings: table)
 	"DebugEnvironment", -- client → serveur : ("Stadium" | "Weather") — accepté UNIQUEMENT dans Studio
 	"CompleteTutorial", -- client → serveur : (skipped: boolean)
+	"RequestRole", -- client → serveur : ("Goalkeeper" | "Field")
+	"BecomeReferee", -- client → serveur : () devenir l'arbitre (mode Arbitre, place libre)
+	"RefereeCall", -- client → serveur : (foulType, offenderUserId, card, suggestionId?) — arbitre uniquement
 }
 
 local Remotes = {}
@@ -1535,7 +1780,7 @@ return Remotes
 ]]></ProtectedString>
 				</Properties>
 			</Item>
-			<Item class="ModuleScript" referent="RBXC69EB093ECC14B4B9A9ABF5FEFF6CCC7">
+			<Item class="ModuleScript" referent="RBX3E0322C3A4A34BF69B321BD741585247">
 				<Properties>
 					<string name="Name">StadiumDefinitions</string>
 					<ProtectedString name="Source"><![CDATA[--[[
@@ -1677,7 +1922,7 @@ return StadiumDefinitions
 ]]></ProtectedString>
 				</Properties>
 			</Item>
-			<Item class="ModuleScript" referent="RBX07EC71DC39C6473FADBD45DFBE8E8364">
+			<Item class="ModuleScript" referent="RBXBEA4C9C3908F462A93E20829E4245DB6">
 				<Properties>
 					<string name="Name">StatsDefinitions</string>
 					<ProtectedString name="Source"><![CDATA[--[[
@@ -1910,7 +2155,7 @@ return StatsDefinitions
 ]]></ProtectedString>
 				</Properties>
 			</Item>
-			<Item class="ModuleScript" referent="RBX2F03179D26FD485FBE9C5C0FF7553C91">
+			<Item class="ModuleScript" referent="RBXD4C094CA7DCA416DA569CC8BDDCD4836">
 				<Properties>
 					<string name="Name">UIKit</string>
 					<ProtectedString name="Source"><![CDATA[--[[
@@ -2143,11 +2388,11 @@ return UIKit
 			</Item>
 		</Item>
 	</Item>
-	<Item class="ServerScriptService" referent="RBX38949FB57ADC445099B8A50B4C19A14B">
+	<Item class="ServerScriptService" referent="RBX0B74443B0B6E4769899089CBC8D1CE1B">
 		<Properties>
 			<string name="Name">ServerScriptService</string>
 		</Properties>
-		<Item class="ModuleScript" referent="RBX85CA71E1F51B4AF89DA1283B528F95EB">
+		<Item class="ModuleScript" referent="RBX62798DA158D64079A6CE756A9136F25A">
 			<Properties>
 				<string name="Name">ActionManager</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -2174,7 +2419,8 @@ local Config = require(ReplicatedStorage.Modules.Config)
 
 local ActionManager = {}
 
-local deps -- { Remotes, Security, RagdollManager, BallManager, MovementManager, TeamManager, PlayerStats, PlayerAttributes }
+local deps -- { Remotes, Security, RagdollManager, BallManager, MovementManager, TeamManager, PlayerStats,
+-- PlayerAttributes, ProgressionManager, RefereeManager, GoalkeeperManager }
 
 -- Raccourci : effet d'un attribut (low à 40 points, high à 99)
 local function attr(player, id, low, high)
@@ -2318,9 +2564,16 @@ local function startDive(player, root, aim)
 	if not deps.MovementManager.consumeStamina(player, cfg.Stamina) then
 		return
 	end
+	-- Gardien dans sa surface : plongeon plus rapide, plus long, récupération plus courte
+	local keeper = deps.GoalkeeperManager ~= nil and deps.GoalkeeperManager.isKeeperInOwnArea(player)
+	local gk = Config.Goalkeeper
 	-- Réflexes : plongeon plus rapide, plus long, récupération plus courte
-	setCooldown(player, "Dive", cfg.Cooldown * attr(player, "Reflexes", 1.15, 0.85))
-	local diveSpeed = cfg.Speed * attr(player, "Reflexes", 0.9, 1.12)
+	setCooldown(
+		player,
+		"Dive",
+		cfg.Cooldown * attr(player, "Reflexes", 1.15, 0.85) * (keeper and gk.DiveCooldownMultiplier or 1)
+	)
+	local diveSpeed = cfg.Speed * attr(player, "Reflexes", 0.9, 1.12) * (keeper and gk.DiveSpeedMultiplier or 1)
 
 	local direction = horizontalDirection(aim, root)
 	-- Le corps tourne sur le côté pendant le plongeon (plus spectaculaire, meilleure couverture)
@@ -2341,7 +2594,7 @@ local function startDive(player, root, aim)
 			ballDone = false,
 			parts = collectParts(player.Character),
 			teamKey = deps.TeamManager.getTeamKey(player),
-			ballReach = cfg.BallReach * attr(player, "Reflexes", 0.85, 1.18),
+			ballReach = cfg.BallReach * attr(player, "Reflexes", 0.85, 1.18) * (keeper and gk.DiveReachMultiplier or 1),
 		}
 	end
 end
@@ -2430,8 +2683,53 @@ end
 
 ---------------------------------------------------------------- Détections (Heartbeat)
 
-local function knockVictim(tackler, victim, direction)
+-- Faute éventuelle d'un contact (tacle ou charge), signalée à l'arbitrage
+local function reportContactFoul(kind, offender, victim, victimRoot, direction, ballWon)
+	if not deps.RefereeManager or not victimRoot then
+		return
+	end
+	-- Obstruction : contact sur le gardien dans sa surface
+	if deps.GoalkeeperManager and deps.GoalkeeperManager.isKeeperInOwnArea(victim) then
+		deps.RefereeManager.report({
+			type = "Obstruction",
+			offender = offender,
+			victim = victim,
+			position = victimRoot.Position,
+		})
+		return
+	end
+	local ball = deps.BallManager.getBall()
+	local ballDistance = ball and (ball.Position - victimRoot.Position).Magnitude or math.huge
+	if kind == "Tackle" then
+		local facing = flat(victimRoot.CFrame.LookVector)
+		local fromBehind = facing.Magnitude > 0.1 and facing.Unit:Dot(direction) > Config.Fouls.TackleBehindDot
+		local late = not ballWon and ballDistance > Config.Fouls.TackleLateDistance
+		if fromBehind or late then
+			deps.RefereeManager.report({
+				type = "Tackle",
+				offender = offender,
+				victim = victim,
+				position = victimRoot.Position,
+				fromBehind = fromBehind,
+			})
+		end
+	elseif kind == "Charge" and ballDistance > Config.Fouls.ChargeBallDistance then
+		deps.RefereeManager.report({
+			type = "Charge",
+			offender = offender,
+			victim = victim,
+			position = victimRoot.Position,
+		})
+	end
+end
+
+local function knockVictim(tackler, victim, direction, ballWon)
 	local cfg = Config.Actions.Tackle
+	-- Analyse AVANT le ragdoll (orientation de la victime au moment du contact)
+	local _, _, victimRoot = deps.Security.getAliveCharacter(victim)
+	if victimRoot then
+		reportContactFoul("Tackle", tackler, victim, victimRoot, direction, ballWon)
+	end
 	local push = direction * cfg.VictimKnock + Vector3.new(0, cfg.VictimLift, 0)
 	-- Équilibre de la victime : se relève plus vite
 	local duration = cfg.VictimDuration * attr(victim, "Balance", 1.12, 0.82)
@@ -2448,6 +2746,12 @@ local function updateTackle(player, data, ball)
 		return
 	end
 
+	-- Ballon joué en premier ? (un tacle qui prend le ballon avant l'adversaire est régulier)
+	if not data.ballDone and ball and closestDistance(data.parts, ball.Position) <= cfg.BallRadius then
+		data.ballDone = true
+		deps.BallManager.applyTouch(player, data.direction * cfg.BallSpeed + Vector3.new(0, 6, 0), "Tackle")
+	end
+
 	-- Adversaires touchés par les jambes du tacleur
 	for _, other in Players:GetPlayers() do
 		if other ~= player and not data.hitVictims[other] then
@@ -2456,16 +2760,10 @@ local function updateTackle(player, data, ball)
 				local _, _, otherRoot = deps.Security.getAliveCharacter(other)
 				if otherRoot and closestDistance(data.parts, otherRoot.Position) <= data.hitRadius then
 					data.hitVictims[other] = true
-					knockVictim(player, other, data.direction)
+					knockVictim(player, other, data.direction, data.ballDone)
 				end
 			end
 		end
-	end
-
-	-- Ballon récupéré par le tacle
-	if not data.ballDone and ball and closestDistance(data.parts, ball.Position) <= cfg.BallRadius then
-		data.ballDone = true
-		deps.BallManager.applyTouch(player, data.direction * cfg.BallSpeed + Vector3.new(0, 6, 0), "Tackle")
 	end
 end
 
@@ -2479,6 +2777,11 @@ local function updateDive(player, data, ball)
 		return
 	end
 	data.ballDone = true
+
+	-- Gardien dans sa surface : il attrape le ballon si la frappe n'est pas trop puissante
+	if deps.GoalkeeperManager and deps.GoalkeeperManager.tryCatch(player) then
+		return
+	end
 
 	local attackDir = Config.Teams[data.teamKey].AttackDirection
 	local incoming = ball.AssemblyLinearVelocity
@@ -2544,6 +2847,13 @@ local function updateBumps()
 						-- Un joueur très stable demande un choc plus violent pour tomber
 						local threshold = cfg.MinClosingSpeed * attr(victim.player, "Balance", 0.9, 1.2)
 						if closing >= threshold then
+							-- Charge irrégulière : l'attaquant arrive bien plus vite sur un adversaire sans ballon
+							local attacker = victim == b and a or b
+							local attackerSpeed = victim == b and va:Dot(normal) or -vb:Dot(normal)
+							local victimSpeed = victim == b and -vb:Dot(normal) or va:Dot(normal)
+							if attackerSpeed >= math.max(victimSpeed, 1) * Config.Fouls.ChargeMinSpeedRatio then
+								reportContactFoul("Charge", attacker.player, victim.player, victim.root, push, false)
+							end
 							deps.RagdollManager.ragdoll(
 								victim.player,
 								push * closing * cfg.Knock + Vector3.new(0, cfg.Lift, 0),
@@ -2623,7 +2933,7 @@ return ActionManager
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="ModuleScript" referent="RBX15A54AECBE94444AA36E3E1CCB7EEA47">
+		<Item class="ModuleScript" referent="RBX9A2EA9726CAB43E894616832DC05FD10">
 			<Properties>
 				<string name="Name">AppearanceManager</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -2642,6 +2952,7 @@ local Config = require(ReplicatedStorage.Modules.Config)
 local CustomizationDefinitions = require(ReplicatedStorage.Modules.CustomizationDefinitions)
 local ProgressionDefinitions = require(ReplicatedStorage.Modules.ProgressionDefinitions)
 local AppearanceBuilder = require(ReplicatedStorage.Modules.AppearanceBuilder)
+local FoulDefinitions = require(ReplicatedStorage.Modules.FoulDefinitions)
 
 local AppearanceManager = {}
 
@@ -2672,7 +2983,31 @@ function AppearanceManager.apply(player)
 	end
 	local teamKey = deps.TeamManager.getTeamKey(player)
 	local teamColor = teamKey and Config.Teams[teamKey].Color or NEUTRAL_COLOR
-	local ok, err = pcall(AppearanceBuilder.apply, character, getAppearance(player), teamColor, player.DisplayName)
+	local appearance = getAppearance(player)
+	local displayName = player.DisplayName
+	local role = player:GetAttribute("Role")
+	if role == "Goalkeeper" and teamKey then
+		-- Gardien : couleur distincte de son équipe + gants
+		teamColor = FoulDefinitions.KeeperColors[teamKey]
+		appearance = table.clone(appearance)
+		appearance.Accessories = table.clone(appearance.Accessories or {})
+		if not table.find(appearance.Accessories, "Gloves") then
+			table.insert(appearance.Accessories, "Gloves")
+		end
+	elseif role == "Referee" then
+		-- Arbitre : tenue noire, "ARBITRE" au dos, sans numéro
+		teamColor = FoulDefinitions.RefereeColor
+		appearance = table.clone(appearance)
+		appearance.Pattern = "Collar"
+		appearance.Accent = "White"
+		appearance.Shorts = "Team"
+		appearance.Socks = "Team"
+		appearance.Accessories = {}
+		appearance.ShowName = true
+		appearance.HideNumber = true
+		displayName = "ARBITRE"
+	end
+	local ok, err = pcall(AppearanceBuilder.apply, character, appearance, teamColor, displayName)
 	if not ok then
 		warn("[AppearanceManager] Tenue non appliquée pour " .. player.Name .. " : " .. tostring(err))
 	end
@@ -2717,6 +3052,9 @@ function AppearanceManager.init(dependencies)
 		player:GetPropertyChangedSignal("Team"):Connect(function()
 			AppearanceManager.apply(player)
 		end)
+		player:GetAttributeChangedSignal("Role"):Connect(function()
+			AppearanceManager.apply(player)
+		end)
 		if player.Character then
 			task.defer(AppearanceManager.apply, player)
 		end
@@ -2736,7 +3074,7 @@ return AppearanceManager
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="ModuleScript" referent="RBXB1F96EA56CAA43099E45CB6FC2A88054">
+		<Item class="ModuleScript" referent="RBX4073E1672BDF42AFB1A0B0E8679D238A">
 			<Properties>
 				<string name="Name">BallManager</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -2817,6 +3155,22 @@ local function playSound(soundId, parent)
 	end)
 end
 
+local touchedCallbacks = {} -- callback(player, kind) quand un NOUVEAU joueur touche le ballon (hors-jeu)
+local heldBy = nil -- gardien qui tient le ballon en main
+local preKickHook = nil -- function(player) avant chaque frappe (le gardien relâche le ballon)
+local handballReporter = nil -- function(player, hitPart, ballVelocity)
+
+local ARM_PARTS = {
+	LeftHand = true,
+	RightHand = true,
+	LeftLowerArm = true,
+	RightLowerArm = true,
+	LeftUpperArm = true,
+	RightUpperArm = true,
+	["Left Arm"] = true,
+	["Right Arm"] = true,
+}
+
 local function registerTouch(player, kind)
 	local now = os.clock()
 	if lastTouch and lastTouch.player == player then
@@ -2831,6 +3185,9 @@ local function registerTouch(player, kind)
 		time = now,
 		kind = kind or "Touch",
 	}
+	for _, callback in touchedCallbacks do
+		task.spawn(callback, player, lastTouch.kind)
+	end
 end
 
 local function createBall()
@@ -2874,17 +3231,25 @@ local function createBall()
 	antiGravity.ApplyAtCenterOfMass = true
 	antiGravity.Parent = part
 
+	pcall(function()
+		part.CollisionGroup = "URF_Ball" -- l'arbitre traverse le ballon (groupes créés par RefereeManager)
+	end)
 	part.Parent = folder
 	antiGravity.Force = Vector3.new(0, part.AssemblyMass * workspace.Gravity * (1 - cfg.GravityScale), 0)
 
 	part.Touched:Connect(function(hit)
 		local character = hit:FindFirstAncestorOfClass("Model")
 		local player = character and Players:GetPlayerFromCharacter(character)
-		if not player then
+		-- Arbitre et spectateurs (sans équipe) n'interagissent pas avec le ballon
+		if not player or not TeamManager.getTeamKey(player) or heldBy then
 			return
 		end
 		if kicksEnabled then
 			registerTouch(player, "Touch")
+			-- Main : le ballon touche un bras ou une main
+			if handballReporter and ARM_PARTS[hit.Name] then
+				handballReporter(player, hit, part.AssemblyLinearVelocity)
+			end
 		end
 		-- Frappe violente reçue dans le corps → le joueur est renversé
 		local knock = Config.Actions.BallKnock
@@ -2933,6 +3298,10 @@ local function onKickRequest(player, kind, power, aim)
 	-- 1. Débit : 8 requêtes max d'affilée, 5/s en continu
 	if not Security.allow(player, "KickBall", 5, 8) then
 		return
+	end
+	-- Le gardien qui tient le ballon le relâche pour frapper / relancer
+	if preKickHook then
+		preKickHook(player)
 	end
 	-- 2. Types et valeurs
 	if kind ~= "Shot" and kind ~= "Pass" then
@@ -3166,6 +3535,54 @@ function BallManager.reset(position)
 	ball.AssemblyAngularVelocity = Vector3.zero
 	ball.CFrame = CFrame.new(position or spawnPosition)
 	lastTouch, previousTouch = nil, nil
+	heldBy = nil
+end
+
+---------------------------------------------------------------- Gardien : ballon en main
+
+function BallManager.hold(player)
+	if not ball then
+		return
+	end
+	heldBy = player
+	ball.Anchored = true
+	ball.AssemblyLinearVelocity = Vector3.zero
+	ball.AssemblyAngularVelocity = Vector3.zero
+	registerTouch(player, "Catch")
+	kickWhitelist = { [player] = true }
+end
+
+function BallManager.moveHeld(cframe)
+	if ball and heldBy then
+		ball.CFrame = cframe
+	end
+end
+
+function BallManager.release(velocity)
+	if not ball or not heldBy then
+		return
+	end
+	heldBy = nil
+	kickWhitelist = nil
+	ball.Anchored = false
+	setServerOwnership()
+	ball.AssemblyLinearVelocity = velocity or Vector3.zero
+end
+
+function BallManager.getHolder()
+	return heldBy
+end
+
+function BallManager.setPreKickHook(hook)
+	preKickHook = hook
+end
+
+function BallManager.setHandballReporter(reporter)
+	handballReporter = reporter
+end
+
+function BallManager.onTouched(callback)
+	table.insert(touchedCallbacks, callback)
 end
 
 -- frozen = true : ballon immobile (coup d'envoi). false : ballon libre.
@@ -3255,7 +3672,7 @@ return BallManager
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="ModuleScript" referent="RBXE564B4C5489A475B96A79D1EFDB7F2AB">
+		<Item class="ModuleScript" referent="RBXC9934A223B98435183BD580100696D38">
 			<Properties>
 				<string name="Name">DataManager</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -3320,6 +3737,9 @@ local TEMPLATE = {
 		RatingCount = 0,
 		BestRating = 0,
 		ManOfTheMatch = 0,
+		Fouls = 0,
+		Yellows = 0,
+		Reds = 0,
 	},
 	History = {},
 	Ranked = { -- saison en cours
@@ -3633,7 +4053,17 @@ local function onSaveBuild(player, attributes, buildName)
 	end
 	local matchState = ReplicatedStorage:FindFirstChild("MatchState")
 	local state = matchState and matchState:GetAttribute("State")
-	if state == "Playing" or state == "Kickoff" or state == "Overtime" or state == "Penalty" then
+	local locked = {
+		Playing = true,
+		Kickoff = true,
+		Overtime = true,
+		Penalty = true,
+		Foul = true,
+		FreeKick = true,
+		GoalKick = true,
+		PenaltyKick = true,
+	}
+	if locked[state] then
 		return reply(false, "Modifiable uniquement hors match (échauffement, but, fin de match)")
 	end
 	if os.clock() - (lastBuildChange[player] or 0) < Config.Progression.BuildChangeCooldown then
@@ -3784,7 +4214,7 @@ return DataManager
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="ModuleScript" referent="RBX72E0F6E4832145D2B678458B0E288A41">
+		<Item class="ModuleScript" referent="RBXDC7C3C362C89451FA2153A43A262685C">
 			<Properties>
 				<string name="Name">FieldBuilder</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -4245,7 +4675,349 @@ return FieldBuilder
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="ModuleScript" referent="RBXA1E6BF7F1D9040BE9F63DFB6CF99B124">
+		<Item class="ModuleScript" referent="RBX9DD22545976E4311B78EFC859E944026">
+			<Properties>
+				<string name="Name">GoalkeeperManager</string>
+				<ProtectedString name="Source"><![CDATA[--[[
+	GoalkeeperManager (ModuleScript) — ServerScriptService/GoalkeeperManager
+	Rôle de gardien de but (attribut joueur "Role" = "Goalkeeper"), un par équipe :
+	  - choisi par le joueur (touche G / bouton GARDIEN) si la place est libre
+	  - sinon désigné automatiquement au coup d'envoi à partir de 3 joueurs par équipe
+	    (le joueur qui a les meilleurs Réflexes)
+	Pouvoirs, uniquement DANS SA SURFACE DE RÉPARATION :
+	  - attraper le ballon (debout ou en plongeon) s'il n'est pas trop puissant
+	    → règle de la passe en retrait : pas de prise en main sur une passe ou un tir d'un coéquipier
+	  - garder le ballon en main 6 s max, puis relancer (PASSE = à la main, TIR = dégagement +15 %)
+	  - plongeon plus rapide, plus long, récupération plus courte ; main autorisée (pas de faute)
+	Sortir de sa surface ballon en main = le ballon tombe au sol.
+	Tout est décidé par le serveur ; la tenue du gardien change de couleur (AppearanceManager).
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Modules.Config)
+local FoulDefinitions = require(ReplicatedStorage.Modules.FoulDefinitions)
+
+local GoalkeeperManager = {}
+
+local deps -- { Remotes, Security, TeamManager, BallManager, RagdollManager, PlayerAttributes, PlayerStats }
+local matchState
+local held = nil -- { keeper, since }
+local boostNextKickBy = nil
+
+local IN_PLAY = { Playing = true, Overtime = true, Waiting = true }
+
+local function flat(v)
+	return Vector3.new(v.X, 0, v.Z)
+end
+
+function GoalkeeperManager.fieldDims()
+	local f = Config.Field
+	return {
+		centerX = f.Center.X,
+		centerZ = f.Center.Z,
+		length = f.Length,
+		width = f.Width,
+		penaltyDepth = f.PenaltyAreaDepth,
+		penaltyWidth = f.PenaltyAreaWidth,
+	}
+end
+
+function GoalkeeperManager.isKeeper(player)
+	return player:GetAttribute("Role") == "Goalkeeper"
+end
+
+function GoalkeeperManager.getKeeper(teamKey)
+	for _, player in deps.TeamManager.getPlayers(teamKey) do
+		if GoalkeeperManager.isKeeper(player) then
+			return player
+		end
+	end
+	return nil
+end
+
+-- Position dans la surface de réparation de SON équipe
+function GoalkeeperManager.isInOwnArea(player, position)
+	local teamKey = deps.TeamManager.getTeamKey(player)
+	if not teamKey then
+		return false
+	end
+	if not position then
+		local character = player.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		if not root then
+			return false
+		end
+		position = root.Position
+	end
+	return FoulDefinitions.isInOwnPenaltyArea(
+		position.X,
+		position.Z,
+		Config.Teams[teamKey].AttackDirection,
+		GoalkeeperManager.fieldDims()
+	)
+end
+
+function GoalkeeperManager.isKeeperInOwnArea(player)
+	return GoalkeeperManager.isKeeper(player) and GoalkeeperManager.isInOwnArea(player)
+end
+
+local function setRole(player, role)
+	if player:GetAttribute("Role") ~= role then
+		player:SetAttribute("Role", role)
+	end
+end
+
+function GoalkeeperManager.setKeeper(teamKey, player)
+	local current = GoalkeeperManager.getKeeper(teamKey)
+	if current and current ~= player then
+		setRole(current, "Field")
+	end
+	if player then
+		setRole(player, "Goalkeeper")
+		deps.Remotes.MatchNotify:FireAllClients("Keeper", { player = player.DisplayName, team = teamKey })
+	end
+end
+
+---------------------------------------------------------------- Ballon en main
+
+local function releaseHeld(velocity)
+	if not held then
+		return
+	end
+	held = nil
+	if deps.BallManager.getHolder() then
+		deps.BallManager.release(velocity or Vector3.zero)
+	end
+end
+
+local function isSave(keeper)
+	local teamKey = deps.TeamManager.getTeamKey(keeper)
+	local ball = deps.BallManager.getBall()
+	if not teamKey or not ball then
+		return false
+	end
+	local attackDir = Config.Teams[teamKey].AttackDirection
+	local towardOwnGoal = -ball.AssemblyLinearVelocity.X * attackDir
+	return towardOwnGoal >= Config.Actions.Dive.SaveMinSpeed
+end
+
+-- Tente une prise en main (debout ou en plongeon). Renvoie true si le ballon est attrapé.
+function GoalkeeperManager.tryCatch(keeper)
+	if held or not GoalkeeperManager.isKeeperInOwnArea(keeper) then
+		return false
+	end
+	local ball = deps.BallManager.getBall()
+	if not ball or ball.Anchored or not deps.BallManager.areKicksEnabled() then
+		return false
+	end
+	if ball.AssemblyLinearVelocity.Magnitude > Config.Goalkeeper.CatchMaxSpeed then
+		return false -- trop puissant : seulement repoussé (physique / plongeon)
+	end
+	-- Passe en retrait : pas de prise en main sur une frappe volontaire d'un coéquipier
+	local last = deps.BallManager.getTouches()
+	if last and last.player and last.player ~= keeper and last.teamKey == deps.TeamManager.getTeamKey(keeper) then
+		if last.kind == "Pass" or last.kind == "Shot" or last.kind == "Volley" or last.kind == "Header" then
+			return false
+		end
+	end
+
+	local save = isSave(keeper)
+	held = { keeper = keeper, since = os.clock() }
+	deps.BallManager.hold(keeper)
+	if save and IN_PLAY[matchState:GetAttribute("State")] and matchState:GetAttribute("State") ~= "Waiting" then
+		deps.PlayerStats.increment(keeper, "Arrêts")
+		deps.Remotes.MatchNotify:FireAllClients("Action", { kind = "Save", player = keeper.DisplayName })
+	end
+	deps.Remotes.MatchNotify:FireClient(keeper, "KeeperHolding", { seconds = Config.Goalkeeper.HoldMax })
+	return true
+end
+
+-- Appelé par BallManager avant chaque frappe : le gardien qui tient le ballon le relâche pour frapper
+local function onPreKick(player)
+	if held and held.keeper == player then
+		boostNextKickBy = player
+		releaseHeld(Vector3.zero)
+	end
+end
+
+function GoalkeeperManager.step()
+	local state = matchState:GetAttribute("State")
+	if held then
+		local keeper = held.keeper
+		local character = keeper.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		local lost = not keeper.Parent
+			or not root
+			or deps.BallManager.getHolder() ~= keeper
+			-- Au sol après son propre plongeon, il garde le ballon ; renversé par autre chose, il le lâche
+			or (deps.RagdollManager.isRagdolled(keeper) and deps.RagdollManager.getReason(keeper) ~= "Dive")
+			or not GoalkeeperManager.isInOwnArea(keeper)
+			or not IN_PLAY[state]
+		if lost then
+			-- Le ballon tombe devant lui
+			held = nil
+			if deps.BallManager.getHolder() == keeper then
+				local forward = root and flat(root.CFrame.LookVector) or Vector3.zero
+				deps.BallManager.release(forward * 6)
+			end
+			return
+		end
+		if os.clock() - held.since > Config.Goalkeeper.HoldMax then
+			releaseHeld(flat(root.CFrame.LookVector) * 8 + Vector3.new(0, 4, 0))
+			return
+		end
+		if deps.RagdollManager.isRagdolled(keeper) then
+			-- Plongeon : le ballon reste plaqué contre le corps
+			deps.BallManager.moveHeld(CFrame.new(root.Position + Vector3.new(0, 1.2, 0)))
+		else
+			deps.BallManager.moveHeld(root.CFrame * CFrame.new(0, 0.6, -2.4))
+		end
+		return
+	end
+
+	if not IN_PLAY[state] or state == "Waiting" then
+		return
+	end
+	-- Prise en main debout : ballon à portée du gardien dans sa surface
+	local ball = deps.BallManager.getBall()
+	if not ball or ball.Anchored then
+		return
+	end
+	for _, teamKey in { "Home", "Away" } do
+		local keeper = GoalkeeperManager.getKeeper(teamKey)
+		if keeper and not deps.RagdollManager.isRagdolled(keeper) then
+			local root = keeper.Character and keeper.Character:FindFirstChild("HumanoidRootPart")
+			if root and (ball.Position - root.Position).Magnitude <= Config.Goalkeeper.CatchRadius then
+				if GoalkeeperManager.tryCatch(keeper) then
+					return
+				end
+			end
+		end
+	end
+end
+
+---------------------------------------------------------------- Désignation
+
+-- Au coup d'envoi : retire les rôles devenus invalides, désigne un gardien si besoin
+function GoalkeeperManager.ensureKeepers(mode)
+	for _, player in Players:GetPlayers() do
+		if GoalkeeperManager.isKeeper(player) and not deps.TeamManager.getTeamKey(player) then
+			setRole(player, "Field")
+		end
+	end
+	for _, teamKey in { "Home", "Away" } do
+		local players = deps.TeamManager.getPlayers(teamKey)
+		local keepers = {}
+		for _, player in players do
+			if GoalkeeperManager.isKeeper(player) then
+				table.insert(keepers, player)
+			end
+		end
+		-- Un seul gardien par équipe
+		for index = 2, #keepers do
+			setRole(keepers[index], "Field")
+		end
+		if
+			#keepers == 0
+			and mode
+			and mode.ruleset == "Standard"
+			and #players >= Config.Goalkeeper.AutoAssignMinTeamSize
+		then
+			local best, bestReflexes = nil, -1
+			for _, player in players do
+				local reflexes = deps.PlayerAttributes.get(player).Reflexes or 0
+				if reflexes > bestReflexes then
+					best, bestReflexes = player, reflexes
+				end
+			end
+			GoalkeeperManager.setKeeper(teamKey, best)
+		end
+	end
+end
+
+function GoalkeeperManager.clearHold()
+	held = nil
+end
+
+local function onRequestRole(player, role)
+	if not deps.Security.allow(player, "RequestRole", 0.5, 2) then
+		return
+	end
+	if role ~= "Goalkeeper" and role ~= "Field" then
+		deps.Security.flag(player, "RequestRole: rôle invalide")
+		return
+	end
+	local teamKey = deps.TeamManager.getTeamKey(player)
+	local function reply(message)
+		deps.Remotes.MatchNotify:FireClient(
+			player,
+			"RoleResult",
+			{ message = message, role = player:GetAttribute("Role") }
+		)
+	end
+	if not teamKey then
+		return reply("Entre sur le terrain pour choisir ton poste")
+	end
+	if role == "Field" then
+		if held and held.keeper == player then
+			releaseHeld(Vector3.zero)
+		end
+		setRole(player, "Field")
+		return reply("Tu joues joueur de champ")
+	end
+	local current = GoalkeeperManager.getKeeper(teamKey)
+	if current and current ~= player then
+		return reply(current.DisplayName .. " est déjà gardien")
+	end
+	GoalkeeperManager.setKeeper(teamKey, player)
+	reply("Tu es gardien : attrape le ballon dans ta surface !")
+end
+
+function GoalkeeperManager.init(dependencies)
+	deps = dependencies
+	matchState = ReplicatedStorage:WaitForChild("MatchState")
+	deps.Remotes.RequestRole.OnServerEvent:Connect(onRequestRole)
+	deps.BallManager.setPreKickHook(onPreKick)
+
+	-- Dégagement plus puissant juste après une prise en main
+	deps.BallManager.onKicked(function(player)
+		if boostNextKickBy == player then
+			boostNextKickBy = nil
+			local ball = deps.BallManager.getBall()
+			if ball and not ball.Anchored then
+				ball.AssemblyLinearVelocity *= Config.Goalkeeper.PuntBoost
+			end
+		end
+	end)
+
+	local function onPlayer(player)
+		if player:GetAttribute("Role") == nil then
+			player:SetAttribute("Role", "Field")
+		end
+		player:GetPropertyChangedSignal("Team"):Connect(function()
+			if GoalkeeperManager.isKeeper(player) and not deps.TeamManager.getTeamKey(player) then
+				setRole(player, "Field")
+			end
+		end)
+	end
+	Players.PlayerAdded:Connect(onPlayer)
+	for _, player in Players:GetPlayers() do
+		onPlayer(player)
+	end
+	Players.PlayerRemoving:Connect(function(player)
+		if held and held.keeper == player then
+			held = nil
+		end
+	end)
+end
+
+return GoalkeeperManager
+]]></ProtectedString>
+			</Properties>
+		</Item>
+		<Item class="ModuleScript" referent="RBX5FE560B9DA244E369CB64634735EA6AC">
 			<Properties>
 				<string name="Name">LeaderboardManager</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -4585,7 +5357,7 @@ return LeaderboardManager
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="Script" referent="RBX0D13723D91D04879AED732E6BFBB1D63">
+		<Item class="Script" referent="RBX776E62E2F2A542FD844172D192B04AF5">
 			<Properties>
 				<string name="Name">Main</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -4626,6 +5398,11 @@ local ActionManager = require(server.ActionManager)
 local AppearanceManager = require(server.AppearanceManager)
 local ShopManager = require(server.ShopManager)
 local MenuManager = require(server.MenuManager)
+local GoalkeeperManager = require(server.GoalkeeperManager)
+local RefereeManager = require(server.RefereeManager)
+
+-- Groupes de collision (l'arbitre traverse joueurs et ballon) : avant le ballon et les personnages
+RefereeManager.setupCollisionGroups()
 
 -- Groupes de sons : le volume est réglé par chaque joueur dans PARAMÈTRES (côté client)
 local SoundService = game:GetService("SoundService")
@@ -4679,6 +5456,7 @@ PenaltyRules.init({
 	MovementManager = MovementManager,
 	RagdollManager = RagdollManager,
 	TeamManager = TeamManager,
+	GoalkeeperManager = GoalkeeperManager,
 })
 
 -- 4. Match et matchmaking
@@ -4695,7 +5473,32 @@ MatchManager.init({
 	FieldBuilder = FieldBuilder,
 	StadiumManager = StadiumManager,
 	MatchmakingManager = MatchmakingManager,
+	RefereeManager = RefereeManager,
+	GoalkeeperManager = GoalkeeperManager,
 	Field = field,
+})
+
+-- Gardiens et arbitrage (lisent ReplicatedStorage.MatchState, créé par MatchManager)
+GoalkeeperManager.init({
+	Remotes = Remotes,
+	Security = SecurityManager,
+	TeamManager = TeamManager,
+	BallManager = BallManager,
+	RagdollManager = RagdollManager,
+	PlayerAttributes = PlayerAttributes,
+	PlayerStats = PlayerStats,
+})
+RunService.Heartbeat:Connect(GoalkeeperManager.step)
+RefereeManager.init({
+	Remotes = Remotes,
+	Security = SecurityManager,
+	TeamManager = TeamManager,
+	BallManager = BallManager,
+	PlayerStats = PlayerStats,
+	GoalkeeperManager = GoalkeeperManager,
+	ModeManager = ModeManager,
+	onSendOff = MenuManager.sendOff,
+	onBecomeReferee = MenuManager.enterAsReferee,
 })
 MatchmakingManager.init({
 	Remotes = Remotes,
@@ -4716,17 +5519,19 @@ ActionManager.init({
 	PlayerStats = PlayerStats,
 	PlayerAttributes = PlayerAttributes,
 	ProgressionManager = ProgressionManager,
+	RefereeManager = RefereeManager,
+	GoalkeeperManager = GoalkeeperManager,
 })
 RunService.Heartbeat:Connect(ActionManager.step)
 
 -- 5. Le stade est prêt : apparition des joueurs (menu principal, ou terrain sur un serveur de match)
 MenuManager.start()
 
-print(string.format("[URF] Serveur prêt — Ultimate Ragdoll Football V7 — mode : %s", mode.name))
+print(string.format("[URF] Serveur prêt — Ultimate Ragdoll Football V9 — mode : %s", mode.name))
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="ModuleScript" referent="RBXD16A189A113F4A1D80787956197B8E01">
+		<Item class="ModuleScript" referent="RBX4151CA31D73C4B1FB4057FDEFD446CEA">
 			<Properties>
 				<string name="Name">MatchManager</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -4754,11 +5559,13 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Modules.Config)
+local FoulDefinitions = require(ReplicatedStorage.Modules.FoulDefinitions)
 
 local MatchManager = {}
 
 local deps -- { Remotes, BallManager, TeamManager, MovementManager, PlayerStats, RagdollManager,
--- RankingManager, ModeManager, PenaltyRules, FieldBuilder, MatchmakingManager, Field }
+-- RankingManager, ModeManager, PenaltyRules, FieldBuilder, StadiumManager, MatchmakingManager,
+-- RefereeManager, GoalkeeperManager, Field }
 local field
 local stateFolder
 local score = { Home = 0, Away = 0 }
@@ -4846,10 +5653,17 @@ local function placePlayers(kickingTeam)
 
 	for _, teamKey in { "Home", "Away" } do
 		local attackDir = Config.Teams[teamKey].AttackDirection
-		for index, player in deps.TeamManager.getPlayers(teamKey) do
+		local index = 0
+		for _, player in deps.TeamManager.getPlayers(teamKey) do
 			local character = player.Character
 			local root = character and character:FindFirstChild("HumanoidRootPart")
-			if root then
+			if root and deps.GoalkeeperManager.isKeeper(player) then
+				-- Le gardien commence dans son but
+				local position = Vector3.new(center.X - attackDir * (halfL - 3), center.Y + 3.5, center.Z)
+				character:PivotTo(CFrame.lookAt(position, position + Vector3.new(attackDir, 0, 0)))
+				root.AssemblyLinearVelocity = Vector3.zero
+			elseif root then
+				index += 1
 				local slot = KICKOFF_SLOTS[((index - 1) % #KICKOFF_SLOTS) + 1]
 				local fracX = slot.X
 				if index == 1 and teamKey ~= kickingTeam then
@@ -4868,6 +5682,14 @@ local function placePlayers(kickingTeam)
 			end
 		end
 	end
+
+	-- L'arbitre (mode Arbitre) sur la ligne médiane, au bord du terrain
+	local referee = deps.RefereeManager.getReferee()
+	local refereeRoot = referee and referee.Character and referee.Character:FindFirstChild("HumanoidRootPart")
+	if refereeRoot then
+		local position = Vector3.new(center.X, center.Y + 3.5, center.Z - halfW + 4)
+		referee.Character:PivotTo(CFrame.lookAt(position, center + Vector3.new(0, 3.5, 0)))
+	end
 end
 
 local function playersByTeam()
@@ -4880,6 +5702,7 @@ local function applyMode(mode)
 	deps.RagdollManager.recoverAll()
 	deps.MovementManager.setFrozen(false)
 	field = deps.StadiumManager.setup(mode)
+	deps.RefereeManager.setMode(mode)
 	deps.BallManager.setField(field)
 	deps.BallManager.reset()
 	deps.BallManager.setFrozen(false)
@@ -5012,6 +5835,8 @@ local function doKickoff(kickingTeam)
 	-- Un corps en ragdoll ne peut pas être téléporté proprement : tout le monde se relève
 	deps.RagdollManager.recoverAll()
 	deps.MovementManager.setFrozen(true)
+	deps.GoalkeeperManager.clearHold()
+	deps.GoalkeeperManager.ensureKeepers(currentMode())
 	placePlayers(kickingTeam)
 	deps.PlayerStats.markParticipants()
 	for _, teamKey in { "Home", "Away" } do
@@ -5056,6 +5881,9 @@ local function playUntilStoppage(stateName)
 		local zone = findGoalZone()
 		if zone then
 			return "Goal", zone
+		end
+		if deps.RefereeManager.hasPending() then
+			return "Foul", deps.RefereeManager.takePending()
 		end
 
 		local home, away = teamCount("Home"), teamCount("Away")
@@ -5161,6 +5989,7 @@ local function fullTime(mode, winner, extra)
 		xpMultiplier = mode.xpMultiplier,
 	})
 	deps.RankingManager.endMatch(winner)
+	deps.RefereeManager.endMatch(true)
 
 	task.wait(Config.Match.FullTimeDuration)
 	deps.TeamManager.shuffle()
@@ -5190,6 +6019,7 @@ end
 local function abortCurrentMatch(reason)
 	deps.PlayerStats.abortMatch()
 	deps.RankingManager.cancelMatch()
+	deps.RefereeManager.endMatch(false)
 	if reason ~= "Switch" then
 		notify("Aborted", {})
 	end
@@ -5197,29 +6027,190 @@ end
 
 ---------------------------------------------------------------- Règles
 
+---------------------------------------------------------------- Fautes : reprises de jeu
+
+local setPieceToken = 0
+local setPieceActive = false
+
+local function placeCharacter(player, position, lookDirection)
+	local character = player and player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if root then
+		character:PivotTo(CFrame.lookAt(position, position + lookDirection))
+		root.AssemblyLinearVelocity = Vector3.zero
+	end
+end
+
+local function nearestPlayer(players, position, exclude)
+	local best, bestDistance = nil, math.huge
+	for _, player in players do
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		if root and player ~= exclude then
+			local distance = (root.Position - position).Magnitude
+			if distance < bestDistance then
+				best, bestDistance = player, distance
+			end
+		end
+	end
+	return best
+end
+
+local function goalKickPosition(teamKey)
+	local attackDir = Config.Teams[teamKey].AttackDirection
+	local center = Config.Field.Center
+	return Vector3.new(center.X - attackDir * (Config.Field.Length / 2 - 8), center.Y, center.Z)
+end
+
+-- Coup franc / sortie de but : ballon placé, adversaires à 10 studs, l'équipe "team" joue en premier
+local function doSetPiece(kind, team, position)
+	setAttr("State", kind)
+	deps.BallManager.setKicksEnabled(false)
+	deps.RagdollManager.recoverAll()
+	deps.GoalkeeperManager.clearHold()
+	local f = Config.Field
+	local cx, cz = FoulDefinitions.clampToField(position.X, position.Z, deps.GoalkeeperManager.fieldDims())
+	local ballPosition = Vector3.new(cx, f.Center.Y + Config.Ball.Diameter / 2 + 0.3, cz)
+	deps.BallManager.reset(ballPosition)
+	deps.MovementManager.setFrozen(true)
+
+	local attackDir = Config.Teams[team].AttackDirection
+	local forward = Vector3.new(attackDir, 0, 0)
+	local wall = Config.Fouls.FreeKickWallDistance
+	for _, opponent in deps.TeamManager.getPlayers(deps.TeamManager.other(team)) do
+		local root = opponent.Character and opponent.Character:FindFirstChild("HumanoidRootPart")
+		if root then
+			local offset = Vector3.new(root.Position.X - cx, 0, root.Position.Z - cz)
+			if offset.Magnitude < wall then
+				local direction = offset.Magnitude > 0.1 and offset.Unit or forward
+				local target = Vector3.new(cx, f.Center.Y + 3.5, cz) + direction * (wall + 0.5)
+				placeCharacter(opponent, target, -direction)
+			end
+		end
+	end
+	local players = deps.TeamManager.getPlayers(team)
+	local taker = (kind == "GoalKick" and deps.GoalkeeperManager.getKeeper(team))
+		or nearestPlayer(players, ballPosition, nil)
+	if taker then
+		placeCharacter(taker, Vector3.new(cx, f.Center.Y + 3.5, cz) - forward * 4, forward)
+	end
+
+	setAttr("Message", kind == "GoalKick" and "SORTIE DE BUT" or "COUP FRANC")
+	task.wait(Config.Fouls.SetPieceCountdown)
+	setAttr("Message", "")
+
+	-- Seule l'équipe qui bénéficie de la reprise peut toucher le ballon en premier
+	local whitelist = {}
+	for _, player in players do
+		whitelist[player] = true
+	end
+	setPieceToken += 1
+	local token = setPieceToken
+	setPieceActive = true
+	deps.BallManager.setKickWhitelist(whitelist)
+	deps.MovementManager.setFrozen(false)
+	deps.BallManager.setFrozen(false)
+	deps.BallManager.setKicksEnabled(true)
+	task.delay(Config.Fouls.FreeKickWhitelistTime, function()
+		if token == setPieceToken and setPieceActive then
+			setPieceActive = false
+			deps.BallManager.setKickWhitelist(nil)
+		end
+	end)
+end
+
+-- Penalty sifflé pendant le match. Renvoie "Goal", zone | "Resume" | "Abort" | "Switch"
+local function takeFoulPenalty(decision)
+	setAttr("State", "PenaltyKick")
+	local team = decision.team
+	local defending = deps.TeamManager.other(team)
+	local victim = decision.victim
+	local shooter = (victim and victim.Parent and deps.TeamManager.getTeamKey(victim) == team) and victim
+		or nearestPlayer(deps.TeamManager.getPlayers(team), decision.position, nil)
+	if not shooter then
+		doSetPiece("GoalKick", defending, goalKickPosition(defending))
+		return "Resume"
+	end
+	local keeper = deps.GoalkeeperManager.getKeeper(defending) or deps.TeamManager.getPlayers(defending)[1]
+	local result = deps.PenaltyRules.takeSingleKick(penaltyContext(), team, shooter, keeper, "PENALTY")
+	if result == "Abort" then
+		return switchRequested() and "Switch" or "Abort"
+	end
+	if result == "Goal" then
+		local zone = findGoalZone()
+		if zone then
+			return "Goal", zone
+		end
+	end
+	doSetPiece("GoalKick", defending, goalKickPosition(defending))
+	return "Resume"
+end
+
+-- Exécute la décision de l'arbitre. Renvoie "Goal", zone | "Resume" | "Abort" | "Switch"
+local function handleFoul(decision)
+	setAttr("State", "Foul")
+	deps.BallManager.setKicksEnabled(false)
+	deps.GoalkeeperManager.clearHold()
+	playSound(Config.Sounds.Whistle)
+	task.wait(2.2) -- le temps de lire la décision (bannière)
+	if switchRequested() then
+		return "Switch"
+	end
+	if decision.kind == "Penalty" then
+		return takeFoulPenalty(decision)
+	end
+	doSetPiece("FreeKick", decision.team, decision.position)
+	return "Resume"
+end
+
+--[[
+	Joue une période (temps réglementaire ou prolongation "but en or"), fautes comprises.
+	Renvoie "Time" | "GoldenGoal" | "Switch" | "Abort" | "Forfeit", gagnant
+]]
+local function playPeriod(stateName, kickingTeam, goldenGoal)
+	local needKickoff = true
+	while timeLeft > 0 do
+		if needKickoff then
+			doKickoff(kickingTeam)
+		end
+		needKickoff = true
+		local result, extra = playUntilStoppage(stateName)
+		if result == "Goal" then
+			handleGoal(extra)
+			kickingTeam = deps.TeamManager.other(extra.ScoringTeam)
+			if goldenGoal then
+				return "GoldenGoal"
+			end
+		elseif result == "Foul" then
+			local restart, zone = handleFoul(extra)
+			if restart == "Goal" then
+				handleGoal(zone)
+				kickingTeam = deps.TeamManager.other(zone.ScoringTeam)
+				if goldenGoal then
+					return "GoldenGoal"
+				end
+			elseif restart == "Abort" or restart == "Switch" then
+				return restart
+			else
+				needKickoff = false -- le jeu reprend sur coup franc, pas d'engagement
+			end
+		elseif result == "Time" then
+			return "Time"
+		else
+			return result, extra
+		end
+	end
+	return "Time"
+end
+
 -- Renvoie "Finished" | "Switch" | "Aborted"
 local function runStandard(mode)
 	resetScore(mode.duration)
 	notify("MatchStart", { modeId = mode.id, name = mode.name })
 	deps.PlayerStats.beginMatch()
+	deps.RefereeManager.beginMatch()
 	deps.RankingManager.beginMatch(mode, playersByTeam())
 
-	local kickingTeam = math.random(2) == 1 and "Home" or "Away"
-	local outcome, forfeitWinner = "Time", nil
-
-	while timeLeft > 0 do
-		doKickoff(kickingTeam)
-		local result, extra = playUntilStoppage("Playing")
-		if result == "Goal" then
-			handleGoal(extra)
-			kickingTeam = deps.TeamManager.other(extra.ScoringTeam)
-		elseif result == "Time" then
-			break
-		else
-			outcome, forfeitWinner = result, extra
-			break
-		end
-	end
+	local outcome, forfeitWinner = playPeriod("Playing", math.random(2) == 1 and "Home" or "Away", false)
 
 	-- Prolongation : but en or
 	if outcome == "Time" and score.Home == score.Away and mode.goldenGoal then
@@ -5228,11 +6219,8 @@ local function runStandard(mode)
 		notify("Overtime", { duration = mode.goldenGoal })
 		task.wait(2.5)
 		timeLeft = mode.goldenGoal
-		doKickoff(math.random(2) == 1 and "Home" or "Away")
-		local result, extra = playUntilStoppage("Overtime")
-		if result == "Goal" then
-			handleGoal(extra)
-		elseif result ~= "Time" then
+		local result, extra = playPeriod("Overtime", math.random(2) == 1 and "Home" or "Away", true)
+		if result ~= "Time" and result ~= "GoldenGoal" then
 			outcome, forfeitWinner = result, extra
 		end
 	end
@@ -5414,6 +6402,16 @@ function MatchManager.init(dependencies)
 		deps.TeamManager.setSolo(true)
 	end
 
+	deps.RefereeManager.setMode(mode)
+
+	-- Première frappe d'un coup franc : tout le monde peut de nouveau jouer le ballon
+	deps.BallManager.onKicked(function()
+		if setPieceActive then
+			setPieceActive = false
+			deps.BallManager.setKickWhitelist(nil)
+		end
+	end)
+
 	-- Tirs : toute frappe volontaire (sauf passe) pendant le jeu
 	deps.BallManager.onKicked(function(player, _touchKind, _power, requestedKind)
 		local state = stateFolder:GetAttribute("State")
@@ -5434,7 +6432,7 @@ return MatchManager
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="ModuleScript" referent="RBX4FC649AB704F4EB5BD017A60C30B53DB">
+		<Item class="ModuleScript" referent="RBXAFB417173EFF4C9D8AE62DE99BF9A44A">
 			<Properties>
 				<string name="Name">MatchmakingManager</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -5582,7 +6580,7 @@ local function writeQueueEntry(player, info)
 	end)
 end
 
-local function joinGlobalQueue(player, mode)
+local function joinGlobalQueue(player, mode, wantsReferee)
 	local profile = profileOf(player)
 	local info = {
 		modeId = mode.id,
@@ -5592,6 +6590,7 @@ local function joinGlobalQueue(player, mode)
 			mmr = profile.MMR,
 			level = profile.Level,
 			joined = os.time(),
+			wantsReferee = wantsReferee == true,
 		},
 	}
 	local ok, err = writeQueueEntry(player, info)
@@ -5625,12 +6624,16 @@ local function joinFreePlay(player, mode)
 	end
 end
 
-local function onQueueJoin(player, modeId)
+local function onQueueJoin(player, modeId, option)
 	if not deps.Security.allow(player, "QueueJoin", 0.5, 3) then
 		return
 	end
 	if typeof(modeId) ~= "string" or not ModeDefinitions.get(modeId) then
 		deps.Security.flag(player, "QueueJoin: mode invalide")
+		return
+	end
+	if option ~= nil and option ~= "Referee" then
+		deps.Security.flag(player, "QueueJoin: option invalide")
 		return
 	end
 	local mode = ModeDefinitions.get(modeId)
@@ -5663,7 +6666,7 @@ local function onQueueJoin(player, modeId)
 	elseif mode.queue == "Open" then
 		joinFreePlay(player, mode)
 	else
-		joinGlobalQueue(player, mode)
+		joinGlobalQueue(player, mode, option == "Referee" and mode.referee == true)
 	end
 end
 
@@ -5685,8 +6688,27 @@ local function acquireLock()
 end
 
 local function createMatch(mode, entries)
+	-- Mode Arbitre : un joueur arbitre (volontaire en priorité, sinon le plus haut niveau)
+	local refereeEntry = nil
+	if mode.referee then
+		local function isBetterReferee(candidate, current)
+			local candidateWants, currentWants = candidate.wantsReferee == true, current.wantsReferee == true
+			if candidateWants ~= currentWants then
+				return candidateWants
+			end
+			return (candidate.level or 1) > (current.level or 1)
+		end
+		local refereeIndex = 1
+		for index, entry in entries do
+			if isBetterReferee(entry.value, entries[refereeIndex].value) then
+				refereeIndex = index
+			end
+		end
+		refereeEntry = table.remove(entries, refereeIndex)
+	end
+
 	-- Composition des équipes
-	local teams = { Home = {}, Away = {} }
+	local teams = { Home = {}, Away = {}, Referee = refereeEntry and { refereeEntry.value.userId } or nil }
 	if mode.ranked then
 		table.sort(entries, function(a, b)
 			return a.value.mmr > b.value.mmr
@@ -5703,8 +6725,11 @@ local function createMatch(mode, entries)
 		end
 	end
 
-	-- Retire les joueurs de la file
+	-- Retire les joueurs de la file (arbitre compris)
 	local queue = getQueue(mode.id)
+	if refereeEntry then
+		table.insert(entries, refereeEntry)
+	end
 	for _, entry in entries do
 		pcall(function()
 			queue:RemoveAsync(entry.key)
@@ -5736,7 +6761,7 @@ local function formMatches(mode)
 			table.insert(entries, { key = item.key, value = item.value })
 		end
 	end
-	local needed = mode.teamSize * 2
+	local needed = mode.teamSize * 2 + (mode.referee and 1 or 0)
 	local now = os.time()
 	local i = 1
 	while i + needed - 1 <= #entries do
@@ -5894,7 +6919,7 @@ return MatchmakingManager
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="ModuleScript" referent="RBX8C5D49FF030F4C3CB2601246AFA6E60C">
+		<Item class="ModuleScript" referent="RBXA0F842B2E6B5455F9E949B39C563AE7D">
 			<Properties>
 				<string name="Name">MenuManager</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -5938,9 +6963,21 @@ local function park(player, character)
 	end
 end
 
+-- L'arbitre n'a pas de point d'apparition d'équipe : on le pose sur la ligne de touche
+local function placeReferee(character)
+	local root = character:WaitForChild("HumanoidRootPart", 10)
+	if root then
+		local f = Config.Field
+		local position = Vector3.new(f.Center.X, f.Center.Y + 3.5, f.Center.Z - f.Width / 2 + 4)
+		character:PivotTo(CFrame.lookAt(position, f.Center + Vector3.new(0, 3.5, 0)))
+	end
+end
+
 local function onCharacter(player, character)
 	if player:GetAttribute("InGame") ~= true then
 		park(player, character)
+	elseif player:GetAttribute("Role") == "Referee" then
+		placeReferee(character)
 	end
 	local humanoid = character:WaitForChild("Humanoid", 10)
 	if humanoid then
@@ -5957,6 +6994,10 @@ function MenuManager.enterGame(player)
 	if player:GetAttribute("InGame") == true then
 		return
 	end
+	if player:GetAttribute("SentOff") == true then
+		deps.Remotes.MatchNotify:FireClient(player, "SentOffInfo", {})
+		return -- exclu par un carton rouge : retour possible au match suivant
+	end
 	player:SetAttribute("InGame", true)
 	deps.TeamManager.assign(player)
 	player:LoadCharacter()
@@ -5967,7 +7008,28 @@ function MenuManager.leaveGame(player)
 		return
 	end
 	player:SetAttribute("InGame", false)
+	if player:GetAttribute("Role") ~= "Field" then
+		player:SetAttribute("Role", "Field")
+	end
 	deps.TeamManager.unassign(player)
+	player:LoadCharacter()
+end
+
+-- Carton rouge : spectateur jusqu'à la fin du match (même sur un serveur de matchmaking)
+function MenuManager.sendOff(player)
+	player:SetAttribute("SentOff", true)
+	player:SetAttribute("InGame", false)
+	player:SetAttribute("Role", "Field")
+	deps.TeamManager.unassign(player)
+	player:LoadCharacter()
+end
+
+-- Mode Arbitre : le joueur entre sur le terrain comme arbitre (sans équipe)
+function MenuManager.enterAsReferee(player)
+	player:SetAttribute("SentOff", nil)
+	player:SetAttribute("InGame", true)
+	deps.TeamManager.unassign(player)
+	player:SetAttribute("Role", "Referee")
 	player:LoadCharacter()
 end
 
@@ -6045,7 +7107,7 @@ return MenuManager
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="ModuleScript" referent="RBX85561CB12D914139937A4E801EF62DF3">
+		<Item class="ModuleScript" referent="RBX46F18DB77F6549D981508DCBCDC59F38">
 			<Properties>
 				<string name="Name">ModeManager</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -6126,7 +7188,7 @@ function ModeManager.resolveInitialMode()
 			currentMode = mode
 			if typeof(serverConfig.teams) == "table" then
 				fixedTeams = {}
-				for _, teamKey in { "Home", "Away" } do
+				for _, teamKey in { "Home", "Away", "Referee" } do
 					for _, userId in serverConfig.teams[teamKey] or {} do
 						fixedTeams[tonumber(userId)] = teamKey
 					end
@@ -6161,8 +7223,10 @@ function ModeManager.getExpectedPlayerCount()
 		return 0
 	end
 	local count = 0
-	for _ in fixedTeams do
-		count += 1
+	for _, teamKey in fixedTeams do
+		if teamKey ~= "Referee" then -- l'arbitre n'est pas un joueur d'équipe
+			count += 1
+		end
 	end
 	return count
 end
@@ -6219,7 +7283,7 @@ return ModeManager
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="ModuleScript" referent="RBX1A887F6554BF4D14A3E0D5B3D09A1EC8">
+		<Item class="ModuleScript" referent="RBX0E050EECFE6E4F52870658EB253740EE">
 			<Properties>
 				<string name="Name">MovementManager</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -6409,7 +7473,7 @@ return MovementManager
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="ModuleScript" referent="RBX50493CAA62584C319B1BC80F73A7D54D">
+		<Item class="ModuleScript" referent="RBXC6FA5F2D0F114858A8C457B996C9E1BA">
 			<Properties>
 				<string name="Name">PenaltyRules</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -6437,7 +7501,7 @@ local SHOT_CLOCK = 8
 local RESOLVE_TIME = 4
 local MAX_SUDDEN_DEATH = 10
 
-local deps -- { BallManager, MovementManager, RagdollManager, TeamManager, Remotes }
+local deps -- { BallManager, MovementManager, RagdollManager, TeamManager, GoalkeeperManager }
 local currentShooter = nil
 local kickedBy = nil
 
@@ -6579,6 +7643,11 @@ local function takeKick(ctx, shooterTeam, shooter, keeper, label)
 	return result
 end
 
+-- Penalty isolé sifflé pendant le match (faute dans la surface)
+function PenaltyRules.takeSingleKick(ctx, shooterTeam, shooter, keeper, label)
+	return takeKick(ctx, shooterTeam, shooter, keeper, label)
+end
+
 --[[
 	Séance complète.
 	ctx = { setAttr, notify, findGoalZone, shouldStop }
@@ -6606,7 +7675,9 @@ function PenaltyRules.runShootout(ctx, rounds)
 	local function shoot(teamKey, round, suddenDeath)
 		local defending = teamKey == "Home" and "Away" or "Home"
 		local shooter = nextFrom(deps.TeamManager.getPlayers(teamKey), shooterIndex, teamKey)
-		local keeper = nextFrom(deps.TeamManager.getPlayers(defending), keeperIndex, defending)
+		-- Le gardien désigné garde le but ; sinon les défenseurs se relaient
+		local keeper = (deps.GoalkeeperManager and deps.GoalkeeperManager.getKeeper(defending))
+			or nextFrom(deps.TeamManager.getPlayers(defending), keeperIndex, defending)
 		local result
 		if not shooter then
 			result = "Miss" -- équipe vide : tir perdu
@@ -6678,7 +7749,7 @@ return PenaltyRules
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="ModuleScript" referent="RBX87814A60F5EF46D0ABBDD3BCE7B34248">
+		<Item class="ModuleScript" referent="RBX331837659A5F46849CC9A51338C1F618">
 			<Properties>
 				<string name="Name">PlayerAttributes</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -6719,7 +7790,7 @@ return PlayerAttributes
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="ModuleScript" referent="RBXDBCA90B7753B4E4688B9D077EE2DFC90">
+		<Item class="ModuleScript" referent="RBX9A3A3521B0184B59BD9EF08EF04B4750">
 			<Properties>
 				<string name="Name">PlayerStats</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -6754,8 +7825,11 @@ local STAT_KEYS = {
 	Tacles = "Tackles",
 	Tirs = "Shots",
 	CSC = "OwnGoals",
+	Fautes = "Fouls",
+	Jaunes = "Yellows",
+	Rouges = "Reds",
 }
-local COUNTERS = { "Goals", "Assists", "Saves", "Tackles", "Shots", "OwnGoals" }
+local COUNTERS = { "Goals", "Assists", "Saves", "Tackles", "Shots", "OwnGoals", "Fouls", "Yellows", "Reds" }
 local LEADERBOARD = { { "Niv.", nil }, { "Buts", "Goals" }, { "Passes D.", "Assists" }, { "Arrêts", "Saves" } }
 
 local match = {
@@ -6847,6 +7921,9 @@ local function computeRating(counters, result)
 		+ counters.Tackles * r.Tackle
 		+ counters.Shots * r.Shot
 		+ counters.OwnGoals * r.OwnGoal
+		+ counters.Fouls * r.Foul
+		+ counters.Yellows * r.Yellow
+		+ counters.Reds * r.Red
 		+ (r[result] or 0)
 	rating = math.clamp(rating, r.Min, r.Max)
 	return math.floor(rating * 10 + 0.5) / 10
@@ -6896,6 +7973,31 @@ function PlayerStats.init(dependencies)
 	end)
 	-- Un joueur qui part en plein match garde ses buts / passes / arrêts
 	DataManager.onBeforeRelease(commitPartial)
+end
+
+-- XP directe (arbitre en fin de match) ; renvoie true si un niveau est gagné
+function PlayerStats.grantXP(player, amount)
+	local leveledUp, rewards = false, {}
+	local updated = DataManager.update(player, function(data)
+		leveledUp = addXP(data, amount)
+		rewards = ProgressionDefinitions.grantLevelRewards(data)
+	end)
+	if updated then
+		refreshLeaderboard(player)
+		Remotes.MatchNotify:FireClient(player, "MatchReport", {
+			valid = true,
+			eligible = true,
+			result = "Draw",
+			rating = 0,
+			xp = amount,
+			leveledUp = leveledUp,
+			level = DataManager.getData(player).Level,
+			referee = true,
+			rewards = rewards,
+			guest = DataManager.isGuest(player),
+		})
+	end
+	return leveledUp
 end
 
 -- Ajoute 1 (ou amount) à une statistique du match en cours. Ignoré hors match.
@@ -7093,7 +8195,7 @@ return PlayerStats
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="ModuleScript" referent="RBXEA3F3756E0924F0DB9CD8FDBA7A8DC3A">
+		<Item class="ModuleScript" referent="RBX40A077797C8744C282AB234AC2C308EE">
 			<Properties>
 				<string name="Name">ProgressionManager</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -7181,7 +8283,11 @@ local function refreshNameplate(player)
 	gui.Title.TextColor3 = Color3.fromRGB(255, 210, 90)
 	gui.PlayerName.Text = player.DisplayName
 	gui.PlayerName.TextColor3 = nameplate.color
-	gui.Info.Text = string.format("Niv. %d  ·  %s", data and data.Level or 1, rank.name)
+	local role = player:GetAttribute("Role")
+	local prefix = role == "Goalkeeper" and "GARDIEN  ·  " or role == "Referee" and "ARBITRE  ·  " or ""
+	local yellows = player:GetAttribute("Yellows") or 0
+	local cards = yellows > 0 and string.rep("🟨", yellows) .. "  " or ""
+	gui.Info.Text = string.format("%s%sNiv. %d  ·  %s", cards, prefix, data and data.Level or 1, rank.name)
 	gui.Info.TextColor3 = rank.color
 end
 
@@ -7230,6 +8336,12 @@ function ProgressionManager.init(dependencies)
 			character:WaitForChild("Head", 10)
 			refreshNameplate(player)
 		end)
+		player:GetAttributeChangedSignal("Role"):Connect(function()
+			refreshNameplate(player)
+		end)
+		player:GetAttributeChangedSignal("Yellows"):Connect(function()
+			refreshNameplate(player)
+		end)
 		if player.Character then
 			task.spawn(refreshNameplate, player)
 		end
@@ -7261,7 +8373,7 @@ return ProgressionManager
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="ModuleScript" referent="RBXF23A73B986694590AEE89A77D5FA4F38">
+		<Item class="ModuleScript" referent="RBXDD5813C51BD14F5D974450BD656E102D">
 			<Properties>
 				<string name="Name">RagdollManager</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -7600,7 +8712,7 @@ return RagdollManager
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="ModuleScript" referent="RBXB3B24588A6B0420CBB59BF7A7E8A3454">
+		<Item class="ModuleScript" referent="RBX4F57FE935486476BB250C97400E3F3CA">
 			<Properties>
 				<string name="Name">RankingManager</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -7836,7 +8948,544 @@ return RankingManager
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="ModuleScript" referent="RBXCB8A46C7063B49A6BA933C12478F30B8">
+		<Item class="ModuleScript" referent="RBXAE436146084646D09B0D3A5D259C0612">
+			<Properties>
+				<string name="Name">RefereeManager</string>
+				<ProtectedString name="Source"><![CDATA[--[[
+	RefereeManager (ModuleScript) — ServerScriptService/RefereeManager
+	Arbitrage des 5 fautes (FoulDefinitions), entièrement décidé par le serveur.
+
+	Politique du mode (ModeDefinitions.fouls) :
+	  "Auto"    → les fautes détectées sont sifflées automatiquement
+	  "Referee" → mode Arbitre : un joueur arbitre (rôle "Referee", sans équipe, traverse joueurs et ballon).
+	              Les fautes détectées lui sont PROPOSÉES ; il valide, ignore, ou siffle lui-même
+	              n'importe laquelle des 5 fautes avec le carton de son choix.
+	              Sans arbitre (absent / parti), l'arbitrage automatique prend le relais.
+	  "Off"     → pas de fautes (Entraînement, Free Play, Tirs au but)
+
+	Détections reçues : tacle et charge (ActionManager), main (BallManager), obstruction du gardien
+	(ActionManager), hors-jeu (ici : position des joueurs au moment de chaque passe / tir).
+	Décision : carton (FoulDefinitions.decideCard, cumul compris) + reprise (coup franc / penalty),
+	transmise à MatchManager qui arrête le jeu et organise la reprise.
+	Carton rouge : le joueur est exclu (spectateur) jusqu'à la fin du match.
+]]
+
+local Players = game:GetService("Players")
+local PhysicsService = game:GetService("PhysicsService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Config = require(ReplicatedStorage.Modules.Config)
+local FoulDefinitions = require(ReplicatedStorage.Modules.FoulDefinitions)
+
+local RefereeManager = {}
+
+local deps -- { Remotes, Security, TeamManager, BallManager, PlayerStats, GoalkeeperManager, ModeManager, onSendOff }
+local matchState
+local policy = "Off"
+local offsideEnabled = false
+local refereeModeActive = false
+local referee = nil
+local pending = nil -- décision en attente d'exécution par MatchManager
+local records = {} -- [player] = { fouls, yellows, red }
+local lastFoulClock = 0
+local offsideWatch = nil -- { team, players = { [player] = true }, time }
+local suggestions = {} -- [id] = { foul, time }
+local nextSuggestionId = 0
+local lastHandball = {} -- [player] = os.clock()
+
+local IN_PLAY = { Playing = true, Overtime = true }
+
+---------------------------------------------------------------- Groupes de collision
+
+-- À appeler au démarrage, avant la création du ballon et des personnages
+function RefereeManager.setupCollisionGroups()
+	for _, name in { "URF_Players", "URF_Ball", "URF_Referee" } do
+		pcall(function()
+			PhysicsService:RegisterCollisionGroup(name)
+		end)
+	end
+	pcall(function()
+		PhysicsService:CollisionGroupSetCollidable("URF_Referee", "URF_Players", false)
+		PhysicsService:CollisionGroupSetCollidable("URF_Referee", "URF_Ball", false)
+		PhysicsService:CollisionGroupSetCollidable("URF_Referee", "URF_Referee", false)
+	end)
+end
+
+local function groupFor(player)
+	return player:GetAttribute("Role") == "Referee" and "URF_Referee" or "URF_Players"
+end
+
+local function applyGroup(player)
+	local character = player.Character
+	if not character then
+		return
+	end
+	local group = groupFor(player)
+	for _, part in character:GetDescendants() do
+		if part:IsA("BasePart") then
+			part.CollisionGroup = group
+		end
+	end
+end
+
+---------------------------------------------------------------- Outils
+
+local function setAttr(name, value)
+	if matchState and matchState:GetAttribute(name) ~= value then
+		matchState:SetAttribute(name, value)
+	end
+end
+
+local function fieldDims()
+	return deps.GoalkeeperManager.fieldDims()
+end
+
+local function rootOf(player)
+	local character = player and player.Character
+	return character and character:FindFirstChild("HumanoidRootPart")
+end
+
+local function inPlay()
+	return matchState ~= nil and IN_PLAY[matchState:GetAttribute("State")] == true
+end
+
+local function hasReferee()
+	return refereeModeActive and referee ~= nil and referee.Parent ~= nil
+end
+
+local function record(player)
+	records[player] = records[player] or { fouls = 0, yellows = 0, red = false }
+	return records[player]
+end
+
+local function publishReferee()
+	setAttr("FoulPolicy", policy)
+	setAttr("RefereeMode", refereeModeActive)
+	setAttr("Referee", hasReferee() and referee.DisplayName or "")
+end
+
+---------------------------------------------------------------- Décision
+
+local function decide(foul, forcedCard, byReferee)
+	local offender = foul.offender
+	local offenderTeam = deps.TeamManager.getTeamKey(offender)
+	if not offenderTeam then
+		return
+	end
+	local rec = record(offender)
+	local card
+	if forcedCard then
+		card = FoulDefinitions.escalate(forcedCard, rec)
+	else
+		card = FoulDefinitions.decideCard(foul, rec)
+	end
+	rec.fouls += 1
+	if card == "Yellow" then
+		rec.yellows += 1
+	elseif card == "Red" then
+		rec.red = true
+	end
+
+	local restart = FoulDefinitions.decideRestart(
+		foul.type,
+		foul.position.X,
+		foul.position.Z,
+		Config.Teams[offenderTeam].AttackDirection,
+		fieldDims()
+	)
+	local fouledTeam = deps.TeamManager.other(offenderTeam)
+	pending = {
+		foul = foul,
+		card = card,
+		kind = restart.kind,
+		team = fouledTeam,
+		position = Vector3.new(restart.x, foul.position.Y, restart.z),
+		victim = foul.victim,
+	}
+	lastFoulClock = os.clock()
+	offsideWatch = nil
+
+	deps.PlayerStats.increment(offender, "Fautes")
+	if card == "Yellow" then
+		deps.PlayerStats.increment(offender, "Jaunes")
+	elseif card == "Red" then
+		deps.PlayerStats.increment(offender, "Rouges")
+	end
+	offender:SetAttribute("Yellows", rec.yellows)
+
+	deps.Remotes.MatchNotify:FireAllClients("Foul", {
+		foul = foul.type,
+		name = FoulDefinitions.Fouls[foul.type].name,
+		offender = offender.DisplayName,
+		victim = foul.victim and foul.victim.DisplayName or nil,
+		card = card,
+		restart = restart.kind,
+		team = fouledTeam,
+		byReferee = byReferee == true,
+	})
+
+	if card == "Red" and Config.Fouls.SendOffOnRed and deps.onSendOff then
+		task.delay(1.5, function()
+			if offender.Parent then
+				deps.onSendOff(offender)
+			end
+		end)
+	end
+end
+
+--[[
+	Signalement d'une faute détectée.
+	foul = { type, offender, victim?, position (Vector3), fromBehind?, preventsGoal? }
+]]
+function RefereeManager.report(foul)
+	if policy == "Off" or not inPlay() or pending then
+		return
+	end
+	if os.clock() - lastFoulClock < Config.Fouls.StoppageCooldown then
+		return
+	end
+	if not foul.offender or not deps.TeamManager.getTeamKey(foul.offender) then
+		return
+	end
+	if hasReferee() then
+		-- Mode Arbitre : proposition seulement, l'arbitre décide
+		nextSuggestionId += 1
+		suggestions[nextSuggestionId] = { foul = foul, time = os.clock() }
+		deps.Remotes.MatchNotify:FireClient(referee, "FoulSuggestion", {
+			id = nextSuggestionId,
+			foul = foul.type,
+			name = FoulDefinitions.Fouls[foul.type].name,
+			offender = foul.offender.DisplayName,
+			offenderUserId = foul.offender.UserId,
+			suggestedCard = FoulDefinitions.decideCard(foul, record(foul.offender)),
+		})
+		return
+	end
+	decide(foul, nil, false)
+end
+
+function RefereeManager.hasPending()
+	return pending ~= nil
+end
+
+function RefereeManager.takePending()
+	local decision = pending
+	pending = nil
+	return decision
+end
+
+---------------------------------------------------------------- Main
+
+local function reportHandball(player, _hitPart, ballVelocity)
+	if not inPlay() then
+		return
+	end
+	-- Gardien dans sa surface : il a le droit
+	if deps.GoalkeeperManager.isKeeperInOwnArea(player) then
+		return
+	end
+	local ball = deps.BallManager.getBall()
+	local root = rootOf(player)
+	if not ball or not root then
+		return
+	end
+	-- Rebond au ras du sol ignoré (sauf joueur au sol en plongeon / ragdoll)
+	local height = ball.Position.Y - Config.Field.Center.Y
+	if height < Config.Fouls.HandballMinHeight and player.Character:GetAttribute("Ragdolled") ~= true then
+		return
+	end
+	if os.clock() - (lastHandball[player] or 0) < 2 then
+		return
+	end
+	lastHandball[player] = os.clock()
+
+	-- Main qui empêche un but : ballon qui file vers son propre but, dans sa surface
+	local teamKey = deps.TeamManager.getTeamKey(player)
+	local attackDir = Config.Teams[teamKey].AttackDirection
+	local towardOwnGoal = -ballVelocity.X * attackDir
+	local inOwnArea = deps.GoalkeeperManager.isInOwnArea(player)
+	RefereeManager.report({
+		type = "Handball",
+		offender = player,
+		position = ball.Position,
+		preventsGoal = inOwnArea and towardOwnGoal > 30,
+	})
+end
+
+---------------------------------------------------------------- Hors-jeu
+
+local function relOf(position, attackDir)
+	return (position.X - Config.Field.Center.X) * attackDir
+end
+
+local function onKicked(kicker)
+	if not offsideEnabled or policy == "Off" or not inPlay() then
+		offsideWatch = nil
+		return
+	end
+	local teamKey = deps.TeamManager.getTeamKey(kicker)
+	local ball = deps.BallManager.getBall()
+	if not teamKey or not ball then
+		return
+	end
+	local attackDir = Config.Teams[teamKey].AttackDirection
+	local defenders = {}
+	for _, opponent in deps.TeamManager.getPlayers(deps.TeamManager.other(teamKey)) do
+		local root = rootOf(opponent)
+		if root then
+			table.insert(defenders, relOf(root.Position, attackDir))
+		end
+	end
+	-- Le hors-jeu n'a de sens qu'avec des équipes assez fournies
+	if #defenders < 3 then
+		offsideWatch = nil
+		return
+	end
+	local watched = {}
+	local any = false
+	local ballRel = relOf(ball.Position, attackDir)
+	for _, mate in deps.TeamManager.getPlayers(teamKey) do
+		local root = rootOf(mate)
+		if mate ~= kicker and root then
+			if
+				FoulDefinitions.isOffsidePosition(
+					relOf(root.Position, attackDir),
+					ballRel,
+					defenders,
+					Config.Field.Length / 2
+				)
+			then
+				watched[mate] = true
+				any = true
+			end
+		end
+	end
+	offsideWatch = any and { team = teamKey, players = watched, time = os.clock() } or nil
+end
+
+local function onTouched(player)
+	local watch = offsideWatch
+	if not watch then
+		return
+	end
+	if os.clock() - watch.time > 6 then
+		offsideWatch = nil
+		return
+	end
+	local teamKey = deps.TeamManager.getTeamKey(player)
+	if teamKey ~= watch.team then
+		offsideWatch = nil -- un adversaire a touché le ballon
+		return
+	end
+	if watch.players[player] then
+		offsideWatch = nil
+		local root = rootOf(player)
+		RefereeManager.report({
+			type = "Offside",
+			offender = player,
+			position = root and root.Position or deps.BallManager.getBall().Position,
+		})
+	end
+end
+
+---------------------------------------------------------------- Arbitre humain
+
+local function setReferee(player)
+	if referee and referee ~= player and referee.Parent then
+		referee:SetAttribute("Role", "Field")
+		applyGroup(referee)
+	end
+	referee = player
+	if player then
+		player:SetAttribute("Role", "Referee")
+		applyGroup(player)
+		deps.Remotes.MatchNotify:FireAllClients("RefereeAssigned", { player = player.DisplayName })
+	end
+	publishReferee()
+end
+
+local function onRefereeCall(player, foulType, offenderUserId, card, suggestionId)
+	if not deps.Security.allow(player, "RefereeCall", 1, 3) then
+		return
+	end
+	if player ~= referee or not hasReferee() then
+		return -- seul l'arbitre désigné peut siffler
+	end
+	if not FoulDefinitions.isValidFoul(foulType) or not FoulDefinitions.isValidCard(card) then
+		deps.Security.flag(player, "RefereeCall: faute ou carton invalide")
+		return
+	end
+	if typeof(offenderUserId) ~= "number" or (suggestionId ~= nil and typeof(suggestionId) ~= "number") then
+		deps.Security.flag(player, "RefereeCall: paramètres invalides")
+		return
+	end
+	if not inPlay() or pending then
+		return
+	end
+	local offender = Players:GetPlayerByUserId(offenderUserId)
+	if not offender or not deps.TeamManager.getTeamKey(offender) then
+		return
+	end
+
+	local foul
+	local suggestion = suggestionId and suggestions[suggestionId]
+	if
+		suggestion
+		and os.clock() - suggestion.time <= Config.Fouls.SuggestionLifetime
+		and suggestion.foul.offender == offender
+	then
+		foul = suggestion.foul
+		foul.type = foulType
+		suggestions[suggestionId] = nil
+	else
+		local root = rootOf(offender)
+		local ball = deps.BallManager.getBall()
+		local position = (foulType == "Handball" and ball) and ball.Position or (root and root.Position)
+		if not position then
+			return
+		end
+		foul = { type = foulType, offender = offender, position = position }
+	end
+	decide(foul, card, true)
+end
+
+local function onBecomeReferee(player)
+	if not deps.Security.allow(player, "BecomeReferee", 0.5, 2) then
+		return
+	end
+	if not refereeModeActive or hasReferee() then
+		return
+	end
+	-- Le rôle "Referee" posé par MenuManager déclenche setReferee (signal d'attribut ci-dessous)
+	deps.onBecomeReferee(player)
+end
+
+---------------------------------------------------------------- Cycle du match
+
+-- Appelé à chaque changement de mode
+function RefereeManager.setMode(mode)
+	policy = mode.fouls or "Off"
+	offsideEnabled = mode.offside == true
+	refereeModeActive = mode.referee == true
+	if not refereeModeActive and referee then
+		local old = referee
+		referee = nil
+		if old.Parent then
+			old:SetAttribute("Role", "Field")
+			applyGroup(old)
+		end
+	end
+	pending = nil
+	publishReferee()
+end
+
+function RefereeManager.beginMatch()
+	records = {}
+	pending = nil
+	offsideWatch = nil
+	table.clear(suggestions)
+	for _, player in Players:GetPlayers() do
+		player:SetAttribute("Yellows", 0)
+	end
+end
+
+-- Fin du match : expulsés réintégrés, XP de l'arbitre
+function RefereeManager.endMatch(valid)
+	for _, player in Players:GetPlayers() do
+		player:SetAttribute("SentOff", nil)
+		player:SetAttribute("Yellows", 0)
+	end
+	if hasReferee() and valid then
+		deps.PlayerStats.grantXP(referee, Config.Fouls.RefereeXP)
+	end
+	records = {}
+	pending = nil
+	offsideWatch = nil
+end
+
+function RefereeManager.cancelPending()
+	pending = nil
+end
+
+function RefereeManager.getReferee()
+	return hasReferee() and referee or nil
+end
+
+function RefereeManager.init(dependencies)
+	deps = dependencies
+	matchState = ReplicatedStorage:WaitForChild("MatchState")
+
+	deps.Remotes.RefereeCall.OnServerEvent:Connect(onRefereeCall)
+	deps.Remotes.BecomeReferee.OnServerEvent:Connect(onBecomeReferee)
+	deps.BallManager.setHandballReporter(reportHandball)
+	deps.BallManager.onKicked(onKicked)
+	deps.BallManager.onTouched(onTouched)
+
+	local function onPlayer(player)
+		player.CharacterAdded:Connect(function(character)
+			applyGroup(player)
+			-- Pièces ajoutées plus tard (colliders du ragdoll, tenue...)
+			character.DescendantAdded:Connect(function(descendant)
+				if descendant:IsA("BasePart") then
+					descendant.CollisionGroup = groupFor(player)
+				end
+			end)
+		end)
+		-- Arbitre imposé par le matchmaking (TeamManager pose le rôle)
+		player:GetAttributeChangedSignal("Role"):Connect(function()
+			local role = player:GetAttribute("Role")
+			if role == "Referee" and refereeModeActive and referee ~= player then
+				setReferee(player)
+			elseif role ~= "Referee" and referee == player then
+				-- L'arbitre a quitté son rôle (retour au menu) : arbitrage automatique
+				referee = nil
+				publishReferee()
+				deps.Remotes.MatchNotify:FireAllClients("RefereeLeft", {})
+			end
+			applyGroup(player)
+		end)
+		if player.Character then
+			applyGroup(player)
+		end
+	end
+	Players.PlayerAdded:Connect(onPlayer)
+	for _, player in Players:GetPlayers() do
+		onPlayer(player)
+	end
+	Players.PlayerRemoving:Connect(function(player)
+		records[player] = nil
+		lastHandball[player] = nil
+		if player == referee then
+			referee = nil
+			publishReferee()
+			deps.Remotes.MatchNotify:FireAllClients("RefereeLeft", {})
+		end
+	end)
+
+	-- Suggestions périmées
+	task.spawn(function()
+		while true do
+			task.wait(5)
+			for id, suggestion in suggestions do
+				if os.clock() - suggestion.time > Config.Fouls.SuggestionLifetime then
+					suggestions[id] = nil
+				end
+			end
+		end
+	end)
+
+	publishReferee()
+	if RunService:IsStudio() then
+		print("[URF] Arbitrage prêt (5 fautes, gardiens, mode Arbitre)")
+	end
+end
+
+return RefereeManager
+]]></ProtectedString>
+			</Properties>
+		</Item>
+		<Item class="ModuleScript" referent="RBX1584B81E9104440491EB51D045D0894D">
 			<Properties>
 				<string name="Name">SecurityManager</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -7924,7 +9573,7 @@ return SecurityManager
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="ModuleScript" referent="RBXC2E3D66393F7460A93727FFA5CFAACF0">
+		<Item class="ModuleScript" referent="RBX44089404660A4911BAA5EE62F657349A">
 			<Properties>
 				<string name="Name">ShopManager</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -8069,7 +9718,7 @@ return ShopManager
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="ModuleScript" referent="RBX7A44F901D07542ADAF347B14651F232B">
+		<Item class="ModuleScript" referent="RBX4E0F772D30494614BF5F828E4FB867D5">
 			<Properties>
 				<string name="Name">StadiumDecor</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -8645,7 +10294,7 @@ return StadiumDecor
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="ModuleScript" referent="RBXEA18B9E726AE43349B348C573294A555">
+		<Item class="ModuleScript" referent="RBX73C5B09CFE034ACCBDC8B9CD095037C2">
 			<Properties>
 				<string name="Name">StadiumManager</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -8847,7 +10496,17 @@ function StadiumManager.init(dependencies)
 			if stadium and stadium.dynamic and state and mode and mode.duration then
 				local phase = state:GetAttribute("State")
 				local progress = 0
-				if phase == "Playing" or phase == "Goal" or phase == "Kickoff" or phase == "Overtime" then
+				local inMatch = {
+					Playing = true,
+					Goal = true,
+					Kickoff = true,
+					Overtime = true,
+					Foul = true,
+					FreeKick = true,
+					GoalKick = true,
+					PenaltyKick = true,
+				}
+				if inMatch[phase] then
 					progress = math.clamp(1 - (state:GetAttribute("TimeLeft") or mode.duration) / mode.duration, 0, 1)
 				elseif phase == "FullTime" then
 					progress = 1
@@ -8869,7 +10528,7 @@ return StadiumManager
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="ModuleScript" referent="RBXBD7B2470EA514FAB824B1A3127642A38">
+		<Item class="ModuleScript" referent="RBX6BB60376D2E945C5845C2B7108E585B9">
 			<Properties>
 				<string name="Name">TeamManager</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -9005,6 +10664,12 @@ function TeamManager.assign(player)
 		return nil
 	end
 	local teamKey = fixedTeams and fixedTeams[player.UserId]
+	if teamKey == "Referee" then
+		-- Arbitre désigné par le matchmaking : sur le terrain, mais sans équipe
+		TeamManager.unassign(player)
+		player:SetAttribute("Role", "Referee")
+		return nil
+	end
 	if not teamKey and soloTeam then
 		teamKey = "Home"
 	end
@@ -9056,16 +10721,16 @@ return TeamManager
 			</Properties>
 		</Item>
 	</Item>
-	<Item class="StarterPlayer" referent="RBX798EF558E2E0478A8829AB079B48DD83">
+	<Item class="StarterPlayer" referent="RBX1CB4A0201B1A46B789C5A9983783BB8D">
 		<Properties>
 			<string name="Name">StarterPlayer</string>
 			<bool name="EnableMouseLockOption">false</bool>
 		</Properties>
-		<Item class="StarterPlayerScripts" referent="RBXBE62C7F925B74AF8992D60E3F1D9C4FB">
+		<Item class="StarterPlayerScripts" referent="RBX68CC7F15FF00482FAD9D9B473ABE6E32">
 			<Properties>
 				<string name="Name">StarterPlayerScripts</string>
 			</Properties>
-			<Item class="LocalScript" referent="RBX38CC5FCFD84347F4811CB2183192DED8">
+			<Item class="LocalScript" referent="RBX740F12F5B3574C0AB799EB652B554D08">
 				<Properties>
 					<string name="Name">BallFX</string>
 					<ProtectedString name="Source"><![CDATA[--[[
@@ -9166,7 +10831,7 @@ refreshTrailColors()
 ]]></ProtectedString>
 				</Properties>
 			</Item>
-			<Item class="LocalScript" referent="RBX0CED9185C89247A391B069004B4708FD">
+			<Item class="LocalScript" referent="RBXA30AFA4C04AF427EBF42B684D4DDC5BE">
 				<Properties>
 					<string name="Name">Controls</string>
 					<ProtectedString name="Source"><![CDATA[--[[
@@ -9182,6 +10847,7 @@ refreshTrailColors()
 	  Plongeon | Q                      | Y / Triangle| bouton PLONGEON
 	  Ragdoll  | R (réappuyer = relever)| Croix bas   | —
 	  Célébrer | C (hors temps de jeu)  | Croix haut  | bouton FÊTE (hors jeu)
+	  Gardien  | G (devenir / quitter)  | L1          | bouton GARDIEN
 	  Ballon   | T (entraînement)       | Croix droite| bouton BALLON
 
 	Le client n'envoie que des intentions (type, puissance 0-1, direction caméra).
@@ -9363,6 +11029,17 @@ ContextActionService:BindAction(
 	Enum.KeyCode.DPadDown
 )
 
+-- G : devenir gardien / redevenir joueur de champ (le serveur vérifie qu'il n'y a qu'un gardien par équipe)
+ContextActionService:BindAction("URF_Goalkeeper", function(_, inputState)
+	if inputState == Enum.UserInputState.Begin then
+		local wantsKeeper = player:GetAttribute("Role") ~= "Goalkeeper"
+		Remotes.RequestRole:FireServer(wantsKeeper and "Goalkeeper" or "Field")
+	end
+	return Enum.ContextActionResult.Sink
+end, true, Enum.KeyCode.G, Enum.KeyCode.ButtonL1)
+ContextActionService:SetTitle("URF_Goalkeeper", "GARDIEN")
+ContextActionService:SetPosition("URF_Goalkeeper", UDim2.new(1, -335, 1, -150))
+
 -- Le bouton FÊTE n'existe que lorsque les célébrations sont autorisées
 local function refreshCelebrateBinding()
 	ContextActionService:UnbindAction("URF_Celebrate")
@@ -9451,7 +11128,7 @@ end)
 ]]></ProtectedString>
 				</Properties>
 			</Item>
-			<Item class="LocalScript" referent="RBX041F5D647BAA42F6B44652EDA2257E20">
+			<Item class="LocalScript" referent="RBX88CC0674EEF648DDB022726D50C756D2">
 				<Properties>
 					<string name="Name">RagdollClient</string>
 					<ProtectedString name="Source"><![CDATA[--[[
@@ -9517,7 +11194,7 @@ end
 ]]></ProtectedString>
 				</Properties>
 			</Item>
-			<Item class="LocalScript" referent="RBX11002AE54C864269AF3A7D5886CAE9FF">
+			<Item class="LocalScript" referent="RBXF4CB29D922A3431A8479D6A92695460F">
 				<Properties>
 					<string name="Name">StadiumFX</string>
 					<ProtectedString name="Source"><![CDATA[--[[
@@ -10072,17 +11749,17 @@ end)
 				</Properties>
 			</Item>
 		</Item>
-		<Item class="StarterCharacterScripts" referent="RBXB142FB556E2A4DC3B84A736B4AC40AD4">
+		<Item class="StarterCharacterScripts" referent="RBXD3745A957EE84622BA0E8BFE94A293A2">
 			<Properties>
 				<string name="Name">StarterCharacterScripts</string>
 			</Properties>
 		</Item>
 	</Item>
-	<Item class="StarterGui" referent="RBX04E4506A1D9E449D822ACC0DA7ECA6E9">
+	<Item class="StarterGui" referent="RBX171472F684F7438BB438CDDEADCE3A33">
 		<Properties>
 			<string name="Name">StarterGui</string>
 		</Properties>
-		<Item class="ScreenGui" referent="RBXC1E8B46E260042E0AB83AD7B84EA0D37">
+		<Item class="ScreenGui" referent="RBX7D5824483F7B4AC7BDF76311ED7A5110">
 			<Properties>
 				<string name="Name">CharacterUI</string>
 				<bool name="ResetOnSpawn">false</bool>
@@ -10090,7 +11767,7 @@ end)
 				<token name="ZIndexBehavior">1</token>
 				<int name="DisplayOrder">8</int>
 			</Properties>
-			<Item class="LocalScript" referent="RBXD584BCD644174433BF8235CCEABBFE4B">
+			<Item class="LocalScript" referent="RBX0D273FFF685E445EBE10FEC2EEB7A925">
 				<Properties>
 					<string name="Name">CharacterPanel</string>
 					<ProtectedString name="Source"><![CDATA[--[[
@@ -10480,7 +12157,16 @@ end)
 
 ---------------------------------------------------------------- Animations (touche V)
 
-local EMOTE_BLOCKED = { Playing = true, Overtime = true, Kickoff = true, Penalty = true }
+local EMOTE_BLOCKED = {
+	Playing = true,
+	Overtime = true,
+	Kickoff = true,
+	Penalty = true,
+	Foul = true,
+	FreeKick = true,
+	GoalKick = true,
+	PenaltyKick = true,
+}
 local currentTrack = nil
 
 local function playEmote()
@@ -10551,7 +12237,7 @@ UIKit.registerPanel("Character", setOpen)
 				</Properties>
 			</Item>
 		</Item>
-		<Item class="ScreenGui" referent="RBXF3DF1FF71B5B4153B7CF2D95AED6C998">
+		<Item class="ScreenGui" referent="RBXAEEBFF4E04C34FB7976A083D7EE33CEF">
 			<Properties>
 				<string name="Name">InventoryUI</string>
 				<bool name="ResetOnSpawn">false</bool>
@@ -10559,7 +12245,7 @@ UIKit.registerPanel("Character", setOpen)
 				<token name="ZIndexBehavior">1</token>
 				<int name="DisplayOrder">8</int>
 			</Properties>
-			<Item class="LocalScript" referent="RBX0FAF503C03EA47FA994A4AEF5C7CA0FE">
+			<Item class="LocalScript" referent="RBXA885C83881854F7BA4C9272DF4D2BEB3">
 				<Properties>
 					<string name="Name">InventoryPanel</string>
 					<ProtectedString name="Source"><![CDATA[--[[
@@ -10749,7 +12435,7 @@ UIKit.registerPanel("Inventory", setOpen)
 				</Properties>
 			</Item>
 		</Item>
-		<Item class="ScreenGui" referent="RBX9F012642B4E14D4EB190B7AD498D150E">
+		<Item class="ScreenGui" referent="RBX9F974CDD0CA5429CACEECE58479156C9">
 			<Properties>
 				<string name="Name">LeaderboardUI</string>
 				<bool name="ResetOnSpawn">false</bool>
@@ -10757,7 +12443,7 @@ UIKit.registerPanel("Inventory", setOpen)
 				<token name="ZIndexBehavior">1</token>
 				<int name="DisplayOrder">7</int>
 			</Properties>
-			<Item class="LocalScript" referent="RBX6E1DA7BEB2524ED195777CD48D4C6A6B">
+			<Item class="LocalScript" referent="RBX79C6E663B4274A188A3A01617685D3A0">
 				<Properties>
 					<string name="Name">LeaderboardPanel</string>
 					<ProtectedString name="Source"><![CDATA[--[[
@@ -11129,7 +12815,7 @@ openButton.Visible = false
 				</Properties>
 			</Item>
 		</Item>
-		<Item class="ScreenGui" referent="RBX2780E6A5C79745AA8429891069C9DFF5">
+		<Item class="ScreenGui" referent="RBXFBE051DD871946F08A4993477B7DEBDA">
 			<Properties>
 				<string name="Name">MainMenu</string>
 				<bool name="ResetOnSpawn">false</bool>
@@ -11137,7 +12823,7 @@ openButton.Visible = false
 				<token name="ZIndexBehavior">1</token>
 				<int name="DisplayOrder">4</int>
 			</Properties>
-			<Item class="LocalScript" referent="RBX09913268FB274650A60006CCE19D2869">
+			<Item class="LocalScript" referent="RBX00EE1198B27044F58A8B3ADE4E530D16">
 				<Properties>
 					<string name="Name">MainMenu</string>
 					<ProtectedString name="Source"><![CDATA[--[[
@@ -11543,14 +13229,14 @@ end
 				</Properties>
 			</Item>
 		</Item>
-		<Item class="ScreenGui" referent="RBX44E2EB072B304C0DA819B94A075D89B4">
+		<Item class="ScreenGui" referent="RBXDA411CBCE8DD4274A544EA783DF01A43">
 			<Properties>
 				<string name="Name">MatchHUD</string>
 				<bool name="ResetOnSpawn">false</bool>
 				<bool name="IgnoreGuiInset">true</bool>
 				<token name="ZIndexBehavior">1</token>
 			</Properties>
-			<Item class="LocalScript" referent="RBXCE37B0F0A5924AC7A6E99D14734E86ED">
+			<Item class="LocalScript" referent="RBXDA6ABF730566473C92DBDEE00D77F928">
 				<Properties>
 					<string name="Name">HUD</string>
 					<ProtectedString name="Source"><![CDATA[--[[
@@ -11817,6 +13503,10 @@ local PHASE_TEXT = {
 	Penalty = "TIRS AU BUT",
 	Training = "ENTRAÎNEMENT · T = ballon",
 	FreePlay = "FREE PLAY · T = ballon",
+	Foul = "FAUTE",
+	FreeKick = "COUP FRANC",
+	GoalKick = "SORTIE DE BUT",
+	PenaltyKick = "PENALTY",
 }
 local FREE_STATES = { Training = true, FreePlay = true }
 
@@ -11886,10 +13576,15 @@ end
 local function refreshMyTeam()
 	local team = player.Team
 	local teamKey = team and team:GetAttribute("TeamKey")
-	if teamKey then
+	local role = player:GetAttribute("Role")
+	if role == "Referee" then
+		myTeamLabel.Text = "TU ES L'ARBITRE"
+		myTeamLabel.TextColor3 = Color3.fromRGB(255, 220, 90)
+	elseif teamKey then
 		local cfg = Config.Teams[teamKey]
 		local direction = cfg.AttackDirection == 1 and "→" or "←"
-		myTeamLabel.Text = string.format("TU JOUES POUR %s %s", cfg.Name, direction)
+		local post = role == "Goalkeeper" and "  ·  GARDIEN (G pour quitter)" or ""
+		myTeamLabel.Text = string.format("TU JOUES POUR %s %s%s", cfg.Name, direction, post)
 		myTeamLabel.TextColor3 = cfg.Color
 	else
 		myTeamLabel.Text = ""
@@ -11966,7 +13661,7 @@ local helpPanel = create("Frame", {
 	Name = "ControlsHelp",
 	AnchorPoint = Vector2.new(0, 1),
 	Position = UDim2.new(0, 16, 1, -16),
-	Size = UDim2.fromOffset(250, 258),
+	Size = UDim2.fromOffset(250, 276),
 	BackgroundColor3 = DARK,
 	BackgroundTransparency = 0.3,
 	Visible = UserInputService.KeyboardEnabled and not UserInputService.TouchEnabled,
@@ -12000,6 +13695,7 @@ create("TextLabel", {
 		"<b>J</b>  modes de jeu / matchmaking",
 		"<b>L</b>  classements",
 		"<b>M</b>  menu  ·  <b>V</b>  animation",
+		"<b>G</b>  devenir / quitter gardien",
 		"<b>T</b>  ballon devant soi (entraînement)",
 		"<b>H</b>  masquer cette aide",
 	}, "\n"),
@@ -12052,6 +13748,55 @@ end
 
 Remotes.MatchNotify.OnClientEvent:Connect(function(eventName, payload)
 	if typeof(payload) ~= "table" then
+		return
+	end
+	if eventName == "Foul" then
+		local titles = { Offside = "HORS-JEU !" }
+		local title = payload.restart == "Penalty" and "PENALTY !" or titles[payload.foul] or "FAUTE !"
+		local cardText = payload.card == "Yellow" and "  ·  🟨 CARTON JAUNE"
+			or payload.card == "Red" and "  ·  🟥 CARTON ROUGE — EXCLU"
+			or ""
+		local team = Config.Teams[payload.team]
+		local restart = payload.restart == "Penalty" and "Penalty" or "Coup franc"
+		local subtitle = string.format(
+			"%s — %s%s  ·  %s %s%s",
+			tostring(payload.name or ""),
+			tostring(payload.offender or "?"),
+			cardText,
+			restart,
+			team and team.Name or "",
+			payload.byReferee and "  (arbitre)" or ""
+		)
+		local color = payload.card == "Red" and Color3.fromRGB(200, 40, 40)
+			or payload.card == "Yellow" and Color3.fromRGB(220, 180, 30)
+			or Color3.fromRGB(90, 96, 120)
+		showBanner(title, subtitle, color, 2.4)
+		return
+	elseif eventName == "KeeperHolding" then
+		showToast(
+			string.format("BALLON EN MAIN (%d s) · PASSE = relance · TIR = dégagement", payload.seconds or 6),
+			Color3.fromRGB(120, 230, 160)
+		)
+		return
+	elseif eventName == "Keeper" then
+		local team = Config.Teams[payload.team]
+		showToast(
+			"GARDIEN " .. (team and team.Name or "") .. " : " .. tostring(payload.player or ""),
+			team and team.Color or WHITE
+		)
+		return
+	elseif eventName == "RoleResult" then
+		showToast(tostring(payload.message or ""), WHITE)
+		refreshMyTeam()
+		return
+	elseif eventName == "RefereeAssigned" then
+		showToast("ARBITRE : " .. tostring(payload.player or ""), Color3.fromRGB(255, 220, 90))
+		return
+	elseif eventName == "RefereeLeft" then
+		showToast("L'ARBITRE EST PARTI · ARBITRAGE AUTOMATIQUE", Color3.fromRGB(255, 220, 90))
+		return
+	elseif eventName == "SentOffInfo" then
+		showToast("EXCLU (carton rouge) : retour au prochain match", Color3.fromRGB(255, 90, 70))
 		return
 	end
 	if eventName == "Action" then
@@ -12139,6 +13884,7 @@ matchState:GetAttributeChangedSignal("PenaltyHome"):Connect(refreshPhase)
 matchState:GetAttributeChangedSignal("PenaltyAway"):Connect(refreshPhase)
 matchState:GetAttributeChangedSignal("Message"):Connect(refreshMessage)
 player:GetPropertyChangedSignal("Team"):Connect(refreshMyTeam)
+player:GetAttributeChangedSignal("Role"):Connect(refreshMyTeam)
 player:GetAttributeChangedSignal("Stamina"):Connect(refreshStamina)
 player:GetAttributeChangedSignal("ShotCharge"):Connect(refreshPower)
 
@@ -12152,7 +13898,7 @@ refreshPower()
 				</Properties>
 			</Item>
 		</Item>
-		<Item class="ScreenGui" referent="RBX3108DD95D3864279B2EB592F7D28CDDB">
+		<Item class="ScreenGui" referent="RBX6F66BA20FF434B3396D19E3675AD6E8D">
 			<Properties>
 				<string name="Name">PlayUI</string>
 				<bool name="ResetOnSpawn">false</bool>
@@ -12160,7 +13906,7 @@ refreshPower()
 				<token name="ZIndexBehavior">1</token>
 				<int name="DisplayOrder">6</int>
 			</Properties>
-			<Item class="LocalScript" referent="RBX555A453890B84B5EA5070766825363B3">
+			<Item class="LocalScript" referent="RBX1A626830C6674164A12E1DCFD5E5053E">
 				<Properties>
 					<string name="Name">PlayMenu</string>
 					<ProtectedString name="Source"><![CDATA[--[[
@@ -12269,6 +14015,8 @@ local function formatLabel(mode)
 			or string.format("Jusqu'à %d · sans chrono", mode.maxPlayers or 16)
 	elseif mode.queue == "Public" then
 		return string.format("Jusqu'à %d contre %d · %d min", mode.teamSize, mode.teamSize, mode.duration // 60)
+	elseif mode.referee then
+		return string.format("%d contre %d + arbitre · %d min", mode.teamSize, mode.teamSize, mode.duration // 60)
 	end
 	return string.format("%d contre %d · %d min", mode.teamSize, mode.teamSize, mode.duration // 60)
 end
@@ -12308,7 +14056,7 @@ local panel = create("Frame", {
 	Name = "Panel",
 	AnchorPoint = Vector2.new(0.5, 0.5),
 	Position = UDim2.fromScale(0.5, 0.5),
-	Size = UDim2.fromOffset(980, 520),
+	Size = UDim2.fromOffset(980, 640),
 	BackgroundColor3 = DARK,
 	BackgroundTransparency = 0.04,
 	Visible = false,
@@ -12342,12 +14090,12 @@ local closeButton = button({
 
 local grid = create("Frame", {
 	Position = UDim2.fromOffset(24, 84),
-	Size = UDim2.new(1, -48, 1, -104),
+	Size = UDim2.new(1, -48, 1, -140),
 	BackgroundTransparency = 1,
 	Parent = panel,
 }, {
 	create("UIGridLayout", {
-		CellSize = UDim2.new(0.2, -10, 0.5, -10),
+		CellSize = UDim2.new(0.25, -10, 1 / 3, -10), -- 4 × 3 : 11 modes
 		CellPadding = UDim2.fromOffset(10, 10),
 		SortOrder = Enum.SortOrder.LayoutOrder,
 	}),
@@ -12369,6 +14117,22 @@ if isStudio then
 		end)
 	end
 end
+
+-- Case "Je veux arbitrer" (file du mode Arbitre ; dans Studio : bouton DEVENIR ARBITRE en jeu)
+local wantsToReferee = false
+local refereeToggle = button({
+	AnchorPoint = Vector2.new(0, 1),
+	Position = UDim2.new(0, 24, 1, -12),
+	Size = UDim2.fromOffset(300, 30),
+	BackgroundColor3 = CARD_LIGHT,
+	Text = "☐  Je veux arbitrer (mode Arbitre)",
+	Parent = panel,
+})
+refereeToggle.Activated:Connect(function()
+	wantsToReferee = not wantsToReferee
+	refereeToggle.Text = (wantsToReferee and "☑" or "☐") .. "  Je veux arbitrer (mode Arbitre)"
+	refereeToggle.BackgroundColor3 = wantsToReferee and Color3.fromRGB(120, 100, 20) or CARD_LIGHT
+end)
 
 local cards = {}
 for index, modeId in ModeDefinitions.Order do
@@ -12435,7 +14199,9 @@ for index, modeId in ModeDefinitions.Order do
 		Parent = card,
 	})
 	card.Activated:Connect(function()
-		Remotes.QueueJoin:FireServer(modeId)
+		-- Mode Arbitre : la case "Je veux arbitrer" est transmise au matchmaking
+		local option = (mode.referee and wantsToReferee) and "Referee" or nil
+		Remotes.QueueJoin:FireServer(modeId, option)
 	end)
 	cards[modeId] = { card = card, badge = badge, stroke = stroke, mode = mode }
 end
@@ -12628,7 +14394,404 @@ openButton.Visible = false
 				</Properties>
 			</Item>
 		</Item>
-		<Item class="ScreenGui" referent="RBXF852BF14DF454DCCB15A20F09B2ED86F">
+		<Item class="ScreenGui" referent="RBX945E04453D784332A17987B55721CAEA">
+			<Properties>
+				<string name="Name">RefereeUI</string>
+				<bool name="ResetOnSpawn">false</bool>
+				<bool name="IgnoreGuiInset">true</bool>
+				<token name="ZIndexBehavior">1</token>
+				<int name="DisplayOrder">3</int>
+			</Properties>
+			<Item class="LocalScript" referent="RBXB5937A10EA5647748CC6BAB702558DC9">
+				<Properties>
+					<string name="Name">RefereePanel</string>
+					<ProtectedString name="Source"><![CDATA[--[[
+	RefereePanel (LocalScript) — StarterGui/RefereeUI (ScreenGui, ResetOnSpawn = false)/RefereePanel
+	Mode Arbitre :
+	  - bouton DEVENIR ARBITRE quand la place est libre (mode Arbitre)
+	  - console de l'arbitre (visible seulement pour lui) :
+	      5 fautes (touches 1 à 5) · carton (sans / jaune / rouge) · fautif (◀ ▶, par défaut le plus
+	      proche du ballon) · SIFFLER (touche X)
+	      + fautes détectées automatiquement par le serveur : VALIDER (avec le carton proposé) ou IGNORER
+	Le serveur vérifie que l'appel vient bien de l'arbitre et décide de la reprise (coup franc / penalty).
+]]
+
+local ContextActionService = game:GetService("ContextActionService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Modules = ReplicatedStorage:WaitForChild("Modules")
+local Config = require(Modules:WaitForChild("Config"))
+local Remotes = require(Modules:WaitForChild("Remotes"))
+local UIKit = require(Modules:WaitForChild("UIKit"))
+local FoulDefinitions = require(Modules:WaitForChild("FoulDefinitions"))
+
+local player = Players.LocalPlayer
+local screenGui = script.Parent
+local matchState = ReplicatedStorage:WaitForChild("MatchState")
+local C = UIKit.Colors
+
+local CARD_COLORS = {
+	None = C.CardLight,
+	Yellow = Color3.fromRGB(220, 180, 30),
+	Red = Color3.fromRGB(200, 40, 40),
+}
+
+local selectedFoul = "Tackle"
+local selectedCard = "None"
+local selectedOffender = nil -- Player
+local manualSelectionUntil = 0
+
+---------------------------------------------------------------- Construction
+
+local root = UIKit.makeRoot(screenGui)
+
+local becomeButton = UIKit.button({
+	Name = "BecomeReferee",
+	AnchorPoint = Vector2.new(1, 0),
+	Position = UDim2.new(1, -16, 0, 62),
+	Size = UDim2.fromOffset(200, 36),
+	BackgroundColor3 = Color3.fromRGB(30, 30, 34),
+	Text = "🟨 DEVENIR ARBITRE",
+	Visible = false,
+	Parent = root,
+})
+
+local console = UIKit.create("Frame", {
+	Name = "RefereeConsole",
+	AnchorPoint = Vector2.new(0, 1),
+	Position = UDim2.new(0, 16, 1, -16),
+	Size = UDim2.fromOffset(720, 220),
+	BackgroundColor3 = C.Dark,
+	BackgroundTransparency = 0.08,
+	Visible = false,
+	Parent = root,
+}, {
+	UIKit.corner(14),
+	UIKit.create("UIStroke", { Color = Color3.fromRGB(255, 220, 90), Transparency = 0.3, Thickness = 2 }),
+})
+
+UIKit.text({
+	Position = UDim2.fromOffset(14, 8),
+	Size = UDim2.fromOffset(200, 22),
+	TextColor3 = Color3.fromRGB(255, 220, 90),
+	Text = "ARBITRE",
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = console,
+})
+local statusLabel = UIKit.text({
+	Position = UDim2.fromOffset(120, 10),
+	Size = UDim2.fromOffset(300, 18),
+	Font = Enum.Font.GothamMedium,
+	TextColor3 = C.Muted,
+	Text = "",
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = console,
+})
+
+local foulButtons = {}
+for index, foulId in FoulDefinitions.Order do
+	foulButtons[foulId] = UIKit.button({
+		Position = UDim2.fromOffset(14 + (index - 1) * 86, 38),
+		Size = UDim2.fromOffset(80, 36),
+		Text = index .. " " .. FoulDefinitions.Fouls[foulId].short,
+		Parent = console,
+	})
+end
+
+local cardButtons = {}
+for index, card in FoulDefinitions.Cards do
+	cardButtons[card] = UIKit.button({
+		Position = UDim2.fromOffset(14 + (index - 1) * 140, 82),
+		Size = UDim2.fromOffset(134, 32),
+		Text = FoulDefinitions.CardNames[card],
+		Parent = console,
+	})
+end
+
+local previousButton = UIKit.button({
+	Position = UDim2.fromOffset(14, 122),
+	Size = UDim2.fromOffset(36, 34),
+	Text = "◀",
+	Parent = console,
+})
+local offenderLabel = UIKit.text({
+	Position = UDim2.fromOffset(56, 124),
+	Size = UDim2.fromOffset(250, 30),
+	Text = "Fautif : —",
+	Parent = console,
+})
+local nextButton = UIKit.button({
+	Position = UDim2.fromOffset(312, 122),
+	Size = UDim2.fromOffset(36, 34),
+	Text = "▶",
+	Parent = console,
+})
+
+local whistleButton = UIKit.button({
+	Position = UDim2.fromOffset(14, 166),
+	Size = UDim2.fromOffset(420, 44),
+	BackgroundColor3 = C.Accent,
+	Text = "📣 SIFFLER  (X)",
+	Parent = console,
+})
+
+local suggestionList = UIKit.create("Frame", {
+	Position = UDim2.fromOffset(450, 38),
+	Size = UDim2.fromOffset(256, 172),
+	BackgroundTransparency = 1,
+	Parent = console,
+}, { UIKit.create("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }) })
+local noSuggestion = UIKit.text({
+	Size = UDim2.new(1, 0, 0, 40),
+	Font = Enum.Font.GothamMedium,
+	TextColor3 = C.Muted,
+	TextWrapped = true,
+	Text = "Les fautes détectées automatiquement apparaîtront ici.",
+	Parent = suggestionList,
+})
+
+---------------------------------------------------------------- Logique
+
+local function isReferee()
+	return player:GetAttribute("Role") == "Referee"
+end
+
+local function getBall()
+	local folder = workspace:FindFirstChild("Football")
+	return folder and folder:FindFirstChild("Ball")
+end
+
+-- Joueurs des deux équipes, du plus proche au plus loin du ballon
+local function candidates()
+	local list = {}
+	local ball = getBall()
+	for _, other in Players:GetPlayers() do
+		local team = other.Team
+		local root = other.Character and other.Character:FindFirstChild("HumanoidRootPart")
+		if team and team:GetAttribute("TeamKey") and root then
+			table.insert(list, { player = other, distance = ball and (root.Position - ball.Position).Magnitude or 0 })
+		end
+	end
+	table.sort(list, function(a, b)
+		return a.distance < b.distance
+	end)
+	local players = {}
+	for _, entry in list do
+		table.insert(players, entry.player)
+	end
+	return players
+end
+
+local function refreshSelection()
+	for foulId, b in foulButtons do
+		b.BackgroundColor3 = foulId == selectedFoul and C.Accent or C.CardLight
+	end
+	for card, b in cardButtons do
+		b.BackgroundColor3 = card == selectedCard and CARD_COLORS[card] or C.Card
+	end
+	if selectedOffender and selectedOffender.Parent then
+		local teamKey = selectedOffender.Team and selectedOffender.Team:GetAttribute("TeamKey")
+		offenderLabel.Text = "Fautif : " .. selectedOffender.DisplayName
+		offenderLabel.TextColor3 = teamKey and Config.Teams[teamKey].Color or C.White
+	else
+		offenderLabel.Text = "Fautif : —"
+		offenderLabel.TextColor3 = C.White
+	end
+end
+
+local function cycleOffender(step)
+	local list = candidates()
+	if #list == 0 then
+		selectedOffender = nil
+	else
+		local index = table.find(list, selectedOffender) or 0
+		selectedOffender = list[((index - 1 + step) % #list) + 1]
+	end
+	manualSelectionUntil = os.clock() + 6
+	refreshSelection()
+end
+
+local function whistle(foulId, offender, card, suggestionId)
+	if not offender then
+		statusLabel.Text = "Choisis le fautif (◀ ▶)"
+		return
+	end
+	Remotes.RefereeCall:FireServer(foulId, offender.UserId, card, suggestionId)
+	selectedCard = "None"
+	refreshSelection()
+end
+
+for foulId, b in foulButtons do
+	b.Activated:Connect(function()
+		selectedFoul = foulId
+		refreshSelection()
+	end)
+end
+for card, b in cardButtons do
+	b.Activated:Connect(function()
+		selectedCard = card
+		refreshSelection()
+	end)
+end
+previousButton.Activated:Connect(function()
+	cycleOffender(-1)
+end)
+nextButton.Activated:Connect(function()
+	cycleOffender(1)
+end)
+whistleButton.Activated:Connect(function()
+	whistle(selectedFoul, selectedOffender, selectedCard, nil)
+end)
+becomeButton.Activated:Connect(function()
+	Remotes.BecomeReferee:FireServer()
+end)
+
+-- Raccourcis clavier : 1-5 = faute, X = siffler (uniquement pour l'arbitre)
+local keyToFoul = {
+	[Enum.KeyCode.One] = 1,
+	[Enum.KeyCode.Two] = 2,
+	[Enum.KeyCode.Three] = 3,
+	[Enum.KeyCode.Four] = 4,
+	[Enum.KeyCode.Five] = 5,
+}
+ContextActionService:BindAction(
+	"URF_RefereeKeys",
+	function(_, inputState, inputObject)
+		if inputState ~= Enum.UserInputState.Begin or not isReferee() then
+			return Enum.ContextActionResult.Pass
+		end
+		local foulIndex = keyToFoul[inputObject.KeyCode]
+		if foulIndex then
+			selectedFoul = FoulDefinitions.Order[foulIndex]
+			refreshSelection()
+		elseif inputObject.KeyCode == Enum.KeyCode.X then
+			whistle(selectedFoul, selectedOffender, selectedCard, nil)
+		end
+		return Enum.ContextActionResult.Sink
+	end,
+	false,
+	Enum.KeyCode.One,
+	Enum.KeyCode.Two,
+	Enum.KeyCode.Three,
+	Enum.KeyCode.Four,
+	Enum.KeyCode.Five,
+	Enum.KeyCode.X
+)
+
+---------------------------------------------------------------- Fautes proposées par le serveur
+
+local suggestionRows = {}
+
+local function removeSuggestion(id)
+	local row = suggestionRows[id]
+	if row then
+		row:Destroy()
+		suggestionRows[id] = nil
+	end
+	noSuggestion.Visible = next(suggestionRows) == nil
+end
+
+local function addSuggestion(payload)
+	noSuggestion.Visible = false
+	local row = UIKit.create("Frame", {
+		LayoutOrder = -payload.id,
+		Size = UDim2.new(1, 0, 0, 52),
+		BackgroundColor3 = C.Card,
+		Parent = suggestionList,
+	}, { UIKit.corner(8) })
+	local cardMark = payload.suggestedCard == "Yellow" and "🟨 " or payload.suggestedCard == "Red" and "🟥 " or ""
+	UIKit.text({
+		Position = UDim2.fromOffset(8, 4),
+		Size = UDim2.new(1, -16, 0, 18),
+		Font = Enum.Font.GothamMedium,
+		Text = string.format("%s%s — %s", cardMark, tostring(payload.name), tostring(payload.offender)),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Parent = row,
+	})
+	local validate = UIKit.button({
+		Position = UDim2.fromOffset(8, 25),
+		Size = UDim2.new(0.5, -12, 0, 22),
+		BackgroundColor3 = C.Green,
+		TextColor3 = C.Dark,
+		Text = "VALIDER",
+		Parent = row,
+	})
+	local ignore = UIKit.button({
+		Position = UDim2.new(0.5, 4, 0, 25),
+		Size = UDim2.new(0.5, -12, 0, 22),
+		Text = "IGNORER",
+		Parent = row,
+	})
+	validate.Activated:Connect(function()
+		local offender = Players:GetPlayerByUserId(payload.offenderUserId)
+		whistle(payload.foul, offender, payload.suggestedCard or "None", payload.id)
+		removeSuggestion(payload.id)
+	end)
+	ignore.Activated:Connect(function()
+		removeSuggestion(payload.id)
+	end)
+	suggestionRows[payload.id] = row
+	-- Une proposition ne reste valable que quelques secondes
+	task.delay(Config.Fouls.SuggestionLifetime, function()
+		removeSuggestion(payload.id)
+	end)
+	-- Trois propositions maximum à l'écran
+	local ids = {}
+	for id in suggestionRows do
+		table.insert(ids, id)
+	end
+	table.sort(ids)
+	while #ids > 3 do
+		removeSuggestion(table.remove(ids, 1))
+	end
+end
+
+Remotes.MatchNotify.OnClientEvent:Connect(function(eventName, payload)
+	if eventName == "FoulSuggestion" and typeof(payload) == "table" and isReferee() then
+		addSuggestion(payload)
+	elseif eventName == "Foul" then
+		-- Faute sifflée : les propositions en attente n'ont plus lieu d'être
+		for id in suggestionRows do
+			removeSuggestion(id)
+		end
+	end
+end)
+
+---------------------------------------------------------------- Visibilité
+
+local function refreshVisibility()
+	local refereeMode = matchState:GetAttribute("RefereeMode") == true
+	local hasReferee = (matchState:GetAttribute("Referee") or "") ~= ""
+	console.Visible = isReferee()
+	becomeButton.Visible = refereeMode and not hasReferee and not isReferee()
+end
+player:GetAttributeChangedSignal("Role"):Connect(refreshVisibility)
+matchState:GetAttributeChangedSignal("RefereeMode"):Connect(refreshVisibility)
+matchState:GetAttributeChangedSignal("Referee"):Connect(refreshVisibility)
+refreshVisibility()
+
+-- Fautif par défaut : le joueur le plus proche du ballon (sauf choix manuel récent)
+task.spawn(function()
+	while true do
+		task.wait(0.5)
+		if isReferee() then
+			if os.clock() > manualSelectionUntil then
+				selectedOffender = candidates()[1]
+			end
+			local state = matchState:GetAttribute("State")
+			statusLabel.Text = (state == "Playing" or state == "Overtime") and "Jeu en cours : tu peux siffler"
+				or "Jeu arrêté"
+			refreshSelection()
+		end
+	end
+end)
+refreshSelection()
+]]></ProtectedString>
+				</Properties>
+			</Item>
+		</Item>
+		<Item class="ScreenGui" referent="RBXBFDC9A679E3F484B9E381E70E2C88D30">
 			<Properties>
 				<string name="Name">SettingsUI</string>
 				<bool name="ResetOnSpawn">false</bool>
@@ -12636,7 +14799,7 @@ openButton.Visible = false
 				<token name="ZIndexBehavior">1</token>
 				<int name="DisplayOrder">9</int>
 			</Properties>
-			<Item class="LocalScript" referent="RBX42D2A4B16C994158824387D6F6990D11">
+			<Item class="LocalScript" referent="RBX58919FD6BC1A484AB90463C2FE00C1D4">
 				<Properties>
 					<string name="Name">SettingsPanel</string>
 					<ProtectedString name="Source"><![CDATA[--[[
@@ -12881,7 +15044,7 @@ refreshAll()
 				</Properties>
 			</Item>
 		</Item>
-		<Item class="ScreenGui" referent="RBXFE9D2498AE5B4259B9F381742145F6BC">
+		<Item class="ScreenGui" referent="RBX85690FF4F2C44E6B9AE27CB8F5307680">
 			<Properties>
 				<string name="Name">ShopUI</string>
 				<bool name="ResetOnSpawn">false</bool>
@@ -12889,7 +15052,7 @@ refreshAll()
 				<token name="ZIndexBehavior">1</token>
 				<int name="DisplayOrder">8</int>
 			</Properties>
-			<Item class="LocalScript" referent="RBX6358E07BF34B471C89EB3CC6CF60FA0D">
+			<Item class="LocalScript" referent="RBXA79174FA9EB24720ADEC6CB869BCFA07">
 				<Properties>
 					<string name="Name">ShopPanel</string>
 					<ProtectedString name="Source"><![CDATA[--[[
@@ -13172,7 +15335,7 @@ UIKit.registerPanel("Shop", setOpen)
 				</Properties>
 			</Item>
 		</Item>
-		<Item class="ScreenGui" referent="RBX9E746BCB185E4D1EA95F5E5274EF4208">
+		<Item class="ScreenGui" referent="RBX3406E829285D4E51AB91C750131E0D23">
 			<Properties>
 				<string name="Name">StatisticsUI</string>
 				<bool name="ResetOnSpawn">false</bool>
@@ -13180,7 +15343,7 @@ UIKit.registerPanel("Shop", setOpen)
 				<token name="ZIndexBehavior">1</token>
 				<int name="DisplayOrder">5</int>
 			</Properties>
-			<Item class="LocalScript" referent="RBX669260E8E335490DB3EC7F7009CC7E7C">
+			<Item class="LocalScript" referent="RBX9DBC1BA711C145608B0460E43EC1A70D">
 				<Properties>
 					<string name="Name">StatsPanel</string>
 					<ProtectedString name="Source"><![CDATA[--[[
@@ -13668,7 +15831,17 @@ end
 
 local function canEditNow()
 	local state = matchState:GetAttribute("State")
-	return state ~= "Playing" and state ~= "Kickoff" and state ~= "Overtime" and state ~= "Penalty"
+	local locked = {
+		Playing = true,
+		Kickoff = true,
+		Overtime = true,
+		Penalty = true,
+		Foul = true,
+		FreeKick = true,
+		GoalKick = true,
+		PenaltyKick = true,
+	}
+	return not locked[state]
 end
 
 function refreshAttributes()
@@ -14242,13 +16415,15 @@ local function refreshFiche()
 	local goalsPerMatch = s.Matches > 0 and s.Goals / s.Matches or 0
 	local ranked = snapshot.Ranked or {}
 	extraLine.Text = string.format(
-		"Cote classée : %d (record %d, %d matchs)   •   Tirs : %s   •   Buts / match : %.2f   •   CSC : %d",
+		"Cote %d (record %d)  •  Tirs %s  •  Buts/match %.2f  •  CSC %d  •  Fautes %d  •  🟨 %d  •  🟥 %d",
 		ranked.MMR or 1000,
 		ranked.Peak or 1000,
-		ranked.Matches or 0,
 		formatNumber(s.Shots),
 		goalsPerMatch,
-		s.OwnGoals
+		s.OwnGoals,
+		s.Fouls or 0,
+		s.Yellows or 0,
+		s.Reds or 0
 	)
 end
 
@@ -14354,7 +16529,16 @@ Remotes.MatchNotify.OnClientEvent:Connect(function(eventName, payload)
 	if typeof(payload) ~= "table" then
 		return
 	end
-	if eventName == "MatchReport" then
+	if eventName == "MatchReport" and payload.referee then
+		showReport(
+			"ARBITRAGE TERMINÉ",
+			"—",
+			"+" .. formatNumber(payload.xp or 0) .. " XP",
+			payload.leveledUp and string.format("NIVEAU %d ATTEINT !", payload.level or 0)
+				or "Merci d'avoir arbitré le match.",
+			GOLD
+		)
+	elseif eventName == "MatchReport" then
 		local resultInfo = RESULT_TEXT[payload.result] or RESULT_TEXT.Draw
 		local details
 		if not payload.valid then
@@ -14449,7 +16633,7 @@ openButton.Visible = false
 				</Properties>
 			</Item>
 		</Item>
-		<Item class="ScreenGui" referent="RBX1F11238B4B49466BB43B99A9ACDC6238">
+		<Item class="ScreenGui" referent="RBXBB710F54770D4299B4D361B8984826C0">
 			<Properties>
 				<string name="Name">TutorialUI</string>
 				<bool name="ResetOnSpawn">false</bool>
@@ -14457,7 +16641,7 @@ openButton.Visible = false
 				<token name="ZIndexBehavior">1</token>
 				<int name="DisplayOrder">3</int>
 			</Properties>
-			<Item class="LocalScript" referent="RBX5DA0427424A2453C813066625E8F581A">
+			<Item class="LocalScript" referent="RBX09C896BC947E4B2BA47505CADE3D8A3F">
 				<Properties>
 					<string name="Name">Tutorial</string>
 					<ProtectedString name="Source"><![CDATA[--[[
@@ -14736,7 +16920,7 @@ end)
 			</Item>
 		</Item>
 	</Item>
-	<Item class="Teams" referent="RBX97587E4895E04956845A5AFB85C42170">
+	<Item class="Teams" referent="RBX37968BD2A65F41939E2BD10EBE3CBF0B">
 		<Properties>
 			<string name="Name">Teams</string>
 		</Properties>

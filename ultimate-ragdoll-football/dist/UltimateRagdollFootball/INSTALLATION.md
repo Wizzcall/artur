@@ -5,7 +5,7 @@ Ce dossier contient :
 | Élément | Rôle |
 |---|---|
 | `UltimateRagdollFootball.rbxlx` | **Le jeu complet**, prêt à ouvrir dans Roblox Studio |
-| `Scripts/` | Les 46 scripts rangés comme dans l'Explorer de Studio (méthode manuelle / secours) |
+| `Scripts/` | Les 50 scripts rangés comme dans l'Explorer de Studio (méthode manuelle / secours) |
 | `Publication/` | Kit de mise en ligne : check-list, titres, descriptions FR/EN, icône 512 × 512, vignette, bande-annonce, plan YouTube |
 | `INSTALLATION.md` | Ce guide |
 
@@ -20,7 +20,7 @@ Ce dossier contient :
 5. L'espace 3D est vide : **c'est normal**. Le stade est construit automatiquement quand le jeu démarre.
 6. Vérifier que la fenêtre **Output** est visible : onglet **Affichage (View) → Output**.
 7. Cliquer sur **▶ Play** (`F5`).
-   - Dans *Output* doit apparaître : `[URF] Serveur prêt — Ultimate Ragdoll Football V8 — mode : Match rapide`
+   - Dans *Output* doit apparaître : `[URF] Serveur prêt — Ultimate Ragdoll Football V9 — mode : Match rapide`
    - Le **menu principal** s'affiche (caméra qui tourne autour du stade).
    - Cliquer **JOUER → ENTRER SUR LE TERRAIN** : tu apparais sur le terrain avec ta tenue.
    - **Tous les tests ci-dessous commencent par cette étape.**
@@ -54,6 +54,7 @@ ReplicatedStorage
      ├─ AppearanceBuilder (ModuleScript)
      ├─ Config (ModuleScript)
      ├─ CustomizationDefinitions (ModuleScript)
+     ├─ FoulDefinitions (ModuleScript)
      ├─ ModeDefinitions (ModuleScript)
      ├─ ProgressionDefinitions (ModuleScript)
      ├─ Remotes (ModuleScript)
@@ -67,6 +68,7 @@ ServerScriptService
  ├─ BallManager (ModuleScript)
  ├─ DataManager (ModuleScript)
  ├─ FieldBuilder (ModuleScript)
+ ├─ GoalkeeperManager (ModuleScript)
  ├─ LeaderboardManager (ModuleScript)
  ├─ MatchManager (ModuleScript)
  ├─ MatchmakingManager (ModuleScript)
@@ -79,6 +81,7 @@ ServerScriptService
  ├─ ProgressionManager (ModuleScript)
  ├─ RagdollManager (ModuleScript)
  ├─ RankingManager (ModuleScript)
+ ├─ RefereeManager (ModuleScript)
  ├─ ShopManager (ModuleScript)
  ├─ StadiumDecor (ModuleScript)
  ├─ StadiumManager (ModuleScript)
@@ -101,6 +104,8 @@ StarterGui
  │   └─ MainMenu (LocalScript)
  ├─ MatchHUD (ScreenGui)
  │   └─ HUD (LocalScript)
+ ├─ RefereeUI (ScreenGui)
+ │   └─ RefereePanel (LocalScript)
  ├─ PlayUI (ScreenGui)
  │   └─ PlayMenu (LocalScript)
  ├─ SettingsUI (ScreenGui)
@@ -115,7 +120,7 @@ StarterGui
 
 3. Pour chaque script : double-clic → tout sélectionner (`Ctrl + A`) → coller le contenu du fichier `.lua` correspondant.
 4. Sélectionner chaque ScreenGui → fenêtre *Properties* : `ResetOnSpawn` = **décoché**, `IgnoreGuiInset` = **coché**, et `DisplayOrder` :
-   MatchHUD 0 · TutorialUI 3 · MainMenu 4 · StatisticsUI 5 · PlayUI 6 · LeaderboardUI 7 · CharacterUI 8 · InventoryUI 8 · ShopUI 8 · SettingsUI 9.
+   MatchHUD 0 · TutorialUI 3 · RefereeUI 3 · MainMenu 4 · StatisticsUI 5 · PlayUI 6 · LeaderboardUI 7 · CharacterUI 8 · InventoryUI 8 · ShopUI 8 · SettingsUI 9.
 5. Sélectionner **Lighting** → `Technology` = **Future**.
 6. Sélectionner **StarterPlayer** → `EnableMouseLockOption` = **décoché**.
 7. Lancer **▶ Play**.
@@ -144,6 +149,8 @@ Les erreurs les plus fréquentes en méthode manuelle :
 | **Classements** | **L** | — | MENU → CLASSEMENT |
 | **Menu principal (en jeu)** | **M** ou bouton MENU | navigation au pad | bouton MENU |
 | **Animation équipée** (hors temps de jeu) | **V** | — | — |
+| **Devenir / quitter gardien** | **G** | L1 | bouton GARDIEN |
+| Arbitre : choisir la faute / siffler | **1** à **5** / **X** | — | boutons de la console |
 | Ballon devant soi (Entraînement / Free Play) | T | Croix droite | BALLON |
 | Masquer l'aide des touches | H | | |
 
@@ -268,6 +275,27 @@ Dans Studio, le menu **JOUER** affiche deux boutons verts de test : **STADE SUIV
 
 Sons d'ambiance : renseigner `Config.Sounds.CrowdAmbience`, `CrowdCheer`, `CrowdOoh`, `Rain`, `Thunder`
 avec des sons **libres de droits** de la Creator Store (vides = pas de son, aucune erreur).
+
+### Test des fautes, des gardiens et du mode Arbitre
+Pour les fautes il faut au moins 2 joueurs : **Test → Clients and Servers → 2 joueurs** (3 pour le mode Arbitre).
+
+| # | Action | Résultat attendu |
+|---|---|---|
+| 1 | Tacler (F) un adversaire **dans le dos**, loin du ballon | « FAUTE ! Tacle irrégulier — Nom · 🟨 CARTON JAUNE · Coup franc … », chrono arrêté |
+| 2 | Après la faute | « COUP FRANC » : ballon à l'endroit de la faute, adversaires à 10 studs, seule l'équipe qui tire peut frapper |
+| 3 | Faute d'un défenseur dans sa surface | « PENALTY ! » : tireur = victime, gardien dans le but ; raté → « SORTIE DE BUT » |
+| 4 | 2 cartons jaunes au même joueur | 🟥 « EXCLU » : il revient au menu et ne peut rentrer qu'au match suivant |
+| 5 | Lober le ballon dans le bras d'un adversaire | « FAUTE ! Main » |
+| 6 | Percuter en sprint un adversaire à l'arrêt, loin du ballon | « FAUTE ! Charge irrégulière » |
+| 7 | G | Tenue verte / jaune + gants, « GARDIEN » sous ton nom et au-dessus de la tête |
+| 8 | Gardien : tir adverse moyen dans la surface | Le gardien attrape le ballon, « BALLON EN MAIN (6 s) », E = relance, clic = dégagement |
+| 9 | Gardien : passe d'un coéquipier | Pas de prise en main (règle de la passe en retrait) |
+| 10 | Tacler le gardien dans sa surface | « Obstruction du gardien » + carton jaune |
+| 11 | JOUER → mode Arbitre (Studio), puis « 🟨 DEVENIR ARBITRE » | Tenue noire « ARBITRE », console en bas à gauche ; tu traverses joueurs et ballon |
+| 12 | Arbitre : touche 3 (MAIN), carton jaune, X | La faute est sifflée « (arbitre) » avec le carton choisi |
+| 13 | Arbitre : un joueur tacle par derrière | Une proposition apparaît à droite de la console : VALIDER / IGNORER ; rien n'est sifflé sans l'arbitre |
+| 14 | L'arbitre retourne au menu (M → QUITTER LE MATCH) | « L'ARBITRE EST PARTI · ARBITRAGE AUTOMATIQUE » |
+| 15 | 5v5 ou Pro League avec 3+ joueurs par équipe : passe vers un coéquipier derrière la défense | « HORS-JEU ! » |
 
 ### Test du tutoriel (finition)
 | # | Action | Résultat attendu |

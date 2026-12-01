@@ -39,9 +39,21 @@ local function park(player, character)
 	end
 end
 
+-- L'arbitre n'a pas de point d'apparition d'équipe : on le pose sur la ligne de touche
+local function placeReferee(character)
+	local root = character:WaitForChild("HumanoidRootPart", 10)
+	if root then
+		local f = Config.Field
+		local position = Vector3.new(f.Center.X, f.Center.Y + 3.5, f.Center.Z - f.Width / 2 + 4)
+		character:PivotTo(CFrame.lookAt(position, f.Center + Vector3.new(0, 3.5, 0)))
+	end
+end
+
 local function onCharacter(player, character)
 	if player:GetAttribute("InGame") ~= true then
 		park(player, character)
+	elseif player:GetAttribute("Role") == "Referee" then
+		placeReferee(character)
 	end
 	local humanoid = character:WaitForChild("Humanoid", 10)
 	if humanoid then
@@ -58,6 +70,10 @@ function MenuManager.enterGame(player)
 	if player:GetAttribute("InGame") == true then
 		return
 	end
+	if player:GetAttribute("SentOff") == true then
+		deps.Remotes.MatchNotify:FireClient(player, "SentOffInfo", {})
+		return -- exclu par un carton rouge : retour possible au match suivant
+	end
 	player:SetAttribute("InGame", true)
 	deps.TeamManager.assign(player)
 	player:LoadCharacter()
@@ -68,7 +84,28 @@ function MenuManager.leaveGame(player)
 		return
 	end
 	player:SetAttribute("InGame", false)
+	if player:GetAttribute("Role") ~= "Field" then
+		player:SetAttribute("Role", "Field")
+	end
 	deps.TeamManager.unassign(player)
+	player:LoadCharacter()
+end
+
+-- Carton rouge : spectateur jusqu'à la fin du match (même sur un serveur de matchmaking)
+function MenuManager.sendOff(player)
+	player:SetAttribute("SentOff", true)
+	player:SetAttribute("InGame", false)
+	player:SetAttribute("Role", "Field")
+	deps.TeamManager.unassign(player)
+	player:LoadCharacter()
+end
+
+-- Mode Arbitre : le joueur entre sur le terrain comme arbitre (sans équipe)
+function MenuManager.enterAsReferee(player)
+	player:SetAttribute("SentOff", nil)
+	player:SetAttribute("InGame", true)
+	deps.TeamManager.unassign(player)
+	player:SetAttribute("Role", "Referee")
 	player:LoadCharacter()
 end
 

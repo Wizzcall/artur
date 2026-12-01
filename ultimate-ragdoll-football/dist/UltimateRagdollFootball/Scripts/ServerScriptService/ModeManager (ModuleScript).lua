@@ -76,7 +76,7 @@ function ModeManager.resolveInitialMode()
 			currentMode = mode
 			if typeof(serverConfig.teams) == "table" then
 				fixedTeams = {}
-				for _, teamKey in { "Home", "Away" } do
+				for _, teamKey in { "Home", "Away", "Referee" } do
 					for _, userId in serverConfig.teams[teamKey] or {} do
 						fixedTeams[tonumber(userId)] = teamKey
 					end
@@ -111,8 +111,10 @@ function ModeManager.getExpectedPlayerCount()
 		return 0
 	end
 	local count = 0
-	for _ in fixedTeams do
-		count += 1
+	for _, teamKey in fixedTeams do
+		if teamKey ~= "Referee" then -- l'arbitre n'est pas un joueur d'équipe
+			count += 1
+		end
 	end
 	return count
 end

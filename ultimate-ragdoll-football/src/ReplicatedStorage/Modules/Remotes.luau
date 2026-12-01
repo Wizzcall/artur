@@ -30,6 +30,9 @@ local NAMES = {
 	"SaveSettings", -- client → serveur : (settings: table)
 	"DebugEnvironment", -- client → serveur : ("Stadium" | "Weather") — accepté UNIQUEMENT dans Studio
 	"CompleteTutorial", -- client → serveur : (skipped: boolean)
+	"RequestRole", -- client → serveur : ("Goalkeeper" | "Field")
+	"BecomeReferee", -- client → serveur : () devenir l'arbitre (mode Arbitre, place libre)
+	"RefereeCall", -- client → serveur : (foulType, offenderUserId, card, suggestionId?) — arbitre uniquement
 }
 
 local Remotes = {}
