@@ -122,7 +122,7 @@ class MockProvider implements AIProvider {
 
 let cached: AIProvider | null = null;
 
-/** Sélection du fournisseur : AI_PROVIDER explicite, sinon Anthropic si une clé existe, sinon démonstration. */
+/** Sélection du fournisseur : Claude (Anthropic) par défaut ; autre fournisseur si AI_PROVIDER le demande ; démonstration sans clé. */
 export function getProvider(): AIProvider {
   if (cached) return cached;
   const p = env.aiProvider;
@@ -132,8 +132,11 @@ export function getProvider(): AIProvider {
       console.warn("[ai] AI_PROVIDER=openai-compatible mais AI_BASE_URL / AI_MODEL / AI_API_KEY manquants : mode démonstration.");
       cached = new MockProvider();
     } else cached = new OpenAICompatibleProvider();
-  } else if ((p === "anthropic" || p === "") && env.aiApiKey) cached = new AnthropicProvider();
-  else cached = new MockProvider();
+  } else if (env.aiApiKey) cached = new AnthropicProvider(); // Claude : fournisseur par défaut
+  else {
+    console.warn("[ai] Claude est le fournisseur par défaut mais AI_API_KEY (ou ANTHROPIC_API_KEY) est absente : mode démonstration.");
+    cached = new MockProvider();
+  }
   return cached;
 }
 

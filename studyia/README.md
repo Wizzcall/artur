@@ -52,7 +52,7 @@ Tous les appels passent par `src/server/ai/service.ts` (AIService), côté serve
 
 | Fournisseur | Variables |
 |---|---|
-| Anthropic (défaut si une clé existe) | `AI_API_KEY` (ou `ANTHROPIC_API_KEY`), `AI_MODEL` facultatif — défaut `claude-opus-5-5`, avec repli automatique côté serveur en cas de refus de sécurité |
+| **Claude / Anthropic (fournisseur par défaut)** | `AI_API_KEY` (ou `ANTHROPIC_API_KEY`), `AI_MODEL` facultatif — défaut `claude-opus-5-5`, avec repli automatique côté serveur en cas de refus de sécurité |
 | Compatible OpenAI (Mistral, Groq, vLLM, Ollama…) | `AI_PROVIDER=openai-compatible`, `AI_BASE_URL`, `AI_MODEL`, `AI_API_KEY` |
 | Démonstration | rien (ou `AI_PROVIDER=mock`) |
 
