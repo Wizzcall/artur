@@ -1,7 +1,7 @@
 --[[
 	FieldBuilder (ModuleScript) — ServerScriptService/FieldBuilder
 	Construit le stade au démarrage du serveur, entièrement par code :
-	  Workspace.Stadiums.ClassicStadium  → pelouse rayée, lignes, buts, filets, murs invisibles, panneaux, tribunes
+	  Workspace.Stadiums.Arena           → pelouse, lignes, buts, filets, murs invisibles + habillage du stade (StadiumDecor)
 	  Workspace.MatchZones               → zones de but (détection mathématique côté serveur)
 	  Workspace.SpawnPoints              → SpawnLocations des deux équipes
 	Aucun asset externe : rien à importer à la main.
@@ -12,6 +12,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Modules.Config)
 local ModeDefinitions = require(ReplicatedStorage.Modules.ModeDefinitions)
+local StadiumDefinitions = require(ReplicatedStorage.Modules.StadiumDefinitions)
+local StadiumDecor = require(script.Parent.StadiumDecor)
 
 local FieldBuilder = {}
 
@@ -78,7 +80,7 @@ local function spot(parent, position, diameter)
 	})
 end
 
-local function buildPitch(model, center)
+local function buildPitch(model, center, stadium, weather)
 	local f = Config.Field
 	local halfL, halfW = f.Length / 2, f.Width / 2
 	local groundY = center.Y
@@ -88,10 +90,14 @@ local function buildPitch(model, center)
 		Name = "Surround",
 		Size = Vector3.new(f.Length + 220, 1, f.Width + 220),
 		Position = Vector3.new(center.X, groundY - 0.8, center.Z),
-		Color = Color3.fromRGB(44, 92, 40),
-		Material = Enum.Material.Grass,
+		Color = stadium.surround.color,
+		Material = stadium.surround.material,
 		Parent = model,
 	})
+	-- Neige : la pelouse blanchit (les lignes restent visibles)
+	local snow = weather and weather.snowyGrass
+	local grassA = snow and stadium.grass[1]:Lerp(Color3.new(1, 1, 1), 0.35) or stadium.grass[1]
+	local grassB = snow and stadium.grass[2]:Lerp(Color3.new(1, 1, 1), 0.35) or stadium.grass[2]
 
 	-- Pelouse rayée
 	local pitch = getFolder(model, "Pitch")
@@ -101,7 +107,7 @@ local function buildPitch(model, center)
 			Name = "Stripe" .. i,
 			Size = Vector3.new(stripeLength, 1, f.Width + 2 * f.SideMargin),
 			Position = Vector3.new(center.X - halfL + (i + 0.5) * stripeLength, groundY - 0.5, center.Z),
-			Color = (i % 2 == 0) and f.GrassColorA or f.GrassColorB,
+			Color = (i % 2 == 0) and grassA or grassB,
 			Material = Enum.Material.Grass,
 			Parent = pitch,
 		})
@@ -270,101 +276,6 @@ local function buildWalls(model, center)
 	)
 end
 
-local function addBoardText(board, face, text)
-	local gui = Instance.new("SurfaceGui")
-	gui.Face = face
-	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	gui.PixelsPerStud = 25
-	gui.LightInfluence = 0.2
-	gui.Parent = board
-
-	local label = Instance.new("TextLabel")
-	label.Size = UDim2.fromScale(1, 1)
-	label.BackgroundTransparency = 1
-	label.Font = Enum.Font.GothamBlack
-	label.TextScaled = true
-	label.TextColor3 = WHITE
-	label.Text = text
-	label.Parent = gui
-end
-
-local function buildBoardsAndStands(model, center)
-	local f = Config.Field
-	local halfL, halfW = f.Length / 2, f.Width / 2
-	local groundY = center.Y
-	local outerZ = halfW + f.SideMargin
-	local decor = getFolder(model, "Decor")
-
-	-- Panneaux publicitaires le long des touches
-	local boardLength = 44
-	local count = math.floor(f.Length / boardLength)
-	local texts = { Config.GameName, Config.Teams.Home.Name, "URF", Config.Teams.Away.Name }
-	for _, zSide in { 1, -1 } do
-		for i = 0, count - 1 do
-			local x = center.X - (count * boardLength) / 2 + (i + 0.5) * boardLength
-			local board = makePart({
-				Name = "AdBoard",
-				Size = Vector3.new(boardLength - 0.4, 3, 0.6),
-				Position = Vector3.new(x, groundY + 1.5, center.Z + zSide * (outerZ + WALL_THICKNESS + 0.3)),
-				Color = (i % 2 == 0) and Color3.fromRGB(18, 22, 34) or Color3.fromRGB(28, 34, 52),
-				Material = Enum.Material.SmoothPlastic,
-				Parent = decor,
-			})
-			-- Face tournée vers le terrain : Front (-Z) pour le côté +Z, Back (+Z) pour le côté -Z
-			addBoardText(board, zSide == 1 and Enum.NormalId.Front or Enum.NormalId.Back, texts[(i % #texts) + 1])
-		end
-	end
-
-	-- Tribunes en gradins
-	local tiers = 6
-	local concrete = Color3.fromRGB(70, 74, 84)
-	local stands = getFolder(model, "Stands")
-	local standOffset = outerZ + WALL_THICKNESS + 6
-	for _, zSide in { 1, -1 } do
-		for t = 1, tiers do
-			local height = t * 3
-			local z = center.Z + zSide * (standOffset + (t - 0.5) * 4)
-			makePart({
-				Name = "Tier",
-				Size = Vector3.new(f.Length + 30, height, 4),
-				Position = Vector3.new(center.X, groundY - 0.3 + height / 2, z),
-				Color = concrete,
-				Material = Enum.Material.Concrete,
-				Parent = stands,
-			})
-			for _, half in { -1, 1 } do
-				local teamColor = half == -1 and Config.Teams.Home.Color or Config.Teams.Away.Color
-				makeDecor({
-					Name = "Seats",
-					Size = Vector3.new((f.Length + 30) / 2 - 1, 0.6, 2.2),
-					Position = Vector3.new(center.X + half * (f.Length + 30) / 4, groundY - 0.3 + height + 0.3, z),
-					Color = teamColor:Lerp(Color3.new(0, 0, 0), 0.25 + (t % 2) * 0.1),
-					Material = Enum.Material.SmoothPlastic,
-					Parent = stands,
-				})
-			end
-		end
-	end
-	local endOffset = halfL + WALL_THICKNESS + f.GoalDepth + 10
-	for _, side in { 1, -1 } do
-		for t = 1, tiers do
-			local height = t * 3
-			makePart({
-				Name = "EndTier",
-				Size = Vector3.new(4, height, 2 * standOffset),
-				Position = Vector3.new(
-					center.X + side * (endOffset + (t - 0.5) * 4),
-					groundY - 0.3 + height / 2,
-					center.Z
-				),
-				Color = concrete,
-				Material = Enum.Material.Concrete,
-				Parent = stands,
-			})
-		end
-	end
-end
-
 local function buildZones(center)
 	local f = Config.Field
 	local halfL = f.Length / 2
@@ -494,27 +405,35 @@ local function setupLighting()
 	end
 end
 
--- sizeName : "Small" | "Medium" | "Large" (ModeDefinitions.FieldSizes). Reconstruit tout le stade.
-function FieldBuilder.build(sizeName)
+--[[
+	Reconstruit tout le stade.
+	  sizeName  : "Small" | "Medium" | "Large" (ModeDefinitions.FieldSizes)
+	  stadiumId : identifiant StadiumDefinitions (défaut "Classic")
+	  weatherId : identifiant de météo (défaut "Clear") — utilisé pour la pelouse enneigée
+]]
+function FieldBuilder.build(sizeName, stadiumId, weatherId)
+	local stadium = StadiumDefinitions.get(stadiumId or "Classic") or StadiumDefinitions.get("Classic")
+	local weather = StadiumDefinitions.Weathers[weatherId or "Clear"]
 	local size = ModeDefinitions.FieldSizes[sizeName or "Large"] or ModeDefinitions.FieldSizes.Large
 	-- Les autres modules serveur lisent Config.Field : ils suivent automatiquement la nouvelle taille
 	Config.Field.Length = size.Length
 	Config.Field.Width = size.Width
 	local center = Config.Field.Center
 	local stadiums = getFolder(workspace, "Stadiums")
-	local old = stadiums:FindFirstChild("ClassicStadium")
+	local old = stadiums:FindFirstChild("Arena")
 	if old then
 		old:Destroy()
 	end
 
 	local model = Instance.new("Model")
-	model.Name = "ClassicStadium"
+	model.Name = "Arena"
+	model:SetAttribute("StadiumId", stadiumId or "Classic")
 
-	buildPitch(model, center)
+	buildPitch(model, center, stadium, weather)
 	buildGoal(model, center, 1)
 	buildGoal(model, center, -1)
 	buildWalls(model, center)
-	buildBoardsAndStands(model, center)
+	StadiumDecor.build(model, center, stadium)
 	model.Parent = stadiums
 
 	local zones = buildZones(center)
@@ -528,6 +447,8 @@ function FieldBuilder.build(sizeName)
 		BallSpawn = Vector3.new(center.X, center.Y + Config.Ball.Diameter / 2 + 0.3, center.Z),
 		GoalZones = zones,
 		SizeName = sizeName or "Large",
+		StadiumId = stadiumId or "Classic",
+		WeatherId = weatherId or "Clear",
 	}
 end
 

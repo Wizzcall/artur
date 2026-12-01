@@ -176,7 +176,7 @@ local cardCredits = UIKit.text({
 local serverStatus = UIKit.text({
 	AnchorPoint = Vector2.new(0, 1),
 	Position = UDim2.new(0, 60, 1, -30),
-	Size = UDim2.fromOffset(700, 22),
+	Size = UDim2.fromOffset(900, 22),
 	Font = Enum.Font.GothamMedium,
 	TextColor3 = C.Muted,
 	Text = "",
@@ -367,8 +367,10 @@ task.spawn(function()
 		end
 		local timeLeft = matchState:GetAttribute("TimeLeft") or 0
 		serverStatus.Text = string.format(
-			"%s  ·  %s %d - %d %s  ·  %d:%02d  ·  %d joueur(s) sur le terrain",
+			"%s  ·  %s (%s)  ·  %s %d - %d %s  ·  %d:%02d  ·  %d joueur(s) sur le terrain",
 			tostring(matchState:GetAttribute("ModeName") or "Match rapide"),
+			tostring(matchState:GetAttribute("StadiumName") or ""),
+			tostring(matchState:GetAttribute("WeatherName") or ""),
 			Config.Teams.Home.Name,
 			matchState:GetAttribute("ScoreHome") or 0,
 			matchState:GetAttribute("ScoreAway") or 0,

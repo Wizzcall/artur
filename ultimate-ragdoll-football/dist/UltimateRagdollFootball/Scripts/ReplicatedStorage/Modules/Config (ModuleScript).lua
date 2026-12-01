@@ -272,6 +272,11 @@ Config.Sounds = {
 	Goal = "",
 	Whistle = "",
 	MenuMusic = "", -- musique du menu principal (libre de droits), en boucle
+	CrowdAmbience = "", -- rumeur de la foule (boucle), volume selon l'intensité du match
+	CrowdCheer = "", -- clameur sur un but
+	CrowdOoh = "", -- « oooh » sur une occasion manquée (tir proche du but)
+	Rain = "", -- pluie (boucle)
+	Thunder = "", -- tonnerre (orage)
 }
 
 return Config

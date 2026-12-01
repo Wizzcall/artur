@@ -5,7 +5,7 @@ Ce dossier contient :
 | Élément | Rôle |
 |---|---|
 | `UltimateRagdollFootball.rbxlx` | **Le jeu complet**, prêt à ouvrir dans Roblox Studio |
-| `Scripts/` | Les 41 scripts rangés comme dans l'Explorer de Studio (méthode manuelle / secours) |
+| `Scripts/` | Les 45 scripts rangés comme dans l'Explorer de Studio (méthode manuelle / secours) |
 | `INSTALLATION.md` | Ce guide |
 
 ---
@@ -19,7 +19,7 @@ Ce dossier contient :
 5. L'espace 3D est vide : **c'est normal**. Le stade est construit automatiquement quand le jeu démarre.
 6. Vérifier que la fenêtre **Output** est visible : onglet **Affichage (View) → Output**.
 7. Cliquer sur **▶ Play** (`F5`).
-   - Dans *Output* doit apparaître : `[URF] Serveur prêt — Ultimate Ragdoll Football V6 — mode : Match rapide`
+   - Dans *Output* doit apparaître : `[URF] Serveur prêt — Ultimate Ragdoll Football V7 — mode : Match rapide`
    - Le **menu principal** s'affiche (caméra qui tourne autour du stade).
    - Cliquer **JOUER → ENTRER SUR LE TERRAIN** : tu apparais sur le terrain avec ta tenue.
    - **Tous les tests ci-dessous commencent par cette étape.**
@@ -56,6 +56,7 @@ ReplicatedStorage
      ├─ ModeDefinitions (ModuleScript)
      ├─ ProgressionDefinitions (ModuleScript)
      ├─ Remotes (ModuleScript)
+     ├─ StadiumDefinitions (ModuleScript)
      ├─ StatsDefinitions (ModuleScript)
      └─ UIKit (ModuleScript)
 ServerScriptService
@@ -78,13 +79,16 @@ ServerScriptService
  ├─ RagdollManager (ModuleScript)
  ├─ RankingManager (ModuleScript)
  ├─ ShopManager (ModuleScript)
+ ├─ StadiumDecor (ModuleScript)
+ ├─ StadiumManager (ModuleScript)
  ├─ SecurityManager (ModuleScript)
  └─ TeamManager (ModuleScript)
 StarterPlayer
  └─ StarterPlayerScripts
      ├─ BallFX (LocalScript)
      ├─ Controls (LocalScript)
-     └─ RagdollClient (LocalScript)
+     ├─ RagdollClient (LocalScript)
+     └─ StadiumFX (LocalScript)
 StarterGui
  ├─ CharacterUI (ScreenGui)
  │   └─ CharacterPanel (LocalScript)
@@ -239,6 +243,28 @@ Astuce pour tester vite les niveaux : dans `ReplicatedStorage → Modules → Co
 | 13 | PARAMÈTRES → Sprint : BASCULE | Maj active / désactive le sprint au lieu de le maintenir |
 | 14 | Hors match, touche V | Ton avatar fait « Salut » (animation par défaut) |
 | 15 | Manette (ou émulateur Studio) | Menu navigable au pad, JOUER sélectionné automatiquement |
+
+### Test des stades, de l'ambiance et de la météo (étape 7)
+Dans Studio, le menu **JOUER** affiche deux boutons verts de test : **STADE SUIVANT** et **MÉTÉO SUIVANTE**
+(ils n'existent pas dans le jeu publié et le serveur les refuse hors Studio).
+
+| # | Action | Résultat attendu |
+|---|---|---|
+| 1 | Lancer | Bannière / menu : nom du stade + météo (ex. « Stade nocturne (Pluie) ») |
+| 2 | STADE SUIVANT jusqu'à « Stade classique » | Tribunes, coucher de soleil progressif pendant le match (ClockTime 15:30 → 18:36) |
+| 3 | « Stade professionnel » | Grandes tribunes (9 gradins), toit, projecteurs, 2 écrans géants avec score et chrono en direct |
+| 4 | « Terrain urbain » | Grillages, immeubles avec fenêtres allumées, mur « STREET FOOT », lampadaires qui s'allument en fin de match |
+| 5 | « Stade nocturne » | Nuit, projecteurs allumés, terrain bien éclairé |
+| 6 | « Stade international » | 11 gradins, toit, drapeaux aux couleurs des équipes, écrans géants |
+| 7 | Regarder les tribunes | Public aux couleurs des équipes qui bouge ; il s'agite quand le ballon approche d'un but |
+| 8 | Marquer (stade avec projecteurs) | Supporters de l'équipe qui marque qui sautent, lumières qui clignotent à ses couleurs, « BUT ! » sur les écrans |
+| 9 | MÉTÉO SUIVANTE → Pluie / Orage / Neige / Brouillard | Pluie qui tombe ; éclairs pendant l'orage ; neige + pelouse blanchie ; brouillard épais |
+| 10 | Pluie : frapper, laisser rouler | Le ballon glisse plus loin ; sous la neige il s'arrête plus vite |
+| 11 | PARAMÈTRES → Qualité des effets BAS | Moins de public et de pluie (plus fluide sur mobile) |
+| 12 | En Match rapide, laisser finir un match | Nouveau stade et nouvelle météo pour le match suivant |
+
+Sons d'ambiance : renseigner `Config.Sounds.CrowdAmbience`, `CrowdCheer`, `CrowdOoh`, `Rain`, `Thunder`
+avec des sons **libres de droits** de la Creator Store (vides = pas de son, aucune erreur).
 
 ### Activer les packs de crédits en Robux (optionnel)
 1. Publier le jeu → Création → ton expérience → **Monétisation → Developer Products** → créer 3 produits.

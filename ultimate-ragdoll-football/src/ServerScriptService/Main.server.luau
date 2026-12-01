@@ -18,6 +18,7 @@ local server = script.Parent
 local SecurityManager = require(server.SecurityManager)
 local ModeManager = require(server.ModeManager)
 local FieldBuilder = require(server.FieldBuilder)
+local StadiumManager = require(server.StadiumManager)
 local TeamManager = require(server.TeamManager)
 local PlayerAttributes = require(server.PlayerAttributes)
 local DataManager = require(server.DataManager)
@@ -48,7 +49,8 @@ end
 
 -- 1. Mode du serveur (public, réservé par le matchmaking, ou Studio) puis terrain adapté
 local mode = ModeManager.resolveInitialMode()
-local field = FieldBuilder.build(mode.field)
+StadiumManager.init({ FieldBuilder = FieldBuilder })
+local field = StadiumManager.setup(mode)
 
 -- 2. Joueurs, profils, statistiques
 TeamManager.init()
@@ -81,6 +83,7 @@ RagdollManager.init()
 BallManager.init(field, Remotes, SecurityManager, TeamManager, RagdollManager, PlayerAttributes)
 RunService.Heartbeat:Connect(BallManager.step)
 BallManager.setTrailProvider(ProgressionManager.getTrailColors)
+StadiumManager.attachBall(BallManager)
 PenaltyRules.init({
 	BallManager = BallManager,
 	MovementManager = MovementManager,
@@ -100,6 +103,7 @@ MatchManager.init({
 	ModeManager = ModeManager,
 	PenaltyRules = PenaltyRules,
 	FieldBuilder = FieldBuilder,
+	StadiumManager = StadiumManager,
 	MatchmakingManager = MatchmakingManager,
 	Field = field,
 })
@@ -128,4 +132,4 @@ RunService.Heartbeat:Connect(ActionManager.step)
 -- 5. Le stade est prêt : apparition des joueurs (menu principal, ou terrain sur un serveur de match)
 MenuManager.start()
 
-print(string.format("[URF] Serveur prêt — Ultimate Ragdoll Football V6 — mode : %s", mode.name))
+print(string.format("[URF] Serveur prêt — Ultimate Ragdoll Football V7 — mode : %s", mode.name))

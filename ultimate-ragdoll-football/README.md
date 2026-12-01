@@ -1,4 +1,4 @@
-# ULTIMATE RAGDOLL FOOTBALL — V6 (menu, personnalisation, boutique)
+# ULTIMATE RAGDOLL FOOTBALL — V7 (stades, ambiance, météo)
 
 Jeu de football multijoueur Roblox (Luau).
 - **Étape 1** : terrain, deux équipes, ballon physique, sprint/endurance, tir chargé, passe assistée,
@@ -17,6 +17,9 @@ Jeu de football multijoueur Roblox (Luau).
   tenue de football construite par code (maillot, short, chaussettes, chaussures, numéro, nom, accessoires,
   teinte des cheveux, animations), aperçu 3D, inventaire sauvegardé, boutique en crédits + packs Robux optionnels,
   paramètres sauvegardés, spectateur dans le menu.
+- **Étape 7** : 5 stades (classique, professionnel, urbain, nocturne, international), public animé,
+  écrans géants, projecteurs, éclairage dynamique, 6 météos avec effets visuels et léger effet sur le ballon,
+  ambiance sonore, jeu de lumières sur les buts, réglage de qualité des effets.
 
 > **Pour installer le jeu dans Studio : `dist/UltimateRagdollFootball.zip`** → voir `INSTALLATION.md`.
 > Le fichier `UltimateRagdollFootball.rbxlx` s'ouvre directement avec *Fichier → Ouvrir depuis un fichier*.
@@ -87,7 +90,7 @@ Créer exactement cette arborescence dans Studio (le nom des objets compte) :
 | `Workspace/MatchZones` | `GoalZone_PositiveX/NegativeX` (+ confettis) | FieldBuilder |
 | `Workspace/SpawnPoints` | SpawnLocations AZUR / VOLCAN | FieldBuilder |
 | `Workspace/Football/Ball` | ballon (propriété réseau serveur) | BallManager |
-| `ReplicatedStorage/RemoteEvents` | `KickBall`, `SetSprint`, `BodyAction`, `MatchNotify`, `ProfileRequest`, `ProfileSync`, `SaveBuild`, `QueueJoin`, `QueueLeave`, `QueueStatus`, `TrainingAction`, `LeaderboardRequest`, `LeaderboardData`, `EquipItem`, `EnterGame`, `LeaveGame`, `SaveAppearance`, `BuyItem`, `SaveSettings` | Remotes |
+| `ReplicatedStorage/RemoteEvents` | `KickBall`, `SetSprint`, `BodyAction`, `MatchNotify`, `ProfileRequest`, `ProfileSync`, `SaveBuild`, `QueueJoin`, `QueueLeave`, `QueueStatus`, `TrainingAction`, `LeaderboardRequest`, `LeaderboardData`, `EquipItem`, `EnterGame`, `LeaveGame`, `SaveAppearance`, `BuyItem`, `SaveSettings`, `DebugEnvironment` (Studio uniquement) | Remotes |
 | `ReplicatedStorage/MatchState` | attributs `State`, `TimeLeft`, `ScoreHome`, `ScoreAway`, `Message`, `KickoffTeam` | MatchManager |
 | `Teams` | AZUR (attaque → +X), VOLCAN (attaque → −X) | TeamManager |
 
@@ -245,6 +248,24 @@ coiffures compatibles), 7 animations (emotes standards de Roblox, touche V). R15
 récentes sont des `MeshPart` non teintables) ; les motifs sont projetés sur le torse, donc légèrement déformés
 sur certains avatars très stylisés.
 
+## 5 sexies. Stades et ambiance (étape 7)
+
+| Stade | Style | Gradins | Extras | Heure | Modes |
+|---|---|---|---|---|---|
+| Classique | tribunes | 6 | — | coucher de soleil pendant le match | Match rapide, 4v4, 5v5, Entraînement… |
+| Professionnel | tribunes | 9 | toit, projecteurs, écrans | 14 h 30 | 4v4, 5v5, Classé, Pro League |
+| Urbain | quartier | — | grillages, immeubles, lampadaires | 17 h 24 → 19 h 36 | 1v1, 2v2, Classé, Free Play |
+| Nocturne | tribunes | 7 | projecteurs, écrans | 21 h 30 | 1v1, 2v2, 5v5, Tirs au but |
+| International | tribunes | 11 | toit, drapeaux, projecteurs, écrans | 19 h 48 | 5v5, Pro League, Tirs au but |
+
+**Météo** (tirée au sort selon le stade) : Dégagé, Nuageux, Pluie (ballon qui glisse, ×0,85 de freinage),
+Orage (éclairs, ×0,8), Neige (pelouse blanchie, ×1,25), Brouillard. Effet identique pour les deux équipes.
+**Projecteurs** : une SpotLight Roblox éclaire au plus 60 studs ; les lumières réelles sont donc en grille au-dessus
+de la pelouse (12) et les pylônes des coins sont visuels. Allumés la nuit ou par mauvais temps.
+**Public** : généré par chaque client sur les rangées de sièges (rien de répliqué), 450 / 1 000 / 1 600 supporters
+max selon la qualité, animé en un seul appel `BulkMoveTo` à 15 images/s ; ola aléatoire ; joie de l'équipe qui marque.
+**Rotation** : en Match rapide, nouveau stade et nouvelle météo après chaque match.
+
 ## 6. Sécurité (serveur autoritaire)
 - Ballon **toujours** possédé par le serveur (`SetNetworkOwner(nil)`) : un client ne peut pas le déplacer.
 - `KickBall` : limite de débit (token bucket), contrôle des types / NaN / infini, cooldown,
@@ -266,6 +287,7 @@ sur certains avatars très stylisés.
   opération ; achats désactivés en mode invité. Robux : `ProcessReceipt` idempotent, accordé après sauvegarde.
 - `EnterGame` / `LeaveGame` : équipe attribuée par le serveur, sortie impossible sur un serveur de matchmaking.
 - `SaveSettings` : types et bornes revalidés.
+- `DebugEnvironment` : ignoré par le serveur hors de Studio (`RunService:IsStudio()`).
 - `SetSprint` : booléen uniquement ; l'endurance est calculée et décomptée côté serveur.
 - Buts, scores, chrono, buteur/passeur, stats : exclusivement serveur.
 - Données malformées répétées → expulsion (25 infractions). Les échecs de distance (lag) ne sont jamais sanctionnés.
@@ -317,4 +339,4 @@ Rappel des points de l'étape 1 :
 4. ✅ Matchmaking et modes : 1v1, 2v2, 4v4, 5v5, Penalty, Entraînement, Free Play, Ranked, Pro League
 5. ✅ Progression : XP, 100 niveaux, rangs, saisons, classements mondial / amis (OrderedDataStore)
 6. ✅ Menu principal, inventaire, personnalisation, boutique (cosmétique uniquement)
-7. Stades (pro, urbain, nocturne, international), public animé, météo, son
+7. ✅ Stades (pro, urbain, nocturne, international), public animé, météo, son

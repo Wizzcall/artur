@@ -53,6 +53,7 @@ local function apply()
 	-- Attributs locaux (non répliqués) lus par HUD et Controls
 	player:SetAttribute("Setting_ShowHelp", settings.ShowHelp)
 	player:SetAttribute("Setting_SprintToggle", settings.SprintToggle)
+	player:SetAttribute("Setting_EffectsQuality", settings.EffectsQuality)
 end
 
 -- Les plaques de nom des joueurs qui apparaissent plus tard suivent le réglage
@@ -70,7 +71,7 @@ end)
 ---------------------------------------------------------------- Interface
 
 local root = UIKit.makeRoot(screenGui)
-local panel, content, closeButton = UIKit.makePanel(root, "PARAMÈTRES", UDim2.fromOffset(640, 520))
+local panel, content, closeButton = UIKit.makePanel(root, "PARAMÈTRES", UDim2.fromOffset(640, 590))
 
 local list = UIKit.create("Frame", {
 	Size = UDim2.new(1, 0, 1, -60),
@@ -158,6 +159,9 @@ end)
 toggleRow(4, "Sprint", "SprintToggle", "BASCULE (appui)", "MAINTENIR")
 toggleRow(5, "Aide des touches", "ShowHelp", "AFFICHÉE", "MASQUÉE")
 toggleRow(6, "Noms au-dessus des joueurs", "ShowNameplates", "AFFICHÉS", "MASQUÉS")
+numberRow(7, "Qualité des effets (public, météo)", "EffectsQuality", 1, function(v)
+	return ({ "BAS", "MOYEN", "ÉLEVÉ" })[math.clamp(math.floor(v + 0.5), 1, 3)]
+end)
 
 local message = UIKit.text({
 	AnchorPoint = Vector2.new(0, 1),

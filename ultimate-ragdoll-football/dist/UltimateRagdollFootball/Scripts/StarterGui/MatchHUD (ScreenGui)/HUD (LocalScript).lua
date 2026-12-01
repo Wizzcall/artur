@@ -561,6 +561,13 @@ Remotes.MatchNotify.OnClientEvent:Connect(function(eventName, payload)
 			"BUT" .. (payload.scorer and (" — " .. tostring(payload.scorer)) or ""),
 			team and team.Color or WHITE
 		)
+	elseif eventName == "StadiumChanged" then
+		showBanner(
+			string.upper(tostring(payload.stadium or "")),
+			"Météo : " .. tostring(payload.weather or ""),
+			Color3.fromRGB(40, 120, 90),
+			3
+		)
 	elseif eventName == "ModeChanged" then
 		showBanner(string.upper(tostring(payload.name or "")), "Nouveau mode", Color3.fromRGB(70, 150, 255), 2.5)
 	elseif eventName == "Aborted" then

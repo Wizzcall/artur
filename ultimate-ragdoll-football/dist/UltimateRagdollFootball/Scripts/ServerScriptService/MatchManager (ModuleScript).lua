@@ -148,7 +148,7 @@ end
 local function applyMode(mode)
 	deps.RagdollManager.recoverAll()
 	deps.MovementManager.setFrozen(false)
-	field = deps.FieldBuilder.build(mode.field)
+	field = deps.StadiumManager.setup(mode)
 	deps.BallManager.setField(field)
 	deps.BallManager.reset()
 	deps.BallManager.setFrozen(false)
@@ -182,6 +182,21 @@ local function applyMode(mode)
 				player:LoadCharacter()
 			end)
 		end
+	end
+end
+
+-- Nouveau stade / météo sans changer de mode (rotation entre deux matchs, test Studio)
+local function rebuildArena(mode, announce)
+	deps.RagdollManager.recoverAll()
+	field = deps.StadiumManager.setup(mode)
+	deps.BallManager.setField(field)
+	deps.BallManager.reset()
+	deps.BallManager.setFrozen(false)
+	if announce then
+		notify("StadiumChanged", {
+			stadium = stateFolder:GetAttribute("StadiumName"),
+			weather = stateFolder:GetAttribute("WeatherName"),
+		})
 	end
 end
 
@@ -608,6 +623,9 @@ local function runForever()
 				setAttr("Message", string.format("Retour au lobby dans %d s", Config.Match.ReturnToLobbyDelay))
 				task.wait(Config.Match.ReturnToLobbyDelay)
 				returnToLobbyForever()
+			elseif result == "Finished" and deps.StadiumManager.canRotate(mode) then
+				-- Serveur public : un nouveau stade et une nouvelle météo à chaque match
+				rebuildArena(mode, true)
 			end
 		end
 	end
@@ -635,6 +653,27 @@ function MatchManager.init(dependencies)
 	setAttr("Message", "")
 	setAttr("KickoffTeam", "Home")
 	deps.ModeManager.publish()
+	deps.StadiumManager.publish()
+
+	-- Studio : changer de stade / météo à la volée (bouton de test du menu JOUER)
+	deps.Remotes.DebugEnvironment.OnServerEvent:Connect(function(player, kind)
+		if not RunService:IsStudio() or (kind ~= "Stadium" and kind ~= "Weather") then
+			return
+		end
+		local newId = deps.StadiumManager.cycleDebug(kind)
+		local forcedStadium, forcedWeather = deps.StadiumManager.getForced()
+		rebuildArena(currentMode(), true)
+		print(
+			string.format(
+				"[URF] Studio : %s → %s (stade forcé : %s, météo forcée : %s) par %s",
+				kind,
+				newId,
+				tostring(forcedStadium),
+				tostring(forcedWeather),
+				player.Name
+			)
+		)
+	end)
 
 	-- Équipes imposées (matchmaking) ou solo (Entraînement)
 	local fixed = deps.ModeManager.getFixedTeams()

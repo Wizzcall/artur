@@ -26,6 +26,7 @@ local antiGravity
 
 local kicksEnabled = true
 local dribbleEnabled = true
+local groundDragMultiplier = 1 -- météo : < 1 pluie (le ballon glisse), > 1 neige (freiné)
 local kickWhitelist = nil -- nil = tout le monde ; sinon { [player] = true } (tirs au but)
 local lastTouch = nil -- { player, teamKey, time, kind }
 local previousTouch = nil
@@ -400,7 +401,7 @@ function BallManager.step(dt)
 
 	-- Freinage : le moteur physique Roblox n'a pas de résistance au roulement
 	local grounded = pos.Y - groundY <= Config.Ball.Diameter / 2 + 0.35
-	local drag = grounded and Config.Ball.GroundDrag or Config.Ball.AirDrag
+	local drag = grounded and Config.Ball.GroundDrag * groundDragMultiplier or Config.Ball.AirDrag
 	local factor = math.exp(-drag * dt)
 	local horizontal = flat(vel) * factor
 	if grounded and horizontal.Magnitude < 0.25 then
@@ -461,6 +462,10 @@ end
 
 function BallManager.setTrailProvider(provider)
 	trailProvider = provider
+end
+
+function BallManager.setGroundDragMultiplier(multiplier)
+	groundDragMultiplier = multiplier
 end
 
 function BallManager.setDribbleEnabled(enabled)

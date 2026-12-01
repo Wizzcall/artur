@@ -188,6 +188,23 @@ local grid = create("Frame", {
 	}),
 })
 
+-- Studio uniquement : boutons de test du stade et de la météo (refusés par le serveur hors Studio)
+if isStudio then
+	for index, info in { { "Stadium", "STADE SUIVANT (Studio)" }, { "Weather", "MÉTÉO SUIVANTE (Studio)" } } do
+		local debugButton = button({
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, -60 - (index - 1) * 210, 0, 18),
+			Size = UDim2.fromOffset(200, 28),
+			BackgroundColor3 = Color3.fromRGB(40, 110, 80),
+			Text = info[2],
+			Parent = panel,
+		})
+		debugButton.Activated:Connect(function()
+			Remotes.DebugEnvironment:FireServer(info[1])
+		end)
+	end
+end
+
 local cards = {}
 for index, modeId in ModeDefinitions.Order do
 	local mode = ModeDefinitions.get(modeId)

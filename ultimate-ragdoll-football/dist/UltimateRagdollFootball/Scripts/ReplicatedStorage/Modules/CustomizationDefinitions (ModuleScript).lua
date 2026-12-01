@@ -241,6 +241,7 @@ CustomizationDefinitions.DefaultSettings = {
 	SprintToggle = false,
 	ShowHelp = true,
 	ShowNameplates = true,
+	EffectsQuality = 2, -- 1 bas (mobile modeste) · 2 moyen · 3 élevé : public, particules
 }
 
 CustomizationDefinitions.SettingRules = {
@@ -250,6 +251,7 @@ CustomizationDefinitions.SettingRules = {
 	SprintToggle = { kind = "boolean" },
 	ShowHelp = { kind = "boolean" },
 	ShowNameplates = { kind = "boolean" },
+	EffectsQuality = { kind = "number", min = 1, max = 3 },
 }
 
 function CustomizationDefinitions.validateSettings(settings)
