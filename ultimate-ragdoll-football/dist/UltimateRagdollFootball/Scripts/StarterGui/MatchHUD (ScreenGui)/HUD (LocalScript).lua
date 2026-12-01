@@ -411,7 +411,7 @@ local helpPanel = create("Frame", {
 	Name = "ControlsHelp",
 	AnchorPoint = Vector2.new(0, 1),
 	Position = UDim2.new(0, 16, 1, -16),
-	Size = UDim2.fromOffset(250, 240),
+	Size = UDim2.fromOffset(250, 258),
 	BackgroundColor3 = DARK,
 	BackgroundTransparency = 0.3,
 	Visible = UserInputService.KeyboardEnabled and not UserInputService.TouchEnabled,
@@ -444,6 +444,7 @@ create("TextLabel", {
 		"<b>P</b>  profil, stats et attributs",
 		"<b>J</b>  modes de jeu / matchmaking",
 		"<b>L</b>  classements",
+		"<b>M</b>  menu  ·  <b>V</b>  animation",
 		"<b>T</b>  ballon devant soi (entraînement)",
 		"<b>H</b>  masquer cette aide",
 	}, "\n"),
@@ -453,6 +454,12 @@ UserInputService.InputBegan:Connect(function(input, processed)
 	if not processed and input.KeyCode == Enum.KeyCode.H then
 		helpPanel.Visible = not helpPanel.Visible
 	end
+end)
+-- Réglage PARAMÈTRES → Aide des touches
+player:GetAttributeChangedSignal("Setting_ShowHelp"):Connect(function()
+	helpPanel.Visible = player:GetAttribute("Setting_ShowHelp") == true
+		and UserInputService.KeyboardEnabled
+		and not UserInputService.TouchEnabled
 end)
 
 local bannerToken = 0

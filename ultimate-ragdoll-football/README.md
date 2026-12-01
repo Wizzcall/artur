@@ -1,4 +1,4 @@
-# ULTIMATE RAGDOLL FOOTBALL — V5 (progression, saisons, classements)
+# ULTIMATE RAGDOLL FOOTBALL — V6 (menu, personnalisation, boutique)
 
 Jeu de football multijoueur Roblox (Luau).
 - **Étape 1** : terrain, deux équipes, ballon physique, sprint/endurance, tir chargé, passe assistée,
@@ -13,6 +13,10 @@ Jeu de football multijoueur Roblox (Luau).
 - **Étape 5** : 17 rangs compétitifs (Bronze III → Légende), saisons automatiques de 8 semaines avec
   réinitialisation douce et récompenses, 100 niveaux de récompenses cosmétiques + crédits, plaque de nom,
   traînée de ballon personnalisée, classements mondial / amis / serveur, historique des saisons.
+- **Étape 6** : menu principal (JOUER, CLASSEMENT, PERSONNAGE, STATISTIQUES, INVENTAIRE, BOUTIQUE, PARAMÈTRES),
+  tenue de football construite par code (maillot, short, chaussettes, chaussures, numéro, nom, accessoires,
+  teinte des cheveux, animations), aperçu 3D, inventaire sauvegardé, boutique en crédits + packs Robux optionnels,
+  paramètres sauvegardés, spectateur dans le menu.
 
 > **Pour installer le jeu dans Studio : `dist/UltimateRagdollFootball.zip`** → voir `INSTALLATION.md`.
 > Le fichier `UltimateRagdollFootball.rbxlx` s'ouvre directement avec *Fichier → Ouvrir depuis un fichier*.
@@ -83,7 +87,7 @@ Créer exactement cette arborescence dans Studio (le nom des objets compte) :
 | `Workspace/MatchZones` | `GoalZone_PositiveX/NegativeX` (+ confettis) | FieldBuilder |
 | `Workspace/SpawnPoints` | SpawnLocations AZUR / VOLCAN | FieldBuilder |
 | `Workspace/Football/Ball` | ballon (propriété réseau serveur) | BallManager |
-| `ReplicatedStorage/RemoteEvents` | `KickBall`, `SetSprint`, `BodyAction`, `MatchNotify`, `ProfileRequest`, `ProfileSync`, `SaveBuild`, `QueueJoin`, `QueueLeave`, `QueueStatus`, `TrainingAction`, `LeaderboardRequest`, `LeaderboardData`, `EquipItem` | Remotes |
+| `ReplicatedStorage/RemoteEvents` | `KickBall`, `SetSprint`, `BodyAction`, `MatchNotify`, `ProfileRequest`, `ProfileSync`, `SaveBuild`, `QueueJoin`, `QueueLeave`, `QueueStatus`, `TrainingAction`, `LeaderboardRequest`, `LeaderboardData`, `EquipItem`, `EnterGame`, `LeaveGame`, `SaveAppearance`, `BuyItem`, `SaveSettings` | Remotes |
 | `ReplicatedStorage/MatchState` | attributs `State`, `TimeLeft`, `ScoreHome`, `ScoreAway`, `Message`, `KickoffTeam` | MatchManager |
 | `Teams` | AZUR (attaque → +X), VOLCAN (attaque → −X) | TeamManager |
 
@@ -223,6 +227,24 @@ célébrations (Salto N5, Plongeon N18, Étoile N35). Rattrapage automatique pou
 2 min pour tout le serveur ; Amis = 40 amis max, budget DataStore protégé, cache 5 min ; Serveur = toujours
 disponible. Écritures toutes les 2 min si la valeur a changé et au départ du joueur.
 
+## 5 quinquies. Menu, personnalisation, boutique (étape 6)
+
+**Menu principal** : affiché à l'arrivée ; le joueur est **spectateur** (sans équipe, personnage garé hors du stade)
+jusqu'à ENTRER SUR LE TERRAIN. Il n'est compté ni dans le match ni dans les statistiques. Sur un serveur de
+matchmaking, l'entrée est automatique. En jeu : MENU (M) → REPRENDRE / QUITTER LE MATCH.
+
+**Tenue** (AppearanceBuilder, sans asset) : vêtements de l'avatar retirés, maillot **toujours à la couleur de
+l'équipe** (lisibilité), motif (8), couleur secondaire (10), short (4), chaussettes (5), chaussures (7, dont néon /
+chrome / or), numéro 1-99 et nom dessinés sur le torse, 6 accessoires (3 max), teinte des cheveux (sur les
+coiffures compatibles), 7 animations (emotes standards de Roblox, touche V). R15 et R6.
+
+**Boutique** : 46 objets payants de 100 à 800 crédits, sélection du jour -25 % identique pour tous les serveurs
+(graine = jour UTC), prix recalculé par le serveur, packs Robux optionnels avec reçus idempotents.
+
+**Limites connues** : la teinte des cheveux ne s'applique qu'aux coiffures en `SpecialMesh` (beaucoup de coiffures
+récentes sont des `MeshPart` non teintables) ; les motifs sont projetés sur le torse, donc légèrement déformés
+sur certains avatars très stylisés.
+
 ## 6. Sécurité (serveur autoritaire)
 - Ballon **toujours** possédé par le serveur (`SetNetworkOwner(nil)`) : un client ne peut pas le déplacer.
 - `KickBall` : limite de débit (token bucket), contrôle des types / NaN / infini, cooldown,
@@ -239,6 +261,11 @@ disponible. Écritures toutes les 2 min si la valeur a changé et au départ du 
 - `EquipItem` : catégorie en liste blanche, possession vérifiée sur le profil serveur.
 - `LeaderboardRequest` : tableau / portée en liste blanche, limite de débit ; les valeurs publiées viennent du profil serveur.
 - Célébrations : refusées par le serveur si elles ne sont pas débloquées.
+- `SaveAppearance` : chaque objet doit exister et être possédé, 3 accessoires max, numéro entier 1-99.
+- `BuyItem` : prix calculé par le serveur (remise du jour incluse), solde et possession revérifiés dans la même
+  opération ; achats désactivés en mode invité. Robux : `ProcessReceipt` idempotent, accordé après sauvegarde.
+- `EnterGame` / `LeaveGame` : équipe attribuée par le serveur, sortie impossible sur un serveur de matchmaking.
+- `SaveSettings` : types et bornes revalidés.
 - `SetSprint` : booléen uniquement ; l'endurance est calculée et décomptée côté serveur.
 - Buts, scores, chrono, buteur/passeur, stats : exclusivement serveur.
 - Données malformées répétées → expulsion (25 infractions). Les échecs de distance (lag) ne sont jamais sanctionnés.
@@ -289,5 +316,5 @@ Rappel des points de l'étape 1 :
 3. ✅ Statistiques (10 attributs) + fiche joueur + **DataManager** (DataStoreService, sessions verrouillées, retries)
 4. ✅ Matchmaking et modes : 1v1, 2v2, 4v4, 5v5, Penalty, Entraînement, Free Play, Ranked, Pro League
 5. ✅ Progression : XP, 100 niveaux, rangs, saisons, classements mondial / amis (OrderedDataStore)
-6. Menu principal, inventaire, personnalisation, boutique (cosmétique uniquement)
+6. ✅ Menu principal, inventaire, personnalisation, boutique (cosmétique uniquement)
 7. Stades (pro, urbain, nocturne, international), public animé, météo, son

@@ -1255,3 +1255,8 @@ task.delay(5, function()
 		Remotes.ProfileRequest:FireServer()
 	end
 end)
+
+-- Étape 6 : ouvert depuis le menu principal (MENU / M) ; le bouton rapide est remplacé par MENU
+local UIKit = require(Modules:WaitForChild("UIKit"))
+UIKit.registerPanel("Stats", setOpen)
+openButton.Visible = false

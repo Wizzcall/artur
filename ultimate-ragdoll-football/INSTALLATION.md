@@ -5,7 +5,7 @@ Ce dossier contient :
 | Élément | Rôle |
 |---|---|
 | `UltimateRagdollFootball.rbxlx` | **Le jeu complet**, prêt à ouvrir dans Roblox Studio |
-| `Scripts/` | Les 30 scripts rangés comme dans l'Explorer de Studio (méthode manuelle / secours) |
+| `Scripts/` | Les 41 scripts rangés comme dans l'Explorer de Studio (méthode manuelle / secours) |
 | `INSTALLATION.md` | Ce guide |
 
 ---
@@ -19,8 +19,10 @@ Ce dossier contient :
 5. L'espace 3D est vide : **c'est normal**. Le stade est construit automatiquement quand le jeu démarre.
 6. Vérifier que la fenêtre **Output** est visible : onglet **Affichage (View) → Output**.
 7. Cliquer sur **▶ Play** (`F5`).
-   - Dans *Output* doit apparaître : `[URF] Serveur prêt — Ultimate Ragdoll Football V5 — mode : Match rapide`
-   - Le stade, le ballon et le tableau des scores apparaissent.
+   - Dans *Output* doit apparaître : `[URF] Serveur prêt — Ultimate Ragdoll Football V6 — mode : Match rapide`
+   - Le **menu principal** s'affiche (caméra qui tourne autour du stade).
+   - Cliquer **JOUER → ENTRER SUR LE TERRAIN** : tu apparais sur le terrain avec ta tenue.
+   - **Tous les tests ci-dessous commencent par cette étape.**
    - Un avertissement jaune `[DataManager] Sauvegarde désactivée` est **normal** tant que l'étape 10 n'est pas faite.
 8. Arrêter le test (bouton **Stop** ■), puis enregistrer **sur Roblox** :
    **Fichier → Publier sur Roblox sous…** (*File → Publish to Roblox As…*) → *Créer une nouvelle expérience*,
@@ -48,20 +50,25 @@ Ce dossier contient :
 ```
 ReplicatedStorage
  └─ Modules (Folder)
+     ├─ AppearanceBuilder (ModuleScript)
      ├─ Config (ModuleScript)
+     ├─ CustomizationDefinitions (ModuleScript)
      ├─ ModeDefinitions (ModuleScript)
      ├─ ProgressionDefinitions (ModuleScript)
      ├─ Remotes (ModuleScript)
-     └─ StatsDefinitions (ModuleScript)
+     ├─ StatsDefinitions (ModuleScript)
+     └─ UIKit (ModuleScript)
 ServerScriptService
  ├─ Main (Script)
  ├─ ActionManager (ModuleScript)
+ ├─ AppearanceManager (ModuleScript)
  ├─ BallManager (ModuleScript)
  ├─ DataManager (ModuleScript)
  ├─ FieldBuilder (ModuleScript)
  ├─ LeaderboardManager (ModuleScript)
  ├─ MatchManager (ModuleScript)
  ├─ MatchmakingManager (ModuleScript)
+ ├─ MenuManager (ModuleScript)
  ├─ ModeManager (ModuleScript)
  ├─ MovementManager (ModuleScript)
  ├─ PenaltyRules (ModuleScript)
@@ -70,6 +77,7 @@ ServerScriptService
  ├─ ProgressionManager (ModuleScript)
  ├─ RagdollManager (ModuleScript)
  ├─ RankingManager (ModuleScript)
+ ├─ ShopManager (ModuleScript)
  ├─ SecurityManager (ModuleScript)
  └─ TeamManager (ModuleScript)
 StarterPlayer
@@ -78,18 +86,29 @@ StarterPlayer
      ├─ Controls (LocalScript)
      └─ RagdollClient (LocalScript)
 StarterGui
+ ├─ CharacterUI (ScreenGui)
+ │   └─ CharacterPanel (LocalScript)
+ ├─ InventoryUI (ScreenGui)
+ │   └─ InventoryPanel (LocalScript)
  ├─ LeaderboardUI (ScreenGui)
  │   └─ LeaderboardPanel (LocalScript)
+ ├─ MainMenu (ScreenGui)
+ │   └─ MainMenu (LocalScript)
  ├─ MatchHUD (ScreenGui)
  │   └─ HUD (LocalScript)
  ├─ PlayUI (ScreenGui)
  │   └─ PlayMenu (LocalScript)
+ ├─ SettingsUI (ScreenGui)
+ │   └─ SettingsPanel (LocalScript)
+ ├─ ShopUI (ScreenGui)
+ │   └─ ShopPanel (LocalScript)
  └─ StatisticsUI (ScreenGui)
      └─ StatsPanel (LocalScript)
 ```
 
 3. Pour chaque script : double-clic → tout sélectionner (`Ctrl + A`) → coller le contenu du fichier `.lua` correspondant.
-4. Sélectionner chaque ScreenGui (**MatchHUD**, **StatisticsUI**, **PlayUI**, **LeaderboardUI**) → fenêtre *Properties* : `ResetOnSpawn` = **décoché**, `IgnoreGuiInset` = **coché** (`DisplayOrder` = 5 pour StatisticsUI, 6 pour PlayUI, 7 pour LeaderboardUI).
+4. Sélectionner chaque ScreenGui → fenêtre *Properties* : `ResetOnSpawn` = **décoché**, `IgnoreGuiInset` = **coché**, et `DisplayOrder` :
+   MatchHUD 0 · MainMenu 4 · StatisticsUI 5 · PlayUI 6 · LeaderboardUI 7 · CharacterUI 8 · InventoryUI 8 · ShopUI 8 · SettingsUI 9.
 5. Sélectionner **Lighting** → `Technology` = **Future**.
 6. Sélectionner **StarterPlayer** → `EnableMouseLockOption` = **décoché**.
 7. Lancer **▶ Play**.
@@ -115,7 +134,9 @@ Les erreurs les plus fréquentes en méthode manuelle :
 | Tête / reprise de volée | automatique : tirer quand le ballon est en l'air | | |
 | **Profil / stats / attributs** | **P** ou bouton PROFIL | Select | bouton PROFIL |
 | **Menu JOUER (modes, matchmaking)** | **J** ou bouton JOUER | Croix gauche | bouton JOUER |
-| **Classements** | **L** ou bouton CLASSEMENT | — | bouton CLASSEMENT |
+| **Classements** | **L** | — | MENU → CLASSEMENT |
+| **Menu principal (en jeu)** | **M** ou bouton MENU | navigation au pad | bouton MENU |
+| **Animation équipée** (hors temps de jeu) | **V** | — | — |
 | Ballon devant soi (Entraînement / Free Play) | T | Croix droite | BALLON |
 | Masquer l'aide des touches | H | | |
 
@@ -199,6 +220,31 @@ Les conditions d'accès (niveau, cote) sont ignorées dans Studio pour pouvoir t
 
 Astuce pour tester vite les niveaux : dans `ReplicatedStorage → Modules → Config`, mettre temporairement
 `Progression.XP.MatchPlayed = 2000` (puis remettre 50 !).
+
+### Test du menu, de la personnalisation et de la boutique (étape 6)
+| # | Action | Résultat attendu |
+|---|---|---|
+| 1 | Lancer | Menu principal : 7 boutons, carte joueur (avatar, niveau, rang, crédits), état du serveur en bas |
+| 2 | JOUER → ENTRER SUR LE TERRAIN | Tu apparais en tenue : maillot couleur d'équipe, short, chaussettes blanches, chaussures noires, numéro 10 devant et nom + 10 au dos |
+| 3 | M → QUITTER LE MATCH | Retour au menu, tu n'es plus compté dans le match (« 0 joueur(s) sur le terrain ») |
+| 4 | PERSONNAGE | Aperçu 3D qui tourne ; onglet NUMÉRO +1 → l'aperçu change ; ENREGISTRER → « Tenue enregistrée » ; en jeu, le dos affiche le nouveau numéro |
+| 5 | PERSONNAGE → MAILLOT → « Rayures » | 🔒 400 crédits → message « disponible dans la BOUTIQUE » |
+| 6 | Se donner des crédits pour tester : `Progression.XP.MatchPlayed = 2000`, jouer un match | Crédits gagnés (carte joueur) |
+| 7 | BOUTIQUE → À LA UNE | 4 objets à -25 %, compte à rebours du renouvellement |
+| 8 | BOUTIQUE → acheter « Rayures » | « Acheté : Rayures (-400 crédits) », solde mis à jour, l'objet passe en POSSÉDÉ |
+| 9 | PERSONNAGE → MAILLOT → Rayures + COULEUR Blanc → ENREGISTRER | Maillot rayé en jeu, visible par tous |
+| 10 | ACCESSOIRES : en choisir 4 | Refusé au 4ᵉ (« 3 accessoires maximum ») |
+| 11 | INVENTAIRE | Toutes les catégories avec compteur (ex. Titres 1/12) ; cliquer un titre l'équipe |
+| 12 | PARAMÈTRES → Champ de vision 90 → ENREGISTRER, Stop puis Play (sauvegarde activée) | Le réglage est conservé |
+| 13 | PARAMÈTRES → Sprint : BASCULE | Maj active / désactive le sprint au lieu de le maintenir |
+| 14 | Hors match, touche V | Ton avatar fait « Salut » (animation par défaut) |
+| 15 | Manette (ou émulateur Studio) | Menu navigable au pad, JOUER sélectionné automatiquement |
+
+### Activer les packs de crédits en Robux (optionnel)
+1. Publier le jeu → Création → ton expérience → **Monétisation → Developer Products** → créer 3 produits.
+2. Copier leurs identifiants dans `Config.Shop.CreditPacks` (`productId`).
+3. La BOUTIQUE affiche alors l'onglet **CRÉDITS (ROBUX)**. Chaque achat n'est crédité qu'une fois et seulement
+   après la sauvegarde du profil. Les crédits n'achètent que des cosmétiques (aucun avantage payant).
 
 ### Test du matchmaking réel (jeu publié, 2 comptes)
 1. Publier, activer *Enable Studio Access to API Services* (nécessaire aussi pour MemoryStore).

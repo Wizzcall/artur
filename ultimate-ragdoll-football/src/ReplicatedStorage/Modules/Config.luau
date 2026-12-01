@@ -254,12 +254,24 @@ Config.Progression = {
 	BuildChangeCooldown = 3,
 }
 
+-- Boutique
+Config.Shop = {
+	-- Packs de crédits en Robux (Developer Products). Laisser productId = 0 tant que le produit n'est pas créé
+	-- (Création → ton expérience → Monétisation → Developer Products), puis coller son identifiant.
+	CreditPacks = {
+		{ productId = 0, credits = 500, name = "Petit sac de crédits" },
+		{ productId = 0, credits = 1200, name = "Sac de crédits" },
+		{ productId = 0, credits = 3000, name = "Coffre de crédits" },
+	},
+}
+
 -- Identifiants audio (rbxassetid://...) à renseigner avec des sons libres de droits
 -- de la Creator Store. Laisser vide = pas de son (aucune erreur).
 Config.Sounds = {
 	Kick = "",
 	Goal = "",
 	Whistle = "",
+	MenuMusic = "", -- musique du menu principal (libre de droits), en boucle
 }
 
 return Config

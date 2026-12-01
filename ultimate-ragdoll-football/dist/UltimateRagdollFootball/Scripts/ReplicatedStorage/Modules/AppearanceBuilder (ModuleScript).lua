@@ -1,0 +1,360 @@
+--[[
+	AppearanceBuilder (ModuleScript) — ReplicatedStorage/Modules/AppearanceBuilder
+	Construit la tenue de football d'un personnage, sans aucun asset externe :
+	  - retire les vêtements de l'avatar (Shirt, Pants, T-shirt, vêtements 3D)
+	  - colore le corps : maillot (couleur d'équipe), short, chaussettes, chaussures
+	  - dessine motif, numéro et nom sur le torse (SurfaceGui)
+	  - ajoute les accessoires (pièces soudées : bandeau, brassard, gants...)
+	  - teinte les cheveux quand le maillage le permet (SpecialMesh)
+	Utilisé par le serveur (vrai personnage, vu par tous) ET par le client (aperçu dans le menu PERSONNAGE).
+	Compatible R15 et R6. Ré-appliquer remplace proprement la tenue précédente.
+]]
+
+local CustomizationDefinitions = require(script.Parent.CustomizationDefinitions)
+
+local AppearanceBuilder = {}
+
+local KIT_FOLDER = "URFKit"
+local GUI_PREFIX = "URFKit_"
+local WHITE = Color3.fromRGB(245, 245, 245)
+local DARK = Color3.fromRGB(20, 20, 24)
+
+local CLOTHING_TYPES = {
+	[Enum.AccessoryType.TShirt] = true,
+	[Enum.AccessoryType.Shirt] = true,
+	[Enum.AccessoryType.Pants] = true,
+	[Enum.AccessoryType.Jacket] = true,
+	[Enum.AccessoryType.Sweater] = true,
+	[Enum.AccessoryType.Shorts] = true,
+	[Enum.AccessoryType.LeftShoe] = true,
+	[Enum.AccessoryType.RightShoe] = true,
+	[Enum.AccessoryType.DressSkirt] = true,
+}
+
+local function part(character, ...)
+	for _, name in { ... } do
+		local found = character:FindFirstChild(name)
+		if found and found:IsA("BasePart") then
+			return found
+		end
+	end
+	return nil
+end
+
+local function paint(target, color, material, reflectance)
+	if not target then
+		return
+	end
+	target.Color = color
+	target.Material = material or Enum.Material.SmoothPlastic
+	target.Reflectance = reflectance or 0
+	if target:IsA("MeshPart") then
+		target.TextureID = "" -- la texture de l'avatar masquerait la couleur
+	end
+	local surface = target:FindFirstChildOfClass("SurfaceAppearance")
+	if surface then
+		surface:Destroy()
+	end
+end
+
+-- Contraste lisible (numéro / nom) sur une couleur
+local function contrastOn(color)
+	local luminance = 0.299 * color.R + 0.587 * color.G + 0.114 * color.B
+	return luminance > 0.6 and DARK or WHITE
+end
+
+local function surfaceGui(target, face, name)
+	local gui = Instance.new("SurfaceGui")
+	gui.Name = GUI_PREFIX .. name
+	gui.Face = face
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 60
+	gui.LightInfluence = 1
+	gui.Parent = target
+	return gui
+end
+
+local function frame(parent, props)
+	local f = Instance.new("Frame")
+	f.BorderSizePixel = 0
+	for key, value in props do
+		f[key] = value
+	end
+	f.Parent = parent
+	return f
+end
+
+local function label(parent, text, props)
+	local l = Instance.new("TextLabel")
+	l.BackgroundTransparency = 1
+	l.Font = Enum.Font.GothamBlack
+	l.TextScaled = true
+	l.Text = text
+	for key, value in props do
+		l[key] = value
+	end
+	l.Parent = parent
+	return l
+end
+
+-- Motif dessiné sur une face du torse
+local function drawPattern(gui, pattern, accent, teamColor)
+	if pattern == "Stripes" then
+		for i = 0, 2 do
+			frame(gui, {
+				Position = UDim2.fromScale(0.12 + i * 0.3, 0),
+				Size = UDim2.fromScale(0.14, 1),
+				BackgroundColor3 = accent,
+			})
+		end
+	elseif pattern == "Pinstripes" then
+		for i = 0, 6 do
+			frame(gui, {
+				Position = UDim2.fromScale(0.06 + i * 0.145, 0),
+				Size = UDim2.fromScale(0.03, 1),
+				BackgroundColor3 = accent,
+			})
+		end
+	elseif pattern == "Hoops" then
+		for i = 0, 2 do
+			frame(gui, {
+				Position = UDim2.fromScale(0, 0.1 + i * 0.3),
+				Size = UDim2.fromScale(1, 0.14),
+				BackgroundColor3 = accent,
+			})
+		end
+	elseif pattern == "Halves" then
+		frame(gui, { Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromScale(0.5, 1), BackgroundColor3 = accent })
+	elseif pattern == "Sash" then
+		frame(gui, {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromScale(1.6, 0.2),
+			Rotation = 40,
+			BackgroundColor3 = accent,
+		})
+		gui.ClipsDescendants = true
+	elseif pattern == "Gradient" then
+		local f = frame(gui, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = WHITE })
+		local gradient = Instance.new("UIGradient")
+		gradient.Color = ColorSequence.new(teamColor, accent)
+		gradient.Rotation = 90
+		gradient.Parent = f
+	elseif pattern == "Collar" then
+		frame(gui, { Size = UDim2.fromScale(1, 0.12), BackgroundColor3 = accent })
+	end
+end
+
+local function weldAccessory(folder, base, size, cframe, color, shape, material)
+	if not base then
+		return nil
+	end
+	local p = Instance.new("Part")
+	p.Name = "KitAccessory"
+	p.Shape = shape or Enum.PartType.Block
+	p.Size = size
+	p.CFrame = cframe
+	p.Color = color
+	p.Material = material or Enum.Material.SmoothPlastic
+	p.Massless = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0 = p
+	weld.Part1 = base
+	weld.Parent = p
+	p.Parent = folder
+	return p
+end
+
+-- Anneau (cylindre vertical) autour d'un membre
+local function ring(folder, base, height, scale, offsetY, color)
+	if not base then
+		return
+	end
+	local diameter = math.max(base.Size.X, base.Size.Z) * scale
+	local cf = base.CFrame * CFrame.new(0, offsetY, 0) * CFrame.Angles(0, 0, math.pi / 2)
+	weldAccessory(folder, base, Vector3.new(height, diameter, diameter), cf, color, Enum.PartType.Cylinder)
+end
+
+local function buildAccessories(character, folder, accessories, accent)
+	local head = part(character, "Head")
+	for _, itemId in accessories do
+		if itemId == "Headband" and head then
+			ring(folder, head, 0.28, 1.08, head.Size.Y * 0.2, accent)
+		elseif itemId == "NeckWarmer" and head then
+			ring(folder, head, 0.4, 0.85, -head.Size.Y * 0.55, accent)
+		elseif itemId == "Captain" then
+			local arm = part(character, "LeftUpperArm", "Left Arm")
+			if arm then
+				ring(folder, arm, 0.35, 1.2, arm.Size.Y * 0.15, Color3.fromRGB(240, 190, 50))
+			end
+		elseif itemId == "Wristbands" then
+			for _, name in { "LeftLowerArm", "RightLowerArm" } do
+				local arm = part(character, name)
+				if arm then
+					ring(folder, arm, 0.3, 1.2, -arm.Size.Y * 0.32, accent)
+				end
+			end
+			for _, name in { "Left Arm", "Right Arm" } do -- R6
+				local arm = part(character, name)
+				if arm then
+					ring(folder, arm, 0.3, 1.15, -arm.Size.Y * 0.32, accent)
+				end
+			end
+		elseif itemId == "Gloves" then
+			for _, name in { "LeftHand", "RightHand" } do
+				paint(part(character, name), accent)
+			end
+		elseif itemId == "Glasses" and head then
+			local cf = head.CFrame * CFrame.new(0, head.Size.Y * 0.08, -head.Size.Z * 0.5 - 0.03)
+			weldAccessory(folder, head, Vector3.new(head.Size.X * 0.85, 0.2, 0.08), cf, DARK, nil, Enum.Material.Glass)
+		end
+	end
+end
+
+local function tintHair(character, tintId)
+	local tint = CustomizationDefinitions.getItem("HairTints", tintId)
+	local color = tint and tint.color or Color3.new(1, 1, 1)
+	for _, child in character:GetChildren() do
+		if child:IsA("Accessory") and child.AccessoryType == Enum.AccessoryType.Hair then
+			local handle = child:FindFirstChild("Handle")
+			local mesh = handle and handle:FindFirstChildOfClass("SpecialMesh")
+			if mesh then
+				-- VertexColor multiplie la texture : possible seulement sur les maillages "SpecialMesh"
+				mesh.VertexColor = Vector3.new(color.R, color.G, color.B)
+			end
+		end
+	end
+end
+
+local function cleanup(character)
+	local old = character:FindFirstChild(KIT_FOLDER)
+	if old then
+		old:Destroy()
+	end
+	for _, descendant in character:GetDescendants() do
+		if descendant:IsA("SurfaceGui") and string.sub(descendant.Name, 1, #GUI_PREFIX) == GUI_PREFIX then
+			descendant:Destroy()
+		end
+	end
+	for _, child in character:GetChildren() do
+		-- BodyColors réappliquerait les couleurs de peau de l'avatar par-dessus la tenue
+		local isClassicClothing = child:IsA("Shirt")
+			or child:IsA("Pants")
+			or child:IsA("ShirtGraphic")
+			or child:IsA("BodyColors")
+		local isLayeredClothing = child:IsA("Accessory") and CLOTHING_TYPES[child.AccessoryType]
+		if isClassicClothing or isLayeredClothing then
+			child:Destroy()
+		end
+	end
+end
+
+--[[
+	appearance : tenue validée (voir CustomizationDefinitions.DefaultAppearance)
+	teamColor  : couleur principale du maillot
+	playerName : nom affiché au dos (si appearance.ShowName)
+]]
+function AppearanceBuilder.apply(character, appearance, teamColor, playerName)
+	appearance = appearance or CustomizationDefinitions.DefaultAppearance
+	local items = CustomizationDefinitions.Items
+	local accentItem = items.Accents[appearance.Accent] or items.Accents.White
+	local accent = accentItem.color
+
+	cleanup(character)
+	local folder = Instance.new("Folder")
+	folder.Name = KIT_FOLDER
+	folder.Parent = character
+
+	-- Couleurs du corps
+	local function slotColor(slot, itemId, fallback)
+		if itemId == "Team" then
+			return teamColor
+		elseif itemId == "Accent" then
+			return accent
+		elseif itemId == "Striped" then
+			return WHITE -- fond blanc, rayures couleur d'équipe ajoutées plus bas
+		end
+		local item = items[slot][itemId]
+		return item and item.color or fallback
+	end
+	local shortsColor = slotColor("Shorts", appearance.Shorts, teamColor)
+	local socksColor = slotColor("Socks", appearance.Socks, WHITE)
+	local shoes = items.Shoes[appearance.Shoes] or items.Shoes.Black
+
+	local torso = part(character, "UpperTorso", "Torso")
+	paint(torso, teamColor)
+	paint(part(character, "LeftUpperArm"), teamColor)
+	paint(part(character, "RightUpperArm"), teamColor)
+	paint(part(character, "LowerTorso"), shortsColor)
+	paint(part(character, "LeftUpperLeg", "Left Leg"), shortsColor)
+	paint(part(character, "RightUpperLeg", "Right Leg"), shortsColor)
+	paint(part(character, "LeftLowerLeg"), socksColor)
+	paint(part(character, "RightLowerLeg"), socksColor)
+	for _, name in { "LeftFoot", "RightFoot" } do
+		paint(part(character, name), shoes.color, shoes.material, shoes.reflectance)
+	end
+
+	-- Chaussettes rayées
+	if appearance.Socks == "Striped" then
+		for _, name in { "LeftLowerLeg", "RightLowerLeg" } do
+			local leg = part(character, name)
+			if leg then
+				for _, face in { Enum.NormalId.Front, Enum.NormalId.Back, Enum.NormalId.Left, Enum.NormalId.Right } do
+					local gui = surfaceGui(leg, face, "Socks" .. face.Name)
+					for i = 0, 1 do
+						frame(gui, {
+							Position = UDim2.fromScale(0, 0.2 + i * 0.35),
+							Size = UDim2.fromScale(1, 0.16),
+							BackgroundColor3 = teamColor,
+						})
+					end
+				end
+			end
+		end
+	end
+
+	-- Maillot : motif devant / derrière, numéro, nom
+	if torso then
+		local numberColor = (appearance.Pattern == "Plain" or appearance.Pattern == "Collar") and accent
+			or contrastOn(teamColor)
+		local front = surfaceGui(torso, Enum.NormalId.Front, "Front")
+		drawPattern(front, appearance.Pattern, accent, teamColor)
+		label(front, tostring(appearance.Number), {
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.fromScale(0.88, 0.16),
+			Size = UDim2.fromScale(0.26, 0.26),
+			TextColor3 = numberColor,
+			TextStrokeColor3 = contrastOn(numberColor),
+			TextStrokeTransparency = 0.4,
+		})
+
+		local back = surfaceGui(torso, Enum.NormalId.Back, "Back")
+		drawPattern(back, appearance.Pattern, accent, teamColor)
+		if appearance.ShowName and playerName then
+			label(back, string.upper(playerName), {
+				Position = UDim2.fromScale(0.08, 0.06),
+				Size = UDim2.fromScale(0.84, 0.18),
+				TextColor3 = numberColor,
+				TextStrokeColor3 = contrastOn(numberColor),
+				TextStrokeTransparency = 0.4,
+			})
+		end
+		label(back, tostring(appearance.Number), {
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.fromScale(0.5, 0.26),
+			Size = UDim2.fromScale(0.7, 0.6),
+			TextColor3 = numberColor,
+			TextStrokeColor3 = contrastOn(numberColor),
+			TextStrokeTransparency = 0.3,
+		})
+	end
+
+	buildAccessories(character, folder, appearance.Accessories or {}, accent)
+	tintHair(character, appearance.HairTint)
+end
+
+return AppearanceBuilder

@@ -358,3 +358,8 @@ ContextActionService:BindAction("URF_Leaderboard", function(_, inputState)
 end, false, Enum.KeyCode.L)
 
 refreshButtons()
+
+-- Étape 6 : ouvert depuis le menu principal (MENU / M) ; le bouton rapide est remplacé par MENU
+local UIKit = require(Modules:WaitForChild("UIKit"))
+UIKit.registerPanel("Leaderboard", setOpen)
+openButton.Visible = false

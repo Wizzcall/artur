@@ -65,6 +65,7 @@ local function playSound(soundId, parent)
 	end
 	local sound = Instance.new("Sound")
 	sound.SoundId = soundId
+	sound.SoundGroup = game:GetService("SoundService"):FindFirstChild("URF_SFX")
 	sound.Volume = 0.8
 	sound.RollOffMaxDistance = 250
 	sound.Parent = parent

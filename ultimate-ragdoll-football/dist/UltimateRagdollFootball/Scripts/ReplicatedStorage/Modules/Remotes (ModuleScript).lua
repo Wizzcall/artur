@@ -23,6 +23,11 @@ local NAMES = {
 	"LeaderboardRequest", -- client → serveur : (board: "MMR" | "Level" | "Goals", scope: "Global" | "Friends" | "Server")
 	"LeaderboardData", -- serveur → client : (result: table)
 	"EquipItem", -- client → serveur : (category: string, itemId: string)
+	"EnterGame", -- client → serveur : () quitter le menu et entrer sur le terrain
+	"LeaveGame", -- client → serveur : () retourner au menu (spectateur)
+	"SaveAppearance", -- client → serveur : (appearance: table)
+	"BuyItem", -- client → serveur : (category: string, itemId: string)
+	"SaveSettings", -- client → serveur : (settings: table)
 }
 
 local Remotes = {}

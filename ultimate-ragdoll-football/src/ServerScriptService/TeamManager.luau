@@ -17,7 +17,14 @@ local teamObjects = {} -- [teamKey] = Team
 local function applyTeamLook(player)
 	local character = player.Character
 	local teamKey = TeamManager.getTeamKey(player)
-	if not character or not teamKey then
+	if not character then
+		return
+	end
+	if not teamKey then
+		local old = character:FindFirstChild("TeamHighlight")
+		if old then
+			old:Destroy()
+		end
 		return
 	end
 	local color = Config.Teams[teamKey].Color
@@ -30,7 +37,7 @@ local function applyTeamLook(player)
 		highlight.Parent = character
 	end
 	highlight.FillColor = color
-	highlight.FillTransparency = 0.82
+	highlight.FillTransparency = 1 -- le maillot porte déjà la couleur d'équipe : contour seulement
 	highlight.OutlineColor = color
 	highlight.OutlineTransparency = 0.1
 end
@@ -50,8 +57,8 @@ function TeamManager.init()
 		teamObjects[teamKey] = team
 	end
 
+	-- Les joueurs n'ont pas d'équipe tant qu'ils sont dans le menu (MenuManager appelle assign)
 	local function onPlayerAdded(player)
-		TeamManager.assign(player)
 		player.CharacterAdded:Connect(function()
 			task.defer(applyTeamLook, player)
 		end)
@@ -110,8 +117,19 @@ function TeamManager.isFixed()
 	return fixedTeams ~= nil
 end
 
--- Place le joueur : équipe imposée, sinon équipe la moins remplie
+-- Spectateur (menu principal) : sans équipe, ignoré par le match, les stats et le matchmaking
+function TeamManager.unassign(player)
+	player.Team = nil
+	player.Neutral = true
+	applyTeamLook(player)
+end
+
+-- Place le joueur : équipe imposée, sinon équipe la moins remplie. Uniquement s'il est en jeu.
 function TeamManager.assign(player)
+	if player:GetAttribute("InGame") ~= true then
+		TeamManager.unassign(player)
+		return nil
+	end
 	local teamKey = fixedTeams and fixedTeams[player.UserId]
 	if not teamKey and soloTeam then
 		teamKey = "Home"
@@ -142,7 +160,12 @@ function TeamManager.shuffle()
 	if fixedTeams or soloTeam then
 		return -- équipes du matchmaking conservées
 	end
-	local all = Players:GetPlayers()
+	local all = {}
+	for _, player in Players:GetPlayers() do
+		if player:GetAttribute("InGame") == true then
+			table.insert(all, player)
+		end
+	end
 	for i = #all, 2, -1 do
 		local j = math.random(i)
 		all[i], all[j] = all[j], all[i]

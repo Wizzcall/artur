@@ -32,6 +32,19 @@ local PenaltyRules = require(server.PenaltyRules)
 local MatchManager = require(server.MatchManager)
 local MatchmakingManager = require(server.MatchmakingManager)
 local ActionManager = require(server.ActionManager)
+local AppearanceManager = require(server.AppearanceManager)
+local ShopManager = require(server.ShopManager)
+local MenuManager = require(server.MenuManager)
+
+-- Groupes de sons : le volume est réglé par chaque joueur dans PARAMÈTRES (côté client)
+local SoundService = game:GetService("SoundService")
+for _, name in { "URF_SFX", "URF_Music" } do
+	if not SoundService:FindFirstChild(name) then
+		local group = Instance.new("SoundGroup")
+		group.Name = name
+		group.Parent = SoundService
+	end
+end
 
 -- 1. Mode du serveur (public, réservé par le matchmaking, ou Studio) puis terrain adapté
 local mode = ModeManager.resolveInitialMode()
@@ -46,6 +59,20 @@ RankingManager.init({ DataManager = DataManager, Remotes = Remotes })
 ProgressionManager.init({ Remotes = Remotes, Security = SecurityManager, DataManager = DataManager })
 -- En dernier : les valeurs envoyées au classement incluent les stats du match en cours au départ
 LeaderboardManager.init({ Remotes = Remotes, Security = SecurityManager, DataManager = DataManager })
+AppearanceManager.init({
+	Remotes = Remotes,
+	Security = SecurityManager,
+	DataManager = DataManager,
+	TeamManager = TeamManager,
+})
+ShopManager.init({ Remotes = Remotes, Security = SecurityManager, DataManager = DataManager })
+MenuManager.init({
+	Remotes = Remotes,
+	Security = SecurityManager,
+	TeamManager = TeamManager,
+	DataManager = DataManager,
+	ModeManager = ModeManager,
+})
 DataManager.init(Remotes, SecurityManager, PlayerAttributes)
 
 -- 3. Gameplay
@@ -98,14 +125,7 @@ ActionManager.init({
 })
 RunService.Heartbeat:Connect(ActionManager.step)
 
--- 5. Le stade est prêt : apparition des joueurs
-Players.CharacterAutoLoads = true
-for _, player in Players:GetPlayers() do
-	if not player.Character then
-		task.spawn(function()
-			player:LoadCharacter()
-		end)
-	end
-end
+-- 5. Le stade est prêt : apparition des joueurs (menu principal, ou terrain sur un serveur de match)
+MenuManager.start()
 
-print(string.format("[URF] Serveur prêt — Ultimate Ragdoll Football V5 — mode : %s", mode.name))
+print(string.format("[URF] Serveur prêt — Ultimate Ragdoll Football V6 — mode : %s", mode.name))

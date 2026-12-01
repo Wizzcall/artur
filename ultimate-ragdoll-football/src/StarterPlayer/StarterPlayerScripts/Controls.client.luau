@@ -113,8 +113,10 @@ local function onPass(_, inputState)
 end
 
 local function onSprint(_, inputState, inputObject)
+	-- Mobile, L3, ou réglage PARAMÈTRES "Sprint : bascule"
 	local isToggleInput = inputObject.UserInputType == Enum.UserInputType.Touch
 		or inputObject.KeyCode == Enum.KeyCode.ButtonL3
+		or player:GetAttribute("Setting_SprintToggle") == true
 	if isToggleInput then
 		if inputState == Enum.UserInputState.Begin then
 			setSprint(not sprintWanted)

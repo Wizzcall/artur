@@ -1,0 +1,277 @@
+--[[
+	CustomizationDefinitions (ModuleScript) — ReplicatedStorage/Modules/CustomizationDefinitions
+	Catalogue de personnalisation (étape 6), partagé serveur / client :
+	  Maillot (motif + couleur secondaire), Short, Chaussettes, Chaussures, Cheveux (teinte),
+	  Accessoires (3 max), Numéro (1-99), Nom au dos, Animations (emotes).
+	price = 0 → possédé par défaut. Les autres s'achètent en crédits dans la BOUTIQUE.
+
+	Règle de lisibilité : la couleur PRINCIPALE du maillot est toujours celle de l'équipe.
+	Le joueur personnalise tout le reste, ce qui garde des équipes reconnaissables d'un coup d'œil.
+	Tout est 100 % cosmétique.
+]]
+
+local CustomizationDefinitions = {}
+
+local rgb = Color3.fromRGB
+
+CustomizationDefinitions.Categories = {
+	{ id = "Patterns", name = "Motifs de maillot", slot = "Pattern" },
+	{ id = "Accents", name = "Couleurs secondaires", slot = "Accent" },
+	{ id = "Shorts", name = "Shorts", slot = "Shorts" },
+	{ id = "Socks", name = "Chaussettes", slot = "Socks" },
+	{ id = "Shoes", name = "Chaussures", slot = "Shoes" },
+	{ id = "HairTints", name = "Teintes de cheveux", slot = "HairTint" },
+	{ id = "Accessories", name = "Accessoires", slot = "Accessories" }, -- plusieurs à la fois
+	{ id = "Emotes", name = "Animations", slot = "Emote" },
+}
+CustomizationDefinitions.CategoryById = {}
+for _, category in CustomizationDefinitions.Categories do
+	CustomizationDefinitions.CategoryById[category.id] = category
+end
+
+CustomizationDefinitions.MaxAccessories = 3
+
+CustomizationDefinitions.Items = {
+	Patterns = {
+		Plain = { name = "Uni", price = 0 },
+		Collar = { name = "Col contrasté", price = 300 },
+		Stripes = { name = "Rayures", price = 400 },
+		Hoops = { name = "Cerceaux", price = 400 },
+		Halves = { name = "Moitiés", price = 450 },
+		Sash = { name = "Écharpe", price = 500 },
+		Pinstripes = { name = "Fines rayures", price = 500 },
+		Gradient = { name = "Dégradé", price = 600 },
+	},
+	Accents = {
+		White = { name = "Blanc", price = 0, color = rgb(245, 245, 245) },
+		Black = { name = "Noir", price = 0, color = rgb(25, 25, 30) },
+		Navy = { name = "Marine", price = 150, color = rgb(25, 40, 95) },
+		Sky = { name = "Ciel", price = 150, color = rgb(120, 195, 255) },
+		Orange = { name = "Orange", price = 150, color = rgb(255, 140, 40) },
+		Lime = { name = "Citron vert", price = 200, color = rgb(170, 240, 60) },
+		Pink = { name = "Rose", price = 200, color = rgb(255, 110, 180) },
+		Purple = { name = "Violet", price = 200, color = rgb(140, 80, 220) },
+		Silver = { name = "Argent", price = 250, color = rgb(190, 198, 210) },
+		Gold = { name = "Or", price = 350, color = rgb(240, 190, 50) },
+	},
+	Shorts = {
+		Team = { name = "Couleur d'équipe", price = 0 },
+		White = { name = "Blanc", price = 0, color = rgb(240, 240, 240) },
+		Black = { name = "Noir", price = 100, color = rgb(25, 25, 30) },
+		Accent = { name = "Couleur secondaire", price = 150 },
+	},
+	Socks = {
+		White = { name = "Blanches", price = 0, color = rgb(240, 240, 240) },
+		Black = { name = "Noires", price = 100, color = rgb(25, 25, 30) },
+		Team = { name = "Couleur d'équipe", price = 100 },
+		Accent = { name = "Couleur secondaire", price = 150 },
+		Striped = { name = "Rayées", price = 250 },
+	},
+	Shoes = {
+		Black = { name = "Noires", price = 0, color = rgb(20, 20, 24) },
+		White = { name = "Blanches", price = 150, color = rgb(245, 245, 245) },
+		Fire = { name = "Feu", price = 300, color = rgb(255, 80, 30) },
+		Pink = { name = "Rose fluo", price = 300, color = rgb(255, 80, 170) },
+		Neon = { name = "Néon", price = 400, color = rgb(190, 255, 60), material = Enum.Material.Neon },
+		Chrome = { name = "Chrome", price = 500, color = rgb(200, 205, 215), reflectance = 0.45 },
+		Gold = { name = "Or", price = 700, color = rgb(240, 190, 50), reflectance = 0.3 },
+	},
+	HairTints = {
+		None = { name = "Naturelle", price = 0 },
+		Black = { name = "Noir", price = 150, color = rgb(30, 25, 25) },
+		Blond = { name = "Blond", price = 150, color = rgb(250, 215, 130) },
+		Red = { name = "Roux", price = 150, color = rgb(200, 80, 40) },
+		Blue = { name = "Bleu", price = 250, color = rgb(60, 130, 255) },
+		Pink = { name = "Rose", price = 250, color = rgb(255, 120, 190) },
+		Green = { name = "Vert", price = 250, color = rgb(80, 220, 120) },
+		Silver = { name = "Argent", price = 250, color = rgb(215, 220, 230) },
+	},
+	Accessories = {
+		Headband = { name = "Bandeau", price = 250 },
+		Wristbands = { name = "Poignets", price = 250 },
+		NeckWarmer = { name = "Tour de cou", price = 300 },
+		Gloves = { name = "Gants de gardien", price = 350 },
+		Captain = { name = "Brassard de capitaine", price = 400 },
+		Glasses = { name = "Lunettes de sport", price = 450 },
+	},
+	-- key = nom de l'emote dans le script "Animate" standard de Roblox (aucun asset à importer)
+	Emotes = {
+		Wave = { name = "Salut", price = 0, key = "wave" },
+		Point = { name = "Montrer du doigt", price = 300, key = "point" },
+		Cheer = { name = "Encourager", price = 400, key = "cheer" },
+		Laugh = { name = "Rire", price = 400, key = "laugh" },
+		Dance1 = { name = "Danse 1", price = 600, key = "dance" },
+		Dance2 = { name = "Danse 2", price = 700, key = "dance2" },
+		Dance3 = { name = "Danse 3", price = 800, key = "dance3" },
+	},
+}
+
+CustomizationDefinitions.DefaultAppearance = {
+	Pattern = "Plain",
+	Accent = "White",
+	Shorts = "Team",
+	Socks = "White",
+	Shoes = "Black",
+	HairTint = "None",
+	Accessories = {},
+	Emote = "Wave",
+	Number = 10,
+	ShowName = true,
+}
+
+function CustomizationDefinitions.getItem(category, itemId)
+	local items = CustomizationDefinitions.Items[category]
+	return items and items[itemId] or nil
+end
+
+-- Objets gratuits = possédés d'office
+function CustomizationDefinitions.isFree(category, itemId)
+	local item = CustomizationDefinitions.getItem(category, itemId)
+	return item ~= nil and item.price == 0
+end
+
+---------------------------------------------------------------- Boutique
+
+CustomizationDefinitions.FeaturedCount = 4
+CustomizationDefinitions.FeaturedDiscount = 0.25
+
+-- Tous les objets payants, triés (ordre stable pour le tirage du jour)
+function CustomizationDefinitions.getShopPool()
+	local pool = {}
+	for _, category in CustomizationDefinitions.Categories do
+		local ids = {}
+		for itemId, item in CustomizationDefinitions.Items[category.id] do
+			if item.price > 0 then
+				table.insert(ids, itemId)
+			end
+		end
+		table.sort(ids)
+		for _, itemId in ids do
+			table.insert(pool, { category = category.id, itemId = itemId })
+		end
+	end
+	return pool
+end
+
+-- Sélection du jour : identique sur tous les serveurs et clients (graine = numéro du jour UTC)
+function CustomizationDefinitions.getFeatured(now)
+	local day = math.floor(now / 86400)
+	local pool = CustomizationDefinitions.getShopPool()
+	local rng = Random.new(day)
+	local featured = {}
+	for _ = 1, math.min(CustomizationDefinitions.FeaturedCount, #pool) do
+		local index = rng:NextInteger(1, #pool)
+		table.insert(featured, table.remove(pool, index))
+	end
+	return featured, day
+end
+
+function CustomizationDefinitions.getPrice(category, itemId, now)
+	local item = CustomizationDefinitions.getItem(category, itemId)
+	if not item then
+		return nil
+	end
+	for _, entry in CustomizationDefinitions.getFeatured(now) do
+		if entry.category == category and entry.itemId == itemId then
+			return math.floor(item.price * (1 - CustomizationDefinitions.FeaturedDiscount)), true
+		end
+	end
+	return item.price, false
+end
+
+---------------------------------------------------------------- Validation
+
+--[[
+	Vérifie une tenue envoyée par un client.
+	owns(category, itemId) → bool (fourni par le serveur à partir du profil)
+	Renvoie (true, tenue propre) ou (false, message).
+]]
+function CustomizationDefinitions.validateAppearance(appearance, owns)
+	if typeof(appearance) ~= "table" then
+		return false, "Tenue invalide"
+	end
+	local clean = {}
+	for _, category in CustomizationDefinitions.Categories do
+		if category.id ~= "Accessories" then
+			local itemId = appearance[category.slot]
+			if typeof(itemId) ~= "string" or not CustomizationDefinitions.getItem(category.id, itemId) then
+				return false, "Objet inconnu : " .. category.name
+			end
+			if not owns(category.id, itemId) then
+				return false, "Objet non possédé : " .. CustomizationDefinitions.getItem(category.id, itemId).name
+			end
+			clean[category.slot] = itemId
+		end
+	end
+
+	local accessories = appearance.Accessories
+	if typeof(accessories) ~= "table" or #accessories > CustomizationDefinitions.MaxAccessories then
+		return false, string.format("%d accessoires maximum", CustomizationDefinitions.MaxAccessories)
+	end
+	clean.Accessories = {}
+	local seen = {}
+	for _, itemId in accessories do
+		if typeof(itemId) ~= "string" or not CustomizationDefinitions.getItem("Accessories", itemId) then
+			return false, "Accessoire inconnu"
+		end
+		if not owns("Accessories", itemId) then
+			return false, "Accessoire non possédé"
+		end
+		if not seen[itemId] then
+			seen[itemId] = true
+			table.insert(clean.Accessories, itemId)
+		end
+	end
+
+	local number = appearance.Number
+	if typeof(number) ~= "number" or number ~= number or number % 1 ~= 0 or number < 1 or number > 99 then
+		return false, "Numéro entre 1 et 99"
+	end
+	clean.Number = number
+	clean.ShowName = appearance.ShowName == true
+	return true, clean
+end
+
+---------------------------------------------------------------- Paramètres joueur
+
+CustomizationDefinitions.DefaultSettings = {
+	SfxVolume = 0.8,
+	MusicVolume = 0.5,
+	FieldOfView = 70,
+	SprintToggle = false,
+	ShowHelp = true,
+	ShowNameplates = true,
+}
+
+CustomizationDefinitions.SettingRules = {
+	SfxVolume = { kind = "number", min = 0, max = 1 },
+	MusicVolume = { kind = "number", min = 0, max = 1 },
+	FieldOfView = { kind = "number", min = 60, max = 90 },
+	SprintToggle = { kind = "boolean" },
+	ShowHelp = { kind = "boolean" },
+	ShowNameplates = { kind = "boolean" },
+}
+
+function CustomizationDefinitions.validateSettings(settings)
+	if typeof(settings) ~= "table" then
+		return false, "Paramètres invalides"
+	end
+	local clean = {}
+	for key, rule in CustomizationDefinitions.SettingRules do
+		local value = settings[key]
+		if rule.kind == "boolean" then
+			if typeof(value) ~= "boolean" then
+				return false, "Paramètre invalide : " .. key
+			end
+		else
+			if typeof(value) ~= "number" or value ~= value then
+				return false, "Paramètre invalide : " .. key
+			end
+			value = math.clamp(value, rule.min, rule.max)
+		end
+		clean[key] = value
+	end
+	return true, clean
+end
+
+return CustomizationDefinitions

@@ -66,6 +66,7 @@ local function playSound(soundId)
 	end
 	local sound = Instance.new("Sound")
 	sound.SoundId = soundId
+	sound.SoundGroup = game:GetService("SoundService"):FindFirstChild("URF_SFX")
 	sound.Volume = 0.7
 	sound.Parent = workspace
 	sound:Play()

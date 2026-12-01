@@ -1,25 +1,391 @@
 <roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4">
 	<Meta name="ExplicitAutoJoints">true</Meta>
-	<Item class="Workspace" referent="RBX50E4CB108635489496531F7EBB4E7D51">
+	<Item class="Workspace" referent="RBX6C04057CDAFF490DA2014541F5B22980">
 		<Properties>
 			<string name="Name">Workspace</string>
 		</Properties>
 	</Item>
-	<Item class="Lighting" referent="RBX4B4BD4BEAA9A48D6B015473B24BA8F4A">
+	<Item class="Lighting" referent="RBXE96037ACC91C460D8B96E2EAD4D7885D">
 		<Properties>
 			<string name="Name">Lighting</string>
 			<token name="Technology">4</token>
 		</Properties>
 	</Item>
-	<Item class="ReplicatedStorage" referent="RBXB1C056D30C244C9D87A1290FB9D000F6">
+	<Item class="ReplicatedStorage" referent="RBXB7D34747EC2B4E0D9675A8F08E639366">
 		<Properties>
 			<string name="Name">ReplicatedStorage</string>
 		</Properties>
-		<Item class="Folder" referent="RBXA1973FDCCA254004BA94C6BCA7B560F6">
+		<Item class="Folder" referent="RBX271F5BCEBC974E46B5855AECDE1FDCAE">
 			<Properties>
 				<string name="Name">Modules</string>
 			</Properties>
-			<Item class="ModuleScript" referent="RBX8A6FCAD8D5594B3EAEEF9955AE5ECDF5">
+			<Item class="ModuleScript" referent="RBXCD9D896DAAE6477BAB8144DB278825D1">
+				<Properties>
+					<string name="Name">AppearanceBuilder</string>
+					<ProtectedString name="Source"><![CDATA[--[[
+	AppearanceBuilder (ModuleScript) — ReplicatedStorage/Modules/AppearanceBuilder
+	Construit la tenue de football d'un personnage, sans aucun asset externe :
+	  - retire les vêtements de l'avatar (Shirt, Pants, T-shirt, vêtements 3D)
+	  - colore le corps : maillot (couleur d'équipe), short, chaussettes, chaussures
+	  - dessine motif, numéro et nom sur le torse (SurfaceGui)
+	  - ajoute les accessoires (pièces soudées : bandeau, brassard, gants...)
+	  - teinte les cheveux quand le maillage le permet (SpecialMesh)
+	Utilisé par le serveur (vrai personnage, vu par tous) ET par le client (aperçu dans le menu PERSONNAGE).
+	Compatible R15 et R6. Ré-appliquer remplace proprement la tenue précédente.
+]]
+
+local CustomizationDefinitions = require(script.Parent.CustomizationDefinitions)
+
+local AppearanceBuilder = {}
+
+local KIT_FOLDER = "URFKit"
+local GUI_PREFIX = "URFKit_"
+local WHITE = Color3.fromRGB(245, 245, 245)
+local DARK = Color3.fromRGB(20, 20, 24)
+
+local CLOTHING_TYPES = {
+	[Enum.AccessoryType.TShirt] = true,
+	[Enum.AccessoryType.Shirt] = true,
+	[Enum.AccessoryType.Pants] = true,
+	[Enum.AccessoryType.Jacket] = true,
+	[Enum.AccessoryType.Sweater] = true,
+	[Enum.AccessoryType.Shorts] = true,
+	[Enum.AccessoryType.LeftShoe] = true,
+	[Enum.AccessoryType.RightShoe] = true,
+	[Enum.AccessoryType.DressSkirt] = true,
+}
+
+local function part(character, ...)
+	for _, name in { ... } do
+		local found = character:FindFirstChild(name)
+		if found and found:IsA("BasePart") then
+			return found
+		end
+	end
+	return nil
+end
+
+local function paint(target, color, material, reflectance)
+	if not target then
+		return
+	end
+	target.Color = color
+	target.Material = material or Enum.Material.SmoothPlastic
+	target.Reflectance = reflectance or 0
+	if target:IsA("MeshPart") then
+		target.TextureID = "" -- la texture de l'avatar masquerait la couleur
+	end
+	local surface = target:FindFirstChildOfClass("SurfaceAppearance")
+	if surface then
+		surface:Destroy()
+	end
+end
+
+-- Contraste lisible (numéro / nom) sur une couleur
+local function contrastOn(color)
+	local luminance = 0.299 * color.R + 0.587 * color.G + 0.114 * color.B
+	return luminance > 0.6 and DARK or WHITE
+end
+
+local function surfaceGui(target, face, name)
+	local gui = Instance.new("SurfaceGui")
+	gui.Name = GUI_PREFIX .. name
+	gui.Face = face
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 60
+	gui.LightInfluence = 1
+	gui.Parent = target
+	return gui
+end
+
+local function frame(parent, props)
+	local f = Instance.new("Frame")
+	f.BorderSizePixel = 0
+	for key, value in props do
+		f[key] = value
+	end
+	f.Parent = parent
+	return f
+end
+
+local function label(parent, text, props)
+	local l = Instance.new("TextLabel")
+	l.BackgroundTransparency = 1
+	l.Font = Enum.Font.GothamBlack
+	l.TextScaled = true
+	l.Text = text
+	for key, value in props do
+		l[key] = value
+	end
+	l.Parent = parent
+	return l
+end
+
+-- Motif dessiné sur une face du torse
+local function drawPattern(gui, pattern, accent, teamColor)
+	if pattern == "Stripes" then
+		for i = 0, 2 do
+			frame(gui, {
+				Position = UDim2.fromScale(0.12 + i * 0.3, 0),
+				Size = UDim2.fromScale(0.14, 1),
+				BackgroundColor3 = accent,
+			})
+		end
+	elseif pattern == "Pinstripes" then
+		for i = 0, 6 do
+			frame(gui, {
+				Position = UDim2.fromScale(0.06 + i * 0.145, 0),
+				Size = UDim2.fromScale(0.03, 1),
+				BackgroundColor3 = accent,
+			})
+		end
+	elseif pattern == "Hoops" then
+		for i = 0, 2 do
+			frame(gui, {
+				Position = UDim2.fromScale(0, 0.1 + i * 0.3),
+				Size = UDim2.fromScale(1, 0.14),
+				BackgroundColor3 = accent,
+			})
+		end
+	elseif pattern == "Halves" then
+		frame(gui, { Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromScale(0.5, 1), BackgroundColor3 = accent })
+	elseif pattern == "Sash" then
+		frame(gui, {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromScale(1.6, 0.2),
+			Rotation = 40,
+			BackgroundColor3 = accent,
+		})
+		gui.ClipsDescendants = true
+	elseif pattern == "Gradient" then
+		local f = frame(gui, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = WHITE })
+		local gradient = Instance.new("UIGradient")
+		gradient.Color = ColorSequence.new(teamColor, accent)
+		gradient.Rotation = 90
+		gradient.Parent = f
+	elseif pattern == "Collar" then
+		frame(gui, { Size = UDim2.fromScale(1, 0.12), BackgroundColor3 = accent })
+	end
+end
+
+local function weldAccessory(folder, base, size, cframe, color, shape, material)
+	if not base then
+		return nil
+	end
+	local p = Instance.new("Part")
+	p.Name = "KitAccessory"
+	p.Shape = shape or Enum.PartType.Block
+	p.Size = size
+	p.CFrame = cframe
+	p.Color = color
+	p.Material = material or Enum.Material.SmoothPlastic
+	p.Massless = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0 = p
+	weld.Part1 = base
+	weld.Parent = p
+	p.Parent = folder
+	return p
+end
+
+-- Anneau (cylindre vertical) autour d'un membre
+local function ring(folder, base, height, scale, offsetY, color)
+	if not base then
+		return
+	end
+	local diameter = math.max(base.Size.X, base.Size.Z) * scale
+	local cf = base.CFrame * CFrame.new(0, offsetY, 0) * CFrame.Angles(0, 0, math.pi / 2)
+	weldAccessory(folder, base, Vector3.new(height, diameter, diameter), cf, color, Enum.PartType.Cylinder)
+end
+
+local function buildAccessories(character, folder, accessories, accent)
+	local head = part(character, "Head")
+	for _, itemId in accessories do
+		if itemId == "Headband" and head then
+			ring(folder, head, 0.28, 1.08, head.Size.Y * 0.2, accent)
+		elseif itemId == "NeckWarmer" and head then
+			ring(folder, head, 0.4, 0.85, -head.Size.Y * 0.55, accent)
+		elseif itemId == "Captain" then
+			local arm = part(character, "LeftUpperArm", "Left Arm")
+			if arm then
+				ring(folder, arm, 0.35, 1.2, arm.Size.Y * 0.15, Color3.fromRGB(240, 190, 50))
+			end
+		elseif itemId == "Wristbands" then
+			for _, name in { "LeftLowerArm", "RightLowerArm" } do
+				local arm = part(character, name)
+				if arm then
+					ring(folder, arm, 0.3, 1.2, -arm.Size.Y * 0.32, accent)
+				end
+			end
+			for _, name in { "Left Arm", "Right Arm" } do -- R6
+				local arm = part(character, name)
+				if arm then
+					ring(folder, arm, 0.3, 1.15, -arm.Size.Y * 0.32, accent)
+				end
+			end
+		elseif itemId == "Gloves" then
+			for _, name in { "LeftHand", "RightHand" } do
+				paint(part(character, name), accent)
+			end
+		elseif itemId == "Glasses" and head then
+			local cf = head.CFrame * CFrame.new(0, head.Size.Y * 0.08, -head.Size.Z * 0.5 - 0.03)
+			weldAccessory(folder, head, Vector3.new(head.Size.X * 0.85, 0.2, 0.08), cf, DARK, nil, Enum.Material.Glass)
+		end
+	end
+end
+
+local function tintHair(character, tintId)
+	local tint = CustomizationDefinitions.getItem("HairTints", tintId)
+	local color = tint and tint.color or Color3.new(1, 1, 1)
+	for _, child in character:GetChildren() do
+		if child:IsA("Accessory") and child.AccessoryType == Enum.AccessoryType.Hair then
+			local handle = child:FindFirstChild("Handle")
+			local mesh = handle and handle:FindFirstChildOfClass("SpecialMesh")
+			if mesh then
+				-- VertexColor multiplie la texture : possible seulement sur les maillages "SpecialMesh"
+				mesh.VertexColor = Vector3.new(color.R, color.G, color.B)
+			end
+		end
+	end
+end
+
+local function cleanup(character)
+	local old = character:FindFirstChild(KIT_FOLDER)
+	if old then
+		old:Destroy()
+	end
+	for _, descendant in character:GetDescendants() do
+		if descendant:IsA("SurfaceGui") and string.sub(descendant.Name, 1, #GUI_PREFIX) == GUI_PREFIX then
+			descendant:Destroy()
+		end
+	end
+	for _, child in character:GetChildren() do
+		-- BodyColors réappliquerait les couleurs de peau de l'avatar par-dessus la tenue
+		local isClassicClothing = child:IsA("Shirt")
+			or child:IsA("Pants")
+			or child:IsA("ShirtGraphic")
+			or child:IsA("BodyColors")
+		local isLayeredClothing = child:IsA("Accessory") and CLOTHING_TYPES[child.AccessoryType]
+		if isClassicClothing or isLayeredClothing then
+			child:Destroy()
+		end
+	end
+end
+
+--[[
+	appearance : tenue validée (voir CustomizationDefinitions.DefaultAppearance)
+	teamColor  : couleur principale du maillot
+	playerName : nom affiché au dos (si appearance.ShowName)
+]]
+function AppearanceBuilder.apply(character, appearance, teamColor, playerName)
+	appearance = appearance or CustomizationDefinitions.DefaultAppearance
+	local items = CustomizationDefinitions.Items
+	local accentItem = items.Accents[appearance.Accent] or items.Accents.White
+	local accent = accentItem.color
+
+	cleanup(character)
+	local folder = Instance.new("Folder")
+	folder.Name = KIT_FOLDER
+	folder.Parent = character
+
+	-- Couleurs du corps
+	local function slotColor(slot, itemId, fallback)
+		if itemId == "Team" then
+			return teamColor
+		elseif itemId == "Accent" then
+			return accent
+		elseif itemId == "Striped" then
+			return WHITE -- fond blanc, rayures couleur d'équipe ajoutées plus bas
+		end
+		local item = items[slot][itemId]
+		return item and item.color or fallback
+	end
+	local shortsColor = slotColor("Shorts", appearance.Shorts, teamColor)
+	local socksColor = slotColor("Socks", appearance.Socks, WHITE)
+	local shoes = items.Shoes[appearance.Shoes] or items.Shoes.Black
+
+	local torso = part(character, "UpperTorso", "Torso")
+	paint(torso, teamColor)
+	paint(part(character, "LeftUpperArm"), teamColor)
+	paint(part(character, "RightUpperArm"), teamColor)
+	paint(part(character, "LowerTorso"), shortsColor)
+	paint(part(character, "LeftUpperLeg", "Left Leg"), shortsColor)
+	paint(part(character, "RightUpperLeg", "Right Leg"), shortsColor)
+	paint(part(character, "LeftLowerLeg"), socksColor)
+	paint(part(character, "RightLowerLeg"), socksColor)
+	for _, name in { "LeftFoot", "RightFoot" } do
+		paint(part(character, name), shoes.color, shoes.material, shoes.reflectance)
+	end
+
+	-- Chaussettes rayées
+	if appearance.Socks == "Striped" then
+		for _, name in { "LeftLowerLeg", "RightLowerLeg" } do
+			local leg = part(character, name)
+			if leg then
+				for _, face in { Enum.NormalId.Front, Enum.NormalId.Back, Enum.NormalId.Left, Enum.NormalId.Right } do
+					local gui = surfaceGui(leg, face, "Socks" .. face.Name)
+					for i = 0, 1 do
+						frame(gui, {
+							Position = UDim2.fromScale(0, 0.2 + i * 0.35),
+							Size = UDim2.fromScale(1, 0.16),
+							BackgroundColor3 = teamColor,
+						})
+					end
+				end
+			end
+		end
+	end
+
+	-- Maillot : motif devant / derrière, numéro, nom
+	if torso then
+		local numberColor = (appearance.Pattern == "Plain" or appearance.Pattern == "Collar") and accent
+			or contrastOn(teamColor)
+		local front = surfaceGui(torso, Enum.NormalId.Front, "Front")
+		drawPattern(front, appearance.Pattern, accent, teamColor)
+		label(front, tostring(appearance.Number), {
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.fromScale(0.88, 0.16),
+			Size = UDim2.fromScale(0.26, 0.26),
+			TextColor3 = numberColor,
+			TextStrokeColor3 = contrastOn(numberColor),
+			TextStrokeTransparency = 0.4,
+		})
+
+		local back = surfaceGui(torso, Enum.NormalId.Back, "Back")
+		drawPattern(back, appearance.Pattern, accent, teamColor)
+		if appearance.ShowName and playerName then
+			label(back, string.upper(playerName), {
+				Position = UDim2.fromScale(0.08, 0.06),
+				Size = UDim2.fromScale(0.84, 0.18),
+				TextColor3 = numberColor,
+				TextStrokeColor3 = contrastOn(numberColor),
+				TextStrokeTransparency = 0.4,
+			})
+		end
+		label(back, tostring(appearance.Number), {
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.fromScale(0.5, 0.26),
+			Size = UDim2.fromScale(0.7, 0.6),
+			TextColor3 = numberColor,
+			TextStrokeColor3 = contrastOn(numberColor),
+			TextStrokeTransparency = 0.3,
+		})
+	end
+
+	buildAccessories(character, folder, appearance.Accessories or {}, accent)
+	tintHair(character, appearance.HairTint)
+end
+
+return AppearanceBuilder
+]]></ProtectedString>
+				</Properties>
+			</Item>
+			<Item class="ModuleScript" referent="RBXA03166C9FBCB4BB9B4FF3DD284514213">
 				<Properties>
 					<string name="Name">Config</string>
 					<ProtectedString name="Source"><![CDATA[--[[
@@ -278,19 +644,314 @@ Config.Progression = {
 	BuildChangeCooldown = 3,
 }
 
+-- Boutique
+Config.Shop = {
+	-- Packs de crédits en Robux (Developer Products). Laisser productId = 0 tant que le produit n'est pas créé
+	-- (Création → ton expérience → Monétisation → Developer Products), puis coller son identifiant.
+	CreditPacks = {
+		{ productId = 0, credits = 500, name = "Petit sac de crédits" },
+		{ productId = 0, credits = 1200, name = "Sac de crédits" },
+		{ productId = 0, credits = 3000, name = "Coffre de crédits" },
+	},
+}
+
 -- Identifiants audio (rbxassetid://...) à renseigner avec des sons libres de droits
 -- de la Creator Store. Laisser vide = pas de son (aucune erreur).
 Config.Sounds = {
 	Kick = "",
 	Goal = "",
 	Whistle = "",
+	MenuMusic = "", -- musique du menu principal (libre de droits), en boucle
 }
 
 return Config
 ]]></ProtectedString>
 				</Properties>
 			</Item>
-			<Item class="ModuleScript" referent="RBXD32490A8E7454138BB78C55ECC260B0C">
+			<Item class="ModuleScript" referent="RBXE85AAFCFDC314F69B4BBF84D6B1A9F73">
+				<Properties>
+					<string name="Name">CustomizationDefinitions</string>
+					<ProtectedString name="Source"><![CDATA[--[[
+	CustomizationDefinitions (ModuleScript) — ReplicatedStorage/Modules/CustomizationDefinitions
+	Catalogue de personnalisation (étape 6), partagé serveur / client :
+	  Maillot (motif + couleur secondaire), Short, Chaussettes, Chaussures, Cheveux (teinte),
+	  Accessoires (3 max), Numéro (1-99), Nom au dos, Animations (emotes).
+	price = 0 → possédé par défaut. Les autres s'achètent en crédits dans la BOUTIQUE.
+
+	Règle de lisibilité : la couleur PRINCIPALE du maillot est toujours celle de l'équipe.
+	Le joueur personnalise tout le reste, ce qui garde des équipes reconnaissables d'un coup d'œil.
+	Tout est 100 % cosmétique.
+]]
+
+local CustomizationDefinitions = {}
+
+local rgb = Color3.fromRGB
+
+CustomizationDefinitions.Categories = {
+	{ id = "Patterns", name = "Motifs de maillot", slot = "Pattern" },
+	{ id = "Accents", name = "Couleurs secondaires", slot = "Accent" },
+	{ id = "Shorts", name = "Shorts", slot = "Shorts" },
+	{ id = "Socks", name = "Chaussettes", slot = "Socks" },
+	{ id = "Shoes", name = "Chaussures", slot = "Shoes" },
+	{ id = "HairTints", name = "Teintes de cheveux", slot = "HairTint" },
+	{ id = "Accessories", name = "Accessoires", slot = "Accessories" }, -- plusieurs à la fois
+	{ id = "Emotes", name = "Animations", slot = "Emote" },
+}
+CustomizationDefinitions.CategoryById = {}
+for _, category in CustomizationDefinitions.Categories do
+	CustomizationDefinitions.CategoryById[category.id] = category
+end
+
+CustomizationDefinitions.MaxAccessories = 3
+
+CustomizationDefinitions.Items = {
+	Patterns = {
+		Plain = { name = "Uni", price = 0 },
+		Collar = { name = "Col contrasté", price = 300 },
+		Stripes = { name = "Rayures", price = 400 },
+		Hoops = { name = "Cerceaux", price = 400 },
+		Halves = { name = "Moitiés", price = 450 },
+		Sash = { name = "Écharpe", price = 500 },
+		Pinstripes = { name = "Fines rayures", price = 500 },
+		Gradient = { name = "Dégradé", price = 600 },
+	},
+	Accents = {
+		White = { name = "Blanc", price = 0, color = rgb(245, 245, 245) },
+		Black = { name = "Noir", price = 0, color = rgb(25, 25, 30) },
+		Navy = { name = "Marine", price = 150, color = rgb(25, 40, 95) },
+		Sky = { name = "Ciel", price = 150, color = rgb(120, 195, 255) },
+		Orange = { name = "Orange", price = 150, color = rgb(255, 140, 40) },
+		Lime = { name = "Citron vert", price = 200, color = rgb(170, 240, 60) },
+		Pink = { name = "Rose", price = 200, color = rgb(255, 110, 180) },
+		Purple = { name = "Violet", price = 200, color = rgb(140, 80, 220) },
+		Silver = { name = "Argent", price = 250, color = rgb(190, 198, 210) },
+		Gold = { name = "Or", price = 350, color = rgb(240, 190, 50) },
+	},
+	Shorts = {
+		Team = { name = "Couleur d'équipe", price = 0 },
+		White = { name = "Blanc", price = 0, color = rgb(240, 240, 240) },
+		Black = { name = "Noir", price = 100, color = rgb(25, 25, 30) },
+		Accent = { name = "Couleur secondaire", price = 150 },
+	},
+	Socks = {
+		White = { name = "Blanches", price = 0, color = rgb(240, 240, 240) },
+		Black = { name = "Noires", price = 100, color = rgb(25, 25, 30) },
+		Team = { name = "Couleur d'équipe", price = 100 },
+		Accent = { name = "Couleur secondaire", price = 150 },
+		Striped = { name = "Rayées", price = 250 },
+	},
+	Shoes = {
+		Black = { name = "Noires", price = 0, color = rgb(20, 20, 24) },
+		White = { name = "Blanches", price = 150, color = rgb(245, 245, 245) },
+		Fire = { name = "Feu", price = 300, color = rgb(255, 80, 30) },
+		Pink = { name = "Rose fluo", price = 300, color = rgb(255, 80, 170) },
+		Neon = { name = "Néon", price = 400, color = rgb(190, 255, 60), material = Enum.Material.Neon },
+		Chrome = { name = "Chrome", price = 500, color = rgb(200, 205, 215), reflectance = 0.45 },
+		Gold = { name = "Or", price = 700, color = rgb(240, 190, 50), reflectance = 0.3 },
+	},
+	HairTints = {
+		None = { name = "Naturelle", price = 0 },
+		Black = { name = "Noir", price = 150, color = rgb(30, 25, 25) },
+		Blond = { name = "Blond", price = 150, color = rgb(250, 215, 130) },
+		Red = { name = "Roux", price = 150, color = rgb(200, 80, 40) },
+		Blue = { name = "Bleu", price = 250, color = rgb(60, 130, 255) },
+		Pink = { name = "Rose", price = 250, color = rgb(255, 120, 190) },
+		Green = { name = "Vert", price = 250, color = rgb(80, 220, 120) },
+		Silver = { name = "Argent", price = 250, color = rgb(215, 220, 230) },
+	},
+	Accessories = {
+		Headband = { name = "Bandeau", price = 250 },
+		Wristbands = { name = "Poignets", price = 250 },
+		NeckWarmer = { name = "Tour de cou", price = 300 },
+		Gloves = { name = "Gants de gardien", price = 350 },
+		Captain = { name = "Brassard de capitaine", price = 400 },
+		Glasses = { name = "Lunettes de sport", price = 450 },
+	},
+	-- key = nom de l'emote dans le script "Animate" standard de Roblox (aucun asset à importer)
+	Emotes = {
+		Wave = { name = "Salut", price = 0, key = "wave" },
+		Point = { name = "Montrer du doigt", price = 300, key = "point" },
+		Cheer = { name = "Encourager", price = 400, key = "cheer" },
+		Laugh = { name = "Rire", price = 400, key = "laugh" },
+		Dance1 = { name = "Danse 1", price = 600, key = "dance" },
+		Dance2 = { name = "Danse 2", price = 700, key = "dance2" },
+		Dance3 = { name = "Danse 3", price = 800, key = "dance3" },
+	},
+}
+
+CustomizationDefinitions.DefaultAppearance = {
+	Pattern = "Plain",
+	Accent = "White",
+	Shorts = "Team",
+	Socks = "White",
+	Shoes = "Black",
+	HairTint = "None",
+	Accessories = {},
+	Emote = "Wave",
+	Number = 10,
+	ShowName = true,
+}
+
+function CustomizationDefinitions.getItem(category, itemId)
+	local items = CustomizationDefinitions.Items[category]
+	return items and items[itemId] or nil
+end
+
+-- Objets gratuits = possédés d'office
+function CustomizationDefinitions.isFree(category, itemId)
+	local item = CustomizationDefinitions.getItem(category, itemId)
+	return item ~= nil and item.price == 0
+end
+
+---------------------------------------------------------------- Boutique
+
+CustomizationDefinitions.FeaturedCount = 4
+CustomizationDefinitions.FeaturedDiscount = 0.25
+
+-- Tous les objets payants, triés (ordre stable pour le tirage du jour)
+function CustomizationDefinitions.getShopPool()
+	local pool = {}
+	for _, category in CustomizationDefinitions.Categories do
+		local ids = {}
+		for itemId, item in CustomizationDefinitions.Items[category.id] do
+			if item.price > 0 then
+				table.insert(ids, itemId)
+			end
+		end
+		table.sort(ids)
+		for _, itemId in ids do
+			table.insert(pool, { category = category.id, itemId = itemId })
+		end
+	end
+	return pool
+end
+
+-- Sélection du jour : identique sur tous les serveurs et clients (graine = numéro du jour UTC)
+function CustomizationDefinitions.getFeatured(now)
+	local day = math.floor(now / 86400)
+	local pool = CustomizationDefinitions.getShopPool()
+	local rng = Random.new(day)
+	local featured = {}
+	for _ = 1, math.min(CustomizationDefinitions.FeaturedCount, #pool) do
+		local index = rng:NextInteger(1, #pool)
+		table.insert(featured, table.remove(pool, index))
+	end
+	return featured, day
+end
+
+function CustomizationDefinitions.getPrice(category, itemId, now)
+	local item = CustomizationDefinitions.getItem(category, itemId)
+	if not item then
+		return nil
+	end
+	for _, entry in CustomizationDefinitions.getFeatured(now) do
+		if entry.category == category and entry.itemId == itemId then
+			return math.floor(item.price * (1 - CustomizationDefinitions.FeaturedDiscount)), true
+		end
+	end
+	return item.price, false
+end
+
+---------------------------------------------------------------- Validation
+
+--[[
+	Vérifie une tenue envoyée par un client.
+	owns(category, itemId) → bool (fourni par le serveur à partir du profil)
+	Renvoie (true, tenue propre) ou (false, message).
+]]
+function CustomizationDefinitions.validateAppearance(appearance, owns)
+	if typeof(appearance) ~= "table" then
+		return false, "Tenue invalide"
+	end
+	local clean = {}
+	for _, category in CustomizationDefinitions.Categories do
+		if category.id ~= "Accessories" then
+			local itemId = appearance[category.slot]
+			if typeof(itemId) ~= "string" or not CustomizationDefinitions.getItem(category.id, itemId) then
+				return false, "Objet inconnu : " .. category.name
+			end
+			if not owns(category.id, itemId) then
+				return false, "Objet non possédé : " .. CustomizationDefinitions.getItem(category.id, itemId).name
+			end
+			clean[category.slot] = itemId
+		end
+	end
+
+	local accessories = appearance.Accessories
+	if typeof(accessories) ~= "table" or #accessories > CustomizationDefinitions.MaxAccessories then
+		return false, string.format("%d accessoires maximum", CustomizationDefinitions.MaxAccessories)
+	end
+	clean.Accessories = {}
+	local seen = {}
+	for _, itemId in accessories do
+		if typeof(itemId) ~= "string" or not CustomizationDefinitions.getItem("Accessories", itemId) then
+			return false, "Accessoire inconnu"
+		end
+		if not owns("Accessories", itemId) then
+			return false, "Accessoire non possédé"
+		end
+		if not seen[itemId] then
+			seen[itemId] = true
+			table.insert(clean.Accessories, itemId)
+		end
+	end
+
+	local number = appearance.Number
+	if typeof(number) ~= "number" or number ~= number or number % 1 ~= 0 or number < 1 or number > 99 then
+		return false, "Numéro entre 1 et 99"
+	end
+	clean.Number = number
+	clean.ShowName = appearance.ShowName == true
+	return true, clean
+end
+
+---------------------------------------------------------------- Paramètres joueur
+
+CustomizationDefinitions.DefaultSettings = {
+	SfxVolume = 0.8,
+	MusicVolume = 0.5,
+	FieldOfView = 70,
+	SprintToggle = false,
+	ShowHelp = true,
+	ShowNameplates = true,
+}
+
+CustomizationDefinitions.SettingRules = {
+	SfxVolume = { kind = "number", min = 0, max = 1 },
+	MusicVolume = { kind = "number", min = 0, max = 1 },
+	FieldOfView = { kind = "number", min = 60, max = 90 },
+	SprintToggle = { kind = "boolean" },
+	ShowHelp = { kind = "boolean" },
+	ShowNameplates = { kind = "boolean" },
+}
+
+function CustomizationDefinitions.validateSettings(settings)
+	if typeof(settings) ~= "table" then
+		return false, "Paramètres invalides"
+	end
+	local clean = {}
+	for key, rule in CustomizationDefinitions.SettingRules do
+		local value = settings[key]
+		if rule.kind == "boolean" then
+			if typeof(value) ~= "boolean" then
+				return false, "Paramètre invalide : " .. key
+			end
+		else
+			if typeof(value) ~= "number" or value ~= value then
+				return false, "Paramètre invalide : " .. key
+			end
+			value = math.clamp(value, rule.min, rule.max)
+		end
+		clean[key] = value
+	end
+	return true, clean
+end
+
+return CustomizationDefinitions
+]]></ProtectedString>
+				</Properties>
+			</Item>
+			<Item class="ModuleScript" referent="RBX159AD7CE24274050A9A03B5F4876E2F5">
 				<Properties>
 					<string name="Name">ModeDefinitions</string>
 					<ProtectedString name="Source"><![CDATA[--[[
@@ -497,7 +1158,7 @@ return ModeDefinitions
 ]]></ProtectedString>
 				</Properties>
 			</Item>
-			<Item class="ModuleScript" referent="RBX698AE93B2CFD4E96AC942D54E7FF2E3F">
+			<Item class="ModuleScript" referent="RBXD3B260BA807F41169863F06F6E91B138">
 				<Properties>
 					<string name="Name">ProgressionDefinitions</string>
 					<ProtectedString name="Source"><![CDATA[--[[
@@ -786,7 +1447,7 @@ return ProgressionDefinitions
 ]]></ProtectedString>
 				</Properties>
 			</Item>
-			<Item class="ModuleScript" referent="RBX5B65E76E9CE24A6B97E2D430FCB0D79A">
+			<Item class="ModuleScript" referent="RBXDF10AE76C22B43648634CE66F6CBC067">
 				<Properties>
 					<string name="Name">Remotes</string>
 					<ProtectedString name="Source"><![CDATA[--[[
@@ -814,6 +1475,11 @@ local NAMES = {
 	"LeaderboardRequest", -- client → serveur : (board: "MMR" | "Level" | "Goals", scope: "Global" | "Friends" | "Server")
 	"LeaderboardData", -- serveur → client : (result: table)
 	"EquipItem", -- client → serveur : (category: string, itemId: string)
+	"EnterGame", -- client → serveur : () quitter le menu et entrer sur le terrain
+	"LeaveGame", -- client → serveur : () retourner au menu (spectateur)
+	"SaveAppearance", -- client → serveur : (appearance: table)
+	"BuyItem", -- client → serveur : (category: string, itemId: string)
+	"SaveSettings", -- client → serveur : (settings: table)
 }
 
 local Remotes = {}
@@ -845,7 +1511,7 @@ return Remotes
 ]]></ProtectedString>
 				</Properties>
 			</Item>
-			<Item class="ModuleScript" referent="RBX55A4E75E7E654FECB5CE5454F6C8E05B">
+			<Item class="ModuleScript" referent="RBXEC05CF2C5A5740CE81A4E5DF3AF40DE3">
 				<Properties>
 					<string name="Name">StatsDefinitions</string>
 					<ProtectedString name="Source"><![CDATA[--[[
@@ -1078,13 +1744,244 @@ return StatsDefinitions
 ]]></ProtectedString>
 				</Properties>
 			</Item>
+			<Item class="ModuleScript" referent="RBXD47FE55D287F4030A1F7E317AA745387">
+				<Properties>
+					<string name="Name">UIKit</string>
+					<ProtectedString name="Source"><![CDATA[--[[
+	UIKit (ModuleScript) — ReplicatedStorage/Modules/UIKit
+	Boîte à outils d'interface côté client (étape 6) :
+	  - palette et briques de base (create, text, button, panel...)
+	  - mise à l'échelle automatique (téléphone → écran 4K)
+	  - registre des panneaux : le menu principal ouvre n'importe quel panneau par son nom,
+	    et un seul panneau est ouvert à la fois
+	  - cache de la fiche joueur (ProfileSync) partagé par tous les scripts
+	Un ModuleScript requis par plusieurs LocalScripts renvoie la MÊME table : l'état est partagé.
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local UIKit = {}
+
+UIKit.Colors = {
+	Dark = Color3.fromRGB(14, 17, 27),
+	Card = Color3.fromRGB(26, 31, 46),
+	CardLight = Color3.fromRGB(38, 45, 66),
+	White = Color3.fromRGB(255, 255, 255),
+	Muted = Color3.fromRGB(160, 168, 188),
+	Accent = Color3.fromRGB(70, 150, 255),
+	Green = Color3.fromRGB(80, 210, 130),
+	Red = Color3.fromRGB(255, 90, 75),
+	Gold = Color3.fromRGB(255, 200, 70),
+}
+local C = UIKit.Colors
+
+---------------------------------------------------------------- Briques
+
+function UIKit.create(className, props, children)
+	local instance = Instance.new(className)
+	for key, value in props do
+		if key ~= "Parent" then
+			instance[key] = value
+		end
+	end
+	for _, child in children or {} do
+		child.Parent = instance
+	end
+	instance.Parent = props.Parent
+	return instance
+end
+
+function UIKit.corner(radius)
+	return UIKit.create("UICorner", { CornerRadius = UDim.new(0, radius) })
+end
+
+function UIKit.text(props)
+	props.BackgroundTransparency = props.BackgroundTransparency or 1
+	props.Font = props.Font or Enum.Font.GothamBold
+	props.TextColor3 = props.TextColor3 or C.White
+	if props.TextSize == nil then
+		props.TextScaled = true
+	end
+	return UIKit.create("TextLabel", props)
+end
+
+function UIKit.button(props)
+	props.BackgroundColor3 = props.BackgroundColor3 or C.CardLight
+	props.Font = props.Font or Enum.Font.GothamBold
+	props.TextColor3 = props.TextColor3 or C.White
+	props.AutoButtonColor = true
+	if props.TextSize == nil then
+		props.TextScaled = true
+	end
+	local b = UIKit.create("TextButton", props, { UIKit.corner(8) })
+	UIKit.create("UIPadding", {
+		PaddingTop = UDim.new(0, 5),
+		PaddingBottom = UDim.new(0, 5),
+		PaddingLeft = UDim.new(0, 8),
+		PaddingRight = UDim.new(0, 8),
+		Parent = b,
+	})
+	return b
+end
+
+function UIKit.scroll(props)
+	props.BackgroundTransparency = 1
+	props.BorderSizePixel = 0
+	props.ScrollBarThickness = 6
+	props.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	props.CanvasSize = UDim2.new()
+	return UIKit.create("ScrollingFrame", props)
+end
+
+function UIKit.clear(container)
+	for _, child in container:GetChildren() do
+		if child:IsA("GuiObject") then
+			child:Destroy()
+		end
+	end
+end
+
+function UIKit.formatNumber(n)
+	local s = tostring(math.floor(n))
+	local formatted = s:reverse():gsub("(%d%d%d)", "%1 "):reverse()
+	return (formatted:gsub("^ ", ""))
+end
+
+-- Cadre racine plein écran avec mise à l'échelle selon l'écran
+function UIKit.makeRoot(screenGui)
+	local root = UIKit.create("Frame", {
+		Name = "Root",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Parent = screenGui,
+	})
+	local scale = UIKit.create("UIScale", { Parent = root })
+	local function update()
+		local viewport = workspace.CurrentCamera.ViewportSize
+		scale.Scale = math.clamp(math.min(viewport.X / 1280, viewport.Y / 720), 0.6, 1.4)
+	end
+	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(update)
+	update()
+	return root
+end
+
+-- Panneau centré avec titre et bouton fermer. Renvoie panel, content, closeButton
+function UIKit.makePanel(root, title, size)
+	local panel = UIKit.create("Frame", {
+		Name = "Panel",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = size,
+		BackgroundColor3 = C.Dark,
+		BackgroundTransparency = 0.04,
+		Visible = false,
+		Parent = root,
+	}, { UIKit.corner(16), UIKit.create("UIStroke", { Color = C.White, Transparency = 0.85, Thickness = 1.5 }) })
+	UIKit.text({
+		Position = UDim2.fromOffset(24, 16),
+		Size = UDim2.fromOffset(420, 30),
+		Font = Enum.Font.GothamBlack,
+		Text = title,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Parent = panel,
+	})
+	local close = UIKit.button({
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -16, 0, 14),
+		Size = UDim2.fromOffset(36, 32),
+		Text = "✕",
+		Parent = panel,
+	})
+	local content = UIKit.create("Frame", {
+		Name = "Content",
+		Position = UDim2.fromOffset(24, 60),
+		Size = UDim2.new(1, -48, 1, -76),
+		BackgroundTransparency = 1,
+		Parent = panel,
+	})
+	return panel, content, close
+end
+
+---------------------------------------------------------------- Registre des panneaux
+
+local panels = {} -- [name] = setOpen(open)
+local openName = nil
+
+function UIKit.registerPanel(name, setOpen)
+	panels[name] = setOpen
+end
+
+function UIKit.open(name)
+	for otherName, setOpen in panels do
+		if otherName ~= name then
+			setOpen(false)
+		end
+	end
+	openName = name
+	if panels[name] then
+		panels[name](true)
+	end
+end
+
+function UIKit.close(name)
+	if panels[name] then
+		panels[name](false)
+	end
+	if openName == name then
+		openName = nil
+	end
+end
+
+function UIKit.closeAll()
+	for _, setOpen in panels do
+		setOpen(false)
+	end
+	openName = nil
+end
+
+---------------------------------------------------------------- Fiche joueur partagée
+
+local profile = nil
+local profileCallbacks = {}
+
+function UIKit.getProfile()
+	return profile
+end
+
+function UIKit.onProfile(callback)
+	table.insert(profileCallbacks, callback)
+	if profile then
+		task.spawn(callback, profile)
+	end
+end
+
+if RunService:IsClient() then
+	task.spawn(function()
+		local Remotes = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChild("Remotes"))
+		Remotes.ProfileSync.OnClientEvent:Connect(function(data)
+			if typeof(data) ~= "table" then
+				return
+			end
+			profile = data
+			for _, callback in profileCallbacks do
+				task.spawn(callback, data)
+			end
+		end)
+	end)
+end
+
+return UIKit
+]]></ProtectedString>
+				</Properties>
+			</Item>
 		</Item>
 	</Item>
-	<Item class="ServerScriptService" referent="RBX5ABCBEC363F5484FA0911DC97AA63370">
+	<Item class="ServerScriptService" referent="RBX365C8053418D45AF8A7675A9AFDA4A1C">
 		<Properties>
 			<string name="Name">ServerScriptService</string>
 		</Properties>
-		<Item class="ModuleScript" referent="RBXDBCE22BC5DAE4BD5A6ED0698F3886B99">
+		<Item class="ModuleScript" referent="RBXCB98BD84E3754A67AD2DA03E63A2BC7B">
 			<Properties>
 				<string name="Name">ActionManager</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -1560,7 +2457,120 @@ return ActionManager
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="ModuleScript" referent="RBX01BB5E3D082940F2AEF75E0062AC8741">
+		<Item class="ModuleScript" referent="RBX114F835BAB56489882842041A10391DC">
+			<Properties>
+				<string name="Name">AppearanceManager</string>
+				<ProtectedString name="Source"><![CDATA[--[[
+	AppearanceManager (ModuleScript) — ServerScriptService/AppearanceManager
+	Applique la tenue de football de chaque joueur (AppearanceBuilder) :
+	  - à l'apparition du personnage (et après le chargement de l'avatar Roblox)
+	  - au changement d'équipe (couleur principale du maillot)
+	  - quand le joueur enregistre une nouvelle tenue (SaveAppearance)
+	La tenue reçue du client est revalidée : chaque objet doit exister et être possédé.
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Modules.Config)
+local CustomizationDefinitions = require(ReplicatedStorage.Modules.CustomizationDefinitions)
+local ProgressionDefinitions = require(ReplicatedStorage.Modules.ProgressionDefinitions)
+local AppearanceBuilder = require(ReplicatedStorage.Modules.AppearanceBuilder)
+
+local AppearanceManager = {}
+
+local NEUTRAL_COLOR = Color3.fromRGB(90, 96, 112) -- maillot dans le menu (sans équipe)
+
+local deps -- { Remotes, Security, DataManager, TeamManager }
+
+local function ownsFor(data)
+	return function(category, itemId)
+		return CustomizationDefinitions.isFree(category, itemId) or ProgressionDefinitions.owns(data, category, itemId)
+	end
+end
+
+-- Tenue du profil, ou tenue par défaut si elle n'est plus valide (objet retiré du catalogue...)
+local function getAppearance(player)
+	local data = deps.DataManager.getData(player)
+	if not data then
+		return CustomizationDefinitions.DefaultAppearance
+	end
+	local ok, clean = CustomizationDefinitions.validateAppearance(data.Appearance, ownsFor(data))
+	return ok and clean or CustomizationDefinitions.DefaultAppearance
+end
+
+function AppearanceManager.apply(player)
+	local character = player.Character
+	if not character or not character.Parent then
+		return
+	end
+	local teamKey = deps.TeamManager.getTeamKey(player)
+	local teamColor = teamKey and Config.Teams[teamKey].Color or NEUTRAL_COLOR
+	local ok, err = pcall(AppearanceBuilder.apply, character, getAppearance(player), teamColor, player.DisplayName)
+	if not ok then
+		warn("[AppearanceManager] Tenue non appliquée pour " .. player.Name .. " : " .. tostring(err))
+	end
+end
+
+local function onSaveAppearance(player, appearance)
+	if not deps.Security.allow(player, "SaveAppearance", 1, 3) then
+		return
+	end
+	local data = deps.DataManager.getData(player)
+	local function reply(ok, message)
+		deps.Remotes.MatchNotify:FireClient(player, "AppearanceResult", { ok = ok, message = message })
+	end
+	if not data then
+		return reply(false, "Profil en cours de chargement")
+	end
+	local ok, clean = CustomizationDefinitions.validateAppearance(appearance, ownsFor(data))
+	if not ok then
+		if typeof(appearance) ~= "table" then
+			deps.Security.flag(player, "SaveAppearance: données invalides")
+		end
+		return reply(false, clean)
+	end
+	deps.DataManager.update(player, function(d)
+		d.Appearance = clean
+	end)
+	AppearanceManager.apply(player)
+	reply(true, "Tenue enregistrée")
+end
+
+function AppearanceManager.init(dependencies)
+	deps = dependencies
+
+	local function onPlayer(player)
+		player.CharacterAdded:Connect(function()
+			task.defer(AppearanceManager.apply, player)
+		end)
+		-- L'avatar Roblox (vêtements, accessoires) arrive parfois après le personnage : on réapplique
+		player.CharacterAppearanceLoaded:Connect(function()
+			AppearanceManager.apply(player)
+		end)
+		player:GetPropertyChangedSignal("Team"):Connect(function()
+			AppearanceManager.apply(player)
+		end)
+		if player.Character then
+			task.defer(AppearanceManager.apply, player)
+		end
+	end
+	Players.PlayerAdded:Connect(onPlayer)
+	for _, player in Players:GetPlayers() do
+		onPlayer(player)
+	end
+
+	deps.DataManager.onLoaded(function(player)
+		AppearanceManager.apply(player)
+	end)
+	deps.Remotes.SaveAppearance.OnServerEvent:Connect(onSaveAppearance)
+end
+
+return AppearanceManager
+]]></ProtectedString>
+			</Properties>
+		</Item>
+		<Item class="ModuleScript" referent="RBX7A2982E83DD8413A838232EB239BD0B9">
 			<Properties>
 				<string name="Name">BallManager</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -1630,6 +2640,7 @@ local function playSound(soundId, parent)
 	end
 	local sound = Instance.new("Sound")
 	sound.SoundId = soundId
+	sound.SoundGroup = game:GetService("SoundService"):FindFirstChild("URF_SFX")
 	sound.Volume = 0.8
 	sound.RollOffMaxDistance = 250
 	sound.Parent = parent
@@ -2073,7 +3084,7 @@ return BallManager
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="ModuleScript" referent="RBX3F2AD3B1A28D40A0B379DA256B083D74">
+		<Item class="ModuleScript" referent="RBX2566F56411AD4CC7B369699D28B11A19">
 			<Properties>
 				<string name="Name">DataManager</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -2102,6 +3113,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Modules.Config)
 local StatsDefinitions = require(ReplicatedStorage.Modules.StatsDefinitions)
+local CustomizationDefinitions = require(ReplicatedStorage.Modules.CustomizationDefinitions)
 
 local DataManager = {}
 
@@ -2158,8 +3170,20 @@ local TEMPLATE = {
 		Trails = { Classic = true },
 		Nameplates = { White = true },
 		Celebrations = { Glissade = true },
+		-- Étape 6 : objets gratuits de personnalisation
+		Patterns = { Plain = true },
+		Accents = { White = true, Black = true },
+		Shorts = { Team = true, White = true },
+		Socks = { White = true },
+		Shoes = { Black = true },
+		HairTints = { None = true },
+		Accessories = {},
+		Emotes = { Wave = true },
 	},
 	Equipped = { Title = "Debutant", Trail = "Classic", Nameplate = "White" },
+	Appearance = CustomizationDefinitions.DefaultAppearance,
+	Settings = CustomizationDefinitions.DefaultSettings,
+	PurchaseLog = {}, -- identifiants des achats Robux déjà crédités (anti double crédit)
 	FirstJoin = 0,
 	LastJoin = 0,
 }
@@ -2230,6 +3254,8 @@ local function buildSnapshot(profile)
 		Credits = d.Credits,
 		Inventory = deepCopy(d.Inventory),
 		Equipped = table.clone(d.Equipped),
+		Appearance = deepCopy(d.Appearance),
+		Settings = table.clone(d.Settings),
 	}
 end
 
@@ -2557,6 +3583,15 @@ function DataManager.update(player, mutator)
 	return true
 end
 
+-- Sauvegarde immédiate (achats Robux) : renvoie true si le DataStore a confirmé
+function DataManager.saveNow(player)
+	local profile = profiles[player]
+	if not profile or profile.guest or not store then
+		return false
+	end
+	return saveData(player, profile, false)
+end
+
 -- callback(player, data) quand un profil est chargé
 function DataManager.onLoaded(callback)
 	table.insert(loadedCallbacks, callback)
@@ -2576,7 +3611,7 @@ return DataManager
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="ModuleScript" referent="RBX828C5E3A01F944A79A3F4487F44D10D9">
+		<Item class="ModuleScript" referent="RBX57D0356426D1456688A19C0BF9FE1257">
 			<Properties>
 				<string name="Name">FieldBuilder</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -3116,7 +4151,7 @@ return FieldBuilder
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="ModuleScript" referent="RBXB91ED9839C6145129A29AE7CCE1B447F">
+		<Item class="ModuleScript" referent="RBX5E1DB9CD040A4860B5F5AAF6C2205168">
 			<Properties>
 				<string name="Name">LeaderboardManager</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -3456,7 +4491,7 @@ return LeaderboardManager
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="Script" referent="RBXE483D420E8D24DEAA197B3862AACEEDD">
+		<Item class="Script" referent="RBX58B3E465AD284112979C93766F04BD06">
 			<Properties>
 				<string name="Name">Main</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -3493,6 +4528,19 @@ local PenaltyRules = require(server.PenaltyRules)
 local MatchManager = require(server.MatchManager)
 local MatchmakingManager = require(server.MatchmakingManager)
 local ActionManager = require(server.ActionManager)
+local AppearanceManager = require(server.AppearanceManager)
+local ShopManager = require(server.ShopManager)
+local MenuManager = require(server.MenuManager)
+
+-- Groupes de sons : le volume est réglé par chaque joueur dans PARAMÈTRES (côté client)
+local SoundService = game:GetService("SoundService")
+for _, name in { "URF_SFX", "URF_Music" } do
+	if not SoundService:FindFirstChild(name) then
+		local group = Instance.new("SoundGroup")
+		group.Name = name
+		group.Parent = SoundService
+	end
+end
 
 -- 1. Mode du serveur (public, réservé par le matchmaking, ou Studio) puis terrain adapté
 local mode = ModeManager.resolveInitialMode()
@@ -3507,6 +4555,20 @@ RankingManager.init({ DataManager = DataManager, Remotes = Remotes })
 ProgressionManager.init({ Remotes = Remotes, Security = SecurityManager, DataManager = DataManager })
 -- En dernier : les valeurs envoyées au classement incluent les stats du match en cours au départ
 LeaderboardManager.init({ Remotes = Remotes, Security = SecurityManager, DataManager = DataManager })
+AppearanceManager.init({
+	Remotes = Remotes,
+	Security = SecurityManager,
+	DataManager = DataManager,
+	TeamManager = TeamManager,
+})
+ShopManager.init({ Remotes = Remotes, Security = SecurityManager, DataManager = DataManager })
+MenuManager.init({
+	Remotes = Remotes,
+	Security = SecurityManager,
+	TeamManager = TeamManager,
+	DataManager = DataManager,
+	ModeManager = ModeManager,
+})
 DataManager.init(Remotes, SecurityManager, PlayerAttributes)
 
 -- 3. Gameplay
@@ -3559,21 +4621,14 @@ ActionManager.init({
 })
 RunService.Heartbeat:Connect(ActionManager.step)
 
--- 5. Le stade est prêt : apparition des joueurs
-Players.CharacterAutoLoads = true
-for _, player in Players:GetPlayers() do
-	if not player.Character then
-		task.spawn(function()
-			player:LoadCharacter()
-		end)
-	end
-end
+-- 5. Le stade est prêt : apparition des joueurs (menu principal, ou terrain sur un serveur de match)
+MenuManager.start()
 
-print(string.format("[URF] Serveur prêt — Ultimate Ragdoll Football V5 — mode : %s", mode.name))
+print(string.format("[URF] Serveur prêt — Ultimate Ragdoll Football V6 — mode : %s", mode.name))
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="ModuleScript" referent="RBX41D03F5E39FA417D9C88B9327F613CFB">
+		<Item class="ModuleScript" referent="RBX35504A8DCC9F4B09A8FE340AA419797B">
 			<Properties>
 				<string name="Name">MatchManager</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -3644,6 +4699,7 @@ local function playSound(soundId)
 	end
 	local sound = Instance.new("Sound")
 	sound.SoundId = soundId
+	sound.SoundGroup = game:GetService("SoundService"):FindFirstChild("URF_SFX")
 	sound.Volume = 0.7
 	sound.Parent = workspace
 	sound:Play()
@@ -4241,7 +5297,7 @@ return MatchManager
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="ModuleScript" referent="RBX7F5471327BC743479F7A73BF1FFEDFE5">
+		<Item class="ModuleScript" referent="RBXF6128AB4A1594EE5884EC4CA05922DA8">
 			<Properties>
 				<string name="Name">MatchmakingManager</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -4701,7 +5757,138 @@ return MatchmakingManager
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="ModuleScript" referent="RBXCA2E675DB75A493787E37E249274FDA7">
+		<Item class="ModuleScript" referent="RBXFC8B04AF51DA4C9488745DD00F7AC71A">
+			<Properties>
+				<string name="Name">MenuManager</string>
+				<ProtectedString name="Source"><![CDATA[--[[
+	MenuManager (ModuleScript) — ServerScriptService/MenuManager
+	Entrée / sortie du terrain depuis le menu principal :
+
+	  - Dans le menu, le joueur est SPECTATEUR : sans équipe, son personnage est garé hors du stade
+	    (ancré, invisible pour le match) — il sert à l'aperçu de la tenue dans le menu PERSONNAGE.
+	    Il n'est compté ni dans le match, ni dans les stats, ni dans le matchmaking.
+	  - EnterGame : équipe attribuée par le serveur, apparition sur le terrain.
+	  - LeaveGame : retour au menu (impossible sur un serveur de matchmaking : équipes figées).
+	  - Serveurs de matchmaking : les joueurs arrivent pour jouer → entrée automatique.
+	  - Réapparition automatique après une mort (chute hors du stade...).
+	  - Paramètres du joueur (SaveSettings) revalidés et sauvegardés dans le profil.
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Modules.Config)
+local CustomizationDefinitions = require(ReplicatedStorage.Modules.CustomizationDefinitions)
+
+local MenuManager = {}
+
+local RESPAWN_DELAY = 3
+
+local deps -- { Remotes, Security, TeamManager, DataManager, ModeManager }
+
+local function lockerCFrame(player)
+	-- Chaque joueur garé à un endroit différent, sous le stade
+	local center = Config.Field.Center
+	return CFrame.new(center.X + (player.UserId % 20) * 8, center.Y - 160, center.Z + 400)
+end
+
+local function park(player, character)
+	local root = character:WaitForChild("HumanoidRootPart", 10)
+	if root and player:GetAttribute("InGame") ~= true then
+		root.Anchored = true
+		character:PivotTo(lockerCFrame(player))
+	end
+end
+
+local function onCharacter(player, character)
+	if player:GetAttribute("InGame") ~= true then
+		park(player, character)
+	end
+	local humanoid = character:WaitForChild("Humanoid", 10)
+	if humanoid then
+		humanoid.Died:Connect(function()
+			task.wait(RESPAWN_DELAY)
+			if player.Parent and player.Character == character then
+				player:LoadCharacter()
+			end
+		end)
+	end
+end
+
+function MenuManager.enterGame(player)
+	if player:GetAttribute("InGame") == true then
+		return
+	end
+	player:SetAttribute("InGame", true)
+	deps.TeamManager.assign(player)
+	player:LoadCharacter()
+end
+
+function MenuManager.leaveGame(player)
+	if player:GetAttribute("InGame") ~= true or deps.TeamManager.isFixed() then
+		return
+	end
+	player:SetAttribute("InGame", false)
+	deps.TeamManager.unassign(player)
+	player:LoadCharacter()
+end
+
+local function onPlayerAdded(player)
+	player:SetAttribute("InGame", false)
+	player.CharacterAdded:Connect(function(character)
+		onCharacter(player, character)
+	end)
+	-- Serveur de matchmaking : on vient pour jouer, pas de menu d'accueil
+	if deps.ModeManager.isReserved() and not deps.ModeManager.isStudio() then
+		MenuManager.enterGame(player)
+	else
+		player:LoadCharacter()
+	end
+end
+
+local function onSaveSettings(player, settings)
+	if not deps.Security.allow(player, "SaveSettings", 1, 3) then
+		return
+	end
+	local ok, clean = CustomizationDefinitions.validateSettings(settings)
+	if not ok then
+		deps.Security.flag(player, "SaveSettings: " .. tostring(clean))
+		return
+	end
+	deps.DataManager.update(player, function(data)
+		data.Settings = clean
+	end)
+end
+
+function MenuManager.init(dependencies)
+	deps = dependencies
+	deps.Remotes.EnterGame.OnServerEvent:Connect(function(player)
+		if deps.Security.allow(player, "EnterGame", 0.5, 2) then
+			MenuManager.enterGame(player)
+		end
+	end)
+	deps.Remotes.LeaveGame.OnServerEvent:Connect(function(player)
+		if deps.Security.allow(player, "LeaveGame", 0.5, 2) then
+			MenuManager.leaveGame(player)
+		end
+	end)
+	deps.Remotes.SaveSettings.OnServerEvent:Connect(onSaveSettings)
+end
+
+-- À appeler quand le stade est prêt : fait apparaître les joueurs (menu ou terrain)
+function MenuManager.start()
+	Players.CharacterAutoLoads = false
+	Players.PlayerAdded:Connect(onPlayerAdded)
+	for _, player in Players:GetPlayers() do
+		task.spawn(onPlayerAdded, player)
+	end
+end
+
+return MenuManager
+]]></ProtectedString>
+			</Properties>
+		</Item>
+		<Item class="ModuleScript" referent="RBX39E8CEDDF90441C390B66D4151EE05F2">
 			<Properties>
 				<string name="Name">ModeManager</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -4875,7 +6062,7 @@ return ModeManager
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="ModuleScript" referent="RBX208641FBE3EC4AD4BD7C584488BE3EE2">
+		<Item class="ModuleScript" referent="RBX2000A3767871455D84593F808AAF076C">
 			<Properties>
 				<string name="Name">MovementManager</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -5065,7 +6252,7 @@ return MovementManager
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="ModuleScript" referent="RBX902D63AE2BE04F09A0BD9AF409085F74">
+		<Item class="ModuleScript" referent="RBXDC8C5853607B4AEC935A5E7BA12D5D62">
 			<Properties>
 				<string name="Name">PenaltyRules</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -5334,7 +6521,7 @@ return PenaltyRules
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="ModuleScript" referent="RBXF7620B16A4124966A0DAE0EF737317A8">
+		<Item class="ModuleScript" referent="RBX832A6502A9ED47D9892D9CB21BAF36BB">
 			<Properties>
 				<string name="Name">PlayerAttributes</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -5375,7 +6562,7 @@ return PlayerAttributes
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="ModuleScript" referent="RBXF7DCE754FE5348FF8E21E6C9173C55C9">
+		<Item class="ModuleScript" referent="RBX020717A39E3F451DBF09E1EB49E2178B">
 			<Properties>
 				<string name="Name">PlayerStats</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -5749,7 +6936,7 @@ return PlayerStats
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="ModuleScript" referent="RBX9B08A63D5B5B4214A7562CEC5E3990C6">
+		<Item class="ModuleScript" referent="RBX6898DF0539B4406F9925B9E8A4163399">
 			<Properties>
 				<string name="Name">ProgressionManager</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -5917,7 +7104,7 @@ return ProgressionManager
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="ModuleScript" referent="RBX15D288470B404292B46528283DC1D1E2">
+		<Item class="ModuleScript" referent="RBX863AB99B28094F84A55E7127D1235F72">
 			<Properties>
 				<string name="Name">RagdollManager</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -6256,7 +7443,7 @@ return RagdollManager
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="ModuleScript" referent="RBX0F0FC1F5F0B44B6FAC968918EE928C9F">
+		<Item class="ModuleScript" referent="RBXD0CD937DF98741FE9ADF6BAB1358FC64">
 			<Properties>
 				<string name="Name">RankingManager</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -6492,7 +7679,7 @@ return RankingManager
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="ModuleScript" referent="RBXC605B3A8CF3A4C60B8AB5D7DAC5A00ED">
+		<Item class="ModuleScript" referent="RBX8407010757A247319CBA962F4708BD30">
 			<Properties>
 				<string name="Name">SecurityManager</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -6580,7 +7767,152 @@ return SecurityManager
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="ModuleScript" referent="RBXF11039759E2A4FEB84C75BAA4AEE21A9">
+		<Item class="ModuleScript" referent="RBXC5849E37BAE84B2D9059EEF0E80DEB55">
+			<Properties>
+				<string name="Name">ShopManager</string>
+				<ProtectedString name="Source"><![CDATA[--[[
+	ShopManager (ModuleScript) — ServerScriptService/ShopManager
+	Boutique de cosmétiques, contrôlée par le serveur :
+
+	  BuyItem (crédits) : objet existant et payant, pas déjà possédé, prix recalculé par le serveur
+	                      (y compris la remise "À la une" du jour), solde suffisant → débit + ajout.
+	  Packs de crédits (Robux, Developer Products) : MarketplaceService.ProcessReceipt
+	                      - chaque PurchaseId n'est crédité qu'une seule fois (PurchaseLog dans le profil)
+	                      - PurchaseGranted seulement après confirmation de la sauvegarde DataStore
+	                      - désactivé tant qu'aucun productId n'est renseigné dans Config.Shop
+
+	Le client n'envoie jamais un prix : il demande un objet, le serveur décide.
+	Tous les objets sont cosmétiques : la boutique n'influence pas le gameplay.
+]]
+
+local MarketplaceService = game:GetService("MarketplaceService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Modules.Config)
+local CustomizationDefinitions = require(ReplicatedStorage.Modules.CustomizationDefinitions)
+local ProgressionDefinitions = require(ReplicatedStorage.Modules.ProgressionDefinitions)
+
+local ShopManager = {}
+
+local PURCHASE_LOG_SIZE = 100
+
+local deps -- { Remotes, Security, DataManager }
+
+local function reply(player, ok, message, extra)
+	local payload = { ok = ok, message = message }
+	for key, value in extra or {} do
+		payload[key] = value
+	end
+	deps.Remotes.MatchNotify:FireClient(player, "PurchaseResult", payload)
+end
+
+local function onBuyItem(player, category, itemId)
+	if not deps.Security.allow(player, "BuyItem", 1, 3) then
+		return
+	end
+	if typeof(category) ~= "string" or typeof(itemId) ~= "string" then
+		deps.Security.flag(player, "BuyItem: données invalides")
+		return
+	end
+	local item = CustomizationDefinitions.getItem(category, itemId)
+	if not item or item.price <= 0 then
+		return reply(player, false, "Objet introuvable")
+	end
+	local data = deps.DataManager.getData(player)
+	if not data then
+		return reply(player, false, "Profil en cours de chargement")
+	end
+	if deps.DataManager.isGuest(player) then
+		return reply(player, false, "Sauvegarde indisponible : achats désactivés pour ne rien perdre")
+	end
+	if ProgressionDefinitions.owns(data, category, itemId) then
+		return reply(player, false, "Tu possèdes déjà cet objet")
+	end
+	local price = CustomizationDefinitions.getPrice(category, itemId, os.time())
+	if (data.Credits or 0) < price then
+		return reply(player, false, string.format("Il manque %d crédits", price - (data.Credits or 0)))
+	end
+
+	local bought = false
+	deps.DataManager.update(player, function(d)
+		-- Revérification dans la même opération (aucun double achat possible)
+		if (d.Credits or 0) >= price and not ProgressionDefinitions.owns(d, category, itemId) then
+			d.Credits -= price
+			ProgressionDefinitions.addItem(d, category, itemId)
+			bought = true
+		end
+	end)
+	if bought then
+		reply(player, true, string.format("Acheté : %s (-%d crédits)", item.name, price), {
+			category = category,
+			itemId = itemId,
+		})
+	else
+		reply(player, false, "Achat impossible, réessaie")
+	end
+end
+
+---------------------------------------------------------------- Robux
+
+local function findPack(productId)
+	for _, pack in Config.Shop.CreditPacks do
+		if pack.productId ~= 0 and pack.productId == productId then
+			return pack
+		end
+	end
+	return nil
+end
+
+local function processReceipt(receipt)
+	local player = Players:GetPlayerByUserId(receipt.PlayerId)
+	local pack = findPack(receipt.ProductId)
+	if not player or not pack then
+		return Enum.ProductPurchaseDecision.NotProcessedYet -- Roblox réessaiera plus tard
+	end
+	local data = deps.DataManager.getData(player)
+	if not data or deps.DataManager.isGuest(player) then
+		return Enum.ProductPurchaseDecision.NotProcessedYet
+	end
+	if table.find(data.PurchaseLog, receipt.PurchaseId) then
+		return Enum.ProductPurchaseDecision.PurchaseGranted -- déjà crédité
+	end
+
+	deps.DataManager.update(player, function(d)
+		d.Credits = (d.Credits or 0) + pack.credits
+		table.insert(d.PurchaseLog, receipt.PurchaseId)
+		while #d.PurchaseLog > PURCHASE_LOG_SIZE do
+			table.remove(d.PurchaseLog, 1)
+		end
+	end)
+	if deps.DataManager.saveNow(player) then
+		reply(player, true, string.format("+%d crédits — merci pour ton soutien !", pack.credits))
+		return Enum.ProductPurchaseDecision.PurchaseGranted
+	end
+	-- Non sauvegardé : Roblox renverra le reçu ; il sera reconnu par le PurchaseLog
+	return Enum.ProductPurchaseDecision.NotProcessedYet
+end
+
+function ShopManager.init(dependencies)
+	deps = dependencies
+	deps.Remotes.BuyItem.OnServerEvent:Connect(onBuyItem)
+
+	local hasProducts = false
+	for _, pack in Config.Shop.CreditPacks do
+		if pack.productId ~= 0 then
+			hasProducts = true
+		end
+	end
+	if hasProducts then
+		MarketplaceService.ProcessReceipt = processReceipt
+	end
+end
+
+return ShopManager
+]]></ProtectedString>
+			</Properties>
+		</Item>
+		<Item class="ModuleScript" referent="RBXC14CB40ED1524FFF843C8B1F4EEDC172">
 			<Properties>
 				<string name="Name">TeamManager</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -6602,7 +7934,14 @@ local teamObjects = {} -- [teamKey] = Team
 local function applyTeamLook(player)
 	local character = player.Character
 	local teamKey = TeamManager.getTeamKey(player)
-	if not character or not teamKey then
+	if not character then
+		return
+	end
+	if not teamKey then
+		local old = character:FindFirstChild("TeamHighlight")
+		if old then
+			old:Destroy()
+		end
 		return
 	end
 	local color = Config.Teams[teamKey].Color
@@ -6615,7 +7954,7 @@ local function applyTeamLook(player)
 		highlight.Parent = character
 	end
 	highlight.FillColor = color
-	highlight.FillTransparency = 0.82
+	highlight.FillTransparency = 1 -- le maillot porte déjà la couleur d'équipe : contour seulement
 	highlight.OutlineColor = color
 	highlight.OutlineTransparency = 0.1
 end
@@ -6635,8 +7974,8 @@ function TeamManager.init()
 		teamObjects[teamKey] = team
 	end
 
+	-- Les joueurs n'ont pas d'équipe tant qu'ils sont dans le menu (MenuManager appelle assign)
 	local function onPlayerAdded(player)
-		TeamManager.assign(player)
 		player.CharacterAdded:Connect(function()
 			task.defer(applyTeamLook, player)
 		end)
@@ -6695,8 +8034,19 @@ function TeamManager.isFixed()
 	return fixedTeams ~= nil
 end
 
--- Place le joueur : équipe imposée, sinon équipe la moins remplie
+-- Spectateur (menu principal) : sans équipe, ignoré par le match, les stats et le matchmaking
+function TeamManager.unassign(player)
+	player.Team = nil
+	player.Neutral = true
+	applyTeamLook(player)
+end
+
+-- Place le joueur : équipe imposée, sinon équipe la moins remplie. Uniquement s'il est en jeu.
 function TeamManager.assign(player)
+	if player:GetAttribute("InGame") ~= true then
+		TeamManager.unassign(player)
+		return nil
+	end
 	local teamKey = fixedTeams and fixedTeams[player.UserId]
 	if not teamKey and soloTeam then
 		teamKey = "Home"
@@ -6727,7 +8077,12 @@ function TeamManager.shuffle()
 	if fixedTeams or soloTeam then
 		return -- équipes du matchmaking conservées
 	end
-	local all = Players:GetPlayers()
+	local all = {}
+	for _, player in Players:GetPlayers() do
+		if player:GetAttribute("InGame") == true then
+			table.insert(all, player)
+		end
+	end
 	for i = #all, 2, -1 do
 		local j = math.random(i)
 		all[i], all[j] = all[j], all[i]
@@ -6744,16 +8099,16 @@ return TeamManager
 			</Properties>
 		</Item>
 	</Item>
-	<Item class="StarterPlayer" referent="RBXBCE894F975734D2E80DA8B68A06B0178">
+	<Item class="StarterPlayer" referent="RBXF75FE374B21D470E921F0EB9F16EEB5E">
 		<Properties>
 			<string name="Name">StarterPlayer</string>
 			<bool name="EnableMouseLockOption">false</bool>
 		</Properties>
-		<Item class="StarterPlayerScripts" referent="RBX090477F002484033A10B04AF54240879">
+		<Item class="StarterPlayerScripts" referent="RBX080B53085896401FB78C3017B4454FE4">
 			<Properties>
 				<string name="Name">StarterPlayerScripts</string>
 			</Properties>
-			<Item class="LocalScript" referent="RBXACCFA163EB6741189DE893CAC0621091">
+			<Item class="LocalScript" referent="RBX2918BCF4C42F415ABBD6CFCE7F6AC0A4">
 				<Properties>
 					<string name="Name">BallFX</string>
 					<ProtectedString name="Source"><![CDATA[--[[
@@ -6854,7 +8209,7 @@ refreshTrailColors()
 ]]></ProtectedString>
 				</Properties>
 			</Item>
-			<Item class="LocalScript" referent="RBXD297FAAF3EB74ED8A3EBB018E6826545">
+			<Item class="LocalScript" referent="RBXB86FC546C9F64E5EA29FB20788E76906">
 				<Properties>
 					<string name="Name">Controls</string>
 					<ProtectedString name="Source"><![CDATA[--[[
@@ -6972,8 +8327,10 @@ local function onPass(_, inputState)
 end
 
 local function onSprint(_, inputState, inputObject)
+	-- Mobile, L3, ou réglage PARAMÈTRES "Sprint : bascule"
 	local isToggleInput = inputObject.UserInputType == Enum.UserInputType.Touch
 		or inputObject.KeyCode == Enum.KeyCode.ButtonL3
+		or player:GetAttribute("Setting_SprintToggle") == true
 	if isToggleInput then
 		if inputState == Enum.UserInputState.Begin then
 			setSprint(not sprintWanted)
@@ -7137,7 +8494,7 @@ end)
 ]]></ProtectedString>
 				</Properties>
 			</Item>
-			<Item class="LocalScript" referent="RBXD904F3150CAE44AB99C58C8642399B23">
+			<Item class="LocalScript" referent="RBX5AE02903EAB74964BBDAA6BA2E488B2D">
 				<Properties>
 					<string name="Name">RagdollClient</string>
 					<ProtectedString name="Source"><![CDATA[--[[
@@ -7204,17 +8561,684 @@ end
 				</Properties>
 			</Item>
 		</Item>
-		<Item class="StarterCharacterScripts" referent="RBX94F63E281B1B44AE903BE6CFFAED0181">
+		<Item class="StarterCharacterScripts" referent="RBX532EC8F7C9EF4ED79EA218FC2F3306F6">
 			<Properties>
 				<string name="Name">StarterCharacterScripts</string>
 			</Properties>
 		</Item>
 	</Item>
-	<Item class="StarterGui" referent="RBX67FDFCB52908489CACC510B2172B8BEB">
+	<Item class="StarterGui" referent="RBXCACBCA8B268B4EEF817D14FB0B8AB4E4">
 		<Properties>
 			<string name="Name">StarterGui</string>
 		</Properties>
-		<Item class="ScreenGui" referent="RBX4E46530979144DF992190BD41964CBB9">
+		<Item class="ScreenGui" referent="RBXB9A796F0D496437696FD513729E3DC55">
+			<Properties>
+				<string name="Name">CharacterUI</string>
+				<bool name="ResetOnSpawn">false</bool>
+				<bool name="IgnoreGuiInset">true</bool>
+				<token name="ZIndexBehavior">1</token>
+				<int name="DisplayOrder">8</int>
+			</Properties>
+			<Item class="LocalScript" referent="RBX20B5F90248C54A98AC031CEECCE8688F">
+				<Properties>
+					<string name="Name">CharacterPanel</string>
+					<ProtectedString name="Source"><![CDATA[--[[
+	CharacterPanel (LocalScript) — StarterGui/CharacterUI (ScreenGui, ResetOnSpawn = false)/CharacterPanel
+	Menu PERSONNAGE :
+	  - aperçu 3D du joueur (ViewportFrame) avec la tenue en cours d'édition, en rotation
+	  - onglets : MAILLOT · COULEUR · SHORT · CHAUSSETTES · CHAUSSURES · CHEVEUX · ACCESSOIRES · NUMÉRO · ANIMATIONS
+	  - objets non possédés : prix + lien BOUTIQUE ; le serveur revalide tout à l'enregistrement
+	  - touche V : joue l'animation équipée (hors temps de jeu)
+]]
+
+local ContextActionService = game:GetService("ContextActionService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Modules = ReplicatedStorage:WaitForChild("Modules")
+local Config = require(Modules:WaitForChild("Config"))
+local Remotes = require(Modules:WaitForChild("Remotes"))
+local UIKit = require(Modules:WaitForChild("UIKit"))
+local CustomizationDefinitions = require(Modules:WaitForChild("CustomizationDefinitions"))
+local AppearanceBuilder = require(Modules:WaitForChild("AppearanceBuilder"))
+
+local player = Players.LocalPlayer
+local screenGui = script.Parent
+local matchState = ReplicatedStorage:WaitForChild("MatchState")
+local C = UIKit.Colors
+local Items = CustomizationDefinitions.Items
+
+local NEUTRAL_COLOR = Color3.fromRGB(90, 96, 112)
+
+local draft = table.clone(CustomizationDefinitions.DefaultAppearance)
+draft.Accessories = {}
+local currentTab = "Patterns"
+local isOpen = false
+
+local TABS = {
+	{ id = "Patterns", label = "MAILLOT" },
+	{ id = "Accents", label = "COULEUR" },
+	{ id = "Shorts", label = "SHORT" },
+	{ id = "Socks", label = "CHAUSSETTES" },
+	{ id = "Shoes", label = "CHAUSSURES" },
+	{ id = "HairTints", label = "CHEVEUX" },
+	{ id = "Accessories", label = "ACCESSOIRES" },
+	{ id = "Number", label = "NUMÉRO" },
+	{ id = "Emotes", label = "ANIMATIONS" },
+}
+
+---------------------------------------------------------------- Outils
+
+local function owns(category, itemId)
+	if CustomizationDefinitions.isFree(category, itemId) then
+		return true
+	end
+	local profile = UIKit.getProfile()
+	local inventory = profile and profile.Inventory and profile.Inventory[category]
+	return inventory ~= nil and inventory[itemId] == true
+end
+
+local function copyAppearance(appearance)
+	local copy = table.clone(appearance)
+	copy.Accessories = table.clone(appearance.Accessories or {})
+	return copy
+end
+
+local function teamColor()
+	local team = player.Team
+	local key = team and team:GetAttribute("TeamKey")
+	return key and Config.Teams[key].Color or NEUTRAL_COLOR
+end
+
+---------------------------------------------------------------- Construction
+
+local root = UIKit.makeRoot(screenGui)
+local panel, content, closeButton = UIKit.makePanel(root, "PERSONNAGE", UDim2.fromOffset(1000, 590))
+
+local viewport = UIKit.create("ViewportFrame", {
+	Size = UDim2.new(0, 330, 1, 0),
+	BackgroundColor3 = C.Card,
+	Ambient = Color3.fromRGB(170, 170, 180),
+	LightColor = Color3.fromRGB(255, 255, 255),
+	LightDirection = Vector3.new(-1, -1, -1),
+	Parent = content,
+}, { UIKit.corner(12) })
+local worldModel = UIKit.create("WorldModel", { Parent = viewport })
+local viewportCamera = Instance.new("Camera")
+viewportCamera.FieldOfView = 40
+viewportCamera.Parent = viewport
+viewport.CurrentCamera = viewportCamera
+local previewHint = UIKit.text({
+	AnchorPoint = Vector2.new(0.5, 1),
+	Position = UDim2.new(0.5, 0, 1, -10),
+	Size = UDim2.new(1, -20, 0, 16),
+	Font = Enum.Font.GothamMedium,
+	TextColor3 = C.Muted,
+	Text = "Aperçu (non enregistré)",
+	Parent = viewport,
+})
+
+local right = UIKit.create("Frame", {
+	Position = UDim2.fromOffset(346, 0),
+	Size = UDim2.new(1, -346, 1, 0),
+	BackgroundTransparency = 1,
+	Parent = content,
+})
+local tabBar = UIKit.create("Frame", {
+	Size = UDim2.new(1, 0, 0, 72),
+	BackgroundTransparency = 1,
+	Parent = right,
+}, {
+	UIKit.create("UIGridLayout", {
+		CellSize = UDim2.new(0.2, -6, 0, 32),
+		CellPadding = UDim2.fromOffset(6, 6),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+	}),
+})
+local tabButtons = {}
+for index, tab in TABS do
+	tabButtons[tab.id] = UIKit.button({ LayoutOrder = index, Text = tab.label, Parent = tabBar })
+end
+
+local itemsArea = UIKit.scroll({
+	Position = UDim2.fromOffset(0, 82),
+	Size = UDim2.new(1, 0, 1, -140),
+	Parent = right,
+})
+UIKit.create("UIGridLayout", {
+	CellSize = UDim2.new(1 / 3, -8, 0, 64),
+	CellPadding = UDim2.fromOffset(8, 8),
+	SortOrder = Enum.SortOrder.LayoutOrder,
+	Parent = itemsArea,
+})
+
+local message = UIKit.text({
+	AnchorPoint = Vector2.new(0, 1),
+	Position = UDim2.new(0, 0, 1, -6),
+	Size = UDim2.new(1, -300, 0, 22),
+	Text = "",
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = right,
+})
+local saveButton = UIKit.button({
+	AnchorPoint = Vector2.new(1, 1),
+	Position = UDim2.new(1, 0, 1, 0),
+	Size = UDim2.fromOffset(150, 40),
+	BackgroundColor3 = C.Green,
+	TextColor3 = C.Dark,
+	Text = "ENREGISTRER",
+	Parent = right,
+})
+local resetButton = UIKit.button({
+	AnchorPoint = Vector2.new(1, 1),
+	Position = UDim2.new(1, -160, 1, 0),
+	Size = UDim2.fromOffset(120, 40),
+	Text = "ANNULER",
+	Parent = right,
+})
+
+---------------------------------------------------------------- Aperçu 3D
+
+local preview = nil
+local previewAngle = 0
+
+local function rebuildPreview()
+	if preview then
+		preview:Destroy()
+		preview = nil
+	end
+	local character = player.Character
+	if not character then
+		previewHint.Text = "Personnage en cours de chargement..."
+		return
+	end
+	character.Archivable = true
+	local clone = character:Clone()
+	if not clone then
+		return
+	end
+	for _, descendant in clone:GetDescendants() do
+		if descendant:IsA("LuaSourceContainer") or descendant:IsA("BillboardGui") or descendant:IsA("Highlight") then
+			descendant:Destroy()
+		end
+	end
+	local cloneRoot = clone:FindFirstChild("HumanoidRootPart")
+	if cloneRoot then
+		cloneRoot.Anchored = true
+	end
+	clone:PivotTo(CFrame.new())
+	clone.Parent = worldModel
+	preview = clone
+	AppearanceBuilder.apply(preview, draft, teamColor(), player.DisplayName)
+	previewHint.Text = "Aperçu (non enregistré)"
+end
+
+local function refreshPreviewAppearance()
+	if preview then
+		AppearanceBuilder.apply(preview, draft, teamColor(), player.DisplayName)
+	end
+end
+
+RunService.RenderStepped:Connect(function(dt)
+	if not isOpen or not preview then
+		return
+	end
+	previewAngle += dt * 0.6
+	preview:PivotTo(CFrame.Angles(0, previewAngle, 0))
+	viewportCamera.CFrame = CFrame.lookAt(Vector3.new(0, 1.2, -11), Vector3.new(0, 0.4, 0))
+end)
+
+---------------------------------------------------------------- Onglets
+
+local refreshItems -- déclarée plus bas
+
+local function itemCard(order, labelText, sublabel, selected, locked, color, onClick)
+	local b = UIKit.button({
+		LayoutOrder = order,
+		Text = "",
+		BackgroundColor3 = selected and C.Accent or C.Card,
+		Parent = itemsArea,
+	})
+	if color then
+		UIKit.create("Frame", {
+			Position = UDim2.fromOffset(6, 6),
+			Size = UDim2.fromOffset(14, 42),
+			BackgroundColor3 = color,
+			Parent = b,
+		}, { UIKit.corner(4) })
+	end
+	UIKit.text({
+		Position = UDim2.fromOffset(color and 28 or 6, 4),
+		Size = UDim2.new(1, color and -34 or -12, 0, 22),
+		Text = (selected and "✓ " or "") .. labelText,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Parent = b,
+	})
+	UIKit.text({
+		Position = UDim2.fromOffset(color and 28 or 6, 30),
+		Size = UDim2.new(1, color and -34 or -12, 0, 16),
+		Font = Enum.Font.GothamMedium,
+		TextColor3 = locked and C.Gold or C.Muted,
+		Text = sublabel,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Parent = b,
+	})
+	b.Activated:Connect(onClick)
+	return b
+end
+
+local function showLocked(category, itemId)
+	local item = CustomizationDefinitions.getItem(category, itemId)
+	message.Text = string.format("« %s » : disponible dans la BOUTIQUE (%d crédits)", item.name, item.price)
+	message.TextColor3 = C.Gold
+end
+
+local function categoryTab(category)
+	local slot = CustomizationDefinitions.CategoryById[category].slot
+	local ids = {}
+	for itemId in Items[category] do
+		table.insert(ids, itemId)
+	end
+	table.sort(ids, function(a, b)
+		return Items[category][a].price < Items[category][b].price
+			or (Items[category][a].price == Items[category][b].price and a < b)
+	end)
+	for order, itemId in ids do
+		local item = Items[category][itemId]
+		local owned = owns(category, itemId)
+		local selected
+		if category == "Accessories" then
+			selected = table.find(draft.Accessories, itemId) ~= nil
+		else
+			selected = draft[slot] == itemId
+		end
+		local sublabel = owned and (selected and "Sélectionné" or "Possédé")
+			or ("🔒 " .. item.price .. " crédits")
+		itemCard(order, item.name, sublabel, selected, not owned, item.color, function()
+			if not owned then
+				showLocked(category, itemId)
+				return
+			end
+			if category == "Accessories" then
+				local index = table.find(draft.Accessories, itemId)
+				if index then
+					table.remove(draft.Accessories, index)
+				elseif #draft.Accessories < CustomizationDefinitions.MaxAccessories then
+					table.insert(draft.Accessories, itemId)
+				else
+					message.Text = string.format("%d accessoires maximum", CustomizationDefinitions.MaxAccessories)
+					message.TextColor3 = C.Red
+					return
+				end
+			else
+				draft[slot] = itemId
+			end
+			message.Text = ""
+			refreshPreviewAppearance()
+			refreshItems()
+		end)
+	end
+end
+
+local function numberTab()
+	local deltas = { { "−10", -10 }, { "−1", -1 }, { "+1", 1 }, { "+10", 10 } }
+	itemCard(0, "Numéro " .. tostring(draft.Number), "Entre 1 et 99", true, false, nil, function() end)
+	for order, info in deltas do
+		itemCard(order, info[1], "Changer le numéro", false, false, nil, function()
+			draft.Number = math.clamp(draft.Number + info[2], 1, 99)
+			refreshPreviewAppearance()
+			refreshItems()
+		end)
+	end
+	itemCard(
+		10,
+		draft.ShowName and "Nom au dos : OUI" or "Nom au dos : NON",
+		"Cliquer pour changer",
+		draft.ShowName,
+		false,
+		nil,
+		function()
+			draft.ShowName = not draft.ShowName
+			refreshPreviewAppearance()
+			refreshItems()
+		end
+	)
+end
+
+function refreshItems()
+	UIKit.clear(itemsArea)
+	for id, b in tabButtons do
+		b.BackgroundColor3 = id == currentTab and C.Accent or C.CardLight
+	end
+	if currentTab == "Number" then
+		numberTab()
+	else
+		categoryTab(currentTab)
+		if currentTab == "Emotes" then
+			itemCard(99, "Tester l'animation", "Touche V en jeu (hors match)", false, false, nil, function()
+				message.Text = "Appuie sur V (hors temps de jeu) pour jouer ton animation"
+				message.TextColor3 = C.Muted
+			end)
+		end
+	end
+end
+
+for id, b in tabButtons do
+	b.Activated:Connect(function()
+		currentTab = id
+		refreshItems()
+	end)
+end
+
+---------------------------------------------------------------- Enregistrement
+
+local function loadFromProfile()
+	local profile = UIKit.getProfile()
+	if profile and typeof(profile.Appearance) == "table" then
+		draft = copyAppearance(profile.Appearance)
+	end
+end
+
+saveButton.Activated:Connect(function()
+	message.Text = "Enregistrement..."
+	message.TextColor3 = C.Muted
+	Remotes.SaveAppearance:FireServer(draft)
+end)
+resetButton.Activated:Connect(function()
+	loadFromProfile()
+	message.Text = ""
+	refreshPreviewAppearance()
+	refreshItems()
+end)
+Remotes.MatchNotify.OnClientEvent:Connect(function(eventName, payload)
+	if eventName == "AppearanceResult" and typeof(payload) == "table" then
+		message.Text = tostring(payload.message or "")
+		message.TextColor3 = payload.ok and C.Green or C.Red
+	end
+end)
+
+UIKit.onProfile(function()
+	if not isOpen then
+		loadFromProfile()
+	end
+	if isOpen then
+		refreshItems()
+	end
+end)
+
+---------------------------------------------------------------- Animations (touche V)
+
+local EMOTE_BLOCKED = { Playing = true, Overtime = true, Kickoff = true, Penalty = true }
+local currentTrack = nil
+
+local function playEmote()
+	if EMOTE_BLOCKED[matchState:GetAttribute("State")] then
+		return
+	end
+	local profile = UIKit.getProfile()
+	local emoteId = profile and profile.Appearance and profile.Appearance.Emote or "Wave"
+	local emote = Items.Emotes[emoteId]
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local animator = humanoid and humanoid:FindFirstChildOfClass("Animator")
+	local animate = character and character:FindFirstChild("Animate")
+	local folder = emote and animate and animate:FindFirstChild(emote.key)
+	local animation = folder and folder:FindFirstChildWhichIsA("Animation", true)
+	if not animator or not animation then
+		return -- avatar sans cette animation (certains R6) : rien à jouer
+	end
+	if currentTrack then
+		currentTrack:Stop()
+	end
+	currentTrack = animator:LoadAnimation(animation)
+	currentTrack.Priority = Enum.AnimationPriority.Action
+	currentTrack:Play()
+	-- S'arrête dès que le joueur bouge
+	local connection
+	connection = humanoid:GetPropertyChangedSignal("MoveDirection"):Connect(function()
+		if humanoid.MoveDirection.Magnitude > 0.1 and currentTrack then
+			currentTrack:Stop()
+			connection:Disconnect()
+		end
+	end)
+end
+
+ContextActionService:BindAction("URF_Emote", function(_, inputState)
+	if inputState == Enum.UserInputState.Begin then
+		playEmote()
+	end
+	return Enum.ContextActionResult.Pass
+end, false, Enum.KeyCode.V)
+
+---------------------------------------------------------------- Ouverture
+
+local function setOpen(open)
+	isOpen = open
+	panel.Visible = open
+	if open then
+		loadFromProfile()
+		message.Text = ""
+		rebuildPreview()
+		refreshItems()
+	elseif preview then
+		preview:Destroy()
+		preview = nil
+	end
+end
+closeButton.Activated:Connect(function()
+	setOpen(false)
+end)
+player.CharacterAppearanceLoaded:Connect(function()
+	if isOpen then
+		rebuildPreview()
+	end
+end)
+
+UIKit.registerPanel("Character", setOpen)
+]]></ProtectedString>
+				</Properties>
+			</Item>
+		</Item>
+		<Item class="ScreenGui" referent="RBX7C85F5CD33C847AB9560420E336D9767">
+			<Properties>
+				<string name="Name">InventoryUI</string>
+				<bool name="ResetOnSpawn">false</bool>
+				<bool name="IgnoreGuiInset">true</bool>
+				<token name="ZIndexBehavior">1</token>
+				<int name="DisplayOrder">8</int>
+			</Properties>
+			<Item class="LocalScript" referent="RBXA92175CA5CA740FDA1747A36B36680B9">
+				<Properties>
+					<string name="Name">InventoryPanel</string>
+					<ProtectedString name="Source"><![CDATA[--[[
+	InventoryPanel (LocalScript) — StarterGui/InventoryUI (ScreenGui, ResetOnSpawn = false)/InventoryPanel
+	Menu INVENTAIRE : tout ce que le joueur possède, par catégorie, avec le nombre d'objets débloqués.
+	  - Titres, traînées, couleurs de nom : ÉQUIPER directement (EquipItem, vérifié par le serveur)
+	  - Tenue (maillot, short...) et animations : ouvre PERSONNAGE pour composer la tenue
+	  - Célébrations : liste (touche C pendant un but / l'échauffement)
+	L'inventaire est sauvegardé dans le profil DataStore du joueur.
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Modules = ReplicatedStorage:WaitForChild("Modules")
+local Remotes = require(Modules:WaitForChild("Remotes"))
+local UIKit = require(Modules:WaitForChild("UIKit"))
+local ProgressionDefinitions = require(Modules:WaitForChild("ProgressionDefinitions"))
+local CustomizationDefinitions = require(Modules:WaitForChild("CustomizationDefinitions"))
+
+local _player = Players.LocalPlayer
+local screenGui = script.Parent
+local C = UIKit.Colors
+
+-- Toutes les catégories : progression (étape 5) puis personnalisation (étape 6)
+local CATEGORIES = {}
+for _, id in { "Titles", "Trails", "Nameplates", "Celebrations" } do
+	table.insert(CATEGORIES, {
+		id = id,
+		name = ProgressionDefinitions.CategoryNames[id],
+		catalog = ProgressionDefinitions.Catalog[id],
+		equipSlot = ProgressionDefinitions.EquipSlots[id],
+	})
+end
+for _, category in CustomizationDefinitions.Categories do
+	table.insert(CATEGORIES, {
+		id = category.id,
+		name = category.name,
+		catalog = CustomizationDefinitions.Items[category.id],
+		appearanceSlot = category.slot,
+	})
+end
+
+local currentCategory = "Titles"
+local isOpen = false
+
+local root = UIKit.makeRoot(screenGui)
+local panel, content, closeButton = UIKit.makePanel(root, "INVENTAIRE", UDim2.fromOffset(940, 560))
+
+local categoryList = UIKit.scroll({ Size = UDim2.new(0, 250, 1, 0), Parent = content })
+UIKit.create(
+	"UIListLayout",
+	{ Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder, Parent = categoryList }
+)
+
+local header = UIKit.text({
+	Position = UDim2.fromOffset(266, 0),
+	Size = UDim2.new(1, -266, 0, 24),
+	Text = "",
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = content,
+})
+local itemsArea = UIKit.scroll({
+	Position = UDim2.fromOffset(266, 32),
+	Size = UDim2.new(1, -266, 1, -32),
+	Parent = content,
+})
+UIKit.create("UIGridLayout", {
+	CellSize = UDim2.new(1 / 3, -8, 0, 60),
+	CellPadding = UDim2.fromOffset(8, 8),
+	SortOrder = Enum.SortOrder.LayoutOrder,
+	Parent = itemsArea,
+})
+
+local categoryButtons = {}
+
+local function ownedIds(profile, category)
+	local ids = {}
+	for itemId in category.catalog do
+		local owned = profile.Inventory and profile.Inventory[category.id] and profile.Inventory[category.id][itemId]
+		if owned or CustomizationDefinitions.isFree(category.id, itemId) then
+			table.insert(ids, itemId)
+		end
+	end
+	-- Titres saisonniers (hors catalogue fixe)
+	if category.id == "Titles" and profile.Inventory and profile.Inventory.Titles then
+		for itemId in profile.Inventory.Titles do
+			if not category.catalog[itemId] then
+				table.insert(ids, itemId)
+			end
+		end
+	end
+	table.sort(ids)
+	return ids
+end
+
+local function countTotal(category)
+	local total = 0
+	for _ in category.catalog do
+		total += 1
+	end
+	return total
+end
+
+local function refresh()
+	local profile = UIKit.getProfile()
+	if not profile or not isOpen then
+		return
+	end
+
+	UIKit.clear(categoryList)
+	for order, category in CATEGORIES do
+		local owned = #ownedIds(profile, category)
+		local b = UIKit.button({
+			LayoutOrder = order,
+			Size = UDim2.new(1, -8, 0, 40),
+			BackgroundColor3 = category.id == currentCategory and C.Accent or C.Card,
+			Text = string.format("%s  (%d/%d)", category.name, owned, countTotal(category)),
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Parent = categoryList,
+		})
+		b.Activated:Connect(function()
+			currentCategory = category.id
+			refresh()
+		end)
+		categoryButtons[category.id] = b
+	end
+
+	UIKit.clear(itemsArea)
+	local category
+	for _, candidate in CATEGORIES do
+		if candidate.id == currentCategory then
+			category = candidate
+		end
+	end
+	header.Text = category.name .. "  ·  " .. UIKit.formatNumber(profile.Credits or 0) .. " crédits"
+
+	for order, itemId in ownedIds(profile, category) do
+		local name = ProgressionDefinitions.describe(category.id, itemId)
+			or (CustomizationDefinitions.getItem(category.id, itemId) or {}).name
+			or itemId
+		local equipped = false
+		if category.equipSlot then
+			equipped = profile.Equipped and profile.Equipped[category.equipSlot] == itemId
+		elseif category.appearanceSlot and profile.Appearance then
+			if category.id == "Accessories" then
+				equipped = table.find(profile.Appearance.Accessories or {}, itemId) ~= nil
+			else
+				equipped = profile.Appearance[category.appearanceSlot] == itemId
+			end
+		end
+		local b = UIKit.button({
+			LayoutOrder = order,
+			BackgroundColor3 = equipped and C.Accent or C.Card,
+			Text = (equipped and "✓ " or "") .. name,
+			Parent = itemsArea,
+		})
+		local entry = category.catalog[itemId]
+		if entry and entry.color then
+			b.TextColor3 = entry.color
+		end
+		b.Activated:Connect(function()
+			if category.equipSlot then
+				Remotes.EquipItem:FireServer(category.id, itemId)
+			elseif category.appearanceSlot then
+				UIKit.open("Character")
+			end
+		end)
+	end
+end
+
+UIKit.onProfile(refresh)
+
+local function setOpen(open)
+	isOpen = open
+	panel.Visible = open
+	if open then
+		Remotes.ProfileRequest:FireServer()
+		refresh()
+	end
+end
+closeButton.Activated:Connect(function()
+	setOpen(false)
+end)
+UIKit.registerPanel("Inventory", setOpen)
+]]></ProtectedString>
+				</Properties>
+			</Item>
+		</Item>
+		<Item class="ScreenGui" referent="RBX30CE148DD9314FB0BF83BD0D44D275EB">
 			<Properties>
 				<string name="Name">LeaderboardUI</string>
 				<bool name="ResetOnSpawn">false</bool>
@@ -7222,7 +9246,7 @@ end
 				<token name="ZIndexBehavior">1</token>
 				<int name="DisplayOrder">7</int>
 			</Properties>
-			<Item class="LocalScript" referent="RBXF111C42B7586433AA5B90DA3D5DAB80C">
+			<Item class="LocalScript" referent="RBX6E505CFBFCC84204BC4BCC3BAF4D5EBC">
 				<Properties>
 					<string name="Name">LeaderboardPanel</string>
 					<ProtectedString name="Source"><![CDATA[--[[
@@ -7585,18 +9609,429 @@ ContextActionService:BindAction("URF_Leaderboard", function(_, inputState)
 end, false, Enum.KeyCode.L)
 
 refreshButtons()
+
+-- Étape 6 : ouvert depuis le menu principal (MENU / M) ; le bouton rapide est remplacé par MENU
+local UIKit = require(Modules:WaitForChild("UIKit"))
+UIKit.registerPanel("Leaderboard", setOpen)
+openButton.Visible = false
 ]]></ProtectedString>
 				</Properties>
 			</Item>
 		</Item>
-		<Item class="ScreenGui" referent="RBXD739B0958AD9495889E24F031FB61AEA">
+		<Item class="ScreenGui" referent="RBX089FF3BF33DA4718A6D36DB4047CF3F6">
+			<Properties>
+				<string name="Name">MainMenu</string>
+				<bool name="ResetOnSpawn">false</bool>
+				<bool name="IgnoreGuiInset">true</bool>
+				<token name="ZIndexBehavior">1</token>
+				<int name="DisplayOrder">4</int>
+			</Properties>
+			<Item class="LocalScript" referent="RBX884D9FEEF5994DF1A98C1966F3BA14AB">
+				<Properties>
+					<string name="Name">MainMenu</string>
+					<ProtectedString name="Source"><![CDATA[--[[
+	MainMenu (LocalScript) — StarterGui/MainMenu (ScreenGui, ResetOnSpawn = false)/MainMenu
+	Menu principal :
+	  JOUER · CLASSEMENT · PERSONNAGE · STATISTIQUES · INVENTAIRE · BOUTIQUE · PARAMÈTRES
+	  + carte joueur (avatar, niveau, rang, crédits) + état du serveur (mode, score, chrono, joueurs)
+	Affiché à l'arrivée (le joueur est spectateur) ; caméra en orbite autour du stade.
+	En jeu : bouton MENU (touche M) → REPRENDRE / QUITTER LE MATCH.
+	Manette : navigation au pad (sélection automatique du bouton JOUER).
+]]
+
+local ContextActionService = game:GetService("ContextActionService")
+local GuiService = game:GetService("GuiService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local SoundService = game:GetService("SoundService")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+
+local Modules = ReplicatedStorage:WaitForChild("Modules")
+local Config = require(Modules:WaitForChild("Config"))
+local Remotes = require(Modules:WaitForChild("Remotes"))
+local UIKit = require(Modules:WaitForChild("UIKit"))
+local ProgressionDefinitions = require(Modules:WaitForChild("ProgressionDefinitions"))
+
+local player = Players.LocalPlayer
+local screenGui = script.Parent
+local matchState = ReplicatedStorage:WaitForChild("MatchState")
+local C = UIKit.Colors
+
+local menuOpen = true
+
+---------------------------------------------------------------- Construction
+
+local root = UIKit.makeRoot(screenGui)
+
+local overlay = UIKit.create("Frame", {
+	Name = "Overlay",
+	Size = UDim2.fromScale(1, 1),
+	BackgroundColor3 = C.Dark,
+	BackgroundTransparency = 0,
+	Parent = root,
+})
+UIKit.create("UIGradient", {
+	Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.05),
+		NumberSequenceKeypoint.new(0.45, 0.35),
+		NumberSequenceKeypoint.new(1, 1),
+	}),
+	Parent = overlay,
+})
+
+-- Logo
+UIKit.text({
+	Position = UDim2.fromOffset(60, 50),
+	Size = UDim2.fromOffset(560, 46),
+	Font = Enum.Font.GothamBlack,
+	Text = "ULTIMATE RAGDOLL",
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = overlay,
+})
+UIKit.text({
+	Position = UDim2.fromOffset(60, 96),
+	Size = UDim2.fromOffset(560, 64),
+	Font = Enum.Font.GothamBlack,
+	Text = "FOOTBALL",
+	TextColor3 = C.Accent,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = overlay,
+})
+
+-- Colonne de boutons
+local column = UIKit.create("Frame", {
+	Position = UDim2.fromOffset(60, 190),
+	Size = UDim2.fromOffset(340, 470),
+	BackgroundTransparency = 1,
+	Parent = overlay,
+}, { UIKit.create("UIListLayout", { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }) })
+
+local function menuButton(order, label, height, color)
+	local b = UIKit.button({
+		LayoutOrder = order,
+		Size = UDim2.new(1, 0, 0, height),
+		BackgroundColor3 = color or C.Card,
+		Text = label,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Selectable = true,
+		Parent = column,
+	})
+	b:FindFirstChildOfClass("UIPadding").PaddingLeft = UDim.new(0, 18)
+	return b
+end
+
+local playButton = menuButton(1, "JOUER", 70, C.Accent)
+local resumeButton = menuButton(2, "REPRENDRE", 44, C.Green)
+local leaderboardButton = menuButton(3, "CLASSEMENT", 44)
+local characterButton = menuButton(4, "PERSONNAGE", 44)
+local statsButton = menuButton(5, "STATISTIQUES", 44)
+local inventoryButton = menuButton(6, "INVENTAIRE", 44)
+local shopButton = menuButton(7, "BOUTIQUE", 44, Color3.fromRGB(120, 90, 20))
+local settingsButton = menuButton(8, "PARAMÈTRES", 44)
+local quitButton = menuButton(9, "QUITTER LE MATCH", 36, Color3.fromRGB(90, 30, 30))
+
+-- Choix après JOUER
+local playChoice = UIKit.create("Frame", {
+	Position = UDim2.fromOffset(420, 190),
+	Size = UDim2.fromOffset(330, 160),
+	BackgroundColor3 = C.Card,
+	Visible = false,
+	Parent = overlay,
+}, { UIKit.corner(12) })
+local quickButton = UIKit.button({
+	Position = UDim2.fromOffset(12, 12),
+	Size = UDim2.new(1, -24, 0, 64),
+	BackgroundColor3 = C.Accent,
+	Text = "ENTRER SUR LE TERRAIN",
+	Selectable = true,
+	Parent = playChoice,
+})
+local modesButton = UIKit.button({
+	Position = UDim2.fromOffset(12, 88),
+	Size = UDim2.new(1, -24, 0, 56),
+	Text = "TOUS LES MODES DE JEU",
+	Selectable = true,
+	Parent = playChoice,
+})
+
+-- Carte joueur
+local card = UIKit.create("Frame", {
+	AnchorPoint = Vector2.new(1, 0),
+	Position = UDim2.new(1, -40, 0, 40),
+	Size = UDim2.fromOffset(330, 110),
+	BackgroundColor3 = C.Card,
+	BackgroundTransparency = 0.1,
+	Parent = overlay,
+}, { UIKit.corner(14) })
+UIKit.create("ImageLabel", {
+	Position = UDim2.fromOffset(12, 12),
+	Size = UDim2.fromOffset(86, 86),
+	BackgroundColor3 = C.CardLight,
+	Image = string.format("rbxthumb://type=AvatarHeadShot&id=%d&w=150&h=150", math.max(player.UserId, 1)),
+	Parent = card,
+}, { UIKit.create("UICorner", { CornerRadius = UDim.new(1, 0) }) })
+UIKit.text({
+	Position = UDim2.fromOffset(110, 14),
+	Size = UDim2.new(1, -122, 0, 26),
+	Font = Enum.Font.GothamBlack,
+	Text = player.DisplayName,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = card,
+})
+local cardLevel = UIKit.text({
+	Position = UDim2.fromOffset(110, 44),
+	Size = UDim2.new(1, -122, 0, 18),
+	Text = "Niveau 1",
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = card,
+})
+local cardRank = UIKit.text({
+	Position = UDim2.fromOffset(110, 64),
+	Size = UDim2.new(1, -122, 0, 16),
+	Text = "Non classé",
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = card,
+})
+local cardCredits = UIKit.text({
+	Position = UDim2.fromOffset(110, 84),
+	Size = UDim2.new(1, -122, 0, 16),
+	TextColor3 = C.Gold,
+	Text = "0 crédits",
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = card,
+})
+
+-- État du serveur
+local serverStatus = UIKit.text({
+	AnchorPoint = Vector2.new(0, 1),
+	Position = UDim2.new(0, 60, 1, -30),
+	Size = UDim2.fromOffset(700, 22),
+	Font = Enum.Font.GothamMedium,
+	TextColor3 = C.Muted,
+	Text = "",
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = overlay,
+})
+
+-- Bouton MENU en jeu
+local menuToggle = UIKit.button({
+	Name = "MenuButton",
+	Position = UDim2.fromOffset(16, 62),
+	Size = UDim2.fromOffset(124, 36),
+	BackgroundColor3 = C.Dark,
+	BackgroundTransparency = 0.15,
+	Text = "☰  MENU (M)",
+	Visible = false,
+	Parent = root,
+})
+
+---------------------------------------------------------------- Caméra et musique
+
+local camera = workspace.CurrentCamera
+local orbitAngle = 0
+local orbitConnection = nil
+
+local function startOrbit()
+	if orbitConnection then
+		return
+	end
+	camera.CameraType = Enum.CameraType.Scriptable
+	orbitConnection = RunService.RenderStepped:Connect(function(dt)
+		orbitAngle += dt * 0.06
+		local center = Config.Field.Center
+		local radius = Config.Field.Length * 0.75
+		local position = center + Vector3.new(math.cos(orbitAngle) * radius, 55, math.sin(orbitAngle) * radius)
+		camera.CFrame = CFrame.lookAt(position, center + Vector3.new(0, 5, 0))
+	end)
+end
+
+local function stopOrbit()
+	if orbitConnection then
+		orbitConnection:Disconnect()
+		orbitConnection = nil
+	end
+	camera.CameraType = Enum.CameraType.Custom
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		camera.CameraSubject = humanoid
+	end
+end
+
+local music = nil
+if Config.Sounds.MenuMusic ~= "" then
+	music = Instance.new("Sound")
+	music.SoundId = Config.Sounds.MenuMusic
+	music.Looped = true
+	music.Volume = 0.5
+	music.SoundGroup = SoundService:WaitForChild("URF_Music", 5)
+	music.Parent = SoundService
+end
+
+---------------------------------------------------------------- Logique
+
+local function inGame()
+	return player:GetAttribute("InGame") == true
+end
+
+local function refreshButtons()
+	local playing = inGame()
+	local reserved = matchState:GetAttribute("IsReserved") == true
+	playButton.Visible = not playing
+	resumeButton.Visible = playing
+	quitButton.Visible = playing and not reserved
+	menuToggle.Visible = playing and not menuOpen
+end
+
+local function setMenuOpen(open)
+	menuOpen = open
+	overlay.Visible = open
+	playChoice.Visible = false
+	if open then
+		UIKit.closeAll()
+		if not inGame() then
+			startOrbit()
+		end
+		if music and not music.IsPlaying then
+			music:Play()
+		end
+		if UserInputService.GamepadEnabled then
+			GuiService.SelectedObject = inGame() and resumeButton or playButton
+		end
+	else
+		stopOrbit()
+		if music then
+			music:Stop()
+		end
+		GuiService.SelectedObject = nil
+	end
+	refreshButtons()
+end
+
+local function openPanel(name)
+	UIKit.open(name)
+end
+
+playButton.Activated:Connect(function()
+	playChoice.Visible = not playChoice.Visible
+	if playChoice.Visible and UserInputService.GamepadEnabled then
+		GuiService.SelectedObject = quickButton
+	end
+end)
+quickButton.Activated:Connect(function()
+	Remotes.EnterGame:FireServer()
+end)
+modesButton.Activated:Connect(function()
+	openPanel("Play")
+end)
+resumeButton.Activated:Connect(function()
+	setMenuOpen(false)
+end)
+quitButton.Activated:Connect(function()
+	Remotes.LeaveGame:FireServer()
+end)
+leaderboardButton.Activated:Connect(function()
+	openPanel("Leaderboard")
+end)
+characterButton.Activated:Connect(function()
+	openPanel("Character")
+end)
+statsButton.Activated:Connect(function()
+	openPanel("Stats")
+end)
+inventoryButton.Activated:Connect(function()
+	openPanel("Inventory")
+end)
+shopButton.Activated:Connect(function()
+	openPanel("Shop")
+end)
+settingsButton.Activated:Connect(function()
+	openPanel("Settings")
+end)
+menuToggle.Activated:Connect(function()
+	setMenuOpen(true)
+end)
+
+-- M : ouvrir / fermer le menu en jeu
+ContextActionService:BindAction("URF_MainMenu", function(_, inputState)
+	if inputState == Enum.UserInputState.Begin and inGame() then
+		setMenuOpen(not menuOpen)
+	end
+	return Enum.ContextActionResult.Sink
+end, false, Enum.KeyCode.M)
+
+-- Entrée / sortie du terrain décidée par le serveur
+player:GetAttributeChangedSignal("InGame"):Connect(function()
+	if inGame() then
+		setMenuOpen(false)
+	else
+		setMenuOpen(true)
+	end
+end)
+player.CharacterAdded:Connect(function()
+	if not menuOpen then
+		task.defer(stopOrbit)
+	end
+end)
+matchState:GetAttributeChangedSignal("IsReserved"):Connect(refreshButtons)
+
+-- Carte joueur
+UIKit.onProfile(function(profile)
+	cardLevel.Text = string.format("Niveau %d", profile.Level or 1)
+	local ranked = profile.Ranked or {}
+	local rank = ProgressionDefinitions.getRank(ranked.MMR or 1000, ranked.Matches or 0)
+	cardRank.Text = rank.name
+	cardRank.TextColor3 = rank.color
+	cardCredits.Text = UIKit.formatNumber(profile.Credits or 0) .. " crédits"
+end)
+
+-- État du serveur, rafraîchi chaque seconde
+task.spawn(function()
+	while true do
+		local count = 0
+		for _, other in Players:GetPlayers() do
+			if other:GetAttribute("InGame") == true then
+				count += 1
+			end
+		end
+		local timeLeft = matchState:GetAttribute("TimeLeft") or 0
+		serverStatus.Text = string.format(
+			"%s  ·  %s %d - %d %s  ·  %d:%02d  ·  %d joueur(s) sur le terrain",
+			tostring(matchState:GetAttribute("ModeName") or "Match rapide"),
+			Config.Teams.Home.Name,
+			matchState:GetAttribute("ScoreHome") or 0,
+			matchState:GetAttribute("ScoreAway") or 0,
+			Config.Teams.Away.Name,
+			timeLeft // 60,
+			timeLeft % 60,
+			count
+		)
+		task.wait(1)
+	end
+end)
+
+-- Petite animation d'entrée
+column.Position = UDim2.fromOffset(-360, 190)
+TweenService:Create(column, TweenInfo.new(0.6, Enum.EasingStyle.Quint), { Position = UDim2.fromOffset(60, 190) }):Play()
+
+setMenuOpen(not inGame())
+if inGame() then
+	refreshButtons()
+end
+]]></ProtectedString>
+				</Properties>
+			</Item>
+		</Item>
+		<Item class="ScreenGui" referent="RBX317A14F376524A499110ADD55D81C9CA">
 			<Properties>
 				<string name="Name">MatchHUD</string>
 				<bool name="ResetOnSpawn">false</bool>
 				<bool name="IgnoreGuiInset">true</bool>
 				<token name="ZIndexBehavior">1</token>
 			</Properties>
-			<Item class="LocalScript" referent="RBXFDE5750CC9064F7FA98C9C29358A14A6">
+			<Item class="LocalScript" referent="RBX0FC7FE5342994567AF7BF8E41CE0F7BF">
 				<Properties>
 					<string name="Name">HUD</string>
 					<ProtectedString name="Source"><![CDATA[--[[
@@ -8012,7 +10447,7 @@ local helpPanel = create("Frame", {
 	Name = "ControlsHelp",
 	AnchorPoint = Vector2.new(0, 1),
 	Position = UDim2.new(0, 16, 1, -16),
-	Size = UDim2.fromOffset(250, 240),
+	Size = UDim2.fromOffset(250, 258),
 	BackgroundColor3 = DARK,
 	BackgroundTransparency = 0.3,
 	Visible = UserInputService.KeyboardEnabled and not UserInputService.TouchEnabled,
@@ -8045,6 +10480,7 @@ create("TextLabel", {
 		"<b>P</b>  profil, stats et attributs",
 		"<b>J</b>  modes de jeu / matchmaking",
 		"<b>L</b>  classements",
+		"<b>M</b>  menu  ·  <b>V</b>  animation",
 		"<b>T</b>  ballon devant soi (entraînement)",
 		"<b>H</b>  masquer cette aide",
 	}, "\n"),
@@ -8054,6 +10490,12 @@ UserInputService.InputBegan:Connect(function(input, processed)
 	if not processed and input.KeyCode == Enum.KeyCode.H then
 		helpPanel.Visible = not helpPanel.Visible
 	end
+end)
+-- Réglage PARAMÈTRES → Aide des touches
+player:GetAttributeChangedSignal("Setting_ShowHelp"):Connect(function()
+	helpPanel.Visible = player:GetAttribute("Setting_ShowHelp") == true
+		and UserInputService.KeyboardEnabled
+		and not UserInputService.TouchEnabled
 end)
 
 local bannerToken = 0
@@ -8184,7 +10626,7 @@ refreshPower()
 				</Properties>
 			</Item>
 		</Item>
-		<Item class="ScreenGui" referent="RBX315D58D1D5714E6B869ED1556E06A1C5">
+		<Item class="ScreenGui" referent="RBX6A883F015ECE4AE3BEBEDF08DB774333">
 			<Properties>
 				<string name="Name">PlayUI</string>
 				<bool name="ResetOnSpawn">false</bool>
@@ -8192,7 +10634,7 @@ refreshPower()
 				<token name="ZIndexBehavior">1</token>
 				<int name="DisplayOrder">6</int>
 			</Properties>
-			<Item class="LocalScript" referent="RBX8A8E655E71354EEEAC841719E00DD418">
+			<Item class="LocalScript" referent="RBX1D2B5BBE7C0046FF9D39C8016700306A">
 				<Properties>
 					<string name="Name">PlayMenu</string>
 					<ProtectedString name="Source"><![CDATA[--[[
@@ -8328,7 +10770,7 @@ local openButton = button({
 
 local lobbyButton = button({
 	Name = "BackToLobby",
-	Position = UDim2.fromOffset(16, 188),
+	Position = UDim2.fromOffset(16, 104),
 	Size = UDim2.fromOffset(124, 32),
 	BackgroundColor3 = CARD_LIGHT,
 	Text = "LOBBY",
@@ -8634,11 +11076,556 @@ end, false, Enum.KeyCode.J, Enum.KeyCode.DPadLeft)
 
 refreshCards()
 refreshLobbyButton()
+
+-- Étape 6 : ouvert depuis le menu principal (MENU / M) ; le bouton rapide est remplacé par MENU
+local UIKit = require(Modules:WaitForChild("UIKit"))
+UIKit.registerPanel("Play", setOpen)
+openButton.Visible = false
 ]]></ProtectedString>
 				</Properties>
 			</Item>
 		</Item>
-		<Item class="ScreenGui" referent="RBXF05B50071C774B64AB63C11B5DEB6F4D">
+		<Item class="ScreenGui" referent="RBXE41DA9ABDD50434A92462C61F60C8919">
+			<Properties>
+				<string name="Name">SettingsUI</string>
+				<bool name="ResetOnSpawn">false</bool>
+				<bool name="IgnoreGuiInset">true</bool>
+				<token name="ZIndexBehavior">1</token>
+				<int name="DisplayOrder">9</int>
+			</Properties>
+			<Item class="LocalScript" referent="RBX42508232B4DD4AEDA6CDF063BB0AE842">
+				<Properties>
+					<string name="Name">SettingsPanel</string>
+					<ProtectedString name="Source"><![CDATA[--[[
+	SettingsPanel (LocalScript) — StarterGui/SettingsUI (ScreenGui, ResetOnSpawn = false)/SettingsPanel
+	Menu PARAMÈTRES, sauvegardés dans le profil (même réglages sur PC, mobile et console) :
+	  - volume des effets / de la musique (groupes de sons URF_SFX / URF_Music)
+	  - champ de vision de la caméra
+	  - sprint : maintenir ou basculer
+	  - aide des touches à l'écran
+	  - noms au-dessus des joueurs
+	Les réglages s'appliquent tout de suite, localement ; ENREGISTRER les sauvegarde.
+	Ils sont publiés en attributs locaux "Setting_*" sur le joueur pour les autres scripts client.
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local SoundService = game:GetService("SoundService")
+
+local Modules = ReplicatedStorage:WaitForChild("Modules")
+local Remotes = require(Modules:WaitForChild("Remotes"))
+local UIKit = require(Modules:WaitForChild("UIKit"))
+local CustomizationDefinitions = require(Modules:WaitForChild("CustomizationDefinitions"))
+
+local player = Players.LocalPlayer
+local screenGui = script.Parent
+local C = UIKit.Colors
+
+local settings = table.clone(CustomizationDefinitions.DefaultSettings)
+local loadedFromProfile = false
+
+---------------------------------------------------------------- Application
+
+local function setNameplatesVisible(visible)
+	for _, other in Players:GetPlayers() do
+		local character = other.Character
+		local head = character and character:FindFirstChild("Head")
+		local gui = head and head:FindFirstChild("URFNameplate")
+		if gui then
+			gui.Enabled = visible
+		end
+	end
+end
+
+local function apply()
+	local sfx = SoundService:FindFirstChild("URF_SFX")
+	local music = SoundService:FindFirstChild("URF_Music")
+	if sfx then
+		sfx.Volume = settings.SfxVolume
+	end
+	if music then
+		music.Volume = settings.MusicVolume
+	end
+	workspace.CurrentCamera.FieldOfView = settings.FieldOfView
+	setNameplatesVisible(settings.ShowNameplates)
+	-- Attributs locaux (non répliqués) lus par HUD et Controls
+	player:SetAttribute("Setting_ShowHelp", settings.ShowHelp)
+	player:SetAttribute("Setting_SprintToggle", settings.SprintToggle)
+end
+
+-- Les plaques de nom des joueurs qui apparaissent plus tard suivent le réglage
+workspace.DescendantAdded:Connect(function(descendant)
+	if descendant.Name == "URFNameplate" and descendant:IsA("BillboardGui") then
+		descendant.Enabled = settings.ShowNameplates
+	end
+end)
+workspace.CurrentCamera:GetPropertyChangedSignal("FieldOfView"):Connect(function()
+	if workspace.CurrentCamera.FieldOfView ~= settings.FieldOfView then
+		workspace.CurrentCamera.FieldOfView = settings.FieldOfView
+	end
+end)
+
+---------------------------------------------------------------- Interface
+
+local root = UIKit.makeRoot(screenGui)
+local panel, content, closeButton = UIKit.makePanel(root, "PARAMÈTRES", UDim2.fromOffset(640, 520))
+
+local list = UIKit.create("Frame", {
+	Size = UDim2.new(1, 0, 1, -60),
+	BackgroundTransparency = 1,
+	Parent = content,
+}, { UIKit.create("UIListLayout", { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }) })
+
+local refreshers = {}
+
+local function row(order, title)
+	local frame = UIKit.create("Frame", {
+		LayoutOrder = order,
+		Size = UDim2.new(1, 0, 0, 52),
+		BackgroundColor3 = C.Card,
+		Parent = list,
+	}, { UIKit.corner(10) })
+	UIKit.text({
+		Position = UDim2.fromOffset(16, 14),
+		Size = UDim2.new(0.5, -16, 0, 24),
+		Text = title,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Parent = frame,
+	})
+	return frame
+end
+
+local function numberRow(order, title, key, step, format)
+	local frame = row(order, title)
+	local valueLabel = UIKit.text({
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -70, 0, 12),
+		Size = UDim2.fromOffset(110, 28),
+		Font = Enum.Font.GothamBlack,
+		Text = "",
+		Parent = frame,
+	})
+	local rule = CustomizationDefinitions.SettingRules[key]
+	for index, delta in { -step, step } do
+		local b = UIKit.button({
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, index == 1 and -186 or -12, 0, 10),
+			Size = UDim2.fromOffset(48, 32),
+			Text = delta < 0 and "−" or "+",
+			Parent = frame,
+		})
+		b.Activated:Connect(function()
+			settings[key] = math.clamp(math.floor((settings[key] + delta) * 100 + 0.5) / 100, rule.min, rule.max)
+			apply()
+			refreshers[key]()
+		end)
+	end
+	refreshers[key] = function()
+		valueLabel.Text = format(settings[key])
+	end
+end
+
+local function toggleRow(order, title, key, onText, offText)
+	local frame = row(order, title)
+	local b = UIKit.button({
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -12, 0, 10),
+		Size = UDim2.fromOffset(220, 32),
+		Text = "",
+		Parent = frame,
+	})
+	b.Activated:Connect(function()
+		settings[key] = not settings[key]
+		apply()
+		refreshers[key]()
+	end)
+	refreshers[key] = function()
+		b.Text = settings[key] and onText or offText
+		b.BackgroundColor3 = settings[key] and C.Accent or C.CardLight
+	end
+end
+
+local function percent(v)
+	return string.format("%d %%", math.floor(v * 100 + 0.5))
+end
+numberRow(1, "Volume des effets", "SfxVolume", 0.1, percent)
+numberRow(2, "Volume de la musique", "MusicVolume", 0.1, percent)
+numberRow(3, "Champ de vision", "FieldOfView", 5, function(v)
+	return string.format("%d°", v)
+end)
+toggleRow(4, "Sprint", "SprintToggle", "BASCULE (appui)", "MAINTENIR")
+toggleRow(5, "Aide des touches", "ShowHelp", "AFFICHÉE", "MASQUÉE")
+toggleRow(6, "Noms au-dessus des joueurs", "ShowNameplates", "AFFICHÉS", "MASQUÉS")
+
+local message = UIKit.text({
+	AnchorPoint = Vector2.new(0, 1),
+	Position = UDim2.new(0, 0, 1, -6),
+	Size = UDim2.new(1, -330, 0, 22),
+	Text = "",
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = content,
+})
+local saveButton = UIKit.button({
+	AnchorPoint = Vector2.new(1, 1),
+	Position = UDim2.new(1, 0, 1, 0),
+	Size = UDim2.fromOffset(150, 40),
+	BackgroundColor3 = C.Green,
+	TextColor3 = C.Dark,
+	Text = "ENREGISTRER",
+	Parent = content,
+})
+local defaultButton = UIKit.button({
+	AnchorPoint = Vector2.new(1, 1),
+	Position = UDim2.new(1, -160, 1, 0),
+	Size = UDim2.fromOffset(160, 40),
+	Text = "PAR DÉFAUT",
+	Parent = content,
+})
+
+local function refreshAll()
+	for _, refresher in refreshers do
+		refresher()
+	end
+end
+
+saveButton.Activated:Connect(function()
+	Remotes.SaveSettings:FireServer(settings)
+	message.Text = "Paramètres enregistrés"
+	message.TextColor3 = C.Green
+end)
+defaultButton.Activated:Connect(function()
+	settings = table.clone(CustomizationDefinitions.DefaultSettings)
+	apply()
+	refreshAll()
+	message.Text = "Valeurs par défaut (pense à enregistrer)"
+	message.TextColor3 = C.Muted
+end)
+
+-- Réglages sauvegardés : appliqués dès le chargement du profil
+UIKit.onProfile(function(profile)
+	if loadedFromProfile or typeof(profile.Settings) ~= "table" then
+		return
+	end
+	loadedFromProfile = true
+	for key in CustomizationDefinitions.DefaultSettings do
+		if profile.Settings[key] ~= nil then
+			settings[key] = profile.Settings[key]
+		end
+	end
+	apply()
+	refreshAll()
+end)
+
+local function setOpen(open)
+	panel.Visible = open
+	if open then
+		message.Text = ""
+		refreshAll()
+	end
+end
+closeButton.Activated:Connect(function()
+	setOpen(false)
+end)
+UIKit.registerPanel("Settings", setOpen)
+
+apply()
+refreshAll()
+]]></ProtectedString>
+				</Properties>
+			</Item>
+		</Item>
+		<Item class="ScreenGui" referent="RBX2C871F8A7D4241519101EFC4893B8154">
+			<Properties>
+				<string name="Name">ShopUI</string>
+				<bool name="ResetOnSpawn">false</bool>
+				<bool name="IgnoreGuiInset">true</bool>
+				<token name="ZIndexBehavior">1</token>
+				<int name="DisplayOrder">8</int>
+			</Properties>
+			<Item class="LocalScript" referent="RBXD74A8749D10E4AF08AB398221186CD15">
+				<Properties>
+					<string name="Name">ShopPanel</string>
+					<ProtectedString name="Source"><![CDATA[--[[
+	ShopPanel (LocalScript) — StarterGui/ShopUI (ScreenGui, ResetOnSpawn = false)/ShopPanel
+	Menu BOUTIQUE (cosmétiques uniquement) :
+	  - À LA UNE : 4 objets tirés chaque jour (identiques pour tous), -25 %
+	  - toutes les catégories, prix, objets possédés
+	  - ACHETER → le serveur vérifie le solde et le prix (le client n'envoie jamais de prix)
+	  - packs de crédits en Robux, affichés seulement s'ils sont configurés (Config.Shop)
+]]
+
+local MarketplaceService = game:GetService("MarketplaceService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Modules = ReplicatedStorage:WaitForChild("Modules")
+local Config = require(Modules:WaitForChild("Config"))
+local Remotes = require(Modules:WaitForChild("Remotes"))
+local UIKit = require(Modules:WaitForChild("UIKit"))
+local CustomizationDefinitions = require(Modules:WaitForChild("CustomizationDefinitions"))
+
+local player = Players.LocalPlayer
+local screenGui = script.Parent
+local C = UIKit.Colors
+
+local currentCategory = "Featured"
+local isOpen = false
+
+local root = UIKit.makeRoot(screenGui)
+local panel, content, closeButton = UIKit.makePanel(root, "BOUTIQUE", UDim2.fromOffset(980, 580))
+
+local creditsLabel = UIKit.text({
+	AnchorPoint = Vector2.new(1, 0),
+	Position = UDim2.new(1, -60, 0, 18),
+	Size = UDim2.fromOffset(300, 26),
+	Font = Enum.Font.GothamBlack,
+	TextColor3 = C.Gold,
+	Text = "",
+	TextXAlignment = Enum.TextXAlignment.Right,
+	Parent = panel,
+})
+
+local tabs = { { id = "Featured", name = "À LA UNE" } }
+for _, category in CustomizationDefinitions.Categories do
+	table.insert(tabs, { id = category.id, name = string.upper(category.name) })
+end
+local hasPacks = false
+for _, pack in Config.Shop.CreditPacks do
+	if pack.productId ~= 0 then
+		hasPacks = true
+	end
+end
+if hasPacks then
+	table.insert(tabs, { id = "Credits", name = "CRÉDITS (ROBUX)" })
+end
+
+local tabList = UIKit.scroll({ Size = UDim2.new(0, 230, 1, -30), Parent = content })
+UIKit.create("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder, Parent = tabList })
+local tabButtons = {}
+for order, tab in tabs do
+	tabButtons[tab.id] = UIKit.button({
+		LayoutOrder = order,
+		Size = UDim2.new(1, -8, 0, 38),
+		Text = tab.name,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Parent = tabList,
+	})
+end
+
+local info = UIKit.text({
+	Position = UDim2.fromOffset(246, 0),
+	Size = UDim2.new(1, -246, 0, 22),
+	Font = Enum.Font.GothamMedium,
+	TextColor3 = C.Muted,
+	Text = "",
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = content,
+})
+local itemsArea = UIKit.scroll({
+	Position = UDim2.fromOffset(246, 30),
+	Size = UDim2.new(1, -246, 1, -64),
+	Parent = content,
+})
+UIKit.create("UIGridLayout", {
+	CellSize = UDim2.new(1 / 3, -8, 0, 120),
+	CellPadding = UDim2.fromOffset(8, 8),
+	SortOrder = Enum.SortOrder.LayoutOrder,
+	Parent = itemsArea,
+})
+local message = UIKit.text({
+	AnchorPoint = Vector2.new(0, 1),
+	Position = UDim2.new(0, 246, 1, 0),
+	Size = UDim2.new(1, -246, 0, 24),
+	Text = "",
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = content,
+})
+
+local function owns(profile, category, itemId)
+	if CustomizationDefinitions.isFree(category, itemId) then
+		return true
+	end
+	local inventory = profile and profile.Inventory and profile.Inventory[category]
+	return inventory ~= nil and inventory[itemId] == true
+end
+
+local function itemCard(order, category, itemId)
+	local profile = UIKit.getProfile()
+	local item = CustomizationDefinitions.getItem(category, itemId)
+	local price, discounted = CustomizationDefinitions.getPrice(category, itemId, os.time())
+	local owned = owns(profile, category, itemId)
+	local canAfford = profile and (profile.Credits or 0) >= price
+
+	local cardFrame = UIKit.create("Frame", {
+		LayoutOrder = order,
+		BackgroundColor3 = C.Card,
+		Parent = itemsArea,
+	}, { UIKit.corner(10) })
+	if item.color then
+		UIKit.create("Frame", {
+			Position = UDim2.fromOffset(10, 10),
+			Size = UDim2.new(1, -20, 0, 10),
+			BackgroundColor3 = item.color,
+			Parent = cardFrame,
+		}, { UIKit.corner(4) })
+	end
+	UIKit.text({
+		Position = UDim2.fromOffset(10, 26),
+		Size = UDim2.new(1, -20, 0, 22),
+		Text = item.name,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Parent = cardFrame,
+	})
+	UIKit.text({
+		Position = UDim2.fromOffset(10, 50),
+		Size = UDim2.new(1, -20, 0, 16),
+		Font = Enum.Font.GothamMedium,
+		TextColor3 = C.Muted,
+		Text = CustomizationDefinitions.CategoryById[category].name,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Parent = cardFrame,
+	})
+	local buyText
+	if owned then
+		buyText = "POSSÉDÉ"
+	elseif discounted then
+		buyText = string.format("%d  (au lieu de %d)", price, item.price)
+	else
+		buyText = string.format("ACHETER · %d", price)
+	end
+	local buy = UIKit.button({
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 10, 1, -10),
+		Size = UDim2.new(1, -20, 0, 34),
+		BackgroundColor3 = owned and C.CardLight or (canAfford and C.Green or C.Red),
+		TextColor3 = owned and C.Muted or C.Dark,
+		Text = buyText,
+		Parent = cardFrame,
+	})
+	buy.Activated:Connect(function()
+		if owned then
+			return
+		end
+		message.Text = "Achat en cours..."
+		message.TextColor3 = C.Muted
+		Remotes.BuyItem:FireServer(category, itemId)
+	end)
+end
+
+local function packCard(order, pack)
+	local cardFrame = UIKit.create(
+		"Frame",
+		{ LayoutOrder = order, BackgroundColor3 = C.Card, Parent = itemsArea },
+		{ UIKit.corner(10) }
+	)
+	UIKit.text({
+		Position = UDim2.fromOffset(10, 14),
+		Size = UDim2.new(1, -20, 0, 24),
+		Text = pack.name,
+		Parent = cardFrame,
+	})
+	UIKit.text({
+		Position = UDim2.fromOffset(10, 42),
+		Size = UDim2.new(1, -20, 0, 26),
+		Font = Enum.Font.GothamBlack,
+		TextColor3 = C.Gold,
+		Text = UIKit.formatNumber(pack.credits) .. " crédits",
+		Parent = cardFrame,
+	})
+	local buy = UIKit.button({
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 10, 1, -10),
+		Size = UDim2.new(1, -20, 0, 34),
+		BackgroundColor3 = C.Accent,
+		Text = "ACHETER (ROBUX)",
+		Parent = cardFrame,
+	})
+	buy.Activated:Connect(function()
+		MarketplaceService:PromptProductPurchase(player, pack.productId)
+	end)
+end
+
+local function refresh()
+	if not isOpen then
+		return
+	end
+	local profile = UIKit.getProfile()
+	creditsLabel.Text = UIKit.formatNumber(profile and profile.Credits or 0) .. " crédits"
+	for id, b in tabButtons do
+		b.BackgroundColor3 = id == currentCategory and C.Accent or C.Card
+	end
+	UIKit.clear(itemsArea)
+
+	if currentCategory == "Featured" then
+		local featured, day = CustomizationDefinitions.getFeatured(os.time())
+		local secondsLeft = (day + 1) * 86400 - os.time()
+		info.Text = string.format(
+			"Sélection du jour : -%d %%  ·  renouvelée dans %dh%02d",
+			CustomizationDefinitions.FeaturedDiscount * 100,
+			secondsLeft // 3600,
+			(secondsLeft % 3600) // 60
+		)
+		for order, entry in featured do
+			itemCard(order, entry.category, entry.itemId)
+		end
+	elseif currentCategory == "Credits" then
+		info.Text = "Les crédits ne servent qu'aux cosmétiques : aucun avantage en jeu."
+		for order, pack in Config.Shop.CreditPacks do
+			if pack.productId ~= 0 then
+				packCard(order, pack)
+			end
+		end
+	else
+		info.Text = "Gagne des crédits en montant de niveau et en fin de saison."
+		local ids = {}
+		for itemId, item in CustomizationDefinitions.Items[currentCategory] do
+			if item.price > 0 then
+				table.insert(ids, itemId)
+			end
+		end
+		table.sort(ids, function(a, b)
+			return CustomizationDefinitions.Items[currentCategory][a].price
+				< CustomizationDefinitions.Items[currentCategory][b].price
+		end)
+		for order, itemId in ids do
+			itemCard(order, currentCategory, itemId)
+		end
+	end
+end
+
+for id, b in tabButtons do
+	b.Activated:Connect(function()
+		currentCategory = id
+		refresh()
+	end)
+end
+
+Remotes.MatchNotify.OnClientEvent:Connect(function(eventName, payload)
+	if eventName == "PurchaseResult" and typeof(payload) == "table" then
+		message.Text = tostring(payload.message or "")
+		message.TextColor3 = payload.ok and C.Green or C.Red
+	end
+end)
+UIKit.onProfile(refresh)
+
+local function setOpen(open)
+	isOpen = open
+	panel.Visible = open
+	if open then
+		message.Text = ""
+		Remotes.ProfileRequest:FireServer()
+		refresh()
+	end
+end
+closeButton.Activated:Connect(function()
+	setOpen(false)
+end)
+UIKit.registerPanel("Shop", setOpen)
+]]></ProtectedString>
+				</Properties>
+			</Item>
+		</Item>
+		<Item class="ScreenGui" referent="RBX52AD7F85EE994994A569D8779A7B7196">
 			<Properties>
 				<string name="Name">StatisticsUI</string>
 				<bool name="ResetOnSpawn">false</bool>
@@ -8646,7 +11633,7 @@ refreshLobbyButton()
 				<token name="ZIndexBehavior">1</token>
 				<int name="DisplayOrder">5</int>
 			</Properties>
-			<Item class="LocalScript" referent="RBX957006C9C4174BB3B6FBC6E0ABF1F1E6">
+			<Item class="LocalScript" referent="RBX578AC88AD8AB4D41AAB2102BE4F7B50B">
 				<Properties>
 					<string name="Name">StatsPanel</string>
 					<ProtectedString name="Source"><![CDATA[--[[
@@ -9906,12 +12893,17 @@ task.delay(5, function()
 		Remotes.ProfileRequest:FireServer()
 	end
 end)
+
+-- Étape 6 : ouvert depuis le menu principal (MENU / M) ; le bouton rapide est remplacé par MENU
+local UIKit = require(Modules:WaitForChild("UIKit"))
+UIKit.registerPanel("Stats", setOpen)
+openButton.Visible = false
 ]]></ProtectedString>
 				</Properties>
 			</Item>
 		</Item>
 	</Item>
-	<Item class="Teams" referent="RBX57637489C386475795AE1EE98B8E1399">
+	<Item class="Teams" referent="RBX666F1189A9E14F01B0E1622E4AB25041">
 		<Properties>
 			<string name="Name">Teams</string>
 		</Properties>

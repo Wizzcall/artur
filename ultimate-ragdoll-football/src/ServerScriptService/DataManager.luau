@@ -24,6 +24,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Modules.Config)
 local StatsDefinitions = require(ReplicatedStorage.Modules.StatsDefinitions)
+local CustomizationDefinitions = require(ReplicatedStorage.Modules.CustomizationDefinitions)
 
 local DataManager = {}
 
@@ -80,8 +81,20 @@ local TEMPLATE = {
 		Trails = { Classic = true },
 		Nameplates = { White = true },
 		Celebrations = { Glissade = true },
+		-- Étape 6 : objets gratuits de personnalisation
+		Patterns = { Plain = true },
+		Accents = { White = true, Black = true },
+		Shorts = { Team = true, White = true },
+		Socks = { White = true },
+		Shoes = { Black = true },
+		HairTints = { None = true },
+		Accessories = {},
+		Emotes = { Wave = true },
 	},
 	Equipped = { Title = "Debutant", Trail = "Classic", Nameplate = "White" },
+	Appearance = CustomizationDefinitions.DefaultAppearance,
+	Settings = CustomizationDefinitions.DefaultSettings,
+	PurchaseLog = {}, -- identifiants des achats Robux déjà crédités (anti double crédit)
 	FirstJoin = 0,
 	LastJoin = 0,
 }
@@ -152,6 +165,8 @@ local function buildSnapshot(profile)
 		Credits = d.Credits,
 		Inventory = deepCopy(d.Inventory),
 		Equipped = table.clone(d.Equipped),
+		Appearance = deepCopy(d.Appearance),
+		Settings = table.clone(d.Settings),
 	}
 end
 
@@ -477,6 +492,15 @@ function DataManager.update(player, mutator)
 	profile.dirty = true
 	DataManager.sync(player)
 	return true
+end
+
+-- Sauvegarde immédiate (achats Robux) : renvoie true si le DataStore a confirmé
+function DataManager.saveNow(player)
+	local profile = profiles[player]
+	if not profile or profile.guest or not store then
+		return false
+	end
+	return saveData(player, profile, false)
 end
 
 -- callback(player, data) quand un profil est chargé
