@@ -28,6 +28,9 @@ DIST = ROOT / "dist"
 PACKAGE = DIST / "UltimateRagdollFootball"
 
 # Valeurs numériques des enums utilisées dans les propriétés
+# Propriétés enum passées directement en valeur numérique
+TOKEN_PROPS = {"Technology"}
+
 ENUM_TOKENS = {
     "ZIndexBehavior": {"Global": 0, "Sibling": 1},
 }
@@ -48,8 +51,10 @@ def prop_xml(name, value):
         return f'<bool name="{name}">{"true" if value else "false"}</bool>'
     if isinstance(value, str) and name in ENUM_TOKENS:
         return f'<token name="{name}">{ENUM_TOKENS[name][value]}</token>'
-    if isinstance(value, int):
+    if isinstance(value, int) and name in TOKEN_PROPS:
         return f'<token name="{name}">{value}</token>'
+    if isinstance(value, int):
+        return f'<int name="{name}">{value}</int>'
     if isinstance(value, str):
         return f'<string name="{name}">{escape(value)}</string>'
     raise TypeError(f"Propriété non gérée : {name}={value!r}")

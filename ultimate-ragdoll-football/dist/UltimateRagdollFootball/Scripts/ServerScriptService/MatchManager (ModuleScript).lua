@@ -164,6 +164,7 @@ local function doKickoff(kickingTeam)
 	deps.RagdollManager.recoverAll()
 	deps.MovementManager.setFrozen(true)
 	placePlayers(kickingTeam)
+	deps.PlayerStats.markParticipants()
 
 	for i = Config.Match.KickoffCountdown, 1, -1 do
 		setAttr("Message", tostring(i))
@@ -229,6 +230,8 @@ local function handleGoal(zone)
 
 	if scorer and not ownGoal then
 		deps.PlayerStats.increment(scorer, "Buts")
+	elseif scorer and ownGoal then
+		deps.PlayerStats.increment(scorer, "CSC")
 	end
 	if assist then
 		deps.PlayerStats.increment(assist, "Passes D.")
@@ -261,6 +264,8 @@ local function fullTime()
 		winner = "Away"
 	end
 	notify("FullTime", { winner = winner, scoreHome = score.Home, scoreAway = score.Away })
+	-- Notes, XP, victoires/défaites → profils sauvegardés
+	deps.PlayerStats.endMatch(score.Home, score.Away, winner)
 
 	task.wait(Config.Match.FullTimeDuration)
 	deps.TeamManager.shuffle()
@@ -280,6 +285,7 @@ local function runForever()
 		waitForPlayers()
 		resetMatch()
 		notify("MatchStart", {})
+		deps.PlayerStats.beginMatch()
 
 		local kickingTeam = math.random(2) == 1 and "Home" or "Away"
 		local aborted = false
@@ -297,6 +303,7 @@ local function runForever()
 
 		if aborted then
 			notify("Aborted", {})
+			deps.PlayerStats.abortMatch()
 		else
 			fullTime()
 		end
@@ -318,6 +325,13 @@ function MatchManager.init(dependencies)
 	setAttr("ScoreAway", 0)
 	setAttr("Message", "")
 	setAttr("KickoffTeam", "Home")
+
+	-- Tirs cadrés ou non : toute frappe volontaire (sauf passe) pendant le jeu
+	deps.BallManager.onKicked(function(player, _touchKind, _power, requestedKind)
+		if requestedKind == "Shot" and stateFolder:GetAttribute("State") == "Playing" then
+			deps.PlayerStats.increment(player, "Tirs")
+		end
+	end)
 
 	task.spawn(runForever)
 end

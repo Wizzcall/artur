@@ -22,7 +22,12 @@ local Config = require(ReplicatedStorage.Modules.Config)
 
 local ActionManager = {}
 
-local deps -- { Remotes, Security, RagdollManager, BallManager, MovementManager, TeamManager, PlayerStats }
+local deps -- { Remotes, Security, RagdollManager, BallManager, MovementManager, TeamManager, PlayerStats, PlayerAttributes }
+
+-- Raccourci : effet d'un attribut (low à 40 points, high à 99)
+local function attr(player, id, low, high)
+	return deps.PlayerAttributes.scale(player, id, low, high)
+end
 local matchState
 
 local cooldowns = {} -- [player] = { [action] = os.clock() de fin }
@@ -111,7 +116,10 @@ end
 
 local function startTackle(player, root)
 	local cfg = Config.Actions.Tackle
-	if not deps.MovementManager.consumeStamina(player, cfg.Stamina) then
+	-- Défense : tacle moins coûteux
+	if
+		not deps.MovementManager.consumeStamina(player, math.floor(cfg.Stamina * attr(player, "Defense", 1.15, 0.8)))
+	then
 		return
 	end
 	setCooldown(player, "Tackle", cfg.Cooldown)
@@ -137,6 +145,7 @@ local function startTackle(player, root)
 			ballDone = false,
 			parts = collectParts(player.Character, LEG_PART_NAMES),
 			teamKey = deps.TeamManager.getTeamKey(player),
+			hitRadius = cfg.HitRadius * attr(player, "Defense", 0.88, 1.14),
 		}
 	end
 end
@@ -146,14 +155,16 @@ local function startDive(player, root, aim)
 	if not deps.MovementManager.consumeStamina(player, cfg.Stamina) then
 		return
 	end
-	setCooldown(player, "Dive", cfg.Cooldown)
+	-- Réflexes : plongeon plus rapide, plus long, récupération plus courte
+	setCooldown(player, "Dive", cfg.Cooldown * attr(player, "Reflexes", 1.15, 0.85))
+	local diveSpeed = cfg.Speed * attr(player, "Reflexes", 0.9, 1.12)
 
 	local direction = horizontalDirection(aim, root)
 	-- Le corps tourne sur le côté pendant le plongeon (plus spectaculaire, meilleure couverture)
 	local spin = direction:Cross(Vector3.yAxis) * -3
 	local ok = deps.RagdollManager.ragdoll(
 		player,
-		direction * cfg.Speed + Vector3.new(0, cfg.Lift, 0),
+		direction * diveSpeed + Vector3.new(0, cfg.Lift * attr(player, "Jump", 0.92, 1.08), 0),
 		spin,
 		cfg.Duration,
 		"Dive"
@@ -167,6 +178,7 @@ local function startDive(player, root, aim)
 			ballDone = false,
 			parts = collectParts(player.Character),
 			teamKey = deps.TeamManager.getTeamKey(player),
+			ballReach = cfg.BallReach * attr(player, "Reflexes", 0.85, 1.18),
 		}
 	end
 end
@@ -254,7 +266,9 @@ end
 local function knockVictim(tackler, victim, direction)
 	local cfg = Config.Actions.Tackle
 	local push = direction * cfg.VictimKnock + Vector3.new(0, cfg.VictimLift, 0)
-	if deps.RagdollManager.ragdoll(victim, push, nil, cfg.VictimDuration, "Tackled") then
+	-- Équilibre de la victime : se relève plus vite
+	local duration = cfg.VictimDuration * attr(victim, "Balance", 1.12, 0.82)
+	if deps.RagdollManager.ragdoll(victim, push, nil, duration, "Tackled") then
 		deps.PlayerStats.increment(tackler, "Tacles")
 		notifyAll("Tackle", tackler)
 	end
@@ -273,7 +287,7 @@ local function updateTackle(player, data, ball)
 			local otherTeam = deps.TeamManager.getTeamKey(other)
 			if otherTeam and otherTeam ~= data.teamKey and not deps.RagdollManager.isRagdolled(other) then
 				local _, _, otherRoot = deps.Security.getAliveCharacter(other)
-				if otherRoot and closestDistance(data.parts, otherRoot.Position) <= cfg.HitRadius then
+				if otherRoot and closestDistance(data.parts, otherRoot.Position) <= data.hitRadius then
 					data.hitVictims[other] = true
 					knockVictim(player, other, data.direction)
 				end
@@ -294,7 +308,7 @@ local function updateDive(player, data, ball)
 	end
 	local cfg = Config.Actions.Dive
 	local radius = Config.Ball.Diameter / 2
-	if closestDistance(data.parts, ball.Position) > radius + cfg.BallReach then
+	if closestDistance(data.parts, ball.Position) > radius + data.ballReach then
 		return
 	end
 	data.ballDone = true
@@ -349,24 +363,28 @@ local function updateBumps()
 					local closing = (va - vb):Dot(normal)
 					local key = a.player.UserId < b.player.UserId and (a.player.UserId .. ":" .. b.player.UserId)
 						or (b.player.UserId .. ":" .. a.player.UserId)
-					if closing >= cfg.MinClosingSpeed and (bumpCooldowns[key] or 0) <= now then
+					if closing >= cfg.MinClosingSpeed * 0.9 and (bumpCooldowns[key] or 0) <= now then
 						bumpCooldowns[key] = now + cfg.PairCooldown
-						-- Celui qui arrive le moins vite dans le choc tombe
-						local aSpeed = va:Dot(normal)
-						local bSpeed = -vb:Dot(normal)
+						-- Celui qui arrive le moins fort (vitesse × équilibre) tombe
+						local aScore = va:Dot(normal) * attr(a.player, "Balance", 0.85, 1.2)
+						local bScore = -vb:Dot(normal) * attr(b.player, "Balance", 0.85, 1.2)
 						local victim, push
-						if aSpeed >= bSpeed then
+						if aScore >= bScore then
 							victim, push = b, normal
 						else
 							victim, push = a, -normal
 						end
-						deps.RagdollManager.ragdoll(
-							victim.player,
-							push * closing * cfg.Knock + Vector3.new(0, cfg.Lift, 0),
-							nil,
-							cfg.Duration,
-							"Bump"
-						)
+						-- Un joueur très stable demande un choc plus violent pour tomber
+						local threshold = cfg.MinClosingSpeed * attr(victim.player, "Balance", 0.9, 1.2)
+						if closing >= threshold then
+							deps.RagdollManager.ragdoll(
+								victim.player,
+								push * closing * cfg.Knock + Vector3.new(0, cfg.Lift, 0),
+								nil,
+								cfg.Duration * attr(victim.player, "Balance", 1.15, 0.8),
+								"Bump"
+							)
+						end
 					end
 				end
 			end

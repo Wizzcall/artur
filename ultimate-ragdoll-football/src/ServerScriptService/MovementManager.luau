@@ -1,6 +1,7 @@
 --[[
 	MovementManager (ModuleScript) — ServerScriptService/MovementManager
 	Vitesse, sprint et endurance calculés par le serveur.
+	Attributs utilisés : Vitesse, Accélération (montée progressive au sprint), Détente (saut), Endurance.
 	Le client demande seulement "je veux sprinter / je ne veux plus".
 	L'endurance est répliquée via l'attribut "Stamina" du joueur (lu par le HUD).
 ]]
@@ -13,14 +14,18 @@ local Config = require(ReplicatedStorage.Modules.Config)
 local MovementManager = {}
 
 local TICK = 0.1
-local Security
+local Security, PlayerAttributes
 local frozen = false
 local states = {} -- [player] = { stamina, wantsSprint, exhausted, lastSprintTime }
 
-local function applyToHumanoid(humanoid, walkSpeed)
+local function jumpPowerFor(player)
+	return Config.Movement.JumpPower * PlayerAttributes.scale(player, "Jump", 0.92, 1.1)
+end
+
+local function applyToHumanoid(humanoid, walkSpeed, jumpPower)
 	humanoid.UseJumpPower = true
 	humanoid.WalkSpeed = walkSpeed
-	humanoid.JumpPower = frozen and 0 or Config.Movement.JumpPower
+	humanoid.JumpPower = frozen and 0 or jumpPower
 end
 
 local function setupPlayer(player)
@@ -30,6 +35,7 @@ local function setupPlayer(player)
 		wantsSprint = false,
 		exhausted = false,
 		lastSprintTime = 0,
+		currentSpeed = cfg.WalkSpeed,
 	}
 	player:SetAttribute("Stamina", cfg.MaxStamina)
 	player:SetAttribute("Sprinting", false)
@@ -37,7 +43,7 @@ local function setupPlayer(player)
 	player.CharacterAdded:Connect(function(character)
 		local humanoid = character:WaitForChild("Humanoid", 10)
 		if humanoid then
-			applyToHumanoid(humanoid, frozen and 0 or cfg.WalkSpeed)
+			applyToHumanoid(humanoid, frozen and 0 or cfg.WalkSpeed, jumpPowerFor(player))
 		end
 	end)
 end
@@ -55,20 +61,37 @@ local function update()
 			end
 			local sprinting = not frozen and state.wantsSprint and not state.exhausted and moving
 
+			-- Effets des attributs
+			local walkSpeed = cfg.WalkSpeed * PlayerAttributes.scale(player, "Speed", 0.94, 1.06)
+			local sprintSpeed = cfg.SprintSpeed * PlayerAttributes.scale(player, "Speed", 0.93, 1.07)
+			local acceleration = PlayerAttributes.scale(player, "Acceleration", 15, 60) -- studs/s gagnés par seconde
+			local drain = cfg.SprintDrain * PlayerAttributes.scale(player, "Stamina", 1.18, 0.84)
+			local regen = cfg.StaminaRegen * PlayerAttributes.scale(player, "Stamina", 0.85, 1.18)
+			local jumpPower = jumpPowerFor(player)
+
 			if sprinting then
-				state.stamina = math.max(0, state.stamina - cfg.SprintDrain * TICK)
+				state.stamina = math.max(0, state.stamina - drain * TICK)
 				state.lastSprintTime = now
 				if state.stamina <= 0 then
 					state.exhausted = true
 					sprinting = false
 				end
 			elseif now - state.lastSprintTime >= cfg.RegenDelay then
-				state.stamina = math.min(cfg.MaxStamina, state.stamina + cfg.StaminaRegen * TICK)
+				state.stamina = math.min(cfg.MaxStamina, state.stamina + regen * TICK)
 			end
 
-			local speed = frozen and 0 or (sprinting and cfg.SprintSpeed or cfg.WalkSpeed)
-			if humanoid.WalkSpeed ~= speed then
-				applyToHumanoid(humanoid, speed)
+			-- Accélération : la vitesse de sprint est atteinte progressivement
+			if sprinting then
+				state.currentSpeed =
+					math.min(sprintSpeed, math.max(state.currentSpeed, walkSpeed) + acceleration * TICK)
+			else
+				state.currentSpeed = walkSpeed
+			end
+
+			local speed = frozen and 0 or state.currentSpeed
+			local expectedJump = frozen and 0 or jumpPower
+			if math.abs(humanoid.WalkSpeed - speed) > 0.05 or math.abs(humanoid.JumpPower - expectedJump) > 0.05 then
+				applyToHumanoid(humanoid, speed, jumpPower)
 			end
 
 			-- Valeur entière : limite le trafic réseau
@@ -83,8 +106,9 @@ local function update()
 	end
 end
 
-function MovementManager.init(remotes, security)
+function MovementManager.init(remotes, security, playerAttributes)
 	Security = security
+	PlayerAttributes = playerAttributes
 
 	remotes.SetSprint.OnServerEvent:Connect(function(player, wantsSprint)
 		if not Security.allow(player, "SetSprint", 8, 10) then
@@ -119,10 +143,11 @@ end
 -- Bloque / débloque tous les joueurs (coup d'envoi)
 function MovementManager.setFrozen(value)
 	frozen = value
-	for player in states do
+	for player, state in states do
 		local _, humanoid = Security.getAliveCharacter(player)
 		if humanoid then
-			applyToHumanoid(humanoid, frozen and 0 or Config.Movement.WalkSpeed)
+			state.currentSpeed = Config.Movement.WalkSpeed
+			applyToHumanoid(humanoid, frozen and 0 or Config.Movement.WalkSpeed, jumpPowerFor(player))
 		end
 	end
 end

@@ -5,7 +5,7 @@ Ce dossier contient :
 | Élément | Rôle |
 |---|---|
 | `UltimateRagdollFootball.rbxlx` | **Le jeu complet**, prêt à ouvrir dans Roblox Studio |
-| `Scripts/` | Les 16 scripts rangés comme dans l'Explorer de Studio (méthode manuelle / secours) |
+| `Scripts/` | Les 20 scripts rangés comme dans l'Explorer de Studio (méthode manuelle / secours) |
 | `INSTALLATION.md` | Ce guide |
 
 ---
@@ -19,13 +19,19 @@ Ce dossier contient :
 5. L'espace 3D est vide : **c'est normal**. Le stade est construit automatiquement quand le jeu démarre.
 6. Vérifier que la fenêtre **Output** est visible : onglet **Affichage (View) → Output**.
 7. Cliquer sur **▶ Play** (`F5`).
-   - Dans *Output* doit apparaître : `[URF] Serveur prêt — Ultimate Ragdoll Football V2 (ragdoll)`
+   - Dans *Output* doit apparaître : `[URF] Serveur prêt — Ultimate Ragdoll Football V3 (statistiques)`
    - Le stade, le ballon et le tableau des scores apparaissent.
+   - Un avertissement jaune `[DataManager] Sauvegarde désactivée` est **normal** tant que l'étape 10 n'est pas faite.
 8. Arrêter le test (bouton **Stop** ■), puis enregistrer **sur Roblox** :
    **Fichier → Publier sur Roblox sous…** (*File → Publish to Roblox As…*) → *Créer une nouvelle expérience*,
    nom : `Ultimate Ragdoll Football` → **Créer**.
 9. Indispensable avant d'inviter d'autres joueurs : ouvrir `ReplicatedStorage → Modules → Config`
    et remplacer `MinPlayers = 1` par `MinPlayers = 2`, puis republier (`Alt + P`).
+10. **Activer la sauvegarde (DataStore)** — uniquement possible une fois le jeu publié (étape 8) :
+    **Accueil (Home) → Paramètres du jeu (Game Settings) → Sécurité (Security)** →
+    activer **« Enable Studio Access to API Services »** → **Enregistrer**.
+    Sans ça, le jeu fonctionne mais en **mode invité** : rien n'est sauvegardé (la fiche l'indique en orange).
+    Sur les vrais serveurs Roblox (jeu publié), la sauvegarde marche toujours, quel que soit ce réglage.
 
 > Si Studio affiche un avertissement en ouvrant le fichier, choisir *Ouvrir quand même* : le fichier ne contient que des scripts et aucun modèle externe.
 
@@ -41,14 +47,17 @@ Ce dossier contient :
 ReplicatedStorage
  └─ Modules (Folder)
      ├─ Config (ModuleScript)
-     └─ Remotes (ModuleScript)
+     ├─ Remotes (ModuleScript)
+     └─ StatsDefinitions (ModuleScript)
 ServerScriptService
  ├─ Main (Script)
  ├─ ActionManager (ModuleScript)
  ├─ BallManager (ModuleScript)
+ ├─ DataManager (ModuleScript)
  ├─ FieldBuilder (ModuleScript)
  ├─ MatchManager (ModuleScript)
  ├─ MovementManager (ModuleScript)
+ ├─ PlayerAttributes (ModuleScript)
  ├─ PlayerStats (ModuleScript)
  ├─ RagdollManager (ModuleScript)
  ├─ SecurityManager (ModuleScript)
@@ -59,12 +68,14 @@ StarterPlayer
      ├─ Controls (LocalScript)
      └─ RagdollClient (LocalScript)
 StarterGui
- └─ MatchHUD (ScreenGui)
-     └─ HUD (LocalScript)
+ ├─ MatchHUD (ScreenGui)
+ │   └─ HUD (LocalScript)
+ └─ StatisticsUI (ScreenGui)
+     └─ StatsPanel (LocalScript)
 ```
 
 3. Pour chaque script : double-clic → tout sélectionner (`Ctrl + A`) → coller le contenu du fichier `.lua` correspondant.
-4. Sélectionner **MatchHUD** (ScreenGui) → fenêtre *Properties* : `ResetOnSpawn` = **décoché**, `IgnoreGuiInset` = **coché**.
+4. Sélectionner **MatchHUD** puis **StatisticsUI** (ScreenGui) → fenêtre *Properties* : `ResetOnSpawn` = **décoché**, `IgnoreGuiInset` = **coché** (et `DisplayOrder` = 5 pour StatisticsUI).
 5. Sélectionner **Lighting** → `Technology` = **Future**.
 6. Sélectionner **StarterPlayer** → `EnableMouseLockOption` = **décoché**.
 7. Lancer **▶ Play**.
@@ -88,6 +99,7 @@ Les erreurs les plus fréquentes en méthode manuelle :
 | **Ragdoll / se relever** | **R** | Croix bas | — |
 | **Célébration** (hors temps de jeu) | **C** (4 au choix, appuyer pour changer) | Croix haut | FÊTE |
 | Tête / reprise de volée | automatique : tirer quand le ballon est en l'air | | |
+| **Profil / stats / attributs** | **P** ou bouton PROFIL | Select | bouton PROFIL |
 | Masquer l'aide des touches | H | | |
 
 ---
@@ -120,6 +132,22 @@ Les erreurs les plus fréquentes en méthode manuelle :
 | 5 | Joueur 2 dans son but, joueur 1 tire, joueur 2 plonge (Q) | Ballon dévié, « ARRÊT — Nom », Arrêts +1 |
 | 6 | Fenêtre *Server* → `Workspace > Football > Ball` | Le ballon n'appartient jamais à un client |
 
+### Test des statistiques et de la sauvegarde (étape 3)
+| # | Action | Résultat attendu |
+|---|---|---|
+| 1 | P (ou bouton PROFIL) | Fiche : niveau 1, 0 XP, profil Équilibré, stats à 0 |
+| 2 | Onglet ATTRIBUTS → cliquer « Sprinteur » → ENREGISTRER (pendant l'échauffement ou un but) | « Profil « Sprinteur » enregistré » en vert |
+| 3 | Pendant le jeu : ENREGISTRER | Refusé : « Modifiable hors match » |
+| 4 | Retirer 5 points à un attribut puis +5 ailleurs | Points restants corrects, profil « Personnalisé » |
+| 5 | Courir en sprint avec Sprinteur puis avec Gardien | Le Sprinteur est nettement plus rapide et accélère plus vite |
+| 6 | Mettre `Match.Duration = 30`, jouer un match complet en marquant | Carte de fin : résultat, note /10, +XP ; la fiche se met à jour |
+| 7 | Onglet HISTORIQUE | Le match apparaît avec score, buts, note |
+| 8 | Avec la sauvegarde activée (étape 10) : Stop, puis Play | Niveau, XP, stats et attributs **conservés** |
+| 9 | Sans la sauvegarde activée | Fiche en orange « Sauvegarde désactivée », le jeu fonctionne quand même |
+
+Dans Studio, un match à une seule équipe compte (pour pouvoir tester seul).
+**Sur les serveurs publiés, un match ne compte que s'il y a au moins un joueur dans chaque équipe** (anti-farm).
+
 **En cas de problème : copier les lignes rouges de la fenêtre Output et me les envoyer.**
 
 ---
@@ -135,3 +163,7 @@ Les erreurs les plus fréquentes en méthode manuelle :
 | Désactiver le ballon qui renverse | `Actions.BallKnock.MinSpeed = 999` |
 | Des têtes plus puissantes | `Kick.Header.SpeedFactor` ↑ |
 | Des sons | `Sounds.Kick / Goal / Whistle = "rbxassetid://..."` (sons libres de droits de la Creator Store) |
+| Plus ou moins d'XP | `Progression.XP` |
+| Changer le calcul de la note | `Progression.Rating` |
+| Repartir de zéro pour tous les joueurs | changer `Data.StoreName` (ex. `URF_PlayerData_v2`) — irréversible |
+| Modifier les profils types / le budget | `StatsDefinitions` (garder la même somme pour chaque profil) |

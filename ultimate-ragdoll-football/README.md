@@ -1,10 +1,12 @@
-# ULTIMATE RAGDOLL FOOTBALL — V2 (ragdoll)
+# ULTIMATE RAGDOLL FOOTBALL — V3 (statistiques)
 
 Jeu de football multijoueur Roblox (Luau).
 - **Étape 1** : terrain, deux équipes, ballon physique, sprint/endurance, tir chargé, passe assistée,
   buts, chrono, tableau des scores, HUD PC / mobile / manette.
 - **Étape 2** : ragdoll physique (R15 et R6), tacles glissés, plongeons et arrêts, chocs entre joueurs,
   ballon qui renverse, têtes, reprises de volée, célébrations physiques.
+- **Étape 3** : 10 attributs à répartir (budget commun), fiche joueur complète, note de match /10,
+  XP et 100 niveaux, homme du match, historique, sauvegarde DataStore avec verrou de session.
 
 > **Pour installer le jeu dans Studio : `dist/UltimateRagdollFootball.zip`** → voir `INSTALLATION.md`.
 > Le fichier `UltimateRagdollFootball.rbxlx` s'ouvre directement avec *Fichier → Ouvrir depuis un fichier*.
@@ -38,6 +40,11 @@ Créer exactement cette arborescence dans Studio (le nom des objets compte) :
 | `ServerScriptService/BallManager` | ModuleScript | `src/ServerScriptService/BallManager.luau` |
 | `ServerScriptService/MatchManager` | ModuleScript | `src/ServerScriptService/MatchManager.luau` |
 | `ServerScriptService/RagdollManager` | ModuleScript | `src/ServerScriptService/RagdollManager.luau` |
+| `ServerScriptService/DataManager` | ModuleScript | `src/ServerScriptService/DataManager.luau` |
+| `ServerScriptService/PlayerAttributes` | ModuleScript | `src/ServerScriptService/PlayerAttributes.luau` |
+| `ReplicatedStorage/Modules/StatsDefinitions` | ModuleScript | `src/ReplicatedStorage/Modules/StatsDefinitions.luau` |
+| `StarterGui/StatisticsUI` | **ScreenGui** — `ResetOnSpawn = false`, `IgnoreGuiInset = true`, `DisplayOrder = 5` | — |
+| `StarterGui/StatisticsUI/StatsPanel` | **LocalScript** | `src/StarterGui/StatisticsUI/StatsPanel.client.luau` |
 | `ServerScriptService/ActionManager` | ModuleScript | `src/ServerScriptService/ActionManager.luau` |
 | `StarterPlayer/StarterPlayerScripts/Controls` | **LocalScript** | `src/StarterPlayer/StarterPlayerScripts/Controls.client.luau` |
 | `StarterPlayer/StarterPlayerScripts/BallFX` | **LocalScript** | `src/StarterPlayer/StarterPlayerScripts/BallFX.client.luau` |
@@ -58,7 +65,7 @@ Créer exactement cette arborescence dans Studio (le nom des objets compte) :
 | `Workspace/MatchZones` | `GoalZone_PositiveX/NegativeX` (+ confettis) | FieldBuilder |
 | `Workspace/SpawnPoints` | SpawnLocations AZUR / VOLCAN | FieldBuilder |
 | `Workspace/Football/Ball` | ballon (propriété réseau serveur) | BallManager |
-| `ReplicatedStorage/RemoteEvents` | `KickBall`, `SetSprint`, `BodyAction`, `MatchNotify` | Remotes |
+| `ReplicatedStorage/RemoteEvents` | `KickBall`, `SetSprint`, `BodyAction`, `MatchNotify`, `ProfileRequest`, `ProfileSync`, `SaveBuild` | Remotes |
 | `ReplicatedStorage/MatchState` | attributs `State`, `TimeLeft`, `ScoreHome`, `ScoreAway`, `Message`, `KickoffTeam` | MatchManager |
 | `Teams` | AZUR (attaque → +X), VOLCAN (attaque → −X) | TeamManager |
 
@@ -85,13 +92,15 @@ Main (Script)
  ├─ Remotes            (ReplicatedStorage) crée les RemoteEvents
  ├─ FieldBuilder       → construit stade, zones de but, spawns, éclairage
  ├─ TeamManager        → équipes, répartition, contour couleur d'équipe
- ├─ PlayerStats        → leaderstats de session (Buts, Passes D., Tirs)
+ ├─ PlayerAttributes   → cache serveur des 10 attributs (lu par le gameplay)
+ ├─ DataManager        → DataStore : chargement, verrou de session, sauvegardes, mode invité
+ ├─ PlayerStats        → stats du match, note /10, XP, homme du match → profil (DataManager)
  ├─ MovementManager    → vitesse / sprint / endurance (Security)
  ├─ RagdollManager     → Motor6D ↔ BallSocketConstraint, colliders, propriété réseau serveur
  ├─ BallManager        → ballon, dribble, tirs, passes, têtes, volées (Security, TeamManager, Ragdoll)
  ├─ MatchManager       → machine à états du match (tous les modules ci-dessus)
  └─ ActionManager      → tacles, plongeons/arrêts, chocs, célébrations (lit MatchState)
-Clients : Controls (entrées) · RagdollClient (état Humanoid + caméra) · BallFX (ombre + traînée) · HUD
+Clients : Controls (entrées) · RagdollClient (état Humanoid + caméra) · BallFX (ombre + traînée) · HUD · StatsPanel (profil)
 ```
 
 Machine à états : `Waiting → Kickoff → Playing → (Goal → Kickoff → Playing)* → FullTime → Waiting`.
@@ -118,6 +127,38 @@ Machine à états : `Waiting → Kickoff → Playing → (Goal → Kickoff → P
 
 Les coéquipiers ne peuvent pas se renverser entre eux (tacles et chocs), pour éviter le sabotage.
 
+## 5 bis. Statistiques et sauvegarde (étape 3)
+
+**Attributs** (40 à 99, **700 points pour tout le monde**) — effet réel en jeu, calculé par le serveur :
+
+| Attribut | Effet (40 → 99) |
+|---|---|
+| Vitesse | marche ×0,94 → ×1,06 ; sprint ×0,93 → ×1,07 |
+| Accélération | montée au sprint 15 → 60 studs/s² |
+| Puissance | vitesse max de tir ×0,92 → ×1,08 |
+| Précision | déviation du tir 5,5° → 0,6° (plus forte à pleine puissance) |
+| Contrôle | dribble plus collant, rayon ±8 %, passes déviées 3,5° → 0,3° |
+| Équilibre | seuil de chute (chocs, ballons) ×0,9 → ×1,2/1,25, durée au sol ×1,15 → ×0,8 |
+| Détente | saut ×0,92 → ×1,1, têtes ×0,9 → ×1,12 |
+| Endurance | consommation du sprint ×1,18 → ×0,84, récupération ×0,85 → ×1,18 |
+| Défense | portée du tacle ×0,88 → ×1,14, coût du tacle ×1,15 → ×0,8 |
+| Réflexes | plongeon plus rapide (×0,9 → ×1,12), portée d'arrêt ×0,85 → ×1,18, récupération plus courte |
+
+Écarts volontairement modérés : un profil spécialisé change le style de jeu, il ne rend pas un joueur intouchable.
+Les niveaux n'augmentent **pas** les attributs : la progression reste cosmétique (exigence d'équilibre compétitif).
+
+**Fiche joueur** : niveau, XP, matchs, victoires, nuls, défaites, % victoires, note moyenne, meilleure note,
+hommes du match, buts, passes D., arrêts, tacles, tirs, CSC, 10 derniers matchs.
+
+**Note de match** (3 à 10) : 6 + 1 par but + 0,7 par passe D. + 0,5 par arrêt + 0,25 par tacle + 0,05 par tir
+− 0,8 par CSC + 0,6 victoire / + 0,1 nul / − 0,4 défaite.
+**XP** : 50 par match + 60 victoire / 25 nul + 25 par but, 15 par passe D., 12 par arrêt, 6 par tacle,
++ 20 par point de note au-dessus de 6, + 30 homme du match (max 450 par match).
+**Courbe** : niveau 10 ≈ 10 matchs, niveau 50 ≈ 300 matchs, niveau 100 ≈ 1 100 à 1 900 matchs.
+
+**Sauvegarde** : `UpdateAsync` uniquement, verrou de session (JobId), sauvegarde toutes les 2 min, à la déconnexion
+et à la fermeture du serveur, champs manquants ajoutés automatiquement, mode invité si DataStore indisponible.
+
 ## 6. Sécurité (serveur autoritaire)
 - Ballon **toujours** possédé par le serveur (`SetNetworkOwner(nil)`) : un client ne peut pas le déplacer.
 - `KickBall` : limite de débit (token bucket), contrôle des types / NaN / infini, cooldown,
@@ -125,6 +166,9 @@ Les coéquipiers ne peuvent pas se renverser entre eux (tacles et chocs), pour �
   La trajectoire finale est **calculée par le serveur** ; le client n'envoie qu'une direction et une puissance.
 - `BodyAction` : liste blanche d'actions, état du match vérifié, cooldown et coût d'endurance serveur,
   impossible de tacler pendant un ragdoll ou pendant le coup d'envoi ; la direction du tacle vient du serveur.
+- `SaveBuild` : revalidation complète (10 attributs exacts, entiers 40-99, total ≤ 700), refusé pendant le jeu,
+  cooldown ; le nom d'un profil type n'est accepté que si les valeurs correspondent.
+- XP, niveaux, notes, résultats : calculés uniquement par le serveur ; anti-farm (2 équipes requises hors Studio).
 - `SetSprint` : booléen uniquement ; l'endurance est calculée et décomptée côté serveur.
 - Buts, scores, chrono, buteur/passeur, stats : exclusivement serveur.
 - Données malformées répétées → expulsion (25 infractions). Les échecs de distance (lag) ne sont jamais sanctionnés.
@@ -172,7 +216,7 @@ Rappel des points de l'étape 1 :
 ## 10. Feuille de route
 1. ✅ **V1 jouable** (ce dossier)
 2. ✅ Ragdoll activable + tacles, plongeons, collisions joueur ↔ joueur, têtes et reprises de volée, célébrations
-3. Statistiques (10 attributs) + fiche joueur + **DataManager** (DataStoreService, sessions verrouillées, retries)
+3. ✅ Statistiques (10 attributs) + fiche joueur + **DataManager** (DataStoreService, sessions verrouillées, retries)
 4. Matchmaking et modes : 1v1, 2v2, 4v4, 5v5, Penalty, Entraînement, Free Play, Ranked, Pro League
 5. Progression : XP, 100 niveaux, rangs, saisons, classements mondial / amis (OrderedDataStore)
 6. Menu principal, inventaire, personnalisation, boutique (cosmétique uniquement)

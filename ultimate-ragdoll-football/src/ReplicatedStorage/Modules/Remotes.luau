@@ -13,6 +13,9 @@ local NAMES = {
 	"SetSprint", -- client → serveur : (wantsSprint: boolean)
 	"BodyAction", -- client → serveur : (action: "Tackle" | "Dive" | "Ragdoll" | "Celebrate", aim: Vector3, extra: string?)
 	"MatchNotify", -- serveur → clients : (eventName: string, payload: table)
+	"ProfileRequest", -- client → serveur : () demande sa fiche
+	"ProfileSync", -- serveur → client : (snapshot: table) fiche complète à jour
+	"SaveBuild", -- client → serveur : (attributes: table, buildName: string)
 }
 
 local Remotes = {}

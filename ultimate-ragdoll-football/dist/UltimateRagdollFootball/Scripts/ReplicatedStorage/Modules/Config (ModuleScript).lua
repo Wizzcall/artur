@@ -196,6 +196,47 @@ Config.Actions = {
 	},
 }
 
+-- Sauvegarde DataStore
+Config.Data = {
+	StoreName = "URF_PlayerData_v1", -- changer le suffixe = repartir de zéro (ne jamais réutiliser un ancien nom)
+	AutosaveInterval = 120, -- secondes
+	LockTimeout = 900, -- un verrou de session plus vieux que ça est considéré comme abandonné (crash serveur)
+	LoadAttempts = 5,
+	HistorySize = 10, -- derniers matchs conservés
+}
+
+-- Note de match et XP (calculées par le serveur en fin de match)
+Config.Progression = {
+	MinPlayedFraction = 0.3, -- part minimale du match jouée pour qu'il compte
+	Rating = {
+		Base = 6.0,
+		Goal = 1.0,
+		Assist = 0.7,
+		Save = 0.5,
+		Tackle = 0.25,
+		Shot = 0.05,
+		OwnGoal = -0.8,
+		Win = 0.6,
+		Draw = 0.1,
+		Loss = -0.4,
+		Min = 3.0,
+		Max = 10.0,
+	},
+	XP = {
+		MatchPlayed = 50,
+		Win = 60,
+		Draw = 25,
+		Goal = 25,
+		Assist = 15,
+		Save = 12,
+		Tackle = 6,
+		RatingBonusPerPoint = 20, -- par point de note au-dessus de 6
+		ManOfTheMatch = 30,
+		MaxPerMatch = 450,
+	},
+	BuildChangeCooldown = 3,
+}
+
 -- Identifiants audio (rbxassetid://...) à renseigner avec des sons libres de droits
 -- de la Creator Store. Laisser vide = pas de son (aucune erreur).
 Config.Sounds = {

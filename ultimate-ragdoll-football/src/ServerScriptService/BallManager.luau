@@ -18,7 +18,7 @@ local Config = require(ReplicatedStorage.Modules.Config)
 
 local BallManager = {}
 
-local Security, TeamManager, RagdollManager, Remotes
+local Security, TeamManager, RagdollManager, Remotes, PlayerAttributes
 local ball
 local groundY = 0
 local spawnPosition = Vector3.zero
@@ -36,6 +36,12 @@ local lastKick = { player = nil, time = 0 } -- dernier tireur (immunité au "bal
 
 local function flat(v)
 	return Vector3.new(v.X, 0, v.Z)
+end
+
+-- Tourne une direction horizontale d'un angle aléatoire (imprécision)
+local function deviate(direction, maxDegrees)
+	local angle = math.rad((math.random() * 2 - 1) * maxDegrees)
+	return CFrame.Angles(0, angle, 0):VectorToWorldSpace(direction)
 end
 
 local function lerp(a, b, t)
@@ -138,9 +144,12 @@ local function createBall()
 		local knock = Config.Actions.BallKnock
 		local velocity = part.AssemblyLinearVelocity
 		local justKickedIt = lastKick.player == player and os.clock() - lastKick.time < 0.5
-		if velocity.Magnitude >= knock.MinSpeed and not justKickedIt and not RagdollManager.isRagdolled(player) then
+		-- Équilibre : il faut une frappe plus forte pour renverser, et on se relève plus vite
+		local threshold = knock.MinSpeed * PlayerAttributes.scale(player, "Balance", 0.9, 1.25)
+		if velocity.Magnitude >= threshold and not justKickedIt and not RagdollManager.isRagdolled(player) then
 			local push = velocity.Unit * knock.Knock + Vector3.new(0, knock.Lift, 0)
-			RagdollManager.ragdoll(player, push, nil, knock.Duration, "Ball")
+			local duration = knock.Duration * PlayerAttributes.scale(player, "Balance", 1.15, 0.8)
+			RagdollManager.ragdoll(player, push, nil, duration, "Ball")
 		end
 	end)
 
@@ -227,8 +236,12 @@ local function onKickRequest(player, kind, power, aim)
 	local velocity
 	if kind == "Shot" then
 		local cfg = Config.Kick.Shot
-		local speed = lerp(cfg.MinSpeed, cfg.MaxSpeed, power)
+		-- Puissance : vitesse max ; Précision : déviation (plus forte quand on frappe fort)
+		local speed = lerp(cfg.MinSpeed, cfg.MaxSpeed, power) * PlayerAttributes.scale(player, "Power", 0.92, 1.08)
 		local lift = lerp(cfg.MinLift, cfg.MaxLift, power) + math.max(pitch, 0) * cfg.PitchLift
+		local spread = PlayerAttributes.scale(player, "Accuracy", 5.5, 0.6) * (0.35 + 0.65 * power)
+		direction = deviate(direction, spread)
+		lift += (math.random() * 2 - 1) * PlayerAttributes.scale(player, "Accuracy", 5, 0.5) * power
 		velocity = direction * speed + Vector3.new(0, lift, 0)
 	else
 		local cfg = Config.Kick.Pass
@@ -242,6 +255,8 @@ local function onKickRequest(player, kind, power, aim)
 				speed = math.clamp(toTarget.Magnitude * cfg.DistanceFactor + 20, cfg.MinSpeed, cfg.MaxSpeed)
 			end
 		end
+		-- Contrôle : passes plus justes
+		direction = deviate(direction, PlayerAttributes.scale(player, "Control", 3.5, 0.3))
 		velocity = direction * speed + Vector3.new(0, cfg.Lift + math.max(pitch, 0) * cfg.PitchLift, 0)
 	end
 
@@ -250,7 +265,8 @@ local function onKickRequest(player, kind, power, aim)
 	local heightAboveGround = ball.Position.Y - groundY
 	if offset.Y >= Config.Kick.Header.MinOffset then
 		local cfg = Config.Kick.Header
-		local horizontal = flat(velocity) * cfg.SpeedFactor
+		-- Détente : têtes plus puissantes
+		local horizontal = flat(velocity) * cfg.SpeedFactor * PlayerAttributes.scale(player, "Jump", 0.9, 1.12)
 		velocity = horizontal + Vector3.new(0, cfg.Lift + math.max(pitch, 0) * cfg.PitchLift, 0)
 		touchKind = "Header"
 	elseif heightAboveGround >= Config.Kick.Volley.MinHeight and kind == "Shot" then
@@ -273,7 +289,7 @@ local function onKickRequest(player, kind, power, aim)
 	end
 
 	for _, callback in kickedCallbacks do
-		task.spawn(callback, player, touchKind, power)
+		task.spawn(callback, player, touchKind, power, kind)
 	end
 end
 
@@ -293,8 +309,11 @@ local function updateDribble(now, ballPos, ballVel)
 				local flatOffset = flat(offset)
 				local playerVel = flat(root.AssemblyLinearVelocity)
 				local speed = playerVel.Magnitude
+				-- Contrôle : ballon plus "collant" et capté de plus loin
+				local radius = cfg.Radius * PlayerAttributes.scale(player, "Control", 0.92, 1.08)
+				local blend = PlayerAttributes.scale(player, "Control", cfg.Blend - 0.13, cfg.Blend + 0.11)
 				if
-					flatOffset.Magnitude <= cfg.Radius
+					flatOffset.Magnitude <= radius
 					and offset.Y > -5
 					and offset.Y < 1
 					and speed >= cfg.MinPlayerSpeed
@@ -306,7 +325,7 @@ local function updateDribble(now, ballPos, ballVel)
 						local targetPoint = flat(root.Position) + moveDir * cfg.Lead
 						local steer = (targetPoint - flat(ballPos)) * cfg.Steer
 						local desired = moveDir * speed * cfg.SpeedMultiplier + steer
-						local newFlat = flat(ballVel):Lerp(desired, cfg.Blend)
+						local newFlat = flat(ballVel):Lerp(desired, blend)
 						ballVel = Vector3.new(newFlat.X, ballVel.Y, newFlat.Z)
 						nextDribbleAt[player] = now + cfg.Interval
 						registerTouch(player, "Dribble")
@@ -319,11 +338,12 @@ local function updateDribble(now, ballPos, ballVel)
 	return ballVel
 end
 
-function BallManager.init(fieldInfo, remotes, security, teamManager, ragdollManager)
+function BallManager.init(fieldInfo, remotes, security, teamManager, ragdollManager, playerAttributes)
 	Security = security
 	TeamManager = teamManager
 	RagdollManager = ragdollManager
 	Remotes = remotes
+	PlayerAttributes = playerAttributes
 	groundY = fieldInfo.GroundY
 	spawnPosition = fieldInfo.BallSpawn
 	ball = createBall()

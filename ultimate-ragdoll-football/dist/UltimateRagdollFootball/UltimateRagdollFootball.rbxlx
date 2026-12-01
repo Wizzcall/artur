@@ -1,25 +1,25 @@
 <roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4">
 	<Meta name="ExplicitAutoJoints">true</Meta>
-	<Item class="Workspace" referent="RBX4F06B417B46F46F7BC0824D7ADDD68FB">
+	<Item class="Workspace" referent="RBX4F4E1CDE803F4E3E88E4C5A5EF0A5DA5">
 		<Properties>
 			<string name="Name">Workspace</string>
 		</Properties>
 	</Item>
-	<Item class="Lighting" referent="RBXAD95992C91304919981C9118E4BD4AF8">
+	<Item class="Lighting" referent="RBX34707195067F4A76897844FE14319614">
 		<Properties>
 			<string name="Name">Lighting</string>
 			<token name="Technology">4</token>
 		</Properties>
 	</Item>
-	<Item class="ReplicatedStorage" referent="RBX7D25F7DB49C244CBAB629BA124300482">
+	<Item class="ReplicatedStorage" referent="RBXC80E86B67C5F47FEB0E2CB5AD0F8C70D">
 		<Properties>
 			<string name="Name">ReplicatedStorage</string>
 		</Properties>
-		<Item class="Folder" referent="RBXFFC983CB400D40A4B5431901D386F57B">
+		<Item class="Folder" referent="RBXE534FE6CAA7044A1BC5F308094577D78">
 			<Properties>
 				<string name="Name">Modules</string>
 			</Properties>
-			<Item class="ModuleScript" referent="RBXB2785B531DE641AAAC63ABB82FFE73DA">
+			<Item class="ModuleScript" referent="RBXE68312CE4BFF44B997A4F29C8507592B">
 				<Properties>
 					<string name="Name">Config</string>
 					<ProtectedString name="Source"><![CDATA[--[[
@@ -220,6 +220,47 @@ Config.Actions = {
 	},
 }
 
+-- Sauvegarde DataStore
+Config.Data = {
+	StoreName = "URF_PlayerData_v1", -- changer le suffixe = repartir de zéro (ne jamais réutiliser un ancien nom)
+	AutosaveInterval = 120, -- secondes
+	LockTimeout = 900, -- un verrou de session plus vieux que ça est considéré comme abandonné (crash serveur)
+	LoadAttempts = 5,
+	HistorySize = 10, -- derniers matchs conservés
+}
+
+-- Note de match et XP (calculées par le serveur en fin de match)
+Config.Progression = {
+	MinPlayedFraction = 0.3, -- part minimale du match jouée pour qu'il compte
+	Rating = {
+		Base = 6.0,
+		Goal = 1.0,
+		Assist = 0.7,
+		Save = 0.5,
+		Tackle = 0.25,
+		Shot = 0.05,
+		OwnGoal = -0.8,
+		Win = 0.6,
+		Draw = 0.1,
+		Loss = -0.4,
+		Min = 3.0,
+		Max = 10.0,
+	},
+	XP = {
+		MatchPlayed = 50,
+		Win = 60,
+		Draw = 25,
+		Goal = 25,
+		Assist = 15,
+		Save = 12,
+		Tackle = 6,
+		RatingBonusPerPoint = 20, -- par point de note au-dessus de 6
+		ManOfTheMatch = 30,
+		MaxPerMatch = 450,
+	},
+	BuildChangeCooldown = 3,
+}
+
 -- Identifiants audio (rbxassetid://...) à renseigner avec des sons libres de droits
 -- de la Creator Store. Laisser vide = pas de son (aucune erreur).
 Config.Sounds = {
@@ -232,7 +273,7 @@ return Config
 ]]></ProtectedString>
 				</Properties>
 			</Item>
-			<Item class="ModuleScript" referent="RBX45945FC23D7149E192C866250E8D9FE4">
+			<Item class="ModuleScript" referent="RBXBFE7A76E2BC34B47994F2FE264157781">
 				<Properties>
 					<string name="Name">Remotes</string>
 					<ProtectedString name="Source"><![CDATA[--[[
@@ -250,6 +291,9 @@ local NAMES = {
 	"SetSprint", -- client → serveur : (wantsSprint: boolean)
 	"BodyAction", -- client → serveur : (action: "Tackle" | "Dive" | "Ragdoll" | "Celebrate", aim: Vector3, extra: string?)
 	"MatchNotify", -- serveur → clients : (eventName: string, payload: table)
+	"ProfileRequest", -- client → serveur : () demande sa fiche
+	"ProfileSync", -- serveur → client : (snapshot: table) fiche complète à jour
+	"SaveBuild", -- client → serveur : (attributes: table, buildName: string)
 }
 
 local Remotes = {}
@@ -281,13 +325,235 @@ return Remotes
 ]]></ProtectedString>
 				</Properties>
 			</Item>
+			<Item class="ModuleScript" referent="RBX2513C579A2CC4E36B2D5F95A938415ED">
+				<Properties>
+					<string name="Name">StatsDefinitions</string>
+					<ProtectedString name="Source"><![CDATA[--[[
+	StatsDefinitions (ModuleScript) — ReplicatedStorage/Modules/StatsDefinitions
+	Source unique de vérité pour :
+	  - les 10 attributs du joueur (nom, description, bornes)
+	  - le budget de points (identique pour tous → équilibre compétitif)
+	  - les profils prédéfinis (Buteur, Meneur, Défenseur, Gardien...)
+	  - la conversion attribut → effet en jeu (scale)
+	  - la courbe d'XP des 100 niveaux
+	Utilisé par le serveur (validation, gameplay) ET par le client (interface).
+	Le client ne décide de rien : le serveur revalide tout avec ces mêmes fonctions.
+]]
+
+local StatsDefinitions = {}
+
+StatsDefinitions.MinValue = 40
+StatsDefinitions.MaxValue = 99
+StatsDefinitions.Budget = 700 -- moyenne 70 : même total pour tout le monde
+StatsDefinitions.MaxLevel = 100
+
+-- Ordre d'affichage + effets décrits au joueur
+StatsDefinitions.Attributes = {
+	{ id = "Speed", name = "Vitesse", description = "Vitesse de course et de sprint." },
+	{ id = "Acceleration", name = "Accélération", description = "Temps pour atteindre la vitesse de sprint." },
+	{ id = "Power", name = "Puissance", description = "Force maximale des tirs." },
+	{ id = "Accuracy", name = "Précision", description = "Les tirs partent là où tu vises (moins de déviation)." },
+	{ id = "Control", name = "Contrôle", description = "Conduite de balle plus collante et passes plus justes." },
+	{
+		id = "Balance",
+		name = "Équilibre",
+		description = "Résiste aux chocs, tacles et ballons reçus ; se relève plus vite.",
+	},
+	{ id = "Jump", name = "Détente", description = "Hauteur de saut et puissance des têtes." },
+	{ id = "Stamina", name = "Endurance", description = "Le sprint vide moins la jauge, qui remonte plus vite." },
+	{ id = "Defense", name = "Défense", description = "Portée des tacles et coût en endurance réduit." },
+	{ id = "Reflexes", name = "Réflexes", description = "Plongeons plus rapides, plus longs et portée des arrêts." },
+}
+
+StatsDefinitions.ById = {}
+for _, def in StatsDefinitions.Attributes do
+	StatsDefinitions.ById[def.id] = def
+end
+
+-- Chaque profil totalise exactement 700 points
+StatsDefinitions.Presets = {
+	{
+		name = "Équilibré",
+		values = {
+			Speed = 70,
+			Acceleration = 70,
+			Power = 70,
+			Accuracy = 70,
+			Control = 70,
+			Balance = 70,
+			Jump = 70,
+			Stamina = 70,
+			Defense = 70,
+			Reflexes = 70,
+		},
+	},
+	{
+		name = "Buteur",
+		values = {
+			Speed = 80,
+			Acceleration = 78,
+			Power = 88,
+			Accuracy = 90,
+			Control = 75,
+			Balance = 62,
+			Jump = 72,
+			Stamina = 60,
+			Defense = 40,
+			Reflexes = 55,
+		},
+	},
+	{
+		name = "Meneur",
+		values = {
+			Speed = 72,
+			Acceleration = 75,
+			Power = 66,
+			Accuracy = 82,
+			Control = 92,
+			Balance = 70,
+			Jump = 55,
+			Stamina = 84,
+			Defense = 58,
+			Reflexes = 46,
+		},
+	},
+	{
+		name = "Sprinteur",
+		values = {
+			Speed = 96,
+			Acceleration = 95,
+			Power = 62,
+			Accuracy = 66,
+			Control = 78,
+			Balance = 50,
+			Jump = 60,
+			Stamina = 85,
+			Defense = 48,
+			Reflexes = 60,
+		},
+	},
+	{
+		name = "Défenseur",
+		values = {
+			Speed = 70,
+			Acceleration = 66,
+			Power = 68,
+			Accuracy = 55,
+			Control = 60,
+			Balance = 88,
+			Jump = 80,
+			Stamina = 78,
+			Defense = 95,
+			Reflexes = 40,
+		},
+	},
+	{
+		name = "Gardien",
+		values = {
+			Speed = 58,
+			Acceleration = 70,
+			Power = 70,
+			Accuracy = 52,
+			Control = 50,
+			Balance = 75,
+			Jump = 90,
+			Stamina = 55,
+			Defense = 82,
+			Reflexes = 98,
+		},
+	},
+}
+
+StatsDefinitions.PresetByName = {}
+for _, preset in StatsDefinitions.Presets do
+	StatsDefinitions.PresetByName[preset.name] = preset
+end
+
+function StatsDefinitions.defaultAttributes()
+	return table.clone(StatsDefinitions.Presets[1].values)
+end
+
+function StatsDefinitions.total(attributes)
+	local sum = 0
+	for _, def in StatsDefinitions.Attributes do
+		sum += attributes[def.id] or 0
+	end
+	return sum
+end
+
+--[[
+	Vérifie une répartition envoyée par un client.
+	Renvoie (true, copie propre) ou (false, message d'erreur).
+]]
+function StatsDefinitions.validate(attributes)
+	if typeof(attributes) ~= "table" then
+		return false, "Données invalides"
+	end
+	local clean = {}
+	local count = 0
+	for key, value in attributes do
+		if typeof(key) ~= "string" or not StatsDefinitions.ById[key] then
+			return false, "Attribut inconnu"
+		end
+		if typeof(value) ~= "number" or value ~= value or value % 1 ~= 0 then
+			return false, "Valeur invalide"
+		end
+		if value < StatsDefinitions.MinValue or value > StatsDefinitions.MaxValue then
+			return false,
+				string.format(
+					"Chaque attribut doit être entre %d et %d",
+					StatsDefinitions.MinValue,
+					StatsDefinitions.MaxValue
+				)
+		end
+		clean[key] = value
+		count += 1
+	end
+	if count ~= #StatsDefinitions.Attributes then
+		return false, "Il manque des attributs"
+	end
+	if StatsDefinitions.total(clean) > StatsDefinitions.Budget then
+		return false, string.format("Budget dépassé (%d points max)", StatsDefinitions.Budget)
+	end
+	return true, clean
+end
+
+-- 0 à l'attribut minimum, 1 au maximum
+function StatsDefinitions.ratio(attributes, id)
+	local value = attributes and attributes[id] or 70
+	return math.clamp(
+		(value - StatsDefinitions.MinValue) / (StatsDefinitions.MaxValue - StatsDefinitions.MinValue),
+		0,
+		1
+	)
+end
+
+-- Interpole un effet entre low (attribut 40) et high (attribut 99)
+function StatsDefinitions.scale(attributes, id, low, high)
+	return low + (high - low) * StatsDefinitions.ratio(attributes, id)
+end
+
+---------------------------------------------------------------- Niveaux
+
+-- XP nécessaire pour passer du niveau "level" au suivant
+function StatsDefinitions.xpToNext(level)
+	if level >= StatsDefinitions.MaxLevel then
+		return math.huge
+	end
+	return math.floor(80 + 12 * (level - 1) ^ 1.3)
+end
+
+return StatsDefinitions
+]]></ProtectedString>
+				</Properties>
+			</Item>
 		</Item>
 	</Item>
-	<Item class="ServerScriptService" referent="RBXC291A91435C74E7D850D182E40C07571">
+	<Item class="ServerScriptService" referent="RBXBC70B1DA0A9F4AF5B589CEABEAB6343D">
 		<Properties>
 			<string name="Name">ServerScriptService</string>
 		</Properties>
-		<Item class="ModuleScript" referent="RBX513CDDB4F5824A2B98991F2217F363B6">
+		<Item class="ModuleScript" referent="RBXD0A9CFD007254C82B04CC37F2D79A0F4">
 			<Properties>
 				<string name="Name">ActionManager</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -314,7 +580,12 @@ local Config = require(ReplicatedStorage.Modules.Config)
 
 local ActionManager = {}
 
-local deps -- { Remotes, Security, RagdollManager, BallManager, MovementManager, TeamManager, PlayerStats }
+local deps -- { Remotes, Security, RagdollManager, BallManager, MovementManager, TeamManager, PlayerStats, PlayerAttributes }
+
+-- Raccourci : effet d'un attribut (low à 40 points, high à 99)
+local function attr(player, id, low, high)
+	return deps.PlayerAttributes.scale(player, id, low, high)
+end
 local matchState
 
 local cooldowns = {} -- [player] = { [action] = os.clock() de fin }
@@ -403,7 +674,10 @@ end
 
 local function startTackle(player, root)
 	local cfg = Config.Actions.Tackle
-	if not deps.MovementManager.consumeStamina(player, cfg.Stamina) then
+	-- Défense : tacle moins coûteux
+	if
+		not deps.MovementManager.consumeStamina(player, math.floor(cfg.Stamina * attr(player, "Defense", 1.15, 0.8)))
+	then
 		return
 	end
 	setCooldown(player, "Tackle", cfg.Cooldown)
@@ -429,6 +703,7 @@ local function startTackle(player, root)
 			ballDone = false,
 			parts = collectParts(player.Character, LEG_PART_NAMES),
 			teamKey = deps.TeamManager.getTeamKey(player),
+			hitRadius = cfg.HitRadius * attr(player, "Defense", 0.88, 1.14),
 		}
 	end
 end
@@ -438,14 +713,16 @@ local function startDive(player, root, aim)
 	if not deps.MovementManager.consumeStamina(player, cfg.Stamina) then
 		return
 	end
-	setCooldown(player, "Dive", cfg.Cooldown)
+	-- Réflexes : plongeon plus rapide, plus long, récupération plus courte
+	setCooldown(player, "Dive", cfg.Cooldown * attr(player, "Reflexes", 1.15, 0.85))
+	local diveSpeed = cfg.Speed * attr(player, "Reflexes", 0.9, 1.12)
 
 	local direction = horizontalDirection(aim, root)
 	-- Le corps tourne sur le côté pendant le plongeon (plus spectaculaire, meilleure couverture)
 	local spin = direction:Cross(Vector3.yAxis) * -3
 	local ok = deps.RagdollManager.ragdoll(
 		player,
-		direction * cfg.Speed + Vector3.new(0, cfg.Lift, 0),
+		direction * diveSpeed + Vector3.new(0, cfg.Lift * attr(player, "Jump", 0.92, 1.08), 0),
 		spin,
 		cfg.Duration,
 		"Dive"
@@ -459,6 +736,7 @@ local function startDive(player, root, aim)
 			ballDone = false,
 			parts = collectParts(player.Character),
 			teamKey = deps.TeamManager.getTeamKey(player),
+			ballReach = cfg.BallReach * attr(player, "Reflexes", 0.85, 1.18),
 		}
 	end
 end
@@ -546,7 +824,9 @@ end
 local function knockVictim(tackler, victim, direction)
 	local cfg = Config.Actions.Tackle
 	local push = direction * cfg.VictimKnock + Vector3.new(0, cfg.VictimLift, 0)
-	if deps.RagdollManager.ragdoll(victim, push, nil, cfg.VictimDuration, "Tackled") then
+	-- Équilibre de la victime : se relève plus vite
+	local duration = cfg.VictimDuration * attr(victim, "Balance", 1.12, 0.82)
+	if deps.RagdollManager.ragdoll(victim, push, nil, duration, "Tackled") then
 		deps.PlayerStats.increment(tackler, "Tacles")
 		notifyAll("Tackle", tackler)
 	end
@@ -565,7 +845,7 @@ local function updateTackle(player, data, ball)
 			local otherTeam = deps.TeamManager.getTeamKey(other)
 			if otherTeam and otherTeam ~= data.teamKey and not deps.RagdollManager.isRagdolled(other) then
 				local _, _, otherRoot = deps.Security.getAliveCharacter(other)
-				if otherRoot and closestDistance(data.parts, otherRoot.Position) <= cfg.HitRadius then
+				if otherRoot and closestDistance(data.parts, otherRoot.Position) <= data.hitRadius then
 					data.hitVictims[other] = true
 					knockVictim(player, other, data.direction)
 				end
@@ -586,7 +866,7 @@ local function updateDive(player, data, ball)
 	end
 	local cfg = Config.Actions.Dive
 	local radius = Config.Ball.Diameter / 2
-	if closestDistance(data.parts, ball.Position) > radius + cfg.BallReach then
+	if closestDistance(data.parts, ball.Position) > radius + data.ballReach then
 		return
 	end
 	data.ballDone = true
@@ -641,24 +921,28 @@ local function updateBumps()
 					local closing = (va - vb):Dot(normal)
 					local key = a.player.UserId < b.player.UserId and (a.player.UserId .. ":" .. b.player.UserId)
 						or (b.player.UserId .. ":" .. a.player.UserId)
-					if closing >= cfg.MinClosingSpeed and (bumpCooldowns[key] or 0) <= now then
+					if closing >= cfg.MinClosingSpeed * 0.9 and (bumpCooldowns[key] or 0) <= now then
 						bumpCooldowns[key] = now + cfg.PairCooldown
-						-- Celui qui arrive le moins vite dans le choc tombe
-						local aSpeed = va:Dot(normal)
-						local bSpeed = -vb:Dot(normal)
+						-- Celui qui arrive le moins fort (vitesse × équilibre) tombe
+						local aScore = va:Dot(normal) * attr(a.player, "Balance", 0.85, 1.2)
+						local bScore = -vb:Dot(normal) * attr(b.player, "Balance", 0.85, 1.2)
 						local victim, push
-						if aSpeed >= bSpeed then
+						if aScore >= bScore then
 							victim, push = b, normal
 						else
 							victim, push = a, -normal
 						end
-						deps.RagdollManager.ragdoll(
-							victim.player,
-							push * closing * cfg.Knock + Vector3.new(0, cfg.Lift, 0),
-							nil,
-							cfg.Duration,
-							"Bump"
-						)
+						-- Un joueur très stable demande un choc plus violent pour tomber
+						local threshold = cfg.MinClosingSpeed * attr(victim.player, "Balance", 0.9, 1.2)
+						if closing >= threshold then
+							deps.RagdollManager.ragdoll(
+								victim.player,
+								push * closing * cfg.Knock + Vector3.new(0, cfg.Lift, 0),
+								nil,
+								cfg.Duration * attr(victim.player, "Balance", 1.15, 0.8),
+								"Bump"
+							)
+						end
 					end
 				end
 			end
@@ -711,7 +995,7 @@ return ActionManager
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="ModuleScript" referent="RBXCF4AD252CABC40C0B050D4B27574C251">
+		<Item class="ModuleScript" referent="RBX97681860DDF043B0A73F3E54C5842C02">
 			<Properties>
 				<string name="Name">BallManager</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -734,7 +1018,7 @@ local Config = require(ReplicatedStorage.Modules.Config)
 
 local BallManager = {}
 
-local Security, TeamManager, RagdollManager, Remotes
+local Security, TeamManager, RagdollManager, Remotes, PlayerAttributes
 local ball
 local groundY = 0
 local spawnPosition = Vector3.zero
@@ -752,6 +1036,12 @@ local lastKick = { player = nil, time = 0 } -- dernier tireur (immunité au "bal
 
 local function flat(v)
 	return Vector3.new(v.X, 0, v.Z)
+end
+
+-- Tourne une direction horizontale d'un angle aléatoire (imprécision)
+local function deviate(direction, maxDegrees)
+	local angle = math.rad((math.random() * 2 - 1) * maxDegrees)
+	return CFrame.Angles(0, angle, 0):VectorToWorldSpace(direction)
 end
 
 local function lerp(a, b, t)
@@ -854,9 +1144,12 @@ local function createBall()
 		local knock = Config.Actions.BallKnock
 		local velocity = part.AssemblyLinearVelocity
 		local justKickedIt = lastKick.player == player and os.clock() - lastKick.time < 0.5
-		if velocity.Magnitude >= knock.MinSpeed and not justKickedIt and not RagdollManager.isRagdolled(player) then
+		-- Équilibre : il faut une frappe plus forte pour renverser, et on se relève plus vite
+		local threshold = knock.MinSpeed * PlayerAttributes.scale(player, "Balance", 0.9, 1.25)
+		if velocity.Magnitude >= threshold and not justKickedIt and not RagdollManager.isRagdolled(player) then
 			local push = velocity.Unit * knock.Knock + Vector3.new(0, knock.Lift, 0)
-			RagdollManager.ragdoll(player, push, nil, knock.Duration, "Ball")
+			local duration = knock.Duration * PlayerAttributes.scale(player, "Balance", 1.15, 0.8)
+			RagdollManager.ragdoll(player, push, nil, duration, "Ball")
 		end
 	end)
 
@@ -943,8 +1236,12 @@ local function onKickRequest(player, kind, power, aim)
 	local velocity
 	if kind == "Shot" then
 		local cfg = Config.Kick.Shot
-		local speed = lerp(cfg.MinSpeed, cfg.MaxSpeed, power)
+		-- Puissance : vitesse max ; Précision : déviation (plus forte quand on frappe fort)
+		local speed = lerp(cfg.MinSpeed, cfg.MaxSpeed, power) * PlayerAttributes.scale(player, "Power", 0.92, 1.08)
 		local lift = lerp(cfg.MinLift, cfg.MaxLift, power) + math.max(pitch, 0) * cfg.PitchLift
+		local spread = PlayerAttributes.scale(player, "Accuracy", 5.5, 0.6) * (0.35 + 0.65 * power)
+		direction = deviate(direction, spread)
+		lift += (math.random() * 2 - 1) * PlayerAttributes.scale(player, "Accuracy", 5, 0.5) * power
 		velocity = direction * speed + Vector3.new(0, lift, 0)
 	else
 		local cfg = Config.Kick.Pass
@@ -958,6 +1255,8 @@ local function onKickRequest(player, kind, power, aim)
 				speed = math.clamp(toTarget.Magnitude * cfg.DistanceFactor + 20, cfg.MinSpeed, cfg.MaxSpeed)
 			end
 		end
+		-- Contrôle : passes plus justes
+		direction = deviate(direction, PlayerAttributes.scale(player, "Control", 3.5, 0.3))
 		velocity = direction * speed + Vector3.new(0, cfg.Lift + math.max(pitch, 0) * cfg.PitchLift, 0)
 	end
 
@@ -966,7 +1265,8 @@ local function onKickRequest(player, kind, power, aim)
 	local heightAboveGround = ball.Position.Y - groundY
 	if offset.Y >= Config.Kick.Header.MinOffset then
 		local cfg = Config.Kick.Header
-		local horizontal = flat(velocity) * cfg.SpeedFactor
+		-- Détente : têtes plus puissantes
+		local horizontal = flat(velocity) * cfg.SpeedFactor * PlayerAttributes.scale(player, "Jump", 0.9, 1.12)
 		velocity = horizontal + Vector3.new(0, cfg.Lift + math.max(pitch, 0) * cfg.PitchLift, 0)
 		touchKind = "Header"
 	elseif heightAboveGround >= Config.Kick.Volley.MinHeight and kind == "Shot" then
@@ -989,7 +1289,7 @@ local function onKickRequest(player, kind, power, aim)
 	end
 
 	for _, callback in kickedCallbacks do
-		task.spawn(callback, player, touchKind, power)
+		task.spawn(callback, player, touchKind, power, kind)
 	end
 end
 
@@ -1009,8 +1309,11 @@ local function updateDribble(now, ballPos, ballVel)
 				local flatOffset = flat(offset)
 				local playerVel = flat(root.AssemblyLinearVelocity)
 				local speed = playerVel.Magnitude
+				-- Contrôle : ballon plus "collant" et capté de plus loin
+				local radius = cfg.Radius * PlayerAttributes.scale(player, "Control", 0.92, 1.08)
+				local blend = PlayerAttributes.scale(player, "Control", cfg.Blend - 0.13, cfg.Blend + 0.11)
 				if
-					flatOffset.Magnitude <= cfg.Radius
+					flatOffset.Magnitude <= radius
 					and offset.Y > -5
 					and offset.Y < 1
 					and speed >= cfg.MinPlayerSpeed
@@ -1022,7 +1325,7 @@ local function updateDribble(now, ballPos, ballVel)
 						local targetPoint = flat(root.Position) + moveDir * cfg.Lead
 						local steer = (targetPoint - flat(ballPos)) * cfg.Steer
 						local desired = moveDir * speed * cfg.SpeedMultiplier + steer
-						local newFlat = flat(ballVel):Lerp(desired, cfg.Blend)
+						local newFlat = flat(ballVel):Lerp(desired, blend)
 						ballVel = Vector3.new(newFlat.X, ballVel.Y, newFlat.Z)
 						nextDribbleAt[player] = now + cfg.Interval
 						registerTouch(player, "Dribble")
@@ -1035,11 +1338,12 @@ local function updateDribble(now, ballPos, ballVel)
 	return ballVel
 end
 
-function BallManager.init(fieldInfo, remotes, security, teamManager, ragdollManager)
+function BallManager.init(fieldInfo, remotes, security, teamManager, ragdollManager, playerAttributes)
 	Security = security
 	TeamManager = teamManager
 	RagdollManager = ragdollManager
 	Remotes = remotes
+	PlayerAttributes = playerAttributes
 	groundY = fieldInfo.GroundY
 	spawnPosition = fieldInfo.BallSpawn
 	ball = createBall()
@@ -1159,7 +1463,472 @@ return BallManager
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="ModuleScript" referent="RBX0D313E333DC443659F7D982AE37BF860">
+		<Item class="ModuleScript" referent="RBX83B6A74E838A41A6B3AEBFBE0DF24A44">
+			<Properties>
+				<string name="Name">DataManager</string>
+				<ProtectedString name="Source"><![CDATA[--[[
+	DataManager (ModuleScript) — ServerScriptService/DataManager
+	Sauvegarde des profils joueurs avec DataStoreService.
+
+	Protections :
+	  - VERROU DE SESSION : le profil est "réservé" par le serveur qui l'utilise (JobId + heure).
+	    Un autre serveur qui tente de le charger attend, puis refuse : impossible de dupliquer
+	    ou d'écraser des données en changeant rapidement de serveur.
+	    Un verrou plus vieux que Config.Data.LockTimeout (crash serveur) est récupéré.
+	  - UpdateAsync partout (jamais SetAsync) : lecture + écriture atomiques.
+	  - Nouvelles tentatives avec délai croissant en cas de panne DataStore.
+	  - Sauvegarde automatique, à la déconnexion et à la fermeture du serveur (BindToClose).
+	  - Réconciliation : les champs ajoutés dans les futures versions sont créés automatiquement.
+	  - MODE INVITÉ : si le DataStore est inaccessible (Studio sans accès API, panne),
+	    le joueur joue normalement mais rien n'est sauvegardé — et rien n'est écrasé.
+
+	Le client ne peut que LIRE sa fiche (ProfileSync) et proposer une répartition d'attributs
+	(SaveBuild), revalidée ici avec StatsDefinitions.validate.
+]]
+
+local DataStoreService = game:GetService("DataStoreService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Modules.Config)
+local StatsDefinitions = require(ReplicatedStorage.Modules.StatsDefinitions)
+
+local DataManager = {}
+
+local Remotes, Security, PlayerAttributes
+local store = nil
+local storeDisabledReason = nil
+local profiles = {} -- [player] = { data, guest, loaded, dirty }
+local loadedCallbacks = {}
+local releaseCallbacks = {}
+local pendingSync = {}
+local lastBuildChange = {}
+
+local TEMPLATE = {
+	Version = 1,
+	Build = "Équilibré",
+	Attributes = StatsDefinitions.defaultAttributes(),
+	Level = 1,
+	XP = 0,
+	TotalXP = 0,
+	Stats = {
+		Matches = 0,
+		Wins = 0,
+		Losses = 0,
+		Draws = 0,
+		Goals = 0,
+		Assists = 0,
+		Saves = 0,
+		Tackles = 0,
+		Shots = 0,
+		OwnGoals = 0,
+		RatingSum = 0,
+		RatingCount = 0,
+		BestRating = 0,
+		ManOfTheMatch = 0,
+	},
+	History = {},
+	FirstJoin = 0,
+	LastJoin = 0,
+}
+
+local function deepCopy(value)
+	if typeof(value) ~= "table" then
+		return value
+	end
+	local copy = {}
+	for k, v in value do
+		copy[k] = deepCopy(v)
+	end
+	return copy
+end
+
+-- Ajoute les champs manquants sans toucher aux valeurs existantes
+local function reconcile(data, template)
+	for key, value in template do
+		if data[key] == nil then
+			data[key] = deepCopy(value)
+		elseif typeof(value) == "table" and typeof(data[key]) == "table" and key ~= "History" then
+			reconcile(data[key], value)
+		end
+	end
+	return data
+end
+
+local function keyFor(player)
+	return "Player_" .. player.UserId
+end
+
+local function isAccessError(message)
+	message = tostring(message)
+	return string.find(message, "StudioAccessToApisNotAllowed", 1, true) ~= nil
+		or string.find(message, "403", 1, true) ~= nil
+		or string.find(message, "not allowed", 1, true) ~= nil
+end
+
+local function disableStore(reason)
+	if store then
+		warn("[DataManager] Sauvegarde désactivée : " .. tostring(reason))
+	end
+	store = nil
+	storeDisabledReason = reason
+end
+
+---------------------------------------------------------------- Synchronisation client
+
+local function buildSnapshot(profile)
+	local d = profile.data
+	local toNext = StatsDefinitions.xpToNext(d.Level)
+	return {
+		Guest = profile.guest,
+		GuestReason = profile.guest
+				and (storeDisabledReason and "Sauvegarde désactivée" or "Sauvegarde indisponible")
+			or nil,
+		Build = d.Build,
+		Attributes = table.clone(d.Attributes),
+		Level = d.Level,
+		XP = d.XP,
+		XPToNext = toNext == math.huge and -1 or toNext,
+		TotalXP = d.TotalXP,
+		Stats = table.clone(d.Stats),
+		History = deepCopy(d.History),
+	}
+end
+
+function DataManager.sync(player)
+	if pendingSync[player] then
+		return
+	end
+	pendingSync[player] = true
+	task.delay(0.25, function()
+		pendingSync[player] = nil
+		local profile = profiles[player]
+		if profile and profile.loaded and player.Parent then
+			Remotes.ProfileSync:FireClient(player, buildSnapshot(profile))
+		end
+	end)
+end
+
+---------------------------------------------------------------- Chargement / sauvegarde
+
+local function loadData(player)
+	if not store then
+		return "guest", nil
+	end
+	local key = keyFor(player)
+	for attempt = 1, Config.Data.LoadAttempts do
+		local lockedBy = nil
+		local ok, result = pcall(function()
+			return store:UpdateAsync(key, function(old)
+				lockedBy = nil
+				local data = old or {}
+				local session = data.Session
+				if
+					typeof(session) == "table"
+					and session.JobId ~= game.JobId
+					and os.time() - (session.Time or 0) < Config.Data.LockTimeout
+				then
+					lockedBy = session.JobId
+					return nil -- annule l'écriture : profil utilisé ailleurs
+				end
+				data.Session = { JobId = game.JobId, Time = os.time() }
+				return data
+			end)
+		end)
+
+		if ok and not lockedBy then
+			return "ok", result
+		elseif ok then
+			warn(
+				string.format(
+					"[DataManager] Profil de %s verrouillé par un autre serveur (essai %d)",
+					player.Name,
+					attempt
+				)
+			)
+		else
+			if isAccessError(result) then
+				disableStore(result)
+				return "guest", nil
+			end
+			warn(
+				string.format(
+					"[DataManager] Échec de chargement pour %s : %s (essai %d)",
+					player.Name,
+					tostring(result),
+					attempt
+				)
+			)
+		end
+		if not player.Parent then
+			return "left", nil
+		end
+		task.wait(2 + attempt * 2)
+	end
+	return "failed", nil
+end
+
+local function saveData(player, profile, release)
+	if not store or profile.guest or not profile.loaded then
+		return true
+	end
+	local snapshot = deepCopy(profile.data)
+	snapshot.Session = nil
+	local key = keyFor(player)
+	for attempt = 1, 3 do
+		local lost = false
+		local ok, err = pcall(function()
+			store:UpdateAsync(key, function(old)
+				lost = false
+				if typeof(old) == "table" and typeof(old.Session) == "table" and old.Session.JobId ~= game.JobId then
+					lost = true -- un autre serveur a récupéré le profil : ne pas l'écraser
+					return nil
+				end
+				local new = deepCopy(snapshot)
+				new.Session = (not release) and { JobId = game.JobId, Time = os.time() } or nil
+				return new
+			end)
+		end)
+		if ok then
+			if lost then
+				warn("[DataManager] Session perdue pour " .. player.Name .. " : sauvegarde ignorée")
+			else
+				profile.dirty = false
+			end
+			return not lost
+		end
+		if isAccessError(err) then
+			disableStore(err)
+			return false
+		end
+		warn(
+			string.format(
+				"[DataManager] Échec de sauvegarde pour %s : %s (essai %d)",
+				player.Name,
+				tostring(err),
+				attempt
+			)
+		)
+		task.wait(attempt * 2)
+	end
+	return false
+end
+
+local function finishLoad(player, data, guest)
+	data = reconcile(typeof(data) == "table" and data or {}, TEMPLATE)
+	data.Session = nil
+
+	local valid, clean = StatsDefinitions.validate(data.Attributes)
+	if not valid then
+		data.Attributes = StatsDefinitions.defaultAttributes()
+		data.Build = "Équilibré"
+	else
+		data.Attributes = clean
+	end
+	local now = os.time()
+	if data.FirstJoin == 0 then
+		data.FirstJoin = now
+	end
+	data.LastJoin = now
+
+	local profile = { data = data, guest = guest, loaded = true, dirty = true }
+	profiles[player] = profile
+	PlayerAttributes.set(player, data.Attributes)
+	for _, callback in loadedCallbacks do
+		task.spawn(callback, player, data)
+	end
+	DataManager.sync(player)
+end
+
+local function onPlayerAdded(player)
+	local status, data = loadData(player)
+	if status == "left" or not player.Parent then
+		return
+	end
+	if status == "ok" then
+		finishLoad(player, data, false)
+		if not player.Parent then
+			-- Parti pendant le chargement : on libère tout de suite le verrou
+			saveData(player, profiles[player], true)
+			profiles[player] = nil
+		end
+	elseif status == "guest" or status == "failed" then
+		finishLoad(player, nil, true)
+	else
+		player:Kick("Ton profil est encore ouvert sur un autre serveur. Réessaie dans une minute.")
+	end
+end
+
+local function releasePlayer(player)
+	local profile = profiles[player]
+	if not profile or profile.releasing then
+		return
+	end
+	profile.releasing = true
+	for _, callback in releaseCallbacks do
+		local ok, err = pcall(callback, player)
+		if not ok then
+			warn("[DataManager] Callback de départ en erreur : " .. tostring(err))
+		end
+	end
+	saveData(player, profile, true)
+	profiles[player] = nil
+	pendingSync[player] = nil
+	lastBuildChange[player] = nil
+end
+
+---------------------------------------------------------------- Requêtes client
+
+local function onSaveBuild(player, attributes, buildName)
+	if not Security.allow(player, "SaveBuild", 1, 3) then
+		return
+	end
+	local function reply(ok, message)
+		Remotes.MatchNotify:FireClient(player, "BuildResult", { ok = ok, message = message })
+	end
+	local profile = profiles[player]
+	if not profile or not profile.loaded then
+		return reply(false, "Profil en cours de chargement")
+	end
+	local matchState = ReplicatedStorage:FindFirstChild("MatchState")
+	local state = matchState and matchState:GetAttribute("State")
+	if state == "Playing" or state == "Kickoff" then
+		return reply(false, "Modifiable uniquement hors match (échauffement, but, fin de match)")
+	end
+	if os.clock() - (lastBuildChange[player] or 0) < Config.Progression.BuildChangeCooldown then
+		return reply(false, "Patiente quelques secondes")
+	end
+	local valid, clean = StatsDefinitions.validate(attributes)
+	if not valid then
+		if typeof(attributes) ~= "table" then
+			Security.flag(player, "SaveBuild: données invalides")
+		end
+		return reply(false, clean)
+	end
+	-- Le nom d'un profil type n'est gardé que si les valeurs correspondent exactement
+	local preset = typeof(buildName) == "string" and StatsDefinitions.PresetByName[buildName] or nil
+	local matchesPreset = preset ~= nil
+	if preset then
+		for id, value in preset.values do
+			if clean[id] ~= value then
+				matchesPreset = false
+				break
+			end
+		end
+	end
+	if not matchesPreset then
+		buildName = "Personnalisé"
+	end
+
+	lastBuildChange[player] = os.clock()
+	profile.data.Attributes = clean
+	profile.data.Build = buildName
+	profile.dirty = true
+	PlayerAttributes.set(player, clean)
+	DataManager.sync(player)
+	reply(true, "Profil « " .. buildName .. " » enregistré")
+end
+
+---------------------------------------------------------------- API
+
+function DataManager.init(remotes, security, playerAttributes)
+	Remotes = remotes
+	Security = security
+	PlayerAttributes = playerAttributes
+
+	local ok, result = pcall(function()
+		return DataStoreService:GetDataStore(Config.Data.StoreName)
+	end)
+	if ok then
+		store = result
+	else
+		disableStore(result)
+	end
+
+	Remotes.ProfileRequest.OnServerEvent:Connect(function(player)
+		if Security.allow(player, "ProfileRequest", 1, 3) then
+			DataManager.sync(player)
+		end
+	end)
+	Remotes.SaveBuild.OnServerEvent:Connect(onSaveBuild)
+
+	Players.PlayerAdded:Connect(onPlayerAdded)
+	for _, player in Players:GetPlayers() do
+		task.spawn(onPlayerAdded, player)
+	end
+	Players.PlayerRemoving:Connect(releasePlayer)
+
+	-- Sauvegarde automatique (rafraîchit aussi le verrou de session)
+	task.spawn(function()
+		while true do
+			task.wait(Config.Data.AutosaveInterval)
+			for player, profile in profiles do
+				if profile.loaded and not profile.releasing then
+					task.spawn(saveData, player, profile, false)
+				end
+			end
+		end
+	end)
+
+	-- Fermeture du serveur : tout le monde est sauvegardé avant l'arrêt
+	game:BindToClose(function()
+		local remaining = 0
+		for player in profiles do
+			remaining += 1
+			task.spawn(function()
+				releasePlayer(player)
+				remaining -= 1
+			end)
+		end
+		local deadline = os.clock() + 25
+		while remaining > 0 and os.clock() < deadline do
+			task.wait(0.2)
+		end
+	end)
+end
+
+function DataManager.isLoaded(player)
+	local profile = profiles[player]
+	return profile ~= nil and profile.loaded
+end
+
+function DataManager.isGuest(player)
+	local profile = profiles[player]
+	return profile == nil or profile.guest
+end
+
+function DataManager.getData(player)
+	local profile = profiles[player]
+	return profile and profile.data or nil
+end
+
+-- Modifie le profil : mutator(data). Renvoie false si le profil n'est pas chargé.
+function DataManager.update(player, mutator)
+	local profile = profiles[player]
+	if not profile or not profile.loaded or profile.releasing then
+		return false
+	end
+	mutator(profile.data)
+	profile.dirty = true
+	DataManager.sync(player)
+	return true
+end
+
+-- callback(player, data) quand un profil est chargé
+function DataManager.onLoaded(callback)
+	table.insert(loadedCallbacks, callback)
+end
+
+-- callback(player) juste AVANT la sauvegarde finale (départ ou fermeture)
+function DataManager.onBeforeRelease(callback)
+	table.insert(releaseCallbacks, callback)
+end
+
+return DataManager
+]]></ProtectedString>
+			</Properties>
+		</Item>
+		<Item class="ModuleScript" referent="RBX81DFE7E4F1964211963BBE43FE176F8F">
 			<Properties>
 				<string name="Name">FieldBuilder</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -1692,13 +2461,13 @@ return FieldBuilder
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="Script" referent="RBX16D2E95044A046BD8F64379F9B08A344">
+		<Item class="Script" referent="RBXECEA3EBF21F542E1B5375D87228E8D1D">
 			<Properties>
 				<string name="Name">Main</string>
 				<ProtectedString name="Source"><![CDATA[--[[
 	Main (Script) — ServerScriptService/Main
 	Point d'entrée unique du serveur. Initialise les modules dans l'ordre des dépendances :
-	  Remotes → Field → Teams → Stats → Movement → Ragdoll → Ball → Match → Actions
+	  Remotes → Field → Teams → Stats/Data → Movement → Ragdoll → Ball → Match → Actions
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -1710,6 +2479,8 @@ local server = script.Parent
 local SecurityManager = require(server.SecurityManager)
 local FieldBuilder = require(server.FieldBuilder)
 local TeamManager = require(server.TeamManager)
+local PlayerAttributes = require(server.PlayerAttributes)
+local DataManager = require(server.DataManager)
 local PlayerStats = require(server.PlayerStats)
 local MovementManager = require(server.MovementManager)
 local RagdollManager = require(server.RagdollManager)
@@ -1720,10 +2491,12 @@ local ActionManager = require(server.ActionManager)
 local field = FieldBuilder.build()
 
 TeamManager.init()
-PlayerStats.init()
-MovementManager.init(Remotes, SecurityManager)
+-- PlayerStats s'abonne aux événements de DataManager avant que les profils ne se chargent
+PlayerStats.init({ DataManager = DataManager, TeamManager = TeamManager, Remotes = Remotes })
+DataManager.init(Remotes, SecurityManager, PlayerAttributes)
+MovementManager.init(Remotes, SecurityManager, PlayerAttributes)
 RagdollManager.init()
-BallManager.init(field, Remotes, SecurityManager, TeamManager, RagdollManager)
+BallManager.init(field, Remotes, SecurityManager, TeamManager, RagdollManager, PlayerAttributes)
 
 RunService.Heartbeat:Connect(BallManager.step)
 
@@ -1746,14 +2519,15 @@ ActionManager.init({
 	MovementManager = MovementManager,
 	TeamManager = TeamManager,
 	PlayerStats = PlayerStats,
+	PlayerAttributes = PlayerAttributes,
 })
 RunService.Heartbeat:Connect(ActionManager.step)
 
-print("[URF] Serveur prêt — Ultimate Ragdoll Football V2 (ragdoll)")
+print("[URF] Serveur prêt — Ultimate Ragdoll Football V3 (statistiques)")
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="ModuleScript" referent="RBX2F25C1D0DAF74BB8B95A685FCA0E1D99">
+		<Item class="ModuleScript" referent="RBXE461D180A8D04774873EE079383CDCD5">
 			<Properties>
 				<string name="Name">MatchManager</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -1922,6 +2696,7 @@ local function doKickoff(kickingTeam)
 	deps.RagdollManager.recoverAll()
 	deps.MovementManager.setFrozen(true)
 	placePlayers(kickingTeam)
+	deps.PlayerStats.markParticipants()
 
 	for i = Config.Match.KickoffCountdown, 1, -1 do
 		setAttr("Message", tostring(i))
@@ -1987,6 +2762,8 @@ local function handleGoal(zone)
 
 	if scorer and not ownGoal then
 		deps.PlayerStats.increment(scorer, "Buts")
+	elseif scorer and ownGoal then
+		deps.PlayerStats.increment(scorer, "CSC")
 	end
 	if assist then
 		deps.PlayerStats.increment(assist, "Passes D.")
@@ -2019,6 +2796,8 @@ local function fullTime()
 		winner = "Away"
 	end
 	notify("FullTime", { winner = winner, scoreHome = score.Home, scoreAway = score.Away })
+	-- Notes, XP, victoires/défaites → profils sauvegardés
+	deps.PlayerStats.endMatch(score.Home, score.Away, winner)
 
 	task.wait(Config.Match.FullTimeDuration)
 	deps.TeamManager.shuffle()
@@ -2038,6 +2817,7 @@ local function runForever()
 		waitForPlayers()
 		resetMatch()
 		notify("MatchStart", {})
+		deps.PlayerStats.beginMatch()
 
 		local kickingTeam = math.random(2) == 1 and "Home" or "Away"
 		local aborted = false
@@ -2055,6 +2835,7 @@ local function runForever()
 
 		if aborted then
 			notify("Aborted", {})
+			deps.PlayerStats.abortMatch()
 		else
 			fullTime()
 		end
@@ -2077,6 +2858,13 @@ function MatchManager.init(dependencies)
 	setAttr("Message", "")
 	setAttr("KickoffTeam", "Home")
 
+	-- Tirs cadrés ou non : toute frappe volontaire (sauf passe) pendant le jeu
+	deps.BallManager.onKicked(function(player, _touchKind, _power, requestedKind)
+		if requestedKind == "Shot" and stateFolder:GetAttribute("State") == "Playing" then
+			deps.PlayerStats.increment(player, "Tirs")
+		end
+	end)
+
 	task.spawn(runForever)
 end
 
@@ -2084,12 +2872,13 @@ return MatchManager
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="ModuleScript" referent="RBX4A186B5D8A124CAA99A5072F3508B8A3">
+		<Item class="ModuleScript" referent="RBX46D5A29EACC94F07B7D1B7914F38B0EE">
 			<Properties>
 				<string name="Name">MovementManager</string>
 				<ProtectedString name="Source"><![CDATA[--[[
 	MovementManager (ModuleScript) — ServerScriptService/MovementManager
 	Vitesse, sprint et endurance calculés par le serveur.
+	Attributs utilisés : Vitesse, Accélération (montée progressive au sprint), Détente (saut), Endurance.
 	Le client demande seulement "je veux sprinter / je ne veux plus".
 	L'endurance est répliquée via l'attribut "Stamina" du joueur (lu par le HUD).
 ]]
@@ -2102,14 +2891,18 @@ local Config = require(ReplicatedStorage.Modules.Config)
 local MovementManager = {}
 
 local TICK = 0.1
-local Security
+local Security, PlayerAttributes
 local frozen = false
 local states = {} -- [player] = { stamina, wantsSprint, exhausted, lastSprintTime }
 
-local function applyToHumanoid(humanoid, walkSpeed)
+local function jumpPowerFor(player)
+	return Config.Movement.JumpPower * PlayerAttributes.scale(player, "Jump", 0.92, 1.1)
+end
+
+local function applyToHumanoid(humanoid, walkSpeed, jumpPower)
 	humanoid.UseJumpPower = true
 	humanoid.WalkSpeed = walkSpeed
-	humanoid.JumpPower = frozen and 0 or Config.Movement.JumpPower
+	humanoid.JumpPower = frozen and 0 or jumpPower
 end
 
 local function setupPlayer(player)
@@ -2119,6 +2912,7 @@ local function setupPlayer(player)
 		wantsSprint = false,
 		exhausted = false,
 		lastSprintTime = 0,
+		currentSpeed = cfg.WalkSpeed,
 	}
 	player:SetAttribute("Stamina", cfg.MaxStamina)
 	player:SetAttribute("Sprinting", false)
@@ -2126,7 +2920,7 @@ local function setupPlayer(player)
 	player.CharacterAdded:Connect(function(character)
 		local humanoid = character:WaitForChild("Humanoid", 10)
 		if humanoid then
-			applyToHumanoid(humanoid, frozen and 0 or cfg.WalkSpeed)
+			applyToHumanoid(humanoid, frozen and 0 or cfg.WalkSpeed, jumpPowerFor(player))
 		end
 	end)
 end
@@ -2144,20 +2938,37 @@ local function update()
 			end
 			local sprinting = not frozen and state.wantsSprint and not state.exhausted and moving
 
+			-- Effets des attributs
+			local walkSpeed = cfg.WalkSpeed * PlayerAttributes.scale(player, "Speed", 0.94, 1.06)
+			local sprintSpeed = cfg.SprintSpeed * PlayerAttributes.scale(player, "Speed", 0.93, 1.07)
+			local acceleration = PlayerAttributes.scale(player, "Acceleration", 15, 60) -- studs/s gagnés par seconde
+			local drain = cfg.SprintDrain * PlayerAttributes.scale(player, "Stamina", 1.18, 0.84)
+			local regen = cfg.StaminaRegen * PlayerAttributes.scale(player, "Stamina", 0.85, 1.18)
+			local jumpPower = jumpPowerFor(player)
+
 			if sprinting then
-				state.stamina = math.max(0, state.stamina - cfg.SprintDrain * TICK)
+				state.stamina = math.max(0, state.stamina - drain * TICK)
 				state.lastSprintTime = now
 				if state.stamina <= 0 then
 					state.exhausted = true
 					sprinting = false
 				end
 			elseif now - state.lastSprintTime >= cfg.RegenDelay then
-				state.stamina = math.min(cfg.MaxStamina, state.stamina + cfg.StaminaRegen * TICK)
+				state.stamina = math.min(cfg.MaxStamina, state.stamina + regen * TICK)
 			end
 
-			local speed = frozen and 0 or (sprinting and cfg.SprintSpeed or cfg.WalkSpeed)
-			if humanoid.WalkSpeed ~= speed then
-				applyToHumanoid(humanoid, speed)
+			-- Accélération : la vitesse de sprint est atteinte progressivement
+			if sprinting then
+				state.currentSpeed =
+					math.min(sprintSpeed, math.max(state.currentSpeed, walkSpeed) + acceleration * TICK)
+			else
+				state.currentSpeed = walkSpeed
+			end
+
+			local speed = frozen and 0 or state.currentSpeed
+			local expectedJump = frozen and 0 or jumpPower
+			if math.abs(humanoid.WalkSpeed - speed) > 0.05 or math.abs(humanoid.JumpPower - expectedJump) > 0.05 then
+				applyToHumanoid(humanoid, speed, jumpPower)
 			end
 
 			-- Valeur entière : limite le trafic réseau
@@ -2172,8 +2983,9 @@ local function update()
 	end
 end
 
-function MovementManager.init(remotes, security)
+function MovementManager.init(remotes, security, playerAttributes)
 	Security = security
+	PlayerAttributes = playerAttributes
 
 	remotes.SetSprint.OnServerEvent:Connect(function(player, wantsSprint)
 		if not Security.allow(player, "SetSprint", 8, 10) then
@@ -2208,10 +3020,11 @@ end
 -- Bloque / débloque tous les joueurs (coup d'envoi)
 function MovementManager.setFrozen(value)
 	frozen = value
-	for player in states do
+	for player, state in states do
 		local _, humanoid = Security.getAliveCharacter(player)
 		if humanoid then
-			applyToHumanoid(humanoid, frozen and 0 or Config.Movement.WalkSpeed)
+			state.currentSpeed = Config.Movement.WalkSpeed
+			applyToHumanoid(humanoid, frozen and 0 or Config.Movement.WalkSpeed, jumpPowerFor(player))
 		end
 	end
 end
@@ -2241,61 +3054,402 @@ return MovementManager
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="ModuleScript" referent="RBX2662C1FD0E7F4A99990B754C4453B79E">
+		<Item class="ModuleScript" referent="RBX476BF282DF234FFD9368CFC13718FC23">
+			<Properties>
+				<string name="Name">PlayerAttributes</string>
+				<ProtectedString name="Source"><![CDATA[--[[
+	PlayerAttributes (ModuleScript) — ServerScriptService/PlayerAttributes
+	Cache serveur des 10 attributs de chaque joueur, lu par les modules de gameplay
+	(MovementManager, BallManager, ActionManager). Rempli par DataManager.
+	Tant que le profil n'est pas chargé, le joueur a le profil "Équilibré".
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local StatsDefinitions = require(ReplicatedStorage.Modules.StatsDefinitions)
+
+local PlayerAttributes = {}
+
+local DEFAULT = StatsDefinitions.defaultAttributes()
+local cache = {} -- [player] = { Speed = 70, ... }
+
+function PlayerAttributes.set(player, attributes)
+	cache[player] = table.clone(attributes)
+end
+
+function PlayerAttributes.get(player)
+	return cache[player] or DEFAULT
+end
+
+-- Effet en jeu : low à 40 points, high à 99 points
+function PlayerAttributes.scale(player, id, low, high)
+	return StatsDefinitions.scale(PlayerAttributes.get(player), id, low, high)
+end
+
+Players.PlayerRemoving:Connect(function(player)
+	cache[player] = nil
+end)
+
+return PlayerAttributes
+]]></ProtectedString>
+			</Properties>
+		</Item>
+		<Item class="ModuleScript" referent="RBX7E1CCCE5AC804477976C09E362222B0E">
 			<Properties>
 				<string name="Name">PlayerStats</string>
 				<ProtectedString name="Source"><![CDATA[--[[
 	PlayerStats (ModuleScript) — ServerScriptService/PlayerStats
-	V1 : statistiques de session affichées dans le classement Roblox (leaderstats).
-	Seul le serveur les modifie. La sauvegarde DataStore arrive avec DataManager (étape 3).
+	Statistiques de match → carrière, entièrement côté serveur :
+	  - compteurs du match en cours (buts, passes D., arrêts, tacles, tirs, CSC)
+	  - classement Roblox (leaderstats) : Niv. (carrière) + Buts / Passes D. / Arrêts du match
+	  - en fin de match : note /10, XP, homme du match, victoire/nul/défaite, historique
+	  - écriture dans le profil via DataManager (sauvegardé dans le DataStore)
+
+	Anti-farm : un match ne compte que s'il y a au moins un joueur dans chaque équipe
+	(sauf dans Studio, pour pouvoir tester seul) et si le joueur en a joué une part suffisante.
 ]]
 
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Config = require(ReplicatedStorage.Modules.Config)
+local StatsDefinitions = require(ReplicatedStorage.Modules.StatsDefinitions)
 
 local PlayerStats = {}
 
-local STATS = { "Buts", "Passes D.", "Arrêts", "Tacles" }
+local DataManager, TeamManager, Remotes
 
-local function setup(player)
+-- Nom affiché (appels existants) → clé interne
+local STAT_KEYS = {
+	Buts = "Goals",
+	["Passes D."] = "Assists",
+	["Arrêts"] = "Saves",
+	Tacles = "Tackles",
+	Tirs = "Shots",
+	CSC = "OwnGoals",
+}
+local COUNTERS = { "Goals", "Assists", "Saves", "Tackles", "Shots", "OwnGoals" }
+local LEADERBOARD = { { "Niv.", nil }, { "Buts", "Goals" }, { "Passes D.", "Assists" }, { "Arrêts", "Saves" } }
+
+local match = {
+	active = false,
+	startClock = 0,
+	participants = {}, -- [player] = { teamKey, joinClock, counters }
+}
+
+local function newCounters()
+	local counters = {}
+	for _, key in COUNTERS do
+		counters[key] = 0
+	end
+	return counters
+end
+
+local function setLeaderValue(player, name, value)
+	local folder = player:FindFirstChild("leaderstats")
+	local intValue = folder and folder:FindFirstChild(name)
+	if intValue then
+		intValue.Value = value
+	end
+end
+
+local function refreshLeaderboard(player)
+	local data = DataManager.getData(player)
+	setLeaderValue(player, "Niv.", data and data.Level or 1)
+	local entry = match.participants[player]
+	for _, column in LEADERBOARD do
+		if column[2] then
+			setLeaderValue(player, column[1], entry and entry.counters[column[2]] or 0)
+		end
+	end
+end
+
+local function setupLeaderstats(player)
 	if player:FindFirstChild("leaderstats") then
 		return
 	end
 	local folder = Instance.new("Folder")
 	folder.Name = "leaderstats"
-	for _, statName in STATS do
+	for _, column in LEADERBOARD do
 		local value = Instance.new("IntValue")
-		value.Name = statName
-		value.Value = 0
+		value.Name = column[1]
 		value.Parent = folder
 	end
 	folder.Parent = player
+	refreshLeaderboard(player)
 end
 
-function PlayerStats.init()
-	Players.PlayerAdded:Connect(setup)
-	for _, player in Players:GetPlayers() do
-		setup(player)
+local function matchIsValid()
+	if RunService:IsStudio() then
+		return true
+	end
+	return #TeamManager.getPlayers("Home") >= 1 and #TeamManager.getPlayers("Away") >= 1
+end
+
+local function addXP(data, amount)
+	data.TotalXP += amount
+	if data.Level >= StatsDefinitions.MaxLevel then
+		data.XP = 0
+		return false
+	end
+	data.XP += amount
+	local leveledUp = false
+	while data.Level < StatsDefinitions.MaxLevel and data.XP >= StatsDefinitions.xpToNext(data.Level) do
+		data.XP -= StatsDefinitions.xpToNext(data.Level)
+		data.Level += 1
+		leveledUp = true
+	end
+	if data.Level >= StatsDefinitions.MaxLevel then
+		data.XP = 0
+	end
+	return leveledUp
+end
+
+local function applyCounters(data, counters)
+	for _, key in COUNTERS do
+		data.Stats[key] += counters[key]
 	end
 end
 
-function PlayerStats.increment(player, statName, amount)
-	if not player or not player.Parent then
+local function computeRating(counters, result)
+	local r = Config.Progression.Rating
+	local rating = r.Base
+		+ counters.Goals * r.Goal
+		+ counters.Assists * r.Assist
+		+ counters.Saves * r.Save
+		+ counters.Tackles * r.Tackle
+		+ counters.Shots * r.Shot
+		+ counters.OwnGoals * r.OwnGoal
+		+ (r[result] or 0)
+	rating = math.clamp(rating, r.Min, r.Max)
+	return math.floor(rating * 10 + 0.5) / 10
+end
+
+local function computeXP(counters, result, rating, isMotm)
+	local x = Config.Progression.XP
+	local xp = x.MatchPlayed
+		+ (result == "Win" and x.Win or result == "Draw" and x.Draw or 0)
+		+ counters.Goals * x.Goal
+		+ counters.Assists * x.Assist
+		+ counters.Saves * x.Save
+		+ counters.Tackles * x.Tackle
+		+ math.max(0, rating - 6) * x.RatingBonusPerPoint
+		+ (isMotm and x.ManOfTheMatch or 0)
+	return math.floor(math.min(xp, x.MaxPerMatch))
+end
+
+-- Enregistre les compteurs sans résultat (joueur parti, match interrompu)
+local function commitPartial(player)
+	local entry = match.participants[player]
+	if not entry then
 		return
 	end
-	local folder = player:FindFirstChild("leaderstats")
-	local value = folder and folder:FindFirstChild(statName)
-	if value then
-		value.Value += amount or 1
-	else
-		warn("[PlayerStats] Statistique inconnue : " .. tostring(statName))
+	match.participants[player] = nil
+	if not matchIsValid() then
+		return
 	end
+	DataManager.update(player, function(data)
+		applyCounters(data, entry.counters)
+	end)
+end
+
+---------------------------------------------------------------- API
+
+function PlayerStats.init(dependencies)
+	DataManager = dependencies.DataManager
+	TeamManager = dependencies.TeamManager
+	Remotes = dependencies.Remotes
+
+	Players.PlayerAdded:Connect(setupLeaderstats)
+	for _, player in Players:GetPlayers() do
+		setupLeaderstats(player)
+	end
+	DataManager.onLoaded(function(player)
+		refreshLeaderboard(player)
+	end)
+	-- Un joueur qui part en plein match garde ses buts / passes / arrêts
+	DataManager.onBeforeRelease(commitPartial)
+end
+
+-- Ajoute 1 (ou amount) à une statistique du match en cours. Ignoré hors match.
+function PlayerStats.increment(player, statName, amount)
+	local key = STAT_KEYS[statName]
+	if not key then
+		warn("[PlayerStats] Statistique inconnue : " .. tostring(statName))
+		return
+	end
+	local entry = match.active and match.participants[player]
+	if not entry or not player.Parent then
+		return
+	end
+	entry.counters[key] += amount or 1
+	refreshLeaderboard(player)
+end
+
+-- Inscrit au match tous les joueurs actuellement dans une équipe
+function PlayerStats.markParticipants()
+	if not match.active then
+		return
+	end
+	for _, player in Players:GetPlayers() do
+		local teamKey = TeamManager.getTeamKey(player)
+		if teamKey then
+			local entry = match.participants[player]
+			if entry then
+				entry.teamKey = teamKey
+			else
+				match.participants[player] = { teamKey = teamKey, joinClock = os.clock(), counters = newCounters() }
+			end
+		end
+	end
+end
+
+function PlayerStats.beginMatch()
+	match.active = true
+	match.startClock = os.clock()
+	match.participants = {}
+	PlayerStats.markParticipants()
+	for _, player in Players:GetPlayers() do
+		refreshLeaderboard(player)
+	end
+end
+
+-- Match interrompu : buts/passes conservés, mais pas de match joué ni de résultat
+function PlayerStats.abortMatch()
+	for player in match.participants do
+		commitPartial(player)
+	end
+	match.active = false
+end
+
+-- Fin normale du match. winner = "Home" | "Away" | nil (nul)
+function PlayerStats.endMatch(scoreHome, scoreAway, winner)
+	if not match.active then
+		return
+	end
+	match.active = false
+	local valid = matchIsValid()
+	local now = os.clock()
+	local totalDuration = math.max(now - match.startClock, 1)
+
+	-- 1. Résultat et note de chaque joueur éligible
+	local reports = {}
+	for player, entry in match.participants do
+		if player.Parent then
+			local teamKey = TeamManager.getTeamKey(player) or entry.teamKey
+			local playedFraction = (now - entry.joinClock) / totalDuration
+			local result = (winner == nil) and "Draw" or (winner == teamKey and "Win" or "Loss")
+			table.insert(reports, {
+				player = player,
+				entry = entry,
+				teamKey = teamKey,
+				result = result,
+				eligible = playedFraction >= Config.Progression.MinPlayedFraction,
+				rating = computeRating(entry.counters, result),
+			})
+		end
+	end
+
+	-- 2. Homme du match : meilleure note parmi les éligibles (au moins 2 joueurs)
+	local motm = nil
+	local eligibleCount = 0
+	for _, report in reports do
+		if report.eligible then
+			eligibleCount += 1
+			if not motm or report.rating > motm.rating then
+				motm = report
+			end
+		end
+	end
+	if eligibleCount < 2 then
+		motm = nil
+	end
+
+	-- 3. Écriture dans les profils + rapport individuel
+	for _, report in reports do
+		local player, counters = report.player, report.entry.counters
+		local isMotm = report == motm
+		local xp = 0
+		local leveledUp = false
+		local newLevel = nil
+
+		if valid then
+			DataManager.update(player, function(data)
+				applyCounters(data, counters)
+				if report.eligible then
+					local s = data.Stats
+					s.Matches += 1
+					if report.result == "Win" then
+						s.Wins += 1
+					elseif report.result == "Loss" then
+						s.Losses += 1
+					else
+						s.Draws += 1
+					end
+					s.RatingSum += report.rating
+					s.RatingCount += 1
+					s.BestRating = math.max(s.BestRating, report.rating)
+					if isMotm then
+						s.ManOfTheMatch += 1
+					end
+
+					local ownScore = report.teamKey == "Home" and scoreHome or scoreAway
+					local otherScore = report.teamKey == "Home" and scoreAway or scoreHome
+					table.insert(data.History, 1, {
+						Time = os.time(),
+						Result = report.result,
+						For = ownScore,
+						Against = otherScore,
+						Goals = counters.Goals,
+						Assists = counters.Assists,
+						Saves = counters.Saves,
+						Tackles = counters.Tackles,
+						Rating = report.rating,
+						Motm = isMotm,
+						Build = data.Build,
+					})
+					while #data.History > Config.Data.HistorySize do
+						table.remove(data.History)
+					end
+
+					xp = computeXP(counters, report.result, report.rating, isMotm)
+					leveledUp = addXP(data, xp)
+					newLevel = data.Level
+				end
+			end)
+		end
+
+		refreshLeaderboard(player)
+		Remotes.MatchNotify:FireClient(player, "MatchReport", {
+			valid = valid,
+			eligible = report.eligible,
+			result = report.result,
+			rating = report.rating,
+			xp = xp,
+			leveledUp = leveledUp,
+			level = newLevel,
+			motm = isMotm,
+			guest = DataManager.isGuest(player),
+			goals = counters.Goals,
+			assists = counters.Assists,
+			saves = counters.Saves,
+			tackles = counters.Tackles,
+		})
+	end
+
+	if motm then
+		Remotes.MatchNotify:FireAllClients("ManOfTheMatch", { player = motm.player.DisplayName, rating = motm.rating })
+	end
+	match.participants = {}
 end
 
 return PlayerStats
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="ModuleScript" referent="RBX6232428C450D4EEA87910F47661E0C5C">
+		<Item class="ModuleScript" referent="RBXE5066C65F1614AAEA8F246762327C756">
 			<Properties>
 				<string name="Name">RagdollManager</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -2634,7 +3788,7 @@ return RagdollManager
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="ModuleScript" referent="RBXA895C5D18B8745F8A88ABB0E57E30918">
+		<Item class="ModuleScript" referent="RBXC8020A6605D74DCD95E5009E94E1A6AA">
 			<Properties>
 				<string name="Name">SecurityManager</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -2722,7 +3876,7 @@ return SecurityManager
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="ModuleScript" referent="RBXDD8485C813834236BA21D8B236C64B44">
+		<Item class="ModuleScript" referent="RBXA05C60CC934B4C9BAE4F5229F428D132">
 			<Properties>
 				<string name="Name">TeamManager</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -2855,16 +4009,16 @@ return TeamManager
 			</Properties>
 		</Item>
 	</Item>
-	<Item class="StarterPlayer" referent="RBX9A9F9FA368744D049237A11FA8C28F81">
+	<Item class="StarterPlayer" referent="RBX78480E216859433C895528EC46F81C7A">
 		<Properties>
 			<string name="Name">StarterPlayer</string>
 			<bool name="EnableMouseLockOption">false</bool>
 		</Properties>
-		<Item class="StarterPlayerScripts" referent="RBX22B99E16546F4384BF535E2CD17D636E">
+		<Item class="StarterPlayerScripts" referent="RBXBC008353C7AD43678BA01F2C24485B6B">
 			<Properties>
 				<string name="Name">StarterPlayerScripts</string>
 			</Properties>
-			<Item class="LocalScript" referent="RBX0156034934644301874D9B008D6386A2">
+			<Item class="LocalScript" referent="RBXE932000F57FE4DC28517A863AC875B80">
 				<Properties>
 					<string name="Name">BallFX</string>
 					<ProtectedString name="Source"><![CDATA[--[[
@@ -2956,7 +4110,7 @@ end)
 ]]></ProtectedString>
 				</Properties>
 			</Item>
-			<Item class="LocalScript" referent="RBX806AE1A893794185817CBB9EF63230A0">
+			<Item class="LocalScript" referent="RBX6742095B40D443A696376C25776F5C45">
 				<Properties>
 					<string name="Name">Controls</string>
 					<ProtectedString name="Source"><![CDATA[--[[
@@ -3202,7 +4356,7 @@ end)
 ]]></ProtectedString>
 				</Properties>
 			</Item>
-			<Item class="LocalScript" referent="RBXD2F8A6C7C86D4489AE5097A36BA030C6">
+			<Item class="LocalScript" referent="RBXF4129C3190514860BD666EC7BDED0B9E">
 				<Properties>
 					<string name="Name">RagdollClient</string>
 					<ProtectedString name="Source"><![CDATA[--[[
@@ -3269,24 +4423,24 @@ end
 				</Properties>
 			</Item>
 		</Item>
-		<Item class="StarterCharacterScripts" referent="RBX86CF36DA580C438FAEF737B307B4D297">
+		<Item class="StarterCharacterScripts" referent="RBX6D3F43E0A6804E3782A39FDF448A2BF1">
 			<Properties>
 				<string name="Name">StarterCharacterScripts</string>
 			</Properties>
 		</Item>
 	</Item>
-	<Item class="StarterGui" referent="RBX046719F12E6B4F25A7DC415687EE0537">
+	<Item class="StarterGui" referent="RBXED9DCCC289E9455CBE278005269240D8">
 		<Properties>
 			<string name="Name">StarterGui</string>
 		</Properties>
-		<Item class="ScreenGui" referent="RBXD26121FDB27A4A929E0E75C3F9063004">
+		<Item class="ScreenGui" referent="RBXB1ED521B2BFE486FAC4A38EE3AE51E1B">
 			<Properties>
 				<string name="Name">MatchHUD</string>
 				<bool name="ResetOnSpawn">false</bool>
 				<bool name="IgnoreGuiInset">true</bool>
 				<token name="ZIndexBehavior">1</token>
 			</Properties>
-			<Item class="LocalScript" referent="RBX06CCDDEB3F954640BBB89B1BA823276B">
+			<Item class="LocalScript" referent="RBX1158B44F7A3D4C2EB4BCDE18F7E17996">
 				<Properties>
 					<string name="Name">HUD</string>
 					<ProtectedString name="Source"><![CDATA[--[[
@@ -3680,7 +4834,7 @@ local helpPanel = create("Frame", {
 	Name = "ControlsHelp",
 	AnchorPoint = Vector2.new(0, 1),
 	Position = UDim2.new(0, 16, 1, -16),
-	Size = UDim2.fromOffset(230, 168),
+	Size = UDim2.fromOffset(240, 186),
 	BackgroundColor3 = DARK,
 	BackgroundTransparency = 0.3,
 	Visible = UserInputService.KeyboardEnabled and not UserInputService.TouchEnabled,
@@ -3710,6 +4864,7 @@ create("TextLabel", {
 		"<b>Q</b>  plongeon",
 		"<b>R</b>  ragdoll / se relever",
 		"<b>C</b>  célébration (hors jeu)",
+		"<b>P</b>  profil, stats et attributs",
 		"<b>H</b>  masquer cette aide",
 	}, "\n"),
 	Parent = helpPanel,
@@ -3819,8 +4974,892 @@ refreshPower()
 				</Properties>
 			</Item>
 		</Item>
+		<Item class="ScreenGui" referent="RBX7741184E371D46BE82F32A10AB026478">
+			<Properties>
+				<string name="Name">StatisticsUI</string>
+				<bool name="ResetOnSpawn">false</bool>
+				<bool name="IgnoreGuiInset">true</bool>
+				<token name="ZIndexBehavior">1</token>
+				<int name="DisplayOrder">5</int>
+			</Properties>
+			<Item class="LocalScript" referent="RBX4CD426EABFDD4C0AAD964E1B2A1B5F5A">
+				<Properties>
+					<string name="Name">StatsPanel</string>
+					<ProtectedString name="Source"><![CDATA[--[[
+	StatsPanel (LocalScript) — StarterGui/StatisticsUI (ScreenGui, ResetOnSpawn = false)/StatsPanel
+	Interface du profil joueur, construite par code :
+	  - bouton PROFIL (haut gauche) + touche P / bouton Select manette
+	  - onglet FICHE      : niveau, XP, profil d'attributs, statistiques de carrière
+	  - onglet ATTRIBUTS  : répartition des 10 attributs (budget commun), profils types, enregistrement
+	  - onglet HISTORIQUE : 10 derniers matchs
+	  - carte de fin de match : note, XP gagnée, passage de niveau, homme du match
+	Le client affiche et propose ; le serveur valide et sauvegarde.
+]]
+
+local ContextActionService = game:GetService("ContextActionService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+
+local Modules = ReplicatedStorage:WaitForChild("Modules")
+local Remotes = require(Modules:WaitForChild("Remotes"))
+local StatsDefinitions = require(Modules:WaitForChild("StatsDefinitions"))
+
+local player = Players.LocalPlayer
+local screenGui = script.Parent
+local matchState = ReplicatedStorage:WaitForChild("MatchState")
+
+local DARK = Color3.fromRGB(14, 17, 27)
+local CARD = Color3.fromRGB(26, 31, 46)
+local CARD_LIGHT = Color3.fromRGB(38, 45, 66)
+local WHITE = Color3.fromRGB(255, 255, 255)
+local MUTED = Color3.fromRGB(160, 168, 188)
+local ACCENT = Color3.fromRGB(70, 150, 255)
+local GREEN = Color3.fromRGB(80, 210, 130)
+local RED = Color3.fromRGB(255, 90, 75)
+local GOLD = Color3.fromRGB(255, 200, 70)
+
+local snapshot = nil -- dernière fiche reçue du serveur
+local draft = nil -- répartition en cours d'édition
+local draftBuild = "Équilibré"
+
+---------------------------------------------------------------- Helpers UI
+
+local function create(className, props, children)
+	local instance = Instance.new(className)
+	for key, value in props do
+		if key ~= "Parent" then
+			instance[key] = value
+		end
+	end
+	for _, child in children or {} do
+		child.Parent = instance
+	end
+	instance.Parent = props.Parent
+	return instance
+end
+
+local function corner(radius)
+	return create("UICorner", { CornerRadius = UDim.new(0, radius) })
+end
+
+local function text(props)
+	props.BackgroundTransparency = props.BackgroundTransparency or 1
+	props.Font = props.Font or Enum.Font.GothamBold
+	props.TextColor3 = props.TextColor3 or WHITE
+	if props.TextSize == nil then
+		props.TextScaled = true
+	end
+	return create("TextLabel", props)
+end
+
+local function button(props)
+	props.BackgroundColor3 = props.BackgroundColor3 or CARD_LIGHT
+	props.Font = props.Font or Enum.Font.GothamBold
+	props.TextColor3 = props.TextColor3 or WHITE
+	props.AutoButtonColor = true
+	if props.TextSize == nil then
+		props.TextScaled = true
+	end
+	local b = create("TextButton", props, { corner(8) })
+	create("UIPadding", {
+		PaddingTop = UDim.new(0, 4),
+		PaddingBottom = UDim.new(0, 4),
+		PaddingLeft = UDim.new(0, 6),
+		PaddingRight = UDim.new(0, 6),
+		Parent = b,
+	})
+	return b
+end
+
+local function formatNumber(n)
+	local s = tostring(math.floor(n))
+	local formatted = s:reverse():gsub("(%d%d%d)", "%1 "):reverse()
+	return (formatted:gsub("^ ", ""))
+end
+
+---------------------------------------------------------------- Racine + échelle
+
+local root =
+	create("Frame", { Name = "Root", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = screenGui })
+local uiScale = create("UIScale", { Parent = root })
+local function updateScale()
+	local viewport = workspace.CurrentCamera.ViewportSize
+	uiScale.Scale = math.clamp(math.min(viewport.X / 1280, viewport.Y / 720), 0.6, 1.4)
+end
+workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(updateScale)
+updateScale()
+
+local openButton = button({
+	Name = "OpenProfile",
+	Position = UDim2.fromOffset(16, 62),
+	Size = UDim2.fromOffset(124, 36),
+	BackgroundColor3 = DARK,
+	BackgroundTransparency = 0.15,
+	Text = "PROFIL  (P)",
+	Parent = root,
+})
+
+local panel = create("Frame", {
+	Name = "Panel",
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.5),
+	Size = UDim2.fromOffset(840, 540),
+	BackgroundColor3 = DARK,
+	BackgroundTransparency = 0.04,
+	Visible = false,
+	Parent = root,
+}, { corner(16), create("UIStroke", { Color = WHITE, Transparency = 0.85, Thickness = 1.5 }) })
+
+text({
+	Name = "Title",
+	Position = UDim2.fromOffset(24, 16),
+	Size = UDim2.fromOffset(300, 28),
+	Font = Enum.Font.GothamBlack,
+	Text = "PROFIL JOUEUR",
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = panel,
+})
+local closeButton = button({
+	Name = "Close",
+	AnchorPoint = Vector2.new(1, 0),
+	Position = UDim2.new(1, -16, 0, 14),
+	Size = UDim2.fromOffset(36, 32),
+	Text = "✕",
+	Parent = panel,
+})
+
+local tabs = {}
+local tabButtons = {}
+local TAB_NAMES = { "FICHE", "ATTRIBUTS", "HISTORIQUE" }
+for index, name in TAB_NAMES do
+	tabButtons[name] = button({
+		Name = "Tab" .. name,
+		Position = UDim2.fromOffset(24 + (index - 1) * 150, 58),
+		Size = UDim2.fromOffset(140, 34),
+		Text = name,
+		Parent = panel,
+	})
+	tabs[name] = create("Frame", {
+		Name = "Content" .. name,
+		Position = UDim2.fromOffset(24, 104),
+		Size = UDim2.new(1, -48, 1, -120),
+		BackgroundTransparency = 1,
+		Visible = false,
+		Parent = panel,
+	})
+end
+
+local currentTab = "FICHE"
+local function showTab(name)
+	currentTab = name
+	for tabName, frame in tabs do
+		frame.Visible = tabName == name
+		tabButtons[tabName].BackgroundColor3 = tabName == name and ACCENT or CARD_LIGHT
+	end
+end
+for name, b in tabButtons do
+	b.Activated:Connect(function()
+		showTab(name)
+	end)
+end
+
+---------------------------------------------------------------- Onglet FICHE
+
+local fiche = tabs.FICHE
+local identity = create("Frame", {
+	Size = UDim2.new(0, 250, 1, 0),
+	BackgroundColor3 = CARD,
+	Parent = fiche,
+}, { corner(12) })
+
+local levelBadge = create("Frame", {
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 18),
+	Size = UDim2.fromOffset(110, 110),
+	BackgroundColor3 = ACCENT,
+	Parent = identity,
+}, { create("UICorner", { CornerRadius = UDim.new(1, 0) }) })
+text({ Position = UDim2.fromOffset(0, 18), Size = UDim2.new(1, 0, 0, 18), Text = "NIVEAU", Parent = levelBadge })
+local levelValue = text({
+	Position = UDim2.fromOffset(0, 38),
+	Size = UDim2.new(1, 0, 0, 52),
+	Font = Enum.Font.GothamBlack,
+	Text = "1",
+	Parent = levelBadge,
+})
+
+local nameLabel = text({
+	Position = UDim2.fromOffset(12, 138),
+	Size = UDim2.new(1, -24, 0, 24),
+	Text = player.DisplayName,
+	Parent = identity,
+})
+local xpBarBack = create("Frame", {
+	Position = UDim2.fromOffset(16, 172),
+	Size = UDim2.new(1, -32, 0, 12),
+	BackgroundColor3 = CARD_LIGHT,
+	Parent = identity,
+}, { corner(6) })
+local xpBarFill = create("Frame", {
+	Size = UDim2.fromScale(0, 1),
+	BackgroundColor3 = GOLD,
+	BorderSizePixel = 0,
+	Parent = xpBarBack,
+}, { corner(6) })
+local xpLabel = text({
+	Position = UDim2.fromOffset(12, 188),
+	Size = UDim2.new(1, -24, 0, 16),
+	TextColor3 = MUTED,
+	Text = "0 / 80 XP",
+	Parent = identity,
+})
+local buildLabel = text({
+	Position = UDim2.fromOffset(12, 222),
+	Size = UDim2.new(1, -24, 0, 20),
+	Text = "Profil : Équilibré",
+	TextColor3 = ACCENT,
+	Parent = identity,
+})
+local totalXpLabel = text({
+	Position = UDim2.fromOffset(12, 250),
+	Size = UDim2.new(1, -24, 0, 16),
+	TextColor3 = MUTED,
+	Text = "",
+	Parent = identity,
+})
+local saveLabel = text({
+	AnchorPoint = Vector2.new(0, 1),
+	Position = UDim2.new(0, 12, 1, -12),
+	Size = UDim2.new(1, -24, 0, 34),
+	Font = Enum.Font.GothamMedium,
+	TextColor3 = MUTED,
+	TextWrapped = true,
+	Text = "Chargement du profil...",
+	Parent = identity,
+})
+
+local grid = create("Frame", {
+	Position = UDim2.fromOffset(266, 0),
+	Size = UDim2.new(1, -266, 1, -34),
+	BackgroundTransparency = 1,
+	Parent = fiche,
+}, {
+	create("UIGridLayout", {
+		CellSize = UDim2.new(0.25, -8, 0.333, -8),
+		CellPadding = UDim2.fromOffset(8, 8),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+	}),
+})
+
+local STAT_CARDS = {
+	{ "Matchs", "Matches" },
+	{ "Victoires", "Wins" },
+	{ "Nuls", "Draws" },
+	{ "Défaites", "Losses" },
+	{ "% Victoires", "WinRate" },
+	{ "Note moyenne", "AvgRating" },
+	{ "Meilleure note", "BestRating" },
+	{ "Homme du match", "ManOfTheMatch" },
+	{ "Buts", "Goals" },
+	{ "Passes D.", "Assists" },
+	{ "Arrêts", "Saves" },
+	{ "Tacles", "Tackles" },
+}
+local statValues = {}
+for index, info in STAT_CARDS do
+	local cardFrame = create("Frame", { LayoutOrder = index, BackgroundColor3 = CARD, Parent = grid }, { corner(10) })
+	text({
+		Position = UDim2.new(0, 8, 0, 8),
+		Size = UDim2.new(1, -16, 0.28, 0),
+		Font = Enum.Font.GothamMedium,
+		TextColor3 = MUTED,
+		Text = info[1],
+		Parent = cardFrame,
+	})
+	statValues[info[2]] = text({
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 8, 1, -8),
+		Size = UDim2.new(1, -16, 0.5, 0),
+		Font = Enum.Font.GothamBlack,
+		Text = "0",
+		Parent = cardFrame,
+	})
+end
+local extraLine = text({
+	AnchorPoint = Vector2.new(0, 1),
+	Position = UDim2.new(0, 266, 1, 0),
+	Size = UDim2.new(1, -266, 0, 22),
+	Font = Enum.Font.GothamMedium,
+	TextColor3 = MUTED,
+	Text = "",
+	Parent = fiche,
+})
+
+---------------------------------------------------------------- Onglet ATTRIBUTS
+
+local attrTab = tabs.ATTRIBUTS
+local presetRow = create("Frame", {
+	Size = UDim2.new(1, 0, 0, 30),
+	BackgroundTransparency = 1,
+	Parent = attrTab,
+}, {
+	create("UIListLayout", {
+		FillDirection = Enum.FillDirection.Horizontal,
+		Padding = UDim.new(0, 6),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+	}),
+})
+local presetButtons = {}
+for index, preset in StatsDefinitions.Presets do
+	presetButtons[preset.name] = button({
+		LayoutOrder = index,
+		Size = UDim2.new(1 / #StatsDefinitions.Presets, -6, 1, 0),
+		Text = preset.name,
+		Parent = presetRow,
+	})
+end
+
+local pointsLabel = text({
+	Position = UDim2.fromOffset(0, 38),
+	Size = UDim2.new(1, 0, 0, 22),
+	Text = "",
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = attrTab,
+})
+
+local rowsFrame = create("Frame", {
+	Position = UDim2.fromOffset(0, 66),
+	Size = UDim2.new(1, 0, 0, 290),
+	BackgroundTransparency = 1,
+	Parent = attrTab,
+}, {
+	create("UIGridLayout", {
+		CellSize = UDim2.new(0.5, -6, 0, 52),
+		CellPadding = UDim2.fromOffset(12, 6),
+		FillDirection = Enum.FillDirection.Horizontal,
+		SortOrder = Enum.SortOrder.LayoutOrder,
+	}),
+})
+
+local descriptionLabel = text({
+	Position = UDim2.fromOffset(0, 364),
+	Size = UDim2.new(1, 0, 0, 18),
+	Font = Enum.Font.GothamMedium,
+	TextColor3 = MUTED,
+	Text = "Survole un attribut pour voir son effet.",
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = attrTab,
+})
+local messageLabel = text({
+	AnchorPoint = Vector2.new(0, 1),
+	Position = UDim2.new(0, 0, 1, -4),
+	Size = UDim2.new(1, -300, 0, 22),
+	Text = "",
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = attrTab,
+})
+local saveButton = button({
+	AnchorPoint = Vector2.new(1, 1),
+	Position = UDim2.new(1, 0, 1, 0),
+	Size = UDim2.fromOffset(160, 36),
+	BackgroundColor3 = GREEN,
+	TextColor3 = DARK,
+	Text = "ENREGISTRER",
+	Parent = attrTab,
+})
+local resetButton = button({
+	AnchorPoint = Vector2.new(1, 1),
+	Position = UDim2.new(1, -170, 1, 0),
+	Size = UDim2.fromOffset(120, 36),
+	Text = "ANNULER",
+	Parent = attrTab,
+})
+
+local rowWidgets = {}
+local refreshAttributes -- déclarée plus bas
+
+local function changeAttribute(id, delta)
+	if not draft then
+		return
+	end
+	local current = draft[id]
+	local remaining = StatsDefinitions.Budget - StatsDefinitions.total(draft)
+	if delta > 0 then
+		delta = math.min(delta, remaining, StatsDefinitions.MaxValue - current)
+	else
+		delta = math.max(delta, StatsDefinitions.MinValue - current)
+	end
+	if delta ~= 0 then
+		draft[id] = current + delta
+		draftBuild = "Personnalisé"
+		refreshAttributes()
+	end
+end
+
+for index, def in StatsDefinitions.Attributes do
+	local row = create("Frame", { LayoutOrder = index, BackgroundColor3 = CARD, Parent = rowsFrame }, { corner(10) })
+	text({
+		Position = UDim2.fromOffset(10, 6),
+		Size = UDim2.new(1, -20, 0, 16),
+		Text = def.name,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Parent = row,
+	})
+	local valueLabel = text({
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -10, 0, 6),
+		Size = UDim2.fromOffset(40, 16),
+		Font = Enum.Font.GothamBlack,
+		Text = "70",
+		TextXAlignment = Enum.TextXAlignment.Right,
+		Parent = row,
+	})
+	local barBack = create("Frame", {
+		Position = UDim2.fromOffset(84, 30),
+		Size = UDim2.new(1, -168, 0, 12),
+		BackgroundColor3 = CARD_LIGHT,
+		Parent = row,
+	}, { corner(6) })
+	local barFill = create("Frame", {
+		Size = UDim2.fromScale(0.5, 1),
+		BackgroundColor3 = ACCENT,
+		BorderSizePixel = 0,
+		Parent = barBack,
+	}, { corner(6) })
+
+	local buttonsInfo = {
+		{ "−5", -5, UDim2.fromOffset(8, 26) },
+		{ "−", -1, UDim2.fromOffset(46, 26) },
+		{ "+", 1, UDim2.new(1, -78, 0, 26) },
+		{ "+5", 5, UDim2.new(1, -40, 0, 26) },
+	}
+	for _, info in buttonsInfo do
+		local b = button({
+			Position = info[3],
+			Size = UDim2.fromOffset(32, 20),
+			Text = info[1],
+			TextSize = 14,
+			Parent = row,
+		})
+		b.Activated:Connect(function()
+			changeAttribute(def.id, info[2])
+		end)
+	end
+	row.MouseEnter:Connect(function()
+		descriptionLabel.Text = def.name .. " — " .. def.description
+	end)
+	rowWidgets[def.id] = { value = valueLabel, fill = barFill }
+end
+
+local function canEditNow()
+	local state = matchState:GetAttribute("State")
+	return state ~= "Playing" and state ~= "Kickoff"
+end
+
+function refreshAttributes()
+	if not draft then
+		pointsLabel.Text = "Chargement..."
+		return
+	end
+	local used = StatsDefinitions.total(draft)
+	local remaining = StatsDefinitions.Budget - used
+	pointsLabel.Text = string.format(
+		"Profil : %s   •   Points restants : %d / %d   •   chaque attribut entre %d et %d",
+		draftBuild,
+		remaining,
+		StatsDefinitions.Budget,
+		StatsDefinitions.MinValue,
+		StatsDefinitions.MaxValue
+	)
+	pointsLabel.TextColor3 = remaining > 0 and GOLD or WHITE
+	for _, def in StatsDefinitions.Attributes do
+		local widgets = rowWidgets[def.id]
+		local value = draft[def.id]
+		local ratio = StatsDefinitions.ratio(draft, def.id)
+		widgets.value.Text = tostring(value)
+		widgets.fill.Size = UDim2.fromScale(math.max(ratio, 0.03), 1)
+		widgets.fill.BackgroundColor3 = value >= 85 and GOLD or value <= 50 and RED or ACCENT
+	end
+	for name, b in presetButtons do
+		b.BackgroundColor3 = name == draftBuild and ACCENT or CARD_LIGHT
+	end
+	local editable = canEditNow()
+	saveButton.AutoButtonColor = editable
+	saveButton.BackgroundColor3 = editable and GREEN or CARD_LIGHT
+	if not editable and messageLabel.Text == "" then
+		messageLabel.Text = "Modifiable hors match (échauffement, but, fin de match)"
+		messageLabel.TextColor3 = MUTED
+	end
+end
+
+for name, b in presetButtons do
+	b.Activated:Connect(function()
+		draft = table.clone(StatsDefinitions.PresetByName[name].values)
+		draftBuild = name
+		refreshAttributes()
+	end)
+end
+resetButton.Activated:Connect(function()
+	if snapshot then
+		draft = table.clone(snapshot.Attributes)
+		draftBuild = snapshot.Build
+		messageLabel.Text = ""
+		refreshAttributes()
+	end
+end)
+saveButton.Activated:Connect(function()
+	if not draft then
+		return
+	end
+	if not canEditNow() then
+		messageLabel.Text = "Modifiable hors match (échauffement, but, fin de match)"
+		messageLabel.TextColor3 = RED
+		return
+	end
+	messageLabel.Text = "Enregistrement..."
+	messageLabel.TextColor3 = MUTED
+	Remotes.SaveBuild:FireServer(draft, draftBuild)
+end)
+matchState:GetAttributeChangedSignal("State"):Connect(function()
+	messageLabel.Text = ""
+	refreshAttributes()
+end)
+
+---------------------------------------------------------------- Onglet HISTORIQUE
+
+local historyTab = tabs.HISTORIQUE
+local historyList = create("ScrollingFrame", {
+	Size = UDim2.fromScale(1, 1),
+	BackgroundTransparency = 1,
+	BorderSizePixel = 0,
+	ScrollBarThickness = 6,
+	AutomaticCanvasSize = Enum.AutomaticSize.Y,
+	CanvasSize = UDim2.new(),
+	Parent = historyTab,
+}, {
+	create("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
+})
+
+local RESULT_STYLE = {
+	Win = { "V", GREEN },
+	Draw = { "N", MUTED },
+	Loss = { "D", RED },
+}
+
+local function refreshHistory()
+	for _, child in historyList:GetChildren() do
+		if child:IsA("Frame") or child:IsA("TextLabel") then
+			child:Destroy()
+		end
+	end
+	local history = snapshot and snapshot.History or {}
+	if #history == 0 then
+		text({
+			Size = UDim2.new(1, 0, 0, 30),
+			Font = Enum.Font.GothamMedium,
+			TextColor3 = MUTED,
+			Text = "Aucun match enregistré pour l'instant.",
+			Parent = historyList,
+		})
+		return
+	end
+	for index, entry in history do
+		local style = RESULT_STYLE[entry.Result] or RESULT_STYLE.Draw
+		local row = create("Frame", {
+			LayoutOrder = index,
+			Size = UDim2.new(1, -10, 0, 44),
+			BackgroundColor3 = CARD,
+			Parent = historyList,
+		}, { corner(10) })
+		local badge = create("Frame", {
+			Position = UDim2.fromOffset(8, 7),
+			Size = UDim2.fromOffset(30, 30),
+			BackgroundColor3 = style[2],
+			Parent = row,
+		}, { corner(8) })
+		text({
+			Size = UDim2.fromScale(1, 1),
+			Font = Enum.Font.GothamBlack,
+			TextColor3 = DARK,
+			Text = style[1],
+			Parent = badge,
+		})
+		text({
+			Position = UDim2.fromOffset(48, 0),
+			Size = UDim2.new(0, 70, 1, 0),
+			Font = Enum.Font.GothamBlack,
+			Text = string.format("%d - %d", entry.For or 0, entry.Against or 0),
+			Parent = row,
+		})
+		text({
+			Position = UDim2.fromOffset(128, 10),
+			Size = UDim2.new(1, -330, 0, 24),
+			Font = Enum.Font.GothamMedium,
+			TextColor3 = MUTED,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Text = string.format(
+				"%d but(s) · %d passe(s) D. · %d arrêt(s) · %d tacle(s) · %s",
+				entry.Goals or 0,
+				entry.Assists or 0,
+				entry.Saves or 0,
+				entry.Tackles or 0,
+				tostring(entry.Build or "")
+			),
+			Parent = row,
+		})
+		text({
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, -110, 0, 6),
+			Size = UDim2.fromOffset(90, 32),
+			Font = Enum.Font.GothamBlack,
+			TextColor3 = (entry.Rating or 0) >= 8 and GOLD or WHITE,
+			Text = string.format("%.1f%s", entry.Rating or 0, entry.Motm and " ★" or ""),
+			Parent = row,
+		})
+		text({
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, -10, 0, 12),
+			Size = UDim2.fromOffset(95, 20),
+			Font = Enum.Font.GothamMedium,
+			TextColor3 = MUTED,
+			Text = entry.Time and os.date("%d/%m %H:%M", entry.Time) or "",
+			Parent = row,
+		})
+	end
+end
+
+---------------------------------------------------------------- Mise à jour de la fiche
+
+local function refreshFiche()
+	if not snapshot then
+		return
+	end
+	local s = snapshot.Stats
+	levelValue.Text = tostring(snapshot.Level)
+	nameLabel.Text = player.DisplayName
+	if snapshot.XPToNext and snapshot.XPToNext > 0 then
+		xpBarFill.Size = UDim2.fromScale(math.clamp(snapshot.XP / snapshot.XPToNext, 0, 1), 1)
+		xpLabel.Text = string.format("%s / %s XP", formatNumber(snapshot.XP), formatNumber(snapshot.XPToNext))
+	else
+		xpBarFill.Size = UDim2.fromScale(1, 1)
+		xpLabel.Text = "NIVEAU MAXIMUM"
+	end
+	buildLabel.Text = "Profil : " .. tostring(snapshot.Build)
+	totalXpLabel.Text = "XP totale : " .. formatNumber(snapshot.TotalXP)
+
+	if snapshot.Guest then
+		saveLabel.Text = "⚠ "
+			.. tostring(snapshot.GuestReason or "Sauvegarde indisponible")
+			.. " : progression non enregistrée"
+		saveLabel.TextColor3 = GOLD
+	else
+		saveLabel.Text = "✓ Progression sauvegardée automatiquement"
+		saveLabel.TextColor3 = GREEN
+	end
+
+	local values = {
+		Matches = s.Matches,
+		Wins = s.Wins,
+		Draws = s.Draws,
+		Losses = s.Losses,
+		WinRate = s.Matches > 0 and string.format("%d %%", math.floor(s.Wins / s.Matches * 100 + 0.5)) or "—",
+		AvgRating = s.RatingCount > 0 and string.format("%.1f", s.RatingSum / s.RatingCount) or "—",
+		BestRating = s.BestRating > 0 and string.format("%.1f", s.BestRating) or "—",
+		ManOfTheMatch = s.ManOfTheMatch,
+		Goals = s.Goals,
+		Assists = s.Assists,
+		Saves = s.Saves,
+		Tackles = s.Tackles,
+	}
+	for key, label in statValues do
+		label.Text = typeof(values[key]) == "number" and formatNumber(values[key]) or tostring(values[key])
+	end
+	local goalsPerMatch = s.Matches > 0 and s.Goals / s.Matches or 0
+	extraLine.Text = string.format(
+		"Tirs : %s   •   Buts / match : %.2f   •   Contre son camp : %d",
+		formatNumber(s.Shots),
+		goalsPerMatch,
+		s.OwnGoals
+	)
+end
+
+Remotes.ProfileSync.OnClientEvent:Connect(function(data)
+	if typeof(data) ~= "table" or typeof(data.Stats) ~= "table" then
+		return
+	end
+	local firstLoad = snapshot == nil
+	snapshot = data
+	-- On ne remplace pas une répartition en cours d'édition
+	if firstLoad or draftBuild == snapshot.Build or currentTab ~= "ATTRIBUTS" or not panel.Visible then
+		draft = table.clone(snapshot.Attributes)
+		draftBuild = snapshot.Build
+	end
+	refreshFiche()
+	refreshAttributes()
+	refreshHistory()
+end)
+
+---------------------------------------------------------------- Carte de fin de match
+
+local reportCard = create("Frame", {
+	Name = "MatchReport",
+	AnchorPoint = Vector2.new(1, 1),
+	Position = UDim2.new(1, 320, 1, -110),
+	Size = UDim2.fromOffset(300, 150),
+	BackgroundColor3 = DARK,
+	BackgroundTransparency = 0.05,
+	Visible = false,
+	Parent = root,
+}, { corner(14), create("UIStroke", { Color = GOLD, Transparency = 0.4, Thickness = 2 }) })
+local reportTitle = text({
+	Position = UDim2.fromOffset(16, 12),
+	Size = UDim2.new(1, -32, 0, 20),
+	Text = "",
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = reportCard,
+})
+local reportRating = text({
+	Position = UDim2.fromOffset(16, 38),
+	Size = UDim2.fromOffset(130, 52),
+	Font = Enum.Font.GothamBlack,
+	Text = "",
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = reportCard,
+})
+local reportXP = text({
+	AnchorPoint = Vector2.new(1, 0),
+	Position = UDim2.new(1, -16, 0, 44),
+	Size = UDim2.fromOffset(140, 30),
+	Font = Enum.Font.GothamBlack,
+	TextColor3 = GOLD,
+	Text = "",
+	TextXAlignment = Enum.TextXAlignment.Right,
+	Parent = reportCard,
+})
+local reportDetails = text({
+	Position = UDim2.fromOffset(16, 98),
+	Size = UDim2.new(1, -32, 0, 40),
+	Font = Enum.Font.GothamMedium,
+	TextColor3 = MUTED,
+	TextWrapped = true,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Text = "",
+	Parent = reportCard,
+})
+
+local reportToken = 0
+local function showReport(title, rating, xpText, details, color)
+	reportToken += 1
+	local token = reportToken
+	reportTitle.Text = title
+	reportTitle.TextColor3 = color
+	reportRating.Text = rating
+	reportXP.Text = xpText
+	reportDetails.Text = details
+	reportCard.Visible = true
+	reportCard.Position = UDim2.new(1, 320, 1, -110)
+	TweenService:Create(
+		reportCard,
+		TweenInfo.new(0.45, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
+		{ Position = UDim2.new(1, -16, 1, -110) }
+	):Play()
+	task.delay(9, function()
+		if token ~= reportToken then
+			return
+		end
+		local out = TweenService:Create(reportCard, TweenInfo.new(0.35), { Position = UDim2.new(1, 320, 1, -110) })
+		out:Play()
+		out.Completed:Once(function()
+			if token == reportToken then
+				reportCard.Visible = false
+			end
+		end)
+	end)
+end
+
+local RESULT_TEXT = { Win = { "VICTOIRE", GREEN }, Draw = { "MATCH NUL", MUTED }, Loss = { "DÉFAITE", RED } }
+
+Remotes.MatchNotify.OnClientEvent:Connect(function(eventName, payload)
+	if typeof(payload) ~= "table" then
+		return
+	end
+	if eventName == "MatchReport" then
+		local resultInfo = RESULT_TEXT[payload.result] or RESULT_TEXT.Draw
+		local details
+		if not payload.valid then
+			details = "Match d'entraînement (une seule équipe) : non comptabilisé."
+		elseif not payload.eligible then
+			details = "Arrivé trop tard : seules tes actions sont comptées."
+		elseif payload.guest then
+			details = "Sauvegarde indisponible : progression non enregistrée."
+		elseif payload.leveledUp then
+			details = string.format("NIVEAU %d ATTEINT !", payload.level or 0)
+		else
+			details = string.format(
+				"%d but(s) · %d passe(s) D. · %d arrêt(s) · %d tacle(s)",
+				payload.goals or 0,
+				payload.assists or 0,
+				payload.saves or 0,
+				payload.tackles or 0
+			)
+		end
+		if payload.motm then
+			details = "★ HOMME DU MATCH  ·  " .. details
+		end
+		showReport(
+			"FIN DU MATCH · " .. resultInfo[1],
+			string.format("%.1f", payload.rating or 0),
+			(payload.xp or 0) > 0 and ("+" .. formatNumber(payload.xp) .. " XP") or "",
+			details,
+			resultInfo[2]
+		)
+	elseif eventName == "BuildResult" then
+		messageLabel.Text = tostring(payload.message or "")
+		messageLabel.TextColor3 = payload.ok and GREEN or RED
+	end
+end)
+
+---------------------------------------------------------------- Ouverture / fermeture
+
+local function setOpen(open)
+	panel.Visible = open
+	openButton.Text = open and "FERMER  (P)" or "PROFIL  (P)"
+	if open then
+		Remotes.ProfileRequest:FireServer()
+		showTab(currentTab)
+	end
+end
+
+openButton.Activated:Connect(function()
+	setOpen(not panel.Visible)
+end)
+closeButton.Activated:Connect(function()
+	setOpen(false)
+end)
+ContextActionService:BindAction("URF_Profile", function(_, inputState)
+	if inputState == Enum.UserInputState.Begin then
+		setOpen(not panel.Visible)
+	end
+	return Enum.ContextActionResult.Sink
+end, false, Enum.KeyCode.P, Enum.KeyCode.ButtonSelect)
+
+showTab("FICHE")
+refreshAttributes()
+refreshHistory()
+Remotes.ProfileRequest:FireServer()
+-- Le profil peut mettre quelques secondes à charger : on redemande une fois
+task.delay(5, function()
+	if not snapshot then
+		Remotes.ProfileRequest:FireServer()
+	end
+end)
+]]></ProtectedString>
+				</Properties>
+			</Item>
+		</Item>
 	</Item>
-	<Item class="Teams" referent="RBX0231302A5BC54F479725838D79F44A0A">
+	<Item class="Teams" referent="RBX52539F729B66415E80F26A1E60464F24">
 		<Properties>
 			<string name="Name">Teams</string>
 		</Properties>
