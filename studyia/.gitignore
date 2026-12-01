@@ -9,3 +9,4 @@ out/
 next-env.d.ts
 test-results/
 studyia.zip
+studyia-database.sql
