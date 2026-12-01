@@ -1,0 +1,161 @@
+--[[
+	Controls (LocalScript) — StarterPlayer/StarterPlayerScripts/Controls
+	Entrées joueur, PC / mobile / manette, via ContextActionService :
+
+	  Action   | PC                     | Manette     | Mobile
+	  ---------+------------------------+-------------+-----------------
+	  Tir      | Clic gauche (maintenir) | R2 (maint.) | bouton TIR
+	  Passe    | E                      | X / Carré   | bouton PASSE
+	  Sprint   | Maj gauche (maintenir) | L3 (bascule)| bouton SPRINT
+
+	Le client n'envoie que des intentions (type, puissance 0-1, direction caméra).
+	Le serveur vérifie la distance au ballon et calcule lui-même la trajectoire.
+]]
+
+local ContextActionService = game:GetService("ContextActionService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Modules = ReplicatedStorage:WaitForChild("Modules")
+local Config = require(Modules:WaitForChild("Config"))
+local Remotes = require(Modules:WaitForChild("Remotes"))
+
+local player = Players.LocalPlayer
+
+local charging = false
+local chargeStart = 0
+local pendingKick = nil -- { kind, power, expires }
+local lastKickTime = 0
+local sprintWanted = false
+
+local function getBall()
+	local folder = workspace:FindFirstChild("Football")
+	return folder and folder:FindFirstChild("Ball")
+end
+
+local function getRoot()
+	local character = player.Character
+	return character and character:FindFirstChild("HumanoidRootPart")
+end
+
+-- Pré-vérification locale (le serveur refait le test avec ses propres positions)
+local function ballInRange()
+	local ball, root = getBall(), getRoot()
+	if not ball or not root then
+		return false
+	end
+	local offset = ball.Position - root.Position
+	local flatDistance = Vector3.new(offset.X, 0, offset.Z).Magnitude
+	return flatDistance <= Config.Kick.Range - 0.4
+		and offset.Y >= Config.Kick.VerticalMin
+		and offset.Y <= Config.Kick.VerticalMax
+end
+
+local function sendKick(kind, power)
+	local camera = workspace.CurrentCamera
+	Remotes.KickBall:FireServer(kind, power, camera.CFrame.LookVector)
+	lastKickTime = os.clock()
+	pendingKick = nil
+end
+
+local function requestKick(kind, power)
+	if os.clock() - lastKickTime < Config.Kick.Cooldown then
+		return
+	end
+	if ballInRange() then
+		sendKick(kind, power)
+	else
+		-- Tampon : si le ballon arrive à portée dans les 0,3 s, le tir part quand même
+		pendingKick = { kind = kind, power = power, expires = os.clock() + Config.Kick.InputBuffer }
+	end
+end
+
+local function setSprint(value)
+	if sprintWanted ~= value then
+		sprintWanted = value
+		Remotes.SetSprint:FireServer(value)
+	end
+end
+
+local function onShoot(_, inputState)
+	if inputState == Enum.UserInputState.Begin then
+		charging = true
+		chargeStart = os.clock()
+	elseif inputState == Enum.UserInputState.End or inputState == Enum.UserInputState.Cancel then
+		if charging then
+			charging = false
+			local power = math.clamp((os.clock() - chargeStart) / Config.Kick.ChargeTime, 0, 1)
+			player:SetAttribute("ShotCharge", 0)
+			if inputState == Enum.UserInputState.End then
+				requestKick("Shot", power)
+			end
+		end
+	end
+	return Enum.ContextActionResult.Sink
+end
+
+local function onPass(_, inputState)
+	if inputState == Enum.UserInputState.Begin then
+		requestKick("Pass", 0.5)
+	end
+	return Enum.ContextActionResult.Sink
+end
+
+local function onSprint(_, inputState, inputObject)
+	local isToggleInput = inputObject.UserInputType == Enum.UserInputType.Touch
+		or inputObject.KeyCode == Enum.KeyCode.ButtonL3
+	if isToggleInput then
+		if inputState == Enum.UserInputState.Begin then
+			setSprint(not sprintWanted)
+		end
+	elseif inputState == Enum.UserInputState.Begin then
+		setSprint(true)
+	elseif inputState == Enum.UserInputState.End or inputState == Enum.UserInputState.Cancel then
+		setSprint(false)
+	end
+	return Enum.ContextActionResult.Sink
+end
+
+ContextActionService:BindAction("URF_Shoot", onShoot, true, Enum.UserInputType.MouseButton1, Enum.KeyCode.ButtonR2)
+ContextActionService:BindAction("URF_Pass", onPass, true, Enum.KeyCode.E, Enum.KeyCode.ButtonX)
+-- Priorité haute : Maj gauche sert aussi au "Shift Lock" de Roblox, on prend la main dessus
+ContextActionService:BindActionAtPriority(
+	"URF_Sprint",
+	onSprint,
+	true,
+	Enum.ContextActionPriority.High.Value + 1,
+	Enum.KeyCode.LeftShift,
+	Enum.KeyCode.ButtonL3
+)
+
+-- Boutons tactiles (visibles uniquement sur mobile)
+ContextActionService:SetTitle("URF_Shoot", "TIR")
+ContextActionService:SetTitle("URF_Pass", "PASSE")
+ContextActionService:SetTitle("URF_Sprint", "SPRINT")
+ContextActionService:SetPosition("URF_Shoot", UDim2.new(1, -95, 1, -205))
+ContextActionService:SetPosition("URF_Pass", UDim2.new(1, -175, 1, -150))
+ContextActionService:SetPosition("URF_Sprint", UDim2.new(1, -175, 1, -230))
+
+RunService.RenderStepped:Connect(function()
+	if charging then
+		local power = math.clamp((os.clock() - chargeStart) / Config.Kick.ChargeTime, 0, 1)
+		-- Attribut local (non répliqué) lu par le HUD pour la jauge de puissance
+		player:SetAttribute("ShotCharge", power)
+	end
+	if pendingKick then
+		if os.clock() > pendingKick.expires then
+			pendingKick = nil
+		elseif ballInRange() then
+			sendKick(pendingKick.kind, pendingKick.power)
+		end
+	end
+end)
+
+player.CharacterAdded:Connect(function()
+	charging = false
+	pendingKick = nil
+	player:SetAttribute("ShotCharge", 0)
+	-- Le serveur garde l'intention de sprint : on la resynchronise
+	Remotes.SetSprint:FireServer(sprintWanted)
+end)
