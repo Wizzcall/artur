@@ -5,7 +5,7 @@ Ce dossier contient :
 | Élément | Rôle |
 |---|---|
 | `UltimateRagdollFootball.rbxlx` | **Le jeu complet**, prêt à ouvrir dans Roblox Studio |
-| `Scripts/` | Les 26 scripts rangés comme dans l'Explorer de Studio (méthode manuelle / secours) |
+| `Scripts/` | Les 30 scripts rangés comme dans l'Explorer de Studio (méthode manuelle / secours) |
 | `INSTALLATION.md` | Ce guide |
 
 ---
@@ -19,7 +19,7 @@ Ce dossier contient :
 5. L'espace 3D est vide : **c'est normal**. Le stade est construit automatiquement quand le jeu démarre.
 6. Vérifier que la fenêtre **Output** est visible : onglet **Affichage (View) → Output**.
 7. Cliquer sur **▶ Play** (`F5`).
-   - Dans *Output* doit apparaître : `[URF] Serveur prêt — Ultimate Ragdoll Football V4 — mode : Match rapide`
+   - Dans *Output* doit apparaître : `[URF] Serveur prêt — Ultimate Ragdoll Football V5 — mode : Match rapide`
    - Le stade, le ballon et le tableau des scores apparaissent.
    - Un avertissement jaune `[DataManager] Sauvegarde désactivée` est **normal** tant que l'étape 10 n'est pas faite.
 8. Arrêter le test (bouton **Stop** ■), puis enregistrer **sur Roblox** :
@@ -50,6 +50,7 @@ ReplicatedStorage
  └─ Modules (Folder)
      ├─ Config (ModuleScript)
      ├─ ModeDefinitions (ModuleScript)
+     ├─ ProgressionDefinitions (ModuleScript)
      ├─ Remotes (ModuleScript)
      └─ StatsDefinitions (ModuleScript)
 ServerScriptService
@@ -58,6 +59,7 @@ ServerScriptService
  ├─ BallManager (ModuleScript)
  ├─ DataManager (ModuleScript)
  ├─ FieldBuilder (ModuleScript)
+ ├─ LeaderboardManager (ModuleScript)
  ├─ MatchManager (ModuleScript)
  ├─ MatchmakingManager (ModuleScript)
  ├─ ModeManager (ModuleScript)
@@ -65,6 +67,7 @@ ServerScriptService
  ├─ PenaltyRules (ModuleScript)
  ├─ PlayerAttributes (ModuleScript)
  ├─ PlayerStats (ModuleScript)
+ ├─ ProgressionManager (ModuleScript)
  ├─ RagdollManager (ModuleScript)
  ├─ RankingManager (ModuleScript)
  ├─ SecurityManager (ModuleScript)
@@ -75,6 +78,8 @@ StarterPlayer
      ├─ Controls (LocalScript)
      └─ RagdollClient (LocalScript)
 StarterGui
+ ├─ LeaderboardUI (ScreenGui)
+ │   └─ LeaderboardPanel (LocalScript)
  ├─ MatchHUD (ScreenGui)
  │   └─ HUD (LocalScript)
  ├─ PlayUI (ScreenGui)
@@ -84,7 +89,7 @@ StarterGui
 ```
 
 3. Pour chaque script : double-clic → tout sélectionner (`Ctrl + A`) → coller le contenu du fichier `.lua` correspondant.
-4. Sélectionner **MatchHUD**, **PlayUI** puis **StatisticsUI** (ScreenGui) → fenêtre *Properties* : `ResetOnSpawn` = **décoché**, `IgnoreGuiInset` = **coché** (`DisplayOrder` = 5 pour StatisticsUI, 6 pour PlayUI).
+4. Sélectionner chaque ScreenGui (**MatchHUD**, **StatisticsUI**, **PlayUI**, **LeaderboardUI**) → fenêtre *Properties* : `ResetOnSpawn` = **décoché**, `IgnoreGuiInset` = **coché** (`DisplayOrder` = 5 pour StatisticsUI, 6 pour PlayUI, 7 pour LeaderboardUI).
 5. Sélectionner **Lighting** → `Technology` = **Future**.
 6. Sélectionner **StarterPlayer** → `EnableMouseLockOption` = **décoché**.
 7. Lancer **▶ Play**.
@@ -110,6 +115,7 @@ Les erreurs les plus fréquentes en méthode manuelle :
 | Tête / reprise de volée | automatique : tirer quand le ballon est en l'air | | |
 | **Profil / stats / attributs** | **P** ou bouton PROFIL | Select | bouton PROFIL |
 | **Menu JOUER (modes, matchmaking)** | **J** ou bouton JOUER | Croix gauche | bouton JOUER |
+| **Classements** | **L** ou bouton CLASSEMENT | — | bouton CLASSEMENT |
 | Ballon devant soi (Entraînement / Free Play) | T | Croix droite | BALLON |
 | Masquer l'aide des touches | H | | |
 
@@ -176,6 +182,23 @@ Les conditions d'accès (niveau, cote) sont ignorées dans Studio pour pouvoir t
 | 8 | Free Play | Idem, plusieurs joueurs, T limité à toutes les 4 s |
 | 9 | Fiche (P) → Historique | Chaque match affiche son mode (1V1, CLASSÉ, PENALTY...) |
 | 10 | Multijoueur 2 joueurs, Tirs au but | Le gardien ne peut pas avancer mais peut plonger (Q) ; seul le tireur peut frapper |
+
+### Test de la progression (étape 5)
+| # | Action | Résultat attendu |
+|---|---|---|
+| 1 | Lancer | Au-dessus de la tête : titre « Débutant » (doré), ton nom, « Niv. 1 · Non classé » |
+| 2 | P → onglet RÉCOMPENSES | Route des niveaux (N2, N3, N5...), « MES COSMÉTIQUES · 0 crédits » |
+| 3 | Jouer un match complet en Match rapide (voir l'astuce sous le tableau pour aller vite) | Carte de fin : « NIVEAU 2 ATTEINT ! Couleurs de nom : Bleu ciel · +50 crédits » |
+| 4 | RÉCOMPENSES → cliquer « Bleu ciel » | ✓ sur l'objet, ton nom devient bleu au-dessus de ta tête |
+| 5 | Atteindre le niveau 5, équiper la traînée « Azur », frapper fort | La traînée du ballon devient bleue (pour tous les joueurs) |
+| 6 | Niveau 5 : C pendant l'échauffement plusieurs fois | Glissade puis Salto (débloqué) ; avant le niveau 5, seulement Glissade |
+| 7 | P → SAISON | « SAISON 1 · Fin dans 56 jour(s) », « PLACEMENT 0 / 10 » |
+| 8 | Jouer 10 matchs Classé (mode Classé dans Studio) | Rang affiché (ex. « ARGENT II · 1012 ») + barre vers le rang suivant ; rang au-dessus de la tête |
+| 9 | L → SERVEUR | Les joueurs présents, classés ; ta ligne surlignée |
+| 10 | L → MONDIAL (sans accès API dans Studio) | Message « Classement mondial indisponible (accès API désactivé) » — normal |
+
+Astuce pour tester vite les niveaux : dans `ReplicatedStorage → Modules → Config`, mettre temporairement
+`Progression.XP.MatchPlayed = 2000` (puis remettre 50 !).
 
 ### Test du matchmaking réel (jeu publié, 2 comptes)
 1. Publier, activer *Enable Studio Access to API Services* (nécessaire aussi pour MemoryStore).

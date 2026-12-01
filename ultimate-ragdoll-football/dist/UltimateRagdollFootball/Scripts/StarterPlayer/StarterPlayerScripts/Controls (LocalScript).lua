@@ -34,6 +34,7 @@ local pendingKick = nil -- { kind, power, expires }
 local lastKickTime = 0
 local sprintWanted = false
 local celebrationIndex = 0
+local ownedCelebrations = { Glissade = true } -- mis à jour par la fiche joueur (ProfileSync)
 local CELEBRATE_STATES = { Waiting = true, Goal = true, FullTime = true }
 
 local matchState = ReplicatedStorage:WaitForChild("MatchState")
@@ -161,8 +162,15 @@ local function bodyActionHandler(action)
 			return Enum.ContextActionResult.Sink
 		end
 		if action == "Celebrate" then
-			celebrationIndex = (celebrationIndex % #Config.Actions.Celebrate.Order) + 1
-			Remotes.BodyAction:FireServer("Celebrate", nil, Config.Actions.Celebrate.Order[celebrationIndex])
+			-- Passe à la prochaine célébration débloquée
+			local order = Config.Actions.Celebrate.Order
+			for _ = 1, #order do
+				celebrationIndex = (celebrationIndex % #order) + 1
+				if ownedCelebrations[order[celebrationIndex]] then
+					break
+				end
+			end
+			Remotes.BodyAction:FireServer("Celebrate", nil, order[celebrationIndex])
 		elseif action == "Dive" then
 			Remotes.BodyAction:FireServer("Dive", diveDirection())
 		else
@@ -247,6 +255,16 @@ RunService.RenderStepped:Connect(function()
 		elseif ballInRange() then
 			sendKick(pendingKick.kind, pendingKick.power)
 		end
+	end
+end)
+
+Remotes.ProfileSync.OnClientEvent:Connect(function(data)
+	if
+		typeof(data) == "table"
+		and typeof(data.Inventory) == "table"
+		and typeof(data.Inventory.Celebrations) == "table"
+	then
+		ownedCelebrations = data.Inventory.Celebrations
 	end
 end)
 

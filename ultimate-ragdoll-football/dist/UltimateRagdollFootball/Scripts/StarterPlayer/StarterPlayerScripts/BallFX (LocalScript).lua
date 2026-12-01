@@ -84,3 +84,12 @@ RunService.RenderStepped:Connect(function()
 	trailHolder.CFrame = CFrame.new(position)
 	trail.Enabled = ball.AssemblyLinearVelocity.Magnitude > 60
 end)
+
+-- Couleurs de la traînée choisies par le dernier tireur (cosmétique débloqué par niveau)
+local DEFAULT_COLORS = trail.Color
+local function refreshTrailColors()
+	local colors = ball:GetAttribute("TrailColors")
+	trail.Color = typeof(colors) == "ColorSequence" and colors or DEFAULT_COLORS
+end
+ball:GetAttributeChangedSignal("TrailColors"):Connect(refreshTrailColors)
+refreshTrailColors()

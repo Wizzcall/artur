@@ -20,6 +20,9 @@ local NAMES = {
 	"QueueLeave", -- client → serveur : ()
 	"QueueStatus", -- serveur → client : (status: table)
 	"TrainingAction", -- client → serveur : (action: "BallToMe")
+	"LeaderboardRequest", -- client → serveur : (board: "MMR" | "Level" | "Goals", scope: "Global" | "Friends" | "Server")
+	"LeaderboardData", -- serveur → client : (result: table)
+	"EquipItem", -- client → serveur : (category: string, itemId: string)
 }
 
 local Remotes = {}

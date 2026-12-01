@@ -17,6 +17,7 @@ local TweenService = game:GetService("TweenService")
 local Modules = ReplicatedStorage:WaitForChild("Modules")
 local Remotes = require(Modules:WaitForChild("Remotes"))
 local StatsDefinitions = require(Modules:WaitForChild("StatsDefinitions"))
+local ProgressionDefinitions = require(Modules:WaitForChild("ProgressionDefinitions"))
 local ModeDefinitions = require(Modules:WaitForChild("ModeDefinitions"))
 
 local player = Players.LocalPlayer
@@ -145,7 +146,7 @@ local closeButton = button({
 
 local tabs = {}
 local tabButtons = {}
-local TAB_NAMES = { "FICHE", "ATTRIBUTS", "HISTORIQUE" }
+local TAB_NAMES = { "FICHE", "ATTRIBUTS", "HISTORIQUE", "SAISON", "RÉCOMPENSES" }
 for index, name in TAB_NAMES do
 	tabButtons[name] = button({
 		Name = "Tab" .. name,
@@ -239,6 +240,20 @@ local totalXpLabel = text({
 	Position = UDim2.fromOffset(12, 250),
 	Size = UDim2.new(1, -24, 0, 16),
 	TextColor3 = MUTED,
+	Text = "",
+	Parent = identity,
+})
+local rankLabel = text({
+	Position = UDim2.fromOffset(12, 274),
+	Size = UDim2.new(1, -24, 0, 22),
+	Font = Enum.Font.GothamBlack,
+	Text = "",
+	Parent = identity,
+})
+local creditsLabel = text({
+	Position = UDim2.fromOffset(12, 302),
+	Size = UDim2.new(1, -24, 0, 18),
+	TextColor3 = GOLD,
 	Text = "",
 	Parent = identity,
 })
@@ -644,6 +659,346 @@ local function refreshHistory()
 	end
 end
 
+---------------------------------------------------------------- Onglet SAISON
+
+local seasonTab = tabs["SAISON"]
+local seasonCard = create("Frame", {
+	Size = UDim2.new(1, 0, 0, 170),
+	BackgroundColor3 = CARD,
+	Parent = seasonTab,
+}, { corner(12) })
+local seasonTitle = text({
+	Position = UDim2.fromOffset(16, 12),
+	Size = UDim2.new(0.5, 0, 0, 28),
+	Font = Enum.Font.GothamBlack,
+	Text = "SAISON 1",
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = seasonCard,
+})
+local seasonTime = text({
+	AnchorPoint = Vector2.new(1, 0),
+	Position = UDim2.new(1, -16, 0, 16),
+	Size = UDim2.new(0.5, -16, 0, 20),
+	Font = Enum.Font.GothamMedium,
+	TextColor3 = MUTED,
+	Text = "",
+	TextXAlignment = Enum.TextXAlignment.Right,
+	Parent = seasonCard,
+})
+local seasonRank = text({
+	Position = UDim2.fromOffset(16, 50),
+	Size = UDim2.new(1, -32, 0, 40),
+	Font = Enum.Font.GothamBlack,
+	Text = "",
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = seasonCard,
+})
+local rankBarBack = create("Frame", {
+	Position = UDim2.fromOffset(16, 100),
+	Size = UDim2.new(1, -32, 0, 12),
+	BackgroundColor3 = CARD_LIGHT,
+	Parent = seasonCard,
+}, { corner(6) })
+local rankBarFill = create("Frame", {
+	Size = UDim2.fromScale(0, 1),
+	BackgroundColor3 = GOLD,
+	BorderSizePixel = 0,
+	Parent = rankBarBack,
+}, { corner(6) })
+local seasonDetails = text({
+	Position = UDim2.fromOffset(16, 122),
+	Size = UDim2.new(1, -32, 0, 36),
+	Font = Enum.Font.GothamMedium,
+	TextColor3 = MUTED,
+	TextWrapped = true,
+	Text = "",
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = seasonCard,
+})
+text({
+	Position = UDim2.fromOffset(0, 182),
+	Size = UDim2.new(1, 0, 0, 20),
+	Text = "SAISONS PRÉCÉDENTES",
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = seasonTab,
+})
+local seasonList = create("ScrollingFrame", {
+	Position = UDim2.fromOffset(0, 208),
+	Size = UDim2.new(1, 0, 1, -208),
+	BackgroundTransparency = 1,
+	BorderSizePixel = 0,
+	ScrollBarThickness = 6,
+	AutomaticCanvasSize = Enum.AutomaticSize.Y,
+	CanvasSize = UDim2.new(),
+	Parent = seasonTab,
+}, { create("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }) })
+
+local function refreshSeason()
+	if not snapshot then
+		return
+	end
+	local ranked = snapshot.Ranked or {}
+	local season = ProgressionDefinitions.getSeason(os.time())
+	local daysLeft = math.max(0, math.ceil((ProgressionDefinitions.getSeasonEnd(season) - os.time()) / 86400))
+	seasonTitle.Text = "SAISON " .. season
+	seasonTime.Text = string.format("Fin dans %d jour(s)", daysLeft)
+
+	local played = ranked.Matches or 0
+	local mmr = ranked.MMR or 1000
+	local rank = ProgressionDefinitions.getRank(mmr, played)
+	seasonRank.TextColor3 = rank.color
+	if played < ProgressionDefinitions.PlacementMatches then
+		seasonRank.Text = string.format("PLACEMENT  %d / %d", played, ProgressionDefinitions.PlacementMatches)
+		rankBarFill.Size = UDim2.fromScale(played / ProgressionDefinitions.PlacementMatches, 1)
+		seasonDetails.Text = "Joue tes matchs de placement en mode Classé pour obtenir ton rang. "
+			.. "Pendant le placement, ta cote évolue deux fois plus vite."
+	else
+		local nextRank = ProgressionDefinitions.getNextRank(rank)
+		seasonRank.Text = string.format("%s  ·  %d", string.upper(rank.name), mmr)
+		if nextRank then
+			local progress = (mmr - rank.minMMR) / (nextRank.minMMR - rank.minMMR)
+			rankBarFill.Size = UDim2.fromScale(math.clamp(progress, 0.02, 1), 1)
+			seasonDetails.Text = string.format(
+				"%d point(s) avant %s  ·  Saison : %d V / %d N / %d D  ·  Record : %d",
+				nextRank.minMMR - mmr,
+				nextRank.name,
+				ranked.Wins or 0,
+				ranked.Draws or 0,
+				ranked.Losses or 0,
+				ranked.Peak or mmr
+			)
+		else
+			rankBarFill.Size = UDim2.fromScale(1, 1)
+			seasonDetails.Text = "Rang maximum atteint. Défends ta place !"
+		end
+	end
+	rankBarFill.BackgroundColor3 = rank.color
+
+	for _, child in seasonList:GetChildren() do
+		if child:IsA("Frame") or child:IsA("TextLabel") then
+			child:Destroy()
+		end
+	end
+	local history = snapshot.SeasonHistory or {}
+	if #history == 0 then
+		local lifetime = snapshot.RankedLifetime or {}
+		text({
+			Size = UDim2.new(1, 0, 0, 26),
+			Font = Enum.Font.GothamMedium,
+			TextColor3 = MUTED,
+			Text = string.format(
+				"Aucune saison terminée. Total classé : %d match(s), %d victoire(s).",
+				lifetime.Matches or 0,
+				lifetime.Wins or 0
+			),
+			Parent = seasonList,
+		})
+	end
+	for index, entry in history do
+		local row = create("Frame", {
+			LayoutOrder = index,
+			Size = UDim2.new(1, -10, 0, 40),
+			BackgroundColor3 = CARD,
+			Parent = seasonList,
+		}, { corner(10) })
+		text({
+			Position = UDim2.fromOffset(12, 8),
+			Size = UDim2.new(1, -24, 0, 24),
+			Font = Enum.Font.GothamMedium,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Text = string.format(
+				"Saison %d  ·  Pic : %s (%d)  ·  Finale : %d  ·  %d match(s) · %d V / %d N / %d D",
+				entry.Season or 0,
+				tostring(entry.PeakRank or "?"),
+				entry.Peak or 0,
+				entry.FinalMMR or 0,
+				entry.Matches or 0,
+				entry.Wins or 0,
+				entry.Draws or 0,
+				entry.Losses or 0
+			),
+			Parent = row,
+		})
+	end
+end
+
+---------------------------------------------------------------- Onglet RÉCOMPENSES
+
+local rewardsTab = tabs["RÉCOMPENSES"]
+text({
+	Size = UDim2.new(0.4, -8, 0, 20),
+	Text = "ROUTE DES NIVEAUX",
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = rewardsTab,
+})
+local roadList = create("ScrollingFrame", {
+	Position = UDim2.fromOffset(0, 26),
+	Size = UDim2.new(0.4, -8, 1, -26),
+	BackgroundTransparency = 1,
+	BorderSizePixel = 0,
+	ScrollBarThickness = 6,
+	AutomaticCanvasSize = Enum.AutomaticSize.Y,
+	CanvasSize = UDim2.new(),
+	Parent = rewardsTab,
+}, { create("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }) })
+local inventoryTitle = text({
+	Position = UDim2.new(0.4, 8, 0, 0),
+	Size = UDim2.new(0.6, -8, 0, 20),
+	Text = "MES COSMÉTIQUES",
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = rewardsTab,
+})
+local inventoryList = create("ScrollingFrame", {
+	Position = UDim2.new(0.4, 8, 0, 26),
+	Size = UDim2.new(0.6, -8, 1, -26),
+	BackgroundTransparency = 1,
+	BorderSizePixel = 0,
+	ScrollBarThickness = 6,
+	AutomaticCanvasSize = Enum.AutomaticSize.Y,
+	CanvasSize = UDim2.new(),
+	Parent = rewardsTab,
+}, { create("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }) })
+
+local function clearChildren(container)
+	for _, child in container:GetChildren() do
+		if child:IsA("GuiObject") then
+			child:Destroy()
+		end
+	end
+end
+
+local CATEGORY_ORDER = { "Titles", "Trails", "Nameplates", "Celebrations" }
+
+local function refreshRewards()
+	if not snapshot then
+		return
+	end
+	local level = snapshot.Level or 1
+	inventoryTitle.Text = "MES COSMÉTIQUES  ·  " .. formatNumber(snapshot.Credits or 0) .. " crédits"
+
+	-- Route des niveaux
+	clearChildren(roadList)
+	local nextShown = false
+	for index, milestone in ProgressionDefinitions.getMilestoneLevels() do
+		local reward = ProgressionDefinitions.getLevelReward(milestone)
+		local names = {}
+		for _, item in reward.items do
+			table.insert(names, ProgressionDefinitions.describe(item[1], item[2]))
+		end
+		local unlocked = level >= milestone
+		local isNext = not unlocked and not nextShown
+		nextShown = nextShown or isNext
+		local row = create("Frame", {
+			LayoutOrder = index,
+			Size = UDim2.new(1, -10, 0, 34),
+			BackgroundColor3 = isNext and Color3.fromRGB(60, 50, 20) or CARD,
+			Parent = roadList,
+		}, { corner(8) })
+		text({
+			Position = UDim2.fromOffset(8, 6),
+			Size = UDim2.fromOffset(58, 22),
+			Font = Enum.Font.GothamBlack,
+			TextColor3 = unlocked and GREEN or (isNext and GOLD or MUTED),
+			Text = (unlocked and "✓ " or "") .. "N" .. milestone,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Parent = row,
+		})
+		text({
+			Position = UDim2.fromOffset(70, 8),
+			Size = UDim2.new(1, -78, 0, 18),
+			Font = Enum.Font.GothamMedium,
+			TextColor3 = unlocked and WHITE or MUTED,
+			Text = table.concat(names, " · "),
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Parent = row,
+		})
+	end
+
+	-- Inventaire et équipement
+	clearChildren(inventoryList)
+	local inventory = snapshot.Inventory or {}
+	local equipped = snapshot.Equipped or {}
+	for order, category in CATEGORY_ORDER do
+		local section = create("Frame", {
+			LayoutOrder = order,
+			Size = UDim2.new(1, -10, 0, 0),
+			AutomaticSize = Enum.AutomaticSize.Y,
+			BackgroundColor3 = CARD,
+			Parent = inventoryList,
+		}, {
+			corner(10),
+			create("UIPadding", {
+				PaddingTop = UDim.new(0, 8),
+				PaddingBottom = UDim.new(0, 8),
+				PaddingLeft = UDim.new(0, 10),
+				PaddingRight = UDim.new(0, 10),
+			}),
+		})
+		text({
+			Size = UDim2.new(1, 0, 0, 18),
+			Text = ProgressionDefinitions.CategoryNames[category],
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Parent = section,
+		})
+		local itemsFrame = create("Frame", {
+			Position = UDim2.fromOffset(0, 24),
+			Size = UDim2.new(1, 0, 0, 0),
+			AutomaticSize = Enum.AutomaticSize.Y,
+			BackgroundTransparency = 1,
+			Parent = section,
+		}, {
+			create("UIGridLayout", {
+				CellSize = UDim2.new(1 / 3, -6, 0, 28),
+				CellPadding = UDim2.fromOffset(6, 6),
+				SortOrder = Enum.SortOrder.Name,
+			}),
+		})
+		local slot = ProgressionDefinitions.EquipSlots[category]
+		local ids = {}
+		for itemId in inventory[category] or {} do
+			table.insert(ids, itemId)
+		end
+		table.sort(ids)
+		for _, itemId in ids do
+			local isEquipped = slot ~= nil and equipped[slot] == itemId
+			local b = button({
+				Name = itemId,
+				Text = (isEquipped and "✓ " or "")
+					.. tostring(ProgressionDefinitions.describe(category, itemId) or itemId),
+				BackgroundColor3 = isEquipped and ACCENT or CARD_LIGHT,
+				Parent = itemsFrame,
+			})
+			local catalogEntry = ProgressionDefinitions.Catalog[category]
+				and ProgressionDefinitions.Catalog[category][itemId]
+			if category == "Trails" and catalogEntry then
+				create("UIGradient", {
+					Color = catalogEntry.colors,
+					Transparency = NumberSequence.new(0.55),
+					Parent = b,
+				})
+			elseif category == "Nameplates" and catalogEntry then
+				b.TextColor3 = catalogEntry.color
+			end
+			if slot then
+				b.Activated:Connect(function()
+					Remotes.EquipItem:FireServer(category, itemId)
+				end)
+			end
+		end
+		if category == "Celebrations" then
+			text({
+				Position = UDim2.fromOffset(0, 0),
+				Size = UDim2.new(1, 0, 0, 16),
+				Font = Enum.Font.GothamMedium,
+				TextColor3 = MUTED,
+				Text = "Touche C pendant un but / l'échauffement : alterne entre tes célébrations.",
+				TextXAlignment = Enum.TextXAlignment.Right,
+				Parent = section,
+			})
+		end
+	end
+end
+
 ---------------------------------------------------------------- Mise à jour de la fiche
 
 local function refreshFiche()
@@ -662,6 +1017,15 @@ local function refreshFiche()
 	end
 	buildLabel.Text = "Profil : " .. tostring(snapshot.Build)
 	totalXpLabel.Text = "XP totale : " .. formatNumber(snapshot.TotalXP)
+	local ranked = snapshot.Ranked or {}
+	local rank = ProgressionDefinitions.getRank(ranked.MMR or 1000, ranked.Matches or 0)
+	rankLabel.Text = rank.name
+		.. (
+			(ranked.Matches or 0) >= ProgressionDefinitions.PlacementMatches and ("  ·  " .. tostring(ranked.MMR))
+			or ""
+		)
+	rankLabel.TextColor3 = rank.color
+	creditsLabel.Text = "Crédits : " .. formatNumber(snapshot.Credits or 0)
 
 	if snapshot.Guest then
 		saveLabel.Text = "⚠ "
@@ -717,6 +1081,8 @@ Remotes.ProfileSync.OnClientEvent:Connect(function(data)
 	refreshFiche()
 	refreshAttributes()
 	refreshHistory()
+	refreshSeason()
+	refreshRewards()
 end)
 
 ---------------------------------------------------------------- Carte de fin de match
@@ -814,6 +1180,12 @@ Remotes.MatchNotify.OnClientEvent:Connect(function(eventName, payload)
 			details = "Sauvegarde indisponible : progression non enregistrée."
 		elseif payload.leveledUp then
 			details = string.format("NIVEAU %d ATTEINT !", payload.level or 0)
+			if typeof(payload.rewards) == "table" and #payload.rewards > 0 then
+				details ..= "  " .. table.concat(payload.rewards, " · ")
+			end
+			if (payload.credits or 0) > 0 then
+				details ..= string.format("  ·  +%d crédits", payload.credits)
+			end
 		else
 			details = string.format(
 				"%d but(s) · %d passe(s) D. · %d arrêt(s) · %d tacle(s)",
@@ -833,6 +1205,16 @@ Remotes.MatchNotify.OnClientEvent:Connect(function(eventName, payload)
 			details,
 			resultInfo[2]
 		)
+	elseif eventName == "SeasonReward" then
+		showReport(
+			string.format("FIN DE LA SAISON %d", payload.season or 0),
+			tostring(payload.rankName or ""),
+			"+" .. formatNumber(payload.credits or 0) .. " crédits",
+			"Titre obtenu : " .. tostring(payload.title or ""),
+			GOLD
+		)
+	elseif eventName == "RewardsGranted" and typeof(payload.rewards) == "table" then
+		showReport("RÉCOMPENSES DÉBLOQUÉES", "", "", table.concat(payload.rewards, " · "), GOLD)
 	elseif eventName == "BuildResult" then
 		messageLabel.Text = tostring(payload.message or "")
 		messageLabel.TextColor3 = payload.ok and GREEN or RED

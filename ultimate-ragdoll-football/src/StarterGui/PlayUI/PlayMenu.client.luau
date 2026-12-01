@@ -131,7 +131,7 @@ local openButton = button({
 
 local lobbyButton = button({
 	Name = "BackToLobby",
-	Position = UDim2.fromOffset(16, 146),
+	Position = UDim2.fromOffset(16, 188),
 	Size = UDim2.fromOffset(124, 32),
 	BackgroundColor3 = CARD_LIGHT,
 	Text = "LOBBY",

@@ -34,6 +34,7 @@ local noDribbleUntil = {} -- [player] = os.clock()
 local nextDribbleAt = {} -- [player] = os.clock()
 
 local kickedCallbacks = {}
+local trailProvider = nil -- function(player) -> ColorSequence (cosmétique équipé)
 local lastKick = { player = nil, time = 0 } -- dernier tireur (immunité au "ballon dans la tête")
 
 local function flat(v)
@@ -288,6 +289,10 @@ local function onKickRequest(player, kind, power, aim)
 	ball.AssemblyAngularVelocity = direction:Cross(Vector3.yAxis) * (-velocity.Magnitude * 0.15)
 	registerTouch(player, touchKind)
 	lastKick.player, lastKick.time = player, now
+	-- Cosmétique : la traînée prend les couleurs du tireur (attribut répliqué, lu par BallFX)
+	if trailProvider then
+		ball:SetAttribute("TrailColors", trailProvider(player))
+	end
 	playSound(Config.Sounds.Kick, ball)
 	if touchKind == "Header" or touchKind == "Volley" then
 		Remotes.MatchNotify:FireClient(player, "Action", { kind = touchKind })
@@ -451,6 +456,10 @@ end
 -- nil = tout le monde peut frapper ; { [player] = true } = seulement ces joueurs
 function BallManager.setKickWhitelist(whitelist)
 	kickWhitelist = whitelist
+end
+
+function BallManager.setTrailProvider(provider)
+	trailProvider = provider
 end
 
 function BallManager.setDribbleEnabled(enabled)

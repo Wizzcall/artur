@@ -23,6 +23,8 @@ local PlayerAttributes = require(server.PlayerAttributes)
 local DataManager = require(server.DataManager)
 local PlayerStats = require(server.PlayerStats)
 local RankingManager = require(server.RankingManager)
+local ProgressionManager = require(server.ProgressionManager)
+local LeaderboardManager = require(server.LeaderboardManager)
 local MovementManager = require(server.MovementManager)
 local RagdollManager = require(server.RagdollManager)
 local BallManager = require(server.BallManager)
@@ -40,6 +42,10 @@ TeamManager.init()
 -- PlayerStats et RankingManager s'abonnent à DataManager avant que les profils ne se chargent
 PlayerStats.init({ DataManager = DataManager, TeamManager = TeamManager, Remotes = Remotes })
 RankingManager.init({ DataManager = DataManager, Remotes = Remotes })
+-- Après RankingManager : la saison est à jour avant de calculer le rang affiché
+ProgressionManager.init({ Remotes = Remotes, Security = SecurityManager, DataManager = DataManager })
+-- En dernier : les valeurs envoyées au classement incluent les stats du match en cours au départ
+LeaderboardManager.init({ Remotes = Remotes, Security = SecurityManager, DataManager = DataManager })
 DataManager.init(Remotes, SecurityManager, PlayerAttributes)
 
 -- 3. Gameplay
@@ -47,6 +53,7 @@ MovementManager.init(Remotes, SecurityManager, PlayerAttributes)
 RagdollManager.init()
 BallManager.init(field, Remotes, SecurityManager, TeamManager, RagdollManager, PlayerAttributes)
 RunService.Heartbeat:Connect(BallManager.step)
+BallManager.setTrailProvider(ProgressionManager.getTrailColors)
 PenaltyRules.init({
 	BallManager = BallManager,
 	MovementManager = MovementManager,
@@ -87,6 +94,7 @@ ActionManager.init({
 	TeamManager = TeamManager,
 	PlayerStats = PlayerStats,
 	PlayerAttributes = PlayerAttributes,
+	ProgressionManager = ProgressionManager,
 })
 RunService.Heartbeat:Connect(ActionManager.step)
 
@@ -100,4 +108,4 @@ for _, player in Players:GetPlayers() do
 	end
 end
 
-print(string.format("[URF] Serveur prêt — Ultimate Ragdoll Football V4 — mode : %s", mode.name))
+print(string.format("[URF] Serveur prêt — Ultimate Ragdoll Football V5 — mode : %s", mode.name))

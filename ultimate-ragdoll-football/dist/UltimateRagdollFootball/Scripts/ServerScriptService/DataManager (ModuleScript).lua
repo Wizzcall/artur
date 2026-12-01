@@ -32,6 +32,7 @@ local store = nil
 local storeDisabledReason = nil
 local profiles = {} -- [player] = { data, guest, loaded, dirty }
 local loadedCallbacks = {}
+local syncedCallbacks = {}
 local releaseCallbacks = {}
 local pendingSync = {}
 local lastBuildChange = {}
@@ -60,14 +61,27 @@ local TEMPLATE = {
 		ManOfTheMatch = 0,
 	},
 	History = {},
-	Ranked = {
+	Ranked = { -- saison en cours
 		MMR = 1000,
 		Peak = 1000,
 		Matches = 0,
 		Wins = 0,
 		Losses = 0,
 		Draws = 0,
+		Season = 0, -- 0 = pas encore rattaché à une saison (réglé au chargement)
 	},
+	RankedLifetime = { Matches = 0, Wins = 0, Losses = 0, Draws = 0 },
+	SeasonHistory = {},
+	-- Progression cosmétique (étape 5) ; les objets sont des ensembles { [id] = true }
+	Credits = 0,
+	RewardedLevel = 1,
+	Inventory = {
+		Titles = { Debutant = true },
+		Trails = { Classic = true },
+		Nameplates = { White = true },
+		Celebrations = { Glissade = true },
+	},
+	Equipped = { Title = "Debutant", Trail = "Classic", Nameplate = "White" },
 	FirstJoin = 0,
 	LastJoin = 0,
 }
@@ -133,6 +147,11 @@ local function buildSnapshot(profile)
 		Stats = table.clone(d.Stats),
 		History = deepCopy(d.History),
 		Ranked = table.clone(d.Ranked),
+		RankedLifetime = table.clone(d.RankedLifetime),
+		SeasonHistory = deepCopy(d.SeasonHistory),
+		Credits = d.Credits,
+		Inventory = deepCopy(d.Inventory),
+		Equipped = table.clone(d.Equipped),
 	}
 end
 
@@ -146,6 +165,9 @@ function DataManager.sync(player)
 		local profile = profiles[player]
 		if profile and profile.loaded and player.Parent then
 			Remotes.ProfileSync:FireClient(player, buildSnapshot(profile))
+			for _, callback in syncedCallbacks do
+				task.spawn(callback, player, profile.data)
+			end
 		end
 	end)
 end
@@ -460,6 +482,11 @@ end
 -- callback(player, data) quand un profil est chargé
 function DataManager.onLoaded(callback)
 	table.insert(loadedCallbacks, callback)
+end
+
+-- callback(player, data) après chaque modification envoyée au client (niveau, objets équipés...)
+function DataManager.onSynced(callback)
+	table.insert(syncedCallbacks, callback)
 end
 
 -- callback(player) juste AVANT la sauvegarde finale (départ ou fermeture)

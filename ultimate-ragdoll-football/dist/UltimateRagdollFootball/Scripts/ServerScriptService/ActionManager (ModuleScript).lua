@@ -220,6 +220,10 @@ local function startCelebration(player, root, moveName)
 	if not move then
 		return
 	end
+	-- Célébrations débloquées par niveau (cosmétique)
+	if deps.ProgressionManager and not deps.ProgressionManager.ownsCelebration(player, moveName) then
+		return
+	end
 	setCooldown(player, "Celebrate", cfg.Cooldown)
 	local forward = flat(root.CFrame.LookVector)
 	forward = forward.Magnitude > 0.05 and forward.Unit or Vector3.xAxis

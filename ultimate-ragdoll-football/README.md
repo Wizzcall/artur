@@ -1,4 +1,4 @@
-# ULTIMATE RAGDOLL FOOTBALL — V4 (modes de jeu et matchmaking)
+# ULTIMATE RAGDOLL FOOTBALL — V5 (progression, saisons, classements)
 
 Jeu de football multijoueur Roblox (Luau).
 - **Étape 1** : terrain, deux équipes, ballon physique, sprint/endurance, tir chargé, passe assistée,
@@ -10,6 +10,9 @@ Jeu de football multijoueur Roblox (Luau).
 - **Étape 4** : 10 modes (Match rapide, 1v1, 2v2, 4v4, 5v5, Classé, Pro League, Tirs au but, Entraînement,
   Free Play), matchmaking entre serveurs (MemoryStore + serveurs réservés), cote Elo, prolongation,
   tirs au but, forfait, terrain adapté à chaque mode.
+- **Étape 5** : 17 rangs compétitifs (Bronze III → Légende), saisons automatiques de 8 semaines avec
+  réinitialisation douce et récompenses, 100 niveaux de récompenses cosmétiques + crédits, plaque de nom,
+  traînée de ballon personnalisée, classements mondial / amis / serveur, historique des saisons.
 
 > **Pour installer le jeu dans Studio : `dist/UltimateRagdollFootball.zip`** → voir `INSTALLATION.md`.
 > Le fichier `UltimateRagdollFootball.rbxlx` s'ouvre directement avec *Fichier → Ouvrir depuis un fichier*.
@@ -55,6 +58,11 @@ Créer exactement cette arborescence dans Studio (le nom des objets compte) :
 | `ServerScriptService/PenaltyRules` | ModuleScript | `src/ServerScriptService/PenaltyRules.luau` |
 | `StarterGui/PlayUI` | **ScreenGui** — `ResetOnSpawn = false`, `IgnoreGuiInset = true`, `DisplayOrder = 6` | — |
 | `StarterGui/PlayUI/PlayMenu` | **LocalScript** | `src/StarterGui/PlayUI/PlayMenu.client.luau` |
+| `ReplicatedStorage/Modules/ProgressionDefinitions` | ModuleScript | `src/ReplicatedStorage/Modules/ProgressionDefinitions.luau` |
+| `ServerScriptService/ProgressionManager` | ModuleScript | `src/ServerScriptService/ProgressionManager.luau` |
+| `ServerScriptService/LeaderboardManager` | ModuleScript | `src/ServerScriptService/LeaderboardManager.luau` |
+| `StarterGui/LeaderboardUI` | **ScreenGui** — `ResetOnSpawn = false`, `IgnoreGuiInset = true`, `DisplayOrder = 7` | — |
+| `StarterGui/LeaderboardUI/LeaderboardPanel` | **LocalScript** | `src/StarterGui/LeaderboardUI/LeaderboardPanel.client.luau` |
 | `ServerScriptService/ActionManager` | ModuleScript | `src/ServerScriptService/ActionManager.luau` |
 | `StarterPlayer/StarterPlayerScripts/Controls` | **LocalScript** | `src/StarterPlayer/StarterPlayerScripts/Controls.client.luau` |
 | `StarterPlayer/StarterPlayerScripts/BallFX` | **LocalScript** | `src/StarterPlayer/StarterPlayerScripts/BallFX.client.luau` |
@@ -75,7 +83,7 @@ Créer exactement cette arborescence dans Studio (le nom des objets compte) :
 | `Workspace/MatchZones` | `GoalZone_PositiveX/NegativeX` (+ confettis) | FieldBuilder |
 | `Workspace/SpawnPoints` | SpawnLocations AZUR / VOLCAN | FieldBuilder |
 | `Workspace/Football/Ball` | ballon (propriété réseau serveur) | BallManager |
-| `ReplicatedStorage/RemoteEvents` | `KickBall`, `SetSprint`, `BodyAction`, `MatchNotify`, `ProfileRequest`, `ProfileSync`, `SaveBuild`, `QueueJoin`, `QueueLeave`, `QueueStatus`, `TrainingAction` | Remotes |
+| `ReplicatedStorage/RemoteEvents` | `KickBall`, `SetSprint`, `BodyAction`, `MatchNotify`, `ProfileRequest`, `ProfileSync`, `SaveBuild`, `QueueJoin`, `QueueLeave`, `QueueStatus`, `TrainingAction`, `LeaderboardRequest`, `LeaderboardData`, `EquipItem` | Remotes |
 | `ReplicatedStorage/MatchState` | attributs `State`, `TimeLeft`, `ScoreHome`, `ScoreAway`, `Message`, `KickoffTeam` | MatchManager |
 | `Teams` | AZUR (attaque → +X), VOLCAN (attaque → −X) | TeamManager |
 
@@ -195,6 +203,26 @@ abandon = défaite. **Forfait** : une équipe vide pendant 20 s sur un serveur d
 Avec 4 joueurs par match au lieu de 10, les files se remplissent 2,5× plus vite quand le jeu a encore peu de joueurs.
 Le format se change dans `ModeDefinitions` (`teamSize`).
 
+## 5 quater. Progression (étape 5)
+
+**Rangs** (cote de la saison, après 10 matchs de placement) : Bronze III (0) · II (800) · I (870) ·
+Argent III (940) · II (1000) · I (1060) · Or III (1120) · II (1180) · I (1240) · Platine III (1300) · II (1360) · I (1420) ·
+Diamant III (1480) · II (1550) · I (1620) · Élite (1700) · Légende (1850). Départ : 1000 = Argent II.
+
+**Saisons** : saison 1 = 1er décembre 2026, puis toutes les 8 semaines, sans intervention.
+Au premier passage d'un joueur dans la nouvelle saison : archivage (pic, cote finale, bilan), cote ramenée
+à mi-chemin de 1000 (1400 → 1200), placement à refaire, **titre saisonnier** (ex. « Or · Saison 1 ») et
+crédits selon le pic (150 Bronze → 1600 Légende). Les joueurs non placés ne reçoivent pas de récompense.
+
+**Niveaux** : 50 crédits par niveau, +200 tous les 10 niveaux, +1000 au niveau 100 (7 950 crédits au total),
+et 20 paliers d'objets : titres, traînées de ballon (visibles par tous quand tu frappes), couleurs de nom,
+célébrations (Salto N5, Plongeon N18, Étoile N35). Rattrapage automatique pour les joueurs déjà avancés.
+**Aucune récompense ne modifie le gameplay.** Les crédits serviront dans la BOUTIQUE (étape 6).
+
+**Classements** : Cote (saison), Niveau (XP totale), Buts. Mondial = OrderedDataStore, top 50 mis en cache
+2 min pour tout le serveur ; Amis = 40 amis max, budget DataStore protégé, cache 5 min ; Serveur = toujours
+disponible. Écritures toutes les 2 min si la valeur a changé et au départ du joueur.
+
 ## 6. Sécurité (serveur autoritaire)
 - Ballon **toujours** possédé par le serveur (`SetNetworkOwner(nil)`) : un client ne peut pas le déplacer.
 - `KickBall` : limite de débit (token bucket), contrôle des types / NaN / infini, cooldown,
@@ -208,6 +236,9 @@ Le format se change dans `ModeDefinitions` (`teamSize`).
 - `QueueJoin` : mode en liste blanche, conditions d'accès revérifiées sur le profil serveur, limite de débit ;
   équipes et serveur de match décidés uniquement par le serveur matchmaker.
 - `TrainingAction` : uniquement en Entraînement / Free Play, cooldown serveur.
+- `EquipItem` : catégorie en liste blanche, possession vérifiée sur le profil serveur.
+- `LeaderboardRequest` : tableau / portée en liste blanche, limite de débit ; les valeurs publiées viennent du profil serveur.
+- Célébrations : refusées par le serveur si elles ne sont pas débloquées.
 - `SetSprint` : booléen uniquement ; l'endurance est calculée et décomptée côté serveur.
 - Buts, scores, chrono, buteur/passeur, stats : exclusivement serveur.
 - Données malformées répétées → expulsion (25 infractions). Les échecs de distance (lag) ne sont jamais sanctionnés.
@@ -257,6 +288,6 @@ Rappel des points de l'étape 1 :
 2. ✅ Ragdoll activable + tacles, plongeons, collisions joueur ↔ joueur, têtes et reprises de volée, célébrations
 3. ✅ Statistiques (10 attributs) + fiche joueur + **DataManager** (DataStoreService, sessions verrouillées, retries)
 4. ✅ Matchmaking et modes : 1v1, 2v2, 4v4, 5v5, Penalty, Entraînement, Free Play, Ranked, Pro League
-5. Progression : XP, 100 niveaux, rangs, saisons, classements mondial / amis (OrderedDataStore)
+5. ✅ Progression : XP, 100 niveaux, rangs, saisons, classements mondial / amis (OrderedDataStore)
 6. Menu principal, inventaire, personnalisation, boutique (cosmétique uniquement)
 7. Stades (pro, urbain, nocturne, international), public animé, météo, son

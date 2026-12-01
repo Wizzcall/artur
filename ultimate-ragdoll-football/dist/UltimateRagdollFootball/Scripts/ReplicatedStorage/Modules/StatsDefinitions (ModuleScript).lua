@@ -213,4 +213,15 @@ function StatsDefinitions.xpToNext(level)
 	return math.floor(80 + 12 * (level - 1) ^ 1.3)
 end
 
+-- Niveau atteint avec une quantité d'XP totale (classement "Niveau")
+function StatsDefinitions.levelFromTotalXP(totalXP)
+	local level = 1
+	local remaining = totalXP or 0
+	while level < StatsDefinitions.MaxLevel and remaining >= StatsDefinitions.xpToNext(level) do
+		remaining -= StatsDefinitions.xpToNext(level)
+		level += 1
+	end
+	return level
+end
+
 return StatsDefinitions
