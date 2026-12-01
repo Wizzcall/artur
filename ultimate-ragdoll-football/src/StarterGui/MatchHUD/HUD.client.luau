@@ -137,7 +137,7 @@ local phaseLabel = label({
 	Name = "Phase",
 	AnchorPoint = Vector2.new(0.5, 0),
 	Position = UDim2.new(0.5, 0, 0, 74),
-	Size = UDim2.fromOffset(300, 18),
+	Size = UDim2.fromOffset(560, 18),
 	Font = Enum.Font.GothamBold,
 	TextColor3 = MUTED,
 	Text = "",
@@ -256,9 +256,14 @@ local PHASE_TEXT = {
 	Waiting = "ÉCHAUFFEMENT",
 	Kickoff = "COUP D'ENVOI",
 	Playing = "EN JEU",
+	Overtime = "PROLONGATION · BUT EN OR",
 	Goal = "BUT",
 	FullTime = "FIN DU MATCH",
+	Penalty = "TIRS AU BUT",
+	Training = "ENTRAÎNEMENT · T = ballon",
+	FreePlay = "FREE PLAY · T = ballon",
 }
+local FREE_STATES = { Training = true, FreePlay = true }
 
 local function formatTime(seconds)
 	seconds = math.max(0, seconds or 0)
@@ -280,13 +285,30 @@ end
 
 local function refreshTimer()
 	local t = matchState:GetAttribute("TimeLeft") or 0
-	timerLabel.Text = formatTime(t)
-	local playing = matchState:GetAttribute("State") == "Playing"
-	timerLabel.TextColor3 = (playing and t <= 30) and Color3.fromRGB(255, 90, 70) or WHITE
+	local state = matchState:GetAttribute("State")
+	if FREE_STATES[state] then
+		timerLabel.Text = "LIBRE"
+		timerLabel.TextColor3 = WHITE
+		return
+	end
+	timerLabel.Text = state == "Penalty" and (tostring(t) .. " s") or formatTime(t)
+	local urgent = (state == "Playing" and t <= 30) or state == "Overtime" or (state == "Penalty" and t <= 3)
+	timerLabel.TextColor3 = urgent and Color3.fromRGB(255, 90, 70) or WHITE
 end
 
 local function refreshPhase()
-	phaseLabel.Text = PHASE_TEXT[matchState:GetAttribute("State")] or ""
+	local state = matchState:GetAttribute("State")
+	local phase = PHASE_TEXT[state] or ""
+	if state == "Penalty" then
+		local penaltyScore = string.format(
+			"  ·  %d - %d",
+			matchState:GetAttribute("PenaltyHome") or 0,
+			matchState:GetAttribute("PenaltyAway") or 0
+		)
+		phase ..= penaltyScore
+	end
+	local modeName = matchState:GetAttribute("ModeName")
+	phaseLabel.Text = modeName and (string.upper(modeName) .. "  ·  " .. phase) or phase
 	refreshTimer()
 end
 
@@ -389,7 +411,7 @@ local helpPanel = create("Frame", {
 	Name = "ControlsHelp",
 	AnchorPoint = Vector2.new(0, 1),
 	Position = UDim2.new(0, 16, 1, -16),
-	Size = UDim2.fromOffset(240, 186),
+	Size = UDim2.fromOffset(250, 222),
 	BackgroundColor3 = DARK,
 	BackgroundTransparency = 0.3,
 	Visible = UserInputService.KeyboardEnabled and not UserInputService.TouchEnabled,
@@ -420,6 +442,8 @@ create("TextLabel", {
 		"<b>R</b>  ragdoll / se relever",
 		"<b>C</b>  célébration (hors jeu)",
 		"<b>P</b>  profil, stats et attributs",
+		"<b>J</b>  modes de jeu / matchmaking",
+		"<b>T</b>  ballon devant soi (entraînement)",
 		"<b>H</b>  masquer cette aide",
 	}, "\n"),
 	Parent = helpPanel,
@@ -499,12 +523,38 @@ Remotes.MatchNotify.OnClientEvent:Connect(function(eventName, payload)
 			local team = Config.Teams[payload.winner]
 			title, color = team.Name .. " GAGNE !", team.Color
 		end
-		showBanner(
-			title,
-			string.format("%s %d - %d %s", HOME.Name, payload.scoreHome or 0, payload.scoreAway or 0, AWAY.Name),
-			color,
-			Config.Match.FullTimeDuration - 1
+		local subtitle =
+			string.format("%s %d - %d %s", HOME.Name, payload.scoreHome or 0, payload.scoreAway or 0, AWAY.Name)
+		if payload.penaltyHome then
+			subtitle ..= string.format("  (tirs au but %d - %d)", payload.penaltyHome, payload.penaltyAway or 0)
+		end
+		if payload.forfeit then
+			subtitle ..= "  ·  victoire par forfait"
+		end
+		showBanner(title, subtitle, color, Config.Match.FullTimeDuration - 1)
+	elseif eventName == "PenaltySetup" then
+		local text = string.format("%s  ·  %s", payload.label or "PENALTY", tostring(payload.shooter or "?"))
+		if payload.keeper then
+			text ..= "  contre  " .. tostring(payload.keeper)
+		end
+		local team = Config.Teams[payload.team]
+		showToast(text, team and team.Color or WHITE)
+	elseif eventName == "PenaltyResult" then
+		local labels = {
+			Goal = { "BUT !", Color3.fromRGB(110, 235, 150) },
+			Save = { "ARRÊT DU GARDIEN !", Color3.fromRGB(120, 200, 255) },
+			Miss = { "RATÉ", Color3.fromRGB(255, 120, 90) },
+		}
+		local info = labels[payload.result] or labels.Miss
+		showToast(string.format("%s   %d - %d", info[1], payload.scoreHome or 0, payload.scoreAway or 0), info[2])
+	elseif eventName == "FreeGoal" then
+		local team = Config.Teams[payload.team]
+		showToast(
+			"BUT" .. (payload.scorer and (" — " .. tostring(payload.scorer)) or ""),
+			team and team.Color or WHITE
 		)
+	elseif eventName == "ModeChanged" then
+		showBanner(string.upper(tostring(payload.name or "")), "Nouveau mode", Color3.fromRGB(70, 150, 255), 2.5)
 	elseif eventName == "Aborted" then
 		showBanner("MATCH INTERROMPU", "Pas assez de joueurs", Color3.fromRGB(120, 128, 150), 3)
 	end
@@ -514,6 +564,9 @@ matchState:GetAttributeChangedSignal("ScoreHome"):Connect(refreshScore)
 matchState:GetAttributeChangedSignal("ScoreAway"):Connect(refreshScore)
 matchState:GetAttributeChangedSignal("TimeLeft"):Connect(refreshTimer)
 matchState:GetAttributeChangedSignal("State"):Connect(refreshPhase)
+matchState:GetAttributeChangedSignal("ModeName"):Connect(refreshPhase)
+matchState:GetAttributeChangedSignal("PenaltyHome"):Connect(refreshPhase)
+matchState:GetAttributeChangedSignal("PenaltyAway"):Connect(refreshPhase)
 matchState:GetAttributeChangedSignal("Message"):Connect(refreshMessage)
 player:GetPropertyChangedSignal("Team"):Connect(refreshMyTeam)
 player:GetAttributeChangedSignal("Stamina"):Connect(refreshStamina)

@@ -36,11 +36,22 @@ local bumpCooldowns = {} -- ["idA:idB"] = os.clock() de fin
 local bumpAccumulator = 0
 
 local ALLOWED_STATES = {
-	Tackle = { Playing = true, Waiting = true },
-	Dive = { Playing = true, Waiting = true },
-	Ragdoll = { Playing = true, Waiting = true, Goal = true, FullTime = true },
-	Celebrate = { Waiting = true, Goal = true, FullTime = true },
+	Tackle = { Playing = true, Overtime = true, Waiting = true, Training = true, FreePlay = true },
+	Dive = { Playing = true, Overtime = true, Waiting = true, Penalty = true, Training = true, FreePlay = true },
+	Ragdoll = {
+		Playing = true,
+		Overtime = true,
+		Waiting = true,
+		Goal = true,
+		FullTime = true,
+		Training = true,
+		FreePlay = true,
+	},
+	Celebrate = { Waiting = true, Goal = true, FullTime = true, Training = true, FreePlay = true },
 }
+local IN_PLAY = { Playing = true, Overtime = true }
+local BUMP_STATES = { Playing = true, Overtime = true, Waiting = true, Training = true, FreePlay = true }
+local BALL_TO_ME_COOLDOWN = { Training = 0.8, FreePlay = 4 }
 
 local LEG_PART_NAMES = {
 	LeftFoot = true,
@@ -332,7 +343,7 @@ local function updateDive(player, data, ball)
 		isSave and "Save" or "Dive"
 	)
 
-	if touched and isSave and matchState:GetAttribute("State") == "Playing" then
+	if touched and isSave and IN_PLAY[matchState:GetAttribute("State")] then
 		deps.PlayerStats.increment(player, "Arrêts")
 		notifyAll("Save", player)
 	end
@@ -410,8 +421,7 @@ function ActionManager.step(dt)
 	bumpAccumulator += dt
 	if bumpAccumulator >= 0.1 then
 		bumpAccumulator = 0
-		local state = matchState:GetAttribute("State")
-		if state == "Playing" or state == "Waiting" then
+		if BUMP_STATES[matchState:GetAttribute("State")] then
 			updateBumps()
 		end
 	end
@@ -421,6 +431,26 @@ function ActionManager.init(dependencies)
 	deps = dependencies
 	matchState = ReplicatedStorage:WaitForChild("MatchState")
 	deps.Remotes.BodyAction.OnServerEvent:Connect(onBodyAction)
+
+	-- Entraînement / Free Play : touche T = le ballon revient devant soi
+	deps.Remotes.TrainingAction.OnServerEvent:Connect(function(player, action)
+		if not deps.Security.allow(player, "TrainingAction", 2, 3) then
+			return
+		end
+		if action ~= "BallToMe" then
+			deps.Security.flag(player, "TrainingAction: action invalide")
+			return
+		end
+		local cooldown = BALL_TO_ME_COOLDOWN[matchState:GetAttribute("State")]
+		if not cooldown or isOnCooldown(player, "BallToMe") then
+			return
+		end
+		local _, _, root = deps.Security.getAliveCharacter(player)
+		if root and not deps.RagdollManager.isRagdolled(player) then
+			setCooldown(player, "BallToMe", cooldown)
+			deps.BallManager.placeInFrontOf(root)
+		end
+	end)
 
 	Players.PlayerRemoving:Connect(function(player)
 		cooldowns[player] = nil

@@ -11,6 +11,7 @@ local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Modules.Config)
+local ModeDefinitions = require(ReplicatedStorage.Modules.ModeDefinitions)
 
 local FieldBuilder = {}
 
@@ -493,7 +494,12 @@ local function setupLighting()
 	end
 end
 
-function FieldBuilder.build()
+-- sizeName : "Small" | "Medium" | "Large" (ModeDefinitions.FieldSizes). Reconstruit tout le stade.
+function FieldBuilder.build(sizeName)
+	local size = ModeDefinitions.FieldSizes[sizeName or "Large"] or ModeDefinitions.FieldSizes.Large
+	-- Les autres modules serveur lisent Config.Field : ils suivent automatiquement la nouvelle taille
+	Config.Field.Length = size.Length
+	Config.Field.Width = size.Width
 	local center = Config.Field.Center
 	local stadiums = getFolder(workspace, "Stadiums")
 	local old = stadiums:FindFirstChild("ClassicStadium")
@@ -521,6 +527,7 @@ function FieldBuilder.build()
 		GroundY = center.Y,
 		BallSpawn = Vector3.new(center.X, center.Y + Config.Ball.Diameter / 2 + 0.3, center.Z),
 		GoalZones = zones,
+		SizeName = sizeName or "Large",
 	}
 end
 

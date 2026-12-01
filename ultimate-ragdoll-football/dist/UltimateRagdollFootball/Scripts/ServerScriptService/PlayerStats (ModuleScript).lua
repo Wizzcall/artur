@@ -224,10 +224,17 @@ function PlayerStats.abortMatch()
 	match.active = false
 end
 
--- Fin normale du match. winner = "Home" | "Away" | nil (nul)
-function PlayerStats.endMatch(scoreHome, scoreAway, winner)
+--[[
+	Fin normale du match. winner = "Home" | "Away" | nil (nul)
+	options = { modeId, countCounters (bool), xpMultiplier (number) }
+	Renvoie la liste des rapports { player, teamKey, result, eligible, rating }.
+]]
+function PlayerStats.endMatch(scoreHome, scoreAway, winner, options)
+	options = options or {}
+	local countCounters = options.countCounters ~= false
+	local xpMultiplier = options.xpMultiplier or 1
 	if not match.active then
-		return
+		return {}
 	end
 	match.active = false
 	local valid = matchIsValid()
@@ -277,7 +284,9 @@ function PlayerStats.endMatch(scoreHome, scoreAway, winner)
 
 		if valid then
 			DataManager.update(player, function(data)
-				applyCounters(data, counters)
+				if countCounters then
+					applyCounters(data, counters)
+				end
 				if report.eligible then
 					local s = data.Stats
 					s.Matches += 1
@@ -309,12 +318,13 @@ function PlayerStats.endMatch(scoreHome, scoreAway, winner)
 						Rating = report.rating,
 						Motm = isMotm,
 						Build = data.Build,
+						Mode = options.modeId,
 					})
 					while #data.History > Config.Data.HistorySize do
 						table.remove(data.History)
 					end
 
-					xp = computeXP(counters, report.result, report.rating, isMotm)
+					xp = math.floor(computeXP(counters, report.result, report.rating, isMotm) * xpMultiplier)
 					leveledUp = addXP(data, xp)
 					newLevel = data.Level
 				end
@@ -343,6 +353,7 @@ function PlayerStats.endMatch(scoreHome, scoreAway, winner)
 		Remotes.MatchNotify:FireAllClients("ManOfTheMatch", { player = motm.player.DisplayName, rating = motm.rating })
 	end
 	match.participants = {}
+	return reports
 end
 
 return PlayerStats

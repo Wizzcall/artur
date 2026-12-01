@@ -122,11 +122,13 @@ Config.Movement = {
 }
 
 Config.Match = {
-	Duration = 240, -- secondes de jeu
+	Duration = 240, -- valeur par défaut ; chaque mode a sa durée (ModeDefinitions)
 	KickoffCountdown = 3,
 	GoalCelebration = 5,
 	FullTimeDuration = 10,
-	MinPlayers = 1, -- 1 pour tester seul dans Studio. Mettre 2 en production.
+	StudioMinPlayers = 1, -- dans Studio, un seul joueur suffit pour lancer un match (tests)
+	ReturnToLobbyDelay = 12, -- serveurs réservés : retour au lobby après la fin du match
+	ForfeitDelay = 20, -- une équipe vide pendant ce temps (modes à équipes fixes) perd par forfait
 	AssistWindow = 10, -- une passe compte comme décisive si le but suit dans ce délai
 }
 
@@ -194,6 +196,21 @@ Config.Actions = {
 		},
 		Order = { "Glissade", "Salto", "Plongeon", "Etoile" },
 	},
+}
+
+-- Matchmaking entre serveurs (jeu publié uniquement)
+Config.Matchmaking = {
+	StudioMode = "QuickMatch", -- mode lancé au démarrage d'un test Studio
+	QueueEntryLifetime = 90, -- une entrée de file non rafraîchie expire (joueur déconnecté)
+	RefreshInterval = 30,
+	PollInterval = 4, -- chaque serveur vérifie si ses joueurs en file ont un match
+	MatchmakerInterval = 5, -- fréquence de formation des matchs
+	PlayersExpectedTimeout = 30, -- un serveur réservé attend ses joueurs au plus ce temps
+	RankedBaseSpread = 150, -- écart de cote accepté au départ
+	RankedSpreadGrowth = 6, -- + n points d'écart par seconde d'attente
+	RankedMaxSpread = 700,
+	StartingMMR = 1000,
+	PlacementMatches = 10, -- matchs de placement : la cote bouge 2x plus vite
 }
 
 -- Sauvegarde DataStore

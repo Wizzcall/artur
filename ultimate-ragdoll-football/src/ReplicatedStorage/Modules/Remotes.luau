@@ -16,6 +16,10 @@ local NAMES = {
 	"ProfileRequest", -- client → serveur : () demande sa fiche
 	"ProfileSync", -- serveur → client : (snapshot: table) fiche complète à jour
 	"SaveBuild", -- client → serveur : (attributes: table, buildName: string)
+	"QueueJoin", -- client → serveur : (modeId: string)
+	"QueueLeave", -- client → serveur : ()
+	"QueueStatus", -- serveur → client : (status: table)
+	"TrainingAction", -- client → serveur : (action: "BallToMe")
 }
 
 local Remotes = {}

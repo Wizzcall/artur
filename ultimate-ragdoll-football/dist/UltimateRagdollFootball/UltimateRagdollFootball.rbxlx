@@ -1,25 +1,25 @@
 <roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4">
 	<Meta name="ExplicitAutoJoints">true</Meta>
-	<Item class="Workspace" referent="RBX4F4E1CDE803F4E3E88E4C5A5EF0A5DA5">
+	<Item class="Workspace" referent="RBX475EC00CD3BD40899F27740E91E4677E">
 		<Properties>
 			<string name="Name">Workspace</string>
 		</Properties>
 	</Item>
-	<Item class="Lighting" referent="RBX34707195067F4A76897844FE14319614">
+	<Item class="Lighting" referent="RBX1195C577E78445C0AEFA7B936D113EE7">
 		<Properties>
 			<string name="Name">Lighting</string>
 			<token name="Technology">4</token>
 		</Properties>
 	</Item>
-	<Item class="ReplicatedStorage" referent="RBXC80E86B67C5F47FEB0E2CB5AD0F8C70D">
+	<Item class="ReplicatedStorage" referent="RBXFDB58D6678FC4B258A006ADB8A492270">
 		<Properties>
 			<string name="Name">ReplicatedStorage</string>
 		</Properties>
-		<Item class="Folder" referent="RBXE534FE6CAA7044A1BC5F308094577D78">
+		<Item class="Folder" referent="RBXEAC49AF3094F4F998D96EA0B150E8311">
 			<Properties>
 				<string name="Name">Modules</string>
 			</Properties>
-			<Item class="ModuleScript" referent="RBXE68312CE4BFF44B997A4F29C8507592B">
+			<Item class="ModuleScript" referent="RBXE5E750A7820B4994B6029E1C8DDFB102">
 				<Properties>
 					<string name="Name">Config</string>
 					<ProtectedString name="Source"><![CDATA[--[[
@@ -146,11 +146,13 @@ Config.Movement = {
 }
 
 Config.Match = {
-	Duration = 240, -- secondes de jeu
+	Duration = 240, -- valeur par défaut ; chaque mode a sa durée (ModeDefinitions)
 	KickoffCountdown = 3,
 	GoalCelebration = 5,
 	FullTimeDuration = 10,
-	MinPlayers = 1, -- 1 pour tester seul dans Studio. Mettre 2 en production.
+	StudioMinPlayers = 1, -- dans Studio, un seul joueur suffit pour lancer un match (tests)
+	ReturnToLobbyDelay = 12, -- serveurs réservés : retour au lobby après la fin du match
+	ForfeitDelay = 20, -- une équipe vide pendant ce temps (modes à équipes fixes) perd par forfait
 	AssistWindow = 10, -- une passe compte comme décisive si le but suit dans ce délai
 }
 
@@ -220,6 +222,21 @@ Config.Actions = {
 	},
 }
 
+-- Matchmaking entre serveurs (jeu publié uniquement)
+Config.Matchmaking = {
+	StudioMode = "QuickMatch", -- mode lancé au démarrage d'un test Studio
+	QueueEntryLifetime = 90, -- une entrée de file non rafraîchie expire (joueur déconnecté)
+	RefreshInterval = 30,
+	PollInterval = 4, -- chaque serveur vérifie si ses joueurs en file ont un match
+	MatchmakerInterval = 5, -- fréquence de formation des matchs
+	PlayersExpectedTimeout = 30, -- un serveur réservé attend ses joueurs au plus ce temps
+	RankedBaseSpread = 150, -- écart de cote accepté au départ
+	RankedSpreadGrowth = 6, -- + n points d'écart par seconde d'attente
+	RankedMaxSpread = 700,
+	StartingMMR = 1000,
+	PlacementMatches = 10, -- matchs de placement : la cote bouge 2x plus vite
+}
+
 -- Sauvegarde DataStore
 Config.Data = {
 	StoreName = "URF_PlayerData_v1", -- changer le suffixe = repartir de zéro (ne jamais réutiliser un ancien nom)
@@ -273,7 +290,214 @@ return Config
 ]]></ProtectedString>
 				</Properties>
 			</Item>
-			<Item class="ModuleScript" referent="RBXBFE7A76E2BC34B47994F2FE264157781">
+			<Item class="ModuleScript" referent="RBXBC9467CE6E8F4B5CA7C25DCA1BDE4E6A">
+				<Properties>
+					<string name="Name">ModeDefinitions</string>
+					<ProtectedString name="Source"><![CDATA[--[[
+	ModeDefinitions (ModuleScript) — ReplicatedStorage/Modules/ModeDefinitions
+	Description des 10 modes de jeu, partagée serveur / client.
+
+	ruleset :
+	  "Standard" → match chronométré (coup d'envoi, buts, fin du temps)
+	  "Penalty"  → séance de tirs au but
+	  "Free"     → pas de chrono ni de score officiel (Entraînement, Free Play)
+
+	queue (comment on rejoint le mode dans le jeu publié) :
+	  "Public"   → serveurs publics Roblox (Match rapide = l'expérience par défaut)
+	  "Global"   → file d'attente partagée entre tous les serveurs → serveur réservé
+	  "Solo"     → serveur réservé immédiat, seul
+	  "Open"     → serveurs réservés partagés que l'on rejoint librement (Free Play)
+	Dans Studio, choisir un mode le lance directement sur le serveur de test.
+]]
+
+local ModeDefinitions = {}
+
+ModeDefinitions.FieldSizes = {
+	Small = { Length = 150, Width = 96 },
+	Medium = { Length = 190, Width = 120 },
+	Large = { Length = 220, Width = 140 },
+}
+
+ModeDefinitions.Modes = {
+	QuickMatch = {
+		name = "Match rapide",
+		short = "RAPIDE",
+		description = "Rejoins le match en cours. Équipes équilibrées automatiquement, jusqu'à 5 contre 5.",
+		ruleset = "Standard",
+		queue = "Public",
+		teamSize = 5,
+		minPlayers = 2,
+		duration = 240,
+		field = "Large",
+		countsStats = true,
+		xpMultiplier = 1,
+	},
+	Duel1v1 = {
+		name = "1 contre 1",
+		short = "1V1",
+		description = "Duel sur petit terrain. Technique et gestion de l'endurance.",
+		ruleset = "Standard",
+		queue = "Global",
+		teamSize = 1,
+		duration = 180,
+		field = "Small",
+		countsStats = true,
+		xpMultiplier = 1,
+	},
+	Team2v2 = {
+		name = "2 contre 2",
+		short = "2V2",
+		description = "Petit terrain, jeu rapide, combinaisons à deux.",
+		ruleset = "Standard",
+		queue = "Global",
+		teamSize = 2,
+		duration = 210,
+		field = "Small",
+		countsStats = true,
+		xpMultiplier = 1,
+	},
+	Team4v4 = {
+		name = "4 contre 4",
+		short = "4V4",
+		description = "Terrain moyen : le bon équilibre entre attaque et défense.",
+		ruleset = "Standard",
+		queue = "Global",
+		teamSize = 4,
+		duration = 240,
+		field = "Medium",
+		countsStats = true,
+		xpMultiplier = 1,
+	},
+	Team5v5 = {
+		name = "5 contre 5",
+		short = "5V5",
+		description = "Grand terrain, vrai jeu collectif, gardien conseillé.",
+		ruleset = "Standard",
+		queue = "Global",
+		teamSize = 5,
+		duration = 300,
+		field = "Large",
+		countsStats = true,
+		xpMultiplier = 1,
+	},
+	Ranked = {
+		name = "Classé",
+		short = "CLASSÉ",
+		description = "2 contre 2 compétitif. Adversaires de ton niveau (cote Elo). But en or en cas d'égalité.",
+		ruleset = "Standard",
+		queue = "Global",
+		teamSize = 2,
+		duration = 240,
+		field = "Small",
+		ranked = true,
+		kFactor = 32,
+		goldenGoal = 120, -- prolongation (secondes) en cas d'égalité
+		requirements = { level = 5 },
+		countsStats = true,
+		xpMultiplier = 1.2,
+	},
+	ProLeague = {
+		name = "Pro League",
+		short = "PRO",
+		description = "5 contre 5 réservé à l'élite. Matchs longs, prolongation puis tirs au but.",
+		ruleset = "Standard",
+		queue = "Global",
+		teamSize = 5,
+		duration = 360,
+		field = "Large",
+		ranked = true,
+		kFactor = 24,
+		goldenGoal = 120,
+		shootoutTiebreak = true,
+		requirements = { level = 20, mmr = 1400 },
+		countsStats = true,
+		xpMultiplier = 1.5,
+	},
+	Penalty = {
+		name = "Tirs au but",
+		short = "PENALTY",
+		description = "Séance de tirs au but en 1 contre 1 : tireur puis gardien, 5 tirs chacun, puis mort subite.",
+		ruleset = "Penalty",
+		queue = "Global",
+		teamSize = 1,
+		rounds = 5,
+		field = "Small",
+		countsStats = false, -- résultat + XP, mais pas de buts/arrêts de carrière
+		xpMultiplier = 0.5,
+	},
+	Training = {
+		name = "Entraînement",
+		short = "TRAINING",
+		description = "Seul sur le terrain. Touche T pour récupérer le ballon. Aucune statistique.",
+		ruleset = "Free",
+		queue = "Solo",
+		teamSize = 1,
+		minPlayers = 1,
+		field = "Large",
+		countsStats = false,
+		xpMultiplier = 0,
+	},
+	FreePlay = {
+		name = "Free Play",
+		short = "FREE",
+		description = "Terrain libre partagé, sans chrono ni enjeu. Idéal pour s'amuser et s'entraîner à plusieurs.",
+		ruleset = "Free",
+		queue = "Open",
+		teamSize = 8,
+		minPlayers = 1,
+		maxPlayers = 16,
+		field = "Large",
+		countsStats = false,
+		xpMultiplier = 0,
+	},
+}
+
+-- Ordre d'affichage dans le menu JOUER
+ModeDefinitions.Order = {
+	"QuickMatch",
+	"Ranked",
+	"Duel1v1",
+	"Team2v2",
+	"Team4v4",
+	"Team5v5",
+	"ProLeague",
+	"Penalty",
+	"Training",
+	"FreePlay",
+}
+
+for id, mode in ModeDefinitions.Modes do
+	mode.id = id
+	mode.minPlayers = mode.minPlayers or mode.teamSize * 2
+end
+
+function ModeDefinitions.get(id)
+	return ModeDefinitions.Modes[id]
+end
+
+--[[
+	Vérifie si un profil peut accéder au mode.
+	profile = { Level = n, MMR = n } ; renvoie (true) ou (false, raison)
+]]
+function ModeDefinitions.checkRequirements(mode, profile)
+	local req = mode.requirements
+	if not req then
+		return true
+	end
+	if req.level and (profile.Level or 1) < req.level then
+		return false, string.format("Niveau %d requis", req.level)
+	end
+	if req.mmr and (profile.MMR or 0) < req.mmr then
+		return false, string.format("Cote %d requise (mode Classé)", req.mmr)
+	end
+	return true
+end
+
+return ModeDefinitions
+]]></ProtectedString>
+				</Properties>
+			</Item>
+			<Item class="ModuleScript" referent="RBXA49091F593EA47DDA9484A20DCAD279F">
 				<Properties>
 					<string name="Name">Remotes</string>
 					<ProtectedString name="Source"><![CDATA[--[[
@@ -294,6 +518,10 @@ local NAMES = {
 	"ProfileRequest", -- client → serveur : () demande sa fiche
 	"ProfileSync", -- serveur → client : (snapshot: table) fiche complète à jour
 	"SaveBuild", -- client → serveur : (attributes: table, buildName: string)
+	"QueueJoin", -- client → serveur : (modeId: string)
+	"QueueLeave", -- client → serveur : ()
+	"QueueStatus", -- serveur → client : (status: table)
+	"TrainingAction", -- client → serveur : (action: "BallToMe")
 }
 
 local Remotes = {}
@@ -325,7 +553,7 @@ return Remotes
 ]]></ProtectedString>
 				</Properties>
 			</Item>
-			<Item class="ModuleScript" referent="RBX2513C579A2CC4E36B2D5F95A938415ED">
+			<Item class="ModuleScript" referent="RBXCE25D0F4FAF84EC4962BE35A11DA2176">
 				<Properties>
 					<string name="Name">StatsDefinitions</string>
 					<ProtectedString name="Source"><![CDATA[--[[
@@ -549,11 +777,11 @@ return StatsDefinitions
 			</Item>
 		</Item>
 	</Item>
-	<Item class="ServerScriptService" referent="RBXBC70B1DA0A9F4AF5B589CEABEAB6343D">
+	<Item class="ServerScriptService" referent="RBXF09A440E1F5C48D8AA7936BB511BC31D">
 		<Properties>
 			<string name="Name">ServerScriptService</string>
 		</Properties>
-		<Item class="ModuleScript" referent="RBXD0A9CFD007254C82B04CC37F2D79A0F4">
+		<Item class="ModuleScript" referent="RBX3D41F5B8D5FF46C0BFDB7053F363C13A">
 			<Properties>
 				<string name="Name">ActionManager</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -594,11 +822,22 @@ local bumpCooldowns = {} -- ["idA:idB"] = os.clock() de fin
 local bumpAccumulator = 0
 
 local ALLOWED_STATES = {
-	Tackle = { Playing = true, Waiting = true },
-	Dive = { Playing = true, Waiting = true },
-	Ragdoll = { Playing = true, Waiting = true, Goal = true, FullTime = true },
-	Celebrate = { Waiting = true, Goal = true, FullTime = true },
+	Tackle = { Playing = true, Overtime = true, Waiting = true, Training = true, FreePlay = true },
+	Dive = { Playing = true, Overtime = true, Waiting = true, Penalty = true, Training = true, FreePlay = true },
+	Ragdoll = {
+		Playing = true,
+		Overtime = true,
+		Waiting = true,
+		Goal = true,
+		FullTime = true,
+		Training = true,
+		FreePlay = true,
+	},
+	Celebrate = { Waiting = true, Goal = true, FullTime = true, Training = true, FreePlay = true },
 }
+local IN_PLAY = { Playing = true, Overtime = true }
+local BUMP_STATES = { Playing = true, Overtime = true, Waiting = true, Training = true, FreePlay = true }
+local BALL_TO_ME_COOLDOWN = { Training = 0.8, FreePlay = 4 }
 
 local LEG_PART_NAMES = {
 	LeftFoot = true,
@@ -890,7 +1129,7 @@ local function updateDive(player, data, ball)
 		isSave and "Save" or "Dive"
 	)
 
-	if touched and isSave and matchState:GetAttribute("State") == "Playing" then
+	if touched and isSave and IN_PLAY[matchState:GetAttribute("State")] then
 		deps.PlayerStats.increment(player, "Arrêts")
 		notifyAll("Save", player)
 	end
@@ -968,8 +1207,7 @@ function ActionManager.step(dt)
 	bumpAccumulator += dt
 	if bumpAccumulator >= 0.1 then
 		bumpAccumulator = 0
-		local state = matchState:GetAttribute("State")
-		if state == "Playing" or state == "Waiting" then
+		if BUMP_STATES[matchState:GetAttribute("State")] then
 			updateBumps()
 		end
 	end
@@ -979,6 +1217,26 @@ function ActionManager.init(dependencies)
 	deps = dependencies
 	matchState = ReplicatedStorage:WaitForChild("MatchState")
 	deps.Remotes.BodyAction.OnServerEvent:Connect(onBodyAction)
+
+	-- Entraînement / Free Play : touche T = le ballon revient devant soi
+	deps.Remotes.TrainingAction.OnServerEvent:Connect(function(player, action)
+		if not deps.Security.allow(player, "TrainingAction", 2, 3) then
+			return
+		end
+		if action ~= "BallToMe" then
+			deps.Security.flag(player, "TrainingAction: action invalide")
+			return
+		end
+		local cooldown = BALL_TO_ME_COOLDOWN[matchState:GetAttribute("State")]
+		if not cooldown or isOnCooldown(player, "BallToMe") then
+			return
+		end
+		local _, _, root = deps.Security.getAliveCharacter(player)
+		if root and not deps.RagdollManager.isRagdolled(player) then
+			setCooldown(player, "BallToMe", cooldown)
+			deps.BallManager.placeInFrontOf(root)
+		end
+	end)
 
 	Players.PlayerRemoving:Connect(function(player)
 		cooldowns[player] = nil
@@ -995,7 +1253,7 @@ return ActionManager
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="ModuleScript" referent="RBX97681860DDF043B0A73F3E54C5842C02">
+		<Item class="ModuleScript" referent="RBX50528DABA3684CEB8945E622F693448F">
 			<Properties>
 				<string name="Name">BallManager</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -1025,6 +1283,8 @@ local spawnPosition = Vector3.zero
 local antiGravity
 
 local kicksEnabled = true
+local dribbleEnabled = true
+local kickWhitelist = nil -- nil = tout le monde ; sinon { [player] = true } (tirs au but)
 local lastTouch = nil -- { player, teamKey, time, kind }
 local previousTouch = nil
 local kickCooldownUntil = {} -- [player] = os.clock()
@@ -1205,6 +1465,9 @@ local function onKickRequest(player, kind, power, aim)
 	if not kicksEnabled or ball.Anchored then
 		return
 	end
+	if kickWhitelist and not kickWhitelist[player] then
+		return
+	end
 	local now = os.clock()
 	if (kickCooldownUntil[player] or 0) > now then
 		return
@@ -1383,7 +1646,7 @@ function BallManager.step(dt)
 		return
 	end
 
-	if kicksEnabled then
+	if kicksEnabled and dribbleEnabled then
 		vel = updateDribble(now, pos, vel)
 	end
 
@@ -1443,6 +1706,37 @@ function BallManager.applyTouch(player, velocity, kind)
 	return true
 end
 
+-- nil = tout le monde peut frapper ; { [player] = true } = seulement ces joueurs
+function BallManager.setKickWhitelist(whitelist)
+	kickWhitelist = whitelist
+end
+
+function BallManager.setDribbleEnabled(enabled)
+	dribbleEnabled = enabled
+end
+
+-- Nouveau terrain (changement de mode) : nouveau point de remise en jeu
+function BallManager.setField(fieldInfo)
+	groundY = fieldInfo.GroundY
+	spawnPosition = fieldInfo.BallSpawn
+end
+
+-- Place le ballon devant un joueur (Entraînement / Free Play)
+function BallManager.placeInFrontOf(root)
+	if not ball then
+		return
+	end
+	local forward = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z)
+	forward = forward.Magnitude > 0.05 and forward.Unit or Vector3.xAxis
+	local position = root.Position + forward * 4
+	position = Vector3.new(position.X, groundY + Config.Ball.Diameter / 2 + 0.3, position.Z)
+	ball.Anchored = false
+	ball.CFrame = CFrame.new(position)
+	ball.AssemblyLinearVelocity = Vector3.zero
+	ball.AssemblyAngularVelocity = Vector3.zero
+	setServerOwnership()
+end
+
 function BallManager.areKicksEnabled()
 	return kicksEnabled
 end
@@ -1463,7 +1757,7 @@ return BallManager
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="ModuleScript" referent="RBX83B6A74E838A41A6B3AEBFBE0DF24A44">
+		<Item class="ModuleScript" referent="RBX2F14102A507942ED882471FAA420B7F1">
 			<Properties>
 				<string name="Name">DataManager</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -1528,6 +1822,14 @@ local TEMPLATE = {
 		ManOfTheMatch = 0,
 	},
 	History = {},
+	Ranked = {
+		MMR = 1000,
+		Peak = 1000,
+		Matches = 0,
+		Wins = 0,
+		Losses = 0,
+		Draws = 0,
+	},
 	FirstJoin = 0,
 	LastJoin = 0,
 }
@@ -1592,6 +1894,7 @@ local function buildSnapshot(profile)
 		TotalXP = d.TotalXP,
 		Stats = table.clone(d.Stats),
 		History = deepCopy(d.History),
+		Ranked = table.clone(d.Ranked),
 	}
 end
 
@@ -1772,6 +2075,7 @@ local function releasePlayer(player)
 		end
 	end
 	saveData(player, profile, true)
+	profile.closed = true
 	profiles[player] = nil
 	pendingSync[player] = nil
 	lastBuildChange[player] = nil
@@ -1792,7 +2096,7 @@ local function onSaveBuild(player, attributes, buildName)
 	end
 	local matchState = ReplicatedStorage:FindFirstChild("MatchState")
 	local state = matchState and matchState:GetAttribute("State")
-	if state == "Playing" or state == "Kickoff" then
+	if state == "Playing" or state == "Kickoff" or state == "Overtime" or state == "Penalty" then
 		return reply(false, "Modifiable uniquement hors match (échauffement, but, fin de match)")
 	end
 	if os.clock() - (lastBuildChange[player] or 0) < Config.Progression.BuildChangeCooldown then
@@ -1905,7 +2209,8 @@ end
 -- Modifie le profil : mutator(data). Renvoie false si le profil n'est pas chargé.
 function DataManager.update(player, mutator)
 	local profile = profiles[player]
-	if not profile or not profile.loaded or profile.releasing then
+	-- Autorisé pendant le départ (callbacks onBeforeRelease), interdit après la sauvegarde finale
+	if not profile or not profile.loaded or profile.closed then
 		return false
 	end
 	mutator(profile.data)
@@ -1928,7 +2233,7 @@ return DataManager
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="ModuleScript" referent="RBX81DFE7E4F1964211963BBE43FE176F8F">
+		<Item class="ModuleScript" referent="RBX44CD1DDE3DBC44A3A2A5EA28F1DFC5C2">
 			<Properties>
 				<string name="Name">FieldBuilder</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -1944,6 +2249,7 @@ local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Modules.Config)
+local ModeDefinitions = require(ReplicatedStorage.Modules.ModeDefinitions)
 
 local FieldBuilder = {}
 
@@ -2426,7 +2732,12 @@ local function setupLighting()
 	end
 end
 
-function FieldBuilder.build()
+-- sizeName : "Small" | "Medium" | "Large" (ModeDefinitions.FieldSizes). Reconstruit tout le stade.
+function FieldBuilder.build(sizeName)
+	local size = ModeDefinitions.FieldSizes[sizeName or "Large"] or ModeDefinitions.FieldSizes.Large
+	-- Les autres modules serveur lisent Config.Field : ils suivent automatiquement la nouvelle taille
+	Config.Field.Length = size.Length
+	Config.Field.Width = size.Width
 	local center = Config.Field.Center
 	local stadiums = getFolder(workspace, "Stadiums")
 	local old = stadiums:FindFirstChild("ClassicStadium")
@@ -2454,6 +2765,7 @@ function FieldBuilder.build()
 		GroundY = center.Y,
 		BallSpawn = Vector3.new(center.X, center.Y + Config.Ball.Diameter / 2 + 0.3, center.Z),
 		GoalZones = zones,
+		SizeName = sizeName or "Large",
 	}
 end
 
@@ -2461,45 +2773,66 @@ return FieldBuilder
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="Script" referent="RBXECEA3EBF21F542E1B5375D87228E8D1D">
+		<Item class="Script" referent="RBXC2A9D33792FA47998A86FAF6798C7EB7">
 			<Properties>
 				<string name="Name">Main</string>
 				<ProtectedString name="Source"><![CDATA[--[[
 	Main (Script) — ServerScriptService/Main
-	Point d'entrée unique du serveur. Initialise les modules dans l'ordre des dépendances :
-	  Remotes → Field → Teams → Stats/Data → Movement → Ragdoll → Ball → Match → Actions
+	Point d'entrée unique du serveur. Ordre d'initialisation (dépendances) :
+	  Mode → Terrain → Équipes → Stats / Classement / Données → Mouvement → Ragdoll → Ballon
+	  → Tirs au but → Match → Matchmaking → Actions
 ]]
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+
+-- Personne n'apparaît avant que le stade existe (un serveur réservé lit d'abord sa configuration)
+Players.CharacterAutoLoads = false
 
 local Remotes = require(ReplicatedStorage.Modules.Remotes)
 
 local server = script.Parent
 local SecurityManager = require(server.SecurityManager)
+local ModeManager = require(server.ModeManager)
 local FieldBuilder = require(server.FieldBuilder)
 local TeamManager = require(server.TeamManager)
 local PlayerAttributes = require(server.PlayerAttributes)
 local DataManager = require(server.DataManager)
 local PlayerStats = require(server.PlayerStats)
+local RankingManager = require(server.RankingManager)
 local MovementManager = require(server.MovementManager)
 local RagdollManager = require(server.RagdollManager)
 local BallManager = require(server.BallManager)
+local PenaltyRules = require(server.PenaltyRules)
 local MatchManager = require(server.MatchManager)
+local MatchmakingManager = require(server.MatchmakingManager)
 local ActionManager = require(server.ActionManager)
 
-local field = FieldBuilder.build()
+-- 1. Mode du serveur (public, réservé par le matchmaking, ou Studio) puis terrain adapté
+local mode = ModeManager.resolveInitialMode()
+local field = FieldBuilder.build(mode.field)
 
+-- 2. Joueurs, profils, statistiques
 TeamManager.init()
--- PlayerStats s'abonne aux événements de DataManager avant que les profils ne se chargent
+-- PlayerStats et RankingManager s'abonnent à DataManager avant que les profils ne se chargent
 PlayerStats.init({ DataManager = DataManager, TeamManager = TeamManager, Remotes = Remotes })
+RankingManager.init({ DataManager = DataManager, Remotes = Remotes })
 DataManager.init(Remotes, SecurityManager, PlayerAttributes)
+
+-- 3. Gameplay
 MovementManager.init(Remotes, SecurityManager, PlayerAttributes)
 RagdollManager.init()
 BallManager.init(field, Remotes, SecurityManager, TeamManager, RagdollManager, PlayerAttributes)
-
 RunService.Heartbeat:Connect(BallManager.step)
+PenaltyRules.init({
+	BallManager = BallManager,
+	MovementManager = MovementManager,
+	RagdollManager = RagdollManager,
+	TeamManager = TeamManager,
+})
 
+-- 4. Match et matchmaking
 MatchManager.init({
 	Remotes = Remotes,
 	BallManager = BallManager,
@@ -2507,7 +2840,19 @@ MatchManager.init({
 	MovementManager = MovementManager,
 	PlayerStats = PlayerStats,
 	RagdollManager = RagdollManager,
+	RankingManager = RankingManager,
+	ModeManager = ModeManager,
+	PenaltyRules = PenaltyRules,
+	FieldBuilder = FieldBuilder,
+	MatchmakingManager = MatchmakingManager,
 	Field = field,
+})
+MatchmakingManager.init({
+	Remotes = Remotes,
+	Security = SecurityManager,
+	ModeManager = ModeManager,
+	DataManager = DataManager,
+	RankingManager = RankingManager,
 })
 
 -- Après MatchManager : ActionManager lit ReplicatedStorage.MatchState
@@ -2523,28 +2868,44 @@ ActionManager.init({
 })
 RunService.Heartbeat:Connect(ActionManager.step)
 
-print("[URF] Serveur prêt — Ultimate Ragdoll Football V3 (statistiques)")
+-- 5. Le stade est prêt : apparition des joueurs
+Players.CharacterAutoLoads = true
+for _, player in Players:GetPlayers() do
+	if not player.Character then
+		task.spawn(function()
+			player:LoadCharacter()
+		end)
+	end
+end
+
+print(string.format("[URF] Serveur prêt — Ultimate Ragdoll Football V4 — mode : %s", mode.name))
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="ModuleScript" referent="RBXE461D180A8D04774873EE079383CDCD5">
+		<Item class="ModuleScript" referent="RBX20DBA06DC9D64ABE88D1EB0DD5B464D0">
 			<Properties>
 				<string name="Name">MatchManager</string>
 				<ProtectedString name="Source"><![CDATA[--[[
 	MatchManager (ModuleScript) — ServerScriptService/MatchManager
-	Machine à états du match, 100 % côté serveur :
+	Fait tourner le mode du serveur (ModeManager), 100 % côté serveur.
 
-	  Waiting  → échauffement libre tant qu'il manque des joueurs
-	  Kickoff  → joueurs replacés et bloqués, compte à rebours 3-2-1
-	  Playing  → chrono qui tourne, détection des buts
-	  Goal     → célébration, puis coup d'envoi pour l'équipe qui a encaissé
-	  FullTime → résultat, mélange des équipes, nouveau match
+	Règles "Standard" (Match rapide, 1v1, 2v2, 4v4, 5v5, Classé, Pro League) :
+	  Waiting → Kickoff → Playing → (Goal → Kickoff → Playing)* → [Overtime] → [Penalty] → FullTime
+	  - Prolongation "but en or" si égalité (modes classés)
+	  - Tirs au but si encore égalité (Pro League)
+	  - Forfait si une équipe imposée reste vide (serveurs de matchmaking)
+	Règles "Penalty" : séance de tirs au but complète (PenaltyRules).
+	Règles "Free" (Entraînement, Free Play) : terrain libre, sans chrono ni statistiques.
 
-	L'état est publié dans ReplicatedStorage.MatchState sous forme d'attributs
-	(State, TimeLeft, ScoreHome, ScoreAway, Message, KickoffTeam).
-	Les clients LISENT ces attributs, ils ne peuvent pas les modifier côté serveur.
+	Sur un serveur réservé, les joueurs retournent au lobby après le match.
+	Dans Studio, un changement de mode demandé depuis le menu JOUER est appliqué immédiatement.
+
+	État publié dans ReplicatedStorage.MatchState (attributs) :
+	  State, TimeLeft, ScoreHome, ScoreAway, Message, KickoffTeam, ModeId, ModeName,
+	  PenaltyHome, PenaltyAway, IsReserved
 ]]
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -2552,7 +2913,9 @@ local Config = require(ReplicatedStorage.Modules.Config)
 
 local MatchManager = {}
 
-local deps -- { Remotes, BallManager, TeamManager, MovementManager, PlayerStats, RagdollManager, Field }
+local deps -- { Remotes, BallManager, TeamManager, MovementManager, PlayerStats, RagdollManager,
+-- RankingManager, ModeManager, PenaltyRules, FieldBuilder, MatchmakingManager, Field }
+local field
 local stateFolder
 local score = { Home = 0, Away = 0 }
 local timeLeft = 0
@@ -2571,6 +2934,8 @@ local KICKOFF_SLOTS = {
 	Vector2.new(0.75, -0.3),
 	Vector2.new(0.75, 0.3),
 }
+
+---------------------------------------------------------------- Outils
 
 local function setAttr(name, value)
 	if stateFolder:GetAttribute(name) ~= value then
@@ -2596,8 +2961,20 @@ local function playSound(soundId)
 	end)
 end
 
+local function currentMode()
+	return deps.ModeManager.get()
+end
+
+local function switchRequested()
+	return deps.ModeManager.hasPendingSwitch()
+end
+
 local function enoughPlayers()
-	return deps.TeamManager.getActiveCount() >= Config.Match.MinPlayers
+	return deps.TeamManager.getActiveCount() >= deps.ModeManager.getMinPlayers()
+end
+
+local function teamCount(teamKey)
+	return #deps.TeamManager.getPlayers(teamKey)
 end
 
 local function findGoalZone()
@@ -2605,11 +2982,13 @@ local function findGoalZone()
 	if not ball then
 		return nil
 	end
-	for _, zone in deps.Field.GoalZones do
-		local rel = zone.Part.CFrame:PointToObjectSpace(ball.Position)
-		local half = zone.Part.Size / 2
-		if math.abs(rel.X) <= half.X and math.abs(rel.Y) <= half.Y and math.abs(rel.Z) <= half.Z then
-			return zone
+	for _, zone in field.GoalZones do
+		if zone.Part.Parent then
+			local rel = zone.Part.CFrame:PointToObjectSpace(ball.Position)
+			local half = zone.Part.Size / 2
+			if math.abs(rel.X) <= half.X and math.abs(rel.Y) <= half.Y and math.abs(rel.Z) <= half.Z then
+				return zone
+			end
 		end
 	end
 	return nil
@@ -2646,17 +3025,94 @@ local function placePlayers(kickingTeam)
 	end
 end
 
+local function playersByTeam()
+	return { Home = deps.TeamManager.getPlayers("Home"), Away = deps.TeamManager.getPlayers("Away") }
+end
+
+---------------------------------------------------------------- Changement de mode
+
+local function applyMode(mode)
+	deps.RagdollManager.recoverAll()
+	deps.MovementManager.setFrozen(false)
+	field = deps.FieldBuilder.build(mode.field)
+	deps.BallManager.setField(field)
+	deps.BallManager.reset()
+	deps.BallManager.setFrozen(false)
+	deps.BallManager.setKicksEnabled(true)
+	deps.BallManager.setKickWhitelist(nil)
+	deps.BallManager.setDribbleEnabled(true)
+
+	local fixed = deps.ModeManager.getFixedTeams()
+	if fixed then
+		deps.TeamManager.setFixedTeams(fixed)
+	else
+		deps.TeamManager.setSolo(mode.id == "Training")
+		if mode.id ~= "Training" then
+			deps.TeamManager.shuffle()
+		end
+	end
+
+	score.Home, score.Away = 0, 0
+	setAttr("ScoreHome", 0)
+	setAttr("ScoreAway", 0)
+	setAttr("PenaltyHome", 0)
+	setAttr("PenaltyAway", 0)
+	setAttr("TimeLeft", mode.duration or 0)
+	setAttr("Message", "")
+	deps.ModeManager.publish()
+
+	-- Tout le monde est replacé sur le nouveau terrain
+	for _, player in Players:GetPlayers() do
+		if player.Character then
+			task.spawn(function()
+				player:LoadCharacter()
+			end)
+		end
+	end
+end
+
+local function applyPendingSwitch()
+	local mode = deps.ModeManager.consumePendingSwitch()
+	if mode then
+		deps.PlayerStats.abortMatch()
+		deps.RankingManager.cancelMatch()
+		applyMode(mode)
+		notify("ModeChanged", { modeId = mode.id, name = mode.name })
+	end
+end
+
+---------------------------------------------------------------- Phases communes
+
+-- Renvoie "Ready", "Switch" ou "Cancel" (serveur réservé dont les joueurs ne sont jamais arrivés)
 local function waitForPlayers()
 	setAttr("State", "Waiting")
 	deps.MovementManager.setFrozen(false)
 	deps.BallManager.setFrozen(false)
 	deps.BallManager.setKicksEnabled(true)
 
-	while not enoughPlayers() do
-		setAttr(
-			"Message",
-			string.format("En attente de joueurs (%d/%d)", deps.TeamManager.getActiveCount(), Config.Match.MinPlayers)
-		)
+	local expected = deps.ModeManager.getExpectedPlayerCount()
+	local waitStart = os.clock()
+	while true do
+		if switchRequested() then
+			return "Switch"
+		end
+		local count = deps.TeamManager.getActiveCount()
+		local ready
+		if expected > 0 then
+			local waited = os.clock() - waitStart
+			local bothTeams = teamCount("Home") >= 1 and (teamCount("Away") >= 1 or currentMode().id == "Training")
+			ready = count >= expected or (waited > Config.Matchmaking.PlayersExpectedTimeout and bothTeams)
+			if not ready and waited > Config.Matchmaking.PlayersExpectedTimeout * 2 then
+				return "Cancel"
+			end
+			setAttr("Message", string.format("Arrivée des joueurs (%d/%d)", count, expected))
+		else
+			ready = enoughPlayers()
+			setAttr("Message", string.format("En attente de joueurs (%d/%d)", count, deps.ModeManager.getMinPlayers()))
+		end
+		if ready then
+			break
+		end
 		-- Échauffement : un but ne compte pas, le ballon revient au centre
 		if findGoalZone() then
 			task.wait(1.5)
@@ -2666,7 +3122,7 @@ local function waitForPlayers()
 		task.wait(0.25)
 	end
 
-	-- Laisse jusqu'à 5 s aux personnages pour apparaître avant le coup d'envoi
+	-- Laisse jusqu'à 5 s aux personnages pour apparaître
 	setAttr("Message", "Préparation du match...")
 	local deadline = os.clock() + 5
 	while os.clock() < deadline do
@@ -2685,6 +3141,7 @@ local function waitForPlayers()
 		task.wait(0.2)
 	end
 	setAttr("Message", "")
+	return "Ready"
 end
 
 local function doKickoff(kickingTeam)
@@ -2697,6 +3154,11 @@ local function doKickoff(kickingTeam)
 	deps.MovementManager.setFrozen(true)
 	placePlayers(kickingTeam)
 	deps.PlayerStats.markParticipants()
+	for _, teamKey in { "Home", "Away" } do
+		for _, player in deps.TeamManager.getPlayers(teamKey) do
+			deps.RankingManager.addLatePlayer(player, teamKey)
+		end
+	end
 
 	for i = Config.Match.KickoffCountdown, 1, -1 do
 		setAttr("Message", tostring(i))
@@ -2715,19 +3177,41 @@ local function doKickoff(kickingTeam)
 	end)
 end
 
--- Joue jusqu'à un but, la fin du temps ou un manque de joueurs
-local function playUntilStoppage()
-	setAttr("State", "Playing")
+--[[
+	Joue jusqu'à un arrêt de jeu. stateName = "Playing" | "Overtime"
+	Renvoie : "Goal", zone | "Time" | "Abort" | "Forfeit", gagnant | "Switch"
+]]
+local function playUntilStoppage(stateName)
+	setAttr("State", stateName)
+	local fixed = deps.TeamManager.isFixed()
+	local emptySince = nil
 	while timeLeft > 0 do
 		local dt = RunService.Heartbeat:Wait()
 		timeLeft -= dt
 		setAttr("TimeLeft", math.max(0, math.ceil(timeLeft)))
 
+		if switchRequested() then
+			return "Switch"
+		end
 		local zone = findGoalZone()
 		if zone then
 			return "Goal", zone
 		end
-		if not enoughPlayers() then
+
+		local home, away = teamCount("Home"), teamCount("Away")
+		if home == 0 and away == 0 then
+			return "Abort"
+		elseif fixed then
+			-- Équipes imposées : une équipe vide trop longtemps perd par forfait
+			if home == 0 or away == 0 then
+				emptySince = emptySince or os.clock()
+				if os.clock() - emptySince >= Config.Match.ForfeitDelay then
+					return "Forfeit", home == 0 and "Away" or "Home"
+				end
+			else
+				emptySince = nil
+			end
+		elseif not enoughPlayers() then
 			return "Abort"
 		end
 	end
@@ -2784,66 +3268,242 @@ local function handleGoal(zone)
 	task.wait(Config.Match.GoalCelebration)
 end
 
-local function fullTime()
+local function penaltyContext()
+	return {
+		setAttr = setAttr,
+		notify = notify,
+		findGoalZone = findGoalZone,
+		shouldStop = function()
+			return switchRequested() or deps.TeamManager.getActiveCount() == 0
+		end,
+	}
+end
+
+local function fullTime(mode, winner, extra)
 	setAttr("State", "FullTime")
+	setAttr("Message", "")
 	deps.BallManager.setKicksEnabled(false)
 	playSound(Config.Sounds.Whistle)
 
-	local winner = nil
-	if score.Home > score.Away then
-		winner = "Home"
-	elseif score.Away > score.Home then
-		winner = "Away"
-	end
-	notify("FullTime", { winner = winner, scoreHome = score.Home, scoreAway = score.Away })
-	-- Notes, XP, victoires/défaites → profils sauvegardés
-	deps.PlayerStats.endMatch(score.Home, score.Away, winner)
+	notify("FullTime", {
+		winner = winner,
+		scoreHome = score.Home,
+		scoreAway = score.Away,
+		forfeit = extra and extra.forfeit or false,
+		penaltyHome = extra and extra.penalties and extra.penalties.Home or nil,
+		penaltyAway = extra and extra.penalties and extra.penalties.Away or nil,
+		modeName = mode.name,
+	})
+	-- Notes, XP, victoires/défaites → profils ; puis cote des modes classés
+	deps.PlayerStats.endMatch(score.Home, score.Away, winner, {
+		modeId = mode.id,
+		countCounters = mode.countsStats,
+		xpMultiplier = mode.xpMultiplier,
+	})
+	deps.RankingManager.endMatch(winner)
 
 	task.wait(Config.Match.FullTimeDuration)
 	deps.TeamManager.shuffle()
 end
 
-local function resetMatch()
+local function resetScore(duration)
 	score.Home, score.Away = 0, 0
-	timeLeft = Config.Match.Duration
+	timeLeft = duration
 	setAttr("ScoreHome", 0)
 	setAttr("ScoreAway", 0)
-	setAttr("TimeLeft", Config.Match.Duration)
+	setAttr("PenaltyHome", 0)
+	setAttr("PenaltyAway", 0)
+	setAttr("TimeLeft", math.ceil(duration))
 	deps.MovementManager.refillAll()
+end
+
+local function winnerFromScore()
+	if score.Home > score.Away then
+		return "Home"
+	elseif score.Away > score.Home then
+		return "Away"
+	end
+	return nil
+end
+
+-- Interruption (changement de mode, plus aucun joueur) : rien n'est compté comme match joué
+local function abortCurrentMatch(reason)
+	deps.PlayerStats.abortMatch()
+	deps.RankingManager.cancelMatch()
+	if reason ~= "Switch" then
+		notify("Aborted", {})
+	end
+end
+
+---------------------------------------------------------------- Règles
+
+-- Renvoie "Finished" | "Switch" | "Aborted"
+local function runStandard(mode)
+	resetScore(mode.duration)
+	notify("MatchStart", { modeId = mode.id, name = mode.name })
+	deps.PlayerStats.beginMatch()
+	deps.RankingManager.beginMatch(mode, playersByTeam())
+
+	local kickingTeam = math.random(2) == 1 and "Home" or "Away"
+	local outcome, forfeitWinner = "Time", nil
+
+	while timeLeft > 0 do
+		doKickoff(kickingTeam)
+		local result, extra = playUntilStoppage("Playing")
+		if result == "Goal" then
+			handleGoal(extra)
+			kickingTeam = deps.TeamManager.other(extra.ScoringTeam)
+		elseif result == "Time" then
+			break
+		else
+			outcome, forfeitWinner = result, extra
+			break
+		end
+	end
+
+	-- Prolongation : but en or
+	if outcome == "Time" and score.Home == score.Away and mode.goldenGoal then
+		setAttr("State", "Overtime")
+		setAttr("Message", "PROLONGATION — BUT EN OR")
+		notify("Overtime", { duration = mode.goldenGoal })
+		task.wait(2.5)
+		timeLeft = mode.goldenGoal
+		doKickoff(math.random(2) == 1 and "Home" or "Away")
+		local result, extra = playUntilStoppage("Overtime")
+		if result == "Goal" then
+			handleGoal(extra)
+		elseif result ~= "Time" then
+			outcome, forfeitWinner = result, extra
+		end
+	end
+
+	-- Tirs au but (Pro League)
+	local penalties, penaltyWinner = nil, nil
+	if outcome == "Time" and score.Home == score.Away and mode.shootoutTiebreak then
+		setAttr("Message", "TIRS AU BUT")
+		task.wait(2)
+		local result, winnerOrAbort = deps.PenaltyRules.runShootout(penaltyContext(), 3)
+		if result then
+			penalties, penaltyWinner = result, winnerOrAbort
+		else
+			outcome = switchRequested() and "Switch" or "Abort"
+		end
+	end
+
+	if outcome == "Switch" or outcome == "Abort" then
+		abortCurrentMatch(outcome)
+		return outcome == "Switch" and "Switch" or "Aborted"
+	end
+
+	local winner
+	if outcome == "Forfeit" then
+		winner = forfeitWinner
+	else
+		winner = penaltyWinner or winnerFromScore()
+	end
+	fullTime(mode, winner, { forfeit = outcome == "Forfeit", penalties = penalties })
+	return "Finished"
+end
+
+local function runPenaltyMode(mode)
+	resetScore(0)
+	notify("MatchStart", { modeId = mode.id, name = mode.name })
+	deps.PlayerStats.beginMatch()
+	deps.PlayerStats.markParticipants()
+	deps.RankingManager.beginMatch(mode, playersByTeam())
+
+	local result, winner = deps.PenaltyRules.runShootout(penaltyContext(), mode.rounds or 5)
+	if not result then
+		local reason = switchRequested() and "Switch" or "Abort"
+		abortCurrentMatch(reason)
+		return reason == "Switch" and "Switch" or "Aborted"
+	end
+	score.Home, score.Away = result.Home, result.Away
+	setAttr("ScoreHome", score.Home)
+	setAttr("ScoreAway", score.Away)
+	fullTime(mode, winner, { penalties = result })
+	return "Finished"
+end
+
+-- Entraînement / Free Play : pas de chrono, pas de statistiques, le ballon revient après un but
+local function runFreeSession(mode)
+	setAttr("State", mode.id == "Training" and "Training" or "FreePlay")
+	setAttr("TimeLeft", 0)
+	setAttr("Message", "")
+	resetScore(0)
+	deps.MovementManager.setFrozen(false)
+	deps.BallManager.reset()
+	deps.BallManager.setFrozen(false)
+	deps.BallManager.setKicksEnabled(true)
+
+	while true do
+		if switchRequested() then
+			return "Switch"
+		end
+		local zone = findGoalZone()
+		if zone then
+			score[zone.ScoringTeam] += 1
+			setAttr("ScoreHome", score.Home)
+			setAttr("ScoreAway", score.Away)
+			local last = deps.BallManager.getTouches()
+			zone.Confetti:Emit(60)
+			notify("FreeGoal", { team = zone.ScoringTeam, scorer = last and last.player and last.player.DisplayName })
+			task.wait(1.5)
+			deps.BallManager.reset()
+			deps.BallManager.setFrozen(false)
+		end
+		task.wait(0.15)
+	end
+end
+
+-- Serveur réservé : fin de session, retour de tout le monde sur un serveur public
+local function returnToLobbyForever()
+	setAttr("State", "FullTime")
+	while true do
+		setAttr("Message", "Retour au lobby...")
+		local players = Players:GetPlayers()
+		if #players > 0 and deps.MatchmakingManager then
+			deps.MatchmakingManager.returnToLobby(players)
+		end
+		task.wait(15)
+	end
 end
 
 local function runForever()
 	while true do
-		waitForPlayers()
-		resetMatch()
-		notify("MatchStart", {})
-		deps.PlayerStats.beginMatch()
-
-		local kickingTeam = math.random(2) == 1 and "Home" or "Away"
-		local aborted = false
-		while timeLeft > 0 do
-			doKickoff(kickingTeam)
-			local result, zone = playUntilStoppage()
-			if result == "Goal" then
-				handleGoal(zone)
-				kickingTeam = deps.TeamManager.other(zone.ScoringTeam)
-			elseif result == "Abort" then
-				aborted = true
-				break
-			end
-		end
-
-		if aborted then
+		local mode = currentMode()
+		local status = waitForPlayers()
+		if status == "Switch" then
+			applyPendingSwitch()
+		elseif status == "Cancel" then
 			notify("Aborted", {})
-			deps.PlayerStats.abortMatch()
+			returnToLobbyForever()
 		else
-			fullTime()
+			local result
+			if mode.ruleset == "Penalty" then
+				result = runPenaltyMode(mode)
+			elseif mode.ruleset == "Free" then
+				result = runFreeSession(mode)
+			else
+				result = runStandard(mode)
+			end
+
+			if result == "Switch" then
+				applyPendingSwitch()
+			elseif deps.ModeManager.isReserved() and not deps.ModeManager.isStudio() then
+				setAttr("Message", string.format("Retour au lobby dans %d s", Config.Match.ReturnToLobbyDelay))
+				task.wait(Config.Match.ReturnToLobbyDelay)
+				returnToLobbyForever()
+			end
 		end
 	end
 end
 
+---------------------------------------------------------------- API
+
 function MatchManager.init(dependencies)
 	deps = dependencies
+	field = deps.Field
 
 	stateFolder = ReplicatedStorage:FindFirstChild("MatchState")
 	if not stateFolder then
@@ -2851,16 +3511,29 @@ function MatchManager.init(dependencies)
 		stateFolder.Name = "MatchState"
 		stateFolder.Parent = ReplicatedStorage
 	end
+	local mode = currentMode()
 	setAttr("State", "Waiting")
-	setAttr("TimeLeft", Config.Match.Duration)
+	setAttr("TimeLeft", mode.duration or 0)
 	setAttr("ScoreHome", 0)
 	setAttr("ScoreAway", 0)
+	setAttr("PenaltyHome", 0)
+	setAttr("PenaltyAway", 0)
 	setAttr("Message", "")
 	setAttr("KickoffTeam", "Home")
+	deps.ModeManager.publish()
 
-	-- Tirs cadrés ou non : toute frappe volontaire (sauf passe) pendant le jeu
+	-- Équipes imposées (matchmaking) ou solo (Entraînement)
+	local fixed = deps.ModeManager.getFixedTeams()
+	if fixed then
+		deps.TeamManager.setFixedTeams(fixed)
+	elseif mode.id == "Training" then
+		deps.TeamManager.setSolo(true)
+	end
+
+	-- Tirs : toute frappe volontaire (sauf passe) pendant le jeu
 	deps.BallManager.onKicked(function(player, _touchKind, _power, requestedKind)
-		if requestedKind == "Shot" and stateFolder:GetAttribute("State") == "Playing" then
+		local state = stateFolder:GetAttribute("State")
+		if requestedKind == "Shot" and (state == "Playing" or state == "Overtime") then
 			deps.PlayerStats.increment(player, "Tirs")
 		end
 	end)
@@ -2868,11 +3541,650 @@ function MatchManager.init(dependencies)
 	task.spawn(runForever)
 end
 
+-- Pour les modules qui ont besoin du terrain courant
+function MatchManager.getField()
+	return field
+end
+
 return MatchManager
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="ModuleScript" referent="RBX46D5A29EACC94F07B7D1B7914F38B0EE">
+		<Item class="ModuleScript" referent="RBX0EBF9CAD12504568B4D3C5C5C262F9AF">
+			<Properties>
+				<string name="Name">MatchmakingManager</string>
+				<ProtectedString name="Source"><![CDATA[--[[
+	MatchmakingManager (ModuleScript) — ServerScriptService/MatchmakingManager
+	Matchmaking entre TOUS les serveurs du jeu publié.
+
+	  File d'attente  : une MemoryStoreSortedMap par mode ("URF_Queue_<mode>"),
+	                    triée par cote (Classé / Pro League) ou par heure d'arrivée.
+	                    Chaque entrée expire si son serveur ne la rafraîchit plus (joueur parti).
+	  Matchmaker      : un seul serveur à la fois (verrou MemoryStore) forme les matchs :
+	                    - modes classés : joueurs de cote proche, tolérance qui s'élargit avec l'attente,
+	                      équipes équilibrées en "serpent" (1-2-2-1...)
+	                    - autres modes : premier arrivé, premier servi
+	  Serveur de match: TeleportService:ReserveServer ; la composition des équipes est écrite dans
+	                    MemoryStore (jamais confiée au client) ; chaque joueur reçoit son affectation
+	                    et le serveur où il se trouve le téléporte.
+	  Retour          : en fin de match, téléportation vers un serveur public (Match rapide).
+
+	Studio : la téléportation n'existe pas → choisir un mode le lance sur le serveur de test.
+]]
+
+local MemoryStoreService = game:GetService("MemoryStoreService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TeleportService = game:GetService("TeleportService")
+
+local Config = require(ReplicatedStorage.Modules.Config)
+local ModeDefinitions = require(ReplicatedStorage.Modules.ModeDefinitions)
+
+local MatchmakingManager = {}
+
+local QUEUE_PREFIX = "URF_Queue_"
+local ASSIGNMENT_MAP = "URF_Assignments"
+local LOCK_MAP = "URF_Matchmaker"
+local FREEPLAY_MAP = "URF_FreePlayServers"
+local SERVER_CONFIG_LIFETIME = 7200
+
+local deps -- { Remotes, Security, ModeManager, DataManager, RankingManager }
+local queued = {} -- [player] = { modeId, joined, entry }
+
+---------------------------------------------------------------- Outils
+
+local function sendStatus(player, state, modeId, message)
+	if player.Parent then
+		deps.Remotes.QueueStatus:FireClient(player, {
+			state = state, -- "Idle" | "Searching" | "Found" | "Teleporting" | "Error" | "Info"
+			modeId = modeId,
+			message = message,
+			since = queued[player] and queued[player].joined or nil,
+		})
+	end
+end
+
+local function withRetries(label, fn, attempts)
+	for attempt = 1, attempts or 3 do
+		local ok, result = pcall(fn)
+		if ok then
+			return true, result
+		end
+		warn(string.format("[Matchmaking] %s : %s (essai %d)", label, tostring(result), attempt))
+		task.wait(attempt)
+	end
+	return false, nil
+end
+
+local function getQueue(modeId)
+	return MemoryStoreService:GetSortedMap(QUEUE_PREFIX .. modeId)
+end
+
+local function profileOf(player)
+	local data = deps.DataManager.getData(player)
+	return {
+		Level = data and data.Level or 1,
+		MMR = deps.RankingManager.getMMR(player),
+	}
+end
+
+local function teleport(players, accessCode, modeId)
+	local options = Instance.new("TeleportOptions")
+	if accessCode then
+		options.ReservedServerAccessCode = accessCode
+	end
+	options:SetTeleportData({ mode = modeId })
+	for _, player in players do
+		sendStatus(player, "Teleporting", modeId, "Connexion au serveur de match...")
+	end
+	local ok, err = pcall(function()
+		TeleportService:TeleportAsync(game.PlaceId, players, options)
+	end)
+	if not ok then
+		warn("[Matchmaking] Téléportation impossible : " .. tostring(err))
+		for _, player in players do
+			sendStatus(player, "Error", modeId, "Téléportation impossible, réessaie.")
+		end
+	end
+	return ok
+end
+
+-- Crée un serveur réservé et y enregistre sa configuration. Renvoie le code d'accès.
+local function reserveServer(config)
+	local ok, accessCode, privateServerId = pcall(function()
+		return TeleportService:ReserveServer(game.PlaceId)
+	end)
+	if not ok or not accessCode then
+		warn("[Matchmaking] ReserveServer a échoué : " .. tostring(accessCode))
+		return nil
+	end
+	config.accessCode = accessCode
+	config.createdAt = os.time()
+	local map = MemoryStoreService:GetHashMap(deps.ModeManager.ServerConfigMap)
+	local saved = withRetries("Écriture config serveur", function()
+		map:SetAsync(privateServerId, config, SERVER_CONFIG_LIFETIME)
+	end)
+	return saved and accessCode or nil
+end
+
+---------------------------------------------------------------- Entrée / sortie de file
+
+local function leaveQueue(player, silent)
+	local info = queued[player]
+	if not info then
+		return
+	end
+	queued[player] = nil
+	task.spawn(function()
+		pcall(function()
+			getQueue(info.modeId):RemoveAsync(tostring(player.UserId))
+		end)
+	end)
+	if not silent then
+		sendStatus(player, "Idle", info.modeId)
+	end
+end
+
+local function writeQueueEntry(player, info)
+	local mode = ModeDefinitions.get(info.modeId)
+	local sortKey = mode.ranked and info.entry.mmr or info.entry.joined
+	return pcall(function()
+		getQueue(info.modeId):SetAsync(
+			tostring(player.UserId),
+			info.entry,
+			Config.Matchmaking.QueueEntryLifetime,
+			sortKey
+		)
+	end)
+end
+
+local function joinGlobalQueue(player, mode)
+	local profile = profileOf(player)
+	local info = {
+		modeId = mode.id,
+		joined = os.time(),
+		entry = {
+			userId = player.UserId,
+			mmr = profile.MMR,
+			level = profile.Level,
+			joined = os.time(),
+		},
+	}
+	local ok, err = writeQueueEntry(player, info)
+	if not ok then
+		warn("[Matchmaking] File indisponible : " .. tostring(err))
+		return sendStatus(player, "Error", mode.id, "File d'attente indisponible, réessaie.")
+	end
+	queued[player] = info
+	sendStatus(player, "Searching", mode.id, "Recherche de joueurs...")
+end
+
+local function joinFreePlay(player, mode)
+	sendStatus(player, "Found", mode.id, "Recherche d'un terrain libre...")
+	local servers = MemoryStoreService:GetSortedMap(FREEPLAY_MAP)
+	local ok, items = pcall(function()
+		return servers:GetRangeAsync(Enum.SortDirection.Ascending, 20)
+	end)
+	if ok then
+		for _, item in items do
+			local value = item.value
+			if typeof(value) == "table" and value.code and (value.count or 0) < (mode.maxPlayers or 16) then
+				return teleport({ player }, value.code, mode.id)
+			end
+		end
+	end
+	local accessCode = reserveServer({ mode = mode.id })
+	if accessCode then
+		teleport({ player }, accessCode, mode.id)
+	else
+		sendStatus(player, "Error", mode.id, "Impossible de créer un terrain, réessaie.")
+	end
+end
+
+local function onQueueJoin(player, modeId)
+	if not deps.Security.allow(player, "QueueJoin", 0.5, 3) then
+		return
+	end
+	if typeof(modeId) ~= "string" or not ModeDefinitions.get(modeId) then
+		deps.Security.flag(player, "QueueJoin: mode invalide")
+		return
+	end
+	local mode = ModeDefinitions.get(modeId)
+	leaveQueue(player, true)
+
+	-- Studio : pas de téléportation possible → le mode est lancé ici
+	if deps.ModeManager.isStudio() then
+		deps.ModeManager.requestLocalSwitch(modeId)
+		return sendStatus(player, "Info", modeId, "Studio : « " .. mode.name .. " » lancé sur ce serveur de test")
+	end
+
+	local allowed, reason = ModeDefinitions.checkRequirements(mode, profileOf(player))
+	if not allowed then
+		return sendStatus(player, "Error", modeId, reason)
+	end
+
+	if mode.queue == "Public" then
+		if deps.ModeManager.isReserved() then
+			return teleport({ player }, nil, modeId)
+		end
+		return sendStatus(player, "Info", modeId, "Tu es déjà sur un serveur Match rapide")
+	elseif mode.queue == "Solo" then
+		sendStatus(player, "Found", modeId, "Préparation du terrain d'entraînement...")
+		local accessCode = reserveServer({ mode = modeId, teams = { Home = { player.UserId }, Away = {} } })
+		if accessCode then
+			teleport({ player }, accessCode, modeId)
+		else
+			sendStatus(player, "Error", modeId, "Impossible de créer le terrain, réessaie.")
+		end
+	elseif mode.queue == "Open" then
+		joinFreePlay(player, mode)
+	else
+		joinGlobalQueue(player, mode)
+	end
+end
+
+---------------------------------------------------------------- Formation des matchs (matchmaker)
+
+local function acquireLock()
+	local got = false
+	local ok = pcall(function()
+		MemoryStoreService:GetHashMap(LOCK_MAP):UpdateAsync("lock", function(old)
+			got = false
+			if typeof(old) == "table" and old.job ~= game.JobId and (old.expires or 0) > os.time() then
+				return nil
+			end
+			got = true
+			return { job = game.JobId, expires = os.time() + Config.Matchmaking.MatchmakerInterval * 3 }
+		end, 60)
+	end)
+	return ok and got
+end
+
+local function createMatch(mode, entries)
+	-- Composition des équipes
+	local teams = { Home = {}, Away = {} }
+	if mode.ranked then
+		table.sort(entries, function(a, b)
+			return a.value.mmr > b.value.mmr
+		end)
+		-- Serpent : 1 → A, 2 → B, 3 → B, 4 → A, 5 → A, 6 → B... (somme des cotes équilibrée)
+		for index, entry in entries do
+			local round = math.ceil(index / 2)
+			local home = (round % 2 == 1) == (index % 2 == 1)
+			table.insert(teams[home and "Home" or "Away"], entry.value.userId)
+		end
+	else
+		for index, entry in entries do
+			table.insert(teams[index % 2 == 1 and "Home" or "Away"], entry.value.userId)
+		end
+	end
+
+	-- Retire les joueurs de la file
+	local queue = getQueue(mode.id)
+	for _, entry in entries do
+		pcall(function()
+			queue:RemoveAsync(entry.key)
+		end)
+	end
+
+	local accessCode = reserveServer({ mode = mode.id, teams = teams })
+	if not accessCode then
+		return -- les serveurs d'origine remettront leurs joueurs en file au prochain rafraîchissement
+	end
+	local assignments = MemoryStoreService:GetHashMap(ASSIGNMENT_MAP)
+	for _, entry in entries do
+		pcall(function()
+			assignments:SetAsync(tostring(entry.value.userId), { code = accessCode, mode = mode.id }, 120)
+		end)
+	end
+end
+
+local function formMatches(mode)
+	local ok, items = pcall(function()
+		return getQueue(mode.id):GetRangeAsync(Enum.SortDirection.Ascending, 100)
+	end)
+	if not ok or #items == 0 then
+		return
+	end
+	local entries = {}
+	for _, item in items do
+		if typeof(item.value) == "table" and item.value.userId then
+			table.insert(entries, { key = item.key, value = item.value })
+		end
+	end
+	local needed = mode.teamSize * 2
+	local now = os.time()
+	local i = 1
+	while i + needed - 1 <= #entries do
+		local window = {}
+		for j = i, i + needed - 1 do
+			table.insert(window, entries[j])
+		end
+		local accept = true
+		if mode.ranked then
+			local spread = window[#window].value.mmr - window[1].value.mmr
+			local oldest = now
+			for _, entry in window do
+				oldest = math.min(oldest, entry.value.joined or now)
+			end
+			local allowed = math.min(
+				Config.Matchmaking.RankedBaseSpread + Config.Matchmaking.RankedSpreadGrowth * (now - oldest),
+				Config.Matchmaking.RankedMaxSpread
+			)
+			accept = spread <= allowed
+		end
+		if accept then
+			createMatch(mode, window)
+			i += needed
+		else
+			i += 1
+		end
+	end
+end
+
+---------------------------------------------------------------- Boucles
+
+-- Copie de la file locale : les appels MemoryStore suspendent le script et la table
+-- peut changer pendant ce temps (on ne parcourt jamais une table modifiée en cours de route)
+local function snapshotQueued()
+	local list = {}
+	for player, info in queued do
+		table.insert(list, { player = player, info = info })
+	end
+	return list
+end
+
+local function pollAssignments()
+	local assignments = MemoryStoreService:GetHashMap(ASSIGNMENT_MAP)
+	for _, item in snapshotQueued() do
+		local player, info = item.player, item.info
+		local key = tostring(player.UserId)
+		local ok, value = pcall(function()
+			return assignments:GetAsync(key)
+		end)
+		if ok and typeof(value) == "table" and value.code and queued[player] == info then
+			pcall(function()
+				assignments:RemoveAsync(key)
+			end)
+			queued[player] = nil
+			pcall(function()
+				getQueue(info.modeId):RemoveAsync(key)
+			end)
+			sendStatus(player, "Found", info.modeId, "Match trouvé !")
+			task.spawn(teleport, { player }, value.code, value.mode)
+		end
+	end
+end
+
+local function refreshEntries()
+	for _, item in snapshotQueued() do
+		if queued[item.player] == item.info then
+			writeQueueEntry(item.player, item.info)
+		end
+	end
+end
+
+-- Serveur Free Play : s'annonce comme terrain ouvert
+local function heartbeatFreePlay()
+	local config = deps.ModeManager.getServerConfig()
+	if not config or not config.accessCode then
+		return
+	end
+	local count = #Players:GetPlayers()
+	pcall(function()
+		MemoryStoreService:GetSortedMap(FREEPLAY_MAP)
+			:SetAsync(game.PrivateServerId, { code = config.accessCode, count = count }, 45, count)
+	end)
+end
+
+---------------------------------------------------------------- API
+
+function MatchmakingManager.init(dependencies)
+	deps = dependencies
+
+	deps.Remotes.QueueJoin.OnServerEvent:Connect(onQueueJoin)
+	deps.Remotes.QueueLeave.OnServerEvent:Connect(function(player)
+		if deps.Security.allow(player, "QueueLeave", 1, 3) then
+			leaveQueue(player)
+		end
+	end)
+	Players.PlayerRemoving:Connect(function(player)
+		leaveQueue(player, true)
+	end)
+	TeleportService.TeleportInitFailed:Connect(function(player, _result, message)
+		sendStatus(player, "Error", nil, "Téléportation échouée : " .. tostring(message))
+	end)
+
+	if deps.ModeManager.isStudio() then
+		return -- aucune boucle MemoryStore dans Studio
+	end
+
+	local isReserved = deps.ModeManager.isReserved()
+	local mode = deps.ModeManager.get()
+
+	task.spawn(function()
+		local lastRefresh = os.clock()
+		while true do
+			task.wait(Config.Matchmaking.PollInterval)
+			pollAssignments()
+			if os.clock() - lastRefresh >= Config.Matchmaking.RefreshInterval then
+				lastRefresh = os.clock()
+				refreshEntries()
+			end
+		end
+	end)
+
+	if not isReserved then
+		task.spawn(function()
+			while true do
+				task.wait(Config.Matchmaking.MatchmakerInterval)
+				if acquireLock() then
+					for _, modeId in ModeDefinitions.Order do
+						local m = ModeDefinitions.get(modeId)
+						if m.queue == "Global" then
+							formMatches(m)
+						end
+					end
+				end
+			end
+		end)
+	elseif mode.queue == "Open" then
+		task.spawn(function()
+			while true do
+				heartbeatFreePlay()
+				task.wait(15)
+			end
+		end)
+	end
+end
+
+-- Fin de match sur un serveur réservé : tout le monde retourne sur un serveur public
+function MatchmakingManager.returnToLobby(players)
+	if deps.ModeManager.isStudio() or #players == 0 then
+		return false
+	end
+	return teleport(players, nil, "QuickMatch")
+end
+
+return MatchmakingManager
+]]></ProtectedString>
+			</Properties>
+		</Item>
+		<Item class="ModuleScript" referent="RBXB6F824B231FA4954BC3B960A4A487D63">
+			<Properties>
+				<string name="Name">ModeManager</string>
+				<ProtectedString name="Source"><![CDATA[--[[
+	ModeManager (ModuleScript) — ServerScriptService/ModeManager
+	Décide quel mode ce serveur fait tourner.
+
+	  - Serveur public            → Match rapide
+	  - Serveur réservé (matchmaking) → configuration écrite par le matchmaker dans MemoryStore
+	    (mode + composition exacte des équipes). Le client ne peut pas choisir son équipe.
+	  - Studio                    → Config.Matchmaking.StudioMode, puis changement à la volée
+	    quand le testeur choisit un mode dans le menu JOUER.
+
+	Publie ModeId / ModeName dans ReplicatedStorage.MatchState pour l'interface.
+]]
+
+local MemoryStoreService = game:GetService("MemoryStoreService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Config = require(ReplicatedStorage.Modules.Config)
+local ModeDefinitions = require(ReplicatedStorage.Modules.ModeDefinitions)
+
+local ModeManager = {}
+
+ModeManager.ServerConfigMap = "URF_ServerConfig"
+
+local currentMode = ModeDefinitions.get("QuickMatch")
+local serverConfig = nil -- config du serveur réservé (nil sur un serveur public)
+local fixedTeams = nil -- [userId] = "Home" | "Away"
+local pendingSwitch = nil
+local changedCallbacks = {}
+
+function ModeManager.isStudio()
+	return RunService:IsStudio()
+end
+
+-- Serveur réservé par le matchmaking (pas un serveur VIP payant)
+function ModeManager.isReserved()
+	return game.PrivateServerId ~= "" and game.PrivateServerOwnerId == 0
+end
+
+local function publish()
+	local state = ReplicatedStorage:FindFirstChild("MatchState")
+	if state then
+		state:SetAttribute("ModeId", currentMode.id)
+		state:SetAttribute("ModeName", currentMode.name)
+		state:SetAttribute("IsReserved", ModeManager.isReserved())
+	end
+end
+
+local function readReservedConfig()
+	local ok, map = pcall(function()
+		return MemoryStoreService:GetHashMap(ModeManager.ServerConfigMap)
+	end)
+	if not ok then
+		return nil
+	end
+	for _ = 1, 10 do
+		local success, value = pcall(function()
+			return map:GetAsync(game.PrivateServerId)
+		end)
+		if success and typeof(value) == "table" then
+			return value
+		end
+		task.wait(1)
+	end
+	return nil
+end
+
+-- Appelé une fois au démarrage, AVANT la construction du terrain (peut attendre ~10 s)
+function ModeManager.resolveInitialMode()
+	if ModeManager.isStudio() then
+		currentMode = ModeDefinitions.get(Config.Matchmaking.StudioMode) or ModeDefinitions.get("QuickMatch")
+	elseif ModeManager.isReserved() then
+		serverConfig = readReservedConfig()
+		local mode = serverConfig and ModeDefinitions.get(serverConfig.mode)
+		if mode then
+			currentMode = mode
+			if typeof(serverConfig.teams) == "table" then
+				fixedTeams = {}
+				for _, teamKey in { "Home", "Away" } do
+					for _, userId in serverConfig.teams[teamKey] or {} do
+						fixedTeams[tonumber(userId)] = teamKey
+					end
+				end
+			end
+		else
+			warn("[ModeManager] Configuration du serveur réservé introuvable : Match rapide par défaut")
+			currentMode = ModeDefinitions.get("QuickMatch")
+		end
+	else
+		currentMode = ModeDefinitions.get("QuickMatch")
+	end
+	publish()
+	return currentMode
+end
+
+function ModeManager.get()
+	return currentMode
+end
+
+function ModeManager.getServerConfig()
+	return serverConfig
+end
+
+-- Composition imposée par le matchmaking : [userId] = teamKey, ou nil
+function ModeManager.getFixedTeams()
+	return fixedTeams
+end
+
+function ModeManager.getExpectedPlayerCount()
+	if not fixedTeams then
+		return 0
+	end
+	local count = 0
+	for _ in fixedTeams do
+		count += 1
+	end
+	return count
+end
+
+-- Joueurs minimum pour lancer / continuer un match
+function ModeManager.getMinPlayers()
+	if ModeManager.isStudio() then
+		return math.min(Config.Match.StudioMinPlayers, currentMode.minPlayers)
+	end
+	if fixedTeams then
+		return 2 -- au moins un joueur par équipe ; le reste est géré par le forfait
+	end
+	return currentMode.minPlayers
+end
+
+-- Studio uniquement : demande de changement de mode (appliqué par MatchManager)
+function ModeManager.requestLocalSwitch(modeId)
+	local mode = ModeDefinitions.get(modeId)
+	if not mode then
+		return false
+	end
+	pendingSwitch = mode
+	return true
+end
+
+function ModeManager.hasPendingSwitch()
+	return pendingSwitch ~= nil
+end
+
+-- Appelé par MatchManager entre deux phases : applique le changement en attente
+function ModeManager.consumePendingSwitch()
+	local mode = pendingSwitch
+	pendingSwitch = nil
+	if mode then
+		currentMode = mode
+		publish()
+		for _, callback in changedCallbacks do
+			task.spawn(callback, mode)
+		end
+	end
+	return mode
+end
+
+function ModeManager.onChanged(callback)
+	table.insert(changedCallbacks, callback)
+end
+
+-- Après création de MatchState
+function ModeManager.publish()
+	publish()
+end
+
+return ModeManager
+]]></ProtectedString>
+			</Properties>
+		</Item>
+		<Item class="ModuleScript" referent="RBX3929094E069B418F880CDB6C2B2FCD57">
 			<Properties>
 				<string name="Name">MovementManager</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -2893,7 +4205,7 @@ local MovementManager = {}
 local TICK = 0.1
 local Security, PlayerAttributes
 local frozen = false
-local states = {} -- [player] = { stamina, wantsSprint, exhausted, lastSprintTime }
+local states = {} -- [player] = { stamina, wantsSprint, exhausted, lastSprintTime, locked }
 
 local function jumpPowerFor(player)
 	return Config.Movement.JumpPower * PlayerAttributes.scale(player, "Jump", 0.92, 1.1)
@@ -2965,7 +4277,7 @@ local function update()
 				state.currentSpeed = walkSpeed
 			end
 
-			local speed = frozen and 0 or state.currentSpeed
+			local speed = (frozen or state.locked) and 0 or state.currentSpeed
 			local expectedJump = frozen and 0 or jumpPower
 			if math.abs(humanoid.WalkSpeed - speed) > 0.05 or math.abs(humanoid.JumpPower - expectedJump) > 0.05 then
 				applyToHumanoid(humanoid, speed, jumpPower)
@@ -3029,6 +4341,14 @@ function MovementManager.setFrozen(value)
 	end
 end
 
+-- Bloque un seul joueur (vitesse 0, saut conservé) : gardien et spectateurs pendant un penalty
+function MovementManager.setLocked(player, locked)
+	local state = states[player]
+	if state then
+		state.locked = locked
+	end
+end
+
 -- Consomme de l'endurance (tacle, plongeon). Renvoie false si pas assez.
 function MovementManager.consumeStamina(player, amount)
 	local state = states[player]
@@ -3054,7 +4374,276 @@ return MovementManager
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="ModuleScript" referent="RBX476BF282DF234FFD9368CFC13718FC23">
+		<Item class="ModuleScript" referent="RBX4535F3D170264CB28BB28A9A114E5503">
+			<Properties>
+				<string name="Name">PenaltyRules</string>
+				<ProtectedString name="Source"><![CDATA[--[[
+	PenaltyRules (ModuleScript) — ServerScriptService/PenaltyRules
+	Séance de tirs au but, utilisée par :
+	  - le mode "Tirs au but" (Penalty)
+	  - la Pro League, pour départager après la prolongation
+
+	Déroulement d'un tir (tout est arbitré par le serveur) :
+	  1. Ballon sur le point de penalty, tireur derrière, gardien sur sa ligne, les autres à la ligne médiane.
+	  2. Compte à rebours ; seul le tireur peut frapper (une seule frappe), le gardien ne peut pas
+	     avancer (vitesse 0) mais peut sauter et plonger (Q).
+	  3. 8 secondes pour tirer, puis 4 secondes max pour que le ballon entre : BUT, ARRÊT ou RATÉ.
+	Séance : N tirs par équipe (arrêt anticipé si l'écart est irrattrapable), puis mort subite.
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Config = require(ReplicatedStorage.Modules.Config)
+
+local PenaltyRules = {}
+
+local SHOT_CLOCK = 8
+local RESOLVE_TIME = 4
+local MAX_SUDDEN_DEATH = 10
+
+local deps -- { BallManager, MovementManager, RagdollManager, TeamManager, Remotes }
+local currentShooter = nil
+local kickedBy = nil
+
+function PenaltyRules.init(dependencies)
+	deps = dependencies
+	deps.BallManager.onKicked(function(player)
+		if currentShooter and player == currentShooter then
+			kickedBy = player
+			-- Une seule frappe autorisée
+			deps.BallManager.setKickWhitelist({})
+		end
+	end)
+end
+
+local function placeCharacter(player, position, lookDirection)
+	local character = player and player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if root then
+		character:PivotTo(CFrame.lookAt(position, position + lookDirection))
+		root.AssemblyLinearVelocity = Vector3.zero
+	end
+end
+
+local function allPlayers()
+	local list = {}
+	for _, teamKey in { "Home", "Away" } do
+		for _, player in deps.TeamManager.getPlayers(teamKey) do
+			table.insert(list, player)
+		end
+	end
+	return list
+end
+
+--[[
+	Un tir. ctx = { setAttr, notify, findGoalZone, shouldStop }
+	Renvoie "Goal" | "Save" | "Miss" | "Abort"
+]]
+local function takeKick(ctx, shooterTeam, shooter, keeper, label)
+	local f = Config.Field
+	local center = f.Center
+	local dir = Config.Teams[shooterTeam].AttackDirection
+	local goalX = center.X + dir * f.Length / 2
+	local spot = Vector3.new(goalX - dir * 24, center.Y + Config.Ball.Diameter / 2 + 0.3, center.Z)
+	local forward = Vector3.new(dir, 0, 0)
+
+	-- Mise en place
+	deps.BallManager.setKicksEnabled(false)
+	deps.RagdollManager.recoverAll()
+	deps.BallManager.reset(spot)
+	deps.MovementManager.setFrozen(true)
+
+	placeCharacter(shooter, Vector3.new(spot.X - dir * 7, center.Y + 3.5, center.Z), forward)
+	placeCharacter(keeper, Vector3.new(goalX - dir * 1.5, center.Y + 3.5, center.Z), -forward)
+	local others = 0
+	for _, player in allPlayers() do
+		if player ~= shooter and player ~= keeper then
+			others += 1
+			local z = center.Z + (others % 2 == 0 and 1 or -1) * (8 + math.floor(others / 2) * 5)
+			placeCharacter(player, Vector3.new(center.X, center.Y + 3.5, z), forward)
+		end
+	end
+
+	ctx.notify("PenaltySetup", {
+		shooter = shooter.DisplayName,
+		keeper = keeper and keeper.DisplayName or nil,
+		team = shooterTeam,
+		label = label,
+	})
+	for i = 3, 1, -1 do
+		ctx.setAttr("Message", tostring(i))
+		task.wait(0.8)
+		if ctx.shouldStop() then
+			return "Abort"
+		end
+	end
+	ctx.setAttr("Message", "")
+
+	-- Seul le tireur bouge ; le gardien peut sauter / plonger mais pas avancer
+	deps.MovementManager.setFrozen(false)
+	for _, player in allPlayers() do
+		if player ~= shooter then
+			deps.MovementManager.setLocked(player, true)
+		end
+	end
+	currentShooter, kickedBy = shooter, nil
+	deps.BallManager.setDribbleEnabled(false)
+	deps.BallManager.setKickWhitelist({ [shooter] = true })
+	deps.BallManager.setFrozen(false)
+	deps.BallManager.setKicksEnabled(true)
+
+	local result = "Miss"
+	local startClock = os.clock()
+	local kickClock = nil
+	while true do
+		RunService.Heartbeat:Wait()
+		if ctx.shouldStop() or not shooter.Parent then
+			result = shooter.Parent and "Abort" or "Miss"
+			break
+		end
+		local now = os.clock()
+		if not kickedBy then
+			local remaining = SHOT_CLOCK - (now - startClock)
+			ctx.setAttr("TimeLeft", math.max(0, math.ceil(remaining)))
+			if remaining <= 0 then
+				result = "Miss"
+				break
+			end
+		else
+			kickClock = kickClock or now
+			local zone = ctx.findGoalZone()
+			if zone then
+				result = zone.ScoringTeam == shooterTeam and "Goal" or "Miss"
+				if result == "Goal" then
+					zone.Confetti:Emit(90)
+				end
+				break
+			end
+			local ball = deps.BallManager.getBall()
+			local velocity = ball.AssemblyLinearVelocity
+			local elapsed = now - kickClock
+			local towardGoal = velocity.X * dir
+			-- Ballon renvoyé ou arrêté : plus de chance de but
+			if elapsed > 0.4 and (towardGoal < -6 or velocity.Magnitude < 2.5) or elapsed > RESOLVE_TIME then
+				local last = deps.BallManager.getTouches()
+				result = (keeper and last and last.player == keeper) and "Save" or "Miss"
+				break
+			end
+		end
+	end
+
+	-- Nettoyage
+	currentShooter = nil
+	deps.BallManager.setKickWhitelist(nil)
+	deps.BallManager.setDribbleEnabled(true)
+	deps.BallManager.setKicksEnabled(false)
+	for _, player in allPlayers() do
+		deps.MovementManager.setLocked(player, false)
+	end
+	return result
+end
+
+--[[
+	Séance complète.
+	ctx = { setAttr, notify, findGoalZone, shouldStop }
+	Renvoie (score { Home, Away }, winner | nil) ou (nil, "Abort")
+]]
+function PenaltyRules.runShootout(ctx, rounds)
+	local score = { Home = 0, Away = 0 }
+	local taken = { Home = 0, Away = 0 }
+	local shooterIndex = { Home = 0, Away = 0 }
+	local keeperIndex = { Home = 0, Away = 0 }
+	local order = math.random(2) == 1 and { "Home", "Away" } or { "Away", "Home" }
+
+	ctx.setAttr("PenaltyHome", 0)
+	ctx.setAttr("PenaltyAway", 0)
+	ctx.setAttr("State", "Penalty")
+
+	local function nextFrom(list, indexTable, teamKey)
+		if #list == 0 then
+			return nil
+		end
+		indexTable[teamKey] = (indexTable[teamKey] % #list) + 1
+		return list[indexTable[teamKey]]
+	end
+
+	local function shoot(teamKey, round, suddenDeath)
+		local defending = teamKey == "Home" and "Away" or "Home"
+		local shooter = nextFrom(deps.TeamManager.getPlayers(teamKey), shooterIndex, teamKey)
+		local keeper = nextFrom(deps.TeamManager.getPlayers(defending), keeperIndex, defending)
+		local result
+		if not shooter then
+			result = "Miss" -- équipe vide : tir perdu
+		else
+			local label = suddenDeath and "MORT SUBITE" or string.format("TIR %d / %d", round, rounds)
+			result = takeKick(ctx, teamKey, shooter, keeper, label)
+		end
+		if result == "Abort" then
+			return false
+		end
+		taken[teamKey] += 1
+		if result == "Goal" then
+			score[teamKey] += 1
+		end
+		ctx.setAttr("PenaltyHome", score.Home)
+		ctx.setAttr("PenaltyAway", score.Away)
+		ctx.notify("PenaltyResult", {
+			result = result,
+			team = teamKey,
+			shooter = shooter and shooter.DisplayName or nil,
+			keeper = keeper and keeper.DisplayName or nil,
+			scoreHome = score.Home,
+			scoreAway = score.Away,
+		})
+		task.wait(2)
+		return true
+	end
+
+	local function decided()
+		local homeMax = score.Home + (rounds - taken.Home)
+		local awayMax = score.Away + (rounds - taken.Away)
+		return homeMax < score.Away or awayMax < score.Home
+	end
+
+	for round = 1, rounds do
+		for _, teamKey in order do
+			if not shoot(teamKey, round, false) then
+				return nil, "Abort"
+			end
+			if decided() then
+				break
+			end
+		end
+		if decided() then
+			break
+		end
+	end
+
+	local extra = 0
+	while score.Home == score.Away and extra < MAX_SUDDEN_DEATH do
+		extra += 1
+		for _, teamKey in order do
+			if not shoot(teamKey, rounds + extra, true) then
+				return nil, "Abort"
+			end
+		end
+	end
+
+	local winner = nil
+	if score.Home > score.Away then
+		winner = "Home"
+	elseif score.Away > score.Home then
+		winner = "Away"
+	end
+	return score, winner
+end
+
+return PenaltyRules
+]]></ProtectedString>
+			</Properties>
+		</Item>
+		<Item class="ModuleScript" referent="RBX4C9217E013A0466CBC16C84F38B5A644">
 			<Properties>
 				<string name="Name">PlayerAttributes</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -3095,7 +4684,7 @@ return PlayerAttributes
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="ModuleScript" referent="RBX7E1CCCE5AC804477976C09E362222B0E">
+		<Item class="ModuleScript" referent="RBXA18257CB86CB476E8E2478A15B056D4E">
 			<Properties>
 				<string name="Name">PlayerStats</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -3324,10 +4913,17 @@ function PlayerStats.abortMatch()
 	match.active = false
 end
 
--- Fin normale du match. winner = "Home" | "Away" | nil (nul)
-function PlayerStats.endMatch(scoreHome, scoreAway, winner)
+--[[
+	Fin normale du match. winner = "Home" | "Away" | nil (nul)
+	options = { modeId, countCounters (bool), xpMultiplier (number) }
+	Renvoie la liste des rapports { player, teamKey, result, eligible, rating }.
+]]
+function PlayerStats.endMatch(scoreHome, scoreAway, winner, options)
+	options = options or {}
+	local countCounters = options.countCounters ~= false
+	local xpMultiplier = options.xpMultiplier or 1
 	if not match.active then
-		return
+		return {}
 	end
 	match.active = false
 	local valid = matchIsValid()
@@ -3377,7 +4973,9 @@ function PlayerStats.endMatch(scoreHome, scoreAway, winner)
 
 		if valid then
 			DataManager.update(player, function(data)
-				applyCounters(data, counters)
+				if countCounters then
+					applyCounters(data, counters)
+				end
 				if report.eligible then
 					local s = data.Stats
 					s.Matches += 1
@@ -3409,12 +5007,13 @@ function PlayerStats.endMatch(scoreHome, scoreAway, winner)
 						Rating = report.rating,
 						Motm = isMotm,
 						Build = data.Build,
+						Mode = options.modeId,
 					})
 					while #data.History > Config.Data.HistorySize do
 						table.remove(data.History)
 					end
 
-					xp = computeXP(counters, report.result, report.rating, isMotm)
+					xp = math.floor(computeXP(counters, report.result, report.rating, isMotm) * xpMultiplier)
 					leveledUp = addXP(data, xp)
 					newLevel = data.Level
 				end
@@ -3443,13 +5042,14 @@ function PlayerStats.endMatch(scoreHome, scoreAway, winner)
 		Remotes.MatchNotify:FireAllClients("ManOfTheMatch", { player = motm.player.DisplayName, rating = motm.rating })
 	end
 	match.participants = {}
+	return reports
 end
 
 return PlayerStats
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="ModuleScript" referent="RBXE5066C65F1614AAEA8F246762327C756">
+		<Item class="ModuleScript" referent="RBX15FC43C0E6C34F8EBCDB706351647A60">
 			<Properties>
 				<string name="Name">RagdollManager</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -3788,7 +5388,161 @@ return RagdollManager
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="ModuleScript" referent="RBXC8020A6605D74DCD95E5009E94E1A6AA">
+		<Item class="ModuleScript" referent="RBX613A50951D054F949FDECABC72A34FD2">
+			<Properties>
+				<string name="Name">RankingManager</string>
+				<ProtectedString name="Source"><![CDATA[--[[
+	RankingManager (ModuleScript) — ServerScriptService/RankingManager
+	Cote compétitive (MMR, système Elo) des modes classés (Classé, Pro League).
+
+	  - Cote de départ : Config.Matchmaking.StartingMMR (1000)
+	  - Calcul par équipe : moyenne des cotes, probabilité de victoire Elo,
+	    même variation pour tous les membres d'une équipe
+	  - Matchs de placement (10 premiers) : variation doublée pour trouver vite son niveau
+	  - Abandon en cours de match classé = défaite comptée au départ du joueur
+	Les rangs visibles, saisons et classements mondiaux arrivent à l'étape 5.
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Modules.Config)
+
+local RankingManager = {}
+
+local DataManager, Remotes
+
+-- Match classé en cours : roster figé au coup d'envoi
+local activeMatch = nil -- { mode, teams = { Home = { [player] = mmr }, Away = {...} }, settled = {} }
+
+local function getRanked(data)
+	data.Ranked = data.Ranked or {}
+	local r = data.Ranked
+	r.MMR = r.MMR or Config.Matchmaking.StartingMMR
+	r.Matches = r.Matches or 0
+	r.Wins = r.Wins or 0
+	r.Losses = r.Losses or 0
+	r.Draws = r.Draws or 0
+	r.Peak = r.Peak or r.MMR
+	return r
+end
+
+function RankingManager.getMMR(player)
+	local data = DataManager.getData(player)
+	return data and getRanked(data).MMR or Config.Matchmaking.StartingMMR
+end
+
+local function average(map)
+	local sum, count = 0, 0
+	for _, mmr in map do
+		sum += mmr
+		count += 1
+	end
+	return count > 0 and sum / count or Config.Matchmaking.StartingMMR
+end
+
+local function expectedScore(own, other)
+	return 1 / (1 + 10 ^ ((other - own) / 400))
+end
+
+-- Applique le résultat à un joueur. score : 1 victoire, 0.5 nul, 0 défaite
+local function settle(player, teamKey, score)
+	if not activeMatch or activeMatch.settled[player] then
+		return
+	end
+	activeMatch.settled[player] = true
+	local own = average(activeMatch.teams[teamKey])
+	local other = average(activeMatch.teams[teamKey == "Home" and "Away" or "Home"])
+	local kFactor = activeMatch.mode.kFactor or 32
+
+	local delta, newMMR = 0, nil
+	DataManager.update(player, function(data)
+		local r = getRanked(data)
+		local k = r.Matches < Config.Matchmaking.PlacementMatches and kFactor * 2 or kFactor
+		delta = math.floor(k * (score - expectedScore(own, other)) + 0.5)
+		r.MMR = math.max(0, r.MMR + delta)
+		r.Peak = math.max(r.Peak, r.MMR)
+		r.Matches += 1
+		if score == 1 then
+			r.Wins += 1
+		elseif score == 0 then
+			r.Losses += 1
+		else
+			r.Draws += 1
+		end
+		newMMR = r.MMR
+	end)
+	if newMMR and player.Parent then
+		Remotes.MatchNotify:FireClient(player, "RankedReport", {
+			mmr = newMMR,
+			delta = delta,
+			placement = (DataManager.getData(player).Ranked.Matches or 0) <= Config.Matchmaking.PlacementMatches,
+		})
+	end
+end
+
+function RankingManager.init(dependencies)
+	DataManager = dependencies.DataManager
+	Remotes = dependencies.Remotes
+
+	-- Quitter un match classé en cours = défaite
+	DataManager.onBeforeRelease(function(player)
+		if not activeMatch then
+			return
+		end
+		for _, teamKey in { "Home", "Away" } do
+			if activeMatch.teams[teamKey][player] then
+				settle(player, teamKey, 0)
+			end
+		end
+	end)
+end
+
+-- Début d'un match classé : fige les équipes et les cotes
+function RankingManager.beginMatch(mode, playersByTeam)
+	if not mode.ranked then
+		activeMatch = nil
+		return
+	end
+	activeMatch = { mode = mode, teams = { Home = {}, Away = {} }, settled = {} }
+	for _, teamKey in { "Home", "Away" } do
+		for _, player in playersByTeam[teamKey] do
+			activeMatch.teams[teamKey][player] = RankingManager.getMMR(player)
+		end
+	end
+end
+
+-- Ajoute un joueur arrivé en retard (avant la fin) au roster classé
+function RankingManager.addLatePlayer(player, teamKey)
+	if activeMatch and teamKey and not activeMatch.teams[teamKey][player] then
+		activeMatch.teams[teamKey][player] = RankingManager.getMMR(player)
+	end
+end
+
+-- Fin du match classé. winner = "Home" | "Away" | nil
+function RankingManager.endMatch(winner)
+	if not activeMatch then
+		return
+	end
+	for _, teamKey in { "Home", "Away" } do
+		for player in activeMatch.teams[teamKey] do
+			if player.Parent then
+				local score = winner == nil and 0.5 or (winner == teamKey and 1 or 0)
+				settle(player, teamKey, score)
+			end
+		end
+	end
+	activeMatch = nil
+end
+
+function RankingManager.cancelMatch()
+	activeMatch = nil
+end
+
+return RankingManager
+]]></ProtectedString>
+			</Properties>
+		</Item>
+		<Item class="ModuleScript" referent="RBX0AAE6BDE1103431D9B6A27A3DDDDE447">
 			<Properties>
 				<string name="Name">SecurityManager</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -3876,7 +5630,7 @@ return SecurityManager
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="ModuleScript" referent="RBXA05C60CC934B4C9BAE4F5229F428D132">
+		<Item class="ModuleScript" referent="RBX4DE73C31D7D649B489A3A013659DFEBF">
 			<Properties>
 				<string name="Name">TeamManager</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -3967,22 +5721,50 @@ function TeamManager.other(teamKey)
 	return teamKey == "Home" and "Away" or "Home"
 end
 
--- Place le joueur dans l'équipe la moins remplie
-function TeamManager.assign(player)
-	local home = #TeamManager.getPlayers("Home")
-	local away = #TeamManager.getPlayers("Away")
-	local current = TeamManager.getTeamKey(player)
-	if current == "Home" then
-		home -= 1
-	elseif current == "Away" then
-		away -= 1
-	end
+local fixedTeams = nil -- [userId] = teamKey (serveur réservé par le matchmaking)
+local soloTeam = false -- Entraînement : tout le monde dans la même équipe
 
-	local teamKey
-	if home == away then
-		teamKey = math.random(2) == 1 and "Home" or "Away"
-	else
-		teamKey = home < away and "Home" or "Away"
+-- Composition imposée par le matchmaking
+function TeamManager.setFixedTeams(map)
+	fixedTeams = map
+	for _, player in Players:GetPlayers() do
+		TeamManager.assign(player)
+	end
+end
+
+function TeamManager.setSolo(enabled)
+	soloTeam = enabled
+	if enabled then
+		for _, player in Players:GetPlayers() do
+			TeamManager.assign(player)
+		end
+	end
+end
+
+function TeamManager.isFixed()
+	return fixedTeams ~= nil
+end
+
+-- Place le joueur : équipe imposée, sinon équipe la moins remplie
+function TeamManager.assign(player)
+	local teamKey = fixedTeams and fixedTeams[player.UserId]
+	if not teamKey and soloTeam then
+		teamKey = "Home"
+	end
+	if not teamKey then
+		local home = #TeamManager.getPlayers("Home")
+		local away = #TeamManager.getPlayers("Away")
+		local current = TeamManager.getTeamKey(player)
+		if current == "Home" then
+			home -= 1
+		elseif current == "Away" then
+			away -= 1
+		end
+		if home == away then
+			teamKey = math.random(2) == 1 and "Home" or "Away"
+		else
+			teamKey = home < away and "Home" or "Away"
+		end
 	end
 	player.Team = teamObjects[teamKey]
 	player.Neutral = false
@@ -3992,6 +5774,9 @@ end
 
 -- Rééquilibre les équipes entre deux matchs (mélange aléatoire)
 function TeamManager.shuffle()
+	if fixedTeams or soloTeam then
+		return -- équipes du matchmaking conservées
+	end
 	local all = Players:GetPlayers()
 	for i = #all, 2, -1 do
 		local j = math.random(i)
@@ -4009,16 +5794,16 @@ return TeamManager
 			</Properties>
 		</Item>
 	</Item>
-	<Item class="StarterPlayer" referent="RBX78480E216859433C895528EC46F81C7A">
+	<Item class="StarterPlayer" referent="RBX9E1F2ED31C1047ABB8EA35B4A918501A">
 		<Properties>
 			<string name="Name">StarterPlayer</string>
 			<bool name="EnableMouseLockOption">false</bool>
 		</Properties>
-		<Item class="StarterPlayerScripts" referent="RBXBC008353C7AD43678BA01F2C24485B6B">
+		<Item class="StarterPlayerScripts" referent="RBXAC5E4A1441A84C669D08846D3AA75FC5">
 			<Properties>
 				<string name="Name">StarterPlayerScripts</string>
 			</Properties>
-			<Item class="LocalScript" referent="RBXE932000F57FE4DC28517A863AC875B80">
+			<Item class="LocalScript" referent="RBXB1B9AD8387FC4A1C83BB228567E18347">
 				<Properties>
 					<string name="Name">BallFX</string>
 					<ProtectedString name="Source"><![CDATA[--[[
@@ -4110,7 +5895,7 @@ end)
 ]]></ProtectedString>
 				</Properties>
 			</Item>
-			<Item class="LocalScript" referent="RBX6742095B40D443A696376C25776F5C45">
+			<Item class="LocalScript" referent="RBX46AFB8D0DF564CCFB9B79CE6F37B228D">
 				<Properties>
 					<string name="Name">Controls</string>
 					<ProtectedString name="Source"><![CDATA[--[[
@@ -4126,6 +5911,7 @@ end)
 	  Plongeon | Q                      | Y / Triangle| bouton PLONGEON
 	  Ragdoll  | R (réappuyer = relever)| Croix bas   | —
 	  Célébrer | C (hors temps de jeu)  | Croix haut  | bouton FÊTE (hors jeu)
+	  Ballon   | T (entraînement)       | Croix droite| bouton BALLON
 
 	Le client n'envoie que des intentions (type, puissance 0-1, direction caméra).
 	Le serveur vérifie la distance au ballon et calcule lui-même la trajectoire.
@@ -4314,6 +6100,24 @@ end
 matchState:GetAttributeChangedSignal("State"):Connect(refreshCelebrateBinding)
 refreshCelebrateBinding()
 
+-- Entraînement / Free Play : T = le ballon revient devant soi
+local FREE_STATES = { Training = true, FreePlay = true }
+local function refreshBallBinding()
+	ContextActionService:UnbindAction("URF_BallToMe")
+	if FREE_STATES[matchState:GetAttribute("State")] then
+		ContextActionService:BindAction("URF_BallToMe", function(_, inputState)
+			if inputState == Enum.UserInputState.Begin then
+				Remotes.TrainingAction:FireServer("BallToMe")
+			end
+			return Enum.ContextActionResult.Sink
+		end, true, Enum.KeyCode.T, Enum.KeyCode.DPadRight)
+		ContextActionService:SetTitle("URF_BallToMe", "BALLON")
+		ContextActionService:SetPosition("URF_BallToMe", UDim2.new(1, -255, 1, -285))
+	end
+end
+matchState:GetAttributeChangedSignal("State"):Connect(refreshBallBinding)
+refreshBallBinding()
+
 -- Boutons tactiles (visibles uniquement sur mobile)
 ContextActionService:SetTitle("URF_Shoot", "TIR")
 ContextActionService:SetTitle("URF_Pass", "PASSE")
@@ -4356,7 +6160,7 @@ end)
 ]]></ProtectedString>
 				</Properties>
 			</Item>
-			<Item class="LocalScript" referent="RBXF4129C3190514860BD666EC7BDED0B9E">
+			<Item class="LocalScript" referent="RBX51CA9D760C48455E8F38F8DFC5F7468E">
 				<Properties>
 					<string name="Name">RagdollClient</string>
 					<ProtectedString name="Source"><![CDATA[--[[
@@ -4423,24 +6227,24 @@ end
 				</Properties>
 			</Item>
 		</Item>
-		<Item class="StarterCharacterScripts" referent="RBX6D3F43E0A6804E3782A39FDF448A2BF1">
+		<Item class="StarterCharacterScripts" referent="RBXE6A1AA38A89847D7B295E4CEF6DBF574">
 			<Properties>
 				<string name="Name">StarterCharacterScripts</string>
 			</Properties>
 		</Item>
 	</Item>
-	<Item class="StarterGui" referent="RBXED9DCCC289E9455CBE278005269240D8">
+	<Item class="StarterGui" referent="RBX2802BA59C4AF47819A255723EFBBFE78">
 		<Properties>
 			<string name="Name">StarterGui</string>
 		</Properties>
-		<Item class="ScreenGui" referent="RBXB1ED521B2BFE486FAC4A38EE3AE51E1B">
+		<Item class="ScreenGui" referent="RBXB9D86F570E26437E96663A8AE9D52E39">
 			<Properties>
 				<string name="Name">MatchHUD</string>
 				<bool name="ResetOnSpawn">false</bool>
 				<bool name="IgnoreGuiInset">true</bool>
 				<token name="ZIndexBehavior">1</token>
 			</Properties>
-			<Item class="LocalScript" referent="RBX1158B44F7A3D4C2EB4BCDE18F7E17996">
+			<Item class="LocalScript" referent="RBX5D8EED161F1F4E99AAB5772952B5539A">
 				<Properties>
 					<string name="Name">HUD</string>
 					<ProtectedString name="Source"><![CDATA[--[[
@@ -4582,7 +6386,7 @@ local phaseLabel = label({
 	Name = "Phase",
 	AnchorPoint = Vector2.new(0.5, 0),
 	Position = UDim2.new(0.5, 0, 0, 74),
-	Size = UDim2.fromOffset(300, 18),
+	Size = UDim2.fromOffset(560, 18),
 	Font = Enum.Font.GothamBold,
 	TextColor3 = MUTED,
 	Text = "",
@@ -4701,9 +6505,14 @@ local PHASE_TEXT = {
 	Waiting = "ÉCHAUFFEMENT",
 	Kickoff = "COUP D'ENVOI",
 	Playing = "EN JEU",
+	Overtime = "PROLONGATION · BUT EN OR",
 	Goal = "BUT",
 	FullTime = "FIN DU MATCH",
+	Penalty = "TIRS AU BUT",
+	Training = "ENTRAÎNEMENT · T = ballon",
+	FreePlay = "FREE PLAY · T = ballon",
 }
+local FREE_STATES = { Training = true, FreePlay = true }
 
 local function formatTime(seconds)
 	seconds = math.max(0, seconds or 0)
@@ -4725,13 +6534,30 @@ end
 
 local function refreshTimer()
 	local t = matchState:GetAttribute("TimeLeft") or 0
-	timerLabel.Text = formatTime(t)
-	local playing = matchState:GetAttribute("State") == "Playing"
-	timerLabel.TextColor3 = (playing and t <= 30) and Color3.fromRGB(255, 90, 70) or WHITE
+	local state = matchState:GetAttribute("State")
+	if FREE_STATES[state] then
+		timerLabel.Text = "LIBRE"
+		timerLabel.TextColor3 = WHITE
+		return
+	end
+	timerLabel.Text = state == "Penalty" and (tostring(t) .. " s") or formatTime(t)
+	local urgent = (state == "Playing" and t <= 30) or state == "Overtime" or (state == "Penalty" and t <= 3)
+	timerLabel.TextColor3 = urgent and Color3.fromRGB(255, 90, 70) or WHITE
 end
 
 local function refreshPhase()
-	phaseLabel.Text = PHASE_TEXT[matchState:GetAttribute("State")] or ""
+	local state = matchState:GetAttribute("State")
+	local phase = PHASE_TEXT[state] or ""
+	if state == "Penalty" then
+		local penaltyScore = string.format(
+			"  ·  %d - %d",
+			matchState:GetAttribute("PenaltyHome") or 0,
+			matchState:GetAttribute("PenaltyAway") or 0
+		)
+		phase ..= penaltyScore
+	end
+	local modeName = matchState:GetAttribute("ModeName")
+	phaseLabel.Text = modeName and (string.upper(modeName) .. "  ·  " .. phase) or phase
 	refreshTimer()
 end
 
@@ -4834,7 +6660,7 @@ local helpPanel = create("Frame", {
 	Name = "ControlsHelp",
 	AnchorPoint = Vector2.new(0, 1),
 	Position = UDim2.new(0, 16, 1, -16),
-	Size = UDim2.fromOffset(240, 186),
+	Size = UDim2.fromOffset(250, 222),
 	BackgroundColor3 = DARK,
 	BackgroundTransparency = 0.3,
 	Visible = UserInputService.KeyboardEnabled and not UserInputService.TouchEnabled,
@@ -4865,6 +6691,8 @@ create("TextLabel", {
 		"<b>R</b>  ragdoll / se relever",
 		"<b>C</b>  célébration (hors jeu)",
 		"<b>P</b>  profil, stats et attributs",
+		"<b>J</b>  modes de jeu / matchmaking",
+		"<b>T</b>  ballon devant soi (entraînement)",
 		"<b>H</b>  masquer cette aide",
 	}, "\n"),
 	Parent = helpPanel,
@@ -4944,12 +6772,38 @@ Remotes.MatchNotify.OnClientEvent:Connect(function(eventName, payload)
 			local team = Config.Teams[payload.winner]
 			title, color = team.Name .. " GAGNE !", team.Color
 		end
-		showBanner(
-			title,
-			string.format("%s %d - %d %s", HOME.Name, payload.scoreHome or 0, payload.scoreAway or 0, AWAY.Name),
-			color,
-			Config.Match.FullTimeDuration - 1
+		local subtitle =
+			string.format("%s %d - %d %s", HOME.Name, payload.scoreHome or 0, payload.scoreAway or 0, AWAY.Name)
+		if payload.penaltyHome then
+			subtitle ..= string.format("  (tirs au but %d - %d)", payload.penaltyHome, payload.penaltyAway or 0)
+		end
+		if payload.forfeit then
+			subtitle ..= "  ·  victoire par forfait"
+		end
+		showBanner(title, subtitle, color, Config.Match.FullTimeDuration - 1)
+	elseif eventName == "PenaltySetup" then
+		local text = string.format("%s  ·  %s", payload.label or "PENALTY", tostring(payload.shooter or "?"))
+		if payload.keeper then
+			text ..= "  contre  " .. tostring(payload.keeper)
+		end
+		local team = Config.Teams[payload.team]
+		showToast(text, team and team.Color or WHITE)
+	elseif eventName == "PenaltyResult" then
+		local labels = {
+			Goal = { "BUT !", Color3.fromRGB(110, 235, 150) },
+			Save = { "ARRÊT DU GARDIEN !", Color3.fromRGB(120, 200, 255) },
+			Miss = { "RATÉ", Color3.fromRGB(255, 120, 90) },
+		}
+		local info = labels[payload.result] or labels.Miss
+		showToast(string.format("%s   %d - %d", info[1], payload.scoreHome or 0, payload.scoreAway or 0), info[2])
+	elseif eventName == "FreeGoal" then
+		local team = Config.Teams[payload.team]
+		showToast(
+			"BUT" .. (payload.scorer and (" — " .. tostring(payload.scorer)) or ""),
+			team and team.Color or WHITE
 		)
+	elseif eventName == "ModeChanged" then
+		showBanner(string.upper(tostring(payload.name or "")), "Nouveau mode", Color3.fromRGB(70, 150, 255), 2.5)
 	elseif eventName == "Aborted" then
 		showBanner("MATCH INTERROMPU", "Pas assez de joueurs", Color3.fromRGB(120, 128, 150), 3)
 	end
@@ -4959,6 +6813,9 @@ matchState:GetAttributeChangedSignal("ScoreHome"):Connect(refreshScore)
 matchState:GetAttributeChangedSignal("ScoreAway"):Connect(refreshScore)
 matchState:GetAttributeChangedSignal("TimeLeft"):Connect(refreshTimer)
 matchState:GetAttributeChangedSignal("State"):Connect(refreshPhase)
+matchState:GetAttributeChangedSignal("ModeName"):Connect(refreshPhase)
+matchState:GetAttributeChangedSignal("PenaltyHome"):Connect(refreshPhase)
+matchState:GetAttributeChangedSignal("PenaltyAway"):Connect(refreshPhase)
 matchState:GetAttributeChangedSignal("Message"):Connect(refreshMessage)
 player:GetPropertyChangedSignal("Team"):Connect(refreshMyTeam)
 player:GetAttributeChangedSignal("Stamina"):Connect(refreshStamina)
@@ -4974,7 +6831,461 @@ refreshPower()
 				</Properties>
 			</Item>
 		</Item>
-		<Item class="ScreenGui" referent="RBX7741184E371D46BE82F32A10AB026478">
+		<Item class="ScreenGui" referent="RBX84664F5EBED14BE595C608EC7DC0B760">
+			<Properties>
+				<string name="Name">PlayUI</string>
+				<bool name="ResetOnSpawn">false</bool>
+				<bool name="IgnoreGuiInset">true</bool>
+				<token name="ZIndexBehavior">1</token>
+				<int name="DisplayOrder">6</int>
+			</Properties>
+			<Item class="LocalScript" referent="RBXC41D55FDB24848338561466CEC435A8A">
+				<Properties>
+					<string name="Name">PlayMenu</string>
+					<ProtectedString name="Source"><![CDATA[--[[
+	PlayMenu (LocalScript) — StarterGui/PlayUI (ScreenGui, ResetOnSpawn = false)/PlayMenu
+	Menu JOUER (touche J / bouton) :
+	  - 10 cartes de mode (format, durée, accès), mode en cours mis en évidence
+	  - modes verrouillés selon le niveau / la cote (vérifié de nouveau par le serveur)
+	  - barre de recherche : mode, temps d'attente, ANNULER
+	  - bouton RETOUR AU LOBBY sur les serveurs de match
+	  - résultat de cote après un match classé
+	Studio : choisir un mode le lance directement sur le serveur de test.
+]]
+
+local ContextActionService = game:GetService("ContextActionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Modules = ReplicatedStorage:WaitForChild("Modules")
+local Remotes = require(Modules:WaitForChild("Remotes"))
+local ModeDefinitions = require(Modules:WaitForChild("ModeDefinitions"))
+
+local screenGui = script.Parent
+local matchState = ReplicatedStorage:WaitForChild("MatchState")
+local isStudio = RunService:IsStudio()
+
+local DARK = Color3.fromRGB(14, 17, 27)
+local CARD = Color3.fromRGB(26, 31, 46)
+local CARD_LIGHT = Color3.fromRGB(38, 45, 66)
+local WHITE = Color3.fromRGB(255, 255, 255)
+local MUTED = Color3.fromRGB(160, 168, 188)
+local ACCENT = Color3.fromRGB(70, 150, 255)
+local GREEN = Color3.fromRGB(80, 210, 130)
+local RED = Color3.fromRGB(255, 90, 75)
+local GOLD = Color3.fromRGB(255, 200, 70)
+
+local MODE_COLORS = {
+	QuickMatch = Color3.fromRGB(70, 150, 255),
+	Ranked = Color3.fromRGB(255, 200, 70),
+	ProLeague = Color3.fromRGB(190, 120, 255),
+	Penalty = Color3.fromRGB(255, 120, 80),
+	Training = Color3.fromRGB(80, 210, 130),
+	FreePlay = Color3.fromRGB(80, 210, 200),
+}
+
+local profile = { Level = 1, MMR = 1000 }
+local queueState = nil -- dernier statut reçu
+
+---------------------------------------------------------------- Helpers
+
+local function create(className, props, children)
+	local instance = Instance.new(className)
+	for key, value in props do
+		if key ~= "Parent" then
+			instance[key] = value
+		end
+	end
+	for _, child in children or {} do
+		child.Parent = instance
+	end
+	instance.Parent = props.Parent
+	return instance
+end
+
+local function corner(radius)
+	return create("UICorner", { CornerRadius = UDim.new(0, radius) })
+end
+
+local function text(props)
+	props.BackgroundTransparency = props.BackgroundTransparency or 1
+	props.Font = props.Font or Enum.Font.GothamBold
+	props.TextColor3 = props.TextColor3 or WHITE
+	if props.TextSize == nil then
+		props.TextScaled = true
+	end
+	return create("TextLabel", props)
+end
+
+local function button(props)
+	props.BackgroundColor3 = props.BackgroundColor3 or CARD_LIGHT
+	props.Font = props.Font or Enum.Font.GothamBold
+	props.TextColor3 = props.TextColor3 or WHITE
+	props.AutoButtonColor = true
+	if props.TextSize == nil then
+		props.TextScaled = true
+	end
+	local b = create("TextButton", props, { corner(8) })
+	create("UIPadding", {
+		PaddingTop = UDim.new(0, 5),
+		PaddingBottom = UDim.new(0, 5),
+		PaddingLeft = UDim.new(0, 8),
+		PaddingRight = UDim.new(0, 8),
+		Parent = b,
+	})
+	return b
+end
+
+local function formatDuration(seconds)
+	return string.format("%d:%02d", seconds // 60, seconds % 60)
+end
+
+local function formatLabel(mode)
+	if mode.ruleset == "Penalty" then
+		return string.format("1 contre 1 · %d tirs", mode.rounds or 5)
+	elseif mode.ruleset == "Free" then
+		return mode.id == "Training" and "Solo · sans chrono"
+			or string.format("Jusqu'à %d · sans chrono", mode.maxPlayers or 16)
+	elseif mode.queue == "Public" then
+		return string.format("Jusqu'à %d contre %d · %d min", mode.teamSize, mode.teamSize, mode.duration // 60)
+	end
+	return string.format("%d contre %d · %d min", mode.teamSize, mode.teamSize, mode.duration // 60)
+end
+
+---------------------------------------------------------------- Racine
+
+local root =
+	create("Frame", { Name = "Root", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = screenGui })
+local uiScale = create("UIScale", { Parent = root })
+local function updateScale()
+	local viewport = workspace.CurrentCamera.ViewportSize
+	uiScale.Scale = math.clamp(math.min(viewport.X / 1280, viewport.Y / 720), 0.6, 1.4)
+end
+workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(updateScale)
+updateScale()
+
+local openButton = button({
+	Name = "OpenPlay",
+	Position = UDim2.fromOffset(16, 104),
+	Size = UDim2.fromOffset(124, 36),
+	BackgroundColor3 = ACCENT,
+	Text = "JOUER  (J)",
+	Parent = root,
+})
+
+local lobbyButton = button({
+	Name = "BackToLobby",
+	Position = UDim2.fromOffset(16, 146),
+	Size = UDim2.fromOffset(124, 32),
+	BackgroundColor3 = CARD_LIGHT,
+	Text = "LOBBY",
+	Visible = false,
+	Parent = root,
+})
+
+local panel = create("Frame", {
+	Name = "Panel",
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.5),
+	Size = UDim2.fromOffset(980, 520),
+	BackgroundColor3 = DARK,
+	BackgroundTransparency = 0.04,
+	Visible = false,
+	Parent = root,
+}, { corner(16), create("UIStroke", { Color = WHITE, Transparency = 0.85, Thickness = 1.5 }) })
+
+text({
+	Position = UDim2.fromOffset(24, 16),
+	Size = UDim2.fromOffset(300, 30),
+	Font = Enum.Font.GothamBlack,
+	Text = "JOUER",
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = panel,
+})
+local subtitle = text({
+	Position = UDim2.fromOffset(24, 50),
+	Size = UDim2.new(1, -120, 0, 18),
+	Font = Enum.Font.GothamMedium,
+	TextColor3 = MUTED,
+	Text = "",
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = panel,
+})
+local closeButton = button({
+	AnchorPoint = Vector2.new(1, 0),
+	Position = UDim2.new(1, -16, 0, 14),
+	Size = UDim2.fromOffset(36, 32),
+	Text = "✕",
+	Parent = panel,
+})
+
+local grid = create("Frame", {
+	Position = UDim2.fromOffset(24, 84),
+	Size = UDim2.new(1, -48, 1, -104),
+	BackgroundTransparency = 1,
+	Parent = panel,
+}, {
+	create("UIGridLayout", {
+		CellSize = UDim2.new(0.2, -10, 0.5, -10),
+		CellPadding = UDim2.fromOffset(10, 10),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+	}),
+})
+
+local cards = {}
+for index, modeId in ModeDefinitions.Order do
+	local mode = ModeDefinitions.get(modeId)
+	local color = MODE_COLORS[modeId] or ACCENT
+	local card = create("TextButton", {
+		Name = modeId,
+		LayoutOrder = index,
+		BackgroundColor3 = CARD,
+		AutoButtonColor = true,
+		Text = "",
+		Parent = grid,
+	}, { corner(12) })
+	local stroke = create("UIStroke", { Color = color, Thickness = 2, Transparency = 1, Parent = card })
+	create("Frame", {
+		Size = UDim2.new(1, 0, 0, 6),
+		BackgroundColor3 = color,
+		BorderSizePixel = 0,
+		Parent = card,
+	}, { corner(3) })
+	text({
+		Position = UDim2.fromOffset(12, 16),
+		Size = UDim2.new(1, -24, 0, 30),
+		Font = Enum.Font.GothamBlack,
+		TextColor3 = color,
+		Text = mode.short,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Parent = card,
+	})
+	text({
+		Position = UDim2.fromOffset(12, 50),
+		Size = UDim2.new(1, -24, 0, 18),
+		Text = mode.name,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Parent = card,
+	})
+	text({
+		Position = UDim2.fromOffset(12, 72),
+		Size = UDim2.new(1, -24, 0, 14),
+		Font = Enum.Font.GothamMedium,
+		TextColor3 = MUTED,
+		Text = formatLabel(mode),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Parent = card,
+	})
+	text({
+		Position = UDim2.fromOffset(12, 94),
+		Size = UDim2.new(1, -24, 1, -130),
+		Font = Enum.Font.GothamMedium,
+		TextSize = 12,
+		TextColor3 = MUTED,
+		TextWrapped = true,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextYAlignment = Enum.TextYAlignment.Top,
+		Text = mode.description,
+		Parent = card,
+	})
+	local badge = text({
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 12, 1, -10),
+		Size = UDim2.new(1, -24, 0, 16),
+		Text = "",
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Parent = card,
+	})
+	card.Activated:Connect(function()
+		Remotes.QueueJoin:FireServer(modeId)
+	end)
+	cards[modeId] = { card = card, badge = badge, stroke = stroke, mode = mode }
+end
+
+local function refreshCards()
+	local currentId = matchState:GetAttribute("ModeId")
+	for modeId, info in cards do
+		local mode = info.mode
+		local allowed, reason = ModeDefinitions.checkRequirements(mode, profile)
+		local searching = queueState and queueState.state == "Searching" and queueState.modeId == modeId
+		info.stroke.Transparency = (modeId == currentId or searching) and 0 or 1
+		if searching then
+			info.badge.Text = "● RECHERCHE EN COURS"
+			info.badge.TextColor3 = GOLD
+		elseif modeId == currentId then
+			info.badge.Text = "● EN COURS ICI"
+			info.badge.TextColor3 = GREEN
+		elseif not allowed then
+			info.badge.Text = "🔒 " .. reason .. (isStudio and " (libre dans Studio)" or "")
+			info.badge.TextColor3 = isStudio and GOLD or RED
+		elseif mode.ranked then
+			info.badge.Text = "CLASSÉ · ta cote : " .. tostring(profile.MMR)
+			info.badge.TextColor3 = GOLD
+		else
+			info.badge.Text = mode.queue == "Global" and "File mondiale" or ""
+			info.badge.TextColor3 = MUTED
+		end
+		info.card.BackgroundColor3 = (allowed or isStudio) and CARD or Color3.fromRGB(20, 23, 34)
+	end
+	subtitle.Text = isStudio and "Studio : cliquer un mode le lance immédiatement sur ce serveur de test."
+		or string.format("Niveau %d  ·  Cote classée %d", profile.Level, profile.MMR)
+end
+
+---------------------------------------------------------------- Barre de recherche
+
+local statusBar = create("Frame", {
+	Name = "QueueStatus",
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 118),
+	Size = UDim2.fromOffset(460, 40),
+	BackgroundColor3 = DARK,
+	BackgroundTransparency = 0.1,
+	Visible = false,
+	Parent = root,
+}, { corner(10), create("UIStroke", { Color = GOLD, Transparency = 0.5, Thickness = 1.5 }) })
+local statusText = text({
+	Position = UDim2.fromOffset(14, 8),
+	Size = UDim2.new(1, -150, 0, 24),
+	Text = "",
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = statusBar,
+})
+local cancelButton = button({
+	AnchorPoint = Vector2.new(1, 0.5),
+	Position = UDim2.new(1, -8, 0.5, 0),
+	Size = UDim2.fromOffset(120, 28),
+	BackgroundColor3 = RED,
+	Text = "ANNULER",
+	Parent = statusBar,
+})
+
+local statusToken = 0
+local function showStatus(message, color, showCancel, autoHide)
+	statusToken += 1
+	local token = statusToken
+	statusText.Text = message
+	statusText.TextColor3 = color
+	cancelButton.Visible = showCancel
+	statusBar.Visible = true
+	if autoHide then
+		task.delay(autoHide, function()
+			if token == statusToken then
+				statusBar.Visible = false
+			end
+		end)
+	end
+end
+
+cancelButton.Activated:Connect(function()
+	Remotes.QueueLeave:FireServer()
+end)
+
+-- Chrono de la recherche
+task.spawn(function()
+	while true do
+		task.wait(1)
+		if queueState and queueState.state == "Searching" then
+			local mode = ModeDefinitions.get(queueState.modeId)
+			local waited = math.max(0, os.time() - (queueState.localStart or os.time()))
+			statusText.Text = string.format("RECHERCHE · %s · %s", mode and mode.name or "", formatDuration(waited))
+		end
+	end
+end)
+
+Remotes.QueueStatus.OnClientEvent:Connect(function(status)
+	if typeof(status) ~= "table" then
+		return
+	end
+	queueState = status
+	local mode = status.modeId and ModeDefinitions.get(status.modeId)
+	local name = mode and mode.name or ""
+	if status.state == "Searching" then
+		status.localStart = os.time()
+		showStatus("RECHERCHE · " .. name .. " · 0:00", GOLD, true)
+	elseif status.state == "Found" then
+		showStatus(tostring(status.message or "Match trouvé !"), GREEN, false)
+	elseif status.state == "Teleporting" then
+		showStatus(tostring(status.message or "Connexion..."), GREEN, false)
+	elseif status.state == "Error" then
+		showStatus(tostring(status.message or "Erreur"), RED, false, 5)
+	elseif status.state == "Info" then
+		showStatus(tostring(status.message or ""), ACCENT, false, 5)
+		if isStudio then
+			panel.Visible = false
+		end
+	else
+		statusBar.Visible = false
+	end
+	refreshCards()
+end)
+
+---------------------------------------------------------------- Profil, cote, lobby
+
+Remotes.ProfileSync.OnClientEvent:Connect(function(data)
+	if typeof(data) ~= "table" then
+		return
+	end
+	profile.Level = data.Level or profile.Level
+	if typeof(data.Ranked) == "table" then
+		profile.MMR = data.Ranked.MMR or profile.MMR
+	end
+	refreshCards()
+end)
+
+Remotes.MatchNotify.OnClientEvent:Connect(function(eventName, payload)
+	if eventName == "RankedReport" and typeof(payload) == "table" then
+		local delta = payload.delta or 0
+		local sign = delta >= 0 and "+" or ""
+		local text_ = string.format("COTE CLASSÉE : %d  (%s%d)", payload.mmr or 0, sign, delta)
+		if payload.placement then
+			text_ ..= "  ·  placement"
+		end
+		profile.MMR = payload.mmr or profile.MMR
+		showStatus(text_, delta >= 0 and GREEN or RED, false, 8)
+		refreshCards()
+	end
+end)
+
+local function refreshLobbyButton()
+	lobbyButton.Visible = matchState:GetAttribute("IsReserved") == true
+end
+lobbyButton.Activated:Connect(function()
+	Remotes.QueueJoin:FireServer("QuickMatch")
+end)
+
+matchState:GetAttributeChangedSignal("ModeId"):Connect(refreshCards)
+matchState:GetAttributeChangedSignal("IsReserved"):Connect(refreshLobbyButton)
+
+---------------------------------------------------------------- Ouverture
+
+local function setOpen(open)
+	panel.Visible = open
+	openButton.Text = open and "FERMER  (J)" or "JOUER  (J)"
+	if open then
+		refreshCards()
+		Remotes.ProfileRequest:FireServer()
+	end
+end
+openButton.Activated:Connect(function()
+	setOpen(not panel.Visible)
+end)
+closeButton.Activated:Connect(function()
+	setOpen(false)
+end)
+ContextActionService:BindAction("URF_PlayMenu", function(_, inputState)
+	if inputState == Enum.UserInputState.Begin then
+		setOpen(not panel.Visible)
+	end
+	return Enum.ContextActionResult.Sink
+end, false, Enum.KeyCode.J, Enum.KeyCode.DPadLeft)
+
+refreshCards()
+refreshLobbyButton()
+]]></ProtectedString>
+				</Properties>
+			</Item>
+		</Item>
+		<Item class="ScreenGui" referent="RBX30EBC3BF982C4ABCBBA305394895D0FF">
 			<Properties>
 				<string name="Name">StatisticsUI</string>
 				<bool name="ResetOnSpawn">false</bool>
@@ -4982,7 +7293,7 @@ refreshPower()
 				<token name="ZIndexBehavior">1</token>
 				<int name="DisplayOrder">5</int>
 			</Properties>
-			<Item class="LocalScript" referent="RBX4CD426EABFDD4C0AAD964E1B2A1B5F5A">
+			<Item class="LocalScript" referent="RBXE59A628C3DC14995B23EC8AD2F5FDE0A">
 				<Properties>
 					<string name="Name">StatsPanel</string>
 					<ProtectedString name="Source"><![CDATA[--[[
@@ -5004,6 +7315,7 @@ local TweenService = game:GetService("TweenService")
 local Modules = ReplicatedStorage:WaitForChild("Modules")
 local Remotes = require(Modules:WaitForChild("Remotes"))
 local StatsDefinitions = require(Modules:WaitForChild("StatsDefinitions"))
+local ModeDefinitions = require(Modules:WaitForChild("ModeDefinitions"))
 
 local player = Players.LocalPlayer
 local screenGui = script.Parent
@@ -5454,7 +7766,7 @@ end
 
 local function canEditNow()
 	local state = matchState:GetAttribute("State")
-	return state ~= "Playing" and state ~= "Kickoff"
+	return state ~= "Playing" and state ~= "Kickoff" and state ~= "Overtime" and state ~= "Penalty"
 end
 
 function refreshAttributes()
@@ -5599,7 +7911,8 @@ local function refreshHistory()
 			TextColor3 = MUTED,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			Text = string.format(
-				"%d but(s) · %d passe(s) D. · %d arrêt(s) · %d tacle(s) · %s",
+				"%s · %d but(s) · %d passe(s) D. · %d arrêt(s) · %d tacle(s) · %s",
+				(entry.Mode and ModeDefinitions.get(entry.Mode)) and ModeDefinitions.get(entry.Mode).short or "MATCH",
 				entry.Goals or 0,
 				entry.Assists or 0,
 				entry.Saves or 0,
@@ -5676,8 +7989,12 @@ local function refreshFiche()
 		label.Text = typeof(values[key]) == "number" and formatNumber(values[key]) or tostring(values[key])
 	end
 	local goalsPerMatch = s.Matches > 0 and s.Goals / s.Matches or 0
+	local ranked = snapshot.Ranked or {}
 	extraLine.Text = string.format(
-		"Tirs : %s   •   Buts / match : %.2f   •   Contre son camp : %d",
+		"Cote classée : %d (record %d, %d matchs)   •   Tirs : %s   •   Buts / match : %.2f   •   CSC : %d",
+		ranked.MMR or 1000,
+		ranked.Peak or 1000,
+		ranked.Matches or 0,
 		formatNumber(s.Shots),
 		goalsPerMatch,
 		s.OwnGoals
@@ -5859,7 +8176,7 @@ end)
 			</Item>
 		</Item>
 	</Item>
-	<Item class="Teams" referent="RBX52539F729B66415E80F26A1E60464F24">
+	<Item class="Teams" referent="RBX14CB4D3DC3D94CFE85E81C91956E4247">
 		<Properties>
 			<string name="Name">Teams</string>
 		</Properties>

@@ -25,6 +25,8 @@ local spawnPosition = Vector3.zero
 local antiGravity
 
 local kicksEnabled = true
+local dribbleEnabled = true
+local kickWhitelist = nil -- nil = tout le monde ; sinon { [player] = true } (tirs au but)
 local lastTouch = nil -- { player, teamKey, time, kind }
 local previousTouch = nil
 local kickCooldownUntil = {} -- [player] = os.clock()
@@ -205,6 +207,9 @@ local function onKickRequest(player, kind, power, aim)
 	if not kicksEnabled or ball.Anchored then
 		return
 	end
+	if kickWhitelist and not kickWhitelist[player] then
+		return
+	end
 	local now = os.clock()
 	if (kickCooldownUntil[player] or 0) > now then
 		return
@@ -383,7 +388,7 @@ function BallManager.step(dt)
 		return
 	end
 
-	if kicksEnabled then
+	if kicksEnabled and dribbleEnabled then
 		vel = updateDribble(now, pos, vel)
 	end
 
@@ -441,6 +446,37 @@ function BallManager.applyTouch(player, velocity, kind)
 	lastKick.player, lastKick.time = player, os.clock()
 	noDribbleUntil[player] = os.clock() + Config.Kick.NoDribbleAfterKick
 	return true
+end
+
+-- nil = tout le monde peut frapper ; { [player] = true } = seulement ces joueurs
+function BallManager.setKickWhitelist(whitelist)
+	kickWhitelist = whitelist
+end
+
+function BallManager.setDribbleEnabled(enabled)
+	dribbleEnabled = enabled
+end
+
+-- Nouveau terrain (changement de mode) : nouveau point de remise en jeu
+function BallManager.setField(fieldInfo)
+	groundY = fieldInfo.GroundY
+	spawnPosition = fieldInfo.BallSpawn
+end
+
+-- Place le ballon devant un joueur (Entraînement / Free Play)
+function BallManager.placeInFrontOf(root)
+	if not ball then
+		return
+	end
+	local forward = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z)
+	forward = forward.Magnitude > 0.05 and forward.Unit or Vector3.xAxis
+	local position = root.Position + forward * 4
+	position = Vector3.new(position.X, groundY + Config.Ball.Diameter / 2 + 0.3, position.Z)
+	ball.Anchored = false
+	ball.CFrame = CFrame.new(position)
+	ball.AssemblyLinearVelocity = Vector3.zero
+	ball.AssemblyAngularVelocity = Vector3.zero
+	setServerOwnership()
 end
 
 function BallManager.areKicksEnabled()

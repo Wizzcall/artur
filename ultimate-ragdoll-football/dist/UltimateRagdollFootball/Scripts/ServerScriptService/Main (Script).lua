@@ -1,39 +1,60 @@
 --[[
 	Main (Script) — ServerScriptService/Main
-	Point d'entrée unique du serveur. Initialise les modules dans l'ordre des dépendances :
-	  Remotes → Field → Teams → Stats/Data → Movement → Ragdoll → Ball → Match → Actions
+	Point d'entrée unique du serveur. Ordre d'initialisation (dépendances) :
+	  Mode → Terrain → Équipes → Stats / Classement / Données → Mouvement → Ragdoll → Ballon
+	  → Tirs au but → Match → Matchmaking → Actions
 ]]
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+
+-- Personne n'apparaît avant que le stade existe (un serveur réservé lit d'abord sa configuration)
+Players.CharacterAutoLoads = false
 
 local Remotes = require(ReplicatedStorage.Modules.Remotes)
 
 local server = script.Parent
 local SecurityManager = require(server.SecurityManager)
+local ModeManager = require(server.ModeManager)
 local FieldBuilder = require(server.FieldBuilder)
 local TeamManager = require(server.TeamManager)
 local PlayerAttributes = require(server.PlayerAttributes)
 local DataManager = require(server.DataManager)
 local PlayerStats = require(server.PlayerStats)
+local RankingManager = require(server.RankingManager)
 local MovementManager = require(server.MovementManager)
 local RagdollManager = require(server.RagdollManager)
 local BallManager = require(server.BallManager)
+local PenaltyRules = require(server.PenaltyRules)
 local MatchManager = require(server.MatchManager)
+local MatchmakingManager = require(server.MatchmakingManager)
 local ActionManager = require(server.ActionManager)
 
-local field = FieldBuilder.build()
+-- 1. Mode du serveur (public, réservé par le matchmaking, ou Studio) puis terrain adapté
+local mode = ModeManager.resolveInitialMode()
+local field = FieldBuilder.build(mode.field)
 
+-- 2. Joueurs, profils, statistiques
 TeamManager.init()
--- PlayerStats s'abonne aux événements de DataManager avant que les profils ne se chargent
+-- PlayerStats et RankingManager s'abonnent à DataManager avant que les profils ne se chargent
 PlayerStats.init({ DataManager = DataManager, TeamManager = TeamManager, Remotes = Remotes })
+RankingManager.init({ DataManager = DataManager, Remotes = Remotes })
 DataManager.init(Remotes, SecurityManager, PlayerAttributes)
+
+-- 3. Gameplay
 MovementManager.init(Remotes, SecurityManager, PlayerAttributes)
 RagdollManager.init()
 BallManager.init(field, Remotes, SecurityManager, TeamManager, RagdollManager, PlayerAttributes)
-
 RunService.Heartbeat:Connect(BallManager.step)
+PenaltyRules.init({
+	BallManager = BallManager,
+	MovementManager = MovementManager,
+	RagdollManager = RagdollManager,
+	TeamManager = TeamManager,
+})
 
+-- 4. Match et matchmaking
 MatchManager.init({
 	Remotes = Remotes,
 	BallManager = BallManager,
@@ -41,7 +62,19 @@ MatchManager.init({
 	MovementManager = MovementManager,
 	PlayerStats = PlayerStats,
 	RagdollManager = RagdollManager,
+	RankingManager = RankingManager,
+	ModeManager = ModeManager,
+	PenaltyRules = PenaltyRules,
+	FieldBuilder = FieldBuilder,
+	MatchmakingManager = MatchmakingManager,
 	Field = field,
+})
+MatchmakingManager.init({
+	Remotes = Remotes,
+	Security = SecurityManager,
+	ModeManager = ModeManager,
+	DataManager = DataManager,
+	RankingManager = RankingManager,
 })
 
 -- Après MatchManager : ActionManager lit ReplicatedStorage.MatchState
@@ -57,4 +90,14 @@ ActionManager.init({
 })
 RunService.Heartbeat:Connect(ActionManager.step)
 
-print("[URF] Serveur prêt — Ultimate Ragdoll Football V3 (statistiques)")
+-- 5. Le stade est prêt : apparition des joueurs
+Players.CharacterAutoLoads = true
+for _, player in Players:GetPlayers() do
+	if not player.Character then
+		task.spawn(function()
+			player:LoadCharacter()
+		end)
+	end
+end
+
+print(string.format("[URF] Serveur prêt — Ultimate Ragdoll Football V4 — mode : %s", mode.name))

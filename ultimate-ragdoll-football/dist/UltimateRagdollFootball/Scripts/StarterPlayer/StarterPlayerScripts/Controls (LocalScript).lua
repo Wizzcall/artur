@@ -11,6 +11,7 @@
 	  Plongeon | Q                      | Y / Triangle| bouton PLONGEON
 	  Ragdoll  | R (réappuyer = relever)| Croix bas   | —
 	  Célébrer | C (hors temps de jeu)  | Croix haut  | bouton FÊTE (hors jeu)
+	  Ballon   | T (entraînement)       | Croix droite| bouton BALLON
 
 	Le client n'envoie que des intentions (type, puissance 0-1, direction caméra).
 	Le serveur vérifie la distance au ballon et calcule lui-même la trajectoire.
@@ -198,6 +199,24 @@ local function refreshCelebrateBinding()
 end
 matchState:GetAttributeChangedSignal("State"):Connect(refreshCelebrateBinding)
 refreshCelebrateBinding()
+
+-- Entraînement / Free Play : T = le ballon revient devant soi
+local FREE_STATES = { Training = true, FreePlay = true }
+local function refreshBallBinding()
+	ContextActionService:UnbindAction("URF_BallToMe")
+	if FREE_STATES[matchState:GetAttribute("State")] then
+		ContextActionService:BindAction("URF_BallToMe", function(_, inputState)
+			if inputState == Enum.UserInputState.Begin then
+				Remotes.TrainingAction:FireServer("BallToMe")
+			end
+			return Enum.ContextActionResult.Sink
+		end, true, Enum.KeyCode.T, Enum.KeyCode.DPadRight)
+		ContextActionService:SetTitle("URF_BallToMe", "BALLON")
+		ContextActionService:SetPosition("URF_BallToMe", UDim2.new(1, -255, 1, -285))
+	end
+end
+matchState:GetAttributeChangedSignal("State"):Connect(refreshBallBinding)
+refreshBallBinding()
 
 -- Boutons tactiles (visibles uniquement sur mobile)
 ContextActionService:SetTitle("URF_Shoot", "TIR")

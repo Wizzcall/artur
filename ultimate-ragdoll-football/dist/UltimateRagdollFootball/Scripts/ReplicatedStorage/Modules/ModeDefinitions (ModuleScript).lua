@@ -1,0 +1,201 @@
+--[[
+	ModeDefinitions (ModuleScript) — ReplicatedStorage/Modules/ModeDefinitions
+	Description des 10 modes de jeu, partagée serveur / client.
+
+	ruleset :
+	  "Standard" → match chronométré (coup d'envoi, buts, fin du temps)
+	  "Penalty"  → séance de tirs au but
+	  "Free"     → pas de chrono ni de score officiel (Entraînement, Free Play)
+
+	queue (comment on rejoint le mode dans le jeu publié) :
+	  "Public"   → serveurs publics Roblox (Match rapide = l'expérience par défaut)
+	  "Global"   → file d'attente partagée entre tous les serveurs → serveur réservé
+	  "Solo"     → serveur réservé immédiat, seul
+	  "Open"     → serveurs réservés partagés que l'on rejoint librement (Free Play)
+	Dans Studio, choisir un mode le lance directement sur le serveur de test.
+]]
+
+local ModeDefinitions = {}
+
+ModeDefinitions.FieldSizes = {
+	Small = { Length = 150, Width = 96 },
+	Medium = { Length = 190, Width = 120 },
+	Large = { Length = 220, Width = 140 },
+}
+
+ModeDefinitions.Modes = {
+	QuickMatch = {
+		name = "Match rapide",
+		short = "RAPIDE",
+		description = "Rejoins le match en cours. Équipes équilibrées automatiquement, jusqu'à 5 contre 5.",
+		ruleset = "Standard",
+		queue = "Public",
+		teamSize = 5,
+		minPlayers = 2,
+		duration = 240,
+		field = "Large",
+		countsStats = true,
+		xpMultiplier = 1,
+	},
+	Duel1v1 = {
+		name = "1 contre 1",
+		short = "1V1",
+		description = "Duel sur petit terrain. Technique et gestion de l'endurance.",
+		ruleset = "Standard",
+		queue = "Global",
+		teamSize = 1,
+		duration = 180,
+		field = "Small",
+		countsStats = true,
+		xpMultiplier = 1,
+	},
+	Team2v2 = {
+		name = "2 contre 2",
+		short = "2V2",
+		description = "Petit terrain, jeu rapide, combinaisons à deux.",
+		ruleset = "Standard",
+		queue = "Global",
+		teamSize = 2,
+		duration = 210,
+		field = "Small",
+		countsStats = true,
+		xpMultiplier = 1,
+	},
+	Team4v4 = {
+		name = "4 contre 4",
+		short = "4V4",
+		description = "Terrain moyen : le bon équilibre entre attaque et défense.",
+		ruleset = "Standard",
+		queue = "Global",
+		teamSize = 4,
+		duration = 240,
+		field = "Medium",
+		countsStats = true,
+		xpMultiplier = 1,
+	},
+	Team5v5 = {
+		name = "5 contre 5",
+		short = "5V5",
+		description = "Grand terrain, vrai jeu collectif, gardien conseillé.",
+		ruleset = "Standard",
+		queue = "Global",
+		teamSize = 5,
+		duration = 300,
+		field = "Large",
+		countsStats = true,
+		xpMultiplier = 1,
+	},
+	Ranked = {
+		name = "Classé",
+		short = "CLASSÉ",
+		description = "2 contre 2 compétitif. Adversaires de ton niveau (cote Elo). But en or en cas d'égalité.",
+		ruleset = "Standard",
+		queue = "Global",
+		teamSize = 2,
+		duration = 240,
+		field = "Small",
+		ranked = true,
+		kFactor = 32,
+		goldenGoal = 120, -- prolongation (secondes) en cas d'égalité
+		requirements = { level = 5 },
+		countsStats = true,
+		xpMultiplier = 1.2,
+	},
+	ProLeague = {
+		name = "Pro League",
+		short = "PRO",
+		description = "5 contre 5 réservé à l'élite. Matchs longs, prolongation puis tirs au but.",
+		ruleset = "Standard",
+		queue = "Global",
+		teamSize = 5,
+		duration = 360,
+		field = "Large",
+		ranked = true,
+		kFactor = 24,
+		goldenGoal = 120,
+		shootoutTiebreak = true,
+		requirements = { level = 20, mmr = 1400 },
+		countsStats = true,
+		xpMultiplier = 1.5,
+	},
+	Penalty = {
+		name = "Tirs au but",
+		short = "PENALTY",
+		description = "Séance de tirs au but en 1 contre 1 : tireur puis gardien, 5 tirs chacun, puis mort subite.",
+		ruleset = "Penalty",
+		queue = "Global",
+		teamSize = 1,
+		rounds = 5,
+		field = "Small",
+		countsStats = false, -- résultat + XP, mais pas de buts/arrêts de carrière
+		xpMultiplier = 0.5,
+	},
+	Training = {
+		name = "Entraînement",
+		short = "TRAINING",
+		description = "Seul sur le terrain. Touche T pour récupérer le ballon. Aucune statistique.",
+		ruleset = "Free",
+		queue = "Solo",
+		teamSize = 1,
+		minPlayers = 1,
+		field = "Large",
+		countsStats = false,
+		xpMultiplier = 0,
+	},
+	FreePlay = {
+		name = "Free Play",
+		short = "FREE",
+		description = "Terrain libre partagé, sans chrono ni enjeu. Idéal pour s'amuser et s'entraîner à plusieurs.",
+		ruleset = "Free",
+		queue = "Open",
+		teamSize = 8,
+		minPlayers = 1,
+		maxPlayers = 16,
+		field = "Large",
+		countsStats = false,
+		xpMultiplier = 0,
+	},
+}
+
+-- Ordre d'affichage dans le menu JOUER
+ModeDefinitions.Order = {
+	"QuickMatch",
+	"Ranked",
+	"Duel1v1",
+	"Team2v2",
+	"Team4v4",
+	"Team5v5",
+	"ProLeague",
+	"Penalty",
+	"Training",
+	"FreePlay",
+}
+
+for id, mode in ModeDefinitions.Modes do
+	mode.id = id
+	mode.minPlayers = mode.minPlayers or mode.teamSize * 2
+end
+
+function ModeDefinitions.get(id)
+	return ModeDefinitions.Modes[id]
+end
+
+--[[
+	Vérifie si un profil peut accéder au mode.
+	profile = { Level = n, MMR = n } ; renvoie (true) ou (false, raison)
+]]
+function ModeDefinitions.checkRequirements(mode, profile)
+	local req = mode.requirements
+	if not req then
+		return true
+	end
+	if req.level and (profile.Level or 1) < req.level then
+		return false, string.format("Niveau %d requis", req.level)
+	end
+	if req.mmr and (profile.MMR or 0) < req.mmr then
+		return false, string.format("Cote %d requise (mode Classé)", req.mmr)
+	end
+	return true
+end
+
+return ModeDefinitions

@@ -1,4 +1,4 @@
-# ULTIMATE RAGDOLL FOOTBALL — V3 (statistiques)
+# ULTIMATE RAGDOLL FOOTBALL — V4 (modes de jeu et matchmaking)
 
 Jeu de football multijoueur Roblox (Luau).
 - **Étape 1** : terrain, deux équipes, ballon physique, sprint/endurance, tir chargé, passe assistée,
@@ -7,6 +7,9 @@ Jeu de football multijoueur Roblox (Luau).
   ballon qui renverse, têtes, reprises de volée, célébrations physiques.
 - **Étape 3** : 10 attributs à répartir (budget commun), fiche joueur complète, note de match /10,
   XP et 100 niveaux, homme du match, historique, sauvegarde DataStore avec verrou de session.
+- **Étape 4** : 10 modes (Match rapide, 1v1, 2v2, 4v4, 5v5, Classé, Pro League, Tirs au but, Entraînement,
+  Free Play), matchmaking entre serveurs (MemoryStore + serveurs réservés), cote Elo, prolongation,
+  tirs au but, forfait, terrain adapté à chaque mode.
 
 > **Pour installer le jeu dans Studio : `dist/UltimateRagdollFootball.zip`** → voir `INSTALLATION.md`.
 > Le fichier `UltimateRagdollFootball.rbxlx` s'ouvre directement avec *Fichier → Ouvrir depuis un fichier*.
@@ -45,6 +48,13 @@ Créer exactement cette arborescence dans Studio (le nom des objets compte) :
 | `ReplicatedStorage/Modules/StatsDefinitions` | ModuleScript | `src/ReplicatedStorage/Modules/StatsDefinitions.luau` |
 | `StarterGui/StatisticsUI` | **ScreenGui** — `ResetOnSpawn = false`, `IgnoreGuiInset = true`, `DisplayOrder = 5` | — |
 | `StarterGui/StatisticsUI/StatsPanel` | **LocalScript** | `src/StarterGui/StatisticsUI/StatsPanel.client.luau` |
+| `ReplicatedStorage/Modules/ModeDefinitions` | ModuleScript | `src/ReplicatedStorage/Modules/ModeDefinitions.luau` |
+| `ServerScriptService/ModeManager` | ModuleScript | `src/ServerScriptService/ModeManager.luau` |
+| `ServerScriptService/MatchmakingManager` | ModuleScript | `src/ServerScriptService/MatchmakingManager.luau` |
+| `ServerScriptService/RankingManager` | ModuleScript | `src/ServerScriptService/RankingManager.luau` |
+| `ServerScriptService/PenaltyRules` | ModuleScript | `src/ServerScriptService/PenaltyRules.luau` |
+| `StarterGui/PlayUI` | **ScreenGui** — `ResetOnSpawn = false`, `IgnoreGuiInset = true`, `DisplayOrder = 6` | — |
+| `StarterGui/PlayUI/PlayMenu` | **LocalScript** | `src/StarterGui/PlayUI/PlayMenu.client.luau` |
 | `ServerScriptService/ActionManager` | ModuleScript | `src/ServerScriptService/ActionManager.luau` |
 | `StarterPlayer/StarterPlayerScripts/Controls` | **LocalScript** | `src/StarterPlayer/StarterPlayerScripts/Controls.client.luau` |
 | `StarterPlayer/StarterPlayerScripts/BallFX` | **LocalScript** | `src/StarterPlayer/StarterPlayerScripts/BallFX.client.luau` |
@@ -65,7 +75,7 @@ Créer exactement cette arborescence dans Studio (le nom des objets compte) :
 | `Workspace/MatchZones` | `GoalZone_PositiveX/NegativeX` (+ confettis) | FieldBuilder |
 | `Workspace/SpawnPoints` | SpawnLocations AZUR / VOLCAN | FieldBuilder |
 | `Workspace/Football/Ball` | ballon (propriété réseau serveur) | BallManager |
-| `ReplicatedStorage/RemoteEvents` | `KickBall`, `SetSprint`, `BodyAction`, `MatchNotify`, `ProfileRequest`, `ProfileSync`, `SaveBuild` | Remotes |
+| `ReplicatedStorage/RemoteEvents` | `KickBall`, `SetSprint`, `BodyAction`, `MatchNotify`, `ProfileRequest`, `ProfileSync`, `SaveBuild`, `QueueJoin`, `QueueLeave`, `QueueStatus`, `TrainingAction` | Remotes |
 | `ReplicatedStorage/MatchState` | attributs `State`, `TimeLeft`, `ScoreHome`, `ScoreAway`, `Message`, `KickoffTeam` | MatchManager |
 | `Teams` | AZUR (attaque → +X), VOLCAN (attaque → −X) | TeamManager |
 
@@ -159,6 +169,32 @@ hommes du match, buts, passes D., arrêts, tacles, tirs, CSC, 10 derniers matchs
 **Sauvegarde** : `UpdateAsync` uniquement, verrou de session (JobId), sauvegarde toutes les 2 min, à la déconnexion
 et à la fermeture du serveur, champs manquants ajoutés automatiquement, mode invité si DataStore indisponible.
 
+## 5 ter. Modes de jeu et matchmaking (étape 4)
+
+| Mode | Format | Terrain | Accès (jeu publié) | Particularités |
+|---|---|---|---|---|
+| Match rapide | jusqu'à 5v5, 4 min | grand | serveurs publics (par défaut) | équipes rééquilibrées à chaque match |
+| 1 contre 1 | 1v1, 3 min | petit | file mondiale | |
+| 2 contre 2 | 2v2, 3:30 | petit | file mondiale | |
+| 4 contre 4 | 4v4, 4 min | moyen | file mondiale | |
+| 5 contre 5 | 5v5, 5 min | grand | file mondiale | |
+| Classé | 2v2, 4 min | petit | file mondiale, niveau 5 | cote Elo, adversaires de niveau proche, but en or |
+| Pro League | 5v5, 6 min | grand | niveau 20 + cote 1400 | but en or puis tirs au but, XP ×1,5 |
+| Tirs au but | 1v1, 5 tirs + mort subite | petit | file mondiale | XP ×0,5, pas de buts de carrière |
+| Entraînement | solo | grand | serveur privé immédiat | T = ballon, aucune stat |
+| Free Play | jusqu'à 16 | grand | terrains ouverts partagés | sans chrono ni stat |
+
+**Matchmaking** : une file MemoryStore par mode (entrées qui expirent si le serveur d'origine ne les
+rafraîchit plus) ; un seul serveur forme les matchs à la fois (verrou distribué) ; modes classés : écart de cote
+accepté de 150, +6 par seconde d'attente (max 700), équipes en serpent ; serveur réservé dont la composition
+est écrite dans MemoryStore (jamais fournie par le client) ; retour automatique au lobby après le match.
+**Cote** : Elo par moyenne d'équipe, K = 32 (Classé) / 24 (Pro League), doublé pendant 10 matchs de placement,
+abandon = défaite. **Forfait** : une équipe vide pendant 20 s sur un serveur de matchmaking perd le match.
+
+**Pourquoi le Classé est en 2v2** : un classé doit trouver des adversaires du même niveau rapidement.
+Avec 4 joueurs par match au lieu de 10, les files se remplissent 2,5× plus vite quand le jeu a encore peu de joueurs.
+Le format se change dans `ModeDefinitions` (`teamSize`).
+
 ## 6. Sécurité (serveur autoritaire)
 - Ballon **toujours** possédé par le serveur (`SetNetworkOwner(nil)`) : un client ne peut pas le déplacer.
 - `KickBall` : limite de débit (token bucket), contrôle des types / NaN / infini, cooldown,
@@ -169,6 +205,9 @@ et à la fermeture du serveur, champs manquants ajoutés automatiquement, mode i
 - `SaveBuild` : revalidation complète (10 attributs exacts, entiers 40-99, total ≤ 700), refusé pendant le jeu,
   cooldown ; le nom d'un profil type n'est accepté que si les valeurs correspondent.
 - XP, niveaux, notes, résultats : calculés uniquement par le serveur ; anti-farm (2 équipes requises hors Studio).
+- `QueueJoin` : mode en liste blanche, conditions d'accès revérifiées sur le profil serveur, limite de débit ;
+  équipes et serveur de match décidés uniquement par le serveur matchmaker.
+- `TrainingAction` : uniquement en Entraînement / Free Play, cooldown serveur.
 - `SetSprint` : booléen uniquement ; l'endurance est calculée et décomptée côté serveur.
 - Buts, scores, chrono, buteur/passeur, stats : exclusivement serveur.
 - Données malformées répétées → expulsion (25 infractions). Les échecs de distance (lag) ne sont jamais sanctionnés.
@@ -217,7 +256,7 @@ Rappel des points de l'étape 1 :
 1. ✅ **V1 jouable** (ce dossier)
 2. ✅ Ragdoll activable + tacles, plongeons, collisions joueur ↔ joueur, têtes et reprises de volée, célébrations
 3. ✅ Statistiques (10 attributs) + fiche joueur + **DataManager** (DataStoreService, sessions verrouillées, retries)
-4. Matchmaking et modes : 1v1, 2v2, 4v4, 5v5, Penalty, Entraînement, Free Play, Ranked, Pro League
+4. ✅ Matchmaking et modes : 1v1, 2v2, 4v4, 5v5, Penalty, Entraînement, Free Play, Ranked, Pro League
 5. Progression : XP, 100 niveaux, rangs, saisons, classements mondial / amis (OrderedDataStore)
 6. Menu principal, inventaire, personnalisation, boutique (cosmétique uniquement)
 7. Stades (pro, urbain, nocturne, international), public animé, météo, son

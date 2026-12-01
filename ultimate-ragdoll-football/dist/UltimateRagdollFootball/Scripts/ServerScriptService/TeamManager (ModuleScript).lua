@@ -86,22 +86,50 @@ function TeamManager.other(teamKey)
 	return teamKey == "Home" and "Away" or "Home"
 end
 
--- Place le joueur dans l'équipe la moins remplie
-function TeamManager.assign(player)
-	local home = #TeamManager.getPlayers("Home")
-	local away = #TeamManager.getPlayers("Away")
-	local current = TeamManager.getTeamKey(player)
-	if current == "Home" then
-		home -= 1
-	elseif current == "Away" then
-		away -= 1
-	end
+local fixedTeams = nil -- [userId] = teamKey (serveur réservé par le matchmaking)
+local soloTeam = false -- Entraînement : tout le monde dans la même équipe
 
-	local teamKey
-	if home == away then
-		teamKey = math.random(2) == 1 and "Home" or "Away"
-	else
-		teamKey = home < away and "Home" or "Away"
+-- Composition imposée par le matchmaking
+function TeamManager.setFixedTeams(map)
+	fixedTeams = map
+	for _, player in Players:GetPlayers() do
+		TeamManager.assign(player)
+	end
+end
+
+function TeamManager.setSolo(enabled)
+	soloTeam = enabled
+	if enabled then
+		for _, player in Players:GetPlayers() do
+			TeamManager.assign(player)
+		end
+	end
+end
+
+function TeamManager.isFixed()
+	return fixedTeams ~= nil
+end
+
+-- Place le joueur : équipe imposée, sinon équipe la moins remplie
+function TeamManager.assign(player)
+	local teamKey = fixedTeams and fixedTeams[player.UserId]
+	if not teamKey and soloTeam then
+		teamKey = "Home"
+	end
+	if not teamKey then
+		local home = #TeamManager.getPlayers("Home")
+		local away = #TeamManager.getPlayers("Away")
+		local current = TeamManager.getTeamKey(player)
+		if current == "Home" then
+			home -= 1
+		elseif current == "Away" then
+			away -= 1
+		end
+		if home == away then
+			teamKey = math.random(2) == 1 and "Home" or "Away"
+		else
+			teamKey = home < away and "Home" or "Away"
+		end
 	end
 	player.Team = teamObjects[teamKey]
 	player.Neutral = false
@@ -111,6 +139,9 @@ end
 
 -- Rééquilibre les équipes entre deux matchs (mélange aléatoire)
 function TeamManager.shuffle()
+	if fixedTeams or soloTeam then
+		return -- équipes du matchmaking conservées
+	end
 	local all = Players:GetPlayers()
 	for i = #all, 2, -1 do
 		local j = math.random(i)

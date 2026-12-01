@@ -17,6 +17,7 @@ local TweenService = game:GetService("TweenService")
 local Modules = ReplicatedStorage:WaitForChild("Modules")
 local Remotes = require(Modules:WaitForChild("Remotes"))
 local StatsDefinitions = require(Modules:WaitForChild("StatsDefinitions"))
+local ModeDefinitions = require(Modules:WaitForChild("ModeDefinitions"))
 
 local player = Players.LocalPlayer
 local screenGui = script.Parent
@@ -467,7 +468,7 @@ end
 
 local function canEditNow()
 	local state = matchState:GetAttribute("State")
-	return state ~= "Playing" and state ~= "Kickoff"
+	return state ~= "Playing" and state ~= "Kickoff" and state ~= "Overtime" and state ~= "Penalty"
 end
 
 function refreshAttributes()
@@ -612,7 +613,8 @@ local function refreshHistory()
 			TextColor3 = MUTED,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			Text = string.format(
-				"%d but(s) · %d passe(s) D. · %d arrêt(s) · %d tacle(s) · %s",
+				"%s · %d but(s) · %d passe(s) D. · %d arrêt(s) · %d tacle(s) · %s",
+				(entry.Mode and ModeDefinitions.get(entry.Mode)) and ModeDefinitions.get(entry.Mode).short or "MATCH",
 				entry.Goals or 0,
 				entry.Assists or 0,
 				entry.Saves or 0,
@@ -689,8 +691,12 @@ local function refreshFiche()
 		label.Text = typeof(values[key]) == "number" and formatNumber(values[key]) or tostring(values[key])
 	end
 	local goalsPerMatch = s.Matches > 0 and s.Goals / s.Matches or 0
+	local ranked = snapshot.Ranked or {}
 	extraLine.Text = string.format(
-		"Tirs : %s   •   Buts / match : %.2f   •   Contre son camp : %d",
+		"Cote classée : %d (record %d, %d matchs)   •   Tirs : %s   •   Buts / match : %.2f   •   CSC : %d",
+		ranked.MMR or 1000,
+		ranked.Peak or 1000,
+		ranked.Matches or 0,
 		formatNumber(s.Shots),
 		goalsPerMatch,
 		s.OwnGoals

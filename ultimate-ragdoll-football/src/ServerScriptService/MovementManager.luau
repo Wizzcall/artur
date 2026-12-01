@@ -16,7 +16,7 @@ local MovementManager = {}
 local TICK = 0.1
 local Security, PlayerAttributes
 local frozen = false
-local states = {} -- [player] = { stamina, wantsSprint, exhausted, lastSprintTime }
+local states = {} -- [player] = { stamina, wantsSprint, exhausted, lastSprintTime, locked }
 
 local function jumpPowerFor(player)
 	return Config.Movement.JumpPower * PlayerAttributes.scale(player, "Jump", 0.92, 1.1)
@@ -88,7 +88,7 @@ local function update()
 				state.currentSpeed = walkSpeed
 			end
 
-			local speed = frozen and 0 or state.currentSpeed
+			local speed = (frozen or state.locked) and 0 or state.currentSpeed
 			local expectedJump = frozen and 0 or jumpPower
 			if math.abs(humanoid.WalkSpeed - speed) > 0.05 or math.abs(humanoid.JumpPower - expectedJump) > 0.05 then
 				applyToHumanoid(humanoid, speed, jumpPower)
@@ -149,6 +149,14 @@ function MovementManager.setFrozen(value)
 			state.currentSpeed = Config.Movement.WalkSpeed
 			applyToHumanoid(humanoid, frozen and 0 or Config.Movement.WalkSpeed, jumpPowerFor(player))
 		end
+	end
+end
+
+-- Bloque un seul joueur (vitesse 0, saut conservé) : gardien et spectateurs pendant un penalty
+function MovementManager.setLocked(player, locked)
+	local state = states[player]
+	if state then
+		state.locked = locked
 	end
 end
 

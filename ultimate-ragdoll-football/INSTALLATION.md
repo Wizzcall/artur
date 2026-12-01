@@ -5,7 +5,7 @@ Ce dossier contient :
 | Élément | Rôle |
 |---|---|
 | `UltimateRagdollFootball.rbxlx` | **Le jeu complet**, prêt à ouvrir dans Roblox Studio |
-| `Scripts/` | Les 20 scripts rangés comme dans l'Explorer de Studio (méthode manuelle / secours) |
+| `Scripts/` | Les 26 scripts rangés comme dans l'Explorer de Studio (méthode manuelle / secours) |
 | `INSTALLATION.md` | Ce guide |
 
 ---
@@ -19,19 +19,21 @@ Ce dossier contient :
 5. L'espace 3D est vide : **c'est normal**. Le stade est construit automatiquement quand le jeu démarre.
 6. Vérifier que la fenêtre **Output** est visible : onglet **Affichage (View) → Output**.
 7. Cliquer sur **▶ Play** (`F5`).
-   - Dans *Output* doit apparaître : `[URF] Serveur prêt — Ultimate Ragdoll Football V3 (statistiques)`
+   - Dans *Output* doit apparaître : `[URF] Serveur prêt — Ultimate Ragdoll Football V4 — mode : Match rapide`
    - Le stade, le ballon et le tableau des scores apparaissent.
    - Un avertissement jaune `[DataManager] Sauvegarde désactivée` est **normal** tant que l'étape 10 n'est pas faite.
 8. Arrêter le test (bouton **Stop** ■), puis enregistrer **sur Roblox** :
    **Fichier → Publier sur Roblox sous…** (*File → Publish to Roblox As…*) → *Créer une nouvelle expérience*,
    nom : `Ultimate Ragdoll Football` → **Créer**.
-9. Indispensable avant d'inviter d'autres joueurs : ouvrir `ReplicatedStorage → Modules → Config`
-   et remplacer `MinPlayers = 1` par `MinPlayers = 2`, puis republier (`Alt + P`).
+9. **Paramètres du jeu → Places** (ou *Basic Info*) : régler **Max Players = 10** (5 contre 5 en Match rapide).
+   Le nombre minimum de joueurs est désormais automatique : 1 dans Studio, celui du mode sur les vrais serveurs.
 10. **Activer la sauvegarde (DataStore)** — uniquement possible une fois le jeu publié (étape 8) :
     **Accueil (Home) → Paramètres du jeu (Game Settings) → Sécurité (Security)** →
     activer **« Enable Studio Access to API Services »** → **Enregistrer**.
     Sans ça, le jeu fonctionne mais en **mode invité** : rien n'est sauvegardé (la fiche l'indique en orange).
     Sur les vrais serveurs Roblox (jeu publié), la sauvegarde marche toujours, quel que soit ce réglage.
+11. Le matchmaking entre serveurs (MemoryStore + téléportation) ne fonctionne **que dans le jeu publié** :
+    voir « Test du matchmaking réel » plus bas.
 
 > Si Studio affiche un avertissement en ouvrant le fichier, choisir *Ouvrir quand même* : le fichier ne contient que des scripts et aucun modèle externe.
 
@@ -47,6 +49,7 @@ Ce dossier contient :
 ReplicatedStorage
  └─ Modules (Folder)
      ├─ Config (ModuleScript)
+     ├─ ModeDefinitions (ModuleScript)
      ├─ Remotes (ModuleScript)
      └─ StatsDefinitions (ModuleScript)
 ServerScriptService
@@ -56,10 +59,14 @@ ServerScriptService
  ├─ DataManager (ModuleScript)
  ├─ FieldBuilder (ModuleScript)
  ├─ MatchManager (ModuleScript)
+ ├─ MatchmakingManager (ModuleScript)
+ ├─ ModeManager (ModuleScript)
  ├─ MovementManager (ModuleScript)
+ ├─ PenaltyRules (ModuleScript)
  ├─ PlayerAttributes (ModuleScript)
  ├─ PlayerStats (ModuleScript)
  ├─ RagdollManager (ModuleScript)
+ ├─ RankingManager (ModuleScript)
  ├─ SecurityManager (ModuleScript)
  └─ TeamManager (ModuleScript)
 StarterPlayer
@@ -70,12 +77,14 @@ StarterPlayer
 StarterGui
  ├─ MatchHUD (ScreenGui)
  │   └─ HUD (LocalScript)
+ ├─ PlayUI (ScreenGui)
+ │   └─ PlayMenu (LocalScript)
  └─ StatisticsUI (ScreenGui)
      └─ StatsPanel (LocalScript)
 ```
 
 3. Pour chaque script : double-clic → tout sélectionner (`Ctrl + A`) → coller le contenu du fichier `.lua` correspondant.
-4. Sélectionner **MatchHUD** puis **StatisticsUI** (ScreenGui) → fenêtre *Properties* : `ResetOnSpawn` = **décoché**, `IgnoreGuiInset` = **coché** (et `DisplayOrder` = 5 pour StatisticsUI).
+4. Sélectionner **MatchHUD**, **PlayUI** puis **StatisticsUI** (ScreenGui) → fenêtre *Properties* : `ResetOnSpawn` = **décoché**, `IgnoreGuiInset` = **coché** (`DisplayOrder` = 5 pour StatisticsUI, 6 pour PlayUI).
 5. Sélectionner **Lighting** → `Technology` = **Future**.
 6. Sélectionner **StarterPlayer** → `EnableMouseLockOption` = **décoché**.
 7. Lancer **▶ Play**.
@@ -100,6 +109,8 @@ Les erreurs les plus fréquentes en méthode manuelle :
 | **Célébration** (hors temps de jeu) | **C** (4 au choix, appuyer pour changer) | Croix haut | FÊTE |
 | Tête / reprise de volée | automatique : tirer quand le ballon est en l'air | | |
 | **Profil / stats / attributs** | **P** ou bouton PROFIL | Select | bouton PROFIL |
+| **Menu JOUER (modes, matchmaking)** | **J** ou bouton JOUER | Croix gauche | bouton JOUER |
+| Ballon devant soi (Entraînement / Free Play) | T | Croix droite | BALLON |
 | Masquer l'aide des touches | H | | |
 
 ---
@@ -147,6 +158,33 @@ Les erreurs les plus fréquentes en méthode manuelle :
 
 Dans Studio, un match à une seule équipe compte (pour pouvoir tester seul).
 **Sur les serveurs publiés, un match ne compte que s'il y a au moins un joueur dans chaque équipe** (anti-farm).
+
+### Test des modes de jeu dans Studio (étape 4)
+Dans Studio, la téléportation n'existe pas : **cliquer un mode dans le menu JOUER le lance directement**
+sur le serveur de test (le terrain est reconstruit à la bonne taille, tout le monde réapparaît).
+Les conditions d'accès (niveau, cote) sont ignorées dans Studio pour pouvoir tout tester.
+
+| # | Mode (menu J) | Résultat attendu |
+|---|---|---|
+| 1 | — (au lancement) | HUD : « MATCH RAPIDE · ÉCHAUFFEMENT », grand terrain |
+| 2 | 1 contre 1 | Bannière « 1 CONTRE 1 », petit terrain, chrono 3:00 |
+| 3 | 4 contre 4 | Terrain moyen, chrono 4:00 |
+| 4 | Classé, laisser finir le temps à 0-0 (`Duration` du mode à 30 dans `ModeDefinitions` pour aller vite) | « PROLONGATION · BUT EN OR » 2:00 ; marquer → fin immédiate ; message « COTE CLASSÉE : 10xx (+xx) · placement » |
+| 5 | Pro League à égalité après prolongation | Séance de tirs au but en 3 tirs |
+| 6 | Tirs au but | Ballon sur le point de penalty, compte à rebours, 8 s pour tirer, « BUT ! / RATÉ / ARRÊT » ; score « TIRS AU BUT · x - y » |
+| 7 | Entraînement | « ENTRAÎNEMENT · T = ballon », chrono « LIBRE », T ramène le ballon, un but relance le ballon au centre, aucune stat |
+| 8 | Free Play | Idem, plusieurs joueurs, T limité à toutes les 4 s |
+| 9 | Fiche (P) → Historique | Chaque match affiche son mode (1V1, CLASSÉ, PENALTY...) |
+| 10 | Multijoueur 2 joueurs, Tirs au but | Le gardien ne peut pas avancer mais peut plonger (Q) ; seul le tireur peut frapper |
+
+### Test du matchmaking réel (jeu publié, 2 comptes)
+1. Publier, activer *Enable Studio Access to API Services* (nécessaire aussi pour MemoryStore).
+2. Ouvrir le jeu depuis le site Roblox sur **2 comptes** (ou 2 appareils).
+3. Les deux : J → **1 contre 1** → barre « RECHERCHE · 1 contre 1 · 0:0x ».
+4. En moins de ~10 s : « Match trouvé ! » → téléportation vers le même serveur de match, une équipe chacun.
+5. Fin du match → « Retour au lobby dans 12 s » → retour sur un serveur public.
+6. **Entraînement** : téléportation immédiate vers un terrain privé. **LOBBY** (sous JOUER) ramène au Match rapide.
+7. **Free Play** : le 2ᵉ compte qui choisit Free Play rejoint le même terrain que le 1ᵉʳ.
 
 **En cas de problème : copier les lignes rouges de la fenêtre Output et me les envoyer.**
 

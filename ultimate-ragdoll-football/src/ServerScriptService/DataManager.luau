@@ -60,6 +60,14 @@ local TEMPLATE = {
 		ManOfTheMatch = 0,
 	},
 	History = {},
+	Ranked = {
+		MMR = 1000,
+		Peak = 1000,
+		Matches = 0,
+		Wins = 0,
+		Losses = 0,
+		Draws = 0,
+	},
 	FirstJoin = 0,
 	LastJoin = 0,
 }
@@ -124,6 +132,7 @@ local function buildSnapshot(profile)
 		TotalXP = d.TotalXP,
 		Stats = table.clone(d.Stats),
 		History = deepCopy(d.History),
+		Ranked = table.clone(d.Ranked),
 	}
 end
 
@@ -304,6 +313,7 @@ local function releasePlayer(player)
 		end
 	end
 	saveData(player, profile, true)
+	profile.closed = true
 	profiles[player] = nil
 	pendingSync[player] = nil
 	lastBuildChange[player] = nil
@@ -324,7 +334,7 @@ local function onSaveBuild(player, attributes, buildName)
 	end
 	local matchState = ReplicatedStorage:FindFirstChild("MatchState")
 	local state = matchState and matchState:GetAttribute("State")
-	if state == "Playing" or state == "Kickoff" then
+	if state == "Playing" or state == "Kickoff" or state == "Overtime" or state == "Penalty" then
 		return reply(false, "Modifiable uniquement hors match (échauffement, but, fin de match)")
 	end
 	if os.clock() - (lastBuildChange[player] or 0) < Config.Progression.BuildChangeCooldown then
@@ -437,7 +447,8 @@ end
 -- Modifie le profil : mutator(data). Renvoie false si le profil n'est pas chargé.
 function DataManager.update(player, mutator)
 	local profile = profiles[player]
-	if not profile or not profile.loaded or profile.releasing then
+	-- Autorisé pendant le départ (callbacks onBeforeRelease), interdit après la sauvegarde finale
+	if not profile or not profile.loaded or profile.closed then
 		return false
 	end
 	mutator(profile.data)
