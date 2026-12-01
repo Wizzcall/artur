@@ -10,6 +10,7 @@
 	  - Serveurs de matchmaking : les joueurs arrivent pour jouer → entrée automatique.
 	  - Réapparition automatique après une mort (chute hors du stade...).
 	  - Paramètres du joueur (SaveSettings) revalidés et sauvegardés dans le profil.
+	  - Tutoriel : marqué terminé une seule fois ; la récompense n'est donnée que s'il n'a pas été passé.
 ]]
 
 local Players = game:GetService("Players")
@@ -111,6 +112,25 @@ function MenuManager.init(dependencies)
 		end
 	end)
 	deps.Remotes.SaveSettings.OnServerEvent:Connect(onSaveSettings)
+
+	deps.Remotes.CompleteTutorial.OnServerEvent:Connect(function(player, skipped)
+		if not deps.Security.allow(player, "CompleteTutorial", 0.2, 1) or typeof(skipped) ~= "boolean" then
+			return
+		end
+		local rewarded = false
+		deps.DataManager.update(player, function(data)
+			if not data.TutorialDone then
+				data.TutorialDone = true
+				if not skipped then
+					data.Credits = (data.Credits or 0) + Config.Tutorial.RewardCredits
+					rewarded = true
+				end
+			end
+		end)
+		if rewarded then
+			deps.Remotes.MatchNotify:FireClient(player, "TutorialReward", { credits = Config.Tutorial.RewardCredits })
+		end
+	end)
 end
 
 -- À appeler quand le stade est prêt : fait apparaître les joueurs (menu ou terrain)

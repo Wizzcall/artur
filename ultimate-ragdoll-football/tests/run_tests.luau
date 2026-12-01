@@ -1,0 +1,589 @@
+--[[
+	Tests automatisés de la logique du jeu (hors Roblox Studio).
+	Lancement depuis le dossier ultimate-ragdoll-football :
+	    cargo run --release --manifest-path tools/luau-test-runner/Cargo.toml -- tests/run_tests.luau
+
+	Les modules testés sont les VRAIS fichiers de src/ : seules les classes Roblox qu'ils utilisent
+	(Color3, Vector3, Enum, Random...) sont simulées ici.
+	Ce qui est couvert : validation des attributs, tenues, paramètres ; courbe d'XP et niveaux ;
+	rangs, saisons et passage de saison ; récompenses de niveau ; boutique et sélection du jour ;
+	cohérence modes / stades / météos / tailles de terrain.
+	Ce qui ne l'est pas (nécessite Studio) : physique, ragdoll, interface, DataStore, réseau.
+]]
+
+local G = getfenv(0)
+
+---------------------------------------------------------------- Simulations Roblox
+
+local Color3 = {}
+Color3.__index = Color3
+function Color3.new(r, g, b)
+	return setmetatable({ R = r or 0, G = g or 0, B = b or 0 }, Color3)
+end
+function Color3.fromRGB(r, g, b)
+	return Color3.new(r / 255, g / 255, b / 255)
+end
+function Color3:Lerp(other, t)
+	return Color3.new(self.R + (other.R - self.R) * t, self.G + (other.G - self.G) * t, self.B + (other.B - self.B) * t)
+end
+
+local Vector3 = {}
+Vector3.__index = Vector3
+function Vector3.new(x, y, z)
+	return setmetatable({ X = x or 0, Y = y or 0, Z = z or 0 }, Vector3)
+end
+Vector3.__add = function(a, b)
+	return Vector3.new(a.X + b.X, a.Y + b.Y, a.Z + b.Z)
+end
+Vector3.__sub = function(a, b)
+	return Vector3.new(a.X - b.X, a.Y - b.Y, a.Z - b.Z)
+end
+Vector3.__mul = function(a, b)
+	if type(a) == "number" then
+		a, b = b, a
+	end
+	return Vector3.new(a.X * b, a.Y * b, a.Z * b)
+end
+Vector3.zero = Vector3.new(0, 0, 0)
+Vector3.one = Vector3.new(1, 1, 1)
+Vector3.xAxis = Vector3.new(1, 0, 0)
+Vector3.yAxis = Vector3.new(0, 1, 0)
+
+local function opaque(kind)
+	return {
+		new = function(...)
+			return { __kind = kind, args = { ... } }
+		end,
+	}
+end
+
+local RandomMock = {}
+RandomMock.__index = RandomMock
+function RandomMock.new(seed)
+	return setmetatable({ state = (seed or os.time()) % 2147483647 + 1 }, RandomMock)
+end
+function RandomMock:_next()
+	self.state = (self.state * 48271) % 2147483647
+	return self.state / 2147483647
+end
+function RandomMock:NextNumber(min, max)
+	min, max = min or 0, max or 1
+	return min + (max - min) * self:_next()
+end
+function RandomMock:NextInteger(a, b)
+	return a + math.floor(self:_next() * (b - a + 1))
+end
+
+local EnumMock = setmetatable({}, {
+	__index = function(_, enumName)
+		return setmetatable({}, {
+			__index = function(_, item)
+				return enumName .. "." .. item
+			end,
+		})
+	end,
+})
+
+local fakeTime = nil
+local osProxy = setmetatable({
+	time = function()
+		return fakeTime or os.time()
+	end,
+}, { __index = os })
+
+local modulePaths = {}
+for _, name in {
+	"Config",
+	"Remotes",
+	"StatsDefinitions",
+	"ProgressionDefinitions",
+	"CustomizationDefinitions",
+	"ModeDefinitions",
+	"StadiumDefinitions",
+} do
+	modulePaths[name] = "src/ReplicatedStorage/Modules/" .. name .. ".luau"
+end
+
+local cache = {}
+local requireModule
+local ReplicatedStorageMock = {
+	Modules = setmetatable({}, {
+		__index = function(_, name)
+			return { __modulePath = modulePaths[name] or error("module inconnu : " .. tostring(name)) }
+		end,
+	}),
+}
+local gameMock = {
+	GetService = function(_, name)
+		if name == "ReplicatedStorage" then
+			return ReplicatedStorageMock
+		elseif name == "RunService" then
+			return {
+				IsServer = function()
+					return true
+				end,
+				IsStudio = function()
+					return false
+				end,
+				IsClient = function()
+					return false
+				end,
+			}
+		end
+		return setmetatable({}, {
+			__index = function()
+				return function() end
+			end,
+		})
+	end,
+}
+
+local globalsForModules = {
+	Color3 = Color3,
+	Vector3 = Vector3,
+	Vector2 = opaque("Vector2"),
+	ColorSequence = opaque("ColorSequence"),
+	ColorSequenceKeypoint = opaque("ColorSequenceKeypoint"),
+	NumberSequence = opaque("NumberSequence"),
+	NumberSequenceKeypoint = opaque("NumberSequenceKeypoint"),
+	NumberRange = opaque("NumberRange"),
+	PhysicalProperties = opaque("PhysicalProperties"),
+	BrickColor = opaque("BrickColor"),
+	Random = RandomMock,
+	Enum = EnumMock,
+	game = gameMock,
+	os = osProxy,
+}
+
+function requireModule(ref)
+	local path = ref.__modulePath
+	if cache[path] == nil then
+		local env = setmetatable({ script = { Parent = ReplicatedStorageMock.Modules }, require = requireModule }, {
+			__index = function(_, key)
+				local value = globalsForModules[key]
+				if value ~= nil then
+					return value
+				end
+				return G[key]
+			end,
+		})
+		cache[path] = __load(__readfile(path), path, env)()
+	end
+	return cache[path]
+end
+
+local function load(name)
+	return requireModule({ __modulePath = modulePaths[name] or name })
+end
+
+---------------------------------------------------------------- Mini framework
+
+local passed, failed = 0, 0
+local currentGroup = ""
+
+local function group(name)
+	currentGroup = name
+	print("\n== " .. name)
+end
+
+local function test(name, fn)
+	local ok, err = pcall(fn)
+	if ok then
+		passed += 1
+		print("  ✓ " .. name)
+	else
+		failed += 1
+		print("  ✗ " .. name .. "\n      → " .. tostring(err))
+	end
+end
+
+local function expect(condition, message)
+	if not condition then
+		error(message or "condition fausse", 2)
+	end
+end
+
+local function eq(actual, expected, message)
+	if actual ~= expected then
+		error(string.format("%s : attendu %s, obtenu %s", message or "valeur", tostring(expected), tostring(actual)), 2)
+	end
+end
+
+local function count(t)
+	local n = 0
+	for _ in t do
+		n += 1
+	end
+	return n
+end
+
+---------------------------------------------------------------- Chargement
+
+local Config, Stats, Progression, Custom, Modes, Stadiums, Remotes
+
+group("Chargement des modules")
+test("Config", function()
+	Config = load("Config")
+	expect(Config.Field.Length > 0)
+end)
+test("StatsDefinitions", function()
+	Stats = load("StatsDefinitions")
+end)
+test("ProgressionDefinitions", function()
+	Progression = load("ProgressionDefinitions")
+end)
+test("CustomizationDefinitions", function()
+	Custom = load("CustomizationDefinitions")
+end)
+test("ModeDefinitions", function()
+	Modes = load("ModeDefinitions")
+end)
+test("StadiumDefinitions", function()
+	Stadiums = load("StadiumDefinitions")
+end)
+test("Remotes (côté serveur : création des RemoteEvents simulée)", function()
+	-- Remotes crée des instances : on vérifie seulement la liste des noms dans le source
+	local source = __readfile(modulePaths.Remotes)
+	for _, name in { "KickBall", "SetSprint", "BodyAction", "MatchNotify", "ProfileSync", "SaveBuild", "QueueJoin", "EquipItem", "BuyItem", "DebugEnvironment" } do
+		expect(string.find(source, '"' .. name .. '"', 1, true), "RemoteEvent manquant : " .. name)
+	end
+	Remotes = true
+end)
+
+if not (Config and Stats and Progression and Custom and Modes and Stadiums) then
+	print("\nArrêt : un module n'a pas pu être chargé.")
+	return
+end
+
+---------------------------------------------------------------- Attributs
+
+group("Attributs (StatsDefinitions)")
+test("chaque profil type totalise le budget et respecte les bornes", function()
+	for _, preset in Stats.Presets do
+		eq(Stats.total(preset.values), Stats.Budget, preset.name .. " total")
+		for id, value in preset.values do
+			expect(value >= Stats.MinValue and value <= Stats.MaxValue, preset.name .. "." .. id .. " hors bornes")
+		end
+		local ok = Stats.validate(preset.values)
+		expect(ok, preset.name .. " refusé par validate")
+	end
+end)
+test("validate refuse un budget dépassé", function()
+	local attrs = Stats.defaultAttributes()
+	attrs.Speed = 71
+	expect(not Stats.validate(attrs))
+end)
+test("validate refuse un attribut manquant, inconnu, décimal, hors bornes, NaN", function()
+	local base = Stats.defaultAttributes()
+	local missing = table.clone(base)
+	missing.Speed = nil
+	expect(not Stats.validate(missing), "manquant")
+	local unknown = table.clone(base)
+	unknown.Hack = 70
+	expect(not Stats.validate(unknown), "inconnu")
+	local decimal = table.clone(base)
+	decimal.Speed = 69.5
+	expect(not Stats.validate(decimal), "décimal")
+	local low = table.clone(base)
+	low.Speed = 39
+	low.Power = 101
+	expect(not Stats.validate(low), "hors bornes")
+	local nan = table.clone(base)
+	nan.Speed = 0 / 0
+	expect(not Stats.validate(nan), "NaN")
+	expect(not Stats.validate("texte"), "pas une table")
+end)
+test("scale : 40 → bas, 99 → haut", function()
+	local attrs = Stats.defaultAttributes()
+	attrs.Speed = 40
+	eq(Stats.scale(attrs, "Speed", 0.9, 1.1), 0.9, "à 40")
+	attrs.Speed = 99
+	expect(math.abs(Stats.scale(attrs, "Speed", 0.9, 1.1) - 1.1) < 1e-9, "à 99")
+end)
+
+---------------------------------------------------------------- Niveaux
+
+group("Niveaux et XP")
+test("xpToNext croissant et infini au niveau 100", function()
+	for level = 1, 98 do
+		expect(Stats.xpToNext(level + 1) >= Stats.xpToNext(level), "niveau " .. level)
+	end
+	eq(Stats.xpToNext(100), math.huge, "niveau 100")
+end)
+test("levelFromTotalXP est cohérent avec la courbe", function()
+	local total = 0
+	for level = 1, 99 do
+		eq(Stats.levelFromTotalXP(total), level, "début du niveau " .. level)
+		total += Stats.xpToNext(level)
+	end
+	eq(Stats.levelFromTotalXP(total), 100, "niveau 100")
+	eq(Stats.levelFromTotalXP(total * 10), 100, "plafond")
+end)
+test("le niveau 10 s'atteint en moins de 20 matchs moyens (accroche)", function()
+	local total = 0
+	for level = 1, 9 do
+		total += Stats.xpToNext(level)
+	end
+	expect(total / 110 < 20, "XP pour le niveau 10 : " .. total)
+end)
+
+---------------------------------------------------------------- Rangs et saisons
+
+group("Rangs et saisons (ProgressionDefinitions)")
+test("seuils de rang strictement croissants", function()
+	for i = 2, #Progression.Ranks do
+		expect(Progression.Ranks[i].minMMR > Progression.Ranks[i - 1].minMMR, Progression.Ranks[i].name)
+	end
+end)
+test("frontières de rang", function()
+	eq(Progression.getRank(1000, 10).name, "Argent II", "1000")
+	eq(Progression.getRank(999, 10).name, "Argent III", "999")
+	eq(Progression.getRank(1400, 10).name, "Platine II", "1400 (Pro League)")
+	eq(Progression.getRank(5000, 10).name, "Légende", "5000")
+	eq(Progression.getRank(1500, 9).name, "Non classé", "placement non terminé")
+	eq(Progression.getNextRank(Progression.getRank(1850, 10)), nil, "pas de rang au-dessus de Légende")
+end)
+test("saison 1 = 1er décembre 2026 00:00 UTC, puis toutes les 8 semaines", function()
+	eq(Progression.SeasonEpoch, 1796083200, "époque")
+	eq(Progression.getSeason(Progression.SeasonEpoch), 1, "début")
+	eq(Progression.getSeason(Progression.SeasonEpoch + 56 * 86400 - 1), 1, "dernière seconde")
+	eq(Progression.getSeason(Progression.SeasonEpoch + 56 * 86400), 2, "saison 2")
+	eq(Progression.getSeason(0), 1, "avant l'époque")
+end)
+test("titre saisonnier décrit", function()
+	eq(Progression.describe("Titles", "S3_Or"), "Or · Saison 3", "titre")
+	expect(Progression.isValidItem("Titles", "S1_Légende"))
+	expect(not Progression.isValidItem("Titles", "HackTitle"))
+end)
+
+---------------------------------------------------------------- Récompenses
+
+group("Récompenses de niveau")
+local function freshProfile()
+	return {
+		Level = 1,
+		RewardedLevel = 1,
+		Credits = 0,
+		Inventory = { Titles = { Debutant = true }, Trails = { Classic = true }, Nameplates = { White = true }, Celebrations = { Glissade = true } },
+	}
+end
+test("tous les objets des paliers existent dans le catalogue", function()
+	for _, level in Progression.getMilestoneLevels() do
+		for _, item in Progression.getLevelReward(level).items do
+			expect(Progression.Catalog[item[1]][item[2]], string.format("N%d : %s/%s", level, item[1], item[2]))
+		end
+	end
+end)
+test("niveau 1 → 100 : 7 950 crédits et tous les objets, une seule fois", function()
+	local data = freshProfile()
+	data.Level = 100
+	local granted = Progression.grantLevelRewards(data)
+	eq(data.Credits, 7950, "crédits")
+	eq(data.RewardedLevel, 100, "RewardedLevel")
+	expect(#granted >= 25, "objets donnés : " .. #granted)
+	-- Idempotent : rien de plus au 2e appel
+	local again = Progression.grantLevelRewards(data)
+	eq(#again, 0, "2e appel")
+	eq(data.Credits, 7950, "crédits après 2e appel")
+end)
+test("célébrations débloquées aux bons niveaux", function()
+	local data = freshProfile()
+	data.Level = 17
+	Progression.grantLevelRewards(data)
+	expect(Progression.owns(data, "Celebrations", "Salto"), "Salto au N5")
+	expect(not Progression.owns(data, "Celebrations", "Plongeon"), "Plongeon pas avant N18")
+end)
+
+---------------------------------------------------------------- Passage de saison
+
+group("Passage de saison (RankingManager.ensureSeason)")
+local RankingManager = requireModule({ __modulePath = "src/ServerScriptService/RankingManager.luau" })
+test("premier rattachement : aucune archive", function()
+	fakeTime = Progression.SeasonEpoch + 3600
+	local data = freshProfile()
+	data.Ranked = { MMR = 1000, Matches = 0, Season = 0 }
+	eq(RankingManager.ensureSeason(data), nil, "récompense")
+	eq(data.Ranked.Season, 1, "saison")
+	eq(#data.SeasonHistory, 0, "historique")
+end)
+test("nouvelle saison : archive, réinitialisation douce, titre + crédits", function()
+	fakeTime = Progression.SeasonEpoch + 3600
+	local data = freshProfile()
+	data.Ranked = { MMR = 1400, Peak = 1460, Matches = 25, Wins = 15, Losses = 8, Draws = 2, Season = 1 }
+	fakeTime = Progression.SeasonEpoch + 57 * 86400 -- saison 2
+	local reward = RankingManager.ensureSeason(data)
+	expect(reward, "récompense attendue")
+	eq(reward.rankName, "Platine I", "rang du pic 1460")
+	eq(data.Ranked.MMR, 1200, "1400 → 1200")
+	eq(data.Ranked.Matches, 0, "placement à refaire")
+	eq(data.Ranked.Season, 2, "saison")
+	eq(#data.SeasonHistory, 1, "archive")
+	eq(data.Credits, Progression.SeasonCredits.Platine, "crédits")
+	expect(Progression.owns(data, "Titles", "S1_Platine"), "titre saisonnier")
+	eq(RankingManager.ensureSeason(data), nil, "idempotent")
+end)
+test("joueur non placé : archive sans récompense", function()
+	fakeTime = Progression.SeasonEpoch + 57 * 86400
+	local data = freshProfile()
+	data.Ranked = { MMR = 1100, Peak = 1100, Matches = 4, Season = 1 }
+	eq(RankingManager.ensureSeason(data), nil, "pas de récompense")
+	eq(#data.SeasonHistory, 1, "archive quand même")
+	eq(data.Credits, 0, "crédits")
+	fakeTime = nil
+end)
+
+---------------------------------------------------------------- Personnalisation
+
+group("Personnalisation et boutique (CustomizationDefinitions)")
+local function freeOnly(category, itemId)
+	return Custom.isFree(category, itemId)
+end
+test("chaque catégorie a au moins un objet gratuit (sauf accessoires)", function()
+	for _, category in Custom.Categories do
+		if category.id ~= "Accessories" then
+			local hasFree = false
+			for _, item in Custom.Items[category.id] do
+				hasFree = hasFree or item.price == 0
+			end
+			expect(hasFree, category.name)
+		end
+	end
+end)
+test("la tenue par défaut est valide pour un nouveau joueur", function()
+	local ok, err = Custom.validateAppearance(Custom.DefaultAppearance, freeOnly)
+	expect(ok, tostring(err))
+end)
+test("validateAppearance refuse objet non possédé, 4 accessoires, numéro invalide, objet inconnu", function()
+	local a = table.clone(Custom.DefaultAppearance)
+	a.Pattern = "Stripes"
+	expect(not Custom.validateAppearance(a, freeOnly), "non possédé")
+	local b = table.clone(Custom.DefaultAppearance)
+	b.Accessories = { "Headband", "Captain", "Gloves", "Glasses" }
+	expect(not Custom.validateAppearance(b, function()
+		return true
+	end), "4 accessoires")
+	for _, number in { 0, 100, 7.5, 0 / 0, "10" } do
+		local c = table.clone(Custom.DefaultAppearance)
+		c.Number = number
+		expect(not Custom.validateAppearance(c, freeOnly), "numéro " .. tostring(number))
+	end
+	local d = table.clone(Custom.DefaultAppearance)
+	d.Shoes = "Diamond"
+	expect(not Custom.validateAppearance(d, function()
+		return true
+	end), "inconnu")
+end)
+test("accessoires en double dédoublonnés", function()
+	local a = table.clone(Custom.DefaultAppearance)
+	a.Accessories = { "Headband", "Headband" }
+	local ok, clean = Custom.validateAppearance(a, function()
+		return true
+	end)
+	expect(ok)
+	eq(#clean.Accessories, 1, "accessoires")
+end)
+test("sélection du jour : 4 objets distincts, identique pour un même jour, change le lendemain", function()
+	local day = 20000 * 86400
+	local first = Custom.getFeatured(day + 10)
+	local second = Custom.getFeatured(day + 80000)
+	eq(#first, 4, "taille")
+	local seen = {}
+	for index, entry in first do
+		local key = entry.category .. "/" .. entry.itemId
+		expect(not seen[key], "doublon " .. key)
+		seen[key] = true
+		eq(second[index].itemId, entry.itemId, "même jour")
+	end
+	local differs = false
+	for offset = 1, 5 do
+		local other = Custom.getFeatured(day + offset * 86400)
+		for index, entry in other do
+			differs = differs or entry.itemId ~= first[index].itemId
+		end
+	end
+	expect(differs, "la sélection doit changer d'un jour à l'autre")
+end)
+test("prix : remise de 25 % sur la sélection du jour uniquement", function()
+	local now = 20000 * 86400
+	local featured = Custom.getFeatured(now)
+	local entry = featured[1]
+	local item = Custom.getItem(entry.category, entry.itemId)
+	local price, discounted = Custom.getPrice(entry.category, entry.itemId, now)
+	expect(discounted, "remisé")
+	eq(price, math.floor(item.price * 0.75), "prix remisé")
+	eq(Custom.getPrice("Shoes", "Black", now), 0, "objet gratuit")
+	eq(Custom.getPrice("Shoes", "Inexistant", now), nil, "objet inconnu")
+end)
+test("paramètres : bornes appliquées, valeurs manquantes refusées", function()
+	local settings = table.clone(Custom.DefaultSettings)
+	settings.FieldOfView = 500
+	settings.SfxVolume = -3
+	local ok, clean = Custom.validateSettings(settings)
+	expect(ok)
+	eq(clean.FieldOfView, 90, "FOV borné")
+	eq(clean.SfxVolume, 0, "volume borné")
+	local missing = table.clone(Custom.DefaultSettings)
+	missing.ShowHelp = nil
+	expect(not Custom.validateSettings(missing), "manquant")
+end)
+
+---------------------------------------------------------------- Modes, stades, terrains
+
+group("Modes, stades et terrains")
+test("chaque mode a des stades existants, une taille de terrain valide et un minimum de joueurs", function()
+	for _, id in Modes.Order do
+		local mode = Modes.get(id)
+		expect(mode, "mode " .. id)
+		expect(Modes.FieldSizes[mode.field], id .. " : terrain " .. tostring(mode.field))
+		expect(mode.stadiums and #mode.stadiums > 0, id .. " : aucun stade")
+		for _, stadiumId in mode.stadiums do
+			expect(Stadiums.get(stadiumId), id .. " : stade inconnu " .. stadiumId)
+		end
+		expect(mode.minPlayers >= 1, id .. " : minPlayers")
+	end
+end)
+test("conditions d'accès Pro League", function()
+	local pro = Modes.get("ProLeague")
+	expect(not Modes.checkRequirements(pro, { Level = 30, MMR = 1200 }), "cote trop basse")
+	expect(not Modes.checkRequirements(pro, { Level = 10, MMR = 1500 }), "niveau trop bas")
+	expect(Modes.checkRequirements(pro, { Level = 20, MMR = 1400 }), "pile au seuil")
+end)
+test("les surfaces de réparation tiennent dans le plus petit terrain", function()
+	local f = Config.Field
+	for name, size in Modes.FieldSizes do
+		expect(f.PenaltyAreaWidth / 2 < size.Width / 2, name .. " : largeur surface")
+		expect(f.PenaltyAreaDepth < size.Length / 2 - f.CenterCircleRadius, name .. " : profondeur surface")
+		expect(f.GoalWidth < f.GoalAreaWidth, name .. " : but plus large que la surface de but")
+	end
+end)
+test("chaque stade : météos existantes, heure définie, tirage valide", function()
+	for _, id in Stadiums.Order do
+		local stadium = Stadiums.get(id)
+		expect(stadium.clock or stadium.dynamic, id .. " : heure")
+		for weatherId in stadium.weather do
+			expect(Stadiums.Weathers[weatherId], id .. " : météo " .. weatherId)
+		end
+		local rng = RandomMock.new(1)
+		for _ = 1, 200 do
+			local weatherId = Stadiums.rollWeather(stadium, rng)
+			expect(stadium.weather[weatherId], id .. " : météo tirée non autorisée " .. weatherId)
+		end
+	end
+end)
+test("projecteurs : allumés la nuit et sous la pluie, éteints en plein jour", function()
+	expect(Stadiums.lightsOn(21, "Clear"), "nuit")
+	expect(Stadiums.lightsOn(14, "Rain"), "pluie")
+	expect(not Stadiums.lightsOn(14, "Clear"), "jour")
+end)
+test("effet météo sur le ballon modéré (entre ×0,75 et ×1,3)", function()
+	for id, weather in Stadiums.Weathers do
+		expect(weather.drag >= 0.75 and weather.drag <= 1.3, id)
+	end
+end)
+
+---------------------------------------------------------------- Bilan
+
+print(string.format("\n%d test(s) réussi(s), %d échec(s)", passed, failed))
+if failed > 0 then
+	error("des tests ont échoué")
+end

@@ -5,7 +5,8 @@ Ce dossier contient :
 | Élément | Rôle |
 |---|---|
 | `UltimateRagdollFootball.rbxlx` | **Le jeu complet**, prêt à ouvrir dans Roblox Studio |
-| `Scripts/` | Les 45 scripts rangés comme dans l'Explorer de Studio (méthode manuelle / secours) |
+| `Scripts/` | Les 46 scripts rangés comme dans l'Explorer de Studio (méthode manuelle / secours) |
+| `Publication/` | Kit de mise en ligne : check-list, titres, descriptions FR/EN, icône 512 × 512, vignette, bande-annonce, plan YouTube |
 | `INSTALLATION.md` | Ce guide |
 
 ---
@@ -19,7 +20,7 @@ Ce dossier contient :
 5. L'espace 3D est vide : **c'est normal**. Le stade est construit automatiquement quand le jeu démarre.
 6. Vérifier que la fenêtre **Output** est visible : onglet **Affichage (View) → Output**.
 7. Cliquer sur **▶ Play** (`F5`).
-   - Dans *Output* doit apparaître : `[URF] Serveur prêt — Ultimate Ragdoll Football V7 — mode : Match rapide`
+   - Dans *Output* doit apparaître : `[URF] Serveur prêt — Ultimate Ragdoll Football V8 — mode : Match rapide`
    - Le **menu principal** s'affiche (caméra qui tourne autour du stade).
    - Cliquer **JOUER → ENTRER SUR LE TERRAIN** : tu apparais sur le terrain avec ta tenue.
    - **Tous les tests ci-dessous commencent par cette étape.**
@@ -106,13 +107,15 @@ StarterGui
  │   └─ SettingsPanel (LocalScript)
  ├─ ShopUI (ScreenGui)
  │   └─ ShopPanel (LocalScript)
- └─ StatisticsUI (ScreenGui)
-     └─ StatsPanel (LocalScript)
+ ├─ StatisticsUI (ScreenGui)
+ │   └─ StatsPanel (LocalScript)
+ └─ TutorialUI (ScreenGui)
+     └─ Tutorial (LocalScript)
 ```
 
 3. Pour chaque script : double-clic → tout sélectionner (`Ctrl + A`) → coller le contenu du fichier `.lua` correspondant.
 4. Sélectionner chaque ScreenGui → fenêtre *Properties* : `ResetOnSpawn` = **décoché**, `IgnoreGuiInset` = **coché**, et `DisplayOrder` :
-   MatchHUD 0 · MainMenu 4 · StatisticsUI 5 · PlayUI 6 · LeaderboardUI 7 · CharacterUI 8 · InventoryUI 8 · ShopUI 8 · SettingsUI 9.
+   MatchHUD 0 · TutorialUI 3 · MainMenu 4 · StatisticsUI 5 · PlayUI 6 · LeaderboardUI 7 · CharacterUI 8 · InventoryUI 8 · ShopUI 8 · SettingsUI 9.
 5. Sélectionner **Lighting** → `Technology` = **Future**.
 6. Sélectionner **StarterPlayer** → `EnableMouseLockOption` = **décoché**.
 7. Lancer **▶ Play**.
@@ -265,6 +268,15 @@ Dans Studio, le menu **JOUER** affiche deux boutons verts de test : **STADE SUIV
 
 Sons d'ambiance : renseigner `Config.Sounds.CrowdAmbience`, `CrowdCheer`, `CrowdOoh`, `Rain`, `Thunder`
 avec des sons **libres de droits** de la Creator Store (vides = pas de son, aucune erreur).
+
+### Test du tutoriel (finition)
+| # | Action | Résultat attendu |
+|---|---|---|
+| 1 | Nouveau profil (ou `Data.StoreName` changé en test), JOUER → ENTRER SUR LE TERRAIN | Carte « TUTORIEL 1/5 · SE DÉPLACER » sous le score |
+| 2 | Bouger 2 s, sprinter ~1 s, frapper le ballon, tacler (F), ouvrir le menu (M) | Chaque étape se valide toute seule, barre de progression |
+| 3 | Fin du tutoriel | « TUTORIEL TERMINÉ ! +150 crédits », crédits visibles sur la carte joueur |
+| 4 | Relancer | Le tutoriel ne revient plus ; PASSER le termine sans récompense |
+| 5 | Sur mobile / manette (émulateur Studio) | Les textes parlent des boutons TIR / TACLE ou des touches R2 / B |
 
 ### Activer les packs de crédits en Robux (optionnel)
 1. Publier le jeu → Création → ton expérience → **Monétisation → Developer Products** → créer 3 produits.

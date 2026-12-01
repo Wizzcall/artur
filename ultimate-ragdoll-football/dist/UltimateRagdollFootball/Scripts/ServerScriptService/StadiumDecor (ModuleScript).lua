@@ -286,7 +286,8 @@ local function windows(building, face, rng)
 	padding.Parent = gui
 	local columns = math.floor(building.Size.X * 4 / 20)
 	local rows = math.floor(building.Size.Y * 4 / 24)
-	for _ = 1, math.min(columns * rows, 120) do
+	-- Plafonné pour les mobiles : ~40 fenêtres par façade suffisent à l'effet "ville la nuit"
+	for _ = 1, math.min(columns * rows, 40) do
 		local lit = rng:NextNumber() < 0.45
 		local window = Instance.new("Frame")
 		window.BorderSizePixel = 0

@@ -6,6 +6,7 @@ Construit le dossier de livraison Roblox Studio à partir de src/ :
     UltimateRagdollFootball.rbxlx   → place complète à ouvrir dans Studio (Fichier > Ouvrir)
     Scripts/                        → tous les scripts, rangés comme dans l'Explorer de Studio
     INSTALLATION.md                 → guide pas à pas
+    Publication/                    → kit de publication (guide, icône, vignette)
   dist/UltimateRagdollFootball.zip
 
 Conventions (identiques à Rojo) :
@@ -189,6 +190,8 @@ def main():
     services = write_place(PACKAGE / "UltimateRagdollFootball.rbxlx")
     export_scripts(services, PACKAGE / "Scripts")
     shutil.copy(ROOT / "INSTALLATION.md", PACKAGE / "INSTALLATION.md")
+    # Kit de publication (guide + icône + vignette)
+    shutil.copytree(ROOT / "publication", PACKAGE / "Publication")
 
     zip_path = DIST / "UltimateRagdollFootball.zip"
     if zip_path.exists():

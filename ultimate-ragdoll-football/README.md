@@ -1,4 +1,4 @@
-# ULTIMATE RAGDOLL FOOTBALL — V7 (stades, ambiance, météo)
+# ULTIMATE RAGDOLL FOOTBALL — V8 (finition)
 
 Jeu de football multijoueur Roblox (Luau).
 - **Étape 1** : terrain, deux équipes, ballon physique, sprint/endurance, tir chargé, passe assistée,
@@ -20,6 +20,8 @@ Jeu de football multijoueur Roblox (Luau).
 - **Étape 7** : 5 stades (classique, professionnel, urbain, nocturne, international), public animé,
   écrans géants, projecteurs, éclairage dynamique, 6 météos avec effets visuels et léger effet sur le ballon,
   ambiance sonore, jeu de lumières sur les buts, réglage de qualité des effets.
+- **Finition** : tests automatisés de la logique (Luau réel), tutoriel des nouveaux joueurs, optimisations
+  mobile, corrections, kit de publication (icône, vignette, descriptions, bande-annonce, plan YouTube).
 
 > **Pour installer le jeu dans Studio : `dist/UltimateRagdollFootball.zip`** → voir `INSTALLATION.md`.
 > Le fichier `UltimateRagdollFootball.rbxlx` s'ouvre directement avec *Fichier → Ouvrir depuis un fichier*.
@@ -266,6 +268,25 @@ de la pelouse (12) et les pylônes des coins sont visuels. Allumés la nuit ou p
 max selon la qualité, animé en un seul appel `BulkMoveTo` à 15 images/s ; ola aléatoire ; joie de l'équipe qui marque.
 **Rotation** : en Match rapide, nouveau stade et nouvelle météo après chaque match.
 
+## 5 septies. Finition
+
+**Tests automatisés** (`tests/run_tests.luau`, 37 tests) : exécutés avec un vrai moteur Luau sur les VRAIS
+modules de `src/` (seules les classes Roblox sont simulées) : attributs, courbe d'XP, rangs, saisons et passage
+de saison, récompenses de niveau, tenues, paramètres, boutique et sélection du jour, cohérence modes / stades /
+météos / terrains. Vérifiés par mutation (un bug introduit volontairement fait bien échouer les tests).
+```
+cargo run --release --manifest-path tools/luau-test-runner/Cargo.toml -- tests/run_tests.luau
+```
+Hors de portée de ces tests (Studio nécessaire) : physique, ragdoll, interface, DataStore, réseau.
+
+**Tutoriel** : 5 étapes validées en observant le jeu (pas de bouton « suivant »), textes adaptés clavier /
+manette / tactile, +150 crédits une seule fois (pas si passé), uniquement pour les joueurs sans match joué.
+
+**Optimisations** : fenêtres des immeubles plafonnées (~1 300 éléments au lieu de ~3 800), caméra du menu
+protégée contre la reprise par les scripts de caméra Roblox.
+
+**Publication** : voir `publication/PUBLICATION.md`.
+
 ## 6. Sécurité (serveur autoritaire)
 - Ballon **toujours** possédé par le serveur (`SetNetworkOwner(nil)`) : un client ne peut pas le déplacer.
 - `KickBall` : limite de débit (token bucket), contrôle des types / NaN / infini, cooldown,
@@ -288,6 +309,7 @@ max selon la qualité, animé en un seul appel `BulkMoveTo` à 15 images/s ; ola
 - `EnterGame` / `LeaveGame` : équipe attribuée par le serveur, sortie impossible sur un serveur de matchmaking.
 - `SaveSettings` : types et bornes revalidés.
 - `DebugEnvironment` : ignoré par le serveur hors de Studio (`RunService:IsStudio()`).
+- `CompleteTutorial` : récompense accordée une seule fois par profil, jamais si le tutoriel est passé.
 - `SetSprint` : booléen uniquement ; l'endurance est calculée et décomptée côté serveur.
 - Buts, scores, chrono, buteur/passeur, stats : exclusivement serveur.
 - Données malformées répétées → expulsion (25 infractions). Les échecs de distance (lag) ne sont jamais sanctionnés.

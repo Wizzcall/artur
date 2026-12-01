@@ -1,25 +1,25 @@
 <roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4">
 	<Meta name="ExplicitAutoJoints">true</Meta>
-	<Item class="Workspace" referent="RBXEE258FFF8C0F4178B07FF141EC0426A8">
+	<Item class="Workspace" referent="RBX9430C2B5E832440EB902F4D1FAC1DD55">
 		<Properties>
 			<string name="Name">Workspace</string>
 		</Properties>
 	</Item>
-	<Item class="Lighting" referent="RBX2BE4C8006EAD40CEBE0F03D9829D27C0">
+	<Item class="Lighting" referent="RBXB4E4C254213F4623818C1D62ED876040">
 		<Properties>
 			<string name="Name">Lighting</string>
 			<token name="Technology">4</token>
 		</Properties>
 	</Item>
-	<Item class="ReplicatedStorage" referent="RBX530EE63A98EA41FC948D2042245485AE">
+	<Item class="ReplicatedStorage" referent="RBX1481D0FDE40F4728AD76D24288E44F0F">
 		<Properties>
 			<string name="Name">ReplicatedStorage</string>
 		</Properties>
-		<Item class="Folder" referent="RBXE8208F8B102E4BCC81C06A0FBA6EF5B6">
+		<Item class="Folder" referent="RBX6428A2FDF4824A7F88FE4118DD0A6D51">
 			<Properties>
 				<string name="Name">Modules</string>
 			</Properties>
-			<Item class="ModuleScript" referent="RBX0215A4091C40468B8E3CC8D2B6676341">
+			<Item class="ModuleScript" referent="RBX535BDD737D084B91B7EF718D70EAEC63">
 				<Properties>
 					<string name="Name">AppearanceBuilder</string>
 					<ProtectedString name="Source"><![CDATA[--[[
@@ -385,7 +385,7 @@ return AppearanceBuilder
 ]]></ProtectedString>
 				</Properties>
 			</Item>
-			<Item class="ModuleScript" referent="RBX55919943F08141AEB451FC8140A4EE25">
+			<Item class="ModuleScript" referent="RBXFE58F776AA5149BDAD48A5F94967E437">
 				<Properties>
 					<string name="Name">Config</string>
 					<ProtectedString name="Source"><![CDATA[--[[
@@ -655,6 +655,11 @@ Config.Shop = {
 	},
 }
 
+-- Tutoriel des nouveaux joueurs
+Config.Tutorial = {
+	RewardCredits = 150, -- donné une seule fois, si le tutoriel est terminé (pas s'il est passé)
+}
+
 -- Identifiants audio (rbxassetid://...) à renseigner avec des sons libres de droits
 -- de la Creator Store. Laisser vide = pas de son (aucune erreur).
 Config.Sounds = {
@@ -673,7 +678,7 @@ return Config
 ]]></ProtectedString>
 				</Properties>
 			</Item>
-			<Item class="ModuleScript" referent="RBX6FB367D48E5B42BA8E83FDC2A70083A1">
+			<Item class="ModuleScript" referent="RBXE2C34E54F6D2484687959C4C0B06EA04">
 				<Properties>
 					<string name="Name">CustomizationDefinitions</string>
 					<ProtectedString name="Source"><![CDATA[--[[
@@ -958,7 +963,7 @@ return CustomizationDefinitions
 ]]></ProtectedString>
 				</Properties>
 			</Item>
-			<Item class="ModuleScript" referent="RBXE72E452C8EC14497A04975F9A52C33AB">
+			<Item class="ModuleScript" referent="RBXCC69862220874159A8698063238AFAE8">
 				<Properties>
 					<string name="Name">ModeDefinitions</string>
 					<ProtectedString name="Source"><![CDATA[--[[
@@ -1175,7 +1180,7 @@ return ModeDefinitions
 ]]></ProtectedString>
 				</Properties>
 			</Item>
-			<Item class="ModuleScript" referent="RBX1AE33A3CF90A404ABD5C2DA10B052855">
+			<Item class="ModuleScript" referent="RBX715517CFD2334341B2E414DB0D53EAB2">
 				<Properties>
 					<string name="Name">ProgressionDefinitions</string>
 					<ProtectedString name="Source"><![CDATA[--[[
@@ -1464,7 +1469,7 @@ return ProgressionDefinitions
 ]]></ProtectedString>
 				</Properties>
 			</Item>
-			<Item class="ModuleScript" referent="RBXB55717F92FA748AD875775E7E02A40A4">
+			<Item class="ModuleScript" referent="RBX13C33766138C441BAB4C35608BD51CAD">
 				<Properties>
 					<string name="Name">Remotes</string>
 					<ProtectedString name="Source"><![CDATA[--[[
@@ -1498,6 +1503,7 @@ local NAMES = {
 	"BuyItem", -- client → serveur : (category: string, itemId: string)
 	"SaveSettings", -- client → serveur : (settings: table)
 	"DebugEnvironment", -- client → serveur : ("Stadium" | "Weather") — accepté UNIQUEMENT dans Studio
+	"CompleteTutorial", -- client → serveur : (skipped: boolean)
 }
 
 local Remotes = {}
@@ -1529,7 +1535,7 @@ return Remotes
 ]]></ProtectedString>
 				</Properties>
 			</Item>
-			<Item class="ModuleScript" referent="RBXD7C414DF394B49C5B7393BE7C1360DAE">
+			<Item class="ModuleScript" referent="RBXC69EB093ECC14B4B9A9ABF5FEFF6CCC7">
 				<Properties>
 					<string name="Name">StadiumDefinitions</string>
 					<ProtectedString name="Source"><![CDATA[--[[
@@ -1671,7 +1677,7 @@ return StadiumDefinitions
 ]]></ProtectedString>
 				</Properties>
 			</Item>
-			<Item class="ModuleScript" referent="RBX756D7D740B3A479B970E0D339705C4D7">
+			<Item class="ModuleScript" referent="RBX07EC71DC39C6473FADBD45DFBE8E8364">
 				<Properties>
 					<string name="Name">StatsDefinitions</string>
 					<ProtectedString name="Source"><![CDATA[--[[
@@ -1904,7 +1910,7 @@ return StatsDefinitions
 ]]></ProtectedString>
 				</Properties>
 			</Item>
-			<Item class="ModuleScript" referent="RBX890E66CC4E9B4DB8BFFC6C893022E29A">
+			<Item class="ModuleScript" referent="RBX2F03179D26FD485FBE9C5C0FF7553C91">
 				<Properties>
 					<string name="Name">UIKit</string>
 					<ProtectedString name="Source"><![CDATA[--[[
@@ -2137,11 +2143,11 @@ return UIKit
 			</Item>
 		</Item>
 	</Item>
-	<Item class="ServerScriptService" referent="RBXFE24E1C1404041DC87CD8FC3A879E02B">
+	<Item class="ServerScriptService" referent="RBX38949FB57ADC445099B8A50B4C19A14B">
 		<Properties>
 			<string name="Name">ServerScriptService</string>
 		</Properties>
-		<Item class="ModuleScript" referent="RBX9EBC79D3BAF14B9AAB11BCE897805043">
+		<Item class="ModuleScript" referent="RBX85CA71E1F51B4AF89DA1283B528F95EB">
 			<Properties>
 				<string name="Name">ActionManager</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -2617,7 +2623,7 @@ return ActionManager
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="ModuleScript" referent="RBX98C6BCA5DFB243B5AFB59A0FB6A12E31">
+		<Item class="ModuleScript" referent="RBX15A54AECBE94444AA36E3E1CCB7EEA47">
 			<Properties>
 				<string name="Name">AppearanceManager</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -2730,7 +2736,7 @@ return AppearanceManager
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="ModuleScript" referent="RBX3A0FF580335345D6B7D52B0A8800068F">
+		<Item class="ModuleScript" referent="RBXB1F96EA56CAA43099E45CB6FC2A88054">
 			<Properties>
 				<string name="Name">BallManager</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -3249,7 +3255,7 @@ return BallManager
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="ModuleScript" referent="RBXDBE570286D6F4321B69AC7DFAF436B65">
+		<Item class="ModuleScript" referent="RBXE564B4C5489A475B96A79D1EFDB7F2AB">
 			<Properties>
 				<string name="Name">DataManager</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -3349,6 +3355,7 @@ local TEMPLATE = {
 	Appearance = CustomizationDefinitions.DefaultAppearance,
 	Settings = CustomizationDefinitions.DefaultSettings,
 	PurchaseLog = {}, -- identifiants des achats Robux déjà crédités (anti double crédit)
+	TutorialDone = false,
 	FirstJoin = 0,
 	LastJoin = 0,
 }
@@ -3421,6 +3428,7 @@ local function buildSnapshot(profile)
 		Equipped = table.clone(d.Equipped),
 		Appearance = deepCopy(d.Appearance),
 		Settings = table.clone(d.Settings),
+		TutorialDone = d.TutorialDone,
 	}
 end
 
@@ -3776,7 +3784,7 @@ return DataManager
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="ModuleScript" referent="RBX96D8000D65334E59AE941A73FE7D6C28">
+		<Item class="ModuleScript" referent="RBX72E0F6E4832145D2B678458B0E288A41">
 			<Properties>
 				<string name="Name">FieldBuilder</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -4237,7 +4245,7 @@ return FieldBuilder
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="ModuleScript" referent="RBXE95F3C6AED694266A60609CD4D0FA8FE">
+		<Item class="ModuleScript" referent="RBXA1E6BF7F1D9040BE9F63DFB6CF99B124">
 			<Properties>
 				<string name="Name">LeaderboardManager</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -4577,7 +4585,7 @@ return LeaderboardManager
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="Script" referent="RBX3C511F39C7A74505AC3BA589DF2DD65A">
+		<Item class="Script" referent="RBX0D13723D91D04879AED732E6BFBB1D63">
 			<Properties>
 				<string name="Name">Main</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -4718,7 +4726,7 @@ print(string.format("[URF] Serveur prêt — Ultimate Ragdoll Football V7 — mo
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="ModuleScript" referent="RBXBD77CBA6FFBF4D5BB64102D9565F29B5">
+		<Item class="ModuleScript" referent="RBXD16A189A113F4A1D80787956197B8E01">
 			<Properties>
 				<string name="Name">MatchManager</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -5426,7 +5434,7 @@ return MatchManager
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="ModuleScript" referent="RBX2CEE9D3293EF4FB18BF171EA44DA48CD">
+		<Item class="ModuleScript" referent="RBX4FC649AB704F4EB5BD017A60C30B53DB">
 			<Properties>
 				<string name="Name">MatchmakingManager</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -5886,7 +5894,7 @@ return MatchmakingManager
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="ModuleScript" referent="RBX3B54D9BCC5FE44F586C3C7775737C884">
+		<Item class="ModuleScript" referent="RBX8C5D49FF030F4C3CB2601246AFA6E60C">
 			<Properties>
 				<string name="Name">MenuManager</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -5901,6 +5909,7 @@ return MatchmakingManager
 	  - Serveurs de matchmaking : les joueurs arrivent pour jouer → entrée automatique.
 	  - Réapparition automatique après une mort (chute hors du stade...).
 	  - Paramètres du joueur (SaveSettings) revalidés et sauvegardés dans le profil.
+	  - Tutoriel : marqué terminé une seule fois ; la récompense n'est donnée que s'il n'a pas été passé.
 ]]
 
 local Players = game:GetService("Players")
@@ -6002,6 +6011,25 @@ function MenuManager.init(dependencies)
 		end
 	end)
 	deps.Remotes.SaveSettings.OnServerEvent:Connect(onSaveSettings)
+
+	deps.Remotes.CompleteTutorial.OnServerEvent:Connect(function(player, skipped)
+		if not deps.Security.allow(player, "CompleteTutorial", 0.2, 1) or typeof(skipped) ~= "boolean" then
+			return
+		end
+		local rewarded = false
+		deps.DataManager.update(player, function(data)
+			if not data.TutorialDone then
+				data.TutorialDone = true
+				if not skipped then
+					data.Credits = (data.Credits or 0) + Config.Tutorial.RewardCredits
+					rewarded = true
+				end
+			end
+		end)
+		if rewarded then
+			deps.Remotes.MatchNotify:FireClient(player, "TutorialReward", { credits = Config.Tutorial.RewardCredits })
+		end
+	end)
 end
 
 -- À appeler quand le stade est prêt : fait apparaître les joueurs (menu ou terrain)
@@ -6017,7 +6045,7 @@ return MenuManager
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="ModuleScript" referent="RBX13094289867145AABCC54F32DAF50070">
+		<Item class="ModuleScript" referent="RBX85561CB12D914139937A4E801EF62DF3">
 			<Properties>
 				<string name="Name">ModeManager</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -6191,7 +6219,7 @@ return ModeManager
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="ModuleScript" referent="RBX00F131257BE041FBB26E9F088719448A">
+		<Item class="ModuleScript" referent="RBX1A887F6554BF4D14A3E0D5B3D09A1EC8">
 			<Properties>
 				<string name="Name">MovementManager</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -6381,7 +6409,7 @@ return MovementManager
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="ModuleScript" referent="RBX8051ED25197D4EC58F7FC25A686C533A">
+		<Item class="ModuleScript" referent="RBX50493CAA62584C319B1BC80F73A7D54D">
 			<Properties>
 				<string name="Name">PenaltyRules</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -6650,7 +6678,7 @@ return PenaltyRules
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="ModuleScript" referent="RBX7FA395B73DD241F4ABEE3E79A7605CD5">
+		<Item class="ModuleScript" referent="RBX87814A60F5EF46D0ABBDD3BCE7B34248">
 			<Properties>
 				<string name="Name">PlayerAttributes</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -6691,7 +6719,7 @@ return PlayerAttributes
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="ModuleScript" referent="RBX7EB222B3DB9545189DAB9A5A0AF4385D">
+		<Item class="ModuleScript" referent="RBXDBCA90B7753B4E4688B9D077EE2DFC90">
 			<Properties>
 				<string name="Name">PlayerStats</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -7065,7 +7093,7 @@ return PlayerStats
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="ModuleScript" referent="RBX60A94E8C0E4B4FDC9004DEEA30D5C455">
+		<Item class="ModuleScript" referent="RBXEA3F3756E0924F0DB9CD8FDBA7A8DC3A">
 			<Properties>
 				<string name="Name">ProgressionManager</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -7233,7 +7261,7 @@ return ProgressionManager
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="ModuleScript" referent="RBX3D4CEC8532E2493DBB486DE750EE1F02">
+		<Item class="ModuleScript" referent="RBXF23A73B986694590AEE89A77D5FA4F38">
 			<Properties>
 				<string name="Name">RagdollManager</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -7572,7 +7600,7 @@ return RagdollManager
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="ModuleScript" referent="RBX6578D1CEB0214C73A784873E5F6EAE0B">
+		<Item class="ModuleScript" referent="RBXB3B24588A6B0420CBB59BF7A7E8A3454">
 			<Properties>
 				<string name="Name">RankingManager</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -7808,7 +7836,7 @@ return RankingManager
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="ModuleScript" referent="RBX08C27735ED2C4AD58AA163C2798ACEAD">
+		<Item class="ModuleScript" referent="RBXCB8A46C7063B49A6BA933C12478F30B8">
 			<Properties>
 				<string name="Name">SecurityManager</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -7896,7 +7924,7 @@ return SecurityManager
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="ModuleScript" referent="RBXA7FE3162B5E949F5BB2EBDCDA51857D9">
+		<Item class="ModuleScript" referent="RBXC2E3D66393F7460A93727FFA5CFAACF0">
 			<Properties>
 				<string name="Name">ShopManager</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -8041,7 +8069,7 @@ return ShopManager
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="ModuleScript" referent="RBX6FA5ADC5D2DE4F4484C57570ECA207B1">
+		<Item class="ModuleScript" referent="RBX7A44F901D07542ADAF347B14651F232B">
 			<Properties>
 				<string name="Name">StadiumDecor</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -8332,7 +8360,8 @@ local function windows(building, face, rng)
 	padding.Parent = gui
 	local columns = math.floor(building.Size.X * 4 / 20)
 	local rows = math.floor(building.Size.Y * 4 / 24)
-	for _ = 1, math.min(columns * rows, 120) do
+	-- Plafonné pour les mobiles : ~40 fenêtres par façade suffisent à l'effet "ville la nuit"
+	for _ = 1, math.min(columns * rows, 40) do
 		local lit = rng:NextNumber() < 0.45
 		local window = Instance.new("Frame")
 		window.BorderSizePixel = 0
@@ -8616,7 +8645,7 @@ return StadiumDecor
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="ModuleScript" referent="RBX248313DC966141E1860DF4D69253C485">
+		<Item class="ModuleScript" referent="RBXEA18B9E726AE43349B348C573294A555">
 			<Properties>
 				<string name="Name">StadiumManager</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -8840,7 +8869,7 @@ return StadiumManager
 ]]></ProtectedString>
 			</Properties>
 		</Item>
-		<Item class="ModuleScript" referent="RBXBAC014793EA849D7AC53E87BE667DE12">
+		<Item class="ModuleScript" referent="RBXBD7B2470EA514FAB824B1A3127642A38">
 			<Properties>
 				<string name="Name">TeamManager</string>
 				<ProtectedString name="Source"><![CDATA[--[[
@@ -9027,16 +9056,16 @@ return TeamManager
 			</Properties>
 		</Item>
 	</Item>
-	<Item class="StarterPlayer" referent="RBX3047E42A77F048828CE26B774FDD6D96">
+	<Item class="StarterPlayer" referent="RBX798EF558E2E0478A8829AB079B48DD83">
 		<Properties>
 			<string name="Name">StarterPlayer</string>
 			<bool name="EnableMouseLockOption">false</bool>
 		</Properties>
-		<Item class="StarterPlayerScripts" referent="RBXEAE0653B3FC84728B9907512DC5CA962">
+		<Item class="StarterPlayerScripts" referent="RBXBE62C7F925B74AF8992D60E3F1D9C4FB">
 			<Properties>
 				<string name="Name">StarterPlayerScripts</string>
 			</Properties>
-			<Item class="LocalScript" referent="RBX79CB7A7208FC4670A8431B066D00B067">
+			<Item class="LocalScript" referent="RBX38CC5FCFD84347F4811CB2183192DED8">
 				<Properties>
 					<string name="Name">BallFX</string>
 					<ProtectedString name="Source"><![CDATA[--[[
@@ -9137,7 +9166,7 @@ refreshTrailColors()
 ]]></ProtectedString>
 				</Properties>
 			</Item>
-			<Item class="LocalScript" referent="RBX64D6C5127ED84C0086D2E8FAA21B746C">
+			<Item class="LocalScript" referent="RBX0CED9185C89247A391B069004B4708FD">
 				<Properties>
 					<string name="Name">Controls</string>
 					<ProtectedString name="Source"><![CDATA[--[[
@@ -9422,7 +9451,7 @@ end)
 ]]></ProtectedString>
 				</Properties>
 			</Item>
-			<Item class="LocalScript" referent="RBX2FCFC0228E4441DF93EE049F9FD998BE">
+			<Item class="LocalScript" referent="RBX041F5D647BAA42F6B44652EDA2257E20">
 				<Properties>
 					<string name="Name">RagdollClient</string>
 					<ProtectedString name="Source"><![CDATA[--[[
@@ -9488,7 +9517,7 @@ end
 ]]></ProtectedString>
 				</Properties>
 			</Item>
-			<Item class="LocalScript" referent="RBX058262EBC5034B4D9FA11B6EC9ACBB4C">
+			<Item class="LocalScript" referent="RBX11002AE54C864269AF3A7D5886CAE9FF">
 				<Properties>
 					<string name="Name">StadiumFX</string>
 					<ProtectedString name="Source"><![CDATA[--[[
@@ -10043,17 +10072,17 @@ end)
 				</Properties>
 			</Item>
 		</Item>
-		<Item class="StarterCharacterScripts" referent="RBX3CEFB0CB1FA7452589BC262A1323CCAA">
+		<Item class="StarterCharacterScripts" referent="RBXB142FB556E2A4DC3B84A736B4AC40AD4">
 			<Properties>
 				<string name="Name">StarterCharacterScripts</string>
 			</Properties>
 		</Item>
 	</Item>
-	<Item class="StarterGui" referent="RBX2802DF9A322F4CD99CF2D1D95148B764">
+	<Item class="StarterGui" referent="RBX04E4506A1D9E449D822ACC0DA7ECA6E9">
 		<Properties>
 			<string name="Name">StarterGui</string>
 		</Properties>
-		<Item class="ScreenGui" referent="RBX65456D6DDDB44DC3B32830213D7118FB">
+		<Item class="ScreenGui" referent="RBXC1E8B46E260042E0AB83AD7B84EA0D37">
 			<Properties>
 				<string name="Name">CharacterUI</string>
 				<bool name="ResetOnSpawn">false</bool>
@@ -10061,7 +10090,7 @@ end)
 				<token name="ZIndexBehavior">1</token>
 				<int name="DisplayOrder">8</int>
 			</Properties>
-			<Item class="LocalScript" referent="RBX3F66C7DDD7D740038A6B5E932CC4F371">
+			<Item class="LocalScript" referent="RBXD584BCD644174433BF8235CCEABBFE4B">
 				<Properties>
 					<string name="Name">CharacterPanel</string>
 					<ProtectedString name="Source"><![CDATA[--[[
@@ -10522,7 +10551,7 @@ UIKit.registerPanel("Character", setOpen)
 				</Properties>
 			</Item>
 		</Item>
-		<Item class="ScreenGui" referent="RBX358FFFFDD0DC4343B8336873D7D5E047">
+		<Item class="ScreenGui" referent="RBXF3DF1FF71B5B4153B7CF2D95AED6C998">
 			<Properties>
 				<string name="Name">InventoryUI</string>
 				<bool name="ResetOnSpawn">false</bool>
@@ -10530,7 +10559,7 @@ UIKit.registerPanel("Character", setOpen)
 				<token name="ZIndexBehavior">1</token>
 				<int name="DisplayOrder">8</int>
 			</Properties>
-			<Item class="LocalScript" referent="RBXDA5D557F9D444077894640C0469B8E83">
+			<Item class="LocalScript" referent="RBX0FAF503C03EA47FA994A4AEF5C7CA0FE">
 				<Properties>
 					<string name="Name">InventoryPanel</string>
 					<ProtectedString name="Source"><![CDATA[--[[
@@ -10720,7 +10749,7 @@ UIKit.registerPanel("Inventory", setOpen)
 				</Properties>
 			</Item>
 		</Item>
-		<Item class="ScreenGui" referent="RBXDDA3B0494220473EBF1C629936826226">
+		<Item class="ScreenGui" referent="RBX9F012642B4E14D4EB190B7AD498D150E">
 			<Properties>
 				<string name="Name">LeaderboardUI</string>
 				<bool name="ResetOnSpawn">false</bool>
@@ -10728,7 +10757,7 @@ UIKit.registerPanel("Inventory", setOpen)
 				<token name="ZIndexBehavior">1</token>
 				<int name="DisplayOrder">7</int>
 			</Properties>
-			<Item class="LocalScript" referent="RBX5824B63779A94EA9AB25D264AB756326">
+			<Item class="LocalScript" referent="RBX6E1DA7BEB2524ED195777CD48D4C6A6B">
 				<Properties>
 					<string name="Name">LeaderboardPanel</string>
 					<ProtectedString name="Source"><![CDATA[--[[
@@ -11100,7 +11129,7 @@ openButton.Visible = false
 				</Properties>
 			</Item>
 		</Item>
-		<Item class="ScreenGui" referent="RBX01594B4BC75347D594F9E3B8C0081FB3">
+		<Item class="ScreenGui" referent="RBX2780E6A5C79745AA8429891069C9DFF5">
 			<Properties>
 				<string name="Name">MainMenu</string>
 				<bool name="ResetOnSpawn">false</bool>
@@ -11108,7 +11137,7 @@ openButton.Visible = false
 				<token name="ZIndexBehavior">1</token>
 				<int name="DisplayOrder">4</int>
 			</Properties>
-			<Item class="LocalScript" referent="RBX8A9C32A7035A43F093F2FBF7145A3BD5">
+			<Item class="LocalScript" referent="RBX09913268FB274650A60006CCE19D2869">
 				<Properties>
 					<string name="Name">MainMenu</string>
 					<ProtectedString name="Source"><![CDATA[--[[
@@ -11455,6 +11484,12 @@ end)
 player.CharacterAdded:Connect(function()
 	if not menuOpen then
 		task.defer(stopOrbit)
+	elseif not inGame() then
+		-- Les scripts de caméra de Roblox peuvent reprendre la main à l'apparition : on garde l'orbite
+		task.defer(function()
+			camera = workspace.CurrentCamera
+			camera.CameraType = Enum.CameraType.Scriptable
+		end)
 	end
 end)
 matchState:GetAttributeChangedSignal("IsReserved"):Connect(refreshButtons)
@@ -11508,14 +11543,14 @@ end
 				</Properties>
 			</Item>
 		</Item>
-		<Item class="ScreenGui" referent="RBXA7EED9A1122644C8AAA3743155DBE83D">
+		<Item class="ScreenGui" referent="RBX44E2EB072B304C0DA819B94A075D89B4">
 			<Properties>
 				<string name="Name">MatchHUD</string>
 				<bool name="ResetOnSpawn">false</bool>
 				<bool name="IgnoreGuiInset">true</bool>
 				<token name="ZIndexBehavior">1</token>
 			</Properties>
-			<Item class="LocalScript" referent="RBX48216BC4EE394BECABE37CF0A4FD4D2F">
+			<Item class="LocalScript" referent="RBXCE37B0F0A5924AC7A6E99D14734E86ED">
 				<Properties>
 					<string name="Name">HUD</string>
 					<ProtectedString name="Source"><![CDATA[--[[
@@ -12117,7 +12152,7 @@ refreshPower()
 				</Properties>
 			</Item>
 		</Item>
-		<Item class="ScreenGui" referent="RBXECE9EDFFEB614219B1A8327B8012ED20">
+		<Item class="ScreenGui" referent="RBX3108DD95D3864279B2EB592F7D28CDDB">
 			<Properties>
 				<string name="Name">PlayUI</string>
 				<bool name="ResetOnSpawn">false</bool>
@@ -12125,7 +12160,7 @@ refreshPower()
 				<token name="ZIndexBehavior">1</token>
 				<int name="DisplayOrder">6</int>
 			</Properties>
-			<Item class="LocalScript" referent="RBXB5F989BF6086421E8094A9250FB96F89">
+			<Item class="LocalScript" referent="RBX555A453890B84B5EA5070766825363B3">
 				<Properties>
 					<string name="Name">PlayMenu</string>
 					<ProtectedString name="Source"><![CDATA[--[[
@@ -12593,7 +12628,7 @@ openButton.Visible = false
 				</Properties>
 			</Item>
 		</Item>
-		<Item class="ScreenGui" referent="RBX57EE2250F3314BC2BDD2B34EAB5651BB">
+		<Item class="ScreenGui" referent="RBXF852BF14DF454DCCB15A20F09B2ED86F">
 			<Properties>
 				<string name="Name">SettingsUI</string>
 				<bool name="ResetOnSpawn">false</bool>
@@ -12601,7 +12636,7 @@ openButton.Visible = false
 				<token name="ZIndexBehavior">1</token>
 				<int name="DisplayOrder">9</int>
 			</Properties>
-			<Item class="LocalScript" referent="RBXFD8737C006D54BC08CE48E73A8B4BFBD">
+			<Item class="LocalScript" referent="RBX42D2A4B16C994158824387D6F6990D11">
 				<Properties>
 					<string name="Name">SettingsPanel</string>
 					<ProtectedString name="Source"><![CDATA[--[[
@@ -12846,7 +12881,7 @@ refreshAll()
 				</Properties>
 			</Item>
 		</Item>
-		<Item class="ScreenGui" referent="RBX90F35B1AF6CD4BDAA31E89342CE295F2">
+		<Item class="ScreenGui" referent="RBXFE9D2498AE5B4259B9F381742145F6BC">
 			<Properties>
 				<string name="Name">ShopUI</string>
 				<bool name="ResetOnSpawn">false</bool>
@@ -12854,7 +12889,7 @@ refreshAll()
 				<token name="ZIndexBehavior">1</token>
 				<int name="DisplayOrder">8</int>
 			</Properties>
-			<Item class="LocalScript" referent="RBXF066C683234243578566E9F3025F6994">
+			<Item class="LocalScript" referent="RBX6358E07BF34B471C89EB3CC6CF60FA0D">
 				<Properties>
 					<string name="Name">ShopPanel</string>
 					<ProtectedString name="Source"><![CDATA[--[[
@@ -13137,7 +13172,7 @@ UIKit.registerPanel("Shop", setOpen)
 				</Properties>
 			</Item>
 		</Item>
-		<Item class="ScreenGui" referent="RBXD83ABFE02DBC479E80FBC495C7AC6783">
+		<Item class="ScreenGui" referent="RBX9E746BCB185E4D1EA95F5E5274EF4208">
 			<Properties>
 				<string name="Name">StatisticsUI</string>
 				<bool name="ResetOnSpawn">false</bool>
@@ -13145,7 +13180,7 @@ UIKit.registerPanel("Shop", setOpen)
 				<token name="ZIndexBehavior">1</token>
 				<int name="DisplayOrder">5</int>
 			</Properties>
-			<Item class="LocalScript" referent="RBX78537DD7835244FF9C128CA47CDF04BE">
+			<Item class="LocalScript" referent="RBX669260E8E335490DB3EC7F7009CC7E7C">
 				<Properties>
 					<string name="Name">StatsPanel</string>
 					<ProtectedString name="Source"><![CDATA[--[[
@@ -14414,8 +14449,294 @@ openButton.Visible = false
 				</Properties>
 			</Item>
 		</Item>
+		<Item class="ScreenGui" referent="RBX1F11238B4B49466BB43B99A9ACDC6238">
+			<Properties>
+				<string name="Name">TutorialUI</string>
+				<bool name="ResetOnSpawn">false</bool>
+				<bool name="IgnoreGuiInset">true</bool>
+				<token name="ZIndexBehavior">1</token>
+				<int name="DisplayOrder">3</int>
+			</Properties>
+			<Item class="LocalScript" referent="RBX5DA0427424A2453C813066625E8F581A">
+				<Properties>
+					<string name="Name">Tutorial</string>
+					<ProtectedString name="Source"><![CDATA[--[[
+	Tutorial (LocalScript) — StarterGui/TutorialUI (ScreenGui, ResetOnSpawn = false)/Tutorial
+	Tutoriel des nouveaux joueurs (première entrée sur le terrain, aucun match joué) :
+	  1. se déplacer   2. sprinter   3. frapper le ballon   4. tacler ou plonger   5. ouvrir le menu
+	Chaque étape est validée automatiquement en observant le jeu (pas de bouton "suivant").
+	Textes adaptés au clavier, à la manette et au tactile. Bouton PASSER.
+	Terminé → +150 crédits une seule fois (vérifié par le serveur).
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+
+local Modules = ReplicatedStorage:WaitForChild("Modules")
+local Config = require(Modules:WaitForChild("Config"))
+local Remotes = require(Modules:WaitForChild("Remotes"))
+local UIKit = require(Modules:WaitForChild("UIKit"))
+
+local player = Players.LocalPlayer
+local screenGui = script.Parent
+local C = UIKit.Colors
+
+local function device()
+	if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then
+		return "Touch"
+	elseif UserInputService.GamepadEnabled and not UserInputService.KeyboardEnabled then
+		return "Gamepad"
+	end
+	return "Keyboard"
+end
+
+local TEXTS = {
+	Keyboard = {
+		"Déplace-toi avec Z Q S D (ou W A S D) et oriente la caméra avec la souris.",
+		"Maintiens MAJ en courant pour sprinter. Surveille ta jauge d'endurance.",
+		"Cours vers le ballon, MAINTIENS le clic gauche pour charger, puis RELÂCHE pour tirer. (E = passe)",
+		"Appuie sur F pour un tacle glissé, ou Q pour plonger comme un gardien.",
+		"Appuie sur M pour ouvrir le MENU : personnage, modes de jeu, boutique, classements.",
+	},
+	Gamepad = {
+		"Déplace-toi avec le stick gauche, oriente la caméra avec le stick droit.",
+		"Appuie sur L3 pour activer le sprint. Surveille ta jauge d'endurance.",
+		"Cours vers le ballon, MAINTIENS R2 pour charger, puis relâche pour tirer. (X = passe)",
+		"Appuie sur B pour un tacle glissé, ou Y pour plonger.",
+		"Ouvre le MENU avec le bouton MENU en haut à gauche.",
+	},
+	Touch = {
+		"Déplace-toi avec le joystick à gauche, glisse le doigt pour tourner la caméra.",
+		"Touche SPRINT pour courir plus vite. Surveille ta jauge d'endurance.",
+		"Va au ballon, MAINTIENS le bouton TIR pour charger, puis relâche. (PASSE = passe)",
+		"Touche TACLE pour un tacle glissé, ou PLONGER pour plonger.",
+		"Touche MENU en haut à gauche : personnage, modes de jeu, boutique, classements.",
+	},
+}
+local TITLES = { "SE DÉPLACER", "SPRINTER", "FRAPPER", "TACLER / PLONGER", "LE MENU" }
+local STEP_COUNT = #TITLES
+
+---------------------------------------------------------------- Interface
+
+local root = UIKit.makeRoot(screenGui)
+local card = UIKit.create("Frame", {
+	Name = "TutorialCard",
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 170),
+	Size = UDim2.fromOffset(560, 118),
+	BackgroundColor3 = C.Dark,
+	BackgroundTransparency = 0.08,
+	Visible = false,
+	Parent = root,
+}, { UIKit.corner(14), UIKit.create("UIStroke", { Color = C.Gold, Transparency = 0.3, Thickness = 2 }) })
+local stepLabel = UIKit.text({
+	Position = UDim2.fromOffset(16, 10),
+	Size = UDim2.new(1, -140, 0, 22),
+	TextColor3 = C.Gold,
+	Text = "",
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = card,
+})
+local bodyLabel = UIKit.text({
+	Position = UDim2.fromOffset(16, 38),
+	Size = UDim2.new(1, -32, 0, 44),
+	Font = Enum.Font.GothamMedium,
+	TextWrapped = true,
+	Text = "",
+	TextXAlignment = Enum.TextXAlignment.Left,
+	TextYAlignment = Enum.TextYAlignment.Top,
+	Parent = card,
+})
+local progressBack = UIKit.create("Frame", {
+	Position = UDim2.new(0, 16, 1, -22),
+	Size = UDim2.new(1, -32, 0, 8),
+	BackgroundColor3 = C.CardLight,
+	Parent = card,
+}, { UIKit.corner(4) })
+local progressFill = UIKit.create("Frame", {
+	Size = UDim2.fromScale(0, 1),
+	BackgroundColor3 = C.Gold,
+	BorderSizePixel = 0,
+	Parent = progressBack,
+}, { UIKit.corner(4) })
+local skipButton = UIKit.button({
+	AnchorPoint = Vector2.new(1, 0),
+	Position = UDim2.new(1, -12, 0, 8),
+	Size = UDim2.fromOffset(110, 28),
+	Text = "PASSER",
+	Parent = card,
+})
+
+---------------------------------------------------------------- Déroulement
+
+local active = false
+local step = 0
+local stepProgress = 0 -- 0 → 1 pour les étapes à durée (déplacement, sprint)
+local connections = {}
+
+local function disconnectAll()
+	for _, connection in connections do
+		connection:Disconnect()
+	end
+	table.clear(connections)
+end
+
+local function finish(skipped)
+	if not active then
+		return
+	end
+	active = false
+	disconnectAll()
+	Remotes.CompleteTutorial:FireServer(skipped)
+	if skipped then
+		card.Visible = false
+		return
+	end
+	stepLabel.Text = "TUTORIEL TERMINÉ !"
+	bodyLabel.Text = string.format("Bravo ! +%d crédits pour la BOUTIQUE. Bon match !", Config.Tutorial.RewardCredits)
+	progressFill.Size = UDim2.fromScale(1, 1)
+	skipButton.Visible = false
+	task.delay(5, function()
+		card.Visible = false
+	end)
+end
+
+local function showStep(index)
+	step = index
+	stepProgress = 0
+	if step > STEP_COUNT then
+		finish(false)
+		return
+	end
+	stepLabel.Text = string.format("TUTORIEL %d/%d · %s", step, STEP_COUNT, TITLES[step])
+	bodyLabel.Text = TEXTS[device()][step]
+	progressFill.Size = UDim2.fromScale((step - 1) / STEP_COUNT, 1)
+	card.Position = UDim2.new(0.5, 0, 0, 150)
+	TweenService:Create(card, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Position = UDim2.new(0.5, 0, 0, 170) })
+		:Play()
+end
+
+local function getBall()
+	local folder = workspace:FindFirstChild("Football")
+	return folder and folder:FindFirstChild("Ball")
+end
+
+local function start()
+	if active then
+		return
+	end
+	active = true
+	card.Visible = true
+	skipButton.Visible = true
+	showStep(1)
+
+	-- Étapes 1 et 2 : observées en continu ; étape 3 : frappe du ballon à proximité
+	table.insert(
+		connections,
+		RunService.Heartbeat:Connect(function(dt)
+			local character = player.Character
+			local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+			local root = character and character:FindFirstChild("HumanoidRootPart")
+			if not humanoid or not root then
+				return
+			end
+			if step == 1 and humanoid.MoveDirection.Magnitude > 0.1 then
+				stepProgress += dt / 2
+			elseif step == 2 and player:GetAttribute("Sprinting") == true then
+				stepProgress += dt / 1.2
+			elseif step == 3 then
+				local ball = getBall()
+				if
+					ball
+					and (ball.Position - root.Position).Magnitude < 14
+					and ball.AssemblyLinearVelocity.Magnitude > 45
+				then
+					stepProgress = 1
+				end
+			end
+			if step <= 3 then
+				progressFill.Size = UDim2.fromScale((step - 1 + math.clamp(stepProgress, 0, 1)) / STEP_COUNT, 1)
+				if stepProgress >= 1 then
+					showStep(step + 1)
+				end
+			end
+		end)
+	)
+
+	-- Étape 4 : le personnage passe en ragdoll (tacle ou plongeon)
+	local function watchCharacter(character)
+		table.insert(
+			connections,
+			character:GetAttributeChangedSignal("Ragdolled"):Connect(function()
+				if step == 4 and character:GetAttribute("Ragdolled") == true then
+					task.delay(1, function()
+						if active and step == 4 then
+							showStep(5)
+						end
+					end)
+				end
+			end)
+		)
+	end
+	if player.Character then
+		watchCharacter(player.Character)
+	end
+	table.insert(connections, player.CharacterAdded:Connect(watchCharacter))
+
+	-- Étape 5 : le menu principal s'ouvre (le joueur reste "en jeu" mais l'overlay apparaît)
+	local menuGui = player:WaitForChild("PlayerGui"):WaitForChild("MainMenu", 10)
+	local overlay = menuGui and menuGui:FindFirstChild("Overlay", true)
+	if overlay then
+		table.insert(
+			connections,
+			overlay:GetPropertyChangedSignal("Visible"):Connect(function()
+				if step == 5 and overlay.Visible then
+					finish(false)
+				end
+			end)
+		)
+	end
+end
+
+skipButton.Activated:Connect(function()
+	finish(true)
+end)
+
+-- Démarrage : profil chargé, tutoriel jamais fait, aucun match joué, et le joueur est entré sur le terrain
+local function shouldStart()
+	local profile = UIKit.getProfile()
+	return profile ~= nil
+		and profile.TutorialDone == false
+		and (profile.Stats and profile.Stats.Matches or 0) == 0
+		and player:GetAttribute("InGame") == true
+end
+
+local function tryStart()
+	if not active and shouldStart() then
+		task.delay(2, function()
+			if shouldStart() then
+				start()
+			end
+		end)
+	end
+end
+player:GetAttributeChangedSignal("InGame"):Connect(tryStart)
+UIKit.onProfile(tryStart)
+
+Remotes.MatchNotify.OnClientEvent:Connect(function(eventName)
+	if eventName == "TutorialReward" then
+		Remotes.ProfileRequest:FireServer()
+	end
+end)
+]]></ProtectedString>
+				</Properties>
+			</Item>
+		</Item>
 	</Item>
-	<Item class="Teams" referent="RBXB8A5B59089F04ACE847C86ABCFD80C26">
+	<Item class="Teams" referent="RBX97587E4895E04956845A5AFB85C42170">
 		<Properties>
 			<string name="Name">Teams</string>
 		</Properties>

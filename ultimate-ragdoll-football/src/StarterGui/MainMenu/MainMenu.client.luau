@@ -342,6 +342,12 @@ end)
 player.CharacterAdded:Connect(function()
 	if not menuOpen then
 		task.defer(stopOrbit)
+	elseif not inGame() then
+		-- Les scripts de caméra de Roblox peuvent reprendre la main à l'apparition : on garde l'orbite
+		task.defer(function()
+			camera = workspace.CurrentCamera
+			camera.CameraType = Enum.CameraType.Scriptable
+		end)
 	end
 end)
 matchState:GetAttributeChangedSignal("IsReserved"):Connect(refreshButtons)

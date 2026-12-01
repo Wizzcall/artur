@@ -265,6 +265,11 @@ Config.Shop = {
 	},
 }
 
+-- Tutoriel des nouveaux joueurs
+Config.Tutorial = {
+	RewardCredits = 150, -- donné une seule fois, si le tutoriel est terminé (pas s'il est passé)
+}
+
 -- Identifiants audio (rbxassetid://...) à renseigner avec des sons libres de droits
 -- de la Creator Store. Laisser vide = pas de son (aucune erreur).
 Config.Sounds = {

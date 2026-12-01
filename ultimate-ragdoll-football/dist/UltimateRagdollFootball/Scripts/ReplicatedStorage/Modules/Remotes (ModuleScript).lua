@@ -29,6 +29,7 @@ local NAMES = {
 	"BuyItem", -- client → serveur : (category: string, itemId: string)
 	"SaveSettings", -- client → serveur : (settings: table)
 	"DebugEnvironment", -- client → serveur : ("Stadium" | "Weather") — accepté UNIQUEMENT dans Studio
+	"CompleteTutorial", -- client → serveur : (skipped: boolean)
 }
 
 local Remotes = {}

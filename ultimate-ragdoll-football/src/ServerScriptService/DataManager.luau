@@ -95,6 +95,7 @@ local TEMPLATE = {
 	Appearance = CustomizationDefinitions.DefaultAppearance,
 	Settings = CustomizationDefinitions.DefaultSettings,
 	PurchaseLog = {}, -- identifiants des achats Robux déjà crédités (anti double crédit)
+	TutorialDone = false,
 	FirstJoin = 0,
 	LastJoin = 0,
 }
@@ -167,6 +168,7 @@ local function buildSnapshot(profile)
 		Equipped = table.clone(d.Equipped),
 		Appearance = deepCopy(d.Appearance),
 		Settings = table.clone(d.Settings),
+		TutorialDone = d.TutorialDone,
 	}
 end
 
