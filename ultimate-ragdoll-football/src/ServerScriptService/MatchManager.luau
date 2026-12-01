@@ -20,7 +20,7 @@ local Config = require(ReplicatedStorage.Modules.Config)
 
 local MatchManager = {}
 
-local deps -- { Remotes, BallManager, TeamManager, MovementManager, PlayerStats, Field }
+local deps -- { Remotes, BallManager, TeamManager, MovementManager, PlayerStats, RagdollManager, Field }
 local stateFolder
 local score = { Home = 0, Away = 0 }
 local timeLeft = 0
@@ -160,6 +160,8 @@ local function doKickoff(kickingTeam)
 	setAttr("KickoffTeam", kickingTeam)
 	deps.BallManager.setKicksEnabled(false)
 	deps.BallManager.reset()
+	-- Un corps en ragdoll ne peut pas être téléporté proprement : tout le monde se relève
+	deps.RagdollManager.recoverAll()
 	deps.MovementManager.setFrozen(true)
 	placePlayers(kickingTeam)
 
@@ -209,6 +211,7 @@ local function handleGoal(zone)
 
 	local last, previous = deps.BallManager.getTouches()
 	local scorer, assist, ownGoal = nil, nil, false
+	local how = last and last.kind or nil
 	if last and last.player then
 		scorer = last.player
 		if last.teamKey ~= scoringTeam then
@@ -238,6 +241,7 @@ local function handleGoal(zone)
 		scorer = scorer and scorer.DisplayName or nil,
 		assist = assist and assist.DisplayName or nil,
 		ownGoal = ownGoal,
+		how = how, -- "Header", "Volley", "Shot", "Tackle", "Dribble"...
 		scoreHome = score.Home,
 		scoreAway = score.Away,
 	})
@@ -314,12 +318,6 @@ function MatchManager.init(dependencies)
 	setAttr("ScoreAway", 0)
 	setAttr("Message", "")
 	setAttr("KickoffTeam", "Home")
-
-	deps.BallManager.onKicked(function(player, kind)
-		if kind == "Shot" and stateFolder:GetAttribute("State") == "Playing" then
-			deps.PlayerStats.increment(player, "Tirs")
-		end
-	end)
 
 	task.spawn(runForever)
 end

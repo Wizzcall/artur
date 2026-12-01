@@ -1,0 +1,3828 @@
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4">
+	<Meta name="ExplicitAutoJoints">true</Meta>
+	<Item class="Workspace" referent="RBX4F06B417B46F46F7BC0824D7ADDD68FB">
+		<Properties>
+			<string name="Name">Workspace</string>
+		</Properties>
+	</Item>
+	<Item class="Lighting" referent="RBXAD95992C91304919981C9118E4BD4AF8">
+		<Properties>
+			<string name="Name">Lighting</string>
+			<token name="Technology">4</token>
+		</Properties>
+	</Item>
+	<Item class="ReplicatedStorage" referent="RBX7D25F7DB49C244CBAB629BA124300482">
+		<Properties>
+			<string name="Name">ReplicatedStorage</string>
+		</Properties>
+		<Item class="Folder" referent="RBXFFC983CB400D40A4B5431901D386F57B">
+			<Properties>
+				<string name="Name">Modules</string>
+			</Properties>
+			<Item class="ModuleScript" referent="RBXB2785B531DE641AAAC63ABB82FFE73DA">
+				<Properties>
+					<string name="Name">Config</string>
+					<ProtectedString name="Source"><![CDATA[--[[
+	Config (ModuleScript) — ReplicatedStorage/Modules/Config
+	Toutes les valeurs de réglage du jeu, partagées entre serveur et clients.
+	Le serveur reste la seule autorité : le client ne lit ces valeurs que pour l'affichage
+	et pour éviter d'envoyer des requêtes inutiles.
+]]
+
+local Config = {}
+
+Config.GameName = "ULTIMATE RAGDOLL FOOTBALL"
+
+-- Le joueur Home attaque vers +X, le joueur Away attaque vers -X.
+Config.Teams = {
+	Home = {
+		Name = "AZUR",
+		Color = Color3.fromRGB(40, 125, 255),
+		BrickColor = BrickColor.new("Really blue"),
+		AttackDirection = 1,
+	},
+	Away = {
+		Name = "VOLCAN",
+		Color = Color3.fromRGB(255, 72, 48),
+		BrickColor = BrickColor.new("Really red"),
+		AttackDirection = -1,
+	},
+}
+
+Config.Field = {
+	Center = Vector3.new(0, 0.5, 0), -- Y = hauteur de la surface du terrain
+	Length = 220, -- axe X (ligne de but à ligne de but)
+	Width = 140, -- axe Z (touche à touche)
+	SideMargin = 6, -- espace jouable entre la ligne de touche et le mur
+	LineThickness = 0.8,
+	GoalWidth = 26,
+	GoalHeight = 10,
+	GoalDepth = 7,
+	PostThickness = 1,
+	WallHeight = 45,
+	PenaltyAreaDepth = 36,
+	PenaltyAreaWidth = 72,
+	GoalAreaDepth = 12,
+	GoalAreaWidth = 40,
+	CenterCircleRadius = 20,
+	StripeCount = 12,
+	GrassColorA = Color3.fromRGB(62, 138, 54),
+	GrassColorB = Color3.fromRGB(54, 124, 47),
+}
+
+Config.Ball = {
+	Diameter = 2.6,
+	Density = 0.35,
+	Friction = 0.4,
+	Elasticity = 0.55,
+	GravityScale = 0.62, -- 1 = gravité Roblox normale. < 1 = ballon plus "flottant"
+	GroundDrag = 0.9, -- freinage au sol (par seconde)
+	AirDrag = 0.06, -- freinage dans l'air (par seconde)
+	MaxSpeed = 170,
+}
+
+Config.Kick = {
+	Range = 7, -- distance horizontale max joueur → ballon (studs), avec marge réseau
+	VerticalMin = -6.5, -- ballon.Y - HRP.Y minimum
+	VerticalMax = 5.2, -- ballon.Y - HRP.Y maximum (5.2 = tête en sautant)
+	Cooldown = 0.35,
+	NoDribbleAfterKick = 0.35,
+	ChargeTime = 1.0, -- secondes pour atteindre 100 % de puissance
+	InputBuffer = 0.3, -- un tir relâché juste avant d'atteindre le ballon part quand même
+	MinPitch = -0.25,
+	MaxPitch = 0.7,
+	Shot = {
+		MinSpeed = 45,
+		MaxSpeed = 125,
+		MinLift = 6,
+		MaxLift = 34,
+		PitchLift = 45, -- lever la caméra = tir plus haut
+	},
+	Pass = {
+		Speed = 58,
+		MinSpeed = 38,
+		MaxSpeed = 95,
+		DistanceFactor = 0.85,
+		Lift = 5,
+		PitchLift = 25,
+		AssistAngle = 40, -- degrés : cône de recherche d'un coéquipier
+		AssistRange = 130,
+		LeadTime = 0.35, -- anticipation de la course du coéquipier
+	},
+	-- Tête : ballon au-dessus du bassin (ballon.Y - HRP.Y >= MinOffset)
+	Header = {
+		MinOffset = 1.2,
+		SpeedFactor = 0.68,
+		Lift = 9,
+		PitchLift = 30,
+	},
+	-- Reprise de volée : ballon en l'air (au-dessus de MinHeight) mais pas assez haut pour une tête
+	Volley = {
+		MinHeight = 2.4, -- hauteur du centre du ballon au-dessus de la pelouse
+		SpeedFactor = 1.12,
+		LiftFactor = 0.55,
+	},
+}
+
+Config.Dribble = {
+	Radius = 4.6,
+	MinPlayerSpeed = 4,
+	SpeedMultiplier = 1.18,
+	Lead = 3.2,
+	Steer = 2.2,
+	Blend = 0.55,
+	Interval = 0.1,
+}
+
+Config.Movement = {
+	WalkSpeed = 18,
+	SprintSpeed = 27,
+	JumpPower = 46,
+	MaxStamina = 100,
+	SprintDrain = 20, -- par seconde
+	StaminaRegen = 14, -- par seconde
+	RegenDelay = 0.8,
+	MinStaminaToSprint = 15,
+}
+
+Config.Match = {
+	Duration = 240, -- secondes de jeu
+	KickoffCountdown = 3,
+	GoalCelebration = 5,
+	FullTimeDuration = 10,
+	MinPlayers = 1, -- 1 pour tester seul dans Studio. Mettre 2 en production.
+	AssistWindow = 10, -- une passe compte comme décisive si le but suit dans ce délai
+}
+
+-- Ragdoll : le corps devient physique (BallSocketConstraints), simulé par le serveur
+Config.Ragdoll = {
+	MaxDuration = 4, -- sécurité : un ragdoll ne dure jamais plus longtemps
+	GetUpHeight = 2.6, -- hauteur de remise debout au-dessus du torse
+	ManualDuration = 2.5, -- touche R (se laisser tomber)
+	ManualCooldown = 3,
+	ManualMinTime = 0.6, -- délai avant de pouvoir se relever avec R
+}
+
+Config.Actions = {
+	Tackle = {
+		Cooldown = 1.4,
+		Stamina = 14,
+		Speed = 46, -- vitesse de la glissade
+		Lift = 5,
+		Duration = 0.95, -- durée au sol du tacleur
+		Window = 0.6, -- période pendant laquelle le tacle peut toucher
+		HitRadius = 3.4,
+		BallRadius = 4.2,
+		BallSpeed = 40,
+		VictimDuration = 1.8,
+		VictimKnock = 32,
+		VictimLift = 14,
+	},
+	Dive = {
+		Cooldown = 1.6,
+		Stamina = 12,
+		Speed = 38,
+		Lift = 24,
+		Duration = 1.15,
+		Window = 0.85,
+		BallReach = 2.4, -- distance au corps pour toucher le ballon
+		DeflectMinSpeed = 26,
+		DeflectMaxSpeed = 62,
+		DeflectLift = 18,
+		SaveMinSpeed = 25, -- vitesse du ballon vers son propre but pour compter un arrêt
+		SaveMaxDistance = 60, -- distance max à son propre but
+	},
+	Bump = {
+		MinClosingSpeed = 30, -- choc à pleine course entre adversaires
+		Radius = 3.6,
+		Knock = 0.7,
+		Lift = 10,
+		Duration = 1.1,
+		PairCooldown = 1.5,
+	},
+	BallKnock = {
+		MinSpeed = 100, -- un ballon frappé plus vite que ça renverse le joueur touché
+		Knock = 22,
+		Lift = 8,
+		Duration = 0.9,
+	},
+	Celebrate = {
+		Cooldown = 2,
+		Duration = 1.8,
+		-- vitesse linéaire (avant, haut) et rotation (rad/s autour de l'axe latéral)
+		Moves = {
+			Glissade = { Forward = 42, Up = 4, Spin = 0 },
+			Salto = { Forward = 6, Up = 62, Spin = -11 },
+			Plongeon = { Forward = 28, Up = 26, Spin = 4 },
+			Etoile = { Forward = -14, Up = 30, Spin = 7 },
+		},
+		Order = { "Glissade", "Salto", "Plongeon", "Etoile" },
+	},
+}
+
+-- Identifiants audio (rbxassetid://...) à renseigner avec des sons libres de droits
+-- de la Creator Store. Laisser vide = pas de son (aucune erreur).
+Config.Sounds = {
+	Kick = "",
+	Goal = "",
+	Whistle = "",
+}
+
+return Config
+]]></ProtectedString>
+				</Properties>
+			</Item>
+			<Item class="ModuleScript" referent="RBX45945FC23D7149E192C866250E8D9FE4">
+				<Properties>
+					<string name="Name">Remotes</string>
+					<ProtectedString name="Source"><![CDATA[--[[
+	Remotes (ModuleScript) — ReplicatedStorage/Modules/Remotes
+	Côté serveur : crée ReplicatedStorage.RemoteEvents et ses RemoteEvents s'ils manquent.
+	Côté client  : attend qu'ils existent.
+	Liste volontairement courte : chaque RemoteEvent est une surface d'attaque.
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local NAMES = {
+	"KickBall", -- client → serveur : (kind: "Shot" | "Pass", power: number 0-1, aim: Vector3)
+	"SetSprint", -- client → serveur : (wantsSprint: boolean)
+	"BodyAction", -- client → serveur : (action: "Tackle" | "Dive" | "Ragdoll" | "Celebrate", aim: Vector3, extra: string?)
+	"MatchNotify", -- serveur → clients : (eventName: string, payload: table)
+}
+
+local Remotes = {}
+
+if RunService:IsServer() then
+	local folder = ReplicatedStorage:FindFirstChild("RemoteEvents")
+	if not folder then
+		folder = Instance.new("Folder")
+		folder.Name = "RemoteEvents"
+		folder.Parent = ReplicatedStorage
+	end
+	for _, name in NAMES do
+		local remote = folder:FindFirstChild(name)
+		if not remote then
+			remote = Instance.new("RemoteEvent")
+			remote.Name = name
+			remote.Parent = folder
+		end
+		Remotes[name] = remote
+	end
+else
+	local folder = ReplicatedStorage:WaitForChild("RemoteEvents")
+	for _, name in NAMES do
+		Remotes[name] = folder:WaitForChild(name)
+	end
+end
+
+return Remotes
+]]></ProtectedString>
+				</Properties>
+			</Item>
+		</Item>
+	</Item>
+	<Item class="ServerScriptService" referent="RBXC291A91435C74E7D850D182E40C07571">
+		<Properties>
+			<string name="Name">ServerScriptService</string>
+		</Properties>
+		<Item class="ModuleScript" referent="RBX513CDDB4F5824A2B98991F2217F363B6">
+			<Properties>
+				<string name="Name">ActionManager</string>
+				<ProtectedString name="Source"><![CDATA[--[[
+	ActionManager (ModuleScript) — ServerScriptService/ActionManager
+	Actions "corps" des joueurs, toutes validées et simulées par le serveur :
+
+	  Tackle    → glissade au sol : renverse l'adversaire touché, récupère le ballon
+	  Dive      → plongeon (gardien ou tête plongeante) : dévie le ballon, compte les arrêts
+	  Ragdoll   → se laisser tomber (et se relever plus tôt en réappuyant)
+	  Celebrate → célébrations physiques (hors temps de jeu uniquement)
+
+	Plus deux réactions automatiques :
+	  Bump      → deux adversaires qui se percutent à pleine course : le plus lent tombe
+	  (Le ballon frappé fort qui renverse un joueur est géré dans BallManager.)
+
+	Le client envoie seulement : l'action + une direction de visée. Le serveur vérifie
+	l'état du match, le cooldown, l'endurance, et calcule tout le reste.
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Modules.Config)
+
+local ActionManager = {}
+
+local deps -- { Remotes, Security, RagdollManager, BallManager, MovementManager, TeamManager, PlayerStats }
+local matchState
+
+local cooldowns = {} -- [player] = { [action] = os.clock() de fin }
+local active = {} -- [player] = { kind, direction, windowEnd, hitVictims, ballDone, parts, teamKey }
+local bumpCooldowns = {} -- ["idA:idB"] = os.clock() de fin
+local bumpAccumulator = 0
+
+local ALLOWED_STATES = {
+	Tackle = { Playing = true, Waiting = true },
+	Dive = { Playing = true, Waiting = true },
+	Ragdoll = { Playing = true, Waiting = true, Goal = true, FullTime = true },
+	Celebrate = { Waiting = true, Goal = true, FullTime = true },
+}
+
+local LEG_PART_NAMES = {
+	LeftFoot = true,
+	RightFoot = true,
+	LeftLowerLeg = true,
+	RightLowerLeg = true,
+	LeftUpperLeg = true,
+	RightUpperLeg = true,
+	["Left Leg"] = true,
+	["Right Leg"] = true,
+	HumanoidRootPart = true,
+}
+
+local function flat(v)
+	return Vector3.new(v.X, 0, v.Z)
+end
+
+local function isOnCooldown(player, action)
+	local playerCooldowns = cooldowns[player]
+	return playerCooldowns ~= nil and (playerCooldowns[action] or 0) > os.clock()
+end
+
+local function setCooldown(player, action, seconds)
+	cooldowns[player] = cooldowns[player] or {}
+	cooldowns[player][action] = os.clock() + seconds
+end
+
+local function notifyAll(kind, player)
+	deps.Remotes.MatchNotify:FireAllClients("Action", { kind = kind, player = player.DisplayName })
+end
+
+-- Direction horizontale validée : visée client si valide, sinon regard du personnage
+local function horizontalDirection(aim, root)
+	local direction = nil
+	if deps.Security.isFiniteVector3(aim) then
+		local f = flat(aim)
+		if f.Magnitude > 0.05 then
+			direction = f.Unit
+		end
+	end
+	if not direction then
+		direction = flat(root.CFrame.LookVector)
+		direction = direction.Magnitude > 0.05 and direction.Unit or Vector3.xAxis
+	end
+	return direction
+end
+
+local function collectParts(character, filter)
+	local parts = {}
+	for _, child in character:GetChildren() do
+		if child:IsA("BasePart") and (not filter or filter[child.Name]) then
+			table.insert(parts, child)
+		end
+	end
+	return parts
+end
+
+-- Distance minimale (approx.) entre un point et les membres listés
+local function closestDistance(parts, point)
+	local best = math.huge
+	for _, part in parts do
+		if part.Parent then
+			local d = (part.Position - point).Magnitude - math.max(part.Size.X, part.Size.Y, part.Size.Z) / 2
+			if d < best then
+				best = d
+			end
+		end
+	end
+	return best
+end
+
+---------------------------------------------------------------- Actions
+
+local function startTackle(player, root)
+	local cfg = Config.Actions.Tackle
+	if not deps.MovementManager.consumeStamina(player, cfg.Stamina) then
+		return
+	end
+	setCooldown(player, "Tackle", cfg.Cooldown)
+
+	local direction = flat(root.CFrame.LookVector)
+	direction = direction.Magnitude > 0.05 and direction.Unit or Vector3.xAxis
+	-- Garde un peu de l'élan de course
+	local carried = flat(root.AssemblyLinearVelocity):Dot(direction)
+	local speed = cfg.Speed + math.max(carried, 0) * 0.3
+	local ok = deps.RagdollManager.ragdoll(
+		player,
+		direction * speed + Vector3.new(0, cfg.Lift, 0),
+		nil,
+		cfg.Duration,
+		"Tackle"
+	)
+	if ok then
+		active[player] = {
+			kind = "Tackle",
+			direction = direction,
+			windowEnd = os.clock() + cfg.Window,
+			hitVictims = {},
+			ballDone = false,
+			parts = collectParts(player.Character, LEG_PART_NAMES),
+			teamKey = deps.TeamManager.getTeamKey(player),
+		}
+	end
+end
+
+local function startDive(player, root, aim)
+	local cfg = Config.Actions.Dive
+	if not deps.MovementManager.consumeStamina(player, cfg.Stamina) then
+		return
+	end
+	setCooldown(player, "Dive", cfg.Cooldown)
+
+	local direction = horizontalDirection(aim, root)
+	-- Le corps tourne sur le côté pendant le plongeon (plus spectaculaire, meilleure couverture)
+	local spin = direction:Cross(Vector3.yAxis) * -3
+	local ok = deps.RagdollManager.ragdoll(
+		player,
+		direction * cfg.Speed + Vector3.new(0, cfg.Lift, 0),
+		spin,
+		cfg.Duration,
+		"Dive"
+	)
+	if ok then
+		active[player] = {
+			kind = "Dive",
+			direction = direction,
+			windowEnd = os.clock() + cfg.Window,
+			hitVictims = {},
+			ballDone = false,
+			parts = collectParts(player.Character),
+			teamKey = deps.TeamManager.getTeamKey(player),
+		}
+	end
+end
+
+local function toggleManualRagdoll(player, root)
+	local cfg = Config.Ragdoll
+	if deps.RagdollManager.isRagdolled(player) then
+		-- Se relever plus tôt : seulement après un ragdoll volontaire
+		if
+			deps.RagdollManager.getReason(player) == "Manual"
+			and deps.RagdollManager.getElapsed(player) >= cfg.ManualMinTime
+		then
+			deps.RagdollManager.recover(player)
+		end
+		return
+	end
+	if isOnCooldown(player, "Ragdoll") then
+		return
+	end
+	setCooldown(player, "Ragdoll", cfg.ManualCooldown)
+	local forward = flat(root.CFrame.LookVector)
+	deps.RagdollManager.ragdoll(player, forward * 4 + Vector3.new(0, 2, 0), nil, cfg.ManualDuration, "Manual")
+end
+
+local function startCelebration(player, root, moveName)
+	local cfg = Config.Actions.Celebrate
+	local move = typeof(moveName) == "string" and cfg.Moves[moveName]
+	if not move then
+		return
+	end
+	setCooldown(player, "Celebrate", cfg.Cooldown)
+	local forward = flat(root.CFrame.LookVector)
+	forward = forward.Magnitude > 0.05 and forward.Unit or Vector3.xAxis
+	local right = forward:Cross(Vector3.yAxis)
+	local velocity = forward * move.Forward + Vector3.new(0, move.Up, 0)
+	local spin = move.Spin ~= 0 and right * move.Spin or nil
+	deps.RagdollManager.ragdoll(player, velocity, spin, cfg.Duration, "Celebrate")
+end
+
+local function onBodyAction(player, action, aim, extra)
+	if not deps.Security.allow(player, "BodyAction", 4, 4) then
+		return
+	end
+	if typeof(action) ~= "string" or not ALLOWED_STATES[action] then
+		deps.Security.flag(player, "BodyAction: action invalide")
+		return
+	end
+	if aim ~= nil and not deps.Security.isFiniteVector3(aim) then
+		deps.Security.flag(player, "BodyAction: aim invalide")
+		return
+	end
+	if extra ~= nil and (typeof(extra) ~= "string" or #extra > 20) then
+		deps.Security.flag(player, "BodyAction: extra invalide")
+		return
+	end
+
+	local state = matchState:GetAttribute("State")
+	if not ALLOWED_STATES[action][state] then
+		return
+	end
+	local _, _, root = deps.Security.getAliveCharacter(player)
+	if not root or not deps.TeamManager.getTeamKey(player) then
+		return
+	end
+
+	if action == "Ragdoll" then
+		toggleManualRagdoll(player, root)
+		return
+	end
+	if deps.RagdollManager.isRagdolled(player) or isOnCooldown(player, action) then
+		return
+	end
+
+	if action == "Tackle" then
+		startTackle(player, root)
+	elseif action == "Dive" then
+		startDive(player, root, aim)
+	elseif action == "Celebrate" then
+		startCelebration(player, root, extra)
+	end
+end
+
+---------------------------------------------------------------- Détections (Heartbeat)
+
+local function knockVictim(tackler, victim, direction)
+	local cfg = Config.Actions.Tackle
+	local push = direction * cfg.VictimKnock + Vector3.new(0, cfg.VictimLift, 0)
+	if deps.RagdollManager.ragdoll(victim, push, nil, cfg.VictimDuration, "Tackled") then
+		deps.PlayerStats.increment(tackler, "Tacles")
+		notifyAll("Tackle", tackler)
+	end
+end
+
+local function updateTackle(player, data, ball)
+	local cfg = Config.Actions.Tackle
+	local centerPart = data.parts[1]
+	if not centerPart then
+		return
+	end
+
+	-- Adversaires touchés par les jambes du tacleur
+	for _, other in Players:GetPlayers() do
+		if other ~= player and not data.hitVictims[other] then
+			local otherTeam = deps.TeamManager.getTeamKey(other)
+			if otherTeam and otherTeam ~= data.teamKey and not deps.RagdollManager.isRagdolled(other) then
+				local _, _, otherRoot = deps.Security.getAliveCharacter(other)
+				if otherRoot and closestDistance(data.parts, otherRoot.Position) <= cfg.HitRadius then
+					data.hitVictims[other] = true
+					knockVictim(player, other, data.direction)
+				end
+			end
+		end
+	end
+
+	-- Ballon récupéré par le tacle
+	if not data.ballDone and ball and closestDistance(data.parts, ball.Position) <= cfg.BallRadius then
+		data.ballDone = true
+		deps.BallManager.applyTouch(player, data.direction * cfg.BallSpeed + Vector3.new(0, 6, 0), "Tackle")
+	end
+end
+
+local function updateDive(player, data, ball)
+	if data.ballDone or not ball then
+		return
+	end
+	local cfg = Config.Actions.Dive
+	local radius = Config.Ball.Diameter / 2
+	if closestDistance(data.parts, ball.Position) > radius + cfg.BallReach then
+		return
+	end
+	data.ballDone = true
+
+	local attackDir = Config.Teams[data.teamKey].AttackDirection
+	local incoming = ball.AssemblyLinearVelocity
+	local ownGoalX = Config.Field.Center.X - attackDir * Config.Field.Length / 2
+
+	-- Arrêt : le ballon filait vers notre but, assez vite, près de notre but
+	local towardOwnGoal = -incoming.X * attackDir
+	local nearOwnGoal = math.abs(ball.Position.X - ownGoalX) <= cfg.SaveMaxDistance
+	local isSave = towardOwnGoal >= cfg.SaveMinSpeed and nearOwnGoal
+
+	-- Déviation : vers l'avant (sens d'attaque) mélangée à la direction du plongeon
+	local outward = (Vector3.new(attackDir, 0, 0) * 0.7 + data.direction * 0.5)
+	outward = outward.Magnitude > 0.05 and outward.Unit or Vector3.new(attackDir, 0, 0)
+	local speed = math.clamp(incoming.Magnitude * 0.55, cfg.DeflectMinSpeed, cfg.DeflectMaxSpeed)
+	local touched = deps.BallManager.applyTouch(
+		player,
+		outward * speed + Vector3.new(0, cfg.DeflectLift, 0),
+		isSave and "Save" or "Dive"
+	)
+
+	if touched and isSave and matchState:GetAttribute("State") == "Playing" then
+		deps.PlayerStats.increment(player, "Arrêts")
+		notifyAll("Save", player)
+	end
+end
+
+local function updateBumps()
+	local cfg = Config.Actions.Bump
+	local now = os.clock()
+	local list = {}
+	for _, player in Players:GetPlayers() do
+		local teamKey = deps.TeamManager.getTeamKey(player)
+		local _, _, root = deps.Security.getAliveCharacter(player)
+		if teamKey and root and not deps.RagdollManager.isRagdolled(player) then
+			table.insert(list, { player = player, root = root, teamKey = teamKey })
+		end
+	end
+
+	for i = 1, #list do
+		for j = i + 1, #list do
+			local a, b = list[i], list[j]
+			if a.teamKey ~= b.teamKey then
+				local offset = flat(b.root.Position - a.root.Position)
+				local distance = offset.Magnitude
+				if distance > 0.1 and distance <= cfg.Radius then
+					local normal = offset.Unit -- de A vers B
+					local va = flat(a.root.AssemblyLinearVelocity)
+					local vb = flat(b.root.AssemblyLinearVelocity)
+					local closing = (va - vb):Dot(normal)
+					local key = a.player.UserId < b.player.UserId and (a.player.UserId .. ":" .. b.player.UserId)
+						or (b.player.UserId .. ":" .. a.player.UserId)
+					if closing >= cfg.MinClosingSpeed and (bumpCooldowns[key] or 0) <= now then
+						bumpCooldowns[key] = now + cfg.PairCooldown
+						-- Celui qui arrive le moins vite dans le choc tombe
+						local aSpeed = va:Dot(normal)
+						local bSpeed = -vb:Dot(normal)
+						local victim, push
+						if aSpeed >= bSpeed then
+							victim, push = b, normal
+						else
+							victim, push = a, -normal
+						end
+						deps.RagdollManager.ragdoll(
+							victim.player,
+							push * closing * cfg.Knock + Vector3.new(0, cfg.Lift, 0),
+							nil,
+							cfg.Duration,
+							"Bump"
+						)
+					end
+				end
+			end
+		end
+	end
+end
+
+function ActionManager.step(dt)
+	local now = os.clock()
+	local ball = deps.BallManager.getBall()
+	local ballActive = ball and not ball.Anchored and deps.BallManager.areKicksEnabled()
+
+	for player, data in active do
+		if now > data.windowEnd or not deps.RagdollManager.isRagdolled(player) or not player.Parent then
+			active[player] = nil
+		elseif data.kind == "Tackle" then
+			updateTackle(player, data, ballActive and ball or nil)
+		elseif data.kind == "Dive" then
+			updateDive(player, data, ballActive and ball or nil)
+		end
+	end
+
+	bumpAccumulator += dt
+	if bumpAccumulator >= 0.1 then
+		bumpAccumulator = 0
+		local state = matchState:GetAttribute("State")
+		if state == "Playing" or state == "Waiting" then
+			updateBumps()
+		end
+	end
+end
+
+function ActionManager.init(dependencies)
+	deps = dependencies
+	matchState = ReplicatedStorage:WaitForChild("MatchState")
+	deps.Remotes.BodyAction.OnServerEvent:Connect(onBodyAction)
+
+	Players.PlayerRemoving:Connect(function(player)
+		cooldowns[player] = nil
+		active[player] = nil
+		for key in bumpCooldowns do
+			if string.find(key, tostring(player.UserId), 1, true) then
+				bumpCooldowns[key] = nil
+			end
+		end
+	end)
+end
+
+return ActionManager
+]]></ProtectedString>
+			</Properties>
+		</Item>
+		<Item class="ModuleScript" referent="RBXCF4AD252CABC40C0B050D4B27574C251">
+			<Properties>
+				<string name="Name">BallManager</string>
+				<ProtectedString name="Source"><![CDATA[--[[
+	BallManager (ModuleScript) — ServerScriptService/BallManager
+	Le ballon appartient TOUJOURS au serveur (SetNetworkOwner(nil)) :
+	un client ne peut ni le téléporter ni modifier sa vitesse.
+
+	Le serveur gère :
+	  - la création du ballon (Workspace.Football.Ball)
+	  - la gravité réduite du ballon (VectorForce) et le freinage sol / air
+	  - le dribble assisté (conduite de balle quand on court dessus)
+	  - les tirs et passes demandés par les clients, après validation
+	  - le suivi des touches (dernier / avant-dernier toucheur → buteur, passeur)
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Modules.Config)
+
+local BallManager = {}
+
+local Security, TeamManager, RagdollManager, Remotes
+local ball
+local groundY = 0
+local spawnPosition = Vector3.zero
+local antiGravity
+
+local kicksEnabled = true
+local lastTouch = nil -- { player, teamKey, time, kind }
+local previousTouch = nil
+local kickCooldownUntil = {} -- [player] = os.clock()
+local noDribbleUntil = {} -- [player] = os.clock()
+local nextDribbleAt = {} -- [player] = os.clock()
+
+local kickedCallbacks = {}
+local lastKick = { player = nil, time = 0 } -- dernier tireur (immunité au "ballon dans la tête")
+
+local function flat(v)
+	return Vector3.new(v.X, 0, v.Z)
+end
+
+local function lerp(a, b, t)
+	return a + (b - a) * t
+end
+
+local function setServerOwnership()
+	if ball and not ball.Anchored then
+		pcall(function()
+			ball:SetNetworkOwner(nil)
+		end)
+	end
+end
+
+local function playSound(soundId, parent)
+	if soundId == nil or soundId == "" then
+		return
+	end
+	local sound = Instance.new("Sound")
+	sound.SoundId = soundId
+	sound.Volume = 0.8
+	sound.RollOffMaxDistance = 250
+	sound.Parent = parent
+	sound:Play()
+	sound.Ended:Once(function()
+		sound:Destroy()
+	end)
+end
+
+local function registerTouch(player, kind)
+	local now = os.clock()
+	if lastTouch and lastTouch.player == player then
+		lastTouch.time = now
+		lastTouch.kind = kind or lastTouch.kind
+		return
+	end
+	previousTouch = lastTouch
+	lastTouch = {
+		player = player,
+		teamKey = TeamManager.getTeamKey(player),
+		time = now,
+		kind = kind or "Touch",
+	}
+end
+
+local function createBall()
+	local folder = workspace:FindFirstChild("Football")
+	if not folder then
+		folder = Instance.new("Folder")
+		folder.Name = "Football"
+		folder.Parent = workspace
+	end
+	local old = folder:FindFirstChild("Ball")
+	if old then
+		old:Destroy()
+	end
+
+	local cfg = Config.Ball
+	local part = Instance.new("Part")
+	part.Name = "Ball"
+	part.Shape = Enum.PartType.Ball
+	part.Size = Vector3.one * cfg.Diameter
+	part.Color = Color3.fromRGB(250, 250, 250)
+	part.Material = Enum.Material.SmoothPlastic
+	part.TopSurface = Enum.SurfaceType.Smooth
+	part.BottomSurface = Enum.SurfaceType.Smooth
+	part.CustomPhysicalProperties = PhysicalProperties.new(cfg.Density, cfg.Friction, cfg.Elasticity, 1, 1)
+	part.Position = spawnPosition
+
+	-- Contour noir : rend le ballon lisible de loin
+	local outline = Instance.new("Highlight")
+	outline.FillTransparency = 1
+	outline.OutlineColor = Color3.fromRGB(20, 20, 20)
+	outline.OutlineTransparency = 0.2
+	outline.DepthMode = Enum.HighlightDepthMode.Occluded
+	outline.Parent = part
+
+	-- Gravité réduite : force verticale constante qui compense une partie du poids
+	local attachment = Instance.new("Attachment")
+	attachment.Parent = part
+	antiGravity = Instance.new("VectorForce")
+	antiGravity.Attachment0 = attachment
+	antiGravity.RelativeTo = Enum.ActuatorRelativeTo.World
+	antiGravity.ApplyAtCenterOfMass = true
+	antiGravity.Parent = part
+
+	part.Parent = folder
+	antiGravity.Force = Vector3.new(0, part.AssemblyMass * workspace.Gravity * (1 - cfg.GravityScale), 0)
+
+	part.Touched:Connect(function(hit)
+		local character = hit:FindFirstAncestorOfClass("Model")
+		local player = character and Players:GetPlayerFromCharacter(character)
+		if not player then
+			return
+		end
+		if kicksEnabled then
+			registerTouch(player, "Touch")
+		end
+		-- Frappe violente reçue dans le corps → le joueur est renversé
+		local knock = Config.Actions.BallKnock
+		local velocity = part.AssemblyLinearVelocity
+		local justKickedIt = lastKick.player == player and os.clock() - lastKick.time < 0.5
+		if velocity.Magnitude >= knock.MinSpeed and not justKickedIt and not RagdollManager.isRagdolled(player) then
+			local push = velocity.Unit * knock.Knock + Vector3.new(0, knock.Lift, 0)
+			RagdollManager.ragdoll(player, push, nil, knock.Duration, "Ball")
+		end
+	end)
+
+	return part
+end
+
+-- Cherche le coéquipier le mieux placé dans le cône de passe
+local function findPassTarget(passer, teamKey, origin, direction)
+	local cfg = Config.Kick.Pass
+	local cosLimit = math.cos(math.rad(cfg.AssistAngle))
+	local best, bestScore = nil, -math.huge
+	for _, mate in TeamManager.getPlayers(teamKey) do
+		if mate ~= passer then
+			local _, _, root = Security.getAliveCharacter(mate)
+			if root then
+				local offset = flat(root.Position - origin)
+				local distance = offset.Magnitude
+				if distance > 4 and distance <= cfg.AssistRange then
+					local alignment = offset.Unit:Dot(direction)
+					if alignment >= cosLimit then
+						-- privilégie l'alignement, puis la proximité
+						local score = alignment * 2 - distance / cfg.AssistRange
+						if score > bestScore then
+							best, bestScore = root, score
+						end
+					end
+				end
+			end
+		end
+	end
+	return best
+end
+
+local function onKickRequest(player, kind, power, aim)
+	-- 1. Débit : 8 requêtes max d'affilée, 5/s en continu
+	if not Security.allow(player, "KickBall", 5, 8) then
+		return
+	end
+	-- 2. Types et valeurs
+	if kind ~= "Shot" and kind ~= "Pass" then
+		Security.flag(player, "KickBall: kind invalide")
+		return
+	end
+	if not Security.isFiniteNumber(power) then
+		Security.flag(player, "KickBall: power invalide")
+		return
+	end
+	if not Security.isFiniteVector3(aim) or aim.Magnitude < 0.05 then
+		Security.flag(player, "KickBall: aim invalide")
+		return
+	end
+	-- 3. État du jeu
+	if not kicksEnabled or ball.Anchored then
+		return
+	end
+	local now = os.clock()
+	if (kickCooldownUntil[player] or 0) > now then
+		return
+	end
+	local _, _, root = Security.getAliveCharacter(player)
+	local teamKey = TeamManager.getTeamKey(player)
+	if not root or not teamKey or RagdollManager.isRagdolled(player) then
+		return
+	end
+	-- 4. Distance vérifiée avec les positions serveur (avec marge pour le lag)
+	local offset = ball.Position - root.Position
+	if flat(offset).Magnitude > Config.Kick.Range then
+		return
+	end
+	if offset.Y < Config.Kick.VerticalMin or offset.Y > Config.Kick.VerticalMax then
+		return
+	end
+
+	-- 5. Calcul du tir : c'est le serveur qui décide de la vitesse finale
+	power = math.clamp(power, 0, 1)
+	aim = aim.Unit
+	local direction = flat(aim)
+	if direction.Magnitude < 0.05 then
+		direction = flat(root.CFrame.LookVector)
+	end
+	direction = direction.Unit
+	local pitch = math.clamp(aim.Y, Config.Kick.MinPitch, Config.Kick.MaxPitch)
+
+	local velocity
+	if kind == "Shot" then
+		local cfg = Config.Kick.Shot
+		local speed = lerp(cfg.MinSpeed, cfg.MaxSpeed, power)
+		local lift = lerp(cfg.MinLift, cfg.MaxLift, power) + math.max(pitch, 0) * cfg.PitchLift
+		velocity = direction * speed + Vector3.new(0, lift, 0)
+	else
+		local cfg = Config.Kick.Pass
+		local speed = cfg.Speed
+		local target = findPassTarget(player, teamKey, ball.Position, direction)
+		if target then
+			local predicted = target.Position + flat(target.AssemblyLinearVelocity) * cfg.LeadTime
+			local toTarget = flat(predicted - ball.Position)
+			if toTarget.Magnitude > 1 then
+				direction = toTarget.Unit
+				speed = math.clamp(toTarget.Magnitude * cfg.DistanceFactor + 20, cfg.MinSpeed, cfg.MaxSpeed)
+			end
+		end
+		velocity = direction * speed + Vector3.new(0, cfg.Lift + math.max(pitch, 0) * cfg.PitchLift, 0)
+	end
+
+	-- 6. Tête ou reprise de volée selon la hauteur du ballon
+	local touchKind = kind
+	local heightAboveGround = ball.Position.Y - groundY
+	if offset.Y >= Config.Kick.Header.MinOffset then
+		local cfg = Config.Kick.Header
+		local horizontal = flat(velocity) * cfg.SpeedFactor
+		velocity = horizontal + Vector3.new(0, cfg.Lift + math.max(pitch, 0) * cfg.PitchLift, 0)
+		touchKind = "Header"
+	elseif heightAboveGround >= Config.Kick.Volley.MinHeight and kind == "Shot" then
+		local cfg = Config.Kick.Volley
+		velocity = flat(velocity) * cfg.SpeedFactor + Vector3.new(0, velocity.Y * cfg.LiftFactor, 0)
+		touchKind = "Volley"
+	end
+
+	kickCooldownUntil[player] = now + Config.Kick.Cooldown
+	noDribbleUntil[player] = now + Config.Kick.NoDribbleAfterKick
+
+	setServerOwnership()
+	ball.AssemblyLinearVelocity = velocity
+	ball.AssemblyAngularVelocity = direction:Cross(Vector3.yAxis) * (-velocity.Magnitude * 0.15)
+	registerTouch(player, touchKind)
+	lastKick.player, lastKick.time = player, now
+	playSound(Config.Sounds.Kick, ball)
+	if touchKind == "Header" or touchKind == "Volley" then
+		Remotes.MatchNotify:FireClient(player, "Action", { kind = touchKind })
+	end
+
+	for _, callback in kickedCallbacks do
+		task.spawn(callback, player, touchKind, power)
+	end
+end
+
+-- Conduite de balle : quand un joueur court sur le ballon, il le pousse devant lui
+local function updateDribble(now, ballPos, ballVel)
+	local cfg = Config.Dribble
+	local ballFlatSpeed = flat(ballVel).Magnitude
+	if ballPos.Y - groundY > Config.Ball.Diameter / 2 + 1.5 then
+		return ballVel -- ballon en l'air : pas de dribble
+	end
+
+	for _, player in Players:GetPlayers() do
+		if (noDribbleUntil[player] or 0) <= now and (nextDribbleAt[player] or 0) <= now then
+			local _, _, root = Security.getAliveCharacter(player)
+			if root and TeamManager.getTeamKey(player) and not RagdollManager.isRagdolled(player) then
+				local offset = ballPos - root.Position
+				local flatOffset = flat(offset)
+				local playerVel = flat(root.AssemblyLinearVelocity)
+				local speed = playerVel.Magnitude
+				if
+					flatOffset.Magnitude <= cfg.Radius
+					and offset.Y > -5
+					and offset.Y < 1
+					and speed >= cfg.MinPlayerSpeed
+					and ballFlatSpeed <= math.max(speed * 1.6, 20)
+				then
+					local moveDir = playerVel.Unit
+					-- Le ballon doit être devant ou à côté, pas derrière le joueur
+					if flatOffset.Magnitude < 0.5 or flatOffset.Unit:Dot(moveDir) > -0.2 then
+						local targetPoint = flat(root.Position) + moveDir * cfg.Lead
+						local steer = (targetPoint - flat(ballPos)) * cfg.Steer
+						local desired = moveDir * speed * cfg.SpeedMultiplier + steer
+						local newFlat = flat(ballVel):Lerp(desired, cfg.Blend)
+						ballVel = Vector3.new(newFlat.X, ballVel.Y, newFlat.Z)
+						nextDribbleAt[player] = now + cfg.Interval
+						registerTouch(player, "Dribble")
+						break -- un seul joueur contrôle le ballon par frame
+					end
+				end
+			end
+		end
+	end
+	return ballVel
+end
+
+function BallManager.init(fieldInfo, remotes, security, teamManager, ragdollManager)
+	Security = security
+	TeamManager = teamManager
+	RagdollManager = ragdollManager
+	Remotes = remotes
+	groundY = fieldInfo.GroundY
+	spawnPosition = fieldInfo.BallSpawn
+	ball = createBall()
+	setServerOwnership()
+
+	remotes.KickBall.OnServerEvent:Connect(onKickRequest)
+
+	Players.PlayerRemoving:Connect(function(player)
+		kickCooldownUntil[player] = nil
+		noDribbleUntil[player] = nil
+		nextDribbleAt[player] = nil
+		if lastTouch and lastTouch.player == player then
+			lastTouch.player = nil
+		end
+		if previousTouch and previousTouch.player == player then
+			previousTouch.player = nil
+		end
+	end)
+end
+
+function BallManager.step(dt)
+	if not ball or ball.Anchored or not ball.Parent then
+		return
+	end
+	local now = os.clock()
+	local pos = ball.Position
+	local vel = ball.AssemblyLinearVelocity
+
+	-- Sécurité : ballon sorti du stade ou tombé sous la carte
+	local f = Config.Field
+	if
+		pos.Y < groundY - 20
+		or math.abs(pos.X - f.Center.X) > f.Length / 2 + 40
+		or math.abs(pos.Z - f.Center.Z) > f.Width / 2 + 40
+	then
+		BallManager.reset()
+		return
+	end
+
+	if kicksEnabled then
+		vel = updateDribble(now, pos, vel)
+	end
+
+	-- Freinage : le moteur physique Roblox n'a pas de résistance au roulement
+	local grounded = pos.Y - groundY <= Config.Ball.Diameter / 2 + 0.35
+	local drag = grounded and Config.Ball.GroundDrag or Config.Ball.AirDrag
+	local factor = math.exp(-drag * dt)
+	local horizontal = flat(vel) * factor
+	if grounded and horizontal.Magnitude < 0.25 then
+		horizontal = Vector3.zero
+	end
+	if horizontal.Magnitude > Config.Ball.MaxSpeed then
+		horizontal = horizontal.Unit * Config.Ball.MaxSpeed
+	end
+	ball.AssemblyLinearVelocity = Vector3.new(horizontal.X, vel.Y, horizontal.Z)
+	if grounded then
+		ball.AssemblyAngularVelocity *= factor
+	end
+end
+
+function BallManager.reset(position)
+	if not ball then
+		return
+	end
+	ball.Anchored = true
+	ball.AssemblyLinearVelocity = Vector3.zero
+	ball.AssemblyAngularVelocity = Vector3.zero
+	ball.CFrame = CFrame.new(position or spawnPosition)
+	lastTouch, previousTouch = nil, nil
+end
+
+-- frozen = true : ballon immobile (coup d'envoi). false : ballon libre.
+function BallManager.setFrozen(frozen)
+	if not ball then
+		return
+	end
+	ball.Anchored = frozen
+	if not frozen then
+		setServerOwnership()
+	end
+end
+
+function BallManager.setKicksEnabled(enabled)
+	kicksEnabled = enabled
+end
+
+-- Contact "physique" décidé par le serveur (tacle, plongeon) : impose une vitesse au ballon
+function BallManager.applyTouch(player, velocity, kind)
+	if not ball or ball.Anchored or not kicksEnabled then
+		return false
+	end
+	setServerOwnership()
+	ball.AssemblyLinearVelocity = velocity
+	registerTouch(player, kind)
+	lastKick.player, lastKick.time = player, os.clock()
+	noDribbleUntil[player] = os.clock() + Config.Kick.NoDribbleAfterKick
+	return true
+end
+
+function BallManager.areKicksEnabled()
+	return kicksEnabled
+end
+
+function BallManager.getBall()
+	return ball
+end
+
+function BallManager.getTouches()
+	return lastTouch, previousTouch
+end
+
+function BallManager.onKicked(callback)
+	table.insert(kickedCallbacks, callback)
+end
+
+return BallManager
+]]></ProtectedString>
+			</Properties>
+		</Item>
+		<Item class="ModuleScript" referent="RBX0D313E333DC443659F7D982AE37BF860">
+			<Properties>
+				<string name="Name">FieldBuilder</string>
+				<ProtectedString name="Source"><![CDATA[--[[
+	FieldBuilder (ModuleScript) — ServerScriptService/FieldBuilder
+	Construit le stade au démarrage du serveur, entièrement par code :
+	  Workspace.Stadiums.ClassicStadium  → pelouse rayée, lignes, buts, filets, murs invisibles, panneaux, tribunes
+	  Workspace.MatchZones               → zones de but (détection mathématique côté serveur)
+	  Workspace.SpawnPoints              → SpawnLocations des deux équipes
+	Aucun asset externe : rien à importer à la main.
+]]
+
+local Lighting = game:GetService("Lighting")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Modules.Config)
+
+local FieldBuilder = {}
+
+local WHITE = Color3.fromRGB(245, 245, 245)
+local WALL_THICKNESS = 2
+
+local function getFolder(parent, name)
+	local folder = parent:FindFirstChild(name)
+	if not folder then
+		folder = Instance.new("Folder")
+		folder.Name = name
+		folder.Parent = parent
+	end
+	return folder
+end
+
+local function makePart(props)
+	local part = Instance.new("Part")
+	part.Anchored = true
+	part.TopSurface = Enum.SurfaceType.Smooth
+	part.BottomSurface = Enum.SurfaceType.Smooth
+	for key, value in props do
+		if key ~= "Parent" then
+			part[key] = value
+		end
+	end
+	part.Parent = props.Parent
+	return part
+end
+
+local function makeDecor(props)
+	props.CanCollide = false
+	props.CanQuery = false
+	props.CanTouch = false
+	props.CastShadow = false
+	return makePart(props)
+end
+
+-- Ligne au sol entre deux points (x, z)
+local function line(parent, groundY, ax, az, bx, bz)
+	local a = Vector3.new(ax, groundY + 0.025, az)
+	local b = Vector3.new(bx, groundY + 0.025, bz)
+	local length = (b - a).Magnitude
+	local thickness = Config.Field.LineThickness
+	return makeDecor({
+		Name = "Line",
+		Size = Vector3.new(thickness, 0.05, length + thickness),
+		CFrame = CFrame.lookAt((a + b) / 2, b),
+		Color = WHITE,
+		Material = Enum.Material.SmoothPlastic,
+		Parent = parent,
+	})
+end
+
+local function spot(parent, position, diameter)
+	return makeDecor({
+		Name = "Spot",
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(0.05, diameter, diameter),
+		CFrame = CFrame.new(position) * CFrame.Angles(0, 0, math.pi / 2),
+		Color = WHITE,
+		Material = Enum.Material.SmoothPlastic,
+		Parent = parent,
+	})
+end
+
+local function buildPitch(model, center)
+	local f = Config.Field
+	local halfL, halfW = f.Length / 2, f.Width / 2
+	local groundY = center.Y
+
+	-- Bande extérieure (sous les tribunes)
+	makePart({
+		Name = "Surround",
+		Size = Vector3.new(f.Length + 220, 1, f.Width + 220),
+		Position = Vector3.new(center.X, groundY - 0.8, center.Z),
+		Color = Color3.fromRGB(44, 92, 40),
+		Material = Enum.Material.Grass,
+		Parent = model,
+	})
+
+	-- Pelouse rayée
+	local pitch = getFolder(model, "Pitch")
+	local stripeLength = f.Length / f.StripeCount
+	for i = 0, f.StripeCount - 1 do
+		makePart({
+			Name = "Stripe" .. i,
+			Size = Vector3.new(stripeLength, 1, f.Width + 2 * f.SideMargin),
+			Position = Vector3.new(center.X - halfL + (i + 0.5) * stripeLength, groundY - 0.5, center.Z),
+			Color = (i % 2 == 0) and f.GrassColorA or f.GrassColorB,
+			Material = Enum.Material.Grass,
+			Parent = pitch,
+		})
+	end
+
+	-- Lignes
+	local lines = getFolder(model, "Lines")
+	local cx, cz = center.X, center.Z
+	line(lines, groundY, cx - halfL, cz - halfW, cx + halfL, cz - halfW)
+	line(lines, groundY, cx - halfL, cz + halfW, cx + halfL, cz + halfW)
+	line(lines, groundY, cx - halfL, cz - halfW, cx - halfL, cz + halfW)
+	line(lines, groundY, cx + halfL, cz - halfW, cx + halfL, cz + halfW)
+	line(lines, groundY, cx, cz - halfW, cx, cz + halfW)
+
+	local segments = 48
+	for i = 0, segments - 1 do
+		local a0 = (i / segments) * math.pi * 2
+		local a1 = ((i + 1) / segments) * math.pi * 2
+		local r = f.CenterCircleRadius
+		line(lines, groundY, cx + math.cos(a0) * r, cz + math.sin(a0) * r, cx + math.cos(a1) * r, cz + math.sin(a1) * r)
+	end
+	spot(lines, Vector3.new(cx, groundY + 0.025, cz), 1.6)
+
+	for _, side in { 1, -1 } do
+		local goalX = cx + side * halfL
+		-- Surface de réparation
+		local paX = goalX - side * f.PenaltyAreaDepth
+		local paZ = f.PenaltyAreaWidth / 2
+		line(lines, groundY, paX, cz - paZ, paX, cz + paZ)
+		line(lines, groundY, goalX, cz - paZ, paX, cz - paZ)
+		line(lines, groundY, goalX, cz + paZ, paX, cz + paZ)
+		-- Surface de but
+		local gaX = goalX - side * f.GoalAreaDepth
+		local gaZ = f.GoalAreaWidth / 2
+		line(lines, groundY, gaX, cz - gaZ, gaX, cz + gaZ)
+		line(lines, groundY, goalX, cz - gaZ, gaX, cz - gaZ)
+		line(lines, groundY, goalX, cz + gaZ, gaX, cz + gaZ)
+		-- Point de penalty
+		spot(lines, Vector3.new(goalX - side * 24, groundY + 0.025, cz), 1.4)
+	end
+end
+
+local function buildGoal(model, center, side)
+	local f = Config.Field
+	local halfL = f.Length / 2
+	local groundY = center.Y
+	local gx = center.X + side * halfL
+	local pt, gw, gh, gd = f.PostThickness, f.GoalWidth, f.GoalHeight, f.GoalDepth
+
+	local goal = Instance.new("Model")
+	goal.Name = side == 1 and "Goal_PositiveX" or "Goal_NegativeX"
+	goal.Parent = model
+
+	local postProps = {
+		Color = WHITE,
+		Material = Enum.Material.SmoothPlastic,
+		Reflectance = 0.08,
+		CustomPhysicalProperties = PhysicalProperties.new(2, 0.3, 0.6, 1, 1),
+		Parent = goal,
+	}
+	for _, zSide in { 1, -1 } do
+		local p = table.clone(postProps)
+		p.Name = "Post"
+		p.Size = Vector3.new(pt, gh + pt, pt)
+		p.Position = Vector3.new(gx + side * pt / 2, groundY + (gh + pt) / 2, center.Z + zSide * (gw / 2 + pt / 2))
+		makePart(p)
+	end
+	local bar = table.clone(postProps)
+	bar.Name = "Crossbar"
+	bar.Size = Vector3.new(pt, pt, gw + 2 * pt)
+	bar.Position = Vector3.new(gx + side * pt / 2, groundY + gh + pt / 2, center.Z)
+	makePart(bar)
+
+	-- Filet : n'amortit pas le ballon (élasticité 0, frottement max)
+	local netPhysics = PhysicalProperties.new(0.7, 2, 0, 100, 100)
+	local netProps = {
+		Color = WHITE,
+		Material = Enum.Material.Fabric,
+		Transparency = 0.55,
+		CastShadow = false,
+		CustomPhysicalProperties = netPhysics,
+		Parent = goal,
+	}
+	local back = table.clone(netProps)
+	back.Name = "NetBack"
+	back.Size = Vector3.new(0.3, gh + pt, gw + 2 * pt)
+	back.Position = Vector3.new(gx + side * (gd + 0.15), groundY + (gh + pt) / 2, center.Z)
+	makePart(back)
+	for _, zSide in { 1, -1 } do
+		local s = table.clone(netProps)
+		s.Name = "NetSide"
+		s.Size = Vector3.new(gd, gh + pt, 0.3)
+		s.Position = Vector3.new(gx + side * gd / 2, groundY + (gh + pt) / 2, center.Z + zSide * (gw / 2 + pt + 0.15))
+		makePart(s)
+	end
+	local roof = table.clone(netProps)
+	roof.Name = "NetRoof"
+	roof.Size = Vector3.new(gd, 0.3, gw + 2 * pt)
+	roof.Position = Vector3.new(gx + side * gd / 2, groundY + gh + pt + 0.15, center.Z)
+	makePart(roof)
+
+	makePart({
+		Name = "GoalFloor",
+		Size = Vector3.new(gd + 0.3, 1, gw + 2 * pt + 0.6),
+		Position = Vector3.new(gx + side * (gd + 0.3) / 2, groundY - 0.5, center.Z),
+		Color = f.GrassColorB,
+		Material = Enum.Material.Grass,
+		Parent = goal,
+	})
+end
+
+local function buildWalls(model, center)
+	local f = Config.Field
+	local halfL, halfW = f.Length / 2, f.Width / 2
+	local groundY = center.Y
+	local wt, wh = WALL_THICKNESS, f.WallHeight
+	local openingHalf = f.GoalWidth / 2 + f.PostThickness
+	local walls = getFolder(model, "InvisibleWalls")
+
+	local wallProps = {
+		Transparency = 1,
+		CastShadow = false,
+		CustomPhysicalProperties = PhysicalProperties.new(1, 0.2, 0.45, 1, 1),
+		Parent = walls,
+	}
+	local function wall(name, size, position)
+		local p = table.clone(wallProps)
+		p.Name = name
+		p.Size = size
+		p.Position = position
+		return makePart(p)
+	end
+
+	local outerZ = halfW + f.SideMargin
+	-- Murs latéraux
+	for _, zSide in { 1, -1 } do
+		wall(
+			"SideWall",
+			Vector3.new(f.Length + 2 * wt, wh, wt),
+			Vector3.new(center.X, groundY + wh / 2, center.Z + zSide * (outerZ + wt / 2))
+		)
+	end
+	-- Murs de fond, ouverts au niveau du but
+	for _, side in { 1, -1 } do
+		local x = center.X + side * (halfL + wt / 2)
+		local segLength = outerZ - openingHalf
+		for _, zSide in { 1, -1 } do
+			wall(
+				"EndWall",
+				Vector3.new(wt, wh, segLength),
+				Vector3.new(x, groundY + wh / 2, center.Z + zSide * (openingHalf + segLength / 2))
+			)
+		end
+		local topBottom = f.GoalHeight + f.PostThickness
+		wall(
+			"EndWallTop",
+			Vector3.new(wt, wh - topBottom, openingHalf * 2),
+			Vector3.new(x, groundY + topBottom + (wh - topBottom) / 2, center.Z)
+		)
+	end
+	-- Plafond
+	wall(
+		"Ceiling",
+		Vector3.new(f.Length + 2 * wt, wt, 2 * outerZ + 2 * wt),
+		Vector3.new(center.X, groundY + wh + wt / 2, center.Z)
+	)
+end
+
+local function addBoardText(board, face, text)
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = face
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 25
+	gui.LightInfluence = 0.2
+	gui.Parent = board
+
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundTransparency = 1
+	label.Font = Enum.Font.GothamBlack
+	label.TextScaled = true
+	label.TextColor3 = WHITE
+	label.Text = text
+	label.Parent = gui
+end
+
+local function buildBoardsAndStands(model, center)
+	local f = Config.Field
+	local halfL, halfW = f.Length / 2, f.Width / 2
+	local groundY = center.Y
+	local outerZ = halfW + f.SideMargin
+	local decor = getFolder(model, "Decor")
+
+	-- Panneaux publicitaires le long des touches
+	local boardLength = 44
+	local count = math.floor(f.Length / boardLength)
+	local texts = { Config.GameName, Config.Teams.Home.Name, "URF", Config.Teams.Away.Name }
+	for _, zSide in { 1, -1 } do
+		for i = 0, count - 1 do
+			local x = center.X - (count * boardLength) / 2 + (i + 0.5) * boardLength
+			local board = makePart({
+				Name = "AdBoard",
+				Size = Vector3.new(boardLength - 0.4, 3, 0.6),
+				Position = Vector3.new(x, groundY + 1.5, center.Z + zSide * (outerZ + WALL_THICKNESS + 0.3)),
+				Color = (i % 2 == 0) and Color3.fromRGB(18, 22, 34) or Color3.fromRGB(28, 34, 52),
+				Material = Enum.Material.SmoothPlastic,
+				Parent = decor,
+			})
+			-- Face tournée vers le terrain : Front (-Z) pour le côté +Z, Back (+Z) pour le côté -Z
+			addBoardText(board, zSide == 1 and Enum.NormalId.Front or Enum.NormalId.Back, texts[(i % #texts) + 1])
+		end
+	end
+
+	-- Tribunes en gradins
+	local tiers = 6
+	local concrete = Color3.fromRGB(70, 74, 84)
+	local stands = getFolder(model, "Stands")
+	local standOffset = outerZ + WALL_THICKNESS + 6
+	for _, zSide in { 1, -1 } do
+		for t = 1, tiers do
+			local height = t * 3
+			local z = center.Z + zSide * (standOffset + (t - 0.5) * 4)
+			makePart({
+				Name = "Tier",
+				Size = Vector3.new(f.Length + 30, height, 4),
+				Position = Vector3.new(center.X, groundY - 0.3 + height / 2, z),
+				Color = concrete,
+				Material = Enum.Material.Concrete,
+				Parent = stands,
+			})
+			for _, half in { -1, 1 } do
+				local teamColor = half == -1 and Config.Teams.Home.Color or Config.Teams.Away.Color
+				makeDecor({
+					Name = "Seats",
+					Size = Vector3.new((f.Length + 30) / 2 - 1, 0.6, 2.2),
+					Position = Vector3.new(center.X + half * (f.Length + 30) / 4, groundY - 0.3 + height + 0.3, z),
+					Color = teamColor:Lerp(Color3.new(0, 0, 0), 0.25 + (t % 2) * 0.1),
+					Material = Enum.Material.SmoothPlastic,
+					Parent = stands,
+				})
+			end
+		end
+	end
+	local endOffset = halfL + WALL_THICKNESS + f.GoalDepth + 10
+	for _, side in { 1, -1 } do
+		for t = 1, tiers do
+			local height = t * 3
+			makePart({
+				Name = "EndTier",
+				Size = Vector3.new(4, height, 2 * standOffset),
+				Position = Vector3.new(
+					center.X + side * (endOffset + (t - 0.5) * 4),
+					groundY - 0.3 + height / 2,
+					center.Z
+				),
+				Color = concrete,
+				Material = Enum.Material.Concrete,
+				Parent = stands,
+			})
+		end
+	end
+end
+
+local function buildZones(center)
+	local f = Config.Field
+	local halfL = f.Length / 2
+	local radius = Config.Ball.Diameter / 2
+	local zonesFolder = getFolder(workspace, "MatchZones")
+	zonesFolder:ClearAllChildren()
+
+	local zones = {}
+	for _, side in { 1, -1 } do
+		local sizeX = f.GoalDepth + 1 - radius
+		local zone = makePart({
+			Name = side == 1 and "GoalZone_PositiveX" or "GoalZone_NegativeX",
+			Size = Vector3.new(sizeX, f.GoalHeight, f.GoalWidth),
+			Position = Vector3.new(
+				center.X + side * (halfL + radius + sizeX / 2),
+				center.Y + f.GoalHeight / 2,
+				center.Z
+			),
+			Transparency = 1,
+			CanCollide = false,
+			CanQuery = false,
+			CanTouch = false,
+			CastShadow = false,
+			Parent = zonesFolder,
+		})
+		-- Le but +X est attaqué par Home (AttackDirection = 1)
+		local scoringTeam = (Config.Teams.Home.AttackDirection == side) and "Home" or "Away"
+		zone:SetAttribute("ScoringTeam", scoringTeam)
+
+		local attachment = Instance.new("Attachment")
+		attachment.Position = Vector3.new(0, -f.GoalHeight / 2 + 1, 0)
+		attachment.Parent = zone
+
+		local confetti = Instance.new("ParticleEmitter")
+		confetti.Name = "Confetti"
+		confetti.Enabled = false
+		confetti.Rate = 0
+		confetti.Color = ColorSequence.new(Config.Teams[scoringTeam].Color, WHITE)
+		confetti.Size = NumberSequence.new(0.45, 0.2)
+		confetti.Lifetime = NumberRange.new(2, 3.2)
+		confetti.Speed = NumberRange.new(28, 45)
+		confetti.SpreadAngle = Vector2.new(45, 45)
+		confetti.Acceleration = Vector3.new(0, -32, 0)
+		confetti.Drag = 1.2
+		confetti.Rotation = NumberRange.new(0, 360)
+		confetti.RotSpeed = NumberRange.new(-200, 200)
+		confetti.LightEmission = 0.3
+		confetti.EmissionDirection = Enum.NormalId.Top
+		confetti.Parent = attachment
+
+		table.insert(zones, { Part = zone, ScoringTeam = scoringTeam, Confetti = confetti })
+	end
+	return zones
+end
+
+local function buildSpawns(center)
+	local f = Config.Field
+	local spawnsFolder = getFolder(workspace, "SpawnPoints")
+	spawnsFolder:ClearAllChildren()
+
+	for teamKey, team in Config.Teams do
+		-- Chaque équipe apparaît sur la bande latérale de sa propre moitié
+		local ownHalfX = -team.AttackDirection * f.Length / 4
+		local spawn = Instance.new("SpawnLocation")
+		spawn.Name = teamKey .. "Spawn"
+		spawn.Anchored = true
+		spawn.CanCollide = false
+		spawn.Size = Vector3.new(16, 0.2, f.SideMargin - 1)
+		spawn.Position = Vector3.new(center.X + ownHalfX, center.Y + 0.1, center.Z - (f.Width / 2 + f.SideMargin / 2))
+		spawn.BrickColor = team.BrickColor
+		spawn.Material = Enum.Material.Neon
+		spawn.Transparency = 0.4
+		spawn.Neutral = false
+		spawn.TeamColor = team.BrickColor
+		spawn.AllowTeamChangeOnTouch = false
+		spawn.Duration = 0
+		spawn.Parent = spawnsFolder
+	end
+
+	-- Désactive les SpawnLocations du template (ex : Baseplate) pour éviter les apparitions hors terrain
+	for _, descendant in workspace:GetDescendants() do
+		if descendant:IsA("SpawnLocation") and not descendant:IsDescendantOf(spawnsFolder) and descendant.Enabled then
+			descendant.Enabled = false
+			warn("[FieldBuilder] SpawnLocation désactivée : " .. descendant:GetFullName())
+		end
+	end
+end
+
+local function setupLighting()
+	Lighting.ClockTime = 14.5
+	Lighting.Brightness = 3
+	Lighting.GlobalShadows = true
+	Lighting.OutdoorAmbient = Color3.fromRGB(120, 125, 135)
+	Lighting.EnvironmentDiffuseScale = 1
+	Lighting.EnvironmentSpecularScale = 1
+
+	local function ensure(className)
+		local existing = Lighting:FindFirstChildOfClass(className)
+		if existing then
+			return existing, false
+		end
+		local instance = Instance.new(className)
+		instance.Parent = Lighting
+		return instance, true
+	end
+
+	local atmosphere, newAtmosphere = ensure("Atmosphere")
+	if newAtmosphere then
+		atmosphere.Density = 0.28
+		atmosphere.Haze = 1.2
+		atmosphere.Color = Color3.fromRGB(200, 215, 235)
+	end
+	local bloom, newBloom = ensure("BloomEffect")
+	if newBloom then
+		bloom.Intensity = 0.35
+		bloom.Size = 24
+		bloom.Threshold = 1.6
+	end
+	local cc, newCC = ensure("ColorCorrectionEffect")
+	if newCC then
+		cc.Saturation = 0.12
+		cc.Contrast = 0.06
+	end
+	local rays, newRays = ensure("SunRaysEffect")
+	if newRays then
+		rays.Intensity = 0.04
+	end
+end
+
+function FieldBuilder.build()
+	local center = Config.Field.Center
+	local stadiums = getFolder(workspace, "Stadiums")
+	local old = stadiums:FindFirstChild("ClassicStadium")
+	if old then
+		old:Destroy()
+	end
+
+	local model = Instance.new("Model")
+	model.Name = "ClassicStadium"
+
+	buildPitch(model, center)
+	buildGoal(model, center, 1)
+	buildGoal(model, center, -1)
+	buildWalls(model, center)
+	buildBoardsAndStands(model, center)
+	model.Parent = stadiums
+
+	local zones = buildZones(center)
+	buildSpawns(center)
+	setupLighting()
+
+	return {
+		Model = model,
+		Center = center,
+		GroundY = center.Y,
+		BallSpawn = Vector3.new(center.X, center.Y + Config.Ball.Diameter / 2 + 0.3, center.Z),
+		GoalZones = zones,
+	}
+end
+
+return FieldBuilder
+]]></ProtectedString>
+			</Properties>
+		</Item>
+		<Item class="Script" referent="RBX16D2E95044A046BD8F64379F9B08A344">
+			<Properties>
+				<string name="Name">Main</string>
+				<ProtectedString name="Source"><![CDATA[--[[
+	Main (Script) — ServerScriptService/Main
+	Point d'entrée unique du serveur. Initialise les modules dans l'ordre des dépendances :
+	  Remotes → Field → Teams → Stats → Movement → Ragdoll → Ball → Match → Actions
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Remotes = require(ReplicatedStorage.Modules.Remotes)
+
+local server = script.Parent
+local SecurityManager = require(server.SecurityManager)
+local FieldBuilder = require(server.FieldBuilder)
+local TeamManager = require(server.TeamManager)
+local PlayerStats = require(server.PlayerStats)
+local MovementManager = require(server.MovementManager)
+local RagdollManager = require(server.RagdollManager)
+local BallManager = require(server.BallManager)
+local MatchManager = require(server.MatchManager)
+local ActionManager = require(server.ActionManager)
+
+local field = FieldBuilder.build()
+
+TeamManager.init()
+PlayerStats.init()
+MovementManager.init(Remotes, SecurityManager)
+RagdollManager.init()
+BallManager.init(field, Remotes, SecurityManager, TeamManager, RagdollManager)
+
+RunService.Heartbeat:Connect(BallManager.step)
+
+MatchManager.init({
+	Remotes = Remotes,
+	BallManager = BallManager,
+	TeamManager = TeamManager,
+	MovementManager = MovementManager,
+	PlayerStats = PlayerStats,
+	RagdollManager = RagdollManager,
+	Field = field,
+})
+
+-- Après MatchManager : ActionManager lit ReplicatedStorage.MatchState
+ActionManager.init({
+	Remotes = Remotes,
+	Security = SecurityManager,
+	RagdollManager = RagdollManager,
+	BallManager = BallManager,
+	MovementManager = MovementManager,
+	TeamManager = TeamManager,
+	PlayerStats = PlayerStats,
+})
+RunService.Heartbeat:Connect(ActionManager.step)
+
+print("[URF] Serveur prêt — Ultimate Ragdoll Football V2 (ragdoll)")
+]]></ProtectedString>
+			</Properties>
+		</Item>
+		<Item class="ModuleScript" referent="RBX2F25C1D0DAF74BB8B95A685FCA0E1D99">
+			<Properties>
+				<string name="Name">MatchManager</string>
+				<ProtectedString name="Source"><![CDATA[--[[
+	MatchManager (ModuleScript) — ServerScriptService/MatchManager
+	Machine à états du match, 100 % côté serveur :
+
+	  Waiting  → échauffement libre tant qu'il manque des joueurs
+	  Kickoff  → joueurs replacés et bloqués, compte à rebours 3-2-1
+	  Playing  → chrono qui tourne, détection des buts
+	  Goal     → célébration, puis coup d'envoi pour l'équipe qui a encaissé
+	  FullTime → résultat, mélange des équipes, nouveau match
+
+	L'état est publié dans ReplicatedStorage.MatchState sous forme d'attributs
+	(State, TimeLeft, ScoreHome, ScoreAway, Message, KickoffTeam).
+	Les clients LISENT ces attributs, ils ne peuvent pas les modifier côté serveur.
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Config = require(ReplicatedStorage.Modules.Config)
+
+local MatchManager = {}
+
+local deps -- { Remotes, BallManager, TeamManager, MovementManager, PlayerStats, RagdollManager, Field }
+local stateFolder
+local score = { Home = 0, Away = 0 }
+local timeLeft = 0
+
+-- Positions de coup d'envoi : X = fraction de la demi-longueur vers son propre but,
+-- Y = fraction de la demi-largeur. Le premier slot est le tireur du coup d'envoi.
+local KICKOFF_SLOTS = {
+	Vector2.new(0.04, 0),
+	Vector2.new(0.3, -0.35),
+	Vector2.new(0.3, 0.35),
+	Vector2.new(0.55, 0),
+	Vector2.new(0.92, 0),
+	Vector2.new(0.55, -0.62),
+	Vector2.new(0.55, 0.62),
+	Vector2.new(0.3, 0),
+	Vector2.new(0.75, -0.3),
+	Vector2.new(0.75, 0.3),
+}
+
+local function setAttr(name, value)
+	if stateFolder:GetAttribute(name) ~= value then
+		stateFolder:SetAttribute(name, value)
+	end
+end
+
+local function notify(eventName, payload)
+	deps.Remotes.MatchNotify:FireAllClients(eventName, payload or {})
+end
+
+local function playSound(soundId)
+	if soundId == nil or soundId == "" then
+		return
+	end
+	local sound = Instance.new("Sound")
+	sound.SoundId = soundId
+	sound.Volume = 0.7
+	sound.Parent = workspace
+	sound:Play()
+	sound.Ended:Once(function()
+		sound:Destroy()
+	end)
+end
+
+local function enoughPlayers()
+	return deps.TeamManager.getActiveCount() >= Config.Match.MinPlayers
+end
+
+local function findGoalZone()
+	local ball = deps.BallManager.getBall()
+	if not ball then
+		return nil
+	end
+	for _, zone in deps.Field.GoalZones do
+		local rel = zone.Part.CFrame:PointToObjectSpace(ball.Position)
+		local half = zone.Part.Size / 2
+		if math.abs(rel.X) <= half.X and math.abs(rel.Y) <= half.Y and math.abs(rel.Z) <= half.Z then
+			return zone
+		end
+	end
+	return nil
+end
+
+local function placePlayers(kickingTeam)
+	local f = Config.Field
+	local center = f.Center
+	local halfL, halfW = f.Length / 2, f.Width / 2
+
+	for _, teamKey in { "Home", "Away" } do
+		local attackDir = Config.Teams[teamKey].AttackDirection
+		for index, player in deps.TeamManager.getPlayers(teamKey) do
+			local character = player.Character
+			local root = character and character:FindFirstChild("HumanoidRootPart")
+			if root then
+				local slot = KICKOFF_SLOTS[((index - 1) % #KICKOFF_SLOTS) + 1]
+				local fracX = slot.X
+				if index == 1 and teamKey ~= kickingTeam then
+					-- L'équipe qui n'engage pas reste hors du rond central
+					fracX = (f.CenterCircleRadius + 4) / halfL
+				end
+				local extraRow = math.floor((index - 1) / #KICKOFF_SLOTS) * 0.08
+				local position = Vector3.new(
+					center.X - attackDir * (fracX + extraRow) * halfL,
+					center.Y + 3.5,
+					center.Z + slot.Y * halfW
+				)
+				character:PivotTo(CFrame.lookAt(position, position + Vector3.new(attackDir, 0, 0)))
+				root.AssemblyLinearVelocity = Vector3.zero
+				root.AssemblyAngularVelocity = Vector3.zero
+			end
+		end
+	end
+end
+
+local function waitForPlayers()
+	setAttr("State", "Waiting")
+	deps.MovementManager.setFrozen(false)
+	deps.BallManager.setFrozen(false)
+	deps.BallManager.setKicksEnabled(true)
+
+	while not enoughPlayers() do
+		setAttr(
+			"Message",
+			string.format("En attente de joueurs (%d/%d)", deps.TeamManager.getActiveCount(), Config.Match.MinPlayers)
+		)
+		-- Échauffement : un but ne compte pas, le ballon revient au centre
+		if findGoalZone() then
+			task.wait(1.5)
+			deps.BallManager.reset()
+			deps.BallManager.setFrozen(false)
+		end
+		task.wait(0.25)
+	end
+
+	-- Laisse jusqu'à 5 s aux personnages pour apparaître avant le coup d'envoi
+	setAttr("Message", "Préparation du match...")
+	local deadline = os.clock() + 5
+	while os.clock() < deadline do
+		local allReady = true
+		for _, teamKey in { "Home", "Away" } do
+			for _, player in deps.TeamManager.getPlayers(teamKey) do
+				local character = player.Character
+				if not (character and character:FindFirstChild("HumanoidRootPart")) then
+					allReady = false
+				end
+			end
+		end
+		if allReady then
+			break
+		end
+		task.wait(0.2)
+	end
+	setAttr("Message", "")
+end
+
+local function doKickoff(kickingTeam)
+	setAttr("State", "Kickoff")
+	setAttr("KickoffTeam", kickingTeam)
+	deps.BallManager.setKicksEnabled(false)
+	deps.BallManager.reset()
+	-- Un corps en ragdoll ne peut pas être téléporté proprement : tout le monde se relève
+	deps.RagdollManager.recoverAll()
+	deps.MovementManager.setFrozen(true)
+	placePlayers(kickingTeam)
+
+	for i = Config.Match.KickoffCountdown, 1, -1 do
+		setAttr("Message", tostring(i))
+		task.wait(1)
+	end
+
+	setAttr("Message", "GO !")
+	playSound(Config.Sounds.Whistle)
+	deps.MovementManager.setFrozen(false)
+	deps.BallManager.setFrozen(false)
+	deps.BallManager.setKicksEnabled(true)
+	task.delay(0.8, function()
+		if stateFolder:GetAttribute("Message") == "GO !" then
+			setAttr("Message", "")
+		end
+	end)
+end
+
+-- Joue jusqu'à un but, la fin du temps ou un manque de joueurs
+local function playUntilStoppage()
+	setAttr("State", "Playing")
+	while timeLeft > 0 do
+		local dt = RunService.Heartbeat:Wait()
+		timeLeft -= dt
+		setAttr("TimeLeft", math.max(0, math.ceil(timeLeft)))
+
+		local zone = findGoalZone()
+		if zone then
+			return "Goal", zone
+		end
+		if not enoughPlayers() then
+			return "Abort"
+		end
+	end
+	return "Time"
+end
+
+local function handleGoal(zone)
+	local scoringTeam = zone.ScoringTeam
+	score[scoringTeam] += 1
+	setAttr("ScoreHome", score.Home)
+	setAttr("ScoreAway", score.Away)
+	setAttr("State", "Goal")
+	deps.BallManager.setKicksEnabled(false)
+
+	local last, previous = deps.BallManager.getTouches()
+	local scorer, assist, ownGoal = nil, nil, false
+	local how = last and last.kind or nil
+	if last and last.player then
+		scorer = last.player
+		if last.teamKey ~= scoringTeam then
+			ownGoal = true
+		elseif
+			previous
+			and previous.player
+			and previous.player ~= last.player
+			and previous.teamKey == scoringTeam
+			and os.clock() - previous.time <= Config.Match.AssistWindow
+		then
+			assist = previous.player
+		end
+	end
+
+	if scorer and not ownGoal then
+		deps.PlayerStats.increment(scorer, "Buts")
+	end
+	if assist then
+		deps.PlayerStats.increment(assist, "Passes D.")
+	end
+
+	zone.Confetti:Emit(160)
+	playSound(Config.Sounds.Goal)
+	notify("Goal", {
+		team = scoringTeam,
+		scorer = scorer and scorer.DisplayName or nil,
+		assist = assist and assist.DisplayName or nil,
+		ownGoal = ownGoal,
+		how = how, -- "Header", "Volley", "Shot", "Tackle", "Dribble"...
+		scoreHome = score.Home,
+		scoreAway = score.Away,
+	})
+
+	task.wait(Config.Match.GoalCelebration)
+end
+
+local function fullTime()
+	setAttr("State", "FullTime")
+	deps.BallManager.setKicksEnabled(false)
+	playSound(Config.Sounds.Whistle)
+
+	local winner = nil
+	if score.Home > score.Away then
+		winner = "Home"
+	elseif score.Away > score.Home then
+		winner = "Away"
+	end
+	notify("FullTime", { winner = winner, scoreHome = score.Home, scoreAway = score.Away })
+
+	task.wait(Config.Match.FullTimeDuration)
+	deps.TeamManager.shuffle()
+end
+
+local function resetMatch()
+	score.Home, score.Away = 0, 0
+	timeLeft = Config.Match.Duration
+	setAttr("ScoreHome", 0)
+	setAttr("ScoreAway", 0)
+	setAttr("TimeLeft", Config.Match.Duration)
+	deps.MovementManager.refillAll()
+end
+
+local function runForever()
+	while true do
+		waitForPlayers()
+		resetMatch()
+		notify("MatchStart", {})
+
+		local kickingTeam = math.random(2) == 1 and "Home" or "Away"
+		local aborted = false
+		while timeLeft > 0 do
+			doKickoff(kickingTeam)
+			local result, zone = playUntilStoppage()
+			if result == "Goal" then
+				handleGoal(zone)
+				kickingTeam = deps.TeamManager.other(zone.ScoringTeam)
+			elseif result == "Abort" then
+				aborted = true
+				break
+			end
+		end
+
+		if aborted then
+			notify("Aborted", {})
+		else
+			fullTime()
+		end
+	end
+end
+
+function MatchManager.init(dependencies)
+	deps = dependencies
+
+	stateFolder = ReplicatedStorage:FindFirstChild("MatchState")
+	if not stateFolder then
+		stateFolder = Instance.new("Folder")
+		stateFolder.Name = "MatchState"
+		stateFolder.Parent = ReplicatedStorage
+	end
+	setAttr("State", "Waiting")
+	setAttr("TimeLeft", Config.Match.Duration)
+	setAttr("ScoreHome", 0)
+	setAttr("ScoreAway", 0)
+	setAttr("Message", "")
+	setAttr("KickoffTeam", "Home")
+
+	task.spawn(runForever)
+end
+
+return MatchManager
+]]></ProtectedString>
+			</Properties>
+		</Item>
+		<Item class="ModuleScript" referent="RBX4A186B5D8A124CAA99A5072F3508B8A3">
+			<Properties>
+				<string name="Name">MovementManager</string>
+				<ProtectedString name="Source"><![CDATA[--[[
+	MovementManager (ModuleScript) — ServerScriptService/MovementManager
+	Vitesse, sprint et endurance calculés par le serveur.
+	Le client demande seulement "je veux sprinter / je ne veux plus".
+	L'endurance est répliquée via l'attribut "Stamina" du joueur (lu par le HUD).
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Modules.Config)
+
+local MovementManager = {}
+
+local TICK = 0.1
+local Security
+local frozen = false
+local states = {} -- [player] = { stamina, wantsSprint, exhausted, lastSprintTime }
+
+local function applyToHumanoid(humanoid, walkSpeed)
+	humanoid.UseJumpPower = true
+	humanoid.WalkSpeed = walkSpeed
+	humanoid.JumpPower = frozen and 0 or Config.Movement.JumpPower
+end
+
+local function setupPlayer(player)
+	local cfg = Config.Movement
+	states[player] = {
+		stamina = cfg.MaxStamina,
+		wantsSprint = false,
+		exhausted = false,
+		lastSprintTime = 0,
+	}
+	player:SetAttribute("Stamina", cfg.MaxStamina)
+	player:SetAttribute("Sprinting", false)
+
+	player.CharacterAdded:Connect(function(character)
+		local humanoid = character:WaitForChild("Humanoid", 10)
+		if humanoid then
+			applyToHumanoid(humanoid, frozen and 0 or cfg.WalkSpeed)
+		end
+	end)
+end
+
+local function update()
+	local cfg = Config.Movement
+	local now = os.clock()
+	for player, state in states do
+		local _, humanoid, root = Security.getAliveCharacter(player)
+		if humanoid then
+			local moving = Vector3.new(root.AssemblyLinearVelocity.X, 0, root.AssemblyLinearVelocity.Z).Magnitude > 2
+
+			if state.exhausted and state.stamina >= cfg.MinStaminaToSprint then
+				state.exhausted = false
+			end
+			local sprinting = not frozen and state.wantsSprint and not state.exhausted and moving
+
+			if sprinting then
+				state.stamina = math.max(0, state.stamina - cfg.SprintDrain * TICK)
+				state.lastSprintTime = now
+				if state.stamina <= 0 then
+					state.exhausted = true
+					sprinting = false
+				end
+			elseif now - state.lastSprintTime >= cfg.RegenDelay then
+				state.stamina = math.min(cfg.MaxStamina, state.stamina + cfg.StaminaRegen * TICK)
+			end
+
+			local speed = frozen and 0 or (sprinting and cfg.SprintSpeed or cfg.WalkSpeed)
+			if humanoid.WalkSpeed ~= speed then
+				applyToHumanoid(humanoid, speed)
+			end
+
+			-- Valeur entière : limite le trafic réseau
+			local rounded = math.floor(state.stamina + 0.5)
+			if player:GetAttribute("Stamina") ~= rounded then
+				player:SetAttribute("Stamina", rounded)
+			end
+			if player:GetAttribute("Sprinting") ~= sprinting then
+				player:SetAttribute("Sprinting", sprinting)
+			end
+		end
+	end
+end
+
+function MovementManager.init(remotes, security)
+	Security = security
+
+	remotes.SetSprint.OnServerEvent:Connect(function(player, wantsSprint)
+		if not Security.allow(player, "SetSprint", 8, 10) then
+			return
+		end
+		if typeof(wantsSprint) ~= "boolean" then
+			Security.flag(player, "SetSprint: type invalide")
+			return
+		end
+		local state = states[player]
+		if state then
+			state.wantsSprint = wantsSprint
+		end
+	end)
+
+	Players.PlayerAdded:Connect(setupPlayer)
+	for _, player in Players:GetPlayers() do
+		setupPlayer(player)
+	end
+	Players.PlayerRemoving:Connect(function(player)
+		states[player] = nil
+	end)
+
+	task.spawn(function()
+		while true do
+			task.wait(TICK)
+			update()
+		end
+	end)
+end
+
+-- Bloque / débloque tous les joueurs (coup d'envoi)
+function MovementManager.setFrozen(value)
+	frozen = value
+	for player in states do
+		local _, humanoid = Security.getAliveCharacter(player)
+		if humanoid then
+			applyToHumanoid(humanoid, frozen and 0 or Config.Movement.WalkSpeed)
+		end
+	end
+end
+
+-- Consomme de l'endurance (tacle, plongeon). Renvoie false si pas assez.
+function MovementManager.consumeStamina(player, amount)
+	local state = states[player]
+	if not state or state.stamina < amount then
+		return false
+	end
+	state.stamina -= amount
+	state.lastSprintTime = os.clock() -- retarde la régénération
+	player:SetAttribute("Stamina", math.floor(state.stamina + 0.5))
+	return true
+end
+
+-- Remet l'endurance au maximum (début de match)
+function MovementManager.refillAll()
+	for player, state in states do
+		state.stamina = Config.Movement.MaxStamina
+		state.exhausted = false
+		player:SetAttribute("Stamina", Config.Movement.MaxStamina)
+	end
+end
+
+return MovementManager
+]]></ProtectedString>
+			</Properties>
+		</Item>
+		<Item class="ModuleScript" referent="RBX2662C1FD0E7F4A99990B754C4453B79E">
+			<Properties>
+				<string name="Name">PlayerStats</string>
+				<ProtectedString name="Source"><![CDATA[--[[
+	PlayerStats (ModuleScript) — ServerScriptService/PlayerStats
+	V1 : statistiques de session affichées dans le classement Roblox (leaderstats).
+	Seul le serveur les modifie. La sauvegarde DataStore arrive avec DataManager (étape 3).
+]]
+
+local Players = game:GetService("Players")
+
+local PlayerStats = {}
+
+local STATS = { "Buts", "Passes D.", "Arrêts", "Tacles" }
+
+local function setup(player)
+	if player:FindFirstChild("leaderstats") then
+		return
+	end
+	local folder = Instance.new("Folder")
+	folder.Name = "leaderstats"
+	for _, statName in STATS do
+		local value = Instance.new("IntValue")
+		value.Name = statName
+		value.Value = 0
+		value.Parent = folder
+	end
+	folder.Parent = player
+end
+
+function PlayerStats.init()
+	Players.PlayerAdded:Connect(setup)
+	for _, player in Players:GetPlayers() do
+		setup(player)
+	end
+end
+
+function PlayerStats.increment(player, statName, amount)
+	if not player or not player.Parent then
+		return
+	end
+	local folder = player:FindFirstChild("leaderstats")
+	local value = folder and folder:FindFirstChild(statName)
+	if value then
+		value.Value += amount or 1
+	else
+		warn("[PlayerStats] Statistique inconnue : " .. tostring(statName))
+	end
+end
+
+return PlayerStats
+]]></ProtectedString>
+			</Properties>
+		</Item>
+		<Item class="ModuleScript" referent="RBX6232428C450D4EEA87910F47661E0C5C">
+			<Properties>
+				<string name="Name">RagdollManager</string>
+				<ProtectedString name="Source"><![CDATA[--[[
+	RagdollManager (ModuleScript) — ServerScriptService/RagdollManager
+	Transforme un personnage (R15 ou R6) en ragdoll physique, puis le remet debout.
+
+	Fonctionnement :
+	  1. Chaque Motor6D (sauf la liaison HumanoidRootPart ↔ torse) est désactivé et remplacé
+	     par une BallSocketConstraint avec limites d'angle (le corps reste crédible).
+	  2. Des "colliders" invisibles sont soudés à chaque membre : le Humanoid ne peut pas
+	     désactiver leurs collisions, donc les membres ne traversent jamais la pelouse.
+	  3. Le SERVEUR prend la propriété réseau du corps pendant le ragdoll :
+	     l'impulsion est appliquée par le serveur, identique pour tous, impossible à annuler par un tricheur.
+	  4. À la fin, les Motor6D sont réactivés, le personnage est redressé et rendu à son joueur.
+
+	Le client est prévenu par l'attribut "Ragdolled" du personnage (voir RagdollClient).
+	Tout ce que crée le ragdoll est détruit à la fin : aucun objet ne s'accumule.
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Modules.Config)
+
+local RagdollManager = {}
+
+-- Limites d'angle par articulation (degrés). Clé = nom du Motor6D.
+local JOINT_LIMITS = {
+	Neck = { cone = 35, twist = 40 },
+	Waist = { cone = 25, twist = 25 },
+	LeftShoulder = { cone = 85, twist = 60 },
+	RightShoulder = { cone = 85, twist = 60 },
+	["Left Shoulder"] = { cone = 85, twist = 60 },
+	["Right Shoulder"] = { cone = 85, twist = 60 },
+	LeftElbow = { cone = 70, twist = 5 },
+	RightElbow = { cone = 70, twist = 5 },
+	LeftWrist = { cone = 30, twist = 15 },
+	RightWrist = { cone = 30, twist = 15 },
+	LeftHip = { cone = 55, twist = 25 },
+	RightHip = { cone = 55, twist = 25 },
+	["Left Hip"] = { cone = 55, twist = 25 },
+	["Right Hip"] = { cone = 55, twist = 25 },
+	LeftKnee = { cone = 70, twist = 5 },
+	RightKnee = { cone = 70, twist = 5 },
+	LeftAnkle = { cone = 25, twist = 10 },
+	RightAnkle = { cone = 25, twist = 10 },
+}
+local DEFAULT_LIMIT = { cone = 40, twist = 25 }
+
+local rigs = {} -- [player] = rig actif
+local changedCallbacks = {}
+
+local function flat(v)
+	return Vector3.new(v.X, 0, v.Z)
+end
+
+local function getBodyParts(character)
+	local parts = {}
+	for _, child in character:GetChildren() do
+		if child:IsA("BasePart") then
+			table.insert(parts, child)
+		end
+	end
+	return parts
+end
+
+local function setOwner(parts, owner)
+	for _, part in parts do
+		pcall(function()
+			part:SetNetworkOwner(owner)
+		end)
+	end
+end
+
+local function noCollide(folder, a, b)
+	if a and b and a ~= b then
+		local constraint = Instance.new("NoCollisionConstraint")
+		constraint.Part0 = a
+		constraint.Part1 = b
+		constraint.Parent = folder
+	end
+end
+
+local function fireChanged(player, ragdolled, reason)
+	for _, callback in changedCallbacks do
+		task.spawn(callback, player, ragdolled, reason)
+	end
+end
+
+function RagdollManager.isRagdolled(player)
+	return rigs[player] ~= nil
+end
+
+function RagdollManager.getReason(player)
+	local rig = rigs[player]
+	return rig and rig.reason or nil
+end
+
+function RagdollManager.getElapsed(player)
+	local rig = rigs[player]
+	return rig and (os.clock() - rig.startTime) or 0
+end
+
+-- Callback(player, ragdolled: boolean, reason: string)
+function RagdollManager.onChanged(callback)
+	table.insert(changedCallbacks, callback)
+end
+
+--[[
+	Met le joueur au sol.
+	  velocity : Vector3 appliqué à tout le corps (impulsion)
+	  spin     : Vector3 vitesse angulaire appliquée au torse (ou nil)
+	  duration : secondes avant de se relever
+	  reason   : "Tackle", "Dive", "Bump", "Ball", "Manual", "Celebrate", "Tackled"...
+	Renvoie true si le ragdoll a démarré.
+]]
+function RagdollManager.ragdoll(player, velocity, spin, duration, reason)
+	if rigs[player] then
+		return false
+	end
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not humanoid or not root or humanoid.Health <= 0 then
+		return false
+	end
+
+	local folder = Instance.new("Folder")
+	folder.Name = "RagdollRig"
+
+	local rig = {
+		character = character,
+		humanoid = humanoid,
+		root = root,
+		folder = folder,
+		motors = {},
+		attachments = {},
+		reason = reason,
+		startTime = os.clock(),
+		rootCollide = root.CanCollide,
+	}
+
+	-- 1. Colliders soudés aux membres
+	local colliders = {}
+	local parts = getBodyParts(character)
+	for _, part in parts do
+		if part ~= root then
+			local collider = Instance.new("Part")
+			collider.Name = "Collider_" .. part.Name
+			collider.Size = Vector3.new(
+				math.max(part.Size.X * 0.85, 0.4),
+				math.max(part.Size.Y * 0.9, 0.4),
+				math.max(part.Size.Z * 0.85, 0.4)
+			)
+			collider.CFrame = part.CFrame
+			collider.Transparency = 1
+			collider.Massless = true
+			collider.CanQuery = false
+			collider.CanTouch = false
+			collider.CanCollide = true
+			collider.CustomPhysicalProperties = PhysicalProperties.new(0.7, 0.55, 0.1, 1, 1)
+			local weld = Instance.new("WeldConstraint")
+			weld.Part0 = collider
+			weld.Part1 = part
+			weld.Parent = collider
+			collider.Parent = folder
+			colliders[part] = collider
+		end
+	end
+
+	-- 2. Motor6D → BallSocketConstraint
+	for _, motor in character:GetDescendants() do
+		if motor:IsA("Motor6D") and motor.Enabled and motor.Part0 and motor.Part1 then
+			local isRootJoint = motor.Part0 == root or motor.Part1 == root
+			if not isRootJoint then
+				local a0 = Instance.new("Attachment")
+				a0.Name = "RagdollAttachment"
+				a0.CFrame = motor.C0
+				a0.Parent = motor.Part0
+				local a1 = Instance.new("Attachment")
+				a1.Name = "RagdollAttachment"
+				a1.CFrame = motor.C1
+				a1.Parent = motor.Part1
+				table.insert(rig.attachments, a0)
+				table.insert(rig.attachments, a1)
+
+				local limit = JOINT_LIMITS[motor.Name] or DEFAULT_LIMIT
+				local socket = Instance.new("BallSocketConstraint")
+				socket.Name = "Socket_" .. motor.Name
+				socket.Attachment0 = a0
+				socket.Attachment1 = a1
+				socket.LimitsEnabled = true
+				socket.UpperAngle = limit.cone
+				socket.TwistLimitsEnabled = true
+				socket.TwistLowerAngle = -limit.twist
+				socket.TwistUpperAngle = limit.twist
+				socket.MaxFrictionTorque = 4
+				socket.Parent = folder
+
+				local p0, p1 = motor.Part0, motor.Part1
+				noCollide(folder, p0, p1)
+				noCollide(folder, colliders[p0], p1)
+				noCollide(folder, p0, colliders[p1])
+				noCollide(folder, colliders[p0], colliders[p1])
+
+				motor.Enabled = false
+				table.insert(rig.motors, motor)
+			end
+		end
+	end
+
+	folder.Parent = character
+	root.CanCollide = false
+
+	-- 3. Le serveur prend le corps, change l'état du Humanoid et applique l'impulsion
+	setOwner(parts, nil)
+	humanoid:ChangeState(Enum.HumanoidStateType.Physics)
+	character:SetAttribute("Ragdolled", true)
+
+	for _, part in parts do
+		part.AssemblyLinearVelocity = velocity
+	end
+	if spin then
+		local torso = character:FindFirstChild("UpperTorso") or character:FindFirstChild("Torso")
+		if torso then
+			torso.AssemblyAngularVelocity = spin
+		end
+	end
+
+	rigs[player] = rig
+	fireChanged(player, true, reason)
+
+	local thisRig = rig
+	task.delay(math.min(duration, Config.Ragdoll.MaxDuration), function()
+		if rigs[player] == thisRig then
+			RagdollManager.recover(player)
+		end
+	end)
+	return true
+end
+
+-- Relève le joueur
+function RagdollManager.recover(player)
+	local rig = rigs[player]
+	if not rig then
+		return
+	end
+	rigs[player] = nil
+
+	local character = rig.character
+	if character.Parent then
+		local root = rig.root
+		local torso = character:FindFirstChild("UpperTorso") or character:FindFirstChild("Torso") or root
+		local look = flat(torso.CFrame.LookVector)
+		if look.Magnitude < 0.1 then
+			look = flat(root.CFrame.LookVector)
+		end
+		if look.Magnitude < 0.1 then
+			look = Vector3.xAxis
+		end
+
+		-- Redressement au-dessus du torse, jamais sous la pelouse
+		local minY = Config.Field.Center.Y + 3
+		local base = torso.Position
+		local standPosition = Vector3.new(base.X, math.max(base.Y + Config.Ragdoll.GetUpHeight, minY), base.Z)
+
+		for _, motor in rig.motors do
+			if motor.Parent then
+				motor.Enabled = true
+			end
+		end
+		rig.folder:Destroy()
+		for _, attachment in rig.attachments do
+			attachment:Destroy()
+		end
+
+		root.CanCollide = rig.rootCollide
+		root.CFrame = CFrame.lookAt(standPosition, standPosition + look.Unit)
+		for _, part in getBodyParts(character) do
+			part.AssemblyLinearVelocity = Vector3.zero
+			part.AssemblyAngularVelocity = Vector3.zero
+		end
+
+		if rig.humanoid.Parent and rig.humanoid.Health > 0 then
+			rig.humanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
+		end
+		character:SetAttribute("Ragdolled", false)
+		-- Le joueur reprend le contrôle (propriété réseau rendue au client)
+		pcall(function()
+			root:SetNetworkOwner(player)
+		end)
+	end
+
+	fireChanged(player, false, rig.reason)
+end
+
+function RagdollManager.recoverAll()
+	for player in rigs do
+		RagdollManager.recover(player)
+	end
+end
+
+function RagdollManager.init()
+	local function onCharacter(_player, character)
+		local humanoid = character:WaitForChild("Humanoid", 10)
+		if humanoid then
+			humanoid.BreakJointsOnDeath = false
+			humanoid.RequiresNeck = false
+		end
+	end
+
+	local function onPlayer(player)
+		player.CharacterAdded:Connect(function(character)
+			-- Ancien rig : le personnage a été remplacé
+			if rigs[player] then
+				rigs[player] = nil
+				fireChanged(player, false, "Respawn")
+			end
+			onCharacter(player, character)
+		end)
+		if player.Character then
+			task.spawn(onCharacter, player, player.Character)
+		end
+	end
+
+	Players.PlayerAdded:Connect(onPlayer)
+	for _, player in Players:GetPlayers() do
+		onPlayer(player)
+	end
+	Players.PlayerRemoving:Connect(function(player)
+		rigs[player] = nil
+	end)
+end
+
+return RagdollManager
+]]></ProtectedString>
+			</Properties>
+		</Item>
+		<Item class="ModuleScript" referent="RBXA895C5D18B8745F8A88ABB0E57E30918">
+			<Properties>
+				<string name="Name">SecurityManager</string>
+				<ProtectedString name="Source"><![CDATA[--[[
+	SecurityManager (ModuleScript) — ServerScriptService/SecurityManager
+	Outils de validation pour tout ce qui arrive du client :
+	  - limitation de débit (token bucket) par joueur et par action
+	  - vérification des types et des valeurs (NaN, infini, vecteurs)
+	  - compteur d'infractions (données malformées = client modifié)
+]]
+
+local Players = game:GetService("Players")
+
+local SecurityManager = {}
+
+local MAX_FLAGS_BEFORE_KICK = 25
+
+local buckets = {} -- [player] = { [actionKey] = { tokens, lastTime } }
+local flags = {} -- [player] = count
+
+function SecurityManager.isFiniteNumber(value)
+	return typeof(value) == "number" and value == value and value ~= math.huge and value ~= -math.huge
+end
+
+function SecurityManager.isFiniteVector3(value)
+	return typeof(value) == "Vector3"
+		and SecurityManager.isFiniteNumber(value.X)
+		and SecurityManager.isFiniteNumber(value.Y)
+		and SecurityManager.isFiniteNumber(value.Z)
+end
+
+-- Renvoie true si l'action est autorisée. ratePerSecond = recharge, burst = capacité max.
+function SecurityManager.allow(player, actionKey, ratePerSecond, burst)
+	local playerBuckets = buckets[player]
+	if not playerBuckets then
+		playerBuckets = {}
+		buckets[player] = playerBuckets
+	end
+
+	local now = os.clock()
+	local bucket = playerBuckets[actionKey]
+	if not bucket then
+		bucket = { tokens = burst, lastTime = now }
+		playerBuckets[actionKey] = bucket
+	end
+
+	bucket.tokens = math.min(burst, bucket.tokens + (now - bucket.lastTime) * ratePerSecond)
+	bucket.lastTime = now
+
+	if bucket.tokens >= 1 then
+		bucket.tokens -= 1
+		return true
+	end
+	return false
+end
+
+-- À appeler uniquement pour des données impossibles à produire avec un client normal
+-- (mauvais type, NaN...). Les échecs de distance dus au lag ne doivent PAS être signalés.
+function SecurityManager.flag(player, reason)
+	flags[player] = (flags[player] or 0) + 1
+	warn(string.format("[Security] %s : %s (%d)", player.Name, reason, flags[player]))
+	if flags[player] >= MAX_FLAGS_BEFORE_KICK then
+		player:Kick("Données réseau invalides.")
+	end
+end
+
+function SecurityManager.getAliveCharacter(player)
+	local character = player.Character
+	if not character then
+		return nil
+	end
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	local root = character:FindFirstChild("HumanoidRootPart")
+	if not humanoid or not root or humanoid.Health <= 0 then
+		return nil
+	end
+	return character, humanoid, root
+end
+
+Players.PlayerRemoving:Connect(function(player)
+	buckets[player] = nil
+	flags[player] = nil
+end)
+
+return SecurityManager
+]]></ProtectedString>
+			</Properties>
+		</Item>
+		<Item class="ModuleScript" referent="RBXDD8485C813834236BA21D8B236C64B44">
+			<Properties>
+				<string name="Name">TeamManager</string>
+				<ProtectedString name="Source"><![CDATA[--[[
+	TeamManager (ModuleScript) — ServerScriptService/TeamManager
+	Crée les deux équipes (service Teams), répartit les joueurs de façon équilibrée
+	et colore les personnages (contour Highlight aux couleurs de l'équipe).
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TeamsService = game:GetService("Teams")
+
+local Config = require(ReplicatedStorage.Modules.Config)
+
+local TeamManager = {}
+
+local teamObjects = {} -- [teamKey] = Team
+
+local function applyTeamLook(player)
+	local character = player.Character
+	local teamKey = TeamManager.getTeamKey(player)
+	if not character or not teamKey then
+		return
+	end
+	local color = Config.Teams[teamKey].Color
+
+	local highlight = character:FindFirstChild("TeamHighlight")
+	if not highlight then
+		highlight = Instance.new("Highlight")
+		highlight.Name = "TeamHighlight"
+		highlight.DepthMode = Enum.HighlightDepthMode.Occluded
+		highlight.Parent = character
+	end
+	highlight.FillColor = color
+	highlight.FillTransparency = 0.82
+	highlight.OutlineColor = color
+	highlight.OutlineTransparency = 0.1
+end
+
+function TeamManager.init()
+	for _, teamKey in { "Home", "Away" } do
+		local cfg = Config.Teams[teamKey]
+		local team = TeamsService:FindFirstChild(cfg.Name)
+		if not team then
+			team = Instance.new("Team")
+			team.Name = cfg.Name
+			team.Parent = TeamsService
+		end
+		team.TeamColor = cfg.BrickColor
+		team.AutoAssignable = false
+		team:SetAttribute("TeamKey", teamKey)
+		teamObjects[teamKey] = team
+	end
+
+	local function onPlayerAdded(player)
+		TeamManager.assign(player)
+		player.CharacterAdded:Connect(function()
+			task.defer(applyTeamLook, player)
+		end)
+		if player.Character then
+			applyTeamLook(player)
+		end
+	end
+
+	Players.PlayerAdded:Connect(onPlayerAdded)
+	for _, player in Players:GetPlayers() do
+		onPlayerAdded(player)
+	end
+end
+
+function TeamManager.getTeamKey(player)
+	local team = player.Team
+	if team then
+		return team:GetAttribute("TeamKey")
+	end
+	return nil
+end
+
+function TeamManager.getPlayers(teamKey)
+	return teamObjects[teamKey] and teamObjects[teamKey]:GetPlayers() or {}
+end
+
+function TeamManager.getActiveCount()
+	return #TeamManager.getPlayers("Home") + #TeamManager.getPlayers("Away")
+end
+
+function TeamManager.other(teamKey)
+	return teamKey == "Home" and "Away" or "Home"
+end
+
+-- Place le joueur dans l'équipe la moins remplie
+function TeamManager.assign(player)
+	local home = #TeamManager.getPlayers("Home")
+	local away = #TeamManager.getPlayers("Away")
+	local current = TeamManager.getTeamKey(player)
+	if current == "Home" then
+		home -= 1
+	elseif current == "Away" then
+		away -= 1
+	end
+
+	local teamKey
+	if home == away then
+		teamKey = math.random(2) == 1 and "Home" or "Away"
+	else
+		teamKey = home < away and "Home" or "Away"
+	end
+	player.Team = teamObjects[teamKey]
+	player.Neutral = false
+	applyTeamLook(player)
+	return teamKey
+end
+
+-- Rééquilibre les équipes entre deux matchs (mélange aléatoire)
+function TeamManager.shuffle()
+	local all = Players:GetPlayers()
+	for i = #all, 2, -1 do
+		local j = math.random(i)
+		all[i], all[j] = all[j], all[i]
+	end
+	for index, player in all do
+		local teamKey = (index % 2 == 1) and "Home" or "Away"
+		player.Team = teamObjects[teamKey]
+		applyTeamLook(player)
+	end
+end
+
+return TeamManager
+]]></ProtectedString>
+			</Properties>
+		</Item>
+	</Item>
+	<Item class="StarterPlayer" referent="RBX9A9F9FA368744D049237A11FA8C28F81">
+		<Properties>
+			<string name="Name">StarterPlayer</string>
+			<bool name="EnableMouseLockOption">false</bool>
+		</Properties>
+		<Item class="StarterPlayerScripts" referent="RBX22B99E16546F4384BF535E2CD17D636E">
+			<Properties>
+				<string name="Name">StarterPlayerScripts</string>
+			</Properties>
+			<Item class="LocalScript" referent="RBX0156034934644301874D9B008D6386A2">
+				<Properties>
+					<string name="Name">BallFX</string>
+					<ProtectedString name="Source"><![CDATA[--[[
+	BallFX (LocalScript) — StarterPlayer/StarterPlayerScripts/BallFX
+	Effets 100 % visuels côté client (aucun impact sur le gameplay serveur) :
+	  - Ombre / repère au sol sous le ballon : indispensable pour juger un ballon aérien
+	  - Traînée quand le ballon va vite (frappe puissante)
+]]
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+
+local player = Players.LocalPlayer
+local football = workspace:WaitForChild("Football")
+local ball = football:WaitForChild("Ball")
+
+local marker = Instance.new("Part")
+marker.Name = "BallMarker"
+marker.Shape = Enum.PartType.Cylinder
+marker.Anchored = true
+marker.CanCollide = false
+marker.CanQuery = false
+marker.CanTouch = false
+marker.CastShadow = false
+marker.Material = Enum.Material.SmoothPlastic
+marker.Color = Color3.fromRGB(10, 10, 10)
+marker.Transparency = 0.55
+marker.Parent = workspace.CurrentCamera -- objet local, jamais répliqué
+
+-- Traînée : un petit support non physique qui suit le ballon sans tourner avec lui
+local trailHolder = Instance.new("Part")
+trailHolder.Name = "BallTrailHolder"
+trailHolder.Size = Vector3.one * 0.2
+trailHolder.Transparency = 1
+trailHolder.Anchored = true
+trailHolder.CanCollide = false
+trailHolder.CanQuery = false
+trailHolder.CanTouch = false
+trailHolder.Parent = workspace.CurrentCamera
+
+local a0 = Instance.new("Attachment")
+a0.Position = Vector3.new(0, 0.6, 0)
+a0.Parent = trailHolder
+local a1 = Instance.new("Attachment")
+a1.Position = Vector3.new(0, -0.6, 0)
+a1.Parent = trailHolder
+
+local trail = Instance.new("Trail")
+trail.Attachment0 = a0
+trail.Attachment1 = a1
+trail.Lifetime = 0.25
+trail.MinLength = 0.1
+trail.FaceCamera = true
+trail.LightEmission = 0.6
+trail.Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(150, 200, 255))
+trail.Transparency = NumberSequence.new(0.35, 1)
+trail.WidthScale = NumberSequence.new(1, 0)
+trail.Enabled = false
+trail.Parent = trailHolder
+
+local rayParams = RaycastParams.new()
+rayParams.FilterType = Enum.RaycastFilterType.Exclude
+
+RunService.RenderStepped:Connect(function()
+	if not ball.Parent then
+		return
+	end
+	local exclude = { ball, workspace.CurrentCamera }
+	if player.Character then
+		table.insert(exclude, player.Character)
+	end
+	rayParams.FilterDescendantsInstances = exclude
+
+	local position = ball.Position
+	local result = workspace:Raycast(position, Vector3.new(0, -80, 0), rayParams)
+	if result then
+		local height = position.Y - result.Position.Y
+		local size = math.clamp(2.4 - height * 0.04, 1.2, 2.4)
+		marker.Size = Vector3.new(0.05, size, size)
+		marker.CFrame = CFrame.new(result.Position + Vector3.new(0, 0.04, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+		marker.Transparency = height > 2 and 0.45 or 1
+	else
+		marker.Transparency = 1
+	end
+
+	trailHolder.CFrame = CFrame.new(position)
+	trail.Enabled = ball.AssemblyLinearVelocity.Magnitude > 60
+end)
+]]></ProtectedString>
+				</Properties>
+			</Item>
+			<Item class="LocalScript" referent="RBX806AE1A893794185817CBB9EF63230A0">
+				<Properties>
+					<string name="Name">Controls</string>
+					<ProtectedString name="Source"><![CDATA[--[[
+	Controls (LocalScript) — StarterPlayer/StarterPlayerScripts/Controls
+	Entrées joueur, PC / mobile / manette, via ContextActionService :
+
+	  Action   | PC                     | Manette     | Mobile
+	  ---------+------------------------+-------------+-----------------
+	  Tir      | Clic gauche (maintenir) | R2 (maint.) | bouton TIR
+	  Passe    | E                      | X / Carré   | bouton PASSE
+	  Sprint   | Maj gauche (maintenir) | L3 (bascule)| bouton SPRINT
+	  Tacle    | F                      | B / Rond    | bouton TACLE
+	  Plongeon | Q                      | Y / Triangle| bouton PLONGEON
+	  Ragdoll  | R (réappuyer = relever)| Croix bas   | —
+	  Célébrer | C (hors temps de jeu)  | Croix haut  | bouton FÊTE (hors jeu)
+
+	Le client n'envoie que des intentions (type, puissance 0-1, direction caméra).
+	Le serveur vérifie la distance au ballon et calcule lui-même la trajectoire.
+]]
+
+local ContextActionService = game:GetService("ContextActionService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Modules = ReplicatedStorage:WaitForChild("Modules")
+local Config = require(Modules:WaitForChild("Config"))
+local Remotes = require(Modules:WaitForChild("Remotes"))
+
+local player = Players.LocalPlayer
+
+local charging = false
+local chargeStart = 0
+local pendingKick = nil -- { kind, power, expires }
+local lastKickTime = 0
+local sprintWanted = false
+local celebrationIndex = 0
+local CELEBRATE_STATES = { Waiting = true, Goal = true, FullTime = true }
+
+local matchState = ReplicatedStorage:WaitForChild("MatchState")
+
+local function getBall()
+	local folder = workspace:FindFirstChild("Football")
+	return folder and folder:FindFirstChild("Ball")
+end
+
+local function getRoot()
+	local character = player.Character
+	return character and character:FindFirstChild("HumanoidRootPart")
+end
+
+-- Pré-vérification locale (le serveur refait le test avec ses propres positions)
+local function ballInRange()
+	local ball, root = getBall(), getRoot()
+	if not ball or not root then
+		return false
+	end
+	local offset = ball.Position - root.Position
+	local flatDistance = Vector3.new(offset.X, 0, offset.Z).Magnitude
+	return flatDistance <= Config.Kick.Range - 0.4
+		and offset.Y >= Config.Kick.VerticalMin
+		and offset.Y <= Config.Kick.VerticalMax
+end
+
+local function sendKick(kind, power)
+	local camera = workspace.CurrentCamera
+	Remotes.KickBall:FireServer(kind, power, camera.CFrame.LookVector)
+	lastKickTime = os.clock()
+	pendingKick = nil
+end
+
+local function requestKick(kind, power)
+	if os.clock() - lastKickTime < Config.Kick.Cooldown then
+		return
+	end
+	if ballInRange() then
+		sendKick(kind, power)
+	else
+		-- Tampon : si le ballon arrive à portée dans les 0,3 s, le tir part quand même
+		pendingKick = { kind = kind, power = power, expires = os.clock() + Config.Kick.InputBuffer }
+	end
+end
+
+local function setSprint(value)
+	if sprintWanted ~= value then
+		sprintWanted = value
+		Remotes.SetSprint:FireServer(value)
+	end
+end
+
+local function onShoot(_, inputState)
+	if inputState == Enum.UserInputState.Begin then
+		charging = true
+		chargeStart = os.clock()
+	elseif inputState == Enum.UserInputState.End or inputState == Enum.UserInputState.Cancel then
+		if charging then
+			charging = false
+			local power = math.clamp((os.clock() - chargeStart) / Config.Kick.ChargeTime, 0, 1)
+			player:SetAttribute("ShotCharge", 0)
+			if inputState == Enum.UserInputState.End then
+				requestKick("Shot", power)
+			end
+		end
+	end
+	return Enum.ContextActionResult.Sink
+end
+
+local function onPass(_, inputState)
+	if inputState == Enum.UserInputState.Begin then
+		requestKick("Pass", 0.5)
+	end
+	return Enum.ContextActionResult.Sink
+end
+
+local function onSprint(_, inputState, inputObject)
+	local isToggleInput = inputObject.UserInputType == Enum.UserInputType.Touch
+		or inputObject.KeyCode == Enum.KeyCode.ButtonL3
+	if isToggleInput then
+		if inputState == Enum.UserInputState.Begin then
+			setSprint(not sprintWanted)
+		end
+	elseif inputState == Enum.UserInputState.Begin then
+		setSprint(true)
+	elseif inputState == Enum.UserInputState.End or inputState == Enum.UserInputState.Cancel then
+		setSprint(false)
+	end
+	return Enum.ContextActionResult.Sink
+end
+
+ContextActionService:BindAction("URF_Shoot", onShoot, true, Enum.UserInputType.MouseButton1, Enum.KeyCode.ButtonR2)
+ContextActionService:BindAction("URF_Pass", onPass, true, Enum.KeyCode.E, Enum.KeyCode.ButtonX)
+-- Priorité haute : Maj gauche sert aussi au "Shift Lock" de Roblox, on prend la main dessus
+ContextActionService:BindActionAtPriority(
+	"URF_Sprint",
+	onSprint,
+	true,
+	Enum.ContextActionPriority.High.Value + 1,
+	Enum.KeyCode.LeftShift,
+	Enum.KeyCode.ButtonL3
+)
+
+---------------------------------------------------------------- Actions de corps (ragdoll)
+
+local function isRagdolled()
+	local character = player.Character
+	return character ~= nil and character:GetAttribute("Ragdolled") == true
+end
+
+-- Direction du plongeon : direction de déplacement si on bouge, sinon la caméra
+local function diveDirection()
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if humanoid and humanoid.MoveDirection.Magnitude > 0.1 then
+		return humanoid.MoveDirection
+	end
+	return workspace.CurrentCamera.CFrame.LookVector
+end
+
+local function bodyActionHandler(action)
+	return function(_, inputState)
+		if inputState ~= Enum.UserInputState.Begin then
+			return Enum.ContextActionResult.Sink
+		end
+		if action == "Celebrate" then
+			celebrationIndex = (celebrationIndex % #Config.Actions.Celebrate.Order) + 1
+			Remotes.BodyAction:FireServer("Celebrate", nil, Config.Actions.Celebrate.Order[celebrationIndex])
+		elseif action == "Dive" then
+			Remotes.BodyAction:FireServer("Dive", diveDirection())
+		else
+			Remotes.BodyAction:FireServer(action, nil)
+		end
+		return Enum.ContextActionResult.Sink
+	end
+end
+
+ContextActionService:BindAction("URF_Tackle", bodyActionHandler("Tackle"), true, Enum.KeyCode.F, Enum.KeyCode.ButtonB)
+ContextActionService:BindAction("URF_Dive", bodyActionHandler("Dive"), true, Enum.KeyCode.Q, Enum.KeyCode.ButtonY)
+ContextActionService:BindAction(
+	"URF_Ragdoll",
+	bodyActionHandler("Ragdoll"),
+	false,
+	Enum.KeyCode.R,
+	Enum.KeyCode.DPadDown
+)
+
+-- Le bouton FÊTE n'existe que lorsque les célébrations sont autorisées
+local function refreshCelebrateBinding()
+	ContextActionService:UnbindAction("URF_Celebrate")
+	if CELEBRATE_STATES[matchState:GetAttribute("State")] then
+		ContextActionService:BindAction(
+			"URF_Celebrate",
+			bodyActionHandler("Celebrate"),
+			true,
+			Enum.KeyCode.C,
+			Enum.KeyCode.DPadUp
+		)
+		ContextActionService:SetTitle("URF_Celebrate", "FÊTE")
+		ContextActionService:SetPosition("URF_Celebrate", UDim2.new(1, -95, 1, -285))
+	end
+end
+matchState:GetAttributeChangedSignal("State"):Connect(refreshCelebrateBinding)
+refreshCelebrateBinding()
+
+-- Boutons tactiles (visibles uniquement sur mobile)
+ContextActionService:SetTitle("URF_Shoot", "TIR")
+ContextActionService:SetTitle("URF_Pass", "PASSE")
+ContextActionService:SetTitle("URF_Sprint", "SPRINT")
+ContextActionService:SetPosition("URF_Shoot", UDim2.new(1, -95, 1, -205))
+ContextActionService:SetPosition("URF_Pass", UDim2.new(1, -175, 1, -150))
+ContextActionService:SetPosition("URF_Sprint", UDim2.new(1, -175, 1, -230))
+ContextActionService:SetTitle("URF_Tackle", "TACLE")
+ContextActionService:SetTitle("URF_Dive", "PLONGER")
+ContextActionService:SetPosition("URF_Tackle", UDim2.new(1, -255, 1, -150))
+ContextActionService:SetPosition("URF_Dive", UDim2.new(1, -255, 1, -230))
+
+RunService.RenderStepped:Connect(function()
+	if charging and isRagdolled() then
+		-- Au sol : la charge de tir est annulée
+		charging = false
+		player:SetAttribute("ShotCharge", 0)
+	end
+	if charging then
+		local power = math.clamp((os.clock() - chargeStart) / Config.Kick.ChargeTime, 0, 1)
+		-- Attribut local (non répliqué) lu par le HUD pour la jauge de puissance
+		player:SetAttribute("ShotCharge", power)
+	end
+	if pendingKick then
+		if os.clock() > pendingKick.expires then
+			pendingKick = nil
+		elseif ballInRange() then
+			sendKick(pendingKick.kind, pendingKick.power)
+		end
+	end
+end)
+
+player.CharacterAdded:Connect(function()
+	charging = false
+	pendingKick = nil
+	player:SetAttribute("ShotCharge", 0)
+	-- Le serveur garde l'intention de sprint : on la resynchronise
+	Remotes.SetSprint:FireServer(sprintWanted)
+end)
+]]></ProtectedString>
+				</Properties>
+			</Item>
+			<Item class="LocalScript" referent="RBXD2F8A6C7C86D4489AE5097A36BA030C6">
+				<Properties>
+					<string name="Name">RagdollClient</string>
+					<ProtectedString name="Source"><![CDATA[--[[
+	RagdollClient (LocalScript) — StarterPlayer/StarterPlayerScripts/RagdollClient
+	Synchronise l'état du Humanoid local avec le ragdoll décidé par le serveur.
+
+	Pendant un ragdoll, le serveur possède le corps (physique identique pour tous).
+	Le client doit quand même :
+	  - passer son Humanoid en état Physics (sinon il "se bat" contre le ragdoll au retour)
+	  - repasser en GettingUp quand le serveur le relève, pour récupérer le contrôle proprement
+	  - suivre le corps avec la caméra (la tête) pour un rendu plus dynamique
+]]
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+
+local player = Players.LocalPlayer
+
+local function setup(character)
+	local humanoid = character:WaitForChild("Humanoid", 10)
+	if not humanoid then
+		return
+	end
+	local camera = workspace.CurrentCamera
+
+	local function apply()
+		local ragdolled = character:GetAttribute("Ragdolled") == true
+		if ragdolled then
+			humanoid:ChangeState(Enum.HumanoidStateType.Physics)
+			local head = character:FindFirstChild("Head")
+			if head then
+				camera.CameraSubject = head
+			end
+		else
+			camera.CameraSubject = humanoid
+			-- La propriété réseau revient au client juste après : on insiste quelques images
+			local deadline = os.clock() + 1
+			local connection
+			connection = RunService.Heartbeat:Connect(function()
+				if character:GetAttribute("Ragdolled") == true or os.clock() > deadline or not humanoid.Parent then
+					connection:Disconnect()
+					return
+				end
+				if humanoid:GetState() == Enum.HumanoidStateType.Physics then
+					humanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
+				else
+					connection:Disconnect()
+				end
+			end)
+		end
+	end
+
+	character:GetAttributeChangedSignal("Ragdolled"):Connect(apply)
+	if character:GetAttribute("Ragdolled") == true then
+		apply()
+	end
+end
+
+player.CharacterAdded:Connect(setup)
+if player.Character then
+	task.spawn(setup, player.Character)
+end
+]]></ProtectedString>
+				</Properties>
+			</Item>
+		</Item>
+		<Item class="StarterCharacterScripts" referent="RBX86CF36DA580C438FAEF737B307B4D297">
+			<Properties>
+				<string name="Name">StarterCharacterScripts</string>
+			</Properties>
+		</Item>
+	</Item>
+	<Item class="StarterGui" referent="RBX046719F12E6B4F25A7DC415687EE0537">
+		<Properties>
+			<string name="Name">StarterGui</string>
+		</Properties>
+		<Item class="ScreenGui" referent="RBXD26121FDB27A4A929E0E75C3F9063004">
+			<Properties>
+				<string name="Name">MatchHUD</string>
+				<bool name="ResetOnSpawn">false</bool>
+				<bool name="IgnoreGuiInset">true</bool>
+				<token name="ZIndexBehavior">1</token>
+			</Properties>
+			<Item class="LocalScript" referent="RBX06CCDDEB3F954640BBB89B1BA823276B">
+				<Properties>
+					<string name="Name">HUD</string>
+					<ProtectedString name="Source"><![CDATA[--[[
+	HUD (LocalScript) — StarterGui/MatchHUD (ScreenGui, ResetOnSpawn = false)/HUD
+	Interface de match construite par code :
+	  - tableau des scores + chrono (haut)
+	  - équipe du joueur + phase de jeu
+	  - messages centraux (compte à rebours, attente)
+	  - bannière BUT ! / FIN DU MATCH
+	  - jauges d'endurance et de puissance de tir (bas)
+	Tout est en lecture seule : les valeurs viennent de ReplicatedStorage.MatchState
+	(attributs écrits par le serveur) et des attributs du joueur.
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+
+local Modules = ReplicatedStorage:WaitForChild("Modules")
+local Config = require(Modules:WaitForChild("Config"))
+local Remotes = require(Modules:WaitForChild("Remotes"))
+
+local player = Players.LocalPlayer
+local screenGui = script.Parent
+local matchState = ReplicatedStorage:WaitForChild("MatchState")
+
+local DARK = Color3.fromRGB(14, 17, 27)
+local WHITE = Color3.fromRGB(255, 255, 255)
+local MUTED = Color3.fromRGB(170, 178, 196)
+local HOME = Config.Teams.Home
+local AWAY = Config.Teams.Away
+
+local function create(className, props, children)
+	local instance = Instance.new(className)
+	for key, value in props do
+		if key ~= "Parent" then
+			instance[key] = value
+		end
+	end
+	for _, child in children or {} do
+		child.Parent = instance
+	end
+	instance.Parent = props.Parent
+	return instance
+end
+
+local function corner(radius)
+	return create("UICorner", { CornerRadius = UDim.new(0, radius) })
+end
+
+local function label(props)
+	props.BackgroundTransparency = props.BackgroundTransparency or 1
+	props.Font = props.Font or Enum.Font.GothamBlack
+	props.TextColor3 = props.TextColor3 or WHITE
+	props.TextScaled = true
+	return create("TextLabel", props)
+end
+
+-- Racine mise à l'échelle selon la taille d'écran (mobile → console 4K)
+local root = create("Frame", {
+	Name = "Root",
+	Size = UDim2.fromScale(1, 1),
+	BackgroundTransparency = 1,
+	Parent = screenGui,
+})
+local uiScale = create("UIScale", { Parent = root })
+local function updateScale()
+	local viewport = workspace.CurrentCamera.ViewportSize
+	uiScale.Scale = math.clamp(math.min(viewport.X / 1280, viewport.Y / 720), 0.62, 1.4)
+end
+workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(updateScale)
+updateScale()
+
+---------------------------------------------------------------- Tableau des scores
+local scoreboard = create("Frame", {
+	Name = "Scoreboard",
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 14),
+	Size = UDim2.fromOffset(460, 54),
+	BackgroundColor3 = DARK,
+	BackgroundTransparency = 0.12,
+	Parent = root,
+}, {
+	corner(12),
+	create("UIStroke", { Color = Color3.fromRGB(255, 255, 255), Transparency = 0.85, Thickness = 1.5 }),
+})
+
+local function teamBlock(team, isHome)
+	local x = isHome and 0 or 1
+	create("Frame", {
+		Name = "ColorBar",
+		AnchorPoint = Vector2.new(x, 0),
+		Position = UDim2.fromScale(x, 0),
+		Size = UDim2.new(0, 8, 1, 0),
+		BackgroundColor3 = team.Color,
+		BorderSizePixel = 0,
+		Parent = scoreboard,
+	}, { corner(4) })
+	label({
+		Name = "TeamName",
+		AnchorPoint = Vector2.new(x, 0.5),
+		Position = UDim2.new(x, isHome and 18 or -18, 0.5, 0),
+		Size = UDim2.fromOffset(120, 24),
+		Text = team.Name,
+		TextXAlignment = isHome and Enum.TextXAlignment.Left or Enum.TextXAlignment.Right,
+		Parent = scoreboard,
+	})
+	return label({
+		Name = "Score",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.5, isHome and -95 or 95, 0.5, 0),
+		Size = UDim2.fromOffset(46, 38),
+		Text = "0",
+		Parent = scoreboard,
+	})
+end
+local homeScore = teamBlock(HOME, true)
+local awayScore = teamBlock(AWAY, false)
+
+local timerBox = create("Frame", {
+	Name = "TimerBox",
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.5),
+	Size = UDim2.fromOffset(104, 40),
+	BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+	BackgroundTransparency = 0.92,
+	Parent = scoreboard,
+}, { corner(8) })
+local timerLabel = label({
+	Name = "Timer",
+	Size = UDim2.new(1, -12, 1, -10),
+	Position = UDim2.fromOffset(6, 5),
+	Font = Enum.Font.GothamBold,
+	Text = "4:00",
+	Parent = timerBox,
+})
+
+local phaseLabel = label({
+	Name = "Phase",
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 74),
+	Size = UDim2.fromOffset(300, 18),
+	Font = Enum.Font.GothamBold,
+	TextColor3 = MUTED,
+	Text = "",
+	Parent = root,
+})
+
+local myTeamLabel = label({
+	Name = "MyTeam",
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 94),
+	Size = UDim2.fromOffset(300, 16),
+	Font = Enum.Font.GothamBold,
+	Text = "",
+	Parent = root,
+})
+
+---------------------------------------------------------------- Message central
+local centerMessage = label({
+	Name = "CenterMessage",
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.32),
+	Size = UDim2.fromOffset(700, 90),
+	Text = "",
+	Visible = false,
+	Parent = root,
+})
+create("UIStroke", { Thickness = 3, Color = DARK, Transparency = 0.2, Parent = centerMessage })
+local centerScale = create("UIScale", { Parent = centerMessage })
+
+---------------------------------------------------------------- Bannière (BUT / FIN)
+local banner = create("Frame", {
+	Name = "Banner",
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.42),
+	Size = UDim2.new(1.2, 0, 0, 150),
+	BackgroundColor3 = WHITE,
+	BorderSizePixel = 0,
+	Visible = false,
+	Parent = root,
+})
+local bannerGradient = create("UIGradient", {
+	Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1),
+		NumberSequenceKeypoint.new(0.25, 0.15),
+		NumberSequenceKeypoint.new(0.75, 0.15),
+		NumberSequenceKeypoint.new(1, 1),
+	}),
+	Parent = banner,
+})
+local bannerTitle = label({
+	Name = "Title",
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 12),
+	Size = UDim2.fromOffset(700, 86),
+	Text = "",
+	Parent = banner,
+})
+create("UIStroke", { Thickness = 3, Color = DARK, Transparency = 0.3, Parent = bannerTitle })
+local bannerSubtitle = label({
+	Name = "Subtitle",
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 102),
+	Size = UDim2.fromOffset(700, 30),
+	Font = Enum.Font.GothamBold,
+	Text = "",
+	Parent = banner,
+})
+
+---------------------------------------------------------------- Jauges (bas)
+local function gauge(name, yOffset, height, titleText)
+	local frame = create("Frame", {
+		Name = name,
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, yOffset),
+		Size = UDim2.fromOffset(280, height),
+		BackgroundColor3 = DARK,
+		BackgroundTransparency = 0.25,
+		Parent = root,
+	}, { corner(height // 2) })
+	local fill = create("Frame", {
+		Name = "Fill",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = WHITE,
+		BorderSizePixel = 0,
+		Parent = frame,
+	}, { corner(height // 2) })
+	label({
+		Name = "Title",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 0, -3),
+		Size = UDim2.fromOffset(200, 13),
+		Font = Enum.Font.GothamBold,
+		TextColor3 = MUTED,
+		Text = titleText,
+		Parent = frame,
+	})
+	return frame, fill
+end
+
+local _, staminaFill = gauge("Stamina", -28, 10, "ENDURANCE")
+staminaFill.BackgroundColor3 = Color3.fromRGB(80, 220, 140)
+
+local powerFrame, powerFill = gauge("Power", -64, 16, "PUISSANCE")
+powerFrame.Visible = false
+create("UIGradient", {
+	Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(90, 230, 120)),
+		ColorSequenceKeypoint.new(0.6, Color3.fromRGB(255, 220, 60)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 70, 50)),
+	}),
+	Parent = powerFill,
+})
+
+---------------------------------------------------------------- Mises à jour
+local PHASE_TEXT = {
+	Waiting = "ÉCHAUFFEMENT",
+	Kickoff = "COUP D'ENVOI",
+	Playing = "EN JEU",
+	Goal = "BUT",
+	FullTime = "FIN DU MATCH",
+}
+
+local function formatTime(seconds)
+	seconds = math.max(0, seconds or 0)
+	return string.format("%d:%02d", seconds // 60, seconds % 60)
+end
+
+local function pop(target, scaleObject)
+	scaleObject.Scale = 1.6
+	TweenService
+		:Create(scaleObject, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 })
+		:Play()
+	return target
+end
+
+local function refreshScore()
+	homeScore.Text = tostring(matchState:GetAttribute("ScoreHome") or 0)
+	awayScore.Text = tostring(matchState:GetAttribute("ScoreAway") or 0)
+end
+
+local function refreshTimer()
+	local t = matchState:GetAttribute("TimeLeft") or 0
+	timerLabel.Text = formatTime(t)
+	local playing = matchState:GetAttribute("State") == "Playing"
+	timerLabel.TextColor3 = (playing and t <= 30) and Color3.fromRGB(255, 90, 70) or WHITE
+end
+
+local function refreshPhase()
+	phaseLabel.Text = PHASE_TEXT[matchState:GetAttribute("State")] or ""
+	refreshTimer()
+end
+
+local function refreshMessage()
+	local message = matchState:GetAttribute("Message") or ""
+	centerMessage.Visible = message ~= ""
+	if message ~= "" then
+		centerMessage.Text = message
+		-- Les chiffres du compte à rebours et "GO !" "poppent" ; les messages longs restent calmes
+		if #message <= 4 then
+			centerMessage.Size = UDim2.fromOffset(700, 120)
+			pop(centerMessage, centerScale)
+		else
+			centerMessage.Size = UDim2.fromOffset(700, 40)
+			centerScale.Scale = 1
+		end
+	end
+end
+
+local function refreshMyTeam()
+	local team = player.Team
+	local teamKey = team and team:GetAttribute("TeamKey")
+	if teamKey then
+		local cfg = Config.Teams[teamKey]
+		local direction = cfg.AttackDirection == 1 and "→" or "←"
+		myTeamLabel.Text = string.format("TU JOUES POUR %s %s", cfg.Name, direction)
+		myTeamLabel.TextColor3 = cfg.Color
+	else
+		myTeamLabel.Text = ""
+	end
+end
+
+local function refreshStamina()
+	local stamina = player:GetAttribute("Stamina") or Config.Movement.MaxStamina
+	local ratio = math.clamp(stamina / Config.Movement.MaxStamina, 0, 1)
+	TweenService:Create(staminaFill, TweenInfo.new(0.12), { Size = UDim2.fromScale(ratio, 1) }):Play()
+	staminaFill.BackgroundColor3 = ratio < 0.2 and Color3.fromRGB(255, 90, 70) or Color3.fromRGB(80, 220, 140)
+end
+
+local function refreshPower()
+	local charge = player:GetAttribute("ShotCharge") or 0
+	powerFrame.Visible = charge > 0
+	powerFill.Size = UDim2.fromScale(math.clamp(charge, 0.02, 1), 1)
+end
+
+---------------------------------------------------------------- Annonces d'action (TÊTE, VOLÉE, TACLE, ARRÊT)
+local toast = label({
+	Name = "ActionToast",
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.22),
+	Size = UDim2.fromOffset(600, 44),
+	Text = "",
+	Visible = false,
+	Parent = root,
+})
+create("UIStroke", { Thickness = 2.5, Color = DARK, Transparency = 0.2, Parent = toast })
+local toastScale = create("UIScale", { Parent = toast })
+local toastToken = 0
+
+local function showToast(text, color)
+	toastToken += 1
+	local token = toastToken
+	toast.Text = text
+	toast.TextColor3 = color or WHITE
+	toast.TextTransparency = 0
+	toast.Visible = true
+	pop(toast, toastScale)
+	task.delay(1.3, function()
+		if token ~= toastToken then
+			return
+		end
+		local fade = TweenService:Create(toast, TweenInfo.new(0.3), { TextTransparency = 1 })
+		fade:Play()
+		fade.Completed:Once(function()
+			if token == toastToken then
+				toast.Visible = false
+			end
+		end)
+	end)
+end
+
+local ACTION_TEXT = {
+	Header = { "TÊTE !", Color3.fromRGB(120, 200, 255) },
+	Volley = { "REPRISE DE VOLÉE !", Color3.fromRGB(255, 210, 70) },
+	Tackle = { "TACLE", Color3.fromRGB(255, 140, 70) },
+	Save = { "ARRÊT", Color3.fromRGB(110, 235, 150) },
+}
+
+local GOAL_HOW = {
+	Header = "de la tête",
+	Volley = "en reprise de volée",
+	Tackle = "sur un tacle",
+	Save = "sur un plongeon",
+	Dive = "en plongeon",
+}
+
+---------------------------------------------------------------- Aide des commandes (PC, masquable avec H)
+local UserInputService = game:GetService("UserInputService")
+local helpPanel = create("Frame", {
+	Name = "ControlsHelp",
+	AnchorPoint = Vector2.new(0, 1),
+	Position = UDim2.new(0, 16, 1, -16),
+	Size = UDim2.fromOffset(230, 168),
+	BackgroundColor3 = DARK,
+	BackgroundTransparency = 0.3,
+	Visible = UserInputService.KeyboardEnabled and not UserInputService.TouchEnabled,
+	Parent = root,
+}, {
+	corner(10),
+	create("UIPadding", {
+		PaddingLeft = UDim.new(0, 10),
+		PaddingTop = UDim.new(0, 8),
+		PaddingRight = UDim.new(0, 10),
+	}),
+})
+create("TextLabel", {
+	Size = UDim2.fromScale(1, 1),
+	BackgroundTransparency = 1,
+	Font = Enum.Font.GothamMedium,
+	TextSize = 13,
+	TextColor3 = MUTED,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	TextYAlignment = Enum.TextYAlignment.Top,
+	RichText = true,
+	Text = table.concat({
+		"<b>Clic gauche</b>  tir (maintenir)",
+		"<b>E</b>  passe",
+		"<b>Maj</b>  sprint",
+		"<b>F</b>  tacle glissé",
+		"<b>Q</b>  plongeon",
+		"<b>R</b>  ragdoll / se relever",
+		"<b>C</b>  célébration (hors jeu)",
+		"<b>H</b>  masquer cette aide",
+	}, "\n"),
+	Parent = helpPanel,
+})
+UserInputService.InputBegan:Connect(function(input, processed)
+	if not processed and input.KeyCode == Enum.KeyCode.H then
+		helpPanel.Visible = not helpPanel.Visible
+	end
+end)
+
+local bannerToken = 0
+local function showBanner(title, subtitle, color, duration)
+	bannerToken += 1
+	local token = bannerToken
+	banner.BackgroundColor3 = color
+	bannerTitle.Text = title
+	bannerSubtitle.Text = subtitle or ""
+	banner.Visible = true
+	banner.Position = UDim2.fromScale(-0.7, 0.42)
+	bannerGradient.Offset = Vector2.zero
+	TweenService:Create(
+		banner,
+		TweenInfo.new(0.45, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
+		{ Position = UDim2.fromScale(0.5, 0.42) }
+	):Play()
+	task.delay(duration, function()
+		if token ~= bannerToken then
+			return
+		end
+		local out = TweenService:Create(
+			banner,
+			TweenInfo.new(0.35, Enum.EasingStyle.Quint, Enum.EasingDirection.In),
+			{ Position = UDim2.fromScale(1.7, 0.42) }
+		)
+		out:Play()
+		out.Completed:Once(function()
+			if token == bannerToken then
+				banner.Visible = false
+			end
+		end)
+	end)
+end
+
+Remotes.MatchNotify.OnClientEvent:Connect(function(eventName, payload)
+	if typeof(payload) ~= "table" then
+		return
+	end
+	if eventName == "Action" then
+		local info = ACTION_TEXT[payload.kind]
+		if info then
+			local text = info[1]
+			if payload.player and (payload.kind == "Tackle" or payload.kind == "Save") then
+				text ..= " — " .. tostring(payload.player)
+			end
+			showToast(text, info[2])
+		end
+		return
+	end
+	if eventName == "Goal" then
+		local team = Config.Teams[payload.team] or HOME
+		local subtitle
+		if payload.ownGoal then
+			subtitle = string.format("Contre son camp de %s", payload.scorer or "?")
+		elseif payload.scorer then
+			subtitle = payload.scorer
+			if GOAL_HOW[payload.how] then
+				subtitle ..= " " .. GOAL_HOW[payload.how]
+			end
+			if payload.assist then
+				subtitle ..= "  •  passe de " .. payload.assist
+			end
+		end
+		showBanner("BUT !", subtitle, team.Color, Config.Match.GoalCelebration - 0.6)
+	elseif eventName == "FullTime" then
+		local title, color = "MATCH NUL", Color3.fromRGB(120, 128, 150)
+		if payload.winner then
+			local team = Config.Teams[payload.winner]
+			title, color = team.Name .. " GAGNE !", team.Color
+		end
+		showBanner(
+			title,
+			string.format("%s %d - %d %s", HOME.Name, payload.scoreHome or 0, payload.scoreAway or 0, AWAY.Name),
+			color,
+			Config.Match.FullTimeDuration - 1
+		)
+	elseif eventName == "Aborted" then
+		showBanner("MATCH INTERROMPU", "Pas assez de joueurs", Color3.fromRGB(120, 128, 150), 3)
+	end
+end)
+
+matchState:GetAttributeChangedSignal("ScoreHome"):Connect(refreshScore)
+matchState:GetAttributeChangedSignal("ScoreAway"):Connect(refreshScore)
+matchState:GetAttributeChangedSignal("TimeLeft"):Connect(refreshTimer)
+matchState:GetAttributeChangedSignal("State"):Connect(refreshPhase)
+matchState:GetAttributeChangedSignal("Message"):Connect(refreshMessage)
+player:GetPropertyChangedSignal("Team"):Connect(refreshMyTeam)
+player:GetAttributeChangedSignal("Stamina"):Connect(refreshStamina)
+player:GetAttributeChangedSignal("ShotCharge"):Connect(refreshPower)
+
+refreshScore()
+refreshPhase()
+refreshMessage()
+refreshMyTeam()
+refreshStamina()
+refreshPower()
+]]></ProtectedString>
+				</Properties>
+			</Item>
+		</Item>
+	</Item>
+	<Item class="Teams" referent="RBX0231302A5BC54F479725838D79F44A0A">
+		<Properties>
+			<string name="Name">Teams</string>
+		</Properties>
+	</Item>
+</roblox>

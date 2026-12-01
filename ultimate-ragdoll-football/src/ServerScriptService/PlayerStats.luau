@@ -8,7 +8,7 @@ local Players = game:GetService("Players")
 
 local PlayerStats = {}
 
-local STATS = { "Buts", "Passes D.", "Tirs" }
+local STATS = { "Buts", "Passes D.", "Arrêts", "Tacles" }
 
 local function setup(player)
 	if player:FindFirstChild("leaderstats") then
@@ -40,6 +40,8 @@ function PlayerStats.increment(player, statName, amount)
 	local value = folder and folder:FindFirstChild(statName)
 	if value then
 		value.Value += amount or 1
+	else
+		warn("[PlayerStats] Statistique inconnue : " .. tostring(statName))
 	end
 end
 

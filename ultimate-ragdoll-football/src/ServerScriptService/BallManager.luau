@@ -18,7 +18,7 @@ local Config = require(ReplicatedStorage.Modules.Config)
 
 local BallManager = {}
 
-local Security, TeamManager
+local Security, TeamManager, RagdollManager, Remotes
 local ball
 local groundY = 0
 local spawnPosition = Vector3.zero
@@ -32,6 +32,7 @@ local noDribbleUntil = {} -- [player] = os.clock()
 local nextDribbleAt = {} -- [player] = os.clock()
 
 local kickedCallbacks = {}
+local lastKick = { player = nil, time = 0 } -- dernier tireur (immunité au "ballon dans la tête")
 
 local function flat(v)
 	return Vector3.new(v.X, 0, v.Z)
@@ -127,8 +128,19 @@ local function createBall()
 	part.Touched:Connect(function(hit)
 		local character = hit:FindFirstAncestorOfClass("Model")
 		local player = character and Players:GetPlayerFromCharacter(character)
-		if player and kicksEnabled then
+		if not player then
+			return
+		end
+		if kicksEnabled then
 			registerTouch(player, "Touch")
+		end
+		-- Frappe violente reçue dans le corps → le joueur est renversé
+		local knock = Config.Actions.BallKnock
+		local velocity = part.AssemblyLinearVelocity
+		local justKickedIt = lastKick.player == player and os.clock() - lastKick.time < 0.5
+		if velocity.Magnitude >= knock.MinSpeed and not justKickedIt and not RagdollManager.isRagdolled(player) then
+			local push = velocity.Unit * knock.Knock + Vector3.new(0, knock.Lift, 0)
+			RagdollManager.ragdoll(player, push, nil, knock.Duration, "Ball")
 		end
 	end)
 
@@ -190,7 +202,7 @@ local function onKickRequest(player, kind, power, aim)
 	end
 	local _, _, root = Security.getAliveCharacter(player)
 	local teamKey = TeamManager.getTeamKey(player)
-	if not root or not teamKey then
+	if not root or not teamKey or RagdollManager.isRagdolled(player) then
 		return
 	end
 	-- 4. Distance vérifiée avec les positions serveur (avec marge pour le lag)
@@ -233,17 +245,35 @@ local function onKickRequest(player, kind, power, aim)
 		velocity = direction * speed + Vector3.new(0, cfg.Lift + math.max(pitch, 0) * cfg.PitchLift, 0)
 	end
 
+	-- 6. Tête ou reprise de volée selon la hauteur du ballon
+	local touchKind = kind
+	local heightAboveGround = ball.Position.Y - groundY
+	if offset.Y >= Config.Kick.Header.MinOffset then
+		local cfg = Config.Kick.Header
+		local horizontal = flat(velocity) * cfg.SpeedFactor
+		velocity = horizontal + Vector3.new(0, cfg.Lift + math.max(pitch, 0) * cfg.PitchLift, 0)
+		touchKind = "Header"
+	elseif heightAboveGround >= Config.Kick.Volley.MinHeight and kind == "Shot" then
+		local cfg = Config.Kick.Volley
+		velocity = flat(velocity) * cfg.SpeedFactor + Vector3.new(0, velocity.Y * cfg.LiftFactor, 0)
+		touchKind = "Volley"
+	end
+
 	kickCooldownUntil[player] = now + Config.Kick.Cooldown
 	noDribbleUntil[player] = now + Config.Kick.NoDribbleAfterKick
 
 	setServerOwnership()
 	ball.AssemblyLinearVelocity = velocity
 	ball.AssemblyAngularVelocity = direction:Cross(Vector3.yAxis) * (-velocity.Magnitude * 0.15)
-	registerTouch(player, kind)
+	registerTouch(player, touchKind)
+	lastKick.player, lastKick.time = player, now
 	playSound(Config.Sounds.Kick, ball)
+	if touchKind == "Header" or touchKind == "Volley" then
+		Remotes.MatchNotify:FireClient(player, "Action", { kind = touchKind })
+	end
 
 	for _, callback in kickedCallbacks do
-		task.spawn(callback, player, kind, power)
+		task.spawn(callback, player, touchKind, power)
 	end
 end
 
@@ -258,7 +288,7 @@ local function updateDribble(now, ballPos, ballVel)
 	for _, player in Players:GetPlayers() do
 		if (noDribbleUntil[player] or 0) <= now and (nextDribbleAt[player] or 0) <= now then
 			local _, _, root = Security.getAliveCharacter(player)
-			if root and TeamManager.getTeamKey(player) then
+			if root and TeamManager.getTeamKey(player) and not RagdollManager.isRagdolled(player) then
 				local offset = ballPos - root.Position
 				local flatOffset = flat(offset)
 				local playerVel = flat(root.AssemblyLinearVelocity)
@@ -289,9 +319,11 @@ local function updateDribble(now, ballPos, ballVel)
 	return ballVel
 end
 
-function BallManager.init(fieldInfo, remotes, security, teamManager)
+function BallManager.init(fieldInfo, remotes, security, teamManager, ragdollManager)
 	Security = security
 	TeamManager = teamManager
+	RagdollManager = ragdollManager
+	Remotes = remotes
 	groundY = fieldInfo.GroundY
 	spawnPosition = fieldInfo.BallSpawn
 	ball = createBall()
@@ -376,6 +408,23 @@ end
 
 function BallManager.setKicksEnabled(enabled)
 	kicksEnabled = enabled
+end
+
+-- Contact "physique" décidé par le serveur (tacle, plongeon) : impose une vitesse au ballon
+function BallManager.applyTouch(player, velocity, kind)
+	if not ball or ball.Anchored or not kicksEnabled then
+		return false
+	end
+	setServerOwnership()
+	ball.AssemblyLinearVelocity = velocity
+	registerTouch(player, kind)
+	lastKick.player, lastKick.time = player, os.clock()
+	noDribbleUntil[player] = os.clock() + Config.Kick.NoDribbleAfterKick
+	return true
+end
+
+function BallManager.areKicksEnabled()
+	return kicksEnabled
 end
 
 function BallManager.getBall()

@@ -1,8 +1,14 @@
-# ULTIMATE RAGDOLL FOOTBALL — V1 jouable
+# ULTIMATE RAGDOLL FOOTBALL — V2 (ragdoll)
 
-Jeu de football multijoueur Roblox (Luau). Cette V1 couvre la **base jouable** :
-terrain, deux équipes, ballon physique, déplacements + sprint/endurance, tir chargé, passe assistée,
-détection des buts, chrono, tableau des scores, HUD PC / mobile / manette.
+Jeu de football multijoueur Roblox (Luau).
+- **Étape 1** : terrain, deux équipes, ballon physique, sprint/endurance, tir chargé, passe assistée,
+  buts, chrono, tableau des scores, HUD PC / mobile / manette.
+- **Étape 2** : ragdoll physique (R15 et R6), tacles glissés, plongeons et arrêts, chocs entre joueurs,
+  ballon qui renverse, têtes, reprises de volée, célébrations physiques.
+
+> **Pour installer le jeu dans Studio : `dist/UltimateRagdollFootball.zip`** → voir `INSTALLATION.md`.
+> Le fichier `UltimateRagdollFootball.rbxlx` s'ouvre directement avec *Fichier → Ouvrir depuis un fichier*.
+> Pour régénérer ce dossier après une modification de `src/` : `python3 tools/build_place.py`.
 
 Tout le stade est **généré par code** au lancement : aucun modèle ni asset à importer.
 
@@ -31,8 +37,11 @@ Créer exactement cette arborescence dans Studio (le nom des objets compte) :
 | `ServerScriptService/MovementManager` | ModuleScript | `src/ServerScriptService/MovementManager.luau` |
 | `ServerScriptService/BallManager` | ModuleScript | `src/ServerScriptService/BallManager.luau` |
 | `ServerScriptService/MatchManager` | ModuleScript | `src/ServerScriptService/MatchManager.luau` |
+| `ServerScriptService/RagdollManager` | ModuleScript | `src/ServerScriptService/RagdollManager.luau` |
+| `ServerScriptService/ActionManager` | ModuleScript | `src/ServerScriptService/ActionManager.luau` |
 | `StarterPlayer/StarterPlayerScripts/Controls` | **LocalScript** | `src/StarterPlayer/StarterPlayerScripts/Controls.client.luau` |
 | `StarterPlayer/StarterPlayerScripts/BallFX` | **LocalScript** | `src/StarterPlayer/StarterPlayerScripts/BallFX.client.luau` |
+| `StarterPlayer/StarterPlayerScripts/RagdollClient` | **LocalScript** | `src/StarterPlayer/StarterPlayerScripts/RagdollClient.client.luau` |
 | `StarterGui/MatchHUD` | **ScreenGui** — `ResetOnSpawn = false`, `IgnoreGuiInset = true` | — |
 | `StarterGui/MatchHUD/HUD` | **LocalScript** | `src/StarterGui/MatchHUD/HUD.client.luau` |
 
@@ -49,7 +58,7 @@ Créer exactement cette arborescence dans Studio (le nom des objets compte) :
 | `Workspace/MatchZones` | `GoalZone_PositiveX/NegativeX` (+ confettis) | FieldBuilder |
 | `Workspace/SpawnPoints` | SpawnLocations AZUR / VOLCAN | FieldBuilder |
 | `Workspace/Football/Ball` | ballon (propriété réseau serveur) | BallManager |
-| `ReplicatedStorage/RemoteEvents` | `KickBall`, `SetSprint`, `MatchNotify` | Remotes |
+| `ReplicatedStorage/RemoteEvents` | `KickBall`, `SetSprint`, `BodyAction`, `MatchNotify` | Remotes |
 | `ReplicatedStorage/MatchState` | attributs `State`, `TimeLeft`, `ScoreHome`, `ScoreAway`, `Message`, `KickoffTeam` | MatchManager |
 | `Teams` | AZUR (attaque → +X), VOLCAN (attaque → −X) | TeamManager |
 
@@ -60,8 +69,13 @@ Créer exactement cette arborescence dans Studio (le nom des objets compte) :
 | Tir (maintenir = puissance) | Clic gauche | R2 | bouton TIR |
 | Passe (vise un coéquipier dans un cône de 40°) | E | X / Carré | bouton PASSE |
 | Sprint | Maj gauche (maintenir) | L3 (bascule) | bouton SPRINT (bascule) |
+| Tacle glissé | F | B / Rond | bouton TACLE |
+| Plongeon | Q | Y / Triangle | bouton PLONGER |
+| Ragdoll / se relever | R | Croix bas | — |
+| Célébration (hors jeu) | C | Croix haut | bouton FÊTE |
 | Viser | caméra | stick droit | glisser l'écran |
 
+Tête et reprise de volée sont automatiques : tirer quand le ballon est en l'air (au-dessus du bassin = tête).
 Lever la caméra = frappe plus haute (lob). Un tir relâché 0,3 s avant d'atteindre le ballon part quand même (tampon d'entrée).
 
 ## 4. Architecture et dépendances
@@ -73,23 +87,52 @@ Main (Script)
  ├─ TeamManager        → équipes, répartition, contour couleur d'équipe
  ├─ PlayerStats        → leaderstats de session (Buts, Passes D., Tirs)
  ├─ MovementManager    → vitesse / sprint / endurance (Security)
- ├─ BallManager        → ballon, dribble, tirs, passes, touches (Security, TeamManager)
- └─ MatchManager       → machine à états du match (tous les modules ci-dessus)
-Clients : Controls (entrées) · BallFX (ombre + traînée) · HUD (affichage)
+ ├─ RagdollManager     → Motor6D ↔ BallSocketConstraint, colliders, propriété réseau serveur
+ ├─ BallManager        → ballon, dribble, tirs, passes, têtes, volées (Security, TeamManager, Ragdoll)
+ ├─ MatchManager       → machine à états du match (tous les modules ci-dessus)
+ └─ ActionManager      → tacles, plongeons/arrêts, chocs, célébrations (lit MatchState)
+Clients : Controls (entrées) · RagdollClient (état Humanoid + caméra) · BallFX (ombre + traînée) · HUD
 ```
 
 Machine à états : `Waiting → Kickoff → Playing → (Goal → Kickoff → Playing)* → FullTime → Waiting`.
 
-## 5. Sécurité (serveur autoritaire)
+## 5. Physique ragdoll (étape 2)
+- Chaque Motor6D (sauf HumanoidRootPart ↔ torse) est désactivé et remplacé par une **BallSocketConstraint**
+  avec limites d'angle par articulation (cou, épaules, coudes, hanches, genoux…).
+- Des **colliders invisibles** sont soudés aux membres : le Humanoid ne peut pas couper leurs collisions,
+  les membres ne traversent pas la pelouse. Des `NoCollisionConstraint` évitent les tremblements aux articulations.
+- Pendant le ragdoll, **le serveur possède le corps** : impulsion identique pour tous, impossible à annuler
+  par un tricheur, détection des tacles et des arrêts faite avec les vraies positions.
+- À la fin : Motor6D réactivés, personnage redressé au-dessus du torse, propriété rendue au joueur.
+  Tout ce que crée le ragdoll est détruit : aucun objet ne s'accumule.
+- Durée maximale garantie (`Config.Ragdoll.MaxDuration`), relevé forcé de tous les joueurs à chaque coup d'envoi.
+
+| Déclencheur | Qui tombe | Réglages |
+|---|---|---|
+| Tacle (F) | le tacleur glisse ; l'adversaire touché tombe 1,8 s | `Actions.Tackle` |
+| Plongeon (Q) | le plongeur ; le ballon touché est dévié (arrêt compté s'il allait au but) | `Actions.Dive` |
+| Choc à pleine course | le joueur le plus lent des deux adversaires | `Actions.Bump` |
+| Ballon frappé > 100 studs/s | le joueur touché (sauf le tireur) | `Actions.BallKnock` |
+| Touche R | soi-même (réappuyer pour se relever) | `Ragdoll` |
+| Célébration (C) | soi-même, hors temps de jeu | `Actions.Celebrate` |
+
+Les coéquipiers ne peuvent pas se renverser entre eux (tacles et chocs), pour éviter le sabotage.
+
+## 6. Sécurité (serveur autoritaire)
 - Ballon **toujours** possédé par le serveur (`SetNetworkOwner(nil)`) : un client ne peut pas le déplacer.
 - `KickBall` : limite de débit (token bucket), contrôle des types / NaN / infini, cooldown,
   vérification de la distance joueur ↔ ballon **avec les positions serveur**, puissance bornée 0-1.
   La trajectoire finale est **calculée par le serveur** ; le client n'envoie qu'une direction et une puissance.
+- `BodyAction` : liste blanche d'actions, état du match vérifié, cooldown et coût d'endurance serveur,
+  impossible de tacler pendant un ragdoll ou pendant le coup d'envoi ; la direction du tacle vient du serveur.
 - `SetSprint` : booléen uniquement ; l'endurance est calculée et décomptée côté serveur.
 - Buts, scores, chrono, buteur/passeur, stats : exclusivement serveur.
 - Données malformées répétées → expulsion (25 infractions). Les échecs de distance (lag) ne sont jamais sanctionnés.
 
-## 6. Procédure de test
+## 7. Procédure de test
+
+La procédure complète (étapes 1 et 2, solo et multijoueur) est dans **`INSTALLATION.md`**.
+Rappel des points de l'étape 1 :
 
 **Test solo** (`Config.Match.MinPlayers = 1`) — bouton *Play* :
 1. Sortie : `[URF] Serveur prêt` ; aucun message d'erreur rouge.
@@ -111,22 +154,24 @@ Machine à états : `Waiting → Kickoff → Playing → (Goal → Kickoff → P
 
 **Test mobile** : *Test* → *Device* → un téléphone : boutons TIR / PASSE / SPRINT visibles, HUD lisible.
 
-## 7. Réglages rapides (`Config.luau`)
+## 8. Réglages rapides (`Config.luau`)
 - Ballon trop glissant → `Ball.GroundDrag` ↑ ; trop lourd en l'air → `Ball.GravityScale` ↓.
 - Tirs trop forts → `Kick.Shot.MaxSpeed` ↓ ; trop hauts → `Kick.Shot.MaxLift` ↓.
 - Dribble trop collant → `Dribble.Blend` ↓ ou `Dribble.Radius` ↓.
 - Sons : renseigner `Config.Sounds` avec des sons **libres de droits** de la Creator Store (vide = silencieux).
 
-## 8. État de la V1 — honnêteté
-- Code vérifié ici : **syntaxe Luau validée** (StyLua) et relecture de la logique.
+## 9. État actuel — honnêteté
+- Code vérifié ici : **syntaxe Luau validée** (StyLua), **variables non définies / non utilisées** contrôlées (selene),
+  fichier `.rbxlx` validé comme XML, relecture de la logique.
   Il **n'a pas pu être exécuté dans Roblox Studio** depuis cet environnement : suivez la procédure de test ci-dessus
   et renvoyez-moi toute erreur de la fenêtre *Output* (copier le texte rouge), je corrige.
 - Les valeurs de physique sont un point de départ : elles se règlent en jeu.
-- Pas encore inclus : ragdoll, tacles, têtes, gardien, DataStore, modes, progression, personnalisation, menus.
+- Les célébrations sont **physiques** (pas d'animations) : de vraies animations demandent des assets publiés sur ton compte.
+- Pas encore inclus : fautes / cartons, DataStore, modes, progression, personnalisation, menus.
 
-## 9. Feuille de route
+## 10. Feuille de route
 1. ✅ **V1 jouable** (ce dossier)
-2. Ragdoll activable + tacles, plongeons, collisions joueur ↔ joueur, têtes et reprises de volée
+2. ✅ Ragdoll activable + tacles, plongeons, collisions joueur ↔ joueur, têtes et reprises de volée, célébrations
 3. Statistiques (10 attributs) + fiche joueur + **DataManager** (DataStoreService, sessions verrouillées, retries)
 4. Matchmaking et modes : 1v1, 2v2, 4v4, 5v5, Penalty, Entraînement, Free Play, Ranked, Pro League
 5. Progression : XP, 100 niveaux, rangs, saisons, classements mondial / amis (OrderedDataStore)

@@ -11,6 +11,7 @@ local RunService = game:GetService("RunService")
 local NAMES = {
 	"KickBall", -- client → serveur : (kind: "Shot" | "Pass", power: number 0-1, aim: Vector3)
 	"SetSprint", -- client → serveur : (wantsSprint: boolean)
+	"BodyAction", -- client → serveur : (action: "Tackle" | "Dive" | "Ragdoll" | "Celebrate", aim: Vector3, extra: string?)
 	"MatchNotify", -- serveur → clients : (eventName: string, payload: table)
 }
 

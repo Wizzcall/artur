@@ -332,6 +332,103 @@ local function refreshPower()
 	powerFill.Size = UDim2.fromScale(math.clamp(charge, 0.02, 1), 1)
 end
 
+---------------------------------------------------------------- Annonces d'action (TÊTE, VOLÉE, TACLE, ARRÊT)
+local toast = label({
+	Name = "ActionToast",
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.22),
+	Size = UDim2.fromOffset(600, 44),
+	Text = "",
+	Visible = false,
+	Parent = root,
+})
+create("UIStroke", { Thickness = 2.5, Color = DARK, Transparency = 0.2, Parent = toast })
+local toastScale = create("UIScale", { Parent = toast })
+local toastToken = 0
+
+local function showToast(text, color)
+	toastToken += 1
+	local token = toastToken
+	toast.Text = text
+	toast.TextColor3 = color or WHITE
+	toast.TextTransparency = 0
+	toast.Visible = true
+	pop(toast, toastScale)
+	task.delay(1.3, function()
+		if token ~= toastToken then
+			return
+		end
+		local fade = TweenService:Create(toast, TweenInfo.new(0.3), { TextTransparency = 1 })
+		fade:Play()
+		fade.Completed:Once(function()
+			if token == toastToken then
+				toast.Visible = false
+			end
+		end)
+	end)
+end
+
+local ACTION_TEXT = {
+	Header = { "TÊTE !", Color3.fromRGB(120, 200, 255) },
+	Volley = { "REPRISE DE VOLÉE !", Color3.fromRGB(255, 210, 70) },
+	Tackle = { "TACLE", Color3.fromRGB(255, 140, 70) },
+	Save = { "ARRÊT", Color3.fromRGB(110, 235, 150) },
+}
+
+local GOAL_HOW = {
+	Header = "de la tête",
+	Volley = "en reprise de volée",
+	Tackle = "sur un tacle",
+	Save = "sur un plongeon",
+	Dive = "en plongeon",
+}
+
+---------------------------------------------------------------- Aide des commandes (PC, masquable avec H)
+local UserInputService = game:GetService("UserInputService")
+local helpPanel = create("Frame", {
+	Name = "ControlsHelp",
+	AnchorPoint = Vector2.new(0, 1),
+	Position = UDim2.new(0, 16, 1, -16),
+	Size = UDim2.fromOffset(230, 168),
+	BackgroundColor3 = DARK,
+	BackgroundTransparency = 0.3,
+	Visible = UserInputService.KeyboardEnabled and not UserInputService.TouchEnabled,
+	Parent = root,
+}, {
+	corner(10),
+	create("UIPadding", {
+		PaddingLeft = UDim.new(0, 10),
+		PaddingTop = UDim.new(0, 8),
+		PaddingRight = UDim.new(0, 10),
+	}),
+})
+create("TextLabel", {
+	Size = UDim2.fromScale(1, 1),
+	BackgroundTransparency = 1,
+	Font = Enum.Font.GothamMedium,
+	TextSize = 13,
+	TextColor3 = MUTED,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	TextYAlignment = Enum.TextYAlignment.Top,
+	RichText = true,
+	Text = table.concat({
+		"<b>Clic gauche</b>  tir (maintenir)",
+		"<b>E</b>  passe",
+		"<b>Maj</b>  sprint",
+		"<b>F</b>  tacle glissé",
+		"<b>Q</b>  plongeon",
+		"<b>R</b>  ragdoll / se relever",
+		"<b>C</b>  célébration (hors jeu)",
+		"<b>H</b>  masquer cette aide",
+	}, "\n"),
+	Parent = helpPanel,
+})
+UserInputService.InputBegan:Connect(function(input, processed)
+	if not processed and input.KeyCode == Enum.KeyCode.H then
+		helpPanel.Visible = not helpPanel.Visible
+	end
+end)
+
 local bannerToken = 0
 local function showBanner(title, subtitle, color, duration)
 	bannerToken += 1
@@ -369,14 +466,30 @@ Remotes.MatchNotify.OnClientEvent:Connect(function(eventName, payload)
 	if typeof(payload) ~= "table" then
 		return
 	end
+	if eventName == "Action" then
+		local info = ACTION_TEXT[payload.kind]
+		if info then
+			local text = info[1]
+			if payload.player and (payload.kind == "Tackle" or payload.kind == "Save") then
+				text ..= " — " .. tostring(payload.player)
+			end
+			showToast(text, info[2])
+		end
+		return
+	end
 	if eventName == "Goal" then
 		local team = Config.Teams[payload.team] or HOME
 		local subtitle
 		if payload.ownGoal then
 			subtitle = string.format("Contre son camp de %s", payload.scorer or "?")
 		elseif payload.scorer then
-			subtitle = payload.assist and string.format("%s  •  passe de %s", payload.scorer, payload.assist)
-				or payload.scorer
+			subtitle = payload.scorer
+			if GOAL_HOW[payload.how] then
+				subtitle ..= " " .. GOAL_HOW[payload.how]
+			end
+			if payload.assist then
+				subtitle ..= "  •  passe de " .. payload.assist
+			end
 		end
 		showBanner("BUT !", subtitle, team.Color, Config.Match.GoalCelebration - 0.6)
 	elseif eventName == "FullTime" then

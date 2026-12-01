@@ -1,0 +1,418 @@
+--[[
+	ActionManager (ModuleScript) — ServerScriptService/ActionManager
+	Actions "corps" des joueurs, toutes validées et simulées par le serveur :
+
+	  Tackle    → glissade au sol : renverse l'adversaire touché, récupère le ballon
+	  Dive      → plongeon (gardien ou tête plongeante) : dévie le ballon, compte les arrêts
+	  Ragdoll   → se laisser tomber (et se relever plus tôt en réappuyant)
+	  Celebrate → célébrations physiques (hors temps de jeu uniquement)
+
+	Plus deux réactions automatiques :
+	  Bump      → deux adversaires qui se percutent à pleine course : le plus lent tombe
+	  (Le ballon frappé fort qui renverse un joueur est géré dans BallManager.)
+
+	Le client envoie seulement : l'action + une direction de visée. Le serveur vérifie
+	l'état du match, le cooldown, l'endurance, et calcule tout le reste.
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Modules.Config)
+
+local ActionManager = {}
+
+local deps -- { Remotes, Security, RagdollManager, BallManager, MovementManager, TeamManager, PlayerStats }
+local matchState
+
+local cooldowns = {} -- [player] = { [action] = os.clock() de fin }
+local active = {} -- [player] = { kind, direction, windowEnd, hitVictims, ballDone, parts, teamKey }
+local bumpCooldowns = {} -- ["idA:idB"] = os.clock() de fin
+local bumpAccumulator = 0
+
+local ALLOWED_STATES = {
+	Tackle = { Playing = true, Waiting = true },
+	Dive = { Playing = true, Waiting = true },
+	Ragdoll = { Playing = true, Waiting = true, Goal = true, FullTime = true },
+	Celebrate = { Waiting = true, Goal = true, FullTime = true },
+}
+
+local LEG_PART_NAMES = {
+	LeftFoot = true,
+	RightFoot = true,
+	LeftLowerLeg = true,
+	RightLowerLeg = true,
+	LeftUpperLeg = true,
+	RightUpperLeg = true,
+	["Left Leg"] = true,
+	["Right Leg"] = true,
+	HumanoidRootPart = true,
+}
+
+local function flat(v)
+	return Vector3.new(v.X, 0, v.Z)
+end
+
+local function isOnCooldown(player, action)
+	local playerCooldowns = cooldowns[player]
+	return playerCooldowns ~= nil and (playerCooldowns[action] or 0) > os.clock()
+end
+
+local function setCooldown(player, action, seconds)
+	cooldowns[player] = cooldowns[player] or {}
+	cooldowns[player][action] = os.clock() + seconds
+end
+
+local function notifyAll(kind, player)
+	deps.Remotes.MatchNotify:FireAllClients("Action", { kind = kind, player = player.DisplayName })
+end
+
+-- Direction horizontale validée : visée client si valide, sinon regard du personnage
+local function horizontalDirection(aim, root)
+	local direction = nil
+	if deps.Security.isFiniteVector3(aim) then
+		local f = flat(aim)
+		if f.Magnitude > 0.05 then
+			direction = f.Unit
+		end
+	end
+	if not direction then
+		direction = flat(root.CFrame.LookVector)
+		direction = direction.Magnitude > 0.05 and direction.Unit or Vector3.xAxis
+	end
+	return direction
+end
+
+local function collectParts(character, filter)
+	local parts = {}
+	for _, child in character:GetChildren() do
+		if child:IsA("BasePart") and (not filter or filter[child.Name]) then
+			table.insert(parts, child)
+		end
+	end
+	return parts
+end
+
+-- Distance minimale (approx.) entre un point et les membres listés
+local function closestDistance(parts, point)
+	local best = math.huge
+	for _, part in parts do
+		if part.Parent then
+			local d = (part.Position - point).Magnitude - math.max(part.Size.X, part.Size.Y, part.Size.Z) / 2
+			if d < best then
+				best = d
+			end
+		end
+	end
+	return best
+end
+
+---------------------------------------------------------------- Actions
+
+local function startTackle(player, root)
+	local cfg = Config.Actions.Tackle
+	if not deps.MovementManager.consumeStamina(player, cfg.Stamina) then
+		return
+	end
+	setCooldown(player, "Tackle", cfg.Cooldown)
+
+	local direction = flat(root.CFrame.LookVector)
+	direction = direction.Magnitude > 0.05 and direction.Unit or Vector3.xAxis
+	-- Garde un peu de l'élan de course
+	local carried = flat(root.AssemblyLinearVelocity):Dot(direction)
+	local speed = cfg.Speed + math.max(carried, 0) * 0.3
+	local ok = deps.RagdollManager.ragdoll(
+		player,
+		direction * speed + Vector3.new(0, cfg.Lift, 0),
+		nil,
+		cfg.Duration,
+		"Tackle"
+	)
+	if ok then
+		active[player] = {
+			kind = "Tackle",
+			direction = direction,
+			windowEnd = os.clock() + cfg.Window,
+			hitVictims = {},
+			ballDone = false,
+			parts = collectParts(player.Character, LEG_PART_NAMES),
+			teamKey = deps.TeamManager.getTeamKey(player),
+		}
+	end
+end
+
+local function startDive(player, root, aim)
+	local cfg = Config.Actions.Dive
+	if not deps.MovementManager.consumeStamina(player, cfg.Stamina) then
+		return
+	end
+	setCooldown(player, "Dive", cfg.Cooldown)
+
+	local direction = horizontalDirection(aim, root)
+	-- Le corps tourne sur le côté pendant le plongeon (plus spectaculaire, meilleure couverture)
+	local spin = direction:Cross(Vector3.yAxis) * -3
+	local ok = deps.RagdollManager.ragdoll(
+		player,
+		direction * cfg.Speed + Vector3.new(0, cfg.Lift, 0),
+		spin,
+		cfg.Duration,
+		"Dive"
+	)
+	if ok then
+		active[player] = {
+			kind = "Dive",
+			direction = direction,
+			windowEnd = os.clock() + cfg.Window,
+			hitVictims = {},
+			ballDone = false,
+			parts = collectParts(player.Character),
+			teamKey = deps.TeamManager.getTeamKey(player),
+		}
+	end
+end
+
+local function toggleManualRagdoll(player, root)
+	local cfg = Config.Ragdoll
+	if deps.RagdollManager.isRagdolled(player) then
+		-- Se relever plus tôt : seulement après un ragdoll volontaire
+		if
+			deps.RagdollManager.getReason(player) == "Manual"
+			and deps.RagdollManager.getElapsed(player) >= cfg.ManualMinTime
+		then
+			deps.RagdollManager.recover(player)
+		end
+		return
+	end
+	if isOnCooldown(player, "Ragdoll") then
+		return
+	end
+	setCooldown(player, "Ragdoll", cfg.ManualCooldown)
+	local forward = flat(root.CFrame.LookVector)
+	deps.RagdollManager.ragdoll(player, forward * 4 + Vector3.new(0, 2, 0), nil, cfg.ManualDuration, "Manual")
+end
+
+local function startCelebration(player, root, moveName)
+	local cfg = Config.Actions.Celebrate
+	local move = typeof(moveName) == "string" and cfg.Moves[moveName]
+	if not move then
+		return
+	end
+	setCooldown(player, "Celebrate", cfg.Cooldown)
+	local forward = flat(root.CFrame.LookVector)
+	forward = forward.Magnitude > 0.05 and forward.Unit or Vector3.xAxis
+	local right = forward:Cross(Vector3.yAxis)
+	local velocity = forward * move.Forward + Vector3.new(0, move.Up, 0)
+	local spin = move.Spin ~= 0 and right * move.Spin or nil
+	deps.RagdollManager.ragdoll(player, velocity, spin, cfg.Duration, "Celebrate")
+end
+
+local function onBodyAction(player, action, aim, extra)
+	if not deps.Security.allow(player, "BodyAction", 4, 4) then
+		return
+	end
+	if typeof(action) ~= "string" or not ALLOWED_STATES[action] then
+		deps.Security.flag(player, "BodyAction: action invalide")
+		return
+	end
+	if aim ~= nil and not deps.Security.isFiniteVector3(aim) then
+		deps.Security.flag(player, "BodyAction: aim invalide")
+		return
+	end
+	if extra ~= nil and (typeof(extra) ~= "string" or #extra > 20) then
+		deps.Security.flag(player, "BodyAction: extra invalide")
+		return
+	end
+
+	local state = matchState:GetAttribute("State")
+	if not ALLOWED_STATES[action][state] then
+		return
+	end
+	local _, _, root = deps.Security.getAliveCharacter(player)
+	if not root or not deps.TeamManager.getTeamKey(player) then
+		return
+	end
+
+	if action == "Ragdoll" then
+		toggleManualRagdoll(player, root)
+		return
+	end
+	if deps.RagdollManager.isRagdolled(player) or isOnCooldown(player, action) then
+		return
+	end
+
+	if action == "Tackle" then
+		startTackle(player, root)
+	elseif action == "Dive" then
+		startDive(player, root, aim)
+	elseif action == "Celebrate" then
+		startCelebration(player, root, extra)
+	end
+end
+
+---------------------------------------------------------------- Détections (Heartbeat)
+
+local function knockVictim(tackler, victim, direction)
+	local cfg = Config.Actions.Tackle
+	local push = direction * cfg.VictimKnock + Vector3.new(0, cfg.VictimLift, 0)
+	if deps.RagdollManager.ragdoll(victim, push, nil, cfg.VictimDuration, "Tackled") then
+		deps.PlayerStats.increment(tackler, "Tacles")
+		notifyAll("Tackle", tackler)
+	end
+end
+
+local function updateTackle(player, data, ball)
+	local cfg = Config.Actions.Tackle
+	local centerPart = data.parts[1]
+	if not centerPart then
+		return
+	end
+
+	-- Adversaires touchés par les jambes du tacleur
+	for _, other in Players:GetPlayers() do
+		if other ~= player and not data.hitVictims[other] then
+			local otherTeam = deps.TeamManager.getTeamKey(other)
+			if otherTeam and otherTeam ~= data.teamKey and not deps.RagdollManager.isRagdolled(other) then
+				local _, _, otherRoot = deps.Security.getAliveCharacter(other)
+				if otherRoot and closestDistance(data.parts, otherRoot.Position) <= cfg.HitRadius then
+					data.hitVictims[other] = true
+					knockVictim(player, other, data.direction)
+				end
+			end
+		end
+	end
+
+	-- Ballon récupéré par le tacle
+	if not data.ballDone and ball and closestDistance(data.parts, ball.Position) <= cfg.BallRadius then
+		data.ballDone = true
+		deps.BallManager.applyTouch(player, data.direction * cfg.BallSpeed + Vector3.new(0, 6, 0), "Tackle")
+	end
+end
+
+local function updateDive(player, data, ball)
+	if data.ballDone or not ball then
+		return
+	end
+	local cfg = Config.Actions.Dive
+	local radius = Config.Ball.Diameter / 2
+	if closestDistance(data.parts, ball.Position) > radius + cfg.BallReach then
+		return
+	end
+	data.ballDone = true
+
+	local attackDir = Config.Teams[data.teamKey].AttackDirection
+	local incoming = ball.AssemblyLinearVelocity
+	local ownGoalX = Config.Field.Center.X - attackDir * Config.Field.Length / 2
+
+	-- Arrêt : le ballon filait vers notre but, assez vite, près de notre but
+	local towardOwnGoal = -incoming.X * attackDir
+	local nearOwnGoal = math.abs(ball.Position.X - ownGoalX) <= cfg.SaveMaxDistance
+	local isSave = towardOwnGoal >= cfg.SaveMinSpeed and nearOwnGoal
+
+	-- Déviation : vers l'avant (sens d'attaque) mélangée à la direction du plongeon
+	local outward = (Vector3.new(attackDir, 0, 0) * 0.7 + data.direction * 0.5)
+	outward = outward.Magnitude > 0.05 and outward.Unit or Vector3.new(attackDir, 0, 0)
+	local speed = math.clamp(incoming.Magnitude * 0.55, cfg.DeflectMinSpeed, cfg.DeflectMaxSpeed)
+	local touched = deps.BallManager.applyTouch(
+		player,
+		outward * speed + Vector3.new(0, cfg.DeflectLift, 0),
+		isSave and "Save" or "Dive"
+	)
+
+	if touched and isSave and matchState:GetAttribute("State") == "Playing" then
+		deps.PlayerStats.increment(player, "Arrêts")
+		notifyAll("Save", player)
+	end
+end
+
+local function updateBumps()
+	local cfg = Config.Actions.Bump
+	local now = os.clock()
+	local list = {}
+	for _, player in Players:GetPlayers() do
+		local teamKey = deps.TeamManager.getTeamKey(player)
+		local _, _, root = deps.Security.getAliveCharacter(player)
+		if teamKey and root and not deps.RagdollManager.isRagdolled(player) then
+			table.insert(list, { player = player, root = root, teamKey = teamKey })
+		end
+	end
+
+	for i = 1, #list do
+		for j = i + 1, #list do
+			local a, b = list[i], list[j]
+			if a.teamKey ~= b.teamKey then
+				local offset = flat(b.root.Position - a.root.Position)
+				local distance = offset.Magnitude
+				if distance > 0.1 and distance <= cfg.Radius then
+					local normal = offset.Unit -- de A vers B
+					local va = flat(a.root.AssemblyLinearVelocity)
+					local vb = flat(b.root.AssemblyLinearVelocity)
+					local closing = (va - vb):Dot(normal)
+					local key = a.player.UserId < b.player.UserId and (a.player.UserId .. ":" .. b.player.UserId)
+						or (b.player.UserId .. ":" .. a.player.UserId)
+					if closing >= cfg.MinClosingSpeed and (bumpCooldowns[key] or 0) <= now then
+						bumpCooldowns[key] = now + cfg.PairCooldown
+						-- Celui qui arrive le moins vite dans le choc tombe
+						local aSpeed = va:Dot(normal)
+						local bSpeed = -vb:Dot(normal)
+						local victim, push
+						if aSpeed >= bSpeed then
+							victim, push = b, normal
+						else
+							victim, push = a, -normal
+						end
+						deps.RagdollManager.ragdoll(
+							victim.player,
+							push * closing * cfg.Knock + Vector3.new(0, cfg.Lift, 0),
+							nil,
+							cfg.Duration,
+							"Bump"
+						)
+					end
+				end
+			end
+		end
+	end
+end
+
+function ActionManager.step(dt)
+	local now = os.clock()
+	local ball = deps.BallManager.getBall()
+	local ballActive = ball and not ball.Anchored and deps.BallManager.areKicksEnabled()
+
+	for player, data in active do
+		if now > data.windowEnd or not deps.RagdollManager.isRagdolled(player) or not player.Parent then
+			active[player] = nil
+		elseif data.kind == "Tackle" then
+			updateTackle(player, data, ballActive and ball or nil)
+		elseif data.kind == "Dive" then
+			updateDive(player, data, ballActive and ball or nil)
+		end
+	end
+
+	bumpAccumulator += dt
+	if bumpAccumulator >= 0.1 then
+		bumpAccumulator = 0
+		local state = matchState:GetAttribute("State")
+		if state == "Playing" or state == "Waiting" then
+			updateBumps()
+		end
+	end
+end
+
+function ActionManager.init(dependencies)
+	deps = dependencies
+	matchState = ReplicatedStorage:WaitForChild("MatchState")
+	deps.Remotes.BodyAction.OnServerEvent:Connect(onBodyAction)
+
+	Players.PlayerRemoving:Connect(function(player)
+		cooldowns[player] = nil
+		active[player] = nil
+		for key in bumpCooldowns do
+			if string.find(key, tostring(player.UserId), 1, true) then
+				bumpCooldowns[key] = nil
+			end
+		end
+	end)
+end
+
+return ActionManager

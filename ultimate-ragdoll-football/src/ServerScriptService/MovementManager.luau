@@ -127,6 +127,18 @@ function MovementManager.setFrozen(value)
 	end
 end
 
+-- Consomme de l'endurance (tacle, plongeon). Renvoie false si pas assez.
+function MovementManager.consumeStamina(player, amount)
+	local state = states[player]
+	if not state or state.stamina < amount then
+		return false
+	end
+	state.stamina -= amount
+	state.lastSprintTime = os.clock() -- retarde la régénération
+	player:SetAttribute("Stamina", math.floor(state.stamina + 0.5))
+	return true
+end
+
 -- Remet l'endurance au maximum (début de match)
 function MovementManager.refillAll()
 	for player, state in states do

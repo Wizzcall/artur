@@ -1,0 +1,43 @@
+--[[
+	Remotes (ModuleScript) — ReplicatedStorage/Modules/Remotes
+	Côté serveur : crée ReplicatedStorage.RemoteEvents et ses RemoteEvents s'ils manquent.
+	Côté client  : attend qu'ils existent.
+	Liste volontairement courte : chaque RemoteEvent est une surface d'attaque.
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local NAMES = {
+	"KickBall", -- client → serveur : (kind: "Shot" | "Pass", power: number 0-1, aim: Vector3)
+	"SetSprint", -- client → serveur : (wantsSprint: boolean)
+	"BodyAction", -- client → serveur : (action: "Tackle" | "Dive" | "Ragdoll" | "Celebrate", aim: Vector3, extra: string?)
+	"MatchNotify", -- serveur → clients : (eventName: string, payload: table)
+}
+
+local Remotes = {}
+
+if RunService:IsServer() then
+	local folder = ReplicatedStorage:FindFirstChild("RemoteEvents")
+	if not folder then
+		folder = Instance.new("Folder")
+		folder.Name = "RemoteEvents"
+		folder.Parent = ReplicatedStorage
+	end
+	for _, name in NAMES do
+		local remote = folder:FindFirstChild(name)
+		if not remote then
+			remote = Instance.new("RemoteEvent")
+			remote.Name = name
+			remote.Parent = folder
+		end
+		Remotes[name] = remote
+	end
+else
+	local folder = ReplicatedStorage:WaitForChild("RemoteEvents")
+	for _, name in NAMES do
+		Remotes[name] = folder:WaitForChild(name)
+	end
+end
+
+return Remotes

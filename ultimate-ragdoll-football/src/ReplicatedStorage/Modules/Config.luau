@@ -60,7 +60,7 @@ Config.Ball = {
 Config.Kick = {
 	Range = 7, -- distance horizontale max joueur → ballon (studs), avec marge réseau
 	VerticalMin = -6.5, -- ballon.Y - HRP.Y minimum
-	VerticalMax = 3.5, -- ballon.Y - HRP.Y maximum
+	VerticalMax = 5.2, -- ballon.Y - HRP.Y maximum (5.2 = tête en sautant)
 	Cooldown = 0.35,
 	NoDribbleAfterKick = 0.35,
 	ChargeTime = 1.0, -- secondes pour atteindre 100 % de puissance
@@ -84,6 +84,19 @@ Config.Kick = {
 		AssistAngle = 40, -- degrés : cône de recherche d'un coéquipier
 		AssistRange = 130,
 		LeadTime = 0.35, -- anticipation de la course du coéquipier
+	},
+	-- Tête : ballon au-dessus du bassin (ballon.Y - HRP.Y >= MinOffset)
+	Header = {
+		MinOffset = 1.2,
+		SpeedFactor = 0.68,
+		Lift = 9,
+		PitchLift = 30,
+	},
+	-- Reprise de volée : ballon en l'air (au-dessus de MinHeight) mais pas assez haut pour une tête
+	Volley = {
+		MinHeight = 2.4, -- hauteur du centre du ballon au-dessus de la pelouse
+		SpeedFactor = 1.12,
+		LiftFactor = 0.55,
 	},
 }
 
@@ -115,6 +128,72 @@ Config.Match = {
 	FullTimeDuration = 10,
 	MinPlayers = 1, -- 1 pour tester seul dans Studio. Mettre 2 en production.
 	AssistWindow = 10, -- une passe compte comme décisive si le but suit dans ce délai
+}
+
+-- Ragdoll : le corps devient physique (BallSocketConstraints), simulé par le serveur
+Config.Ragdoll = {
+	MaxDuration = 4, -- sécurité : un ragdoll ne dure jamais plus longtemps
+	GetUpHeight = 2.6, -- hauteur de remise debout au-dessus du torse
+	ManualDuration = 2.5, -- touche R (se laisser tomber)
+	ManualCooldown = 3,
+	ManualMinTime = 0.6, -- délai avant de pouvoir se relever avec R
+}
+
+Config.Actions = {
+	Tackle = {
+		Cooldown = 1.4,
+		Stamina = 14,
+		Speed = 46, -- vitesse de la glissade
+		Lift = 5,
+		Duration = 0.95, -- durée au sol du tacleur
+		Window = 0.6, -- période pendant laquelle le tacle peut toucher
+		HitRadius = 3.4,
+		BallRadius = 4.2,
+		BallSpeed = 40,
+		VictimDuration = 1.8,
+		VictimKnock = 32,
+		VictimLift = 14,
+	},
+	Dive = {
+		Cooldown = 1.6,
+		Stamina = 12,
+		Speed = 38,
+		Lift = 24,
+		Duration = 1.15,
+		Window = 0.85,
+		BallReach = 2.4, -- distance au corps pour toucher le ballon
+		DeflectMinSpeed = 26,
+		DeflectMaxSpeed = 62,
+		DeflectLift = 18,
+		SaveMinSpeed = 25, -- vitesse du ballon vers son propre but pour compter un arrêt
+		SaveMaxDistance = 60, -- distance max à son propre but
+	},
+	Bump = {
+		MinClosingSpeed = 30, -- choc à pleine course entre adversaires
+		Radius = 3.6,
+		Knock = 0.7,
+		Lift = 10,
+		Duration = 1.1,
+		PairCooldown = 1.5,
+	},
+	BallKnock = {
+		MinSpeed = 100, -- un ballon frappé plus vite que ça renverse le joueur touché
+		Knock = 22,
+		Lift = 8,
+		Duration = 0.9,
+	},
+	Celebrate = {
+		Cooldown = 2,
+		Duration = 1.8,
+		-- vitesse linéaire (avant, haut) et rotation (rad/s autour de l'axe latéral)
+		Moves = {
+			Glissade = { Forward = 42, Up = 4, Spin = 0 },
+			Salto = { Forward = 6, Up = 62, Spin = -11 },
+			Plongeon = { Forward = 28, Up = 26, Spin = 4 },
+			Etoile = { Forward = -14, Up = 30, Spin = 7 },
+		},
+		Order = { "Glissade", "Salto", "Plongeon", "Etoile" },
+	},
 }
 
 -- Identifiants audio (rbxassetid://...) à renseigner avec des sons libres de droits
