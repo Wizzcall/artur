@@ -1,196 +1,131 @@
 #!/usr/bin/env python3
 """
-Construit le dossier de livraison Roblox Studio à partir de src/ :
+Construit la livraison complète du jeu, entièrement automatiquement :
 
-  dist/UltimateRagdollFootball/
-    UltimateRagdollFootball.rbxlx   → place complète à ouvrir dans Studio (Fichier > Ouvrir)
-    Scripts/                        → tous les scripts, rangés comme dans l'Explorer de Studio
-    INSTALLATION.md                 → guide pas à pas
-    Publication/                    → kit de publication (guide, icône, vignette)
-  dist/UltimateRagdollFootball.zip
+  1. contrôles du code      : StyLua (syntaxe Luau) + tests automatiques (si les outils sont présents)
+  2. fichier de jeu         : Rojo (outil officiel) → dist/UltimateRagdollFootball.rbxl (+ .rbxlx de secours)
+  3. vérification           : Lune relit les deux fichiers générés (tools/verify_place.luau)
+  4. dossier de livraison   : dist/UltimateRagdollFootball/ + dist/UltimateRagdollFootball.zip
+       UltimateRagdollFootball.rbxl    → à ouvrir dans Roblox Studio (double-clic)
+       UltimateRagdollFootball.rbxlx   → même jeu au format texte (secours)
+       Scripts/                        → tous les scripts lisibles, rangés comme dans Studio
+       INSTALLATION.md, Publication/   → guides
 
-Conventions (identiques à Rojo) :
-  Nom.server.luau → Script      Nom.client.luau → LocalScript      Nom.luau → ModuleScript
-  dossier + init.meta.json {"className": ...} → instance de cette classe, sinon Folder
+Prérequis (déjà installés dans l'environnement de développement) :
+  rojo 7.8.1 et lune 0.11.2 (cargo install rojo --version 7.8.1 --locked ; cargo install lune --version 0.11.2 --locked)
+Facultatifs : stylua (contrôle de format), luau-test-runner (tools/luau-test-runner).
 
 Usage : python3 tools/build_place.py
 """
 
 import json
+import os
 import shutil
-import uuid
+import subprocess
+import sys
 import zipfile
 from pathlib import Path
-from xml.sax.saxutils import escape
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "src"
 DIST = ROOT / "dist"
 PACKAGE = DIST / "UltimateRagdollFootball"
+PLACE_BINARY = DIST / "UltimateRagdollFootball.rbxl"
+PLACE_XML = DIST / "UltimateRagdollFootball.rbxlx"
 
-# Valeurs numériques des enums utilisées dans les propriétés
-# Propriétés enum passées directement en valeur numérique
-TOKEN_PROPS = {"Technology"}
-
-ENUM_TOKENS = {
-    "ZIndexBehavior": {"Global": 0, "Sibling": 1},
-}
+CARGO_BIN = Path.home() / ".cargo" / "bin"
 
 
-def ref():
-    return "RBX" + uuid.uuid4().hex.upper()
+def find_tool(name, extra=()):
+    """Cherche un outil dans le PATH, ~/.cargo/bin ou des emplacements supplémentaires."""
+    found = shutil.which(name)
+    if found:
+        return found
+    for candidate in [CARGO_BIN / name, *map(Path, extra)]:
+        if candidate.exists():
+            return str(candidate)
+    return None
 
 
-def cdata(text):
-    if "]]>" in text:
-        raise ValueError("Le code source contient ']]>' : incompatible CDATA")
-    return "<![CDATA[" + text + "]]>"
+def run(step, command):
+    print(f"\n== {step}\n$ {' '.join(command)}")
+    result = subprocess.run(command, cwd=ROOT, text=True, capture_output=True)
+    output = (result.stdout + result.stderr).strip()
+    if output:
+        print(output)
+    if result.returncode != 0:
+        sys.exit(f"ÉCHEC : {step}")
+    return output
 
 
-def prop_xml(name, value):
-    if isinstance(value, bool):
-        return f'<bool name="{name}">{"true" if value else "false"}</bool>'
-    if isinstance(value, str) and name in ENUM_TOKENS:
-        return f'<token name="{name}">{ENUM_TOKENS[name][value]}</token>'
-    if isinstance(value, int) and name in TOKEN_PROPS:
-        return f'<token name="{name}">{value}</token>'
-    if isinstance(value, int):
-        return f'<int name="{name}">{value}</int>'
-    if isinstance(value, str):
-        return f'<string name="{name}">{escape(value)}</string>'
-    raise TypeError(f"Propriété non gérée : {name}={value!r}")
+def check_code():
+    stylua = os.environ.get("STYLUA") or find_tool("stylua")
+    if stylua:
+        run("Syntaxe Luau (StyLua)", [stylua, "--check", "src"])
+    else:
+        print("\n(StyLua absent : contrôle de format ignoré)")
+    runner = os.environ.get("LUAU_TEST_RUNNER") or find_tool("luau-test-runner")
+    if runner:
+        run("Tests automatiques", [runner, "tests/run_tests.luau"])
+    else:
+        print("(luau-test-runner absent : tests ignorés)")
 
 
-class Item:
-    def __init__(self, class_name, name, props=None, source=None):
-        self.class_name = class_name
-        self.name = name
-        self.props = props or {}
-        self.source = source
-        self.children = []
-
-    def add(self, child):
-        self.children.append(child)
-        return child
-
-    def to_xml(self, indent=1):
-        pad = "\t" * indent
-        lines = [f'{pad}<Item class="{self.class_name}" referent="{ref()}">', f"{pad}\t<Properties>"]
-        lines.append(f'{pad}\t\t<string name="Name">{escape(self.name)}</string>')
-        for key, value in self.props.items():
-            lines.append(f"{pad}\t\t{prop_xml(key, value)}")
-        if self.source is not None:
-            lines.append(f'{pad}\t\t<ProtectedString name="Source">{cdata(self.source)}</ProtectedString>')
-        lines.append(f"{pad}\t</Properties>")
-        for child in self.children:
-            lines.append(child.to_xml(indent + 1))
-        lines.append(f"{pad}</Item>")
-        return "\n".join(lines)
+def build_places():
+    rojo = find_tool("rojo")
+    lune = find_tool("lune")
+    if not rojo or not lune:
+        sys.exit("Rojo et Lune sont nécessaires : cargo install rojo --version 7.8.1 --locked ; cargo install lune --version 0.11.2 --locked")
+    DIST.mkdir(exist_ok=True)
+    run("Version de Rojo", [rojo, "--version"])
+    run("Fichier de jeu binaire (.rbxl)", [rojo, "build", "default.project.json", "--output", str(PLACE_BINARY)])
+    run("Fichier de jeu texte (.rbxlx)", [rojo, "build", "default.project.json", "--output", str(PLACE_XML)])
+    run("Vérification du .rbxl (Lune)", [lune, "run", "tools/verify_place.luau", str(PLACE_BINARY)])
+    run("Vérification du .rbxlx (Lune)", [lune, "run", "tools/verify_place.luau", str(PLACE_XML)])
 
 
-def script_item(path):
-    name = path.name
-    source = path.read_text(encoding="utf-8")
-    if name.endswith(".server.luau"):
-        return Item("Script", name[: -len(".server.luau")], source=source)
-    if name.endswith(".client.luau"):
-        return Item("LocalScript", name[: -len(".client.luau")], source=source)
-    return Item("ModuleScript", name[: -len(".luau")], source=source)
+SCRIPT_TYPES = [(".server.luau", "Script"), (".client.luau", "LocalScript"), (".luau", "ModuleScript")]
+
+# Dossier src → emplacement dans l'Explorer de Studio (comme default.project.json)
+ROOTS = [
+    ("ReplicatedStorage/Modules", "ReplicatedStorage/Modules (Folder)"),
+    ("ServerScriptService", "ServerScriptService"),
+    ("StarterPlayer/StarterPlayerScripts", "StarterPlayer/StarterPlayerScripts"),
+    ("StarterGui", "StarterGui"),
+]
 
 
-def fill_from_dir(parent, directory):
-    for entry in sorted(directory.iterdir()):
+def export_scripts(source_dir, target_dir):
+    """Copie lisible des scripts : 'Main (Script).lua', dossiers ScreenGui annotés."""
+    count = 0
+    for entry in sorted(source_dir.iterdir()):
         if entry.is_dir():
-            meta_file = entry / "init.meta.json"
-            if meta_file.exists():
-                meta = json.loads(meta_file.read_text(encoding="utf-8"))
-                child = Item(meta.get("className", "Folder"), entry.name, meta.get("properties", {}))
-            else:
-                child = Item("Folder", entry.name)
-            parent.add(child)
-            fill_from_dir(child, entry)
-        elif entry.suffix == ".luau":
-            parent.add(script_item(entry))
+            meta = entry / "init.meta.json"
+            label = entry.name
+            if meta.exists():
+                label = f"{entry.name} ({json.loads(meta.read_text(encoding='utf-8'))['className']})"
+            count += export_scripts(entry, target_dir / label)
+            continue
+        for suffix, class_name in SCRIPT_TYPES:
+            if entry.name.endswith(suffix):
+                target = target_dir / f"{entry.name[: -len(suffix)]} ({class_name}).lua"
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy(entry, target)
+                count += 1
+                break
+    return count
 
 
-def build_tree():
-    services = []
-
-    workspace = Item("Workspace", "Workspace")
-    services.append(workspace)
-
-    lighting = Item("Lighting", "Lighting", {"Technology": 4})  # 4 = Future
-    services.append(lighting)
-
-    replicated = Item("ReplicatedStorage", "ReplicatedStorage")
-    fill_from_dir(replicated, SRC / "ReplicatedStorage")
-    services.append(replicated)
-
-    server = Item("ServerScriptService", "ServerScriptService")
-    fill_from_dir(server, SRC / "ServerScriptService")
-    services.append(server)
-
-    starter_player = Item("StarterPlayer", "StarterPlayer", {"EnableMouseLockOption": False})
-    player_scripts = starter_player.add(Item("StarterPlayerScripts", "StarterPlayerScripts"))
-    fill_from_dir(player_scripts, SRC / "StarterPlayer" / "StarterPlayerScripts")
-    starter_player.add(Item("StarterCharacterScripts", "StarterCharacterScripts"))
-    services.append(starter_player)
-
-    starter_gui = Item("StarterGui", "StarterGui")
-    fill_from_dir(starter_gui, SRC / "StarterGui")
-    services.append(starter_gui)
-
-    services.append(Item("Teams", "Teams"))
-    return services
-
-
-def write_place(path):
-    services = build_tree()
-    body = "\n".join(s.to_xml() for s in services)
-    xml = (
-        '<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" '
-        'xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" '
-        'xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4">\n'
-        '\t<Meta name="ExplicitAutoJoints">true</Meta>\n'
-        f"{body}\n"
-        "</roblox>\n"
-    )
-    path.write_text(xml, encoding="utf-8")
-    return services
-
-
-TYPE_LABEL = {"Script": "Script", "LocalScript": "LocalScript", "ModuleScript": "ModuleScript"}
-
-
-def export_scripts(items, folder):
-    """Copie chaque script avec son type dans le nom : 'Main (Script).lua'."""
-    for item in items:
-        if item.source is not None:
-            target = folder / f"{item.name} ({TYPE_LABEL[item.class_name]}).lua"
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_text(item.source, encoding="utf-8")
-        elif item.children:
-            sub = folder / item.name
-            if item.class_name not in ("Folder",) and item.class_name not in (
-                "ReplicatedStorage",
-                "ServerScriptService",
-                "StarterPlayer",
-                "StarterPlayerScripts",
-                "StarterGui",
-            ):
-                sub = folder / f"{item.name} ({item.class_name})"
-            export_scripts(item.children, sub)
-
-
-def main():
+def package():
     if PACKAGE.exists():
         shutil.rmtree(PACKAGE)
     PACKAGE.mkdir(parents=True)
-
-    services = write_place(PACKAGE / "UltimateRagdollFootball.rbxlx")
-    export_scripts(services, PACKAGE / "Scripts")
+    shutil.copy(PLACE_BINARY, PACKAGE / PLACE_BINARY.name)
+    shutil.copy(PLACE_XML, PACKAGE / PLACE_XML.name)
+    count = 0
+    for source, label in ROOTS:
+        count += export_scripts(SRC / source, PACKAGE / "Scripts" / label)
     shutil.copy(ROOT / "INSTALLATION.md", PACKAGE / "INSTALLATION.md")
-    # Kit de publication (guide + icône + vignette)
     shutil.copytree(ROOT / "publication", PACKAGE / "Publication")
 
     zip_path = DIST / "UltimateRagdollFootball.zip"
@@ -200,7 +135,13 @@ def main():
         for file in sorted(PACKAGE.rglob("*")):
             if file.is_file():
                 archive.write(file, file.relative_to(DIST))
-    print(f"OK : {PACKAGE}\nOK : {zip_path}")
+    print(f"\n== Livraison\n{count} scripts exportés\nOK : {PACKAGE}\nOK : {zip_path}")
+
+
+def main():
+    check_code()
+    build_places()
+    package()
 
 
 if __name__ == "__main__":

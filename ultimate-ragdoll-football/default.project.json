@@ -2,21 +2,47 @@
   "name": "UltimateRagdollFootball",
   "tree": {
     "$className": "DataModel",
+    "Workspace": {
+      "$className": "Workspace"
+    },
+    "Lighting": {
+      "$className": "Lighting",
+      "$properties": {
+        "Technology": "Future"
+      }
+    },
     "ReplicatedStorage": {
+      "$className": "ReplicatedStorage",
       "Modules": {
         "$path": "src/ReplicatedStorage/Modules"
       }
     },
     "ServerScriptService": {
+      "$className": "ServerScriptService",
       "$path": "src/ServerScriptService"
     },
     "StarterPlayer": {
+      "$className": "StarterPlayer",
+      "$properties": {
+        "EnableMouseLockOption": false
+      },
       "StarterPlayerScripts": {
+        "$className": "StarterPlayerScripts",
         "$path": "src/StarterPlayer/StarterPlayerScripts"
+      },
+      "StarterCharacterScripts": {
+        "$className": "StarterCharacterScripts"
       }
     },
     "StarterGui": {
+      "$className": "StarterGui",
       "$path": "src/StarterGui"
+    },
+    "Teams": {
+      "$className": "Teams"
+    },
+    "SoundService": {
+      "$className": "SoundService"
     }
   }
 }
