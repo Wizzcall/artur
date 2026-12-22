@@ -531,6 +531,12 @@ Remotes.MatchNotify.OnClientEvent:Connect(function(eventName, payload)
 			or Color3.fromRGB(90, 96, 120)
 		showBanner(title, subtitle, color, 2.4)
 		return
+	elseif eventName == "ManOfTheMatch" then
+		showToast(
+			string.format("★ HOMME DU MATCH : %s (%.1f)", tostring(payload.player or "?"), payload.rating or 0),
+			Color3.fromRGB(255, 200, 70)
+		)
+		return
 	elseif eventName == "KeeperHolding" then
 		showToast(
 			string.format("BALLON EN MAIN (%d s) · PASSE = relance · TIR = dégagement", payload.seconds or 6),

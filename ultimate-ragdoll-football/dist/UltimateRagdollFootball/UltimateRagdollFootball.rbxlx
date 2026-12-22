@@ -1,28 +1,22 @@
-<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4">
-	<Meta name="ExplicitAutoJoints">true</Meta>
-	<Item class="Workspace" referent="RBXE583B9C8F1D74802A52D243EF41B31CF">
-		<Properties>
-			<string name="Name">Workspace</string>
-		</Properties>
-	</Item>
-	<Item class="Lighting" referent="RBX20281CE10AED43A5B28751901F7FE3CA">
-		<Properties>
-			<string name="Name">Lighting</string>
-			<token name="Technology">4</token>
-		</Properties>
-	</Item>
-	<Item class="ReplicatedStorage" referent="RBXC8A5EAAE1DAD4D5986E92BF8088D217B">
-		<Properties>
-			<string name="Name">ReplicatedStorage</string>
-		</Properties>
-		<Item class="Folder" referent="RBX0FFBB713222545929F11018DCF7BC9AE">
-			<Properties>
-				<string name="Name">Modules</string>
-			</Properties>
-			<Item class="ModuleScript" referent="RBX3056C2B062574E5ABEA0EFBAAF1017A3">
-				<Properties>
-					<string name="Name">AppearanceBuilder</string>
-					<ProtectedString name="Source"><![CDATA[--[[
+<roblox version="4">
+  <Item class="Lighting" referent="0">
+    <Properties>
+      <string name="Name">Lighting</string>
+      <token name="Technology">4</token>
+    </Properties>
+  </Item>
+  <Item class="ReplicatedStorage" referent="1">
+    <Properties>
+      <string name="Name">ReplicatedStorage</string>
+    </Properties>
+    <Item class="Folder" referent="2">
+      <Properties>
+        <string name="Name">Modules</string>
+      </Properties>
+      <Item class="ModuleScript" referent="3">
+        <Properties>
+          <string name="Name">AppearanceBuilder</string>
+          <string name="Source"><![CDATA[--[[
 	AppearanceBuilder (ModuleScript) — ReplicatedStorage/Modules/AppearanceBuilder
 	Construit la tenue de football d'un personnage, sans aucun asset externe :
 	  - retire les vêtements de l'avatar (Shirt, Pants, T-shirt, vêtements 3D)
@@ -386,13 +380,13 @@ function AppearanceBuilder.apply(character, appearance, teamColor, playerName)
 end
 
 return AppearanceBuilder
-]]></ProtectedString>
-				</Properties>
-			</Item>
-			<Item class="ModuleScript" referent="RBX955A37F772AD4EC8AD29222DFEE3E945">
-				<Properties>
-					<string name="Name">Config</string>
-					<ProtectedString name="Source"><![CDATA[--[[
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="4">
+        <Properties>
+          <string name="Name">Config</string>
+          <string name="Source"><![CDATA[--[[
 	Config (ModuleScript) — ReplicatedStorage/Modules/Config
 	Toutes les valeurs de réglage du jeu, partagées entre serveur et clients.
 	Le serveur reste la seule autorité : le client ne lit ces valeurs que pour l'affichage
@@ -710,13 +704,13 @@ Config.Sounds = {
 }
 
 return Config
-]]></ProtectedString>
-				</Properties>
-			</Item>
-			<Item class="ModuleScript" referent="RBX425F55BC44294E9ABDA8B3CC04076DA6">
-				<Properties>
-					<string name="Name">CustomizationDefinitions</string>
-					<ProtectedString name="Source"><![CDATA[--[[
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="5">
+        <Properties>
+          <string name="Name">CustomizationDefinitions</string>
+          <string name="Source"><![CDATA[--[[
 	CustomizationDefinitions (ModuleScript) — ReplicatedStorage/Modules/CustomizationDefinitions
 	Catalogue de personnalisation (étape 6), partagé serveur / client :
 	  Maillot (motif + couleur secondaire), Short, Chaussettes, Chaussures, Cheveux (teinte),
@@ -995,13 +989,13 @@ function CustomizationDefinitions.validateSettings(settings)
 end
 
 return CustomizationDefinitions
-]]></ProtectedString>
-				</Properties>
-			</Item>
-			<Item class="ModuleScript" referent="RBXECD127E5E93B459EB1A7AEE86C021549">
-				<Properties>
-					<string name="Name">FoulDefinitions</string>
-					<ProtectedString name="Source"><![CDATA[--[[
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="6">
+        <Properties>
+          <string name="Name">FoulDefinitions</string>
+          <string name="Source"><![CDATA[--[[
 	FoulDefinitions (ModuleScript) — ReplicatedStorage/Modules/FoulDefinitions
 	Les 5 fautes du jeu, les cartons et les reprises de jeu (serveur + client).
 	Les décisions sont des fonctions PURES (aucune dépendance Roblox) : testées automatiquement.
@@ -1165,13 +1159,13 @@ function FoulDefinitions.isOffsidePosition(playerRel, ballRel, defenderRels, hal
 end
 
 return FoulDefinitions
-]]></ProtectedString>
-				</Properties>
-			</Item>
-			<Item class="ModuleScript" referent="RBX6D397147210E4C25B0D874ADEFA44574">
-				<Properties>
-					<string name="Name">ModeDefinitions</string>
-					<ProtectedString name="Source"><![CDATA[--[[
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="7">
+        <Properties>
+          <string name="Name">ModeDefinitions</string>
+          <string name="Source"><![CDATA[--[[
 	ModeDefinitions (ModuleScript) — ReplicatedStorage/Modules/ModeDefinitions
 	Description des 10 modes de jeu, partagée serveur / client.
 
@@ -1419,13 +1413,13 @@ function ModeDefinitions.checkRequirements(mode, profile)
 end
 
 return ModeDefinitions
-]]></ProtectedString>
-				</Properties>
-			</Item>
-			<Item class="ModuleScript" referent="RBX5BDC82EFC7E34116A48062C6100BBCBC">
-				<Properties>
-					<string name="Name">ProgressionDefinitions</string>
-					<ProtectedString name="Source"><![CDATA[--[[
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="8">
+        <Properties>
+          <string name="Name">ProgressionDefinitions</string>
+          <string name="Source"><![CDATA[--[[
 	ProgressionDefinitions (ModuleScript) — ReplicatedStorage/Modules/ProgressionDefinitions
 	Source unique de vérité (serveur + client) pour :
 	  - les RANGS compétitifs (calculés à partir de la cote Elo)
@@ -1708,13 +1702,13 @@ function ProgressionDefinitions.grantLevelRewards(data)
 end
 
 return ProgressionDefinitions
-]]></ProtectedString>
-				</Properties>
-			</Item>
-			<Item class="ModuleScript" referent="RBX412BBF8604DD433D8705ACD4F94BF43F">
-				<Properties>
-					<string name="Name">Remotes</string>
-					<ProtectedString name="Source"><![CDATA[--[[
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="9">
+        <Properties>
+          <string name="Name">Remotes</string>
+          <string name="Source"><![CDATA[--[[
 	Remotes (ModuleScript) — ReplicatedStorage/Modules/Remotes
 	Côté serveur : crée ReplicatedStorage.RemoteEvents et ses RemoteEvents s'ils manquent.
 	Côté client  : attend qu'ils existent.
@@ -1777,13 +1771,13 @@ else
 end
 
 return Remotes
-]]></ProtectedString>
-				</Properties>
-			</Item>
-			<Item class="ModuleScript" referent="RBX3E0322C3A4A34BF69B321BD741585247">
-				<Properties>
-					<string name="Name">StadiumDefinitions</string>
-					<ProtectedString name="Source"><![CDATA[--[[
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="10">
+        <Properties>
+          <string name="Name">StadiumDefinitions</string>
+          <string name="Source"><![CDATA[--[[
 	StadiumDefinitions (ModuleScript) — ReplicatedStorage/Modules/StadiumDefinitions
 	Les 5 stades et les 6 conditions météo (serveur + client).
 
@@ -1919,13 +1913,13 @@ function StadiumDefinitions.lightsOn(clockTime, weatherId)
 end
 
 return StadiumDefinitions
-]]></ProtectedString>
-				</Properties>
-			</Item>
-			<Item class="ModuleScript" referent="RBXBEA4C9C3908F462A93E20829E4245DB6">
-				<Properties>
-					<string name="Name">StatsDefinitions</string>
-					<ProtectedString name="Source"><![CDATA[--[[
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="11">
+        <Properties>
+          <string name="Name">StatsDefinitions</string>
+          <string name="Source"><![CDATA[--[[
 	StatsDefinitions (ModuleScript) — ReplicatedStorage/Modules/StatsDefinitions
 	Source unique de vérité pour :
 	  - les 10 attributs du joueur (nom, description, bornes)
@@ -2152,13 +2146,13 @@ function StatsDefinitions.levelFromTotalXP(totalXP)
 end
 
 return StatsDefinitions
-]]></ProtectedString>
-				</Properties>
-			</Item>
-			<Item class="ModuleScript" referent="RBXD4C094CA7DCA416DA569CC8BDDCD4836">
-				<Properties>
-					<string name="Name">UIKit</string>
-					<ProtectedString name="Source"><![CDATA[--[[
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="12">
+        <Properties>
+          <string name="Name">UIKit</string>
+          <string name="Source"><![CDATA[--[[
 	UIKit (ModuleScript) — ReplicatedStorage/Modules/UIKit
 	Boîte à outils d'interface côté client (étape 6) :
 	  - palette et briques de base (create, text, button, panel...)
@@ -2383,19 +2377,19 @@ if RunService:IsClient() then
 end
 
 return UIKit
-]]></ProtectedString>
-				</Properties>
-			</Item>
-		</Item>
-	</Item>
-	<Item class="ServerScriptService" referent="RBX0B74443B0B6E4769899089CBC8D1CE1B">
-		<Properties>
-			<string name="Name">ServerScriptService</string>
-		</Properties>
-		<Item class="ModuleScript" referent="RBX62798DA158D64079A6CE756A9136F25A">
-			<Properties>
-				<string name="Name">ActionManager</string>
-				<ProtectedString name="Source"><![CDATA[--[[
+]]></string>
+        </Properties>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="ServerScriptService" referent="13">
+    <Properties>
+      <string name="Name">ServerScriptService</string>
+    </Properties>
+    <Item class="ModuleScript" referent="14">
+      <Properties>
+        <string name="Name">ActionManager</string>
+        <string name="Source"><![CDATA[--[[
 	ActionManager (ModuleScript) — ServerScriptService/ActionManager
 	Actions "corps" des joueurs, toutes validées et simulées par le serveur :
 
@@ -2930,13 +2924,13 @@ function ActionManager.init(dependencies)
 end
 
 return ActionManager
-]]></ProtectedString>
-			</Properties>
-		</Item>
-		<Item class="ModuleScript" referent="RBX9A2EA9726CAB43E894616832DC05FD10">
-			<Properties>
-				<string name="Name">AppearanceManager</string>
-				<ProtectedString name="Source"><![CDATA[--[[
+]]></string>
+      </Properties>
+    </Item>
+    <Item class="ModuleScript" referent="15">
+      <Properties>
+        <string name="Name">AppearanceManager</string>
+        <string name="Source"><![CDATA[--[[
 	AppearanceManager (ModuleScript) — ServerScriptService/AppearanceManager
 	Applique la tenue de football de chaque joueur (AppearanceBuilder) :
 	  - à l'apparition du personnage (et après le chargement de l'avatar Roblox)
@@ -3071,13 +3065,13 @@ function AppearanceManager.init(dependencies)
 end
 
 return AppearanceManager
-]]></ProtectedString>
-			</Properties>
-		</Item>
-		<Item class="ModuleScript" referent="RBX4073E1672BDF42AFB1A0B0E8679D238A">
-			<Properties>
-				<string name="Name">BallManager</string>
-				<ProtectedString name="Source"><![CDATA[--[[
+]]></string>
+      </Properties>
+    </Item>
+    <Item class="ModuleScript" referent="16">
+      <Properties>
+        <string name="Name">BallManager</string>
+        <string name="Source"><![CDATA[--[[
 	BallManager (ModuleScript) — ServerScriptService/BallManager
 	Le ballon appartient TOUJOURS au serveur (SetNetworkOwner(nil)) :
 	un client ne peut ni le téléporter ni modifier sa vitesse.
@@ -3669,13 +3663,13 @@ function BallManager.onKicked(callback)
 end
 
 return BallManager
-]]></ProtectedString>
-			</Properties>
-		</Item>
-		<Item class="ModuleScript" referent="RBXC9934A223B98435183BD580100696D38">
-			<Properties>
-				<string name="Name">DataManager</string>
-				<ProtectedString name="Source"><![CDATA[--[[
+]]></string>
+      </Properties>
+    </Item>
+    <Item class="ModuleScript" referent="17">
+      <Properties>
+        <string name="Name">DataManager</string>
+        <string name="Source"><![CDATA[--[[
 	DataManager (ModuleScript) — ServerScriptService/DataManager
 	Sauvegarde des profils joueurs avec DataStoreService.
 
@@ -4211,13 +4205,13 @@ function DataManager.onBeforeRelease(callback)
 end
 
 return DataManager
-]]></ProtectedString>
-			</Properties>
-		</Item>
-		<Item class="ModuleScript" referent="RBXDC7C3C362C89451FA2153A43A262685C">
-			<Properties>
-				<string name="Name">FieldBuilder</string>
-				<ProtectedString name="Source"><![CDATA[--[[
+]]></string>
+      </Properties>
+    </Item>
+    <Item class="ModuleScript" referent="18">
+      <Properties>
+        <string name="Name">FieldBuilder</string>
+        <string name="Source"><![CDATA[--[[
 	FieldBuilder (ModuleScript) — ServerScriptService/FieldBuilder
 	Construit le stade au démarrage du serveur, entièrement par code :
 	  Workspace.Stadiums.Arena           → pelouse, lignes, buts, filets, murs invisibles + habillage du stade (StadiumDecor)
@@ -4672,13 +4666,13 @@ function FieldBuilder.build(sizeName, stadiumId, weatherId)
 end
 
 return FieldBuilder
-]]></ProtectedString>
-			</Properties>
-		</Item>
-		<Item class="ModuleScript" referent="RBX9DD22545976E4311B78EFC859E944026">
-			<Properties>
-				<string name="Name">GoalkeeperManager</string>
-				<ProtectedString name="Source"><![CDATA[--[[
+]]></string>
+      </Properties>
+    </Item>
+    <Item class="ModuleScript" referent="19">
+      <Properties>
+        <string name="Name">GoalkeeperManager</string>
+        <string name="Source"><![CDATA[--[[
 	GoalkeeperManager (ModuleScript) — ServerScriptService/GoalkeeperManager
 	Rôle de gardien de but (attribut joueur "Role" = "Goalkeeper"), un par équipe :
 	  - choisi par le joueur (touche G / bouton GARDIEN) si la place est libre
@@ -5014,13 +5008,13 @@ function GoalkeeperManager.init(dependencies)
 end
 
 return GoalkeeperManager
-]]></ProtectedString>
-			</Properties>
-		</Item>
-		<Item class="ModuleScript" referent="RBX5FE560B9DA244E369CB64634735EA6AC">
-			<Properties>
-				<string name="Name">LeaderboardManager</string>
-				<ProtectedString name="Source"><![CDATA[--[[
+]]></string>
+      </Properties>
+    </Item>
+    <Item class="ModuleScript" referent="20">
+      <Properties>
+        <string name="Name">LeaderboardManager</string>
+        <string name="Source"><![CDATA[--[[
 	LeaderboardManager (ModuleScript) — ServerScriptService/LeaderboardManager
 	Classements, calculés et servis par le serveur :
 
@@ -5354,13 +5348,14 @@ function LeaderboardManager.init(dependencies)
 end
 
 return LeaderboardManager
-]]></ProtectedString>
-			</Properties>
-		</Item>
-		<Item class="Script" referent="RBX776E62E2F2A542FD844172D192B04AF5">
-			<Properties>
-				<string name="Name">Main</string>
-				<ProtectedString name="Source"><![CDATA[--[[
+]]></string>
+      </Properties>
+    </Item>
+    <Item class="Script" referent="21">
+      <Properties>
+        <string name="Name">Main</string>
+        <token name="RunContext">0</token>
+        <string name="Source"><![CDATA[--[[
 	Main (Script) — ServerScriptService/Main
 	Point d'entrée unique du serveur. Ordre d'initialisation (dépendances) :
 	  Mode → Terrain → Équipes → Stats / Classement / Données → Mouvement → Ragdoll → Ballon
@@ -5528,13 +5523,13 @@ RunService.Heartbeat:Connect(ActionManager.step)
 MenuManager.start()
 
 print(string.format("[URF] Serveur prêt — Ultimate Ragdoll Football V9 — mode : %s", mode.name))
-]]></ProtectedString>
-			</Properties>
-		</Item>
-		<Item class="ModuleScript" referent="RBX4151CA31D73C4B1FB4057FDEFD446CEA">
-			<Properties>
-				<string name="Name">MatchManager</string>
-				<ProtectedString name="Source"><![CDATA[--[[
+]]></string>
+      </Properties>
+    </Item>
+    <Item class="ModuleScript" referent="22">
+      <Properties>
+        <string name="Name">MatchManager</string>
+        <string name="Source"><![CDATA[--[[
 	MatchManager (ModuleScript) — ServerScriptService/MatchManager
 	Fait tourner le mode du serveur (ModeManager), 100 % côté serveur.
 
@@ -6429,13 +6424,13 @@ function MatchManager.getField()
 end
 
 return MatchManager
-]]></ProtectedString>
-			</Properties>
-		</Item>
-		<Item class="ModuleScript" referent="RBXAFB417173EFF4C9D8AE62DE99BF9A44A">
-			<Properties>
-				<string name="Name">MatchmakingManager</string>
-				<ProtectedString name="Source"><![CDATA[--[[
+]]></string>
+      </Properties>
+    </Item>
+    <Item class="ModuleScript" referent="23">
+      <Properties>
+        <string name="Name">MatchmakingManager</string>
+        <string name="Source"><![CDATA[--[[
 	MatchmakingManager (ModuleScript) — ServerScriptService/MatchmakingManager
 	Matchmaking entre TOUS les serveurs du jeu publié.
 
@@ -6916,13 +6911,13 @@ function MatchmakingManager.returnToLobby(players)
 end
 
 return MatchmakingManager
-]]></ProtectedString>
-			</Properties>
-		</Item>
-		<Item class="ModuleScript" referent="RBXA0F842B2E6B5455F9E949B39C563AE7D">
-			<Properties>
-				<string name="Name">MenuManager</string>
-				<ProtectedString name="Source"><![CDATA[--[[
+]]></string>
+      </Properties>
+    </Item>
+    <Item class="ModuleScript" referent="24">
+      <Properties>
+        <string name="Name">MenuManager</string>
+        <string name="Source"><![CDATA[--[[
 	MenuManager (ModuleScript) — ServerScriptService/MenuManager
 	Entrée / sortie du terrain depuis le menu principal :
 
@@ -7104,13 +7099,13 @@ function MenuManager.start()
 end
 
 return MenuManager
-]]></ProtectedString>
-			</Properties>
-		</Item>
-		<Item class="ModuleScript" referent="RBX46F18DB77F6549D981508DCBCDC59F38">
-			<Properties>
-				<string name="Name">ModeManager</string>
-				<ProtectedString name="Source"><![CDATA[--[[
+]]></string>
+      </Properties>
+    </Item>
+    <Item class="ModuleScript" referent="25">
+      <Properties>
+        <string name="Name">ModeManager</string>
+        <string name="Source"><![CDATA[--[[
 	ModeManager (ModuleScript) — ServerScriptService/ModeManager
 	Décide quel mode ce serveur fait tourner.
 
@@ -7280,13 +7275,13 @@ function ModeManager.publish()
 end
 
 return ModeManager
-]]></ProtectedString>
-			</Properties>
-		</Item>
-		<Item class="ModuleScript" referent="RBX0E050EECFE6E4F52870658EB253740EE">
-			<Properties>
-				<string name="Name">MovementManager</string>
-				<ProtectedString name="Source"><![CDATA[--[[
+]]></string>
+      </Properties>
+    </Item>
+    <Item class="ModuleScript" referent="26">
+      <Properties>
+        <string name="Name">MovementManager</string>
+        <string name="Source"><![CDATA[--[[
 	MovementManager (ModuleScript) — ServerScriptService/MovementManager
 	Vitesse, sprint et endurance calculés par le serveur.
 	Attributs utilisés : Vitesse, Accélération (montée progressive au sprint), Détente (saut), Endurance.
@@ -7470,13 +7465,13 @@ function MovementManager.refillAll()
 end
 
 return MovementManager
-]]></ProtectedString>
-			</Properties>
-		</Item>
-		<Item class="ModuleScript" referent="RBXC6FA5F2D0F114858A8C457B996C9E1BA">
-			<Properties>
-				<string name="Name">PenaltyRules</string>
-				<ProtectedString name="Source"><![CDATA[--[[
+]]></string>
+      </Properties>
+    </Item>
+    <Item class="ModuleScript" referent="27">
+      <Properties>
+        <string name="Name">PenaltyRules</string>
+        <string name="Source"><![CDATA[--[[
 	PenaltyRules (ModuleScript) — ServerScriptService/PenaltyRules
 	Séance de tirs au but, utilisée par :
 	  - le mode "Tirs au but" (Penalty)
@@ -7746,13 +7741,13 @@ function PenaltyRules.runShootout(ctx, rounds)
 end
 
 return PenaltyRules
-]]></ProtectedString>
-			</Properties>
-		</Item>
-		<Item class="ModuleScript" referent="RBX331837659A5F46849CC9A51338C1F618">
-			<Properties>
-				<string name="Name">PlayerAttributes</string>
-				<ProtectedString name="Source"><![CDATA[--[[
+]]></string>
+      </Properties>
+    </Item>
+    <Item class="ModuleScript" referent="28">
+      <Properties>
+        <string name="Name">PlayerAttributes</string>
+        <string name="Source"><![CDATA[--[[
 	PlayerAttributes (ModuleScript) — ServerScriptService/PlayerAttributes
 	Cache serveur des 10 attributs de chaque joueur, lu par les modules de gameplay
 	(MovementManager, BallManager, ActionManager). Rempli par DataManager.
@@ -7787,13 +7782,13 @@ Players.PlayerRemoving:Connect(function(player)
 end)
 
 return PlayerAttributes
-]]></ProtectedString>
-			</Properties>
-		</Item>
-		<Item class="ModuleScript" referent="RBX9A3A3521B0184B59BD9EF08EF04B4750">
-			<Properties>
-				<string name="Name">PlayerStats</string>
-				<ProtectedString name="Source"><![CDATA[--[[
+]]></string>
+      </Properties>
+    </Item>
+    <Item class="ModuleScript" referent="29">
+      <Properties>
+        <string name="Name">PlayerStats</string>
+        <string name="Source"><![CDATA[--[[
 	PlayerStats (ModuleScript) — ServerScriptService/PlayerStats
 	Statistiques de match → carrière, entièrement côté serveur :
 	  - compteurs du match en cours (buts, passes D., arrêts, tacles, tirs, CSC)
@@ -8192,13 +8187,13 @@ function PlayerStats.endMatch(scoreHome, scoreAway, winner, options)
 end
 
 return PlayerStats
-]]></ProtectedString>
-			</Properties>
-		</Item>
-		<Item class="ModuleScript" referent="RBX40A077797C8744C282AB234AC2C308EE">
-			<Properties>
-				<string name="Name">ProgressionManager</string>
-				<ProtectedString name="Source"><![CDATA[--[[
+]]></string>
+      </Properties>
+    </Item>
+    <Item class="ModuleScript" referent="30">
+      <Properties>
+        <string name="Name">ProgressionManager</string>
+        <string name="Source"><![CDATA[--[[
 	ProgressionManager (ModuleScript) — ServerScriptService/ProgressionManager
 	Progression cosmétique (étape 5) :
 	  - récompenses des niveaux : données en fin de match (PlayerStats) et rattrapées à la connexion
@@ -8370,13 +8365,13 @@ function ProgressionManager.ownsCelebration(player, move)
 end
 
 return ProgressionManager
-]]></ProtectedString>
-			</Properties>
-		</Item>
-		<Item class="ModuleScript" referent="RBXDD5813C51BD14F5D974450BD656E102D">
-			<Properties>
-				<string name="Name">RagdollManager</string>
-				<ProtectedString name="Source"><![CDATA[--[[
+]]></string>
+      </Properties>
+    </Item>
+    <Item class="ModuleScript" referent="31">
+      <Properties>
+        <string name="Name">RagdollManager</string>
+        <string name="Source"><![CDATA[--[[
 	RagdollManager (ModuleScript) — ServerScriptService/RagdollManager
 	Transforme un personnage (R15 ou R6) en ragdoll physique, puis le remet debout.
 
@@ -8709,13 +8704,13 @@ function RagdollManager.init()
 end
 
 return RagdollManager
-]]></ProtectedString>
-			</Properties>
-		</Item>
-		<Item class="ModuleScript" referent="RBX4F57FE935486476BB250C97400E3F3CA">
-			<Properties>
-				<string name="Name">RankingManager</string>
-				<ProtectedString name="Source"><![CDATA[--[[
+]]></string>
+      </Properties>
+    </Item>
+    <Item class="ModuleScript" referent="32">
+      <Properties>
+        <string name="Name">RankingManager</string>
+        <string name="Source"><![CDATA[--[[
 	RankingManager (ModuleScript) — ServerScriptService/RankingManager
 	Cote compétitive (MMR, système Elo) des modes classés (Classé, Pro League).
 
@@ -8945,13 +8940,13 @@ function RankingManager.cancelMatch()
 end
 
 return RankingManager
-]]></ProtectedString>
-			</Properties>
-		</Item>
-		<Item class="ModuleScript" referent="RBXAE436146084646D09B0D3A5D259C0612">
-			<Properties>
-				<string name="Name">RefereeManager</string>
-				<ProtectedString name="Source"><![CDATA[--[[
+]]></string>
+      </Properties>
+    </Item>
+    <Item class="ModuleScript" referent="33">
+      <Properties>
+        <string name="Name">RefereeManager</string>
+        <string name="Source"><![CDATA[--[[
 	RefereeManager (ModuleScript) — ServerScriptService/RefereeManager
 	Arbitrage des 5 fautes (FoulDefinitions), entièrement décidé par le serveur.
 
@@ -9482,13 +9477,13 @@ function RefereeManager.init(dependencies)
 end
 
 return RefereeManager
-]]></ProtectedString>
-			</Properties>
-		</Item>
-		<Item class="ModuleScript" referent="RBX1584B81E9104440491EB51D045D0894D">
-			<Properties>
-				<string name="Name">SecurityManager</string>
-				<ProtectedString name="Source"><![CDATA[--[[
+]]></string>
+      </Properties>
+    </Item>
+    <Item class="ModuleScript" referent="34">
+      <Properties>
+        <string name="Name">SecurityManager</string>
+        <string name="Source"><![CDATA[--[[
 	SecurityManager (ModuleScript) — ServerScriptService/SecurityManager
 	Outils de validation pour tout ce qui arrive du client :
 	  - limitation de débit (token bucket) par joueur et par action
@@ -9570,13 +9565,13 @@ Players.PlayerRemoving:Connect(function(player)
 end)
 
 return SecurityManager
-]]></ProtectedString>
-			</Properties>
-		</Item>
-		<Item class="ModuleScript" referent="RBX44089404660A4911BAA5EE62F657349A">
-			<Properties>
-				<string name="Name">ShopManager</string>
-				<ProtectedString name="Source"><![CDATA[--[[
+]]></string>
+      </Properties>
+    </Item>
+    <Item class="ModuleScript" referent="35">
+      <Properties>
+        <string name="Name">ShopManager</string>
+        <string name="Source"><![CDATA[--[[
 	ShopManager (ModuleScript) — ServerScriptService/ShopManager
 	Boutique de cosmétiques, contrôlée par le serveur :
 
@@ -9715,13 +9710,13 @@ function ShopManager.init(dependencies)
 end
 
 return ShopManager
-]]></ProtectedString>
-			</Properties>
-		</Item>
-		<Item class="ModuleScript" referent="RBX4E0F772D30494614BF5F828E4FB867D5">
-			<Properties>
-				<string name="Name">StadiumDecor</string>
-				<ProtectedString name="Source"><![CDATA[--[[
+]]></string>
+      </Properties>
+    </Item>
+    <Item class="ModuleScript" referent="36">
+      <Properties>
+        <string name="Name">StadiumDecor</string>
+        <string name="Source"><![CDATA[--[[
 	StadiumDecor (ModuleScript) — ServerScriptService/StadiumDecor
 	Habillage du stade autour du terrain (appelé par FieldBuilder) :
 	  - "Bowl"  : panneaux publicitaires, tribunes en gradins (sièges aux couleurs des équipes),
@@ -10291,13 +10286,13 @@ function StadiumDecor.build(model, center, stadium)
 end
 
 return StadiumDecor
-]]></ProtectedString>
-			</Properties>
-		</Item>
-		<Item class="ModuleScript" referent="RBX73C5B09CFE034ACCBDC8B9CD095037C2">
-			<Properties>
-				<string name="Name">StadiumManager</string>
-				<ProtectedString name="Source"><![CDATA[--[[
+]]></string>
+      </Properties>
+    </Item>
+    <Item class="ModuleScript" referent="37">
+      <Properties>
+        <string name="Name">StadiumManager</string>
+        <string name="Source"><![CDATA[--[[
 	StadiumManager (ModuleScript) — ServerScriptService/StadiumManager
 	Choisit et met en place le stade + la météo de chaque match :
 	  - tirage parmi les stades autorisés par le mode (ModeDefinitions.stadiums), météo pondérée par stade
@@ -10525,13 +10520,13 @@ function StadiumManager.init(dependencies)
 end
 
 return StadiumManager
-]]></ProtectedString>
-			</Properties>
-		</Item>
-		<Item class="ModuleScript" referent="RBX6BB60376D2E945C5845C2B7108E585B9">
-			<Properties>
-				<string name="Name">TeamManager</string>
-				<ProtectedString name="Source"><![CDATA[--[[
+]]></string>
+      </Properties>
+    </Item>
+    <Item class="ModuleScript" referent="38">
+      <Properties>
+        <string name="Name">TeamManager</string>
+        <string name="Source"><![CDATA[--[[
 	TeamManager (ModuleScript) — ServerScriptService/TeamManager
 	Crée les deux équipes (service Teams), répartit les joueurs de façon équilibrée
 	et colore les personnages (contour Highlight aux couleurs de l'équipe).
@@ -10717,1060 +10712,31 @@ function TeamManager.shuffle()
 end
 
 return TeamManager
-]]></ProtectedString>
-			</Properties>
-		</Item>
-	</Item>
-	<Item class="StarterPlayer" referent="RBX1CB4A0201B1A46B789C5A9983783BB8D">
-		<Properties>
-			<string name="Name">StarterPlayer</string>
-			<bool name="EnableMouseLockOption">false</bool>
-		</Properties>
-		<Item class="StarterPlayerScripts" referent="RBX68CC7F15FF00482FAD9D9B473ABE6E32">
-			<Properties>
-				<string name="Name">StarterPlayerScripts</string>
-			</Properties>
-			<Item class="LocalScript" referent="RBX740F12F5B3574C0AB799EB652B554D08">
-				<Properties>
-					<string name="Name">BallFX</string>
-					<ProtectedString name="Source"><![CDATA[--[[
-	BallFX (LocalScript) — StarterPlayer/StarterPlayerScripts/BallFX
-	Effets 100 % visuels côté client (aucun impact sur le gameplay serveur) :
-	  - Ombre / repère au sol sous le ballon : indispensable pour juger un ballon aérien
-	  - Traînée quand le ballon va vite (frappe puissante)
-]]
-
-local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
-
-local player = Players.LocalPlayer
-local football = workspace:WaitForChild("Football")
-local ball = football:WaitForChild("Ball")
-
-local marker = Instance.new("Part")
-marker.Name = "BallMarker"
-marker.Shape = Enum.PartType.Cylinder
-marker.Anchored = true
-marker.CanCollide = false
-marker.CanQuery = false
-marker.CanTouch = false
-marker.CastShadow = false
-marker.Material = Enum.Material.SmoothPlastic
-marker.Color = Color3.fromRGB(10, 10, 10)
-marker.Transparency = 0.55
-marker.Parent = workspace.CurrentCamera -- objet local, jamais répliqué
-
--- Traînée : un petit support non physique qui suit le ballon sans tourner avec lui
-local trailHolder = Instance.new("Part")
-trailHolder.Name = "BallTrailHolder"
-trailHolder.Size = Vector3.one * 0.2
-trailHolder.Transparency = 1
-trailHolder.Anchored = true
-trailHolder.CanCollide = false
-trailHolder.CanQuery = false
-trailHolder.CanTouch = false
-trailHolder.Parent = workspace.CurrentCamera
-
-local a0 = Instance.new("Attachment")
-a0.Position = Vector3.new(0, 0.6, 0)
-a0.Parent = trailHolder
-local a1 = Instance.new("Attachment")
-a1.Position = Vector3.new(0, -0.6, 0)
-a1.Parent = trailHolder
-
-local trail = Instance.new("Trail")
-trail.Attachment0 = a0
-trail.Attachment1 = a1
-trail.Lifetime = 0.25
-trail.MinLength = 0.1
-trail.FaceCamera = true
-trail.LightEmission = 0.6
-trail.Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(150, 200, 255))
-trail.Transparency = NumberSequence.new(0.35, 1)
-trail.WidthScale = NumberSequence.new(1, 0)
-trail.Enabled = false
-trail.Parent = trailHolder
-
-local rayParams = RaycastParams.new()
-rayParams.FilterType = Enum.RaycastFilterType.Exclude
-
-RunService.RenderStepped:Connect(function()
-	if not ball.Parent then
-		return
-	end
-	local exclude = { ball, workspace.CurrentCamera }
-	if player.Character then
-		table.insert(exclude, player.Character)
-	end
-	rayParams.FilterDescendantsInstances = exclude
-
-	local position = ball.Position
-	local result = workspace:Raycast(position, Vector3.new(0, -80, 0), rayParams)
-	if result then
-		local height = position.Y - result.Position.Y
-		local size = math.clamp(2.4 - height * 0.04, 1.2, 2.4)
-		marker.Size = Vector3.new(0.05, size, size)
-		marker.CFrame = CFrame.new(result.Position + Vector3.new(0, 0.04, 0)) * CFrame.Angles(0, 0, math.pi / 2)
-		marker.Transparency = height > 2 and 0.45 or 1
-	else
-		marker.Transparency = 1
-	end
-
-	trailHolder.CFrame = CFrame.new(position)
-	trail.Enabled = ball.AssemblyLinearVelocity.Magnitude > 60
-end)
-
--- Couleurs de la traînée choisies par le dernier tireur (cosmétique débloqué par niveau)
-local DEFAULT_COLORS = trail.Color
-local function refreshTrailColors()
-	local colors = ball:GetAttribute("TrailColors")
-	trail.Color = typeof(colors) == "ColorSequence" and colors or DEFAULT_COLORS
-end
-ball:GetAttributeChangedSignal("TrailColors"):Connect(refreshTrailColors)
-refreshTrailColors()
-]]></ProtectedString>
-				</Properties>
-			</Item>
-			<Item class="LocalScript" referent="RBXA30AFA4C04AF427EBF42B684D4DDC5BE">
-				<Properties>
-					<string name="Name">Controls</string>
-					<ProtectedString name="Source"><![CDATA[--[[
-	Controls (LocalScript) — StarterPlayer/StarterPlayerScripts/Controls
-	Entrées joueur, PC / mobile / manette, via ContextActionService :
-
-	  Action   | PC                     | Manette     | Mobile
-	  ---------+------------------------+-------------+-----------------
-	  Tir      | Clic gauche (maintenir) | R2 (maint.) | bouton TIR
-	  Passe    | E                      | X / Carré   | bouton PASSE
-	  Sprint   | Maj gauche (maintenir) | L3 (bascule)| bouton SPRINT
-	  Tacle    | F                      | B / Rond    | bouton TACLE
-	  Plongeon | Q                      | Y / Triangle| bouton PLONGEON
-	  Ragdoll  | R (réappuyer = relever)| Croix bas   | —
-	  Célébrer | C (hors temps de jeu)  | Croix haut  | bouton FÊTE (hors jeu)
-	  Gardien  | G (devenir / quitter)  | L1          | bouton GARDIEN
-	  Ballon   | T (entraînement)       | Croix droite| bouton BALLON
-
-	Le client n'envoie que des intentions (type, puissance 0-1, direction caméra).
-	Le serveur vérifie la distance au ballon et calcule lui-même la trajectoire.
-]]
-
-local ContextActionService = game:GetService("ContextActionService")
-local Players = game:GetService("Players")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
-
-local Modules = ReplicatedStorage:WaitForChild("Modules")
-local Config = require(Modules:WaitForChild("Config"))
-local Remotes = require(Modules:WaitForChild("Remotes"))
-
-local player = Players.LocalPlayer
-
-local charging = false
-local chargeStart = 0
-local pendingKick = nil -- { kind, power, expires }
-local lastKickTime = 0
-local sprintWanted = false
-local celebrationIndex = 0
-local ownedCelebrations = { Glissade = true } -- mis à jour par la fiche joueur (ProfileSync)
-local CELEBRATE_STATES = { Waiting = true, Goal = true, FullTime = true }
-
-local matchState = ReplicatedStorage:WaitForChild("MatchState")
-
-local function getBall()
-	local folder = workspace:FindFirstChild("Football")
-	return folder and folder:FindFirstChild("Ball")
-end
-
-local function getRoot()
-	local character = player.Character
-	return character and character:FindFirstChild("HumanoidRootPart")
-end
-
--- Pré-vérification locale (le serveur refait le test avec ses propres positions)
-local function ballInRange()
-	local ball, root = getBall(), getRoot()
-	if not ball or not root then
-		return false
-	end
-	local offset = ball.Position - root.Position
-	local flatDistance = Vector3.new(offset.X, 0, offset.Z).Magnitude
-	return flatDistance <= Config.Kick.Range - 0.4
-		and offset.Y >= Config.Kick.VerticalMin
-		and offset.Y <= Config.Kick.VerticalMax
-end
-
-local function sendKick(kind, power)
-	local camera = workspace.CurrentCamera
-	Remotes.KickBall:FireServer(kind, power, camera.CFrame.LookVector)
-	lastKickTime = os.clock()
-	pendingKick = nil
-end
-
-local function requestKick(kind, power)
-	if os.clock() - lastKickTime < Config.Kick.Cooldown then
-		return
-	end
-	if ballInRange() then
-		sendKick(kind, power)
-	else
-		-- Tampon : si le ballon arrive à portée dans les 0,3 s, le tir part quand même
-		pendingKick = { kind = kind, power = power, expires = os.clock() + Config.Kick.InputBuffer }
-	end
-end
-
-local function setSprint(value)
-	if sprintWanted ~= value then
-		sprintWanted = value
-		Remotes.SetSprint:FireServer(value)
-	end
-end
-
-local function onShoot(_, inputState)
-	if inputState == Enum.UserInputState.Begin then
-		charging = true
-		chargeStart = os.clock()
-	elseif inputState == Enum.UserInputState.End or inputState == Enum.UserInputState.Cancel then
-		if charging then
-			charging = false
-			local power = math.clamp((os.clock() - chargeStart) / Config.Kick.ChargeTime, 0, 1)
-			player:SetAttribute("ShotCharge", 0)
-			if inputState == Enum.UserInputState.End then
-				requestKick("Shot", power)
-			end
-		end
-	end
-	return Enum.ContextActionResult.Sink
-end
-
-local function onPass(_, inputState)
-	if inputState == Enum.UserInputState.Begin then
-		requestKick("Pass", 0.5)
-	end
-	return Enum.ContextActionResult.Sink
-end
-
-local function onSprint(_, inputState, inputObject)
-	-- Mobile, L3, ou réglage PARAMÈTRES "Sprint : bascule"
-	local isToggleInput = inputObject.UserInputType == Enum.UserInputType.Touch
-		or inputObject.KeyCode == Enum.KeyCode.ButtonL3
-		or player:GetAttribute("Setting_SprintToggle") == true
-	if isToggleInput then
-		if inputState == Enum.UserInputState.Begin then
-			setSprint(not sprintWanted)
-		end
-	elseif inputState == Enum.UserInputState.Begin then
-		setSprint(true)
-	elseif inputState == Enum.UserInputState.End or inputState == Enum.UserInputState.Cancel then
-		setSprint(false)
-	end
-	return Enum.ContextActionResult.Sink
-end
-
-ContextActionService:BindAction("URF_Shoot", onShoot, true, Enum.UserInputType.MouseButton1, Enum.KeyCode.ButtonR2)
-ContextActionService:BindAction("URF_Pass", onPass, true, Enum.KeyCode.E, Enum.KeyCode.ButtonX)
--- Priorité haute : Maj gauche sert aussi au "Shift Lock" de Roblox, on prend la main dessus
-ContextActionService:BindActionAtPriority(
-	"URF_Sprint",
-	onSprint,
-	true,
-	Enum.ContextActionPriority.High.Value + 1,
-	Enum.KeyCode.LeftShift,
-	Enum.KeyCode.ButtonL3
-)
-
----------------------------------------------------------------- Actions de corps (ragdoll)
-
-local function isRagdolled()
-	local character = player.Character
-	return character ~= nil and character:GetAttribute("Ragdolled") == true
-end
-
--- Direction du plongeon : direction de déplacement si on bouge, sinon la caméra
-local function diveDirection()
-	local character = player.Character
-	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	if humanoid and humanoid.MoveDirection.Magnitude > 0.1 then
-		return humanoid.MoveDirection
-	end
-	return workspace.CurrentCamera.CFrame.LookVector
-end
-
-local function bodyActionHandler(action)
-	return function(_, inputState)
-		if inputState ~= Enum.UserInputState.Begin then
-			return Enum.ContextActionResult.Sink
-		end
-		if action == "Celebrate" then
-			-- Passe à la prochaine célébration débloquée
-			local order = Config.Actions.Celebrate.Order
-			for _ = 1, #order do
-				celebrationIndex = (celebrationIndex % #order) + 1
-				if ownedCelebrations[order[celebrationIndex]] then
-					break
-				end
-			end
-			Remotes.BodyAction:FireServer("Celebrate", nil, order[celebrationIndex])
-		elseif action == "Dive" then
-			Remotes.BodyAction:FireServer("Dive", diveDirection())
-		else
-			Remotes.BodyAction:FireServer(action, nil)
-		end
-		return Enum.ContextActionResult.Sink
-	end
-end
-
-ContextActionService:BindAction("URF_Tackle", bodyActionHandler("Tackle"), true, Enum.KeyCode.F, Enum.KeyCode.ButtonB)
-ContextActionService:BindAction("URF_Dive", bodyActionHandler("Dive"), true, Enum.KeyCode.Q, Enum.KeyCode.ButtonY)
-ContextActionService:BindAction(
-	"URF_Ragdoll",
-	bodyActionHandler("Ragdoll"),
-	false,
-	Enum.KeyCode.R,
-	Enum.KeyCode.DPadDown
-)
-
--- G : devenir gardien / redevenir joueur de champ (le serveur vérifie qu'il n'y a qu'un gardien par équipe)
-ContextActionService:BindAction("URF_Goalkeeper", function(_, inputState)
-	if inputState == Enum.UserInputState.Begin then
-		local wantsKeeper = player:GetAttribute("Role") ~= "Goalkeeper"
-		Remotes.RequestRole:FireServer(wantsKeeper and "Goalkeeper" or "Field")
-	end
-	return Enum.ContextActionResult.Sink
-end, true, Enum.KeyCode.G, Enum.KeyCode.ButtonL1)
-ContextActionService:SetTitle("URF_Goalkeeper", "GARDIEN")
-ContextActionService:SetPosition("URF_Goalkeeper", UDim2.new(1, -335, 1, -150))
-
--- Le bouton FÊTE n'existe que lorsque les célébrations sont autorisées
-local function refreshCelebrateBinding()
-	ContextActionService:UnbindAction("URF_Celebrate")
-	if CELEBRATE_STATES[matchState:GetAttribute("State")] then
-		ContextActionService:BindAction(
-			"URF_Celebrate",
-			bodyActionHandler("Celebrate"),
-			true,
-			Enum.KeyCode.C,
-			Enum.KeyCode.DPadUp
-		)
-		ContextActionService:SetTitle("URF_Celebrate", "FÊTE")
-		ContextActionService:SetPosition("URF_Celebrate", UDim2.new(1, -95, 1, -285))
-	end
-end
-matchState:GetAttributeChangedSignal("State"):Connect(refreshCelebrateBinding)
-refreshCelebrateBinding()
-
--- Entraînement / Free Play : T = le ballon revient devant soi
-local FREE_STATES = { Training = true, FreePlay = true }
-local function refreshBallBinding()
-	ContextActionService:UnbindAction("URF_BallToMe")
-	if FREE_STATES[matchState:GetAttribute("State")] then
-		ContextActionService:BindAction("URF_BallToMe", function(_, inputState)
-			if inputState == Enum.UserInputState.Begin then
-				Remotes.TrainingAction:FireServer("BallToMe")
-			end
-			return Enum.ContextActionResult.Sink
-		end, true, Enum.KeyCode.T, Enum.KeyCode.DPadRight)
-		ContextActionService:SetTitle("URF_BallToMe", "BALLON")
-		ContextActionService:SetPosition("URF_BallToMe", UDim2.new(1, -255, 1, -285))
-	end
-end
-matchState:GetAttributeChangedSignal("State"):Connect(refreshBallBinding)
-refreshBallBinding()
-
--- Boutons tactiles (visibles uniquement sur mobile)
-ContextActionService:SetTitle("URF_Shoot", "TIR")
-ContextActionService:SetTitle("URF_Pass", "PASSE")
-ContextActionService:SetTitle("URF_Sprint", "SPRINT")
-ContextActionService:SetPosition("URF_Shoot", UDim2.new(1, -95, 1, -205))
-ContextActionService:SetPosition("URF_Pass", UDim2.new(1, -175, 1, -150))
-ContextActionService:SetPosition("URF_Sprint", UDim2.new(1, -175, 1, -230))
-ContextActionService:SetTitle("URF_Tackle", "TACLE")
-ContextActionService:SetTitle("URF_Dive", "PLONGER")
-ContextActionService:SetPosition("URF_Tackle", UDim2.new(1, -255, 1, -150))
-ContextActionService:SetPosition("URF_Dive", UDim2.new(1, -255, 1, -230))
-
-RunService.RenderStepped:Connect(function()
-	if charging and isRagdolled() then
-		-- Au sol : la charge de tir est annulée
-		charging = false
-		player:SetAttribute("ShotCharge", 0)
-	end
-	if charging then
-		local power = math.clamp((os.clock() - chargeStart) / Config.Kick.ChargeTime, 0, 1)
-		-- Attribut local (non répliqué) lu par le HUD pour la jauge de puissance
-		player:SetAttribute("ShotCharge", power)
-	end
-	if pendingKick then
-		if os.clock() > pendingKick.expires then
-			pendingKick = nil
-		elseif ballInRange() then
-			sendKick(pendingKick.kind, pendingKick.power)
-		end
-	end
-end)
-
-Remotes.ProfileSync.OnClientEvent:Connect(function(data)
-	if
-		typeof(data) == "table"
-		and typeof(data.Inventory) == "table"
-		and typeof(data.Inventory.Celebrations) == "table"
-	then
-		ownedCelebrations = data.Inventory.Celebrations
-	end
-end)
-
-player.CharacterAdded:Connect(function()
-	charging = false
-	pendingKick = nil
-	player:SetAttribute("ShotCharge", 0)
-	-- Le serveur garde l'intention de sprint : on la resynchronise
-	Remotes.SetSprint:FireServer(sprintWanted)
-end)
-]]></ProtectedString>
-				</Properties>
-			</Item>
-			<Item class="LocalScript" referent="RBX88CC0674EEF648DDB022726D50C756D2">
-				<Properties>
-					<string name="Name">RagdollClient</string>
-					<ProtectedString name="Source"><![CDATA[--[[
-	RagdollClient (LocalScript) — StarterPlayer/StarterPlayerScripts/RagdollClient
-	Synchronise l'état du Humanoid local avec le ragdoll décidé par le serveur.
-
-	Pendant un ragdoll, le serveur possède le corps (physique identique pour tous).
-	Le client doit quand même :
-	  - passer son Humanoid en état Physics (sinon il "se bat" contre le ragdoll au retour)
-	  - repasser en GettingUp quand le serveur le relève, pour récupérer le contrôle proprement
-	  - suivre le corps avec la caméra (la tête) pour un rendu plus dynamique
-]]
-
-local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
-
-local player = Players.LocalPlayer
-
-local function setup(character)
-	local humanoid = character:WaitForChild("Humanoid", 10)
-	if not humanoid then
-		return
-	end
-	local camera = workspace.CurrentCamera
-
-	local function apply()
-		local ragdolled = character:GetAttribute("Ragdolled") == true
-		if ragdolled then
-			humanoid:ChangeState(Enum.HumanoidStateType.Physics)
-			local head = character:FindFirstChild("Head")
-			if head then
-				camera.CameraSubject = head
-			end
-		else
-			camera.CameraSubject = humanoid
-			-- La propriété réseau revient au client juste après : on insiste quelques images
-			local deadline = os.clock() + 1
-			local connection
-			connection = RunService.Heartbeat:Connect(function()
-				if character:GetAttribute("Ragdolled") == true or os.clock() > deadline or not humanoid.Parent then
-					connection:Disconnect()
-					return
-				end
-				if humanoid:GetState() == Enum.HumanoidStateType.Physics then
-					humanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
-				else
-					connection:Disconnect()
-				end
-			end)
-		end
-	end
-
-	character:GetAttributeChangedSignal("Ragdolled"):Connect(apply)
-	if character:GetAttribute("Ragdolled") == true then
-		apply()
-	end
-end
-
-player.CharacterAdded:Connect(setup)
-if player.Character then
-	task.spawn(setup, player.Character)
-end
-]]></ProtectedString>
-				</Properties>
-			</Item>
-			<Item class="LocalScript" referent="RBXF4CB29D922A3431A8479D6A92695460F">
-				<Properties>
-					<string name="Name">StadiumFX</string>
-					<ProtectedString name="Source"><![CDATA[--[[
-	StadiumFX (LocalScript) — StarterPlayer/StarterPlayerScripts/StadiumFX
-	Ambiance du stade, 100 % côté client (aucun coût serveur, rien n'est répliqué) :
-	  - PUBLIC ANIMÉ généré sur les rangées "URFCrowdRow" : supporters aux couleurs de leur équipe,
-	    qui s'agitent quand le ballon approche d'un but, sautent quand leur équipe marque, lancent des olas.
-	    Animation groupée (workspace:BulkMoveTo) à 15 images/s pour rester fluide même avec 1 600 supporters.
-	  - ÉCRANS GÉANTS : score, chrono, mode / stade / météo, « BUT ! » clignotant.
-	  - MÉTÉO : pluie, neige (particules qui suivent la caméra), éclairs pendant l'orage.
-	  - JEU DE LUMIÈRES sur un but (projecteurs aux couleurs de l'équipe qui marque).
-	  - SONS d'ambiance (rumeur, clameur, « oooh », pluie, tonnerre) si leurs identifiants sont renseignés.
-	  - Poussière quand le ballon est frappé fort.
-	La quantité de public et de particules suit le réglage « Qualité des effets » (PARAMÈTRES).
-]]
-
-local CollectionService = game:GetService("CollectionService")
-local Lighting = game:GetService("Lighting")
-local Players = game:GetService("Players")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
-local SoundService = game:GetService("SoundService")
-local TweenService = game:GetService("TweenService")
-local UserInputService = game:GetService("UserInputService")
-
-local Modules = ReplicatedStorage:WaitForChild("Modules")
-local Config = require(Modules:WaitForChild("Config"))
-local Remotes = require(Modules:WaitForChild("Remotes"))
-local StadiumDefinitions = require(Modules:WaitForChild("StadiumDefinitions"))
-
-local player = Players.LocalPlayer
-local matchState = ReplicatedStorage:WaitForChild("MatchState")
-local stadiumsFolder = workspace:WaitForChild("Stadiums")
-
-local CENTER = Config.Field.Center
-local DENSITY = { 0.35, 0.7, 1 }
-local MAX_FANS = { 450, 1000, 1600 }
-local PRECIPITATION_RATE = { 0.35, 0.7, 1 }
-
-local function quality()
-	local q = player:GetAttribute("Setting_EffectsQuality")
-	if typeof(q) == "number" then
-		return math.clamp(math.floor(q + 0.5), 1, 3)
-	end
-	return (UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled) and 1 or 2
-end
-
-local function sfxGroup()
-	return SoundService:FindFirstChild("URF_SFX")
-end
-
-local function makeSound(id, looped, volume)
-	if id == nil or id == "" then
-		return nil
-	end
-	local sound = Instance.new("Sound")
-	sound.SoundId = id
-	sound.Looped = looped
-	sound.Volume = volume
-	sound.SoundGroup = sfxGroup()
-	sound.Parent = SoundService
-	return sound
-end
-
-local crowdLoop = makeSound(Config.Sounds.CrowdAmbience, true, 0.3)
-local cheerSound = makeSound(Config.Sounds.CrowdCheer, false, 0.9)
-local oohSound = makeSound(Config.Sounds.CrowdOoh, false, 0.7)
-local rainLoop = makeSound(Config.Sounds.Rain, true, 0.5)
-local thunderSound = makeSound(Config.Sounds.Thunder, false, 0.9)
-if crowdLoop then
-	crowdLoop:Play()
-end
-
----------------------------------------------------------------- Terrain courant (buts)
-
-local function goalLines()
-	local zones = workspace:FindFirstChild("MatchZones")
-	local lines = {}
-	if zones then
-		for _, zone in zones:GetChildren() do
-			if zone:IsA("BasePart") then
-				table.insert(lines, {
-					x = zone.Position.X - math.sign(zone.Position.X - CENTER.X) * zone.Size.X / 2,
-					width = zone.Size.Z,
-				})
-			end
-		end
-	end
-	return lines
-end
-
-local function getBall()
-	local folder = workspace:FindFirstChild("Football")
-	return folder and folder:FindFirstChild("Ball")
-end
-
----------------------------------------------------------------- Public
-
-local crowdFolder = Instance.new("Folder")
-crowdFolder.Name = "URF_Crowd"
-crowdFolder.Parent = workspace
-
-local SKIN = {
-	Color3.fromRGB(255, 220, 185),
-	Color3.fromRGB(230, 185, 140),
-	Color3.fromRGB(190, 140, 95),
-	Color3.fromRGB(140, 95, 60),
-	Color3.fromRGB(95, 62, 40),
-}
-local RANDOM_SHIRTS = {
-	Color3.fromRGB(240, 240, 240),
-	Color3.fromRGB(30, 30, 35),
-	Color3.fromRGB(240, 200, 60),
-	Color3.fromRGB(90, 160, 90),
-	Color3.fromRGB(150, 150, 160),
-}
-
-local fans = {} -- { body, head, baseBody, baseHead, phase, speed, side, angle }
-local movingParts, targetCFrames = {}, {}
-local excitement = 0.2
-local goalSide, goalUntil = nil, 0
-local waveActive, waveStart = false, 0
-
-local function newPart(size, color, shape)
-	local part = Instance.new("Part")
-	part.Anchored = true
-	part.CanCollide = false
-	part.CanQuery = false
-	part.CanTouch = false
-	part.CastShadow = false
-	part.Material = Enum.Material.SmoothPlastic
-	part.TopSurface = Enum.SurfaceType.Smooth
-	part.BottomSurface = Enum.SurfaceType.Smooth
-	part.Size = size
-	part.Color = color
-	if shape then
-		part.Shape = shape
-	end
-	return part
-end
-
-local function buildCrowd()
-	crowdFolder:ClearAllChildren()
-	table.clear(fans)
-	table.clear(movingParts)
-	table.clear(targetCFrames)
-
-	local arena = stadiumsFolder:FindFirstChild("Arena")
-	local stadium = arena and StadiumDefinitions.get(arena:GetAttribute("StadiumId") or "Classic")
-	if not stadium then
-		return
-	end
-	local q = quality()
-	local density = stadium.crowd * DENSITY[q]
-	local maxFans = MAX_FANS[q]
-	local rng = Random.new(42)
-	local spacing = 2.4
-
-	for _, row in CollectionService:GetTagged("URFCrowdRow") do
-		if row:IsA("BasePart") and row:IsDescendantOf(arena) then
-			local alongX = row.Size.X >= row.Size.Z
-			local axis = alongX and row.CFrame.RightVector or row.CFrame.LookVector
-			local length = alongX and row.Size.X or row.Size.Z
-			local side = row:GetAttribute("Side")
-			local teamColor = side and Config.Teams[side] and Config.Teams[side].Color or RANDOM_SHIRTS[1]
-			local count = math.floor(length / spacing)
-			for i = 0, count - 1 do
-				if #fans >= maxFans then
-					break
-				end
-				if rng:NextNumber() < density then
-					local base = row.Position
-						+ axis * (-length / 2 + (i + 0.5) * spacing)
-						+ Vector3.new(0, row.Size.Y / 2, 0)
-					local facing = CFrame.lookAt(base, Vector3.new(CENTER.X, base.Y, CENTER.Z))
-					local shirt = rng:NextNumber() < 0.75 and teamColor
-						or RANDOM_SHIRTS[rng:NextInteger(1, #RANDOM_SHIRTS)]
-					local body = newPart(Vector3.new(1.3, 1.7, 0.8), shirt)
-					local head = newPart(Vector3.new(1, 1, 1), SKIN[rng:NextInteger(1, #SKIN)], Enum.PartType.Ball)
-					local baseBody = facing * CFrame.new(0, 0.85, 0)
-					local baseHead = facing * CFrame.new(0, 2.2, 0)
-					body.CFrame = baseBody
-					head.CFrame = baseHead
-					body.Parent = crowdFolder
-					head.Parent = crowdFolder
-					local offset = base - CENTER
-					table.insert(fans, {
-						body = body,
-						head = head,
-						baseBody = baseBody,
-						baseHead = baseHead,
-						phase = rng:NextNumber() * math.pi * 2,
-						speed = rng:NextNumber(5, 8),
-						side = side,
-						angle = math.atan2(offset.Z, offset.X),
-					})
-					table.insert(movingParts, body)
-					table.insert(movingParts, head)
-					table.insert(targetCFrames, baseBody)
-					table.insert(targetCFrames, baseHead)
-				end
-			end
-		end
-	end
-end
-
--- Reconstruction groupée (les rangées arrivent une par une lors de la réplication)
-local rebuildScheduled = false
-local function scheduleCrowdRebuild()
-	if rebuildScheduled then
-		return
-	end
-	rebuildScheduled = true
-	task.delay(1, function()
-		rebuildScheduled = false
-		buildCrowd()
-	end)
-end
-CollectionService:GetInstanceAddedSignal("URFCrowdRow"):Connect(scheduleCrowdRebuild)
-stadiumsFolder.ChildAdded:Connect(scheduleCrowdRebuild)
-player:GetAttributeChangedSignal("Setting_EffectsQuality"):Connect(scheduleCrowdRebuild)
-scheduleCrowdRebuild()
-
-local function angleDistance(a, b)
-	local d = (a - b) % (math.pi * 2)
-	return math.min(d, math.pi * 2 - d)
-end
-
-local accumulator = 0
-local lastOoh = 0
-RunService.Heartbeat:Connect(function(dt)
-	-- Intensité : le ballon près d'un but excite le public
-	local ball = getBall()
-	local target = 0.15
-	local state = matchState:GetAttribute("State")
-	if ball and (state == "Playing" or state == "Overtime" or state == "Penalty") then
-		for _, goal in goalLines() do
-			local distance = math.abs(ball.Position.X - goal.x)
-			if distance < 35 then
-				target = math.max(target, 1 - distance / 35)
-			end
-			-- « Oooh » : frappe rapide qui passe juste à côté
-			local wide = math.abs(ball.Position.Z - CENTER.Z) - goal.width / 2
-			if distance < 4 and wide > 0 and wide < 12 and ball.AssemblyLinearVelocity.Magnitude > 40 then
-				if os.clock() - lastOoh > 6 and oohSound then
-					lastOoh = os.clock()
-					oohSound:Play()
-				end
-			end
-		end
-	end
-	excitement += (target - excitement) * math.min(1, dt * 2)
-	if crowdLoop then
-		crowdLoop.Volume = 0.2 + excitement * 0.5
-	end
-
-	-- Ola de temps en temps pendant le jeu
-	if not waveActive and state == "Playing" and quality() >= 2 and math.random() < dt / 60 then
-		waveActive, waveStart = true, os.clock()
-	end
-
-	accumulator += dt
-	if accumulator < 1 / 15 or #fans == 0 then
-		return
-	end
-	accumulator = 0
-
-	local now = os.clock()
-	local celebrating = now < goalUntil
-	local waveAngle = nil
-	if waveActive then
-		local elapsed = now - waveStart
-		if elapsed > 9 then
-			waveActive = false
-		else
-			waveAngle = (elapsed / 9) * math.pi * 2 - math.pi
-		end
-	end
-
-	for index, fan in fans do
-		local amplitude = 0.08 + excitement * 0.45
-		if celebrating then
-			amplitude = fan.side == goalSide and 1.7 or 0.03
-		end
-		if waveAngle and angleDistance(fan.angle, waveAngle) < 0.25 then
-			amplitude += 1.3
-		end
-		local y = amplitude * math.max(0, math.sin(now * fan.speed + fan.phase))
-		local lift = CFrame.new(0, y, 0)
-		targetCFrames[index * 2 - 1] = fan.baseBody * lift
-		targetCFrames[index * 2] = fan.baseHead * lift
-	end
-	workspace:BulkMoveTo(movingParts, targetCFrames, Enum.BulkMoveMode.FireCFrameChanged)
-end)
-
----------------------------------------------------------------- Écrans géants
-
-local function formatClock(seconds)
-	return string.format("%d:%02d", seconds // 60, seconds % 60)
-end
-
-local function refreshScoreboards()
-	local state = matchState:GetAttribute("State")
-	local timeLeft = matchState:GetAttribute("TimeLeft") or 0
-	local clock = formatClock(timeLeft)
-	if state == "Penalty" then
-		clock = string.format(
-			"TAB  %d - %d",
-			matchState:GetAttribute("PenaltyHome") or 0,
-			matchState:GetAttribute("PenaltyAway") or 0
-		)
-	elseif state == "Training" or state == "FreePlay" then
-		clock = "LIBRE"
-	end
-	local info = string.format(
-		"%s  ·  %s  ·  %s",
-		tostring(matchState:GetAttribute("ModeName") or ""),
-		tostring(matchState:GetAttribute("StadiumName") or ""),
-		tostring(matchState:GetAttribute("WeatherName") or "")
-	)
-	for _, screen in CollectionService:GetTagged("URFScoreboard") do
-		local gui = screen:FindFirstChild("ScoreboardGui")
-		if gui then
-			gui.Score.Text = string.format(
-				"%d - %d",
-				matchState:GetAttribute("ScoreHome") or 0,
-				matchState:GetAttribute("ScoreAway") or 0
-			)
-			gui.Clock.Text = clock
-			gui.Info.Text = info
-		end
-	end
-end
-for _, name in
-	{
-		"ScoreHome",
-		"ScoreAway",
-		"TimeLeft",
-		"State",
-		"PenaltyHome",
-		"PenaltyAway",
-		"ModeName",
-		"StadiumName",
-		"WeatherName",
-	}
-do
-	matchState:GetAttributeChangedSignal(name):Connect(refreshScoreboards)
-end
-CollectionService:GetInstanceAddedSignal("URFScoreboard"):Connect(function()
-	task.defer(refreshScoreboards)
-end)
-refreshScoreboards()
-
-local function flashScoreboards(color)
-	for _, screen in CollectionService:GetTagged("URFScoreboard") do
-		local gui = screen:FindFirstChild("ScoreboardGui")
-		local flash = gui and gui:FindFirstChild("Flash")
-		if flash then
-			task.spawn(function()
-				for i = 1, 8 do
-					flash.Text = i % 2 == 1 and "BUT !" or ""
-					flash.BackgroundColor3 = color
-					flash.BackgroundTransparency = i % 2 == 1 and 0.1 or 1
-					task.wait(0.3)
-				end
-				flash.Text = ""
-				flash.BackgroundTransparency = 1
-			end)
-		end
-	end
-end
-
----------------------------------------------------------------- Lumières sur un but
-
-local function lightShow(color)
-	local lamps = {}
-	for _, lamp in CollectionService:GetTagged("URFLight") do
-		if lamp:IsA("Light") and lamp.Enabled then
-			table.insert(lamps, { lamp = lamp, color = lamp.Color, brightness = lamp.Brightness })
-		end
-	end
-	if #lamps == 0 then
-		return
-	end
-	task.spawn(function()
-		for i = 1, 10 do
-			for _, info in lamps do
-				if info.lamp.Parent then
-					info.lamp.Color = i % 2 == 1 and color or Color3.new(1, 1, 1)
-					info.lamp.Brightness = info.brightness * (i % 2 == 1 and 1.6 or 1)
-				end
-			end
-			task.wait(0.25)
-		end
-		for _, info in lamps do
-			if info.lamp.Parent then
-				info.lamp.Color = info.color
-				info.lamp.Brightness = info.brightness
-			end
-		end
-	end)
-end
-
-Remotes.MatchNotify.OnClientEvent:Connect(function(eventName, payload)
-	if eventName == "Goal" and typeof(payload) == "table" then
-		local team = Config.Teams[payload.team]
-		-- Les supporters de l'équipe qui marque explosent de joie
-		goalSide = payload.team
-		goalUntil = os.clock() + Config.Match.GoalCelebration
-		if cheerSound then
-			cheerSound:Play()
-		end
-		if team then
-			lightShow(team.Color)
-			flashScoreboards(team.Color)
-		end
-	end
-end)
-
----------------------------------------------------------------- Météo
-
-local weatherPart = Instance.new("Part")
-weatherPart.Name = "URF_Weather"
-weatherPart.Anchored = true
-weatherPart.CanCollide = false
-weatherPart.CanQuery = false
-weatherPart.CanTouch = false
-weatherPart.Transparency = 1
-weatherPart.Size = Vector3.new(140, 1, 140)
-weatherPart.Parent = workspace
-
-local emitter = Instance.new("ParticleEmitter")
-emitter.Enabled = false
-emitter.EmissionDirection = Enum.NormalId.Bottom
-emitter.LightInfluence = 0.6
-emitter.Parent = weatherPart
-
-local lightningEffect = Instance.new("ColorCorrectionEffect")
-lightningEffect.Name = "URF_Lightning"
-lightningEffect.Parent = Lighting
-
-local currentWeather = nil
-local function applyWeather()
-	local weatherId = matchState:GetAttribute("Weather") or "Clear"
-	local weather = StadiumDefinitions.Weathers[weatherId]
-	currentWeather = weather
-	local scale = PRECIPITATION_RATE[quality()]
-	if weather and weather.precipitation == "Rain" then
-		emitter.Rate = (weatherId == "Storm" and 900 or 600) * scale
-		emitter.Speed = NumberRange.new(90, 110)
-		emitter.Lifetime = NumberRange.new(0.7, 0.9)
-		emitter.Size = NumberSequence.new(0.12)
-		emitter.Squash = NumberSequence.new(2.5) -- gouttes étirées verticalement
-		emitter.Color = ColorSequence.new(Color3.fromRGB(200, 215, 235))
-		emitter.Transparency = NumberSequence.new(0.35)
-		emitter.Acceleration = Vector3.new(4, 0, 2)
-		emitter.Orientation = Enum.ParticleOrientation.VelocityParallel
-		emitter.SpreadAngle = Vector2.new(3, 3)
-		emitter.RotSpeed = NumberRange.new(0)
-		emitter.Enabled = true
-	elseif weather and weather.precipitation == "Snow" then
-		emitter.Rate = 220 * scale
-		emitter.Speed = NumberRange.new(6, 10)
-		emitter.Lifetime = NumberRange.new(5, 7)
-		emitter.Size = NumberSequence.new(0.35)
-		emitter.Squash = NumberSequence.new(0)
-		emitter.Color = ColorSequence.new(Color3.fromRGB(255, 255, 255))
-		emitter.Transparency = NumberSequence.new(0.1)
-		emitter.Acceleration = Vector3.new(3, -2, 1.5)
-		emitter.Orientation = Enum.ParticleOrientation.FacingCamera
-		emitter.SpreadAngle = Vector2.new(25, 25)
-		emitter.RotSpeed = NumberRange.new(-60, 60)
-		emitter.Enabled = true
-	else
-		emitter.Enabled = false
-	end
-	if rainLoop then
-		if weather and weather.precipitation == "Rain" then
-			rainLoop:Play()
-		else
-			rainLoop:Stop()
-		end
-	end
-end
-matchState:GetAttributeChangedSignal("Weather"):Connect(applyWeather)
-player:GetAttributeChangedSignal("Setting_EffectsQuality"):Connect(applyWeather)
-applyWeather()
-
-RunService.RenderStepped:Connect(function()
-	local cameraPosition = workspace.CurrentCamera.CFrame.Position
-	weatherPart.CFrame = CFrame.new(cameraPosition + Vector3.new(0, 35, 0))
-end)
-
--- Éclairs pendant l'orage
-task.spawn(function()
-	while true do
-		task.wait(math.random(7, 16))
-		if currentWeather and currentWeather.lightning then
-			lightningEffect.Brightness = 0.6
-			TweenService:Create(lightningEffect, TweenInfo.new(0.35), { Brightness = 0 }):Play()
-			task.wait(0.12)
-			lightningEffect.Brightness = 0.4
-			TweenService:Create(lightningEffect, TweenInfo.new(0.5), { Brightness = 0 }):Play()
-			if thunderSound then
-				task.wait(math.random(5, 15) / 10)
-				thunderSound:Play()
-			end
-		end
-	end
-end)
-
----------------------------------------------------------------- Poussière à la frappe
-
-local dustPart = Instance.new("Part")
-dustPart.Name = "URF_Dust"
-dustPart.Anchored = true
-dustPart.CanCollide = false
-dustPart.CanQuery = false
-dustPart.CanTouch = false
-dustPart.Transparency = 1
-dustPart.Size = Vector3.one
-dustPart.Parent = workspace
-local dust = Instance.new("ParticleEmitter")
-dust.Enabled = false
-dust.Rate = 0
-dust.Lifetime = NumberRange.new(0.4, 0.8)
-dust.Speed = NumberRange.new(6, 14)
-dust.SpreadAngle = Vector2.new(70, 70)
-dust.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.6), NumberSequenceKeypoint.new(1, 1.6) })
-dust.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.4), NumberSequenceKeypoint.new(1, 1) })
-dust.Color = ColorSequence.new(Color3.fromRGB(190, 200, 170))
-dust.Acceleration = Vector3.new(0, -10, 0)
-dust.EmissionDirection = Enum.NormalId.Top
-dust.Parent = dustPart
-
-local previousVelocity = Vector3.zero
-RunService.Heartbeat:Connect(function()
-	local ball = getBall()
-	if not ball then
-		return
-	end
-	local velocity = ball.AssemblyLinearVelocity
-	if (velocity - previousVelocity).Magnitude > 45 and ball.Position.Y - CENTER.Y < 3 and quality() >= 2 then
-		dustPart.CFrame = CFrame.new(ball.Position - Vector3.new(0, 1, 0))
-		local wet = currentWeather and currentWeather.precipitation == "Rain"
-		dust.Color = ColorSequence.new(wet and Color3.fromRGB(200, 215, 235) or Color3.fromRGB(190, 200, 170))
-		dust:Emit(wet and 22 or 12)
-	end
-	previousVelocity = velocity
-end)
-]]></ProtectedString>
-				</Properties>
-			</Item>
-		</Item>
-		<Item class="StarterCharacterScripts" referent="RBXD3745A957EE84622BA0E8BFE94A293A2">
-			<Properties>
-				<string name="Name">StarterCharacterScripts</string>
-			</Properties>
-		</Item>
-	</Item>
-	<Item class="StarterGui" referent="RBX171472F684F7438BB438CDDEADCE3A33">
-		<Properties>
-			<string name="Name">StarterGui</string>
-		</Properties>
-		<Item class="ScreenGui" referent="RBX7D5824483F7B4AC7BDF76311ED7A5110">
-			<Properties>
-				<string name="Name">CharacterUI</string>
-				<bool name="ResetOnSpawn">false</bool>
-				<bool name="IgnoreGuiInset">true</bool>
-				<token name="ZIndexBehavior">1</token>
-				<int name="DisplayOrder">8</int>
-			</Properties>
-			<Item class="LocalScript" referent="RBX0D273FFF685E445EBE10FEC2EEB7A925">
-				<Properties>
-					<string name="Name">CharacterPanel</string>
-					<ProtectedString name="Source"><![CDATA[--[[
+]]></string>
+      </Properties>
+    </Item>
+  </Item>
+  <Item class="SoundService" referent="39">
+    <Properties>
+      <string name="Name">SoundService</string>
+    </Properties>
+  </Item>
+  <Item class="StarterGui" referent="40">
+    <Properties>
+      <string name="Name">StarterGui</string>
+    </Properties>
+    <Item class="ScreenGui" referent="41">
+      <Properties>
+        <string name="Name">CharacterUI</string>
+        <int name="DisplayOrder">8</int>
+        <token name="ScreenInsets">1</token>
+        <bool name="ResetOnSpawn">false</bool>
+        <token name="ZIndexBehavior">1</token>
+      </Properties>
+      <Item class="LocalScript" referent="42">
+        <Properties>
+          <string name="Name">CharacterPanel</string>
+          <string name="Source"><![CDATA[--[[
 	CharacterPanel (LocalScript) — StarterGui/CharacterUI (ScreenGui, ResetOnSpawn = false)/CharacterPanel
 	Menu PERSONNAGE :
 	  - aperçu 3D du joueur (ViewportFrame) avec la tenue en cours d'édition, en rotation
@@ -12233,22 +11199,22 @@ player.CharacterAppearanceLoaded:Connect(function()
 end)
 
 UIKit.registerPanel("Character", setOpen)
-]]></ProtectedString>
-				</Properties>
-			</Item>
-		</Item>
-		<Item class="ScreenGui" referent="RBXAEEBFF4E04C34FB7976A083D7EE33CEF">
-			<Properties>
-				<string name="Name">InventoryUI</string>
-				<bool name="ResetOnSpawn">false</bool>
-				<bool name="IgnoreGuiInset">true</bool>
-				<token name="ZIndexBehavior">1</token>
-				<int name="DisplayOrder">8</int>
-			</Properties>
-			<Item class="LocalScript" referent="RBXA885C83881854F7BA4C9272DF4D2BEB3">
-				<Properties>
-					<string name="Name">InventoryPanel</string>
-					<ProtectedString name="Source"><![CDATA[--[[
+]]></string>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="ScreenGui" referent="43">
+      <Properties>
+        <string name="Name">InventoryUI</string>
+        <int name="DisplayOrder">8</int>
+        <token name="ScreenInsets">1</token>
+        <bool name="ResetOnSpawn">false</bool>
+        <token name="ZIndexBehavior">1</token>
+      </Properties>
+      <Item class="LocalScript" referent="44">
+        <Properties>
+          <string name="Name">InventoryPanel</string>
+          <string name="Source"><![CDATA[--[[
 	InventoryPanel (LocalScript) — StarterGui/InventoryUI (ScreenGui, ResetOnSpawn = false)/InventoryPanel
 	Menu INVENTAIRE : tout ce que le joueur possède, par catégorie, avec le nombre d'objets débloqués.
 	  - Titres, traînées, couleurs de nom : ÉQUIPER directement (EquipItem, vérifié par le serveur)
@@ -12431,22 +11397,22 @@ closeButton.Activated:Connect(function()
 	setOpen(false)
 end)
 UIKit.registerPanel("Inventory", setOpen)
-]]></ProtectedString>
-				</Properties>
-			</Item>
-		</Item>
-		<Item class="ScreenGui" referent="RBX9F974CDD0CA5429CACEECE58479156C9">
-			<Properties>
-				<string name="Name">LeaderboardUI</string>
-				<bool name="ResetOnSpawn">false</bool>
-				<bool name="IgnoreGuiInset">true</bool>
-				<token name="ZIndexBehavior">1</token>
-				<int name="DisplayOrder">7</int>
-			</Properties>
-			<Item class="LocalScript" referent="RBX79C6E663B4274A188A3A01617685D3A0">
-				<Properties>
-					<string name="Name">LeaderboardPanel</string>
-					<ProtectedString name="Source"><![CDATA[--[[
+]]></string>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="ScreenGui" referent="45">
+      <Properties>
+        <string name="Name">LeaderboardUI</string>
+        <int name="DisplayOrder">7</int>
+        <token name="ScreenInsets">1</token>
+        <bool name="ResetOnSpawn">false</bool>
+        <token name="ZIndexBehavior">1</token>
+      </Properties>
+      <Item class="LocalScript" referent="46">
+        <Properties>
+          <string name="Name">LeaderboardPanel</string>
+          <string name="Source"><![CDATA[--[[
 	LeaderboardPanel (LocalScript) — StarterGui/LeaderboardUI (ScreenGui, ResetOnSpawn = false)/LeaderboardPanel
 	Panneau CLASSEMENT (touche L / bouton) :
 	  - tableaux : Cote (saison en cours) · Niveau · Buts
@@ -12811,22 +11777,22 @@ refreshButtons()
 local UIKit = require(Modules:WaitForChild("UIKit"))
 UIKit.registerPanel("Leaderboard", setOpen)
 openButton.Visible = false
-]]></ProtectedString>
-				</Properties>
-			</Item>
-		</Item>
-		<Item class="ScreenGui" referent="RBXFBE051DD871946F08A4993477B7DEBDA">
-			<Properties>
-				<string name="Name">MainMenu</string>
-				<bool name="ResetOnSpawn">false</bool>
-				<bool name="IgnoreGuiInset">true</bool>
-				<token name="ZIndexBehavior">1</token>
-				<int name="DisplayOrder">4</int>
-			</Properties>
-			<Item class="LocalScript" referent="RBX00EE1198B27044F58A8B3ADE4E530D16">
-				<Properties>
-					<string name="Name">MainMenu</string>
-					<ProtectedString name="Source"><![CDATA[--[[
+]]></string>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="ScreenGui" referent="47">
+      <Properties>
+        <string name="Name">MainMenu</string>
+        <int name="DisplayOrder">4</int>
+        <token name="ScreenInsets">1</token>
+        <bool name="ResetOnSpawn">false</bool>
+        <token name="ZIndexBehavior">1</token>
+      </Properties>
+      <Item class="LocalScript" referent="48">
+        <Properties>
+          <string name="Name">MainMenu</string>
+          <string name="Source"><![CDATA[--[[
 	MainMenu (LocalScript) — StarterGui/MainMenu (ScreenGui, ResetOnSpawn = false)/MainMenu
 	Menu principal :
 	  JOUER · CLASSEMENT · PERSONNAGE · STATISTIQUES · INVENTAIRE · BOUTIQUE · PARAMÈTRES
@@ -13225,21 +12191,21 @@ setMenuOpen(not inGame())
 if inGame() then
 	refreshButtons()
 end
-]]></ProtectedString>
-				</Properties>
-			</Item>
-		</Item>
-		<Item class="ScreenGui" referent="RBXDA411CBCE8DD4274A544EA783DF01A43">
-			<Properties>
-				<string name="Name">MatchHUD</string>
-				<bool name="ResetOnSpawn">false</bool>
-				<bool name="IgnoreGuiInset">true</bool>
-				<token name="ZIndexBehavior">1</token>
-			</Properties>
-			<Item class="LocalScript" referent="RBXDA6ABF730566473C92DBDEE00D77F928">
-				<Properties>
-					<string name="Name">HUD</string>
-					<ProtectedString name="Source"><![CDATA[--[[
+]]></string>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="ScreenGui" referent="49">
+      <Properties>
+        <string name="Name">MatchHUD</string>
+        <token name="ScreenInsets">1</token>
+        <bool name="ResetOnSpawn">false</bool>
+        <token name="ZIndexBehavior">1</token>
+      </Properties>
+      <Item class="LocalScript" referent="50">
+        <Properties>
+          <string name="Name">HUD</string>
+          <string name="Source"><![CDATA[--[[
 	HUD (LocalScript) — StarterGui/MatchHUD (ScreenGui, ResetOnSpawn = false)/HUD
 	Interface de match construite par code :
 	  - tableau des scores + chrono (haut)
@@ -13772,6 +12738,12 @@ Remotes.MatchNotify.OnClientEvent:Connect(function(eventName, payload)
 			or Color3.fromRGB(90, 96, 120)
 		showBanner(title, subtitle, color, 2.4)
 		return
+	elseif eventName == "ManOfTheMatch" then
+		showToast(
+			string.format("★ HOMME DU MATCH : %s (%.1f)", tostring(payload.player or "?"), payload.rating or 0),
+			Color3.fromRGB(255, 200, 70)
+		)
+		return
 	elseif eventName == "KeeperHolding" then
 		showToast(
 			string.format("BALLON EN MAIN (%d s) · PASSE = relance · TIR = dégagement", payload.seconds or 6),
@@ -13894,22 +12866,22 @@ refreshMessage()
 refreshMyTeam()
 refreshStamina()
 refreshPower()
-]]></ProtectedString>
-				</Properties>
-			</Item>
-		</Item>
-		<Item class="ScreenGui" referent="RBX6F66BA20FF434B3396D19E3675AD6E8D">
-			<Properties>
-				<string name="Name">PlayUI</string>
-				<bool name="ResetOnSpawn">false</bool>
-				<bool name="IgnoreGuiInset">true</bool>
-				<token name="ZIndexBehavior">1</token>
-				<int name="DisplayOrder">6</int>
-			</Properties>
-			<Item class="LocalScript" referent="RBX1A626830C6674164A12E1DCFD5E5053E">
-				<Properties>
-					<string name="Name">PlayMenu</string>
-					<ProtectedString name="Source"><![CDATA[--[[
+]]></string>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="ScreenGui" referent="51">
+      <Properties>
+        <string name="Name">PlayUI</string>
+        <int name="DisplayOrder">6</int>
+        <token name="ScreenInsets">1</token>
+        <bool name="ResetOnSpawn">false</bool>
+        <token name="ZIndexBehavior">1</token>
+      </Properties>
+      <Item class="LocalScript" referent="52">
+        <Properties>
+          <string name="Name">PlayMenu</string>
+          <string name="Source"><![CDATA[--[[
 	PlayMenu (LocalScript) — StarterGui/PlayUI (ScreenGui, ResetOnSpawn = false)/PlayMenu
 	Menu JOUER (touche J / bouton) :
 	  - 10 cartes de mode (format, durée, accès), mode en cours mis en évidence
@@ -14390,22 +13362,22 @@ refreshLobbyButton()
 local UIKit = require(Modules:WaitForChild("UIKit"))
 UIKit.registerPanel("Play", setOpen)
 openButton.Visible = false
-]]></ProtectedString>
-				</Properties>
-			</Item>
-		</Item>
-		<Item class="ScreenGui" referent="RBX945E04453D784332A17987B55721CAEA">
-			<Properties>
-				<string name="Name">RefereeUI</string>
-				<bool name="ResetOnSpawn">false</bool>
-				<bool name="IgnoreGuiInset">true</bool>
-				<token name="ZIndexBehavior">1</token>
-				<int name="DisplayOrder">3</int>
-			</Properties>
-			<Item class="LocalScript" referent="RBXB5937A10EA5647748CC6BAB702558DC9">
-				<Properties>
-					<string name="Name">RefereePanel</string>
-					<ProtectedString name="Source"><![CDATA[--[[
+]]></string>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="ScreenGui" referent="53">
+      <Properties>
+        <string name="Name">RefereeUI</string>
+        <int name="DisplayOrder">3</int>
+        <token name="ScreenInsets">1</token>
+        <bool name="ResetOnSpawn">false</bool>
+        <token name="ZIndexBehavior">1</token>
+      </Properties>
+      <Item class="LocalScript" referent="54">
+        <Properties>
+          <string name="Name">RefereePanel</string>
+          <string name="Source"><![CDATA[--[[
 	RefereePanel (LocalScript) — StarterGui/RefereeUI (ScreenGui, ResetOnSpawn = false)/RefereePanel
 	Mode Arbitre :
 	  - bouton DEVENIR ARBITRE quand la place est libre (mode Arbitre)
@@ -14787,22 +13759,22 @@ task.spawn(function()
 	end
 end)
 refreshSelection()
-]]></ProtectedString>
-				</Properties>
-			</Item>
-		</Item>
-		<Item class="ScreenGui" referent="RBXBFDC9A679E3F484B9E381E70E2C88D30">
-			<Properties>
-				<string name="Name">SettingsUI</string>
-				<bool name="ResetOnSpawn">false</bool>
-				<bool name="IgnoreGuiInset">true</bool>
-				<token name="ZIndexBehavior">1</token>
-				<int name="DisplayOrder">9</int>
-			</Properties>
-			<Item class="LocalScript" referent="RBX58919FD6BC1A484AB90463C2FE00C1D4">
-				<Properties>
-					<string name="Name">SettingsPanel</string>
-					<ProtectedString name="Source"><![CDATA[--[[
+]]></string>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="ScreenGui" referent="55">
+      <Properties>
+        <string name="Name">SettingsUI</string>
+        <int name="DisplayOrder">9</int>
+        <token name="ScreenInsets">1</token>
+        <bool name="ResetOnSpawn">false</bool>
+        <token name="ZIndexBehavior">1</token>
+      </Properties>
+      <Item class="LocalScript" referent="56">
+        <Properties>
+          <string name="Name">SettingsPanel</string>
+          <string name="Source"><![CDATA[--[[
 	SettingsPanel (LocalScript) — StarterGui/SettingsUI (ScreenGui, ResetOnSpawn = false)/SettingsPanel
 	Menu PARAMÈTRES, sauvegardés dans le profil (même réglages sur PC, mobile et console) :
 	  - volume des effets / de la musique (groupes de sons URF_SFX / URF_Music)
@@ -15040,22 +14012,22 @@ UIKit.registerPanel("Settings", setOpen)
 
 apply()
 refreshAll()
-]]></ProtectedString>
-				</Properties>
-			</Item>
-		</Item>
-		<Item class="ScreenGui" referent="RBX85690FF4F2C44E6B9AE27CB8F5307680">
-			<Properties>
-				<string name="Name">ShopUI</string>
-				<bool name="ResetOnSpawn">false</bool>
-				<bool name="IgnoreGuiInset">true</bool>
-				<token name="ZIndexBehavior">1</token>
-				<int name="DisplayOrder">8</int>
-			</Properties>
-			<Item class="LocalScript" referent="RBXA79174FA9EB24720ADEC6CB869BCFA07">
-				<Properties>
-					<string name="Name">ShopPanel</string>
-					<ProtectedString name="Source"><![CDATA[--[[
+]]></string>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="ScreenGui" referent="57">
+      <Properties>
+        <string name="Name">ShopUI</string>
+        <int name="DisplayOrder">8</int>
+        <token name="ScreenInsets">1</token>
+        <bool name="ResetOnSpawn">false</bool>
+        <token name="ZIndexBehavior">1</token>
+      </Properties>
+      <Item class="LocalScript" referent="58">
+        <Properties>
+          <string name="Name">ShopPanel</string>
+          <string name="Source"><![CDATA[--[[
 	ShopPanel (LocalScript) — StarterGui/ShopUI (ScreenGui, ResetOnSpawn = false)/ShopPanel
 	Menu BOUTIQUE (cosmétiques uniquement) :
 	  - À LA UNE : 4 objets tirés chaque jour (identiques pour tous), -25 %
@@ -15331,22 +14303,22 @@ closeButton.Activated:Connect(function()
 	setOpen(false)
 end)
 UIKit.registerPanel("Shop", setOpen)
-]]></ProtectedString>
-				</Properties>
-			</Item>
-		</Item>
-		<Item class="ScreenGui" referent="RBX3406E829285D4E51AB91C750131E0D23">
-			<Properties>
-				<string name="Name">StatisticsUI</string>
-				<bool name="ResetOnSpawn">false</bool>
-				<bool name="IgnoreGuiInset">true</bool>
-				<token name="ZIndexBehavior">1</token>
-				<int name="DisplayOrder">5</int>
-			</Properties>
-			<Item class="LocalScript" referent="RBX9DBC1BA711C145608B0460E43EC1A70D">
-				<Properties>
-					<string name="Name">StatsPanel</string>
-					<ProtectedString name="Source"><![CDATA[--[[
+]]></string>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="ScreenGui" referent="59">
+      <Properties>
+        <string name="Name">StatisticsUI</string>
+        <int name="DisplayOrder">5</int>
+        <token name="ScreenInsets">1</token>
+        <bool name="ResetOnSpawn">false</bool>
+        <token name="ZIndexBehavior">1</token>
+      </Properties>
+      <Item class="LocalScript" referent="60">
+        <Properties>
+          <string name="Name">StatsPanel</string>
+          <string name="Source"><![CDATA[--[[
 	StatsPanel (LocalScript) — StarterGui/StatisticsUI (ScreenGui, ResetOnSpawn = false)/StatsPanel
 	Interface du profil joueur, construite par code :
 	  - bouton PROFIL (haut gauche) + touche P / bouton Select manette
@@ -16629,22 +15601,22 @@ end)
 local UIKit = require(Modules:WaitForChild("UIKit"))
 UIKit.registerPanel("Stats", setOpen)
 openButton.Visible = false
-]]></ProtectedString>
-				</Properties>
-			</Item>
-		</Item>
-		<Item class="ScreenGui" referent="RBXBB710F54770D4299B4D361B8984826C0">
-			<Properties>
-				<string name="Name">TutorialUI</string>
-				<bool name="ResetOnSpawn">false</bool>
-				<bool name="IgnoreGuiInset">true</bool>
-				<token name="ZIndexBehavior">1</token>
-				<int name="DisplayOrder">3</int>
-			</Properties>
-			<Item class="LocalScript" referent="RBX09C896BC947E4B2BA47505CADE3D8A3F">
-				<Properties>
-					<string name="Name">Tutorial</string>
-					<ProtectedString name="Source"><![CDATA[--[[
+]]></string>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="ScreenGui" referent="61">
+      <Properties>
+        <string name="Name">TutorialUI</string>
+        <int name="DisplayOrder">3</int>
+        <token name="ScreenInsets">1</token>
+        <bool name="ResetOnSpawn">false</bool>
+        <token name="ZIndexBehavior">1</token>
+      </Properties>
+      <Item class="LocalScript" referent="62">
+        <Properties>
+          <string name="Name">Tutorial</string>
+          <string name="Source"><![CDATA[--[[
 	Tutorial (LocalScript) — StarterGui/TutorialUI (ScreenGui, ResetOnSpawn = false)/Tutorial
 	Tutoriel des nouveaux joueurs (première entrée sur le terrain, aucun match joué) :
 	  1. se déplacer   2. sprinter   3. frapper le ballon   4. tacler ou plonger   5. ouvrir le menu
@@ -16915,14 +15887,1054 @@ Remotes.MatchNotify.OnClientEvent:Connect(function(eventName)
 		Remotes.ProfileRequest:FireServer()
 	end
 end)
-]]></ProtectedString>
-				</Properties>
-			</Item>
-		</Item>
-	</Item>
-	<Item class="Teams" referent="RBX37968BD2A65F41939E2BD10EBE3CBF0B">
-		<Properties>
-			<string name="Name">Teams</string>
-		</Properties>
-	</Item>
+]]></string>
+        </Properties>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="StarterPlayer" referent="63">
+    <Properties>
+      <string name="Name">StarterPlayer</string>
+      <bool name="EnableMouseLockOption">false</bool>
+    </Properties>
+    <Item class="StarterCharacterScripts" referent="64">
+      <Properties>
+        <string name="Name">StarterCharacterScripts</string>
+      </Properties>
+    </Item>
+    <Item class="StarterPlayerScripts" referent="65">
+      <Properties>
+        <string name="Name">StarterPlayerScripts</string>
+      </Properties>
+      <Item class="LocalScript" referent="66">
+        <Properties>
+          <string name="Name">BallFX</string>
+          <string name="Source"><![CDATA[--[[
+	BallFX (LocalScript) — StarterPlayer/StarterPlayerScripts/BallFX
+	Effets 100 % visuels côté client (aucun impact sur le gameplay serveur) :
+	  - Ombre / repère au sol sous le ballon : indispensable pour juger un ballon aérien
+	  - Traînée quand le ballon va vite (frappe puissante)
+]]
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+
+local player = Players.LocalPlayer
+local football = workspace:WaitForChild("Football")
+local ball = football:WaitForChild("Ball")
+
+local marker = Instance.new("Part")
+marker.Name = "BallMarker"
+marker.Shape = Enum.PartType.Cylinder
+marker.Anchored = true
+marker.CanCollide = false
+marker.CanQuery = false
+marker.CanTouch = false
+marker.CastShadow = false
+marker.Material = Enum.Material.SmoothPlastic
+marker.Color = Color3.fromRGB(10, 10, 10)
+marker.Transparency = 0.55
+marker.Parent = workspace.CurrentCamera -- objet local, jamais répliqué
+
+-- Traînée : un petit support non physique qui suit le ballon sans tourner avec lui
+local trailHolder = Instance.new("Part")
+trailHolder.Name = "BallTrailHolder"
+trailHolder.Size = Vector3.one * 0.2
+trailHolder.Transparency = 1
+trailHolder.Anchored = true
+trailHolder.CanCollide = false
+trailHolder.CanQuery = false
+trailHolder.CanTouch = false
+trailHolder.Parent = workspace.CurrentCamera
+
+local a0 = Instance.new("Attachment")
+a0.Position = Vector3.new(0, 0.6, 0)
+a0.Parent = trailHolder
+local a1 = Instance.new("Attachment")
+a1.Position = Vector3.new(0, -0.6, 0)
+a1.Parent = trailHolder
+
+local trail = Instance.new("Trail")
+trail.Attachment0 = a0
+trail.Attachment1 = a1
+trail.Lifetime = 0.25
+trail.MinLength = 0.1
+trail.FaceCamera = true
+trail.LightEmission = 0.6
+trail.Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(150, 200, 255))
+trail.Transparency = NumberSequence.new(0.35, 1)
+trail.WidthScale = NumberSequence.new(1, 0)
+trail.Enabled = false
+trail.Parent = trailHolder
+
+local rayParams = RaycastParams.new()
+rayParams.FilterType = Enum.RaycastFilterType.Exclude
+
+RunService.RenderStepped:Connect(function()
+	if not ball.Parent then
+		return
+	end
+	local exclude = { ball, workspace.CurrentCamera }
+	if player.Character then
+		table.insert(exclude, player.Character)
+	end
+	rayParams.FilterDescendantsInstances = exclude
+
+	local position = ball.Position
+	local result = workspace:Raycast(position, Vector3.new(0, -80, 0), rayParams)
+	if result then
+		local height = position.Y - result.Position.Y
+		local size = math.clamp(2.4 - height * 0.04, 1.2, 2.4)
+		marker.Size = Vector3.new(0.05, size, size)
+		marker.CFrame = CFrame.new(result.Position + Vector3.new(0, 0.04, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+		marker.Transparency = height > 2 and 0.45 or 1
+	else
+		marker.Transparency = 1
+	end
+
+	trailHolder.CFrame = CFrame.new(position)
+	trail.Enabled = ball.AssemblyLinearVelocity.Magnitude > 60
+end)
+
+-- Couleurs de la traînée choisies par le dernier tireur (cosmétique débloqué par niveau)
+local DEFAULT_COLORS = trail.Color
+local function refreshTrailColors()
+	local colors = ball:GetAttribute("TrailColors")
+	trail.Color = typeof(colors) == "ColorSequence" and colors or DEFAULT_COLORS
+end
+ball:GetAttributeChangedSignal("TrailColors"):Connect(refreshTrailColors)
+refreshTrailColors()
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="LocalScript" referent="67">
+        <Properties>
+          <string name="Name">Controls</string>
+          <string name="Source"><![CDATA[--[[
+	Controls (LocalScript) — StarterPlayer/StarterPlayerScripts/Controls
+	Entrées joueur, PC / mobile / manette, via ContextActionService :
+
+	  Action   | PC                     | Manette     | Mobile
+	  ---------+------------------------+-------------+-----------------
+	  Tir      | Clic gauche (maintenir) | R2 (maint.) | bouton TIR
+	  Passe    | E                      | X / Carré   | bouton PASSE
+	  Sprint   | Maj gauche (maintenir) | L3 (bascule)| bouton SPRINT
+	  Tacle    | F                      | B / Rond    | bouton TACLE
+	  Plongeon | Q                      | Y / Triangle| bouton PLONGEON
+	  Ragdoll  | R (réappuyer = relever)| Croix bas   | —
+	  Célébrer | C (hors temps de jeu)  | Croix haut  | bouton FÊTE (hors jeu)
+	  Gardien  | G (devenir / quitter)  | L1          | bouton GARDIEN
+	  Ballon   | T (entraînement)       | Croix droite| bouton BALLON
+
+	Le client n'envoie que des intentions (type, puissance 0-1, direction caméra).
+	Le serveur vérifie la distance au ballon et calcule lui-même la trajectoire.
+]]
+
+local ContextActionService = game:GetService("ContextActionService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Modules = ReplicatedStorage:WaitForChild("Modules")
+local Config = require(Modules:WaitForChild("Config"))
+local Remotes = require(Modules:WaitForChild("Remotes"))
+
+local player = Players.LocalPlayer
+
+local charging = false
+local chargeStart = 0
+local pendingKick = nil -- { kind, power, expires }
+local lastKickTime = 0
+local sprintWanted = false
+local celebrationIndex = 0
+local ownedCelebrations = { Glissade = true } -- mis à jour par la fiche joueur (ProfileSync)
+local CELEBRATE_STATES = { Waiting = true, Goal = true, FullTime = true }
+
+local matchState = ReplicatedStorage:WaitForChild("MatchState")
+
+local function getBall()
+	local folder = workspace:FindFirstChild("Football")
+	return folder and folder:FindFirstChild("Ball")
+end
+
+local function getRoot()
+	local character = player.Character
+	return character and character:FindFirstChild("HumanoidRootPart")
+end
+
+-- Pré-vérification locale (le serveur refait le test avec ses propres positions)
+local function ballInRange()
+	local ball, root = getBall(), getRoot()
+	if not ball or not root then
+		return false
+	end
+	local offset = ball.Position - root.Position
+	local flatDistance = Vector3.new(offset.X, 0, offset.Z).Magnitude
+	return flatDistance <= Config.Kick.Range - 0.4
+		and offset.Y >= Config.Kick.VerticalMin
+		and offset.Y <= Config.Kick.VerticalMax
+end
+
+local function sendKick(kind, power)
+	local camera = workspace.CurrentCamera
+	Remotes.KickBall:FireServer(kind, power, camera.CFrame.LookVector)
+	lastKickTime = os.clock()
+	pendingKick = nil
+end
+
+local function requestKick(kind, power)
+	if os.clock() - lastKickTime < Config.Kick.Cooldown then
+		return
+	end
+	if ballInRange() then
+		sendKick(kind, power)
+	else
+		-- Tampon : si le ballon arrive à portée dans les 0,3 s, le tir part quand même
+		pendingKick = { kind = kind, power = power, expires = os.clock() + Config.Kick.InputBuffer }
+	end
+end
+
+local function setSprint(value)
+	if sprintWanted ~= value then
+		sprintWanted = value
+		Remotes.SetSprint:FireServer(value)
+	end
+end
+
+local function onShoot(_, inputState)
+	if inputState == Enum.UserInputState.Begin then
+		charging = true
+		chargeStart = os.clock()
+	elseif inputState == Enum.UserInputState.End or inputState == Enum.UserInputState.Cancel then
+		if charging then
+			charging = false
+			local power = math.clamp((os.clock() - chargeStart) / Config.Kick.ChargeTime, 0, 1)
+			player:SetAttribute("ShotCharge", 0)
+			if inputState == Enum.UserInputState.End then
+				requestKick("Shot", power)
+			end
+		end
+	end
+	return Enum.ContextActionResult.Sink
+end
+
+local function onPass(_, inputState)
+	if inputState == Enum.UserInputState.Begin then
+		requestKick("Pass", 0.5)
+	end
+	return Enum.ContextActionResult.Sink
+end
+
+local function onSprint(_, inputState, inputObject)
+	-- Mobile, L3, ou réglage PARAMÈTRES "Sprint : bascule"
+	local isToggleInput = inputObject.UserInputType == Enum.UserInputType.Touch
+		or inputObject.KeyCode == Enum.KeyCode.ButtonL3
+		or player:GetAttribute("Setting_SprintToggle") == true
+	if isToggleInput then
+		if inputState == Enum.UserInputState.Begin then
+			setSprint(not sprintWanted)
+		end
+	elseif inputState == Enum.UserInputState.Begin then
+		setSprint(true)
+	elseif inputState == Enum.UserInputState.End or inputState == Enum.UserInputState.Cancel then
+		setSprint(false)
+	end
+	return Enum.ContextActionResult.Sink
+end
+
+ContextActionService:BindAction("URF_Shoot", onShoot, true, Enum.UserInputType.MouseButton1, Enum.KeyCode.ButtonR2)
+ContextActionService:BindAction("URF_Pass", onPass, true, Enum.KeyCode.E, Enum.KeyCode.ButtonX)
+-- Priorité haute : Maj gauche sert aussi au "Shift Lock" de Roblox, on prend la main dessus
+ContextActionService:BindActionAtPriority(
+	"URF_Sprint",
+	onSprint,
+	true,
+	Enum.ContextActionPriority.High.Value + 1,
+	Enum.KeyCode.LeftShift,
+	Enum.KeyCode.ButtonL3
+)
+
+---------------------------------------------------------------- Actions de corps (ragdoll)
+
+local function isRagdolled()
+	local character = player.Character
+	return character ~= nil and character:GetAttribute("Ragdolled") == true
+end
+
+-- Direction du plongeon : direction de déplacement si on bouge, sinon la caméra
+local function diveDirection()
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if humanoid and humanoid.MoveDirection.Magnitude > 0.1 then
+		return humanoid.MoveDirection
+	end
+	return workspace.CurrentCamera.CFrame.LookVector
+end
+
+local function bodyActionHandler(action)
+	return function(_, inputState)
+		if inputState ~= Enum.UserInputState.Begin then
+			return Enum.ContextActionResult.Sink
+		end
+		if action == "Celebrate" then
+			-- Passe à la prochaine célébration débloquée
+			local order = Config.Actions.Celebrate.Order
+			for _ = 1, #order do
+				celebrationIndex = (celebrationIndex % #order) + 1
+				if ownedCelebrations[order[celebrationIndex]] then
+					break
+				end
+			end
+			Remotes.BodyAction:FireServer("Celebrate", nil, order[celebrationIndex])
+		elseif action == "Dive" then
+			Remotes.BodyAction:FireServer("Dive", diveDirection())
+		else
+			Remotes.BodyAction:FireServer(action, nil)
+		end
+		return Enum.ContextActionResult.Sink
+	end
+end
+
+ContextActionService:BindAction("URF_Tackle", bodyActionHandler("Tackle"), true, Enum.KeyCode.F, Enum.KeyCode.ButtonB)
+ContextActionService:BindAction("URF_Dive", bodyActionHandler("Dive"), true, Enum.KeyCode.Q, Enum.KeyCode.ButtonY)
+ContextActionService:BindAction(
+	"URF_Ragdoll",
+	bodyActionHandler("Ragdoll"),
+	false,
+	Enum.KeyCode.R,
+	Enum.KeyCode.DPadDown
+)
+
+-- G : devenir gardien / redevenir joueur de champ (le serveur vérifie qu'il n'y a qu'un gardien par équipe)
+ContextActionService:BindAction("URF_Goalkeeper", function(_, inputState)
+	if inputState == Enum.UserInputState.Begin then
+		local wantsKeeper = player:GetAttribute("Role") ~= "Goalkeeper"
+		Remotes.RequestRole:FireServer(wantsKeeper and "Goalkeeper" or "Field")
+	end
+	return Enum.ContextActionResult.Sink
+end, true, Enum.KeyCode.G, Enum.KeyCode.ButtonL1)
+ContextActionService:SetTitle("URF_Goalkeeper", "GARDIEN")
+ContextActionService:SetPosition("URF_Goalkeeper", UDim2.new(1, -335, 1, -150))
+
+-- Le bouton FÊTE n'existe que lorsque les célébrations sont autorisées
+local function refreshCelebrateBinding()
+	ContextActionService:UnbindAction("URF_Celebrate")
+	if CELEBRATE_STATES[matchState:GetAttribute("State")] then
+		ContextActionService:BindAction(
+			"URF_Celebrate",
+			bodyActionHandler("Celebrate"),
+			true,
+			Enum.KeyCode.C,
+			Enum.KeyCode.DPadUp
+		)
+		ContextActionService:SetTitle("URF_Celebrate", "FÊTE")
+		ContextActionService:SetPosition("URF_Celebrate", UDim2.new(1, -95, 1, -285))
+	end
+end
+matchState:GetAttributeChangedSignal("State"):Connect(refreshCelebrateBinding)
+refreshCelebrateBinding()
+
+-- Entraînement / Free Play : T = le ballon revient devant soi
+local FREE_STATES = { Training = true, FreePlay = true }
+local function refreshBallBinding()
+	ContextActionService:UnbindAction("URF_BallToMe")
+	if FREE_STATES[matchState:GetAttribute("State")] then
+		ContextActionService:BindAction("URF_BallToMe", function(_, inputState)
+			if inputState == Enum.UserInputState.Begin then
+				Remotes.TrainingAction:FireServer("BallToMe")
+			end
+			return Enum.ContextActionResult.Sink
+		end, true, Enum.KeyCode.T, Enum.KeyCode.DPadRight)
+		ContextActionService:SetTitle("URF_BallToMe", "BALLON")
+		ContextActionService:SetPosition("URF_BallToMe", UDim2.new(1, -255, 1, -285))
+	end
+end
+matchState:GetAttributeChangedSignal("State"):Connect(refreshBallBinding)
+refreshBallBinding()
+
+-- Boutons tactiles (visibles uniquement sur mobile)
+ContextActionService:SetTitle("URF_Shoot", "TIR")
+ContextActionService:SetTitle("URF_Pass", "PASSE")
+ContextActionService:SetTitle("URF_Sprint", "SPRINT")
+ContextActionService:SetPosition("URF_Shoot", UDim2.new(1, -95, 1, -205))
+ContextActionService:SetPosition("URF_Pass", UDim2.new(1, -175, 1, -150))
+ContextActionService:SetPosition("URF_Sprint", UDim2.new(1, -175, 1, -230))
+ContextActionService:SetTitle("URF_Tackle", "TACLE")
+ContextActionService:SetTitle("URF_Dive", "PLONGER")
+ContextActionService:SetPosition("URF_Tackle", UDim2.new(1, -255, 1, -150))
+ContextActionService:SetPosition("URF_Dive", UDim2.new(1, -255, 1, -230))
+
+RunService.RenderStepped:Connect(function()
+	if charging and isRagdolled() then
+		-- Au sol : la charge de tir est annulée
+		charging = false
+		player:SetAttribute("ShotCharge", 0)
+	end
+	if charging then
+		local power = math.clamp((os.clock() - chargeStart) / Config.Kick.ChargeTime, 0, 1)
+		-- Attribut local (non répliqué) lu par le HUD pour la jauge de puissance
+		player:SetAttribute("ShotCharge", power)
+	end
+	if pendingKick then
+		if os.clock() > pendingKick.expires then
+			pendingKick = nil
+		elseif ballInRange() then
+			sendKick(pendingKick.kind, pendingKick.power)
+		end
+	end
+end)
+
+Remotes.ProfileSync.OnClientEvent:Connect(function(data)
+	if
+		typeof(data) == "table"
+		and typeof(data.Inventory) == "table"
+		and typeof(data.Inventory.Celebrations) == "table"
+	then
+		ownedCelebrations = data.Inventory.Celebrations
+	end
+end)
+
+player.CharacterAdded:Connect(function()
+	charging = false
+	pendingKick = nil
+	player:SetAttribute("ShotCharge", 0)
+	-- Le serveur garde l'intention de sprint : on la resynchronise
+	Remotes.SetSprint:FireServer(sprintWanted)
+end)
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="LocalScript" referent="68">
+        <Properties>
+          <string name="Name">RagdollClient</string>
+          <string name="Source"><![CDATA[--[[
+	RagdollClient (LocalScript) — StarterPlayer/StarterPlayerScripts/RagdollClient
+	Synchronise l'état du Humanoid local avec le ragdoll décidé par le serveur.
+
+	Pendant un ragdoll, le serveur possède le corps (physique identique pour tous).
+	Le client doit quand même :
+	  - passer son Humanoid en état Physics (sinon il "se bat" contre le ragdoll au retour)
+	  - repasser en GettingUp quand le serveur le relève, pour récupérer le contrôle proprement
+	  - suivre le corps avec la caméra (la tête) pour un rendu plus dynamique
+]]
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+
+local player = Players.LocalPlayer
+
+local function setup(character)
+	local humanoid = character:WaitForChild("Humanoid", 10)
+	if not humanoid then
+		return
+	end
+	local camera = workspace.CurrentCamera
+
+	local function apply()
+		local ragdolled = character:GetAttribute("Ragdolled") == true
+		if ragdolled then
+			humanoid:ChangeState(Enum.HumanoidStateType.Physics)
+			local head = character:FindFirstChild("Head")
+			if head then
+				camera.CameraSubject = head
+			end
+		else
+			camera.CameraSubject = humanoid
+			-- La propriété réseau revient au client juste après : on insiste quelques images
+			local deadline = os.clock() + 1
+			local connection
+			connection = RunService.Heartbeat:Connect(function()
+				if character:GetAttribute("Ragdolled") == true or os.clock() > deadline or not humanoid.Parent then
+					connection:Disconnect()
+					return
+				end
+				if humanoid:GetState() == Enum.HumanoidStateType.Physics then
+					humanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
+				else
+					connection:Disconnect()
+				end
+			end)
+		end
+	end
+
+	character:GetAttributeChangedSignal("Ragdolled"):Connect(apply)
+	if character:GetAttribute("Ragdolled") == true then
+		apply()
+	end
+end
+
+player.CharacterAdded:Connect(setup)
+if player.Character then
+	task.spawn(setup, player.Character)
+end
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="LocalScript" referent="69">
+        <Properties>
+          <string name="Name">StadiumFX</string>
+          <string name="Source"><![CDATA[--[[
+	StadiumFX (LocalScript) — StarterPlayer/StarterPlayerScripts/StadiumFX
+	Ambiance du stade, 100 % côté client (aucun coût serveur, rien n'est répliqué) :
+	  - PUBLIC ANIMÉ généré sur les rangées "URFCrowdRow" : supporters aux couleurs de leur équipe,
+	    qui s'agitent quand le ballon approche d'un but, sautent quand leur équipe marque, lancent des olas.
+	    Animation groupée (workspace:BulkMoveTo) à 15 images/s pour rester fluide même avec 1 600 supporters.
+	  - ÉCRANS GÉANTS : score, chrono, mode / stade / météo, « BUT ! » clignotant.
+	  - MÉTÉO : pluie, neige (particules qui suivent la caméra), éclairs pendant l'orage.
+	  - JEU DE LUMIÈRES sur un but (projecteurs aux couleurs de l'équipe qui marque).
+	  - SONS d'ambiance (rumeur, clameur, « oooh », pluie, tonnerre) si leurs identifiants sont renseignés.
+	  - Poussière quand le ballon est frappé fort.
+	La quantité de public et de particules suit le réglage « Qualité des effets » (PARAMÈTRES).
+]]
+
+local CollectionService = game:GetService("CollectionService")
+local Lighting = game:GetService("Lighting")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local SoundService = game:GetService("SoundService")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+
+local Modules = ReplicatedStorage:WaitForChild("Modules")
+local Config = require(Modules:WaitForChild("Config"))
+local Remotes = require(Modules:WaitForChild("Remotes"))
+local StadiumDefinitions = require(Modules:WaitForChild("StadiumDefinitions"))
+
+local player = Players.LocalPlayer
+local matchState = ReplicatedStorage:WaitForChild("MatchState")
+local stadiumsFolder = workspace:WaitForChild("Stadiums")
+
+local CENTER = Config.Field.Center
+local DENSITY = { 0.35, 0.7, 1 }
+local MAX_FANS = { 450, 1000, 1600 }
+local PRECIPITATION_RATE = { 0.35, 0.7, 1 }
+
+local function quality()
+	local q = player:GetAttribute("Setting_EffectsQuality")
+	if typeof(q) == "number" then
+		return math.clamp(math.floor(q + 0.5), 1, 3)
+	end
+	return (UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled) and 1 or 2
+end
+
+local function sfxGroup()
+	return SoundService:FindFirstChild("URF_SFX")
+end
+
+local function makeSound(id, looped, volume)
+	if id == nil or id == "" then
+		return nil
+	end
+	local sound = Instance.new("Sound")
+	sound.SoundId = id
+	sound.Looped = looped
+	sound.Volume = volume
+	sound.SoundGroup = sfxGroup()
+	sound.Parent = SoundService
+	return sound
+end
+
+local crowdLoop = makeSound(Config.Sounds.CrowdAmbience, true, 0.3)
+local cheerSound = makeSound(Config.Sounds.CrowdCheer, false, 0.9)
+local oohSound = makeSound(Config.Sounds.CrowdOoh, false, 0.7)
+local rainLoop = makeSound(Config.Sounds.Rain, true, 0.5)
+local thunderSound = makeSound(Config.Sounds.Thunder, false, 0.9)
+if crowdLoop then
+	crowdLoop:Play()
+end
+
+---------------------------------------------------------------- Terrain courant (buts)
+
+local function goalLines()
+	local zones = workspace:FindFirstChild("MatchZones")
+	local lines = {}
+	if zones then
+		for _, zone in zones:GetChildren() do
+			if zone:IsA("BasePart") then
+				table.insert(lines, {
+					x = zone.Position.X - math.sign(zone.Position.X - CENTER.X) * zone.Size.X / 2,
+					width = zone.Size.Z,
+				})
+			end
+		end
+	end
+	return lines
+end
+
+local function getBall()
+	local folder = workspace:FindFirstChild("Football")
+	return folder and folder:FindFirstChild("Ball")
+end
+
+---------------------------------------------------------------- Public
+
+local crowdFolder = Instance.new("Folder")
+crowdFolder.Name = "URF_Crowd"
+crowdFolder.Parent = workspace
+
+local SKIN = {
+	Color3.fromRGB(255, 220, 185),
+	Color3.fromRGB(230, 185, 140),
+	Color3.fromRGB(190, 140, 95),
+	Color3.fromRGB(140, 95, 60),
+	Color3.fromRGB(95, 62, 40),
+}
+local RANDOM_SHIRTS = {
+	Color3.fromRGB(240, 240, 240),
+	Color3.fromRGB(30, 30, 35),
+	Color3.fromRGB(240, 200, 60),
+	Color3.fromRGB(90, 160, 90),
+	Color3.fromRGB(150, 150, 160),
+}
+
+local fans = {} -- { body, head, baseBody, baseHead, phase, speed, side, angle }
+local movingParts, targetCFrames = {}, {}
+local excitement = 0.2
+local goalSide, goalUntil = nil, 0
+local waveActive, waveStart = false, 0
+
+local function newPart(size, color, shape)
+	local part = Instance.new("Part")
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanQuery = false
+	part.CanTouch = false
+	part.CastShadow = false
+	part.Material = Enum.Material.SmoothPlastic
+	part.TopSurface = Enum.SurfaceType.Smooth
+	part.BottomSurface = Enum.SurfaceType.Smooth
+	part.Size = size
+	part.Color = color
+	if shape then
+		part.Shape = shape
+	end
+	return part
+end
+
+local function buildCrowd()
+	crowdFolder:ClearAllChildren()
+	table.clear(fans)
+	table.clear(movingParts)
+	table.clear(targetCFrames)
+
+	local arena = stadiumsFolder:FindFirstChild("Arena")
+	local stadium = arena and StadiumDefinitions.get(arena:GetAttribute("StadiumId") or "Classic")
+	if not stadium then
+		return
+	end
+	local q = quality()
+	local density = stadium.crowd * DENSITY[q]
+	local maxFans = MAX_FANS[q]
+	local rng = Random.new(42)
+	local spacing = 2.4
+
+	for _, row in CollectionService:GetTagged("URFCrowdRow") do
+		if row:IsA("BasePart") and row:IsDescendantOf(arena) then
+			local alongX = row.Size.X >= row.Size.Z
+			local axis = alongX and row.CFrame.RightVector or row.CFrame.LookVector
+			local length = alongX and row.Size.X or row.Size.Z
+			local side = row:GetAttribute("Side")
+			local teamColor = side and Config.Teams[side] and Config.Teams[side].Color or RANDOM_SHIRTS[1]
+			local count = math.floor(length / spacing)
+			for i = 0, count - 1 do
+				if #fans >= maxFans then
+					break
+				end
+				if rng:NextNumber() < density then
+					local base = row.Position
+						+ axis * (-length / 2 + (i + 0.5) * spacing)
+						+ Vector3.new(0, row.Size.Y / 2, 0)
+					local facing = CFrame.lookAt(base, Vector3.new(CENTER.X, base.Y, CENTER.Z))
+					local shirt = rng:NextNumber() < 0.75 and teamColor
+						or RANDOM_SHIRTS[rng:NextInteger(1, #RANDOM_SHIRTS)]
+					local body = newPart(Vector3.new(1.3, 1.7, 0.8), shirt)
+					local head = newPart(Vector3.new(1, 1, 1), SKIN[rng:NextInteger(1, #SKIN)], Enum.PartType.Ball)
+					local baseBody = facing * CFrame.new(0, 0.85, 0)
+					local baseHead = facing * CFrame.new(0, 2.2, 0)
+					body.CFrame = baseBody
+					head.CFrame = baseHead
+					body.Parent = crowdFolder
+					head.Parent = crowdFolder
+					local offset = base - CENTER
+					table.insert(fans, {
+						body = body,
+						head = head,
+						baseBody = baseBody,
+						baseHead = baseHead,
+						phase = rng:NextNumber() * math.pi * 2,
+						speed = rng:NextNumber(5, 8),
+						side = side,
+						angle = math.atan2(offset.Z, offset.X),
+					})
+					table.insert(movingParts, body)
+					table.insert(movingParts, head)
+					table.insert(targetCFrames, baseBody)
+					table.insert(targetCFrames, baseHead)
+				end
+			end
+		end
+	end
+end
+
+-- Reconstruction groupée (les rangées arrivent une par une lors de la réplication)
+local rebuildScheduled = false
+local function scheduleCrowdRebuild()
+	if rebuildScheduled then
+		return
+	end
+	rebuildScheduled = true
+	task.delay(1, function()
+		rebuildScheduled = false
+		buildCrowd()
+	end)
+end
+CollectionService:GetInstanceAddedSignal("URFCrowdRow"):Connect(scheduleCrowdRebuild)
+stadiumsFolder.ChildAdded:Connect(scheduleCrowdRebuild)
+player:GetAttributeChangedSignal("Setting_EffectsQuality"):Connect(scheduleCrowdRebuild)
+scheduleCrowdRebuild()
+
+local function angleDistance(a, b)
+	local d = (a - b) % (math.pi * 2)
+	return math.min(d, math.pi * 2 - d)
+end
+
+local accumulator = 0
+local lastOoh = 0
+RunService.Heartbeat:Connect(function(dt)
+	-- Intensité : le ballon près d'un but excite le public
+	local ball = getBall()
+	local target = 0.15
+	local state = matchState:GetAttribute("State")
+	if ball and (state == "Playing" or state == "Overtime" or state == "Penalty") then
+		for _, goal in goalLines() do
+			local distance = math.abs(ball.Position.X - goal.x)
+			if distance < 35 then
+				target = math.max(target, 1 - distance / 35)
+			end
+			-- « Oooh » : frappe rapide qui passe juste à côté
+			local wide = math.abs(ball.Position.Z - CENTER.Z) - goal.width / 2
+			if distance < 4 and wide > 0 and wide < 12 and ball.AssemblyLinearVelocity.Magnitude > 40 then
+				if os.clock() - lastOoh > 6 and oohSound then
+					lastOoh = os.clock()
+					oohSound:Play()
+				end
+			end
+		end
+	end
+	excitement += (target - excitement) * math.min(1, dt * 2)
+	if crowdLoop then
+		crowdLoop.Volume = 0.2 + excitement * 0.5
+	end
+
+	-- Ola de temps en temps pendant le jeu
+	if not waveActive and state == "Playing" and quality() >= 2 and math.random() < dt / 60 then
+		waveActive, waveStart = true, os.clock()
+	end
+
+	accumulator += dt
+	if accumulator < 1 / 15 or #fans == 0 then
+		return
+	end
+	accumulator = 0
+
+	local now = os.clock()
+	local celebrating = now < goalUntil
+	local waveAngle = nil
+	if waveActive then
+		local elapsed = now - waveStart
+		if elapsed > 9 then
+			waveActive = false
+		else
+			waveAngle = (elapsed / 9) * math.pi * 2 - math.pi
+		end
+	end
+
+	for index, fan in fans do
+		local amplitude = 0.08 + excitement * 0.45
+		if celebrating then
+			amplitude = fan.side == goalSide and 1.7 or 0.03
+		end
+		if waveAngle and angleDistance(fan.angle, waveAngle) < 0.25 then
+			amplitude += 1.3
+		end
+		local y = amplitude * math.max(0, math.sin(now * fan.speed + fan.phase))
+		local lift = CFrame.new(0, y, 0)
+		targetCFrames[index * 2 - 1] = fan.baseBody * lift
+		targetCFrames[index * 2] = fan.baseHead * lift
+	end
+	workspace:BulkMoveTo(movingParts, targetCFrames, Enum.BulkMoveMode.FireCFrameChanged)
+end)
+
+---------------------------------------------------------------- Écrans géants
+
+local function formatClock(seconds)
+	return string.format("%d:%02d", seconds // 60, seconds % 60)
+end
+
+local function refreshScoreboards()
+	local state = matchState:GetAttribute("State")
+	local timeLeft = matchState:GetAttribute("TimeLeft") or 0
+	local clock = formatClock(timeLeft)
+	if state == "Penalty" then
+		clock = string.format(
+			"TAB  %d - %d",
+			matchState:GetAttribute("PenaltyHome") or 0,
+			matchState:GetAttribute("PenaltyAway") or 0
+		)
+	elseif state == "Training" or state == "FreePlay" then
+		clock = "LIBRE"
+	end
+	local info = string.format(
+		"%s  ·  %s  ·  %s",
+		tostring(matchState:GetAttribute("ModeName") or ""),
+		tostring(matchState:GetAttribute("StadiumName") or ""),
+		tostring(matchState:GetAttribute("WeatherName") or "")
+	)
+	for _, screen in CollectionService:GetTagged("URFScoreboard") do
+		local gui = screen:FindFirstChild("ScoreboardGui")
+		if gui then
+			gui.Score.Text = string.format(
+				"%d - %d",
+				matchState:GetAttribute("ScoreHome") or 0,
+				matchState:GetAttribute("ScoreAway") or 0
+			)
+			gui.Clock.Text = clock
+			gui.Info.Text = info
+		end
+	end
+end
+for _, name in
+	{
+		"ScoreHome",
+		"ScoreAway",
+		"TimeLeft",
+		"State",
+		"PenaltyHome",
+		"PenaltyAway",
+		"ModeName",
+		"StadiumName",
+		"WeatherName",
+	}
+do
+	matchState:GetAttributeChangedSignal(name):Connect(refreshScoreboards)
+end
+CollectionService:GetInstanceAddedSignal("URFScoreboard"):Connect(function()
+	task.defer(refreshScoreboards)
+end)
+refreshScoreboards()
+
+local function flashScoreboards(color)
+	for _, screen in CollectionService:GetTagged("URFScoreboard") do
+		local gui = screen:FindFirstChild("ScoreboardGui")
+		local flash = gui and gui:FindFirstChild("Flash")
+		if flash then
+			task.spawn(function()
+				for i = 1, 8 do
+					flash.Text = i % 2 == 1 and "BUT !" or ""
+					flash.BackgroundColor3 = color
+					flash.BackgroundTransparency = i % 2 == 1 and 0.1 or 1
+					task.wait(0.3)
+				end
+				flash.Text = ""
+				flash.BackgroundTransparency = 1
+			end)
+		end
+	end
+end
+
+---------------------------------------------------------------- Lumières sur un but
+
+local function lightShow(color)
+	local lamps = {}
+	for _, lamp in CollectionService:GetTagged("URFLight") do
+		if lamp:IsA("Light") and lamp.Enabled then
+			table.insert(lamps, { lamp = lamp, color = lamp.Color, brightness = lamp.Brightness })
+		end
+	end
+	if #lamps == 0 then
+		return
+	end
+	task.spawn(function()
+		for i = 1, 10 do
+			for _, info in lamps do
+				if info.lamp.Parent then
+					info.lamp.Color = i % 2 == 1 and color or Color3.new(1, 1, 1)
+					info.lamp.Brightness = info.brightness * (i % 2 == 1 and 1.6 or 1)
+				end
+			end
+			task.wait(0.25)
+		end
+		for _, info in lamps do
+			if info.lamp.Parent then
+				info.lamp.Color = info.color
+				info.lamp.Brightness = info.brightness
+			end
+		end
+	end)
+end
+
+Remotes.MatchNotify.OnClientEvent:Connect(function(eventName, payload)
+	if eventName == "Goal" and typeof(payload) == "table" then
+		local team = Config.Teams[payload.team]
+		-- Les supporters de l'équipe qui marque explosent de joie
+		goalSide = payload.team
+		goalUntil = os.clock() + Config.Match.GoalCelebration
+		if cheerSound then
+			cheerSound:Play()
+		end
+		if team then
+			lightShow(team.Color)
+			flashScoreboards(team.Color)
+		end
+	end
+end)
+
+---------------------------------------------------------------- Météo
+
+local weatherPart = Instance.new("Part")
+weatherPart.Name = "URF_Weather"
+weatherPart.Anchored = true
+weatherPart.CanCollide = false
+weatherPart.CanQuery = false
+weatherPart.CanTouch = false
+weatherPart.Transparency = 1
+weatherPart.Size = Vector3.new(140, 1, 140)
+weatherPart.Parent = workspace
+
+local emitter = Instance.new("ParticleEmitter")
+emitter.Enabled = false
+emitter.EmissionDirection = Enum.NormalId.Bottom
+emitter.LightInfluence = 0.6
+emitter.Parent = weatherPart
+
+local lightningEffect = Instance.new("ColorCorrectionEffect")
+lightningEffect.Name = "URF_Lightning"
+lightningEffect.Parent = Lighting
+
+local currentWeather = nil
+local function applyWeather()
+	local weatherId = matchState:GetAttribute("Weather") or "Clear"
+	local weather = StadiumDefinitions.Weathers[weatherId]
+	currentWeather = weather
+	local scale = PRECIPITATION_RATE[quality()]
+	if weather and weather.precipitation == "Rain" then
+		emitter.Rate = (weatherId == "Storm" and 900 or 600) * scale
+		emitter.Speed = NumberRange.new(90, 110)
+		emitter.Lifetime = NumberRange.new(0.7, 0.9)
+		emitter.Size = NumberSequence.new(0.12)
+		emitter.Squash = NumberSequence.new(2.5) -- gouttes étirées verticalement
+		emitter.Color = ColorSequence.new(Color3.fromRGB(200, 215, 235))
+		emitter.Transparency = NumberSequence.new(0.35)
+		emitter.Acceleration = Vector3.new(4, 0, 2)
+		emitter.Orientation = Enum.ParticleOrientation.VelocityParallel
+		emitter.SpreadAngle = Vector2.new(3, 3)
+		emitter.RotSpeed = NumberRange.new(0)
+		emitter.Enabled = true
+	elseif weather and weather.precipitation == "Snow" then
+		emitter.Rate = 220 * scale
+		emitter.Speed = NumberRange.new(6, 10)
+		emitter.Lifetime = NumberRange.new(5, 7)
+		emitter.Size = NumberSequence.new(0.35)
+		emitter.Squash = NumberSequence.new(0)
+		emitter.Color = ColorSequence.new(Color3.fromRGB(255, 255, 255))
+		emitter.Transparency = NumberSequence.new(0.1)
+		emitter.Acceleration = Vector3.new(3, -2, 1.5)
+		emitter.Orientation = Enum.ParticleOrientation.FacingCamera
+		emitter.SpreadAngle = Vector2.new(25, 25)
+		emitter.RotSpeed = NumberRange.new(-60, 60)
+		emitter.Enabled = true
+	else
+		emitter.Enabled = false
+	end
+	if rainLoop then
+		if weather and weather.precipitation == "Rain" then
+			rainLoop:Play()
+		else
+			rainLoop:Stop()
+		end
+	end
+end
+matchState:GetAttributeChangedSignal("Weather"):Connect(applyWeather)
+player:GetAttributeChangedSignal("Setting_EffectsQuality"):Connect(applyWeather)
+applyWeather()
+
+RunService.RenderStepped:Connect(function()
+	local cameraPosition = workspace.CurrentCamera.CFrame.Position
+	weatherPart.CFrame = CFrame.new(cameraPosition + Vector3.new(0, 35, 0))
+end)
+
+-- Éclairs pendant l'orage
+task.spawn(function()
+	while true do
+		task.wait(math.random(7, 16))
+		if currentWeather and currentWeather.lightning then
+			lightningEffect.Brightness = 0.6
+			TweenService:Create(lightningEffect, TweenInfo.new(0.35), { Brightness = 0 }):Play()
+			task.wait(0.12)
+			lightningEffect.Brightness = 0.4
+			TweenService:Create(lightningEffect, TweenInfo.new(0.5), { Brightness = 0 }):Play()
+			if thunderSound then
+				task.wait(math.random(5, 15) / 10)
+				thunderSound:Play()
+			end
+		end
+	end
+end)
+
+---------------------------------------------------------------- Poussière à la frappe
+
+local dustPart = Instance.new("Part")
+dustPart.Name = "URF_Dust"
+dustPart.Anchored = true
+dustPart.CanCollide = false
+dustPart.CanQuery = false
+dustPart.CanTouch = false
+dustPart.Transparency = 1
+dustPart.Size = Vector3.one
+dustPart.Parent = workspace
+local dust = Instance.new("ParticleEmitter")
+dust.Enabled = false
+dust.Rate = 0
+dust.Lifetime = NumberRange.new(0.4, 0.8)
+dust.Speed = NumberRange.new(6, 14)
+dust.SpreadAngle = Vector2.new(70, 70)
+dust.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.6), NumberSequenceKeypoint.new(1, 1.6) })
+dust.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.4), NumberSequenceKeypoint.new(1, 1) })
+dust.Color = ColorSequence.new(Color3.fromRGB(190, 200, 170))
+dust.Acceleration = Vector3.new(0, -10, 0)
+dust.EmissionDirection = Enum.NormalId.Top
+dust.Parent = dustPart
+
+local previousVelocity = Vector3.zero
+RunService.Heartbeat:Connect(function()
+	local ball = getBall()
+	if not ball then
+		return
+	end
+	local velocity = ball.AssemblyLinearVelocity
+	if (velocity - previousVelocity).Magnitude > 45 and ball.Position.Y - CENTER.Y < 3 and quality() >= 2 then
+		dustPart.CFrame = CFrame.new(ball.Position - Vector3.new(0, 1, 0))
+		local wet = currentWeather and currentWeather.precipitation == "Rain"
+		dust.Color = ColorSequence.new(wet and Color3.fromRGB(200, 215, 235) or Color3.fromRGB(190, 200, 170))
+		dust:Emit(wet and 22 or 12)
+	end
+	previousVelocity = velocity
+end)
+]]></string>
+        </Properties>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="Teams" referent="70">
+    <Properties>
+      <string name="Name">Teams</string>
+    </Properties>
+  </Item>
+  <Item class="Workspace" referent="71">
+    <Properties>
+      <string name="Name">Workspace</string>
+      <bool name="NeedsPivotMigration">false</bool>
+    </Properties>
+  </Item>
 </roblox>

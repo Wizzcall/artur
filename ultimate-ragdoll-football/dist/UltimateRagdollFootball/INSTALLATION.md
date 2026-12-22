@@ -4,7 +4,8 @@ Ce dossier contient :
 
 | Élément | Rôle |
 |---|---|
-| `UltimateRagdollFootball.rbxlx` | **Le jeu complet**, prêt à ouvrir dans Roblox Studio |
+| `UltimateRagdollFootball.rbxl` | **Le jeu complet**, généré par Rojo (outil officiel) : double-clic pour l'ouvrir dans Roblox Studio |
+| `UltimateRagdollFootball.rbxlx` | Le même jeu au format texte (secours si le `.rbxl` ne s'ouvre pas) |
 | `Scripts/` | Les 50 scripts rangés comme dans l'Explorer de Studio (méthode manuelle / secours) |
 | `Publication/` | Kit de mise en ligne : check-list, titres, descriptions FR/EN, icône 512 × 512, vignette, bande-annonce, plan YouTube |
 | `INSTALLATION.md` | Ce guide |
@@ -14,9 +15,14 @@ Ce dossier contient :
 ## MÉTHODE 1 — Ouvrir le fichier du jeu (recommandée, 2 minutes)
 
 1. **Décompresser** le fichier `.zip` (clic droit → *Extraire tout*). Ne pas travailler depuis l'intérieur du zip.
-2. Ouvrir **Roblox Studio** et se connecter.
-3. Menu **Fichier → Ouvrir depuis un fichier…** (*File → Open from File…*), raccourci `Ctrl + O`.
-4. Choisir `UltimateRagdollFootball.rbxlx` → **Ouvrir**.
+2. **Double-cliquer** sur `UltimateRagdollFootball.rbxl` : Roblox Studio s'ouvre directement sur le jeu
+   (connecte-toi si Studio le demande).
+   Si le double-clic n'ouvre pas Studio : ouvrir Studio → **Fichier → Ouvrir depuis un fichier…**
+   (*File → Open from File…*, `Ctrl + O`) → choisir `UltimateRagdollFootball.rbxl`
+   (en dernier recours : `UltimateRagdollFootball.rbxlx`).
+3. Rien à copier, rien à créer : les 50 scripts, les interfaces et les réglages sont déjà en place.
+4. Dans l'**Explorer**, tu dois voir `ServerScriptService` (Main + 24 modules), `StarterGui` (11 interfaces),
+   `ReplicatedStorage → Modules`, `StarterPlayer → StarterPlayerScripts`.
 5. L'espace 3D est vide : **c'est normal**. Le stade est construit automatiquement quand le jeu démarre.
 6. Vérifier que la fenêtre **Output** est visible : onglet **Affichage (View) → Output**.
 7. Cliquer sur **▶ Play** (`F5`).
