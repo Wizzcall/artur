@@ -17,7 +17,10 @@
 	         { shape = "circle" | "star" | "crescent" | "diamond" | "canton" | "checker" | "dots", ... }
 	Maillot : shirt (couleur principale), trim (col et poignets), pattern, accent (couleur du motif),
 	          shorts, socks.
-	Motifs : Plain, Stripes, Hoops, Sash, Halves, Checks, Chevron, Pinstripes.
+	Nations : motif = dessin original du pays (tools/make_kit_preview.py), layout = placement sur la
+	tenue domicile (full, fade, band, sides). La tenue extérieure le porte en entier et contrasté.
+	legend = 3e tenue, sombre et or, calculée plus bas depuis legendColor (à débloquer, cosmétique).
+	Motifs de base : Plain, Stripes, Hoops, Sash, Halves, Checks, Chevron, Pinstripes.
 ]]
 
 local NationData = {}
@@ -30,6 +33,10 @@ NationData.Nations = {
 	{
 		id = "FRA",
 		name = "France",
+		motif = "Lattice",
+		motifName = "Poutrelles",
+		layout = "fade",
+		legendColor = { 10, 16, 48 },
 		flag = { base = { kind = "V", colors = { { 0, 38, 84 }, { 255, 255, 255 }, { 237, 41, 57 } } } },
 		home = { shirt = { 22, 40, 98 }, trim = WHITE, pattern = "Plain", shorts = WHITE, socks = { 200, 30, 45 } },
 		away = { shirt = WHITE, trim = { 22, 40, 98 }, pattern = "Plain", shorts = { 22, 40, 98 }, socks = WHITE },
@@ -37,6 +44,10 @@ NationData.Nations = {
 	{
 		id = "BRA",
 		name = "Brésil",
+		motif = "Leaves",
+		motifName = "Feuilles tropicales",
+		layout = "sides",
+		legendColor = { 4, 44, 24 },
 		flag = {
 			base = { kind = "Solid", color = { 0, 155, 58 } },
 			extras = {
@@ -62,6 +73,10 @@ NationData.Nations = {
 	{
 		id = "ARG",
 		name = "Argentine",
+		motif = "Rays",
+		motifName = "Rayons de soleil",
+		layout = "full",
+		legendColor = { 12, 30, 56 },
 		flag = {
 			base = { kind = "H", colors = { { 116, 172, 223 }, { 255, 255, 255 }, { 116, 172, 223 } } },
 			extras = { { shape = "circle", color = { 246, 180, 14 }, x = 0.5, y = 0.5, r = 0.1 } },
@@ -79,12 +94,16 @@ NationData.Nations = {
 	{
 		id = "GER",
 		name = "Allemagne",
+		motif = "Shards",
+		motifName = "Éclats",
+		layout = "fade",
+		legendColor = { 18, 18, 20 },
 		flag = { base = { kind = "H", colors = { BLACK, { 221, 0, 0 }, { 255, 206, 0 } } } },
 		home = { shirt = WHITE, trim = BLACK, pattern = "Plain", shorts = BLACK, socks = WHITE },
 		away = {
 			shirt = BLACK,
 			trim = { 221, 0, 0 },
-			pattern = "Chevron",
+			pattern = "Plain",
 			accent = { 255, 206, 0 },
 			shorts = BLACK,
 			socks = BLACK,
@@ -93,6 +112,10 @@ NationData.Nations = {
 	{
 		id = "ESP",
 		name = "Espagne",
+		motif = "Fans",
+		motifName = "Éventails",
+		layout = "fade",
+		legendColor = { 60, 6, 14 },
 		flag = {
 			base = { kind = "H", colors = { { 170, 21, 27 }, { 241, 191, 0 }, { 170, 21, 27 } }, weights = { 1, 2, 1 } },
 		},
@@ -100,7 +123,7 @@ NationData.Nations = {
 		away = {
 			shirt = WHITE,
 			trim = { 190, 20, 30 },
-			pattern = "Sash",
+			pattern = "Plain",
 			accent = { 241, 191, 0 },
 			shorts = WHITE,
 			socks = WHITE,
@@ -109,6 +132,10 @@ NationData.Nations = {
 	{
 		id = "ITA",
 		name = "Italie",
+		motif = "Laurel",
+		motifName = "Lauriers",
+		layout = "sides",
+		legendColor = { 8, 24, 64 },
 		flag = { base = { kind = "V", colors = { { 0, 146, 70 }, { 255, 255, 255 }, { 206, 43, 55 } } } },
 		home = { shirt = { 30, 90, 190 }, trim = WHITE, pattern = "Plain", shorts = WHITE, socks = { 30, 90, 190 } },
 		away = { shirt = WHITE, trim = { 30, 90, 190 }, pattern = "Plain", shorts = { 30, 90, 190 }, socks = WHITE },
@@ -116,6 +143,10 @@ NationData.Nations = {
 	{
 		id = "ENG",
 		name = "Angleterre",
+		motif = "Roses",
+		motifName = "Roses",
+		layout = "fade",
+		legendColor = { 30, 14, 40 },
 		flag = { base = { kind = "Cross", bg = { 255, 255, 255 }, cross = { 206, 17, 36 } } },
 		home = { shirt = WHITE, trim = NAVY, pattern = "Plain", shorts = NAVY, socks = WHITE },
 		away = {
@@ -129,6 +160,10 @@ NationData.Nations = {
 	{
 		id = "POR",
 		name = "Portugal",
+		motif = "Azulejo",
+		motifName = "Azulejos",
+		layout = "full",
+		legendColor = { 48, 6, 22 },
 		flag = {
 			base = { kind = "V", colors = { { 0, 102, 0 }, { 255, 0, 0 } }, weights = { 2, 3 } },
 			extras = { { shape = "circle", color = { 255, 210, 0 }, x = 0.4, y = 0.5, r = 0.2 } },
@@ -143,7 +178,7 @@ NationData.Nations = {
 		away = {
 			shirt = WHITE,
 			trim = { 160, 16, 36 },
-			pattern = "Halves",
+			pattern = "Plain",
 			accent = { 235, 235, 235 },
 			shorts = WHITE,
 			socks = WHITE,
@@ -152,6 +187,10 @@ NationData.Nations = {
 	{
 		id = "NED",
 		name = "Pays-Bas",
+		motif = "Tulips",
+		motifName = "Tulipes",
+		layout = "fade",
+		legendColor = { 66, 28, 4 },
 		flag = { base = { kind = "H", colors = { { 174, 28, 40 }, { 255, 255, 255 }, { 33, 70, 139 } } } },
 		home = {
 			shirt = { 255, 120, 0 },
@@ -165,6 +204,10 @@ NationData.Nations = {
 	{
 		id = "BEL",
 		name = "Belgique",
+		motif = "Facets",
+		motifName = "Diamants taillés",
+		layout = "full",
+		legendColor = { 26, 14, 10 },
 		flag = { base = { kind = "V", colors = { BLACK, { 253, 218, 36 }, { 239, 51, 64 } } } },
 		home = {
 			shirt = { 200, 20, 30 },
@@ -176,7 +219,7 @@ NationData.Nations = {
 		away = {
 			shirt = WHITE,
 			trim = BLACK,
-			pattern = "Hoops",
+			pattern = "Plain",
 			accent = { 253, 218, 36 },
 			shorts = WHITE,
 			socks = WHITE,
@@ -185,6 +228,10 @@ NationData.Nations = {
 	{
 		id = "CRO",
 		name = "Croatie",
+		motif = "Ripples",
+		motifName = "Vagues adriatiques",
+		layout = "full",
+		legendColor = { 14, 18, 66 },
 		flag = {
 			base = { kind = "H", colors = { { 255, 0, 0 }, { 255, 255, 255 }, { 23, 23, 150 } } },
 			extras = {
@@ -217,6 +264,10 @@ NationData.Nations = {
 	{
 		id = "MAR",
 		name = "Maroc",
+		motif = "Zellige",
+		motifName = "Zellige",
+		layout = "full",
+		legendColor = { 4, 46, 30 },
 		flag = {
 			base = { kind = "Solid", color = { 193, 39, 45 } },
 			extras = { { shape = "star", color = { 0, 98, 51 }, x = 0.5, y = 0.5, r = 0.24 } },
@@ -233,6 +284,10 @@ NationData.Nations = {
 	{
 		id = "SEN",
 		name = "Sénégal",
+		motif = "Dunes",
+		motifName = "Dunes",
+		layout = "fade",
+		legendColor = { 6, 50, 34 },
 		flag = {
 			base = { kind = "V", colors = { { 0, 133, 63 }, { 253, 239, 66 }, { 227, 27, 35 } } },
 			extras = { { shape = "star", color = { 0, 133, 63 }, x = 0.5, y = 0.5, r = 0.15 } },
@@ -249,6 +304,10 @@ NationData.Nations = {
 	{
 		id = "ALG",
 		name = "Algérie",
+		motif = "Berber",
+		motifName = "Losanges berbères",
+		layout = "band",
+		legendColor = { 4, 40, 28 },
 		flag = {
 			base = { kind = "V", colors = { { 0, 98, 51 }, { 255, 255, 255 } } },
 			extras = {
@@ -268,6 +327,10 @@ NationData.Nations = {
 	{
 		id = "TUN",
 		name = "Tunisie",
+		motif = "Kilim",
+		motifName = "Kilim",
+		layout = "band",
+		legendColor = { 62, 6, 14 },
 		flag = {
 			base = { kind = "Solid", color = { 231, 0, 19 } },
 			extras = {
@@ -282,6 +345,10 @@ NationData.Nations = {
 	{
 		id = "CIV",
 		name = "Côte d'Ivoire",
+		motif = "Rings",
+		motifName = "Cercles de tissu",
+		layout = "full",
+		legendColor = { 58, 26, 4 },
 		flag = { base = { kind = "V", colors = { { 247, 127, 0 }, { 255, 255, 255 }, { 0, 158, 96 } } } },
 		home = {
 			shirt = { 247, 127, 0 },
@@ -295,6 +362,10 @@ NationData.Nations = {
 	{
 		id = "CMR",
 		name = "Cameroun",
+		motif = "Claws",
+		motifName = "Griffes",
+		layout = "full",
+		legendColor = { 4, 42, 32 },
 		flag = {
 			base = { kind = "V", colors = { { 0, 122, 94 }, { 206, 17, 38 }, { 252, 209, 22 } } },
 			extras = { { shape = "star", color = { 252, 209, 22 }, x = 0.5, y = 0.5, r = 0.14 } },
@@ -317,11 +388,15 @@ NationData.Nations = {
 	{
 		id = "NGA",
 		name = "Nigeria",
+		motif = "Weave",
+		motifName = "Tressage",
+		layout = "full",
+		legendColor = { 4, 48, 30 },
 		flag = { base = { kind = "V", colors = { { 0, 135, 81 }, { 255, 255, 255 }, { 0, 135, 81 } } } },
 		home = {
 			shirt = { 0, 150, 85 },
 			trim = WHITE,
-			pattern = "Chevron",
+			pattern = "Plain",
 			accent = { 140, 220, 120 },
 			shorts = { 0, 150, 85 },
 			socks = { 0, 150, 85 },
@@ -331,6 +406,10 @@ NationData.Nations = {
 	{
 		id = "GHA",
 		name = "Ghana",
+		motif = "Kente",
+		motifName = "Kente",
+		layout = "band",
+		legendColor = { 20, 18, 14 },
 		flag = {
 			base = { kind = "H", colors = { { 206, 17, 38 }, { 252, 209, 22 }, { 0, 107, 63 } } },
 			extras = { { shape = "star", color = BLACK, x = 0.5, y = 0.5, r = 0.15 } },
@@ -347,6 +426,10 @@ NationData.Nations = {
 	{
 		id = "EGY",
 		name = "Égypte",
+		motif = "Pyramids",
+		motifName = "Pyramides",
+		layout = "fade",
+		legendColor = { 30, 22, 10 },
 		flag = {
 			base = { kind = "H", colors = { { 206, 17, 38 }, { 255, 255, 255 }, BLACK } },
 			extras = { { shape = "circle", color = { 192, 147, 0 }, x = 0.5, y = 0.5, r = 0.1 } },
@@ -357,6 +440,10 @@ NationData.Nations = {
 	{
 		id = "MEX",
 		name = "Mexique",
+		motif = "Fret",
+		motifName = "Frises à degrés",
+		layout = "band",
+		legendColor = { 6, 44, 32 },
 		flag = {
 			base = { kind = "V", colors = { { 0, 104, 71 }, { 255, 255, 255 }, { 206, 17, 38 } } },
 			extras = { { shape = "circle", color = { 140, 90, 40 }, x = 0.5, y = 0.5, r = 0.12 } },
@@ -371,7 +458,7 @@ NationData.Nations = {
 		away = {
 			shirt = BLACK,
 			trim = { 0, 150, 90 },
-			pattern = "Pinstripes",
+			pattern = "Plain",
 			accent = { 0, 110, 70 },
 			shorts = BLACK,
 			socks = BLACK,
@@ -380,6 +467,10 @@ NationData.Nations = {
 	{
 		id = "USA",
 		name = "États-Unis",
+		motif = "Stars",
+		motifName = "Pluie d'étoiles",
+		layout = "fade",
+		legendColor = { 10, 16, 46 },
 		flag = {
 			base = {
 				kind = "H",
@@ -408,7 +499,7 @@ NationData.Nations = {
 		away = {
 			shirt = NAVY,
 			trim = { 178, 34, 52 },
-			pattern = "Hoops",
+			pattern = "Plain",
 			accent = { 40, 54, 110 },
 			shorts = NAVY,
 			socks = NAVY,
@@ -417,6 +508,10 @@ NationData.Nations = {
 	{
 		id = "JPN",
 		name = "Japon",
+		motif = "Seigaiha",
+		motifName = "Vagues seigaiha",
+		layout = "fade",
+		legendColor = { 10, 14, 44 },
 		flag = {
 			base = { kind = "Solid", color = { 255, 255, 255 } },
 			extras = { { shape = "circle", color = { 188, 0, 45 }, x = 0.5, y = 0.5, r = 0.3 } },
@@ -433,6 +528,10 @@ NationData.Nations = {
 	{
 		id = "URU",
 		name = "Uruguay",
+		motif = "Horizon",
+		motifName = "Soleil levant",
+		layout = "fade",
+		legendColor = { 12, 34, 56 },
 		flag = {
 			base = {
 				kind = "H",
@@ -459,6 +558,10 @@ NationData.Nations = {
 	{
 		id = "COL",
 		name = "Colombie",
+		motif = "Mochila",
+		motifName = "Tissage mochila",
+		layout = "band",
+		legendColor = { 10, 20, 58 },
 		flag = {
 			base = { kind = "H", colors = { { 252, 209, 22 }, { 0, 56, 147 }, { 206, 17, 38 } }, weights = { 2, 1, 1 } },
 		},
@@ -480,6 +583,10 @@ NationData.Nations = {
 	{
 		id = "SUI",
 		name = "Suisse",
+		motif = "Mountains",
+		motifName = "Sommets",
+		layout = "fade",
+		legendColor = { 46, 8, 12 },
 		flag = { base = { kind = "Cross", bg = { 218, 41, 28 }, cross = { 255, 255, 255 }, short = true } },
 		home = { shirt = { 210, 20, 30 }, trim = WHITE, pattern = "Plain", shorts = WHITE, socks = { 210, 20, 30 } },
 		away = { shirt = WHITE, trim = { 210, 20, 30 }, pattern = "Plain", shorts = WHITE, socks = WHITE },
@@ -487,6 +594,10 @@ NationData.Nations = {
 	{
 		id = "SWE",
 		name = "Suède",
+		motif = "Aurora",
+		motifName = "Aurore boréale",
+		layout = "full",
+		legendColor = { 6, 24, 52 },
 		flag = { base = { kind = "Nordic", bg = { 0, 106, 167 }, cross = { 254, 204, 0 } } },
 		home = {
 			shirt = { 254, 204, 0 },
@@ -506,6 +617,10 @@ NationData.Nations = {
 	{
 		id = "DEN",
 		name = "Danemark",
+		motif = "Knit",
+		motifName = "Maille nordique",
+		layout = "band",
+		legendColor = { 52, 8, 18 },
 		flag = { base = { kind = "Nordic", bg = { 200, 16, 46 }, cross = { 255, 255, 255 } } },
 		home = { shirt = { 200, 16, 46 }, trim = WHITE, pattern = "Plain", shorts = WHITE, socks = { 200, 16, 46 } },
 		away = { shirt = WHITE, trim = { 200, 16, 46 }, pattern = "Plain", shorts = { 200, 16, 46 }, socks = WHITE },
@@ -513,6 +628,10 @@ NationData.Nations = {
 	{
 		id = "POL",
 		name = "Pologne",
+		motif = "Feathers",
+		motifName = "Plumes",
+		layout = "sides",
+		legendColor = { 56, 8, 20 },
 		flag = { base = { kind = "H", colors = { { 255, 255, 255 }, { 220, 20, 60 } } } },
 		home = { shirt = WHITE, trim = { 220, 20, 60 }, pattern = "Plain", shorts = { 220, 20, 60 }, socks = WHITE },
 		away = {
@@ -526,6 +645,10 @@ NationData.Nations = {
 	{
 		id = "TUR",
 		name = "Turquie",
+		motif = "Carpet",
+		motifName = "Tapis",
+		layout = "full",
+		legendColor = { 60, 6, 12 },
 		flag = {
 			base = { kind = "Solid", color = { 227, 10, 23 } },
 			extras = {
@@ -545,6 +668,10 @@ NationData.Nations = {
 	{
 		id = "UKR",
 		name = "Ukraine",
+		motif = "Stitch",
+		motifName = "Broderie au point de croix",
+		layout = "band",
+		legendColor = { 8, 22, 58 },
 		flag = { base = { kind = "H", colors = { { 0, 87, 183 }, { 255, 215, 0 } } } },
 		home = {
 			shirt = { 255, 215, 0 },
@@ -564,109 +691,150 @@ NationData.Nations = {
 	{
 		id = "IRL",
 		name = "Irlande",
+		motif = "Knots",
+		motifName = "Entrelacs",
+		layout = "sides",
+		legendColor = { 4, 42, 24 },
 		flag = { base = { kind = "V", colors = { { 22, 155, 98 }, { 255, 255, 255 }, { 255, 136, 62 } } } },
 		home = { shirt = { 0, 140, 75 }, trim = WHITE, pattern = "Plain", shorts = WHITE, socks = { 0, 140, 75 } },
 		away = { shirt = WHITE, trim = { 255, 136, 62 }, pattern = "Plain", shorts = { 0, 140, 75 }, socks = WHITE },
 	},
 }
 
--- Clubs INVENTÉS (noms et couleurs originaux), maillots portés en dehors des matchs nationaux
--- (menu, lobby, Entraînement, Free Play). Achetables en crédits dans la BOUTIQUE.
+local GOLD = { 236, 190, 82 }
+NationData.LegendPrice = 1500 -- crédits
+for _, nation in NationData.Nations do
+	nation.legend = {
+		shirt = nation.legendColor,
+		trim = GOLD,
+		pattern = "Plain",
+		shorts = nation.legendColor,
+		socks = GOLD,
+	}
+end
+
+-- Collections : tenues-concepts illustrées de la tête aux pieds, vendues pour leur STYLE.
+-- art = illustration (tools/make_kit_preview.py) ; kit = couleurs de secours si l'image n'est pas importée.
+-- effect = effet signature PRÉVU (cosmétique, pas encore programmé dans le jeu).
 NationData.Clubs = {
 	{
 		id = "PHX",
-		name = "Racing Phénix",
-		price = 600,
+		name = "Phénix",
+		art = "Flames",
+		rarity = "Légendaire",
+		price = 2500,
+		effect = "Buts en gerbe de flammes",
 		kit = {
-			shirt = { 200, 20, 30 },
-			trim = BLACK,
-			pattern = "Stripes",
-			accent = BLACK,
-			shorts = BLACK,
-			socks = BLACK,
+			shirt = { 200, 30, 20 },
+			trim = { 255, 190, 50 },
+			pattern = "Plain",
+			shorts = { 40, 8, 12 },
+			socks = { 255, 120, 30 },
 		},
 	},
 	{
 		id = "CRS",
-		name = "Sporting Corsaires",
-		price = 600,
-		kit = { shirt = WHITE, trim = NAVY, pattern = "Hoops", accent = { 30, 60, 140 }, shorts = NAVY, socks = WHITE },
+		name = "Corsaires",
+		art = "Sea",
+		rarity = "Épique",
+		price = 1500,
+		effect = "Vague au coup de sifflet",
+		kit = {
+			shirt = { 12, 50, 84 },
+			trim = { 120, 230, 220 },
+			pattern = "Plain",
+			shorts = { 8, 26, 50 },
+			socks = { 120, 230, 220 },
+		},
 	},
 	{
 		id = "LUM",
-		name = "Atlético Lumière",
-		price = 700,
+		name = "Vitrail",
+		art = "Glass",
+		rarity = "Légendaire",
+		price = 2500,
+		effect = "Éclats de verre colorés au but",
 		kit = {
-			shirt = WHITE,
-			trim = { 220, 30, 40 },
-			pattern = "Stripes",
-			accent = { 220, 30, 40 },
-			shorts = NAVY,
-			socks = { 220, 30, 40 },
+			shirt = { 60, 40, 140 },
+			trim = { 255, 205, 80 },
+			pattern = "Plain",
+			shorts = { 24, 18, 50 },
+			socks = { 255, 205, 80 },
 		},
 	},
 	{
 		id = "TMP",
-		name = "Olympique Tempête",
-		price = 700,
+		name = "Tempête",
+		art = "Storm",
+		rarity = "Épique",
+		price = 1500,
+		effect = "Éclair sur les frappes puissantes",
 		kit = {
-			shirt = { 110, 180, 235 },
-			trim = WHITE,
-			pattern = "Sash",
-			accent = WHITE,
-			shorts = WHITE,
-			socks = { 110, 180, 235 },
+			shirt = { 36, 40, 78 },
+			trim = { 150, 225, 255 },
+			pattern = "Plain",
+			shorts = { 18, 20, 44 },
+			socks = { 150, 225, 255 },
 		},
 	},
 	{
 		id = "LIO",
-		name = "Royal Lions",
-		price = 800,
+		name = "Lion Royal",
+		art = "Lion",
+		rarity = "Légendaire",
+		price = 2500,
+		effect = "Rugissement après un but",
 		kit = {
-			shirt = { 90, 40, 140 },
-			trim = { 240, 190, 50 },
+			shirt = { 70, 20, 110 },
+			trim = { 255, 200, 70 },
 			pattern = "Plain",
-			shorts = { 90, 40, 140 },
-			socks = { 240, 190, 50 },
+			shorts = { 40, 10, 66 },
+			socks = { 255, 200, 70 },
 		},
 	},
 	{
 		id = "NEO",
-		name = "FC Néon",
-		price = 900,
+		name = "Néon 88",
+		art = "Synth",
+		rarity = "Épique",
+		price = 1500,
+		effect = "Traînée néon pendant le sprint",
 		kit = {
-			shirt = BLACK,
-			trim = { 170, 255, 60 },
-			pattern = "Chevron",
-			accent = { 170, 255, 60 },
-			shorts = BLACK,
-			socks = { 170, 255, 60 },
+			shirt = { 40, 10, 80 },
+			trim = { 255, 60, 190 },
+			pattern = "Plain",
+			shorts = { 14, 6, 36 },
+			socks = { 60, 240, 255 },
 		},
 	},
 	{
 		id = "CMT",
-		name = "Inter Comètes",
-		price = 800,
+		name = "Galaxie",
+		art = "Galaxy",
+		rarity = "Légendaire",
+		price = 2500,
+		effect = "Poussière d'étoiles en course",
 		kit = {
-			shirt = BLACK,
-			trim = WHITE,
-			pattern = "Stripes",
-			accent = { 20, 80, 190 },
-			shorts = BLACK,
-			socks = BLACK,
+			shirt = { 26, 14, 70 },
+			trim = { 190, 130, 255 },
+			pattern = "Plain",
+			shorts = { 12, 8, 34 },
+			socks = { 120, 200, 255 },
 		},
 	},
 	{
 		id = "DYN",
-		name = "Dynamo Nord",
-		price = 600,
+		name = "Glacier",
+		art = "Ice",
+		rarity = "Épique",
+		price = 1500,
+		effect = "Givre sur les tacles glissés",
 		kit = {
-			shirt = { 120, 190, 240 },
-			trim = NAVY,
-			pattern = "Halves",
-			accent = WHITE,
-			shorts = WHITE,
-			socks = { 120, 190, 240 },
+			shirt = { 130, 205, 240 },
+			trim = { 240, 252, 255 },
+			pattern = "Plain",
+			shorts = { 30, 90, 150 },
+			socks = { 240, 252, 255 },
 		},
 	},
 }
