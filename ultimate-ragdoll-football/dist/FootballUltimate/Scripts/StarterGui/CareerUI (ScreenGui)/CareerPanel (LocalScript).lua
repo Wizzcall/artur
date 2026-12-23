@@ -376,6 +376,7 @@ local function showFixture(career)
 			BackgroundColor3 = info[4],
 			TextColor3 = index == 2 and C.Dark or C.White,
 			Text = info[2],
+			TextSize = 13,
 		}, "Play", info[1])
 		UIKit.text({
 			Position = UDim2.new((index - 1) / 3, index == 1 and 14 or 7, 0, 154),
