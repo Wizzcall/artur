@@ -35,6 +35,8 @@ local stateFolder
 local score = { Home = 0, Away = 0 }
 local timeLeft = 0
 
+local beginCallbacks, endCallbacks, abortCallbacks = {}, {}, {}
+
 -- Positions de coup d'envoi : X = fraction de la demi-longueur vers son propre but,
 -- Y = fraction de la demi-largeur. Le premier slot est le tireur du coup d'envoi.
 local KICKOFF_SLOTS = {
@@ -185,8 +187,8 @@ local function applyMode(mode)
 	if fixed then
 		deps.TeamManager.setFixedTeams(fixed)
 	else
-		deps.TeamManager.setSolo(mode.id == "Training")
-		if mode.id ~= "Training" then
+		deps.TeamManager.setSolo(mode.solo == true)
+		if not mode.solo then
 			deps.TeamManager.shuffle()
 		end
 	end
@@ -254,7 +256,8 @@ local function waitForPlayers()
 		local ready
 		if expected > 0 then
 			local waited = os.clock() - waitStart
-			local bothTeams = teamCount("Home") >= 1 and (teamCount("Away") >= 1 or currentMode().id == "Training")
+			local bothTeams = teamCount("Home") >= 1
+				and (teamCount("Away") >= 1 or currentMode().solo or currentMode().bots)
 			ready = count >= expected or (waited > Config.Matchmaking.PlayersExpectedTimeout and bothTeams)
 			if not ready and waited > Config.Matchmaking.PlayersExpectedTimeout * 2 then
 				return "Cancel"
@@ -377,7 +380,7 @@ local function playUntilStoppage(stateName)
 	return "Time"
 end
 
-local function handleGoal(zone)
+local function handleGoal(zone, pause)
 	local scoringTeam = zone.ScoringTeam
 	score[scoringTeam] += 1
 	setAttr("ScoreHome", score.Home)
@@ -426,7 +429,7 @@ local function handleGoal(zone)
 		scoreAway = score.Away,
 	})
 
-	task.wait(Config.Match.GoalCelebration)
+	task.wait(pause or Config.Match.GoalCelebration)
 end
 
 local function penaltyContext()
@@ -456,13 +459,18 @@ local function fullTime(mode, winner, extra)
 		modeName = mode.name,
 	})
 	-- Notes, XP, victoires/défaites → profils ; puis cote des modes classés
-	deps.PlayerStats.endMatch(score.Home, score.Away, winner, {
+	local reports = deps.PlayerStats.endMatch(score.Home, score.Away, winner, {
 		modeId = mode.id,
 		countCounters = mode.countsStats,
 		xpMultiplier = mode.xpMultiplier,
 	})
 	deps.RankingManager.endMatch(winner)
 	deps.RefereeManager.endMatch(true)
+	for _, callback in endCallbacks do
+		local info =
+			{ score = table.clone(score), winner = winner, reports = reports, note = extra and extra.note or nil }
+		task.spawn(callback, mode, info)
+	end
 
 	task.wait(Config.Match.FullTimeDuration)
 	deps.TeamManager.shuffle()
@@ -490,6 +498,9 @@ end
 
 -- Interruption (changement de mode, plus aucun joueur) : rien n'est compté comme match joué
 local function abortCurrentMatch(reason)
+	for _, callback in abortCallbacks do
+		task.spawn(callback, currentMode(), { score = table.clone(score) })
+	end
 	deps.PlayerStats.abortMatch()
 	deps.RankingManager.cancelMatch()
 	deps.RefereeManager.endMatch(false)
@@ -676,9 +687,26 @@ local function playPeriod(stateName, kickingTeam, goldenGoal)
 	return "Time"
 end
 
+local function prepareMatch(mode)
+	-- Réglages particuliers (carrière, clubs) ; sinon retour aux valeurs normales
+	deps.NationManager.setOverride(nil)
+	deps.BotManager.setSkill(0.45, 0.45)
+	local setup = {}
+	for _, callback in beginCallbacks do
+		for key, value in callback(mode) or {} do
+			setup[key] = value
+		end
+	end
+	resetScore(setup.duration or mode.duration or 0)
+	score.Home, score.Away = setup.scoreHome or 0, setup.scoreAway or 0
+	setAttr("ScoreHome", score.Home)
+	setAttr("ScoreAway", score.Away)
+	return setup
+end
+
 -- Renvoie "Finished" | "Switch" | "Aborted"
 local function runStandard(mode)
-	resetScore(mode.duration)
+	prepareMatch(mode)
 	deps.NationManager.beginMatch(mode)
 	notify("MatchStart", { modeId = mode.id, name = mode.name })
 	deps.PlayerStats.beginMatch()
@@ -730,7 +758,7 @@ local function runStandard(mode)
 end
 
 local function runPenaltyMode(mode)
-	resetScore(0)
+	prepareMatch(mode)
 	deps.NationManager.beginMatch(mode)
 	notify("MatchStart", { modeId = mode.id, name = mode.name })
 	deps.PlayerStats.beginMatch()
@@ -747,6 +775,42 @@ local function runPenaltyMode(mode)
 	setAttr("ScoreHome", score.Home)
 	setAttr("ScoreAway", score.Away)
 	fullTime(mode, winner, { penalties = result })
+	return "Finished"
+end
+
+-- Carrière : suite d'actions décisives
+local function runMoments(mode)
+	local setup = prepareMatch(mode)
+	if not setup.moments then
+		return "Aborted"
+	end
+	deps.NationManager.beginMatch(mode)
+	notify("MatchStart", { modeId = mode.id, name = mode.name })
+	deps.PlayerStats.beginMatch()
+	deps.RefereeManager.beginMatch()
+	deps.BotManager.beginMatch()
+	deps.GoalkeeperManager.clearHold()
+	deps.GoalkeeperManager.ensureKeepers(mode)
+
+	local context = penaltyContext()
+	context.goal = handleGoal
+	context.isPlaying = function()
+		return stateFolder:GetAttribute("State") == "Playing"
+	end
+	context.addScore = function(teamKey)
+		score[teamKey] += 1
+		setAttr("ScoreHome", score.Home)
+		setAttr("ScoreAway", score.Away)
+	end
+	local result = deps.MomentRules.run(context, setup.moments)
+	if not result then
+		local reason = switchRequested() and "Switch" or "Abort"
+		abortCurrentMatch(reason)
+		return reason == "Switch" and "Switch" or "Aborted"
+	end
+	local winner = winnerFromScore()
+	local note = deps.MomentRules.finalNote(result.note, winner)
+	fullTime(mode, winner, { note = note })
 	return "Finished"
 end
 
@@ -812,6 +876,8 @@ local function runForever()
 			local result
 			if mode.ruleset == "Penalty" then
 				result = runPenaltyMode(mode)
+			elseif mode.ruleset == "Moments" then
+				result = runMoments(mode)
 			elseif mode.ruleset == "Free" then
 				result = runFreeSession(mode)
 			else
@@ -880,7 +946,7 @@ function MatchManager.init(dependencies)
 	local fixed = deps.ModeManager.getFixedTeams()
 	if fixed then
 		deps.TeamManager.setFixedTeams(fixed)
-	elseif mode.id == "Training" then
+	elseif mode.solo then
 		deps.TeamManager.setSolo(true)
 	end
 
@@ -919,6 +985,21 @@ function MatchManager.init(dependencies)
 	end)
 
 	task.spawn(runForever)
+end
+
+-- callback(mode) avant chaque match : peut renvoyer { duration, scoreHome, scoreAway, moments } et attendre
+function MatchManager.onMatchBegin(callback)
+	table.insert(beginCallbacks, callback)
+end
+
+-- callback(mode, { score, winner, reports, note }) à la fin normale d'un match
+function MatchManager.onMatchEnd(callback)
+	table.insert(endCallbacks, callback)
+end
+
+-- callback(mode, { score }) quand un match est interrompu
+function MatchManager.onMatchAbort(callback)
+	table.insert(abortCallbacks, callback)
 end
 
 -- Pour les modules qui ont besoin du terrain courant

@@ -33,6 +33,7 @@ local NAMES = {
 	"CompleteTutorial", -- client → serveur : (skipped: boolean)
 	"RequestRole", -- client → serveur : ("Goalkeeper" | "Field")
 	"BecomeReferee", -- client → serveur : () devenir l'arbitre (mode Arbitre, place libre)
+	"CareerAction", -- client → serveur : (action: string, identifiant?, identifiant?) — CareerManager
 	"RefereeCall", -- client → serveur : (foulType, offenderUserId, card, suggestionId?) — arbitre uniquement
 }
 

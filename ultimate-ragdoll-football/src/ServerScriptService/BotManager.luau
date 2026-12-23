@@ -105,6 +105,8 @@ local function rootOf(player)
 	return character and character:FindFirstChild("HumanoidRootPart")
 end
 
+local serveBall -- définie avec les gestes
+
 ---------------------------------------------------------------- Effectif
 
 local function spawnBot(teamKey)
@@ -221,6 +223,23 @@ function BotManager.balance()
 	end
 end
 
+-- Mise en scène (actions décisives) : ce joueur garde le ballon un instant avant de décider
+function BotManager.hold(bot, seconds)
+	bot.nextDecision = os.clock() + seconds
+	bot.dribble = nil
+end
+
+-- Ce joueur sert `target`, au sol ou en cloche
+function BotManager.serve(bot, target, high)
+	local root, targetRoot =
+		bot.body and bot.body.root, target.Character and target.Character:FindFirstChild("HumanoidRootPart")
+	if not root or not targetRoot then
+		return false
+	end
+	local lead = targetRoot.Position + Vector3.new(4, 0, 0) * Config.Teams[bot.TeamKey].AttackDirection
+	return serveBall(bot, root, lead, high)
+end
+
 -- Niveau de chaque camp (0 = débutant, 1 = très fort)
 function BotManager.setSkill(home, away)
 	skill.Home, skill.Away = math.clamp(home, 0, 1), math.clamp(away, 0, 1)
@@ -331,6 +350,10 @@ local function pass(bot, root, mate)
 	end
 	local lead = mateRoot.Position + flat(mateRoot.AssemblyLinearVelocity) * 0.3
 	return deps.BallManager.kick(bot, "Pass", 0.5, aimAt(root.Position, lead, 0), 0)
+end
+
+function serveBall(bot, root, target, high)
+	return deps.BallManager.kick(bot, "Pass", 0.6, aimAt(root.Position, target, high and 0.7 or 0), 0)
 end
 
 ---------------------------------------------------------------- Comportements

@@ -43,6 +43,8 @@ local SkillManager = require(server.SkillManager)
 local EnergyManager = require(server.EnergyManager)
 local RefereeBody = require(server.RefereeBody)
 local BotManager = require(server.BotManager)
+local MomentRules = require(server.MomentRules)
+local CareerManager = require(server.CareerManager)
 
 -- Groupes de collision (l'arbitre traverse joueurs et ballon) : avant le ballon et les personnages
 RefereeManager.setupCollisionGroups()
@@ -125,6 +127,7 @@ MatchManager.init({
 	RefereeManager = RefereeManager,
 	GoalkeeperManager = GoalkeeperManager,
 	BotManager = BotManager,
+	MomentRules = MomentRules,
 	Field = field,
 })
 
@@ -218,6 +221,30 @@ BotManager.init({
 	ActionManager = ActionManager,
 	PenaltyRules = PenaltyRules,
 	ModeManager = ModeManager,
+})
+
+MomentRules.init({
+	BallManager = BallManager,
+	MovementManager = MovementManager,
+	RagdollManager = RagdollManager,
+	TeamManager = TeamManager,
+	GoalkeeperManager = GoalkeeperManager,
+	BotManager = BotManager,
+	RefereeManager = RefereeManager,
+	PlayerStats = PlayerStats,
+})
+CareerManager.init({
+	Remotes = Remotes,
+	Security = SecurityManager,
+	DataManager = DataManager,
+	ModeManager = ModeManager,
+	MatchmakingManager = MatchmakingManager,
+	MenuManager = MenuManager,
+	MatchManager = MatchManager,
+	NationManager = NationManager,
+	BotManager = BotManager,
+	TeamManager = TeamManager,
+	PlayerAttributes = PlayerAttributes,
 })
 
 -- 5. Le stade est prêt : apparition des joueurs (menu principal, ou terrain sur un serveur de match)

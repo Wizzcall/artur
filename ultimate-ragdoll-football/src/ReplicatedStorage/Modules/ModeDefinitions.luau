@@ -155,7 +155,46 @@ ModeDefinitions.Modes = {
 		countsStats = false, -- résultat + XP, mais pas de buts/arrêts de carrière
 		xpMultiplier = 0.5,
 	},
+	CareerMatch = {
+		name = "Carrière : match entier",
+		short = "CARRIÈRE",
+		description = "Le match de ton calendrier, du coup d'envoi au coup de sifflet final.",
+		ruleset = "Standard",
+		queue = "Career",
+		career = true,
+		solo = true, -- un seul vrai joueur, côté Home ; l'ordinateur tient les autres places
+		teamSize = 5,
+		minPlayers = 1,
+		bots = true,
+		duration = 240,
+		field = "Large",
+		stadiums = { "Classic", "Pro", "Urban", "Night", "International" },
+		fouls = "Auto",
+		offside = true,
+		countsStats = false, -- la carrière a ses propres statistiques
+		xpMultiplier = 0.6,
+	},
+	CareerMoments = {
+		name = "Carrière : actions décisives",
+		short = "CARRIÈRE",
+		description = "Seulement les moments qui comptent : occasions, coups francs, duels.",
+		ruleset = "Moments",
+		queue = "Career",
+		career = true,
+		solo = true,
+		teamSize = 5,
+		minPlayers = 1,
+		bots = true,
+		duration = 0,
+		field = "Large",
+		stadiums = { "Classic", "Pro", "Urban", "Night", "International" },
+		fouls = "Auto",
+		offside = false,
+		countsStats = false,
+		xpMultiplier = 0.5,
+	},
 	Training = {
+		solo = true,
 		name = "Entraînement",
 		short = "TRAINING",
 		description = "Seul sur le terrain. Touche ACTION pour récupérer le ballon. Aucune statistique.",
@@ -220,6 +259,8 @@ ModeDefinitions.Order = {
 	"Referee",
 	"Training",
 	"FreePlay",
+	"CareerMatch",
+	"CareerMoments",
 }
 
 for id, mode in ModeDefinitions.Modes do

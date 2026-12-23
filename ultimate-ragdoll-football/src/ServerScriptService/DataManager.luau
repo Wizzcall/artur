@@ -105,6 +105,8 @@ local TEMPLATE = {
 	Settings = CustomizationDefinitions.DefaultSettings,
 	Energy = Config.Energy.Free, -- boissons énergétiques en réserve
 	PurchaseLog = {}, -- identifiants des achats Robux déjà crédités (anti double crédit)
+	Career = false, -- carrière pro en cours (CareerDefinitions.create)
+	CareerHistory = {},
 	TutorialDone = false,
 	FirstJoin = 0,
 	LastJoin = 0,
@@ -179,6 +181,8 @@ local function buildSnapshot(profile)
 		Equipped = table.clone(d.Equipped),
 		Appearance = deepCopy(d.Appearance),
 		Settings = table.clone(d.Settings),
+		Career = deepCopy(d.Career),
+		CareerHistory = deepCopy(d.CareerHistory),
 		TutorialDone = d.TutorialDone,
 	}
 end

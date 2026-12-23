@@ -219,18 +219,24 @@ local function onQueueJoin(player, modeId, option)
 		end
 		return sendStatus(player, "Info", modeId, "Tu es déjà sur un serveur Match rapide")
 	elseif mode.queue == "Solo" then
-		sendStatus(player, "Found", modeId, "Préparation du terrain d'entraînement...")
-		local accessCode = reserveServer({ mode = modeId, teams = { Home = { player.UserId }, Away = {} } })
-		if accessCode then
-			teleport({ player }, accessCode, modeId)
-		else
-			sendStatus(player, "Error", modeId, "Impossible de créer le terrain, réessaie.")
-		end
+		MatchmakingManager.launchSolo(player, modeId)
 	elseif mode.queue == "Open" then
 		joinFreePlay(player, mode)
 	else
 		joinGlobalQueue(player, mode, option == "Referee" and mode.referee == true)
 	end
+end
+
+-- Serveur réservé pour un seul joueur (entraînement, carrière). Renvoie true si le départ est lancé.
+function MatchmakingManager.launchSolo(player, modeId)
+	leaveQueue(player, true)
+	sendStatus(player, "Found", modeId, "Préparation du terrain...")
+	local accessCode = reserveServer({ mode = modeId, teams = { Home = { player.UserId }, Away = {} } })
+	if accessCode and teleport({ player }, accessCode, modeId) then
+		return true
+	end
+	sendStatus(player, "Error", modeId, "Impossible de créer le terrain, réessaie.")
+	return false
 end
 
 ---------------------------------------------------------------- Formation des matchs (matchmaker)

@@ -20,8 +20,10 @@ function TeamIdentity.get(teamKey)
 	end
 	local state = ReplicatedStorage:FindFirstChild("MatchState")
 	local nation = NationData.ById[state and state:GetAttribute(teamKey .. "Nation") or ""]
+	-- Club de pros créé par des joueurs : son nom remplace celui du modèle de maillot
+	local custom = state and state:GetAttribute(teamKey .. "Name")
 	return {
-		Name = nation and string.upper(nation.name) or team.Name,
+		Name = custom and string.upper(custom) or nation and string.upper(nation.name) or team.Name,
 		Color = team.Color,
 		AttackDirection = team.AttackDirection,
 		NationId = nation and nation.id or nil,

@@ -897,6 +897,69 @@ NationData.Cities = {
 	},
 }
 
+-- Équipes de la carrière et modèles de maillots des clubs de pros : { id, nom, maillot, couleur 2, motif }
+-- Petites villes inventées (Division 3) et grandes villes (Division 2). Mêmes règles : ni écusson, ni sponsor.
+local function team(row)
+	local id, name, shirt, trim, pattern = row[1], row[2], row[3], row[4], row[5]
+	local light = shirt[1] + shirt[2] + shirt[3] > 520
+	local dark = trim[1] + trim[2] + trim[3] > 520 and { 26, 30, 44 } or trim
+	local number = light and dark or { 255, 255, 255 }
+	return {
+		id = id,
+		name = name,
+		city = true,
+		flag = { base = { kind = "V", colors = { shirt, trim } } },
+		home = {
+			shirt = shirt,
+			trim = trim,
+			pattern = pattern,
+			accent = pattern ~= "Plain" and trim or nil,
+			number = number,
+			shorts = shirt,
+			socks = shirt,
+		},
+		away = {
+			shirt = light and { 30, 34, 48 } or { 244, 244, 242 },
+			trim = shirt,
+			pattern = "Plain",
+			number = light and { 255, 255, 255 } or shirt,
+			shorts = light and { 30, 34, 48 } or { 244, 244, 242 },
+			socks = light and { 30, 34, 48 } or { 244, 244, 242 },
+		},
+	}
+end
+
+NationData.SmallTowns = {}
+for _, row in
+	{
+		{ "TVAL", "Valbourg", { 30, 110, 70 }, { 255, 220, 90 }, "Plain" },
+		{ "TPOR", "Port-Clair", { 20, 120, 170 }, { 255, 255, 255 }, "Band" },
+		{ "TROC", "Rocheval", { 120, 30, 50 }, { 245, 245, 245 }, "Plain" },
+		{ "TBRU", "Brumeville", { 90, 100, 120 }, { 235, 240, 245 }, "Stripes" },
+		{ "THAU", "Les Hautins", { 240, 130, 40 }, { 30, 30, 40 }, "Plain" },
+		{ "TCAS", "Castelmar", { 245, 205, 60 }, { 20, 60, 130 }, "Band" },
+		{ "TORV", "Orvanne", { 90, 40, 130 }, { 250, 250, 250 }, "Plain" },
+		{ "TPON", "Pont-Aubin", { 25, 25, 30 }, { 230, 60, 50 }, "Stripes" },
+	}
+do
+	table.insert(NationData.SmallTowns, team(row))
+end
+NationData.MidCities = {}
+for _, row in
+	{
+		{ "MLYO", "Lyon", { 245, 245, 243 }, { 200, 30, 45 }, "Band" },
+		{ "MLIL", "Lille", { 215, 25, 45 }, { 25, 35, 80 }, "Plain" },
+		{ "MSEV", "Séville", { 246, 246, 244 }, { 210, 30, 45 }, "Plain" },
+		{ "MTUR", "Turin", { 22, 22, 24 }, { 245, 245, 245 }, "Stripes" },
+		{ "MPRT", "Porto", { 20, 80, 165 }, { 250, 250, 250 }, "Stripes" },
+		{ "MAMS", "Amsterdam", { 246, 246, 246 }, { 205, 25, 45 }, "Band" },
+		{ "MLIS", "Lisbonne", { 205, 25, 40 }, { 250, 250, 250 }, "Plain" },
+		{ "MNAP", "Naples", { 60, 160, 220 }, { 250, 250, 250 }, "Plain" },
+	}
+do
+	table.insert(NationData.MidCities, team(row))
+end
+
 -- Collections : tenues-concepts illustrées de la tête aux pieds, vendues pour leur STYLE.
 -- art = illustration (tools/make_kit_preview.py) ; kit = couleurs de secours si l'image n'est pas importée.
 -- effect = effet signature (cosmétique, joué par StarterPlayerScripts/OutfitFX).
@@ -1039,6 +1102,11 @@ for _, nation in NationData.Nations do
 end
 for _, city in NationData.Cities do
 	NationData.ById[city.id] = city
+end
+for _, list in { NationData.SmallTowns, NationData.MidCities } do
+	for _, town in list do
+		NationData.ById[town.id] = town
+	end
 end
 NationData.ClubById = {}
 for _, club in NationData.Clubs do

@@ -105,6 +105,8 @@ for _, name in
 		"ModeDefinitions",
 		"StadiumDefinitions",
 		"FoulDefinitions",
+		"CareerDefinitions",
+		"MomentDefinitions",
 	}
 do
 	modulePaths[name] = "src/ReplicatedStorage/Modules/" .. name .. ".luau"
@@ -670,7 +672,7 @@ test("modes : politique de fautes valide, hors-jeu seulement pour les grandes é
 		if mode.offside then
 			expect(mode.teamSize >= 3, id .. " : hors-jeu avec de petites équipes")
 		end
-		if mode.ruleset ~= "Standard" then
+		if mode.ruleset == "Penalty" or mode.ruleset == "Free" then
 			eq(mode.fouls, "Off", id .. " : pas de fautes hors match chronométré")
 		end
 	end
@@ -927,6 +929,156 @@ test("ballon verrouillé : réglages cohérents", function()
 	expect(d.Lead < d.Radius and d.Radius < d.ReleaseDistance, "distances")
 	expect(d.Lead + 40 * d.LeadPerSpeed < Config.Kick.Range, "ballon toujours frappable en sprint")
 	expect(d.PassCaptureSpeed > d.CaptureSpeed, "passes contrôlables")
+end)
+
+---------------------------------------------------------------- Joueurs ordinateur, carrière
+
+local Brain = load("src/ServerScriptService/BotBrain.luau")
+test("ordinateur : tire près du but, passe sous pression, avance sinon", function()
+	local field = { halfL = 110, halfW = 70, goalWidth = 26 }
+	local shots, passes, dribbles = 0, 0, 0
+	for i = 1, 60 do
+		local roll = i / 61
+		shots += Brain.withBall({ x = 92, z = 2 }, {}, {}, field, 0.8, roll, nil).kind == "Shot" and 1 or 0
+		local mate = { { x = 30, z = 20 } }
+		passes += Brain.withBall({ x = 0, z = 0 }, mate, { { x = -3, z = -2 } }, field, 0.8, roll, nil).kind == "Pass" and 1 or 0
+		dribbles += Brain.withBall({ x = -20, z = 0 }, {}, {}, field, 0.5, roll, nil).kind == "Dribble" and 1 or 0
+	end
+	expect(shots > 30, "tirs : " .. shots)
+	expect(passes > 20, "passes : " .. passes)
+	eq(dribbles, 60, "seul dans son camp : il avance")
+end)
+test("ordinateur : attributs plus forts avec le niveau, bornés", function()
+	local weak, strong = Brain.attributes(0, false), Brain.attributes(1, false)
+	for id, value in weak do
+		expect(value >= 40 and strong[id] <= 99 and strong[id] >= value, id)
+	end
+end)
+
+local Career = load("CareerDefinitions")
+local Moments = load("MomentDefinitions")
+local Nations = load("NationData")
+test("carrière : trois divisions de huit clubs, noms et maillots présents", function()
+	local seen = {}
+	for _, division in Career.Divisions do
+		eq(#division.teams, 8, division.name)
+		for _, team in division.teams do
+			expect(not seen[team.id] and Nations.ById[team.id] == team, team.id)
+			expect(team.home and team.away and team.name, team.id .. " : tenue")
+			seen[team.id] = true
+		end
+	end
+end)
+test("carrière : calendrier complet, chacun rencontre les sept autres", function()
+	local met = {}
+	for round = 1, 7 do
+		local playing = {}
+		for _, pair in Career.roundPairs(round) do
+			for _, index in pair do
+				expect(not playing[index], "deux matchs le même jour")
+				playing[index] = true
+			end
+			local key = math.min(pair[1], pair[2]) .. "-" .. math.max(pair[1], pair[2])
+			expect(not met[key], "match en double " .. key)
+			met[key] = true
+		end
+	end
+end)
+test("carrière : départ à 17 ans dans un petit club seulement", function()
+	local c = Career.create("FRA", Nations.SmallTowns[1].id)
+	eq(c.Age, 17)
+	expect(not pcall(Career.create, "FRA", Nations.Cities[1].id), "grand club refusé au départ")
+	expect(not pcall(Career.create, "XXX", Nations.SmallTowns[1].id), "nation inconnue refusée")
+end)
+
+-- Joue des carrières entières ; strength = note moyenne visée
+local function playCareer(seed, strength)
+	local rng = RandomMock.new(seed)
+	local c = Career.create("BRA", Nations.SmallTowns[seed % 8 + 1].id)
+	local steps = 0
+	while c.Age < Career.RetireAge and steps < 1000 do
+		steps += 1
+		if c.Phase == "transfers" then
+			local offer = c.Offers[1]
+			if offer and rng:NextNumber() < 0.3 then
+				Career.negotiate(c, offer.Id, rng)
+			end
+			offer = c.Offers[1]
+			expect(Career.sign(c, offer and offer.Id or c.Team), "signature")
+		else
+			while c.Week > 0 do
+				expect(Career.doActivity(c, c.Energy < 45 and "Rest" or "Shoot", rng), "activité")
+			end
+			if c.Event then
+				expect(Career.resolveEvent(c, rng:NextInteger(1, 2)), "évènement")
+			end
+			local result = Career.simulate(c, rng)
+			result.note = math.clamp(strength + rng:NextNumber(-0.6, 0.6), 3, 10)
+			expect(Career.finishMatch(c, result, rng), "match")
+		end
+		for _, key in { "Energy", "Coach", "Dressing", "Fans" } do
+			expect(c[key] >= 0 and c[key] <= 100, key .. " " .. c[key])
+		end
+		expect(c.Shooting <= 99 and c.Pace >= 40, "attributs")
+	end
+	expect(steps < 1000, "la carrière avance")
+	return c
+end
+test("carrière : une bonne carrière monte en Division 1, une mauvaise reste en bas", function()
+	local top, low = 0, 0
+	for seed = 1, 12 do
+		top += Career.divisionOf(playCareer(seed, 7.8).Team).id == 3 and 1 or 0
+		low += Career.divisionOf(playCareer(seed, 5.4).Team).id == 1 and 1 or 0
+	end
+	expect(top >= 11, "bonnes carrières au sommet : " .. top)
+	eq(low, 12, "mauvaises carrières en bas")
+end)
+test("carrière : une seule division gagnée par saison", function()
+	for seed = 1, 8 do
+		local rng = RandomMock.new(seed)
+		local c = Career.create("ESP", Nations.SmallTowns[1].id)
+		c.Phase, c.Notes, c.Fans = "transfers", { 9.5, 9.5 }, 100
+		Career.openTransfers(c, rng)
+		expect(#c.Offers > 0, "offres")
+		for _, offer in c.Offers do
+			expect(Career.divisionOf(offer.Id).id <= 2, offer.Id)
+			expect(offer.Id ~= c.Team, "son propre club")
+		end
+	end
+end)
+test("carrière : attributs de match valides", function()
+	local c = Career.create("FRA", Nations.SmallTowns[1].id)
+	local list = Career.matchAttributes(c)
+	for id in Stats.defaultAttributes() do
+		expect(list[id] and list[id] >= 40 and list[id] <= 99, id .. " " .. tostring(list[id]))
+	end
+end)
+test("actions décisives : positions sur le terrain, tirage sans doublon", function()
+	for _, moment in Moments.List do
+		eq(#moment.mates, 3, moment.id)
+		eq(#moment.foes, 4, moment.id)
+		for _, list in { { moment.ball, moment.me }, moment.mates, moment.foes } do
+			for _, point in list do
+				expect(math.abs(point[1]) <= 108 and math.abs(point[2]) <= 68, moment.id)
+			end
+		end
+	end
+	for seed = 1, 30 do
+		local rng = RandomMock.new(seed)
+		for _, count in { Moments.Count, Moments.BenchCount } do
+			local seen, list = {}, Moments.pick(count, rng)
+			eq(#list, count, "nombre")
+			for _, moment in list do
+				expect(not seen[moment.id], "doublon")
+				seen[moment.id] = true
+			end
+			local previous = 0
+			for _, minute in Moments.minutes(count, 4, rng) do
+				expect(minute >= previous and minute <= 90, "minutes")
+				previous = minute
+			end
+		end
+	end
 end)
 
 ---------------------------------------------------------------- Bilan

@@ -1695,16 +1695,13 @@ local function makeEnvironment(side, player)
 	}
 	env.TweenInfo = {
 		new = function(time, style, direction, count, reverses, delay)
-			return setmetatable(
-				{
-					Time = time or 1,
-					EasingStyle = style,
-					EasingDirection = direction,
-					RepeatCount = count or 0,
-					DelayTime = delay or 0,
-				},
-				{ __simtype = "TweenInfo" }
-			)
+			return setmetatable({
+				Time = time or 1,
+				EasingStyle = style,
+				EasingDirection = direction,
+				RepeatCount = count or 0,
+				DelayTime = delay or 0,
+			}, { __simtype = "TweenInfo" })
 		end,
 	}
 	env.RaycastParams = {
