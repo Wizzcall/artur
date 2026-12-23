@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Edit ralenti facon "Golden Brown" : version longue 16:9 (1 min 58) + Short 9:16 (40 s).
+"""Edit ralenti facon "Golden Brown" : version longue 16:9 (1 min 58) + Short 9:16 (45 s).
 Etapes : ai (Real-ESRGAN + RIFE x2, reprise possible) puis long / short.
   python3 ronaldo_golden_brown.py ai|long|short --src DIR --ai DIR --cache DIR [--out X.mp4] [--song X.mp3 --song-start 0] [--no-music]
 DIR src : A,B (penalty, faute) C,D (trophee, pelouse) E,F (supporters, coup de sifflet), en .mp4
@@ -18,7 +18,7 @@ CH = 1200                         # hauteur des images en cache
 # source, debut, noires, options : v vitesse, x/y centre (debut, fin) ou cles, z zoom (debut, fin), g eclaircissement, t fondu d'entree (s), f flash dore
 LONG = [
     ("C", 112.2, 13, dict(x=(.60, .62), y=.35, z=(1.0, 1.10), t=0)), ("F", 65.0, 13, dict(z=(1.0, 1.08), y=.6, g=1.5)),
-    ("A", 19.6, 13, dict(z=(1.0, 1.08), y=.9)), ("B", 42.6, 6, dict(v=1, y=.8, f=1)), ("B", 9.2, 7, dict(y=.5, t=.25)),
+    ("A", 19.6, 13, dict(z=(1.0, 1.08), y=.9)), ("B", 42.6, 6, dict(v=1, y=.8, f=1)), ("B", 9.2, 7, dict(y=.66, t=.25)),
     ("A", 67.0, 6, dict(y=.8, t=.25)), ("A", 21.7, 7, dict(z=(1.45, 1.6), x=(.58, .60), y=.25, t=.25)),
     ("A", 77.4, 13, dict(z=(1.0, 1.12), x=(.5, .62), y=1, t=.5)), ("A", 80.75, 12, dict(y=1, f=1)),
     ("A", 133.3, 6, dict(y=.6, t=.2)), ("A", 143.3, 6, dict(y=.6, t=.2)), ("A", 148.0, 12, dict(y=.2, z=(1, 1.05), f=1)),
