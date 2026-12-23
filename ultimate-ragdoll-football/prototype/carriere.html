@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Carrière pro, prototype</title>
-<meta name="claude:search" content="Prototype jouable de Football Ultimate : football 7 contre 7 avec des joueurs façon Roblox, vue à la troisième ou à la première personne. Carrière (moments décisifs ou match complet, championnat, entraînement, vestiaire, mercato, sélection) et match libre entre 8 villes : Paris, Marseille, Madrid, Barcelone, Manchester, Liverpool, Milan, Munich.">
+<meta name="claude:search" content="Prototype jouable de Football Ultimate : football 7 contre 7 avec des joueurs réalistes, tirs levés et à effet selon la caméra, vue à la troisième ou à la première personne. Carrière (moments décisifs ou match complet, championnat, entraînement, vestiaire, mercato, sélection) et match libre entre 8 villes : Paris, Marseille, Madrid, Barcelone, Manchester, Liverpool, Milan, Munich.">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@500;600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--ink:#101417;--line:#ffffff26;--c:#0c1f47;--hd:"Barlow Condensed","Arial Narrow",Arial,sans-serif}
@@ -16,14 +16,17 @@ body{background:#9fc0d4;color:#f4f5f2;font:500 16px/1.45 Barlow,system-ui,sans-s
 #rate{position:absolute;right:16px;top:14px;background:#101417e6;padding:7px 12px;font:600 18px/1.1 var(--hd);text-align:right}#rate b{font-size:26px}
 #aim{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff;box-shadow:0 0 0 1.5px #0007}
 #msg{position:absolute;left:0;right:0;top:19%;text-align:center;font:700 clamp(30px,5vw,54px)/1.05 var(--hd);text-shadow:0 2px 10px #000a;padding:0 16px}
-#power{position:absolute;left:50%;top:58%;width:170px;height:9px;margin-left:-85px;background:#101417c9;padding:2px}#power i{display:block;height:100%;width:0;background:#fff}
+#shot{position:absolute;left:16px;bottom:62px;width:270px;background:#101417e0;padding:10px 44px 10px 12px;font:600 17px/1.1 var(--hd)}#shot b{display:block;font-size:22px;margin-bottom:7px}#shot small{display:block;margin-top:8px;font:500 13px/1.25 Barlow,system-ui;color:#d5dad8}
+#power{height:12px;background:#ffffff2b}.gauge{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:center;margin-top:8px}#fx{height:8px;background:#ffffff2b;position:relative}#fx i{position:absolute;top:-3px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:#ffe14d;left:50%}
+#lf{position:absolute;right:14px;top:12px;bottom:12px;width:10px;background:linear-gradient(#ffffff70,#ffffff18)}#lf i{position:absolute;left:-4px;width:18px;height:6px;margin-top:-3px;background:#ffe14d}
+#tag{position:absolute;left:0;top:0;display:flex;align-items:center;gap:7px;background:#101417d9;padding:4px 11px 4px 4px;font:700 19px/1 var(--hd);will-change:transform}#power i{display:block;height:100%;width:0;background:#fff}
 #stam{position:absolute;left:50%;bottom:18px;width:200px;margin-left:-100px;height:5px;background:#10141799}#stam i{display:block;height:100%;background:#e8eb5a}
 #keys{position:absolute;right:16px;bottom:16px;display:grid;gap:5px;justify-items:end}
-#keys button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:9px;background:#101417d9;padding:4px 5px 4px 12px;font:600 18px/1 var(--hd)}#keys button.off{opacity:.38}
+#keys button{all:unset;touch-action:none;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:9px;background:#101417d9;padding:4px 5px 4px 12px;font:600 18px/1 var(--hd)}#keys button.off{opacity:.5}#keys .sub{padding:2px 4px 2px 10px;font-size:15px;background:#10141799;cursor:default}#keys .sub kbd{font-size:14px;padding:5px 7px 4px}#keys #bShoot{font-size:22px;background:#f4f5f2;color:var(--ink)}#keys #bShoot kbd{background:var(--ink);color:#fff;box-shadow:none;font-size:18px}
 kbd{font:700 16px/1 var(--hd);min-width:30px;text-align:center;padding:7px 8px 6px;background:#f4f5f2;color:var(--ink);border-radius:4px;box-shadow:0 2px 0 #8d9390;display:inline-block}
 #moves{position:absolute;left:16px;bottom:16px;display:flex;gap:16px;font:600 17px/1 var(--hd);text-shadow:0 1px 4px #000c;align-items:center;flex-wrap:wrap;max-width:36vw}
 em{font-style:normal}#stick{position:absolute;left:16px;bottom:24px;width:132px;height:132px;border-radius:50%;background:#10141766;border:2px solid #fff8;touch-action:none;display:none}#stick i{position:absolute;left:38px;top:38px;width:52px;height:52px;border-radius:50%;background:#fffd}
-@media(pointer:coarse){#stick{display:block}#moves,#stam{display:none}#keys{grid-template-columns:repeat(2,auto);gap:8px}#keys kbd{display:none}#keys button{padding:13px 14px;border-radius:24px;font-size:17px}#keys em,#bMute{display:none!important}#keys #bShoot{background:#f4f5f2;color:var(--ink)}}
+@media(pointer:coarse){#stick{display:block}#moves,#stam{display:none}#keys{grid-template-columns:repeat(2,auto);gap:8px}#keys .sub{display:none}#keys button{padding:9px 9px 9px 13px;font-size:17px;border-radius:6px}#keys em,#bMute{display:none!important}#shot{bottom:auto;top:112px;width:230px}}
 @media(max-width:700px){#info{max-width:62vw;font-size:14px}#rate{padding:5px 9px}}
 /* Menus */
 #screen{position:fixed;inset:0;overflow:auto;padding:30px clamp(16px,4vw,56px) 40px;background:linear-gradient(90deg,#101417f5,#101417ec 46%,#10141700 74%)}
@@ -47,10 +50,10 @@ a{color:#e8eb5a}
 <div id="play" class="hide">
  <div id="score"><span><i id="ca"></i><b id="na"></b></span><span class="n" id="sa">0</span><span class="n" id="sb">0</span><span><b id="nb"></b></span><span class="t" id="clock"></span></div>
  <div id="info"></div><div id="rate">Ta note<br><b id="note">6,0</b></div>
- <div id="aim"></div><div id="msg" role="status"></div><div id="power" class="hide"><i id="pw"></i></div><div id="stam"><i id="sm"></i></div>
+ <div id="aim"></div><div id="msg" role="status"></div><div id="shot" class="hide"><b id="stype"></b><div id="power"><i id="pw"></i></div><div class="gauge"><span>Effet</span><div id="fx"><i></i></div></div><div id="lf"><i></i></div><small id="stip"></small></div><div id="tag" class="hide"><kbd id="tk">Clic</kbd><span id="tt">Tirer</span></div><div id="stam"><i id="sm"></i></div>
  <div id="moves"><span><kbd>Z</kbd> <kbd>Q</kbd> <kbd>S</kbd> <kbd>D</kbd> Courir</span><span><kbd>Souris</kbd> Regarder, viser</span></div>
  <div id="stick" aria-label="Déplacement"><i id="nub"></i></div>
- <div id="keys"><button id="bShoot"><span>Tirer<em> (maintenir)</em></span><kbd>Clic</kbd></button><button id="bPass"><span id="lPass">Passe</span><kbd>E</kbd></button><button id="bDrib"><span>Dribble</span><kbd>A</kbd></button><button id="bTack"><span>Tacle</span><kbd>F</kbd></button><button id="bRun"><span>Sprint</span><kbd>Maj</kbd></button><button id="bView"><span id="lView">Vue 3e personne</span><kbd>V</kbd></button><button id="bMute"><span id="lMute">Son activé</span><kbd>M</kbd></button></div>
+ <div id="keys"><button id="bShoot"><span>Tirer<em> (maintenir)</em></span><kbd>Clic</kbd></button><button id="bUp" class="sub"><span>Lever le ballon</span><kbd class="mo">Souris ↑</kbd></button><button id="bLow" class="sub"><span>Ras de terre</span><kbd class="mo">Souris ↓</kbd></button><button id="bFx" class="sub"><span>Effet, en chargeant</span><kbd class="mo">Souris ← →</kbd></button><button id="bPass"><span id="lPass">Passe</span><kbd>E</kbd></button><button id="bDrib"><span>Dribble</span><kbd>A</kbd></button><button id="bTack"><span>Tacle</span><kbd>F</kbd></button><button id="bRun"><span>Sprint</span><kbd>Maj</kbd></button><button id="bView"><span id="lView">Vue 3e personne</span><kbd>V</kbd></button><button id="bMute"><span id="lMute">Son activé</span><kbd>M</kbd></button></div>
 </div>
 <div id="screen"><div class="in" id="in"><h1>Chargement du stade…</h1></div></div>
 <script src="three.min.js"></script><script src="equipes.js"></script><script src="bloc.js"></script><script src="stade.js"></script><script src="moteur.js"></script><script src="carriere.js"></script>
