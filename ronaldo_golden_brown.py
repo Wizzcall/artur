@@ -13,7 +13,7 @@ import numpy as np
 FPS, SR = 30, 48000
 Q = 60 / 188                      # noire a 188 BPM ; phrases de 13 temps (3+3+3+4) puis de 12
 CRY = (78.55, 82.45)
-CH = 1440                         # hauteur des images en cache
+CH = 1200                         # hauteur des images en cache
 # source, debut, noires, options : v vitesse, x/y centre (debut, fin) ou cles, z zoom (debut, fin), g eclaircissement, t fondu d'entree (s), f flash dore
 LONG = [
     ("C", 112.2, 13, dict(x=(.60, .62), y=.35, z=(1.0, 1.10), t=0)), ("F", 65.0, 13, dict(z=(1.0, 1.08), y=.6, g=1.5)),
@@ -102,6 +102,9 @@ def build_sr(h, w, d, dn=.5):
 
 
 def ai(a):
+    from concurrent.futures import ThreadPoolExecutor
+    slow = [(c["src"], c["a"], c["a"] + int((c["n"] + c["tail"]) * c["v"])) for c in timeline(LONG) + timeline(SHORT) if c["v"] != 1]
+    pool, jobs = ThreadPoolExecutor(1), []
     segs, nets = segments(), {}; total = sum(e - s for _, s, e in segs); done = 0; t0 = time.time(); print("images :", total, flush=True)
     rife = glob.glob(f"{a.ai}/**/rife-ncnn-vulkan", recursive=True); rife = os.path.abspath([r for r in rife if os.path.isfile(r)][0])
     for s, st, en in segs:
@@ -120,11 +123,22 @@ def ai(a):
             up = cv2.addWeighted(up, .72, cv2.resize(f, (W, CH), interpolation=cv2.INTER_LANCZOS4), .28, 0)   # fidelite a l'original
             cv2.imwrite(f"{d}/i/{i + 1:08d}.jpg", up, [cv2.IMWRITE_JPEG_QUALITY, 96])
         dec.stdout.close(); dec.wait()
+        print(f"agrandi {done}/{total} {s}{st} {time.time() - t0:.0f}s", flush=True)
+        jobs.append(pool.submit(interp, rife, d, en - st, any(q[0] == s and q[1] < en and q[2] > st for q in slow)))
+    for j in jobs: j.result()
+    print(f"termine {time.time() - t0:.0f}s", flush=True)
+
+
+def interp(rife, d, n, needed):
+    """Double la cadence (RIFE v4.6) ; simple copie si tous les plans du segment sont a vitesse 1."""
+    if needed:
         r = subprocess.run([rife, "-i", d + "/i", "-o", d + "/o", "-m", os.path.dirname(rife) + "/rife-v4.6", "-g", "-1", "-j", "1:4:2", "-f", "%08d.jpg"],
                            capture_output=True, text=True, cwd=os.path.dirname(rife))
-        assert len(os.listdir(d + "/o")) == 2 * (en - st), r.stderr[-500:]
-        shutil.rmtree(d + "/i"); open(d + "/ok", "w").close()
-        print(f"{done}/{total} {s}{st} {time.time() - t0:.0f}s", flush=True)
+        assert len(os.listdir(d + "/o")) == 2 * n, r.stderr[-500:]
+    else:
+        for i in range(1, n + 1):
+            shutil.copy(f"{d}/i/{i:08d}.jpg", f"{d}/o/{2 * i - 1:08d}.jpg"); shutil.copy(f"{d}/i/{i:08d}.jpg", f"{d}/o/{2 * i:08d}.jpg")
+    shutil.rmtree(d + "/i"); open(d + "/ok", "w").close()
 
 
 # ------------------------------------------------------------------ image
@@ -143,16 +157,16 @@ def frame(cache, c, j, W, H):
     cx = np.clip(x * w, cw / 2, w - cw / 2); cy = ch / 2 + (h - ch) * o.get("y", .5); s = W / cw
     im = cv2.warpAffine(im, np.float32([[s, 0, W / 2 - s * cx], [0, s, H / 2 - s * cy]]), (W, H), flags=cv2.INTER_LANCZOS4, borderMode=cv2.BORDER_REPLICATE)
     # matiere : contours fins, modele de la peau et du tissu (contraste local)
-    im = cv2.addWeighted(im, 1.5, cv2.GaussianBlur(im, (0, 0), 1.6), -.5, 0)
+    im = cv2.addWeighted(im, 1.32, cv2.GaussianBlur(im, (0, 0), 1.5), -.32, 0)
     q = cv2.resize(im, (W // 4, H // 4), interpolation=cv2.INTER_AREA)
-    lo = cv2.resize(cv2.GaussianBlur(q, (0, 0), 4), (W, H)); im = cv2.addWeighted(im, 1.28, lo, -.28, 0).astype(np.float32) / 255
+    lo = cv2.resize(cv2.GaussianBlur(q, (0, 0), 4), (W, H)); im = cv2.addWeighted(im, 1.16, lo, -.16, 0).astype(np.float32) / 255
     im = 1 - (1 - np.clip(im, 0, 1)) ** o["g"] if "g" in o else im
     # etalonnage ambre : ombres froides legeres, hautes lumieres dorees, noirs adoucis
-    Y = im @ np.float32([.114, .587, .299]); Y = Y[..., None]; im = Y + (im - Y) * .86
-    im = im + (np.float32([-.050, .012, .055]) * Y + np.float32([.018, .002, -.008]) * (1 - Y)) * np.minimum(1, 4 * Y + .3)
-    im = im + .045 * np.sin((im - .5) * 2 * np.pi); im = .018 + im * .972
-    glow = cv2.resize(cv2.GaussianBlur(np.clip(cv2.resize(im, (W // 8, H // 8), interpolation=cv2.INTER_AREA) - .72, 0, 1), (0, 0), 9), (W, H))
-    return im + glow * np.float32([.35, .55, .75])
+    Y = im @ np.float32([.114, .587, .299]); Y = Y[..., None]; im = Y + (im - Y) * .80
+    im = im + (np.float32([-.120, .008, .075]) * Y + np.float32([.018, .002, -.008]) * (1 - Y)) * np.minimum(1, 4 * Y + .3)
+    im = im + .025 * np.sin((im - .5) * 2 * np.pi); im = .018 + im * .93
+    glow = cv2.resize(cv2.GaussianBlur(np.clip(cv2.resize(im, (W // 8, H // 8), interpolation=cv2.INTER_AREA) - .80, 0, 1), (0, 0), 9), (W, H))
+    return im + glow * np.float32([.15, .32, .50])
 
 
 def render(job):
