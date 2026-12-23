@@ -658,6 +658,31 @@ Remotes.MatchNotify.OnClientEvent:Connect(function(eventName, payload)
 			"BUT" .. (payload.scorer and (" — " .. tostring(payload.scorer)) or ""),
 			team and team.Color or WHITE
 		)
+	elseif eventName == "Moment" then
+		showBanner(
+			string.format("%d'  %s", payload.minute or 0, tostring(payload.title)),
+			string.format("%s   (%d / %d)", tostring(payload.text), payload.index or 1, payload.total or 1),
+			payload.defend and Color3.fromRGB(180, 70, 60) or Color3.fromRGB(40, 110, 200),
+			2.2
+		)
+	elseif eventName == "MomentResult" then
+		if payload.result ~= "Goal" and payload.result ~= "Assist" and payload.result ~= "TeamGoal" then
+			local color = payload.good and Color3.fromRGB(50, 160, 95) or Color3.fromRGB(110, 118, 140)
+			showBanner(tostring(payload.text), string.format("Ta note : %.1f", payload.note or 6), color, 1.6)
+		end
+	elseif eventName == "CareerMatch" then
+		showBanner(
+			string.upper(tostring(payload.title)),
+			payload.bench and "Tu entres en cours de match" or "Tu es titulaire",
+			Color3.fromRGB(40, 110, 200),
+			2.4
+		)
+	elseif eventName == "CareerMatchEnd" and typeof(payload.result) == "table" then
+		local result = payload.result
+		local color = result.Note >= 7 and Color3.fromRGB(50, 160, 95) or Color3.fromRGB(110, 118, 140)
+		task.delay(4, function()
+			showBanner(string.format("TA NOTE : %.1f", result.Note), tostring(result.Message), color, 5)
+		end)
 	elseif eventName == "StadiumChanged" then
 		showBanner(
 			string.upper(tostring(payload.stadium or "")),

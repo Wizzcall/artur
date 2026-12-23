@@ -34,6 +34,8 @@ local NAMES = {
 	"RequestRole", -- client → serveur : ("Goalkeeper" | "Field")
 	"BecomeReferee", -- client → serveur : () devenir l'arbitre (mode Arbitre, place libre)
 	"CareerAction", -- client → serveur : (action: string, identifiant?, identifiant?) — CareerManager
+	"ClubAction", -- client → serveur : (action: string, ...) — ClubManager
+	"ClaimReward", -- client → serveur : ("Mission", numéro) ou ("Pass") — SeasonManager
 	"RefereeCall", -- client → serveur : (foulType, offenderUserId, card, suggestionId?) — arbitre uniquement
 }
 

@@ -22,6 +22,8 @@ local Config = require(ReplicatedStorage.Modules.Config)
 local CustomizationDefinitions = require(ReplicatedStorage.Modules.CustomizationDefinitions)
 local ProgressionDefinitions = require(ReplicatedStorage.Modules.ProgressionDefinitions)
 
+local SeasonDefinitions = require(ReplicatedStorage.Modules.SeasonDefinitions)
+
 local ShopManager = {}
 
 local PURCHASE_LOG_SIZE = 100
@@ -118,13 +120,42 @@ local function findItem(productId)
 	return nil
 end
 
+-- Pass de saison et licence de club
+local SPECIALS = {
+	{
+		product = Config.Shop.SeasonPass,
+		grant = function(d, player)
+			SeasonDefinitions.refresh(d, os.time(), player.UserId)
+			if d.Pass.Premium then
+				d.Credits = (d.Credits or 0) + 3000 -- acheté deux fois la même saison : rien n'est perdu
+			end
+			d.Pass.Premium = true
+		end,
+	},
+	{
+		product = Config.Shop.ClubLicence,
+		grant = function(d)
+			d.ClubLicences = (d.ClubLicences or 0) + 1
+		end,
+	},
+}
+local function findSpecial(productId)
+	for _, special in SPECIALS do
+		if special.product.productId ~= 0 and special.product.productId == productId then
+			return special
+		end
+	end
+	return nil
+end
+
 local function processReceipt(receipt)
 	local player = Players:GetPlayerByUserId(receipt.PlayerId)
 	local pack = findIn(Config.Shop.CreditPacks, receipt.ProductId)
 	local energy = findIn(Config.Shop.EnergyPacks, receipt.ProductId)
 	local bundle = findIn(Config.Shop.Bundles, receipt.ProductId)
 	local bought = findItem(receipt.ProductId)
-	if not player or not (pack or energy or bundle or bought) then
+	local special = findSpecial(receipt.ProductId)
+	if not player or not (pack or energy or bundle or bought or special) then
 		return Enum.ProductPurchaseDecision.NotProcessedYet -- Roblox réessaiera plus tard
 	end
 	local data = deps.DataManager.getData(player)
@@ -140,6 +171,8 @@ local function processReceipt(receipt)
 			d.Credits = (d.Credits or 0) + pack.credits
 		elseif energy then
 			d.Energy = (d.Energy or 0) + energy.energy
+		elseif special then
+			special.grant(d, player)
 		elseif bundle then
 			for _, itemId in bundle.items do
 				if not give(d, bundle.category, itemId) then
@@ -158,7 +191,7 @@ local function processReceipt(receipt)
 	if deps.DataManager.saveNow(player) then
 		local text = pack and string.format("+%d crédits", pack.credits)
 			or energy and string.format("+%d énergie(s)", energy.energy)
-			or "Débloqué : " .. (bundle and bundle.name or bought.item.name)
+			or "Débloqué : " .. (special and special.product.name or bundle and bundle.name or bought.item.name)
 		reply(player, true, text .. " — merci pour ton soutien !")
 		return Enum.ProductPurchaseDecision.PurchaseGranted
 	end
@@ -172,7 +205,13 @@ function ShopManager.init(dependencies)
 
 	local hasProducts = false
 	for _, products in
-		{ Config.Shop.CreditPacks, Config.Shop.EnergyPacks, Config.Shop.Bundles, Config.Shop.ItemProducts }
+		{
+			Config.Shop.CreditPacks,
+			Config.Shop.EnergyPacks,
+			Config.Shop.Bundles,
+			Config.Shop.ItemProducts,
+			{ Config.Shop.SeasonPass, Config.Shop.ClubLicence },
+		}
 	do
 		for _, product in products do
 			hasProducts = hasProducts or product.productId ~= 0

@@ -107,6 +107,8 @@ for _, name in
 		"FoulDefinitions",
 		"CareerDefinitions",
 		"MomentDefinitions",
+		"SeasonDefinitions",
+		"ClubDefinitions",
 	}
 do
 	modulePaths[name] = "src/ReplicatedStorage/Modules/" .. name .. ".luau"
@@ -1079,6 +1081,185 @@ test("actions décisives : positions sur le terrain, tirage sans doublon", funct
 			end
 		end
 	end
+end)
+
+---------------------------------------------------------------- Missions, pass, clubs
+
+local Season = load("SeasonDefinitions")
+local Clubs = load("ClubDefinitions")
+local NOW = 1798000000
+local function emptyMatch(result, extra)
+	local counters = { Goals = 0, Assists = 0, Saves = 0, Tackles = 0, Shots = 0 }
+	for key, value in extra or {} do
+		counters[key] = value
+	end
+	return { result = result, rating = 7.5, counters = counters, career = false, weight = 1 }
+end
+test("missions : trois par jour, stables, de groupes différents, 150 crédits en tout", function()
+	eq(Season.MissionCredits * Season.MissionsPerDay, 150, "total")
+	for user = 1, 60 do
+		local list, groups = Season.dailyMissions(20000 + user % 7, user * 7717), {}
+		eq(#list, 3, "nombre")
+		for index, mission in list do
+			expect(not groups[mission.group], "groupe en double")
+			groups[mission.group] = true
+			eq(mission.id, Season.dailyMissions(20000 + user % 7, user * 7717)[index].id, "stable")
+		end
+	end
+end)
+test("missions : progression, une seule récompense, rien de perdu au changement de jour", function()
+	local data = { Credits = 0 }
+	local day = 86400
+	for _ = 1, 6 do
+		local match = emptyMatch("Win", { Goals = 4, Assists = 1, Tackles = 3, Shots = 6 })
+		match.career = true
+		Season.recordMatch(data, NOW, 5, match)
+	end
+	for index = 1, 3 do
+		eq(Season.claimMission(data, index, 5), index < 3 or true, "réclamée")
+		eq(Season.claimMission(data, index, 5), false, "pas deux fois")
+	end
+	eq(data.Credits, 150)
+	for _ = 1, 6 do
+		local match = emptyMatch("Win", { Goals = 4, Assists = 1, Tackles = 3, Shots = 6 })
+		match.career = true
+		Season.recordMatch(data, NOW + day, 5, match)
+	end
+	Season.refresh(data, NOW + 2 * day, 5)
+	eq(data.Credits, 300, "missions finies mais oubliées")
+end)
+test("pass : objets existants, lignes complètes, payé après coup = tout est rattrapé, aucun avantage", function()
+	for tier = 1, Season.Tiers do
+		expect(Season.Premium[tier], "palier payant " .. tier)
+		for _, reward in { Season.Premium[tier], Season.Free[tier] } do
+			expect(reward.credits or Progression.isValidItem(reward.category, reward.item), "palier " .. tier)
+		end
+	end
+	local data = { Credits = 0, Inventory = {} }
+	Season.refresh(data, NOW, 5)
+	data.Pass.Points = Season.TierPoints * 10
+	Season.claimPass(data)
+	expect(Progression.owns(data, "Celebrations", "Avion"), "gratuit")
+	expect(not Progression.owns(data, "Titles", "Abonne"), "payant refusé")
+	eq(#Season.claimPass(data), 0, "pas deux fois")
+	data.Pass.Premium = true
+	Season.claimPass(data)
+	expect(Progression.owns(data, "Titles", "Abonne") and Progression.owns(data, "Trails", "Aurore"), "rattrapage")
+	data.Pass.Points = Season.TierPoints * 30
+	Season.refresh(data, NOW + 57 * 86400, 5)
+	expect(Progression.owns(data, "Celebrations", "Couronne"), "donné à la fin de la saison")
+	expect(data.Pass.Points == 0 and not data.Pass.Premium, "nouvelle saison")
+end)
+
+local function newClub(id)
+	return Clubs.create(id or "a", "FC Test", "FCT", Clubs.Kits[1], 1, "Un", NOW)
+end
+test("club : noms et sigles contrôlés", function()
+	eq(Clubs.cleanName("  Les   Étoiles d'Or "), "Les Étoiles d'Or")
+	expect(not Clubs.cleanName("ab"), "trop court")
+	expect(not Clubs.cleanName(string.rep("a", 21)), "trop long")
+	expect(not Clubs.cleanName("FC <b>"), "caractères")
+	expect(not Clubs.cleanName(12), "type")
+	eq(Clubs.cleanTag("fcp"), "FCP")
+	expect(not Clubs.cleanTag("trop long") and not Clubs.cleanTag("é!"), "sigle")
+	eq(Clubs.nameKey("F-C Test"), Clubs.nameKey("fc test"), "même nom")
+end)
+test("club : 20 membres maximum, rôles et droits", function()
+	local club = newClub()
+	for id = 2, 20 do
+		expect(Clubs.change(club, "Join", id, { name = "J" .. id }), "entrée " .. id)
+	end
+	eq(Clubs.change(club, "Join", 21, { name = "X" }), false, "complet")
+	eq(Clubs.change(club, "Kick", 2, { userId = 3 }), false, "un joueur n'exclut personne")
+	expect(Clubs.change(club, "Role", 1, { userId = 2, role = "Captain" }), "brassard")
+	expect(Clubs.change(club, "Kick", 2, { userId = 3 }), "le capitaine exclut un joueur")
+	eq(Clubs.change(club, "Kick", 2, { userId = 1 }), false, "pas le président")
+	eq(Clubs.change(club, "Role", 2, { userId = 4, role = "President" }), false, "pas de putsch")
+	expect(Clubs.change(club, "Leave", 1), "le président part")
+	eq(Clubs.roleOf(club, 2), "President", "le capitaine prend la suite")
+	expect(Clubs.change(club, "Role", 2, { userId = 5, role = "President" }), "transmission")
+	eq(Clubs.roleOf(club, 2), "Captain", "un seul président")
+end)
+local function league(club, matchId, own, other)
+	return Clubs.applyResult(club, {
+		matchId = matchId,
+		kind = "League",
+		own = own,
+		other = other,
+		won = own > other,
+		opponent = "X",
+		scorers = { ["1"] = own },
+		players = { 1 },
+	}, NOW)
+end
+test("club : montée, descente, titre, et jamais deux fois le même match", function()
+	local club = newClub()
+	for index = 1, 8 do
+		expect(league(club, "m" .. index, 2, 0), "match")
+		eq(league(club, "m" .. index, 2, 0), nil, "déjà compté")
+	end
+	eq(club.Division, 4, "montée")
+	eq(club.Members["1"].Goals, 16, "buteur")
+	for index = 1, 8 do
+		league(club, "n" .. index, 0, 1)
+	end
+	eq(club.Division, 5, "descente")
+	for index = 1, 8 do
+		league(club, "o" .. index, 0, 1)
+	end
+	eq(club.Division, 5, "pas plus bas")
+	club.Division = 1
+	for index = 1, 8 do
+		league(club, "p" .. index, 1, 0)
+	end
+	eq(club.Division, 1)
+	eq(club.Titles, 1, "champion")
+end)
+test("club : coupe du vendredi 16 h au dimanche minuit, 4 tours, 3 tentatives", function()
+	local friday = 1798214400 -- vendredi 25 décembre 2026, 16 h UTC
+	eq((Clubs.cupStatus(friday - 60)), false, "avant")
+	eq((Clubs.cupStatus(friday + 60)), true, "ouverte")
+	eq((Clubs.cupStatus(friday + 2 * 86400 + 7 * 3600)), true, "dimanche soir")
+	eq((Clubs.cupStatus(friday + 2 * 86400 + 9 * 3600)), false, "lundi")
+	local club, count = newClub(), 0
+	local function cup(won)
+		count += 1
+		return Clubs.applyResult(club, {
+			matchId = "c" .. count,
+			kind = "Cup",
+			own = 1,
+			other = 1,
+			won = won,
+			opponent = "X",
+			scorers = {},
+			players = {},
+		}, friday + 60)
+	end
+	for _ = 1, 4 do
+		cup(true)
+	end
+	eq(club.Cups, 1, "coupe gagnée aux tirs au but aussi")
+	cup(true)
+	cup(false)
+	eq(club.CupRound, 0, "éliminé")
+	expect(Clubs.cupEntry(club, friday + 60), "encore une tentative")
+	cup(false)
+	eq((Clubs.cupEntry(club, friday + 60)), false, "trois tentatives")
+	eq((Clubs.cupEntry(club, friday + 7 * 86400 + 60)), true, "week-end suivant")
+end)
+test("club : rencontres équilibrées, ordinateur seulement en petite division", function()
+	local function entry(id, division, since, kind)
+		return { id = id, kind = kind or "League", division = division, round = 0, since = since, players = { 1 } }
+	end
+	local list = { entry("a", 5, 0), entry("b", 1, 0), entry("c", 5, 0), entry("d", 2, 0), entry("e", 5, 0, "Cup") }
+	local pairsFound = Clubs.pair(list, 30, 20, 60)
+	eq(#pairsFound, 2, "deux matchs")
+	for _, pair in pairsFound do
+		expect(math.abs(pair.a.division - pair.b.division) <= 1, "divisions proches")
+	end
+	eq(#Clubs.pair({ entry("a", 5, 0) }, 10, 20, 60), 0, "on attend les coéquipiers")
+	eq(Clubs.pair({ entry("a", 5, 0) }, 70, 20, 60)[1].b, nil, "adversaire ordinateur")
+	eq(#Clubs.pair({ entry("a", 1, 0) }, 70, 20, 60), 0, "Division 1 : vrais clubs seulement")
 end)
 
 ---------------------------------------------------------------- Bilan

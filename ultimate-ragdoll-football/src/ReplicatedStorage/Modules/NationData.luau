@@ -1214,4 +1214,23 @@ function NationData.resolveKit(appearance, options)
 	return result
 end
 
+-- Majuscules avec accents (string.upper ne connaît que l'alphabet anglais)
+local ACCENTS = {
+	["é"] = "É",
+	["è"] = "È",
+	["ê"] = "Ê",
+	["ë"] = "Ë",
+	["à"] = "À",
+	["â"] = "Â",
+	["ç"] = "Ç",
+	["î"] = "Î",
+	["ï"] = "Ï",
+	["ô"] = "Ô",
+	["û"] = "Û",
+	["ù"] = "Ù",
+}
+function NationData.upper(text)
+	return (string.gsub(string.upper(text), utf8.charpattern, ACCENTS))
+end
+
 return NationData

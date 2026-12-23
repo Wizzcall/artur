@@ -42,7 +42,7 @@ local pendingKick = nil -- { kind, power, expires, spin }
 local lastKickTime = 0
 local sprintWanted = false
 local celebrationIndex = 0
-local ownedCelebrations = { Glissade = true } -- mis à jour par la fiche joueur (ProfileSync)
+local ownedCelebrations = { Glissade = true, Poings = true } -- mis à jour par la fiche joueur (ProfileSync)
 local CELEBRATE_STATES = { Goal = true, FullTime = true }
 
 local matchState = ReplicatedStorage:WaitForChild("MatchState")

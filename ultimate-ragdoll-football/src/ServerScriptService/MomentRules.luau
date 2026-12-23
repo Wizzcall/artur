@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Modules.Config)
+local NationData = require(ReplicatedStorage.Modules.NationData)
 local MomentDefinitions = require(ReplicatedStorage.Modules.MomentDefinitions)
 
 local MomentRules = {}
@@ -218,7 +219,7 @@ function MomentRules.run(ctx, setup)
 				ctx.addScore(other)
 				local minute = math.floor((minutes[index] + minutes[index + 1]) / 2)
 				local name = other == "Home" and setup.homeName or setup.awayName
-				ctx.setAttr("Message", string.format("%d' BUT DE %s", minute, string.upper(name)))
+				ctx.setAttr("Message", string.format("%d' BUT DE %s", minute, NationData.upper(name)))
 				task.wait(1.6)
 				ctx.setAttr("Message", "")
 			end

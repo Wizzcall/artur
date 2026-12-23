@@ -175,7 +175,7 @@ end
 function ProgressionManager.ownsCelebration(player, move)
 	local data = deps.DataManager.getData(player)
 	if not data then
-		return move == "Glissade"
+		return move == "Glissade" or move == "Poings"
 	end
 	return ProgressionDefinitions.owns(data, "Celebrations", move)
 end

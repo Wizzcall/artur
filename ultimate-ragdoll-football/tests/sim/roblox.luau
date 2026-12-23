@@ -1798,6 +1798,10 @@ local function mount(path, parent, scripts)
 				class = string.match(meta, '"className"%s*:%s*"(%w+)"') or class
 			end
 			local folder = create(class, entry)
+			if class == "ScreenGui" then
+				local order = string.match(fs.readFile(full .. "/init.meta.json"), '"DisplayOrder"%s*:%s*(%d+)')
+				raw(folder).DisplayOrder = tonumber(order or "0")
+			end
 			setParent(folder, parent)
 			mount(full, folder, scripts)
 		else

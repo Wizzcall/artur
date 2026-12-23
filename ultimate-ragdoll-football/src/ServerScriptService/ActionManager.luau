@@ -251,12 +251,26 @@ local function startCelebration(player, root, moveName)
 		return
 	end
 	setCooldown(player, "Celebrate", cfg.Cooldown)
+	if move.Pose then
+		-- Célébration debout : les clients l'animent (MatchFX)
+		ActionManager.pose(player, moveName)
+		return
+	end
 	local forward = flat(root.CFrame.LookVector)
 	forward = forward.Magnitude > 0.05 and forward.Unit or Vector3.xAxis
 	local right = forward:Cross(Vector3.yAxis)
 	local velocity = forward * move.Forward + Vector3.new(0, move.Up, 0)
 	local spin = move.Spin ~= 0 and right * move.Spin or nil
 	deps.RagdollManager.ragdoll(player, velocity, spin, cfg.Duration, "Celebrate")
+end
+
+-- Affiche une célébration debout. PoseCount change à chaque fois : la même peut être rejouée
+function ActionManager.pose(player, moveName)
+	local character = player.Character
+	if character then
+		character:SetAttribute("Pose", moveName)
+		character:SetAttribute("PoseCount", (character:GetAttribute("PoseCount") or 0) + 1)
+	end
 end
 
 -- Exécute l'action si l'état du match, la forme du joueur et les délais le permettent

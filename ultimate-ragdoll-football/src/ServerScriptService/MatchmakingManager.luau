@@ -36,6 +36,8 @@ local SERVER_CONFIG_LIFETIME = 7200
 local deps -- { Remotes, Security, ModeManager, DataManager, RankingManager }
 local queued = {} -- [player] = { modeId, joined, entry }
 
+local clubMatchmaker = nil -- ClubManager.formMatches
+
 ---------------------------------------------------------------- Outils
 
 local function sendStatus(player, state, modeId, message)
@@ -225,6 +227,17 @@ local function onQueueJoin(player, modeId, option)
 	else
 		joinGlobalQueue(player, mode, option == "Referee" and mode.referee == true)
 	end
+end
+
+-- Pour les matchs de clubs (ClubManager) : mêmes serveurs réservés, même verrou
+function MatchmakingManager.reserve(config)
+	return reserveServer(config)
+end
+function MatchmakingManager.teleport(players, accessCode, modeId)
+	return teleport(players, accessCode, modeId)
+end
+function MatchmakingManager.setClubMatchmaker(fn)
+	clubMatchmaker = fn
 end
 
 -- Serveur réservé pour un seul joueur (entraînement, carrière). Renvoie true si le départ est lancé.
@@ -461,6 +474,12 @@ function MatchmakingManager.init(dependencies)
 						local m = ModeDefinitions.get(modeId)
 						if m.queue == "Global" then
 							formMatches(m)
+						end
+					end
+					if clubMatchmaker then
+						local ok, err = pcall(clubMatchmaker)
+						if not ok then
+							warn("[Matchmaking] Clubs : " .. tostring(err))
 						end
 					end
 				end

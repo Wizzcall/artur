@@ -118,6 +118,10 @@ local quickButton = UIKit.button({
 	Selectable = true,
 	Parent = playChoice,
 })
+local careerButton = menuButton(1, "CARRIÈRE PRO", 44, Color3.fromRGB(34, 110, 70))
+careerButton.Activated:Connect(function()
+	UIKit.open("Career")
+end)
 local modesButton = UIKit.button({
 	Position = UDim2.fromOffset(12, 88),
 	Size = UDim2.new(1, -24, 0, 56),

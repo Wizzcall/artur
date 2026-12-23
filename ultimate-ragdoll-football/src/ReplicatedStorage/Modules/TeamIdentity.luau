@@ -23,7 +23,7 @@ function TeamIdentity.get(teamKey)
 	-- Club de pros créé par des joueurs : son nom remplace celui du modèle de maillot
 	local custom = state and state:GetAttribute(teamKey .. "Name")
 	return {
-		Name = custom and string.upper(custom) or nation and string.upper(nation.name) or team.Name,
+		Name = custom and NationData.upper(custom) or nation and NationData.upper(nation.name) or team.Name,
 		Color = team.Color,
 		AttackDirection = team.AttackDirection,
 		NationId = nation and nation.id or nil,

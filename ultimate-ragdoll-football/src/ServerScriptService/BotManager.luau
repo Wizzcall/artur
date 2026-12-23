@@ -632,6 +632,13 @@ local function stepTeam(teamKey, ball, state, now)
 				body.humanoid:Move(Vector3.zero)
 				penalty(bot, ctx, root, now)
 			elseif not IN_PLAY[state] then
+				if state == "Goal" and bot.cheered ~= matchState:GetAttribute("Score" .. teamKey) then
+					-- But de son équipe : il fête ça
+					bot.cheered = matchState:GetAttribute("Score" .. teamKey)
+					if bot.cheered > 0 and rng:NextNumber() < 0.7 then
+						deps.ActionManager.pose(bot, rng:NextNumber() < 0.6 and "Poings" or "Avion")
+					end
+				end
 				body.humanoid:Move(Vector3.zero)
 				deps.MovementManager.setSprint(bot, false)
 				face(bot, ctx.ballPosition)

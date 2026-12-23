@@ -83,7 +83,7 @@ local TEMPLATE = {
 		Titles = { Debutant = true },
 		Trails = { Classic = true },
 		Nameplates = { White = true },
-		Celebrations = { Glissade = true },
+		Celebrations = { Glissade = true, Poings = true },
 		-- Étape 6 : objets gratuits de personnalisation
 		Patterns = { Plain = true },
 		Accents = { White = true, Black = true },
@@ -107,6 +107,10 @@ local TEMPLATE = {
 	PurchaseLog = {}, -- identifiants des achats Robux déjà crédités (anti double crédit)
 	Career = false, -- carrière pro en cours (CareerDefinitions.create)
 	CareerHistory = {},
+	Club = false, -- identifiant du club de pros (ClubManager)
+	ClubLicences = 0, -- licences achetées, pas encore utilisées
+	Missions = false, -- missions du jour et pass de saison (SeasonDefinitions.refresh)
+	Pass = false,
 	TutorialDone = false,
 	FirstJoin = 0,
 	LastJoin = 0,
@@ -183,6 +187,10 @@ local function buildSnapshot(profile)
 		Settings = table.clone(d.Settings),
 		Career = deepCopy(d.Career),
 		CareerHistory = deepCopy(d.CareerHistory),
+		Club = d.Club,
+		ClubLicences = d.ClubLicences,
+		Missions = deepCopy(d.Missions),
+		Pass = deepCopy(d.Pass),
 		TutorialDone = d.TutorialDone,
 	}
 end
