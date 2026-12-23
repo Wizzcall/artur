@@ -63,10 +63,10 @@ def covered(cache):
     return out
 
 
-def missing(cache):
+def missing(cache, clips):
     """Plages d'images source (30 i/s) encore a traiter ; une image de recouvrement pour l'interpolation."""
     need, have, out = {}, covered(cache), []
-    for c in timeline(LONG) + timeline(SHORT):
+    for c in clips:
         need.setdefault(c["src"], []).append((c["a"], c["a"] + int((c["n"] + c["tail"]) * c["v"]) + 2))
     for s, rs in need.items():
         merged = []
@@ -116,14 +116,15 @@ def build_sr(h, w, d, dn=.5):
 
 def ai(a):
     from concurrent.futures import ThreadPoolExecutor
-    slow = [(c["src"], c["a"], c["a"] + int((c["n"] + c["tail"]) * c["v"])) for c in timeline(LONG) + timeline(SHORT) if c["v"] != 1]
+    clips = (timeline(SHORT) if a.only != "long" else []) + (timeline(LONG) if a.only != "short" else [])
+    slow = [(c["src"], c["a"], c["a"] + int((c["n"] + c["tail"]) * c["v"])) for c in clips if c["v"] != 1]
     pool, jobs = ThreadPoolExecutor(1), []
-    segs, nets = missing(a.cache), {}; total = sum(e - s for _, s, e in segs); done = 0; t0 = time.time(); print("images :", total, flush=True)
+    segs, nets = missing(a.cache, clips), {}; total = sum(e - s for _, s, e in segs); done = 0; t0 = time.time(); print("images :", total, flush=True)
     rife = glob.glob(f"{a.ai}/**/rife-ncnn-vulkan", recursive=True); rife = os.path.abspath([r for r in rife if os.path.isfile(r)][0])
     needs = lambda s, st, en: any(q[0] == s and q[1] < en and q[2] > st for q in slow)
     for s, st, en in covered(a.cache):
         d = os.path.abspath(f"{a.cache}/{s}_{st}_{en}")
-        if not os.path.exists(d + "/ok"): jobs.append(pool.submit(interp, rife, d, en - st, needs(s, st, en)))
+        if not os.path.exists(d + "/ok") and any(c["src"] == s and c["a"] < en and c["a"] + (c["n"] + c["tail"]) * c["v"] + 2 > st for c in clips): jobs.append(pool.submit(interp, rife, d, en - st, needs(s, st, en)))
     for s, st, en in segs:
         d = os.path.abspath(f"{a.cache}/{s}_{st}_{en}"); done += en - st
         shutil.rmtree(d, ignore_errors=True); os.makedirs(d + "/i"); os.makedirs(d + "/o"); p = f"{a.src}/{s}.mp4"
@@ -254,7 +255,7 @@ def mixdown(tl, a, total, out):
 def main():
     p = argparse.ArgumentParser(); p.add_argument("cmd", choices=["ai", "long", "short"])
     for k in ("src", "ai", "cache", "out", "song", "video"): p.add_argument("--" + k)
-    p.add_argument("--song-start", type=float, default=0.); p.add_argument("--no-music", action="store_true"); a = p.parse_args()
+    p.add_argument("--only", choices=["long", "short"]); p.add_argument("--song-start", type=float, default=0.); p.add_argument("--no-music", action="store_true"); a = p.parse_args()
     if a.cmd == "ai": return ai(a)
     tl = timeline(LONG if a.cmd == "long" else SHORT); W, H = (2560, 1440) if a.cmd == "long" else (1440, 2560); last = tl[-1]["f0"] + tl[-1]["n"]
     with tempfile.TemporaryDirectory(dir=a.cache) as d:
