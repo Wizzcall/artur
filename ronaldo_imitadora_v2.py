@@ -142,7 +142,7 @@ def audio(tl, A, a, out):
         if c["drop"]: add(sfx, boom(.8), t, .5)
     add(sfx, boom(.6), GOAL, .45)
     n = int(1.2 * SR); r = whoosh(2.4)[:n]; add(sfx, r, CRY_T - 1.2, .18)        # montee avant le tir
-    mix = np.tanh((cry + mus * em[:, None] + sfx) * 1.05) * .89
+    mix = np.tanh((cry + mus * em[:, None] + sfx) * 1.05) * .74
     p = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", "-", out], stdin=subprocess.PIPE)
     p.communicate(mix.astype(np.float32).tobytes()); assert p.returncode == 0
 
