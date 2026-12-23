@@ -4,7 +4,7 @@ Etapes : ai (Real-ESRGAN + RIFE x2, reprise possible) puis long / short.
   python3 ronaldo_golden_brown.py ai|long|short --src DIR --ai DIR --cache DIR [--out X.mp4] [--song X.mp3 --song-start 0] [--no-music]
 DIR src : A,B (penalty, faute) C,D (trophee, pelouse) E,F (supporters, coup de sifflet), en .mp4
 DIR ai  : g.pth, gw.pth (realesr-general[-wdn]-x4v3) et le dossier rife-ncnn-vulkan"""
-import argparse, glob, os, pickle, shutil, subprocess, tempfile, time, zipfile
+import argparse, atexit, glob, os, pickle, shutil, subprocess, tempfile, time, zipfile
 from collections import OrderedDict
 from multiprocessing import Pool
 import cv2
@@ -118,7 +118,7 @@ def ai(a):
     from concurrent.futures import ThreadPoolExecutor
     clips = (timeline(SHORT) if a.only != "long" else []) + (timeline(LONG) if a.only != "short" else [])
     slow = [(c["src"], c["a"], c["a"] + int((c["n"] + c["tail"]) * c["v"])) for c in clips if c["v"] != 1]
-    pool, jobs = ThreadPoolExecutor(1), []
+    pool, jobs = ThreadPoolExecutor(1), []; atexit.register(pool.shutdown, cancel_futures=True)
     segs, nets = missing(a.cache, clips), {}; total = sum(e - s for _, s, e in segs); done = 0; t0 = time.time(); print("images :", total, flush=True)
     rife = glob.glob(f"{a.ai}/**/rife-ncnn-vulkan", recursive=True); rife = os.path.abspath([r for r in rife if os.path.isfile(r)][0])
     needs = lambda s, st, en: any(q[0] == s and q[1] < en and q[2] > st for q in slow)
