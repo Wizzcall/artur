@@ -13,6 +13,7 @@
 	Tout est 100 % cosmétique.
 ]]
 
+local HairDefinitions = require(script.Parent.HairDefinitions)
 local NationData = require(script.Parent.NationData)
 local SkillDefinitions = require(script.Parent.SkillDefinitions)
 
@@ -28,6 +29,9 @@ CustomizationDefinitions.Categories = {
 	{ id = "Shorts", name = "Shorts", slot = "Shorts" },
 	{ id = "Socks", name = "Chaussettes", slot = "Socks" },
 	{ id = "Shoes", name = "Chaussures", slot = "Shoes" },
+	{ id = "Looks", name = "Looks complets", multiple = true }, -- lot de pièces, pas un emplacement
+	{ id = "Hairstyles", name = "Coiffures", slot = "Hairstyle" },
+	{ id = "Beards", name = "Barbes", slot = "Beard" },
 	{ id = "HairTints", name = "Teintes de cheveux", slot = "HairTint" },
 	{ id = "Accessories", name = "Accessoires", slot = "Accessories", multiple = true }, -- plusieurs à la fois
 	{ id = "Dribbles", name = "Dribbles", slot = "Dribbles", multiple = true }, -- un par emplacement
@@ -131,6 +135,9 @@ for _, nation in NationData.Nations do
 end
 
 CustomizationDefinitions.Items.Dribbles = SkillDefinitions.Moves
+CustomizationDefinitions.Items.Looks = HairDefinitions.Looks
+CustomizationDefinitions.Items.Hairstyles = HairDefinitions.Hairstyles
+CustomizationDefinitions.Items.Beards = HairDefinitions.Beards
 
 -- Tenues : maillot de la nation et « Classique » offerts, puis collections et maillots légendaires
 CustomizationDefinitions.Items.Outfits = {
@@ -168,6 +175,8 @@ CustomizationDefinitions.DefaultAppearance = {
 	Socks = "Kit",
 	Shoes = "Black",
 	HairTint = "None",
+	Hairstyle = "Avatar",
+	Beard = "None",
 	Accessories = {},
 	Dribbles = SkillDefinitions.DefaultDribbles,
 	Emote = "Wave",
@@ -184,6 +193,33 @@ end
 function CustomizationDefinitions.isFree(category, itemId)
 	local item = CustomizationDefinitions.getItem(category, itemId)
 	return item ~= nil and item.price == 0
+end
+
+-- Pièces payantes débloquées par un look : { { category, itemId }, ... }
+function CustomizationDefinitions.getLookItems(lookId)
+	local look = CustomizationDefinitions.getItem("Looks", lookId)
+	local list = {}
+	if not look then
+		return list
+	end
+	for _, category in CustomizationDefinitions.Categories do
+		local worn = category.slot and look.wear[category.slot]
+		for _, itemId in typeof(worn) == "table" and worn or { worn } do
+			if not CustomizationDefinitions.isFree(category.id, itemId) then
+				table.insert(list, { category.id, itemId })
+			end
+		end
+	end
+	return list
+end
+
+-- Copie de la tenue avec un look porté (le reste de la tenue ne change pas)
+function CustomizationDefinitions.wearLook(appearance, lookId)
+	local copy = table.clone(appearance)
+	for slot, value in HairDefinitions.Looks[lookId].wear do
+		copy[slot] = typeof(value) == "table" and table.clone(value) or value
+	end
+	return copy
 end
 
 -- Identifiants d'une catégorie, dans l'ordre d'affichage : order, puis prix, puis nom

@@ -656,7 +656,7 @@ def main():
 
     pub = ROOT / "publication"
     for part in (0, 1):
-        board(f"COUPE DU MONDE RAGDOLL  {part + 1}/2", "Un motif original par pays, trois tenues · aperçu à plat (pas une capture du jeu)",
+        board(f"32 NATIONS  {part + 1}/2", "Un motif original par pays, trois tenues · aperçu à plat (pas une capture du jeu)",
               data["Nations"][part * 16:part * 16 + 16], 4, 528, 382, nation, pub / f"apercu_nations_{part + 1}.png")
     board("COLLECTIONS EXCLUSIVES", "Tenues illustrées de la tête aux pieds, effets prévus · aperçu à plat (pas une capture du jeu)",
           data["Clubs"], 4, 390, 722, club, pub / "apercu_collections.png")

@@ -1,6 +1,6 @@
 --[[
 	NationManager (ModuleScript) — ServerScriptService/NationManager
-	Coupe du Monde Ragdoll : au début de chaque match, chaque camp reçoit une nation.
+	Matchs entre nations : au début de chaque match, chaque camp reçoit une nation.
 	  - la nation la plus demandée par les joueurs du camp (réglage Nation du menu PERSONNAGE)
 	  - jamais deux fois la même nation ; tenue extérieure si les maillots se ressemblent trop
 	Résultat publié en attributs de ReplicatedStorage.MatchState (lus par TeamIdentity et AppearanceManager) :

@@ -1,13 +1,13 @@
-# ULTIMATE RAGDOLL FOOTBALL — Installation dans Roblox Studio
+# FOOTBALL ULTIMATE — Installation dans Roblox Studio
 
 Ce dossier contient :
 
 | Élément | Rôle |
 |---|---|
-| `UltimateRagdollFootball.rbxl` | **Le jeu complet**, généré par Rojo (outil officiel) : double-clic pour l'ouvrir dans Roblox Studio |
-| `UltimateRagdollFootball.rbxlx` | Le même jeu au format texte (secours si le `.rbxl` ne s'ouvre pas) |
-| `Scripts/` | Les 50 scripts rangés comme dans l'Explorer de Studio (méthode manuelle / secours) |
-| `Publication/` | Kit de mise en ligne : check-list, titres, descriptions FR/EN, icône 512 × 512, vignette, bande-annonce, plan YouTube |
+| `FootballUltimate.rbxl` | **Le jeu complet**, généré par Rojo (outil officiel) : double-clic pour l'ouvrir dans Roblox Studio |
+| `FootballUltimate.rbxlx` | Le même jeu au format texte (secours si le `.rbxl` ne s'ouvre pas) |
+| `Scripts/` | Les 60 scripts rangés comme dans l'Explorer de Studio (méthode manuelle / secours) |
+| `Publication/` | Kit de mise en ligne : check-list, titres, descriptions FR/EN, bande-annonce, plan YouTube |
 | `INSTALLATION.md` | Ce guide |
 
 ---
@@ -15,26 +15,26 @@ Ce dossier contient :
 ## MÉTHODE 1 — Ouvrir le fichier du jeu (recommandée, 2 minutes)
 
 1. **Décompresser** le fichier `.zip` (clic droit → *Extraire tout*). Ne pas travailler depuis l'intérieur du zip.
-2. **Double-cliquer** sur `UltimateRagdollFootball.rbxl` : Roblox Studio s'ouvre directement sur le jeu
+2. **Double-cliquer** sur `FootballUltimate.rbxl` : Roblox Studio s'ouvre directement sur le jeu
    (connecte-toi si Studio le demande).
    Si le double-clic n'ouvre pas Studio : ouvrir Studio → **Fichier → Ouvrir depuis un fichier…**
-   (*File → Open from File…*, `Ctrl + O`) → choisir `UltimateRagdollFootball.rbxl`
-   (en dernier recours : `UltimateRagdollFootball.rbxlx`).
-3. Rien à copier, rien à créer : les 50 scripts, les interfaces et les réglages sont déjà en place.
-4. Dans l'**Explorer**, tu dois voir `ServerScriptService` (Main + 24 modules), `StarterGui` (11 interfaces),
+   (*File → Open from File…*, `Ctrl + O`) → choisir `FootballUltimate.rbxl`
+   (en dernier recours : `FootballUltimate.rbxlx`).
+3. Rien à copier, rien à créer : les 60 scripts, les interfaces et les réglages sont déjà en place.
+4. Dans l'**Explorer**, tu dois voir `ServerScriptService` (Main + 26 modules), `StarterGui` (11 interfaces),
    `ReplicatedStorage → Modules`, `StarterPlayer → StarterPlayerScripts`.
 5. L'espace 3D est vide : **c'est normal**. Le stade est construit automatiquement quand le jeu démarre.
 6. Vérifier que la fenêtre **Output** est visible : onglet **Affichage (View) → Output**.
 7. Cliquer sur **▶ Play** (`F5`).
-   - Dans *Output* doit apparaître : `[URF] Serveur prêt — Ultimate Ragdoll Football V9 — mode : Match rapide`
+   - Dans *Output* doit apparaître : `[URF] Serveur prêt — Football Ultimate V10 — mode : Match 5 contre 5`
    - Le **menu principal** s'affiche (caméra qui tourne autour du stade).
    - Cliquer **JOUER → ENTRER SUR LE TERRAIN** : tu apparais sur le terrain avec ta tenue.
    - **Tous les tests ci-dessous commencent par cette étape.**
    - Un avertissement jaune `[DataManager] Sauvegarde désactivée` est **normal** tant que l'étape 10 n'est pas faite.
 8. Arrêter le test (bouton **Stop** ■), puis enregistrer **sur Roblox** :
    **Fichier → Publier sur Roblox sous…** (*File → Publish to Roblox As…*) → *Créer une nouvelle expérience*,
-   nom : `Ultimate Ragdoll Football` → **Créer**.
-9. **Paramètres du jeu → Places** (ou *Basic Info*) : régler **Max Players = 10** (5 contre 5 en Match rapide).
+   nom : `Football Ultimate` → **Créer**.
+9. **Paramètres du jeu → Places** (ou *Basic Info*) : régler **Max Players = 10** (5 contre 5 en Match 5 contre 5).
    Le nombre minimum de joueurs est désormais automatique : 1 dans Studio, celui du mode sur les vrais serveurs.
 10. **Activer la sauvegarde (DataStore)** — uniquement possible une fois le jeu publié (étape 8) :
     **Accueil (Home) → Paramètres du jeu (Game Settings) → Sécurité (Security)** →
@@ -140,25 +140,32 @@ Les erreurs les plus fréquentes en méthode manuelle :
 
 ## Commandes
 
-| Action | PC | Manette | Mobile |
+| Action | PC (AZERTY) | Manette | Mobile |
 |---|---|---|---|
-| Tir (maintenir = puissance) | Clic gauche | R2 | TIR |
-| Passe assistée | E | X / Carré | PASSE |
-| Sprint | Maj gauche | L3 (bascule) | SPRINT |
-| **Tacle glissé** | **F** | B / Rond | TACLE |
-| **Plongeon / arrêt** | **Q** (direction = déplacement, sinon caméra) | Y / Triangle | PLONGER |
-| **Ragdoll / se relever** | **R** | Croix bas | — |
-| **Célébration** (hors temps de jeu) | **C** (4 au choix, appuyer pour changer) | Croix haut | FÊTE |
-| Tête / reprise de volée | automatique : tirer quand le ballon est en l'air | | |
-| **Profil / stats / attributs** | **P** ou bouton PROFIL | Select | bouton PROFIL |
-| **Menu JOUER (modes, matchmaking)** | **J** ou bouton JOUER | Croix gauche | bouton JOUER |
-| **Classements** | **L** | — | MENU → CLASSEMENT |
-| **Menu principal (en jeu)** | **M** ou bouton MENU | navigation au pad | bouton MENU |
-| **Animation équipée** (hors temps de jeu) | **V** | — | — |
-| **Devenir / quitter gardien** | **G** | L1 | bouton GARDIEN |
-| Arbitre : choisir la faute / siffler | **1** à **5** / **X** | — | boutons de la console |
-| Ballon devant soi (Entraînement / Free Play) | T | Croix droite | BALLON |
-| Masquer l'aide des touches | H | | |
+| **Tir** (maintenir = puissance ; tourner la caméra en chargeant = effet) | Clic gauche | R2 | TIR |
+| **Passe** (vise un coéquipier) | E | X / Carré | PASSE |
+| **Sprint** | Maj gauche | L3 (bascule) | SPRINT |
+| **Saut** | Espace | A / Croix | bouton Roblox |
+| **Tacle** : debout, ou glissé en sprintant | F | B / Rond | TACLE |
+| **Dribble** + direction (avant, côté, arrière, immobile = 4 gestes) | A (Q en QWERTY) | Y / Triangle | DRIBBLE |
+| **Geste spécial** (jauge pleine) | R | R1 | SPÉCIAL |
+| **Action** : plonger ; fêter après un but ; animation à l'échauffement ; ballon à moi à l'entraînement | C | L1 | ACTION |
+
+Tête et reprise de volée sont automatiques : tirer quand le ballon est en l'air. Le **MENU** (touche M ou bouton)
+regroupe modes, profil, tenues, dribbles, boutique, classements et réglages. Le poste de gardien se choisit avec le
+bouton « DEVENIR GARDIEN » en bas de l'écran.
+
+**Geste spécial**, selon tes attributs les plus forts :
+
+| Attributs dominants | Geste | Effet |
+|---|---|---|
+| Puissance, Précision, Détente | SUPER RETOURNÉ | retourné acrobatique, la frappe la plus puissante du jeu |
+| Vitesse, Accélération, Contrôle, Endurance | ULTRA VITESSE | +40 % de vitesse pendant 4 s, sans fatigue |
+| Défense, Équilibre | SUPER DÉFENSEUR | 6 s : impossible à renverser, tacles plus larges, dribbles contrés |
+| (poste de gardien) | MUR INFRANCHISSABLE | 6 s : plongeons plus longs |
+
+**Dribbles** : 4 gratuits (Grand pont, Crochet, Râteau, Roulette), 6 à acheter en crédits ou en Robux (Sombrero,
+Élastique, Passement de jambes, Virgule, Toupie, Arc-en-ciel). Même coût et même esquive pour tous.
 
 ---
 
@@ -183,7 +190,7 @@ Les erreurs les plus fréquentes en méthode manuelle :
 ### Test multijoueur (onglet **Test → Clients and Servers → 2 joueurs → Start**)
 | # | Action | Résultat attendu |
 |---|---|---|
-| 1 | Les deux joueurs dans des équipes différentes | AZUR vs VOLCAN |
+| 1 | Les deux joueurs dans des équipes différentes | deux pays différents, tenues distinctes |
 | 2 | Joueur 1 tacle (F) le joueur 2 | Joueur 2 renversé ~1,8 s, annonce « TACLE — Nom », Tacles +1 |
 | 3 | Se percuter en sprintant l'un vers l'autre | Le plus lent tombe |
 | 4 | Frappe pleine puissance dans le corps de l'adversaire | Il est renversé |
@@ -229,7 +236,7 @@ Les conditions d'accès (niveau, cote) sont ignorées dans Studio pour pouvoir t
 |---|---|---|
 | 1 | Lancer | Au-dessus de la tête : titre « Débutant » (doré), ton nom, « Niv. 1 · Non classé » |
 | 2 | P → onglet RÉCOMPENSES | Route des niveaux (N2, N3, N5...), « MES COSMÉTIQUES · 0 crédits » |
-| 3 | Jouer un match complet en Match rapide (voir l'astuce sous le tableau pour aller vite) | Carte de fin : « NIVEAU 2 ATTEINT ! Couleurs de nom : Bleu ciel · +50 crédits » |
+| 3 | Jouer un match complet en Match 5 contre 5 (voir l'astuce sous le tableau pour aller vite) | Carte de fin : « NIVEAU 2 ATTEINT ! Couleurs de nom : Bleu ciel · +50 crédits » |
 | 4 | RÉCOMPENSES → cliquer « Bleu ciel » | ✓ sur l'objet, ton nom devient bleu au-dessus de ta tête |
 | 5 | Atteindre le niveau 5, équiper la traînée « Azur », frapper fort | La traînée du ballon devient bleue (pour tous les joueurs) |
 | 6 | Niveau 5 : C pendant l'échauffement plusieurs fois | Glissade puis Salto (débloqué) ; avant le niveau 5, seulement Glissade |
@@ -257,7 +264,7 @@ Astuce pour tester vite les niveaux : dans `ReplicatedStorage → Modules → Co
 | 11 | INVENTAIRE | Toutes les catégories avec compteur (ex. Titres 1/12) ; cliquer un titre l'équipe |
 | 12 | PARAMÈTRES → Champ de vision 90 → ENREGISTRER, Stop puis Play (sauvegarde activée) | Le réglage est conservé |
 | 13 | PARAMÈTRES → Sprint : BASCULE | Maj active / désactive le sprint au lieu de le maintenir |
-| 14 | Hors match, touche V | Ton avatar fait « Salut » (animation par défaut) |
+| 14 | À l'échauffement, touche C (ACTION) | Ton avatar fait « Salut » (animation par défaut) |
 | 15 | Manette (ou émulateur Studio) | Menu navigable au pad, JOUER sélectionné automatiquement |
 
 ### Test des stades, de l'ambiance et de la météo (étape 7)
@@ -277,7 +284,7 @@ Dans Studio, le menu **JOUER** affiche deux boutons verts de test : **STADE SUIV
 | 9 | MÉTÉO SUIVANTE → Pluie / Orage / Neige / Brouillard | Pluie qui tombe ; éclairs pendant l'orage ; neige + pelouse blanchie ; brouillard épais |
 | 10 | Pluie : frapper, laisser rouler | Le ballon glisse plus loin ; sous la neige il s'arrête plus vite |
 | 11 | PARAMÈTRES → Qualité des effets BAS | Moins de public et de pluie (plus fluide sur mobile) |
-| 12 | En Match rapide, laisser finir un match | Nouveau stade et nouvelle météo pour le match suivant |
+| 12 | En Match 5 contre 5, laisser finir un match | Nouveau stade et nouvelle météo pour le match suivant |
 
 Sons d'ambiance : renseigner `Config.Sounds.CrowdAmbience`, `CrowdCheer`, `CrowdOoh`, `Rain`, `Thunder`
 avec des sons **libres de droits** de la Creator Store (vides = pas de son, aucune erreur).
@@ -293,7 +300,7 @@ Pour les fautes il faut au moins 2 joueurs : **Test → Clients and Servers → 
 | 4 | 2 cartons jaunes au même joueur | 🟥 « EXCLU » : il revient au menu et ne peut rentrer qu'au match suivant |
 | 5 | Lober le ballon dans le bras d'un adversaire | « FAUTE ! Main » |
 | 6 | Percuter en sprint un adversaire à l'arrêt, loin du ballon | « FAUTE ! Charge irrégulière » |
-| 7 | G | Tenue verte / jaune + gants, « GARDIEN » sous ton nom et au-dessus de la tête |
+| 7 | Bouton DEVENIR GARDIEN | Tenue verte / jaune + gants, « GARDIEN » sous ton nom et au-dessus de la tête |
 | 8 | Gardien : tir adverse moyen dans la surface | Le gardien attrape le ballon, « BALLON EN MAIN (6 s) », E = relance, clic = dégagement |
 | 9 | Gardien : passe d'un coéquipier | Pas de prise en main (règle de la passe en retrait) |
 | 10 | Tacler le gardien dans sa surface | « Obstruction du gardien » + carton jaune |
@@ -310,7 +317,7 @@ Pour les fautes il faut au moins 2 joueurs : **Test → Clients and Servers → 
 | 2 | Bouger 2 s, sprinter ~1 s, frapper le ballon, tacler (F), ouvrir le menu (M) | Chaque étape se valide toute seule, barre de progression |
 | 3 | Fin du tutoriel | « TUTORIEL TERMINÉ ! +150 crédits », crédits visibles sur la carte joueur |
 | 4 | Relancer | Le tutoriel ne revient plus ; PASSER le termine sans récompense |
-| 5 | Sur mobile / manette (émulateur Studio) | Les textes parlent des boutons TIR / TACLE ou des touches R2 / B |
+| 5 | Sur mobile / manette (émulateur Studio) | Les textes parlent des boutons TIR / DRIBBLE / TACLE ou des touches R2 / Y / B |
 
 ### Activer les packs de crédits en Robux (optionnel)
 1. Publier le jeu → Création → ton expérience → **Monétisation → Developer Products** → créer 3 produits.
@@ -324,7 +331,7 @@ Pour les fautes il faut au moins 2 joueurs : **Test → Clients and Servers → 
 3. Les deux : J → **1 contre 1** → barre « RECHERCHE · 1 contre 1 · 0:0x ».
 4. En moins de ~10 s : « Match trouvé ! » → téléportation vers le même serveur de match, une équipe chacun.
 5. Fin du match → « Retour au lobby dans 12 s » → retour sur un serveur public.
-6. **Entraînement** : téléportation immédiate vers un terrain privé. **LOBBY** (sous JOUER) ramène au Match rapide.
+6. **Entraînement** : téléportation immédiate vers un terrain privé. **LOBBY** (sous JOUER) ramène au Match 5 contre 5.
 7. **Free Play** : le 2ᵉ compte qui choisit Free Play rejoint le même terrain que le 1ᵉʳ.
 
 **En cas de problème : copier les lignes rouges de la fenêtre Output et me les envoyer.**

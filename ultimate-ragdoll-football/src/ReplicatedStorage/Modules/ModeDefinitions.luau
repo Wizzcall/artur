@@ -1,6 +1,6 @@
 --[[
 	ModeDefinitions (ModuleScript) — ReplicatedStorage/Modules/ModeDefinitions
-	Description des 10 modes de jeu, partagée serveur / client.
+	Description des modes de jeu, partagée serveur / client.
 
 	ruleset :
 	  "Standard" → match chronométré (coup d'envoi, buts, fin du temps)
@@ -25,14 +25,14 @@ ModeDefinitions.FieldSizes = {
 
 ModeDefinitions.Modes = {
 	QuickMatch = {
-		name = "Match rapide",
-		short = "RAPIDE",
-		description = "Rejoins le match en cours. Équipes équilibrées automatiquement, jusqu'à 5 contre 5.",
+		name = "Match 5 contre 5",
+		short = "5 CONTRE 5",
+		description = "Le match du serveur : 10 joueurs maximum, équipes équilibrées, chaque camp défend un pays.",
 		ruleset = "Standard",
 		queue = "Public",
 		teamSize = 5,
 		minPlayers = 2,
-		duration = 240,
+		duration = 300,
 		field = "Large",
 		stadiums = { "Classic", "Pro", "Urban", "Night", "International" },
 		fouls = "Auto",
@@ -157,7 +157,7 @@ ModeDefinitions.Modes = {
 	Training = {
 		name = "Entraînement",
 		short = "TRAINING",
-		description = "Seul sur le terrain. Touche T pour récupérer le ballon. Aucune statistique.",
+		description = "Seul sur le terrain. Touche ACTION pour récupérer le ballon. Aucune statistique.",
 		ruleset = "Free",
 		queue = "Solo",
 		teamSize = 1,
@@ -203,7 +203,10 @@ ModeDefinitions.Modes = {
 	},
 }
 
--- Ordre d'affichage dans le menu JOUER
+-- Modes proposés au joueur (le serveur refuse les autres)
+ModeDefinitions.Menu = { "QuickMatch", "Training" }
+
+-- Tous les formats connus du serveur : ceux hors menu servent de base aux compétitions entre clubs
 ModeDefinitions.Order = {
 	"QuickMatch",
 	"Ranked",

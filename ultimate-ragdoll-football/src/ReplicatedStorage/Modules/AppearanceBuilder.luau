@@ -14,6 +14,7 @@
 
 local CustomizationDefinitions = require(script.Parent.CustomizationDefinitions)
 local FlagBuilder = require(script.Parent.FlagBuilder)
+local HairDefinitions = require(script.Parent.HairDefinitions)
 local KitAssets = require(script.Parent.KitAssets)
 local NationData = require(script.Parent.NationData)
 
@@ -268,6 +269,39 @@ local function tintHair(character, tintId)
 	end
 end
 
+-- Coiffure et barbe du catalogue : ellipsoïdes soudés à la tête
+local function buildHair(character, folder, appearance)
+	local head = part(character, "Head")
+	local custom = (appearance.Hairstyle or "Avatar") ~= "Avatar"
+	for _, child in character:GetChildren() do
+		if child:IsA("Accessory") and child.AccessoryType == Enum.AccessoryType.Hair then
+			local handle = child:FindFirstChild("Handle")
+			if handle then
+				handle.Transparency = custom and 1 or 0 -- les cheveux de l'avatar laissent la place
+			end
+		end
+	end
+	if not head then
+		return
+	end
+	local tint = CustomizationDefinitions.getItem("HairTints", appearance.HairTint)
+	local color = tint and tint.color or NationData.toColor3(HairDefinitions.NaturalColor)
+	local scale = head.Size.Y / HairDefinitions.HeadSize
+	for _, id in { appearance.Hairstyle or "Avatar", appearance.Beard or "None" } do
+		for _, p in HairDefinitions.build(id) do
+			local cframe = head.CFrame
+				* CFrame.new(p[1] * scale, p[2] * scale, p[3] * scale)
+				* CFrame.Angles(math.rad(p[7]), math.rad(p[8]), math.rad(p[9]))
+			local size = Vector3.new(p[4], p[5], p[6]) * scale
+			local strand = weldAccessory(folder, head, size, cframe, color)
+			strand.Name = "Hair"
+			local mesh = Instance.new("SpecialMesh")
+			mesh.MeshType = Enum.MeshType.Sphere
+			mesh.Parent = strand
+		end
+	end
+end
+
 local function cleanup(character)
 	local old = character:FindFirstChild(KIT_FOLDER)
 	if old then
@@ -428,6 +462,7 @@ function AppearanceBuilder.apply(character, appearance, teamColor, playerName, o
 
 	buildAccessories(character, folder, appearance.Accessories or {}, accent)
 	tintHair(character, appearance.HairTint)
+	buildHair(character, folder, appearance)
 end
 
 return AppearanceBuilder

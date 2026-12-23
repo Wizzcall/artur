@@ -1,4 +1,4 @@
-# ULTIMATE RAGDOLL FOOTBALL — V9 (fautes, gardiens, mode Arbitre)
+# FOOTBALL ULTIMATE — V10
 
 Jeu de football multijoueur Roblox (Luau).
 - **Étape 1** : terrain, deux équipes, ballon physique, sprint/endurance, tir chargé, passe assistée,
@@ -7,6 +7,9 @@ Jeu de football multijoueur Roblox (Luau).
   ballon qui renverse, têtes, reprises de volée, célébrations physiques.
 - **Étape 3** : 10 attributs à répartir (budget commun), fiche joueur complète, note de match /10,
   XP et 100 niveaux, homme du match, historique, sauvegarde DataStore avec verrou de session.
+- **V10** : 32 nations et 8 collections de tenues, 8 touches, dribbles, tacle debout, frappe à effet, gestes spéciaux,
+  coiffures, barbes et looks (crédits ou Robux). Menu : 5 contre 5 et Entraînement ; les autres formats décrits plus bas
+  restent dans le code mais ne sont plus proposés (ils serviront aux compétitions entre clubs).
 - **Étape 4** : 10 modes, 11 avec le mode Arbitre (Match rapide, 1v1, 2v2, 4v4, 5v5, Classé, Pro League, Tirs au but, Entraînement,
   Free Play), matchmaking entre serveurs (MemoryStore + serveurs réservés), cote Elo, prolongation,
   tirs au but, forfait, terrain adapté à chaque mode.
@@ -21,13 +24,13 @@ Jeu de football multijoueur Roblox (Luau).
   écrans géants, projecteurs, éclairage dynamique, 6 météos avec effets visuels et léger effet sur le ballon,
   ambiance sonore, jeu de lumières sur les buts, réglage de qualité des effets.
 - **Finition** : tests automatisés de la logique (Luau réel), tutoriel des nouveaux joueurs, optimisations
-  mobile, corrections, kit de publication (icône, vignette, descriptions, bande-annonce, plan YouTube).
+  mobile, corrections, kit de publication (descriptions, bande-annonce, plan YouTube).
 - **Fautes, gardiens, mode Arbitre** : 5 fautes détectées par le serveur (tacle irrégulier, charge, main,
   hors-jeu, obstruction du gardien), cartons et expulsions, coups francs, penalties, sorties de but ;
   rôle de gardien (prise en main, relance, plongeon renforcé) ; 11ᵉ mode « Arbitre » avec un arbitre joueur.
 
-> **Pour installer le jeu dans Studio : `dist/UltimateRagdollFootball.zip`** → voir `INSTALLATION.md`.
-> Le fichier `UltimateRagdollFootball.rbxlx` s'ouvre directement avec *Fichier → Ouvrir depuis un fichier*.
+> **Pour installer le jeu dans Studio : `dist/FootballUltimate.zip`** → voir `INSTALLATION.md`.
+> Le fichier `FootballUltimate.rbxlx` s'ouvre directement avec *Fichier → Ouvrir depuis un fichier*.
 > Pour régénérer ce dossier après une modification de `src/` : `python3 tools/build_place.py`.
 
 Tout le stade est **généré par code** au lancement : aucun modèle ni asset à importer.
@@ -93,27 +96,40 @@ Créer exactement cette arborescence dans Studio (le nom des objets compte) :
 |---|---|---|
 | `Workspace/Stadiums/ClassicStadium` | pelouse rayée, lignes, 2 buts + filets, murs invisibles, plafond, panneaux, tribunes | FieldBuilder |
 | `Workspace/MatchZones` | `GoalZone_PositiveX/NegativeX` (+ confettis) | FieldBuilder |
-| `Workspace/SpawnPoints` | SpawnLocations AZUR / VOLCAN | FieldBuilder |
+| `Workspace/SpawnPoints` | SpawnLocations domicile / extérieur | FieldBuilder |
 | `Workspace/Football/Ball` | ballon (propriété réseau serveur) | BallManager |
 | `ReplicatedStorage/RemoteEvents` | `KickBall`, `SetSprint`, `BodyAction`, `MatchNotify`, `ProfileRequest`, `ProfileSync`, `SaveBuild`, `QueueJoin`, `QueueLeave`, `QueueStatus`, `TrainingAction`, `LeaderboardRequest`, `LeaderboardData`, `EquipItem`, `EnterGame`, `LeaveGame`, `SaveAppearance`, `BuyItem`, `SaveSettings`, `DebugEnvironment` (Studio uniquement) | Remotes |
 | `ReplicatedStorage/MatchState` | attributs `State`, `TimeLeft`, `ScoreHome`, `ScoreAway`, `Message`, `KickoffTeam` | MatchManager |
-| `Teams` | AZUR (attaque → +X), VOLCAN (attaque → −X) | TeamManager |
+| `Teams` | domicile (attaque → +X), extérieur (attaque → −X) | TeamManager |
 
 ## 3. Commandes
 
-| Action | PC | Manette | Mobile |
+| Action | PC (AZERTY) | Manette | Mobile |
 |---|---|---|---|
-| Tir (maintenir = puissance) | Clic gauche | R2 | bouton TIR |
-| Passe (vise un coéquipier dans un cône de 40°) | E | X / Carré | bouton PASSE |
-| Sprint | Maj gauche (maintenir) | L3 (bascule) | bouton SPRINT (bascule) |
-| Tacle glissé | F | B / Rond | bouton TACLE |
-| Plongeon | Q | Y / Triangle | bouton PLONGER |
-| Ragdoll / se relever | R | Croix bas | — |
-| Célébration (hors jeu) | C | Croix haut | bouton FÊTE |
-| Viser | caméra | stick droit | glisser l'écran |
+| **Tir** (maintenir = puissance ; tourner la caméra en chargeant = effet) | Clic gauche | R2 | TIR |
+| **Passe** (vise un coéquipier) | E | X / Carré | PASSE |
+| **Sprint** | Maj gauche | L3 (bascule) | SPRINT |
+| **Saut** | Espace | A / Croix | bouton Roblox |
+| **Tacle** : debout, ou glissé en sprintant | F | B / Rond | TACLE |
+| **Dribble** + direction (avant, côté, arrière, immobile = 4 gestes) | A (Q en QWERTY) | Y / Triangle | DRIBBLE |
+| **Geste spécial** (jauge pleine) | R | R1 | SPÉCIAL |
+| **Action** : plonger ; fêter après un but ; animation à l'échauffement ; ballon à moi à l'entraînement | C | L1 | ACTION |
 
-Tête et reprise de volée sont automatiques : tirer quand le ballon est en l'air (au-dessus du bassin = tête).
-Lever la caméra = frappe plus haute (lob). Un tir relâché 0,3 s avant d'atteindre le ballon part quand même (tampon d'entrée).
+Tête et reprise de volée sont automatiques : tirer quand le ballon est en l'air. Le **MENU** (touche M ou bouton)
+regroupe modes, profil, tenues, dribbles, boutique, classements et réglages. Le poste de gardien se choisit avec le
+bouton « DEVENIR GARDIEN » en bas de l'écran.
+
+**Geste spécial**, selon tes attributs les plus forts :
+
+| Attributs dominants | Geste | Effet |
+|---|---|---|
+| Puissance, Précision, Détente | SUPER RETOURNÉ | retourné acrobatique, la frappe la plus puissante du jeu |
+| Vitesse, Accélération, Contrôle, Endurance | ULTRA VITESSE | +40 % de vitesse pendant 4 s, sans fatigue |
+| Défense, Équilibre | SUPER DÉFENSEUR | 6 s : impossible à renverser, tacles plus larges, dribbles contrés |
+| (poste de gardien) | MUR INFRANCHISSABLE | 6 s : plongeons plus longs |
+
+**Dribbles** : 4 gratuits (Grand pont, Crochet, Râteau, Roulette), 6 à acheter en crédits ou en Robux (Sombrero,
+Élastique, Passement de jambes, Virgule, Toupie, Arc-en-ciel). Même coût et même esquive pour tous.
 
 ## 4. Architecture et dépendances
 
@@ -244,7 +260,7 @@ matchmaking, l'entrée est automatique. En jeu : MENU (M) → REPRENDRE / QUITTE
 **Tenue** (AppearanceBuilder, sans asset) : vêtements de l'avatar retirés, maillot **toujours à la couleur de
 l'équipe** (lisibilité), motif (8), couleur secondaire (10), short (4), chaussettes (5), chaussures (7, dont néon /
 chrome / or), numéro 1-99 et nom dessinés sur le torse, 6 accessoires (3 max), teinte des cheveux (sur les
-coiffures compatibles), 7 animations (emotes standards de Roblox, touche V). R15 et R6.
+coiffures compatibles), 7 animations (emotes standards de Roblox, touche ACTION à l'échauffement). R15 et R6.
 
 **Boutique** : 46 objets payants de 100 à 800 crédits, sélection du jour -25 % identique pour tous les serveurs
 (graine = jour UTC), prix recalculé par le serveur, packs Robux optionnels avec reçus idempotents.
@@ -308,8 +324,8 @@ Note du match : −0,2 par faute, −0,5 par jaune, −1,5 par rouge ; fautes et
 **Politique par mode** : arbitrage automatique (Match rapide, 1v1 à 5v5, Classé, Pro League), pas de fautes
 (Entraînement, Free Play, Tirs au but), arbitre joueur (mode Arbitre).
 
-**Gardien** (un par équipe, touche G, sinon désigné à partir de 3 joueurs : meilleurs Réflexes) : tenue verte
-(AZUR) / jaune (VOLCAN) + gants ; dans sa surface : prise en main (si le tir fait moins de 95 studs/s, et pas sur
+**Gardien** (un par équipe, bouton DEVENIR GARDIEN, sinon désigné à partir de 3 joueurs : meilleurs Réflexes) : tenue verte
+(domicile) / jaune (extérieur) + gants ; dans sa surface : prise en main (si le tir fait moins de 95 studs/s, et pas sur
 une passe d'un coéquipier : règle de la passe en retrait), 6 s ballon en main puis PASSE = relance, TIR = dégagement
 +15 %, plongeon +20 % de vitesse, +40 % de portée, récupération −20 %, main autorisée.
 
@@ -357,7 +373,7 @@ Rappel des points de l'étape 1 :
 **Test solo** (`Config.Match.MinPlayers = 1`) — bouton *Play* :
 1. Sortie : `[URF] Serveur prêt` ; aucun message d'erreur rouge.
 2. Stade visible, vous apparaissez sur la bande latérale, contour coloré de votre équipe.
-3. HUD : `AZUR 0 | 4:00 | 0 VOLCAN`, « TU JOUES POUR … → / ← ».
+3. HUD : drapeau et nom des deux pays, score, `5:00`, « TU JOUES POUR … → / ← ».
 4. Compte à rebours 3-2-1-GO : vous êtes replacé et bloqué, puis libéré.
 5. Courir sur le ballon → il est poussé devant vous (dribble).
 6. Maintenir clic gauche → jauge PUISSANCE ; relâcher près du ballon → tir. Plus la jauge est pleine, plus c'est fort.

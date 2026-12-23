@@ -101,6 +101,7 @@ for _, name in
 		"CustomizationDefinitions",
 		"NationData",
 		"SkillDefinitions",
+		"HairDefinitions",
 		"ModeDefinitions",
 		"StadiumDefinitions",
 		"FoulDefinitions",
@@ -461,9 +462,9 @@ group("Personnalisation et boutique (CustomizationDefinitions)")
 local function freeOnly(category, itemId)
 	return Custom.isFree(category, itemId)
 end
-test("chaque catégorie a au moins un objet gratuit (sauf accessoires)", function()
+test("chaque catégorie a au moins un objet gratuit (sauf accessoires et looks, facultatifs)", function()
 	for _, category in Custom.Categories do
-		if category.id ~= "Accessories" then
+		if category.id ~= "Accessories" and category.id ~= "Looks" then
 			local hasFree = false
 			for _, item in Custom.Items[category.id] do
 				hasFree = hasFree or item.price == 0
@@ -563,6 +564,13 @@ test("chaque mode a des stades existants, une taille de terrain valide et un min
 			expect(Stadiums.get(stadiumId), id .. " : stade inconnu " .. stadiumId)
 		end
 		expect(mode.minPlayers >= 1, id .. " : minPlayers")
+	end
+end)
+test("menu : 5 contre 5 (10 joueurs maximum) et entraînement", function()
+	eq(Modes.Menu[1], "QuickMatch", "premier mode")
+	eq(Modes.get("QuickMatch").teamSize * 2, 10, "joueurs maximum")
+	for _, id in Modes.Menu do
+		expect(table.find(Modes.Order, id), id)
 	end
 end)
 test("conditions d'accès Pro League", function()
@@ -670,7 +678,7 @@ end)
 test("mode Arbitre : 3 contre 3 + arbitre, arbitre humain, 6 joueurs minimum", function()
 	local referee = Modes.get("Referee")
 	expect(referee, "mode présent")
-	expect(table.find(Modes.Order, "Referee"), "dans le menu")
+	expect(table.find(Modes.Order, "Referee"), "format connu")
 	expect(referee.referee, "arbitre")
 	eq(referee.fouls, "Referee", "politique")
 	eq(referee.teamSize, 3, "taille d'équipe")
@@ -728,6 +736,39 @@ test("produits Robux : chaque clé désigne un objet payant existant", function(
 		local category, id = string.match(key, "^(%w+)/(%w+)$")
 		local item = category and Custom.getItem(category, id)
 		expect(item and item.price > 0, key)
+	end
+end)
+
+group("Coiffures et looks (HairDefinitions)")
+local Hair = load("HairDefinitions")
+test("chaque coiffure et barbe payante a des pièces valides, en nombre raisonnable", function()
+	for _, catalog in { Hair.Hairstyles, Hair.Beards } do
+		for id, item in catalog do
+			local pieces = Hair.build(id)
+			expect((item.price > 0) == (#pieces > 0), id .. " : pièces")
+			expect(#pieces <= 45, id .. " : " .. #pieces .. " pièces")
+			for _, p in pieces do
+				eq(#p, 9, id)
+				expect(p[4] > 0 and p[5] > 0 and p[6] > 0, id .. " : taille")
+			end
+		end
+	end
+end)
+test("looks : portables une fois achetés, moins chers que leurs pièces", function()
+	for id, look in Hair.Looks do
+		local owned, total = {}, 0
+		for _, entry in Custom.getLookItems(id) do
+			owned[entry[1] .. entry[2]] = true
+			total += Custom.getItem(entry[1], entry[2]).price
+		end
+		expect(look.price < total, id .. " : prix " .. total)
+		local ok, err = Custom.validateAppearance(
+			Custom.wearLook(Custom.DefaultAppearance, id),
+			function(category, itemId)
+				return Custom.isFree(category, itemId) or owned[category .. itemId] == true
+			end
+		)
+		expect(ok, id .. " : " .. tostring(err))
 	end
 end)
 

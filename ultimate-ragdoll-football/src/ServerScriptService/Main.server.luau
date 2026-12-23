@@ -185,4 +185,4 @@ RunService.Heartbeat:Connect(ActionManager.step)
 -- 5. Le stade est prêt : apparition des joueurs (menu principal, ou terrain sur un serveur de match)
 MenuManager.start()
 
-print(string.format("[URF] Serveur prêt — Ultimate Ragdoll Football V10 — mode : %s", mode.name))
+print(string.format("[URF] Serveur prêt — Football Ultimate V10 — mode : %s", mode.name))

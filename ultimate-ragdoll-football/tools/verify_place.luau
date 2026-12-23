@@ -1,6 +1,6 @@
 --[[
 	Vérifie un fichier de jeu généré par Rojo (.rbxl ou .rbxlx), avec Lune :
-	    lune run tools/verify_place.luau dist/UltimateRagdollFootball.rbxl
+	    lune run tools/verify_place.luau dist/FootballUltimate.rbxl
 	(depuis le dossier ultimate-ragdoll-football)
 
 	Contrôles :
@@ -18,7 +18,7 @@ local process = require("@lune/process")
 local roblox = require("@lune/roblox")
 local serde = require("@lune/serde")
 
-local placePath = process.args[1] or "dist/UltimateRagdollFootball.rbxl"
+local placePath = process.args[1] or "dist/FootballUltimate.rbxl"
 
 local errors, warnings, checks = {}, {}, 0
 local function fail(message)
@@ -91,11 +91,24 @@ local function walk(dir, instance, label)
 			local className = meta and meta.className or "Folder"
 			local child = instance and instance:FindFirstChild(name)
 			if check(child ~= nil, label .. "/" .. name .. " : absent du fichier de jeu") then
-				check(child.ClassName == className, string.format("%s/%s : classe %s, attendu %s", label, name, child.ClassName, className))
+				check(
+					child.ClassName == className,
+					string.format("%s/%s : classe %s, attendu %s", label, name, child.ClassName, className)
+				)
 				for property, value in (meta and meta.properties or {}) do
 					local actual = child[property]
 					local ok = if typeof(actual) == "EnumItem" then actual.Name == value else actual == value
-					check(ok, string.format("%s/%s.%s = %s, attendu %s", label, name, property, tostring(actual), tostring(value)))
+					check(
+						ok,
+						string.format(
+							"%s/%s.%s = %s, attendu %s",
+							label,
+							name,
+							property,
+							tostring(actual),
+							tostring(value)
+						)
+					)
 				end
 			end
 			walk(full, child, label .. "/" .. name)
@@ -106,10 +119,19 @@ local function walk(dir, instance, label)
 				local child = instance and instance:FindFirstChild(scriptName)
 				local where = label .. "/" .. scriptName
 				if check(child ~= nil, where .. " : script absent du fichier de jeu") then
-					check(child.ClassName == className, string.format("%s : classe %s, attendu %s", where, child.ClassName, className))
+					check(
+						child.ClassName == className,
+						string.format("%s : classe %s, attendu %s", where, child.ClassName, className)
+					)
 					local source = normalize(fs.readFile(full))
-					check(normalize(child.Source) == source, where .. " : le code dans le fichier de jeu diffère de " .. full)
-					table.insert(scripts, { path = where, className = className, source = source, instance = child, file = full })
+					check(
+						normalize(child.Source) == source,
+						where .. " : le code dans le fichier de jeu diffère de " .. full
+					)
+					table.insert(
+						scripts,
+						{ path = where, className = className, source = source, instance = child, file = full }
+					)
 				end
 			end
 		end
@@ -136,14 +158,31 @@ end
 
 ---------------------------------------------------------------- 2. Réglages
 
-for _, service in { "Workspace", "Lighting", "ReplicatedStorage", "ServerScriptService", "StarterPlayer", "StarterGui", "Teams", "SoundService" } do
+for _, service in
+	{
+		"Workspace",
+		"Lighting",
+		"ReplicatedStorage",
+		"ServerScriptService",
+		"StarterPlayer",
+		"StarterGui",
+		"Teams",
+		"SoundService",
+	}
+do
 	check(game:FindFirstChildOfClass(service) ~= nil, "service manquant : " .. service)
 end
 local lighting = game:FindFirstChildOfClass("Lighting")
 check(lighting and lighting.Technology.Name == "Future", "Lighting.Technology doit être Future")
 local starterPlayer = game:FindFirstChildOfClass("StarterPlayer")
-check(starterPlayer and starterPlayer.EnableMouseLockOption == false, "StarterPlayer.EnableMouseLockOption doit être false")
-check(starterPlayer and starterPlayer:FindFirstChild("StarterCharacterScripts") ~= nil, "StarterCharacterScripts manquant")
+check(
+	starterPlayer and starterPlayer.EnableMouseLockOption == false,
+	"StarterPlayer.EnableMouseLockOption doit être false"
+)
+check(
+	starterPlayer and starterPlayer:FindFirstChild("StarterCharacterScripts") ~= nil,
+	"StarterCharacterScripts manquant"
+)
 
 ---------------------------------------------------------------- 3. Câblage entre systèmes
 
@@ -160,24 +199,34 @@ for name in string.gmatch(namesBlock, '"(%w+)"') do
 end
 check(next(remoteNames) ~= nil, "liste des RemoteEvents introuvable dans Remotes.luau")
 
-local REMOTE_METHODS = { OnServerEvent = true, OnClientEvent = true, FireServer = true, FireClient = true, FireAllClients = true }
+local REMOTE_METHODS =
+	{ OnServerEvent = true, OnClientEvent = true, FireServer = true, FireClient = true, FireAllClients = true }
 local sentEvents, handledEvents = {}, {}
 
 for _, entry in scripts do
 	local source, where = entry.source, entry.path
 	-- Modules partagés
 	for name in string.gmatch(source, "require%(ReplicatedStorage%.Modules%.(%w+)%)") do
-		check(modules and modules:FindFirstChild(name) ~= nil, where .. " : require(ReplicatedStorage.Modules." .. name .. ") introuvable")
+		check(
+			modules and modules:FindFirstChild(name) ~= nil,
+			where .. " : require(ReplicatedStorage.Modules." .. name .. ") introuvable"
+		)
 	end
 	for name in string.gmatch(source, 'Modules:WaitForChild%("(%w+)"%)') do
-		check(modules and modules:FindFirstChild(name) ~= nil, where .. ' : Modules:WaitForChild("' .. name .. '") introuvable')
+		check(
+			modules and modules:FindFirstChild(name) ~= nil,
+			where .. ' : Modules:WaitForChild("' .. name .. '") introuvable'
+		)
 	end
 	-- Modules serveur (Main : local server = script.Parent)
 	for name in string.gmatch(source, "require%(server%.(%w+)%)") do
 		check(server and server:FindFirstChild(name) ~= nil, where .. " : require(server." .. name .. ") introuvable")
 	end
 	for name in string.gmatch(source, "require%(script%.Parent%.(%w+)%)") do
-		check(entry.instance.Parent:FindFirstChild(name) ~= nil, where .. " : require(script.Parent." .. name .. ") introuvable")
+		check(
+			entry.instance.Parent:FindFirstChild(name) ~= nil,
+			where .. " : require(script.Parent." .. name .. ") introuvable"
+		)
 	end
 	-- RemoteEvents utilisés
 	if entry.file ~= "src/ReplicatedStorage/Modules/Remotes.luau" then
@@ -221,14 +270,16 @@ for _, entry in scripts do
 	counts[entry.className] += 1
 end
 print(string.format("Fichier vérifié : %s (%d octets)", placePath, #contents))
-print(string.format(
-	"Scripts : %d / %d fichiers source  (Script %d · LocalScript %d · ModuleScript %d)",
-	#scripts,
-	expectedCount,
-	counts.Script,
-	counts.LocalScript,
-	counts.ModuleScript
-))
+print(
+	string.format(
+		"Scripts : %d / %d fichiers source  (Script %d · LocalScript %d · ModuleScript %d)",
+		#scripts,
+		expectedCount,
+		counts.Script,
+		counts.LocalScript,
+		counts.ModuleScript
+	)
+)
 local remoteCount = 0
 for _ in remoteNames do
 	remoteCount += 1

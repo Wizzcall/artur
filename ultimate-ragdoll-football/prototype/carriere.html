@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Carrière pro, prototype</title>
+<meta name="claude:search" content="Prototype jouable d'un mode carrière de football en vue première personne. On joue trois actions par match, on tire, on dribble, on se fait tacler, puis on choisit son transfert entre trois clubs fictifs. Stade de nuit en 3D, interface de jeu vidéo.">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:#1b1147;color:#fff;font:600 16px/1.5 Nunito,system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+#view{position:fixed;inset:0;touch-action:none}#view canvas{display:block}
+h1,h2,b,button,.big{font-family:"Lilita One",Impact,sans-serif;font-weight:400}
+.hud{position:fixed;left:0;right:0;top:0;display:flex;gap:10px;justify-content:space-between;padding:14px;pointer-events:none}
+.chip{background:#160d3bdd;border-radius:12px;padding:8px 14px}.chip b{font-size:20px;display:block;line-height:1.1}
+#aim{position:fixed;left:50%;top:50%;width:26px;height:26px;margin:-13px;border:3px solid #fff;border-radius:50%;opacity:.85;pointer-events:none}
+#msg{position:fixed;left:0;right:0;top:24%;text-align:center;font:clamp(40px,9vw,92px)/1 "Lilita One",Impact,sans-serif;color:#ffcd46;text-shadow:0 6px 0 #160d3b;pointer-events:none;padding:0 16px}
+#power{position:fixed;left:50%;bottom:34px;width:min(260px,20vw);height:16px;transform:translateX(-50%);background:#160d3bdd;border-radius:9px;overflow:hidden}
+#power i{display:block;height:100%;width:0;background:#ff5a4f}
+.pads{position:fixed;left:0;right:0;bottom:22px;display:flex;gap:14px;justify-content:space-between;padding:0 clamp(14px,8vw,120px)}
+button{min-height:52px;padding:10px 22px;border:0;border-radius:14px;background:#ffcd46;color:#1b1147;font-size:20px;cursor:pointer;touch-action:manipulation}
+button.alt{background:#fff}button:focus-visible{outline:4px solid #6fe3ff;outline-offset:2px}button:hover{filter:brightness(1.08)}
+#screen{position:fixed;inset:0;overflow:auto;background:linear-gradient(#1b1147b0,#1b1147f2 60%);padding:28px 16px 40px;display:grid;align-items:center}
+.in{width:100%;max-width:1060px;margin:auto}
+h1{font-size:clamp(34px,6vw,54px);line-height:1.02;margin:0 0 10px}p{margin:0 0 18px;max-width:62ch;color:#e3dcff}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px;margin:0 0 22px}
+.card{border-radius:18px;padding:18px;background:var(--c,#2c1f69);color:var(--t,#fff);display:flex;flex-direction:column;gap:6px}
+.card h2{margin:0;font-size:26px;line-height:1.1}.card .big{font-size:34px;line-height:1.1}.card button{margin-top:auto}
+.bar{height:12px;border-radius:7px;background:#ffffff33;overflow:hidden}.bar i{display:block;height:100%;background:#ffcd46}
+@media(max-width:700px){#power{bottom:92px;width:60vw}}
+small{font-size:14px;color:#cfc4ff}.hide{display:none!important}
+</style></head><body>
+<div id="view" aria-label="Vue première personne du match"></div>
+<div id="play" class="hide">
+ <div class="hud"><div class="chip"><b id="hs"></b><span id="ha"></span></div><div class="chip" style="text-align:right"><b id="hr"></b><span>note du match</span></div></div>
+ <div id="aim"></div><div id="power"><i id="pw"></i></div>
+ <div class="pads"><button id="drib" class="alt">Dribble (A)</button><button id="shoot">Tir (maintenir)</button></div>
+</div>
+<div id="msg" role="status"></div>
+<div id="screen"><div class="in" id="in"><h1>Chargement du stade…</h1></div></div>
+<script src="three.min.js"></script><script src="joueur.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),R=Math.random,clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const CLUBS=[
+ {n:'AS Rivage',l:'Division 3',c:'#1f8fff',t:'#fff',w:400,role:'Espoir du centre de formation'},
+ {n:'Étoile du Nord',l:'Division 2',c:'#12a594',t:'#fff',w:1500,role:'Titulaire garanti',need:0},
+ {n:'Racing Montclair',l:'Division 1',c:'#ff5a4f',t:'#fff',w:6000,role:'Remplaçant, à toi de convaincre',need:6.8},
+ {n:'Olympe FC',l:'Coupe des Champions',c:'#ffcd46',t:'#1b1147',w:20000,role:'Le numéro 10',need:8}];
+const RIVALS=['FC Bruyère','Sporting Val-Doré','US Falaise'];
+const S={club:CLUBS[0],age:17,level:62,money:0,match:0,season:1,notes:[]};
+let G=null,keys={};
+
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));$('view').append(renderer.domElement);
+renderer.outputEncoding=THREE.sRGBEncoding;renderer.shadowMap.enabled=true;const lin=c=>new THREE.Color(c).convertSRGBToLinear();
+const scene=new THREE.Scene();scene.background=new THREE.Color('#2a1b6b');scene.fog=new THREE.Fog(lin('#2a1b6b'),55,120);
+const cam=new THREE.PerspectiveCamera(74,1,.05,300);cam.rotation.order='YXZ';scene.add(cam);
+scene.add(new THREE.HemisphereLight('#cfd4ff','#9a94c4',.72));const sun=new THREE.DirectionalLight('#fff',1.05);sun.position.set(12,30,10);scene.add(sun);
+sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.bias=-.001;Object.assign(sun.shadow.camera,{left:-26,right:26,top:40,bottom:-12,far:90});
+const mat=c=>new THREE.MeshLambertMaterial({color:lin(c)});
+const box=(w,h,d,m,x,y,z,p=scene)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);p.add(o);return o};
+for(let i=0;i<12;i++){const o=new THREE.Mesh(new THREE.PlaneGeometry(64,5),mat(i%2?'#2fa35a':'#289150'));o.rotation.x=-Math.PI/2;o.position.set(0,0,2.5+i*5-4);o.receiveShadow=true;scene.add(o)}
+const W=mat('#ffffff'),line=(w,d,x,z)=>box(w,.02,d,W,x,.01,z);
+line(64,.12,0,0);line(.12,16,-16,8);line(.12,16,16,8);line(32,.12,0,16);line(.12,5.5,-8,2.7);line(.12,5.5,8,2.7);line(16,.12,0,5.5);line(.35,.35,0,11);
+const GW=5.2,GH=2.9;box(.16,GH,.16,W,-GW,GH/2,0);box(.16,GH,.16,W,GW,GH/2,0);box(GW*2+.16,.16,.16,W,0,GH,0);
+{const g=new THREE.PlaneGeometry(GW*2,GH,30,10),n=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:'#fff',wireframe:true,transparent:true,opacity:.35}));n.position.set(0,GH/2,-2);scene.add(n)}
+// Tribunes : points de foule
+const crowdMat=new THREE.PointsMaterial({size:.75,vertexColors:true});
+{const p=[],q=[],cs=['#ffcd46','#ff5a4f','#6fe3ff','#ffffff','#a77bff'].map(c=>lin(c));
+ for(let i=0;i<4200;i++){const r=R()*9,side=i%3;p.push(...(side==0?[(R()-.5)*76,1.5+r,-6-r*1.5]:[(side==1?-1:1)*(34+r*1.5),1.5+r,R()*60-6]));const c=cs[R()*5|0],k=.45+R()*.5;q.push(c.r*k,c.g*k,c.b*k)}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('color',new THREE.Float32BufferAttribute(q,3));scene.add(new THREE.Points(g,crowdMat))}
+const board=mat('#ff5a4f');box(76,1,.3,board,0,.5,-4.6);
+for(const x of[-30,30]){box(.6,22,.6,mat('#4a3b96'),x,11,-14);box(7,3,.5,new THREE.MeshBasicMaterial({color:'#fffbe0'}),x,22,-14)}
+function man(kit,skin,hair,number){const g=makePlayer(THREE,{skin,kit,trim:'#ffcd46',shorts:'#22124f',socks:kit,boots:'#ff4f6d',hair,hairStyle:'court',number});g.arms[0].rotation.z=-.2;g.arms[1].rotation.z=.2;g.elbows.forEach(e=>e.rotation.x=-.8);scene.add(g);return g}
+const run=(m,t)=>{const s=Math.sin(t*11)*.9;m.legs[0].rotation.x=s;m.legs[1].rotation.x=-s;m.arms[0].rotation.x=-s;m.arms[1].rotation.x=s;m.knees[0].rotation.x=Math.max(0,s)+.25;m.knees[1].rotation.x=Math.max(0,-s)+.25};
+const keeper=man('#ff9d2e','#eeb48a','#6b3a1e',1),defs=[man('#eef0fa','#8a5233','#1c1220',5),man('#eef0fa','#eeb48a','#c2702c',3)];
+// Ballon
+const tex=(()=>{const c=document.createElement('canvas');c.width=256;c.height=128;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,256,128);x.fillStyle='#17112f';for(let j=0;j<3;j++)for(let i=0;i<5;i++){x.beginPath();x.arc(i*51+(j%2?26:8),22+j*42,12,0,7);x.fill()}return Object.assign(new THREE.CanvasTexture(c),{encoding:THREE.sRGBEncoding})})();
+const ball=new THREE.Mesh(new THREE.SphereGeometry(.24,24,16),new THREE.MeshLambertMaterial({map:tex}));scene.add(ball);
+const shade=new THREE.Mesh(new THREE.CircleGeometry(.26,20),new THREE.MeshBasicMaterial({color:'#000',transparent:true,opacity:.3}));shade.rotation.x=-Math.PI/2;scene.add(shade);
+// Mes jambes et mes bras, visibles en vue première personne
+const me=makePlayer(THREE,{skin:'#b0744a',kit:S.club.c,trim:'#ffcd46',shorts:'#22124f',socks:S.club.c,boots:'#ff4f6d',hair:'#1c1220',bald:1});
+const part=(o,x,y,z,k)=>{const g=new THREE.Group();g.position.set(x,y,z);o.position.set(0,0,0);o.rotation.set(0,k?Math.PI:0,0);g.add(o);g.scale.setScalar(k?1:1.05);cam.add(g);return g};
+const myArms=[part(me.arms[0],-.5,-.5,-.12),part(me.arms[1],.5,-.5,-.12)],myLegs=[part(me.legs[0],-.17,-.8,-.7,1),part(me.legs[1],.17,-.8,-.7,1)];
+const setKit=c=>{board.color.copy(lin(c));me.arms[0].children[1].material.color.copy(lin(c));me.knees[0].children[1].material.color.copy(lin(c))};
+
+function size(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h);cam.aspect=w/h;cam.fov=w<h?86:74;cam.updateProjectionMatrix()}addEventListener('resize',size);size();
+
+const TYPES=[{t:'Face-à-face avec le gardien',x:0,z:33,d:[[6,11]]},{t:'Débordement côté gauche',x:-14,z:31,d:[[-5,10]]},{t:'Deux défenseurs devant toi',x:5,z:38,d:[[2,20],[-3,8]]}];
+function startMatch(){G={i:0,me:0,op:R()<.5?0:1,note:6,log:[]};action()}
+function action(){const T=TYPES[G.i];Object.assign(G,{x:T.x,z:T.z,yaw:Math.atan2(T.x,T.z),pitch:-.13,state:'run',time:0,charge:-1,swing:0,dodge:0,cool:0,shake:0,roll:0,end:0,kx:0,kt:0,side:1});
+ defs.forEach((m,i)=>{const p=T.d[i];m.visible=!!p;m.rotation.set(0,0,0);m.beat=0;if(p)m.position.set(p[0],0,p[1])});keeper.position.set(0,0,.9);keeper.rotation.set(0,0,0);G.ball=null;
+ $('screen').classList.add('hide');$('play').classList.remove('hide');$('drib').focus({preventScroll:true});say(T.t,1300);hud()}
+function hud(){$('hs').textContent=`${S.club.n} ${G.me} - ${G.op}`;$('ha').textContent=`${RIVALS[S.match%3]}, action ${G.i+1} sur 3`;$('hr').textContent=G.note.toFixed(1).replace('.',',')}
+let sayT;function say(t,ms=1500){$('msg').textContent=t;clearTimeout(sayT);sayT=setTimeout(()=>$('msg').textContent='',ms)}
+function finish(kind){if(G.state=='done')return;G.state='done';G.end=kind=='tackle'?2.3:1.8;
+ if(kind=='goal'){G.me++;G.note+=1.3;G.shake=.5;crowdMat.size=1.3;say('But !')}else if(kind=='save'){G.note+=.2;say('Arrêt du gardien')}else if(kind=='tackle'){G.note-=.4;G.fall=1;say('Taclé !')}else{G.note-=.1;say('À côté')}
+ G.note=clamp(G.note,3,10);hud()}
+function press(){if(G&&G.state=='run'&&G.charge<0){G.charge=0;G.swing=0}}
+function release(){if(!G||G.state!='run'||G.charge<0)return;const p=clamp(G.charge,.25,1),v=16+p*17,d=new THREE.Vector3(0,0,-1).applyEuler(cam.rotation);
+ const curve=clamp(G.swing/.45,-1,1),a=-curve*.2,dx=d.x*Math.cos(a)-d.z*Math.sin(a),dz=d.x*Math.sin(a)+d.z*Math.cos(a),rx=-d.z,rz=d.x;
+ G.ball={v:new THREE.Vector3(dx*v,(d.y+.2)*v*.62+1.2,dz*v),a:new THREE.Vector3(rx,0,rz).multiplyScalar(curve*2*v*.2/.9),t:0};G.state='shot';G.charge=-1;G.shake=.12;G.kick=.3;if(Math.abs(curve)>.4)say('Effet !',700)}
+function dribble(){if(!G||G.state!='run'||G.cool>0)return;G.dodge=.55;G.cool=1.3;const n=defs.filter(m=>m.visible&&!m.beat).sort((a,b)=>dist(a)-dist(b))[0];const right=n?(n.position.x-G.x)*Math.cos(G.yaw)-(n.position.z-G.z)*Math.sin(G.yaw):1;G.side=right>0?-1:1}
+const dist=m=>Math.hypot(m.position.x-G.x,m.position.z-G.z);
+
+function step(dt){G.time+=dt;G.cool-=dt;G.dodge-=dt;G.kick=Math.max(0,(G.kick||0)-dt);
+ const f=[-Math.sin(G.yaw),-Math.cos(G.yaw)];
+ if(keys.ArrowLeft)G.yaw+=1.5*dt;if(keys.ArrowRight)G.yaw-=1.5*dt;
+ if(G.state=='run'){const sp=G.charge>=0?3.6:6.2;G.x+=f[0]*sp*dt;G.z+=f[1]*sp*dt;if(G.dodge>0){G.x+=Math.cos(G.yaw)*G.side*6*dt;G.z-=Math.sin(G.yaw)*G.side*6*dt}
+  if(G.charge>=0){G.charge=Math.min(1,G.charge+dt*1.25);G.swing*=Math.exp(-2.5*dt)}
+  const bob=Math.abs(Math.sin(G.time*7))*.35;ball.position.set(G.x+f[0]*(1.75+bob)+Math.cos(G.yaw)*(G.dodge>0?G.side*.5:.12),.24,G.z+f[1]*(1.75+bob)-Math.sin(G.yaw)*(G.dodge>0?G.side*.5:.12));ball.rotation.x-=dt*12;
+  if(G.z<2.6||Math.abs(G.x)>26||G.z>48)finish('miss')}
+ if(G.ball){const b=G.ball;b.t+=dt;if(b.t<1.1)b.v.addScaledVector(b.a,dt);b.v.y-=9.8*dt;const pz=ball.position.z;ball.position.addScaledVector(b.v,dt);ball.rotation.x-=dt*20;if(ball.position.y<.24){ball.position.y=.24;b.v.y=Math.abs(b.v.y)*.5;b.v.x*=.96;b.v.z*=.96}
+  const p=ball.position;
+  if(G.state=='shot'){
+   // Le gardien réagit avec un léger retard et plonge vers le point d'arrivée
+   if(b.t>.2-S.season*.01){const tt=(p.z-.9)/Math.max(1,-b.v.z),tx=clamp(p.x+b.v.x*tt+.5*b.a.x*tt*tt*(b.t<1?1:0),-GW,GW);G.kx=clamp(tx-keeper.position.x,-1,1);keeper.position.x+=G.kx*Math.min(5.4*dt,Math.abs(tx-keeper.position.x));if(Math.abs(tx-keeper.position.x)>.4)G.kt=Math.min(1,G.kt+dt*4)}
+   if(pz>.9&&p.z<=.95&&Math.abs(p.x-keeper.position.x)<.75+.75*G.kt&&p.y<(G.kt>.4?1.7:2.4)){b.v.set((R()-.5)*8,3,9);b.a.set(0,0,0);finish('save')}
+   else if(p.z<=0&&pz>0){if(Math.abs(p.x)<GW&&p.y<GH){finish('goal')}else finish('miss')}else if(b.t>3)finish('miss')}
+  if(p.z<-1.75&&Math.abs(p.x)<GW&&p.y<GH){p.z=-1.75;b.v.multiplyScalar(.1);b.a.set(0,0,0)}if(p.z<-4.2){p.z=-4.2;b.v.z*=-.3}}
+ keeper.rotation.z=-Math.sign(G.kx)*G.kt*1.25;keeper.position.y=Math.sin(G.kt*Math.PI)*.5;keeper.arms.forEach(a=>a.rotation.z=G.kt*2.6*(a===keeper.arms[0]?-1:1)+(a===keeper.arms[0]?-.2:.2));
+ if(G.state=='run')keeper.position.x+=clamp(G.x*.22-keeper.position.x,-1,1)*dt*2;
+ defs.forEach((m,i)=>{if(!m.visible)return;const d=dist(m);if(m.slide){m.slide-=dt;return}
+  if(G.state=='run'&&!m.beat&&G.time>.5){const a=Math.atan2(G.x-m.position.x,G.z-m.position.z);m.rotation.y=a;m.position.x+=Math.sin(a)*3*dt;m.position.z+=Math.cos(a)*3*dt;run(m,G.time+i);
+   if(d<1.9){if(G.dodge>0){m.beat=1;m.rotation.x=1.35;m.position.y=.3;G.note+=.4;hud();say('Dribblé !',900)}else{m.rotation.x=-1.1;m.position.y=.2;finish('tackle')}}}
+  else if(!m.beat){m.legs.forEach(l=>l.rotation.x=0);m.knees.forEach(l=>l.rotation.x=0)}});
+ defs.forEach(m=>{if(!m.beat&&G.state=='run')m.position.y=0});
+ // Caméra : balancement de course, inclinaison du dribble, chute en ragdoll
+ const running=G.state=='run',b=Math.sin(G.time*11);let y=1.72+(running?Math.abs(b)*.07:0),rz=running?b*.008:0;
+ if(G.dodge>0)rz-=G.side*Math.sin(G.dodge/.55*Math.PI)*.2;G.shake=Math.max(0,G.shake-dt);
+ if(G.fall){G.roll=Math.min(1,G.roll+dt*1.5);const e=1-(1-G.roll)**2;y=1.72+Math.sin(e*Math.PI)*.9-1.35*e;rz+=e*4.9;G.x+=f[0]*3*(1-e)*dt;G.z+=f[1]*3*(1-e)*dt}
+ cam.position.set(G.x+(R()-.5)*G.shake*.2,y,G.z+(R()-.5)*G.shake*.2);cam.rotation.set(G.pitch+(G.fall?Math.sin(G.roll*Math.PI)*-.9:0),G.yaw,rz);
+ const s=running?b:0;myArms[0].rotation.x=1.7+s*.3;myArms[1].rotation.x=1.7-s*.3;myArms[0].rotation.y=-.3;myArms[1].rotation.y=.3;myLegs[0].rotation.x=.45+s*.75;myLegs[1].rotation.x=G.kick?1.9:.45-s*.75;
+ shade.position.set(ball.position.x,.025,ball.position.z);$('pw').style.width=(G.charge>0?G.charge*100:0)+'%';
+ if(G.state=='done'&&(G.end-=dt)<0){G.fall=0;crowdMat.size=.75;if(++G.i<3)action();else endMatch()}}
+
+let last=performance.now();function loop(n){const dt=Math.min(.033,(n-last)/1000);last=n;if(G)step(dt);else{const a=n/9000;cam.position.set(Math.sin(a)*14,5,24);cam.lookAt(0,1.5,0)}
+ [...myArms,...myLegs].forEach(l=>l.visible=!!G);renderer.render(scene,cam);requestAnimationFrame(loop)}
+
+const euro=v=>v.toLocaleString('fr-FR')+' crédits';
+const page=h=>{G=null;$('play').classList.add('hide');$('msg').textContent='';$('screen').classList.remove('hide');$('in').innerHTML=h;$('screen').scrollTop=0;ball.position.set(0,.24,11);shade.position.set(0,.025,11);keeper.position.set(0,0,.9);keeper.rotation.set(0,0,0);defs.forEach((m,i)=>{m.visible=true;m.position.set(i?4:-4,0,8);m.rotation.set(0,0,0)})};
+const card=(h,c)=>`<div class="card" style="--c:${c?.c||'#2c1f69'};--t:${c?.t||'#fff'}">${h}</div>`;
+function hub(){const c=S.club;setKit(c.c);
+ page(`<h1>${S.match||S.season>1?`Saison ${S.season}, match ${S.match+1} sur 3`:'Tu as 17 ans. Ta carrière commence.'}</h1><p>Tu vis chaque match par tes yeux : trois actions décisives, une note, et des recruteurs en tribune.</p>
+ <div class="row">${card(`<h2>${c.n}</h2><span>${c.l}</span><span>${c.role}</span><span>${euro(c.w)} par match</span>`,c)}${card(`<h2>Mon joueur</h2><div class="big">${S.level} de niveau</div><div class="bar"><i style="width:${S.level}%"></i></div><small>${S.age} ans, ${euro(S.money)} gagnés</small>`)}${card(`<h2>Prochain match</h2><span>Contre ${RIVALS[S.match%3]}</span><span>Objectif du coach : une note de 7</span><small>Notes : ${S.notes.map(n=>n.toFixed(1).replace('.',',')).join(' · ')||'aucune encore'}</small>`)}</div>
+ <button id="go">Entrer sur le terrain</button><p style="margin-top:18px"><small>Tu cours tout seul. Glisse la souris ou le doigt pour regarder et viser. A ou le bouton Dribble pour éliminer un défenseur. Maintiens Espace ou Tir, puis relâche ; tourne la vue en chargeant pour donner de l'effet. Prototype web : clubs fictifs, ce n'est pas une capture de Roblox.</small></p>`);
+ $('go').onclick=startMatch}
+function endMatch(){const g=G,ok=g.note>=7,up=ok?3:1;S.notes.push(g.note);S.level=Math.min(99,S.level+up);const pay=S.club.w+g.me*200;S.money+=pay;const o=RIVALS[S.match%3];S.match++;
+ page(`<h1>${g.me>g.op?'Victoire':g.me==g.op?'Match nul':'Défaite'} ${g.me} - ${g.op}</h1><p>${ok?'Le coach est ravi : objectif rempli.':"Le coach attendait mieux : l'objectif était une note de 7."}</p>
+ <div class="row">${card(`<h2>Ta note</h2><div class="big">${g.note.toFixed(1).replace('.',',')}</div><span>${g.me} but${g.me>1?'s':''} contre ${o}</span>`,S.club)}${card(`<h2>Progression</h2><div class="big">+${up} de niveau</div><div class="bar"><i style="width:${S.level}%"></i></div>`)}${card(`<h2>Salaire</h2><div class="big">+${euro(pay)}</div>`)}</div><button id="go">${S.match<3?'Match suivant':'Ouvrir le mercato'}</button>`);
+ $('go').onclick=S.match<3?hub:mercato}
+function mercato(){const avg=S.notes.reduce((a,b)=>a+b,0)/S.notes.length,offers=CLUBS.filter(c=>c!==S.club&&c.need!=null&&avg>=c.need);const list=[...offers,S.club];
+ page(`<h1>${offers.length>1?`${offers.length} clubs te veulent`:offers.length?'Un club te veut':'Pas encore d\'offre'}</h1><p>Ta moyenne de la saison : ${avg.toFixed(1).replace('.',',')}. ${avg<8?'Une moyenne plus haute attire de plus grands clubs.':'Même les plus grands ont sorti le chéquier.'}</p>
+ <div class="row">${list.map((c,i)=>card(`<h2>${c.n}</h2><span>${c.l}</span><div class="big">${euro(c.w)}</div><small style="color:inherit">par match</small><span>${c===S.club?'Rester, plus de temps de jeu':c.role}</span><button class="alt" data-i="${i}">${c===S.club?'Prolonger':'Signer'}</button>`,c)).join('')}</div>`);
+ $('in').querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const n=list[b.dataset.i],same=n===S.club;S.club=n;S.season++;S.age++;S.match=0;S.notes=[];setKit(n.c);
+  page(`<h1>${same?'Tu restes à':'Bienvenue à'} ${n.n}</h1><p>${same?"Les supporters n'oublieront pas ta fidélité.":'Nouveau maillot, nouveau vestiaire, nouvelles attentes.'} Le stade a pris les couleurs du club.</p><div class="row">${card(`<h2>${n.role}</h2><span>${n.l}</span><div class="big">${euro(n.w)} par match</div>`,n)}</div><button id="go">Commencer la saison ${S.season}</button>`);$('go').onclick=hub})}
+
+let drag=null;const v=$('view');
+v.onpointerdown=e=>{drag=[e.clientX,e.clientY];v.setPointerCapture(e.pointerId)};v.onpointerup=v.onpointercancel=()=>drag=null;
+addEventListener('pointermove',e=>{if(!G||G.fall)return;const free=e.pointerType=='mouse';if(!drag&&!free)return;const k=free?.0032:.006,dx=free?e.movementX:e.clientX-drag[0],dy=free?e.movementY:e.clientY-drag[1];if(drag)drag=[e.clientX,e.clientY];G.yaw-=dx*k;G.pitch=clamp(G.pitch-dy*k,-.7,.6);if(G.charge>=0)G.swing+=dx*k});
+const sh=$('shoot');sh.onpointerdown=e=>{e.preventDefault();press()};addEventListener('pointerup',release);
+$('drib').onpointerdown=e=>{e.preventDefault();dribble()};
+addEventListener('keydown',e=>{keys[e.code]=1;if(!G)return;if(e.code=='Space'){e.preventDefault();if(!e.repeat)press()}if(e.key.toLowerCase()=='a'||e.code=='KeyQ')dribble()});
+addEventListener('keyup',e=>{keys[e.code]=0;if(e.code=='Space'){if(G)e.preventDefault();release()}});
+window.__t={step,action,TYPES,defs,get G(){return G},press,release,dribble,mercato,S,near:()=>Math.min(...defs.filter(m=>m.visible&&!m.beat).map(dist),99)};
+hub();requestAnimationFrame(loop);
+}
+</script></body></html>

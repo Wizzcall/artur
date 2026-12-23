@@ -7,7 +7,7 @@
 
 local Config = {}
 
-Config.GameName = "ULTIMATE RAGDOLL FOOTBALL"
+Config.GameName = "FOOTBALL ULTIMATE"
 
 -- Le joueur Home attaque vers +X, le joueur Away attaque vers -X.
 Config.Teams = {
@@ -277,6 +277,24 @@ Config.Shop = {
 		["Outfits/TMP"] = { productId = 0, robux = 149 },
 		["Outfits/NEO"] = { productId = 0, robux = 149 },
 		["Outfits/DYN"] = { productId = 0, robux = 149 },
+		["Looks/Buteur"] = { productId = 0, robux = 149 },
+		["Looks/Magicien"] = { productId = 0, robux = 149 },
+		["Looks/Mur"] = { productId = 0, robux = 99 },
+		["Looks/Fusee"] = { productId = 0, robux = 149 },
+		["Looks/Capitaine"] = { productId = 0, robux = 149 },
+		["Looks/Maestro"] = { productId = 0, robux = 199 },
+		["Looks/Legende"] = { productId = 0, robux = 199 },
+		["Looks/Rebelle"] = { productId = 0, robux = 199 },
+		["Hairstyles/Brosse"] = { productId = 0, robux = 49 },
+		["Hairstyles/Meche"] = { productId = 0, robux = 59 },
+		["Hairstyles/Pics"] = { productId = 0, robux = 59 },
+		["Hairstyles/Boucles"] = { productId = 0, robux = 69 },
+		["Hairstyles/NuqueLongue"] = { productId = 0, robux = 69 },
+		["Hairstyles/Chignon"] = { productId = 0, robux = 79 },
+		["Hairstyles/Tresses"] = { productId = 0, robux = 89 },
+		["Hairstyles/Dreads"] = { productId = 0, robux = 89 },
+		["Hairstyles/Crete"] = { productId = 0, robux = 99 },
+		["Hairstyles/Afro"] = { productId = 0, robux = 99 },
 		["Dribbles/Sombrero"] = { productId = 0, robux = 99 },
 		["Dribbles/Elastico"] = { productId = 0, robux = 99 },
 		["Dribbles/Passement"] = { productId = 0, robux = 79 },

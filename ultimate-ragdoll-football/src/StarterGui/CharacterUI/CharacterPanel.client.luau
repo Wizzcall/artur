@@ -38,13 +38,16 @@ local isOpen = false
 local TABS = {
 	{ id = "Nations", label = "NATION" },
 	{ id = "Outfits", label = "TENUE" },
+	{ id = "Looks", label = "LOOKS" },
+	{ id = "Hairstyles", label = "COIFFURE" },
+	{ id = "Beards", label = "BARBE" },
+	{ id = "HairTints", label = "TEINTE" },
 	{ id = "Dribbles", label = "DRIBBLES" },
 	{ id = "Patterns", label = "MOTIF" },
 	{ id = "Accents", label = "COULEUR" },
 	{ id = "Shorts", label = "SHORT" },
 	{ id = "Socks", label = "CHAUSSETTES" },
 	{ id = "Shoes", label = "CHAUSSURES" },
-	{ id = "HairTints", label = "CHEVEUX" },
 	{ id = "Accessories", label = "ACCESSOIRES" },
 	{ id = "Number", label = "NUMÉRO" },
 	{ id = "Emotes", label = "ANIMATIONS" },
@@ -109,7 +112,7 @@ local right = UIKit.create("Frame", {
 	Parent = content,
 })
 local tabBar = UIKit.create("Frame", {
-	Size = UDim2.new(1, 0, 0, 72),
+	Size = UDim2.new(1, 0, 0, 110),
 	BackgroundTransparency = 1,
 	Parent = right,
 }, {
@@ -125,8 +128,8 @@ for index, tab in TABS do
 end
 
 local itemsArea = UIKit.scroll({
-	Position = UDim2.fromOffset(0, 82),
-	Size = UDim2.new(1, 0, 1, -140),
+	Position = UDim2.fromOffset(0, 120),
+	Size = UDim2.new(1, 0, 1, -178),
 	Parent = right,
 })
 UIKit.create("UIGridLayout", {
@@ -272,6 +275,10 @@ local function categoryTab(category)
 			selected = table.find(draft.Accessories, itemId) ~= nil
 		elseif category == "Dribbles" then
 			selected = draft.Dribbles[item.slot] == itemId
+		elseif category == "Looks" then
+			selected = item.wear.Hairstyle == draft.Hairstyle
+				and item.wear.Beard == draft.Beard
+				and item.wear.HairTint == draft.HairTint
 		else
 			selected = draft[slot] == itemId
 		end
@@ -283,12 +290,16 @@ local function categoryTab(category)
 		local card = itemCard(order, item.name, sublabel, selected, not owned, item.color, function()
 			if not owned then
 				showLocked(category, itemId)
-				if category == "Outfits" then -- essayage : la tenue s'affiche sans être enregistrée
-					local saved = draft.Outfit
-					draft.Outfit = itemId
-					refreshPreviewAppearance()
-					draft.Outfit = saved
+				-- Essayage : visible sur l'aperçu, sans être enregistré
+				local saved = draft
+				if category == "Looks" then
+					draft = CustomizationDefinitions.wearLook(saved, itemId)
+				elseif slot and not CustomizationDefinitions.CategoryById[category].multiple then
+					draft = copyAppearance(saved)
+					draft[slot] = itemId
 				end
+				refreshPreviewAppearance()
+				draft = saved
 				return
 			end
 			if category == "Accessories" then
@@ -304,6 +315,8 @@ local function categoryTab(category)
 				end
 			elseif category == "Dribbles" then
 				draft.Dribbles[item.slot] = itemId
+			elseif category == "Looks" then
+				draft = CustomizationDefinitions.wearLook(draft, itemId)
 			else
 				draft[slot] = itemId
 			end

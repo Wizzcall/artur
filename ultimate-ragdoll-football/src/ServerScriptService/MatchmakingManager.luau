@@ -191,7 +191,7 @@ local function onQueueJoin(player, modeId, option)
 	if not deps.Security.allow(player, "QueueJoin", 0.5, 3) then
 		return
 	end
-	if typeof(modeId) ~= "string" or not ModeDefinitions.get(modeId) then
+	if typeof(modeId) ~= "string" or not table.find(ModeDefinitions.Menu, modeId) then
 		deps.Security.flag(player, "QueueJoin: mode invalide")
 		return
 	end

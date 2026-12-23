@@ -35,6 +35,19 @@ local function reply(player, ok, message, extra)
 	deps.Remotes.MatchNotify:FireClient(player, "PurchaseResult", payload)
 end
 
+-- Ajoute un objet au profil ; un look débloque aussi toutes ses pièces. false si déjà possédé.
+local function give(d, category, itemId)
+	if not ProgressionDefinitions.addItem(d, category, itemId) then
+		return false
+	end
+	if category == "Looks" then
+		for _, entry in CustomizationDefinitions.getLookItems(itemId) do
+			ProgressionDefinitions.addItem(d, entry[1], entry[2])
+		end
+	end
+	return true
+end
+
 local function onBuyItem(player, category, itemId)
 	if not deps.Security.allow(player, "BuyItem", 1, 3) then
 		return
@@ -67,7 +80,7 @@ local function onBuyItem(player, category, itemId)
 		-- Revérification dans la même opération (aucun double achat possible)
 		if (d.Credits or 0) >= price and not ProgressionDefinitions.owns(d, category, itemId) then
 			d.Credits -= price
-			ProgressionDefinitions.addItem(d, category, itemId)
+			give(d, category, itemId)
 			bought = true
 		end
 	end)
@@ -121,7 +134,7 @@ local function processReceipt(receipt)
 	deps.DataManager.update(player, function(d)
 		if pack then
 			d.Credits = (d.Credits or 0) + pack.credits
-		elseif not ProgressionDefinitions.addItem(d, bought.category, bought.itemId) then
+		elseif not give(d, bought.category, bought.itemId) then
 			-- Objet déjà possédé : l'achat est converti en crédits, jamais perdu
 			d.Credits = (d.Credits or 0) + bought.item.price
 		end

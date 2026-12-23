@@ -56,7 +56,7 @@ UIKit.text({
 	Position = UDim2.fromOffset(60, 50),
 	Size = UDim2.fromOffset(560, 46),
 	Font = Enum.Font.GothamBlack,
-	Text = "ULTIMATE RAGDOLL",
+	Text = "FOOTBALL",
 	TextXAlignment = Enum.TextXAlignment.Left,
 	Parent = overlay,
 })
@@ -64,7 +64,7 @@ UIKit.text({
 	Position = UDim2.fromOffset(60, 96),
 	Size = UDim2.fromOffset(560, 64),
 	Font = Enum.Font.GothamBlack,
-	Text = "FOOTBALL",
+	Text = "ULTIMATE",
 	TextColor3 = C.Accent,
 	TextXAlignment = Enum.TextXAlignment.Left,
 	Parent = overlay,
@@ -121,7 +121,7 @@ local quickButton = UIKit.button({
 local modesButton = UIKit.button({
 	Position = UDim2.fromOffset(12, 88),
 	Size = UDim2.new(1, -24, 0, 56),
-	Text = "TOUS LES MODES DE JEU",
+	Text = "MODES DE JEU",
 	Selectable = true,
 	Parent = playChoice,
 })
@@ -375,7 +375,7 @@ task.spawn(function()
 		local timeLeft = matchState:GetAttribute("TimeLeft") or 0
 		serverStatus.Text = string.format(
 			"%s  ·  %s (%s)  ·  %s %d - %d %s  ·  %d:%02d  ·  %d joueur(s) sur le terrain",
-			tostring(matchState:GetAttribute("ModeName") or "Match rapide"),
+			tostring(matchState:GetAttribute("ModeName") or "Match 5 contre 5"),
 			tostring(matchState:GetAttribute("StadiumName") or ""),
 			tostring(matchState:GetAttribute("WeatherName") or ""),
 			TeamIdentity.get("Home").Name,

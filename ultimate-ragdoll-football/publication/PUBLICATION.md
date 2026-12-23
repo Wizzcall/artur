@@ -1,4 +1,4 @@
-# ULTIMATE RAGDOLL FOOTBALL — Kit de publication
+# FOOTBALL ULTIMATE — Kit de publication
 
 Tout ce qu'il faut pour mettre le jeu en ligne et le lancer sur YouTube.
 Rien ici ne promet de vues ou de joueurs : ce sont des choix éprouvés pour maximiser clics et rétention.
@@ -29,21 +29,23 @@ puis passer en **Public**.
 ## 2. Fiche du jeu sur Roblox
 
 ### Titre (choisir un seul, max ~50 caractères visibles)
-1. **Ultimate Ragdoll Football ⚽** — clair, recherchable (recommandé)
-2. Ragdoll Football: Ultimate League
-3. Ultimate Ragdoll Football [CLASSÉ]
-4. ⚽ Ultimate Ragdoll Football — Tacles & Buts
-5. URF : Ragdoll Football Ultime
+1. **Football Ultimate ⚽** — nom de travail retenu
+2. Football Ultimate : 5 contre 5
+3. ⚽ Football Ultimate — Dribbles, tacles et buts
 
-> Garder « Ragdoll Football » dans le titre : c'est ce que les joueurs tapent dans la recherche.
+> À savoir : « Ultimate Football » était l'ancien nom de NFL Universe Football (football américain, très connu sur
+> Roblox), et « TPS: Ultimate Soccer » existe aussi. Recherche web simple, pas une vérification juridique.
 > Les mises à jour peuvent ajouter un tag court entre crochets ([SAISON 2], [NEIGE]) pour relancer l'intérêt.
 
 ### Description (FR)
 ```
-⚽ ULTIMATE RAGDOLL FOOTBALL — le foot où chaque tacle envoie valser !
+⚽ FOOTBALL ULTIMATE — le foot où chaque tacle envoie valser !
 
 🔥 Physique ragdoll : tacles glissés, plongeons, têtes, reprises de volée, chocs à pleine course
-🏆 11 modes : Match rapide, 1v1, 2v2, 4v4, 5v5, Classé (Elo), Pro League, Tirs au but, Mode Arbitre, Entraînement, Free Play
+🏆 Matchs 5 contre 5, 10 joueurs maximum, entre 32 pays
+🕺 4 dribbles gratuits, d'autres à débloquer, tacles debout ou glissés, frappes à effet
+⚡ Un geste spécial selon ton style : super retourné, ultra vitesse, super défenseur
+💇 Coiffures, barbes et looks complets
 🟨 Vrai arbitrage : tacles, charges, mains, hors-jeu, cartons, coups francs, penalties — ou deviens l'ARBITRE !
 🧤 Joue gardien : arrête, attrape et relance le ballon
 📈 100 niveaux, 17 rangs (Bronze → Légende), saisons de 8 semaines avec récompenses
@@ -59,10 +61,13 @@ Commandes PC : clic gauche (maintenir) = tir · E = passe · Maj = sprint · F =
 
 ### Description (EN)
 ```
-⚽ ULTIMATE RAGDOLL FOOTBALL — football where every tackle sends players flying!
+⚽ FOOTBALL ULTIMATE — football where every tackle sends players flying!
 
 🔥 Ragdoll physics: slide tackles, dives, headers, volleys, full-speed collisions
-🏆 11 modes: Quick Match, 1v1, 2v2, 4v4, 5v5, Ranked (Elo), Pro League, Penalties, Referee Mode, Training, Free Play
+🏆 5v5 matches, 10 players max, 32 countries
+🕺 4 free skill moves, more to unlock, standing or sliding tackles, curve shots
+⚡ A special move based on your style: super bicycle kick, ultra speed, super defender
+💇 Hairstyles, beards and full looks
 🟨 Real refereeing: fouls, cards, free kicks, penalties, offside — or be the REFEREE yourself!
 🧤 Play goalkeeper: save, catch and throw the ball
 📈 100 levels, 17 ranks (Bronze → Legend), 8-week seasons with rewards
@@ -81,8 +86,7 @@ Commandes PC : clic gauche (maintenir) = tir · E = passe · Maj = sprint · F =
 ## 3. Visuels
 
 ### Fournis dans ce dossier (identité du jeu, utilisables immédiatement)
-- `icone_512.png` — icône (512 × 512)
-- `vignette_1920x1080.png` — vignette titre (16:9)
+- Icône (512 × 512) et vignette (16:9) : **à faire en dernier**, à partir de vraies captures du jeu terminé.
 - Régénérables : `python3 tools/make_publication_assets.py publication`
 
 ### À capturer dans le jeu (ce qui fait vraiment cliquer)
@@ -98,7 +102,7 @@ Roblox accepte plusieurs vignettes : mets la plus forte en premier, puis teste-l
 | 5 | Vue large du stade urbain la nuit, ville éclairée | Terrain urbain, fin de match | **« STREET FOOT »** |
 
 Règles : 1 sujet, 1 émotion, 1 à 2 mots maximum, lisible en tout petit (la vignette est minuscule sur
-mobile), visage/corps en action plutôt qu'une vue d'ensemble, couleurs AZUR/VOLCAN reconnaissables.
+mobile), visage/corps en action plutôt qu'une vue d'ensemble, tenues des deux pays bien reconnaissables.
 
 Comment capturer proprement : Studio → bouton **Play** → mettre le jeu en pause sur l'action, ou utiliser
 la caméra libre (Maj + P en mode Play dans Studio), Qualité graphique au maximum, interface masquée
@@ -111,7 +115,7 @@ la caméra libre (Maj + P en mode Play dans Studio), Qualité graphique au maxim
 | Temps | Image | Son |
 |---|---|---|
 | 0:00-0:02 | **Hook** : tacle au ralenti, la victime part en ragdoll vers la caméra | silence → impact |
-| 0:02-0:05 | Titre « ULTIMATE RAGDOLL FOOTBALL » sur le stade nocturne | drop musical |
+| 0:02-0:05 | Titre « FOOTBALL ULTIMATE » sur le stade nocturne | drop musical |
 | 0:05-0:12 | Montage rapide (1 plan / seconde) : tête, volée, plongeon, choc à pleine course, but | coupes sur le rythme |
 | 0:12-0:16 | Public qui saute, lumières aux couleurs de l'équipe, « BUT ! » sur l'écran géant | clameur |
 | 0:16-0:21 | Personnalisation : 3 tenues qui défilent, chaussures or | whoosh entre chaque |
@@ -137,13 +141,13 @@ ou banque sous licence). Jamais de musique commerciale : la vidéo serait bloqu�
 ### Titres (curiosité, sans mensonge)
 1. J'ai créé le jeu de FOOT le plus CHAOTIQUE de Roblox
 2. J'ai codé un jeu de foot Roblox… et le ragdoll a tout cassé
-3. Mon jeu de foot Roblox : 11 modes, 5 stades, 1 tacle légendaire
+3. Mon jeu de foot Roblox : 32 pays, 5 stades, 1 tacle légendaire
 4. J'ai passé des semaines à créer ce jeu de foot Roblox (vous pouvez y jouer)
 5. Le foot ragdoll, mais en CLASSÉ (mon propre jeu Roblox)
 
 ### Description YouTube (modèle)
 ```
-⚽ Joue à ULTIMATE RAGDOLL FOOTBALL : [lien du jeu Roblox]
+⚽ Joue à FOOTBALL ULTIMATE : [lien du jeu Roblox]
 
 Dans cette vidéo, je te montre comment j'ai créé mon propre jeu de foot ragdoll sur Roblox :
 physique ragdoll, matchmaking classé, 5 stades, météo et personnalisation.
@@ -192,7 +196,7 @@ Le meilleur tacle filmé par un abonné passera dans la prochaine vidéo !
 | Rétention J1 / J7 | les joueurs reviennent-ils ? | tutoriel plus court, première victoire plus facile, récompense du jour |
 | Durée moyenne de session | le cœur du jeu est-il amusant ? | matchs plus courts (3 min), plus de modes rapides |
 | Taux de clic (vignette) | la vignette donne-t-elle envie ? | tester la vignette suivante 1 semaine |
-| Joueurs par serveur | les matchs se remplissent-ils ? | mettre Match rapide en avant, réduire `minPlayers` du Classé |
+| Joueurs par serveur | les matchs se remplissent-ils ? | mettre Match 5 contre 5 en avant, réduire `minPlayers` du Classé |
 | Abandons en Classé | frustration ? | réduire la perte de cote en cas d'abandon d'un coéquipier |
 
 Rythme conseillé : une petite mise à jour visible toutes les 2 semaines (nouvelle tenue, nouveau stade,

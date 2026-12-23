@@ -3,11 +3,11 @@
 Construit la livraison complète du jeu, entièrement automatiquement :
 
   1. contrôles du code      : StyLua (syntaxe Luau) + tests automatiques (si les outils sont présents)
-  2. fichier de jeu         : Rojo (outil officiel) → dist/UltimateRagdollFootball.rbxl (+ .rbxlx de secours)
+  2. fichier de jeu         : Rojo (outil officiel) → dist/FootballUltimate.rbxl (+ .rbxlx de secours)
   3. vérification           : Lune relit les deux fichiers générés (tools/verify_place.luau)
-  4. dossier de livraison   : dist/UltimateRagdollFootball/ + dist/UltimateRagdollFootball.zip
-       UltimateRagdollFootball.rbxl    → à ouvrir dans Roblox Studio (double-clic)
-       UltimateRagdollFootball.rbxlx   → même jeu au format texte (secours)
+  4. dossier de livraison   : dist/FootballUltimate/ + dist/FootballUltimate.zip
+       FootballUltimate.rbxl    → à ouvrir dans Roblox Studio (double-clic)
+       FootballUltimate.rbxlx   → même jeu au format texte (secours)
        Scripts/                        → tous les scripts lisibles, rangés comme dans Studio
        INSTALLATION.md, Publication/   → guides
 
@@ -29,9 +29,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "src"
 DIST = ROOT / "dist"
-PACKAGE = DIST / "UltimateRagdollFootball"
-PLACE_BINARY = DIST / "UltimateRagdollFootball.rbxl"
-PLACE_XML = DIST / "UltimateRagdollFootball.rbxlx"
+PACKAGE = DIST / "FootballUltimate"
+PLACE_BINARY = DIST / "FootballUltimate.rbxl"
+PLACE_XML = DIST / "FootballUltimate.rbxlx"
 
 CARGO_BIN = Path.home() / ".cargo" / "bin"
 
@@ -128,7 +128,7 @@ def package():
     shutil.copy(ROOT / "INSTALLATION.md", PACKAGE / "INSTALLATION.md")
     shutil.copytree(ROOT / "publication", PACKAGE / "Publication")
 
-    zip_path = DIST / "UltimateRagdollFootball.zip"
+    zip_path = DIST / "FootballUltimate.zip"
     if zip_path.exists():
         zip_path.unlink()
     with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as archive:

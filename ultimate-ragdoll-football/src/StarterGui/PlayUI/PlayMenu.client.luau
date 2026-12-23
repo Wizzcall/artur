@@ -1,7 +1,7 @@
 --[[
 	PlayMenu (LocalScript) — StarterGui/PlayUI (ScreenGui, ResetOnSpawn = false)/PlayMenu
 	Menu JOUER (bouton du menu) :
-	  - 10 cartes de mode (format, durée, accès), mode en cours mis en évidence
+	  - une carte par mode du menu (ModeDefinitions.Menu), mode en cours mis en évidence
 	  - modes verrouillés selon le niveau / la cote (vérifié de nouveau par le serveur)
 	  - barre de recherche : mode, temps d'attente, ANNULER
 	  - bouton RETOUR AU LOBBY sur les serveurs de match
@@ -127,7 +127,7 @@ local openButton = button({
 	Position = UDim2.fromOffset(16, 104),
 	Size = UDim2.fromOffset(124, 36),
 	BackgroundColor3 = ACCENT,
-	Text = "JOUER  (J)",
+	Text = "JOUER",
 	Parent = root,
 })
 
@@ -145,7 +145,7 @@ local panel = create("Frame", {
 	Name = "Panel",
 	AnchorPoint = Vector2.new(0.5, 0.5),
 	Position = UDim2.fromScale(0.5, 0.5),
-	Size = UDim2.fromOffset(980, 640),
+	Size = UDim2.fromOffset(720, 330),
 	BackgroundColor3 = DARK,
 	BackgroundTransparency = 0.04,
 	Visible = false,
@@ -179,12 +179,12 @@ local closeButton = button({
 
 local grid = create("Frame", {
 	Position = UDim2.fromOffset(24, 84),
-	Size = UDim2.new(1, -48, 1, -140),
+	Size = UDim2.new(1, -38, 1, -108),
 	BackgroundTransparency = 1,
 	Parent = panel,
 }, {
 	create("UIGridLayout", {
-		CellSize = UDim2.new(0.25, -10, 1 / 3, -10), -- 4 × 3 : 11 modes
+		CellSize = UDim2.new(1 / #ModeDefinitions.Menu, -10, 1, 0),
 		CellPadding = UDim2.fromOffset(10, 10),
 		SortOrder = Enum.SortOrder.LayoutOrder,
 	}),
@@ -207,24 +207,8 @@ if isStudio then
 	end
 end
 
--- Case "Je veux arbitrer" (file du mode Arbitre ; dans Studio : bouton DEVENIR ARBITRE en jeu)
-local wantsToReferee = false
-local refereeToggle = button({
-	AnchorPoint = Vector2.new(0, 1),
-	Position = UDim2.new(0, 24, 1, -12),
-	Size = UDim2.fromOffset(300, 30),
-	BackgroundColor3 = CARD_LIGHT,
-	Text = "☐  Je veux arbitrer (mode Arbitre)",
-	Parent = panel,
-})
-refereeToggle.Activated:Connect(function()
-	wantsToReferee = not wantsToReferee
-	refereeToggle.Text = (wantsToReferee and "☑" or "☐") .. "  Je veux arbitrer (mode Arbitre)"
-	refereeToggle.BackgroundColor3 = wantsToReferee and Color3.fromRGB(120, 100, 20) or CARD_LIGHT
-end)
-
 local cards = {}
-for index, modeId in ModeDefinitions.Order do
+for index, modeId in ModeDefinitions.Menu do
 	local mode = ModeDefinitions.get(modeId)
 	local color = MODE_COLORS[modeId] or ACCENT
 	local card = create("TextButton", {
@@ -271,7 +255,7 @@ for index, modeId in ModeDefinitions.Order do
 		Position = UDim2.fromOffset(12, 94),
 		Size = UDim2.new(1, -24, 1, -130),
 		Font = Enum.Font.GothamMedium,
-		TextSize = 12,
+		TextSize = 14,
 		TextColor3 = MUTED,
 		TextWrapped = true,
 		TextXAlignment = Enum.TextXAlignment.Left,
@@ -288,9 +272,7 @@ for index, modeId in ModeDefinitions.Order do
 		Parent = card,
 	})
 	card.Activated:Connect(function()
-		-- Mode Arbitre : la case "Je veux arbitrer" est transmise au matchmaking
-		local option = (mode.referee and wantsToReferee) and "Referee" or nil
-		Remotes.QueueJoin:FireServer(modeId, option)
+		Remotes.QueueJoin:FireServer(modeId)
 	end)
 	cards[modeId] = { card = card, badge = badge, stroke = stroke, mode = mode }
 end
@@ -453,7 +435,7 @@ matchState:GetAttributeChangedSignal("IsReserved"):Connect(refreshLobbyButton)
 
 local function setOpen(open)
 	panel.Visible = open
-	openButton.Text = open and "FERMER  (J)" or "JOUER  (J)"
+	openButton.Text = open and "FERMER" or "JOUER"
 	if open then
 		refreshCards()
 		Remotes.ProfileRequest:FireServer()
