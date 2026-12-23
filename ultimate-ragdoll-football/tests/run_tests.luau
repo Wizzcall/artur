@@ -895,15 +895,32 @@ test("8 villes : maillots distincts ; sans vote contraire, ville contre ville et
 		end
 	end
 end)
-test("énergie : packs cohérents, limitée, le gros pack est le meilleur prix", function()
-	local previous = math.huge
-	for _, pack in Config.Shop.EnergyPacks do
-		expect(pack.energy > 0 and pack.robux > 0 and type(pack.productId) == "number", pack.name)
-		expect(pack.robux / pack.energy < previous, pack.name .. " : prix à l'unité")
-		previous = pack.robux / pack.energy
+test("packs Robux : toujours plus avantageux en grossissant, 1 000 Robux maximum", function()
+	for key, packs in { energy = Config.Shop.EnergyPacks, credits = Config.Shop.CreditPacks } do
+		local previous = math.huge
+		for _, pack in packs do
+			expect(pack[key] > 0 and pack.robux > 0 and pack.robux <= 1000, pack.name)
+			expect(pack.robux / pack[key] < previous, pack.name .. " : prix à l'unité")
+			previous = pack.robux / pack[key]
+		end
+		eq(packs[#packs].robux, 1000, key .. " : plus gros pack")
 	end
+	eq(Config.Shop.EnergyPacks[#Config.Shop.EnergyPacks].energy, 100, "100 énergies")
 	expect(Config.Energy.MaxPerMatch >= 1 and Config.Energy.MaxPerMatch <= 5, "maximum par match")
 	expect(Config.Energy.Cooldown >= 10, "délai")
+end)
+test("lots Robux : objets existants, sans doublon, moins chers que l'unité", function()
+	for _, bundle in Config.Shop.Bundles do
+		local total, seen = 0, {}
+		for _, itemId in bundle.items do
+			local product = Config.Shop.ItemProducts[bundle.category .. "/" .. itemId]
+			expect(product and Custom.getItem(bundle.category, itemId), bundle.name .. " : " .. itemId)
+			expect(not seen[itemId], bundle.name .. " : doublon")
+			seen[itemId] = true
+			total += product.robux
+		end
+		expect(bundle.robux < total and bundle.robux <= 1000, bundle.name .. " : prix " .. total)
+	end
 end)
 test("ballon verrouillé : réglages cohérents", function()
 	local d = Config.Dribble

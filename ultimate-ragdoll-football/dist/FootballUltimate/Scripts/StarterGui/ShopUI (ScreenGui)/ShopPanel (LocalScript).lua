@@ -46,23 +46,19 @@ for _, category in CustomizationDefinitions.Categories do
 		table.insert(tabs, { id = category.id, name = string.upper(category.name) })
 	end
 end
-local hasPacks = false
-for _, pack in Config.Shop.CreditPacks do
-	if pack.productId ~= 0 then
-		hasPacks = true
+-- Onglets Robux : visibles seulement si au moins un produit est créé
+local ROBUX_TABS = {
+	{ id = "Energy", name = "ÉNERGIE (ROBUX)", packs = Config.Shop.EnergyPacks },
+	{ id = "Bundles", name = "LOTS (ROBUX)", packs = Config.Shop.Bundles },
+	{ id = "Credits", name = "CRÉDITS (ROBUX)", packs = Config.Shop.CreditPacks },
+}
+for _, tab in ROBUX_TABS do
+	for _, pack in tab.packs do
+		if pack.productId ~= 0 then
+			table.insert(tabs, tab)
+			break
+		end
 	end
-end
-local hasEnergy = false
-for _, pack in Config.Shop.EnergyPacks do
-	if pack.productId ~= 0 then
-		hasEnergy = true
-	end
-end
-if hasEnergy then
-	table.insert(tabs, { id = "Energy", name = "ÉNERGIE (ROBUX)" })
-end
-if hasPacks then
-	table.insert(tabs, { id = "Credits", name = "CRÉDITS (ROBUX)" })
 end
 
 local tabList = UIKit.scroll({ Size = UDim2.new(0, 230, 1, -30), Parent = content })
@@ -214,7 +210,29 @@ local function itemCard(order, category, itemId)
 	end)
 end
 
+-- Économie réelle : par rapport au plus petit pack, ou aux objets achetés un par un
+local function saving(pack)
+	local full = 0
+	if pack.items then
+		for _, itemId in pack.items do
+			full += Config.Shop.ItemProducts[pack.category .. "/" .. itemId].robux
+		end
+	elseif pack.energy then
+		local first = Config.Shop.EnergyPacks[1]
+		full = first.robux / first.energy * pack.energy
+	else
+		local first = Config.Shop.CreditPacks[1]
+		full = first.robux / first.credits * pack.credits
+	end
+	return math.floor((1 - pack.robux / full) * 100 + 0.5)
+end
+
 local function packCard(order, pack)
+	local complete = pack.items ~= nil -- lot déjà possédé en entier : rien à vendre
+	for _, itemId in pack.items or {} do
+		complete = complete and owns(UIKit.getProfile(), pack.category, itemId)
+	end
+	local percent = saving(pack)
 	local cardFrame = UIKit.create(
 		"Frame",
 		{ LayoutOrder = order, BackgroundColor3 = C.Card, Parent = itemsArea },
@@ -231,7 +249,8 @@ local function packCard(order, pack)
 		Size = UDim2.new(1, -20, 0, 26),
 		Font = Enum.Font.GothamBlack,
 		TextColor3 = C.Gold,
-		Text = pack.energy and string.format("+%d énergie(s)", pack.energy)
+		Text = pack.items and #pack.items .. " objets"
+			or pack.energy and string.format("+%d énergie(s)", pack.energy)
 			or UIKit.formatNumber(pack.credits) .. " crédits",
 		Parent = cardFrame,
 	})
@@ -239,12 +258,16 @@ local function packCard(order, pack)
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.new(0, 10, 1, -10),
 		Size = UDim2.new(1, -20, 0, 34),
-		BackgroundColor3 = C.Accent,
-		Text = pack.robux and pack.robux .. " R$" or "ACHETER (ROBUX)",
+		BackgroundColor3 = complete and C.CardLight or C.Accent,
+		Text = complete and "POSSÉDÉ"
+			or percent > 0 and string.format("%d R$   (-%d %%)", pack.robux, percent)
+			or pack.robux .. " R$",
 		Parent = cardFrame,
 	})
 	buy.Activated:Connect(function()
-		MarketplaceService:PromptProductPurchase(player, pack.productId)
+		if not complete then
+			MarketplaceService:PromptProductPurchase(player, pack.productId)
+		end
 	end)
 end
 
@@ -279,6 +302,13 @@ local function refresh()
 			Config.Energy.MaxPerMatch
 		)
 		for order, pack in Config.Shop.EnergyPacks do
+			if pack.productId ~= 0 then
+				packCard(order, pack)
+			end
+		end
+	elseif currentCategory == "Bundles" then
+		info.Text = "Moins cher que les objets un par un. Un objet que tu as déjà est rendu en crédits."
+		for order, pack in Config.Shop.Bundles do
 			if pack.productId ~= 0 then
 				packCard(order, pack)
 			end

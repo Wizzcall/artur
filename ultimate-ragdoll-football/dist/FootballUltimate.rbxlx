@@ -823,16 +823,79 @@ Config.Progression = {
 Config.Shop = {
 	-- Packs de crédits en Robux (Developer Products). Laisser productId = 0 tant que le produit n'est pas créé
 	-- (Création → ton expérience → Monétisation → Developer Products), puis coller son identifiant.
+	-- robux = prix affiché : il doit être identique au prix du produit créé sur Roblox. Plus le pack est gros,
+	-- moins l'unité coûte cher ; maximum 1 000 Robux partout.
 	CreditPacks = {
-		{ productId = 0, credits = 500, name = "Petit sac de crédits" },
-		{ productId = 0, credits = 1200, name = "Sac de crédits" },
-		{ productId = 0, credits = 3000, name = "Coffre de crédits" },
+		{ productId = 0, credits = 500, robux = 49, name = "Petit sac" },
+		{ productId = 0, credits = 1200, robux = 109, name = "Sac" },
+		{ productId = 0, credits = 3000, robux = 249, name = "Coffre" },
+		{ productId = 0, credits = 6000, robux = 449, name = "Grand coffre" },
+		{ productId = 0, credits = 15000, robux = 1000, name = "Trésor" },
 	},
-	-- Énergie : chaque boisson remplit la jauge d'endurance une fois (EnergyManager). robux = prix conseillé.
+	-- Énergie : chaque boisson remplit la jauge d'endurance une fois (EnergyManager).
 	EnergyPacks = {
-		{ productId = 0, energy = 1, robux = 15, name = "1 énergie" },
-		{ productId = 0, energy = 5, robux = 59, name = "5 énergies" },
-		{ productId = 0, energy = 15, robux = 149, name = "15 énergies" },
+		{ productId = 0, energy = 1, robux = 15, name = "Canette" },
+		{ productId = 0, energy = 5, robux = 65, name = "Pack de 5" },
+		{ productId = 0, energy = 10, robux = 120, name = "Pack de 10" },
+		{ productId = 0, energy = 25, robux = 275, name = "Caisse" },
+		{ productId = 0, energy = 50, robux = 525, name = "Grande caisse" },
+		{ productId = 0, energy = 100, robux = 1000, name = "Réserve du club" },
+	},
+	-- Lots d'objets : moins chers que les objets achetés un par un. Un objet déjà possédé est rendu en crédits.
+	Bundles = {
+		{
+			productId = 0,
+			robux = 349,
+			name = "Tous les dribbles",
+			category = "Dribbles",
+			items = { "Sombrero", "Elastico", "Passement", "Virgule", "Toupie", "ArcEnCiel" },
+		},
+		{
+			productId = 0,
+			robux = 499,
+			name = "Toutes les coiffures",
+			category = "Hairstyles",
+			items = {
+				"Brosse",
+				"Meche",
+				"Pics",
+				"Boucles",
+				"NuqueLongue",
+				"Chignon",
+				"Tresses",
+				"Dreads",
+				"Crete",
+				"Afro",
+			},
+		},
+		{
+			productId = 0,
+			robux = 899,
+			name = "Tous les looks",
+			category = "Looks",
+			items = { "Buteur", "Magicien", "Mur", "Fusee", "Capitaine", "Maestro", "Legende", "Rebelle" },
+		},
+		{
+			productId = 0,
+			robux = 449,
+			name = "4 tenues",
+			category = "Outfits",
+			items = { "CRS", "TMP", "NEO", "DYN" },
+		},
+		{
+			productId = 0,
+			robux = 699,
+			name = "4 tenues rares",
+			category = "Outfits",
+			items = { "PHX", "LUM", "LIO", "CMT" },
+		},
+		{
+			productId = 0,
+			robux = 1000,
+			name = "Les 8 tenues",
+			category = "Outfits",
+			items = { "PHX", "LUM", "LIO", "CMT", "CRS", "TMP", "NEO", "DYN" },
+		},
 	},
 	-- Objets achetables directement en Robux (Developer Products). robux = prix conseillé à la création.
 	-- Clé : "Catégorie/objet". Chaque objet reste aussi achetable en crédits.
@@ -875,7 +938,6 @@ Config.Shop = {
 -- Boissons énergétiques. Interdites en classé : là, seul le niveau compte.
 Config.Energy = {
 	Free = 3, -- offertes à chaque nouveau joueur
-	MaxStock = 99,
 	MaxPerMatch = 3,
 	Cooldown = 20, -- secondes entre deux boissons
 	UsefulBelow = 70, -- refusée si l'endurance est déjà au-dessus (rien n'est gaspillé)
@@ -12968,7 +13030,7 @@ return SecurityManager
 
 	  BuyItem (crédits) : objet existant et payant, pas déjà possédé, prix recalculé par le serveur
 	                      (y compris la remise "À la une" du jour), solde suffisant → débit + ajout.
-	  Packs de crédits et objets (Robux, Developer Products) : MarketplaceService.ProcessReceipt
+	  Packs de crédits, énergie, lots et objets (Robux, Developer Products) : MarketplaceService.ProcessReceipt
 	                      - chaque PurchaseId n'est crédité qu'une seule fois (PurchaseLog dans le profil)
 	                      - PurchaseGranted seulement après confirmation de la sauvegarde DataStore
 	                      - désactivé tant qu'aucun productId n'est renseigné dans Config.Shop
@@ -13061,17 +13123,9 @@ end
 
 ---------------------------------------------------------------- Robux
 
-local function findPack(productId)
-	for _, pack in Config.Shop.CreditPacks do
-		if pack.productId ~= 0 and pack.productId == productId then
-			return pack
-		end
-	end
-	return nil
-end
-
-local function findEnergy(productId)
-	for _, pack in Config.Shop.EnergyPacks do
+-- Pack (crédits, énergie ou lot d'objets) correspondant à un produit Roblox
+local function findIn(packs, productId)
+	for _, pack in packs do
 		if pack.productId ~= 0 and pack.productId == productId then
 			return pack
 		end
@@ -13092,10 +13146,11 @@ end
 
 local function processReceipt(receipt)
 	local player = Players:GetPlayerByUserId(receipt.PlayerId)
-	local pack = findPack(receipt.ProductId)
-	local energy = findEnergy(receipt.ProductId)
+	local pack = findIn(Config.Shop.CreditPacks, receipt.ProductId)
+	local energy = findIn(Config.Shop.EnergyPacks, receipt.ProductId)
+	local bundle = findIn(Config.Shop.Bundles, receipt.ProductId)
 	local bought = findItem(receipt.ProductId)
-	if not player or not (pack or energy or bought) then
+	if not player or not (pack or energy or bundle or bought) then
 		return Enum.ProductPurchaseDecision.NotProcessedYet -- Roblox réessaiera plus tard
 	end
 	local data = deps.DataManager.getData(player)
@@ -13110,7 +13165,13 @@ local function processReceipt(receipt)
 		if pack then
 			d.Credits = (d.Credits or 0) + pack.credits
 		elseif energy then
-			d.Energy = (d.Energy or 0) + energy.energy -- achat payé : jamais tronqué par le plafond
+			d.Energy = (d.Energy or 0) + energy.energy
+		elseif bundle then
+			for _, itemId in bundle.items do
+				if not give(d, bundle.category, itemId) then
+					d.Credits = (d.Credits or 0) + CustomizationDefinitions.getItem(bundle.category, itemId).price
+				end
+			end
 		elseif not give(d, bought.category, bought.itemId) then
 			-- Objet déjà possédé : l'achat est converti en crédits, jamais perdu
 			d.Credits = (d.Credits or 0) + bought.item.price
@@ -13123,7 +13184,7 @@ local function processReceipt(receipt)
 	if deps.DataManager.saveNow(player) then
 		local text = pack and string.format("+%d crédits", pack.credits)
 			or energy and string.format("+%d énergie(s)", energy.energy)
-			or "Débloqué : " .. bought.item.name
+			or "Débloqué : " .. (bundle and bundle.name or bought.item.name)
 		reply(player, true, text .. " — merci pour ton soutien !")
 		return Enum.ProductPurchaseDecision.PurchaseGranted
 	end
@@ -13136,19 +13197,11 @@ function ShopManager.init(dependencies)
 	deps.Remotes.BuyItem.OnServerEvent:Connect(onBuyItem)
 
 	local hasProducts = false
-	for _, pack in Config.Shop.CreditPacks do
-		if pack.productId ~= 0 then
-			hasProducts = true
-		end
-	end
-	for _, pack in Config.Shop.EnergyPacks do
-		if pack.productId ~= 0 then
-			hasProducts = true
-		end
-	end
-	for _, product in Config.Shop.ItemProducts do
-		if product.productId ~= 0 then
-			hasProducts = true
+	for _, products in
+		{ Config.Shop.CreditPacks, Config.Shop.EnergyPacks, Config.Shop.Bundles, Config.Shop.ItemProducts }
+	do
+		for _, product in products do
+			hasProducts = hasProducts or product.productId ~= 0
 		end
 	end
 	if hasProducts then
@@ -18243,23 +18296,19 @@ for _, category in CustomizationDefinitions.Categories do
 		table.insert(tabs, { id = category.id, name = string.upper(category.name) })
 	end
 end
-local hasPacks = false
-for _, pack in Config.Shop.CreditPacks do
-	if pack.productId ~= 0 then
-		hasPacks = true
+-- Onglets Robux : visibles seulement si au moins un produit est créé
+local ROBUX_TABS = {
+	{ id = "Energy", name = "ÉNERGIE (ROBUX)", packs = Config.Shop.EnergyPacks },
+	{ id = "Bundles", name = "LOTS (ROBUX)", packs = Config.Shop.Bundles },
+	{ id = "Credits", name = "CRÉDITS (ROBUX)", packs = Config.Shop.CreditPacks },
+}
+for _, tab in ROBUX_TABS do
+	for _, pack in tab.packs do
+		if pack.productId ~= 0 then
+			table.insert(tabs, tab)
+			break
+		end
 	end
-end
-local hasEnergy = false
-for _, pack in Config.Shop.EnergyPacks do
-	if pack.productId ~= 0 then
-		hasEnergy = true
-	end
-end
-if hasEnergy then
-	table.insert(tabs, { id = "Energy", name = "ÉNERGIE (ROBUX)" })
-end
-if hasPacks then
-	table.insert(tabs, { id = "Credits", name = "CRÉDITS (ROBUX)" })
 end
 
 local tabList = UIKit.scroll({ Size = UDim2.new(0, 230, 1, -30), Parent = content })
@@ -18411,7 +18460,29 @@ local function itemCard(order, category, itemId)
 	end)
 end
 
+-- Économie réelle : par rapport au plus petit pack, ou aux objets achetés un par un
+local function saving(pack)
+	local full = 0
+	if pack.items then
+		for _, itemId in pack.items do
+			full += Config.Shop.ItemProducts[pack.category .. "/" .. itemId].robux
+		end
+	elseif pack.energy then
+		local first = Config.Shop.EnergyPacks[1]
+		full = first.robux / first.energy * pack.energy
+	else
+		local first = Config.Shop.CreditPacks[1]
+		full = first.robux / first.credits * pack.credits
+	end
+	return math.floor((1 - pack.robux / full) * 100 + 0.5)
+end
+
 local function packCard(order, pack)
+	local complete = pack.items ~= nil -- lot déjà possédé en entier : rien à vendre
+	for _, itemId in pack.items or {} do
+		complete = complete and owns(UIKit.getProfile(), pack.category, itemId)
+	end
+	local percent = saving(pack)
 	local cardFrame = UIKit.create(
 		"Frame",
 		{ LayoutOrder = order, BackgroundColor3 = C.Card, Parent = itemsArea },
@@ -18428,7 +18499,8 @@ local function packCard(order, pack)
 		Size = UDim2.new(1, -20, 0, 26),
 		Font = Enum.Font.GothamBlack,
 		TextColor3 = C.Gold,
-		Text = pack.energy and string.format("+%d énergie(s)", pack.energy)
+		Text = pack.items and #pack.items .. " objets"
+			or pack.energy and string.format("+%d énergie(s)", pack.energy)
 			or UIKit.formatNumber(pack.credits) .. " crédits",
 		Parent = cardFrame,
 	})
@@ -18436,12 +18508,16 @@ local function packCard(order, pack)
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.new(0, 10, 1, -10),
 		Size = UDim2.new(1, -20, 0, 34),
-		BackgroundColor3 = C.Accent,
-		Text = pack.robux and pack.robux .. " R$" or "ACHETER (ROBUX)",
+		BackgroundColor3 = complete and C.CardLight or C.Accent,
+		Text = complete and "POSSÉDÉ"
+			or percent > 0 and string.format("%d R$   (-%d %%)", pack.robux, percent)
+			or pack.robux .. " R$",
 		Parent = cardFrame,
 	})
 	buy.Activated:Connect(function()
-		MarketplaceService:PromptProductPurchase(player, pack.productId)
+		if not complete then
+			MarketplaceService:PromptProductPurchase(player, pack.productId)
+		end
 	end)
 end
 
@@ -18476,6 +18552,13 @@ local function refresh()
 			Config.Energy.MaxPerMatch
 		)
 		for order, pack in Config.Shop.EnergyPacks do
+			if pack.productId ~= 0 then
+				packCard(order, pack)
+			end
+		end
+	elseif currentCategory == "Bundles" then
+		info.Text = "Moins cher que les objets un par un. Un objet que tu as déjà est rendu en crédits."
+		for order, pack in Config.Shop.Bundles do
 			if pack.productId ~= 0 then
 				packCard(order, pack)
 			end

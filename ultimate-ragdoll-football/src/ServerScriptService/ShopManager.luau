@@ -4,7 +4,7 @@
 
 	  BuyItem (crédits) : objet existant et payant, pas déjà possédé, prix recalculé par le serveur
 	                      (y compris la remise "À la une" du jour), solde suffisant → débit + ajout.
-	  Packs de crédits et objets (Robux, Developer Products) : MarketplaceService.ProcessReceipt
+	  Packs de crédits, énergie, lots et objets (Robux, Developer Products) : MarketplaceService.ProcessReceipt
 	                      - chaque PurchaseId n'est crédité qu'une seule fois (PurchaseLog dans le profil)
 	                      - PurchaseGranted seulement après confirmation de la sauvegarde DataStore
 	                      - désactivé tant qu'aucun productId n'est renseigné dans Config.Shop
@@ -97,17 +97,9 @@ end
 
 ---------------------------------------------------------------- Robux
 
-local function findPack(productId)
-	for _, pack in Config.Shop.CreditPacks do
-		if pack.productId ~= 0 and pack.productId == productId then
-			return pack
-		end
-	end
-	return nil
-end
-
-local function findEnergy(productId)
-	for _, pack in Config.Shop.EnergyPacks do
+-- Pack (crédits, énergie ou lot d'objets) correspondant à un produit Roblox
+local function findIn(packs, productId)
+	for _, pack in packs do
 		if pack.productId ~= 0 and pack.productId == productId then
 			return pack
 		end
@@ -128,10 +120,11 @@ end
 
 local function processReceipt(receipt)
 	local player = Players:GetPlayerByUserId(receipt.PlayerId)
-	local pack = findPack(receipt.ProductId)
-	local energy = findEnergy(receipt.ProductId)
+	local pack = findIn(Config.Shop.CreditPacks, receipt.ProductId)
+	local energy = findIn(Config.Shop.EnergyPacks, receipt.ProductId)
+	local bundle = findIn(Config.Shop.Bundles, receipt.ProductId)
 	local bought = findItem(receipt.ProductId)
-	if not player or not (pack or energy or bought) then
+	if not player or not (pack or energy or bundle or bought) then
 		return Enum.ProductPurchaseDecision.NotProcessedYet -- Roblox réessaiera plus tard
 	end
 	local data = deps.DataManager.getData(player)
@@ -146,7 +139,13 @@ local function processReceipt(receipt)
 		if pack then
 			d.Credits = (d.Credits or 0) + pack.credits
 		elseif energy then
-			d.Energy = (d.Energy or 0) + energy.energy -- achat payé : jamais tronqué par le plafond
+			d.Energy = (d.Energy or 0) + energy.energy
+		elseif bundle then
+			for _, itemId in bundle.items do
+				if not give(d, bundle.category, itemId) then
+					d.Credits = (d.Credits or 0) + CustomizationDefinitions.getItem(bundle.category, itemId).price
+				end
+			end
 		elseif not give(d, bought.category, bought.itemId) then
 			-- Objet déjà possédé : l'achat est converti en crédits, jamais perdu
 			d.Credits = (d.Credits or 0) + bought.item.price
@@ -159,7 +158,7 @@ local function processReceipt(receipt)
 	if deps.DataManager.saveNow(player) then
 		local text = pack and string.format("+%d crédits", pack.credits)
 			or energy and string.format("+%d énergie(s)", energy.energy)
-			or "Débloqué : " .. bought.item.name
+			or "Débloqué : " .. (bundle and bundle.name or bought.item.name)
 		reply(player, true, text .. " — merci pour ton soutien !")
 		return Enum.ProductPurchaseDecision.PurchaseGranted
 	end
@@ -172,19 +171,11 @@ function ShopManager.init(dependencies)
 	deps.Remotes.BuyItem.OnServerEvent:Connect(onBuyItem)
 
 	local hasProducts = false
-	for _, pack in Config.Shop.CreditPacks do
-		if pack.productId ~= 0 then
-			hasProducts = true
-		end
-	end
-	for _, pack in Config.Shop.EnergyPacks do
-		if pack.productId ~= 0 then
-			hasProducts = true
-		end
-	end
-	for _, product in Config.Shop.ItemProducts do
-		if product.productId ~= 0 then
-			hasProducts = true
+	for _, products in
+		{ Config.Shop.CreditPacks, Config.Shop.EnergyPacks, Config.Shop.Bundles, Config.Shop.ItemProducts }
+	do
+		for _, product in products do
+			hasProducts = hasProducts or product.productId ~= 0
 		end
 	end
 	if hasProducts then

@@ -370,15 +370,25 @@ Pour les fautes il faut au moins 2 joueurs : **Test → Clients and Servers → 
 | 4 | Relancer | Le tutoriel ne revient plus ; PASSER le termine sans récompense |
 | 5 | Sur mobile / manette (émulateur Studio) | Les textes parlent des boutons TIR / DRIBBLE / TACLE ou des touches R2 / Y / B |
 
-### Activer les achats en Robux (énergie et crédits)
+### Activer les achats en Robux (énergie, crédits, lots)
 Seul le propriétaire du jeu peut créer des produits payants.
 1. Jeu enregistré sur Roblox → create.roblox.com → ton expérience → **Monétisation → Produits pour développeurs**.
-2. **Énergie** : créer 3 produits (prix conseillés, à toi de décider) : « 1 énergie » 15 R$, « 5 énergies » 59 R$,
-   « 15 énergies » 149 R$. Copier chaque identifiant dans `Config.Shop.EnergyPacks` (`productId`).
-   Si tu changes un prix, corrige aussi `robux`, qui est le prix affiché en jeu.
-3. **Crédits** : même chose avec `Config.Shop.CreditPacks`.
-4. La BOUTIQUE affiche alors **ÉNERGIE (ROBUX)** et **CRÉDITS (ROBUX)**, et le bouton « ÉNERGIE + » propose l'achat
-   en match quand la réserve est vide. Tant que `productId = 0`, rien n'est proposé à la vente.
+2. Créer les produits que tu veux vendre, **exactement au prix indiqué**, puis coller chaque identifiant (`productId`)
+   dans `Config.Shop`. Un produit laissé à `productId = 0` n'apparaît pas en jeu : tu peux commencer par quelques-uns.
+   Si tu changes un prix sur Roblox, corrige aussi `robux`, qui est le prix affiché.
+
+| `EnergyPacks` | Prix | `CreditPacks` | Prix | `Bundles` (lots) | Prix |
+|---|---|---|---|---|---|
+| 1 énergie | 15 R$ | 500 crédits | 49 R$ | Tous les dribbles (6) | 349 R$ |
+| 5 énergies | 65 R$ | 1 200 crédits | 109 R$ | Toutes les coiffures (10) | 499 R$ |
+| 10 énergies | 120 R$ | 3 000 crédits | 249 R$ | Tous les looks (8) | 899 R$ |
+| 25 énergies | 275 R$ | 6 000 crédits | 449 R$ | 4 tenues | 449 R$ |
+| 50 énergies | 525 R$ | 15 000 crédits | 1 000 R$ | 4 tenues rares | 699 R$ |
+| 100 énergies | 1 000 R$ | | | Les 8 tenues | 1 000 R$ |
+
+3. Les objets à l'unité (tenues, looks, coiffures, dribbles) ont leurs prix dans `Config.Shop.ItemProducts`.
+4. La BOUTIQUE affiche alors **ÉNERGIE**, **LOTS** et **CRÉDITS (ROBUX)**, et le bouton « ÉNERGIE + » propose le plus
+   petit pack en match quand la réserve est vide.
 5. Chaque achat n'est livré qu'une fois, et seulement après la sauvegarde du profil.
 
 **À savoir** : l'énergie est le seul achat qui aide en match. Elle est donc limitée (3 par match, 20 s d'attente),

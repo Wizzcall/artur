@@ -293,16 +293,79 @@ Config.Progression = {
 Config.Shop = {
 	-- Packs de crédits en Robux (Developer Products). Laisser productId = 0 tant que le produit n'est pas créé
 	-- (Création → ton expérience → Monétisation → Developer Products), puis coller son identifiant.
+	-- robux = prix affiché : il doit être identique au prix du produit créé sur Roblox. Plus le pack est gros,
+	-- moins l'unité coûte cher ; maximum 1 000 Robux partout.
 	CreditPacks = {
-		{ productId = 0, credits = 500, name = "Petit sac de crédits" },
-		{ productId = 0, credits = 1200, name = "Sac de crédits" },
-		{ productId = 0, credits = 3000, name = "Coffre de crédits" },
+		{ productId = 0, credits = 500, robux = 49, name = "Petit sac" },
+		{ productId = 0, credits = 1200, robux = 109, name = "Sac" },
+		{ productId = 0, credits = 3000, robux = 249, name = "Coffre" },
+		{ productId = 0, credits = 6000, robux = 449, name = "Grand coffre" },
+		{ productId = 0, credits = 15000, robux = 1000, name = "Trésor" },
 	},
-	-- Énergie : chaque boisson remplit la jauge d'endurance une fois (EnergyManager). robux = prix conseillé.
+	-- Énergie : chaque boisson remplit la jauge d'endurance une fois (EnergyManager).
 	EnergyPacks = {
-		{ productId = 0, energy = 1, robux = 15, name = "1 énergie" },
-		{ productId = 0, energy = 5, robux = 59, name = "5 énergies" },
-		{ productId = 0, energy = 15, robux = 149, name = "15 énergies" },
+		{ productId = 0, energy = 1, robux = 15, name = "Canette" },
+		{ productId = 0, energy = 5, robux = 65, name = "Pack de 5" },
+		{ productId = 0, energy = 10, robux = 120, name = "Pack de 10" },
+		{ productId = 0, energy = 25, robux = 275, name = "Caisse" },
+		{ productId = 0, energy = 50, robux = 525, name = "Grande caisse" },
+		{ productId = 0, energy = 100, robux = 1000, name = "Réserve du club" },
+	},
+	-- Lots d'objets : moins chers que les objets achetés un par un. Un objet déjà possédé est rendu en crédits.
+	Bundles = {
+		{
+			productId = 0,
+			robux = 349,
+			name = "Tous les dribbles",
+			category = "Dribbles",
+			items = { "Sombrero", "Elastico", "Passement", "Virgule", "Toupie", "ArcEnCiel" },
+		},
+		{
+			productId = 0,
+			robux = 499,
+			name = "Toutes les coiffures",
+			category = "Hairstyles",
+			items = {
+				"Brosse",
+				"Meche",
+				"Pics",
+				"Boucles",
+				"NuqueLongue",
+				"Chignon",
+				"Tresses",
+				"Dreads",
+				"Crete",
+				"Afro",
+			},
+		},
+		{
+			productId = 0,
+			robux = 899,
+			name = "Tous les looks",
+			category = "Looks",
+			items = { "Buteur", "Magicien", "Mur", "Fusee", "Capitaine", "Maestro", "Legende", "Rebelle" },
+		},
+		{
+			productId = 0,
+			robux = 449,
+			name = "4 tenues",
+			category = "Outfits",
+			items = { "CRS", "TMP", "NEO", "DYN" },
+		},
+		{
+			productId = 0,
+			robux = 699,
+			name = "4 tenues rares",
+			category = "Outfits",
+			items = { "PHX", "LUM", "LIO", "CMT" },
+		},
+		{
+			productId = 0,
+			robux = 1000,
+			name = "Les 8 tenues",
+			category = "Outfits",
+			items = { "PHX", "LUM", "LIO", "CMT", "CRS", "TMP", "NEO", "DYN" },
+		},
 	},
 	-- Objets achetables directement en Robux (Developer Products). robux = prix conseillé à la création.
 	-- Clé : "Catégorie/objet". Chaque objet reste aussi achetable en crédits.
@@ -345,7 +408,6 @@ Config.Shop = {
 -- Boissons énergétiques. Interdites en classé : là, seul le niveau compte.
 Config.Energy = {
 	Free = 3, -- offertes à chaque nouveau joueur
-	MaxStock = 99,
 	MaxPerMatch = 3,
 	Cooldown = 20, -- secondes entre deux boissons
 	UsefulBelow = 70, -- refusée si l'endurance est déjà au-dessus (rien n'est gaspillé)
