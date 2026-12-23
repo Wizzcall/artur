@@ -89,7 +89,7 @@ else
 	local BallManager, TeamManager = Sim.module("BallManager"), Sim.module("TeamManager")
 	local V3 = Sim.rbx.Vector3
 	local quit = args[3] == "quit"
-	Sim.run(420, function()
+	Sim.run(520, function()
 		for _, player in list do
 			local team = player.Parent and TeamManager.getTeamKey(player)
 			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
@@ -110,14 +110,34 @@ else
 	end, function()
 		return #Sim.teleports >= 1
 	end)
-	print(state:GetAttribute("HomeName"), state:GetAttribute("ScoreHome"), state:GetAttribute("ScoreAway"), state:GetAttribute("AwayName"), "retours", #Sim.teleports)
+	print(
+		state:GetAttribute("HomeName"),
+		state:GetAttribute("ScoreHome"),
+		state:GetAttribute("ScoreAway"),
+		state:GetAttribute("AwayName"),
+		"retours",
+		#Sim.teleports
+	)
 	for key, club in Sim.stores["DS:URF_Clubs_v1"] do
 		if club.Name then
-			print(club.Name, "D" .. club.Division, club.Points .. " pts", club.Played .. " joué", club.LastMatch and club.LastMatch.Message)
+			print(
+				club.Name,
+				"D" .. club.Division,
+				club.Points .. " pts",
+				club.Played .. " joué",
+				club.LastMatch and club.LastMatch.Message
+			)
 		end
 	end
 	local data = Sim.module("DataManager").getData(list[1])
-	print("crédits", data.Credits, "points du pass", data.Pass.Points, "missions", table.concat(data.Missions.Progress, "/"))
+	print(
+		"crédits",
+		data.Credits,
+		"points du pass",
+		data.Pass.Points,
+		"missions",
+		table.concat(data.Missions.Progress, "/")
+	)
 end
 for _, line in Sim.problems() do
 	print(line)

@@ -16,6 +16,7 @@ local TweenService = game:GetService("TweenService")
 
 local Modules = ReplicatedStorage:WaitForChild("Modules")
 local Remotes = require(Modules:WaitForChild("Remotes"))
+local NationData = require(Modules:WaitForChild("NationData"))
 local StatsDefinitions = require(Modules:WaitForChild("StatsDefinitions"))
 local ProgressionDefinitions = require(Modules:WaitForChild("ProgressionDefinitions"))
 local ModeDefinitions = require(Modules:WaitForChild("ModeDefinitions"))
@@ -766,7 +767,7 @@ local function refreshSeason()
 			.. "Pendant le placement, ta cote évolue deux fois plus vite."
 	else
 		local nextRank = ProgressionDefinitions.getNextRank(rank)
-		seasonRank.Text = string.format("%s  ·  %d", string.upper(rank.name), mmr)
+		seasonRank.Text = string.format("%s  ·  %d", NationData.upper(rank.name), mmr)
 		if nextRank then
 			local progress = (mmr - rank.minMMR) / (nextRank.minMMR - rank.minMMR)
 			rankBarFill.Size = UDim2.fromScale(math.clamp(progress, 0.02, 1), 1)

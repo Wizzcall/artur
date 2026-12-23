@@ -32,6 +32,7 @@ local READY = "URF_ClubReady"
 local ASSIGNMENTS = "URF_ClubAssignments"
 local INVITE_LIFETIME = 3 * 86400
 local READY_LIFETIME = 45 -- un joueur prêt doit être confirmé régulièrement par son serveur
+local FRESH = 15 -- pour jouer, il doit avoir été confirmé il y a moins longtemps (< GATHER : pas de fantôme)
 local GATHER = 20 -- secondes laissées aux coéquipiers pour se joindre
 local ALONE = 60 -- au-delà, adversaire à l'ordinateur (petites divisions)
 local MODES = { League = "ClubLeague", Cup = "ClubCup" }
@@ -574,7 +575,7 @@ function ClubManager.formMatches()
 		if typeof(value) == "table" and value.players then
 			local players = {}
 			for userId, seen in value.players do
-				if now - seen <= READY_LIFETIME then
+				if now - seen <= FRESH then
 					table.insert(players, tonumber(userId))
 				end
 			end
@@ -755,8 +756,8 @@ function ClubManager.init(dependencies)
 			task.wait(5)
 			if next(ready) then
 				local worked, err = pcall(function()
-					publishReady()
 					pollAssignments()
+					publishReady()
 				end)
 				if not worked then
 					warn("[ClubManager] " .. tostring(err))

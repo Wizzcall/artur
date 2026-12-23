@@ -43,13 +43,14 @@ local creditsLabel = UIKit.text({
 local tabs = { { id = "Featured", name = "À LA UNE" } }
 for _, category in CustomizationDefinitions.Categories do
 	if #CustomizationDefinitions.sortedIds(category.id, true) > 0 then
-		table.insert(tabs, { id = category.id, name = string.upper(category.name) })
+		table.insert(tabs, { id = category.id, name = NationData.upper(category.name) })
 	end
 end
 -- Onglets Robux : visibles seulement si au moins un produit est créé
 local ROBUX_TABS = {
 	{ id = "Energy", name = "ÉNERGIE (ROBUX)", packs = Config.Shop.EnergyPacks },
 	{ id = "Bundles", name = "LOTS (ROBUX)", packs = Config.Shop.Bundles },
+	{ id = "Special", name = "PASS ET CLUB (ROBUX)", packs = { Config.Shop.SeasonPass, Config.Shop.ClubLicence } },
 	{ id = "Credits", name = "CRÉDITS (ROBUX)", packs = Config.Shop.CreditPacks },
 }
 for _, tab in ROBUX_TABS do
@@ -228,11 +229,17 @@ local function saving(pack)
 end
 
 local function packCard(order, pack)
+	local profile = UIKit.getProfile()
+	local special = pack == Config.Shop.SeasonPass and "8 semaines"
+		or pack == Config.Shop.ClubLicence and "Fonde ton club"
+		or nil
 	local complete = pack.items ~= nil -- lot déjà possédé en entier : rien à vendre
+		or pack == Config.Shop.SeasonPass and profile ~= nil and profile.Pass and profile.Pass.Premium
+		or false
 	for _, itemId in pack.items or {} do
 		complete = complete and owns(UIKit.getProfile(), pack.category, itemId)
 	end
-	local percent = saving(pack)
+	local percent = special and 0 or saving(pack)
 	local cardFrame = UIKit.create(
 		"Frame",
 		{ LayoutOrder = order, BackgroundColor3 = C.Card, Parent = itemsArea },
@@ -249,9 +256,10 @@ local function packCard(order, pack)
 		Size = UDim2.new(1, -20, 0, 26),
 		Font = Enum.Font.GothamBlack,
 		TextColor3 = C.Gold,
-		Text = pack.items and #pack.items .. " objets"
-			or pack.energy and string.format("+%d énergie(s)", pack.energy)
-			or UIKit.formatNumber(pack.credits) .. " crédits",
+		Text = special or pack.items and #pack.items .. " objets" or pack.energy and string.format(
+			"+%d énergie(s)",
+			pack.energy
+		) or UIKit.formatNumber(pack.credits) .. " crédits",
 		Parent = cardFrame,
 	})
 	local buy = UIKit.button({
@@ -309,6 +317,13 @@ local function refresh()
 	elseif currentCategory == "Bundles" then
 		info.Text = "Moins cher que les objets un par un. Un objet que tu as déjà est rendu en crédits."
 		for order, pack in Config.Shop.Bundles do
+			if pack.productId ~= 0 then
+				packCard(order, pack)
+			end
+		end
+	elseif currentCategory == "Special" then
+		info.Text = "Le pass vaut pour la saison en cours. La licence permet de créer un club de pros."
+		for order, pack in { Config.Shop.SeasonPass, Config.Shop.ClubLicence } do
 			if pack.productId ~= 0 then
 				packCard(order, pack)
 			end

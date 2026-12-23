@@ -477,7 +477,7 @@ function AppearanceBuilder.apply(character, appearance, teamColor, playerName, o
 			frame(back, { Size = UDim2.fromScale(1, 0.05), BackgroundColor3 = NationData.toColor3(kit.trim) })
 		end
 		if appearance.ShowName and playerName then
-			label(back, string.upper(playerName), {
+			label(back, NationData.upper(playerName), {
 				Position = UDim2.fromScale(0.08, 0.06),
 				Size = UDim2.fromScale(0.84, 0.18),
 				TextColor3 = numberColor,

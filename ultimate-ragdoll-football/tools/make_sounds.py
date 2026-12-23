@@ -2,10 +2,11 @@
 """
 Fabrique les sons originaux du jeu (aucun enregistrement, aucune banque : tout est calculé ici).
 Sortie : audio/*.ogg, à importer dans Roblox (voir INSTALLATION.md, « Sons »).
-Usage : python3 tools/make_sounds.py   (numpy et ffmpeg nécessaires)
+Usage : python3 tools/make_sounds.py [nom...]   (numpy et ffmpeg nécessaires)
 """
 
 import subprocess
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -212,7 +213,132 @@ def thunder():
     return crack * 0.7 + roll
 
 
+def note_hz(name):
+    """« A3 », « F#4 »... vers hertz."""
+    steps = {"C": -9, "D": -7, "E": -5, "F": -4, "G": -2, "A": 0, "B": 2}
+    sharp = name.count("#") - name.count("b")
+    return 440 * 2 ** ((steps[name[0]] + sharp + 12 * (int(name[-1]) - 4)) / 12)
+
+
+def menu_music():
+    """
+    Musique du menu, composition originale : la mineur, 112 à la minute, 24 mesures qui bouclent.
+    Couplet calme (piano électrique, basse), montée, puis thème aux cuivres avec la batterie et les « oh » du virage.
+    """
+    beat = 60 / 112
+    bars = 24
+    size = int(SR * beat * 4 * bars)
+    mix = {part: np.zeros(size) for part in ("keys", "bass", "drums", "lead", "crowd")}
+
+    def put(part, start_beat, sound, gain=1.0):
+        # Ce qui dépasse la fin revient au début : la boucle est parfaite
+        index = (int(SR * start_beat * beat) + np.arange(len(sound))) % size
+        np.add.at(mix[part], index, sound * gain)
+
+    def decay(length, speed):
+        t = times(length)
+        return t, np.clip(t / 0.004, 0, 1) * np.exp(-t * speed) * np.clip((length - t) / 0.03, 0, 1)
+
+    def electric_piano(hz, length):
+        t, envelope = decay(length, 1.7)
+        bark = np.exp(-t * 5) * 1.1
+        return np.sin(2 * np.pi * hz * t + bark * np.sin(2 * np.pi * hz * t)) * envelope + 0.12 * np.sin(
+            2 * np.pi * hz * 7 * t
+        ) * np.exp(-t * 14)
+
+    def bass(hz, length):
+        t, envelope = decay(length, 2.2)
+        return np.tanh(1.8 * (np.sin(2 * np.pi * hz * t) + 0.35 * np.sin(4 * np.pi * hz * t))) * envelope
+
+    def brass(hz, length):
+        t = times(length)
+        swell = np.clip(t / 0.05, 0, 1) * np.clip((length - t) / 0.09, 0, 1)
+        out = np.zeros(len(t))
+        for detune in (-0.005, 0.0, 0.006):
+            phase = 2 * np.pi * hz * (1 + detune) * t + 0.05 * np.sin(2 * np.pi * 5.2 * t) * np.clip(t - 0.2, 0, 1)
+            for k in range(1, 9):
+                out += np.sin(k * phase) / k * np.exp(-k * 0.15 * (1.6 - 0.8 * swell))
+        return out * swell
+
+    def kick_drum():
+        t = times(0.32)
+        return np.sin(2 * np.pi * np.cumsum(48 + 120 * np.exp(-t * 38)) / SR) * np.exp(-t * 10)
+
+    def clap_drum():
+        t = times(0.25)
+        return shaped_noise(0.25, lambda f: bump(f, 1600, 1100)) * np.exp(-t * 17)
+
+    def hat(open_hat=False):
+        length = 0.22 if open_hat else 0.06
+        return shaped_noise(length, lambda f: bump(f, 9500, 3000)) * np.exp(-times(length) * (14 if open_hat else 55))
+
+    # Accords (deux mesures de quatre temps chacun dans le couplet, une dans le thème)
+    chords = {
+        "Am": ["A2", "E3", "A3", "C4", "E4"],
+        "F": ["F2", "C3", "A3", "C4", "F4"],
+        "C": ["C3", "G3", "C4", "E4", "G4"],
+        "G": ["G2", "D3", "B3", "D4", "G4"],
+        "Dm": ["D3", "A3", "D4", "F4", "A4"],
+        "E": ["E2", "B2", "G#3", "B3", "E4"],
+    }
+    verse = ["Am", "F", "C", "G", "Am", "F", "Dm", "E"]
+    theme = ["Am", "F", "C", "G", "Am", "F", "Dm", "E", "F", "G", "Am", "C", "F", "G", "Am", "E"]
+    for bar, name in enumerate(verse + theme):
+        full = bar >= 8
+        tones = [note_hz(n) for n in chords[name]]
+        for step, tone in zip([0, 0.75, 1.5, 2.5, 3.25], [1, 3, 2, 4, 3]):
+            put("keys", bar * 4 + step, electric_piano(tones[tone], beat * 1.8), 0.55 if full else 0.8)
+        put("keys", bar * 4, electric_piano(tones[2], beat * 3.8), 0.4)
+        root = tones[0] if tones[0] < 100 else tones[0] / 2
+        pattern = [(0, 0.7), (0.75, 0.5), (1.5, 0.9), (2.5, 0.7), (3.5, 0.4)] if full else [(0, 1.8), (2.5, 1.2)]
+        for step, length in pattern:
+            put("bass", bar * 4 + step, bass(root, beat * length + 0.05), 0.9)
+        if bar >= 4:
+            for step in (0, 2) if not full else (0, 1.75, 2.5):
+                put("drums", bar * 4 + step, kick_drum(), 1.0)
+            for step in (1, 3):
+                put("drums", bar * 4 + step, clap_drum(), 0.75 if full else 0.45)
+        if full:
+            for step in range(8):
+                put("drums", bar * 4 + step / 2, hat(step == 7), 0.6 if step % 2 else 0.35)
+        if bar in (7, 15, 23):  # roulement avant la suite
+            for step in range(8):
+                put("drums", bar * 4 + 2 + step / 4, clap_drum(), 0.1 + step * 0.05)
+
+    # Thème : (mesure, temps, durée, note)
+    phrase = [
+        (0, 0, 1.5, "E4"), (0, 1.5, 0.5, "A4"), (0, 2, 2, "C5"), (1, 0, 1.5, "A4"), (1, 1.5, 0.5, "G4"), (1, 2, 2, "F4"),
+        (2, 0, 1.5, "G4"), (2, 1.5, 0.5, "C5"), (2, 2, 2, "E5"), (3, 0, 1, "D5"), (3, 1, 1, "B4"), (3, 2, 2, "G4"),
+        (4, 0, 1.5, "E4"), (4, 1.5, 0.5, "A4"), (4, 2, 2, "C5"), (5, 0, 1, "A4"), (5, 1, 1, "C5"), (5, 2, 2, "F5"),
+        (6, 0, 1.5, "E5"), (6, 1.5, 0.5, "D5"), (6, 2, 2, "A4"), (7, 0, 2, "B4"), (7, 2, 2, "G#4"),
+        (8, 0, 1, "C5"), (8, 1, 1, "A4"), (8, 2, 2, "F4"), (9, 0, 1, "D5"), (9, 1, 1, "B4"), (9, 2, 2, "G4"),
+        (10, 0, 1.5, "E5"), (10, 1.5, 0.5, "D5"), (10, 2, 2, "C5"), (11, 0, 1, "G4"), (11, 1, 1, "C5"), (11, 2, 2, "E5"),
+        (12, 0, 1, "F5"), (12, 1, 1, "E5"), (12, 2, 2, "C5"), (13, 0, 1, "D5"), (13, 1, 1, "E5"), (13, 2, 2, "B4"),
+        (14, 0, 3, "A4"), (15, 0, 2, "B4"), (15, 2, 2, "E4"),
+    ]
+    for bar, step, length, name in phrase:
+        hz = note_hz(name)
+        put("lead", (8 + bar) * 4 + step, brass(hz, length * beat * 0.95), 0.32)
+        if bar >= 8:
+            put("lead", (8 + bar) * 4 + step, brass(hz / 2, length * beat * 0.95), 0.2)
+    # Le virage chante la seconde moitié du thème, une octave plus bas
+    chant_notes = [
+        ((bar - 8) * 4 * beat + step * beat + 0.1, length * beat * 0.92, note_hz(name) / 2)
+        for bar, step, length, name in phrase
+        if bar >= 8
+    ]
+    put("crowd", 64, voices(32 * beat, chant_notes, 14, OH, 0.03), 0.55)
+
+    wet = 0.16
+    tail = rng.standard_normal(int(SR * 1.4)) * np.exp(-4.5 * np.arange(int(SR * 1.4)) / (SR * 1.4))
+    dry = mix["keys"] * 0.5 + mix["lead"] * 0.75 + mix["crowd"] * 0.8
+    echo = np.fft.irfft(np.fft.rfft(dry, size) * np.fft.rfft(tail, size), size)  # circulaire : boucle sans couture
+    echo *= wet * np.abs(dry).max() / np.abs(echo).max()
+    return dry + echo * 2 + mix["bass"] * 0.42 + mix["drums"] * 0.6
+
+
 SOUNDS = {
+    "MenuMusic": menu_music,
     "WhistleShort": lambda: room(whistle(0.42)),
     "WhistleFoul": lambda: room(np.concatenate([whistle(0.16), silence(0.07), whistle(0.6)])),
     "WhistleGoal": lambda: room(whistle(1.15)),
@@ -235,7 +361,9 @@ SOUNDS = {
 
 def main():
     OUT.mkdir(exist_ok=True)
-    for name, make in SOUNDS.items():
+    wanted = sys.argv[1:] or list(SOUNDS)  # noms facultatifs : ne refaire que ceux-là
+    for name in wanted:
+        make = SOUNDS[name]
         sound = make()
         sound = np.tanh(sound / np.abs(sound).max() * 1.3)
         pcm = (sound / np.abs(sound).max() * 0.89 * 32767).astype("<i2").tobytes()
