@@ -146,12 +146,27 @@ def ai(a):
     print(f"termine {time.time() - t0:.0f}s", flush=True)
 
 
+def stripes(im):
+    """Rapport contours horizontaux / verticaux : explose si l'image est decalee ligne par ligne."""
+    g = cv2.cvtColor(im, cv2.COLOR_BGR2GRAY).astype(np.float32); return np.abs(np.diff(g, axis=0)).mean() / (np.abs(np.diff(g, axis=1)).mean() + 1e-3)
+
+
 def interp(rife, d, n, needed):
     """Double la cadence (RIFE v4.6) ; simple copie si tous les plans du segment sont a vitesse 1."""
     if needed:
-        r = subprocess.run([rife, "-i", d + "/i", "-o", d + "/o", "-m", os.path.dirname(rife) + "/rife-v4.6", "-g", "-1", "-j", "1:4:2", "-f", "%08d.jpg"],
+        # le mode CPU decale les lignes si la taille n'est pas multiple de 32 : bords ajoutes puis recoupes
+        for q in ("/p", "/r"): shutil.rmtree(d + q, ignore_errors=True); os.makedirs(d + q)
+        for i in range(1, n + 1):
+            im = cv2.imread(f"{d}/i/{i:08d}.jpg"); h, w = im.shape[:2]
+            cv2.imwrite(f"{d}/p/{i:08d}.jpg", cv2.copyMakeBorder(im, 0, -h % 32, 0, -w % 32, cv2.BORDER_REPLICATE), [cv2.IMWRITE_JPEG_QUALITY, 97])
+        r = subprocess.run([rife, "-i", d + "/p", "-o", d + "/r", "-m", os.path.dirname(rife) + "/rife-v4.6", "-g", "-1", "-j", "1:4:2", "-f", "%08d.jpg"],
                            capture_output=True, text=True, cwd=os.path.dirname(rife))
-        assert r.returncode == 0 and sum(e.stat().st_size > 0 for e in os.scandir(d + "/o")) == 2 * n, r.stderr[-500:]
+        assert r.returncode == 0 and len(os.listdir(d + "/r")) == 2 * n, r.stderr[-500:]
+        for i in range(1, n + 1):
+            src = f"{d}/i/{i:08d}.jpg"; im = cv2.imread(f"{d}/r/{2 * i:08d}.jpg"); assert im is not None, (d, i)
+            im = im[:h, :w]; assert stripes(im) < 1.6 * stripes(cv2.imread(src)) + .3, f"image rayee {d} {i}"
+            shutil.copy(src, f"{d}/o/{2 * i - 1:08d}.jpg"); assert cv2.imwrite(f"{d}/o/{2 * i:08d}.jpg", im, [cv2.IMWRITE_JPEG_QUALITY, 96])
+        shutil.rmtree(d + "/p"); shutil.rmtree(d + "/r")
     else:
         for i in range(1, n + 1):
             shutil.copy(f"{d}/i/{i:08d}.jpg", f"{d}/o/{2 * i - 1:08d}.jpg"); shutil.copy(f"{d}/i/{i:08d}.jpg", f"{d}/o/{2 * i:08d}.jpg")
