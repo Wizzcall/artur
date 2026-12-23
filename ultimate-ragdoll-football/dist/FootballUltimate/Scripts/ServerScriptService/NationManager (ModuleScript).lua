@@ -15,6 +15,7 @@ local NationManager = {}
 
 local deps -- { TeamManager, DataManager, AppearanceManager }
 local rng = Random.new()
+local override = nil
 
 local function state()
 	return ReplicatedStorage:FindFirstChild("MatchState")
@@ -32,8 +33,10 @@ local function votes(teamKey)
 	return list
 end
 
-local function publish(home, away, homeVariant, awayVariant, locked)
+local function publish(home, away, homeVariant, awayVariant, locked, names)
 	local folder = state()
+	folder:SetAttribute("HomeName", names and names.Home or nil)
+	folder:SetAttribute("AwayName", names and names.Away or nil)
 	folder:SetAttribute("HomeVariant", homeVariant)
 	folder:SetAttribute("AwayVariant", awayVariant)
 	folder:SetAttribute("OutfitsLocked", locked)
@@ -42,7 +45,18 @@ local function publish(home, away, homeVariant, awayVariant, locked)
 	deps.AppearanceManager.applyAll()
 end
 
+-- Équipes imposées pour le prochain match (carrière, clubs). names = { Home, Away } remplace les noms affichés.
+-- Sans argument : retour au vote des joueurs.
+function NationManager.setOverride(home, away, names)
+	override = home and { home = home, away = away, names = names } or nil
+end
+
 function NationManager.beginMatch(mode)
+	if override then
+		local homeVariant, awayVariant = NationData.pickVariants(override.home, override.away)
+		publish(override.home, override.away, homeVariant, awayVariant, true, override.names)
+		return
+	end
 	local home, away = NationData.pickMatchNations(votes("Home"), votes("Away"), rng)
 	local homeVariant, awayVariant = NationData.pickVariants(home, away)
 	publish(home, away, homeVariant, awayVariant, mode.ranked == true)

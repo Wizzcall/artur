@@ -26,6 +26,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Modules = ReplicatedStorage:WaitForChild("Modules")
+local Actors = require(Modules:WaitForChild("Actors"))
 local Config = require(Modules:WaitForChild("Config"))
 local Remotes = require(Modules:WaitForChild("Remotes"))
 local MatchCamera = require(Modules:WaitForChild("MatchCamera"))
@@ -41,7 +42,7 @@ local pendingKick = nil -- { kind, power, expires, spin }
 local lastKickTime = 0
 local sprintWanted = false
 local celebrationIndex = 0
-local ownedCelebrations = { Glissade = true } -- mis à jour par la fiche joueur (ProfileSync)
+local ownedCelebrations = { Glissade = true, Poings = true } -- mis à jour par la fiche joueur (ProfileSync)
 local CELEBRATE_STATES = { Goal = true, FullTime = true }
 
 local matchState = ReplicatedStorage:WaitForChild("MatchState")
@@ -124,7 +125,13 @@ end
 
 local function onPass(_, inputState)
 	if inputState == Enum.UserInputState.Begin then
-		requestKick("Pass", 0.5)
+		local ball = getBall()
+		local owner = ball and Actors.byUserId(ball:GetAttribute("OwnerId"))
+		if typeof(owner) == "table" and Actors.teamKey(owner) == Actors.teamKey(player) then
+			Remotes.KickBall:FireServer("Pass", 0.5, MatchCamera.aim(), 0) -- « passe-moi le ballon »
+		else
+			requestKick("Pass", 0.5)
+		end
 	end
 	return Enum.ContextActionResult.Sink
 end

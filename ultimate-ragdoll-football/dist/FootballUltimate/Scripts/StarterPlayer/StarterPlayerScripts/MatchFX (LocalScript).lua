@@ -17,6 +17,8 @@ local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 
 local Modules = ReplicatedStorage:WaitForChild("Modules")
+local Actors = require(Modules:WaitForChild("Actors"))
+local Poses = require(Modules:WaitForChild("Poses"))
 local Config = require(Modules:WaitForChild("Config"))
 local MatchCamera = require(Modules:WaitForChild("MatchCamera"))
 local Remotes = require(Modules:WaitForChild("Remotes"))
@@ -98,7 +100,7 @@ local kicks = {} -- [character] = os.clock() du début du geste
 
 ball:GetAttributeChangedSignal("Kick"):Connect(function()
 	local _, userId, kind, power = string.match(ball:GetAttribute("Kick") or "", "^(%d+);(%-?%d+);(%w+);([%d%.]+)$")
-	local kicker = userId and Players:GetPlayerByUserId(tonumber(userId))
+	local kicker = userId and Actors.byUserId(tonumber(userId))
 	power = tonumber(power) or 0
 	if not kicker then
 		return
@@ -307,9 +309,11 @@ local function onCharacter(owner, character)
 end
 
 local function onPlayer(owner)
-	owner.CharacterAdded:Connect(function(character)
-		onCharacter(owner, character)
-	end)
+	if typeof(owner) == "Instance" then -- un joueur ordinateur garde toujours le même personnage
+		owner.CharacterAdded:Connect(function(character)
+			onCharacter(owner, character)
+		end)
+	end
 	if owner.Character then
 		task.spawn(onCharacter, owner, owner.Character)
 	end
@@ -352,6 +356,8 @@ Players.PlayerAdded:Connect(onPlayer)
 for _, other in Players:GetPlayers() do
 	onPlayer(other)
 end
+
+Actors.onBot(onPlayer)
 
 ---------------------------------------------------------------- Tribunes : flashs, fumigènes, chants
 
@@ -454,8 +460,36 @@ local function offset(joint, movement)
 	written[joint] = { base = base, result = joint.Transform }
 end
 
+-- Célébrations debout (Poses) décidées par le serveur : attributs Pose et PoseCount du personnage
+local poses = setmetatable({}, { __mode = "k" }) -- [character] = { count, name, start }
+local function animatePose(character)
+	local count = character:GetAttribute("PoseCount")
+	if not count then
+		return
+	end
+	local state = poses[character]
+	if not state then
+		state = { count = count, start = -math.huge }
+		poses[character] = state
+		if character:GetAttribute("Pose") and count == 1 then
+			state.start, state.name = os.clock(), character:GetAttribute("Pose")
+		end
+	elseif state.count ~= count then
+		state.count, state.start, state.name = count, os.clock(), character:GetAttribute("Pose")
+	end
+	local move = state.name and Config.Actions.Celebrate.Moves[state.name]
+	local t = os.clock() - state.start
+	if not move or t > move.Pose then
+		return
+	end
+	local fade = math.min(t / 0.2, (move.Pose - t) / 0.25, 1)
+	for jointName, movement in Poses.get(state.name, t, fade) do
+		offset(motor(character, Poses.Joints[jointName], jointName), movement)
+	end
+end
+
 RunService.Stepped:Connect(function(_, dt)
-	for _, other in Players:GetPlayers() do
+	for _, other in Actors.getAll() do
 		local character = other.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart")
 		if root and character:GetAttribute("Ragdolled") ~= true then
@@ -490,6 +524,7 @@ RunService.Stepped:Connect(function(_, dt)
 			elseif started then
 				kicks[character] = nil
 			end
+			animatePose(character)
 		end
 	end
 	for character in lean do

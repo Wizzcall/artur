@@ -33,6 +33,9 @@ local NAMES = {
 	"CompleteTutorial", -- client → serveur : (skipped: boolean)
 	"RequestRole", -- client → serveur : ("Goalkeeper" | "Field")
 	"BecomeReferee", -- client → serveur : () devenir l'arbitre (mode Arbitre, place libre)
+	"CareerAction", -- client → serveur : (action: string, identifiant?, identifiant?) — CareerManager
+	"ClubAction", -- client → serveur : (action: string, ...) — ClubManager
+	"ClaimReward", -- client → serveur : ("Mission", numéro) ou ("Pass") — SeasonManager
 	"RefereeCall", -- client → serveur : (foulType, offenderUserId, card, suggestionId?) — arbitre uniquement
 }
 
@@ -53,6 +56,13 @@ if RunService:IsServer() then
 			remote.Parent = folder
 		end
 		Remotes[name] = remote
+	end
+
+	-- Message à UN joueur. Sans effet pour un joueur ordinateur (table Lua, pas un Player).
+	function Remotes.notify(player, eventName, payload)
+		if typeof(player) == "Instance" and player.Parent then
+			Remotes.MatchNotify:FireClient(player, eventName, payload or {})
+		end
 	end
 else
 	local folder = ReplicatedStorage:WaitForChild("RemoteEvents")

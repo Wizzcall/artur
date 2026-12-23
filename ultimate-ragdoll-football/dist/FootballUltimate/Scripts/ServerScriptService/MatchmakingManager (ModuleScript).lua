@@ -36,6 +36,8 @@ local SERVER_CONFIG_LIFETIME = 7200
 local deps -- { Remotes, Security, ModeManager, DataManager, RankingManager }
 local queued = {} -- [player] = { modeId, joined, entry }
 
+local clubMatchmaker = nil -- ClubManager.formMatches
+
 ---------------------------------------------------------------- Outils
 
 local function sendStatus(player, state, modeId, message)
@@ -219,18 +221,35 @@ local function onQueueJoin(player, modeId, option)
 		end
 		return sendStatus(player, "Info", modeId, "Tu es déjà sur un serveur Match rapide")
 	elseif mode.queue == "Solo" then
-		sendStatus(player, "Found", modeId, "Préparation du terrain d'entraînement...")
-		local accessCode = reserveServer({ mode = modeId, teams = { Home = { player.UserId }, Away = {} } })
-		if accessCode then
-			teleport({ player }, accessCode, modeId)
-		else
-			sendStatus(player, "Error", modeId, "Impossible de créer le terrain, réessaie.")
-		end
+		MatchmakingManager.launchSolo(player, modeId)
 	elseif mode.queue == "Open" then
 		joinFreePlay(player, mode)
 	else
 		joinGlobalQueue(player, mode, option == "Referee" and mode.referee == true)
 	end
+end
+
+-- Pour les matchs de clubs (ClubManager) : mêmes serveurs réservés, même verrou
+function MatchmakingManager.reserve(config)
+	return reserveServer(config)
+end
+function MatchmakingManager.teleport(players, accessCode, modeId)
+	return teleport(players, accessCode, modeId)
+end
+function MatchmakingManager.setClubMatchmaker(fn)
+	clubMatchmaker = fn
+end
+
+-- Serveur réservé pour un seul joueur (entraînement, carrière). Renvoie true si le départ est lancé.
+function MatchmakingManager.launchSolo(player, modeId)
+	leaveQueue(player, true)
+	sendStatus(player, "Found", modeId, "Préparation du terrain...")
+	local accessCode = reserveServer({ mode = modeId, teams = { Home = { player.UserId }, Away = {} } })
+	if accessCode and teleport({ player }, accessCode, modeId) then
+		return true
+	end
+	sendStatus(player, "Error", modeId, "Impossible de créer le terrain, réessaie.")
+	return false
 end
 
 ---------------------------------------------------------------- Formation des matchs (matchmaker)
@@ -455,6 +474,12 @@ function MatchmakingManager.init(dependencies)
 						local m = ModeDefinitions.get(modeId)
 						if m.queue == "Global" then
 							formMatches(m)
+						end
+					end
+					if clubMatchmaker then
+						local ok, err = pcall(clubMatchmaker)
+						if not ok then
+							warn("[Matchmaking] Clubs : " .. tostring(err))
 						end
 					end
 				end

@@ -44,6 +44,7 @@ local memory = {} -- Studio sans DataStore
 local cache = {} -- [clubId] = { club, time }
 local ready = {} -- [player] = { clubId, kind, since }
 local invites = {} -- [player] = { { Id, Name, Tag, By } }
+local busy = setmetatable({}, { __mode = "k" }) -- [player] = une demande est en cours
 local studioMatch = nil -- match de club demandé dans Studio
 
 ---------------------------------------------------------------- Accès aux fiches
@@ -279,6 +280,17 @@ function actions.Create(player, name, tag, kit)
 		end)
 		return reply(player, false, "Création impossible, ta licence est conservée")
 	end
+	if not deps.DataManager.getData(player) then
+		-- Parti pendant la création : rien n'est dépensé, le nom redevient libre
+		updateKey("Club_" .. id, function(old)
+			old.Closed = true
+			return old
+		end)
+		updateKey("Name_" .. ClubDefinitions.nameKey(cleanName), function()
+			return { Id = "" }
+		end)
+		return
+	end
 	remember(club)
 	deps.DataManager.update(player, function(data)
 		data.Club = id
@@ -489,7 +501,17 @@ local function onAction(player, name, a, b, c)
 	if not deps.DataManager.getData(player) then
 		return reply(player, false, "Profil en cours de chargement")
 	end
-	action(player, a, b, c)
+	-- Une demande à la fois : deux créations simultanées ne peuvent pas partager une licence
+	if busy[player] then
+		return
+	end
+	busy[player] = true
+	local ok, err = pcall(action, player, a, b, c)
+	busy[player] = nil
+	if not ok then
+		warn("[ClubManager] " .. name .. " : " .. tostring(err))
+		reply(player, false, "Erreur, réessaie")
+	end
 end
 
 -- Ce serveur confirme ses joueurs prêts dans la fiche partagée du club

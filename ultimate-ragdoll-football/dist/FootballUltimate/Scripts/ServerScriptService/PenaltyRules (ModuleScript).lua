@@ -25,6 +25,7 @@ local MAX_SUDDEN_DEATH = 10
 
 local deps -- { BallManager, MovementManager, RagdollManager, TeamManager, GoalkeeperManager }
 local currentShooter = nil
+local currentKeeper = nil
 local kickedBy = nil
 
 function PenaltyRules.init(dependencies)
@@ -50,7 +51,7 @@ end
 local function allPlayers()
 	local list = {}
 	for _, teamKey in { "Home", "Away" } do
-		for _, player in deps.TeamManager.getPlayers(teamKey) do
+		for _, player in deps.TeamManager.getSquad(teamKey) do
 			table.insert(list, player)
 		end
 	end
@@ -108,7 +109,7 @@ local function takeKick(ctx, shooterTeam, shooter, keeper, label)
 			deps.MovementManager.setLocked(player, true)
 		end
 	end
-	currentShooter, kickedBy = shooter, nil
+	currentShooter, currentKeeper, kickedBy = shooter, keeper, nil
 	deps.BallManager.setDribbleEnabled(false)
 	deps.BallManager.setKickWhitelist({ [shooter] = true })
 	deps.BallManager.setFrozen(false)
@@ -155,7 +156,7 @@ local function takeKick(ctx, shooterTeam, shooter, keeper, label)
 	end
 
 	-- Nettoyage
-	currentShooter = nil
+	currentShooter, currentKeeper = nil, nil
 	deps.BallManager.setKickWhitelist(nil)
 	deps.BallManager.setDribbleEnabled(true)
 	deps.BallManager.setKicksEnabled(false)
@@ -163,6 +164,11 @@ local function takeKick(ctx, shooterTeam, shooter, keeper, label)
 		deps.MovementManager.setLocked(player, false)
 	end
 	return result
+end
+
+-- Tireur et gardien du tir en cours (BotManager joue ceux qui sont à l'ordinateur)
+function PenaltyRules.getDuel()
+	return currentShooter, currentKeeper, kickedBy ~= nil
 end
 
 -- Penalty isolé sifflé pendant le match (faute dans la surface)
@@ -196,10 +202,10 @@ function PenaltyRules.runShootout(ctx, rounds)
 
 	local function shoot(teamKey, round, suddenDeath)
 		local defending = teamKey == "Home" and "Away" or "Home"
-		local shooter = nextFrom(deps.TeamManager.getPlayers(teamKey), shooterIndex, teamKey)
+		local shooter = nextFrom(deps.TeamManager.getSquad(teamKey), shooterIndex, teamKey)
 		-- Le gardien désigné garde le but ; sinon les défenseurs se relaient
 		local keeper = (deps.GoalkeeperManager and deps.GoalkeeperManager.getKeeper(defending))
-			or nextFrom(deps.TeamManager.getPlayers(defending), keeperIndex, defending)
+			or nextFrom(deps.TeamManager.getSquad(defending), keeperIndex, defending)
 		local result
 		if not shooter then
 			result = "Miss" -- équipe vide : tir perdu

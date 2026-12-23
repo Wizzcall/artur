@@ -13,6 +13,7 @@ local Config = require(ReplicatedStorage.Modules.Config)
 local TeamManager = {}
 
 local teamObjects = {} -- [teamKey] = Team
+local bots = {} -- joueurs ordinateur présents (objets de BotManager)
 
 local function applyTeamLook(player)
 	local character = player.Character
@@ -73,7 +74,29 @@ function TeamManager.init()
 	end
 end
 
+-- Joueur ordinateur (table Lua créée par BotManager) ou vrai joueur (Player) ?
+function TeamManager.isBot(player)
+	return typeof(player) == "table"
+end
+
+function TeamManager.addBot(bot, teamKey)
+	bot.TeamKey = teamKey
+	table.insert(bots, bot)
+	applyTeamLook(bot)
+end
+
+function TeamManager.removeBot(bot)
+	local index = table.find(bots, bot)
+	if index then
+		table.remove(bots, index)
+	end
+	bot.TeamKey = nil
+end
+
 function TeamManager.getTeamKey(player)
+	if TeamManager.isBot(player) then
+		return player.TeamKey
+	end
 	local team = player.Team
 	if team then
 		return team:GetAttribute("TeamKey")
@@ -81,8 +104,38 @@ function TeamManager.getTeamKey(player)
 	return nil
 end
 
+-- Vrais joueurs du camp (statistiques, matchmaking, équilibrage)
 function TeamManager.getPlayers(teamKey)
 	return teamObjects[teamKey] and teamObjects[teamKey]:GetPlayers() or {}
+end
+
+-- Tous ceux qui jouent dans ce camp, joueurs ordinateur compris (ballon, contacts, placement)
+function TeamManager.getSquad(teamKey)
+	local list = TeamManager.getPlayers(teamKey)
+	for _, bot in bots do
+		if bot.TeamKey == teamKey then
+			table.insert(list, bot)
+		end
+	end
+	return list
+end
+
+-- Vrais joueurs du serveur + joueurs ordinateur
+function TeamManager.getEveryone()
+	local list = Players:GetPlayers()
+	for _, bot in bots do
+		table.insert(list, bot)
+	end
+	return list
+end
+
+function TeamManager.fromCharacter(character)
+	for _, bot in bots do
+		if bot.Character == character then
+			return bot
+		end
+	end
+	return Players:GetPlayerFromCharacter(character)
 end
 
 function TeamManager.getActiveCount()

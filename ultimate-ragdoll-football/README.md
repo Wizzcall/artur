@@ -1,4 +1,4 @@
-# FOOTBALL ULTIMATE — V11
+# FOOTBALL ULTIMATE — V12
 
 Jeu de football multijoueur Roblox (Luau).
 - **Étape 1** : terrain, deux équipes, ballon physique, sprint/endurance, tir chargé, passe assistée,
@@ -7,6 +7,9 @@ Jeu de football multijoueur Roblox (Luau).
   ballon qui renverse, têtes, reprises de volée, célébrations physiques.
 - **Étape 3** : 10 attributs à répartir (budget commun), fiche joueur complète, note de match /10,
   XP et 100 niveaux, homme du match, historique, sauvegarde DataStore avec verrou de session.
+- **V12** (version de test) : joueurs ordinateur qui complètent les équipes, carrière pro (de 17 ans à la retraite, 3 divisions,
+  transferts, actions décisives ou matchs entiers), clubs de pros de 20 membres avec championnat et coupe du week-end entre
+  serveurs, 3 missions par jour, pass de saison de 30 paliers, menu dans un vestiaire 3D, musique et célébrations originales.
 - **V11** (version de test) : ballon verrouillé au pied, caméra de match (1re / 3e personne, dirigée ou non sur le ballon),
   lob et ras de terre à la visée, aperçu de trajectoire, 8 équipes de villes, arbitre et assistants visibles, hors-jeu en
   5 contre 5, tacle debout dans le dos sanctionné, énergie en Robux, effets de match, 15 sons originaux, corps affinés.
@@ -19,7 +22,7 @@ Jeu de football multijoueur Roblox (Luau).
 - **Étape 5** : 17 rangs compétitifs (Bronze III → Légende), saisons automatiques de 8 semaines avec
   réinitialisation douce et récompenses, 100 niveaux de récompenses cosmétiques + crédits, plaque de nom,
   traînée de ballon personnalisée, classements mondial / amis / serveur, historique des saisons.
-- **Étape 6** : menu principal (JOUER, CLASSEMENT, PERSONNAGE, STATISTIQUES, INVENTAIRE, BOUTIQUE, PARAMÈTRES),
+- **Étape 6** : menu principal (modes de jeu, personnage, boutique, inventaire, classement, statistiques, paramètres),
   tenue de football construite par code (maillot, short, chaussettes, chaussures, numéro, nom, accessoires,
   teinte des cheveux, animations), aperçu 3D, inventaire sauvegardé, boutique en crédits + packs Robux optionnels,
   paramètres sauvegardés, spectateur dans le menu.
@@ -101,7 +104,7 @@ Créer exactement cette arborescence dans Studio (le nom des objets compte) :
 | `Workspace/MatchZones` | `GoalZone_PositiveX/NegativeX` (+ confettis) | FieldBuilder |
 | `Workspace/SpawnPoints` | SpawnLocations domicile / extérieur | FieldBuilder |
 | `Workspace/Football/Ball` | ballon (propriété réseau serveur) | BallManager |
-| `ReplicatedStorage/RemoteEvents` | `KickBall`, `SetSprint`, `BodyAction`, `MatchNotify`, `ProfileRequest`, `ProfileSync`, `SaveBuild`, `QueueJoin`, `QueueLeave`, `QueueStatus`, `TrainingAction`, `LeaderboardRequest`, `LeaderboardData`, `EquipItem`, `EnterGame`, `LeaveGame`, `SaveAppearance`, `BuyItem`, `SaveSettings`, `DebugEnvironment` (Studio uniquement) | Remotes |
+| `ReplicatedStorage/RemoteEvents` | `KickBall`, `SetSprint`, `BodyAction`, `CareerAction`, `ClubAction`, `ClaimReward`, `MatchNotify`, `ProfileRequest`, `ProfileSync`, `SaveBuild`, `QueueJoin`, `QueueLeave`, `QueueStatus`, `TrainingAction`, `LeaderboardRequest`, `LeaderboardData`, `EquipItem`, `EnterGame`, `LeaveGame`, `SaveAppearance`, `BuyItem`, `SaveSettings`, `DebugEnvironment` (Studio uniquement) | Remotes |
 | `ReplicatedStorage/MatchState` | attributs `State`, `TimeLeft`, `ScoreHome`, `ScoreAway`, `Message`, `KickoffTeam` | MatchManager |
 | `Teams` | domicile (attaque → +X), extérieur (attaque → −X) | TeamManager |
 
@@ -153,6 +156,10 @@ Main (Script)
  ├─ RagdollManager     → Motor6D ↔ BallSocketConstraint, colliders, propriété réseau serveur
  ├─ BallManager        → ballon, dribble, tirs, passes, têtes, volées (Security, TeamManager, Ragdoll)
  ├─ MatchManager       → machine à états du match (tous les modules ci-dessus)
+ ├─ BotManager         → joueurs ordinateur : placement, passes, tirs, gardien
+ ├─ CareerManager      → carrière pro (CareerDefinitions) ; MomentRules joue les actions décisives
+ ├─ ClubManager        → clubs de pros : fiches, invitations, file entre serveurs, résultats (ClubDefinitions)
+ ├─ SeasonManager      → missions du jour et pass de saison (SeasonDefinitions)
  └─ ActionManager      → tacles, plongeons/arrêts, chocs, célébrations (lit MatchState)
 Clients : Controls (entrées) · RagdollClient (état Humanoid + caméra) · BallFX (ombre + traînée) · HUD · StatsPanel (profil)
 ```
@@ -297,7 +304,11 @@ max selon la qualité, animé en un seul appel `BulkMoveTo` à 15 images/s ; ola
 
 ## 5 septies. Finition
 
-**Tests automatisés** (`tests/run_tests.luau`, 46 tests) : exécutés avec un vrai moteur Luau sur les VRAIS
+**Simulateur** (`tests/sim/`) : exécute les vrais scripts serveur et client hors de Studio, avec une horloge accélérée et des
+services Roblox imités (`lune run tests/sim/quickmatch.luau 1 345`, `career.luau`, `clubs.luau`, `club_studio.luau`). Il
+trouve les erreurs de logique et de noms ; il ne remplace pas un essai dans Studio (physique, rendu et sons réels).
+
+**Tests automatisés** (`tests/run_tests.luau`, 82 tests) : exécutés avec un vrai moteur Luau sur les VRAIS
 modules de `src/` (seules les classes Roblox sont simulées) : attributs, courbe d'XP, rangs, saisons et passage
 de saison, récompenses de niveau, tenues, paramètres, boutique et sélection du jour, cohérence modes / stades /
 météos / terrains. Vérifiés par mutation (un bug introduit volontairement fait bien échouer les tests).

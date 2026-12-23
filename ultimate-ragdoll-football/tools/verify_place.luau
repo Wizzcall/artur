@@ -197,6 +197,10 @@ local remoteNames = {}
 for name in string.gmatch(namesBlock, '"(%w+)"') do
 	remoteNames[name] = true
 end
+-- Fonctions du module Remotes (Remotes.notify...)
+for name in string.gmatch(remotesSource, "function Remotes%.(%w+)") do
+	remoteNames[name] = true
+end
 check(next(remoteNames) ~= nil, "liste des RemoteEvents introuvable dans Remotes.luau")
 
 local REMOTE_METHODS =
@@ -242,6 +246,9 @@ for _, entry in scripts do
 			sentEvents[name] = sentEvents[name] or where
 		end
 		for name in string.gmatch(source, 'MatchNotify:FireClient%([%w%.]+, "(%w+)"') do
+			sentEvents[name] = sentEvents[name] or where
+		end
+		for name in string.gmatch(source, 'Remotes%.notify%([%w%.]+, "(%w+)"') do
 			sentEvents[name] = sentEvents[name] or where
 		end
 		for name in string.gmatch(source, '[^%w]notify%("(%w+)"') do

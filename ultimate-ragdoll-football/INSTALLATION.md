@@ -6,9 +6,9 @@ Ce dossier contient :
 |---|---|
 | `FootballUltimate.rbxl` | **Le jeu complet**, généré par Rojo (outil officiel) : double-clic pour l'ouvrir dans Roblox Studio |
 | `FootballUltimate.rbxlx` | Le même jeu au format texte (secours si le `.rbxl` ne s'ouvre pas) |
-| `Scripts/` | Les 65 scripts rangés comme dans l'Explorer de Studio (méthode manuelle / secours) |
+| `Scripts/` | Les 82 scripts rangés comme dans l'Explorer de Studio (méthode manuelle / secours) |
 | `Publication/` | Kit de mise en ligne : check-list, titres, descriptions FR/EN, bande-annonce, plan YouTube |
-| `Sons/` | 15 sons originaux (sifflets, foule, ballon…) à importer dans Roblox : voir « Sons » |
+| `Sons/` | 16 sons originaux (sifflets, foule, ballon, musique du menu…) à importer dans Roblox : voir « Sons » |
 | `INSTALLATION.md` | Ce guide |
 
 ---
@@ -21,14 +21,14 @@ Ce dossier contient :
    Si le double-clic n'ouvre pas Studio : ouvrir Studio → **Fichier → Ouvrir depuis un fichier…**
    (*File → Open from File…*, `Ctrl + O`) → choisir `FootballUltimate.rbxl`
    (en dernier recours : `FootballUltimate.rbxlx`).
-3. Rien à copier, rien à créer : les 65 scripts, les interfaces et les réglages sont déjà en place.
-4. Dans l'**Explorer**, tu dois voir `ServerScriptService` (Main + 28 modules), `StarterGui` (11 interfaces),
+3. Rien à copier, rien à créer : les 82 scripts, les interfaces et les réglages sont déjà en place.
+4. Dans l'**Explorer**, tu dois voir `ServerScriptService` (Main + 35 modules), `StarterGui` (14 interfaces),
    `ReplicatedStorage → Modules`, `StarterPlayer → StarterPlayerScripts`.
 5. L'espace 3D est vide : **c'est normal**. Le stade est construit automatiquement quand le jeu démarre.
 6. Vérifier que la fenêtre **Output** est visible : onglet **Affichage (View) → Output**.
 7. Cliquer sur **▶ Play** (`F5`).
-   - Dans *Output* doit apparaître : `[URF] Serveur prêt — Football Ultimate V11 — mode : Match 5 contre 5`
-   - Le **menu principal** s'affiche (caméra qui tourne autour du stade).
+   - Dans *Output* doit apparaître : `[URF] Serveur prêt — Football Ultimate V12 — mode : Match 5 contre 5`
+   - Le **menu principal** s'affiche (ton joueur en tenue dans le vestiaire 3D).
    - Cliquer **JOUER → ENTRER SUR LE TERRAIN** : tu apparais sur le terrain avec ta tenue.
    - **Tous les tests ci-dessous commencent par cette étape.**
    - Un avertissement jaune `[DataManager] Sauvegarde désactivée` est **normal** tant que l'étape 10 n'est pas faite.
@@ -58,37 +58,51 @@ Ce dossier contient :
 ```
 ReplicatedStorage
  └─ Modules (Folder)
+     ├─ Actors (ModuleScript)
      ├─ AppearanceBuilder (ModuleScript)
+     ├─ CareerDefinitions (ModuleScript)
+     ├─ ClubDefinitions (ModuleScript)
      ├─ Config (ModuleScript)
      ├─ CustomizationDefinitions (ModuleScript)
      ├─ FlagBuilder (ModuleScript)
      ├─ FoulDefinitions (ModuleScript)
      ├─ HairDefinitions (ModuleScript)
      ├─ KitAssets (ModuleScript)
+     ├─ LockerRoom (ModuleScript)
      ├─ MatchCamera (ModuleScript)
      ├─ ModeDefinitions (ModuleScript)
+     ├─ MomentDefinitions (ModuleScript)
      ├─ NationData (ModuleScript)
+     ├─ Poses (ModuleScript)
      ├─ ProgressionDefinitions (ModuleScript)
      ├─ Remotes (ModuleScript)
+     ├─ SeasonDefinitions (ModuleScript)
      ├─ SkillDefinitions (ModuleScript)
      ├─ StadiumDefinitions (ModuleScript)
      ├─ StatsDefinitions (ModuleScript)
      ├─ TeamIdentity (ModuleScript)
      └─ UIKit (ModuleScript)
+
 ServerScriptService
  ├─ ActionManager (ModuleScript)
  ├─ AppearanceManager (ModuleScript)
  ├─ BallManager (ModuleScript)
+ ├─ BodyFactory (ModuleScript)
+ ├─ BotBrain (ModuleScript)
+ ├─ BotManager (ModuleScript)
+ ├─ CareerManager (ModuleScript)
+ ├─ ClubManager (ModuleScript)
  ├─ DataManager (ModuleScript)
  ├─ EnergyManager (ModuleScript)
  ├─ FieldBuilder (ModuleScript)
  ├─ GoalkeeperManager (ModuleScript)
  ├─ LeaderboardManager (ModuleScript)
  ├─ Main (Script)
- ├─ MatchManager (ModuleScript)
  ├─ MatchmakingManager (ModuleScript)
+ ├─ MatchManager (ModuleScript)
  ├─ MenuManager (ModuleScript)
  ├─ ModeManager (ModuleScript)
+ ├─ MomentRules (ModuleScript)
  ├─ MovementManager (ModuleScript)
  ├─ NationManager (ModuleScript)
  ├─ PenaltyRules (ModuleScript)
@@ -99,12 +113,14 @@ ServerScriptService
  ├─ RankingManager (ModuleScript)
  ├─ RefereeBody (ModuleScript)
  ├─ RefereeManager (ModuleScript)
+ ├─ SeasonManager (ModuleScript)
  ├─ SecurityManager (ModuleScript)
  ├─ ShopManager (ModuleScript)
  ├─ SkillManager (ModuleScript)
  ├─ StadiumDecor (ModuleScript)
  ├─ StadiumManager (ModuleScript)
  └─ TeamManager (ModuleScript)
+
 StarterPlayer
  └─ StarterPlayerScripts
      ├─ BallFX (LocalScript)
@@ -114,9 +130,14 @@ StarterPlayer
      ├─ RagdollClient (LocalScript)
      ├─ SkillFX (LocalScript)
      └─ StadiumFX (LocalScript)
+
 StarterGui
+ ├─ CareerUI (ScreenGui)
+ │   └─ CareerPanel (LocalScript)
  ├─ CharacterUI (ScreenGui)
  │   └─ CharacterPanel (LocalScript)
+ ├─ ClubUI (ScreenGui)
+ │   └─ ClubPanel (LocalScript)
  ├─ InventoryUI (ScreenGui)
  │   └─ InventoryPanel (LocalScript)
  ├─ LeaderboardUI (ScreenGui)
@@ -130,6 +151,8 @@ StarterGui
  │   └─ PlayMenu (LocalScript)
  ├─ RefereeUI (ScreenGui)
  │   └─ RefereePanel (LocalScript)
+ ├─ SeasonUI (ScreenGui)
+ │   └─ SeasonPanel (LocalScript)
  ├─ SettingsUI (ScreenGui)
  │   └─ SettingsPanel (LocalScript)
  ├─ ShopUI (ScreenGui)
@@ -308,10 +331,10 @@ Dans Studio, le menu **JOUER** affiche deux boutons verts de test : **STADE SUIV
 | 11 | PARAMÈTRES → Qualité des effets BAS | Moins de public et de pluie (plus fluide sur mobile) |
 | 12 | En Match 5 contre 5, laisser finir un match | Nouveau stade et nouvelle météo pour le match suivant |
 
-### Sons (15 fichiers originaux, dossier `Sons/`)
+### Sons (16 fichiers originaux, dossier `Sons/`)
 Roblox n'accepte que des sons importés sur **ton** compte : c'est la seule étape que je ne peux pas faire à ta place.
 Sans elle, le jeu marche mais reste muet.
-1. Studio → **Affichage → Gestionnaire d'éléments (Asset Manager)** → **Importer (Bulk Import)** → choisir les 15 fichiers `.ogg`.
+1. Studio → **Affichage → Gestionnaire d'éléments (Asset Manager)** → **Importer (Bulk Import)** → choisir les 16 fichiers `.ogg`.
    (Ou sur create.roblox.com : **Créations → Éléments de développement → Audio → Importer**.)
 2. Attendre la fin de la modération Roblox, puis clic droit sur chaque son → **Copier l'identifiant**.
 3. Ouvrir `ReplicatedStorage → Modules → Config`, partie `Config.Sounds` : chaque ligne porte **le même nom que le fichier**.
@@ -324,8 +347,26 @@ Sans elle, le jeu marche mais reste muet.
 | Goal · CrowdCheer | corne de stade · explosion du public sur un but |
 | CrowdAmbience · CrowdChant · CrowdOoh · CrowdBoo | rumeur en boucle · chant · occasion manquée · huées sur une faute |
 | Rain · Thunder | météo |
+| MenuMusic | musique du menu, en boucle (51 s, composition originale) |
 
-`Whistle` (sifflet de secours) et `MenuMusic` peuvent rester vides.
+`Whistle` (sifflet de secours) peut rester vide.
+
+### Test de la version 12 (joueurs ordinateur, carrière, clubs, missions, vestiaire)
+| # | Action | Résultat attendu |
+|---|---|---|
+| 1 | ▶ Play, sans rien toucher | Vestiaire 3D : ton joueur respire, casiers aux couleurs de ta tenue ; la vue suit un peu la souris |
+| 2 | JOUER → ENTRER SUR LE TERRAIN | Des joueurs ordinateur complètent les deux équipes ; le match commence même seul |
+| 3 | Test 2 joueurs | Chaque vrai joueur prend la place d'un joueur ordinateur |
+| 4 | CARRIÈRE PRO → nation, club, SIGNER | La semaine s'affiche : 2 activités, puis le match |
+| 5 | ACTIONS DÉCISIVES | Une série de situations, une note à chaque fois, retour au menu avec le résultat |
+| 6 | MATCH ENTIER, puis touche V | Match à 5 contre 5, vue première ou troisième personne |
+| 7 | CLUB DE PROS → nom, sigle, maillot, CRÉER | Club créé (gratuit dans Studio) ; CHAMPIONNAT → JOUER lance un match contre l'ordinateur |
+| 8 | Fin du match de club | Points et dernier match à jour dans la fiche du club |
+| 9 | MISSIONS & PASS après un match | Progression des 3 missions, RÉCUPÉRER donne 50 crédits, le pass avance |
+| 10 | Après un but, touche X plusieurs fois | « Poings levés » est offert ; les autres célébrations se gagnent (niveaux, pass) |
+
+Entre vrais serveurs (invitations, clubs l'un contre l'autre), il faut le jeu publié et au moins 2 comptes : voir
+« Test du matchmaking réel ». Les invitations se font avec le **nom d'utilisateur** exact du joueur.
 
 ### Test de la version 11 (ballon, caméra, arbitre, énergie)
 | # | Action | Résultat attendu |
@@ -386,6 +427,13 @@ Seul le propriétaire du jeu peut créer des produits payants.
 | 50 énergies | 525 R$ | 15 000 crédits | 1 000 R$ | 4 tenues rares | 699 R$ |
 | 100 énergies | 1 000 R$ | | | Les 8 tenues | 1 000 R$ |
 
+Nouveaux produits de la version 12 — **prix proposés, à valider avant de les créer** :
+
+| `Config.Shop` | Prix proposé | Ce qu'il donne |
+|---|---|---|
+| `SeasonPass` | 399 R$ | La ligne payante du pass pour la saison en cours (8 semaines) : apparence et crédits |
+| `ClubLicence` | 199 R$ | Une licence pour fonder un club de pros ; gardée si le nom choisi est refusé |
+
 3. Les objets à l'unité (tenues, looks, coiffures, dribbles) ont leurs prix dans `Config.Shop.ItemProducts`.
 4. La BOUTIQUE affiche alors **ÉNERGIE**, **LOTS** et **CRÉDITS (ROBUX)**, et le bouton « ÉNERGIE + » propose le plus
    petit pack en match quand la réserve est vide.
@@ -417,6 +465,8 @@ interdite en classé, et 3 sont offertes à chaque nouveau joueur. Réglages : `
 | Moins de chutes en se percutant | `Actions.Bump.MinClosingSpeed` ↑ |
 | Désactiver le ballon qui renverse | `Actions.BallKnock.MinSpeed = 999` |
 | Des têtes plus puissantes | `Kick.Header.SpeedFactor` ↑ |
+| Des joueurs ordinateur plus forts ou plus faibles | `setSkill` dans `MatchManager` (0 à 1) ; en club : `LEVELS` dans `ClubDefinitions` |
+| D'autres missions ou récompenses de pass | `SeasonDefinitions` |
 | Des sons | `Sounds` : voir « Sons » plus haut |
 | Une caméra plus loin, plus haute, plus rapide | `Camera.Distance`, `Camera.Height`, `Camera.MouseSpeed` |
 | Un ballon plus ou moins facile à prendre | `Dribble.Radius`, `Dribble.CaptureSpeed` |

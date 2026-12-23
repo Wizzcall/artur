@@ -8,7 +8,6 @@
 	Absents à l'entraînement et aux tirs au but ; le central s'efface si un joueur arbitre.
 ]]
 
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local AppearanceBuilder = require(ReplicatedStorage.Modules.AppearanceBuilder)
@@ -16,11 +15,11 @@ local Config = require(ReplicatedStorage.Modules.Config)
 local CustomizationDefinitions = require(ReplicatedStorage.Modules.CustomizationDefinitions)
 local FoulDefinitions = require(ReplicatedStorage.Modules.FoulDefinitions)
 
+local BodyFactory = require(script.Parent.BodyFactory)
+
 local RefereeBody = {}
 
 local TICK = 0.15
--- Animations de base fournies par Roblox à tous les jeux
-local ANIMATIONS = { Idle = "rbxassetid://507766666", Run = "rbxassetid://507767714" }
 local CARD_COLORS = { Yellow = Color3.fromRGB(255, 214, 0), Red = Color3.fromRGB(214, 20, 30) }
 local SKINS = { Color3.fromRGB(224, 172, 132), Color3.fromRGB(141, 85, 52), Color3.fromRGB(198, 134, 92) }
 
@@ -41,57 +40,17 @@ local function weld(part, base, offset)
 end
 
 local function create(name, skin, hairstyle, withFlag)
-	local description = Instance.new("HumanoidDescription")
-	for name, value in Config.Body do
-		-- HumanoidDescription nomme ces réglages sans « Body » (sauf BodyTypeScale)
-		local property = name == "BodyTypeScale" and name or string.gsub(name, "^Body", "")
-		description[property] = value
-	end
-	for _, limb in { "Head", "LeftArm", "LeftLeg", "RightArm", "RightLeg", "Torso" } do
-		description[limb .. "Color"] = skin
-	end
-	local model = Players:CreateHumanoidModelFromDescription(description, Enum.HumanoidRigType.R15)
-	model.Name = name
-	local humanoid = model:FindFirstChildOfClass("Humanoid")
-	local root = model:FindFirstChild("HumanoidRootPart")
-	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
-	humanoid.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
-
+	local body = BodyFactory.create(name, skin, "URF_Referee")
+	local model = body.model
 	local outfit = table.clone(CustomizationDefinitions.DefaultAppearance)
 	outfit.Pattern, outfit.Accent, outfit.Hairstyle = "Collar", "White", hairstyle
 	outfit.Shorts, outfit.Socks, outfit.Accessories = "Team", "Kit", {}
 	outfit.ShowName, outfit.HideNumber = true, true
 	AppearanceBuilder.apply(model, outfit, FoulDefinitions.RefereeColor, "ARBITRE", nil)
-	for _, part in model:GetDescendants() do
-		if part:IsA("BasePart") then
-			part.CollisionGroup = "URF_Referee"
-		end
-	end
 	model:PivotTo(CFrame.new(Config.Field.Center + Vector3.new(0, 5, 10)))
 	model.Parent = folder
-	pcall(function()
-		root:SetNetworkOwner(nil)
-	end)
-
-	local animator = humanoid:FindFirstChildOfClass("Animator") or Instance.new("Animator")
-	animator.Parent = humanoid
-	local tracks = {}
-	for key, id in ANIMATIONS do
-		local animation = Instance.new("Animation")
-		animation.AnimationId = id
-		local ok, track = pcall(function()
-			return animator:LoadAnimation(animation)
-		end)
-		if ok then
-			track.Looped = true
-			tracks[key] = track
-		end
-	end
-	if tracks.Idle then
-		tracks.Idle:Play()
-	end
-
-	local body = { model = model, humanoid = humanoid, root = root, tracks = tracks, busyUntil = 0 }
+	BodyFactory.start(body)
+	body.busyUntil = 0
 	local hand = model:FindFirstChild("RightHand")
 	if hand and withFlag then
 		local stick = Instance.new("Part")

@@ -182,7 +182,7 @@ local function decide(foul, forcedCard, byReferee)
 
 	if card == "Red" and Config.Fouls.SendOffOnRed and deps.onSendOff then
 		task.delay(1.5, function()
-			if offender.Parent then
+			if offender.Parent and deps.TeamManager.getTeamKey(offender) then
 				deps.onSendOff(offender)
 			end
 		end)
@@ -286,7 +286,7 @@ local function onKicked(kicker)
 	end
 	local attackDir = Config.Teams[teamKey].AttackDirection
 	local defenders = {}
-	for _, opponent in deps.TeamManager.getPlayers(deps.TeamManager.other(teamKey)) do
+	for _, opponent in deps.TeamManager.getSquad(deps.TeamManager.other(teamKey)) do
 		local root = rootOf(opponent)
 		if root then
 			table.insert(defenders, relOf(root.Position, attackDir))
@@ -300,7 +300,7 @@ local function onKicked(kicker)
 	local watched = {}
 	local any = false
 	local ballRel = relOf(ball.Position, attackDir)
-	for _, mate in deps.TeamManager.getPlayers(teamKey) do
+	for _, mate in deps.TeamManager.getSquad(teamKey) do
 		local root = rootOf(mate)
 		if mate ~= kicker and root then
 			if

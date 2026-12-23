@@ -18,6 +18,7 @@ local UserInputService = game:GetService("UserInputService")
 local Modules = ReplicatedStorage:WaitForChild("Modules")
 local Config = require(Modules:WaitForChild("Config"))
 local Remotes = require(Modules:WaitForChild("Remotes"))
+local NationData = require(Modules:WaitForChild("NationData"))
 
 local player = Players.LocalPlayer
 local screenGui = script.Parent
@@ -385,7 +386,7 @@ local function refreshPhase()
 		phase ..= penaltyScore
 	end
 	local modeName = matchState:GetAttribute("ModeName")
-	phaseLabel.Text = modeName and (string.upper(modeName) .. "  ·  " .. phase) or phase
+	phaseLabel.Text = modeName and (NationData.upper(modeName) .. "  ·  " .. phase) or phase
 	refreshTimer()
 end
 
@@ -658,15 +659,55 @@ Remotes.MatchNotify.OnClientEvent:Connect(function(eventName, payload)
 			"BUT" .. (payload.scorer and (" — " .. tostring(payload.scorer)) or ""),
 			team and team.Color or WHITE
 		)
+	elseif eventName == "Moment" then
+		showBanner(
+			string.format("%d'  %s", payload.minute or 0, tostring(payload.title)),
+			string.format("%s   (%d / %d)", tostring(payload.text), payload.index or 1, payload.total or 1),
+			payload.defend and Color3.fromRGB(180, 70, 60) or Color3.fromRGB(40, 110, 200),
+			2.2
+		)
+	elseif eventName == "MomentResult" then
+		if payload.result ~= "Goal" and payload.result ~= "Assist" and payload.result ~= "TeamGoal" then
+			local color = payload.good and Color3.fromRGB(50, 160, 95) or Color3.fromRGB(110, 118, 140)
+			showBanner(tostring(payload.text), string.format("Ta note : %.1f", payload.note or 6), color, 1.6)
+		end
+	elseif eventName == "CareerMatch" then
+		showBanner(
+			NationData.upper(tostring(payload.title)),
+			payload.bench and "Tu entres en cours de match" or "Tu es titulaire",
+			Color3.fromRGB(40, 110, 200),
+			2.4
+		)
+	elseif eventName == "CareerMatchEnd" and typeof(payload.result) == "table" then
+		local result = payload.result
+		local color = result.Note >= 7 and Color3.fromRGB(50, 160, 95) or Color3.fromRGB(110, 118, 140)
+		task.delay(4, function()
+			showBanner(string.format("TA NOTE : %.1f", result.Note), tostring(result.Message), color, 5)
+		end)
+	elseif eventName == "MissionDone" then
+		task.delay(6, function()
+			showBanner("MISSION RÉUSSIE", tostring(payload.text), Color3.fromRGB(150, 110, 30), 3)
+		end)
+	elseif eventName == "ClubMatchEnd" then
+		task.delay(3, function()
+			local credits = payload.credits or 0
+			showBanner(
+				NationData.upper(tostring(payload.message)),
+				credits > 0 and string.format("Ton club te verse %d crédits", credits)
+					or "Résultat enregistré pour ton club",
+				credits > 0 and Color3.fromRGB(50, 160, 95) or Color3.fromRGB(110, 118, 140),
+				4
+			)
+		end)
 	elseif eventName == "StadiumChanged" then
 		showBanner(
-			string.upper(tostring(payload.stadium or "")),
+			NationData.upper(tostring(payload.stadium or "")),
 			"Météo : " .. tostring(payload.weather or ""),
 			Color3.fromRGB(40, 120, 90),
 			3
 		)
 	elseif eventName == "ModeChanged" then
-		showBanner(string.upper(tostring(payload.name or "")), "Nouveau mode", Color3.fromRGB(70, 150, 255), 2.5)
+		showBanner(NationData.upper(tostring(payload.name or "")), "Nouveau mode", Color3.fromRGB(70, 150, 255), 2.5)
 	elseif eventName == "Aborted" then
 		showBanner("MATCH INTERROMPU", "Pas assez de joueurs", Color3.fromRGB(120, 128, 150), 3)
 	end

@@ -43,7 +43,7 @@ local function publishMove(player, id)
 end
 
 local function toast(player, kind, name)
-	deps.Remotes.MatchNotify:FireClient(player, "Skill", { kind = kind, name = name })
+	deps.Remotes.notify(player, "Skill", { kind = kind, name = name })
 end
 
 function SkillManager.isEvading(player)

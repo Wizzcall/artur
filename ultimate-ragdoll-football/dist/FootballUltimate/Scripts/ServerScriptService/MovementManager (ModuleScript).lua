@@ -28,7 +28,7 @@ local function applyToHumanoid(humanoid, walkSpeed, jumpPower)
 	humanoid.JumpPower = frozen and 0 or jumpPower
 end
 
-local function setupPlayer(player)
+local function newState(player)
 	local cfg = Config.Movement
 	states[player] = {
 		stamina = cfg.MaxStamina,
@@ -39,7 +39,11 @@ local function setupPlayer(player)
 	}
 	player:SetAttribute("Stamina", cfg.MaxStamina)
 	player:SetAttribute("Sprinting", false)
+end
 
+local function setupPlayer(player)
+	local cfg = Config.Movement
+	newState(player)
 	player.CharacterAdded:Connect(function(character)
 		local humanoid = character:WaitForChild("Humanoid", 10)
 		if humanoid then
@@ -156,6 +160,26 @@ function MovementManager.setFrozen(value)
 			state.currentSpeed = Config.Movement.WalkSpeed
 			applyToHumanoid(humanoid, frozen and 0 or Config.Movement.WalkSpeed, jumpPowerFor(player))
 		end
+	end
+end
+
+-- Joueurs ordinateur : même endurance et mêmes vitesses que les vrais joueurs
+function MovementManager.addBot(bot)
+	newState(bot)
+	local _, humanoid = Security.getAliveCharacter(bot)
+	if humanoid then
+		applyToHumanoid(humanoid, frozen and 0 or Config.Movement.WalkSpeed, jumpPowerFor(bot))
+	end
+end
+
+function MovementManager.removeBot(bot)
+	states[bot] = nil
+end
+
+function MovementManager.setSprint(player, wantsSprint)
+	local state = states[player]
+	if state then
+		state.wantsSprint = wantsSprint
 	end
 end
 

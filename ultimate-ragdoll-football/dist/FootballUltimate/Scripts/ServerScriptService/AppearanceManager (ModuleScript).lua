@@ -31,6 +31,9 @@ end
 
 -- Tenue du profil, ou tenue par défaut si elle n'est plus valide (objet retiré du catalogue...)
 local function getAppearance(player)
+	if deps.TeamManager.isBot(player) then
+		return player.Appearance
+	end
 	local data = deps.DataManager.getData(player)
 	if not data then
 		return CustomizationDefinitions.DefaultAppearance
@@ -109,7 +112,7 @@ function AppearanceManager.apply(player)
 end
 
 function AppearanceManager.applyAll()
-	for _, player in Players:GetPlayers() do
+	for _, player in deps.TeamManager.getEveryone() do
 		AppearanceManager.apply(player)
 	end
 end

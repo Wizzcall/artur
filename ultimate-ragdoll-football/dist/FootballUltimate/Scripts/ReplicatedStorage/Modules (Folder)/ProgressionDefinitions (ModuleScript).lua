@@ -116,6 +116,10 @@ ProgressionDefinitions.Catalog = {
 		Icone = { name = "Icône" },
 		Immortel = { name = "Immortel" },
 		BallonOr = { name = "Ballon d'Or" },
+		-- Pass de saison
+		Assidu = { name = "Assidu" },
+		Abonne = { name = "Abonné du virage" },
+		Virage = { name = "Idole du virage" },
 	},
 	Trails = {
 		Classic = { name = "Classique", colors = seq(Color3.fromRGB(255, 255, 255), Color3.fromRGB(150, 200, 255)) },
@@ -134,6 +138,9 @@ ProgressionDefinitions.Catalog = {
 				ColorSequenceKeypoint.new(1, Color3.fromRGB(190, 90, 255)),
 			}),
 		},
+		Aurore = { name = "Aurore", colors = seq(Color3.fromRGB(80, 255, 190), Color3.fromRGB(130, 110, 255)) },
+		Lave = { name = "Lave", colors = seq(Color3.fromRGB(255, 50, 10), Color3.fromRGB(70, 10, 10)) },
+		Givre = { name = "Givre", colors = seq(Color3.fromRGB(235, 250, 255), Color3.fromRGB(90, 190, 255)) },
 		Legende = { name = "Légende", colors = seq(Color3.fromRGB(255, 60, 60), Color3.fromRGB(255, 230, 120)) },
 	},
 	Nameplates = {
@@ -143,6 +150,8 @@ ProgressionDefinitions.Catalog = {
 		Orange = { name = "Orange", color = Color3.fromRGB(255, 160, 70) },
 		Violet = { name = "Violet", color = Color3.fromRGB(200, 140, 255) },
 		Gold = { name = "Or", color = Color3.fromRGB(255, 210, 80) },
+		Ambre = { name = "Ambre", color = Color3.fromRGB(255, 185, 90) },
+		Rubis = { name = "Rubis", color = Color3.fromRGB(255, 90, 110) },
 		Diamond = { name = "Diamant", color = Color3.fromRGB(150, 230, 255) },
 	},
 	Celebrations = {
@@ -150,6 +159,11 @@ ProgressionDefinitions.Catalog = {
 		Salto = { name = "Salto" },
 		Plongeon = { name = "Plongeon" },
 		Etoile = { name = "Étoile" },
+		Poings = { name = "Poings levés" },
+		Avion = { name = "L'avion" },
+		Robot = { name = "Le robot" },
+		Danse = { name = "La danse" },
+		Couronne = { name = "La couronne" },
 	},
 }
 

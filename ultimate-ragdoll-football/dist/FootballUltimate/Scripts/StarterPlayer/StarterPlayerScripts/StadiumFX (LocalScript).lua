@@ -484,8 +484,14 @@ matchState:GetAttributeChangedSignal("Weather"):Connect(applyWeather)
 player:GetAttributeChangedSignal("Setting_EffectsQuality"):Connect(applyWeather)
 applyWeather()
 
+-- Le vestiaire 3D du menu est construit loin sous le stade
+local function indoors()
+	return workspace.CurrentCamera.CFrame.Position.Y < CENTER.Y - 100
+end
+
 RunService.RenderStepped:Connect(function()
-	local cameraPosition = workspace.CurrentCamera.CFrame.Position
+	-- Au vestiaire (menu), la pluie reste au-dessus du stade
+	local cameraPosition = indoors() and CENTER or workspace.CurrentCamera.CFrame.Position
 	weatherPart.CFrame = CFrame.new(cameraPosition + Vector3.new(0, 35, 0))
 end)
 
@@ -493,7 +499,7 @@ end)
 task.spawn(function()
 	while true do
 		task.wait(math.random(7, 16))
-		if currentWeather and currentWeather.lightning then
+		if currentWeather and currentWeather.lightning and not indoors() then
 			lightningEffect.Brightness = 0.6
 			TweenService:Create(lightningEffect, TweenInfo.new(0.35), { Brightness = 0 }):Play()
 			task.wait(0.12)

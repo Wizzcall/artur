@@ -285,7 +285,8 @@ function RagdollManager.recover(player)
 		character:SetAttribute("Ragdolled", false)
 		-- Le joueur reprend le contrôle (propriété réseau rendue au client)
 		pcall(function()
-			root:SetNetworkOwner(player)
+			-- Un joueur ordinateur (table) reste simulé par le serveur
+			root:SetNetworkOwner(typeof(player) == "Instance" and player or nil)
 		end)
 	end
 
