@@ -317,7 +317,7 @@ Config.Shop = {
 		{ productId = 0, energy = 50, robux = 525, name = "Grande caisse" },
 		{ productId = 0, energy = 100, robux = 1000, name = "Réserve du club" },
 	},
-	-- Prix PROPOSÉS, à valider : pass de la saison (8 semaines) et licence pour fonder un club de pros
+	-- Prix validés : pass de la saison (8 semaines) et licence pour fonder un club de pros
 	SeasonPass = { productId = 0, robux = 399, name = "Pass de saison" },
 	ClubLicence = { productId = 0, robux = 199, name = "Licence de club" },
 	-- Lots d'objets : moins chers que les objets achetés un par un. Un objet déjà possédé est rendu en crédits.

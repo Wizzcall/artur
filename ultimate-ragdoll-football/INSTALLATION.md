@@ -427,9 +427,9 @@ Seul le propriétaire du jeu peut créer des produits payants.
 | 50 énergies | 525 R$ | 15 000 crédits | 1 000 R$ | 4 tenues rares | 699 R$ |
 | 100 énergies | 1 000 R$ | | | Les 8 tenues | 1 000 R$ |
 
-Nouveaux produits de la version 12 — **prix proposés, à valider avant de les créer** :
+Nouveaux produits de la version 12 (prix validés) :
 
-| `Config.Shop` | Prix proposé | Ce qu'il donne |
+| `Config.Shop` | Prix | Ce qu'il donne |
 |---|---|---|
 | `SeasonPass` | 399 R$ | La ligne payante du pass pour la saison en cours (8 semaines) : apparence et crédits |
 | `ClubLicence` | 199 R$ | Une licence pour fonder un club de pros ; gardée si le nom choisi est refusé |
