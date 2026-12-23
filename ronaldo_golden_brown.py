@@ -151,7 +151,7 @@ def interp(rife, d, n, needed):
     if needed:
         r = subprocess.run([rife, "-i", d + "/i", "-o", d + "/o", "-m", os.path.dirname(rife) + "/rife-v4.6", "-g", "-1", "-j", "1:4:2", "-f", "%08d.jpg"],
                            capture_output=True, text=True, cwd=os.path.dirname(rife))
-        assert len(os.listdir(d + "/o")) == 2 * n, r.stderr[-500:]
+        assert r.returncode == 0 and sum(e.stat().st_size > 0 for e in os.scandir(d + "/o")) == 2 * n, r.stderr[-500:]
     else:
         for i in range(1, n + 1):
             shutil.copy(f"{d}/i/{i:08d}.jpg", f"{d}/o/{2 * i - 1:08d}.jpg"); shutil.copy(f"{d}/i/{i:08d}.jpg", f"{d}/o/{2 * i:08d}.jpg")
