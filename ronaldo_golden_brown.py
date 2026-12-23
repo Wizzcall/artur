@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Edit ralenti facon "Golden Brown" : version longue 16:9 (1 min 53) + Short 9:16 (33 s).
+"""Edit ralenti facon "Golden Brown" : version longue 16:9 (1 min 58) + Short 9:16 (40 s).
 Etapes : ai (Real-ESRGAN + RIFE x2, reprise possible) puis long / short.
   python3 ronaldo_golden_brown.py ai|long|short --src DIR --ai DIR --cache DIR [--out X.mp4] [--song X.mp3 --song-start 0] [--no-music]
 DIR src : A,B (penalty, faute) C,D (trophee, pelouse) E,F (supporters, coup de sifflet), en .mp4
@@ -11,34 +11,34 @@ import cv2
 import numpy as np
 
 FPS, SR = 30, 48000
-Q = 60 / 188                      # noire a 188 BPM ; phrases de 13 temps (3+3+3+4) puis de 12
+SLOWED = 206 / 248                # version officielle "Slowed Down" : 4:08 au lieu de 3:26
+Q = 60 / (188 * SLOWED)           # noire a ~156 BPM ; phrases de 13 temps (3+3+3+4) puis de 12
 CRY = (78.55, 82.45)
 CH = 1200                         # hauteur des images en cache
 # source, debut, noires, options : v vitesse, x/y centre (debut, fin) ou cles, z zoom (debut, fin), g eclaircissement, t fondu d'entree (s), f flash dore
 LONG = [
     ("C", 112.2, 13, dict(x=(.60, .62), y=.35, z=(1.0, 1.10), t=0)), ("F", 65.0, 13, dict(z=(1.0, 1.08), y=.6, g=1.5)),
-    ("A", 19.6, 13, dict(z=(1.0, 1.08), y=.9)), ("B", 43.0, 6, dict(v=1, y=.8, f=1)), ("B", 9.2, 7, dict(y=.5, t=.25)),
+    ("A", 19.6, 13, dict(z=(1.0, 1.08), y=.9)), ("B", 42.6, 6, dict(v=1, y=.8, f=1)), ("B", 9.2, 7, dict(y=.5, t=.25)),
     ("A", 67.0, 6, dict(y=.8, t=.25)), ("A", 21.7, 7, dict(z=(1.45, 1.6), x=(.58, .60), y=.25, t=.25)),
     ("A", 77.4, 13, dict(z=(1.0, 1.12), x=(.5, .62), y=1, t=.5)), ("A", 80.75, 12, dict(y=1, f=1)),
     ("A", 133.3, 6, dict(y=.6, t=.2)), ("A", 143.3, 6, dict(y=.6, t=.2)), ("A", 148.0, 12, dict(y=.2, z=(1, 1.05), f=1)),
-    ("A", 150.0, 12, dict(v=1, y=.1, z=(1, 1.03), t=.15)), ("A", 140.6, 6, dict(y=.8, t=.3)), ("A", 154.0, 6, dict(y=.0, t=.2)),
-    ("A", 112.2, 6, dict(y=.6, z=(1.1, 1.2), t=.3)), ("F", 13.0, 12, dict(y=.2, f=1)), ("F", 17.6, 6, dict(y=.6, t=.3)),
+    ("A", 150.3, 12, dict(v=1, y=.1, z=(1, 1.03), t=.15)), ("A", 140.6, 9, dict(y=.8, t=.3)),
+    ("F", 13.13, 9, dict(y=.2, f=1)), ("F", 17.6, 6, dict(y=.6, t=.3)),
     ("F", 28.6, 12, dict(y=.2, z=(1.15, 1.0), t=.4)), ("F", 140.1, 12, dict(y=.3, g=1.35, z=(1, 1.08), t=.4)),
-    ("F", 129.2, 12, dict(y=.4, g=1.15, t=.4)), ("F", 83.5, 12, dict(y=.5, g=1.6, z=(1.05, 1.12), x=(.6, .6), t=.5)),
-    ("C", 40.3, 12, dict(y=.4, t=.5)), ("C", 47.0, 12, dict(y=.5, t=.4)), ("C", 56.9, 12, dict(y=.4, z=(1.0, 1.15), x=(.55, .62), t=.4)),
-    ("C", 63.0, 12, dict(y=.3, f=1)), ("C", 71.0, 12, dict(y=.7, t=.5)), ("D", 125.9, 12, dict(y=.7, g=1.2, t=.5)),
-    ("D", 135.7, 12, dict(y=.3, z=(1, 1.08), x=(.55, .58), t=.4)), ("E", 2.3, 12, dict(y=.3, t=.4)),
-    ("E", 24.6, 12, dict(y=.6, z=(1.05, 1.15), x=(.6, .68), t=.5)), ("C", 109.0, 12, dict(y=.3, z=(1.05, 1.18), x=(.6, .66), t=.5)),
-    ("E", 11.8, 24, dict(y=.4, z=(1.0, 1.10), x=(.5, .52), t=.8)),
+    ("F", 128.75, 12, dict(y=.4, g=1.15, t=.4)), ("F", 83.5, 12, dict(y=.5, g=1.6, z=(1.05, 1.12), x=(.6, .6), t=.5)),
+    ("C", 40.3, 12, dict(y=.4, t=.5)), ("C", 56.9, 12, dict(y=.4, z=(1.0, 1.15), x=(.55, .62), t=.4)),
+    ("C", 63.0, 12, dict(y=.3, f=1)), ("C", 71.0, 12, dict(y=.7, t=.5)), ("D", 125.75, 12, dict(y=.7, g=1.2, t=.5)),
+    ("D", 135.7, 12, dict(y=.3, z=(1, 1.08), x=(.55, .58), t=.4)),     ("E", 24.6, 12, dict(y=.6, z=(1.05, 1.15), x=(.6, .68), t=.5)), ("C", 109.0, 12, dict(y=.3, z=(1.05, 1.18), x=(.6, .66), t=.5)),
+    ("E", 12.3, 18, dict(y=.4, z=(1.0, 1.10), x=(.5, .52), t=.8)),
 ]
 SHORT = [
     ("C", 112.6, 6, dict(x=(.62, .64), t=0)), ("A", 20.5, 7, dict(x=(.58, .60), z=(1, 1.08), t=.25)),
     ("B", 43.0, 6, dict(v=1, x=(.45, .47), f=1)), ("F", 65.4, 7, dict(x=(.63, .68), g=1.5, t=.3)),
-    ("A", 77.4, 13, dict(x=[(0, .36), (.36, .36), (.66, .70), (1, .76)], z=(1.24, 1.28), y=1, t=.4)),
-    ("A", 80.8, 7, dict(x=[(0, .34), (.27, .43), (.52, .56), (.75, .62), (1, .64)], z=(1.13, 1.15), y=1, f=1)),
+    ("A", 77.4, 13, dict(x=[(0, .36), (.30, .36), (.55, .70), (.8, .76)], z=(1.24, 1.28), y=1, t=.4)),
+    ("A", 80.8, 7, dict(x=[(0, .34), (.22, .39), (.35, .46), (.52, .60), (.71, .64), (.9, .58), (1, .55)], z=(1.13, 1.15), y=1, f=1)),
     ("A", 133.3, 6, dict(x=(.54, .53), t=.15)),
     ("A", 148.4, 6, dict(x=(.52, .57), f=1)), ("A", 150.4, 7, dict(v=1, x=(.57, .68), t=.15)),
-    ("F", 140.4, 6, dict(x=(.52, .52), g=1.35, t=.25)), ("F", 129.9, 7, dict(x=(.62, .60), g=1.15, t=.25)),
+    ("F", 140.4, 6, dict(x=(.52, .52), g=1.35, t=.25)), ("F", 129.8, 7, dict(x=(.62, .60), g=1.15, t=.25)),
     ("C", 63.3, 6, dict(x=(.58, .52), f=1)), ("D", 136.2, 7, dict(x=(.62, .66), t=.3)),
     ("F", 84.0, 6, dict(x=(.68, .60), g=1.6, t=.3)), ("C", 57.5, 7, dict(x=(.70, .68), z=(1, 1.08), t=.3)),
     ("C", 109.0, 13, dict(x=(.64, .68), z=(1, 1.1), t=.4)),
@@ -54,18 +54,31 @@ def timeline(edl):
     return out
 
 
-def segments():
-    """Images source necessaires (30 i/s), fusionnees en segments continus."""
-    seg = {}
-    for c in timeline(LONG) + timeline(SHORT):
-        e = c["a"] + int((c["n"] + c["tail"]) * c["v"]) + 2
-        seg.setdefault(c["src"], []).append([c["a"], e])
+def covered(cache):
+    """Segments deja agrandis : dossiers SOURCE_debut_fin complets (images i/ ou resultat ok)."""
     out = []
-    for s, r in seg.items():
-        cur = None
-        for a, e in sorted(r):
-            if cur and a <= cur[2]: cur[2] = max(cur[2], e)
-            else: cur = [s, a, e]; out.append(cur)
+    for d in glob.glob(f"{cache}/[A-F]_*_*"):
+        s, a, e = os.path.basename(d).split("_"); a, e = int(a), int(e)
+        if os.path.exists(d + "/ok") or (os.path.isdir(d + "/i") and len(os.listdir(d + "/i")) == e - a): out.append((s, a, e))
+    return out
+
+
+def missing(cache):
+    """Plages d'images source (30 i/s) encore a traiter ; une image de recouvrement pour l'interpolation."""
+    need, have, out = {}, covered(cache), []
+    for c in timeline(LONG) + timeline(SHORT):
+        need.setdefault(c["src"], []).append((c["a"], c["a"] + int((c["n"] + c["tail"]) * c["v"]) + 2))
+    for s, rs in need.items():
+        merged = []
+        for a, e in sorted(rs):
+            if merged and a <= merged[-1][1]: merged[-1][1] = max(merged[-1][1], e)
+            else: merged.append([a, e])
+        for cur, e in merged:
+            while cur < e - 1:
+                h = [x for x in have if x[0] == s and x[1] <= cur < x[2] - 1]
+                if h: cur = max(x[2] for x in h) - 1; continue
+                nx = min([x[1] for x in have if x[0] == s and x[1] > cur] + [e - 1]); end = min(nx + 1, e)
+                out.append((s, cur, end)); cur = end - 1
     return out
 
 
@@ -105,11 +118,14 @@ def ai(a):
     from concurrent.futures import ThreadPoolExecutor
     slow = [(c["src"], c["a"], c["a"] + int((c["n"] + c["tail"]) * c["v"])) for c in timeline(LONG) + timeline(SHORT) if c["v"] != 1]
     pool, jobs = ThreadPoolExecutor(1), []
-    segs, nets = segments(), {}; total = sum(e - s for _, s, e in segs); done = 0; t0 = time.time(); print("images :", total, flush=True)
+    segs, nets = missing(a.cache), {}; total = sum(e - s for _, s, e in segs); done = 0; t0 = time.time(); print("images :", total, flush=True)
     rife = glob.glob(f"{a.ai}/**/rife-ncnn-vulkan", recursive=True); rife = os.path.abspath([r for r in rife if os.path.isfile(r)][0])
+    needs = lambda s, st, en: any(q[0] == s and q[1] < en and q[2] > st for q in slow)
+    for s, st, en in covered(a.cache):
+        d = os.path.abspath(f"{a.cache}/{s}_{st}_{en}")
+        if not os.path.exists(d + "/ok"): jobs.append(pool.submit(interp, rife, d, en - st, needs(s, st, en)))
     for s, st, en in segs:
         d = os.path.abspath(f"{a.cache}/{s}_{st}_{en}"); done += en - st
-        if os.path.exists(d + "/ok"): continue
         shutil.rmtree(d, ignore_errors=True); os.makedirs(d + "/i"); os.makedirs(d + "/o"); p = f"{a.src}/{s}.mp4"
         w, h = map(int, subprocess.check_output(["ffprobe", "-v", "error", "-select_streams", "v", "-show_entries", "stream=width,height",
                                                  "-of", "csv=p=0", p], text=True).strip().split(",")[:2])
@@ -124,7 +140,7 @@ def ai(a):
             cv2.imwrite(f"{d}/i/{i + 1:08d}.jpg", up, [cv2.IMWRITE_JPEG_QUALITY, 96])
         dec.stdout.close(); dec.wait()
         print(f"agrandi {done}/{total} {s}{st} {time.time() - t0:.0f}s", flush=True)
-        jobs.append(pool.submit(interp, rife, d, en - st, any(q[0] == s and q[1] < en and q[2] > st for q in slow)))
+        jobs.append(pool.submit(interp, rife, d, en - st, needs(s, st, en)))
     for j in jobs: j.result()
     print(f"termine {time.time() - t0:.0f}s", flush=True)
 
@@ -144,8 +160,8 @@ def interp(rife, d, n, needed):
 # ------------------------------------------------------------------ image
 def source(cache, c, j):
     x2 = round((c["a"] + j * c["v"]) * 2)
-    for s, a, e in segments():
-        if s == c["src"] and 2 * a <= x2 < 2 * e: return cv2.imread(f"{cache}/{s}_{a}_{e}/o/{x2 - 2 * a + 1:08d}.jpg")
+    for s, a, e in covered(cache):
+        if s == c["src"] and 2 * a <= x2 <= 2 * (e - 1): return cv2.imread(f"{cache}/{s}_{a}_{e}/o/{x2 - 2 * a + 1:08d}.jpg")
     raise KeyError((c, j))
 
 
