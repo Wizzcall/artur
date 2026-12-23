@@ -97,7 +97,7 @@ local function enoughPlayers()
 end
 
 local function teamCount(teamKey)
-	return #deps.TeamManager.getPlayers(teamKey)
+	return #deps.TeamManager.getSquad(teamKey)
 end
 
 local function findGoalZone()
@@ -125,7 +125,7 @@ local function placePlayers(kickingTeam)
 	for _, teamKey in { "Home", "Away" } do
 		local attackDir = Config.Teams[teamKey].AttackDirection
 		local index = 0
-		for _, player in deps.TeamManager.getPlayers(teamKey) do
+		for _, player in deps.TeamManager.getSquad(teamKey) do
 			local character = player.Character
 			local root = character and character:FindFirstChild("HumanoidRootPart")
 			if root and deps.GoalkeeperManager.isKeeper(player) then
@@ -282,7 +282,7 @@ local function waitForPlayers()
 	while os.clock() < deadline do
 		local allReady = true
 		for _, teamKey in { "Home", "Away" } do
-			for _, player in deps.TeamManager.getPlayers(teamKey) do
+			for _, player in deps.TeamManager.getSquad(teamKey) do
 				local character = player.Character
 				if not (character and character:FindFirstChild("HumanoidRootPart")) then
 					allReady = false
@@ -358,7 +358,7 @@ local function playUntilStoppage(stateName)
 		end
 
 		local home, away = teamCount("Home"), teamCount("Away")
-		if home == 0 and away == 0 then
+		if (home == 0 and away == 0) or deps.TeamManager.getActiveCount() == 0 then
 			return "Abort"
 		elseif fixed then
 			-- Équipes imposées : une équipe vide trop longtemps perd par forfait
@@ -550,7 +550,7 @@ local function doSetPiece(kind, team, position)
 	local attackDir = Config.Teams[team].AttackDirection
 	local forward = Vector3.new(attackDir, 0, 0)
 	local wall = Config.Fouls.FreeKickWallDistance
-	for _, opponent in deps.TeamManager.getPlayers(deps.TeamManager.other(team)) do
+	for _, opponent in deps.TeamManager.getSquad(deps.TeamManager.other(team)) do
 		local root = opponent.Character and opponent.Character:FindFirstChild("HumanoidRootPart")
 		if root then
 			local offset = Vector3.new(root.Position.X - cx, 0, root.Position.Z - cz)
@@ -561,7 +561,7 @@ local function doSetPiece(kind, team, position)
 			end
 		end
 	end
-	local players = deps.TeamManager.getPlayers(team)
+	local players = deps.TeamManager.getSquad(team)
 	local taker = (kind == "GoalKick" and deps.GoalkeeperManager.getKeeper(team))
 		or nearestPlayer(players, ballPosition, nil)
 	if taker then
@@ -599,12 +599,12 @@ local function takeFoulPenalty(decision)
 	local defending = deps.TeamManager.other(team)
 	local victim = decision.victim
 	local shooter = (victim and victim.Parent and deps.TeamManager.getTeamKey(victim) == team) and victim
-		or nearestPlayer(deps.TeamManager.getPlayers(team), decision.position, nil)
+		or nearestPlayer(deps.TeamManager.getSquad(team), decision.position, nil)
 	if not shooter then
 		doSetPiece("GoalKick", defending, goalKickPosition(defending))
 		return "Resume"
 	end
-	local keeper = deps.GoalkeeperManager.getKeeper(defending) or deps.TeamManager.getPlayers(defending)[1]
+	local keeper = deps.GoalkeeperManager.getKeeper(defending) or deps.TeamManager.getSquad(defending)[1]
 	local result = deps.PenaltyRules.takeSingleKick(penaltyContext(), team, shooter, keeper, "PENALTY")
 	if result == "Abort" then
 		return switchRequested() and "Switch" or "Abort"
@@ -683,6 +683,7 @@ local function runStandard(mode)
 	notify("MatchStart", { modeId = mode.id, name = mode.name })
 	deps.PlayerStats.beginMatch()
 	deps.RefereeManager.beginMatch()
+	deps.BotManager.beginMatch()
 	deps.RankingManager.beginMatch(mode, playersByTeam())
 
 	local outcome, forfeitWinner = playPeriod("Playing", math.random(2) == 1 and "Home" or "Away", false)
@@ -890,6 +891,19 @@ function MatchManager.init(dependencies)
 		if setPieceActive then
 			setPieceActive = false
 			deps.BallManager.setKickWhitelist(nil)
+		end
+	end)
+
+	-- Reprise jouée balle au pied : l'adversaire peut défendre une seconde plus tard
+	deps.BallManager.onTouched(function(_player, kind)
+		if setPieceActive and kind == "Dribble" then
+			local token = setPieceToken
+			task.delay(1, function()
+				if setPieceActive and token == setPieceToken then
+					setPieceActive = false
+					deps.BallManager.setKickWhitelist(nil)
+				end
+			end)
 		end
 	end)
 

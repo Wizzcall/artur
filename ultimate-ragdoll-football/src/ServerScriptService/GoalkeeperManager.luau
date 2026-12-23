@@ -24,6 +24,7 @@ local GoalkeeperManager = {}
 local deps -- { Remotes, Security, TeamManager, BallManager, RagdollManager, PlayerAttributes, PlayerStats }
 local matchState
 local held = nil -- { keeper, since }
+local releasedAt = setmetatable({}, { __mode = "k" }) -- [gardien] = dernier lâcher volontaire
 local boostNextKickBy = nil
 
 local IN_PLAY = { Playing = true, Overtime = true, Waiting = true }
@@ -49,7 +50,7 @@ function GoalkeeperManager.isKeeper(player)
 end
 
 function GoalkeeperManager.getKeeper(teamKey)
-	for _, player in deps.TeamManager.getPlayers(teamKey) do
+	for _, player in deps.TeamManager.getSquad(teamKey) do
 		if GoalkeeperManager.isKeeper(player) then
 			return player
 		end
@@ -96,7 +97,9 @@ function GoalkeeperManager.setKeeper(teamKey, player)
 	end
 	if player then
 		setRole(player, "Goalkeeper")
-		deps.Remotes.MatchNotify:FireAllClients("Keeper", { player = player.DisplayName, team = teamKey })
+		if not deps.TeamManager.isBot(player) then
+			deps.Remotes.MatchNotify:FireAllClients("Keeper", { player = player.DisplayName, team = teamKey })
+		end
 	end
 end
 
@@ -106,6 +109,7 @@ local function releaseHeld(velocity)
 	if not held then
 		return
 	end
+	releasedAt[held.keeper] = os.clock()
 	held = nil
 	if deps.BallManager.getHolder() then
 		deps.BallManager.release(velocity or Vector3.zero)
@@ -125,7 +129,10 @@ end
 
 -- Tente une prise en main (debout ou en plongeon). Renvoie true si le ballon est attrapé.
 function GoalkeeperManager.tryCatch(keeper)
-	if held or not GoalkeeperManager.isKeeperInOwnArea(keeper) then
+	if held or releasedAt[keeper] and os.clock() - releasedAt[keeper] < 1 then
+		return false -- il vient de relancer : il ne reprend pas son propre ballon
+	end
+	if not GoalkeeperManager.isKeeperInOwnArea(keeper) then
 		return false
 	end
 	local ball = deps.BallManager.getBall()
@@ -150,7 +157,7 @@ function GoalkeeperManager.tryCatch(keeper)
 		deps.PlayerStats.increment(keeper, "Arrêts")
 		deps.Remotes.MatchNotify:FireAllClients("Action", { kind = "Save", player = keeper.DisplayName })
 	end
-	deps.Remotes.MatchNotify:FireClient(keeper, "KeeperHolding", { seconds = Config.Goalkeeper.HoldMax })
+	deps.Remotes.notify(keeper, "KeeperHolding", { seconds = Config.Goalkeeper.HoldMax })
 	return true
 end
 
@@ -222,20 +229,23 @@ end
 
 -- Au coup d'envoi : retire les rôles devenus invalides, désigne un gardien si besoin
 function GoalkeeperManager.ensureKeepers(mode)
-	for _, player in Players:GetPlayers() do
+	for _, player in deps.TeamManager.getEveryone() do
 		if GoalkeeperManager.isKeeper(player) and not deps.TeamManager.getTeamKey(player) then
 			setRole(player, "Field")
 		end
 	end
 	for _, teamKey in { "Home", "Away" } do
-		local players = deps.TeamManager.getPlayers(teamKey)
+		local players = deps.TeamManager.getSquad(teamKey)
 		local keepers = {}
 		for _, player in players do
 			if GoalkeeperManager.isKeeper(player) then
 				table.insert(keepers, player)
 			end
 		end
-		-- Un seul gardien par équipe
+		-- Un seul gardien par équipe (un vrai joueur passe avant l'ordinateur)
+		table.sort(keepers, function(a, b)
+			return not deps.TeamManager.isBot(a) and deps.TeamManager.isBot(b)
+		end)
 		for index = 2, #keepers do
 			setRole(keepers[index], "Field")
 		end
@@ -248,6 +258,9 @@ function GoalkeeperManager.ensureKeepers(mode)
 			local best, bestReflexes = nil, -1
 			for _, player in players do
 				local reflexes = deps.PlayerAttributes.get(player).Reflexes or 0
+				if deps.TeamManager.isBot(player) then
+					reflexes += 1000 -- l'ordinateur garde le but : les vrais joueurs jouent devant
+				end
 				if reflexes > bestReflexes then
 					best, bestReflexes = player, reflexes
 				end
@@ -288,7 +301,7 @@ local function onRequestRole(player, role)
 		return reply("Tu joues joueur de champ")
 	end
 	local current = GoalkeeperManager.getKeeper(teamKey)
-	if current and current ~= player then
+	if current and current ~= player and not deps.TeamManager.isBot(current) then
 		return reply(current.DisplayName .. " est déjà gardien")
 	end
 	GoalkeeperManager.setKeeper(teamKey, player)

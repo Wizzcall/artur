@@ -13,6 +13,7 @@ local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
 
 local Modules = ReplicatedStorage:WaitForChild("Modules")
+local Actors = require(Modules:WaitForChild("Actors"))
 local Config = require(Modules:WaitForChild("Config"))
 local MatchCamera = require(Modules:WaitForChild("MatchCamera"))
 local SkillDefinitions = require(Modules:WaitForChild("SkillDefinitions"))
@@ -105,7 +106,7 @@ end
 
 local function ownerRoot()
 	local id = ball:GetAttribute("OwnerId")
-	local owner = id and Players:GetPlayerByUserId(id)
+	local owner = id and Actors.byUserId(id)
 	local character = owner and owner.Character
 	return character and character:FindFirstChild("HumanoidRootPart"), id
 end
@@ -262,7 +263,7 @@ RunService.RenderStepped:Connect(function(dt)
 
 	-- Sol sous le ballon
 	local exclude = { football, workspace.CurrentCamera, workspace:FindFirstChild("Referees") }
-	for _, other in Players:GetPlayers() do
+	for _, other in Actors.getAll() do
 		if other.Character then
 			table.insert(exclude, other.Character)
 		end

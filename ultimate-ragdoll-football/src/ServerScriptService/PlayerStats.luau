@@ -89,7 +89,7 @@ local function matchIsValid()
 	if RunService:IsStudio() then
 		return true
 	end
-	return #TeamManager.getPlayers("Home") >= 1 and #TeamManager.getPlayers("Away") >= 1
+	return #TeamManager.getSquad("Home") >= 1 and #TeamManager.getSquad("Away") >= 1
 end
 
 local function addXP(data, amount)

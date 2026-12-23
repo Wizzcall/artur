@@ -17,6 +17,7 @@ local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 
 local Modules = ReplicatedStorage:WaitForChild("Modules")
+local Actors = require(Modules:WaitForChild("Actors"))
 local Config = require(Modules:WaitForChild("Config"))
 local MatchCamera = require(Modules:WaitForChild("MatchCamera"))
 local Remotes = require(Modules:WaitForChild("Remotes"))
@@ -98,7 +99,7 @@ local kicks = {} -- [character] = os.clock() du début du geste
 
 ball:GetAttributeChangedSignal("Kick"):Connect(function()
 	local _, userId, kind, power = string.match(ball:GetAttribute("Kick") or "", "^(%d+);(%-?%d+);(%w+);([%d%.]+)$")
-	local kicker = userId and Players:GetPlayerByUserId(tonumber(userId))
+	local kicker = userId and Actors.byUserId(tonumber(userId))
 	power = tonumber(power) or 0
 	if not kicker then
 		return
@@ -307,9 +308,11 @@ local function onCharacter(owner, character)
 end
 
 local function onPlayer(owner)
-	owner.CharacterAdded:Connect(function(character)
-		onCharacter(owner, character)
-	end)
+	if typeof(owner) == "Instance" then -- un joueur ordinateur garde toujours le même personnage
+		owner.CharacterAdded:Connect(function(character)
+			onCharacter(owner, character)
+		end)
+	end
 	if owner.Character then
 		task.spawn(onCharacter, owner, owner.Character)
 	end
@@ -352,6 +355,8 @@ Players.PlayerAdded:Connect(onPlayer)
 for _, other in Players:GetPlayers() do
 	onPlayer(other)
 end
+
+Actors.onBot(onPlayer)
 
 ---------------------------------------------------------------- Tribunes : flashs, fumigènes, chants
 
@@ -455,7 +460,7 @@ local function offset(joint, movement)
 end
 
 RunService.Stepped:Connect(function(_, dt)
-	for _, other in Players:GetPlayers() do
+	for _, other in Actors.getAll() do
 		local character = other.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart")
 		if root and character:GetAttribute("Ragdolled") ~= true then

@@ -54,6 +54,13 @@ if RunService:IsServer() then
 		end
 		Remotes[name] = remote
 	end
+
+	-- Message à UN joueur. Sans effet pour un joueur ordinateur (table Lua, pas un Player).
+	function Remotes.notify(player, eventName, payload)
+		if typeof(player) == "Instance" and player.Parent then
+			Remotes.MatchNotify:FireClient(player, eventName, payload or {})
+		end
+	end
 else
 	local folder = ReplicatedStorage:WaitForChild("RemoteEvents")
 	for _, name in NAMES do

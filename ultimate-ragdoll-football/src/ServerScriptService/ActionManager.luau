@@ -42,7 +42,15 @@ local ALLOWED_STATES = {
 	Tackle = { Playing = true, Overtime = true, Waiting = true, Training = true, FreePlay = true },
 	Dribble = { Playing = true, Overtime = true, Waiting = true, Training = true, FreePlay = true },
 	Special = { Playing = true, Overtime = true, Waiting = true, Training = true, FreePlay = true },
-	Dive = { Playing = true, Overtime = true, Waiting = true, Penalty = true, Training = true, FreePlay = true },
+	Dive = {
+		Playing = true,
+		Overtime = true,
+		Waiting = true,
+		Penalty = true,
+		PenaltyKick = true,
+		Training = true,
+		FreePlay = true,
+	},
 	Ragdoll = {
 		Playing = true,
 		Overtime = true,
@@ -251,23 +259,8 @@ local function startCelebration(player, root, moveName)
 	deps.RagdollManager.ragdoll(player, velocity, spin, cfg.Duration, "Celebrate")
 end
 
-local function onBodyAction(player, action, aim, extra)
-	if not deps.Security.allow(player, "BodyAction", 4, 4) then
-		return
-	end
-	if typeof(action) ~= "string" or not ALLOWED_STATES[action] then
-		deps.Security.flag(player, "BodyAction: action invalide")
-		return
-	end
-	if aim ~= nil and not deps.Security.isFiniteVector3(aim) then
-		deps.Security.flag(player, "BodyAction: aim invalide")
-		return
-	end
-	if extra ~= nil and (typeof(extra) ~= "string" or #extra > 20) then
-		deps.Security.flag(player, "BodyAction: extra invalide")
-		return
-	end
-
+-- Exécute l'action si l'état du match, la forme du joueur et les délais le permettent
+local function perform(player, action, aim, extra)
 	local state = matchState:GetAttribute("State")
 	if not ALLOWED_STATES[action][state] then
 		return
@@ -290,7 +283,11 @@ local function onBodyAction(player, action, aim, extra)
 	elseif action == "Special" then
 		deps.SkillManager.special(player, root, aim, IN_PLAY[state] == true)
 	elseif action == "Tackle" then
-		if player:GetAttribute("Sprinting") == true then
+		local slide = player:GetAttribute("Sprinting") == true
+		if deps.TeamManager.isBot(player) then
+			slide = extra == "Slide"
+		end
+		if slide then
 			startTackle(player, root)
 		else
 			deps.SkillManager.standTackle(player, root)
@@ -300,6 +297,31 @@ local function onBodyAction(player, action, aim, extra)
 	elseif action == "Celebrate" then
 		startCelebration(player, root, extra)
 	end
+end
+
+-- Joueurs ordinateur : mêmes règles que les vrais joueurs
+function ActionManager.botAction(bot, action, aim, extra)
+	perform(bot, action, aim, extra)
+end
+
+local function onBodyAction(player, action, aim, extra)
+	if not deps.Security.allow(player, "BodyAction", 4, 4) then
+		return
+	end
+	if typeof(action) ~= "string" or not ALLOWED_STATES[action] then
+		deps.Security.flag(player, "BodyAction: action invalide")
+		return
+	end
+	if aim ~= nil and not deps.Security.isFiniteVector3(aim) then
+		deps.Security.flag(player, "BodyAction: aim invalide")
+		return
+	end
+	if extra ~= nil and (typeof(extra) ~= "string" or #extra > 20) then
+		deps.Security.flag(player, "BodyAction: extra invalide")
+		return
+	end
+
+	perform(player, action, aim, extra)
 end
 
 ---------------------------------------------------------------- Détections (Heartbeat)
@@ -377,7 +399,7 @@ local function updateTackle(player, data, ball)
 	end
 
 	-- Adversaires touchés par les jambes du tacleur
-	for _, other in Players:GetPlayers() do
+	for _, other in deps.TeamManager.getEveryone() do
 		if other ~= player and not data.hitVictims[other] then
 			local otherTeam = deps.TeamManager.getTeamKey(other)
 			if otherTeam and otherTeam ~= data.teamKey and not deps.RagdollManager.isRagdolled(other) then
@@ -436,7 +458,7 @@ local function updateBumps()
 	local cfg = Config.Actions.Bump
 	local now = os.clock()
 	local list = {}
-	for _, player in Players:GetPlayers() do
+	for _, player in deps.TeamManager.getEveryone() do
 		local teamKey = deps.TeamManager.getTeamKey(player)
 		local _, _, root = deps.Security.getAliveCharacter(player)
 		if teamKey and root and not deps.RagdollManager.isRagdolled(player) then

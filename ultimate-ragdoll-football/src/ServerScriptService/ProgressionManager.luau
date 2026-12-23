@@ -87,6 +87,13 @@ local function refreshNameplate(player)
 	local prefix = role == "Goalkeeper" and "GARDIEN  ·  " or role == "Referee" and "ARBITRE  ·  " or ""
 	local yellows = player:GetAttribute("Yellows") or 0
 	local cards = yellows > 0 and string.rep("🟨", yellows) .. "  " or ""
+	if typeof(player) == "table" then
+		-- Joueur ordinateur : on le dit clairement
+		gui.Title.Text = ""
+		gui.Info.Text = cards .. prefix .. "ORDINATEUR"
+		gui.Info.TextColor3 = Color3.fromRGB(175, 184, 204)
+		return
+	end
 	gui.Info.Text = string.format("%s%sNiv. %d  ·  %s", cards, prefix, data and data.Level or 1, rank.name)
 	gui.Info.TextColor3 = rank.color
 end
@@ -113,6 +120,10 @@ local function onEquip(player, category, itemId)
 end
 
 ---------------------------------------------------------------- API
+
+function ProgressionManager.refreshNameplate(player)
+	refreshNameplate(player)
+end
 
 function ProgressionManager.init(dependencies)
 	deps = dependencies

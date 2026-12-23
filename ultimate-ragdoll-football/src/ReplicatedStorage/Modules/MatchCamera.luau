@@ -172,7 +172,7 @@ local rayParams = RaycastParams.new()
 rayParams.FilterType = Enum.RaycastFilterType.Exclude
 local function unblocked(from, to)
 	local ignore = { workspace.CurrentCamera }
-	for _, name in { "Football", "Referees", "URF_Crowd" } do
+	for _, name in { "Football", "Referees", "URF_Crowd", "URF_Bots" } do
 		local folder = workspace:FindFirstChild(name)
 		if folder then
 			table.insert(ignore, folder)

@@ -92,6 +92,7 @@ end
 local touchedCallbacks = {} -- callback(player, kind) quand un NOUVEAU joueur touche le ballon (hors-jeu)
 local heldBy = nil -- gardien qui tient le ballon en main
 local preKickHook = nil -- function(player) avant chaque frappe (le gardien relâche le ballon)
+local passCallHook = nil -- function(player) : ce joueur demande le ballon
 local handballReporter = nil -- function(player, hitPart, ballVelocity)
 
 local ARM_PARTS = {
@@ -174,7 +175,7 @@ local function createBall()
 
 	part.Touched:Connect(function(hit)
 		local character = hit:FindFirstAncestorOfClass("Model")
-		local player = character and Players:GetPlayerFromCharacter(character)
+		local player = character and TeamManager.fromCharacter(character)
 		-- Arbitre et spectateurs (sans équipe) n'interagissent pas avec le ballon
 		if not player or not TeamManager.getTeamKey(player) or heldBy or owner then
 			return
@@ -182,7 +183,7 @@ local function createBall()
 		if kicksEnabled then
 			registerTouch(player, "Touch")
 			-- Main : le ballon touche un bras ou une main
-			if handballReporter and ARM_PARTS[hit.Name] then
+			if handballReporter and ARM_PARTS[hit.Name] and not TeamManager.isBot(player) then
 				handballReporter(player, hit, part.AssemblyLinearVelocity)
 			end
 		end
@@ -207,7 +208,7 @@ local function findPassTarget(passer, teamKey, origin, direction)
 	local cfg = Config.Kick.Pass
 	local cosLimit = math.cos(math.rad(cfg.AssistAngle))
 	local best, bestScore, bestPlayer = nil, -math.huge, nil
-	for _, mate in TeamManager.getPlayers(teamKey) do
+	for _, mate in TeamManager.getSquad(teamKey) do
 		if mate ~= passer then
 			local _, _, root = Security.getAliveCharacter(mate)
 			if root then
@@ -229,55 +230,35 @@ local function findPassTarget(passer, teamKey, origin, direction)
 	return best, bestPlayer
 end
 
-local function onKickRequest(player, kind, power, aim, spin)
-	-- 1. Débit : 8 requêtes max d'affilée, 5/s en continu
-	if not Security.allow(player, "KickBall", 5, 8) then
-		return
-	end
+-- Frappe ou passe : mêmes règles pour un vrai joueur et un joueur ordinateur. Renvoie true si le ballon part.
+local function kick(player, kind, power, aim, spin)
 	-- Le gardien qui tient le ballon le relâche pour frapper / relancer
 	if preKickHook then
 		preKickHook(player)
 	end
-	-- 2. Types et valeurs
-	if kind ~= "Shot" and kind ~= "Pass" then
-		Security.flag(player, "KickBall: kind invalide")
-		return
-	end
-	if not Security.isFiniteNumber(power) then
-		Security.flag(player, "KickBall: power invalide")
-		return
-	end
-	if not Security.isFiniteVector3(aim) or aim.Magnitude < 0.05 then
-		Security.flag(player, "KickBall: aim invalide")
-		return
-	end
-	if spin ~= nil and not Security.isFiniteNumber(spin) then
-		Security.flag(player, "KickBall: effet invalide")
-		return
-	end
 	-- 3. État du jeu
 	if not kicksEnabled or ball.Anchored then
-		return
+		return false
 	end
 	if kickWhitelist and not kickWhitelist[player] then
-		return
+		return false
 	end
 	local now = os.clock()
 	if (kickCooldownUntil[player] or 0) > now then
-		return
+		return false
 	end
 	local _, _, root = Security.getAliveCharacter(player)
 	local teamKey = TeamManager.getTeamKey(player)
 	if not root or not teamKey or RagdollManager.isRagdolled(player) then
-		return
+		return false
 	end
 	-- 4. Distance vérifiée avec les positions serveur (avec marge pour le lag)
 	local offset = ball.Position - root.Position
 	if flat(offset).Magnitude > Config.Kick.Range then
-		return
+		return false
 	end
 	if offset.Y < Config.Kick.VerticalMin or offset.Y > Config.Kick.VerticalMax then
-		return
+		return false
 	end
 
 	-- 5. Calcul du tir : c'est le serveur qui décide de la vitesse finale
@@ -359,19 +340,52 @@ local function onKickRequest(player, kind, power, aim, spin)
 	kickCount += 1
 	ball:SetAttribute("Kick", string.format("%d;%d;%s;%.2f", kickCount, player.UserId, touchKind, power))
 	if touchKind == "Header" or touchKind == "Volley" then
-		Remotes.MatchNotify:FireClient(player, "Action", { kind = touchKind })
+		Remotes.notify(player, "Action", { kind = touchKind })
 	end
 
 	for _, callback in kickedCallbacks do
 		task.spawn(callback, player, touchKind, power, kind)
 	end
+	return true
+end
+
+local function onKickRequest(player, kind, power, aim, spin)
+	-- 1. Débit : 8 requêtes max d'affilée, 5/s en continu
+	if not Security.allow(player, "KickBall", 5, 8) then
+		return
+	end
+	-- 2. Types et valeurs
+	if kind ~= "Shot" and kind ~= "Pass" then
+		Security.flag(player, "KickBall: kind invalide")
+		return
+	end
+	if not Security.isFiniteNumber(power) then
+		Security.flag(player, "KickBall: power invalide")
+		return
+	end
+	if not Security.isFiniteVector3(aim) or aim.Magnitude < 0.05 then
+		Security.flag(player, "KickBall: aim invalide")
+		return
+	end
+	if spin ~= nil and not Security.isFiniteNumber(spin) then
+		Security.flag(player, "KickBall: effet invalide")
+		return
+	end
+	-- Sans le ballon, la touche PASSE le demande au coéquipier ordinateur qui l'a
+	if kind == "Pass" and owner and owner ~= player and TeamManager.isBot(owner) then
+		if TeamManager.getTeamKey(owner) == TeamManager.getTeamKey(player) and passCallHook then
+			passCallHook(player)
+		end
+		return
+	end
+	kick(player, kind, power, aim, spin)
 end
 
 ---------------------------------------------------------------- Ballon verrouillé au pied
 
 -- Joueur en état de garder ou de prendre le ballon : renvoie son HumanoidRootPart
 local function controller(player, now)
-	if (noDribbleUntil[player] or 0) > now then
+	if (noDribbleUntil[player] or 0) > now or (kickWhitelist and not kickWhitelist[player]) then
 		return nil
 	end
 	local _, _, root = Security.getAliveCharacter(player)
@@ -389,7 +403,7 @@ local function tryCapture(now, ballPos, ballVel)
 	end
 	local speed = flat(ballVel).Magnitude
 	local best, bestDistance = nil, math.huge
-	for _, player in Players:GetPlayers() do
+	for _, player in TeamManager.getEveryone() do
 		local root = controller(player, now)
 		if root then
 			local offset = ballPos - root.Position
@@ -449,22 +463,25 @@ function BallManager.init(fieldInfo, remotes, security, teamManager, ragdollMana
 
 	remotes.KickBall.OnServerEvent:Connect(onKickRequest)
 
-	Players.PlayerRemoving:Connect(function(player)
-		kickCooldownUntil[player] = nil
-		noDribbleUntil[player] = nil
-		if owner == player then
-			setOwner(nil)
-		end
-		if passTarget == player then
-			passTarget = nil
-		end
-		if lastTouch and lastTouch.player == player then
-			lastTouch.player = nil
-		end
-		if previousTouch and previousTouch.player == player then
-			previousTouch.player = nil
-		end
-	end)
+	Players.PlayerRemoving:Connect(BallManager.forget)
+end
+
+-- Joueur parti : plus aucune référence à lui
+function BallManager.forget(player)
+	kickCooldownUntil[player] = nil
+	noDribbleUntil[player] = nil
+	if owner == player then
+		setOwner(nil)
+	end
+	if passTarget == player then
+		passTarget = nil
+	end
+	if lastTouch and lastTouch.player == player then
+		lastTouch.player = nil
+	end
+	if previousTouch and previousTouch.player == player then
+		previousTouch.player = nil
+	end
 end
 
 function BallManager.step(dt)
@@ -576,6 +593,15 @@ function BallManager.setPreKickHook(hook)
 	preKickHook = hook
 end
 
+function BallManager.setPassCallHook(hook)
+	passCallHook = hook
+end
+
+-- Joueurs ordinateur (BotManager) : passe par exactement les mêmes contrôles que les vrais joueurs
+function BallManager.kick(player, kind, power, aim, spin)
+	return kick(player, kind, power, aim, spin)
+end
+
 function BallManager.setHandballReporter(reporter)
 	handballReporter = reporter
 end
@@ -683,6 +709,11 @@ end
 -- Joueur qui a le ballon verrouillé au pied (nil si personne)
 function BallManager.getOwner()
 	return owner
+end
+
+-- Destinataire de la passe en cours (nil sinon)
+function BallManager.getPassTarget()
+	return passTarget
 end
 
 function BallManager.getTouches()

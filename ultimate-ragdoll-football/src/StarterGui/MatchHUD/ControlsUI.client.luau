@@ -16,6 +16,7 @@ local UserInputService = game:GetService("UserInputService")
 local ContextActionService = game:GetService("ContextActionService")
 
 local Modules = ReplicatedStorage:WaitForChild("Modules")
+local Actors = require(Modules:WaitForChild("Actors"))
 local Config = require(Modules:WaitForChild("Config"))
 local MatchCamera = require(Modules:WaitForChild("MatchCamera"))
 local ModeDefinitions = require(Modules:WaitForChild("ModeDefinitions"))
@@ -296,11 +297,15 @@ local function refreshTag()
 		and not touchOnly()
 	then
 		local ownerId = ball:GetAttribute("OwnerId")
-		local owner = ownerId and Players:GetPlayerByUserId(ownerId)
+		local owner = ownerId and Actors.byUserId(ownerId)
+		local ownerTeam = owner and Actors.teamKey(owner)
+		local myTeam = Actors.teamKey(player)
 		local gap = (ball.Position - body.Position).Magnitude
 		if owner == player then
 			text, key, pad = "Tirer", "Clic", "R2"
-		elseif owner and owner.Team ~= player.Team and gap < 9 then
+		elseif owner and ownerTeam == myTeam and typeof(owner) == "table" then
+			text, key, pad = "Demander", UIKit.keyName(Enum.KeyCode.E), "X"
+		elseif owner and ownerTeam ~= myTeam and gap < 9 then
 			text, key, pad = "Tacle !", UIKit.keyName(Enum.KeyCode.F), "B"
 		elseif not owner and gap < 16 and ball.Position.Y - Config.Field.Center.Y > 3.5 then
 			text, key, pad = "Reprise", "Clic", "R2"
