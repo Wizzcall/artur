@@ -4,7 +4,7 @@
 	  - À LA UNE : collection de la semaine et 4 objets tirés chaque jour (identiques pour tous), -25 %
 	  - toutes les catégories, prix, objets possédés
 	  - ACHETER → le serveur vérifie le solde et le prix (le client n'envoie jamais de prix)
-	  - packs de crédits en Robux, affichés seulement s'ils sont configurés (Config.Shop)
+	  - packs de pièces en Robux, affichés seulement s'ils sont configurés (Config.Shop)
 ]]
 
 local MarketplaceService = game:GetService("MarketplaceService")
@@ -51,7 +51,7 @@ local ROBUX_TABS = {
 	{ id = "Energy", name = "ÉNERGIE (ROBUX)", packs = Config.Shop.EnergyPacks },
 	{ id = "Bundles", name = "LOTS (ROBUX)", packs = Config.Shop.Bundles },
 	{ id = "Special", name = "PASS ET CLUB (ROBUX)", packs = { Config.Shop.SeasonPass, Config.Shop.ClubLicence } },
-	{ id = "Credits", name = "CRÉDITS (ROBUX)", packs = Config.Shop.CreditPacks },
+	{ id = "Credits", name = "PIÈCES (ROBUX)", packs = Config.Shop.CreditPacks },
 }
 for _, tab in ROBUX_TABS do
 	for _, pack in tab.packs do
@@ -259,7 +259,7 @@ local function packCard(order, pack)
 		Text = special or pack.items and #pack.items .. " objets" or pack.energy and string.format(
 			"+%d énergie(s)",
 			pack.energy
-		) or UIKit.formatNumber(pack.credits) .. " crédits",
+		) or UIKit.formatNumber(pack.credits) .. " pièces",
 		Parent = cardFrame,
 	})
 	local buy = UIKit.button({
@@ -284,7 +284,7 @@ local function refresh()
 		return
 	end
 	local profile = UIKit.getProfile()
-	creditsLabel.Text = UIKit.formatNumber(profile and profile.Credits or 0) .. " crédits"
+	creditsLabel.Text = UIKit.formatNumber(profile and profile.Credits or 0) .. " pièces"
 	for id, b in tabButtons do
 		b.BackgroundColor3 = id == currentCategory and C.Accent or C.Card
 	end
@@ -315,7 +315,7 @@ local function refresh()
 			end
 		end
 	elseif currentCategory == "Bundles" then
-		info.Text = "Moins cher que les objets un par un. Un objet que tu as déjà est rendu en crédits."
+		info.Text = "Moins cher que les objets un par un. Un objet que tu as déjà est rendu en pièces."
 		for order, pack in Config.Shop.Bundles do
 			if pack.productId ~= 0 then
 				packCard(order, pack)
@@ -329,14 +329,14 @@ local function refresh()
 			end
 		end
 	elseif currentCategory == "Credits" then
-		info.Text = "Les crédits servent aux tenues, looks et gestes : aucun avantage en jeu."
+		info.Text = "Les pièces servent aux tenues, looks et gestes : aucun avantage en jeu."
 		for order, pack in Config.Shop.CreditPacks do
 			if pack.productId ~= 0 then
 				packCard(order, pack)
 			end
 		end
 	else
-		info.Text = "Gagne des crédits en montant de niveau et en fin de saison."
+		info.Text = "Gagne des pièces en montant de niveau et en fin de saison."
 		for order, itemId in CustomizationDefinitions.sortedIds(currentCategory, true) do
 			itemCard(order, currentCategory, itemId)
 		end

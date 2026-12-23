@@ -102,6 +102,7 @@ local TEMPLATE = {
 	},
 	Equipped = { Title = "Debutant", Trail = "Classic", Nameplate = "White" },
 	Appearance = CustomizationDefinitions.DefaultAppearance,
+	LookVersion = 2, -- voir finishLoad
 	Settings = CustomizationDefinitions.DefaultSettings,
 	Energy = Config.Energy.Free, -- boissons énergétiques en réserve
 	PurchaseLog = {}, -- identifiants des achats Robux déjà crédités (anti double crédit)
@@ -318,7 +319,19 @@ local function saveData(player, profile, release)
 end
 
 local function finishLoad(player, data, guest)
-	data = reconcile(typeof(data) == "table" and data or {}, TEMPLATE)
+	data = typeof(data) == "table" and data or {}
+	if (data.LookVersion or 1) < 2 and typeof(data.Appearance) == "table" then
+		-- Version 13 : tout le monde repart chauve, en tenue de base. Les objets achetés restent dans l'inventaire.
+		local old = data.Appearance
+		data.Appearance = deepCopy(CustomizationDefinitions.DefaultAppearance)
+		for _, key in { "Nation", "Number", "ShowName", "Dribbles", "Emote" } do
+			if old[key] ~= nil then
+				data.Appearance[key] = old[key]
+			end
+		end
+		data.LookVersion = 2
+	end
+	data = reconcile(data, TEMPLATE)
 	data.Session = nil
 
 	local valid, clean = StatsDefinitions.validate(data.Attributes)

@@ -155,9 +155,9 @@ function StadiumManager.getCurrent()
 	return current.stadiumId, current.weatherId, stadium
 end
 
--- Le mode permet-il plusieurs stades ? (rotation entre deux matchs)
+-- Changer de météo (et de stade s'il y en a plusieurs) entre deux matchs ?
 function StadiumManager.canRotate(mode)
-	return forced.stadiumId == nil and #(mode.stadiums or {}) > 1
+	return forced.stadiumId == nil and mode.ruleset ~= "Free"
 end
 
 -- Studio : passe au stade / à la météo suivant(e) ; renvoie le nouvel identifiant

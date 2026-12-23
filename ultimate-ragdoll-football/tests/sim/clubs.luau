@@ -131,7 +131,7 @@ else
 	end
 	local data = Sim.module("DataManager").getData(list[1])
 	print(
-		"crédits",
+		"pièces",
 		data.Credits,
 		"points du pass",
 		data.Pass.Points,

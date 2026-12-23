@@ -25,6 +25,22 @@ return function(SETUPS, Sim, player, remotes, Data)
 		}
 		Sim.run(6) -- la fiche gardée en mémoire par le serveur doit expirer
 	end
+	local function training(modeId)
+		remotes.EnterGame:FireServer()
+		remotes.QueueJoin:FireServer(modeId)
+		Sim.run(8)
+		if modeId == "Training" then
+			remotes.TrainingAction:FireServer("Defenders", 3)
+		end
+		Sim.press("URF_Training")
+		Sim.run(1)
+	end
+	function SETUPS.training()
+		training("Training")
+	end
+	function SETUPS.course()
+		training("TrainingCourse")
+	end
 	function SETUPS.pass()
 		Data.update(player, function(d)
 			d.Pass.Points = 800 * 7 + 300

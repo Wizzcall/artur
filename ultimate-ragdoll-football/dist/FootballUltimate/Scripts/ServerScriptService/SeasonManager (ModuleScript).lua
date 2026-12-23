@@ -38,7 +38,7 @@ local function onClaim(player, kind, index)
 		end)
 		if ok then
 			deps.Remotes.notify(player, "RewardClaimed", {
-				text = string.format("+%d crédits", SeasonDefinitions.MissionCredits),
+				text = string.format("+%d pièces", SeasonDefinitions.MissionCredits),
 			})
 		end
 	elseif kind == "Pass" then

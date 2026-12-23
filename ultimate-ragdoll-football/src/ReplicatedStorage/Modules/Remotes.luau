@@ -19,7 +19,7 @@ local NAMES = {
 	"QueueJoin", -- client → serveur : (modeId: string)
 	"QueueLeave", -- client → serveur : ()
 	"QueueStatus", -- serveur → client : (status: table)
-	"TrainingAction", -- client → serveur : (action: "BallToMe")
+	"TrainingAction", -- client → serveur : ("BallToMe") ou (réglage, valeur) — TrainingManager
 	"LeaderboardRequest", -- client → serveur : (board: "MMR" | "Level" | "Goals", scope: "Global" | "Friends" | "Server")
 	"LeaderboardData", -- serveur → client : (result: table)
 	"EquipItem", -- client → serveur : (category: string, itemId: string)

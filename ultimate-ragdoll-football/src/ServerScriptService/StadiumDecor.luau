@@ -19,6 +19,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Modules.Config)
 
+local StadiumArchitect = require(script.Parent.StadiumArchitect)
+
 local StadiumDecor = {}
 
 local WALL_THICKNESS = 2
@@ -417,7 +419,6 @@ end
 ---------------------------------------------------------------- Projecteurs
 
 local function buildFloodlights(model, center, cornerDistanceX, cornerDistanceZ, towerHeight)
-	local f = Config.Field
 	local rig = folder(model, "Floodlights")
 
 	-- Pylônes aux coins (visuels) avec panneau lumineux tourné vers le centre
@@ -444,8 +445,11 @@ local function buildFloodlights(model, center, cornerDistanceX, cornerDistanceZ,
 			CollectionService:AddTag(head, "URFFloodlightHead")
 		end
 	end
+end
 
-	-- Lumières réelles en grille au-dessus du terrain, orientées vers le sol
+-- Lumières réelles en grille au-dessus du terrain, orientées vers le sol
+local function buildPitchLights(rig, center)
+	local f = Config.Field
 	local height = 40
 	local columns, rows = 4, 3
 	for i = 1, columns do
@@ -467,11 +471,12 @@ end
 
 ---------------------------------------------------------------- Écrans géants
 
-local function buildScoreboard(model, center, x, facing, height)
-	local screen = makePart({
+-- L'écran est sur la face avant (-Z) de cframe
+local function buildScreen(model, cframe, size)
+	local screen = decor({
 		Name = "Scoreboard",
-		Size = Vector3.new(2, 15, 36),
-		Position = Vector3.new(x, height, center.Z),
+		Size = size,
+		CFrame = cframe,
 		Color = Color3.fromRGB(12, 14, 20),
 		Material = Enum.Material.SmoothPlastic,
 		Parent = model,
@@ -479,7 +484,7 @@ local function buildScoreboard(model, center, x, facing, height)
 	CollectionService:AddTag(screen, "URFScoreboard")
 	local gui = Instance.new("SurfaceGui")
 	gui.Name = "ScoreboardGui"
-	gui.Face = facing
+	gui.Face = Enum.NormalId.Front
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
 	gui.PixelsPerStud = 20
 	gui.LightInfluence = 0
@@ -520,11 +525,29 @@ local function buildScoreboard(model, center, x, facing, height)
 	return screen
 end
 
+local function buildFloodlightHead(model, cframe, size)
+	local head = decor({
+		Name = "FloodlightHead",
+		Size = size,
+		CFrame = cframe,
+		Color = Color3.fromRGB(255, 250, 235),
+		Material = Enum.Material.Neon,
+		Parent = model,
+	})
+	CollectionService:AddTag(head, "URFFloodlightHead")
+end
+
 ---------------------------------------------------------------- Entrée
 
 function StadiumDecor.build(model, center, stadium)
 	local f, halfL, _, outerZ = dims()
-	if stadium.style == "Urban" then
+	if stadium.style == "Architect" then
+		if stadium.architect ~= "Skyline" then
+			buildBoards(model, center)
+		end
+		StadiumArchitect.build(model, center, stadium, { scoreboard = buildScreen, floodlight = buildFloodlightHead })
+		buildPitchLights(folder(model, "Floodlights"), center)
+	elseif stadium.style == "Urban" then
 		buildUrban(model, center)
 	else
 		buildBoards(model, center)
@@ -537,12 +560,16 @@ function StadiumDecor.build(model, center, stadium)
 				standOffset + stadium.tiers * 4 + 4,
 				topY - center.Y + 34
 			)
+			buildPitchLights(folder(model, "PitchLights"), center)
 		end
 		if stadium.scoreboard then
 			local x = endOffset + stadium.tiers * 4 + 3
 			local height = topY + 10
-			buildScoreboard(model, center, center.X + x, Enum.NormalId.Left, height)
-			buildScoreboard(model, center, center.X - x, Enum.NormalId.Right, height)
+			for side = -1, 1, 2 do
+				local position = Vector3.new(center.X + side * x, height, center.Z)
+				local target = Vector3.new(center.X, height, center.Z)
+				buildScreen(model, CFrame.lookAt(position, target), Vector3.new(36, 15, 2))
+			end
 		end
 	end
 	-- Lumières de terrain discrètes en urbain (en plus des lampadaires)

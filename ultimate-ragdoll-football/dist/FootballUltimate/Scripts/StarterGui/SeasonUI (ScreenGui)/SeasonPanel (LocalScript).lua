@@ -100,7 +100,7 @@ local function showMissions(profile)
 	UIKit.clear(missionsArea)
 	local state = profile.Missions
 	local today = SeasonDefinitions.dailyMissions(state.Day, player.UserId)
-	label(missionsArea, 0, 0, 700, 20, "Missions du jour  ·  150 crédits à gagner")
+	label(missionsArea, 0, 0, 700, 20, "Missions du jour  ·  150 pièces à gagner")
 	label(
 		missionsArea,
 		700,
@@ -122,7 +122,7 @@ local function showMissions(profile)
 		local progress = state.Progress[index] or 0
 		label(card, 16, 14, 316, 20, mission.text)
 		label(card, 16, 38, 200, 16, string.format("%d / %d", progress, mission.goal), C.Muted)
-		label(card, 216, 38, 116, 16, "+50 crédits", C.Gold, nil, Enum.TextXAlignment.Right)
+		label(card, 216, 38, 116, 16, "+50 pièces", C.Gold, nil, Enum.TextXAlignment.Right)
 		gauge(card, 16, 62, 316, progress / mission.goal, C.Green)
 		local done = progress >= mission.goal
 		if state.Claimed[index] then
@@ -172,7 +172,7 @@ local function rewardCell(x, y, reward, unlocked, claimed, gold)
 			Enum.Font.GothamBlack,
 			CENTER
 		)
-		label(cell, 6, 50, COLUMN - 20, 14, "crédits", C.Muted, Enum.Font.GothamMedium, CENTER)
+		label(cell, 6, 50, COLUMN - 20, 14, "pièces", C.Muted, Enum.Font.GothamMedium, CENTER)
 	else
 		UIKit.text({
 			Position = UDim2.fromOffset(6, 12),
@@ -261,7 +261,7 @@ local function showPass(profile)
 		76,
 		526,
 		14,
-		"Apparence et crédits uniquement : aucun avantage en match. Rien n'est perdu à la fin de la saison.",
+		"Apparence et pièces uniquement : aucun avantage en match. Rien n'est perdu à la fin de la saison.",
 		C.Muted,
 		Enum.Font.GothamMedium
 	)

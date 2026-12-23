@@ -3,7 +3,7 @@
 	Catalogue de personnalisation (étape 6), partagé serveur / client :
 	  Maillot (motif + couleur secondaire), Short, Chaussettes, Chaussures, Cheveux (teinte),
 	  Accessoires (3 max), Numéro (1-99), Nom au dos, Animations (emotes).
-	price = 0 → possédé par défaut. Les autres s'achètent en crédits dans la BOUTIQUE.
+	price = 0 → possédé par défaut. Les autres s'achètent en pièces dans la BOUTIQUE.
 
 	Nations et Tenues viennent de NationData :
 	  Nation = le pays défendu (gratuit) ; en match, chaque camp porte la nation la plus demandée.
@@ -185,7 +185,7 @@ CustomizationDefinitions.DefaultAppearance = {
 	Socks = "Kit",
 	Shoes = "Black",
 	HairTint = "None",
-	Hairstyle = "Avatar",
+	Hairstyle = "Chauve",
 	Beard = "None",
 	Accessories = {},
 	Dribbles = SkillDefinitions.DefaultDribbles,

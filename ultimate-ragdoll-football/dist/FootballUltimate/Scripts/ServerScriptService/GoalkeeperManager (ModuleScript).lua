@@ -27,7 +27,7 @@ local held = nil -- { keeper, since }
 local releasedAt = setmetatable({}, { __mode = "k" }) -- [gardien] = dernier lâcher volontaire
 local boostNextKickBy = nil
 
-local IN_PLAY = { Playing = true, Overtime = true, Waiting = true }
+local IN_PLAY = { Playing = true, Overtime = true, Waiting = true, Training = true }
 
 local function flat(v)
 	return Vector3.new(v.X, 0, v.Z)
@@ -153,7 +153,12 @@ function GoalkeeperManager.tryCatch(keeper)
 	local save = isSave(keeper)
 	held = { keeper = keeper, since = os.clock() }
 	deps.BallManager.hold(keeper)
-	if save and IN_PLAY[matchState:GetAttribute("State")] and matchState:GetAttribute("State") ~= "Waiting" then
+	if
+		save
+		and IN_PLAY[matchState:GetAttribute("State")]
+		and matchState:GetAttribute("State") ~= "Waiting"
+		and matchState:GetAttribute("State") ~= "Training"
+	then
 		deps.PlayerStats.increment(keeper, "Arrêts")
 		deps.Remotes.MatchNotify:FireAllClients("Action", { kind = "Save", player = keeper.DisplayName })
 	end

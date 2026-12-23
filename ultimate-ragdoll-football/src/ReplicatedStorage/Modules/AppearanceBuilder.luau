@@ -307,12 +307,13 @@ end
 -- Coiffure et barbe du catalogue : ellipsoïdes soudés à la tête
 local function buildHair(character, folder, appearance)
 	local head = part(character, "Head")
-	local custom = (appearance.Hairstyle or "Avatar") ~= "Avatar"
+	-- Cheveux, chapeaux, ailes... de l'avatar : visibles seulement avec « Celle de mon avatar »
+	local custom = (appearance.Hairstyle or "Chauve") ~= "Avatar"
 	for _, child in character:GetChildren() do
-		if child:IsA("Accessory") and child.AccessoryType == Enum.AccessoryType.Hair then
+		if child:IsA("Accessory") then
 			local handle = child:FindFirstChild("Handle")
 			if handle then
-				handle.Transparency = custom and 1 or 0 -- les cheveux de l'avatar laissent la place
+				handle.Transparency = custom and 1 or 0
 			end
 		end
 	end
@@ -322,7 +323,7 @@ local function buildHair(character, folder, appearance)
 	local tint = CustomizationDefinitions.getItem("HairTints", appearance.HairTint)
 	local color = tint and tint.color or NationData.toColor3(HairDefinitions.NaturalColor)
 	local scale = head.Size.Y / HairDefinitions.HeadSize
-	for _, id in { appearance.Hairstyle or "Avatar", appearance.Beard or "None" } do
+	for _, id in { appearance.Hairstyle or "Chauve", appearance.Beard or "None" } do
 		for _, p in HairDefinitions.build(id) do
 			local cframe = head.CFrame
 				* CFrame.new(p[1] * scale, p[2] * scale, p[3] * scale)

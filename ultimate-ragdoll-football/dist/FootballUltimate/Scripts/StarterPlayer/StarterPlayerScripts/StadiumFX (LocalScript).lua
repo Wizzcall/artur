@@ -3,7 +3,7 @@
 	Ambiance du stade, 100 % côté client (aucun coût serveur, rien n'est répliqué) :
 	  - PUBLIC ANIMÉ généré sur les rangées "URFCrowdRow" : supporters aux couleurs de leur équipe,
 	    qui s'agitent quand le ballon approche d'un but, sautent quand leur équipe marque, lancent des olas.
-	    Animation groupée (workspace:BulkMoveTo) à 15 images/s pour rester fluide même avec 1 600 supporters.
+	    Animation groupée (workspace:BulkMoveTo) à 15 images/s pour rester fluide même avec 2 400 supporters.
 	  - ÉCRANS GÉANTS : score, chrono, mode / stade / météo, « BUT ! » clignotant.
 	  - MÉTÉO : pluie, neige (particules qui suivent la caméra), éclairs pendant l'orage.
 	  - JEU DE LUMIÈRES sur un but (projecteurs aux couleurs de l'équipe qui marque).
@@ -32,7 +32,7 @@ local stadiumsFolder = workspace:WaitForChild("Stadiums")
 
 local CENTER = Config.Field.Center
 local DENSITY = { 0.35, 0.7, 1 }
-local MAX_FANS = { 450, 1000, 1600 }
+local MAX_FANS = { 500, 1300, 2400 }
 local PRECIPITATION_RATE = { 0.35, 0.7, 1 }
 
 local function quality()
@@ -154,6 +154,17 @@ local function buildCrowd()
 	local rng = Random.new(42)
 	local spacing = 2.4
 
+	-- Grands stades : plus de places que de supporters possibles. On les répartit partout, plus serrés en bas,
+	-- là où on les voit de près.
+	local places = 0
+	for _, row in CollectionService:GetTagged("URFCrowdRow") do
+		if row:IsA("BasePart") and row:IsDescendantOf(arena) then
+			local weight = row:GetAttribute("Far") and 0.6 or 1.6
+			places += math.max(row.Size.X, row.Size.Z) / spacing * weight
+		end
+	end
+	local share = places > 0 and maxFans / places or 1
+
 	for _, row in CollectionService:GetTagged("URFCrowdRow") do
 		if row:IsA("BasePart") and row:IsDescendantOf(arena) then
 			local alongX = row.Size.X >= row.Size.Z
@@ -162,11 +173,12 @@ local function buildCrowd()
 			local side = row:GetAttribute("Side")
 			local teamColor = side and Config.Teams[side] and Config.Teams[side].Color or RANDOM_SHIRTS[1]
 			local count = math.floor(length / spacing)
+			local chance = math.min(density, share * (row:GetAttribute("Far") and 0.6 or 1.6))
 			for i = 0, count - 1 do
 				if #fans >= maxFans then
 					break
 				end
-				if rng:NextNumber() < density then
+				if rng:NextNumber() < chance then
 					local base = row.Position
 						+ axis * (-length / 2 + (i + 0.5) * spacing)
 						+ Vector3.new(0, row.Size.Y / 2, 0)

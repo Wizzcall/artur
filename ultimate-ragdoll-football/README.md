@@ -1,4 +1,4 @@
-# FOOTBALL ULTIMATE — V12
+# FOOTBALL ULTIMATE — V13
 
 Jeu de football multijoueur Roblox (Luau).
 - **Étape 1** : terrain, deux équipes, ballon physique, sprint/endurance, tir chargé, passe assistée,
@@ -7,6 +7,8 @@ Jeu de football multijoueur Roblox (Luau).
   ballon qui renverse, têtes, reprises de volée, célébrations physiques.
 - **Étape 3** : 10 attributs à répartir (budget commun), fiche joueur complète, note de match /10,
   XP et 100 niveaux, homme du match, historique, sauvegarde DataStore avec verrou de session.
+- **V13** (version de test) : tout le monde démarre chauve en tenue de base, la monnaie s'appelle « pièces », deux entraînements
+  (face au but avec 0 à 4 défenseurs ; parcours à construire avec 9 obstacles), un grand stade original par mode.
 - **V12** (version de test) : joueurs ordinateur qui complètent les équipes, carrière pro (de 17 ans à la retraite, 3 divisions,
   transferts, actions décisives ou matchs entiers), clubs de pros de 20 membres avec championnat et coupe du week-end entre
   serveurs, 3 missions par jour, pass de saison de 30 paliers, menu dans un vestiaire 3D, musique et célébrations originales.
@@ -14,17 +16,17 @@ Jeu de football multijoueur Roblox (Luau).
   lob et ras de terre à la visée, aperçu de trajectoire, 8 équipes de villes, arbitre et assistants visibles, hors-jeu en
   5 contre 5, tacle debout dans le dos sanctionné, énergie en Robux, effets de match, 15 sons originaux, corps affinés.
 - **V10** : 32 nations et 8 collections de tenues, 8 touches, dribbles, tacle debout, frappe à effet, gestes spéciaux,
-  coiffures, barbes et looks (crédits ou Robux). Menu : 5 contre 5 et Entraînement ; les autres formats décrits plus bas
+  coiffures, barbes et looks (pièces ou Robux). Menu : 5 contre 5 et Entraînement ; les autres formats décrits plus bas
   restent dans le code mais ne sont plus proposés (ils serviront aux compétitions entre clubs).
 - **Étape 4** : 10 modes, 11 avec le mode Arbitre (Match rapide, 1v1, 2v2, 4v4, 5v5, Classé, Pro League, Tirs au but, Entraînement,
   Free Play), matchmaking entre serveurs (MemoryStore + serveurs réservés), cote Elo, prolongation,
   tirs au but, forfait, terrain adapté à chaque mode.
 - **Étape 5** : 17 rangs compétitifs (Bronze III → Légende), saisons automatiques de 8 semaines avec
-  réinitialisation douce et récompenses, 100 niveaux de récompenses cosmétiques + crédits, plaque de nom,
+  réinitialisation douce et récompenses, 100 niveaux de récompenses cosmétiques + pièces, plaque de nom,
   traînée de ballon personnalisée, classements mondial / amis / serveur, historique des saisons.
 - **Étape 6** : menu principal (modes de jeu, personnage, boutique, inventaire, classement, statistiques, paramètres),
   tenue de football construite par code (maillot, short, chaussettes, chaussures, numéro, nom, accessoires,
-  teinte des cheveux, animations), aperçu 3D, inventaire sauvegardé, boutique en crédits + packs Robux optionnels,
+  teinte des cheveux, animations), aperçu 3D, inventaire sauvegardé, boutique en pièces + packs Robux optionnels,
   paramètres sauvegardés, spectateur dans le menu.
 - **Étape 7** : 5 stades (classique, professionnel, urbain, nocturne, international), public animé,
   écrans géants, projecteurs, éclairage dynamique, 6 météos avec effets visuels et léger effet sur le ballon,
@@ -139,7 +141,7 @@ bouton « DEVENIR GARDIEN » en bas de l'écran.
 | Défense, Équilibre | SUPER DÉFENSEUR | 6 s : impossible à renverser, tacles plus larges, dribbles contrés |
 | (poste de gardien) | MUR INFRANCHISSABLE | 6 s : plongeons plus longs |
 
-**Dribbles** : 4 gratuits (Grand pont, Crochet, Râteau, Roulette), 6 à acheter en crédits ou en Robux (Sombrero,
+**Dribbles** : 4 gratuits (Grand pont, Crochet, Râteau, Roulette), 6 à acheter en pièces ou en Robux (Sombrero,
 Élastique, Passement de jambes, Virgule, Toupie, Arc-en-ciel). Même coût et même esquive pour tous.
 
 ## 4. Architecture et dépendances
@@ -232,7 +234,7 @@ et à la fermeture du serveur, champs manquants ajoutés automatiquement, mode i
 | Classé | 2v2, 4 min | petit | file mondiale, niveau 5 | cote Elo, adversaires de niveau proche, but en or |
 | Pro League | 5v5, 6 min | grand | niveau 20 + cote 1400 | but en or puis tirs au but, XP ×1,5 |
 | Tirs au but | 1v1, 5 tirs + mort subite | petit | file mondiale | XP ×0,5, pas de buts de carrière |
-| Entraînement | solo | grand | serveur privé immédiat | T = ballon, aucune stat |
+| Entraînement | solo | grand | serveur privé immédiat | X = ballon, T = réglages, aucune stat |
 | Free Play | jusqu'à 16 | grand | terrains ouverts partagés | sans chrono ni stat |
 
 **Matchmaking** : une file MemoryStore par mode (entrées qui expirent si le serveur d'origine ne les
@@ -255,12 +257,12 @@ Diamant III (1480) · II (1550) · I (1620) · Élite (1700) · Légende (1850).
 **Saisons** : saison 1 = 1er décembre 2026, puis toutes les 8 semaines, sans intervention.
 Au premier passage d'un joueur dans la nouvelle saison : archivage (pic, cote finale, bilan), cote ramenée
 à mi-chemin de 1000 (1400 → 1200), placement à refaire, **titre saisonnier** (ex. « Or · Saison 1 ») et
-crédits selon le pic (150 Bronze → 1600 Légende). Les joueurs non placés ne reçoivent pas de récompense.
+pièces selon le pic (150 Bronze → 1600 Légende). Les joueurs non placés ne reçoivent pas de récompense.
 
-**Niveaux** : 50 crédits par niveau, +200 tous les 10 niveaux, +1000 au niveau 100 (7 950 crédits au total),
+**Niveaux** : 50 pièces par niveau, +200 tous les 10 niveaux, +1000 au niveau 100 (7 950 pièces au total),
 et 20 paliers d'objets : titres, traînées de ballon (visibles par tous quand tu frappes), couleurs de nom,
 célébrations (Salto N5, Plongeon N18, Étoile N35). Rattrapage automatique pour les joueurs déjà avancés.
-**Aucune récompense ne modifie le gameplay.** Les crédits serviront dans la BOUTIQUE (étape 6).
+**Aucune récompense ne modifie le gameplay.** Les pièces serviront dans la BOUTIQUE (étape 6).
 
 **Classements** : Cote (saison), Niveau (XP totale), Buts. Mondial = OrderedDataStore, top 50 mis en cache
 2 min pour tout le serveur ; Amis = 40 amis max, budget DataStore protégé, cache 5 min ; Serveur = toujours
@@ -277,7 +279,7 @@ l'équipe** (lisibilité), motif (8), couleur secondaire (10), short (4), chauss
 chrome / or), numéro 1-99 et nom dessinés sur le torse, 6 accessoires (3 max), teinte des cheveux (sur les
 coiffures compatibles), 7 animations (emotes standards de Roblox, touche ACTION à l'échauffement). R15 et R6.
 
-**Boutique** : 46 objets payants de 100 à 800 crédits, sélection du jour -25 % identique pour tous les serveurs
+**Boutique** : 46 objets payants de 100 à 800 pièces, sélection du jour -25 % identique pour tous les serveurs
 (graine = jour UTC), prix recalculé par le serveur, packs Robux optionnels avec reçus idempotents.
 
 **Limites connues** : la teinte des cheveux ne s'applique qu'aux coiffures en `SpecialMesh` (beaucoup de coiffures
@@ -288,6 +290,13 @@ sur certains avatars très stylisés.
 
 | Stade | Style | Gradins | Extras | Heure | Modes |
 |---|---|---|---|---|---|
+| Grand Stade Ultimate | deux anneaux, toit blanc lumineux | 27 | cube vidéo suspendu | 20 h 24 | 5 contre 5 |
+| Le Chaudron | quatre tribunes de brique | 21 | tours à horloge, pylônes | 15 h 48 → 18 h 48 | carrière, match entier |
+| Le Volcan | cuvette de roche | 24 | cratère, lave, écrans | 21 h 48 | carrière, actions décisives |
+| Le Colisée | pierre claire | 23 | arcade, colonnes, étendards | 16 h 12 → 18 h 12 | championnat des clubs |
+| Le Palais d'Or | trois anneaux noir et or | 27 | couronne, trophées, faisceaux | 22 h 12 | coupe des clubs |
+| L'Académie | campus | 14 | terrains annexes, lac, collines | 11 h | entraînement face au but |
+| Le Toit du Monde | gratte-ciel | — | ville autour, arches de néon | 18 h 54 | entraînement parcours |
 | Classique | tribunes | 6 | — | coucher de soleil pendant le match | Match rapide, 4v4, 5v5, Entraînement… |
 | Professionnel | tribunes | 9 | toit, projecteurs, écrans | 14 h 30 | 4v4, 5v5, Classé, Pro League |
 | Urbain | quartier | — | grillages, immeubles, lampadaires | 17 h 24 → 19 h 36 | 1v1, 2v2, Classé, Free Play |
@@ -298,17 +307,18 @@ sur certains avatars très stylisés.
 Orage (éclairs, ×0,8), Neige (pelouse blanchie, ×1,25), Brouillard. Effet identique pour les deux équipes.
 **Projecteurs** : une SpotLight Roblox éclaire au plus 60 studs ; les lumières réelles sont donc en grille au-dessus
 de la pelouse (12) et les pylônes des coins sont visuels. Allumés la nuit ou par mauvais temps.
-**Public** : généré par chaque client sur les rangées de sièges (rien de répliqué), 450 / 1 000 / 1 600 supporters
+**Public** : généré par chaque client sur les rangées de sièges (rien de répliqué), 500 / 1 300 / 2 400 supporters
 max selon la qualité, animé en un seul appel `BulkMoveTo` à 15 images/s ; ola aléatoire ; joie de l'équipe qui marque.
-**Rotation** : en Match rapide, nouveau stade et nouvelle météo après chaque match.
+**Un stade par mode** (`StadiumArchitect`) : les stades simples restent utilisés par les formats non proposés au menu.
+Nouvelle météo après chaque match public.
 
 ## 5 septies. Finition
 
 **Simulateur** (`tests/sim/`) : exécute les vrais scripts serveur et client hors de Studio, avec une horloge accélérée et des
-services Roblox imités (`lune run tests/sim/quickmatch.luau 1 345`, `career.luau`, `clubs.luau`, `club_studio.luau`). Il
+services Roblox imités (`lune run tests/sim/quickmatch.luau 1 345`, `career.luau`, `clubs.luau`, `club_studio.luau`, `training.luau`). Il
 trouve les erreurs de logique et de noms ; il ne remplace pas un essai dans Studio (physique, rendu et sons réels).
 
-**Tests automatisés** (`tests/run_tests.luau`, 82 tests) : exécutés avec un vrai moteur Luau sur les VRAIS
+**Tests automatisés** (`tests/run_tests.luau`, 85 tests) : exécutés avec un vrai moteur Luau sur les VRAIS
 modules de `src/` (seules les classes Roblox sont simulées) : attributs, courbe d'XP, rangs, saisons et passage
 de saison, récompenses de niveau, tenues, paramètres, boutique et sélection du jour, cohérence modes / stades /
 météos / terrains. Vérifiés par mutation (un bug introduit volontairement fait bien échouer les tests).
@@ -318,7 +328,7 @@ cargo run --release --manifest-path tools/luau-test-runner/Cargo.toml -- tests/r
 Hors de portée de ces tests (Studio nécessaire) : physique, ragdoll, interface, DataStore, réseau.
 
 **Tutoriel** : 5 étapes validées en observant le jeu (pas de bouton « suivant »), textes adaptés clavier /
-manette / tactile, +150 crédits une seule fois (pas si passé), uniquement pour les joueurs sans match joué.
+manette / tactile, +150 pièces une seule fois (pas si passé), uniquement pour les joueurs sans match joué.
 
 **Optimisations** : fenêtres des immeubles plafonnées (~1 300 éléments au lieu de ~3 800), caméra du menu
 protégée contre la reprise par les scripts de caméra Roblox.

@@ -6,7 +6,7 @@ Ce dossier contient :
 |---|---|
 | `FootballUltimate.rbxl` | **Le jeu complet**, généré par Rojo (outil officiel) : double-clic pour l'ouvrir dans Roblox Studio |
 | `FootballUltimate.rbxlx` | Le même jeu au format texte (secours si le `.rbxl` ne s'ouvre pas) |
-| `Scripts/` | Les 82 scripts rangés comme dans l'Explorer de Studio (méthode manuelle / secours) |
+| `Scripts/` | Les 86 scripts rangés comme dans l'Explorer de Studio (méthode manuelle / secours) |
 | `Publication/` | Kit de mise en ligne : check-list, titres, descriptions FR/EN, bande-annonce, plan YouTube |
 | `Sons/` | 16 sons originaux (sifflets, foule, ballon, musique du menu…) à importer dans Roblox : voir « Sons » |
 | `INSTALLATION.md` | Ce guide |
@@ -21,13 +21,13 @@ Ce dossier contient :
    Si le double-clic n'ouvre pas Studio : ouvrir Studio → **Fichier → Ouvrir depuis un fichier…**
    (*File → Open from File…*, `Ctrl + O`) → choisir `FootballUltimate.rbxl`
    (en dernier recours : `FootballUltimate.rbxlx`).
-3. Rien à copier, rien à créer : les 82 scripts, les interfaces et les réglages sont déjà en place.
-4. Dans l'**Explorer**, tu dois voir `ServerScriptService` (Main + 35 modules), `StarterGui` (14 interfaces),
+3. Rien à copier, rien à créer : les 86 scripts, les interfaces et les réglages sont déjà en place.
+4. Dans l'**Explorer**, tu dois voir `ServerScriptService` (Main + 37 modules), `StarterGui` (15 interfaces),
    `ReplicatedStorage → Modules`, `StarterPlayer → StarterPlayerScripts`.
 5. L'espace 3D est vide : **c'est normal**. Le stade est construit automatiquement quand le jeu démarre.
 6. Vérifier que la fenêtre **Output** est visible : onglet **Affichage (View) → Output**.
 7. Cliquer sur **▶ Play** (`F5`).
-   - Dans *Output* doit apparaître : `[URF] Serveur prêt — Football Ultimate V12 — mode : Match 5 contre 5`
+   - Dans *Output* doit apparaître : `[URF] Serveur prêt — Football Ultimate V13 — mode : Match 5 contre 5`
    - Le **menu principal** s'affiche (ton joueur en tenue dans le vestiaire 3D).
    - Cliquer **JOUER → ENTRER SUR LE TERRAIN** : tu apparais sur le terrain avec ta tenue.
    - **Tous les tests ci-dessous commencent par cette étape.**
@@ -80,6 +80,7 @@ ReplicatedStorage
      ├─ SkillDefinitions (ModuleScript)
      ├─ StadiumDefinitions (ModuleScript)
      ├─ StatsDefinitions (ModuleScript)
+     ├─ TrainingDefinitions (ModuleScript)
      ├─ TeamIdentity (ModuleScript)
      └─ UIKit (ModuleScript)
 
@@ -117,9 +118,11 @@ ServerScriptService
  ├─ SecurityManager (ModuleScript)
  ├─ ShopManager (ModuleScript)
  ├─ SkillManager (ModuleScript)
+ ├─ StadiumArchitect (ModuleScript)
  ├─ StadiumDecor (ModuleScript)
  ├─ StadiumManager (ModuleScript)
- └─ TeamManager (ModuleScript)
+ ├─ TeamManager (ModuleScript)
+ └─ TrainingManager (ModuleScript)
 
 StarterPlayer
  └─ StarterPlayerScripts
@@ -159,6 +162,8 @@ StarterGui
  │   └─ ShopPanel (LocalScript)
  ├─ StatisticsUI (ScreenGui)
  │   └─ StatsPanel (LocalScript)
+ ├─ TrainingUI (ScreenGui)
+ │   └─ TrainingPanel (LocalScript)
  └─ TutorialUI (ScreenGui)
      └─ Tutorial (LocalScript)
 ```
@@ -209,7 +214,7 @@ bouton « DEVENIR GARDIEN » en bas de l'écran.
 | Défense, Équilibre | SUPER DÉFENSEUR | 6 s : impossible à renverser, tacles plus larges, dribbles contrés |
 | (poste de gardien) | MUR INFRANCHISSABLE | 6 s : plongeons plus longs |
 
-**Dribbles** : 4 gratuits (Grand pont, Crochet, Râteau, Roulette), 6 à acheter en crédits ou en Robux (Sombrero,
+**Dribbles** : 4 gratuits (Grand pont, Crochet, Râteau, Roulette), 6 à acheter en pièces ou en Robux (Sombrero,
 Élastique, Passement de jambes, Virgule, Toupie, Arc-en-ciel). Même coût et même esquive pour tous.
 
 ---
@@ -271,7 +276,7 @@ Les conditions d'accès (niveau, cote) sont ignorées dans Studio pour pouvoir t
 | 4 | Classé, laisser finir le temps à 0-0 (`Duration` du mode à 30 dans `ModeDefinitions` pour aller vite) | « PROLONGATION · BUT EN OR » 2:00 ; marquer → fin immédiate ; message « COTE CLASSÉE : 10xx (+xx) · placement » |
 | 5 | Pro League à égalité après prolongation | Séance de tirs au but en 3 tirs |
 | 6 | Tirs au but | Ballon sur le point de penalty, compte à rebours, 8 s pour tirer, « BUT ! / RATÉ / ARRÊT » ; score « TIRS AU BUT · x - y » |
-| 7 | Entraînement | « ENTRAÎNEMENT · T = ballon », chrono « LIBRE », T ramène le ballon, un but relance le ballon au centre, aucune stat |
+| 7 | Entraînement | « ENTRAÎNEMENT · X = ballon · T = réglages », chrono « LIBRE », X ramène le ballon, un but le relance devant la surface, aucune stat |
 | 8 | Free Play | Idem, plusieurs joueurs, T limité à toutes les 4 s |
 | 9 | Fiche (P) → Historique | Chaque match affiche son mode (1V1, CLASSÉ, PENALTY...) |
 | 10 | Multijoueur 2 joueurs, Tirs au but | Le gardien ne peut pas avancer mais peut plonger (Q) ; seul le tireur peut frapper |
@@ -280,8 +285,8 @@ Les conditions d'accès (niveau, cote) sont ignorées dans Studio pour pouvoir t
 | # | Action | Résultat attendu |
 |---|---|---|
 | 1 | Lancer | Au-dessus de la tête : titre « Débutant » (doré), ton nom, « Niv. 1 · Non classé » |
-| 2 | P → onglet RÉCOMPENSES | Route des niveaux (N2, N3, N5...), « MES COSMÉTIQUES · 0 crédits » |
-| 3 | Jouer un match complet en Match 5 contre 5 (voir l'astuce sous le tableau pour aller vite) | Carte de fin : « NIVEAU 2 ATTEINT ! Couleurs de nom : Bleu ciel · +50 crédits » |
+| 2 | P → onglet RÉCOMPENSES | Route des niveaux (N2, N3, N5...), « MES COSMÉTIQUES · 0 pièces » |
+| 3 | Jouer un match complet en Match 5 contre 5 (voir l'astuce sous le tableau pour aller vite) | Carte de fin : « NIVEAU 2 ATTEINT ! Couleurs de nom : Bleu ciel · +50 pièces » |
 | 4 | RÉCOMPENSES → cliquer « Bleu ciel » | ✓ sur l'objet, ton nom devient bleu au-dessus de ta tête |
 | 5 | Atteindre le niveau 5, équiper la traînée « Azur », frapper fort | La traînée du ballon devient bleue (pour tous les joueurs) |
 | 6 | Niveau 5 : X pendant l'échauffement plusieurs fois | Glissade puis Salto (débloqué) ; avant le niveau 5, seulement Glissade |
@@ -296,14 +301,14 @@ Astuce pour tester vite les niveaux : dans `ReplicatedStorage → Modules → Co
 ### Test du menu, de la personnalisation et de la boutique (étape 6)
 | # | Action | Résultat attendu |
 |---|---|---|
-| 1 | Lancer | Menu principal : 7 boutons, carte joueur (avatar, niveau, rang, crédits), état du serveur en bas |
+| 1 | Lancer | Menu principal : 7 boutons, carte joueur (avatar, niveau, rang, pièces), état du serveur en bas |
 | 2 | JOUER → ENTRER SUR LE TERRAIN | Tu apparais en tenue : maillot couleur d'équipe, short, chaussettes blanches, chaussures noires, numéro 10 devant et nom + 10 au dos |
 | 3 | M → QUITTER LE MATCH | Retour au menu, tu n'es plus compté dans le match (« 0 joueur(s) sur le terrain ») |
 | 4 | PERSONNAGE | Aperçu 3D qui tourne ; onglet NUMÉRO +1 → l'aperçu change ; ENREGISTRER → « Tenue enregistrée » ; en jeu, le dos affiche le nouveau numéro |
-| 5 | PERSONNAGE → MAILLOT → « Rayures » | 🔒 400 crédits → message « disponible dans la BOUTIQUE » |
-| 6 | Se donner des crédits pour tester : `Progression.XP.MatchPlayed = 2000`, jouer un match | Crédits gagnés (carte joueur) |
+| 5 | PERSONNAGE → MAILLOT → « Rayures » | 🔒 400 pièces → message « disponible dans la BOUTIQUE » |
+| 6 | Se donner des pièces pour tester : `Progression.XP.MatchPlayed = 2000`, jouer un match | Pièces gagnées (carte joueur) |
 | 7 | BOUTIQUE → À LA UNE | 4 objets à -25 %, compte à rebours du renouvellement |
-| 8 | BOUTIQUE → acheter « Rayures » | « Acheté : Rayures (-400 crédits) », solde mis à jour, l'objet passe en POSSÉDÉ |
+| 8 | BOUTIQUE → acheter « Rayures » | « Acheté : Rayures (-400 pièces) », solde mis à jour, l'objet passe en POSSÉDÉ |
 | 9 | PERSONNAGE → MAILLOT → Rayures + COULEUR Blanc → ENREGISTRER | Maillot rayé en jeu, visible par tous |
 | 10 | ACCESSOIRES : en choisir 4 | Refusé au 4ᵉ (« 3 accessoires maximum ») |
 | 11 | INVENTAIRE | Toutes les catégories avec compteur (ex. Titres 1/12) ; cliquer un titre l'équipe |
@@ -318,7 +323,7 @@ Dans Studio, le menu **JOUER** affiche deux boutons verts de test : **STADE SUIV
 
 | # | Action | Résultat attendu |
 |---|---|---|
-| 1 | Lancer | Bannière / menu : nom du stade + météo (ex. « Stade nocturne (Pluie) ») |
+| 1 | Lancer | Bannière / menu : nom du stade + météo (ex. « Grand Stade Ultimate (Pluie) ») |
 | 2 | STADE SUIVANT jusqu'à « Stade classique » | Tribunes, coucher de soleil progressif pendant le match (ClockTime 15:30 → 18:36) |
 | 3 | « Stade professionnel » | Grandes tribunes (9 gradins), toit, projecteurs, 2 écrans géants avec score et chrono en direct |
 | 4 | « Terrain urbain » | Grillages, immeubles avec fenêtres allumées, mur « STREET FOOT », lampadaires qui s'allument en fin de match |
@@ -329,7 +334,7 @@ Dans Studio, le menu **JOUER** affiche deux boutons verts de test : **STADE SUIV
 | 9 | MÉTÉO SUIVANTE → Pluie / Orage / Neige / Brouillard | Pluie qui tombe ; éclairs pendant l'orage ; neige + pelouse blanchie ; brouillard épais |
 | 10 | Pluie : frapper, laisser rouler | Le ballon glisse plus loin ; sous la neige il s'arrête plus vite |
 | 11 | PARAMÈTRES → Qualité des effets BAS | Moins de public et de pluie (plus fluide sur mobile) |
-| 12 | En Match 5 contre 5, laisser finir un match | Nouveau stade et nouvelle météo pour le match suivant |
+| 12 | En Match 5 contre 5, laisser finir un match | Même stade (Grand Stade Ultimate), nouvelle météo pour le match suivant |
 
 ### Sons (16 fichiers originaux, dossier `Sons/`)
 Roblox n'accepte que des sons importés sur **ton** compte : c'est la seule étape que je ne peux pas faire à ta place.
@@ -351,6 +356,20 @@ Sans elle, le jeu marche mais reste muet.
 
 `Whistle` (sifflet de secours) peut rester vide.
 
+### Test de la version 13 (chauves, pièces, entraînements, stades)
+| # | Action | Résultat attendu |
+|---|---|---|
+| 1 | ▶ Play | Ton joueur, les joueurs ordinateur et les arbitres sont chauves, en tenue de base ; la monnaie s'appelle « pièces » |
+| 2 | PERSONNAGE → COIFFURE | « Chauve » choisi ; « Crâne rasé » et « Celle de mon avatar » gratuits ; les autres à la boutique |
+| 3 | JOUER → FACE AU BUT | L'Académie, un gardien dans le but d'en face, personne d'autre |
+| 4 | Touche T, puis + et − | De 0 à 4 défenseurs apparaissent et repartent ; Facile / Normal / Difficile change leur niveau |
+| 5 | Se faire prendre le ballon | Le défenseur ou le gardien te le renvoie ; X le ramène aussi devant toi |
+| 6 | JOUER → PARCOURS, touche T | Le Toit du Monde, slalom déjà posé ; 9 obstacles à poser devant toi, 4 parcours tout prêts, 40 obstacles maximum |
+| 7 | Ballon dans une porte, un anneau ou sur une cible | L'objet devient doré et le compteur monte |
+| 8 | Panneau ouvert | La souris est libre et on peut continuer à courir pour choisir où poser |
+| 9 | Lancer un match de carrière, une action décisive, un match de club | Le Chaudron, Le Volcan, Le Colisée : un stade différent à chaque fois (Le Palais d'Or pour la coupe) |
+| 10 | PARAMÈTRES → Qualité des effets | Si le jeu ralentit dans les grands stades : BAS réduit le public |
+
 ### Test de la version 12 (joueurs ordinateur, carrière, clubs, missions, vestiaire)
 | # | Action | Résultat attendu |
 |---|---|---|
@@ -362,7 +381,7 @@ Sans elle, le jeu marche mais reste muet.
 | 6 | MATCH ENTIER, puis touche V | Match à 5 contre 5, vue première ou troisième personne |
 | 7 | CLUB DE PROS → nom, sigle, maillot, CRÉER | Club créé (gratuit dans Studio) ; CHAMPIONNAT → JOUER lance un match contre l'ordinateur |
 | 8 | Fin du match de club | Points et dernier match à jour dans la fiche du club |
-| 9 | MISSIONS & PASS après un match | Progression des 3 missions, RÉCUPÉRER donne 50 crédits, le pass avance |
+| 9 | MISSIONS & PASS après un match | Progression des 3 missions, RÉCUPÉRER donne 50 pièces, le pass avance |
 | 10 | Après un but, touche X plusieurs fois | « Poings levés » est offert ; les autres célébrations se gagnent (niveaux, pass) |
 
 Entre vrais serveurs (invitations, clubs l'un contre l'autre), il faut le jeu publié et au moins 2 comptes : voir
@@ -407,11 +426,11 @@ Pour les fautes il faut au moins 2 joueurs : **Test → Clients and Servers → 
 |---|---|---|
 | 1 | Nouveau profil (ou `Data.StoreName` changé en test), JOUER → ENTRER SUR LE TERRAIN | Carte « TUTORIEL 1/5 · SE DÉPLACER » sous le score |
 | 2 | Bouger 2 s, sprinter ~1 s, frapper le ballon, tacler (F), ouvrir le menu (M) | Chaque étape se valide toute seule, barre de progression |
-| 3 | Fin du tutoriel | « TUTORIEL TERMINÉ ! +150 crédits », crédits visibles sur la carte joueur |
+| 3 | Fin du tutoriel | « TUTORIEL TERMINÉ ! +150 pièces », pièces visibles sur la carte joueur |
 | 4 | Relancer | Le tutoriel ne revient plus ; PASSER le termine sans récompense |
 | 5 | Sur mobile / manette (émulateur Studio) | Les textes parlent des boutons TIR / DRIBBLE / TACLE ou des touches R2 / Y / B |
 
-### Activer les achats en Robux (énergie, crédits, lots)
+### Activer les achats en Robux (énergie, pièces, lots)
 Seul le propriétaire du jeu peut créer des produits payants.
 1. Jeu enregistré sur Roblox → create.roblox.com → ton expérience → **Monétisation → Produits pour développeurs**.
 2. Créer les produits que tu veux vendre, **exactement au prix indiqué**, puis coller chaque identifiant (`productId`)
@@ -420,18 +439,18 @@ Seul le propriétaire du jeu peut créer des produits payants.
 
 | `EnergyPacks` | Prix | `CreditPacks` | Prix | `Bundles` (lots) | Prix |
 |---|---|---|---|---|---|
-| 1 énergie | 15 R$ | 500 crédits | 49 R$ | Tous les dribbles (6) | 349 R$ |
-| 5 énergies | 65 R$ | 1 200 crédits | 109 R$ | Toutes les coiffures (10) | 499 R$ |
-| 10 énergies | 120 R$ | 3 000 crédits | 249 R$ | Tous les looks (8) | 899 R$ |
-| 25 énergies | 275 R$ | 6 000 crédits | 449 R$ | 4 tenues | 449 R$ |
-| 50 énergies | 525 R$ | 15 000 crédits | 1 000 R$ | 4 tenues rares | 699 R$ |
+| 1 énergie | 15 R$ | 500 pièces | 49 R$ | Tous les dribbles (6) | 349 R$ |
+| 5 énergies | 65 R$ | 1 200 pièces | 109 R$ | Toutes les coiffures (10) | 499 R$ |
+| 10 énergies | 120 R$ | 3 000 pièces | 249 R$ | Tous les looks (8) | 899 R$ |
+| 25 énergies | 275 R$ | 6 000 pièces | 449 R$ | 4 tenues | 449 R$ |
+| 50 énergies | 525 R$ | 15 000 pièces | 1 000 R$ | 4 tenues rares | 699 R$ |
 | 100 énergies | 1 000 R$ | | | Les 8 tenues | 1 000 R$ |
 
 Nouveaux produits de la version 12 (prix validés) :
 
 | `Config.Shop` | Prix | Ce qu'il donne |
 |---|---|---|
-| `SeasonPass` | 399 R$ | La ligne payante du pass pour la saison en cours (8 semaines) : apparence et crédits |
+| `SeasonPass` | 399 R$ | La ligne payante du pass pour la saison en cours (8 semaines) : apparence et pièces |
 | `ClubLicence` | 199 R$ | Une licence pour fonder un club de pros ; gardée si le nom choisi est refusé |
 
 3. Les objets à l'unité (tenues, looks, coiffures, dribbles) ont leurs prix dans `Config.Shop.ItemProducts`.

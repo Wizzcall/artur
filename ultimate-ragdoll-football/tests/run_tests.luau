@@ -102,6 +102,7 @@ for _, name in
 		"NationData",
 		"SkillDefinitions",
 		"HairDefinitions",
+		"TrainingDefinitions",
 		"ModeDefinitions",
 		"StadiumDefinitions",
 		"FoulDefinitions",
@@ -248,6 +249,8 @@ end)
 test("ModeDefinitions", function()
 	Modes = load("ModeDefinitions")
 end)
+local Training = load("TrainingDefinitions")
+local Hair = load("HairDefinitions")
 test("StadiumDefinitions", function()
 	Stadiums = load("StadiumDefinitions")
 end)
@@ -402,17 +405,17 @@ test("tous les objets des paliers existent dans le catalogue", function()
 		end
 	end
 end)
-test("niveau 1 → 100 : 7 950 crédits et tous les objets, une seule fois", function()
+test("niveau 1 → 100 : 7 950 pièces et tous les objets, une seule fois", function()
 	local data = freshProfile()
 	data.Level = 100
 	local granted = Progression.grantLevelRewards(data)
-	eq(data.Credits, 7950, "crédits")
+	eq(data.Credits, 7950, "pièces")
 	eq(data.RewardedLevel, 100, "RewardedLevel")
 	expect(#granted >= 25, "objets donnés : " .. #granted)
 	-- Idempotent : rien de plus au 2e appel
 	local again = Progression.grantLevelRewards(data)
 	eq(#again, 0, "2e appel")
-	eq(data.Credits, 7950, "crédits après 2e appel")
+	eq(data.Credits, 7950, "pièces après 2e appel")
 end)
 test("célébrations débloquées aux bons niveaux", function()
 	local data = freshProfile()
@@ -434,7 +437,7 @@ test("premier rattachement : aucune archive", function()
 	eq(data.Ranked.Season, 1, "saison")
 	eq(#data.SeasonHistory, 0, "historique")
 end)
-test("nouvelle saison : archive, réinitialisation douce, titre + crédits", function()
+test("nouvelle saison : archive, réinitialisation douce, titre + pièces", function()
 	fakeTime = Progression.SeasonEpoch + 3600
 	local data = freshProfile()
 	data.Ranked = { MMR = 1400, Peak = 1460, Matches = 25, Wins = 15, Losses = 8, Draws = 2, Season = 1 }
@@ -446,7 +449,7 @@ test("nouvelle saison : archive, réinitialisation douce, titre + crédits", fun
 	eq(data.Ranked.Matches, 0, "placement à refaire")
 	eq(data.Ranked.Season, 2, "saison")
 	eq(#data.SeasonHistory, 1, "archive")
-	eq(data.Credits, Progression.SeasonCredits.Platine, "crédits")
+	eq(data.Credits, Progression.SeasonCredits.Platine, "pièces")
 	expect(Progression.owns(data, "Titles", "S1_Platine"), "titre saisonnier")
 	eq(RankingManager.ensureSeason(data), nil, "idempotent")
 end)
@@ -456,7 +459,7 @@ test("joueur non placé : archive sans récompense", function()
 	data.Ranked = { MMR = 1100, Peak = 1100, Matches = 4, Season = 1 }
 	eq(RankingManager.ensureSeason(data), nil, "pas de récompense")
 	eq(#data.SeasonHistory, 1, "archive quand même")
-	eq(data.Credits, 0, "crédits")
+	eq(data.Credits, 0, "pièces")
 	fakeTime = nil
 end)
 
@@ -569,6 +572,44 @@ test("chaque mode a des stades existants, une taille de terrain valide et un min
 		end
 		expect(mode.minPlayers >= 1, id .. " : minPlayers")
 	end
+end)
+test("un stade différent pour chaque mode du jeu, plus grand que les stades simples", function()
+	local seen = {}
+	for _, id in { "QuickMatch", "Training", "TrainingCourse", "CareerMatch", "CareerMoments", "ClubLeague", "ClubCup" } do
+		local mode = Modes.get(id)
+		eq(#mode.stadiums, 1, id)
+		local stadium = Stadiums.get(mode.stadiums[1])
+		eq(stadium.style, "Architect", id .. " : style")
+		expect(not seen[mode.stadiums[1]], id .. " : stade déjà pris")
+		seen[mode.stadiums[1]] = true
+	end
+end)
+test("entraînement : parcours valides et passages détectés", function()
+	for id, preset in Training.Presets do
+		expect(#preset.list <= Training.MaxObstacles, id .. " : trop d'obstacles")
+		for _, item in preset.list do
+			expect(Training.Obstacles[item[1]], id .. " : obstacle " .. item[1])
+			expect(item[2] > 0 and item[2] < 180, id .. " : hors du terrain")
+			expect(math.abs(item[3]) < 60, id .. " : hors du terrain")
+		end
+	end
+	local gate, target = Training.Obstacles.Gate.goal, Training.Obstacles.Target.goal
+	local function p(x, y, z)
+		return { X = x, Y = y, Z = z }
+	end
+	expect(Training.crosses(gate, p(0, 1, -4), p(1, 1, 3), 1), "traverse la porte")
+	expect(Training.crosses(gate, p(0, 1, 3), p(1, 1, -4), 1), "dans l'autre sens")
+	expect(not Training.crosses(gate, p(6, 1, -4), p(6, 1, 3), 1), "à côté")
+	expect(not Training.crosses(gate, p(0, 9, -4), p(0, 9, 3), 1), "au-dessus")
+	expect(not Training.crosses(gate, p(0, 1, -4), p(0, 1, -2), 1), "devant")
+	expect(Training.crosses(target, p(0, 4, -4), p(0, 4, -1.2), 1), "touche la cible")
+	expect(not Training.crosses(target, p(0, 0.5, -30), p(0, 0.5, -20), 1), "loin de la cible")
+end)
+test("tout le monde commence chauve en tenue de base, les coiffures restent en boutique", function()
+	eq(Custom.DefaultAppearance.Hairstyle, "Chauve", "coiffure")
+	eq(Custom.DefaultAppearance.Outfit, "Nation", "tenue")
+	eq(#Hair.build("Chauve"), 0, "aucun cheveu")
+	eq(Hair.Hairstyles.Chauve.price, 0, "gratuit")
 end)
 test("menu : 5 contre 5 (10 joueurs maximum) et entraînement", function()
 	eq(Modes.Menu[1], "QuickMatch", "premier mode")
@@ -744,7 +785,6 @@ test("produits Robux : chaque clé désigne un objet payant existant", function(
 end)
 
 group("Coiffures et looks (HairDefinitions)")
-local Hair = load("HairDefinitions")
 test("chaque coiffure et barbe payante a des pièces valides, en nombre raisonnable", function()
 	for _, catalog in { Hair.Hairstyles, Hair.Beards } do
 		for id, item in catalog do
@@ -1095,7 +1135,7 @@ local function emptyMatch(result, extra)
 	end
 	return { result = result, rating = 7.5, counters = counters, career = false, weight = 1 }
 end
-test("missions : trois par jour, stables, de groupes différents, 150 crédits en tout", function()
+test("missions : trois par jour, stables, de groupes différents, 150 pièces en tout", function()
 	eq(Season.MissionCredits * Season.MissionsPerDay, 150, "total")
 	for user = 1, 60 do
 		local list, groups = Season.dailyMissions(20000 + user % 7, user * 7717), {}

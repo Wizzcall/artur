@@ -37,6 +37,7 @@ local MODE_COLORS = {
 	ProLeague = Color3.fromRGB(190, 120, 255),
 	Penalty = Color3.fromRGB(255, 120, 80),
 	Training = Color3.fromRGB(80, 210, 130),
+	TrainingCourse = Color3.fromRGB(255, 120, 190),
 	FreePlay = Color3.fromRGB(80, 210, 200),
 }
 
@@ -100,7 +101,7 @@ local function formatLabel(mode)
 	if mode.ruleset == "Penalty" then
 		return string.format("1 contre 1 · %d tirs", mode.rounds or 5)
 	elseif mode.ruleset == "Free" then
-		return mode.id == "Training" and "Solo · sans chrono"
+		return mode.training and "Solo · sans chrono"
 			or string.format("Jusqu'à %d · sans chrono", mode.maxPlayers or 16)
 	elseif mode.queue == "Public" then
 		return string.format("Jusqu'à %d contre %d · %d min", mode.teamSize, mode.teamSize, mode.duration // 60)

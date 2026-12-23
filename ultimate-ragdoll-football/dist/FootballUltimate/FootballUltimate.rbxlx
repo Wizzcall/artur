@@ -428,12 +428,13 @@ end
 -- Coiffure et barbe du catalogue : ellipsoïdes soudés à la tête
 local function buildHair(character, folder, appearance)
 	local head = part(character, "Head")
-	local custom = (appearance.Hairstyle or "Avatar") ~= "Avatar"
+	-- Cheveux, chapeaux, ailes... de l'avatar : visibles seulement avec « Celle de mon avatar »
+	local custom = (appearance.Hairstyle or "Chauve") ~= "Avatar"
 	for _, child in character:GetChildren() do
-		if child:IsA("Accessory") and child.AccessoryType == Enum.AccessoryType.Hair then
+		if child:IsA("Accessory") then
 			local handle = child:FindFirstChild("Handle")
 			if handle then
-				handle.Transparency = custom and 1 or 0 -- les cheveux de l'avatar laissent la place
+				handle.Transparency = custom and 1 or 0
 			end
 		end
 	end
@@ -443,7 +444,7 @@ local function buildHair(character, folder, appearance)
 	local tint = CustomizationDefinitions.getItem("HairTints", appearance.HairTint)
 	local color = tint and tint.color or NationData.toColor3(HairDefinitions.NaturalColor)
 	local scale = head.Size.Y / HairDefinitions.HeadSize
-	for _, id in { appearance.Hairstyle or "Avatar", appearance.Beard or "None" } do
+	for _, id in { appearance.Hairstyle or "Chauve", appearance.Beard or "None" } do
 		for _, p in HairDefinitions.build(id) do
 			local cframe = head.CFrame
 				* CFrame.new(p[1] * scale, p[2] * scale, p[3] * scale)
@@ -1979,7 +1980,7 @@ Config.Progression = {
 
 -- Boutique
 Config.Shop = {
-	-- Packs de crédits en Robux (Developer Products). Laisser productId = 0 tant que le produit n'est pas créé
+	-- Packs de pièces en Robux (Developer Products). Laisser productId = 0 tant que le produit n'est pas créé
 	-- (Création → ton expérience → Monétisation → Developer Products), puis coller son identifiant.
 	-- robux = prix affiché : il doit être identique au prix du produit créé sur Roblox. Plus le pack est gros,
 	-- moins l'unité coûte cher ; maximum 1 000 Robux partout.
@@ -2002,7 +2003,7 @@ Config.Shop = {
 	-- Prix validés : pass de la saison (8 semaines) et licence pour fonder un club de pros
 	SeasonPass = { productId = 0, robux = 399, name = "Pass de saison" },
 	ClubLicence = { productId = 0, robux = 199, name = "Licence de club" },
-	-- Lots d'objets : moins chers que les objets achetés un par un. Un objet déjà possédé est rendu en crédits.
+	-- Lots d'objets : moins chers que les objets achetés un par un. Un objet déjà possédé est rendu en pièces.
 	Bundles = {
 		{
 			productId = 0,
@@ -2059,7 +2060,7 @@ Config.Shop = {
 		},
 	},
 	-- Objets achetables directement en Robux (Developer Products). robux = prix conseillé à la création.
-	-- Clé : "Catégorie/objet". Chaque objet reste aussi achetable en crédits.
+	-- Clé : "Catégorie/objet". Chaque objet reste aussi achetable en pièces.
 	ItemProducts = {
 		["Outfits/PHX"] = { productId = 0, robux = 249 },
 		["Outfits/LUM"] = { productId = 0, robux = 249 },
@@ -2171,7 +2172,7 @@ return Config
 	Catalogue de personnalisation (étape 6), partagé serveur / client :
 	  Maillot (motif + couleur secondaire), Short, Chaussettes, Chaussures, Cheveux (teinte),
 	  Accessoires (3 max), Numéro (1-99), Nom au dos, Animations (emotes).
-	price = 0 → possédé par défaut. Les autres s'achètent en crédits dans la BOUTIQUE.
+	price = 0 → possédé par défaut. Les autres s'achètent en pièces dans la BOUTIQUE.
 
 	Nations et Tenues viennent de NationData :
 	  Nation = le pays défendu (gratuit) ; en match, chaque camp porte la nation la plus demandée.
@@ -2353,7 +2354,7 @@ CustomizationDefinitions.DefaultAppearance = {
 	Socks = "Kit",
 	Shoes = "Black",
 	HairTint = "None",
-	Hairstyle = "Avatar",
+	Hairstyle = "Chauve",
 	Beard = "None",
 	Accessories = {},
 	Dribbles = SkillDefinitions.DefaultDribbles,
@@ -3149,8 +3150,9 @@ local BUILD = {
 }
 
 HairDefinitions.Hairstyles = {
-	Avatar = { name = "Celle de mon avatar", price = 0, order = 1 },
+	Chauve = { name = "Chauve", price = 0, order = 1 },
 	Rase = { name = "Crâne rasé", price = 0, order = 2 },
+	Avatar = { name = "Celle de mon avatar", price = 0, order = 3 },
 	Brosse = { name = "Brosse", price = 400 },
 	Meche = { name = "Mèche", price = 500 },
 	Pics = { name = "Pics", price = 500 },
@@ -3994,7 +3996,7 @@ ModeDefinitions.Modes = {
 		bots = true, -- places vides tenues par l'ordinateur
 		duration = 300,
 		field = "Large",
-		stadiums = { "Classic", "Pro", "Urban", "Night", "International" },
+		stadiums = { "Nova" },
 		fouls = "Auto",
 		offside = true, -- sifflé seulement si l'équipe adverse a au moins 3 joueurs
 		countsStats = true,
@@ -4127,7 +4129,7 @@ ModeDefinitions.Modes = {
 		bots = true,
 		duration = 240,
 		field = "Large",
-		stadiums = { "Classic", "Pro", "Urban", "Night", "International" },
+		stadiums = { "Cauldron" },
 		fouls = "Auto",
 		offside = true,
 		countsStats = false, -- la carrière a ses propres statistiques
@@ -4146,7 +4148,7 @@ ModeDefinitions.Modes = {
 		bots = true,
 		duration = 0,
 		field = "Large",
-		stadiums = { "Classic", "Pro", "Urban", "Night", "International" },
+		stadiums = { "Volcano" },
 		fouls = "Auto",
 		offside = false,
 		countsStats = false,
@@ -4164,7 +4166,7 @@ ModeDefinitions.Modes = {
 		bots = true,
 		duration = 300,
 		field = "Large",
-		stadiums = { "Pro", "Night", "International" },
+		stadiums = { "Coliseum" },
 		fouls = "Auto",
 		offside = true,
 		countsStats = true,
@@ -4184,7 +4186,7 @@ ModeDefinitions.Modes = {
 		goldenGoal = 60,
 		shootoutTiebreak = true,
 		field = "Large",
-		stadiums = { "Pro", "Night", "International" },
+		stadiums = { "Crown" },
 		fouls = "Auto",
 		offside = true,
 		countsStats = true,
@@ -4192,15 +4194,35 @@ ModeDefinitions.Modes = {
 	},
 	Training = {
 		solo = true,
-		name = "Entraînement",
-		short = "TRAINING",
-		description = "Seul sur le terrain. Touche ACTION pour récupérer le ballon. Aucune statistique.",
+		name = "Entraînement face au but",
+		short = "FACE AU BUT",
+		description = "Un gardien dans le but. Ajoute de 0 à 4 défenseurs et choisis leur niveau, quand tu veux.",
 		ruleset = "Free",
 		queue = "Solo",
-		teamSize = 1,
+		training = "Goal", -- TrainingDefinitions
+		teamSize = 5,
 		minPlayers = 1,
+		bots = true, -- nombre choisi par le joueur (TrainingManager)
 		field = "Large",
-		stadiums = { "Classic" },
+		stadiums = { "Academy" },
+		fouls = "Off",
+		offside = false,
+		countsStats = false,
+		xpMultiplier = 0,
+	},
+	TrainingCourse = {
+		solo = true,
+		name = "Entraînement parcours",
+		short = "PARCOURS",
+		description = "Pose plots, mannequins, murs, haies, portes, tremplins et cibles, ou charge un parcours tout prêt.",
+		ruleset = "Free",
+		queue = "Solo",
+		training = "Course", -- TrainingDefinitions
+		teamSize = 5,
+		minPlayers = 1,
+		bots = true, -- nombre choisi par le joueur (TrainingManager)
+		field = "Large",
+		stadiums = { "Skyline" },
 		fouls = "Off",
 		offside = false,
 		countsStats = false,
@@ -4241,7 +4263,7 @@ ModeDefinitions.Modes = {
 }
 
 -- Modes proposés au joueur (le serveur refuse les autres)
-ModeDefinitions.Menu = { "QuickMatch", "Training" }
+ModeDefinitions.Menu = { "QuickMatch", "Training", "TrainingCourse" }
 
 -- Tous les formats connus du serveur : ceux hors menu servent de base aux compétitions entre clubs
 ModeDefinitions.Order = {
@@ -4255,6 +4277,7 @@ ModeDefinitions.Order = {
 	"Penalty",
 	"Referee",
 	"Training",
+	"TrainingCourse",
 	"FreePlay",
 	"CareerMatch",
 	"CareerMoments",
@@ -5211,7 +5234,7 @@ NationData.Nations = {
 }
 
 local GOLD = { 236, 190, 82 }
-NationData.LegendPrice = 1500 -- crédits
+NationData.LegendPrice = 1500 -- pièces
 for _, nation in NationData.Nations do
 	nation.legend = {
 		shirt = nation.legendColor,
@@ -5890,7 +5913,7 @@ return Poses
 	  - les RANGS compétitifs (calculés à partir de la cote Elo)
 	  - les SAISONS (automatiques, 8 semaines, numérotées à partir de la saison 1)
 	  - le CATALOGUE des cosmétiques (titres, traînées de ballon, plaques de nom, célébrations)
-	  - les RÉCOMPENSES des 100 niveaux (crédits + objets cosmétiques)
+	  - les RÉCOMPENSES des 100 niveaux (pièces + objets cosmétiques)
 	Aucune récompense ne donne d'avantage en jeu : l'équilibre compétitif est préservé.
 	Les fonctions "add/owns" modifient / lisent un profil : seul le serveur les utilise pour écrire.
 ]]
@@ -5930,7 +5953,7 @@ ProgressionDefinitions.Unranked = {
 	color = Color3.fromRGB(150, 156, 172),
 }
 
--- Crédits de fin de saison selon le groupe atteint (pic de la saison)
+-- Pièces de fin de saison selon le groupe atteint (pic de la saison)
 ProgressionDefinitions.SeasonCredits = {
 	Bronze = 150,
 	Argent = 250,
@@ -6208,7 +6231,7 @@ local NAMES = {
 	"QueueJoin", -- client → serveur : (modeId: string)
 	"QueueLeave", -- client → serveur : ()
 	"QueueStatus", -- serveur → client : (status: table)
-	"TrainingAction", -- client → serveur : (action: "BallToMe")
+	"TrainingAction", -- client → serveur : ("BallToMe") ou (réglage, valeur) — TrainingManager
 	"LeaderboardRequest", -- client → serveur : (board: "MMR" | "Level" | "Goals", scope: "Global" | "Friends" | "Server")
 	"LeaderboardData", -- serveur → client : (result: table)
 	"EquipItem", -- client → serveur : (category: string, itemId: string)
@@ -6271,10 +6294,10 @@ return Remotes
 	SeasonDefinitions (ModuleScript) — ReplicatedStorage/Modules/SeasonDefinitions
 	Missions du jour et PASS DE SAISON (calculs purs, testés). Seul le serveur (SeasonManager) écrit.
 
-	Missions : 3 par jour (minuit UTC), différentes pour chaque joueur, 50 crédits chacune = 150 par jour.
+	Missions : 3 par jour (minuit UTC), différentes pour chaque joueur, 50 pièces chacune = 150 par jour.
 	Pass     : 30 paliers, une saison de 8 semaines (ProgressionDefinitions.getSeason).
 	           Ligne gratuite pour tous, ligne payante avec le pass de la saison.
-	           Uniquement des crédits et des objets d'apparence : aucun avantage en match, donc jamais d'énergie.
+	           Uniquement des pièces et des objets d'apparence : aucun avantage en match, donc jamais d'énergie.
 	Rien n'est perdu : ce qui n'a pas été récupéré est donné automatiquement au changement de jour ou de saison.
 ]]
 
@@ -6351,7 +6374,7 @@ function SeasonDefinitions.describe(reward)
 	if not reward then
 		return "—"
 	elseif reward.credits then
-		return string.format("%d crédits", reward.credits)
+		return string.format("%d pièces", reward.credits)
 	end
 	return ProgressionDefinitions.describe(reward.category, reward.item) or reward.item
 end
@@ -6370,7 +6393,7 @@ local function give(data, reward)
 	if ProgressionDefinitions.addItem(data, reward.category, reward.item) then
 		return true
 	end
-	data.Credits = (data.Credits or 0) + 100 -- déjà possédé (saison précédente) : converti en crédits
+	data.Credits = (data.Credits or 0) + 100 -- déjà possédé (saison précédente) : converti en pièces
 	return true
 end
 
@@ -6471,7 +6494,7 @@ return SeasonDefinitions
 
 	DRIBBLES : une seule touche + la direction de déplacement → 4 emplacements.
 	  Front = en avançant · Side = sur le côté · Back = en reculant · Still = sans bouger
-	  Un geste de base gratuit par emplacement ; les autres s'achètent (crédits ou Robux).
+	  Un geste de base gratuit par emplacement ; les autres s'achètent (pièces ou Robux).
 	  Équité : même coût, même récupération et même durée d'esquive pour TOUS les gestes, gratuits ou payants.
 	GESTE SPÉCIAL : une touche, déterminé par les attributs les plus forts du joueur.
 ]]
@@ -6700,10 +6723,11 @@ return SkillDefinitions
           <string name="Name">StadiumDefinitions</string>
           <string name="Source"><![CDATA[--[[
 	StadiumDefinitions (ModuleScript) — ReplicatedStorage/Modules/StadiumDefinitions
-	Les 5 stades et les 6 conditions météo (serveur + client).
+	Un grand stade par mode de jeu (style "Architect", StadiumArchitect), 5 stades simples et les 6 conditions météo (serveur + client).
 
 	Stade :
 	  style       "Bowl" (tribunes en gradins) | "Urban" (terrain de quartier : grillages, immeubles, lampadaires)
+	  extent      largeur du sol autour de la pelouse
 	  tiers       nombre de gradins ; roof = toit au-dessus des tribunes
 	  floodlights projecteurs ; scoreboard = écrans géants derrière les buts
 	  crowd       densité du public (0-1), multipliée par le réglage "Qualité des effets" du joueur
@@ -6718,6 +6742,111 @@ local StadiumDefinitions = {}
 local rgb = Color3.fromRGB
 
 StadiumDefinitions.Stadiums = {
+	Nova = {
+		name = "Grand Stade Ultimate",
+		style = "Architect",
+		architect = "Nova",
+		extent = 300,
+		tiers = 0,
+		roof = false,
+		floodlights = true,
+		scoreboard = false, -- écrans construits par StadiumArchitect
+		crowd = 1,
+		clock = 20.4,
+		grass = { rgb(58, 152, 60), rgb(46, 130, 50) },
+		surround = { color = rgb(44, 50, 66), material = Enum.Material.Concrete },
+		weather = { Clear = 6, Rain = 2, Snow = 1 },
+	},
+	Cauldron = {
+		name = "Le Chaudron",
+		style = "Architect",
+		architect = "Cauldron",
+		extent = 300,
+		tiers = 0,
+		roof = false,
+		floodlights = true,
+		scoreboard = false, -- écrans construits par StadiumArchitect
+		crowd = 1,
+		dynamic = { start = 15.8, finish = 18.8 },
+		grass = { rgb(66, 144, 54), rgb(56, 126, 46) },
+		surround = { color = rgb(92, 90, 88), material = Enum.Material.Concrete },
+		weather = { Clear = 5, Cloudy = 3, Rain = 3, Fog = 1 },
+	},
+	Volcano = {
+		name = "Le Volcan",
+		style = "Architect",
+		architect = "Volcano",
+		extent = 360,
+		tiers = 0,
+		roof = false,
+		floodlights = true,
+		scoreboard = false, -- écrans construits par StadiumArchitect
+		crowd = 1,
+		clock = 21.8,
+		grass = { rgb(54, 132, 52), rgb(44, 112, 44) },
+		surround = { color = rgb(46, 40, 42), material = Enum.Material.Basalt },
+		weather = { Clear = 6, Storm = 2, Rain = 1 },
+	},
+	Coliseum = {
+		name = "Le Colisée",
+		style = "Architect",
+		architect = "Coliseum",
+		extent = 340,
+		tiers = 0,
+		roof = false,
+		floodlights = true,
+		scoreboard = false, -- écrans construits par StadiumArchitect
+		crowd = 0.95,
+		dynamic = { start = 16.2, finish = 18.2 },
+		grass = { rgb(80, 150, 60), rgb(68, 132, 52) },
+		surround = { color = rgb(204, 182, 138), material = Enum.Material.Sand },
+		weather = { Clear = 7, Cloudy = 2 },
+	},
+	Crown = {
+		name = "Le Palais d'Or",
+		style = "Architect",
+		architect = "Crown",
+		extent = 340,
+		tiers = 0,
+		roof = false,
+		floodlights = true,
+		scoreboard = false, -- écrans construits par StadiumArchitect
+		crowd = 1,
+		clock = 22.2,
+		grass = { rgb(56, 146, 58), rgb(44, 122, 48) },
+		surround = { color = rgb(28, 24, 34), material = Enum.Material.Marble },
+		weather = { Clear = 6, Snow = 1, Rain = 1 },
+	},
+	Academy = {
+		name = "L'Académie",
+		style = "Architect",
+		architect = "Academy",
+		extent = 1100,
+		tiers = 0,
+		roof = false,
+		floodlights = true,
+		scoreboard = false, -- écrans construits par StadiumArchitect
+		crowd = 0.35,
+		clock = 11,
+		grass = { rgb(76, 164, 66), rgb(64, 146, 56) },
+		surround = { color = rgb(92, 150, 76), material = Enum.Material.Grass },
+		weather = { Clear = 7, Cloudy = 2 },
+	},
+	Skyline = {
+		name = "Le Toit du Monde",
+		style = "Architect",
+		architect = "Skyline",
+		extent = 52,
+		tiers = 0,
+		roof = false,
+		floodlights = true,
+		scoreboard = false, -- écrans construits par StadiumArchitect
+		crowd = 0.8,
+		clock = 18.9,
+		grass = { rgb(40, 136, 108), rgb(34, 120, 96) },
+		surround = { color = rgb(58, 62, 78), material = Enum.Material.Concrete },
+		weather = { Clear = 1 },
+	},
 	Classic = {
 		name = "Stade classique",
 		style = "Bowl",
@@ -6791,7 +6920,20 @@ StadiumDefinitions.Stadiums = {
 	},
 }
 
-StadiumDefinitions.Order = { "Classic", "Pro", "Urban", "Night", "International" }
+StadiumDefinitions.Order = {
+	"Nova",
+	"Cauldron",
+	"Volcano",
+	"Coliseum",
+	"Crown",
+	"Academy",
+	"Skyline",
+	"Classic",
+	"Pro",
+	"Urban",
+	"Night",
+	"International",
+}
 
 StadiumDefinitions.Weathers = {
 	Clear = { name = "Dégagé", drag = 1 },
@@ -7111,6 +7253,130 @@ return TeamIdentity
       </Item>
       <Item class="ModuleScript" referent="26">
         <Properties>
+          <string name="Name">TrainingDefinitions</string>
+          <string name="Source"><![CDATA[--[[
+	TrainingDefinitions (ModuleScript) — ReplicatedStorage/Modules/TrainingDefinitions
+	Les deux entraînements (champ "training" de ModeDefinitions) :
+	  "Goal"   face au but : un gardien, 0 à MaxDefenders défenseurs, niveau au choix
+	  "Course" parcours : obstacles posés un par un devant soi, ou parcours tout prêts, gardien facultatif
+	Le serveur (TrainingManager) construit tout ; le client n'envoie que des identifiants de cette liste.
+
+	Repère des parcours : x = distance au but attaqué (studs), z = écart au centre, r = rotation (degrés).
+]]
+
+local TrainingDefinitions = {}
+
+TrainingDefinitions.MaxDefenders = 4
+TrainingDefinitions.MaxObstacles = 40
+TrainingDefinitions.PlaceDistance = 9 -- devant le joueur
+TrainingDefinitions.MinGap = 2.5 -- entre deux obstacles
+
+TrainingDefinitions.Levels = {
+	{ name = "Facile", skill = 0.2 },
+	{ name = "Normal", skill = 0.5 },
+	{ name = "Difficile", skill = 0.85 },
+}
+
+-- goal = l'obstacle compte un point quand le ballon passe dedans (Gate, Ring) ou le touche (Target)
+TrainingDefinitions.Obstacles = {
+	Cone = { name = "Plot", order = 1 },
+	Pole = { name = "Piquet", order = 2 },
+	Dummy = { name = "Mannequin", order = 3 },
+	Wall = { name = "Mur de 4", order = 4 },
+	Hurdle = { name = "Haie", order = 5 },
+	Ramp = { name = "Tremplin", order = 6 },
+	Gate = { name = "Porte", order = 7, goal = { width = 7, height = 4 } },
+	Ring = { name = "Anneau", order = 8, goal = { width = 7, height = 7, y = 8 } },
+	Target = { name = "Cible", order = 9, goal = { width = 6, height = 6, y = 4, solid = true } },
+}
+
+local function order(catalog)
+	local ids = {}
+	for id in catalog do
+		table.insert(ids, id)
+	end
+	table.sort(ids, function(a, b)
+		return catalog[a].order < catalog[b].order
+	end)
+	return ids
+end
+
+local slalom = {}
+for index = 0, 8 do
+	table.insert(slalom, { "Pole", 92 - index * 7, index % 2 == 0 and 1.5 or -1.5 })
+end
+table.insert(slalom, { "Gate", 28, 0 })
+
+local passing = {}
+for index = 0, 5 do
+	table.insert(passing, { "Gate", 95 - index * 13, index % 2 == 0 and -20 or 20, index % 2 == 0 and 30 or -30 })
+	table.insert(passing, { "Dummy", 88 - index * 13, 0 })
+end
+
+TrainingDefinitions.Presets = {
+	Slalom = { name = "Slalom", order = 1, list = slalom },
+	FreeKick = {
+		name = "Coup franc",
+		order = 2,
+		list = {
+			{ "Wall", 30, 0 },
+			{ "Cone", 50, 0 },
+			{ "Target", 1.2, -9 },
+			{ "Target", 1.2, 9 },
+		},
+	},
+	Passing = { name = "Passes", order = 3, list = passing },
+	Full = {
+		name = "Grand parcours",
+		order = 4,
+		list = {
+			{ "Cone", 100, -6 },
+			{ "Cone", 93, 6 },
+			{ "Cone", 86, -6 },
+			{ "Cone", 79, 6 },
+			{ "Hurdle", 72, 0 },
+			{ "Gate", 65, 0 },
+			{ "Dummy", 57, -5 },
+			{ "Dummy", 57, 5 },
+			{ "Dummy", 51, 0 },
+			{ "Ramp", 42, -12 },
+			{ "Ring", 30, -12 },
+			{ "Wall", 26, 8 },
+			{ "Target", 1.2, 9 },
+		},
+	},
+}
+
+TrainingDefinitions.ObstacleOrder = order(TrainingDefinitions.Obstacles)
+TrainingDefinitions.PresetOrder = order(TrainingDefinitions.Presets)
+
+--[[
+	Le ballon est-il passé dans l'objectif entre deux positions ? a et b : positions dans le repère de l'obstacle
+	(x = largeur, y = hauteur depuis le sol, z = profondeur), radius = rayon du ballon.
+	Un objectif plein (cible) arrête le ballon : le contact suffit.
+]]
+function TrainingDefinitions.crosses(goal, a, b, radius)
+	local reach = goal.solid and radius + 0.7 or 0
+	if goal.solid then
+		if math.abs(b.Z) > reach and (a.Z > 0) == (b.Z > 0) then
+			return false
+		end
+	elseif (a.Z > 0) == (b.Z > 0) then
+		return false
+	end
+	local span = b.Z - a.Z
+	local t = math.abs(span) > 0.001 and math.clamp(-a.Z / span, 0, 1) or 1
+	local x, y = a.X + (b.X - a.X) * t, a.Y + (b.Y - a.Y) * t
+	local bottom = (goal.y or goal.height / 2) - goal.height / 2
+	return math.abs(x) <= goal.width / 2 and y >= bottom - 0.5 and y <= bottom + goal.height
+end
+
+return TrainingDefinitions
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="27">
+        <Properties>
           <string name="Name">UIKit</string>
           <string name="Source"><![CDATA[--[[
 	UIKit (ModuleScript) — ReplicatedStorage/Modules/UIKit
@@ -7367,11 +7633,11 @@ return UIKit
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="27">
+  <Item class="ServerScriptService" referent="28">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="ModuleScript" referent="28">
+    <Item class="ModuleScript" referent="29">
       <Properties>
         <string name="Name">ActionManager</string>
         <string name="Source"><![CDATA[--[[
@@ -7935,12 +8201,18 @@ function ActionManager.init(dependencies)
 	deps.Remotes.BodyAction.OnServerEvent:Connect(onBodyAction)
 
 	-- Entraînement / Free Play : touche ACTION = le ballon revient devant soi
-	deps.Remotes.TrainingAction.OnServerEvent:Connect(function(player, action)
-		if not deps.Security.allow(player, "TrainingAction", 2, 3) then
+	-- Les autres demandes règlent l'entraînement (défenseurs, obstacles) : TrainingManager
+	deps.Remotes.TrainingAction.OnServerEvent:Connect(function(player, action, value)
+		if action ~= "BallToMe" then
+			if
+				deps.Security.allow(player, "TrainingSetup", 6, 10)
+				and not deps.TrainingManager.request(player, action, value)
+			then
+				deps.Security.flag(player, "TrainingAction: demande invalide")
+			end
 			return
 		end
-		if action ~= "BallToMe" then
-			deps.Security.flag(player, "TrainingAction: action invalide")
+		if not deps.Security.allow(player, "TrainingAction", 2, 3) then
 			return
 		end
 		local cooldown = BALL_TO_ME_COOLDOWN[matchState:GetAttribute("State")]
@@ -7969,7 +8241,7 @@ return ActionManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="29">
+    <Item class="ModuleScript" referent="30">
       <Properties>
         <string name="Name">AppearanceManager</string>
         <string name="Source"><![CDATA[--[[
@@ -8152,7 +8424,7 @@ return AppearanceManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="30">
+    <Item class="ModuleScript" referent="31">
       <Properties>
         <string name="Name">BallManager</string>
         <string name="Source"><![CDATA[--[[
@@ -8885,7 +9157,7 @@ return BallManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="31">
+    <Item class="ModuleScript" referent="32">
       <Properties>
         <string name="Name">BodyFactory</string>
         <string name="Source"><![CDATA[--[[
@@ -8995,7 +9267,7 @@ return BodyFactory
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="32">
+    <Item class="ModuleScript" referent="33">
       <Properties>
         <string name="Name">BotBrain</string>
         <string name="Source"><![CDATA[--[[
@@ -9258,7 +9530,7 @@ return BotBrain
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="33">
+    <Item class="ModuleScript" referent="34">
       <Properties>
         <string name="Name">BotManager</string>
         <string name="Source"><![CDATA[--[[
@@ -9285,7 +9557,7 @@ local BotManager = {}
 
 local TICK = 0.1
 local FIRST_ID = 100000 -- identifiants négatifs, loin de ceux des joueurs de test de Studio
-local IN_PLAY = { Playing = true, Overtime = true }
+local IN_PLAY = { Playing = true, Overtime = true, Training = true }
 local TEAM_KEYS = { "Home", "Away" }
 
 -- Prénoms ordinaires : aucun joueur réel visé
@@ -9307,7 +9579,6 @@ local NAMES = {
 	"Noa",
 	"Yanis",
 }
-local HAIR = { "Brosse", "Meche", "Boucles", "Pics", "Tresses", "Crete", "Dreads", "Afro" }
 
 local deps -- { TeamManager, BallManager, RagdollManager, MovementManager, PlayerAttributes, AppearanceManager,
 -- ProgressionManager, GoalkeeperManager, ActionManager, PenaltyRules, ModeManager }
@@ -9356,7 +9627,6 @@ local function newBot(index)
 		nextTackle = 0,
 	}, Bot)
 	local appearance = table.clone(CustomizationDefinitions.DefaultAppearance)
-	appearance.Hairstyle = HAIR[(index - 1) % #HAIR + 1]
 	appearance.Number = index % 10 + 2
 	appearance.Accessories = {}
 	bot.Appearance = appearance
@@ -9443,7 +9713,7 @@ end
 
 local function wantedCount(teamKey)
 	local mode = deps.ModeManager.get()
-	if not mode.bots or deps.TeamManager.getActiveCount() == 0 then
+	if not mode.bots or deps.TeamManager.getActiveCount() == 0 or (mode.training and not sizeOverride) then
 		return 0
 	end
 	local size = sizeOverride and sizeOverride[teamKey] or mode.teamSize
@@ -9619,9 +9889,37 @@ function serveBall(bot, root, target, high)
 	return deps.BallManager.kick(bot, "Pass", 0.6, aimAt(root.Position, target, high and 0.7 or 0), 0)
 end
 
+-- À l'entraînement, l'adversaire qui prend le ballon le rend au joueur
+local function giveBack(bot, root, now)
+	if now < bot.nextDecision then
+		return
+	end
+	bot.nextDecision = now + 0.8
+	for _, player in deps.TeamManager.getPlayers(deps.TeamManager.other(bot.TeamKey)) do
+		local target = rootOf(player)
+		if target then
+			face(bot, target.Position)
+			-- Un tir doux, pas une passe : la passe chercherait un autre défenseur
+			local gap = flat(target.Position - root.Position).Magnitude
+			local power = math.clamp((gap - 15) / 110, 0, 0.45)
+			deps.BallManager.kick(bot, "Shot", power, aimAt(root.Position, target.Position, -0.3), 0)
+			return
+		end
+	end
+end
+
+local function isTraining()
+	return matchState:GetAttribute("State") == "Training"
+end
+
 ---------------------------------------------------------------- Comportements
 
 local function playWithBall(bot, ctx, root, now)
+	if isTraining() then
+		bot.body.humanoid:Move(Vector3.zero)
+		giveBack(bot, root, now)
+		return
+	end
 	local me = toRel(root.Position, ctx.dir)
 	local level = skill[bot.TeamKey]
 	if now >= bot.nextDecision then
@@ -9684,7 +9982,11 @@ local function keep(bot, ctx, root, now)
 	if holder == bot then
 		bot.heldSince = bot.heldSince or now
 		bot.body.humanoid:Move(Vector3.zero)
-		if now - bot.heldSince > 1.4 then
+		if now - bot.heldSince > 1.4 and isTraining() then
+			bot.nextDecision = 0
+			giveBack(bot, root, now)
+			bot.heldSince = nil
+		elseif now - bot.heldSince > 1.4 then
 			local me = toRel(root.Position, ctx.dir)
 			local index = BotBrain.choosePass(me, ctx.matesOf(bot), ctx.opponents, ctx.halfL, nil)
 			local mate = index and ctx.lastMates[index].player
@@ -9965,7 +10267,7 @@ return BotManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="34">
+    <Item class="ModuleScript" referent="35">
       <Properties>
         <string name="Name">CareerManager</string>
         <string name="Source"><![CDATA[--[[
@@ -10293,7 +10595,7 @@ return CareerManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="35">
+    <Item class="ModuleScript" referent="36">
       <Properties>
         <string name="Name">ClubManager</string>
         <string name="Source"><![CDATA[--[[
@@ -11091,7 +11393,7 @@ return ClubManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="36">
+    <Item class="ModuleScript" referent="37">
       <Properties>
         <string name="Name">DataManager</string>
         <string name="Source"><![CDATA[--[[
@@ -11198,6 +11500,7 @@ local TEMPLATE = {
 	},
 	Equipped = { Title = "Debutant", Trail = "Classic", Nameplate = "White" },
 	Appearance = CustomizationDefinitions.DefaultAppearance,
+	LookVersion = 2, -- voir finishLoad
 	Settings = CustomizationDefinitions.DefaultSettings,
 	Energy = Config.Energy.Free, -- boissons énergétiques en réserve
 	PurchaseLog = {}, -- identifiants des achats Robux déjà crédités (anti double crédit)
@@ -11414,7 +11717,19 @@ local function saveData(player, profile, release)
 end
 
 local function finishLoad(player, data, guest)
-	data = reconcile(typeof(data) == "table" and data or {}, TEMPLATE)
+	data = typeof(data) == "table" and data or {}
+	if (data.LookVersion or 1) < 2 and typeof(data.Appearance) == "table" then
+		-- Version 13 : tout le monde repart chauve, en tenue de base. Les objets achetés restent dans l'inventaire.
+		local old = data.Appearance
+		data.Appearance = deepCopy(CustomizationDefinitions.DefaultAppearance)
+		for _, key in { "Nation", "Number", "ShowName", "Dribbles", "Emote" } do
+			if old[key] ~= nil then
+				data.Appearance[key] = old[key]
+			end
+		end
+		data.LookVersion = 2
+	end
+	data = reconcile(data, TEMPLATE)
 	data.Session = nil
 
 	local valid, clean = StatsDefinitions.validate(data.Attributes)
@@ -11653,7 +11968,7 @@ return DataManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="37">
+    <Item class="ModuleScript" referent="38">
       <Properties>
         <string name="Name">EnergyManager</string>
         <string name="Source"><![CDATA[--[[
@@ -11743,7 +12058,7 @@ return EnergyManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="38">
+    <Item class="ModuleScript" referent="39">
       <Properties>
         <string name="Name">FieldBuilder</string>
         <string name="Source"><![CDATA[--[[
@@ -11836,7 +12151,7 @@ local function buildPitch(model, center, stadium, weather)
 	-- Bande extérieure (sous les tribunes)
 	makePart({
 		Name = "Surround",
-		Size = Vector3.new(f.Length + 220, 1, f.Width + 220),
+		Size = Vector3.new(f.Length + (stadium.extent or 220), 1, f.Width + (stadium.extent or 220)),
 		Position = Vector3.new(center.X, groundY - 0.8, center.Z),
 		Color = stadium.surround.color,
 		Material = stadium.surround.material,
@@ -12204,7 +12519,7 @@ return FieldBuilder
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="39">
+    <Item class="ModuleScript" referent="40">
       <Properties>
         <string name="Name">GoalkeeperManager</string>
         <string name="Source"><![CDATA[--[[
@@ -12236,7 +12551,7 @@ local held = nil -- { keeper, since }
 local releasedAt = setmetatable({}, { __mode = "k" }) -- [gardien] = dernier lâcher volontaire
 local boostNextKickBy = nil
 
-local IN_PLAY = { Playing = true, Overtime = true, Waiting = true }
+local IN_PLAY = { Playing = true, Overtime = true, Waiting = true, Training = true }
 
 local function flat(v)
 	return Vector3.new(v.X, 0, v.Z)
@@ -12362,7 +12677,12 @@ function GoalkeeperManager.tryCatch(keeper)
 	local save = isSave(keeper)
 	held = { keeper = keeper, since = os.clock() }
 	deps.BallManager.hold(keeper)
-	if save and IN_PLAY[matchState:GetAttribute("State")] and matchState:GetAttribute("State") ~= "Waiting" then
+	if
+		save
+		and IN_PLAY[matchState:GetAttribute("State")]
+		and matchState:GetAttribute("State") ~= "Waiting"
+		and matchState:GetAttribute("State") ~= "Training"
+	then
 		deps.PlayerStats.increment(keeper, "Arrêts")
 		deps.Remotes.MatchNotify:FireAllClients("Action", { kind = "Save", player = keeper.DisplayName })
 	end
@@ -12559,7 +12879,7 @@ return GoalkeeperManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="40">
+    <Item class="ModuleScript" referent="41">
       <Properties>
         <string name="Name">LeaderboardManager</string>
         <string name="Source"><![CDATA[--[[
@@ -12899,7 +13219,7 @@ return LeaderboardManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="Script" referent="41">
+    <Item class="Script" referent="42">
       <Properties>
         <string name="Name">Main</string>
         <token name="RunContext">0</token>
@@ -12950,6 +13270,7 @@ local RefereeBody = require(server.RefereeBody)
 local BotManager = require(server.BotManager)
 local MomentRules = require(server.MomentRules)
 local CareerManager = require(server.CareerManager)
+local TrainingManager = require(server.TrainingManager)
 local ClubManager = require(server.ClubManager)
 local SeasonManager = require(server.SeasonManager)
 
@@ -13035,6 +13356,7 @@ MatchManager.init({
 	GoalkeeperManager = GoalkeeperManager,
 	BotManager = BotManager,
 	MomentRules = MomentRules,
+	TrainingManager = TrainingManager,
 	Field = field,
 })
 
@@ -13112,8 +13434,15 @@ ActionManager.init({
 	RefereeManager = RefereeManager,
 	GoalkeeperManager = GoalkeeperManager,
 	SkillManager = SkillManager,
+	TrainingManager = TrainingManager,
 })
 RunService.Heartbeat:Connect(ActionManager.step)
+TrainingManager.init({
+	Security = SecurityManager,
+	BallManager = BallManager,
+	BotManager = BotManager,
+	TeamManager = TeamManager,
+})
 
 -- Joueurs ordinateur : en dernier, ils utilisent tout ce qui précède
 BotManager.init({
@@ -13176,11 +13505,11 @@ SeasonManager.init({
 -- 5. Le stade est prêt : apparition des joueurs (menu principal, ou terrain sur un serveur de match)
 MenuManager.start()
 
-print(string.format("[URF] Serveur prêt — Football Ultimate V12 — mode : %s", mode.name))
+print(string.format("[URF] Serveur prêt — Football Ultimate V13 — mode : %s", mode.name))
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="42">
+    <Item class="ModuleScript" referent="43">
       <Properties>
         <string name="Name">MatchManager</string>
         <string name="Source"><![CDATA[--[[
@@ -13967,6 +14296,7 @@ end
 local function runMoments(mode)
 	local setup = prepareMatch(mode)
 	if not setup.moments then
+		task.wait(1) -- aucune carrière à jouer : ne pas relancer la boucle sans pause
 		return "Aborted"
 	end
 	deps.NationManager.beginMatch(mode)
@@ -14001,18 +14331,21 @@ end
 
 -- Entraînement / Free Play : pas de chrono, pas de statistiques, le ballon revient après un but
 local function runFreeSession(mode)
-	setAttr("State", mode.id == "Training" and "Training" or "FreePlay")
+	setAttr("State", mode.training and "Training" or "FreePlay")
 	setAttr("TimeLeft", 0)
 	setAttr("Message", "")
 	resetScore(0)
 	deps.NationManager.clear()
 	deps.MovementManager.setFrozen(false)
-	deps.BallManager.reset()
+	deps.TrainingManager.begin(mode)
+	local ballSpot = mode.training and deps.TrainingManager.ballSpot() or nil
+	deps.BallManager.reset(ballSpot)
 	deps.BallManager.setFrozen(false)
 	deps.BallManager.setKicksEnabled(true)
 
 	while true do
 		if switchRequested() then
+			deps.TrainingManager.finish()
 			return "Switch"
 		end
 		local zone = findGoalZone()
@@ -14028,7 +14361,7 @@ local function runFreeSession(mode)
 				scorerId = last and last.player and last.player.UserId,
 			})
 			task.wait(1.5)
-			deps.BallManager.reset()
+			deps.BallManager.reset(ballSpot)
 			deps.BallManager.setFrozen(false)
 		end
 		task.wait(0.15)
@@ -14196,7 +14529,7 @@ return MatchManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="43">
+    <Item class="ModuleScript" referent="44">
       <Properties>
         <string name="Name">MatchmakingManager</string>
         <string name="Source"><![CDATA[--[[
@@ -14708,7 +15041,7 @@ return MatchmakingManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="44">
+    <Item class="ModuleScript" referent="45">
       <Properties>
         <string name="Name">MenuManager</string>
         <string name="Source"><![CDATA[--[[
@@ -14896,7 +15229,7 @@ return MenuManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="45">
+    <Item class="ModuleScript" referent="46">
       <Properties>
         <string name="Name">ModeManager</string>
         <string name="Source"><![CDATA[--[[
@@ -15072,7 +15405,7 @@ return ModeManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="46">
+    <Item class="ModuleScript" referent="47">
       <Properties>
         <string name="Name">MomentRules</string>
         <string name="Source"><![CDATA[--[[
@@ -15313,7 +15646,7 @@ return MomentRules
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="47">
+    <Item class="ModuleScript" referent="48">
       <Properties>
         <string name="Name">MovementManager</string>
         <string name="Source"><![CDATA[--[[
@@ -15557,7 +15890,7 @@ return MovementManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="48">
+    <Item class="ModuleScript" referent="49">
       <Properties>
         <string name="Name">NationManager</string>
         <string name="Source"><![CDATA[--[[
@@ -15637,7 +15970,7 @@ return NationManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="49">
+    <Item class="ModuleScript" referent="50">
       <Properties>
         <string name="Name">PenaltyRules</string>
         <string name="Source"><![CDATA[--[[
@@ -15919,7 +16252,7 @@ return PenaltyRules
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="50">
+    <Item class="ModuleScript" referent="51">
       <Properties>
         <string name="Name">PlayerAttributes</string>
         <string name="Source"><![CDATA[--[[
@@ -15960,7 +16293,7 @@ return PlayerAttributes
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="51">
+    <Item class="ModuleScript" referent="52">
       <Properties>
         <string name="Name">PlayerStats</string>
         <string name="Source"><![CDATA[--[[
@@ -16326,7 +16659,7 @@ function PlayerStats.endMatch(scoreHome, scoreAway, winner, options)
 					xp = math.floor(computeXP(counters, report.result, report.rating, isMotm) * xpMultiplier)
 					leveledUp = addXP(data, xp)
 					newLevel = data.Level
-					-- Récompenses cosmétiques + crédits des niveaux gagnés
+					-- Récompenses cosmétiques + pièces des niveaux gagnés
 					local creditsBefore = data.Credits or 0
 					rewards = ProgressionDefinitions.grantLevelRewards(data)
 					creditsGained = (data.Credits or 0) - creditsBefore
@@ -16365,7 +16698,7 @@ return PlayerStats
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="52">
+    <Item class="ModuleScript" referent="53">
       <Properties>
         <string name="Name">ProgressionManager</string>
         <string name="Source"><![CDATA[--[[
@@ -16554,7 +16887,7 @@ return ProgressionManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="53">
+    <Item class="ModuleScript" referent="54">
       <Properties>
         <string name="Name">RagdollManager</string>
         <string name="Source"><![CDATA[--[[
@@ -16894,7 +17227,7 @@ return RagdollManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="54">
+    <Item class="ModuleScript" referent="55">
       <Properties>
         <string name="Name">RankingManager</string>
         <string name="Source"><![CDATA[--[[
@@ -16908,7 +17241,7 @@ return RagdollManager
 	  - Abandon en cours de match classé = défaite comptée au départ du joueur
 	Saisons (étape 5) : à la première connexion d'une nouvelle saison, la saison précédente est
 	archivée (SeasonHistory), la cote est rapprochée de 1000 (réinitialisation douce de 50 %),
-	les matchs de placement recommencent, et le joueur reçoit un titre + des crédits selon son pic.
+	les matchs de placement recommencent, et le joueur reçoit un titre + des pièces selon son pic.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -17130,7 +17463,7 @@ return RankingManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="55">
+    <Item class="ModuleScript" referent="56">
       <Properties>
         <string name="Name">RefereeBody</string>
         <string name="Source"><![CDATA[--[[
@@ -17174,11 +17507,11 @@ local function weld(part, base, offset)
 	return part
 end
 
-local function create(name, skin, hairstyle, withFlag)
+local function create(name, skin, withFlag)
 	local body = BodyFactory.create(name, skin, "URF_Referee")
 	local model = body.model
 	local outfit = table.clone(CustomizationDefinitions.DefaultAppearance)
-	outfit.Pattern, outfit.Accent, outfit.Hairstyle = "Collar", "White", hairstyle
+	outfit.Pattern, outfit.Accent = "Collar", "White"
 	outfit.Shorts, outfit.Socks, outfit.Accessories = "Team", "Kit", {}
 	outfit.ShowName, outfit.HideNumber = true, true
 	AppearanceBuilder.apply(model, outfit, FoulDefinitions.RefereeColor, "ARBITRE", nil)
@@ -17332,12 +17665,12 @@ function RefereeBody.init(dependencies)
 	task.spawn(function()
 		for index, info in
 			{
-				{ "central", "Arbitre", "Brosse" },
-				{ "lineA", "Assistant1", "Meche" },
-				{ "lineB", "Assistant2", "Brosse" },
+				{ "central", "Arbitre" },
+				{ "lineA", "Assistant1" },
+				{ "lineB", "Assistant2" },
 			}
 		do
-			local ok, result = pcall(create, info[2], SKINS[index], info[3], index > 1)
+			local ok, result = pcall(create, info[2], SKINS[index], index > 1)
 			if ok then
 				bodies[info[1]] = result
 			else
@@ -17366,7 +17699,7 @@ return RefereeBody
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="56">
+    <Item class="ModuleScript" referent="57">
       <Properties>
         <string name="Name">RefereeManager</string>
         <string name="Source"><![CDATA[--[[
@@ -17911,7 +18244,7 @@ return RefereeManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="57">
+    <Item class="ModuleScript" referent="58">
       <Properties>
         <string name="Name">SeasonManager</string>
         <string name="Source"><![CDATA[--[[
@@ -17954,7 +18287,7 @@ local function onClaim(player, kind, index)
 		end)
 		if ok then
 			deps.Remotes.notify(player, "RewardClaimed", {
-				text = string.format("+%d crédits", SeasonDefinitions.MissionCredits),
+				text = string.format("+%d pièces", SeasonDefinitions.MissionCredits),
 			})
 		end
 	elseif kind == "Pass" then
@@ -18016,7 +18349,7 @@ return SeasonManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="58">
+    <Item class="ModuleScript" referent="59">
       <Properties>
         <string name="Name">SecurityManager</string>
         <string name="Source"><![CDATA[--[[
@@ -18104,16 +18437,16 @@ return SecurityManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="59">
+    <Item class="ModuleScript" referent="60">
       <Properties>
         <string name="Name">ShopManager</string>
         <string name="Source"><![CDATA[--[[
 	ShopManager (ModuleScript) — ServerScriptService/ShopManager
 	Boutique de cosmétiques, contrôlée par le serveur :
 
-	  BuyItem (crédits) : objet existant et payant, pas déjà possédé, prix recalculé par le serveur
+	  BuyItem (pièces) : objet existant et payant, pas déjà possédé, prix recalculé par le serveur
 	                      (y compris la remise "À la une" du jour), solde suffisant → débit + ajout.
-	  Packs de crédits, énergie, lots et objets (Robux, Developer Products) : MarketplaceService.ProcessReceipt
+	  Packs de pièces, énergie, lots et objets (Robux, Developer Products) : MarketplaceService.ProcessReceipt
 	                      - chaque PurchaseId n'est crédité qu'une seule fois (PurchaseLog dans le profil)
 	                      - PurchaseGranted seulement après confirmation de la sauvegarde DataStore
 	                      - désactivé tant qu'aucun productId n'est renseigné dans Config.Shop
@@ -18184,7 +18517,7 @@ local function onBuyItem(player, category, itemId)
 	end
 	local price = CustomizationDefinitions.getPrice(category, itemId, os.time())
 	if (data.Credits or 0) < price then
-		return reply(player, false, string.format("Il manque %d crédits", price - (data.Credits or 0)))
+		return reply(player, false, string.format("Il manque %d pièces", price - (data.Credits or 0)))
 	end
 
 	local bought = false
@@ -18197,7 +18530,7 @@ local function onBuyItem(player, category, itemId)
 		end
 	end)
 	if bought then
-		reply(player, true, string.format("Acheté : %s (-%d crédits)", item.name, price), {
+		reply(player, true, string.format("Acheté : %s (-%d pièces)", item.name, price), {
 			category = category,
 			itemId = itemId,
 		})
@@ -18208,7 +18541,7 @@ end
 
 ---------------------------------------------------------------- Robux
 
--- Pack (crédits, énergie ou lot d'objets) correspondant à un produit Roblox
+-- Pack (pièces, énergie ou lot d'objets) correspondant à un produit Roblox
 local function findIn(packs, productId)
 	for _, pack in packs do
 		if pack.productId ~= 0 and pack.productId == productId then
@@ -18289,7 +18622,7 @@ local function processReceipt(receipt)
 				end
 			end
 		elseif not give(d, bought.category, bought.itemId) then
-			-- Objet déjà possédé : l'achat est converti en crédits, jamais perdu
+			-- Objet déjà possédé : l'achat est converti en pièces, jamais perdu
 			d.Credits = (d.Credits or 0) + bought.item.price
 		end
 		table.insert(d.PurchaseLog, receipt.PurchaseId)
@@ -18298,7 +18631,7 @@ local function processReceipt(receipt)
 		end
 	end)
 	if deps.DataManager.saveNow(player) then
-		local text = pack and string.format("+%d crédits", pack.credits)
+		local text = pack and string.format("+%d pièces", pack.credits)
 			or energy and string.format("+%d énergie(s)", energy.energy)
 			or "Débloqué : " .. (special and special.product.name or bundle and bundle.name or bought.item.name)
 		reply(player, true, text .. " — merci pour ton soutien !")
@@ -18335,7 +18668,7 @@ return ShopManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="60">
+    <Item class="ModuleScript" referent="61">
       <Properties>
         <string name="Name">SkillManager</string>
         <string name="Source"><![CDATA[--[[
@@ -18571,7 +18904,866 @@ return SkillManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="61">
+    <Item class="ModuleScript" referent="62">
+      <Properties>
+        <string name="Name">StadiumArchitect</string>
+        <string name="Source"><![CDATA[--[[
+	StadiumArchitect (ModuleScript) — ServerScriptService/StadiumArchitect
+	Les grands stades, un par mode de jeu (appelé par StadiumDecor quand le stade a un champ "architect") :
+	  Nova     Match 5 contre 5        deux anneaux, toit blanc à nervures lumineuses, cube vidéo suspendu
+	  Cauldron Carrière, match entier  quatre tribunes séparées, tours de brique, toits en tôle, pylônes
+	  Volcano  Carrière, moments forts cuvette noire et raide, cratère de roche et coulées de lave
+	  Coliseum Championnat des clubs   pierre claire, arcade antique au sommet, colonnes et étendards
+	  Crown    Coupe du week-end       trois anneaux noir et or, couronne de pointes, faisceaux, trophées géants
+	  Academy  Entraînement            campus : tribune, terrains annexes, bâtiment de verre, arbres, collines
+	  Skyline  Parcours                terrain posé sur un gratte-ciel, au milieu des tours
+
+	Les tribunes suivent un rectangle aux angles arrondis : ring(shape, d) donne ses segments à la distance d.
+	Tout est décoratif : le jeu est fermé par les murs invisibles de FieldBuilder.
+	Chaque rangée de sièges porte l'étiquette "URFCrowdRow" : le public est généré chez le joueur (StadiumFX).
+]]
+
+local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Modules.Config)
+
+local StadiumArchitect = {}
+
+local rgb = Color3.fromRGB
+local BLACK, WHITE = rgb(0, 0, 0), rgb(245, 245, 245)
+local M = Enum.Material
+
+local parent, origin -- dossier et centre du stade en construction
+
+---------------------------------------------------------------- Briques
+
+local function part(name, size, cframe, color, material, props)
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.Size = size
+	p.Color = color
+	p.Material = material or M.SmoothPlastic
+	for key, value in props or {} do
+		p[key] = value
+	end
+	p.CFrame = CFrame.new(origin) * cframe
+	p.Parent = parent
+	return p
+end
+
+local function cylinder(name, height, diameter, position, color, material, props)
+	props = props or {}
+	props.Shape = Enum.PartType.Cylinder
+	return part(
+		name,
+		Vector3.new(height, diameter, diameter),
+		CFrame.new(position) * CFrame.Angles(0, 0, math.pi / 2),
+		color,
+		material,
+		props
+	)
+end
+
+local function ball(name, diameter, position, color, material, props)
+	props = props or {}
+	props.Shape = Enum.PartType.Ball
+	return part(name, Vector3.one * diameter, CFrame.new(position), color, material, props)
+end
+
+local function lamp(position, color, range, brightness)
+	local holder = part("StandLight", Vector3.one, CFrame.new(position), WHITE, nil, { Transparency = 1 })
+	local l = Instance.new("PointLight")
+	l.Range, l.Brightness, l.Color, l.Shadows = range, brightness, color, false
+	l.Parent = holder
+	CollectionService:AddTag(l, "URFLight")
+end
+
+---------------------------------------------------------------- Anneau
+
+--[[
+	shape = { ax, az, r, corner = nombre de segments par angle (0 = angles ouverts) }
+	Renvoie { { cframe (face vers le terrain), length, kind = "Long"|"End"|"Corner", side = "Home"|"Away", index } }
+]]
+local function ring(shape, d)
+	local list = {}
+	local lx, lz, r = shape.ax - shape.r, shape.az - shape.r, shape.r + d
+	local function add(x, z, nx, nz, length, kind)
+		local position = Vector3.new(x, 0, z)
+		table.insert(list, {
+			cframe = CFrame.lookAt(position, position - Vector3.new(nx, 0, nz)),
+			length = length,
+			kind = kind,
+			side = x < 0 and "Home" or "Away",
+			index = #list + 1,
+		})
+	end
+	for _, s in { 1, -1 } do
+		add(-lx / 2, s * (shape.az + d), 0, s, lx, "Long")
+		add(lx / 2, s * (shape.az + d), 0, s, lx, "Long")
+		add(s * (shape.ax + d), 0, s, 0, lz * 2, "End")
+	end
+	if shape.corner > 0 then
+		local step = math.pi / 2 / shape.corner
+		local length = 2 * r * math.tan(step / 2) + 0.2
+		for _, sx in { 1, -1 } do
+			for _, sz in { 1, -1 } do
+				for i = 1, shape.corner do
+					local a = (i - 0.5) * step
+					local nx, nz = sx * math.cos(a), sz * math.sin(a)
+					add(sx * lx + nx * r, sz * lz + nz * r, nx, nz, length, "Corner")
+				end
+			end
+		end
+	end
+	return list
+end
+
+-- Anneau de blocs : height et depth fixes, en haut du bloc = y
+local function band(shape, d, y, height, depth, color, material, props, only)
+	for _, segment in ring(shape, d) do
+		if not only or segment.kind == only then
+			part(
+				"Band",
+				Vector3.new(segment.length, height, depth),
+				segment.cframe + Vector3.new(0, y - height / 2, 0),
+				typeof(color) == "function" and color(segment) or color,
+				material,
+				props
+			)
+		end
+	end
+end
+
+--[[
+	Un étage de tribune. t = { d (distance du premier rang), y, rows, rise, run, seats(row, segment) → couleur, far }
+	Renvoie la distance et la hauteur du dernier rang.
+]]
+local function tier(shape, t)
+	for row = 1, t.rows do
+		local top = t.y + row * t.rise
+		for _, segment in ring(shape, t.d + (row - 0.5) * t.run) do
+			if not t.skip or not t.skip(segment) then
+				local height = t.rise + 0.8
+				local seat = part(
+					"CrowdRow",
+					Vector3.new(segment.length, height, t.run + 0.1),
+					segment.cframe + Vector3.new(0, top - height / 2, 0),
+					t.seats(row, segment)
+				)
+				-- Premiers rangs : la caméra du match ne passe pas au travers
+				seat.CanQuery = not t.far and row <= 5
+				seat:SetAttribute("Side", segment.side)
+				seat:SetAttribute("Far", t.far == true)
+				CollectionService:AddTag(seat, "URFCrowdRow")
+			end
+		end
+	end
+	return t.d + t.rows * t.run, t.y + t.rows * t.rise
+end
+
+-- Toit : plaques inclinées de la distance `from` à `to`
+local function roof(shape, from, to, y, tilt, color, material, only)
+	local depth = to - from
+	for _, segment in ring(shape, to) do
+		if not only or only(segment) then
+			local inner = segment.cframe * CFrame.new(0, 0, -depth / 2)
+			part(
+				"Roof",
+				Vector3.new(segment.length + 1, 1.2, depth),
+				(inner + Vector3.new(0, y, 0)) * CFrame.Angles(math.rad(tilt), 0, 0),
+				color,
+				material
+			)
+		end
+	end
+end
+
+-- Appelle fn(cframe, i) tous les `spacing` studs le long de l'anneau
+local function along(shape, d, spacing, fn)
+	local index = 0
+	for _, segment in ring(shape, d) do
+		local count = math.max(1, math.floor(segment.length / spacing + 0.5))
+		for i = 1, count do
+			index += 1
+			fn(
+				segment.cframe * CFrame.new(-segment.length / 2 + (i - 0.5) * segment.length / count, 0, 0),
+				index,
+				segment
+			)
+		end
+	end
+end
+
+local function letters(position, size, text, color, font)
+	local board = part("Sign", size, position, rgb(16, 18, 26))
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = Enum.NormalId.Front
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 14
+	gui.LightInfluence = 0
+	gui.Parent = board
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundTransparency = 1
+	label.Font = font or Enum.Font.GothamBlack
+	label.TextScaled = true
+	label.TextColor3 = color
+	label.Text = text
+	label.Parent = gui
+	return board
+end
+
+-- Tunnel des joueurs et bancs de touche, côté -Z
+local function touchline(color)
+	local z = -(Config.Field.Width / 2 + Config.Field.SideMargin + 5)
+	for side = -1, 1, 2 do
+		part("DugoutBack", Vector3.new(24, 5, 0.4), CFrame.new(side * 34, 2.5, z - 2), color)
+		part(
+			"DugoutRoof",
+			Vector3.new(24, 0.3, 4),
+			CFrame.new(side * 34, 5.1, z - 0.4),
+			WHITE,
+			M.Glass,
+			{ Transparency = 0.35 }
+		)
+		part("Bench", Vector3.new(22, 1, 1.4), CFrame.new(side * 34, 1.4, z - 1), rgb(30, 34, 44))
+	end
+end
+
+-- Cube vidéo suspendu au-dessus du rond central
+local function videoCube(tools, y, color)
+	for index = 0, 3 do
+		local wide = index % 2 == 0
+		local size = Vector3.new(wide and 44 or 30, 20, 1)
+		local offset = CFrame.Angles(0, index * math.pi / 2, 0) * CFrame.new(0, y, wide and -15 or -22)
+		tools.scoreboard(parent, CFrame.new(origin) * offset, size)
+	end
+	part("CubeTop", Vector3.new(46, 1.5, 32), CFrame.new(0, y + 10.7, 0), color, M.Neon)
+	part("CubeBottom", Vector3.new(46, 1.5, 32), CFrame.new(0, y - 10.7, 0), color, M.Neon)
+end
+
+---------------------------------------------------------------- Les stades
+
+local BUILD = {}
+
+function BUILD.Nova(tools)
+	local shape = { ax = 131, az = 86, r = 44, corner = 3 }
+	local navy, blue, ice = rgb(20, 34, 74), rgb(38, 92, 200), rgb(214, 228, 250)
+	local function seats(row, segment)
+		local wave = (row + segment.index * 3) % 9
+		return wave == 0 and ice or wave < 4 and blue or navy
+	end
+	band(shape, 0, 3.2, 3.2, 0.6, rgb(30, 120, 255), M.Neon)
+	local d, y = tier(shape, { d = 1, y = 3, rows = 12, rise = 2.5, run = 3.6, seats = seats })
+	band(shape, d - 0.5, y + 6, 6, 1, rgb(24, 28, 40), M.SmoothPlastic)
+	band(shape, d - 1.2, y + 4.4, 2.4, 0.3, rgb(70, 200, 255), M.Neon)
+	local d2, y2 = tier(shape, { d = d - 4, y = y + 7, rows = 15, rise = 3.2, run = 3.6, seats = seats, far = true })
+	band(shape, d2 + 1, y2 + 14, 14, 1, rgb(20, 24, 36), M.Glass, { Transparency = 0.25 })
+	-- Toit blanc en porte-à-faux, cerclé de lumière, avec une nervure tous les 28 studs
+	local inner = d2 - 46
+	roof(shape, inner, d2 + 8, y2 + 17, -5, rgb(232, 238, 246), M.SmoothPlastic)
+	band(shape, inner, y2 + 15.4, 2, 1.6, rgb(90, 210, 255), M.Neon)
+	along(shape, d2 + 8, 28, function(cframe)
+		part(
+			"Rib",
+			Vector3.new(0.8, 0.5, 54),
+			(cframe * CFrame.new(0, 0, -27) + Vector3.new(0, y2 + 16, 0)) * CFrame.Angles(math.rad(-5), 0, 0),
+			rgb(120, 220, 255),
+			M.Neon
+		)
+	end)
+	videoCube(tools, 74, rgb(70, 200, 255))
+	for index = 0, 9 do
+		local a = index / 10 * math.pi * 2
+		lamp(Vector3.new(math.cos(a) * 170, y + 24, math.sin(a) * 125), rgb(210, 230, 255), 60, 1.4)
+	end
+	touchline(blue)
+end
+
+function BUILD.Cauldron(tools)
+	-- Angles ouverts : quatre tribunes, comme les vieux stades de quartier
+	local shape = { ax = 131, az = 88, r = 20, corner = 0 }
+	local red, cream, brick = rgb(150, 26, 32), rgb(236, 224, 200), rgb(140, 66, 48)
+	local function seats(row, segment)
+		if segment.kind == "End" then
+			return row % 2 == 0 and red or cream
+		end
+		return row % 6 == 0 and cream or red
+	end
+	band(shape, 0, 4, 4, 1, brick, M.Brick)
+	local d, y = tier(shape, { d = 1, y = 3, rows = 11, rise = 2.3, run = 3.6, seats = seats })
+	band(shape, d, y + 7, 7, 1, brick, M.Brick)
+	local d2, y2 = tier(shape, { d = d - 3, y = y + 7, rows = 10, rise = 3, run = 3.6, seats = seats, far = true })
+	band(shape, d2 + 1, y2 + 14, 14, 1.4, brick, M.Brick)
+	roof(shape, d2 - 38, d2 + 5, y2 + 15, 7, rgb(74, 82, 92), M.CorrodedMetal)
+	along(shape, d2 - 22, 40, function(cframe)
+		cylinder(
+			"RoofPillar",
+			y2 + 12,
+			1.4,
+			(cframe + Vector3.new(0, (y2 + 12) / 2, 0)).Position,
+			rgb(230, 230, 225),
+			M.Metal
+		)
+	end)
+	-- Fronton de chaque tribune
+	along(shape, d2 - 38, 60, function(cframe, index)
+		letters(
+			cframe + Vector3.new(0, y2 + 11, 0),
+			Vector3.new(44, 5, 0.6),
+			index % 2 == 0 and "LE CHAUDRON" or "ICI C'EST CHEZ NOUS",
+			cream,
+			Enum.Font.Oswald
+		)
+	end)
+	-- Tours d'angle en brique, horloge et pylône
+	for _, sx in { 1, -1 } do
+		for _, sz in { 1, -1 } do
+			local base = Vector3.new(sx * 158, 0, sz * 116)
+			part("Tower", Vector3.new(26, 78, 26), CFrame.new(base + Vector3.new(0, 39, 0)), brick, M.Brick)
+			part("TowerBelt", Vector3.new(27, 2, 27), CFrame.new(base + Vector3.new(0, 50, 0)), cream, M.Concrete)
+			part("TowerTop", Vector3.new(29, 3, 29), CFrame.new(base + Vector3.new(0, 79, 0)), cream, M.Concrete)
+			local face = CFrame.lookAt(base + Vector3.new(0, 63, 0), Vector3.new(0, 63, 0))
+			part(
+				"Clock",
+				Vector3.new(0.6, 14, 14),
+				face * CFrame.new(0, 0, -18.4) * CFrame.Angles(0, math.pi / 2, 0),
+				cream,
+				nil,
+				{
+					Shape = Enum.PartType.Cylinder,
+				}
+			)
+			part("Hand", Vector3.new(0.7, 6, 0.4), face * CFrame.new(0, 2, -19), BLACK)
+			part("Hand", Vector3.new(4.5, 0.7, 0.4), face * CFrame.new(2, 0, -19), BLACK)
+			part("Mast", Vector3.new(2, 40, 2), CFrame.new(base + Vector3.new(0, 100, 0)), rgb(70, 74, 84), M.Metal)
+			tools.floodlight(
+				parent,
+				CFrame.lookAt(origin + base + Vector3.new(0, 122, 0), origin),
+				Vector3.new(22, 12, 1.5)
+			)
+		end
+	end
+	touchline(red)
+end
+
+function BUILD.Volcano(tools)
+	local shape = { ax = 150, az = 128, r = 108, corner = 6 }
+	local ash, coal, lava = rgb(44, 40, 44), rgb(24, 22, 26), rgb(255, 84, 20)
+	local d, y = tier(shape, {
+		d = 1,
+		y = 3,
+		rows = 24,
+		rise = 3.5,
+		run = 3.4,
+		seats = function(row, segment)
+			-- Coulées de sièges rouges qui descendent du cratère
+			local flow = (segment.index * 7) % 5
+			if flow < 2 and row > 6 + flow * 5 then
+				return row > 17 and rgb(255, 120, 30) or rgb(190, 34, 20)
+			end
+			return row % 2 == 0 and ash or coal
+		end,
+	})
+	band(shape, 0, 3.4, 3.4, 1, lava, M.Neon)
+	-- Parvis de roche entre la pelouse et le premier rang
+	local rng = Random.new(4)
+	along(shape, d + 6, 17, function(cframe, index)
+		local height = rng:NextNumber(26, 62)
+		local tilt = CFrame.Angles(
+			math.rad(rng:NextNumber(4, 22)),
+			math.rad(rng:NextNumber(-30, 30)),
+			math.rad(rng:NextNumber(-14, 14))
+		)
+		part(
+			"Crater",
+			Vector3.new(rng:NextNumber(18, 28), height, rng:NextNumber(14, 22)),
+			(cframe + Vector3.new(0, y + height / 2 - 14, 0)) * tilt,
+			index % 3 == 0 and rgb(58, 48, 48) or rgb(38, 34, 38),
+			M.Basalt
+		)
+		if index % 3 == 0 then
+			part(
+				"LavaVein",
+				Vector3.new(rng:NextNumber(2, 4), height * 0.8, 1),
+				(cframe * CFrame.new(rng:NextNumber(-4, 4), 0, -14) + Vector3.new(0, y + height * 0.4 - 6, 0)) * tilt,
+				lava,
+				M.Neon
+			)
+		end
+	end)
+	for index = 0, 9 do
+		local a = index / 10 * math.pi * 2
+		lamp(Vector3.new(math.cos(a) * 185, 60, math.sin(a) * 160), rgb(255, 120, 60), 60, 2)
+	end
+	-- Lave au pied des tribunes
+	for _, sx in { 1, -1 } do
+		for _, sz in { 1, -1 } do
+			cylinder("LavaPool", 0.4, 26, Vector3.new(sx * 128, 0, sz * 92), lava, M.CrackedLava)
+		end
+	end
+	for side = -1, 1, 2 do
+		tools.scoreboard(
+			parent,
+			CFrame.lookAt(origin + Vector3.new(side * 212, 74, 0), origin + Vector3.new(0, 74, 0)),
+			Vector3.new(60, 26, 2)
+		)
+	end
+	touchline(rgb(120, 30, 20))
+end
+
+function BUILD.Coliseum(tools)
+	local shape = { ax = 136, az = 92, r = 74, corner = 5 }
+	local stone, sand, wine = rgb(222, 206, 172), rgb(196, 176, 138), rgb(126, 30, 44)
+	local function seats(row, segment)
+		return (row + segment.index) % 7 == 0 and wine or row % 2 == 0 and stone or sand
+	end
+	band(shape, 0, 5, 5, 1.5, stone, M.Limestone)
+	local d, y = tier(shape, { d = 1, y = 4, rows = 12, rise = 2.5, run = 3.7, seats = seats })
+	band(shape, d + 1, y + 8, 8, 2, sand, M.Limestone)
+	local d2, y2 = tier(shape, { d = d + 2, y = y + 8, rows = 11, rise = 3.1, run = 3.7, seats = seats, far = true })
+	-- Arcade antique : piliers, voûtes et corniche
+	local h = 24
+	band(shape, d2 + 9, y2 + h, h, 1, rgb(120, 92, 66), M.Limestone)
+	along(shape, d2 + 5, 15, function(cframe, index)
+		part("Pillar", Vector3.new(4.4, h, 5), cframe * CFrame.new(-7.5, y2 + h / 2, 0), stone, M.Limestone)
+		part(
+			"Vault",
+			Vector3.new(4, 13, 13),
+			cframe * CFrame.new(0, y2 + h - 8, 1) * CFrame.Angles(0, math.pi / 2, 0),
+			rgb(70, 50, 38),
+			M.Limestone,
+			{
+				Shape = Enum.PartType.Cylinder,
+			}
+		)
+		if index % 3 == 0 then
+			part(
+				"Banner",
+				Vector3.new(6, 26, 0.3),
+				cframe * CFrame.new(-7.5, y2 + h - 14, -2.9),
+				index % 2 == 0 and wine or rgb(214, 164, 60),
+				M.Fabric
+			)
+		end
+	end)
+	band(shape, d2 + 5, y2 + h + 6, 6, 7, stone, M.Limestone)
+	band(shape, d2 + 4, y2 + h + 8, 2, 9, sand, M.Limestone)
+	along(shape, d2 + 5, 44, function(cframe)
+		part("FlagPole", Vector3.new(0.6, 26, 0.6), cframe * CFrame.new(0, y2 + h + 20, 0), rgb(90, 70, 50), M.Metal)
+		part("Flag", Vector3.new(11, 7, 0.2), cframe * CFrame.new(5.8, y2 + h + 28, 0), wine, M.Fabric)
+	end)
+	-- Quatre colonnes monumentales aux angles
+	for _, sx in { 1, -1 } do
+		for _, sz in { 1, -1 } do
+			local x, z = sx * 121, sz * 82
+			part("Base", Vector3.new(9, 3, 9), CFrame.new(x, 1.5, z), stone, M.Limestone)
+			cylinder("Column", 26, 5, Vector3.new(x, 16, z), stone, M.Limestone)
+			part("Capital", Vector3.new(8, 2.4, 8), CFrame.new(x, 30, z), stone, M.Limestone)
+			ball("Statue", 7, Vector3.new(x, 34.6, z), rgb(214, 164, 60), M.Metal, { Reflectance = 0.2 })
+		end
+	end
+	for side = -1, 1, 2 do
+		tools.scoreboard(
+			parent,
+			CFrame.lookAt(origin + Vector3.new(side * 224, y2 + 10, 0), origin + Vector3.new(0, y2 + 10, 0)),
+			Vector3.new(56, 24, 2)
+		)
+	end
+	touchline(wine)
+end
+
+local function trophy(x, z, y, scale)
+	local gold = rgb(255, 196, 60)
+	local shine = { Reflectance = 0.25 }
+	local base = Vector3.new(x, y, z)
+	part(
+		"TrophyBase",
+		Vector3.new(12, 5, 12) * scale,
+		CFrame.new(base + Vector3.new(0, 2.5, 0) * scale),
+		rgb(20, 20, 26)
+	)
+	cylinder(
+		"TrophyFoot",
+		3 * scale,
+		8 * scale,
+		base + Vector3.new(0, 6.5, 0) * scale,
+		gold,
+		M.Metal,
+		table.clone(shine)
+	)
+	cylinder(
+		"TrophyStem",
+		10 * scale,
+		3 * scale,
+		base + Vector3.new(0, 13, 0) * scale,
+		gold,
+		M.Metal,
+		table.clone(shine)
+	)
+	ball("TrophyCup", 13 * scale, base + Vector3.new(0, 23, 0) * scale, gold, M.Metal, table.clone(shine))
+	cylinder("TrophyRim", 2.4 * scale, 14 * scale, base + Vector3.new(0, 28, 0) * scale, rgb(255, 224, 130), M.Neon)
+	for side = -1, 1, 2 do
+		part(
+			"TrophyHandle",
+			Vector3.new(1.4, 9, 1.4) * scale,
+			CFrame.new(base + Vector3.new(0, 23, side * 8.5) * scale),
+			gold,
+			M.Metal,
+			table.clone(shine)
+		)
+	end
+end
+
+function BUILD.Crown(tools)
+	local shape = { ax = 134, az = 88, r = 60, corner = 4 }
+	local onyx, gold, wine = rgb(20, 18, 26), rgb(232, 176, 52), rgb(88, 16, 44)
+	local function seats(row, segment)
+		local x = (row + segment.index * 2) % 8
+		return x == 0 and gold or x < 3 and wine or onyx
+	end
+	band(shape, 0, 3.4, 3.4, 0.8, gold, M.Neon)
+	local d, y = 1, 3
+	for level = 1, 3 do
+		d, y = tier(shape, {
+			d = d,
+			y = y,
+			rows = 9,
+			rise = 2 + level * 0.5,
+			run = 3.5,
+			seats = seats,
+			far = level > 1,
+		})
+		if level < 3 then
+			band(shape, d - 0.6, y + 5, 5, 1, onyx, M.SmoothPlastic)
+			band(shape, d - 1.3, y + 3.6, 1.6, 0.3, rgb(255, 206, 90), M.Neon)
+			d, y = d - 3, y + 6
+		end
+	end
+	band(shape, d + 1, y + 12, 12, 1.2, onyx, M.Marble)
+	-- La couronne : pointes d'or penchées vers le terrain, une perle lumineuse sur chacune
+	along(shape, d + 2, 26, function(cframe, index)
+		local tall = index % 2 == 0
+		local height = tall and 74 or 48
+		local tilt = (cframe + Vector3.new(0, y + 6, 0)) * CFrame.Angles(math.rad(-24), 0, 0)
+		part(
+			"Spike",
+			Vector3.new(tall and 6 or 4.5, height, 3),
+			tilt * CFrame.new(0, height / 2, 0),
+			gold,
+			M.Metal,
+			{ Reflectance = 0.15 }
+		)
+		part(
+			"SpikeLight",
+			Vector3.new(1, height * 0.94, 0.4),
+			tilt * CFrame.new(0, height / 2, -1.8),
+			rgb(255, 226, 150),
+			M.Neon
+		)
+		ball("Pearl", tall and 9 or 6, (tilt * CFrame.new(0, height + 2, 0)).Position, rgb(255, 236, 190), M.Neon)
+	end)
+	-- Faisceaux vers le ciel
+	for index = 0, 7 do
+		local a = (index + 0.5) / 8 * math.pi * 2
+		local base = CFrame.new(math.cos(a) * 225, y, math.sin(a) * 180)
+			* CFrame.Angles(math.sin(a) * 0.25, 0, -math.cos(a) * 0.25)
+		part(
+			"Beam",
+			Vector3.new(260, 7, 7),
+			base * CFrame.new(0, 130, 0) * CFrame.Angles(0, 0, math.pi / 2),
+			rgb(255, 226, 160),
+			M.Neon,
+			{
+				Shape = Enum.PartType.Cylinder,
+				Transparency = 0.86,
+			}
+		)
+	end
+	trophy(134, 60, 0, 1.05)
+	trophy(-134, 60, 0, 1.05)
+	trophy(134, -60, 0, 1.05)
+	trophy(-134, -60, 0, 1.05)
+	videoCube(tools, 78, gold)
+	for index = 0, 9 do
+		local a = index / 10 * math.pi * 2
+		lamp(Vector3.new(math.cos(a) * 175, 52, math.sin(a) * 132), rgb(255, 214, 140), 60, 1.6)
+	end
+	touchline(wine)
+end
+
+local function tree(x, z, scale, color)
+	local y = -0.8
+	cylinder("Trunk", 9 * scale, 1.8 * scale, Vector3.new(x, y + 4.5 * scale, z), rgb(104, 74, 50), M.Wood)
+	ball("Leaves", 13 * scale, Vector3.new(x, y + 13 * scale, z), color, M.Grass)
+	ball("Leaves", 9 * scale, Vector3.new(x + 2.5 * scale, y + 19 * scale, z + scale), color:Lerp(WHITE, 0.08), M.Grass)
+end
+
+function BUILD.Academy(tools)
+	local shape = { ax = 131, az = 92, r = 20, corner = 0 }
+	local green, white = rgb(30, 128, 92), rgb(238, 242, 244)
+	local function mainStand(segment)
+		return not (segment.kind == "Long" and segment.cframe.Position.Z > 0)
+	end
+	-- Une seule grande tribune, au toit en aile
+	local d, y = tier(shape, {
+		d = 4,
+		y = 2,
+		rows = 14,
+		rise = 2.4,
+		run = 3.6,
+		skip = mainStand,
+		seats = function(row, segment)
+			return (row + segment.index * 2) % 5 == 0 and white or green
+		end,
+	})
+	roof(shape, d - 40, d + 14, y + 20, -9, white, M.SmoothPlastic, function(segment)
+		return not mainStand(segment)
+	end)
+	for index = -3, 3 do
+		part("Mast", Vector3.new(1.6, y + 34, 1.6), CFrame.new(index * 32, (y + 34) / 2, 92 + d + 4), green, M.Metal)
+	end
+	-- Bâtiment du club : verre et béton, derrière le but
+	for level = 0, 4 do
+		part(
+			"GlassFloor",
+			Vector3.new(44, 11, 150 - level * 16),
+			CFrame.new(188 + level * 3, 6 + level * 13, level * 5),
+			rgb(120, 180, 205),
+			M.Glass,
+			{
+				Transparency = 0.25,
+				Reflectance = 0.2,
+			}
+		)
+		part(
+			"Slab",
+			Vector3.new(50, 2, 156 - level * 16),
+			CFrame.new(188 + level * 3, 12.5 + level * 13, level * 5),
+			white,
+			M.Concrete
+		)
+	end
+	letters(
+		CFrame.lookAt(Vector3.new(164, 40, 0), Vector3.new(0, 40, 0)),
+		Vector3.new(70, 9, 1),
+		"ACADÉMIE ULTIMATE",
+		WHITE
+	)
+	-- Terrains annexes
+	local line = rgb(236, 240, 236)
+	for _, info in { { -40, -190 }, { 110, -190 }, { -230, -60 }, { -230, 70 } } do
+		local x, z = info[1], info[2]
+		part("SidePitch", Vector3.new(130, 0.4, 100), CFrame.new(x, -0.15, z), rgb(66, 150, 62), M.Grass)
+		for side = -1, 1, 2 do
+			part("Line", Vector3.new(118, 0.1, 0.8), CFrame.new(x, 0.1, z + side * 44), line)
+			part("Line", Vector3.new(0.8, 0.1, 88), CFrame.new(x + side * 59, 0.1, z), line)
+			part("GoalBar", Vector3.new(0.8, 0.8, 22), CFrame.new(x + side * 59, 9, z), line)
+			for post = -1, 1, 2 do
+				part("GoalPost", Vector3.new(0.8, 9, 0.8), CFrame.new(x + side * 59, 4.5, z + post * 11), line)
+			end
+		end
+		part("Line", Vector3.new(0.8, 0.1, 88), CFrame.new(x, 0.1, z), line)
+	end
+	-- Lac, arbres et collines
+	cylinder("Lake", 0.5, 120, Vector3.new(-180, -0.2, 230), rgb(70, 140, 190), M.Glass, { Reflectance = 0.3 })
+	local rng = Random.new(12)
+	for index = 1, 46 do
+		local a = index / 46 * math.pi * 2
+		local radius = rng:NextNumber(0, 40)
+		tree(
+			math.cos(a) * (300 + radius),
+			math.sin(a) * (262 + radius),
+			rng:NextNumber(0.9, 1.7),
+			rgb(rng:NextInteger(44, 78), rng:NextInteger(110, 146), rng:NextInteger(44, 66))
+		)
+	end
+	for index = -8, 8 do
+		if math.abs(index) > 1 then
+			tree(index * 16, -96 - (index % 2) * 8, 1, rgb(66, 134, 58))
+		end
+	end
+	for index = 0, 11 do
+		local a = (index + 0.3) / 12 * math.pi * 2
+		local size = rng:NextNumber(170, 260)
+		if math.abs(math.cos(a) * 470) < 230 then
+			size = 130 -- le vestiaire du menu et la salle d'attente sont construits sous ces collines
+		end
+		ball("Hill", size, Vector3.new(math.cos(a) * 470, -size * 0.3, math.sin(a) * 430), rgb(86, 138, 74), M.Grass)
+	end
+	for _, sx in { 1, -1 } do
+		for _, sz in { 1, -1 } do
+			local base = Vector3.new(sx * 128, 0, sz * 88)
+			part("Mast", Vector3.new(1.6, 60, 1.6), CFrame.new(base + Vector3.new(0, 30, 0)), white, M.Metal)
+			tools.floodlight(
+				parent,
+				CFrame.lookAt(origin + base + Vector3.new(0, 62, 0), origin),
+				Vector3.new(12, 6, 1)
+			)
+		end
+	end
+	touchline(green)
+end
+
+function BUILD.Skyline()
+	local f = Config.Field
+	local halfX, halfZ = f.Length / 2 + 26, f.Width / 2 + 24
+	local pink, cyan = rgb(255, 70, 160), rgb(60, 220, 255)
+	-- L'immeuble qui porte le terrain
+	part(
+		"Tower",
+		Vector3.new(halfX * 2 - 8, 130, halfZ * 2 - 8),
+		CFrame.new(0, -67, 0),
+		rgb(40, 46, 66),
+		M.Glass,
+		{ Reflectance = 0.15 }
+	)
+	part("Street", Vector3.new(1400, 1, 1400), CFrame.new(0, -134, 0), rgb(34, 34, 44), M.Asphalt)
+	for side = -1, 1, 2 do
+		-- Garde-corps de verre cerclé de néon
+		part(
+			"Rail",
+			Vector3.new(halfX * 2, 9, 0.5),
+			CFrame.new(0, 4, side * halfZ),
+			rgb(150, 210, 240),
+			M.Glass,
+			{ Transparency = 0.6 }
+		)
+		part(
+			"Rail",
+			Vector3.new(0.5, 9, halfZ * 2),
+			CFrame.new(side * halfX, 4, 0),
+			rgb(150, 210, 240),
+			M.Glass,
+			{ Transparency = 0.6 }
+		)
+		part(
+			"Neon",
+			Vector3.new(halfX * 2, 0.5, 0.7),
+			CFrame.new(0, 8.7, side * halfZ),
+			side == 1 and pink or cyan,
+			M.Neon
+		)
+		part(
+			"Neon",
+			Vector3.new(0.7, 0.5, halfZ * 2),
+			CFrame.new(side * halfX, 8.7, 0),
+			side == 1 and cyan or pink,
+			M.Neon
+		)
+		-- Spectateurs le long du garde-corps
+		for half = -1, 1, 2 do
+			local row = part(
+				"CrowdRow",
+				Vector3.new(f.Length * 0.42, 0.4, 2),
+				CFrame.new(half * f.Length * 0.23, -0.1, side * (halfZ - 5)),
+				BLACK,
+				nil,
+				{
+					Transparency = 1,
+				}
+			)
+			row:SetAttribute("Side", half == -1 and "Home" or "Away")
+			CollectionService:AddTag(row, "URFCrowdRow")
+		end
+	end
+	-- Les tours voisines, du plus proche au plus lointain
+	local rng = Random.new(21)
+	local glass = { rgb(44, 58, 92), rgb(70, 52, 96), rgb(36, 74, 98), rgb(88, 62, 82), rgb(54, 60, 74) }
+	local signs = { "BUT !", "ULTIMATE", "DRIBBLE", "5 CONTRE 5", "TIRE !", "ALLEZ" }
+	for ringIndex = 1, 3 do
+		local count = 12 + ringIndex * 5
+		for index = 1, count do
+			local a = (index + ringIndex * 0.4) / count * math.pi * 2
+			local radius = 160 + ringIndex * 82
+			local x, z = math.cos(a) * (radius + 50), math.sin(a) * radius
+			-- Le vestiaire du menu est construit sous le stade, vers -Z : aucune tour à cet endroit
+			if not (z < -350 and math.abs(x) < 80) then
+				local top = rng:NextNumber(20, 70) + ringIndex * 42
+				local width, depth = rng:NextNumber(36, 58), rng:NextNumber(36, 58)
+				local height = top + 133
+				local body = CFrame.new(x, top - height / 2, z)
+				local color = glass[rng:NextInteger(1, #glass)]
+				part("Building", Vector3.new(width, height, depth), body, color, M.Glass, { Reflectance = 0.1 })
+				-- Étages éclairés : bandes lumineuses tout autour
+				for floor = 1, 4 do
+					local level = top - floor * rng:NextNumber(10, 20)
+					part(
+						"Windows",
+						Vector3.new(width + 0.5, 1.8, depth + 0.5),
+						CFrame.new(x, level, z),
+						rng:NextNumber() < 0.5 and rgb(255, 214, 150) or rgb(170, 214, 255),
+						M.Neon,
+						{
+							Transparency = 0.25,
+						}
+					)
+				end
+				part(
+					"Roof",
+					Vector3.new(width + 1, 1.4, depth + 1),
+					CFrame.new(x, top, z),
+					index % 2 == 0 and pink or cyan,
+					M.Neon
+				)
+				if ringIndex > 1 and index % 3 == 0 then
+					cylinder("Antenna", 40, 1.6, Vector3.new(x, top + 20, z), rgb(200, 206, 220), M.Metal)
+					ball("Beacon", 4, Vector3.new(x, top + 41, z), rgb(255, 60, 60), M.Neon)
+				elseif ringIndex == 1 and index % 3 == 0 then
+					local at = Vector3.new(x, top + 13, z)
+					letters(
+						CFrame.lookAt(at, Vector3.new(0, at.Y, 0)),
+						Vector3.new(46, 20, 1.5),
+						signs[index // 3 % #signs + 1],
+						index % 2 == 0 and pink or cyan,
+						Enum.Font.Bangers
+					)
+				end
+			end
+		end
+	end
+	-- Anneaux lumineux au-dessus du terrain
+	for index = -1, 1 do
+		for side = -1, 1, 2 do
+			part(
+				"ArchLeg",
+				Vector3.new(1.6, 58, 1.6),
+				CFrame.new(index * 80, 29, side * halfZ),
+				rgb(30, 34, 50),
+				M.Metal
+			)
+		end
+		part(
+			"ArchTop",
+			Vector3.new(1.6, 1.6, halfZ * 2),
+			CFrame.new(index * 80, 58, 0),
+			index == 0 and pink or cyan,
+			M.Neon
+		)
+	end
+end
+
+function StadiumArchitect.build(model, center, stadium, tools)
+	parent = Instance.new("Folder")
+	parent.Name = "Architecture"
+	origin = center
+	BUILD[stadium.architect](tools)
+	parent.Parent = model
+end
+
+return StadiumArchitect
+]]></string>
+      </Properties>
+    </Item>
+    <Item class="ModuleScript" referent="63">
       <Properties>
         <string name="Name">StadiumDecor</string>
         <string name="Source"><![CDATA[--[[
@@ -18594,6 +19786,8 @@ local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Modules.Config)
+
+local StadiumArchitect = require(script.Parent.StadiumArchitect)
 
 local StadiumDecor = {}
 
@@ -18993,7 +20187,6 @@ end
 ---------------------------------------------------------------- Projecteurs
 
 local function buildFloodlights(model, center, cornerDistanceX, cornerDistanceZ, towerHeight)
-	local f = Config.Field
 	local rig = folder(model, "Floodlights")
 
 	-- Pylônes aux coins (visuels) avec panneau lumineux tourné vers le centre
@@ -19020,8 +20213,11 @@ local function buildFloodlights(model, center, cornerDistanceX, cornerDistanceZ,
 			CollectionService:AddTag(head, "URFFloodlightHead")
 		end
 	end
+end
 
-	-- Lumières réelles en grille au-dessus du terrain, orientées vers le sol
+-- Lumières réelles en grille au-dessus du terrain, orientées vers le sol
+local function buildPitchLights(rig, center)
+	local f = Config.Field
 	local height = 40
 	local columns, rows = 4, 3
 	for i = 1, columns do
@@ -19043,11 +20239,12 @@ end
 
 ---------------------------------------------------------------- Écrans géants
 
-local function buildScoreboard(model, center, x, facing, height)
-	local screen = makePart({
+-- L'écran est sur la face avant (-Z) de cframe
+local function buildScreen(model, cframe, size)
+	local screen = decor({
 		Name = "Scoreboard",
-		Size = Vector3.new(2, 15, 36),
-		Position = Vector3.new(x, height, center.Z),
+		Size = size,
+		CFrame = cframe,
 		Color = Color3.fromRGB(12, 14, 20),
 		Material = Enum.Material.SmoothPlastic,
 		Parent = model,
@@ -19055,7 +20252,7 @@ local function buildScoreboard(model, center, x, facing, height)
 	CollectionService:AddTag(screen, "URFScoreboard")
 	local gui = Instance.new("SurfaceGui")
 	gui.Name = "ScoreboardGui"
-	gui.Face = facing
+	gui.Face = Enum.NormalId.Front
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
 	gui.PixelsPerStud = 20
 	gui.LightInfluence = 0
@@ -19096,11 +20293,29 @@ local function buildScoreboard(model, center, x, facing, height)
 	return screen
 end
 
+local function buildFloodlightHead(model, cframe, size)
+	local head = decor({
+		Name = "FloodlightHead",
+		Size = size,
+		CFrame = cframe,
+		Color = Color3.fromRGB(255, 250, 235),
+		Material = Enum.Material.Neon,
+		Parent = model,
+	})
+	CollectionService:AddTag(head, "URFFloodlightHead")
+end
+
 ---------------------------------------------------------------- Entrée
 
 function StadiumDecor.build(model, center, stadium)
 	local f, halfL, _, outerZ = dims()
-	if stadium.style == "Urban" then
+	if stadium.style == "Architect" then
+		if stadium.architect ~= "Skyline" then
+			buildBoards(model, center)
+		end
+		StadiumArchitect.build(model, center, stadium, { scoreboard = buildScreen, floodlight = buildFloodlightHead })
+		buildPitchLights(folder(model, "Floodlights"), center)
+	elseif stadium.style == "Urban" then
 		buildUrban(model, center)
 	else
 		buildBoards(model, center)
@@ -19113,12 +20328,16 @@ function StadiumDecor.build(model, center, stadium)
 				standOffset + stadium.tiers * 4 + 4,
 				topY - center.Y + 34
 			)
+			buildPitchLights(folder(model, "PitchLights"), center)
 		end
 		if stadium.scoreboard then
 			local x = endOffset + stadium.tiers * 4 + 3
 			local height = topY + 10
-			buildScoreboard(model, center, center.X + x, Enum.NormalId.Left, height)
-			buildScoreboard(model, center, center.X - x, Enum.NormalId.Right, height)
+			for side = -1, 1, 2 do
+				local position = Vector3.new(center.X + side * x, height, center.Z)
+				local target = Vector3.new(center.X, height, center.Z)
+				buildScreen(model, CFrame.lookAt(position, target), Vector3.new(36, 15, 2))
+			end
 		end
 	end
 	-- Lumières de terrain discrètes en urbain (en plus des lampadaires)
@@ -19147,7 +20366,7 @@ return StadiumDecor
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="62">
+    <Item class="ModuleScript" referent="64">
       <Properties>
         <string name="Name">StadiumManager</string>
         <string name="Source"><![CDATA[--[[
@@ -19307,9 +20526,9 @@ function StadiumManager.getCurrent()
 	return current.stadiumId, current.weatherId, stadium
 end
 
--- Le mode permet-il plusieurs stades ? (rotation entre deux matchs)
+-- Changer de météo (et de stade s'il y en a plusieurs) entre deux matchs ?
 function StadiumManager.canRotate(mode)
-	return forced.stadiumId == nil and #(mode.stadiums or {}) > 1
+	return forced.stadiumId == nil and mode.ruleset ~= "Free"
 end
 
 -- Studio : passe au stade / à la météo suivant(e) ; renvoie le nouvel identifiant
@@ -19381,7 +20600,7 @@ return StadiumManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="63">
+    <Item class="ModuleScript" referent="65">
       <Properties>
         <string name="Name">TeamManager</string>
         <string name="Source"><![CDATA[--[[
@@ -19626,17 +20845,423 @@ return TeamManager
 ]]></string>
       </Properties>
     </Item>
+    <Item class="ModuleScript" referent="66">
+      <Properties>
+        <string name="Name">TrainingManager</string>
+        <string name="Source"><![CDATA[--[[
+	TrainingManager (ModuleScript) — ServerScriptService/TrainingManager
+	Les réglages des deux entraînements, demandés par le panneau TrainingUI (TrainingAction) :
+	  face au but : nombre de défenseurs, niveau
+	  parcours    : poser / annuler / effacer des obstacles, parcours tout prêts, gardien oui ou non
+	Le serveur choisit lui-même où l'obstacle se pose (devant le joueur, dans le terrain) et compte les réussites :
+	le client n'envoie que des identifiants, vérifiés dans TrainingDefinitions.
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Modules.Config)
+local TrainingDefinitions = require(ReplicatedStorage.Modules.TrainingDefinitions)
+
+local TrainingManager = {}
+
+local STEP = 0.04
+local ORANGE, WHITE = Color3.fromRGB(255, 120, 30), Color3.fromRGB(245, 245, 245)
+local BLUE, DARK = Color3.fromRGB(40, 90, 200), Color3.fromRGB(34, 38, 50)
+local GREEN, GOLD = Color3.fromRGB(80, 230, 130), Color3.fromRGB(255, 206, 70)
+
+local deps -- { Security, BallManager, BotManager, TeamManager }
+local matchState
+local folder
+local session = nil -- { kit, defenders, level, keeper, obstacles = { { id, model, cframe, goal, lit, readyAt } }, hits }
+
+---------------------------------------------------------------- Construction des obstacles
+
+local function part(model, size, offset, color, material, props)
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.Size = size
+	p.Color = color
+	p.Material = material or Enum.Material.SmoothPlastic
+	for key, value in props or {} do
+		p[key] = value
+	end
+	p.CFrame = model.base * offset
+	p.Parent = model.instance
+	return p
+end
+
+local UPRIGHT = CFrame.Angles(0, 0, math.pi / 2)
+
+local function dummy(model, x)
+	local cylinder = { Shape = Enum.PartType.Cylinder }
+	part(model, Vector3.new(0.4, 2.6, 2.6), CFrame.new(x, 0.2, 0) * UPRIGHT, DARK, nil, cylinder)
+	part(model, Vector3.new(0.5, 2.6, 0.5), CFrame.new(x, 1.5, 0), DARK, Enum.Material.Metal)
+	part(model, Vector3.new(2.1, 2.5, 0.8), CFrame.new(x, 3.9, 0), BLUE)
+	part(model, Vector3.new(2.14, 0.4, 0.84), CFrame.new(x, 4.3, 0), WHITE)
+	part(model, Vector3.new(1.3, 1.3, 1.3), CFrame.new(x, 5.8, 0), BLUE, nil, { Shape = Enum.PartType.Ball })
+end
+
+local BUILD = {
+	Cone = function(model)
+		part(model, Vector3.new(1.8, 0.2, 1.8), CFrame.new(0, 0.1, 0), ORANGE)
+		for index, width in { 1.2, 0.85, 0.5 } do
+			local size = Vector3.new(0.6, width, width)
+			local color = index == 2 and WHITE or ORANGE
+			part(
+				model,
+				size,
+				CFrame.new(0, index * 0.6 - 0.1, 0) * UPRIGHT,
+				color,
+				nil,
+				{ Shape = Enum.PartType.Cylinder }
+			)
+		end
+	end,
+	Pole = function(model)
+		part(model, Vector3.new(0.3, 1.6, 1.6), CFrame.new(0, 0.15, 0) * UPRIGHT, DARK, nil, {
+			Shape = Enum.PartType.Cylinder,
+		})
+		for index = 0, 4 do
+			part(
+				model,
+				Vector3.new(0.4, 1.2, 0.4),
+				CFrame.new(0, 0.8 + index * 1.2, 0),
+				index % 2 == 0 and ORANGE or WHITE
+			)
+		end
+	end,
+	Dummy = function(model)
+		dummy(model, 0)
+	end,
+	Wall = function(model)
+		for index = -1.5, 1.5 do
+			dummy(model, index * 2.4)
+		end
+	end,
+	Hurdle = function(model)
+		for side = -1, 1, 2 do
+			part(model, Vector3.new(0.4, 1.8, 0.4), CFrame.new(side * 4, 0.9, 0), WHITE)
+			part(model, Vector3.new(0.5, 0.3, 2), CFrame.new(side * 4, 0.15, 0), DARK)
+		end
+		for index = -2, 2 do
+			part(
+				model,
+				Vector3.new(1.6, 0.45, 0.35),
+				CFrame.new(index * 1.6, 1.6, 0),
+				index % 2 == 0 and ORANGE or WHITE
+			)
+		end
+	end,
+	Ramp = function(model)
+		local slope = CFrame.new(0, 0.95, 0) * CFrame.Angles(math.rad(20), 0, 0)
+		part(model, Vector3.new(8, 0.4, 7), slope, BLUE)
+		for side = -1, 1, 2 do
+			part(model, Vector3.new(0.4, 0.6, 7), slope * CFrame.new(side * 3.9, 0.1, 0), WHITE)
+		end
+	end,
+	Gate = function(model)
+		local goal = TrainingDefinitions.Obstacles.Gate.goal
+		for side = -1, 1, 2 do
+			model.light(
+				part(
+					model,
+					Vector3.new(0.5, 3.6, 0.5),
+					CFrame.new(side * goal.width / 2, 1.8, 0),
+					GREEN,
+					Enum.Material.Neon
+				)
+			)
+			part(model, Vector3.new(1.6, 0.3, 1.6), CFrame.new(side * goal.width / 2, 0.15, 0), DARK)
+		end
+	end,
+	Ring = function(model)
+		local goal = TrainingDefinitions.Obstacles.Ring.goal
+		local radius, count = goal.width / 2 + 0.3, 16
+		for index = 1, count do
+			local turn = CFrame.new(0, goal.y, 0) * CFrame.Angles(0, 0, index / count * math.pi * 2)
+			local size = Vector3.new(0.5, 2 * radius * math.tan(math.pi / count) + 0.1, 0.5)
+			model.light(part(model, size, turn * CFrame.new(radius, 0, 0), GREEN, Enum.Material.Neon))
+		end
+		local height = goal.y - radius
+		part(model, Vector3.new(0.6, height, 0.6), CFrame.new(0, height / 2, 0), DARK, Enum.Material.Metal)
+		part(model, Vector3.new(3, 0.3, 3), CFrame.new(0, 0.15, 0), DARK)
+	end,
+	Target = function(model)
+		local goal = TrainingDefinitions.Obstacles.Target.goal
+		for index, color in { ORANGE, WHITE, ORANGE, WHITE } do
+			local width = goal.width * (1 - (index - 1) * 0.25)
+			local face = CFrame.new(0, goal.y, 0) * CFrame.Angles(0, math.pi / 2, 0)
+			local disc = part(model, Vector3.new(0.3 + index * 0.06, width, width), face, color, nil, {
+				Shape = Enum.PartType.Cylinder,
+			})
+			if index % 2 == 1 then
+				model.light(disc)
+			end
+		end
+		part(model, Vector3.new(0.5, 1.4, 0.5), CFrame.new(0, 0.7, 0), DARK, Enum.Material.Metal)
+	end,
+}
+
+local function attackedGoalX()
+	return Config.Field.Center.X + Config.Teams.Home.AttackDirection * Config.Field.Length / 2
+end
+
+local function publish()
+	matchState:SetAttribute("TrainingDefenders", session and session.defenders or 0)
+	matchState:SetAttribute("TrainingLevel", session and session.level or 2)
+	matchState:SetAttribute("TrainingKeeper", session ~= nil and session.keeper)
+	matchState:SetAttribute("TrainingObstacles", session and #session.obstacles or 0)
+	matchState:SetAttribute("TrainingHits", session and session.hits or 0)
+	matchState:SetAttribute("TrainingKit", session and session.kit or "")
+end
+
+local function add(id, base)
+	local instance = Instance.new("Model")
+	instance.Name = id
+	local lights = {}
+	local model = {
+		instance = instance,
+		base = base,
+		light = function(p)
+			table.insert(lights, { part = p, color = p.Color })
+		end,
+	}
+	BUILD[id](model)
+	instance.Parent = folder
+	table.insert(session.obstacles, {
+		id = id,
+		model = instance,
+		cframe = base,
+		goal = TrainingDefinitions.Obstacles[id].goal,
+		lights = lights,
+		readyAt = 0,
+	})
+end
+
+local function clear()
+	for _, obstacle in session.obstacles do
+		obstacle.model:Destroy()
+	end
+	table.clear(session.obstacles)
+	session.hits = 0
+end
+
+local function applySquad()
+	deps.BotManager.setSkill(0.45, TrainingDefinitions.Levels[session.level].skill)
+	-- Le gardien compte dans l'effectif adverse ; sans gardien, personne en face
+	deps.BotManager.setSquadSizes({ Home = 1, Away = session.keeper and 1 + session.defenders or 0 })
+end
+
+---------------------------------------------------------------- Demandes du joueur
+
+local actions = {}
+
+local function isIndex(value, low, high)
+	return typeof(value) == "number" and value == value and value % 1 == 0 and value >= low and value <= high
+end
+
+function actions.Defenders(_, count)
+	if session.kit ~= "Goal" or not isIndex(count, 0, TrainingDefinitions.MaxDefenders) then
+		return false
+	end
+	session.defenders = count
+	applySquad()
+	return true
+end
+
+function actions.Level(_, level)
+	if not isIndex(level, 1, #TrainingDefinitions.Levels) then
+		return false
+	end
+	session.level = level
+	applySquad()
+	return true
+end
+
+function actions.Keeper(_, wanted)
+	if session.kit ~= "Course" or typeof(wanted) ~= "boolean" then
+		return false
+	end
+	session.keeper = wanted
+	applySquad()
+	return true
+end
+
+function actions.Place(player, id)
+	if session.kit ~= "Course" or typeof(id) ~= "string" or not TrainingDefinitions.Obstacles[id] then
+		return false
+	end
+	local _, _, root = deps.Security.getAliveCharacter(player)
+	if not root or #session.obstacles >= TrainingDefinitions.MaxObstacles then
+		return true -- demande normale, simplement refusée
+	end
+	local look = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z)
+	look = look.Magnitude > 0.05 and look.Unit or Vector3.xAxis
+	local f = Config.Field
+	local spot = root.Position + look * TrainingDefinitions.PlaceDistance
+	local position = Vector3.new(
+		math.clamp(spot.X, f.Center.X - f.Length / 2 + 2, f.Center.X + f.Length / 2 - 2),
+		f.Center.Y,
+		math.clamp(spot.Z, f.Center.Z - f.Width / 2 + 2, f.Center.Z + f.Width / 2 - 2)
+	)
+	for _, obstacle in session.obstacles do
+		if (obstacle.cframe.Position - position).Magnitude < TrainingDefinitions.MinGap then
+			return true
+		end
+	end
+	add(id, CFrame.lookAt(position, position + look))
+	return true
+end
+
+function actions.Undo()
+	local last = table.remove(session.obstacles)
+	if last then
+		last.model:Destroy()
+	end
+	return true
+end
+
+function actions.Clear()
+	clear()
+	return true
+end
+
+function actions.Preset(_, id)
+	local preset = typeof(id) == "string" and TrainingDefinitions.Presets[id]
+	if session.kit ~= "Course" or not preset then
+		return false
+	end
+	clear()
+	local f = Config.Field
+	local direction = Config.Teams.Home.AttackDirection
+	for _, item in preset.list do
+		local position = Vector3.new(attackedGoalX() - direction * item[2], f.Center.Y, f.Center.Z + item[3])
+		local facing = CFrame.lookAt(position, position + Vector3.new(direction, 0, 0))
+		add(item[1], facing * CFrame.Angles(0, math.rad(item[4] or 0), 0))
+	end
+	return true
+end
+
+-- Appelé par ActionManager (TrainingAction). Renvoie false si la demande est invalide.
+function TrainingManager.request(player, action, value)
+	local handler = typeof(action) == "string" and actions[action]
+	if not handler then
+		return false
+	end
+	if not session or not deps.TeamManager.getTeamKey(player) then
+		return true -- arrivée trop tard : l'entraînement est fini
+	end
+	local ok = handler(player, value)
+	publish()
+	return ok
+end
+
+---------------------------------------------------------------- Portes, anneaux et cibles
+
+local function flash(obstacle)
+	for _, light in obstacle.lights do
+		light.part.Color = GOLD
+	end
+	task.delay(0.9, function()
+		for _, light in obstacle.lights do
+			light.part.Color = light.color
+		end
+	end)
+end
+
+local function watchBall(current)
+	local previous = nil
+	local radius = Config.Ball.Diameter / 2
+	while session == current do
+		local ball = deps.BallManager.getBall()
+		local position = ball and not ball.Anchored and ball.Position or nil
+		-- Un grand saut est un replacement du ballon, pas une trajectoire
+		if position and previous and (position - previous).Magnitude < 30 then
+			local now = os.clock()
+			for _, obstacle in current.obstacles do
+				if obstacle.goal and now >= obstacle.readyAt then
+					local a = obstacle.cframe:PointToObjectSpace(previous)
+					local b = obstacle.cframe:PointToObjectSpace(position)
+					if TrainingDefinitions.crosses(obstacle.goal, a, b, radius) then
+						obstacle.readyAt = now + 1.5
+						current.hits += 1
+						flash(obstacle)
+						publish()
+					end
+				end
+			end
+		end
+		previous = position
+		task.wait(STEP)
+	end
+end
+
+---------------------------------------------------------------- Session (MatchManager)
+
+function TrainingManager.begin(mode)
+	TrainingManager.finish()
+	if not mode.training then
+		return
+	end
+	session = {
+		kit = mode.training,
+		defenders = 0,
+		level = 2,
+		keeper = mode.training == "Goal",
+		obstacles = {},
+		hits = 0,
+	}
+	applySquad()
+	if session.kit == "Course" then
+		actions.Preset(nil, "Slalom")
+	end
+	publish()
+	task.spawn(watchBall, session)
+end
+
+function TrainingManager.finish()
+	if not session then
+		return
+	end
+	clear()
+	session = nil
+	deps.BotManager.setSquadSizes(nil)
+	publish()
+end
+
+-- Où remettre le ballon après un but : devant la surface, au point de départ d'une action
+function TrainingManager.ballSpot()
+	local f = Config.Field
+	local x = attackedGoalX() - Config.Teams.Home.AttackDirection * 62
+	return Vector3.new(x, f.Center.Y + Config.Ball.Diameter / 2 + 0.3, f.Center.Z)
+end
+
+function TrainingManager.init(dependencies)
+	deps = dependencies
+	matchState = ReplicatedStorage:WaitForChild("MatchState")
+	folder = Instance.new("Folder")
+	folder.Name = "URF_Training"
+	folder.Parent = workspace
+	publish()
+end
+
+return TrainingManager
+]]></string>
+      </Properties>
+    </Item>
   </Item>
-  <Item class="SoundService" referent="64">
+  <Item class="SoundService" referent="67">
     <Properties>
       <string name="Name">SoundService</string>
     </Properties>
   </Item>
-  <Item class="StarterGui" referent="65">
+  <Item class="StarterGui" referent="68">
     <Properties>
       <string name="Name">StarterGui</string>
     </Properties>
-    <Item class="ScreenGui" referent="66">
+    <Item class="ScreenGui" referent="69">
       <Properties>
         <string name="Name">CareerUI</string>
         <int name="DisplayOrder">6</int>
@@ -19644,7 +21269,7 @@ return TeamManager
         <bool name="ResetOnSpawn">false</bool>
         <token name="ZIndexBehavior">1</token>
       </Properties>
-      <Item class="LocalScript" referent="67">
+      <Item class="LocalScript" referent="70">
         <Properties>
           <string name="Name">CareerPanel</string>
           <string name="Source"><![CDATA[--[[
@@ -20236,7 +21861,7 @@ UIKit.registerPanel("Career", setOpen)
         </Properties>
       </Item>
     </Item>
-    <Item class="ScreenGui" referent="68">
+    <Item class="ScreenGui" referent="71">
       <Properties>
         <string name="Name">CharacterUI</string>
         <int name="DisplayOrder">8</int>
@@ -20244,7 +21869,7 @@ UIKit.registerPanel("Career", setOpen)
         <bool name="ResetOnSpawn">false</bool>
         <token name="ZIndexBehavior">1</token>
       </Properties>
-      <Item class="LocalScript" referent="69">
+      <Item class="LocalScript" referent="72">
         <Properties>
           <string name="Name">CharacterPanel</string>
           <string name="Source"><![CDATA[--[[
@@ -20510,7 +22135,7 @@ end
 
 local function showLocked(category, itemId)
 	local item = CustomizationDefinitions.getItem(category, itemId)
-	message.Text = string.format("« %s » : disponible dans la BOUTIQUE (%d crédits)", item.name, item.price)
+	message.Text = string.format("« %s » : disponible dans la BOUTIQUE (%d pièces)", item.name, item.price)
 	message.TextColor3 = C.Gold
 end
 
@@ -20532,7 +22157,7 @@ local function categoryTab(category)
 			selected = draft[slot] == itemId
 		end
 		local sublabel = owned and (selected and "Sélectionné" or "Possédé")
-			or ("🔒 " .. item.price .. " crédits")
+			or ("🔒 " .. item.price .. " pièces")
 		if category == "Dribbles" then
 			sublabel = SkillDefinitions.SlotNames[item.slot] .. "  ·  " .. sublabel
 		end
@@ -20750,7 +22375,7 @@ UIKit.registerPanel("Character", setOpen)
         </Properties>
       </Item>
     </Item>
-    <Item class="ScreenGui" referent="70">
+    <Item class="ScreenGui" referent="73">
       <Properties>
         <string name="Name">ClubUI</string>
         <int name="DisplayOrder">6</int>
@@ -20758,7 +22383,7 @@ UIKit.registerPanel("Character", setOpen)
         <bool name="ResetOnSpawn">false</bool>
         <token name="ZIndexBehavior">1</token>
       </Properties>
-      <Item class="LocalScript" referent="71">
+      <Item class="LocalScript" referent="74">
         <Properties>
           <string name="Name">ClubPanel</string>
           <string name="Source"><![CDATA[--[[
@@ -21148,8 +22773,8 @@ local function showClub()
 		"de votre division ou presque.",
 		"Personne en ligne ? En divisions 5 à 3,",
 		"une équipe ordinateur vient vous défier.",
-		string.format("Victoire : +%d crédits chacun.", ClubDefinitions.Rewards.Win),
-		string.format("Coupe gagnée : +%d crédits chacun.", ClubDefinitions.Rewards.Cup),
+		string.format("Victoire : +%d pièces chacun.", ClubDefinitions.Rewards.Win),
+		string.format("Coupe gagnée : +%d pièces chacun.", ClubDefinitions.Rewards.Cup),
 	}
 	for index, text in lines do
 		local row = label(help, 16, 18 + index * 27, 298, 16, text, C.Muted, Enum.Font.GothamMedium)
@@ -21245,7 +22870,7 @@ UIKit.registerPanel("Club", setOpen)
         </Properties>
       </Item>
     </Item>
-    <Item class="ScreenGui" referent="72">
+    <Item class="ScreenGui" referent="75">
       <Properties>
         <string name="Name">InventoryUI</string>
         <int name="DisplayOrder">8</int>
@@ -21253,7 +22878,7 @@ UIKit.registerPanel("Club", setOpen)
         <bool name="ResetOnSpawn">false</bool>
         <token name="ZIndexBehavior">1</token>
       </Properties>
-      <Item class="LocalScript" referent="73">
+      <Item class="LocalScript" referent="76">
         <Properties>
           <string name="Name">InventoryPanel</string>
           <string name="Source"><![CDATA[--[[
@@ -21389,7 +23014,7 @@ local function refresh()
 			category = candidate
 		end
 	end
-	header.Text = category.name .. "  ·  " .. UIKit.formatNumber(profile.Credits or 0) .. " crédits"
+	header.Text = category.name .. "  ·  " .. UIKit.formatNumber(profile.Credits or 0) .. " pièces"
 
 	for order, itemId in ownedIds(profile, category) do
 		local name = ProgressionDefinitions.describe(category.id, itemId)
@@ -21446,7 +23071,7 @@ UIKit.registerPanel("Inventory", setOpen)
         </Properties>
       </Item>
     </Item>
-    <Item class="ScreenGui" referent="74">
+    <Item class="ScreenGui" referent="77">
       <Properties>
         <string name="Name">LeaderboardUI</string>
         <int name="DisplayOrder">7</int>
@@ -21454,7 +23079,7 @@ UIKit.registerPanel("Inventory", setOpen)
         <bool name="ResetOnSpawn">false</bool>
         <token name="ZIndexBehavior">1</token>
       </Properties>
-      <Item class="LocalScript" referent="75">
+      <Item class="LocalScript" referent="78">
         <Properties>
           <string name="Name">LeaderboardPanel</string>
           <string name="Source"><![CDATA[--[[
@@ -21822,7 +23447,7 @@ openButton.Visible = false
         </Properties>
       </Item>
     </Item>
-    <Item class="ScreenGui" referent="76">
+    <Item class="ScreenGui" referent="79">
       <Properties>
         <string name="Name">MainMenu</string>
         <int name="DisplayOrder">4</int>
@@ -21830,14 +23455,14 @@ openButton.Visible = false
         <bool name="ResetOnSpawn">false</bool>
         <token name="ZIndexBehavior">1</token>
       </Properties>
-      <Item class="LocalScript" referent="77">
+      <Item class="LocalScript" referent="80">
         <Properties>
           <string name="Name">MainMenu</string>
           <string name="Source"><![CDATA[--[[
 	MainMenu (LocalScript) — StarterGui/MainMenu (ScreenGui, ResetOnSpawn = false)/MainMenu
 	Menu principal :
 	  JOUER · CARRIÈRE PRO · CLUB DE PROS · MISSIONS & PASS, puis personnage, boutique, inventaire, classement...
-	  + carte joueur (avatar, niveau, rang, crédits) + état du serveur (mode, score, chrono, joueurs)
+	  + carte joueur (avatar, niveau, rang, pièces) + état du serveur (mode, score, chrono, joueurs)
 	Affiché à l'arrivée (le joueur est spectateur) ; décor : le vestiaire 3D (LockerRoom) avec le joueur en tenue.
 	En jeu : bouton MENU (touche M) → REPRENDRE / QUITTER LE MATCH.
 	Manette : navigation au pad (sélection automatique du bouton JOUER).
@@ -22056,7 +23681,7 @@ local cardCredits = UIKit.text({
 	Position = UDim2.fromOffset(110, 84),
 	Size = UDim2.new(1, -122, 0, 16),
 	TextColor3 = C.Gold,
-	Text = "0 crédits",
+	Text = "0 pièces",
 	TextXAlignment = Enum.TextXAlignment.Left,
 	Parent = card,
 })
@@ -22216,7 +23841,7 @@ UIKit.onProfile(function(profile)
 	end
 	seasonBadge.Visible = waiting > 0
 	seasonBadge.Text = tostring(waiting)
-	cardCredits.Text = UIKit.formatNumber(profile.Credits or 0) .. " crédits"
+	cardCredits.Text = UIKit.formatNumber(profile.Credits or 0) .. " pièces"
 end)
 
 -- État du serveur, rafraîchi chaque seconde
@@ -22258,14 +23883,14 @@ end
         </Properties>
       </Item>
     </Item>
-    <Item class="ScreenGui" referent="78">
+    <Item class="ScreenGui" referent="81">
       <Properties>
         <string name="Name">MatchHUD</string>
         <token name="ScreenInsets">1</token>
         <bool name="ResetOnSpawn">false</bool>
         <token name="ZIndexBehavior">1</token>
       </Properties>
-      <Item class="LocalScript" referent="79">
+      <Item class="LocalScript" referent="82">
         <Properties>
           <string name="Name">ControlsUI</string>
           <string name="Source"><![CDATA[--[[
@@ -22677,7 +24302,7 @@ end)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="LocalScript" referent="80">
+      <Item class="LocalScript" referent="83">
         <Properties>
           <string name="Name">HUD</string>
           <string name="Source"><![CDATA[--[[
@@ -23016,8 +24641,8 @@ local PHASE_TEXT = {
 	Goal = "BUT",
 	FullTime = "FIN DU MATCH",
 	Penalty = "TIRS AU BUT",
-	Training = "ENTRAÎNEMENT · T = ballon",
-	FreePlay = "FREE PLAY · T = ballon",
+	Training = "ENTRAÎNEMENT · X = ballon · T = réglages",
+	FreePlay = "FREE PLAY · X = ballon",
 	Foul = "FAUTE",
 	FreeKick = "COUP FRANC",
 	GoalKick = "SORTIE DE BUT",
@@ -23375,7 +25000,7 @@ Remotes.MatchNotify.OnClientEvent:Connect(function(eventName, payload)
 			local credits = payload.credits or 0
 			showBanner(
 				NationData.upper(tostring(payload.message)),
-				credits > 0 and string.format("Ton club te verse %d crédits", credits)
+				credits > 0 and string.format("Ton club te verse %d pièces", credits)
 					or "Résultat enregistré pour ton club",
 				credits > 0 and Color3.fromRGB(50, 160, 95) or Color3.fromRGB(110, 118, 140),
 				4
@@ -23418,7 +25043,7 @@ refreshStamina()
         </Properties>
       </Item>
     </Item>
-    <Item class="ScreenGui" referent="81">
+    <Item class="ScreenGui" referent="84">
       <Properties>
         <string name="Name">PlayUI</string>
         <int name="DisplayOrder">6</int>
@@ -23426,7 +25051,7 @@ refreshStamina()
         <bool name="ResetOnSpawn">false</bool>
         <token name="ZIndexBehavior">1</token>
       </Properties>
-      <Item class="LocalScript" referent="82">
+      <Item class="LocalScript" referent="85">
         <Properties>
           <string name="Name">PlayMenu</string>
           <string name="Source"><![CDATA[--[[
@@ -23468,6 +25093,7 @@ local MODE_COLORS = {
 	ProLeague = Color3.fromRGB(190, 120, 255),
 	Penalty = Color3.fromRGB(255, 120, 80),
 	Training = Color3.fromRGB(80, 210, 130),
+	TrainingCourse = Color3.fromRGB(255, 120, 190),
 	FreePlay = Color3.fromRGB(80, 210, 200),
 }
 
@@ -23531,7 +25157,7 @@ local function formatLabel(mode)
 	if mode.ruleset == "Penalty" then
 		return string.format("1 contre 1 · %d tirs", mode.rounds or 5)
 	elseif mode.ruleset == "Free" then
-		return mode.id == "Training" and "Solo · sans chrono"
+		return mode.training and "Solo · sans chrono"
 			or string.format("Jusqu'à %d · sans chrono", mode.maxPlayers or 16)
 	elseif mode.queue == "Public" then
 		return string.format("Jusqu'à %d contre %d · %d min", mode.teamSize, mode.teamSize, mode.duration // 60)
@@ -23899,7 +25525,7 @@ openButton.Visible = false
         </Properties>
       </Item>
     </Item>
-    <Item class="ScreenGui" referent="83">
+    <Item class="ScreenGui" referent="86">
       <Properties>
         <string name="Name">RefereeUI</string>
         <int name="DisplayOrder">3</int>
@@ -23907,7 +25533,7 @@ openButton.Visible = false
         <bool name="ResetOnSpawn">false</bool>
         <token name="ZIndexBehavior">1</token>
       </Properties>
-      <Item class="LocalScript" referent="84">
+      <Item class="LocalScript" referent="87">
         <Properties>
           <string name="Name">RefereePanel</string>
           <string name="Source"><![CDATA[--[[
@@ -24296,7 +25922,7 @@ refreshSelection()
         </Properties>
       </Item>
     </Item>
-    <Item class="ScreenGui" referent="85">
+    <Item class="ScreenGui" referent="88">
       <Properties>
         <string name="Name">SeasonUI</string>
         <int name="DisplayOrder">6</int>
@@ -24304,7 +25930,7 @@ refreshSelection()
         <bool name="ResetOnSpawn">false</bool>
         <token name="ZIndexBehavior">1</token>
       </Properties>
-      <Item class="LocalScript" referent="86">
+      <Item class="LocalScript" referent="89">
         <Properties>
           <string name="Name">SeasonPanel</string>
           <string name="Source"><![CDATA[--[[
@@ -24409,7 +26035,7 @@ local function showMissions(profile)
 	UIKit.clear(missionsArea)
 	local state = profile.Missions
 	local today = SeasonDefinitions.dailyMissions(state.Day, player.UserId)
-	label(missionsArea, 0, 0, 700, 20, "Missions du jour  ·  150 crédits à gagner")
+	label(missionsArea, 0, 0, 700, 20, "Missions du jour  ·  150 pièces à gagner")
 	label(
 		missionsArea,
 		700,
@@ -24431,7 +26057,7 @@ local function showMissions(profile)
 		local progress = state.Progress[index] or 0
 		label(card, 16, 14, 316, 20, mission.text)
 		label(card, 16, 38, 200, 16, string.format("%d / %d", progress, mission.goal), C.Muted)
-		label(card, 216, 38, 116, 16, "+50 crédits", C.Gold, nil, Enum.TextXAlignment.Right)
+		label(card, 216, 38, 116, 16, "+50 pièces", C.Gold, nil, Enum.TextXAlignment.Right)
 		gauge(card, 16, 62, 316, progress / mission.goal, C.Green)
 		local done = progress >= mission.goal
 		if state.Claimed[index] then
@@ -24481,7 +26107,7 @@ local function rewardCell(x, y, reward, unlocked, claimed, gold)
 			Enum.Font.GothamBlack,
 			CENTER
 		)
-		label(cell, 6, 50, COLUMN - 20, 14, "crédits", C.Muted, Enum.Font.GothamMedium, CENTER)
+		label(cell, 6, 50, COLUMN - 20, 14, "pièces", C.Muted, Enum.Font.GothamMedium, CENTER)
 	else
 		UIKit.text({
 			Position = UDim2.fromOffset(6, 12),
@@ -24570,7 +26196,7 @@ local function showPass(profile)
 		76,
 		526,
 		14,
-		"Apparence et crédits uniquement : aucun avantage en match. Rien n'est perdu à la fin de la saison.",
+		"Apparence et pièces uniquement : aucun avantage en match. Rien n'est perdu à la fin de la saison.",
 		C.Muted,
 		Enum.Font.GothamMedium
 	)
@@ -24627,7 +26253,7 @@ UIKit.registerPanel("Season", setOpen)
         </Properties>
       </Item>
     </Item>
-    <Item class="ScreenGui" referent="87">
+    <Item class="ScreenGui" referent="90">
       <Properties>
         <string name="Name">SettingsUI</string>
         <int name="DisplayOrder">9</int>
@@ -24635,7 +26261,7 @@ UIKit.registerPanel("Season", setOpen)
         <bool name="ResetOnSpawn">false</bool>
         <token name="ZIndexBehavior">1</token>
       </Properties>
-      <Item class="LocalScript" referent="88">
+      <Item class="LocalScript" referent="91">
         <Properties>
           <string name="Name">SettingsPanel</string>
           <string name="Source"><![CDATA[--[[
@@ -24904,7 +26530,7 @@ refreshAll()
         </Properties>
       </Item>
     </Item>
-    <Item class="ScreenGui" referent="89">
+    <Item class="ScreenGui" referent="92">
       <Properties>
         <string name="Name">ShopUI</string>
         <int name="DisplayOrder">8</int>
@@ -24912,7 +26538,7 @@ refreshAll()
         <bool name="ResetOnSpawn">false</bool>
         <token name="ZIndexBehavior">1</token>
       </Properties>
-      <Item class="LocalScript" referent="90">
+      <Item class="LocalScript" referent="93">
         <Properties>
           <string name="Name">ShopPanel</string>
           <string name="Source"><![CDATA[--[[
@@ -24921,7 +26547,7 @@ refreshAll()
 	  - À LA UNE : collection de la semaine et 4 objets tirés chaque jour (identiques pour tous), -25 %
 	  - toutes les catégories, prix, objets possédés
 	  - ACHETER → le serveur vérifie le solde et le prix (le client n'envoie jamais de prix)
-	  - packs de crédits en Robux, affichés seulement s'ils sont configurés (Config.Shop)
+	  - packs de pièces en Robux, affichés seulement s'ils sont configurés (Config.Shop)
 ]]
 
 local MarketplaceService = game:GetService("MarketplaceService")
@@ -24968,7 +26594,7 @@ local ROBUX_TABS = {
 	{ id = "Energy", name = "ÉNERGIE (ROBUX)", packs = Config.Shop.EnergyPacks },
 	{ id = "Bundles", name = "LOTS (ROBUX)", packs = Config.Shop.Bundles },
 	{ id = "Special", name = "PASS ET CLUB (ROBUX)", packs = { Config.Shop.SeasonPass, Config.Shop.ClubLicence } },
-	{ id = "Credits", name = "CRÉDITS (ROBUX)", packs = Config.Shop.CreditPacks },
+	{ id = "Credits", name = "PIÈCES (ROBUX)", packs = Config.Shop.CreditPacks },
 }
 for _, tab in ROBUX_TABS do
 	for _, pack in tab.packs do
@@ -25176,7 +26802,7 @@ local function packCard(order, pack)
 		Text = special or pack.items and #pack.items .. " objets" or pack.energy and string.format(
 			"+%d énergie(s)",
 			pack.energy
-		) or UIKit.formatNumber(pack.credits) .. " crédits",
+		) or UIKit.formatNumber(pack.credits) .. " pièces",
 		Parent = cardFrame,
 	})
 	local buy = UIKit.button({
@@ -25201,7 +26827,7 @@ local function refresh()
 		return
 	end
 	local profile = UIKit.getProfile()
-	creditsLabel.Text = UIKit.formatNumber(profile and profile.Credits or 0) .. " crédits"
+	creditsLabel.Text = UIKit.formatNumber(profile and profile.Credits or 0) .. " pièces"
 	for id, b in tabButtons do
 		b.BackgroundColor3 = id == currentCategory and C.Accent or C.Card
 	end
@@ -25232,7 +26858,7 @@ local function refresh()
 			end
 		end
 	elseif currentCategory == "Bundles" then
-		info.Text = "Moins cher que les objets un par un. Un objet que tu as déjà est rendu en crédits."
+		info.Text = "Moins cher que les objets un par un. Un objet que tu as déjà est rendu en pièces."
 		for order, pack in Config.Shop.Bundles do
 			if pack.productId ~= 0 then
 				packCard(order, pack)
@@ -25246,14 +26872,14 @@ local function refresh()
 			end
 		end
 	elseif currentCategory == "Credits" then
-		info.Text = "Les crédits servent aux tenues, looks et gestes : aucun avantage en jeu."
+		info.Text = "Les pièces servent aux tenues, looks et gestes : aucun avantage en jeu."
 		for order, pack in Config.Shop.CreditPacks do
 			if pack.productId ~= 0 then
 				packCard(order, pack)
 			end
 		end
 	else
-		info.Text = "Gagne des crédits en montant de niveau et en fin de saison."
+		info.Text = "Gagne des pièces en montant de niveau et en fin de saison."
 		for order, itemId in CustomizationDefinitions.sortedIds(currentCategory, true) do
 			itemCard(order, currentCategory, itemId)
 		end
@@ -25292,7 +26918,7 @@ UIKit.registerPanel("Shop", setOpen)
         </Properties>
       </Item>
     </Item>
-    <Item class="ScreenGui" referent="91">
+    <Item class="ScreenGui" referent="94">
       <Properties>
         <string name="Name">StatisticsUI</string>
         <int name="DisplayOrder">5</int>
@@ -25300,7 +26926,7 @@ UIKit.registerPanel("Shop", setOpen)
         <bool name="ResetOnSpawn">false</bool>
         <token name="ZIndexBehavior">1</token>
       </Properties>
-      <Item class="LocalScript" referent="92">
+      <Item class="LocalScript" referent="95">
         <Properties>
           <string name="Name">StatsPanel</string>
           <string name="Source"><![CDATA[--[[
@@ -26192,7 +27818,7 @@ local function refreshRewards()
 		return
 	end
 	local level = snapshot.Level or 1
-	inventoryTitle.Text = "MES COSMÉTIQUES  ·  " .. formatNumber(snapshot.Credits or 0) .. " crédits"
+	inventoryTitle.Text = "MES COSMÉTIQUES  ·  " .. formatNumber(snapshot.Credits or 0) .. " pièces"
 
 	-- Route des niveaux
 	clearChildren(roadList)
@@ -26343,7 +27969,7 @@ local function refreshFiche()
 			or ""
 		)
 	rankLabel.TextColor3 = rank.color
-	creditsLabel.Text = "Crédits : " .. formatNumber(snapshot.Credits or 0)
+	creditsLabel.Text = "Pièces : " .. formatNumber(snapshot.Credits or 0)
 
 	if snapshot.Guest then
 		saveLabel.Text = "⚠ "
@@ -26513,7 +28139,7 @@ Remotes.MatchNotify.OnClientEvent:Connect(function(eventName, payload)
 				details ..= "  " .. table.concat(payload.rewards, " · ")
 			end
 			if (payload.credits or 0) > 0 then
-				details ..= string.format("  ·  +%d crédits", payload.credits)
+				details ..= string.format("  ·  +%d pièces", payload.credits)
 			end
 		else
 			details = string.format(
@@ -26538,7 +28164,7 @@ Remotes.MatchNotify.OnClientEvent:Connect(function(eventName, payload)
 		showReport(
 			string.format("FIN DE LA SAISON %d", payload.season or 0),
 			tostring(payload.rankName or ""),
-			"+" .. formatNumber(payload.credits or 0) .. " crédits",
+			"+" .. formatNumber(payload.credits or 0) .. " pièces",
 			"Titre obtenu : " .. tostring(payload.title or ""),
 			GOLD
 		)
@@ -26594,7 +28220,218 @@ openButton.Visible = false
         </Properties>
       </Item>
     </Item>
-    <Item class="ScreenGui" referent="93">
+    <Item class="ScreenGui" referent="96">
+      <Properties>
+        <string name="Name">TrainingUI</string>
+        <int name="DisplayOrder">3</int>
+        <token name="ScreenInsets">1</token>
+        <bool name="ResetOnSpawn">false</bool>
+        <token name="ZIndexBehavior">1</token>
+      </Properties>
+      <Item class="LocalScript" referent="97">
+        <Properties>
+          <string name="Name">TrainingPanel</string>
+          <string name="Source"><![CDATA[--[[
+	TrainingPanel (LocalScript) — StarterGui/TrainingUI (ScreenGui)/TrainingPanel
+	Réglages de l'entraînement, sans quitter le terrain (touche T, croix → à la manette, ou le bouton) :
+	  face au but : défenseurs − / +, niveau du gardien et des défenseurs
+	  parcours    : obstacles à poser devant soi, parcours tout prêts, gardien, annuler, tout effacer
+	On peut continuer à courir panneau ouvert : il ne prend que la souris.
+	Rien n'est décidé ici : chaque bouton envoie une demande à TrainingManager.
+]]
+
+local ContextActionService = game:GetService("ContextActionService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Modules = ReplicatedStorage:WaitForChild("Modules")
+local Remotes = require(Modules:WaitForChild("Remotes"))
+local TrainingDefinitions = require(Modules:WaitForChild("TrainingDefinitions"))
+local UIKit = require(Modules:WaitForChild("UIKit"))
+
+local player = Players.LocalPlayer
+local matchState = ReplicatedStorage:WaitForChild("MatchState")
+local C = UIKit.Colors
+local WIDTH = 300
+local ON = Color3.fromRGB(34, 130, 84)
+
+local root = UIKit.makeRoot(script.Parent)
+
+local function send(action, value)
+	Remotes.TrainingAction:FireServer(action, value)
+end
+
+local function label(parent, x, y, w, h, text, color)
+	return UIKit.text({
+		Position = UDim2.fromOffset(x, y),
+		Size = UDim2.fromOffset(w, h),
+		Text = text,
+		TextColor3 = color or C.White,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Parent = parent,
+	})
+end
+
+local function button(parent, x, y, w, h, text, callback)
+	local b = UIKit.button({
+		Position = UDim2.fromOffset(x, y),
+		Size = UDim2.fromOffset(w, h),
+		Text = text,
+		TextSize = 14,
+		Parent = parent,
+	})
+	b.Activated:Connect(callback)
+	return b
+end
+
+local toggle = UIKit.button({
+	Name = "OpenTraining",
+	Position = UDim2.fromOffset(16, 150),
+	Size = UDim2.fromOffset(190, 34),
+	BackgroundColor3 = ON,
+	Text = "[T]  RÉGLER L'ENTRAÎNEMENT",
+	TextSize = 13,
+	Visible = false,
+	Parent = root,
+})
+
+local function makePanel(name, title, height)
+	local panel = UIKit.create("Frame", {
+		Name = name,
+		Position = UDim2.fromOffset(16, 192),
+		Size = UDim2.fromOffset(WIDTH, height),
+		BackgroundColor3 = C.Dark,
+		BackgroundTransparency = 0.06,
+		Visible = false,
+		Parent = root,
+	}, { UIKit.corner(14), UIKit.create("UIStroke", { Color = C.White, Transparency = 0.85, Thickness = 1.5 }) })
+	label(panel, 16, 12, 260, 22, title)
+	UIKit.trackWindow(panel)
+	return panel
+end
+
+---------------------------------------------------------------- Face au but
+
+local goalPanel = makePanel("Goal", "FACE AU BUT", 196)
+label(goalPanel, 16, 46, 130, 16, "Défenseurs", C.Muted)
+local defenderCount = label(goalPanel, 200, 66, 40, 30, "0")
+defenderCount.TextXAlignment = Enum.TextXAlignment.Center
+
+local function changeDefenders(delta)
+	local count = (matchState:GetAttribute("TrainingDefenders") or 0) + delta
+	if count >= 0 and count <= TrainingDefinitions.MaxDefenders then
+		send("Defenders", count)
+	end
+end
+label(goalPanel, 16, 70, 130, 22, "Le gardien et...")
+button(goalPanel, 156, 64, 40, 34, "−", function()
+	changeDefenders(-1)
+end)
+button(goalPanel, 244, 64, 40, 34, "+", function()
+	changeDefenders(1)
+end)
+
+label(goalPanel, 16, 114, 200, 16, "Niveau des adversaires", C.Muted)
+local levelButtons = {}
+for index, level in TrainingDefinitions.Levels do
+	levelButtons[index] = button(goalPanel, 16 + (index - 1) * 91, 138, 85, 36, level.name, function()
+		send("Level", index)
+	end)
+end
+
+---------------------------------------------------------------- Parcours
+
+local coursePanel = makePanel("Course", "PARCOURS", 462)
+label(coursePanel, 16, 42, 200, 16, "Poser devant moi", C.Muted)
+for index, id in TrainingDefinitions.ObstacleOrder do
+	local column, row = (index - 1) % 3, (index - 1) // 3
+	button(coursePanel, 16 + column * 91, 64 + row * 42, 85, 36, TrainingDefinitions.Obstacles[id].name, function()
+		send("Place", id)
+	end)
+end
+local undoButton = button(coursePanel, 16, 198, 130, 34, "Annuler le dernier", function()
+	send("Undo")
+end)
+undoButton.TextSize = 13
+button(coursePanel, 154, 198, 130, 34, "Tout effacer", function()
+	send("Clear")
+end)
+label(coursePanel, 16, 246, 200, 16, "Parcours tout prêts", C.Muted)
+for index, id in TrainingDefinitions.PresetOrder do
+	local column, row = (index - 1) % 2, (index - 1) // 2
+	button(coursePanel, 16 + column * 138, 268 + row * 42, 130, 36, TrainingDefinitions.Presets[id].name, function()
+		send("Preset", id)
+	end)
+end
+local keeperButton = button(coursePanel, 16, 366, 268, 36, "", function()
+	send("Keeper", matchState:GetAttribute("TrainingKeeper") ~= true)
+end)
+local countLabel = label(coursePanel, 16, 414, 268, 16, "", C.Muted)
+local hitsLabel = label(coursePanel, 16, 434, 268, 18, "", C.Gold)
+
+---------------------------------------------------------------- État
+
+local open = false
+
+local function refresh()
+	local kit = matchState:GetAttribute("TrainingKit") or ""
+	local shown = kit ~= ""
+		and matchState:GetAttribute("State") == "Training"
+		and player:GetAttribute("InGame") == true
+		and player:GetAttribute("MenuOpen") ~= true
+	if not shown then
+		open = false
+	end
+	toggle.Visible = shown
+	toggle.Text = open and "[T]  FERMER LES RÉGLAGES" or "[T]  RÉGLER L'ENTRAÎNEMENT"
+	goalPanel.Visible = open and kit == "Goal"
+	coursePanel.Visible = open and kit == "Course"
+
+	defenderCount.Text = tostring(matchState:GetAttribute("TrainingDefenders") or 0)
+	for index, b in levelButtons do
+		b.BackgroundColor3 = index == matchState:GetAttribute("TrainingLevel") and ON or C.CardLight
+	end
+	local keeper = matchState:GetAttribute("TrainingKeeper") == true
+	keeperButton.Text = keeper and "Gardien : OUI" or "Gardien : NON"
+	keeperButton.BackgroundColor3 = keeper and ON or C.CardLight
+	countLabel.Text = string.format(
+		"Obstacles : %d / %d",
+		matchState:GetAttribute("TrainingObstacles") or 0,
+		TrainingDefinitions.MaxObstacles
+	)
+	hitsLabel.Text =
+		string.format("Portes, anneaux et cibles réussis : %d", matchState:GetAttribute("TrainingHits") or 0)
+end
+
+local function switch()
+	if toggle.Visible then
+		open = not open
+		refresh()
+	end
+end
+toggle.Activated:Connect(switch)
+ContextActionService:BindAction("URF_Training", function(_, inputState)
+	if not toggle.Visible then
+		return Enum.ContextActionResult.Pass
+	end
+	if inputState == Enum.UserInputState.Begin then
+		switch()
+	end
+	return Enum.ContextActionResult.Sink
+end, false, Enum.KeyCode.T, Enum.KeyCode.DPadRight)
+
+for _, name in { "Kit", "Defenders", "Level", "Keeper", "Obstacles", "Hits" } do
+	matchState:GetAttributeChangedSignal("Training" .. name):Connect(refresh)
+end
+matchState:GetAttributeChangedSignal("State"):Connect(refresh)
+player:GetAttributeChangedSignal("InGame"):Connect(refresh)
+player:GetAttributeChangedSignal("MenuOpen"):Connect(refresh)
+refresh()
+]]></string>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="ScreenGui" referent="98">
       <Properties>
         <string name="Name">TutorialUI</string>
         <int name="DisplayOrder">3</int>
@@ -26602,7 +28439,7 @@ openButton.Visible = false
         <bool name="ResetOnSpawn">false</bool>
         <token name="ZIndexBehavior">1</token>
       </Properties>
-      <Item class="LocalScript" referent="94">
+      <Item class="LocalScript" referent="99">
         <Properties>
           <string name="Name">Tutorial</string>
           <string name="Source"><![CDATA[--[[
@@ -26611,7 +28448,7 @@ openButton.Visible = false
 	  1. se déplacer   2. sprinter   3. frapper le ballon   4. tacler ou plonger   5. ouvrir le menu
 	Chaque étape est validée automatiquement en observant le jeu (pas de bouton "suivant").
 	Textes adaptés au clavier, à la manette et au tactile. Bouton PASSER.
-	Terminé → +150 crédits une seule fois (vérifié par le serveur).
+	Terminé → +150 pièces une seule fois (vérifié par le serveur).
 ]]
 
 local Players = game:GetService("Players")
@@ -26757,7 +28594,7 @@ local function finish(skipped)
 		return
 	end
 	stepLabel.Text = "TUTORIEL TERMINÉ !"
-	bodyLabel.Text = string.format("Bravo ! +%d crédits pour la BOUTIQUE. Bon match !", Config.Tutorial.RewardCredits)
+	bodyLabel.Text = string.format("Bravo ! +%d pièces pour la BOUTIQUE. Bon match !", Config.Tutorial.RewardCredits)
 	progressFill.Size = UDim2.fromScale(1, 1)
 	skipButton.Visible = false
 	task.delay(5, function()
@@ -26907,21 +28744,21 @@ end)
       </Item>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="95">
+  <Item class="StarterPlayer" referent="100">
     <Properties>
       <string name="Name">StarterPlayer</string>
       <bool name="EnableMouseLockOption">false</bool>
     </Properties>
-    <Item class="StarterCharacterScripts" referent="96">
+    <Item class="StarterCharacterScripts" referent="101">
       <Properties>
         <string name="Name">StarterCharacterScripts</string>
       </Properties>
     </Item>
-    <Item class="StarterPlayerScripts" referent="97">
+    <Item class="StarterPlayerScripts" referent="102">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="LocalScript" referent="98">
+      <Item class="LocalScript" referent="103">
         <Properties>
           <string name="Name">BallFX</string>
           <string name="Source"><![CDATA[--[[
@@ -27245,7 +29082,7 @@ refreshTrailColors()
 ]]></string>
         </Properties>
       </Item>
-      <Item class="LocalScript" referent="99">
+      <Item class="LocalScript" referent="104">
         <Properties>
           <string name="Name">Controls</string>
           <string name="Source"><![CDATA[--[[
@@ -27608,7 +29445,7 @@ end)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="LocalScript" referent="100">
+      <Item class="LocalScript" referent="105">
         <Properties>
           <string name="Name">MatchFX</string>
           <string name="Source"><![CDATA[--[[
@@ -28149,7 +29986,7 @@ end)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="LocalScript" referent="101">
+      <Item class="LocalScript" referent="106">
         <Properties>
           <string name="Name">OutfitFX</string>
           <string name="Source"><![CDATA[--[[
@@ -28412,7 +30249,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="LocalScript" referent="102">
+      <Item class="LocalScript" referent="107">
         <Properties>
           <string name="Name">RagdollClient</string>
           <string name="Source"><![CDATA[--[[
@@ -28478,7 +30315,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="LocalScript" referent="103">
+      <Item class="LocalScript" referent="108">
         <Properties>
           <string name="Name">SkillFX</string>
           <string name="Source"><![CDATA[--[[
@@ -28608,7 +30445,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="LocalScript" referent="104">
+      <Item class="LocalScript" referent="109">
         <Properties>
           <string name="Name">StadiumFX</string>
           <string name="Source"><![CDATA[--[[
@@ -28616,7 +30453,7 @@ end
 	Ambiance du stade, 100 % côté client (aucun coût serveur, rien n'est répliqué) :
 	  - PUBLIC ANIMÉ généré sur les rangées "URFCrowdRow" : supporters aux couleurs de leur équipe,
 	    qui s'agitent quand le ballon approche d'un but, sautent quand leur équipe marque, lancent des olas.
-	    Animation groupée (workspace:BulkMoveTo) à 15 images/s pour rester fluide même avec 1 600 supporters.
+	    Animation groupée (workspace:BulkMoveTo) à 15 images/s pour rester fluide même avec 2 400 supporters.
 	  - ÉCRANS GÉANTS : score, chrono, mode / stade / météo, « BUT ! » clignotant.
 	  - MÉTÉO : pluie, neige (particules qui suivent la caméra), éclairs pendant l'orage.
 	  - JEU DE LUMIÈRES sur un but (projecteurs aux couleurs de l'équipe qui marque).
@@ -28645,7 +30482,7 @@ local stadiumsFolder = workspace:WaitForChild("Stadiums")
 
 local CENTER = Config.Field.Center
 local DENSITY = { 0.35, 0.7, 1 }
-local MAX_FANS = { 450, 1000, 1600 }
+local MAX_FANS = { 500, 1300, 2400 }
 local PRECIPITATION_RATE = { 0.35, 0.7, 1 }
 
 local function quality()
@@ -28767,6 +30604,17 @@ local function buildCrowd()
 	local rng = Random.new(42)
 	local spacing = 2.4
 
+	-- Grands stades : plus de places que de supporters possibles. On les répartit partout, plus serrés en bas,
+	-- là où on les voit de près.
+	local places = 0
+	for _, row in CollectionService:GetTagged("URFCrowdRow") do
+		if row:IsA("BasePart") and row:IsDescendantOf(arena) then
+			local weight = row:GetAttribute("Far") and 0.6 or 1.6
+			places += math.max(row.Size.X, row.Size.Z) / spacing * weight
+		end
+	end
+	local share = places > 0 and maxFans / places or 1
+
 	for _, row in CollectionService:GetTagged("URFCrowdRow") do
 		if row:IsA("BasePart") and row:IsDescendantOf(arena) then
 			local alongX = row.Size.X >= row.Size.Z
@@ -28775,11 +30623,12 @@ local function buildCrowd()
 			local side = row:GetAttribute("Side")
 			local teamColor = side and Config.Teams[side] and Config.Teams[side].Color or RANDOM_SHIRTS[1]
 			local count = math.floor(length / spacing)
+			local chance = math.min(density, share * (row:GetAttribute("Far") and 0.6 or 1.6))
 			for i = 0, count - 1 do
 				if #fans >= maxFans then
 					break
 				end
-				if rng:NextNumber() < density then
+				if rng:NextNumber() < chance then
 					local base = row.Position
 						+ axis * (-length / 2 + (i + 0.5) * spacing)
 						+ Vector3.new(0, row.Size.Y / 2, 0)
@@ -29170,12 +31019,12 @@ end)
       </Item>
     </Item>
   </Item>
-  <Item class="Teams" referent="105">
+  <Item class="Teams" referent="110">
     <Properties>
       <string name="Name">Teams</string>
     </Properties>
   </Item>
-  <Item class="Workspace" referent="106">
+  <Item class="Workspace" referent="111">
     <Properties>
       <string name="Name">Workspace</string>
       <bool name="NeedsPivotMigration">false</bool>

@@ -1,9 +1,10 @@
 --[[
 	StadiumDefinitions (ModuleScript) — ReplicatedStorage/Modules/StadiumDefinitions
-	Les 5 stades et les 6 conditions météo (serveur + client).
+	Un grand stade par mode de jeu (style "Architect", StadiumArchitect), 5 stades simples et les 6 conditions météo (serveur + client).
 
 	Stade :
 	  style       "Bowl" (tribunes en gradins) | "Urban" (terrain de quartier : grillages, immeubles, lampadaires)
+	  extent      largeur du sol autour de la pelouse
 	  tiers       nombre de gradins ; roof = toit au-dessus des tribunes
 	  floodlights projecteurs ; scoreboard = écrans géants derrière les buts
 	  crowd       densité du public (0-1), multipliée par le réglage "Qualité des effets" du joueur
@@ -18,6 +19,111 @@ local StadiumDefinitions = {}
 local rgb = Color3.fromRGB
 
 StadiumDefinitions.Stadiums = {
+	Nova = {
+		name = "Grand Stade Ultimate",
+		style = "Architect",
+		architect = "Nova",
+		extent = 300,
+		tiers = 0,
+		roof = false,
+		floodlights = true,
+		scoreboard = false, -- écrans construits par StadiumArchitect
+		crowd = 1,
+		clock = 20.4,
+		grass = { rgb(58, 152, 60), rgb(46, 130, 50) },
+		surround = { color = rgb(44, 50, 66), material = Enum.Material.Concrete },
+		weather = { Clear = 6, Rain = 2, Snow = 1 },
+	},
+	Cauldron = {
+		name = "Le Chaudron",
+		style = "Architect",
+		architect = "Cauldron",
+		extent = 300,
+		tiers = 0,
+		roof = false,
+		floodlights = true,
+		scoreboard = false, -- écrans construits par StadiumArchitect
+		crowd = 1,
+		dynamic = { start = 15.8, finish = 18.8 },
+		grass = { rgb(66, 144, 54), rgb(56, 126, 46) },
+		surround = { color = rgb(92, 90, 88), material = Enum.Material.Concrete },
+		weather = { Clear = 5, Cloudy = 3, Rain = 3, Fog = 1 },
+	},
+	Volcano = {
+		name = "Le Volcan",
+		style = "Architect",
+		architect = "Volcano",
+		extent = 360,
+		tiers = 0,
+		roof = false,
+		floodlights = true,
+		scoreboard = false, -- écrans construits par StadiumArchitect
+		crowd = 1,
+		clock = 21.8,
+		grass = { rgb(54, 132, 52), rgb(44, 112, 44) },
+		surround = { color = rgb(46, 40, 42), material = Enum.Material.Basalt },
+		weather = { Clear = 6, Storm = 2, Rain = 1 },
+	},
+	Coliseum = {
+		name = "Le Colisée",
+		style = "Architect",
+		architect = "Coliseum",
+		extent = 340,
+		tiers = 0,
+		roof = false,
+		floodlights = true,
+		scoreboard = false, -- écrans construits par StadiumArchitect
+		crowd = 0.95,
+		dynamic = { start = 16.2, finish = 18.2 },
+		grass = { rgb(80, 150, 60), rgb(68, 132, 52) },
+		surround = { color = rgb(204, 182, 138), material = Enum.Material.Sand },
+		weather = { Clear = 7, Cloudy = 2 },
+	},
+	Crown = {
+		name = "Le Palais d'Or",
+		style = "Architect",
+		architect = "Crown",
+		extent = 340,
+		tiers = 0,
+		roof = false,
+		floodlights = true,
+		scoreboard = false, -- écrans construits par StadiumArchitect
+		crowd = 1,
+		clock = 22.2,
+		grass = { rgb(56, 146, 58), rgb(44, 122, 48) },
+		surround = { color = rgb(28, 24, 34), material = Enum.Material.Marble },
+		weather = { Clear = 6, Snow = 1, Rain = 1 },
+	},
+	Academy = {
+		name = "L'Académie",
+		style = "Architect",
+		architect = "Academy",
+		extent = 1100,
+		tiers = 0,
+		roof = false,
+		floodlights = true,
+		scoreboard = false, -- écrans construits par StadiumArchitect
+		crowd = 0.35,
+		clock = 11,
+		grass = { rgb(76, 164, 66), rgb(64, 146, 56) },
+		surround = { color = rgb(92, 150, 76), material = Enum.Material.Grass },
+		weather = { Clear = 7, Cloudy = 2 },
+	},
+	Skyline = {
+		name = "Le Toit du Monde",
+		style = "Architect",
+		architect = "Skyline",
+		extent = 52,
+		tiers = 0,
+		roof = false,
+		floodlights = true,
+		scoreboard = false, -- écrans construits par StadiumArchitect
+		crowd = 0.8,
+		clock = 18.9,
+		grass = { rgb(40, 136, 108), rgb(34, 120, 96) },
+		surround = { color = rgb(58, 62, 78), material = Enum.Material.Concrete },
+		weather = { Clear = 1 },
+	},
 	Classic = {
 		name = "Stade classique",
 		style = "Bowl",
@@ -91,7 +197,20 @@ StadiumDefinitions.Stadiums = {
 	},
 }
 
-StadiumDefinitions.Order = { "Classic", "Pro", "Urban", "Night", "International" }
+StadiumDefinitions.Order = {
+	"Nova",
+	"Cauldron",
+	"Volcano",
+	"Coliseum",
+	"Crown",
+	"Academy",
+	"Skyline",
+	"Classic",
+	"Pro",
+	"Urban",
+	"Night",
+	"International",
+}
 
 StadiumDefinitions.Weathers = {
 	Clear = { name = "Dégagé", drag = 1 },

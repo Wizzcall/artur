@@ -9,7 +9,7 @@
 	  - Abandon en cours de match classé = défaite comptée au départ du joueur
 	Saisons (étape 5) : à la première connexion d'une nouvelle saison, la saison précédente est
 	archivée (SeasonHistory), la cote est rapprochée de 1000 (réinitialisation douce de 50 %),
-	les matchs de placement recommencent, et le joueur reçoit un titre + des crédits selon son pic.
+	les matchs de placement recommencent, et le joueur reçoit un titre + des pièces selon son pic.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")

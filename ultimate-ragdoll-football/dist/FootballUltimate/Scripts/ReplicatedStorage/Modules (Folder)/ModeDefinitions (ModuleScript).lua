@@ -35,7 +35,7 @@ ModeDefinitions.Modes = {
 		bots = true, -- places vides tenues par l'ordinateur
 		duration = 300,
 		field = "Large",
-		stadiums = { "Classic", "Pro", "Urban", "Night", "International" },
+		stadiums = { "Nova" },
 		fouls = "Auto",
 		offside = true, -- sifflé seulement si l'équipe adverse a au moins 3 joueurs
 		countsStats = true,
@@ -168,7 +168,7 @@ ModeDefinitions.Modes = {
 		bots = true,
 		duration = 240,
 		field = "Large",
-		stadiums = { "Classic", "Pro", "Urban", "Night", "International" },
+		stadiums = { "Cauldron" },
 		fouls = "Auto",
 		offside = true,
 		countsStats = false, -- la carrière a ses propres statistiques
@@ -187,7 +187,7 @@ ModeDefinitions.Modes = {
 		bots = true,
 		duration = 0,
 		field = "Large",
-		stadiums = { "Classic", "Pro", "Urban", "Night", "International" },
+		stadiums = { "Volcano" },
 		fouls = "Auto",
 		offside = false,
 		countsStats = false,
@@ -205,7 +205,7 @@ ModeDefinitions.Modes = {
 		bots = true,
 		duration = 300,
 		field = "Large",
-		stadiums = { "Pro", "Night", "International" },
+		stadiums = { "Coliseum" },
 		fouls = "Auto",
 		offside = true,
 		countsStats = true,
@@ -225,7 +225,7 @@ ModeDefinitions.Modes = {
 		goldenGoal = 60,
 		shootoutTiebreak = true,
 		field = "Large",
-		stadiums = { "Pro", "Night", "International" },
+		stadiums = { "Crown" },
 		fouls = "Auto",
 		offside = true,
 		countsStats = true,
@@ -233,15 +233,35 @@ ModeDefinitions.Modes = {
 	},
 	Training = {
 		solo = true,
-		name = "Entraînement",
-		short = "TRAINING",
-		description = "Seul sur le terrain. Touche ACTION pour récupérer le ballon. Aucune statistique.",
+		name = "Entraînement face au but",
+		short = "FACE AU BUT",
+		description = "Un gardien dans le but. Ajoute de 0 à 4 défenseurs et choisis leur niveau, quand tu veux.",
 		ruleset = "Free",
 		queue = "Solo",
-		teamSize = 1,
+		training = "Goal", -- TrainingDefinitions
+		teamSize = 5,
 		minPlayers = 1,
+		bots = true, -- nombre choisi par le joueur (TrainingManager)
 		field = "Large",
-		stadiums = { "Classic" },
+		stadiums = { "Academy" },
+		fouls = "Off",
+		offside = false,
+		countsStats = false,
+		xpMultiplier = 0,
+	},
+	TrainingCourse = {
+		solo = true,
+		name = "Entraînement parcours",
+		short = "PARCOURS",
+		description = "Pose plots, mannequins, murs, haies, portes, tremplins et cibles, ou charge un parcours tout prêt.",
+		ruleset = "Free",
+		queue = "Solo",
+		training = "Course", -- TrainingDefinitions
+		teamSize = 5,
+		minPlayers = 1,
+		bots = true, -- nombre choisi par le joueur (TrainingManager)
+		field = "Large",
+		stadiums = { "Skyline" },
 		fouls = "Off",
 		offside = false,
 		countsStats = false,
@@ -282,7 +302,7 @@ ModeDefinitions.Modes = {
 }
 
 -- Modes proposés au joueur (le serveur refuse les autres)
-ModeDefinitions.Menu = { "QuickMatch", "Training" }
+ModeDefinitions.Menu = { "QuickMatch", "Training", "TrainingCourse" }
 
 -- Tous les formats connus du serveur : ceux hors menu servent de base aux compétitions entre clubs
 ModeDefinitions.Order = {
@@ -296,6 +316,7 @@ ModeDefinitions.Order = {
 	"Penalty",
 	"Referee",
 	"Training",
+	"TrainingCourse",
 	"FreePlay",
 	"CareerMatch",
 	"CareerMoments",

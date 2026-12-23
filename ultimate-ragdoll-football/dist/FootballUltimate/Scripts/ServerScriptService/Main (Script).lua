@@ -45,6 +45,7 @@ local RefereeBody = require(server.RefereeBody)
 local BotManager = require(server.BotManager)
 local MomentRules = require(server.MomentRules)
 local CareerManager = require(server.CareerManager)
+local TrainingManager = require(server.TrainingManager)
 local ClubManager = require(server.ClubManager)
 local SeasonManager = require(server.SeasonManager)
 
@@ -130,6 +131,7 @@ MatchManager.init({
 	GoalkeeperManager = GoalkeeperManager,
 	BotManager = BotManager,
 	MomentRules = MomentRules,
+	TrainingManager = TrainingManager,
 	Field = field,
 })
 
@@ -207,8 +209,15 @@ ActionManager.init({
 	RefereeManager = RefereeManager,
 	GoalkeeperManager = GoalkeeperManager,
 	SkillManager = SkillManager,
+	TrainingManager = TrainingManager,
 })
 RunService.Heartbeat:Connect(ActionManager.step)
+TrainingManager.init({
+	Security = SecurityManager,
+	BallManager = BallManager,
+	BotManager = BotManager,
+	TeamManager = TeamManager,
+})
 
 -- Joueurs ordinateur : en dernier, ils utilisent tout ce qui précède
 BotManager.init({
@@ -271,4 +280,4 @@ SeasonManager.init({
 -- 5. Le stade est prêt : apparition des joueurs (menu principal, ou terrain sur un serveur de match)
 MenuManager.start()
 
-print(string.format("[URF] Serveur prêt — Football Ultimate V12 — mode : %s", mode.name))
+print(string.format("[URF] Serveur prêt — Football Ultimate V13 — mode : %s", mode.name))

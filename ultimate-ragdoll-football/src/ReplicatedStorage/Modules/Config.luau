@@ -297,7 +297,7 @@ Config.Progression = {
 
 -- Boutique
 Config.Shop = {
-	-- Packs de crédits en Robux (Developer Products). Laisser productId = 0 tant que le produit n'est pas créé
+	-- Packs de pièces en Robux (Developer Products). Laisser productId = 0 tant que le produit n'est pas créé
 	-- (Création → ton expérience → Monétisation → Developer Products), puis coller son identifiant.
 	-- robux = prix affiché : il doit être identique au prix du produit créé sur Roblox. Plus le pack est gros,
 	-- moins l'unité coûte cher ; maximum 1 000 Robux partout.
@@ -320,7 +320,7 @@ Config.Shop = {
 	-- Prix validés : pass de la saison (8 semaines) et licence pour fonder un club de pros
 	SeasonPass = { productId = 0, robux = 399, name = "Pass de saison" },
 	ClubLicence = { productId = 0, robux = 199, name = "Licence de club" },
-	-- Lots d'objets : moins chers que les objets achetés un par un. Un objet déjà possédé est rendu en crédits.
+	-- Lots d'objets : moins chers que les objets achetés un par un. Un objet déjà possédé est rendu en pièces.
 	Bundles = {
 		{
 			productId = 0,
@@ -377,7 +377,7 @@ Config.Shop = {
 		},
 	},
 	-- Objets achetables directement en Robux (Developer Products). robux = prix conseillé à la création.
-	-- Clé : "Catégorie/objet". Chaque objet reste aussi achetable en crédits.
+	-- Clé : "Catégorie/objet". Chaque objet reste aussi achetable en pièces.
 	ItemProducts = {
 		["Outfits/PHX"] = { productId = 0, robux = 249 },
 		["Outfits/LUM"] = { productId = 0, robux = 249 },

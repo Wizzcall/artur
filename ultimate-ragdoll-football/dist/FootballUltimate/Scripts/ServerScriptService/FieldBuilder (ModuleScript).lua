@@ -88,7 +88,7 @@ local function buildPitch(model, center, stadium, weather)
 	-- Bande extérieure (sous les tribunes)
 	makePart({
 		Name = "Surround",
-		Size = Vector3.new(f.Length + 220, 1, f.Width + 220),
+		Size = Vector3.new(f.Length + (stadium.extent or 220), 1, f.Width + (stadium.extent or 220)),
 		Position = Vector3.new(center.X, groundY - 0.8, center.Z),
 		Color = stadium.surround.color,
 		Material = stadium.surround.material,

@@ -702,7 +702,7 @@ NationData.Nations = {
 }
 
 local GOLD = { 236, 190, 82 }
-NationData.LegendPrice = 1500 -- crédits
+NationData.LegendPrice = 1500 -- pièces
 for _, nation in NationData.Nations do
 	nation.legend = {
 		shirt = nation.legendColor,

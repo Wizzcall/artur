@@ -334,8 +334,8 @@ local PHASE_TEXT = {
 	Goal = "BUT",
 	FullTime = "FIN DU MATCH",
 	Penalty = "TIRS AU BUT",
-	Training = "ENTRAÎNEMENT · T = ballon",
-	FreePlay = "FREE PLAY · T = ballon",
+	Training = "ENTRAÎNEMENT · X = ballon · T = réglages",
+	FreePlay = "FREE PLAY · X = ballon",
 	Foul = "FAUTE",
 	FreeKick = "COUP FRANC",
 	GoalKick = "SORTIE DE BUT",
@@ -693,7 +693,7 @@ Remotes.MatchNotify.OnClientEvent:Connect(function(eventName, payload)
 			local credits = payload.credits or 0
 			showBanner(
 				NationData.upper(tostring(payload.message)),
-				credits > 0 and string.format("Ton club te verse %d crédits", credits)
+				credits > 0 and string.format("Ton club te verse %d pièces", credits)
 					or "Résultat enregistré pour ton club",
 				credits > 0 and Color3.fromRGB(50, 160, 95) or Color3.fromRGB(110, 118, 140),
 				4

@@ -782,6 +782,7 @@ end
 local function runMoments(mode)
 	local setup = prepareMatch(mode)
 	if not setup.moments then
+		task.wait(1) -- aucune carrière à jouer : ne pas relancer la boucle sans pause
 		return "Aborted"
 	end
 	deps.NationManager.beginMatch(mode)
@@ -816,18 +817,21 @@ end
 
 -- Entraînement / Free Play : pas de chrono, pas de statistiques, le ballon revient après un but
 local function runFreeSession(mode)
-	setAttr("State", mode.id == "Training" and "Training" or "FreePlay")
+	setAttr("State", mode.training and "Training" or "FreePlay")
 	setAttr("TimeLeft", 0)
 	setAttr("Message", "")
 	resetScore(0)
 	deps.NationManager.clear()
 	deps.MovementManager.setFrozen(false)
-	deps.BallManager.reset()
+	deps.TrainingManager.begin(mode)
+	local ballSpot = mode.training and deps.TrainingManager.ballSpot() or nil
+	deps.BallManager.reset(ballSpot)
 	deps.BallManager.setFrozen(false)
 	deps.BallManager.setKicksEnabled(true)
 
 	while true do
 		if switchRequested() then
+			deps.TrainingManager.finish()
 			return "Switch"
 		end
 		local zone = findGoalZone()
@@ -843,7 +847,7 @@ local function runFreeSession(mode)
 				scorerId = last and last.player and last.player.UserId,
 			})
 			task.wait(1.5)
-			deps.BallManager.reset()
+			deps.BallManager.reset(ballSpot)
 			deps.BallManager.setFrozen(false)
 		end
 		task.wait(0.15)

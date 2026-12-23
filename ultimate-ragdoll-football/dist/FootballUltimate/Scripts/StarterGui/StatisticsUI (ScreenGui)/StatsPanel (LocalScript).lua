@@ -887,7 +887,7 @@ local function refreshRewards()
 		return
 	end
 	local level = snapshot.Level or 1
-	inventoryTitle.Text = "MES COSMÉTIQUES  ·  " .. formatNumber(snapshot.Credits or 0) .. " crédits"
+	inventoryTitle.Text = "MES COSMÉTIQUES  ·  " .. formatNumber(snapshot.Credits or 0) .. " pièces"
 
 	-- Route des niveaux
 	clearChildren(roadList)
@@ -1038,7 +1038,7 @@ local function refreshFiche()
 			or ""
 		)
 	rankLabel.TextColor3 = rank.color
-	creditsLabel.Text = "Crédits : " .. formatNumber(snapshot.Credits or 0)
+	creditsLabel.Text = "Pièces : " .. formatNumber(snapshot.Credits or 0)
 
 	if snapshot.Guest then
 		saveLabel.Text = "⚠ "
@@ -1208,7 +1208,7 @@ Remotes.MatchNotify.OnClientEvent:Connect(function(eventName, payload)
 				details ..= "  " .. table.concat(payload.rewards, " · ")
 			end
 			if (payload.credits or 0) > 0 then
-				details ..= string.format("  ·  +%d crédits", payload.credits)
+				details ..= string.format("  ·  +%d pièces", payload.credits)
 			end
 		else
 			details = string.format(
@@ -1233,7 +1233,7 @@ Remotes.MatchNotify.OnClientEvent:Connect(function(eventName, payload)
 		showReport(
 			string.format("FIN DE LA SAISON %d", payload.season or 0),
 			tostring(payload.rankName or ""),
-			"+" .. formatNumber(payload.credits or 0) .. " crédits",
+			"+" .. formatNumber(payload.credits or 0) .. " pièces",
 			"Titre obtenu : " .. tostring(payload.title or ""),
 			GOLD
 		)

@@ -361,7 +361,7 @@ function PlayerStats.endMatch(scoreHome, scoreAway, winner, options)
 					xp = math.floor(computeXP(counters, report.result, report.rating, isMotm) * xpMultiplier)
 					leveledUp = addXP(data, xp)
 					newLevel = data.Level
-					-- Récompenses cosmétiques + crédits des niveaux gagnés
+					-- Récompenses cosmétiques + pièces des niveaux gagnés
 					local creditsBefore = data.Credits or 0
 					rewards = ProgressionDefinitions.grantLevelRewards(data)
 					creditsGained = (data.Credits or 0) - creditsBefore

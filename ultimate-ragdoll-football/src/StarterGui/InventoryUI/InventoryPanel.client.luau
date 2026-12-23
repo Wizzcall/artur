@@ -131,7 +131,7 @@ local function refresh()
 			category = candidate
 		end
 	end
-	header.Text = category.name .. "  ·  " .. UIKit.formatNumber(profile.Credits or 0) .. " crédits"
+	header.Text = category.name .. "  ·  " .. UIKit.formatNumber(profile.Credits or 0) .. " pièces"
 
 	for order, itemId in ownedIds(profile, category) do
 		local name = ProgressionDefinitions.describe(category.id, itemId)

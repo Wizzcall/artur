@@ -39,11 +39,11 @@ local function weld(part, base, offset)
 	return part
 end
 
-local function create(name, skin, hairstyle, withFlag)
+local function create(name, skin, withFlag)
 	local body = BodyFactory.create(name, skin, "URF_Referee")
 	local model = body.model
 	local outfit = table.clone(CustomizationDefinitions.DefaultAppearance)
-	outfit.Pattern, outfit.Accent, outfit.Hairstyle = "Collar", "White", hairstyle
+	outfit.Pattern, outfit.Accent = "Collar", "White"
 	outfit.Shorts, outfit.Socks, outfit.Accessories = "Team", "Kit", {}
 	outfit.ShowName, outfit.HideNumber = true, true
 	AppearanceBuilder.apply(model, outfit, FoulDefinitions.RefereeColor, "ARBITRE", nil)
@@ -197,12 +197,12 @@ function RefereeBody.init(dependencies)
 	task.spawn(function()
 		for index, info in
 			{
-				{ "central", "Arbitre", "Brosse" },
-				{ "lineA", "Assistant1", "Meche" },
-				{ "lineB", "Assistant2", "Brosse" },
+				{ "central", "Arbitre" },
+				{ "lineA", "Assistant1" },
+				{ "lineB", "Assistant2" },
 			}
 		do
-			local ok, result = pcall(create, info[2], SKINS[index], info[3], index > 1)
+			local ok, result = pcall(create, info[2], SKINS[index], index > 1)
 			if ok then
 				bodies[info[1]] = result
 			else

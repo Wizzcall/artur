@@ -2,10 +2,10 @@
 	SeasonDefinitions (ModuleScript) — ReplicatedStorage/Modules/SeasonDefinitions
 	Missions du jour et PASS DE SAISON (calculs purs, testés). Seul le serveur (SeasonManager) écrit.
 
-	Missions : 3 par jour (minuit UTC), différentes pour chaque joueur, 50 crédits chacune = 150 par jour.
+	Missions : 3 par jour (minuit UTC), différentes pour chaque joueur, 50 pièces chacune = 150 par jour.
 	Pass     : 30 paliers, une saison de 8 semaines (ProgressionDefinitions.getSeason).
 	           Ligne gratuite pour tous, ligne payante avec le pass de la saison.
-	           Uniquement des crédits et des objets d'apparence : aucun avantage en match, donc jamais d'énergie.
+	           Uniquement des pièces et des objets d'apparence : aucun avantage en match, donc jamais d'énergie.
 	Rien n'est perdu : ce qui n'a pas été récupéré est donné automatiquement au changement de jour ou de saison.
 ]]
 
@@ -82,7 +82,7 @@ function SeasonDefinitions.describe(reward)
 	if not reward then
 		return "—"
 	elseif reward.credits then
-		return string.format("%d crédits", reward.credits)
+		return string.format("%d pièces", reward.credits)
 	end
 	return ProgressionDefinitions.describe(reward.category, reward.item) or reward.item
 end
@@ -101,7 +101,7 @@ local function give(data, reward)
 	if ProgressionDefinitions.addItem(data, reward.category, reward.item) then
 		return true
 	end
-	data.Credits = (data.Credits or 0) + 100 -- déjà possédé (saison précédente) : converti en crédits
+	data.Credits = (data.Credits or 0) + 100 -- déjà possédé (saison précédente) : converti en pièces
 	return true
 end
 

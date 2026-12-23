@@ -4,7 +4,7 @@
 	  1. se déplacer   2. sprinter   3. frapper le ballon   4. tacler ou plonger   5. ouvrir le menu
 	Chaque étape est validée automatiquement en observant le jeu (pas de bouton "suivant").
 	Textes adaptés au clavier, à la manette et au tactile. Bouton PASSER.
-	Terminé → +150 crédits une seule fois (vérifié par le serveur).
+	Terminé → +150 pièces une seule fois (vérifié par le serveur).
 ]]
 
 local Players = game:GetService("Players")
@@ -150,7 +150,7 @@ local function finish(skipped)
 		return
 	end
 	stepLabel.Text = "TUTORIEL TERMINÉ !"
-	bodyLabel.Text = string.format("Bravo ! +%d crédits pour la BOUTIQUE. Bon match !", Config.Tutorial.RewardCredits)
+	bodyLabel.Text = string.format("Bravo ! +%d pièces pour la BOUTIQUE. Bon match !", Config.Tutorial.RewardCredits)
 	progressFill.Size = UDim2.fromScale(1, 1)
 	skipButton.Visible = false
 	task.delay(5, function()

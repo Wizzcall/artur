@@ -559,12 +559,18 @@ function ActionManager.init(dependencies)
 	deps.Remotes.BodyAction.OnServerEvent:Connect(onBodyAction)
 
 	-- Entraînement / Free Play : touche ACTION = le ballon revient devant soi
-	deps.Remotes.TrainingAction.OnServerEvent:Connect(function(player, action)
-		if not deps.Security.allow(player, "TrainingAction", 2, 3) then
+	-- Les autres demandes règlent l'entraînement (défenseurs, obstacles) : TrainingManager
+	deps.Remotes.TrainingAction.OnServerEvent:Connect(function(player, action, value)
+		if action ~= "BallToMe" then
+			if
+				deps.Security.allow(player, "TrainingSetup", 6, 10)
+				and not deps.TrainingManager.request(player, action, value)
+			then
+				deps.Security.flag(player, "TrainingAction: demande invalide")
+			end
 			return
 		end
-		if action ~= "BallToMe" then
-			deps.Security.flag(player, "TrainingAction: action invalide")
+		if not deps.Security.allow(player, "TrainingAction", 2, 3) then
 			return
 		end
 		local cooldown = BALL_TO_ME_COOLDOWN[matchState:GetAttribute("State")]

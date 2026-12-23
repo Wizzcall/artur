@@ -385,8 +385,8 @@ local function showClub()
 		"de votre division ou presque.",
 		"Personne en ligne ? En divisions 5 à 3,",
 		"une équipe ordinateur vient vous défier.",
-		string.format("Victoire : +%d crédits chacun.", ClubDefinitions.Rewards.Win),
-		string.format("Coupe gagnée : +%d crédits chacun.", ClubDefinitions.Rewards.Cup),
+		string.format("Victoire : +%d pièces chacun.", ClubDefinitions.Rewards.Win),
+		string.format("Coupe gagnée : +%d pièces chacun.", ClubDefinitions.Rewards.Cup),
 	}
 	for index, text in lines do
 		local row = label(help, 16, 18 + index * 27, 298, 16, text, C.Muted, Enum.Font.GothamMedium)

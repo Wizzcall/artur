@@ -4,7 +4,7 @@
 
 	DRIBBLES : une seule touche + la direction de déplacement → 4 emplacements.
 	  Front = en avançant · Side = sur le côté · Back = en reculant · Still = sans bouger
-	  Un geste de base gratuit par emplacement ; les autres s'achètent (crédits ou Robux).
+	  Un geste de base gratuit par emplacement ; les autres s'achètent (pièces ou Robux).
 	  Équité : même coût, même récupération et même durée d'esquive pour TOUS les gestes, gratuits ou payants.
 	GESTE SPÉCIAL : une touche, déterminé par les attributs les plus forts du joueur.
 ]]

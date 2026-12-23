@@ -261,7 +261,7 @@ end
 
 local function showLocked(category, itemId)
 	local item = CustomizationDefinitions.getItem(category, itemId)
-	message.Text = string.format("« %s » : disponible dans la BOUTIQUE (%d crédits)", item.name, item.price)
+	message.Text = string.format("« %s » : disponible dans la BOUTIQUE (%d pièces)", item.name, item.price)
 	message.TextColor3 = C.Gold
 end
 
@@ -283,7 +283,7 @@ local function categoryTab(category)
 			selected = draft[slot] == itemId
 		end
 		local sublabel = owned and (selected and "Sélectionné" or "Possédé")
-			or ("🔒 " .. item.price .. " crédits")
+			or ("🔒 " .. item.price .. " pièces")
 		if category == "Dribbles" then
 			sublabel = SkillDefinitions.SlotNames[item.slot] .. "  ·  " .. sublabel
 		end

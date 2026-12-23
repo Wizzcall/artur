@@ -2,9 +2,9 @@
 	ShopManager (ModuleScript) — ServerScriptService/ShopManager
 	Boutique de cosmétiques, contrôlée par le serveur :
 
-	  BuyItem (crédits) : objet existant et payant, pas déjà possédé, prix recalculé par le serveur
+	  BuyItem (pièces) : objet existant et payant, pas déjà possédé, prix recalculé par le serveur
 	                      (y compris la remise "À la une" du jour), solde suffisant → débit + ajout.
-	  Packs de crédits, énergie, lots et objets (Robux, Developer Products) : MarketplaceService.ProcessReceipt
+	  Packs de pièces, énergie, lots et objets (Robux, Developer Products) : MarketplaceService.ProcessReceipt
 	                      - chaque PurchaseId n'est crédité qu'une seule fois (PurchaseLog dans le profil)
 	                      - PurchaseGranted seulement après confirmation de la sauvegarde DataStore
 	                      - désactivé tant qu'aucun productId n'est renseigné dans Config.Shop
@@ -75,7 +75,7 @@ local function onBuyItem(player, category, itemId)
 	end
 	local price = CustomizationDefinitions.getPrice(category, itemId, os.time())
 	if (data.Credits or 0) < price then
-		return reply(player, false, string.format("Il manque %d crédits", price - (data.Credits or 0)))
+		return reply(player, false, string.format("Il manque %d pièces", price - (data.Credits or 0)))
 	end
 
 	local bought = false
@@ -88,7 +88,7 @@ local function onBuyItem(player, category, itemId)
 		end
 	end)
 	if bought then
-		reply(player, true, string.format("Acheté : %s (-%d crédits)", item.name, price), {
+		reply(player, true, string.format("Acheté : %s (-%d pièces)", item.name, price), {
 			category = category,
 			itemId = itemId,
 		})
@@ -99,7 +99,7 @@ end
 
 ---------------------------------------------------------------- Robux
 
--- Pack (crédits, énergie ou lot d'objets) correspondant à un produit Roblox
+-- Pack (pièces, énergie ou lot d'objets) correspondant à un produit Roblox
 local function findIn(packs, productId)
 	for _, pack in packs do
 		if pack.productId ~= 0 and pack.productId == productId then
@@ -180,7 +180,7 @@ local function processReceipt(receipt)
 				end
 			end
 		elseif not give(d, bought.category, bought.itemId) then
-			-- Objet déjà possédé : l'achat est converti en crédits, jamais perdu
+			-- Objet déjà possédé : l'achat est converti en pièces, jamais perdu
 			d.Credits = (d.Credits or 0) + bought.item.price
 		end
 		table.insert(d.PurchaseLog, receipt.PurchaseId)
@@ -189,7 +189,7 @@ local function processReceipt(receipt)
 		end
 	end)
 	if deps.DataManager.saveNow(player) then
-		local text = pack and string.format("+%d crédits", pack.credits)
+		local text = pack and string.format("+%d pièces", pack.credits)
 			or energy and string.format("+%d énergie(s)", energy.energy)
 			or "Débloqué : " .. (special and special.product.name or bundle and bundle.name or bought.item.name)
 		reply(player, true, text .. " — merci pour ton soutien !")

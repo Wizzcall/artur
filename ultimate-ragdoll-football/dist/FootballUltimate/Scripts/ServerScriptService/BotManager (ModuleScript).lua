@@ -22,7 +22,7 @@ local BotManager = {}
 
 local TICK = 0.1
 local FIRST_ID = 100000 -- identifiants négatifs, loin de ceux des joueurs de test de Studio
-local IN_PLAY = { Playing = true, Overtime = true }
+local IN_PLAY = { Playing = true, Overtime = true, Training = true }
 local TEAM_KEYS = { "Home", "Away" }
 
 -- Prénoms ordinaires : aucun joueur réel visé
@@ -44,7 +44,6 @@ local NAMES = {
 	"Noa",
 	"Yanis",
 }
-local HAIR = { "Brosse", "Meche", "Boucles", "Pics", "Tresses", "Crete", "Dreads", "Afro" }
 
 local deps -- { TeamManager, BallManager, RagdollManager, MovementManager, PlayerAttributes, AppearanceManager,
 -- ProgressionManager, GoalkeeperManager, ActionManager, PenaltyRules, ModeManager }
@@ -93,7 +92,6 @@ local function newBot(index)
 		nextTackle = 0,
 	}, Bot)
 	local appearance = table.clone(CustomizationDefinitions.DefaultAppearance)
-	appearance.Hairstyle = HAIR[(index - 1) % #HAIR + 1]
 	appearance.Number = index % 10 + 2
 	appearance.Accessories = {}
 	bot.Appearance = appearance
@@ -180,7 +178,7 @@ end
 
 local function wantedCount(teamKey)
 	local mode = deps.ModeManager.get()
-	if not mode.bots or deps.TeamManager.getActiveCount() == 0 then
+	if not mode.bots or deps.TeamManager.getActiveCount() == 0 or (mode.training and not sizeOverride) then
 		return 0
 	end
 	local size = sizeOverride and sizeOverride[teamKey] or mode.teamSize
@@ -356,9 +354,37 @@ function serveBall(bot, root, target, high)
 	return deps.BallManager.kick(bot, "Pass", 0.6, aimAt(root.Position, target, high and 0.7 or 0), 0)
 end
 
+-- À l'entraînement, l'adversaire qui prend le ballon le rend au joueur
+local function giveBack(bot, root, now)
+	if now < bot.nextDecision then
+		return
+	end
+	bot.nextDecision = now + 0.8
+	for _, player in deps.TeamManager.getPlayers(deps.TeamManager.other(bot.TeamKey)) do
+		local target = rootOf(player)
+		if target then
+			face(bot, target.Position)
+			-- Un tir doux, pas une passe : la passe chercherait un autre défenseur
+			local gap = flat(target.Position - root.Position).Magnitude
+			local power = math.clamp((gap - 15) / 110, 0, 0.45)
+			deps.BallManager.kick(bot, "Shot", power, aimAt(root.Position, target.Position, -0.3), 0)
+			return
+		end
+	end
+end
+
+local function isTraining()
+	return matchState:GetAttribute("State") == "Training"
+end
+
 ---------------------------------------------------------------- Comportements
 
 local function playWithBall(bot, ctx, root, now)
+	if isTraining() then
+		bot.body.humanoid:Move(Vector3.zero)
+		giveBack(bot, root, now)
+		return
+	end
 	local me = toRel(root.Position, ctx.dir)
 	local level = skill[bot.TeamKey]
 	if now >= bot.nextDecision then
@@ -421,7 +447,11 @@ local function keep(bot, ctx, root, now)
 	if holder == bot then
 		bot.heldSince = bot.heldSince or now
 		bot.body.humanoid:Move(Vector3.zero)
-		if now - bot.heldSince > 1.4 then
+		if now - bot.heldSince > 1.4 and isTraining() then
+			bot.nextDecision = 0
+			giveBack(bot, root, now)
+			bot.heldSince = nil
+		elseif now - bot.heldSince > 1.4 then
 			local me = toRel(root.Position, ctx.dir)
 			local index = BotBrain.choosePass(me, ctx.matesOf(bot), ctx.opponents, ctx.halfL, nil)
 			local mate = index and ctx.lastMates[index].player

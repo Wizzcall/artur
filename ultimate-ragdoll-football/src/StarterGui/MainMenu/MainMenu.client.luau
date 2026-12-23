@@ -2,7 +2,7 @@
 	MainMenu (LocalScript) — StarterGui/MainMenu (ScreenGui, ResetOnSpawn = false)/MainMenu
 	Menu principal :
 	  JOUER · CARRIÈRE PRO · CLUB DE PROS · MISSIONS & PASS, puis personnage, boutique, inventaire, classement...
-	  + carte joueur (avatar, niveau, rang, crédits) + état du serveur (mode, score, chrono, joueurs)
+	  + carte joueur (avatar, niveau, rang, pièces) + état du serveur (mode, score, chrono, joueurs)
 	Affiché à l'arrivée (le joueur est spectateur) ; décor : le vestiaire 3D (LockerRoom) avec le joueur en tenue.
 	En jeu : bouton MENU (touche M) → REPRENDRE / QUITTER LE MATCH.
 	Manette : navigation au pad (sélection automatique du bouton JOUER).
@@ -221,7 +221,7 @@ local cardCredits = UIKit.text({
 	Position = UDim2.fromOffset(110, 84),
 	Size = UDim2.new(1, -122, 0, 16),
 	TextColor3 = C.Gold,
-	Text = "0 crédits",
+	Text = "0 pièces",
 	TextXAlignment = Enum.TextXAlignment.Left,
 	Parent = card,
 })
@@ -381,7 +381,7 @@ UIKit.onProfile(function(profile)
 	end
 	seasonBadge.Visible = waiting > 0
 	seasonBadge.Text = tostring(waiting)
-	cardCredits.Text = UIKit.formatNumber(profile.Credits or 0) .. " crédits"
+	cardCredits.Text = UIKit.formatNumber(profile.Credits or 0) .. " pièces"
 end)
 
 -- État du serveur, rafraîchi chaque seconde

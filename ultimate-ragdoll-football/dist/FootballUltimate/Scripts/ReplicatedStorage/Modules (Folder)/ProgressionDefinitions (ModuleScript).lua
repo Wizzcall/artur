@@ -4,7 +4,7 @@
 	  - les RANGS compétitifs (calculés à partir de la cote Elo)
 	  - les SAISONS (automatiques, 8 semaines, numérotées à partir de la saison 1)
 	  - le CATALOGUE des cosmétiques (titres, traînées de ballon, plaques de nom, célébrations)
-	  - les RÉCOMPENSES des 100 niveaux (crédits + objets cosmétiques)
+	  - les RÉCOMPENSES des 100 niveaux (pièces + objets cosmétiques)
 	Aucune récompense ne donne d'avantage en jeu : l'équilibre compétitif est préservé.
 	Les fonctions "add/owns" modifient / lisent un profil : seul le serveur les utilise pour écrire.
 ]]
@@ -44,7 +44,7 @@ ProgressionDefinitions.Unranked = {
 	color = Color3.fromRGB(150, 156, 172),
 }
 
--- Crédits de fin de saison selon le groupe atteint (pic de la saison)
+-- Pièces de fin de saison selon le groupe atteint (pic de la saison)
 ProgressionDefinitions.SeasonCredits = {
 	Bronze = 150,
 	Argent = 250,

@@ -15,7 +15,7 @@ Rien ici ne promet de vues ou de joueurs : ce sont des choix éprouvés pour max
 | ☐ | Accès API (sauvegarde + matchmaking) | Paramètres du jeu → Sécurité | *Enable Studio Access to API Services* activé |
 | ☐ | Éclairage | `Lighting → Technology` | **Future** (déjà réglé dans le fichier) |
 | ☐ | Sons libres de droits | `Config.Sounds` | 15 sons originaux du dossier `Sons/`, à importer (INSTALLATION.md) |
-| ☐ | Énergie, crédits et lots en Robux (optionnel) | Monétisation → Developer Products | identifiants collés dans `Config.Shop` (tableau des prix dans INSTALLATION.md) |
+| ☐ | Énergie, pièces et lots en Robux (optionnel) | Monétisation → Developer Products | identifiants collés dans `Config.Shop` (tableau des prix dans INSTALLATION.md) |
 | ☐ | Appareils | Studio → Test → Device | téléphone, tablette, console : boutons lisibles, rien ne déborde |
 | ☐ | Performances mobile | appareil réel, Qualité des effets BAS puis MOYEN | ≥ 30 images/s sur un téléphone milieu de gamme |
 | ☐ | Questionnaire de maturité | Paramètres du jeu → Questionnaire | répondre honnêtement (contacts physiques type « ragdoll », pas de sang) |
@@ -50,7 +50,7 @@ puis passer en **Public**.
 🧤 Joue gardien : arrête, attrape et relance le ballon
 📈 100 niveaux, 17 rangs (Bronze → Légende), saisons de 8 semaines avec récompenses
 🎽 Personnalise ta tenue : motifs, couleurs, chaussures néon/chrome/or, numéro, accessoires, animations
-🏟️ 5 stades + météo : pluie, orage, neige, brouillard… et un public qui réagit à chaque occasion
+🏟️ 7 grands stades + météo : pluie, orage, neige, brouillard… et un public qui réagit à chaque occasion
 ⚖️ Équitable : tout le monde a le même budget d'attributs, la boutique est 100 % cosmétique
 
 🎮 PC · Mobile · Console
@@ -119,7 +119,7 @@ la caméra libre (Maj + P en mode Play dans Studio), Qualité graphique au maxim
 | 0:05-0:12 | Montage rapide (1 plan / seconde) : tête, volée, plongeon, choc à pleine course, but | coupes sur le rythme |
 | 0:12-0:16 | Public qui saute, lumières aux couleurs de l'équipe, « BUT ! » sur l'écran géant | clameur |
 | 0:16-0:21 | Personnalisation : 3 tenues qui défilent, chaussures or | whoosh entre chaque |
-| 0:21-0:25 | Les 5 stades + la météo (pluie, neige, orage) en fondu | ambiance |
+| 0:21-0:25 | Les 7 grands stades + la météo (pluie, neige, orage) en fondu | ambiance |
 | 0:25-0:28 | Écran Classé : rang Diamant, cote qui monte | montée musicale |
 | 0:28-0:30 | Logo + « JOUE MAINTENANT » | coup de sifflet final |
 
@@ -141,7 +141,7 @@ ou banque sous licence). Jamais de musique commerciale : la vidéo serait bloqu�
 ### Titres (curiosité, sans mensonge)
 1. J'ai créé le jeu de FOOT le plus CHAOTIQUE de Roblox
 2. J'ai codé un jeu de foot Roblox… et le ragdoll a tout cassé
-3. Mon jeu de foot Roblox : 32 pays, 5 stades, 1 tacle légendaire
+3. Mon jeu de foot Roblox : 32 pays, 7 grands stades, 1 tacle légendaire
 4. J'ai passé des semaines à créer ce jeu de foot Roblox (vous pouvez y jouer)
 5. Le foot ragdoll, mais en CLASSÉ (mon propre jeu Roblox)
 
@@ -150,7 +150,7 @@ ou banque sous licence). Jamais de musique commerciale : la vidéo serait bloqu�
 ⚽ Joue à FOOTBALL ULTIMATE : [lien du jeu Roblox]
 
 Dans cette vidéo, je te montre comment j'ai créé mon propre jeu de foot ragdoll sur Roblox :
-physique ragdoll, matchmaking classé, 5 stades, météo et personnalisation.
+physique ragdoll, matchmaking classé, 7 grands stades, météo et personnalisation.
 
 ⏱️ Chapitres
 0:00 Le tacle qui a tout lancé
@@ -173,7 +173,7 @@ Le meilleur tacle filmé par un abonné passera dans la prochaine vidéo !
 ### 12 idées de Shorts (9:16, < 30 s, hook dans la 1ʳᵉ seconde)
 1. Le tacle le plus violent de la semaine (ralenti + impact)
 2. « Ce gardien a plongé… dans le mauvais sens »
-3. 1 seconde de chaque stade (5 stades en 5 s)
+3. 1 seconde de chaque stade (7 grands stades en 5 s)
 4. Je joue en Classé avec les chaussures en OR
 5. Un but de la tête en mort subite aux tirs au but
 6. Bronze vs Diamant : la différence
