@@ -10,7 +10,8 @@
 	                      - désactivé tant qu'aucun productId n'est renseigné dans Config.Shop
 
 	Le client n'envoie jamais un prix : il demande un objet, le serveur décide.
-	Tous les objets sont cosmétiques : la boutique n'influence pas le gameplay.
+	Tenues, looks et gestes ne donnent aucun avantage. Seule exception voulue : l'énergie (EnergyManager),
+	limitée par match et interdite en classé.
 ]]
 
 local MarketplaceService = game:GetService("MarketplaceService")
@@ -105,6 +106,15 @@ local function findPack(productId)
 	return nil
 end
 
+local function findEnergy(productId)
+	for _, pack in Config.Shop.EnergyPacks do
+		if pack.productId ~= 0 and pack.productId == productId then
+			return pack
+		end
+	end
+	return nil
+end
+
 local function findItem(productId)
 	for key, product in Config.Shop.ItemProducts do
 		if product.productId ~= 0 and product.productId == productId then
@@ -119,8 +129,9 @@ end
 local function processReceipt(receipt)
 	local player = Players:GetPlayerByUserId(receipt.PlayerId)
 	local pack = findPack(receipt.ProductId)
+	local energy = findEnergy(receipt.ProductId)
 	local bought = findItem(receipt.ProductId)
-	if not player or not (pack or bought) then
+	if not player or not (pack or energy or bought) then
 		return Enum.ProductPurchaseDecision.NotProcessedYet -- Roblox réessaiera plus tard
 	end
 	local data = deps.DataManager.getData(player)
@@ -134,6 +145,8 @@ local function processReceipt(receipt)
 	deps.DataManager.update(player, function(d)
 		if pack then
 			d.Credits = (d.Credits or 0) + pack.credits
+		elseif energy then
+			d.Energy = (d.Energy or 0) + energy.energy -- achat payé : jamais tronqué par le plafond
 		elseif not give(d, bought.category, bought.itemId) then
 			-- Objet déjà possédé : l'achat est converti en crédits, jamais perdu
 			d.Credits = (d.Credits or 0) + bought.item.price
@@ -144,7 +157,9 @@ local function processReceipt(receipt)
 		end
 	end)
 	if deps.DataManager.saveNow(player) then
-		local text = pack and string.format("+%d crédits", pack.credits) or "Débloqué : " .. bought.item.name
+		local text = pack and string.format("+%d crédits", pack.credits)
+			or energy and string.format("+%d énergie(s)", energy.energy)
+			or "Débloqué : " .. bought.item.name
 		reply(player, true, text .. " — merci pour ton soutien !")
 		return Enum.ProductPurchaseDecision.PurchaseGranted
 	end
@@ -158,6 +173,11 @@ function ShopManager.init(dependencies)
 
 	local hasProducts = false
 	for _, pack in Config.Shop.CreditPacks do
+		if pack.productId ~= 0 then
+			hasProducts = true
+		end
+	end
+	for _, pack in Config.Shop.EnergyPacks do
 		if pack.productId ~= 0 then
 			hasProducts = true
 		end

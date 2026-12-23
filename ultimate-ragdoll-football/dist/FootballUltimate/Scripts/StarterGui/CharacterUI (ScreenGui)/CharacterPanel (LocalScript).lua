@@ -36,7 +36,7 @@ local currentTab = "Nations"
 local isOpen = false
 
 local TABS = {
-	{ id = "Nations", label = "NATION" },
+	{ id = "Nations", label = "ÉQUIPE" },
 	{ id = "Outfits", label = "TENUE" },
 	{ id = "Looks", label = "LOOKS" },
 	{ id = "Hairstyles", label = "COIFFURE" },

@@ -36,7 +36,7 @@ ModeDefinitions.Modes = {
 		field = "Large",
 		stadiums = { "Classic", "Pro", "Urban", "Night", "International" },
 		fouls = "Auto",
-		offside = false,
+		offside = true, -- sifflé seulement si l'équipe adverse a au moins 3 joueurs
 		countsStats = true,
 		xpMultiplier = 1,
 	},

@@ -54,6 +54,8 @@ local function apply()
 	player:SetAttribute("Setting_ShowHelp", settings.ShowHelp)
 	player:SetAttribute("Setting_SprintToggle", settings.SprintToggle)
 	player:SetAttribute("Setting_EffectsQuality", settings.EffectsQuality)
+	player:SetAttribute("Setting_FirstPerson", settings.FirstPerson)
+	player:SetAttribute("Setting_BallCamera", settings.BallCamera)
 end
 
 -- Les plaques de nom des joueurs qui apparaissent plus tard suivent le réglage
@@ -71,13 +73,13 @@ end)
 ---------------------------------------------------------------- Interface
 
 local root = UIKit.makeRoot(screenGui)
-local panel, content, closeButton = UIKit.makePanel(root, "PARAMÈTRES", UDim2.fromOffset(640, 590))
+local panel, content, closeButton = UIKit.makePanel(root, "PARAMÈTRES", UDim2.fromOffset(640, 680))
 
 local list = UIKit.create("Frame", {
 	Size = UDim2.new(1, 0, 1, -60),
 	BackgroundTransparency = 1,
 	Parent = content,
-}, { UIKit.create("UIListLayout", { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }) })
+}, { UIKit.create("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }) })
 
 local refreshers = {}
 
@@ -159,7 +161,9 @@ end)
 toggleRow(4, "Sprint", "SprintToggle", "BASCULE (appui)", "MAINTENIR")
 toggleRow(5, "Aide des touches", "ShowHelp", "AFFICHÉE", "MASQUÉE")
 toggleRow(6, "Noms au-dessus des joueurs", "ShowNameplates", "AFFICHÉS", "MASQUÉS")
-numberRow(7, "Qualité des effets (public, météo)", "EffectsQuality", 1, function(v)
+toggleRow(7, "Vue du match (touche V)", "FirstPerson", "1RE PERSONNE", "3E PERSONNE")
+toggleRow(8, "Caméra (touche C)", "BallCamera", "SUIT LE BALLON", "LIBRE")
+numberRow(9, "Qualité des effets (public, météo)", "EffectsQuality", 1, function(v)
 	return ({ "BAS", "MOYEN", "ÉLEVÉ" })[math.clamp(math.floor(v + 0.5), 1, 3)]
 end)
 
@@ -221,6 +225,26 @@ UIKit.onProfile(function(profile)
 	apply()
 	refreshAll()
 end)
+
+-- Vue et caméra changées en plein match avec les touches V et C : gardées et sauvegardées toutes seules
+local saveToken = 0
+for attribute, key in { Setting_FirstPerson = "FirstPerson", Setting_BallCamera = "BallCamera" } do
+	player:GetAttributeChangedSignal(attribute):Connect(function()
+		local value = player:GetAttribute(attribute) == true
+		if settings[key] == value then
+			return
+		end
+		settings[key] = value
+		refreshers[key]()
+		saveToken += 1
+		local token = saveToken
+		task.delay(3, function()
+			if token == saveToken and loadedFromProfile then
+				Remotes.SaveSettings:FireServer(settings)
+			end
+		end)
+	end)
+end
 
 local function setOpen(open)
 	panel.Visible = open

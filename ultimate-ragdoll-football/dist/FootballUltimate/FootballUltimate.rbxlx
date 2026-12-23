@@ -131,6 +131,9 @@ local function drawPattern(gui, pattern, accent, teamColor)
 				BackgroundColor3 = accent,
 			})
 		end
+	elseif pattern == "Band" then -- bande verticale centrale, bordée de blanc
+		frame(gui, { Position = UDim2.fromScale(0.3, 0), Size = UDim2.fromScale(0.4, 1), BackgroundColor3 = WHITE })
+		frame(gui, { Position = UDim2.fromScale(0.34, 0), Size = UDim2.fromScale(0.32, 1), BackgroundColor3 = accent })
 	elseif pattern == "Pinstripes" then
 		for i = 0, 6 do
 			frame(gui, {
@@ -234,6 +237,38 @@ local function ring(folder, base, height, scale, offsetY, color)
 	local diameter = math.max(base.Size.X, base.Size.Z) * scale
 	local cf = base.CFrame * CFrame.new(0, offsetY, 0) * CFrame.Angles(0, 0, math.pi / 2)
 	weldAccessory(folder, base, Vector3.new(height, diameter, diameter), cf, color, Enum.PartType.Cylinder)
+end
+
+-- Finitions en relief : col, ourlets, genoux nus, revers des chaussettes, semelles et bande des chaussures
+local function buildDetails(character, folder, trim, shoeAccent)
+	local head = part(character, "Head")
+	local skin = head and head.Color or Color3.fromRGB(204, 142, 105) -- la tête n'est jamais repeinte
+	local function band(base, y, height, scale, color)
+		if base then
+			local size = Vector3.new(base.Size.X * scale, height, base.Size.Z * scale)
+			weldAccessory(folder, base, size, base.CFrame * CFrame.new(0, base.Size.Y * y, 0), color)
+		end
+	end
+	local torso = part(character, "UpperTorso")
+	if torso then
+		local size = Vector3.new(torso.Size.X * 0.44, 0.14, torso.Size.Z * 0.92)
+		weldAccessory(folder, torso, size, torso.CFrame * CFrame.new(0, torso.Size.Y * 0.5, 0), trim)
+	end
+	for _, side in { "Left", "Right" } do
+		band(part(character, side .. "UpperArm"), -0.45, 0.12, 1.08, trim)
+		band(part(character, side .. "UpperLeg"), -0.46, 0.1, 1.08, trim)
+		local shin = part(character, side .. "LowerLeg")
+		if shin then
+			band(shin, 0.36, shin.Size.Y * 0.28, 1.03, skin)
+			band(shin, 0.18, 0.12, 1.08, trim)
+		end
+		local foot = part(character, side .. "Foot")
+		if foot then
+			band(foot, -0.5, 0.1, 1.06, DARK)
+			local stripe = Vector3.new(foot.Size.X * 1.05, foot.Size.Y * 0.5, foot.Size.Z * 0.16)
+			weldAccessory(folder, foot, stripe, foot.CFrame, shoeAccent)
+		end
+	end
 end
 
 local function buildAccessories(character, folder, accessories, accent)
@@ -424,6 +459,8 @@ function AppearanceBuilder.apply(character, appearance, teamColor, playerName, o
 		local numberColor = (pattern == "Plain" or pattern == "Collar") and accent or contrastOn(teamColor)
 		if stops then
 			numberColor = WHITE
+		elseif kit and kit.number then
+			numberColor = NationData.toColor3(kit.number)
 		end
 		local front = surfaceGui(torso, Enum.NormalId.Front, "Front")
 		front.ZOffset = 1 -- au-dessus du dégradé
@@ -478,6 +515,7 @@ function AppearanceBuilder.apply(character, appearance, teamColor, playerName, o
 		end
 	end
 
+	buildDetails(character, folder, kit and NationData.toColor3(kit.trim) or accent, contrastOn(shoes.color))
 	buildAccessories(character, folder, appearance.Accessories or {}, accent)
 	tintHair(character, appearance.HairTint)
 	buildHair(character, folder, appearance)
@@ -542,7 +580,7 @@ Config.Ball = {
 	Diameter = 2.6,
 	Density = 0.35,
 	Friction = 0.4,
-	Elasticity = 0.55,
+	Elasticity = 0.68, -- rebonds bien visibles
 	GravityScale = 0.62, -- 1 = gravité Roblox normale. < 1 = ballon plus "flottant"
 	GroundDrag = 0.9, -- freinage au sol (par seconde)
 	AirDrag = 0.06, -- freinage dans l'air (par seconde)
@@ -557,14 +595,17 @@ Config.Kick = {
 	NoDribbleAfterKick = 0.35,
 	ChargeTime = 1.0, -- secondes pour atteindre 100 % de puissance
 	InputBuffer = 0.3, -- un tir relâché juste avant d'atteindre le ballon part quand même
-	MinPitch = -0.25,
-	MaxPitch = 0.7,
+	MinPitch = -0.8,
+	MaxPitch = 0.55,
 	Shot = {
 		MinSpeed = 45,
 		MaxSpeed = 125,
 		MinLift = 6,
 		MaxLift = 34,
-		PitchLift = 45, -- lever la caméra = tir plus haut
+		-- Hauteur choisie avec la caméra (SkillDefinitions.shotLevel, de -1 à 1)
+		GroundLift = 1.5, -- caméra vers le bas : ras de terre
+		LobLift = 42, -- caméra vers le haut : montée ajoutée...
+		LobSlow = 0.25, -- ... et vitesse retirée
 	},
 	Pass = {
 		Speed = 58,
@@ -572,7 +613,7 @@ Config.Kick = {
 		MaxSpeed = 95,
 		DistanceFactor = 0.85,
 		Lift = 5,
-		PitchLift = 25,
+		PitchLift = 60,
 		AssistAngle = 40, -- degrés : cône de recherche d'un coéquipier
 		AssistRange = 130,
 		LeadTime = 0.35, -- anticipation de la course du coéquipier
@@ -593,13 +634,14 @@ Config.Kick = {
 }
 
 Config.Dribble = {
-	Radius = 4.6,
-	MinPlayerSpeed = 4,
-	SpeedMultiplier = 1.18,
-	Lead = 3.2,
-	Steer = 2.2,
-	Blend = 0.55,
-	Interval = 0.1,
+	Radius = 4.6, -- distance de prise du ballon
+	CaptureSpeed = 36, -- au-dessus, le ballon n'est pas contrôlé (il faut le jouer ou l'arrêter)
+	PassCaptureSpeed = 100, -- sauf pour le destinataire d'une passe
+	Lead = 2.3, -- ballon verrouillé devant le pied...
+	LeadPerSpeed = 0.03, -- ... un peu plus loin en sprint
+	Stiffness = 14, -- fermeté du verrouillage
+	ReleaseDistance = 8,
+	Interval = 0.1, -- cadence d'enregistrement des touches
 }
 
 Config.Movement = {
@@ -611,6 +653,34 @@ Config.Movement = {
 	StaminaRegen = 14, -- par seconde
 	RegenDelay = 0.8,
 	MinStaminaToSprint = 15,
+}
+
+-- Caméra du match (StarterPlayerScripts/MatchCamera) : 100 % client, aucun effet sur les règles
+Config.Camera = {
+	Distance = 14,
+	MinDistance = 9,
+	MaxDistance = 24,
+	Height = 4, -- au-dessus du bassin
+	PitchDrop = 6, -- la caméra descend quand on regarde vers le haut
+	Shoulder = 2.1,
+	TiltThird = -0.1,
+	TiltFirst = -0.17,
+	MinPitch = -0.75,
+	MaxPitch = 0.5,
+	MouseSpeed = 0.0032,
+	TouchSpeed = 0.006,
+	StickSpeed = 2.8,
+	HandTime = 0.7, -- caméra ballon : un mouvement du joueur reprend la main pendant ce temps
+}
+
+-- Silhouette fine et réaliste, identique pour tous (avatars R15) : personne n'est avantagé
+Config.Body = {
+	BodyTypeScale = 1,
+	BodyProportionScale = 0.4,
+	BodyWidthScale = 0.82,
+	BodyDepthScale = 0.82,
+	BodyHeightScale = 1,
+	HeadScale = 0.95,
 }
 
 Config.Match = {
@@ -758,6 +828,12 @@ Config.Shop = {
 		{ productId = 0, credits = 1200, name = "Sac de crédits" },
 		{ productId = 0, credits = 3000, name = "Coffre de crédits" },
 	},
+	-- Énergie : chaque boisson remplit la jauge d'endurance une fois (EnergyManager). robux = prix conseillé.
+	EnergyPacks = {
+		{ productId = 0, energy = 1, robux = 15, name = "1 énergie" },
+		{ productId = 0, energy = 5, robux = 59, name = "5 énergies" },
+		{ productId = 0, energy = 15, robux = 149, name = "15 énergies" },
+	},
 	-- Objets achetables directement en Robux (Developer Products). robux = prix conseillé à la création.
 	-- Clé : "Catégorie/objet". Chaque objet reste aussi achetable en crédits.
 	ItemProducts = {
@@ -794,6 +870,15 @@ Config.Shop = {
 		["Dribbles/Toupie"] = { productId = 0, robux = 79 },
 		["Dribbles/ArcEnCiel"] = { productId = 0, robux = 99 },
 	},
+}
+
+-- Boissons énergétiques. Interdites en classé : là, seul le niveau compte.
+Config.Energy = {
+	Free = 3, -- offertes à chaque nouveau joueur
+	MaxStock = 99,
+	MaxPerMatch = 3,
+	Cooldown = 20, -- secondes entre deux boissons
+	UsefulBelow = 70, -- refusée si l'endurance est déjà au-dessus (rien n'est gaspillé)
 }
 
 -- Fautes et arbitrage (FoulDefinitions pour la liste des 5 fautes)
@@ -833,8 +918,16 @@ Config.Tutorial = {
 -- de la Creator Store. Laisser vide = pas de son (aucune erreur).
 Config.Sounds = {
 	Kick = "",
+	Bounce = "", -- rebond du ballon (joué chez chaque joueur, volume selon la force)
 	Goal = "",
-	Whistle = "",
+	Whistle = "", -- sifflet par défaut, remplacé par les quatre suivants s'ils sont renseignés
+	WhistleShort = "", -- coup d'envoi, reprise
+	WhistleFoul = "", -- faute
+	WhistleGoal = "", -- but
+	WhistleEnd = "", -- fin du match, trois coups
+	Energy = "", -- boisson énergétique
+	CrowdChant = "", -- chant de supporters, joué de temps en temps
+	CrowdBoo = "", -- sifflets du public sur une faute
 	MenuMusic = "", -- musique du menu principal (libre de droits), en boucle
 	CrowdAmbience = "", -- rumeur de la foule (boucle), volume selon l'intensité du match
 	CrowdCheer = "", -- clameur sur un but
@@ -986,6 +1079,16 @@ for _, nation in NationData.Nations do
 		{ name = nation.name, price = 0, color = NationData.toColor3(nation.home.shirt), flag = nation.id }
 end
 
+for index, city in NationData.Cities do
+	CustomizationDefinitions.Items.Nations[city.id] = {
+		name = city.name,
+		price = 0,
+		order = 1 + index,
+		color = NationData.toColor3(city.home.shirt),
+		flag = city.id,
+	}
+end
+
 CustomizationDefinitions.Items.Dribbles = SkillDefinitions.Moves
 CustomizationDefinitions.Items.Looks = HairDefinitions.Looks
 CustomizationDefinitions.Items.Hairstyles = HairDefinitions.Hairstyles
@@ -993,7 +1096,7 @@ CustomizationDefinitions.Items.Beards = HairDefinitions.Beards
 
 -- Tenues : maillot de la nation et « Classique » offerts, puis collections et maillots légendaires
 CustomizationDefinitions.Items.Outfits = {
-	Nation = { name = "Maillot de la nation", price = 0, order = 1 },
+	Nation = { name = "Maillot de mon équipe", price = 0, order = 1 },
 	Classic = { name = "Classique (motifs)", price = 0, order = 2 },
 }
 for index, club in NationData.Clubs do
@@ -1251,6 +1354,8 @@ CustomizationDefinitions.DefaultSettings = {
 	SprintToggle = false,
 	ShowHelp = true,
 	ShowNameplates = true,
+	FirstPerson = false, -- vue du match : 1re ou 3e personne
+	BallCamera = false, -- la caméra suit le ballon, ou reste libre
 	EffectsQuality = 2, -- 1 bas (mobile modeste) · 2 moyen · 3 élevé : public, particules
 }
 
@@ -1261,6 +1366,8 @@ CustomizationDefinitions.SettingRules = {
 	SprintToggle = { kind = "boolean" },
 	ShowHelp = { kind = "boolean" },
 	ShowNameplates = { kind = "boolean" },
+	FirstPerson = { kind = "boolean" },
+	BallCamera = { kind = "boolean" },
 	EffectsQuality = { kind = "number", min = 1, max = 3 },
 }
 
@@ -1470,7 +1577,7 @@ return FlagBuilder
 	Les 5 fautes du jeu, les cartons et les reprises de jeu (serveur + client).
 	Les décisions sont des fonctions PURES (aucune dépendance Roblox) : testées automatiquement.
 
-	  1. Tackle      Tacle irrégulier      — par derrière (jaune) ou sans jouer le ballon
+	  1. Tackle      Tacle irrégulier      — glissé par derrière (jaune), debout dans le dos, ou sans jouer le ballon
 	  2. Charge      Charge irrégulière    — percuter à pleine course un adversaire loin du ballon
 	  3. Handball    Main                  — ballon touché du bras / de la main (sauf gardien dans sa surface)
 	  4. Offside     Hors-jeu              — recevoir le ballon en position de hors-jeu (modes à grandes équipes)
@@ -1489,7 +1596,7 @@ FoulDefinitions.Fouls = {
 	Tackle = {
 		name = "Tacle irrégulier",
 		short = "TACLE",
-		description = "Tacle par derrière, ou tacle qui touche l'adversaire sans jouer le ballon.",
+		description = "Tacle dans le dos, ou tacle qui touche l'adversaire sans jouer le ballon.",
 		penaltyInBox = true,
 	},
 	Charge = {
@@ -1952,6 +2059,350 @@ return {}
       </Item>
       <Item class="ModuleScript" referent="10">
         <Properties>
+          <string name="Name">MatchCamera</string>
+          <string name="Source"><![CDATA[--[[
+	MatchCamera (ModuleScript, client uniquement) — ReplicatedStorage/Modules/MatchCamera
+	Caméra du match, démarrée par Controls :
+	  - 3e personne derrière l'épaule, ou 1re personne (attribut local Setting_FirstPerson, touche V)
+	  - libre, ou dirigée sur le ballon (attribut local Setting_BallCamera, touche C) :
+	      sans le ballon elle se tourne vers lui ; avec le ballon elle se centre sur lui ;
+	      un mouvement de souris reprend la main un court instant ; jamais pendant la charge d'un tir
+	  - souris capturée pendant le jeu, libérée par un menu, une fenêtre, le chat, Alt, ou pour l'arbitre
+	Tir et passe utilisent MatchCamera.aim() : direction ET hauteur. 100 % local, sans effet sur les règles.
+]]
+
+local MarketplaceService = game:GetService("MarketplaceService")
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+
+local Config = require(script.Parent.Config)
+local SkillDefinitions = require(script.Parent.SkillDefinitions)
+local UIKit = require(script.Parent.UIKit)
+
+local MatchCamera = {}
+
+local player = Players.LocalPlayer
+local cfg = Config.Camera
+local NEUTRAL = SkillDefinitions.Height.NeutralPitch
+
+local yaw, pitch = 0, NEUTRAL
+local distance = cfg.Distance
+local position = nil -- position lissée
+local centred = 0 -- 0 = épaule, 1 = centrée sur le ballon
+local hand = 0 -- temps pendant lequel le joueur garde la main sur la caméra ballon
+local recentre = 0
+local stick = Vector3.zero
+local lastRoot = nil
+local wasActive = false
+local lookTouch, lastTouchPosition = nil, nil
+local hiddenParts, hiddenRefresh = {}, 0
+local shake = 0
+local started = false
+local purchasing = false -- fenêtre d'achat Robux ouverte : souris libre
+
+local function shortest(angle)
+	return math.atan2(math.sin(angle), math.cos(angle))
+end
+
+local function rotate(dx, dy)
+	yaw -= dx
+	pitch = math.clamp(pitch - dy, cfg.MinPitch, cfg.MaxPitch)
+	if math.abs(dx) + math.abs(dy) > 0.002 then
+		hand = cfg.HandTime
+	end
+end
+
+local function getRoot()
+	local character = player.Character
+	return character and character:FindFirstChild("HumanoidRootPart"), character
+end
+
+local function getBall()
+	local folder = workspace:FindFirstChild("Football")
+	return folder and folder:FindFirstChild("Ball")
+end
+
+-- Direction regardée. Sur le terrain, l'inclinaison choisit aussi la hauteur du tir.
+function MatchCamera.aim()
+	if not wasActive then
+		return workspace.CurrentCamera.CFrame.LookVector
+	end
+	return CFrame.fromOrientation(pitch, yaw, 0).LookVector
+end
+
+function MatchCamera.isFirstPerson()
+	return player:GetAttribute("Setting_FirstPerson") == true
+end
+
+function MatchCamera.hasBall()
+	local ball = getBall()
+	return ball ~= nil and ball:GetAttribute("OwnerId") == player.UserId
+end
+
+-- Secousse (but, frappe puissante, choc) : amount de 0 à 1
+function MatchCamera.shake(amount)
+	shake = math.max(shake, amount)
+end
+
+-- Un doigt posé sur un bouton (TIR) dirige aussi la caméra
+function MatchCamera.followTouch(inputObject)
+	if inputObject and inputObject.UserInputType == Enum.UserInputType.Touch then
+		lookTouch, lastTouchPosition = inputObject, inputObject.Position
+	end
+end
+
+-- À appeler juste avant d'ouvrir une fenêtre d'achat ; la souris est reprise quand elle se ferme
+function MatchCamera.purchaseStarted()
+	purchasing = true
+end
+
+local function mouseWanted()
+	return purchasing
+		or player:GetAttribute("MenuOpen") == true
+		or UIKit.isWindowOpen()
+		or UserInputService:GetFocusedTextBox() ~= nil
+		or UserInputService:IsKeyDown(Enum.KeyCode.LeftAlt)
+		or player:GetAttribute("Role") == "Referee"
+end
+
+local function updateMouse()
+	if not UserInputService.MouseEnabled then
+		return
+	end
+	local free = mouseWanted()
+	local turning = free and UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton2)
+	UserInputService.MouseBehavior = not free and Enum.MouseBehavior.LockCenter
+		or turning and Enum.MouseBehavior.LockCurrentPosition
+		or Enum.MouseBehavior.Default
+	UserInputService.MouseIconEnabled = free
+	if not free or turning then
+		local delta = UserInputService:GetMouseDelta()
+		rotate(delta.X * cfg.MouseSpeed, delta.Y * cfg.MouseSpeed * 0.85)
+	end
+end
+
+local function updateTouchAndStick(dt)
+	if lookTouch then
+		if
+			lookTouch.UserInputState == Enum.UserInputState.End
+			or lookTouch.UserInputState == Enum.UserInputState.Cancel
+		then
+			lookTouch = nil
+		else
+			local delta = lookTouch.Position - lastTouchPosition
+			lastTouchPosition = lookTouch.Position
+			rotate(delta.X * cfg.TouchSpeed, delta.Y * cfg.TouchSpeed * 0.8)
+		end
+	end
+	if stick.Magnitude > 0.15 then
+		rotate(stick.X * cfg.StickSpeed * dt, -stick.Y * cfg.StickSpeed * 0.6 * dt)
+	end
+end
+
+-- Caméra ballon : se tourne vers le ballon quand on ne l'a pas
+local function followBall(dt, root, charging)
+	hand -= dt
+	if player:GetAttribute("Setting_BallCamera") ~= true or hand > 0 or charging then
+		return
+	end
+	local ball = getBall()
+	if not ball then
+		return
+	end
+	local ease = 1 - math.exp(-6 * dt)
+	if ball:GetAttribute("OwnerId") == player.UserId then
+		if recentre > 0 then -- on vient de prendre le ballon : visée remise à plat
+			recentre -= dt
+			pitch += (NEUTRAL - pitch) * ease
+		end
+		return
+	end
+	local offset = ball.Position - root.Position
+	local flatDistance = Vector3.new(offset.X, 0, offset.Z).Magnitude
+	if flatDistance < 3.5 then
+		return
+	end
+	recentre = 0.6
+	yaw += shortest(math.atan2(-offset.X, -offset.Z) - yaw) * ease * math.min(1, flatDistance / 12)
+	local wanted = math.clamp(math.atan2(offset.Y - 1, flatDistance), -0.3, 0.2)
+	pitch += (wanted - pitch) * ease
+end
+
+-- La caméra ne passe pas derrière un mur ou une tribune (les parois invisibles ne comptent pas)
+local rayParams = RaycastParams.new()
+rayParams.FilterType = Enum.RaycastFilterType.Exclude
+local function unblocked(from, to)
+	local ignore = { workspace.CurrentCamera }
+	for _, name in { "Football", "Referees", "URF_Crowd" } do
+		local folder = workspace:FindFirstChild(name)
+		if folder then
+			table.insert(ignore, folder)
+		end
+	end
+	for _, other in Players:GetPlayers() do
+		if other.Character then
+			table.insert(ignore, other.Character)
+		end
+	end
+	for _ = 1, 6 do
+		rayParams.FilterDescendantsInstances = ignore
+		local hit = workspace:Raycast(from, to - from, rayParams)
+		if not hit then
+			return to
+		elseif hit.Instance.Transparency < 0.3 and hit.Instance.CanCollide then
+			return hit.Position + (from - to).Unit * 0.6
+		end
+		table.insert(ignore, hit.Instance)
+	end
+	return to
+end
+
+-- 1re personne : tête, cheveux et accessoires cachés pour soi seulement
+local function hideHead(character, hidden, dt)
+	hiddenRefresh -= dt
+	if hiddenRefresh <= 0 then
+		hiddenRefresh = 0.5
+		hiddenParts = {}
+		for _, descendant in character:GetDescendants() do
+			if descendant:IsA("BasePart") or descendant:IsA("Decal") then
+				local inAccessory = descendant:FindFirstAncestorOfClass("Accessory") ~= nil
+				local isHead = descendant.Name == "Head"
+					or descendant.Parent.Name == "Head"
+					or descendant.Name == "Hair"
+				if inAccessory or isHead then
+					table.insert(hiddenParts, descendant)
+				end
+			end
+		end
+	end
+	for _, part in hiddenParts do
+		part.LocalTransparencyModifier = hidden and 1 or 0
+	end
+end
+
+-- Le corps suit le regard en 1re personne et pendant la charge d'un tir
+local function faceAim(root, character, facing)
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	if not humanoid then
+		return
+	end
+	humanoid.AutoRotate = not facing
+	if facing and not root.Anchored and humanoid.Health > 0 then
+		local look = root.CFrame.LookVector
+		if math.abs(shortest(math.atan2(-look.X, -look.Z) - yaw)) > 0.02 then
+			root.CFrame = CFrame.new(root.Position) * CFrame.Angles(0, yaw, 0)
+		end
+	end
+end
+
+local function step(dt)
+	local root, character = getRoot()
+	local active = player:GetAttribute("InGame") == true and player:GetAttribute("MenuOpen") ~= true and root ~= nil
+	if not active then
+		if wasActive then
+			wasActive = false
+			position = nil
+			if root then
+				faceAim(root, character, false)
+				hideHead(character, false, 1)
+			end
+			UserInputService.MouseBehavior = Enum.MouseBehavior.Default
+			UserInputService.MouseIconEnabled = true
+		end
+		return
+	end
+	local camera = workspace.CurrentCamera
+	-- Apparition ou remise en jeu : la caméra repart derrière le joueur
+	if not wasActive or not lastRoot or (root.Position - lastRoot).Magnitude > 25 then
+		local look = root.CFrame.LookVector
+		yaw, pitch, position = math.atan2(-look.X, -look.Z), NEUTRAL, nil
+	end
+	wasActive, lastRoot = true, root.Position
+	camera.CameraType = Enum.CameraType.Scriptable
+
+	local charging = (player:GetAttribute("ShotCharge") or 0) > 0
+	local ragdolled = character:GetAttribute("Ragdolled") == true
+	updateMouse()
+	updateTouchAndStick(dt)
+	followBall(dt, root, charging)
+
+	local head = character:FindFirstChild("Head")
+	local first = MatchCamera.isFirstPerson() and not ragdolled and head ~= nil
+	hideHead(character, first, dt)
+	if not ragdolled then
+		faceAim(root, character, first or charging)
+	end
+
+	local direction = Vector3.new(-math.sin(yaw), 0, -math.cos(yaw))
+	local right = Vector3.new(-direction.Z, 0, direction.X)
+	local ballCentred = player:GetAttribute("Setting_BallCamera") == true and MatchCamera.hasBall() and not charging
+	centred += ((ballCentred and 1 or 0) - centred) * math.min(1, dt * 7)
+	local tilt
+	if first then
+		position = root.Position + Vector3.new(0, head.Position.Y - root.Position.Y + 0.2, 0) + direction * 0.9
+		tilt = cfg.TiltFirst
+	else
+		local focus = ragdolled and head and head.Position - Vector3.new(0, 1.5, 0) or root.Position
+		local wanted = focus
+			- direction * distance
+			+ right * cfg.Shoulder * (1 - centred)
+			+ Vector3.new(0, cfg.Height + (distance - cfg.Distance) * 0.3 - (pitch - NEUTRAL) * cfg.PitchDrop, 0)
+		wanted = unblocked(focus + Vector3.new(0, 2, 0), wanted)
+		position = position and position:Lerp(wanted, 1 - math.exp(-16 * dt)) or wanted
+		tilt = cfg.TiltThird - 0.12 * centred
+	end
+	shake *= math.exp(-6 * dt)
+	local t = os.clock() * 40
+	camera.CFrame = CFrame.new(position)
+		* CFrame.fromOrientation(
+			pitch + tilt + math.sin(t) * shake * 0.03,
+			yaw + math.cos(t * 1.3) * shake * 0.03,
+			math.sin(t * 0.7) * shake * 0.02
+		)
+	camera.Focus = CFrame.new(root.Position)
+end
+
+function MatchCamera.start()
+	if started or not RunService:IsClient() then
+		return
+	end
+	started = true
+	MarketplaceService.PromptProductPurchaseFinished:Connect(function()
+		purchasing = false
+	end)
+	RunService:BindToRenderStep("URF_MatchCamera", Enum.RenderPriority.Camera.Value + 1, step)
+
+	UserInputService.InputBegan:Connect(function(input, processed)
+		-- Glisser le doigt sur la moitié droite de l'écran (la gauche est au joystick)
+		if input.UserInputType == Enum.UserInputType.Touch and not processed and not lookTouch then
+			if input.Position.X > workspace.CurrentCamera.ViewportSize.X * 0.4 then
+				lookTouch, lastTouchPosition = input, input.Position
+			end
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(input)
+		if input == lookTouch then
+			lookTouch = nil
+		elseif input.KeyCode == Enum.KeyCode.Thumbstick2 then
+			stick = Vector3.zero
+		end
+	end)
+	UserInputService.InputChanged:Connect(function(input, processed)
+		if input.KeyCode == Enum.KeyCode.Thumbstick2 then
+			stick = input.Position
+		elseif input.UserInputType == Enum.UserInputType.MouseWheel and not processed and wasActive then
+			distance = math.clamp(distance - input.Position.Z * 1.5, cfg.MinDistance, cfg.MaxDistance)
+		end
+	end)
+end
+
+return MatchCamera
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="11">
+        <Properties>
           <string name="Name">ModeDefinitions</string>
           <string name="Source"><![CDATA[--[[
 	ModeDefinitions (ModuleScript) — ReplicatedStorage/Modules/ModeDefinitions
@@ -1991,7 +2442,7 @@ ModeDefinitions.Modes = {
 		field = "Large",
 		stadiums = { "Classic", "Pro", "Urban", "Night", "International" },
 		fouls = "Auto",
-		offside = false,
+		offside = true, -- sifflé seulement si l'équipe adverse a au moins 3 joueurs
 		countsStats = true,
 		xpMultiplier = 1,
 	},
@@ -2207,7 +2658,7 @@ return ModeDefinitions
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="11">
+      <Item class="ModuleScript" referent="12">
         <Properties>
           <string name="Name">NationData</string>
           <string name="Source"><![CDATA[--[[
@@ -2232,7 +2683,7 @@ return ModeDefinitions
 	Nations : motif = dessin original du pays (tools/make_kit_preview.py), layout = placement sur la
 	tenue domicile (full, fade, band, sides). La tenue extérieure le porte en entier et contrasté.
 	legend = 3e tenue, sombre et or, calculée plus bas depuis legendColor (à débloquer, cosmétique).
-	Motifs de base : Plain, Stripes, Hoops, Sash, Halves, Checks, Chevron, Pinstripes.
+	Motifs de base : Plain, Stripes, Band, Hoops, Sash, Halves, Checks, Chevron, Pinstripes.
 ]]
 
 local NationData = {}
@@ -2925,6 +3376,190 @@ for _, nation in NationData.Nations do
 	}
 end
 
+-- Équipes de grandes villes : le NOM DE LA VILLE et des couleurs proches de la réalité, rien d'autre
+-- (aucun écusson, sponsor, équipementier ni nom officiel de club). Même structure qu'une nation.
+NationData.Cities = {
+	{
+		id = "VPAR",
+		name = "Paris",
+		city = true,
+		flag = { base = { kind = "V", colors = { { 12, 31, 71 }, { 211, 23, 46 } } } },
+		home = {
+			shirt = { 12, 31, 71 },
+			trim = { 255, 255, 255 },
+			pattern = "Band",
+			accent = { 211, 23, 46 },
+			number = { 255, 255, 255 },
+			shorts = { 12, 31, 71 },
+			socks = { 12, 31, 71 },
+		},
+		away = {
+			shirt = { 244, 244, 242 },
+			trim = { 12, 31, 71 },
+			pattern = "Plain",
+			number = { 12, 31, 71 },
+			shorts = { 244, 244, 242 },
+			socks = { 244, 244, 242 },
+		},
+	},
+	{
+		id = "VMAR",
+		name = "Marseille",
+		city = true,
+		flag = { base = { kind = "V", colors = { { 247, 248, 248 }, { 47, 174, 224 } } } },
+		home = {
+			shirt = { 247, 248, 248 },
+			trim = { 47, 174, 224 },
+			pattern = "Plain",
+			number = { 47, 174, 224 },
+			shorts = { 247, 248, 248 },
+			socks = { 247, 248, 248 },
+		},
+		away = {
+			shirt = { 22, 36, 63 },
+			trim = { 47, 174, 224 },
+			pattern = "Plain",
+			number = { 47, 174, 224 },
+			shorts = { 22, 36, 63 },
+			socks = { 22, 36, 63 },
+		},
+	},
+	{
+		id = "VMAD",
+		name = "Madrid",
+		city = true,
+		flag = { base = { kind = "V", colors = { { 251, 251, 250 }, { 201, 162, 74 } } } },
+		home = {
+			shirt = { 251, 251, 250 },
+			trim = { 201, 162, 74 },
+			pattern = "Plain",
+			number = { 29, 36, 64 },
+			shorts = { 251, 251, 250 },
+			socks = { 251, 251, 250 },
+		},
+		away = {
+			shirt = { 28, 35, 64 },
+			trim = { 201, 162, 74 },
+			pattern = "Plain",
+			number = { 255, 255, 255 },
+			shorts = { 28, 35, 64 },
+			socks = { 28, 35, 64 },
+		},
+	},
+	{
+		id = "VBAR",
+		name = "Barcelone",
+		city = true,
+		flag = { base = { kind = "V", colors = { { 21, 64, 143 }, { 155, 23, 64 } } } },
+		home = {
+			shirt = { 21, 64, 143 },
+			trim = { 155, 23, 64 },
+			pattern = "Stripes",
+			accent = { 155, 23, 64 },
+			number = { 243, 193, 58 },
+			shorts = { 21, 48, 111 },
+			socks = { 21, 48, 111 },
+		},
+		away = {
+			shirt = { 240, 201, 60 },
+			trim = { 21, 48, 111 },
+			pattern = "Plain",
+			number = { 21, 48, 111 },
+			shorts = { 240, 201, 60 },
+			socks = { 240, 201, 60 },
+		},
+	},
+	{
+		id = "VMAN",
+		name = "Manchester",
+		city = true,
+		flag = { base = { kind = "V", colors = { { 121, 184, 227 }, { 255, 255, 255 } } } },
+		home = {
+			shirt = { 121, 184, 227 },
+			trim = { 255, 255, 255 },
+			pattern = "Plain",
+			number = { 20, 40, 74 },
+			shorts = { 255, 255, 255 },
+			socks = { 121, 184, 227 },
+		},
+		away = {
+			shirt = { 27, 28, 34 },
+			trim = { 216, 224, 74 },
+			pattern = "Plain",
+			number = { 216, 224, 74 },
+			shorts = { 27, 28, 34 },
+			socks = { 27, 28, 34 },
+		},
+	},
+	{
+		id = "VLIV",
+		name = "Liverpool",
+		city = true,
+		flag = { base = { kind = "V", colors = { { 196, 18, 42 }, { 242, 233, 221 } } } },
+		home = {
+			shirt = { 196, 18, 42 },
+			trim = { 242, 233, 221 },
+			pattern = "Plain",
+			number = { 255, 255, 255 },
+			shorts = { 196, 18, 42 },
+			socks = { 196, 18, 42 },
+		},
+		away = {
+			shirt = { 236, 238, 234 },
+			trim = { 28, 107, 88 },
+			pattern = "Plain",
+			number = { 28, 107, 88 },
+			shorts = { 28, 107, 88 },
+			socks = { 236, 238, 234 },
+		},
+	},
+	{
+		id = "VMIL",
+		name = "Milan",
+		city = true,
+		flag = { base = { kind = "V", colors = { { 192, 24, 40 }, { 23, 23, 26 } } } },
+		home = {
+			shirt = { 192, 24, 40 },
+			trim = { 23, 23, 26 },
+			pattern = "Stripes",
+			accent = { 23, 23, 26 },
+			number = { 255, 255, 255 },
+			shorts = { 255, 255, 255 },
+			socks = { 23, 23, 26 },
+		},
+		away = {
+			shirt = { 244, 243, 239 },
+			trim = { 192, 24, 40 },
+			pattern = "Plain",
+			number = { 23, 23, 26 },
+			shorts = { 244, 243, 239 },
+			socks = { 244, 243, 239 },
+		},
+	},
+	{
+		id = "VMUN",
+		name = "Munich",
+		city = true,
+		flag = { base = { kind = "V", colors = { { 211, 18, 44 }, { 255, 255, 255 } } } },
+		home = {
+			shirt = { 211, 18, 44 },
+			trim = { 255, 255, 255 },
+			pattern = "Plain",
+			number = { 255, 255, 255 },
+			shorts = { 211, 18, 44 },
+			socks = { 211, 18, 44 },
+		},
+		away = {
+			shirt = { 35, 37, 43 },
+			trim = { 233, 228, 216 },
+			pattern = "Plain",
+			number = { 233, 228, 216 },
+			shorts = { 35, 37, 43 },
+			socks = { 35, 37, 43 },
+		},
+	},
+}
+
 -- Collections : tenues-concepts illustrées de la tête aux pieds, vendues pour leur STYLE.
 -- art = illustration (tools/make_kit_preview.py) ; kit = couleurs de secours si l'image n'est pas importée.
 -- effect = effet signature (cosmétique, joué par StarterPlayerScripts/OutfitFX).
@@ -3065,6 +3700,9 @@ NationData.ById = {}
 for _, nation in NationData.Nations do
 	NationData.ById[nation.id] = nation
 end
+for _, city in NationData.Cities do
+	NationData.ById[city.id] = city
+end
 NationData.ClubById = {}
 for _, club in NationData.Clubs do
 	NationData.ClubById[club.id] = club
@@ -3098,7 +3736,8 @@ function NationData.pickVariants(homeId, awayId)
 end
 
 -- votes : liste d'identifiants. Renvoie la nation la plus demandée (≠ excluded) et son nombre de voix.
-local function winner(votes, excluded, rng)
+-- Sans aucun vote : tirage dans pool.
+local function winner(votes, excluded, rng, pool)
 	local counts, top, leaders = {}, 0, {}
 	for _, id in votes do
 		if NationData.ById[id] and id ~= excluded then
@@ -3106,24 +3745,35 @@ local function winner(votes, excluded, rng)
 			top = math.max(top, counts[id])
 		end
 	end
-	for _, nation in NationData.Nations do -- ordre stable
-		if top > 0 and counts[nation.id] == top or top == 0 and nation.id ~= excluded then
-			table.insert(leaders, nation.id)
+	if top == 0 then
+		for _, team in pool do
+			if team.id ~= excluded then
+				table.insert(leaders, team.id)
+			end
 		end
+	else
+		for id, count in counts do
+			if count == top then
+				table.insert(leaders, id)
+			end
+		end
+		table.sort(leaders) -- ordre stable
 	end
 	return leaders[rng:NextInteger(1, #leaders)], top
 end
 
 -- Chaque camp représente la nation préférée de ses joueurs ; jamais deux fois la même nation.
 function NationData.pickMatchNations(homeVotes, awayVotes, rng)
-	local home, homeCount = winner(homeVotes, nil, rng)
-	local away, awayCount = winner(awayVotes, nil, rng)
-	if home == away then
-		if awayCount > homeCount then
-			home = winner(homeVotes, away, rng)
-		else
-			away = winner(awayVotes, home, rng)
-		end
+	local home, homeCount = winner(homeVotes, nil, rng, NationData.Cities)
+	local away, awayCount = winner(awayVotes, nil, rng, NationData.Cities)
+	-- Un camp sans préférence reçoit un adversaire du même type : ville contre ville, pays contre pays
+	local function family(id)
+		return NationData.ById[id].city and NationData.Cities or NationData.Nations
+	end
+	if awayCount > homeCount and (home == away or homeCount == 0) then
+		home = winner(homeVotes, away, rng, family(away))
+	elseif home == away or awayCount == 0 then
+		away = winner(awayVotes, home, rng, family(home))
 	end
 	return home, away
 end
@@ -3163,7 +3813,7 @@ return NationData
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="12">
+      <Item class="ModuleScript" referent="13">
         <Properties>
           <string name="Name">ProgressionDefinitions</string>
           <string name="Source"><![CDATA[--[[
@@ -3452,7 +4102,7 @@ return ProgressionDefinitions
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="13">
+      <Item class="ModuleScript" referent="14">
         <Properties>
           <string name="Name">Remotes</string>
           <string name="Source"><![CDATA[--[[
@@ -3484,6 +4134,7 @@ local NAMES = {
 	"LeaveGame", -- client → serveur : () retourner au menu (spectateur)
 	"SaveAppearance", -- client → serveur : (appearance: table)
 	"BuyItem", -- client → serveur : (category: string, itemId: string)
+	"UseEnergy", -- client → serveur : () boire une énergie
 	"SaveSettings", -- client → serveur : (settings: table)
 	"DebugEnvironment", -- client → serveur : ("Stadium" | "Weather") — accepté UNIQUEMENT dans Studio
 	"CompleteTutorial", -- client → serveur : (skipped: boolean)
@@ -3521,7 +4172,7 @@ return Remotes
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="14">
+      <Item class="ModuleScript" referent="15">
         <Properties>
           <string name="Name">SkillDefinitions</string>
           <string name="Source"><![CDATA[--[[
@@ -3622,6 +4273,7 @@ SkillDefinitions.StandTackle = {
 	Range = 7.5,
 	BallSpeed = 13,
 	VictimBlock = 0.9, -- l'adversaire ne peut pas reprendre la conduite de balle tout de suite
+	BehindDot = 0.75, -- tacle debout dans le dos du porteur = faute
 	MissSlow = 0.6, -- esquivé : le défenseur est ralenti
 	MissTime = 0.7,
 }
@@ -3687,6 +4339,45 @@ function SkillDefinitions.getSpecial(attributes, isKeeper)
 	return best
 end
 
+---------------------------------------------------------------- Hauteur du tir
+
+SkillDefinitions.Height = {
+	NeutralPitch = -0.12, -- inclinaison (radians) d'un tir tendu
+	Range = 0.42,
+}
+
+-- Hauteur choisie avec la caméra : -1 ras de terre · 0 tendu · 1 lob. aimY = composante verticale de la visée.
+function SkillDefinitions.shotLevel(aimY)
+	local pitch = math.asin(math.clamp(aimY, -1, 1))
+	return math.clamp((pitch - SkillDefinitions.Height.NeutralPitch) / SkillDefinitions.Height.Range, -1, 1)
+end
+
+function SkillDefinitions.shotName(level, spin)
+	local name = level < -0.35 and "Ras de terre"
+		or level < 0.22 and "Tir tendu"
+		or level < 0.6 and "Balle levée"
+		or "Lob"
+	if math.abs(spin or 0) >= SkillDefinitions.Curve.DeadZone then
+		name ..= spin > 0 and ", effet à droite" or ", effet à gauche"
+	end
+	return name
+end
+
+--[[
+	Vitesse de départ et accélération latérale d'un tir. Même calcul pour le serveur (qui décide du vrai tir, en
+	ajoutant l'imprécision du joueur) et pour l'aperçu de trajectoire affiché au tireur.
+	cfg = Config.Kick.Shot · speedScale = effet de l'attribut Puissance · extraLift = imprécision verticale
+]]
+function SkillDefinitions.computeShot(cfg, direction, power, level, spin, speedScale, extraLift)
+	power = math.clamp(power, 0, 1)
+	local up, down = math.max(level, 0), math.max(-level, 0)
+	local speed = (cfg.MinSpeed + (cfg.MaxSpeed - cfg.MinSpeed) * power) * (speedScale or 1) * (1 - cfg.LobSlow * up)
+	local lift = cfg.MinLift + (cfg.MaxLift - cfg.MinLift) * power + cfg.LobLift * up
+	lift = lift + (cfg.GroundLift - lift) * down + (extraLift or 0) * (1 - down)
+	local launch, acceleration = SkillDefinitions.computeCurve(direction, speed, spin or 0)
+	return launch * speed + Vector3.new(0, math.max(lift, cfg.GroundLift), 0), acceleration
+end
+
 ---------------------------------------------------------------- Frappe à effet
 
 SkillDefinitions.Curve = {
@@ -3714,7 +4405,7 @@ return SkillDefinitions
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="15">
+      <Item class="ModuleScript" referent="16">
         <Properties>
           <string name="Name">StadiumDefinitions</string>
           <string name="Source"><![CDATA[--[[
@@ -3856,7 +4547,7 @@ return StadiumDefinitions
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="16">
+      <Item class="ModuleScript" referent="17">
         <Properties>
           <string name="Name">StatsDefinitions</string>
           <string name="Source"><![CDATA[--[[
@@ -4089,7 +4780,7 @@ return StatsDefinitions
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="17">
+      <Item class="ModuleScript" referent="18">
         <Properties>
           <string name="Name">TeamIdentity</string>
           <string name="Source"><![CDATA[--[[
@@ -4126,7 +4817,7 @@ return TeamIdentity
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="18">
+      <Item class="ModuleScript" referent="19">
         <Properties>
           <string name="Name">UIKit</string>
           <string name="Source"><![CDATA[--[[
@@ -4250,10 +4941,26 @@ function UIKit.makeRoot(screenGui)
 	local function update()
 		local viewport = workspace.CurrentCamera.ViewportSize
 		scale.Scale = math.clamp(math.min(viewport.X / 1280, viewport.Y / 720), 0.6, 1.4)
+		-- UIScale agrandit aussi ce cadre : taille inverse pour qu'il couvre exactement l'écran
+		root.Size = UDim2.fromScale(1 / scale.Scale, 1 / scale.Scale)
 	end
 	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(update)
 	update()
 	return root
+end
+
+-- Fenêtres qui ont besoin de la souris : la caméra du match la libère tant que l'une d'elles est ouverte
+local windows = {}
+function UIKit.trackWindow(window)
+	table.insert(windows, window)
+end
+function UIKit.isWindowOpen()
+	for _, window in windows do
+		if window.Visible and window.Parent then
+			return true
+		end
+	end
+	return false
 end
 
 -- Panneau centré avec titre et bouton fermer. Renvoie panel, content, closeButton
@@ -4290,6 +4997,7 @@ function UIKit.makePanel(root, title, size)
 		BackgroundTransparency = 1,
 		Parent = panel,
 	})
+	UIKit.trackWindow(panel)
 	return panel, content, close
 end
 
@@ -4367,11 +5075,11 @@ return UIKit
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="19">
+  <Item class="ServerScriptService" referent="20">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="ModuleScript" referent="20">
+    <Item class="ModuleScript" referent="21">
       <Properties>
         <string name="Name">ActionManager</string>
         <string name="Source"><![CDATA[--[[
@@ -4933,7 +5641,7 @@ return ActionManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="21">
+    <Item class="ModuleScript" referent="22">
       <Properties>
         <string name="Name">AppearanceManager</string>
         <string name="Source"><![CDATA[--[[
@@ -4980,10 +5688,28 @@ local function getAppearance(player)
 	return ok and clean or CustomizationDefinitions.DefaultAppearance
 end
 
+-- Silhouette fine, la même pour tous (avatars R15) : true si les proportions viennent de changer
+local function shapeBody(character)
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	local changed = false
+	for name, value in Config.Body do
+		local scale = humanoid and humanoid:FindFirstChild(name)
+		if scale and scale:IsA("NumberValue") and math.abs(scale.Value - value) > 0.001 then
+			scale.Value = value
+			changed = true
+		end
+	end
+	return changed
+end
+
 function AppearanceManager.apply(player)
 	local character = player.Character
 	if not character or not character.Parent then
 		return
+	end
+	if shapeBody(character) then
+		-- Les détails du maillot se placent sur le corps à sa taille définitive
+		task.delay(0.2, AppearanceManager.apply, player)
 	end
 	local teamKey = deps.TeamManager.getTeamKey(player)
 	local teamColor = teamKey and Config.Teams[teamKey].Color or NEUTRAL_COLOR
@@ -5095,7 +5821,7 @@ return AppearanceManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="22">
+    <Item class="ModuleScript" referent="23">
       <Properties>
         <string name="Name">BallManager</string>
         <string name="Source"><![CDATA[--[[
@@ -5106,7 +5832,7 @@ return AppearanceManager
 	Le serveur gère :
 	  - la création du ballon (Workspace.Football.Ball)
 	  - la gravité réduite du ballon (VectorForce) et le freinage sol / air
-	  - le dribble assisté (conduite de balle quand on court dessus)
+	  - le ballon verrouillé au pied du porteur (perdu sur une frappe, un tacle ou une chute)
 	  - les tirs et passes demandés par les clients, après validation
 	  - le suivi des touches (dernier / avant-dernier toucheur → buteur, passeur)
 ]]
@@ -5133,7 +5859,10 @@ local lastTouch = nil -- { player, teamKey, time, kind }
 local previousTouch = nil
 local kickCooldownUntil = {} -- [player] = os.clock()
 local noDribbleUntil = {} -- [player] = os.clock()
-local nextDribbleAt = {} -- [player] = os.clock()
+local nextTouchAt = 0 -- cadence d'enregistrement des touches du porteur
+local owner = nil -- joueur qui a le ballon au pied (verrouillé)
+local passTarget = nil -- destinataire de la dernière passe : il peut contrôler un ballon rapide
+local kickCount = 0
 
 local kickedCallbacks = {}
 local trailProvider = nil -- function(player) -> ColorSequence (cosmétique équipé)
@@ -5144,14 +5873,22 @@ local function flat(v)
 	return Vector3.new(v.X, 0, v.Z)
 end
 
+-- Porteur du ballon. Pendant ce temps, le ballon traverse les joueurs (mais ni le sol, ni les murs, ni les poteaux).
+local function setOwner(player)
+	if owner == player or not ball then
+		return
+	end
+	owner = player
+	pcall(function()
+		ball.CollisionGroup = player and "URF_BallHeld" or "URF_Ball"
+	end)
+	ball:SetAttribute("OwnerId", player and player.UserId or nil) -- lu par BallFX, le HUD et la caméra
+end
+
 -- Tourne une direction horizontale d'un angle aléatoire (imprécision)
 local function deviate(direction, maxDegrees)
 	local angle = math.rad((math.random() * 2 - 1) * maxDegrees)
 	return CFrame.Angles(0, angle, 0):VectorToWorldSpace(direction)
-end
-
-local function lerp(a, b, t)
-	return a + (b - a) * t
 end
 
 local function setServerOwnership()
@@ -5265,7 +6002,7 @@ local function createBall()
 		local character = hit:FindFirstAncestorOfClass("Model")
 		local player = character and Players:GetPlayerFromCharacter(character)
 		-- Arbitre et spectateurs (sans équipe) n'interagissent pas avec le ballon
-		if not player or not TeamManager.getTeamKey(player) or heldBy then
+		if not player or not TeamManager.getTeamKey(player) or heldBy or owner then
 			return
 		end
 		if kicksEnabled then
@@ -5295,7 +6032,7 @@ end
 local function findPassTarget(passer, teamKey, origin, direction)
 	local cfg = Config.Kick.Pass
 	local cosLimit = math.cos(math.rad(cfg.AssistAngle))
-	local best, bestScore = nil, -math.huge
+	local best, bestScore, bestPlayer = nil, -math.huge, nil
 	for _, mate in TeamManager.getPlayers(teamKey) do
 		if mate ~= passer then
 			local _, _, root = Security.getAliveCharacter(mate)
@@ -5308,14 +6045,14 @@ local function findPassTarget(passer, teamKey, origin, direction)
 						-- privilégie l'alignement, puis la proximité
 						local score = alignment * 2 - distance / cfg.AssistRange
 						if score > bestScore then
-							best, bestScore = root, score
+							best, bestScore, bestPlayer = root, score, mate
 						end
 					end
 				end
 			end
 		end
 	end
-	return best
+	return best, bestPlayer
 end
 
 local function onKickRequest(player, kind, power, aim, spin)
@@ -5378,25 +6115,27 @@ local function onKickRequest(player, kind, power, aim, spin)
 	end
 	direction = direction.Unit
 	local pitch = math.clamp(aim.Y, Config.Kick.MinPitch, Config.Kick.MaxPitch)
+	local level = SkillDefinitions.shotLevel(aim.Y)
+	passTarget = nil
 
 	local velocity
 	local curveAcceleration = nil
 	if kind == "Shot" then
 		local cfg = Config.Kick.Shot
 		-- Puissance : vitesse max ; Précision : déviation (plus forte quand on frappe fort)
-		local speed = lerp(cfg.MinSpeed, cfg.MaxSpeed, power) * PlayerAttributes.scale(player, "Power", 0.92, 1.08)
-		local lift = lerp(cfg.MinLift, cfg.MaxLift, power) + math.max(pitch, 0) * cfg.PitchLift
+		local speedScale = PlayerAttributes.scale(player, "Power", 0.92, 1.08)
 		local spread = PlayerAttributes.scale(player, "Accuracy", 5.5, 0.6) * (0.35 + 0.65 * power)
 		direction = deviate(direction, spread)
-		lift += (math.random() * 2 - 1) * PlayerAttributes.scale(player, "Accuracy", 5, 0.5) * power
-		-- Effet : le ballon part à côté puis revient vers la visée
-		direction, curveAcceleration = SkillDefinitions.computeCurve(direction, speed, spin or 0)
-		velocity = direction * speed + Vector3.new(0, lift, 0)
+		local extraLift = (math.random() * 2 - 1) * PlayerAttributes.scale(player, "Accuracy", 5, 0.5) * power
+		-- Hauteur (caméra) et effet : même calcul que l'aperçu de trajectoire du tireur
+		velocity, curveAcceleration =
+			SkillDefinitions.computeShot(cfg, direction, power, level, spin or 0, speedScale, extraLift)
 	else
 		local cfg = Config.Kick.Pass
 		local speed = cfg.Speed
-		local target = findPassTarget(player, teamKey, ball.Position, direction)
+		local target, mate = findPassTarget(player, teamKey, ball.Position, direction)
 		if target then
+			passTarget = mate
 			local predicted = target.Position + flat(target.AssemblyLinearVelocity) * cfg.LeadTime
 			local toTarget = flat(predicted - ball.Position)
 			if toTarget.Magnitude > 1 then
@@ -5427,6 +6166,7 @@ local function onKickRequest(player, kind, power, aim, spin)
 	kickCooldownUntil[player] = now + Config.Kick.Cooldown
 	noDribbleUntil[player] = now + Config.Kick.NoDribbleAfterKick
 
+	setOwner(nil)
 	setServerOwnership()
 	ball.AssemblyLinearVelocity = velocity
 	ball.AssemblyAngularVelocity = direction:Cross(Vector3.yAxis) * (-velocity.Magnitude * 0.15)
@@ -5441,6 +6181,9 @@ local function onKickRequest(player, kind, power, aim, spin)
 		ball:SetAttribute("TrailColors", trailProvider(player))
 	end
 	playSound(Config.Sounds.Kick, ball)
+	-- Effets et animation de frappe chez tous les joueurs (MatchFX, BodyMotion)
+	kickCount += 1
+	ball:SetAttribute("Kick", string.format("%d;%d;%s;%.2f", kickCount, player.UserId, touchKind, power))
 	if touchKind == "Header" or touchKind == "Volley" then
 		Remotes.MatchNotify:FireClient(player, "Action", { kind = touchKind })
 	end
@@ -5450,49 +6193,73 @@ local function onKickRequest(player, kind, power, aim, spin)
 	end
 end
 
--- Conduite de balle : quand un joueur court sur le ballon, il le pousse devant lui
-local function updateDribble(now, ballPos, ballVel)
-	local cfg = Config.Dribble
-	local ballFlatSpeed = flat(ballVel).Magnitude
-	if ballPos.Y - groundY > Config.Ball.Diameter / 2 + 1.5 then
-		return ballVel -- ballon en l'air : pas de dribble
-	end
+---------------------------------------------------------------- Ballon verrouillé au pied
 
+-- Joueur en état de garder ou de prendre le ballon : renvoie son HumanoidRootPart
+local function controller(player, now)
+	if (noDribbleUntil[player] or 0) > now then
+		return nil
+	end
+	local _, _, root = Security.getAliveCharacter(player)
+	if not root or not TeamManager.getTeamKey(player) or RagdollManager.isRagdolled(player) then
+		return nil
+	end
+	return root
+end
+
+-- Le ballon libre est pris par le joueur le plus proche, s'il ne file pas trop vite
+local function tryCapture(now, ballPos, ballVel)
+	local cfg = Config.Dribble
+	if ballPos.Y - groundY > Config.Ball.Diameter / 2 + 1.5 then
+		return -- ballon en l'air : tête, volée ou contrôle après le rebond
+	end
+	local speed = flat(ballVel).Magnitude
+	local best, bestDistance = nil, math.huge
 	for _, player in Players:GetPlayers() do
-		if (noDribbleUntil[player] or 0) <= now and (nextDribbleAt[player] or 0) <= now then
-			local _, _, root = Security.getAliveCharacter(player)
-			if root and TeamManager.getTeamKey(player) and not RagdollManager.isRagdolled(player) then
-				local offset = ballPos - root.Position
-				local flatOffset = flat(offset)
-				local playerVel = flat(root.AssemblyLinearVelocity)
-				local speed = playerVel.Magnitude
-				-- Contrôle : ballon plus "collant" et capté de plus loin
-				local radius = cfg.Radius * PlayerAttributes.scale(player, "Control", 0.92, 1.08)
-				local blend = PlayerAttributes.scale(player, "Control", cfg.Blend - 0.13, cfg.Blend + 0.11)
-				if
-					flatOffset.Magnitude <= radius
-					and offset.Y > -5
-					and offset.Y < 1
-					and speed >= cfg.MinPlayerSpeed
-					and ballFlatSpeed <= math.max(speed * 1.6, 20)
-				then
-					local moveDir = playerVel.Unit
-					-- Le ballon doit être devant ou à côté, pas derrière le joueur
-					if flatOffset.Magnitude < 0.5 or flatOffset.Unit:Dot(moveDir) > -0.2 then
-						local targetPoint = flat(root.Position) + moveDir * cfg.Lead
-						local steer = (targetPoint - flat(ballPos)) * cfg.Steer
-						local desired = moveDir * speed * cfg.SpeedMultiplier + steer
-						local newFlat = flat(ballVel):Lerp(desired, blend)
-						ballVel = Vector3.new(newFlat.X, ballVel.Y, newFlat.Z)
-						nextDribbleAt[player] = now + cfg.Interval
-						registerTouch(player, "Dribble")
-						break -- un seul joueur contrôle le ballon par frame
-					end
-				end
+		local root = controller(player, now)
+		if root then
+			local offset = ballPos - root.Position
+			local distance = flat(offset).Magnitude
+			-- Contrôle : ballon capté de plus loin
+			local radius = cfg.Radius * PlayerAttributes.scale(player, "Control", 0.92, 1.08)
+			local limit = passTarget == player and cfg.PassCaptureSpeed or cfg.CaptureSpeed
+			if distance <= radius and offset.Y > -6 and offset.Y < 1 and speed <= limit and distance < bestDistance then
+				best, bestDistance = player, distance
 			end
 		end
 	end
-	return ballVel
+	if best then
+		passTarget = nil
+		setOwner(best)
+		registerTouch(best, "Dribble")
+		nextTouchAt = now + cfg.Interval
+	end
+end
+
+--[[
+	Porteur du ballon : le serveur ramène le ballon devant son pied à chaque image. Il ne le perd que s'il frappe,
+	s'il est taclé, renversé, ou si le ballon s'éloigne trop. Renvoie true si le ballon est tenu.
+	(BallFX dessine le ballon exactement au pied chez chaque joueur : aucun retard visible dû au réseau.)
+]]
+local function updateOwner(now, ballPos, ballVel)
+	local cfg = Config.Dribble
+	local root = controller(owner, now)
+	if not root or flat(ballPos - root.Position).Magnitude > cfg.ReleaseDistance then
+		setOwner(nil)
+		return false
+	end
+	local forward = flat(root.CFrame.LookVector)
+	forward = forward.Magnitude > 0.05 and forward.Unit or Vector3.xAxis
+	local playerVelocity = flat(root.AssemblyLinearVelocity)
+	local target = flat(root.Position) + forward * (cfg.Lead + playerVelocity.Magnitude * cfg.LeadPerSpeed)
+	local horizontal = playerVelocity + (target - flat(ballPos)) * cfg.Stiffness
+	ball.AssemblyLinearVelocity = Vector3.new(horizontal.X, math.min(ballVel.Y, 0), horizontal.Z)
+	ball.AssemblyAngularVelocity = Vector3.yAxis:Cross(horizontal) / (Config.Ball.Diameter / 2)
+	if now >= nextTouchAt then
+		nextTouchAt = now + cfg.Interval
+		registerTouch(owner, "Dribble")
+	end
+	return true
 end
 
 function BallManager.init(fieldInfo, remotes, security, teamManager, ragdollManager, playerAttributes)
@@ -5511,7 +6278,12 @@ function BallManager.init(fieldInfo, remotes, security, teamManager, ragdollMana
 	Players.PlayerRemoving:Connect(function(player)
 		kickCooldownUntil[player] = nil
 		noDribbleUntil[player] = nil
-		nextDribbleAt[player] = nil
+		if owner == player then
+			setOwner(nil)
+		end
+		if passTarget == player then
+			passTarget = nil
+		end
 		if lastTouch and lastTouch.player == player then
 			lastTouch.player = nil
 		end
@@ -5541,7 +6313,13 @@ function BallManager.step(dt)
 	end
 
 	if kicksEnabled and dribbleEnabled then
-		vel = updateDribble(now, pos, vel)
+		if owner and updateOwner(now, pos, vel) then
+			return
+		elseif not owner then
+			tryCapture(now, pos, vel)
+		end
+	elseif owner then
+		setOwner(nil)
 	end
 
 	if curve then
@@ -5573,6 +6351,8 @@ function BallManager.reset(position)
 	if not ball then
 		return
 	end
+	setOwner(nil)
+	passTarget = nil
 	ball.Anchored = true
 	ball.AssemblyLinearVelocity = Vector3.zero
 	ball.AssemblyAngularVelocity = Vector3.zero
@@ -5588,6 +6368,7 @@ function BallManager.hold(player)
 	if not ball then
 		return
 	end
+	setOwner(nil)
 	heldBy = player
 	ball.Anchored = true
 	ball.AssemblyLinearVelocity = Vector3.zero
@@ -5634,6 +6415,7 @@ function BallManager.setFrozen(frozen)
 	if not ball then
 		return
 	end
+	setOwner(nil)
 	ball.Anchored = frozen
 	if not frozen then
 		setServerOwnership()
@@ -5649,6 +6431,8 @@ function BallManager.applyTouch(player, velocity, kind)
 	if not ball or ball.Anchored or not kicksEnabled then
 		return false
 	end
+	setOwner(nil)
+	passTarget = nil
 	setServerOwnership()
 	curve = nil
 	ball.AssemblyLinearVelocity = velocity
@@ -5706,6 +6490,7 @@ function BallManager.placeInFrontOf(root)
 	forward = forward.Magnitude > 0.05 and forward.Unit or Vector3.xAxis
 	local position = root.Position + forward * 4
 	position = Vector3.new(position.X, groundY + Config.Ball.Diameter / 2 + 0.3, position.Z)
+	setOwner(nil)
 	ball.Anchored = false
 	ball.CFrame = CFrame.new(position)
 	ball.AssemblyLinearVelocity = Vector3.zero
@@ -5721,6 +6506,11 @@ function BallManager.getBall()
 	return ball
 end
 
+-- Joueur qui a le ballon verrouillé au pied (nil si personne)
+function BallManager.getOwner()
+	return owner
+end
+
 function BallManager.getTouches()
 	return lastTouch, previousTouch
 end
@@ -5733,7 +6523,7 @@ return BallManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="23">
+    <Item class="ModuleScript" referent="24">
       <Properties>
         <string name="Name">DataManager</string>
         <string name="Source"><![CDATA[--[[
@@ -5841,6 +6631,7 @@ local TEMPLATE = {
 	Equipped = { Title = "Debutant", Trail = "Classic", Nameplate = "White" },
 	Appearance = CustomizationDefinitions.DefaultAppearance,
 	Settings = CustomizationDefinitions.DefaultSettings,
+	Energy = Config.Energy.Free, -- boissons énergétiques en réserve
 	PurchaseLog = {}, -- identifiants des achats Robux déjà crédités (anti double crédit)
 	TutorialDone = false,
 	FirstJoin = 0,
@@ -5911,6 +6702,7 @@ local function buildSnapshot(profile)
 		RankedLifetime = table.clone(d.RankedLifetime),
 		SeasonHistory = deepCopy(d.SeasonHistory),
 		Credits = d.Credits,
+		Energy = d.Energy,
 		Inventory = deepCopy(d.Inventory),
 		Equipped = table.clone(d.Equipped),
 		Appearance = deepCopy(d.Appearance),
@@ -6281,7 +7073,97 @@ return DataManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="24">
+    <Item class="ModuleScript" referent="25">
+      <Properties>
+        <string name="Name">EnergyManager</string>
+        <string name="Source"><![CDATA[--[[
+	EnergyManager (ModuleScript) — ServerScriptService/EnergyManager
+	Boissons énergétiques : une boisson remplit la jauge d'endurance. Achetées en Robux (Config.Shop.EnergyPacks,
+	créditées par ShopManager), quelques-unes offertes au départ.
+	Le serveur vérifie tout : stock, état du match, mode (interdit en classé), délai, maximum par match.
+	Attributs du joueur : EnergyUsed (bues dans ce match), EnergyReadyAt, EnergyDrink (compteur pour les effets).
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Modules.Config)
+
+local EnergyManager = {}
+
+local deps -- { Remotes, Security, DataManager, MovementManager, ModeManager, RagdollManager }
+local IN_PLAY = { Playing = true, Overtime = true } -- pas à l'entraînement : une boisson ne s'y gaspille pas
+
+local function onUse(player)
+	if not deps.Security.allow(player, "UseEnergy", 1, 3) then
+		return
+	end
+	local function reply(ok, message, needsPurchase)
+		deps.Remotes.MatchNotify:FireClient(
+			player,
+			"EnergyResult",
+			{ ok = ok, message = message, needsPurchase = needsPurchase }
+		)
+	end
+	local cfg = Config.Energy
+	local state = ReplicatedStorage.MatchState:GetAttribute("State")
+	local _, _, root = deps.Security.getAliveCharacter(player)
+	if not root or not player.Team or not IN_PLAY[state] or deps.RagdollManager.isRagdolled(player) then
+		return
+	end
+	if deps.ModeManager.get().ranked then
+		return reply(false, "Énergie interdite en match classé")
+	end
+	local now = workspace:GetServerTimeNow()
+	if (player:GetAttribute("EnergyReadyAt") or 0) > now then
+		return reply(false, string.format("Encore %d s", math.ceil(player:GetAttribute("EnergyReadyAt") - now)))
+	end
+	if (player:GetAttribute("EnergyUsed") or 0) >= cfg.MaxPerMatch then
+		return reply(false, string.format("%d énergies maximum par match", cfg.MaxPerMatch))
+	end
+	if deps.MovementManager.getStamina(player) >= cfg.UsefulBelow then
+		return reply(false, "Ton endurance est encore bonne")
+	end
+	local data = deps.DataManager.getData(player)
+	if not data or (data.Energy or 0) < 1 then
+		return reply(false, "Plus d'énergie en réserve", true)
+	end
+
+	local used = false
+	deps.DataManager.update(player, function(d)
+		if (d.Energy or 0) >= 1 then
+			d.Energy -= 1
+			used = true
+		end
+	end)
+	if used then
+		player:SetAttribute("EnergyUsed", (player:GetAttribute("EnergyUsed") or 0) + 1)
+		player:SetAttribute("EnergyReadyAt", now + cfg.Cooldown)
+		player:SetAttribute("EnergyDrink", (player:GetAttribute("EnergyDrink") or 0) + 1)
+		deps.MovementManager.refill(player)
+		reply(true, "ÉNERGIE AU MAXIMUM !")
+	end
+end
+
+function EnergyManager.init(dependencies)
+	deps = dependencies
+	deps.Remotes.UseEnergy.OnServerEvent:Connect(onUse)
+	-- Compteur remis à zéro entre deux matchs
+	local state = ReplicatedStorage:WaitForChild("MatchState")
+	state:GetAttributeChangedSignal("State"):Connect(function()
+		if state:GetAttribute("State") == "FullTime" or state:GetAttribute("State") == "Waiting" then
+			for _, player in Players:GetPlayers() do
+				player:SetAttribute("EnergyUsed", 0)
+			end
+		end
+	end)
+end
+
+return EnergyManager
+]]></string>
+      </Properties>
+    </Item>
+    <Item class="ModuleScript" referent="26">
       <Properties>
         <string name="Name">FieldBuilder</string>
         <string name="Source"><![CDATA[--[[
@@ -6742,7 +7624,7 @@ return FieldBuilder
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="25">
+    <Item class="ModuleScript" referent="27">
       <Properties>
         <string name="Name">GoalkeeperManager</string>
         <string name="Source"><![CDATA[--[[
@@ -7084,7 +7966,7 @@ return GoalkeeperManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="26">
+    <Item class="ModuleScript" referent="28">
       <Properties>
         <string name="Name">LeaderboardManager</string>
         <string name="Source"><![CDATA[--[[
@@ -7424,7 +8306,7 @@ return LeaderboardManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="Script" referent="27">
+    <Item class="Script" referent="29">
       <Properties>
         <string name="Name">Main</string>
         <token name="RunContext">0</token>
@@ -7470,6 +8352,8 @@ local GoalkeeperManager = require(server.GoalkeeperManager)
 local RefereeManager = require(server.RefereeManager)
 local NationManager = require(server.NationManager)
 local SkillManager = require(server.SkillManager)
+local EnergyManager = require(server.EnergyManager)
+local RefereeBody = require(server.RefereeBody)
 
 -- Groupes de collision (l'arbitre traverse joueurs et ballon) : avant le ballon et les personnages
 RefereeManager.setupCollisionGroups()
@@ -7593,6 +8477,19 @@ SkillManager.init({
 	PlayerStats = PlayerStats,
 	PlayerAttributes = PlayerAttributes,
 	DataManager = DataManager,
+	RefereeManager = RefereeManager,
+})
+EnergyManager.init({
+	Remotes = Remotes,
+	Security = SecurityManager,
+	DataManager = DataManager,
+	MovementManager = MovementManager,
+	ModeManager = ModeManager,
+	RagdollManager = RagdollManager,
+})
+RefereeBody.init({
+	BallManager = BallManager,
+	ModeManager = ModeManager,
 })
 
 -- Après MatchManager : ActionManager lit ReplicatedStorage.MatchState
@@ -7615,11 +8512,11 @@ RunService.Heartbeat:Connect(ActionManager.step)
 -- 5. Le stade est prêt : apparition des joueurs (menu principal, ou terrain sur un serveur de match)
 MenuManager.start()
 
-print(string.format("[URF] Serveur prêt — Football Ultimate V10 — mode : %s", mode.name))
+print(string.format("[URF] Serveur prêt — Football Ultimate V11 — mode : %s", mode.name))
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="28">
+    <Item class="ModuleScript" referent="30">
       <Properties>
         <string name="Name">MatchManager</string>
         <string name="Source"><![CDATA[--[[
@@ -7699,6 +8596,13 @@ local function playSound(soundId)
 	sound.Ended:Once(function()
 		sound:Destroy()
 	end)
+end
+
+-- Sifflets de l'arbitre : Short (coup d'envoi), Foul, Goal, End (trois coups)
+local function whistle(kind)
+	local specific = Config.Sounds["Whistle" .. kind]
+	playSound(specific ~= nil and specific ~= "" and specific or Config.Sounds.Whistle)
+	setAttr("Whistle", (stateFolder:GetAttribute("Whistle") or 0) + 1) -- geste de l'arbitre
 end
 
 local function currentMode()
@@ -7939,7 +8843,7 @@ local function doKickoff(kickingTeam)
 	end
 
 	setAttr("Message", "GO !")
-	playSound(Config.Sounds.Whistle)
+	whistle("Short")
 	deps.MovementManager.setFrozen(false)
 	deps.BallManager.setFrozen(false)
 	deps.BallManager.setKicksEnabled(true)
@@ -8030,6 +8934,7 @@ local function handleGoal(zone)
 	end
 
 	zone.Confetti:Emit(160)
+	whistle("Goal")
 	playSound(Config.Sounds.Goal)
 	notify("Goal", {
 		team = scoringTeam,
@@ -8060,7 +8965,7 @@ local function fullTime(mode, winner, extra)
 	setAttr("State", "FullTime")
 	setAttr("Message", "")
 	deps.BallManager.setKicksEnabled(false)
-	playSound(Config.Sounds.Whistle)
+	whistle("End")
 
 	notify("FullTime", {
 		winner = winner,
@@ -8240,7 +9145,7 @@ local function handleFoul(decision)
 	setAttr("State", "Foul")
 	deps.BallManager.setKicksEnabled(false)
 	deps.GoalkeeperManager.clearHold()
-	playSound(Config.Sounds.Whistle)
+	whistle("Foul")
 	task.wait(2.2) -- le temps de lire la décision (bannière)
 	if switchRequested() then
 		return "Switch"
@@ -8532,7 +9437,7 @@ return MatchManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="29">
+    <Item class="ModuleScript" referent="31">
       <Properties>
         <string name="Name">MatchmakingManager</string>
         <string name="Source"><![CDATA[--[[
@@ -9019,7 +9924,7 @@ return MatchmakingManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="30">
+    <Item class="ModuleScript" referent="32">
       <Properties>
         <string name="Name">MenuManager</string>
         <string name="Source"><![CDATA[--[[
@@ -9207,7 +10112,7 @@ return MenuManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="31">
+    <Item class="ModuleScript" referent="33">
       <Properties>
         <string name="Name">ModeManager</string>
         <string name="Source"><![CDATA[--[[
@@ -9383,7 +10288,7 @@ return ModeManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="32">
+    <Item class="ModuleScript" referent="34">
       <Properties>
         <string name="Name">MovementManager</string>
         <string name="Source"><![CDATA[--[[
@@ -9575,6 +10480,21 @@ function MovementManager.consumeStamina(player, amount)
 	return true
 end
 
+function MovementManager.getStamina(player)
+	local state = states[player]
+	return state and state.stamina or 0
+end
+
+-- Remet l'endurance d'un seul joueur au maximum (boisson énergétique)
+function MovementManager.refill(player)
+	local state = states[player]
+	if state then
+		state.stamina = Config.Movement.MaxStamina
+		state.exhausted = false
+		player:SetAttribute("Stamina", state.stamina)
+	end
+end
+
 -- Remet l'endurance au maximum (début de match)
 function MovementManager.refillAll()
 	for player, state in states do
@@ -9588,7 +10508,7 @@ return MovementManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="33">
+    <Item class="ModuleScript" referent="35">
       <Properties>
         <string name="Name">NationManager</string>
         <string name="Source"><![CDATA[--[[
@@ -9654,7 +10574,7 @@ return NationManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="34">
+    <Item class="ModuleScript" referent="36">
       <Properties>
         <string name="Name">PenaltyRules</string>
         <string name="Source"><![CDATA[--[[
@@ -9930,7 +10850,7 @@ return PenaltyRules
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="35">
+    <Item class="ModuleScript" referent="37">
       <Properties>
         <string name="Name">PlayerAttributes</string>
         <string name="Source"><![CDATA[--[[
@@ -9971,7 +10891,7 @@ return PlayerAttributes
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="36">
+    <Item class="ModuleScript" referent="38">
       <Properties>
         <string name="Name">PlayerStats</string>
         <string name="Source"><![CDATA[--[[
@@ -10376,7 +11296,7 @@ return PlayerStats
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="37">
+    <Item class="ModuleScript" referent="39">
       <Properties>
         <string name="Name">ProgressionManager</string>
         <string name="Source"><![CDATA[--[[
@@ -10554,7 +11474,7 @@ return ProgressionManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="38">
+    <Item class="ModuleScript" referent="40">
       <Properties>
         <string name="Name">RagdollManager</string>
         <string name="Source"><![CDATA[--[[
@@ -10893,7 +11813,7 @@ return RagdollManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="39">
+    <Item class="ModuleScript" referent="41">
       <Properties>
         <string name="Name">RankingManager</string>
         <string name="Source"><![CDATA[--[[
@@ -11129,7 +12049,284 @@ return RankingManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="40">
+    <Item class="ModuleScript" referent="42">
+      <Properties>
+        <string name="Name">RefereeBody</string>
+        <string name="Source"><![CDATA[--[[
+	RefereeBody (ModuleScript) — ServerScriptService/RefereeBody
+	Les arbitres que l'on VOIT sur le terrain : un central qui suit le jeu et deux assistants le long des touches.
+	Les décisions restent prises par RefereeManager ; ici, uniquement les corps et les gestes :
+	  - le central reste à distance du ballon, lève le bras quand il siffle, vient sur la faute, montre le carton
+	  - les assistants suivent le ballon sur leur moitié et lèvent leur drapeau sur un hors-jeu
+	Ils traversent les joueurs et le ballon (groupe de collision URF_Referee) : ils ne gênent jamais une action.
+	Absents à l'entraînement et aux tirs au but ; le central s'efface si un joueur arbitre.
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local AppearanceBuilder = require(ReplicatedStorage.Modules.AppearanceBuilder)
+local Config = require(ReplicatedStorage.Modules.Config)
+local CustomizationDefinitions = require(ReplicatedStorage.Modules.CustomizationDefinitions)
+local FoulDefinitions = require(ReplicatedStorage.Modules.FoulDefinitions)
+
+local RefereeBody = {}
+
+local TICK = 0.15
+-- Animations de base fournies par Roblox à tous les jeux
+local ANIMATIONS = { Idle = "rbxassetid://507766666", Run = "rbxassetid://507767714" }
+local CARD_COLORS = { Yellow = Color3.fromRGB(255, 214, 0), Red = Color3.fromRGB(214, 20, 30) }
+local SKINS = { Color3.fromRGB(224, 172, 132), Color3.fromRGB(141, 85, 52), Color3.fromRGB(198, 134, 92) }
+
+local deps -- { BallManager, ModeManager }
+local matchState
+local folder
+local bodies = {} -- { central, lineA, lineB } : { model, humanoid, root, run, moving, busyUntil }
+
+local function weld(part, base, offset)
+	part.CanCollide, part.CanQuery, part.CanTouch, part.Massless = false, false, false, true
+	part.CollisionGroup = "URF_Referee"
+	part.CFrame = base.CFrame * offset
+	local joint = Instance.new("WeldConstraint")
+	joint.Part0, joint.Part1 = part, base
+	joint.Parent = part
+	part.Parent = base.Parent
+	return part
+end
+
+local function create(name, skin, hairstyle, withFlag)
+	local description = Instance.new("HumanoidDescription")
+	for name, value in Config.Body do
+		-- HumanoidDescription nomme ces réglages sans « Body » (sauf BodyTypeScale)
+		local property = name == "BodyTypeScale" and name or string.gsub(name, "^Body", "")
+		description[property] = value
+	end
+	for _, limb in { "Head", "LeftArm", "LeftLeg", "RightArm", "RightLeg", "Torso" } do
+		description[limb .. "Color"] = skin
+	end
+	local model = Players:CreateHumanoidModelFromDescription(description, Enum.HumanoidRigType.R15)
+	model.Name = name
+	local humanoid = model:FindFirstChildOfClass("Humanoid")
+	local root = model:FindFirstChild("HumanoidRootPart")
+	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+	humanoid.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
+
+	local outfit = table.clone(CustomizationDefinitions.DefaultAppearance)
+	outfit.Pattern, outfit.Accent, outfit.Hairstyle = "Collar", "White", hairstyle
+	outfit.Shorts, outfit.Socks, outfit.Accessories = "Team", "Kit", {}
+	outfit.ShowName, outfit.HideNumber = true, true
+	AppearanceBuilder.apply(model, outfit, FoulDefinitions.RefereeColor, "ARBITRE", nil)
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") then
+			part.CollisionGroup = "URF_Referee"
+		end
+	end
+	model:PivotTo(CFrame.new(Config.Field.Center + Vector3.new(0, 5, 10)))
+	model.Parent = folder
+	pcall(function()
+		root:SetNetworkOwner(nil)
+	end)
+
+	local animator = humanoid:FindFirstChildOfClass("Animator") or Instance.new("Animator")
+	animator.Parent = humanoid
+	local tracks = {}
+	for key, id in ANIMATIONS do
+		local animation = Instance.new("Animation")
+		animation.AnimationId = id
+		local ok, track = pcall(function()
+			return animator:LoadAnimation(animation)
+		end)
+		if ok then
+			track.Looped = true
+			tracks[key] = track
+		end
+	end
+	if tracks.Idle then
+		tracks.Idle:Play()
+	end
+
+	local body = { model = model, humanoid = humanoid, root = root, tracks = tracks, busyUntil = 0 }
+	local hand = model:FindFirstChild("RightHand")
+	if hand and withFlag then
+		local stick = Instance.new("Part")
+		stick.Name, stick.Size, stick.Color = "FlagStick", Vector3.new(0.12, 2, 0.12), Color3.fromRGB(235, 235, 235)
+		weld(stick, hand, CFrame.new(0, -0.9, 0))
+		local cloth = Instance.new("Part")
+		cloth.Name, cloth.Size, cloth.Color = "Flag", Vector3.new(0.06, 0.9, 1.1), Color3.fromRGB(255, 90, 20)
+		cloth.Material = Enum.Material.Neon
+		weld(cloth, hand, CFrame.new(0, -1.45, 0.6))
+	elseif hand then
+		local card = Instance.new("Part")
+		card.Name, card.Size, card.Transparency = "Card", Vector3.new(0.6, 0.85, 0.06), 1
+		card.Material = Enum.Material.Neon
+		body.card = weld(card, hand, CFrame.new(0, -0.6, 0))
+	end
+	return body
+end
+
+-- Bras droit levé pendant un moment (sifflet, carton, drapeau)
+local function raiseArm(body, seconds)
+	local arm = body and body.model:FindFirstChild("RightUpperArm")
+	local shoulder = arm and arm:FindFirstChild("RightShoulder")
+	if not shoulder or not shoulder:IsA("Motor6D") then
+		return
+	end
+	body.shoulderC0 = body.shoulderC0 or shoulder.C0
+	body.raise = (body.raise or 0) + 1
+	local token = body.raise
+	shoulder.C0 = body.shoulderC0 * CFrame.Angles(math.rad(165), 0, 0)
+	task.delay(seconds, function()
+		if body.raise == token and shoulder.Parent then
+			shoulder.C0 = body.shoulderC0
+		end
+	end)
+end
+
+local function moveTo(body, target, speed)
+	local offset = target - body.root.Position
+	local distance = Vector3.new(offset.X, 0, offset.Z).Magnitude
+	if distance > 60 or body.root.Position.Y < Config.Field.Center.Y - 5 then
+		-- Nouveau terrain ou remise en jeu lointaine : on le replace directement
+		body.model:PivotTo(CFrame.new(target.X, Config.Field.Center.Y + 4, target.Z))
+	end
+	local moving = distance > 3
+	body.humanoid.WalkSpeed = speed
+	body.humanoid:MoveTo(moving and target or body.root.Position)
+	if moving ~= body.moving then
+		body.moving = moving
+		if body.tracks.Run then
+			if moving then
+				body.tracks.Run:Play(0.15)
+				body.tracks.Run:AdjustSpeed(speed / 16)
+			else
+				body.tracks.Run:Stop(0.2)
+			end
+		end
+	end
+	if not moving then
+		-- À l'arrêt, il regarde le ballon
+		local ball = deps.BallManager.getBall()
+		local look = ball and ball.Position - body.root.Position or Vector3.xAxis
+		look = Vector3.new(look.X, 0, look.Z)
+		if look.Magnitude > 1 then
+			body.root.CFrame = CFrame.lookAt(body.root.Position, body.root.Position + look)
+		end
+	end
+end
+
+local function step()
+	local ball = deps.BallManager.getBall()
+	local mode = deps.ModeManager.get()
+	local visible = mode ~= nil and mode.fouls ~= nil and mode.fouls ~= "Off"
+	local human = (matchState:GetAttribute("Referee") or "") ~= ""
+	for name, body in bodies do
+		local shown = visible and not (name == "central" and human)
+		if (body.model.Parent ~= nil) ~= shown then
+			body.model.Parent = shown and folder or nil
+			body.moving = nil
+			if shown and body.tracks.Idle then
+				body.tracks.Idle:Play()
+			end
+		end
+	end
+	if not visible or not ball then
+		return
+	end
+	local field, now = Config.Field, os.clock()
+	local halfL, halfW = field.Length / 2, field.Width / 2
+	local relative = ball.Position - field.Center
+
+	if bodies.central and bodies.central.model.Parent then
+		local central = bodies.central
+		local foulPosition = matchState:GetAttribute("FoulPosition")
+		if now < central.busyUntil and foulPosition then
+			moveTo(central, foulPosition + Vector3.new(4, 0, 4), 26)
+		else
+			-- Diagonale classique : en retrait du ballon, côté intérieur, jamais dans la trajectoire du but
+			local x = math.clamp(relative.X * 0.82, -halfL + 20, halfL - 20)
+			local z = math.clamp(relative.Z + (relative.Z > 0 and -16 or 16), -halfW + 6, halfW - 6)
+			moveTo(central, field.Center + Vector3.new(x, 0, z), 22)
+		end
+	end
+	for name, side in { lineA = 1, lineB = -1 } do
+		local body = bodies[name]
+		if body and body.model.Parent then
+			-- Chaque assistant garde sa moitié de terrain
+			local x = side > 0 and math.clamp(relative.X, 0, halfL) or math.clamp(relative.X, -halfL, 0)
+			moveTo(body, field.Center + Vector3.new(x, 0, side * (halfW + 2.5)), 24)
+		end
+	end
+end
+
+local function onFoul()
+	local _, foulType, cardName = string.match(matchState:GetAttribute("FoulCall") or "", "^(%d+);(%w+);(%w+)$")
+	local central = bodies.central
+	if not foulType or not central then
+		return
+	end
+	central.busyUntil = os.clock() + 4
+	raiseArm(central, 1)
+	if foulType == "Offside" then
+		local x = (matchState:GetAttribute("FoulPosition") or Vector3.zero).X
+		raiseArm(x >= Config.Field.Center.X and bodies.lineA or bodies.lineB, 3)
+	end
+	local color = CARD_COLORS[cardName]
+	if color and central.card then
+		task.delay(1.1, function()
+			central.card.Color = color
+			central.card.Transparency = 0
+			raiseArm(central, 2)
+			task.wait(2)
+			central.card.Transparency = 1
+		end)
+	end
+end
+
+function RefereeBody.init(dependencies)
+	deps = dependencies
+	matchState = ReplicatedStorage:WaitForChild("MatchState")
+	folder = Instance.new("Folder")
+	folder.Name = "Referees"
+	folder.Parent = workspace
+
+	task.spawn(function()
+		for index, info in
+			{
+				{ "central", "Arbitre", "Brosse" },
+				{ "lineA", "Assistant1", "Meche" },
+				{ "lineB", "Assistant2", "Brosse" },
+			}
+		do
+			local ok, result = pcall(create, info[2], SKINS[index], info[3], index > 1)
+			if ok then
+				bodies[info[1]] = result
+			else
+				warn("[RefereeBody] Arbitre non créé : " .. tostring(result))
+			end
+		end
+		while true do
+			local ok, err = pcall(step)
+			if not ok then
+				warn("[RefereeBody] " .. tostring(err))
+				task.wait(5)
+			end
+			task.wait(TICK)
+		end
+	end)
+
+	matchState:GetAttributeChangedSignal("FoulCall"):Connect(onFoul)
+	matchState:GetAttributeChangedSignal("Whistle"):Connect(function()
+		if bodies.central then
+			raiseArm(bodies.central, 1.2)
+		end
+	end)
+end
+
+return RefereeBody
+]]></string>
+      </Properties>
+    </Item>
+    <Item class="ModuleScript" referent="43">
       <Properties>
         <string name="Name">RefereeManager</string>
         <string name="Source"><![CDATA[--[[
@@ -11181,7 +12378,7 @@ local IN_PLAY = { Playing = true, Overtime = true }
 
 -- À appeler au démarrage, avant la création du ballon et des personnages
 function RefereeManager.setupCollisionGroups()
-	for _, name in { "URF_Players", "URF_Ball", "URF_Referee" } do
+	for _, name in { "URF_Players", "URF_Ball", "URF_BallHeld", "URF_Referee" } do
 		pcall(function()
 			PhysicsService:RegisterCollisionGroup(name)
 		end)
@@ -11189,6 +12386,9 @@ function RefereeManager.setupCollisionGroups()
 	pcall(function()
 		PhysicsService:CollisionGroupSetCollidable("URF_Referee", "URF_Players", false)
 		PhysicsService:CollisionGroupSetCollidable("URF_Referee", "URF_Ball", false)
+		-- Ballon au pied : il ne bute pas dans les jambes
+		PhysicsService:CollisionGroupSetCollidable("URF_BallHeld", "URF_Players", false)
+		PhysicsService:CollisionGroupSetCollidable("URF_BallHeld", "URF_Referee", false)
 		PhysicsService:CollisionGroupSetCollidable("URF_Referee", "URF_Referee", false)
 	end)
 end
@@ -11248,6 +12448,7 @@ end
 
 ---------------------------------------------------------------- Décision
 
+local foulCount = 0
 local function decide(foul, forcedCard, byReferee)
 	local offender = foul.offender
 	local offenderTeam = deps.TeamManager.getTeamKey(offender)
@@ -11276,6 +12477,10 @@ local function decide(foul, forcedCard, byReferee)
 		fieldDims()
 	)
 	local fouledTeam = deps.TeamManager.other(offenderTeam)
+	-- L'arbitre du terrain vient sur place et montre le carton (RefereeBody)
+	foulCount += 1
+	setAttr("FoulPosition", foul.position)
+	setAttr("FoulCall", string.format("%d;%s;%s", foulCount, foul.type, card))
 	pending = {
 		foul = foul,
 		card = card,
@@ -11666,7 +12871,7 @@ return RefereeManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="41">
+    <Item class="ModuleScript" referent="44">
       <Properties>
         <string name="Name">SecurityManager</string>
         <string name="Source"><![CDATA[--[[
@@ -11754,7 +12959,7 @@ return SecurityManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="42">
+    <Item class="ModuleScript" referent="45">
       <Properties>
         <string name="Name">ShopManager</string>
         <string name="Source"><![CDATA[--[[
@@ -11769,7 +12974,8 @@ return SecurityManager
 	                      - désactivé tant qu'aucun productId n'est renseigné dans Config.Shop
 
 	Le client n'envoie jamais un prix : il demande un objet, le serveur décide.
-	Tous les objets sont cosmétiques : la boutique n'influence pas le gameplay.
+	Tenues, looks et gestes ne donnent aucun avantage. Seule exception voulue : l'énergie (EnergyManager),
+	limitée par match et interdite en classé.
 ]]
 
 local MarketplaceService = game:GetService("MarketplaceService")
@@ -11864,6 +13070,15 @@ local function findPack(productId)
 	return nil
 end
 
+local function findEnergy(productId)
+	for _, pack in Config.Shop.EnergyPacks do
+		if pack.productId ~= 0 and pack.productId == productId then
+			return pack
+		end
+	end
+	return nil
+end
+
 local function findItem(productId)
 	for key, product in Config.Shop.ItemProducts do
 		if product.productId ~= 0 and product.productId == productId then
@@ -11878,8 +13093,9 @@ end
 local function processReceipt(receipt)
 	local player = Players:GetPlayerByUserId(receipt.PlayerId)
 	local pack = findPack(receipt.ProductId)
+	local energy = findEnergy(receipt.ProductId)
 	local bought = findItem(receipt.ProductId)
-	if not player or not (pack or bought) then
+	if not player or not (pack or energy or bought) then
 		return Enum.ProductPurchaseDecision.NotProcessedYet -- Roblox réessaiera plus tard
 	end
 	local data = deps.DataManager.getData(player)
@@ -11893,6 +13109,8 @@ local function processReceipt(receipt)
 	deps.DataManager.update(player, function(d)
 		if pack then
 			d.Credits = (d.Credits or 0) + pack.credits
+		elseif energy then
+			d.Energy = (d.Energy or 0) + energy.energy -- achat payé : jamais tronqué par le plafond
 		elseif not give(d, bought.category, bought.itemId) then
 			-- Objet déjà possédé : l'achat est converti en crédits, jamais perdu
 			d.Credits = (d.Credits or 0) + bought.item.price
@@ -11903,7 +13121,9 @@ local function processReceipt(receipt)
 		end
 	end)
 	if deps.DataManager.saveNow(player) then
-		local text = pack and string.format("+%d crédits", pack.credits) or "Débloqué : " .. bought.item.name
+		local text = pack and string.format("+%d crédits", pack.credits)
+			or energy and string.format("+%d énergie(s)", energy.energy)
+			or "Débloqué : " .. bought.item.name
 		reply(player, true, text .. " — merci pour ton soutien !")
 		return Enum.ProductPurchaseDecision.PurchaseGranted
 	end
@@ -11917,6 +13137,11 @@ function ShopManager.init(dependencies)
 
 	local hasProducts = false
 	for _, pack in Config.Shop.CreditPacks do
+		if pack.productId ~= 0 then
+			hasProducts = true
+		end
+	end
+	for _, pack in Config.Shop.EnergyPacks do
 		if pack.productId ~= 0 then
 			hasProducts = true
 		end
@@ -11935,7 +13160,7 @@ return ShopManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="43">
+    <Item class="ModuleScript" referent="46">
       <Properties>
         <string name="Name">SkillManager</string>
         <string name="Source"><![CDATA[--[[
@@ -11954,7 +13179,7 @@ local SkillDefinitions = require(ReplicatedStorage.Modules.SkillDefinitions)
 
 local SkillManager = {}
 
-local deps -- { BallManager, MovementManager, RagdollManager, TeamManager, PlayerStats, PlayerAttributes, DataManager, Remotes }
+local deps -- { BallManager, MovementManager, RagdollManager, TeamManager, PlayerStats, PlayerAttributes, DataManager, RefereeManager, Remotes }
 local evadeUntil = {} -- [player] = os.clock()
 local cooldowns = {} -- [player] = { Dribble, StandTackle }
 local moveCounter = 0
@@ -12042,6 +13267,11 @@ end
 
 ---------------------------------------------------------------- Tacle debout
 
+local function policyActive()
+	local state = ReplicatedStorage:FindFirstChild("MatchState")
+	return state ~= nil and state:GetAttribute("FoulPolicy") ~= "Off"
+end
+
 function SkillManager.standTackle(player, root)
 	local cfg = SkillDefinitions.StandTackle
 	if
@@ -12062,7 +13292,7 @@ function SkillManager.standTackle(player, root)
 	end
 
 	local touch = deps.BallManager.getTouches()
-	local owner = touch and touch.player
+	local owner = deps.BallManager.getOwner() or touch and touch.player
 	local opponent = owner
 		and owner ~= player
 		and deps.TeamManager.getTeamKey(owner) ~= deps.TeamManager.getTeamKey(player)
@@ -12071,6 +13301,20 @@ function SkillManager.standTackle(player, root)
 		toast(player, "Dodged")
 		toast(owner, "Dodge")
 		return
+	end
+	-- Dans le dos du porteur : faute, sans récupération du ballon
+	local victimRoot = opponent and owner.Character and owner.Character:FindFirstChild("HumanoidRootPart")
+	if victimRoot and deps.BallManager.getOwner() == owner and policyActive() then
+		if unit(victimRoot.CFrame.LookVector, forward):Dot(forward) > cfg.BehindDot then
+			deps.RagdollManager.ragdoll(owner, forward * 14 + Vector3.new(0, 6, 0), nil, 0.9, "Tackle")
+			deps.RefereeManager.report({
+				type = "Tackle",
+				offender = player,
+				victim = owner,
+				position = victimRoot.Position,
+			})
+			return
+		end
 	end
 	deps.BallManager.applyTouch(player, forward * cfg.BallSpeed + Vector3.new(0, 1, 0), "Tackle")
 	deps.BallManager.blockDribble(player, 0) -- le tacleur peut repartir balle au pied aussitôt
@@ -12152,7 +13396,7 @@ return SkillManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="44">
+    <Item class="ModuleScript" referent="47">
       <Properties>
         <string name="Name">StadiumDecor</string>
         <string name="Source"><![CDATA[--[[
@@ -12728,7 +13972,7 @@ return StadiumDecor
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="45">
+    <Item class="ModuleScript" referent="48">
       <Properties>
         <string name="Name">StadiumManager</string>
         <string name="Source"><![CDATA[--[[
@@ -12962,7 +14206,7 @@ return StadiumManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="46">
+    <Item class="ModuleScript" referent="49">
       <Properties>
         <string name="Name">TeamManager</string>
         <string name="Source"><![CDATA[--[[
@@ -13155,16 +14399,16 @@ return TeamManager
       </Properties>
     </Item>
   </Item>
-  <Item class="SoundService" referent="47">
+  <Item class="SoundService" referent="50">
     <Properties>
       <string name="Name">SoundService</string>
     </Properties>
   </Item>
-  <Item class="StarterGui" referent="48">
+  <Item class="StarterGui" referent="51">
     <Properties>
       <string name="Name">StarterGui</string>
     </Properties>
-    <Item class="ScreenGui" referent="49">
+    <Item class="ScreenGui" referent="52">
       <Properties>
         <string name="Name">CharacterUI</string>
         <int name="DisplayOrder">8</int>
@@ -13172,7 +14416,7 @@ return TeamManager
         <bool name="ResetOnSpawn">false</bool>
         <token name="ZIndexBehavior">1</token>
       </Properties>
-      <Item class="LocalScript" referent="50">
+      <Item class="LocalScript" referent="53">
         <Properties>
           <string name="Name">CharacterPanel</string>
           <string name="Source"><![CDATA[--[[
@@ -13213,7 +14457,7 @@ local currentTab = "Nations"
 local isOpen = false
 
 local TABS = {
-	{ id = "Nations", label = "NATION" },
+	{ id = "Nations", label = "ÉQUIPE" },
 	{ id = "Outfits", label = "TENUE" },
 	{ id = "Looks", label = "LOOKS" },
 	{ id = "Hairstyles", label = "COIFFURE" },
@@ -13678,7 +14922,7 @@ UIKit.registerPanel("Character", setOpen)
         </Properties>
       </Item>
     </Item>
-    <Item class="ScreenGui" referent="51">
+    <Item class="ScreenGui" referent="54">
       <Properties>
         <string name="Name">InventoryUI</string>
         <int name="DisplayOrder">8</int>
@@ -13686,7 +14930,7 @@ UIKit.registerPanel("Character", setOpen)
         <bool name="ResetOnSpawn">false</bool>
         <token name="ZIndexBehavior">1</token>
       </Properties>
-      <Item class="LocalScript" referent="52">
+      <Item class="LocalScript" referent="55">
         <Properties>
           <string name="Name">InventoryPanel</string>
           <string name="Source"><![CDATA[--[[
@@ -13879,7 +15123,7 @@ UIKit.registerPanel("Inventory", setOpen)
         </Properties>
       </Item>
     </Item>
-    <Item class="ScreenGui" referent="53">
+    <Item class="ScreenGui" referent="56">
       <Properties>
         <string name="Name">LeaderboardUI</string>
         <int name="DisplayOrder">7</int>
@@ -13887,7 +15131,7 @@ UIKit.registerPanel("Inventory", setOpen)
         <bool name="ResetOnSpawn">false</bool>
         <token name="ZIndexBehavior">1</token>
       </Properties>
-      <Item class="LocalScript" referent="54">
+      <Item class="LocalScript" referent="57">
         <Properties>
           <string name="Name">LeaderboardPanel</string>
           <string name="Source"><![CDATA[--[[
@@ -13994,6 +15238,8 @@ local uiScale = create("UIScale", { Parent = root })
 local function updateScale()
 	local viewport = workspace.CurrentCamera.ViewportSize
 	uiScale.Scale = math.clamp(math.min(viewport.X / 1280, viewport.Y / 720), 0.6, 1.4)
+	-- UIScale agrandit aussi ce cadre : taille inverse pour qu'il couvre exactement l'écran
+	root.Size = UDim2.fromScale(1 / uiScale.Scale, 1 / uiScale.Scale)
 end
 workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(updateScale)
 updateScale()
@@ -14246,13 +15492,14 @@ refreshButtons()
 
 -- Étape 6 : ouvert depuis le menu principal (MENU / M) ; le bouton rapide est remplacé par MENU
 local UIKit = require(Modules:WaitForChild("UIKit"))
+UIKit.trackWindow(panel)
 UIKit.registerPanel("Leaderboard", setOpen)
 openButton.Visible = false
 ]]></string>
         </Properties>
       </Item>
     </Item>
-    <Item class="ScreenGui" referent="55">
+    <Item class="ScreenGui" referent="58">
       <Properties>
         <string name="Name">MainMenu</string>
         <int name="DisplayOrder">4</int>
@@ -14260,7 +15507,7 @@ openButton.Visible = false
         <bool name="ResetOnSpawn">false</bool>
         <token name="ZIndexBehavior">1</token>
       </Properties>
-      <Item class="LocalScript" referent="56">
+      <Item class="LocalScript" referent="59">
         <Properties>
           <string name="Name">MainMenu</string>
           <string name="Source"><![CDATA[--[[
@@ -14522,6 +15769,7 @@ end
 
 local function setMenuOpen(open)
 	menuOpen = open
+	player:SetAttribute("MenuOpen", open) -- local : la caméra du match libère la souris
 	overlay.Visible = open
 	playChoice.Visible = false
 	if open then
@@ -14667,14 +15915,421 @@ end
         </Properties>
       </Item>
     </Item>
-    <Item class="ScreenGui" referent="57">
+    <Item class="ScreenGui" referent="60">
       <Properties>
         <string name="Name">MatchHUD</string>
         <token name="ScreenInsets">1</token>
         <bool name="ResetOnSpawn">false</bool>
         <token name="ZIndexBehavior">1</token>
       </Properties>
-      <Item class="LocalScript" referent="58">
+      <Item class="LocalScript" referent="61">
+        <Properties>
+          <string name="Name">ControlsUI</string>
+          <string name="Source"><![CDATA[--[[
+	ControlsUI (LocalScript) — StarterGui/MatchHUD/ControlsUI
+	Commandes à l'écran :
+	  - liste des actions avec leur touche à côté (clavier ou manette ; masquable dans PARAMÈTRES)
+	  - panneau de tir pendant la charge : type de frappe, puissance, hauteur, effet
+	  - bulle à côté du joueur avec l'action utile du moment
+	  - bouton ÉNERGIE (touche G) : boire une énergie, ou en acheter en Robux quand la réserve est vide
+]]
+
+local MarketplaceService = game:GetService("MarketplaceService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+
+local ContextActionService = game:GetService("ContextActionService")
+
+local Modules = ReplicatedStorage:WaitForChild("Modules")
+local Config = require(Modules:WaitForChild("Config"))
+local MatchCamera = require(Modules:WaitForChild("MatchCamera"))
+local ModeDefinitions = require(Modules:WaitForChild("ModeDefinitions"))
+local Remotes = require(Modules:WaitForChild("Remotes"))
+local SkillDefinitions = require(Modules:WaitForChild("SkillDefinitions"))
+local UIKit = require(Modules:WaitForChild("UIKit"))
+
+local player = Players.LocalPlayer
+local matchState = ReplicatedStorage:WaitForChild("MatchState")
+local root = UIKit.makeRoot(script.Parent)
+
+local INK = Color3.fromRGB(16, 20, 23)
+local PAPER = Color3.fromRGB(244, 245, 242)
+local YELLOW = Color3.fromRGB(255, 225, 77)
+local TITLE = Enum.Font.Oswald
+
+local function touchOnly()
+	return UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+end
+local function onGamepad()
+	return string.sub(UserInputService:GetLastInputType().Name, 1, 7) == "Gamepad"
+end
+
+local function keycap(parent, order, dark)
+	return UIKit.create("TextLabel", {
+		LayoutOrder = order,
+		AutomaticSize = Enum.AutomaticSize.X,
+		Size = UDim2.fromOffset(26, 26),
+		BackgroundColor3 = dark and INK or PAPER,
+		TextColor3 = dark and PAPER or INK,
+		Font = TITLE,
+		TextSize = 16,
+		Text = "",
+		Parent = parent,
+	}, {
+		UIKit.corner(4),
+		UIKit.create("UIPadding", { PaddingLeft = UDim.new(0, 7), PaddingRight = UDim.new(0, 7) }),
+	})
+end
+
+local function chip(parent, order, height, light)
+	local frame = UIKit.create("Frame", {
+		LayoutOrder = order,
+		AutomaticSize = Enum.AutomaticSize.X,
+		Size = UDim2.fromOffset(0, height),
+		BackgroundColor3 = light and PAPER or INK,
+		BackgroundTransparency = light and 0 or 0.2,
+		Parent = parent,
+	}, {
+		UIKit.create("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal,
+			VerticalAlignment = Enum.VerticalAlignment.Center,
+			Padding = UDim.new(0, 9),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+		}),
+		UIKit.create("UIPadding", { PaddingLeft = UDim.new(0, 11), PaddingRight = UDim.new(0, 4) }),
+	})
+	local text = UIKit.create("TextLabel", {
+		LayoutOrder = 1,
+		AutomaticSize = Enum.AutomaticSize.X,
+		Size = UDim2.new(0, 0, 1, 0),
+		BackgroundTransparency = 1,
+		TextColor3 = light and INK or PAPER,
+		Font = TITLE,
+		TextSize = light and 21 or 17,
+		Text = "",
+		Parent = frame,
+	})
+	return frame, text, keycap(frame, 2, light)
+end
+
+---------------------------------------------------------------- Liste des actions
+
+local list = UIKit.create("Frame", {
+	Name = "Controls",
+	AnchorPoint = Vector2.new(1, 1),
+	Position = UDim2.new(1, -14, 1, -56),
+	Size = UDim2.fromOffset(320, 460),
+	BackgroundTransparency = 1,
+	Parent = root,
+}, {
+	UIKit.create("UIListLayout", {
+		HorizontalAlignment = Enum.HorizontalAlignment.Right,
+		VerticalAlignment = Enum.VerticalAlignment.Bottom,
+		Padding = UDim.new(0, 4),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+	}),
+})
+
+local function actionText()
+	local state = matchState:GetAttribute("State")
+	if state == "Goal" or state == "FullTime" then
+		return "Fêter"
+	elseif state == "Training" or state == "FreePlay" then
+		return "Ballon à moi"
+	elseif state == "Waiting" then
+		return "Animation"
+	end
+	return "Plonger"
+end
+
+-- { texte (ou fonction), touche clavier (KeyCode ou texte), manette, "own" = seulement avec le ballon / "free" = sans }
+local ACTIONS = {
+	{ "Tirer (maintenir)", "Clic", "R2", main = true },
+	{ "Lever le ballon", "Souris ↑", "Stick D ↑" },
+	{ "Ras de terre", "Souris ↓", "Stick D ↓" },
+	{ "Effet, en chargeant", "Souris ← →", "Stick D ← →" },
+	{ "Passe", Enum.KeyCode.E, "X" },
+	{ "Dribble (+ direction)", Enum.KeyCode.Q, "Y", needs = "own" },
+	{ "Tacle", Enum.KeyCode.F, "B", needs = "free" },
+	{ "Sprint", "Maj", "L3" },
+	{ "Geste spécial", Enum.KeyCode.R, "R1" },
+	{ actionText, Enum.KeyCode.X, "L1" },
+	{
+		function()
+			return MatchCamera.isFirstPerson() and "Vue 1re personne" or "Vue 3e personne"
+		end,
+		Enum.KeyCode.V,
+		"Croix ↑",
+	},
+	{
+		function()
+			return player:GetAttribute("Setting_BallCamera") == true and "Caméra sur le ballon" or "Caméra libre"
+		end,
+		Enum.KeyCode.C,
+		"Croix ↓",
+	},
+	{ "Libérer la souris", "Alt", "" },
+}
+for order, action in ACTIONS do
+	action.frame, action.label, action.key = chip(list, order, action.main and 36 or 30, action.main)
+end
+
+local function refreshList()
+	local onField = player.Team ~= nil
+		and player:GetAttribute("InGame") == true
+		and player:GetAttribute("MenuOpen") ~= true
+	list.Visible = onField and player:GetAttribute("Setting_ShowHelp") ~= false and not touchOnly()
+	if not list.Visible then
+		return
+	end
+	local gamepad, own = onGamepad(), MatchCamera.hasBall()
+	for _, action in ACTIONS do
+		local text, key = action[1], gamepad and action[3] or action[2]
+		action.label.Text = typeof(text) == "function" and text() or text
+		action.key.Text = typeof(key) == "string" and key or UIKit.keyName(key)
+		action.frame.Visible = key ~= ""
+		local off = action.needs == "own" and not own or action.needs == "free" and own
+		action.label.TextTransparency = off and 0.55 or 0
+		action.key.BackgroundTransparency = off and 0.55 or 0
+	end
+end
+
+---------------------------------------------------------------- Panneau de tir
+
+local shot = UIKit.create("Frame", {
+	Name = "ShotPanel",
+	Size = UDim2.fromOffset(300, 128),
+	BackgroundColor3 = INK,
+	BackgroundTransparency = 0.12,
+	Visible = false,
+	Parent = root,
+}, { UIKit.corner(4) })
+local shotTitle = UIKit.create("TextLabel", {
+	Position = UDim2.fromOffset(14, 8),
+	Size = UDim2.new(1, -60, 0, 28),
+	BackgroundTransparency = 1,
+	Font = TITLE,
+	TextSize = 23,
+	TextColor3 = PAPER,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Text = "",
+	Parent = shot,
+})
+local function bar(pos, size)
+	return UIKit.create("Frame", {
+		Position = pos,
+		Size = size,
+		BackgroundColor3 = Color3.fromRGB(62, 68, 74),
+		BorderSizePixel = 0,
+		Parent = shot,
+	})
+end
+local function caption(text, y)
+	UIKit.create("TextLabel", {
+		Position = UDim2.fromOffset(14, y),
+		Size = UDim2.fromOffset(80, 18),
+		BackgroundTransparency = 1,
+		Font = TITLE,
+		TextSize = 14,
+		TextColor3 = Color3.fromRGB(186, 192, 196),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Text = text,
+		Parent = shot,
+	})
+end
+caption("Puissance", 46)
+local powerBar = bar(UDim2.fromOffset(92, 50), UDim2.fromOffset(150, 10))
+local powerFill = UIKit.create(
+	"Frame",
+	{ Size = UDim2.fromScale(0, 1), BackgroundColor3 = YELLOW, BorderSizePixel = 0, Parent = powerBar }
+)
+caption("Effet", 72)
+local spinBar = bar(UDim2.fromOffset(92, 79), UDim2.fromOffset(150, 4))
+caption("Hauteur", 96)
+local liftBar = bar(UDim2.new(1, -30, 0, 16), UDim2.fromOffset(4, 96))
+local function knob(parent)
+	return UIKit.create("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Size = UDim2.fromOffset(14, 14),
+		BackgroundColor3 = PAPER,
+		Parent = parent,
+	}, { UIKit.corner(7) })
+end
+local spinKnob, liftKnob = knob(spinBar), knob(liftBar)
+local liftLabel = UIKit.create("TextLabel", {
+	Position = UDim2.fromOffset(92, 96),
+	Size = UDim2.fromOffset(160, 18),
+	BackgroundTransparency = 1,
+	Font = TITLE,
+	TextSize = 14,
+	TextColor3 = PAPER,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Text = "",
+	Parent = shot,
+})
+
+local function refreshShot()
+	local charge = player:GetAttribute("ShotCharge") or 0
+	shot.Visible = charge > 0
+	if charge <= 0 then
+		return
+	end
+	-- Au-dessus du joystick sur mobile, en bas à gauche ailleurs
+	local touch = touchOnly()
+	shot.AnchorPoint = touch and Vector2.new(0.5, 0) or Vector2.new(0, 1)
+	shot.Position = touch and UDim2.new(0.5, 0, 0, 118) or UDim2.new(0, 16, 1, -16)
+	local level = SkillDefinitions.shotLevel(MatchCamera.aim().Y)
+	local spin = player:GetAttribute("ShotSpin") or 0
+	shotTitle.Text = SkillDefinitions.shotName(level, spin)
+	powerFill.Size = UDim2.fromScale(charge, 1)
+	spinKnob.Position = UDim2.fromScale(0.5 + spin * 0.5, 0.5)
+	spinKnob.BackgroundColor3 = math.abs(spin) >= SkillDefinitions.Curve.DeadZone and YELLOW or PAPER
+	liftKnob.Position = UDim2.fromScale(0.5, 0.5 - level * 0.5)
+	liftLabel.Text = level > 0.05 and string.format("+%d %%", level * 100)
+		or level < -0.05 and string.format("−%d %%", -level * 100)
+		or "tendu"
+end
+
+---------------------------------------------------------------- Bulle à côté du joueur
+
+local tag = UIKit.create("BillboardGui", {
+	Name = "URF_ActionTag",
+	Size = UDim2.fromOffset(240, 34),
+	StudsOffset = Vector3.new(4.6, 1, 0),
+	AlwaysOnTop = true,
+	ResetOnSpawn = false,
+	Enabled = false,
+	Parent = player:WaitForChild("PlayerGui"),
+})
+local _, tagText, tagKey = chip(tag, 1, 32, false)
+
+local function refreshTag()
+	local character = player.Character
+	local body = character and character:FindFirstChild("HumanoidRootPart")
+	local football = workspace:FindFirstChild("Football")
+	local ball = football and football:FindFirstChild("Ball")
+	local text, key, pad
+	if
+		body
+		and ball
+		and player.Team
+		and player:GetAttribute("MenuOpen") ~= true
+		and not MatchCamera.isFirstPerson()
+		and (player:GetAttribute("ShotCharge") or 0) <= 0
+		and character:GetAttribute("Ragdolled") ~= true
+		and player:GetAttribute("Setting_ShowHelp") ~= false
+		and not touchOnly()
+	then
+		local ownerId = ball:GetAttribute("OwnerId")
+		local owner = ownerId and Players:GetPlayerByUserId(ownerId)
+		local gap = (ball.Position - body.Position).Magnitude
+		if owner == player then
+			text, key, pad = "Tirer", "Clic", "R2"
+		elseif owner and owner.Team ~= player.Team and gap < 9 then
+			text, key, pad = "Tacle !", UIKit.keyName(Enum.KeyCode.F), "B"
+		elseif not owner and gap < 16 and ball.Position.Y - Config.Field.Center.Y > 3.5 then
+			text, key, pad = "Reprise", "Clic", "R2"
+		end
+	end
+	tag.Enabled = text ~= nil
+	if text then
+		tag.Adornee = body
+		tagText.Text, tagKey.Text = text, onGamepad() and pad or key
+	end
+end
+
+---------------------------------------------------------------- Énergie
+
+local energyButton = UIKit.create("TextButton", {
+	Name = "EnergyButton",
+	AnchorPoint = Vector2.new(0.5, 1),
+	Position = UDim2.new(0.5, 0, 1, -58),
+	Size = UDim2.fromOffset(230, 32),
+	BackgroundColor3 = Color3.fromRGB(30, 120, 62),
+	AutoButtonColor = true,
+	Font = TITLE,
+	TextSize = 17,
+	TextColor3 = PAPER,
+	Text = "",
+	Visible = false,
+	Parent = root,
+}, { UIKit.corner(4) })
+
+local function smallestPack()
+	for _, pack in Config.Shop.EnergyPacks do
+		if pack.productId ~= 0 then
+			return pack
+		end
+	end
+	return nil
+end
+
+local function stock()
+	local profile = UIKit.getProfile()
+	return profile and profile.Energy or 0
+end
+
+local function energyAllowed()
+	local mode = ModeDefinitions.get(matchState:GetAttribute("ModeId"))
+	return mode ~= nil and not mode.ranked
+end
+
+local function useEnergy()
+	if stock() > 0 then
+		Remotes.UseEnergy:FireServer() -- le serveur vérifie et décide
+	else
+		local pack = smallestPack()
+		if pack then
+			MatchCamera.purchaseStarted()
+			MarketplaceService:PromptProductPurchase(player, pack.productId)
+		end
+	end
+end
+energyButton.Activated:Connect(useEnergy)
+ContextActionService:BindAction("URF_Energy", function(_, inputState)
+	if inputState == Enum.UserInputState.Begin and energyButton.Visible then
+		useEnergy()
+	end
+	return Enum.ContextActionResult.Pass
+end, false, Enum.KeyCode.G)
+
+local function refreshEnergy()
+	local state = matchState:GetAttribute("State")
+	local stamina = player:GetAttribute("Stamina") or Config.Movement.MaxStamina
+	local count, pack = stock(), smallestPack()
+	local wait = (player:GetAttribute("EnergyReadyAt") or 0) - workspace:GetServerTimeNow()
+	local used = player:GetAttribute("EnergyUsed") or 0
+	-- Proposée seulement quand elle sert ; jamais en classé, ni sans rien à boire ou à acheter
+	energyButton.Visible = player.Team ~= nil
+		and (state == "Playing" or state == "Overtime")
+		and player:GetAttribute("MenuOpen") ~= true
+		and energyAllowed()
+		and stamina < Config.Energy.UsefulBelow
+		and wait <= 0
+		and used < Config.Energy.MaxPerMatch
+		and (count > 0 or pack ~= nil)
+	if energyButton.Visible then
+		local key = touchOnly() and "" or "  [" .. UIKit.keyName(Enum.KeyCode.G) .. "]"
+		energyButton.Text = count > 0 and string.format("ÉNERGIE +  (%d)%s", count, key)
+			or string.format("ÉNERGIE +  %d R$%s", pack.robux, key)
+	end
+end
+
+RunService.RenderStepped:Connect(refreshShot)
+task.spawn(function()
+	while true do
+		refreshList()
+		refreshTag()
+		refreshEnergy()
+		task.wait(0.1)
+	end
+end)
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="LocalScript" referent="62">
         <Properties>
           <string name="Name">HUD</string>
           <string name="Source"><![CDATA[--[[
@@ -14684,7 +16339,7 @@ end
 	  - équipe du joueur + phase de jeu
 	  - messages centraux (compte à rebours, attente)
 	  - bannière BUT ! / FIN DU MATCH
-	  - jauges d'endurance et de puissance de tir (bas)
+	  - jauge d'endurance (bas). Touches, tir et énergie : ControlsUI
 	Tout est en lecture seule : les valeurs viennent de ReplicatedStorage.MatchState
 	(attributs écrits par le serveur) et des attributs du joueur.
 ]]
@@ -14749,6 +16404,8 @@ local uiScale = create("UIScale", { Parent = root })
 local function updateScale()
 	local viewport = workspace.CurrentCamera.ViewportSize
 	uiScale.Scale = math.clamp(math.min(viewport.X / 1280, viewport.Y / 720), 0.62, 1.4)
+	-- UIScale agrandit aussi ce cadre : taille inverse pour qu'il couvre exactement l'écran
+	root.Size = UDim2.fromScale(1 / uiScale.Scale, 1 / uiScale.Scale)
 end
 workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(updateScale)
 updateScale()
@@ -14945,17 +16602,6 @@ end
 local _, staminaFill = gauge("Stamina", -28, 10, "ENDURANCE")
 staminaFill.BackgroundColor3 = Color3.fromRGB(80, 220, 140)
 
-local powerFrame, powerFill = gauge("Power", -64, 16, "PUISSANCE")
-powerFrame.Visible = false
-create("UIGradient", {
-	Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, Color3.fromRGB(90, 230, 120)),
-		ColorSequenceKeypoint.new(0.6, Color3.fromRGB(255, 220, 60)),
-		ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 70, 50)),
-	}),
-	Parent = powerFill,
-})
-
 ---------------------------------------------------------------- Geste spécial et poste de gardien
 local specialFrame, specialFill = gauge("Special", -28, 24, "GESTE SPÉCIAL")
 specialFrame.Position = UDim2.new(0.5, 270, 1, -22)
@@ -15118,12 +16764,6 @@ local function refreshStamina()
 	staminaFill.BackgroundColor3 = ratio < 0.2 and Color3.fromRGB(255, 90, 70) or Color3.fromRGB(80, 220, 140)
 end
 
-local function refreshPower()
-	local charge = player:GetAttribute("ShotCharge") or 0
-	powerFrame.Visible = charge > 0
-	powerFill.Size = UDim2.fromScale(math.clamp(charge, 0.02, 1), 1)
-end
-
 ---------------------------------------------------------------- Annonces d'action (TÊTE, VOLÉE, TACLE, ARRÊT)
 local toast = label({
 	Name = "ActionToast",
@@ -15175,52 +16815,6 @@ local GOAL_HOW = {
 	Save = "sur un plongeon",
 	Dive = "en plongeon",
 }
-
----------------------------------------------------------------- Aide des commandes (PC, masquable dans PARAMÈTRES)
-local helpPanel = create("Frame", {
-	Name = "ControlsHelp",
-	AnchorPoint = Vector2.new(0, 1),
-	Position = UDim2.new(0, 16, 1, -16),
-	Size = UDim2.fromOffset(250, 158),
-	BackgroundColor3 = DARK,
-	BackgroundTransparency = 0.3,
-	Visible = UserInputService.KeyboardEnabled and not UserInputService.TouchEnabled,
-	Parent = root,
-}, {
-	corner(10),
-	create("UIPadding", {
-		PaddingLeft = UDim.new(0, 10),
-		PaddingTop = UDim.new(0, 8),
-		PaddingRight = UDim.new(0, 10),
-	}),
-})
-create("TextLabel", {
-	Size = UDim2.fromScale(1, 1),
-	BackgroundTransparency = 1,
-	Font = Enum.Font.GothamMedium,
-	TextSize = 13,
-	TextColor3 = MUTED,
-	TextXAlignment = Enum.TextXAlignment.Left,
-	TextYAlignment = Enum.TextYAlignment.Top,
-	RichText = true,
-	Text = table.concat({
-		"<b>Clic gauche</b>  tir (maintenir)",
-		"     + tourner la caméra = effet",
-		string.format("<b>%s</b>  passe", UIKit.keyName(Enum.KeyCode.E)),
-		"<b>Maj</b>  sprint   ·   <b>Espace</b>  saut",
-		string.format("<b>%s</b>  tacle (en sprint : glissé)", UIKit.keyName(Enum.KeyCode.F)),
-		string.format("<b>%s</b>  dribble (+ direction)", UIKit.keyName(Enum.KeyCode.Q)),
-		string.format("<b>%s</b>  geste spécial", UIKit.keyName(Enum.KeyCode.R)),
-		string.format("<b>%s</b>  action : plonger, fêter", UIKit.keyName(Enum.KeyCode.C)),
-	}, "\n"),
-	Parent = helpPanel,
-})
--- Réglage PARAMÈTRES → Aide des touches
-player:GetAttributeChangedSignal("Setting_ShowHelp"):Connect(function()
-	helpPanel.Visible = player:GetAttribute("Setting_ShowHelp") == true
-		and UserInputService.KeyboardEnabled
-		and not UserInputService.TouchEnabled
-end)
 
 local bannerToken = 0
 local function showBanner(title, subtitle, color, duration)
@@ -15309,6 +16903,9 @@ Remotes.MatchNotify.OnClientEvent:Connect(function(eventName, payload)
 		return
 	elseif eventName == "RefereeLeft" then
 		showToast("L'ARBITRE EST PARTI · ARBITRAGE AUTOMATIQUE", Color3.fromRGB(255, 220, 90))
+		return
+	elseif eventName == "EnergyResult" then
+		showToast(tostring(payload.message or ""), payload.ok and Color3.fromRGB(110, 235, 150) or WHITE)
 		return
 	elseif eventName == "SentOffInfo" then
 		showToast("EXCLU (carton rouge) : retour au prochain match", Color3.fromRGB(255, 90, 70))
@@ -15422,19 +17019,17 @@ matchState:GetAttributeChangedSignal("HomeNation"):Connect(refreshMyTeam)
 matchState:GetAttributeChangedSignal("AwayNation"):Connect(refreshMyTeam)
 player:GetAttributeChangedSignal("Role"):Connect(refreshMyTeam)
 player:GetAttributeChangedSignal("Stamina"):Connect(refreshStamina)
-player:GetAttributeChangedSignal("ShotCharge"):Connect(refreshPower)
 
 refreshScore()
 refreshPhase()
 refreshMessage()
 refreshMyTeam()
 refreshStamina()
-refreshPower()
 ]]></string>
         </Properties>
       </Item>
     </Item>
-    <Item class="ScreenGui" referent="59">
+    <Item class="ScreenGui" referent="63">
       <Properties>
         <string name="Name">PlayUI</string>
         <int name="DisplayOrder">6</int>
@@ -15442,7 +17037,7 @@ refreshPower()
         <bool name="ResetOnSpawn">false</bool>
         <token name="ZIndexBehavior">1</token>
       </Properties>
-      <Item class="LocalScript" referent="60">
+      <Item class="LocalScript" referent="64">
         <Properties>
           <string name="Name">PlayMenu</string>
           <string name="Source"><![CDATA[--[[
@@ -15565,6 +17160,8 @@ local uiScale = create("UIScale", { Parent = root })
 local function updateScale()
 	local viewport = workspace.CurrentCamera.ViewportSize
 	uiScale.Scale = math.clamp(math.min(viewport.X / 1280, viewport.Y / 720), 0.6, 1.4)
+	-- UIScale agrandit aussi ce cadre : taille inverse pour qu'il couvre exactement l'écran
+	root.Size = UDim2.fromScale(1 / uiScale.Scale, 1 / uiScale.Scale)
 end
 workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(updateScale)
 updateScale()
@@ -15906,13 +17503,14 @@ refreshLobbyButton()
 
 -- Étape 6 : ouvert depuis le menu principal (MENU / M) ; le bouton rapide est remplacé par MENU
 local UIKit = require(Modules:WaitForChild("UIKit"))
+UIKit.trackWindow(panel)
 UIKit.registerPanel("Play", setOpen)
 openButton.Visible = false
 ]]></string>
         </Properties>
       </Item>
     </Item>
-    <Item class="ScreenGui" referent="61">
+    <Item class="ScreenGui" referent="65">
       <Properties>
         <string name="Name">RefereeUI</string>
         <int name="DisplayOrder">3</int>
@@ -15920,7 +17518,7 @@ openButton.Visible = false
         <bool name="ResetOnSpawn">false</bool>
         <token name="ZIndexBehavior">1</token>
       </Properties>
-      <Item class="LocalScript" referent="62">
+      <Item class="LocalScript" referent="66">
         <Properties>
           <string name="Name">RefereePanel</string>
           <string name="Source"><![CDATA[--[[
@@ -16309,7 +17907,7 @@ refreshSelection()
         </Properties>
       </Item>
     </Item>
-    <Item class="ScreenGui" referent="63">
+    <Item class="ScreenGui" referent="67">
       <Properties>
         <string name="Name">SettingsUI</string>
         <int name="DisplayOrder">9</int>
@@ -16317,7 +17915,7 @@ refreshSelection()
         <bool name="ResetOnSpawn">false</bool>
         <token name="ZIndexBehavior">1</token>
       </Properties>
-      <Item class="LocalScript" referent="64">
+      <Item class="LocalScript" referent="68">
         <Properties>
           <string name="Name">SettingsPanel</string>
           <string name="Source"><![CDATA[--[[
@@ -16376,6 +17974,8 @@ local function apply()
 	player:SetAttribute("Setting_ShowHelp", settings.ShowHelp)
 	player:SetAttribute("Setting_SprintToggle", settings.SprintToggle)
 	player:SetAttribute("Setting_EffectsQuality", settings.EffectsQuality)
+	player:SetAttribute("Setting_FirstPerson", settings.FirstPerson)
+	player:SetAttribute("Setting_BallCamera", settings.BallCamera)
 end
 
 -- Les plaques de nom des joueurs qui apparaissent plus tard suivent le réglage
@@ -16393,13 +17993,13 @@ end)
 ---------------------------------------------------------------- Interface
 
 local root = UIKit.makeRoot(screenGui)
-local panel, content, closeButton = UIKit.makePanel(root, "PARAMÈTRES", UDim2.fromOffset(640, 590))
+local panel, content, closeButton = UIKit.makePanel(root, "PARAMÈTRES", UDim2.fromOffset(640, 680))
 
 local list = UIKit.create("Frame", {
 	Size = UDim2.new(1, 0, 1, -60),
 	BackgroundTransparency = 1,
 	Parent = content,
-}, { UIKit.create("UIListLayout", { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }) })
+}, { UIKit.create("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }) })
 
 local refreshers = {}
 
@@ -16481,7 +18081,9 @@ end)
 toggleRow(4, "Sprint", "SprintToggle", "BASCULE (appui)", "MAINTENIR")
 toggleRow(5, "Aide des touches", "ShowHelp", "AFFICHÉE", "MASQUÉE")
 toggleRow(6, "Noms au-dessus des joueurs", "ShowNameplates", "AFFICHÉS", "MASQUÉS")
-numberRow(7, "Qualité des effets (public, météo)", "EffectsQuality", 1, function(v)
+toggleRow(7, "Vue du match (touche V)", "FirstPerson", "1RE PERSONNE", "3E PERSONNE")
+toggleRow(8, "Caméra (touche C)", "BallCamera", "SUIT LE BALLON", "LIBRE")
+numberRow(9, "Qualité des effets (public, météo)", "EffectsQuality", 1, function(v)
 	return ({ "BAS", "MOYEN", "ÉLEVÉ" })[math.clamp(math.floor(v + 0.5), 1, 3)]
 end)
 
@@ -16544,6 +18146,26 @@ UIKit.onProfile(function(profile)
 	refreshAll()
 end)
 
+-- Vue et caméra changées en plein match avec les touches V et C : gardées et sauvegardées toutes seules
+local saveToken = 0
+for attribute, key in { Setting_FirstPerson = "FirstPerson", Setting_BallCamera = "BallCamera" } do
+	player:GetAttributeChangedSignal(attribute):Connect(function()
+		local value = player:GetAttribute(attribute) == true
+		if settings[key] == value then
+			return
+		end
+		settings[key] = value
+		refreshers[key]()
+		saveToken += 1
+		local token = saveToken
+		task.delay(3, function()
+			if token == saveToken and loadedFromProfile then
+				Remotes.SaveSettings:FireServer(settings)
+			end
+		end)
+	end)
+end
+
 local function setOpen(open)
 	panel.Visible = open
 	if open then
@@ -16562,7 +18184,7 @@ refreshAll()
         </Properties>
       </Item>
     </Item>
-    <Item class="ScreenGui" referent="65">
+    <Item class="ScreenGui" referent="69">
       <Properties>
         <string name="Name">ShopUI</string>
         <int name="DisplayOrder">8</int>
@@ -16570,7 +18192,7 @@ refreshAll()
         <bool name="ResetOnSpawn">false</bool>
         <token name="ZIndexBehavior">1</token>
       </Properties>
-      <Item class="LocalScript" referent="66">
+      <Item class="LocalScript" referent="70">
         <Properties>
           <string name="Name">ShopPanel</string>
           <string name="Source"><![CDATA[--[[
@@ -16626,6 +18248,15 @@ for _, pack in Config.Shop.CreditPacks do
 	if pack.productId ~= 0 then
 		hasPacks = true
 	end
+end
+local hasEnergy = false
+for _, pack in Config.Shop.EnergyPacks do
+	if pack.productId ~= 0 then
+		hasEnergy = true
+	end
+end
+if hasEnergy then
+	table.insert(tabs, { id = "Energy", name = "ÉNERGIE (ROBUX)" })
 end
 if hasPacks then
 	table.insert(tabs, { id = "Credits", name = "CRÉDITS (ROBUX)" })
@@ -16797,7 +18428,8 @@ local function packCard(order, pack)
 		Size = UDim2.new(1, -20, 0, 26),
 		Font = Enum.Font.GothamBlack,
 		TextColor3 = C.Gold,
-		Text = UIKit.formatNumber(pack.credits) .. " crédits",
+		Text = pack.energy and string.format("+%d énergie(s)", pack.energy)
+			or UIKit.formatNumber(pack.credits) .. " crédits",
 		Parent = cardFrame,
 	})
 	local buy = UIKit.button({
@@ -16805,7 +18437,7 @@ local function packCard(order, pack)
 		Position = UDim2.new(0, 10, 1, -10),
 		Size = UDim2.new(1, -20, 0, 34),
 		BackgroundColor3 = C.Accent,
-		Text = "ACHETER (ROBUX)",
+		Text = pack.robux and pack.robux .. " R$" or "ACHETER (ROBUX)",
 		Parent = cardFrame,
 	})
 	buy.Activated:Connect(function()
@@ -16837,8 +18469,19 @@ local function refresh()
 		for order, entry in featured do
 			itemCard(order, entry.category, entry.itemId)
 		end
+	elseif currentCategory == "Energy" then
+		info.Text = string.format(
+			"En réserve : %d  ·  une énergie remplit l'endurance  ·  %d par match, interdit en classé",
+			profile and profile.Energy or 0,
+			Config.Energy.MaxPerMatch
+		)
+		for order, pack in Config.Shop.EnergyPacks do
+			if pack.productId ~= 0 then
+				packCard(order, pack)
+			end
+		end
 	elseif currentCategory == "Credits" then
-		info.Text = "Les crédits ne servent qu'aux cosmétiques : aucun avantage en jeu."
+		info.Text = "Les crédits servent aux tenues, looks et gestes : aucun avantage en jeu."
 		for order, pack in Config.Shop.CreditPacks do
 			if pack.productId ~= 0 then
 				packCard(order, pack)
@@ -16884,7 +18527,7 @@ UIKit.registerPanel("Shop", setOpen)
         </Properties>
       </Item>
     </Item>
-    <Item class="ScreenGui" referent="67">
+    <Item class="ScreenGui" referent="71">
       <Properties>
         <string name="Name">StatisticsUI</string>
         <int name="DisplayOrder">5</int>
@@ -16892,7 +18535,7 @@ UIKit.registerPanel("Shop", setOpen)
         <bool name="ResetOnSpawn">false</bool>
         <token name="ZIndexBehavior">1</token>
       </Properties>
-      <Item class="LocalScript" referent="68">
+      <Item class="LocalScript" referent="72">
         <Properties>
           <string name="Name">StatsPanel</string>
           <string name="Source"><![CDATA[--[[
@@ -16998,6 +18641,8 @@ local uiScale = create("UIScale", { Parent = root })
 local function updateScale()
 	local viewport = workspace.CurrentCamera.ViewportSize
 	uiScale.Scale = math.clamp(math.min(viewport.X / 1280, viewport.Y / 720), 0.6, 1.4)
+	-- UIScale agrandit aussi ce cadre : taille inverse pour qu'il couvre exactement l'écran
+	root.Size = UDim2.fromScale(1 / uiScale.Scale, 1 / uiScale.Scale)
 end
 workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(updateScale)
 updateScale()
@@ -18176,13 +19821,14 @@ end)
 
 -- Étape 6 : ouvert depuis le menu principal (MENU / M) ; le bouton rapide est remplacé par MENU
 local UIKit = require(Modules:WaitForChild("UIKit"))
+UIKit.trackWindow(panel)
 UIKit.registerPanel("Stats", setOpen)
 openButton.Visible = false
 ]]></string>
         </Properties>
       </Item>
     </Item>
-    <Item class="ScreenGui" referent="69">
+    <Item class="ScreenGui" referent="73">
       <Properties>
         <string name="Name">TutorialUI</string>
         <int name="DisplayOrder">3</int>
@@ -18190,7 +19836,7 @@ openButton.Visible = false
         <bool name="ResetOnSpawn">false</bool>
         <token name="ZIndexBehavior">1</token>
       </Properties>
-      <Item class="LocalScript" referent="70">
+      <Item class="LocalScript" referent="74">
         <Properties>
           <string name="Name">Tutorial</string>
           <string name="Source"><![CDATA[--[[
@@ -18234,7 +19880,7 @@ local TEXTS = {
 		"Déplace-toi avec Z Q S D (ou W A S D) et oriente la caméra avec la souris.",
 		"Maintiens MAJ en courant pour sprinter. Surveille ta jauge d'endurance.",
 		string.format(
-			"MAINTIENS le clic gauche près du ballon, puis RELÂCHE. Tourne la caméra en chargeant : effet ! (%s = passe)",
+			"MAINTIENS le clic gauche, vise à la souris (haut = lob, bas = ras de terre, côté = effet), RELÂCHE. (%s = passe)",
 			key(Enum.KeyCode.E)
 		),
 		string.format(
@@ -18251,7 +19897,7 @@ local TEXTS = {
 	Gamepad = {
 		"Déplace-toi avec le stick gauche, oriente la caméra avec le stick droit.",
 		"Appuie sur L3 pour activer le sprint. Surveille ta jauge d'endurance.",
-		"MAINTIENS R2 près du ballon, puis relâche. Tourne la caméra en chargeant : effet ! (X = passe)",
+		"MAINTIENS R2, vise au stick droit (haut = lob, bas = ras de terre, côté = effet), puis relâche. (X = passe)",
 		"Près du ballon, appuie sur Y en te déplaçant : avant, côté, arrière ou immobile = 4 dribbles.",
 		"B : tacle debout, ou glissé si tu sprintes. R1 : ton geste spécial quand sa jauge est pleine.",
 		"Ouvre le MENU avec le bouton MENU en haut à gauche.",
@@ -18259,7 +19905,7 @@ local TEXTS = {
 	Touch = {
 		"Déplace-toi avec le joystick à gauche, glisse le doigt pour tourner la caméra.",
 		"Touche SPRINT pour courir plus vite. Surveille ta jauge d'endurance.",
-		"MAINTIENS TIR près du ballon, puis relâche. Tourne la caméra en chargeant : effet !",
+		"MAINTIENS TIR et glisse le doigt : haut = lob, bas = ras de terre, côté = effet. Puis relâche !",
 		"Près du ballon, touche DRIBBLE en te déplaçant : avant, côté, arrière ou immobile = 4 dribbles.",
 		"TACLE : debout, ou glissé si tu sprintes. SPÉCIAL : ton geste quand sa jauge est pleine.",
 		"Touche MENU en haut à gauche : choisis ta nation, ta tenue et tes dribbles.",
@@ -18495,108 +20141,330 @@ end)
       </Item>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="71">
+  <Item class="StarterPlayer" referent="75">
     <Properties>
       <string name="Name">StarterPlayer</string>
       <bool name="EnableMouseLockOption">false</bool>
     </Properties>
-    <Item class="StarterCharacterScripts" referent="72">
+    <Item class="StarterCharacterScripts" referent="76">
       <Properties>
         <string name="Name">StarterCharacterScripts</string>
       </Properties>
     </Item>
-    <Item class="StarterPlayerScripts" referent="73">
+    <Item class="StarterPlayerScripts" referent="77">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="LocalScript" referent="74">
+      <Item class="LocalScript" referent="78">
         <Properties>
           <string name="Name">BallFX</string>
           <string name="Source"><![CDATA[--[[
 	BallFX (LocalScript) — StarterPlayer/StarterPlayerScripts/BallFX
-	Effets 100 % visuels côté client (aucun impact sur le gameplay serveur) :
-	  - Ombre / repère au sol sous le ballon : indispensable pour juger un ballon aérien
-	  - Traînée quand le ballon va vite (frappe puissante)
+	Le ballon que l'on VOIT (100 % visuel, aucun effet sur les règles : le vrai ballon reste celui du serveur) :
+	  - ballon de foot à taches noires, qui roule vraiment et s'écrase un peu à chaque rebond (herbe, son)
+	  - ballon VERROUILLÉ au pied du porteur, sans retard dû au réseau
+	  - ombre au sol, anneau jaune sous le joueur qui a le ballon
+	  - traînée sur les frappes ; aperçu de trajectoire pendant que l'on charge un tir
 ]]
 
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local SoundService = game:GetService("SoundService")
+
+local Modules = ReplicatedStorage:WaitForChild("Modules")
+local Config = require(Modules:WaitForChild("Config"))
+local MatchCamera = require(Modules:WaitForChild("MatchCamera"))
+local SkillDefinitions = require(Modules:WaitForChild("SkillDefinitions"))
 
 local player = Players.LocalPlayer
 local football = workspace:WaitForChild("Football")
 local ball = football:WaitForChild("Ball")
+local RADIUS = Config.Ball.Diameter / 2
+local YELLOW = Color3.fromRGB(255, 225, 77)
+local WHITE = Color3.fromRGB(255, 255, 255)
 
-local marker = Instance.new("Part")
-marker.Name = "BallMarker"
-marker.Shape = Enum.PartType.Cylinder
-marker.Anchored = true
-marker.CanCollide = false
-marker.CanQuery = false
-marker.CanTouch = false
-marker.CastShadow = false
-marker.Material = Enum.Material.SmoothPlastic
-marker.Color = Color3.fromRGB(10, 10, 10)
-marker.Transparency = 0.55
-marker.Parent = workspace.CurrentCamera -- objet local, jamais répliqué
+local holder = Instance.new("Folder")
+holder.Name = "URF_BallVisual"
+holder.Parent = workspace.CurrentCamera -- objets locaux, jamais répliqués
 
--- Traînée : un petit support non physique qui suit le ballon sans tourner avec lui
-local trailHolder = Instance.new("Part")
-trailHolder.Name = "BallTrailHolder"
-trailHolder.Size = Vector3.one * 0.2
+local function make(name, size, color, shape, material)
+	local part = Instance.new("Part")
+	part.Name = name
+	part.Shape = shape or Enum.PartType.Block
+	part.Size = size
+	part.Color = color
+	part.Material = material or Enum.Material.SmoothPlastic
+	part.Anchored = true
+	part.CanCollide, part.CanQuery, part.CanTouch = false, false, false
+	part.CastShadow = false
+	part.Parent = holder
+	return part
+end
+
+---------------------------------------------------------------- Ballon visible
+
+local visual = Instance.new("Model")
+visual.Name = "Ball"
+visual.Parent = holder
+local sphere = make("Sphere", Vector3.one * Config.Ball.Diameter, Color3.fromRGB(248, 248, 246))
+sphere.CastShadow = true
+sphere.Parent = visual
+local mesh = Instance.new("SpecialMesh")
+mesh.MeshType = Enum.MeshType.Sphere
+mesh.Parent = sphere
+
+-- 12 taches noires, aux sommets d'un icosaèdre (comme un ballon classique)
+local patches = {}
+local PHI = (1 + math.sqrt(5)) / 2
+for _, a in { -1, 1 } do
+	for _, b in { -PHI, PHI } do
+		for _, v in { Vector3.new(0, a, b), Vector3.new(a, b, 0), Vector3.new(b, 0, a) } do
+			local patch =
+				make("Patch", Vector3.new(0.12, 0.95, 0.95), Color3.fromRGB(24, 24, 28), Enum.PartType.Cylinder)
+			patch.Parent = visual
+			table.insert(patches, { part = patch, normal = v.Unit })
+		end
+	end
+end
+local outline = Instance.new("Highlight")
+outline.FillTransparency = 1
+outline.OutlineColor = Color3.fromRGB(20, 20, 20)
+outline.OutlineTransparency = 0.35
+outline.DepthMode = Enum.HighlightDepthMode.Occluded
+outline.Parent = visual
+
+local rotation = CFrame.new()
+local shown = ball.Position
+local correction = Vector3.zero
+local squash = 0
+local lastOwner = nil
+local stride = 0
+
+local function drawBall()
+	local scale = Vector3.new(1 + squash * 0.5, 1 - squash, 1 + squash * 0.5)
+	local centre = shown - Vector3.new(0, RADIUS * squash * 0.8, 0)
+	mesh.Scale = scale
+	sphere.CFrame = CFrame.new(centre)
+	for _, info in patches do
+		local normal = rotation:VectorToWorldSpace(info.normal)
+		local point = centre + normal * scale * (RADIUS - 0.05)
+		-- L'axe d'un cylindre est X : on le dirige vers l'extérieur
+		info.part.CFrame = CFrame.lookAt(point, point + normal) * CFrame.Angles(0, math.pi / 2, 0)
+	end
+end
+
+-- Le vrai ballon est caché chez ce joueur seulement
+local function hideReal()
+	ball.LocalTransparencyModifier = 1
+	local realOutline = ball:FindFirstChildOfClass("Highlight")
+	if realOutline then
+		realOutline.Enabled = false
+	end
+end
+
+local function ownerRoot()
+	local id = ball:GetAttribute("OwnerId")
+	local owner = id and Players:GetPlayerByUserId(id)
+	local character = owner and owner.Character
+	return character and character:FindFirstChild("HumanoidRootPart"), id
+end
+
+local function footPosition(root, dt)
+	local velocity = root.AssemblyLinearVelocity
+	local speed = Vector3.new(velocity.X, 0, velocity.Z).Magnitude
+	stride += dt * (3 + speed * 0.35)
+	local look = root.CFrame.LookVector
+	local forward = Vector3.new(look.X, 0, look.Z)
+	forward = forward.Magnitude > 0.05 and forward.Unit or Vector3.zAxis
+	local push = speed > 3 and math.abs(math.sin(stride)) * (0.25 + speed * 0.02) or 0
+	local point = root.Position + forward * (1.75 + push) + Vector3.new(-forward.Z, 0, forward.X) * 0.35
+	return Vector3.new(point.X, ball.Position.Y, point.Z)
+end
+
+---------------------------------------------------------------- Ombre, anneau, traînée, herbe
+
+local FLAT = CFrame.Angles(0, 0, math.pi / 2)
+local marker = make("Shadow", Vector3.new(0.05, 2, 2), Color3.fromRGB(10, 10, 10), Enum.PartType.Cylinder)
+local ring = make("OwnerRing", Vector3.new(0.05, 5, 5), YELLOW, Enum.PartType.Cylinder, Enum.Material.Neon)
+ring.Transparency = 1
+
+local trailHolder = make("Trail", Vector3.one * 0.2, WHITE)
 trailHolder.Transparency = 1
-trailHolder.Anchored = true
-trailHolder.CanCollide = false
-trailHolder.CanQuery = false
-trailHolder.CanTouch = false
-trailHolder.Parent = workspace.CurrentCamera
-
-local a0 = Instance.new("Attachment")
-a0.Position = Vector3.new(0, 0.6, 0)
-a0.Parent = trailHolder
-local a1 = Instance.new("Attachment")
-a1.Position = Vector3.new(0, -0.6, 0)
-a1.Parent = trailHolder
-
+local function attachment(y)
+	local a = Instance.new("Attachment")
+	a.Position = Vector3.new(0, y, 0)
+	a.Parent = trailHolder
+	return a
+end
 local trail = Instance.new("Trail")
-trail.Attachment0 = a0
-trail.Attachment1 = a1
-trail.Lifetime = 0.25
+trail.Attachment0, trail.Attachment1 = attachment(0.8), attachment(-0.8)
+trail.Lifetime = 0.35
 trail.MinLength = 0.1
 trail.FaceCamera = true
-trail.LightEmission = 0.6
-trail.Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(150, 200, 255))
-trail.Transparency = NumberSequence.new(0.35, 1)
+trail.LightEmission = 0.7
+trail.Color = ColorSequence.new(WHITE, Color3.fromRGB(150, 200, 255))
+trail.Transparency = NumberSequence.new(0.25, 1)
 trail.WidthScale = NumberSequence.new(1, 0)
 trail.Enabled = false
 trail.Parent = trailHolder
 
+local grass = Instance.new("ParticleEmitter")
+grass.Rate = 0
+grass.Lifetime = NumberRange.new(0.3, 0.6)
+grass.Speed = NumberRange.new(5, 12)
+grass.SpreadAngle = Vector2.new(65, 65)
+grass.Size = NumberSequence.new(0.28, 0.1)
+grass.Color = ColorSequence.new(Color3.fromRGB(96, 160, 70), Color3.fromRGB(150, 120, 80))
+grass.Acceleration = Vector3.new(0, -40, 0)
+grass.EmissionDirection = Enum.NormalId.Right -- le haut d'un cylindre couché
+grass.Parent = marker
+
+local bounceSound = nil
+if Config.Sounds.Bounce ~= "" then
+	bounceSound = Instance.new("Sound")
+	bounceSound.SoundId = Config.Sounds.Bounce
+	bounceSound.SoundGroup = SoundService:WaitForChild("URF_SFX", 5)
+	bounceSound.RollOffMaxDistance = 220
+	bounceSound.Parent = sphere
+end
+
+---------------------------------------------------------------- Aperçu de trajectoire
+
+local DOTS, STEP = 30, 0.045
+local dots = {}
+for i = 1, DOTS do
+	dots[i] = make("Dot", Vector3.one * (0.55 - i * 0.009), WHITE, Enum.PartType.Ball, Enum.Material.Neon)
+	dots[i].Transparency = 1
+end
+local previewShown = false
+
+local function hidePreview()
+	if previewShown then
+		previewShown = false
+		for _, dot in dots do
+			dot.Transparency = 1
+		end
+	end
+end
+
+local function drawPreview()
+	local charge = player:GetAttribute("ShotCharge") or 0
+	if charge <= 0 or not MatchCamera.hasBall() then
+		return hidePreview()
+	end
+	previewShown = true
+	local aim = MatchCamera.aim()
+	local direction = Vector3.new(aim.X, 0, aim.Z)
+	if direction.Magnitude < 0.05 then
+		return hidePreview()
+	end
+	local spin = player:GetAttribute("ShotSpin") or 0
+	local velocity, acceleration =
+		SkillDefinitions.computeShot(Config.Kick.Shot, direction.Unit, charge, SkillDefinitions.shotLevel(aim.Y), spin)
+	local gravity = Vector3.new(0, -workspace.Gravity * Config.Ball.GravityScale, 0)
+	local floor = Config.Field.Center.Y + RADIUS
+	local limitX = Config.Field.Length / 2 + Config.Field.GoalDepth
+	local point, time, finished = shown, 0, false
+	local color = math.abs(spin) >= SkillDefinitions.Curve.DeadZone and YELLOW or WHITE
+	for i, dot in dots do
+		for _ = 1, 3 do
+			local h = STEP / 3
+			time += h
+			if acceleration and time < SkillDefinitions.Curve.ReturnTime * 1.3 then
+				velocity += acceleration * h
+			end
+			velocity += gravity * h
+			point += velocity * h
+			if point.Y < floor then
+				point = Vector3.new(point.X, floor, point.Z)
+				velocity = Vector3.new(velocity.X, math.abs(velocity.Y) * Config.Ball.Elasticity, velocity.Z)
+			end
+		end
+		finished = finished or math.abs(point.X - Config.Field.Center.X) > limitX
+		dot.Position = point
+		dot.Color = color
+		dot.Transparency = finished and 1 or 0.1 + i / DOTS * 0.6
+	end
+end
+
+---------------------------------------------------------------- Boucle
+
 local rayParams = RaycastParams.new()
 rayParams.FilterType = Enum.RaycastFilterType.Exclude
+local previousY = 0
 
-RunService.RenderStepped:Connect(function()
+RunService.RenderStepped:Connect(function(dt)
 	if not ball.Parent then
 		return
 	end
-	local exclude = { ball, workspace.CurrentCamera }
-	if player.Character then
-		table.insert(exclude, player.Character)
+	hideReal()
+	local root, ownerId = ownerRoot()
+	local target = root and footPosition(root, dt) or ball.Position
+	if ownerId ~= lastOwner then
+		-- Changement de porteur ou frappe : le ballon glisse vers sa nouvelle position, sans saut
+		correction = shown - target
+		if correction.Magnitude > 12 then
+			correction = Vector3.zero
+		end
+		lastOwner = ownerId
+	end
+	correction *= math.exp(-16 * dt)
+	local previous = shown
+	shown = target + correction
+
+	-- Roulement selon le déplacement réel
+	local move = shown - previous
+	local axis = Vector3.yAxis:Cross(Vector3.new(move.X, 0, move.Z))
+	if axis.Magnitude > 1e-3 and axis.Magnitude < 15 then
+		rotation = CFrame.fromAxisAngle(axis.Unit, axis.Magnitude / RADIUS) * rotation
+	end
+
+	-- Sol sous le ballon
+	local exclude = { football, workspace.CurrentCamera, workspace:FindFirstChild("Referees") }
+	for _, other in Players:GetPlayers() do
+		if other.Character then
+			table.insert(exclude, other.Character)
+		end
 	end
 	rayParams.FilterDescendantsInstances = exclude
-
-	local position = ball.Position
-	local result = workspace:Raycast(position, Vector3.new(0, -80, 0), rayParams)
-	if result then
-		local height = position.Y - result.Position.Y
-		local size = math.clamp(2.4 - height * 0.04, 1.2, 2.4)
+	local ground = workspace:Raycast(shown, Vector3.new(0, -80, 0), rayParams)
+	if ground then
+		local height = shown.Y - ground.Position.Y - RADIUS
+		local size = math.clamp(2.4 - height * 0.04, 1.1, 2.4)
 		marker.Size = Vector3.new(0.05, size, size)
-		marker.CFrame = CFrame.new(result.Position + Vector3.new(0, 0.04, 0)) * CFrame.Angles(0, 0, math.pi / 2)
-		marker.Transparency = height > 2 and 0.45 or 1
+		marker.CFrame = CFrame.new(ground.Position + Vector3.new(0, 0.05, 0)) * FLAT
+		marker.Transparency = math.clamp(0.4 + height * 0.02, 0.4, 0.75)
+		-- Rebond : la vitesse verticale s'inverse près du sol
+		local vy = ball.AssemblyLinearVelocity.Y
+		if not root and previousY < -9 and vy > previousY + 8 and height < 2.5 then
+			local force = math.clamp(-previousY / 70, 0.1, 1)
+			squash = math.max(squash, 0.08 + force * 0.26)
+			grass:Emit(math.floor(4 + force * 14))
+			if bounceSound then
+				bounceSound.Volume = 0.2 + force * 0.8
+				bounceSound.PlaybackSpeed = 0.95 + math.random() * 0.12
+				bounceSound:Play()
+			end
+		end
+		previousY = vy
 	else
 		marker.Transparency = 1
 	end
+	squash *= math.exp(-13 * dt)
+	drawBall()
 
-	trailHolder.CFrame = CFrame.new(position)
-	trail.Enabled = ball.AssemblyLinearVelocity.Magnitude > 60
+	-- Anneau sous le porteur (pas en 1re personne pour soi)
+	if root and not (ownerId == player.UserId and MatchCamera.isFirstPerson()) then
+		ring.CFrame = CFrame.new(root.Position.X, Config.Field.Center.Y + 0.06, root.Position.Z) * FLAT
+		ring.Transparency = 0.6
+	else
+		ring.Transparency = 1
+	end
+
+	trailHolder.CFrame = CFrame.new(shown)
+	trail.Enabled = not root and ball.AssemblyLinearVelocity.Magnitude > 50
+	drawPreview()
 end)
 
 -- Couleurs de la traînée choisies par le dernier tireur (cosmétique débloqué par niveau)
@@ -18610,7 +20478,7 @@ refreshTrailColors()
 ]]></string>
         </Properties>
       </Item>
-      <Item class="LocalScript" referent="75">
+      <Item class="LocalScript" referent="79">
         <Properties>
           <string name="Name">Controls</string>
           <string name="Source"><![CDATA[--[[
@@ -18627,7 +20495,8 @@ refreshTrailColors()
 	  Tacle    | F                       | B / Rond    | TACLE    debout ; glissé en sprintant
 	  Dribble  | Q (A en AZERTY)         | Y / Triangle| DRIBBLE  + direction = 4 gestes
 	  Spécial  | R                       | R1          | SPÉCIAL  selon les attributs
-	  Action   | C                       | L1          | ACTION   plonger / fêter / ballon à moi
+	  Action   | X                       | L1          | ACTION   plonger / fêter / ballon à moi
+	  Hors jeu : V / croix haut = 1re ou 3e personne · C / croix bas = caméra sur le ballon ou libre · G = énergie
 	Le poste de gardien se choisit avec le bouton du HUD.
 
 	Le client n'envoie que des intentions (type, puissance 0-1, direction caméra).
@@ -18642,6 +20511,7 @@ local RunService = game:GetService("RunService")
 local Modules = ReplicatedStorage:WaitForChild("Modules")
 local Config = require(Modules:WaitForChild("Config"))
 local Remotes = require(Modules:WaitForChild("Remotes"))
+local MatchCamera = require(Modules:WaitForChild("MatchCamera"))
 local SkillDefinitions = require(Modules:WaitForChild("SkillDefinitions"))
 
 local player = Players.LocalPlayer
@@ -18675,6 +20545,9 @@ local function ballInRange()
 	if not ball or not root then
 		return false
 	end
+	if ball:GetAttribute("OwnerId") == player.UserId then
+		return true -- ballon verrouillé à mon pied
+	end
 	local offset = ball.Position - root.Position
 	local flatDistance = Vector3.new(offset.X, 0, offset.Z).Magnitude
 	return flatDistance <= Config.Kick.Range - 0.4
@@ -18683,8 +20556,8 @@ local function ballInRange()
 end
 
 local function sendKick(kind, power, spin)
-	local camera = workspace.CurrentCamera
-	Remotes.KickBall:FireServer(kind, power, camera.CFrame.LookVector, spin or 0)
+	-- La visée porte la direction ET la hauteur voulue (vers le bas = ras de terre, vers le haut = lob)
+	Remotes.KickBall:FireServer(kind, power, MatchCamera.aim(), spin or 0)
 	lastKickTime = os.clock()
 	pendingKick = nil
 end
@@ -18713,8 +20586,9 @@ local function currentSpin()
 	return math.clamp(swing / SkillDefinitions.Curve.SwingDegrees, -1, 1)
 end
 
-local function onShoot(_, inputState)
+local function onShoot(_, inputState, inputObject)
 	if inputState == Enum.UserInputState.Begin then
+		MatchCamera.followTouch(inputObject) -- mobile : glisser le doigt depuis TIR règle hauteur et effet
 		charging = true
 		chargeStart = os.clock()
 		swing, lastYaw = 0, nil
@@ -18866,9 +20740,34 @@ ContextActionService:BindAction(
 	Enum.KeyCode.R,
 	Enum.KeyCode.ButtonR1
 )
-ContextActionService:BindAction("URF_Action", onPress(contextAction), true, Enum.KeyCode.C, Enum.KeyCode.ButtonL1)
+ContextActionService:BindAction("URF_Action", onPress(contextAction), true, Enum.KeyCode.X, Enum.KeyCode.ButtonL1)
+
+local function toggleSetting(attribute)
+	return onPress(function()
+		player:SetAttribute(attribute, player:GetAttribute(attribute) ~= true)
+	end)
+end
+ContextActionService:BindAction(
+	"URF_View",
+	toggleSetting("Setting_FirstPerson"),
+	true,
+	Enum.KeyCode.V,
+	Enum.KeyCode.DPadUp
+)
+ContextActionService:BindAction(
+	"URF_BallCamera",
+	toggleSetting("Setting_BallCamera"),
+	true,
+	Enum.KeyCode.C,
+	Enum.KeyCode.DPadDown
+)
+MatchCamera.start()
 
 -- Boutons tactiles (visibles uniquement sur mobile)
+ContextActionService:SetTitle("URF_View", "VUE")
+ContextActionService:SetTitle("URF_BallCamera", "CAMÉRA")
+ContextActionService:SetPosition("URF_View", UDim2.new(1, -175, 1, -310))
+ContextActionService:SetPosition("URF_BallCamera", UDim2.new(1, -255, 1, -310))
 ContextActionService:SetTitle("URF_Shoot", "TIR")
 ContextActionService:SetTitle("URF_Pass", "PASSE")
 ContextActionService:SetTitle("URF_Sprint", "SPRINT")
@@ -18887,7 +20786,7 @@ ContextActionService:SetPosition("URF_Action", UDim2.new(1, -335, 1, -150))
 RunService.RenderStepped:Connect(function(dt)
 	if charging then
 		-- Seul un coup de caméra récent compte : viser lentement ne donne pas d'effet
-		local look = workspace.CurrentCamera.CFrame.LookVector
+		local look = MatchCamera.aim()
 		local yaw = math.deg(math.atan2(look.X, -look.Z))
 		if lastYaw then
 			local delta = (yaw - lastYaw + 180) % 360 - 180
@@ -18935,7 +20834,513 @@ end)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="LocalScript" referent="76">
+      <Item class="LocalScript" referent="80">
+        <Properties>
+          <string name="Name">MatchFX</string>
+          <string name="Source"><![CDATA[--[[
+	MatchFX (LocalScript) — StarterPlayer/StarterPlayerScripts/MatchFX
+	Effets spectaculaires et gestes des corps, 100 % visuels, chez chaque joueur :
+	  frappe (onde de choc, herbe, flash), but et victoire (feux d'artifice), sprint (mottes d'herbe),
+	  dribbles (traînées aux pieds), chocs (éclats), énergie (aura verte), carton géant à l'écran,
+	  flashs de photographes et fumigènes en tribune, chants et huées du public
+	  + animation de frappe et inclinaison du corps en course et en virage
+	La quantité suit PARAMÈTRES → Qualité des effets.
+]]
+
+local CollectionService = game:GetService("CollectionService")
+local Debris = game:GetService("Debris")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local SoundService = game:GetService("SoundService")
+local TweenService = game:GetService("TweenService")
+
+local Modules = ReplicatedStorage:WaitForChild("Modules")
+local Config = require(Modules:WaitForChild("Config"))
+local MatchCamera = require(Modules:WaitForChild("MatchCamera"))
+local Remotes = require(Modules:WaitForChild("Remotes"))
+
+local player = Players.LocalPlayer
+local matchState = ReplicatedStorage:WaitForChild("MatchState")
+local ball = workspace:WaitForChild("Football"):WaitForChild("Ball")
+local holder = Instance.new("Folder")
+holder.Name = "URF_MatchFX"
+holder.Parent = workspace.CurrentCamera
+
+local GRASS = ColorSequence.new(Color3.fromRGB(96, 160, 70), Color3.fromRGB(150, 120, 80))
+local GREEN = Color3.fromRGB(110, 255, 140)
+local WHITE = Color3.new(1, 1, 1)
+
+local function amount(count)
+	return math.max(1, math.floor(count * ({ 0.35, 0.75, 1 })[player:GetAttribute("Setting_EffectsQuality") or 2]))
+end
+
+local function invisiblePart(position)
+	local part = Instance.new("Part")
+	part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch = true, false, false, false
+	part.Transparency = 1
+	part.Size = Vector3.one * 0.2
+	part.Position = position
+	part.Parent = holder
+	return part
+end
+
+local function emitter(parent, props)
+	local e = Instance.new("ParticleEmitter")
+	e.Rate = 0
+	for key, value in props do
+		e[key] = value
+	end
+	e.Parent = parent
+	return e
+end
+
+local function burst(position, count, props, life)
+	local part = invisiblePart(position)
+	emitter(part, props):Emit(amount(count))
+	Debris:AddItem(part, life or 2)
+	return part
+end
+
+local function playSound(id, volume)
+	if id == nil or id == "" then
+		return
+	end
+	local sound = Instance.new("Sound")
+	sound.SoundId = id
+	sound.Volume = volume
+	sound.SoundGroup = SoundService:FindFirstChild("URF_SFX")
+	sound.Parent = SoundService
+	sound:Play()
+	Debris:AddItem(sound, 30)
+end
+
+---------------------------------------------------------------- Frappe
+
+local function shockwave(position, size, color)
+	local ring = invisiblePart(position)
+	ring.Shape = Enum.PartType.Cylinder
+	ring.Material = Enum.Material.Neon
+	ring.Color = color
+	ring.Transparency = 0.45
+	ring.Size = Vector3.new(0.08, 1, 1)
+	ring.CFrame = CFrame.new(position) * CFrame.Angles(0, 0, math.pi / 2)
+	TweenService:Create(
+		ring,
+		TweenInfo.new(0.35, Enum.EasingStyle.Quad),
+		{ Size = Vector3.new(0.08, size, size), Transparency = 1 }
+	):Play()
+	Debris:AddItem(ring, 0.5)
+end
+
+local kicks = {} -- [character] = os.clock() du début du geste
+
+ball:GetAttributeChangedSignal("Kick"):Connect(function()
+	local _, userId, kind, power = string.match(ball:GetAttribute("Kick") or "", "^(%d+);(%-?%d+);(%w+);([%d%.]+)$")
+	local kicker = userId and Players:GetPlayerByUserId(tonumber(userId))
+	power = tonumber(power) or 0
+	if not kicker then
+		return
+	end
+	if kicker.Character and kind ~= "Header" then
+		kicks[kicker.Character] = os.clock()
+	end
+	local position = ball.Position
+	burst(position - Vector3.new(0, 1.1, 0), 6 + power * 16, {
+		Color = GRASS,
+		Lifetime = NumberRange.new(0.35, 0.8),
+		Speed = NumberRange.new(8, 20),
+		SpreadAngle = Vector2.new(60, 60),
+		Size = NumberSequence.new(0.35, 0.1),
+		Acceleration = Vector3.new(0, -45, 0),
+	})
+	if kind ~= "Pass" and power > 0.6 then
+		shockwave(position - Vector3.new(0, 1, 0), 7 + power * 8, WHITE)
+		local light = Instance.new("PointLight")
+		light.Range, light.Brightness = 16, 3
+		light.Parent = invisiblePart(position)
+		TweenService:Create(light, TweenInfo.new(0.25), { Brightness = 0 }):Play()
+		Debris:AddItem(light.Parent, 0.4)
+		if kicker == player then
+			MatchCamera.shake(power * 0.35)
+		end
+	end
+end)
+
+---------------------------------------------------------------- Feux d'artifice
+
+local function firework(position, color)
+	local rocket = invisiblePart(position)
+	local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+	a0.Position, a1.Position = Vector3.new(0.3, 0, 0), Vector3.new(-0.3, 0, 0)
+	a0.Parent, a1.Parent = rocket, rocket
+	local trail = Instance.new("Trail")
+	trail.Attachment0, trail.Attachment1 = a0, a1
+	trail.Color = ColorSequence.new(color)
+	trail.Lifetime, trail.LightEmission, trail.FaceCamera = 0.5, 1, true
+	trail.Transparency = NumberSequence.new(0, 1)
+	trail.Parent = rocket
+	local top = position + Vector3.new(math.random(-14, 14), math.random(55, 85), math.random(-14, 14))
+	TweenService:Create(rocket, TweenInfo.new(0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = top })
+		:Play()
+	Debris:AddItem(rocket, 1.6)
+	task.delay(0.8, function()
+		for _, info in { { color, 70 }, { WHITE, 30 } } do
+			local part = burst(top, info[2], {
+				Color = ColorSequence.new(info[1]),
+				Lifetime = NumberRange.new(0.9, 1.6),
+				Speed = NumberRange.new(28, 46),
+				SpreadAngle = Vector2.new(180, 180),
+				Size = NumberSequence.new(1.1, 0),
+				LightEmission = 1,
+				Drag = 2,
+				Acceleration = Vector3.new(0, -14, 0),
+			}, 2.5)
+			local light = Instance.new("PointLight")
+			light.Color, light.Range, light.Brightness = info[1], 60, 4
+			light.Parent = part
+			TweenService:Create(light, TweenInfo.new(1), { Brightness = 0 }):Play()
+		end
+	end)
+end
+
+local function fireworks(color, count)
+	local field = Config.Field
+	task.spawn(function()
+		for i = 1, amount(count) do
+			local side = i % 2 == 0 and 1 or -1
+			firework(
+				field.Center
+					+ Vector3.new(
+						(math.random() - 0.5) * field.Length,
+						field.WallHeight * 0.6,
+						side * (field.Width / 2 + 20)
+					),
+				i % 3 == 0 and Color3.fromRGB(255, 215, 90) or color
+			)
+			task.wait(0.22)
+		end
+	end)
+end
+
+---------------------------------------------------------------- Carton à l'écran
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "URF_MatchFX"
+gui.ResetOnSpawn = false
+gui.DisplayOrder = 2
+gui.Parent = player:WaitForChild("PlayerGui")
+
+local function showCard(color)
+	local card = Instance.new("Frame")
+	card.AnchorPoint = Vector2.new(0.5, 0.5)
+	card.Size = UDim2.fromOffset(112, 158)
+	card.Position = UDim2.fromScale(0.5, -0.3)
+	card.Rotation = -40
+	card.BackgroundColor3 = color
+	card.BorderSizePixel = 0
+	card.Parent = gui
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 8)
+	corner.Parent = card
+	local shade = Instance.new("UIGradient")
+	shade.Color = ColorSequence.new(WHITE, Color3.fromRGB(190, 190, 190))
+	shade.Rotation = 60
+	shade.Parent = card
+	TweenService:Create(
+		card,
+		TweenInfo.new(0.5, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+		{ Position = UDim2.fromScale(0.5, 0.68), Rotation = 8 }
+	):Play()
+	task.delay(1.9, function()
+		TweenService:Create(card, TweenInfo.new(0.35), { Position = UDim2.fromScale(0.5, 1.3), Rotation = 30 }):Play()
+		Debris:AddItem(card, 0.5)
+	end)
+end
+
+Remotes.MatchNotify.OnClientEvent:Connect(function(eventName, payload)
+	if typeof(payload) ~= "table" then
+		return
+	end
+	if eventName == "Goal" then
+		local team = Config.Teams[payload.team]
+		fireworks(team and team.Color or WHITE, 12)
+		MatchCamera.shake(0.6)
+	elseif eventName == "FullTime" and payload.winner then
+		local team = Config.Teams[payload.winner]
+		fireworks(team and team.Color or WHITE, 18)
+	elseif eventName == "Foul" then
+		playSound(Config.Sounds.CrowdBoo, 0.6)
+		if payload.card == "Yellow" then
+			task.delay(1, showCard, Color3.fromRGB(255, 214, 0))
+		elseif payload.card == "Red" then
+			task.delay(1, showCard, Color3.fromRGB(214, 20, 30))
+		end
+	end
+end)
+
+---------------------------------------------------------------- Effets portés par les joueurs
+
+local function footTrails(character, color)
+	for _, name in { "LeftFoot", "RightFoot" } do
+		local foot = character:FindFirstChild(name)
+		if foot then
+			local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+			a0.Position, a1.Position = Vector3.new(0, 0.3, 0), Vector3.new(0, -0.4, 0)
+			a0.Parent, a1.Parent = foot, foot
+			local trail = Instance.new("Trail")
+			trail.Attachment0, trail.Attachment1 = a0, a1
+			trail.Color = ColorSequence.new(color, WHITE)
+			trail.Lifetime, trail.LightEmission = 0.3, 0.9
+			trail.Transparency = NumberSequence.new(0.2, 1)
+			trail.Parent = foot
+			for _, instance in { a0, a1, trail } do
+				Debris:AddItem(instance, 0.8)
+			end
+		end
+	end
+end
+
+local function onCharacter(owner, character)
+	local root = character:WaitForChild("HumanoidRootPart", 10)
+	if not root then
+		return
+	end
+	local feet = Instance.new("Attachment")
+	feet.Position = Vector3.new(0, -2.9, 0.6)
+	feet.Parent = root
+	local turf = emitter(feet, {
+		Color = GRASS,
+		Lifetime = NumberRange.new(0.25, 0.5),
+		Speed = NumberRange.new(5, 11),
+		SpreadAngle = Vector2.new(35, 35),
+		Size = NumberSequence.new(0.22, 0.08),
+		Acceleration = Vector3.new(0, -35, 0),
+		EmissionDirection = Enum.NormalId.Top,
+	})
+	local function refreshSprint()
+		turf.Rate = owner:GetAttribute("Sprinting") == true and amount(16) or 0
+	end
+	local connection = owner:GetAttributeChangedSignal("Sprinting"):Connect(refreshSprint)
+	refreshSprint()
+	character:GetAttributeChangedSignal("Ragdolled"):Connect(function()
+		if character:GetAttribute("Ragdolled") == true and root.Parent then
+			burst(root.Position, 14, {
+				Color = ColorSequence.new(Color3.fromRGB(255, 236, 150), WHITE),
+				Lifetime = NumberRange.new(0.3, 0.6),
+				Speed = NumberRange.new(14, 26),
+				SpreadAngle = Vector2.new(180, 180),
+				Size = NumberSequence.new(0.5, 0),
+				LightEmission = 0.8,
+				Drag = 3,
+			})
+			if owner == player then
+				MatchCamera.shake(0.5)
+			end
+		end
+	end)
+	character.Destroying:Once(function()
+		connection:Disconnect()
+		kicks[character] = nil
+	end)
+end
+
+local function onPlayer(owner)
+	owner.CharacterAdded:Connect(function(character)
+		onCharacter(owner, character)
+	end)
+	if owner.Character then
+		task.spawn(onCharacter, owner, owner.Character)
+	end
+	owner:GetAttributeChangedSignal("SkillMove"):Connect(function()
+		if owner.Character and owner:GetAttribute("SkillMove") then
+			footTrails(owner.Character, Color3.fromRGB(90, 210, 255))
+		end
+	end)
+	owner:GetAttributeChangedSignal("EnergyDrink"):Connect(function()
+		local root = owner.Character and owner.Character:FindFirstChild("HumanoidRootPart")
+		if not root then
+			return
+		end
+		shockwave(root.Position - Vector3.new(0, 2.6, 0), 14, GREEN)
+		local aura = emitter(root, {
+			Color = ColorSequence.new(GREEN, WHITE),
+			Lifetime = NumberRange.new(0.5, 0.9),
+			Speed = NumberRange.new(5, 10),
+			EmissionDirection = Enum.NormalId.Top,
+			SpreadAngle = Vector2.new(20, 20),
+			Size = NumberSequence.new(0.7, 0),
+			LightEmission = 1,
+			Rate = amount(60),
+		})
+		local light = Instance.new("PointLight")
+		light.Color, light.Range, light.Brightness = GREEN, 16, 4
+		light.Parent = root
+		TweenService:Create(light, TweenInfo.new(1.6), { Brightness = 0 }):Play()
+		task.delay(1.4, function()
+			aura.Enabled = false
+		end)
+		Debris:AddItem(aura, 2.6)
+		Debris:AddItem(light, 1.8)
+		if owner == player then
+			playSound(Config.Sounds.Energy, 0.8)
+		end
+	end)
+end
+Players.PlayerAdded:Connect(onPlayer)
+for _, other in Players:GetPlayers() do
+	onPlayer(other)
+end
+
+---------------------------------------------------------------- Tribunes : flashs, fumigènes, chants
+
+local function randomRow()
+	local rows = CollectionService:GetTagged("URFCrowdRow")
+	return #rows > 0 and rows[math.random(#rows)] or nil
+end
+
+local flashPart = invisiblePart(Vector3.new(0, -100, 0))
+local flash = emitter(flashPart, {
+	Color = ColorSequence.new(WHITE),
+	Lifetime = NumberRange.new(0.12, 0.2),
+	Speed = NumberRange.new(0),
+	Size = NumberSequence.new(2.4, 0),
+	LightEmission = 1,
+})
+task.spawn(function()
+	while true do
+		-- Plus de flashs quand le ballon approche d'un but, et pendant une célébration
+		local near = math.abs(ball.Position.X - Config.Field.Center.X) / (Config.Field.Length / 2)
+		local busy = matchState:GetAttribute("State") == "Goal"
+		local row = randomRow()
+		if row and row:IsA("BasePart") then
+			local size = row.Size
+			local along = size.X > size.Z and Vector3.new((math.random() - 0.5) * size.X, 3, 0)
+				or Vector3.new(0, 3, (math.random() - 0.5) * size.Z)
+			flashPart.Position = row.CFrame:PointToWorldSpace(along)
+			flash:Emit(1)
+		end
+		task.wait(busy and 0.05 or near > 0.65 and 0.18 or 0.7)
+	end
+end)
+
+-- Fumigènes aux couleurs des deux camps au coup d'envoi et sur un but
+local function smoke(teamKey, seconds)
+	local team, field = Config.Teams[teamKey], Config.Field
+	local x = -team.AttackDirection * (field.Length / 2 + 16)
+	for _, z in { -0.3, 0.3 } do
+		local part = invisiblePart(field.Center + Vector3.new(x, 8, z * field.Width))
+		local e = emitter(part, {
+			Texture = "rbxasset://textures/particles/smoke_main.dds",
+			Color = ColorSequence.new(team.Color),
+			Lifetime = NumberRange.new(3, 5),
+			Speed = NumberRange.new(4, 8),
+			SpreadAngle = Vector2.new(30, 30),
+			Size = NumberSequence.new(4, 14),
+			Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 0.5),
+				NumberSequenceKeypoint.new(0.6, 0.75),
+				NumberSequenceKeypoint.new(1, 1),
+			}),
+			Rate = amount(9),
+		})
+		task.delay(seconds, function()
+			e.Enabled = false
+		end)
+		Debris:AddItem(part, seconds + 6)
+	end
+end
+matchState:GetAttributeChangedSignal("State"):Connect(function()
+	local state = matchState:GetAttribute("State")
+	if state == "Kickoff" and (player:GetAttribute("Setting_EffectsQuality") or 2) >= 2 then
+		smoke("Home", 5)
+		smoke("Away", 5)
+	end
+end)
+
+task.spawn(function()
+	while true do
+		task.wait(math.random(28, 50))
+		if matchState:GetAttribute("State") == "Playing" then
+			playSound(Config.Sounds.CrowdChant, 0.45)
+		end
+	end
+end)
+
+---------------------------------------------------------------- Gestes du corps (après l'animation Roblox)
+
+local KICK_TIME = 0.38
+local lean = {} -- [character] = { forward, side, yaw }
+
+local function motor(character, partName, jointName)
+	local part = character:FindFirstChild(partName)
+	local joint = part and part:FindFirstChild(jointName)
+	return joint and (joint:IsA("Motor6D") or joint:IsA("AnimationConstraint")) and joint or nil
+end
+
+-- Ajoute un mouvement à l'articulation. Si aucune animation n'a réécrit la pose depuis l'image précédente,
+-- on repart de la pose d'origine : le mouvement ne s'accumule jamais.
+local written = setmetatable({}, { __mode = "k" })
+local function offset(joint, movement)
+	if not joint then
+		return
+	end
+	local base, last = joint.Transform, written[joint]
+	if last and base == last.result then
+		base = last.base
+	end
+	joint.Transform = base * movement
+	written[joint] = { base = base, result = joint.Transform }
+end
+
+RunService.Stepped:Connect(function(_, dt)
+	for _, other in Players:GetPlayers() do
+		local character = other.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		if root and character:GetAttribute("Ragdolled") ~= true then
+			-- Penché en avant à la course, sur le côté dans les virages
+			local state = lean[character] or { forward = 0, side = 0, yaw = 0 }
+			lean[character] = state
+			local velocity = root.AssemblyLinearVelocity
+			local speed = Vector3.new(velocity.X, 0, velocity.Z).Magnitude
+			local look = root.CFrame.LookVector
+			local yaw = math.atan2(-look.X, -look.Z)
+			local turn = math.atan2(math.sin(yaw - state.yaw), math.cos(yaw - state.yaw)) / math.max(dt, 1 / 240)
+			state.yaw = yaw
+			local ease = math.min(1, dt * 8)
+			state.forward += (math.clamp((speed - 12) / 16, 0, 1) * 0.2 - state.forward) * ease
+			state.side += (math.clamp(turn * speed * 0.004, -0.28, 0.28) - state.side) * ease
+			offset(motor(character, "UpperTorso", "Waist"), CFrame.Angles(-state.forward, 0, state.side))
+			-- Frappe : armé de la jambe, puis balancier et bras écartés
+			local started = kicks[character]
+			local t = started and (os.clock() - started) / KICK_TIME
+			if t and t < 1 then
+				local angle = t < 0.25 and -t / 0.25 * 0.7 or -0.7 + math.sin((t - 0.25) / 0.75 * math.pi) * 2.1
+				if t > 0.7 then
+					angle *= (1 - t) / 0.3
+				end
+				local knee = t < 0.35 and -1.1 * (1 - t / 0.35) or 0
+				offset(motor(character, "RightUpperLeg", "RightHip"), CFrame.Angles(angle, 0, 0))
+				offset(motor(character, "RightLowerLeg", "RightKnee"), CFrame.Angles(knee, 0, 0))
+				offset(
+					motor(character, "LeftUpperArm", "LeftShoulder"),
+					CFrame.Angles(0, 0, -math.sin(t * math.pi) * 0.9)
+				)
+			elseif started then
+				kicks[character] = nil
+			end
+		end
+	end
+	for character in lean do
+		if not character.Parent then
+			lean[character] = nil
+		end
+	end
+end)
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="LocalScript" referent="81">
         <Properties>
           <string name="Name">OutfitFX</string>
           <string name="Source"><![CDATA[--[[
@@ -19198,7 +21603,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="LocalScript" referent="77">
+      <Item class="LocalScript" referent="82">
         <Properties>
           <string name="Name">RagdollClient</string>
           <string name="Source"><![CDATA[--[[
@@ -19264,7 +21669,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="LocalScript" referent="78">
+      <Item class="LocalScript" referent="83">
         <Properties>
           <string name="Name">SkillFX</string>
           <string name="Source"><![CDATA[--[[
@@ -19394,7 +21799,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="LocalScript" referent="79">
+      <Item class="LocalScript" referent="84">
         <Properties>
           <string name="Name">StadiumFX</string>
           <string name="Source"><![CDATA[--[[
@@ -19950,12 +22355,12 @@ end)
       </Item>
     </Item>
   </Item>
-  <Item class="Teams" referent="80">
+  <Item class="Teams" referent="85">
     <Properties>
       <string name="Name">Teams</string>
     </Properties>
   </Item>
-  <Item class="Workspace" referent="81">
+  <Item class="Workspace" referent="86">
     <Properties>
       <string name="Name">Workspace</string>
       <bool name="NeedsPivotMigration">false</bool>

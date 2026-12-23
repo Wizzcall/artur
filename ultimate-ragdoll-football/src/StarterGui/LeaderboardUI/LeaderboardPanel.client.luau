@@ -102,6 +102,8 @@ local uiScale = create("UIScale", { Parent = root })
 local function updateScale()
 	local viewport = workspace.CurrentCamera.ViewportSize
 	uiScale.Scale = math.clamp(math.min(viewport.X / 1280, viewport.Y / 720), 0.6, 1.4)
+	-- UIScale agrandit aussi ce cadre : taille inverse pour qu'il couvre exactement l'écran
+	root.Size = UDim2.fromScale(1 / uiScale.Scale, 1 / uiScale.Scale)
 end
 workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(updateScale)
 updateScale()
@@ -354,5 +356,6 @@ refreshButtons()
 
 -- Étape 6 : ouvert depuis le menu principal (MENU / M) ; le bouton rapide est remplacé par MENU
 local UIKit = require(Modules:WaitForChild("UIKit"))
+UIKit.trackWindow(panel)
 UIKit.registerPanel("Leaderboard", setOpen)
 openButton.Visible = false

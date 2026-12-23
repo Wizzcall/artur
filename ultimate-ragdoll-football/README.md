@@ -1,4 +1,4 @@
-# FOOTBALL ULTIMATE — V10
+# FOOTBALL ULTIMATE — V11
 
 Jeu de football multijoueur Roblox (Luau).
 - **Étape 1** : terrain, deux équipes, ballon physique, sprint/endurance, tir chargé, passe assistée,
@@ -7,6 +7,9 @@ Jeu de football multijoueur Roblox (Luau).
   ballon qui renverse, têtes, reprises de volée, célébrations physiques.
 - **Étape 3** : 10 attributs à répartir (budget commun), fiche joueur complète, note de match /10,
   XP et 100 niveaux, homme du match, historique, sauvegarde DataStore avec verrou de session.
+- **V11** (version de test) : ballon verrouillé au pied, caméra de match (1re / 3e personne, dirigée ou non sur le ballon),
+  lob et ras de terre à la visée, aperçu de trajectoire, 8 équipes de villes, arbitre et assistants visibles, hors-jeu en
+  5 contre 5, tacle debout dans le dos sanctionné, énergie en Robux, effets de match, 15 sons originaux, corps affinés.
 - **V10** : 32 nations et 8 collections de tenues, 8 touches, dribbles, tacle debout, frappe à effet, gestes spéciaux,
   coiffures, barbes et looks (crédits ou Robux). Menu : 5 contre 5 et Entraînement ; les autres formats décrits plus bas
   restent dans le code mais ne sont plus proposés (ils serviront aux compétitions entre clubs).
@@ -106,15 +109,20 @@ Créer exactement cette arborescence dans Studio (le nom des objets compte) :
 
 | Action | PC (AZERTY) | Manette | Mobile |
 |---|---|---|---|
-| **Tir** (maintenir = puissance ; tourner la caméra en chargeant = effet) | Clic gauche | R2 | TIR |
+| **Tir** (maintenir = puissance ; viser haut = lob, bas = ras de terre, coup de souris de côté = effet) | Clic gauche | R2 + stick droit | TIR + glisser le doigt |
 | **Passe** (vise un coéquipier) | E | X / Carré | PASSE |
 | **Sprint** | Maj gauche | L3 (bascule) | SPRINT |
 | **Saut** | Espace | A / Croix | bouton Roblox |
 | **Tacle** : debout, ou glissé en sprintant | F | B / Rond | TACLE |
 | **Dribble** + direction (avant, côté, arrière, immobile = 4 gestes) | A (Q en QWERTY) | Y / Triangle | DRIBBLE |
 | **Geste spécial** (jauge pleine) | R | R1 | SPÉCIAL |
-| **Action** : plonger ; fêter après un but ; animation à l'échauffement ; ballon à moi à l'entraînement | C | L1 | ACTION |
+| **Action** : plonger ; fêter après un but ; animation à l'échauffement ; ballon à moi à l'entraînement | X | L1 | ACTION |
+| *Vue* 1re / 3e personne | V | Croix haut | VUE |
+| *Caméra* dirigée sur le ballon / libre | C | Croix bas | CAMÉRA |
+| *Énergie* (quand le bouton apparaît) | G | toucher le bouton | bouton ÉNERGIE |
+| *Libérer la souris* | Alt gauche (maintenir) | — | — |
 
+**Ballon verrouillé** : dès que tu le prends, il reste à ton pied jusqu'à ta frappe, un tacle ou une chute.
 Tête et reprise de volée sont automatiques : tirer quand le ballon est en l'air. Le **MENU** (touche M ou bouton)
 regroupe modes, profil, tenues, dribbles, boutique, classements et réglages. Le poste de gardien se choisit avec le
 bouton « DEVENIR GARDIEN » en bas de l'écran.
@@ -394,7 +402,7 @@ Rappel des points de l'étape 1 :
 - Ballon trop glissant → `Ball.GroundDrag` ↑ ; trop lourd en l'air → `Ball.GravityScale` ↓.
 - Tirs trop forts → `Kick.Shot.MaxSpeed` ↓ ; trop hauts → `Kick.Shot.MaxLift` ↓.
 - Dribble trop collant → `Dribble.Blend` ↓ ou `Dribble.Radius` ↓.
-- Sons : renseigner `Config.Sounds` avec des sons **libres de droits** de la Creator Store (vide = silencieux).
+- Sons : `audio/` (fabriqués par `tools/make_sounds.py`), à importer puis à renseigner dans `Config.Sounds`.
 
 ## 9. État actuel — honnêteté
 - Code vérifié ici : **syntaxe Luau validée** (StyLua), **variables non définies / non utilisées** contrôlées (selene),
@@ -403,7 +411,8 @@ Rappel des points de l'étape 1 :
   et renvoyez-moi toute erreur de la fenêtre *Output* (copier le texte rouge), je corrige.
 - Les valeurs de physique sont un point de départ : elles se règlent en jeu.
 - Les célébrations sont **physiques** (pas d'animations) : de vraies animations demandent des assets publiés sur ton compte.
-- Pas encore inclus : fautes / cartons, DataStore, modes, progression, personnalisation, menus.
+- Noms de classes, propriétés et énumérations Roblox contrôlés par `tools/check_api.luau`.
+- Pas encore dans la version Roblox : carrière, Pro Clubs entre serveurs.
 
 ## 10. Feuille de route
 1. ✅ **V1 jouable** (ce dossier)

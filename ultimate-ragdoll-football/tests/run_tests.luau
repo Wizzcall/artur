@@ -853,6 +853,65 @@ test("effet : vitesse conservée, retour sur la visée, zone morte", function()
 	end
 end)
 
+test("hauteur du tir : ras de terre, tendu, lob selon la caméra", function()
+	expect(math.abs(Skills.shotLevel(Skills.Height.NeutralPitch)) < 0.01, "caméra normale = tendu")
+	expect(Skills.shotLevel(-0.6) <= -0.95, "caméra vers le bas")
+	expect(Skills.shotLevel(0.5) >= 0.95, "caméra vers le haut")
+	local aim, cfg = Vector3.new(1, 0, 0), Config.Kick.Shot
+	local function lift(level)
+		return Skills.computeShot(cfg, aim, 0.7, level, 0).Y
+	end
+	expect(lift(-1) < lift(0) and lift(0) < lift(1), "le ballon monte avec la caméra")
+	expect(math.abs(lift(-1) - cfg.GroundLift) < 1e-6, "ras de terre")
+	local weak, strong = Skills.computeShot(cfg, aim, 0, 0, 0), Skills.computeShot(cfg, aim, 1, 0, 0)
+	expect(strong.X > weak.X, "la puissance accélère le ballon")
+	local hacked = Skills.computeShot(cfg, aim, 50, 0, 0)
+	expect(math.abs(hacked.X - strong.X) < 1e-6, "puissance bornée")
+end)
+
+group("Équipes de villes et énergie")
+test("8 villes : maillots distincts ; sans vote contraire, ville contre ville et pays contre pays", function()
+	eq(#Nations.Cities, 8, "nombre de villes")
+	local rng = RandomMock.new(9)
+	for _, city in Nations.Cities do
+		expect(Nations.ById[city.id] == city, city.id)
+		expect(Custom.getItem("Nations", city.id), city.id .. " : absente du menu")
+	end
+	for _, votes in { { {}, {} }, { { "VPAR" }, {} }, { {}, { "FRA" } }, { { "VMAR" }, { "VMAR" } } } do
+		for _ = 1, 20 do
+			local home, away = Nations.pickMatchNations(votes[1], votes[2], rng)
+			local h, a = Nations.ById[home], Nations.ById[away]
+			expect(h and a and home ~= away, "deux équipes différentes")
+			eq(h.city == true, a.city == true, home .. "-" .. away)
+		end
+	end
+	for _, home in Nations.Cities do
+		for away in Nations.ById do
+			away = Nations.ById[away]
+			if home ~= away then
+				local h, a = Nations.pickVariants(home.id, away.id)
+				expect(h and a, home.id .. "-" .. away.id)
+			end
+		end
+	end
+end)
+test("énergie : packs cohérents, limitée, le gros pack est le meilleur prix", function()
+	local previous = math.huge
+	for _, pack in Config.Shop.EnergyPacks do
+		expect(pack.energy > 0 and pack.robux > 0 and type(pack.productId) == "number", pack.name)
+		expect(pack.robux / pack.energy < previous, pack.name .. " : prix à l'unité")
+		previous = pack.robux / pack.energy
+	end
+	expect(Config.Energy.MaxPerMatch >= 1 and Config.Energy.MaxPerMatch <= 5, "maximum par match")
+	expect(Config.Energy.Cooldown >= 10, "délai")
+end)
+test("ballon verrouillé : réglages cohérents", function()
+	local d = Config.Dribble
+	expect(d.Lead < d.Radius and d.Radius < d.ReleaseDistance, "distances")
+	expect(d.Lead + 40 * d.LeadPerSpeed < Config.Kick.Range, "ballon toujours frappable en sprint")
+	expect(d.PassCaptureSpeed > d.CaptureSpeed, "passes contrôlables")
+end)
+
 ---------------------------------------------------------------- Bilan
 
 print(string.format("\n%d test(s) réussi(s), %d échec(s)", passed, failed))

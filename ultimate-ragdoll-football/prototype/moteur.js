@@ -126,7 +126,7 @@ window.makeMatch = (THREE, scene, cam, stade, ui) => {
     B.free += dt; const n = Math.ceil(hyp(B.vx, B.vy, B.vz) * dt / .12) || 1, h = dt / n;
     for (let i = 0; i < n; i++) {
       if (B.free < 1) { B.vx += B.ax * h; B.vz += B.az * h; } B.vy -= G9 * h; const sky = B.y > BR + .02, g = hyp(B.vx, B.vz); if (g > 0) { const k = Math.max(0, 1 - (sky ? .06 : .32 + 1.3 / Math.max(g, .5)) * h); B.vx *= k; B.vz *= k; }
-      B.x += B.vx * h; B.y += B.vy * h; B.z += B.vz * h; bounce(); spin(B.vx * h, B.vz * h);
+      B.x += B.vx * h; B.y += B.vy * h; B.z += B.vz * h; bounce(); spin(B.vx * h, B.vz * h); if (B.inn && !M.done && B.z > BR && B.z < L - BR) B.inn = 0; // ressorti du but sans être entré : de nouveau jouable
       for (const z of [0, L]) { const s = z ? 1 : -1, d = (B.z - z) * s; post(-GW - .06, z); post(GW + .06, z);
         { const dy = B.y - GH - .06, dz = B.z - z, r = hyp(dy, dz); if (r < BR + .06 && Math.abs(B.x) < GW + .1) { const v = B.vy * dy / r + B.vz * dz / r; if (v < 0) { B.vy -= 1.65 * v * dy / r; B.vz -= 1.65 * v * dz / r; snd(480, .5, .35, 'triangle'); ui.say('Barre !'); } } }
         if (d > 0) { const inn = Math.abs(B.x) < GW && B.y < GH; if (d > BR && !M.done && !M.gone) inn ? scored(z) : M.gone = z ? 'z1' : 'z0'; if (inn || B.inn) { B.inn = 1; const back = 2 - .7 * B.y / GH; if (d > back - BR) { if (B.vz * s > 2) { stade.nets[z ? 1 : 0].hit(B.x, B.y, B.vz * s); snd(300, .12, .08); } B.z = z + s * (back - BR); B.vz *= -.12; B.vx *= .4; } if (Math.abs(B.x) > GW - BR) { B.x = Math.sign(B.x) * (GW - BR); B.vx *= -.2; } } else if (d > 4.4 && B.y < 1) { B.z = z + s * 4.4; B.vz *= -.4; } } }

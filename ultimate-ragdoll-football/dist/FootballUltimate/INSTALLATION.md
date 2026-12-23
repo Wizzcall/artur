@@ -6,8 +6,9 @@ Ce dossier contient :
 |---|---|
 | `FootballUltimate.rbxl` | **Le jeu complet**, généré par Rojo (outil officiel) : double-clic pour l'ouvrir dans Roblox Studio |
 | `FootballUltimate.rbxlx` | Le même jeu au format texte (secours si le `.rbxl` ne s'ouvre pas) |
-| `Scripts/` | Les 60 scripts rangés comme dans l'Explorer de Studio (méthode manuelle / secours) |
+| `Scripts/` | Les 65 scripts rangés comme dans l'Explorer de Studio (méthode manuelle / secours) |
 | `Publication/` | Kit de mise en ligne : check-list, titres, descriptions FR/EN, bande-annonce, plan YouTube |
+| `Sons/` | 15 sons originaux (sifflets, foule, ballon…) à importer dans Roblox : voir « Sons » |
 | `INSTALLATION.md` | Ce guide |
 
 ---
@@ -20,13 +21,13 @@ Ce dossier contient :
    Si le double-clic n'ouvre pas Studio : ouvrir Studio → **Fichier → Ouvrir depuis un fichier…**
    (*File → Open from File…*, `Ctrl + O`) → choisir `FootballUltimate.rbxl`
    (en dernier recours : `FootballUltimate.rbxlx`).
-3. Rien à copier, rien à créer : les 60 scripts, les interfaces et les réglages sont déjà en place.
-4. Dans l'**Explorer**, tu dois voir `ServerScriptService` (Main + 26 modules), `StarterGui` (11 interfaces),
+3. Rien à copier, rien à créer : les 65 scripts, les interfaces et les réglages sont déjà en place.
+4. Dans l'**Explorer**, tu dois voir `ServerScriptService` (Main + 28 modules), `StarterGui` (11 interfaces),
    `ReplicatedStorage → Modules`, `StarterPlayer → StarterPlayerScripts`.
 5. L'espace 3D est vide : **c'est normal**. Le stade est construit automatiquement quand le jeu démarre.
 6. Vérifier que la fenêtre **Output** est visible : onglet **Affichage (View) → Output**.
 7. Cliquer sur **▶ Play** (`F5`).
-   - Dans *Output* doit apparaître : `[URF] Serveur prêt — Football Ultimate V10 — mode : Match 5 contre 5`
+   - Dans *Output* doit apparaître : `[URF] Serveur prêt — Football Ultimate V11 — mode : Match 5 contre 5`
    - Le **menu principal** s'affiche (caméra qui tourne autour du stade).
    - Cliquer **JOUER → ENTRER SUR LE TERRAIN** : tu apparais sur le terrain avec ta tenue.
    - **Tous les tests ci-dessous commencent par cette étape.**
@@ -60,44 +61,58 @@ ReplicatedStorage
      ├─ AppearanceBuilder (ModuleScript)
      ├─ Config (ModuleScript)
      ├─ CustomizationDefinitions (ModuleScript)
+     ├─ FlagBuilder (ModuleScript)
      ├─ FoulDefinitions (ModuleScript)
+     ├─ HairDefinitions (ModuleScript)
+     ├─ KitAssets (ModuleScript)
+     ├─ MatchCamera (ModuleScript)
      ├─ ModeDefinitions (ModuleScript)
+     ├─ NationData (ModuleScript)
      ├─ ProgressionDefinitions (ModuleScript)
      ├─ Remotes (ModuleScript)
+     ├─ SkillDefinitions (ModuleScript)
      ├─ StadiumDefinitions (ModuleScript)
      ├─ StatsDefinitions (ModuleScript)
+     ├─ TeamIdentity (ModuleScript)
      └─ UIKit (ModuleScript)
 ServerScriptService
- ├─ Main (Script)
  ├─ ActionManager (ModuleScript)
  ├─ AppearanceManager (ModuleScript)
  ├─ BallManager (ModuleScript)
  ├─ DataManager (ModuleScript)
+ ├─ EnergyManager (ModuleScript)
  ├─ FieldBuilder (ModuleScript)
  ├─ GoalkeeperManager (ModuleScript)
  ├─ LeaderboardManager (ModuleScript)
+ ├─ Main (Script)
  ├─ MatchManager (ModuleScript)
  ├─ MatchmakingManager (ModuleScript)
  ├─ MenuManager (ModuleScript)
  ├─ ModeManager (ModuleScript)
  ├─ MovementManager (ModuleScript)
+ ├─ NationManager (ModuleScript)
  ├─ PenaltyRules (ModuleScript)
  ├─ PlayerAttributes (ModuleScript)
  ├─ PlayerStats (ModuleScript)
  ├─ ProgressionManager (ModuleScript)
  ├─ RagdollManager (ModuleScript)
  ├─ RankingManager (ModuleScript)
+ ├─ RefereeBody (ModuleScript)
  ├─ RefereeManager (ModuleScript)
+ ├─ SecurityManager (ModuleScript)
  ├─ ShopManager (ModuleScript)
+ ├─ SkillManager (ModuleScript)
  ├─ StadiumDecor (ModuleScript)
  ├─ StadiumManager (ModuleScript)
- ├─ SecurityManager (ModuleScript)
  └─ TeamManager (ModuleScript)
 StarterPlayer
  └─ StarterPlayerScripts
      ├─ BallFX (LocalScript)
      ├─ Controls (LocalScript)
+     ├─ MatchFX (LocalScript)
+     ├─ OutfitFX (LocalScript)
      ├─ RagdollClient (LocalScript)
+     ├─ SkillFX (LocalScript)
      └─ StadiumFX (LocalScript)
 StarterGui
  ├─ CharacterUI (ScreenGui)
@@ -109,11 +124,12 @@ StarterGui
  ├─ MainMenu (ScreenGui)
  │   └─ MainMenu (LocalScript)
  ├─ MatchHUD (ScreenGui)
+ │   ├─ ControlsUI (LocalScript)
  │   └─ HUD (LocalScript)
- ├─ RefereeUI (ScreenGui)
- │   └─ RefereePanel (LocalScript)
  ├─ PlayUI (ScreenGui)
  │   └─ PlayMenu (LocalScript)
+ ├─ RefereeUI (ScreenGui)
+ │   └─ RefereePanel (LocalScript)
  ├─ SettingsUI (ScreenGui)
  │   └─ SettingsPanel (LocalScript)
  ├─ ShopUI (ScreenGui)
@@ -142,15 +158,21 @@ Les erreurs les plus fréquentes en méthode manuelle :
 
 | Action | PC (AZERTY) | Manette | Mobile |
 |---|---|---|---|
-| **Tir** (maintenir = puissance ; tourner la caméra en chargeant = effet) | Clic gauche | R2 | TIR |
+| **Tir** (maintenir = puissance ; viser haut = lob, bas = ras de terre, coup de souris de côté = effet) | Clic gauche | R2 + stick droit | TIR + glisser le doigt |
 | **Passe** (vise un coéquipier) | E | X / Carré | PASSE |
 | **Sprint** | Maj gauche | L3 (bascule) | SPRINT |
 | **Saut** | Espace | A / Croix | bouton Roblox |
 | **Tacle** : debout, ou glissé en sprintant | F | B / Rond | TACLE |
 | **Dribble** + direction (avant, côté, arrière, immobile = 4 gestes) | A (Q en QWERTY) | Y / Triangle | DRIBBLE |
 | **Geste spécial** (jauge pleine) | R | R1 | SPÉCIAL |
-| **Action** : plonger ; fêter après un but ; animation à l'échauffement ; ballon à moi à l'entraînement | C | L1 | ACTION |
+| **Action** : plonger ; fêter après un but ; animation à l'échauffement ; ballon à moi à l'entraînement | X | L1 | ACTION |
+| *Vue* 1re / 3e personne | V | Croix haut | VUE |
+| *Caméra* dirigée sur le ballon / libre | C | Croix bas | CAMÉRA |
+| *Énergie* (quand le bouton apparaît) | G | toucher le bouton | bouton ÉNERGIE |
+| *Libérer la souris* | Alt gauche (maintenir) | — | — |
 
+Pendant le jeu, la souris dirige la caméra : maintiens **Alt** pour cliquer sur un bouton à l'écran.
+**Ballon verrouillé** : dès que tu le prends, il reste à ton pied jusqu'à ta frappe, un tacle ou une chute.
 Tête et reprise de volée sont automatiques : tirer quand le ballon est en l'air. Le **MENU** (touche M ou bouton)
 regroupe modes, profil, tenues, dribbles, boutique, classements et réglages. Le poste de gardien se choisit avec le
 bouton « DEVENIR GARDIEN » en bas de l'écran.
@@ -184,7 +206,7 @@ bouton « DEVENIR GARDIEN » en bas de l'écran.
 | 8 | Q avec une direction | Plongeon latéral ; le ballon touché est dévié |
 | 9 | R, puis R après une demi-seconde | Chute, puis relevé immédiat |
 | 10 | Marquer | Bannière BUT ! (+ « de la tête » / « en reprise de volée »), confettis, Buts +1 |
-| 11 | Pendant la célébration : C plusieurs fois | Glissade, salto, plongeon, étoile |
+| 11 | Pendant la célébration : X plusieurs fois | Glissade, salto, plongeon, étoile |
 | 12 | Coup d'envoi suivant | Tout le monde est relevé et replacé |
 
 ### Test multijoueur (onglet **Test → Clients and Servers → 2 joueurs → Start**)
@@ -239,7 +261,7 @@ Les conditions d'accès (niveau, cote) sont ignorées dans Studio pour pouvoir t
 | 3 | Jouer un match complet en Match 5 contre 5 (voir l'astuce sous le tableau pour aller vite) | Carte de fin : « NIVEAU 2 ATTEINT ! Couleurs de nom : Bleu ciel · +50 crédits » |
 | 4 | RÉCOMPENSES → cliquer « Bleu ciel » | ✓ sur l'objet, ton nom devient bleu au-dessus de ta tête |
 | 5 | Atteindre le niveau 5, équiper la traînée « Azur », frapper fort | La traînée du ballon devient bleue (pour tous les joueurs) |
-| 6 | Niveau 5 : C pendant l'échauffement plusieurs fois | Glissade puis Salto (débloqué) ; avant le niveau 5, seulement Glissade |
+| 6 | Niveau 5 : X pendant l'échauffement plusieurs fois | Glissade puis Salto (débloqué) ; avant le niveau 5, seulement Glissade |
 | 7 | P → SAISON | « SAISON 1 · Fin dans 56 jour(s) », « PLACEMENT 0 / 10 » |
 | 8 | Jouer 10 matchs Classé (mode Classé dans Studio) | Rang affiché (ex. « ARGENT II · 1012 ») + barre vers le rang suivant ; rang au-dessus de la tête |
 | 9 | L → SERVEUR | Les joueurs présents, classés ; ta ligne surlignée |
@@ -264,7 +286,7 @@ Astuce pour tester vite les niveaux : dans `ReplicatedStorage → Modules → Co
 | 11 | INVENTAIRE | Toutes les catégories avec compteur (ex. Titres 1/12) ; cliquer un titre l'équipe |
 | 12 | PARAMÈTRES → Champ de vision 90 → ENREGISTRER, Stop puis Play (sauvegarde activée) | Le réglage est conservé |
 | 13 | PARAMÈTRES → Sprint : BASCULE | Maj active / désactive le sprint au lieu de le maintenir |
-| 14 | À l'échauffement, touche C (ACTION) | Ton avatar fait « Salut » (animation par défaut) |
+| 14 | À l'échauffement, touche X (ACTION) | Ton avatar fait « Salut » (animation par défaut) |
 | 15 | Manette (ou émulateur Studio) | Menu navigable au pad, JOUER sélectionné automatiquement |
 
 ### Test des stades, de l'ambiance et de la météo (étape 7)
@@ -286,8 +308,37 @@ Dans Studio, le menu **JOUER** affiche deux boutons verts de test : **STADE SUIV
 | 11 | PARAMÈTRES → Qualité des effets BAS | Moins de public et de pluie (plus fluide sur mobile) |
 | 12 | En Match 5 contre 5, laisser finir un match | Nouveau stade et nouvelle météo pour le match suivant |
 
-Sons d'ambiance : renseigner `Config.Sounds.CrowdAmbience`, `CrowdCheer`, `CrowdOoh`, `Rain`, `Thunder`
-avec des sons **libres de droits** de la Creator Store (vides = pas de son, aucune erreur).
+### Sons (15 fichiers originaux, dossier `Sons/`)
+Roblox n'accepte que des sons importés sur **ton** compte : c'est la seule étape que je ne peux pas faire à ta place.
+Sans elle, le jeu marche mais reste muet.
+1. Studio → **Affichage → Gestionnaire d'éléments (Asset Manager)** → **Importer (Bulk Import)** → choisir les 15 fichiers `.ogg`.
+   (Ou sur create.roblox.com : **Créations → Éléments de développement → Audio → Importer**.)
+2. Attendre la fin de la modération Roblox, puis clic droit sur chaque son → **Copier l'identifiant**.
+3. Ouvrir `ReplicatedStorage → Modules → Config`, partie `Config.Sounds` : chaque ligne porte **le même nom que le fichier**.
+   Exemple : `WhistleEnd = "rbxassetid://123456789"`.
+
+| Fichier | Quand on l'entend |
+|---|---|
+| WhistleShort · WhistleFoul · WhistleGoal · WhistleEnd | coup d'envoi · faute · but · fin du match (trois coups) |
+| Kick · Bounce · Energy | frappe · rebond · énergie |
+| Goal · CrowdCheer | corne de stade · explosion du public sur un but |
+| CrowdAmbience · CrowdChant · CrowdOoh · CrowdBoo | rumeur en boucle · chant · occasion manquée · huées sur une faute |
+| Rain · Thunder | météo |
+
+`Whistle` (sifflet de secours) et `MenuMusic` peuvent rester vides.
+
+### Test de la version 11 (ballon, caméra, arbitre, énergie)
+| # | Action | Résultat attendu |
+|---|---|---|
+| 1 | Marcher sur le ballon, courir, tourner | Le ballon reste collé au pied, anneau jaune sous le joueur |
+| 2 | Touche C, puis s'éloigner du ballon | La caméra se tourne vers le ballon ; C de nouveau : caméra libre |
+| 3 | Touche V | Vue première personne, sans voir sa propre tête ; V de nouveau : troisième personne |
+| 4 | Maintenir le clic, viser en haut puis en bas | Panneau « LOB » / « RAS DE TERRE », pointillés de trajectoire |
+| 5 | Ouvrir le menu (M) ou maintenir Alt | La souris est libérée, puis reprise en revenant au jeu |
+| 6 | Match 5 contre 5 | Un arbitre suit le jeu, deux assistants avec drapeau sur les touches |
+| 7 | Test 2 joueurs : tacle debout (F) dans le dos du porteur | Faute, l'arbitre vient, lève le bras |
+| 8 | Test 2 joueurs : tacle glissé par derrière | L'arbitre montre le carton jaune, carton à l'écran |
+| 9 | En match, sprinter jusqu'à moins de 70 d'endurance, touche G | Aura verte, endurance pleine, 3 → 2 en réserve ; 20 s d'attente, 3 par match |
 
 ### Test des fautes, des gardiens et du mode Arbitre
 Pour les fautes il faut au moins 2 joueurs : **Test → Clients and Servers → 2 joueurs** (3 pour le mode Arbitre).
@@ -319,11 +370,19 @@ Pour les fautes il faut au moins 2 joueurs : **Test → Clients and Servers → 
 | 4 | Relancer | Le tutoriel ne revient plus ; PASSER le termine sans récompense |
 | 5 | Sur mobile / manette (émulateur Studio) | Les textes parlent des boutons TIR / DRIBBLE / TACLE ou des touches R2 / Y / B |
 
-### Activer les packs de crédits en Robux (optionnel)
-1. Publier le jeu → Création → ton expérience → **Monétisation → Developer Products** → créer 3 produits.
-2. Copier leurs identifiants dans `Config.Shop.CreditPacks` (`productId`).
-3. La BOUTIQUE affiche alors l'onglet **CRÉDITS (ROBUX)**. Chaque achat n'est crédité qu'une fois et seulement
-   après la sauvegarde du profil. Les crédits n'achètent que des cosmétiques (aucun avantage payant).
+### Activer les achats en Robux (énergie et crédits)
+Seul le propriétaire du jeu peut créer des produits payants.
+1. Jeu enregistré sur Roblox → create.roblox.com → ton expérience → **Monétisation → Produits pour développeurs**.
+2. **Énergie** : créer 3 produits (prix conseillés, à toi de décider) : « 1 énergie » 15 R$, « 5 énergies » 59 R$,
+   « 15 énergies » 149 R$. Copier chaque identifiant dans `Config.Shop.EnergyPacks` (`productId`).
+   Si tu changes un prix, corrige aussi `robux`, qui est le prix affiché en jeu.
+3. **Crédits** : même chose avec `Config.Shop.CreditPacks`.
+4. La BOUTIQUE affiche alors **ÉNERGIE (ROBUX)** et **CRÉDITS (ROBUX)**, et le bouton « ÉNERGIE + » propose l'achat
+   en match quand la réserve est vide. Tant que `productId = 0`, rien n'est proposé à la vente.
+5. Chaque achat n'est livré qu'une fois, et seulement après la sauvegarde du profil.
+
+**À savoir** : l'énergie est le seul achat qui aide en match. Elle est donc limitée (3 par match, 20 s d'attente),
+interdite en classé, et 3 sont offertes à chaque nouveau joueur. Réglages : `Config.Energy`.
 
 ### Test du matchmaking réel (jeu publié, 2 comptes)
 1. Publier, activer *Enable Studio Access to API Services* (nécessaire aussi pour MemoryStore).
@@ -348,7 +407,10 @@ Pour les fautes il faut au moins 2 joueurs : **Test → Clients and Servers → 
 | Moins de chutes en se percutant | `Actions.Bump.MinClosingSpeed` ↑ |
 | Désactiver le ballon qui renverse | `Actions.BallKnock.MinSpeed = 999` |
 | Des têtes plus puissantes | `Kick.Header.SpeedFactor` ↑ |
-| Des sons | `Sounds.Kick / Goal / Whistle = "rbxassetid://..."` (sons libres de droits de la Creator Store) |
+| Des sons | `Sounds` : voir « Sons » plus haut |
+| Une caméra plus loin, plus haute, plus rapide | `Camera.Distance`, `Camera.Height`, `Camera.MouseSpeed` |
+| Un ballon plus ou moins facile à prendre | `Dribble.Radius`, `Dribble.CaptureSpeed` |
+| Des corps plus fins ou plus larges | `Body.BodyWidthScale`, `Body.BodyDepthScale` |
 | Plus ou moins d'XP | `Progression.XP` |
 | Changer le calcul de la note | `Progression.Rating` |
 | Repartir de zéro pour tous les joueurs | changer `Data.StoreName` (ex. `URF_PlayerData_v2`) — irréversible |

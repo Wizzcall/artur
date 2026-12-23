@@ -187,6 +187,21 @@ function MovementManager.consumeStamina(player, amount)
 	return true
 end
 
+function MovementManager.getStamina(player)
+	local state = states[player]
+	return state and state.stamina or 0
+end
+
+-- Remet l'endurance d'un seul joueur au maximum (boisson énergétique)
+function MovementManager.refill(player)
+	local state = states[player]
+	if state then
+		state.stamina = Config.Movement.MaxStamina
+		state.exhausted = false
+		player:SetAttribute("Stamina", state.stamina)
+	end
+end
+
 -- Remet l'endurance au maximum (début de match)
 function MovementManager.refillAll()
 	for player, state in states do

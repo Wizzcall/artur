@@ -77,6 +77,7 @@ def build_places():
     if not rojo or not lune:
         sys.exit("Rojo et Lune sont nécessaires : cargo install rojo --version 7.8.1 --locked ; cargo install lune --version 0.11.2 --locked")
     DIST.mkdir(exist_ok=True)
+    run("Noms Roblox utilisés (Lune)", [lune, "run", "tools/check_api.luau"])
     run("Version de Rojo", [rojo, "--version"])
     run("Fichier de jeu binaire (.rbxl)", [rojo, "build", "default.project.json", "--output", str(PLACE_BINARY)])
     run("Fichier de jeu texte (.rbxlx)", [rojo, "build", "default.project.json", "--output", str(PLACE_XML)])
@@ -127,6 +128,7 @@ def package():
         count += export_scripts(SRC / source, PACKAGE / "Scripts" / label)
     shutil.copy(ROOT / "INSTALLATION.md", PACKAGE / "INSTALLATION.md")
     shutil.copytree(ROOT / "publication", PACKAGE / "Publication")
+    shutil.copytree(ROOT / "audio", PACKAGE / "Sons")
 
     zip_path = DIST / "FootballUltimate.zip"
     if zip_path.exists():

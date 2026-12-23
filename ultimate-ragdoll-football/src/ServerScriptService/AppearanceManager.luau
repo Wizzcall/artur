@@ -42,10 +42,28 @@ local function getAppearance(player)
 	return ok and clean or CustomizationDefinitions.DefaultAppearance
 end
 
+-- Silhouette fine, la même pour tous (avatars R15) : true si les proportions viennent de changer
+local function shapeBody(character)
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	local changed = false
+	for name, value in Config.Body do
+		local scale = humanoid and humanoid:FindFirstChild(name)
+		if scale and scale:IsA("NumberValue") and math.abs(scale.Value - value) > 0.001 then
+			scale.Value = value
+			changed = true
+		end
+	end
+	return changed
+end
+
 function AppearanceManager.apply(player)
 	local character = player.Character
 	if not character or not character.Parent then
 		return
+	end
+	if shapeBody(character) then
+		-- Les détails du maillot se placent sur le corps à sa taille définitive
+		task.delay(0.2, AppearanceManager.apply, player)
 	end
 	local teamKey = deps.TeamManager.getTeamKey(player)
 	local teamColor = teamKey and Config.Teams[teamKey].Color or NEUTRAL_COLOR

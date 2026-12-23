@@ -20,7 +20,7 @@
 	Nations : motif = dessin original du pays (tools/make_kit_preview.py), layout = placement sur la
 	tenue domicile (full, fade, band, sides). La tenue extérieure le porte en entier et contrasté.
 	legend = 3e tenue, sombre et or, calculée plus bas depuis legendColor (à débloquer, cosmétique).
-	Motifs de base : Plain, Stripes, Hoops, Sash, Halves, Checks, Chevron, Pinstripes.
+	Motifs de base : Plain, Stripes, Band, Hoops, Sash, Halves, Checks, Chevron, Pinstripes.
 ]]
 
 local NationData = {}
@@ -713,6 +713,190 @@ for _, nation in NationData.Nations do
 	}
 end
 
+-- Équipes de grandes villes : le NOM DE LA VILLE et des couleurs proches de la réalité, rien d'autre
+-- (aucun écusson, sponsor, équipementier ni nom officiel de club). Même structure qu'une nation.
+NationData.Cities = {
+	{
+		id = "VPAR",
+		name = "Paris",
+		city = true,
+		flag = { base = { kind = "V", colors = { { 12, 31, 71 }, { 211, 23, 46 } } } },
+		home = {
+			shirt = { 12, 31, 71 },
+			trim = { 255, 255, 255 },
+			pattern = "Band",
+			accent = { 211, 23, 46 },
+			number = { 255, 255, 255 },
+			shorts = { 12, 31, 71 },
+			socks = { 12, 31, 71 },
+		},
+		away = {
+			shirt = { 244, 244, 242 },
+			trim = { 12, 31, 71 },
+			pattern = "Plain",
+			number = { 12, 31, 71 },
+			shorts = { 244, 244, 242 },
+			socks = { 244, 244, 242 },
+		},
+	},
+	{
+		id = "VMAR",
+		name = "Marseille",
+		city = true,
+		flag = { base = { kind = "V", colors = { { 247, 248, 248 }, { 47, 174, 224 } } } },
+		home = {
+			shirt = { 247, 248, 248 },
+			trim = { 47, 174, 224 },
+			pattern = "Plain",
+			number = { 47, 174, 224 },
+			shorts = { 247, 248, 248 },
+			socks = { 247, 248, 248 },
+		},
+		away = {
+			shirt = { 22, 36, 63 },
+			trim = { 47, 174, 224 },
+			pattern = "Plain",
+			number = { 47, 174, 224 },
+			shorts = { 22, 36, 63 },
+			socks = { 22, 36, 63 },
+		},
+	},
+	{
+		id = "VMAD",
+		name = "Madrid",
+		city = true,
+		flag = { base = { kind = "V", colors = { { 251, 251, 250 }, { 201, 162, 74 } } } },
+		home = {
+			shirt = { 251, 251, 250 },
+			trim = { 201, 162, 74 },
+			pattern = "Plain",
+			number = { 29, 36, 64 },
+			shorts = { 251, 251, 250 },
+			socks = { 251, 251, 250 },
+		},
+		away = {
+			shirt = { 28, 35, 64 },
+			trim = { 201, 162, 74 },
+			pattern = "Plain",
+			number = { 255, 255, 255 },
+			shorts = { 28, 35, 64 },
+			socks = { 28, 35, 64 },
+		},
+	},
+	{
+		id = "VBAR",
+		name = "Barcelone",
+		city = true,
+		flag = { base = { kind = "V", colors = { { 21, 64, 143 }, { 155, 23, 64 } } } },
+		home = {
+			shirt = { 21, 64, 143 },
+			trim = { 155, 23, 64 },
+			pattern = "Stripes",
+			accent = { 155, 23, 64 },
+			number = { 243, 193, 58 },
+			shorts = { 21, 48, 111 },
+			socks = { 21, 48, 111 },
+		},
+		away = {
+			shirt = { 240, 201, 60 },
+			trim = { 21, 48, 111 },
+			pattern = "Plain",
+			number = { 21, 48, 111 },
+			shorts = { 240, 201, 60 },
+			socks = { 240, 201, 60 },
+		},
+	},
+	{
+		id = "VMAN",
+		name = "Manchester",
+		city = true,
+		flag = { base = { kind = "V", colors = { { 121, 184, 227 }, { 255, 255, 255 } } } },
+		home = {
+			shirt = { 121, 184, 227 },
+			trim = { 255, 255, 255 },
+			pattern = "Plain",
+			number = { 20, 40, 74 },
+			shorts = { 255, 255, 255 },
+			socks = { 121, 184, 227 },
+		},
+		away = {
+			shirt = { 27, 28, 34 },
+			trim = { 216, 224, 74 },
+			pattern = "Plain",
+			number = { 216, 224, 74 },
+			shorts = { 27, 28, 34 },
+			socks = { 27, 28, 34 },
+		},
+	},
+	{
+		id = "VLIV",
+		name = "Liverpool",
+		city = true,
+		flag = { base = { kind = "V", colors = { { 196, 18, 42 }, { 242, 233, 221 } } } },
+		home = {
+			shirt = { 196, 18, 42 },
+			trim = { 242, 233, 221 },
+			pattern = "Plain",
+			number = { 255, 255, 255 },
+			shorts = { 196, 18, 42 },
+			socks = { 196, 18, 42 },
+		},
+		away = {
+			shirt = { 236, 238, 234 },
+			trim = { 28, 107, 88 },
+			pattern = "Plain",
+			number = { 28, 107, 88 },
+			shorts = { 28, 107, 88 },
+			socks = { 236, 238, 234 },
+		},
+	},
+	{
+		id = "VMIL",
+		name = "Milan",
+		city = true,
+		flag = { base = { kind = "V", colors = { { 192, 24, 40 }, { 23, 23, 26 } } } },
+		home = {
+			shirt = { 192, 24, 40 },
+			trim = { 23, 23, 26 },
+			pattern = "Stripes",
+			accent = { 23, 23, 26 },
+			number = { 255, 255, 255 },
+			shorts = { 255, 255, 255 },
+			socks = { 23, 23, 26 },
+		},
+		away = {
+			shirt = { 244, 243, 239 },
+			trim = { 192, 24, 40 },
+			pattern = "Plain",
+			number = { 23, 23, 26 },
+			shorts = { 244, 243, 239 },
+			socks = { 244, 243, 239 },
+		},
+	},
+	{
+		id = "VMUN",
+		name = "Munich",
+		city = true,
+		flag = { base = { kind = "V", colors = { { 211, 18, 44 }, { 255, 255, 255 } } } },
+		home = {
+			shirt = { 211, 18, 44 },
+			trim = { 255, 255, 255 },
+			pattern = "Plain",
+			number = { 255, 255, 255 },
+			shorts = { 211, 18, 44 },
+			socks = { 211, 18, 44 },
+		},
+		away = {
+			shirt = { 35, 37, 43 },
+			trim = { 233, 228, 216 },
+			pattern = "Plain",
+			number = { 233, 228, 216 },
+			shorts = { 35, 37, 43 },
+			socks = { 35, 37, 43 },
+		},
+	},
+}
+
 -- Collections : tenues-concepts illustrées de la tête aux pieds, vendues pour leur STYLE.
 -- art = illustration (tools/make_kit_preview.py) ; kit = couleurs de secours si l'image n'est pas importée.
 -- effect = effet signature (cosmétique, joué par StarterPlayerScripts/OutfitFX).
@@ -853,6 +1037,9 @@ NationData.ById = {}
 for _, nation in NationData.Nations do
 	NationData.ById[nation.id] = nation
 end
+for _, city in NationData.Cities do
+	NationData.ById[city.id] = city
+end
 NationData.ClubById = {}
 for _, club in NationData.Clubs do
 	NationData.ClubById[club.id] = club
@@ -886,7 +1073,8 @@ function NationData.pickVariants(homeId, awayId)
 end
 
 -- votes : liste d'identifiants. Renvoie la nation la plus demandée (≠ excluded) et son nombre de voix.
-local function winner(votes, excluded, rng)
+-- Sans aucun vote : tirage dans pool.
+local function winner(votes, excluded, rng, pool)
 	local counts, top, leaders = {}, 0, {}
 	for _, id in votes do
 		if NationData.ById[id] and id ~= excluded then
@@ -894,24 +1082,35 @@ local function winner(votes, excluded, rng)
 			top = math.max(top, counts[id])
 		end
 	end
-	for _, nation in NationData.Nations do -- ordre stable
-		if top > 0 and counts[nation.id] == top or top == 0 and nation.id ~= excluded then
-			table.insert(leaders, nation.id)
+	if top == 0 then
+		for _, team in pool do
+			if team.id ~= excluded then
+				table.insert(leaders, team.id)
+			end
 		end
+	else
+		for id, count in counts do
+			if count == top then
+				table.insert(leaders, id)
+			end
+		end
+		table.sort(leaders) -- ordre stable
 	end
 	return leaders[rng:NextInteger(1, #leaders)], top
 end
 
 -- Chaque camp représente la nation préférée de ses joueurs ; jamais deux fois la même nation.
 function NationData.pickMatchNations(homeVotes, awayVotes, rng)
-	local home, homeCount = winner(homeVotes, nil, rng)
-	local away, awayCount = winner(awayVotes, nil, rng)
-	if home == away then
-		if awayCount > homeCount then
-			home = winner(homeVotes, away, rng)
-		else
-			away = winner(awayVotes, home, rng)
-		end
+	local home, homeCount = winner(homeVotes, nil, rng, NationData.Cities)
+	local away, awayCount = winner(awayVotes, nil, rng, NationData.Cities)
+	-- Un camp sans préférence reçoit un adversaire du même type : ville contre ville, pays contre pays
+	local function family(id)
+		return NationData.ById[id].city and NationData.Cities or NationData.Nations
+	end
+	if awayCount > homeCount and (home == away or homeCount == 0) then
+		home = winner(homeVotes, away, rng, family(away))
+	elseif home == away or awayCount == 0 then
+		away = winner(awayVotes, home, rng, family(home))
 	end
 	return home, away
 end

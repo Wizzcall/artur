@@ -3,7 +3,7 @@
 	Les 5 fautes du jeu, les cartons et les reprises de jeu (serveur + client).
 	Les décisions sont des fonctions PURES (aucune dépendance Roblox) : testées automatiquement.
 
-	  1. Tackle      Tacle irrégulier      — par derrière (jaune) ou sans jouer le ballon
+	  1. Tackle      Tacle irrégulier      — glissé par derrière (jaune), debout dans le dos, ou sans jouer le ballon
 	  2. Charge      Charge irrégulière    — percuter à pleine course un adversaire loin du ballon
 	  3. Handball    Main                  — ballon touché du bras / de la main (sauf gardien dans sa surface)
 	  4. Offside     Hors-jeu              — recevoir le ballon en position de hors-jeu (modes à grandes équipes)
@@ -22,7 +22,7 @@ FoulDefinitions.Fouls = {
 	Tackle = {
 		name = "Tacle irrégulier",
 		short = "TACLE",
-		description = "Tacle par derrière, ou tacle qui touche l'adversaire sans jouer le ballon.",
+		description = "Tacle dans le dos, ou tacle qui touche l'adversaire sans jouer le ballon.",
 		penaltyInBox = true,
 	},
 	Charge = {

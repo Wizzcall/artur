@@ -39,7 +39,7 @@ local TEXTS = {
 		"Déplace-toi avec Z Q S D (ou W A S D) et oriente la caméra avec la souris.",
 		"Maintiens MAJ en courant pour sprinter. Surveille ta jauge d'endurance.",
 		string.format(
-			"MAINTIENS le clic gauche près du ballon, puis RELÂCHE. Tourne la caméra en chargeant : effet ! (%s = passe)",
+			"MAINTIENS le clic gauche, vise à la souris (haut = lob, bas = ras de terre, côté = effet), RELÂCHE. (%s = passe)",
 			key(Enum.KeyCode.E)
 		),
 		string.format(
@@ -56,7 +56,7 @@ local TEXTS = {
 	Gamepad = {
 		"Déplace-toi avec le stick gauche, oriente la caméra avec le stick droit.",
 		"Appuie sur L3 pour activer le sprint. Surveille ta jauge d'endurance.",
-		"MAINTIENS R2 près du ballon, puis relâche. Tourne la caméra en chargeant : effet ! (X = passe)",
+		"MAINTIENS R2, vise au stick droit (haut = lob, bas = ras de terre, côté = effet), puis relâche. (X = passe)",
 		"Près du ballon, appuie sur Y en te déplaçant : avant, côté, arrière ou immobile = 4 dribbles.",
 		"B : tacle debout, ou glissé si tu sprintes. R1 : ton geste spécial quand sa jauge est pleine.",
 		"Ouvre le MENU avec le bouton MENU en haut à gauche.",
@@ -64,7 +64,7 @@ local TEXTS = {
 	Touch = {
 		"Déplace-toi avec le joystick à gauche, glisse le doigt pour tourner la caméra.",
 		"Touche SPRINT pour courir plus vite. Surveille ta jauge d'endurance.",
-		"MAINTIENS TIR près du ballon, puis relâche. Tourne la caméra en chargeant : effet !",
+		"MAINTIENS TIR et glisse le doigt : haut = lob, bas = ras de terre, côté = effet. Puis relâche !",
 		"Près du ballon, touche DRIBBLE en te déplaçant : avant, côté, arrière ou immobile = 4 dribbles.",
 		"TACLE : debout, ou glissé si tu sprintes. SPÉCIAL : ton geste quand sa jauge est pleine.",
 		"Touche MENU en haut à gauche : choisis ta nation, ta tenue et tes dribbles.",

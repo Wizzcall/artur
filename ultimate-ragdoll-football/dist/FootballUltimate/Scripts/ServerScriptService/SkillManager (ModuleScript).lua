@@ -14,7 +14,7 @@ local SkillDefinitions = require(ReplicatedStorage.Modules.SkillDefinitions)
 
 local SkillManager = {}
 
-local deps -- { BallManager, MovementManager, RagdollManager, TeamManager, PlayerStats, PlayerAttributes, DataManager, Remotes }
+local deps -- { BallManager, MovementManager, RagdollManager, TeamManager, PlayerStats, PlayerAttributes, DataManager, RefereeManager, Remotes }
 local evadeUntil = {} -- [player] = os.clock()
 local cooldowns = {} -- [player] = { Dribble, StandTackle }
 local moveCounter = 0
@@ -102,6 +102,11 @@ end
 
 ---------------------------------------------------------------- Tacle debout
 
+local function policyActive()
+	local state = ReplicatedStorage:FindFirstChild("MatchState")
+	return state ~= nil and state:GetAttribute("FoulPolicy") ~= "Off"
+end
+
 function SkillManager.standTackle(player, root)
 	local cfg = SkillDefinitions.StandTackle
 	if
@@ -122,7 +127,7 @@ function SkillManager.standTackle(player, root)
 	end
 
 	local touch = deps.BallManager.getTouches()
-	local owner = touch and touch.player
+	local owner = deps.BallManager.getOwner() or touch and touch.player
 	local opponent = owner
 		and owner ~= player
 		and deps.TeamManager.getTeamKey(owner) ~= deps.TeamManager.getTeamKey(player)
@@ -131,6 +136,20 @@ function SkillManager.standTackle(player, root)
 		toast(player, "Dodged")
 		toast(owner, "Dodge")
 		return
+	end
+	-- Dans le dos du porteur : faute, sans récupération du ballon
+	local victimRoot = opponent and owner.Character and owner.Character:FindFirstChild("HumanoidRootPart")
+	if victimRoot and deps.BallManager.getOwner() == owner and policyActive() then
+		if unit(victimRoot.CFrame.LookVector, forward):Dot(forward) > cfg.BehindDot then
+			deps.RagdollManager.ragdoll(owner, forward * 14 + Vector3.new(0, 6, 0), nil, 0.9, "Tackle")
+			deps.RefereeManager.report({
+				type = "Tackle",
+				offender = player,
+				victim = owner,
+				position = victimRoot.Position,
+			})
+			return
+		end
 	end
 	deps.BallManager.applyTouch(player, forward * cfg.BallSpeed + Vector3.new(0, 1, 0), "Tackle")
 	deps.BallManager.blockDribble(player, 0) -- le tacleur peut repartir balle au pied aussitôt

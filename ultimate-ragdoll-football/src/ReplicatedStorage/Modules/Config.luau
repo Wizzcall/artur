@@ -50,7 +50,7 @@ Config.Ball = {
 	Diameter = 2.6,
 	Density = 0.35,
 	Friction = 0.4,
-	Elasticity = 0.55,
+	Elasticity = 0.68, -- rebonds bien visibles
 	GravityScale = 0.62, -- 1 = gravité Roblox normale. < 1 = ballon plus "flottant"
 	GroundDrag = 0.9, -- freinage au sol (par seconde)
 	AirDrag = 0.06, -- freinage dans l'air (par seconde)
@@ -65,14 +65,17 @@ Config.Kick = {
 	NoDribbleAfterKick = 0.35,
 	ChargeTime = 1.0, -- secondes pour atteindre 100 % de puissance
 	InputBuffer = 0.3, -- un tir relâché juste avant d'atteindre le ballon part quand même
-	MinPitch = -0.25,
-	MaxPitch = 0.7,
+	MinPitch = -0.8,
+	MaxPitch = 0.55,
 	Shot = {
 		MinSpeed = 45,
 		MaxSpeed = 125,
 		MinLift = 6,
 		MaxLift = 34,
-		PitchLift = 45, -- lever la caméra = tir plus haut
+		-- Hauteur choisie avec la caméra (SkillDefinitions.shotLevel, de -1 à 1)
+		GroundLift = 1.5, -- caméra vers le bas : ras de terre
+		LobLift = 42, -- caméra vers le haut : montée ajoutée...
+		LobSlow = 0.25, -- ... et vitesse retirée
 	},
 	Pass = {
 		Speed = 58,
@@ -80,7 +83,7 @@ Config.Kick = {
 		MaxSpeed = 95,
 		DistanceFactor = 0.85,
 		Lift = 5,
-		PitchLift = 25,
+		PitchLift = 60,
 		AssistAngle = 40, -- degrés : cône de recherche d'un coéquipier
 		AssistRange = 130,
 		LeadTime = 0.35, -- anticipation de la course du coéquipier
@@ -101,13 +104,14 @@ Config.Kick = {
 }
 
 Config.Dribble = {
-	Radius = 4.6,
-	MinPlayerSpeed = 4,
-	SpeedMultiplier = 1.18,
-	Lead = 3.2,
-	Steer = 2.2,
-	Blend = 0.55,
-	Interval = 0.1,
+	Radius = 4.6, -- distance de prise du ballon
+	CaptureSpeed = 36, -- au-dessus, le ballon n'est pas contrôlé (il faut le jouer ou l'arrêter)
+	PassCaptureSpeed = 100, -- sauf pour le destinataire d'une passe
+	Lead = 2.3, -- ballon verrouillé devant le pied...
+	LeadPerSpeed = 0.03, -- ... un peu plus loin en sprint
+	Stiffness = 14, -- fermeté du verrouillage
+	ReleaseDistance = 8,
+	Interval = 0.1, -- cadence d'enregistrement des touches
 }
 
 Config.Movement = {
@@ -119,6 +123,34 @@ Config.Movement = {
 	StaminaRegen = 14, -- par seconde
 	RegenDelay = 0.8,
 	MinStaminaToSprint = 15,
+}
+
+-- Caméra du match (StarterPlayerScripts/MatchCamera) : 100 % client, aucun effet sur les règles
+Config.Camera = {
+	Distance = 14,
+	MinDistance = 9,
+	MaxDistance = 24,
+	Height = 4, -- au-dessus du bassin
+	PitchDrop = 6, -- la caméra descend quand on regarde vers le haut
+	Shoulder = 2.1,
+	TiltThird = -0.1,
+	TiltFirst = -0.17,
+	MinPitch = -0.75,
+	MaxPitch = 0.5,
+	MouseSpeed = 0.0032,
+	TouchSpeed = 0.006,
+	StickSpeed = 2.8,
+	HandTime = 0.7, -- caméra ballon : un mouvement du joueur reprend la main pendant ce temps
+}
+
+-- Silhouette fine et réaliste, identique pour tous (avatars R15) : personne n'est avantagé
+Config.Body = {
+	BodyTypeScale = 1,
+	BodyProportionScale = 0.4,
+	BodyWidthScale = 0.82,
+	BodyDepthScale = 0.82,
+	BodyHeightScale = 1,
+	HeadScale = 0.95,
 }
 
 Config.Match = {
@@ -266,6 +298,12 @@ Config.Shop = {
 		{ productId = 0, credits = 1200, name = "Sac de crédits" },
 		{ productId = 0, credits = 3000, name = "Coffre de crédits" },
 	},
+	-- Énergie : chaque boisson remplit la jauge d'endurance une fois (EnergyManager). robux = prix conseillé.
+	EnergyPacks = {
+		{ productId = 0, energy = 1, robux = 15, name = "1 énergie" },
+		{ productId = 0, energy = 5, robux = 59, name = "5 énergies" },
+		{ productId = 0, energy = 15, robux = 149, name = "15 énergies" },
+	},
 	-- Objets achetables directement en Robux (Developer Products). robux = prix conseillé à la création.
 	-- Clé : "Catégorie/objet". Chaque objet reste aussi achetable en crédits.
 	ItemProducts = {
@@ -302,6 +340,15 @@ Config.Shop = {
 		["Dribbles/Toupie"] = { productId = 0, robux = 79 },
 		["Dribbles/ArcEnCiel"] = { productId = 0, robux = 99 },
 	},
+}
+
+-- Boissons énergétiques. Interdites en classé : là, seul le niveau compte.
+Config.Energy = {
+	Free = 3, -- offertes à chaque nouveau joueur
+	MaxStock = 99,
+	MaxPerMatch = 3,
+	Cooldown = 20, -- secondes entre deux boissons
+	UsefulBelow = 70, -- refusée si l'endurance est déjà au-dessus (rien n'est gaspillé)
 }
 
 -- Fautes et arbitrage (FoulDefinitions pour la liste des 5 fautes)
@@ -341,8 +388,16 @@ Config.Tutorial = {
 -- de la Creator Store. Laisser vide = pas de son (aucune erreur).
 Config.Sounds = {
 	Kick = "",
+	Bounce = "", -- rebond du ballon (joué chez chaque joueur, volume selon la force)
 	Goal = "",
-	Whistle = "",
+	Whistle = "", -- sifflet par défaut, remplacé par les quatre suivants s'ils sont renseignés
+	WhistleShort = "", -- coup d'envoi, reprise
+	WhistleFoul = "", -- faute
+	WhistleGoal = "", -- but
+	WhistleEnd = "", -- fin du match, trois coups
+	Energy = "", -- boisson énergétique
+	CrowdChant = "", -- chant de supporters, joué de temps en temps
+	CrowdBoo = "", -- sifflets du public sur une faute
 	MenuMusic = "", -- musique du menu principal (libre de droits), en boucle
 	CrowdAmbience = "", -- rumeur de la foule (boucle), volume selon l'intensité du match
 	CrowdCheer = "", -- clameur sur un but

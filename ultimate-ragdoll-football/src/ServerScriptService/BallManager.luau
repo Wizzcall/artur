@@ -6,7 +6,7 @@
 	Le serveur gère :
 	  - la création du ballon (Workspace.Football.Ball)
 	  - la gravité réduite du ballon (VectorForce) et le freinage sol / air
-	  - le dribble assisté (conduite de balle quand on court dessus)
+	  - le ballon verrouillé au pied du porteur (perdu sur une frappe, un tacle ou une chute)
 	  - les tirs et passes demandés par les clients, après validation
 	  - le suivi des touches (dernier / avant-dernier toucheur → buteur, passeur)
 ]]
@@ -33,7 +33,10 @@ local lastTouch = nil -- { player, teamKey, time, kind }
 local previousTouch = nil
 local kickCooldownUntil = {} -- [player] = os.clock()
 local noDribbleUntil = {} -- [player] = os.clock()
-local nextDribbleAt = {} -- [player] = os.clock()
+local nextTouchAt = 0 -- cadence d'enregistrement des touches du porteur
+local owner = nil -- joueur qui a le ballon au pied (verrouillé)
+local passTarget = nil -- destinataire de la dernière passe : il peut contrôler un ballon rapide
+local kickCount = 0
 
 local kickedCallbacks = {}
 local trailProvider = nil -- function(player) -> ColorSequence (cosmétique équipé)
@@ -44,14 +47,22 @@ local function flat(v)
 	return Vector3.new(v.X, 0, v.Z)
 end
 
+-- Porteur du ballon. Pendant ce temps, le ballon traverse les joueurs (mais ni le sol, ni les murs, ni les poteaux).
+local function setOwner(player)
+	if owner == player or not ball then
+		return
+	end
+	owner = player
+	pcall(function()
+		ball.CollisionGroup = player and "URF_BallHeld" or "URF_Ball"
+	end)
+	ball:SetAttribute("OwnerId", player and player.UserId or nil) -- lu par BallFX, le HUD et la caméra
+end
+
 -- Tourne une direction horizontale d'un angle aléatoire (imprécision)
 local function deviate(direction, maxDegrees)
 	local angle = math.rad((math.random() * 2 - 1) * maxDegrees)
 	return CFrame.Angles(0, angle, 0):VectorToWorldSpace(direction)
-end
-
-local function lerp(a, b, t)
-	return a + (b - a) * t
 end
 
 local function setServerOwnership()
@@ -165,7 +176,7 @@ local function createBall()
 		local character = hit:FindFirstAncestorOfClass("Model")
 		local player = character and Players:GetPlayerFromCharacter(character)
 		-- Arbitre et spectateurs (sans équipe) n'interagissent pas avec le ballon
-		if not player or not TeamManager.getTeamKey(player) or heldBy then
+		if not player or not TeamManager.getTeamKey(player) or heldBy or owner then
 			return
 		end
 		if kicksEnabled then
@@ -195,7 +206,7 @@ end
 local function findPassTarget(passer, teamKey, origin, direction)
 	local cfg = Config.Kick.Pass
 	local cosLimit = math.cos(math.rad(cfg.AssistAngle))
-	local best, bestScore = nil, -math.huge
+	local best, bestScore, bestPlayer = nil, -math.huge, nil
 	for _, mate in TeamManager.getPlayers(teamKey) do
 		if mate ~= passer then
 			local _, _, root = Security.getAliveCharacter(mate)
@@ -208,14 +219,14 @@ local function findPassTarget(passer, teamKey, origin, direction)
 						-- privilégie l'alignement, puis la proximité
 						local score = alignment * 2 - distance / cfg.AssistRange
 						if score > bestScore then
-							best, bestScore = root, score
+							best, bestScore, bestPlayer = root, score, mate
 						end
 					end
 				end
 			end
 		end
 	end
-	return best
+	return best, bestPlayer
 end
 
 local function onKickRequest(player, kind, power, aim, spin)
@@ -278,25 +289,27 @@ local function onKickRequest(player, kind, power, aim, spin)
 	end
 	direction = direction.Unit
 	local pitch = math.clamp(aim.Y, Config.Kick.MinPitch, Config.Kick.MaxPitch)
+	local level = SkillDefinitions.shotLevel(aim.Y)
+	passTarget = nil
 
 	local velocity
 	local curveAcceleration = nil
 	if kind == "Shot" then
 		local cfg = Config.Kick.Shot
 		-- Puissance : vitesse max ; Précision : déviation (plus forte quand on frappe fort)
-		local speed = lerp(cfg.MinSpeed, cfg.MaxSpeed, power) * PlayerAttributes.scale(player, "Power", 0.92, 1.08)
-		local lift = lerp(cfg.MinLift, cfg.MaxLift, power) + math.max(pitch, 0) * cfg.PitchLift
+		local speedScale = PlayerAttributes.scale(player, "Power", 0.92, 1.08)
 		local spread = PlayerAttributes.scale(player, "Accuracy", 5.5, 0.6) * (0.35 + 0.65 * power)
 		direction = deviate(direction, spread)
-		lift += (math.random() * 2 - 1) * PlayerAttributes.scale(player, "Accuracy", 5, 0.5) * power
-		-- Effet : le ballon part à côté puis revient vers la visée
-		direction, curveAcceleration = SkillDefinitions.computeCurve(direction, speed, spin or 0)
-		velocity = direction * speed + Vector3.new(0, lift, 0)
+		local extraLift = (math.random() * 2 - 1) * PlayerAttributes.scale(player, "Accuracy", 5, 0.5) * power
+		-- Hauteur (caméra) et effet : même calcul que l'aperçu de trajectoire du tireur
+		velocity, curveAcceleration =
+			SkillDefinitions.computeShot(cfg, direction, power, level, spin or 0, speedScale, extraLift)
 	else
 		local cfg = Config.Kick.Pass
 		local speed = cfg.Speed
-		local target = findPassTarget(player, teamKey, ball.Position, direction)
+		local target, mate = findPassTarget(player, teamKey, ball.Position, direction)
 		if target then
+			passTarget = mate
 			local predicted = target.Position + flat(target.AssemblyLinearVelocity) * cfg.LeadTime
 			local toTarget = flat(predicted - ball.Position)
 			if toTarget.Magnitude > 1 then
@@ -327,6 +340,7 @@ local function onKickRequest(player, kind, power, aim, spin)
 	kickCooldownUntil[player] = now + Config.Kick.Cooldown
 	noDribbleUntil[player] = now + Config.Kick.NoDribbleAfterKick
 
+	setOwner(nil)
 	setServerOwnership()
 	ball.AssemblyLinearVelocity = velocity
 	ball.AssemblyAngularVelocity = direction:Cross(Vector3.yAxis) * (-velocity.Magnitude * 0.15)
@@ -341,6 +355,9 @@ local function onKickRequest(player, kind, power, aim, spin)
 		ball:SetAttribute("TrailColors", trailProvider(player))
 	end
 	playSound(Config.Sounds.Kick, ball)
+	-- Effets et animation de frappe chez tous les joueurs (MatchFX, BodyMotion)
+	kickCount += 1
+	ball:SetAttribute("Kick", string.format("%d;%d;%s;%.2f", kickCount, player.UserId, touchKind, power))
 	if touchKind == "Header" or touchKind == "Volley" then
 		Remotes.MatchNotify:FireClient(player, "Action", { kind = touchKind })
 	end
@@ -350,49 +367,73 @@ local function onKickRequest(player, kind, power, aim, spin)
 	end
 end
 
--- Conduite de balle : quand un joueur court sur le ballon, il le pousse devant lui
-local function updateDribble(now, ballPos, ballVel)
-	local cfg = Config.Dribble
-	local ballFlatSpeed = flat(ballVel).Magnitude
-	if ballPos.Y - groundY > Config.Ball.Diameter / 2 + 1.5 then
-		return ballVel -- ballon en l'air : pas de dribble
-	end
+---------------------------------------------------------------- Ballon verrouillé au pied
 
+-- Joueur en état de garder ou de prendre le ballon : renvoie son HumanoidRootPart
+local function controller(player, now)
+	if (noDribbleUntil[player] or 0) > now then
+		return nil
+	end
+	local _, _, root = Security.getAliveCharacter(player)
+	if not root or not TeamManager.getTeamKey(player) or RagdollManager.isRagdolled(player) then
+		return nil
+	end
+	return root
+end
+
+-- Le ballon libre est pris par le joueur le plus proche, s'il ne file pas trop vite
+local function tryCapture(now, ballPos, ballVel)
+	local cfg = Config.Dribble
+	if ballPos.Y - groundY > Config.Ball.Diameter / 2 + 1.5 then
+		return -- ballon en l'air : tête, volée ou contrôle après le rebond
+	end
+	local speed = flat(ballVel).Magnitude
+	local best, bestDistance = nil, math.huge
 	for _, player in Players:GetPlayers() do
-		if (noDribbleUntil[player] or 0) <= now and (nextDribbleAt[player] or 0) <= now then
-			local _, _, root = Security.getAliveCharacter(player)
-			if root and TeamManager.getTeamKey(player) and not RagdollManager.isRagdolled(player) then
-				local offset = ballPos - root.Position
-				local flatOffset = flat(offset)
-				local playerVel = flat(root.AssemblyLinearVelocity)
-				local speed = playerVel.Magnitude
-				-- Contrôle : ballon plus "collant" et capté de plus loin
-				local radius = cfg.Radius * PlayerAttributes.scale(player, "Control", 0.92, 1.08)
-				local blend = PlayerAttributes.scale(player, "Control", cfg.Blend - 0.13, cfg.Blend + 0.11)
-				if
-					flatOffset.Magnitude <= radius
-					and offset.Y > -5
-					and offset.Y < 1
-					and speed >= cfg.MinPlayerSpeed
-					and ballFlatSpeed <= math.max(speed * 1.6, 20)
-				then
-					local moveDir = playerVel.Unit
-					-- Le ballon doit être devant ou à côté, pas derrière le joueur
-					if flatOffset.Magnitude < 0.5 or flatOffset.Unit:Dot(moveDir) > -0.2 then
-						local targetPoint = flat(root.Position) + moveDir * cfg.Lead
-						local steer = (targetPoint - flat(ballPos)) * cfg.Steer
-						local desired = moveDir * speed * cfg.SpeedMultiplier + steer
-						local newFlat = flat(ballVel):Lerp(desired, blend)
-						ballVel = Vector3.new(newFlat.X, ballVel.Y, newFlat.Z)
-						nextDribbleAt[player] = now + cfg.Interval
-						registerTouch(player, "Dribble")
-						break -- un seul joueur contrôle le ballon par frame
-					end
-				end
+		local root = controller(player, now)
+		if root then
+			local offset = ballPos - root.Position
+			local distance = flat(offset).Magnitude
+			-- Contrôle : ballon capté de plus loin
+			local radius = cfg.Radius * PlayerAttributes.scale(player, "Control", 0.92, 1.08)
+			local limit = passTarget == player and cfg.PassCaptureSpeed or cfg.CaptureSpeed
+			if distance <= radius and offset.Y > -6 and offset.Y < 1 and speed <= limit and distance < bestDistance then
+				best, bestDistance = player, distance
 			end
 		end
 	end
-	return ballVel
+	if best then
+		passTarget = nil
+		setOwner(best)
+		registerTouch(best, "Dribble")
+		nextTouchAt = now + cfg.Interval
+	end
+end
+
+--[[
+	Porteur du ballon : le serveur ramène le ballon devant son pied à chaque image. Il ne le perd que s'il frappe,
+	s'il est taclé, renversé, ou si le ballon s'éloigne trop. Renvoie true si le ballon est tenu.
+	(BallFX dessine le ballon exactement au pied chez chaque joueur : aucun retard visible dû au réseau.)
+]]
+local function updateOwner(now, ballPos, ballVel)
+	local cfg = Config.Dribble
+	local root = controller(owner, now)
+	if not root or flat(ballPos - root.Position).Magnitude > cfg.ReleaseDistance then
+		setOwner(nil)
+		return false
+	end
+	local forward = flat(root.CFrame.LookVector)
+	forward = forward.Magnitude > 0.05 and forward.Unit or Vector3.xAxis
+	local playerVelocity = flat(root.AssemblyLinearVelocity)
+	local target = flat(root.Position) + forward * (cfg.Lead + playerVelocity.Magnitude * cfg.LeadPerSpeed)
+	local horizontal = playerVelocity + (target - flat(ballPos)) * cfg.Stiffness
+	ball.AssemblyLinearVelocity = Vector3.new(horizontal.X, math.min(ballVel.Y, 0), horizontal.Z)
+	ball.AssemblyAngularVelocity = Vector3.yAxis:Cross(horizontal) / (Config.Ball.Diameter / 2)
+	if now >= nextTouchAt then
+		nextTouchAt = now + cfg.Interval
+		registerTouch(owner, "Dribble")
+	end
+	return true
 end
 
 function BallManager.init(fieldInfo, remotes, security, teamManager, ragdollManager, playerAttributes)
@@ -411,7 +452,12 @@ function BallManager.init(fieldInfo, remotes, security, teamManager, ragdollMana
 	Players.PlayerRemoving:Connect(function(player)
 		kickCooldownUntil[player] = nil
 		noDribbleUntil[player] = nil
-		nextDribbleAt[player] = nil
+		if owner == player then
+			setOwner(nil)
+		end
+		if passTarget == player then
+			passTarget = nil
+		end
 		if lastTouch and lastTouch.player == player then
 			lastTouch.player = nil
 		end
@@ -441,7 +487,13 @@ function BallManager.step(dt)
 	end
 
 	if kicksEnabled and dribbleEnabled then
-		vel = updateDribble(now, pos, vel)
+		if owner and updateOwner(now, pos, vel) then
+			return
+		elseif not owner then
+			tryCapture(now, pos, vel)
+		end
+	elseif owner then
+		setOwner(nil)
 	end
 
 	if curve then
@@ -473,6 +525,8 @@ function BallManager.reset(position)
 	if not ball then
 		return
 	end
+	setOwner(nil)
+	passTarget = nil
 	ball.Anchored = true
 	ball.AssemblyLinearVelocity = Vector3.zero
 	ball.AssemblyAngularVelocity = Vector3.zero
@@ -488,6 +542,7 @@ function BallManager.hold(player)
 	if not ball then
 		return
 	end
+	setOwner(nil)
 	heldBy = player
 	ball.Anchored = true
 	ball.AssemblyLinearVelocity = Vector3.zero
@@ -534,6 +589,7 @@ function BallManager.setFrozen(frozen)
 	if not ball then
 		return
 	end
+	setOwner(nil)
 	ball.Anchored = frozen
 	if not frozen then
 		setServerOwnership()
@@ -549,6 +605,8 @@ function BallManager.applyTouch(player, velocity, kind)
 	if not ball or ball.Anchored or not kicksEnabled then
 		return false
 	end
+	setOwner(nil)
+	passTarget = nil
 	setServerOwnership()
 	curve = nil
 	ball.AssemblyLinearVelocity = velocity
@@ -606,6 +664,7 @@ function BallManager.placeInFrontOf(root)
 	forward = forward.Magnitude > 0.05 and forward.Unit or Vector3.xAxis
 	local position = root.Position + forward * 4
 	position = Vector3.new(position.X, groundY + Config.Ball.Diameter / 2 + 0.3, position.Z)
+	setOwner(nil)
 	ball.Anchored = false
 	ball.CFrame = CFrame.new(position)
 	ball.AssemblyLinearVelocity = Vector3.zero
@@ -619,6 +678,11 @@ end
 
 function BallManager.getBall()
 	return ball
+end
+
+-- Joueur qui a le ballon verrouillé au pied (nil si personne)
+function BallManager.getOwner()
+	return owner
 end
 
 function BallManager.getTouches()

@@ -12,7 +12,8 @@
 	  Tacle    | F                       | B / Rond    | TACLE    debout ; glissé en sprintant
 	  Dribble  | Q (A en AZERTY)         | Y / Triangle| DRIBBLE  + direction = 4 gestes
 	  Spécial  | R                       | R1          | SPÉCIAL  selon les attributs
-	  Action   | C                       | L1          | ACTION   plonger / fêter / ballon à moi
+	  Action   | X                       | L1          | ACTION   plonger / fêter / ballon à moi
+	  Hors jeu : V / croix haut = 1re ou 3e personne · C / croix bas = caméra sur le ballon ou libre · G = énergie
 	Le poste de gardien se choisit avec le bouton du HUD.
 
 	Le client n'envoie que des intentions (type, puissance 0-1, direction caméra).
@@ -27,6 +28,7 @@ local RunService = game:GetService("RunService")
 local Modules = ReplicatedStorage:WaitForChild("Modules")
 local Config = require(Modules:WaitForChild("Config"))
 local Remotes = require(Modules:WaitForChild("Remotes"))
+local MatchCamera = require(Modules:WaitForChild("MatchCamera"))
 local SkillDefinitions = require(Modules:WaitForChild("SkillDefinitions"))
 
 local player = Players.LocalPlayer
@@ -60,6 +62,9 @@ local function ballInRange()
 	if not ball or not root then
 		return false
 	end
+	if ball:GetAttribute("OwnerId") == player.UserId then
+		return true -- ballon verrouillé à mon pied
+	end
 	local offset = ball.Position - root.Position
 	local flatDistance = Vector3.new(offset.X, 0, offset.Z).Magnitude
 	return flatDistance <= Config.Kick.Range - 0.4
@@ -68,8 +73,8 @@ local function ballInRange()
 end
 
 local function sendKick(kind, power, spin)
-	local camera = workspace.CurrentCamera
-	Remotes.KickBall:FireServer(kind, power, camera.CFrame.LookVector, spin or 0)
+	-- La visée porte la direction ET la hauteur voulue (vers le bas = ras de terre, vers le haut = lob)
+	Remotes.KickBall:FireServer(kind, power, MatchCamera.aim(), spin or 0)
 	lastKickTime = os.clock()
 	pendingKick = nil
 end
@@ -98,8 +103,9 @@ local function currentSpin()
 	return math.clamp(swing / SkillDefinitions.Curve.SwingDegrees, -1, 1)
 end
 
-local function onShoot(_, inputState)
+local function onShoot(_, inputState, inputObject)
 	if inputState == Enum.UserInputState.Begin then
+		MatchCamera.followTouch(inputObject) -- mobile : glisser le doigt depuis TIR règle hauteur et effet
 		charging = true
 		chargeStart = os.clock()
 		swing, lastYaw = 0, nil
@@ -251,9 +257,34 @@ ContextActionService:BindAction(
 	Enum.KeyCode.R,
 	Enum.KeyCode.ButtonR1
 )
-ContextActionService:BindAction("URF_Action", onPress(contextAction), true, Enum.KeyCode.C, Enum.KeyCode.ButtonL1)
+ContextActionService:BindAction("URF_Action", onPress(contextAction), true, Enum.KeyCode.X, Enum.KeyCode.ButtonL1)
+
+local function toggleSetting(attribute)
+	return onPress(function()
+		player:SetAttribute(attribute, player:GetAttribute(attribute) ~= true)
+	end)
+end
+ContextActionService:BindAction(
+	"URF_View",
+	toggleSetting("Setting_FirstPerson"),
+	true,
+	Enum.KeyCode.V,
+	Enum.KeyCode.DPadUp
+)
+ContextActionService:BindAction(
+	"URF_BallCamera",
+	toggleSetting("Setting_BallCamera"),
+	true,
+	Enum.KeyCode.C,
+	Enum.KeyCode.DPadDown
+)
+MatchCamera.start()
 
 -- Boutons tactiles (visibles uniquement sur mobile)
+ContextActionService:SetTitle("URF_View", "VUE")
+ContextActionService:SetTitle("URF_BallCamera", "CAMÉRA")
+ContextActionService:SetPosition("URF_View", UDim2.new(1, -175, 1, -310))
+ContextActionService:SetPosition("URF_BallCamera", UDim2.new(1, -255, 1, -310))
 ContextActionService:SetTitle("URF_Shoot", "TIR")
 ContextActionService:SetTitle("URF_Pass", "PASSE")
 ContextActionService:SetTitle("URF_Sprint", "SPRINT")
@@ -272,7 +303,7 @@ ContextActionService:SetPosition("URF_Action", UDim2.new(1, -335, 1, -150))
 RunService.RenderStepped:Connect(function(dt)
 	if charging then
 		-- Seul un coup de caméra récent compte : viser lentement ne donne pas d'effet
-		local look = workspace.CurrentCamera.CFrame.LookVector
+		local look = MatchCamera.aim()
 		local yaw = math.deg(math.atan2(look.X, -look.Z))
 		if lastYaw then
 			local delta = (yaw - lastYaw + 180) % 360 - 180

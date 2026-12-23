@@ -119,10 +119,26 @@ function UIKit.makeRoot(screenGui)
 	local function update()
 		local viewport = workspace.CurrentCamera.ViewportSize
 		scale.Scale = math.clamp(math.min(viewport.X / 1280, viewport.Y / 720), 0.6, 1.4)
+		-- UIScale agrandit aussi ce cadre : taille inverse pour qu'il couvre exactement l'écran
+		root.Size = UDim2.fromScale(1 / scale.Scale, 1 / scale.Scale)
 	end
 	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(update)
 	update()
 	return root
+end
+
+-- Fenêtres qui ont besoin de la souris : la caméra du match la libère tant que l'une d'elles est ouverte
+local windows = {}
+function UIKit.trackWindow(window)
+	table.insert(windows, window)
+end
+function UIKit.isWindowOpen()
+	for _, window in windows do
+		if window.Visible and window.Parent then
+			return true
+		end
+	end
+	return false
 end
 
 -- Panneau centré avec titre et bouton fermer. Renvoie panel, content, closeButton
@@ -159,6 +175,7 @@ function UIKit.makePanel(root, title, size)
 		BackgroundTransparency = 1,
 		Parent = panel,
 	})
+	UIKit.trackWindow(panel)
 	return panel, content, close
 end
 

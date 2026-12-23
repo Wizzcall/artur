@@ -113,6 +113,9 @@ local function drawPattern(gui, pattern, accent, teamColor)
 				BackgroundColor3 = accent,
 			})
 		end
+	elseif pattern == "Band" then -- bande verticale centrale, bordée de blanc
+		frame(gui, { Position = UDim2.fromScale(0.3, 0), Size = UDim2.fromScale(0.4, 1), BackgroundColor3 = WHITE })
+		frame(gui, { Position = UDim2.fromScale(0.34, 0), Size = UDim2.fromScale(0.32, 1), BackgroundColor3 = accent })
 	elseif pattern == "Pinstripes" then
 		for i = 0, 6 do
 			frame(gui, {
@@ -216,6 +219,38 @@ local function ring(folder, base, height, scale, offsetY, color)
 	local diameter = math.max(base.Size.X, base.Size.Z) * scale
 	local cf = base.CFrame * CFrame.new(0, offsetY, 0) * CFrame.Angles(0, 0, math.pi / 2)
 	weldAccessory(folder, base, Vector3.new(height, diameter, diameter), cf, color, Enum.PartType.Cylinder)
+end
+
+-- Finitions en relief : col, ourlets, genoux nus, revers des chaussettes, semelles et bande des chaussures
+local function buildDetails(character, folder, trim, shoeAccent)
+	local head = part(character, "Head")
+	local skin = head and head.Color or Color3.fromRGB(204, 142, 105) -- la tête n'est jamais repeinte
+	local function band(base, y, height, scale, color)
+		if base then
+			local size = Vector3.new(base.Size.X * scale, height, base.Size.Z * scale)
+			weldAccessory(folder, base, size, base.CFrame * CFrame.new(0, base.Size.Y * y, 0), color)
+		end
+	end
+	local torso = part(character, "UpperTorso")
+	if torso then
+		local size = Vector3.new(torso.Size.X * 0.44, 0.14, torso.Size.Z * 0.92)
+		weldAccessory(folder, torso, size, torso.CFrame * CFrame.new(0, torso.Size.Y * 0.5, 0), trim)
+	end
+	for _, side in { "Left", "Right" } do
+		band(part(character, side .. "UpperArm"), -0.45, 0.12, 1.08, trim)
+		band(part(character, side .. "UpperLeg"), -0.46, 0.1, 1.08, trim)
+		local shin = part(character, side .. "LowerLeg")
+		if shin then
+			band(shin, 0.36, shin.Size.Y * 0.28, 1.03, skin)
+			band(shin, 0.18, 0.12, 1.08, trim)
+		end
+		local foot = part(character, side .. "Foot")
+		if foot then
+			band(foot, -0.5, 0.1, 1.06, DARK)
+			local stripe = Vector3.new(foot.Size.X * 1.05, foot.Size.Y * 0.5, foot.Size.Z * 0.16)
+			weldAccessory(folder, foot, stripe, foot.CFrame, shoeAccent)
+		end
+	end
 end
 
 local function buildAccessories(character, folder, accessories, accent)
@@ -406,6 +441,8 @@ function AppearanceBuilder.apply(character, appearance, teamColor, playerName, o
 		local numberColor = (pattern == "Plain" or pattern == "Collar") and accent or contrastOn(teamColor)
 		if stops then
 			numberColor = WHITE
+		elseif kit and kit.number then
+			numberColor = NationData.toColor3(kit.number)
 		end
 		local front = surfaceGui(torso, Enum.NormalId.Front, "Front")
 		front.ZOffset = 1 -- au-dessus du dégradé
@@ -460,6 +497,7 @@ function AppearanceBuilder.apply(character, appearance, teamColor, playerName, o
 		end
 	end
 
+	buildDetails(character, folder, kit and NationData.toColor3(kit.trim) or accent, contrastOn(shoes.color))
 	buildAccessories(character, folder, appearance.Accessories or {}, accent)
 	tintHair(character, appearance.HairTint)
 	buildHair(character, folder, appearance)

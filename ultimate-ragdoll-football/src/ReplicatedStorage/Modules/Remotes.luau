@@ -27,6 +27,7 @@ local NAMES = {
 	"LeaveGame", -- client → serveur : () retourner au menu (spectateur)
 	"SaveAppearance", -- client → serveur : (appearance: table)
 	"BuyItem", -- client → serveur : (category: string, itemId: string)
+	"UseEnergy", -- client → serveur : () boire une énergie
 	"SaveSettings", -- client → serveur : (settings: table)
 	"DebugEnvironment", -- client → serveur : ("Stadium" | "Weather") — accepté UNIQUEMENT dans Studio
 	"CompleteTutorial", -- client → serveur : (skipped: boolean)

@@ -77,6 +77,13 @@ local function playSound(soundId)
 	end)
 end
 
+-- Sifflets de l'arbitre : Short (coup d'envoi), Foul, Goal, End (trois coups)
+local function whistle(kind)
+	local specific = Config.Sounds["Whistle" .. kind]
+	playSound(specific ~= nil and specific ~= "" and specific or Config.Sounds.Whistle)
+	setAttr("Whistle", (stateFolder:GetAttribute("Whistle") or 0) + 1) -- geste de l'arbitre
+end
+
 local function currentMode()
 	return deps.ModeManager.get()
 end
@@ -315,7 +322,7 @@ local function doKickoff(kickingTeam)
 	end
 
 	setAttr("Message", "GO !")
-	playSound(Config.Sounds.Whistle)
+	whistle("Short")
 	deps.MovementManager.setFrozen(false)
 	deps.BallManager.setFrozen(false)
 	deps.BallManager.setKicksEnabled(true)
@@ -406,6 +413,7 @@ local function handleGoal(zone)
 	end
 
 	zone.Confetti:Emit(160)
+	whistle("Goal")
 	playSound(Config.Sounds.Goal)
 	notify("Goal", {
 		team = scoringTeam,
@@ -436,7 +444,7 @@ local function fullTime(mode, winner, extra)
 	setAttr("State", "FullTime")
 	setAttr("Message", "")
 	deps.BallManager.setKicksEnabled(false)
-	playSound(Config.Sounds.Whistle)
+	whistle("End")
 
 	notify("FullTime", {
 		winner = winner,
@@ -616,7 +624,7 @@ local function handleFoul(decision)
 	setAttr("State", "Foul")
 	deps.BallManager.setKicksEnabled(false)
 	deps.GoalkeeperManager.clearHold()
-	playSound(Config.Sounds.Whistle)
+	whistle("Foul")
 	task.wait(2.2) -- le temps de lire la décision (bannière)
 	if switchRequested() then
 		return "Switch"

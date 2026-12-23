@@ -5,7 +5,7 @@
 	  - équipe du joueur + phase de jeu
 	  - messages centraux (compte à rebours, attente)
 	  - bannière BUT ! / FIN DU MATCH
-	  - jauges d'endurance et de puissance de tir (bas)
+	  - jauge d'endurance (bas). Touches, tir et énergie : ControlsUI
 	Tout est en lecture seule : les valeurs viennent de ReplicatedStorage.MatchState
 	(attributs écrits par le serveur) et des attributs du joueur.
 ]]
@@ -70,6 +70,8 @@ local uiScale = create("UIScale", { Parent = root })
 local function updateScale()
 	local viewport = workspace.CurrentCamera.ViewportSize
 	uiScale.Scale = math.clamp(math.min(viewport.X / 1280, viewport.Y / 720), 0.62, 1.4)
+	-- UIScale agrandit aussi ce cadre : taille inverse pour qu'il couvre exactement l'écran
+	root.Size = UDim2.fromScale(1 / uiScale.Scale, 1 / uiScale.Scale)
 end
 workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(updateScale)
 updateScale()
@@ -266,17 +268,6 @@ end
 local _, staminaFill = gauge("Stamina", -28, 10, "ENDURANCE")
 staminaFill.BackgroundColor3 = Color3.fromRGB(80, 220, 140)
 
-local powerFrame, powerFill = gauge("Power", -64, 16, "PUISSANCE")
-powerFrame.Visible = false
-create("UIGradient", {
-	Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, Color3.fromRGB(90, 230, 120)),
-		ColorSequenceKeypoint.new(0.6, Color3.fromRGB(255, 220, 60)),
-		ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 70, 50)),
-	}),
-	Parent = powerFill,
-})
-
 ---------------------------------------------------------------- Geste spécial et poste de gardien
 local specialFrame, specialFill = gauge("Special", -28, 24, "GESTE SPÉCIAL")
 specialFrame.Position = UDim2.new(0.5, 270, 1, -22)
@@ -439,12 +430,6 @@ local function refreshStamina()
 	staminaFill.BackgroundColor3 = ratio < 0.2 and Color3.fromRGB(255, 90, 70) or Color3.fromRGB(80, 220, 140)
 end
 
-local function refreshPower()
-	local charge = player:GetAttribute("ShotCharge") or 0
-	powerFrame.Visible = charge > 0
-	powerFill.Size = UDim2.fromScale(math.clamp(charge, 0.02, 1), 1)
-end
-
 ---------------------------------------------------------------- Annonces d'action (TÊTE, VOLÉE, TACLE, ARRÊT)
 local toast = label({
 	Name = "ActionToast",
@@ -496,52 +481,6 @@ local GOAL_HOW = {
 	Save = "sur un plongeon",
 	Dive = "en plongeon",
 }
-
----------------------------------------------------------------- Aide des commandes (PC, masquable dans PARAMÈTRES)
-local helpPanel = create("Frame", {
-	Name = "ControlsHelp",
-	AnchorPoint = Vector2.new(0, 1),
-	Position = UDim2.new(0, 16, 1, -16),
-	Size = UDim2.fromOffset(250, 158),
-	BackgroundColor3 = DARK,
-	BackgroundTransparency = 0.3,
-	Visible = UserInputService.KeyboardEnabled and not UserInputService.TouchEnabled,
-	Parent = root,
-}, {
-	corner(10),
-	create("UIPadding", {
-		PaddingLeft = UDim.new(0, 10),
-		PaddingTop = UDim.new(0, 8),
-		PaddingRight = UDim.new(0, 10),
-	}),
-})
-create("TextLabel", {
-	Size = UDim2.fromScale(1, 1),
-	BackgroundTransparency = 1,
-	Font = Enum.Font.GothamMedium,
-	TextSize = 13,
-	TextColor3 = MUTED,
-	TextXAlignment = Enum.TextXAlignment.Left,
-	TextYAlignment = Enum.TextYAlignment.Top,
-	RichText = true,
-	Text = table.concat({
-		"<b>Clic gauche</b>  tir (maintenir)",
-		"     + tourner la caméra = effet",
-		string.format("<b>%s</b>  passe", UIKit.keyName(Enum.KeyCode.E)),
-		"<b>Maj</b>  sprint   ·   <b>Espace</b>  saut",
-		string.format("<b>%s</b>  tacle (en sprint : glissé)", UIKit.keyName(Enum.KeyCode.F)),
-		string.format("<b>%s</b>  dribble (+ direction)", UIKit.keyName(Enum.KeyCode.Q)),
-		string.format("<b>%s</b>  geste spécial", UIKit.keyName(Enum.KeyCode.R)),
-		string.format("<b>%s</b>  action : plonger, fêter", UIKit.keyName(Enum.KeyCode.C)),
-	}, "\n"),
-	Parent = helpPanel,
-})
--- Réglage PARAMÈTRES → Aide des touches
-player:GetAttributeChangedSignal("Setting_ShowHelp"):Connect(function()
-	helpPanel.Visible = player:GetAttribute("Setting_ShowHelp") == true
-		and UserInputService.KeyboardEnabled
-		and not UserInputService.TouchEnabled
-end)
 
 local bannerToken = 0
 local function showBanner(title, subtitle, color, duration)
@@ -630,6 +569,9 @@ Remotes.MatchNotify.OnClientEvent:Connect(function(eventName, payload)
 		return
 	elseif eventName == "RefereeLeft" then
 		showToast("L'ARBITRE EST PARTI · ARBITRAGE AUTOMATIQUE", Color3.fromRGB(255, 220, 90))
+		return
+	elseif eventName == "EnergyResult" then
+		showToast(tostring(payload.message or ""), payload.ok and Color3.fromRGB(110, 235, 150) or WHITE)
 		return
 	elseif eventName == "SentOffInfo" then
 		showToast("EXCLU (carton rouge) : retour au prochain match", Color3.fromRGB(255, 90, 70))
@@ -743,11 +685,9 @@ matchState:GetAttributeChangedSignal("HomeNation"):Connect(refreshMyTeam)
 matchState:GetAttributeChangedSignal("AwayNation"):Connect(refreshMyTeam)
 player:GetAttributeChangedSignal("Role"):Connect(refreshMyTeam)
 player:GetAttributeChangedSignal("Stamina"):Connect(refreshStamina)
-player:GetAttributeChangedSignal("ShotCharge"):Connect(refreshPower)
 
 refreshScore()
 refreshPhase()
 refreshMessage()
 refreshMyTeam()
 refreshStamina()
-refreshPower()

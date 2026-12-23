@@ -47,7 +47,7 @@ local IN_PLAY = { Playing = true, Overtime = true }
 
 -- À appeler au démarrage, avant la création du ballon et des personnages
 function RefereeManager.setupCollisionGroups()
-	for _, name in { "URF_Players", "URF_Ball", "URF_Referee" } do
+	for _, name in { "URF_Players", "URF_Ball", "URF_BallHeld", "URF_Referee" } do
 		pcall(function()
 			PhysicsService:RegisterCollisionGroup(name)
 		end)
@@ -55,6 +55,9 @@ function RefereeManager.setupCollisionGroups()
 	pcall(function()
 		PhysicsService:CollisionGroupSetCollidable("URF_Referee", "URF_Players", false)
 		PhysicsService:CollisionGroupSetCollidable("URF_Referee", "URF_Ball", false)
+		-- Ballon au pied : il ne bute pas dans les jambes
+		PhysicsService:CollisionGroupSetCollidable("URF_BallHeld", "URF_Players", false)
+		PhysicsService:CollisionGroupSetCollidable("URF_BallHeld", "URF_Referee", false)
 		PhysicsService:CollisionGroupSetCollidable("URF_Referee", "URF_Referee", false)
 	end)
 end
@@ -114,6 +117,7 @@ end
 
 ---------------------------------------------------------------- Décision
 
+local foulCount = 0
 local function decide(foul, forcedCard, byReferee)
 	local offender = foul.offender
 	local offenderTeam = deps.TeamManager.getTeamKey(offender)
@@ -142,6 +146,10 @@ local function decide(foul, forcedCard, byReferee)
 		fieldDims()
 	)
 	local fouledTeam = deps.TeamManager.other(offenderTeam)
+	-- L'arbitre du terrain vient sur place et montre le carton (RefereeBody)
+	foulCount += 1
+	setAttr("FoulPosition", foul.position)
+	setAttr("FoulCall", string.format("%d;%s;%s", foulCount, foul.type, card))
 	pending = {
 		foul = foul,
 		card = card,

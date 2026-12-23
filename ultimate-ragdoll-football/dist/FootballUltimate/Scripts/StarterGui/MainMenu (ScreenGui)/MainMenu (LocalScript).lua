@@ -257,6 +257,7 @@ end
 
 local function setMenuOpen(open)
 	menuOpen = open
+	player:SetAttribute("MenuOpen", open) -- local : la caméra du match libère la souris
 	overlay.Visible = open
 	playChoice.Visible = false
 	if open then

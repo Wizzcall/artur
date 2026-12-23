@@ -134,6 +134,16 @@ for _, nation in NationData.Nations do
 		{ name = nation.name, price = 0, color = NationData.toColor3(nation.home.shirt), flag = nation.id }
 end
 
+for index, city in NationData.Cities do
+	CustomizationDefinitions.Items.Nations[city.id] = {
+		name = city.name,
+		price = 0,
+		order = 1 + index,
+		color = NationData.toColor3(city.home.shirt),
+		flag = city.id,
+	}
+end
+
 CustomizationDefinitions.Items.Dribbles = SkillDefinitions.Moves
 CustomizationDefinitions.Items.Looks = HairDefinitions.Looks
 CustomizationDefinitions.Items.Hairstyles = HairDefinitions.Hairstyles
@@ -141,7 +151,7 @@ CustomizationDefinitions.Items.Beards = HairDefinitions.Beards
 
 -- Tenues : maillot de la nation et « Classique » offerts, puis collections et maillots légendaires
 CustomizationDefinitions.Items.Outfits = {
-	Nation = { name = "Maillot de la nation", price = 0, order = 1 },
+	Nation = { name = "Maillot de mon équipe", price = 0, order = 1 },
 	Classic = { name = "Classique (motifs)", price = 0, order = 2 },
 }
 for index, club in NationData.Clubs do
@@ -399,6 +409,8 @@ CustomizationDefinitions.DefaultSettings = {
 	SprintToggle = false,
 	ShowHelp = true,
 	ShowNameplates = true,
+	FirstPerson = false, -- vue du match : 1re ou 3e personne
+	BallCamera = false, -- la caméra suit le ballon, ou reste libre
 	EffectsQuality = 2, -- 1 bas (mobile modeste) · 2 moyen · 3 élevé : public, particules
 }
 
@@ -409,6 +421,8 @@ CustomizationDefinitions.SettingRules = {
 	SprintToggle = { kind = "boolean" },
 	ShowHelp = { kind = "boolean" },
 	ShowNameplates = { kind = "boolean" },
+	FirstPerson = { kind = "boolean" },
+	BallCamera = { kind = "boolean" },
 	EffectsQuality = { kind = "number", min = 1, max = 3 },
 }
 

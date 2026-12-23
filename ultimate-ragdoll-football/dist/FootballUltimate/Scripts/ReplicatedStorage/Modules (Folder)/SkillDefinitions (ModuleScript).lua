@@ -96,6 +96,7 @@ SkillDefinitions.StandTackle = {
 	Range = 7.5,
 	BallSpeed = 13,
 	VictimBlock = 0.9, -- l'adversaire ne peut pas reprendre la conduite de balle tout de suite
+	BehindDot = 0.75, -- tacle debout dans le dos du porteur = faute
 	MissSlow = 0.6, -- esquivé : le défenseur est ralenti
 	MissTime = 0.7,
 }
@@ -159,6 +160,45 @@ function SkillDefinitions.getSpecial(attributes, isKeeper)
 		end
 	end
 	return best
+end
+
+---------------------------------------------------------------- Hauteur du tir
+
+SkillDefinitions.Height = {
+	NeutralPitch = -0.12, -- inclinaison (radians) d'un tir tendu
+	Range = 0.42,
+}
+
+-- Hauteur choisie avec la caméra : -1 ras de terre · 0 tendu · 1 lob. aimY = composante verticale de la visée.
+function SkillDefinitions.shotLevel(aimY)
+	local pitch = math.asin(math.clamp(aimY, -1, 1))
+	return math.clamp((pitch - SkillDefinitions.Height.NeutralPitch) / SkillDefinitions.Height.Range, -1, 1)
+end
+
+function SkillDefinitions.shotName(level, spin)
+	local name = level < -0.35 and "Ras de terre"
+		or level < 0.22 and "Tir tendu"
+		or level < 0.6 and "Balle levée"
+		or "Lob"
+	if math.abs(spin or 0) >= SkillDefinitions.Curve.DeadZone then
+		name ..= spin > 0 and ", effet à droite" or ", effet à gauche"
+	end
+	return name
+end
+
+--[[
+	Vitesse de départ et accélération latérale d'un tir. Même calcul pour le serveur (qui décide du vrai tir, en
+	ajoutant l'imprécision du joueur) et pour l'aperçu de trajectoire affiché au tireur.
+	cfg = Config.Kick.Shot · speedScale = effet de l'attribut Puissance · extraLift = imprécision verticale
+]]
+function SkillDefinitions.computeShot(cfg, direction, power, level, spin, speedScale, extraLift)
+	power = math.clamp(power, 0, 1)
+	local up, down = math.max(level, 0), math.max(-level, 0)
+	local speed = (cfg.MinSpeed + (cfg.MaxSpeed - cfg.MinSpeed) * power) * (speedScale or 1) * (1 - cfg.LobSlow * up)
+	local lift = cfg.MinLift + (cfg.MaxLift - cfg.MinLift) * power + cfg.LobLift * up
+	lift = lift + (cfg.GroundLift - lift) * down + (extraLift or 0) * (1 - down)
+	local launch, acceleration = SkillDefinitions.computeCurve(direction, speed, spin or 0)
+	return launch * speed + Vector3.new(0, math.max(lift, cfg.GroundLift), 0), acceleration
 end
 
 ---------------------------------------------------------------- Frappe à effet

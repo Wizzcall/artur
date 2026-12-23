@@ -40,6 +40,8 @@ local GoalkeeperManager = require(server.GoalkeeperManager)
 local RefereeManager = require(server.RefereeManager)
 local NationManager = require(server.NationManager)
 local SkillManager = require(server.SkillManager)
+local EnergyManager = require(server.EnergyManager)
+local RefereeBody = require(server.RefereeBody)
 
 -- Groupes de collision (l'arbitre traverse joueurs et ballon) : avant le ballon et les personnages
 RefereeManager.setupCollisionGroups()
@@ -163,6 +165,19 @@ SkillManager.init({
 	PlayerStats = PlayerStats,
 	PlayerAttributes = PlayerAttributes,
 	DataManager = DataManager,
+	RefereeManager = RefereeManager,
+})
+EnergyManager.init({
+	Remotes = Remotes,
+	Security = SecurityManager,
+	DataManager = DataManager,
+	MovementManager = MovementManager,
+	ModeManager = ModeManager,
+	RagdollManager = RagdollManager,
+})
+RefereeBody.init({
+	BallManager = BallManager,
+	ModeManager = ModeManager,
 })
 
 -- Après MatchManager : ActionManager lit ReplicatedStorage.MatchState
@@ -185,4 +200,4 @@ RunService.Heartbeat:Connect(ActionManager.step)
 -- 5. Le stade est prêt : apparition des joueurs (menu principal, ou terrain sur un serveur de match)
 MenuManager.start()
 
-print(string.format("[URF] Serveur prêt — Football Ultimate V10 — mode : %s", mode.name))
+print(string.format("[URF] Serveur prêt — Football Ultimate V11 — mode : %s", mode.name))

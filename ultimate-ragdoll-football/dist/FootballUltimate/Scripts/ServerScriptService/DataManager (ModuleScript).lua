@@ -103,6 +103,7 @@ local TEMPLATE = {
 	Equipped = { Title = "Debutant", Trail = "Classic", Nameplate = "White" },
 	Appearance = CustomizationDefinitions.DefaultAppearance,
 	Settings = CustomizationDefinitions.DefaultSettings,
+	Energy = Config.Energy.Free, -- boissons énergétiques en réserve
 	PurchaseLog = {}, -- identifiants des achats Robux déjà crédités (anti double crédit)
 	TutorialDone = false,
 	FirstJoin = 0,
@@ -173,6 +174,7 @@ local function buildSnapshot(profile)
 		RankedLifetime = table.clone(d.RankedLifetime),
 		SeasonHistory = deepCopy(d.SeasonHistory),
 		Credits = d.Credits,
+		Energy = d.Energy,
 		Inventory = deepCopy(d.Inventory),
 		Equipped = table.clone(d.Equipped),
 		Appearance = deepCopy(d.Appearance),

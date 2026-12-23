@@ -52,6 +52,15 @@ for _, pack in Config.Shop.CreditPacks do
 		hasPacks = true
 	end
 end
+local hasEnergy = false
+for _, pack in Config.Shop.EnergyPacks do
+	if pack.productId ~= 0 then
+		hasEnergy = true
+	end
+end
+if hasEnergy then
+	table.insert(tabs, { id = "Energy", name = "ÉNERGIE (ROBUX)" })
+end
 if hasPacks then
 	table.insert(tabs, { id = "Credits", name = "CRÉDITS (ROBUX)" })
 end
@@ -222,7 +231,8 @@ local function packCard(order, pack)
 		Size = UDim2.new(1, -20, 0, 26),
 		Font = Enum.Font.GothamBlack,
 		TextColor3 = C.Gold,
-		Text = UIKit.formatNumber(pack.credits) .. " crédits",
+		Text = pack.energy and string.format("+%d énergie(s)", pack.energy)
+			or UIKit.formatNumber(pack.credits) .. " crédits",
 		Parent = cardFrame,
 	})
 	local buy = UIKit.button({
@@ -230,7 +240,7 @@ local function packCard(order, pack)
 		Position = UDim2.new(0, 10, 1, -10),
 		Size = UDim2.new(1, -20, 0, 34),
 		BackgroundColor3 = C.Accent,
-		Text = "ACHETER (ROBUX)",
+		Text = pack.robux and pack.robux .. " R$" or "ACHETER (ROBUX)",
 		Parent = cardFrame,
 	})
 	buy.Activated:Connect(function()
@@ -262,8 +272,19 @@ local function refresh()
 		for order, entry in featured do
 			itemCard(order, entry.category, entry.itemId)
 		end
+	elseif currentCategory == "Energy" then
+		info.Text = string.format(
+			"En réserve : %d  ·  une énergie remplit l'endurance  ·  %d par match, interdit en classé",
+			profile and profile.Energy or 0,
+			Config.Energy.MaxPerMatch
+		)
+		for order, pack in Config.Shop.EnergyPacks do
+			if pack.productId ~= 0 then
+				packCard(order, pack)
+			end
+		end
 	elseif currentCategory == "Credits" then
-		info.Text = "Les crédits ne servent qu'aux cosmétiques : aucun avantage en jeu."
+		info.Text = "Les crédits servent aux tenues, looks et gestes : aucun avantage en jeu."
 		for order, pack in Config.Shop.CreditPacks do
 			if pack.productId ~= 0 then
 				packCard(order, pack)
