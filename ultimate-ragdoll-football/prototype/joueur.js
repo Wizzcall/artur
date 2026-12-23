@@ -89,5 +89,26 @@ window.makePlayer = (THREE, o) => {
     for (const [x, z] of [[-0.04, -0.07], [0.04, -0.07], [-0.045, 0.1], [0.045, 0.1], [0, 0.17], [-0.045, 0.03], [0.045, 0.03]]) add(foot, new THREE.CylinderGeometry(0.013, 0.01, 0.04, 10), white, x, -0.105, z);
   }
   add(hips, ballGeo, shorts, 0, 0.02, 0, 0.262, 0.13, 0.19);
+  g.mats = { kit, socks, shorts };
   return g;
+};
+
+// Fusionne les pièces d'une même articulation et d'une même matière (beaucoup moins d'appels de dessin)
+window.mergePlayer = (THREE, root) => {
+  const groups = []; root.traverse(o => o.isGroup && groups.push(o));
+  for (const g of groups) {
+    const byMat = new Map();
+    for (const m of g.children.filter(c => c.isMesh && !c.material.transparent)) { if (!byMat.has(m.material)) byMat.set(m.material, []); byMat.get(m.material).push(m); }
+    for (const [mat, list] of byMat) {
+      const pos = [], nor = [], uv = [], idx = [];
+      for (const m of list) {
+        m.updateMatrix(); const q = m.geometry.clone().applyMatrix4(m.matrix), base = pos.length / 3, a = q.attributes;
+        for (const v of a.position.array) pos.push(v); for (const v of a.normal.array) nor.push(v); for (const v of a.uv.array) uv.push(v);
+        for (const i of q.index.array) idx.push(i + base); g.remove(m);
+      }
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx);
+      const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; g.add(m);
+    }
+  }
+  return root;
 };
