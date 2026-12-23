@@ -2,7 +2,7 @@
 	AppearanceManager (ModuleScript) — ServerScriptService/AppearanceManager
 	Applique la tenue de football de chaque joueur (AppearanceBuilder) :
 	  - à l'apparition du personnage (et après le chargement de l'avatar Roblox)
-	  - au changement d'équipe (couleur principale du maillot)
+	  - au changement d'équipe et au tirage des nations du match (NationManager)
 	  - quand le joueur enregistre une nouvelle tenue (SaveAppearance)
 	La tenue reçue du client est revalidée : chaque objet doit exister et être possédé.
 ]]
@@ -15,6 +15,7 @@ local CustomizationDefinitions = require(ReplicatedStorage.Modules.Customization
 local ProgressionDefinitions = require(ReplicatedStorage.Modules.ProgressionDefinitions)
 local AppearanceBuilder = require(ReplicatedStorage.Modules.AppearanceBuilder)
 local FoulDefinitions = require(ReplicatedStorage.Modules.FoulDefinitions)
+local NationData = require(ReplicatedStorage.Modules.NationData)
 
 local AppearanceManager = {}
 
@@ -34,7 +35,10 @@ local function getAppearance(player)
 	if not data then
 		return CustomizationDefinitions.DefaultAppearance
 	end
-	local ok, clean = CustomizationDefinitions.validateAppearance(data.Appearance, ownsFor(data))
+	local ok, clean = CustomizationDefinitions.validateAppearance(
+		CustomizationDefinitions.migrateAppearance(data.Appearance),
+		ownsFor(data)
+	)
 	return ok and clean or CustomizationDefinitions.DefaultAppearance
 end
 
@@ -46,10 +50,18 @@ function AppearanceManager.apply(player)
 	local teamKey = deps.TeamManager.getTeamKey(player)
 	local teamColor = teamKey and Config.Teams[teamKey].Color or NEUTRAL_COLOR
 	local appearance = getAppearance(player)
+	local state = ReplicatedStorage:FindFirstChild("MatchState")
+	local outfit = NationData.resolveKit(appearance, {
+		nation = teamKey and state and state:GetAttribute(teamKey .. "Nation"),
+		variant = teamKey and state and state:GetAttribute(teamKey .. "Variant"),
+		locked = teamKey ~= nil and state ~= nil and state:GetAttribute("OutfitsLocked") == true,
+		seed = player.UserId,
+	})
 	local displayName = player.DisplayName
 	local role = player:GetAttribute("Role")
 	if role == "Goalkeeper" and teamKey then
 		-- Gardien : couleur distincte de son équipe + gants
+		outfit = nil
 		teamColor = FoulDefinitions.KeeperColors[teamKey]
 		appearance = table.clone(appearance)
 		appearance.Accessories = table.clone(appearance.Accessories or {})
@@ -58,20 +70,29 @@ function AppearanceManager.apply(player)
 		end
 	elseif role == "Referee" then
 		-- Arbitre : tenue noire, "ARBITRE" au dos, sans numéro
+		outfit = nil
 		teamColor = FoulDefinitions.RefereeColor
 		appearance = table.clone(appearance)
 		appearance.Pattern = "Collar"
 		appearance.Accent = "White"
 		appearance.Shorts = "Team"
-		appearance.Socks = "Team"
+		appearance.Socks = "Kit"
 		appearance.Accessories = {}
 		appearance.ShowName = true
 		appearance.HideNumber = true
 		displayName = "ARBITRE"
 	end
-	local ok, err = pcall(AppearanceBuilder.apply, character, appearance, teamColor, displayName)
+	local ok, err = pcall(AppearanceBuilder.apply, character, appearance, teamColor, displayName, outfit)
+	-- Effet signature de la collection portée (lu par OutfitFX chez tous les clients)
+	player:SetAttribute("OutfitFX", outfit and outfit.club and outfit.club.id or nil)
 	if not ok then
 		warn("[AppearanceManager] Tenue non appliquée pour " .. player.Name .. " : " .. tostring(err))
+	end
+end
+
+function AppearanceManager.applyAll()
+	for _, player in Players:GetPlayers() do
+		AppearanceManager.apply(player)
 	end
 end
 

@@ -410,6 +410,7 @@ local function handleGoal(zone)
 	notify("Goal", {
 		team = scoringTeam,
 		scorer = scorer and scorer.DisplayName or nil,
+		scorerId = scorer and scorer.UserId or nil,
 		assist = assist and assist.DisplayName or nil,
 		ownGoal = ownGoal,
 		how = how, -- "Header", "Volley", "Shot", "Tackle", "Dribble"...
@@ -484,6 +485,7 @@ local function abortCurrentMatch(reason)
 	deps.PlayerStats.abortMatch()
 	deps.RankingManager.cancelMatch()
 	deps.RefereeManager.endMatch(false)
+	deps.NationManager.clear()
 	if reason ~= "Switch" then
 		notify("Aborted", {})
 	end
@@ -669,6 +671,7 @@ end
 -- Renvoie "Finished" | "Switch" | "Aborted"
 local function runStandard(mode)
 	resetScore(mode.duration)
+	deps.NationManager.beginMatch(mode)
 	notify("MatchStart", { modeId = mode.id, name = mode.name })
 	deps.PlayerStats.beginMatch()
 	deps.RefereeManager.beginMatch()
@@ -719,6 +722,7 @@ end
 
 local function runPenaltyMode(mode)
 	resetScore(0)
+	deps.NationManager.beginMatch(mode)
 	notify("MatchStart", { modeId = mode.id, name = mode.name })
 	deps.PlayerStats.beginMatch()
 	deps.PlayerStats.markParticipants()
@@ -743,6 +747,7 @@ local function runFreeSession(mode)
 	setAttr("TimeLeft", 0)
 	setAttr("Message", "")
 	resetScore(0)
+	deps.NationManager.clear()
 	deps.MovementManager.setFrozen(false)
 	deps.BallManager.reset()
 	deps.BallManager.setFrozen(false)
@@ -759,7 +764,11 @@ local function runFreeSession(mode)
 			setAttr("ScoreAway", score.Away)
 			local last = deps.BallManager.getTouches()
 			zone.Confetti:Emit(60)
-			notify("FreeGoal", { team = zone.ScoringTeam, scorer = last and last.player and last.player.DisplayName })
+			notify("FreeGoal", {
+				team = zone.ScoringTeam,
+				scorer = last and last.player and last.player.DisplayName,
+				scorerId = last and last.player and last.player.UserId,
+			})
 			task.wait(1.5)
 			deps.BallManager.reset()
 			deps.BallManager.setFrozen(false)
@@ -877,7 +886,10 @@ function MatchManager.init(dependencies)
 	end)
 
 	-- Tirs : toute frappe volontaire (sauf passe) pendant le jeu
-	deps.BallManager.onKicked(function(player, _touchKind, _power, requestedKind)
+	deps.BallManager.onKicked(function(player, _touchKind, power, requestedKind)
+		if requestedKind == "Shot" and typeof(power) == "number" and power >= 0.7 then
+			player:SetAttribute("PowerShots", (player:GetAttribute("PowerShots") or 0) + 1) -- effet Tempête
+		end
 		local state = stateFolder:GetAttribute("State")
 		if requestedKind == "Shot" and (state == "Playing" or state == "Overtime") then
 			deps.PlayerStats.increment(player, "Tirs")

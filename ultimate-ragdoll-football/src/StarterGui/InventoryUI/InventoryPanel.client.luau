@@ -3,7 +3,7 @@
 	Menu INVENTAIRE : tout ce que le joueur possède, par catégorie, avec le nombre d'objets débloqués.
 	  - Titres, traînées, couleurs de nom : ÉQUIPER directement (EquipItem, vérifié par le serveur)
 	  - Tenue (maillot, short...) et animations : ouvre PERSONNAGE pour composer la tenue
-	  - Célébrations : liste (touche C pendant un but / l'échauffement)
+	  - Célébrations : liste (touche ACTION après un but)
 	L'inventaire est sauvegardé dans le profil DataStore du joueur.
 ]]
 
@@ -143,6 +143,9 @@ local function refresh()
 		elseif category.appearanceSlot and profile.Appearance then
 			if category.id == "Accessories" then
 				equipped = table.find(profile.Appearance.Accessories or {}, itemId) ~= nil
+			elseif category.id == "Dribbles" then
+				local move = category.catalog[itemId]
+				equipped = (profile.Appearance.Dribbles or {})[move.slot] == itemId
 			else
 				equipped = profile.Appearance[category.appearanceSlot] == itemId
 			end

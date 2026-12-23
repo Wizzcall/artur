@@ -1,16 +1,21 @@
 --[[
 	AppearanceBuilder (ModuleScript) — ReplicatedStorage/Modules/AppearanceBuilder
-	Construit la tenue de football d'un personnage, sans aucun asset externe :
+	Construit la tenue de football d'un personnage, sans asset externe obligatoire :
 	  - retire les vêtements de l'avatar (Shirt, Pants, T-shirt, vêtements 3D)
 	  - colore le corps : maillot (couleur d'équipe), short, chaussettes, chaussures
 	  - dessine motif, numéro et nom sur le torse (SurfaceGui)
 	  - ajoute les accessoires (pièces soudées : bandeau, brassard, gants...)
 	  - teinte les cheveux quand le maillage le permet (SpecialMesh)
 	Utilisé par le serveur (vrai personnage, vu par tous) ET par le client (aperçu dans le menu PERSONNAGE).
+	Avec une tenue de NationData (outfit), dessine aussi dégradé, drapeau, et l'image importée s'il y en a une
+	(KitAssets).
 	Compatible R15 et R6. Ré-appliquer remplace proprement la tenue précédente.
 ]]
 
 local CustomizationDefinitions = require(script.Parent.CustomizationDefinitions)
+local FlagBuilder = require(script.Parent.FlagBuilder)
+local KitAssets = require(script.Parent.KitAssets)
+local NationData = require(script.Parent.NationData)
 
 local AppearanceBuilder = {}
 
@@ -115,6 +120,18 @@ local function drawPattern(gui, pattern, accent, teamColor)
 				BackgroundColor3 = accent,
 			})
 		end
+	elseif pattern == "Checks" then
+		for i = 0, 3 do
+			for j = 0, 3 do
+				if (i + j) % 2 == 1 then
+					frame(gui, {
+						Position = UDim2.fromScale(i * 0.25, j * 0.25),
+						Size = UDim2.fromScale(0.25, 0.25),
+						BackgroundColor3 = accent,
+					})
+				end
+			end
+		end
 	elseif pattern == "Hoops" then
 		for i = 0, 2 do
 			frame(gui, {
@@ -142,6 +159,27 @@ local function drawPattern(gui, pattern, accent, teamColor)
 		gradient.Parent = f
 	elseif pattern == "Collar" then
 		frame(gui, { Size = UDim2.fromScale(1, 0.12), BackgroundColor3 = accent })
+	end
+end
+
+-- Dégradé d'une collection, sur toutes les faces d'une partie du corps
+local function drawStops(target, stops)
+	if not target then
+		return
+	end
+	local keypoints = {}
+	for index, c in stops do
+		table.insert(keypoints, ColorSequenceKeypoint.new((index - 1) / (#stops - 1), NationData.toColor3(c)))
+	end
+	for _, face in { Enum.NormalId.Front, Enum.NormalId.Back, Enum.NormalId.Left, Enum.NormalId.Right } do
+		local f = frame(surfaceGui(target, face, "Stops" .. face.Name), {
+			Size = UDim2.fromScale(1, 1),
+			BackgroundColor3 = Color3.new(1, 1, 1),
+		})
+		local gradient = Instance.new("UIGradient")
+		gradient.Color = ColorSequence.new(keypoints)
+		gradient.Rotation = 90
+		gradient.Parent = f
 	end
 end
 
@@ -257,12 +295,25 @@ end
 	appearance : tenue validée (voir CustomizationDefinitions.DefaultAppearance)
 	teamColor  : couleur principale du maillot
 	playerName : nom affiché au dos (si appearance.ShowName)
+	outfit     : résultat de NationData.resolveKit (nil = tenue unie teamColor : gardien, arbitre)
 ]]
-function AppearanceBuilder.apply(character, appearance, teamColor, playerName)
+function AppearanceBuilder.apply(character, appearance, teamColor, playerName, outfit)
 	appearance = appearance or CustomizationDefinitions.DefaultAppearance
 	local items = CustomizationDefinitions.Items
 	local accentItem = items.Accents[appearance.Accent] or items.Accents.White
 	local accent = accentItem.color
+	-- Tenue dessinée (nation, légendaire, collection) ; « Classique » garde les motifs du joueur
+	local kit = outfit and not outfit.classic and outfit.kit or nil
+	local pattern = appearance.Pattern
+	if outfit then
+		teamColor = NationData.toColor3(outfit.kit.shirt)
+	end
+	if kit then
+		pattern = kit.pattern
+		accent = NationData.toColor3(kit.accent or kit.trim)
+	end
+	local stops = kit and outfit.club and outfit.club.stops
+	local images = kit and KitAssets[outfit.key]
 
 	cleanup(character)
 	local folder = Instance.new("Folder")
@@ -271,12 +322,11 @@ function AppearanceBuilder.apply(character, appearance, teamColor, playerName)
 
 	-- Couleurs du corps
 	local function slotColor(slot, itemId, fallback)
-		if itemId == "Team" then
-			return teamColor
+		if itemId == "Team" or itemId == "Kit" then -- assorti à la tenue
+			local source = outfit and outfit.kit[slot == "Shorts" and "shorts" or "socks"]
+			return source and NationData.toColor3(source) or teamColor
 		elseif itemId == "Accent" then
 			return accent
-		elseif itemId == "Striped" then
-			return WHITE -- fond blanc, rayures couleur d'équipe ajoutées plus bas
 		end
 		local item = items[slot][itemId]
 		return item and item.color or fallback
@@ -298,31 +348,46 @@ function AppearanceBuilder.apply(character, appearance, teamColor, playerName)
 		paint(part(character, name), shoes.color, shoes.material, shoes.reflectance)
 	end
 
-	-- Chaussettes rayées
-	if appearance.Socks == "Striped" then
-		for _, name in { "LeftLowerLeg", "RightLowerLeg" } do
-			local leg = part(character, name)
-			if leg then
-				for _, face in { Enum.NormalId.Front, Enum.NormalId.Back, Enum.NormalId.Left, Enum.NormalId.Right } do
-					local gui = surfaceGui(leg, face, "Socks" .. face.Name)
-					for i = 0, 1 do
-						frame(gui, {
-							Position = UDim2.fromScale(0, 0.2 + i * 0.35),
-							Size = UDim2.fromScale(1, 0.16),
-							BackgroundColor3 = teamColor,
-						})
-					end
-				end
-			end
+	-- Images importées (KitAssets), posées par-dessus les couleurs
+	if images then
+		if images.shirt then
+			local shirt = Instance.new("Shirt")
+			shirt.ShirtTemplate = images.shirt
+			shirt.Parent = character
 		end
+		if images.pants and appearance.Shorts == "Team" and appearance.Socks == "Kit" then
+			local pants = Instance.new("Pants")
+			pants.PantsTemplate = images.pants
+			pants.Parent = character
+		end
+		pattern = "Plain"
+	elseif stops then
+		drawStops(torso, stops)
+		drawStops(part(character, "LeftUpperArm"), stops)
+		drawStops(part(character, "RightUpperArm"), stops)
 	end
 
 	-- Maillot : motif devant / derrière, numéro, nom
 	if torso then
-		local numberColor = (appearance.Pattern == "Plain" or appearance.Pattern == "Collar") and accent
-			or contrastOn(teamColor)
+		local numberColor = (pattern == "Plain" or pattern == "Collar") and accent or contrastOn(teamColor)
+		if stops then
+			numberColor = WHITE
+		end
 		local front = surfaceGui(torso, Enum.NormalId.Front, "Front")
-		drawPattern(front, appearance.Pattern, accent, teamColor)
+		front.ZOffset = 1 -- au-dessus du dégradé
+		drawPattern(front, pattern, accent, teamColor)
+		if kit and not images then
+			frame(front, { Size = UDim2.fromScale(1, 0.07), BackgroundColor3 = NationData.toColor3(kit.trim) })
+			if outfit.nation then
+				FlagBuilder.create(outfit.nation.id, {
+					Position = UDim2.fromScale(0.12, 0.2),
+					Size = UDim2.fromScale(0.27, 0.18),
+					SizeConstraint = Enum.SizeConstraint.RelativeXX,
+					ZIndex = 3,
+					Parent = front,
+				})
+			end
+		end
 		if not appearance.HideNumber then
 			label(front, tostring(appearance.Number), {
 				AnchorPoint = Vector2.new(1, 0),
@@ -335,7 +400,11 @@ function AppearanceBuilder.apply(character, appearance, teamColor, playerName)
 		end
 
 		local back = surfaceGui(torso, Enum.NormalId.Back, "Back")
-		drawPattern(back, appearance.Pattern, accent, teamColor)
+		back.ZOffset = 1
+		drawPattern(back, pattern, accent, teamColor)
+		if kit and not images then
+			frame(back, { Size = UDim2.fromScale(1, 0.05), BackgroundColor3 = NationData.toColor3(kit.trim) })
+		end
 		if appearance.ShowName and playerName then
 			label(back, string.upper(playerName), {
 				Position = UDim2.fromScale(0.08, 0.06),

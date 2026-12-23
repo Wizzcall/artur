@@ -2,12 +2,11 @@
 	CharacterPanel (LocalScript) — StarterGui/CharacterUI (ScreenGui, ResetOnSpawn = false)/CharacterPanel
 	Menu PERSONNAGE :
 	  - aperçu 3D du joueur (ViewportFrame) avec la tenue en cours d'édition, en rotation
-	  - onglets : MAILLOT · COULEUR · SHORT · CHAUSSETTES · CHAUSSURES · CHEVEUX · ACCESSOIRES · NUMÉRO · ANIMATIONS
+	  - onglets : NATION · TENUE · MOTIF · COULEUR · SHORT · CHAUSSETTES · CHAUSSURES · CHEVEUX · ACCESSOIRES · NUMÉRO · ANIMATIONS
 	  - objets non possédés : prix + lien BOUTIQUE ; le serveur revalide tout à l'enregistrement
-	  - touche V : joue l'animation équipée (hors temps de jeu)
+	  - touche ACTION à l'échauffement : joue l'animation équipée
 ]]
 
-local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -18,6 +17,9 @@ local Remotes = require(Modules:WaitForChild("Remotes"))
 local UIKit = require(Modules:WaitForChild("UIKit"))
 local CustomizationDefinitions = require(Modules:WaitForChild("CustomizationDefinitions"))
 local AppearanceBuilder = require(Modules:WaitForChild("AppearanceBuilder"))
+local FlagBuilder = require(Modules:WaitForChild("FlagBuilder"))
+local NationData = require(Modules:WaitForChild("NationData"))
+local SkillDefinitions = require(Modules:WaitForChild("SkillDefinitions"))
 
 local player = Players.LocalPlayer
 local screenGui = script.Parent
@@ -29,11 +31,15 @@ local NEUTRAL_COLOR = Color3.fromRGB(90, 96, 112)
 
 local draft = table.clone(CustomizationDefinitions.DefaultAppearance)
 draft.Accessories = {}
-local currentTab = "Patterns"
+draft.Dribbles = table.clone(draft.Dribbles)
+local currentTab = "Nations"
 local isOpen = false
 
 local TABS = {
-	{ id = "Patterns", label = "MAILLOT" },
+	{ id = "Nations", label = "NATION" },
+	{ id = "Outfits", label = "TENUE" },
+	{ id = "Dribbles", label = "DRIBBLES" },
+	{ id = "Patterns", label = "MOTIF" },
 	{ id = "Accents", label = "COULEUR" },
 	{ id = "Shorts", label = "SHORT" },
 	{ id = "Socks", label = "CHAUSSETTES" },
@@ -58,6 +64,7 @@ end
 local function copyAppearance(appearance)
 	local copy = table.clone(appearance)
 	copy.Accessories = table.clone(appearance.Accessories or {})
+	copy.Dribbles = table.clone(appearance.Dribbles or {})
 	return copy
 end
 
@@ -107,7 +114,7 @@ local tabBar = UIKit.create("Frame", {
 	Parent = right,
 }, {
 	UIKit.create("UIGridLayout", {
-		CellSize = UDim2.new(0.2, -6, 0, 32),
+		CellSize = UDim2.new(1 / 6, -6, 0, 32),
 		CellPadding = UDim2.fromOffset(6, 6),
 		SortOrder = Enum.SortOrder.LayoutOrder,
 	}),
@@ -159,6 +166,11 @@ local resetButton = UIKit.button({
 local preview = nil
 local previewAngle = 0
 
+local function applyPreview()
+	local outfit = NationData.resolveKit(draft, { seed = player.UserId })
+	AppearanceBuilder.apply(preview, draft, teamColor(), player.DisplayName, outfit)
+end
+
 local function rebuildPreview()
 	if preview then
 		preview:Destroy()
@@ -186,13 +198,13 @@ local function rebuildPreview()
 	clone:PivotTo(CFrame.new())
 	clone.Parent = worldModel
 	preview = clone
-	AppearanceBuilder.apply(preview, draft, teamColor(), player.DisplayName)
+	applyPreview()
 	previewHint.Text = "Aperçu (non enregistré)"
 end
 
 local function refreshPreviewAppearance()
 	if preview then
-		AppearanceBuilder.apply(preview, draft, teamColor(), player.DisplayName)
+		applyPreview()
 	end
 end
 
@@ -252,28 +264,31 @@ end
 
 local function categoryTab(category)
 	local slot = CustomizationDefinitions.CategoryById[category].slot
-	local ids = {}
-	for itemId in Items[category] do
-		table.insert(ids, itemId)
-	end
-	table.sort(ids, function(a, b)
-		return Items[category][a].price < Items[category][b].price
-			or (Items[category][a].price == Items[category][b].price and a < b)
-	end)
-	for order, itemId in ids do
+	for order, itemId in CustomizationDefinitions.sortedIds(category) do
 		local item = Items[category][itemId]
 		local owned = owns(category, itemId)
 		local selected
 		if category == "Accessories" then
 			selected = table.find(draft.Accessories, itemId) ~= nil
+		elseif category == "Dribbles" then
+			selected = draft.Dribbles[item.slot] == itemId
 		else
 			selected = draft[slot] == itemId
 		end
 		local sublabel = owned and (selected and "Sélectionné" or "Possédé")
 			or ("🔒 " .. item.price .. " crédits")
-		itemCard(order, item.name, sublabel, selected, not owned, item.color, function()
+		if category == "Dribbles" then
+			sublabel = SkillDefinitions.SlotNames[item.slot] .. "  ·  " .. sublabel
+		end
+		local card = itemCard(order, item.name, sublabel, selected, not owned, item.color, function()
 			if not owned then
 				showLocked(category, itemId)
+				if category == "Outfits" then -- essayage : la tenue s'affiche sans être enregistrée
+					local saved = draft.Outfit
+					draft.Outfit = itemId
+					refreshPreviewAppearance()
+					draft.Outfit = saved
+				end
 				return
 			end
 			if category == "Accessories" then
@@ -287,13 +302,25 @@ local function categoryTab(category)
 					message.TextColor3 = C.Red
 					return
 				end
+			elseif category == "Dribbles" then
+				draft.Dribbles[item.slot] = itemId
 			else
 				draft[slot] = itemId
 			end
-			message.Text = ""
+			local hidden = category == "Patterns" and draft.Outfit ~= "Classic"
+			message.Text = hidden and "Motif visible avec la tenue « Classique »" or ""
+			message.TextColor3 = C.Muted
 			refreshPreviewAppearance()
 			refreshItems()
 		end)
+		if item.flag then
+			FlagBuilder.create(item.flag, {
+				AnchorPoint = Vector2.new(1, 1),
+				Position = UDim2.new(1, 0, 1, 0),
+				Size = UDim2.fromOffset(33, 22),
+				Parent = card,
+			})
+		end
 	end
 end
 
@@ -332,8 +359,8 @@ function refreshItems()
 	else
 		categoryTab(currentTab)
 		if currentTab == "Emotes" then
-			itemCard(99, "Tester l'animation", "Touche V en jeu (hors match)", false, false, nil, function()
-				message.Text = "Appuie sur V (hors temps de jeu) pour jouer ton animation"
+			itemCard(99, "Tester l'animation", "Touche ACTION à l'échauffement", false, false, nil, function()
+				message.Text = "À l'échauffement, la touche ACTION joue ton animation"
 				message.TextColor3 = C.Muted
 			end)
 		end
@@ -352,7 +379,7 @@ end
 local function loadFromProfile()
 	local profile = UIKit.getProfile()
 	if profile and typeof(profile.Appearance) == "table" then
-		draft = copyAppearance(profile.Appearance)
+		draft = copyAppearance(CustomizationDefinitions.migrateAppearance(profile.Appearance))
 	end
 end
 
@@ -383,7 +410,7 @@ UIKit.onProfile(function()
 	end
 end)
 
----------------------------------------------------------------- Animations (touche V)
+---------------------------------------------------------------- Animations
 
 local EMOTE_BLOCKED = {
 	Playing = true,
@@ -429,12 +456,8 @@ local function playEmote()
 	end)
 end
 
-ContextActionService:BindAction("URF_Emote", function(_, inputState)
-	if inputState == Enum.UserInputState.Begin then
-		playEmote()
-	end
-	return Enum.ContextActionResult.Pass
-end, false, Enum.KeyCode.V)
+-- Demandée par Controls (touche ACTION pendant l'échauffement)
+player:GetAttributeChangedSignal("EmoteRequest"):Connect(playEmote)
 
 ---------------------------------------------------------------- Ouverture
 

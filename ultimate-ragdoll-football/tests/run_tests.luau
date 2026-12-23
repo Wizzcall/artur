@@ -92,16 +92,20 @@ local osProxy = setmetatable({
 }, { __index = os })
 
 local modulePaths = {}
-for _, name in {
-	"Config",
-	"Remotes",
-	"StatsDefinitions",
-	"ProgressionDefinitions",
-	"CustomizationDefinitions",
-	"ModeDefinitions",
-	"StadiumDefinitions",
-	"FoulDefinitions",
-} do
+for _, name in
+	{
+		"Config",
+		"Remotes",
+		"StatsDefinitions",
+		"ProgressionDefinitions",
+		"CustomizationDefinitions",
+		"NationData",
+		"SkillDefinitions",
+		"ModeDefinitions",
+		"StadiumDefinitions",
+		"FoulDefinitions",
+	}
+do
 	modulePaths[name] = "src/ReplicatedStorage/Modules/" .. name .. ".luau"
 end
 
@@ -245,7 +249,20 @@ end)
 test("Remotes (côté serveur : création des RemoteEvents simulée)", function()
 	-- Remotes crée des instances : on vérifie seulement la liste des noms dans le source
 	local source = __readfile(modulePaths.Remotes)
-	for _, name in { "KickBall", "SetSprint", "BodyAction", "MatchNotify", "ProfileSync", "SaveBuild", "QueueJoin", "EquipItem", "BuyItem", "DebugEnvironment" } do
+	for _, name in
+		{
+			"KickBall",
+			"SetSprint",
+			"BodyAction",
+			"MatchNotify",
+			"ProfileSync",
+			"SaveBuild",
+			"QueueJoin",
+			"EquipItem",
+			"BuyItem",
+			"DebugEnvironment",
+		}
+	do
 		expect(string.find(source, '"' .. name .. '"', 1, true), "RemoteEvent manquant : " .. name)
 	end
 	Remotes = true
@@ -365,7 +382,12 @@ local function freshProfile()
 		Level = 1,
 		RewardedLevel = 1,
 		Credits = 0,
-		Inventory = { Titles = { Debutant = true }, Trails = { Classic = true }, Nameplates = { White = true }, Celebrations = { Glissade = true } },
+		Inventory = {
+			Titles = { Debutant = true },
+			Trails = { Classic = true },
+			Nameplates = { White = true },
+			Celebrations = { Glissade = true },
+		},
 	}
 end
 test("tous les objets des paliers existent dans le catalogue", function()
@@ -611,11 +633,11 @@ test("cartons : cumul (3e faute = jaune, 2 jaunes = rouge, hors-jeu exclu du cum
 	eq(Fouls.escalate("Yellow", { yellows = 0 }), "Yellow", "1er jaune")
 end)
 test("reprise : penalty dans sa propre surface, coup franc ailleurs", function()
-	-- AZUR attaque vers +X : sa surface est côté -X
-	eq(Fouls.decideRestart("Tackle", -100, 0, 1, FIELD).kind, "Penalty", "tacle AZUR dans sa surface")
+	-- L'équipe à domicile attaque vers +X : sa surface est côté -X
+	eq(Fouls.decideRestart("Tackle", -100, 0, 1, FIELD).kind, "Penalty", "tacle domicile dans sa surface")
 	eq(Fouls.decideRestart("Tackle", -60, 0, 1, FIELD).kind, "FreeKick", "hors de la surface")
 	eq(Fouls.decideRestart("Tackle", -100, 50, 1, FIELD).kind, "FreeKick", "à côté de la surface")
-	eq(Fouls.decideRestart("Handball", 100, 10, -1, FIELD).kind, "Penalty", "main VOLCAN dans sa surface")
+	eq(Fouls.decideRestart("Handball", 100, 10, -1, FIELD).kind, "Penalty", "main extérieur dans sa surface")
 	eq(Fouls.decideRestart("Obstruction", 100, 0, 1, FIELD).kind, "FreeKick", "obstruction : toujours coup franc")
 	eq(Fouls.decideRestart("Offside", -100, 0, 1, FIELD).kind, "FreeKick", "hors-jeu : jamais penalty")
 end)
@@ -660,6 +682,134 @@ test("réglages gardien / fautes présents et cohérents", function()
 	expect(Config.Fouls.FreeKickWallDistance >= 8, "mur à 8 studs minimum")
 	expect(Config.Progression.Rating.Red < Config.Progression.Rating.Yellow, "rouge plus pénalisant que jaune")
 	expect(Config.Progression.Rating.Foul < 0, "faute pénalisante")
+end)
+
+---------------------------------------------------------------- Nations et tenues
+
+group("Nations et tenues (NationData, CustomizationDefinitions)")
+local Nations = load("NationData")
+test("toutes les affiches : deux maillots distincts à l'écran", function()
+	for _, home in Nations.Nations do
+		for _, away in Nations.Nations do
+			if home.id ~= away.id then
+				local homeVariant, awayVariant = Nations.pickVariants(home.id, away.id)
+				expect(homeVariant and awayVariant, home.id .. "-" .. away.id)
+			end
+		end
+	end
+end)
+test("pickMatchNations : le vote l'emporte, jamais deux fois le même pays", function()
+	local rng = RandomMock.new(4)
+	local home, away = Nations.pickMatchNations({ "FRA", "FRA", "BRA" }, { "FRA", "ESP", "ESP" }, rng)
+	eq(home, "FRA", "domicile")
+	eq(away, "ESP", "extérieur")
+	for _ = 1, 40 do
+		local h, w = Nations.pickMatchNations({ "FRA" }, { "FRA" }, rng)
+		expect(h ~= w and Nations.ById[h] and Nations.ById[w], "deux nations différentes")
+	end
+	local h, w = Nations.pickMatchNations({}, {}, rng)
+	expect(h ~= w and Nations.ById[h] and Nations.ById[w], "sans vote")
+end)
+test("migrateAppearance : un ancien profil devient valide", function()
+	local old = { Pattern = "Stripes", Accent = "White", Accessories = {}, Number = 9, Socks = "Ancien" }
+	local ok, err = Custom.validateAppearance(Custom.migrateAppearance(old), function()
+		return true
+	end)
+	expect(ok, err)
+end)
+test("collection de la semaine : stable 7 jours, toujours une vraie tenue", function()
+	for week = 0, 20 do
+		local id = Custom.getWeeklyOutfit(week * 604800)
+		expect(Custom.getItem("Outfits", id), "semaine " .. week)
+	end
+end)
+test("produits Robux : chaque clé désigne un objet payant existant", function()
+	for key in Config.Shop.ItemProducts do
+		local category, id = string.match(key, "^(%w+)/(%w+)$")
+		local item = category and Custom.getItem(category, id)
+		expect(item and item.price > 0, key)
+	end
+end)
+
+---------------------------------------------------------------- Dribbles, gestes spéciaux, effet
+
+group("Gestes (SkillDefinitions)")
+local Skills = load("SkillDefinitions")
+local function ownsNone()
+	return false
+end
+test("4 dribbles gratuits, un par direction, puis des gestes à acheter", function()
+	local free, paid = {}, 0
+	for id, move in Skills.Moves do
+		if move.price == 0 then
+			expect(not free[move.slot], "un seul gratuit : " .. move.slot)
+			free[move.slot] = id
+		else
+			paid += 1
+		end
+	end
+	for _, slot in Skills.Slots do
+		eq(Skills.DefaultDribbles[slot], free[slot], slot)
+	end
+	expect(paid >= 4, "gestes à acheter")
+end)
+test("équité : aucun geste payant n'a de réglage avantageux", function()
+	for id, move in Skills.Moves do
+		for _, key in { "cooldown", "stamina", "evade", "boost" } do
+			expect(move[key] == nil, id .. "." .. key)
+		end
+	end
+end)
+test("resolveDribble : repli sur le geste gratuit si non possédé ou mauvais emplacement", function()
+	eq(Skills.resolveDribble({ Side = "Elastico" }, "Left", ownsNone), "Crochet", "non possédé")
+	eq(
+		Skills.resolveDribble({ Side = "Elastico" }, "Right", function()
+			return true
+		end),
+		"Elastico",
+		"possédé"
+	)
+	eq(Skills.resolveDribble({ Front = "Toupie" }, "Front", ownsNone), "GrandPont", "mauvais emplacement")
+	eq(Skills.resolveDribble(nil, "Still", ownsNone), "Roulette", "ancien profil")
+	expect(Skills.resolveDribble({}, "Triche", ownsNone) == nil, "direction inconnue")
+end)
+test("validateAppearance refuse un dribble non possédé ou mal placé", function()
+	local a = table.clone(Custom.DefaultAppearance)
+	a.Dribbles = { Front = "Sombrero", Side = "Crochet", Back = "Rateau", Still = "Roulette" }
+	expect(not Custom.validateAppearance(a, function(category)
+		return category ~= "Dribbles"
+	end), "non possédé")
+	a.Dribbles = { Front = "Crochet", Side = "Crochet", Back = "Rateau", Still = "Roulette" }
+	expect(not Custom.validateAppearance(a, function()
+		return true
+	end), "mal placé")
+end)
+test("geste spécial : dépend des attributs dominants et du poste", function()
+	local base = Stats.defaultAttributes()
+	local function with(changes)
+		local copy = table.clone(base)
+		for key, value in changes do
+			copy[key] = value
+		end
+		return copy
+	end
+	eq(Skills.getSpecial(with({ Power = 95, Accuracy = 90 }), false), "Retourne", "buteur")
+	eq(Skills.getSpecial(with({ Speed = 95, Acceleration = 95 }), false), "Vitesse", "ailier")
+	eq(Skills.getSpecial(with({ Defense = 95, Balance = 85 }), false), "Defenseur", "défenseur")
+	eq(Skills.getSpecial(base, true), "Mur", "gardien")
+end)
+test("effet : vitesse conservée, retour sur la visée, zone morte", function()
+	local aim = Vector3.new(1, 0, 0)
+	local straight, none = Skills.computeCurve(aim, 100, 0.05)
+	expect(straight == aim and none == nil, "zone morte")
+	for _, spin in { -1, -0.5, 0.5, 1, 50 } do
+		local launch, acceleration = Skills.computeCurve(aim, 100, spin)
+		expect(math.abs(launch.X ^ 2 + launch.Z ^ 2 - 1) < 1e-6, "direction unitaire")
+		local t = Skills.Curve.ReturnTime
+		local side = launch.Z * 100 * t + 0.5 * acceleration.Z * t * t
+		expect(math.abs(side) < 1e-6, "le ballon revient sur la visée")
+		expect(launch.Z * spin < 0, "part du côté opposé à l'effet")
+	end
 end)
 
 ---------------------------------------------------------------- Bilan

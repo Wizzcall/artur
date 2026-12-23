@@ -68,6 +68,13 @@ local function update()
 			local drain = cfg.SprintDrain * PlayerAttributes.scale(player, "Stamina", 1.18, 0.84)
 			local regen = cfg.StaminaRegen * PlayerAttributes.scale(player, "Stamina", 0.85, 1.18)
 			local jumpPower = jumpPowerFor(player)
+			-- Accélération ou ralentissement temporaire (dribble, geste spécial, tacle esquivé)
+			local boosted = state.boost and now < state.boost.expires
+			if boosted then
+				walkSpeed *= state.boost.multiplier
+				sprintSpeed *= state.boost.multiplier
+				drain = state.boost.freeStamina and 0 or drain
+			end
 
 			if sprinting then
 				state.stamina = math.max(0, state.stamina - drain * TICK)
@@ -82,8 +89,8 @@ local function update()
 
 			-- Accélération : la vitesse de sprint est atteinte progressivement
 			if sprinting then
-				state.currentSpeed =
-					math.min(sprintSpeed, math.max(state.currentSpeed, walkSpeed) + acceleration * TICK)
+				state.currentSpeed = boosted and sprintSpeed
+					or math.min(sprintSpeed, math.max(state.currentSpeed, walkSpeed) + acceleration * TICK)
 			else
 				state.currentSpeed = walkSpeed
 			end
@@ -157,6 +164,14 @@ function MovementManager.setLocked(player, locked)
 	local state = states[player]
 	if state then
 		state.locked = locked
+	end
+end
+
+-- multiplier : 1.2 = +20 %. freeStamina : le sprint ne coûte rien pendant l'effet
+function MovementManager.boost(player, multiplier, duration, freeStamina)
+	local state = states[player]
+	if state then
+		state.boost = { multiplier = multiplier, expires = os.clock() + duration, freeStamina = freeStamina }
 	end
 end
 

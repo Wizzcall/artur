@@ -1,7 +1,7 @@
 --[[
 	GoalkeeperManager (ModuleScript) — ServerScriptService/GoalkeeperManager
 	Rôle de gardien de but (attribut joueur "Role" = "Goalkeeper"), un par équipe :
-	  - choisi par le joueur (touche G / bouton GARDIEN) si la place est libre
+	  - choisi par le joueur (bouton du HUD) si la place est libre
 	  - sinon désigné automatiquement au coup d'envoi à partir de 3 joueurs par équipe
 	    (le joueur qui a les meilleurs Réflexes)
 	Pouvoirs, uniquement DANS SA SURFACE DE RÉPARATION :

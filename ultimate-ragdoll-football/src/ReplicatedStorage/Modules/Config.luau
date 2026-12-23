@@ -12,13 +12,13 @@ Config.GameName = "ULTIMATE RAGDOLL FOOTBALL"
 -- Le joueur Home attaque vers +X, le joueur Away attaque vers -X.
 Config.Teams = {
 	Home = {
-		Name = "AZUR",
+		Name = "DOMICILE",
 		Color = Color3.fromRGB(40, 125, 255),
 		BrickColor = BrickColor.new("Really blue"),
 		AttackDirection = 1,
 	},
 	Away = {
-		Name = "VOLCAN",
+		Name = "EXTÉRIEUR",
 		Color = Color3.fromRGB(255, 72, 48),
 		BrickColor = BrickColor.new("Really red"),
 		AttackDirection = -1,
@@ -265,6 +265,24 @@ Config.Shop = {
 		{ productId = 0, credits = 500, name = "Petit sac de crédits" },
 		{ productId = 0, credits = 1200, name = "Sac de crédits" },
 		{ productId = 0, credits = 3000, name = "Coffre de crédits" },
+	},
+	-- Objets achetables directement en Robux (Developer Products). robux = prix conseillé à la création.
+	-- Clé : "Catégorie/objet". Chaque objet reste aussi achetable en crédits.
+	ItemProducts = {
+		["Outfits/PHX"] = { productId = 0, robux = 249 },
+		["Outfits/LUM"] = { productId = 0, robux = 249 },
+		["Outfits/LIO"] = { productId = 0, robux = 249 },
+		["Outfits/CMT"] = { productId = 0, robux = 249 },
+		["Outfits/CRS"] = { productId = 0, robux = 149 },
+		["Outfits/TMP"] = { productId = 0, robux = 149 },
+		["Outfits/NEO"] = { productId = 0, robux = 149 },
+		["Outfits/DYN"] = { productId = 0, robux = 149 },
+		["Dribbles/Sombrero"] = { productId = 0, robux = 99 },
+		["Dribbles/Elastico"] = { productId = 0, robux = 99 },
+		["Dribbles/Passement"] = { productId = 0, robux = 79 },
+		["Dribbles/Virgule"] = { productId = 0, robux = 79 },
+		["Dribbles/Toupie"] = { productId = 0, robux = 79 },
+		["Dribbles/ArcEnCiel"] = { productId = 0, robux = 99 },
 	},
 }
 

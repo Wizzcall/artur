@@ -1,6 +1,6 @@
 --[[
 	PlayMenu (LocalScript) — StarterGui/PlayUI (ScreenGui, ResetOnSpawn = false)/PlayMenu
-	Menu JOUER (touche J / bouton) :
+	Menu JOUER (bouton du menu) :
 	  - 10 cartes de mode (format, durée, accès), mode en cours mis en évidence
 	  - modes verrouillés selon le niveau / la cote (vérifié de nouveau par le serveur)
 	  - barre de recherche : mode, temps d'attente, ANNULER
@@ -470,7 +470,7 @@ ContextActionService:BindAction("URF_PlayMenu", function(_, inputState)
 		setOpen(not panel.Visible)
 	end
 	return Enum.ContextActionResult.Sink
-end, false, Enum.KeyCode.J, Enum.KeyCode.DPadLeft)
+end, false, Enum.KeyCode.DPadLeft)
 
 refreshCards()
 refreshLobbyButton()

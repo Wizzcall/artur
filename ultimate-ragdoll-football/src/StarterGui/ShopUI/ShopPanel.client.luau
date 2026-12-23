@@ -1,7 +1,7 @@
 --[[
 	ShopPanel (LocalScript) — StarterGui/ShopUI (ScreenGui, ResetOnSpawn = false)/ShopPanel
 	Menu BOUTIQUE (cosmétiques uniquement) :
-	  - À LA UNE : 4 objets tirés chaque jour (identiques pour tous), -25 %
+	  - À LA UNE : collection de la semaine et 4 objets tirés chaque jour (identiques pour tous), -25 %
 	  - toutes les catégories, prix, objets possédés
 	  - ACHETER → le serveur vérifie le solde et le prix (le client n'envoie jamais de prix)
 	  - packs de crédits en Robux, affichés seulement s'ils sont configurés (Config.Shop)
@@ -16,6 +16,8 @@ local Config = require(Modules:WaitForChild("Config"))
 local Remotes = require(Modules:WaitForChild("Remotes"))
 local UIKit = require(Modules:WaitForChild("UIKit"))
 local CustomizationDefinitions = require(Modules:WaitForChild("CustomizationDefinitions"))
+local FlagBuilder = require(Modules:WaitForChild("FlagBuilder"))
+local NationData = require(Modules:WaitForChild("NationData"))
 
 local player = Players.LocalPlayer
 local screenGui = script.Parent
@@ -40,7 +42,9 @@ local creditsLabel = UIKit.text({
 
 local tabs = { { id = "Featured", name = "À LA UNE" } }
 for _, category in CustomizationDefinitions.Categories do
-	table.insert(tabs, { id = category.id, name = string.upper(category.name) })
+	if #CustomizationDefinitions.sortedIds(category.id, true) > 0 then
+		table.insert(tabs, { id = category.id, name = string.upper(category.name) })
+	end
 end
 local hasPacks = false
 for _, pack in Config.Shop.CreditPacks do
@@ -102,6 +106,12 @@ local function owns(profile, category, itemId)
 	return inventory ~= nil and inventory[itemId] == true
 end
 
+-- Objet vendu aussi en Robux (Config.Shop.ItemProducts)
+local function robuxProduct(category, itemId)
+	local product = Config.Shop.ItemProducts[category .. "/" .. itemId]
+	return product and product.productId ~= 0 and product or nil
+end
+
 local function itemCard(order, category, itemId)
 	local profile = UIKit.getProfile()
 	local item = CustomizationDefinitions.getItem(category, itemId)
@@ -115,12 +125,28 @@ local function itemCard(order, category, itemId)
 		Parent = itemsArea,
 	}, { UIKit.corner(10) })
 	if item.color then
-		UIKit.create("Frame", {
+		local strip = UIKit.create("Frame", {
 			Position = UDim2.fromOffset(10, 10),
 			Size = UDim2.new(1, -20, 0, 10),
-			BackgroundColor3 = item.color,
+			BackgroundColor3 = item.stops and C.White or item.color,
 			Parent = cardFrame,
 		}, { UIKit.corner(4) })
+		if item.stops then
+			local keypoints = {}
+			for index, c in item.stops do
+				local t = (index - 1) / (#item.stops - 1)
+				table.insert(keypoints, ColorSequenceKeypoint.new(t, NationData.toColor3(c)))
+			end
+			UIKit.create("UIGradient", { Color = ColorSequence.new(keypoints), Parent = strip })
+		end
+	end
+	if item.flag then
+		FlagBuilder.create(item.flag, {
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, -10, 0, 48),
+			Size = UDim2.fromOffset(30, 20),
+			Parent = cardFrame,
+		})
 	end
 	UIKit.text({
 		Position = UDim2.fromOffset(10, 26),
@@ -134,7 +160,7 @@ local function itemCard(order, category, itemId)
 		Size = UDim2.new(1, -20, 0, 16),
 		Font = Enum.Font.GothamMedium,
 		TextColor3 = C.Muted,
-		Text = CustomizationDefinitions.CategoryById[category].name,
+		Text = item.effect or item.rarity or CustomizationDefinitions.CategoryById[category].name,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Parent = cardFrame,
 	})
@@ -146,10 +172,24 @@ local function itemCard(order, category, itemId)
 	else
 		buyText = string.format("ACHETER · %d", price)
 	end
+	local product = not owned and robuxProduct(category, itemId) or nil
+	if product then
+		local robuxButton = UIKit.button({
+			AnchorPoint = Vector2.new(1, 1),
+			Position = UDim2.new(1, -10, 1, -10),
+			Size = UDim2.new(0.4, -14, 0, 34),
+			BackgroundColor3 = C.Accent,
+			Text = product.robux .. " R$",
+			Parent = cardFrame,
+		})
+		robuxButton.Activated:Connect(function()
+			MarketplaceService:PromptProductPurchase(player, product.productId)
+		end)
+	end
 	local buy = UIKit.button({
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.new(0, 10, 1, -10),
-		Size = UDim2.new(1, -20, 0, 34),
+		Size = product and UDim2.new(0.6, -14, 0, 34) or UDim2.new(1, -20, 0, 34),
 		BackgroundColor3 = owned and C.CardLight or (canAfford and C.Green or C.Red),
 		TextColor3 = owned and C.Muted or C.Dark,
 		Text = buyText,
@@ -213,11 +253,12 @@ local function refresh()
 		local featured, day = CustomizationDefinitions.getFeatured(os.time())
 		local secondsLeft = (day + 1) * 86400 - os.time()
 		info.Text = string.format(
-			"Sélection du jour : -%d %%  ·  renouvelée dans %dh%02d",
+			"Collection de la semaine et sélection du jour : -%d %%  ·  renouvelée dans %dh%02d",
 			CustomizationDefinitions.FeaturedDiscount * 100,
 			secondsLeft // 3600,
 			(secondsLeft % 3600) // 60
 		)
+		itemCard(0, "Outfits", (CustomizationDefinitions.getWeeklyOutfit(os.time())))
 		for order, entry in featured do
 			itemCard(order, entry.category, entry.itemId)
 		end
@@ -230,17 +271,7 @@ local function refresh()
 		end
 	else
 		info.Text = "Gagne des crédits en montant de niveau et en fin de saison."
-		local ids = {}
-		for itemId, item in CustomizationDefinitions.Items[currentCategory] do
-			if item.price > 0 then
-				table.insert(ids, itemId)
-			end
-		end
-		table.sort(ids, function(a, b)
-			return CustomizationDefinitions.Items[currentCategory][a].price
-				< CustomizationDefinitions.Items[currentCategory][b].price
-		end)
-		for order, itemId in ids do
+		for order, itemId in CustomizationDefinitions.sortedIds(currentCategory, true) do
 			itemCard(order, currentCategory, itemId)
 		end
 	end

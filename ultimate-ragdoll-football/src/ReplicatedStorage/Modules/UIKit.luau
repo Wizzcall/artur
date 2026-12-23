@@ -99,6 +99,14 @@ function UIKit.formatNumber(n)
 	return (formatted:gsub("^ ", ""))
 end
 
+-- Nom de la touche sur le clavier du joueur (AZERTY : la touche "Q" américaine s'appelle A)
+function UIKit.keyName(keyCode)
+	local ok, name = pcall(function()
+		return game:GetService("UserInputService"):GetStringForKeyCode(keyCode)
+	end)
+	return ok and name ~= "" and string.upper(name) or keyCode.Name
+end
+
 -- Cadre racine plein écran avec mise à l'échelle selon l'écran
 function UIKit.makeRoot(screenGui)
 	local root = UIKit.create("Frame", {

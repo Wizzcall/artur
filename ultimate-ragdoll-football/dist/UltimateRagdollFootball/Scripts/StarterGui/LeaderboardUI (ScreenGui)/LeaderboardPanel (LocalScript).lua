@@ -1,13 +1,12 @@
 --[[
 	LeaderboardPanel (LocalScript) — StarterGui/LeaderboardUI (ScreenGui, ResetOnSpawn = false)/LeaderboardPanel
-	Panneau CLASSEMENT (touche L / bouton) :
+	Panneau CLASSEMENT (bouton du menu) :
 	  - tableaux : Cote (saison en cours) · Niveau · Buts
 	  - portées  : Mondial · Amis · Serveur
 	  - avatar, position, nom, valeur, rang compétitif (tableau Cote), ta ligne mise en évidence
 	Les données viennent uniquement du serveur (LeaderboardData).
 ]]
 
-local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -350,12 +349,6 @@ end)
 closeButton.Activated:Connect(function()
 	setOpen(false)
 end)
-ContextActionService:BindAction("URF_Leaderboard", function(_, inputState)
-	if inputState == Enum.UserInputState.Begin then
-		setOpen(not panel.Visible)
-	end
-	return Enum.ContextActionResult.Sink
-end, false, Enum.KeyCode.L)
 
 refreshButtons()
 

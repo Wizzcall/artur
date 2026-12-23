@@ -13,6 +13,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local Modules = ReplicatedStorage:WaitForChild("Modules")
 local Config = require(Modules:WaitForChild("Config"))
@@ -25,6 +26,10 @@ local matchState = ReplicatedStorage:WaitForChild("MatchState")
 local DARK = Color3.fromRGB(14, 17, 27)
 local WHITE = Color3.fromRGB(255, 255, 255)
 local MUTED = Color3.fromRGB(170, 178, 196)
+local TeamIdentity = require(Modules:WaitForChild("TeamIdentity"))
+local FlagBuilder = require(Modules:WaitForChild("FlagBuilder"))
+local UIKit = require(Modules:WaitForChild("UIKit"))
+local SkillDefinitions = require(Modules:WaitForChild("SkillDefinitions"))
 local HOME = Config.Teams.Home
 local AWAY = Config.Teams.Away
 
@@ -74,7 +79,7 @@ local scoreboard = create("Frame", {
 	Name = "Scoreboard",
 	AnchorPoint = Vector2.new(0.5, 0),
 	Position = UDim2.new(0.5, 0, 0, 14),
-	Size = UDim2.fromOffset(460, 54),
+	Size = UDim2.fromOffset(620, 54),
 	BackgroundColor3 = DARK,
 	BackgroundTransparency = 0.12,
 	Parent = root,
@@ -94,15 +99,36 @@ local function teamBlock(team, isHome)
 		BorderSizePixel = 0,
 		Parent = scoreboard,
 	}, { corner(4) })
-	label({
+	local nameLabel = label({
 		Name = "TeamName",
 		AnchorPoint = Vector2.new(x, 0.5),
-		Position = UDim2.new(x, isHome and 18 or -18, 0.5, 0),
+		Position = UDim2.new(x, isHome and 68 or -68, 0.5, 0),
 		Size = UDim2.fromOffset(120, 24),
 		Text = team.Name,
 		TextXAlignment = isHome and Enum.TextXAlignment.Left or Enum.TextXAlignment.Right,
 		Parent = scoreboard,
 	})
+	-- Nation du match : drapeau et nom, mis à jour au tirage
+	local teamKey = isHome and "Home" or "Away"
+	local flag
+	local function refreshNation()
+		local identity = TeamIdentity.get(teamKey)
+		nameLabel.Text = identity.Name
+		if flag then
+			flag:Destroy()
+			flag = nil
+		end
+		if identity.NationId then
+			flag = FlagBuilder.create(identity.NationId, {
+				AnchorPoint = Vector2.new(x, 0.5),
+				Position = UDim2.new(x, isHome and 18 or -18, 0.5, 0),
+				Size = UDim2.fromOffset(42, 28),
+				Parent = scoreboard,
+			})
+		end
+	end
+	matchState:GetAttributeChangedSignal(teamKey .. "Nation"):Connect(refreshNation)
+	refreshNation()
 	return label({
 		Name = "Score",
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -251,6 +277,62 @@ create("UIGradient", {
 	Parent = powerFill,
 })
 
+---------------------------------------------------------------- Geste spécial et poste de gardien
+local specialFrame, specialFill = gauge("Special", -28, 24, "GESTE SPÉCIAL")
+specialFrame.Position = UDim2.new(0.5, 270, 1, -22)
+specialFrame.Size = UDim2.fromOffset(220, 24)
+local specialLabel = label({
+	Size = UDim2.new(1, -16, 1, -8),
+	Position = UDim2.fromOffset(8, 4),
+	Font = Enum.Font.GothamBold,
+	Text = "",
+	ZIndex = 2,
+	Parent = specialFrame,
+})
+create("UIStroke", { Thickness = 1.5, Color = DARK, Transparency = 0.3, Parent = specialLabel })
+
+local keeperButton = create("TextButton", {
+	Name = "KeeperButton",
+	AnchorPoint = Vector2.new(0.5, 1),
+	Position = UDim2.new(0.5, -245, 1, -20),
+	Size = UDim2.fromOffset(170, 26),
+	BackgroundColor3 = DARK,
+	BackgroundTransparency = 0.25,
+	Font = Enum.Font.GothamBold,
+	TextSize = 13,
+	TextColor3 = WHITE,
+	Text = "",
+	Parent = root,
+}, { corner(8) })
+keeperButton.Activated:Connect(function()
+	local isKeeper = player:GetAttribute("Role") == "Goalkeeper"
+	Remotes.RequestRole:FireServer(isKeeper and "Field" or "Goalkeeper")
+end)
+
+local function refreshSpecial()
+	local special = SkillDefinitions.Specials[player:GetAttribute("SpecialId")]
+	local onField = player.Team ~= nil
+	specialFrame.Visible = special ~= nil and onField
+	keeperButton.Visible = onField
+	keeperButton.Text = player:GetAttribute("Role") == "Goalkeeper" and "QUITTER LE BUT" or "DEVENIR GARDIEN"
+	if not special then
+		return
+	end
+	local remaining = (player:GetAttribute("SpecialReadyAt") or 0) - workspace:GetServerTimeNow()
+	local progress = math.clamp(1 - remaining / SkillDefinitions.SpecialCooldown, 0, 1)
+	specialFill.Size = UDim2.fromScale(progress, 1)
+	specialFill.BackgroundColor3 = Color3.fromRGB(special.color[1], special.color[2], special.color[3])
+	local readyText = UserInputService.KeyboardEnabled and special.name .. "  [" .. UIKit.keyName(Enum.KeyCode.R) .. "]"
+		or special.name
+	specialLabel.Text = remaining <= 0 and readyText or string.format("%s  %d s", special.name, math.ceil(remaining))
+end
+task.spawn(function()
+	while true do
+		refreshSpecial()
+		task.wait(0.2)
+	end
+end)
+
 ---------------------------------------------------------------- Mises à jour
 local PHASE_TEXT = {
 	Waiting = "ÉCHAUFFEMENT",
@@ -340,9 +422,9 @@ local function refreshMyTeam()
 		myTeamLabel.Text = "TU ES L'ARBITRE"
 		myTeamLabel.TextColor3 = Color3.fromRGB(255, 220, 90)
 	elseif teamKey then
-		local cfg = Config.Teams[teamKey]
+		local cfg = TeamIdentity.get(teamKey)
 		local direction = cfg.AttackDirection == 1 and "→" or "←"
-		local post = role == "Goalkeeper" and "  ·  GARDIEN (G pour quitter)" or ""
+		local post = role == "Goalkeeper" and "  ·  GARDIEN" or ""
 		myTeamLabel.Text = string.format("TU JOUES POUR %s %s%s", cfg.Name, direction, post)
 		myTeamLabel.TextColor3 = cfg.Color
 	else
@@ -408,19 +490,19 @@ local ACTION_TEXT = {
 
 local GOAL_HOW = {
 	Header = "de la tête",
+	Bicycle = "d'un SUPER RETOURNÉ",
 	Volley = "en reprise de volée",
 	Tackle = "sur un tacle",
 	Save = "sur un plongeon",
 	Dive = "en plongeon",
 }
 
----------------------------------------------------------------- Aide des commandes (PC, masquable avec H)
-local UserInputService = game:GetService("UserInputService")
+---------------------------------------------------------------- Aide des commandes (PC, masquable dans PARAMÈTRES)
 local helpPanel = create("Frame", {
 	Name = "ControlsHelp",
 	AnchorPoint = Vector2.new(0, 1),
 	Position = UDim2.new(0, 16, 1, -16),
-	Size = UDim2.fromOffset(250, 276),
+	Size = UDim2.fromOffset(250, 158),
 	BackgroundColor3 = DARK,
 	BackgroundTransparency = 0.3,
 	Visible = UserInputService.KeyboardEnabled and not UserInputService.TouchEnabled,
@@ -444,27 +526,16 @@ create("TextLabel", {
 	RichText = true,
 	Text = table.concat({
 		"<b>Clic gauche</b>  tir (maintenir)",
-		"<b>E</b>  passe",
-		"<b>Maj</b>  sprint",
-		"<b>F</b>  tacle glissé",
-		"<b>Q</b>  plongeon",
-		"<b>R</b>  ragdoll / se relever",
-		"<b>C</b>  célébration (hors jeu)",
-		"<b>P</b>  profil, stats et attributs",
-		"<b>J</b>  modes de jeu / matchmaking",
-		"<b>L</b>  classements",
-		"<b>M</b>  menu  ·  <b>V</b>  animation",
-		"<b>G</b>  devenir / quitter gardien",
-		"<b>T</b>  ballon devant soi (entraînement)",
-		"<b>H</b>  masquer cette aide",
+		"     + tourner la caméra = effet",
+		string.format("<b>%s</b>  passe", UIKit.keyName(Enum.KeyCode.E)),
+		"<b>Maj</b>  sprint   ·   <b>Espace</b>  saut",
+		string.format("<b>%s</b>  tacle (en sprint : glissé)", UIKit.keyName(Enum.KeyCode.F)),
+		string.format("<b>%s</b>  dribble (+ direction)", UIKit.keyName(Enum.KeyCode.Q)),
+		string.format("<b>%s</b>  geste spécial", UIKit.keyName(Enum.KeyCode.R)),
+		string.format("<b>%s</b>  action : plonger, fêter", UIKit.keyName(Enum.KeyCode.C)),
 	}, "\n"),
 	Parent = helpPanel,
 })
-UserInputService.InputBegan:Connect(function(input, processed)
-	if not processed and input.KeyCode == Enum.KeyCode.H then
-		helpPanel.Visible = not helpPanel.Visible
-	end
-end)
 -- Réglage PARAMÈTRES → Aide des touches
 player:GetAttributeChangedSignal("Setting_ShowHelp"):Connect(function()
 	helpPanel.Visible = player:GetAttribute("Setting_ShowHelp") == true
@@ -515,7 +586,7 @@ Remotes.MatchNotify.OnClientEvent:Connect(function(eventName, payload)
 		local cardText = payload.card == "Yellow" and "  ·  🟨 CARTON JAUNE"
 			or payload.card == "Red" and "  ·  🟥 CARTON ROUGE — EXCLU"
 			or ""
-		local team = Config.Teams[payload.team]
+		local team = TeamIdentity.get(payload.team)
 		local restart = payload.restart == "Penalty" and "Penalty" or "Coup franc"
 		local subtitle = string.format(
 			"%s — %s%s  ·  %s %s%s",
@@ -544,7 +615,7 @@ Remotes.MatchNotify.OnClientEvent:Connect(function(eventName, payload)
 		)
 		return
 	elseif eventName == "Keeper" then
-		local team = Config.Teams[payload.team]
+		local team = TeamIdentity.get(payload.team)
 		showToast(
 			"GARDIEN " .. (team and team.Name or "") .. " : " .. tostring(payload.player or ""),
 			team and team.Color or WHITE
@@ -564,6 +635,20 @@ Remotes.MatchNotify.OnClientEvent:Connect(function(eventName, payload)
 		showToast("EXCLU (carton rouge) : retour au prochain match", Color3.fromRGB(255, 90, 70))
 		return
 	end
+	if eventName == "Skill" then
+		local texts = {
+			Dodge = { "TACLE ESQUIVÉ !", Color3.fromRGB(120, 230, 160) },
+			Dodged = { "IL T'A DRIBBLÉ !", Color3.fromRGB(255, 150, 90) },
+			Steal = { "BALLON RÉCUPÉRÉ !", Color3.fromRGB(120, 230, 160) },
+			NeedBall = { "APPROCHE-TOI DU BALLON POUR LE RETOURNÉ", WHITE },
+			Special = { tostring(payload.name or "") .. " !", Color3.fromRGB(255, 205, 70) },
+		}
+		local info = texts[payload.kind]
+		if info then
+			showToast(info[1], info[2])
+		end
+		return
+	end
 	if eventName == "Action" then
 		local info = ACTION_TEXT[payload.kind]
 		if info then
@@ -576,7 +661,7 @@ Remotes.MatchNotify.OnClientEvent:Connect(function(eventName, payload)
 		return
 	end
 	if eventName == "Goal" then
-		local team = Config.Teams[payload.team] or HOME
+		local team = TeamIdentity.get(payload.team) or HOME
 		local subtitle
 		if payload.ownGoal then
 			subtitle = string.format("Contre son camp de %s", payload.scorer or "?")
@@ -593,11 +678,16 @@ Remotes.MatchNotify.OnClientEvent:Connect(function(eventName, payload)
 	elseif eventName == "FullTime" then
 		local title, color = "MATCH NUL", Color3.fromRGB(120, 128, 150)
 		if payload.winner then
-			local team = Config.Teams[payload.winner]
+			local team = TeamIdentity.get(payload.winner)
 			title, color = team.Name .. " GAGNE !", team.Color
 		end
-		local subtitle =
-			string.format("%s %d - %d %s", HOME.Name, payload.scoreHome or 0, payload.scoreAway or 0, AWAY.Name)
+		local subtitle = string.format(
+			"%s %d - %d %s",
+			TeamIdentity.get("Home").Name,
+			payload.scoreHome or 0,
+			payload.scoreAway or 0,
+			TeamIdentity.get("Away").Name
+		)
 		if payload.penaltyHome then
 			subtitle ..= string.format("  (tirs au but %d - %d)", payload.penaltyHome, payload.penaltyAway or 0)
 		end
@@ -610,7 +700,7 @@ Remotes.MatchNotify.OnClientEvent:Connect(function(eventName, payload)
 		if payload.keeper then
 			text ..= "  contre  " .. tostring(payload.keeper)
 		end
-		local team = Config.Teams[payload.team]
+		local team = TeamIdentity.get(payload.team)
 		showToast(text, team and team.Color or WHITE)
 	elseif eventName == "PenaltyResult" then
 		local labels = {
@@ -621,7 +711,7 @@ Remotes.MatchNotify.OnClientEvent:Connect(function(eventName, payload)
 		local info = labels[payload.result] or labels.Miss
 		showToast(string.format("%s   %d - %d", info[1], payload.scoreHome or 0, payload.scoreAway or 0), info[2])
 	elseif eventName == "FreeGoal" then
-		local team = Config.Teams[payload.team]
+		local team = TeamIdentity.get(payload.team)
 		showToast(
 			"BUT" .. (payload.scorer and (" — " .. tostring(payload.scorer)) or ""),
 			team and team.Color or WHITE
@@ -649,6 +739,8 @@ matchState:GetAttributeChangedSignal("PenaltyHome"):Connect(refreshPhase)
 matchState:GetAttributeChangedSignal("PenaltyAway"):Connect(refreshPhase)
 matchState:GetAttributeChangedSignal("Message"):Connect(refreshMessage)
 player:GetPropertyChangedSignal("Team"):Connect(refreshMyTeam)
+matchState:GetAttributeChangedSignal("HomeNation"):Connect(refreshMyTeam)
+matchState:GetAttributeChangedSignal("AwayNation"):Connect(refreshMyTeam)
 player:GetAttributeChangedSignal("Role"):Connect(refreshMyTeam)
 player:GetAttributeChangedSignal("Stamina"):Connect(refreshStamina)
 player:GetAttributeChangedSignal("ShotCharge"):Connect(refreshPower)

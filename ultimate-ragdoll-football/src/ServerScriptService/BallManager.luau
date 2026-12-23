@@ -15,6 +15,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Modules.Config)
+local SkillDefinitions = require(ReplicatedStorage.Modules.SkillDefinitions)
 
 local BallManager = {}
 
@@ -36,6 +37,7 @@ local nextDribbleAt = {} -- [player] = os.clock()
 
 local kickedCallbacks = {}
 local trailProvider = nil -- function(player) -> ColorSequence (cosmétique équipé)
+local curve = nil -- { acceleration, expires } : frappe à effet en cours
 local lastKick = { player = nil, time = 0 } -- dernier tireur (immunité au "ballon dans la tête")
 
 local function flat(v)
@@ -99,6 +101,7 @@ local function registerTouch(player, kind)
 		lastTouch.kind = kind or lastTouch.kind
 		return
 	end
+	curve = nil -- dévié par un autre joueur : l'effet s'arrête
 	previousTouch = lastTouch
 	lastTouch = {
 		player = player,
@@ -215,7 +218,7 @@ local function findPassTarget(passer, teamKey, origin, direction)
 	return best
 end
 
-local function onKickRequest(player, kind, power, aim)
+local function onKickRequest(player, kind, power, aim, spin)
 	-- 1. Débit : 8 requêtes max d'affilée, 5/s en continu
 	if not Security.allow(player, "KickBall", 5, 8) then
 		return
@@ -235,6 +238,10 @@ local function onKickRequest(player, kind, power, aim)
 	end
 	if not Security.isFiniteVector3(aim) or aim.Magnitude < 0.05 then
 		Security.flag(player, "KickBall: aim invalide")
+		return
+	end
+	if spin ~= nil and not Security.isFiniteNumber(spin) then
+		Security.flag(player, "KickBall: effet invalide")
 		return
 	end
 	-- 3. État du jeu
@@ -273,6 +280,7 @@ local function onKickRequest(player, kind, power, aim)
 	local pitch = math.clamp(aim.Y, Config.Kick.MinPitch, Config.Kick.MaxPitch)
 
 	local velocity
+	local curveAcceleration = nil
 	if kind == "Shot" then
 		local cfg = Config.Kick.Shot
 		-- Puissance : vitesse max ; Précision : déviation (plus forte quand on frappe fort)
@@ -281,6 +289,8 @@ local function onKickRequest(player, kind, power, aim)
 		local spread = PlayerAttributes.scale(player, "Accuracy", 5.5, 0.6) * (0.35 + 0.65 * power)
 		direction = deviate(direction, spread)
 		lift += (math.random() * 2 - 1) * PlayerAttributes.scale(player, "Accuracy", 5, 0.5) * power
+		-- Effet : le ballon part à côté puis revient vers la visée
+		direction, curveAcceleration = SkillDefinitions.computeCurve(direction, speed, spin or 0)
 		velocity = direction * speed + Vector3.new(0, lift, 0)
 	else
 		local cfg = Config.Kick.Pass
@@ -321,6 +331,10 @@ local function onKickRequest(player, kind, power, aim)
 	ball.AssemblyLinearVelocity = velocity
 	ball.AssemblyAngularVelocity = direction:Cross(Vector3.yAxis) * (-velocity.Magnitude * 0.15)
 	registerTouch(player, touchKind)
+	curve = curveAcceleration
+			and touchKind == "Shot"
+			and { acceleration = curveAcceleration, expires = now + SkillDefinitions.Curve.ReturnTime * 1.3 }
+		or nil
 	lastKick.player, lastKick.time = player, now
 	-- Cosmétique : la traînée prend les couleurs du tireur (attribut répliqué, lu par BallFX)
 	if trailProvider then
@@ -430,6 +444,14 @@ function BallManager.step(dt)
 		vel = updateDribble(now, pos, vel)
 	end
 
+	if curve then
+		if now < curve.expires then
+			vel += curve.acceleration * dt
+		else
+			curve = nil
+		end
+	end
+
 	-- Freinage : le moteur physique Roblox n'a pas de résistance au roulement
 	local grounded = pos.Y - groundY <= Config.Ball.Diameter / 2 + 0.35
 	local drag = grounded and Config.Ball.GroundDrag * groundDragMultiplier or Config.Ball.AirDrag
@@ -457,6 +479,7 @@ function BallManager.reset(position)
 	ball.CFrame = CFrame.new(position or spawnPosition)
 	lastTouch, previousTouch = nil, nil
 	heldBy = nil
+	curve = nil
 end
 
 ---------------------------------------------------------------- Gardien : ballon en main
@@ -527,11 +550,28 @@ function BallManager.applyTouch(player, velocity, kind)
 		return false
 	end
 	setServerOwnership()
+	curve = nil
 	ball.AssemblyLinearVelocity = velocity
 	registerTouch(player, kind)
 	lastKick.player, lastKick.time = player, os.clock()
 	noDribbleUntil[player] = os.clock() + Config.Kick.NoDribbleAfterKick
 	return true
+end
+
+-- Le joueur peut-il jouer le ballon ici et maintenant ? (dribble, tacle debout, geste spécial)
+function BallManager.canPlay(player, root, range, maxHeight)
+	if not ball or ball.Anchored or heldBy or not kicksEnabled or (kickWhitelist and not kickWhitelist[player]) then
+		return false
+	end
+	local offset = ball.Position - root.Position
+	return flat(offset).Magnitude <= (range or Config.Kick.Range)
+		and offset.Y >= Config.Kick.VerticalMin
+		and offset.Y <= (maxHeight or 1.5)
+end
+
+-- Empêche (ou réautorise avec 0) la conduite de balle automatique pendant un court instant
+function BallManager.blockDribble(player, seconds)
+	noDribbleUntil[player] = os.clock() + seconds
 end
 
 -- nil = tout le monde peut frapper ; { [player] = true } = seulement ces joueurs

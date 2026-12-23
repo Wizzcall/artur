@@ -38,6 +38,8 @@ local ShopManager = require(server.ShopManager)
 local MenuManager = require(server.MenuManager)
 local GoalkeeperManager = require(server.GoalkeeperManager)
 local RefereeManager = require(server.RefereeManager)
+local NationManager = require(server.NationManager)
+local SkillManager = require(server.SkillManager)
 
 -- Groupes de collision (l'arbitre traverse joueurs et ballon) : avant le ballon et les personnages
 RefereeManager.setupCollisionGroups()
@@ -71,6 +73,11 @@ AppearanceManager.init({
 	Security = SecurityManager,
 	DataManager = DataManager,
 	TeamManager = TeamManager,
+})
+NationManager.init({
+	TeamManager = TeamManager,
+	DataManager = DataManager,
+	AppearanceManager = AppearanceManager,
 })
 ShopManager.init({ Remotes = Remotes, Security = SecurityManager, DataManager = DataManager })
 MenuManager.init({
@@ -110,6 +117,7 @@ MatchManager.init({
 	PenaltyRules = PenaltyRules,
 	FieldBuilder = FieldBuilder,
 	StadiumManager = StadiumManager,
+	NationManager = NationManager,
 	MatchmakingManager = MatchmakingManager,
 	RefereeManager = RefereeManager,
 	GoalkeeperManager = GoalkeeperManager,
@@ -146,6 +154,17 @@ MatchmakingManager.init({
 	RankingManager = RankingManager,
 })
 
+SkillManager.init({
+	Remotes = Remotes,
+	BallManager = BallManager,
+	MovementManager = MovementManager,
+	RagdollManager = RagdollManager,
+	TeamManager = TeamManager,
+	PlayerStats = PlayerStats,
+	PlayerAttributes = PlayerAttributes,
+	DataManager = DataManager,
+})
+
 -- Après MatchManager : ActionManager lit ReplicatedStorage.MatchState
 ActionManager.init({
 	Remotes = Remotes,
@@ -159,10 +178,11 @@ ActionManager.init({
 	ProgressionManager = ProgressionManager,
 	RefereeManager = RefereeManager,
 	GoalkeeperManager = GoalkeeperManager,
+	SkillManager = SkillManager,
 })
 RunService.Heartbeat:Connect(ActionManager.step)
 
 -- 5. Le stade est prêt : apparition des joueurs (menu principal, ou terrain sur un serveur de match)
 MenuManager.start()
 
-print(string.format("[URF] Serveur prêt — Ultimate Ragdoll Football V9 — mode : %s", mode.name))
+print(string.format("[URF] Serveur prêt — Ultimate Ragdoll Football V10 — mode : %s", mode.name))

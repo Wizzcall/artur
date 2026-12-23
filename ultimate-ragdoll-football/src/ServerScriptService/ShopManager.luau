@@ -4,7 +4,7 @@
 
 	  BuyItem (crédits) : objet existant et payant, pas déjà possédé, prix recalculé par le serveur
 	                      (y compris la remise "À la une" du jour), solde suffisant → débit + ajout.
-	  Packs de crédits (Robux, Developer Products) : MarketplaceService.ProcessReceipt
+	  Packs de crédits et objets (Robux, Developer Products) : MarketplaceService.ProcessReceipt
 	                      - chaque PurchaseId n'est crédité qu'une seule fois (PurchaseLog dans le profil)
 	                      - PurchaseGranted seulement après confirmation de la sauvegarde DataStore
 	                      - désactivé tant qu'aucun productId n'est renseigné dans Config.Shop
@@ -92,10 +92,22 @@ local function findPack(productId)
 	return nil
 end
 
+local function findItem(productId)
+	for key, product in Config.Shop.ItemProducts do
+		if product.productId ~= 0 and product.productId == productId then
+			local category, itemId = string.match(key, "^(%w+)/(%w+)$")
+			local item = CustomizationDefinitions.getItem(category, itemId)
+			return item and { category = category, itemId = itemId, item = item }
+		end
+	end
+	return nil
+end
+
 local function processReceipt(receipt)
 	local player = Players:GetPlayerByUserId(receipt.PlayerId)
 	local pack = findPack(receipt.ProductId)
-	if not player or not pack then
+	local bought = findItem(receipt.ProductId)
+	if not player or not (pack or bought) then
 		return Enum.ProductPurchaseDecision.NotProcessedYet -- Roblox réessaiera plus tard
 	end
 	local data = deps.DataManager.getData(player)
@@ -107,14 +119,20 @@ local function processReceipt(receipt)
 	end
 
 	deps.DataManager.update(player, function(d)
-		d.Credits = (d.Credits or 0) + pack.credits
+		if pack then
+			d.Credits = (d.Credits or 0) + pack.credits
+		elseif not ProgressionDefinitions.addItem(d, bought.category, bought.itemId) then
+			-- Objet déjà possédé : l'achat est converti en crédits, jamais perdu
+			d.Credits = (d.Credits or 0) + bought.item.price
+		end
 		table.insert(d.PurchaseLog, receipt.PurchaseId)
 		while #d.PurchaseLog > PURCHASE_LOG_SIZE do
 			table.remove(d.PurchaseLog, 1)
 		end
 	end)
 	if deps.DataManager.saveNow(player) then
-		reply(player, true, string.format("+%d crédits — merci pour ton soutien !", pack.credits))
+		local text = pack and string.format("+%d crédits", pack.credits) or "Débloqué : " .. bought.item.name
+		reply(player, true, text .. " — merci pour ton soutien !")
 		return Enum.ProductPurchaseDecision.PurchaseGranted
 	end
 	-- Non sauvegardé : Roblox renverra le reçu ; il sera reconnu par le PurchaseLog
@@ -128,6 +146,11 @@ function ShopManager.init(dependencies)
 	local hasProducts = false
 	for _, pack in Config.Shop.CreditPacks do
 		if pack.productId ~= 0 then
+			hasProducts = true
+		end
+	end
+	for _, product in Config.Shop.ItemProducts do
+		if product.productId ~= 0 then
 			hasProducts = true
 		end
 	end

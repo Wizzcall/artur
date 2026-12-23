@@ -2,7 +2,9 @@
 	ActionManager (ModuleScript) — ServerScriptService/ActionManager
 	Actions "corps" des joueurs, toutes validées et simulées par le serveur :
 
-	  Tackle    → glissade au sol : renverse l'adversaire touché, récupère le ballon
+	  Tackle    → sans sprinter : tacle debout (SkillManager) ; en sprintant : glissade au sol : renverse l'adversaire touché, récupère le ballon
+	  Dribble   → 4 gestes selon la direction (SkillManager)
+	  Special   → geste spécial selon les attributs (SkillManager)
 	  Dive      → plongeon (gardien ou tête plongeante) : dévie le ballon, compte les arrêts
 	  Ragdoll   → se laisser tomber (et se relever plus tôt en réappuyant)
 	  Celebrate → célébrations physiques (hors temps de jeu uniquement)
@@ -23,7 +25,7 @@ local Config = require(ReplicatedStorage.Modules.Config)
 local ActionManager = {}
 
 local deps -- { Remotes, Security, RagdollManager, BallManager, MovementManager, TeamManager, PlayerStats,
--- PlayerAttributes, ProgressionManager, RefereeManager, GoalkeeperManager }
+-- PlayerAttributes, ProgressionManager, RefereeManager, GoalkeeperManager, SkillManager }
 
 -- Raccourci : effet d'un attribut (low à 40 points, high à 99)
 local function attr(player, id, low, high)
@@ -38,6 +40,8 @@ local bumpAccumulator = 0
 
 local ALLOWED_STATES = {
 	Tackle = { Playing = true, Overtime = true, Waiting = true, Training = true, FreePlay = true },
+	Dribble = { Playing = true, Overtime = true, Waiting = true, Training = true, FreePlay = true },
+	Special = { Playing = true, Overtime = true, Waiting = true, Training = true, FreePlay = true },
 	Dive = { Playing = true, Overtime = true, Waiting = true, Penalty = true, Training = true, FreePlay = true },
 	Ragdoll = {
 		Playing = true,
@@ -149,6 +153,7 @@ local function startTackle(player, root)
 		"Tackle"
 	)
 	if ok then
+		player:SetAttribute("Tackles", (player:GetAttribute("Tackles") or 0) + 1) -- effet Glacier
 		active[player] = {
 			kind = "Tackle",
 			direction = direction,
@@ -157,7 +162,9 @@ local function startTackle(player, root)
 			ballDone = false,
 			parts = collectParts(player.Character, LEG_PART_NAMES),
 			teamKey = deps.TeamManager.getTeamKey(player),
-			hitRadius = cfg.HitRadius * attr(player, "Defense", 0.88, 1.14),
+			hitRadius = cfg.HitRadius
+				* attr(player, "Defense", 0.88, 1.14)
+				* (deps.SkillManager.isActive(player, "Defenseur") and 1.4 or 1),
 		}
 	end
 end
@@ -197,7 +204,10 @@ local function startDive(player, root, aim)
 			ballDone = false,
 			parts = collectParts(player.Character),
 			teamKey = deps.TeamManager.getTeamKey(player),
-			ballReach = cfg.BallReach * attr(player, "Reflexes", 0.85, 1.18) * (keeper and gk.DiveReachMultiplier or 1),
+			ballReach = cfg.BallReach
+				* attr(player, "Reflexes", 0.85, 1.18)
+				* (keeper and gk.DiveReachMultiplier or 1)
+				* (deps.SkillManager.isActive(player, "Mur") and 1.4 or 1),
 		}
 	end
 end
@@ -275,8 +285,16 @@ local function onBodyAction(player, action, aim, extra)
 		return
 	end
 
-	if action == "Tackle" then
-		startTackle(player, root)
+	if action == "Dribble" then
+		deps.SkillManager.dribble(player, root, aim, extra)
+	elseif action == "Special" then
+		deps.SkillManager.special(player, root, aim, IN_PLAY[state] == true)
+	elseif action == "Tackle" then
+		if player:GetAttribute("Sprinting") == true then
+			startTackle(player, root)
+		else
+			deps.SkillManager.standTackle(player, root)
+		end
 	elseif action == "Dive" then
 		startDive(player, root, aim)
 	elseif action == "Celebrate" then
@@ -332,6 +350,9 @@ local function knockVictim(tackler, victim, direction, ballWon)
 	local _, _, victimRoot = deps.Security.getAliveCharacter(victim)
 	if victimRoot then
 		reportContactFoul("Tackle", tackler, victim, victimRoot, direction, ballWon)
+	end
+	if deps.SkillManager.isActive(victim, "Defenseur") then
+		return -- impossible à renverser (la faute éventuelle reste sifflée)
 	end
 	local push = direction * cfg.VictimKnock + Vector3.new(0, cfg.VictimLift, 0)
 	-- Équilibre de la victime : se relève plus vite
@@ -449,7 +470,7 @@ local function updateBumps()
 						end
 						-- Un joueur très stable demande un choc plus violent pour tomber
 						local threshold = cfg.MinClosingSpeed * attr(victim.player, "Balance", 0.9, 1.2)
-						if closing >= threshold then
+						if closing >= threshold and not deps.SkillManager.isActive(victim.player, "Defenseur") then
 							-- Charge irrégulière : l'attaquant arrive bien plus vite sur un adversaire sans ballon
 							local attacker = victim == b and a or b
 							local attackerSpeed = victim == b and va:Dot(normal) or -vb:Dot(normal)
@@ -501,7 +522,7 @@ function ActionManager.init(dependencies)
 	matchState = ReplicatedStorage:WaitForChild("MatchState")
 	deps.Remotes.BodyAction.OnServerEvent:Connect(onBodyAction)
 
-	-- Entraînement / Free Play : touche T = le ballon revient devant soi
+	-- Entraînement / Free Play : touche ACTION = le ballon revient devant soi
 	deps.Remotes.TrainingAction.OnServerEvent:Connect(function(player, action)
 		if not deps.Security.allow(player, "TrainingAction", 2, 3) then
 			return

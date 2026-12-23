@@ -31,30 +31,46 @@ local function device()
 	return "Keyboard"
 end
 
+local function key(keyCode)
+	return UIKit.keyName(keyCode)
+end
 local TEXTS = {
 	Keyboard = {
 		"Déplace-toi avec Z Q S D (ou W A S D) et oriente la caméra avec la souris.",
 		"Maintiens MAJ en courant pour sprinter. Surveille ta jauge d'endurance.",
-		"Cours vers le ballon, MAINTIENS le clic gauche pour charger, puis RELÂCHE pour tirer. (E = passe)",
-		"Appuie sur F pour un tacle glissé, ou Q pour plonger comme un gardien.",
-		"Appuie sur M pour ouvrir le MENU : personnage, modes de jeu, boutique, classements.",
+		string.format(
+			"MAINTIENS le clic gauche près du ballon, puis RELÂCHE. Tourne la caméra en chargeant : effet ! (%s = passe)",
+			key(Enum.KeyCode.E)
+		),
+		string.format(
+			"Près du ballon, appuie sur %s en te déplaçant : avant, côté, arrière ou immobile = 4 dribbles.",
+			key(Enum.KeyCode.Q)
+		),
+		string.format(
+			"%s : tacle debout, ou glissé si tu sprintes. %s : ton geste spécial quand sa jauge est pleine.",
+			key(Enum.KeyCode.F),
+			key(Enum.KeyCode.R)
+		),
+		"Appuie sur M pour ouvrir le MENU : choisis ta nation, ta tenue et tes dribbles.",
 	},
 	Gamepad = {
 		"Déplace-toi avec le stick gauche, oriente la caméra avec le stick droit.",
 		"Appuie sur L3 pour activer le sprint. Surveille ta jauge d'endurance.",
-		"Cours vers le ballon, MAINTIENS R2 pour charger, puis relâche pour tirer. (X = passe)",
-		"Appuie sur B pour un tacle glissé, ou Y pour plonger.",
+		"MAINTIENS R2 près du ballon, puis relâche. Tourne la caméra en chargeant : effet ! (X = passe)",
+		"Près du ballon, appuie sur Y en te déplaçant : avant, côté, arrière ou immobile = 4 dribbles.",
+		"B : tacle debout, ou glissé si tu sprintes. R1 : ton geste spécial quand sa jauge est pleine.",
 		"Ouvre le MENU avec le bouton MENU en haut à gauche.",
 	},
 	Touch = {
 		"Déplace-toi avec le joystick à gauche, glisse le doigt pour tourner la caméra.",
 		"Touche SPRINT pour courir plus vite. Surveille ta jauge d'endurance.",
-		"Va au ballon, MAINTIENS le bouton TIR pour charger, puis relâche. (PASSE = passe)",
-		"Touche TACLE pour un tacle glissé, ou PLONGER pour plonger.",
-		"Touche MENU en haut à gauche : personnage, modes de jeu, boutique, classements.",
+		"MAINTIENS TIR près du ballon, puis relâche. Tourne la caméra en chargeant : effet !",
+		"Près du ballon, touche DRIBBLE en te déplaçant : avant, côté, arrière ou immobile = 4 dribbles.",
+		"TACLE : debout, ou glissé si tu sprintes. SPÉCIAL : ton geste quand sa jauge est pleine.",
+		"Touche MENU en haut à gauche : choisis ta nation, ta tenue et tes dribbles.",
 	},
 }
-local TITLES = { "SE DÉPLACER", "SPRINTER", "FRAPPER", "TACLER / PLONGER", "LE MENU" }
+local TITLES = { "SE DÉPLACER", "SPRINTER", "FRAPPER", "DRIBBLER", "DÉFENDRE", "LE MENU" }
 local STEP_COUNT = #TITLES
 
 ---------------------------------------------------------------- Interface
@@ -204,34 +220,44 @@ local function start()
 		end)
 	)
 
-	-- Étape 4 : le personnage passe en ragdoll (tacle ou plongeon)
-	local function watchCharacter(character)
+	-- Étape 4 : un dribble ; étape 5 : un tacle (debout ou glissé) ou un geste spécial
+	local function passStep(expected)
+		task.delay(1, function()
+			if active and step == expected then
+				showStep(expected + 1)
+			end
+		end)
+	end
+	table.insert(
+		connections,
+		player:GetAttributeChangedSignal("SkillMove"):Connect(function()
+			local isTackle = string.match(player:GetAttribute("SkillMove") or "", "^StandTackle#") ~= nil
+			if step == 4 and not isTackle then
+				passStep(4)
+			elseif step == 5 and isTackle then
+				passStep(5)
+			end
+		end)
+	)
+	for _, attribute in { "Tackles", "SpecialActive" } do
 		table.insert(
 			connections,
-			character:GetAttributeChangedSignal("Ragdolled"):Connect(function()
-				if step == 4 and character:GetAttribute("Ragdolled") == true then
-					task.delay(1, function()
-						if active and step == 4 then
-							showStep(5)
-						end
-					end)
+			player:GetAttributeChangedSignal(attribute):Connect(function()
+				if step == 5 then
+					passStep(5)
 				end
 			end)
 		)
 	end
-	if player.Character then
-		watchCharacter(player.Character)
-	end
-	table.insert(connections, player.CharacterAdded:Connect(watchCharacter))
 
-	-- Étape 5 : le menu principal s'ouvre (le joueur reste "en jeu" mais l'overlay apparaît)
+	-- Étape 6 : le menu principal s'ouvre (le joueur reste "en jeu" mais l'overlay apparaît)
 	local menuGui = player:WaitForChild("PlayerGui"):WaitForChild("MainMenu", 10)
 	local overlay = menuGui and menuGui:FindFirstChild("Overlay", true)
 	if overlay then
 		table.insert(
 			connections,
 			overlay:GetPropertyChangedSignal("Visible"):Connect(function()
-				if step == 5 and overlay.Visible then
+				if step == 6 and overlay.Visible then
 					finish(false)
 				end
 			end)

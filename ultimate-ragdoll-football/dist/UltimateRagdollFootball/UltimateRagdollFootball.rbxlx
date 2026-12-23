@@ -18,17 +18,22 @@
           <string name="Name">AppearanceBuilder</string>
           <string name="Source"><![CDATA[--[[
 	AppearanceBuilder (ModuleScript) — ReplicatedStorage/Modules/AppearanceBuilder
-	Construit la tenue de football d'un personnage, sans aucun asset externe :
+	Construit la tenue de football d'un personnage, sans asset externe obligatoire :
 	  - retire les vêtements de l'avatar (Shirt, Pants, T-shirt, vêtements 3D)
 	  - colore le corps : maillot (couleur d'équipe), short, chaussettes, chaussures
 	  - dessine motif, numéro et nom sur le torse (SurfaceGui)
 	  - ajoute les accessoires (pièces soudées : bandeau, brassard, gants...)
 	  - teinte les cheveux quand le maillage le permet (SpecialMesh)
 	Utilisé par le serveur (vrai personnage, vu par tous) ET par le client (aperçu dans le menu PERSONNAGE).
+	Avec une tenue de NationData (outfit), dessine aussi dégradé, drapeau, et l'image importée s'il y en a une
+	(KitAssets).
 	Compatible R15 et R6. Ré-appliquer remplace proprement la tenue précédente.
 ]]
 
 local CustomizationDefinitions = require(script.Parent.CustomizationDefinitions)
+local FlagBuilder = require(script.Parent.FlagBuilder)
+local KitAssets = require(script.Parent.KitAssets)
+local NationData = require(script.Parent.NationData)
 
 local AppearanceBuilder = {}
 
@@ -133,6 +138,18 @@ local function drawPattern(gui, pattern, accent, teamColor)
 				BackgroundColor3 = accent,
 			})
 		end
+	elseif pattern == "Checks" then
+		for i = 0, 3 do
+			for j = 0, 3 do
+				if (i + j) % 2 == 1 then
+					frame(gui, {
+						Position = UDim2.fromScale(i * 0.25, j * 0.25),
+						Size = UDim2.fromScale(0.25, 0.25),
+						BackgroundColor3 = accent,
+					})
+				end
+			end
+		end
 	elseif pattern == "Hoops" then
 		for i = 0, 2 do
 			frame(gui, {
@@ -160,6 +177,27 @@ local function drawPattern(gui, pattern, accent, teamColor)
 		gradient.Parent = f
 	elseif pattern == "Collar" then
 		frame(gui, { Size = UDim2.fromScale(1, 0.12), BackgroundColor3 = accent })
+	end
+end
+
+-- Dégradé d'une collection, sur toutes les faces d'une partie du corps
+local function drawStops(target, stops)
+	if not target then
+		return
+	end
+	local keypoints = {}
+	for index, c in stops do
+		table.insert(keypoints, ColorSequenceKeypoint.new((index - 1) / (#stops - 1), NationData.toColor3(c)))
+	end
+	for _, face in { Enum.NormalId.Front, Enum.NormalId.Back, Enum.NormalId.Left, Enum.NormalId.Right } do
+		local f = frame(surfaceGui(target, face, "Stops" .. face.Name), {
+			Size = UDim2.fromScale(1, 1),
+			BackgroundColor3 = Color3.new(1, 1, 1),
+		})
+		local gradient = Instance.new("UIGradient")
+		gradient.Color = ColorSequence.new(keypoints)
+		gradient.Rotation = 90
+		gradient.Parent = f
 	end
 end
 
@@ -275,12 +313,25 @@ end
 	appearance : tenue validée (voir CustomizationDefinitions.DefaultAppearance)
 	teamColor  : couleur principale du maillot
 	playerName : nom affiché au dos (si appearance.ShowName)
+	outfit     : résultat de NationData.resolveKit (nil = tenue unie teamColor : gardien, arbitre)
 ]]
-function AppearanceBuilder.apply(character, appearance, teamColor, playerName)
+function AppearanceBuilder.apply(character, appearance, teamColor, playerName, outfit)
 	appearance = appearance or CustomizationDefinitions.DefaultAppearance
 	local items = CustomizationDefinitions.Items
 	local accentItem = items.Accents[appearance.Accent] or items.Accents.White
 	local accent = accentItem.color
+	-- Tenue dessinée (nation, légendaire, collection) ; « Classique » garde les motifs du joueur
+	local kit = outfit and not outfit.classic and outfit.kit or nil
+	local pattern = appearance.Pattern
+	if outfit then
+		teamColor = NationData.toColor3(outfit.kit.shirt)
+	end
+	if kit then
+		pattern = kit.pattern
+		accent = NationData.toColor3(kit.accent or kit.trim)
+	end
+	local stops = kit and outfit.club and outfit.club.stops
+	local images = kit and KitAssets[outfit.key]
 
 	cleanup(character)
 	local folder = Instance.new("Folder")
@@ -289,12 +340,11 @@ function AppearanceBuilder.apply(character, appearance, teamColor, playerName)
 
 	-- Couleurs du corps
 	local function slotColor(slot, itemId, fallback)
-		if itemId == "Team" then
-			return teamColor
+		if itemId == "Team" or itemId == "Kit" then -- assorti à la tenue
+			local source = outfit and outfit.kit[slot == "Shorts" and "shorts" or "socks"]
+			return source and NationData.toColor3(source) or teamColor
 		elseif itemId == "Accent" then
 			return accent
-		elseif itemId == "Striped" then
-			return WHITE -- fond blanc, rayures couleur d'équipe ajoutées plus bas
 		end
 		local item = items[slot][itemId]
 		return item and item.color or fallback
@@ -316,31 +366,46 @@ function AppearanceBuilder.apply(character, appearance, teamColor, playerName)
 		paint(part(character, name), shoes.color, shoes.material, shoes.reflectance)
 	end
 
-	-- Chaussettes rayées
-	if appearance.Socks == "Striped" then
-		for _, name in { "LeftLowerLeg", "RightLowerLeg" } do
-			local leg = part(character, name)
-			if leg then
-				for _, face in { Enum.NormalId.Front, Enum.NormalId.Back, Enum.NormalId.Left, Enum.NormalId.Right } do
-					local gui = surfaceGui(leg, face, "Socks" .. face.Name)
-					for i = 0, 1 do
-						frame(gui, {
-							Position = UDim2.fromScale(0, 0.2 + i * 0.35),
-							Size = UDim2.fromScale(1, 0.16),
-							BackgroundColor3 = teamColor,
-						})
-					end
-				end
-			end
+	-- Images importées (KitAssets), posées par-dessus les couleurs
+	if images then
+		if images.shirt then
+			local shirt = Instance.new("Shirt")
+			shirt.ShirtTemplate = images.shirt
+			shirt.Parent = character
 		end
+		if images.pants and appearance.Shorts == "Team" and appearance.Socks == "Kit" then
+			local pants = Instance.new("Pants")
+			pants.PantsTemplate = images.pants
+			pants.Parent = character
+		end
+		pattern = "Plain"
+	elseif stops then
+		drawStops(torso, stops)
+		drawStops(part(character, "LeftUpperArm"), stops)
+		drawStops(part(character, "RightUpperArm"), stops)
 	end
 
 	-- Maillot : motif devant / derrière, numéro, nom
 	if torso then
-		local numberColor = (appearance.Pattern == "Plain" or appearance.Pattern == "Collar") and accent
-			or contrastOn(teamColor)
+		local numberColor = (pattern == "Plain" or pattern == "Collar") and accent or contrastOn(teamColor)
+		if stops then
+			numberColor = WHITE
+		end
 		local front = surfaceGui(torso, Enum.NormalId.Front, "Front")
-		drawPattern(front, appearance.Pattern, accent, teamColor)
+		front.ZOffset = 1 -- au-dessus du dégradé
+		drawPattern(front, pattern, accent, teamColor)
+		if kit and not images then
+			frame(front, { Size = UDim2.fromScale(1, 0.07), BackgroundColor3 = NationData.toColor3(kit.trim) })
+			if outfit.nation then
+				FlagBuilder.create(outfit.nation.id, {
+					Position = UDim2.fromScale(0.12, 0.2),
+					Size = UDim2.fromScale(0.27, 0.18),
+					SizeConstraint = Enum.SizeConstraint.RelativeXX,
+					ZIndex = 3,
+					Parent = front,
+				})
+			end
+		end
 		if not appearance.HideNumber then
 			label(front, tostring(appearance.Number), {
 				AnchorPoint = Vector2.new(1, 0),
@@ -353,7 +418,11 @@ function AppearanceBuilder.apply(character, appearance, teamColor, playerName)
 		end
 
 		local back = surfaceGui(torso, Enum.NormalId.Back, "Back")
-		drawPattern(back, appearance.Pattern, accent, teamColor)
+		back.ZOffset = 1
+		drawPattern(back, pattern, accent, teamColor)
+		if kit and not images then
+			frame(back, { Size = UDim2.fromScale(1, 0.05), BackgroundColor3 = NationData.toColor3(kit.trim) })
+		end
 		if appearance.ShowName and playerName then
 			label(back, string.upper(playerName), {
 				Position = UDim2.fromScale(0.08, 0.06),
@@ -400,13 +469,13 @@ Config.GameName = "ULTIMATE RAGDOLL FOOTBALL"
 -- Le joueur Home attaque vers +X, le joueur Away attaque vers -X.
 Config.Teams = {
 	Home = {
-		Name = "AZUR",
+		Name = "DOMICILE",
 		Color = Color3.fromRGB(40, 125, 255),
 		BrickColor = BrickColor.new("Really blue"),
 		AttackDirection = 1,
 	},
 	Away = {
-		Name = "VOLCAN",
+		Name = "EXTÉRIEUR",
 		Color = Color3.fromRGB(255, 72, 48),
 		BrickColor = BrickColor.new("Really red"),
 		AttackDirection = -1,
@@ -654,6 +723,24 @@ Config.Shop = {
 		{ productId = 0, credits = 1200, name = "Sac de crédits" },
 		{ productId = 0, credits = 3000, name = "Coffre de crédits" },
 	},
+	-- Objets achetables directement en Robux (Developer Products). robux = prix conseillé à la création.
+	-- Clé : "Catégorie/objet". Chaque objet reste aussi achetable en crédits.
+	ItemProducts = {
+		["Outfits/PHX"] = { productId = 0, robux = 249 },
+		["Outfits/LUM"] = { productId = 0, robux = 249 },
+		["Outfits/LIO"] = { productId = 0, robux = 249 },
+		["Outfits/CMT"] = { productId = 0, robux = 249 },
+		["Outfits/CRS"] = { productId = 0, robux = 149 },
+		["Outfits/TMP"] = { productId = 0, robux = 149 },
+		["Outfits/NEO"] = { productId = 0, robux = 149 },
+		["Outfits/DYN"] = { productId = 0, robux = 149 },
+		["Dribbles/Sombrero"] = { productId = 0, robux = 99 },
+		["Dribbles/Elastico"] = { productId = 0, robux = 99 },
+		["Dribbles/Passement"] = { productId = 0, robux = 79 },
+		["Dribbles/Virgule"] = { productId = 0, robux = 79 },
+		["Dribbles/Toupie"] = { productId = 0, robux = 79 },
+		["Dribbles/ArcEnCiel"] = { productId = 0, robux = 99 },
+	},
 }
 
 -- Fautes et arbitrage (FoulDefinitions pour la liste des 5 fautes)
@@ -717,23 +804,32 @@ return Config
 	  Accessoires (3 max), Numéro (1-99), Nom au dos, Animations (emotes).
 	price = 0 → possédé par défaut. Les autres s'achètent en crédits dans la BOUTIQUE.
 
-	Règle de lisibilité : la couleur PRINCIPALE du maillot est toujours celle de l'équipe.
-	Le joueur personnalise tout le reste, ce qui garde des équipes reconnaissables d'un coup d'œil.
+	Nations et Tenues viennent de NationData :
+	  Nation = le pays défendu (gratuit) ; en match, chaque camp porte la nation la plus demandée.
+	  Tenue  = maillot de la nation, « Classique » (motifs ci-dessous), collection ou maillot légendaire.
+	Règle de lisibilité : le contour des joueurs garde toujours la couleur de leur camp, et les modes
+	classés imposent le maillot de la nation.
 	Tout est 100 % cosmétique.
 ]]
+
+local NationData = require(script.Parent.NationData)
+local SkillDefinitions = require(script.Parent.SkillDefinitions)
 
 local CustomizationDefinitions = {}
 
 local rgb = Color3.fromRGB
 
 CustomizationDefinitions.Categories = {
+	{ id = "Nations", name = "Nations", slot = "Nation" },
+	{ id = "Outfits", name = "Tenues", slot = "Outfit" },
 	{ id = "Patterns", name = "Motifs de maillot", slot = "Pattern" },
 	{ id = "Accents", name = "Couleurs secondaires", slot = "Accent" },
 	{ id = "Shorts", name = "Shorts", slot = "Shorts" },
 	{ id = "Socks", name = "Chaussettes", slot = "Socks" },
 	{ id = "Shoes", name = "Chaussures", slot = "Shoes" },
 	{ id = "HairTints", name = "Teintes de cheveux", slot = "HairTint" },
-	{ id = "Accessories", name = "Accessoires", slot = "Accessories" }, -- plusieurs à la fois
+	{ id = "Accessories", name = "Accessoires", slot = "Accessories", multiple = true }, -- plusieurs à la fois
+	{ id = "Dribbles", name = "Dribbles", slot = "Dribbles", multiple = true }, -- un par emplacement
 	{ id = "Emotes", name = "Animations", slot = "Emote" },
 }
 CustomizationDefinitions.CategoryById = {}
@@ -767,17 +863,25 @@ CustomizationDefinitions.Items = {
 		Gold = { name = "Or", price = 350, color = rgb(240, 190, 50) },
 	},
 	Shorts = {
-		Team = { name = "Couleur d'équipe", price = 0 },
+		Team = { name = "Assorti à la tenue", price = 0, order = 1 },
 		White = { name = "Blanc", price = 0, color = rgb(240, 240, 240) },
 		Black = { name = "Noir", price = 100, color = rgb(25, 25, 30) },
 		Accent = { name = "Couleur secondaire", price = 150 },
 	},
 	Socks = {
-		White = { name = "Blanches", price = 0, color = rgb(240, 240, 240) },
-		Black = { name = "Noires", price = 100, color = rgb(25, 25, 30) },
-		Team = { name = "Couleur d'équipe", price = 100 },
-		Accent = { name = "Couleur secondaire", price = 150 },
-		Striped = { name = "Rayées", price = 250 },
+		Kit = { name = "Assorties à la tenue", price = 0, order = 1 },
+		White = { name = "Blanc", price = 0, color = rgb(240, 240, 240) },
+		Black = { name = "Noir", price = 0, color = rgb(25, 25, 30) },
+		Red = { name = "Rouge", price = 0, color = rgb(210, 30, 40) },
+		Blue = { name = "Bleu", price = 0, color = rgb(30, 90, 210) },
+		Green = { name = "Vert", price = 0, color = rgb(0, 140, 75) },
+		Yellow = { name = "Jaune", price = 0, color = rgb(252, 209, 22) },
+		Orange = { name = "Orange", price = 100, color = rgb(255, 130, 30) },
+		Sky = { name = "Ciel", price = 100, color = rgb(120, 195, 255) },
+		Purple = { name = "Violet", price = 100, color = rgb(140, 80, 220) },
+		Pink = { name = "Rose fluo", price = 150, color = rgb(255, 80, 170) },
+		Lime = { name = "Citron vert", price = 150, color = rgb(170, 255, 60) },
+		Gold = { name = "Or", price = 300, color = rgb(236, 190, 82) },
 	},
 	Shoes = {
 		Black = { name = "Noires", price = 0, color = rgb(20, 20, 24) },
@@ -818,14 +922,53 @@ CustomizationDefinitions.Items = {
 	},
 }
 
+-- Nations : toutes gratuites. "Auto" ne vote pas et laisse le jeu choisir.
+CustomizationDefinitions.Items.Nations = { Auto = { name = "Automatique", price = 0, order = 1 } }
+for _, nation in NationData.Nations do
+	CustomizationDefinitions.Items.Nations[nation.id] =
+		{ name = nation.name, price = 0, color = NationData.toColor3(nation.home.shirt), flag = nation.id }
+end
+
+CustomizationDefinitions.Items.Dribbles = SkillDefinitions.Moves
+
+-- Tenues : maillot de la nation et « Classique » offerts, puis collections et maillots légendaires
+CustomizationDefinitions.Items.Outfits = {
+	Nation = { name = "Maillot de la nation", price = 0, order = 1 },
+	Classic = { name = "Classique (motifs)", price = 0, order = 2 },
+}
+for index, club in NationData.Clubs do
+	CustomizationDefinitions.Items.Outfits[club.id] = {
+		name = club.name,
+		price = club.price,
+		order = 10 + index,
+		color = NationData.toColor3(club.kit.trim),
+		rarity = club.rarity,
+		effect = club.effect,
+		stops = club.stops,
+	}
+end
+for index, nation in NationData.Nations do
+	CustomizationDefinitions.Items.Outfits["LEG_" .. nation.id] = {
+		name = nation.name .. " légendaire",
+		price = NationData.LegendPrice,
+		order = 100 + index,
+		color = NationData.toColor3(nation.legend.trim),
+		rarity = "Légendaire",
+		flag = nation.id,
+	}
+end
+
 CustomizationDefinitions.DefaultAppearance = {
+	Nation = "Auto",
+	Outfit = "Nation",
 	Pattern = "Plain",
 	Accent = "White",
 	Shorts = "Team",
-	Socks = "White",
+	Socks = "Kit",
 	Shoes = "Black",
 	HairTint = "None",
 	Accessories = {},
+	Dribbles = SkillDefinitions.DefaultDribbles,
 	Emote = "Wave",
 	Number = 10,
 	ShowName = true,
@@ -842,18 +985,63 @@ function CustomizationDefinitions.isFree(category, itemId)
 	return item ~= nil and item.price == 0
 end
 
+-- Identifiants d'une catégorie, dans l'ordre d'affichage : order, puis prix, puis nom
+function CustomizationDefinitions.sortedIds(category, paidOnly)
+	local items = CustomizationDefinitions.Items[category]
+	local ids = {}
+	for itemId, item in items do
+		if not paidOnly or item.price > 0 then
+			table.insert(ids, itemId)
+		end
+	end
+	table.sort(ids, function(a, b)
+		local x, y = items[a], items[b]
+		local orderX, orderY = x.order or 1000, y.order or 1000
+		if orderX ~= orderY then
+			return orderX < orderY
+		elseif x.price ~= y.price then
+			return x.price < y.price
+		end
+		return x.name < y.name
+	end)
+	return ids
+end
+
+-- Tenue enregistrée avant une mise à jour du catalogue : les objets disparus ou manquants
+-- reprennent leur valeur par défaut, sans toucher au reste.
+function CustomizationDefinitions.migrateAppearance(appearance)
+	local copy = typeof(appearance) == "table" and table.clone(appearance) or {}
+	for key, default in CustomizationDefinitions.DefaultAppearance do
+		if copy[key] == nil then
+			copy[key] = typeof(default) == "table" and table.clone(default) or default
+		end
+	end
+	for _, category in CustomizationDefinitions.Categories do
+		if not category.multiple and not CustomizationDefinitions.getItem(category.id, copy[category.slot]) then
+			copy[category.slot] = CustomizationDefinitions.DefaultAppearance[category.slot]
+		end
+	end
+	return copy
+end
+
 ---------------------------------------------------------------- Boutique
 
 CustomizationDefinitions.FeaturedCount = 4
 CustomizationDefinitions.FeaturedDiscount = 0.25
 
--- Tous les objets payants, triés (ordre stable pour le tirage du jour)
+-- Collection vedette : change chaque semaine, -25 %, identique pour tous
+function CustomizationDefinitions.getWeeklyOutfit(now)
+	local week = math.floor(now / 604800)
+	return NationData.Clubs[week % #NationData.Clubs + 1].id, week
+end
+
+-- Objets payants du tirage du jour, triés (ordre stable). Les tenues ont leur propre vedette hebdomadaire.
 function CustomizationDefinitions.getShopPool()
 	local pool = {}
 	for _, category in CustomizationDefinitions.Categories do
 		local ids = {}
 		for itemId, item in CustomizationDefinitions.Items[category.id] do
-			if item.price > 0 then
+			if item.price > 0 and category.id ~= "Outfits" then
 				table.insert(ids, itemId)
 			end
 		end
@@ -883,6 +1071,9 @@ function CustomizationDefinitions.getPrice(category, itemId, now)
 	if not item then
 		return nil
 	end
+	if category == "Outfits" and CustomizationDefinitions.getWeeklyOutfit(now) == itemId then
+		return math.floor(item.price * (1 - CustomizationDefinitions.FeaturedDiscount)), true
+	end
 	for _, entry in CustomizationDefinitions.getFeatured(now) do
 		if entry.category == category and entry.itemId == itemId then
 			return math.floor(item.price * (1 - CustomizationDefinitions.FeaturedDiscount)), true
@@ -904,7 +1095,7 @@ function CustomizationDefinitions.validateAppearance(appearance, owns)
 	end
 	local clean = {}
 	for _, category in CustomizationDefinitions.Categories do
-		if category.id ~= "Accessories" then
+		if not category.multiple then
 			local itemId = appearance[category.slot]
 			if typeof(itemId) ~= "string" or not CustomizationDefinitions.getItem(category.id, itemId) then
 				return false, "Objet inconnu : " .. category.name
@@ -933,6 +1124,24 @@ function CustomizationDefinitions.validateAppearance(appearance, owns)
 			seen[itemId] = true
 			table.insert(clean.Accessories, itemId)
 		end
+	end
+
+	-- Un dribble possédé par emplacement
+	local dribbles = appearance.Dribbles
+	if typeof(dribbles) ~= "table" then
+		return false, "Dribbles invalides"
+	end
+	clean.Dribbles = {}
+	for _, slot in SkillDefinitions.Slots do
+		local id = dribbles[slot]
+		local move = typeof(id) == "string" and SkillDefinitions.Moves[id]
+		if not move or move.slot ~= slot then
+			return false, "Dribble inconnu"
+		end
+		if not owns("Dribbles", id) then
+			return false, "Dribble non possédé : " .. move.name
+		end
+		clean.Dribbles[slot] = id
 	end
 
 	local number = appearance.Number
@@ -994,6 +1203,178 @@ return CustomizationDefinitions
       </Item>
       <Item class="ModuleScript" referent="6">
         <Properties>
+          <string name="Name">FlagBuilder</string>
+          <string name="Source"><![CDATA[--[[
+	FlagBuilder (ModuleScript) — ReplicatedStorage/Modules/FlagBuilder
+	Dessine un drapeau de NationData avec des Frames (aucune image à importer).
+	FlagBuilder.draw(parent, flag) remplit « parent », à garder au format 3:2.
+]]
+
+local NationData = require(script.Parent.NationData)
+
+local FlagBuilder = {}
+
+local color = NationData.toColor3
+
+local function frame(parent, x, y, w, h, c, zIndex)
+	local f = Instance.new("Frame")
+	f.BorderSizePixel = 0
+	f.Position = UDim2.fromScale(x, y)
+	f.Size = UDim2.fromScale(w, h)
+	f.BackgroundColor3 = color(c)
+	f.ZIndex = zIndex or 1
+	f.Parent = parent
+	return f
+end
+
+-- r relatif à la hauteur : largeur divisée par 1,5 (format 3:2)
+local function disc(parent, x, y, r, c, zIndex)
+	local f = frame(parent, x - r / 1.5, y - r, 2 * r / 1.5, 2 * r, c, zIndex)
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0.5, 0)
+	corner.Parent = f
+	return f
+end
+
+local function drawBase(parent, base)
+	if base.kind == "V" or base.kind == "H" then
+		local total = 0
+		for i in base.colors do
+			total += base.weights and base.weights[i] or 1
+		end
+		local position = 0
+		for i, c in base.colors do
+			local size = (base.weights and base.weights[i] or 1) / total
+			if base.kind == "V" then
+				frame(parent, position, 0, size, 1, c)
+			else
+				frame(parent, 0, position, 1, size, c)
+			end
+			position += size
+		end
+	elseif base.kind == "Solid" then
+		frame(parent, 0, 0, 1, 1, base.color)
+	else -- "Cross" et "Nordic"
+		frame(parent, 0, 0, 1, 1, base.bg)
+		local cx = base.kind == "Nordic" and 0.36 or 0.5
+		if base.short then
+			frame(parent, 0.29, 0.4, 0.42, 0.2, base.cross)
+			frame(parent, 0.5 - 0.0667, 0.18, 0.1333, 0.64, base.cross)
+		else
+			frame(parent, 0, 0.4, 1, 0.2, base.cross)
+			frame(parent, cx - 0.0667, 0, 0.1333, 1, base.cross)
+		end
+	end
+end
+
+-- Croissant = disque plein, puis disque « découpé » aux couleurs du fond
+local function drawCrescent(parent, base, shape)
+	disc(parent, shape.x, shape.y, shape.r, shape.color, 3)
+	local r = shape.r * 0.8
+	local x = shape.x + shape.r * 0.28 / 1.5
+	local background = shape.cut or base.color
+	if background then
+		disc(parent, x, shape.y, r, background, 4)
+		return
+	end
+	-- Fond à deux bandes verticales : la découpe reprend la limite entre les deux couleurs
+	local cut = disc(parent, x, shape.y, r, { 255, 255, 255 }, 4)
+	local left = x - r / 1.5
+	local split = math.clamp((0.5 - left) / (2 * r / 1.5), 0.01, 0.98)
+	local a, b = color(base.colors[1]), color(base.colors[2])
+	local gradient = Instance.new("UIGradient")
+	gradient.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, a),
+		ColorSequenceKeypoint.new(split, a),
+		ColorSequenceKeypoint.new(split + 0.01, b),
+		ColorSequenceKeypoint.new(1, b),
+	})
+	gradient.Parent = cut
+end
+
+local function drawShape(parent, base, shape)
+	if shape.shape == "circle" then
+		disc(parent, shape.x, shape.y, shape.r, shape.color, 3)
+	elseif shape.shape == "crescent" then
+		drawCrescent(parent, base, shape)
+	elseif shape.shape == "star" then
+		local star = Instance.new("TextLabel")
+		star.BackgroundTransparency = 1
+		star.Font = Enum.Font.GothamBold
+		star.Text = "★"
+		star.TextScaled = true
+		star.TextColor3 = color(shape.color)
+		local r = shape.r * 1.45 -- le glyphe n'occupe pas toute la case
+		star.Position = UDim2.fromScale(shape.x - r / 1.5, shape.y - r)
+		star.Size = UDim2.fromScale(2 * r / 1.5, 2 * r)
+		star.ZIndex = 5
+		star.Parent = parent
+	elseif shape.shape == "diamond" then
+		local side = shape.h * 0.78
+		local f = frame(parent, shape.x - side / 3, shape.y - side / 2, side / 1.5, side, shape.color, 2)
+		f.Rotation = 45
+	elseif shape.shape == "canton" then
+		frame(parent, 0, 0, shape.w, shape.h, shape.color, 2)
+	elseif shape.shape == "checker" then
+		local cell = shape.size / shape.cells
+		for i = 0, shape.cells - 1 do
+			for j = 0, shape.cells - 1 do
+				frame(
+					parent,
+					shape.x - shape.size / 3 + i * cell / 1.5,
+					shape.y - shape.size / 2 + j * cell,
+					cell / 1.5,
+					cell,
+					shape.colors[(i + j) % 2 + 1],
+					3
+				)
+			end
+		end
+	elseif shape.shape == "dots" then
+		for i = 0, shape.columns - 1 do
+			for j = 0, shape.rows - 1 do
+				local x = (i + 0.5) * shape.w / shape.columns
+				local y = (j + 0.5) * shape.h / shape.rows
+				disc(parent, x, y, 0.025, shape.color, 3)
+			end
+		end
+	end
+end
+
+function FlagBuilder.draw(parent, flag)
+	parent.ClipsDescendants = true
+	drawBase(parent, flag.base)
+	for _, shape in flag.extras or {} do
+		drawShape(parent, flag.base, shape)
+	end
+end
+
+-- Drapeau prêt à placer. props : propriétés du cadre (taille au format 3:2)
+function FlagBuilder.create(nationId, props)
+	local nation = NationData.ById[nationId]
+	if not nation then
+		return nil
+	end
+	local holder = Instance.new("Frame")
+	holder.Name = "Flag"
+	holder.BackgroundTransparency = 1
+	holder.BorderSizePixel = 0
+	for key, value in props do
+		if key ~= "Parent" then
+			holder[key] = value
+		end
+	end
+	FlagBuilder.draw(holder, nation.flag)
+	holder.Parent = props.Parent
+	return holder
+end
+
+return FlagBuilder
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="7">
+        <Properties>
           <string name="Name">FoulDefinitions</string>
           <string name="Source"><![CDATA[--[[
 	FoulDefinitions (ModuleScript) — ReplicatedStorage/Modules/FoulDefinitions
@@ -1053,8 +1434,8 @@ FoulDefinitions.CardNames = { None = "Sans carton", Yellow = "Carton jaune", Red
 
 -- Couleurs des tenues spéciales
 FoulDefinitions.KeeperColors = {
-	Home = Color3.fromRGB(40, 200, 120), -- gardien AZUR : vert
-	Away = Color3.fromRGB(240, 200, 40), -- gardien VOLCAN : jaune
+	Home = Color3.fromRGB(40, 200, 120), -- gardien à domicile : vert
+	Away = Color3.fromRGB(240, 200, 40), -- gardien à l'extérieur : jaune
 }
 FoulDefinitions.RefereeColor = Color3.fromRGB(22, 22, 26)
 
@@ -1162,7 +1543,23 @@ return FoulDefinitions
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="7">
+      <Item class="ModuleScript" referent="8">
+        <Properties>
+          <string name="Name">KitAssets</string>
+          <string name="Source"><![CDATA[--[[
+	KitAssets (ModuleScript) — ReplicatedStorage/Modules/KitAssets
+	Images des tenues importées sur Roblox (chemise et pantalon classiques).
+	Vide = le jeu habille les joueurs avec les couleurs, dégradés et drapeaux dessinés par le code.
+
+	Clés : "FRA_home", "FRA_away" (nations) · "LEG_FRA" (légendaires) · "PHX" (collections).
+	Exemple : PHX = { shirt = "rbxassetid://123", pants = "rbxassetid://456" },
+]]
+
+return {}
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="9">
         <Properties>
           <string name="Name">ModeDefinitions</string>
           <string name="Source"><![CDATA[--[[
@@ -1416,7 +1813,963 @@ return ModeDefinitions
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="8">
+      <Item class="ModuleScript" referent="10">
+        <Properties>
+          <string name="Name">NationData</string>
+          <string name="Source"><![CDATA[--[[
+	NationData (ModuleScript) — ReplicatedStorage/Modules/NationData
+	SOURCE UNIQUE des nations, drapeaux et maillots :
+	  - lue par le jeu (drapeaux dessinés en interface, couleurs d'équipe, maillots de secours)
+	  - exportée par tools/export_kits.luau (Lune) pour générer les images des maillots (tools/make_kits.py)
+
+	Droits : noms de pays et drapeaux uniquement. AUCUN écusson de fédération, nom de club réel,
+	logo d'équipementier ou de sponsor. Les maillots sont des créations ORIGINALES aux couleurs nationales.
+
+	Couleurs : { R, G, B } (0-255).
+	Drapeau :
+	  base   = { kind = "V" | "H", colors = {...}, weights = {...}? }   bandes verticales / horizontales
+	         | { kind = "Solid", color }
+	         | { kind = "Nordic", bg, cross, inner? }                   croix scandinave
+	         | { kind = "Cross", bg, cross }                             croix centrée
+	  extras = formes par-dessus, positions relatives (x, y de 0 à 1 ; r = rayon relatif à la HAUTEUR) :
+	         { shape = "circle" | "star" | "crescent" | "diamond" | "canton" | "checker" | "dots", ... }
+	Maillot : shirt (couleur principale), trim (col et poignets), pattern, accent (couleur du motif),
+	          shorts, socks.
+	Nations : motif = dessin original du pays (tools/make_kit_preview.py), layout = placement sur la
+	tenue domicile (full, fade, band, sides). La tenue extérieure le porte en entier et contrasté.
+	legend = 3e tenue, sombre et or, calculée plus bas depuis legendColor (à débloquer, cosmétique).
+	Motifs de base : Plain, Stripes, Hoops, Sash, Halves, Checks, Chevron, Pinstripes.
+]]
+
+local NationData = {}
+
+local WHITE = { 245, 245, 245 }
+local BLACK = { 22, 22, 26 }
+local NAVY = { 20, 34, 84 }
+
+NationData.Nations = {
+	{
+		id = "FRA",
+		name = "France",
+		motif = "Lattice",
+		motifName = "Poutrelles",
+		layout = "fade",
+		legendColor = { 10, 16, 48 },
+		flag = { base = { kind = "V", colors = { { 0, 38, 84 }, { 255, 255, 255 }, { 237, 41, 57 } } } },
+		home = { shirt = { 22, 40, 98 }, trim = WHITE, pattern = "Plain", shorts = WHITE, socks = { 200, 30, 45 } },
+		away = { shirt = WHITE, trim = { 22, 40, 98 }, pattern = "Plain", shorts = { 22, 40, 98 }, socks = WHITE },
+	},
+	{
+		id = "BRA",
+		name = "Brésil",
+		motif = "Leaves",
+		motifName = "Feuilles tropicales",
+		layout = "sides",
+		legendColor = { 4, 44, 24 },
+		flag = {
+			base = { kind = "Solid", color = { 0, 155, 58 } },
+			extras = {
+				{ shape = "diamond", color = { 254, 223, 0 }, x = 0.5, y = 0.5, w = 0.82, h = 0.78 },
+				{ shape = "circle", color = { 0, 39, 118 }, x = 0.5, y = 0.5, r = 0.24 },
+			},
+		},
+		home = {
+			shirt = { 252, 209, 22 },
+			trim = { 0, 140, 60 },
+			pattern = "Plain",
+			shorts = { 18, 60, 160 },
+			socks = WHITE,
+		},
+		away = {
+			shirt = { 18, 60, 160 },
+			trim = { 252, 209, 22 },
+			pattern = "Plain",
+			shorts = WHITE,
+			socks = { 18, 60, 160 },
+		},
+	},
+	{
+		id = "ARG",
+		name = "Argentine",
+		motif = "Rays",
+		motifName = "Rayons de soleil",
+		layout = "full",
+		legendColor = { 12, 30, 56 },
+		flag = {
+			base = { kind = "H", colors = { { 116, 172, 223 }, { 255, 255, 255 }, { 116, 172, 223 } } },
+			extras = { { shape = "circle", color = { 246, 180, 14 }, x = 0.5, y = 0.5, r = 0.1 } },
+		},
+		home = {
+			shirt = WHITE,
+			trim = BLACK,
+			pattern = "Stripes",
+			accent = { 116, 172, 223 },
+			shorts = BLACK,
+			socks = WHITE,
+		},
+		away = { shirt = NAVY, trim = { 116, 172, 223 }, pattern = "Plain", shorts = NAVY, socks = NAVY },
+	},
+	{
+		id = "GER",
+		name = "Allemagne",
+		motif = "Shards",
+		motifName = "Éclats",
+		layout = "fade",
+		legendColor = { 18, 18, 20 },
+		flag = { base = { kind = "H", colors = { BLACK, { 221, 0, 0 }, { 255, 206, 0 } } } },
+		home = { shirt = WHITE, trim = BLACK, pattern = "Plain", shorts = BLACK, socks = WHITE },
+		away = {
+			shirt = BLACK,
+			trim = { 221, 0, 0 },
+			pattern = "Plain",
+			accent = { 255, 206, 0 },
+			shorts = BLACK,
+			socks = BLACK,
+		},
+	},
+	{
+		id = "ESP",
+		name = "Espagne",
+		motif = "Fans",
+		motifName = "Éventails",
+		layout = "fade",
+		legendColor = { 60, 6, 14 },
+		flag = {
+			base = { kind = "H", colors = { { 170, 21, 27 }, { 241, 191, 0 }, { 170, 21, 27 } }, weights = { 1, 2, 1 } },
+		},
+		home = { shirt = { 190, 20, 30 }, trim = { 241, 191, 0 }, pattern = "Plain", shorts = NAVY, socks = NAVY },
+		away = {
+			shirt = WHITE,
+			trim = { 190, 20, 30 },
+			pattern = "Plain",
+			accent = { 241, 191, 0 },
+			shorts = WHITE,
+			socks = WHITE,
+		},
+	},
+	{
+		id = "ITA",
+		name = "Italie",
+		motif = "Laurel",
+		motifName = "Lauriers",
+		layout = "sides",
+		legendColor = { 8, 24, 64 },
+		flag = { base = { kind = "V", colors = { { 0, 146, 70 }, { 255, 255, 255 }, { 206, 43, 55 } } } },
+		home = { shirt = { 30, 90, 190 }, trim = WHITE, pattern = "Plain", shorts = WHITE, socks = { 30, 90, 190 } },
+		away = { shirt = WHITE, trim = { 30, 90, 190 }, pattern = "Plain", shorts = { 30, 90, 190 }, socks = WHITE },
+	},
+	{
+		id = "ENG",
+		name = "Angleterre",
+		motif = "Roses",
+		motifName = "Roses",
+		layout = "fade",
+		legendColor = { 30, 14, 40 },
+		flag = { base = { kind = "Cross", bg = { 255, 255, 255 }, cross = { 206, 17, 36 } } },
+		home = { shirt = WHITE, trim = NAVY, pattern = "Plain", shorts = NAVY, socks = WHITE },
+		away = {
+			shirt = { 196, 20, 40 },
+			trim = WHITE,
+			pattern = "Plain",
+			shorts = { 196, 20, 40 },
+			socks = { 196, 20, 40 },
+		},
+	},
+	{
+		id = "POR",
+		name = "Portugal",
+		motif = "Azulejo",
+		motifName = "Azulejos",
+		layout = "full",
+		legendColor = { 48, 6, 22 },
+		flag = {
+			base = { kind = "V", colors = { { 0, 102, 0 }, { 255, 0, 0 } }, weights = { 2, 3 } },
+			extras = { { shape = "circle", color = { 255, 210, 0 }, x = 0.4, y = 0.5, r = 0.2 } },
+		},
+		home = {
+			shirt = { 160, 16, 36 },
+			trim = { 0, 110, 50 },
+			pattern = "Plain",
+			shorts = { 0, 110, 50 },
+			socks = { 160, 16, 36 },
+		},
+		away = {
+			shirt = WHITE,
+			trim = { 160, 16, 36 },
+			pattern = "Plain",
+			accent = { 235, 235, 235 },
+			shorts = WHITE,
+			socks = WHITE,
+		},
+	},
+	{
+		id = "NED",
+		name = "Pays-Bas",
+		motif = "Tulips",
+		motifName = "Tulipes",
+		layout = "fade",
+		legendColor = { 66, 28, 4 },
+		flag = { base = { kind = "H", colors = { { 174, 28, 40 }, { 255, 255, 255 }, { 33, 70, 139 } } } },
+		home = {
+			shirt = { 255, 120, 0 },
+			trim = BLACK,
+			pattern = "Plain",
+			shorts = { 255, 120, 0 },
+			socks = { 255, 120, 0 },
+		},
+		away = { shirt = NAVY, trim = { 255, 120, 0 }, pattern = "Plain", shorts = NAVY, socks = NAVY },
+	},
+	{
+		id = "BEL",
+		name = "Belgique",
+		motif = "Facets",
+		motifName = "Diamants taillés",
+		layout = "full",
+		legendColor = { 26, 14, 10 },
+		flag = { base = { kind = "V", colors = { BLACK, { 253, 218, 36 }, { 239, 51, 64 } } } },
+		home = {
+			shirt = { 200, 20, 30 },
+			trim = { 253, 218, 36 },
+			pattern = "Plain",
+			shorts = BLACK,
+			socks = { 200, 20, 30 },
+		},
+		away = {
+			shirt = WHITE,
+			trim = BLACK,
+			pattern = "Plain",
+			accent = { 253, 218, 36 },
+			shorts = WHITE,
+			socks = WHITE,
+		},
+	},
+	{
+		id = "CRO",
+		name = "Croatie",
+		motif = "Ripples",
+		motifName = "Vagues adriatiques",
+		layout = "full",
+		legendColor = { 14, 18, 66 },
+		flag = {
+			base = { kind = "H", colors = { { 255, 0, 0 }, { 255, 255, 255 }, { 23, 23, 150 } } },
+			extras = {
+				{
+					shape = "checker",
+					colors = { { 255, 0, 0 }, { 255, 255, 255 } },
+					x = 0.5,
+					y = 0.5,
+					size = 0.36,
+					cells = 4,
+				},
+			},
+		},
+		home = {
+			shirt = WHITE,
+			trim = { 220, 20, 30 },
+			pattern = "Checks",
+			accent = { 220, 20, 30 },
+			shorts = WHITE,
+			socks = { 23, 40, 150 },
+		},
+		away = {
+			shirt = { 23, 40, 150 },
+			trim = WHITE,
+			pattern = "Plain",
+			shorts = { 23, 40, 150 },
+			socks = { 23, 40, 150 },
+		},
+	},
+	{
+		id = "MAR",
+		name = "Maroc",
+		motif = "Zellige",
+		motifName = "Zellige",
+		layout = "full",
+		legendColor = { 4, 46, 30 },
+		flag = {
+			base = { kind = "Solid", color = { 193, 39, 45 } },
+			extras = { { shape = "star", color = { 0, 98, 51 }, x = 0.5, y = 0.5, r = 0.24 } },
+		},
+		home = {
+			shirt = { 193, 30, 40 },
+			trim = { 0, 110, 55 },
+			pattern = "Plain",
+			shorts = { 0, 110, 55 },
+			socks = { 193, 30, 40 },
+		},
+		away = { shirt = WHITE, trim = { 193, 30, 40 }, pattern = "Plain", shorts = WHITE, socks = WHITE },
+	},
+	{
+		id = "SEN",
+		name = "Sénégal",
+		motif = "Dunes",
+		motifName = "Dunes",
+		layout = "fade",
+		legendColor = { 6, 50, 34 },
+		flag = {
+			base = { kind = "V", colors = { { 0, 133, 63 }, { 253, 239, 66 }, { 227, 27, 35 } } },
+			extras = { { shape = "star", color = { 0, 133, 63 }, x = 0.5, y = 0.5, r = 0.15 } },
+		},
+		home = { shirt = WHITE, trim = { 0, 133, 63 }, pattern = "Plain", shorts = WHITE, socks = WHITE },
+		away = {
+			shirt = { 0, 133, 63 },
+			trim = { 253, 239, 66 },
+			pattern = "Plain",
+			shorts = { 0, 133, 63 },
+			socks = { 0, 133, 63 },
+		},
+	},
+	{
+		id = "ALG",
+		name = "Algérie",
+		motif = "Berber",
+		motifName = "Losanges berbères",
+		layout = "band",
+		legendColor = { 4, 40, 28 },
+		flag = {
+			base = { kind = "V", colors = { { 0, 98, 51 }, { 255, 255, 255 } } },
+			extras = {
+				{ shape = "crescent", color = { 210, 16, 52 }, x = 0.52, y = 0.5, r = 0.25, side = "left" },
+				{ shape = "star", color = { 210, 16, 52 }, x = 0.58, y = 0.5, r = 0.1 },
+			},
+		},
+		home = { shirt = WHITE, trim = { 0, 110, 55 }, pattern = "Plain", shorts = WHITE, socks = WHITE },
+		away = {
+			shirt = { 0, 110, 55 },
+			trim = WHITE,
+			pattern = "Plain",
+			shorts = { 0, 110, 55 },
+			socks = { 0, 110, 55 },
+		},
+	},
+	{
+		id = "TUN",
+		name = "Tunisie",
+		motif = "Kilim",
+		motifName = "Kilim",
+		layout = "band",
+		legendColor = { 62, 6, 14 },
+		flag = {
+			base = { kind = "Solid", color = { 231, 0, 19 } },
+			extras = {
+				{ shape = "circle", color = { 255, 255, 255 }, x = 0.5, y = 0.5, r = 0.25 },
+				{ shape = "crescent", color = { 231, 0, 19 }, x = 0.49, y = 0.5, r = 0.19, side = "left" },
+				{ shape = "star", color = { 231, 0, 19 }, x = 0.53, y = 0.5, r = 0.09 },
+			},
+		},
+		home = { shirt = { 210, 16, 30 }, trim = WHITE, pattern = "Plain", shorts = WHITE, socks = { 210, 16, 30 } },
+		away = { shirt = WHITE, trim = { 210, 16, 30 }, pattern = "Plain", shorts = { 210, 16, 30 }, socks = WHITE },
+	},
+	{
+		id = "CIV",
+		name = "Côte d'Ivoire",
+		motif = "Rings",
+		motifName = "Cercles de tissu",
+		layout = "full",
+		legendColor = { 58, 26, 4 },
+		flag = { base = { kind = "V", colors = { { 247, 127, 0 }, { 255, 255, 255 }, { 0, 158, 96 } } } },
+		home = {
+			shirt = { 247, 127, 0 },
+			trim = { 0, 140, 80 },
+			pattern = "Plain",
+			shorts = WHITE,
+			socks = { 0, 140, 80 },
+		},
+		away = { shirt = WHITE, trim = { 247, 127, 0 }, pattern = "Plain", shorts = { 0, 140, 80 }, socks = WHITE },
+	},
+	{
+		id = "CMR",
+		name = "Cameroun",
+		motif = "Claws",
+		motifName = "Griffes",
+		layout = "full",
+		legendColor = { 4, 42, 32 },
+		flag = {
+			base = { kind = "V", colors = { { 0, 122, 94 }, { 206, 17, 38 }, { 252, 209, 22 } } },
+			extras = { { shape = "star", color = { 252, 209, 22 }, x = 0.5, y = 0.5, r = 0.14 } },
+		},
+		home = {
+			shirt = { 0, 122, 80 },
+			trim = { 252, 209, 22 },
+			pattern = "Plain",
+			shorts = { 206, 17, 38 },
+			socks = { 252, 209, 22 },
+		},
+		away = {
+			shirt = { 252, 209, 22 },
+			trim = { 0, 122, 80 },
+			pattern = "Plain",
+			shorts = { 0, 122, 80 },
+			socks = { 252, 209, 22 },
+		},
+	},
+	{
+		id = "NGA",
+		name = "Nigeria",
+		motif = "Weave",
+		motifName = "Tressage",
+		layout = "full",
+		legendColor = { 4, 48, 30 },
+		flag = { base = { kind = "V", colors = { { 0, 135, 81 }, { 255, 255, 255 }, { 0, 135, 81 } } } },
+		home = {
+			shirt = { 0, 150, 85 },
+			trim = WHITE,
+			pattern = "Plain",
+			accent = { 140, 220, 120 },
+			shorts = { 0, 150, 85 },
+			socks = { 0, 150, 85 },
+		},
+		away = { shirt = WHITE, trim = { 0, 150, 85 }, pattern = "Plain", shorts = WHITE, socks = WHITE },
+	},
+	{
+		id = "GHA",
+		name = "Ghana",
+		motif = "Kente",
+		motifName = "Kente",
+		layout = "band",
+		legendColor = { 20, 18, 14 },
+		flag = {
+			base = { kind = "H", colors = { { 206, 17, 38 }, { 252, 209, 22 }, { 0, 107, 63 } } },
+			extras = { { shape = "star", color = BLACK, x = 0.5, y = 0.5, r = 0.15 } },
+		},
+		home = { shirt = WHITE, trim = BLACK, pattern = "Plain", shorts = WHITE, socks = WHITE },
+		away = {
+			shirt = { 206, 17, 38 },
+			trim = { 252, 209, 22 },
+			pattern = "Plain",
+			shorts = { 206, 17, 38 },
+			socks = { 0, 107, 63 },
+		},
+	},
+	{
+		id = "EGY",
+		name = "Égypte",
+		motif = "Pyramids",
+		motifName = "Pyramides",
+		layout = "fade",
+		legendColor = { 30, 22, 10 },
+		flag = {
+			base = { kind = "H", colors = { { 206, 17, 38 }, { 255, 255, 255 }, BLACK } },
+			extras = { { shape = "circle", color = { 192, 147, 0 }, x = 0.5, y = 0.5, r = 0.1 } },
+		},
+		home = { shirt = { 200, 16, 32 }, trim = WHITE, pattern = "Plain", shorts = WHITE, socks = BLACK },
+		away = { shirt = WHITE, trim = { 200, 16, 32 }, pattern = "Plain", shorts = BLACK, socks = WHITE },
+	},
+	{
+		id = "MEX",
+		name = "Mexique",
+		motif = "Fret",
+		motifName = "Frises à degrés",
+		layout = "band",
+		legendColor = { 6, 44, 32 },
+		flag = {
+			base = { kind = "V", colors = { { 0, 104, 71 }, { 255, 255, 255 }, { 206, 17, 38 } } },
+			extras = { { shape = "circle", color = { 140, 90, 40 }, x = 0.5, y = 0.5, r = 0.12 } },
+		},
+		home = {
+			shirt = { 0, 110, 70 },
+			trim = { 206, 17, 38 },
+			pattern = "Plain",
+			shorts = WHITE,
+			socks = { 206, 17, 38 },
+		},
+		away = {
+			shirt = BLACK,
+			trim = { 0, 150, 90 },
+			pattern = "Plain",
+			accent = { 0, 110, 70 },
+			shorts = BLACK,
+			socks = BLACK,
+		},
+	},
+	{
+		id = "USA",
+		name = "États-Unis",
+		motif = "Stars",
+		motifName = "Pluie d'étoiles",
+		layout = "fade",
+		legendColor = { 10, 16, 46 },
+		flag = {
+			base = {
+				kind = "H",
+				colors = {
+					{ 178, 34, 52 },
+					WHITE,
+					{ 178, 34, 52 },
+					WHITE,
+					{ 178, 34, 52 },
+					WHITE,
+					{ 178, 34, 52 },
+					WHITE,
+					{ 178, 34, 52 },
+					WHITE,
+					{ 178, 34, 52 },
+					WHITE,
+					{ 178, 34, 52 },
+				},
+			},
+			extras = {
+				{ shape = "canton", color = { 60, 59, 110 }, w = 0.4, h = 0.54 },
+				{ shape = "dots", color = WHITE, x = 0, y = 0, w = 0.4, h = 0.54, columns = 6, rows = 5 },
+			},
+		},
+		home = { shirt = WHITE, trim = NAVY, pattern = "Plain", shorts = NAVY, socks = WHITE },
+		away = {
+			shirt = NAVY,
+			trim = { 178, 34, 52 },
+			pattern = "Plain",
+			accent = { 40, 54, 110 },
+			shorts = NAVY,
+			socks = NAVY,
+		},
+	},
+	{
+		id = "JPN",
+		name = "Japon",
+		motif = "Seigaiha",
+		motifName = "Vagues seigaiha",
+		layout = "fade",
+		legendColor = { 10, 14, 44 },
+		flag = {
+			base = { kind = "Solid", color = { 255, 255, 255 } },
+			extras = { { shape = "circle", color = { 188, 0, 45 }, x = 0.5, y = 0.5, r = 0.3 } },
+		},
+		home = {
+			shirt = { 20, 40, 120 },
+			trim = { 188, 0, 45 },
+			pattern = "Plain",
+			shorts = WHITE,
+			socks = { 20, 40, 120 },
+		},
+		away = { shirt = WHITE, trim = { 20, 40, 120 }, pattern = "Plain", shorts = WHITE, socks = WHITE },
+	},
+	{
+		id = "URU",
+		name = "Uruguay",
+		motif = "Horizon",
+		motifName = "Soleil levant",
+		layout = "fade",
+		legendColor = { 12, 34, 56 },
+		flag = {
+			base = {
+				kind = "H",
+				colors = {
+					WHITE,
+					{ 0, 56, 168 },
+					WHITE,
+					{ 0, 56, 168 },
+					WHITE,
+					{ 0, 56, 168 },
+					WHITE,
+					{ 0, 56, 168 },
+					WHITE,
+				},
+			},
+			extras = {
+				{ shape = "canton", color = WHITE, w = 0.36, h = 0.56 },
+				{ shape = "circle", color = { 252, 209, 22 }, x = 0.18, y = 0.28, r = 0.13 },
+			},
+		},
+		home = { shirt = { 105, 170, 230 }, trim = BLACK, pattern = "Plain", shorts = BLACK, socks = BLACK },
+		away = { shirt = WHITE, trim = { 105, 170, 230 }, pattern = "Plain", shorts = WHITE, socks = WHITE },
+	},
+	{
+		id = "COL",
+		name = "Colombie",
+		motif = "Mochila",
+		motifName = "Tissage mochila",
+		layout = "band",
+		legendColor = { 10, 20, 58 },
+		flag = {
+			base = { kind = "H", colors = { { 252, 209, 22 }, { 0, 56, 147 }, { 206, 17, 38 } }, weights = { 2, 1, 1 } },
+		},
+		home = {
+			shirt = { 252, 209, 22 },
+			trim = { 0, 56, 147 },
+			pattern = "Plain",
+			shorts = { 0, 56, 147 },
+			socks = WHITE,
+		},
+		away = {
+			shirt = { 190, 20, 40 },
+			trim = { 252, 209, 22 },
+			pattern = "Plain",
+			shorts = { 190, 20, 40 },
+			socks = { 190, 20, 40 },
+		},
+	},
+	{
+		id = "SUI",
+		name = "Suisse",
+		motif = "Mountains",
+		motifName = "Sommets",
+		layout = "fade",
+		legendColor = { 46, 8, 12 },
+		flag = { base = { kind = "Cross", bg = { 218, 41, 28 }, cross = { 255, 255, 255 }, short = true } },
+		home = { shirt = { 210, 20, 30 }, trim = WHITE, pattern = "Plain", shorts = WHITE, socks = { 210, 20, 30 } },
+		away = { shirt = WHITE, trim = { 210, 20, 30 }, pattern = "Plain", shorts = WHITE, socks = WHITE },
+	},
+	{
+		id = "SWE",
+		name = "Suède",
+		motif = "Aurora",
+		motifName = "Aurore boréale",
+		layout = "full",
+		legendColor = { 6, 24, 52 },
+		flag = { base = { kind = "Nordic", bg = { 0, 106, 167 }, cross = { 254, 204, 0 } } },
+		home = {
+			shirt = { 254, 204, 0 },
+			trim = { 0, 90, 160 },
+			pattern = "Plain",
+			shorts = { 0, 90, 160 },
+			socks = { 254, 204, 0 },
+		},
+		away = {
+			shirt = { 0, 90, 160 },
+			trim = { 254, 204, 0 },
+			pattern = "Plain",
+			shorts = { 0, 90, 160 },
+			socks = { 0, 90, 160 },
+		},
+	},
+	{
+		id = "DEN",
+		name = "Danemark",
+		motif = "Knit",
+		motifName = "Maille nordique",
+		layout = "band",
+		legendColor = { 52, 8, 18 },
+		flag = { base = { kind = "Nordic", bg = { 200, 16, 46 }, cross = { 255, 255, 255 } } },
+		home = { shirt = { 200, 16, 46 }, trim = WHITE, pattern = "Plain", shorts = WHITE, socks = { 200, 16, 46 } },
+		away = { shirt = WHITE, trim = { 200, 16, 46 }, pattern = "Plain", shorts = { 200, 16, 46 }, socks = WHITE },
+	},
+	{
+		id = "POL",
+		name = "Pologne",
+		motif = "Feathers",
+		motifName = "Plumes",
+		layout = "sides",
+		legendColor = { 56, 8, 20 },
+		flag = { base = { kind = "H", colors = { { 255, 255, 255 }, { 220, 20, 60 } } } },
+		home = { shirt = WHITE, trim = { 220, 20, 60 }, pattern = "Plain", shorts = { 220, 20, 60 }, socks = WHITE },
+		away = {
+			shirt = { 220, 20, 60 },
+			trim = WHITE,
+			pattern = "Plain",
+			shorts = { 220, 20, 60 },
+			socks = { 220, 20, 60 },
+		},
+	},
+	{
+		id = "TUR",
+		name = "Turquie",
+		motif = "Carpet",
+		motifName = "Tapis",
+		layout = "full",
+		legendColor = { 60, 6, 12 },
+		flag = {
+			base = { kind = "Solid", color = { 227, 10, 23 } },
+			extras = {
+				{ shape = "crescent", color = { 255, 255, 255 }, x = 0.4, y = 0.5, r = 0.25, side = "left" },
+				{ shape = "star", color = { 255, 255, 255 }, x = 0.55, y = 0.5, r = 0.1 },
+			},
+		},
+		home = {
+			shirt = { 210, 10, 25 },
+			trim = WHITE,
+			pattern = "Plain",
+			shorts = { 210, 10, 25 },
+			socks = { 210, 10, 25 },
+		},
+		away = { shirt = WHITE, trim = { 210, 10, 25 }, pattern = "Plain", shorts = WHITE, socks = WHITE },
+	},
+	{
+		id = "UKR",
+		name = "Ukraine",
+		motif = "Stitch",
+		motifName = "Broderie au point de croix",
+		layout = "band",
+		legendColor = { 8, 22, 58 },
+		flag = { base = { kind = "H", colors = { { 0, 87, 183 }, { 255, 215, 0 } } } },
+		home = {
+			shirt = { 255, 215, 0 },
+			trim = { 0, 87, 183 },
+			pattern = "Plain",
+			shorts = { 255, 215, 0 },
+			socks = { 255, 215, 0 },
+		},
+		away = {
+			shirt = { 0, 87, 183 },
+			trim = { 255, 215, 0 },
+			pattern = "Plain",
+			shorts = { 0, 87, 183 },
+			socks = { 0, 87, 183 },
+		},
+	},
+	{
+		id = "IRL",
+		name = "Irlande",
+		motif = "Knots",
+		motifName = "Entrelacs",
+		layout = "sides",
+		legendColor = { 4, 42, 24 },
+		flag = { base = { kind = "V", colors = { { 22, 155, 98 }, { 255, 255, 255 }, { 255, 136, 62 } } } },
+		home = { shirt = { 0, 140, 75 }, trim = WHITE, pattern = "Plain", shorts = WHITE, socks = { 0, 140, 75 } },
+		away = { shirt = WHITE, trim = { 255, 136, 62 }, pattern = "Plain", shorts = { 0, 140, 75 }, socks = WHITE },
+	},
+}
+
+local GOLD = { 236, 190, 82 }
+NationData.LegendPrice = 1500 -- crédits
+for _, nation in NationData.Nations do
+	nation.legend = {
+		shirt = nation.legendColor,
+		trim = GOLD,
+		pattern = "Plain",
+		shorts = nation.legendColor,
+		socks = GOLD,
+	}
+end
+
+-- Collections : tenues-concepts illustrées de la tête aux pieds, vendues pour leur STYLE.
+-- art = illustration (tools/make_kit_preview.py) ; kit = couleurs de secours si l'image n'est pas importée.
+-- effect = effet signature (cosmétique, joué par StarterPlayerScripts/OutfitFX).
+NationData.Clubs = {
+	{
+		id = "PHX",
+		stops = { { 60, 8, 14 }, { 225, 55, 18 }, { 255, 205, 70 } }, -- dégradé en jeu tant que l'image n'est pas importée
+		name = "Phénix",
+		art = "Flames",
+		rarity = "Légendaire",
+		price = 2500,
+		effect = "Buts en gerbe de flammes",
+		kit = {
+			shirt = { 200, 30, 20 },
+			trim = { 255, 190, 50 },
+			pattern = "Plain",
+			shorts = { 40, 8, 12 },
+			socks = { 255, 120, 30 },
+		},
+	},
+	{
+		id = "CRS",
+		stops = { { 12, 24, 60 }, { 24, 120, 150 }, { 120, 226, 214 } }, -- dégradé en jeu tant que l'image n'est pas importée
+		name = "Corsaires",
+		art = "Sea",
+		rarity = "Épique",
+		price = 1500,
+		effect = "Vague au coup de sifflet",
+		kit = {
+			shirt = { 12, 50, 84 },
+			trim = { 120, 230, 220 },
+			pattern = "Plain",
+			shorts = { 8, 26, 50 },
+			socks = { 120, 230, 220 },
+		},
+	},
+	{
+		id = "LUM",
+		stops = { { 226, 48, 90 }, { 110, 70, 210 }, { 40, 190, 170 } }, -- dégradé en jeu tant que l'image n'est pas importée
+		name = "Vitrail",
+		art = "Glass",
+		rarity = "Légendaire",
+		price = 2500,
+		effect = "Éclats de verre colorés au but",
+		kit = {
+			shirt = { 60, 40, 140 },
+			trim = { 255, 205, 80 },
+			pattern = "Plain",
+			shorts = { 24, 18, 50 },
+			socks = { 255, 205, 80 },
+		},
+	},
+	{
+		id = "TMP",
+		stops = { { 24, 24, 60 }, { 80, 76, 150 }, { 30, 40, 90 } }, -- dégradé en jeu tant que l'image n'est pas importée
+		name = "Tempête",
+		art = "Storm",
+		rarity = "Épique",
+		price = 1500,
+		effect = "Éclair sur les frappes puissantes",
+		kit = {
+			shirt = { 36, 40, 78 },
+			trim = { 150, 225, 255 },
+			pattern = "Plain",
+			shorts = { 18, 20, 44 },
+			socks = { 150, 225, 255 },
+		},
+	},
+	{
+		id = "LIO",
+		stops = { { 70, 20, 110 }, { 226, 142, 40 }, { 255, 205, 80 } }, -- dégradé en jeu tant que l'image n'est pas importée
+		name = "Lion Royal",
+		art = "Lion",
+		rarity = "Légendaire",
+		price = 2500,
+		effect = "Rugissement après un but",
+		kit = {
+			shirt = { 70, 20, 110 },
+			trim = { 255, 200, 70 },
+			pattern = "Plain",
+			shorts = { 40, 10, 66 },
+			socks = { 255, 200, 70 },
+		},
+	},
+	{
+		id = "NEO",
+		stops = { { 50, 12, 100 }, { 255, 60, 170 }, { 16, 8, 50 } }, -- dégradé en jeu tant que l'image n'est pas importée
+		name = "Néon 88",
+		art = "Synth",
+		rarity = "Épique",
+		price = 1500,
+		effect = "Traînée néon pendant le sprint",
+		kit = {
+			shirt = { 40, 10, 80 },
+			trim = { 255, 60, 190 },
+			pattern = "Plain",
+			shorts = { 14, 6, 36 },
+			socks = { 60, 240, 255 },
+		},
+	},
+	{
+		id = "CMT",
+		stops = { { 20, 10, 60 }, { 200, 70, 200 }, { 40, 90, 200 } }, -- dégradé en jeu tant que l'image n'est pas importée
+		name = "Galaxie",
+		art = "Galaxy",
+		rarity = "Légendaire",
+		price = 2500,
+		effect = "Poussière d'étoiles en course",
+		kit = {
+			shirt = { 26, 14, 70 },
+			trim = { 190, 130, 255 },
+			pattern = "Plain",
+			shorts = { 12, 8, 34 },
+			socks = { 120, 200, 255 },
+		},
+	},
+	{
+		id = "DYN",
+		stops = { { 236, 250, 255 }, { 110, 195, 238 }, { 28, 88, 170 } }, -- dégradé en jeu tant que l'image n'est pas importée
+		name = "Glacier",
+		art = "Ice",
+		rarity = "Épique",
+		price = 1500,
+		effect = "Givre sur les tacles glissés",
+		kit = {
+			shirt = { 130, 205, 240 },
+			trim = { 240, 252, 255 },
+			pattern = "Plain",
+			shorts = { 30, 90, 150 },
+			socks = { 240, 252, 255 },
+		},
+	},
+}
+
+---------------------------------------------------------------- Accès
+
+NationData.ById = {}
+for _, nation in NationData.Nations do
+	NationData.ById[nation.id] = nation
+end
+NationData.ClubById = {}
+for _, club in NationData.Clubs do
+	NationData.ClubById[club.id] = club
+end
+
+function NationData.toColor3(c)
+	return Color3.fromRGB(c[1], c[2], c[3])
+end
+
+---------------------------------------------------------------- Nations d'un match
+
+local MIN_CONTRAST = 120 -- distance RVB minimale entre les deux maillots
+
+function NationData.colorDistance(a, b)
+	return math.sqrt((a[1] - b[1]) ^ 2 + (a[2] - b[2]) ^ 2 + (a[3] - b[3]) ^ 2)
+end
+
+-- Tenues (domicile / extérieur) les plus lisibles : on garde les tenues domicile si elles se distinguent
+function NationData.pickVariants(homeId, awayId)
+	local home, away = NationData.ById[homeId], NationData.ById[awayId]
+	local best, bestDistance = nil, -1
+	for _, pair in { { "home", "home" }, { "home", "away" }, { "away", "home" }, { "away", "away" } } do
+		local distance = NationData.colorDistance(home[pair[1]].shirt, away[pair[2]].shirt)
+		if distance >= MIN_CONTRAST then
+			return pair[1], pair[2]
+		elseif distance > bestDistance then
+			best, bestDistance = pair, distance
+		end
+	end
+	return best[1], best[2]
+end
+
+-- votes : liste d'identifiants. Renvoie la nation la plus demandée (≠ excluded) et son nombre de voix.
+local function winner(votes, excluded, rng)
+	local counts, top, leaders = {}, 0, {}
+	for _, id in votes do
+		if NationData.ById[id] and id ~= excluded then
+			counts[id] = (counts[id] or 0) + 1
+			top = math.max(top, counts[id])
+		end
+	end
+	for _, nation in NationData.Nations do -- ordre stable
+		if top > 0 and counts[nation.id] == top or top == 0 and nation.id ~= excluded then
+			table.insert(leaders, nation.id)
+		end
+	end
+	return leaders[rng:NextInteger(1, #leaders)], top
+end
+
+-- Chaque camp représente la nation préférée de ses joueurs ; jamais deux fois la même nation.
+function NationData.pickMatchNations(homeVotes, awayVotes, rng)
+	local home, homeCount = winner(homeVotes, nil, rng)
+	local away, awayCount = winner(awayVotes, nil, rng)
+	if home == away then
+		if awayCount > homeCount then
+			home = winner(homeVotes, away, rng)
+		else
+			away = winner(awayVotes, home, rng)
+		end
+	end
+	return home, away
+end
+
+---------------------------------------------------------------- Tenue portée
+
+--[[
+	Traduit le choix du joueur (appearance.Outfit, appearance.Nation) en maillot.
+	options.nation  : nation du camp pendant un match (sinon : celle du joueur)
+	options.variant : "home" | "away"
+	options.locked  : true = modes classés, tenue de la nation obligatoire (lisibilité)
+	options.seed    : UserId, choisit une nation stable pour le réglage "Auto"
+	Renvoie { kit, key, nation, club, classic }.
+]]
+function NationData.resolveKit(appearance, options)
+	local own = NationData.ById[appearance.Nation] or NationData.Nations[(options.seed or 0) % #NationData.Nations + 1]
+	local nation = NationData.ById[options.nation or ""] or own
+	local variant = options.variant == "away" and "away" or "home"
+	local result = { kit = nation[variant], key = nation.id .. "_" .. variant, nation = nation }
+
+	local outfit = appearance.Outfit
+	if outfit == "Classic" then
+		result.classic = true -- maillot à motifs personnalisés, aux couleurs de la nation
+	elseif not options.locked and typeof(outfit) == "string" then
+		local club = NationData.ClubById[outfit]
+		local legend = NationData.ById[string.match(outfit, "^LEG_(%u+)$") or ""]
+		if club then
+			result.kit, result.key, result.club, result.nation = club.kit, club.id, club, nil
+		elseif legend then
+			result.kit, result.key, result.nation = legend.legend, outfit, legend
+		end
+	end
+	return result
+end
+
+return NationData
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="11">
         <Properties>
           <string name="Name">ProgressionDefinitions</string>
           <string name="Source"><![CDATA[--[[
@@ -1705,7 +3058,7 @@ return ProgressionDefinitions
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="9">
+      <Item class="ModuleScript" referent="12">
         <Properties>
           <string name="Name">Remotes</string>
           <string name="Source"><![CDATA[--[[
@@ -1719,9 +3072,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local NAMES = {
-	"KickBall", -- client → serveur : (kind: "Shot" | "Pass", power: number 0-1, aim: Vector3)
+	"KickBall", -- client → serveur : (kind: "Shot" | "Pass", power: number 0-1, aim: Vector3, spin: number -1..1)
 	"SetSprint", -- client → serveur : (wantsSprint: boolean)
-	"BodyAction", -- client → serveur : (action: "Tackle" | "Dive" | "Ragdoll" | "Celebrate", aim: Vector3, extra: string?)
+	"BodyAction", -- client → serveur : (action: "Tackle" | "Dribble" | "Special" | "Dive" | "Ragdoll" | "Celebrate", aim: Vector3, extra: string?)
 	"MatchNotify", -- serveur → clients : (eventName: string, payload: table)
 	"ProfileRequest", -- client → serveur : () demande sa fiche
 	"ProfileSync", -- serveur → client : (snapshot: table) fiche complète à jour
@@ -1774,7 +3127,200 @@ return Remotes
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="10">
+      <Item class="ModuleScript" referent="13">
+        <Properties>
+          <string name="Name">SkillDefinitions</string>
+          <string name="Source"><![CDATA[--[[
+	SkillDefinitions (ModuleScript) — ReplicatedStorage/Modules/SkillDefinitions
+	Dribbles, gestes spéciaux et frappe à effet. Lu par le serveur (SkillManager, BallManager) et les interfaces.
+
+	DRIBBLES : une seule touche + la direction de déplacement → 4 emplacements.
+	  Front = en avançant · Side = sur le côté · Back = en reculant · Still = sans bouger
+	  Un geste de base gratuit par emplacement ; les autres s'achètent (crédits ou Robux).
+	  Équité : même coût, même récupération et même durée d'esquive pour TOUS les gestes, gratuits ou payants.
+	GESTE SPÉCIAL : une touche, déterminé par les attributs les plus forts du joueur.
+]]
+
+local SkillDefinitions = {}
+
+SkillDefinitions.Slots = { "Front", "Side", "Back", "Still" }
+SkillDefinitions.SlotNames = {
+	Front = "En avançant",
+	Side = "Sur le côté",
+	Back = "En reculant",
+	Still = "Sans bouger",
+}
+SkillDefinitions.Directions = { Front = "Front", Left = "Side", Right = "Side", Back = "Back", Still = "Still" }
+
+SkillDefinitions.Dribble = {
+	Cooldown = 1.1,
+	Stamina = 8,
+	Evade = 0.5, -- secondes pendant lesquelles un tacle debout est esquivé
+	Boost = 1.2, -- petite accélération après le geste
+	BoostTime = 0.7,
+}
+
+-- along / up : vitesse du ballon (studs/s) dans la direction du geste et vers le haut
+-- feint : { along, delay } = le ballon part d'abord dans une direction, puis le geste s'enclenche
+-- spin : tour du corps (degrés) · lean : inclinaison (animation)
+SkillDefinitions.Moves = {
+	GrandPont = { name = "Grand pont", slot = "Front", price = 0, order = 1, along = 22, up = 3, lean = 18 },
+	Crochet = { name = "Crochet", slot = "Side", price = 0, order = 2, along = 15, up = 1, lean = 22 },
+	Rateau = { name = "Râteau", slot = "Back", price = 0, order = 3, along = 13, up = 0, lean = -12 },
+	Roulette = { name = "Roulette", slot = "Still", price = 0, order = 4, along = 10, up = 0, spin = 360 },
+	Sombrero = { name = "Sombrero", slot = "Front", price = 900, order = 5, along = 13, up = 30, lean = -10 },
+	Elastico = {
+		name = "Élastique",
+		slot = "Side",
+		price = 900,
+		order = 6,
+		along = 17,
+		up = 1,
+		lean = 26,
+		feint = { along = -9, delay = 0.14 },
+	},
+	Passement = {
+		name = "Passement de jambes",
+		slot = "Side",
+		price = 700,
+		order = 7,
+		along = 15,
+		up = 1,
+		lean = 30,
+		feint = { along = 0, delay = 0.2 },
+	},
+	Virgule = {
+		name = "Virgule",
+		slot = "Back",
+		price = 700,
+		order = 8,
+		along = 13,
+		up = 2,
+		spin = 180,
+		feint = { along = -5, delay = 0.12 },
+	},
+	Toupie = { name = "Toupie", slot = "Still", price = 700, order = 9, along = 10, up = 0, spin = 720 },
+	ArcEnCiel = { name = "Arc-en-ciel", slot = "Still", price = 900, order = 10, along = 12, up = 32, lean = 24 },
+}
+
+SkillDefinitions.DefaultDribbles = { Front = "GrandPont", Side = "Crochet", Back = "Rateau", Still = "Roulette" }
+
+-- Geste équipé dans un emplacement, ou geste de base si le choix n'est pas valable / pas possédé
+function SkillDefinitions.resolveDribble(equipped, direction, owns)
+	local slot = SkillDefinitions.Directions[direction]
+	if not slot then
+		return nil
+	end
+	local id = typeof(equipped) == "table" and equipped[slot]
+	local move = id and SkillDefinitions.Moves[id]
+	if move and move.slot == slot and (move.price == 0 or owns(id)) then
+		return id, move
+	end
+	local default = SkillDefinitions.DefaultDribbles[slot]
+	return default, SkillDefinitions.Moves[default]
+end
+
+---------------------------------------------------------------- Tacle debout
+
+SkillDefinitions.StandTackle = {
+	Cooldown = 0.9,
+	Stamina = 6,
+	Range = 7.5,
+	BallSpeed = 13,
+	VictimBlock = 0.9, -- l'adversaire ne peut pas reprendre la conduite de balle tout de suite
+	MissSlow = 0.6, -- esquivé : le défenseur est ralenti
+	MissTime = 0.7,
+}
+
+---------------------------------------------------------------- Gestes spéciaux
+
+SkillDefinitions.SpecialCooldown = 40
+SkillDefinitions.SpecialFirstDelay = 15
+
+SkillDefinitions.Specials = {
+	Retourne = {
+		name = "SUPER RETOURNÉ",
+		description = "Retourné acrobatique : la frappe la plus puissante du jeu.",
+		attributes = { "Power", "Accuracy", "Jump" },
+		color = { 255, 140, 40 },
+		duration = 0.9,
+		range = 9,
+		ballSpeed = 145,
+		ballLift = 17,
+	},
+	Vitesse = {
+		name = "ULTRA VITESSE",
+		description = "4 secondes de course à +40 %, sans perdre d'endurance.",
+		attributes = { "Speed", "Acceleration", "Control", "Stamina" },
+		color = { 60, 220, 255 },
+		duration = 4,
+		boost = 1.4,
+	},
+	Defenseur = {
+		name = "SUPER DÉFENSEUR",
+		description = "6 secondes : impossible à renverser, tacles plus larges, dribbles contrés.",
+		attributes = { "Defense", "Balance" },
+		color = { 110, 235, 130 },
+		duration = 6,
+		reach = 1.4,
+	},
+	Mur = {
+		name = "MUR INFRANCHISSABLE",
+		description = "Gardien : 6 secondes de plongeons plus longs.",
+		color = { 255, 215, 80 },
+		duration = 6,
+		reach = 1.4,
+	},
+}
+local ORDER = { "Retourne", "Vitesse", "Defenseur" } -- départage les égalités
+
+-- Le meilleur groupe d'attributs décide du geste ; un gardien a toujours le sien
+function SkillDefinitions.getSpecial(attributes, isKeeper)
+	if isKeeper then
+		return "Mur"
+	end
+	local best, bestAverage = nil, -1
+	for _, id in ORDER do
+		local list = SkillDefinitions.Specials[id].attributes
+		local sum = 0
+		for _, attribute in list do
+			sum += attributes[attribute] or 0
+		end
+		if sum / #list > bestAverage then
+			best, bestAverage = id, sum / #list
+		end
+	end
+	return best
+end
+
+---------------------------------------------------------------- Frappe à effet
+
+SkillDefinitions.Curve = {
+	MaxAngle = 14, -- degrés : le ballon part à côté de la cible...
+	ReturnTime = 0.9, -- ... et y revient après ce temps
+	SwingDegrees = 28, -- mouvement de caméra pour un effet maximal
+	DeadZone = 0.15,
+}
+
+-- curve : -1 (le ballon tourne vers la gauche) à 1 (vers la droite).
+-- Renvoie la direction de départ et l'accélération latérale : le ballon s'écarte puis revient sur la visée.
+function SkillDefinitions.computeCurve(direction, speed, curve)
+	curve = math.clamp(curve, -1, 1)
+	if math.abs(curve) < SkillDefinitions.Curve.DeadZone then
+		return direction, nil
+	end
+	local angle = math.rad(SkillDefinitions.Curve.MaxAngle * curve)
+	local right = Vector3.new(-direction.Z, 0, direction.X)
+	local launch = direction * math.cos(angle) - right * math.sin(angle)
+	local acceleration = right * (2 * speed * math.sin(angle) / SkillDefinitions.Curve.ReturnTime)
+	return launch, acceleration
+end
+
+return SkillDefinitions
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="14">
         <Properties>
           <string name="Name">StadiumDefinitions</string>
           <string name="Source"><![CDATA[--[[
@@ -1916,7 +3462,7 @@ return StadiumDefinitions
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="11">
+      <Item class="ModuleScript" referent="15">
         <Properties>
           <string name="Name">StatsDefinitions</string>
           <string name="Source"><![CDATA[--[[
@@ -2149,7 +3695,44 @@ return StatsDefinitions
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="12">
+      <Item class="ModuleScript" referent="16">
+        <Properties>
+          <string name="Name">TeamIdentity</string>
+          <string name="Source"><![CDATA[--[[
+	TeamIdentity (ModuleScript) — ReplicatedStorage/Modules/TeamIdentity
+	Nom affiché d'un camp : la nation du match en cours (attributs HomeNation / AwayNation de MatchState,
+	choisis par le serveur), sinon le nom par défaut de Config.Teams.
+	Color reste la couleur FIXE du camp (bleu / rouge) : c'est aussi celle du contour des joueurs,
+	donc l'interface et le terrain disent toujours la même chose, quels que soient les maillots.
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(script.Parent.Config)
+local NationData = require(script.Parent.NationData)
+
+local TeamIdentity = {}
+
+function TeamIdentity.get(teamKey)
+	local team = teamKey and Config.Teams[teamKey]
+	if not team then
+		return nil
+	end
+	local state = ReplicatedStorage:FindFirstChild("MatchState")
+	local nation = NationData.ById[state and state:GetAttribute(teamKey .. "Nation") or ""]
+	return {
+		Name = nation and string.upper(nation.name) or team.Name,
+		Color = team.Color,
+		AttackDirection = team.AttackDirection,
+		NationId = nation and nation.id or nil,
+	}
+end
+
+return TeamIdentity
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="17">
         <Properties>
           <string name="Name">UIKit</string>
           <string name="Source"><![CDATA[--[[
@@ -2251,6 +3834,14 @@ function UIKit.formatNumber(n)
 	local s = tostring(math.floor(n))
 	local formatted = s:reverse():gsub("(%d%d%d)", "%1 "):reverse()
 	return (formatted:gsub("^ ", ""))
+end
+
+-- Nom de la touche sur le clavier du joueur (AZERTY : la touche "Q" américaine s'appelle A)
+function UIKit.keyName(keyCode)
+	local ok, name = pcall(function()
+		return game:GetService("UserInputService"):GetStringForKeyCode(keyCode)
+	end)
+	return ok and name ~= "" and string.upper(name) or keyCode.Name
 end
 
 -- Cadre racine plein écran avec mise à l'échelle selon l'écran
@@ -2382,18 +3973,20 @@ return UIKit
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="13">
+  <Item class="ServerScriptService" referent="18">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="ModuleScript" referent="14">
+    <Item class="ModuleScript" referent="19">
       <Properties>
         <string name="Name">ActionManager</string>
         <string name="Source"><![CDATA[--[[
 	ActionManager (ModuleScript) — ServerScriptService/ActionManager
 	Actions "corps" des joueurs, toutes validées et simulées par le serveur :
 
-	  Tackle    → glissade au sol : renverse l'adversaire touché, récupère le ballon
+	  Tackle    → sans sprinter : tacle debout (SkillManager) ; en sprintant : glissade au sol : renverse l'adversaire touché, récupère le ballon
+	  Dribble   → 4 gestes selon la direction (SkillManager)
+	  Special   → geste spécial selon les attributs (SkillManager)
 	  Dive      → plongeon (gardien ou tête plongeante) : dévie le ballon, compte les arrêts
 	  Ragdoll   → se laisser tomber (et se relever plus tôt en réappuyant)
 	  Celebrate → célébrations physiques (hors temps de jeu uniquement)
@@ -2414,7 +4007,7 @@ local Config = require(ReplicatedStorage.Modules.Config)
 local ActionManager = {}
 
 local deps -- { Remotes, Security, RagdollManager, BallManager, MovementManager, TeamManager, PlayerStats,
--- PlayerAttributes, ProgressionManager, RefereeManager, GoalkeeperManager }
+-- PlayerAttributes, ProgressionManager, RefereeManager, GoalkeeperManager, SkillManager }
 
 -- Raccourci : effet d'un attribut (low à 40 points, high à 99)
 local function attr(player, id, low, high)
@@ -2429,6 +4022,8 @@ local bumpAccumulator = 0
 
 local ALLOWED_STATES = {
 	Tackle = { Playing = true, Overtime = true, Waiting = true, Training = true, FreePlay = true },
+	Dribble = { Playing = true, Overtime = true, Waiting = true, Training = true, FreePlay = true },
+	Special = { Playing = true, Overtime = true, Waiting = true, Training = true, FreePlay = true },
 	Dive = { Playing = true, Overtime = true, Waiting = true, Penalty = true, Training = true, FreePlay = true },
 	Ragdoll = {
 		Playing = true,
@@ -2540,6 +4135,7 @@ local function startTackle(player, root)
 		"Tackle"
 	)
 	if ok then
+		player:SetAttribute("Tackles", (player:GetAttribute("Tackles") or 0) + 1) -- effet Glacier
 		active[player] = {
 			kind = "Tackle",
 			direction = direction,
@@ -2548,7 +4144,9 @@ local function startTackle(player, root)
 			ballDone = false,
 			parts = collectParts(player.Character, LEG_PART_NAMES),
 			teamKey = deps.TeamManager.getTeamKey(player),
-			hitRadius = cfg.HitRadius * attr(player, "Defense", 0.88, 1.14),
+			hitRadius = cfg.HitRadius
+				* attr(player, "Defense", 0.88, 1.14)
+				* (deps.SkillManager.isActive(player, "Defenseur") and 1.4 or 1),
 		}
 	end
 end
@@ -2588,7 +4186,10 @@ local function startDive(player, root, aim)
 			ballDone = false,
 			parts = collectParts(player.Character),
 			teamKey = deps.TeamManager.getTeamKey(player),
-			ballReach = cfg.BallReach * attr(player, "Reflexes", 0.85, 1.18) * (keeper and gk.DiveReachMultiplier or 1),
+			ballReach = cfg.BallReach
+				* attr(player, "Reflexes", 0.85, 1.18)
+				* (keeper and gk.DiveReachMultiplier or 1)
+				* (deps.SkillManager.isActive(player, "Mur") and 1.4 or 1),
 		}
 	end
 end
@@ -2666,8 +4267,16 @@ local function onBodyAction(player, action, aim, extra)
 		return
 	end
 
-	if action == "Tackle" then
-		startTackle(player, root)
+	if action == "Dribble" then
+		deps.SkillManager.dribble(player, root, aim, extra)
+	elseif action == "Special" then
+		deps.SkillManager.special(player, root, aim, IN_PLAY[state] == true)
+	elseif action == "Tackle" then
+		if player:GetAttribute("Sprinting") == true then
+			startTackle(player, root)
+		else
+			deps.SkillManager.standTackle(player, root)
+		end
 	elseif action == "Dive" then
 		startDive(player, root, aim)
 	elseif action == "Celebrate" then
@@ -2723,6 +4332,9 @@ local function knockVictim(tackler, victim, direction, ballWon)
 	local _, _, victimRoot = deps.Security.getAliveCharacter(victim)
 	if victimRoot then
 		reportContactFoul("Tackle", tackler, victim, victimRoot, direction, ballWon)
+	end
+	if deps.SkillManager.isActive(victim, "Defenseur") then
+		return -- impossible à renverser (la faute éventuelle reste sifflée)
 	end
 	local push = direction * cfg.VictimKnock + Vector3.new(0, cfg.VictimLift, 0)
 	-- Équilibre de la victime : se relève plus vite
@@ -2840,7 +4452,7 @@ local function updateBumps()
 						end
 						-- Un joueur très stable demande un choc plus violent pour tomber
 						local threshold = cfg.MinClosingSpeed * attr(victim.player, "Balance", 0.9, 1.2)
-						if closing >= threshold then
+						if closing >= threshold and not deps.SkillManager.isActive(victim.player, "Defenseur") then
 							-- Charge irrégulière : l'attaquant arrive bien plus vite sur un adversaire sans ballon
 							local attacker = victim == b and a or b
 							local attackerSpeed = victim == b and va:Dot(normal) or -vb:Dot(normal)
@@ -2892,7 +4504,7 @@ function ActionManager.init(dependencies)
 	matchState = ReplicatedStorage:WaitForChild("MatchState")
 	deps.Remotes.BodyAction.OnServerEvent:Connect(onBodyAction)
 
-	-- Entraînement / Free Play : touche T = le ballon revient devant soi
+	-- Entraînement / Free Play : touche ACTION = le ballon revient devant soi
 	deps.Remotes.TrainingAction.OnServerEvent:Connect(function(player, action)
 		if not deps.Security.allow(player, "TrainingAction", 2, 3) then
 			return
@@ -2927,14 +4539,14 @@ return ActionManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="15">
+    <Item class="ModuleScript" referent="20">
       <Properties>
         <string name="Name">AppearanceManager</string>
         <string name="Source"><![CDATA[--[[
 	AppearanceManager (ModuleScript) — ServerScriptService/AppearanceManager
 	Applique la tenue de football de chaque joueur (AppearanceBuilder) :
 	  - à l'apparition du personnage (et après le chargement de l'avatar Roblox)
-	  - au changement d'équipe (couleur principale du maillot)
+	  - au changement d'équipe et au tirage des nations du match (NationManager)
 	  - quand le joueur enregistre une nouvelle tenue (SaveAppearance)
 	La tenue reçue du client est revalidée : chaque objet doit exister et être possédé.
 ]]
@@ -2947,6 +4559,7 @@ local CustomizationDefinitions = require(ReplicatedStorage.Modules.Customization
 local ProgressionDefinitions = require(ReplicatedStorage.Modules.ProgressionDefinitions)
 local AppearanceBuilder = require(ReplicatedStorage.Modules.AppearanceBuilder)
 local FoulDefinitions = require(ReplicatedStorage.Modules.FoulDefinitions)
+local NationData = require(ReplicatedStorage.Modules.NationData)
 
 local AppearanceManager = {}
 
@@ -2966,7 +4579,10 @@ local function getAppearance(player)
 	if not data then
 		return CustomizationDefinitions.DefaultAppearance
 	end
-	local ok, clean = CustomizationDefinitions.validateAppearance(data.Appearance, ownsFor(data))
+	local ok, clean = CustomizationDefinitions.validateAppearance(
+		CustomizationDefinitions.migrateAppearance(data.Appearance),
+		ownsFor(data)
+	)
 	return ok and clean or CustomizationDefinitions.DefaultAppearance
 end
 
@@ -2978,10 +4594,18 @@ function AppearanceManager.apply(player)
 	local teamKey = deps.TeamManager.getTeamKey(player)
 	local teamColor = teamKey and Config.Teams[teamKey].Color or NEUTRAL_COLOR
 	local appearance = getAppearance(player)
+	local state = ReplicatedStorage:FindFirstChild("MatchState")
+	local outfit = NationData.resolveKit(appearance, {
+		nation = teamKey and state and state:GetAttribute(teamKey .. "Nation"),
+		variant = teamKey and state and state:GetAttribute(teamKey .. "Variant"),
+		locked = teamKey ~= nil and state ~= nil and state:GetAttribute("OutfitsLocked") == true,
+		seed = player.UserId,
+	})
 	local displayName = player.DisplayName
 	local role = player:GetAttribute("Role")
 	if role == "Goalkeeper" and teamKey then
 		-- Gardien : couleur distincte de son équipe + gants
+		outfit = nil
 		teamColor = FoulDefinitions.KeeperColors[teamKey]
 		appearance = table.clone(appearance)
 		appearance.Accessories = table.clone(appearance.Accessories or {})
@@ -2990,20 +4614,29 @@ function AppearanceManager.apply(player)
 		end
 	elseif role == "Referee" then
 		-- Arbitre : tenue noire, "ARBITRE" au dos, sans numéro
+		outfit = nil
 		teamColor = FoulDefinitions.RefereeColor
 		appearance = table.clone(appearance)
 		appearance.Pattern = "Collar"
 		appearance.Accent = "White"
 		appearance.Shorts = "Team"
-		appearance.Socks = "Team"
+		appearance.Socks = "Kit"
 		appearance.Accessories = {}
 		appearance.ShowName = true
 		appearance.HideNumber = true
 		displayName = "ARBITRE"
 	end
-	local ok, err = pcall(AppearanceBuilder.apply, character, appearance, teamColor, displayName)
+	local ok, err = pcall(AppearanceBuilder.apply, character, appearance, teamColor, displayName, outfit)
+	-- Effet signature de la collection portée (lu par OutfitFX chez tous les clients)
+	player:SetAttribute("OutfitFX", outfit and outfit.club and outfit.club.id or nil)
 	if not ok then
 		warn("[AppearanceManager] Tenue non appliquée pour " .. player.Name .. " : " .. tostring(err))
+	end
+end
+
+function AppearanceManager.applyAll()
+	for _, player in Players:GetPlayers() do
+		AppearanceManager.apply(player)
 	end
 end
 
@@ -3068,7 +4701,7 @@ return AppearanceManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="16">
+    <Item class="ModuleScript" referent="21">
       <Properties>
         <string name="Name">BallManager</string>
         <string name="Source"><![CDATA[--[[
@@ -3088,6 +4721,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Modules.Config)
+local SkillDefinitions = require(ReplicatedStorage.Modules.SkillDefinitions)
 
 local BallManager = {}
 
@@ -3109,6 +4743,7 @@ local nextDribbleAt = {} -- [player] = os.clock()
 
 local kickedCallbacks = {}
 local trailProvider = nil -- function(player) -> ColorSequence (cosmétique équipé)
+local curve = nil -- { acceleration, expires } : frappe à effet en cours
 local lastKick = { player = nil, time = 0 } -- dernier tireur (immunité au "ballon dans la tête")
 
 local function flat(v)
@@ -3172,6 +4807,7 @@ local function registerTouch(player, kind)
 		lastTouch.kind = kind or lastTouch.kind
 		return
 	end
+	curve = nil -- dévié par un autre joueur : l'effet s'arrête
 	previousTouch = lastTouch
 	lastTouch = {
 		player = player,
@@ -3288,7 +4924,7 @@ local function findPassTarget(passer, teamKey, origin, direction)
 	return best
 end
 
-local function onKickRequest(player, kind, power, aim)
+local function onKickRequest(player, kind, power, aim, spin)
 	-- 1. Débit : 8 requêtes max d'affilée, 5/s en continu
 	if not Security.allow(player, "KickBall", 5, 8) then
 		return
@@ -3308,6 +4944,10 @@ local function onKickRequest(player, kind, power, aim)
 	end
 	if not Security.isFiniteVector3(aim) or aim.Magnitude < 0.05 then
 		Security.flag(player, "KickBall: aim invalide")
+		return
+	end
+	if spin ~= nil and not Security.isFiniteNumber(spin) then
+		Security.flag(player, "KickBall: effet invalide")
 		return
 	end
 	-- 3. État du jeu
@@ -3346,6 +4986,7 @@ local function onKickRequest(player, kind, power, aim)
 	local pitch = math.clamp(aim.Y, Config.Kick.MinPitch, Config.Kick.MaxPitch)
 
 	local velocity
+	local curveAcceleration = nil
 	if kind == "Shot" then
 		local cfg = Config.Kick.Shot
 		-- Puissance : vitesse max ; Précision : déviation (plus forte quand on frappe fort)
@@ -3354,6 +4995,8 @@ local function onKickRequest(player, kind, power, aim)
 		local spread = PlayerAttributes.scale(player, "Accuracy", 5.5, 0.6) * (0.35 + 0.65 * power)
 		direction = deviate(direction, spread)
 		lift += (math.random() * 2 - 1) * PlayerAttributes.scale(player, "Accuracy", 5, 0.5) * power
+		-- Effet : le ballon part à côté puis revient vers la visée
+		direction, curveAcceleration = SkillDefinitions.computeCurve(direction, speed, spin or 0)
 		velocity = direction * speed + Vector3.new(0, lift, 0)
 	else
 		local cfg = Config.Kick.Pass
@@ -3394,6 +5037,10 @@ local function onKickRequest(player, kind, power, aim)
 	ball.AssemblyLinearVelocity = velocity
 	ball.AssemblyAngularVelocity = direction:Cross(Vector3.yAxis) * (-velocity.Magnitude * 0.15)
 	registerTouch(player, touchKind)
+	curve = curveAcceleration
+			and touchKind == "Shot"
+			and { acceleration = curveAcceleration, expires = now + SkillDefinitions.Curve.ReturnTime * 1.3 }
+		or nil
 	lastKick.player, lastKick.time = player, now
 	-- Cosmétique : la traînée prend les couleurs du tireur (attribut répliqué, lu par BallFX)
 	if trailProvider then
@@ -3503,6 +5150,14 @@ function BallManager.step(dt)
 		vel = updateDribble(now, pos, vel)
 	end
 
+	if curve then
+		if now < curve.expires then
+			vel += curve.acceleration * dt
+		else
+			curve = nil
+		end
+	end
+
 	-- Freinage : le moteur physique Roblox n'a pas de résistance au roulement
 	local grounded = pos.Y - groundY <= Config.Ball.Diameter / 2 + 0.35
 	local drag = grounded and Config.Ball.GroundDrag * groundDragMultiplier or Config.Ball.AirDrag
@@ -3530,6 +5185,7 @@ function BallManager.reset(position)
 	ball.CFrame = CFrame.new(position or spawnPosition)
 	lastTouch, previousTouch = nil, nil
 	heldBy = nil
+	curve = nil
 end
 
 ---------------------------------------------------------------- Gardien : ballon en main
@@ -3600,11 +5256,28 @@ function BallManager.applyTouch(player, velocity, kind)
 		return false
 	end
 	setServerOwnership()
+	curve = nil
 	ball.AssemblyLinearVelocity = velocity
 	registerTouch(player, kind)
 	lastKick.player, lastKick.time = player, os.clock()
 	noDribbleUntil[player] = os.clock() + Config.Kick.NoDribbleAfterKick
 	return true
+end
+
+-- Le joueur peut-il jouer le ballon ici et maintenant ? (dribble, tacle debout, geste spécial)
+function BallManager.canPlay(player, root, range, maxHeight)
+	if not ball or ball.Anchored or heldBy or not kicksEnabled or (kickWhitelist and not kickWhitelist[player]) then
+		return false
+	end
+	local offset = ball.Position - root.Position
+	return flat(offset).Magnitude <= (range or Config.Kick.Range)
+		and offset.Y >= Config.Kick.VerticalMin
+		and offset.Y <= (maxHeight or 1.5)
+end
+
+-- Empêche (ou réautorise avec 0) la conduite de balle automatique pendant un court instant
+function BallManager.blockDribble(player, seconds)
+	noDribbleUntil[player] = os.clock() + seconds
 end
 
 -- nil = tout le monde peut frapper ; { [player] = true } = seulement ces joueurs
@@ -3666,7 +5339,7 @@ return BallManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="17">
+    <Item class="ModuleScript" referent="22">
       <Properties>
         <string name="Name">DataManager</string>
         <string name="Source"><![CDATA[--[[
@@ -3759,7 +5432,10 @@ local TEMPLATE = {
 		Patterns = { Plain = true },
 		Accents = { White = true, Black = true },
 		Shorts = { Team = true, White = true },
-		Socks = { White = true },
+		Socks = {},
+		Nations = {},
+		Outfits = {},
+		Dribbles = {},
 		Shoes = { Black = true },
 		HairTints = { None = true },
 		Accessories = {},
@@ -4208,7 +5884,7 @@ return DataManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="18">
+    <Item class="ModuleScript" referent="23">
       <Properties>
         <string name="Name">FieldBuilder</string>
         <string name="Source"><![CDATA[--[[
@@ -4669,13 +6345,13 @@ return FieldBuilder
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="19">
+    <Item class="ModuleScript" referent="24">
       <Properties>
         <string name="Name">GoalkeeperManager</string>
         <string name="Source"><![CDATA[--[[
 	GoalkeeperManager (ModuleScript) — ServerScriptService/GoalkeeperManager
 	Rôle de gardien de but (attribut joueur "Role" = "Goalkeeper"), un par équipe :
-	  - choisi par le joueur (touche G / bouton GARDIEN) si la place est libre
+	  - choisi par le joueur (bouton du HUD) si la place est libre
 	  - sinon désigné automatiquement au coup d'envoi à partir de 3 joueurs par équipe
 	    (le joueur qui a les meilleurs Réflexes)
 	Pouvoirs, uniquement DANS SA SURFACE DE RÉPARATION :
@@ -5011,7 +6687,7 @@ return GoalkeeperManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="20">
+    <Item class="ModuleScript" referent="25">
       <Properties>
         <string name="Name">LeaderboardManager</string>
         <string name="Source"><![CDATA[--[[
@@ -5351,7 +7027,7 @@ return LeaderboardManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="Script" referent="21">
+    <Item class="Script" referent="26">
       <Properties>
         <string name="Name">Main</string>
         <token name="RunContext">0</token>
@@ -5395,6 +7071,8 @@ local ShopManager = require(server.ShopManager)
 local MenuManager = require(server.MenuManager)
 local GoalkeeperManager = require(server.GoalkeeperManager)
 local RefereeManager = require(server.RefereeManager)
+local NationManager = require(server.NationManager)
+local SkillManager = require(server.SkillManager)
 
 -- Groupes de collision (l'arbitre traverse joueurs et ballon) : avant le ballon et les personnages
 RefereeManager.setupCollisionGroups()
@@ -5428,6 +7106,11 @@ AppearanceManager.init({
 	Security = SecurityManager,
 	DataManager = DataManager,
 	TeamManager = TeamManager,
+})
+NationManager.init({
+	TeamManager = TeamManager,
+	DataManager = DataManager,
+	AppearanceManager = AppearanceManager,
 })
 ShopManager.init({ Remotes = Remotes, Security = SecurityManager, DataManager = DataManager })
 MenuManager.init({
@@ -5467,6 +7150,7 @@ MatchManager.init({
 	PenaltyRules = PenaltyRules,
 	FieldBuilder = FieldBuilder,
 	StadiumManager = StadiumManager,
+	NationManager = NationManager,
 	MatchmakingManager = MatchmakingManager,
 	RefereeManager = RefereeManager,
 	GoalkeeperManager = GoalkeeperManager,
@@ -5503,6 +7187,17 @@ MatchmakingManager.init({
 	RankingManager = RankingManager,
 })
 
+SkillManager.init({
+	Remotes = Remotes,
+	BallManager = BallManager,
+	MovementManager = MovementManager,
+	RagdollManager = RagdollManager,
+	TeamManager = TeamManager,
+	PlayerStats = PlayerStats,
+	PlayerAttributes = PlayerAttributes,
+	DataManager = DataManager,
+})
+
 -- Après MatchManager : ActionManager lit ReplicatedStorage.MatchState
 ActionManager.init({
 	Remotes = Remotes,
@@ -5516,17 +7211,18 @@ ActionManager.init({
 	ProgressionManager = ProgressionManager,
 	RefereeManager = RefereeManager,
 	GoalkeeperManager = GoalkeeperManager,
+	SkillManager = SkillManager,
 })
 RunService.Heartbeat:Connect(ActionManager.step)
 
 -- 5. Le stade est prêt : apparition des joueurs (menu principal, ou terrain sur un serveur de match)
 MenuManager.start()
 
-print(string.format("[URF] Serveur prêt — Ultimate Ragdoll Football V9 — mode : %s", mode.name))
+print(string.format("[URF] Serveur prêt — Ultimate Ragdoll Football V10 — mode : %s", mode.name))
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="22">
+    <Item class="ModuleScript" referent="27">
       <Properties>
         <string name="Name">MatchManager</string>
         <string name="Source"><![CDATA[--[[
@@ -5941,6 +7637,7 @@ local function handleGoal(zone)
 	notify("Goal", {
 		team = scoringTeam,
 		scorer = scorer and scorer.DisplayName or nil,
+		scorerId = scorer and scorer.UserId or nil,
 		assist = assist and assist.DisplayName or nil,
 		ownGoal = ownGoal,
 		how = how, -- "Header", "Volley", "Shot", "Tackle", "Dribble"...
@@ -6015,6 +7712,7 @@ local function abortCurrentMatch(reason)
 	deps.PlayerStats.abortMatch()
 	deps.RankingManager.cancelMatch()
 	deps.RefereeManager.endMatch(false)
+	deps.NationManager.clear()
 	if reason ~= "Switch" then
 		notify("Aborted", {})
 	end
@@ -6200,6 +7898,7 @@ end
 -- Renvoie "Finished" | "Switch" | "Aborted"
 local function runStandard(mode)
 	resetScore(mode.duration)
+	deps.NationManager.beginMatch(mode)
 	notify("MatchStart", { modeId = mode.id, name = mode.name })
 	deps.PlayerStats.beginMatch()
 	deps.RefereeManager.beginMatch()
@@ -6250,6 +7949,7 @@ end
 
 local function runPenaltyMode(mode)
 	resetScore(0)
+	deps.NationManager.beginMatch(mode)
 	notify("MatchStart", { modeId = mode.id, name = mode.name })
 	deps.PlayerStats.beginMatch()
 	deps.PlayerStats.markParticipants()
@@ -6274,6 +7974,7 @@ local function runFreeSession(mode)
 	setAttr("TimeLeft", 0)
 	setAttr("Message", "")
 	resetScore(0)
+	deps.NationManager.clear()
 	deps.MovementManager.setFrozen(false)
 	deps.BallManager.reset()
 	deps.BallManager.setFrozen(false)
@@ -6290,7 +7991,11 @@ local function runFreeSession(mode)
 			setAttr("ScoreAway", score.Away)
 			local last = deps.BallManager.getTouches()
 			zone.Confetti:Emit(60)
-			notify("FreeGoal", { team = zone.ScoringTeam, scorer = last and last.player and last.player.DisplayName })
+			notify("FreeGoal", {
+				team = zone.ScoringTeam,
+				scorer = last and last.player and last.player.DisplayName,
+				scorerId = last and last.player and last.player.UserId,
+			})
 			task.wait(1.5)
 			deps.BallManager.reset()
 			deps.BallManager.setFrozen(false)
@@ -6408,7 +8113,10 @@ function MatchManager.init(dependencies)
 	end)
 
 	-- Tirs : toute frappe volontaire (sauf passe) pendant le jeu
-	deps.BallManager.onKicked(function(player, _touchKind, _power, requestedKind)
+	deps.BallManager.onKicked(function(player, _touchKind, power, requestedKind)
+		if requestedKind == "Shot" and typeof(power) == "number" and power >= 0.7 then
+			player:SetAttribute("PowerShots", (player:GetAttribute("PowerShots") or 0) + 1) -- effet Tempête
+		end
 		local state = stateFolder:GetAttribute("State")
 		if requestedKind == "Shot" and (state == "Playing" or state == "Overtime") then
 			deps.PlayerStats.increment(player, "Tirs")
@@ -6427,7 +8135,7 @@ return MatchManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="23">
+    <Item class="ModuleScript" referent="28">
       <Properties>
         <string name="Name">MatchmakingManager</string>
         <string name="Source"><![CDATA[--[[
@@ -6914,7 +8622,7 @@ return MatchmakingManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="24">
+    <Item class="ModuleScript" referent="29">
       <Properties>
         <string name="Name">MenuManager</string>
         <string name="Source"><![CDATA[--[[
@@ -7102,7 +8810,7 @@ return MenuManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="25">
+    <Item class="ModuleScript" referent="30">
       <Properties>
         <string name="Name">ModeManager</string>
         <string name="Source"><![CDATA[--[[
@@ -7278,7 +8986,7 @@ return ModeManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="26">
+    <Item class="ModuleScript" referent="31">
       <Properties>
         <string name="Name">MovementManager</string>
         <string name="Source"><![CDATA[--[[
@@ -7351,6 +9059,13 @@ local function update()
 			local drain = cfg.SprintDrain * PlayerAttributes.scale(player, "Stamina", 1.18, 0.84)
 			local regen = cfg.StaminaRegen * PlayerAttributes.scale(player, "Stamina", 0.85, 1.18)
 			local jumpPower = jumpPowerFor(player)
+			-- Accélération ou ralentissement temporaire (dribble, geste spécial, tacle esquivé)
+			local boosted = state.boost and now < state.boost.expires
+			if boosted then
+				walkSpeed *= state.boost.multiplier
+				sprintSpeed *= state.boost.multiplier
+				drain = state.boost.freeStamina and 0 or drain
+			end
 
 			if sprinting then
 				state.stamina = math.max(0, state.stamina - drain * TICK)
@@ -7365,8 +9080,8 @@ local function update()
 
 			-- Accélération : la vitesse de sprint est atteinte progressivement
 			if sprinting then
-				state.currentSpeed =
-					math.min(sprintSpeed, math.max(state.currentSpeed, walkSpeed) + acceleration * TICK)
+				state.currentSpeed = boosted and sprintSpeed
+					or math.min(sprintSpeed, math.max(state.currentSpeed, walkSpeed) + acceleration * TICK)
 			else
 				state.currentSpeed = walkSpeed
 			end
@@ -7443,6 +9158,14 @@ function MovementManager.setLocked(player, locked)
 	end
 end
 
+-- multiplier : 1.2 = +20 %. freeStamina : le sprint ne coûte rien pendant l'effet
+function MovementManager.boost(player, multiplier, duration, freeStamina)
+	local state = states[player]
+	if state then
+		state.boost = { multiplier = multiplier, expires = os.clock() + duration, freeStamina = freeStamina }
+	end
+end
+
 -- Consomme de l'endurance (tacle, plongeon). Renvoie false si pas assez.
 function MovementManager.consumeStamina(player, amount)
 	local state = states[player]
@@ -7468,7 +9191,73 @@ return MovementManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="27">
+    <Item class="ModuleScript" referent="32">
+      <Properties>
+        <string name="Name">NationManager</string>
+        <string name="Source"><![CDATA[--[[
+	NationManager (ModuleScript) — ServerScriptService/NationManager
+	Coupe du Monde Ragdoll : au début de chaque match, chaque camp reçoit une nation.
+	  - la nation la plus demandée par les joueurs du camp (réglage Nation du menu PERSONNAGE)
+	  - jamais deux fois la même nation ; tenue extérieure si les maillots se ressemblent trop
+	Résultat publié en attributs de ReplicatedStorage.MatchState (lus par TeamIdentity et AppearanceManager) :
+	  HomeNation, AwayNation, HomeVariant, AwayVariant, OutfitsLocked (modes classés)
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local NationData = require(ReplicatedStorage.Modules.NationData)
+
+local NationManager = {}
+
+local deps -- { TeamManager, DataManager, AppearanceManager }
+local rng = Random.new()
+
+local function state()
+	return ReplicatedStorage:FindFirstChild("MatchState")
+end
+
+local function votes(teamKey)
+	local list = {}
+	for _, player in deps.TeamManager.getPlayers(teamKey) do
+		local data = deps.DataManager.getData(player)
+		local nationId = data and data.Appearance and data.Appearance.Nation
+		if nationId and nationId ~= "Auto" then
+			table.insert(list, nationId)
+		end
+	end
+	return list
+end
+
+local function publish(home, away, homeVariant, awayVariant, locked)
+	local folder = state()
+	folder:SetAttribute("HomeVariant", homeVariant)
+	folder:SetAttribute("AwayVariant", awayVariant)
+	folder:SetAttribute("OutfitsLocked", locked)
+	folder:SetAttribute("HomeNation", home)
+	folder:SetAttribute("AwayNation", away)
+	deps.AppearanceManager.applyAll()
+end
+
+function NationManager.beginMatch(mode)
+	local home, away = NationData.pickMatchNations(votes("Home"), votes("Away"), rng)
+	local homeVariant, awayVariant = NationData.pickVariants(home, away)
+	publish(home, away, homeVariant, awayVariant, mode.ranked == true)
+end
+
+-- Entraînement, Free Play, match interrompu : chacun porte sa propre tenue
+function NationManager.clear()
+	publish(nil, nil, nil, nil, false)
+end
+
+function NationManager.init(dependencies)
+	deps = dependencies
+end
+
+return NationManager
+]]></string>
+      </Properties>
+    </Item>
+    <Item class="ModuleScript" referent="33">
       <Properties>
         <string name="Name">PenaltyRules</string>
         <string name="Source"><![CDATA[--[[
@@ -7744,7 +9533,7 @@ return PenaltyRules
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="28">
+    <Item class="ModuleScript" referent="34">
       <Properties>
         <string name="Name">PlayerAttributes</string>
         <string name="Source"><![CDATA[--[[
@@ -7785,7 +9574,7 @@ return PlayerAttributes
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="29">
+    <Item class="ModuleScript" referent="35">
       <Properties>
         <string name="Name">PlayerStats</string>
         <string name="Source"><![CDATA[--[[
@@ -8190,7 +9979,7 @@ return PlayerStats
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="30">
+    <Item class="ModuleScript" referent="36">
       <Properties>
         <string name="Name">ProgressionManager</string>
         <string name="Source"><![CDATA[--[[
@@ -8368,7 +10157,7 @@ return ProgressionManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="31">
+    <Item class="ModuleScript" referent="37">
       <Properties>
         <string name="Name">RagdollManager</string>
         <string name="Source"><![CDATA[--[[
@@ -8707,7 +10496,7 @@ return RagdollManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="32">
+    <Item class="ModuleScript" referent="38">
       <Properties>
         <string name="Name">RankingManager</string>
         <string name="Source"><![CDATA[--[[
@@ -8943,7 +10732,7 @@ return RankingManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="33">
+    <Item class="ModuleScript" referent="39">
       <Properties>
         <string name="Name">RefereeManager</string>
         <string name="Source"><![CDATA[--[[
@@ -9480,7 +11269,7 @@ return RefereeManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="34">
+    <Item class="ModuleScript" referent="40">
       <Properties>
         <string name="Name">SecurityManager</string>
         <string name="Source"><![CDATA[--[[
@@ -9568,7 +11357,7 @@ return SecurityManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="35">
+    <Item class="ModuleScript" referent="41">
       <Properties>
         <string name="Name">ShopManager</string>
         <string name="Source"><![CDATA[--[[
@@ -9577,7 +11366,7 @@ return SecurityManager
 
 	  BuyItem (crédits) : objet existant et payant, pas déjà possédé, prix recalculé par le serveur
 	                      (y compris la remise "À la une" du jour), solde suffisant → débit + ajout.
-	  Packs de crédits (Robux, Developer Products) : MarketplaceService.ProcessReceipt
+	  Packs de crédits et objets (Robux, Developer Products) : MarketplaceService.ProcessReceipt
 	                      - chaque PurchaseId n'est crédité qu'une seule fois (PurchaseLog dans le profil)
 	                      - PurchaseGranted seulement après confirmation de la sauvegarde DataStore
 	                      - désactivé tant qu'aucun productId n'est renseigné dans Config.Shop
@@ -9665,10 +11454,22 @@ local function findPack(productId)
 	return nil
 end
 
+local function findItem(productId)
+	for key, product in Config.Shop.ItemProducts do
+		if product.productId ~= 0 and product.productId == productId then
+			local category, itemId = string.match(key, "^(%w+)/(%w+)$")
+			local item = CustomizationDefinitions.getItem(category, itemId)
+			return item and { category = category, itemId = itemId, item = item }
+		end
+	end
+	return nil
+end
+
 local function processReceipt(receipt)
 	local player = Players:GetPlayerByUserId(receipt.PlayerId)
 	local pack = findPack(receipt.ProductId)
-	if not player or not pack then
+	local bought = findItem(receipt.ProductId)
+	if not player or not (pack or bought) then
 		return Enum.ProductPurchaseDecision.NotProcessedYet -- Roblox réessaiera plus tard
 	end
 	local data = deps.DataManager.getData(player)
@@ -9680,14 +11481,20 @@ local function processReceipt(receipt)
 	end
 
 	deps.DataManager.update(player, function(d)
-		d.Credits = (d.Credits or 0) + pack.credits
+		if pack then
+			d.Credits = (d.Credits or 0) + pack.credits
+		elseif not ProgressionDefinitions.addItem(d, bought.category, bought.itemId) then
+			-- Objet déjà possédé : l'achat est converti en crédits, jamais perdu
+			d.Credits = (d.Credits or 0) + bought.item.price
+		end
 		table.insert(d.PurchaseLog, receipt.PurchaseId)
 		while #d.PurchaseLog > PURCHASE_LOG_SIZE do
 			table.remove(d.PurchaseLog, 1)
 		end
 	end)
 	if deps.DataManager.saveNow(player) then
-		reply(player, true, string.format("+%d crédits — merci pour ton soutien !", pack.credits))
+		local text = pack and string.format("+%d crédits", pack.credits) or "Débloqué : " .. bought.item.name
+		reply(player, true, text .. " — merci pour ton soutien !")
 		return Enum.ProductPurchaseDecision.PurchaseGranted
 	end
 	-- Non sauvegardé : Roblox renverra le reçu ; il sera reconnu par le PurchaseLog
@@ -9704,6 +11511,11 @@ function ShopManager.init(dependencies)
 			hasProducts = true
 		end
 	end
+	for _, product in Config.Shop.ItemProducts do
+		if product.productId ~= 0 then
+			hasProducts = true
+		end
+	end
 	if hasProducts then
 		MarketplaceService.ProcessReceipt = processReceipt
 	end
@@ -9713,7 +11525,224 @@ return ShopManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="36">
+    <Item class="ModuleScript" referent="42">
+      <Properties>
+        <string name="Name">SkillManager</string>
+        <string name="Source"><![CDATA[--[[
+	SkillManager (ModuleScript) — ServerScriptService/SkillManager
+	Dribbles, tacle debout et geste spécial, décidés par le serveur (appelé par ActionManager, qui a déjà
+	vérifié le débit, les types, l'état du match et que le joueur est debout).
+	Attributs publiés sur le joueur pour l'interface et les animations (SkillFX, HUD) :
+	  SkillMove ("id#compteur"), SpecialId, SpecialReadyAt, SpecialActive
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local ProgressionDefinitions = require(ReplicatedStorage.Modules.ProgressionDefinitions)
+local SkillDefinitions = require(ReplicatedStorage.Modules.SkillDefinitions)
+
+local SkillManager = {}
+
+local deps -- { BallManager, MovementManager, RagdollManager, TeamManager, PlayerStats, PlayerAttributes, DataManager, Remotes }
+local evadeUntil = {} -- [player] = os.clock()
+local cooldowns = {} -- [player] = { Dribble, StandTackle }
+local moveCounter = 0
+
+local function flat(v)
+	return Vector3.new(v.X, 0, v.Z)
+end
+
+local function unit(v, fallback)
+	v = flat(v)
+	return v.Magnitude > 0.05 and v.Unit or fallback
+end
+
+local function ready(player, action, seconds)
+	cooldowns[player] = cooldowns[player] or {}
+	if (cooldowns[player][action] or 0) > os.clock() then
+		return false
+	end
+	cooldowns[player][action] = os.clock() + seconds
+	return true
+end
+
+local function publishMove(player, id)
+	moveCounter += 1
+	player:SetAttribute("SkillMove", id .. "#" .. moveCounter)
+end
+
+local function toast(player, kind, name)
+	deps.Remotes.MatchNotify:FireClient(player, "Skill", { kind = kind, name = name })
+end
+
+function SkillManager.isEvading(player)
+	return (evadeUntil[player] or 0) > os.clock()
+end
+
+function SkillManager.isActive(player, specialId)
+	return player:GetAttribute("SpecialActive") == specialId
+end
+
+---------------------------------------------------------------- Dribble
+
+function SkillManager.dribble(player, root, aim, direction)
+	local cfg = SkillDefinitions.Dribble
+	if not SkillDefinitions.Directions[direction] or not deps.BallManager.canPlay(player, root) then
+		return
+	end
+	local data = deps.DataManager.getData(player)
+	local equipped = data and data.Appearance and data.Appearance.Dribbles
+	local id, move = SkillDefinitions.resolveDribble(equipped, direction, function(moveId)
+		return data ~= nil and ProgressionDefinitions.owns(data, "Dribbles", moveId)
+	end)
+	if not ready(player, "Dribble", cfg.Cooldown) or not deps.MovementManager.consumeStamina(player, cfg.Stamina) then
+		return
+	end
+
+	-- Repère de la caméra : avant, droite → direction du geste
+	local forward = unit(aim or root.CFrame.LookVector, Vector3.xAxis)
+	local right = Vector3.new(-forward.Z, 0, forward.X)
+	local along = direction == "Left" and -right
+		or direction == "Right" and right
+		or direction == "Back" and -forward
+		or forward
+	local run = direction == "Still" and 0 or flat(root.AssemblyLinearVelocity).Magnitude * 0.8
+
+	evadeUntil[player] = os.clock() + cfg.Evade
+	publishMove(player, id)
+	deps.MovementManager.boost(player, cfg.Boost, cfg.BoostTime, false)
+
+	local function strike()
+		deps.BallManager.applyTouch(player, along * (run + move.along) + Vector3.new(0, move.up, 0), "Dribble")
+	end
+	if move.feint then
+		deps.BallManager.applyTouch(player, along * (run * 0.6 + move.feint.along), "Dribble")
+		task.delay(move.feint.delay, function()
+			-- Le ballon a pu être pris entre-temps : le geste ne va pas le rechercher
+			local touch = deps.BallManager.getTouches()
+			if root.Parent and touch and touch.player == player and deps.BallManager.canPlay(player, root) then
+				strike()
+			end
+		end)
+	else
+		strike()
+	end
+end
+
+---------------------------------------------------------------- Tacle debout
+
+function SkillManager.standTackle(player, root)
+	local cfg = SkillDefinitions.StandTackle
+	if
+		not ready(player, "StandTackle", cfg.Cooldown) or not deps.MovementManager.consumeStamina(player, cfg.Stamina)
+	then
+		return
+	end
+	publishMove(player, "StandTackle")
+	local strong = SkillManager.isActive(player, "Defenseur")
+	local range = cfg.Range * (strong and SkillDefinitions.Specials.Defenseur.reach or 1)
+	if not deps.BallManager.canPlay(player, root, range) then
+		return
+	end
+	local forward = unit(root.CFrame.LookVector, Vector3.xAxis)
+	local toBall = flat(deps.BallManager.getBall().Position - root.Position)
+	if toBall.Magnitude > 2 and toBall.Unit:Dot(forward) < 0.2 then
+		return -- ballon dans le dos
+	end
+
+	local touch = deps.BallManager.getTouches()
+	local owner = touch and touch.player
+	local opponent = owner
+		and owner ~= player
+		and deps.TeamManager.getTeamKey(owner) ~= deps.TeamManager.getTeamKey(player)
+	if opponent and SkillManager.isEvading(owner) and not strong then
+		deps.MovementManager.boost(player, cfg.MissSlow, cfg.MissTime, false)
+		toast(player, "Dodged")
+		toast(owner, "Dodge")
+		return
+	end
+	deps.BallManager.applyTouch(player, forward * cfg.BallSpeed + Vector3.new(0, 1, 0), "Tackle")
+	deps.BallManager.blockDribble(player, 0) -- le tacleur peut repartir balle au pied aussitôt
+	if opponent then
+		deps.BallManager.blockDribble(owner, cfg.VictimBlock)
+		deps.PlayerStats.increment(player, "Tacles")
+		toast(player, "Steal")
+	end
+end
+
+---------------------------------------------------------------- Geste spécial
+
+local function currentSpecial(player)
+	return SkillDefinitions.getSpecial(deps.PlayerAttributes.get(player), player:GetAttribute("Role") == "Goalkeeper")
+end
+
+function SkillManager.special(player, root, aim, inPlay)
+	local now = workspace:GetServerTimeNow()
+	if (player:GetAttribute("SpecialReadyAt") or math.huge) > now then
+		return
+	end
+	local id = currentSpecial(player)
+	local special = SkillDefinitions.Specials[id]
+
+	if id == "Retourne" then
+		if not deps.BallManager.canPlay(player, root, special.range, 12) then
+			toast(player, "NeedBall") -- rien n'est consommé
+			return
+		end
+		local direction = unit(aim or root.CFrame.LookVector, Vector3.xAxis)
+		local right = Vector3.new(-direction.Z, 0, direction.X)
+		local power = deps.PlayerAttributes.scale(player, "Power", 0.92, 1.08)
+		deps.RagdollManager.ragdoll(player, Vector3.new(0, 26, 0), right * 9, special.duration, "Special")
+		deps.BallManager.applyTouch(
+			player,
+			direction * special.ballSpeed * power + Vector3.new(0, special.ballLift, 0),
+			"Bicycle"
+		)
+		if inPlay then
+			deps.PlayerStats.increment(player, "Tirs")
+		end
+	elseif id == "Vitesse" then
+		deps.MovementManager.boost(player, special.boost, special.duration, true)
+	end
+
+	player:SetAttribute("SpecialReadyAt", now + SkillDefinitions.SpecialCooldown)
+	player:SetAttribute("SpecialActive", id)
+	toast(player, "Special", special.name)
+	task.delay(special.duration, function()
+		if player.Parent and player:GetAttribute("SpecialActive") == id then
+			player:SetAttribute("SpecialActive", nil)
+		end
+	end)
+end
+
+function SkillManager.init(dependencies)
+	deps = dependencies
+
+	Players.PlayerRemoving:Connect(function(player)
+		evadeUntil[player] = nil
+		cooldowns[player] = nil
+	end)
+	-- Le geste suit le profil et le poste du joueur (modifiables à tout moment)
+	task.spawn(function()
+		while true do
+			for _, player in Players:GetPlayers() do
+				player:SetAttribute("SpecialId", currentSpecial(player))
+				if not player:GetAttribute("SpecialReadyAt") then
+					local first = workspace:GetServerTimeNow() + SkillDefinitions.SpecialFirstDelay
+					player:SetAttribute("SpecialReadyAt", first)
+				end
+			end
+			task.wait(1)
+		end
+	end)
+end
+
+return SkillManager
+]]></string>
+      </Properties>
+    </Item>
+    <Item class="ModuleScript" referent="43">
       <Properties>
         <string name="Name">StadiumDecor</string>
         <string name="Source"><![CDATA[--[[
@@ -9863,7 +11892,7 @@ local function buildBowl(model, center, stadium)
 	local standLength = f.Length + 30
 	local home, away = Config.Teams.Home.Color, Config.Teams.Away.Color
 
-	-- Tribunes latérales : moitié AZUR (côté -X), moitié VOLCAN (côté +X)
+	-- Tribunes latérales : moitié domicile (côté -X), moitié extérieur (côté +X)
 	for _, zSide in { 1, -1 } do
 		for t = 1, tiers do
 			local height = t * 3
@@ -10289,7 +12318,7 @@ return StadiumDecor
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="37">
+    <Item class="ModuleScript" referent="44">
       <Properties>
         <string name="Name">StadiumManager</string>
         <string name="Source"><![CDATA[--[[
@@ -10523,7 +12552,7 @@ return StadiumManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="38">
+    <Item class="ModuleScript" referent="45">
       <Properties>
         <string name="Name">TeamManager</string>
         <string name="Source"><![CDATA[--[[
@@ -10716,16 +12745,16 @@ return TeamManager
       </Properties>
     </Item>
   </Item>
-  <Item class="SoundService" referent="39">
+  <Item class="SoundService" referent="46">
     <Properties>
       <string name="Name">SoundService</string>
     </Properties>
   </Item>
-  <Item class="StarterGui" referent="40">
+  <Item class="StarterGui" referent="47">
     <Properties>
       <string name="Name">StarterGui</string>
     </Properties>
-    <Item class="ScreenGui" referent="41">
+    <Item class="ScreenGui" referent="48">
       <Properties>
         <string name="Name">CharacterUI</string>
         <int name="DisplayOrder">8</int>
@@ -10733,19 +12762,18 @@ return TeamManager
         <bool name="ResetOnSpawn">false</bool>
         <token name="ZIndexBehavior">1</token>
       </Properties>
-      <Item class="LocalScript" referent="42">
+      <Item class="LocalScript" referent="49">
         <Properties>
           <string name="Name">CharacterPanel</string>
           <string name="Source"><![CDATA[--[[
 	CharacterPanel (LocalScript) — StarterGui/CharacterUI (ScreenGui, ResetOnSpawn = false)/CharacterPanel
 	Menu PERSONNAGE :
 	  - aperçu 3D du joueur (ViewportFrame) avec la tenue en cours d'édition, en rotation
-	  - onglets : MAILLOT · COULEUR · SHORT · CHAUSSETTES · CHAUSSURES · CHEVEUX · ACCESSOIRES · NUMÉRO · ANIMATIONS
+	  - onglets : NATION · TENUE · MOTIF · COULEUR · SHORT · CHAUSSETTES · CHAUSSURES · CHEVEUX · ACCESSOIRES · NUMÉRO · ANIMATIONS
 	  - objets non possédés : prix + lien BOUTIQUE ; le serveur revalide tout à l'enregistrement
-	  - touche V : joue l'animation équipée (hors temps de jeu)
+	  - touche ACTION à l'échauffement : joue l'animation équipée
 ]]
 
-local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -10756,6 +12784,9 @@ local Remotes = require(Modules:WaitForChild("Remotes"))
 local UIKit = require(Modules:WaitForChild("UIKit"))
 local CustomizationDefinitions = require(Modules:WaitForChild("CustomizationDefinitions"))
 local AppearanceBuilder = require(Modules:WaitForChild("AppearanceBuilder"))
+local FlagBuilder = require(Modules:WaitForChild("FlagBuilder"))
+local NationData = require(Modules:WaitForChild("NationData"))
+local SkillDefinitions = require(Modules:WaitForChild("SkillDefinitions"))
 
 local player = Players.LocalPlayer
 local screenGui = script.Parent
@@ -10767,11 +12798,15 @@ local NEUTRAL_COLOR = Color3.fromRGB(90, 96, 112)
 
 local draft = table.clone(CustomizationDefinitions.DefaultAppearance)
 draft.Accessories = {}
-local currentTab = "Patterns"
+draft.Dribbles = table.clone(draft.Dribbles)
+local currentTab = "Nations"
 local isOpen = false
 
 local TABS = {
-	{ id = "Patterns", label = "MAILLOT" },
+	{ id = "Nations", label = "NATION" },
+	{ id = "Outfits", label = "TENUE" },
+	{ id = "Dribbles", label = "DRIBBLES" },
+	{ id = "Patterns", label = "MOTIF" },
 	{ id = "Accents", label = "COULEUR" },
 	{ id = "Shorts", label = "SHORT" },
 	{ id = "Socks", label = "CHAUSSETTES" },
@@ -10796,6 +12831,7 @@ end
 local function copyAppearance(appearance)
 	local copy = table.clone(appearance)
 	copy.Accessories = table.clone(appearance.Accessories or {})
+	copy.Dribbles = table.clone(appearance.Dribbles or {})
 	return copy
 end
 
@@ -10845,7 +12881,7 @@ local tabBar = UIKit.create("Frame", {
 	Parent = right,
 }, {
 	UIKit.create("UIGridLayout", {
-		CellSize = UDim2.new(0.2, -6, 0, 32),
+		CellSize = UDim2.new(1 / 6, -6, 0, 32),
 		CellPadding = UDim2.fromOffset(6, 6),
 		SortOrder = Enum.SortOrder.LayoutOrder,
 	}),
@@ -10897,6 +12933,11 @@ local resetButton = UIKit.button({
 local preview = nil
 local previewAngle = 0
 
+local function applyPreview()
+	local outfit = NationData.resolveKit(draft, { seed = player.UserId })
+	AppearanceBuilder.apply(preview, draft, teamColor(), player.DisplayName, outfit)
+end
+
 local function rebuildPreview()
 	if preview then
 		preview:Destroy()
@@ -10924,13 +12965,13 @@ local function rebuildPreview()
 	clone:PivotTo(CFrame.new())
 	clone.Parent = worldModel
 	preview = clone
-	AppearanceBuilder.apply(preview, draft, teamColor(), player.DisplayName)
+	applyPreview()
 	previewHint.Text = "Aperçu (non enregistré)"
 end
 
 local function refreshPreviewAppearance()
 	if preview then
-		AppearanceBuilder.apply(preview, draft, teamColor(), player.DisplayName)
+		applyPreview()
 	end
 end
 
@@ -10990,28 +13031,31 @@ end
 
 local function categoryTab(category)
 	local slot = CustomizationDefinitions.CategoryById[category].slot
-	local ids = {}
-	for itemId in Items[category] do
-		table.insert(ids, itemId)
-	end
-	table.sort(ids, function(a, b)
-		return Items[category][a].price < Items[category][b].price
-			or (Items[category][a].price == Items[category][b].price and a < b)
-	end)
-	for order, itemId in ids do
+	for order, itemId in CustomizationDefinitions.sortedIds(category) do
 		local item = Items[category][itemId]
 		local owned = owns(category, itemId)
 		local selected
 		if category == "Accessories" then
 			selected = table.find(draft.Accessories, itemId) ~= nil
+		elseif category == "Dribbles" then
+			selected = draft.Dribbles[item.slot] == itemId
 		else
 			selected = draft[slot] == itemId
 		end
 		local sublabel = owned and (selected and "Sélectionné" or "Possédé")
 			or ("🔒 " .. item.price .. " crédits")
-		itemCard(order, item.name, sublabel, selected, not owned, item.color, function()
+		if category == "Dribbles" then
+			sublabel = SkillDefinitions.SlotNames[item.slot] .. "  ·  " .. sublabel
+		end
+		local card = itemCard(order, item.name, sublabel, selected, not owned, item.color, function()
 			if not owned then
 				showLocked(category, itemId)
+				if category == "Outfits" then -- essayage : la tenue s'affiche sans être enregistrée
+					local saved = draft.Outfit
+					draft.Outfit = itemId
+					refreshPreviewAppearance()
+					draft.Outfit = saved
+				end
 				return
 			end
 			if category == "Accessories" then
@@ -11025,13 +13069,25 @@ local function categoryTab(category)
 					message.TextColor3 = C.Red
 					return
 				end
+			elseif category == "Dribbles" then
+				draft.Dribbles[item.slot] = itemId
 			else
 				draft[slot] = itemId
 			end
-			message.Text = ""
+			local hidden = category == "Patterns" and draft.Outfit ~= "Classic"
+			message.Text = hidden and "Motif visible avec la tenue « Classique »" or ""
+			message.TextColor3 = C.Muted
 			refreshPreviewAppearance()
 			refreshItems()
 		end)
+		if item.flag then
+			FlagBuilder.create(item.flag, {
+				AnchorPoint = Vector2.new(1, 1),
+				Position = UDim2.new(1, 0, 1, 0),
+				Size = UDim2.fromOffset(33, 22),
+				Parent = card,
+			})
+		end
 	end
 end
 
@@ -11070,8 +13126,8 @@ function refreshItems()
 	else
 		categoryTab(currentTab)
 		if currentTab == "Emotes" then
-			itemCard(99, "Tester l'animation", "Touche V en jeu (hors match)", false, false, nil, function()
-				message.Text = "Appuie sur V (hors temps de jeu) pour jouer ton animation"
+			itemCard(99, "Tester l'animation", "Touche ACTION à l'échauffement", false, false, nil, function()
+				message.Text = "À l'échauffement, la touche ACTION joue ton animation"
 				message.TextColor3 = C.Muted
 			end)
 		end
@@ -11090,7 +13146,7 @@ end
 local function loadFromProfile()
 	local profile = UIKit.getProfile()
 	if profile and typeof(profile.Appearance) == "table" then
-		draft = copyAppearance(profile.Appearance)
+		draft = copyAppearance(CustomizationDefinitions.migrateAppearance(profile.Appearance))
 	end
 end
 
@@ -11121,7 +13177,7 @@ UIKit.onProfile(function()
 	end
 end)
 
----------------------------------------------------------------- Animations (touche V)
+---------------------------------------------------------------- Animations
 
 local EMOTE_BLOCKED = {
 	Playing = true,
@@ -11167,12 +13223,8 @@ local function playEmote()
 	end)
 end
 
-ContextActionService:BindAction("URF_Emote", function(_, inputState)
-	if inputState == Enum.UserInputState.Begin then
-		playEmote()
-	end
-	return Enum.ContextActionResult.Pass
-end, false, Enum.KeyCode.V)
+-- Demandée par Controls (touche ACTION pendant l'échauffement)
+player:GetAttributeChangedSignal("EmoteRequest"):Connect(playEmote)
 
 ---------------------------------------------------------------- Ouverture
 
@@ -11203,7 +13255,7 @@ UIKit.registerPanel("Character", setOpen)
         </Properties>
       </Item>
     </Item>
-    <Item class="ScreenGui" referent="43">
+    <Item class="ScreenGui" referent="50">
       <Properties>
         <string name="Name">InventoryUI</string>
         <int name="DisplayOrder">8</int>
@@ -11211,7 +13263,7 @@ UIKit.registerPanel("Character", setOpen)
         <bool name="ResetOnSpawn">false</bool>
         <token name="ZIndexBehavior">1</token>
       </Properties>
-      <Item class="LocalScript" referent="44">
+      <Item class="LocalScript" referent="51">
         <Properties>
           <string name="Name">InventoryPanel</string>
           <string name="Source"><![CDATA[--[[
@@ -11219,7 +13271,7 @@ UIKit.registerPanel("Character", setOpen)
 	Menu INVENTAIRE : tout ce que le joueur possède, par catégorie, avec le nombre d'objets débloqués.
 	  - Titres, traînées, couleurs de nom : ÉQUIPER directement (EquipItem, vérifié par le serveur)
 	  - Tenue (maillot, short...) et animations : ouvre PERSONNAGE pour composer la tenue
-	  - Célébrations : liste (touche C pendant un but / l'échauffement)
+	  - Célébrations : liste (touche ACTION après un but)
 	L'inventaire est sauvegardé dans le profil DataStore du joueur.
 ]]
 
@@ -11359,6 +13411,9 @@ local function refresh()
 		elseif category.appearanceSlot and profile.Appearance then
 			if category.id == "Accessories" then
 				equipped = table.find(profile.Appearance.Accessories or {}, itemId) ~= nil
+			elseif category.id == "Dribbles" then
+				local move = category.catalog[itemId]
+				equipped = (profile.Appearance.Dribbles or {})[move.slot] == itemId
 			else
 				equipped = profile.Appearance[category.appearanceSlot] == itemId
 			end
@@ -11401,7 +13456,7 @@ UIKit.registerPanel("Inventory", setOpen)
         </Properties>
       </Item>
     </Item>
-    <Item class="ScreenGui" referent="45">
+    <Item class="ScreenGui" referent="52">
       <Properties>
         <string name="Name">LeaderboardUI</string>
         <int name="DisplayOrder">7</int>
@@ -11409,19 +13464,18 @@ UIKit.registerPanel("Inventory", setOpen)
         <bool name="ResetOnSpawn">false</bool>
         <token name="ZIndexBehavior">1</token>
       </Properties>
-      <Item class="LocalScript" referent="46">
+      <Item class="LocalScript" referent="53">
         <Properties>
           <string name="Name">LeaderboardPanel</string>
           <string name="Source"><![CDATA[--[[
 	LeaderboardPanel (LocalScript) — StarterGui/LeaderboardUI (ScreenGui, ResetOnSpawn = false)/LeaderboardPanel
-	Panneau CLASSEMENT (touche L / bouton) :
+	Panneau CLASSEMENT (bouton du menu) :
 	  - tableaux : Cote (saison en cours) · Niveau · Buts
 	  - portées  : Mondial · Amis · Serveur
 	  - avatar, position, nom, valeur, rang compétitif (tableau Cote), ta ligne mise en évidence
 	Les données viennent uniquement du serveur (LeaderboardData).
 ]]
 
-local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -11764,12 +13818,6 @@ end)
 closeButton.Activated:Connect(function()
 	setOpen(false)
 end)
-ContextActionService:BindAction("URF_Leaderboard", function(_, inputState)
-	if inputState == Enum.UserInputState.Begin then
-		setOpen(not panel.Visible)
-	end
-	return Enum.ContextActionResult.Sink
-end, false, Enum.KeyCode.L)
 
 refreshButtons()
 
@@ -11781,7 +13829,7 @@ openButton.Visible = false
         </Properties>
       </Item>
     </Item>
-    <Item class="ScreenGui" referent="47">
+    <Item class="ScreenGui" referent="54">
       <Properties>
         <string name="Name">MainMenu</string>
         <int name="DisplayOrder">4</int>
@@ -11789,7 +13837,7 @@ openButton.Visible = false
         <bool name="ResetOnSpawn">false</bool>
         <token name="ZIndexBehavior">1</token>
       </Properties>
-      <Item class="LocalScript" referent="48">
+      <Item class="LocalScript" referent="55">
         <Properties>
           <string name="Name">MainMenu</string>
           <string name="Source"><![CDATA[--[[
@@ -11813,6 +13861,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Modules = ReplicatedStorage:WaitForChild("Modules")
 local Config = require(Modules:WaitForChild("Config"))
+local TeamIdentity = require(Modules:WaitForChild("TeamIdentity"))
 local Remotes = require(Modules:WaitForChild("Remotes"))
 local UIKit = require(Modules:WaitForChild("UIKit"))
 local ProgressionDefinitions = require(Modules:WaitForChild("ProgressionDefinitions"))
@@ -12171,10 +14220,10 @@ task.spawn(function()
 			tostring(matchState:GetAttribute("ModeName") or "Match rapide"),
 			tostring(matchState:GetAttribute("StadiumName") or ""),
 			tostring(matchState:GetAttribute("WeatherName") or ""),
-			Config.Teams.Home.Name,
+			TeamIdentity.get("Home").Name,
 			matchState:GetAttribute("ScoreHome") or 0,
 			matchState:GetAttribute("ScoreAway") or 0,
-			Config.Teams.Away.Name,
+			TeamIdentity.get("Away").Name,
 			timeLeft // 60,
 			timeLeft % 60,
 			count
@@ -12195,14 +14244,14 @@ end
         </Properties>
       </Item>
     </Item>
-    <Item class="ScreenGui" referent="49">
+    <Item class="ScreenGui" referent="56">
       <Properties>
         <string name="Name">MatchHUD</string>
         <token name="ScreenInsets">1</token>
         <bool name="ResetOnSpawn">false</bool>
         <token name="ZIndexBehavior">1</token>
       </Properties>
-      <Item class="LocalScript" referent="50">
+      <Item class="LocalScript" referent="57">
         <Properties>
           <string name="Name">HUD</string>
           <string name="Source"><![CDATA[--[[
@@ -12220,6 +14269,7 @@ end
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local Modules = ReplicatedStorage:WaitForChild("Modules")
 local Config = require(Modules:WaitForChild("Config"))
@@ -12232,6 +14282,10 @@ local matchState = ReplicatedStorage:WaitForChild("MatchState")
 local DARK = Color3.fromRGB(14, 17, 27)
 local WHITE = Color3.fromRGB(255, 255, 255)
 local MUTED = Color3.fromRGB(170, 178, 196)
+local TeamIdentity = require(Modules:WaitForChild("TeamIdentity"))
+local FlagBuilder = require(Modules:WaitForChild("FlagBuilder"))
+local UIKit = require(Modules:WaitForChild("UIKit"))
+local SkillDefinitions = require(Modules:WaitForChild("SkillDefinitions"))
 local HOME = Config.Teams.Home
 local AWAY = Config.Teams.Away
 
@@ -12281,7 +14335,7 @@ local scoreboard = create("Frame", {
 	Name = "Scoreboard",
 	AnchorPoint = Vector2.new(0.5, 0),
 	Position = UDim2.new(0.5, 0, 0, 14),
-	Size = UDim2.fromOffset(460, 54),
+	Size = UDim2.fromOffset(620, 54),
 	BackgroundColor3 = DARK,
 	BackgroundTransparency = 0.12,
 	Parent = root,
@@ -12301,15 +14355,36 @@ local function teamBlock(team, isHome)
 		BorderSizePixel = 0,
 		Parent = scoreboard,
 	}, { corner(4) })
-	label({
+	local nameLabel = label({
 		Name = "TeamName",
 		AnchorPoint = Vector2.new(x, 0.5),
-		Position = UDim2.new(x, isHome and 18 or -18, 0.5, 0),
+		Position = UDim2.new(x, isHome and 68 or -68, 0.5, 0),
 		Size = UDim2.fromOffset(120, 24),
 		Text = team.Name,
 		TextXAlignment = isHome and Enum.TextXAlignment.Left or Enum.TextXAlignment.Right,
 		Parent = scoreboard,
 	})
+	-- Nation du match : drapeau et nom, mis à jour au tirage
+	local teamKey = isHome and "Home" or "Away"
+	local flag
+	local function refreshNation()
+		local identity = TeamIdentity.get(teamKey)
+		nameLabel.Text = identity.Name
+		if flag then
+			flag:Destroy()
+			flag = nil
+		end
+		if identity.NationId then
+			flag = FlagBuilder.create(identity.NationId, {
+				AnchorPoint = Vector2.new(x, 0.5),
+				Position = UDim2.new(x, isHome and 18 or -18, 0.5, 0),
+				Size = UDim2.fromOffset(42, 28),
+				Parent = scoreboard,
+			})
+		end
+	end
+	matchState:GetAttributeChangedSignal(teamKey .. "Nation"):Connect(refreshNation)
+	refreshNation()
 	return label({
 		Name = "Score",
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -12458,6 +14533,62 @@ create("UIGradient", {
 	Parent = powerFill,
 })
 
+---------------------------------------------------------------- Geste spécial et poste de gardien
+local specialFrame, specialFill = gauge("Special", -28, 24, "GESTE SPÉCIAL")
+specialFrame.Position = UDim2.new(0.5, 270, 1, -22)
+specialFrame.Size = UDim2.fromOffset(220, 24)
+local specialLabel = label({
+	Size = UDim2.new(1, -16, 1, -8),
+	Position = UDim2.fromOffset(8, 4),
+	Font = Enum.Font.GothamBold,
+	Text = "",
+	ZIndex = 2,
+	Parent = specialFrame,
+})
+create("UIStroke", { Thickness = 1.5, Color = DARK, Transparency = 0.3, Parent = specialLabel })
+
+local keeperButton = create("TextButton", {
+	Name = "KeeperButton",
+	AnchorPoint = Vector2.new(0.5, 1),
+	Position = UDim2.new(0.5, -245, 1, -20),
+	Size = UDim2.fromOffset(170, 26),
+	BackgroundColor3 = DARK,
+	BackgroundTransparency = 0.25,
+	Font = Enum.Font.GothamBold,
+	TextSize = 13,
+	TextColor3 = WHITE,
+	Text = "",
+	Parent = root,
+}, { corner(8) })
+keeperButton.Activated:Connect(function()
+	local isKeeper = player:GetAttribute("Role") == "Goalkeeper"
+	Remotes.RequestRole:FireServer(isKeeper and "Field" or "Goalkeeper")
+end)
+
+local function refreshSpecial()
+	local special = SkillDefinitions.Specials[player:GetAttribute("SpecialId")]
+	local onField = player.Team ~= nil
+	specialFrame.Visible = special ~= nil and onField
+	keeperButton.Visible = onField
+	keeperButton.Text = player:GetAttribute("Role") == "Goalkeeper" and "QUITTER LE BUT" or "DEVENIR GARDIEN"
+	if not special then
+		return
+	end
+	local remaining = (player:GetAttribute("SpecialReadyAt") or 0) - workspace:GetServerTimeNow()
+	local progress = math.clamp(1 - remaining / SkillDefinitions.SpecialCooldown, 0, 1)
+	specialFill.Size = UDim2.fromScale(progress, 1)
+	specialFill.BackgroundColor3 = Color3.fromRGB(special.color[1], special.color[2], special.color[3])
+	local readyText = UserInputService.KeyboardEnabled and special.name .. "  [" .. UIKit.keyName(Enum.KeyCode.R) .. "]"
+		or special.name
+	specialLabel.Text = remaining <= 0 and readyText or string.format("%s  %d s", special.name, math.ceil(remaining))
+end
+task.spawn(function()
+	while true do
+		refreshSpecial()
+		task.wait(0.2)
+	end
+end)
+
 ---------------------------------------------------------------- Mises à jour
 local PHASE_TEXT = {
 	Waiting = "ÉCHAUFFEMENT",
@@ -12547,9 +14678,9 @@ local function refreshMyTeam()
 		myTeamLabel.Text = "TU ES L'ARBITRE"
 		myTeamLabel.TextColor3 = Color3.fromRGB(255, 220, 90)
 	elseif teamKey then
-		local cfg = Config.Teams[teamKey]
+		local cfg = TeamIdentity.get(teamKey)
 		local direction = cfg.AttackDirection == 1 and "→" or "←"
-		local post = role == "Goalkeeper" and "  ·  GARDIEN (G pour quitter)" or ""
+		local post = role == "Goalkeeper" and "  ·  GARDIEN" or ""
 		myTeamLabel.Text = string.format("TU JOUES POUR %s %s%s", cfg.Name, direction, post)
 		myTeamLabel.TextColor3 = cfg.Color
 	else
@@ -12615,19 +14746,19 @@ local ACTION_TEXT = {
 
 local GOAL_HOW = {
 	Header = "de la tête",
+	Bicycle = "d'un SUPER RETOURNÉ",
 	Volley = "en reprise de volée",
 	Tackle = "sur un tacle",
 	Save = "sur un plongeon",
 	Dive = "en plongeon",
 }
 
----------------------------------------------------------------- Aide des commandes (PC, masquable avec H)
-local UserInputService = game:GetService("UserInputService")
+---------------------------------------------------------------- Aide des commandes (PC, masquable dans PARAMÈTRES)
 local helpPanel = create("Frame", {
 	Name = "ControlsHelp",
 	AnchorPoint = Vector2.new(0, 1),
 	Position = UDim2.new(0, 16, 1, -16),
-	Size = UDim2.fromOffset(250, 276),
+	Size = UDim2.fromOffset(250, 158),
 	BackgroundColor3 = DARK,
 	BackgroundTransparency = 0.3,
 	Visible = UserInputService.KeyboardEnabled and not UserInputService.TouchEnabled,
@@ -12651,27 +14782,16 @@ create("TextLabel", {
 	RichText = true,
 	Text = table.concat({
 		"<b>Clic gauche</b>  tir (maintenir)",
-		"<b>E</b>  passe",
-		"<b>Maj</b>  sprint",
-		"<b>F</b>  tacle glissé",
-		"<b>Q</b>  plongeon",
-		"<b>R</b>  ragdoll / se relever",
-		"<b>C</b>  célébration (hors jeu)",
-		"<b>P</b>  profil, stats et attributs",
-		"<b>J</b>  modes de jeu / matchmaking",
-		"<b>L</b>  classements",
-		"<b>M</b>  menu  ·  <b>V</b>  animation",
-		"<b>G</b>  devenir / quitter gardien",
-		"<b>T</b>  ballon devant soi (entraînement)",
-		"<b>H</b>  masquer cette aide",
+		"     + tourner la caméra = effet",
+		string.format("<b>%s</b>  passe", UIKit.keyName(Enum.KeyCode.E)),
+		"<b>Maj</b>  sprint   ·   <b>Espace</b>  saut",
+		string.format("<b>%s</b>  tacle (en sprint : glissé)", UIKit.keyName(Enum.KeyCode.F)),
+		string.format("<b>%s</b>  dribble (+ direction)", UIKit.keyName(Enum.KeyCode.Q)),
+		string.format("<b>%s</b>  geste spécial", UIKit.keyName(Enum.KeyCode.R)),
+		string.format("<b>%s</b>  action : plonger, fêter", UIKit.keyName(Enum.KeyCode.C)),
 	}, "\n"),
 	Parent = helpPanel,
 })
-UserInputService.InputBegan:Connect(function(input, processed)
-	if not processed and input.KeyCode == Enum.KeyCode.H then
-		helpPanel.Visible = not helpPanel.Visible
-	end
-end)
 -- Réglage PARAMÈTRES → Aide des touches
 player:GetAttributeChangedSignal("Setting_ShowHelp"):Connect(function()
 	helpPanel.Visible = player:GetAttribute("Setting_ShowHelp") == true
@@ -12722,7 +14842,7 @@ Remotes.MatchNotify.OnClientEvent:Connect(function(eventName, payload)
 		local cardText = payload.card == "Yellow" and "  ·  🟨 CARTON JAUNE"
 			or payload.card == "Red" and "  ·  🟥 CARTON ROUGE — EXCLU"
 			or ""
-		local team = Config.Teams[payload.team]
+		local team = TeamIdentity.get(payload.team)
 		local restart = payload.restart == "Penalty" and "Penalty" or "Coup franc"
 		local subtitle = string.format(
 			"%s — %s%s  ·  %s %s%s",
@@ -12751,7 +14871,7 @@ Remotes.MatchNotify.OnClientEvent:Connect(function(eventName, payload)
 		)
 		return
 	elseif eventName == "Keeper" then
-		local team = Config.Teams[payload.team]
+		local team = TeamIdentity.get(payload.team)
 		showToast(
 			"GARDIEN " .. (team and team.Name or "") .. " : " .. tostring(payload.player or ""),
 			team and team.Color or WHITE
@@ -12771,6 +14891,20 @@ Remotes.MatchNotify.OnClientEvent:Connect(function(eventName, payload)
 		showToast("EXCLU (carton rouge) : retour au prochain match", Color3.fromRGB(255, 90, 70))
 		return
 	end
+	if eventName == "Skill" then
+		local texts = {
+			Dodge = { "TACLE ESQUIVÉ !", Color3.fromRGB(120, 230, 160) },
+			Dodged = { "IL T'A DRIBBLÉ !", Color3.fromRGB(255, 150, 90) },
+			Steal = { "BALLON RÉCUPÉRÉ !", Color3.fromRGB(120, 230, 160) },
+			NeedBall = { "APPROCHE-TOI DU BALLON POUR LE RETOURNÉ", WHITE },
+			Special = { tostring(payload.name or "") .. " !", Color3.fromRGB(255, 205, 70) },
+		}
+		local info = texts[payload.kind]
+		if info then
+			showToast(info[1], info[2])
+		end
+		return
+	end
 	if eventName == "Action" then
 		local info = ACTION_TEXT[payload.kind]
 		if info then
@@ -12783,7 +14917,7 @@ Remotes.MatchNotify.OnClientEvent:Connect(function(eventName, payload)
 		return
 	end
 	if eventName == "Goal" then
-		local team = Config.Teams[payload.team] or HOME
+		local team = TeamIdentity.get(payload.team) or HOME
 		local subtitle
 		if payload.ownGoal then
 			subtitle = string.format("Contre son camp de %s", payload.scorer or "?")
@@ -12800,11 +14934,16 @@ Remotes.MatchNotify.OnClientEvent:Connect(function(eventName, payload)
 	elseif eventName == "FullTime" then
 		local title, color = "MATCH NUL", Color3.fromRGB(120, 128, 150)
 		if payload.winner then
-			local team = Config.Teams[payload.winner]
+			local team = TeamIdentity.get(payload.winner)
 			title, color = team.Name .. " GAGNE !", team.Color
 		end
-		local subtitle =
-			string.format("%s %d - %d %s", HOME.Name, payload.scoreHome or 0, payload.scoreAway or 0, AWAY.Name)
+		local subtitle = string.format(
+			"%s %d - %d %s",
+			TeamIdentity.get("Home").Name,
+			payload.scoreHome or 0,
+			payload.scoreAway or 0,
+			TeamIdentity.get("Away").Name
+		)
 		if payload.penaltyHome then
 			subtitle ..= string.format("  (tirs au but %d - %d)", payload.penaltyHome, payload.penaltyAway or 0)
 		end
@@ -12817,7 +14956,7 @@ Remotes.MatchNotify.OnClientEvent:Connect(function(eventName, payload)
 		if payload.keeper then
 			text ..= "  contre  " .. tostring(payload.keeper)
 		end
-		local team = Config.Teams[payload.team]
+		local team = TeamIdentity.get(payload.team)
 		showToast(text, team and team.Color or WHITE)
 	elseif eventName == "PenaltyResult" then
 		local labels = {
@@ -12828,7 +14967,7 @@ Remotes.MatchNotify.OnClientEvent:Connect(function(eventName, payload)
 		local info = labels[payload.result] or labels.Miss
 		showToast(string.format("%s   %d - %d", info[1], payload.scoreHome or 0, payload.scoreAway or 0), info[2])
 	elseif eventName == "FreeGoal" then
-		local team = Config.Teams[payload.team]
+		local team = TeamIdentity.get(payload.team)
 		showToast(
 			"BUT" .. (payload.scorer and (" — " .. tostring(payload.scorer)) or ""),
 			team and team.Color or WHITE
@@ -12856,6 +14995,8 @@ matchState:GetAttributeChangedSignal("PenaltyHome"):Connect(refreshPhase)
 matchState:GetAttributeChangedSignal("PenaltyAway"):Connect(refreshPhase)
 matchState:GetAttributeChangedSignal("Message"):Connect(refreshMessage)
 player:GetPropertyChangedSignal("Team"):Connect(refreshMyTeam)
+matchState:GetAttributeChangedSignal("HomeNation"):Connect(refreshMyTeam)
+matchState:GetAttributeChangedSignal("AwayNation"):Connect(refreshMyTeam)
 player:GetAttributeChangedSignal("Role"):Connect(refreshMyTeam)
 player:GetAttributeChangedSignal("Stamina"):Connect(refreshStamina)
 player:GetAttributeChangedSignal("ShotCharge"):Connect(refreshPower)
@@ -12870,7 +15011,7 @@ refreshPower()
         </Properties>
       </Item>
     </Item>
-    <Item class="ScreenGui" referent="51">
+    <Item class="ScreenGui" referent="58">
       <Properties>
         <string name="Name">PlayUI</string>
         <int name="DisplayOrder">6</int>
@@ -12878,12 +15019,12 @@ refreshPower()
         <bool name="ResetOnSpawn">false</bool>
         <token name="ZIndexBehavior">1</token>
       </Properties>
-      <Item class="LocalScript" referent="52">
+      <Item class="LocalScript" referent="59">
         <Properties>
           <string name="Name">PlayMenu</string>
           <string name="Source"><![CDATA[--[[
 	PlayMenu (LocalScript) — StarterGui/PlayUI (ScreenGui, ResetOnSpawn = false)/PlayMenu
-	Menu JOUER (touche J / bouton) :
+	Menu JOUER (bouton du menu) :
 	  - 10 cartes de mode (format, durée, accès), mode en cours mis en évidence
 	  - modes verrouillés selon le niveau / la cote (vérifié de nouveau par le serveur)
 	  - barre de recherche : mode, temps d'attente, ANNULER
@@ -13353,7 +15494,7 @@ ContextActionService:BindAction("URF_PlayMenu", function(_, inputState)
 		setOpen(not panel.Visible)
 	end
 	return Enum.ContextActionResult.Sink
-end, false, Enum.KeyCode.J, Enum.KeyCode.DPadLeft)
+end, false, Enum.KeyCode.DPadLeft)
 
 refreshCards()
 refreshLobbyButton()
@@ -13366,7 +15507,7 @@ openButton.Visible = false
         </Properties>
       </Item>
     </Item>
-    <Item class="ScreenGui" referent="53">
+    <Item class="ScreenGui" referent="60">
       <Properties>
         <string name="Name">RefereeUI</string>
         <int name="DisplayOrder">3</int>
@@ -13374,7 +15515,7 @@ openButton.Visible = false
         <bool name="ResetOnSpawn">false</bool>
         <token name="ZIndexBehavior">1</token>
       </Properties>
-      <Item class="LocalScript" referent="54">
+      <Item class="LocalScript" referent="61">
         <Properties>
           <string name="Name">RefereePanel</string>
           <string name="Source"><![CDATA[--[[
@@ -13763,7 +15904,7 @@ refreshSelection()
         </Properties>
       </Item>
     </Item>
-    <Item class="ScreenGui" referent="55">
+    <Item class="ScreenGui" referent="62">
       <Properties>
         <string name="Name">SettingsUI</string>
         <int name="DisplayOrder">9</int>
@@ -13771,7 +15912,7 @@ refreshSelection()
         <bool name="ResetOnSpawn">false</bool>
         <token name="ZIndexBehavior">1</token>
       </Properties>
-      <Item class="LocalScript" referent="56">
+      <Item class="LocalScript" referent="63">
         <Properties>
           <string name="Name">SettingsPanel</string>
           <string name="Source"><![CDATA[--[[
@@ -14016,7 +16157,7 @@ refreshAll()
         </Properties>
       </Item>
     </Item>
-    <Item class="ScreenGui" referent="57">
+    <Item class="ScreenGui" referent="64">
       <Properties>
         <string name="Name">ShopUI</string>
         <int name="DisplayOrder">8</int>
@@ -14024,13 +16165,13 @@ refreshAll()
         <bool name="ResetOnSpawn">false</bool>
         <token name="ZIndexBehavior">1</token>
       </Properties>
-      <Item class="LocalScript" referent="58">
+      <Item class="LocalScript" referent="65">
         <Properties>
           <string name="Name">ShopPanel</string>
           <string name="Source"><![CDATA[--[[
 	ShopPanel (LocalScript) — StarterGui/ShopUI (ScreenGui, ResetOnSpawn = false)/ShopPanel
 	Menu BOUTIQUE (cosmétiques uniquement) :
-	  - À LA UNE : 4 objets tirés chaque jour (identiques pour tous), -25 %
+	  - À LA UNE : collection de la semaine et 4 objets tirés chaque jour (identiques pour tous), -25 %
 	  - toutes les catégories, prix, objets possédés
 	  - ACHETER → le serveur vérifie le solde et le prix (le client n'envoie jamais de prix)
 	  - packs de crédits en Robux, affichés seulement s'ils sont configurés (Config.Shop)
@@ -14045,6 +16186,8 @@ local Config = require(Modules:WaitForChild("Config"))
 local Remotes = require(Modules:WaitForChild("Remotes"))
 local UIKit = require(Modules:WaitForChild("UIKit"))
 local CustomizationDefinitions = require(Modules:WaitForChild("CustomizationDefinitions"))
+local FlagBuilder = require(Modules:WaitForChild("FlagBuilder"))
+local NationData = require(Modules:WaitForChild("NationData"))
 
 local player = Players.LocalPlayer
 local screenGui = script.Parent
@@ -14069,7 +16212,9 @@ local creditsLabel = UIKit.text({
 
 local tabs = { { id = "Featured", name = "À LA UNE" } }
 for _, category in CustomizationDefinitions.Categories do
-	table.insert(tabs, { id = category.id, name = string.upper(category.name) })
+	if #CustomizationDefinitions.sortedIds(category.id, true) > 0 then
+		table.insert(tabs, { id = category.id, name = string.upper(category.name) })
+	end
 end
 local hasPacks = false
 for _, pack in Config.Shop.CreditPacks do
@@ -14131,6 +16276,12 @@ local function owns(profile, category, itemId)
 	return inventory ~= nil and inventory[itemId] == true
 end
 
+-- Objet vendu aussi en Robux (Config.Shop.ItemProducts)
+local function robuxProduct(category, itemId)
+	local product = Config.Shop.ItemProducts[category .. "/" .. itemId]
+	return product and product.productId ~= 0 and product or nil
+end
+
 local function itemCard(order, category, itemId)
 	local profile = UIKit.getProfile()
 	local item = CustomizationDefinitions.getItem(category, itemId)
@@ -14144,12 +16295,28 @@ local function itemCard(order, category, itemId)
 		Parent = itemsArea,
 	}, { UIKit.corner(10) })
 	if item.color then
-		UIKit.create("Frame", {
+		local strip = UIKit.create("Frame", {
 			Position = UDim2.fromOffset(10, 10),
 			Size = UDim2.new(1, -20, 0, 10),
-			BackgroundColor3 = item.color,
+			BackgroundColor3 = item.stops and C.White or item.color,
 			Parent = cardFrame,
 		}, { UIKit.corner(4) })
+		if item.stops then
+			local keypoints = {}
+			for index, c in item.stops do
+				local t = (index - 1) / (#item.stops - 1)
+				table.insert(keypoints, ColorSequenceKeypoint.new(t, NationData.toColor3(c)))
+			end
+			UIKit.create("UIGradient", { Color = ColorSequence.new(keypoints), Parent = strip })
+		end
+	end
+	if item.flag then
+		FlagBuilder.create(item.flag, {
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, -10, 0, 48),
+			Size = UDim2.fromOffset(30, 20),
+			Parent = cardFrame,
+		})
 	end
 	UIKit.text({
 		Position = UDim2.fromOffset(10, 26),
@@ -14163,7 +16330,7 @@ local function itemCard(order, category, itemId)
 		Size = UDim2.new(1, -20, 0, 16),
 		Font = Enum.Font.GothamMedium,
 		TextColor3 = C.Muted,
-		Text = CustomizationDefinitions.CategoryById[category].name,
+		Text = item.effect or item.rarity or CustomizationDefinitions.CategoryById[category].name,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Parent = cardFrame,
 	})
@@ -14175,10 +16342,24 @@ local function itemCard(order, category, itemId)
 	else
 		buyText = string.format("ACHETER · %d", price)
 	end
+	local product = not owned and robuxProduct(category, itemId) or nil
+	if product then
+		local robuxButton = UIKit.button({
+			AnchorPoint = Vector2.new(1, 1),
+			Position = UDim2.new(1, -10, 1, -10),
+			Size = UDim2.new(0.4, -14, 0, 34),
+			BackgroundColor3 = C.Accent,
+			Text = product.robux .. " R$",
+			Parent = cardFrame,
+		})
+		robuxButton.Activated:Connect(function()
+			MarketplaceService:PromptProductPurchase(player, product.productId)
+		end)
+	end
 	local buy = UIKit.button({
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.new(0, 10, 1, -10),
-		Size = UDim2.new(1, -20, 0, 34),
+		Size = product and UDim2.new(0.6, -14, 0, 34) or UDim2.new(1, -20, 0, 34),
 		BackgroundColor3 = owned and C.CardLight or (canAfford and C.Green or C.Red),
 		TextColor3 = owned and C.Muted or C.Dark,
 		Text = buyText,
@@ -14242,11 +16423,12 @@ local function refresh()
 		local featured, day = CustomizationDefinitions.getFeatured(os.time())
 		local secondsLeft = (day + 1) * 86400 - os.time()
 		info.Text = string.format(
-			"Sélection du jour : -%d %%  ·  renouvelée dans %dh%02d",
+			"Collection de la semaine et sélection du jour : -%d %%  ·  renouvelée dans %dh%02d",
 			CustomizationDefinitions.FeaturedDiscount * 100,
 			secondsLeft // 3600,
 			(secondsLeft % 3600) // 60
 		)
+		itemCard(0, "Outfits", (CustomizationDefinitions.getWeeklyOutfit(os.time())))
 		for order, entry in featured do
 			itemCard(order, entry.category, entry.itemId)
 		end
@@ -14259,17 +16441,7 @@ local function refresh()
 		end
 	else
 		info.Text = "Gagne des crédits en montant de niveau et en fin de saison."
-		local ids = {}
-		for itemId, item in CustomizationDefinitions.Items[currentCategory] do
-			if item.price > 0 then
-				table.insert(ids, itemId)
-			end
-		end
-		table.sort(ids, function(a, b)
-			return CustomizationDefinitions.Items[currentCategory][a].price
-				< CustomizationDefinitions.Items[currentCategory][b].price
-		end)
-		for order, itemId in ids do
+		for order, itemId in CustomizationDefinitions.sortedIds(currentCategory, true) do
 			itemCard(order, currentCategory, itemId)
 		end
 	end
@@ -14307,7 +16479,7 @@ UIKit.registerPanel("Shop", setOpen)
         </Properties>
       </Item>
     </Item>
-    <Item class="ScreenGui" referent="59">
+    <Item class="ScreenGui" referent="66">
       <Properties>
         <string name="Name">StatisticsUI</string>
         <int name="DisplayOrder">5</int>
@@ -14315,13 +16487,13 @@ UIKit.registerPanel("Shop", setOpen)
         <bool name="ResetOnSpawn">false</bool>
         <token name="ZIndexBehavior">1</token>
       </Properties>
-      <Item class="LocalScript" referent="60">
+      <Item class="LocalScript" referent="67">
         <Properties>
           <string name="Name">StatsPanel</string>
           <string name="Source"><![CDATA[--[[
 	StatsPanel (LocalScript) — StarterGui/StatisticsUI (ScreenGui, ResetOnSpawn = false)/StatsPanel
 	Interface du profil joueur, construite par code :
-	  - bouton PROFIL (haut gauche) + touche P / bouton Select manette
+	  - bouton PROFIL (haut gauche) + bouton Select manette
 	  - onglet FICHE      : niveau, XP, profil d'attributs, statistiques de carrière
 	  - onglet ATTRIBUTS  : répartition des 10 attributs (budget commun), profils types, enregistrement
 	  - onglet HISTORIQUE : 10 derniers matchs
@@ -15584,7 +17756,7 @@ ContextActionService:BindAction("URF_Profile", function(_, inputState)
 		setOpen(not panel.Visible)
 	end
 	return Enum.ContextActionResult.Sink
-end, false, Enum.KeyCode.P, Enum.KeyCode.ButtonSelect)
+end, false, Enum.KeyCode.ButtonSelect)
 
 showTab("FICHE")
 refreshAttributes()
@@ -15605,7 +17777,7 @@ openButton.Visible = false
         </Properties>
       </Item>
     </Item>
-    <Item class="ScreenGui" referent="61">
+    <Item class="ScreenGui" referent="68">
       <Properties>
         <string name="Name">TutorialUI</string>
         <int name="DisplayOrder">3</int>
@@ -15613,7 +17785,7 @@ openButton.Visible = false
         <bool name="ResetOnSpawn">false</bool>
         <token name="ZIndexBehavior">1</token>
       </Properties>
-      <Item class="LocalScript" referent="62">
+      <Item class="LocalScript" referent="69">
         <Properties>
           <string name="Name">Tutorial</string>
           <string name="Source"><![CDATA[--[[
@@ -15649,30 +17821,46 @@ local function device()
 	return "Keyboard"
 end
 
+local function key(keyCode)
+	return UIKit.keyName(keyCode)
+end
 local TEXTS = {
 	Keyboard = {
 		"Déplace-toi avec Z Q S D (ou W A S D) et oriente la caméra avec la souris.",
 		"Maintiens MAJ en courant pour sprinter. Surveille ta jauge d'endurance.",
-		"Cours vers le ballon, MAINTIENS le clic gauche pour charger, puis RELÂCHE pour tirer. (E = passe)",
-		"Appuie sur F pour un tacle glissé, ou Q pour plonger comme un gardien.",
-		"Appuie sur M pour ouvrir le MENU : personnage, modes de jeu, boutique, classements.",
+		string.format(
+			"MAINTIENS le clic gauche près du ballon, puis RELÂCHE. Tourne la caméra en chargeant : effet ! (%s = passe)",
+			key(Enum.KeyCode.E)
+		),
+		string.format(
+			"Près du ballon, appuie sur %s en te déplaçant : avant, côté, arrière ou immobile = 4 dribbles.",
+			key(Enum.KeyCode.Q)
+		),
+		string.format(
+			"%s : tacle debout, ou glissé si tu sprintes. %s : ton geste spécial quand sa jauge est pleine.",
+			key(Enum.KeyCode.F),
+			key(Enum.KeyCode.R)
+		),
+		"Appuie sur M pour ouvrir le MENU : choisis ta nation, ta tenue et tes dribbles.",
 	},
 	Gamepad = {
 		"Déplace-toi avec le stick gauche, oriente la caméra avec le stick droit.",
 		"Appuie sur L3 pour activer le sprint. Surveille ta jauge d'endurance.",
-		"Cours vers le ballon, MAINTIENS R2 pour charger, puis relâche pour tirer. (X = passe)",
-		"Appuie sur B pour un tacle glissé, ou Y pour plonger.",
+		"MAINTIENS R2 près du ballon, puis relâche. Tourne la caméra en chargeant : effet ! (X = passe)",
+		"Près du ballon, appuie sur Y en te déplaçant : avant, côté, arrière ou immobile = 4 dribbles.",
+		"B : tacle debout, ou glissé si tu sprintes. R1 : ton geste spécial quand sa jauge est pleine.",
 		"Ouvre le MENU avec le bouton MENU en haut à gauche.",
 	},
 	Touch = {
 		"Déplace-toi avec le joystick à gauche, glisse le doigt pour tourner la caméra.",
 		"Touche SPRINT pour courir plus vite. Surveille ta jauge d'endurance.",
-		"Va au ballon, MAINTIENS le bouton TIR pour charger, puis relâche. (PASSE = passe)",
-		"Touche TACLE pour un tacle glissé, ou PLONGER pour plonger.",
-		"Touche MENU en haut à gauche : personnage, modes de jeu, boutique, classements.",
+		"MAINTIENS TIR près du ballon, puis relâche. Tourne la caméra en chargeant : effet !",
+		"Près du ballon, touche DRIBBLE en te déplaçant : avant, côté, arrière ou immobile = 4 dribbles.",
+		"TACLE : debout, ou glissé si tu sprintes. SPÉCIAL : ton geste quand sa jauge est pleine.",
+		"Touche MENU en haut à gauche : choisis ta nation, ta tenue et tes dribbles.",
 	},
 }
-local TITLES = { "SE DÉPLACER", "SPRINTER", "FRAPPER", "TACLER / PLONGER", "LE MENU" }
+local TITLES = { "SE DÉPLACER", "SPRINTER", "FRAPPER", "DRIBBLER", "DÉFENDRE", "LE MENU" }
 local STEP_COUNT = #TITLES
 
 ---------------------------------------------------------------- Interface
@@ -15822,34 +18010,44 @@ local function start()
 		end)
 	)
 
-	-- Étape 4 : le personnage passe en ragdoll (tacle ou plongeon)
-	local function watchCharacter(character)
+	-- Étape 4 : un dribble ; étape 5 : un tacle (debout ou glissé) ou un geste spécial
+	local function passStep(expected)
+		task.delay(1, function()
+			if active and step == expected then
+				showStep(expected + 1)
+			end
+		end)
+	end
+	table.insert(
+		connections,
+		player:GetAttributeChangedSignal("SkillMove"):Connect(function()
+			local isTackle = string.match(player:GetAttribute("SkillMove") or "", "^StandTackle#") ~= nil
+			if step == 4 and not isTackle then
+				passStep(4)
+			elseif step == 5 and isTackle then
+				passStep(5)
+			end
+		end)
+	)
+	for _, attribute in { "Tackles", "SpecialActive" } do
 		table.insert(
 			connections,
-			character:GetAttributeChangedSignal("Ragdolled"):Connect(function()
-				if step == 4 and character:GetAttribute("Ragdolled") == true then
-					task.delay(1, function()
-						if active and step == 4 then
-							showStep(5)
-						end
-					end)
+			player:GetAttributeChangedSignal(attribute):Connect(function()
+				if step == 5 then
+					passStep(5)
 				end
 			end)
 		)
 	end
-	if player.Character then
-		watchCharacter(player.Character)
-	end
-	table.insert(connections, player.CharacterAdded:Connect(watchCharacter))
 
-	-- Étape 5 : le menu principal s'ouvre (le joueur reste "en jeu" mais l'overlay apparaît)
+	-- Étape 6 : le menu principal s'ouvre (le joueur reste "en jeu" mais l'overlay apparaît)
 	local menuGui = player:WaitForChild("PlayerGui"):WaitForChild("MainMenu", 10)
 	local overlay = menuGui and menuGui:FindFirstChild("Overlay", true)
 	if overlay then
 		table.insert(
 			connections,
 			overlay:GetPropertyChangedSignal("Visible"):Connect(function()
-				if step == 5 and overlay.Visible then
+				if step == 6 and overlay.Visible then
 					finish(false)
 				end
 			end)
@@ -15892,21 +18090,21 @@ end)
       </Item>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="63">
+  <Item class="StarterPlayer" referent="70">
     <Properties>
       <string name="Name">StarterPlayer</string>
       <bool name="EnableMouseLockOption">false</bool>
     </Properties>
-    <Item class="StarterCharacterScripts" referent="64">
+    <Item class="StarterCharacterScripts" referent="71">
       <Properties>
         <string name="Name">StarterCharacterScripts</string>
       </Properties>
     </Item>
-    <Item class="StarterPlayerScripts" referent="65">
+    <Item class="StarterPlayerScripts" referent="72">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="LocalScript" referent="66">
+      <Item class="LocalScript" referent="73">
         <Properties>
           <string name="Name">BallFX</string>
           <string name="Source"><![CDATA[--[[
@@ -16007,24 +18205,25 @@ refreshTrailColors()
 ]]></string>
         </Properties>
       </Item>
-      <Item class="LocalScript" referent="67">
+      <Item class="LocalScript" referent="74">
         <Properties>
           <string name="Name">Controls</string>
           <string name="Source"><![CDATA[--[[
 	Controls (LocalScript) — StarterPlayer/StarterPlayerScripts/Controls
 	Entrées joueur, PC / mobile / manette, via ContextActionService :
 
-	  Action   | PC                     | Manette     | Mobile
-	  ---------+------------------------+-------------+-----------------
-	  Tir      | Clic gauche (maintenir) | R2 (maint.) | bouton TIR
-	  Passe    | E                      | X / Carré   | bouton PASSE
-	  Sprint   | Maj gauche (maintenir) | L3 (bascule)| bouton SPRINT
-	  Tacle    | F                      | B / Rond    | bouton TACLE
-	  Plongeon | Q                      | Y / Triangle| bouton PLONGEON
-	  Ragdoll  | R (réappuyer = relever)| Croix bas   | —
-	  Célébrer | C (hors temps de jeu)  | Croix haut  | bouton FÊTE (hors jeu)
-	  Gardien  | G (devenir / quitter)  | L1          | bouton GARDIEN
-	  Ballon   | T (entraînement)       | Croix droite| bouton BALLON
+	  8 touches, et pas une de plus (hors déplacement et MENU) :
+	  Action   | PC                      | Manette     | Mobile
+	  ---------+-------------------------+-------------+-----------------
+	  Tir      | Clic gauche (maintenir) | R2 (maint.) | TIR      + tourner la caméra = effet
+	  Passe    | E                       | X / Carré   | PASSE
+	  Sprint   | Maj gauche (maintenir)  | L3 (bascule)| SPRINT
+	  Saut     | Espace (Roblox)         | A / Croix   | bouton Roblox
+	  Tacle    | F                       | B / Rond    | TACLE    debout ; glissé en sprintant
+	  Dribble  | Q (A en AZERTY)         | Y / Triangle| DRIBBLE  + direction = 4 gestes
+	  Spécial  | R                       | R1          | SPÉCIAL  selon les attributs
+	  Action   | C                       | L1          | ACTION   plonger / fêter / ballon à moi
+	Le poste de gardien se choisit avec le bouton du HUD.
 
 	Le client n'envoie que des intentions (type, puissance 0-1, direction caméra).
 	Le serveur vérifie la distance au ballon et calcule lui-même la trajectoire.
@@ -16038,17 +18237,20 @@ local RunService = game:GetService("RunService")
 local Modules = ReplicatedStorage:WaitForChild("Modules")
 local Config = require(Modules:WaitForChild("Config"))
 local Remotes = require(Modules:WaitForChild("Remotes"))
+local SkillDefinitions = require(Modules:WaitForChild("SkillDefinitions"))
 
 local player = Players.LocalPlayer
 
 local charging = false
 local chargeStart = 0
-local pendingKick = nil -- { kind, power, expires }
+local swing = 0 -- rotation récente de la caméra pendant la charge (degrés, + = vers la droite)
+local lastYaw = nil
+local pendingKick = nil -- { kind, power, expires, spin }
 local lastKickTime = 0
 local sprintWanted = false
 local celebrationIndex = 0
 local ownedCelebrations = { Glissade = true } -- mis à jour par la fiche joueur (ProfileSync)
-local CELEBRATE_STATES = { Waiting = true, Goal = true, FullTime = true }
+local CELEBRATE_STATES = { Goal = true, FullTime = true }
 
 local matchState = ReplicatedStorage:WaitForChild("MatchState")
 
@@ -16075,22 +18277,22 @@ local function ballInRange()
 		and offset.Y <= Config.Kick.VerticalMax
 end
 
-local function sendKick(kind, power)
+local function sendKick(kind, power, spin)
 	local camera = workspace.CurrentCamera
-	Remotes.KickBall:FireServer(kind, power, camera.CFrame.LookVector)
+	Remotes.KickBall:FireServer(kind, power, camera.CFrame.LookVector, spin or 0)
 	lastKickTime = os.clock()
 	pendingKick = nil
 end
 
-local function requestKick(kind, power)
+local function requestKick(kind, power, spin)
 	if os.clock() - lastKickTime < Config.Kick.Cooldown then
 		return
 	end
 	if ballInRange() then
-		sendKick(kind, power)
+		sendKick(kind, power, spin)
 	else
 		-- Tampon : si le ballon arrive à portée dans les 0,3 s, le tir part quand même
-		pendingKick = { kind = kind, power = power, expires = os.clock() + Config.Kick.InputBuffer }
+		pendingKick = { kind = kind, power = power, spin = spin, expires = os.clock() + Config.Kick.InputBuffer }
 	end
 end
 
@@ -16101,17 +18303,23 @@ local function setSprint(value)
 	end
 end
 
+-- Effet -1..1 selon le coup de caméra donné pendant la charge
+local function currentSpin()
+	return math.clamp(swing / SkillDefinitions.Curve.SwingDegrees, -1, 1)
+end
+
 local function onShoot(_, inputState)
 	if inputState == Enum.UserInputState.Begin then
 		charging = true
 		chargeStart = os.clock()
+		swing, lastYaw = 0, nil
 	elseif inputState == Enum.UserInputState.End or inputState == Enum.UserInputState.Cancel then
 		if charging then
 			charging = false
 			local power = math.clamp((os.clock() - chargeStart) / Config.Kick.ChargeTime, 0, 1)
 			player:SetAttribute("ShotCharge", 0)
 			if inputState == Enum.UserInputState.End then
-				requestKick("Shot", power)
+				requestKick("Shot", power, currentSpin())
 			end
 		end
 	end
@@ -16154,7 +18362,7 @@ ContextActionService:BindActionAtPriority(
 	Enum.KeyCode.ButtonL3
 )
 
----------------------------------------------------------------- Actions de corps (ragdoll)
+---------------------------------------------------------------- Actions de corps
 
 local function isRagdolled()
 	local character = player.Character
@@ -16171,86 +18379,89 @@ local function diveDirection()
 	return workspace.CurrentCamera.CFrame.LookVector
 end
 
-local function bodyActionHandler(action)
-	return function(_, inputState)
-		if inputState ~= Enum.UserInputState.Begin then
-			return Enum.ContextActionResult.Sink
+-- Direction du dribble, vue de la caméra : Front, Left, Right, Back ou Still
+local function dribbleDirection()
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local move = humanoid and humanoid.MoveDirection or Vector3.zero
+	if move.Magnitude < 0.1 then
+		return "Still"
+	end
+	local look = workspace.CurrentCamera.CFrame.LookVector
+	local forward = Vector3.new(look.X, 0, look.Z)
+	forward = forward.Magnitude > 0.05 and forward.Unit or Vector3.zAxis
+	local right = Vector3.new(-forward.Z, 0, forward.X)
+	local f, r = move:Dot(forward), move:Dot(right)
+	if math.abs(r) > math.abs(f) then
+		return r > 0 and "Right" or "Left"
+	end
+	return f > 0 and "Front" or "Back"
+end
+
+local function celebrate()
+	-- Passe à la prochaine célébration débloquée
+	local order = Config.Actions.Celebrate.Order
+	for _ = 1, #order do
+		celebrationIndex = (celebrationIndex % #order) + 1
+		if ownedCelebrations[order[celebrationIndex]] then
+			break
 		end
-		if action == "Celebrate" then
-			-- Passe à la prochaine célébration débloquée
-			local order = Config.Actions.Celebrate.Order
-			for _ = 1, #order do
-				celebrationIndex = (celebrationIndex % #order) + 1
-				if ownedCelebrations[order[celebrationIndex]] then
-					break
-				end
-			end
-			Remotes.BodyAction:FireServer("Celebrate", nil, order[celebrationIndex])
-		elseif action == "Dive" then
-			Remotes.BodyAction:FireServer("Dive", diveDirection())
-		else
-			Remotes.BodyAction:FireServer(action, nil)
+	end
+	Remotes.BodyAction:FireServer("Celebrate", nil, order[celebrationIndex])
+end
+
+-- Touche ACTION : le geste utile selon le moment
+local FREE_STATES = { Training = true, FreePlay = true }
+local function contextAction()
+	local state = matchState:GetAttribute("State")
+	if CELEBRATE_STATES[state] then
+		celebrate()
+	elseif state == "Waiting" then
+		player:SetAttribute("EmoteRequest", os.clock()) -- animation équipée (CharacterPanel)
+	elseif FREE_STATES[state] and player:GetAttribute("Role") ~= "Goalkeeper" then
+		Remotes.TrainingAction:FireServer("BallToMe")
+	else
+		Remotes.BodyAction:FireServer("Dive", diveDirection())
+	end
+end
+
+local function onPress(callback)
+	return function(_, inputState)
+		if inputState == Enum.UserInputState.Begin then
+			callback()
 		end
 		return Enum.ContextActionResult.Sink
 	end
 end
 
-ContextActionService:BindAction("URF_Tackle", bodyActionHandler("Tackle"), true, Enum.KeyCode.F, Enum.KeyCode.ButtonB)
-ContextActionService:BindAction("URF_Dive", bodyActionHandler("Dive"), true, Enum.KeyCode.Q, Enum.KeyCode.ButtonY)
 ContextActionService:BindAction(
-	"URF_Ragdoll",
-	bodyActionHandler("Ragdoll"),
-	false,
-	Enum.KeyCode.R,
-	Enum.KeyCode.DPadDown
+	"URF_Tackle",
+	onPress(function()
+		Remotes.BodyAction:FireServer("Tackle", nil)
+	end),
+	true,
+	Enum.KeyCode.F,
+	Enum.KeyCode.ButtonB
 )
-
--- G : devenir gardien / redevenir joueur de champ (le serveur vérifie qu'il n'y a qu'un gardien par équipe)
-ContextActionService:BindAction("URF_Goalkeeper", function(_, inputState)
-	if inputState == Enum.UserInputState.Begin then
-		local wantsKeeper = player:GetAttribute("Role") ~= "Goalkeeper"
-		Remotes.RequestRole:FireServer(wantsKeeper and "Goalkeeper" or "Field")
-	end
-	return Enum.ContextActionResult.Sink
-end, true, Enum.KeyCode.G, Enum.KeyCode.ButtonL1)
-ContextActionService:SetTitle("URF_Goalkeeper", "GARDIEN")
-ContextActionService:SetPosition("URF_Goalkeeper", UDim2.new(1, -335, 1, -150))
-
--- Le bouton FÊTE n'existe que lorsque les célébrations sont autorisées
-local function refreshCelebrateBinding()
-	ContextActionService:UnbindAction("URF_Celebrate")
-	if CELEBRATE_STATES[matchState:GetAttribute("State")] then
-		ContextActionService:BindAction(
-			"URF_Celebrate",
-			bodyActionHandler("Celebrate"),
-			true,
-			Enum.KeyCode.C,
-			Enum.KeyCode.DPadUp
-		)
-		ContextActionService:SetTitle("URF_Celebrate", "FÊTE")
-		ContextActionService:SetPosition("URF_Celebrate", UDim2.new(1, -95, 1, -285))
-	end
-end
-matchState:GetAttributeChangedSignal("State"):Connect(refreshCelebrateBinding)
-refreshCelebrateBinding()
-
--- Entraînement / Free Play : T = le ballon revient devant soi
-local FREE_STATES = { Training = true, FreePlay = true }
-local function refreshBallBinding()
-	ContextActionService:UnbindAction("URF_BallToMe")
-	if FREE_STATES[matchState:GetAttribute("State")] then
-		ContextActionService:BindAction("URF_BallToMe", function(_, inputState)
-			if inputState == Enum.UserInputState.Begin then
-				Remotes.TrainingAction:FireServer("BallToMe")
-			end
-			return Enum.ContextActionResult.Sink
-		end, true, Enum.KeyCode.T, Enum.KeyCode.DPadRight)
-		ContextActionService:SetTitle("URF_BallToMe", "BALLON")
-		ContextActionService:SetPosition("URF_BallToMe", UDim2.new(1, -255, 1, -285))
-	end
-end
-matchState:GetAttributeChangedSignal("State"):Connect(refreshBallBinding)
-refreshBallBinding()
+ContextActionService:BindAction(
+	"URF_Dribble",
+	onPress(function()
+		Remotes.BodyAction:FireServer("Dribble", workspace.CurrentCamera.CFrame.LookVector, dribbleDirection())
+	end),
+	true,
+	Enum.KeyCode.Q,
+	Enum.KeyCode.ButtonY
+)
+ContextActionService:BindAction(
+	"URF_Special",
+	onPress(function()
+		Remotes.BodyAction:FireServer("Special", workspace.CurrentCamera.CFrame.LookVector)
+	end),
+	true,
+	Enum.KeyCode.R,
+	Enum.KeyCode.ButtonR1
+)
+ContextActionService:BindAction("URF_Action", onPress(contextAction), true, Enum.KeyCode.C, Enum.KeyCode.ButtonL1)
 
 -- Boutons tactiles (visibles uniquement sur mobile)
 ContextActionService:SetTitle("URF_Shoot", "TIR")
@@ -16260,11 +18471,26 @@ ContextActionService:SetPosition("URF_Shoot", UDim2.new(1, -95, 1, -205))
 ContextActionService:SetPosition("URF_Pass", UDim2.new(1, -175, 1, -150))
 ContextActionService:SetPosition("URF_Sprint", UDim2.new(1, -175, 1, -230))
 ContextActionService:SetTitle("URF_Tackle", "TACLE")
-ContextActionService:SetTitle("URF_Dive", "PLONGER")
+ContextActionService:SetTitle("URF_Dribble", "DRIBBLE")
+ContextActionService:SetTitle("URF_Special", "SPÉCIAL")
+ContextActionService:SetTitle("URF_Action", "ACTION")
 ContextActionService:SetPosition("URF_Tackle", UDim2.new(1, -255, 1, -150))
-ContextActionService:SetPosition("URF_Dive", UDim2.new(1, -255, 1, -230))
+ContextActionService:SetPosition("URF_Dribble", UDim2.new(1, -255, 1, -230))
+ContextActionService:SetPosition("URF_Special", UDim2.new(1, -95, 1, -285))
+ContextActionService:SetPosition("URF_Action", UDim2.new(1, -335, 1, -150))
 
-RunService.RenderStepped:Connect(function()
+RunService.RenderStepped:Connect(function(dt)
+	if charging then
+		-- Seul un coup de caméra récent compte : viser lentement ne donne pas d'effet
+		local look = workspace.CurrentCamera.CFrame.LookVector
+		local yaw = math.deg(math.atan2(look.X, -look.Z))
+		if lastYaw then
+			local delta = (yaw - lastYaw + 180) % 360 - 180
+			swing = swing * math.exp(-2.5 * dt) + delta
+		end
+		lastYaw = yaw
+		player:SetAttribute("ShotSpin", currentSpin())
+	end
 	if charging and isRagdolled() then
 		-- Au sol : la charge de tir est annulée
 		charging = false
@@ -16279,7 +18505,7 @@ RunService.RenderStepped:Connect(function()
 		if os.clock() > pendingKick.expires then
 			pendingKick = nil
 		elseif ballInRange() then
-			sendKick(pendingKick.kind, pendingKick.power)
+			sendKick(pendingKick.kind, pendingKick.power, pendingKick.spin)
 		end
 	end
 end)
@@ -16304,7 +18530,270 @@ end)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="LocalScript" referent="68">
+      <Item class="LocalScript" referent="75">
+        <Properties>
+          <string name="Name">OutfitFX</string>
+          <string name="Source"><![CDATA[--[[
+	OutfitFX (LocalScript) — StarterPlayer/StarterPlayerScripts/OutfitFX
+	Effets signature des collections, visibles par tous, 100 % visuels (calculés chez chaque client).
+	Le serveur publie seulement des attributs sur le joueur :
+	  OutfitFX (collection portée), PowerShots et Tackles (compteurs), Sprinting.
+]]
+
+local Debris = game:GetService("Debris")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+
+local Modules = ReplicatedStorage:WaitForChild("Modules")
+local Remotes = require(Modules:WaitForChild("Remotes"))
+
+local localPlayer = Players.LocalPlayer
+local matchState = ReplicatedStorage:WaitForChild("MatchState")
+local FX_NAME = "URF_OutfitFX"
+
+local function lowQuality()
+	return localPlayer:GetAttribute("Setting_EffectsQuality") == 1
+end
+
+local function rootOf(player)
+	local character = player.Character
+	return character and character:FindFirstChild("HumanoidRootPart")
+end
+
+local function rgb(r, g, b)
+	return Color3.fromRGB(r, g, b)
+end
+
+---------------------------------------------------------------- Briques
+
+local function fxPart(size, cframe, color, shape)
+	local p = Instance.new("Part")
+	p.Shape = shape or Enum.PartType.Block
+	p.Size = size
+	p.CFrame = cframe
+	p.Color = color
+	p.Material = Enum.Material.Neon
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	p.Parent = workspace.CurrentCamera -- local, jamais répliqué
+	return p
+end
+
+local function animate(p, duration, goal)
+	TweenService:Create(p, TweenInfo.new(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), goal):Play()
+	Debris:AddItem(p, duration + 0.1)
+end
+
+-- Anneau plat qui s'étend au sol
+local function shockwave(position, color, radius, duration)
+	local cf = CFrame.new(position) * CFrame.Angles(0, 0, math.pi / 2)
+	local p = fxPart(Vector3.new(0.15, 1, 1), cf, color, Enum.PartType.Cylinder)
+	p.Transparency = 0.35
+	animate(p, duration, { Size = Vector3.new(0.05, radius * 2, radius * 2), Transparency = 1 })
+end
+
+-- Éclats projetés vers le haut
+local function shards(position, colors, count, height)
+	count = lowQuality() and count // 3 or count
+	for i = 1, count do
+		local angle = i / count * math.pi * 2
+		local size = 0.3 + math.random() * 0.6
+		local p = fxPart(Vector3.new(size, size * 1.6, 0.1), CFrame.new(position), colors[i % #colors + 1])
+		local reach = 3 + math.random() * 7
+		local offset = Vector3.new(math.cos(angle) * reach, 2 + math.random() * height, math.sin(angle) * reach)
+		local spin = CFrame.Angles(math.random() * 6, math.random() * 6, math.random() * 6)
+		animate(p, 0.8 + math.random() * 0.6, { CFrame = CFrame.new(position + offset) * spin, Transparency = 1 })
+	end
+end
+
+-- Éclair en ligne brisée entre deux points
+local function bolt(from, to, color)
+	local previous = from
+	for i = 1, 7 do
+		local jitter = i < 7 and Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 5
+			or Vector3.zero
+		local point = from:Lerp(to, i / 7) + jitter
+		local length = (point - previous).Magnitude
+		if length > 0.05 then
+			local cf = CFrame.lookAt(previous:Lerp(point, 0.5), point)
+			animate(fxPart(Vector3.new(0.3, 0.3, length), cf, color), 0.35, { Transparency = 1 })
+		end
+		previous = point
+	end
+end
+
+---------------------------------------------------------------- Effets ponctuels
+
+local GOAL_FX = {
+	PHX = function(position)
+		shards(position, { rgb(255, 70, 20), rgb(255, 150, 30), rgb(255, 215, 80) }, 42, 16)
+		shockwave(position, rgb(255, 120, 30), 12, 0.8)
+	end,
+	LUM = function(position)
+		local colors = { rgb(226, 48, 70), rgb(255, 214, 80), rgb(40, 180, 130), rgb(40, 130, 220), rgb(220, 80, 190) }
+		shards(position, colors, 48, 11)
+	end,
+	LIO = function(position)
+		for i = 0, 2 do
+			task.delay(i * 0.18, shockwave, position, rgb(255, 200, 70), 14 + i * 5, 0.9)
+		end
+	end,
+}
+
+local function wearing(player, id)
+	return player:GetAttribute("OutfitFX") == id
+end
+
+Remotes.MatchNotify.OnClientEvent:Connect(function(eventName, payload)
+	if (eventName ~= "Goal" and eventName ~= "FreeGoal") or typeof(payload) ~= "table" or payload.ownGoal then
+		return
+	end
+	local scorer = payload.scorerId and Players:GetPlayerByUserId(payload.scorerId)
+	local root = scorer and rootOf(scorer)
+	local effect = scorer and GOAL_FX[scorer:GetAttribute("OutfitFX")]
+	if root and effect then
+		effect(root.Position - Vector3.new(0, 2, 0))
+	end
+end)
+
+-- Corsaires : vague au coup de sifflet
+matchState:GetAttributeChangedSignal("State"):Connect(function()
+	local state = matchState:GetAttribute("State")
+	if state ~= "Playing" and state ~= "Overtime" then
+		return
+	end
+	for _, player in Players:GetPlayers() do
+		local root = rootOf(player)
+		if root and wearing(player, "CRS") then
+			for i = 0, 2 do
+				local position = root.Position - Vector3.new(0, 2.6, 0)
+				task.delay(i * 0.15, shockwave, position, rgb(110, 230, 220), 7 + i * 3, 0.8)
+			end
+		end
+	end
+end)
+
+---------------------------------------------------------------- Effets continus (sprint / course)
+
+local function buildContinuous(root, id)
+	local old = root:FindFirstChild(FX_NAME)
+	if old then
+		old:Destroy()
+	end
+	if id ~= "NEO" and id ~= "CMT" then
+		return
+	end
+	local folder = Instance.new("Folder")
+	folder.Name = FX_NAME
+	folder:SetAttribute("Id", id)
+	folder.Parent = root
+	local top = Instance.new("Attachment")
+	top.Position = Vector3.new(0, 1, 0.4)
+	top.Parent = root
+	local bottom = Instance.new("Attachment")
+	bottom.Position = Vector3.new(0, -1.6, 0.4)
+	bottom.Parent = root
+	folder.Destroying:Connect(function()
+		top:Destroy()
+		bottom:Destroy()
+	end)
+	if id == "NEO" then
+		local trail = Instance.new("Trail")
+		trail.Name = "Effect"
+		trail.Attachment0, trail.Attachment1 = top, bottom
+		trail.Color = ColorSequence.new(rgb(255, 60, 190), rgb(60, 240, 255))
+		trail.Transparency = NumberSequence.new(0.35, 1)
+		trail.LightEmission = 0.9
+		trail.Lifetime = 0.45
+		trail.Enabled = false
+		trail.Parent = folder
+	else
+		local emitter = Instance.new("ParticleEmitter")
+		emitter.Name = "Effect"
+		emitter.Color = ColorSequence.new(rgb(200, 140, 255), rgb(110, 200, 255))
+		emitter.Size = NumberSequence.new(0.45, 0)
+		emitter.Lifetime = NumberRange.new(0.5, 0.9)
+		emitter.Rate = lowQuality() and 10 or 28
+		emitter.Speed = NumberRange.new(0.5, 2)
+		emitter.SpreadAngle = Vector2.new(180, 180)
+		emitter.LightEmission = 0.8
+		emitter.Enabled = false
+		emitter.Parent = bottom
+		local reference = Instance.new("ObjectValue")
+		reference.Name = "Emitter"
+		reference.Value = emitter
+		reference.Parent = folder
+	end
+end
+
+local function updateContinuous(player)
+	local root = rootOf(player)
+	if not root then
+		return
+	end
+	local id = player:GetAttribute("OutfitFX")
+	local folder = root:FindFirstChild(FX_NAME)
+	if (folder and folder:GetAttribute("Id")) ~= ((id == "NEO" or id == "CMT") and id or nil) then
+		buildContinuous(root, id)
+		folder = root:FindFirstChild(FX_NAME)
+	end
+	if not folder then
+		return
+	end
+	if id == "NEO" then
+		folder.Effect.Enabled = player:GetAttribute("Sprinting") == true
+	else
+		local reference = folder:FindFirstChild("Emitter")
+		if reference and reference.Value then
+			reference.Value.Enabled = root.AssemblyLinearVelocity.Magnitude > 8
+		end
+	end
+end
+
+---------------------------------------------------------------- Suivi des joueurs
+
+local function onPlayer(player)
+	player:GetAttributeChangedSignal("PowerShots"):Connect(function()
+		local root = rootOf(player)
+		if root and wearing(player, "TMP") then
+			local target = root.Position + root.CFrame.LookVector * 2 - Vector3.new(0, 2, 0)
+			bolt(target + Vector3.new(0, 26, 0), target, rgb(150, 225, 255))
+			shockwave(target, rgb(110, 190, 255), 6, 0.4)
+		end
+	end)
+	player:GetAttributeChangedSignal("Tackles"):Connect(function()
+		local root = rootOf(player)
+		if root and wearing(player, "DYN") then
+			local colors = { rgb(240, 252, 255), rgb(130, 205, 240), rgb(90, 170, 230) }
+			for i = 0, 3 do
+				task.delay(i * 0.12, function()
+					if root.Parent then
+						shards(root.Position - Vector3.new(0, 1.5, 0), colors, 9, 3)
+					end
+				end)
+			end
+		end
+	end)
+end
+Players.PlayerAdded:Connect(onPlayer)
+for _, player in Players:GetPlayers() do
+	onPlayer(player)
+end
+
+while true do
+	for _, player in Players:GetPlayers() do
+		updateContinuous(player)
+	end
+	task.wait(0.15)
+end
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="LocalScript" referent="76">
         <Properties>
           <string name="Name">RagdollClient</string>
           <string name="Source"><![CDATA[--[[
@@ -16370,7 +18859,137 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="LocalScript" referent="69">
+      <Item class="LocalScript" referent="77">
+        <Properties>
+          <string name="Name">SkillFX</string>
+          <string name="Source"><![CDATA[--[[
+	SkillFX (LocalScript) — StarterPlayer/StarterPlayerScripts/SkillFX
+	Animations des dribbles et du tacle debout, aura du geste spécial : 100 % visuel, pour tous les joueurs.
+	Le corps est animé par l'articulation racine (C0), sans animation à importer. Compatible R15 et R6.
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local SkillDefinitions = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChild("SkillDefinitions"))
+
+local AURA = "URF_SpecialAura"
+local running = {} -- [Motor6D] = { base, started, duration, pose }
+
+local function joint(character, partName, jointName)
+	local part = character:FindFirstChild(partName)
+	local found = part and part:FindFirstChild(jointName)
+	return found and found:IsA("Motor6D") and found or nil
+end
+
+-- pose(t) : t de 0 à 1 → rotation ajoutée ; base restaurée à la fin
+local function play(motor, duration, pose, after)
+	if not motor then
+		return
+	end
+	local current = running[motor]
+	local base = current and current.base or motor.C0
+	running[motor] = { base = base, started = os.clock(), duration = duration, pose = pose, after = after }
+end
+
+RunService.RenderStepped:Connect(function()
+	for motor, info in running do
+		local t = (os.clock() - info.started) / info.duration
+		if not motor.Parent then
+			running[motor] = nil
+		elseif t >= 1 then
+			motor.C0 = info.base
+			running[motor] = nil
+		else
+			motor.C0 = info.after and info.base * info.pose(t) or info.pose(t) * info.base
+		end
+	end
+end)
+
+local function wave(t)
+	return math.sin(t * math.pi)
+end
+
+local function animate(character, id)
+	local body = joint(character, "LowerTorso", "Root") or joint(character, "HumanoidRootPart", "RootJoint")
+	local leg = joint(character, "RightUpperLeg", "RightHip")
+	if id == "StandTackle" then
+		play(body, 0.35, function(t)
+			return CFrame.Angles(math.rad(-16) * wave(t), 0, 0)
+		end)
+		play(leg, 0.35, function(t)
+			return CFrame.Angles(math.rad(70) * wave(t), 0, 0)
+		end, true)
+		return
+	end
+	local move = SkillDefinitions.Moves[id]
+	if not move then
+		return
+	end
+	local spin, lean = math.rad(move.spin or 0), math.rad(move.lean or 0)
+	play(body, move.spin and 0.55 or 0.4, function(t)
+		local sway = move.slot == "Side" and math.sin(t * math.pi * 2) or 0
+		return CFrame.Angles(-lean * wave(t), spin * t, lean * sway)
+	end)
+	play(leg, 0.4, function(t)
+		return CFrame.Angles(math.rad(45) * wave(t), 0, math.rad(20) * wave(t))
+	end, true)
+end
+
+local function refreshAura(player)
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not root then
+		return
+	end
+	local old = root:FindFirstChild(AURA)
+	if old then
+		old:Destroy()
+	end
+	local special = SkillDefinitions.Specials[player:GetAttribute("SpecialActive")]
+	if not special then
+		return
+	end
+	local color = Color3.fromRGB(special.color[1], special.color[2], special.color[3])
+	local attachment = Instance.new("Attachment")
+	attachment.Name = AURA
+	local emitter = Instance.new("ParticleEmitter")
+	emitter.Color = ColorSequence.new(color)
+	emitter.Size = NumberSequence.new(0.8, 0)
+	emitter.Lifetime = NumberRange.new(0.4, 0.8)
+	emitter.Rate = Players.LocalPlayer:GetAttribute("Setting_EffectsQuality") == 1 and 15 or 45
+	emitter.Speed = NumberRange.new(2, 6)
+	emitter.SpreadAngle = Vector2.new(180, 180)
+	emitter.LightEmission = 0.8
+	emitter.Parent = attachment
+	local light = Instance.new("PointLight")
+	light.Color = color
+	light.Range = 14
+	light.Brightness = 3
+	light.Parent = attachment
+	attachment.Parent = root
+end
+
+local function onPlayer(player)
+	player:GetAttributeChangedSignal("SkillMove"):Connect(function()
+		local id = string.match(player:GetAttribute("SkillMove") or "", "^(%w+)#")
+		if id and player.Character and player.Character:GetAttribute("Ragdolled") ~= true then
+			animate(player.Character, id)
+		end
+	end)
+	player:GetAttributeChangedSignal("SpecialActive"):Connect(function()
+		refreshAura(player)
+	end)
+end
+Players.PlayerAdded:Connect(onPlayer)
+for _, player in Players:GetPlayers() do
+	onPlayer(player)
+end
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="LocalScript" referent="78">
         <Properties>
           <string name="Name">StadiumFX</string>
           <string name="Source"><![CDATA[--[[
@@ -16926,12 +19545,12 @@ end)
       </Item>
     </Item>
   </Item>
-  <Item class="Teams" referent="70">
+  <Item class="Teams" referent="79">
     <Properties>
       <string name="Name">Teams</string>
     </Properties>
   </Item>
-  <Item class="Workspace" referent="71">
+  <Item class="Workspace" referent="80">
     <Properties>
       <string name="Name">Workspace</string>
       <bool name="NeedsPivotMigration">false</bool>

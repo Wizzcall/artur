@@ -1,7 +1,7 @@
 --[[
 	StatsPanel (LocalScript) — StarterGui/StatisticsUI (ScreenGui, ResetOnSpawn = false)/StatsPanel
 	Interface du profil joueur, construite par code :
-	  - bouton PROFIL (haut gauche) + touche P / bouton Select manette
+	  - bouton PROFIL (haut gauche) + bouton Select manette
 	  - onglet FICHE      : niveau, XP, profil d'attributs, statistiques de carrière
 	  - onglet ATTRIBUTS  : répartition des 10 attributs (budget commun), profils types, enregistrement
 	  - onglet HISTORIQUE : 10 derniers matchs
@@ -1264,7 +1264,7 @@ ContextActionService:BindAction("URF_Profile", function(_, inputState)
 		setOpen(not panel.Visible)
 	end
 	return Enum.ContextActionResult.Sink
-end, false, Enum.KeyCode.P, Enum.KeyCode.ButtonSelect)
+end, false, Enum.KeyCode.ButtonSelect)
 
 showTab("FICHE")
 refreshAttributes()

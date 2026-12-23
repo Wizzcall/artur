@@ -715,10 +715,11 @@ end
 
 -- Collections : tenues-concepts illustrées de la tête aux pieds, vendues pour leur STYLE.
 -- art = illustration (tools/make_kit_preview.py) ; kit = couleurs de secours si l'image n'est pas importée.
--- effect = effet signature PRÉVU (cosmétique, pas encore programmé dans le jeu).
+-- effect = effet signature (cosmétique, joué par StarterPlayerScripts/OutfitFX).
 NationData.Clubs = {
 	{
 		id = "PHX",
+		stops = { { 60, 8, 14 }, { 225, 55, 18 }, { 255, 205, 70 } }, -- dégradé en jeu tant que l'image n'est pas importée
 		name = "Phénix",
 		art = "Flames",
 		rarity = "Légendaire",
@@ -734,6 +735,7 @@ NationData.Clubs = {
 	},
 	{
 		id = "CRS",
+		stops = { { 12, 24, 60 }, { 24, 120, 150 }, { 120, 226, 214 } }, -- dégradé en jeu tant que l'image n'est pas importée
 		name = "Corsaires",
 		art = "Sea",
 		rarity = "Épique",
@@ -749,6 +751,7 @@ NationData.Clubs = {
 	},
 	{
 		id = "LUM",
+		stops = { { 226, 48, 90 }, { 110, 70, 210 }, { 40, 190, 170 } }, -- dégradé en jeu tant que l'image n'est pas importée
 		name = "Vitrail",
 		art = "Glass",
 		rarity = "Légendaire",
@@ -764,6 +767,7 @@ NationData.Clubs = {
 	},
 	{
 		id = "TMP",
+		stops = { { 24, 24, 60 }, { 80, 76, 150 }, { 30, 40, 90 } }, -- dégradé en jeu tant que l'image n'est pas importée
 		name = "Tempête",
 		art = "Storm",
 		rarity = "Épique",
@@ -779,6 +783,7 @@ NationData.Clubs = {
 	},
 	{
 		id = "LIO",
+		stops = { { 70, 20, 110 }, { 226, 142, 40 }, { 255, 205, 80 } }, -- dégradé en jeu tant que l'image n'est pas importée
 		name = "Lion Royal",
 		art = "Lion",
 		rarity = "Légendaire",
@@ -794,6 +799,7 @@ NationData.Clubs = {
 	},
 	{
 		id = "NEO",
+		stops = { { 50, 12, 100 }, { 255, 60, 170 }, { 16, 8, 50 } }, -- dégradé en jeu tant que l'image n'est pas importée
 		name = "Néon 88",
 		art = "Synth",
 		rarity = "Épique",
@@ -809,6 +815,7 @@ NationData.Clubs = {
 	},
 	{
 		id = "CMT",
+		stops = { { 20, 10, 60 }, { 200, 70, 200 }, { 40, 90, 200 } }, -- dégradé en jeu tant que l'image n'est pas importée
 		name = "Galaxie",
 		art = "Galaxy",
 		rarity = "Légendaire",
@@ -824,6 +831,7 @@ NationData.Clubs = {
 	},
 	{
 		id = "DYN",
+		stops = { { 236, 250, 255 }, { 110, 195, 238 }, { 28, 88, 170 } }, -- dégradé en jeu tant que l'image n'est pas importée
 		name = "Glacier",
 		art = "Ice",
 		rarity = "Épique",
@@ -838,5 +846,105 @@ NationData.Clubs = {
 		},
 	},
 }
+
+---------------------------------------------------------------- Accès
+
+NationData.ById = {}
+for _, nation in NationData.Nations do
+	NationData.ById[nation.id] = nation
+end
+NationData.ClubById = {}
+for _, club in NationData.Clubs do
+	NationData.ClubById[club.id] = club
+end
+
+function NationData.toColor3(c)
+	return Color3.fromRGB(c[1], c[2], c[3])
+end
+
+---------------------------------------------------------------- Nations d'un match
+
+local MIN_CONTRAST = 120 -- distance RVB minimale entre les deux maillots
+
+function NationData.colorDistance(a, b)
+	return math.sqrt((a[1] - b[1]) ^ 2 + (a[2] - b[2]) ^ 2 + (a[3] - b[3]) ^ 2)
+end
+
+-- Tenues (domicile / extérieur) les plus lisibles : on garde les tenues domicile si elles se distinguent
+function NationData.pickVariants(homeId, awayId)
+	local home, away = NationData.ById[homeId], NationData.ById[awayId]
+	local best, bestDistance = nil, -1
+	for _, pair in { { "home", "home" }, { "home", "away" }, { "away", "home" }, { "away", "away" } } do
+		local distance = NationData.colorDistance(home[pair[1]].shirt, away[pair[2]].shirt)
+		if distance >= MIN_CONTRAST then
+			return pair[1], pair[2]
+		elseif distance > bestDistance then
+			best, bestDistance = pair, distance
+		end
+	end
+	return best[1], best[2]
+end
+
+-- votes : liste d'identifiants. Renvoie la nation la plus demandée (≠ excluded) et son nombre de voix.
+local function winner(votes, excluded, rng)
+	local counts, top, leaders = {}, 0, {}
+	for _, id in votes do
+		if NationData.ById[id] and id ~= excluded then
+			counts[id] = (counts[id] or 0) + 1
+			top = math.max(top, counts[id])
+		end
+	end
+	for _, nation in NationData.Nations do -- ordre stable
+		if top > 0 and counts[nation.id] == top or top == 0 and nation.id ~= excluded then
+			table.insert(leaders, nation.id)
+		end
+	end
+	return leaders[rng:NextInteger(1, #leaders)], top
+end
+
+-- Chaque camp représente la nation préférée de ses joueurs ; jamais deux fois la même nation.
+function NationData.pickMatchNations(homeVotes, awayVotes, rng)
+	local home, homeCount = winner(homeVotes, nil, rng)
+	local away, awayCount = winner(awayVotes, nil, rng)
+	if home == away then
+		if awayCount > homeCount then
+			home = winner(homeVotes, away, rng)
+		else
+			away = winner(awayVotes, home, rng)
+		end
+	end
+	return home, away
+end
+
+---------------------------------------------------------------- Tenue portée
+
+--[[
+	Traduit le choix du joueur (appearance.Outfit, appearance.Nation) en maillot.
+	options.nation  : nation du camp pendant un match (sinon : celle du joueur)
+	options.variant : "home" | "away"
+	options.locked  : true = modes classés, tenue de la nation obligatoire (lisibilité)
+	options.seed    : UserId, choisit une nation stable pour le réglage "Auto"
+	Renvoie { kit, key, nation, club, classic }.
+]]
+function NationData.resolveKit(appearance, options)
+	local own = NationData.ById[appearance.Nation] or NationData.Nations[(options.seed or 0) % #NationData.Nations + 1]
+	local nation = NationData.ById[options.nation or ""] or own
+	local variant = options.variant == "away" and "away" or "home"
+	local result = { kit = nation[variant], key = nation.id .. "_" .. variant, nation = nation }
+
+	local outfit = appearance.Outfit
+	if outfit == "Classic" then
+		result.classic = true -- maillot à motifs personnalisés, aux couleurs de la nation
+	elseif not options.locked and typeof(outfit) == "string" then
+		local club = NationData.ClubById[outfit]
+		local legend = NationData.ById[string.match(outfit, "^LEG_(%u+)$") or ""]
+		if club then
+			result.kit, result.key, result.club, result.nation = club.kit, club.id, club, nil
+		elseif legend then
+			result.kit, result.key, result.nation = legend.legend, outfit, legend
+		end
+	end
+	return result
+end
 
 return NationData

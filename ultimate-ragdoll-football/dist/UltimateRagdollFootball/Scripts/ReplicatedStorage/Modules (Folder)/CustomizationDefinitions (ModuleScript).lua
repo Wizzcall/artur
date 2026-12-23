@@ -5,23 +5,32 @@
 	  Accessoires (3 max), Numéro (1-99), Nom au dos, Animations (emotes).
 	price = 0 → possédé par défaut. Les autres s'achètent en crédits dans la BOUTIQUE.
 
-	Règle de lisibilité : la couleur PRINCIPALE du maillot est toujours celle de l'équipe.
-	Le joueur personnalise tout le reste, ce qui garde des équipes reconnaissables d'un coup d'œil.
+	Nations et Tenues viennent de NationData :
+	  Nation = le pays défendu (gratuit) ; en match, chaque camp porte la nation la plus demandée.
+	  Tenue  = maillot de la nation, « Classique » (motifs ci-dessous), collection ou maillot légendaire.
+	Règle de lisibilité : le contour des joueurs garde toujours la couleur de leur camp, et les modes
+	classés imposent le maillot de la nation.
 	Tout est 100 % cosmétique.
 ]]
+
+local NationData = require(script.Parent.NationData)
+local SkillDefinitions = require(script.Parent.SkillDefinitions)
 
 local CustomizationDefinitions = {}
 
 local rgb = Color3.fromRGB
 
 CustomizationDefinitions.Categories = {
+	{ id = "Nations", name = "Nations", slot = "Nation" },
+	{ id = "Outfits", name = "Tenues", slot = "Outfit" },
 	{ id = "Patterns", name = "Motifs de maillot", slot = "Pattern" },
 	{ id = "Accents", name = "Couleurs secondaires", slot = "Accent" },
 	{ id = "Shorts", name = "Shorts", slot = "Shorts" },
 	{ id = "Socks", name = "Chaussettes", slot = "Socks" },
 	{ id = "Shoes", name = "Chaussures", slot = "Shoes" },
 	{ id = "HairTints", name = "Teintes de cheveux", slot = "HairTint" },
-	{ id = "Accessories", name = "Accessoires", slot = "Accessories" }, -- plusieurs à la fois
+	{ id = "Accessories", name = "Accessoires", slot = "Accessories", multiple = true }, -- plusieurs à la fois
+	{ id = "Dribbles", name = "Dribbles", slot = "Dribbles", multiple = true }, -- un par emplacement
 	{ id = "Emotes", name = "Animations", slot = "Emote" },
 }
 CustomizationDefinitions.CategoryById = {}
@@ -55,17 +64,25 @@ CustomizationDefinitions.Items = {
 		Gold = { name = "Or", price = 350, color = rgb(240, 190, 50) },
 	},
 	Shorts = {
-		Team = { name = "Couleur d'équipe", price = 0 },
+		Team = { name = "Assorti à la tenue", price = 0, order = 1 },
 		White = { name = "Blanc", price = 0, color = rgb(240, 240, 240) },
 		Black = { name = "Noir", price = 100, color = rgb(25, 25, 30) },
 		Accent = { name = "Couleur secondaire", price = 150 },
 	},
 	Socks = {
-		White = { name = "Blanches", price = 0, color = rgb(240, 240, 240) },
-		Black = { name = "Noires", price = 100, color = rgb(25, 25, 30) },
-		Team = { name = "Couleur d'équipe", price = 100 },
-		Accent = { name = "Couleur secondaire", price = 150 },
-		Striped = { name = "Rayées", price = 250 },
+		Kit = { name = "Assorties à la tenue", price = 0, order = 1 },
+		White = { name = "Blanc", price = 0, color = rgb(240, 240, 240) },
+		Black = { name = "Noir", price = 0, color = rgb(25, 25, 30) },
+		Red = { name = "Rouge", price = 0, color = rgb(210, 30, 40) },
+		Blue = { name = "Bleu", price = 0, color = rgb(30, 90, 210) },
+		Green = { name = "Vert", price = 0, color = rgb(0, 140, 75) },
+		Yellow = { name = "Jaune", price = 0, color = rgb(252, 209, 22) },
+		Orange = { name = "Orange", price = 100, color = rgb(255, 130, 30) },
+		Sky = { name = "Ciel", price = 100, color = rgb(120, 195, 255) },
+		Purple = { name = "Violet", price = 100, color = rgb(140, 80, 220) },
+		Pink = { name = "Rose fluo", price = 150, color = rgb(255, 80, 170) },
+		Lime = { name = "Citron vert", price = 150, color = rgb(170, 255, 60) },
+		Gold = { name = "Or", price = 300, color = rgb(236, 190, 82) },
 	},
 	Shoes = {
 		Black = { name = "Noires", price = 0, color = rgb(20, 20, 24) },
@@ -106,14 +123,53 @@ CustomizationDefinitions.Items = {
 	},
 }
 
+-- Nations : toutes gratuites. "Auto" ne vote pas et laisse le jeu choisir.
+CustomizationDefinitions.Items.Nations = { Auto = { name = "Automatique", price = 0, order = 1 } }
+for _, nation in NationData.Nations do
+	CustomizationDefinitions.Items.Nations[nation.id] =
+		{ name = nation.name, price = 0, color = NationData.toColor3(nation.home.shirt), flag = nation.id }
+end
+
+CustomizationDefinitions.Items.Dribbles = SkillDefinitions.Moves
+
+-- Tenues : maillot de la nation et « Classique » offerts, puis collections et maillots légendaires
+CustomizationDefinitions.Items.Outfits = {
+	Nation = { name = "Maillot de la nation", price = 0, order = 1 },
+	Classic = { name = "Classique (motifs)", price = 0, order = 2 },
+}
+for index, club in NationData.Clubs do
+	CustomizationDefinitions.Items.Outfits[club.id] = {
+		name = club.name,
+		price = club.price,
+		order = 10 + index,
+		color = NationData.toColor3(club.kit.trim),
+		rarity = club.rarity,
+		effect = club.effect,
+		stops = club.stops,
+	}
+end
+for index, nation in NationData.Nations do
+	CustomizationDefinitions.Items.Outfits["LEG_" .. nation.id] = {
+		name = nation.name .. " légendaire",
+		price = NationData.LegendPrice,
+		order = 100 + index,
+		color = NationData.toColor3(nation.legend.trim),
+		rarity = "Légendaire",
+		flag = nation.id,
+	}
+end
+
 CustomizationDefinitions.DefaultAppearance = {
+	Nation = "Auto",
+	Outfit = "Nation",
 	Pattern = "Plain",
 	Accent = "White",
 	Shorts = "Team",
-	Socks = "White",
+	Socks = "Kit",
 	Shoes = "Black",
 	HairTint = "None",
 	Accessories = {},
+	Dribbles = SkillDefinitions.DefaultDribbles,
 	Emote = "Wave",
 	Number = 10,
 	ShowName = true,
@@ -130,18 +186,63 @@ function CustomizationDefinitions.isFree(category, itemId)
 	return item ~= nil and item.price == 0
 end
 
+-- Identifiants d'une catégorie, dans l'ordre d'affichage : order, puis prix, puis nom
+function CustomizationDefinitions.sortedIds(category, paidOnly)
+	local items = CustomizationDefinitions.Items[category]
+	local ids = {}
+	for itemId, item in items do
+		if not paidOnly or item.price > 0 then
+			table.insert(ids, itemId)
+		end
+	end
+	table.sort(ids, function(a, b)
+		local x, y = items[a], items[b]
+		local orderX, orderY = x.order or 1000, y.order or 1000
+		if orderX ~= orderY then
+			return orderX < orderY
+		elseif x.price ~= y.price then
+			return x.price < y.price
+		end
+		return x.name < y.name
+	end)
+	return ids
+end
+
+-- Tenue enregistrée avant une mise à jour du catalogue : les objets disparus ou manquants
+-- reprennent leur valeur par défaut, sans toucher au reste.
+function CustomizationDefinitions.migrateAppearance(appearance)
+	local copy = typeof(appearance) == "table" and table.clone(appearance) or {}
+	for key, default in CustomizationDefinitions.DefaultAppearance do
+		if copy[key] == nil then
+			copy[key] = typeof(default) == "table" and table.clone(default) or default
+		end
+	end
+	for _, category in CustomizationDefinitions.Categories do
+		if not category.multiple and not CustomizationDefinitions.getItem(category.id, copy[category.slot]) then
+			copy[category.slot] = CustomizationDefinitions.DefaultAppearance[category.slot]
+		end
+	end
+	return copy
+end
+
 ---------------------------------------------------------------- Boutique
 
 CustomizationDefinitions.FeaturedCount = 4
 CustomizationDefinitions.FeaturedDiscount = 0.25
 
--- Tous les objets payants, triés (ordre stable pour le tirage du jour)
+-- Collection vedette : change chaque semaine, -25 %, identique pour tous
+function CustomizationDefinitions.getWeeklyOutfit(now)
+	local week = math.floor(now / 604800)
+	return NationData.Clubs[week % #NationData.Clubs + 1].id, week
+end
+
+-- Objets payants du tirage du jour, triés (ordre stable). Les tenues ont leur propre vedette hebdomadaire.
 function CustomizationDefinitions.getShopPool()
 	local pool = {}
 	for _, category in CustomizationDefinitions.Categories do
 		local ids = {}
 		for itemId, item in CustomizationDefinitions.Items[category.id] do
-			if item.price > 0 then
+			if item.price > 0 and category.id ~= "Outfits" then
 				table.insert(ids, itemId)
 			end
 		end
@@ -171,6 +272,9 @@ function CustomizationDefinitions.getPrice(category, itemId, now)
 	if not item then
 		return nil
 	end
+	if category == "Outfits" and CustomizationDefinitions.getWeeklyOutfit(now) == itemId then
+		return math.floor(item.price * (1 - CustomizationDefinitions.FeaturedDiscount)), true
+	end
 	for _, entry in CustomizationDefinitions.getFeatured(now) do
 		if entry.category == category and entry.itemId == itemId then
 			return math.floor(item.price * (1 - CustomizationDefinitions.FeaturedDiscount)), true
@@ -192,7 +296,7 @@ function CustomizationDefinitions.validateAppearance(appearance, owns)
 	end
 	local clean = {}
 	for _, category in CustomizationDefinitions.Categories do
-		if category.id ~= "Accessories" then
+		if not category.multiple then
 			local itemId = appearance[category.slot]
 			if typeof(itemId) ~= "string" or not CustomizationDefinitions.getItem(category.id, itemId) then
 				return false, "Objet inconnu : " .. category.name
@@ -221,6 +325,24 @@ function CustomizationDefinitions.validateAppearance(appearance, owns)
 			seen[itemId] = true
 			table.insert(clean.Accessories, itemId)
 		end
+	end
+
+	-- Un dribble possédé par emplacement
+	local dribbles = appearance.Dribbles
+	if typeof(dribbles) ~= "table" then
+		return false, "Dribbles invalides"
+	end
+	clean.Dribbles = {}
+	for _, slot in SkillDefinitions.Slots do
+		local id = dribbles[slot]
+		local move = typeof(id) == "string" and SkillDefinitions.Moves[id]
+		if not move or move.slot ~= slot then
+			return false, "Dribble inconnu"
+		end
+		if not owns("Dribbles", id) then
+			return false, "Dribble non possédé : " .. move.name
+		end
+		clean.Dribbles[slot] = id
 	end
 
 	local number = appearance.Number

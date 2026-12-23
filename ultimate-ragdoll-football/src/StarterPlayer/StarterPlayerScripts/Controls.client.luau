@@ -2,17 +2,18 @@
 	Controls (LocalScript) — StarterPlayer/StarterPlayerScripts/Controls
 	Entrées joueur, PC / mobile / manette, via ContextActionService :
 
-	  Action   | PC                     | Manette     | Mobile
-	  ---------+------------------------+-------------+-----------------
-	  Tir      | Clic gauche (maintenir) | R2 (maint.) | bouton TIR
-	  Passe    | E                      | X / Carré   | bouton PASSE
-	  Sprint   | Maj gauche (maintenir) | L3 (bascule)| bouton SPRINT
-	  Tacle    | F                      | B / Rond    | bouton TACLE
-	  Plongeon | Q                      | Y / Triangle| bouton PLONGEON
-	  Ragdoll  | R (réappuyer = relever)| Croix bas   | —
-	  Célébrer | C (hors temps de jeu)  | Croix haut  | bouton FÊTE (hors jeu)
-	  Gardien  | G (devenir / quitter)  | L1          | bouton GARDIEN
-	  Ballon   | T (entraînement)       | Croix droite| bouton BALLON
+	  8 touches, et pas une de plus (hors déplacement et MENU) :
+	  Action   | PC                      | Manette     | Mobile
+	  ---------+-------------------------+-------------+-----------------
+	  Tir      | Clic gauche (maintenir) | R2 (maint.) | TIR      + tourner la caméra = effet
+	  Passe    | E                       | X / Carré   | PASSE
+	  Sprint   | Maj gauche (maintenir)  | L3 (bascule)| SPRINT
+	  Saut     | Espace (Roblox)         | A / Croix   | bouton Roblox
+	  Tacle    | F                       | B / Rond    | TACLE    debout ; glissé en sprintant
+	  Dribble  | Q (A en AZERTY)         | Y / Triangle| DRIBBLE  + direction = 4 gestes
+	  Spécial  | R                       | R1          | SPÉCIAL  selon les attributs
+	  Action   | C                       | L1          | ACTION   plonger / fêter / ballon à moi
+	Le poste de gardien se choisit avec le bouton du HUD.
 
 	Le client n'envoie que des intentions (type, puissance 0-1, direction caméra).
 	Le serveur vérifie la distance au ballon et calcule lui-même la trajectoire.
@@ -26,17 +27,20 @@ local RunService = game:GetService("RunService")
 local Modules = ReplicatedStorage:WaitForChild("Modules")
 local Config = require(Modules:WaitForChild("Config"))
 local Remotes = require(Modules:WaitForChild("Remotes"))
+local SkillDefinitions = require(Modules:WaitForChild("SkillDefinitions"))
 
 local player = Players.LocalPlayer
 
 local charging = false
 local chargeStart = 0
-local pendingKick = nil -- { kind, power, expires }
+local swing = 0 -- rotation récente de la caméra pendant la charge (degrés, + = vers la droite)
+local lastYaw = nil
+local pendingKick = nil -- { kind, power, expires, spin }
 local lastKickTime = 0
 local sprintWanted = false
 local celebrationIndex = 0
 local ownedCelebrations = { Glissade = true } -- mis à jour par la fiche joueur (ProfileSync)
-local CELEBRATE_STATES = { Waiting = true, Goal = true, FullTime = true }
+local CELEBRATE_STATES = { Goal = true, FullTime = true }
 
 local matchState = ReplicatedStorage:WaitForChild("MatchState")
 
@@ -63,22 +67,22 @@ local function ballInRange()
 		and offset.Y <= Config.Kick.VerticalMax
 end
 
-local function sendKick(kind, power)
+local function sendKick(kind, power, spin)
 	local camera = workspace.CurrentCamera
-	Remotes.KickBall:FireServer(kind, power, camera.CFrame.LookVector)
+	Remotes.KickBall:FireServer(kind, power, camera.CFrame.LookVector, spin or 0)
 	lastKickTime = os.clock()
 	pendingKick = nil
 end
 
-local function requestKick(kind, power)
+local function requestKick(kind, power, spin)
 	if os.clock() - lastKickTime < Config.Kick.Cooldown then
 		return
 	end
 	if ballInRange() then
-		sendKick(kind, power)
+		sendKick(kind, power, spin)
 	else
 		-- Tampon : si le ballon arrive à portée dans les 0,3 s, le tir part quand même
-		pendingKick = { kind = kind, power = power, expires = os.clock() + Config.Kick.InputBuffer }
+		pendingKick = { kind = kind, power = power, spin = spin, expires = os.clock() + Config.Kick.InputBuffer }
 	end
 end
 
@@ -89,17 +93,23 @@ local function setSprint(value)
 	end
 end
 
+-- Effet -1..1 selon le coup de caméra donné pendant la charge
+local function currentSpin()
+	return math.clamp(swing / SkillDefinitions.Curve.SwingDegrees, -1, 1)
+end
+
 local function onShoot(_, inputState)
 	if inputState == Enum.UserInputState.Begin then
 		charging = true
 		chargeStart = os.clock()
+		swing, lastYaw = 0, nil
 	elseif inputState == Enum.UserInputState.End or inputState == Enum.UserInputState.Cancel then
 		if charging then
 			charging = false
 			local power = math.clamp((os.clock() - chargeStart) / Config.Kick.ChargeTime, 0, 1)
 			player:SetAttribute("ShotCharge", 0)
 			if inputState == Enum.UserInputState.End then
-				requestKick("Shot", power)
+				requestKick("Shot", power, currentSpin())
 			end
 		end
 	end
@@ -142,7 +152,7 @@ ContextActionService:BindActionAtPriority(
 	Enum.KeyCode.ButtonL3
 )
 
----------------------------------------------------------------- Actions de corps (ragdoll)
+---------------------------------------------------------------- Actions de corps
 
 local function isRagdolled()
 	local character = player.Character
@@ -159,86 +169,89 @@ local function diveDirection()
 	return workspace.CurrentCamera.CFrame.LookVector
 end
 
-local function bodyActionHandler(action)
-	return function(_, inputState)
-		if inputState ~= Enum.UserInputState.Begin then
-			return Enum.ContextActionResult.Sink
+-- Direction du dribble, vue de la caméra : Front, Left, Right, Back ou Still
+local function dribbleDirection()
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local move = humanoid and humanoid.MoveDirection or Vector3.zero
+	if move.Magnitude < 0.1 then
+		return "Still"
+	end
+	local look = workspace.CurrentCamera.CFrame.LookVector
+	local forward = Vector3.new(look.X, 0, look.Z)
+	forward = forward.Magnitude > 0.05 and forward.Unit or Vector3.zAxis
+	local right = Vector3.new(-forward.Z, 0, forward.X)
+	local f, r = move:Dot(forward), move:Dot(right)
+	if math.abs(r) > math.abs(f) then
+		return r > 0 and "Right" or "Left"
+	end
+	return f > 0 and "Front" or "Back"
+end
+
+local function celebrate()
+	-- Passe à la prochaine célébration débloquée
+	local order = Config.Actions.Celebrate.Order
+	for _ = 1, #order do
+		celebrationIndex = (celebrationIndex % #order) + 1
+		if ownedCelebrations[order[celebrationIndex]] then
+			break
 		end
-		if action == "Celebrate" then
-			-- Passe à la prochaine célébration débloquée
-			local order = Config.Actions.Celebrate.Order
-			for _ = 1, #order do
-				celebrationIndex = (celebrationIndex % #order) + 1
-				if ownedCelebrations[order[celebrationIndex]] then
-					break
-				end
-			end
-			Remotes.BodyAction:FireServer("Celebrate", nil, order[celebrationIndex])
-		elseif action == "Dive" then
-			Remotes.BodyAction:FireServer("Dive", diveDirection())
-		else
-			Remotes.BodyAction:FireServer(action, nil)
+	end
+	Remotes.BodyAction:FireServer("Celebrate", nil, order[celebrationIndex])
+end
+
+-- Touche ACTION : le geste utile selon le moment
+local FREE_STATES = { Training = true, FreePlay = true }
+local function contextAction()
+	local state = matchState:GetAttribute("State")
+	if CELEBRATE_STATES[state] then
+		celebrate()
+	elseif state == "Waiting" then
+		player:SetAttribute("EmoteRequest", os.clock()) -- animation équipée (CharacterPanel)
+	elseif FREE_STATES[state] and player:GetAttribute("Role") ~= "Goalkeeper" then
+		Remotes.TrainingAction:FireServer("BallToMe")
+	else
+		Remotes.BodyAction:FireServer("Dive", diveDirection())
+	end
+end
+
+local function onPress(callback)
+	return function(_, inputState)
+		if inputState == Enum.UserInputState.Begin then
+			callback()
 		end
 		return Enum.ContextActionResult.Sink
 	end
 end
 
-ContextActionService:BindAction("URF_Tackle", bodyActionHandler("Tackle"), true, Enum.KeyCode.F, Enum.KeyCode.ButtonB)
-ContextActionService:BindAction("URF_Dive", bodyActionHandler("Dive"), true, Enum.KeyCode.Q, Enum.KeyCode.ButtonY)
 ContextActionService:BindAction(
-	"URF_Ragdoll",
-	bodyActionHandler("Ragdoll"),
-	false,
-	Enum.KeyCode.R,
-	Enum.KeyCode.DPadDown
+	"URF_Tackle",
+	onPress(function()
+		Remotes.BodyAction:FireServer("Tackle", nil)
+	end),
+	true,
+	Enum.KeyCode.F,
+	Enum.KeyCode.ButtonB
 )
-
--- G : devenir gardien / redevenir joueur de champ (le serveur vérifie qu'il n'y a qu'un gardien par équipe)
-ContextActionService:BindAction("URF_Goalkeeper", function(_, inputState)
-	if inputState == Enum.UserInputState.Begin then
-		local wantsKeeper = player:GetAttribute("Role") ~= "Goalkeeper"
-		Remotes.RequestRole:FireServer(wantsKeeper and "Goalkeeper" or "Field")
-	end
-	return Enum.ContextActionResult.Sink
-end, true, Enum.KeyCode.G, Enum.KeyCode.ButtonL1)
-ContextActionService:SetTitle("URF_Goalkeeper", "GARDIEN")
-ContextActionService:SetPosition("URF_Goalkeeper", UDim2.new(1, -335, 1, -150))
-
--- Le bouton FÊTE n'existe que lorsque les célébrations sont autorisées
-local function refreshCelebrateBinding()
-	ContextActionService:UnbindAction("URF_Celebrate")
-	if CELEBRATE_STATES[matchState:GetAttribute("State")] then
-		ContextActionService:BindAction(
-			"URF_Celebrate",
-			bodyActionHandler("Celebrate"),
-			true,
-			Enum.KeyCode.C,
-			Enum.KeyCode.DPadUp
-		)
-		ContextActionService:SetTitle("URF_Celebrate", "FÊTE")
-		ContextActionService:SetPosition("URF_Celebrate", UDim2.new(1, -95, 1, -285))
-	end
-end
-matchState:GetAttributeChangedSignal("State"):Connect(refreshCelebrateBinding)
-refreshCelebrateBinding()
-
--- Entraînement / Free Play : T = le ballon revient devant soi
-local FREE_STATES = { Training = true, FreePlay = true }
-local function refreshBallBinding()
-	ContextActionService:UnbindAction("URF_BallToMe")
-	if FREE_STATES[matchState:GetAttribute("State")] then
-		ContextActionService:BindAction("URF_BallToMe", function(_, inputState)
-			if inputState == Enum.UserInputState.Begin then
-				Remotes.TrainingAction:FireServer("BallToMe")
-			end
-			return Enum.ContextActionResult.Sink
-		end, true, Enum.KeyCode.T, Enum.KeyCode.DPadRight)
-		ContextActionService:SetTitle("URF_BallToMe", "BALLON")
-		ContextActionService:SetPosition("URF_BallToMe", UDim2.new(1, -255, 1, -285))
-	end
-end
-matchState:GetAttributeChangedSignal("State"):Connect(refreshBallBinding)
-refreshBallBinding()
+ContextActionService:BindAction(
+	"URF_Dribble",
+	onPress(function()
+		Remotes.BodyAction:FireServer("Dribble", workspace.CurrentCamera.CFrame.LookVector, dribbleDirection())
+	end),
+	true,
+	Enum.KeyCode.Q,
+	Enum.KeyCode.ButtonY
+)
+ContextActionService:BindAction(
+	"URF_Special",
+	onPress(function()
+		Remotes.BodyAction:FireServer("Special", workspace.CurrentCamera.CFrame.LookVector)
+	end),
+	true,
+	Enum.KeyCode.R,
+	Enum.KeyCode.ButtonR1
+)
+ContextActionService:BindAction("URF_Action", onPress(contextAction), true, Enum.KeyCode.C, Enum.KeyCode.ButtonL1)
 
 -- Boutons tactiles (visibles uniquement sur mobile)
 ContextActionService:SetTitle("URF_Shoot", "TIR")
@@ -248,11 +261,26 @@ ContextActionService:SetPosition("URF_Shoot", UDim2.new(1, -95, 1, -205))
 ContextActionService:SetPosition("URF_Pass", UDim2.new(1, -175, 1, -150))
 ContextActionService:SetPosition("URF_Sprint", UDim2.new(1, -175, 1, -230))
 ContextActionService:SetTitle("URF_Tackle", "TACLE")
-ContextActionService:SetTitle("URF_Dive", "PLONGER")
+ContextActionService:SetTitle("URF_Dribble", "DRIBBLE")
+ContextActionService:SetTitle("URF_Special", "SPÉCIAL")
+ContextActionService:SetTitle("URF_Action", "ACTION")
 ContextActionService:SetPosition("URF_Tackle", UDim2.new(1, -255, 1, -150))
-ContextActionService:SetPosition("URF_Dive", UDim2.new(1, -255, 1, -230))
+ContextActionService:SetPosition("URF_Dribble", UDim2.new(1, -255, 1, -230))
+ContextActionService:SetPosition("URF_Special", UDim2.new(1, -95, 1, -285))
+ContextActionService:SetPosition("URF_Action", UDim2.new(1, -335, 1, -150))
 
-RunService.RenderStepped:Connect(function()
+RunService.RenderStepped:Connect(function(dt)
+	if charging then
+		-- Seul un coup de caméra récent compte : viser lentement ne donne pas d'effet
+		local look = workspace.CurrentCamera.CFrame.LookVector
+		local yaw = math.deg(math.atan2(look.X, -look.Z))
+		if lastYaw then
+			local delta = (yaw - lastYaw + 180) % 360 - 180
+			swing = swing * math.exp(-2.5 * dt) + delta
+		end
+		lastYaw = yaw
+		player:SetAttribute("ShotSpin", currentSpin())
+	end
 	if charging and isRagdolled() then
 		-- Au sol : la charge de tir est annulée
 		charging = false
@@ -267,7 +295,7 @@ RunService.RenderStepped:Connect(function()
 		if os.clock() > pendingKick.expires then
 			pendingKick = nil
 		elseif ballInRange() then
-			sendKick(pendingKick.kind, pendingKick.power)
+			sendKick(pendingKick.kind, pendingKick.power, pendingKick.spin)
 		end
 	end
 end)

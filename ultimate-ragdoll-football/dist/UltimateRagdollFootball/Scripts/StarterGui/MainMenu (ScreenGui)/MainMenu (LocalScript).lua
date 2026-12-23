@@ -19,6 +19,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Modules = ReplicatedStorage:WaitForChild("Modules")
 local Config = require(Modules:WaitForChild("Config"))
+local TeamIdentity = require(Modules:WaitForChild("TeamIdentity"))
 local Remotes = require(Modules:WaitForChild("Remotes"))
 local UIKit = require(Modules:WaitForChild("UIKit"))
 local ProgressionDefinitions = require(Modules:WaitForChild("ProgressionDefinitions"))
@@ -377,10 +378,10 @@ task.spawn(function()
 			tostring(matchState:GetAttribute("ModeName") or "Match rapide"),
 			tostring(matchState:GetAttribute("StadiumName") or ""),
 			tostring(matchState:GetAttribute("WeatherName") or ""),
-			Config.Teams.Home.Name,
+			TeamIdentity.get("Home").Name,
 			matchState:GetAttribute("ScoreHome") or 0,
 			matchState:GetAttribute("ScoreAway") or 0,
-			Config.Teams.Away.Name,
+			TeamIdentity.get("Away").Name,
 			timeLeft // 60,
 			timeLeft % 60,
 			count

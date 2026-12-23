@@ -145,7 +145,7 @@ local function buildBowl(model, center, stadium)
 	local standLength = f.Length + 30
 	local home, away = Config.Teams.Home.Color, Config.Teams.Away.Color
 
-	-- Tribunes latérales : moitié AZUR (côté -X), moitié VOLCAN (côté +X)
+	-- Tribunes latérales : moitié domicile (côté -X), moitié extérieur (côté +X)
 	for _, zSide in { 1, -1 } do
 		for t = 1, tiers do
 			local height = t * 3

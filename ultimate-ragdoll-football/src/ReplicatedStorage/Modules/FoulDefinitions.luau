@@ -56,8 +56,8 @@ FoulDefinitions.CardNames = { None = "Sans carton", Yellow = "Carton jaune", Red
 
 -- Couleurs des tenues spéciales
 FoulDefinitions.KeeperColors = {
-	Home = Color3.fromRGB(40, 200, 120), -- gardien AZUR : vert
-	Away = Color3.fromRGB(240, 200, 40), -- gardien VOLCAN : jaune
+	Home = Color3.fromRGB(40, 200, 120), -- gardien à domicile : vert
+	Away = Color3.fromRGB(240, 200, 40), -- gardien à l'extérieur : jaune
 }
 FoulDefinitions.RefereeColor = Color3.fromRGB(22, 22, 26)
 
