@@ -21,7 +21,7 @@ INTRO = [
     ("B", 36.2, 2.0, [(0, .59), (.3, .55), (.8, .60), (1.3, .60), (2, .52)], "flash"),
     ("B", 42.5, 2.9, [(0, .45), (1, .46), (2, .49), (2.9, .50)], "whip"),
     ("B", 9.2, 1.6, [(0, .62), (1.6, .64)], "flash"),
-    ("A", 19.6, 2.5, [(0, .57), (2.5, .61)], "flash"),
+    ("A", 19.6, 2.5, [(0, .64), (.5, .57), (2.5, .61)], "flash"),
     ("A", 67.0, 1.6, [(0, .66), (1.6, .69)], "whip"),
     ("A", 76.0, 4.7, [(0, .34), (2.1, .36), (2.75, .72), (3.3, .76), (4.7, .76)], "flash"),
 ]
@@ -35,11 +35,15 @@ MONTAGE = [                 # duree en temps musicaux
     ("A", 148.0, 4, [(0, .50), (.5, .53), (1, .57), (1.9, .58)], "whip"),
     ("A", 149.9, 8, [(0, .58), (1.1, .60), (2.1, .65), (2.6, .69), (3.1, .72), (3.75, .70)], "flash"),
     ("A", 143.2, 4, [(0, .55), (1.9, .56)], "whip"),
-    ("A", 84.6, 4, [(0, .50), (.4, .46), (.9, .54), (1.4, .66), (1.9, .68)], "flash"),
+    ("A", 84.6, 4, [(0, .54), (.4, .54), (.9, .55), (1.4, .66), (1.9, .68)], "flash"),
     ("A", 112.2, 4, [(0, .62), (1.9, .62)], "whip"),
-    ("A", 105.3, 4, [(0, .52), (1.9, .46)], "flash"),
+    ("A", 105.3, 4, [(0, .54), (1.9, .54)], "flash"),
     ("A", 154.0, 4, [(0, .57), (1, .56), (1.875, .54)], "drop"),
 ]
+
+
+# zoom de base + cadrage cale en bas : sort le bandeau de score du cadre
+BASE_ZOOM = {76.0: 1.24, 80.7: 1.13}
 
 
 def timeline():
@@ -56,7 +60,7 @@ def timeline():
 
 def grade_lut():
     x = np.arange(256) / 255.0
-    y = x + 0.10 * np.sin((x - .5) * 2 * np.pi) * .9      # courbe en S douce
+    y = x + 0.065 * np.sin((x - .5) * 2 * np.pi) * .9      # courbe en S douce
     return np.clip(y * 255, 0, 255).astype(np.uint8)
 
 
@@ -86,7 +90,7 @@ def render(job):
         T, left = (c["f0"] + i) / FPS, c["n"] - 1 - i
         tr, nxt, mont = c["tr"], c.get("next"), T >= DROP - 1e-6
         # --- zoom : lente poussee + punch a l'entree + pulsation sur le temps
-        z = 1.02 + .05 * i / c["n"]
+        base = BASE_ZOOM.get(c["st"]); z = (base or 1.02) + .05 * i / c["n"]
         if tr in ("flash", "drop"):
             z += (.22 if tr == "drop" else .13) * np.exp(-i / 3.5)
         if mont:
@@ -105,7 +109,7 @@ def render(job):
         ch = h / z; cw = ch * W / H
         jx, jy = rng.normal(0, 1, 2) * shake * h / H
         cx = np.clip((np.interp(i / FPS, kt, kx) + off) * w + jx, cw / 2, w - cw / 2)
-        cy = np.clip(h / 2 + jy, ch / 2, h - ch / 2)
+        cy = np.clip((h - ch / 2 - (12 if base == 1.24 else 0) if base else h / 2) + jy, ch / 2, h - ch / 2)
         s = W / cw
         M = np.float32([[s, 0, W / 2 - s * cx], [0, s, H / 2 - s * cy]])
         fr = cv2.warpAffine(last, M, (W, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
@@ -116,7 +120,7 @@ def render(job):
         if rgb:
             fr = np.dstack([np.roll(fr[..., 0], -rgb, 1), fr[..., 1], np.roll(fr[..., 2], rgb, 1)])
         hsv = cv2.cvtColor(cv2.LUT(fr, lut), cv2.COLOR_BGR2HSV)
-        hsv[..., 1] = cv2.multiply(hsv[..., 1], 1.15)
+        hsv[..., 1] = cv2.multiply(hsv[..., 1], 0.98)
         fr = cv2.cvtColor(hsv, cv2.COLOR_HSV2BGR).astype(np.float32) * vig
         a = 0.
         if tr in ("flash", "drop"):
