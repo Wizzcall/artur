@@ -193,6 +193,7 @@ end
 
 -- Propriétés réelles absentes (ou en lecture seule) de la base fournie avec Lune
 local EXTRA_DEFAULTS = {
+	MarketplaceService = { ProcessReceipt = function() end }, -- remplacée par ShopManager dès qu'un produit existe
 	BasePart = {
 		CFrame = CF.new(),
 		Position = V3.zero,

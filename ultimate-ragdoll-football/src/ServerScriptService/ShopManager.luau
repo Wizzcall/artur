@@ -163,7 +163,9 @@ local function processReceipt(receipt)
 		return Enum.ProductPurchaseDecision.NotProcessedYet
 	end
 	if table.find(data.PurchaseLog, receipt.PurchaseId) then
-		return Enum.ProductPurchaseDecision.PurchaseGranted -- déjà crédité
+		-- Déjà crédité : l'achat n'est confirmé que si le profil est vraiment sauvegardé
+		return deps.DataManager.saveNow(player) and Enum.ProductPurchaseDecision.PurchaseGranted
+			or Enum.ProductPurchaseDecision.NotProcessedYet
 	end
 
 	deps.DataManager.update(player, function(d)
