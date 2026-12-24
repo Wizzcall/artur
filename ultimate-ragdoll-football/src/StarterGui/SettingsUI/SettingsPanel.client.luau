@@ -54,8 +54,6 @@ local function apply()
 	player:SetAttribute("Setting_ShowHelp", settings.ShowHelp)
 	player:SetAttribute("Setting_SprintToggle", settings.SprintToggle)
 	player:SetAttribute("Setting_EffectsQuality", settings.EffectsQuality)
-	player:SetAttribute("Setting_FirstPerson", settings.FirstPerson)
-	player:SetAttribute("Setting_BallCamera", settings.BallCamera)
 end
 
 -- Les plaques de nom des joueurs qui apparaissent plus tard suivent le réglage
@@ -161,9 +159,7 @@ end)
 toggleRow(4, "Sprint", "SprintToggle", "BASCULE (appui)", "MAINTENIR")
 toggleRow(5, "Aide des touches", "ShowHelp", "AFFICHÉE", "MASQUÉE")
 toggleRow(6, "Noms au-dessus des joueurs", "ShowNameplates", "AFFICHÉS", "MASQUÉS")
-toggleRow(7, "Vue du match (touche V)", "FirstPerson", "1RE PERSONNE", "3E PERSONNE")
-toggleRow(8, "Caméra (touche C)", "BallCamera", "SUIT LE BALLON", "LIBRE")
-numberRow(9, "Qualité des effets (public, météo)", "EffectsQuality", 1, function(v)
+numberRow(7, "Qualité des effets (public, météo)", "EffectsQuality", 1, function(v)
 	return ({ "BAS", "MOYEN", "ÉLEVÉ" })[math.clamp(math.floor(v + 0.5), 1, 3)]
 end)
 
@@ -225,26 +221,6 @@ UIKit.onProfile(function(profile)
 	apply()
 	refreshAll()
 end)
-
--- Vue et caméra changées en plein match avec les touches V et C : gardées et sauvegardées toutes seules
-local saveToken = 0
-for attribute, key in { Setting_FirstPerson = "FirstPerson", Setting_BallCamera = "BallCamera" } do
-	player:GetAttributeChangedSignal(attribute):Connect(function()
-		local value = player:GetAttribute(attribute) == true
-		if settings[key] == value then
-			return
-		end
-		settings[key] = value
-		refreshers[key]()
-		saveToken += 1
-		local token = saveToken
-		task.delay(3, function()
-			if token == saveToken and loadedFromProfile then
-				Remotes.SaveSettings:FireServer(settings)
-			end
-		end)
-	end)
-end
 
 local function setOpen(open)
 	panel.Visible = open

@@ -106,48 +106,30 @@ local list = UIKit.create("Frame", {
 	}),
 })
 
-local function actionText()
+-- Le même bouton change de rôle selon le moment
+local function dribbleText()
 	local state = matchState:GetAttribute("State")
 	if state == "Goal" or state == "FullTime" then
 		return "Fêter"
-	elseif state == "Training" or state == "FreePlay" then
+	elseif not MatchCamera.hasBall() and (state == "Training" or state == "FreePlay") then
 		return "Ballon à moi"
-	elseif state == "Waiting" then
-		return "Animation"
 	end
-	return "Plonger"
+	return "Dribble"
+end
+local function tackleText()
+	return player:GetAttribute("Role") == "Goalkeeper" and "Plonger" or "Tacle"
 end
 
--- { texte (ou fonction), touche clavier (KeyCode ou texte), manette, "own" = seulement avec le ballon / "free" = sans }
+-- { texte (ou fonction), touche clavier (KeyCode ou texte), manette }
 local ACTIONS = {
-	{ "Tirer (maintenir)", "Clic", "R2", main = true },
-	{ "Lever le ballon", "Souris ↑", "Stick D ↑" },
-	{ "Ras de terre", "Souris ↓", "Stick D ↓" },
-	{ "Effet, en chargeant", "Souris ← →", "Stick D ← →" },
+	{ "Tir (maintenir)", "Espace", "R2" },
 	{ "Passe", Enum.KeyCode.E, "X" },
-	{ "Dribble (+ direction)", Enum.KeyCode.Q, "Y", needs = "own" },
-	{ "Tacle", Enum.KeyCode.F, "B", needs = "free" },
+	{ dribbleText, Enum.KeyCode.Q, "Y" },
+	{ tackleText, Enum.KeyCode.F, "B" },
 	{ "Sprint", "Maj", "L3" },
-	{ "Geste spécial", Enum.KeyCode.R, "R1" },
-	{ actionText, Enum.KeyCode.X, "L1" },
-	{
-		function()
-			return MatchCamera.isFirstPerson() and "Vue 1re personne" or "Vue 3e personne"
-		end,
-		Enum.KeyCode.V,
-		"Croix ↑",
-	},
-	{
-		function()
-			return player:GetAttribute("Setting_BallCamera") == true and "Caméra sur le ballon" or "Caméra libre"
-		end,
-		Enum.KeyCode.C,
-		"Croix ↓",
-	},
-	{ "Libérer la souris", "Alt", "" },
 }
 for order, action in ACTIONS do
-	action.frame, action.label, action.key = chip(list, order, action.main and 36 or 30, action.main)
+	action.frame, action.label, action.key = chip(list, order, order == 1 and 36 or 30, order == 1)
 end
 
 local function refreshList()
@@ -158,15 +140,11 @@ local function refreshList()
 	if not list.Visible then
 		return
 	end
-	local gamepad, own = onGamepad(), MatchCamera.hasBall()
+	local gamepad = onGamepad()
 	for _, action in ACTIONS do
 		local text, key = action[1], gamepad and action[3] or action[2]
 		action.label.Text = typeof(text) == "function" and text() or text
 		action.key.Text = typeof(key) == "string" and key or UIKit.keyName(key)
-		action.frame.Visible = key ~= ""
-		local off = action.needs == "own" and not own or action.needs == "free" and own
-		action.label.TextTransparency = off and 0.55 or 0
-		action.key.BackgroundTransparency = off and 0.55 or 0
 	end
 end
 
@@ -254,8 +232,8 @@ local function refreshShot()
 	local touch = touchOnly()
 	shot.AnchorPoint = touch and Vector2.new(0.5, 0) or Vector2.new(0, 1)
 	shot.Position = touch and UDim2.new(0.5, 0, 0, 118) or UDim2.new(0, 16, 1, -16)
-	local level = SkillDefinitions.shotLevel(MatchCamera.aim().Y)
-	local spin = player:GetAttribute("ShotSpin") or 0
+	local aim, spin = MatchCamera.preview(charge)
+	local level = SkillDefinitions.shotLevel(aim.Y)
 	shotTitle.Text = SkillDefinitions.shotName(level, spin)
 	powerFill.Size = UDim2.fromScale(charge, 1)
 	spinKnob.Position = UDim2.fromScale(0.5 + spin * 0.5, 0.5)
@@ -290,7 +268,6 @@ local function refreshTag()
 		and ball
 		and player.Team
 		and player:GetAttribute("MenuOpen") ~= true
-		and not MatchCamera.isFirstPerson()
 		and (player:GetAttribute("ShotCharge") or 0) <= 0
 		and character:GetAttribute("Ragdolled") ~= true
 		and player:GetAttribute("Setting_ShowHelp") ~= false
@@ -302,13 +279,13 @@ local function refreshTag()
 		local myTeam = Actors.teamKey(player)
 		local gap = (ball.Position - body.Position).Magnitude
 		if owner == player then
-			text, key, pad = "Tirer", "Clic", "R2"
+			text, key, pad = "Tirer", "Espace", "R2"
 		elseif owner and ownerTeam == myTeam and typeof(owner) == "table" then
 			text, key, pad = "Demander", UIKit.keyName(Enum.KeyCode.E), "X"
 		elseif owner and ownerTeam ~= myTeam and gap < 9 then
 			text, key, pad = "Tacle !", UIKit.keyName(Enum.KeyCode.F), "B"
 		elseif not owner and gap < 16 and ball.Position.Y - Config.Field.Center.Y > 3.5 then
-			text, key, pad = "Reprise", "Clic", "R2"
+			text, key, pad = "Reprise", "Espace", "R2"
 		end
 	end
 	tag.Enabled = text ~= nil
@@ -360,7 +337,6 @@ local function useEnergy()
 	else
 		local pack = smallestPack()
 		if pack then
-			MatchCamera.purchaseStarted()
 			MarketplaceService:PromptProductPurchase(player, pack.productId)
 		end
 	end

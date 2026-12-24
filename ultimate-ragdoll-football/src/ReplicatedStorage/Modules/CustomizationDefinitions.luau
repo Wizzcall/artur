@@ -420,8 +420,6 @@ CustomizationDefinitions.DefaultSettings = {
 	SprintToggle = false,
 	ShowHelp = true,
 	ShowNameplates = true,
-	FirstPerson = false, -- vue du match : 1re ou 3e personne
-	BallCamera = false, -- la caméra suit le ballon, ou reste libre
 	EffectsQuality = 2, -- 1 bas (mobile modeste) · 2 moyen · 3 élevé : public, particules
 }
 
@@ -432,8 +430,6 @@ CustomizationDefinitions.SettingRules = {
 	SprintToggle = { kind = "boolean" },
 	ShowHelp = { kind = "boolean" },
 	ShowNameplates = { kind = "boolean" },
-	FirstPerson = { kind = "boolean" },
-	BallCamera = { kind = "boolean" },
 	EffectsQuality = { kind = "number", min = 1, max = 3 },
 }
 

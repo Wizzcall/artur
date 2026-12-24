@@ -314,8 +314,9 @@ local function refreshSpecial()
 	local progress = math.clamp(1 - remaining / SkillDefinitions.SpecialCooldown, 0, 1)
 	specialFill.Size = UDim2.fromScale(progress, 1)
 	specialFill.BackgroundColor3 = Color3.fromRGB(special.color[1], special.color[2], special.color[3])
-	local readyText = UserInputService.KeyboardEnabled and special.name .. "  [" .. UIKit.keyName(Enum.KeyCode.R) .. "]"
-		or special.name
+	local readyText = UserInputService.KeyboardEnabled
+			and special.name .. "  [maintenir " .. UIKit.keyName(Enum.KeyCode.Q) .. "]"
+		or special.name .. "  [maintenir DRIBBLE]"
 	specialLabel.Text = remaining <= 0 and readyText or string.format("%s  %d s", special.name, math.ceil(remaining))
 end
 task.spawn(function()

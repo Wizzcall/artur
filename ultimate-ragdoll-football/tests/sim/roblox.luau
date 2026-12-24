@@ -983,6 +983,14 @@ define("BindableEvent", {
 ---------------------------------------------------------------- Personnages
 
 define("Player", {
+	Move = function(self, direction)
+		assert(simTypeof(direction) == "Vector3", "Move attend un Vector3")
+		local character = self.Character
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		if humanoid then
+			raw(humanoid).MoveDirection = direction.Magnitude > 1 and direction.Unit or direction
+		end
+	end,
 	LoadCharacter = function(self)
 		local old = raw(self).Character
 		if old then
@@ -1308,6 +1316,7 @@ define("ContextActionService", {
 	end,
 })
 Sim.actions = {}
+Sim.keys = {} -- touches tenues par le test : Sim.keys.Left = true
 define("UserInputService", {
 	GetStringForKeyCode = function(_, key)
 		return key.Name
@@ -1327,8 +1336,8 @@ define("UserInputService", {
 	IsMouseButtonPressed = function()
 		return false
 	end,
-	IsKeyDown = function()
-		return false
+	IsKeyDown = function(_, key)
+		return Sim.keys[key.Name] == true
 	end,
 	GetGamepadConnected = function()
 		return false

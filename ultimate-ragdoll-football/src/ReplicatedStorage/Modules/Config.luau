@@ -125,22 +125,34 @@ Config.Movement = {
 	MinStaminaToSprint = 15,
 }
 
--- Caméra du match (StarterPlayerScripts/MatchCamera) : 100 % client, aucun effet sur les règles
+-- Caméra du match (MatchCamera) et direction : 100 % client, aucun effet sur les règles
 Config.Camera = {
-	Distance = 14,
-	MinDistance = 9,
-	MaxDistance = 24,
-	Height = 4, -- au-dessus du bassin
-	PitchDrop = 6, -- la caméra descend quand on regarde vers le haut
-	Shoulder = 2.1,
-	TiltThird = -0.1,
-	TiltFirst = -0.17,
-	MinPitch = -0.75,
-	MaxPitch = 0.5,
+	Distance = 17,
+	MinDistance = 12,
+	MaxDistance = 26,
+	Height = 6.5, -- au-dessus du bassin
+	Tilt = -0.23, -- la caméra regarde un peu vers le bas (radians)
+	TurnSpeed = 2.7, -- virage maximum quand on tient une direction de côté (radians/s)
+	SideAngle = 52, -- degrés : une touche de côté fait partir le joueur dans cette diagonale, tout de suite
+	UTurnAngle = 125, -- degrés : au-delà (touche arrière) c'est un demi-tour
+	UTurnDelay = 0.16, -- un petit appui en arrière fait seulement reculer
+	BallDelay = 0.5, -- à l'arrêt sans le ballon, la caméra se tourne vers lui après ce temps
+	ManualTime = 1.2, -- après un geste de souris ou de doigt, la caméra se remet en place toute seule
 	MouseSpeed = 0.0032,
 	TouchSpeed = 0.006,
 	StickSpeed = 2.8,
-	HandTime = 0.7, -- caméra ballon : un mouvement du joueur reprend la main pendant ce temps
+	MinPitch = -0.6,
+	MaxPitch = 0.35,
+}
+
+-- Aide au tir (ShotAim) : le tir part vers le but, les flèches choisissent le côté
+Config.ShotAssist = {
+	MaxDistance = 130, -- plus loin, le tir part simplement devant le joueur
+	BackAngle = 110, -- degrés : but dans le dos = pas d'aide
+	SideSpeed = 2.4, -- vitesse de déplacement de la visée d'un poteau à l'autre
+	Reach = 0.4, -- fraction de la largeur du but visée au maximum, de chaque côté du centre
+	Height = 0.42, -- hauteur visée (fraction de la hauteur du but)
+	Spin = 0.55, -- effet ajouté en visant un poteau
 }
 
 Config.Match = {
