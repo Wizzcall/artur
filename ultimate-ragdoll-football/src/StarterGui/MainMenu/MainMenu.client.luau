@@ -12,12 +12,10 @@ local ContextActionService = game:GetService("ContextActionService")
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Modules = ReplicatedStorage:WaitForChild("Modules")
-local Config = require(Modules:WaitForChild("Config"))
 local LockerRoom = require(Modules:WaitForChild("LockerRoom"))
 local SeasonDefinitions = require(Modules:WaitForChild("SeasonDefinitions"))
 local TeamIdentity = require(Modules:WaitForChild("TeamIdentity"))
@@ -263,16 +261,6 @@ local function leaveLocker()
 	end
 end
 
-local music = nil
-if Config.Sounds.MenuMusic ~= "" then
-	music = Instance.new("Sound")
-	music.SoundId = Config.Sounds.MenuMusic
-	music.Looped = true
-	music.Volume = 0.5
-	music.SoundGroup = SoundService:WaitForChild("URF_Music", 5)
-	music.Parent = SoundService
-end
-
 ---------------------------------------------------------------- Logique
 
 local function inGame()
@@ -298,17 +286,11 @@ local function setMenuOpen(open)
 		if not inGame() then
 			LockerRoom.start()
 		end
-		if music and not music.IsPlaying then
-			music:Play()
-		end
 		if UserInputService.GamepadEnabled then
 			GuiService.SelectedObject = inGame() and resumeButton or playButton
 		end
 	else
 		leaveLocker()
-		if music then
-			music:Stop()
-		end
 		GuiService.SelectedObject = nil
 	end
 	refreshButtons()

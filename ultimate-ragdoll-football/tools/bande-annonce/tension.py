@@ -209,7 +209,7 @@ PLUIE=reel2('380153',2,24,200);TONN=[reel2('17057',0,6),reel2('427417',0,9)]
 def debut(x,s=.25):
     i=int(np.argmax(np.abs(x)>s));return x[max(0,i-int(.03*SR)):]
 TONN=[debut(x) for x in TONN]
-SIF=np.frombuffer(subprocess.run(['ffmpeg','-v','error','-i','/home/user/artur/ultimate-ragdoll-football/audio/WhistleShort.ogg','-f','f32le','-ac','1','-ar',str(SR),'-'],capture_output=True).stdout,'<f4').astype(float);SIF=st2(SIF/np.abs(SIF).max(),300)
+SIF=np.frombuffer(subprocess.run(['ffmpeg','-v','error','-i','/home/user/artur/ultimate-ragdoll-football/tools/sons/sources/WhistleShort.ogg','-f','f32le','-ac','1','-ar',str(SR),'-'],capture_output=True).stdout,'<f4').astype(float);SIF=st2(SIF/np.abs(SIF).max(),300)
 def pluie(at,d,g):x=boucle(PLUIE,int(d*SR),0);y=boucle(PLUIE,int(d*SR),5*SR);put(amb,fo(np.stack([x,y],1)/max(1e-6,np.sqrt((x**2).mean()))*.1,.3,.4),at,g)
 def tonnerre(at,k,g,L=4):x=TONN[k][:int(L*SR)];put(amb,fo(st2(x,900),.002,1.5),at,g)
 def coeurfx(at,g=.42):

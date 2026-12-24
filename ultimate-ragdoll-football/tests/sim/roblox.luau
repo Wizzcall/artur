@@ -1766,6 +1766,11 @@ local function makeEnvironment(side, player)
 			cache[module] = { loading = true }
 			local result = run(module)
 			assert(result ~= nil, raw(module).Name .. " ne renvoie rien")
+			-- Un test peut remplir un module avant que les scripts ne le lisent
+			local prepare = Sim.prepare and Sim.prepare[raw(module).Name]
+			if prepare then
+				prepare(result)
+			end
 			cache[module] = { value = result }
 		end
 		assert(not cache[module].loading, "require en boucle : " .. raw(module).Name)

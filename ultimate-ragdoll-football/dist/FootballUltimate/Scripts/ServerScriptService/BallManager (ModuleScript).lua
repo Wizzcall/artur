@@ -16,6 +16,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Modules.Config)
 local SkillDefinitions = require(ReplicatedStorage.Modules.SkillDefinitions)
+local SoundKit = require(ReplicatedStorage.Modules.SoundKit)
 
 local BallManager = {}
 
@@ -71,22 +72,6 @@ local function setServerOwnership()
 			ball:SetNetworkOwner(nil)
 		end)
 	end
-end
-
-local function playSound(soundId, parent)
-	if soundId == nil or soundId == "" then
-		return
-	end
-	local sound = Instance.new("Sound")
-	sound.SoundId = soundId
-	sound.SoundGroup = game:GetService("SoundService"):FindFirstChild("URF_SFX")
-	sound.Volume = 0.8
-	sound.RollOffMaxDistance = 250
-	sound.Parent = parent
-	sound:Play()
-	sound.Ended:Once(function()
-		sound:Destroy()
-	end)
 end
 
 local touchedCallbacks = {} -- callback(player, kind) quand un NOUVEAU joueur touche le ballon (hors-jeu)
@@ -335,7 +320,7 @@ local function kick(player, kind, power, aim, spin)
 	if trailProvider then
 		ball:SetAttribute("TrailColors", trailProvider(player))
 	end
-	playSound(Config.Sounds.Kick, ball)
+	SoundKit.play(touchKind == "Pass" and "Pass" or power > 0.75 and "KickHard" or "Kick", ball, 0.6 + power * 0.4)
 	-- Effets et animation de frappe chez tous les joueurs (MatchFX, BodyMotion)
 	kickCount += 1
 	ball:SetAttribute("Kick", string.format("%d;%d;%s;%.2f", kickCount, player.UserId, touchKind, power))

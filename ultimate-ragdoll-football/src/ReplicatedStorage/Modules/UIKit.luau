@@ -12,6 +12,8 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local SoundKit = require(script.Parent.SoundKit)
+
 local UIKit = {}
 
 UIKit.Colors = {
@@ -73,6 +75,9 @@ function UIKit.button(props)
 		PaddingRight = UDim.new(0, 8),
 		Parent = b,
 	})
+	b.Activated:Connect(function()
+		SoundKit.play("Click")
+	end)
 	return b
 end
 
@@ -196,6 +201,7 @@ function UIKit.open(name)
 	end
 	openName = name
 	if panels[name] then
+		SoundKit.play("Open")
 		panels[name](true)
 	end
 end

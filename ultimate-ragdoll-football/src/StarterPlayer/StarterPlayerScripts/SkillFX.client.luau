@@ -8,7 +8,9 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
-local SkillDefinitions = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChild("SkillDefinitions"))
+local Modules = ReplicatedStorage:WaitForChild("Modules")
+local SkillDefinitions = require(Modules:WaitForChild("SkillDefinitions"))
+local SoundKit = require(Modules:WaitForChild("SoundKit"))
 
 local AURA = "URF_SpecialAura"
 local running = {} -- [Motor6D] = { base, started, duration, pose }
@@ -78,6 +80,7 @@ local function refreshAura(player)
 	if not special then
 		return
 	end
+	SoundKit.play("Special", root)
 	local color = Color3.fromRGB(special.color[1], special.color[2], special.color[3])
 	local attachment = Instance.new("Attachment")
 	attachment.Name = AURA

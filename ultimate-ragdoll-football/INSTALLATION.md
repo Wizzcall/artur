@@ -27,7 +27,7 @@ Ce dossier contient :
 5. L'espace 3D est vide : **c'est normal**. Le stade est construit automatiquement quand le jeu démarre.
 6. Vérifier que la fenêtre **Output** est visible : onglet **Affichage (View) → Output**.
 7. Cliquer sur **▶ Play** (`F5`).
-   - Dans *Output* doit apparaître : `[URF] Serveur prêt — Football Ultimate V14 — mode : Match 5 contre 5`
+   - Dans *Output* doit apparaître : `[URF] Serveur prêt — Football Ultimate V15 — mode : Match 5 contre 5`
    - Le **menu principal** s'affiche (ton joueur en tenue dans le vestiaire 3D).
    - Cliquer **JOUER → ENTRER SUR LE TERRAIN** : tu apparais sur le terrain avec ta tenue.
    - **Tous les tests ci-dessous commencent par cette étape.**
@@ -333,25 +333,13 @@ Dans Studio, le menu **JOUER** affiche deux boutons verts de test : **STADE SUIV
 | 11 | PARAMÈTRES → Qualité des effets BAS | Moins de public et de pluie (plus fluide sur mobile) |
 | 12 | En Match 5 contre 5, laisser finir un match | Même stade (Grand Stade Ultimate), nouvelle météo pour le match suivant |
 
-### Sons (16 fichiers originaux, dossier `Sons/`)
+### Sons et musiques (10 fichiers, dossier `Sons/`)
 Roblox n'accepte que des sons importés sur **ton** compte : c'est la seule étape que je ne peux pas faire à ta place.
-Sans elle, le jeu marche mais reste muet.
-1. Studio → **Affichage → Gestionnaire d'éléments (Asset Manager)** → **Importer (Bulk Import)** → choisir les 16 fichiers `.ogg`.
-   (Ou sur create.roblox.com : **Créations → Éléments de développement → Audio → Importer**.)
-2. Attendre la fin de la modération Roblox, puis clic droit sur chaque son → **Copier l'identifiant**.
-3. Ouvrir `ReplicatedStorage → Modules → Config`, partie `Config.Sounds` : chaque ligne porte **le même nom que le fichier**.
-   Exemple : `WhistleEnd = "rbxassetid://123456789"`.
+1. Studio → **Affichage → Gestionnaire d'éléments** → **Importer** → choisir les 10 fichiers `.ogg` du dossier `Sons`.
+2. Clic droit sur chaque son → **Copier l'identifiant**.
+3. Le coller dans `ReplicatedStorage → Modules → SoundIds`, sur la ligne qui porte le même nom.
 
-| Fichier | Quand on l'entend |
-|---|---|
-| WhistleShort · WhistleFoul · WhistleGoal · WhistleEnd | coup d'envoi · faute · but · fin du match (trois coups) |
-| Kick · Bounce · Energy | frappe · rebond · énergie |
-| Goal · CrowdCheer | corne de stade · explosion du public sur un but |
-| CrowdAmbience · CrowdChant · CrowdOoh · CrowdBoo | rumeur en boucle · chant · occasion manquée · huées sur une faute |
-| Rain · Thunder | météo |
-| MenuMusic | musique du menu, en boucle (51 s, composition originale) |
-
-`Whistle` (sifflet de secours) peut rester vide.
+Le détail pas à pas est dans `Sons/LISEZMOI.md`. Une ligne vide reste muette, sans erreur.
 
 ### Test de la version 13 (chauves, pièces, entraînements, stades)
 | # | Action | Résultat attendu |
@@ -483,7 +471,7 @@ interdite en classé, et 3 sont offertes à chaque nouveau joueur. Réglages : `
 | Des têtes plus puissantes | `Kick.Header.SpeedFactor` ↑ |
 | Des joueurs ordinateur plus forts ou plus faibles | `setSkill` dans `MatchManager` (0 à 1) ; en club : `LEVELS` dans `ClubDefinitions` |
 | D'autres missions ou récompenses de pass | `SeasonDefinitions` |
-| Des sons | `Sounds` : voir « Sons » plus haut |
+| Des sons | module `SoundIds` : voir « Sons et musiques » plus haut |
 | Une caméra plus loin, plus haute, plus rapide | `Camera.Distance`, `Camera.Height`, `Camera.MouseSpeed` |
 | Un ballon plus ou moins facile à prendre | `Dribble.Radius`, `Dribble.CaptureSpeed` |
 | Des corps plus fins ou plus larges | `Body.BodyWidthScale`, `Body.BodyDepthScale` |

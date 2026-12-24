@@ -14,7 +14,7 @@ Rien ici ne promet de vues ou de joueurs : ce sont des choix éprouvés pour max
 | ☐ | Nombre de joueurs par serveur | Paramètres du jeu → Places | **Max Players = 10** |
 | ☐ | Accès API (sauvegarde + matchmaking) | Paramètres du jeu → Sécurité | *Enable Studio Access to API Services* activé |
 | ☐ | Éclairage | `Lighting → Technology` | **Future** (déjà réglé dans le fichier) |
-| ☐ | Sons libres de droits | `Config.Sounds` | 15 sons originaux du dossier `Sons/`, à importer (INSTALLATION.md) |
+| ☐ | Sons libres de droits | `SoundIds` | 10 fichiers du dossier `Sons/`, à importer (`Sons/LISEZMOI.md`) |
 | ☐ | Énergie, pièces et lots en Robux (optionnel) | Monétisation → Developer Products | identifiants collés dans `Config.Shop` (tableau des prix dans INSTALLATION.md) |
 | ☐ | Appareils | Studio → Test → Device | téléphone, tablette, console : boutons lisibles, rien ne déborde |
 | ☐ | Performances mobile | appareil réel, Qualité des effets BAS puis MOYEN | ≥ 30 images/s sur un téléphone milieu de gamme |

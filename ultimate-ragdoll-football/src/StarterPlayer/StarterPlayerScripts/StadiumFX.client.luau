@@ -17,13 +17,13 @@ local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Modules = ReplicatedStorage:WaitForChild("Modules")
 local Config = require(Modules:WaitForChild("Config"))
 local Remotes = require(Modules:WaitForChild("Remotes"))
+local SoundKit = require(Modules:WaitForChild("SoundKit"))
 local StadiumDefinitions = require(Modules:WaitForChild("StadiumDefinitions"))
 
 local player = Players.LocalPlayer
@@ -43,28 +43,11 @@ local function quality()
 	return (UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled) and 1 or 2
 end
 
-local function sfxGroup()
-	return SoundService:FindFirstChild("URF_SFX")
-end
-
-local function makeSound(id, looped, volume)
-	if id == nil or id == "" then
-		return nil
-	end
-	local sound = Instance.new("Sound")
-	sound.SoundId = id
-	sound.Looped = looped
-	sound.Volume = volume
-	sound.SoundGroup = sfxGroup()
-	sound.Parent = SoundService
-	return sound
-end
-
-local crowdLoop = makeSound(Config.Sounds.CrowdAmbience, true, 0.3)
-local cheerSound = makeSound(Config.Sounds.CrowdCheer, false, 0.9)
-local oohSound = makeSound(Config.Sounds.CrowdOoh, false, 0.7)
-local rainLoop = makeSound(Config.Sounds.Rain, true, 0.5)
-local thunderSound = makeSound(Config.Sounds.Thunder, false, 0.9)
+local crowdLoop = SoundKit.create("CrowdAmbience")
+local cheerSound = SoundKit.create("CrowdCheer")
+local oohSound = SoundKit.create("CrowdOoh")
+local rainLoop = SoundKit.create("Rain")
+local thunderSound = SoundKit.create("Thunder")
 if crowdLoop then
 	crowdLoop:Play()
 end

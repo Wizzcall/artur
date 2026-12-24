@@ -1,4 +1,4 @@
-# FOOTBALL ULTIMATE — V14
+# FOOTBALL ULTIMATE — V15
 
 Jeu de football multijoueur Roblox (Luau).
 - **Étape 1** : terrain, deux équipes, ballon physique, sprint/endurance, tir chargé, passe assistée,
@@ -7,7 +7,8 @@ Jeu de football multijoueur Roblox (Luau).
   ballon qui renverse, têtes, reprises de volée, célébrations physiques.
 - **Étape 3** : 10 attributs à répartir (budget commun), fiche joueur complète, note de match /10,
   XP et 100 niveaux, homme du match, historique, sauvegarde DataStore avec verrou de session.
-- **V14** (version de test, en cours) : corps arrondi original pour tous, visages vivants, mouvements calculés ; caméra
+- **V15** (version de test, en cours) : sons réels et 23 musiques, trois par stade, qui montent avec le match ; 10 fichiers à importer.
+- **V14** : corps arrondi original pour tous, visages vivants, mouvements calculés ; caméra
   verrouillée derrière le joueur, 5 touches, tir aidé vers le but. À venir : sons, musiques, météo au choix, stats, scènes.
 - **V13** (version de test) : tout le monde démarre chauve en tenue de base, la monnaie s'appelle « pièces », deux entraînements
   (face au but avec 0 à 4 défenseurs ; parcours à construire avec 9 obstacles), un grand stade original par mode.
@@ -422,7 +423,7 @@ Rappel des points de l'étape 1 :
 - Ballon trop glissant → `Ball.GroundDrag` ↑ ; trop lourd en l'air → `Ball.GravityScale` ↓.
 - Tirs trop forts → `Kick.Shot.MaxSpeed` ↓ ; trop hauts → `Kick.Shot.MaxLift` ↓.
 - Dribble trop collant → `Dribble.Blend` ↓ ou `Dribble.Radius` ↓.
-- Sons : `audio/` (fabriqués par `tools/make_sounds.py`), à importer puis à renseigner dans `Config.Sounds`.
+- Sons et musiques : `audio/` (10 fichiers, fabriqués par `tools/sons/fabriquer.py`), à importer puis à renseigner dans `SoundIds`.
 
 ## 9. État actuel — honnêteté
 - Code vérifié ici : **syntaxe Luau validée** (StyLua), **variables non définies / non utilisées** contrôlées (selene),

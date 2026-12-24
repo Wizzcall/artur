@@ -10,13 +10,13 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local SoundService = game:GetService("SoundService")
 
 local Modules = ReplicatedStorage:WaitForChild("Modules")
 local Actors = require(Modules:WaitForChild("Actors"))
 local Config = require(Modules:WaitForChild("Config"))
 local MatchCamera = require(Modules:WaitForChild("MatchCamera"))
 local SkillDefinitions = require(Modules:WaitForChild("SkillDefinitions"))
+local SoundKit = require(Modules:WaitForChild("SoundKit"))
 
 local player = Players.LocalPlayer
 local football = workspace:WaitForChild("Football")
@@ -161,14 +161,7 @@ grass.Acceleration = Vector3.new(0, -40, 0)
 grass.EmissionDirection = Enum.NormalId.Right -- le haut d'un cylindre couché
 grass.Parent = marker
 
-local bounceSound = nil
-if Config.Sounds.Bounce ~= "" then
-	bounceSound = Instance.new("Sound")
-	bounceSound.SoundId = Config.Sounds.Bounce
-	bounceSound.SoundGroup = SoundService:WaitForChild("URF_SFX", 5)
-	bounceSound.RollOffMaxDistance = 220
-	bounceSound.Parent = sphere
-end
+local bounceSound = SoundKit.create("Bounce", sphere)
 
 ---------------------------------------------------------------- Aperçu de trajectoire
 

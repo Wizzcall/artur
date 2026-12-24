@@ -24,6 +24,7 @@ local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Modules.Config)
 local FoulDefinitions = require(ReplicatedStorage.Modules.FoulDefinitions)
+local SoundKit = require(ReplicatedStorage.Modules.SoundKit)
 
 local MatchManager = {}
 
@@ -64,25 +65,9 @@ local function notify(eventName, payload)
 	deps.Remotes.MatchNotify:FireAllClients(eventName, payload or {})
 end
 
-local function playSound(soundId)
-	if soundId == nil or soundId == "" then
-		return
-	end
-	local sound = Instance.new("Sound")
-	sound.SoundId = soundId
-	sound.SoundGroup = game:GetService("SoundService"):FindFirstChild("URF_SFX")
-	sound.Volume = 0.7
-	sound.Parent = workspace
-	sound:Play()
-	sound.Ended:Once(function()
-		sound:Destroy()
-	end)
-end
-
 -- Sifflets de l'arbitre : Short (coup d'envoi), Foul, Goal, End (trois coups)
 local function whistle(kind)
-	local specific = Config.Sounds["Whistle" .. kind]
-	playSound(specific ~= nil and specific ~= "" and specific or Config.Sounds.Whistle)
+	SoundKit.play("Whistle" .. kind)
 	setAttr("Whistle", (stateFolder:GetAttribute("Whistle") or 0) + 1) -- geste de l'arbitre
 end
 
@@ -417,7 +402,7 @@ local function handleGoal(zone, pause)
 
 	zone.Confetti:Emit(160)
 	whistle("Goal")
-	playSound(Config.Sounds.Goal)
+	SoundKit.play("Goal")
 	notify("Goal", {
 		team = scoringTeam,
 		scorer = scorer and scorer.DisplayName or nil,

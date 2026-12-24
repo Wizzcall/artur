@@ -77,3 +77,22 @@ football ultimate, roblox football, roblox foot, jeu de foot roblox, roblox socc
 
 ### Commentaire à épingler
 5 contre 5, Carrière, Club ou Entraînement : tu lances quoi en premier ? 👇
+
+## CHAÎNE
+
+### Nom
+Wizzcall
+
+### Description de la chaîne
+Moi, c'est Wizzcall, et je crée mon propre jeu de foot sur Roblox : FOOTBALL ULTIMATE ⚽
+
+Ici, tu suis sa création, des premiers essais jusqu'à la sortie : les nouveautés, les stades, les coulisses et les matchs.
+
+🏟️ 7 stades, 32 nations, une carrière pro et des clubs à monter entre amis.
+💬 Tes idées comptent : propose-les en commentaire.
+🔔 Abonne-toi pour être là le jour de la sortie.
+
+Jeu indépendant, non affilié à Roblox Corporation.
+
+### Mots-clés de la chaîne
+wizzcall, football ultimate, roblox, roblox foot, jeu de foot roblox, création de jeu roblox, roblox studio, gaming

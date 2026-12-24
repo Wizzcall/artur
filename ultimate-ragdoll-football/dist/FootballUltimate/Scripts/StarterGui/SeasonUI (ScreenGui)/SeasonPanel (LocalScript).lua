@@ -13,6 +13,7 @@ local Config = require(Modules:WaitForChild("Config"))
 local ProgressionDefinitions = require(Modules:WaitForChild("ProgressionDefinitions"))
 local Remotes = require(Modules:WaitForChild("Remotes"))
 local SeasonDefinitions = require(Modules:WaitForChild("SeasonDefinitions"))
+local SoundKit = require(Modules:WaitForChild("SoundKit"))
 local UIKit = require(Modules:WaitForChild("UIKit"))
 
 local player = Players.LocalPlayer
@@ -292,6 +293,7 @@ end
 UIKit.onProfile(refresh)
 Remotes.MatchNotify.OnClientEvent:Connect(function(eventName, payload)
 	if eventName == "RewardClaimed" and typeof(payload) == "table" then
+		SoundKit.play("Coins")
 		message.Text = tostring(payload.text)
 	end
 end)

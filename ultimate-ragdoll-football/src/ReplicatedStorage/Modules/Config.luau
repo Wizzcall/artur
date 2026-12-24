@@ -457,26 +457,6 @@ Config.Tutorial = {
 	RewardCredits = 150, -- donné une seule fois, si le tutoriel est terminé (pas s'il est passé)
 }
 
--- Identifiants audio (rbxassetid://...) à renseigner avec des sons libres de droits
--- de la Creator Store. Laisser vide = pas de son (aucune erreur).
-Config.Sounds = {
-	Kick = "",
-	Bounce = "", -- rebond du ballon (joué chez chaque joueur, volume selon la force)
-	Goal = "",
-	Whistle = "", -- sifflet par défaut, remplacé par les quatre suivants s'ils sont renseignés
-	WhistleShort = "", -- coup d'envoi, reprise
-	WhistleFoul = "", -- faute
-	WhistleGoal = "", -- but
-	WhistleEnd = "", -- fin du match, trois coups
-	Energy = "", -- boisson énergétique
-	CrowdChant = "", -- chant de supporters, joué de temps en temps
-	CrowdBoo = "", -- sifflets du public sur une faute
-	MenuMusic = "", -- musique du menu principal (libre de droits), en boucle
-	CrowdAmbience = "", -- rumeur de la foule (boucle), volume selon l'intensité du match
-	CrowdCheer = "", -- clameur sur un but
-	CrowdOoh = "", -- « oooh » sur une occasion manquée (tir proche du but)
-	Rain = "", -- pluie (boucle)
-	Thunder = "", -- tonnerre (orage)
-}
+-- Les sons ne se règlent pas ici : voir le module SoundIds.
 
 return Config

@@ -12,7 +12,6 @@ local CollectionService = game:GetService("CollectionService")
 local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 
 local Modules = ReplicatedStorage:WaitForChild("Modules")
@@ -20,6 +19,7 @@ local Actors = require(Modules:WaitForChild("Actors"))
 local Config = require(Modules:WaitForChild("Config"))
 local MatchCamera = require(Modules:WaitForChild("MatchCamera"))
 local Remotes = require(Modules:WaitForChild("Remotes"))
+local SoundKit = require(Modules:WaitForChild("SoundKit"))
 
 local player = Players.LocalPlayer
 local matchState = ReplicatedStorage:WaitForChild("MatchState")
@@ -61,19 +61,6 @@ local function burst(position, count, props, life)
 	emitter(part, props):Emit(amount(count))
 	Debris:AddItem(part, life or 2)
 	return part
-end
-
-local function playSound(id, volume)
-	if id == nil or id == "" then
-		return
-	end
-	local sound = Instance.new("Sound")
-	sound.SoundId = id
-	sound.Volume = volume
-	sound.SoundGroup = SoundService:FindFirstChild("URF_SFX")
-	sound.Parent = SoundService
-	sound:Play()
-	Debris:AddItem(sound, 30)
 end
 
 ---------------------------------------------------------------- Frappe
@@ -140,6 +127,7 @@ local function firework(position, color)
 	TweenService:Create(rocket, TweenInfo.new(0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = top })
 		:Play()
 	Debris:AddItem(rocket, 1.6)
+	SoundKit.play("Firework", nil, 0.5 + math.random() * 0.5)
 	task.delay(0.8, function()
 		for _, info in { { color, 70 }, { WHITE, 30 } } do
 			local part = burst(top, info[2], {
@@ -221,12 +209,19 @@ Remotes.MatchNotify.OnClientEvent:Connect(function(eventName, payload)
 	if eventName == "Goal" then
 		local team = Config.Teams[payload.team]
 		fireworks(team and team.Color or WHITE, 12)
+		SoundKit.play("Net")
 		MatchCamera.shake(0.6)
+	elseif eventName == "Action" and payload.kind == "Save" then
+		SoundKit.play("Save")
+	elseif eventName == "PenaltySetup" then
+		SoundKit.play("Tension")
 	elseif eventName == "FullTime" and payload.winner then
+		SoundKit.play("CrowdCheer")
+		SoundKit.play("Confetti")
 		local team = Config.Teams[payload.winner]
 		fireworks(team and team.Color or WHITE, 18)
 	elseif eventName == "Foul" then
-		playSound(Config.Sounds.CrowdBoo, 0.6)
+		SoundKit.play("CrowdBoo")
 		if payload.card == "Yellow" then
 			task.delay(1, showCard, Color3.fromRGB(255, 214, 0))
 		elseif payload.card == "Red" then
@@ -340,7 +335,7 @@ local function onPlayer(owner)
 		Debris:AddItem(aura, 2.6)
 		Debris:AddItem(light, 1.8)
 		if owner == player then
-			playSound(Config.Sounds.Energy, 0.8)
+			SoundKit.play("Energy")
 		end
 	end)
 end
@@ -421,7 +416,7 @@ task.spawn(function()
 	while true do
 		task.wait(math.random(28, 50))
 		if matchState:GetAttribute("State") == "Playing" then
-			playSound(Config.Sounds.CrowdChant, 0.45)
+			SoundKit.play("CrowdChant")
 		end
 	end
 end)

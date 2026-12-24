@@ -12,6 +12,7 @@ local TweenService = game:GetService("TweenService")
 
 local Modules = ReplicatedStorage:WaitForChild("Modules")
 local Remotes = require(Modules:WaitForChild("Remotes"))
+local SoundKit = require(Modules:WaitForChild("SoundKit"))
 
 local localPlayer = Players.LocalPlayer
 local matchState = ReplicatedStorage:WaitForChild("MatchState")
@@ -232,6 +233,9 @@ local function onPlayer(player)
 	end)
 	player:GetAttributeChangedSignal("Tackles"):Connect(function()
 		local root = rootOf(player)
+		if root then
+			SoundKit.play("Tackle", root)
+		end
 		if root and wearing(player, "DYN") then
 			local colors = { rgb(240, 252, 255), rgb(130, 205, 240), rgb(90, 170, 230) }
 			for i = 0, 3 do
