@@ -1,0 +1,18 @@
+<!doctype html><meta charset=utf-8><style>
+@font-face{font-family:BC;src:url(package/files/barlow-condensed-latin-900-italic.woff2);font-weight:900}
+*{box-sizing:border-box;margin:0}body{width:100vw;height:100vh;overflow:hidden;position:relative;background:#0b2a9c;font-family:BC;font-weight:900}
+.r{position:absolute;left:var(--x);top:var(--y);width:3200px;height:3200px;margin:-1600px;background:repeating-conic-gradient(#ffffff26 0 7deg,#fff0 7deg 15deg);-webkit-mask:radial-gradient(#000 15%,#0000 68%)}
+.b{position:absolute;inset:0;background:radial-gradient(circle at var(--x) var(--y),#5cc4ff 0,#1d6bf0 32%,#0d2fa8 66%,#071554 100%)}
+.i{position:absolute;left:var(--x);top:var(--y);width:var(--s);height:var(--s);transform:translate(-50%,-50%) rotate(-4deg);border-radius:19%;padding:calc(var(--s)*.022);background:linear-gradient(160deg,#fff3b0,#ffb612 45%,#ff8a00);box-shadow:0 0 calc(var(--s)*.16) #ffd34d99,0 calc(var(--s)*.05) calc(var(--s)*.09) #0009}
+.i img{width:100%;height:100%;border-radius:17.5%;display:block}
+.t{position:absolute;transform:translate(-50%,0);text-align:center;white-space:nowrap;line-height:.86;letter-spacing:-.01em}
+.l{display:block;position:relative;padding:0 .12em}.l:before{content:attr(d);position:absolute;inset:0;padding:0 .12em;-webkit-text-stroke:.16em #071040;filter:drop-shadow(0 .05em .05em #0008)}
+.l span{position:relative;background:linear-gradient(#fff 25%,#b9dcff);-webkit-background-clip:text;color:transparent;padding:0 .12em;margin:0 -.12em}.g span{background-image:linear-gradient(#ffec8f 20%,#ffae12 75%)}
+.p{position:absolute;transform:translate(-50%,0);white-space:nowrap;background:#fff;color:#0b2a9c;border-radius:99px;padding:.16em .62em .2em;line-height:1;box-shadow:0 .1em .3em #0007}
+i{position:absolute}
+</style><div class=b></div><div class=r></div><div id=c></div><div class=i><img id=im src=icone.png></div>
+<div class=t><b class=l d="FOOTBALL"><span>FOOTBALL</span></b><b class="l g" d="ULTIMATE"><span>ULTIMATE</span></b></div><div class=p>BIENTÔT SUR ROBLOX</div>
+<script>const v=innerHeight>innerWidth,R=document.documentElement.style,q=s=>document.querySelector(s).style;
+const o=v?{x:540,y:640,s:800,tx:540,ty:1100,tf:252,px:540,py:1575,pf:84}:{x:315,y:360,s:530,tx:932,ty:172,tf:170,px:932,py:506,pf:64};
+R.setProperty('--x',o.x+'px');R.setProperty('--y',o.y+'px');R.setProperty('--s',o.s+'px');Object.assign(q('.t'),{left:o.tx+'px',top:o.ty+'px',fontSize:o.tf+'px'});Object.assign(q('.p'),{left:o.px+'px',top:o.py+'px',fontSize:o.pf+'px'});
+let z=7;const rn=()=>(z=z*16807%2147483647)/2147483647;for(let k=0;k<90;k++){const e=document.createElement('i'),w=8+rn()*20;e.style.cssText=`left:${rn()*100}%;top:${rn()*100}%;width:${w}px;height:${w*.6}px;transform:rotate(${rn()*360}deg);background:${['#ffcf33','#fff','#ff4d5e','#39d98a','#7fd0ff'][k%5]};opacity:.9`;c.append(e)}</script>

@@ -1,0 +1,1 @@
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();for(const [n,w,h] of [['v',1080,1920],['h',1280,720]]){const p=await b.newPage({viewport:{width:w,height:h}});await p.goto(`file://${__dirname}/carte.html`);await p.evaluate(()=>Promise.all([document.fonts.ready,im.decode()]));await p.screenshot({path:`carte_${n}.png`})}await b.close()})()
