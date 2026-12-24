@@ -10,7 +10,16 @@ local function check(name, ok, detail)
 	failures += ok and 0 or 1
 end
 
--- Livré vide : rien ne joue, rien ne plante
+-- Identifiants livrés : vides ou de vrais nombres, jamais deux fois le même
+local seen = {}
+for file, value in SoundIds do
+	check("numéro " .. file, value == "" or (string.match(value, "^%d+$") ~= nil and not seen[value]), value)
+	seen[value] = true
+end
+-- Cases vides : rien ne joue, rien ne plante
+for file in SoundIds do
+	SoundIds[file] = ""
+end
 check("sans identifiant : muet", SoundKit.play("Kick") == nil and SoundKit.create("Rain") == nil)
 local files = {}
 for _, entry in SoundMap.Effects do
@@ -125,12 +134,15 @@ check("discrète pendant le jeu", track().Volume < 0.2, track().Volume)
 state:SetAttribute("State", "Goal")
 Sim.run(0.5)
 check("plus forte sur un but", track().Volume > 0.5, track().Volume)
-state:SetAttribute("State", "Penalty")
-Sim.run(3)
+-- Le match continue côté serveur : l'état est tenu à chaque image
+Sim.run(3, function()
+	state:SetAttribute("State", "Penalty")
+end)
 local heart = service:FindFirstChild("URF_Heartbeat")
 check("tirs au but : cœur", heart and heart.IsPlaying == true and heart.Looped, track().Volume)
-state:SetAttribute("State", "Playing")
-Sim.run(3)
+Sim.run(3, function()
+	state:SetAttribute("State", "Playing")
+end)
 check("cœur arrêté ensuite", not heart.IsPlaying)
 for _, message in Sim.errors do
 	check("erreur", false, tostring(message))

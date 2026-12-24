@@ -8,15 +8,15 @@
 	Une ligne vide = ce fichier reste muet, sans erreur. Le jeu fait tout le reste.
 ]]
 return {
-	Effets = "", -- frappes, sifflets, buts, menus
-	Ambiances = "", -- foule, pluie, battements de cœur
+	Effets = "133624038503478", -- frappes, sifflets, buts, menus
+	Ambiances = "135894489215296", -- foule, pluie, battements de cœur
 
 	MusiqueMenu = "", -- vestiaire et menus
-	MusiqueNova = "", -- Grand Stade Ultimate
+	MusiqueNova = "136100360436809", -- Grand Stade Ultimate
 	MusiqueCauldron = "", -- Le Chaudron
-	MusiqueVolcano = "", -- Le Volcan
+	MusiqueVolcano = "125976472337012", -- Le Volcan
 	MusiqueColiseum = "", -- Le Colisée
-	MusiqueCrown = "", -- Le Palais d'Or
-	MusiqueAcademy = "", -- L'Académie
+	MusiqueCrown = "95363382008939", -- Le Palais d'Or
+	MusiqueAcademy = "125166824357760", -- L'Académie
 	MusiqueSkyline = "", -- Le Toit du Monde
 }
