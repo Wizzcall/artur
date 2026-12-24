@@ -1,4 +1,6 @@
-# Sons utilisés dans la bande-annonce
-- Instruments : MuseScore General SoundFont (licence MIT), joués par `chanson.py`. Mélodie originale.
+# Sons utilisés dans la bande-annonce (morceau original : `tension.py`)
+- Instruments : MuseScore General SoundFont (licence MIT).
 - Effets : SFX Kit by Wyzowl, paquet npm @fastmotion/sfx (CC0 1.0).
-- Foules réelles, base FSD50K / Freesound (CC0 1.0) : 369419 Maraca_05 (Maracanã), 410866 crowd_warmup (Adelaide Oval), 189822 Foul! (Leipzig), 113698 goalloop, 130568 RoaringCrowd.
+- Enregistrements réels, base FSD50K / Freesound (CC0 1.0) :
+  foules 369419 (Maracanã), 410866 (Adelaide Oval), 189822 (Leipzig), 113698, 130568 ; pluie 380153 ; tonnerre 17057, 427417.
+- Sifflet : son du jeu (`audio/WhistleShort.ogg`).
