@@ -10,9 +10,18 @@
 .l span{position:relative;background:linear-gradient(#fff 25%,#b9dcff);-webkit-background-clip:text;color:transparent;padding:0 .12em;margin:0 -.12em}.g span{background-image:linear-gradient(#ffec8f 20%,#ffae12 75%)}
 .p{position:absolute;transform:translate(-50%,0);white-space:nowrap;background:#fff;color:#0b2a9c;border-radius:99px;padding:.16em .62em .2em;line-height:1;box-shadow:0 .1em .3em #0007}
 i{position:absolute}
-</style><div class=b></div><div class=r></div><div id=c></div><div class=i><img id=im src=icone.png></div>
-<div class=t><b class=l d="FOOTBALL"><span>FOOTBALL</span></b><b class="l g" d="ULTIMATE"><span>ULTIMATE</span></b></div><div class=p>BIENTÔT SUR ROBLOX</div>
+
+.f{position:absolute;left:0;width:100%;filter:saturate(1.22) contrast(1.06) brightness(1.08)}
+.b{background:linear-gradient(#0a2590,#1a55d8 40%,#0000 60%);}
+.d{position:absolute;inset:0;background:var(--d)}
+.r{mix-blend-mode:screen;opacity:.8}
+.p{display:flex;align-items:center}
+</style><div class=b style="background:#0c2ea6"></div><img class=f id=fo><div class=d></div><div style='position:absolute;inset:0;overflow:hidden;-webkit-mask:linear-gradient(#000 16%,#0000 29%)'><div class=r></div></div><div id=c></div>
+<div class=t id=tt></div><div class=i><img id=im src=icone.png></div><div class=p>BIENTÔT SUR ROBLOX</div>
 <script>const v=innerHeight>innerWidth,R=document.documentElement.style,q=s=>document.querySelector(s).style;
-const o=v?{x:540,y:640,s:800,tx:540,ty:1100,tf:252,px:540,py:1575,pf:84}:{x:315,y:360,s:530,tx:932,ty:172,tf:170,px:932,py:506,pf:64};
-R.setProperty('--x',o.x+'px');R.setProperty('--y',o.y+'px');R.setProperty('--s',o.s+'px');Object.assign(q('.t'),{left:o.tx+'px',top:o.ty+'px',fontSize:o.tf+'px'});Object.assign(q('.p'),{left:o.px+'px',top:o.py+'px',fontSize:o.pf+'px'});
-let z=7;const rn=()=>(z=z*16807%2147483647)/2147483647;for(let k=0;k<90;k++){const e=document.createElement('i'),w=8+rn()*20;e.style.cssText=`left:${rn()*100}%;top:${rn()*100}%;width:${w}px;height:${w*.6}px;transform:rotate(${rn()*360}deg);background:${['#ffcf33','#fff','#ff4d5e','#39d98a','#7fd0ff'][k%5]};opacity:.9`;c.append(e)}</script>
+const L=(d,g)=>`<b class="l ${g}" d="${d}" style="display:${v?'block':'inline-block'}"><span>${d}</span></b>`;tt.innerHTML=L('FOOTBALL','')+L('ULTIMATE','g');
+fo.src=v?'fond_v.jpg':'fond_h.jpg';Object.assign(fo.style,v?{top:'60px'}:{top:'70px',width:'1360px',left:'-50px'});
+R.setProperty('--d',v?'linear-gradient(#0a2ba6 3%,#0a2ba6cc 18%,#0a2ba600 31%,#0000 66%,#06175ccc 84%,#06175c)':'linear-gradient(#0a2ba6 8%,#0a2ba6cc 20%,#0a2ba600 32%,#0000 68%,#06175cbb 100%)');
+const o=v?{x:540,y:1500,s:360,tx:540,ty:120,tf:262,px:540,py:1722,pf:92}:{x:165,y:578,s:236,tx:640,ty:26,tf:163,px:640,py:598,pf:76};
+R.setProperty('--x',o.x+'px');R.setProperty('--y',o.y+'px');R.setProperty('--s',o.s+'px');Object.assign(q('.t'),{left:o.tx+'px',top:o.ty+'px',fontSize:o.tf+'px'});Object.assign(q('.p'),{left:o.px+'px',top:o.py+'px',fontSize:o.pf+'px'});Object.assign(q('.r'),{left:'50%',top:v?'20%':'16%'});
+let z=7;const rn=()=>(z=z*16807%2147483647)/2147483647;for(let k=0;k<46;k++){const e=document.createElement('i'),w=8+rn()*18;e.style.cssText=`left:${rn()*100}%;top:${rn()*(v?34:34)}%;width:${w}px;height:${w*.6}px;transform:rotate(${rn()*360}deg);background:${['#ffcf33','#fff','#ff4d5e','#39d98a','#7fd0ff'][k%5]}`;c.append(e)}</script>
