@@ -309,7 +309,7 @@ Config.Shop = {
 	-- robux = prix affiché : il doit être identique au prix du produit créé sur Roblox. Plus le pack est gros,
 	-- moins l'unité coûte cher ; maximum 1 000 Robux partout.
 	CreditPacks = {
-		{ productId = 0, credits = 500, robux = 49, name = "Petit sac" },
+		{ productId = 3751420844, credits = 500, robux = 49, name = "Petit sac" },
 		{ productId = 0, credits = 1200, robux = 109, name = "Sac" },
 		{ productId = 0, credits = 3000, robux = 249, name = "Coffre" },
 		{ productId = 0, credits = 6000, robux = 449, name = "Grand coffre" },
