@@ -28,9 +28,9 @@ StadiumDefinitions.Stadiums = {
 		floodlights = true,
 		scoreboard = false, -- écrans construits par StadiumArchitect
 		crowd = 1,
-		clock = 20.4,
-		grass = { rgb(58, 152, 60), rgb(46, 130, 50) },
-		surround = { color = rgb(44, 50, 66), material = Enum.Material.Concrete },
+		clock = 14,
+		grass = { rgb(66, 150, 48), rgb(44, 114, 34) },
+		surround = { color = rgb(82, 94, 122), material = Enum.Material.Concrete },
 	},
 	Cauldron = {
 		name = "Le Chaudron",
@@ -42,8 +42,8 @@ StadiumDefinitions.Stadiums = {
 		floodlights = true,
 		scoreboard = false, -- écrans construits par StadiumArchitect
 		crowd = 1,
-		dynamic = { start = 15.8, finish = 18.8 },
-		grass = { rgb(66, 144, 54), rgb(56, 126, 46) },
+		dynamic = { start = 14.6, finish = 16.8 },
+		grass = { rgb(72, 146, 48), rgb(48, 112, 34) },
 		surround = { color = rgb(92, 90, 88), material = Enum.Material.Concrete },
 	},
 	Volcano = {
@@ -56,9 +56,9 @@ StadiumDefinitions.Stadiums = {
 		floodlights = true,
 		scoreboard = false, -- écrans construits par StadiumArchitect
 		crowd = 1,
-		clock = 21.8,
-		grass = { rgb(54, 132, 52), rgb(44, 112, 44) },
-		surround = { color = rgb(46, 40, 42), material = Enum.Material.Basalt },
+		clock = 15.4,
+		grass = { rgb(70, 136, 44), rgb(46, 104, 32) },
+		surround = { color = rgb(96, 76, 70), material = Enum.Material.Basalt },
 	},
 	Coliseum = {
 		name = "Le Colisée",
@@ -70,8 +70,8 @@ StadiumDefinitions.Stadiums = {
 		floodlights = true,
 		scoreboard = false, -- écrans construits par StadiumArchitect
 		crowd = 0.95,
-		dynamic = { start = 16.2, finish = 18.2 },
-		grass = { rgb(80, 150, 60), rgb(68, 132, 52) },
+		dynamic = { start = 14.8, finish = 16.8 },
+		grass = { rgb(78, 150, 50), rgb(54, 118, 36) },
 		surround = { color = rgb(204, 182, 138), material = Enum.Material.Sand },
 	},
 	Crown = {
@@ -84,9 +84,9 @@ StadiumDefinitions.Stadiums = {
 		floodlights = true,
 		scoreboard = false, -- écrans construits par StadiumArchitect
 		crowd = 1,
-		clock = 22.2,
-		grass = { rgb(56, 146, 58), rgb(44, 122, 48) },
-		surround = { color = rgb(28, 24, 34), material = Enum.Material.Marble },
+		clock = 15.4,
+		grass = { rgb(66, 144, 48), rgb(44, 110, 34) },
+		surround = { color = rgb(66, 54, 78), material = Enum.Material.Marble },
 	},
 	Academy = {
 		name = "L'Académie",
@@ -99,7 +99,7 @@ StadiumDefinitions.Stadiums = {
 		scoreboard = false, -- écrans construits par StadiumArchitect
 		crowd = 0.35,
 		clock = 11,
-		grass = { rgb(76, 164, 66), rgb(64, 146, 56) },
+		grass = { rgb(78, 160, 50), rgb(54, 128, 38) },
 		surround = { color = rgb(92, 150, 76), material = Enum.Material.Grass },
 	},
 	Skyline = {
@@ -112,9 +112,9 @@ StadiumDefinitions.Stadiums = {
 		floodlights = true,
 		scoreboard = false, -- écrans construits par StadiumArchitect
 		crowd = 0.8,
-		clock = 18.9,
-		grass = { rgb(40, 136, 108), rgb(34, 120, 96) },
-		surround = { color = rgb(58, 62, 78), material = Enum.Material.Concrete },
+		clock = 15.4,
+		grass = { rgb(72, 150, 50), rgb(48, 116, 36) },
+		surround = { color = rgb(112, 106, 142), material = Enum.Material.Concrete },
 	},
 	Classic = {
 		name = "Stade classique",
@@ -124,7 +124,7 @@ StadiumDefinitions.Stadiums = {
 		floodlights = false,
 		scoreboard = false,
 		crowd = 0.55,
-		dynamic = { start = 15.5, finish = 18.6 }, -- coucher de soleil pendant le match
+		dynamic = { start = 14.8, finish = 16.8 }, -- coucher de soleil pendant le match
 		grass = { rgb(62, 138, 54), rgb(54, 124, 47) },
 		surround = { color = rgb(44, 92, 40), material = Enum.Material.Grass },
 		standColor = rgb(70, 74, 84),
@@ -150,20 +150,20 @@ StadiumDefinitions.Stadiums = {
 		floodlights = false,
 		scoreboard = false,
 		crowd = 0.4,
-		dynamic = { start = 17.4, finish = 19.6 }, -- les lampadaires s'allument en fin de match
+		dynamic = { start = 16, finish = 17.2 }, -- fin d'après-midi, lampadaires allumés
 		grass = { rgb(46, 120, 74), rgb(40, 108, 66) },
 		surround = { color = rgb(58, 58, 64), material = Enum.Material.Asphalt },
 		standColor = rgb(90, 90, 96),
 	},
 	Night = {
-		name = "Stade nocturne",
+		name = "Stade du soir",
 		style = "Bowl",
 		tiers = 7,
 		roof = false,
 		floodlights = true,
 		scoreboard = true,
 		crowd = 0.8,
-		clock = 21.5,
+		clock = 17.2,
 		grass = { rgb(52, 130, 52), rgb(44, 114, 46) },
 		surround = { color = rgb(36, 70, 36), material = Enum.Material.Grass },
 		standColor = rgb(40, 42, 52),
@@ -177,7 +177,7 @@ StadiumDefinitions.Stadiums = {
 		scoreboard = true,
 		flags = true,
 		crowd = 1,
-		clock = 19.8,
+		clock = 15.5,
 		grass = { rgb(60, 150, 60), rgb(50, 132, 52) },
 		surround = { color = rgb(70, 72, 80), material = Enum.Material.Concrete },
 		standColor = rgb(32, 36, 48),
@@ -200,16 +200,15 @@ StadiumDefinitions.Order = {
 }
 
 -- weight : chances au tirage au sort ; drag : freinage du ballon (moins = il file)
--- brightness, haze, density : lumière et air ; wet : pelouse brillante ; snowyGrass : pelouse blanche
+-- haze, density : air (la lumière est réglée dans LightingLooks) ; wet : pelouse brillante ; snowyGrass : pelouse blanche
 StadiumDefinitions.Weathers = {
 	Clear = { name = "Dégagé", weight = 3, drag = 1 },
-	Cloudy = { name = "Nuageux", weight = 1, drag = 1, brightness = 0.8, haze = 1.8 },
-	Rain = { name = "Pluie", weight = 2, drag = 0.85, brightness = 0.7, haze = 2.4, precipitation = "Rain", wet = 0.12 },
+	Cloudy = { name = "Nuageux", weight = 1, drag = 1, haze = 1.8 },
+	Rain = { name = "Pluie", weight = 2, drag = 0.85, haze = 2.4, precipitation = "Rain", wet = 0.12 },
 	Storm = {
 		name = "Orage",
 		weight = 2,
 		drag = 0.8,
-		brightness = 0.55,
 		haze = 3,
 		precipitation = "Rain",
 		lightning = true,
@@ -219,12 +218,11 @@ StadiumDefinitions.Weathers = {
 		name = "Neige",
 		weight = 2,
 		drag = 1.25,
-		brightness = 0.9,
 		haze = 1.8,
 		precipitation = "Snow",
 		snowyGrass = true,
 	},
-	Fog = { name = "Brouillard", weight = 1, drag = 1, brightness = 0.85, haze = 4, density = 0.46 },
+	Fog = { name = "Brouillard", weight = 1, drag = 1, haze = 4, density = 0.46 },
 }
 
 StadiumDefinitions.WeatherOrder = { "Clear", "Cloudy", "Rain", "Storm", "Snow", "Fog" }
@@ -281,7 +279,7 @@ function StadiumDefinitions.countVotes(votes, rng)
 	return first[#first > 1 and rng:NextInteger(1, #first) or 1]
 end
 
--- Les projecteurs s'allument la nuit, ou par mauvais temps
+-- Les projecteurs s'allument le soir, ou par mauvais temps
 function StadiumDefinitions.lightsOn(clockTime, weatherId)
 	local weather = StadiumDefinitions.Weathers[weatherId]
 	return clockTime >= 17.6 or clockTime <= 6.4 or (weather ~= nil and weather.precipitation ~= nil)

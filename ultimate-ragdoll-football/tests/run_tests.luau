@@ -105,6 +105,7 @@ for _, name in
 		"TrainingDefinitions",
 		"ModeDefinitions",
 		"StadiumDefinitions",
+		"LightingLooks",
 		"FoulDefinitions",
 		"CareerDefinitions",
 		"MomentDefinitions",
@@ -230,7 +231,7 @@ end
 
 ---------------------------------------------------------------- Chargement
 
-local Config, Stats, Progression, Custom, Modes, Stadiums, Remotes
+local Config, Stats, Progression, Custom, Modes, Stadiums, Looks, Remotes
 
 group("Chargement des modules")
 test("Config", function()
@@ -253,6 +254,7 @@ local Training = load("TrainingDefinitions")
 local Hair = load("HairDefinitions")
 test("StadiumDefinitions", function()
 	Stadiums = load("StadiumDefinitions")
+	Looks = load("LightingLooks")
 end)
 test("Remotes (côté serveur : création des RemoteEvents simulée)", function()
 	-- Remotes crée des instances : on vérifie seulement la liste des noms dans le source
@@ -700,6 +702,32 @@ test("projecteurs : allumés la nuit et sous la pluie, éteints en plein jour", 
 	expect(Stadiums.lightsOn(21, "Clear"), "nuit")
 	expect(Stadiums.lightsOn(14, "Rain"), "pluie")
 	expect(not Stadiums.lightsOn(14, "Clear"), "jour")
+end)
+test("lumière : jamais de nuit, pelouse lisible partout, valeurs permises par Roblox", function()
+	local function luma(c)
+		return c.R * 0.3 + c.G * 0.59 + c.B * 0.11
+	end
+	for _, id in Stadiums.Order do
+		expect(Looks.Stadiums[id], id .. " : ambiance")
+		local stadium = Stadiums.get(id)
+		for _, clock in stadium.clock and { stadium.clock } or { stadium.dynamic.start, stadium.dynamic.finish } do
+			expect(clock >= 7 and clock <= 17.3, id .. " : il fait jour")
+			for _, weather in Stadiums.WeatherOrder do
+				local look, name = Looks.compute(id, weather, clock), id .. " " .. weather
+				expect(luma(look.Lighting.OutdoorAmbient) >= 0.48, name .. " : ombres trop noires")
+				expect(look.Lighting.Brightness >= 0.8 and look.Lighting.Brightness <= 3.2, name .. " : soleil")
+				expect(look.Atmosphere.Density <= 0.5 and look.Atmosphere.Haze <= 10, name .. " : air")
+				expect(look.Clouds.Cover <= 1 and look.Clouds.Density <= 1, name .. " : nuages")
+			end
+		end
+		expect(luma(stadium.grass[1]) > luma(stadium.grass[2]) + 0.03, id .. " : bandes de tonte visibles")
+	end
+	expect(
+		Looks.lampPower("Storm") > Looks.lampPower("Clear") and Looks.lampPower("Clear") > 0,
+		"force des projecteurs"
+	)
+	expect(Looks.lampsOn("Volcano", "Clear", 16.9), "projecteurs du volcan")
+	expect(not Looks.lampsOn("Academy", "Clear", 11), "éteints le matin")
 end)
 test("effet météo sur le ballon modéré (entre ×0,75 et ×1,3)", function()
 	for id, weather in Stadiums.Weathers do

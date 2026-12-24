@@ -4132,6 +4132,194 @@ return {}
       </Item>
       <Item class="ModuleScript" referent="16">
         <Properties>
+          <string name="Name">LightingLooks</string>
+          <string name="Source"><![CDATA[--[[
+	LightingLooks (ModuleScript) — ReplicatedStorage/Modules/LightingLooks
+	La lumière et les couleurs de chaque stade, reprises de la bande-annonce : toujours clair, jamais de nuit noire.
+	C'est ici qu'on règle l'ambiance d'un stade ; StadiumManager applique le résultat.
+
+	Look d'un stade :
+	  sun       teinte du soleil            brightness  force du soleil
+	  shade     lumière dans les ombres (la pelouse à l'ombre des tribunes doit rester lisible)
+	  horizon   couleur du ciel à l'horizon  far        couleur du ciel à l'opposé du soleil
+	  haze      quantité de couleur dans le ciel (0 à 10)
+	  lamps     projecteurs allumés même de jour
+	LightingLooks.compute(stadiumId, weatherId, clock) → { Lighting = {...}, Atmosphere = {...}, ... }
+]]
+
+local StadiumDefinitions = require(script.Parent.StadiumDefinitions)
+
+local LightingLooks = {}
+
+local rgb = Color3.fromRGB
+local WHITE = rgb(255, 255, 255)
+
+local DAY = {
+	sun = rgb(255, 244, 222),
+	brightness = 3,
+	shade = rgb(150, 158, 176),
+	horizon = rgb(196, 222, 250),
+	far = rgb(120, 165, 225),
+	haze = 1.1,
+	bloom = 0.4,
+}
+
+LightingLooks.Stadiums = {
+	-- Grand ciel bleu, lumière blanche
+	Nova = { shade = rgb(156, 166, 188), lamps = true },
+	-- Après-midi chaud sur la brique
+	Cauldron = {
+		sun = rgb(255, 232, 200),
+		shade = rgb(162, 154, 156),
+		horizon = rgb(255, 214, 178),
+		far = rgb(110, 156, 225),
+		haze = 1.5,
+	},
+	-- Ciel violet et orange, lueur de lave
+	Volcano = {
+		sun = rgb(255, 196, 140),
+		brightness = 2.6,
+		shade = rgb(196, 164, 156),
+		horizon = rgb(255, 154, 84),
+		far = rgb(108, 58, 142),
+		haze = 2.6,
+		bloom = 0.7,
+		lamps = true,
+	},
+	-- Pierre claire, soleil doré
+	Coliseum = {
+		sun = rgb(255, 234, 202),
+		shade = rgb(166, 158, 150),
+		horizon = rgb(255, 228, 188),
+		far = rgb(96, 158, 232),
+		haze = 1.4,
+	},
+	-- Crépuscule violet et or
+	Crown = {
+		sun = rgb(255, 216, 158),
+		brightness = 2.5,
+		shade = rgb(190, 172, 188),
+		horizon = rgb(255, 192, 118),
+		far = rgb(96, 62, 164),
+		haze = 2.4,
+		bloom = 0.7,
+		lamps = true,
+	},
+	-- Matin limpide
+	Academy = { shade = rgb(158, 172, 184), horizon = rgb(214, 238, 255), far = rgb(104, 168, 238), haze = 0.8 },
+	-- Ciel rose et violet entre les tours
+	Skyline = {
+		sun = rgb(255, 222, 226),
+		brightness = 2.7,
+		shade = rgb(176, 160, 190),
+		horizon = rgb(255, 160, 204),
+		far = rgb(104, 82, 204),
+		haze = 2.4,
+		bloom = 0.65,
+		lamps = true,
+	},
+	Classic = { sun = rgb(255, 234, 204), horizon = rgb(255, 222, 190), haze = 1.4 },
+	Pro = {},
+	Urban = {
+		sun = rgb(255, 218, 176),
+		shade = rgb(164, 152, 160),
+		horizon = rgb(255, 188, 134),
+		far = rgb(112, 110, 190),
+		haze = 2,
+		lamps = true,
+	},
+	-- Soirée bleue : le seul stade du soir, éclairé en grand
+	Night = {
+		sun = rgb(206, 216, 255),
+		brightness = 2.3,
+		shade = rgb(148, 156, 196),
+		horizon = rgb(150, 150, 226),
+		far = rgb(58, 66, 150),
+		haze = 2.4,
+		bloom = 0.7,
+		lamps = true,
+	},
+	International = { sun = rgb(255, 230, 196), horizon = rgb(255, 212, 172), haze = 1.6, lamps = true },
+}
+
+-- mix : part de gris dans le ciel ; light : force du soleil ; shade : lumière des ombres (le jeu reste lisible)
+local WEATHER = {
+	Clear = { mix = 0, light = 1, shade = 1, cover = 0.35, clouds = 0.45 },
+	Cloudy = { mix = 0.35, light = 0.75, shade = 1.02, cover = 0.65, clouds = 0.55, grey = rgb(206, 214, 226) },
+	Rain = { mix = 0.6, light = 0.7, shade = 1.08, cover = 0.82, clouds = 0.7, grey = rgb(158, 174, 196) },
+	Storm = { mix = 0.7, light = 0.55, shade = 1.05, cover = 0.92, clouds = 0.85, grey = rgb(134, 140, 178) },
+	Snow = { mix = 0.6, light = 0.75, shade = 1.05, cover = 0.7, clouds = 0.5, grey = rgb(222, 234, 250) },
+	Fog = { mix = 0.6, light = 0.7, shade = 1.05, cover = 0.55, clouds = 0.5, grey = rgb(214, 220, 228) },
+}
+
+local function lookOf(stadiumId)
+	return setmetatable(table.clone(LightingLooks.Stadiums[stadiumId] or {}), { __index = DAY })
+end
+
+local function scaled(color, factor)
+	return Color3.new(
+		math.clamp(color.R * factor, 0, 1),
+		math.clamp(color.G * factor, 0, 1),
+		math.clamp(color.B * factor, 0, 1)
+	)
+end
+
+-- Projecteurs allumés : ambiance du soir, fin de journée ou mauvais temps
+function LightingLooks.lampsOn(stadiumId, weatherId, clock)
+	return lookOf(stadiumId).lamps == true or StadiumDefinitions.lightsOn(clock, weatherId)
+end
+
+-- Force des projecteurs : discrets sous le soleil, pleins quand le ciel est couvert
+function LightingLooks.lampPower(weatherId)
+	return 1 - 0.7 * math.clamp((WEATHER[weatherId] or WEATHER.Clear).light, 0, 1)
+end
+
+function LightingLooks.compute(stadiumId, weatherId, clock)
+	local look, sky = lookOf(stadiumId), WEATHER[weatherId] or WEATHER.Clear
+	local weather = StadiumDefinitions.Weathers[weatherId] or StadiumDefinitions.Weathers.Clear
+	local grey = sky.grey or WHITE
+	local wetSky = weather.precipitation ~= nil
+	return {
+		Lighting = {
+			ClockTime = clock,
+			Brightness = look.brightness * sky.light,
+			ColorShift_Top = look.sun:Lerp(grey, sky.mix),
+			OutdoorAmbient = scaled(look.shade:Lerp(grey, sky.mix * 0.3), sky.shade),
+			Ambient = scaled(look.shade, 0.36), -- sous les toits et dans les tunnels
+			ExposureCompensation = 0.08,
+			EnvironmentDiffuseScale = 1,
+			EnvironmentSpecularScale = 0.6,
+		},
+		Atmosphere = {
+			Density = weather.density or 0.26,
+			Offset = 0.1,
+			Haze = math.max(look.haze, weather.haze or 0),
+			Glare = wetSky and 0 or 0.25,
+			Color = look.horizon:Lerp(grey, sky.mix),
+			Decay = look.far:Lerp(grey, sky.mix * 0.7),
+		},
+		ColorCorrectionEffect = {
+			Saturation = weather.snowyGrass and 0.06 or wetSky and 0.08 or 0.16,
+			Contrast = 0.1,
+			Brightness = 0.01,
+			TintColor = WHITE:Lerp(look.horizon, 0.06),
+		},
+		BloomEffect = { Intensity = look.bloom, Size = 26, Threshold = 1.5 },
+		SunRaysEffect = { Intensity = sky.light >= 0.75 and 0.05 or 0, Spread = 0.6 },
+		Clouds = {
+			Cover = sky.cover,
+			Density = sky.clouds,
+			Color = WHITE:Lerp(look.horizon, 0.3):Lerp(grey, sky.mix),
+		},
+	}
+end
+
+return LightingLooks
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="17">
+        <Properties>
           <string name="Name">LockerRoom</string>
           <string name="Source"><![CDATA[--[[
 	LockerRoom (ModuleScript, côté client) — ReplicatedStorage/Modules/LockerRoom
@@ -4518,7 +4706,7 @@ return LockerRoom
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="17">
+      <Item class="ModuleScript" referent="18">
         <Properties>
           <string name="Name">MatchCamera</string>
           <string name="Source"><![CDATA[--[[
@@ -4909,7 +5097,7 @@ return MatchCamera
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="18">
+      <Item class="ModuleScript" referent="19">
         <Properties>
           <string name="Name">ModeDefinitions</string>
           <string name="Source"><![CDATA[--[[
@@ -5269,7 +5457,7 @@ return ModeDefinitions
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="19">
+      <Item class="ModuleScript" referent="20">
         <Properties>
           <string name="Name">MomentDefinitions</string>
           <string name="Source"><![CDATA[--[[
@@ -5480,7 +5668,7 @@ return MomentDefinitions
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="20">
+      <Item class="ModuleScript" referent="21">
         <Properties>
           <string name="Name">NationData</string>
           <string name="Source"><![CDATA[--[[
@@ -6722,7 +6910,7 @@ return NationData
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="21">
+      <Item class="ModuleScript" referent="22">
         <Properties>
           <string name="Name">PlayerCard</string>
           <string name="Source"><![CDATA[--[[
@@ -6989,7 +7177,7 @@ return PlayerCard
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="22">
+      <Item class="ModuleScript" referent="23">
         <Properties>
           <string name="Name">Poses</string>
           <string name="Source"><![CDATA[--[[
@@ -7211,7 +7399,7 @@ return Poses
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="23">
+      <Item class="ModuleScript" referent="24">
         <Properties>
           <string name="Name">ProgressionDefinitions</string>
           <string name="Source"><![CDATA[--[[
@@ -7514,7 +7702,7 @@ return ProgressionDefinitions
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="24">
+      <Item class="ModuleScript" referent="25">
         <Properties>
           <string name="Name">Remotes</string>
           <string name="Source"><![CDATA[--[[
@@ -7595,7 +7783,7 @@ return Remotes
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="25">
+      <Item class="ModuleScript" referent="26">
         <Properties>
           <string name="Name">SeasonDefinitions</string>
           <string name="Source"><![CDATA[--[[
@@ -7793,7 +7981,7 @@ return SeasonDefinitions
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="26">
+      <Item class="ModuleScript" referent="27">
         <Properties>
           <string name="Name">ShotAim</string>
           <string name="Source"><![CDATA[--[[
@@ -7895,7 +8083,7 @@ return ShotAim
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="27">
+      <Item class="ModuleScript" referent="28">
         <Properties>
           <string name="Name">SkillDefinitions</string>
           <string name="Source"><![CDATA[--[[
@@ -8128,7 +8316,7 @@ return SkillDefinitions
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="28">
+      <Item class="ModuleScript" referent="29">
         <Properties>
           <string name="Name">SoundIds</string>
           <string name="Source"><![CDATA[--[[
@@ -8156,7 +8344,7 @@ return {
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="29">
+      <Item class="ModuleScript" referent="30">
         <Properties>
           <string name="Name">SoundKit</string>
           <string name="Source"><![CDATA[--[[
@@ -8237,7 +8425,7 @@ return SoundKit
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="30">
+      <Item class="ModuleScript" referent="31">
         <Properties>
           <string name="Name">SoundMap</string>
           <string name="Source"><![CDATA[-- SoundMap (ModuleScript) — ReplicatedStorage/Modules/SoundMap
@@ -8320,7 +8508,7 @@ return {
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="31">
+      <Item class="ModuleScript" referent="32">
         <Properties>
           <string name="Name">StadiumDefinitions</string>
           <string name="Source"><![CDATA[--[[
@@ -8353,9 +8541,9 @@ StadiumDefinitions.Stadiums = {
 		floodlights = true,
 		scoreboard = false, -- écrans construits par StadiumArchitect
 		crowd = 1,
-		clock = 20.4,
-		grass = { rgb(58, 152, 60), rgb(46, 130, 50) },
-		surround = { color = rgb(44, 50, 66), material = Enum.Material.Concrete },
+		clock = 14,
+		grass = { rgb(66, 150, 48), rgb(44, 114, 34) },
+		surround = { color = rgb(82, 94, 122), material = Enum.Material.Concrete },
 	},
 	Cauldron = {
 		name = "Le Chaudron",
@@ -8367,8 +8555,8 @@ StadiumDefinitions.Stadiums = {
 		floodlights = true,
 		scoreboard = false, -- écrans construits par StadiumArchitect
 		crowd = 1,
-		dynamic = { start = 15.8, finish = 18.8 },
-		grass = { rgb(66, 144, 54), rgb(56, 126, 46) },
+		dynamic = { start = 14.6, finish = 16.8 },
+		grass = { rgb(72, 146, 48), rgb(48, 112, 34) },
 		surround = { color = rgb(92, 90, 88), material = Enum.Material.Concrete },
 	},
 	Volcano = {
@@ -8381,9 +8569,9 @@ StadiumDefinitions.Stadiums = {
 		floodlights = true,
 		scoreboard = false, -- écrans construits par StadiumArchitect
 		crowd = 1,
-		clock = 21.8,
-		grass = { rgb(54, 132, 52), rgb(44, 112, 44) },
-		surround = { color = rgb(46, 40, 42), material = Enum.Material.Basalt },
+		clock = 15.4,
+		grass = { rgb(70, 136, 44), rgb(46, 104, 32) },
+		surround = { color = rgb(96, 76, 70), material = Enum.Material.Basalt },
 	},
 	Coliseum = {
 		name = "Le Colisée",
@@ -8395,8 +8583,8 @@ StadiumDefinitions.Stadiums = {
 		floodlights = true,
 		scoreboard = false, -- écrans construits par StadiumArchitect
 		crowd = 0.95,
-		dynamic = { start = 16.2, finish = 18.2 },
-		grass = { rgb(80, 150, 60), rgb(68, 132, 52) },
+		dynamic = { start = 14.8, finish = 16.8 },
+		grass = { rgb(78, 150, 50), rgb(54, 118, 36) },
 		surround = { color = rgb(204, 182, 138), material = Enum.Material.Sand },
 	},
 	Crown = {
@@ -8409,9 +8597,9 @@ StadiumDefinitions.Stadiums = {
 		floodlights = true,
 		scoreboard = false, -- écrans construits par StadiumArchitect
 		crowd = 1,
-		clock = 22.2,
-		grass = { rgb(56, 146, 58), rgb(44, 122, 48) },
-		surround = { color = rgb(28, 24, 34), material = Enum.Material.Marble },
+		clock = 15.4,
+		grass = { rgb(66, 144, 48), rgb(44, 110, 34) },
+		surround = { color = rgb(66, 54, 78), material = Enum.Material.Marble },
 	},
 	Academy = {
 		name = "L'Académie",
@@ -8424,7 +8612,7 @@ StadiumDefinitions.Stadiums = {
 		scoreboard = false, -- écrans construits par StadiumArchitect
 		crowd = 0.35,
 		clock = 11,
-		grass = { rgb(76, 164, 66), rgb(64, 146, 56) },
+		grass = { rgb(78, 160, 50), rgb(54, 128, 38) },
 		surround = { color = rgb(92, 150, 76), material = Enum.Material.Grass },
 	},
 	Skyline = {
@@ -8437,9 +8625,9 @@ StadiumDefinitions.Stadiums = {
 		floodlights = true,
 		scoreboard = false, -- écrans construits par StadiumArchitect
 		crowd = 0.8,
-		clock = 18.9,
-		grass = { rgb(40, 136, 108), rgb(34, 120, 96) },
-		surround = { color = rgb(58, 62, 78), material = Enum.Material.Concrete },
+		clock = 15.4,
+		grass = { rgb(72, 150, 50), rgb(48, 116, 36) },
+		surround = { color = rgb(112, 106, 142), material = Enum.Material.Concrete },
 	},
 	Classic = {
 		name = "Stade classique",
@@ -8449,7 +8637,7 @@ StadiumDefinitions.Stadiums = {
 		floodlights = false,
 		scoreboard = false,
 		crowd = 0.55,
-		dynamic = { start = 15.5, finish = 18.6 }, -- coucher de soleil pendant le match
+		dynamic = { start = 14.8, finish = 16.8 }, -- coucher de soleil pendant le match
 		grass = { rgb(62, 138, 54), rgb(54, 124, 47) },
 		surround = { color = rgb(44, 92, 40), material = Enum.Material.Grass },
 		standColor = rgb(70, 74, 84),
@@ -8475,20 +8663,20 @@ StadiumDefinitions.Stadiums = {
 		floodlights = false,
 		scoreboard = false,
 		crowd = 0.4,
-		dynamic = { start = 17.4, finish = 19.6 }, -- les lampadaires s'allument en fin de match
+		dynamic = { start = 16, finish = 17.2 }, -- fin d'après-midi, lampadaires allumés
 		grass = { rgb(46, 120, 74), rgb(40, 108, 66) },
 		surround = { color = rgb(58, 58, 64), material = Enum.Material.Asphalt },
 		standColor = rgb(90, 90, 96),
 	},
 	Night = {
-		name = "Stade nocturne",
+		name = "Stade du soir",
 		style = "Bowl",
 		tiers = 7,
 		roof = false,
 		floodlights = true,
 		scoreboard = true,
 		crowd = 0.8,
-		clock = 21.5,
+		clock = 17.2,
 		grass = { rgb(52, 130, 52), rgb(44, 114, 46) },
 		surround = { color = rgb(36, 70, 36), material = Enum.Material.Grass },
 		standColor = rgb(40, 42, 52),
@@ -8502,7 +8690,7 @@ StadiumDefinitions.Stadiums = {
 		scoreboard = true,
 		flags = true,
 		crowd = 1,
-		clock = 19.8,
+		clock = 15.5,
 		grass = { rgb(60, 150, 60), rgb(50, 132, 52) },
 		surround = { color = rgb(70, 72, 80), material = Enum.Material.Concrete },
 		standColor = rgb(32, 36, 48),
@@ -8525,16 +8713,15 @@ StadiumDefinitions.Order = {
 }
 
 -- weight : chances au tirage au sort ; drag : freinage du ballon (moins = il file)
--- brightness, haze, density : lumière et air ; wet : pelouse brillante ; snowyGrass : pelouse blanche
+-- haze, density : air (la lumière est réglée dans LightingLooks) ; wet : pelouse brillante ; snowyGrass : pelouse blanche
 StadiumDefinitions.Weathers = {
 	Clear = { name = "Dégagé", weight = 3, drag = 1 },
-	Cloudy = { name = "Nuageux", weight = 1, drag = 1, brightness = 0.8, haze = 1.8 },
-	Rain = { name = "Pluie", weight = 2, drag = 0.85, brightness = 0.7, haze = 2.4, precipitation = "Rain", wet = 0.12 },
+	Cloudy = { name = "Nuageux", weight = 1, drag = 1, haze = 1.8 },
+	Rain = { name = "Pluie", weight = 2, drag = 0.85, haze = 2.4, precipitation = "Rain", wet = 0.12 },
 	Storm = {
 		name = "Orage",
 		weight = 2,
 		drag = 0.8,
-		brightness = 0.55,
 		haze = 3,
 		precipitation = "Rain",
 		lightning = true,
@@ -8544,12 +8731,11 @@ StadiumDefinitions.Weathers = {
 		name = "Neige",
 		weight = 2,
 		drag = 1.25,
-		brightness = 0.9,
 		haze = 1.8,
 		precipitation = "Snow",
 		snowyGrass = true,
 	},
-	Fog = { name = "Brouillard", weight = 1, drag = 1, brightness = 0.85, haze = 4, density = 0.46 },
+	Fog = { name = "Brouillard", weight = 1, drag = 1, haze = 4, density = 0.46 },
 }
 
 StadiumDefinitions.WeatherOrder = { "Clear", "Cloudy", "Rain", "Storm", "Snow", "Fog" }
@@ -8606,7 +8792,7 @@ function StadiumDefinitions.countVotes(votes, rng)
 	return first[#first > 1 and rng:NextInteger(1, #first) or 1]
 end
 
--- Les projecteurs s'allument la nuit, ou par mauvais temps
+-- Les projecteurs s'allument le soir, ou par mauvais temps
 function StadiumDefinitions.lightsOn(clockTime, weatherId)
 	local weather = StadiumDefinitions.Weathers[weatherId]
 	return clockTime >= 17.6 or clockTime <= 6.4 or (weather ~= nil and weather.precipitation ~= nil)
@@ -8616,7 +8802,7 @@ return StadiumDefinitions
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="32">
+      <Item class="ModuleScript" referent="33">
         <Properties>
           <string name="Name">StatsDefinitions</string>
           <string name="Source"><![CDATA[--[[
@@ -8957,7 +9143,7 @@ return StatsDefinitions
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="33">
+      <Item class="ModuleScript" referent="34">
         <Properties>
           <string name="Name">Steering</string>
           <string name="Source"><![CDATA[--[[
@@ -9025,7 +9211,7 @@ return Steering
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="34">
+      <Item class="ModuleScript" referent="35">
         <Properties>
           <string name="Name">TeamIdentity</string>
           <string name="Source"><![CDATA[--[[
@@ -9064,7 +9250,7 @@ return TeamIdentity
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="35">
+      <Item class="ModuleScript" referent="36">
         <Properties>
           <string name="Name">TrainingDefinitions</string>
           <string name="Source"><![CDATA[--[[
@@ -9188,7 +9374,7 @@ return TrainingDefinitions
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="36">
+      <Item class="ModuleScript" referent="37">
         <Properties>
           <string name="Name">UIKit</string>
           <string name="Source"><![CDATA[--[[
@@ -9450,7 +9636,7 @@ return UIKit
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="37">
+      <Item class="ModuleScript" referent="38">
         <Properties>
           <string name="Name">WeatherPicker</string>
           <string name="Source"><![CDATA[--[[
@@ -9657,11 +9843,11 @@ return WeatherPicker
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="38">
+  <Item class="ServerScriptService" referent="39">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="ModuleScript" referent="39">
+    <Item class="ModuleScript" referent="40">
       <Properties>
         <string name="Name">ActionManager</string>
         <string name="Source"><![CDATA[--[[
@@ -10273,7 +10459,7 @@ return ActionManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="40">
+    <Item class="ModuleScript" referent="41">
       <Properties>
         <string name="Name">AppearanceManager</string>
         <string name="Source"><![CDATA[--[[
@@ -10454,7 +10640,7 @@ return AppearanceManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="41">
+    <Item class="ModuleScript" referent="42">
       <Properties>
         <string name="Name">BallManager</string>
         <string name="Source"><![CDATA[--[[
@@ -11172,7 +11358,7 @@ return BallManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="42">
+    <Item class="ModuleScript" referent="43">
       <Properties>
         <string name="Name">BodyFactory</string>
         <string name="Source"><![CDATA[--[[
@@ -11229,7 +11415,7 @@ return BodyFactory
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="43">
+    <Item class="ModuleScript" referent="44">
       <Properties>
         <string name="Name">BotBrain</string>
         <string name="Source"><![CDATA[--[[
@@ -11492,7 +11678,7 @@ return BotBrain
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="44">
+    <Item class="ModuleScript" referent="45">
       <Properties>
         <string name="Name">BotManager</string>
         <string name="Source"><![CDATA[--[[
@@ -12228,7 +12414,7 @@ return BotManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="45">
+    <Item class="ModuleScript" referent="46">
       <Properties>
         <string name="Name">CareerManager</string>
         <string name="Source"><![CDATA[--[[
@@ -12556,7 +12742,7 @@ return CareerManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="46">
+    <Item class="ModuleScript" referent="47">
       <Properties>
         <string name="Name">ClubManager</string>
         <string name="Source"><![CDATA[--[[
@@ -13354,7 +13540,7 @@ return ClubManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="47">
+    <Item class="ModuleScript" referent="48">
       <Properties>
         <string name="Name">DataManager</string>
         <string name="Source"><![CDATA[--[[
@@ -13932,7 +14118,7 @@ return DataManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="48">
+    <Item class="ModuleScript" referent="49">
       <Properties>
         <string name="Name">EnergyManager</string>
         <string name="Source"><![CDATA[--[[
@@ -14022,7 +14208,7 @@ return EnergyManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="49">
+    <Item class="ModuleScript" referent="50">
       <Properties>
         <string name="Name">FieldBuilder</string>
         <string name="Source"><![CDATA[--[[
@@ -14408,47 +14594,6 @@ local function buildSpawns(center)
 	end
 end
 
-local function setupLighting()
-	Lighting.ClockTime = 14.5
-	Lighting.Brightness = 3
-	Lighting.GlobalShadows = true
-	Lighting.OutdoorAmbient = Color3.fromRGB(120, 125, 135)
-	Lighting.EnvironmentDiffuseScale = 1
-	Lighting.EnvironmentSpecularScale = 1
-
-	local function ensure(className)
-		local existing = Lighting:FindFirstChildOfClass(className)
-		if existing then
-			return existing, false
-		end
-		local instance = Instance.new(className)
-		instance.Parent = Lighting
-		return instance, true
-	end
-
-	local atmosphere, newAtmosphere = ensure("Atmosphere")
-	if newAtmosphere then
-		atmosphere.Density = 0.28
-		atmosphere.Haze = 1.2
-		atmosphere.Color = Color3.fromRGB(200, 215, 235)
-	end
-	local bloom, newBloom = ensure("BloomEffect")
-	if newBloom then
-		bloom.Intensity = 0.35
-		bloom.Size = 24
-		bloom.Threshold = 1.6
-	end
-	local cc, newCC = ensure("ColorCorrectionEffect")
-	if newCC then
-		cc.Saturation = 0.12
-		cc.Contrast = 0.06
-	end
-	local rays, newRays = ensure("SunRaysEffect")
-	if newRays then
-		rays.Intensity = 0.04
-	end
-end
-
 --[[
 	Reconstruit tout le stade.
 	  sizeName  : "Small" | "Medium" | "Large" (ModeDefinitions.FieldSizes)
@@ -14482,7 +14627,7 @@ function FieldBuilder.build(sizeName, stadiumId, weatherId)
 
 	local zones = buildZones(center)
 	buildSpawns(center)
-	setupLighting()
+	Lighting.GlobalShadows = true -- couleurs et heure : StadiumManager
 
 	return {
 		Model = model,
@@ -14500,7 +14645,7 @@ return FieldBuilder
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="50">
+    <Item class="ModuleScript" referent="51">
       <Properties>
         <string name="Name">GoalkeeperManager</string>
         <string name="Source"><![CDATA[--[[
@@ -14860,7 +15005,7 @@ return GoalkeeperManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="51">
+    <Item class="ModuleScript" referent="52">
       <Properties>
         <string name="Name">LeaderboardManager</string>
         <string name="Source"><![CDATA[--[[
@@ -15200,7 +15345,7 @@ return LeaderboardManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="Script" referent="52">
+    <Item class="Script" referent="53">
       <Properties>
         <string name="Name">Main</string>
         <token name="RunContext">0</token>
@@ -15506,11 +15651,11 @@ SeasonManager.init({
 -- 5. Le stade est prêt : apparition des joueurs (menu principal, ou terrain sur un serveur de match)
 MenuManager.start()
 
-print(string.format("[URF] Serveur prêt — Football Ultimate V17 — mode : %s", mode.name))
+print(string.format("[URF] Serveur prêt — Football Ultimate V18 — mode : %s", mode.name))
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="53">
+    <Item class="ModuleScript" referent="54">
       <Properties>
         <string name="Name">MatchManager</string>
         <string name="Source"><![CDATA[--[[
@@ -16539,7 +16684,7 @@ return MatchManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="54">
+    <Item class="ModuleScript" referent="55">
       <Properties>
         <string name="Name">MatchmakingManager</string>
         <string name="Source"><![CDATA[--[[
@@ -17051,7 +17196,7 @@ return MatchmakingManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="55">
+    <Item class="ModuleScript" referent="56">
       <Properties>
         <string name="Name">MenuManager</string>
         <string name="Source"><![CDATA[--[[
@@ -17239,7 +17384,7 @@ return MenuManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="56">
+    <Item class="ModuleScript" referent="57">
       <Properties>
         <string name="Name">ModeManager</string>
         <string name="Source"><![CDATA[--[[
@@ -17415,7 +17560,7 @@ return ModeManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="57">
+    <Item class="ModuleScript" referent="58">
       <Properties>
         <string name="Name">MomentRules</string>
         <string name="Source"><![CDATA[--[[
@@ -17656,7 +17801,7 @@ return MomentRules
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="58">
+    <Item class="ModuleScript" referent="59">
       <Properties>
         <string name="Name">MovementManager</string>
         <string name="Source"><![CDATA[--[[
@@ -17900,7 +18045,7 @@ return MovementManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="59">
+    <Item class="ModuleScript" referent="60">
       <Properties>
         <string name="Name">NationManager</string>
         <string name="Source"><![CDATA[--[[
@@ -17980,7 +18125,7 @@ return NationManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="60">
+    <Item class="ModuleScript" referent="61">
       <Properties>
         <string name="Name">PenaltyRules</string>
         <string name="Source"><![CDATA[--[[
@@ -18262,7 +18407,7 @@ return PenaltyRules
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="61">
+    <Item class="ModuleScript" referent="62">
       <Properties>
         <string name="Name">PlayerAttributes</string>
         <string name="Source"><![CDATA[--[[
@@ -18311,7 +18456,7 @@ return PlayerAttributes
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="62">
+    <Item class="ModuleScript" referent="63">
       <Properties>
         <string name="Name">PlayerStats</string>
         <string name="Source"><![CDATA[--[[
@@ -18794,7 +18939,7 @@ return PlayerStats
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="63">
+    <Item class="ModuleScript" referent="64">
       <Properties>
         <string name="Name">ProgressionManager</string>
         <string name="Source"><![CDATA[--[[
@@ -18983,7 +19128,7 @@ return ProgressionManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="64">
+    <Item class="ModuleScript" referent="65">
       <Properties>
         <string name="Name">RagdollManager</string>
         <string name="Source"><![CDATA[--[[
@@ -19323,7 +19468,7 @@ return RagdollManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="65">
+    <Item class="ModuleScript" referent="66">
       <Properties>
         <string name="Name">RankingManager</string>
         <string name="Source"><![CDATA[--[[
@@ -19559,7 +19704,7 @@ return RankingManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="66">
+    <Item class="ModuleScript" referent="67">
       <Properties>
         <string name="Name">RefereeBody</string>
         <string name="Source"><![CDATA[--[[
@@ -19777,7 +19922,7 @@ return RefereeBody
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="67">
+    <Item class="ModuleScript" referent="68">
       <Properties>
         <string name="Name">RefereeManager</string>
         <string name="Source"><![CDATA[--[[
@@ -20322,7 +20467,7 @@ return RefereeManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="68">
+    <Item class="ModuleScript" referent="69">
       <Properties>
         <string name="Name">SeasonManager</string>
         <string name="Source"><![CDATA[--[[
@@ -20427,7 +20572,7 @@ return SeasonManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="69">
+    <Item class="ModuleScript" referent="70">
       <Properties>
         <string name="Name">SecurityManager</string>
         <string name="Source"><![CDATA[--[[
@@ -20515,7 +20660,7 @@ return SecurityManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="70">
+    <Item class="ModuleScript" referent="71">
       <Properties>
         <string name="Name">ShopManager</string>
         <string name="Source"><![CDATA[--[[
@@ -20746,7 +20891,7 @@ return ShopManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="71">
+    <Item class="ModuleScript" referent="72">
       <Properties>
         <string name="Name">SkillManager</string>
         <string name="Source"><![CDATA[--[[
@@ -20982,7 +21127,7 @@ return SkillManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="72">
+    <Item class="ModuleScript" referent="73">
       <Properties>
         <string name="Name">StadiumArchitect</string>
         <string name="Source"><![CDATA[--[[
@@ -21234,7 +21379,7 @@ local BUILD = {}
 
 function BUILD.Nova(tools)
 	local shape = { ax = 131, az = 86, r = 44, corner = 3 }
-	local navy, blue, ice = rgb(20, 34, 74), rgb(38, 92, 200), rgb(214, 228, 250)
+	local navy, blue, ice = rgb(38, 62, 124), rgb(52, 112, 216), rgb(214, 228, 250)
 	local function seats(row, segment)
 		local wave = (row + segment.index * 3) % 9
 		return wave == 0 and ice or wave < 4 and blue or navy
@@ -21335,7 +21480,7 @@ end
 
 function BUILD.Volcano(tools)
 	local shape = { ax = 150, az = 128, r = 108, corner = 6 }
-	local ash, coal, lava = rgb(44, 40, 44), rgb(24, 22, 26), rgb(255, 84, 20)
+	local ash, coal, lava = rgb(104, 84, 78), rgb(72, 58, 58), rgb(255, 84, 20)
 	local d, y = tier(shape, {
 		d = 1,
 		y = 3,
@@ -21346,7 +21491,7 @@ function BUILD.Volcano(tools)
 			-- Coulées de sièges rouges qui descendent du cratère
 			local flow = (segment.index * 7) % 5
 			if flow < 2 and row > 6 + flow * 5 then
-				return row > 17 and rgb(255, 120, 30) or rgb(190, 34, 20)
+				return row > 17 and rgb(255, 120, 30) or rgb(214, 52, 28)
 			end
 			return row % 2 == 0 and ash or coal
 		end,
@@ -21365,7 +21510,7 @@ function BUILD.Volcano(tools)
 			"Crater",
 			Vector3.new(rng:NextNumber(18, 28), height, rng:NextNumber(14, 22)),
 			(cframe + Vector3.new(0, y + height / 2 - 14, 0)) * tilt,
-			index % 3 == 0 and rgb(58, 48, 48) or rgb(38, 34, 38),
+			index % 3 == 0 and rgb(138, 104, 84) or rgb(106, 82, 72),
 			M.Basalt
 		)
 		if index % 3 == 0 then
@@ -21503,7 +21648,7 @@ end
 
 function BUILD.Crown(tools)
 	local shape = { ax = 134, az = 88, r = 60, corner = 4 }
-	local onyx, gold, wine = rgb(20, 18, 26), rgb(232, 176, 52), rgb(88, 16, 44)
+	local onyx, gold, wine = rgb(62, 50, 74), rgb(236, 184, 64), rgb(142, 30, 66)
 	local function seats(row, segment)
 		local x = (row + segment.index * 2) % 8
 		return x == 0 and gold or x < 3 and wine or onyx
@@ -21704,7 +21849,7 @@ function BUILD.Skyline()
 		M.Glass,
 		{ Reflectance = 0.15 }
 	)
-	part("Street", Vector3.new(1400, 1, 1400), CFrame.new(0, -134, 0), rgb(34, 34, 44), M.Asphalt)
+	part("Street", Vector3.new(1400, 1, 1400), CFrame.new(0, -134, 0), rgb(84, 74, 108), M.Asphalt)
 	for side = -1, 1, 2 do
 		-- Garde-corps de verre cerclé de néon
 		part(
@@ -21755,7 +21900,7 @@ function BUILD.Skyline()
 	end
 	-- Les tours voisines, du plus proche au plus lointain
 	local rng = Random.new(21)
-	local glass = { rgb(44, 58, 92), rgb(70, 52, 96), rgb(36, 74, 98), rgb(88, 62, 82), rgb(54, 60, 74) }
+	local glass = { rgb(92, 112, 186), rgb(134, 98, 182), rgb(78, 136, 182), rgb(182, 112, 160), rgb(108, 116, 158) }
 	local signs = { "BUT !", "ULTIMATE", "DRIBBLE", "5 CONTRE 5", "TIRE !", "ALLEZ" }
 	for ringIndex = 1, 3 do
 		local count = 12 + ringIndex * 5
@@ -21841,7 +21986,7 @@ return StadiumArchitect
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="73">
+    <Item class="ModuleScript" referent="74">
       <Properties>
         <string name="Name">StadiumDecor</string>
         <string name="Source"><![CDATA[--[[
@@ -22444,15 +22589,14 @@ return StadiumDecor
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="74">
+    <Item class="ModuleScript" referent="75">
       <Properties>
         <string name="Name">StadiumManager</string>
         <string name="Source"><![CDATA[--[[
 	StadiumManager (ModuleScript) — ServerScriptService/StadiumManager
 	Choisit et met en place le stade + la météo de chaque match :
 	  - tirage parmi les stades autorisés par le mode (ModeDefinitions.stadiums), météo demandée par les joueurs (WeatherManager) ou tirée au sort
-	  - construction (FieldBuilder + StadiumDecor), éclairage (heure, luminosité, brouillard, nuages,
-	    étalonnage des couleurs), projecteurs allumés la nuit / par mauvais temps
+	  - construction (FieldBuilder + StadiumDecor), éclairage (LightingLooks), projecteurs allumés le soir / par mauvais temps
 	  - éclairage dynamique : l'heure avance pendant le match sur les stades "dynamic"
 	    (coucher de soleil au stade classique, lampadaires qui s'allument en urbain)
 	  - effet de jeu de la météo sur le ballon (identique pour les deux équipes)
@@ -22464,6 +22608,7 @@ local CollectionService = game:GetService("CollectionService")
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local LightingLooks = require(ReplicatedStorage.Modules.LightingLooks)
 local StadiumDefinitions = require(ReplicatedStorage.Modules.StadiumDefinitions)
 
 local StadiumManager = {}
@@ -22486,10 +22631,6 @@ local function ensure(parent, className)
 	return instance
 end
 
-local function isNight(clock)
-	return clock >= 18.5 or clock <= 6
-end
-
 function StadiumManager.publish()
 	local state = ReplicatedStorage:FindFirstChild("MatchState")
 	if not state then
@@ -22504,10 +22645,15 @@ function StadiumManager.publish()
 end
 
 local function updateLights()
-	local on = StadiumDefinitions.lightsOn(Lighting.ClockTime, current.weatherId)
+	local on = LightingLooks.lampsOn(current.stadiumId, current.weatherId, Lighting.ClockTime)
+	local power = LightingLooks.lampPower(current.weatherId)
 	for _, lamp in CollectionService:GetTagged("URFLight") do
 		if lamp:IsA("Light") then
 			lamp.Enabled = on
+			-- Force d'origine gardée sur la lampe : elle sert de base à chaque changement de météo
+			local base = lamp:GetAttribute("Base") or lamp.Brightness
+			lamp:SetAttribute("Base", base)
+			lamp.Brightness = base * power
 		end
 	end
 	for _, head in CollectionService:GetTagged("URFFloodlightHead") do
@@ -22518,51 +22664,15 @@ local function updateLights()
 	end
 end
 
-local function applyLighting(_stadium, weather, clock)
-	local dim = weather.brightness or 1
-	local night = isNight(clock)
-	Lighting.ClockTime = clock
-	Lighting.Brightness = (night and 1.2 or 3) * dim
-	-- Ambiance assez claire la nuit pour rester lisible, même sans projecteurs sur appareils modestes
-	Lighting.OutdoorAmbient = night and Color3.fromRGB(95, 100, 125)
-		or Color3.fromRGB(120, 125, 135):Lerp(Color3.fromRGB(100, 104, 112), 1 - dim)
-	Lighting.Ambient = night and Color3.fromRGB(40, 42, 55) or Color3.fromRGB(0, 0, 0)
-
-	local atmosphere = ensure(Lighting, "Atmosphere")
-	atmosphere.Density = weather.density or (night and 0.32 or 0.28)
-	atmosphere.Haze = weather.haze or 1.2
-	atmosphere.Color = (weather.precipitation or weather.density) and Color3.fromRGB(170, 178, 190)
-		or Color3.fromRGB(200, 215, 235)
-	atmosphere.Glare = night and 0 or 0.3
-
-	local cc = ensure(Lighting, "ColorCorrectionEffect")
-	cc.Saturation = weather.precipitation and -0.08 or 0.12
-	cc.Contrast = 0.06
-	cc.TintColor = weather.snowyGrass and Color3.fromRGB(232, 240, 255)
-		or night and Color3.fromRGB(235, 240, 255)
-		or Color3.fromRGB(255, 255, 255)
-
-	local bloom = ensure(Lighting, "BloomEffect")
-	bloom.Intensity = night and 0.7 or 0.35
-	bloom.Threshold = night and 1.2 or 1.6
-
-	local rays = ensure(Lighting, "SunRaysEffect")
-	rays.Intensity = (night or weather.precipitation) and 0 or 0.04
-
-	-- Nuages dynamiques de Roblox
-	local clouds = ensure(workspace.Terrain, "Clouds")
-	local cover = {
-		Clear = 0.25,
-		Cloudy = 0.7,
-		Rain = 0.85,
-		Storm = 0.95,
-		Snow = 0.8,
-		Fog = 0.6,
-	}
-	clouds.Cover = cover[current.weatherId] or 0.3
-	clouds.Density = weather.precipitation and 0.8 or 0.5
-	clouds.Color = current.weatherId == "Storm" and Color3.fromRGB(90, 92, 100) or Color3.fromRGB(255, 255, 255)
-
+-- Lumière et couleurs du stade en place (réglées dans LightingLooks)
+local function applyLighting(clock)
+	for className, properties in LightingLooks.compute(current.stadiumId, current.weatherId, clock) do
+		local target = className == "Lighting" and Lighting
+			or ensure(className == "Clouds" and workspace.Terrain or Lighting, className)
+		for property, value in properties do
+			target[property] = value
+		end
+	end
 	updateLights()
 end
 
@@ -22594,7 +22704,7 @@ function StadiumManager.setup(mode, stadiumId, weatherId)
 	local field = deps.FieldBuilder.build(mode.field, stadiumId, weatherId)
 	local stadium = StadiumDefinitions.get(stadiumId)
 	local weather = StadiumDefinitions.Weathers[weatherId]
-	applyLighting(stadium, weather, stadium.clock or stadium.dynamic.start)
+	applyLighting(stadium.clock or stadium.dynamic.start)
 	if ballManager then
 		ballManager.setGroundDragMultiplier(weather.drag or 1)
 	end
@@ -22610,7 +22720,7 @@ function StadiumManager.setWeather(weatherId)
 	end
 	current.weatherId = weatherId
 	local stadium = StadiumDefinitions.get(current.stadiumId)
-	applyLighting(stadium, weather, Lighting.ClockTime)
+	applyLighting(Lighting.ClockTime)
 	deps.FieldBuilder.paintPitch(stadium, weather)
 	if ballManager then
 		ballManager.setGroundDragMultiplier(weather.drag or 1)
@@ -22701,9 +22811,6 @@ function StadiumManager.init(dependencies)
 				local clock = stadium.dynamic.start + (stadium.dynamic.finish - stadium.dynamic.start) * progress
 				if math.abs(Lighting.ClockTime - clock) > 0.01 then
 					Lighting.ClockTime = clock
-					local night = isNight(clock)
-					Lighting.Brightness = (night and 1.2 or 3)
-						* (StadiumDefinitions.Weathers[current.weatherId].brightness or 1)
 					updateLights()
 				end
 			end
@@ -22715,7 +22822,7 @@ return StadiumManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="75">
+    <Item class="ModuleScript" referent="76">
       <Properties>
         <string name="Name">TeamManager</string>
         <string name="Source"><![CDATA[--[[
@@ -22960,7 +23067,7 @@ return TeamManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="76">
+    <Item class="ModuleScript" referent="77">
       <Properties>
         <string name="Name">TrainingManager</string>
         <string name="Source"><![CDATA[--[[
@@ -23366,7 +23473,7 @@ return TrainingManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="77">
+    <Item class="ModuleScript" referent="78">
       <Properties>
         <string name="Name">WeatherManager</string>
         <string name="Source"><![CDATA[--[[
@@ -23431,16 +23538,16 @@ return WeatherManager
       </Properties>
     </Item>
   </Item>
-  <Item class="SoundService" referent="78">
+  <Item class="SoundService" referent="79">
     <Properties>
       <string name="Name">SoundService</string>
     </Properties>
   </Item>
-  <Item class="StarterGui" referent="79">
+  <Item class="StarterGui" referent="80">
     <Properties>
       <string name="Name">StarterGui</string>
     </Properties>
-    <Item class="ScreenGui" referent="80">
+    <Item class="ScreenGui" referent="81">
       <Properties>
         <string name="Name">CareerUI</string>
         <int name="DisplayOrder">6</int>
@@ -23448,7 +23555,7 @@ return WeatherManager
         <bool name="ResetOnSpawn">false</bool>
         <token name="ZIndexBehavior">1</token>
       </Properties>
-      <Item class="LocalScript" referent="81">
+      <Item class="LocalScript" referent="82">
         <Properties>
           <string name="Name">CareerPanel</string>
           <string name="Source"><![CDATA[--[[
@@ -24040,7 +24147,7 @@ UIKit.registerPanel("Career", setOpen)
         </Properties>
       </Item>
     </Item>
-    <Item class="ScreenGui" referent="82">
+    <Item class="ScreenGui" referent="83">
       <Properties>
         <string name="Name">CharacterUI</string>
         <int name="DisplayOrder">8</int>
@@ -24048,7 +24155,7 @@ UIKit.registerPanel("Career", setOpen)
         <bool name="ResetOnSpawn">false</bool>
         <token name="ZIndexBehavior">1</token>
       </Properties>
-      <Item class="LocalScript" referent="83">
+      <Item class="LocalScript" referent="84">
         <Properties>
           <string name="Name">CharacterPanel</string>
           <string name="Source"><![CDATA[--[[
@@ -24516,7 +24623,7 @@ UIKit.registerPanel("Character", setOpen)
         </Properties>
       </Item>
     </Item>
-    <Item class="ScreenGui" referent="84">
+    <Item class="ScreenGui" referent="85">
       <Properties>
         <string name="Name">ClubUI</string>
         <int name="DisplayOrder">6</int>
@@ -24524,7 +24631,7 @@ UIKit.registerPanel("Character", setOpen)
         <bool name="ResetOnSpawn">false</bool>
         <token name="ZIndexBehavior">1</token>
       </Properties>
-      <Item class="LocalScript" referent="85">
+      <Item class="LocalScript" referent="86">
         <Properties>
           <string name="Name">ClubPanel</string>
           <string name="Source"><![CDATA[--[[
@@ -25011,7 +25118,7 @@ UIKit.registerPanel("Club", setOpen)
         </Properties>
       </Item>
     </Item>
-    <Item class="ScreenGui" referent="86">
+    <Item class="ScreenGui" referent="87">
       <Properties>
         <string name="Name">InventoryUI</string>
         <int name="DisplayOrder">8</int>
@@ -25019,7 +25126,7 @@ UIKit.registerPanel("Club", setOpen)
         <bool name="ResetOnSpawn">false</bool>
         <token name="ZIndexBehavior">1</token>
       </Properties>
-      <Item class="LocalScript" referent="87">
+      <Item class="LocalScript" referent="88">
         <Properties>
           <string name="Name">InventoryPanel</string>
           <string name="Source"><![CDATA[--[[
@@ -25212,7 +25319,7 @@ UIKit.registerPanel("Inventory", setOpen)
         </Properties>
       </Item>
     </Item>
-    <Item class="ScreenGui" referent="88">
+    <Item class="ScreenGui" referent="89">
       <Properties>
         <string name="Name">LeaderboardUI</string>
         <int name="DisplayOrder">7</int>
@@ -25220,7 +25327,7 @@ UIKit.registerPanel("Inventory", setOpen)
         <bool name="ResetOnSpawn">false</bool>
         <token name="ZIndexBehavior">1</token>
       </Properties>
-      <Item class="LocalScript" referent="89">
+      <Item class="LocalScript" referent="90">
         <Properties>
           <string name="Name">LeaderboardPanel</string>
           <string name="Source"><![CDATA[--[[
@@ -25588,7 +25695,7 @@ openButton.Visible = false
         </Properties>
       </Item>
     </Item>
-    <Item class="ScreenGui" referent="90">
+    <Item class="ScreenGui" referent="91">
       <Properties>
         <string name="Name">MainMenu</string>
         <int name="DisplayOrder">4</int>
@@ -25596,7 +25703,7 @@ openButton.Visible = false
         <bool name="ResetOnSpawn">false</bool>
         <token name="ZIndexBehavior">1</token>
       </Properties>
-      <Item class="LocalScript" referent="91">
+      <Item class="LocalScript" referent="92">
         <Properties>
           <string name="Name">MainMenu</string>
           <string name="Source"><![CDATA[--[[
@@ -26018,14 +26125,14 @@ end
         </Properties>
       </Item>
     </Item>
-    <Item class="ScreenGui" referent="92">
+    <Item class="ScreenGui" referent="93">
       <Properties>
         <string name="Name">MatchHUD</string>
         <token name="ScreenInsets">1</token>
         <bool name="ResetOnSpawn">false</bool>
         <token name="ZIndexBehavior">1</token>
       </Properties>
-      <Item class="LocalScript" referent="93">
+      <Item class="LocalScript" referent="94">
         <Properties>
           <string name="Name">ControlsUI</string>
           <string name="Source"><![CDATA[--[[
@@ -26413,7 +26520,7 @@ end)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="LocalScript" referent="94">
+      <Item class="LocalScript" referent="95">
         <Properties>
           <string name="Name">HUD</string>
           <string name="Source"><![CDATA[--[[
@@ -27151,7 +27258,7 @@ refreshStamina()
         </Properties>
       </Item>
     </Item>
-    <Item class="ScreenGui" referent="95">
+    <Item class="ScreenGui" referent="96">
       <Properties>
         <string name="Name">PlayUI</string>
         <int name="DisplayOrder">6</int>
@@ -27159,7 +27266,7 @@ refreshStamina()
         <bool name="ResetOnSpawn">false</bool>
         <token name="ZIndexBehavior">1</token>
       </Properties>
-      <Item class="LocalScript" referent="96">
+      <Item class="LocalScript" referent="97">
         <Properties>
           <string name="Name">PlayMenu</string>
           <string name="Source"><![CDATA[--[[
@@ -27644,7 +27751,7 @@ openButton.Visible = false
         </Properties>
       </Item>
     </Item>
-    <Item class="ScreenGui" referent="97">
+    <Item class="ScreenGui" referent="98">
       <Properties>
         <string name="Name">RefereeUI</string>
         <int name="DisplayOrder">3</int>
@@ -27652,7 +27759,7 @@ openButton.Visible = false
         <bool name="ResetOnSpawn">false</bool>
         <token name="ZIndexBehavior">1</token>
       </Properties>
-      <Item class="LocalScript" referent="98">
+      <Item class="LocalScript" referent="99">
         <Properties>
           <string name="Name">RefereePanel</string>
           <string name="Source"><![CDATA[--[[
@@ -28041,7 +28148,7 @@ refreshSelection()
         </Properties>
       </Item>
     </Item>
-    <Item class="ScreenGui" referent="99">
+    <Item class="ScreenGui" referent="100">
       <Properties>
         <string name="Name">ReportUI</string>
         <int name="DisplayOrder">5</int>
@@ -28049,7 +28156,7 @@ refreshSelection()
         <bool name="ResetOnSpawn">false</bool>
         <token name="ZIndexBehavior">1</token>
       </Properties>
-      <Item class="LocalScript" referent="100">
+      <Item class="LocalScript" referent="101">
         <Properties>
           <string name="Name">MatchReport</string>
           <string name="Source"><![CDATA[--[[
@@ -28386,7 +28493,7 @@ end)
         </Properties>
       </Item>
     </Item>
-    <Item class="ScreenGui" referent="101">
+    <Item class="ScreenGui" referent="102">
       <Properties>
         <string name="Name">SeasonUI</string>
         <int name="DisplayOrder">6</int>
@@ -28394,7 +28501,7 @@ end)
         <bool name="ResetOnSpawn">false</bool>
         <token name="ZIndexBehavior">1</token>
       </Properties>
-      <Item class="LocalScript" referent="102">
+      <Item class="LocalScript" referent="103">
         <Properties>
           <string name="Name">SeasonPanel</string>
           <string name="Source"><![CDATA[--[[
@@ -28719,7 +28826,7 @@ UIKit.registerPanel("Season", setOpen)
         </Properties>
       </Item>
     </Item>
-    <Item class="ScreenGui" referent="103">
+    <Item class="ScreenGui" referent="104">
       <Properties>
         <string name="Name">SettingsUI</string>
         <int name="DisplayOrder">9</int>
@@ -28727,7 +28834,7 @@ UIKit.registerPanel("Season", setOpen)
         <bool name="ResetOnSpawn">false</bool>
         <token name="ZIndexBehavior">1</token>
       </Properties>
-      <Item class="LocalScript" referent="104">
+      <Item class="LocalScript" referent="105">
         <Properties>
           <string name="Name">SettingsPanel</string>
           <string name="Source"><![CDATA[--[[
@@ -28972,7 +29079,7 @@ refreshAll()
         </Properties>
       </Item>
     </Item>
-    <Item class="ScreenGui" referent="105">
+    <Item class="ScreenGui" referent="106">
       <Properties>
         <string name="Name">ShopUI</string>
         <int name="DisplayOrder">8</int>
@@ -28980,7 +29087,7 @@ refreshAll()
         <bool name="ResetOnSpawn">false</bool>
         <token name="ZIndexBehavior">1</token>
       </Properties>
-      <Item class="LocalScript" referent="106">
+      <Item class="LocalScript" referent="107">
         <Properties>
           <string name="Name">ShopPanel</string>
           <string name="Source"><![CDATA[--[[
@@ -29360,7 +29467,7 @@ UIKit.registerPanel("Shop", setOpen)
         </Properties>
       </Item>
     </Item>
-    <Item class="ScreenGui" referent="107">
+    <Item class="ScreenGui" referent="108">
       <Properties>
         <string name="Name">StatisticsUI</string>
         <int name="DisplayOrder">5</int>
@@ -29368,7 +29475,7 @@ UIKit.registerPanel("Shop", setOpen)
         <bool name="ResetOnSpawn">false</bool>
         <token name="ZIndexBehavior">1</token>
       </Properties>
-      <Item class="LocalScript" referent="108">
+      <Item class="LocalScript" referent="109">
         <Properties>
           <string name="Name">StatsPanel</string>
           <string name="Source"><![CDATA[--[[
@@ -30585,7 +30692,7 @@ openButton.Visible = false
         </Properties>
       </Item>
     </Item>
-    <Item class="ScreenGui" referent="109">
+    <Item class="ScreenGui" referent="110">
       <Properties>
         <string name="Name">TrainingUI</string>
         <int name="DisplayOrder">3</int>
@@ -30593,7 +30700,7 @@ openButton.Visible = false
         <bool name="ResetOnSpawn">false</bool>
         <token name="ZIndexBehavior">1</token>
       </Properties>
-      <Item class="LocalScript" referent="110">
+      <Item class="LocalScript" referent="111">
         <Properties>
           <string name="Name">TrainingPanel</string>
           <string name="Source"><![CDATA[--[[
@@ -30796,7 +30903,7 @@ refresh()
         </Properties>
       </Item>
     </Item>
-    <Item class="ScreenGui" referent="111">
+    <Item class="ScreenGui" referent="112">
       <Properties>
         <string name="Name">TutorialUI</string>
         <int name="DisplayOrder">3</int>
@@ -30804,7 +30911,7 @@ refresh()
         <bool name="ResetOnSpawn">false</bool>
         <token name="ZIndexBehavior">1</token>
       </Properties>
-      <Item class="LocalScript" referent="112">
+      <Item class="LocalScript" referent="113">
         <Properties>
           <string name="Name">Tutorial</string>
           <string name="Source"><![CDATA[--[[
@@ -31105,17 +31212,17 @@ end)
       </Item>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="113">
+  <Item class="StarterPlayer" referent="114">
     <Properties>
       <string name="Name">StarterPlayer</string>
       <bool name="EnableMouseLockOption">false</bool>
       <bool name="LoadCharacterAppearance">false</bool>
     </Properties>
-    <Item class="StarterCharacterScripts" referent="114">
+    <Item class="StarterCharacterScripts" referent="115">
       <Properties>
         <string name="Name">StarterCharacterScripts</string>
       </Properties>
-      <Item class="LocalScript" referent="115">
+      <Item class="LocalScript" referent="116">
         <Properties>
           <string name="Name">Animate</string>
           <string name="Source"><![CDATA[-- Remplace le script « Animate » que Roblox ajoute à chaque personnage : ici, tous les mouvements sont calculés
@@ -31124,11 +31231,11 @@ end)
         </Properties>
       </Item>
     </Item>
-    <Item class="StarterPlayerScripts" referent="116">
+    <Item class="StarterPlayerScripts" referent="117">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="LocalScript" referent="117">
+      <Item class="LocalScript" referent="118">
         <Properties>
           <string name="Name">BallFX</string>
           <string name="Source"><![CDATA[--[[
@@ -31453,7 +31560,7 @@ refreshTrailColors()
 ]]></string>
         </Properties>
       </Item>
-      <Item class="LocalScript" referent="118">
+      <Item class="LocalScript" referent="119">
         <Properties>
           <string name="Name">BodyAnimator</string>
           <string name="Source"><![CDATA[--[[
@@ -31637,7 +31744,7 @@ end)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="LocalScript" referent="119">
+      <Item class="LocalScript" referent="120">
         <Properties>
           <string name="Name">Controls</string>
           <string name="Source"><![CDATA[--[[
@@ -31993,7 +32100,7 @@ end)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="LocalScript" referent="120">
+      <Item class="LocalScript" referent="121">
         <Properties>
           <string name="Name">FaceFX</string>
           <string name="Source"><![CDATA[--[[
@@ -32082,7 +32189,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="LocalScript" referent="121">
+      <Item class="LocalScript" referent="122">
         <Properties>
           <string name="Name">MatchFX</string>
           <string name="Source"><![CDATA[--[[
@@ -32533,7 +32640,7 @@ end)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="LocalScript" referent="122">
+      <Item class="LocalScript" referent="123">
         <Properties>
           <string name="Name">MusicFX</string>
           <string name="Source"><![CDATA[--[[
@@ -32685,7 +32792,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="LocalScript" referent="123">
+      <Item class="LocalScript" referent="124">
         <Properties>
           <string name="Name">OutfitFX</string>
           <string name="Source"><![CDATA[--[[
@@ -32952,7 +33059,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="LocalScript" referent="124">
+      <Item class="LocalScript" referent="125">
         <Properties>
           <string name="Name">RagdollClient</string>
           <string name="Source"><![CDATA[--[[
@@ -33018,7 +33125,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="LocalScript" referent="125">
+      <Item class="LocalScript" referent="126">
         <Properties>
           <string name="Name">SkillFX</string>
           <string name="Source"><![CDATA[--[[
@@ -33142,7 +33249,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="LocalScript" referent="126">
+      <Item class="LocalScript" referent="127">
         <Properties>
           <string name="Name">StadiumFX</string>
           <string name="Source"><![CDATA[--[[
@@ -33786,12 +33893,12 @@ end)
       </Item>
     </Item>
   </Item>
-  <Item class="Teams" referent="127">
+  <Item class="Teams" referent="128">
     <Properties>
       <string name="Name">Teams</string>
     </Properties>
   </Item>
-  <Item class="Workspace" referent="128">
+  <Item class="Workspace" referent="129">
     <Properties>
       <string name="Name">Workspace</string>
       <bool name="NeedsPivotMigration">false</bool>

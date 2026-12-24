@@ -247,7 +247,7 @@ local BUILD = {}
 
 function BUILD.Nova(tools)
 	local shape = { ax = 131, az = 86, r = 44, corner = 3 }
-	local navy, blue, ice = rgb(20, 34, 74), rgb(38, 92, 200), rgb(214, 228, 250)
+	local navy, blue, ice = rgb(38, 62, 124), rgb(52, 112, 216), rgb(214, 228, 250)
 	local function seats(row, segment)
 		local wave = (row + segment.index * 3) % 9
 		return wave == 0 and ice or wave < 4 and blue or navy
@@ -348,7 +348,7 @@ end
 
 function BUILD.Volcano(tools)
 	local shape = { ax = 150, az = 128, r = 108, corner = 6 }
-	local ash, coal, lava = rgb(44, 40, 44), rgb(24, 22, 26), rgb(255, 84, 20)
+	local ash, coal, lava = rgb(104, 84, 78), rgb(72, 58, 58), rgb(255, 84, 20)
 	local d, y = tier(shape, {
 		d = 1,
 		y = 3,
@@ -359,7 +359,7 @@ function BUILD.Volcano(tools)
 			-- Coulées de sièges rouges qui descendent du cratère
 			local flow = (segment.index * 7) % 5
 			if flow < 2 and row > 6 + flow * 5 then
-				return row > 17 and rgb(255, 120, 30) or rgb(190, 34, 20)
+				return row > 17 and rgb(255, 120, 30) or rgb(214, 52, 28)
 			end
 			return row % 2 == 0 and ash or coal
 		end,
@@ -378,7 +378,7 @@ function BUILD.Volcano(tools)
 			"Crater",
 			Vector3.new(rng:NextNumber(18, 28), height, rng:NextNumber(14, 22)),
 			(cframe + Vector3.new(0, y + height / 2 - 14, 0)) * tilt,
-			index % 3 == 0 and rgb(58, 48, 48) or rgb(38, 34, 38),
+			index % 3 == 0 and rgb(138, 104, 84) or rgb(106, 82, 72),
 			M.Basalt
 		)
 		if index % 3 == 0 then
@@ -516,7 +516,7 @@ end
 
 function BUILD.Crown(tools)
 	local shape = { ax = 134, az = 88, r = 60, corner = 4 }
-	local onyx, gold, wine = rgb(20, 18, 26), rgb(232, 176, 52), rgb(88, 16, 44)
+	local onyx, gold, wine = rgb(62, 50, 74), rgb(236, 184, 64), rgb(142, 30, 66)
 	local function seats(row, segment)
 		local x = (row + segment.index * 2) % 8
 		return x == 0 and gold or x < 3 and wine or onyx
@@ -717,7 +717,7 @@ function BUILD.Skyline()
 		M.Glass,
 		{ Reflectance = 0.15 }
 	)
-	part("Street", Vector3.new(1400, 1, 1400), CFrame.new(0, -134, 0), rgb(34, 34, 44), M.Asphalt)
+	part("Street", Vector3.new(1400, 1, 1400), CFrame.new(0, -134, 0), rgb(84, 74, 108), M.Asphalt)
 	for side = -1, 1, 2 do
 		-- Garde-corps de verre cerclé de néon
 		part(
@@ -768,7 +768,7 @@ function BUILD.Skyline()
 	end
 	-- Les tours voisines, du plus proche au plus lointain
 	local rng = Random.new(21)
-	local glass = { rgb(44, 58, 92), rgb(70, 52, 96), rgb(36, 74, 98), rgb(88, 62, 82), rgb(54, 60, 74) }
+	local glass = { rgb(92, 112, 186), rgb(134, 98, 182), rgb(78, 136, 182), rgb(182, 112, 160), rgb(108, 116, 158) }
 	local signs = { "BUT !", "ULTIMATE", "DRIBBLE", "5 CONTRE 5", "TIRE !", "ALLEZ" }
 	for ringIndex = 1, 3 do
 		local count = 12 + ringIndex * 5

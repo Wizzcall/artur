@@ -19,6 +19,26 @@ local weather = require("@lune/process").env.METEO
 if weather then
 	remotes.ChooseWeather:FireServer(weather)
 end
+-- Lumière réellement appliquée par le serveur
+local function lookOf()
+	local lighting = Sim.services.Lighting
+	local air = lighting:FindFirstChildOfClass("Atmosphere")
+	local grade = lighting:FindFirstChildOfClass("ColorCorrectionEffect")
+	local function rgb(c)
+		return { c.R, c.G, c.B }
+	end
+	return {
+		sun = rgb(lighting.ColorShift_Top),
+		brightness = lighting.Brightness,
+		shade = rgb(lighting.OutdoorAmbient),
+		horizon = rgb(air.Color),
+		far = rgb(air.Decay),
+		haze = air.Haze,
+		density = air.Density,
+		saturation = grade.Saturation,
+		contrast = grade.Contrast,
+	}
+end
 for index = 2, #args do
 	Sim.module("ModeManager").requestLocalSwitch(args[index])
 	Sim.run(10)
@@ -44,6 +64,7 @@ for index = 2, #args do
 		serde.encode("json", {
 			parts = parts,
 			clock = Sim.services.Lighting.ClockTime,
+			look = lookOf(),
 		})
 	)
 	print(

@@ -27,7 +27,7 @@ Ce dossier contient :
 5. L'espace 3D est vide : **c'est normal**. Le stade est construit automatiquement quand le jeu démarre.
 6. Vérifier que la fenêtre **Output** est visible : onglet **Affichage (View) → Output**.
 7. Cliquer sur **▶ Play** (`F5`).
-   - Dans *Output* doit apparaître : `[URF] Serveur prêt — Football Ultimate V17 — mode : Match 5 contre 5`
+   - Dans *Output* doit apparaître : `[URF] Serveur prêt — Football Ultimate V18 — mode : Match 5 contre 5`
    - Le **menu principal** s'affiche (ton joueur en tenue dans le vestiaire 3D).
    - Cliquer **JOUER → ENTRER SUR LE TERRAIN** : tu apparais sur le terrain avec ta tenue.
    - **Tous les tests ci-dessous commencent par cette étape.**
@@ -79,6 +79,7 @@ ReplicatedStorage
      ├─ SeasonDefinitions (ModuleScript)
      ├─ SkillDefinitions (ModuleScript)
      ├─ StadiumDefinitions (ModuleScript)
+     ├─ LightingLooks (ModuleScript)
      ├─ StatsDefinitions (ModuleScript)
      ├─ TrainingDefinitions (ModuleScript)
      ├─ TeamIdentity (ModuleScript)
@@ -321,10 +322,10 @@ Dans Studio, le menu **JOUER** affiche deux boutons verts de test : **STADE SUIV
 | # | Action | Résultat attendu |
 |---|---|---|
 | 1 | Lancer | Bannière / menu : nom du stade + météo (ex. « Grand Stade Ultimate (Pluie) ») |
-| 2 | STADE SUIVANT jusqu'à « Stade classique » | Tribunes, coucher de soleil progressif pendant le match (ClockTime 15:30 → 18:36) |
+| 2 | STADE SUIVANT jusqu'à « Stade classique » | Tribunes, coucher de soleil progressif pendant le match (ClockTime 14:48 → 16:48) |
 | 3 | « Stade professionnel » | Grandes tribunes (9 gradins), toit, projecteurs, 2 écrans géants avec score et chrono en direct |
-| 4 | « Terrain urbain » | Grillages, immeubles avec fenêtres allumées, mur « STREET FOOT », lampadaires qui s'allument en fin de match |
-| 5 | « Stade nocturne » | Nuit, projecteurs allumés, terrain bien éclairé |
+| 4 | « Terrain urbain » | Grillages, immeubles avec fenêtres allumées, mur « STREET FOOT », lampadaires allumés |
+| 5 | « Stade du soir » | Ciel bleu du soir, projecteurs allumés, terrain bien éclairé |
 | 6 | « Stade international » | 11 gradins, toit, drapeaux aux couleurs des équipes, écrans géants |
 | 7 | Regarder les tribunes | Public aux couleurs des équipes qui bouge ; il s'agite quand le ballon approche d'un but |
 | 8 | Marquer (stade avec projecteurs) | Supporters de l'équipe qui marque qui sautent, lumières qui clignotent à ses couleurs, « BUT ! » sur les écrans |
@@ -340,6 +341,19 @@ Roblox n'accepte que des sons importés sur **ton** compte : c'est la seule éta
 3. Le coller dans `ReplicatedStorage → Modules → SoundIds`, sur la ligne qui porte le même nom.
 
 Le détail pas à pas est dans `Sons/LISEZMOI.md`. Une ligne vide reste muette, sans erreur.
+
+### Test de la version 18 (lumière et couleurs)
+
+| # | Action | Résultat attendu |
+|---|---|---|
+| 1 | Match 5 contre 5, météo « Dégagé » | Grand ciel bleu, pelouse verte bien claire, tribunes bleues lisibles |
+| 2 | Carrière, match entier | Lumière chaude d'après-midi sur la brique |
+| 3 | Carrière, actions décisives | Ciel violet et orange, roche brune visible, coulées de lave |
+| 4 | Club : championnat puis coupe | Pierre claire et soleil doré ; puis ciel violet et or |
+| 5 | Entraînement : face au but, puis parcours | Matin limpide ; puis ciel rose et tours colorées |
+| 6 | Même stade sous l'orage puis la neige | Ciel plus gris, joueurs et ballon toujours bien visibles |
+
+Trop clair ou trop sombre ? `ReplicatedStorage → Modules → LightingLooks` : `brightness` (soleil) et `shade` (ombres).
 
 ### Test de la version 17 (stats)
 | # | Action | Résultat attendu |

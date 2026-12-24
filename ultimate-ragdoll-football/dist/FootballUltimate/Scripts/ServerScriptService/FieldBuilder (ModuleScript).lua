@@ -381,47 +381,6 @@ local function buildSpawns(center)
 	end
 end
 
-local function setupLighting()
-	Lighting.ClockTime = 14.5
-	Lighting.Brightness = 3
-	Lighting.GlobalShadows = true
-	Lighting.OutdoorAmbient = Color3.fromRGB(120, 125, 135)
-	Lighting.EnvironmentDiffuseScale = 1
-	Lighting.EnvironmentSpecularScale = 1
-
-	local function ensure(className)
-		local existing = Lighting:FindFirstChildOfClass(className)
-		if existing then
-			return existing, false
-		end
-		local instance = Instance.new(className)
-		instance.Parent = Lighting
-		return instance, true
-	end
-
-	local atmosphere, newAtmosphere = ensure("Atmosphere")
-	if newAtmosphere then
-		atmosphere.Density = 0.28
-		atmosphere.Haze = 1.2
-		atmosphere.Color = Color3.fromRGB(200, 215, 235)
-	end
-	local bloom, newBloom = ensure("BloomEffect")
-	if newBloom then
-		bloom.Intensity = 0.35
-		bloom.Size = 24
-		bloom.Threshold = 1.6
-	end
-	local cc, newCC = ensure("ColorCorrectionEffect")
-	if newCC then
-		cc.Saturation = 0.12
-		cc.Contrast = 0.06
-	end
-	local rays, newRays = ensure("SunRaysEffect")
-	if newRays then
-		rays.Intensity = 0.04
-	end
-end
-
 --[[
 	Reconstruit tout le stade.
 	  sizeName  : "Small" | "Medium" | "Large" (ModeDefinitions.FieldSizes)
@@ -455,7 +414,7 @@ function FieldBuilder.build(sizeName, stadiumId, weatherId)
 
 	local zones = buildZones(center)
 	buildSpawns(center)
-	setupLighting()
+	Lighting.GlobalShadows = true -- couleurs et heure : StadiumManager
 
 	return {
 		Model = model,

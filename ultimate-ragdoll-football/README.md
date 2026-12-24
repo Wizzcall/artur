@@ -1,4 +1,4 @@
-# FOOTBALL ULTIMATE — V17
+# FOOTBALL ULTIMATE — V18
 
 Jeu de football multijoueur Roblox (Luau).
 - **Étape 1** : terrain, deux équipes, ballon physique, sprint/endurance, tir chargé, passe assistée,
@@ -7,7 +7,8 @@ Jeu de football multijoueur Roblox (Luau).
   ballon qui renverse, têtes, reprises de volée, célébrations physiques.
 - **Étape 3** : 10 attributs à répartir (budget commun), fiche joueur complète, note de match /10,
   XP et 100 niveaux, homme du match, historique, sauvegarde DataStore avec verrou de session.
-- **V17** (version de test, en cours) : carte de joueur 3D, attributs plus sensibles en jeu, bilan de fin de match (`MatchSummary`), passes réussies comptées.
+- **V18** (version de test, en cours) : lumière, ciel et couleurs de chaque stade repris de la bande-annonce (`LightingLooks`), plus aucun match de nuit.
+- **V17** : carte de joueur 3D, attributs plus sensibles en jeu, bilan de fin de match (`MatchSummary`), passes réussies comptées.
 - **V16** : météo au choix avant le match (ou « Hasard »), orage, neige, pluie, brouillard refaits.
 - **V15** : sons réels et 23 musiques, trois par stade, qui montent avec le match ; 10 fichiers à importer.
 - **V14** : corps arrondi original pour tous, visages vivants, mouvements calculés ; caméra
@@ -292,23 +293,25 @@ sur certains avatars très stylisés.
 
 | Stade | Style | Gradins | Extras | Heure | Modes |
 |---|---|---|---|---|---|
-| Grand Stade Ultimate | deux anneaux, toit blanc lumineux | 27 | cube vidéo suspendu | 20 h 24 | 5 contre 5 |
-| Le Chaudron | quatre tribunes de brique | 21 | tours à horloge, pylônes | 15 h 48 → 18 h 48 | carrière, match entier |
-| Le Volcan | cuvette de roche | 24 | cratère, lave, écrans | 21 h 48 | carrière, actions décisives |
-| Le Colisée | pierre claire | 23 | arcade, colonnes, étendards | 16 h 12 → 18 h 12 | championnat des clubs |
-| Le Palais d'Or | trois anneaux noir et or | 27 | couronne, trophées, faisceaux | 22 h 12 | coupe des clubs |
+| Grand Stade Ultimate | deux anneaux, toit blanc lumineux | 27 | cube vidéo suspendu | 14 h | 5 contre 5 |
+| Le Chaudron | quatre tribunes de brique | 21 | tours à horloge, pylônes | 14 h 36 → 16 h 48 | carrière, match entier |
+| Le Volcan | cuvette de roche | 24 | cratère, lave, écrans | 15 h 24 | carrière, actions décisives |
+| Le Colisée | pierre claire | 23 | arcade, colonnes, étendards | 14 h 48 → 16 h 48 | championnat des clubs |
+| Le Palais d'Or | trois anneaux noir et or | 27 | couronne, trophées, faisceaux | 15 h 24 | coupe des clubs |
 | L'Académie | campus | 14 | terrains annexes, lac, collines | 11 h | entraînement face au but |
-| Le Toit du Monde | gratte-ciel | — | ville autour, arches de néon | 18 h 54 | entraînement parcours |
+| Le Toit du Monde | gratte-ciel | — | ville autour, arches de néon | 15 h 24 | entraînement parcours |
 | Classique | tribunes | 6 | — | coucher de soleil pendant le match | Match rapide, 4v4, 5v5, Entraînement… |
 | Professionnel | tribunes | 9 | toit, projecteurs, écrans | 14 h 30 | 4v4, 5v5, Classé, Pro League |
-| Urbain | quartier | — | grillages, immeubles, lampadaires | 17 h 24 → 19 h 36 | 1v1, 2v2, Classé, Free Play |
-| Nocturne | tribunes | 7 | projecteurs, écrans | 21 h 30 | 1v1, 2v2, 5v5, Tirs au but |
-| International | tribunes | 11 | toit, drapeaux, projecteurs, écrans | 19 h 48 | 5v5, Pro League, Tirs au but |
+| Urbain | quartier | — | grillages, immeubles, lampadaires | 16 h → 17 h 12 | 1v1, 2v2, Classé, Free Play |
+| Du soir | tribunes | 7 | projecteurs, écrans | 17 h 12 | 1v1, 2v2, 5v5, Tirs au but |
+| International | tribunes | 11 | toit, drapeaux, projecteurs, écrans | 15 h 30 | 5v5, Pro League, Tirs au but |
 
 **Météo** (tirée au sort selon le stade) : Dégagé, Nuageux, Pluie (ballon qui glisse, ×0,85 de freinage),
 Orage (éclairs, ×0,8), Neige (pelouse blanchie, ×1,25), Brouillard. Effet identique pour les deux équipes.
 **Projecteurs** : une SpotLight Roblox éclaire au plus 60 studs ; les lumières réelles sont donc en grille au-dessus
-de la pelouse (12) et les pylônes des coins sont visuels. Allumés la nuit ou par mauvais temps.
+de la pelouse (12) et les pylônes des coins sont visuels. Allumés le soir ou par mauvais temps.
+**Lumière et couleurs** (`LightingLooks`) : soleil, ombres, ciel et horizon réglés stade par stade ; la météo les
+adapte. Pour éclaircir ou assombrir un stade, changer `brightness` et `shade` sur sa ligne.
 **Public** : généré par chaque client sur les rangées de sièges (rien de répliqué), 500 / 1 300 / 2 400 supporters
 max selon la qualité, animé en un seul appel `BulkMoveTo` à 15 images/s ; ola aléatoire ; joie de l'équipe qui marque.
 **Un stade par mode** (`StadiumArchitect`) : les stades simples restent utilisés par les formats non proposés au menu.
