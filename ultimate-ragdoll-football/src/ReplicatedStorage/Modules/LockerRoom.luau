@@ -13,12 +13,12 @@ local UserInputService = game:GetService("UserInputService")
 local Modules = ReplicatedStorage:WaitForChild("Modules")
 local AppearanceBuilder = require(Modules:WaitForChild("AppearanceBuilder"))
 local BodyMotion = require(Modules:WaitForChild("BodyMotion"))
-local BodyRig = require(Modules:WaitForChild("BodyRig"))
 local Config = require(Modules:WaitForChild("Config"))
 local CustomizationDefinitions = require(Modules:WaitForChild("CustomizationDefinitions"))
 local PlayerCard = require(Modules:WaitForChild("PlayerCard"))
 local NationData = require(Modules:WaitForChild("NationData"))
 local Poses = require(Modules:WaitForChild("Poses"))
+local SceneActor = require(Modules:WaitForChild("SceneActor"))
 local UIKit = require(Modules:WaitForChild("UIKit"))
 
 local LockerRoom = {}
@@ -228,44 +228,15 @@ local function placeAvatar()
 	if not room or not humanoid or not source then
 		return
 	end
-	character.Archivable = true
-	local model = character:Clone()
-	if not model then
+	local actor = SceneActor.create(character, room)
+	if not actor then
 		return
 	end
-	for _, item in model:GetDescendants() do
-		if
-			item:IsA("LuaSourceContainer")
-			or item:IsA("BillboardGui")
-			or item:IsA("Highlight")
-			or item:IsA("Animator")
-			or item:IsA("ForceField")
-		then
-			item:Destroy()
-		elseif item:IsA("BasePart") then
-			item.CanCollide = false
-			item.CanTouch = false
-			item.CanQuery = false
-		end
-	end
-	model.Name = "Avatar"
-	local cloneHumanoid = model:FindFirstChildOfClass("Humanoid")
-	cloneHumanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
-	local rootPart = model:FindFirstChild("HumanoidRootPart")
-	rootPart.Anchored = true
+	local model = actor.model
 	model:PivotTo(origin() * CFrame.new(0, humanoid.HipHeight + source.Size.Y / 2, 0) * CFrame.Angles(0, 0.18, 0))
-	model.Parent = room
 	local appearance, outfit = currentKit()
 	AppearanceBuilder.apply(model, appearance, NationData.toColor3(outfit.kit.shirt), player.DisplayName, outfit)
-	local joints = {}
-	for _, jointName in BodyMotion.JointNames do
-		local part = model:FindFirstChild(BodyRig.Joints[jointName].part)
-		local joint = part and part:FindFirstChild(jointName)
-		if joint and (joint:IsA("Motor6D") or joint:IsA("AnimationConstraint")) then
-			joints[jointName] = joint
-		end
-	end
-	avatar = { model = model, joints = joints }
+	avatar = actor
 	standee.card.showOwn()
 end
 
@@ -327,12 +298,7 @@ function LockerRoom.start()
 		RunService.Stepped:Connect(function()
 			if avatar then
 				local time = os.clock() - startedAt
-				for jointName, movement in BodyMotion.standing(time, Poses.get("Vestiaire", time)) do
-					local joint = avatar.joints[jointName]
-					if joint then
-						joint.Transform = movement
-					end
-				end
+				SceneActor.pose(avatar, BodyMotion.standing(time, Poses.get("Vestiaire", time)))
 			end
 		end)
 	)

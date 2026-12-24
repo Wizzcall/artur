@@ -113,7 +113,13 @@ for _ in heard do
 end
 check("les trois morceaux s'enchaînent", different == 3, different)
 check("jamais deux morceaux", loud.double == nil)
-state:SetAttribute("State", "Playing")
+-- L'entrée des joueurs finie, plus rien côté serveur ne change l'état pendant les essais
+check(
+	"coup d'envoi",
+	Sim.run(40, nil, function()
+		return state:GetAttribute("State") == "Playing"
+	end)
+)
 Sim.run(3)
 check("discrète pendant le jeu", track().Volume < 0.2, track().Volume)
 state:SetAttribute("State", "Goal")

@@ -16,6 +16,7 @@ local Actors = require(Modules:WaitForChild("Actors"))
 local Config = require(Modules:WaitForChild("Config"))
 local MatchCamera = require(Modules:WaitForChild("MatchCamera"))
 local SkillDefinitions = require(Modules:WaitForChild("SkillDefinitions"))
+local SlowShot = require(Modules:WaitForChild("SlowShot"))
 local SoundKit = require(Modules:WaitForChild("SoundKit"))
 
 local player = Players.LocalPlayer
@@ -61,8 +62,11 @@ local PHI = (1 + math.sqrt(5)) / 2
 for _, a in { -1, 1 } do
 	for _, b in { -PHI, PHI } do
 		for _, v in { Vector3.new(0, a, b), Vector3.new(a, b, 0), Vector3.new(b, 0, a) } do
-			local patch =
-				make("Patch", Vector3.new(0.12, 0.95, 0.95), Color3.fromRGB(24, 24, 28), Enum.PartType.Cylinder)
+			local patch = make("Patch", Vector3.new(0.24, 0.95, 0.95), Color3.fromRGB(24, 24, 28), Enum.PartType.Block)
+			-- Pastille bombée, presque au ras du ballon : nette aussi en gros plan
+			local dome = Instance.new("SpecialMesh")
+			dome.MeshType = Enum.MeshType.Sphere
+			dome.Parent = patch
 			patch.Parent = visual
 			table.insert(patches, { part = patch, normal = v.Unit })
 		end
@@ -98,7 +102,7 @@ local function drawBall()
 	sphere.CFrame = CFrame.new(centre)
 	for _, info in patches do
 		local normal = rotation:VectorToWorldSpace(info.normal)
-		local point = centre + normal * scale * (RADIUS - 0.05)
+		local point = centre + normal * scale * (RADIUS - 0.095)
 		-- L'axe d'un cylindre est X : on le dirige vers l'extérieur
 		info.part.CFrame = CFrame.lookAt(point, point + normal) * CFrame.Angles(0, math.pi / 2, 0)
 	end
@@ -242,7 +246,8 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 	hideReal()
 	local root, ownerId = ownerRoot()
-	local target = root and footPosition(root, dt) or ball.Position
+	local slow = SlowShot.ballPosition() -- dernier tir au ralenti
+	local target = slow or root and footPosition(root, dt) or ball.Position
 	if ownerId ~= lastOwner then
 		-- Changement de porteur ou frappe : le ballon glisse vers sa nouvelle position, sans saut
 		correction = shown - target

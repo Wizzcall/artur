@@ -305,6 +305,8 @@ local function unblocked(from, to)
 	return to
 end
 
+MatchCamera.unblocked = unblocked
+
 local function step(dt)
 	local root, character = getRoot()
 	if not root or not isPlaying() then
@@ -347,6 +349,7 @@ local function step(dt)
 			math.sin(t * 0.7) * shake * 0.02
 		)
 	camera.Focus = CFrame.new(root.Position)
+	camera.FieldOfView = player:GetAttribute("Setting_FieldOfView") or 70
 end
 
 function MatchCamera.start()

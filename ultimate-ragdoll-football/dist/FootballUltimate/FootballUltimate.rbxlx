@@ -2519,7 +2519,8 @@ Config.Match = {
 	Duration = 240, -- valeur par défaut ; chaque mode a sa durée (ModeDefinitions)
 	KickoffCountdown = 3,
 	GoalCelebration = 5,
-	FullTimeDuration = 13, -- bandeau du score, puis bilan du match
+	FullTimeDuration = 15, -- les vainqueurs et le bandeau du score, puis bilan du match
+	WinnerScene = 4.6, -- durée de la scène des vainqueurs (SceneDefinitions)
 	PassWindow = 5, -- s : une passe reçue plus tard ne compte pas
 	StudioMinPlayers = 1, -- dans Studio, un seul joueur suffit pour lancer un match (tests)
 	ReturnToLobbyDelay = 12, -- serveurs réservés : retour au lobby après la fin du match
@@ -3293,6 +3294,180 @@ return CustomizationDefinitions
       </Item>
       <Item class="ModuleScript" referent="11">
         <Properties>
+          <string name="Name">ElementFX</string>
+          <string name="Source"><![CDATA[--[[
+	ElementFX (ModuleScript, côté client) — ReplicatedStorage/Modules/ElementFX
+	Le feu et la foudre de la bande-annonce autour d'un joueur : geste spécial et duel des capitaines.
+	ElementFX.attach(root, "Fire" | "Lightning", quality) renvoie une fonction qui éteint l'effet.
+	quality : 1 (léger) à 3. Un effet s'arrête aussi tout seul si le personnage disparaît.
+]]
+
+local Debris = game:GetService("Debris")
+local RunService = game:GetService("RunService")
+
+local ElementFX = {}
+
+local BLUE, ICE = Color3.fromRGB(60, 150, 255), Color3.fromRGB(205, 235, 255)
+local RATE = 1 / 15 -- un nouvel éclair toutes les 0,07 s : au-delà, on ne voit qu'un bruit
+local SEGMENTS = 6
+
+local function segment(parent, thickness, color)
+	local part = Instance.new("Part")
+	part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = true, false, false, false, false
+	part.Material = Enum.Material.Neon
+	part.Color = color
+	part.Size = Vector3.new(thickness, thickness, 1)
+	part.Transparency = 1
+	part.Parent = parent
+	return part
+end
+
+-- Ligne brisée de from à to, posée sur les pièces données
+local function bolt(parts, from, to, jitter)
+	local previous = from
+	for index, part in parts do
+		local goal = from:Lerp(to, index / #parts)
+		if index < #parts then
+			goal += Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * jitter
+		end
+		local offset = goal - previous
+		if offset.Magnitude > 0.01 then
+			part.Size = Vector3.new(part.Size.X, part.Size.Y, offset.Magnitude)
+			part.CFrame = CFrame.lookAt(previous + offset / 2, goal)
+			part.Transparency = 0.05
+		end
+		previous = goal
+	end
+end
+
+local function folder()
+	local found = workspace.CurrentCamera:FindFirstChild("URF_Elements")
+	if not found then
+		found = Instance.new("Folder")
+		found.Name = "URF_Elements"
+		found.Parent = workspace.CurrentCamera
+	end
+	return found
+end
+
+local function lamp(root, color, range)
+	local light = Instance.new("PointLight")
+	light.Color, light.Range, light.Brightness = color, range, 3
+	light.Parent = root
+	return light
+end
+
+local function lightning(root, quality)
+	local arcs = {}
+	for index = 1, 2 + quality * 2 do
+		arcs[index] = {}
+		for piece = 1, SEGMENTS do
+			arcs[index][piece] = segment(folder(), 0.07, index % 3 == 0 and ICE or BLUE)
+		end
+	end
+	local light = lamp(root, BLUE, 16)
+	local clock = 0
+	local connection = RunService.Heartbeat:Connect(function(dt)
+		clock -= dt
+		if clock > 0 or not root.Parent then
+			return
+		end
+		clock = RATE
+		light.Brightness = 2 + math.random() * 3
+		for _, parts in arcs do
+			local angle = math.random() * math.pi * 2
+			local near = Vector3.new(math.cos(angle) * 1.4, math.random() * 5.4 - 2.8, math.sin(angle) * 1.4)
+			local far = Vector3.new(math.cos(angle + 1.3) * 2.6, math.random() * 6 - 2.8, math.sin(angle + 1.3) * 2.6)
+			bolt(parts, root.Position + near, root.Position + far, 1.3)
+		end
+	end)
+	return function()
+		connection:Disconnect()
+		light:Destroy()
+		for _, parts in arcs do
+			for _, part in parts do
+				part:Destroy()
+			end
+		end
+	end
+end
+
+local function fire(root, quality)
+	local feet = Instance.new("Attachment")
+	feet.Position = Vector3.new(0, -2.6, 0)
+	feet.Parent = root
+	local flames = Instance.new("ParticleEmitter")
+	flames.Texture = "rbxasset://textures/particles/fire_main.dds"
+	flames.Color = ColorSequence.new(Color3.fromRGB(255, 214, 90), Color3.fromRGB(255, 70, 20))
+	flames.LightEmission, flames.LightInfluence = 0.9, 0
+	flames.Lifetime = NumberRange.new(0.45, 0.85)
+	flames.Speed = NumberRange.new(6, 11)
+	flames.SpreadAngle = Vector2.new(18, 18)
+	flames.Size = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1.5),
+		NumberSequenceKeypoint.new(0.35, 2.3),
+		NumberSequenceKeypoint.new(1, 0.2),
+	})
+	flames.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.55),
+		NumberSequenceKeypoint.new(0.3, 0.35),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	flames.Rotation, flames.RotSpeed = NumberRange.new(-30, 30), NumberRange.new(-60, 60)
+	flames.Rate = 22 * quality
+	flames.Parent = feet
+	local sparks = Instance.new("ParticleEmitter")
+	sparks.Color = ColorSequence.new(Color3.fromRGB(255, 190, 70), Color3.fromRGB(255, 80, 20))
+	sparks.LightEmission = 1
+	sparks.Lifetime = NumberRange.new(0.6, 1.2)
+	sparks.Speed = NumberRange.new(8, 16)
+	sparks.SpreadAngle = Vector2.new(35, 35)
+	sparks.Size = NumberSequence.new(0.22, 0)
+	sparks.Rate = 14 * quality
+	sparks.Parent = feet
+	local light = lamp(root, Color3.fromRGB(255, 130, 50), 18)
+	local connection = RunService.Heartbeat:Connect(function()
+		light.Brightness = 3 + math.sin(os.clock() * 23) * 0.8
+	end)
+	return function()
+		connection:Disconnect()
+		light:Destroy()
+		-- Les dernières flammes finissent de monter
+		flames.Enabled, sparks.Enabled = false, false
+		Debris:AddItem(feet, 1.3)
+	end
+end
+
+function ElementFX.attach(root, element, quality)
+	quality = math.clamp(quality or 2, 1, 3)
+	local stop = element == "Fire" and fire(root, quality) or lightning(root, quality)
+	local done = false
+	local function finish()
+		if not done then
+			done = true
+			stop()
+		end
+	end
+	root.Destroying:Once(finish)
+	return finish
+end
+
+-- Un grand éclair tombe du ciel sur ce point
+function ElementFX.strike(position)
+	local parts = {}
+	for index = 1, 12 do
+		parts[index] = segment(folder(), 0.55, ICE)
+		Debris:AddItem(parts[index], 0.22)
+	end
+	bolt(parts, position + Vector3.new(-6, 70, -8), position, 8)
+end
+
+return ElementFX
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="12">
+        <Properties>
           <string name="Name">FaceBuilder</string>
           <string name="Source"><![CDATA[--[[
 	FaceBuilder (ModuleScript) — ReplicatedStorage/Modules/FaceBuilder
@@ -3470,7 +3645,172 @@ return FaceBuilder
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="12">
+      <Item class="ModuleScript" referent="13">
+        <Properties>
+          <string name="Name">Fireworks</string>
+          <string name="Source"><![CDATA[--[[
+	Fireworks (ModuleScript, côté client) — ReplicatedStorage/Modules/Fireworks
+	Feux d'artifice au-dessus des tribunes, gerbes d'étincelles et confettis : buts, entrée des joueurs, victoire.
+	La quantité suit RÉGLAGES → Qualité des effets.
+]]
+
+local Debris = game:GetService("Debris")
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+
+local Config = require(script.Parent.Config)
+local SoundKit = require(script.Parent.SoundKit)
+
+local Fireworks = {}
+
+local WHITE, GOLD = Color3.new(1, 1, 1), Color3.fromRGB(255, 215, 90)
+
+function Fireworks.quality()
+	return Players.LocalPlayer:GetAttribute("Setting_EffectsQuality") or 2
+end
+
+local function amount(count)
+	return math.max(1, math.floor(count * ({ 0.35, 0.75, 1 })[Fireworks.quality()]))
+end
+
+local function holder()
+	local folder = workspace.CurrentCamera:FindFirstChild("URF_Fireworks")
+	if not folder then
+		folder = Instance.new("Folder")
+		folder.Name = "URF_Fireworks"
+		folder.Parent = workspace.CurrentCamera
+	end
+	return folder
+end
+
+local function point(position)
+	local part = Instance.new("Part")
+	part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch = true, false, false, false
+	part.Transparency = 1
+	part.Size = Vector3.one * 0.2
+	part.Position = position
+	part.Parent = holder()
+	return part
+end
+
+local function emitter(parent, props)
+	local e = Instance.new("ParticleEmitter")
+	e.Rate = 0
+	for key, value in props do
+		e[key] = value
+	end
+	e.Parent = parent
+	return e
+end
+
+local function firework(position, color)
+	local rocket = point(position)
+	local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+	a0.Position, a1.Position = Vector3.new(0.3, 0, 0), Vector3.new(-0.3, 0, 0)
+	a0.Parent, a1.Parent = rocket, rocket
+	local trail = Instance.new("Trail")
+	trail.Attachment0, trail.Attachment1 = a0, a1
+	trail.Color = ColorSequence.new(color)
+	trail.Lifetime, trail.LightEmission, trail.FaceCamera = 0.5, 1, true
+	trail.Transparency = NumberSequence.new(0, 1)
+	trail.Parent = rocket
+	local top = position + Vector3.new(math.random(-14, 14), math.random(55, 85), math.random(-14, 14))
+	TweenService:Create(rocket, TweenInfo.new(0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = top })
+		:Play()
+	Debris:AddItem(rocket, 1.6)
+	SoundKit.play("Firework", nil, 0.5 + math.random() * 0.5)
+	task.delay(0.8, function()
+		for _, info in { { color, 70 }, { WHITE, 30 } } do
+			local part = point(top)
+			emitter(part, {
+				Color = ColorSequence.new(info[1]),
+				Lifetime = NumberRange.new(0.9, 1.6),
+				Speed = NumberRange.new(28, 46),
+				SpreadAngle = Vector2.new(180, 180),
+				Size = NumberSequence.new(1.1, 0),
+				LightEmission = 1,
+				Drag = 2,
+				Acceleration = Vector3.new(0, -14, 0),
+			}):Emit(amount(info[2]))
+			Debris:AddItem(part, 2.5)
+			local light = Instance.new("PointLight")
+			light.Color, light.Range, light.Brightness = info[1], 60, 4
+			light.Parent = part
+			TweenService:Create(light, TweenInfo.new(1), { Brightness = 0 }):Play()
+		end
+	end)
+end
+
+-- count fusées, des deux côtés du terrain
+function Fireworks.show(color, count)
+	local field = Config.Field
+	task.spawn(function()
+		for i = 1, amount(count) do
+			local side = i % 2 == 0 and 1 or -1
+			firework(
+				field.Center
+					+ Vector3.new(
+						(math.random() - 0.5) * field.Length,
+						field.WallHeight * 0.6,
+						side * (field.Width / 2 + 20)
+					),
+				i % 3 == 0 and GOLD or color
+			)
+			task.wait(0.22)
+		end
+	end)
+end
+
+-- Colonne d'étincelles dorées posée au sol
+function Fireworks.fountain(position, seconds)
+	local part = point(position)
+	local sparks = emitter(part, {
+		Color = ColorSequence.new(GOLD, Color3.fromRGB(255, 120, 30)),
+		Lifetime = NumberRange.new(0.7, 1.1),
+		Speed = NumberRange.new(24, 34),
+		SpreadAngle = Vector2.new(7, 7),
+		EmissionDirection = Enum.NormalId.Top,
+		Size = NumberSequence.new(0.45, 0.05),
+		LightEmission = 1,
+		Acceleration = Vector3.new(0, -36, 0),
+		Rate = amount(90),
+	})
+	task.delay(seconds, function()
+		sparks.Enabled = false
+	end)
+	Debris:AddItem(part, seconds + 1.5)
+end
+
+-- Pluie de papiers aux couleurs données, au-dessus d'un point
+function Fireworks.confetti(position, colors, seconds)
+	local part = point(position + Vector3.new(0, 17, 0))
+	part.Size = Vector3.new(30, 0.2, 24)
+	for _, color in colors do
+		local paper = emitter(part, {
+			Color = ColorSequence.new(color),
+			Lifetime = NumberRange.new(3, 4.5),
+			Speed = NumberRange.new(2, 5),
+			SpreadAngle = Vector2.new(40, 40),
+			EmissionDirection = Enum.NormalId.Bottom,
+			Size = NumberSequence.new(0.32),
+			Rotation = NumberRange.new(0, 360),
+			RotSpeed = NumberRange.new(-320, 320),
+			Acceleration = Vector3.new(0, -3, 0),
+			Drag = 1,
+			Rate = amount(34),
+		})
+		task.delay(seconds, function()
+			paper.Enabled = false
+		end)
+	end
+	Debris:AddItem(part, seconds + 5)
+end
+
+return Fireworks
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="14">
         <Properties>
           <string name="Name">FlagBuilder</string>
           <string name="Source"><![CDATA[--[[
@@ -3642,7 +3982,7 @@ return FlagBuilder
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="13">
+      <Item class="ModuleScript" referent="15">
         <Properties>
           <string name="Name">FoulDefinitions</string>
           <string name="Source"><![CDATA[--[[
@@ -3812,7 +4152,7 @@ return FoulDefinitions
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="14">
+      <Item class="ModuleScript" referent="16">
         <Properties>
           <string name="Name">HairDefinitions</string>
           <string name="Source"><![CDATA[--[[
@@ -4114,7 +4454,7 @@ return HairDefinitions
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="15">
+      <Item class="ModuleScript" referent="17">
         <Properties>
           <string name="Name">KitAssets</string>
           <string name="Source"><![CDATA[--[[
@@ -4130,7 +4470,7 @@ return {}
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="16">
+      <Item class="ModuleScript" referent="18">
         <Properties>
           <string name="Name">LightingLooks</string>
           <string name="Source"><![CDATA[--[[
@@ -4318,7 +4658,7 @@ return LightingLooks
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="17">
+      <Item class="ModuleScript" referent="19">
         <Properties>
           <string name="Name">LockerRoom</string>
           <string name="Source"><![CDATA[--[[
@@ -4336,12 +4676,12 @@ local UserInputService = game:GetService("UserInputService")
 local Modules = ReplicatedStorage:WaitForChild("Modules")
 local AppearanceBuilder = require(Modules:WaitForChild("AppearanceBuilder"))
 local BodyMotion = require(Modules:WaitForChild("BodyMotion"))
-local BodyRig = require(Modules:WaitForChild("BodyRig"))
 local Config = require(Modules:WaitForChild("Config"))
 local CustomizationDefinitions = require(Modules:WaitForChild("CustomizationDefinitions"))
 local PlayerCard = require(Modules:WaitForChild("PlayerCard"))
 local NationData = require(Modules:WaitForChild("NationData"))
 local Poses = require(Modules:WaitForChild("Poses"))
+local SceneActor = require(Modules:WaitForChild("SceneActor"))
 local UIKit = require(Modules:WaitForChild("UIKit"))
 
 local LockerRoom = {}
@@ -4551,44 +4891,15 @@ local function placeAvatar()
 	if not room or not humanoid or not source then
 		return
 	end
-	character.Archivable = true
-	local model = character:Clone()
-	if not model then
+	local actor = SceneActor.create(character, room)
+	if not actor then
 		return
 	end
-	for _, item in model:GetDescendants() do
-		if
-			item:IsA("LuaSourceContainer")
-			or item:IsA("BillboardGui")
-			or item:IsA("Highlight")
-			or item:IsA("Animator")
-			or item:IsA("ForceField")
-		then
-			item:Destroy()
-		elseif item:IsA("BasePart") then
-			item.CanCollide = false
-			item.CanTouch = false
-			item.CanQuery = false
-		end
-	end
-	model.Name = "Avatar"
-	local cloneHumanoid = model:FindFirstChildOfClass("Humanoid")
-	cloneHumanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
-	local rootPart = model:FindFirstChild("HumanoidRootPart")
-	rootPart.Anchored = true
+	local model = actor.model
 	model:PivotTo(origin() * CFrame.new(0, humanoid.HipHeight + source.Size.Y / 2, 0) * CFrame.Angles(0, 0.18, 0))
-	model.Parent = room
 	local appearance, outfit = currentKit()
 	AppearanceBuilder.apply(model, appearance, NationData.toColor3(outfit.kit.shirt), player.DisplayName, outfit)
-	local joints = {}
-	for _, jointName in BodyMotion.JointNames do
-		local part = model:FindFirstChild(BodyRig.Joints[jointName].part)
-		local joint = part and part:FindFirstChild(jointName)
-		if joint and (joint:IsA("Motor6D") or joint:IsA("AnimationConstraint")) then
-			joints[jointName] = joint
-		end
-	end
-	avatar = { model = model, joints = joints }
+	avatar = actor
 	standee.card.showOwn()
 end
 
@@ -4650,12 +4961,7 @@ function LockerRoom.start()
 		RunService.Stepped:Connect(function()
 			if avatar then
 				local time = os.clock() - startedAt
-				for jointName, movement in BodyMotion.standing(time, Poses.get("Vestiaire", time)) do
-					local joint = avatar.joints[jointName]
-					if joint then
-						joint.Transform = movement
-					end
-				end
+				SceneActor.pose(avatar, BodyMotion.standing(time, Poses.get("Vestiaire", time)))
 			end
 		end)
 	)
@@ -4706,7 +5012,7 @@ return LockerRoom
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="18">
+      <Item class="ModuleScript" referent="20">
         <Properties>
           <string name="Name">MatchCamera</string>
           <string name="Source"><![CDATA[--[[
@@ -5016,6 +5322,8 @@ local function unblocked(from, to)
 	return to
 end
 
+MatchCamera.unblocked = unblocked
+
 local function step(dt)
 	local root, character = getRoot()
 	if not root or not isPlaying() then
@@ -5058,6 +5366,7 @@ local function step(dt)
 			math.sin(t * 0.7) * shake * 0.02
 		)
 	camera.Focus = CFrame.new(root.Position)
+	camera.FieldOfView = player:GetAttribute("Setting_FieldOfView") or 70
 end
 
 function MatchCamera.start()
@@ -5097,7 +5406,7 @@ return MatchCamera
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="19">
+      <Item class="ModuleScript" referent="21">
         <Properties>
           <string name="Name">ModeDefinitions</string>
           <string name="Source"><![CDATA[--[[
@@ -5136,6 +5445,7 @@ ModeDefinitions.Modes = {
 		minPlayers = 1,
 		bots = true, -- places vides tenues par l'ordinateur
 		duration = 300,
+		shootoutTiebreak = true, -- égalité : 3 tirs au but par équipe, puis mort subite
 		field = "Large",
 		stadiums = { "Nova" },
 		fouls = "Auto",
@@ -5457,7 +5767,7 @@ return ModeDefinitions
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="20">
+      <Item class="ModuleScript" referent="22">
         <Properties>
           <string name="Name">MomentDefinitions</string>
           <string name="Source"><![CDATA[--[[
@@ -5668,7 +5978,7 @@ return MomentDefinitions
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="21">
+      <Item class="ModuleScript" referent="23">
         <Properties>
           <string name="Name">NationData</string>
           <string name="Source"><![CDATA[--[[
@@ -6910,7 +7220,7 @@ return NationData
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="22">
+      <Item class="ModuleScript" referent="24">
         <Properties>
           <string name="Name">PlayerCard</string>
           <string name="Source"><![CDATA[--[[
@@ -7177,7 +7487,7 @@ return PlayerCard
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="23">
+      <Item class="ModuleScript" referent="25">
         <Properties>
           <string name="Name">Poses</string>
           <string name="Source"><![CDATA[--[[
@@ -7373,8 +7683,31 @@ function List.Vestiaire(t)
 	}
 end
 
+-- Duel des capitaines : jambes fléchies, bras ouverts, prêt à bondir
+function List.Duel(t)
+	local breath = math.sin(t * 3.4)
+	return {
+		Waist = rot(-0.16 + breath * 0.03),
+		Neck = rot(0.1),
+		LeftShoulder = rot(0.2, 0, -0.75 - breath * 0.05),
+		RightShoulder = rot(0.2, 0, 0.75 + breath * 0.05),
+		LeftElbow = rot(0.95),
+		RightElbow = rot(0.95),
+		LeftHip = rot(0.35, 0, -0.16),
+		RightHip = rot(0.35, 0, 0.16),
+		LeftKnee = rot(-0.6),
+		RightKnee = rot(-0.6),
+	}
+end
+
+-- Les vainqueurs : poings levés
+function List.Victoire(t)
+	return List.Poings(t * 0.8)
+end
+
 -- Durée des animations de l'échauffement ; celle des célébrations est dans Config.Actions.Celebrate
-local LENGTHS = { Wave = 2.4, Point = 2, Cheer = 2.6, Laugh = 2.6, Dance1 = 5, Dance2 = 5, Dance3 = 5 }
+local LENGTHS =
+	{ Wave = 2.4, Point = 2, Cheer = 2.6, Laugh = 2.6, Dance1 = 5, Dance2 = 5, Dance3 = 5, Duel = 14, Victoire = 5 }
 
 function Poses.length(name, moves)
 	return LENGTHS[name] or moves[name] and moves[name].Pose or 0
@@ -7399,7 +7732,7 @@ return Poses
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="24">
+      <Item class="ModuleScript" referent="26">
         <Properties>
           <string name="Name">ProgressionDefinitions</string>
           <string name="Source"><![CDATA[--[[
@@ -7702,7 +8035,7 @@ return ProgressionDefinitions
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="25">
+      <Item class="ModuleScript" referent="27">
         <Properties>
           <string name="Name">Remotes</string>
           <string name="Source"><![CDATA[--[[
@@ -7736,6 +8069,7 @@ local NAMES = {
 	"BuyItem", -- client → serveur : (category: string, itemId: string)
 	"UseEnergy", -- client → serveur : () boire une énergie
 	"SaveSettings", -- client → serveur : (settings: table)
+	"SkipScene", -- client → serveur : () passer la scène en cours (SceneManager)
 	"DebugEnvironment", -- client → serveur : ("Stadium" | "Weather") — accepté UNIQUEMENT dans Studio
 	"ChooseWeather", -- client → serveur : (choice: string) météo du prochain match, ou "Random"
 	"CompleteTutorial", -- client → serveur : (skipped: boolean)
@@ -7783,7 +8117,359 @@ return Remotes
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="26">
+      <Item class="ModuleScript" referent="28">
+        <Properties>
+          <string name="Name">SceneActor</string>
+          <string name="Source"><![CDATA[--[[
+	SceneActor (ModuleScript, côté client) — ReplicatedStorage/Modules/SceneActor
+	Copie locale d'un footballeur, pour le vestiaire, le tunnel et le ralenti : sans script, sans collision, immobile
+	tant qu'on ne le fait pas bouger. Invisible pour les autres joueurs et sans effet sur le match.
+]]
+
+local BodyMotion = require(script.Parent.BodyMotion)
+local BodyRig = require(script.Parent.BodyRig)
+
+local SceneActor = {}
+
+local USELESS = { "LuaSourceContainer", "BillboardGui", "Highlight", "Animator", "ForceField", "Sound" }
+
+-- { model, root, joints = { [articulation] = Motor6D } } ou nil si le personnage n'est pas complet
+function SceneActor.create(character, parent)
+	if not character or not character:FindFirstChild("HumanoidRootPart") then
+		return nil
+	end
+	character.Archivable = true
+	local model = character:Clone()
+	if not model then
+		return nil
+	end
+	for _, item in model:GetDescendants() do
+		if item:IsA("BasePart") then
+			item.CanCollide = false
+			item.CanTouch = false
+			item.CanQuery = false
+		else
+			for _, class in USELESS do
+				if item:IsA(class) then
+					item:Destroy()
+					break
+				end
+			end
+		end
+	end
+	model.Name = "Avatar"
+	local humanoid = model:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+	end
+	local root = model.HumanoidRootPart
+	root.Anchored = true
+	local joints = {}
+	for _, name in BodyMotion.JointNames do
+		local part = model:FindFirstChild(BodyRig.Joints[name].part)
+		local joint = part and part:FindFirstChild(name)
+		if joint and (joint:IsA("Motor6D") or joint:IsA("AnimationConstraint")) then
+			joints[name] = joint
+		end
+	end
+	model.Parent = parent
+	return { model = model, root = root, joints = joints }
+end
+
+-- pose : { [articulation] = CFrame } de BodyMotion
+function SceneActor.pose(actor, pose)
+	for name, joint in actor.joints do
+		joint.Transform = pose[name] or CFrame.identity
+	end
+end
+
+--[[
+	Copie « marionnette » : chaque membre est ancré et se place directement (SceneActor.limbs → place).
+	Les pièces du corps et de la tenue suivent leur membre par leur soudure.
+]]
+local LIMBS = { "HumanoidRootPart" }
+for _, name in BodyMotion.JointNames do
+	table.insert(LIMBS, BodyRig.Joints[name].part)
+end
+
+function SceneActor.limbs(character)
+	local frames = {}
+	for index, name in LIMBS do
+		local part = character:FindFirstChild(name)
+		frames[index] = part and part.CFrame or false
+	end
+	return frames
+end
+
+function SceneActor.puppet(character, parent)
+	local frames = SceneActor.limbs(character)
+	local actor = SceneActor.create(character, parent)
+	if not actor then
+		return nil
+	end
+	for _, item in actor.model:GetDescendants() do
+		if item:IsA("JointInstance") or item:IsA("Constraint") or item:IsA("Humanoid") then
+			item:Destroy()
+		end
+	end
+	actor.parts = {}
+	for index, name in LIMBS do
+		local part = actor.model:FindFirstChild(name)
+		if part then
+			part.Anchored = true
+			actor.parts[index] = part
+		end
+	end
+	SceneActor.place(actor, frames, frames, 0)
+	return actor
+end
+
+function SceneActor.place(actor, from, to, t)
+	for index, part in actor.parts do
+		if from[index] and to[index] then
+			part.CFrame = from[index]:Lerp(to[index], t)
+		end
+	end
+end
+
+return SceneActor
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="29">
+        <Properties>
+          <string name="Name">SceneDefinitions</string>
+          <string name="Source"><![CDATA[--[[
+	SceneDefinitions (ModuleScript) — ReplicatedStorage/Modules/SceneDefinitions
+	Les scènes à caméra verrouillée, comme dans la bande-annonce : durée, plans, textes. Aucun effet sur les règles.
+	  Intro    : tunnel, stade, duel feu et foudre des deux capitaines, avant le coup d'envoi
+	  Penalty  : le tireur puis le gardien, pendant la mise en place
+	  LastShot : le tir qui peut décider du match (tireur, gardien, regard, ballon), suivi du ralenti (SlowShot)
+	  Goal     : le buteur, juste après son but
+	  Winner   : les vainqueurs, à la fin du match
+	Le serveur (SceneManager) décide quand une scène commence et finit ; Scenes (client) la montre.
+
+	Un plan = { length, view(ctx, t), text?, sub?, stage?, flash? } ; t va de 0 à 1.
+	view renvoie : position de la caméra, point regardé, champ de vision.
+]]
+
+local SceneDefinitions = {}
+
+SceneDefinitions.DuelGap = 5 -- distance de chaque capitaine au centre
+SceneDefinitions.SlowRate = 0.17 -- vitesse du ralenti du dernier tir
+SceneDefinitions.SlowHold = 3 -- s : attente maximale du serveur pendant le ralenti
+SceneDefinitions.DecisiveSeconds = 30 -- un penalty sifflé dans les dernières secondes est aussi un « dernier tir »
+
+local UP = Vector3.new(0, 1, 0)
+
+local function mix(a, b, t)
+	return a + (b - a) * t
+end
+local function out(t) -- départ rapide, arrivée douce
+	return 1 - (1 - t) ^ 3
+end
+
+---------------------------------------------------------------- Plans
+
+-- Tunnel : repère du tunnel, les joueurs avancent vers -Z. ctx.file(t) = position de la tête de file
+local function tunnel(ctx, x, y, z)
+	return ctx.tunnel * Vector3.new(x, y, z)
+end
+
+local TUNNEL = {
+	{
+		length = 1.9,
+		stage = "Tunnel",
+		view = function(ctx, t)
+			local z = ctx.file(t * 1.9)
+			return tunnel(ctx, mix(-0.9, 0.6, t), mix(1.3, 2.4, t), z - mix(12, 9, t)), tunnel(ctx, 0, 3.6, z + 4), 46
+		end,
+	},
+	{
+		length = 1.2,
+		stage = "Tunnel",
+		view = function(ctx, t)
+			local z = ctx.file(1.9 + t * 1.2)
+			return tunnel(ctx, -5.6, 0.8, z - mix(4.4, 3.2, t)), tunnel(ctx, -2, 1.3, z + 3.6), 46
+		end,
+	},
+	{
+		length = 1.4,
+		stage = "Tunnel",
+		flash = true, -- éblouissement en sortant
+		view = function(ctx, t)
+			local z = ctx.file(3.1 + t * 1.4)
+			return tunnel(ctx, 0, mix(4.2, 4.8, t), z + mix(23, 13, t * t)),
+				tunnel(ctx, 0, 4.2, z - 14),
+				mix(46, 58, t * t)
+		end,
+	},
+}
+
+local STADIUM = {
+	length = 1.6,
+	stage = "Stadium",
+	text = "title",
+	view = function(ctx, t)
+		local angle = mix(-2.4, -1.75, out(t))
+		local position = ctx.center + Vector3.new(math.cos(angle) * 62, mix(34, 22, t), math.sin(angle) * 44)
+		return position, ctx.center + Vector3.new(0, mix(16, 6, t), 0), 62
+	end,
+}
+
+-- Un capitaine en contre-plongée ; from = "home" ou "away"
+local function captain(from, facing, stage)
+	return {
+		length = 1.25,
+		stage = stage,
+		text = from,
+		sub = from .. "Team",
+		flash = "start",
+		view = function(ctx, t)
+			local spot = ctx[from]
+			local toCenter = (ctx.center - spot) * Vector3.new(1, 0, 1)
+			local front = toCenter.Unit
+			local side = Vector3.new(-front.Z, 0, front.X) * facing
+			-- De biais : le ballon, au centre, reste hors du cadre
+			return spot + front * mix(4.7, 3.9, t) + side * 5.4 - UP * 1.7, spot + UP * 0.9, 50
+		end,
+	}
+end
+
+local FACE_OFF = {
+	length = 1.9,
+	stage = "FaceOff",
+	text = "versus",
+	view = function(ctx, t)
+		local axis = (ctx.away - ctx.home).Unit
+		local side = Vector3.new(-axis.Z, 0, axis.X)
+		return ctx.center + side * mix(18, 13.5, out(t)) + UP * mix(2.6, 1.7, t), ctx.center + UP * 2.7, 46
+	end,
+}
+
+-- Penaltys : dir = sens du but visé (-1 ou 1 sur X)
+local function behindShooter(length, text)
+	return {
+		length = length,
+		text = text,
+		view = function(ctx, t)
+			local e = out(t)
+			local position = ctx.shooter + Vector3.new(-ctx.dir * mix(13, 9.5, e), mix(4.6, 1.4, e), mix(6.5, 4.4, e))
+			return position, ctx.ball + Vector3.new(ctx.dir * 14, 2.2, -1.6), 46
+		end,
+	}
+end
+local function keeperFace(length)
+	return {
+		length = length,
+		view = function(ctx, t)
+			local position = ctx.keeper + Vector3.new(-ctx.dir * mix(8, 6.6, t), 0.4, 1.5)
+			return position, ctx.keeper + UP * 1, 40
+		end,
+	}
+end
+
+local SHOTS = {
+	Intro = {
+		TUNNEL[1],
+		TUNNEL[2],
+		TUNNEL[3],
+		STADIUM,
+		captain("home", 1, "Home"),
+		captain("away", -1, "Away"),
+		FACE_OFF,
+	},
+	Penalty = { behindShooter(1.4, "title"), keeperFace(1) },
+	LastShot = {
+		behindShooter(1.6, "title"),
+		keeperFace(1.1),
+		{ -- le regard du tireur
+			length = 1.2,
+			view = function(ctx, t)
+				local position = ctx.shooter + Vector3.new(ctx.dir * mix(5.4, 4.6, t), 1.9, 1.1)
+				return position, ctx.shooter + UP * 1.9, 38
+			end,
+		},
+		{ -- le ballon et le pied
+			length = 0.9,
+			view = function(ctx, t)
+				local position = ctx.ball + Vector3.new(ctx.dir * mix(7.6, 6.2, t), 0.2, mix(5, 4, t))
+				return position, ctx.ball - Vector3.new(ctx.dir * 2.6, -0.5, 0), 40
+			end,
+		},
+	},
+	Goal = {
+		{
+			length = 2.6,
+			view = function(ctx, t)
+				local angle = mix(-0.5, 0.35, t)
+				local front = CFrame.Angles(0, angle, 0) * ctx.front
+				return ctx.target + front * mix(11, 8, out(t)) + UP * mix(0.4, 1.6, t), ctx.target + UP * 1, 50
+			end,
+		},
+	},
+	Winner = {
+		{
+			length = 4.6,
+			view = function(ctx, t)
+				local angle = mix(-0.55, 0.4, t)
+				local front = CFrame.Angles(0, angle, 0) * ctx.front
+				return ctx.target + front * mix(20, 14, out(t)) + UP * mix(-1.2, 1.4, t), ctx.target + UP * 1.6, 50
+			end,
+		},
+	},
+}
+
+SceneDefinitions.Shots = SHOTS
+
+---------------------------------------------------------------- Lecture
+
+function SceneDefinitions.duration(name)
+	local total = 0
+	for _, shot in SHOTS[name] do
+		total += shot.length
+	end
+	return total
+end
+
+-- Plan à l'instant donné : plan, avancement (0 à 1), numéro. Après la fin : le dernier plan, tenu
+function SceneDefinitions.at(name, elapsed)
+	local shots = SHOTS[name]
+	local start = 0
+	for index, shot in shots do
+		if elapsed < start + shot.length or index == #shots then
+			return shot, math.clamp((elapsed - start) / shot.length, 0, 1), index
+		end
+		start += shot.length
+	end
+	return nil
+end
+
+--[[
+	Ce tir peut-il être le dernier de la séance ? score, taken = { Home, Away } avant le tir ; team tire ;
+	last = l'équipe qui tire en second dans chaque manche ; rounds = nombre de tirs prévus par équipe.
+]]
+function SceneDefinitions.isDecisive(score, taken, team, last, rounds, suddenDeath)
+	local other = team == "Home" and "Away" or "Home"
+	if suddenDeath then
+		return team == last -- le premier tir d'une manche ne termine jamais la mort subite
+	end
+	for _, goal in { 0, 1 } do
+		local mine = score[team] + goal
+		local myRest = rounds - taken[team] - 1
+		local theirRest = rounds - taken[other]
+		if mine > score[other] + theirRest or mine + myRest < score[other] then
+			return true
+		end
+	end
+	return false
+end
+
+return SceneDefinitions
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="30">
         <Properties>
           <string name="Name">SeasonDefinitions</string>
           <string name="Source"><![CDATA[--[[
@@ -7981,7 +8667,7 @@ return SeasonDefinitions
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="27">
+      <Item class="ModuleScript" referent="31">
         <Properties>
           <string name="Name">ShotAim</string>
           <string name="Source"><![CDATA[--[[
@@ -8083,7 +8769,7 @@ return ShotAim
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="28">
+      <Item class="ModuleScript" referent="32">
         <Properties>
           <string name="Name">SkillDefinitions</string>
           <string name="Source"><![CDATA[--[[
@@ -8316,7 +9002,133 @@ return SkillDefinitions
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="29">
+      <Item class="ModuleScript" referent="33">
+        <Properties>
+          <string name="Name">SlowShot</string>
+          <string name="Source"><![CDATA[--[[
+	SlowShot (ModuleScript, côté client) — ReplicatedStorage/Modules/SlowShot
+	Le dernier tir au ralenti. Le tir se joue à vitesse réelle sur le serveur, seul juge du but ; à l'écran, on le voit
+	au ralenti : chaque image du ballon, du tireur et du gardien est enregistrée puis rejouée à SlowRate par des copies,
+	pendant que les originaux sont cachés. Le serveur attend un peu avant d'annoncer le résultat : le suspense reste entier.
+	Le ballon visible est celui de BallFX : pendant le ralenti, il le place à SlowShot.ballPosition().
+	Un vrai joueur qui garde le but ne voit pas le ralenti : il doit réagir au tir en direct.
+]]
+
+local SceneActor = require(script.Parent.SceneActor)
+local SceneDefinitions = require(script.Parent.SceneDefinitions)
+
+local SlowShot = {}
+
+local run = nil -- { frames, start, index, ball, shown, ghosts, live, hidden, dir, goal }
+
+-- Où montrer le ballon, ou nil hors ralenti
+function SlowShot.ballPosition()
+	return run and run.shown
+end
+
+-- Masque les vraies pièces chez ce joueur seulement ; renvoie de quoi les remettre
+local function hidden(live)
+	local list = { parts = {}, guis = {} }
+	for _, model in live do
+		local items = model:GetDescendants()
+		table.insert(items, model)
+		for _, item in items do
+			if item:IsA("BasePart") or item:IsA("Decal") then
+				table.insert(list.parts, item)
+			elseif (item:IsA("SurfaceGui") or item:IsA("BillboardGui") or item:IsA("Trail")) and item.Enabled then
+				table.insert(list.guis, item)
+				item.Enabled = false
+			end
+		end
+	end
+	return list
+end
+
+-- characters : tireur puis gardien (le gardien peut manquer). goal : centre du but visé, dir : -1 ou 1
+function SlowShot.start(ball, characters, goal, dir)
+	SlowShot.stop()
+	local folder = Instance.new("Folder")
+	folder.Name = "URF_SlowShot"
+	folder.Parent = workspace
+	local ghosts, live = {}, {}
+	for _, character in characters do
+		local puppet = SceneActor.puppet(character, folder)
+		if puppet then
+			table.insert(ghosts, puppet)
+			table.insert(live, character)
+		end
+	end
+	run = {
+		folder = folder,
+		frames = {},
+		start = os.clock(),
+		index = 1,
+		ball = ball,
+		shown = ball.Position,
+		ghosts = ghosts,
+		live = live,
+		dir = dir,
+		goal = goal,
+	}
+	run.hidden = hidden(live)
+	SlowShot.step()
+end
+
+-- À appeler à chaque image : enregistre le direct, montre le ralenti. Renvoie position, point regardé, champ de vision
+function SlowShot.step()
+	if not run then
+		return nil
+	end
+	local now = os.clock() - run.start
+	local record = { time = now, ball = run.ball.Position }
+	for index, character in run.live do
+		record[index] = SceneActor.limbs(character)
+	end
+	table.insert(run.frames, record)
+	for _, part in run.hidden.parts do
+		part.LocalTransparencyModifier = 1
+	end
+
+	local head = now * SceneDefinitions.SlowRate
+	while run.frames[run.index + 1] and run.frames[run.index + 1].time <= head do
+		run.index += 1
+	end
+	local from = run.frames[run.index]
+	local to = run.frames[run.index + 1] or from
+	local span = to.time - from.time
+	local t = span > 0 and math.clamp((head - from.time) / span, 0, 1) or 0
+	run.shown = from.ball:Lerp(to.ball, t)
+	for index, ghost in run.ghosts do
+		SceneActor.place(ghost, from[index], to[index], t)
+	end
+
+	-- La caméra suit le ballon par-derrière et finit sur le but
+	local ball = run.shown
+	local progress = math.clamp(1 - math.abs(run.goal.X - ball.X) / 24, 0, 1)
+	local offset = Vector3.new(-run.dir * (13 - 1.5 * progress), 3.4 - 0.6 * progress, 3)
+	local target = ball:Lerp(Vector3.new(run.goal.X, run.goal.Y + 3.4, run.goal.Z * 0.75 + ball.Z * 0.25), 0.7)
+	return ball + offset, target, 50 + 4 * progress
+end
+
+function SlowShot.stop()
+	if not run then
+		return
+	end
+	for _, part in run.hidden.parts do
+		part.LocalTransparencyModifier = 0
+	end
+	for _, gui in run.hidden.guis do
+		gui.Enabled = true
+	end
+	run.folder:Destroy()
+	run = nil
+end
+
+return SlowShot
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="34">
         <Properties>
           <string name="Name">SoundIds</string>
           <string name="Source"><![CDATA[--[[
@@ -8344,7 +9156,7 @@ return {
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="30">
+      <Item class="ModuleScript" referent="35">
         <Properties>
           <string name="Name">SoundKit</string>
           <string name="Source"><![CDATA[--[[
@@ -8425,7 +9237,7 @@ return SoundKit
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="31">
+      <Item class="ModuleScript" referent="36">
         <Properties>
           <string name="Name">SoundMap</string>
           <string name="Source"><![CDATA[-- SoundMap (ModuleScript) — ReplicatedStorage/Modules/SoundMap
@@ -8508,7 +9320,7 @@ return {
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="32">
+      <Item class="ModuleScript" referent="37">
         <Properties>
           <string name="Name">StadiumDefinitions</string>
           <string name="Source"><![CDATA[--[[
@@ -8808,7 +9620,7 @@ return StadiumDefinitions
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="33">
+      <Item class="ModuleScript" referent="38">
         <Properties>
           <string name="Name">StatsDefinitions</string>
           <string name="Source"><![CDATA[--[[
@@ -9149,7 +9961,7 @@ return StatsDefinitions
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="34">
+      <Item class="ModuleScript" referent="39">
         <Properties>
           <string name="Name">Steering</string>
           <string name="Source"><![CDATA[--[[
@@ -9217,7 +10029,7 @@ return Steering
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="35">
+      <Item class="ModuleScript" referent="40">
         <Properties>
           <string name="Name">TeamIdentity</string>
           <string name="Source"><![CDATA[--[[
@@ -9256,7 +10068,7 @@ return TeamIdentity
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="36">
+      <Item class="ModuleScript" referent="41">
         <Properties>
           <string name="Name">TrainingDefinitions</string>
           <string name="Source"><![CDATA[--[[
@@ -9380,7 +10192,132 @@ return TrainingDefinitions
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="37">
+      <Item class="ModuleScript" referent="42">
+        <Properties>
+          <string name="Name">Tunnel</string>
+          <string name="Source"><![CDATA[--[[
+	Tunnel (ModuleScript, côté client) — ReplicatedStorage/Modules/Tunnel
+	Le tunnel des joueurs avant le match : deux files qui marchent vers la lumière, néons aux couleurs des équipes.
+	Construit uniquement chez le joueur, loin du stade, avec des copies des vrais joueurs du match ; détruit à la fin.
+	Tunnel.start(home, away) : deux listes de personnages. Le joueur local passe en tête de sa file.
+]]
+
+local BodyMotion = require(script.Parent.BodyMotion)
+local BodyRig = require(script.Parent.BodyRig)
+local Config = require(script.Parent.Config)
+local SceneActor = require(script.Parent.SceneActor)
+
+local Tunnel = {}
+
+local SPEED = 7 -- studs par seconde, au pas
+local GAP = 3.9 -- entre deux joueurs d'une file
+local LENGTH = 110
+local HALF_WIDTH = 7
+
+local folder = nil
+local walkers = {} -- { actor, x, back, phase }
+
+-- Repère : les joueurs marchent vers -Z, la sortie est à z = -LENGTH / 2
+function Tunnel.origin()
+	return CFrame.new(Config.Field.Center + Vector3.new(0, -160, -760))
+end
+
+-- Position en z de la tête de file après t secondes
+function Tunnel.file(t)
+	return 12 - SPEED * t
+end
+
+local function block(size, x, y, z, color, material)
+	local part = Instance.new("Part")
+	part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch = true, false, false, false
+	part.Size = size
+	part.Color = color
+	part.Material = material or Enum.Material.SmoothPlastic
+	part.CFrame = Tunnel.origin() * CFrame.new(x, y, z)
+	part.Parent = folder
+	return part
+end
+
+local function build(homeColor, awayColor)
+	local wall, dark = Color3.fromRGB(34, 44, 86), Color3.fromRGB(20, 26, 48)
+	local white, neon = Color3.fromRGB(214, 232, 255), Enum.Material.Neon
+	block(Vector3.new(HALF_WIDTH * 2, 1, LENGTH), 0, -0.5, 0, Color3.fromRGB(44, 52, 80))
+	block(Vector3.new(HALF_WIDTH * 2, 1, LENGTH), 0, 11, 0, dark)
+	block(Vector3.new(HALF_WIDTH * 2, 12, 1), 0, 5.5, LENGTH / 2, dark)
+	block(Vector3.new(HALF_WIDTH * 2, 12, 0.6), 0, 5.5, -LENGTH / 2, white, neon) -- la lumière du stade
+	for side, color in { [-1] = homeColor, [1] = awayColor } do
+		block(Vector3.new(0.6, 12, LENGTH), side * (HALF_WIDTH + 0.2), 5.5, 0, wall)
+		block(Vector3.new(0.12, 0.9, LENGTH), side * (HALF_WIDTH - 0.14), 3.4, 0, color)
+		block(Vector3.new(0.2, 0.2, LENGTH), side * (HALF_WIDTH - 0.2), 0.12, 0, color, neon)
+	end
+	for z = -LENGTH / 2 + 6, LENGTH / 2 - 6, 10 do
+		local tube = block(Vector3.new(HALF_WIDTH * 2 - 1.4, 0.2, 0.5), 0, 10.3, z, white, neon)
+		-- Une lampe réelle sur deux tubes, dans la partie où l'on passe
+		if math.abs(z) < 46 and math.floor((z + LENGTH) / 10) % 2 == 0 then
+			local light = Instance.new("SurfaceLight")
+			light.Face, light.Angle, light.Range, light.Brightness = Enum.NormalId.Bottom, 140, 22, 1.8
+			light.Color = white
+			light.Parent = tube
+		end
+		for side = -1, 1, 2 do
+			block(Vector3.new(0.5, 10, 1.4), side * (HALF_WIDTH - 0.3), 5, z + 5, dark)
+		end
+	end
+end
+
+function Tunnel.start(home, away, homeColor, awayColor)
+	Tunnel.stop()
+	folder = Instance.new("Folder")
+	folder.Name = "URF_Tunnel"
+	build(homeColor, awayColor)
+	folder.Parent = workspace
+	for side, list in { [-1] = home, [1] = away } do
+		for index, character in list do
+			local actor = SceneActor.create(character, folder)
+			if actor then
+				table.insert(walkers, {
+					actor = actor,
+					x = side * 2.4,
+					back = (index - 1) * GAP + (side == 1 and 0.8 or 0),
+					phase = index * 0.6 + (side == 1 and math.pi or 0),
+					look = 0,
+				})
+			end
+		end
+	end
+	Tunnel.update(0)
+end
+
+function Tunnel.update(t)
+	local phase = BodyMotion.advance(0, SPEED * t, 1)
+	for _, walker in walkers do
+		local z = Tunnel.file(t) + walker.back
+		walker.actor.root.CFrame = Tunnel.origin() * CFrame.new(walker.x, BodyRig.RootHeight, z)
+		local pose = BodyMotion.pose({
+			time = t + walker.phase,
+			phase = (phase + walker.phase) % (math.pi * 2),
+			speed = SPEED,
+			turning = 0,
+			airborne = 0,
+			charge = 0,
+		})
+		SceneActor.pose(walker.actor, BodyMotion.ground(pose))
+	end
+end
+
+function Tunnel.stop()
+	table.clear(walkers)
+	if folder then
+		folder:Destroy()
+		folder = nil
+	end
+end
+
+return Tunnel
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="43">
         <Properties>
           <string name="Name">UIKit</string>
           <string name="Source"><![CDATA[--[[
@@ -9692,7 +10629,7 @@ return UIKit
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="38">
+      <Item class="ModuleScript" referent="44">
         <Properties>
           <string name="Name">WeatherPicker</string>
           <string name="Source"><![CDATA[--[[
@@ -9899,11 +10836,11 @@ return WeatherPicker
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="39">
+  <Item class="ServerScriptService" referent="45">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="ModuleScript" referent="40">
+    <Item class="ModuleScript" referent="46">
       <Properties>
         <string name="Name">ActionManager</string>
         <string name="Source"><![CDATA[--[[
@@ -10515,7 +11452,7 @@ return ActionManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="41">
+    <Item class="ModuleScript" referent="47">
       <Properties>
         <string name="Name">AppearanceManager</string>
         <string name="Source"><![CDATA[--[[
@@ -10696,7 +11633,7 @@ return AppearanceManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="42">
+    <Item class="ModuleScript" referent="48">
       <Properties>
         <string name="Name">BallManager</string>
         <string name="Source"><![CDATA[--[[
@@ -11414,7 +12351,7 @@ return BallManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="43">
+    <Item class="ModuleScript" referent="49">
       <Properties>
         <string name="Name">BodyFactory</string>
         <string name="Source"><![CDATA[--[[
@@ -11471,7 +12408,7 @@ return BodyFactory
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="44">
+    <Item class="ModuleScript" referent="50">
       <Properties>
         <string name="Name">BotBrain</string>
         <string name="Source"><![CDATA[--[[
@@ -11734,7 +12671,7 @@ return BotBrain
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="45">
+    <Item class="ModuleScript" referent="51">
       <Properties>
         <string name="Name">BotManager</string>
         <string name="Source"><![CDATA[--[[
@@ -12470,7 +13407,7 @@ return BotManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="46">
+    <Item class="ModuleScript" referent="52">
       <Properties>
         <string name="Name">CareerManager</string>
         <string name="Source"><![CDATA[--[[
@@ -12798,7 +13735,7 @@ return CareerManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="47">
+    <Item class="ModuleScript" referent="53">
       <Properties>
         <string name="Name">ClubManager</string>
         <string name="Source"><![CDATA[--[[
@@ -13596,7 +14533,7 @@ return ClubManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="48">
+    <Item class="ModuleScript" referent="54">
       <Properties>
         <string name="Name">DataManager</string>
         <string name="Source"><![CDATA[--[[
@@ -14174,7 +15111,7 @@ return DataManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="49">
+    <Item class="ModuleScript" referent="55">
       <Properties>
         <string name="Name">EnergyManager</string>
         <string name="Source"><![CDATA[--[[
@@ -14264,7 +15201,7 @@ return EnergyManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="50">
+    <Item class="ModuleScript" referent="56">
       <Properties>
         <string name="Name">FieldBuilder</string>
         <string name="Source"><![CDATA[--[[
@@ -14701,7 +15638,7 @@ return FieldBuilder
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="51">
+    <Item class="ModuleScript" referent="57">
       <Properties>
         <string name="Name">GoalkeeperManager</string>
         <string name="Source"><![CDATA[--[[
@@ -15061,7 +15998,7 @@ return GoalkeeperManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="52">
+    <Item class="ModuleScript" referent="58">
       <Properties>
         <string name="Name">LeaderboardManager</string>
         <string name="Source"><![CDATA[--[[
@@ -15401,7 +16338,7 @@ return LeaderboardManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="Script" referent="53">
+    <Item class="Script" referent="59">
       <Properties>
         <string name="Name">Main</string>
         <token name="RunContext">0</token>
@@ -15457,6 +16394,7 @@ local CareerManager = require(server.CareerManager)
 local TrainingManager = require(server.TrainingManager)
 local ClubManager = require(server.ClubManager)
 local SeasonManager = require(server.SeasonManager)
+local SceneManager = require(server.SceneManager)
 
 -- Le corps des joueurs : formes arrondies assemblées une fois, puis utilisé à chaque apparition
 BodyRig.prepare()
@@ -15530,7 +16468,9 @@ BallManager.init(field, Remotes, SecurityManager, TeamManager, RagdollManager, P
 RunService.Heartbeat:Connect(BallManager.step)
 BallManager.setTrailProvider(ProgressionManager.getTrailColors)
 StadiumManager.attachBall(BallManager)
+SceneManager.init({ Remotes = Remotes, Security = SecurityManager })
 PenaltyRules.init({
+	SceneManager = SceneManager,
 	BallManager = BallManager,
 	MovementManager = MovementManager,
 	RagdollManager = RagdollManager,
@@ -15540,6 +16480,8 @@ PenaltyRules.init({
 
 -- 4. Match et matchmaking
 MatchManager.init({
+	SceneManager = SceneManager,
+	ActionManager = ActionManager,
 	Remotes = Remotes,
 	BallManager = BallManager,
 	TeamManager = TeamManager,
@@ -15707,11 +16649,11 @@ SeasonManager.init({
 -- 5. Le stade est prêt : apparition des joueurs (menu principal, ou terrain sur un serveur de match)
 MenuManager.start()
 
-print(string.format("[URF] Serveur prêt — Football Ultimate V19 — mode : %s", mode.name))
+print(string.format("[URF] Serveur prêt — Football Ultimate V20 — mode : %s", mode.name))
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="54">
+    <Item class="ModuleScript" referent="60">
       <Properties>
         <string name="Name">MatchManager</string>
         <string name="Source"><![CDATA[--[[
@@ -15720,6 +16662,7 @@ print(string.format("[URF] Serveur prêt — Football Ultimate V19 — mode : %s
 
 	Règles "Standard" (Match rapide, 1v1, 2v2, 4v4, 5v5, Classé, Pro League) :
 	  Waiting → Kickoff → Playing → (Goal → Kickoff → Playing)* → [Overtime] → [Penalty] → FullTime
+	  - Avant le premier coup d'envoi : scène d'entrée des joueurs (état Intro) ; à la fin : les vainqueurs
 	  - Prolongation "but en or" si égalité (modes classés)
 	  - Tirs au but si encore égalité (Pro League)
 	  - Forfait si une équipe imposée reste vide (serveurs de matchmaking)
@@ -15740,13 +16683,14 @@ local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Modules.Config)
 local FoulDefinitions = require(ReplicatedStorage.Modules.FoulDefinitions)
+local SceneDefinitions = require(ReplicatedStorage.Modules.SceneDefinitions)
 local SoundKit = require(ReplicatedStorage.Modules.SoundKit)
 
 local MatchManager = {}
 
 local deps -- { Remotes, BallManager, TeamManager, MovementManager, PlayerStats, RagdollManager,
 -- RankingManager, ModeManager, PenaltyRules, FieldBuilder, StadiumManager, MatchmakingManager,
--- RefereeManager, GoalkeeperManager, Field }
+-- RefereeManager, GoalkeeperManager, SceneManager, ActionManager, Field }
 local field
 local stateFolder
 local score = { Home = 0, Away = 0 }
@@ -16144,6 +17088,103 @@ local function penaltyContext()
 	}
 end
 
+-- Aligne un camp : le premier devant, les autres deux par deux derrière lui. forward : vers où ils regardent
+local function lineUp(squad, front, forward, pose)
+	local side = Vector3.new(-forward.Z, 0, forward.X)
+	for index, player in squad do
+		local character = player.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		if root then
+			local position = front
+			if index > 1 then
+				local row = math.floor(index / 2)
+				position += side * (index % 2 == 0 and 1 or -1) * (1.8 + row * 1.6) - forward * (1.6 + row * 2.6)
+			end
+			character:PivotTo(CFrame.lookAt(position, position + forward))
+			root.AssemblyLinearVelocity = Vector3.zero
+			root.AssemblyAngularVelocity = Vector3.zero
+		end
+		deps.ActionManager.pose(player, pose)
+	end
+end
+
+-- Le capitaine d'une scène : un vrai joueur de champ si possible, sinon le premier de l'équipe
+local function withCaptainFirst(teamKey)
+	local squad = table.clone(deps.TeamManager.getSquad(teamKey))
+	local best, bestRank = 1, 0
+	for index, player in squad do
+		local rank = (deps.TeamManager.isBot(player) and 0 or 2) + (deps.GoalkeeperManager.isKeeper(player) and 0 or 1)
+		if rank > bestRank then
+			best, bestRank = index, rank
+		end
+	end
+	if squad[best] then
+		table.insert(squad, 1, table.remove(squad, best))
+	end
+	-- Le gardien ferme le groupe
+	for index = 2, #squad - 1 do
+		if deps.GoalkeeperManager.isKeeper(squad[index]) then
+			table.insert(squad, table.remove(squad, index))
+			break
+		end
+	end
+	return squad
+end
+
+-- Tout le monde est immobile pendant une scène placée par le serveur
+local function stage(callback)
+	deps.BallManager.setKicksEnabled(false)
+	deps.BallManager.reset()
+	deps.RagdollManager.recoverAll()
+	deps.MovementManager.setFrozen(true)
+	deps.BotManager.setPaused(true)
+	callback()
+	deps.BotManager.setPaused(false)
+end
+
+-- Tunnel, stade, duel des capitaines. Le coup d'envoi (ou l'action de carrière) replace ensuite chacun
+local function playIntro(mode)
+	deps.GoalkeeperManager.clearHold()
+	deps.GoalkeeperManager.ensureKeepers(mode)
+	local home, away = withCaptainFirst("Home"), withCaptainFirst("Away")
+	if not home[1] or not away[1] then
+		return
+	end
+	setAttr("State", "Intro")
+	stage(function()
+		local center = Config.Field.Center + Vector3.new(0, 3.05, 0)
+		for teamKey, squad in { Home = home, Away = away } do
+			local forward = Vector3.new(Config.Teams[teamKey].AttackDirection, 0, 0)
+			lineUp(squad, center - forward * SceneDefinitions.DuelGap, forward, "Duel")
+		end
+		deps.SceneManager.play("Intro", {
+			homeId = home[1].UserId,
+			awayId = away[1].UserId,
+			homeName = home[1].DisplayName,
+			awayName = away[1].DisplayName,
+			stadium = stateFolder:GetAttribute("StadiumName"),
+		}, function()
+			return switchRequested() or deps.TeamManager.getActiveCount() == 0
+		end)
+	end)
+end
+
+local function playWinners(winner)
+	local squad = withCaptainFirst(winner)
+	if squad[1] then
+		stage(function()
+			lineUp(squad, Config.Field.Center + Vector3.new(0, 3.05, 0), Vector3.new(0, 0, -1), "Victoire")
+			-- L'autre équipe regarde, derrière la caméra
+			local others = withCaptainFirst(winner == "Home" and "Away" or "Home")
+			lineUp(others, Config.Field.Center + Vector3.new(0, 3.05, -32), Vector3.new(0, 0, 1), nil)
+			-- Le ballon laisse la place aux vainqueurs
+			deps.BallManager.reset(Config.Field.Center + Vector3.new(-40, 1.6, 30))
+			deps.SceneManager.play("Winner", { team = winner })
+		end)
+		deps.MovementManager.setFrozen(false)
+	end
+end
+
 local function fullTime(mode, winner, extra)
 	setAttr("State", "FullTime")
 	setAttr("Message", "")
@@ -16174,7 +17215,11 @@ local function fullTime(mode, winner, extra)
 		task.spawn(callback, mode, info)
 	end
 
-	task.wait(Config.Match.FullTimeDuration)
+	local start = os.clock()
+	if winner then
+		playWinners(winner)
+	end
+	task.wait(Config.Match.FullTimeDuration - (os.clock() - start))
 	deps.TeamManager.shuffle()
 end
 
@@ -16306,7 +17351,7 @@ local function doSetPiece(kind, team, position)
 end
 
 -- Penalty sifflé pendant le match. Renvoie "Goal", zone | "Resume" | "Abort" | "Switch"
-local function takeFoulPenalty(decision)
+local function takeFoulPenalty(decision, goldenGoal)
 	setAttr("State", "PenaltyKick")
 	local team = decision.team
 	local defending = deps.TeamManager.other(team)
@@ -16318,22 +17363,21 @@ local function takeFoulPenalty(decision)
 		return "Resume"
 	end
 	local keeper = deps.GoalkeeperManager.getKeeper(defending) or deps.TeamManager.getSquad(defending)[1]
-	local result = deps.PenaltyRules.takeSingleKick(penaltyContext(), team, shooter, keeper, "PENALTY")
+	local decisive = goldenGoal or timeLeft <= SceneDefinitions.DecisiveSeconds
+	local result, scoredZone =
+		deps.PenaltyRules.takeSingleKick(penaltyContext(), team, shooter, keeper, "PENALTY", decisive)
 	if result == "Abort" then
 		return switchRequested() and "Switch" or "Abort"
 	end
-	if result == "Goal" then
-		local zone = findGoalZone()
-		if zone then
-			return "Goal", zone
-		end
+	if scoredZone then
+		return "Goal", scoredZone
 	end
 	doSetPiece("GoalKick", defending, goalKickPosition(defending))
 	return "Resume"
 end
 
 -- Exécute la décision de l'arbitre. Renvoie "Goal", zone | "Resume" | "Abort" | "Switch"
-local function handleFoul(decision)
+local function handleFoul(decision, goldenGoal)
 	setAttr("State", "Foul")
 	deps.BallManager.setKicksEnabled(false)
 	deps.GoalkeeperManager.clearHold()
@@ -16343,7 +17387,7 @@ local function handleFoul(decision)
 		return "Switch"
 	end
 	if decision.kind == "Penalty" then
-		return takeFoulPenalty(decision)
+		return takeFoulPenalty(decision, goldenGoal)
 	end
 	doSetPiece("FreeKick", decision.team, decision.position)
 	return "Resume"
@@ -16368,7 +17412,7 @@ local function playPeriod(stateName, kickingTeam, goldenGoal)
 				return "GoldenGoal"
 			end
 		elseif result == "Foul" then
-			local restart, zone = handleFoul(extra)
+			local restart, zone = handleFoul(extra, goldenGoal)
 			if restart == "Goal" then
 				handleGoal(zone)
 				kickingTeam = deps.TeamManager.other(zone.ScoringTeam)
@@ -16416,6 +17460,7 @@ local function runStandard(mode)
 	deps.BotManager.beginMatch()
 	deps.RankingManager.beginMatch(mode, playersByTeam())
 
+	playIntro(mode)
 	local outcome, forfeitWinner = playPeriod("Playing", math.random(2) == 1 and "Home" or "Away", false)
 
 	-- Prolongation : but en or
@@ -16467,6 +17512,7 @@ local function runPenaltyMode(mode)
 	deps.PlayerStats.markParticipants()
 	deps.RankingManager.beginMatch(mode, playersByTeam())
 
+	playIntro(mode)
 	local result, winner = deps.PenaltyRules.runShootout(penaltyContext(), mode.rounds or 5)
 	if not result then
 		local reason = switchRequested() and "Switch" or "Abort"
@@ -16494,6 +17540,8 @@ local function runMoments(mode)
 	deps.BotManager.beginMatch()
 	deps.GoalkeeperManager.clearHold()
 	deps.GoalkeeperManager.ensureKeepers(mode)
+
+	playIntro(mode)
 
 	local context = penaltyContext()
 	context.goal = handleGoal
@@ -16740,7 +17788,7 @@ return MatchManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="55">
+    <Item class="ModuleScript" referent="61">
       <Properties>
         <string name="Name">MatchmakingManager</string>
         <string name="Source"><![CDATA[--[[
@@ -17252,7 +18300,7 @@ return MatchmakingManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="56">
+    <Item class="ModuleScript" referent="62">
       <Properties>
         <string name="Name">MenuManager</string>
         <string name="Source"><![CDATA[--[[
@@ -17440,7 +18488,7 @@ return MenuManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="57">
+    <Item class="ModuleScript" referent="63">
       <Properties>
         <string name="Name">ModeManager</string>
         <string name="Source"><![CDATA[--[[
@@ -17616,7 +18664,7 @@ return ModeManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="58">
+    <Item class="ModuleScript" referent="64">
       <Properties>
         <string name="Name">MomentRules</string>
         <string name="Source"><![CDATA[--[[
@@ -17857,7 +18905,7 @@ return MomentRules
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="59">
+    <Item class="ModuleScript" referent="65">
       <Properties>
         <string name="Name">MovementManager</string>
         <string name="Source"><![CDATA[--[[
@@ -18101,7 +19149,7 @@ return MovementManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="60">
+    <Item class="ModuleScript" referent="66">
       <Properties>
         <string name="Name">NationManager</string>
         <string name="Source"><![CDATA[--[[
@@ -18181,7 +19229,7 @@ return NationManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="61">
+    <Item class="ModuleScript" referent="67">
       <Properties>
         <string name="Name">PenaltyRules</string>
         <string name="Source"><![CDATA[--[[
@@ -18202,6 +19250,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Modules.Config)
+local SceneDefinitions = require(ReplicatedStorage.Modules.SceneDefinitions)
 
 local PenaltyRules = {}
 
@@ -18209,7 +19258,7 @@ local SHOT_CLOCK = 8
 local RESOLVE_TIME = 4
 local MAX_SUDDEN_DEATH = 10
 
-local deps -- { BallManager, MovementManager, RagdollManager, TeamManager, GoalkeeperManager }
+local deps -- { BallManager, MovementManager, RagdollManager, TeamManager, GoalkeeperManager, SceneManager }
 local currentShooter = nil
 local currentKeeper = nil
 local kickedBy = nil
@@ -18246,9 +19295,10 @@ end
 
 --[[
 	Un tir. ctx = { setAttr, notify, findGoalZone, shouldStop }
-	Renvoie "Goal" | "Save" | "Miss" | "Abort"
+	decisive : ce tir peut finir le match → scène du dernier tir, puis ralenti
+	Renvoie "Goal" | "Save" | "Miss" | "Abort", et la zone du but marqué
 ]]
-local function takeKick(ctx, shooterTeam, shooter, keeper, label)
+local function takeKick(ctx, shooterTeam, shooter, keeper, label, decisive)
 	local f = Config.Field
 	local center = f.Center
 	local dir = Config.Teams[shooterTeam].AttackDirection
@@ -18279,14 +19329,16 @@ local function takeKick(ctx, shooterTeam, shooter, keeper, label)
 		team = shooterTeam,
 		label = label,
 	})
-	for i = 3, 1, -1 do
-		ctx.setAttr("Message", tostring(i))
-		task.wait(0.8)
-		if ctx.shouldStop() then
-			return "Abort"
-		end
+	-- La caméra montre le tireur et le gardien pendant que tout le monde est en place
+	local people =
+		{ shooterId = shooter.UserId, keeperId = keeper and keeper.UserId or nil, team = shooterTeam, label = label }
+	deps.SceneManager.play(decisive and "LastShot" or "Penalty", people, ctx.shouldStop)
+	if ctx.shouldStop() then
+		return "Abort"
 	end
-	ctx.setAttr("Message", "")
+	if decisive then
+		ctx.notify("SlowShotReady", people)
+	end
 
 	-- Seul le tireur bouge ; le gardien peut sauter / plonger mais pas avancer
 	deps.MovementManager.setFrozen(false)
@@ -18301,7 +19353,7 @@ local function takeKick(ctx, shooterTeam, shooter, keeper, label)
 	deps.BallManager.setFrozen(false)
 	deps.BallManager.setKicksEnabled(true)
 
-	local result = "Miss"
+	local result, scored = "Miss", nil
 	local startClock = os.clock()
 	local kickClock = nil
 	while true do
@@ -18323,9 +19375,7 @@ local function takeKick(ctx, shooterTeam, shooter, keeper, label)
 			local zone = ctx.findGoalZone()
 			if zone then
 				result = zone.ScoringTeam == shooterTeam and "Goal" or "Miss"
-				if result == "Goal" then
-					zone.Confetti:Emit(90)
-				end
+				scored = result == "Goal" and zone or nil
 				break
 			end
 			local ball = deps.BallManager.getBall()
@@ -18341,6 +19391,18 @@ local function takeKick(ctx, shooterTeam, shooter, keeper, label)
 		end
 	end
 
+	-- Le ralenti se termine chez les joueurs avant l'annonce du résultat
+	if decisive and kickClock and result ~= "Abort" then
+		local flight = os.clock() - kickClock
+		task.wait(math.min(flight / SceneDefinitions.SlowRate - flight + 0.35, SceneDefinitions.SlowHold))
+	end
+	if decisive then
+		deps.SceneManager.finish()
+	end
+	if scored then
+		scored.Confetti:Emit(90)
+	end
+
 	-- Nettoyage
 	currentShooter, currentKeeper = nil, nil
 	deps.BallManager.setKickWhitelist(nil)
@@ -18349,7 +19411,7 @@ local function takeKick(ctx, shooterTeam, shooter, keeper, label)
 	for _, player in allPlayers() do
 		deps.MovementManager.setLocked(player, false)
 	end
-	return result
+	return result, scored
 end
 
 -- Tireur et gardien du tir en cours (BotManager joue ceux qui sont à l'ordinateur)
@@ -18358,8 +19420,8 @@ function PenaltyRules.getDuel()
 end
 
 -- Penalty isolé sifflé pendant le match (faute dans la surface)
-function PenaltyRules.takeSingleKick(ctx, shooterTeam, shooter, keeper, label)
-	return takeKick(ctx, shooterTeam, shooter, keeper, label)
+function PenaltyRules.takeSingleKick(ctx, shooterTeam, shooter, keeper, label, decisive)
+	return takeKick(ctx, shooterTeam, shooter, keeper, label, decisive)
 end
 
 --[[
@@ -18397,7 +19459,8 @@ function PenaltyRules.runShootout(ctx, rounds)
 			result = "Miss" -- équipe vide : tir perdu
 		else
 			local label = suddenDeath and "MORT SUBITE" or string.format("TIR %d / %d", round, rounds)
-			result = takeKick(ctx, teamKey, shooter, keeper, label)
+			local decisive = SceneDefinitions.isDecisive(score, taken, teamKey, order[2], rounds, suddenDeath)
+			result = takeKick(ctx, teamKey, shooter, keeper, label, decisive)
 		end
 		if result == "Abort" then
 			return false
@@ -18463,7 +19526,7 @@ return PenaltyRules
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="62">
+    <Item class="ModuleScript" referent="68">
       <Properties>
         <string name="Name">PlayerAttributes</string>
         <string name="Source"><![CDATA[--[[
@@ -18512,7 +19575,7 @@ return PlayerAttributes
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="63">
+    <Item class="ModuleScript" referent="69">
       <Properties>
         <string name="Name">PlayerStats</string>
         <string name="Source"><![CDATA[--[[
@@ -18995,7 +20058,7 @@ return PlayerStats
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="64">
+    <Item class="ModuleScript" referent="70">
       <Properties>
         <string name="Name">ProgressionManager</string>
         <string name="Source"><![CDATA[--[[
@@ -19184,7 +20247,7 @@ return ProgressionManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="65">
+    <Item class="ModuleScript" referent="71">
       <Properties>
         <string name="Name">RagdollManager</string>
         <string name="Source"><![CDATA[--[[
@@ -19524,7 +20587,7 @@ return RagdollManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="66">
+    <Item class="ModuleScript" referent="72">
       <Properties>
         <string name="Name">RankingManager</string>
         <string name="Source"><![CDATA[--[[
@@ -19760,7 +20823,7 @@ return RankingManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="67">
+    <Item class="ModuleScript" referent="73">
       <Properties>
         <string name="Name">RefereeBody</string>
         <string name="Source"><![CDATA[--[[
@@ -19978,7 +21041,7 @@ return RefereeBody
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="68">
+    <Item class="ModuleScript" referent="74">
       <Properties>
         <string name="Name">RefereeManager</string>
         <string name="Source"><![CDATA[--[[
@@ -20523,7 +21586,77 @@ return RefereeManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="69">
+    <Item class="ModuleScript" referent="75">
+      <Properties>
+        <string name="Name">SceneManager</string>
+        <string name="Source"><![CDATA[--[[
+	SceneManager (ModuleScript) — ServerScriptService/SceneManager
+	Les scènes à caméra verrouillée (SceneDefinitions). Le serveur donne le départ, attend la fin et décide si on passe :
+	  - une scène est annoncée à tous, avec ce qu'il faut pour cadrer (identifiants, noms), rien de plus ;
+	  - SkipScene : un joueur demande à passer. La scène s'arrête quand tous les vrais joueurs sur le terrain l'ont demandé.
+	Aucune règle du match ne dépend du client : sans réponse, la scène dure simplement son temps prévu.
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local SceneDefinitions = require(ReplicatedStorage.Modules.SceneDefinitions)
+
+local SceneManager = {}
+
+local deps -- { Remotes, Security }
+local current = nil -- { skips = { [player] = true } }
+
+local function everyoneSkipped(scene)
+	local count = 0
+	for _, player in Players:GetPlayers() do
+		if player:GetAttribute("InGame") == true then
+			count += 1
+			if not scene.skips[player] then
+				return false
+			end
+		end
+	end
+	return count > 0
+end
+
+-- Attend la fin de la scène. shouldStop() : arrêt immédiat (changement de mode, plus personne)
+function SceneManager.play(name, payload, shouldStop)
+	local message = table.clone(payload or {})
+	message.name = name
+	message.duration = SceneDefinitions.duration(name)
+	local scene = { skips = {} }
+	current = scene
+	deps.Remotes.MatchNotify:FireAllClients("Scene", message)
+	local start = os.clock()
+	while os.clock() - start < message.duration do
+		task.wait(0.1)
+		if everyoneSkipped(scene) or (shouldStop and shouldStop()) then
+			break
+		end
+	end
+	current = nil
+	SceneManager.finish()
+end
+
+function SceneManager.finish()
+	deps.Remotes.MatchNotify:FireAllClients("SceneEnd", {})
+end
+
+function SceneManager.init(dependencies)
+	deps = dependencies
+	deps.Remotes.SkipScene.OnServerEvent:Connect(function(player)
+		if deps.Security.allow(player, "SkipScene", 1, 2) and current and player:GetAttribute("InGame") == true then
+			current.skips[player] = true
+		end
+	end)
+end
+
+return SceneManager
+]]></string>
+      </Properties>
+    </Item>
+    <Item class="ModuleScript" referent="76">
       <Properties>
         <string name="Name">SeasonManager</string>
         <string name="Source"><![CDATA[--[[
@@ -20628,7 +21761,7 @@ return SeasonManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="70">
+    <Item class="ModuleScript" referent="77">
       <Properties>
         <string name="Name">SecurityManager</string>
         <string name="Source"><![CDATA[--[[
@@ -20716,7 +21849,7 @@ return SecurityManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="71">
+    <Item class="ModuleScript" referent="78">
       <Properties>
         <string name="Name">ShopManager</string>
         <string name="Source"><![CDATA[--[[
@@ -20947,7 +22080,7 @@ return ShopManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="72">
+    <Item class="ModuleScript" referent="79">
       <Properties>
         <string name="Name">SkillManager</string>
         <string name="Source"><![CDATA[--[[
@@ -21183,7 +22316,7 @@ return SkillManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="73">
+    <Item class="ModuleScript" referent="80">
       <Properties>
         <string name="Name">StadiumArchitect</string>
         <string name="Source"><![CDATA[--[[
@@ -22042,7 +23175,7 @@ return StadiumArchitect
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="74">
+    <Item class="ModuleScript" referent="81">
       <Properties>
         <string name="Name">StadiumDecor</string>
         <string name="Source"><![CDATA[--[[
@@ -22655,7 +23788,7 @@ return StadiumDecor
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="75">
+    <Item class="ModuleScript" referent="82">
       <Properties>
         <string name="Name">StadiumManager</string>
         <string name="Source"><![CDATA[--[[
@@ -22888,7 +24021,7 @@ return StadiumManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="76">
+    <Item class="ModuleScript" referent="83">
       <Properties>
         <string name="Name">TeamManager</string>
         <string name="Source"><![CDATA[--[[
@@ -23133,7 +24266,7 @@ return TeamManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="77">
+    <Item class="ModuleScript" referent="84">
       <Properties>
         <string name="Name">TrainingManager</string>
         <string name="Source"><![CDATA[--[[
@@ -23539,7 +24672,7 @@ return TrainingManager
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="78">
+    <Item class="ModuleScript" referent="85">
       <Properties>
         <string name="Name">WeatherManager</string>
         <string name="Source"><![CDATA[--[[
@@ -23604,16 +24737,16 @@ return WeatherManager
       </Properties>
     </Item>
   </Item>
-  <Item class="SoundService" referent="79">
+  <Item class="SoundService" referent="86">
     <Properties>
       <string name="Name">SoundService</string>
     </Properties>
   </Item>
-  <Item class="StarterGui" referent="80">
+  <Item class="StarterGui" referent="87">
     <Properties>
       <string name="Name">StarterGui</string>
     </Properties>
-    <Item class="ScreenGui" referent="81">
+    <Item class="ScreenGui" referent="88">
       <Properties>
         <string name="Name">CareerUI</string>
         <int name="DisplayOrder">6</int>
@@ -23621,7 +24754,7 @@ return WeatherManager
         <bool name="ResetOnSpawn">false</bool>
         <token name="ZIndexBehavior">1</token>
       </Properties>
-      <Item class="LocalScript" referent="82">
+      <Item class="LocalScript" referent="89">
         <Properties>
           <string name="Name">CareerPanel</string>
           <string name="Source"><![CDATA[--[[
@@ -24213,7 +25346,7 @@ UIKit.registerPanel("Career", setOpen)
         </Properties>
       </Item>
     </Item>
-    <Item class="ScreenGui" referent="83">
+    <Item class="ScreenGui" referent="90">
       <Properties>
         <string name="Name">CharacterUI</string>
         <int name="DisplayOrder">8</int>
@@ -24221,7 +25354,7 @@ UIKit.registerPanel("Career", setOpen)
         <bool name="ResetOnSpawn">false</bool>
         <token name="ZIndexBehavior">1</token>
       </Properties>
-      <Item class="LocalScript" referent="84">
+      <Item class="LocalScript" referent="91">
         <Properties>
           <string name="Name">CharacterPanel</string>
           <string name="Source"><![CDATA[--[[
@@ -24690,7 +25823,7 @@ UIKit.registerPanel("Character", setOpen)
         </Properties>
       </Item>
     </Item>
-    <Item class="ScreenGui" referent="85">
+    <Item class="ScreenGui" referent="92">
       <Properties>
         <string name="Name">ClubUI</string>
         <int name="DisplayOrder">6</int>
@@ -24698,7 +25831,7 @@ UIKit.registerPanel("Character", setOpen)
         <bool name="ResetOnSpawn">false</bool>
         <token name="ZIndexBehavior">1</token>
       </Properties>
-      <Item class="LocalScript" referent="86">
+      <Item class="LocalScript" referent="93">
         <Properties>
           <string name="Name">ClubPanel</string>
           <string name="Source"><![CDATA[--[[
@@ -25185,7 +26318,7 @@ UIKit.registerPanel("Club", setOpen)
         </Properties>
       </Item>
     </Item>
-    <Item class="ScreenGui" referent="87">
+    <Item class="ScreenGui" referent="94">
       <Properties>
         <string name="Name">InventoryUI</string>
         <int name="DisplayOrder">8</int>
@@ -25193,7 +26326,7 @@ UIKit.registerPanel("Club", setOpen)
         <bool name="ResetOnSpawn">false</bool>
         <token name="ZIndexBehavior">1</token>
       </Properties>
-      <Item class="LocalScript" referent="88">
+      <Item class="LocalScript" referent="95">
         <Properties>
           <string name="Name">InventoryPanel</string>
           <string name="Source"><![CDATA[--[[
@@ -25390,7 +26523,7 @@ UIKit.registerPanel("Inventory", setOpen)
         </Properties>
       </Item>
     </Item>
-    <Item class="ScreenGui" referent="89">
+    <Item class="ScreenGui" referent="96">
       <Properties>
         <string name="Name">LeaderboardUI</string>
         <int name="DisplayOrder">7</int>
@@ -25398,7 +26531,7 @@ UIKit.registerPanel("Inventory", setOpen)
         <bool name="ResetOnSpawn">false</bool>
         <token name="ZIndexBehavior">1</token>
       </Properties>
-      <Item class="LocalScript" referent="90">
+      <Item class="LocalScript" referent="97">
         <Properties>
           <string name="Name">LeaderboardPanel</string>
           <string name="Source"><![CDATA[--[[
@@ -25669,7 +26802,7 @@ UIKit.registerPanel("Leaderboard", setOpen)
         </Properties>
       </Item>
     </Item>
-    <Item class="ScreenGui" referent="91">
+    <Item class="ScreenGui" referent="98">
       <Properties>
         <string name="Name">MainMenu</string>
         <int name="DisplayOrder">4</int>
@@ -25677,7 +26810,7 @@ UIKit.registerPanel("Leaderboard", setOpen)
         <bool name="ResetOnSpawn">false</bool>
         <token name="ZIndexBehavior">1</token>
       </Properties>
-      <Item class="LocalScript" referent="92">
+      <Item class="LocalScript" referent="99">
         <Properties>
           <string name="Name">MainMenu</string>
           <string name="Source"><![CDATA[--[[
@@ -26036,14 +27169,14 @@ end
         </Properties>
       </Item>
     </Item>
-    <Item class="ScreenGui" referent="93">
+    <Item class="ScreenGui" referent="100">
       <Properties>
         <string name="Name">MatchHUD</string>
         <token name="ScreenInsets">1</token>
         <bool name="ResetOnSpawn">false</bool>
         <token name="ZIndexBehavior">1</token>
       </Properties>
-      <Item class="LocalScript" referent="94">
+      <Item class="LocalScript" referent="101">
         <Properties>
           <string name="Name">ControlsUI</string>
           <string name="Source"><![CDATA[--[[
@@ -26433,7 +27566,7 @@ end)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="LocalScript" referent="95">
+      <Item class="LocalScript" referent="102">
         <Properties>
           <string name="Name">HUD</string>
           <string name="Source"><![CDATA[--[[
@@ -26872,19 +28005,21 @@ local GOAL_HOW = {
 }
 
 local bannerToken = 0
-local function showBanner(title, subtitle, color, duration)
+-- height : place à l'écran (0 en haut, 1 en bas) ; plus bas quand la caméra montre un joueur
+local function showBanner(title, subtitle, color, duration, height)
+	height = height or 0.42
 	bannerToken += 1
 	local token = bannerToken
 	banner.BackgroundColor3 = color
 	bannerTitle.Text = title
 	bannerSubtitle.Text = subtitle or ""
 	banner.Visible = true
-	banner.Position = UDim2.fromScale(-0.7, 0.42)
+	banner.Position = UDim2.fromScale(-0.7, height)
 	bannerGradient.Offset = Vector2.zero
 	TweenService:Create(
 		banner,
 		TweenInfo.new(0.45, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
-		{ Position = UDim2.fromScale(0.5, 0.42) }
+		{ Position = UDim2.fromScale(0.5, height) }
 	):Play()
 	task.delay(duration, function()
 		if token ~= bannerToken then
@@ -26893,7 +28028,7 @@ local function showBanner(title, subtitle, color, duration)
 		local out = TweenService:Create(
 			banner,
 			TweenInfo.new(0.35, Enum.EasingStyle.Quint, Enum.EasingDirection.In),
-			{ Position = UDim2.fromScale(1.7, 0.42) }
+			{ Position = UDim2.fromScale(1.7, height) }
 		)
 		out:Play()
 		out.Completed:Once(function()
@@ -26999,7 +28134,7 @@ Remotes.MatchNotify.OnClientEvent:Connect(function(eventName, payload)
 				subtitle ..= "  •  passe de " .. payload.assist
 			end
 		end
-		showBanner("BUT !", subtitle, team.Color, Config.Match.GoalCelebration - 0.6)
+		showBanner("BUT !", subtitle, team.Color, Config.Match.GoalCelebration - 0.6, 0.78)
 	elseif eventName == "FullTime" then
 		local title, color = "MATCH NUL", Color3.fromRGB(120, 128, 150)
 		if payload.winner then
@@ -27019,7 +28154,7 @@ Remotes.MatchNotify.OnClientEvent:Connect(function(eventName, payload)
 		if payload.forfeit then
 			subtitle ..= "  ·  victoire par forfait"
 		end
-		showBanner(title, subtitle, color, 2.4) -- puis le bilan (ReportUI)
+		showBanner(title, subtitle, color, Config.Match.WinnerScene, 0.8) -- puis le bilan (ReportUI)
 	elseif eventName == "PenaltySetup" then
 		local text = string.format("%s  ·  %s", payload.label or "PENALTY", tostring(payload.shooter or "?"))
 		if payload.keeper then
@@ -27116,7 +28251,7 @@ refreshStamina()
         </Properties>
       </Item>
     </Item>
-    <Item class="ScreenGui" referent="96">
+    <Item class="ScreenGui" referent="103">
       <Properties>
         <string name="Name">PlayUI</string>
         <int name="DisplayOrder">6</int>
@@ -27124,7 +28259,7 @@ refreshStamina()
         <bool name="ResetOnSpawn">false</bool>
         <token name="ZIndexBehavior">1</token>
       </Properties>
-      <Item class="LocalScript" referent="97">
+      <Item class="LocalScript" referent="104">
         <Properties>
           <string name="Name">PlayMenu</string>
           <string name="Source"><![CDATA[--[[
@@ -27511,7 +28646,7 @@ UIKit.registerPanel("Play", setOpen)
         </Properties>
       </Item>
     </Item>
-    <Item class="ScreenGui" referent="98">
+    <Item class="ScreenGui" referent="105">
       <Properties>
         <string name="Name">RefereeUI</string>
         <int name="DisplayOrder">3</int>
@@ -27519,7 +28654,7 @@ UIKit.registerPanel("Play", setOpen)
         <bool name="ResetOnSpawn">false</bool>
         <token name="ZIndexBehavior">1</token>
       </Properties>
-      <Item class="LocalScript" referent="99">
+      <Item class="LocalScript" referent="106">
         <Properties>
           <string name="Name">RefereePanel</string>
           <string name="Source"><![CDATA[--[[
@@ -27908,7 +29043,7 @@ refreshSelection()
         </Properties>
       </Item>
     </Item>
-    <Item class="ScreenGui" referent="100">
+    <Item class="ScreenGui" referent="107">
       <Properties>
         <string name="Name">ReportUI</string>
         <int name="DisplayOrder">5</int>
@@ -27916,7 +29051,7 @@ refreshSelection()
         <bool name="ResetOnSpawn">false</bool>
         <token name="ZIndexBehavior">1</token>
       </Properties>
-      <Item class="LocalScript" referent="101">
+      <Item class="LocalScript" referent="108">
         <Properties>
           <string name="Name">MatchReport</string>
           <string name="Source"><![CDATA[--[[
@@ -27940,7 +29075,7 @@ local UIKit = require(Modules:WaitForChild("UIKit"))
 
 local player = Players.LocalPlayer
 local C = UIKit.Colors
-local OPEN_DELAY = 2.8 -- le bandeau du score final d'abord
+local OPEN_DELAY = Config.Match.WinnerScene + 0.3 -- les vainqueurs et le bandeau du score d'abord
 local MAX_ROWS = 5
 local ROW = 30
 
@@ -28253,7 +29388,7 @@ end)
         </Properties>
       </Item>
     </Item>
-    <Item class="ScreenGui" referent="102">
+    <Item class="ScreenGui" referent="109">
       <Properties>
         <string name="Name">SeasonUI</string>
         <int name="DisplayOrder">6</int>
@@ -28261,7 +29396,7 @@ end)
         <bool name="ResetOnSpawn">false</bool>
         <token name="ZIndexBehavior">1</token>
       </Properties>
-      <Item class="LocalScript" referent="103">
+      <Item class="LocalScript" referent="110">
         <Properties>
           <string name="Name">SeasonPanel</string>
           <string name="Source"><![CDATA[--[[
@@ -28586,7 +29721,7 @@ UIKit.registerPanel("Season", setOpen)
         </Properties>
       </Item>
     </Item>
-    <Item class="ScreenGui" referent="104">
+    <Item class="ScreenGui" referent="111">
       <Properties>
         <string name="Name">SettingsUI</string>
         <int name="DisplayOrder">9</int>
@@ -28594,7 +29729,7 @@ UIKit.registerPanel("Season", setOpen)
         <bool name="ResetOnSpawn">false</bool>
         <token name="ZIndexBehavior">1</token>
       </Properties>
-      <Item class="LocalScript" referent="105">
+      <Item class="LocalScript" referent="112">
         <Properties>
           <string name="Name">SettingsPanel</string>
           <string name="Source"><![CDATA[--[[
@@ -28647,7 +29782,7 @@ local function apply()
 	if music then
 		music.Volume = settings.MusicVolume
 	end
-	workspace.CurrentCamera.FieldOfView = settings.FieldOfView
+	player:SetAttribute("Setting_FieldOfView", settings.FieldOfView) -- appliqué par MatchCamera
 	setNameplatesVisible(settings.ShowNameplates)
 	-- Attributs locaux (non répliqués) lus par HUD et Controls
 	player:SetAttribute("Setting_ShowHelp", settings.ShowHelp)
@@ -28659,11 +29794,6 @@ end
 workspace.DescendantAdded:Connect(function(descendant)
 	if descendant.Name == "URFNameplate" and descendant:IsA("BillboardGui") then
 		descendant.Enabled = settings.ShowNameplates
-	end
-end)
-workspace.CurrentCamera:GetPropertyChangedSignal("FieldOfView"):Connect(function()
-	if workspace.CurrentCamera.FieldOfView ~= settings.FieldOfView then
-		workspace.CurrentCamera.FieldOfView = settings.FieldOfView
 	end
 end)
 
@@ -28839,7 +29969,7 @@ refreshAll()
         </Properties>
       </Item>
     </Item>
-    <Item class="ScreenGui" referent="106">
+    <Item class="ScreenGui" referent="113">
       <Properties>
         <string name="Name">ShopUI</string>
         <int name="DisplayOrder">8</int>
@@ -28847,7 +29977,7 @@ refreshAll()
         <bool name="ResetOnSpawn">false</bool>
         <token name="ZIndexBehavior">1</token>
       </Properties>
-      <Item class="LocalScript" referent="107">
+      <Item class="LocalScript" referent="114">
         <Properties>
           <string name="Name">ShopPanel</string>
           <string name="Source"><![CDATA[--[[
@@ -29228,7 +30358,7 @@ UIKit.registerPanel("Shop", setOpen)
         </Properties>
       </Item>
     </Item>
-    <Item class="ScreenGui" referent="108">
+    <Item class="ScreenGui" referent="115">
       <Properties>
         <string name="Name">StatisticsUI</string>
         <int name="DisplayOrder">5</int>
@@ -29236,7 +30366,7 @@ UIKit.registerPanel("Shop", setOpen)
         <bool name="ResetOnSpawn">false</bool>
         <token name="ZIndexBehavior">1</token>
       </Properties>
-      <Item class="LocalScript" referent="109">
+      <Item class="LocalScript" referent="116">
         <Properties>
           <string name="Name">StatsPanel</string>
           <string name="Source"><![CDATA[--[[
@@ -30351,7 +31481,7 @@ UIKit.registerPanel("Stats", setOpen)
         </Properties>
       </Item>
     </Item>
-    <Item class="ScreenGui" referent="110">
+    <Item class="ScreenGui" referent="117">
       <Properties>
         <string name="Name">TrainingUI</string>
         <int name="DisplayOrder">3</int>
@@ -30359,7 +31489,7 @@ UIKit.registerPanel("Stats", setOpen)
         <bool name="ResetOnSpawn">false</bool>
         <token name="ZIndexBehavior">1</token>
       </Properties>
-      <Item class="LocalScript" referent="111">
+      <Item class="LocalScript" referent="118">
         <Properties>
           <string name="Name">TrainingPanel</string>
           <string name="Source"><![CDATA[--[[
@@ -30561,7 +31691,7 @@ refresh()
         </Properties>
       </Item>
     </Item>
-    <Item class="ScreenGui" referent="112">
+    <Item class="ScreenGui" referent="119">
       <Properties>
         <string name="Name">TutorialUI</string>
         <int name="DisplayOrder">3</int>
@@ -30569,7 +31699,7 @@ refresh()
         <bool name="ResetOnSpawn">false</bool>
         <token name="ZIndexBehavior">1</token>
       </Properties>
-      <Item class="LocalScript" referent="113">
+      <Item class="LocalScript" referent="120">
         <Properties>
           <string name="Name">Tutorial</string>
           <string name="Source"><![CDATA[--[[
@@ -30870,17 +32000,17 @@ end)
       </Item>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="114">
+  <Item class="StarterPlayer" referent="121">
     <Properties>
       <string name="Name">StarterPlayer</string>
       <bool name="EnableMouseLockOption">false</bool>
       <bool name="LoadCharacterAppearance">false</bool>
     </Properties>
-    <Item class="StarterCharacterScripts" referent="115">
+    <Item class="StarterCharacterScripts" referent="122">
       <Properties>
         <string name="Name">StarterCharacterScripts</string>
       </Properties>
-      <Item class="LocalScript" referent="116">
+      <Item class="LocalScript" referent="123">
         <Properties>
           <string name="Name">Animate</string>
           <string name="Source"><![CDATA[-- Remplace le script « Animate » que Roblox ajoute à chaque personnage : ici, tous les mouvements sont calculés
@@ -30889,11 +32019,11 @@ end)
         </Properties>
       </Item>
     </Item>
-    <Item class="StarterPlayerScripts" referent="117">
+    <Item class="StarterPlayerScripts" referent="124">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="LocalScript" referent="118">
+      <Item class="LocalScript" referent="125">
         <Properties>
           <string name="Name">BallFX</string>
           <string name="Source"><![CDATA[--[[
@@ -30914,6 +32044,7 @@ local Actors = require(Modules:WaitForChild("Actors"))
 local Config = require(Modules:WaitForChild("Config"))
 local MatchCamera = require(Modules:WaitForChild("MatchCamera"))
 local SkillDefinitions = require(Modules:WaitForChild("SkillDefinitions"))
+local SlowShot = require(Modules:WaitForChild("SlowShot"))
 local SoundKit = require(Modules:WaitForChild("SoundKit"))
 
 local player = Players.LocalPlayer
@@ -30959,8 +32090,11 @@ local PHI = (1 + math.sqrt(5)) / 2
 for _, a in { -1, 1 } do
 	for _, b in { -PHI, PHI } do
 		for _, v in { Vector3.new(0, a, b), Vector3.new(a, b, 0), Vector3.new(b, 0, a) } do
-			local patch =
-				make("Patch", Vector3.new(0.12, 0.95, 0.95), Color3.fromRGB(24, 24, 28), Enum.PartType.Cylinder)
+			local patch = make("Patch", Vector3.new(0.24, 0.95, 0.95), Color3.fromRGB(24, 24, 28), Enum.PartType.Block)
+			-- Pastille bombée, presque au ras du ballon : nette aussi en gros plan
+			local dome = Instance.new("SpecialMesh")
+			dome.MeshType = Enum.MeshType.Sphere
+			dome.Parent = patch
 			patch.Parent = visual
 			table.insert(patches, { part = patch, normal = v.Unit })
 		end
@@ -30996,7 +32130,7 @@ local function drawBall()
 	sphere.CFrame = CFrame.new(centre)
 	for _, info in patches do
 		local normal = rotation:VectorToWorldSpace(info.normal)
-		local point = centre + normal * scale * (RADIUS - 0.05)
+		local point = centre + normal * scale * (RADIUS - 0.095)
 		-- L'axe d'un cylindre est X : on le dirige vers l'extérieur
 		info.part.CFrame = CFrame.lookAt(point, point + normal) * CFrame.Angles(0, math.pi / 2, 0)
 	end
@@ -31140,7 +32274,8 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 	hideReal()
 	local root, ownerId = ownerRoot()
-	local target = root and footPosition(root, dt) or ball.Position
+	local slow = SlowShot.ballPosition() -- dernier tir au ralenti
+	local target = slow or root and footPosition(root, dt) or ball.Position
 	if ownerId ~= lastOwner then
 		-- Changement de porteur ou frappe : le ballon glisse vers sa nouvelle position, sans saut
 		correction = shown - target
@@ -31218,7 +32353,7 @@ refreshTrailColors()
 ]]></string>
         </Properties>
       </Item>
-      <Item class="LocalScript" referent="119">
+      <Item class="LocalScript" referent="126">
         <Properties>
           <string name="Name">BodyAnimator</string>
           <string name="Source"><![CDATA[--[[
@@ -31257,7 +32392,7 @@ local function track(character)
 			airborne = 0,
 			charge = 0,
 			joints = {},
-			poseCount = character:GetAttribute("PoseCount") or 0,
+			poseCount = 0, -- une pose demandée juste avant l'arrivée du personnage est jouée aussi
 		}
 		bodies[character] = body
 	end
@@ -31402,7 +32537,7 @@ end)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="LocalScript" referent="120">
+      <Item class="LocalScript" referent="127">
         <Properties>
           <string name="Name">Controls</string>
           <string name="Source"><![CDATA[--[[
@@ -31758,7 +32893,7 @@ end)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="LocalScript" referent="121">
+      <Item class="LocalScript" referent="128">
         <Properties>
           <string name="Name">FaceFX</string>
           <string name="Source"><![CDATA[--[[
@@ -31847,7 +32982,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="LocalScript" referent="122">
+      <Item class="LocalScript" referent="129">
         <Properties>
           <string name="Name">MatchFX</string>
           <string name="Source"><![CDATA[--[[
@@ -31869,6 +33004,7 @@ local TweenService = game:GetService("TweenService")
 local Modules = ReplicatedStorage:WaitForChild("Modules")
 local Actors = require(Modules:WaitForChild("Actors"))
 local Config = require(Modules:WaitForChild("Config"))
+local Fireworks = require(Modules:WaitForChild("Fireworks"))
 local MatchCamera = require(Modules:WaitForChild("MatchCamera"))
 local Remotes = require(Modules:WaitForChild("Remotes"))
 local SoundKit = require(Modules:WaitForChild("SoundKit"))
@@ -31966,63 +33102,6 @@ ball:GetAttributeChangedSignal("Kick"):Connect(function()
 	end
 end)
 
----------------------------------------------------------------- Feux d'artifice
-
-local function firework(position, color)
-	local rocket = invisiblePart(position)
-	local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
-	a0.Position, a1.Position = Vector3.new(0.3, 0, 0), Vector3.new(-0.3, 0, 0)
-	a0.Parent, a1.Parent = rocket, rocket
-	local trail = Instance.new("Trail")
-	trail.Attachment0, trail.Attachment1 = a0, a1
-	trail.Color = ColorSequence.new(color)
-	trail.Lifetime, trail.LightEmission, trail.FaceCamera = 0.5, 1, true
-	trail.Transparency = NumberSequence.new(0, 1)
-	trail.Parent = rocket
-	local top = position + Vector3.new(math.random(-14, 14), math.random(55, 85), math.random(-14, 14))
-	TweenService:Create(rocket, TweenInfo.new(0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = top })
-		:Play()
-	Debris:AddItem(rocket, 1.6)
-	SoundKit.play("Firework", nil, 0.5 + math.random() * 0.5)
-	task.delay(0.8, function()
-		for _, info in { { color, 70 }, { WHITE, 30 } } do
-			local part = burst(top, info[2], {
-				Color = ColorSequence.new(info[1]),
-				Lifetime = NumberRange.new(0.9, 1.6),
-				Speed = NumberRange.new(28, 46),
-				SpreadAngle = Vector2.new(180, 180),
-				Size = NumberSequence.new(1.1, 0),
-				LightEmission = 1,
-				Drag = 2,
-				Acceleration = Vector3.new(0, -14, 0),
-			}, 2.5)
-			local light = Instance.new("PointLight")
-			light.Color, light.Range, light.Brightness = info[1], 60, 4
-			light.Parent = part
-			TweenService:Create(light, TweenInfo.new(1), { Brightness = 0 }):Play()
-		end
-	end)
-end
-
-local function fireworks(color, count)
-	local field = Config.Field
-	task.spawn(function()
-		for i = 1, amount(count) do
-			local side = i % 2 == 0 and 1 or -1
-			firework(
-				field.Center
-					+ Vector3.new(
-						(math.random() - 0.5) * field.Length,
-						field.WallHeight * 0.6,
-						side * (field.Width / 2 + 20)
-					),
-				i % 3 == 0 and Color3.fromRGB(255, 215, 90) or color
-			)
-			task.wait(0.22)
-		end
-	end)
-end
-
 ---------------------------------------------------------------- Carton à l'écran
 
 local gui = Instance.new("ScreenGui")
@@ -32064,7 +33143,7 @@ Remotes.MatchNotify.OnClientEvent:Connect(function(eventName, payload)
 	end
 	if eventName == "Goal" then
 		local team = Config.Teams[payload.team]
-		fireworks(team and team.Color or WHITE, 12)
+		Fireworks.show(team and team.Color or WHITE, 12)
 		SoundKit.play("Net")
 		MatchCamera.shake(0.6)
 	elseif eventName == "Action" and payload.kind == "Save" then
@@ -32075,7 +33154,7 @@ Remotes.MatchNotify.OnClientEvent:Connect(function(eventName, payload)
 		SoundKit.play("CrowdCheer")
 		SoundKit.play("Confetti")
 		local team = Config.Teams[payload.winner]
-		fireworks(team and team.Color or WHITE, 18)
+		Fireworks.show(team and team.Color or WHITE, 18)
 	elseif eventName == "Foul" then
 		SoundKit.play("CrowdBoo")
 		if payload.card == "Yellow" then
@@ -32298,7 +33377,7 @@ end)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="LocalScript" referent="123">
+      <Item class="LocalScript" referent="130">
         <Properties>
           <string name="Name">MusicFX</string>
           <string name="Source"><![CDATA[--[[
@@ -32334,6 +33413,7 @@ local LEVELS = {
 	FreePlay = 0.26,
 }
 local MENU, PLAY, LAST_MINUTE = 0.45, 0.16, 0.32
+local INTRO, SILENCE = 0.55, 0.04
 local LAST_SECONDS = 30
 local HEART_SECONDS = 10
 
@@ -32353,6 +33433,12 @@ end
 local function level()
 	if inMenu() then
 		return MENU
+	end
+	local scene = player:GetAttribute("Scene")
+	if scene == "Intro" then
+		return INTRO
+	elseif scene == "LastShot" or scene == "SlowShot" then
+		return SILENCE -- seulement les battements de cœur
 	end
 	if lastSeconds(LAST_SECONDS) then
 		return LAST_MINUTE
@@ -32434,6 +33520,7 @@ matchState:GetAttributeChangedSignal("TimeLeft"):Connect(function()
 	end
 end)
 player:GetAttributeChangedSignal("InGame"):Connect(update)
+player:GetAttributeChangedSignal("Scene"):Connect(update)
 update()
 
 while task.wait(0.2) do
@@ -32450,7 +33537,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="LocalScript" referent="124">
+      <Item class="LocalScript" referent="131">
         <Properties>
           <string name="Name">OutfitFX</string>
           <string name="Source"><![CDATA[--[[
@@ -32717,7 +33804,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="LocalScript" referent="125">
+      <Item class="LocalScript" referent="132">
         <Properties>
           <string name="Name">RagdollClient</string>
           <string name="Source"><![CDATA[--[[
@@ -32783,7 +33870,511 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="LocalScript" referent="126">
+      <Item class="LocalScript" referent="133">
+        <Properties>
+          <string name="Name">Scenes</string>
+          <string name="Source"><![CDATA[--[[
+	Scenes (LocalScript) — StarterPlayer/StarterPlayerScripts/Scenes
+	Montre les scènes à caméra verrouillée annoncées par le serveur (SceneDefinitions) : bandes noires, titre, éclat,
+	bouton PASSER. L'écran de match et les boutons tactiles disparaissent pendant la scène, puis reviennent.
+	100 % visuel. Ouvrir le menu coupe la scène chez ce joueur, sans l'arrêter pour les autres.
+]]
+
+local ContentProvider = game:GetService("ContentProvider")
+local GuiService = game:GetService("GuiService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+
+local Modules = ReplicatedStorage:WaitForChild("Modules")
+local Actors = require(Modules:WaitForChild("Actors"))
+local Config = require(Modules:WaitForChild("Config"))
+local ElementFX = require(Modules:WaitForChild("ElementFX"))
+local Fireworks = require(Modules:WaitForChild("Fireworks"))
+local MatchCamera = require(Modules:WaitForChild("MatchCamera"))
+local NationData = require(Modules:WaitForChild("NationData"))
+local Remotes = require(Modules:WaitForChild("Remotes"))
+local SceneDefinitions = require(Modules:WaitForChild("SceneDefinitions"))
+local SlowShot = require(Modules:WaitForChild("SlowShot"))
+local SoundKit = require(Modules:WaitForChild("SoundKit"))
+local TeamIdentity = require(Modules:WaitForChild("TeamIdentity"))
+local Tunnel = require(Modules:WaitForChild("Tunnel"))
+local UIKit = require(Modules:WaitForChild("UIKit"))
+
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+local ball = workspace:WaitForChild("Football"):WaitForChild("Ball")
+
+local GOLD, WHITE = UIKit.Colors.Gold, UIKit.Colors.White
+
+---------------------------------------------------------------- Image
+
+local gui = UIKit.create("ScreenGui", {
+	Name = "URF_Scenes",
+	ResetOnSpawn = false,
+	IgnoreGuiInset = true,
+	DisplayOrder = 40,
+	Enabled = false,
+	Parent = playerGui,
+})
+local function bar(y)
+	return UIKit.create("Frame", {
+		Name = y == 0 and "TopBar" or "BottomBar",
+		AnchorPoint = Vector2.new(0, y),
+		Position = UDim2.fromScale(0, y),
+		Size = UDim2.fromScale(1, 0),
+		BackgroundColor3 = Color3.new(0, 0, 0),
+		BorderSizePixel = 0,
+		Parent = gui,
+	})
+end
+local bars = { bar(0), bar(1) }
+
+local function text(name, y, height, color)
+	local label = UIKit.create("TextLabel", {
+		Name = name,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, y),
+		Size = UDim2.fromScale(0.86, height),
+		BackgroundTransparency = 1,
+		TextScaled = true,
+		TextColor3 = color,
+		TextTransparency = 1,
+		Text = "",
+		Parent = gui,
+	})
+	label.FontFace = UIKit.TitleFont
+	UIKit.create("UIStroke", { Thickness = 3, Color = UIKit.Colors.Dark, Transparency = 1, Parent = label })
+	return label
+end
+local title = text("Title", 0.73, 0.11, WHITE)
+local subtitle = text("Subtitle", 0.82, 0.05, GOLD)
+
+local flash = UIKit.create("Frame", {
+	Name = "Flash",
+	Size = UDim2.fromScale(1, 1),
+	BackgroundColor3 = WHITE,
+	BackgroundTransparency = 1,
+	BorderSizePixel = 0,
+	ZIndex = 5,
+	Parent = gui,
+})
+local skipButton = UIKit.create("TextButton", {
+	Name = "Skip",
+	AnchorPoint = Vector2.new(1, 0),
+	Position = UDim2.new(1, -20, 0, 48),
+	Size = UDim2.fromOffset(170, 44),
+	BackgroundColor3 = UIKit.Colors.Card,
+	BackgroundTransparency = 0.15,
+	AutoButtonColor = true,
+	TextColor3 = WHITE,
+	TextSize = 18,
+	Font = Enum.Font.GothamBold,
+	Text = "PASSER",
+	ZIndex = 6,
+	Parent = gui,
+}, { UIKit.create("UICorner", { CornerRadius = UDim.new(0, 8) }) })
+
+local function tween(instance, seconds, goals)
+	TweenService:Create(instance, TweenInfo.new(seconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), goals):Play()
+end
+local function show(label, value, seconds)
+	local visible = value ~= nil and value ~= ""
+	if visible then
+		label.Text = value
+	end
+	tween(label, seconds, { TextTransparency = visible and 0 or 1 })
+	tween(label.UIStroke, seconds, { Transparency = visible and 0.25 or 1 })
+end
+local function blink(from)
+	flash.BackgroundTransparency = from
+	tween(flash, 0.35, { BackgroundTransparency = 1 })
+end
+
+---------------------------------------------------------------- Scène en cours
+
+local scene = nil -- { name, start, ctx, texts, index, cleanups, followed }
+local slow = nil -- prêt pour le ralenti : { shooterId, keeperId, dir }
+local hiddenGuis = {}
+
+local function hideInterface()
+	for _, other in playerGui:GetChildren() do
+		if other:IsA("ScreenGui") and other ~= gui and other.Enabled then
+			other.Enabled = false
+			table.insert(hiddenGuis, other)
+		end
+	end
+end
+local function showInterface()
+	for _, other in hiddenGuis do
+		if other.Parent then
+			other.Enabled = true
+		end
+	end
+	table.clear(hiddenGuis)
+end
+
+local function stopStage(running)
+	for _, cleanup in running.cleanups do
+		cleanup()
+	end
+	table.clear(running.cleanups)
+end
+
+local function stopScene()
+	local old = scene
+	scene = nil
+	if old then
+		stopStage(old)
+	end
+	SlowShot.stop()
+	Tunnel.stop()
+	showInterface()
+	player:SetAttribute("Scene", nil)
+	gui.Enabled = false
+	flash.BackgroundTransparency = 1
+	for _, label in { title, subtitle } do
+		label.TextTransparency = 1
+		label.UIStroke.Transparency = 1
+	end
+end
+
+local function rootOf(userId)
+	local actor = Actors.byUserId(userId)
+	local character = actor and actor.Character
+	return character and character:FindFirstChild("HumanoidRootPart"), character
+end
+
+local function squads()
+	local lists = { Home = {}, Away = {} }
+	for _, actor in Actors.getAll() do
+		local list = lists[Actors.teamKey(actor)]
+		if list and actor.Character then
+			-- Le joueur local ouvre la marche de son équipe, le gardien la ferme
+			local rank = actor == player and 0 or actor:GetAttribute("Role") == "Goalkeeper" and 2 or 1
+			table.insert(list, { character = actor.Character, rank = rank })
+		end
+	end
+	for _, list in lists do
+		table.sort(list, function(a, b)
+			return a.rank < b.rank
+		end)
+		for index, entry in list do
+			list[index] = entry.character
+		end
+	end
+	-- Appareils modestes : trois joueurs par file suffisent, on ne voit pas les suivants de près
+	if Fireworks.quality() == 1 then
+		for _, list in lists do
+			for index = #list, 4, -1 do
+				table.remove(list, index)
+			end
+		end
+	end
+	return lists
+end
+
+-- Ce qui accompagne un plan : décor, flammes, éclairs, feux d'artifice
+local STAGES = {}
+function STAGES.Tunnel() end
+function STAGES.Stadium(running)
+	blink(0)
+	Tunnel.stop()
+	Fireworks.show(running.homeColor, 8)
+	for x = -1, 1, 2 do
+		for z = -1, 1, 2 do
+			Fireworks.fountain(running.ctx.center + Vector3.new(x * 16, 0, z * 16), 5)
+		end
+	end
+	SoundKit.play("CrowdCheer")
+end
+local function element(running, key, name)
+	table.insert(running.cleanups, ElementFX.attach(running[key .. "Root"], name, Fireworks.quality()))
+end
+function STAGES.Home(running)
+	element(running, "home", "Lightning")
+	ElementFX.strike(running.homeRoot.Position)
+	SoundKit.play("Thunder", nil, 0.7)
+end
+function STAGES.Away(running)
+	element(running, "away", "Fire")
+	SoundKit.play("Special")
+end
+function STAGES.FaceOff(running)
+	stopStage(running)
+	element(running, "home", "Lightning")
+	element(running, "away", "Fire")
+	SoundKit.play("Tension")
+end
+
+local function begin(name, ctx, texts, extra)
+	stopScene()
+	scene = extra or {}
+	scene.name, scene.ctx, scene.texts = name, ctx, texts or {}
+	scene.start, scene.index, scene.cleanups = os.clock(), 0, {}
+	workspace.CurrentCamera.CameraType = Enum.CameraType.Scriptable
+end
+
+-- Scène plein écran : bandes noires, sans l'écran de match
+local function openCinema()
+	hideInterface()
+	player:SetAttribute("Scene", scene.name)
+	for _, item in bars do
+		item.Size = UDim2.fromScale(1, 0)
+		tween(item, 0.25, { Size = UDim2.fromScale(1, 0.09) })
+	end
+	local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+	skipButton.Text = touch and "PASSER" or "PASSER  [Entrée]"
+	skipButton.Visible = true
+	gui.Enabled = true
+end
+
+local START = {}
+
+function START.Intro(payload)
+	local homeRoot, awayRoot = rootOf(payload.homeId), rootOf(payload.awayId)
+	if not homeRoot or not awayRoot then
+		return
+	end
+	local home, away = TeamIdentity.get("Home"), TeamIdentity.get("Away")
+	local center = Config.Field.Center
+	local ctx = {
+		tunnel = Tunnel.origin(),
+		file = Tunnel.file,
+		center = center,
+		home = homeRoot.Position,
+		away = awayRoot.Position,
+	}
+	begin("Intro", ctx, {
+		title = NationData.upper(tostring(payload.stadium or "")),
+		home = NationData.upper(tostring(payload.homeName or "")),
+		homeTeam = home.Name,
+		away = NationData.upper(tostring(payload.awayName or "")),
+		awayTeam = away.Name,
+		versus = home.Name .. "  -  " .. away.Name,
+	}, {
+		homeRoot = homeRoot,
+		awayRoot = awayRoot,
+		homeColor = home.Color,
+		roots = { home = homeRoot, away = awayRoot },
+	})
+	local lists = squads()
+	Tunnel.start(lists.Home, lists.Away, home.Color, away.Color)
+	openCinema()
+end
+
+local function penaltyContext(payload)
+	local shooter, keeper = rootOf(payload.shooterId), rootOf(payload.keeperId)
+	if not shooter then
+		return nil
+	end
+	local dir = Config.Teams[payload.team].AttackDirection
+	local goal = Config.Field.Center + Vector3.new(dir * Config.Field.Length / 2, 0, 0)
+	return {
+		shooter = shooter.Position,
+		keeper = keeper and keeper.Position or goal + Vector3.new(-dir * 1.5, 3, 0),
+		ball = ball.Position,
+		dir = dir,
+	}, { roots = { shooter = shooter, keeper = keeper, ball = ball } }
+end
+
+function START.Penalty(payload)
+	local ctx, extra = penaltyContext(payload)
+	if ctx then
+		begin("Penalty", ctx, { title = payload.label }, extra)
+		openCinema()
+		skipButton.Visible = false -- la mise en place dure de toute façon ce temps-là
+	end
+end
+
+function START.LastShot(payload)
+	local ctx, extra = penaltyContext(payload)
+	if ctx then
+		begin("LastShot", ctx, { title = "DERNIER TIR" }, extra)
+		openCinema()
+	end
+end
+
+function START.Winner(payload)
+	local center = Config.Field.Center + Vector3.new(0, 3, 0)
+	local team = TeamIdentity.get(payload.team)
+	begin("Winner", { target = center, front = Vector3.new(0, 0, -1) }, {})
+	-- Le bandeau du score reste lisible : pas de bandes noires ici
+	Fireworks.confetti(center, { team.Color, WHITE, GOLD }, 4)
+	for x = -1, 1, 2 do
+		Fireworks.fountain(center + Vector3.new(x * 11, -3, 4), 4.4)
+	end
+end
+
+local function startGoal(payload)
+	local root = not payload.ownGoal and payload.scorerId and rootOf(payload.scorerId)
+	if root then
+		local front = root.CFrame.LookVector * Vector3.new(1, 0, 1)
+		front = front.Magnitude > 0.1 and front.Unit or Vector3.xAxis
+		begin("Goal", { target = root.Position, front = front }, {}, { followed = root })
+	end
+end
+
+local function watching()
+	return player:GetAttribute("InGame") == true and player:GetAttribute("MenuOpen") ~= true
+end
+
+Remotes.MatchNotify.OnClientEvent:Connect(function(eventName, payload)
+	if typeof(payload) ~= "table" then
+		return
+	end
+	if eventName == "Scene" then
+		slow = nil
+		if watching() and START[payload.name] then
+			START[payload.name](payload)
+		end
+	elseif eventName == "SceneEnd" then
+		stopScene()
+	elseif eventName == "SlowShotReady" then
+		slow = payload
+	elseif eventName == "Goal" then
+		slow = nil
+		-- Le ballon au fond des filets d'abord, le buteur ensuite
+		task.wait(0.45)
+		if watching() and not scene and ReplicatedStorage.MatchState:GetAttribute("State") == "Goal" then
+			startGoal(payload)
+		end
+	elseif eventName == "PenaltyResult" then
+		slow = nil
+	end
+end)
+
+-- Le tireur du dernier tir vient de frapper : ralenti
+ball:GetAttributeChangedSignal("Kick"):Connect(function()
+	local armed = slow
+	local kicker = string.match(ball:GetAttribute("Kick") or "", "^%d+;(%-?%d+);")
+	if not armed or tonumber(kicker) ~= armed.shooterId then
+		return
+	end
+	slow = nil
+	if not watching() or armed.keeperId == player.UserId then
+		return
+	end
+	local _, shooter = rootOf(armed.shooterId)
+	local _, keeper = rootOf(armed.keeperId)
+	if shooter then
+		local dir = Config.Teams[armed.team].AttackDirection
+		local goal = Config.Field.Center + Vector3.new(dir * Config.Field.Length / 2, 0, 0)
+		begin("SlowShot", {}, {})
+		openCinema()
+		skipButton.Visible = false
+		SlowShot.start(ball, { shooter, keeper }, goal, dir)
+	end
+end)
+
+---------------------------------------------------------------- Passer
+
+local function skip()
+	if scene and skipButton.Visible and gui.Enabled then
+		Remotes.SkipScene:FireServer()
+		skipButton.Text = "EN ATTENTE…"
+	end
+end
+skipButton.Activated:Connect(skip)
+UserInputService.InputBegan:Connect(function(input)
+	if
+		(input.KeyCode == Enum.KeyCode.Return or input.KeyCode == Enum.KeyCode.ButtonA) and not GuiService.MenuIsOpen
+	then
+		skip()
+	end
+end)
+
+for _, name in { "InGame", "MenuOpen" } do
+	player:GetAttributeChangedSignal(name):Connect(function()
+		if scene and not watching() then
+			stopScene()
+		end
+	end)
+end
+
+---------------------------------------------------------------- Caméra
+
+local function look(position, target, fov)
+	local camera = workspace.CurrentCamera
+	camera.CameraType = Enum.CameraType.Scriptable
+	camera.CFrame = CFrame.lookAt(position, target)
+	camera.Focus = CFrame.new(target)
+	camera.FieldOfView = fov
+end
+
+-- Après la caméra du match : pendant une scène, c'est celle-ci qui décide
+RunService:BindToRenderStep("URF_Scenes", Enum.RenderPriority.Camera.Value + 5, function()
+	if not scene then
+		return
+	end
+	local elapsed = os.clock() - scene.start
+	if scene.name == "SlowShot" then
+		local position, target, fov = SlowShot.step()
+		if not position or elapsed > 12 then
+			stopScene()
+		else
+			look(position, target, fov)
+		end
+		return
+	end
+	-- But et victoire s'arrêtent seuls ; les autres attendent le serveur, avec une marge si le message se perd
+	local extra = elapsed - SceneDefinitions.duration(scene.name)
+	if extra > ((scene.name == "Goal" or scene.name == "Winner") and 0 or 3) then
+		stopScene()
+		return
+	end
+	if scene.followed then
+		if not scene.followed.Parent then
+			stopScene()
+			return
+		end
+		scene.ctx.target = scene.followed.Position
+	end
+	if scene.roots then
+		-- Relues à chaque image : la mise en place peut arriver un instant après l'annonce de la scène
+		for key, root in scene.roots do
+			if root.Parent then
+				scene.ctx[key] = root.Position
+			end
+		end
+	end
+	local shot, t, index = SceneDefinitions.at(scene.name, elapsed)
+	if index ~= scene.index then
+		scene.index = index
+		show(title, scene.texts[shot.text], 0.18)
+		show(subtitle, scene.texts[shot.sub], 0.18)
+		if shot.flash == "start" then
+			blink(0.25)
+		end
+		if shot.stage then
+			STAGES[shot.stage](scene)
+		end
+	end
+	if shot.stage == "Tunnel" then
+		Tunnel.update(elapsed)
+	end
+	if shot.flash == true then
+		flash.BackgroundTransparency = 1 - math.clamp((t - 0.6) / 0.4, 0, 1) ^ 2
+	end
+	local position, target, fov = shot.view(scene.ctx, t)
+	if scene.followed then
+		position = MatchCamera.unblocked(target, position)
+	end
+	look(position, target, fov)
+end)
+
+-- La texture des flammes est chargée d'avance : pas de carré vide au premier duel
+task.spawn(function()
+	pcall(function()
+		ContentProvider:PreloadAsync({ "rbxasset://textures/particles/fire_main.dds" })
+	end)
+end)
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="LocalScript" referent="134">
         <Properties>
           <string name="Name">SkillFX</string>
           <string name="Source"><![CDATA[--[[
@@ -32797,10 +34388,14 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Modules = ReplicatedStorage:WaitForChild("Modules")
+local ElementFX = require(Modules:WaitForChild("ElementFX"))
 local SkillDefinitions = require(Modules:WaitForChild("SkillDefinitions"))
 local SoundKit = require(Modules:WaitForChild("SoundKit"))
 
 local AURA = "URF_SpecialAura"
+-- Comme dans la bande-annonce : le retourné s'enflamme, l'ultra vitesse est chargée de foudre
+local ELEMENTS = { Retourne = "Fire", Vitesse = "Lightning" }
+local burning = setmetatable({}, { __mode = "k" }) -- [joueur] = éteindre
 local running = {} -- [Motor6D] = { base, started, duration, pose }
 
 local function joint(character, partName, jointName)
@@ -32855,6 +34450,10 @@ local function animate(character, id)
 end
 
 local function refreshAura(player)
+	if burning[player] then
+		burning[player]()
+		burning[player] = nil
+	end
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	if not root then
@@ -32869,6 +34468,12 @@ local function refreshAura(player)
 		return
 	end
 	SoundKit.play("Special", root)
+	local element = ELEMENTS[player:GetAttribute("SpecialActive")]
+	if element then
+		burning[player] =
+			ElementFX.attach(root, element, Players.LocalPlayer:GetAttribute("Setting_EffectsQuality") or 2)
+		return
+	end
 	local color = Color3.fromRGB(special.color[1], special.color[2], special.color[3])
 	local attachment = Instance.new("Attachment")
 	attachment.Name = AURA
@@ -32907,7 +34512,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="LocalScript" referent="127">
+      <Item class="LocalScript" referent="135">
         <Properties>
           <string name="Name">StadiumFX</string>
           <string name="Source"><![CDATA[--[[
@@ -33551,12 +35156,12 @@ end)
       </Item>
     </Item>
   </Item>
-  <Item class="Teams" referent="128">
+  <Item class="Teams" referent="136">
     <Properties>
       <string name="Name">Teams</string>
     </Properties>
   </Item>
-  <Item class="Workspace" referent="129">
+  <Item class="Workspace" referent="137">
     <Properties>
       <string name="Name">Workspace</string>
       <bool name="NeedsPivotMigration">false</bool>

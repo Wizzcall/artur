@@ -6,7 +6,7 @@ Ce dossier contient :
 |---|---|
 | `FootballUltimate.rbxl` | **Le jeu complet**, généré par Rojo (outil officiel) : double-clic pour l'ouvrir dans Roblox Studio |
 | `FootballUltimate.rbxlx` | Le même jeu au format texte (secours si le `.rbxl` ne s'ouvre pas) |
-| `Scripts/` | Les 86 scripts rangés comme dans l'Explorer de Studio (méthode manuelle / secours) |
+| `Scripts/` | Les 111 scripts rangés comme dans l'Explorer de Studio (méthode manuelle / secours) |
 | `Publication/` | Kit de mise en ligne : check-list, titres, descriptions FR/EN, bande-annonce, plan YouTube |
 | `Sons/` | 16 sons originaux (sifflets, foule, ballon, musique du menu…) à importer dans Roblox : voir « Sons » |
 | `INSTALLATION.md` | Ce guide |
@@ -21,13 +21,13 @@ Ce dossier contient :
    Si le double-clic n'ouvre pas Studio : ouvrir Studio → **Fichier → Ouvrir depuis un fichier…**
    (*File → Open from File…*, `Ctrl + O`) → choisir `FootballUltimate.rbxl`
    (en dernier recours : `FootballUltimate.rbxlx`).
-3. Rien à copier, rien à créer : les 86 scripts, les interfaces et les réglages sont déjà en place.
-4. Dans l'**Explorer**, tu dois voir `ServerScriptService` (Main + 37 modules), `StarterGui` (15 interfaces),
+3. Rien à copier, rien à créer : les 111 scripts, les interfaces et les réglages sont déjà en place.
+4. Dans l'**Explorer**, tu dois voir `ServerScriptService` (Main + 39 modules), `StarterGui` (15 interfaces),
    `ReplicatedStorage → Modules`, `StarterPlayer → StarterPlayerScripts`.
 5. L'espace 3D est vide : **c'est normal**. Le stade est construit automatiquement quand le jeu démarre.
 6. Vérifier que la fenêtre **Output** est visible : onglet **Affichage (View) → Output**.
 7. Cliquer sur **▶ Play** (`F5`).
-   - Dans *Output* doit apparaître : `[URF] Serveur prêt — Football Ultimate V19 — mode : Match 5 contre 5`
+   - Dans *Output* doit apparaître : `[URF] Serveur prêt — Football Ultimate V20 — mode : Match 5 contre 5`
    - Le **menu principal** s'affiche (ton joueur en tenue dans le vestiaire 3D).
    - Cliquer **JOUER → 5 CONTRE 5** : tu apparais sur le terrain avec ta tenue.
    - **Tous les tests ci-dessous commencent par cette étape.**
@@ -64,6 +64,8 @@ ReplicatedStorage
      ├─ ClubDefinitions (ModuleScript)
      ├─ Config (ModuleScript)
      ├─ CustomizationDefinitions (ModuleScript)
+     ├─ ElementFX (ModuleScript)
+     ├─ Fireworks (ModuleScript)
      ├─ FlagBuilder (ModuleScript)
      ├─ FoulDefinitions (ModuleScript)
      ├─ HairDefinitions (ModuleScript)
@@ -76,13 +78,17 @@ ReplicatedStorage
      ├─ Poses (ModuleScript)
      ├─ ProgressionDefinitions (ModuleScript)
      ├─ Remotes (ModuleScript)
+     ├─ SceneActor (ModuleScript)
+     ├─ SceneDefinitions (ModuleScript)
      ├─ SeasonDefinitions (ModuleScript)
      ├─ SkillDefinitions (ModuleScript)
+     ├─ SlowShot (ModuleScript)
      ├─ StadiumDefinitions (ModuleScript)
      ├─ LightingLooks (ModuleScript)
      ├─ StatsDefinitions (ModuleScript)
      ├─ TrainingDefinitions (ModuleScript)
      ├─ TeamIdentity (ModuleScript)
+     ├─ Tunnel (ModuleScript)
      └─ UIKit (ModuleScript)
 
 ServerScriptService
@@ -115,6 +121,7 @@ ServerScriptService
  ├─ RankingManager (ModuleScript)
  ├─ RefereeBody (ModuleScript)
  ├─ RefereeManager (ModuleScript)
+ ├─ SceneManager (ModuleScript)
  ├─ SeasonManager (ModuleScript)
  ├─ SecurityManager (ModuleScript)
  ├─ ShopManager (ModuleScript)
@@ -132,6 +139,7 @@ StarterPlayer
      ├─ MatchFX (LocalScript)
      ├─ OutfitFX (LocalScript)
      ├─ RagdollClient (LocalScript)
+     ├─ Scenes (LocalScript)
      ├─ SkillFX (LocalScript)
      └─ StadiumFX (LocalScript)
 
@@ -341,6 +349,17 @@ Roblox n'accepte que des sons importés sur **ton** compte : c'est la seule éta
 3. Le coller dans `ReplicatedStorage → Modules → SoundIds`, sur la ligne qui porte le même nom.
 
 Le détail pas à pas est dans `Sons/LISEZMOI.md`. Une ligne vide reste muette, sans erreur.
+
+### Test de la version 20 (scènes de la bande-annonce)
+| # | Action | Résultat attendu |
+|---|---|---|
+| 1 | JOUER → 5 CONTRE 5 | Tunnel, stade, duel des capitaines (foudre puis feu), face à face, coup d'envoi (10,5 s) ; la caméra bouge seule |
+| 2 | Pendant l'entrée : Entrée, ou le bouton PASSER | Coup d'envoi tout de suite quand tous les joueurs du match ont passé |
+| 3 | Marquer | La caméra va sur le buteur 2,6 s, puis revient derrière ton joueur |
+| 4 | Finir sur une égalité (`duration = 20` pour `QuickMatch` dans `ModeDefinitions` pour aller vite) | Tirs au but : 3 par équipe, puis mort subite |
+| 5 | Le tir qui peut décider | « DERNIER TIR » : tireur, gardien, regard, ballon ; musique coupée, battements de cœur ; tir au ralenti |
+| 6 | Match gagné | Les vainqueurs au centre, confettis et feux d'artifice, puis le bilan |
+| 7 | Super retourné / Ultra vitesse (dribble maintenu, jauge pleine) | Flammes / éclairs autour du joueur |
 
 ### Test de la version 19 (menus, écran de match, stades)
 

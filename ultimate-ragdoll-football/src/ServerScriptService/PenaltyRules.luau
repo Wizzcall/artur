@@ -16,6 +16,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Modules.Config)
+local SceneDefinitions = require(ReplicatedStorage.Modules.SceneDefinitions)
 
 local PenaltyRules = {}
 
@@ -23,7 +24,7 @@ local SHOT_CLOCK = 8
 local RESOLVE_TIME = 4
 local MAX_SUDDEN_DEATH = 10
 
-local deps -- { BallManager, MovementManager, RagdollManager, TeamManager, GoalkeeperManager }
+local deps -- { BallManager, MovementManager, RagdollManager, TeamManager, GoalkeeperManager, SceneManager }
 local currentShooter = nil
 local currentKeeper = nil
 local kickedBy = nil
@@ -60,9 +61,10 @@ end
 
 --[[
 	Un tir. ctx = { setAttr, notify, findGoalZone, shouldStop }
-	Renvoie "Goal" | "Save" | "Miss" | "Abort"
+	decisive : ce tir peut finir le match → scène du dernier tir, puis ralenti
+	Renvoie "Goal" | "Save" | "Miss" | "Abort", et la zone du but marqué
 ]]
-local function takeKick(ctx, shooterTeam, shooter, keeper, label)
+local function takeKick(ctx, shooterTeam, shooter, keeper, label, decisive)
 	local f = Config.Field
 	local center = f.Center
 	local dir = Config.Teams[shooterTeam].AttackDirection
@@ -93,14 +95,16 @@ local function takeKick(ctx, shooterTeam, shooter, keeper, label)
 		team = shooterTeam,
 		label = label,
 	})
-	for i = 3, 1, -1 do
-		ctx.setAttr("Message", tostring(i))
-		task.wait(0.8)
-		if ctx.shouldStop() then
-			return "Abort"
-		end
+	-- La caméra montre le tireur et le gardien pendant que tout le monde est en place
+	local people =
+		{ shooterId = shooter.UserId, keeperId = keeper and keeper.UserId or nil, team = shooterTeam, label = label }
+	deps.SceneManager.play(decisive and "LastShot" or "Penalty", people, ctx.shouldStop)
+	if ctx.shouldStop() then
+		return "Abort"
 	end
-	ctx.setAttr("Message", "")
+	if decisive then
+		ctx.notify("SlowShotReady", people)
+	end
 
 	-- Seul le tireur bouge ; le gardien peut sauter / plonger mais pas avancer
 	deps.MovementManager.setFrozen(false)
@@ -115,7 +119,7 @@ local function takeKick(ctx, shooterTeam, shooter, keeper, label)
 	deps.BallManager.setFrozen(false)
 	deps.BallManager.setKicksEnabled(true)
 
-	local result = "Miss"
+	local result, scored = "Miss", nil
 	local startClock = os.clock()
 	local kickClock = nil
 	while true do
@@ -137,9 +141,7 @@ local function takeKick(ctx, shooterTeam, shooter, keeper, label)
 			local zone = ctx.findGoalZone()
 			if zone then
 				result = zone.ScoringTeam == shooterTeam and "Goal" or "Miss"
-				if result == "Goal" then
-					zone.Confetti:Emit(90)
-				end
+				scored = result == "Goal" and zone or nil
 				break
 			end
 			local ball = deps.BallManager.getBall()
@@ -155,6 +157,18 @@ local function takeKick(ctx, shooterTeam, shooter, keeper, label)
 		end
 	end
 
+	-- Le ralenti se termine chez les joueurs avant l'annonce du résultat
+	if decisive and kickClock and result ~= "Abort" then
+		local flight = os.clock() - kickClock
+		task.wait(math.min(flight / SceneDefinitions.SlowRate - flight + 0.35, SceneDefinitions.SlowHold))
+	end
+	if decisive then
+		deps.SceneManager.finish()
+	end
+	if scored then
+		scored.Confetti:Emit(90)
+	end
+
 	-- Nettoyage
 	currentShooter, currentKeeper = nil, nil
 	deps.BallManager.setKickWhitelist(nil)
@@ -163,7 +177,7 @@ local function takeKick(ctx, shooterTeam, shooter, keeper, label)
 	for _, player in allPlayers() do
 		deps.MovementManager.setLocked(player, false)
 	end
-	return result
+	return result, scored
 end
 
 -- Tireur et gardien du tir en cours (BotManager joue ceux qui sont à l'ordinateur)
@@ -172,8 +186,8 @@ function PenaltyRules.getDuel()
 end
 
 -- Penalty isolé sifflé pendant le match (faute dans la surface)
-function PenaltyRules.takeSingleKick(ctx, shooterTeam, shooter, keeper, label)
-	return takeKick(ctx, shooterTeam, shooter, keeper, label)
+function PenaltyRules.takeSingleKick(ctx, shooterTeam, shooter, keeper, label, decisive)
+	return takeKick(ctx, shooterTeam, shooter, keeper, label, decisive)
 end
 
 --[[
@@ -211,7 +225,8 @@ function PenaltyRules.runShootout(ctx, rounds)
 			result = "Miss" -- équipe vide : tir perdu
 		else
 			local label = suddenDeath and "MORT SUBITE" or string.format("TIR %d / %d", round, rounds)
-			result = takeKick(ctx, teamKey, shooter, keeper, label)
+			local decisive = SceneDefinitions.isDecisive(score, taken, teamKey, order[2], rounds, suddenDeath)
+			result = takeKick(ctx, teamKey, shooter, keeper, label, decisive)
 		end
 		if result == "Abort" then
 			return false

@@ -9,10 +9,14 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Modules = ReplicatedStorage:WaitForChild("Modules")
+local ElementFX = require(Modules:WaitForChild("ElementFX"))
 local SkillDefinitions = require(Modules:WaitForChild("SkillDefinitions"))
 local SoundKit = require(Modules:WaitForChild("SoundKit"))
 
 local AURA = "URF_SpecialAura"
+-- Comme dans la bande-annonce : le retourné s'enflamme, l'ultra vitesse est chargée de foudre
+local ELEMENTS = { Retourne = "Fire", Vitesse = "Lightning" }
+local burning = setmetatable({}, { __mode = "k" }) -- [joueur] = éteindre
 local running = {} -- [Motor6D] = { base, started, duration, pose }
 
 local function joint(character, partName, jointName)
@@ -67,6 +71,10 @@ local function animate(character, id)
 end
 
 local function refreshAura(player)
+	if burning[player] then
+		burning[player]()
+		burning[player] = nil
+	end
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	if not root then
@@ -81,6 +89,12 @@ local function refreshAura(player)
 		return
 	end
 	SoundKit.play("Special", root)
+	local element = ELEMENTS[player:GetAttribute("SpecialActive")]
+	if element then
+		burning[player] =
+			ElementFX.attach(root, element, Players.LocalPlayer:GetAttribute("Setting_EffectsQuality") or 2)
+		return
+	end
 	local color = Color3.fromRGB(special.color[1], special.color[2], special.color[3])
 	local attachment = Instance.new("Attachment")
 	attachment.Name = AURA

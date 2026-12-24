@@ -50,6 +50,7 @@ local CareerManager = require(server.CareerManager)
 local TrainingManager = require(server.TrainingManager)
 local ClubManager = require(server.ClubManager)
 local SeasonManager = require(server.SeasonManager)
+local SceneManager = require(server.SceneManager)
 
 -- Le corps des joueurs : formes arrondies assemblées une fois, puis utilisé à chaque apparition
 BodyRig.prepare()
@@ -123,7 +124,9 @@ BallManager.init(field, Remotes, SecurityManager, TeamManager, RagdollManager, P
 RunService.Heartbeat:Connect(BallManager.step)
 BallManager.setTrailProvider(ProgressionManager.getTrailColors)
 StadiumManager.attachBall(BallManager)
+SceneManager.init({ Remotes = Remotes, Security = SecurityManager })
 PenaltyRules.init({
+	SceneManager = SceneManager,
 	BallManager = BallManager,
 	MovementManager = MovementManager,
 	RagdollManager = RagdollManager,
@@ -133,6 +136,8 @@ PenaltyRules.init({
 
 -- 4. Match et matchmaking
 MatchManager.init({
+	SceneManager = SceneManager,
+	ActionManager = ActionManager,
 	Remotes = Remotes,
 	BallManager = BallManager,
 	TeamManager = TeamManager,
@@ -300,4 +305,4 @@ SeasonManager.init({
 -- 5. Le stade est prêt : apparition des joueurs (menu principal, ou terrain sur un serveur de match)
 MenuManager.start()
 
-print(string.format("[URF] Serveur prêt — Football Ultimate V19 — mode : %s", mode.name))
+print(string.format("[URF] Serveur prêt — Football Ultimate V20 — mode : %s", mode.name))

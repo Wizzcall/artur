@@ -48,7 +48,7 @@ local function apply()
 	if music then
 		music.Volume = settings.MusicVolume
 	end
-	workspace.CurrentCamera.FieldOfView = settings.FieldOfView
+	player:SetAttribute("Setting_FieldOfView", settings.FieldOfView) -- appliqué par MatchCamera
 	setNameplatesVisible(settings.ShowNameplates)
 	-- Attributs locaux (non répliqués) lus par HUD et Controls
 	player:SetAttribute("Setting_ShowHelp", settings.ShowHelp)
@@ -60,11 +60,6 @@ end
 workspace.DescendantAdded:Connect(function(descendant)
 	if descendant.Name == "URFNameplate" and descendant:IsA("BillboardGui") then
 		descendant.Enabled = settings.ShowNameplates
-	end
-end)
-workspace.CurrentCamera:GetPropertyChangedSignal("FieldOfView"):Connect(function()
-	if workspace.CurrentCamera.FieldOfView ~= settings.FieldOfView then
-		workspace.CurrentCamera.FieldOfView = settings.FieldOfView
 	end
 end)
 

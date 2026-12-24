@@ -19,7 +19,7 @@ local UIKit = require(Modules:WaitForChild("UIKit"))
 
 local player = Players.LocalPlayer
 local C = UIKit.Colors
-local OPEN_DELAY = 2.8 -- le bandeau du score final d'abord
+local OPEN_DELAY = Config.Match.WinnerScene + 0.3 -- les vainqueurs et le bandeau du score d'abord
 local MAX_ROWS = 5
 local ROW = 30
 

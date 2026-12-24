@@ -191,8 +191,31 @@ function List.Vestiaire(t)
 	}
 end
 
+-- Duel des capitaines : jambes fléchies, bras ouverts, prêt à bondir
+function List.Duel(t)
+	local breath = math.sin(t * 3.4)
+	return {
+		Waist = rot(-0.16 + breath * 0.03),
+		Neck = rot(0.1),
+		LeftShoulder = rot(0.2, 0, -0.75 - breath * 0.05),
+		RightShoulder = rot(0.2, 0, 0.75 + breath * 0.05),
+		LeftElbow = rot(0.95),
+		RightElbow = rot(0.95),
+		LeftHip = rot(0.35, 0, -0.16),
+		RightHip = rot(0.35, 0, 0.16),
+		LeftKnee = rot(-0.6),
+		RightKnee = rot(-0.6),
+	}
+end
+
+-- Les vainqueurs : poings levés
+function List.Victoire(t)
+	return List.Poings(t * 0.8)
+end
+
 -- Durée des animations de l'échauffement ; celle des célébrations est dans Config.Actions.Celebrate
-local LENGTHS = { Wave = 2.4, Point = 2, Cheer = 2.6, Laugh = 2.6, Dance1 = 5, Dance2 = 5, Dance3 = 5 }
+local LENGTHS =
+	{ Wave = 2.4, Point = 2, Cheer = 2.6, Laugh = 2.6, Dance1 = 5, Dance2 = 5, Dance3 = 5, Duel = 14, Victoire = 5 }
 
 function Poses.length(name, moves)
 	return LENGTHS[name] or moves[name] and moves[name].Pose or 0

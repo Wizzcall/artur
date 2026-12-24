@@ -31,6 +31,7 @@ local LEVELS = {
 	FreePlay = 0.26,
 }
 local MENU, PLAY, LAST_MINUTE = 0.45, 0.16, 0.32
+local INTRO, SILENCE = 0.55, 0.04
 local LAST_SECONDS = 30
 local HEART_SECONDS = 10
 
@@ -50,6 +51,12 @@ end
 local function level()
 	if inMenu() then
 		return MENU
+	end
+	local scene = player:GetAttribute("Scene")
+	if scene == "Intro" then
+		return INTRO
+	elseif scene == "LastShot" or scene == "SlowShot" then
+		return SILENCE -- seulement les battements de cœur
 	end
 	if lastSeconds(LAST_SECONDS) then
 		return LAST_MINUTE
@@ -131,6 +138,7 @@ matchState:GetAttributeChangedSignal("TimeLeft"):Connect(function()
 	end
 end)
 player:GetAttributeChangedSignal("InGame"):Connect(update)
+player:GetAttributeChangedSignal("Scene"):Connect(update)
 update()
 
 while task.wait(0.2) do

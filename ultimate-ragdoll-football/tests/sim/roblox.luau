@@ -1524,6 +1524,7 @@ define("MemoryStoreService", {
 
 local ticks = { Heartbeat = newSignal(), Stepped = newSignal(), RenderStepped = newSignal() }
 local currentSide = "server"
+local renderSteps = {}
 local function runServiceFor(side)
 	return setmetatable({
 		Heartbeat = ticks.Heartbeat,
@@ -1543,8 +1544,14 @@ local function runServiceFor(side)
 		IsRunning = function()
 			return true
 		end,
-		BindToRenderStep = function(_, _, _, fn)
-			ticks.RenderStepped:Connect(fn)
+		-- Les fonctions liées passent dans l'ordre de leur priorité, avant RenderStepped
+		BindToRenderStep = function(_, _, priority, fn)
+			local bound = newSignal()
+			bound:Connect(fn)
+			table.insert(renderSteps, { priority = priority, signal = bound })
+			table.sort(renderSteps, function(a, b)
+				return a.priority < b.priority
+			end)
 		end,
 		UnbindFromRenderStep = function() end,
 	}, {
@@ -2051,6 +2058,9 @@ function Sim.run(seconds, onStep, untilTrue)
 		Sim.now += dt
 		runQueue()
 		if next(Sim.clients) then
+			for _, bound in renderSteps do
+				bound.signal:Fire(dt)
+			end
 			ticks.RenderStepped:Fire(dt)
 		end
 		ticks.Stepped:Fire(Sim.now, dt)

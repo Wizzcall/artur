@@ -434,19 +434,21 @@ local GOAL_HOW = {
 }
 
 local bannerToken = 0
-local function showBanner(title, subtitle, color, duration)
+-- height : place à l'écran (0 en haut, 1 en bas) ; plus bas quand la caméra montre un joueur
+local function showBanner(title, subtitle, color, duration, height)
+	height = height or 0.42
 	bannerToken += 1
 	local token = bannerToken
 	banner.BackgroundColor3 = color
 	bannerTitle.Text = title
 	bannerSubtitle.Text = subtitle or ""
 	banner.Visible = true
-	banner.Position = UDim2.fromScale(-0.7, 0.42)
+	banner.Position = UDim2.fromScale(-0.7, height)
 	bannerGradient.Offset = Vector2.zero
 	TweenService:Create(
 		banner,
 		TweenInfo.new(0.45, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
-		{ Position = UDim2.fromScale(0.5, 0.42) }
+		{ Position = UDim2.fromScale(0.5, height) }
 	):Play()
 	task.delay(duration, function()
 		if token ~= bannerToken then
@@ -455,7 +457,7 @@ local function showBanner(title, subtitle, color, duration)
 		local out = TweenService:Create(
 			banner,
 			TweenInfo.new(0.35, Enum.EasingStyle.Quint, Enum.EasingDirection.In),
-			{ Position = UDim2.fromScale(1.7, 0.42) }
+			{ Position = UDim2.fromScale(1.7, height) }
 		)
 		out:Play()
 		out.Completed:Once(function()
@@ -561,7 +563,7 @@ Remotes.MatchNotify.OnClientEvent:Connect(function(eventName, payload)
 				subtitle ..= "  •  passe de " .. payload.assist
 			end
 		end
-		showBanner("BUT !", subtitle, team.Color, Config.Match.GoalCelebration - 0.6)
+		showBanner("BUT !", subtitle, team.Color, Config.Match.GoalCelebration - 0.6, 0.78)
 	elseif eventName == "FullTime" then
 		local title, color = "MATCH NUL", Color3.fromRGB(120, 128, 150)
 		if payload.winner then
@@ -581,7 +583,7 @@ Remotes.MatchNotify.OnClientEvent:Connect(function(eventName, payload)
 		if payload.forfeit then
 			subtitle ..= "  ·  victoire par forfait"
 		end
-		showBanner(title, subtitle, color, 2.4) -- puis le bilan (ReportUI)
+		showBanner(title, subtitle, color, Config.Match.WinnerScene, 0.8) -- puis le bilan (ReportUI)
 	elseif eventName == "PenaltySetup" then
 		local text = string.format("%s  ·  %s", payload.label or "PENALTY", tostring(payload.shooter or "?"))
 		if payload.keeper then

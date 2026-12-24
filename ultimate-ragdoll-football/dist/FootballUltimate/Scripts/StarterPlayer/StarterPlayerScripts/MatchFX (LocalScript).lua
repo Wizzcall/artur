@@ -17,6 +17,7 @@ local TweenService = game:GetService("TweenService")
 local Modules = ReplicatedStorage:WaitForChild("Modules")
 local Actors = require(Modules:WaitForChild("Actors"))
 local Config = require(Modules:WaitForChild("Config"))
+local Fireworks = require(Modules:WaitForChild("Fireworks"))
 local MatchCamera = require(Modules:WaitForChild("MatchCamera"))
 local Remotes = require(Modules:WaitForChild("Remotes"))
 local SoundKit = require(Modules:WaitForChild("SoundKit"))
@@ -114,63 +115,6 @@ ball:GetAttributeChangedSignal("Kick"):Connect(function()
 	end
 end)
 
----------------------------------------------------------------- Feux d'artifice
-
-local function firework(position, color)
-	local rocket = invisiblePart(position)
-	local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
-	a0.Position, a1.Position = Vector3.new(0.3, 0, 0), Vector3.new(-0.3, 0, 0)
-	a0.Parent, a1.Parent = rocket, rocket
-	local trail = Instance.new("Trail")
-	trail.Attachment0, trail.Attachment1 = a0, a1
-	trail.Color = ColorSequence.new(color)
-	trail.Lifetime, trail.LightEmission, trail.FaceCamera = 0.5, 1, true
-	trail.Transparency = NumberSequence.new(0, 1)
-	trail.Parent = rocket
-	local top = position + Vector3.new(math.random(-14, 14), math.random(55, 85), math.random(-14, 14))
-	TweenService:Create(rocket, TweenInfo.new(0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = top })
-		:Play()
-	Debris:AddItem(rocket, 1.6)
-	SoundKit.play("Firework", nil, 0.5 + math.random() * 0.5)
-	task.delay(0.8, function()
-		for _, info in { { color, 70 }, { WHITE, 30 } } do
-			local part = burst(top, info[2], {
-				Color = ColorSequence.new(info[1]),
-				Lifetime = NumberRange.new(0.9, 1.6),
-				Speed = NumberRange.new(28, 46),
-				SpreadAngle = Vector2.new(180, 180),
-				Size = NumberSequence.new(1.1, 0),
-				LightEmission = 1,
-				Drag = 2,
-				Acceleration = Vector3.new(0, -14, 0),
-			}, 2.5)
-			local light = Instance.new("PointLight")
-			light.Color, light.Range, light.Brightness = info[1], 60, 4
-			light.Parent = part
-			TweenService:Create(light, TweenInfo.new(1), { Brightness = 0 }):Play()
-		end
-	end)
-end
-
-local function fireworks(color, count)
-	local field = Config.Field
-	task.spawn(function()
-		for i = 1, amount(count) do
-			local side = i % 2 == 0 and 1 or -1
-			firework(
-				field.Center
-					+ Vector3.new(
-						(math.random() - 0.5) * field.Length,
-						field.WallHeight * 0.6,
-						side * (field.Width / 2 + 20)
-					),
-				i % 3 == 0 and Color3.fromRGB(255, 215, 90) or color
-			)
-			task.wait(0.22)
-		end
-	end)
-end
-
 ---------------------------------------------------------------- Carton à l'écran
 
 local gui = Instance.new("ScreenGui")
@@ -212,7 +156,7 @@ Remotes.MatchNotify.OnClientEvent:Connect(function(eventName, payload)
 	end
 	if eventName == "Goal" then
 		local team = Config.Teams[payload.team]
-		fireworks(team and team.Color or WHITE, 12)
+		Fireworks.show(team and team.Color or WHITE, 12)
 		SoundKit.play("Net")
 		MatchCamera.shake(0.6)
 	elseif eventName == "Action" and payload.kind == "Save" then
@@ -223,7 +167,7 @@ Remotes.MatchNotify.OnClientEvent:Connect(function(eventName, payload)
 		SoundKit.play("CrowdCheer")
 		SoundKit.play("Confetti")
 		local team = Config.Teams[payload.winner]
-		fireworks(team and team.Color or WHITE, 18)
+		Fireworks.show(team and team.Color or WHITE, 18)
 	elseif eventName == "Foul" then
 		SoundKit.play("CrowdBoo")
 		if payload.card == "Yellow" then

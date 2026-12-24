@@ -34,6 +34,7 @@ ModeDefinitions.Modes = {
 		minPlayers = 1,
 		bots = true, -- places vides tenues par l'ordinateur
 		duration = 300,
+		shootoutTiebreak = true, -- égalité : 3 tirs au but par équipe, puis mort subite
 		field = "Large",
 		stadiums = { "Nova" },
 		fouls = "Auto",

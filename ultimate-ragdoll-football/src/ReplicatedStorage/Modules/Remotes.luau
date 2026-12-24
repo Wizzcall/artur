@@ -29,6 +29,7 @@ local NAMES = {
 	"BuyItem", -- client → serveur : (category: string, itemId: string)
 	"UseEnergy", -- client → serveur : () boire une énergie
 	"SaveSettings", -- client → serveur : (settings: table)
+	"SkipScene", -- client → serveur : () passer la scène en cours (SceneManager)
 	"DebugEnvironment", -- client → serveur : ("Stadium" | "Weather") — accepté UNIQUEMENT dans Studio
 	"ChooseWeather", -- client → serveur : (choice: string) météo du prochain match, ou "Random"
 	"CompleteTutorial", -- client → serveur : (skipped: boolean)

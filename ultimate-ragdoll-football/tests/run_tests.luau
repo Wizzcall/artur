@@ -106,6 +106,7 @@ for _, name in
 		"ModeDefinitions",
 		"StadiumDefinitions",
 		"LightingLooks",
+		"SceneDefinitions",
 		"FoulDefinitions",
 		"CareerDefinitions",
 		"MomentDefinitions",
@@ -231,7 +232,7 @@ end
 
 ---------------------------------------------------------------- Chargement
 
-local Config, Stats, Progression, Custom, Modes, Stadiums, Looks, Remotes
+local Config, Stats, Progression, Custom, Modes, Stadiums, Looks, Scenes, Remotes
 
 group("Chargement des modules")
 test("Config", function()
@@ -255,6 +256,7 @@ local Hair = load("HairDefinitions")
 test("StadiumDefinitions", function()
 	Stadiums = load("StadiumDefinitions")
 	Looks = load("LightingLooks")
+	Scenes = load("SceneDefinitions")
 end)
 test("Remotes (côté serveur : création des RemoteEvents simulée)", function()
 	-- Remotes crée des instances : on vérifie seulement la liste des noms dans le source
@@ -1378,6 +1380,38 @@ test("club : rencontres équilibrées, ordinateur seulement en petite division",
 	eq(#Clubs.pair({ entry("a", 5, 0) }, 10, 20, 60), 0, "on attend les coéquipiers")
 	eq(Clubs.pair({ entry("a", 5, 0) }, 70, 20, 60)[1].b, nil, "adversaire ordinateur")
 	eq(#Clubs.pair({ entry("a", 1, 0) }, 70, 20, 60), 0, "Division 1 : vrais clubs seulement")
+end)
+
+test("scènes : durées courtes, plans dans l'ordre", function()
+	for name in Scenes.Shots do
+		local total = Scenes.duration(name)
+		expect(total <= 11, name .. " trop longue")
+		local _, _, first = Scenes.at(name, 0)
+		local _, t, last = Scenes.at(name, total + 5)
+		eq(first, 1, "premier plan")
+		eq(last, #Scenes.Shots[name], "le dernier plan est tenu")
+		eq(t, 1, "terminé")
+	end
+	eq(Scenes.duration("Winner"), Config.Match.WinnerScene, "même durée que le bandeau")
+end)
+test("scènes : le dernier tir est reconnu", function()
+	local function decisive(home, away, takenHome, takenAway, team, sudden)
+		return Scenes.isDecisive(
+			{ Home = home, Away = away },
+			{ Home = takenHome, Away = takenAway },
+			team,
+			"Away", -- tire en second
+			3,
+			sudden
+		)
+	end
+	eq(decisive(0, 0, 0, 0, "Home"), false, "premier tir")
+	eq(decisive(1, 1, 2, 2, "Home"), false, "l'adversaire peut encore répondre")
+	eq(decisive(2, 1, 3, 2, "Away"), true, "raté : c'est fini")
+	eq(decisive(1, 1, 3, 2, "Away"), true, "marqué : c'est gagné")
+	eq(decisive(2, 0, 2, 1, "Away"), true, "mené 2-0 : un raté termine la séance")
+	eq(decisive(3, 3, 4, 3, "Away", true), true, "mort subite, second tireur")
+	eq(decisive(2, 2, 3, 3, "Home", true), false, "mort subite, premier tireur")
 end)
 
 ---------------------------------------------------------------- Bilan

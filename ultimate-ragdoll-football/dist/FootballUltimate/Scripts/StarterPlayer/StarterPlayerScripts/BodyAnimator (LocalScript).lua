@@ -34,7 +34,7 @@ local function track(character)
 			airborne = 0,
 			charge = 0,
 			joints = {},
-			poseCount = character:GetAttribute("PoseCount") or 0,
+			poseCount = 0, -- une pose demandée juste avant l'arrivée du personnage est jouée aussi
 		}
 		bodies[character] = body
 	end
