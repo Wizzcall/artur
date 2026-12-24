@@ -9,7 +9,15 @@ const TL={h:[
 {n:'duelA',d:1.5,tr:'verre'},{n:'duelB',d:1,mb:1,tr:'zoom'},{n:'duelC',d:1.5},
 {n:'cClub',d:2,tr:'verre',x:'CLUB DE PROS',k:'t',s:'CRÉE TON ÉQUIPE'},{n:'couleurs',d:2,tr:'spin',x:'TES COULEURS',at:.2},{n:'club',d:1.5,tr:'ballon'},{n:'vingt',d:1.75,tr:'zoom',x:'20 MEMBRES',at:.1},{n:'clPasse',d:1,mb:1,tr:'spin',x:'5 DIVISIONS',at:.25},{n:'clCroch',o:.35,d:.75,mb:1,tr:'zoom'},{n:'filetA',e:'Coliseum',d:.5,mb:1},{n:'coupe',d:2.5,o:.1,tr:'verre',x:'COUPE DU WEEK-END',at:.9},{n:'clGroupe',d:1,mb:1,tr:'fondu',td:.3},
 {n:'cTrain',d:2,tr:'ballon',x:'ENTRAÎNEMENT',k:'t',s:'PROGRESSE'},{n:'faceaubut',d:1.75,mb:1,tr:'spin',x:'FACE AU BUT',fin:2.1,at:.25},{n:'frappe',e:'Academy',o:.1,d:.75,mb:1,tr:'zoom'},{n:'plongeon',e:'Academy',d:.75,mb:1},{n:'construit',d:2.25,tr:'verre',x:'CRÉE TON PARCOURS',at:.3},{n:'slalom',d:1,mb:1,tr:'zoom',x:'SLALOM'},{n:'saut',d:1,mb:1,tr:'spin'},{n:'anneau',d:1.25,mb:1,tr:'ballon'},{n:'retourne',e:'Academy',o:.5,d:1,mb:1,tr:'zoom'},{n:'rang',d:1.25,tr:'verre',x:'100 NIVEAUX',at:.05},
-{n:'looks',d:2,tr:'spin',x:'TON STYLE',at:.2},{n:'volcan',d:.5,tr:'zoom'},{n:'colisee',d:.5,tr:'zoom'},{n:'palais',d:.5,tr:'zoom'},{n:'toit',d:.5,tr:'zoom'},{n:'orage',d:1,mb:1,tr:'verre',x:'ORAGE',at:.25},
+{n:'looks',d:2,tr:'spin',x:'TON STYLE',at:.2},{n:'c7',d:2,tr:'zoom',x:'7 STADES',k:'t',s:'À CHAQUE MODE LE SIEN'},
+{n:'stN1',d:1.5,tr:'verre',fs:{i:1,n:"GRAND STADE ULTIMATE",m:"5 CONTRE 5",d:"Deux étages de tribunes, toit lumineux, écran géant suspendu"}},{n:'stN2',d:1.5,tr:'zoom',f2:1},
+{n:'stC1',d:1.5,tr:'ballon',fs:{i:2,n:"LE CHAUDRON",m:"CARRIÈRE PRO",d:"Quatre tours de brique, une horloge sur chacune"}},{n:'stC2',d:1.5,tr:'zoom',f2:1},
+{n:'stV1',d:1.5,tr:'spin',fs:{i:3,n:"LE VOLCAN",m:"ACTIONS DÉCISIVES",d:"Un cratère de roche et des coulées de lave"}},{n:'stV2',d:1.5,tr:'zoom',f2:1},
+{n:'stR1',d:1.5,tr:'verre',fs:{i:4,n:"LE COLISÉE",m:"CHAMPIONNAT DES CLUBS",d:"Des arcades antiques, des colonnes de pierre"}},{n:'stR2',d:1.5,tr:'zoom',f2:1},
+{n:'stP1',d:1.5,tr:'ballon',fs:{i:5,n:"LE PALAIS D'OR",m:"COUPE DU WEEK-END",d:"Une couronne de pointes d'or, quatre trophées géants"}},{n:'stP2',d:1.5,tr:'zoom',f2:1},
+{n:'stA1',d:1.5,tr:'spin',fs:{i:6,n:"L'ACADÉMIE",m:"ENTRAÎNEMENT FACE AU BUT",d:"Un centre tout en verre, au milieu des collines"}},{n:'stA2',d:1.5,tr:'zoom',f2:1},
+{n:'stT1',d:1.5,tr:'zoom',fs:{i:7,n:"LE TOIT DU MONDE",m:"PARCOURS",d:"Un terrain tout en haut d’un gratte-ciel"}},{n:'stT2',d:1.5,tr:'zoom',f2:1},
+{n:'orage',d:1,mb:1,tr:'verre',x:'ORAGE',at:.25},
 {n:'filetC',e:'Nova',sc:'4 - 3',d:.75,tr:'ballon',mb:1,x:'TIRS AU BUT',at:.25},{n:'plongeon',e:'Nova',sc:'4 - 4',d:.75,mb:1,tr:'zoom'},{n:'pen1',d:1.25,tr:'noir',td:.5,x:'DERNIER TIR.',k:'p',at:.5},{n:'penGk',d:1,tr:'fondu',td:.35},{n:'souffle',d:1.25,tr:'fondu',td:.4},{n:'penPied',d:.75,tr:'fondu',td:.3},{n:'penCourse',d:1.25,mb:1,tr:'fondu',td:.3},{n:'penVol',d:1,mb:1},{n:'noir',d:1},
 {n:'affiche',d:6}]};
 for(const c of TL.h)c.d*=M;

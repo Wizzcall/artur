@@ -50,7 +50,7 @@ function draw(fr){const T=(fr+.001)/FPS;let ix=L.findIndex(c=>T<c.t0+c.d);if(ix<
  const nx=L[ix+1],zo=nx&&nx.tr=='zoom'&&c.d-t<.14?1-(c.d-t)/.14:0,zi=c.tr=='zoom'&&t<.2?1-t/.2:0;if(zo||zi){SAVE.globalAlpha=1;SAVE.drawImage(out,0,0);for(let i=0;i<7;i++){const k=1+(zo?zo*zo*.5:zi*zi*.45)*(i+1)/7;X.globalAlpha=1/(i+1.4);X.drawImage(SAVE.canvas,W/2*(1-k),H/2*(1-k),W*k,H*k)}X.globalAlpha=1}
  /* fermeture au noir avant un plan « noir » */
  if(nx&&nx.tr=='noir'&&c.d-t<.35){X.fillStyle=`rgba(0,0,0,${1-(c.d-t)/.35})`;X.fillRect(0,0,W,H)}
- texte(c,t);const of=DUR-T;if(of<1.2){X.fillStyle=`rgba(0,0,0,${1-ss(0,1.2,of-.1)})`;X.fillRect(0,0,W,H)}grain(fr)}
+ texte(c,t);fiche(T);const of=DUR-T;if(of<1.2){X.fillStyle=`rgba(0,0,0,${1-ss(0,1.2,of-.1)})`;X.fillRect(0,0,W,H)}grain(fr)}
 function tr2(c,t,T,fr,ix){const p=L[ix-1],nx=L[ix+1],r_=c.d-t;
  /* coup de zoom sur chaque temps dans les plans d'action */
  if(T>8*M&&c.n!='affiche'&&!/^(dix7|pen|souffle|noir)/.test(c.n)){const q=(T%Bt)/Bt,k=1+.028*Math.pow(1-q,3);if(k>1.002){SAVE.globalAlpha=1;SAVE.drawImage(out,0,0);X.drawImage(SAVE.canvas,W/2*(1-k),H/2*(1-k),W*k,H*k)}}

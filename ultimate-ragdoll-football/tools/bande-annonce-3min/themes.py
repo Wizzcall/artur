@@ -12,157 +12,297 @@ DUR=t;st=lambda n:next(a for m,a,*_ in C if m==n)
 bar=lambda s:int(round(s/BAR*1e6))/1e6
 
 
-LIM=[1e9];P={};S_={'lead':[],'sync':[],'chant':[],'pluck':[]};KICK=[];CLAP=[]
+LIM=[1e9];P={};S_={'lead':[],'sync':[],'chant':[],'pluck':[]};KICK=[];CLAP=[];TH=[]
 def n(p,at,d,m,v=90):
     if at<LIM[0]-.01:P.setdefault(p,[]).append((at,min(d,LIM[0]-at),m,v))
 def syn(p,at,d,m,v=1.):
     if at<LIM[0]-.01:S_[p].append((at,min(d,LIM[0]-at),m,v))
-D1=st('sortie')/BAR;D2=st('affiche')/BAR;EN=D2;TOT=DUR/BAR
-b_=lambda q:round(st(q)/BAR*4)/4
-# mi mineur : la suite d'accords des grands refrains de tribune
-CHD=[(28,[59,64,67]),(24,[60,64,67]),(31,[59,62,67]),(26,[57,62,66])]
-HOOK=[[(0,.7,71),(.75,.7,71),(1.5,.45,74),(2,.95,76),(3,.45,74),(3.5,.45,71)],[(0,.7,72),(.75,.7,72),(1.5,.45,71),(2,1.4,67),(3.5,.45,69)],[(0,.7,71),(.75,.7,71),(1.5,.45,74),(2,.95,79),(3,.45,78),(3.5,.45,74)],[(0,1.4,76),(1.5,.45,74),(2,1.4,69),(3.5,.45,71)]]
-KOP=[[(0,.9,64),(1,.9,67),(2,1.9,71)],[(0,.9,67),(1,.9,64),(2,1.9,64)],[(0,.9,67),(1,.9,71),(2,1.9,74)],[(0,.9,74),(1,.9,71),(2,1.9,69)]]
-K,SN,CR=36,38,49
 def kick(at,v=1.):
     if at<LIM[0]-.01:KICK.append((at,v))
 def clap(at,v=1.):
     if at<LIM[0]-.01:CLAP.append((at,v))
-def rythme(a,niv,fill=False,crash=False):
-    for q in range(4):kick(a+q/4)
-    for q in(1,3):clap(a+q/4,1 if niv>1 else .8)
-    if niv>1:
-        for i in range(8):n('batterie',a+i/8+.0,.03,42 if i%2==0 else 46,[62,100][i%2])
-        for i in range(16):n('batterie',a+i/16,.02,70,[60,34,48,40][i%4])
-    else:
-        for i in range(4):n('batterie',a+i/4+.125,.05,46,92)
-    if niv>2:
-        for q in(.1875,.6875,.9375):clap(a+q,.5);n('batterie',a+q,.03,39,70)
-    if crash:n('batterie',a,.8,49,124);n('batterie',a,.8,57,110)
-    if fill:
-        for i in range(8):n('batterie',a+.75+i/32,.03,SN,64+i*8)
-        for i in range(4):n('batterie',a+.75+i/16,.05,[50,48,45,41][i],112)
-def basse(a,k,niv):
-    r=CHD[k%4][0]
-    for i in range(4):
-        n('basse',a+i/4+.125,.1,r+12 if r<28 else r,112)
-        if niv>1:n('basse',a+i/4+.1875,.05,r+12,96)
-    if niv>1:n('basse',a+.0,.05,r+12 if r<28 else r,90)
-def accords(a,k,niv,gate=True):
-    ch=CHD[k%4][1]
-    if gate:
-        for x in(0,.1875,.375,.5625,.75,.875) if niv>1 else (0,.375,.75):
-            for m in ch:syn('pluck' if niv<2 else 'lead',a+x,.09 if niv>1 else .12,m+12,.5)
-    else:
-        for m in ch:syn('lead',a,1,m,.5);n('nappe',a,1,m,70)
-def hook(a,k,kind='sync',tr=0,v=1.):
-    for b,d,m in HOOK[k%4]:
-        if kind=='sync':syn('sync',a+b/4,d/4,m+tr,v)
-        elif kind=='cuivres':n('cuivres',a+b/4,d/4,m-12+tr,112);n('trombones',a+b/4,d/4,m-24+tr,104);n('trompette',a+b/4,d/4,m+tr,100)
-        elif kind=='pluck':syn('pluck',a+b/4,d/4,m+tr,v)
-        else:n('piano',a+b/4,d/4*1.6,m+tr,70)
-def kop(a,k,v=1.,tr=0):
-    for b,d,m in KOP[k%4]:
-        for o in(-12,0):syn('chant',a+b/4,d/4*.96,m+o+tr,v)
-def refrain(s,e,niv=3,lead='sync',chant=True,k0=0):
-    a=s;k=k0
-    while a<e-.01:
-        LIM[0]=e;la=a+1>=e-.01;rythme(a,niv,la,(k-k0)%4==0);basse(a,k,niv);accords(a,k,niv);hook(a,k,lead)
-        if niv>2:hook(a,k,'cuivres')
-        if chant:kop(a,k,1.)
+b_=lambda q:round(st(q)/BAR*4)/4
+D1=st('sortie')/BAR;D2=st('affiche')/BAR;TOT=DUR/BAR
+GE,NV,DX,CC_,DU,DC,CL,CT,LO,C7,OR,TB,PN,NO=[b_(q) for q in('crochet','cNova','dix7','cCareer','duelA','duelC','cClub','cTrain','looks','c7','orage','filetC','pen1','noir')];EN=D2
+# motifs : X fort, x normal, o léger ; une case = une double croche
+def bat(a,kit,pat,g=1.):
+    for m,s_ in pat.items():
+        for i,ch in enumerate(s_):
+            if ch in'Xxo':
+                v={'X':122,'x':96,'o':62}[ch]*g
+                if m=='K':kick(a+i/16,v/110)
+                elif m=='C':clap(a+i/16,v/110)
+                else:n(kit,a+i/16,.05,m,int(v))
+def mel(p,a,L,tr=0,v=96,leg=.92):
+    for b,d,m in L:
+        for q in(m if isinstance(m,(list,tuple)) else (m,)):
+            if p in S_:syn(p,a+b/4,d/4*leg,q+tr,v/100)
+            else:n(p,a+b/4,d/4*leg,q+tr,v)
+def acc(p,a,ch,d=1,v=70,tr=0):
+    for m in ch:(syn(p,a,d*.97,m+tr,v/100) if p in S_ else n(p,a,d*.99,m+tr,v))
+def coupe_(a,kit='rock'):n(kit,a,1,49,124);n(kit,a,1,57,112)
+def roul(a,d,kit='rock',v0=48,v1=122,k=16):
+    N_=int(round(d*k))
+    for i in range(N_):n(kit,a+i/k,.04,38,int(v0+(v1-v0)*i/max(1,N_-1)))
+def toms(a,kit='rock'):
+    for i,m in enumerate([50,50,48,48,45,45,41,41]):n(kit,a+i/32*1,.05,m,96+i*3)
+class theme:
+    """un thème = un bloc musical : rien ne déborde sur le suivant"""
+    def __init__(s,nom,a,e,niv=1.):s.a,s.e=a,e;TH.append((nom,a,e,niv))
+    def __enter__(s):LIM[0]=s.e;return s
+    def __exit__(s,*z):LIM[0]=1e9
+
+# 1. LE TUNNEL : attente, ré mineur, cordes graves et chœur ; le motif (la ré mi fa) naît ici
+with theme('Tunnel',0,D1-.11,.62):
+    CH=[(38,[62,65,69]),(38,[62,65,69]),(34,[62,65,70]),(33,[61,64,69])]
+    OS=[62,62,65,62,64,62,69,62,62,62,65,62,67,65,64,61]
+    for a in range(8):
+        r,c=CH[(a//2)%4];n('contrebasses',a,1,r-(12 if r>36 else 0)+0,76+a*4);acc('nappe',a,c,1,44+a*5)
+        for q in range(2 if a<4 else 4):x=a+q/(2 if a<4 else 4);n('taiko',x,.1,41,72+a*6)
+        if a>=1:
+            for i in range(16):n('cordesS',a+i/16,.045,OS[i]-12-(1 if a>5 and OS[i]==62 else 0),44+a*8+(14 if i%4==0 else 0))
+        if a>=4:acc('choeur',a,c,1,44+a*7)
+        if a>=6:acc('choeur',a,c,1,80,12)
+    mel('cors',1.5,[(0,1,57),(1,1,62),(2,1,64),(3,5,65)],0,60);mel('cors',4,[(0,1,57),(1,1,62),(2,1,64),(3,3,69),(6,2,65)],0,78);mel('cors',6,[(0,1,57),(1,1,62),(2,1,64),(3,1,65),(4,1,69),(5,1,70),(6,2,73)],0,98)
+    roul(7,.88,'rock',34,118)
+
+# le motif en majeur : entrée des joueurs et grand final
+def fanfare(a,k,chant=False,tr=0):
+    CH=[(38,[62,66,69]),(43,[62,67,71]),(35,[62,66,71]),(33,[61,64,69])];r,c=CH[k%4]
+    ME=[[(0,.5,69),(.5,.5,69),(1,1.4,74),(2.5,.5,76),(3,1,78)],[(0,1.5,79),(1.5,.5,78),(2,1.5,76),(3.5,.5,74)],[(0,.5,74),(.5,.5,76),(1,1.4,78),(2.5,.5,76),(3,1,74)],[(0,1.5,76),(1.5,.5,74),(2,2,73)]][k%4]
+    mel('trompette',a,ME,tr,116);mel('cuivres',a,ME,tr-12,112);mel('cors',a,[(0,2,c[0]),(2,2,c[1])],tr,104)
+    for i in(0,1.5,2,3):n('trombones',a+i/4,.12,r+12+tr,112)
+    acc('choeur',a,c,1,100,tr);acc('nappe',a,c,1,80,tr+12);n('contrebasses',a,1,r+tr,104)
+    for i in range(16):n('cordesS',a+i/16,.045,[c[0],c[1],c[2],c[1]][i%4]+12+tr,86+(20 if i%4==0 else 0))
+    for i,v in((0,122),(.375,100),(.5,116),(.75,104),(.875,108)):n('timbales',a+i,.1,(r if r>=36 else r+12)+tr,v)
+    bat(a,'rock',{36:'X.....x.X.....x.',38:'....X.......X.xx',51:'x.x.x.x.x.x.x.x.'})
+    for i in(0,.5):n('taiko',a+i,.2,41,116)
+    if chant:mel('chant',a,ME,tr-12,100)
+with theme('Entrée',D1,GE,1.12):
+    for k in range(4):fanfare(D1+k,k)
+    coupe_(D1);coupe_(D1+2);toms(GE-.25)
+
+# 2. LES GESTES : funk de rue, basse claquée, clavinet, rythme cassé (mi mineur)
+with theme('Gestes',GE,NV-.06):
+    a=GE;k=0
+    SL=[[(0,.4,28),(.75,.2,40),(1,.2,28),(1.5,.4,31),(2.25,.2,33),(2.5,.3,34),(3,.3,35),(3.5,.3,38)],[(0,.4,28),(.75,.2,40),(1.25,.2,40),(1.5,.4,33),(2.25,.2,31),(2.5,.4,28),(3.25,.2,26),(3.5,.3,27)]]
+    CU=[[(0,.2,[64,67,71,74]),(1.75,.2,[64,67,71,74]),(2.5,.4,[66,69,73,76])],[(.5,.2,[64,67,71,74]),(3,.2,[62,66,69,73]),(3.5,.4,[64,67,71,76])]]
+    SX=[[(0,.5,76),(.75,.25,79),(1,.5,81),(1.75,.25,82),(2,.75,83),(3,.5,81),(3.5,.5,79)],[(0,.75,76),(1,.25,74),(1.25,.25,76),(2,1.5,71)]]
+    while a<NV-.01:
+        mel('slap',a,SL[k%2],0,112,.85)
+        for i,m in enumerate('x..x..x.x..x.xx.'):
+            if m=='x':acc('clavinet',a+i/16,[64,67,71] if i%8<6 else [62,66,69],.04,88)
+        mel('cuivres',a,CU[k%2],-12 if k%4<2 else 0,114,.7);mel('trompette',a,CU[k%2],0,104,.7)
+        bat(a,'kit',{36:'X..x..x...X..x..' if k%2==0 else 'X..x..x.x.X...x.',38:'....X..o.o..X..o',42:'x.x.x.x.x.x.x.x.',46:'..............x.'},1.02);bat(a,'kit',{'K':'X.........X.....','C':'....X.......X...'},.9)
+        if k>=2:mel('sax',a,SX[k%2],0,104)
+        if k>=5:# les trois pouvoirs : la guitare saturée arrive
+            for i in(0,.375,.625):acc('guitareG',a+i,[40,47,52],.12,116);acc('guitareD',a+i,[40,47,52],.12,116)
+        if k%4==0 or k>=5:coupe_(a,'kit')
         a+=1;k+=1
-    LIM[0]=1e9
-def couplet(s,e,niv=2,lead='pluck',k0=0,chant=False):
-    a=s;k=k0
-    while a<e-.01:
-        LIM[0]=e;rythme(a,niv,a+1>=e-.01,(k-k0)%4==0);basse(a,k,niv);accords(a,k,niv);hook(a,k,lead,0,.8)
-        if chant:kop(a,k,.8)
+    toms(NV-.25,'kit')
+
+# 3. 5 CONTRE 5 : carnaval, batucada et fanfare (la mineur / do)
+def samba(a,g=1.):
+    bat(a,'kit',{'K':'X...X...X...X...',70:'xoxxxoxxxoxxxoxx',54:'..x...x...x...x.',38:'xoox.oxoxoox.oxo'},g);bat(a,'perc',{68:'x..x..x...x.x...',67:'..x...x.x..x..x.',75:'x.x..x.x.xx.x.x.',62:'x..xx..xx..xx..x',64:'..x...x...x...x.'},g)
+    for i,v in((.25,112),(.75,124),(.9375,84)):n('taiko',a+i,.12,38,int(v*g))
+def carna(a,k,plein=True):
+    CH=[(45,[60,64,69]),(38,[62,65,69]),(43,[59,62,67]),(48,[60,64,67])];r,c=CH[k%4]
+    ME=[[(0,.75,76),(.75,.75,76),(1.5,.5,74),(2,.75,72),(2.75,.75,74),(3.5,.5,76)],[(0,1.5,77),(1.5,.5,76),(2,.75,74),(2.75,1.25,69)],[(0,.75,74),(.75,.75,74),(1.5,.5,72),(2,.75,71),(2.75,.75,72),(3.5,.5,74)],[(0,1.5,76),(1.5,.5,74),(2,2,72)]][k%4]
+    for b,m in((0,r),(.75,r+7),(1.5,r),(2,r),(2.75,r+7),(3.5,r+12)):n('bassE',a+b/4,.11,m-12,110)
+    for i,m in enumerate('x..x..x.x..x..x.'):
+        if m=='x':acc('guitareN',a+i/16,c,.06,92)
+    acc('nappe',a,c,1,54)
+    if plein:mel('trompette',a,ME,0,112,.8);mel('cuivres',a,ME,-12,106,.8);mel('sax',a,ME,-12,96,.8);k%2 and mel('siffl',a,[(2,.5,88),(2.5,.5,91),(3,1,93)],0,84)
+with theme('5 contre 5',NV,DX-.12):
+    coupe_(NV)
+    for k in(0,1):samba(NV+k,.86);acc('nappe',NV+k,[57,64,69],1,60)
+    for q in range(8):clap(NV+q/4,1.)
+    mel('siffl',NV,[(0,.5,93),(.5,.5,93),(1,1,93),(4,.5,93),(4.5,.5,93),(5,1,93)],0,92);roul(NV+1.5,.5,'kit',60,120)
+    a=NV+2;k=0
+    while a<DX-.01:
+        samba(a);carna(a,k,k%8!=6)
+        if k%4==0:coupe_(a,'kit')
         a+=1;k+=1
-    LIM[0]=1e9
-def titre(a,d,chant=True):
-    """titre de mode : tout s'arrête, le Kop chante et tape dans ses mains, puis la montée"""
-    LIM[0]=a+d-.0;n('batterie',a,1,49,126);n('batterie',a,1,57,120);n('timbales',a,.5,40,122);kick(a,1.2)
-    for m in(28,40,47,52):n('cuivres' if m>45 else 'trombones',a,.45,m,122)
-    x=a;k=0
-    while x<a+d-.01:
-        chant and kop(x,k,1.25);accords(x,k,1,False)
-        for q in range(4):clap(x+q/4,1.1)
-        x+=1;k+=1
-    for i in range(16):n('batterie',a+d-1+i/16,.03,SN,int(40+i*5))
-    for i in range(8):n('batterie',a+d-.25+i/32,.03,SN,96+i*3)
-    LIM[0]=1e9
-# ---- tunnel : cœur, pas, une nappe qui s'ouvre
-LIM[0]=D1-.12
-for a in range(8):
-    k=a//2;n('contrebasses',a,1,[28,28,24,26][k%4]+(12 if k==2 else 0),70+a*4)
-    for m in CHD[[0,0,1,3][k%4]][1]:n('nappe',a,1.02,m,44+a*5);a>3 and n('choeur',a,1,m,40+a*7)
-    if a<6:
-        for b,d,m in HOOK[a%4]:
-            if b in(0,1.5,2):n('piano',a+b/4,d/4*2,m,48+a*4)
-    for q in range(2 if a<4 else 4):
-        x=a+q/(2 if a<4 else 4);n('taiko',x,.1,41,70+a*6)
-    if a>=2:
-        for q in range(4):clap(a+q/4,.12+.12*(a-2))
-    if a>=4:kop(a,a,.35+.2*(a-4))
-    if a>=5:
-        for i in range(16):syn('pluck',a+i/16,.05,CHD[[0,0,1,3][k%4]][1][i%3]+12,.25+.15*(a-5))
-for i in range(16):n('batterie',7+i/16*.88,.03,SN,int(44+i*5))
-LIM[0]=1e9
-NV,DX,CC_,CL,CT,LO,PN=[b_(q) for q in('cNova','dix7','cCareer','cClub','cTrain','looks','pen1')];DU=b_('duelA');DC=b_('duelC');NO=b_('noir');TB=b_('filetC')
-refrain(D1,D1+4,3);couplet(D1+4,D1+8,2,'sync');refrain(D1+8,NV,3)
-titre(NV,2);refrain(NV+2,NV+6.5,3);couplet(NV+6.5,DX-3,2,'sync',2,True);refrain(DX-3,DX,3,k0=1)
-# vestiaire : piano seul
-LIM[0]=DX+2
-for a in(0,1):
-    for m in CHD[a][1]:n('nappe',DX+a,1,m,54)
-    n('contrebasses',DX+a,1,CHD[a][0]+12,64);hook(DX+a,a,'piano')
-LIM[0]=1e9
-titre(CC_,2);couplet(CC_+2,CC_+5,1,'pluck');couplet(CC_+5,CC_+7.25,2,'pluck',3);refrain(CC_+7.25,DU,3)
-# duel : la basse prend toute la place, tempo coupé en deux
-LIM[0]=DC+.225
-for q in range(5):
-    x=DU+q*.5;kick(x,1.25);n('batterie',x,.4,41,120)
-    if q%2:clap(x,1.3);n('batterie',x,.1,SN,124)
-for q in range(20):
-    x=DU+q/8
-    if q%8 not in(3,7):n('basse',x,.11,28 if q%8<6 else 31,124);n('guitareG',x,.1,40 if q%8<6 else 43,116);n('guitareD',x,.1,47 if q%8<6 else 50,116)
-for a in range(3):
-    for m in(40,47,52,55):n('choeur',DU+a,.98,m+12,112)
-    n('trombones',DU+a,.9,40+a,118);n('cuivres',DU+a,.9,52+a,118)
-for i in range(16):n('batterie',DU+1.5+i/16,.03,SN,50+i*4)
-LIM[0]=1e9
-for m in(64,71,76,79):n('tremolo',DC+.25,.62,m,96)
-titre(CL,2);refrain(CL+2,CL+7.25,3);couplet(CL+7.25,CL+9.5,2,'sync',1);refrain(CL+9.5,CT,3)
-titre(CT,2,False);couplet(CT+2,CT+6,1,'pluck');couplet(CT+6,CT+9,2,'pluck');refrain(CT+9,LO,3,chant=False)
-refrain(LO,TB,3);couplet(TB,PN,2,'sync',0,True)
-# tirs au but : presque rien, le cœur, une note tenue qui monte
-LIM[0]=NO
-a=PN;k=0
-while a<NO-.01:
-    u=(a-PN)/(NO-PN);n('contrebasses',a,1,28 if k<4 else 29,56+int(40*u));
-    for i in range(16):n('tremolo',a+i/16,.065,[64,65,67,68,70,71,72][min(6,k)]+(12 if u>.55 else 0),int(26+62*u))
-    if k<4:
-        for b,d,m in HOOK[k][:3]:n('piano',a+b/4,d/4*2.2,m,46)
-    a+=1;k+=1
-LIM[0]=1e9
-# final : tout le stade, un ton plus haut
-a=EN;f0=len(P['batterie'])
-SV={q:{**{}} for q in()}
-def monte(f,tr):
-    p0={q:len(v) for q,v in P.items()};s0={q:len(v) for q,v in S_.items()};f()
-    for q,v in P.items():
-        if q not in('batterie','taiko'):P[q]=v[:p0.get(q,0)]+[(x,d,m+tr,w) for x,d,m,w in v[p0.get(q,0):]]
-    for q,v in S_.items():S_[q]=v[:s0[q]]+[(x,d,m+tr,w) for x,d,m,w in v[s0[q]:]]
-def final():
-    refrain(EN,EN+3.5,3);n('timbales',EN,.6,40,124)
-    n('batterie',EN+3.5,1,49,120);n('timbales',EN+3.5,.6,40,116)
-    for m in CHD[0][1]:n('nappe',EN+3.5,2.2,m,84);n('choeur',EN+3.5,1.6,m,84);syn('lead',EN+3.5,1.2,m,.5)
-    n('contrebasses',EN+3.5,2.2,40,90)
-    for b,d,m in HOOK[0]:n('piano',EN+4+b/4,d/4*2.2,m,76)
-    for b,d,m in KOP[0]:n('piano',EN+5+b/4,d/4*2.4,m,60)
-monte(final,2)
+    roul(DX-.5,.4,'kit',70,120)
+
+# 4. CARRIÈRE : piano seul au vestiaire, puis hip-hop orchestral qui grandit à chaque division (do mineur → mi bémol)
+CV=[(36,[60,63,67]),(32,[60,63,68]),(39,[58,63,67]),(34,[58,62,65])]
+PI=[[(0,.5,72),(.5,.5,75),(1,.5,79),(1.5,1,82),(2.5,.5,80),(3,1,79)],[(0,.5,72),(.5,.5,75),(1,.5,80),(1.5,1.5,79),(3,1,75)],[(0,.5,70),(.5,.5,75),(1,.5,79),(1.5,1,82),(2.5,.5,84),(3,1,82)],[(0,1,77),(1,1,74),(2,2,70)]]
+with theme('Vestiaire',DX,CC_-.06,.5):
+    for k in(0,1):mel('piano',DX+k,PI[k],-12,66);acc('piano',DX+k,[CV[k][0]+12,CV[k][0]+19],1,56);acc('nappe',DX+k,CV[k][1],1,40+k*14);n('contrebasses',DX+k,1,CV[k][0],50+k*14)
+with theme('Carrière',CC_,DU-.07):
+    a=CC_;k=0
+    n('cloches',CC_,1,60,116);n('timbales',CC_,.6,36,122);coupe_(CC_)
+    while a<DU-.01:
+        r,c=CV[k%4];niv=0 if k<2 else 1 if k<5 else 2 if a<DU-2.6 else 3
+        mel('piano',a,PI[k%4],0,96);acc('nappe',a,c,1,60+niv*12);n('contrebasses',a,1,r if r>=34 else r+12,86+niv*6)
+        for b in(0,1.5,2.75):n('basse',a+b/4,.2,r-0,116);
+        bat(a,'batterie',{36:'X.....x...X..x..',38:'........X.......',39:'........X.......',42:['x.x.x.x.x.xxx.x.','x.x.xxx.x.x.xxxx'][k%2]});bat(a,'kit',{'K':'X.....x...X.....','C':'........X.......'})
+        for i in range(8 if niv<2 else 16):n('cordesS',a+i/(8 if niv<2 else 16),.05,[c[0],c[1],c[2],c[1]][i%4],74+niv*14)
+        if niv>=1:mel('cors',a,[(0,2,c[1]),(2,2,c[2])],-12,96+niv*6)
+        if niv>=2:mel('trompette',a,PI[k%4],0,100);acc('choeur',a,c,1,96);n('taiko',a,.2,41,112);n('taiko',a+.625,.2,41,96)
+        if niv==3:bat(a,'rock',{36:'X.x...x.X.x...x.',38:'....X.......X...',49:'X...............'});mel('cuivres',a,PI[k%4],-12,112);[n('timbales',a+q/4,.2,39,108) for q in range(4)]
+        a+=1;k+=1
+    roul(DU-.5,.42,'rock',60,124)
+
+# 5. LE DUEL : métal, guitares saturées au galop, tempo coupé en deux (mi phrygien)
+with theme('Duel',DU,DC+.225,1.1):
+    for q in range(5):
+        x=DU+q*.5;kick(x,1.2);coupe_(x);n('timbales',x,.4,40,122)
+        if q%2:n('rock',x,.1,38,126);clap(x,1.1)
+    RF=[28,28,28,29,28,28,28,31,28,28,28,34,33,31,29,27]
+    for q in range(40):
+        m=RF[q%16];x=DU+q/16;n('basse',x,.05,m,120);n('guitareG',x,.05,m+12,120);n('guitareD',x,.05,m+19,118);n('rock',x,.04,36,100)
+        if q%2==0:n('rock',x,.05,46,92)
+    for a in range(3):acc('choeur',DU+a,[52,59,64,65],1,116,12);acc('trombones',DU+a,[40,47],1,118);mel('guitareS',DU+a,[(0,1,76),(1,.5,77),(1.5,.5,76),(2,1,71),(3,.5,74),(3.5,.5,71)],0,116)
+for m in(64,65,71,77):n('tremolo',DC+.25,.62,m,100)
+
+# 6. CLUB DE PROS : rock de stade, boum boum clap, orgue et chant de tribune (la majeur)
+CR_=[(33,[57,61,64]),(38,[57,62,66]),(30,[57,61,66]),(28,[56,59,64])]
+CK=[[(0,1,69),(1,.5,69),(1.5,.5,71),(2,2,73)],[(0,1,74),(1,.5,73),(1.5,.5,71),(2,2,69)],[(0,1,73),(1,.5,73),(1.5,.5,71),(2,1,69),(3,1,66)],[(0,1,68),(1,1,69),(2,2,71)]]
+def stomp(a,g=1.):
+    for q in(0,.5):
+        for z,v in((0,1.05),(.125,1.05)):kick(a+q+z,v*g);n('taiko',a+q+z,.1,41,int(118*g))
+        clap(a+q+.25,1.35*g);n('rock',a+q+.25,.05,38,int(116*g))
+with theme('Club de pros',CL,CT-.07,1.05):
+    a=CL;k=0
+    while a<CT-.01:
+        r,c=CR_[k%4];stomp(a);mel('chant',a,CK[k%4],-12,115 if k<2 else 100)
+        if k>=2:
+            for i in range(8):n('bassE',a+i/8,.11,r if r>=28 else r+12,112)
+            for b,d in((0,.33),(.375,.12),(.5,.22),(.75,.24)):acc('guitareG',a+b,[r+12,r+19,r+24],d,118);acc('guitareD',a+b,[r+12,r+19,r+24],d,118)
+            acc('orgue',a,c,1,92);bat(a,'rock',{46:'x.x.x.x.x.x.x.x.',36:'X.....x.X.x.....'})
+        if k>=6:mel('guitareS',a,CK[k%4],0,108);mel('trompette',a,CK[k%4],0,92)
+        if k%4==2 or k==0:coupe_(a)
+        if k%4==1 and k>1 or k==1:toms(a+.75)
+        a+=1;k+=1
+
+# 7. ENTRAÎNEMENT : été, guitare sèche, marimba et sifflement (do majeur)
+CE=[(41,[60,65,69]),(43,[59,62,67]),(45,[60,64,69]),(36,[60,64,67])]
+SF_=[[(0,.5,81),(.5,.5,79),(1,1,77),(2,.5,76),(2.5,.5,77),(3,1,79)],[(0,1.5,79),(1.5,.5,76),(2,2,74)],[(0,.5,81),(.5,.5,79),(1,1,76),(2,.5,74),(2.5,.5,76),(3,1,72)],[(0,1.5,76),(1.5,.5,74),(2,2,72)]]
+def ete(a,k,niv):
+    r,c=CE[k%4]
+    for i,m in enumerate('x.xx.xx.x.xx.xx.'):
+        if m=='x':acc('guitareA',a+i/16,[c[0]-12]+c,.09,90+(14 if i%8==0 else 0))
+    for i,m in enumerate([0,1,2,1,3,2,1,2]*2):
+        if '1..1..1.1..1..1.'[i]=='1' or niv>1:n('marimba',a+i/16,.06,(c+[c[0]+12])[m]+12,92)
+    if niv:
+        for b,m in((0,r),(1.5,r),(2,r+7),(3,r),(3.5,r+12)):n('bassE',a+b/4,.1,m-12 if m>38 else m,106)
+        bat(a,'kit',{'K':'X...X...X...X...','C':'....X.......X..o',70:'oxoxoxoxoxoxoxox',46:'..x...x...x...x.'},.92);mel('siffl',a,SF_[k%4],0,104)
+    if niv>1:mel('sync',a,SF_[k%4],-12,62);acc('nappe',a,c,1,64);mel('steel',a,SF_[k%4],-12,96)
+with theme('Entraînement',CT,LO-.05,.95):
+    a=CT;k=0
+    while a<LO-.01:
+        ete(a,k,0 if k<2 else 1 if k<7 else 2)
+        if k in(0,2,7,11):coupe_(a,'kit')
+        a+=1;k+=1
+    for q in(1,3,5,7):clap(CT+q/4,.8)
+    roul(CT+1.5,.5,'kit',40,100);toms(LO-.25,'kit')
+
+# 8. TON STYLE : disco, basse à l'octave et violons (fa dièse mineur)
+with theme('Style',LO,C7-.11,1.):
+    for k in(0,1):
+        a=LO+k;r,c=[(30,[61,66,69]),(35,[62,66,71])][k];bat(a,'kit',{'K':'X...X...X...X...',36:'X...X...X...X...',38:'....X.......X...','C':'....X.......X...',42:'x.xxx.xxx.xxx.xx',46:'..X...X...X...X.'})
+        for i in range(8):n('slap',a+i/8,.055,r+(12 if i%2 else 0),110)
+        for i,m in enumerate('..x..xx...x..x.x'):
+            if m=='x':acc('guitareN',a+i/16,c,.04,104,12)
+        mel('nappe',a,[(0,.5,85),(.5,.5,83),(1,1,81),(2,.5,78),(2.5,.5,81),(3,1,83)] if k==0 else [(0,1,86),(1,.5,85),(1.5,.5,83),(2,2,81)],0,112);mel('cuivres',a,[(0,.3,c),(2.5,.3,c)],0,110)
+    coupe_(LO,'kit')
+
+# 9. LES 7 STADES : un thème par stade, trois mesures chacun
+SD=lambda k:b_('st%s1'%k)
+with theme('7 stades',C7,SD('N')-.07):
+    coupe_(C7);n('timbales',C7,.6,38,124)
+    for k in(0,1):
+        a=C7+k;acc('choeur',a,[62,65,69],1,96);acc('nappe',a,[62,65,69],1,84);n('contrebasses',a,1,38,104)
+        for i in range(16):n('cordesS',a+i/16,.045,[62,65,69,65][i%4],84+k*20)
+        for q in range(4):n('taiko',a+q/4,.1,41,112)
+    mel('cors',C7,[(0,1,57),(1,1,62),(2,1,64),(3,2,65),(5,1,69),(6,2,73)],0,116);roul(C7+1,.9,'rock',40,124)
+with theme('Grand Stade',SD('N'),SD('C')):# futuriste : trance
+    for k,(r,c) in enumerate([(33,[57,60,64]),(29,[57,60,65]),(31,[59,62,67])]):
+        a=SD('N')+k;bat(a,'batterie',{'K':'X...X...X...X...','C':'....X.......X...',46:'..X...X...X...X.',42:'xx.xxx.xxx.xxx.x'})
+        for i in range(16):
+            syn('pluck',a+i/16,.05,(c+[c[0]+12])[[0,2,3,1,2,3,1,2][i%8]]+12,1.)
+            if i%4:n('basse',a+i/16,.05,r,112)
+        acc('lead',a,c,1,60,12);mel('sync',a,[[(0,.75,76),(.75,.75,76),(1.5,.5,79),(2,2,84)],[(0,.75,84),(.75,.75,83),(1.5,.5,79),(2,2,81)],[(0,.75,79),(.75,.75,81),(1.5,.5,83),(2,2,86)]][k],0,104)
+    coupe_(SD('N'))
+with theme('Le Chaudron',SD('C'),SD('V')):# vieille fanfare de quartier, cloche de l'horloge
+    a0=SD('C');[n('cloches',a0+q,.9,m,120) for q,m in((0,70),(1,65),(2,70))]
+    for k,(r,c) in enumerate([(46,[58,62,65]),(51,[58,63,67]),(41,[57,60,65])]):
+        a=a0+k;[n('tuba',a+q/4,.14,[r,r-5,r,r-5][q]-(12 if r>48 else 0),114) for q in range(4)];[acc('accord',a+q/4+.125,c,.07,96) for q in range(4)]
+        bat(a,'kit',{36:'X.......X.......',38:'x..xx.x.x..xX.xx',49:'X...............' if k==0 else '................'});bat(a,'kit',{'C':'....X.......X...'})
+        mel('trompette',a,[[(0,1,70),(1,.5,74),(1.5,.5,77),(2,1.5,82),(3.5,.5,81)],[(0,1,79),(1,.5,75),(1.5,.5,79),(2,2,77)],[(0,.5,77),(.5,.5,75),(1,.5,74),(1.5,.5,72),(2,2,70)]][k],0,112);mel('trombones',a,[[(0,1,58),(1,1,62),(2,2,65)],[(0,2,63),(2,2,67)],[(0,2,60),(2,2,58)]][k],0,102)
+with theme('Le Volcan',SD('V'),SD('R'),1.05):# tribal : grands tambours, chœur grave
+    a0=SD('V')
+    for k in range(3):
+        a=a0+k
+        for i,ch in enumerate('X..x..x.X.xxX.xx'):
+            if ch!='.':n('taiko',a+i/16,.1,41 if i%8==0 else 45,124 if ch=='X' else 104);ch=='X' and n('timbales',a+i/16,.2,40,120)
+        bat(a,'perc',{62:'..xx..xx..xx..xx',64:'x...x...x...x...'});acc('choeur',a,[[52,59,64],[53,60,65],[50,57,62]][k],1,122);acc('trombones',a,[[40,47],[41,48],[38,45]][k],1,120);n('basse',a,.9,[28,29,26][k],122)
+        mel('cors',a,[[(0,1.5,64),(1.5,.5,65),(2,2,64)],[(0,1.5,68),(1.5,.5,65),(2,2,68)],[(0,1,65),(1,1,64),(2,2,62)]][k],0,116);kick(a,1.1)
+    coupe_(a0)
+with theme('Le Colisée',SD('R'),SD('P')):# trompes romaines, quintes à vide, tambours de légion
+    a0=SD('R');ME=[[(0,.75,69),(.75,.25,69),(1,1,74),(2,.75,69),(2.75,.25,74),(3,1,76)],[(0,1.5,77),(1.5,.5,76),(2,2,74)],[(0,.75,76),(.75,.25,74),(1,1,72),(2,2,74)]]
+    for k in range(3):
+        a=a0+k;mel('trompette',a,ME[k],0,116);mel('cors',a,ME[k],-5 if k==0 else -7,112);mel('cuivres',a,ME[k],-12,110);acc('nappe',a,[[62,69,74],[60,65,69],[60,67,72]][k],1,84)
+        for i,ch in enumerate('X..xX...X..xX.xx'):
+            if ch!='.':n('timbales',a+i/16,.12,[38,41,43][k],120 if ch=='X' else 96)
+        bat(a,'rock',{38:'X.xxX.xxX.xxXxxx'},.8);n('contrebasses',a,1,[38,41,36][k],108)
+    coupe_(a0)
+with theme("Le Palais d'Or",SD('P'),SD('A')):# baroque et luxe : clavecin, violons, grosse basse
+    a0=SD('P')
+    for k,(r,c) in enumerate([(31,[62,67,70]),(27,[63,67,70]),(26,[62,66,69])]):
+        a=a0+k
+        for i in range(16):
+            m=([c[2]+12,c[1]+12,c[0]+12,c[1]+12,c[2]+12,c[0]+24,c[2]+12,c[1]+12]*2)[i];n('clavecin',a+i/16,.055,m,112);i%2==0 and n('cordesS',a+i/16,.05,m-12,96)
+        mel('nappe',a,[[(0,2,82),(2,1,81),(3,1,79)],[(0,2,79),(2,1,82),(3,1,84)],[(0,2,81),(2,2,78)]][k],0,108);n('basse',a,.4,r,120);n('basse',a+.625,.2,r,112);acc('choeur',a,c,1,88)
+        bat(a,'batterie',{36:'X.........X.....',38:'........X.......',42:'x.x.xxx.x.x.xxxx'});bat(a,'kit',{'K':'X.........X.....','C':'........X.......'});n('celesta',a,.4,c[2]+24,104);n('celesta',a+.5,.4,c[1]+24,100)
+    coupe_(a0)
+with theme("L'Académie",SD('A'),SD('T'),.85):# matin calme : guitare sèche, flûte, cordes pincées
+    a0=SD('A')
+    for k,(r,c) in enumerate([(43,[59,62,67]),(48,[60,64,67]),(50,[57,62,66])]):
+        a=a0+k
+        for i,m in enumerate([r,c[0],c[1],c[2],c[0]+12,c[2],c[1],c[0]]):n('guitareA',a+i/8,.2,m,104)
+        for q in range(4):n('pizz',a+q/4,.1,[r,c[1],r+7,c[2]][q],100)
+        mel('flute',a,[[(0,1,79),(1,.5,83),(1.5,.5,81),(2,2,79)],[(0,1,84),(1,.5,83),(1.5,.5,79),(2,2,76)],[(0,.5,78),(.5,.5,81),(1,1,86),(2,2,81)]][k],0,100);acc('nappe',a,c,1,58);bat(a,'kit',{70:'..o...o...o...o.',37:'....o.......o...'})
+with theme('Le Toit du Monde',SD('T'),OR-.05):# néons : synthés des années 80, caisse claire à réverbération
+    a0=SD('T')
+    for k,(r,c) in enumerate([(30,[61,66,69]),(26,[62,66,69]),(28,[59,64,68])]):
+        a=a0+k;bat(a,'rock',{36:'X.......X.x.....',38:'....X.......X...',42:'x.x.x.x.x.x.x.x.'});bat(a,'kit',{'K':'X.......X.......','C':'....X.......X...'})
+        for i in range(16):n('basse',a+i/16,.045,r+(12 if i%4==2 else 0),108);syn('pluck',a+i/16,.05,(c+[c[0]+12])[i%4]+12,.8)
+        acc('lead',a,c,1,70);mel('sync',a,[[(0,1.5,78),(1.5,.5,76),(2,1,73),(3,1,76)],[(0,1.5,78),(1.5,.5,81),(2,2,78)],[(0,1,80),(1,1,83),(2,2,85)]][k],0,96)
+        if k==2:[n('rock',a+.75+i/16,.06,m,118) for i,m in enumerate([50,48,45,41])]
+    coupe_(a0)
+# orage : orgue d'église, accord qui grince
+with theme('Orage',OR,TB,1.05):
+    acc('eglise',OR,[36,48,51,54,57,60],1,120);acc('choeur',OR,[60,63,66,69],1,118);n('timbales',OR,1,36,126);roul(OR+.5,.5,'rock',60,124);kick(OR,1.2);coupe_(OR)
+
+# 10. TIRS AU BUT : tambours de guerre, puis presque rien, l'horloge, le cœur, une note qui monte
+with theme('Tirs au but',TB,PN-.18,.85):
+    a=TB
+    while a<PN-.01:
+        for i in range(16):n('cordesS',a+i/16,.045,[50,50,53,50,51,50,57,50][i%8],104);
+        for i in(0,3,6,8,11,14):n('taiko',a+i/16,.1,41,116)
+        acc('trombones',a,[38,45],.4,116);bat(a,'kit',{'C':'....X.......X...'});a+=1
+with theme('Dernier tir',PN,NO,.45):
+    a=PN;k=0
+    while a<NO-.01:
+        u=(a-PN)/(NO-PN);n('contrebasses',a,1,26 if k<4 else 27,58+int(42*u))
+        for i in range(16):n('tremolo',a+i/16,.065,[62,63,65,66,68,69,71][min(6,k)]+(12 if u>.55 else 0),int(28+64*u))
+        for q in range(4):n('kit',a+q/4,.03,76 if q%2==0 else 77,int(40+30*u))
+        if k==0:mel('piano',a,[(1,1,57),(2,1,62),(3,1,64),(4,3,65)],0,56)
+        if k==3:mel('piano',a,[(0,1,57),(1,1,62),(2,1,64),(3,2,63)],0,58)
+        a+=1;k+=1
+
+# 11. FINAL : le motif du tunnel revient en majeur, toute la tribune chante
+with theme('Final',EN,EN+3.45,1.15):
+    for k in range(4):fanfare(EN+k,k,True);[kick(EN+k+q/4,.9) for q in range(4)];stomp(EN+k,.6)
+    coupe_(EN);coupe_(EN+2)
+TH.append(('Signature',EN+3.45,TOT,.6))
+coupe_(EN+3.5);n('timbales',EN+3.5,.6,38,118);acc('choeur',EN+3.5,[62,66,69,74],1.6,92);acc('nappe',EN+3.5,[62,66,69,74],2.3,84);n('contrebasses',EN+3.5,2.2,38,92);acc('cors',EN+3.5,[57,62,66],1.2,96)
+mel('piano',EN+4,[(0,1,69),(1,1,74),(2,1,76),(3,3,78),(6,3,81)],0,82)
 # ---------- instruments : (banque, programme, volume, panoramique, réverbération, coupe-bas)
-I=dict(piano=(0,0,.8,0,.35,60),nappe=(0,48,.4,.1,.45,160),tremolo=(0,44,.5,-.2,.4,150),contrebasses=(0,43,.55,0,.25,35),cuivres=(0,61,.56,.2,.3,110),trompette=(0,56,.3,.3,.35,250),trombones=(0,57,.42,-.1,.28,70),choeur=(0,52,.6,0,.5,160),guitareG=(0,30,.4,-.85,.1,80),guitareD=(0,29,.42,.85,.1,80),basse=(0,38,.62,0,.02,35),batterie=(128,25,.62,0,.1,120),taiko=(0,116,.6,0,.35,35),timbales=(0,47,.7,0,.35,35))
+I=dict(piano=(0,0,.85,0,.35,60),nappe=(0,48,.42,.1,.45,160),cordesS=(0,48,.5,-.15,.2,120),tremolo=(0,44,.5,-.2,.4,150),contrebasses=(0,43,.55,0,.25,35),cuivres=(0,61,.52,.2,.3,110),trompette=(0,56,.46,.25,.35,250),cors=(0,60,.5,-.3,.45,110),trombones=(0,57,.45,-.1,.28,70),tuba=(0,58,.6,0,.2,40),choeur=(0,52,.55,0,.5,160),guitareG=(0,30,.38,-.85,.1,80),guitareD=(0,29,.4,.85,.1,80),guitareS=(0,29,.4,.1,.35,250),guitareN=(0,27,.42,.5,.15,180),guitareA=(0,25,.6,-.3,.2,90),basse=(0,38,.6,0,.02,35),bassE=(0,33,.62,0,.02,35),slap=(0,36,.72,0,.05,38),clavinet=(0,7,.4,-.5,.1,200),sax=(0,65,.44,-.2,.25,180),siffl=(0,78,.36,.2,.4,400),marimba=(0,12,.55,.35,.25,120),steel=(0,114,.4,-.35,.3,200),orgue=(0,18,.36,-.25,.2,120),eglise=(0,19,.6,0,.5,40),accord=(0,21,.5,.3,.2,150),clavecin=(0,6,.6,.15,.25,150),celesta=(0,8,.45,-.3,.4,250),flute=(0,73,.55,.1,.4,220),pizz=(0,45,.5,.3,.3,90),cloches=(0,14,.6,-.1,.5,120),batterie=(128,25,.6,0,.1,40),kit=(128,0,.72,0,.12,38),rock=(128,16,.72,0,.18,38),perc=(128,0,.45,.2,.15,150),taiko=(0,116,.6,0,.35,35),timbales=(0,47,.7,0,.35,35))
 CATD={x['id']:x['file'].split('/')[1] for x in json.load(open(SFX+'sounds.json'))['sounds']}
 os.makedirs('st_'+F,exist_ok=True)
 def rendu(p):
@@ -246,8 +386,14 @@ ec=np.zeros((NN,2));dl=int(.75*B*SR)
 for z in range(1,4):ec[dl*z:]+=(sy+pl)[:-dl*z][:,::(-1 if z%2 else 1)]*.3**z*1.4
 tons+=ec
 for k in range(2):wet[:,k]=fftconvolve(wet[:,k],ir[:,k])[:NN]
-mus=tons*duck[:,None]+wet*.75*(.35+.65*duck)[:,None]+st0['batterie']*1.0+st0['taiko']+ko*(.5+.5*duck)[:,None]*1.1+cl_*.62+ki[:,None]*.42
+KT=st0['kit']+st0['rock']+st0['perc']
+tons-=KT
+mus=KT*.95+tons*duck[:,None]+wet*.75*(.35+.65*duck)[:,None]+st0['batterie']*1.0+st0['taiko']+ko*(.5+.5*duck)[:,None]*1.1+cl_*.62+ki[:,None]*.42
 for p,x in(('lead',le),('hook',sy),('kop',ko),('mains',cl_)):st0[p]=x
+gt=np.ones(NN)
+for nom,a_,e_,niv in TH:
+    i,j=int(a_*BAR*SR),int(min(e_*BAR,DUR)*SR);x=sosfilt(butter(2,90,'hp',fs=SR,output='sos'),mus[i:j].mean(1));e2=np.sqrt(np.convolve(x**2,np.ones(4800)/4800,'same')[::480]);r_=np.sqrt((e2[e2>.3*e2.max()]**2).mean());k=.155*niv/r_;gt[i:min(NN,int(e_*BAR*SR)+int(.1*SR))]=k;print('%-18s %6.1f s  gain %.2f'%(nom,a_*BAR,k))
+gt=np.exp(np.convolve(np.pad(np.log(gt),(960,960),'edge'),np.ones(1921)/1921,'valid'));mus*=gt[:,None]
 # ---------- effets
 cat={x['id']:x for x in json.load(open(SFX+'sounds.json'))['sounds']}
 fx=np.zeros((NN,2));amb=np.zeros((NN,2));cache={}
@@ -378,6 +524,12 @@ for n_,a,d,o,c in C:
     if n_=='slalom':[s('whoosh-fast-medium' if 'whoosh-fast-medium' in cat else 'whoosh-fast-hard',a+.2+z*.43,.25) for z in range(4)]
     if n_=='saut':[(s('whoosh-medium-medium',a+z,.35),s('impact-medium-firm',a+z+.36,.4)) for z in(.42,1.28)]
     if n_ in('volcan','colisee','palais','toit'):s('cinematic-drum-big',a,.5);crowd(a,d,.8,.05,.1)
+    if n_[:2]=='st' and n_[3:]=='1':
+        s('cinematic-drum-massive',a,.45);s('swipe-slow-firm' if 'swipe-slow-firm' in cat else 'swipe-medium-firm',a+.3,.3);crowd(a,d*2,dict(N=.9,C=1.,V=.8,R=1.,P=.9,A=.25,T=.3)[n_[2]],.1,.25)
+        if n_[2]=='V':s('bass-rumble-long',a,.45);s('cinematic-thunder-big',a+.05,.35)
+        if n_[2]=='P':s('shimmer-long-bright',a+.3,.2)
+        if n_[2]=='N':s('digital-power-up',a+.1,.25)
+    if n_[:2]=='st' and n_[3:]=='2':s('impact-deep-firm',a,.35)
     if n_=='penGk':[s('impact-light-firm' if 'impact-light-firm' in cat else 'impact-light-hard',a+.37+z*.748,.35) for z in range(2)]
     if n_=='penPied':s('foley-fabric-slide',a+.3,.3)
     if n_=='pen1':s('cinematic-drum-massive',a,.6);put(fx,SIF,a+1.7,.4)
