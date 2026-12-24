@@ -30,6 +30,7 @@ CustomizationDefinitions.Categories = {
 	{ id = "Socks", name = "Chaussettes", slot = "Socks" },
 	{ id = "Shoes", name = "Chaussures", slot = "Shoes" },
 	{ id = "Looks", name = "Looks complets", multiple = true }, -- lot de pièces, pas un emplacement
+	{ id = "Skins", name = "Couleur de peau", slot = "Skin" },
 	{ id = "Hairstyles", name = "Coiffures", slot = "Hairstyle" },
 	{ id = "Beards", name = "Barbes", slot = "Beard" },
 	{ id = "HairTints", name = "Teintes de cheveux", slot = "HairTint" },
@@ -96,6 +97,15 @@ CustomizationDefinitions.Items = {
 		Neon = { name = "Néon", price = 400, color = rgb(190, 255, 60), material = Enum.Material.Neon },
 		Chrome = { name = "Chrome", price = 500, color = rgb(200, 205, 215), reflectance = 0.45 },
 		Gold = { name = "Or", price = 700, color = rgb(240, 190, 50), reflectance = 0.3 },
+	},
+	-- Gratuit : « Mon avatar » reprend la couleur de peau de l'avatar Roblox
+	Skins = {
+		Avatar = { name = "Mon avatar", price = 0, order = 1 },
+		Clair = { name = "Très clair", price = 0, order = 2, color = rgb(244, 204, 172) },
+		Beige = { name = "Clair", price = 0, order = 3, color = rgb(224, 172, 132) },
+		Mat = { name = "Mat", price = 0, order = 4, color = rgb(198, 134, 92) },
+		Brun = { name = "Brun", price = 0, order = 5, color = rgb(141, 85, 52) },
+		Fonce = { name = "Foncé", price = 0, order = 6, color = rgb(92, 58, 40) },
 	},
 	HairTints = {
 		None = { name = "Naturelle", price = 0 },
@@ -185,6 +195,7 @@ CustomizationDefinitions.DefaultAppearance = {
 	Socks = "Kit",
 	Shoes = "Black",
 	HairTint = "None",
+	Skin = "Avatar",
 	Hairstyle = "Chauve",
 	Beard = "None",
 	Accessories = {},

@@ -50,15 +50,6 @@ end
 local function animate(character, id)
 	local body = joint(character, "LowerTorso", "Root") or joint(character, "HumanoidRootPart", "RootJoint")
 	local leg = joint(character, "RightUpperLeg", "RightHip")
-	if id == "StandTackle" then
-		play(body, 0.35, function(t)
-			return CFrame.Angles(math.rad(-16) * wave(t), 0, 0)
-		end)
-		play(leg, 0.35, function(t)
-			return CFrame.Angles(math.rad(70) * wave(t), 0, 0)
-		end, true)
-		return
-	end
 	local move = SkillDefinitions.Moves[id]
 	if not move then
 		return

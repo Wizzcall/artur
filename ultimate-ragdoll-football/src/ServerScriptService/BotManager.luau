@@ -652,7 +652,6 @@ local function stepTeam(teamKey, ball, state, now)
 			if not keeper then
 				slotIndex += 1
 			end
-			BodyFactory.animate(body, flat(root.AssemblyLinearVelocity).Magnitude)
 			if root.Position.Y < Config.Field.Center.Y - 15 then
 				local spot = toWorld({ x = -ctx.halfL * 0.5, z = 0 }, ctx.dir)
 				body.model:PivotTo(CFrame.new(spot + Vector3.new(0, 2, 0)))

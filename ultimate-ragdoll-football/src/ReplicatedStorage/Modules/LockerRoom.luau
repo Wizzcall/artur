@@ -267,7 +267,6 @@ function LockerRoom.start()
 	end
 	startedAt = os.clock()
 	rebuild()
-	table.insert(connections, player.CharacterAppearanceLoaded:Connect(placeAvatar))
 	table.insert(
 		connections,
 		player.CharacterAdded:Connect(function(character)

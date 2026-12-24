@@ -220,7 +220,7 @@ local function contextAction()
 	if CELEBRATE_STATES[state] then
 		celebrate()
 	elseif state == "Waiting" then
-		player:SetAttribute("EmoteRequest", os.clock()) -- animation équipée (CharacterPanel)
+		Remotes.BodyAction:FireServer("Emote") -- animation équipée
 	elseif FREE_STATES[state] and player:GetAttribute("Role") ~= "Goalkeeper" then
 		Remotes.TrainingAction:FireServer("BallToMe")
 	else

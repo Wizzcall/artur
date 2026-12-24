@@ -1,0 +1,2 @@
+-- Remplace le script « Animate » que Roblox ajoute à chaque personnage : ici, tous les mouvements sont calculés
+-- par BodyMotion, pour les joueurs comme pour les joueurs ordinateur. Ce script reste donc volontairement vide.

@@ -12,6 +12,7 @@ local RunService = game:GetService("RunService")
 -- Personne n'apparaît avant que le stade existe (un serveur réservé lit d'abord sa configuration)
 Players.CharacterAutoLoads = false
 
+local BodyRig = require(ReplicatedStorage.Modules.BodyRig)
 local Remotes = require(ReplicatedStorage.Modules.Remotes)
 
 local server = script.Parent
@@ -48,6 +49,11 @@ local CareerManager = require(server.CareerManager)
 local TrainingManager = require(server.TrainingManager)
 local ClubManager = require(server.ClubManager)
 local SeasonManager = require(server.SeasonManager)
+
+-- Le corps des joueurs : formes arrondies assemblées une fois, puis utilisé à chaque apparition
+BodyRig.prepare()
+local starter = BodyRig.create("StarterCharacter")
+starter.Parent = game:GetService("StarterPlayer")
 
 -- Groupes de collision (l'arbitre traverse joueurs et ballon) : avant le ballon et les personnages
 RefereeManager.setupCollisionGroups()
@@ -197,6 +203,7 @@ RefereeBody.init({
 
 -- Après MatchManager : ActionManager lit ReplicatedStorage.MatchState
 ActionManager.init({
+	DataManager = DataManager,
 	Remotes = Remotes,
 	Security = SecurityManager,
 	RagdollManager = RagdollManager,

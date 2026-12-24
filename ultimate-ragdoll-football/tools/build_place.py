@@ -92,6 +92,7 @@ ROOTS = [
     ("ReplicatedStorage/Modules", "ReplicatedStorage/Modules (Folder)"),
     ("ServerScriptService", "ServerScriptService"),
     ("StarterPlayer/StarterPlayerScripts", "StarterPlayer/StarterPlayerScripts"),
+    ("StarterPlayer/StarterCharacterScripts", "StarterPlayer/StarterCharacterScripts"),
     ("StarterGui", "StarterGui"),
 ]
 

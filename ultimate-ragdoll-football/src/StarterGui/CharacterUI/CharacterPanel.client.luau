@@ -23,7 +23,6 @@ local SkillDefinitions = require(Modules:WaitForChild("SkillDefinitions"))
 
 local player = Players.LocalPlayer
 local screenGui = script.Parent
-local matchState = ReplicatedStorage:WaitForChild("MatchState")
 local C = UIKit.Colors
 local Items = CustomizationDefinitions.Items
 
@@ -39,6 +38,7 @@ local TABS = {
 	{ id = "Nations", label = "ÉQUIPE" },
 	{ id = "Outfits", label = "TENUE" },
 	{ id = "Looks", label = "LOOKS" },
+	{ id = "Skins", label = "PEAU" },
 	{ id = "Hairstyles", label = "COIFFURE" },
 	{ id = "Beards", label = "BARBE" },
 	{ id = "HairTints", label = "TEINTE" },
@@ -423,55 +423,6 @@ UIKit.onProfile(function()
 	end
 end)
 
----------------------------------------------------------------- Animations
-
-local EMOTE_BLOCKED = {
-	Playing = true,
-	Overtime = true,
-	Kickoff = true,
-	Penalty = true,
-	Foul = true,
-	FreeKick = true,
-	GoalKick = true,
-	PenaltyKick = true,
-}
-local currentTrack = nil
-
-local function playEmote()
-	if EMOTE_BLOCKED[matchState:GetAttribute("State")] then
-		return
-	end
-	local profile = UIKit.getProfile()
-	local emoteId = profile and profile.Appearance and profile.Appearance.Emote or "Wave"
-	local emote = Items.Emotes[emoteId]
-	local character = player.Character
-	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	local animator = humanoid and humanoid:FindFirstChildOfClass("Animator")
-	local animate = character and character:FindFirstChild("Animate")
-	local folder = emote and animate and animate:FindFirstChild(emote.key)
-	local animation = folder and folder:FindFirstChildWhichIsA("Animation", true)
-	if not animator or not animation then
-		return -- avatar sans cette animation (certains R6) : rien à jouer
-	end
-	if currentTrack then
-		currentTrack:Stop()
-	end
-	currentTrack = animator:LoadAnimation(animation)
-	currentTrack.Priority = Enum.AnimationPriority.Action
-	currentTrack:Play()
-	-- S'arrête dès que le joueur bouge
-	local connection
-	connection = humanoid:GetPropertyChangedSignal("MoveDirection"):Connect(function()
-		if humanoid.MoveDirection.Magnitude > 0.1 and currentTrack then
-			currentTrack:Stop()
-			connection:Disconnect()
-		end
-	end)
-end
-
--- Demandée par Controls (touche ACTION pendant l'échauffement)
-player:GetAttributeChangedSignal("EmoteRequest"):Connect(playEmote)
-
 ---------------------------------------------------------------- Ouverture
 
 local function setOpen(open)
@@ -490,7 +441,9 @@ end
 closeButton.Activated:Connect(function()
 	setOpen(false)
 end)
-player.CharacterAppearanceLoaded:Connect(function()
+player.CharacterAdded:Connect(function(character)
+	character:WaitForChild("HumanoidRootPart", 10)
+	task.wait(0.4) -- le temps que le serveur l'habille
 	if isOpen then
 		rebuildPreview()
 	end

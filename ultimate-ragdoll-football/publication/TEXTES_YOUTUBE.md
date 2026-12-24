@@ -2,57 +2,62 @@
 
 ## VIDÉO LONGUE (3 min 39)
 
-### Titre
-FOOTBALL ULTIMATE : la bande-annonce de mon jeu de foot sur Roblox ⚽
+### Titre (conseillé)
+Un stade dans un VOLCAN 🌋 Mon jeu de foot arrive sur Roblox
+
+### Autres titres possibles
+- J'ai créé mon jeu de FOOT sur Roblox : voici la bande-annonce ⚽
+- 7 stades, 32 nations, 1 ballon : FOOTBALL ULTIMATE arrive sur Roblox
+- Du tunnel au dernier penalty : mon jeu de foot Roblox en 3 minutes
+- FOOTBALL ULTIMATE : la bande-annonce de mon jeu Roblox 🔥
 
 ### Description
-Un ballon. Dix joueurs. Une seule règle : gagner.
+Un volcan, un palais d'or, le toit d'un gratte-ciel : ici, on joue au foot partout. FOOTBALL ULTIMATE, mon jeu de foot, arrive bientôt sur Roblox.
 
-FOOTBALL ULTIMATE arrive bientôt sur Roblox. Dribble, tacle, frappe et choisis ton camp : du terrain de Division 3 jusqu'à la sélection nationale.
+Tu sors du tunnel, le stade gronde, et la suite dépend de toi : un dribble, une frappe, un dernier penalty.
 
-⚽ 5 CONTRE 5 : jusqu'à 10 joueurs et 32 nations
-⭐ CARRIÈRE PRO : tu as 17 ans, à toi d'écrire ton histoire
-🏆 CLUB DE PROS : crée ton équipe, jusqu'à 20 membres, et vise la Coupe du week-end
-🎯 ENTRAÎNEMENT : seul face au but, ou sur le parcours que tu construis toi-même
+🎮 4 FAÇONS DE JOUER
+⚽ 5 contre 5 : jusqu'à 10 joueurs, 32 nations
+⭐ Carrière pro : tu débutes à 17 ans, en Division 3, et tu vises la sélection
+🏆 Club de pros : monte ton équipe et joue la Coupe du week-end
+🎯 Entraînement : seul face au but, ou sur le parcours que tu construis
 
-🏟️ LES 7 STADES
-• Grand Stade Ultimate (5 contre 5) : deux étages de tribunes, toit lumineux, écran géant suspendu
-• Le Chaudron (Carrière pro) : quatre tours de brique, une horloge sur chacune
-• Le Volcan (actions décisives) : un cratère de roche et des coulées de lave
-• Le Colisée (championnat des clubs) : arcades antiques et colonnes de pierre
-• Le Palais d'Or (Coupe du week-end) : une couronne de pointes d'or, quatre trophées géants
-• L'Académie (entraînement face au but) : un centre tout en verre, au milieu des collines
-• Le Toit du Monde (parcours) : un terrain tout en haut d'un gratte-ciel
+🏟️ 7 STADES, 7 AMBIANCES
+• Grand Stade Ultimate : deux étages de tribunes et un écran géant suspendu
+• Le Chaudron : quatre tours de brique et leurs horloges
+• Le Volcan : un cratère de roche et des coulées de lave
+• Le Colisée : des arcades antiques et des colonnes de pierre
+• Le Palais d'Or : des pointes d'or et quatre trophées géants
+• L'Académie : un centre tout en verre au milieu des collines
+• Le Toit du Monde : un terrain au sommet d'un gratte-ciel
 
-🔥 3 gestes spéciaux : Super Retourné, Ultra Vitesse, Super Défenseur
-🌧️ Pluie, neige, orage : la météo change le match
-👕 Coiffures, tenues, 100 niveaux : crée ton style
+⚡ 3 gestes spéciaux : Super Retourné, Ultra Vitesse, Super Défenseur
 
-👉 Abonne-toi pour être là le jour de la sortie.
-💬 Quelle nation vas-tu choisir ? Dis-le en commentaire.
+💬 Tu joues ton premier match dans quel stade ? Dis-le en commentaire.
+🔔 Abonne-toi pour ne pas rater la sortie.
 
-CHAPITRES
+⏱️ CHAPITRES
 0:00 Le tunnel
-0:22 Les gestes
-0:37 5 contre 5
-1:02 Carrière pro et duel de légende
+0:22 Dribbles et gestes spéciaux
+0:37 Le 5 contre 5
+1:02 Carrière pro : le duel de légende
 1:34 Club de pros
 1:58 Entraînement
-2:26 Les 7 stades
-3:11 Tirs au but
+2:26 Visite des 7 stades
+3:11 Le dernier penalty
 3:28 Bientôt sur Roblox
 
 Par Wizzcall
-Images : rendu 3D réalisé avec les stades, les maillots et les coiffures du jeu. Jeu en développement, le contenu peut évoluer.
-Jeu indépendant, non affilié à Roblox Corporation ni à une fédération ou un club.
+Images : rendu 3D réalisé avec les stades, les maillots et les coiffures du jeu, encore en développement. Le résultat final peut évoluer.
+Jeu indépendant, non affilié à Roblox Corporation, ni à une fédération ou à un club.
 
 #Roblox #Football #FootballUltimate
 
 ### Tags
-football ultimate, football ultimate roblox, roblox football, jeu de foot roblox, roblox foot, roblox soccer, roblox soccer game, bande annonce roblox, roblox trailer, nouveau jeu roblox, jeu roblox 2027, roblox fr, roblox français, carrière pro roblox, club de pros roblox, 5 contre 5, jeu de football, foot en ligne, roblox studio, créer un jeu roblox
+football ultimate, football ultimate roblox, jeu de foot roblox, roblox foot, roblox football, roblox soccer, nouveau jeu roblox, bande annonce roblox, jeu roblox français, roblox fr, foot 5 contre 5, carrière pro roblox, club de pros roblox, stade volcan, stade roblox, penalty roblox, jeu de football, foot en ligne, créer un jeu roblox, wizzcall
 
 ### Commentaire à épingler
-32 nations, une seule place : laquelle tu prends en premier ? 👇
+Le Volcan 🌋, le Palais d'Or 👑 ou le Toit du Monde 🏙️ : tu joues ton premier match où ? 👇
 
 ## SHORT (55 s)
 

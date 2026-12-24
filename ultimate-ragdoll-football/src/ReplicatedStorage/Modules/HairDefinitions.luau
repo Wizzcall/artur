@@ -184,7 +184,6 @@ local BUILD = {
 HairDefinitions.Hairstyles = {
 	Chauve = { name = "Chauve", price = 0, order = 1 },
 	Rase = { name = "Crâne rasé", price = 0, order = 2 },
-	Avatar = { name = "Celle de mon avatar", price = 0, order = 3 },
 	Brosse = { name = "Brosse", price = 400 },
 	Meche = { name = "Mèche", price = 500 },
 	Pics = { name = "Pics", price = 500 },

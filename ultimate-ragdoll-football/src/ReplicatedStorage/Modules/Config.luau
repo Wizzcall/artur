@@ -143,16 +143,6 @@ Config.Camera = {
 	HandTime = 0.7, -- caméra ballon : un mouvement du joueur reprend la main pendant ce temps
 }
 
--- Silhouette fine et réaliste, identique pour tous (avatars R15) : personne n'est avantagé
-Config.Body = {
-	BodyTypeScale = 1,
-	BodyProportionScale = 0.4,
-	BodyWidthScale = 0.82,
-	BodyDepthScale = 0.82,
-	BodyHeightScale = 1,
-	HeadScale = 0.95,
-}
-
 Config.Match = {
 	Duration = 240, -- valeur par défaut ; chaque mode a sa durée (ModeDefinitions)
 	KickoffCountdown = 3,

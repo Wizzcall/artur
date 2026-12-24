@@ -201,7 +201,7 @@ local EXTRA_DEFAULTS = {
 		AssemblyMass = 5,
 		LocalTransparencyModifier = 0,
 	},
-	Humanoid = { MoveDirection = V3.zero },
+	Humanoid = { MoveDirection = V3.zero, Health = 100, MaxHealth = 100 },
 	Sound = { IsPlaying = false, IsLoaded = true, TimePosition = 0, TimeLength = 5 },
 	Motor6D = { Transform = CF.new() },
 	Workspace = { Gravity = 196.2 },
@@ -378,6 +378,34 @@ local function descend(instance, callback)
 	end
 end
 
+-- Un membre suit le bassin de son personnage, une pièce soudée suit la pièce qui la porte
+local function link(part, root)
+	local offset = raw(root).CFrame:ToObjectSpace(cframeOf(part))
+	rawset(part, "_link", { root = root, offset = offset })
+end
+local function registerCharacter(model)
+	local root = childNamed(model, "HumanoidRootPart")
+	if not root or rawget(root, "_link") then
+		return
+	end
+	link(root, root)
+	rootParts[root] = model
+	for _, child in rawget(model, "_children") do
+		if rawget(child, "_info").isPart and child ~= root then
+			link(child, root)
+		end
+	end
+end
+local function registerWeld(weld)
+	local a, b = raw(weld).Part0, raw(weld).Part1
+	local la, lb = a and rawget(a, "_link"), b and rawget(b, "_link")
+	if la and b and not lb then
+		link(b, la.root)
+	elseif lb and a and not la then
+		link(a, lb.root)
+	end
+end
+
 local function setParent(self, parent)
 	local old = rawget(self, "_parent")
 	if old == parent then
@@ -409,6 +437,11 @@ local function setParent(self, parent)
 			end
 			ancestor = rawget(ancestor, "_parent")
 		end
+	end
+	if parent and rawget(self, "_info").name == "Humanoid" then
+		registerCharacter(parent)
+	elseif parent and rawget(self, "_info").name == "WeldConstraint" then
+		registerWeld(self)
 	end
 	fire(self, "AncestryChanged", self, parent)
 	fire(self, "P:Parent")
@@ -678,6 +711,9 @@ define("Instance", {
 			local link = rawget(source, "_link")
 			if link and copies[link.root] then
 				rawset(target, "_link", { root = copies[link.root], offset = link.offset })
+				if target == copies[link.root] then
+					rootParts[target] = rawget(target, "_parent")
+				end
 			end
 			for key, value in raw(target) do
 				if copies[value] then
@@ -946,76 +982,6 @@ define("BindableEvent", {
 
 ---------------------------------------------------------------- Personnages
 
-local LIMBS = {
-	{ "UpperTorso", V3.new(2, 1.6, 1), CF.new(0, 0.2, 0), "Waist", "LowerTorso" },
-	{ "LowerTorso", V3.new(2, 0.4, 1), CF.new(0, -0.8, 0), "Root", "HumanoidRootPart" },
-	{ "Head", V3.new(1.2, 1.2, 1.2), CF.new(0, 1.6, 0), "Neck", "UpperTorso" },
-}
-for side, x in { Left = -1, Right = 1 } do
-	local rows = {
-		{ side .. "UpperArm", V3.new(1, 1.2, 1), CF.new(1.5 * x, 0.4, 0), side .. "Shoulder", "UpperTorso" },
-		{ side .. "LowerArm", V3.new(1, 1, 1), CF.new(1.5 * x, -0.4, 0), side .. "Elbow", side .. "UpperArm" },
-		{ side .. "Hand", V3.new(1, 0.3, 1), CF.new(1.5 * x, -0.95, 0), side .. "Wrist", side .. "LowerArm" },
-		{ side .. "UpperLeg", V3.new(1, 1.2, 1), CF.new(0.5 * x, -1.4, 0), side .. "Hip", "LowerTorso" },
-		{ side .. "LowerLeg", V3.new(1, 1.2, 1), CF.new(0.5 * x, -2.1, 0), side .. "Knee", side .. "UpperLeg" },
-		{ side .. "Foot", V3.new(1, 0.3, 1), CF.new(0.5 * x, -2.8, 0), side .. "Ankle", side .. "LowerLeg" },
-	}
-	for _, row in rows do
-		table.insert(LIMBS, row)
-	end
-end
-
-local function buildCharacter(name)
-	local model = create("Model", name)
-	local root = create("Part", "HumanoidRootPart")
-	raw(root).Size = V3.new(2, 2, 1)
-	raw(root).CFrame = CF.new(0, 10, 0)
-	raw(root).Transparency = 1
-	rawset(root, "_link", { root = root, offset = CF.new() })
-	setParent(root, model)
-	raw(model).PrimaryPart = root
-	rootParts[root] = model
-	local parts = { HumanoidRootPart = root }
-	for _, row in LIMBS do
-		local part = create("MeshPart", row[1])
-		raw(part).Size = row[2]
-		rawset(part, "_link", { root = root, offset = row[3] })
-		setParent(part, model)
-		parts[row[1]] = part
-		for _, attachment in { "BodyFrontAttachment", "BodyBackAttachment" } do
-			if row[1] == "UpperTorso" then
-				setParent(create("Attachment", attachment), part)
-			end
-		end
-	end
-	for _, row in LIMBS do
-		local joint = create("Motor6D", row[4])
-		raw(joint).Part0, raw(joint).Part1 = parts[row[5]], parts[row[1]]
-		setParent(joint, parts[row[1]])
-	end
-	local humanoid = create("Humanoid", "Humanoid")
-	raw(humanoid).Health = 100
-	raw(humanoid).RigType = rbx.Enum.HumanoidRigType.R15
-	for _, scale in
-		{
-			"BodyTypeScale",
-			"BodyProportionScale",
-			"BodyWidthScale",
-			"BodyDepthScale",
-			"BodyHeightScale",
-			"HeadScale",
-		}
-	do
-		local value = create("NumberValue", scale)
-		raw(value).Value = 1
-		setParent(value, humanoid)
-	end
-	setParent(create("Animator", "Animator"), humanoid)
-	setParent(humanoid, model)
-	setParent(create("BodyColors", "Body Colors"), model)
-	return model
-end
-
 define("Player", {
 	LoadCharacter = function(self)
 		local old = raw(self).Character
@@ -1023,7 +989,9 @@ define("Player", {
 			fire(self, "CharacterRemoving", old)
 			old:Destroy()
 		end
-		local model = buildCharacter(raw(self).Name)
+		local starter = Sim.services.StarterPlayer:FindFirstChild("StarterCharacter")
+		local model = assert(starter, "StarterCharacter absent"):Clone()
+		raw(model).Name = raw(self).Name
 		raw(self).Character = model
 		local spawn = Sim.spawnFor and Sim.spawnFor(self) or V3.new(0, 4, 0)
 		model:PivotTo(CF.new(spawn))
@@ -1087,6 +1055,7 @@ for _, name in
 		"Teams",
 		"SoundService",
 		"CollectionService",
+		"GeometryService",
 		"PhysicsService",
 		"DataStoreService",
 		"MemoryStoreService",
@@ -1178,10 +1147,6 @@ define("Players", {
 		end
 		return nil
 	end,
-	CreateHumanoidModelFromDescription = function(_, description, rig)
-		assert(isA(description, "HumanoidDescription") and rig, "description")
-		return buildCharacter("Rig")
-	end,
 	GetNameFromUserIdAsync = function(_, id)
 		return "Joueur" .. id
 	end,
@@ -1205,6 +1170,31 @@ define("Players", {
 	end,
 })
 raw(services.Players).MaxPlayers = 10
+define("GeometryService", {
+	UnionAsync = function(_, main, parts, options)
+		assert(isA(main, "BasePart") and #parts > 0 and type(options) == "table", "UnionAsync")
+		task.wait(0.1)
+		-- Encombrement réel des pièces (coins de chaque bloc)
+		local low, high = V3.one * math.huge, V3.one * -math.huge
+		local solids = { main }
+		for _, part in parts do
+			assert(isA(part, "Part"), "UnionAsync : pièces simples seulement")
+			table.insert(solids, part)
+		end
+		for _, part in solids do
+			local round = part.Shape.Name == "Ball"
+			for i = 0, 7 do
+				local corner = V3.new(i % 2 - 0.5, i // 2 % 2 - 0.5, i // 4 - 0.5) * part.Size
+				local p = round and part.Position + corner or (part.CFrame * CF.new(corner)).Position
+				low, high = low:Min(p), high:Max(p)
+			end
+		end
+		local union = create("UnionOperation", "Union")
+		raw(union).Size = high - low
+		raw(union).CFrame = main.CFrame
+		return { union }
+	end,
+})
 define("CollectionService", {
 	GetTagged = function(_, tag)
 		local list = {}
