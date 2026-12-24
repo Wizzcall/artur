@@ -41,6 +41,16 @@ return function(SETUPS, Sim, player, remotes, Data)
 	function SETUPS.course()
 		training("TrainingCourse")
 	end
+	-- Menu principal, après JOUER
+	function SETUPS.weather()
+		remotes.ChooseWeather:FireServer("Storm")
+		for _, item in player.PlayerGui:GetDescendants() do
+			if item:IsA("TextButton") and item.Text == "JOUER" and item.Name ~= "OpenPlay" then
+				Sim.click(item)
+			end
+		end
+		Sim.run(2)
+	end
 	function SETUPS.pass()
 		Data.update(player, function(d)
 			d.Pass.Points = 800 * 7 + 300

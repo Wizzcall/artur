@@ -30,6 +30,7 @@ local NAMES = {
 	"UseEnergy", -- client → serveur : () boire une énergie
 	"SaveSettings", -- client → serveur : (settings: table)
 	"DebugEnvironment", -- client → serveur : ("Stadium" | "Weather") — accepté UNIQUEMENT dans Studio
+	"ChooseWeather", -- client → serveur : (choice: string) météo du prochain match, ou "Random"
 	"CompleteTutorial", -- client → serveur : (skipped: boolean)
 	"RequestRole", -- client → serveur : ("Goalkeeper" | "Field")
 	"BecomeReferee", -- client → serveur : () devenir l'arbitre (mode Arbitre, place libre)

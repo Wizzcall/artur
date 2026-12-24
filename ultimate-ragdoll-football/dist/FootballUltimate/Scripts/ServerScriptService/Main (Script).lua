@@ -20,6 +20,7 @@ local SecurityManager = require(server.SecurityManager)
 local ModeManager = require(server.ModeManager)
 local FieldBuilder = require(server.FieldBuilder)
 local StadiumManager = require(server.StadiumManager)
+local WeatherManager = require(server.WeatherManager)
 local TeamManager = require(server.TeamManager)
 local PlayerAttributes = require(server.PlayerAttributes)
 local DataManager = require(server.DataManager)
@@ -102,6 +103,13 @@ MenuManager.init({
 	ModeManager = ModeManager,
 })
 DataManager.init(Remotes, SecurityManager, PlayerAttributes)
+
+WeatherManager.init({
+	Remotes = Remotes,
+	Security = SecurityManager,
+	DataManager = DataManager,
+	StadiumManager = StadiumManager,
+})
 
 -- 3. Gameplay
 MovementManager.init(Remotes, SecurityManager, PlayerAttributes)
@@ -287,4 +295,4 @@ SeasonManager.init({
 -- 5. Le stade est prêt : apparition des joueurs (menu principal, ou terrain sur un serveur de match)
 MenuManager.start()
 
-print(string.format("[URF] Serveur prêt — Football Ultimate V15 — mode : %s", mode.name))
+print(string.format("[URF] Serveur prêt — Football Ultimate V16 — mode : %s", mode.name))

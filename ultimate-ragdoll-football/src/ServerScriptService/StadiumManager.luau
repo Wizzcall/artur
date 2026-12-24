@@ -1,7 +1,7 @@
 --[[
 	StadiumManager (ModuleScript) — ServerScriptService/StadiumManager
 	Choisit et met en place le stade + la météo de chaque match :
-	  - tirage parmi les stades autorisés par le mode (ModeDefinitions.stadiums), météo pondérée par stade
+	  - tirage parmi les stades autorisés par le mode (ModeDefinitions.stadiums), météo demandée par les joueurs (WeatherManager) ou tirée au sort
 	  - construction (FieldBuilder + StadiumDecor), éclairage (heure, luminosité, brouillard, nuages,
 	    étalonnage des couleurs), projecteurs allumés la nuit / par mauvais temps
 	  - éclairage dynamique : l'heure avance pendant le match sur les stades "dynamic"
@@ -24,6 +24,8 @@ local ballManager = nil
 local current = { stadiumId = "Classic", weatherId = "Clear", mode = nil }
 local forced = { stadiumId = nil, weatherId = nil } -- Studio uniquement
 local rng = Random.new()
+local weatherSource = nil -- fonction : météo voulue par les joueurs, ou nil
+local weatherAsked = false -- la météo en place a été demandée (et non tirée au sort)
 
 local function ensure(parent, className)
 	local existing = parent:FindFirstChildOfClass(className)
@@ -87,7 +89,7 @@ local function applyLighting(_stadium, weather, clock)
 	local cc = ensure(Lighting, "ColorCorrectionEffect")
 	cc.Saturation = weather.precipitation and -0.08 or 0.12
 	cc.Contrast = 0.06
-	cc.TintColor = weather.snowyGrass and Color3.fromRGB(225, 235, 255)
+	cc.TintColor = weather.snowyGrass and Color3.fromRGB(232, 240, 255)
 		or night and Color3.fromRGB(235, 240, 255)
 		or Color3.fromRGB(255, 255, 255)
 
@@ -123,8 +125,9 @@ end
 function StadiumManager.choose(mode)
 	local pool = mode.stadiums or { "Classic" }
 	local stadiumId = forced.stadiumId or pick(pool)
-	local stadium = StadiumDefinitions.get(stadiumId) or StadiumDefinitions.get("Classic")
-	local weatherId = forced.weatherId or StadiumDefinitions.rollWeather(stadium, rng)
+	local wanted = weatherSource and weatherSource()
+	weatherAsked = wanted ~= nil
+	local weatherId = forced.weatherId or wanted or StadiumDefinitions.rollWeather(rng)
 	return stadiumId, weatherId
 end
 
@@ -148,6 +151,40 @@ function StadiumManager.setup(mode, stadiumId, weatherId)
 	end
 	StadiumManager.publish()
 	return field
+end
+
+-- Change la météo sans reconstruire le stade
+function StadiumManager.setWeather(weatherId)
+	local weather = StadiumDefinitions.Weathers[weatherId]
+	if not weather or weatherId == current.weatherId then
+		return
+	end
+	current.weatherId = weatherId
+	local stadium = StadiumDefinitions.get(current.stadiumId)
+	applyLighting(stadium, weather, Lighting.ClockTime)
+	deps.FieldBuilder.paintPitch(stadium, weather)
+	if ballManager then
+		ballManager.setGroundDragMultiplier(weather.drag or 1)
+	end
+	StadiumManager.publish()
+end
+
+function StadiumManager.setWeatherSource(source)
+	weatherSource = source
+end
+
+-- Applique la météo voulue par les joueurs. reroll : quelqu'un vient de choisir « Hasard ».
+function StadiumManager.applyWanted(reroll)
+	if forced.weatherId then
+		return
+	end
+	local wanted = weatherSource and weatherSource()
+	if wanted then
+		StadiumManager.setWeather(wanted)
+	elseif reroll or weatherAsked then
+		StadiumManager.setWeather(StadiumDefinitions.rollWeather(rng))
+	end
+	weatherAsked = wanted ~= nil
 end
 
 function StadiumManager.getCurrent()

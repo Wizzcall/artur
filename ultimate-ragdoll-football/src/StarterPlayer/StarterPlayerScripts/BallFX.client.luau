@@ -75,6 +75,15 @@ outline.OutlineTransparency = 0.35
 outline.DepthMode = Enum.HighlightDepthMode.Occluded
 outline.Parent = visual
 
+-- Sur la neige, ballon orange : un ballon blanc y disparaîtrait
+local matchState = ReplicatedStorage:WaitForChild("MatchState")
+local function colorBall()
+	sphere.Color = matchState:GetAttribute("Weather") == "Snow" and Color3.fromRGB(255, 125, 20)
+		or Color3.fromRGB(248, 248, 246)
+end
+matchState:GetAttributeChangedSignal("Weather"):Connect(colorBall)
+colorBall()
+
 local rotation = CFrame.new()
 local shown = ball.Position
 local correction = Vector3.zero

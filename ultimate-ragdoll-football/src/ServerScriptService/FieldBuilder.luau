@@ -80,6 +80,28 @@ local function spot(parent, position, diameter)
 	})
 end
 
+-- Pelouse et lignes selon la météo : blanche sous la neige (lignes bleues, pour rester lisibles), brillante sous la pluie
+function FieldBuilder.paintPitch(stadium, weather, model)
+	model = model or workspace.Stadiums:FindFirstChild("Arena")
+	local pitch, lines = model and model:FindFirstChild("Pitch"), model and model:FindFirstChild("Lines")
+	if not pitch or not lines then
+		return
+	end
+	for _, stripe in pitch:GetChildren() do
+		local color = stadium.grass[tonumber(string.match(stripe.Name, "%d+")) % 2 + 1]
+		if weather.snowyGrass then
+			color = color:Lerp(WHITE, 0.55)
+		elseif weather.wet then
+			color = color:Lerp(Color3.new(0, 0.1, 0.05), 0.18)
+		end
+		stripe.Color = color
+		stripe.Reflectance = weather.wet or 0
+	end
+	for _, part in lines:GetChildren() do
+		part.Color = weather.snowyGrass and Color3.fromRGB(35, 90, 215) or WHITE
+	end
+end
+
 local function buildPitch(model, center, stadium, weather)
 	local f = Config.Field
 	local halfL, halfW = f.Length / 2, f.Width / 2
@@ -94,11 +116,6 @@ local function buildPitch(model, center, stadium, weather)
 		Material = stadium.surround.material,
 		Parent = model,
 	})
-	-- Neige : la pelouse blanchit (les lignes restent visibles)
-	local snow = weather and weather.snowyGrass
-	local grassA = snow and stadium.grass[1]:Lerp(Color3.new(1, 1, 1), 0.35) or stadium.grass[1]
-	local grassB = snow and stadium.grass[2]:Lerp(Color3.new(1, 1, 1), 0.35) or stadium.grass[2]
-
 	-- Pelouse rayée
 	local pitch = getFolder(model, "Pitch")
 	local stripeLength = f.Length / f.StripeCount
@@ -107,7 +124,6 @@ local function buildPitch(model, center, stadium, weather)
 			Name = "Stripe" .. i,
 			Size = Vector3.new(stripeLength, 1, f.Width + 2 * f.SideMargin),
 			Position = Vector3.new(center.X - halfL + (i + 0.5) * stripeLength, groundY - 0.5, center.Z),
-			Color = (i % 2 == 0) and grassA or grassB,
 			Material = Enum.Material.Grass,
 			Parent = pitch,
 		})
@@ -148,6 +164,7 @@ local function buildPitch(model, center, stadium, weather)
 		-- Point de penalty
 		spot(lines, Vector3.new(goalX - side * 24, groundY + 0.025, cz), 1.4)
 	end
+	FieldBuilder.paintPitch(stadium, weather, model)
 end
 
 local function buildGoal(model, center, side)

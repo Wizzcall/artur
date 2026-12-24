@@ -15,6 +15,7 @@ local RunService = game:GetService("RunService")
 
 local Modules = ReplicatedStorage:WaitForChild("Modules")
 local Remotes = require(Modules:WaitForChild("Remotes"))
+local WeatherPicker = require(Modules:WaitForChild("WeatherPicker"))
 local ModeDefinitions = require(Modules:WaitForChild("ModeDefinitions"))
 
 local screenGui = script.Parent
@@ -148,7 +149,7 @@ local panel = create("Frame", {
 	Name = "Panel",
 	AnchorPoint = Vector2.new(0.5, 0.5),
 	Position = UDim2.fromScale(0.5, 0.5),
-	Size = UDim2.fromOffset(720, 330),
+	Size = UDim2.fromOffset(720, 460),
 	BackgroundColor3 = DARK,
 	BackgroundTransparency = 0.04,
 	Visible = false,
@@ -182,7 +183,7 @@ local closeButton = button({
 
 local grid = create("Frame", {
 	Position = UDim2.fromOffset(24, 84),
-	Size = UDim2.new(1, -38, 1, -108),
+	Size = UDim2.new(1, -38, 0, 222),
 	BackgroundTransparency = 1,
 	Parent = panel,
 }, {
@@ -192,6 +193,16 @@ local grid = create("Frame", {
 		SortOrder = Enum.SortOrder.LayoutOrder,
 	}),
 })
+
+WeatherPicker.build(
+	create("Frame", {
+		Position = UDim2.fromOffset(24, 324),
+		Size = UDim2.new(1, -40, 0, 118),
+		BackgroundTransparency = 1,
+		Parent = panel,
+	}),
+	7
+)
 
 -- Studio uniquement : boutons de test du stade et de la météo (refusés par le serveur hors Studio)
 if isStudio then

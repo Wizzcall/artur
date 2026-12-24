@@ -862,6 +862,7 @@ local function runForever()
 			notify("Aborted", {})
 			returnToLobbyForever()
 		else
+			deps.StadiumManager.applyWanted() -- météo demandée par les joueurs présents
 			local result
 			if mode.ruleset == "Penalty" then
 				result = runPenaltyMode(mode)

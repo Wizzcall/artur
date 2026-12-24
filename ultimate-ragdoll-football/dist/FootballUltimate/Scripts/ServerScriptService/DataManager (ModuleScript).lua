@@ -104,6 +104,7 @@ local TEMPLATE = {
 	Appearance = CustomizationDefinitions.DefaultAppearance,
 	LookVersion = 2, -- voir finishLoad
 	Settings = CustomizationDefinitions.DefaultSettings,
+	Weather = "Random", -- météo demandée avant les matchs (WeatherManager)
 	Energy = Config.Energy.Free, -- boissons énergétiques en réserve
 	PurchaseLog = {}, -- identifiants des achats Robux déjà crédités (anti double crédit)
 	Career = false, -- carrière pro en cours (CareerDefinitions.create)
@@ -186,6 +187,7 @@ local function buildSnapshot(profile)
 		Equipped = table.clone(d.Equipped),
 		Appearance = deepCopy(d.Appearance),
 		Settings = table.clone(d.Settings),
+		Weather = d.Weather,
 		Career = deepCopy(d.Career),
 		CareerHistory = deepCopy(d.CareerHistory),
 		Club = d.Club,

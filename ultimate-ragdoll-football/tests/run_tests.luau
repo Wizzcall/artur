@@ -632,19 +632,35 @@ test("les surfaces de réparation tiennent dans le plus petit terrain", function
 		expect(f.GoalWidth < f.GoalAreaWidth, name .. " : but plus large que la surface de but")
 	end
 end)
-test("chaque stade : météos existantes, heure définie, tirage valide", function()
+test("chaque stade a une heure ; le hasard donne toutes les météos", function()
 	for _, id in Stadiums.Order do
 		local stadium = Stadiums.get(id)
 		expect(stadium.clock or stadium.dynamic, id .. " : heure")
-		for weatherId in stadium.weather do
-			expect(Stadiums.Weathers[weatherId], id .. " : météo " .. weatherId)
-		end
-		local rng = RandomMock.new(1)
-		for _ = 1, 200 do
-			local weatherId = Stadiums.rollWeather(stadium, rng)
-			expect(stadium.weather[weatherId], id .. " : météo tirée non autorisée " .. weatherId)
-		end
 	end
+	local rng, seen = RandomMock.new(1), {}
+	for _ = 1, 400 do
+		seen[Stadiums.rollWeather(rng)] = true
+	end
+	for _, id in Stadiums.WeatherOrder do
+		expect(Stadiums.Weathers[id] and seen[id], id .. " jamais tirée")
+	end
+end)
+test("météo demandée : choix valides et vote", function()
+	local rng = RandomMock.new(1)
+	expect(#Stadiums.weatherChoices() == 7 and Stadiums.weatherChoices()[1] == "Random", "sept choix")
+	expect(Stadiums.isWeatherChoice("Random") and Stadiums.isWeatherChoice("Snow"), "valides")
+	for _, bad in { "Tornado", 3, true, {} } do
+		expect(not Stadiums.isWeatherChoice(bad), "refusé")
+	end
+	expect(not Stadiums.isWeatherChoice(nil), "vide refusé")
+	expect(Stadiums.countVotes({}, rng) == nil, "aucun vote")
+	expect(Stadiums.countVotes({ "Snow" }, rng) == "Snow", "un seul vote")
+	expect(Stadiums.countVotes({ "Snow", "Storm", "Storm" }, rng) == "Storm", "majorité")
+	local tie = {}
+	for _ = 1, 60 do
+		tie[Stadiums.countVotes({ "Snow", "Storm", "Rain", "Rain", "Snow" }, rng)] = true
+	end
+	expect(tie.Snow and tie.Rain and not tie.Storm, "égalité au sort")
 end)
 test("projecteurs : allumés la nuit et sous la pluie, éteints en plein jour", function()
 	expect(Stadiums.lightsOn(21, "Clear"), "nuit")

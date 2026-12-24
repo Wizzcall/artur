@@ -21,6 +21,7 @@ local SeasonDefinitions = require(Modules:WaitForChild("SeasonDefinitions"))
 local TeamIdentity = require(Modules:WaitForChild("TeamIdentity"))
 local Remotes = require(Modules:WaitForChild("Remotes"))
 local UIKit = require(Modules:WaitForChild("UIKit"))
+local WeatherPicker = require(Modules:WaitForChild("WeatherPicker"))
 local ProgressionDefinitions = require(Modules:WaitForChild("ProgressionDefinitions"))
 
 local player = Players.LocalPlayer
@@ -147,7 +148,7 @@ local quitButton = menuButton(9, "QUITTER LE MATCH", 36, Color3.fromRGB(90, 30, 
 -- Choix après JOUER
 local playChoice = UIKit.create("Frame", {
 	Position = UDim2.fromOffset(420, 190),
-	Size = UDim2.fromOffset(330, 160),
+	Size = UDim2.fromOffset(400, 372),
 	BackgroundColor3 = C.Card,
 	Visible = false,
 	Parent = overlay,
@@ -157,6 +158,7 @@ local quickButton = UIKit.button({
 	Size = UDim2.new(1, -24, 0, 64),
 	BackgroundColor3 = C.Accent,
 	Text = "ENTRER SUR LE TERRAIN",
+	TextSize = 24,
 	Selectable = true,
 	Parent = playChoice,
 })
@@ -170,12 +172,22 @@ seasonButton.Activated:Connect(function()
 	UIKit.open("Season")
 end)
 local modesButton = UIKit.button({
-	Position = UDim2.fromOffset(12, 88),
+	Position = UDim2.fromOffset(12, 304),
 	Size = UDim2.new(1, -24, 0, 56),
 	Text = "MODES DE JEU",
+	TextSize = 20,
 	Selectable = true,
 	Parent = playChoice,
 })
+WeatherPicker.build(
+	UIKit.create("Frame", {
+		Position = UDim2.fromOffset(12, 90),
+		Size = UDim2.new(1, -16, 0, 210),
+		BackgroundTransparency = 1,
+		Parent = playChoice,
+	}),
+	4
+)
 
 -- Carte joueur
 local card = UIKit.create("Frame", {

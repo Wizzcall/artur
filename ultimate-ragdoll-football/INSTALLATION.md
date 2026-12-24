@@ -27,7 +27,7 @@ Ce dossier contient :
 5. L'espace 3D est vide : **c'est normal**. Le stade est construit automatiquement quand le jeu démarre.
 6. Vérifier que la fenêtre **Output** est visible : onglet **Affichage (View) → Output**.
 7. Cliquer sur **▶ Play** (`F5`).
-   - Dans *Output* doit apparaître : `[URF] Serveur prêt — Football Ultimate V15 — mode : Match 5 contre 5`
+   - Dans *Output* doit apparaître : `[URF] Serveur prêt — Football Ultimate V16 — mode : Match 5 contre 5`
    - Le **menu principal** s'affiche (ton joueur en tenue dans le vestiaire 3D).
    - Cliquer **JOUER → ENTRER SUR LE TERRAIN** : tu apparais sur le terrain avec ta tenue.
    - **Tous les tests ci-dessous commencent par cette étape.**
@@ -340,6 +340,17 @@ Roblox n'accepte que des sons importés sur **ton** compte : c'est la seule éta
 3. Le coller dans `ReplicatedStorage → Modules → SoundIds`, sur la ligne qui porte le même nom.
 
 Le détail pas à pas est dans `Sons/LISEZMOI.md`. Une ligne vide reste muette, sans erreur.
+
+### Test de la version 16 (météo)
+| # | Action | Résultat attendu |
+|---|---|---|
+| 1 | Menu → **JOUER** → case **Orage** → **ENTRER SUR LE TERRAIN** | Pluie battante, éclairs, tonnerre, pelouse brillante |
+| 2 | Pareil avec **Neige** | Flocons, pelouse blanche, lignes bleues, ballon orange qui roule moins loin |
+| 3 | Changer de météo pendant un match | Rien ne change tout de suite : elle arrive au match suivant |
+| 4 | Changer de météo pendant l'entraînement | Elle change aussitôt |
+| 5 | **Hasard** | Une météo tirée au sort à chaque match |
+
+À plusieurs, la météo la plus demandée par les joueurs sur le terrain est choisie.
 
 ### Test de la version 13 (chauves, pièces, entraînements, stades)
 | # | Action | Résultat attendu |

@@ -428,6 +428,41 @@ emitter.EmissionDirection = Enum.NormalId.Bottom
 emitter.LightInfluence = 0.6
 emitter.Parent = weatherPart
 
+-- Au ras de la pelouse, autour du joueur : éclaboussures de pluie ou nappes de brume
+local groundPart = weatherPart:Clone()
+groundPart:ClearAllChildren()
+groundPart.Name = "URF_WeatherGround"
+groundPart.Size = Vector3.new(110, 0.2, 110)
+groundPart.Parent = workspace
+local splash = Instance.new("ParticleEmitter")
+splash.Enabled = false
+splash.EmissionDirection = Enum.NormalId.Top
+splash.Lifetime = NumberRange.new(0.18, 0.32)
+splash.Speed = NumberRange.new(5, 11)
+splash.SpreadAngle = Vector2.new(55, 55)
+splash.Size = NumberSequence.new(0.22, 0)
+splash.Transparency = NumberSequence.new(0.25, 1)
+splash.Color = ColorSequence.new(Color3.fromRGB(220, 235, 255))
+splash.Acceleration = Vector3.new(0, -45, 0)
+splash.Parent = groundPart
+local mist = Instance.new("ParticleEmitter")
+mist.Enabled = false
+mist.EmissionDirection = Enum.NormalId.Top
+mist.Lifetime = NumberRange.new(7, 11)
+mist.Speed = NumberRange.new(0.2, 0.8)
+mist.SpreadAngle = Vector2.new(80, 80)
+mist.Size = NumberSequence.new(16, 26)
+mist.RotSpeed = NumberRange.new(-6, 6)
+mist.Rotation = NumberRange.new(0, 360)
+mist.Transparency = NumberSequence.new({
+	NumberSequenceKeypoint.new(0, 1),
+	NumberSequenceKeypoint.new(0.3, 0.9),
+	NumberSequenceKeypoint.new(0.7, 0.9),
+	NumberSequenceKeypoint.new(1, 1),
+})
+mist.Color = ColorSequence.new(Color3.fromRGB(225, 232, 242))
+mist.Parent = groundPart
+
 local lightningEffect = Instance.new("ColorCorrectionEffect")
 lightningEffect.Name = "URF_Lightning"
 lightningEffect.Parent = Lighting
@@ -438,24 +473,30 @@ local function applyWeather()
 	local weather = StadiumDefinitions.Weathers[weatherId]
 	currentWeather = weather
 	local scale = PRECIPITATION_RATE[quality()]
+	local storm = weatherId == "Storm"
+	local rain = weather ~= nil and weather.precipitation == "Rain"
+	splash.Rate = (storm and 420 or 260) * scale
+	splash.Enabled = rain
+	mist.Rate = 9 * scale
+	mist.Enabled = weatherId == "Fog"
 	if weather and weather.precipitation == "Rain" then
-		emitter.Rate = (weatherId == "Storm" and 900 or 600) * scale
+		emitter.Rate = (storm and 950 or 620) * scale
 		emitter.Speed = NumberRange.new(90, 110)
 		emitter.Lifetime = NumberRange.new(0.7, 0.9)
 		emitter.Size = NumberSequence.new(0.12)
 		emitter.Squash = NumberSequence.new(2.5) -- gouttes étirées verticalement
 		emitter.Color = ColorSequence.new(Color3.fromRGB(200, 215, 235))
 		emitter.Transparency = NumberSequence.new(0.35)
-		emitter.Acceleration = Vector3.new(4, 0, 2)
+		emitter.Acceleration = storm and Vector3.new(60, 0, 25) or Vector3.new(4, 0, 2) -- bourrasques
 		emitter.Orientation = Enum.ParticleOrientation.VelocityParallel
 		emitter.SpreadAngle = Vector2.new(3, 3)
 		emitter.RotSpeed = NumberRange.new(0)
 		emitter.Enabled = true
 	elseif weather and weather.precipitation == "Snow" then
-		emitter.Rate = 220 * scale
+		emitter.Rate = 380 * scale
 		emitter.Speed = NumberRange.new(6, 10)
 		emitter.Lifetime = NumberRange.new(5, 7)
-		emitter.Size = NumberSequence.new(0.35)
+		emitter.Size = NumberSequence.new(0.42)
 		emitter.Squash = NumberSequence.new(0)
 		emitter.Color = ColorSequence.new(Color3.fromRGB(255, 255, 255))
 		emitter.Transparency = NumberSequence.new(0.1)
@@ -468,7 +509,8 @@ local function applyWeather()
 		emitter.Enabled = false
 	end
 	if rainLoop then
-		if weather and weather.precipitation == "Rain" then
+		if rain then
+			rainLoop.Volume = storm and 0.65 or 0.45
 			rainLoop:Play()
 		else
 			rainLoop:Stop()
@@ -488,17 +530,58 @@ RunService.RenderStepped:Connect(function()
 	-- Au vestiaire (menu), la pluie reste au-dessus du stade
 	local cameraPosition = indoors() and CENTER or workspace.CurrentCamera.CFrame.Position
 	weatherPart.CFrame = CFrame.new(cameraPosition + Vector3.new(0, 35, 0))
+	local look = indoors() and Vector3.zero or workspace.CurrentCamera.CFrame.LookVector * 40
+	groundPart.CFrame = CFrame.new(cameraPosition.X + look.X, CENTER.Y + 0.1, cameraPosition.Z + look.Z)
 end)
+
+-- Un éclair qui tombe derrière les tribunes, dans le champ de la caméra
+local function boltSegment(folder, from, to, width)
+	local part = newPart(Vector3.new(width, width, (to - from).Magnitude + width), Color3.fromRGB(205, 225, 255))
+	part.Material = Enum.Material.Neon
+	part.CFrame = CFrame.lookAt((from + to) / 2, to)
+	part.Parent = folder
+end
+local function lightningBolt()
+	local folder = Instance.new("Folder")
+	folder.Name = "URF_Bolt"
+	folder.Parent = workspace
+	local look = workspace.CurrentCamera.CFrame.LookVector
+	local angle = math.atan2(look.Z, look.X) + (math.random() - 0.5) * 0.9
+	local foot = CENTER + Vector3.new(math.cos(angle) * 240, 20, math.sin(angle) * 240)
+	local point, steps = foot + Vector3.new((math.random() - 0.5) * 80, 340, (math.random() - 0.5) * 80), 9
+	for i = 1, steps do
+		local target = point:Lerp(foot, 1 / (steps - i + 1))
+		if i < steps then
+			target += Vector3.new(math.random(-16, 16), 0, math.random(-16, 16))
+		end
+		boltSegment(folder, point, target, 2.6 - i * 0.15)
+		if i % 3 == 0 then -- branche
+			local branch = target + Vector3.new(math.random(-34, 34), -26, math.random(-34, 34))
+			boltSegment(folder, target, branch, 1)
+			boltSegment(folder, branch, branch + Vector3.new(math.random(-20, 20), -22, math.random(-20, 20)), 0.6)
+		end
+		point = target
+	end
+	for _, part in folder:GetChildren() do
+		TweenService
+			:Create(part, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Transparency = 1 })
+			:Play()
+	end
+	task.delay(0.5, function()
+		folder:Destroy()
+	end)
+end
 
 -- Éclairs pendant l'orage
 task.spawn(function()
 	while true do
 		task.wait(math.random(7, 16))
 		if currentWeather and currentWeather.lightning and not indoors() then
-			lightningEffect.Brightness = 0.6
+			lightningBolt()
+			lightningEffect.Brightness = 0.35 -- assez pour surprendre, sans éblouir
 			TweenService:Create(lightningEffect, TweenInfo.new(0.35), { Brightness = 0 }):Play()
 			task.wait(0.12)
-			lightningEffect.Brightness = 0.4
+			lightningEffect.Brightness = 0.2
 			TweenService:Create(lightningEffect, TweenInfo.new(0.5), { Brightness = 0 }):Play()
 			if thunderSound then
 				task.wait(math.random(5, 15) / 10)
@@ -541,9 +624,13 @@ RunService.Heartbeat:Connect(function()
 	local velocity = ball.AssemblyLinearVelocity
 	if (velocity - previousVelocity).Magnitude > 45 and ball.Position.Y - CENTER.Y < 3 and quality() >= 2 then
 		dustPart.CFrame = CFrame.new(ball.Position - Vector3.new(0, 1, 0))
-		local wet = currentWeather and currentWeather.precipitation == "Rain"
-		dust.Color = ColorSequence.new(wet and Color3.fromRGB(200, 215, 235) or Color3.fromRGB(190, 200, 170))
-		dust:Emit(wet and 22 or 12)
+		local fall = currentWeather and currentWeather.precipitation
+		dust.Color = ColorSequence.new(
+			fall == "Rain" and Color3.fromRGB(200, 215, 235)
+				or fall == "Snow" and Color3.fromRGB(250, 252, 255)
+				or Color3.fromRGB(190, 200, 170)
+		)
+		dust:Emit(fall and 24 or 12)
 	end
 	previousVelocity = velocity
 end)

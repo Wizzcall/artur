@@ -14,6 +14,11 @@ Sim.startClient(player)
 Sim.run(3)
 local remotes = Sim.services.ReplicatedStorage.RemoteEvents
 remotes.EnterGame:FireServer()
+-- METEO=Snow : stade sous cette météo
+local weather = require("@lune/process").env.METEO
+if weather then
+	remotes.ChooseWeather:FireServer(weather)
+end
 for index = 2, #args do
 	Sim.module("ModeManager").requestLocalSwitch(args[index])
 	Sim.run(10)
