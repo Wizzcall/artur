@@ -11,12 +11,12 @@ return {
 	Effets = "133624038503478", -- frappes, sifflets, buts, menus
 	Ambiances = "135894489215296", -- foule, pluie, battements de cœur
 
-	MusiqueMenu = "", -- vestiaire et menus
+	MusiqueMenu = "72819996151769", -- vestiaire et menus
 	MusiqueNova = "136100360436809", -- Grand Stade Ultimate
-	MusiqueCauldron = "", -- Le Chaudron
+	MusiqueCauldron = "121384248496180", -- Le Chaudron
 	MusiqueVolcano = "125976472337012", -- Le Volcan
-	MusiqueColiseum = "", -- Le Colisée
+	MusiqueColiseum = "83859155983540", -- Le Colisée
 	MusiqueCrown = "95363382008939", -- Le Palais d'Or
 	MusiqueAcademy = "125166824357760", -- L'Académie
-	MusiqueSkyline = "", -- Le Toit du Monde
+	MusiqueSkyline = "75962311217553", -- Le Toit du Monde
 }
