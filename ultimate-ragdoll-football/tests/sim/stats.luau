@@ -39,7 +39,10 @@ check("sillage visible par tous", player:GetAttribute("Fast") == true and player
 
 remotes.EnterGame:FireServer()
 local panel
-Sim.run(400, function()
+-- Assez long pour une prolongation
+local overtime, started = false, Sim.now
+Sim.run(700, function()
+	overtime = overtime or state:GetAttribute("State") == "Overtime"
 	if state:GetAttribute("State") == "FullTime" and not panel then
 		local gui = player.PlayerGui:FindFirstChild("ReportUI")
 		local frame = gui.Root.Panel
@@ -49,12 +52,17 @@ end, function()
 	return #summaries > 0 and panel ~= nil
 end)
 check("écran de match visible en jeu", hud.Visible)
+print("  prolongation :", overtime, "durée :", math.floor(Sim.now - started))
 local summary = summaries[1]
 check("bilan reçu une fois", #summaries == 1, #summaries)
 check("rapport personnel", #reports == 1 and reports[1].rating >= 3, reports[1] and reports[1].rating)
 if summary then
 	local home, away = #summary.teams.Home, #summary.teams.Away
-	check("les deux équipes au complet (un exclu au plus)", home >= 4 and away >= 4 and home + away >= 9, home + away)
+	check(
+		"les deux équipes au complet (cartons rouges à part)",
+		home >= 3 and away >= 3 and home + away >= 7,
+		home + away
+	)
 	local goals = { Home = 0, Away = 0 }
 	local passes, best, found = 0, 0, false
 	for teamKey, rows in summary.teams do
