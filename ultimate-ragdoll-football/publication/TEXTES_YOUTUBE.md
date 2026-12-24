@@ -1,6 +1,6 @@
 # Textes YouTube : bande-annonce Football Ultimate
 
-## VIDÉO LONGUE (1 min 48)
+## VIDÉO LONGUE (3 min)
 
 ### Titre
 FOOTBALL ULTIMATE : la bande-annonce de mon jeu de foot sur Roblox ⚽
@@ -23,15 +23,16 @@ FOOTBALL ULTIMATE arrive bientôt sur Roblox. Dribble, tacle, frappe et choisis 
 💬 Quelle nation vas-tu choisir ? Dis-le en commentaire.
 
 CHAPITRES
-0:00 Une seule règle
-0:12 Les gestes
-0:28 5 contre 5
-0:38 Carrière pro
-0:50 Club de pros
-1:00 Entraînement
-1:10 Style, météo, arbitre
-1:22 Dernière minute
+0:00 Le tunnel
+0:22 Les gestes
+0:37 5 contre 5
+1:02 Carrière pro et duel de légende
+1:34 Club de pros
+1:58 Entraînement
+2:23 Style, stades, tirs au but
+2:49 Bientôt sur Roblox
 
+Par Wizzcall
 Images : rendu 3D réalisé avec les stades, les maillots et les coiffures du jeu. Jeu en développement, le contenu peut évoluer.
 Jeu indépendant, non affilié à Roblox Corporation ni à une fédération ou un club.
 
