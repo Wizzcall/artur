@@ -128,7 +128,7 @@ def package():
     for source, label in ROOTS:
         count += export_scripts(SRC / source, PACKAGE / "Scripts" / label)
     shutil.copy(ROOT / "INSTALLATION.md", PACKAGE / "INSTALLATION.md")
-    shutil.copytree(ROOT / "publication", PACKAGE / "Publication")
+    shutil.copytree(ROOT / "publication", PACKAGE / "Publication", ignore=shutil.ignore_patterns("*.mp4"))
     shutil.copytree(ROOT / "audio", PACKAGE / "Sons")
 
     zip_path = DIST / "FootballUltimate.zip"

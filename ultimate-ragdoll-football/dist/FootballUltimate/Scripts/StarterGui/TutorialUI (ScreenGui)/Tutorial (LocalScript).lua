@@ -36,37 +36,33 @@ local function key(keyCode)
 end
 local TEXTS = {
 	Keyboard = {
-		"Déplace-toi avec Z Q S D (ou W A S D) et oriente la caméra avec la souris.",
+		"Dirige ton joueur avec les FLÈCHES ou Z Q S D. La caméra reste derrière toi, sans souris.",
 		"Maintiens MAJ en courant pour sprinter. Surveille ta jauge d'endurance.",
 		string.format(
-			"MAINTIENS le clic gauche, vise à la souris (haut = lob, bas = ras de terre, côté = effet), RELÂCHE. (%s = passe)",
+			"MAINTIENS ESPACE pour charger, choisis le côté avec les flèches, RELÂCHE : le tir part vers le but. (%s = passe)",
 			key(Enum.KeyCode.E)
 		),
 		string.format(
-			"Près du ballon, appuie sur %s en te déplaçant : avant, côté, arrière ou immobile = 4 dribbles.",
+			"Avec le ballon, appuie sur %s : avant, côté, arrière ou immobile = 4 dribbles. MAINTIENS-la quand ta jauge est pleine = geste spécial.",
 			key(Enum.KeyCode.Q)
 		),
-		string.format(
-			"%s : tacle debout, ou glissé si tu sprintes. %s : ton geste spécial quand sa jauge est pleine.",
-			key(Enum.KeyCode.F),
-			key(Enum.KeyCode.R)
-		),
+		string.format("%s : tacle debout, ou glissé si tu sprintes. Gardien, tu plonges.", key(Enum.KeyCode.F)),
 		"Appuie sur M pour ouvrir le MENU : choisis ta nation, ta tenue et tes dribbles.",
 	},
 	Gamepad = {
-		"Déplace-toi avec le stick gauche, oriente la caméra avec le stick droit.",
+		"Dirige ton joueur avec le stick gauche. La caméra reste derrière toi.",
 		"Appuie sur L3 pour activer le sprint. Surveille ta jauge d'endurance.",
-		"MAINTIENS R2, vise au stick droit (haut = lob, bas = ras de terre, côté = effet), puis relâche. (X = passe)",
-		"Près du ballon, appuie sur Y en te déplaçant : avant, côté, arrière ou immobile = 4 dribbles.",
-		"B : tacle debout, ou glissé si tu sprintes. R1 : ton geste spécial quand sa jauge est pleine.",
+		"MAINTIENS R2 pour charger, choisis le côté au stick gauche, relâche : le tir part vers le but. (X = passe)",
+		"Avec le ballon, appuie sur Y : 4 dribbles selon ta direction. MAINTIENS Y quand ta jauge est pleine = geste spécial.",
+		"B : tacle debout, ou glissé si tu sprintes. Gardien, tu plonges.",
 		"Ouvre le MENU avec le bouton MENU en haut à gauche.",
 	},
 	Touch = {
-		"Déplace-toi avec le joystick à gauche, glisse le doigt pour tourner la caméra.",
+		"Dirige ton joueur avec le joystick à gauche. La caméra reste derrière toi.",
 		"Touche SPRINT pour courir plus vite. Surveille ta jauge d'endurance.",
-		"MAINTIENS TIR et glisse le doigt : haut = lob, bas = ras de terre, côté = effet. Puis relâche !",
-		"Près du ballon, touche DRIBBLE en te déplaçant : avant, côté, arrière ou immobile = 4 dribbles.",
-		"TACLE : debout, ou glissé si tu sprintes. SPÉCIAL : ton geste quand sa jauge est pleine.",
+		"MAINTIENS TIR pour charger, choisis le côté au joystick, relâche : le tir part vers le but.",
+		"Avec le ballon, touche DRIBBLE : 4 dribbles selon ta direction. MAINTIENS quand ta jauge est pleine = geste spécial.",
+		"TACLE : debout, ou glissé si tu sprintes. Gardien, tu plonges.",
 		"Touche MENU en haut à gauche : choisis ta nation, ta tenue et tes dribbles.",
 	},
 }

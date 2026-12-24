@@ -195,12 +195,11 @@ local function drawPreview()
 		return hidePreview()
 	end
 	previewShown = true
-	local aim = MatchCamera.aim()
+	local aim, spin = MatchCamera.preview(charge)
 	local direction = Vector3.new(aim.X, 0, aim.Z)
 	if direction.Magnitude < 0.05 then
 		return hidePreview()
 	end
-	local spin = player:GetAttribute("ShotSpin") or 0
 	local velocity, acceleration =
 		SkillDefinitions.computeShot(Config.Kick.Shot, direction.Unit, charge, SkillDefinitions.shotLevel(aim.Y), spin)
 	local gravity = Vector3.new(0, -workspace.Gravity * Config.Ball.GravityScale, 0)
@@ -295,8 +294,8 @@ RunService.RenderStepped:Connect(function(dt)
 	squash *= math.exp(-13 * dt)
 	drawBall()
 
-	-- Anneau sous le porteur (pas en 1re personne pour soi)
-	if root and not (ownerId == player.UserId and MatchCamera.isFirstPerson()) then
+	-- Anneau sous le porteur
+	if root then
 		ring.CFrame = CFrame.new(root.Position.X, Config.Field.Center.Y + 0.06, root.Position.Z) * FLAT
 		ring.Transparency = 0.6
 	else

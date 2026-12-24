@@ -1,4 +1,4 @@
-# FOOTBALL ULTIMATE — V13
+# FOOTBALL ULTIMATE — V14
 
 Jeu de football multijoueur Roblox (Luau).
 - **Étape 1** : terrain, deux équipes, ballon physique, sprint/endurance, tir chargé, passe assistée,
@@ -7,6 +7,8 @@ Jeu de football multijoueur Roblox (Luau).
   ballon qui renverse, têtes, reprises de volée, célébrations physiques.
 - **Étape 3** : 10 attributs à répartir (budget commun), fiche joueur complète, note de match /10,
   XP et 100 niveaux, homme du match, historique, sauvegarde DataStore avec verrou de session.
+- **V14** (version de test, en cours) : corps arrondi original pour tous, visages vivants, mouvements calculés ; caméra
+  verrouillée derrière le joueur, 5 touches, tir aidé vers le but. À venir : sons, musiques, météo au choix, stats, scènes.
 - **V13** (version de test) : tout le monde démarre chauve en tenue de base, la monnaie s'appelle « pièces », deux entraînements
   (face au but avec 0 à 4 défenseurs ; parcours à construire avec 9 obstacles), un grand stade original par mode.
 - **V12** (version de test) : joueurs ordinateur qui complètent les équipes, carrière pro (de 17 ans à la retraite, 3 divisions,
@@ -112,21 +114,19 @@ Créer exactement cette arborescence dans Studio (le nom des objets compte) :
 
 ## 3. Commandes
 
-| Action | PC (AZERTY) | Manette | Mobile |
+| Action | PC (clavier seul) | Manette | Mobile |
 |---|---|---|---|
-| **Tir** (maintenir = puissance ; viser haut = lob, bas = ras de terre, coup de souris de côté = effet) | Clic gauche | R2 + stick droit | TIR + glisser le doigt |
-| **Passe** (vise un coéquipier) | E | X / Carré | PASSE |
+| *Se diriger* : la caméra reste derrière le joueur et tourne avec lui ; arrière tenu = demi-tour | Flèches ou Z Q S D | Stick gauche | Joystick |
+| **Tir** : maintenir = puissance, flèches = côté du but, relâcher | Espace (ou clic) | R2 | TIR |
+| **Passe** (vise un coéquipier ; sans le ballon : la demander) | E | X / Carré | PASSE |
+| **Dribble** + direction ; **maintenu, jauge pleine = geste spécial** ; après un but = fêter ; à l'entraînement = ballon à moi | A (Q en QWERTY) | Y / Triangle | DRIBBLE |
+| **Tacle** : debout, ou glissé en sprintant ; gardien = plonger | F | B / Rond | TACLE |
 | **Sprint** | Maj gauche | L3 (bascule) | SPRINT |
-| **Saut** | Espace | A / Croix | bouton Roblox |
-| **Tacle** : debout, ou glissé en sprintant | F | B / Rond | TACLE |
-| **Dribble** + direction (avant, côté, arrière, immobile = 4 gestes) | A (Q en QWERTY) | Y / Triangle | DRIBBLE |
-| **Geste spécial** (jauge pleine) | R | R1 | SPÉCIAL |
-| **Action** : plonger ; fêter après un but ; animation à l'échauffement ; ballon à moi à l'entraînement | X | L1 | ACTION |
-| *Vue* 1re / 3e personne | V | Croix haut | VUE |
-| *Caméra* dirigée sur le ballon / libre | C | Croix bas | CAMÉRA |
-| *Énergie* (quand le bouton apparaît) | G | toucher le bouton | bouton ÉNERGIE |
-| *Libérer la souris* | Alt gauche (maintenir) | — | — |
+| *Énergie* (quand le bouton apparaît) | G ou le bouton | toucher le bouton | bouton ÉNERGIE |
 
+Pas besoin de souris ni de pavé tactile : la souris reste libre. Pour regarder autour, clic droit maintenu, doigt sur la
+droite de l'écran ou stick droit ; la caméra revient ensuite toute seule derrière le joueur. Le saut est automatique
+(tirer quand un ballon haut arrive).
 **Ballon verrouillé** : dès que tu le prends, il reste à ton pied jusqu'à ta frappe, un tacle ou une chute.
 Tête et reprise de volée sont automatiques : tirer quand le ballon est en l'air. Le **MENU** (touche M ou bouton)
 regroupe modes, profil, tenues, dribbles, boutique, classements et réglages. Le poste de gardien se choisit avec le
@@ -185,7 +185,6 @@ Machine à états : `Waiting → Kickoff → Playing → (Goal → Kickoff → P
 | Plongeon (Q) | le plongeur ; le ballon touché est dévié (arrêt compté s'il allait au but) | `Actions.Dive` |
 | Choc à pleine course | le joueur le plus lent des deux adversaires | `Actions.Bump` |
 | Ballon frappé > 100 studs/s | le joueur touché (sauf le tireur) | `Actions.BallKnock` |
-| Touche R | soi-même (réappuyer pour se relever) | `Ragdoll` |
 | Célébration (C) | soi-même, hors temps de jeu | `Actions.Celebrate` |
 
 Les coéquipiers ne peuvent pas se renverser entre eux (tacles et chocs), pour éviter le sabotage.
@@ -234,7 +233,7 @@ et à la fermeture du serveur, champs manquants ajoutés automatiquement, mode i
 | Classé | 2v2, 4 min | petit | file mondiale, niveau 5 | cote Elo, adversaires de niveau proche, but en or |
 | Pro League | 5v5, 6 min | grand | niveau 20 + cote 1400 | but en or puis tirs au but, XP ×1,5 |
 | Tirs au but | 1v1, 5 tirs + mort subite | petit | file mondiale | XP ×0,5, pas de buts de carrière |
-| Entraînement | solo | grand | serveur privé immédiat | X = ballon, T = réglages, aucune stat |
+| Entraînement | solo | grand | serveur privé immédiat | DRIBBLE = ballon, T = réglages, aucune stat |
 | Free Play | jusqu'à 16 | grand | terrains ouverts partagés | sans chrono ni stat |
 
 **Matchmaking** : une file MemoryStore par mode (entrées qui expirent si le serveur d'origine ne les
@@ -277,7 +276,7 @@ matchmaking, l'entrée est automatique. En jeu : MENU (M) → REPRENDRE / QUITTE
 **Tenue** (AppearanceBuilder, sans asset) : vêtements de l'avatar retirés, maillot **toujours à la couleur de
 l'équipe** (lisibilité), motif (8), couleur secondaire (10), short (4), chaussettes (5), chaussures (7, dont néon /
 chrome / or), numéro 1-99 et nom dessinés sur le torse, 6 accessoires (3 max), teinte des cheveux (sur les
-coiffures compatibles), 7 animations (emotes standards de Roblox, touche ACTION à l'échauffement). R15 et R6.
+coiffures compatibles), 7 animations (emotes standards de Roblox, touche DRIBBLE à l'échauffement). R15 et R6.
 
 **Boutique** : 46 objets payants de 100 à 800 pièces, sélection du jour -25 % identique pour tous les serveurs
 (graine = jour UTC), prix recalculé par le serveur, packs Robux optionnels avec reçus idempotents.

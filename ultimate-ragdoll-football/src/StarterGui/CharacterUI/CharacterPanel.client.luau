@@ -17,6 +17,8 @@ local Remotes = require(Modules:WaitForChild("Remotes"))
 local UIKit = require(Modules:WaitForChild("UIKit"))
 local CustomizationDefinitions = require(Modules:WaitForChild("CustomizationDefinitions"))
 local AppearanceBuilder = require(Modules:WaitForChild("AppearanceBuilder"))
+local BodyMotion = require(Modules:WaitForChild("BodyMotion"))
+local BodyRig = require(Modules:WaitForChild("BodyRig"))
 local FlagBuilder = require(Modules:WaitForChild("FlagBuilder"))
 local NationData = require(Modules:WaitForChild("NationData"))
 local SkillDefinitions = require(Modules:WaitForChild("SkillDefinitions"))
@@ -201,6 +203,13 @@ local function rebuildPreview()
 	clone:PivotTo(CFrame.new())
 	clone.Parent = worldModel
 	preview = clone
+	for jointName, movement in BodyMotion.standing(0) do
+		local part = clone:FindFirstChild(BodyRig.Joints[jointName].part)
+		local joint = part and part:FindFirstChild(jointName)
+		if joint then
+			joint.Transform = movement
+		end
+	end
 	applyPreview()
 	previewHint.Text = "Aperçu (non enregistré)"
 end
@@ -372,8 +381,8 @@ function refreshItems()
 	else
 		categoryTab(currentTab)
 		if currentTab == "Emotes" then
-			itemCard(99, "Tester l'animation", "Touche ACTION à l'échauffement", false, false, nil, function()
-				message.Text = "À l'échauffement, la touche ACTION joue ton animation"
+			itemCard(99, "Tester l'animation", "Touche DRIBBLE à l'échauffement", false, false, nil, function()
+				message.Text = "À l'échauffement, la touche DRIBBLE joue ton animation"
 				message.TextColor3 = C.Muted
 			end)
 		end

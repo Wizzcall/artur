@@ -346,4 +346,13 @@ function BodyMotion.ground(pose)
 	return copy
 end
 
+-- Debout sans bouger (menus), avec une pose par-dessus. Poses de Motor6D.Transform prêtes à appliquer
+function BodyMotion.standing(time, overlay)
+	local pose = BodyMotion.pose({ time = time, phase = 0, speed = 0, turning = 0, airborne = 0, charge = 0 })
+	for name, movement in overlay or {} do
+		pose[name] = movement
+	end
+	return BodyMotion.ground(pose)
+end
+
 return BodyMotion

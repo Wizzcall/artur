@@ -12,6 +12,8 @@ local UserInputService = game:GetService("UserInputService")
 
 local Modules = ReplicatedStorage:WaitForChild("Modules")
 local AppearanceBuilder = require(Modules:WaitForChild("AppearanceBuilder"))
+local BodyMotion = require(Modules:WaitForChild("BodyMotion"))
+local BodyRig = require(Modules:WaitForChild("BodyRig"))
 local Config = require(Modules:WaitForChild("Config"))
 local CustomizationDefinitions = require(Modules:WaitForChild("CustomizationDefinitions"))
 local NationData = require(Modules:WaitForChild("NationData"))
@@ -222,8 +224,8 @@ local function placeAvatar()
 	local appearance, outfit = currentKit()
 	AppearanceBuilder.apply(model, appearance, NationData.toColor3(outfit.kit.shirt), player.DisplayName, outfit)
 	local joints = {}
-	for jointName, partName in Poses.Joints do
-		local part = model:FindFirstChild(partName)
+	for _, jointName in BodyMotion.JointNames do
+		local part = model:FindFirstChild(BodyRig.Joints[jointName].part)
 		local joint = part and part:FindFirstChild(jointName)
 		if joint and (joint:IsA("Motor6D") or joint:IsA("AnimationConstraint")) then
 			joints[jointName] = joint
@@ -267,7 +269,6 @@ function LockerRoom.start()
 	end
 	startedAt = os.clock()
 	rebuild()
-	table.insert(connections, player.CharacterAppearanceLoaded:Connect(placeAvatar))
 	table.insert(
 		connections,
 		player.CharacterAdded:Connect(function(character)
@@ -282,7 +283,8 @@ function LockerRoom.start()
 		connections,
 		RunService.Stepped:Connect(function()
 			if avatar then
-				for jointName, movement in Poses.get("Vestiaire", os.clock() - startedAt) do
+				local time = os.clock() - startedAt
+				for jointName, movement in BodyMotion.standing(time, Poses.get("Vestiaire", time)) do
 					local joint = avatar.joints[jointName]
 					if joint then
 						joint.Transform = movement

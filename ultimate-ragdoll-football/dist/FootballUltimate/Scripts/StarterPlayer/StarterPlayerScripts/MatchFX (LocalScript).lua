@@ -12,13 +12,11 @@ local CollectionService = game:GetService("CollectionService")
 local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 
 local Modules = ReplicatedStorage:WaitForChild("Modules")
 local Actors = require(Modules:WaitForChild("Actors"))
-local Poses = require(Modules:WaitForChild("Poses"))
 local Config = require(Modules:WaitForChild("Config"))
 local MatchCamera = require(Modules:WaitForChild("MatchCamera"))
 local Remotes = require(Modules:WaitForChild("Remotes"))
@@ -96,17 +94,12 @@ local function shockwave(position, size, color)
 	Debris:AddItem(ring, 0.5)
 end
 
-local kicks = {} -- [character] = os.clock() du début du geste
-
 ball:GetAttributeChangedSignal("Kick"):Connect(function()
 	local _, userId, kind, power = string.match(ball:GetAttribute("Kick") or "", "^(%d+);(%-?%d+);(%w+);([%d%.]+)$")
 	local kicker = userId and Actors.byUserId(tonumber(userId))
 	power = tonumber(power) or 0
 	if not kicker then
 		return
-	end
-	if kicker.Character and kind ~= "Header" then
-		kicks[kicker.Character] = os.clock()
 	end
 	local position = ball.Position
 	burst(position - Vector3.new(0, 1.1, 0), 6 + power * 16, {
@@ -304,7 +297,6 @@ local function onCharacter(owner, character)
 	end)
 	character.Destroying:Once(function()
 		connection:Disconnect()
-		kicks[character] = nil
 	end)
 end
 
@@ -430,106 +422,6 @@ task.spawn(function()
 		task.wait(math.random(28, 50))
 		if matchState:GetAttribute("State") == "Playing" then
 			playSound(Config.Sounds.CrowdChant, 0.45)
-		end
-	end
-end)
-
----------------------------------------------------------------- Gestes du corps (après l'animation Roblox)
-
-local KICK_TIME = 0.38
-local lean = {} -- [character] = { forward, side, yaw }
-
-local function motor(character, partName, jointName)
-	local part = character:FindFirstChild(partName)
-	local joint = part and part:FindFirstChild(jointName)
-	return joint and (joint:IsA("Motor6D") or joint:IsA("AnimationConstraint")) and joint or nil
-end
-
--- Ajoute un mouvement à l'articulation. Si aucune animation n'a réécrit la pose depuis l'image précédente,
--- on repart de la pose d'origine : le mouvement ne s'accumule jamais.
-local written = setmetatable({}, { __mode = "k" })
-local function offset(joint, movement)
-	if not joint then
-		return
-	end
-	local base, last = joint.Transform, written[joint]
-	if last and base == last.result then
-		base = last.base
-	end
-	joint.Transform = base * movement
-	written[joint] = { base = base, result = joint.Transform }
-end
-
--- Célébrations debout (Poses) décidées par le serveur : attributs Pose et PoseCount du personnage
-local poses = setmetatable({}, { __mode = "k" }) -- [character] = { count, name, start }
-local function animatePose(character)
-	local count = character:GetAttribute("PoseCount")
-	if not count then
-		return
-	end
-	local state = poses[character]
-	if not state then
-		state = { count = count, start = -math.huge }
-		poses[character] = state
-		if character:GetAttribute("Pose") and count == 1 then
-			state.start, state.name = os.clock(), character:GetAttribute("Pose")
-		end
-	elseif state.count ~= count then
-		state.count, state.start, state.name = count, os.clock(), character:GetAttribute("Pose")
-	end
-	local move = state.name and Config.Actions.Celebrate.Moves[state.name]
-	local t = os.clock() - state.start
-	if not move or t > move.Pose then
-		return
-	end
-	local fade = math.min(t / 0.2, (move.Pose - t) / 0.25, 1)
-	for jointName, movement in Poses.get(state.name, t, fade) do
-		offset(motor(character, Poses.Joints[jointName], jointName), movement)
-	end
-end
-
-RunService.Stepped:Connect(function(_, dt)
-	for _, other in Actors.getAll() do
-		local character = other.Character
-		local root = character and character:FindFirstChild("HumanoidRootPart")
-		if root and character:GetAttribute("Ragdolled") ~= true then
-			-- Penché en avant à la course, sur le côté dans les virages
-			local state = lean[character] or { forward = 0, side = 0, yaw = 0 }
-			lean[character] = state
-			local velocity = root.AssemblyLinearVelocity
-			local speed = Vector3.new(velocity.X, 0, velocity.Z).Magnitude
-			local look = root.CFrame.LookVector
-			local yaw = math.atan2(-look.X, -look.Z)
-			local turn = math.atan2(math.sin(yaw - state.yaw), math.cos(yaw - state.yaw)) / math.max(dt, 1 / 240)
-			state.yaw = yaw
-			local ease = math.min(1, dt * 8)
-			state.forward += (math.clamp((speed - 12) / 16, 0, 1) * 0.2 - state.forward) * ease
-			state.side += (math.clamp(turn * speed * 0.004, -0.28, 0.28) - state.side) * ease
-			offset(motor(character, "UpperTorso", "Waist"), CFrame.Angles(-state.forward, 0, state.side))
-			-- Frappe : armé de la jambe, puis balancier et bras écartés
-			local started = kicks[character]
-			local t = started and (os.clock() - started) / KICK_TIME
-			if t and t < 1 then
-				local angle = t < 0.25 and -t / 0.25 * 0.7 or -0.7 + math.sin((t - 0.25) / 0.75 * math.pi) * 2.1
-				if t > 0.7 then
-					angle *= (1 - t) / 0.3
-				end
-				local knee = t < 0.35 and -1.1 * (1 - t / 0.35) or 0
-				offset(motor(character, "RightUpperLeg", "RightHip"), CFrame.Angles(angle, 0, 0))
-				offset(motor(character, "RightLowerLeg", "RightKnee"), CFrame.Angles(knee, 0, 0))
-				offset(
-					motor(character, "LeftUpperArm", "LeftShoulder"),
-					CFrame.Angles(0, 0, -math.sin(t * math.pi) * 0.9)
-				)
-			elseif started then
-				kicks[character] = nil
-			end
-			animatePose(character)
-		end
-	end
-	for character in lean do
-		if not character.Parent then
-			lean[character] = nil
 		end
 	end
 end)

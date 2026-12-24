@@ -21,6 +21,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Modules.Config)
+local Poses = require(ReplicatedStorage.Modules.Poses)
 
 local ActionManager = {}
 
@@ -60,6 +61,7 @@ local ALLOWED_STATES = {
 		Training = true,
 		FreePlay = true,
 	},
+	Emote = { Waiting = true },
 	Celebrate = { Waiting = true, Goal = true, FullTime = true, Training = true, FreePlay = true },
 }
 local IN_PLAY = { Playing = true, Overtime = true }
@@ -308,6 +310,14 @@ local function perform(player, action, aim, extra)
 		end
 	elseif action == "Dive" then
 		startDive(player, root, aim)
+	elseif action == "Emote" then
+		-- Animation équipée, lue dans le profil : le client ne choisit pas laquelle
+		local data = deps.DataManager.getData(player)
+		local emote = data and data.Appearance and data.Appearance.Emote
+		if Poses.exists(emote) then
+			setCooldown(player, "Emote", 1)
+			ActionManager.pose(player, emote)
+		end
 	elseif action == "Celebrate" then
 		startCelebration(player, root, extra)
 	end

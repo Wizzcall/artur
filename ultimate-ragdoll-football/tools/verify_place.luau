@@ -47,6 +47,10 @@ local ROOTS = {
 	{ dir = "src/ReplicatedStorage/Modules", path = { "ReplicatedStorage", "Modules" } },
 	{ dir = "src/ServerScriptService", path = { "ServerScriptService" } },
 	{ dir = "src/StarterPlayer/StarterPlayerScripts", path = { "StarterPlayer", "StarterPlayerScripts" } },
+	{
+		dir = "src/StarterPlayer/StarterCharacterScripts",
+		path = { "StarterPlayer", "StarterCharacterScripts" },
+	},
 	{ dir = "src/StarterGui", path = { "StarterGui" } },
 }
 

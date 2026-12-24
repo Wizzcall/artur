@@ -27,7 +27,7 @@ Ce dossier contient :
 5. L'espace 3D est vide : **c'est normal**. Le stade est construit automatiquement quand le jeu démarre.
 6. Vérifier que la fenêtre **Output** est visible : onglet **Affichage (View) → Output**.
 7. Cliquer sur **▶ Play** (`F5`).
-   - Dans *Output* doit apparaître : `[URF] Serveur prêt — Football Ultimate V13 — mode : Match 5 contre 5`
+   - Dans *Output* doit apparaître : `[URF] Serveur prêt — Football Ultimate V14 — mode : Match 5 contre 5`
    - Le **menu principal** s'affiche (ton joueur en tenue dans le vestiaire 3D).
    - Cliquer **JOUER → ENTRER SUR LE TERRAIN** : tu apparais sur le terrain avec ta tenue.
    - **Tous les tests ci-dessous commencent par cette étape.**
@@ -184,22 +184,19 @@ Les erreurs les plus fréquentes en méthode manuelle :
 
 ## Commandes
 
-| Action | PC (AZERTY) | Manette | Mobile |
+| Action | PC (clavier seul) | Manette | Mobile |
 |---|---|---|---|
-| **Tir** (maintenir = puissance ; viser haut = lob, bas = ras de terre, coup de souris de côté = effet) | Clic gauche | R2 + stick droit | TIR + glisser le doigt |
-| **Passe** (vise un coéquipier) | E | X / Carré | PASSE |
+| *Se diriger* : la caméra reste derrière le joueur et tourne avec lui ; arrière tenu = demi-tour | Flèches ou Z Q S D | Stick gauche | Joystick |
+| **Tir** : maintenir = puissance, flèches = côté du but, relâcher | Espace (ou clic) | R2 | TIR |
+| **Passe** (vise un coéquipier ; sans le ballon : la demander) | E | X / Carré | PASSE |
+| **Dribble** + direction ; **maintenu, jauge pleine = geste spécial** ; après un but = fêter ; à l'entraînement = ballon à moi | A (Q en QWERTY) | Y / Triangle | DRIBBLE |
+| **Tacle** : debout, ou glissé en sprintant ; gardien = plonger | F | B / Rond | TACLE |
 | **Sprint** | Maj gauche | L3 (bascule) | SPRINT |
-| **Saut** | Espace | A / Croix | bouton Roblox |
-| **Tacle** : debout, ou glissé en sprintant | F | B / Rond | TACLE |
-| **Dribble** + direction (avant, côté, arrière, immobile = 4 gestes) | A (Q en QWERTY) | Y / Triangle | DRIBBLE |
-| **Geste spécial** (jauge pleine) | R | R1 | SPÉCIAL |
-| **Action** : plonger ; fêter après un but ; animation à l'échauffement ; ballon à moi à l'entraînement | X | L1 | ACTION |
-| *Vue* 1re / 3e personne | V | Croix haut | VUE |
-| *Caméra* dirigée sur le ballon / libre | C | Croix bas | CAMÉRA |
-| *Énergie* (quand le bouton apparaît) | G | toucher le bouton | bouton ÉNERGIE |
-| *Libérer la souris* | Alt gauche (maintenir) | — | — |
+| *Énergie* (quand le bouton apparaît) | G ou le bouton | toucher le bouton | bouton ÉNERGIE |
 
-Pendant le jeu, la souris dirige la caméra : maintiens **Alt** pour cliquer sur un bouton à l'écran.
+Pas besoin de souris ni de pavé tactile : la souris reste libre. Pour regarder autour, clic droit maintenu, doigt sur la
+droite de l'écran ou stick droit ; la caméra revient ensuite toute seule derrière le joueur. Le saut est automatique
+(tirer quand un ballon haut arrive).
 **Ballon verrouillé** : dès que tu le prends, il reste à ton pied jusqu'à ta frappe, un tacle ou une chute.
 Tête et reprise de volée sont automatiques : tirer quand le ballon est en l'air. Le **MENU** (touche M ou bouton)
 regroupe modes, profil, tenues, dribbles, boutique, classements et réglages. Le poste de gardien se choisit avec le
@@ -227,14 +224,14 @@ bouton « DEVENIR GARDIEN » en bas de l'écran.
 | 1 | Lancer | `[URF] Serveur prêt` dans Output, aucune ligne rouge |
 | 2 | Attendre | Stade, contour coloré de l'équipe, HUD, compte à rebours 3-2-1-GO |
 | 3 | Courir sur le ballon | Le ballon est poussé devant vous |
-| 4 | Maintenir clic gauche puis relâcher près du ballon | Jauge PUISSANCE, tir |
-| 5 | Lober le ballon (caméra vers le haut) puis tirer quand il retombe à hauteur de taille | « REPRISE DE VOLÉE ! » |
-| 6 | Sauter (Espace) sous un ballon haut et tirer | « TÊTE ! » |
+| 4 | Maintenir Espace, choisir le côté aux flèches, relâcher | Jauge, pointillés vers le but, tir |
+| 5 | Espace quand le ballon retombe à hauteur de taille | « REPRISE DE VOLÉE ! » |
+| 6 | Espace quand un ballon haut arrive | Saut automatique, « TÊTE ! » |
 | 7 | F en courant | Glissade au sol ~1 s, puis on se relève debout ; le ballon proche est poussé |
-| 8 | Q avec une direction | Plongeon latéral ; le ballon touché est dévié |
-| 9 | R, puis R après une demi-seconde | Chute, puis relevé immédiat |
+| 8 | Gardien : F avec une direction | Plongeon latéral ; le ballon touché est dévié |
+| 9 | Maintenir A (dribble) quand la jauge est pleine | Geste spécial |
 | 10 | Marquer | Bannière BUT ! (+ « de la tête » / « en reprise de volée »), confettis, Buts +1 |
-| 11 | Pendant la célébration : X plusieurs fois | Glissade, salto, plongeon, étoile |
+| 11 | Pendant la célébration : A (dribble) plusieurs fois | Glissade, salto, plongeon, étoile |
 | 12 | Coup d'envoi suivant | Tout le monde est relevé et replacé |
 
 ### Test multijoueur (onglet **Test → Clients and Servers → 2 joueurs → Start**)
@@ -276,7 +273,7 @@ Les conditions d'accès (niveau, cote) sont ignorées dans Studio pour pouvoir t
 | 4 | Classé, laisser finir le temps à 0-0 (`Duration` du mode à 30 dans `ModeDefinitions` pour aller vite) | « PROLONGATION · BUT EN OR » 2:00 ; marquer → fin immédiate ; message « COTE CLASSÉE : 10xx (+xx) · placement » |
 | 5 | Pro League à égalité après prolongation | Séance de tirs au but en 3 tirs |
 | 6 | Tirs au but | Ballon sur le point de penalty, compte à rebours, 8 s pour tirer, « BUT ! / RATÉ / ARRÊT » ; score « TIRS AU BUT · x - y » |
-| 7 | Entraînement | « ENTRAÎNEMENT · X = ballon · T = réglages », chrono « LIBRE », X ramène le ballon, un but le relance devant la surface, aucune stat |
+| 7 | Entraînement | « ENTRAÎNEMENT · DRIBBLE = ballon · T = réglages », chrono « LIBRE », A ramène le ballon, un but le relance devant la surface, aucune stat |
 | 8 | Free Play | Idem, plusieurs joueurs, T limité à toutes les 4 s |
 | 9 | Fiche (P) → Historique | Chaque match affiche son mode (1V1, CLASSÉ, PENALTY...) |
 | 10 | Multijoueur 2 joueurs, Tirs au but | Le gardien ne peut pas avancer mais peut plonger (Q) ; seul le tireur peut frapper |
@@ -289,7 +286,7 @@ Les conditions d'accès (niveau, cote) sont ignorées dans Studio pour pouvoir t
 | 3 | Jouer un match complet en Match 5 contre 5 (voir l'astuce sous le tableau pour aller vite) | Carte de fin : « NIVEAU 2 ATTEINT ! Couleurs de nom : Bleu ciel · +50 pièces » |
 | 4 | RÉCOMPENSES → cliquer « Bleu ciel » | ✓ sur l'objet, ton nom devient bleu au-dessus de ta tête |
 | 5 | Atteindre le niveau 5, équiper la traînée « Azur », frapper fort | La traînée du ballon devient bleue (pour tous les joueurs) |
-| 6 | Niveau 5 : X pendant l'échauffement plusieurs fois | Glissade puis Salto (débloqué) ; avant le niveau 5, seulement Glissade |
+| 6 | Niveau 5 : A pendant l'échauffement plusieurs fois | Glissade puis Salto (débloqué) ; avant le niveau 5, seulement Glissade |
 | 7 | P → SAISON | « SAISON 1 · Fin dans 56 jour(s) », « PLACEMENT 0 / 10 » |
 | 8 | Jouer 10 matchs Classé (mode Classé dans Studio) | Rang affiché (ex. « ARGENT II · 1012 ») + barre vers le rang suivant ; rang au-dessus de la tête |
 | 9 | L → SERVEUR | Les joueurs présents, classés ; ta ligne surlignée |
@@ -314,7 +311,7 @@ Astuce pour tester vite les niveaux : dans `ReplicatedStorage → Modules → Co
 | 11 | INVENTAIRE | Toutes les catégories avec compteur (ex. Titres 1/12) ; cliquer un titre l'équipe |
 | 12 | PARAMÈTRES → Champ de vision 90 → ENREGISTRER, Stop puis Play (sauvegarde activée) | Le réglage est conservé |
 | 13 | PARAMÈTRES → Sprint : BASCULE | Maj active / désactive le sprint au lieu de le maintenir |
-| 14 | À l'échauffement, touche X (ACTION) | Ton avatar fait « Salut » (animation par défaut) |
+| 14 | À l'échauffement, touche A (dribble), loin du ballon | Ton avatar fait « Salut » (animation par défaut) |
 | 15 | Manette (ou émulateur Studio) | Menu navigable au pad, JOUER sélectionné automatiquement |
 
 ### Test des stades, de l'ambiance et de la météo (étape 7)
@@ -363,7 +360,7 @@ Sans elle, le jeu marche mais reste muet.
 | 2 | PERSONNAGE → COIFFURE | « Chauve » choisi ; « Crâne rasé » et « Celle de mon avatar » gratuits ; les autres à la boutique |
 | 3 | JOUER → FACE AU BUT | L'Académie, un gardien dans le but d'en face, personne d'autre |
 | 4 | Touche T, puis + et − | De 0 à 4 défenseurs apparaissent et repartent ; Facile / Normal / Difficile change leur niveau |
-| 5 | Se faire prendre le ballon | Le défenseur ou le gardien te le renvoie ; X le ramène aussi devant toi |
+| 5 | Se faire prendre le ballon | Le défenseur ou le gardien te le renvoie ; A le ramène aussi devant toi |
 | 6 | JOUER → PARCOURS, touche T | Le Toit du Monde, slalom déjà posé ; 9 obstacles à poser devant toi, 4 parcours tout prêts, 40 obstacles maximum |
 | 7 | Ballon dans une porte, un anneau ou sur une cible | L'objet devient doré et le compteur monte |
 | 8 | Panneau ouvert | La souris est libre et on peut continuer à courir pour choisir où poser |
@@ -378,11 +375,11 @@ Sans elle, le jeu marche mais reste muet.
 | 3 | Test 2 joueurs | Chaque vrai joueur prend la place d'un joueur ordinateur |
 | 4 | CARRIÈRE PRO → nation, club, SIGNER | La semaine s'affiche : 2 activités, puis le match |
 | 5 | ACTIONS DÉCISIVES | Une série de situations, une note à chaque fois, retour au menu avec le résultat |
-| 6 | MATCH ENTIER, puis touche V | Match à 5 contre 5, vue première ou troisième personne |
+| 6 | MATCH ENTIER | Match à 5 contre 5 |
 | 7 | CLUB DE PROS → nom, sigle, maillot, CRÉER | Club créé (gratuit dans Studio) ; CHAMPIONNAT → JOUER lance un match contre l'ordinateur |
 | 8 | Fin du match de club | Points et dernier match à jour dans la fiche du club |
 | 9 | MISSIONS & PASS après un match | Progression des 3 missions, RÉCUPÉRER donne 50 pièces, le pass avance |
-| 10 | Après un but, touche X plusieurs fois | « Poings levés » est offert ; les autres célébrations se gagnent (niveaux, pass) |
+| 10 | Après un but, touche A plusieurs fois | « Poings levés » est offert ; les autres célébrations se gagnent (niveaux, pass) |
 
 Entre vrais serveurs (invitations, clubs l'un contre l'autre), il faut le jeu publié et au moins 2 comptes : voir
 « Test du matchmaking réel ». Les invitations se font avec le **nom d'utilisateur** exact du joueur.
@@ -391,10 +388,10 @@ Entre vrais serveurs (invitations, clubs l'un contre l'autre), il faut le jeu pu
 | # | Action | Résultat attendu |
 |---|---|---|
 | 1 | Marcher sur le ballon, courir, tourner | Le ballon reste collé au pied, anneau jaune sous le joueur |
-| 2 | Touche C, puis s'éloigner du ballon | La caméra se tourne vers le ballon ; C de nouveau : caméra libre |
-| 3 | Touche V | Vue première personne, sans voir sa propre tête ; V de nouveau : troisième personne |
-| 4 | Maintenir le clic, viser en haut puis en bas | Panneau « LOB » / « RAS DE TERRE », pointillés de trajectoire |
-| 5 | Ouvrir le menu (M) ou maintenir Alt | La souris est libérée, puis reprise en revenant au jeu |
+| 2 | Flèche gauche ou droite en courant, sans toucher la souris | Le joueur et la caméra tournent ensemble |
+| 3 | Flèche arrière maintenue | Demi-tour, la caméra repasse derrière |
+| 4 | Maintenir Espace près du but | La caméra se tourne vers le but |
+| 5 | Bouger la souris | Elle reste libre, la caméra ne bouge pas |
 | 6 | Match 5 contre 5 | Un arbitre suit le jeu, deux assistants avec drapeau sur les touches |
 | 7 | Test 2 joueurs : tacle debout (F) dans le dos du porteur | Faute, l'arbitre vient, lève le bras |
 | 8 | Test 2 joueurs : tacle glissé par derrière | L'arbitre montre le carton jaune, carton à l'écran |
@@ -409,10 +406,10 @@ Pour les fautes il faut au moins 2 joueurs : **Test → Clients and Servers → 
 | 2 | Après la faute | « COUP FRANC » : ballon à l'endroit de la faute, adversaires à 10 studs, seule l'équipe qui tire peut frapper |
 | 3 | Faute d'un défenseur dans sa surface | « PENALTY ! » : tireur = victime, gardien dans le but ; raté → « SORTIE DE BUT » |
 | 4 | 2 cartons jaunes au même joueur | 🟥 « EXCLU » : il revient au menu et ne peut rentrer qu'au match suivant |
-| 5 | Lober le ballon dans le bras d'un adversaire | « FAUTE ! Main » |
+| 5 | Espace quand le ballon retombe à hauteur de taille | « REPRISE DE VOLÉE ! » |
 | 6 | Percuter en sprint un adversaire à l'arrêt, loin du ballon | « FAUTE ! Charge irrégulière » |
 | 7 | Bouton DEVENIR GARDIEN | Tenue verte / jaune + gants, « GARDIEN » sous ton nom et au-dessus de la tête |
-| 8 | Gardien : tir adverse moyen dans la surface | Le gardien attrape le ballon, « BALLON EN MAIN (6 s) », E = relance, clic = dégagement |
+| 8 | Gardien : tir adverse moyen dans la surface | Le gardien attrape le ballon, « BALLON EN MAIN (6 s) », E = relance, Espace = dégagement |
 | 9 | Gardien : passe d'un coéquipier | Pas de prise en main (règle de la passe en retrait) |
 | 10 | Tacler le gardien dans sa surface | « Obstruction du gardien » + carton jaune |
 | 11 | JOUER → mode Arbitre (Studio), puis « 🟨 DEVENIR ARBITRE » | Tenue noire « ARBITRE », console en bas à gauche ; tu traverses joueurs et ballon |

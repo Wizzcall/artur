@@ -26,7 +26,7 @@ local SKINS = { Color3.fromRGB(224, 172, 132), Color3.fromRGB(141, 85, 52), Colo
 local deps -- { BallManager, ModeManager }
 local matchState
 local folder
-local bodies = {} -- { central, lineA, lineB } : { model, humanoid, root, run, moving, busyUntil }
+local bodies = {} -- { central, lineA, lineB } : { model, humanoid, root, busyUntil }
 
 local function weld(part, base, offset)
 	part.CanCollide, part.CanQuery, part.CanTouch, part.Massless = false, false, false, true
@@ -69,20 +69,17 @@ local function create(name, skin, withFlag)
 	return body
 end
 
--- Bras droit levé pendant un moment (sifflet, carton, drapeau)
+-- Bras droit levé pendant un moment (sifflet, carton, drapeau), dessiné par BodyAnimator
 local function raiseArm(body, seconds)
-	local arm = body and body.model:FindFirstChild("RightUpperArm")
-	local shoulder = arm and arm:FindFirstChild("RightShoulder")
-	if not shoulder or not shoulder:IsA("Motor6D") then
+	if not body then
 		return
 	end
-	body.shoulderC0 = body.shoulderC0 or shoulder.C0
 	body.raise = (body.raise or 0) + 1
 	local token = body.raise
-	shoulder.C0 = body.shoulderC0 * CFrame.Angles(math.rad(165), 0, 0)
+	body.model:SetAttribute("ArmUp", true)
 	task.delay(seconds, function()
-		if body.raise == token and shoulder.Parent then
-			shoulder.C0 = body.shoulderC0
+		if body.raise == token then
+			body.model:SetAttribute("ArmUp", nil)
 		end
 	end)
 end
@@ -97,17 +94,6 @@ local function moveTo(body, target, speed)
 	local moving = distance > 3
 	body.humanoid.WalkSpeed = speed
 	body.humanoid:MoveTo(moving and target or body.root.Position)
-	if moving ~= body.moving then
-		body.moving = moving
-		if body.tracks.Run then
-			if moving then
-				body.tracks.Run:Play(0.15)
-				body.tracks.Run:AdjustSpeed(speed / 16)
-			else
-				body.tracks.Run:Stop(0.2)
-			end
-		end
-	end
 	if not moving then
 		-- À l'arrêt, il regarde le ballon
 		local ball = deps.BallManager.getBall()
@@ -128,10 +114,6 @@ local function step()
 		local shown = visible and not (name == "central" and human)
 		if (body.model.Parent ~= nil) ~= shown then
 			body.model.Parent = shown and folder or nil
-			body.moving = nil
-			if shown and body.tracks.Idle then
-				body.tracks.Idle:Play()
-			end
 		end
 	end
 	if not visible or not ball then

@@ -54,7 +54,7 @@ puis passer en **Public**.
 ⚖️ Équitable : tout le monde a le même budget d'attributs, la boutique est 100 % cosmétique
 
 🎮 PC · Mobile · Console
-Commandes PC : clic gauche (maintenir) = tir · E = passe · Maj = sprint · F = tacle · Q = plongeon · M = menu
+Commandes PC : flèches ou ZQSD = se diriger · Espace (maintenir) = tir · E = passe · A = dribble · F = tacle · Maj = sprint · M = menu
 
 👍 Like le jeu et rejoins le groupe pour les nouveaux stades et les saisons !
 ```

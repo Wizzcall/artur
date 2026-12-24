@@ -40,7 +40,7 @@ local function applyTeamLook(player)
 	highlight.FillColor = color
 	highlight.FillTransparency = 1 -- le maillot porte déjà la couleur d'équipe : contour seulement
 	highlight.OutlineColor = color
-	highlight.OutlineTransparency = 0.1
+	highlight.OutlineTransparency = 0.7 -- discret : il aide à repérer son équipe sans salir l'image
 end
 
 function TeamManager.init()
