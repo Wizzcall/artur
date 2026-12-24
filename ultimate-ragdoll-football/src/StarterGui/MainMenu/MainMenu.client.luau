@@ -165,8 +165,8 @@ do
 end
 
 -- Niveau et pièces : le reste est déjà sur la carte 3D du vestiaire
-local function chip(order, width, color)
-	return UIKit.text({
+local function chip(order, width, color, class)
+	return class({
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, order == 1 and -40 or -214, 0, 32),
 		Size = UDim2.fromOffset(width, 38),
@@ -178,8 +178,12 @@ local function chip(order, width, color)
 		Parent = home,
 	})
 end
-local creditsChip, levelChip = chip(1, 164, C.Gold), chip(2, 210, C.White)
-UIKit.corner(8).Parent = creditsChip
+local creditsChip, levelChip = chip(1, 164, C.Gold, UIKit.button), chip(2, 210, C.White, UIKit.text)
+-- Les pièces ouvrent directement les packs de la boutique
+creditsChip.Activated:Connect(function()
+	UIKit.shopTab = "Credits"
+	UIKit.open("Shop")
+end)
 UIKit.corner(8).Parent = levelChip
 
 -- Match en cours sur ce serveur (seulement s'il y a quelqu'un dessus)
@@ -316,7 +320,7 @@ UIKit.onProfile(function(profile)
 	end
 	seasonBadge.Visible = waiting > 0
 	seasonBadge.Text = tostring(waiting)
-	creditsChip.Text = UIKit.formatNumber(profile.Credits or 0) .. " pièces"
+	creditsChip.Text = UIKit.formatNumber(profile.Credits or 0) .. " pièces  +"
 end)
 
 -- État du serveur, rafraîchi chaque seconde

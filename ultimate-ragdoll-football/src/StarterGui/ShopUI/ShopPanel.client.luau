@@ -30,10 +30,11 @@ local isOpen = false
 local root = UIKit.makeRoot(screenGui)
 local panel, content, closeButton = UIKit.makePanel(root, "BOUTIQUE", UDim2.fromOffset(1120, 640))
 
-local creditsLabel = UIKit.text({
+local creditsLabel = UIKit.button({ -- ouvre les packs de pièces
+	BackgroundTransparency = 1,
 	AnchorPoint = Vector2.new(1, 0),
-	Position = UDim2.new(1, -60, 0, 18),
-	Size = UDim2.fromOffset(300, 26),
+	Position = UDim2.new(1, -60, 0, 12),
+	Size = UDim2.fromOffset(300, 38),
 	Font = Enum.Font.GothamBlack,
 	TextColor3 = C.Gold,
 	Text = "",
@@ -42,27 +43,28 @@ local creditsLabel = UIKit.text({
 })
 
 local tabs = { { id = "Featured", name = "À LA UNE" } }
+-- Achats en Robux : en haut de la liste, en doré, et seulement si au moins un produit est créé
+local ROBUX_TABS = {
+	{ id = "Credits", name = "ACHETER DES PIÈCES", packs = Config.Shop.CreditPacks },
+	{ id = "Energy", name = "ACHETER DE L'ÉNERGIE", packs = Config.Shop.EnergyPacks },
+	{ id = "Special", name = "PASS ET CLUB", packs = { Config.Shop.SeasonPass, Config.Shop.ClubLicence } },
+	{ id = "Bundles", name = "LOTS", packs = Config.Shop.Bundles },
+}
+local robuxTabs = {}
+for _, tab in ROBUX_TABS do
+	for _, pack in tab.packs do
+		if pack.productId ~= 0 then
+			table.insert(tabs, tab)
+			robuxTabs[tab.id] = true
+			break
+		end
+	end
+end
 for _, category in CustomizationDefinitions.Categories do
 	if #CustomizationDefinitions.sortedIds(category.id, true) > 0 then
 		table.insert(tabs, { id = category.id, name = NationData.upper(category.name) })
 	end
 end
--- Onglets Robux : visibles seulement si au moins un produit est créé
-local ROBUX_TABS = {
-	{ id = "Energy", name = "ÉNERGIE (ROBUX)", packs = Config.Shop.EnergyPacks },
-	{ id = "Bundles", name = "LOTS (ROBUX)", packs = Config.Shop.Bundles },
-	{ id = "Special", name = "PASS ET CLUB (ROBUX)", packs = { Config.Shop.SeasonPass, Config.Shop.ClubLicence } },
-	{ id = "Credits", name = "PIÈCES (ROBUX)", packs = Config.Shop.CreditPacks },
-}
-for _, tab in ROBUX_TABS do
-	for _, pack in tab.packs do
-		if pack.productId ~= 0 then
-			table.insert(tabs, tab)
-			break
-		end
-	end
-end
-
 local tabList = UIKit.scroll({ Size = UDim2.new(0, 230, 1, -30), Parent = content })
 UIKit.create("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder, Parent = tabList })
 local tabButtons = {}
@@ -120,6 +122,7 @@ local function robuxProduct(category, itemId)
 	return product and product.productId ~= 0 and product or nil
 end
 
+local refresh
 local function itemCard(order, category, itemId)
 	local profile = UIKit.getProfile()
 	local item = CustomizationDefinitions.getItem(category, itemId)
@@ -207,6 +210,13 @@ local function itemCard(order, category, itemId)
 		if owned then
 			return
 		end
+		if not canAfford and robuxTabs.Credits then
+			currentCategory = "Credits"
+			refresh()
+			message.Text = string.format("Il te faut %d pièces pour cet objet.", price)
+			message.TextColor3 = C.Gold
+			return
+		end
 		message.Text = "Achat en cours..."
 		message.TextColor3 = C.Muted
 		Remotes.BuyItem:FireServer(category, itemId)
@@ -264,14 +274,16 @@ local function packCard(order, pack)
 	end)
 end
 
-local function refresh()
+function refresh()
 	if not isOpen then
 		return
 	end
 	local profile = UIKit.getProfile()
-	creditsLabel.Text = UIKit.formatNumber(profile and profile.Credits or 0) .. " pièces"
+	creditsLabel.Text = UIKit.formatNumber(profile and profile.Credits or 0)
+		.. (robuxTabs.Credits and " pièces  +" or " pièces")
 	for id, b in tabButtons do
-		b.BackgroundColor3 = id == currentCategory and C.Accent or C.Card
+		b.BackgroundColor3 = id == currentCategory and C.Accent or robuxTabs[id] and C.Gold or C.Card
+		b.TextColor3 = robuxTabs[id] and id ~= currentCategory and C.Dark or C.White
 	end
 	UIKit.clear(itemsArea)
 
@@ -328,6 +340,12 @@ local function refresh()
 	end
 end
 
+creditsLabel.Activated:Connect(function()
+	if robuxTabs.Credits then
+		currentCategory = "Credits"
+		refresh()
+	end
+end)
 task.spawn(RobuxPrices.load, refresh) -- vrais prix Roblox dès qu'ils arrivent
 
 for id, b in tabButtons do
@@ -350,6 +368,10 @@ local function setOpen(open)
 	panel.Visible = open
 	if open then
 		message.Text = ""
+		if UIKit.shopTab and robuxTabs[UIKit.shopTab] then
+			currentCategory = UIKit.shopTab
+		end
+		UIKit.shopTab = nil
 		Remotes.ProfileRequest:FireServer()
 		refresh()
 	end

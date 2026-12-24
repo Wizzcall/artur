@@ -25,6 +25,17 @@ return function(SETUPS, Sim, player, remotes, Data)
 		}
 		Sim.run(6) -- la fiche gardée en mémoire par le serveur doit expirer
 	end
+	-- Packs de pièces, ouverts depuis le menu
+	function SETUPS.coins()
+		local chip = nil
+		for _, item in player.PlayerGui.MainMenu:GetDescendants() do
+			if item:IsA("TextButton") and string.find(item.Text, "pièces  +", 1, true) then
+				chip = item
+			end
+		end
+		chip.Activated:Fire()
+		Sim.run(0.5)
+	end
 	local function training(modeId)
 		remotes.EnterGame:FireServer()
 		remotes.QueueJoin:FireServer(modeId)

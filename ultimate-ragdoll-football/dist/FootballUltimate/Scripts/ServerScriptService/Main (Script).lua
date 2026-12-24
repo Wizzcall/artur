@@ -305,4 +305,4 @@ SeasonManager.init({
 -- 5. Le stade est prêt : apparition des joueurs (menu principal, ou terrain sur un serveur de match)
 MenuManager.start()
 
-print(string.format("[URF] Serveur prêt — Football Ultimate V20 — mode : %s", mode.name))
+print(string.format("[URF] Serveur prêt — Football Ultimate V21 — mode : %s", mode.name))

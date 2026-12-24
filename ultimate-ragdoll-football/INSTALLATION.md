@@ -27,7 +27,7 @@ Ce dossier contient :
 5. L'espace 3D est vide : **c'est normal**. Le stade est construit automatiquement quand le jeu démarre.
 6. Vérifier que la fenêtre **Output** est visible : onglet **Affichage (View) → Output**.
 7. Cliquer sur **▶ Play** (`F5`).
-   - Dans *Output* doit apparaître : `[URF] Serveur prêt — Football Ultimate V20 — mode : Match 5 contre 5`
+   - Dans *Output* doit apparaître : `[URF] Serveur prêt — Football Ultimate V21 — mode : Match 5 contre 5`
    - Le **menu principal** s'affiche (ton joueur en tenue dans le vestiaire 3D).
    - Cliquer **JOUER → 5 CONTRE 5** : tu apparais sur le terrain avec ta tenue.
    - **Tous les tests ci-dessous commencent par cette étape.**
@@ -505,7 +505,7 @@ Nouveaux produits de la version 12 (prix validés) :
 | `ClubLicence` | 299 R$ | Une licence pour fonder un club de pros ; gardée si le nom choisi est refusé |
 
 3. Les objets à l'unité (tenues, looks, coiffures, dribbles) ont leurs prix dans `Config.Shop.ItemProducts`.
-4. La BOUTIQUE affiche alors **ÉNERGIE**, **LOTS** et **CRÉDITS (ROBUX)**, et le bouton « ÉNERGIE + » propose le plus
+4. La BOUTIQUE affiche alors en doré **ACHETER DES PIÈCES**, **ACHETER DE L'ÉNERGIE**, **PASS ET CLUB** et **LOTS**, et le bouton « ÉNERGIE + » propose le plus
    petit pack en match quand la réserve est vide.
 5. Chaque achat n'est livré qu'une fois, et seulement après la sauvegarde du profil.
 

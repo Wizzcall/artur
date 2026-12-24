@@ -16729,7 +16729,7 @@ SeasonManager.init({
 -- 5. Le stade est prêt : apparition des joueurs (menu principal, ou terrain sur un serveur de match)
 MenuManager.start()
 
-print(string.format("[URF] Serveur prêt — Football Ultimate V20 — mode : %s", mode.name))
+print(string.format("[URF] Serveur prêt — Football Ultimate V21 — mode : %s", mode.name))
 ]]></string>
       </Properties>
     </Item>
@@ -27062,8 +27062,8 @@ do
 end
 
 -- Niveau et pièces : le reste est déjà sur la carte 3D du vestiaire
-local function chip(order, width, color)
-	return UIKit.text({
+local function chip(order, width, color, class)
+	return class({
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, order == 1 and -40 or -214, 0, 32),
 		Size = UDim2.fromOffset(width, 38),
@@ -27075,8 +27075,12 @@ local function chip(order, width, color)
 		Parent = home,
 	})
 end
-local creditsChip, levelChip = chip(1, 164, C.Gold), chip(2, 210, C.White)
-UIKit.corner(8).Parent = creditsChip
+local creditsChip, levelChip = chip(1, 164, C.Gold, UIKit.button), chip(2, 210, C.White, UIKit.text)
+-- Les pièces ouvrent directement les packs de la boutique
+creditsChip.Activated:Connect(function()
+	UIKit.shopTab = "Credits"
+	UIKit.open("Shop")
+end)
 UIKit.corner(8).Parent = levelChip
 
 -- Match en cours sur ce serveur (seulement s'il y a quelqu'un dessus)
@@ -27213,7 +27217,7 @@ UIKit.onProfile(function(profile)
 	end
 	seasonBadge.Visible = waiting > 0
 	seasonBadge.Text = tostring(waiting)
-	creditsChip.Text = UIKit.formatNumber(profile.Credits or 0) .. " pièces"
+	creditsChip.Text = UIKit.formatNumber(profile.Credits or 0) .. " pièces  +"
 end)
 
 -- État du serveur, rafraîchi chaque seconde
@@ -30094,10 +30098,11 @@ local isOpen = false
 local root = UIKit.makeRoot(screenGui)
 local panel, content, closeButton = UIKit.makePanel(root, "BOUTIQUE", UDim2.fromOffset(1120, 640))
 
-local creditsLabel = UIKit.text({
+local creditsLabel = UIKit.button({ -- ouvre les packs de pièces
+	BackgroundTransparency = 1,
 	AnchorPoint = Vector2.new(1, 0),
-	Position = UDim2.new(1, -60, 0, 18),
-	Size = UDim2.fromOffset(300, 26),
+	Position = UDim2.new(1, -60, 0, 12),
+	Size = UDim2.fromOffset(300, 38),
 	Font = Enum.Font.GothamBlack,
 	TextColor3 = C.Gold,
 	Text = "",
@@ -30106,27 +30111,28 @@ local creditsLabel = UIKit.text({
 })
 
 local tabs = { { id = "Featured", name = "À LA UNE" } }
+-- Achats en Robux : en haut de la liste, en doré, et seulement si au moins un produit est créé
+local ROBUX_TABS = {
+	{ id = "Credits", name = "ACHETER DES PIÈCES", packs = Config.Shop.CreditPacks },
+	{ id = "Energy", name = "ACHETER DE L'ÉNERGIE", packs = Config.Shop.EnergyPacks },
+	{ id = "Special", name = "PASS ET CLUB", packs = { Config.Shop.SeasonPass, Config.Shop.ClubLicence } },
+	{ id = "Bundles", name = "LOTS", packs = Config.Shop.Bundles },
+}
+local robuxTabs = {}
+for _, tab in ROBUX_TABS do
+	for _, pack in tab.packs do
+		if pack.productId ~= 0 then
+			table.insert(tabs, tab)
+			robuxTabs[tab.id] = true
+			break
+		end
+	end
+end
 for _, category in CustomizationDefinitions.Categories do
 	if #CustomizationDefinitions.sortedIds(category.id, true) > 0 then
 		table.insert(tabs, { id = category.id, name = NationData.upper(category.name) })
 	end
 end
--- Onglets Robux : visibles seulement si au moins un produit est créé
-local ROBUX_TABS = {
-	{ id = "Energy", name = "ÉNERGIE (ROBUX)", packs = Config.Shop.EnergyPacks },
-	{ id = "Bundles", name = "LOTS (ROBUX)", packs = Config.Shop.Bundles },
-	{ id = "Special", name = "PASS ET CLUB (ROBUX)", packs = { Config.Shop.SeasonPass, Config.Shop.ClubLicence } },
-	{ id = "Credits", name = "PIÈCES (ROBUX)", packs = Config.Shop.CreditPacks },
-}
-for _, tab in ROBUX_TABS do
-	for _, pack in tab.packs do
-		if pack.productId ~= 0 then
-			table.insert(tabs, tab)
-			break
-		end
-	end
-end
-
 local tabList = UIKit.scroll({ Size = UDim2.new(0, 230, 1, -30), Parent = content })
 UIKit.create("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder, Parent = tabList })
 local tabButtons = {}
@@ -30184,6 +30190,7 @@ local function robuxProduct(category, itemId)
 	return product and product.productId ~= 0 and product or nil
 end
 
+local refresh
 local function itemCard(order, category, itemId)
 	local profile = UIKit.getProfile()
 	local item = CustomizationDefinitions.getItem(category, itemId)
@@ -30271,6 +30278,13 @@ local function itemCard(order, category, itemId)
 		if owned then
 			return
 		end
+		if not canAfford and robuxTabs.Credits then
+			currentCategory = "Credits"
+			refresh()
+			message.Text = string.format("Il te faut %d pièces pour cet objet.", price)
+			message.TextColor3 = C.Gold
+			return
+		end
 		message.Text = "Achat en cours..."
 		message.TextColor3 = C.Muted
 		Remotes.BuyItem:FireServer(category, itemId)
@@ -30328,14 +30342,16 @@ local function packCard(order, pack)
 	end)
 end
 
-local function refresh()
+function refresh()
 	if not isOpen then
 		return
 	end
 	local profile = UIKit.getProfile()
-	creditsLabel.Text = UIKit.formatNumber(profile and profile.Credits or 0) .. " pièces"
+	creditsLabel.Text = UIKit.formatNumber(profile and profile.Credits or 0)
+		.. (robuxTabs.Credits and " pièces  +" or " pièces")
 	for id, b in tabButtons do
-		b.BackgroundColor3 = id == currentCategory and C.Accent or C.Card
+		b.BackgroundColor3 = id == currentCategory and C.Accent or robuxTabs[id] and C.Gold or C.Card
+		b.TextColor3 = robuxTabs[id] and id ~= currentCategory and C.Dark or C.White
 	end
 	UIKit.clear(itemsArea)
 
@@ -30392,6 +30408,12 @@ local function refresh()
 	end
 end
 
+creditsLabel.Activated:Connect(function()
+	if robuxTabs.Credits then
+		currentCategory = "Credits"
+		refresh()
+	end
+end)
 task.spawn(RobuxPrices.load, refresh) -- vrais prix Roblox dès qu'ils arrivent
 
 for id, b in tabButtons do
@@ -30414,6 +30436,10 @@ local function setOpen(open)
 	panel.Visible = open
 	if open then
 		message.Text = ""
+		if UIKit.shopTab and robuxTabs[UIKit.shopTab] then
+			currentCategory = UIKit.shopTab
+		end
+		UIKit.shopTab = nil
 		Remotes.ProfileRequest:FireServer()
 		refresh()
 	end
