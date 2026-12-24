@@ -18,6 +18,7 @@ local UIKit = require(Modules:WaitForChild("UIKit"))
 local CustomizationDefinitions = require(Modules:WaitForChild("CustomizationDefinitions"))
 local FlagBuilder = require(Modules:WaitForChild("FlagBuilder"))
 local NationData = require(Modules:WaitForChild("NationData"))
+local RobuxPrices = require(Modules:WaitForChild("RobuxPrices"))
 
 local player = Players.LocalPlayer
 local screenGui = script.Parent
@@ -212,23 +213,6 @@ local function itemCard(order, category, itemId)
 	end)
 end
 
--- Économie réelle : par rapport au plus petit pack, ou aux objets achetés un par un
-local function saving(pack)
-	local full = 0
-	if pack.items then
-		for _, itemId in pack.items do
-			full += Config.Shop.ItemProducts[pack.category .. "/" .. itemId].robux
-		end
-	elseif pack.energy then
-		local first = Config.Shop.EnergyPacks[1]
-		full = first.robux / first.energy * pack.energy
-	else
-		local first = Config.Shop.CreditPacks[1]
-		full = first.robux / first.credits * pack.credits
-	end
-	return math.floor((1 - pack.robux / full) * 100 + 0.5)
-end
-
 local function packCard(order, pack)
 	local profile = UIKit.getProfile()
 	local special = pack == Config.Shop.SeasonPass and "8 semaines"
@@ -240,7 +224,7 @@ local function packCard(order, pack)
 	for _, itemId in pack.items or {} do
 		complete = complete and owns(UIKit.getProfile(), pack.category, itemId)
 	end
-	local percent = special and 0 or saving(pack)
+	local percent = special and 0 or RobuxPrices.saving(pack)
 	local cardFrame = UIKit.create(
 		"Frame",
 		{ LayoutOrder = order, BackgroundColor3 = C.Card, Parent = itemsArea },
@@ -316,7 +300,7 @@ local function refresh()
 			end
 		end
 	elseif currentCategory == "Bundles" then
-		info.Text = "Moins cher que les objets un par un. Un objet que tu as déjà est rendu en pièces."
+		info.Text = "Un objet que tu as déjà est rendu en pièces."
 		for order, pack in Config.Shop.Bundles do
 			if pack.productId ~= 0 then
 				packCard(order, pack)
@@ -343,6 +327,8 @@ local function refresh()
 		end
 	end
 end
+
+task.spawn(RobuxPrices.load, refresh) -- vrais prix Roblox dès qu'ils arrivent
 
 for id, b in tabButtons do
 	b.Activated:Connect(function()

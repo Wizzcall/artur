@@ -310,23 +310,23 @@ Config.Shop = {
 	-- moins l'unité coûte cher ; maximum 1 000 Robux partout.
 	CreditPacks = {
 		{ productId = 3751420844, credits = 500, robux = 49, name = "Petit sac" },
-		{ productId = 0, credits = 1200, robux = 109, name = "Sac" },
-		{ productId = 0, credits = 3000, robux = 249, name = "Coffre" },
+		{ productId = 3751423485, credits = 1200, robux = 109, name = "Sac" },
+		{ productId = 3751424057, credits = 3000, robux = 249, name = "Coffre" },
 		{ productId = 0, credits = 6000, robux = 449, name = "Grand coffre" },
 		{ productId = 0, credits = 15000, robux = 1000, name = "Trésor" },
 	},
 	-- Énergie : chaque boisson remplit la jauge d'endurance une fois (EnergyManager).
 	EnergyPacks = {
 		{ productId = 0, energy = 1, robux = 15, name = "Canette" },
-		{ productId = 0, energy = 5, robux = 65, name = "Pack de 5" },
-		{ productId = 0, energy = 10, robux = 120, name = "Pack de 10" },
+		{ productId = 3751424777, energy = 5, robux = 65, name = "Pack de 5" },
+		{ productId = 3751426306, energy = 10, robux = 130, name = "Pack de 10" },
 		{ productId = 0, energy = 25, robux = 275, name = "Caisse" },
 		{ productId = 0, energy = 50, robux = 525, name = "Grande caisse" },
 		{ productId = 0, energy = 100, robux = 1000, name = "Réserve du club" },
 	},
 	-- Prix validés : pass de la saison (8 semaines) et licence pour fonder un club de pros
-	SeasonPass = { productId = 0, robux = 399, name = "Pass de saison" },
-	ClubLicence = { productId = 0, robux = 199, name = "Licence de club" },
+	SeasonPass = { productId = 3751428231, robux = 499, name = "Pass de saison" },
+	ClubLicence = { productId = 3751429321, robux = 299, name = "Licence de club" },
 	-- Lots d'objets : moins chers que les objets achetés un par un. Un objet déjà possédé est rendu en pièces.
 	Bundles = {
 		{
@@ -337,8 +337,8 @@ Config.Shop = {
 			items = { "Sombrero", "Elastico", "Passement", "Virgule", "Toupie", "ArcEnCiel" },
 		},
 		{
-			productId = 0,
-			robux = 499,
+			productId = 3751430436,
+			robux = 599,
 			name = "Toutes les coiffures",
 			category = "Hairstyles",
 			items = {

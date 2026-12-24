@@ -6,7 +6,7 @@ Ce dossier contient :
 |---|---|
 | `FootballUltimate.rbxl` | **Le jeu complet**, généré par Rojo (outil officiel) : double-clic pour l'ouvrir dans Roblox Studio |
 | `FootballUltimate.rbxlx` | Le même jeu au format texte (secours si le `.rbxl` ne s'ouvre pas) |
-| `Scripts/` | Les 111 scripts rangés comme dans l'Explorer de Studio (méthode manuelle / secours) |
+| `Scripts/` | Les 112 scripts rangés comme dans l'Explorer de Studio (méthode manuelle / secours) |
 | `Publication/` | Kit de mise en ligne : check-list, titres, descriptions FR/EN, bande-annonce, plan YouTube |
 | `Sons/` | 16 sons originaux (sifflets, foule, ballon, musique du menu…) à importer dans Roblox : voir « Sons » |
 | `INSTALLATION.md` | Ce guide |
@@ -21,7 +21,7 @@ Ce dossier contient :
    Si le double-clic n'ouvre pas Studio : ouvrir Studio → **Fichier → Ouvrir depuis un fichier…**
    (*File → Open from File…*, `Ctrl + O`) → choisir `FootballUltimate.rbxl`
    (en dernier recours : `FootballUltimate.rbxlx`).
-3. Rien à copier, rien à créer : les 111 scripts, les interfaces et les réglages sont déjà en place.
+3. Rien à copier, rien à créer : les 112 scripts, les interfaces et les réglages sont déjà en place.
 4. Dans l'**Explorer**, tu dois voir `ServerScriptService` (Main + 39 modules), `StarterGui` (15 interfaces),
    `ReplicatedStorage → Modules`, `StarterPlayer → StarterPlayerScripts`.
 5. L'espace 3D est vide : **c'est normal**. Le stade est construit automatiquement quand le jeu démarre.
@@ -78,6 +78,7 @@ ReplicatedStorage
      ├─ Poses (ModuleScript)
      ├─ ProgressionDefinitions (ModuleScript)
      ├─ Remotes (ModuleScript)
+     ├─ RobuxPrices (ModuleScript)
      ├─ SceneActor (ModuleScript)
      ├─ SceneDefinitions (ModuleScript)
      ├─ SeasonDefinitions (ModuleScript)
@@ -485,13 +486,13 @@ Seul le propriétaire du jeu peut créer des produits payants.
 1. Jeu enregistré sur Roblox → create.roblox.com → ton expérience → **Monétisation → Produits pour développeurs**.
 2. Créer les produits que tu veux vendre, **exactement au prix indiqué**, puis coller chaque identifiant (`productId`)
    dans `Config.Shop`. Un produit laissé à `productId = 0` n'apparaît pas en jeu : tu peux commencer par quelques-uns.
-   Si tu changes un prix sur Roblox, corrige aussi `robux`, qui est le prix affiché.
+   Le jeu affiche le prix lu sur Roblox (`RobuxPrices`), même s'il varie selon le pays ; `robux` est le prix de secours.
 
 | `EnergyPacks` | Prix | `CreditPacks` | Prix | `Bundles` (lots) | Prix |
 |---|---|---|---|---|---|
 | 1 énergie | 15 R$ | 500 pièces | 49 R$ | Tous les dribbles (6) | 349 R$ |
-| 5 énergies | 65 R$ | 1 200 pièces | 109 R$ | Toutes les coiffures (10) | 499 R$ |
-| 10 énergies | 120 R$ | 3 000 pièces | 249 R$ | Tous les looks (8) | 899 R$ |
+| 5 énergies | 65 R$ | 1 200 pièces | 109 R$ | Toutes les coiffures (10) | 599 R$ |
+| 10 énergies | 130 R$ | 3 000 pièces | 249 R$ | Tous les looks (8) | 899 R$ |
 | 25 énergies | 275 R$ | 6 000 pièces | 449 R$ | 4 tenues | 449 R$ |
 | 50 énergies | 525 R$ | 15 000 pièces | 1 000 R$ | 4 tenues rares | 699 R$ |
 | 100 énergies | 1 000 R$ | | | Les 8 tenues | 1 000 R$ |
@@ -500,8 +501,8 @@ Nouveaux produits de la version 12 (prix validés) :
 
 | `Config.Shop` | Prix | Ce qu'il donne |
 |---|---|---|
-| `SeasonPass` | 399 R$ | La ligne payante du pass pour la saison en cours (8 semaines) : apparence et pièces |
-| `ClubLicence` | 199 R$ | Une licence pour fonder un club de pros ; gardée si le nom choisi est refusé |
+| `SeasonPass` | 499 R$ | La ligne payante du pass pour la saison en cours (8 semaines) : apparence et pièces |
+| `ClubLicence` | 299 R$ | Une licence pour fonder un club de pros ; gardée si le nom choisi est refusé |
 
 3. Les objets à l'unité (tenues, looks, coiffures, dribbles) ont leurs prix dans `Config.Shop.ItemProducts`.
 4. La BOUTIQUE affiche alors **ÉNERGIE**, **LOTS** et **CRÉDITS (ROBUX)**, et le bouton « ÉNERGIE + » propose le plus

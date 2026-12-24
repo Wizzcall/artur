@@ -47,9 +47,20 @@ end
 print(#products, "produits,", real, "créés sur Roblox")
 
 Sim.run(1)
+-- Prix affichés : ceux de Roblox, qui peuvent différer de Config
 local player = Sim.addPlayer(-1, "Acheteur")
-Sim.startClient(player)
+Sim.prices = { [3751420844] = 37, [3751428231] = 480 }
+local client = Sim.startClient(player)
 Sim.run(3)
+local clientModule = function(name)
+	return client.env.require(Sim.services.ReplicatedStorage.Modules[name])
+end
+Sim.run(140)
+local shown, Prices = clientModule("Config").Shop, clientModule("RobuxPrices")
+check("prix Roblox affiché", shown.CreditPacks[1].robux == 37 and shown.SeasonPass.robux == 480)
+check("sans réponse : prix de secours", shown.EnergyPacks[2].robux == 65)
+check("10 énergies = 2 x 5 : aucune réduction annoncée", Prices.saving(shown.EnergyPacks[3]) == 0)
+check("coiffures vendues en lot seulement : aucune réduction annoncée", Prices.saving(shown.Bundles[2]) == 0)
 local data = DataManager.getData(player)
 check("profil sauvegardé", data ~= nil and not DataManager.isGuest(player))
 local receipt = Sim.services.MarketplaceService.ProcessReceipt

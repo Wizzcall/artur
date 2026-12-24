@@ -1279,8 +1279,8 @@ define("MarketplaceService", {
 		assert(type(productId) == "number" and productId > 0, "productId")
 		table.insert(Sim.log, "ACHAT " .. productId)
 	end,
-	GetProductInfo = function()
-		return { PriceInRobux = 1 }
+	GetProductInfo = function(_, productId)
+		return { PriceInRobux = Sim.prices and Sim.prices[productId] or nil }
 	end,
 })
 Sim.teleports = {}

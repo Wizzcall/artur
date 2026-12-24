@@ -1024,7 +1024,7 @@ test("packs Robux : toujours plus avantageux en grossissant, 1 000 Robux maximum
 		local previous = math.huge
 		for _, pack in packs do
 			expect(pack[key] > 0 and pack.robux > 0 and pack.robux <= 1000, pack.name)
-			expect(pack.robux / pack[key] < previous, pack.name .. " : prix à l'unité")
+			expect(pack.robux / pack[key] <= previous, pack.name .. " : prix à l'unité")
 			previous = pack.robux / pack[key]
 		end
 		eq(packs[#packs].robux, 1000, key .. " : plus gros pack")
