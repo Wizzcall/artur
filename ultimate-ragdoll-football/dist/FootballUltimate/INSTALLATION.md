@@ -27,7 +27,7 @@ Ce dossier contient :
 5. L'espace 3D est vide : **c'est normal**. Le stade est construit automatiquement quand le jeu démarre.
 6. Vérifier que la fenêtre **Output** est visible : onglet **Affichage (View) → Output**.
 7. Cliquer sur **▶ Play** (`F5`).
-   - Dans *Output* doit apparaître : `[URF] Serveur prêt — Football Ultimate V16 — mode : Match 5 contre 5`
+   - Dans *Output* doit apparaître : `[URF] Serveur prêt — Football Ultimate V17 — mode : Match 5 contre 5`
    - Le **menu principal** s'affiche (ton joueur en tenue dans le vestiaire 3D).
    - Cliquer **JOUER → ENTRER SUR LE TERRAIN** : tu apparais sur le terrain avec ta tenue.
    - **Tous les tests ci-dessous commencent par cette étape.**
@@ -340,6 +340,15 @@ Roblox n'accepte que des sons importés sur **ton** compte : c'est la seule éta
 3. Le coller dans `ReplicatedStorage → Modules → SoundIds`, sur la ligne qui porte le même nom.
 
 Le détail pas à pas est dans `Sons/LISEZMOI.md`. Une ligne vide reste muette, sans erreur.
+
+### Test de la version 17 (stats)
+| # | Action | Résultat attendu |
+|---|---|---|
+| 1 | Menu principal | Ta carte de joueur flotte à côté de ton personnage |
+| 2 | **STATISTIQUES** → **ATTRIBUTS** → **Sprinteur** → **ENREGISTRER** | La note et les six chiffres changent aussitôt |
+| 3 | Entrer sur le terrain et sprinter | Course nettement plus vive, traits blancs derrière toi |
+| 4 | Recommencer avec **Buteur** et tirer fort | Frappe plus forte et plus précise, onde dorée |
+| 5 | Finir un match | Bilan : homme du match, tableau des deux équipes, ta note et ton XP |
 
 ### Test de la version 16 (météo)
 | # | Action | Résultat attendu |

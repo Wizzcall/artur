@@ -41,6 +41,52 @@ return function(SETUPS, Sim, player, remotes, Data)
 	function SETUPS.course()
 		training("TrainingCourse")
 	end
+	-- Bilan de fin de match, avec de vrais joueurs ordinateur
+	function SETUPS.report()
+		remotes.EnterGame:FireServer()
+		Sim.run(12)
+		local stats, teams = Sim.module("PlayerStats"), Sim.module("TeamManager")
+		stats.beginMatch()
+		local key = teams.getTeamKey(player)
+		local mates, rivals = teams.getSquad(key), teams.getSquad(teams.other(key))
+		for _, item in
+			{
+				{ player, "Buts", 2 },
+				{ player, "Passes", 9 },
+				{ player, "Tacles", 1 },
+				{ mates[2], "Passes D.", 2 },
+				{ mates[2], "Passes", 14 },
+				{ mates[3], "Tacles", 3 },
+				{ mates[4], "Passes", 6 },
+				{ rivals[1], "Arrêts", 3 },
+				{ rivals[2], "Buts", 1 },
+				{ rivals[3], "Passes", 11 },
+			}
+		do
+			stats.increment(item[1], item[2], item[3])
+		end
+		Sim.run(1)
+		local home = key == "Home"
+		Sim.module("Remotes").MatchNotify:FireAllClients("FullTime", { winner = key })
+		stats.endMatch(home and 2 or 1, home and 1 or 2, key, {})
+		Sim.run(3)
+	end
+	function SETUPS.striker()
+		Data.update(player, function(d)
+			d.Attributes = table.clone(Sim.module("StatsDefinitions").PresetByName.Buteur.values)
+			d.Build = "Buteur"
+			d.Stats.Matches, d.Stats.Wins, d.Stats.Goals, d.Stats.Passes = 12, 8, 17, 96
+		end)
+		Sim.run(1)
+	end
+	function SETUPS.attributes()
+		SETUPS.striker()
+		for _, item in player.PlayerGui.StatisticsUI:GetDescendants() do
+			if item.Name == "TabATTRIBUTS" then
+				Sim.click(item)
+			end
+		end
+	end
 	-- Menu principal, après JOUER
 	function SETUPS.weather()
 		remotes.ChooseWeather:FireServer("Storm")

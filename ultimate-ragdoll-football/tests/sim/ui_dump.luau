@@ -134,9 +134,32 @@ function draw(g, x, y, w, h, scale)
 	end
 	local corner = child(g, "UICorner")
 	if corner then
-		style ..= "border-radius:" .. (corner.CornerRadius.Scale > 0 and "50%" or corner.CornerRadius.Offset * scale .. "px") .. ";"
+		style ..= "border-radius:" .. math.min(
+			corner.CornerRadius.Scale * math.min(w, h) + corner.CornerRadius.Offset * scale,
+			w / 2,
+			h / 2
+		) .. "px" .. ";"
+	end
+	local gradient = child(g, "UIGradient")
+	if gradient and gradient.Rotation == 90 and g.Name ~= "Banner" and g.BackgroundTransparency < 1 then
+		style ..= "-webkit-mask-image:linear-gradient(#000e,#0000);"
 	end
 	table.insert(out, '<div style="' .. style .. '"></div>')
+	-- CARD_IMG=<image> : personnage à montrer dans les cadres 3D
+	local image = g:IsA("ViewportFrame") and require("@lune/process").env.CARD_IMG
+	if image then
+		table.insert(
+			out,
+			string.format(
+				'<img src="%s" style="position:absolute;left:%.1fpx;top:%.1fpx;width:%.1fpx;height:%.1fpx">',
+				image,
+				x,
+				y,
+				w,
+				h
+			)
+		)
+	end
 	if (g:IsA("TextLabel") or g:IsA("TextButton") or g:IsA("TextBox")) and g.Text ~= "" then
 		local p = child(g, "UIPadding")
 		local l = p and p.PaddingLeft.Offset * scale or 0
@@ -161,7 +184,7 @@ function draw(g, x, y, w, h, scale)
 				align == "left" and "flex-start" or align == "right" and "flex-end" or "center",
 				align,
 				size,
-				css(g.TextColor3),
+				css(g.TextColor3) .. ";opacity:" .. 1 - (g.TextTransparency or 0),
 				g.TextWrapped and "" or "white-space:nowrap;",
 				escape(g.Text)
 			)

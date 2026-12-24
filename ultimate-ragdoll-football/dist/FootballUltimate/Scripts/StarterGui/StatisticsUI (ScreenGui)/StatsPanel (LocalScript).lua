@@ -2,15 +2,14 @@
 	StatsPanel (LocalScript) — StarterGui/StatisticsUI (ScreenGui, ResetOnSpawn = false)/StatsPanel
 	Interface du profil joueur, construite par code :
 	  - bouton PROFIL (haut gauche) + bouton Select manette
-	  - onglet FICHE      : niveau, XP, profil d'attributs, statistiques de carrière
+	  - onglet FICHE      : carte de joueur 3D, niveau, statistiques de carrière
 	  - onglet ATTRIBUTS  : répartition des 10 attributs (budget commun), profils types, enregistrement
 	  - onglet HISTORIQUE : 10 derniers matchs
-	  - carte de fin de match : note, XP gagnée, passage de niveau, homme du match
+	  - petite carte en bas à droite : arbitrage, saison, récompenses (le bilan du match est dans ReportUI)
 	Le client affiche et propose ; le serveur valide et sauvegarde.
 ]]
 
 local ContextActionService = game:GetService("ContextActionService")
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
@@ -19,9 +18,9 @@ local Remotes = require(Modules:WaitForChild("Remotes"))
 local NationData = require(Modules:WaitForChild("NationData"))
 local StatsDefinitions = require(Modules:WaitForChild("StatsDefinitions"))
 local ProgressionDefinitions = require(Modules:WaitForChild("ProgressionDefinitions"))
+local PlayerCard = require(Modules:WaitForChild("PlayerCard"))
 local ModeDefinitions = require(Modules:WaitForChild("ModeDefinitions"))
 
-local player = Players.LocalPlayer
 local screenGui = script.Parent
 local matchState = ReplicatedStorage:WaitForChild("MatchState")
 
@@ -191,31 +190,21 @@ local identity = create("Frame", {
 	Parent = fiche,
 }, { corner(12) })
 
-local levelBadge = create("Frame", {
-	AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, 0, 0, 18),
-	Size = UDim2.fromOffset(110, 110),
-	BackgroundColor3 = ACCENT,
+local ownCard = PlayerCard.create({
+	Position = UDim2.fromOffset(10, 10),
+	Size = UDim2.fromOffset(230, 322),
 	Parent = identity,
-}, { create("UICorner", { CornerRadius = UDim.new(1, 0) }) })
-text({ Position = UDim2.fromOffset(0, 18), Size = UDim2.new(1, 0, 0, 18), Text = "NIVEAU", Parent = levelBadge })
-local levelValue = text({
-	Position = UDim2.fromOffset(0, 38),
-	Size = UDim2.new(1, 0, 0, 52),
-	Font = Enum.Font.GothamBlack,
-	Text = "1",
-	Parent = levelBadge,
 })
-
-local nameLabel = text({
-	Position = UDim2.fromOffset(12, 138),
-	Size = UDim2.new(1, -24, 0, 24),
-	Text = player.DisplayName,
+local levelValue = text({
+	Position = UDim2.fromOffset(12, 342),
+	Size = UDim2.new(1, -24, 0, 18),
+	Font = Enum.Font.GothamBlack,
+	Text = "NIVEAU 1",
 	Parent = identity,
 })
 local xpBarBack = create("Frame", {
-	Position = UDim2.fromOffset(16, 172),
-	Size = UDim2.new(1, -32, 0, 12),
+	Position = UDim2.fromOffset(16, 365),
+	Size = UDim2.new(1, -32, 0, 10),
 	BackgroundColor3 = CARD_LIGHT,
 	Parent = identity,
 }, { corner(6) })
@@ -226,47 +215,17 @@ local xpBarFill = create("Frame", {
 	Parent = xpBarBack,
 }, { corner(6) })
 local xpLabel = text({
-	Position = UDim2.fromOffset(12, 188),
-	Size = UDim2.new(1, -24, 0, 16),
+	Position = UDim2.fromOffset(12, 379),
+	Size = UDim2.new(1, -24, 0, 13),
 	TextColor3 = MUTED,
-	Text = "0 / 80 XP",
-	Parent = identity,
-})
-local buildLabel = text({
-	Position = UDim2.fromOffset(12, 222),
-	Size = UDim2.new(1, -24, 0, 20),
-	Text = "Profil : Équilibré",
-	TextColor3 = ACCENT,
-	Parent = identity,
-})
-local totalXpLabel = text({
-	Position = UDim2.fromOffset(12, 250),
-	Size = UDim2.new(1, -24, 0, 16),
-	TextColor3 = MUTED,
-	Text = "",
-	Parent = identity,
-})
-local rankLabel = text({
-	Position = UDim2.fromOffset(12, 274),
-	Size = UDim2.new(1, -24, 0, 22),
-	Font = Enum.Font.GothamBlack,
-	Text = "",
-	Parent = identity,
-})
-local creditsLabel = text({
-	Position = UDim2.fromOffset(12, 302),
-	Size = UDim2.new(1, -24, 0, 18),
-	TextColor3 = GOLD,
 	Text = "",
 	Parent = identity,
 })
 local saveLabel = text({
-	AnchorPoint = Vector2.new(0, 1),
-	Position = UDim2.new(0, 12, 1, -12),
-	Size = UDim2.new(1, -24, 0, 34),
+	Position = UDim2.fromOffset(12, 395),
+	Size = UDim2.new(1, -24, 0, 13),
 	Font = Enum.Font.GothamMedium,
 	TextColor3 = MUTED,
-	TextWrapped = true,
 	Text = "Chargement du profil...",
 	Parent = identity,
 })
@@ -305,6 +264,7 @@ for index, info in STAT_CARDS do
 		Position = UDim2.new(0, 8, 0, 8),
 		Size = UDim2.new(1, -16, 0.28, 0),
 		Font = Enum.Font.GothamMedium,
+		TextSize = 14,
 		TextColor3 = MUTED,
 		Text = info[1],
 		Parent = cardFrame,
@@ -352,9 +312,16 @@ for index, preset in StatsDefinitions.Presets do
 	})
 end
 
+local cardLabel = text({
+	Position = UDim2.new(0, 230, 0, 38),
+	Size = UDim2.new(1, -230, 0, 22),
+	Text = "",
+	TextXAlignment = Enum.TextXAlignment.Right,
+	Parent = attrTab,
+})
 local pointsLabel = text({
 	Position = UDim2.fromOffset(0, 38),
-	Size = UDim2.new(1, 0, 0, 22),
+	Size = UDim2.new(0, 220, 0, 22),
 	Text = "",
 	TextXAlignment = Enum.TextXAlignment.Left,
 	Parent = attrTab,
@@ -379,7 +346,7 @@ local descriptionLabel = text({
 	Size = UDim2.new(1, 0, 0, 18),
 	Font = Enum.Font.GothamMedium,
 	TextColor3 = MUTED,
-	Text = "Survole un attribut pour voir son effet.",
+	Text = "Touche un attribut pour voir ce qu'il change en jeu.",
 	TextXAlignment = Enum.TextXAlignment.Left,
 	Parent = attrTab,
 })
@@ -411,6 +378,10 @@ local resetButton = button({
 local rowWidgets = {}
 local refreshAttributes -- déclarée plus bas
 
+local function showEffect(def)
+	descriptionLabel.Text = def.name .. " : " .. StatsDefinitions.describeEffect(draft or {}, def.id)
+end
+
 local function changeAttribute(id, delta)
 	if not draft then
 		return
@@ -426,6 +397,7 @@ local function changeAttribute(id, delta)
 		draft[id] = current + delta
 		draftBuild = "Personnalisé"
 		refreshAttributes()
+		showEffect(StatsDefinitions.ById[id])
 	end
 end
 
@@ -479,7 +451,7 @@ for index, def in StatsDefinitions.Attributes do
 		end)
 	end
 	row.MouseEnter:Connect(function()
-		descriptionLabel.Text = def.name .. " — " .. def.description
+		showEffect(def)
 	end)
 	rowWidgets[def.id] = { value = valueLabel, fill = barFill }
 end
@@ -506,14 +478,14 @@ function refreshAttributes()
 	end
 	local used = StatsDefinitions.total(draft)
 	local remaining = StatsDefinitions.Budget - used
-	pointsLabel.Text = string.format(
-		"Profil : %s   •   Points restants : %d / %d   •   chaque attribut entre %d et %d",
-		draftBuild,
-		remaining,
-		StatsDefinitions.Budget,
-		StatsDefinitions.MinValue,
-		StatsDefinitions.MaxValue
-	)
+	local card = StatsDefinitions.card(draft)
+	local notes = {}
+	for _, rating in card.ratings do
+		table.insert(notes, rating.label .. " " .. rating.value)
+	end
+	pointsLabel.Text = string.format("Points restants : %d", remaining)
+	cardLabel.Text = string.format("%s %d   —   %s", card.position, card.overall, table.concat(notes, "   "))
+	cardLabel.TextColor3 = PlayerCard.accent(card.overall)
 	pointsLabel.TextColor3 = remaining > 0 and GOLD or WHITE
 	for _, def in StatsDefinitions.Attributes do
 		local widgets = rowWidgets[def.id]
@@ -1019,8 +991,8 @@ local function refreshFiche()
 		return
 	end
 	local s = snapshot.Stats
-	levelValue.Text = tostring(snapshot.Level)
-	nameLabel.Text = player.DisplayName
+	levelValue.Text = "NIVEAU " .. tostring(snapshot.Level)
+	ownCard.update(PlayerCard.ownData(snapshot))
 	if snapshot.XPToNext and snapshot.XPToNext > 0 then
 		xpBarFill.Size = UDim2.fromScale(math.clamp(snapshot.XP / snapshot.XPToNext, 0, 1), 1)
 		xpLabel.Text = string.format("%s / %s XP", formatNumber(snapshot.XP), formatNumber(snapshot.XPToNext))
@@ -1028,17 +1000,6 @@ local function refreshFiche()
 		xpBarFill.Size = UDim2.fromScale(1, 1)
 		xpLabel.Text = "NIVEAU MAXIMUM"
 	end
-	buildLabel.Text = "Profil : " .. tostring(snapshot.Build)
-	totalXpLabel.Text = "XP totale : " .. formatNumber(snapshot.TotalXP)
-	local ranked = snapshot.Ranked or {}
-	local rank = ProgressionDefinitions.getRank(ranked.MMR or 1000, ranked.Matches or 0)
-	rankLabel.Text = rank.name
-		.. (
-			(ranked.Matches or 0) >= ProgressionDefinitions.PlacementMatches and ("  ·  " .. tostring(ranked.MMR))
-			or ""
-		)
-	rankLabel.TextColor3 = rank.color
-	creditsLabel.Text = "Pièces : " .. formatNumber(snapshot.Credits or 0)
 
 	if snapshot.Guest then
 		saveLabel.Text = "⚠ "
@@ -1046,7 +1007,7 @@ local function refreshFiche()
 			.. " : progression non enregistrée"
 		saveLabel.TextColor3 = GOLD
 	else
-		saveLabel.Text = "✓ Progression sauvegardée automatiquement"
+		saveLabel.Text = "✓ Sauvegardé"
 		saveLabel.TextColor3 = GREEN
 	end
 
@@ -1069,16 +1030,14 @@ local function refreshFiche()
 	end
 	local goalsPerMatch = s.Matches > 0 and s.Goals / s.Matches or 0
 	local ranked = snapshot.Ranked or {}
+	local rank = ProgressionDefinitions.getRank(ranked.MMR or 1000, ranked.Matches or 0)
 	extraLine.Text = string.format(
-		"Cote %d (record %d)  •  Tirs %s  •  Buts/match %.2f  •  CSC %d  •  Fautes %d  •  🟨 %d  •  🟥 %d",
-		ranked.MMR or 1000,
-		ranked.Peak or 1000,
+		"%s   ·   %s passes   ·   %s tirs   ·   %.1f but par match   ·   %d fautes",
+		rank.name .. ((ranked.Matches or 0) >= ProgressionDefinitions.PlacementMatches and " " .. ranked.MMR or ""),
+		formatNumber(s.Passes or 0),
 		formatNumber(s.Shots),
 		goalsPerMatch,
-		s.OwnGoals,
-		s.Fouls or 0,
-		s.Yellows or 0,
-		s.Reds or 0
+		s.Fouls or 0
 	)
 end
 
@@ -1178,8 +1137,6 @@ local function showReport(title, rating, xpText, details, color)
 	end)
 end
 
-local RESULT_TEXT = { Win = { "VICTOIRE", GREEN }, Draw = { "MATCH NUL", MUTED }, Loss = { "DÉFAITE", RED } }
-
 Remotes.MatchNotify.OnClientEvent:Connect(function(eventName, payload)
 	if typeof(payload) ~= "table" then
 		return
@@ -1192,42 +1149,6 @@ Remotes.MatchNotify.OnClientEvent:Connect(function(eventName, payload)
 			payload.leveledUp and string.format("NIVEAU %d ATTEINT !", payload.level or 0)
 				or "Merci d'avoir arbitré le match.",
 			GOLD
-		)
-	elseif eventName == "MatchReport" then
-		local resultInfo = RESULT_TEXT[payload.result] or RESULT_TEXT.Draw
-		local details
-		if not payload.valid then
-			details = "Match d'entraînement (une seule équipe) : non comptabilisé."
-		elseif not payload.eligible then
-			details = "Arrivé trop tard : seules tes actions sont comptées."
-		elseif payload.guest then
-			details = "Sauvegarde indisponible : progression non enregistrée."
-		elseif payload.leveledUp then
-			details = string.format("NIVEAU %d ATTEINT !", payload.level or 0)
-			if typeof(payload.rewards) == "table" and #payload.rewards > 0 then
-				details ..= "  " .. table.concat(payload.rewards, " · ")
-			end
-			if (payload.credits or 0) > 0 then
-				details ..= string.format("  ·  +%d pièces", payload.credits)
-			end
-		else
-			details = string.format(
-				"%d but(s) · %d passe(s) D. · %d arrêt(s) · %d tacle(s)",
-				payload.goals or 0,
-				payload.assists or 0,
-				payload.saves or 0,
-				payload.tackles or 0
-			)
-		end
-		if payload.motm then
-			details = "★ HOMME DU MATCH  ·  " .. details
-		end
-		showReport(
-			"FIN DU MATCH · " .. resultInfo[1],
-			string.format("%.1f", payload.rating or 0),
-			(payload.xp or 0) > 0 and ("+" .. formatNumber(payload.xp) .. " XP") or "",
-			details,
-			resultInfo[2]
 		)
 	elseif eventName == "SeasonReward" then
 		showReport(
@@ -1251,6 +1172,8 @@ local function setOpen(open)
 	panel.Visible = open
 	openButton.Text = open and "FERMER  (P)" or "PROFIL  (P)"
 	if open then
+		ownCard.update(PlayerCard.ownData(snapshot))
+		ownCard.showOwn()
 		Remotes.ProfileRequest:FireServer()
 		showTab(currentTab)
 	end

@@ -544,12 +544,6 @@ Remotes.MatchNotify.OnClientEvent:Connect(function(eventName, payload)
 			or Color3.fromRGB(90, 96, 120)
 		showBanner(title, subtitle, color, 2.4)
 		return
-	elseif eventName == "ManOfTheMatch" then
-		showToast(
-			string.format("★ HOMME DU MATCH : %s (%.1f)", tostring(payload.player or "?"), payload.rating or 0),
-			Color3.fromRGB(255, 200, 70)
-		)
-		return
 	elseif eventName == "KeeperHolding" then
 		showToast(
 			string.format("BALLON EN MAIN (%d s) · PASSE = relance · TIR = dégagement", payload.seconds or 6),
@@ -639,7 +633,7 @@ Remotes.MatchNotify.OnClientEvent:Connect(function(eventName, payload)
 		if payload.forfeit then
 			subtitle ..= "  ·  victoire par forfait"
 		end
-		showBanner(title, subtitle, color, Config.Match.FullTimeDuration - 1)
+		showBanner(title, subtitle, color, 2.4) -- puis le bilan (ReportUI)
 	elseif eventName == "PenaltySetup" then
 		local text = string.format("%s  ·  %s", payload.label or "PENALTY", tostring(payload.shooter or "?"))
 		if payload.keeper then
@@ -681,6 +675,9 @@ Remotes.MatchNotify.OnClientEvent:Connect(function(eventName, payload)
 			2.4
 		)
 	elseif eventName == "CareerMatchEnd" and typeof(payload.result) == "table" then
+		if matchState:GetAttribute("State") == "FullTime" then
+			return -- déjà dans le bilan du match (ReportUI) ; ici, seulement après un carton rouge
+		end
 		local result = payload.result
 		local color = result.Note >= 7 and Color3.fromRGB(50, 160, 95) or Color3.fromRGB(110, 118, 140)
 		task.delay(4, function()
@@ -688,19 +685,8 @@ Remotes.MatchNotify.OnClientEvent:Connect(function(eventName, payload)
 		end)
 	elseif eventName == "MissionDone" then
 		SoundKit.play("LevelUp")
-		task.delay(6, function()
+		task.delay(Config.Match.FullTimeDuration, function()
 			showBanner("MISSION RÉUSSIE", tostring(payload.text), Color3.fromRGB(150, 110, 30), 3)
-		end)
-	elseif eventName == "ClubMatchEnd" then
-		task.delay(3, function()
-			local credits = payload.credits or 0
-			showBanner(
-				NationData.upper(tostring(payload.message)),
-				credits > 0 and string.format("Ton club te verse %d pièces", credits)
-					or "Résultat enregistré pour ton club",
-				credits > 0 and Color3.fromRGB(50, 160, 95) or Color3.fromRGB(110, 118, 140),
-				4
-			)
 		end)
 	elseif eventName == "StadiumChanged" then
 		showBanner(
@@ -729,6 +715,14 @@ matchState:GetAttributeChangedSignal("HomeNation"):Connect(refreshMyTeam)
 matchState:GetAttributeChangedSignal("AwayNation"):Connect(refreshMyTeam)
 player:GetAttributeChangedSignal("Role"):Connect(refreshMyTeam)
 player:GetAttributeChangedSignal("Stamina"):Connect(refreshStamina)
+
+-- Au menu, l'écran de match disparaît : on ne voit que le vestiaire
+local function refreshShown()
+	root.Visible = player:GetAttribute("InGame") == true and player:GetAttribute("MenuOpen") ~= true
+end
+player:GetAttributeChangedSignal("InGame"):Connect(refreshShown)
+player:GetAttributeChangedSignal("MenuOpen"):Connect(refreshShown)
+refreshShown()
 
 refreshScore()
 refreshPhase()

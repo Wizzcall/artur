@@ -1,4 +1,4 @@
-# FOOTBALL ULTIMATE — V16
+# FOOTBALL ULTIMATE — V17
 
 Jeu de football multijoueur Roblox (Luau).
 - **Étape 1** : terrain, deux équipes, ballon physique, sprint/endurance, tir chargé, passe assistée,
@@ -7,10 +7,11 @@ Jeu de football multijoueur Roblox (Luau).
   ballon qui renverse, têtes, reprises de volée, célébrations physiques.
 - **Étape 3** : 10 attributs à répartir (budget commun), fiche joueur complète, note de match /10,
   XP et 100 niveaux, homme du match, historique, sauvegarde DataStore avec verrou de session.
-- **V16** (version de test, en cours) : météo au choix avant le match (ou « Hasard »), orage, neige, pluie, brouillard refaits.
+- **V17** (version de test, en cours) : carte de joueur 3D, attributs plus sensibles en jeu, bilan de fin de match (`MatchSummary`), passes réussies comptées.
+- **V16** : météo au choix avant le match (ou « Hasard »), orage, neige, pluie, brouillard refaits.
 - **V15** : sons réels et 23 musiques, trois par stade, qui montent avec le match ; 10 fichiers à importer.
 - **V14** : corps arrondi original pour tous, visages vivants, mouvements calculés ; caméra
-  verrouillée derrière le joueur, 5 touches, tir aidé vers le but. À venir : stats, stades, scènes.
+  verrouillée derrière le joueur, 5 touches, tir aidé vers le but. À venir : stades, scènes.
 - **V13** (version de test) : tout le monde démarre chauve en tenue de base, la monnaie s'appelle « pièces », deux entraînements
   (face au but avec 0 à 4 défenseurs ; parcours à construire avec 9 obstacles), un grand stade original par mode.
 - **V12** (version de test) : joueurs ordinateur qui complètent les équipes, carrière pro (de 17 ans à la retraite, 3 divisions,

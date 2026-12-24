@@ -77,7 +77,12 @@ local field = StadiumManager.setup(mode)
 -- 2. Joueurs, profils, statistiques
 TeamManager.init()
 -- PlayerStats et RankingManager s'abonnent à DataManager avant que les profils ne se chargent
-PlayerStats.init({ DataManager = DataManager, TeamManager = TeamManager, Remotes = Remotes })
+PlayerStats.init({
+	PlayerAttributes = PlayerAttributes,
+	DataManager = DataManager,
+	TeamManager = TeamManager,
+	Remotes = Remotes,
+})
 RankingManager.init({ DataManager = DataManager, Remotes = Remotes })
 -- Après RankingManager : la saison est à jour avant de calculer le rang affiché
 ProgressionManager.init({ Remotes = Remotes, Security = SecurityManager, DataManager = DataManager })
@@ -295,4 +300,4 @@ SeasonManager.init({
 -- 5. Le stade est prêt : apparition des joueurs (menu principal, ou terrain sur un serveur de match)
 MenuManager.start()
 
-print(string.format("[URF] Serveur prêt — Football Ultimate V16 — mode : %s", mode.name))
+print(string.format("[URF] Serveur prêt — Football Ultimate V17 — mode : %s", mode.name))

@@ -3,7 +3,8 @@
 	Statistiques de match → carrière, entièrement côté serveur :
 	  - compteurs du match en cours (buts, passes D., arrêts, tacles, tirs, CSC)
 	  - classement Roblox (leaderstats) : Niv. (carrière) + Buts / Passes D. / Arrêts du match
-	  - en fin de match : note /10, XP, homme du match, victoire/nul/défaite, historique
+	  - en fin de match : note /10, XP, homme du match, victoire/nul/défaite, historique,
+	    et bilan des deux équipes (MatchSummary) affiché par ReportUI
 	  - écriture dans le profil via DataManager (sauvegardé dans le DataStore)
 
 	Anti-farm : un match ne compte que s'il y a au moins un joueur dans chaque équipe
@@ -20,12 +21,13 @@ local ProgressionDefinitions = require(ReplicatedStorage.Modules.ProgressionDefi
 
 local PlayerStats = {}
 
-local DataManager, TeamManager, Remotes
+local DataManager, TeamManager, Remotes, PlayerAttributes
 
 -- Nom affiché (appels existants) → clé interne
 local STAT_KEYS = {
 	Buts = "Goals",
 	["Passes D."] = "Assists",
+	Passes = "Passes",
 	["Arrêts"] = "Saves",
 	Tacles = "Tackles",
 	Tirs = "Shots",
@@ -34,13 +36,14 @@ local STAT_KEYS = {
 	Jaunes = "Yellows",
 	Rouges = "Reds",
 }
-local COUNTERS = { "Goals", "Assists", "Saves", "Tackles", "Shots", "OwnGoals", "Fouls", "Yellows", "Reds" }
+local COUNTERS = { "Goals", "Assists", "Passes", "Saves", "Tackles", "Shots", "OwnGoals", "Fouls", "Yellows", "Reds" }
 local LEADERBOARD = { { "Niv.", nil }, { "Buts", "Goals" }, { "Passes D.", "Assists" }, { "Arrêts", "Saves" } }
 
 local match = {
 	active = false,
 	startClock = 0,
 	participants = {}, -- [player] = { teamKey, joinClock, counters }
+	bots = {}, -- [joueur ordinateur] = { character, counters } : bilan du match seulement, jamais sauvegardé
 }
 
 local function newCounters()
@@ -122,8 +125,9 @@ local function computeRating(counters, result)
 	local rating = r.Base
 		+ counters.Goals * r.Goal
 		+ counters.Assists * r.Assist
+		+ math.min(counters.Passes * r.Pass, r.PassMax)
 		+ counters.Saves * r.Save
-		+ counters.Tackles * r.Tackle
+		+ math.min(counters.Tackles * r.Tackle, r.TackleMax)
 		+ counters.Shots * r.Shot
 		+ counters.OwnGoals * r.OwnGoal
 		+ counters.Fouls * r.Foul
@@ -132,6 +136,51 @@ local function computeRating(counters, result)
 		+ (r[result] or 0)
 	rating = math.clamp(rating, r.Min, r.Max)
 	return math.floor(rating * 10 + 0.5) / 10
+end
+
+-- Compteurs d'un joueur ordinateur (remis à zéro s'il a quitté puis repris le terrain)
+local function botCounters(bot)
+	local entry = match.bots[bot]
+	if not entry or entry.character ~= bot.Character then
+		entry = { character = bot.Character, counters = newCounters() }
+		match.bots[bot] = entry
+	end
+	return entry.counters
+end
+
+-- Une ligne du bilan de fin de match, envoyée à tout le monde
+local function summaryRow(player, counters, rating)
+	local appearance
+	if TeamManager.isBot(player) then
+		appearance = player.Appearance
+	else
+		local data = DataManager.getData(player)
+		appearance = data and data.Appearance
+	end
+	return {
+		id = player.UserId,
+		name = player.DisplayName,
+		number = appearance and appearance.Number or nil,
+		keeper = player:GetAttribute("Role") == "Goalkeeper",
+		goals = counters.Goals,
+		assists = counters.Assists,
+		passes = counters.Passes,
+		tackles = counters.Tackles,
+		saves = counters.Saves,
+		rating = rating,
+	}
+end
+
+-- À note égale : le vrai joueur, puis le meilleur buteur
+local function better(a, b)
+	if a.row.rating ~= b.row.rating then
+		return a.row.rating > b.row.rating
+	elseif (a.report ~= nil) ~= (b.report ~= nil) then
+		return a.report ~= nil
+	elseif a.row.goals ~= b.row.goals then
+		return a.row.goals > b.row.goals
+	end
+	return a.row.id > b.row.id
 end
 
 local function computeXP(counters, result, rating, isMotm)
@@ -168,6 +217,7 @@ function PlayerStats.init(dependencies)
 	DataManager = dependencies.DataManager
 	TeamManager = dependencies.TeamManager
 	Remotes = dependencies.Remotes
+	PlayerAttributes = dependencies.PlayerAttributes
 
 	Players.PlayerAdded:Connect(setupLeaderstats)
 	for _, player in Players:GetPlayers() do
@@ -212,6 +262,11 @@ function PlayerStats.increment(player, statName, amount)
 		warn("[PlayerStats] Statistique inconnue : " .. tostring(statName))
 		return
 	end
+	if match.active and TeamManager.isBot(player) then
+		local counters = botCounters(player)
+		counters[key] += amount or 1
+		return
+	end
 	local entry = match.active and match.participants[player]
 	if not entry or not player.Parent then
 		return
@@ -241,7 +296,7 @@ end
 function PlayerStats.beginMatch()
 	match.active = true
 	match.startClock = os.clock()
-	match.participants = {}
+	match.participants, match.bots = {}, {}
 	PlayerStats.markParticipants()
 	for _, player in Players:GetPlayers() do
 		refreshLeaderboard(player)
@@ -258,7 +313,7 @@ end
 
 --[[
 	Fin normale du match. winner = "Home" | "Away" | nil (nul)
-	options = { modeId, countCounters (bool), xpMultiplier (number) }
+	options = { modeId, countCounters (bool), xpMultiplier (number), note (note imposée : carrière) }
 	Renvoie la liste des rapports { player, teamKey, result, eligible, rating }.
 ]]
 function PlayerStats.endMatch(scoreHome, scoreAway, winner, options)
@@ -286,25 +341,51 @@ function PlayerStats.endMatch(scoreHome, scoreAway, winner, options)
 				teamKey = teamKey,
 				result = result,
 				eligible = playedFraction >= Config.Progression.MinPlayedFraction,
-				rating = computeRating(entry.counters, result),
+				rating = options.note or computeRating(entry.counters, result),
 			})
 		end
 	end
 
-	-- 2. Homme du match : meilleure note parmi les éligibles (au moins 2 joueurs)
-	local motm = nil
-	local eligibleCount = 0
+	-- 2. Bilan des deux équipes, joueurs ordinateur compris ; homme du match = meilleure note
+	local everyone = {}
 	for _, report in reports do
 		if report.eligible then
-			eligibleCount += 1
-			if not motm or report.rating > motm.rating then
-				motm = report
+			local row = summaryRow(report.player, report.entry.counters, report.rating)
+			table.insert(everyone, { player = report.player, team = report.teamKey, row = row, report = report })
+		end
+	end
+	for _, teamKey in { "Home", "Away" } do
+		local result = (winner == nil) and "Draw" or (winner == teamKey and "Win" or "Loss")
+		for _, member in TeamManager.getSquad(teamKey) do
+			if TeamManager.isBot(member) then
+				local counters = botCounters(member)
+				local row = summaryRow(member, counters, computeRating(counters, result))
+				table.insert(everyone, { player = member, team = teamKey, row = row })
 			end
 		end
 	end
-	if eligibleCount < 2 then
-		motm = nil
+	table.sort(everyone, better)
+	local star = #everyone >= 2 and everyone[1] or nil
+	local motm = star and star.report or nil
+	local rows = { Home = {}, Away = {} }
+	for _, item in everyone do
+		if rows[item.team] then
+			table.insert(rows[item.team], item.row)
+		end
 	end
+	Remotes.MatchNotify:FireAllClients("MatchSummary", {
+		home = scoreHome,
+		away = scoreAway,
+		teams = rows,
+		star = star and {
+			id = star.row.id,
+			name = star.row.name,
+			number = star.row.number,
+			rating = star.row.rating,
+			team = star.team,
+			card = StatsDefinitions.card(PlayerAttributes.get(star.player), star.row.keeper),
+		} or nil,
+	})
 
 	-- 3. Écriture dans les profils + rapport individuel
 	for _, report in reports do
@@ -389,10 +470,7 @@ function PlayerStats.endMatch(scoreHome, scoreAway, winner, options)
 		})
 	end
 
-	if motm then
-		Remotes.MatchNotify:FireAllClients("ManOfTheMatch", { player = motm.player.DisplayName, rating = motm.rating })
-	end
-	match.participants = {}
+	match.participants, match.bots = {}, {}
 	return reports
 end
 

@@ -54,6 +54,7 @@ local TEMPLATE = {
 		Assists = 0,
 		Saves = 0,
 		Tackles = 0,
+		Passes = 0,
 		Shots = 0,
 		OwnGoals = 0,
 		RatingSum = 0,

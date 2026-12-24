@@ -203,6 +203,114 @@ function StatsDefinitions.scale(attributes, id, low, high)
 	return low + (high - low) * StatsDefinitions.ratio(attributes, id)
 end
 
+---------------------------------------------------------------- Effets en jeu
+
+-- Seul endroit des réglages : { attribut, effet à 40, effet à 99 }. À 70 l'effet est neutre (environ 1).
+StatsDefinitions.Effects = {
+	WalkSpeed = { "Speed", 0.9, 1.1 },
+	SprintSpeed = { "Speed", 0.88, 1.12 },
+	Acceleration = { "Acceleration", 13, 66 }, -- studs/s gagnés par seconde
+	ShotPower = { "Power", 0.86, 1.14 },
+	ShotSpread = { "Accuracy", 7, 0.3 }, -- degrés
+	ShotLift = { "Accuracy", 6, 0.3 },
+	PassSpread = { "Control", 5, 0.2 },
+	DribbleRadius = { "Control", 0.86, 1.14 },
+	StandUp = { "Balance", 0.82, 1.3 }, -- force nécessaire pour faire tomber
+	GetUp = { "Balance", 1.25, 0.72 }, -- durée au sol
+	Charge = { "Balance", 0.78, 1.26 }, -- duel d'épaule
+	JumpPower = { "Jump", 0.89, 1.13 },
+	HeaderPower = { "Jump", 0.84, 1.17 },
+	SprintDrain = { "Stamina", 1.28, 0.74 },
+	StaminaRegen = { "Stamina", 0.76, 1.26 },
+	TackleCost = { "Defense", 1.25, 0.7 },
+	TackleReach = { "Defense", 0.82, 1.2 },
+	DiveCooldown = { "Reflexes", 1.2, 0.8 },
+	DiveSpeed = { "Reflexes", 0.85, 1.17 },
+	SaveReach = { "Reflexes", 0.8, 1.22 },
+}
+
+function StatsDefinitions.effect(attributes, name)
+	local effect = StatsDefinitions.Effects[name]
+	return StatsDefinitions.scale(attributes, effect[1], effect[2], effect[3])
+end
+
+-- Ce que change un attribut, en clair : { texte, effet } comparé à un joueur à 70
+local SUMMARY = {
+	Speed = { { "sprint", "SprintSpeed" } },
+	Acceleration = { { "démarrage", "Acceleration" } },
+	Power = { { "force de tir", "ShotPower" } },
+	Accuracy = { { "écart des tirs", "ShotSpread" } },
+	Control = { { "ballon collé au pied", "DribbleRadius" }, { "écart des passes", "PassSpread" } },
+	Balance = { { "résistance aux chocs", "StandUp" }, { "temps au sol", "GetUp" } },
+	Jump = { { "saut", "JumpPower" }, { "têtes", "HeaderPower" } },
+	Stamina = { { "fatigue en sprint", "SprintDrain" }, { "récupération", "StaminaRegen" } },
+	Defense = { { "portée des tacles", "TackleReach" }, { "effort du tacle", "TackleCost" } },
+	Reflexes = { { "vitesse de plongeon", "DiveSpeed" }, { "portée des arrêts", "SaveReach" } },
+}
+function StatsDefinitions.describeEffect(attributes, id)
+	local neutral, parts = { [id] = 70 }, {}
+	for _, info in SUMMARY[id] do
+		local change = StatsDefinitions.effect(attributes, info[2]) / StatsDefinitions.effect(neutral, info[2]) - 1
+		local percent = math.floor(change * 100 + 0.5)
+		table.insert(parts, string.format("%s %s%d %%", info[1], percent > 0 and "+" or "", percent))
+	end
+	return table.concat(parts, "  ·  ")
+end
+
+---------------------------------------------------------------- Carte de joueur
+
+-- Six notes calculées à partir des dix attributs (poids en pourcentage)
+local RATINGS = {
+	Pace = { label = "VIT", Speed = 55, Acceleration = 45 },
+	Shot = { label = "TIR", Power = 50, Accuracy = 50 },
+	Pass = { label = "PAS", Control = 65, Accuracy = 35 },
+	Dribble = { label = "DRI", Control = 50, Acceleration = 30, Balance = 20 },
+	Defense = { label = "DEF", Defense = 75, Balance = 25 },
+	Physical = { label = "PHY", Balance = 35, Stamina = 35, Jump = 30 },
+	Reflexes = { label = "RÉF", Reflexes = 100 },
+	Dive = { label = "DÉT", Jump = 70, Reflexes = 30 },
+}
+local FIELD_ORDER = { "Pace", "Shot", "Pass", "Dribble", "Defense", "Physical" }
+local KEEPER_ORDER = { "Reflexes", "Dive", "Defense", "Pace", "Pass", "Physical" }
+
+-- Note générale : celle du poste où le joueur est le meilleur
+local POSITIONS = {
+	{ name = "MILIEU", Pass = 35, Dribble = 30, Pace = 15, Physical = 20 },
+	{ name = "BUTEUR", Shot = 50, Pace = 30, Dribble = 20 },
+	{ name = "DÉFENSEUR", Defense = 60, Physical = 30, Pace = 10 },
+	{ name = "GARDIEN", Reflexes = 50, Dive = 25, Defense = 15, Physical = 10 },
+}
+
+local function weighted(weights, source)
+	local sum = 0
+	for id, weight in weights do
+		if typeof(weight) == "number" then
+			sum += (source[id] or 70) * weight
+		end
+	end
+	return sum / 100
+end
+
+-- { overall, position, ratings = { { label, value } × 6 } } ; position imposée si `keeper` vaut true
+function StatsDefinitions.card(attributes, keeper)
+	local exact = {}
+	for id, weights in RATINGS do
+		exact[id] = weighted(weights, attributes)
+	end
+	local best, bestValue = nil, -1
+	for _, position in POSITIONS do
+		local value = weighted(position, exact)
+		if value > bestValue + 0.01 or keeper and position.name == "GARDIEN" then
+			best, bestValue = position, value
+		end
+	end
+	local ratings = {}
+	for _, id in best.name == "GARDIEN" and KEEPER_ORDER or FIELD_ORDER do
+		table.insert(ratings, { label = RATINGS[id].label, value = math.floor(exact[id] + 0.5) })
+	end
+	return { overall = math.floor(bestValue + 0.5), position = best.name, ratings = ratings }
+end
+
 ---------------------------------------------------------------- Niveaux
 
 -- XP nécessaire pour passer du niveau "level" au suivant

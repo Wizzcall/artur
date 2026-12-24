@@ -16,6 +16,7 @@ local BodyMotion = require(Modules:WaitForChild("BodyMotion"))
 local BodyRig = require(Modules:WaitForChild("BodyRig"))
 local Config = require(Modules:WaitForChild("Config"))
 local CustomizationDefinitions = require(Modules:WaitForChild("CustomizationDefinitions"))
+local PlayerCard = require(Modules:WaitForChild("PlayerCard"))
 local NationData = require(Modules:WaitForChild("NationData"))
 local Poses = require(Modules:WaitForChild("Poses"))
 local UIKit = require(Modules:WaitForChild("UIKit"))
@@ -25,6 +26,7 @@ local LockerRoom = {}
 local player = Players.LocalPlayer
 local room = nil -- Model
 local avatar = nil -- { model, joints }
+local standee = nil -- { part, edge, card } : la carte du joueur, en volume, à côté de lui
 local connections = {}
 local startedAt = 0
 local builtLook = nil
@@ -169,6 +171,38 @@ local function build(kit)
 	room.Parent = workspace
 end
 
+---------------------------------------------------------------- La carte du joueur, en volume
+
+local CARD_WIDTH = 2.7
+local CARD_PLACE = CFrame.new(-3.35, 3.35, -0.9)
+
+local function buildStandee()
+	local height = CARD_WIDTH * PlayerCard.Ratio
+	local part =
+		block(Vector3.new(CARD_WIDTH, height, 0.14), CARD_PLACE, UIKit.Colors.Dark, nil, { Name = "PlayerCard" })
+	local edge = block(
+		Vector3.new(CARD_WIDTH + 0.12, height + 0.12, 0.08),
+		CARD_PLACE,
+		UIKit.Colors.Accent,
+		Enum.Material.Neon,
+		{ Name = "PlayerCardEdge" }
+	)
+	local gui = UIKit.create("SurfaceGui", {
+		Face = Enum.NormalId.Front,
+		SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud,
+		PixelsPerStud = 130,
+		LightInfluence = 0,
+		Parent = part,
+	})
+	standee = { part = part, edge = edge, card = PlayerCard.create({ Size = UDim2.fromScale(1, 1), Parent = gui }) }
+end
+
+local function refreshStandee()
+	local data = PlayerCard.ownData()
+	standee.card.update(data)
+	standee.edge.Color = PlayerCard.accent(data.card.overall)
+end
+
 ---------------------------------------------------------------- Le joueur
 
 local function currentKit()
@@ -232,6 +266,7 @@ local function placeAvatar()
 		end
 	end
 	avatar = { model = model, joints = joints }
+	standee.card.showOwn()
 end
 
 -- La tenue, sous une forme comparable : on ne reconstruit que si elle a changé
@@ -246,6 +281,10 @@ local function lookKey()
 end
 
 local function rebuild()
+	if standee then
+		standee.card.destroy()
+		standee = nil
+	end
 	if room then
 		room:Destroy()
 		room, avatar = nil, nil
@@ -253,6 +292,8 @@ local function rebuild()
 	builtLook = lookKey()
 	local _, outfit = currentKit()
 	build(outfit.kit)
+	buildStandee()
+	refreshStandee()
 	placeAvatar()
 end
 
@@ -260,6 +301,8 @@ end
 UIKit.onProfile(function()
 	if room and lookKey() ~= builtLook then
 		rebuild()
+	elseif room and standee then
+		refreshStandee()
 	end
 end)
 
@@ -303,6 +346,15 @@ function LockerRoom.start()
 			local dx = math.clamp(mouse.X / math.max(viewport.X, 1) - 0.5, -0.5, 0.5)
 			local dy = math.clamp(mouse.Y / math.max(viewport.Y, 1) - 0.5, -0.5, 0.5)
 			local breathe = math.sin((os.clock() - startedAt) * 0.4) * 0.08
+			-- La carte flotte et pivote doucement
+			if standee then
+				local time = os.clock() - startedAt
+				local place = CARD_PLACE
+					* CFrame.new(0, math.sin(time * 1.1) * 0.06, 0)
+					* CFrame.Angles(0, -0.3 + math.sin(time * 0.8) * 0.22 - dx * 0.4, 0)
+				standee.part.CFrame = origin() * place
+				standee.edge.CFrame = origin() * place * CFrame.new(0, 0, 0.05)
+			end
 			camera.CameraType = Enum.CameraType.Scriptable
 			camera.FieldOfView = 46
 			camera.CFrame = origin()
@@ -316,6 +368,10 @@ function LockerRoom.stop()
 		connection:Disconnect()
 	end
 	table.clear(connections)
+	if standee then
+		standee.card.destroy()
+		standee = nil
+	end
 	if room then
 		room:Destroy()
 		room, avatar = nil, nil

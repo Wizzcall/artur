@@ -327,6 +327,40 @@ test("scale : 40 → bas, 99 → haut", function()
 	expect(math.abs(Stats.scale(attrs, "Speed", 0.9, 1.1) - 1.1) < 1e-9, "à 99")
 end)
 
+test("effets : neutres à 70, meilleurs à 99, moins bons à 40", function()
+	for name, effect in Stats.Effects do
+		expect(Stats.ById[effect[1]], name .. " : attribut inconnu")
+		local gain = effect[3] > effect[2] and 1 or -1
+		local function at(value)
+			return Stats.effect({ [effect[1]] = value }, name) * gain
+		end
+		expect(at(40) < at(70) and at(70) < at(99), name)
+		if math.max(effect[2], effect[3]) < 2 then
+			expect(math.abs(at(70) * gain - 1) < 0.07, name .. " pas neutre à 70")
+		end
+	end
+	for _, def in Stats.Attributes do
+		expect(#Stats.describeEffect(Stats.defaultAttributes(), def.id) > 0, def.id)
+	end
+end)
+test("carte de joueur : note, poste et six notes", function()
+	local function card(name)
+		return Stats.card(Stats.PresetByName[name].values)
+	end
+	eq(card("Équilibré").overall, 70, "tout à 70")
+	eq(card("Équilibré").position, "MILIEU")
+	eq(card("Buteur").position, "BUTEUR")
+	eq(card("Défenseur").position, "DÉFENSEUR")
+	eq(card("Gardien").position, "GARDIEN")
+	eq(card("Gardien").ratings[1].label, "RÉF")
+	eq(Stats.card(Stats.defaultAttributes(), true).position, "GARDIEN", "poste imposé")
+	for _, preset in Stats.Presets do
+		local c = Stats.card(preset.values)
+		eq(#c.ratings, 6)
+		expect(c.overall >= 70 and c.overall <= 99, preset.name .. " " .. c.overall)
+	end
+end)
+
 ---------------------------------------------------------------- Niveaux
 
 group("Niveaux et XP")

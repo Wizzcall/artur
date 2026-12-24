@@ -181,7 +181,7 @@ function SkillManager.special(player, root, aim, inPlay)
 		end
 		local direction = unit(aim or root.CFrame.LookVector, Vector3.xAxis)
 		local right = Vector3.new(-direction.Z, 0, direction.X)
-		local power = deps.PlayerAttributes.scale(player, "Power", 0.92, 1.08)
+		local power = deps.PlayerAttributes.effect(player, "ShotPower")
 		deps.RagdollManager.ragdoll(player, Vector3.new(0, 26, 0), right * 9, special.duration, "Special")
 		deps.BallManager.applyTouch(
 			player,

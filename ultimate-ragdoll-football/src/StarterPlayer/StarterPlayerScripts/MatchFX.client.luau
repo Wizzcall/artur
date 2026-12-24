@@ -99,6 +99,10 @@ ball:GetAttributeChangedSignal("Kick"):Connect(function()
 	})
 	if kind ~= "Pass" and power > 0.6 then
 		shockwave(position - Vector3.new(0, 1, 0), 7 + power * 8, WHITE)
+		-- Gros frappeur (puissance 80 et plus) : une seconde onde, dorée
+		if kicker:GetAttribute("Strong") == true then
+			shockwave(position - Vector3.new(0, 0.8, 0), 12 + power * 12, Color3.fromRGB(255, 200, 70))
+		end
 		local light = Instance.new("PointLight")
 		light.Range, light.Brightness = 16, 3
 		light.Parent = invisiblePart(position)
@@ -269,8 +273,27 @@ local function onCharacter(owner, character)
 		Acceleration = Vector3.new(0, -35, 0),
 		EmissionDirection = Enum.NormalId.Top,
 	})
+	-- Joueur rapide (vitesse 80 et plus) : l'air file derrière lui en sprint
+	local wind = {}
+	for side = -1, 1, 2 do
+		local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+		a0.Position, a1.Position = Vector3.new(side * 1.1, 0.7, 0.4), Vector3.new(side * 1.1, 0.45, 0.4)
+		a0.Parent, a1.Parent = root, root
+		local trail = Instance.new("Trail")
+		trail.Attachment0, trail.Attachment1 = a0, a1
+		trail.Color = ColorSequence.new(WHITE)
+		trail.Lifetime, trail.LightEmission = 0.35, 0.6
+		trail.Transparency = NumberSequence.new(0.45, 1)
+		trail.Enabled = false
+		trail.Parent = root
+		table.insert(wind, trail)
+	end
 	local function refreshSprint()
-		turf.Rate = owner:GetAttribute("Sprinting") == true and amount(16) or 0
+		local sprinting = owner:GetAttribute("Sprinting") == true
+		turf.Rate = sprinting and amount(16) or 0
+		for _, trail in wind do
+			trail.Enabled = sprinting and owner:GetAttribute("Fast") == true
+		end
 	end
 	local connection = owner:GetAttributeChangedSignal("Sprinting"):Connect(refreshSprint)
 	refreshSprint()

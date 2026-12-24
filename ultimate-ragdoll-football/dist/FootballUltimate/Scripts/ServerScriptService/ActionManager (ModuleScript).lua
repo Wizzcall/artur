@@ -28,9 +28,9 @@ local ActionManager = {}
 local deps -- { Remotes, Security, RagdollManager, BallManager, MovementManager, TeamManager, PlayerStats,
 -- PlayerAttributes, ProgressionManager, RefereeManager, GoalkeeperManager, SkillManager }
 
--- Raccourci : effet d'un attribut (low à 40 points, high à 99)
-local function attr(player, id, low, high)
-	return deps.PlayerAttributes.scale(player, id, low, high)
+-- Raccourci : effet d'un attribut, réglé dans StatsDefinitions.Effects
+local function attr(player, name)
+	return deps.PlayerAttributes.effect(player, name)
 end
 local matchState
 
@@ -143,9 +143,7 @@ end
 local function startTackle(player, root)
 	local cfg = Config.Actions.Tackle
 	-- Défense : tacle moins coûteux
-	if
-		not deps.MovementManager.consumeStamina(player, math.floor(cfg.Stamina * attr(player, "Defense", 1.15, 0.8)))
-	then
+	if not deps.MovementManager.consumeStamina(player, math.floor(cfg.Stamina * attr(player, "TackleCost"))) then
 		return
 	end
 	setCooldown(player, "Tackle", cfg.Cooldown)
@@ -173,7 +171,7 @@ local function startTackle(player, root)
 			parts = collectParts(player.Character, LEG_PART_NAMES),
 			teamKey = deps.TeamManager.getTeamKey(player),
 			hitRadius = cfg.HitRadius
-				* attr(player, "Defense", 0.88, 1.14)
+				* attr(player, "TackleReach")
 				* (deps.SkillManager.isActive(player, "Defenseur") and 1.4 or 1),
 		}
 	end
@@ -191,16 +189,16 @@ local function startDive(player, root, aim)
 	setCooldown(
 		player,
 		"Dive",
-		cfg.Cooldown * attr(player, "Reflexes", 1.15, 0.85) * (keeper and gk.DiveCooldownMultiplier or 1)
+		cfg.Cooldown * attr(player, "DiveCooldown") * (keeper and gk.DiveCooldownMultiplier or 1)
 	)
-	local diveSpeed = cfg.Speed * attr(player, "Reflexes", 0.9, 1.12) * (keeper and gk.DiveSpeedMultiplier or 1)
+	local diveSpeed = cfg.Speed * attr(player, "DiveSpeed") * (keeper and gk.DiveSpeedMultiplier or 1)
 
 	local direction = horizontalDirection(aim, root)
 	-- Le corps tourne sur le côté pendant le plongeon (plus spectaculaire, meilleure couverture)
 	local spin = direction:Cross(Vector3.yAxis) * -3
 	local ok = deps.RagdollManager.ragdoll(
 		player,
-		direction * diveSpeed + Vector3.new(0, cfg.Lift * attr(player, "Jump", 0.92, 1.08), 0),
+		direction * diveSpeed + Vector3.new(0, cfg.Lift * attr(player, "JumpPower"), 0),
 		spin,
 		cfg.Duration,
 		"Dive"
@@ -215,7 +213,7 @@ local function startDive(player, root, aim)
 			parts = collectParts(player.Character),
 			teamKey = deps.TeamManager.getTeamKey(player),
 			ballReach = cfg.BallReach
-				* attr(player, "Reflexes", 0.85, 1.18)
+				* attr(player, "SaveReach")
 				* (keeper and gk.DiveReachMultiplier or 1)
 				* (deps.SkillManager.isActive(player, "Mur") and 1.4 or 1),
 		}
@@ -402,7 +400,7 @@ local function knockVictim(tackler, victim, direction, ballWon)
 	end
 	local push = direction * cfg.VictimKnock + Vector3.new(0, cfg.VictimLift, 0)
 	-- Équilibre de la victime : se relève plus vite
-	local duration = cfg.VictimDuration * attr(victim, "Balance", 1.12, 0.82)
+	local duration = cfg.VictimDuration * attr(victim, "GetUp")
 	if deps.RagdollManager.ragdoll(victim, push, nil, duration, "Tackled") then
 		deps.PlayerStats.increment(tackler, "Tacles")
 		notifyAll("Tackle", tackler)
@@ -506,8 +504,8 @@ local function updateBumps()
 					if closing >= cfg.MinClosingSpeed * 0.9 and (bumpCooldowns[key] or 0) <= now then
 						bumpCooldowns[key] = now + cfg.PairCooldown
 						-- Celui qui arrive le moins fort (vitesse × équilibre) tombe
-						local aScore = va:Dot(normal) * attr(a.player, "Balance", 0.85, 1.2)
-						local bScore = -vb:Dot(normal) * attr(b.player, "Balance", 0.85, 1.2)
+						local aScore = va:Dot(normal) * attr(a.player, "Charge")
+						local bScore = -vb:Dot(normal) * attr(b.player, "Charge")
 						local victim, push
 						if aScore >= bScore then
 							victim, push = b, normal
@@ -515,7 +513,7 @@ local function updateBumps()
 							victim, push = a, -normal
 						end
 						-- Un joueur très stable demande un choc plus violent pour tomber
-						local threshold = cfg.MinClosingSpeed * attr(victim.player, "Balance", 0.9, 1.2)
+						local threshold = cfg.MinClosingSpeed * attr(victim.player, "StandUp")
 						if closing >= threshold and not deps.SkillManager.isActive(victim.player, "Defenseur") then
 							-- Charge irrégulière : l'attaquant arrive bien plus vite sur un adversaire sans ballon
 							local attacker = victim == b and a or b
@@ -528,7 +526,7 @@ local function updateBumps()
 								victim.player,
 								push * closing * cfg.Knock + Vector3.new(0, cfg.Lift, 0),
 								nil,
-								cfg.Duration * attr(victim.player, "Balance", 1.15, 0.8),
+								cfg.Duration * attr(victim.player, "GetUp"),
 								"Bump"
 							)
 						end

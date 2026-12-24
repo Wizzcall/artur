@@ -19,7 +19,7 @@ local frozen = false
 local states = {} -- [player] = { stamina, wantsSprint, exhausted, lastSprintTime, locked }
 
 local function jumpPowerFor(player)
-	return Config.Movement.JumpPower * PlayerAttributes.scale(player, "Jump", 0.92, 1.1)
+	return Config.Movement.JumpPower * PlayerAttributes.effect(player, "JumpPower")
 end
 
 local function applyToHumanoid(humanoid, walkSpeed, jumpPower)
@@ -66,11 +66,11 @@ local function update()
 			local sprinting = not frozen and state.wantsSprint and not state.exhausted and moving
 
 			-- Effets des attributs
-			local walkSpeed = cfg.WalkSpeed * PlayerAttributes.scale(player, "Speed", 0.94, 1.06)
-			local sprintSpeed = cfg.SprintSpeed * PlayerAttributes.scale(player, "Speed", 0.93, 1.07)
-			local acceleration = PlayerAttributes.scale(player, "Acceleration", 15, 60) -- studs/s gagnés par seconde
-			local drain = cfg.SprintDrain * PlayerAttributes.scale(player, "Stamina", 1.18, 0.84)
-			local regen = cfg.StaminaRegen * PlayerAttributes.scale(player, "Stamina", 0.85, 1.18)
+			local walkSpeed = cfg.WalkSpeed * PlayerAttributes.effect(player, "WalkSpeed")
+			local sprintSpeed = cfg.SprintSpeed * PlayerAttributes.effect(player, "SprintSpeed")
+			local acceleration = PlayerAttributes.effect(player, "Acceleration") -- studs/s gagnés par seconde
+			local drain = cfg.SprintDrain * PlayerAttributes.effect(player, "SprintDrain")
+			local regen = cfg.StaminaRegen * PlayerAttributes.effect(player, "StaminaRegen")
 			local jumpPower = jumpPowerFor(player)
 			-- Accélération ou ralentissement temporaire (dribble, geste spécial, tacle esquivé)
 			local boosted = state.boost and now < state.boost.expires

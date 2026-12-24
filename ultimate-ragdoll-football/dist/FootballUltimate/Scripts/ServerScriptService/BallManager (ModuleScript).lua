@@ -177,10 +177,10 @@ local function createBall()
 		local velocity = part.AssemblyLinearVelocity
 		local justKickedIt = lastKick.player == player and os.clock() - lastKick.time < 0.5
 		-- Équilibre : il faut une frappe plus forte pour renverser, et on se relève plus vite
-		local threshold = knock.MinSpeed * PlayerAttributes.scale(player, "Balance", 0.9, 1.25)
+		local threshold = knock.MinSpeed * PlayerAttributes.effect(player, "StandUp")
 		if velocity.Magnitude >= threshold and not justKickedIt and not RagdollManager.isRagdolled(player) then
 			local push = velocity.Unit * knock.Knock + Vector3.new(0, knock.Lift, 0)
-			local duration = knock.Duration * PlayerAttributes.scale(player, "Balance", 1.15, 0.8)
+			local duration = knock.Duration * PlayerAttributes.effect(player, "GetUp")
 			RagdollManager.ragdoll(player, push, nil, duration, "Ball")
 		end
 	end)
@@ -263,10 +263,10 @@ local function kick(player, kind, power, aim, spin)
 	if kind == "Shot" then
 		local cfg = Config.Kick.Shot
 		-- Puissance : vitesse max ; Précision : déviation (plus forte quand on frappe fort)
-		local speedScale = PlayerAttributes.scale(player, "Power", 0.92, 1.08)
-		local spread = PlayerAttributes.scale(player, "Accuracy", 5.5, 0.6) * (0.35 + 0.65 * power)
+		local speedScale = PlayerAttributes.effect(player, "ShotPower")
+		local spread = PlayerAttributes.effect(player, "ShotSpread") * (0.35 + 0.65 * power)
 		direction = deviate(direction, spread)
-		local extraLift = (math.random() * 2 - 1) * PlayerAttributes.scale(player, "Accuracy", 5, 0.5) * power
+		local extraLift = (math.random() * 2 - 1) * PlayerAttributes.effect(player, "ShotLift") * power
 		-- Hauteur (caméra) et effet : même calcul que l'aperçu de trajectoire du tireur
 		velocity, curveAcceleration =
 			SkillDefinitions.computeShot(cfg, direction, power, level, spin or 0, speedScale, extraLift)
@@ -284,7 +284,7 @@ local function kick(player, kind, power, aim, spin)
 			end
 		end
 		-- Contrôle : passes plus justes
-		direction = deviate(direction, PlayerAttributes.scale(player, "Control", 3.5, 0.3))
+		direction = deviate(direction, PlayerAttributes.effect(player, "PassSpread"))
 		velocity = direction * speed + Vector3.new(0, cfg.Lift + math.max(pitch, 0) * cfg.PitchLift, 0)
 	end
 
@@ -294,7 +294,7 @@ local function kick(player, kind, power, aim, spin)
 	if offset.Y >= Config.Kick.Header.MinOffset then
 		local cfg = Config.Kick.Header
 		-- Détente : têtes plus puissantes
-		local horizontal = flat(velocity) * cfg.SpeedFactor * PlayerAttributes.scale(player, "Jump", 0.9, 1.12)
+		local horizontal = flat(velocity) * cfg.SpeedFactor * PlayerAttributes.effect(player, "HeaderPower")
 		velocity = horizontal + Vector3.new(0, cfg.Lift + math.max(pitch, 0) * cfg.PitchLift, 0)
 		touchKind = "Header"
 	elseif heightAboveGround >= Config.Kick.Volley.MinHeight and kind == "Shot" then
@@ -394,7 +394,7 @@ local function tryCapture(now, ballPos, ballVel)
 			local offset = ballPos - root.Position
 			local distance = flat(offset).Magnitude
 			-- Contrôle : ballon capté de plus loin
-			local radius = cfg.Radius * PlayerAttributes.scale(player, "Control", 0.92, 1.08)
+			local radius = cfg.Radius * PlayerAttributes.effect(player, "DribbleRadius")
 			local limit = passTarget == player and cfg.PassCaptureSpeed or cfg.CaptureSpeed
 			if distance <= radius and offset.Y > -6 and offset.Y < 1 and speed <= limit and distance < bestDistance then
 				best, bestDistance = player, distance

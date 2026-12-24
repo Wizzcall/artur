@@ -448,6 +448,7 @@ local function fullTime(mode, winner, extra)
 		modeId = mode.id,
 		countCounters = mode.countsStats,
 		xpMultiplier = mode.xpMultiplier,
+		note = extra and extra.note or nil,
 	})
 	deps.RankingManager.endMatch(winner)
 	deps.RefereeManager.endMatch(true)
@@ -947,6 +948,28 @@ function MatchManager.init(dependencies)
 		if setPieceActive then
 			setPieceActive = false
 			deps.BallManager.setKickWhitelist(nil)
+		end
+	end)
+
+	-- Passe réussie : le ballon passé arrive à un coéquipier avant tout autre joueur
+	local openPass = nil
+	deps.BallManager.onKicked(function(player, _touchKind, _power, requestedKind)
+		openPass = requestedKind == "Pass"
+				and { player = player, team = deps.TeamManager.getTeamKey(player), time = os.clock() }
+			or nil
+	end)
+	deps.BallManager.onTouched(function(player)
+		local pass = openPass
+		openPass = nil
+		local state = stateFolder:GetAttribute("State")
+		if
+			pass
+			and pass.player ~= player
+			and pass.team == deps.TeamManager.getTeamKey(player)
+			and os.clock() - pass.time <= Config.Match.PassWindow
+			and (state == "Playing" or state == "Overtime")
+		then
+			deps.PlayerStats.increment(pass.player, "Passes")
 		end
 	end)
 
