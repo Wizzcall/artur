@@ -12768,7 +12768,8 @@ local function newBot(index)
 		nextTackle = 0,
 	}, Bot)
 	local appearance = table.clone(CustomizationDefinitions.DefaultAppearance)
-	appearance.Number = index % 10 + 2
+	local number = index % 10 + 2
+	appearance.Number = number >= 10 and number + 1 or number -- le 10 est le numéro de départ des vrais joueurs
 	appearance.Accessories = {}
 	bot.Appearance = appearance
 	return bot

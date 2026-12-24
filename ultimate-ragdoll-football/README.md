@@ -7,7 +7,7 @@ Jeu de football multijoueur Roblox (Luau).
   ballon qui renverse, têtes, reprises de volée, célébrations physiques.
 - **Étape 3** : 10 attributs à répartir (budget commun), fiche joueur complète, note de match /10,
   XP et 100 niveaux, homme du match, historique, sauvegarde DataStore avec verrou de session.
-- **V20** (version de test, en cours) : scènes à caméra verrouillée de la bande-annonce (`SceneDefinitions`, `SceneManager`, `Scenes`) : tunnel, duel feu et foudre, dernier tir au ralenti, buteur, vainqueurs ; égalité en Match 5 contre 5 = tirs au but.
+- **V20** (version de test, scènes validées) : scènes à caméra verrouillée de la bande-annonce (`SceneDefinitions`, `SceneManager`, `Scenes`) : tunnel, duel feu et foudre, dernier tir au ralenti, buteur, vainqueurs ; égalité en Match 5 contre 5 = tirs au but.
 - **V19** : menus simplifiés et unifiés (`UIKit`), JOUER en un clic, écran de match allégé, stades aux matières lisses.
 - **V18** : lumière, ciel et couleurs de chaque stade repris de la bande-annonce (`LightingLooks`), plus aucun match de nuit.
 - **V17** : carte de joueur 3D, attributs plus sensibles en jeu, bilan de fin de match (`MatchSummary`), passes réussies comptées.
