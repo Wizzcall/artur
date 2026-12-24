@@ -4,7 +4,7 @@
 	  - chaque stade a ses trois morceaux, joués l'un après l'autre ; le menu a les siens ;
 	  - discrète pendant le jeu, elle monte sur un but, à la dernière minute, aux tirs au but et à la fin du match ;
 	  - battements de cœur pendant les tirs au but et les derniers instants.
-	Le volume général est celui de PARAMÈTRES (groupe URF_Music).
+	Le volume général est celui de RÉGLAGES (groupe URF_Music).
 ]]
 
 local Players = game:GetService("Players")

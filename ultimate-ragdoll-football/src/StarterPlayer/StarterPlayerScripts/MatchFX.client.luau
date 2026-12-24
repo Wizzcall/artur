@@ -5,7 +5,7 @@
 	  dribbles (traînées aux pieds), chocs (éclats), énergie (aura verte), carton géant à l'écran,
 	  flashs de photographes et fumigènes en tribune, chants et huées du public
 	  + animation de frappe et inclinaison du corps en course et en virage
-	La quantité suit PARAMÈTRES → Qualité des effets.
+	La quantité suit RÉGLAGES → Qualité des effets.
 ]]
 
 local CollectionService = game:GetService("CollectionService")

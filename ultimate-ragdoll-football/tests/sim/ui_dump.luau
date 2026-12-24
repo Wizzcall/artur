@@ -60,6 +60,22 @@ local function child(instance, class)
 end
 local overflow = {}
 local draw
+-- Largeur approchée d'un élément à largeur automatique (texte, ou rangée de textes)
+local function autoWidth(c)
+	local padding = child(c, "UIPadding")
+	local width = padding and padding.PaddingLeft.Offset + padding.PaddingRight.Offset or 0
+	if c:IsA("TextLabel") then
+		return width + utf8.len(c.Text) * c.TextSize * 0.47
+	end
+	local layout, count = child(c, "UIListLayout"), 0
+	for _, item in c:GetChildren() do
+		if item:IsA("GuiObject") and item.Visible then
+			width += math.max(autoWidth(item), item.Size.X.Offset)
+			count += 1
+		end
+	end
+	return width + math.max(0, count - 1) * (layout and layout.Padding.Offset or 0)
+end
 local function children(instance, x, y, w, h, scale)
 	local padding = child(instance, "UIPadding")
 	if padding then
@@ -85,11 +101,20 @@ local function children(instance, x, y, w, h, scale)
 		end)
 	end
 	local cx, cy = 0, 0
+	if layout and layout.VerticalAlignment and layout.VerticalAlignment.Name == "Bottom" then
+		cy = h + layout.Padding.Offset * scale
+		for _, item in list do
+			cy -= (item.c.Size.Y.Offset + layout.Padding.Offset) * scale
+		end
+	end
 	for _, item in list do
 		local c = item.c
 		local size = grid and grid.CellSize or c.Size
 		local cw = size.X.Scale * w + size.X.Offset * scale
 		local ch = size.Y.Scale * h + size.Y.Offset * scale
+		if c.AutomaticSize and c.AutomaticSize.Name == "X" then
+			cw = math.max(cw, autoWidth(c) * scale)
+		end
 		local px, py
 		if grid then
 			local gx = grid.CellPadding.X.Offset * scale + grid.CellPadding.X.Scale * w
@@ -102,6 +127,12 @@ local function children(instance, x, y, w, h, scale)
 		elseif layout then
 			local gap = layout.Padding.Offset * scale
 			px, py = x + cx, y + cy
+			if layout.HorizontalAlignment and layout.HorizontalAlignment.Name == "Right" then
+				px = x + w - cw
+			end
+			if layout.VerticalAlignment and layout.VerticalAlignment.Name == "Center" then
+				py = y + (h - ch) / 2
+			end
 			if layout.FillDirection and layout.FillDirection.Name == "Horizontal" then
 				cx += cw + gap
 			else
@@ -167,8 +198,11 @@ function draw(g, x, y, w, h, scale)
 		local innerW = w - l - (p and p.PaddingRight.Offset * scale or 0)
 		local align = string.lower(g.TextXAlignment and g.TextXAlignment.Name or "Center")
 		local size = g.TextSize * scale
+		local title = g.Font.Name == "GothamBlack" or g.Font.Name == "Oswald"
 		if g.TextScaled then
-			size = math.min(innerH * 0.86, innerW / math.max(#g.Text * 0.58, 1))
+			local limit = child(g, "UITextSizeConstraint")
+			size = math.min(innerH * 0.86, innerW / math.max(utf8.len(g.Text) * (title and 0.44 or 0.58), 1))
+			size = math.min(size, limit and limit.MaxTextSize * scale or math.huge)
 		end
 		local top = y + (p and p.PaddingTop.Offset * scale or 0)
 		local vertical = g.TextYAlignment and g.TextYAlignment.Name == "Top" and "flex-start" or "center"
@@ -184,7 +218,10 @@ function draw(g, x, y, w, h, scale)
 				align == "left" and "flex-start" or align == "right" and "flex-end" or "center",
 				align,
 				size,
-				css(g.TextColor3) .. ";opacity:" .. 1 - (g.TextTransparency or 0),
+				css(g.TextColor3)
+					.. (title and ";font-family:Titre" or "")
+					.. ";opacity:"
+					.. 1 - (g.TextTransparency or 0),
 				g.TextWrapped and "" or "white-space:nowrap;",
 				escape(g.Text)
 			)
@@ -218,7 +255,9 @@ for _, gui in guis do
 end
 fs.writeFile(
 	args[1],
-	'<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#35506a;width:1280px;height:720px;overflow:hidden;position:relative;font-family:Arial,sans-serif;font-weight:700}div{position:absolute;box-sizing:border-box}</style>'
+	'<!doctype html><meta charset="utf-8"><style>'
+		.. (require("@lune/process").env.UI_CSS or "")
+		.. "body{margin:0;background:#35506a;width:1280px;height:720px;overflow:hidden;position:relative;font-family:Texte,Arial,sans-serif;font-weight:700}div{position:absolute;box-sizing:border-box}</style>"
 		.. table.concat(out, "\n")
 )
 for _, line in overflow do

@@ -15,6 +15,7 @@ local TweenService = game:GetService("TweenService")
 
 local Modules = ReplicatedStorage:WaitForChild("Modules")
 local Remotes = require(Modules:WaitForChild("Remotes"))
+local UIKit = require(Modules:WaitForChild("UIKit"))
 local NationData = require(Modules:WaitForChild("NationData"))
 local StatsDefinitions = require(Modules:WaitForChild("StatsDefinitions"))
 local ProgressionDefinitions = require(Modules:WaitForChild("ProgressionDefinitions"))
@@ -24,15 +25,9 @@ local ModeDefinitions = require(Modules:WaitForChild("ModeDefinitions"))
 local screenGui = script.Parent
 local matchState = ReplicatedStorage:WaitForChild("MatchState")
 
-local DARK = Color3.fromRGB(14, 17, 27)
-local CARD = Color3.fromRGB(26, 31, 46)
-local CARD_LIGHT = Color3.fromRGB(38, 45, 66)
-local WHITE = Color3.fromRGB(255, 255, 255)
-local MUTED = Color3.fromRGB(160, 168, 188)
-local ACCENT = Color3.fromRGB(70, 150, 255)
-local GREEN = Color3.fromRGB(80, 210, 130)
-local RED = Color3.fromRGB(255, 90, 75)
-local GOLD = Color3.fromRGB(255, 200, 70)
+local DARK, CARD, CARD_LIGHT = UIKit.Colors.Dark, UIKit.Colors.Card, UIKit.Colors.CardLight
+local WHITE, MUTED, ACCENT, GOLD = UIKit.Colors.White, UIKit.Colors.Muted, UIKit.Colors.Accent, UIKit.Colors.Gold
+local GREEN, RED = UIKit.Colors.Green, UIKit.Colors.Red
 
 local snapshot = nil -- dernière fiche reçue du serveur
 local draft = nil -- répartition en cours d'édition
@@ -40,52 +35,7 @@ local draftBuild = "Équilibré"
 
 ---------------------------------------------------------------- Helpers UI
 
-local function create(className, props, children)
-	local instance = Instance.new(className)
-	for key, value in props do
-		if key ~= "Parent" then
-			instance[key] = value
-		end
-	end
-	for _, child in children or {} do
-		child.Parent = instance
-	end
-	instance.Parent = props.Parent
-	return instance
-end
-
-local function corner(radius)
-	return create("UICorner", { CornerRadius = UDim.new(0, radius) })
-end
-
-local function text(props)
-	props.BackgroundTransparency = props.BackgroundTransparency or 1
-	props.Font = props.Font or Enum.Font.GothamBold
-	props.TextColor3 = props.TextColor3 or WHITE
-	if props.TextSize == nil then
-		props.TextScaled = true
-	end
-	return create("TextLabel", props)
-end
-
-local function button(props)
-	props.BackgroundColor3 = props.BackgroundColor3 or CARD_LIGHT
-	props.Font = props.Font or Enum.Font.GothamBold
-	props.TextColor3 = props.TextColor3 or WHITE
-	props.AutoButtonColor = true
-	if props.TextSize == nil then
-		props.TextScaled = true
-	end
-	local b = create("TextButton", props, { corner(8) })
-	create("UIPadding", {
-		PaddingTop = UDim.new(0, 4),
-		PaddingBottom = UDim.new(0, 4),
-		PaddingLeft = UDim.new(0, 6),
-		PaddingRight = UDim.new(0, 6),
-		Parent = b,
-	})
-	return b
-end
+local create, corner, text, button = UIKit.create, UIKit.corner, UIKit.text, UIKit.button
 
 local function formatNumber(n)
 	local s = tostring(math.floor(n))
@@ -95,56 +45,11 @@ end
 
 ---------------------------------------------------------------- Racine + échelle
 
-local root =
-	create("Frame", { Name = "Root", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = screenGui })
-local uiScale = create("UIScale", { Parent = root })
-local function updateScale()
-	local viewport = workspace.CurrentCamera.ViewportSize
-	uiScale.Scale = math.clamp(math.min(viewport.X / 1280, viewport.Y / 720), 0.6, 1.4)
-	-- UIScale agrandit aussi ce cadre : taille inverse pour qu'il couvre exactement l'écran
-	root.Size = UDim2.fromScale(1 / uiScale.Scale, 1 / uiScale.Scale)
-end
-workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(updateScale)
-updateScale()
+local root = UIKit.makeRoot(screenGui)
 
-local openButton = button({
-	Name = "OpenProfile",
-	Position = UDim2.fromOffset(16, 62),
-	Size = UDim2.fromOffset(124, 36),
-	BackgroundColor3 = DARK,
-	BackgroundTransparency = 0.15,
-	Text = "PROFIL  (P)",
-	Parent = root,
-})
-
-local panel = create("Frame", {
-	Name = "Panel",
-	AnchorPoint = Vector2.new(0.5, 0.5),
-	Position = UDim2.fromScale(0.5, 0.5),
-	Size = UDim2.fromOffset(840, 540),
-	BackgroundColor3 = DARK,
-	BackgroundTransparency = 0.04,
-	Visible = false,
-	Parent = root,
-}, { corner(16), create("UIStroke", { Color = WHITE, Transparency = 0.85, Thickness = 1.5 }) })
-
-text({
-	Name = "Title",
-	Position = UDim2.fromOffset(24, 16),
-	Size = UDim2.fromOffset(300, 28),
-	Font = Enum.Font.GothamBlack,
-	Text = "PROFIL JOUEUR",
-	TextXAlignment = Enum.TextXAlignment.Left,
-	Parent = panel,
-})
-local closeButton = button({
-	Name = "Close",
-	AnchorPoint = Vector2.new(1, 0),
-	Position = UDim2.new(1, -16, 0, 14),
-	Size = UDim2.fromOffset(36, 32),
-	Text = "✕",
-	Parent = panel,
-})
+local panel, _, closeButton = UIKit.makePanel(root, "PROFIL", UDim2.fromOffset(840, 552))
+panel.Content.Visible = false
+UIKit.headerLink(panel, "CLASSEMENT", "Leaderboard")
 
 local tabs = {}
 local tabButtons = {}
@@ -152,15 +57,16 @@ local TAB_NAMES = { "FICHE", "ATTRIBUTS", "HISTORIQUE", "SAISON", "RÉCOMPENSES"
 for index, name in TAB_NAMES do
 	tabButtons[name] = button({
 		Name = "Tab" .. name,
-		Position = UDim2.fromOffset(24 + (index - 1) * 150, 58),
+		Position = UDim2.fromOffset(24 + (index - 1) * 150, 68),
 		Size = UDim2.fromOffset(140, 34),
 		Text = name,
+		TextSize = 14,
 		Parent = panel,
 	})
 	tabs[name] = create("Frame", {
 		Name = "Content" .. name,
-		Position = UDim2.fromOffset(24, 104),
-		Size = UDim2.new(1, -48, 1, -120),
+		Position = UDim2.fromOffset(24, 114),
+		Size = UDim2.new(1, -48, 1, -130),
 		BackgroundTransparency = 1,
 		Visible = false,
 		Parent = panel,
@@ -1170,7 +1076,6 @@ end)
 
 local function setOpen(open)
 	panel.Visible = open
-	openButton.Text = open and "FERMER  (P)" or "PROFIL  (P)"
 	if open then
 		ownCard.update(PlayerCard.ownData(snapshot))
 		ownCard.showOwn()
@@ -1179,9 +1084,6 @@ local function setOpen(open)
 	end
 end
 
-openButton.Activated:Connect(function()
-	setOpen(not panel.Visible)
-end)
 closeButton.Activated:Connect(function()
 	setOpen(false)
 end)
@@ -1203,8 +1105,4 @@ task.delay(5, function()
 	end
 end)
 
--- Étape 6 : ouvert depuis le menu principal (MENU / M) ; le bouton rapide est remplacé par MENU
-local UIKit = require(Modules:WaitForChild("UIKit"))
-UIKit.trackWindow(panel)
 UIKit.registerPanel("Stats", setOpen)
-openButton.Visible = false

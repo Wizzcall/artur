@@ -41,7 +41,7 @@ Config.Field = {
 	GoalAreaDepth = 12,
 	GoalAreaWidth = 40,
 	CenterCircleRadius = 20,
-	StripeCount = 12,
+	StripeCount = 18,
 	GrassColorA = Color3.fromRGB(62, 138, 54),
 	GrassColorB = Color3.fromRGB(54, 124, 47),
 }

@@ -22,7 +22,7 @@ for _, item in player.PlayerGui:GetDescendants() do
 		table.insert(tiles, item)
 	end
 end
-check("choix présent dans les deux menus", #tiles == 4, #tiles)
+check("choix présent dans la fenêtre JOUER", #tiles == 2, #tiles)
 for _, item in tiles do
 	if item.Name == "Storm" then
 		Sim.click(item)

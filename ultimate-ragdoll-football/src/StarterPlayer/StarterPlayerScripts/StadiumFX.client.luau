@@ -9,7 +9,7 @@
 	  - JEU DE LUMIÈRES sur un but (projecteurs aux couleurs de l'équipe qui marque).
 	  - SONS d'ambiance (rumeur, clameur, « oooh », pluie, tonnerre) si leurs identifiants sont renseignés.
 	  - Poussière quand le ballon est frappé fort.
-	La quantité de public et de particules suit le réglage « Qualité des effets » (PARAMÈTRES).
+	La quantité de public et de particules suit le réglage « Qualité des effets » (RÉGLAGES).
 ]]
 
 local CollectionService = game:GetService("CollectionService")

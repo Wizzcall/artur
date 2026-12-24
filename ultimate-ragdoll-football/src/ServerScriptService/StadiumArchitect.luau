@@ -204,7 +204,7 @@ local function letters(position, size, text, color, font)
 	local label = Instance.new("TextLabel")
 	label.Size = UDim2.fromScale(1, 1)
 	label.BackgroundTransparency = 1
-	label.Font = font or Enum.Font.GothamBlack
+	label.Font = font or Enum.Font.Oswald
 	label.TextScaled = true
 	label.TextColor3 = color
 	label.Text = text
@@ -289,12 +289,12 @@ function BUILD.Cauldron(tools)
 		end
 		return row % 6 == 0 and cream or red
 	end
-	band(shape, 0, 4, 4, 1, brick, M.Brick)
+	band(shape, 0, 4, 4, 1, brick, M.SmoothPlastic)
 	local d, y = tier(shape, { d = 1, y = 3, rows = 11, rise = 2.3, run = 3.6, seats = seats })
-	band(shape, d, y + 7, 7, 1, brick, M.Brick)
+	band(shape, d, y + 7, 7, 1, brick, M.SmoothPlastic)
 	local d2, y2 = tier(shape, { d = d - 3, y = y + 7, rows = 10, rise = 3, run = 3.6, seats = seats, far = true })
-	band(shape, d2 + 1, y2 + 14, 14, 1.4, brick, M.Brick)
-	roof(shape, d2 - 38, d2 + 5, y2 + 15, 7, rgb(74, 82, 92), M.CorrodedMetal)
+	band(shape, d2 + 1, y2 + 14, 14, 1.4, brick, M.SmoothPlastic)
+	roof(shape, d2 - 38, d2 + 5, y2 + 15, 7, rgb(74, 82, 92), M.SmoothPlastic)
 	along(shape, d2 - 22, 40, function(cframe)
 		cylinder(
 			"RoofPillar",
@@ -319,9 +319,9 @@ function BUILD.Cauldron(tools)
 	for _, sx in { 1, -1 } do
 		for _, sz in { 1, -1 } do
 			local base = Vector3.new(sx * 158, 0, sz * 116)
-			part("Tower", Vector3.new(26, 78, 26), CFrame.new(base + Vector3.new(0, 39, 0)), brick, M.Brick)
-			part("TowerBelt", Vector3.new(27, 2, 27), CFrame.new(base + Vector3.new(0, 50, 0)), cream, M.Concrete)
-			part("TowerTop", Vector3.new(29, 3, 29), CFrame.new(base + Vector3.new(0, 79, 0)), cream, M.Concrete)
+			part("Tower", Vector3.new(26, 78, 26), CFrame.new(base + Vector3.new(0, 39, 0)), brick, M.SmoothPlastic)
+			part("TowerBelt", Vector3.new(27, 2, 27), CFrame.new(base + Vector3.new(0, 50, 0)), cream, M.SmoothPlastic)
+			part("TowerTop", Vector3.new(29, 3, 29), CFrame.new(base + Vector3.new(0, 79, 0)), cream, M.SmoothPlastic)
 			local face = CFrame.lookAt(base + Vector3.new(0, 63, 0), Vector3.new(0, 63, 0))
 			part(
 				"Clock",
@@ -379,7 +379,7 @@ function BUILD.Volcano(tools)
 			Vector3.new(rng:NextNumber(18, 28), height, rng:NextNumber(14, 22)),
 			(cframe + Vector3.new(0, y + height / 2 - 14, 0)) * tilt,
 			index % 3 == 0 and rgb(138, 104, 84) or rgb(106, 82, 72),
-			M.Basalt
+			M.SmoothPlastic
 		)
 		if index % 3 == 0 then
 			part(
@@ -417,21 +417,21 @@ function BUILD.Coliseum(tools)
 	local function seats(row, segment)
 		return (row + segment.index) % 7 == 0 and wine or row % 2 == 0 and stone or sand
 	end
-	band(shape, 0, 5, 5, 1.5, stone, M.Limestone)
+	band(shape, 0, 5, 5, 1.5, stone, M.SmoothPlastic)
 	local d, y = tier(shape, { d = 1, y = 4, rows = 12, rise = 2.5, run = 3.7, seats = seats })
-	band(shape, d + 1, y + 8, 8, 2, sand, M.Limestone)
+	band(shape, d + 1, y + 8, 8, 2, sand, M.SmoothPlastic)
 	local d2, y2 = tier(shape, { d = d + 2, y = y + 8, rows = 11, rise = 3.1, run = 3.7, seats = seats, far = true })
 	-- Arcade antique : piliers, voûtes et corniche
 	local h = 24
-	band(shape, d2 + 9, y2 + h, h, 1, rgb(120, 92, 66), M.Limestone)
+	band(shape, d2 + 9, y2 + h, h, 1, rgb(120, 92, 66), M.SmoothPlastic)
 	along(shape, d2 + 5, 15, function(cframe, index)
-		part("Pillar", Vector3.new(4.4, h, 5), cframe * CFrame.new(-7.5, y2 + h / 2, 0), stone, M.Limestone)
+		part("Pillar", Vector3.new(4.4, h, 5), cframe * CFrame.new(-7.5, y2 + h / 2, 0), stone, M.SmoothPlastic)
 		part(
 			"Vault",
 			Vector3.new(4, 13, 13),
 			cframe * CFrame.new(0, y2 + h - 8, 1) * CFrame.Angles(0, math.pi / 2, 0),
 			rgb(70, 50, 38),
-			M.Limestone,
+			M.SmoothPlastic,
 			{
 				Shape = Enum.PartType.Cylinder,
 			}
@@ -446,8 +446,8 @@ function BUILD.Coliseum(tools)
 			)
 		end
 	end)
-	band(shape, d2 + 5, y2 + h + 6, 6, 7, stone, M.Limestone)
-	band(shape, d2 + 4, y2 + h + 8, 2, 9, sand, M.Limestone)
+	band(shape, d2 + 5, y2 + h + 6, 6, 7, stone, M.SmoothPlastic)
+	band(shape, d2 + 4, y2 + h + 8, 2, 9, sand, M.SmoothPlastic)
 	along(shape, d2 + 5, 44, function(cframe)
 		part("FlagPole", Vector3.new(0.6, 26, 0.6), cframe * CFrame.new(0, y2 + h + 20, 0), rgb(90, 70, 50), M.Metal)
 		part("Flag", Vector3.new(11, 7, 0.2), cframe * CFrame.new(5.8, y2 + h + 28, 0), wine, M.Fabric)
@@ -456,9 +456,9 @@ function BUILD.Coliseum(tools)
 	for _, sx in { 1, -1 } do
 		for _, sz in { 1, -1 } do
 			local x, z = sx * 121, sz * 82
-			part("Base", Vector3.new(9, 3, 9), CFrame.new(x, 1.5, z), stone, M.Limestone)
-			cylinder("Column", 26, 5, Vector3.new(x, 16, z), stone, M.Limestone)
-			part("Capital", Vector3.new(8, 2.4, 8), CFrame.new(x, 30, z), stone, M.Limestone)
+			part("Base", Vector3.new(9, 3, 9), CFrame.new(x, 1.5, z), stone, M.SmoothPlastic)
+			cylinder("Column", 26, 5, Vector3.new(x, 16, z), stone, M.SmoothPlastic)
+			part("Capital", Vector3.new(8, 2.4, 8), CFrame.new(x, 30, z), stone, M.SmoothPlastic)
 			ball("Statue", 7, Vector3.new(x, 34.6, z), rgb(214, 164, 60), M.Metal, { Reflectance = 0.2 })
 		end
 	end
@@ -539,7 +539,7 @@ function BUILD.Crown(tools)
 			d, y = d - 3, y + 6
 		end
 	end
-	band(shape, d + 1, y + 12, 12, 1.2, onyx, M.Marble)
+	band(shape, d + 1, y + 12, 12, 1.2, onyx, M.SmoothPlastic)
 	-- La couronne : pointes d'or penchées vers le terrain, une perle lumineuse sur chacune
 	along(shape, d + 2, 26, function(cframe, index)
 		local tall = index % 2 == 0
@@ -640,7 +640,7 @@ function BUILD.Academy(tools)
 			Vector3.new(50, 2, 156 - level * 16),
 			CFrame.new(188 + level * 3, 12.5 + level * 13, level * 5),
 			white,
-			M.Concrete
+			M.SmoothPlastic
 		)
 	end
 	letters(

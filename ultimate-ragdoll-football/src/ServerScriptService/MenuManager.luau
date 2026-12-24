@@ -3,7 +3,7 @@
 	Entrée / sortie du terrain depuis le menu principal :
 
 	  - Dans le menu, le joueur est SPECTATEUR : sans équipe, son personnage est garé hors du stade
-	    (ancré, invisible pour le match) — il sert à l'aperçu de la tenue dans le menu PERSONNAGE.
+	    (ancré, invisible pour le match) — il sert à l'aperçu de la tenue dans le menu MON JOUEUR.
 	    Il n'est compté ni dans le match, ni dans les stats, ni dans le matchmaking.
 	  - EnterGame : équipe attribuée par le serveur, apparition sur le terrain.
 	  - LeaveGame : retour au menu (impossible sur un serveur de matchmaking : équipes figées).

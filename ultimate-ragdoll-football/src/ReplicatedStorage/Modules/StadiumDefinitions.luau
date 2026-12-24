@@ -29,6 +29,7 @@ StadiumDefinitions.Stadiums = {
 		scoreboard = false, -- écrans construits par StadiumArchitect
 		crowd = 1,
 		clock = 14,
+		accent = rgb(30, 96, 220), -- panneaux au bord du terrain
 		grass = { rgb(66, 150, 48), rgb(44, 114, 34) },
 		surround = { color = rgb(82, 94, 122), material = Enum.Material.Concrete },
 	},
@@ -43,6 +44,7 @@ StadiumDefinitions.Stadiums = {
 		scoreboard = false, -- écrans construits par StadiumArchitect
 		crowd = 1,
 		dynamic = { start = 14.6, finish = 16.8 },
+		accent = rgb(176, 30, 38), -- panneaux au bord du terrain
 		grass = { rgb(72, 146, 48), rgb(48, 112, 34) },
 		surround = { color = rgb(92, 90, 88), material = Enum.Material.Concrete },
 	},
@@ -57,6 +59,7 @@ StadiumDefinitions.Stadiums = {
 		scoreboard = false, -- écrans construits par StadiumArchitect
 		crowd = 1,
 		clock = 15.4,
+		accent = rgb(226, 78, 24), -- panneaux au bord du terrain
 		grass = { rgb(70, 136, 44), rgb(46, 104, 32) },
 		surround = { color = rgb(96, 76, 70), material = Enum.Material.Basalt },
 	},
@@ -71,6 +74,7 @@ StadiumDefinitions.Stadiums = {
 		scoreboard = false, -- écrans construits par StadiumArchitect
 		crowd = 0.95,
 		dynamic = { start = 14.8, finish = 16.8 },
+		accent = rgb(140, 34, 50), -- panneaux au bord du terrain
 		grass = { rgb(78, 150, 50), rgb(54, 118, 36) },
 		surround = { color = rgb(204, 182, 138), material = Enum.Material.Sand },
 	},
@@ -85,6 +89,7 @@ StadiumDefinitions.Stadiums = {
 		scoreboard = false, -- écrans construits par StadiumArchitect
 		crowd = 1,
 		clock = 15.4,
+		accent = rgb(122, 28, 92), -- panneaux au bord du terrain
 		grass = { rgb(66, 144, 48), rgb(44, 110, 34) },
 		surround = { color = rgb(66, 54, 78), material = Enum.Material.Marble },
 	},
@@ -99,6 +104,7 @@ StadiumDefinitions.Stadiums = {
 		scoreboard = false, -- écrans construits par StadiumArchitect
 		crowd = 0.35,
 		clock = 11,
+		accent = rgb(30, 128, 92), -- panneaux au bord du terrain
 		grass = { rgb(78, 160, 50), rgb(54, 128, 38) },
 		surround = { color = rgb(92, 150, 76), material = Enum.Material.Grass },
 	},

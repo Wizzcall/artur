@@ -53,10 +53,9 @@ end
 
 local toggle = UIKit.button({
 	Name = "OpenTraining",
-	Position = UDim2.fromOffset(16, 150),
-	Size = UDim2.fromOffset(190, 34),
-	BackgroundColor3 = ON,
-	Text = "[T]  RÉGLER L'ENTRAÎNEMENT",
+	Position = UDim2.fromOffset(16, 100),
+	Size = UDim2.fromOffset(124, 36),
+	Text = "RÉGLAGES  [T]",
 	TextSize = 13,
 	Visible = false,
 	Parent = root,
@@ -65,7 +64,7 @@ local toggle = UIKit.button({
 local function makePanel(name, title, height)
 	local panel = UIKit.create("Frame", {
 		Name = name,
-		Position = UDim2.fromOffset(16, 192),
+		Position = UDim2.fromOffset(16, 144),
 		Size = UDim2.fromOffset(WIDTH, height),
 		BackgroundColor3 = C.Dark,
 		BackgroundTransparency = 0.06,
@@ -150,7 +149,7 @@ local function refresh()
 		open = false
 	end
 	toggle.Visible = shown
-	toggle.Text = open and "[T]  FERMER LES RÉGLAGES" or "[T]  RÉGLER L'ENTRAÎNEMENT"
+	toggle.Text = open and "FERMER  [T]" or "RÉGLAGES  [T]"
 	goalPanel.Visible = open and kit == "Goal"
 	coursePanel.Visible = open and kit == "Course"
 

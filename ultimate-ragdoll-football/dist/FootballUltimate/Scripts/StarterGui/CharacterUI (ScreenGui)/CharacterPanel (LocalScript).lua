@@ -1,6 +1,6 @@
 --[[
 	CharacterPanel (LocalScript) — StarterGui/CharacterUI (ScreenGui, ResetOnSpawn = false)/CharacterPanel
-	Menu PERSONNAGE :
+	Menu MON JOUEUR :
 	  - aperçu 3D du joueur (ViewportFrame) avec la tenue en cours d'édition, en rotation
 	  - onglets : NATION · TENUE · MOTIF · COULEUR · SHORT · CHAUSSETTES · CHAUSSURES · CHEVEUX · ACCESSOIRES · NUMÉRO · ANIMATIONS
 	  - objets non possédés : prix + lien BOUTIQUE ; le serveur revalide tout à l'enregistrement
@@ -82,7 +82,8 @@ end
 ---------------------------------------------------------------- Construction
 
 local root = UIKit.makeRoot(screenGui)
-local panel, content, closeButton = UIKit.makePanel(root, "PERSONNAGE", UDim2.fromOffset(1000, 590))
+local panel, content, closeButton = UIKit.makePanel(root, "MON JOUEUR", UDim2.fromOffset(1120, 640))
+UIKit.headerLink(panel, "INVENTAIRE", "Inventory")
 
 local viewport = UIKit.create("ViewportFrame", {
 	Size = UDim2.new(0, 330, 1, 0),
@@ -126,7 +127,7 @@ local tabBar = UIKit.create("Frame", {
 })
 local tabButtons = {}
 for index, tab in TABS do
-	tabButtons[tab.id] = UIKit.button({ LayoutOrder = index, Text = tab.label, Parent = tabBar })
+	tabButtons[tab.id] = UIKit.button({ LayoutOrder = index, Text = tab.label, TextSize = 13, Parent = tabBar })
 end
 
 local itemsArea = UIKit.scroll({

@@ -114,24 +114,34 @@ end
 
 ---------------------------------------------------------------- Panneaux publicitaires
 
-local function buildBoards(model, center)
+local DEFAULT_ACCENT = Color3.fromRGB(30, 96, 220)
+
+-- Un seul message, à la couleur du stade : un panneau coloré sur deux, l'autre blanc
+local function buildBoards(model, center, accent)
 	local f, _, _, outerZ = dims()
 	local boards = folder(model, "AdBoards")
 	local boardLength = 44
 	local count = math.floor(f.Length / boardLength)
-	local texts = { Config.GameName, Config.Teams.Home.Name, "URF", Config.Teams.Away.Name }
+	local message = string.upper(Config.GameName)
 	for _, zSide in { 1, -1 } do
 		for i = 0, count - 1 do
+			local colored = i % 2 == 0
 			local x = center.X - (count * boardLength) / 2 + (i + 0.5) * boardLength
 			local board = makePart({
 				Name = "AdBoard",
 				Size = Vector3.new(boardLength - 0.4, 3, 0.6),
 				Position = Vector3.new(x, center.Y + 1.5, center.Z + zSide * (outerZ + WALL_THICKNESS + 0.3)),
-				Color = (i % 2 == 0) and Color3.fromRGB(18, 22, 34) or Color3.fromRGB(28, 34, 52),
+				Color = colored and accent or WHITE,
 				Material = Enum.Material.SmoothPlastic,
 				Parent = boards,
 			})
-			addText(board, zSide == 1 and Enum.NormalId.Front or Enum.NormalId.Back, texts[(i % #texts) + 1])
+			addText(
+				board,
+				zSide == 1 and Enum.NormalId.Front or Enum.NormalId.Back,
+				message,
+				colored and WHITE or accent,
+				Enum.Font.Oswald
+			)
 		end
 	end
 end
@@ -157,7 +167,7 @@ local function buildBowl(model, center, stadium)
 				Size = Vector3.new(standLength, height, 4),
 				Position = Vector3.new(center.X, center.Y - 0.3 + height / 2, z),
 				Color = stadium.standColor,
-				Material = Enum.Material.Concrete,
+				Material = Enum.Material.SmoothPlastic,
 				Parent = stands,
 			})
 			for _, half in { -1, 1 } do
@@ -183,7 +193,7 @@ local function buildBowl(model, center, stadium)
 				Size = Vector3.new(4, height, 2 * standOffset),
 				Position = Vector3.new(x, center.Y - 0.3 + height / 2, center.Z),
 				Color = stadium.standColor,
-				Material = Enum.Material.Concrete,
+				Material = Enum.Material.SmoothPlastic,
 				Parent = stands,
 			})
 			local sideKey = side == -1 and "Home" or "Away"
@@ -311,7 +321,7 @@ local function buildUrban(model, center)
 			Size = Vector3.new(f.Length + 6, 9, 0.3),
 			Position = Vector3.new(center.X, center.Y + 4.5, center.Z + zSide * (outerZ + WALL_THICKNESS + 0.5)),
 			Color = fenceColor,
-			Material = Enum.Material.DiamondPlate,
+			Material = Enum.Material.SmoothPlastic,
 			Transparency = 0.55,
 			Parent = city,
 		})
@@ -337,7 +347,7 @@ local function buildUrban(model, center)
 		Size = Vector3.new(1, 8, f.Width * 0.9),
 		Position = Vector3.new(center.X - halfL - f.GoalDepth - 8, center.Y + 4, center.Z),
 		Color = Color3.fromRGB(70, 70, 80),
-		Material = Enum.Material.Brick,
+		Material = Enum.Material.SmoothPlastic,
 		Parent = city,
 	})
 	addText(wall, Enum.NormalId.Right, "STREET  FOOT  ·  URF", Color3.fromRGB(255, 90, 160), Enum.Font.FredokaOne)
@@ -364,7 +374,7 @@ local function buildUrban(model, center)
 				Size = size,
 				Position = Vector3.new(x, center.Y + height / 2, z),
 				Color = BUILDING_COLORS[rng:NextInteger(1, #BUILDING_COLORS)],
-				Material = rng:NextNumber() < 0.5 and Enum.Material.Brick or Enum.Material.Concrete,
+				Material = rng:NextNumber() < 0.5 and Enum.Material.SmoothPlastic or Enum.Material.SmoothPlastic,
 				Parent = city,
 			})
 			local face
@@ -543,14 +553,14 @@ function StadiumDecor.build(model, center, stadium)
 	local f, halfL, _, outerZ = dims()
 	if stadium.style == "Architect" then
 		if stadium.architect ~= "Skyline" then
-			buildBoards(model, center)
+			buildBoards(model, center, stadium.accent or DEFAULT_ACCENT)
 		end
 		StadiumArchitect.build(model, center, stadium, { scoreboard = buildScreen, floodlight = buildFloodlightHead })
 		buildPitchLights(folder(model, "Floodlights"), center)
 	elseif stadium.style == "Urban" then
 		buildUrban(model, center)
 	else
-		buildBoards(model, center)
+		buildBoards(model, center, stadium.accent or DEFAULT_ACCENT)
 		local standOffset, endOffset, topY = buildBowl(model, center, stadium)
 		if stadium.floodlights then
 			buildFloodlights(

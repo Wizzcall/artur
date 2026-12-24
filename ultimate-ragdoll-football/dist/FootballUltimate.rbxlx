@@ -125,7 +125,7 @@ return Actors
 	  - peint les pièces : maillot, short, chaussettes, chaussures, peau
 	  - dessine motif, drapeau, numéro et nom sur les plaques du torse (SurfaceGui)
 	  - dessine le visage (FaceBuilder), pose la coiffure, la barbe et les accessoires
-	Utilisé par le serveur (vrai personnage, vu par tous) ET par le client (aperçu dans le menu PERSONNAGE).
+	Utilisé par le serveur (vrai personnage, vu par tous) ET par le client (aperçu dans le menu MON JOUEUR).
 	Avec une tenue de NationData (outfit), dessine aussi dégradé, drapeau, et l'image importée s'il y en a une
 	(KitAssets). Ré-appliquer remplace proprement la tenue précédente.
 ]]
@@ -2401,7 +2401,7 @@ Config.Field = {
 	GoalAreaDepth = 12,
 	GoalAreaWidth = 40,
 	CenterCircleRadius = 20,
-	StripeCount = 12,
+	StripeCount = 18,
 	GrassColorA = Color3.fromRGB(62, 138, 54),
 	GrassColorB = Color3.fromRGB(54, 124, 47),
 }
@@ -8542,6 +8542,7 @@ StadiumDefinitions.Stadiums = {
 		scoreboard = false, -- écrans construits par StadiumArchitect
 		crowd = 1,
 		clock = 14,
+		accent = rgb(30, 96, 220), -- panneaux au bord du terrain
 		grass = { rgb(66, 150, 48), rgb(44, 114, 34) },
 		surround = { color = rgb(82, 94, 122), material = Enum.Material.Concrete },
 	},
@@ -8556,6 +8557,7 @@ StadiumDefinitions.Stadiums = {
 		scoreboard = false, -- écrans construits par StadiumArchitect
 		crowd = 1,
 		dynamic = { start = 14.6, finish = 16.8 },
+		accent = rgb(176, 30, 38), -- panneaux au bord du terrain
 		grass = { rgb(72, 146, 48), rgb(48, 112, 34) },
 		surround = { color = rgb(92, 90, 88), material = Enum.Material.Concrete },
 	},
@@ -8570,6 +8572,7 @@ StadiumDefinitions.Stadiums = {
 		scoreboard = false, -- écrans construits par StadiumArchitect
 		crowd = 1,
 		clock = 15.4,
+		accent = rgb(226, 78, 24), -- panneaux au bord du terrain
 		grass = { rgb(70, 136, 44), rgb(46, 104, 32) },
 		surround = { color = rgb(96, 76, 70), material = Enum.Material.Basalt },
 	},
@@ -8584,6 +8587,7 @@ StadiumDefinitions.Stadiums = {
 		scoreboard = false, -- écrans construits par StadiumArchitect
 		crowd = 0.95,
 		dynamic = { start = 14.8, finish = 16.8 },
+		accent = rgb(140, 34, 50), -- panneaux au bord du terrain
 		grass = { rgb(78, 150, 50), rgb(54, 118, 36) },
 		surround = { color = rgb(204, 182, 138), material = Enum.Material.Sand },
 	},
@@ -8598,6 +8602,7 @@ StadiumDefinitions.Stadiums = {
 		scoreboard = false, -- écrans construits par StadiumArchitect
 		crowd = 1,
 		clock = 15.4,
+		accent = rgb(122, 28, 92), -- panneaux au bord du terrain
 		grass = { rgb(66, 144, 48), rgb(44, 110, 34) },
 		surround = { color = rgb(66, 54, 78), material = Enum.Material.Marble },
 	},
@@ -8612,6 +8617,7 @@ StadiumDefinitions.Stadiums = {
 		scoreboard = false, -- écrans construits par StadiumArchitect
 		crowd = 0.35,
 		clock = 11,
+		accent = rgb(30, 128, 92), -- panneaux au bord du terrain
 		grass = { rgb(78, 160, 50), rgb(54, 128, 38) },
 		surround = { color = rgb(92, 150, 76), material = Enum.Material.Grass },
 	},
@@ -9396,17 +9402,19 @@ local SoundKit = require(script.Parent.SoundKit)
 local UIKit = {}
 
 UIKit.Colors = {
-	Dark = Color3.fromRGB(14, 17, 27),
-	Card = Color3.fromRGB(26, 31, 46),
-	CardLight = Color3.fromRGB(38, 45, 66),
+	Dark = Color3.fromRGB(11, 17, 40),
+	Card = Color3.fromRGB(24, 34, 70),
+	CardLight = Color3.fromRGB(42, 56, 104),
 	White = Color3.fromRGB(255, 255, 255),
-	Muted = Color3.fromRGB(160, 168, 188),
-	Accent = Color3.fromRGB(70, 150, 255),
+	Muted = Color3.fromRGB(172, 184, 214),
+	Accent = Color3.fromRGB(48, 122, 255),
 	Green = Color3.fromRGB(80, 210, 130),
 	Red = Color3.fromRGB(255, 90, 75),
-	Gold = Color3.fromRGB(255, 200, 70),
+	Gold = Color3.fromRGB(255, 207, 58),
 }
 local C = UIKit.Colors
+-- Titres et chiffres : lettres hautes et serrées, comme dans la bande-annonce
+UIKit.TitleFont = Font.new("rbxasset://fonts/families/Oswald.json", Enum.FontWeight.Bold)
 
 ---------------------------------------------------------------- Briques
 
@@ -9428,6 +9436,18 @@ function UIKit.corner(radius)
 	return UIKit.create("UICorner", { CornerRadius = UDim.new(0, radius) })
 end
 
+-- Police des titres, et taille plafonnée quand le texte s'adapte à sa case (sinon chaque bouton a la sienne)
+local function finish(instance, props, limit)
+	local title = props.Font == Enum.Font.GothamBlack
+	if title then
+		instance.FontFace = UIKit.TitleFont
+	end
+	if props.TextScaled and not title then
+		UIKit.create("UITextSizeConstraint", { MaxTextSize = limit, Parent = instance })
+	end
+	return instance
+end
+
 function UIKit.text(props)
 	props.BackgroundTransparency = props.BackgroundTransparency or 1
 	props.Font = props.Font or Enum.Font.GothamBold
@@ -9435,7 +9455,7 @@ function UIKit.text(props)
 	if props.TextSize == nil then
 		props.TextScaled = true
 	end
-	return UIKit.create("TextLabel", props)
+	return finish(UIKit.create("TextLabel", props), props, 20)
 end
 
 function UIKit.button(props)
@@ -9457,7 +9477,7 @@ function UIKit.button(props)
 	b.Activated:Connect(function()
 		SoundKit.play("Click")
 	end)
-	return b
+	return finish(b, props, 16)
 end
 
 function UIKit.scroll(props)
@@ -9513,8 +9533,18 @@ end
 
 -- Fenêtres qui ont besoin de la souris : la caméra du match la libère tant que l'une d'elles est ouverte
 local windows = {}
+local windowCallbacks = {}
 function UIKit.trackWindow(window)
 	table.insert(windows, window)
+	window:GetPropertyChangedSignal("Visible"):Connect(function()
+		for _, callback in windowCallbacks do
+			callback()
+		end
+	end)
+end
+-- callback() à chaque ouverture ou fermeture d'une fenêtre (le menu principal s'efface derrière)
+function UIKit.onWindow(callback)
+	table.insert(windowCallbacks, callback)
 end
 function UIKit.isWindowOpen()
 	for _, window in windows do
@@ -9538,11 +9568,20 @@ function UIKit.makePanel(root, title, size)
 		Parent = root,
 	}, { UIKit.corner(16), UIKit.create("UIStroke", { Color = C.White, Transparency = 0.85, Thickness = 1.5 }) })
 	UIKit.text({
-		Position = UDim2.fromOffset(24, 16),
-		Size = UDim2.fromOffset(420, 30),
+		Name = "Title",
+		Position = UDim2.fromOffset(24, 12),
+		Size = UDim2.fromOffset(420, 36),
 		Font = Enum.Font.GothamBlack,
 		Text = title,
 		TextXAlignment = Enum.TextXAlignment.Left,
+		Parent = panel,
+	})
+	UIKit.create("Frame", {
+		Name = "Underline",
+		Position = UDim2.fromOffset(24, 50),
+		Size = UDim2.fromOffset(56, 3),
+		BackgroundColor3 = C.Gold,
+		BorderSizePixel = 0,
 		Parent = panel,
 	})
 	local close = UIKit.button({
@@ -9561,6 +9600,23 @@ function UIKit.makePanel(root, title, size)
 	})
 	UIKit.trackWindow(panel)
 	return panel, content, close
+end
+
+-- Raccourci vers une fenêtre voisine, en haut à droite à côté de la croix
+function UIKit.headerLink(panel, label, name)
+	local link = UIKit.button({
+		Name = "Link",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -62, 0, 14),
+		Size = UDim2.fromOffset(150, 32),
+		Text = label,
+		TextSize = 14,
+		Parent = panel,
+	})
+	link.Activated:Connect(function()
+		UIKit.open(name)
+	end)
+	return link
 end
 
 ---------------------------------------------------------------- Registre des panneaux
@@ -9641,7 +9697,7 @@ return UIKit
           <string name="Name">WeatherPicker</string>
           <string name="Source"><![CDATA[--[[
 	WeatherPicker (ModuleScript, client) — ReplicatedStorage/Modules/WeatherPicker
-	Choix de la météo avant le match : une case par météo, plus « Hasard ». Utilisé par le menu principal et MODES DE JEU.
+	Choix de la météo avant le match : une case par météo, plus « Hasard ». Dans la fenêtre JOUER.
 	WeatherPicker.build(parent, colonnes) : remplit « parent » (un Frame) et suit la fiche du joueur.
 ]]
 
@@ -9801,8 +9857,8 @@ function WeatherPicker.build(parent, columns)
 			Parent = tile,
 		})
 		local icon = UIKit.create("Frame", {
-			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.new(0.5, 0, 0, 8),
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(0.5, 0, 0.5, -9),
 			Size = UDim2.fromOffset(48, 38),
 			BackgroundTransparency = 1,
 			Parent = tile,
@@ -15410,7 +15466,7 @@ starter.Parent = game:GetService("StarterPlayer")
 -- Groupes de collision (l'arbitre traverse joueurs et ballon) : avant le ballon et les personnages
 RefereeManager.setupCollisionGroups()
 
--- Groupes de sons : le volume est réglé par chaque joueur dans PARAMÈTRES (côté client)
+-- Groupes de sons : le volume est réglé par chaque joueur dans RÉGLAGES (côté client)
 local SoundService = game:GetService("SoundService")
 for _, name in { "URF_SFX", "URF_Music" } do
 	if not SoundService:FindFirstChild(name) then
@@ -15651,7 +15707,7 @@ SeasonManager.init({
 -- 5. Le stade est prêt : apparition des joueurs (menu principal, ou terrain sur un serveur de match)
 MenuManager.start()
 
-print(string.format("[URF] Serveur prêt — Football Ultimate V18 — mode : %s", mode.name))
+print(string.format("[URF] Serveur prêt — Football Ultimate V19 — mode : %s", mode.name))
 ]]></string>
       </Properties>
     </Item>
@@ -17204,7 +17260,7 @@ return MatchmakingManager
 	Entrée / sortie du terrain depuis le menu principal :
 
 	  - Dans le menu, le joueur est SPECTATEUR : sans équipe, son personnage est garé hors du stade
-	    (ancré, invisible pour le match) — il sert à l'aperçu de la tenue dans le menu PERSONNAGE.
+	    (ancré, invisible pour le match) — il sert à l'aperçu de la tenue dans le menu MON JOUEUR.
 	    Il n'est compté ni dans le match, ni dans les stats, ni dans le matchmaking.
 	  - EnterGame : équipe attribuée par le serveur, apparition sur le terrain.
 	  - LeaveGame : retour au menu (impossible sur un serveur de matchmaking : équipes figées).
@@ -18051,7 +18107,7 @@ return MovementManager
         <string name="Source"><![CDATA[--[[
 	NationManager (ModuleScript) — ServerScriptService/NationManager
 	Matchs entre nations : au début de chaque match, chaque camp reçoit une nation.
-	  - la nation la plus demandée par les joueurs du camp (réglage Nation du menu PERSONNAGE)
+	  - la nation la plus demandée par les joueurs du camp (réglage Nation du menu MON JOUEUR)
 	  - jamais deux fois la même nation ; tenue extérieure si les maillots se ressemblent trop
 	Résultat publié en attributs de ReplicatedStorage.MatchState (lus par TeamIdentity et AppearanceManager) :
 	  HomeNation, AwayNation, HomeVariant, AwayVariant, OutfitsLocked (modes classés)
@@ -21336,7 +21392,7 @@ local function letters(position, size, text, color, font)
 	local label = Instance.new("TextLabel")
 	label.Size = UDim2.fromScale(1, 1)
 	label.BackgroundTransparency = 1
-	label.Font = font or Enum.Font.GothamBlack
+	label.Font = font or Enum.Font.Oswald
 	label.TextScaled = true
 	label.TextColor3 = color
 	label.Text = text
@@ -21421,12 +21477,12 @@ function BUILD.Cauldron(tools)
 		end
 		return row % 6 == 0 and cream or red
 	end
-	band(shape, 0, 4, 4, 1, brick, M.Brick)
+	band(shape, 0, 4, 4, 1, brick, M.SmoothPlastic)
 	local d, y = tier(shape, { d = 1, y = 3, rows = 11, rise = 2.3, run = 3.6, seats = seats })
-	band(shape, d, y + 7, 7, 1, brick, M.Brick)
+	band(shape, d, y + 7, 7, 1, brick, M.SmoothPlastic)
 	local d2, y2 = tier(shape, { d = d - 3, y = y + 7, rows = 10, rise = 3, run = 3.6, seats = seats, far = true })
-	band(shape, d2 + 1, y2 + 14, 14, 1.4, brick, M.Brick)
-	roof(shape, d2 - 38, d2 + 5, y2 + 15, 7, rgb(74, 82, 92), M.CorrodedMetal)
+	band(shape, d2 + 1, y2 + 14, 14, 1.4, brick, M.SmoothPlastic)
+	roof(shape, d2 - 38, d2 + 5, y2 + 15, 7, rgb(74, 82, 92), M.SmoothPlastic)
 	along(shape, d2 - 22, 40, function(cframe)
 		cylinder(
 			"RoofPillar",
@@ -21451,9 +21507,9 @@ function BUILD.Cauldron(tools)
 	for _, sx in { 1, -1 } do
 		for _, sz in { 1, -1 } do
 			local base = Vector3.new(sx * 158, 0, sz * 116)
-			part("Tower", Vector3.new(26, 78, 26), CFrame.new(base + Vector3.new(0, 39, 0)), brick, M.Brick)
-			part("TowerBelt", Vector3.new(27, 2, 27), CFrame.new(base + Vector3.new(0, 50, 0)), cream, M.Concrete)
-			part("TowerTop", Vector3.new(29, 3, 29), CFrame.new(base + Vector3.new(0, 79, 0)), cream, M.Concrete)
+			part("Tower", Vector3.new(26, 78, 26), CFrame.new(base + Vector3.new(0, 39, 0)), brick, M.SmoothPlastic)
+			part("TowerBelt", Vector3.new(27, 2, 27), CFrame.new(base + Vector3.new(0, 50, 0)), cream, M.SmoothPlastic)
+			part("TowerTop", Vector3.new(29, 3, 29), CFrame.new(base + Vector3.new(0, 79, 0)), cream, M.SmoothPlastic)
 			local face = CFrame.lookAt(base + Vector3.new(0, 63, 0), Vector3.new(0, 63, 0))
 			part(
 				"Clock",
@@ -21511,7 +21567,7 @@ function BUILD.Volcano(tools)
 			Vector3.new(rng:NextNumber(18, 28), height, rng:NextNumber(14, 22)),
 			(cframe + Vector3.new(0, y + height / 2 - 14, 0)) * tilt,
 			index % 3 == 0 and rgb(138, 104, 84) or rgb(106, 82, 72),
-			M.Basalt
+			M.SmoothPlastic
 		)
 		if index % 3 == 0 then
 			part(
@@ -21549,21 +21605,21 @@ function BUILD.Coliseum(tools)
 	local function seats(row, segment)
 		return (row + segment.index) % 7 == 0 and wine or row % 2 == 0 and stone or sand
 	end
-	band(shape, 0, 5, 5, 1.5, stone, M.Limestone)
+	band(shape, 0, 5, 5, 1.5, stone, M.SmoothPlastic)
 	local d, y = tier(shape, { d = 1, y = 4, rows = 12, rise = 2.5, run = 3.7, seats = seats })
-	band(shape, d + 1, y + 8, 8, 2, sand, M.Limestone)
+	band(shape, d + 1, y + 8, 8, 2, sand, M.SmoothPlastic)
 	local d2, y2 = tier(shape, { d = d + 2, y = y + 8, rows = 11, rise = 3.1, run = 3.7, seats = seats, far = true })
 	-- Arcade antique : piliers, voûtes et corniche
 	local h = 24
-	band(shape, d2 + 9, y2 + h, h, 1, rgb(120, 92, 66), M.Limestone)
+	band(shape, d2 + 9, y2 + h, h, 1, rgb(120, 92, 66), M.SmoothPlastic)
 	along(shape, d2 + 5, 15, function(cframe, index)
-		part("Pillar", Vector3.new(4.4, h, 5), cframe * CFrame.new(-7.5, y2 + h / 2, 0), stone, M.Limestone)
+		part("Pillar", Vector3.new(4.4, h, 5), cframe * CFrame.new(-7.5, y2 + h / 2, 0), stone, M.SmoothPlastic)
 		part(
 			"Vault",
 			Vector3.new(4, 13, 13),
 			cframe * CFrame.new(0, y2 + h - 8, 1) * CFrame.Angles(0, math.pi / 2, 0),
 			rgb(70, 50, 38),
-			M.Limestone,
+			M.SmoothPlastic,
 			{
 				Shape = Enum.PartType.Cylinder,
 			}
@@ -21578,8 +21634,8 @@ function BUILD.Coliseum(tools)
 			)
 		end
 	end)
-	band(shape, d2 + 5, y2 + h + 6, 6, 7, stone, M.Limestone)
-	band(shape, d2 + 4, y2 + h + 8, 2, 9, sand, M.Limestone)
+	band(shape, d2 + 5, y2 + h + 6, 6, 7, stone, M.SmoothPlastic)
+	band(shape, d2 + 4, y2 + h + 8, 2, 9, sand, M.SmoothPlastic)
 	along(shape, d2 + 5, 44, function(cframe)
 		part("FlagPole", Vector3.new(0.6, 26, 0.6), cframe * CFrame.new(0, y2 + h + 20, 0), rgb(90, 70, 50), M.Metal)
 		part("Flag", Vector3.new(11, 7, 0.2), cframe * CFrame.new(5.8, y2 + h + 28, 0), wine, M.Fabric)
@@ -21588,9 +21644,9 @@ function BUILD.Coliseum(tools)
 	for _, sx in { 1, -1 } do
 		for _, sz in { 1, -1 } do
 			local x, z = sx * 121, sz * 82
-			part("Base", Vector3.new(9, 3, 9), CFrame.new(x, 1.5, z), stone, M.Limestone)
-			cylinder("Column", 26, 5, Vector3.new(x, 16, z), stone, M.Limestone)
-			part("Capital", Vector3.new(8, 2.4, 8), CFrame.new(x, 30, z), stone, M.Limestone)
+			part("Base", Vector3.new(9, 3, 9), CFrame.new(x, 1.5, z), stone, M.SmoothPlastic)
+			cylinder("Column", 26, 5, Vector3.new(x, 16, z), stone, M.SmoothPlastic)
+			part("Capital", Vector3.new(8, 2.4, 8), CFrame.new(x, 30, z), stone, M.SmoothPlastic)
 			ball("Statue", 7, Vector3.new(x, 34.6, z), rgb(214, 164, 60), M.Metal, { Reflectance = 0.2 })
 		end
 	end
@@ -21671,7 +21727,7 @@ function BUILD.Crown(tools)
 			d, y = d - 3, y + 6
 		end
 	end
-	band(shape, d + 1, y + 12, 12, 1.2, onyx, M.Marble)
+	band(shape, d + 1, y + 12, 12, 1.2, onyx, M.SmoothPlastic)
 	-- La couronne : pointes d'or penchées vers le terrain, une perle lumineuse sur chacune
 	along(shape, d + 2, 26, function(cframe, index)
 		local tall = index % 2 == 0
@@ -21772,7 +21828,7 @@ function BUILD.Academy(tools)
 			Vector3.new(50, 2, 156 - level * 16),
 			CFrame.new(188 + level * 3, 12.5 + level * 13, level * 5),
 			white,
-			M.Concrete
+			M.SmoothPlastic
 		)
 	end
 	letters(
@@ -22105,24 +22161,34 @@ end
 
 ---------------------------------------------------------------- Panneaux publicitaires
 
-local function buildBoards(model, center)
+local DEFAULT_ACCENT = Color3.fromRGB(30, 96, 220)
+
+-- Un seul message, à la couleur du stade : un panneau coloré sur deux, l'autre blanc
+local function buildBoards(model, center, accent)
 	local f, _, _, outerZ = dims()
 	local boards = folder(model, "AdBoards")
 	local boardLength = 44
 	local count = math.floor(f.Length / boardLength)
-	local texts = { Config.GameName, Config.Teams.Home.Name, "URF", Config.Teams.Away.Name }
+	local message = string.upper(Config.GameName)
 	for _, zSide in { 1, -1 } do
 		for i = 0, count - 1 do
+			local colored = i % 2 == 0
 			local x = center.X - (count * boardLength) / 2 + (i + 0.5) * boardLength
 			local board = makePart({
 				Name = "AdBoard",
 				Size = Vector3.new(boardLength - 0.4, 3, 0.6),
 				Position = Vector3.new(x, center.Y + 1.5, center.Z + zSide * (outerZ + WALL_THICKNESS + 0.3)),
-				Color = (i % 2 == 0) and Color3.fromRGB(18, 22, 34) or Color3.fromRGB(28, 34, 52),
+				Color = colored and accent or WHITE,
 				Material = Enum.Material.SmoothPlastic,
 				Parent = boards,
 			})
-			addText(board, zSide == 1 and Enum.NormalId.Front or Enum.NormalId.Back, texts[(i % #texts) + 1])
+			addText(
+				board,
+				zSide == 1 and Enum.NormalId.Front or Enum.NormalId.Back,
+				message,
+				colored and WHITE or accent,
+				Enum.Font.Oswald
+			)
 		end
 	end
 end
@@ -22148,7 +22214,7 @@ local function buildBowl(model, center, stadium)
 				Size = Vector3.new(standLength, height, 4),
 				Position = Vector3.new(center.X, center.Y - 0.3 + height / 2, z),
 				Color = stadium.standColor,
-				Material = Enum.Material.Concrete,
+				Material = Enum.Material.SmoothPlastic,
 				Parent = stands,
 			})
 			for _, half in { -1, 1 } do
@@ -22174,7 +22240,7 @@ local function buildBowl(model, center, stadium)
 				Size = Vector3.new(4, height, 2 * standOffset),
 				Position = Vector3.new(x, center.Y - 0.3 + height / 2, center.Z),
 				Color = stadium.standColor,
-				Material = Enum.Material.Concrete,
+				Material = Enum.Material.SmoothPlastic,
 				Parent = stands,
 			})
 			local sideKey = side == -1 and "Home" or "Away"
@@ -22302,7 +22368,7 @@ local function buildUrban(model, center)
 			Size = Vector3.new(f.Length + 6, 9, 0.3),
 			Position = Vector3.new(center.X, center.Y + 4.5, center.Z + zSide * (outerZ + WALL_THICKNESS + 0.5)),
 			Color = fenceColor,
-			Material = Enum.Material.DiamondPlate,
+			Material = Enum.Material.SmoothPlastic,
 			Transparency = 0.55,
 			Parent = city,
 		})
@@ -22328,7 +22394,7 @@ local function buildUrban(model, center)
 		Size = Vector3.new(1, 8, f.Width * 0.9),
 		Position = Vector3.new(center.X - halfL - f.GoalDepth - 8, center.Y + 4, center.Z),
 		Color = Color3.fromRGB(70, 70, 80),
-		Material = Enum.Material.Brick,
+		Material = Enum.Material.SmoothPlastic,
 		Parent = city,
 	})
 	addText(wall, Enum.NormalId.Right, "STREET  FOOT  ·  URF", Color3.fromRGB(255, 90, 160), Enum.Font.FredokaOne)
@@ -22355,7 +22421,7 @@ local function buildUrban(model, center)
 				Size = size,
 				Position = Vector3.new(x, center.Y + height / 2, z),
 				Color = BUILDING_COLORS[rng:NextInteger(1, #BUILDING_COLORS)],
-				Material = rng:NextNumber() < 0.5 and Enum.Material.Brick or Enum.Material.Concrete,
+				Material = rng:NextNumber() < 0.5 and Enum.Material.SmoothPlastic or Enum.Material.SmoothPlastic,
 				Parent = city,
 			})
 			local face
@@ -22534,14 +22600,14 @@ function StadiumDecor.build(model, center, stadium)
 	local f, halfL, _, outerZ = dims()
 	if stadium.style == "Architect" then
 		if stadium.architect ~= "Skyline" then
-			buildBoards(model, center)
+			buildBoards(model, center, stadium.accent or DEFAULT_ACCENT)
 		end
 		StadiumArchitect.build(model, center, stadium, { scoreboard = buildScreen, floodlight = buildFloodlightHead })
 		buildPitchLights(folder(model, "Floodlights"), center)
 	elseif stadium.style == "Urban" then
 		buildUrban(model, center)
 	else
-		buildBoards(model, center)
+		buildBoards(model, center, stadium.accent or DEFAULT_ACCENT)
 		local standOffset, endOffset, topY = buildBowl(model, center, stadium)
 		if stadium.floodlights then
 			buildFloodlights(
@@ -24160,7 +24226,7 @@ UIKit.registerPanel("Career", setOpen)
           <string name="Name">CharacterPanel</string>
           <string name="Source"><![CDATA[--[[
 	CharacterPanel (LocalScript) — StarterGui/CharacterUI (ScreenGui, ResetOnSpawn = false)/CharacterPanel
-	Menu PERSONNAGE :
+	Menu MON JOUEUR :
 	  - aperçu 3D du joueur (ViewportFrame) avec la tenue en cours d'édition, en rotation
 	  - onglets : NATION · TENUE · MOTIF · COULEUR · SHORT · CHAUSSETTES · CHAUSSURES · CHEVEUX · ACCESSOIRES · NUMÉRO · ANIMATIONS
 	  - objets non possédés : prix + lien BOUTIQUE ; le serveur revalide tout à l'enregistrement
@@ -24242,7 +24308,8 @@ end
 ---------------------------------------------------------------- Construction
 
 local root = UIKit.makeRoot(screenGui)
-local panel, content, closeButton = UIKit.makePanel(root, "PERSONNAGE", UDim2.fromOffset(1000, 590))
+local panel, content, closeButton = UIKit.makePanel(root, "MON JOUEUR", UDim2.fromOffset(1120, 640))
+UIKit.headerLink(panel, "INVENTAIRE", "Inventory")
 
 local viewport = UIKit.create("ViewportFrame", {
 	Size = UDim2.new(0, 330, 1, 0),
@@ -24286,7 +24353,7 @@ local tabBar = UIKit.create("Frame", {
 })
 local tabButtons = {}
 for index, tab in TABS do
-	tabButtons[tab.id] = UIKit.button({ LayoutOrder = index, Text = tab.label, Parent = tabBar })
+	tabButtons[tab.id] = UIKit.button({ LayoutOrder = index, Text = tab.label, TextSize = 13, Parent = tabBar })
 end
 
 local itemsArea = UIKit.scroll({
@@ -25133,7 +25200,7 @@ UIKit.registerPanel("Club", setOpen)
 	InventoryPanel (LocalScript) — StarterGui/InventoryUI (ScreenGui, ResetOnSpawn = false)/InventoryPanel
 	Menu INVENTAIRE : tout ce que le joueur possède, par catégorie, avec le nombre d'objets débloqués.
 	  - Titres, traînées, couleurs de nom : ÉQUIPER directement (EquipItem, vérifié par le serveur)
-	  - Tenue (maillot, short...) et animations : ouvre PERSONNAGE pour composer la tenue
+	  - Tenue (maillot, short...) et animations : ouvre MON JOUEUR pour composer la tenue
 	  - Célébrations : liste (touche ACTION après un but)
 	L'inventaire est sauvegardé dans le profil DataStore du joueur.
 ]]
@@ -25174,7 +25241,8 @@ local currentCategory = "Titles"
 local isOpen = false
 
 local root = UIKit.makeRoot(screenGui)
-local panel, content, closeButton = UIKit.makePanel(root, "INVENTAIRE", UDim2.fromOffset(940, 560))
+local panel, content, closeButton = UIKit.makePanel(root, "INVENTAIRE", UDim2.fromOffset(1120, 640))
+UIKit.headerLink(panel, "MON JOUEUR", "Character")
 
 local categoryList = UIKit.scroll({ Size = UDim2.new(0, 250, 1, 0), Parent = content })
 UIKit.create(
@@ -25195,7 +25263,7 @@ local itemsArea = UIKit.scroll({
 	Parent = content,
 })
 UIKit.create("UIGridLayout", {
-	CellSize = UDim2.new(1 / 3, -8, 0, 60),
+	CellSize = UDim2.new(1 / 4, -8, 0, 60),
 	CellPadding = UDim2.fromOffset(8, 8),
 	SortOrder = Enum.SortOrder.LayoutOrder,
 	Parent = itemsArea,
@@ -25244,7 +25312,8 @@ local function refresh()
 			LayoutOrder = order,
 			Size = UDim2.new(1, -8, 0, 40),
 			BackgroundColor3 = category.id == currentCategory and C.Accent or C.Card,
-			Text = string.format("%s  (%d/%d)", category.name, owned, countTotal(category)),
+			Text = string.format("%s  %d/%d", category.name, owned, countTotal(category)),
+			TextSize = 15,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			Parent = categoryList,
 		})
@@ -25285,6 +25354,8 @@ local function refresh()
 			LayoutOrder = order,
 			BackgroundColor3 = equipped and C.Accent or C.Card,
 			Text = (equipped and "✓ " or "") .. name,
+			TextSize = 16,
+			TextWrapped = true,
 			Parent = itemsArea,
 		})
 		local entry = category.catalog[itemId]
@@ -25344,19 +25415,15 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Modules = ReplicatedStorage:WaitForChild("Modules")
 local Remotes = require(Modules:WaitForChild("Remotes"))
+local UIKit = require(Modules:WaitForChild("UIKit"))
 local ProgressionDefinitions = require(Modules:WaitForChild("ProgressionDefinitions"))
 local StatsDefinitions = require(Modules:WaitForChild("StatsDefinitions"))
 
 local player = Players.LocalPlayer
 local screenGui = script.Parent
 
-local DARK = Color3.fromRGB(14, 17, 27)
-local CARD = Color3.fromRGB(26, 31, 46)
-local CARD_LIGHT = Color3.fromRGB(38, 45, 66)
-local WHITE = Color3.fromRGB(255, 255, 255)
-local MUTED = Color3.fromRGB(160, 168, 188)
-local ACCENT = Color3.fromRGB(70, 150, 255)
-local GOLD = Color3.fromRGB(255, 200, 70)
+local CARD, CARD_LIGHT = UIKit.Colors.Card, UIKit.Colors.CardLight
+local MUTED, ACCENT, GOLD = UIKit.Colors.Muted, UIKit.Colors.Accent, UIKit.Colors.Gold
 local PODIUM = { Color3.fromRGB(255, 205, 70), Color3.fromRGB(205, 215, 230), Color3.fromRGB(215, 140, 80) }
 
 local BOARDS = {
@@ -25374,50 +25441,7 @@ local currentBoard, currentScope = "MMR", "Global"
 
 ---------------------------------------------------------------- Helpers
 
-local function create(className, props, children)
-	local instance = Instance.new(className)
-	for key, value in props do
-		if key ~= "Parent" then
-			instance[key] = value
-		end
-	end
-	for _, child in children or {} do
-		child.Parent = instance
-	end
-	instance.Parent = props.Parent
-	return instance
-end
-
-local function corner(radius)
-	return create("UICorner", { CornerRadius = UDim.new(0, radius) })
-end
-
-local function text(props)
-	props.BackgroundTransparency = props.BackgroundTransparency or 1
-	props.Font = props.Font or Enum.Font.GothamBold
-	props.TextColor3 = props.TextColor3 or WHITE
-	if props.TextSize == nil then
-		props.TextScaled = true
-	end
-	return create("TextLabel", props)
-end
-
-local function button(props)
-	props.BackgroundColor3 = props.BackgroundColor3 or CARD_LIGHT
-	props.Font = props.Font or Enum.Font.GothamBold
-	props.TextColor3 = props.TextColor3 or WHITE
-	props.AutoButtonColor = true
-	props.TextScaled = true
-	local b = create("TextButton", props, { corner(8) })
-	create("UIPadding", {
-		PaddingTop = UDim.new(0, 5),
-		PaddingBottom = UDim.new(0, 5),
-		PaddingLeft = UDim.new(0, 8),
-		PaddingRight = UDim.new(0, 8),
-		Parent = b,
-	})
-	return b
-end
+local create, corner, text, button = UIKit.create, UIKit.corner, UIKit.text, UIKit.button
 
 local function formatValue(board, value)
 	if board == "Level" then
@@ -25428,49 +25452,14 @@ end
 
 ---------------------------------------------------------------- Construction
 
-local root =
-	create("Frame", { Name = "Root", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = screenGui })
-local uiScale = create("UIScale", { Parent = root })
-local function updateScale()
-	local viewport = workspace.CurrentCamera.ViewportSize
-	uiScale.Scale = math.clamp(math.min(viewport.X / 1280, viewport.Y / 720), 0.6, 1.4)
-	-- UIScale agrandit aussi ce cadre : taille inverse pour qu'il couvre exactement l'écran
-	root.Size = UDim2.fromScale(1 / uiScale.Scale, 1 / uiScale.Scale)
-end
-workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(updateScale)
-updateScale()
+local root = UIKit.makeRoot(screenGui)
 
-local openButton = button({
-	Name = "OpenLeaderboard",
-	Position = UDim2.fromOffset(16, 146),
-	Size = UDim2.fromOffset(124, 36),
-	BackgroundColor3 = DARK,
-	BackgroundTransparency = 0.15,
-	Text = "CLASSEMENT (L)",
-	Parent = root,
-})
+local panel, _, closeButton = UIKit.makePanel(root, "CLASSEMENT", UDim2.fromOffset(640, 572))
+panel.Content.Visible = false
+UIKit.headerLink(panel, "PROFIL", "Stats")
 
-local panel = create("Frame", {
-	Name = "Panel",
-	AnchorPoint = Vector2.new(0.5, 0.5),
-	Position = UDim2.fromScale(0.5, 0.5),
-	Size = UDim2.fromOffset(640, 560),
-	BackgroundColor3 = DARK,
-	BackgroundTransparency = 0.04,
-	Visible = false,
-	Parent = root,
-}, { corner(16), create("UIStroke", { Color = WHITE, Transparency = 0.85, Thickness = 1.5 }) })
-
-text({
-	Position = UDim2.fromOffset(24, 16),
-	Size = UDim2.fromOffset(300, 30),
-	Font = Enum.Font.GothamBlack,
-	Text = "CLASSEMENT",
-	TextXAlignment = Enum.TextXAlignment.Left,
-	Parent = panel,
-})
 local seasonLabel = text({
-	Position = UDim2.fromOffset(24, 48),
+	Position = UDim2.fromOffset(24, 60),
 	Size = UDim2.new(1, -110, 0, 16),
 	Font = Enum.Font.GothamMedium,
 	TextColor3 = MUTED,
@@ -25478,18 +25467,10 @@ local seasonLabel = text({
 	TextXAlignment = Enum.TextXAlignment.Left,
 	Parent = panel,
 })
-local closeButton = button({
-	AnchorPoint = Vector2.new(1, 0),
-	Position = UDim2.new(1, -16, 0, 14),
-	Size = UDim2.fromOffset(36, 32),
-	Text = "✕",
-	Parent = panel,
-})
-
 local boardButtons, scopeButtons = {}, {}
 for index, info in BOARDS do
 	boardButtons[info.id] = button({
-		Position = UDim2.new((index - 1) / 3, index == 1 and 24 or 4, 0, 76),
+		Position = UDim2.new((index - 1) / 3, index == 1 and 24 or 4, 0, 86),
 		Size = UDim2.new(1 / 3, -28, 0, 32),
 		Text = info.label,
 		Parent = panel,
@@ -25497,7 +25478,7 @@ for index, info in BOARDS do
 end
 for index, info in SCOPES do
 	scopeButtons[info.id] = button({
-		Position = UDim2.new((index - 1) / 3, index == 1 and 24 or 4, 0, 114),
+		Position = UDim2.new((index - 1) / 3, index == 1 and 24 or 4, 0, 124),
 		Size = UDim2.new(1 / 3, -28, 0, 28),
 		Text = info.label,
 		Parent = panel,
@@ -25505,8 +25486,8 @@ for index, info in SCOPES do
 end
 
 local list = create("ScrollingFrame", {
-	Position = UDim2.fromOffset(24, 154),
-	Size = UDim2.new(1, -48, 1, -230),
+	Position = UDim2.fromOffset(24, 166),
+	Size = UDim2.new(1, -48, 1, -242),
 	BackgroundTransparency = 1,
 	BorderSizePixel = 0,
 	ScrollBarThickness = 6,
@@ -25677,20 +25658,13 @@ local function setOpen(open)
 		request()
 	end
 end
-openButton.Activated:Connect(function()
-	setOpen(not panel.Visible)
-end)
 closeButton.Activated:Connect(function()
 	setOpen(false)
 end)
 
 refreshButtons()
 
--- Étape 6 : ouvert depuis le menu principal (MENU / M) ; le bouton rapide est remplacé par MENU
-local UIKit = require(Modules:WaitForChild("UIKit"))
-UIKit.trackWindow(panel)
 UIKit.registerPanel("Leaderboard", setOpen)
-openButton.Visible = false
 ]]></string>
         </Properties>
       </Item>
@@ -25709,8 +25683,9 @@ openButton.Visible = false
           <string name="Source"><![CDATA[--[[
 	MainMenu (LocalScript) — StarterGui/MainMenu (ScreenGui, ResetOnSpawn = false)/MainMenu
 	Menu principal :
-	  JOUER · CARRIÈRE PRO · CLUB DE PROS · MISSIONS & PASS, puis personnage, boutique, inventaire, classement...
-	  + carte joueur (avatar, niveau, rang, pièces) + état du serveur (mode, score, chrono, joueurs)
+	  JOUER, CARRIÈRE PRO, CLUB DE PROS, MISSIONS & PASS, puis quatre raccourcis (mon joueur, boutique, profil, réglages)
+	  Inventaire : depuis MON JOUEUR. Classement : depuis PROFIL.
+	  Le menu s'efface dès qu'une fenêtre est ouverte.
 	Affiché à l'arrivée (le joueur est spectateur) ; décor : le vestiaire 3D (LockerRoom) avec le joueur en tenue.
 	En jeu : bouton MENU (touche M) → REPRENDRE / QUITTER LE MATCH.
 	Manette : navigation au pad (sélection automatique du bouton JOUER).
@@ -25729,7 +25704,6 @@ local SeasonDefinitions = require(Modules:WaitForChild("SeasonDefinitions"))
 local TeamIdentity = require(Modules:WaitForChild("TeamIdentity"))
 local Remotes = require(Modules:WaitForChild("Remotes"))
 local UIKit = require(Modules:WaitForChild("UIKit"))
-local WeatherPicker = require(Modules:WaitForChild("WeatherPicker"))
 local ProgressionDefinitions = require(Modules:WaitForChild("ProgressionDefinitions"))
 
 local player = Players.LocalPlayer
@@ -25759,53 +25733,68 @@ UIKit.create("UIGradient", {
 	Parent = overlay,
 })
 
+-- Tout ce qui s'efface quand une fenêtre s'ouvre
+local home = UIKit.create("Frame", {
+	Name = "Home",
+	Size = UDim2.fromScale(1, 1),
+	BackgroundTransparency = 1,
+	Parent = overlay,
+})
+
 -- Logo
-UIKit.text({
-	Position = UDim2.fromOffset(60, 50),
-	Size = UDim2.fromOffset(560, 46),
-	Font = Enum.Font.GothamBlack,
-	Text = "FOOTBALL",
-	TextXAlignment = Enum.TextXAlignment.Left,
-	Parent = overlay,
-})
-UIKit.text({
-	Position = UDim2.fromOffset(60, 96),
-	Size = UDim2.fromOffset(560, 64),
-	Font = Enum.Font.GothamBlack,
-	Text = "ULTIMATE",
-	TextColor3 = C.Accent,
-	TextXAlignment = Enum.TextXAlignment.Left,
-	Parent = overlay,
-})
+for index, word in { "FOOTBALL", "ULTIMATE" } do
+	UIKit.text({
+		Position = UDim2.fromOffset(60, index == 1 and 38 or 92),
+		Size = UDim2.fromOffset(420, 66),
+		Font = Enum.Font.GothamBlack,
+		Text = word,
+		TextColor3 = index == 1 and C.White or C.Gold,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Parent = home,
+	})
+end
 
 -- Colonne de boutons
 local column = UIKit.create("Frame", {
 	Position = UDim2.fromOffset(60, 190),
 	Size = UDim2.fromOffset(340, 470),
 	BackgroundTransparency = 1,
-	Parent = overlay,
+	Parent = home,
 }, { UIKit.create("UIListLayout", { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }) })
 
-local function menuButton(order, label, height, color)
+-- Un seul bouton coloré : JOUER. Les autres sont sobres, avec un trait de leur couleur
+local function menuButton(order, label, height, color, stripe)
 	local b = UIKit.button({
 		LayoutOrder = order,
 		Size = UDim2.new(1, 0, 0, height),
-		BackgroundColor3 = color or C.Card,
+		BackgroundColor3 = color,
+		TextColor3 = color == C.Card and C.White or C.Dark,
+		Font = Enum.Font.GothamBlack,
 		Text = label,
-		TextSize = height >= 60 and 32 or height >= 50 and 24 or 18,
+		TextSize = height >= 70 and 40 or height >= 50 and 26 or 18,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Selectable = true,
 		Parent = column,
 	})
-	b:FindFirstChildOfClass("UIPadding").PaddingLeft = UDim.new(0, 18)
+	b:FindFirstChildOfClass("UIPadding").PaddingLeft = UDim.new(0, 22)
+	if stripe then
+		UIKit.create("Frame", {
+			AnchorPoint = Vector2.new(0, 0.5),
+			Position = UDim2.new(0, -14, 0.5, 0),
+			Size = UDim2.new(0, 5, 0.7, 0),
+			BackgroundColor3 = stripe,
+			BorderSizePixel = 0,
+			Parent = b,
+		}, { UIKit.corner(3) })
+	end
 	return b
 end
 
-local playButton = menuButton(1, "JOUER", 64, C.Accent)
-local resumeButton = menuButton(2, "REPRENDRE", 64, C.Green)
-local careerButton = menuButton(3, "CARRIÈRE PRO", 52, Color3.fromRGB(34, 110, 70))
-local clubButton = menuButton(4, "CLUB DE PROS", 52, Color3.fromRGB(128, 48, 58))
-local seasonButton = menuButton(5, "MISSIONS & PASS", 52, Color3.fromRGB(120, 90, 20))
+local playButton = menuButton(1, "JOUER", 74, C.Gold)
+local resumeButton = menuButton(2, "REPRENDRE", 74, C.Gold)
+local careerButton = menuButton(3, "CARRIÈRE PRO", 54, C.Card, C.Green)
+local clubButton = menuButton(4, "CLUB DE PROS", 54, C.Card, C.Red)
+local seasonButton = menuButton(5, "MISSIONS & PASS", 54, C.Card, C.Gold)
 -- Pastille : récompenses à récupérer
 local seasonBadge = UIKit.text({
 	AnchorPoint = Vector2.new(1, 0.5),
@@ -25822,148 +25811,81 @@ UIKit.corner(13).Parent = seasonBadge
 
 local smallGrid = UIKit.create("Frame", {
 	LayoutOrder = 6,
-	Size = UDim2.new(1, 0, 0, 136),
+	Size = UDim2.new(1, 0, 0, 92),
 	BackgroundTransparency = 1,
 	Parent = column,
 }, {
 	UIKit.create("UIGridLayout", {
-		CellSize = UDim2.new(0.5, -4, 0, 40),
-		CellPadding = UDim2.fromOffset(8, 8),
+		CellSize = UDim2.new(0.5, -5, 0, 41),
+		CellPadding = UDim2.fromOffset(10, 10),
 		SortOrder = Enum.SortOrder.LayoutOrder,
 	}),
 })
-local function smallButton(order, label, panelName)
+for order, info in
+	{ { "MON JOUEUR", "Character" }, { "BOUTIQUE", "Shop" }, { "PROFIL", "Stats" }, { "RÉGLAGES", "Settings" } }
+do
 	UIKit.button({
 		LayoutOrder = order,
 		BackgroundColor3 = C.Card,
-		Text = label,
-		TextSize = 16,
+		Text = info[1],
+		TextSize = 15,
 		Selectable = true,
 		Parent = smallGrid,
 	}).Activated
 		:Connect(function()
-			UIKit.open(panelName)
+			UIKit.open(info[2])
 		end)
 end
-smallButton(1, "PERSONNAGE", "Character")
-smallButton(2, "BOUTIQUE", "Shop")
-smallButton(3, "INVENTAIRE", "Inventory")
-smallButton(4, "CLASSEMENT", "Leaderboard")
-smallButton(5, "STATISTIQUES", "Stats")
-smallButton(6, "PARAMÈTRES", "Settings")
-local quitButton = menuButton(9, "QUITTER LE MATCH", 36, Color3.fromRGB(90, 30, 30))
+local quitButton = menuButton(9, "QUITTER LE MATCH", 40, C.Card, C.Red)
 
--- Choix après JOUER
-local playChoice = UIKit.create("Frame", {
-	Position = UDim2.fromOffset(420, 190),
-	Size = UDim2.fromOffset(400, 372),
-	BackgroundColor3 = C.Card,
-	Visible = false,
-	Parent = overlay,
-}, { UIKit.corner(12) })
-local quickButton = UIKit.button({
-	Position = UDim2.fromOffset(12, 12),
-	Size = UDim2.new(1, -24, 0, 64),
-	BackgroundColor3 = C.Accent,
-	Text = "ENTRER SUR LE TERRAIN",
-	TextSize = 24,
-	Selectable = true,
-	Parent = playChoice,
-})
-careerButton.Activated:Connect(function()
-	UIKit.open("Career")
-end)
-clubButton.Activated:Connect(function()
-	UIKit.open("Club")
-end)
-seasonButton.Activated:Connect(function()
-	UIKit.open("Season")
-end)
-local modesButton = UIKit.button({
-	Position = UDim2.fromOffset(12, 304),
-	Size = UDim2.new(1, -24, 0, 56),
-	Text = "MODES DE JEU",
-	TextSize = 20,
-	Selectable = true,
-	Parent = playChoice,
-})
-WeatherPicker.build(
-	UIKit.create("Frame", {
-		Position = UDim2.fromOffset(12, 90),
-		Size = UDim2.new(1, -16, 0, 210),
-		BackgroundTransparency = 1,
-		Parent = playChoice,
-	}),
-	4
-)
+for button, panelName in
+	{ [playButton] = "Play", [careerButton] = "Career", [clubButton] = "Club", [seasonButton] = "Season" }
+do
+	button.Activated:Connect(function()
+		UIKit.open(panelName)
+	end)
+end
 
--- Carte joueur
-local card = UIKit.create("Frame", {
-	AnchorPoint = Vector2.new(1, 0),
-	Position = UDim2.new(1, -40, 0, 40),
-	Size = UDim2.fromOffset(330, 110),
-	BackgroundColor3 = C.Card,
-	BackgroundTransparency = 0.1,
-	Parent = overlay,
-}, { UIKit.corner(14) })
-UIKit.create("ImageLabel", {
-	Position = UDim2.fromOffset(12, 12),
-	Size = UDim2.fromOffset(86, 86),
-	BackgroundColor3 = C.CardLight,
-	Image = string.format("rbxthumb://type=AvatarHeadShot&id=%d&w=150&h=150", math.max(player.UserId, 1)),
-	Parent = card,
-}, { UIKit.create("UICorner", { CornerRadius = UDim.new(1, 0) }) })
-UIKit.text({
-	Position = UDim2.fromOffset(110, 14),
-	Size = UDim2.new(1, -122, 0, 26),
-	Font = Enum.Font.GothamBlack,
-	Text = player.DisplayName,
-	TextXAlignment = Enum.TextXAlignment.Left,
-	Parent = card,
-})
-local cardLevel = UIKit.text({
-	Position = UDim2.fromOffset(110, 44),
-	Size = UDim2.new(1, -122, 0, 18),
-	Text = "Niveau 1",
-	TextXAlignment = Enum.TextXAlignment.Left,
-	Parent = card,
-})
-local cardRank = UIKit.text({
-	Position = UDim2.fromOffset(110, 64),
-	Size = UDim2.new(1, -122, 0, 16),
-	Text = "Non classé",
-	TextXAlignment = Enum.TextXAlignment.Left,
-	Parent = card,
-})
-local cardCredits = UIKit.text({
-	Position = UDim2.fromOffset(110, 84),
-	Size = UDim2.new(1, -122, 0, 16),
-	TextColor3 = C.Gold,
-	Text = "0 pièces",
-	TextXAlignment = Enum.TextXAlignment.Left,
-	Parent = card,
-})
+-- Niveau et pièces : le reste est déjà sur la carte 3D du vestiaire
+local function chip(order, width, color)
+	return UIKit.text({
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, order == 1 and -40 or -214, 0, 32),
+		Size = UDim2.fromOffset(width, 38),
+		BackgroundTransparency = 0.1,
+		BackgroundColor3 = C.Card,
+		TextColor3 = color,
+		TextSize = 16,
+		Text = "",
+		Parent = home,
+	})
+end
+local creditsChip, levelChip = chip(1, 164, C.Gold), chip(2, 210, C.White)
+UIKit.corner(8).Parent = creditsChip
+UIKit.corner(8).Parent = levelChip
 
--- État du serveur
+-- Match en cours sur ce serveur (seulement s'il y a quelqu'un dessus)
 local serverStatus = UIKit.text({
 	AnchorPoint = Vector2.new(0, 1),
 	Position = UDim2.new(0, 60, 1, -30),
-	Size = UDim2.fromOffset(900, 22),
+	Size = UDim2.fromOffset(700, 22),
 	Font = Enum.Font.GothamMedium,
 	TextColor3 = C.Muted,
+	TextSize = 15,
 	Text = "",
 	TextXAlignment = Enum.TextXAlignment.Left,
-	Parent = overlay,
+	Parent = home,
 })
 
 -- Bouton MENU en jeu
 local menuToggle = UIKit.button({
 	Name = "MenuButton",
-	Position = UDim2.fromOffset(16, 62),
-	Size = UDim2.fromOffset(124, 36),
+	Position = UDim2.fromOffset(16, 14),
+	Size = UDim2.fromOffset(104, 38),
 	BackgroundColor3 = C.Dark,
 	BackgroundTransparency = 0.15,
-	Text = "☰  MENU (M)",
+	Text = "MENU  [M]",
+	TextSize = 14,
 	Visible = false,
 	Parent = root,
 })
@@ -26000,9 +25922,8 @@ local function setMenuOpen(open)
 	menuOpen = open
 	player:SetAttribute("MenuOpen", open) -- local : la caméra du match libère la souris
 	overlay.Visible = open
-	playChoice.Visible = false
+	UIKit.closeAll()
 	if open then
-		UIKit.closeAll()
 		if not inGame() then
 			LockerRoom.start()
 		end
@@ -26016,22 +25937,6 @@ local function setMenuOpen(open)
 	refreshButtons()
 end
 
-local function openPanel(name)
-	UIKit.open(name)
-end
-
-playButton.Activated:Connect(function()
-	playChoice.Visible = not playChoice.Visible
-	if playChoice.Visible and UserInputService.GamepadEnabled then
-		GuiService.SelectedObject = quickButton
-	end
-end)
-quickButton.Activated:Connect(function()
-	Remotes.EnterGame:FireServer()
-end)
-modesButton.Activated:Connect(function()
-	openPanel("Play")
-end)
 resumeButton.Activated:Connect(function()
 	setMenuOpen(false)
 end)
@@ -26040,6 +25945,18 @@ quitButton.Activated:Connect(function()
 end)
 menuToggle.Activated:Connect(function()
 	setMenuOpen(true)
+end)
+
+-- Une fenêtre ouverte prend toute la place ; à sa fermeture, le menu revient
+UIKit.onWindow(function()
+	local shown = not UIKit.isWindowOpen()
+	if shown == home.Visible then
+		return
+	end
+	home.Visible = shown
+	if shown and menuOpen and UserInputService.GamepadEnabled then
+		GuiService.SelectedObject = inGame() and resumeButton or playButton
+	end
 end)
 
 -- M : ouvrir / fermer le menu en jeu
@@ -26065,13 +25982,11 @@ player.CharacterAdded:Connect(function()
 end)
 matchState:GetAttributeChangedSignal("IsReserved"):Connect(refreshButtons)
 
--- Carte joueur
+-- Niveau, pièces, récompenses
 UIKit.onProfile(function(profile)
-	cardLevel.Text = string.format("Niveau %d", profile.Level or 1)
 	local ranked = profile.Ranked or {}
 	local rank = ProgressionDefinitions.getRank(ranked.MMR or 1000, ranked.Matches or 0)
-	cardRank.Text = rank.name
-	cardRank.TextColor3 = rank.color
+	levelChip.Text = string.format("Niveau %d  ·  %s", profile.Level or 1, rank.name)
 	local waiting = 0
 	if typeof(profile.Missions) == "table" and typeof(profile.Pass) == "table" then
 		for index, mission in SeasonDefinitions.dailyMissions(profile.Missions.Day, player.UserId) do
@@ -26083,7 +25998,7 @@ UIKit.onProfile(function(profile)
 	end
 	seasonBadge.Visible = waiting > 0
 	seasonBadge.Text = tostring(waiting)
-	cardCredits.Text = UIKit.formatNumber(profile.Credits or 0) .. " pièces"
+	creditsChip.Text = UIKit.formatNumber(profile.Credits or 0) .. " pièces"
 end)
 
 -- État du serveur, rafraîchi chaque seconde
@@ -26095,20 +26010,16 @@ task.spawn(function()
 				count += 1
 			end
 		end
-		local timeLeft = matchState:GetAttribute("TimeLeft") or 0
-		serverStatus.Text = string.format(
-			"%s  ·  %s (%s)  ·  %s %d - %d %s  ·  %d:%02d  ·  %d joueur(s) sur le terrain",
-			tostring(matchState:GetAttribute("ModeName") or "Match 5 contre 5"),
-			tostring(matchState:GetAttribute("StadiumName") or ""),
-			tostring(matchState:GetAttribute("WeatherName") or ""),
-			TeamIdentity.get("Home").Name,
-			matchState:GetAttribute("ScoreHome") or 0,
-			matchState:GetAttribute("ScoreAway") or 0,
-			TeamIdentity.get("Away").Name,
-			timeLeft // 60,
-			timeLeft % 60,
-			count
-		)
+		serverStatus.Text = count == 0 and ""
+			or string.format(
+				"Match en cours  ·  %s %d - %d %s  ·  %d joueur%s",
+				TeamIdentity.get("Home").Name,
+				matchState:GetAttribute("ScoreHome") or 0,
+				matchState:GetAttribute("ScoreAway") or 0,
+				TeamIdentity.get("Away").Name,
+				count,
+				count > 1 and "s" or ""
+			)
 		task.wait(1)
 	end
 end)
@@ -26138,7 +26049,7 @@ end
           <string name="Source"><![CDATA[--[[
 	ControlsUI (LocalScript) — StarterGui/MatchHUD/ControlsUI
 	Commandes à l'écran :
-	  - liste des actions avec leur touche à côté (clavier ou manette ; masquable dans PARAMÈTRES)
+	  - liste des actions avec leur touche à côté (clavier ou manette ; masquable dans RÉGLAGES)
 	  - panneau de tir pendant la charge : type de frappe, puissance, hauteur, effet
 	  - bulle à côté du joueur avec l'action utile du moment
 	  - bouton ÉNERGIE (touche G) : boire une énergie, ou en acheter en Robux quand la réserve est vide
@@ -26165,9 +26076,9 @@ local player = Players.LocalPlayer
 local matchState = ReplicatedStorage:WaitForChild("MatchState")
 local root = UIKit.makeRoot(script.Parent)
 
-local INK = Color3.fromRGB(16, 20, 23)
+local INK = UIKit.Colors.Dark
 local PAPER = Color3.fromRGB(244, 245, 242)
-local YELLOW = Color3.fromRGB(255, 225, 77)
+local YELLOW = UIKit.Colors.Gold
 local TITLE = Enum.Font.Oswald
 
 local function touchOnly()
@@ -26210,6 +26121,7 @@ local function chip(parent, order, height, light)
 			SortOrder = Enum.SortOrder.LayoutOrder,
 		}),
 		UIKit.create("UIPadding", { PaddingLeft = UDim.new(0, 11), PaddingRight = UDim.new(0, 4) }),
+		UIKit.corner(6),
 	})
 	local text = UIKit.create("TextLabel", {
 		LayoutOrder = 1,
@@ -26273,6 +26185,7 @@ local function refreshList()
 	local onField = player.Team ~= nil
 		and player:GetAttribute("InGame") == true
 		and player:GetAttribute("MenuOpen") ~= true
+		and not UIKit.isWindowOpen()
 	list.Visible = onField and player:GetAttribute("Setting_ShowHelp") ~= false and not touchOnly()
 	if not list.Visible then
 		return
@@ -26294,7 +26207,7 @@ local shot = UIKit.create("Frame", {
 	BackgroundTransparency = 0.12,
 	Visible = false,
 	Parent = root,
-}, { UIKit.corner(4) })
+}, { UIKit.corner(8) })
 local shotTitle = UIKit.create("TextLabel", {
 	Position = UDim2.fromOffset(14, 8),
 	Size = UDim2.new(1, -60, 0, 28),
@@ -26447,7 +26360,7 @@ local energyButton = UIKit.create("TextButton", {
 	Text = "",
 	Visible = false,
 	Parent = root,
-}, { UIKit.corner(4) })
+}, { UIKit.corner(8) })
 
 local function smallestPack()
 	for _, pack in Config.Shop.EnergyPacks do
@@ -26527,7 +26440,7 @@ end)
 	HUD (LocalScript) — StarterGui/MatchHUD (ScreenGui, ResetOnSpawn = false)/HUD
 	Interface de match construite par code :
 	  - tableau des scores + chrono (haut)
-	  - équipe du joueur + phase de jeu
+	  - trait doré sous l'équipe du joueur, phase de jeu quand elle est utile
 	  - messages centraux (compte à rebours, attente)
 	  - bannière BUT ! / FIN DU MATCH
 	  - jauge d'endurance (bas). Touches, tir et énergie : ControlsUI
@@ -26549,100 +26462,82 @@ local player = Players.LocalPlayer
 local screenGui = script.Parent
 local matchState = ReplicatedStorage:WaitForChild("MatchState")
 
-local DARK = Color3.fromRGB(14, 17, 27)
-local WHITE = Color3.fromRGB(255, 255, 255)
-local MUTED = Color3.fromRGB(170, 178, 196)
 local SoundKit = require(Modules:WaitForChild("SoundKit"))
 local TeamIdentity = require(Modules:WaitForChild("TeamIdentity"))
 local FlagBuilder = require(Modules:WaitForChild("FlagBuilder"))
 local UIKit = require(Modules:WaitForChild("UIKit"))
 local SkillDefinitions = require(Modules:WaitForChild("SkillDefinitions"))
+local DARK, WHITE, GOLD = UIKit.Colors.Dark, UIKit.Colors.White, UIKit.Colors.Gold
 local HOME = Config.Teams.Home
-local AWAY = Config.Teams.Away
 
-local function create(className, props, children)
-	local instance = Instance.new(className)
-	for key, value in props do
-		if key ~= "Parent" then
-			instance[key] = value
-		end
-	end
-	for _, child in children or {} do
-		child.Parent = instance
-	end
-	instance.Parent = props.Parent
-	return instance
-end
-
-local function corner(radius)
-	return create("UICorner", { CornerRadius = UDim.new(0, radius) })
-end
+local create, corner = UIKit.create, UIKit.corner
 
 local function label(props)
 	props.BackgroundTransparency = props.BackgroundTransparency or 1
 	props.Font = props.Font or Enum.Font.GothamBlack
 	props.TextColor3 = props.TextColor3 or WHITE
 	props.TextScaled = true
-	return create("TextLabel", props)
+	local instance = create("TextLabel", props)
+	if props.Font == Enum.Font.GothamBlack then
+		instance.FontFace = UIKit.TitleFont
+	end
+	return instance
 end
 
--- Racine mise à l'échelle selon la taille d'écran (mobile → console 4K)
-local root = create("Frame", {
-	Name = "Root",
-	Size = UDim2.fromScale(1, 1),
-	BackgroundTransparency = 1,
-	Parent = screenGui,
-})
-local uiScale = create("UIScale", { Parent = root })
-local function updateScale()
-	local viewport = workspace.CurrentCamera.ViewportSize
-	uiScale.Scale = math.clamp(math.min(viewport.X / 1280, viewport.Y / 720), 0.62, 1.4)
-	-- UIScale agrandit aussi ce cadre : taille inverse pour qu'il couvre exactement l'écran
-	root.Size = UDim2.fromScale(1 / uiScale.Scale, 1 / uiScale.Scale)
-end
-workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(updateScale)
-updateScale()
+local root = UIKit.makeRoot(screenGui)
 
 ---------------------------------------------------------------- Tableau des scores
+-- [drapeau  NOM  score | chrono | score  NOM  drapeau] : chaque élément a sa case, un nom long rétrécit dans la sienne
+local BOARD_WIDTH = 560
 local scoreboard = create("Frame", {
 	Name = "Scoreboard",
 	AnchorPoint = Vector2.new(0.5, 0),
 	Position = UDim2.new(0.5, 0, 0, 14),
-	Size = UDim2.fromOffset(620, 54),
+	Size = UDim2.fromOffset(BOARD_WIDTH, 48),
 	BackgroundColor3 = DARK,
-	BackgroundTransparency = 0.12,
+	BackgroundTransparency = 0.08,
 	Parent = root,
-}, {
-	corner(12),
-	create("UIStroke", { Color = Color3.fromRGB(255, 255, 255), Transparency = 0.85, Thickness = 1.5 }),
-})
+}, { corner(10) })
 
-local function teamBlock(team, isHome)
+local myTeamLines = {}
+local function teamBlock(isHome)
 	local x = isHome and 0 or 1
-	create("Frame", {
-		Name = "ColorBar",
-		AnchorPoint = Vector2.new(x, 0),
-		Position = UDim2.fromScale(x, 0),
-		Size = UDim2.new(0, 8, 1, 0),
-		BackgroundColor3 = team.Color,
-		BorderSizePixel = 0,
-		Parent = scoreboard,
-	}, { corner(4) })
+	local sign = isHome and 1 or -1
+	local teamKey = isHome and "Home" or "Away"
 	local nameLabel = label({
 		Name = "TeamName",
 		AnchorPoint = Vector2.new(x, 0.5),
-		Position = UDim2.new(x, isHome and 68 or -68, 0.5, 0),
-		Size = UDim2.fromOffset(120, 24),
-		Text = team.Name,
+		Position = UDim2.new(x, sign * 60, 0.5, 0),
+		Size = UDim2.fromOffset(120, 26),
+		Text = "",
 		TextXAlignment = isHome and Enum.TextXAlignment.Left or Enum.TextXAlignment.Right,
 		Parent = scoreboard,
 	})
-	-- Nation du match : drapeau et nom, mis à jour au tirage
-	local teamKey = isHome and "Home" or "Away"
+	local colorBar = create("Frame", {
+		Name = "ColorBar",
+		AnchorPoint = Vector2.new(x, 0.5),
+		Position = UDim2.new(x, sign * 12, 0.5, 0),
+		Size = UDim2.fromOffset(38, 26),
+		BorderSizePixel = 0,
+		Parent = scoreboard,
+	}, { corner(4) })
+	-- Trait doré sous l'équipe du joueur
+	myTeamLines[teamKey] = create("Frame", {
+		Name = "MyTeamLine",
+		AnchorPoint = Vector2.new(x, 1),
+		Position = UDim2.new(x, sign * 12, 1, 0),
+		Size = UDim2.fromOffset(168, 4),
+		BackgroundColor3 = GOLD,
+		BorderSizePixel = 0,
+		Visible = false,
+		Parent = scoreboard,
+	}, { corner(2) })
+	-- Nation du match : drapeau et nom, mis à jour au tirage ; sans drapeau, un carré à la couleur de l'équipe
 	local flag
 	local function refreshNation()
 		local identity = TeamIdentity.get(teamKey)
 		nameLabel.Text = identity.Name
+		colorBar.BackgroundColor3 = identity.Color
 		if flag then
 			flag:Destroy()
 			flag = nil
@@ -26650,8 +26545,8 @@ local function teamBlock(team, isHome)
 		if identity.NationId then
 			flag = FlagBuilder.create(identity.NationId, {
 				AnchorPoint = Vector2.new(x, 0.5),
-				Position = UDim2.new(x, isHome and 18 or -18, 0.5, 0),
-				Size = UDim2.fromOffset(42, 28),
+				Position = UDim2.new(x, sign * 12, 0.5, 0),
+				Size = UDim2.fromOffset(38, 26),
 				Parent = scoreboard,
 			})
 		end
@@ -26661,53 +26556,36 @@ local function teamBlock(team, isHome)
 	return label({
 		Name = "Score",
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(0.5, isHome and -95 or 95, 0.5, 0),
-		Size = UDim2.fromOffset(46, 38),
+		Position = UDim2.new(0.5, -sign * 70, 0.5, 0),
+		Size = UDim2.fromOffset(48, 40),
 		Text = "0",
 		Parent = scoreboard,
 	})
 end
-local homeScore = teamBlock(HOME, true)
-local awayScore = teamBlock(AWAY, false)
+local homeScore = teamBlock(true)
+local awayScore = teamBlock(false)
 
-local timerBox = create("Frame", {
-	Name = "TimerBox",
-	AnchorPoint = Vector2.new(0.5, 0.5),
-	Position = UDim2.fromScale(0.5, 0.5),
-	Size = UDim2.fromOffset(104, 40),
-	BackgroundColor3 = Color3.fromRGB(255, 255, 255),
-	BackgroundTransparency = 0.92,
-	Parent = scoreboard,
-}, { corner(8) })
 local timerLabel = label({
 	Name = "Timer",
-	Size = UDim2.new(1, -12, 1, -10),
-	Position = UDim2.fromOffset(6, 5),
-	Font = Enum.Font.GothamBold,
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.5),
+	Size = UDim2.fromOffset(74, 26),
+	TextColor3 = GOLD,
 	Text = "4:00",
-	Parent = timerBox,
+	Parent = scoreboard,
 })
 
+-- Sous le score, seulement quand il y a quelque chose à dire (coup franc, prolongation...)
 local phaseLabel = label({
 	Name = "Phase",
 	AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, 0, 0, 74),
-	Size = UDim2.fromOffset(560, 18),
-	Font = Enum.Font.GothamBold,
-	TextColor3 = MUTED,
-	Text = "",
-	Parent = root,
-})
-
-local myTeamLabel = label({
-	Name = "MyTeam",
-	AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, 0, 0, 94),
-	Size = UDim2.fromOffset(300, 16),
+	Position = UDim2.new(0.5, 0, 0, 68),
+	Size = UDim2.fromOffset(560, 20),
 	Font = Enum.Font.GothamBold,
 	Text = "",
 	Parent = root,
 })
+create("UIStroke", { Thickness = 2, Color = DARK, Transparency = 0.35, Parent = phaseLabel })
 
 ---------------------------------------------------------------- Message central
 local centerMessage = label({
@@ -26762,7 +26640,7 @@ local bannerSubtitle = label({
 })
 
 ---------------------------------------------------------------- Jauges (bas)
-local function gauge(name, yOffset, height, titleText)
+local function gauge(name, yOffset, height)
 	local frame = create("Frame", {
 		Name = name,
 		AnchorPoint = Vector2.new(0.5, 1),
@@ -26779,26 +26657,16 @@ local function gauge(name, yOffset, height, titleText)
 		BorderSizePixel = 0,
 		Parent = frame,
 	}, { corner(height // 2) })
-	label({
-		Name = "Title",
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 0, -3),
-		Size = UDim2.fromOffset(200, 13),
-		Font = Enum.Font.GothamBold,
-		TextColor3 = MUTED,
-		Text = titleText,
-		Parent = frame,
-	})
 	return frame, fill
 end
 
-local _, staminaFill = gauge("Stamina", -28, 10, "ENDURANCE")
+local _, staminaFill = gauge("Stamina", -24, 8)
 staminaFill.BackgroundColor3 = Color3.fromRGB(80, 220, 140)
 
 ---------------------------------------------------------------- Geste spécial et poste de gardien
-local specialFrame, specialFill = gauge("Special", -28, 24, "GESTE SPÉCIAL")
-specialFrame.Position = UDim2.new(0.5, 270, 1, -22)
-specialFrame.Size = UDim2.fromOffset(220, 24)
+local specialFrame, specialFill = gauge("Special", -28, 24)
+specialFrame.Position = UDim2.new(0.5, 290, 1, -18)
+specialFrame.Size = UDim2.fromOffset(270, 26)
 local specialLabel = label({
 	Size = UDim2.new(1, -16, 1, -8),
 	Position = UDim2.fromOffset(8, 4),
@@ -26831,7 +26699,9 @@ local function refreshSpecial()
 	local special = SkillDefinitions.Specials[player:GetAttribute("SpecialId")]
 	local onField = player.Team ~= nil
 	specialFrame.Visible = special ~= nil and onField
-	keeperButton.Visible = onField
+	-- Le poste se change pendant les arrêts de jeu : rien à cliquer en pleine action
+	local state = matchState:GetAttribute("State")
+	keeperButton.Visible = onField and state ~= "Playing" and state ~= "Overtime"
 	keeperButton.Text = player:GetAttribute("Role") == "Goalkeeper" and "QUITTER LE BUT" or "DEVENIR GARDIEN"
 	if not special then
 		return
@@ -26841,8 +26711,8 @@ local function refreshSpecial()
 	specialFill.Size = UDim2.fromScale(progress, 1)
 	specialFill.BackgroundColor3 = Color3.fromRGB(special.color[1], special.color[2], special.color[3])
 	local readyText = UserInputService.KeyboardEnabled
-			and special.name .. "  [maintenir " .. UIKit.keyName(Enum.KeyCode.Q) .. "]"
-		or special.name .. "  [maintenir DRIBBLE]"
+			and special.name .. "  ·  maintiens " .. UIKit.keyName(Enum.KeyCode.Q)
+		or special.name .. "  ·  maintiens DRIBBLE"
 	specialLabel.Text = remaining <= 0 and readyText or string.format("%s  %d s", special.name, math.ceil(remaining))
 end
 task.spawn(function()
@@ -26856,13 +26726,11 @@ end)
 local PHASE_TEXT = {
 	Waiting = "ÉCHAUFFEMENT",
 	Kickoff = "COUP D'ENVOI",
-	Playing = "EN JEU",
 	Overtime = "PROLONGATION · BUT EN OR",
-	Goal = "BUT",
 	FullTime = "FIN DU MATCH",
 	Penalty = "TIRS AU BUT",
-	Training = "ENTRAÎNEMENT · DRIBBLE = ballon · T = réglages",
-	FreePlay = "PARCOURS · DRIBBLE = ballon · T = réglages",
+	Training = "DRIBBLE : ballon  ·  T : réglages",
+	FreePlay = "DRIBBLE : ballon  ·  T : réglages",
 	Foul = "FAUTE",
 	FreeKick = "COUP FRANC",
 	GoalKick = "SORTIE DE BUT",
@@ -26893,12 +26761,12 @@ local function refreshTimer()
 	local state = matchState:GetAttribute("State")
 	if FREE_STATES[state] then
 		timerLabel.Text = "LIBRE"
-		timerLabel.TextColor3 = WHITE
+		timerLabel.TextColor3 = GOLD
 		return
 	end
 	timerLabel.Text = state == "Penalty" and (tostring(t) .. " s") or formatTime(t)
 	local urgent = (state == "Playing" and t <= 30) or state == "Overtime" or (state == "Penalty" and t <= 3)
-	timerLabel.TextColor3 = urgent and Color3.fromRGB(255, 90, 70) or WHITE
+	timerLabel.TextColor3 = urgent and Color3.fromRGB(255, 90, 70) or GOLD
 end
 
 local function refreshPhase()
@@ -26912,8 +26780,10 @@ local function refreshPhase()
 		)
 		phase ..= penaltyScore
 	end
-	local modeName = matchState:GetAttribute("ModeName")
-	phaseLabel.Text = modeName and (NationData.upper(modeName) .. "  ·  " .. phase) or phase
+	if player:GetAttribute("Role") == "Referee" then
+		phase = phase == "" and "TU ES L'ARBITRE" or "TU ES L'ARBITRE  ·  " .. phase
+	end
+	phaseLabel.Text = phase
 	refreshTimer()
 end
 
@@ -26935,20 +26805,11 @@ end
 
 local function refreshMyTeam()
 	local team = player.Team
-	local teamKey = team and team:GetAttribute("TeamKey")
-	local role = player:GetAttribute("Role")
-	if role == "Referee" then
-		myTeamLabel.Text = "TU ES L'ARBITRE"
-		myTeamLabel.TextColor3 = Color3.fromRGB(255, 220, 90)
-	elseif teamKey then
-		local cfg = TeamIdentity.get(teamKey)
-		local direction = cfg.AttackDirection == 1 and "→" or "←"
-		local post = role == "Goalkeeper" and "  ·  GARDIEN" or ""
-		myTeamLabel.Text = string.format("TU JOUES POUR %s %s%s", cfg.Name, direction, post)
-		myTeamLabel.TextColor3 = cfg.Color
-	else
-		myTeamLabel.Text = ""
+	local mine = team and team:GetAttribute("TeamKey")
+	for teamKey, line in myTeamLines do
+		line.Visible = teamKey == mine
 	end
+	refreshPhase()
 end
 
 local function refreshStamina()
@@ -27231,13 +27092,10 @@ matchState:GetAttributeChangedSignal("ScoreHome"):Connect(refreshScore)
 matchState:GetAttributeChangedSignal("ScoreAway"):Connect(refreshScore)
 matchState:GetAttributeChangedSignal("TimeLeft"):Connect(refreshTimer)
 matchState:GetAttributeChangedSignal("State"):Connect(refreshPhase)
-matchState:GetAttributeChangedSignal("ModeName"):Connect(refreshPhase)
 matchState:GetAttributeChangedSignal("PenaltyHome"):Connect(refreshPhase)
 matchState:GetAttributeChangedSignal("PenaltyAway"):Connect(refreshPhase)
 matchState:GetAttributeChangedSignal("Message"):Connect(refreshMessage)
 player:GetPropertyChangedSignal("Team"):Connect(refreshMyTeam)
-matchState:GetAttributeChangedSignal("HomeNation"):Connect(refreshMyTeam)
-matchState:GetAttributeChangedSignal("AwayNation"):Connect(refreshMyTeam)
 player:GetAttributeChangedSignal("Role"):Connect(refreshMyTeam)
 player:GetAttributeChangedSignal("Stamina"):Connect(refreshStamina)
 
@@ -27286,25 +27144,21 @@ local RunService = game:GetService("RunService")
 
 local Modules = ReplicatedStorage:WaitForChild("Modules")
 local Remotes = require(Modules:WaitForChild("Remotes"))
+local UIKit = require(Modules:WaitForChild("UIKit"))
 local WeatherPicker = require(Modules:WaitForChild("WeatherPicker"))
 local ModeDefinitions = require(Modules:WaitForChild("ModeDefinitions"))
 
+local player = game:GetService("Players").LocalPlayer
 local screenGui = script.Parent
 local matchState = ReplicatedStorage:WaitForChild("MatchState")
 local isStudio = RunService:IsStudio()
 
-local DARK = Color3.fromRGB(14, 17, 27)
-local CARD = Color3.fromRGB(26, 31, 46)
-local CARD_LIGHT = Color3.fromRGB(38, 45, 66)
-local WHITE = Color3.fromRGB(255, 255, 255)
-local MUTED = Color3.fromRGB(160, 168, 188)
-local ACCENT = Color3.fromRGB(70, 150, 255)
-local GREEN = Color3.fromRGB(80, 210, 130)
-local RED = Color3.fromRGB(255, 90, 75)
-local GOLD = Color3.fromRGB(255, 200, 70)
+local DARK, CARD, CARD_LIGHT = UIKit.Colors.Dark, UIKit.Colors.Card, UIKit.Colors.CardLight
+local MUTED, ACCENT, GOLD = UIKit.Colors.Muted, UIKit.Colors.Accent, UIKit.Colors.Gold
+local GREEN, RED = UIKit.Colors.Green, UIKit.Colors.Red
 
 local MODE_COLORS = {
-	QuickMatch = Color3.fromRGB(70, 150, 255),
+	QuickMatch = GOLD,
 	Ranked = Color3.fromRGB(255, 200, 70),
 	ProLeague = Color3.fromRGB(190, 120, 255),
 	Penalty = Color3.fromRGB(255, 120, 80),
@@ -27318,52 +27172,7 @@ local queueState = nil -- dernier statut reçu
 
 ---------------------------------------------------------------- Helpers
 
-local function create(className, props, children)
-	local instance = Instance.new(className)
-	for key, value in props do
-		if key ~= "Parent" then
-			instance[key] = value
-		end
-	end
-	for _, child in children or {} do
-		child.Parent = instance
-	end
-	instance.Parent = props.Parent
-	return instance
-end
-
-local function corner(radius)
-	return create("UICorner", { CornerRadius = UDim.new(0, radius) })
-end
-
-local function text(props)
-	props.BackgroundTransparency = props.BackgroundTransparency or 1
-	props.Font = props.Font or Enum.Font.GothamBold
-	props.TextColor3 = props.TextColor3 or WHITE
-	if props.TextSize == nil then
-		props.TextScaled = true
-	end
-	return create("TextLabel", props)
-end
-
-local function button(props)
-	props.BackgroundColor3 = props.BackgroundColor3 or CARD_LIGHT
-	props.Font = props.Font or Enum.Font.GothamBold
-	props.TextColor3 = props.TextColor3 or WHITE
-	props.AutoButtonColor = true
-	if props.TextSize == nil then
-		props.TextScaled = true
-	end
-	local b = create("TextButton", props, { corner(8) })
-	create("UIPadding", {
-		PaddingTop = UDim.new(0, 5),
-		PaddingBottom = UDim.new(0, 5),
-		PaddingLeft = UDim.new(0, 8),
-		PaddingRight = UDim.new(0, 8),
-		Parent = b,
-	})
-	return b
-end
+local create, corner, text, button = UIKit.create, UIKit.corner, UIKit.text, UIKit.button
 
 local function formatDuration(seconds)
 	return string.format("%d:%02d", seconds // 60, seconds % 60)
@@ -27385,30 +27194,11 @@ end
 
 ---------------------------------------------------------------- Racine
 
-local root =
-	create("Frame", { Name = "Root", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = screenGui })
-local uiScale = create("UIScale", { Parent = root })
-local function updateScale()
-	local viewport = workspace.CurrentCamera.ViewportSize
-	uiScale.Scale = math.clamp(math.min(viewport.X / 1280, viewport.Y / 720), 0.6, 1.4)
-	-- UIScale agrandit aussi ce cadre : taille inverse pour qu'il couvre exactement l'écran
-	root.Size = UDim2.fromScale(1 / uiScale.Scale, 1 / uiScale.Scale)
-end
-workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(updateScale)
-updateScale()
-
-local openButton = button({
-	Name = "OpenPlay",
-	Position = UDim2.fromOffset(16, 104),
-	Size = UDim2.fromOffset(124, 36),
-	BackgroundColor3 = ACCENT,
-	Text = "JOUER",
-	Parent = root,
-})
+local root = UIKit.makeRoot(screenGui)
 
 local lobbyButton = button({
 	Name = "BackToLobby",
-	Position = UDim2.fromOffset(16, 104),
+	Position = UDim2.fromOffset(16, 60),
 	Size = UDim2.fromOffset(124, 32),
 	BackgroundColor3 = CARD_LIGHT,
 	Text = "LOBBY",
@@ -27416,59 +27206,26 @@ local lobbyButton = button({
 	Parent = root,
 })
 
-local panel = create("Frame", {
-	Name = "Panel",
-	AnchorPoint = Vector2.new(0.5, 0.5),
-	Position = UDim2.fromScale(0.5, 0.5),
-	Size = UDim2.fromOffset(720, 460),
-	BackgroundColor3 = DARK,
-	BackgroundTransparency = 0.04,
-	Visible = false,
-	Parent = root,
-}, { corner(16), create("UIStroke", { Color = WHITE, Transparency = 0.85, Thickness = 1.5 }) })
-
-text({
-	Position = UDim2.fromOffset(24, 16),
-	Size = UDim2.fromOffset(300, 30),
-	Font = Enum.Font.GothamBlack,
-	Text = "JOUER",
-	TextXAlignment = Enum.TextXAlignment.Left,
-	Parent = panel,
-})
-local subtitle = text({
-	Position = UDim2.fromOffset(24, 50),
-	Size = UDim2.new(1, -120, 0, 18),
-	Font = Enum.Font.GothamMedium,
-	TextColor3 = MUTED,
-	Text = "",
-	TextXAlignment = Enum.TextXAlignment.Left,
-	Parent = panel,
-})
-local closeButton = button({
-	AnchorPoint = Vector2.new(1, 0),
-	Position = UDim2.new(1, -16, 0, 14),
-	Size = UDim2.fromOffset(36, 32),
-	Text = "✕",
-	Parent = panel,
-})
+local panel, _, closeButton = UIKit.makePanel(root, "JOUER", UDim2.fromOffset(1000, 560))
+panel.Content.Visible = false -- les cartes et la météo sont posées directement sur la fenêtre
 
 local grid = create("Frame", {
-	Position = UDim2.fromOffset(24, 84),
-	Size = UDim2.new(1, -38, 0, 222),
+	Position = UDim2.fromOffset(24, 76),
+	Size = UDim2.new(1, -36, 0, 300),
 	BackgroundTransparency = 1,
 	Parent = panel,
 }, {
 	create("UIGridLayout", {
-		CellSize = UDim2.new(1 / #ModeDefinitions.Menu, -10, 1, 0),
-		CellPadding = UDim2.fromOffset(10, 10),
+		CellSize = UDim2.new(1 / #ModeDefinitions.Menu, -12, 1, 0),
+		CellPadding = UDim2.fromOffset(12, 12),
 		SortOrder = Enum.SortOrder.LayoutOrder,
 	}),
 })
 
 WeatherPicker.build(
 	create("Frame", {
-		Position = UDim2.fromOffset(24, 324),
-		Size = UDim2.new(1, -40, 0, 118),
+		Position = UDim2.fromOffset(24, 400),
+		Size = UDim2.new(1, -40, 0, 140),
 		BackgroundTransparency = 1,
 		Parent = panel,
 	}),
@@ -27477,7 +27234,7 @@ WeatherPicker.build(
 
 -- Studio uniquement : boutons de test du stade et de la météo (refusés par le serveur hors Studio)
 if isStudio then
-	for index, info in { { "Stadium", "STADE SUIVANT (Studio)" }, { "Weather", "MÉTÉO SUIVANTE (Studio)" } } do
+	for index, info in { { "Stadium", "Test : stade suivant" }, { "Weather", "Test : météo suivante" } } do
 		local debugButton = button({
 			AnchorPoint = Vector2.new(1, 0),
 			Position = UDim2.new(1, -60 - (index - 1) * 210, 0, 18),
@@ -27512,35 +27269,27 @@ for index, modeId in ModeDefinitions.Menu do
 		Parent = card,
 	}, { corner(3) })
 	text({
-		Position = UDim2.fromOffset(12, 16),
-		Size = UDim2.new(1, -24, 0, 30),
+		Position = UDim2.fromOffset(18, 24),
+		Size = UDim2.new(1, -36, 0, 52),
 		Font = Enum.Font.GothamBlack,
-		TextColor3 = color,
 		Text = mode.short,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Parent = card,
 	})
 	text({
-		Position = UDim2.fromOffset(12, 50),
-		Size = UDim2.new(1, -24, 0, 18),
-		Text = mode.name,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		Parent = card,
-	})
-	text({
-		Position = UDim2.fromOffset(12, 72),
-		Size = UDim2.new(1, -24, 0, 14),
-		Font = Enum.Font.GothamMedium,
-		TextColor3 = MUTED,
+		Position = UDim2.fromOffset(18, 82),
+		Size = UDim2.new(1, -36, 0, 18),
+		TextSize = 15,
+		TextColor3 = color,
 		Text = formatLabel(mode),
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Parent = card,
 	})
 	text({
-		Position = UDim2.fromOffset(12, 94),
-		Size = UDim2.new(1, -24, 1, -130),
+		Position = UDim2.fromOffset(18, 114),
+		Size = UDim2.new(1, -36, 0, 90),
 		Font = Enum.Font.GothamMedium,
-		TextSize = 14,
+		TextSize = 15,
 		TextColor3 = MUTED,
 		TextWrapped = true,
 		TextXAlignment = Enum.TextXAlignment.Left,
@@ -27548,15 +27297,36 @@ for index, modeId in ModeDefinitions.Menu do
 		Text = mode.description,
 		Parent = card,
 	})
+	local go = text({
+		Name = "Go",
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 18, 1, -18),
+		Size = UDim2.new(1, -36, 0, 46),
+		BackgroundTransparency = 0,
+		BackgroundColor3 = color,
+		TextColor3 = DARK,
+		TextSize = 20,
+		Text = "JOUER",
+		Parent = card,
+	})
+	corner(8).Parent = go
 	local badge = text({
 		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 12, 1, -10),
-		Size = UDim2.new(1, -24, 0, 16),
+		Position = UDim2.new(0, 18, 1, -70),
+		Size = UDim2.new(1, -36, 0, 16),
 		Text = "",
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Parent = card,
 	})
 	card.Activated:Connect(function()
+		-- Au menu, « 5 contre 5 » fait entrer dans le match du serveur ; les autres modes ouvrent leur terrain
+		local public = mode.queue == "Public" and matchState:GetAttribute("IsReserved") ~= true
+		if player:GetAttribute("InGame") ~= true and (public or isStudio) then
+			Remotes.EnterGame:FireServer()
+			if matchState:GetAttribute("ModeId") == modeId or not isStudio then
+				return
+			end
+		end
 		Remotes.QueueJoin:FireServer(modeId)
 	end)
 	cards[modeId] = { card = card, badge = badge, stroke = stroke, mode = mode }
@@ -27573,7 +27343,7 @@ local function refreshCards()
 			info.badge.Text = "● RECHERCHE EN COURS"
 			info.badge.TextColor3 = GOLD
 		elseif modeId == currentId then
-			info.badge.Text = "● EN COURS ICI"
+			info.badge.Text = player:GetAttribute("InGame") == true and "● EN COURS" or ""
 			info.badge.TextColor3 = GREEN
 		elseif not allowed then
 			info.badge.Text = "🔒 " .. reason .. (isStudio and " (libre dans Studio)" or "")
@@ -27585,10 +27355,8 @@ local function refreshCards()
 			info.badge.Text = mode.queue == "Global" and "File mondiale" or ""
 			info.badge.TextColor3 = MUTED
 		end
-		info.card.BackgroundColor3 = (allowed or isStudio) and CARD or Color3.fromRGB(20, 23, 34)
+		info.card.BackgroundColor3 = (allowed or isStudio) and CARD or DARK
 	end
-	subtitle.Text = isStudio and "Studio : cliquer un mode le lance immédiatement sur ce serveur de test."
-		or string.format("Niveau %d  ·  Cote classée %d", profile.Level, profile.MMR)
 end
 
 ---------------------------------------------------------------- Barre de recherche
@@ -27720,15 +27488,11 @@ matchState:GetAttributeChangedSignal("IsReserved"):Connect(refreshLobbyButton)
 
 local function setOpen(open)
 	panel.Visible = open
-	openButton.Text = open and "FERMER" or "JOUER"
 	if open then
 		refreshCards()
 		Remotes.ProfileRequest:FireServer()
 	end
 end
-openButton.Activated:Connect(function()
-	setOpen(not panel.Visible)
-end)
 closeButton.Activated:Connect(function()
 	setOpen(false)
 end)
@@ -27742,11 +27506,7 @@ end, false, Enum.KeyCode.DPadLeft)
 refreshCards()
 refreshLobbyButton()
 
--- Étape 6 : ouvert depuis le menu principal (MENU / M) ; le bouton rapide est remplacé par MENU
-local UIKit = require(Modules:WaitForChild("UIKit"))
-UIKit.trackWindow(panel)
 UIKit.registerPanel("Play", setOpen)
-openButton.Visible = false
 ]]></string>
         </Properties>
       </Item>
@@ -28839,7 +28599,7 @@ UIKit.registerPanel("Season", setOpen)
           <string name="Name">SettingsPanel</string>
           <string name="Source"><![CDATA[--[[
 	SettingsPanel (LocalScript) — StarterGui/SettingsUI (ScreenGui, ResetOnSpawn = false)/SettingsPanel
-	Menu PARAMÈTRES, sauvegardés dans le profil (même réglages sur PC, mobile et console) :
+	Menu RÉGLAGES, sauvegardés dans le profil (même réglages sur PC, mobile et console) :
 	  - volume des effets / de la musique (groupes de sons URF_SFX / URF_Music)
 	  - champ de vision de la caméra
 	  - sprint : maintenir ou basculer
@@ -28910,7 +28670,7 @@ end)
 ---------------------------------------------------------------- Interface
 
 local root = UIKit.makeRoot(screenGui)
-local panel, content, closeButton = UIKit.makePanel(root, "PARAMÈTRES", UDim2.fromOffset(640, 680))
+local panel, content, closeButton = UIKit.makePanel(root, "RÉGLAGES", UDim2.fromOffset(700, 600))
 
 local list = UIKit.create("Frame", {
 	Size = UDim2.new(1, 0, 1, -60),
@@ -28998,7 +28758,7 @@ end)
 toggleRow(4, "Sprint", "SprintToggle", "BASCULE (appui)", "MAINTENIR")
 toggleRow(5, "Aide des touches", "ShowHelp", "AFFICHÉE", "MASQUÉE")
 toggleRow(6, "Noms au-dessus des joueurs", "ShowNameplates", "AFFICHÉS", "MASQUÉS")
-numberRow(7, "Qualité des effets (public, météo)", "EffectsQuality", 1, function(v)
+numberRow(7, "Qualité des effets", "EffectsQuality", 1, function(v)
 	return ({ "BAS", "MOYEN", "ÉLEVÉ" })[math.clamp(math.floor(v + 0.5), 1, 3)]
 end)
 
@@ -29119,7 +28879,7 @@ local currentCategory = "Featured"
 local isOpen = false
 
 local root = UIKit.makeRoot(screenGui)
-local panel, content, closeButton = UIKit.makePanel(root, "BOUTIQUE", UDim2.fromOffset(980, 580))
+local panel, content, closeButton = UIKit.makePanel(root, "BOUTIQUE", UDim2.fromOffset(1120, 640))
 
 local creditsLabel = UIKit.text({
 	AnchorPoint = Vector2.new(1, 0),
@@ -29162,6 +28922,7 @@ for order, tab in tabs do
 		LayoutOrder = order,
 		Size = UDim2.new(1, -8, 0, 38),
 		Text = tab.name,
+		TextSize = 14,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Parent = tabList,
 	})
@@ -29288,8 +29049,8 @@ local function itemCard(order, category, itemId)
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.new(0, 10, 1, -10),
 		Size = product and UDim2.new(0.6, -14, 0, 34) or UDim2.new(1, -20, 0, 34),
-		BackgroundColor3 = owned and C.CardLight or (canAfford and C.Green or C.Red),
-		TextColor3 = owned and C.Muted or C.Dark,
+		BackgroundColor3 = owned and C.CardLight or (canAfford and C.Green or C.CardLight),
+		TextColor3 = owned and C.Muted or canAfford and C.Dark or C.Gold,
 		Text = buyText,
 		Parent = cardFrame,
 	})
@@ -29495,6 +29256,7 @@ local TweenService = game:GetService("TweenService")
 
 local Modules = ReplicatedStorage:WaitForChild("Modules")
 local Remotes = require(Modules:WaitForChild("Remotes"))
+local UIKit = require(Modules:WaitForChild("UIKit"))
 local NationData = require(Modules:WaitForChild("NationData"))
 local StatsDefinitions = require(Modules:WaitForChild("StatsDefinitions"))
 local ProgressionDefinitions = require(Modules:WaitForChild("ProgressionDefinitions"))
@@ -29504,15 +29266,9 @@ local ModeDefinitions = require(Modules:WaitForChild("ModeDefinitions"))
 local screenGui = script.Parent
 local matchState = ReplicatedStorage:WaitForChild("MatchState")
 
-local DARK = Color3.fromRGB(14, 17, 27)
-local CARD = Color3.fromRGB(26, 31, 46)
-local CARD_LIGHT = Color3.fromRGB(38, 45, 66)
-local WHITE = Color3.fromRGB(255, 255, 255)
-local MUTED = Color3.fromRGB(160, 168, 188)
-local ACCENT = Color3.fromRGB(70, 150, 255)
-local GREEN = Color3.fromRGB(80, 210, 130)
-local RED = Color3.fromRGB(255, 90, 75)
-local GOLD = Color3.fromRGB(255, 200, 70)
+local DARK, CARD, CARD_LIGHT = UIKit.Colors.Dark, UIKit.Colors.Card, UIKit.Colors.CardLight
+local WHITE, MUTED, ACCENT, GOLD = UIKit.Colors.White, UIKit.Colors.Muted, UIKit.Colors.Accent, UIKit.Colors.Gold
+local GREEN, RED = UIKit.Colors.Green, UIKit.Colors.Red
 
 local snapshot = nil -- dernière fiche reçue du serveur
 local draft = nil -- répartition en cours d'édition
@@ -29520,52 +29276,7 @@ local draftBuild = "Équilibré"
 
 ---------------------------------------------------------------- Helpers UI
 
-local function create(className, props, children)
-	local instance = Instance.new(className)
-	for key, value in props do
-		if key ~= "Parent" then
-			instance[key] = value
-		end
-	end
-	for _, child in children or {} do
-		child.Parent = instance
-	end
-	instance.Parent = props.Parent
-	return instance
-end
-
-local function corner(radius)
-	return create("UICorner", { CornerRadius = UDim.new(0, radius) })
-end
-
-local function text(props)
-	props.BackgroundTransparency = props.BackgroundTransparency or 1
-	props.Font = props.Font or Enum.Font.GothamBold
-	props.TextColor3 = props.TextColor3 or WHITE
-	if props.TextSize == nil then
-		props.TextScaled = true
-	end
-	return create("TextLabel", props)
-end
-
-local function button(props)
-	props.BackgroundColor3 = props.BackgroundColor3 or CARD_LIGHT
-	props.Font = props.Font or Enum.Font.GothamBold
-	props.TextColor3 = props.TextColor3 or WHITE
-	props.AutoButtonColor = true
-	if props.TextSize == nil then
-		props.TextScaled = true
-	end
-	local b = create("TextButton", props, { corner(8) })
-	create("UIPadding", {
-		PaddingTop = UDim.new(0, 4),
-		PaddingBottom = UDim.new(0, 4),
-		PaddingLeft = UDim.new(0, 6),
-		PaddingRight = UDim.new(0, 6),
-		Parent = b,
-	})
-	return b
-end
+local create, corner, text, button = UIKit.create, UIKit.corner, UIKit.text, UIKit.button
 
 local function formatNumber(n)
 	local s = tostring(math.floor(n))
@@ -29575,56 +29286,11 @@ end
 
 ---------------------------------------------------------------- Racine + échelle
 
-local root =
-	create("Frame", { Name = "Root", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = screenGui })
-local uiScale = create("UIScale", { Parent = root })
-local function updateScale()
-	local viewport = workspace.CurrentCamera.ViewportSize
-	uiScale.Scale = math.clamp(math.min(viewport.X / 1280, viewport.Y / 720), 0.6, 1.4)
-	-- UIScale agrandit aussi ce cadre : taille inverse pour qu'il couvre exactement l'écran
-	root.Size = UDim2.fromScale(1 / uiScale.Scale, 1 / uiScale.Scale)
-end
-workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(updateScale)
-updateScale()
+local root = UIKit.makeRoot(screenGui)
 
-local openButton = button({
-	Name = "OpenProfile",
-	Position = UDim2.fromOffset(16, 62),
-	Size = UDim2.fromOffset(124, 36),
-	BackgroundColor3 = DARK,
-	BackgroundTransparency = 0.15,
-	Text = "PROFIL  (P)",
-	Parent = root,
-})
-
-local panel = create("Frame", {
-	Name = "Panel",
-	AnchorPoint = Vector2.new(0.5, 0.5),
-	Position = UDim2.fromScale(0.5, 0.5),
-	Size = UDim2.fromOffset(840, 540),
-	BackgroundColor3 = DARK,
-	BackgroundTransparency = 0.04,
-	Visible = false,
-	Parent = root,
-}, { corner(16), create("UIStroke", { Color = WHITE, Transparency = 0.85, Thickness = 1.5 }) })
-
-text({
-	Name = "Title",
-	Position = UDim2.fromOffset(24, 16),
-	Size = UDim2.fromOffset(300, 28),
-	Font = Enum.Font.GothamBlack,
-	Text = "PROFIL JOUEUR",
-	TextXAlignment = Enum.TextXAlignment.Left,
-	Parent = panel,
-})
-local closeButton = button({
-	Name = "Close",
-	AnchorPoint = Vector2.new(1, 0),
-	Position = UDim2.new(1, -16, 0, 14),
-	Size = UDim2.fromOffset(36, 32),
-	Text = "✕",
-	Parent = panel,
-})
+local panel, _, closeButton = UIKit.makePanel(root, "PROFIL", UDim2.fromOffset(840, 552))
+panel.Content.Visible = false
+UIKit.headerLink(panel, "CLASSEMENT", "Leaderboard")
 
 local tabs = {}
 local tabButtons = {}
@@ -29632,15 +29298,16 @@ local TAB_NAMES = { "FICHE", "ATTRIBUTS", "HISTORIQUE", "SAISON", "RÉCOMPENSES"
 for index, name in TAB_NAMES do
 	tabButtons[name] = button({
 		Name = "Tab" .. name,
-		Position = UDim2.fromOffset(24 + (index - 1) * 150, 58),
+		Position = UDim2.fromOffset(24 + (index - 1) * 150, 68),
 		Size = UDim2.fromOffset(140, 34),
 		Text = name,
+		TextSize = 14,
 		Parent = panel,
 	})
 	tabs[name] = create("Frame", {
 		Name = "Content" .. name,
-		Position = UDim2.fromOffset(24, 104),
-		Size = UDim2.new(1, -48, 1, -120),
+		Position = UDim2.fromOffset(24, 114),
+		Size = UDim2.new(1, -48, 1, -130),
 		BackgroundTransparency = 1,
 		Visible = false,
 		Parent = panel,
@@ -30650,7 +30317,6 @@ end)
 
 local function setOpen(open)
 	panel.Visible = open
-	openButton.Text = open and "FERMER  (P)" or "PROFIL  (P)"
 	if open then
 		ownCard.update(PlayerCard.ownData(snapshot))
 		ownCard.showOwn()
@@ -30659,9 +30325,6 @@ local function setOpen(open)
 	end
 end
 
-openButton.Activated:Connect(function()
-	setOpen(not panel.Visible)
-end)
 closeButton.Activated:Connect(function()
 	setOpen(false)
 end)
@@ -30683,11 +30346,7 @@ task.delay(5, function()
 	end
 end)
 
--- Étape 6 : ouvert depuis le menu principal (MENU / M) ; le bouton rapide est remplacé par MENU
-local UIKit = require(Modules:WaitForChild("UIKit"))
-UIKit.trackWindow(panel)
 UIKit.registerPanel("Stats", setOpen)
-openButton.Visible = false
 ]]></string>
         </Properties>
       </Item>
@@ -30758,10 +30417,9 @@ end
 
 local toggle = UIKit.button({
 	Name = "OpenTraining",
-	Position = UDim2.fromOffset(16, 150),
-	Size = UDim2.fromOffset(190, 34),
-	BackgroundColor3 = ON,
-	Text = "[T]  RÉGLER L'ENTRAÎNEMENT",
+	Position = UDim2.fromOffset(16, 100),
+	Size = UDim2.fromOffset(124, 36),
+	Text = "RÉGLAGES  [T]",
 	TextSize = 13,
 	Visible = false,
 	Parent = root,
@@ -30770,7 +30428,7 @@ local toggle = UIKit.button({
 local function makePanel(name, title, height)
 	local panel = UIKit.create("Frame", {
 		Name = name,
-		Position = UDim2.fromOffset(16, 192),
+		Position = UDim2.fromOffset(16, 144),
 		Size = UDim2.fromOffset(WIDTH, height),
 		BackgroundColor3 = C.Dark,
 		BackgroundTransparency = 0.06,
@@ -30855,7 +30513,7 @@ local function refresh()
 		open = false
 	end
 	toggle.Visible = shown
-	toggle.Text = open and "[T]  FERMER LES RÉGLAGES" or "[T]  RÉGLER L'ENTRAÎNEMENT"
+	toggle.Text = open and "FERMER  [T]" or "RÉGLAGES  [T]"
 	goalPanel.Visible = open and kit == "Goal"
 	coursePanel.Visible = open and kit == "Course"
 
@@ -31896,7 +31554,7 @@ local function onPass(_, inputState)
 end
 
 local function onSprint(_, inputState, inputObject)
-	-- Mobile, L3, ou réglage PARAMÈTRES "Sprint : bascule"
+	-- Mobile, L3, ou réglage RÉGLAGES "Sprint : bascule"
 	local isToggleInput = inputObject.UserInputType == Enum.UserInputType.Touch
 		or inputObject.KeyCode == Enum.KeyCode.ButtonL3
 		or player:GetAttribute("Setting_SprintToggle") == true
@@ -32199,7 +31857,7 @@ end
 	  dribbles (traînées aux pieds), chocs (éclats), énergie (aura verte), carton géant à l'écran,
 	  flashs de photographes et fumigènes en tribune, chants et huées du public
 	  + animation de frappe et inclinaison du corps en course et en virage
-	La quantité suit PARAMÈTRES → Qualité des effets.
+	La quantité suit RÉGLAGES → Qualité des effets.
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -32649,7 +32307,7 @@ end)
 	  - chaque stade a ses trois morceaux, joués l'un après l'autre ; le menu a les siens ;
 	  - discrète pendant le jeu, elle monte sur un but, à la dernière minute, aux tirs au but et à la fin du match ;
 	  - battements de cœur pendant les tirs au but et les derniers instants.
-	Le volume général est celui de PARAMÈTRES (groupe URF_Music).
+	Le volume général est celui de RÉGLAGES (groupe URF_Music).
 ]]
 
 local Players = game:GetService("Players")
@@ -33263,7 +32921,7 @@ end
 	  - JEU DE LUMIÈRES sur un but (projecteurs aux couleurs de l'équipe qui marque).
 	  - SONS d'ambiance (rumeur, clameur, « oooh », pluie, tonnerre) si leurs identifiants sont renseignés.
 	  - Poussière quand le ballon est frappé fort.
-	La quantité de public et de particules suit le réglage « Qualité des effets » (PARAMÈTRES).
+	La quantité de public et de particules suit le réglage « Qualité des effets » (RÉGLAGES).
 ]]
 
 local CollectionService = game:GetService("CollectionService")

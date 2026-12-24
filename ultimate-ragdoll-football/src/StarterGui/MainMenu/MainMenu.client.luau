@@ -1,8 +1,9 @@
 --[[
 	MainMenu (LocalScript) — StarterGui/MainMenu (ScreenGui, ResetOnSpawn = false)/MainMenu
 	Menu principal :
-	  JOUER · CARRIÈRE PRO · CLUB DE PROS · MISSIONS & PASS, puis personnage, boutique, inventaire, classement...
-	  + carte joueur (avatar, niveau, rang, pièces) + état du serveur (mode, score, chrono, joueurs)
+	  JOUER, CARRIÈRE PRO, CLUB DE PROS, MISSIONS & PASS, puis quatre raccourcis (mon joueur, boutique, profil, réglages)
+	  Inventaire : depuis MON JOUEUR. Classement : depuis PROFIL.
+	  Le menu s'efface dès qu'une fenêtre est ouverte.
 	Affiché à l'arrivée (le joueur est spectateur) ; décor : le vestiaire 3D (LockerRoom) avec le joueur en tenue.
 	En jeu : bouton MENU (touche M) → REPRENDRE / QUITTER LE MATCH.
 	Manette : navigation au pad (sélection automatique du bouton JOUER).
@@ -21,7 +22,6 @@ local SeasonDefinitions = require(Modules:WaitForChild("SeasonDefinitions"))
 local TeamIdentity = require(Modules:WaitForChild("TeamIdentity"))
 local Remotes = require(Modules:WaitForChild("Remotes"))
 local UIKit = require(Modules:WaitForChild("UIKit"))
-local WeatherPicker = require(Modules:WaitForChild("WeatherPicker"))
 local ProgressionDefinitions = require(Modules:WaitForChild("ProgressionDefinitions"))
 
 local player = Players.LocalPlayer
@@ -51,53 +51,68 @@ UIKit.create("UIGradient", {
 	Parent = overlay,
 })
 
+-- Tout ce qui s'efface quand une fenêtre s'ouvre
+local home = UIKit.create("Frame", {
+	Name = "Home",
+	Size = UDim2.fromScale(1, 1),
+	BackgroundTransparency = 1,
+	Parent = overlay,
+})
+
 -- Logo
-UIKit.text({
-	Position = UDim2.fromOffset(60, 50),
-	Size = UDim2.fromOffset(560, 46),
-	Font = Enum.Font.GothamBlack,
-	Text = "FOOTBALL",
-	TextXAlignment = Enum.TextXAlignment.Left,
-	Parent = overlay,
-})
-UIKit.text({
-	Position = UDim2.fromOffset(60, 96),
-	Size = UDim2.fromOffset(560, 64),
-	Font = Enum.Font.GothamBlack,
-	Text = "ULTIMATE",
-	TextColor3 = C.Accent,
-	TextXAlignment = Enum.TextXAlignment.Left,
-	Parent = overlay,
-})
+for index, word in { "FOOTBALL", "ULTIMATE" } do
+	UIKit.text({
+		Position = UDim2.fromOffset(60, index == 1 and 38 or 92),
+		Size = UDim2.fromOffset(420, 66),
+		Font = Enum.Font.GothamBlack,
+		Text = word,
+		TextColor3 = index == 1 and C.White or C.Gold,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Parent = home,
+	})
+end
 
 -- Colonne de boutons
 local column = UIKit.create("Frame", {
 	Position = UDim2.fromOffset(60, 190),
 	Size = UDim2.fromOffset(340, 470),
 	BackgroundTransparency = 1,
-	Parent = overlay,
+	Parent = home,
 }, { UIKit.create("UIListLayout", { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }) })
 
-local function menuButton(order, label, height, color)
+-- Un seul bouton coloré : JOUER. Les autres sont sobres, avec un trait de leur couleur
+local function menuButton(order, label, height, color, stripe)
 	local b = UIKit.button({
 		LayoutOrder = order,
 		Size = UDim2.new(1, 0, 0, height),
-		BackgroundColor3 = color or C.Card,
+		BackgroundColor3 = color,
+		TextColor3 = color == C.Card and C.White or C.Dark,
+		Font = Enum.Font.GothamBlack,
 		Text = label,
-		TextSize = height >= 60 and 32 or height >= 50 and 24 or 18,
+		TextSize = height >= 70 and 40 or height >= 50 and 26 or 18,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Selectable = true,
 		Parent = column,
 	})
-	b:FindFirstChildOfClass("UIPadding").PaddingLeft = UDim.new(0, 18)
+	b:FindFirstChildOfClass("UIPadding").PaddingLeft = UDim.new(0, 22)
+	if stripe then
+		UIKit.create("Frame", {
+			AnchorPoint = Vector2.new(0, 0.5),
+			Position = UDim2.new(0, -14, 0.5, 0),
+			Size = UDim2.new(0, 5, 0.7, 0),
+			BackgroundColor3 = stripe,
+			BorderSizePixel = 0,
+			Parent = b,
+		}, { UIKit.corner(3) })
+	end
 	return b
 end
 
-local playButton = menuButton(1, "JOUER", 64, C.Accent)
-local resumeButton = menuButton(2, "REPRENDRE", 64, C.Green)
-local careerButton = menuButton(3, "CARRIÈRE PRO", 52, Color3.fromRGB(34, 110, 70))
-local clubButton = menuButton(4, "CLUB DE PROS", 52, Color3.fromRGB(128, 48, 58))
-local seasonButton = menuButton(5, "MISSIONS & PASS", 52, Color3.fromRGB(120, 90, 20))
+local playButton = menuButton(1, "JOUER", 74, C.Gold)
+local resumeButton = menuButton(2, "REPRENDRE", 74, C.Gold)
+local careerButton = menuButton(3, "CARRIÈRE PRO", 54, C.Card, C.Green)
+local clubButton = menuButton(4, "CLUB DE PROS", 54, C.Card, C.Red)
+local seasonButton = menuButton(5, "MISSIONS & PASS", 54, C.Card, C.Gold)
 -- Pastille : récompenses à récupérer
 local seasonBadge = UIKit.text({
 	AnchorPoint = Vector2.new(1, 0.5),
@@ -114,148 +129,81 @@ UIKit.corner(13).Parent = seasonBadge
 
 local smallGrid = UIKit.create("Frame", {
 	LayoutOrder = 6,
-	Size = UDim2.new(1, 0, 0, 136),
+	Size = UDim2.new(1, 0, 0, 92),
 	BackgroundTransparency = 1,
 	Parent = column,
 }, {
 	UIKit.create("UIGridLayout", {
-		CellSize = UDim2.new(0.5, -4, 0, 40),
-		CellPadding = UDim2.fromOffset(8, 8),
+		CellSize = UDim2.new(0.5, -5, 0, 41),
+		CellPadding = UDim2.fromOffset(10, 10),
 		SortOrder = Enum.SortOrder.LayoutOrder,
 	}),
 })
-local function smallButton(order, label, panelName)
+for order, info in
+	{ { "MON JOUEUR", "Character" }, { "BOUTIQUE", "Shop" }, { "PROFIL", "Stats" }, { "RÉGLAGES", "Settings" } }
+do
 	UIKit.button({
 		LayoutOrder = order,
 		BackgroundColor3 = C.Card,
-		Text = label,
-		TextSize = 16,
+		Text = info[1],
+		TextSize = 15,
 		Selectable = true,
 		Parent = smallGrid,
 	}).Activated
 		:Connect(function()
-			UIKit.open(panelName)
+			UIKit.open(info[2])
 		end)
 end
-smallButton(1, "PERSONNAGE", "Character")
-smallButton(2, "BOUTIQUE", "Shop")
-smallButton(3, "INVENTAIRE", "Inventory")
-smallButton(4, "CLASSEMENT", "Leaderboard")
-smallButton(5, "STATISTIQUES", "Stats")
-smallButton(6, "PARAMÈTRES", "Settings")
-local quitButton = menuButton(9, "QUITTER LE MATCH", 36, Color3.fromRGB(90, 30, 30))
+local quitButton = menuButton(9, "QUITTER LE MATCH", 40, C.Card, C.Red)
 
--- Choix après JOUER
-local playChoice = UIKit.create("Frame", {
-	Position = UDim2.fromOffset(420, 190),
-	Size = UDim2.fromOffset(400, 372),
-	BackgroundColor3 = C.Card,
-	Visible = false,
-	Parent = overlay,
-}, { UIKit.corner(12) })
-local quickButton = UIKit.button({
-	Position = UDim2.fromOffset(12, 12),
-	Size = UDim2.new(1, -24, 0, 64),
-	BackgroundColor3 = C.Accent,
-	Text = "ENTRER SUR LE TERRAIN",
-	TextSize = 24,
-	Selectable = true,
-	Parent = playChoice,
-})
-careerButton.Activated:Connect(function()
-	UIKit.open("Career")
-end)
-clubButton.Activated:Connect(function()
-	UIKit.open("Club")
-end)
-seasonButton.Activated:Connect(function()
-	UIKit.open("Season")
-end)
-local modesButton = UIKit.button({
-	Position = UDim2.fromOffset(12, 304),
-	Size = UDim2.new(1, -24, 0, 56),
-	Text = "MODES DE JEU",
-	TextSize = 20,
-	Selectable = true,
-	Parent = playChoice,
-})
-WeatherPicker.build(
-	UIKit.create("Frame", {
-		Position = UDim2.fromOffset(12, 90),
-		Size = UDim2.new(1, -16, 0, 210),
-		BackgroundTransparency = 1,
-		Parent = playChoice,
-	}),
-	4
-)
+for button, panelName in
+	{ [playButton] = "Play", [careerButton] = "Career", [clubButton] = "Club", [seasonButton] = "Season" }
+do
+	button.Activated:Connect(function()
+		UIKit.open(panelName)
+	end)
+end
 
--- Carte joueur
-local card = UIKit.create("Frame", {
-	AnchorPoint = Vector2.new(1, 0),
-	Position = UDim2.new(1, -40, 0, 40),
-	Size = UDim2.fromOffset(330, 110),
-	BackgroundColor3 = C.Card,
-	BackgroundTransparency = 0.1,
-	Parent = overlay,
-}, { UIKit.corner(14) })
-UIKit.create("ImageLabel", {
-	Position = UDim2.fromOffset(12, 12),
-	Size = UDim2.fromOffset(86, 86),
-	BackgroundColor3 = C.CardLight,
-	Image = string.format("rbxthumb://type=AvatarHeadShot&id=%d&w=150&h=150", math.max(player.UserId, 1)),
-	Parent = card,
-}, { UIKit.create("UICorner", { CornerRadius = UDim.new(1, 0) }) })
-UIKit.text({
-	Position = UDim2.fromOffset(110, 14),
-	Size = UDim2.new(1, -122, 0, 26),
-	Font = Enum.Font.GothamBlack,
-	Text = player.DisplayName,
-	TextXAlignment = Enum.TextXAlignment.Left,
-	Parent = card,
-})
-local cardLevel = UIKit.text({
-	Position = UDim2.fromOffset(110, 44),
-	Size = UDim2.new(1, -122, 0, 18),
-	Text = "Niveau 1",
-	TextXAlignment = Enum.TextXAlignment.Left,
-	Parent = card,
-})
-local cardRank = UIKit.text({
-	Position = UDim2.fromOffset(110, 64),
-	Size = UDim2.new(1, -122, 0, 16),
-	Text = "Non classé",
-	TextXAlignment = Enum.TextXAlignment.Left,
-	Parent = card,
-})
-local cardCredits = UIKit.text({
-	Position = UDim2.fromOffset(110, 84),
-	Size = UDim2.new(1, -122, 0, 16),
-	TextColor3 = C.Gold,
-	Text = "0 pièces",
-	TextXAlignment = Enum.TextXAlignment.Left,
-	Parent = card,
-})
+-- Niveau et pièces : le reste est déjà sur la carte 3D du vestiaire
+local function chip(order, width, color)
+	return UIKit.text({
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, order == 1 and -40 or -214, 0, 32),
+		Size = UDim2.fromOffset(width, 38),
+		BackgroundTransparency = 0.1,
+		BackgroundColor3 = C.Card,
+		TextColor3 = color,
+		TextSize = 16,
+		Text = "",
+		Parent = home,
+	})
+end
+local creditsChip, levelChip = chip(1, 164, C.Gold), chip(2, 210, C.White)
+UIKit.corner(8).Parent = creditsChip
+UIKit.corner(8).Parent = levelChip
 
--- État du serveur
+-- Match en cours sur ce serveur (seulement s'il y a quelqu'un dessus)
 local serverStatus = UIKit.text({
 	AnchorPoint = Vector2.new(0, 1),
 	Position = UDim2.new(0, 60, 1, -30),
-	Size = UDim2.fromOffset(900, 22),
+	Size = UDim2.fromOffset(700, 22),
 	Font = Enum.Font.GothamMedium,
 	TextColor3 = C.Muted,
+	TextSize = 15,
 	Text = "",
 	TextXAlignment = Enum.TextXAlignment.Left,
-	Parent = overlay,
+	Parent = home,
 })
 
 -- Bouton MENU en jeu
 local menuToggle = UIKit.button({
 	Name = "MenuButton",
-	Position = UDim2.fromOffset(16, 62),
-	Size = UDim2.fromOffset(124, 36),
+	Position = UDim2.fromOffset(16, 14),
+	Size = UDim2.fromOffset(104, 38),
 	BackgroundColor3 = C.Dark,
 	BackgroundTransparency = 0.15,
-	Text = "☰  MENU (M)",
+	Text = "MENU  [M]",
+	TextSize = 14,
 	Visible = false,
 	Parent = root,
 })
@@ -292,9 +240,8 @@ local function setMenuOpen(open)
 	menuOpen = open
 	player:SetAttribute("MenuOpen", open) -- local : la caméra du match libère la souris
 	overlay.Visible = open
-	playChoice.Visible = false
+	UIKit.closeAll()
 	if open then
-		UIKit.closeAll()
 		if not inGame() then
 			LockerRoom.start()
 		end
@@ -308,22 +255,6 @@ local function setMenuOpen(open)
 	refreshButtons()
 end
 
-local function openPanel(name)
-	UIKit.open(name)
-end
-
-playButton.Activated:Connect(function()
-	playChoice.Visible = not playChoice.Visible
-	if playChoice.Visible and UserInputService.GamepadEnabled then
-		GuiService.SelectedObject = quickButton
-	end
-end)
-quickButton.Activated:Connect(function()
-	Remotes.EnterGame:FireServer()
-end)
-modesButton.Activated:Connect(function()
-	openPanel("Play")
-end)
 resumeButton.Activated:Connect(function()
 	setMenuOpen(false)
 end)
@@ -332,6 +263,18 @@ quitButton.Activated:Connect(function()
 end)
 menuToggle.Activated:Connect(function()
 	setMenuOpen(true)
+end)
+
+-- Une fenêtre ouverte prend toute la place ; à sa fermeture, le menu revient
+UIKit.onWindow(function()
+	local shown = not UIKit.isWindowOpen()
+	if shown == home.Visible then
+		return
+	end
+	home.Visible = shown
+	if shown and menuOpen and UserInputService.GamepadEnabled then
+		GuiService.SelectedObject = inGame() and resumeButton or playButton
+	end
 end)
 
 -- M : ouvrir / fermer le menu en jeu
@@ -357,13 +300,11 @@ player.CharacterAdded:Connect(function()
 end)
 matchState:GetAttributeChangedSignal("IsReserved"):Connect(refreshButtons)
 
--- Carte joueur
+-- Niveau, pièces, récompenses
 UIKit.onProfile(function(profile)
-	cardLevel.Text = string.format("Niveau %d", profile.Level or 1)
 	local ranked = profile.Ranked or {}
 	local rank = ProgressionDefinitions.getRank(ranked.MMR or 1000, ranked.Matches or 0)
-	cardRank.Text = rank.name
-	cardRank.TextColor3 = rank.color
+	levelChip.Text = string.format("Niveau %d  ·  %s", profile.Level or 1, rank.name)
 	local waiting = 0
 	if typeof(profile.Missions) == "table" and typeof(profile.Pass) == "table" then
 		for index, mission in SeasonDefinitions.dailyMissions(profile.Missions.Day, player.UserId) do
@@ -375,7 +316,7 @@ UIKit.onProfile(function(profile)
 	end
 	seasonBadge.Visible = waiting > 0
 	seasonBadge.Text = tostring(waiting)
-	cardCredits.Text = UIKit.formatNumber(profile.Credits or 0) .. " pièces"
+	creditsChip.Text = UIKit.formatNumber(profile.Credits or 0) .. " pièces"
 end)
 
 -- État du serveur, rafraîchi chaque seconde
@@ -387,20 +328,16 @@ task.spawn(function()
 				count += 1
 			end
 		end
-		local timeLeft = matchState:GetAttribute("TimeLeft") or 0
-		serverStatus.Text = string.format(
-			"%s  ·  %s (%s)  ·  %s %d - %d %s  ·  %d:%02d  ·  %d joueur(s) sur le terrain",
-			tostring(matchState:GetAttribute("ModeName") or "Match 5 contre 5"),
-			tostring(matchState:GetAttribute("StadiumName") or ""),
-			tostring(matchState:GetAttribute("WeatherName") or ""),
-			TeamIdentity.get("Home").Name,
-			matchState:GetAttribute("ScoreHome") or 0,
-			matchState:GetAttribute("ScoreAway") or 0,
-			TeamIdentity.get("Away").Name,
-			timeLeft // 60,
-			timeLeft % 60,
-			count
-		)
+		serverStatus.Text = count == 0 and ""
+			or string.format(
+				"Match en cours  ·  %s %d - %d %s  ·  %d joueur%s",
+				TeamIdentity.get("Home").Name,
+				matchState:GetAttribute("ScoreHome") or 0,
+				matchState:GetAttribute("ScoreAway") or 0,
+				TeamIdentity.get("Away").Name,
+				count,
+				count > 1 and "s" or ""
+			)
 		task.wait(1)
 	end
 end)

@@ -27,9 +27,9 @@ Ce dossier contient :
 5. L'espace 3D est vide : **c'est normal**. Le stade est construit automatiquement quand le jeu démarre.
 6. Vérifier que la fenêtre **Output** est visible : onglet **Affichage (View) → Output**.
 7. Cliquer sur **▶ Play** (`F5`).
-   - Dans *Output* doit apparaître : `[URF] Serveur prêt — Football Ultimate V18 — mode : Match 5 contre 5`
+   - Dans *Output* doit apparaître : `[URF] Serveur prêt — Football Ultimate V19 — mode : Match 5 contre 5`
    - Le **menu principal** s'affiche (ton joueur en tenue dans le vestiaire 3D).
-   - Cliquer **JOUER → ENTRER SUR LE TERRAIN** : tu apparais sur le terrain avec ta tenue.
+   - Cliquer **JOUER → 5 CONTRE 5** : tu apparais sur le terrain avec ta tenue.
    - **Tous les tests ci-dessous commencent par cette étape.**
    - Un avertissement jaune `[DataManager] Sauvegarde désactivée` est **normal** tant que l'étape 10 n'est pas faite.
 8. Arrêter le test (bouton **Stop** ■), puis enregistrer **sur Roblox** :
@@ -300,38 +300,38 @@ Astuce pour tester vite les niveaux : dans `ReplicatedStorage → Modules → Co
 | # | Action | Résultat attendu |
 |---|---|---|
 | 1 | Lancer | Menu principal : 7 boutons, carte joueur (avatar, niveau, rang, pièces), état du serveur en bas |
-| 2 | JOUER → ENTRER SUR LE TERRAIN | Tu apparais en tenue : maillot couleur d'équipe, short, chaussettes blanches, chaussures noires, numéro 10 devant et nom + 10 au dos |
+| 2 | JOUER → 5 CONTRE 5 | Tu apparais en tenue : maillot couleur d'équipe, short, chaussettes blanches, chaussures noires, numéro 10 devant et nom + 10 au dos |
 | 3 | M → QUITTER LE MATCH | Retour au menu, tu n'es plus compté dans le match (« 0 joueur(s) sur le terrain ») |
-| 4 | PERSONNAGE | Aperçu 3D qui tourne ; onglet NUMÉRO +1 → l'aperçu change ; ENREGISTRER → « Tenue enregistrée » ; en jeu, le dos affiche le nouveau numéro |
-| 5 | PERSONNAGE → MAILLOT → « Rayures » | 🔒 400 pièces → message « disponible dans la BOUTIQUE » |
+| 4 | MON JOUEUR | Aperçu 3D qui tourne ; onglet NUMÉRO +1 → l'aperçu change ; ENREGISTRER → « Tenue enregistrée » ; en jeu, le dos affiche le nouveau numéro |
+| 5 | MON JOUEUR → MAILLOT → « Rayures » | 🔒 400 pièces → message « disponible dans la BOUTIQUE » |
 | 6 | Se donner des pièces pour tester : `Progression.XP.MatchPlayed = 2000`, jouer un match | Pièces gagnées (carte joueur) |
 | 7 | BOUTIQUE → À LA UNE | 4 objets à -25 %, compte à rebours du renouvellement |
 | 8 | BOUTIQUE → acheter « Rayures » | « Acheté : Rayures (-400 pièces) », solde mis à jour, l'objet passe en POSSÉDÉ |
-| 9 | PERSONNAGE → MAILLOT → Rayures + COULEUR Blanc → ENREGISTRER | Maillot rayé en jeu, visible par tous |
+| 9 | MON JOUEUR → MAILLOT → Rayures + COULEUR Blanc → ENREGISTRER | Maillot rayé en jeu, visible par tous |
 | 10 | ACCESSOIRES : en choisir 4 | Refusé au 4ᵉ (« 3 accessoires maximum ») |
-| 11 | INVENTAIRE | Toutes les catégories avec compteur (ex. Titres 1/12) ; cliquer un titre l'équipe |
-| 12 | PARAMÈTRES → Champ de vision 90 → ENREGISTRER, Stop puis Play (sauvegarde activée) | Le réglage est conservé |
-| 13 | PARAMÈTRES → Sprint : BASCULE | Maj active / désactive le sprint au lieu de le maintenir |
+| 11 | MON JOUEUR → INVENTAIRE | Toutes les catégories avec compteur (ex. Titres 1/12) ; cliquer un titre l'équipe |
+| 12 | RÉGLAGES → Champ de vision 90 → ENREGISTRER, Stop puis Play (sauvegarde activée) | Le réglage est conservé |
+| 13 | RÉGLAGES → Sprint : BASCULE | Maj active / désactive le sprint au lieu de le maintenir |
 | 14 | À l'échauffement, touche A (dribble), loin du ballon | Ton avatar fait « Salut » (animation par défaut) |
 | 15 | Manette (ou émulateur Studio) | Menu navigable au pad, JOUER sélectionné automatiquement |
 
 ### Test des stades, de l'ambiance et de la météo (étape 7)
-Dans Studio, le menu **JOUER** affiche deux boutons verts de test : **STADE SUIVANT** et **MÉTÉO SUIVANTE**
+Dans Studio, le menu **JOUER** affiche deux boutons verts de test : **Test : stade suivant** et **Test : météo suivante**
 (ils n'existent pas dans le jeu publié et le serveur les refuse hors Studio).
 
 | # | Action | Résultat attendu |
 |---|---|---|
 | 1 | Lancer | Bannière / menu : nom du stade + météo (ex. « Grand Stade Ultimate (Pluie) ») |
-| 2 | STADE SUIVANT jusqu'à « Stade classique » | Tribunes, coucher de soleil progressif pendant le match (ClockTime 14:48 → 16:48) |
+| 2 | Test : stade suivant, jusqu'à « Stade classique » | Tribunes, coucher de soleil progressif pendant le match (ClockTime 14:48 → 16:48) |
 | 3 | « Stade professionnel » | Grandes tribunes (9 gradins), toit, projecteurs, 2 écrans géants avec score et chrono en direct |
 | 4 | « Terrain urbain » | Grillages, immeubles avec fenêtres allumées, mur « STREET FOOT », lampadaires allumés |
 | 5 | « Stade du soir » | Ciel bleu du soir, projecteurs allumés, terrain bien éclairé |
 | 6 | « Stade international » | 11 gradins, toit, drapeaux aux couleurs des équipes, écrans géants |
 | 7 | Regarder les tribunes | Public aux couleurs des équipes qui bouge ; il s'agite quand le ballon approche d'un but |
 | 8 | Marquer (stade avec projecteurs) | Supporters de l'équipe qui marque qui sautent, lumières qui clignotent à ses couleurs, « BUT ! » sur les écrans |
-| 9 | MÉTÉO SUIVANTE → Pluie / Orage / Neige / Brouillard | Pluie qui tombe ; éclairs pendant l'orage ; neige + pelouse blanchie ; brouillard épais |
+| 9 | Test : météo suivante → Pluie / Orage / Neige / Brouillard | Pluie qui tombe ; éclairs pendant l'orage ; neige + pelouse blanchie ; brouillard épais |
 | 10 | Pluie : frapper, laisser rouler | Le ballon glisse plus loin ; sous la neige il s'arrête plus vite |
-| 11 | PARAMÈTRES → Qualité des effets BAS | Moins de public et de pluie (plus fluide sur mobile) |
+| 11 | RÉGLAGES → Qualité des effets BAS | Moins de public et de pluie (plus fluide sur mobile) |
 | 12 | En Match 5 contre 5, laisser finir un match | Même stade (Grand Stade Ultimate), nouvelle météo pour le match suivant |
 
 ### Sons et musiques (10 fichiers, dossier `Sons/`)
@@ -341,6 +341,18 @@ Roblox n'accepte que des sons importés sur **ton** compte : c'est la seule éta
 3. Le coller dans `ReplicatedStorage → Modules → SoundIds`, sur la ligne qui porte le même nom.
 
 Le détail pas à pas est dans `Sons/LISEZMOI.md`. Une ligne vide reste muette, sans erreur.
+
+### Test de la version 19 (menus, écran de match, stades)
+
+| # | Action | Résultat attendu |
+|---|---|---|
+| 1 | Lancer | Menu : JOUER en doré, trois grands boutons, quatre petits ; niveau et pièces en haut à droite |
+| 2 | Ouvrir puis fermer chaque fenêtre | Le menu s'efface derrière la fenêtre et revient à la fermeture |
+| 3 | MON JOUEUR → INVENTAIRE ; PROFIL → CLASSEMENT | On passe d'une fenêtre à l'autre |
+| 4 | JOUER → choisir la météo → 5 CONTRE 5 | Tu entres directement sur le terrain |
+| 5 | Pendant le match | Score, chrono doré, trait doré sous ton équipe ; rien d'autre au milieu de l'écran |
+| 6 | Coup franc, sortie de but | La phase s'affiche sous le score ; « DEVENIR GARDIEN » apparaît en bas |
+| 7 | Bord du terrain | Panneaux à la couleur du stade avec « FOOTBALL ULTIMATE » ; pelouse à bandes fines |
 
 ### Test de la version 18 (lumière et couleurs)
 
@@ -359,7 +371,7 @@ Trop clair ou trop sombre ? `ReplicatedStorage → Modules → LightingLooks` : 
 | # | Action | Résultat attendu |
 |---|---|---|
 | 1 | Menu principal | Ta carte de joueur flotte à côté de ton personnage |
-| 2 | **STATISTIQUES** → **ATTRIBUTS** → **Sprinteur** → **ENREGISTRER** | La note et les six chiffres changent aussitôt |
+| 2 | **PROFIL** → **ATTRIBUTS** → **Sprinteur** → **ENREGISTRER** | La note et les six chiffres changent aussitôt |
 | 3 | Entrer sur le terrain et sprinter | Course nettement plus vive, traits blancs derrière toi |
 | 4 | Recommencer avec **Buteur** et tirer fort | Frappe plus forte et plus précise, onde dorée |
 | 5 | Finir un match | Bilan : homme du match, tableau des deux équipes, ta note et ton XP |
@@ -367,7 +379,7 @@ Trop clair ou trop sombre ? `ReplicatedStorage → Modules → LightingLooks` : 
 ### Test de la version 16 (météo)
 | # | Action | Résultat attendu |
 |---|---|---|
-| 1 | Menu → **JOUER** → case **Orage** → **ENTRER SUR LE TERRAIN** | Pluie battante, éclairs, tonnerre, pelouse brillante |
+| 1 | Menu → **JOUER** → case **Orage** → **5 CONTRE 5** | Pluie battante, éclairs, tonnerre, pelouse brillante |
 | 2 | Pareil avec **Neige** | Flocons, pelouse blanche, lignes bleues, ballon orange qui roule moins loin |
 | 3 | Changer de météo pendant un match | Rien ne change tout de suite : elle arrive au match suivant |
 | 4 | Changer de météo pendant l'entraînement | Elle change aussitôt |
@@ -379,7 +391,7 @@ Trop clair ou trop sombre ? `ReplicatedStorage → Modules → LightingLooks` : 
 | # | Action | Résultat attendu |
 |---|---|---|
 | 1 | ▶ Play | Ton joueur, les joueurs ordinateur et les arbitres sont chauves, en tenue de base ; la monnaie s'appelle « pièces » |
-| 2 | PERSONNAGE → COIFFURE | « Chauve » choisi ; « Crâne rasé » et « Celle de mon avatar » gratuits ; les autres à la boutique |
+| 2 | MON JOUEUR → COIFFURE | « Chauve » choisi ; « Crâne rasé » et « Celle de mon avatar » gratuits ; les autres à la boutique |
 | 3 | JOUER → FACE AU BUT | L'Académie, un gardien dans le but d'en face, personne d'autre |
 | 4 | Touche T, puis + et − | De 0 à 4 défenseurs apparaissent et repartent ; Facile / Normal / Difficile change leur niveau |
 | 5 | Se faire prendre le ballon | Le défenseur ou le gardien te le renvoie ; A le ramène aussi devant toi |
@@ -387,13 +399,13 @@ Trop clair ou trop sombre ? `ReplicatedStorage → Modules → LightingLooks` : 
 | 7 | Ballon dans une porte, un anneau ou sur une cible | L'objet devient doré et le compteur monte |
 | 8 | Panneau ouvert | La souris est libre et on peut continuer à courir pour choisir où poser |
 | 9 | Lancer un match de carrière, une action décisive, un match de club | Le Chaudron, Le Volcan, Le Colisée : un stade différent à chaque fois (Le Palais d'Or pour la coupe) |
-| 10 | PARAMÈTRES → Qualité des effets | Si le jeu ralentit dans les grands stades : BAS réduit le public |
+| 10 | RÉGLAGES → Qualité des effets | Si le jeu ralentit dans les grands stades : BAS réduit le public |
 
 ### Test de la version 12 (joueurs ordinateur, carrière, clubs, missions, vestiaire)
 | # | Action | Résultat attendu |
 |---|---|---|
 | 1 | ▶ Play, sans rien toucher | Vestiaire 3D : ton joueur respire, casiers aux couleurs de ta tenue ; la vue suit un peu la souris |
-| 2 | JOUER → ENTRER SUR LE TERRAIN | Des joueurs ordinateur complètent les deux équipes ; le match commence même seul |
+| 2 | JOUER → 5 CONTRE 5 | Des joueurs ordinateur complètent les deux équipes ; le match commence même seul |
 | 3 | Test 2 joueurs | Chaque vrai joueur prend la place d'un joueur ordinateur |
 | 4 | CARRIÈRE PRO → nation, club, SIGNER | La semaine s'affiche : 2 activités, puis le match |
 | 5 | ACTIONS DÉCISIVES | Une série de situations, une note à chaque fois, retour au menu avec le résultat |
@@ -443,7 +455,7 @@ Pour les fautes il faut au moins 2 joueurs : **Test → Clients and Servers → 
 ### Test du tutoriel (finition)
 | # | Action | Résultat attendu |
 |---|---|---|
-| 1 | Nouveau profil (ou `Data.StoreName` changé en test), JOUER → ENTRER SUR LE TERRAIN | Carte « TUTORIEL 1/5 · SE DÉPLACER » sous le score |
+| 1 | Nouveau profil (ou `Data.StoreName` changé en test), JOUER → 5 CONTRE 5 | Carte « TUTORIEL 1/6 · SE DÉPLACER » sous le score |
 | 2 | Bouger 2 s, sprinter ~1 s, frapper le ballon, tacler (F), ouvrir le menu (M) | Chaque étape se valide toute seule, barre de progression |
 | 3 | Fin du tutoriel | « TUTORIEL TERMINÉ ! +150 pièces », pièces visibles sur la carte joueur |
 | 4 | Relancer | Le tutoriel ne revient plus ; PASSER le termine sans récompense |

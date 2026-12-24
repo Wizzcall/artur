@@ -27,7 +27,7 @@ local currentCategory = "Featured"
 local isOpen = false
 
 local root = UIKit.makeRoot(screenGui)
-local panel, content, closeButton = UIKit.makePanel(root, "BOUTIQUE", UDim2.fromOffset(980, 580))
+local panel, content, closeButton = UIKit.makePanel(root, "BOUTIQUE", UDim2.fromOffset(1120, 640))
 
 local creditsLabel = UIKit.text({
 	AnchorPoint = Vector2.new(1, 0),
@@ -70,6 +70,7 @@ for order, tab in tabs do
 		LayoutOrder = order,
 		Size = UDim2.new(1, -8, 0, 38),
 		Text = tab.name,
+		TextSize = 14,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Parent = tabList,
 	})
@@ -196,8 +197,8 @@ local function itemCard(order, category, itemId)
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.new(0, 10, 1, -10),
 		Size = product and UDim2.new(0.6, -14, 0, 34) or UDim2.new(1, -20, 0, 34),
-		BackgroundColor3 = owned and C.CardLight or (canAfford and C.Green or C.Red),
-		TextColor3 = owned and C.Muted or C.Dark,
+		BackgroundColor3 = owned and C.CardLight or (canAfford and C.Green or C.CardLight),
+		TextColor3 = owned and C.Muted or canAfford and C.Dark or C.Gold,
 		Text = buyText,
 		Parent = cardFrame,
 	})

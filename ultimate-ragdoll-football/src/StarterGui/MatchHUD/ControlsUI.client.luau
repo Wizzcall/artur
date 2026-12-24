@@ -1,7 +1,7 @@
 --[[
 	ControlsUI (LocalScript) — StarterGui/MatchHUD/ControlsUI
 	Commandes à l'écran :
-	  - liste des actions avec leur touche à côté (clavier ou manette ; masquable dans PARAMÈTRES)
+	  - liste des actions avec leur touche à côté (clavier ou manette ; masquable dans RÉGLAGES)
 	  - panneau de tir pendant la charge : type de frappe, puissance, hauteur, effet
 	  - bulle à côté du joueur avec l'action utile du moment
 	  - bouton ÉNERGIE (touche G) : boire une énergie, ou en acheter en Robux quand la réserve est vide
@@ -28,9 +28,9 @@ local player = Players.LocalPlayer
 local matchState = ReplicatedStorage:WaitForChild("MatchState")
 local root = UIKit.makeRoot(script.Parent)
 
-local INK = Color3.fromRGB(16, 20, 23)
+local INK = UIKit.Colors.Dark
 local PAPER = Color3.fromRGB(244, 245, 242)
-local YELLOW = Color3.fromRGB(255, 225, 77)
+local YELLOW = UIKit.Colors.Gold
 local TITLE = Enum.Font.Oswald
 
 local function touchOnly()
@@ -73,6 +73,7 @@ local function chip(parent, order, height, light)
 			SortOrder = Enum.SortOrder.LayoutOrder,
 		}),
 		UIKit.create("UIPadding", { PaddingLeft = UDim.new(0, 11), PaddingRight = UDim.new(0, 4) }),
+		UIKit.corner(6),
 	})
 	local text = UIKit.create("TextLabel", {
 		LayoutOrder = 1,
@@ -136,6 +137,7 @@ local function refreshList()
 	local onField = player.Team ~= nil
 		and player:GetAttribute("InGame") == true
 		and player:GetAttribute("MenuOpen") ~= true
+		and not UIKit.isWindowOpen()
 	list.Visible = onField and player:GetAttribute("Setting_ShowHelp") ~= false and not touchOnly()
 	if not list.Visible then
 		return
@@ -157,7 +159,7 @@ local shot = UIKit.create("Frame", {
 	BackgroundTransparency = 0.12,
 	Visible = false,
 	Parent = root,
-}, { UIKit.corner(4) })
+}, { UIKit.corner(8) })
 local shotTitle = UIKit.create("TextLabel", {
 	Position = UDim2.fromOffset(14, 8),
 	Size = UDim2.new(1, -60, 0, 28),
@@ -310,7 +312,7 @@ local energyButton = UIKit.create("TextButton", {
 	Text = "",
 	Visible = false,
 	Parent = root,
-}, { UIKit.corner(4) })
+}, { UIKit.corner(8) })
 
 local function smallestPack()
 	for _, pack in Config.Shop.EnergyPacks do

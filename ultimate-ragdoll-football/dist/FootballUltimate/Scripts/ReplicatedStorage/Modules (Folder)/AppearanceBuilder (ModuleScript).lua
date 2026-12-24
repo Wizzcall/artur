@@ -4,7 +4,7 @@
 	  - peint les pièces : maillot, short, chaussettes, chaussures, peau
 	  - dessine motif, drapeau, numéro et nom sur les plaques du torse (SurfaceGui)
 	  - dessine le visage (FaceBuilder), pose la coiffure, la barbe et les accessoires
-	Utilisé par le serveur (vrai personnage, vu par tous) ET par le client (aperçu dans le menu PERSONNAGE).
+	Utilisé par le serveur (vrai personnage, vu par tous) ET par le client (aperçu dans le menu MON JOUEUR).
 	Avec une tenue de NationData (outfit), dessine aussi dégradé, drapeau, et l'image importée s'il y en a une
 	(KitAssets). Ré-appliquer remplace proprement la tenue précédente.
 ]]

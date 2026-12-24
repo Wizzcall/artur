@@ -1,4 +1,4 @@
-# FOOTBALL ULTIMATE — V18
+# FOOTBALL ULTIMATE — V19
 
 Jeu de football multijoueur Roblox (Luau).
 - **Étape 1** : terrain, deux équipes, ballon physique, sprint/endurance, tir chargé, passe assistée,
@@ -7,7 +7,8 @@ Jeu de football multijoueur Roblox (Luau).
   ballon qui renverse, têtes, reprises de volée, célébrations physiques.
 - **Étape 3** : 10 attributs à répartir (budget commun), fiche joueur complète, note de match /10,
   XP et 100 niveaux, homme du match, historique, sauvegarde DataStore avec verrou de session.
-- **V18** (version de test, en cours) : lumière, ciel et couleurs de chaque stade repris de la bande-annonce (`LightingLooks`), plus aucun match de nuit.
+- **V19** (version de test, en cours) : menus simplifiés et unifiés (`UIKit`), JOUER en un clic, écran de match allégé, stades aux matières lisses.
+- **V18** : lumière, ciel et couleurs de chaque stade repris de la bande-annonce (`LightingLooks`), plus aucun match de nuit.
 - **V17** : carte de joueur 3D, attributs plus sensibles en jeu, bilan de fin de match (`MatchSummary`), passes réussies comptées.
 - **V16** : météo au choix avant le match (ou « Hasard »), orage, neige, pluie, brouillard refaits.
 - **V15** : sons réels et 23 musiques, trois par stade, qui montent avec le match ; 10 fichiers à importer.
@@ -274,7 +275,7 @@ disponible. Écritures toutes les 2 min si la valeur a changé et au départ du 
 ## 5 quinquies. Menu, personnalisation, boutique (étape 6)
 
 **Menu principal** : affiché à l'arrivée ; le joueur est **spectateur** (sans équipe, personnage garé hors du stade)
-jusqu'à ENTRER SUR LE TERRAIN. Il n'est compté ni dans le match ni dans les statistiques. Sur un serveur de
+jusqu'à 5 CONTRE 5. Il n'est compté ni dans le match ni dans les statistiques. Sur un serveur de
 matchmaking, l'entrée est automatique. En jeu : MENU (M) → REPRENDRE / QUITTER LE MATCH.
 
 **Tenue** (AppearanceBuilder, sans asset) : vêtements de l'avatar retirés, maillot **toujours à la couleur de

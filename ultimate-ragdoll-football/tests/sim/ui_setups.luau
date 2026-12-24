@@ -87,15 +87,18 @@ return function(SETUPS, Sim, player, remotes, Data)
 			end
 		end
 	end
-	-- Menu principal, après JOUER
-	function SETUPS.weather()
-		remotes.ChooseWeather:FireServer("Storm")
-		for _, item in player.PlayerGui:GetDescendants() do
-			if item:IsA("TextButton") and item.Text == "JOUER" and item.Name ~= "OpenPlay" then
-				Sim.click(item)
-			end
-		end
-		Sim.run(2)
+	-- Écran de match, avec des noms longs
+	function SETUPS.hud()
+		Data.update(player, function(d)
+			d.TutorialDone = true
+		end)
+		remotes.EnterGame:FireServer()
+		local state = Sim.services.ReplicatedStorage.MatchState
+		Sim.run(60, nil, function()
+			return state:GetAttribute("State") == "Playing"
+		end)
+		state:SetAttribute("ScoreHome", 2)
+		state:SetAttribute("ScoreAway", 1)
 	end
 	function SETUPS.pass()
 		Data.update(player, function(d)

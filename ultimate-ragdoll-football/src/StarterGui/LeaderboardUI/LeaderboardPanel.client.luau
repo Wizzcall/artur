@@ -12,19 +12,15 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Modules = ReplicatedStorage:WaitForChild("Modules")
 local Remotes = require(Modules:WaitForChild("Remotes"))
+local UIKit = require(Modules:WaitForChild("UIKit"))
 local ProgressionDefinitions = require(Modules:WaitForChild("ProgressionDefinitions"))
 local StatsDefinitions = require(Modules:WaitForChild("StatsDefinitions"))
 
 local player = Players.LocalPlayer
 local screenGui = script.Parent
 
-local DARK = Color3.fromRGB(14, 17, 27)
-local CARD = Color3.fromRGB(26, 31, 46)
-local CARD_LIGHT = Color3.fromRGB(38, 45, 66)
-local WHITE = Color3.fromRGB(255, 255, 255)
-local MUTED = Color3.fromRGB(160, 168, 188)
-local ACCENT = Color3.fromRGB(70, 150, 255)
-local GOLD = Color3.fromRGB(255, 200, 70)
+local CARD, CARD_LIGHT = UIKit.Colors.Card, UIKit.Colors.CardLight
+local MUTED, ACCENT, GOLD = UIKit.Colors.Muted, UIKit.Colors.Accent, UIKit.Colors.Gold
 local PODIUM = { Color3.fromRGB(255, 205, 70), Color3.fromRGB(205, 215, 230), Color3.fromRGB(215, 140, 80) }
 
 local BOARDS = {
@@ -42,50 +38,7 @@ local currentBoard, currentScope = "MMR", "Global"
 
 ---------------------------------------------------------------- Helpers
 
-local function create(className, props, children)
-	local instance = Instance.new(className)
-	for key, value in props do
-		if key ~= "Parent" then
-			instance[key] = value
-		end
-	end
-	for _, child in children or {} do
-		child.Parent = instance
-	end
-	instance.Parent = props.Parent
-	return instance
-end
-
-local function corner(radius)
-	return create("UICorner", { CornerRadius = UDim.new(0, radius) })
-end
-
-local function text(props)
-	props.BackgroundTransparency = props.BackgroundTransparency or 1
-	props.Font = props.Font or Enum.Font.GothamBold
-	props.TextColor3 = props.TextColor3 or WHITE
-	if props.TextSize == nil then
-		props.TextScaled = true
-	end
-	return create("TextLabel", props)
-end
-
-local function button(props)
-	props.BackgroundColor3 = props.BackgroundColor3 or CARD_LIGHT
-	props.Font = props.Font or Enum.Font.GothamBold
-	props.TextColor3 = props.TextColor3 or WHITE
-	props.AutoButtonColor = true
-	props.TextScaled = true
-	local b = create("TextButton", props, { corner(8) })
-	create("UIPadding", {
-		PaddingTop = UDim.new(0, 5),
-		PaddingBottom = UDim.new(0, 5),
-		PaddingLeft = UDim.new(0, 8),
-		PaddingRight = UDim.new(0, 8),
-		Parent = b,
-	})
-	return b
-end
+local create, corner, text, button = UIKit.create, UIKit.corner, UIKit.text, UIKit.button
 
 local function formatValue(board, value)
 	if board == "Level" then
@@ -96,49 +49,14 @@ end
 
 ---------------------------------------------------------------- Construction
 
-local root =
-	create("Frame", { Name = "Root", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = screenGui })
-local uiScale = create("UIScale", { Parent = root })
-local function updateScale()
-	local viewport = workspace.CurrentCamera.ViewportSize
-	uiScale.Scale = math.clamp(math.min(viewport.X / 1280, viewport.Y / 720), 0.6, 1.4)
-	-- UIScale agrandit aussi ce cadre : taille inverse pour qu'il couvre exactement l'écran
-	root.Size = UDim2.fromScale(1 / uiScale.Scale, 1 / uiScale.Scale)
-end
-workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(updateScale)
-updateScale()
+local root = UIKit.makeRoot(screenGui)
 
-local openButton = button({
-	Name = "OpenLeaderboard",
-	Position = UDim2.fromOffset(16, 146),
-	Size = UDim2.fromOffset(124, 36),
-	BackgroundColor3 = DARK,
-	BackgroundTransparency = 0.15,
-	Text = "CLASSEMENT (L)",
-	Parent = root,
-})
+local panel, _, closeButton = UIKit.makePanel(root, "CLASSEMENT", UDim2.fromOffset(640, 572))
+panel.Content.Visible = false
+UIKit.headerLink(panel, "PROFIL", "Stats")
 
-local panel = create("Frame", {
-	Name = "Panel",
-	AnchorPoint = Vector2.new(0.5, 0.5),
-	Position = UDim2.fromScale(0.5, 0.5),
-	Size = UDim2.fromOffset(640, 560),
-	BackgroundColor3 = DARK,
-	BackgroundTransparency = 0.04,
-	Visible = false,
-	Parent = root,
-}, { corner(16), create("UIStroke", { Color = WHITE, Transparency = 0.85, Thickness = 1.5 }) })
-
-text({
-	Position = UDim2.fromOffset(24, 16),
-	Size = UDim2.fromOffset(300, 30),
-	Font = Enum.Font.GothamBlack,
-	Text = "CLASSEMENT",
-	TextXAlignment = Enum.TextXAlignment.Left,
-	Parent = panel,
-})
 local seasonLabel = text({
-	Position = UDim2.fromOffset(24, 48),
+	Position = UDim2.fromOffset(24, 60),
 	Size = UDim2.new(1, -110, 0, 16),
 	Font = Enum.Font.GothamMedium,
 	TextColor3 = MUTED,
@@ -146,18 +64,10 @@ local seasonLabel = text({
 	TextXAlignment = Enum.TextXAlignment.Left,
 	Parent = panel,
 })
-local closeButton = button({
-	AnchorPoint = Vector2.new(1, 0),
-	Position = UDim2.new(1, -16, 0, 14),
-	Size = UDim2.fromOffset(36, 32),
-	Text = "✕",
-	Parent = panel,
-})
-
 local boardButtons, scopeButtons = {}, {}
 for index, info in BOARDS do
 	boardButtons[info.id] = button({
-		Position = UDim2.new((index - 1) / 3, index == 1 and 24 or 4, 0, 76),
+		Position = UDim2.new((index - 1) / 3, index == 1 and 24 or 4, 0, 86),
 		Size = UDim2.new(1 / 3, -28, 0, 32),
 		Text = info.label,
 		Parent = panel,
@@ -165,7 +75,7 @@ for index, info in BOARDS do
 end
 for index, info in SCOPES do
 	scopeButtons[info.id] = button({
-		Position = UDim2.new((index - 1) / 3, index == 1 and 24 or 4, 0, 114),
+		Position = UDim2.new((index - 1) / 3, index == 1 and 24 or 4, 0, 124),
 		Size = UDim2.new(1 / 3, -28, 0, 28),
 		Text = info.label,
 		Parent = panel,
@@ -173,8 +83,8 @@ for index, info in SCOPES do
 end
 
 local list = create("ScrollingFrame", {
-	Position = UDim2.fromOffset(24, 154),
-	Size = UDim2.new(1, -48, 1, -230),
+	Position = UDim2.fromOffset(24, 166),
+	Size = UDim2.new(1, -48, 1, -242),
 	BackgroundTransparency = 1,
 	BorderSizePixel = 0,
 	ScrollBarThickness = 6,
@@ -345,17 +255,10 @@ local function setOpen(open)
 		request()
 	end
 end
-openButton.Activated:Connect(function()
-	setOpen(not panel.Visible)
-end)
 closeButton.Activated:Connect(function()
 	setOpen(false)
 end)
 
 refreshButtons()
 
--- Étape 6 : ouvert depuis le menu principal (MENU / M) ; le bouton rapide est remplacé par MENU
-local UIKit = require(Modules:WaitForChild("UIKit"))
-UIKit.trackWindow(panel)
 UIKit.registerPanel("Leaderboard", setOpen)
-openButton.Visible = false

@@ -1,6 +1,6 @@
 --[[
 	WeatherPicker (ModuleScript, client) — ReplicatedStorage/Modules/WeatherPicker
-	Choix de la météo avant le match : une case par météo, plus « Hasard ». Utilisé par le menu principal et MODES DE JEU.
+	Choix de la météo avant le match : une case par météo, plus « Hasard ». Dans la fenêtre JOUER.
 	WeatherPicker.build(parent, colonnes) : remplit « parent » (un Frame) et suit la fiche du joueur.
 ]]
 
@@ -160,8 +160,8 @@ function WeatherPicker.build(parent, columns)
 			Parent = tile,
 		})
 		local icon = UIKit.create("Frame", {
-			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.new(0.5, 0, 0, 8),
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(0.5, 0, 0.5, -9),
 			Size = UDim2.fromOffset(48, 38),
 			BackgroundTransparency = 1,
 			Parent = tile,

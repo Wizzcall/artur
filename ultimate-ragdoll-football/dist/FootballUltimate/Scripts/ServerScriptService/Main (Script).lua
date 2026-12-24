@@ -59,7 +59,7 @@ starter.Parent = game:GetService("StarterPlayer")
 -- Groupes de collision (l'arbitre traverse joueurs et ballon) : avant le ballon et les personnages
 RefereeManager.setupCollisionGroups()
 
--- Groupes de sons : le volume est réglé par chaque joueur dans PARAMÈTRES (côté client)
+-- Groupes de sons : le volume est réglé par chaque joueur dans RÉGLAGES (côté client)
 local SoundService = game:GetService("SoundService")
 for _, name in { "URF_SFX", "URF_Music" } do
 	if not SoundService:FindFirstChild(name) then
@@ -300,4 +300,4 @@ SeasonManager.init({
 -- 5. Le stade est prêt : apparition des joueurs (menu principal, ou terrain sur un serveur de match)
 MenuManager.start()
 
-print(string.format("[URF] Serveur prêt — Football Ultimate V18 — mode : %s", mode.name))
+print(string.format("[URF] Serveur prêt — Football Ultimate V19 — mode : %s", mode.name))

@@ -1,6 +1,6 @@
 --[[
 	SettingsPanel (LocalScript) — StarterGui/SettingsUI (ScreenGui, ResetOnSpawn = false)/SettingsPanel
-	Menu PARAMÈTRES, sauvegardés dans le profil (même réglages sur PC, mobile et console) :
+	Menu RÉGLAGES, sauvegardés dans le profil (même réglages sur PC, mobile et console) :
 	  - volume des effets / de la musique (groupes de sons URF_SFX / URF_Music)
 	  - champ de vision de la caméra
 	  - sprint : maintenir ou basculer
@@ -71,7 +71,7 @@ end)
 ---------------------------------------------------------------- Interface
 
 local root = UIKit.makeRoot(screenGui)
-local panel, content, closeButton = UIKit.makePanel(root, "PARAMÈTRES", UDim2.fromOffset(640, 680))
+local panel, content, closeButton = UIKit.makePanel(root, "RÉGLAGES", UDim2.fromOffset(700, 600))
 
 local list = UIKit.create("Frame", {
 	Size = UDim2.new(1, 0, 1, -60),
@@ -159,7 +159,7 @@ end)
 toggleRow(4, "Sprint", "SprintToggle", "BASCULE (appui)", "MAINTENIR")
 toggleRow(5, "Aide des touches", "ShowHelp", "AFFICHÉE", "MASQUÉE")
 toggleRow(6, "Noms au-dessus des joueurs", "ShowNameplates", "AFFICHÉS", "MASQUÉS")
-numberRow(7, "Qualité des effets (public, météo)", "EffectsQuality", 1, function(v)
+numberRow(7, "Qualité des effets", "EffectsQuality", 1, function(v)
 	return ({ "BAS", "MOYEN", "ÉLEVÉ" })[math.clamp(math.floor(v + 0.5), 1, 3)]
 end)
 

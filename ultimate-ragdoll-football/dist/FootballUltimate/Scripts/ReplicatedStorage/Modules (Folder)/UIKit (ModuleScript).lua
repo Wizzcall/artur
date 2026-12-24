@@ -17,17 +17,19 @@ local SoundKit = require(script.Parent.SoundKit)
 local UIKit = {}
 
 UIKit.Colors = {
-	Dark = Color3.fromRGB(14, 17, 27),
-	Card = Color3.fromRGB(26, 31, 46),
-	CardLight = Color3.fromRGB(38, 45, 66),
+	Dark = Color3.fromRGB(11, 17, 40),
+	Card = Color3.fromRGB(24, 34, 70),
+	CardLight = Color3.fromRGB(42, 56, 104),
 	White = Color3.fromRGB(255, 255, 255),
-	Muted = Color3.fromRGB(160, 168, 188),
-	Accent = Color3.fromRGB(70, 150, 255),
+	Muted = Color3.fromRGB(172, 184, 214),
+	Accent = Color3.fromRGB(48, 122, 255),
 	Green = Color3.fromRGB(80, 210, 130),
 	Red = Color3.fromRGB(255, 90, 75),
-	Gold = Color3.fromRGB(255, 200, 70),
+	Gold = Color3.fromRGB(255, 207, 58),
 }
 local C = UIKit.Colors
+-- Titres et chiffres : lettres hautes et serrées, comme dans la bande-annonce
+UIKit.TitleFont = Font.new("rbxasset://fonts/families/Oswald.json", Enum.FontWeight.Bold)
 
 ---------------------------------------------------------------- Briques
 
@@ -49,6 +51,18 @@ function UIKit.corner(radius)
 	return UIKit.create("UICorner", { CornerRadius = UDim.new(0, radius) })
 end
 
+-- Police des titres, et taille plafonnée quand le texte s'adapte à sa case (sinon chaque bouton a la sienne)
+local function finish(instance, props, limit)
+	local title = props.Font == Enum.Font.GothamBlack
+	if title then
+		instance.FontFace = UIKit.TitleFont
+	end
+	if props.TextScaled and not title then
+		UIKit.create("UITextSizeConstraint", { MaxTextSize = limit, Parent = instance })
+	end
+	return instance
+end
+
 function UIKit.text(props)
 	props.BackgroundTransparency = props.BackgroundTransparency or 1
 	props.Font = props.Font or Enum.Font.GothamBold
@@ -56,7 +70,7 @@ function UIKit.text(props)
 	if props.TextSize == nil then
 		props.TextScaled = true
 	end
-	return UIKit.create("TextLabel", props)
+	return finish(UIKit.create("TextLabel", props), props, 20)
 end
 
 function UIKit.button(props)
@@ -78,7 +92,7 @@ function UIKit.button(props)
 	b.Activated:Connect(function()
 		SoundKit.play("Click")
 	end)
-	return b
+	return finish(b, props, 16)
 end
 
 function UIKit.scroll(props)
@@ -134,8 +148,18 @@ end
 
 -- Fenêtres qui ont besoin de la souris : la caméra du match la libère tant que l'une d'elles est ouverte
 local windows = {}
+local windowCallbacks = {}
 function UIKit.trackWindow(window)
 	table.insert(windows, window)
+	window:GetPropertyChangedSignal("Visible"):Connect(function()
+		for _, callback in windowCallbacks do
+			callback()
+		end
+	end)
+end
+-- callback() à chaque ouverture ou fermeture d'une fenêtre (le menu principal s'efface derrière)
+function UIKit.onWindow(callback)
+	table.insert(windowCallbacks, callback)
 end
 function UIKit.isWindowOpen()
 	for _, window in windows do
@@ -159,11 +183,20 @@ function UIKit.makePanel(root, title, size)
 		Parent = root,
 	}, { UIKit.corner(16), UIKit.create("UIStroke", { Color = C.White, Transparency = 0.85, Thickness = 1.5 }) })
 	UIKit.text({
-		Position = UDim2.fromOffset(24, 16),
-		Size = UDim2.fromOffset(420, 30),
+		Name = "Title",
+		Position = UDim2.fromOffset(24, 12),
+		Size = UDim2.fromOffset(420, 36),
 		Font = Enum.Font.GothamBlack,
 		Text = title,
 		TextXAlignment = Enum.TextXAlignment.Left,
+		Parent = panel,
+	})
+	UIKit.create("Frame", {
+		Name = "Underline",
+		Position = UDim2.fromOffset(24, 50),
+		Size = UDim2.fromOffset(56, 3),
+		BackgroundColor3 = C.Gold,
+		BorderSizePixel = 0,
 		Parent = panel,
 	})
 	local close = UIKit.button({
@@ -182,6 +215,23 @@ function UIKit.makePanel(root, title, size)
 	})
 	UIKit.trackWindow(panel)
 	return panel, content, close
+end
+
+-- Raccourci vers une fenêtre voisine, en haut à droite à côté de la croix
+function UIKit.headerLink(panel, label, name)
+	local link = UIKit.button({
+		Name = "Link",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -62, 0, 14),
+		Size = UDim2.fromOffset(150, 32),
+		Text = label,
+		TextSize = 14,
+		Parent = panel,
+	})
+	link.Activated:Connect(function()
+		UIKit.open(name)
+	end)
+	return link
 end
 
 ---------------------------------------------------------------- Registre des panneaux

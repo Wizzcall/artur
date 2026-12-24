@@ -2,7 +2,7 @@
 	InventoryPanel (LocalScript) — StarterGui/InventoryUI (ScreenGui, ResetOnSpawn = false)/InventoryPanel
 	Menu INVENTAIRE : tout ce que le joueur possède, par catégorie, avec le nombre d'objets débloqués.
 	  - Titres, traînées, couleurs de nom : ÉQUIPER directement (EquipItem, vérifié par le serveur)
-	  - Tenue (maillot, short...) et animations : ouvre PERSONNAGE pour composer la tenue
+	  - Tenue (maillot, short...) et animations : ouvre MON JOUEUR pour composer la tenue
 	  - Célébrations : liste (touche ACTION après un but)
 	L'inventaire est sauvegardé dans le profil DataStore du joueur.
 ]]
@@ -43,7 +43,8 @@ local currentCategory = "Titles"
 local isOpen = false
 
 local root = UIKit.makeRoot(screenGui)
-local panel, content, closeButton = UIKit.makePanel(root, "INVENTAIRE", UDim2.fromOffset(940, 560))
+local panel, content, closeButton = UIKit.makePanel(root, "INVENTAIRE", UDim2.fromOffset(1120, 640))
+UIKit.headerLink(panel, "MON JOUEUR", "Character")
 
 local categoryList = UIKit.scroll({ Size = UDim2.new(0, 250, 1, 0), Parent = content })
 UIKit.create(
@@ -64,7 +65,7 @@ local itemsArea = UIKit.scroll({
 	Parent = content,
 })
 UIKit.create("UIGridLayout", {
-	CellSize = UDim2.new(1 / 3, -8, 0, 60),
+	CellSize = UDim2.new(1 / 4, -8, 0, 60),
 	CellPadding = UDim2.fromOffset(8, 8),
 	SortOrder = Enum.SortOrder.LayoutOrder,
 	Parent = itemsArea,
@@ -113,7 +114,8 @@ local function refresh()
 			LayoutOrder = order,
 			Size = UDim2.new(1, -8, 0, 40),
 			BackgroundColor3 = category.id == currentCategory and C.Accent or C.Card,
-			Text = string.format("%s  (%d/%d)", category.name, owned, countTotal(category)),
+			Text = string.format("%s  %d/%d", category.name, owned, countTotal(category)),
+			TextSize = 15,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			Parent = categoryList,
 		})
@@ -154,6 +156,8 @@ local function refresh()
 			LayoutOrder = order,
 			BackgroundColor3 = equipped and C.Accent or C.Card,
 			Text = (equipped and "✓ " or "") .. name,
+			TextSize = 16,
+			TextWrapped = true,
 			Parent = itemsArea,
 		})
 		local entry = category.catalog[itemId]

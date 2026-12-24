@@ -2,7 +2,7 @@
 	HUD (LocalScript) — StarterGui/MatchHUD (ScreenGui, ResetOnSpawn = false)/HUD
 	Interface de match construite par code :
 	  - tableau des scores + chrono (haut)
-	  - équipe du joueur + phase de jeu
+	  - trait doré sous l'équipe du joueur, phase de jeu quand elle est utile
 	  - messages centraux (compte à rebours, attente)
 	  - bannière BUT ! / FIN DU MATCH
 	  - jauge d'endurance (bas). Touches, tir et énergie : ControlsUI
@@ -24,100 +24,82 @@ local player = Players.LocalPlayer
 local screenGui = script.Parent
 local matchState = ReplicatedStorage:WaitForChild("MatchState")
 
-local DARK = Color3.fromRGB(14, 17, 27)
-local WHITE = Color3.fromRGB(255, 255, 255)
-local MUTED = Color3.fromRGB(170, 178, 196)
 local SoundKit = require(Modules:WaitForChild("SoundKit"))
 local TeamIdentity = require(Modules:WaitForChild("TeamIdentity"))
 local FlagBuilder = require(Modules:WaitForChild("FlagBuilder"))
 local UIKit = require(Modules:WaitForChild("UIKit"))
 local SkillDefinitions = require(Modules:WaitForChild("SkillDefinitions"))
+local DARK, WHITE, GOLD = UIKit.Colors.Dark, UIKit.Colors.White, UIKit.Colors.Gold
 local HOME = Config.Teams.Home
-local AWAY = Config.Teams.Away
 
-local function create(className, props, children)
-	local instance = Instance.new(className)
-	for key, value in props do
-		if key ~= "Parent" then
-			instance[key] = value
-		end
-	end
-	for _, child in children or {} do
-		child.Parent = instance
-	end
-	instance.Parent = props.Parent
-	return instance
-end
-
-local function corner(radius)
-	return create("UICorner", { CornerRadius = UDim.new(0, radius) })
-end
+local create, corner = UIKit.create, UIKit.corner
 
 local function label(props)
 	props.BackgroundTransparency = props.BackgroundTransparency or 1
 	props.Font = props.Font or Enum.Font.GothamBlack
 	props.TextColor3 = props.TextColor3 or WHITE
 	props.TextScaled = true
-	return create("TextLabel", props)
+	local instance = create("TextLabel", props)
+	if props.Font == Enum.Font.GothamBlack then
+		instance.FontFace = UIKit.TitleFont
+	end
+	return instance
 end
 
--- Racine mise à l'échelle selon la taille d'écran (mobile → console 4K)
-local root = create("Frame", {
-	Name = "Root",
-	Size = UDim2.fromScale(1, 1),
-	BackgroundTransparency = 1,
-	Parent = screenGui,
-})
-local uiScale = create("UIScale", { Parent = root })
-local function updateScale()
-	local viewport = workspace.CurrentCamera.ViewportSize
-	uiScale.Scale = math.clamp(math.min(viewport.X / 1280, viewport.Y / 720), 0.62, 1.4)
-	-- UIScale agrandit aussi ce cadre : taille inverse pour qu'il couvre exactement l'écran
-	root.Size = UDim2.fromScale(1 / uiScale.Scale, 1 / uiScale.Scale)
-end
-workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(updateScale)
-updateScale()
+local root = UIKit.makeRoot(screenGui)
 
 ---------------------------------------------------------------- Tableau des scores
+-- [drapeau  NOM  score | chrono | score  NOM  drapeau] : chaque élément a sa case, un nom long rétrécit dans la sienne
+local BOARD_WIDTH = 560
 local scoreboard = create("Frame", {
 	Name = "Scoreboard",
 	AnchorPoint = Vector2.new(0.5, 0),
 	Position = UDim2.new(0.5, 0, 0, 14),
-	Size = UDim2.fromOffset(620, 54),
+	Size = UDim2.fromOffset(BOARD_WIDTH, 48),
 	BackgroundColor3 = DARK,
-	BackgroundTransparency = 0.12,
+	BackgroundTransparency = 0.08,
 	Parent = root,
-}, {
-	corner(12),
-	create("UIStroke", { Color = Color3.fromRGB(255, 255, 255), Transparency = 0.85, Thickness = 1.5 }),
-})
+}, { corner(10) })
 
-local function teamBlock(team, isHome)
+local myTeamLines = {}
+local function teamBlock(isHome)
 	local x = isHome and 0 or 1
-	create("Frame", {
-		Name = "ColorBar",
-		AnchorPoint = Vector2.new(x, 0),
-		Position = UDim2.fromScale(x, 0),
-		Size = UDim2.new(0, 8, 1, 0),
-		BackgroundColor3 = team.Color,
-		BorderSizePixel = 0,
-		Parent = scoreboard,
-	}, { corner(4) })
+	local sign = isHome and 1 or -1
+	local teamKey = isHome and "Home" or "Away"
 	local nameLabel = label({
 		Name = "TeamName",
 		AnchorPoint = Vector2.new(x, 0.5),
-		Position = UDim2.new(x, isHome and 68 or -68, 0.5, 0),
-		Size = UDim2.fromOffset(120, 24),
-		Text = team.Name,
+		Position = UDim2.new(x, sign * 60, 0.5, 0),
+		Size = UDim2.fromOffset(120, 26),
+		Text = "",
 		TextXAlignment = isHome and Enum.TextXAlignment.Left or Enum.TextXAlignment.Right,
 		Parent = scoreboard,
 	})
-	-- Nation du match : drapeau et nom, mis à jour au tirage
-	local teamKey = isHome and "Home" or "Away"
+	local colorBar = create("Frame", {
+		Name = "ColorBar",
+		AnchorPoint = Vector2.new(x, 0.5),
+		Position = UDim2.new(x, sign * 12, 0.5, 0),
+		Size = UDim2.fromOffset(38, 26),
+		BorderSizePixel = 0,
+		Parent = scoreboard,
+	}, { corner(4) })
+	-- Trait doré sous l'équipe du joueur
+	myTeamLines[teamKey] = create("Frame", {
+		Name = "MyTeamLine",
+		AnchorPoint = Vector2.new(x, 1),
+		Position = UDim2.new(x, sign * 12, 1, 0),
+		Size = UDim2.fromOffset(168, 4),
+		BackgroundColor3 = GOLD,
+		BorderSizePixel = 0,
+		Visible = false,
+		Parent = scoreboard,
+	}, { corner(2) })
+	-- Nation du match : drapeau et nom, mis à jour au tirage ; sans drapeau, un carré à la couleur de l'équipe
 	local flag
 	local function refreshNation()
 		local identity = TeamIdentity.get(teamKey)
 		nameLabel.Text = identity.Name
+		colorBar.BackgroundColor3 = identity.Color
 		if flag then
 			flag:Destroy()
 			flag = nil
@@ -125,8 +107,8 @@ local function teamBlock(team, isHome)
 		if identity.NationId then
 			flag = FlagBuilder.create(identity.NationId, {
 				AnchorPoint = Vector2.new(x, 0.5),
-				Position = UDim2.new(x, isHome and 18 or -18, 0.5, 0),
-				Size = UDim2.fromOffset(42, 28),
+				Position = UDim2.new(x, sign * 12, 0.5, 0),
+				Size = UDim2.fromOffset(38, 26),
 				Parent = scoreboard,
 			})
 		end
@@ -136,53 +118,36 @@ local function teamBlock(team, isHome)
 	return label({
 		Name = "Score",
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(0.5, isHome and -95 or 95, 0.5, 0),
-		Size = UDim2.fromOffset(46, 38),
+		Position = UDim2.new(0.5, -sign * 70, 0.5, 0),
+		Size = UDim2.fromOffset(48, 40),
 		Text = "0",
 		Parent = scoreboard,
 	})
 end
-local homeScore = teamBlock(HOME, true)
-local awayScore = teamBlock(AWAY, false)
+local homeScore = teamBlock(true)
+local awayScore = teamBlock(false)
 
-local timerBox = create("Frame", {
-	Name = "TimerBox",
-	AnchorPoint = Vector2.new(0.5, 0.5),
-	Position = UDim2.fromScale(0.5, 0.5),
-	Size = UDim2.fromOffset(104, 40),
-	BackgroundColor3 = Color3.fromRGB(255, 255, 255),
-	BackgroundTransparency = 0.92,
-	Parent = scoreboard,
-}, { corner(8) })
 local timerLabel = label({
 	Name = "Timer",
-	Size = UDim2.new(1, -12, 1, -10),
-	Position = UDim2.fromOffset(6, 5),
-	Font = Enum.Font.GothamBold,
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.5),
+	Size = UDim2.fromOffset(74, 26),
+	TextColor3 = GOLD,
 	Text = "4:00",
-	Parent = timerBox,
+	Parent = scoreboard,
 })
 
+-- Sous le score, seulement quand il y a quelque chose à dire (coup franc, prolongation...)
 local phaseLabel = label({
 	Name = "Phase",
 	AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, 0, 0, 74),
-	Size = UDim2.fromOffset(560, 18),
-	Font = Enum.Font.GothamBold,
-	TextColor3 = MUTED,
-	Text = "",
-	Parent = root,
-})
-
-local myTeamLabel = label({
-	Name = "MyTeam",
-	AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, 0, 0, 94),
-	Size = UDim2.fromOffset(300, 16),
+	Position = UDim2.new(0.5, 0, 0, 68),
+	Size = UDim2.fromOffset(560, 20),
 	Font = Enum.Font.GothamBold,
 	Text = "",
 	Parent = root,
 })
+create("UIStroke", { Thickness = 2, Color = DARK, Transparency = 0.35, Parent = phaseLabel })
 
 ---------------------------------------------------------------- Message central
 local centerMessage = label({
@@ -237,7 +202,7 @@ local bannerSubtitle = label({
 })
 
 ---------------------------------------------------------------- Jauges (bas)
-local function gauge(name, yOffset, height, titleText)
+local function gauge(name, yOffset, height)
 	local frame = create("Frame", {
 		Name = name,
 		AnchorPoint = Vector2.new(0.5, 1),
@@ -254,26 +219,16 @@ local function gauge(name, yOffset, height, titleText)
 		BorderSizePixel = 0,
 		Parent = frame,
 	}, { corner(height // 2) })
-	label({
-		Name = "Title",
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 0, -3),
-		Size = UDim2.fromOffset(200, 13),
-		Font = Enum.Font.GothamBold,
-		TextColor3 = MUTED,
-		Text = titleText,
-		Parent = frame,
-	})
 	return frame, fill
 end
 
-local _, staminaFill = gauge("Stamina", -28, 10, "ENDURANCE")
+local _, staminaFill = gauge("Stamina", -24, 8)
 staminaFill.BackgroundColor3 = Color3.fromRGB(80, 220, 140)
 
 ---------------------------------------------------------------- Geste spécial et poste de gardien
-local specialFrame, specialFill = gauge("Special", -28, 24, "GESTE SPÉCIAL")
-specialFrame.Position = UDim2.new(0.5, 270, 1, -22)
-specialFrame.Size = UDim2.fromOffset(220, 24)
+local specialFrame, specialFill = gauge("Special", -28, 24)
+specialFrame.Position = UDim2.new(0.5, 290, 1, -18)
+specialFrame.Size = UDim2.fromOffset(270, 26)
 local specialLabel = label({
 	Size = UDim2.new(1, -16, 1, -8),
 	Position = UDim2.fromOffset(8, 4),
@@ -306,7 +261,9 @@ local function refreshSpecial()
 	local special = SkillDefinitions.Specials[player:GetAttribute("SpecialId")]
 	local onField = player.Team ~= nil
 	specialFrame.Visible = special ~= nil and onField
-	keeperButton.Visible = onField
+	-- Le poste se change pendant les arrêts de jeu : rien à cliquer en pleine action
+	local state = matchState:GetAttribute("State")
+	keeperButton.Visible = onField and state ~= "Playing" and state ~= "Overtime"
 	keeperButton.Text = player:GetAttribute("Role") == "Goalkeeper" and "QUITTER LE BUT" or "DEVENIR GARDIEN"
 	if not special then
 		return
@@ -316,8 +273,8 @@ local function refreshSpecial()
 	specialFill.Size = UDim2.fromScale(progress, 1)
 	specialFill.BackgroundColor3 = Color3.fromRGB(special.color[1], special.color[2], special.color[3])
 	local readyText = UserInputService.KeyboardEnabled
-			and special.name .. "  [maintenir " .. UIKit.keyName(Enum.KeyCode.Q) .. "]"
-		or special.name .. "  [maintenir DRIBBLE]"
+			and special.name .. "  ·  maintiens " .. UIKit.keyName(Enum.KeyCode.Q)
+		or special.name .. "  ·  maintiens DRIBBLE"
 	specialLabel.Text = remaining <= 0 and readyText or string.format("%s  %d s", special.name, math.ceil(remaining))
 end
 task.spawn(function()
@@ -331,13 +288,11 @@ end)
 local PHASE_TEXT = {
 	Waiting = "ÉCHAUFFEMENT",
 	Kickoff = "COUP D'ENVOI",
-	Playing = "EN JEU",
 	Overtime = "PROLONGATION · BUT EN OR",
-	Goal = "BUT",
 	FullTime = "FIN DU MATCH",
 	Penalty = "TIRS AU BUT",
-	Training = "ENTRAÎNEMENT · DRIBBLE = ballon · T = réglages",
-	FreePlay = "PARCOURS · DRIBBLE = ballon · T = réglages",
+	Training = "DRIBBLE : ballon  ·  T : réglages",
+	FreePlay = "DRIBBLE : ballon  ·  T : réglages",
 	Foul = "FAUTE",
 	FreeKick = "COUP FRANC",
 	GoalKick = "SORTIE DE BUT",
@@ -368,12 +323,12 @@ local function refreshTimer()
 	local state = matchState:GetAttribute("State")
 	if FREE_STATES[state] then
 		timerLabel.Text = "LIBRE"
-		timerLabel.TextColor3 = WHITE
+		timerLabel.TextColor3 = GOLD
 		return
 	end
 	timerLabel.Text = state == "Penalty" and (tostring(t) .. " s") or formatTime(t)
 	local urgent = (state == "Playing" and t <= 30) or state == "Overtime" or (state == "Penalty" and t <= 3)
-	timerLabel.TextColor3 = urgent and Color3.fromRGB(255, 90, 70) or WHITE
+	timerLabel.TextColor3 = urgent and Color3.fromRGB(255, 90, 70) or GOLD
 end
 
 local function refreshPhase()
@@ -387,8 +342,10 @@ local function refreshPhase()
 		)
 		phase ..= penaltyScore
 	end
-	local modeName = matchState:GetAttribute("ModeName")
-	phaseLabel.Text = modeName and (NationData.upper(modeName) .. "  ·  " .. phase) or phase
+	if player:GetAttribute("Role") == "Referee" then
+		phase = phase == "" and "TU ES L'ARBITRE" or "TU ES L'ARBITRE  ·  " .. phase
+	end
+	phaseLabel.Text = phase
 	refreshTimer()
 end
 
@@ -410,20 +367,11 @@ end
 
 local function refreshMyTeam()
 	local team = player.Team
-	local teamKey = team and team:GetAttribute("TeamKey")
-	local role = player:GetAttribute("Role")
-	if role == "Referee" then
-		myTeamLabel.Text = "TU ES L'ARBITRE"
-		myTeamLabel.TextColor3 = Color3.fromRGB(255, 220, 90)
-	elseif teamKey then
-		local cfg = TeamIdentity.get(teamKey)
-		local direction = cfg.AttackDirection == 1 and "→" or "←"
-		local post = role == "Goalkeeper" and "  ·  GARDIEN" or ""
-		myTeamLabel.Text = string.format("TU JOUES POUR %s %s%s", cfg.Name, direction, post)
-		myTeamLabel.TextColor3 = cfg.Color
-	else
-		myTeamLabel.Text = ""
+	local mine = team and team:GetAttribute("TeamKey")
+	for teamKey, line in myTeamLines do
+		line.Visible = teamKey == mine
 	end
+	refreshPhase()
 end
 
 local function refreshStamina()
@@ -706,13 +654,10 @@ matchState:GetAttributeChangedSignal("ScoreHome"):Connect(refreshScore)
 matchState:GetAttributeChangedSignal("ScoreAway"):Connect(refreshScore)
 matchState:GetAttributeChangedSignal("TimeLeft"):Connect(refreshTimer)
 matchState:GetAttributeChangedSignal("State"):Connect(refreshPhase)
-matchState:GetAttributeChangedSignal("ModeName"):Connect(refreshPhase)
 matchState:GetAttributeChangedSignal("PenaltyHome"):Connect(refreshPhase)
 matchState:GetAttributeChangedSignal("PenaltyAway"):Connect(refreshPhase)
 matchState:GetAttributeChangedSignal("Message"):Connect(refreshMessage)
 player:GetPropertyChangedSignal("Team"):Connect(refreshMyTeam)
-matchState:GetAttributeChangedSignal("HomeNation"):Connect(refreshMyTeam)
-matchState:GetAttributeChangedSignal("AwayNation"):Connect(refreshMyTeam)
 player:GetAttributeChangedSignal("Role"):Connect(refreshMyTeam)
 player:GetAttributeChangedSignal("Stamina"):Connect(refreshStamina)
 
