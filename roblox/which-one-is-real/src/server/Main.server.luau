@@ -1,0 +1,189 @@
+-- Boucle du serveur : lobby -> partie -> résultat -> lobby
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TextChatService = game:GetService("TextChatService")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Rules = require(ReplicatedStorage.Shared.Rules)
+local Bots = require(script.Parent.Bots)
+local MapBuilder = require(script.Parent.MapBuilder)
+local Round = require(script.Parent.Round)
+local World = require(script.Parent.World)
+
+Players.CharacterAutoLoads = false
+
+local toClient = Instance.new("RemoteEvent")
+toClient.Name = "ToClient"
+toClient.Parent = ReplicatedStorage
+local toServer = Instance.new("RemoteEvent")
+toServer.Name = "ToServer"
+toServer.Parent = ReplicatedStorage
+
+local world = World.new(MapBuilder.build(), toClient)
+
+-- ===== Chat : coupé pendant la partie, sinon le vrai pseudo trahit le Double =====
+local chatOpen = true
+local function applyChat(source)
+	if source:IsA("TextSource") then
+		source.CanSend = chatOpen
+	end
+end
+TextChatService.DescendantAdded:Connect(applyChat)
+local function setChat(open)
+	chatOpen = open
+	for _, descendant in TextChatService:GetDescendants() do
+		applyChat(descendant)
+	end
+end
+
+-- ===== Joueurs =====
+local function onPlayer(player)
+	-- Mort hors partie (chute dans le lobby…) : on réapparaît
+	player.CharacterAdded:Connect(function(character)
+		local humanoid = character:WaitForChild("Humanoid", 10)
+		if not humanoid then
+			return
+		end
+		humanoid.Died:Connect(function()
+			local p = world:_participant(player)
+			if p and p.alive then
+				return -- géré par la partie
+			end
+			task.wait(4)
+			if player.Parent and player.Character == character and not (p and world.round) then
+				player:LoadCharacterAsync()
+			end
+		end)
+	end)
+	player:LoadCharacterAsync()
+end
+Players.PlayerAdded:Connect(onPlayer)
+for _, player in Players:GetPlayers() do
+	task.spawn(onPlayer, player)
+end
+
+Players.PlayerRemoving:Connect(function(player)
+	local p = world:_participant(player)
+	if p then
+		world.round:eliminate(p)
+	end
+end)
+
+-- ===== Actions des clients : jamais de confiance, tout est revérifié dans Round =====
+local lastAction = {}
+toServer.OnServerEvent:Connect(function(player, kind, value)
+	local now = os.clock()
+	if now - (lastAction[player] or 0) < 0.1 then
+		return
+	end
+	lastAction[player] = now
+	local p = world:_participant(player)
+	if not p then
+		return
+	end
+	local round = world.round
+	if kind == "attack" then
+		round:attack(p)
+	elseif kind == "sabotage" then
+		round:sabotage(p)
+	elseif kind == "answer" then
+		round:answer(p, value)
+	elseif kind == "vote" then
+		round:vote(p, value)
+	end
+end)
+Players.PlayerRemoving:Connect(function(player)
+	lastAction[player] = nil
+end)
+
+-- ===== Partie =====
+local function gather()
+	local participants = {}
+	for _, player in Rules.shuffle(world.rng, Players:GetPlayers()) do
+		if #participants < Config.MaxParticipants then
+			local ok, p = pcall(world.preparePlayer, world, player)
+			if ok and p then
+				table.insert(participants, p)
+			end
+		end
+	end
+	local names = Rules.shuffle(world.rng, Config.BotNames)
+	local index = 0
+	while #participants > 0 and #participants < Config.MinParticipants do
+		index += 1
+		table.insert(participants, world:prepareBot(index, names[index]))
+	end
+	return participants
+end
+
+local function playRound()
+	local participants = gather()
+	-- Ceux qui ont quitté pendant la préparation
+	for i = #participants, 1, -1 do
+		local p = participants[i]
+		if p.player and not p.player.Parent then
+			table.remove(participants, i)
+		end
+	end
+	if #participants < 3 then
+		world:cleanup(participants)
+		return
+	end
+
+	local round = Round.new(world, Config, Rules, world.rng, participants)
+	world.round = round
+	for _, p in participants do
+		local humanoid = world.humanoid(p)
+		if humanoid then
+			humanoid.Died:Connect(function()
+				if world.round == round then
+					round:eliminate(p)
+				end
+			end)
+		end
+	end
+	setChat(false)
+
+	local forced = if RunService:IsStudio() then Config.ForceRole else nil
+	local ok, message = xpcall(function()
+		-- Les rôles sont tirés au début de run() ; les bots attendent la première phase
+		for _, p in participants do
+			if p.isBot then
+				Bots.start(world, round, p)
+			end
+		end
+		round:run(forced)
+	end, debug.traceback)
+	if not ok then
+		warn("Partie interrompue : " .. tostring(message))
+		toClient:FireAllClients("blackout", { on = false })
+	else
+		task.wait(Config.EndTime)
+	end
+
+	world.round = nil
+	toClient:FireAllClients("camera", {})
+	setChat(true)
+	world:cleanup(participants)
+	for _, player in Players:GetPlayers() do
+		task.spawn(function()
+			player:LoadCharacterAsync()
+		end)
+	end
+end
+
+while true do
+	while #Players:GetPlayers() == 0 do
+		task.wait(1)
+	end
+	toClient:FireAllClients("phase", {
+		phase = "LOBBY",
+		night = 0,
+		duration = Config.LobbyTime,
+		title = "WHICH ONE IS REAL?",
+		subtitle = "La partie va commencer…",
+	})
+	task.wait(Config.LobbyTime)
+	playRound()
+end

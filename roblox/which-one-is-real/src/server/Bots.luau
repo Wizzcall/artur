@@ -1,0 +1,138 @@
+-- Comportement des bots : se promener, réparer, et chasser s'ils sont le Double.
+local PathfindingService = game:GetService("PathfindingService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Config = require(ReplicatedStorage.Shared.Config)
+
+local Bots = {}
+
+-- Animations R15 par défaut de Roblox (un modèle de bot n'est pas animé tout seul)
+local IDLE, RUN = "rbxassetid://507766388", "rbxassetid://507767714"
+
+local function animate(humanoid)
+	local animator = humanoid:FindFirstChildOfClass("Animator") or Instance.new("Animator")
+	animator.Parent = humanoid
+	local function track(id, priority)
+		local animation = Instance.new("Animation")
+		animation.AnimationId = id
+		local loaded = animator:LoadAnimation(animation)
+		loaded.Looped = true
+		loaded.Priority = priority
+		return loaded
+	end
+	local idle, run = track(IDLE, Enum.AnimationPriority.Idle), track(RUN, Enum.AnimationPriority.Movement)
+	idle:Play()
+	humanoid.Running:Connect(function(speed)
+		if speed > 0.5 then
+			if not run.IsPlaying then
+				run:Play(0.15)
+			end
+			run:AdjustSpeed(speed / 16)
+		else
+			run:Stop(0.15)
+		end
+	end)
+end
+
+function Bots.start(world, round, bot)
+	local rng = Random.new()
+	local humanoid, root = world.humanoid(bot), world.root(bot)
+	animate(humanoid)
+
+	local function active()
+		return bot.alive and world.round == round and round:canInteract(bot)
+	end
+
+	-- Avance vers un point ; abandonne si la phase change ou après `limit` secondes
+	local function walkTo(goal, limit)
+		local phase = round.phase
+		local path = PathfindingService:CreatePath({ AgentRadius = 2, AgentHeight = 5, AgentCanJump = false })
+		local ok = pcall(function()
+			path:ComputeAsync(root.Position, goal)
+		end)
+		if not ok or path.Status ~= Enum.PathStatus.Success then
+			return false
+		end
+		local deadline = os.clock() + limit
+		for _, waypoint in path:GetWaypoints() do
+			local stuckAt = os.clock() + 3
+			humanoid:MoveTo(waypoint.Position)
+			while ((root.Position - waypoint.Position) * Vector3.new(1, 0, 1)).Magnitude > 2 do
+				if not active() or round.phase ~= phase or os.clock() > deadline or os.clock() > stuckAt then
+					humanoid:MoveTo(root.Position)
+					return false
+				end
+				task.wait(0.1)
+			end
+		end
+		return true
+	end
+
+	local function repair()
+		local choices = {}
+		for _, entry in world.fuses do
+			if entry.active then
+				table.insert(choices, entry)
+			end
+		end
+		if #choices == 0 then
+			return
+		end
+		local entry = choices[rng:NextInteger(1, #choices)]
+		if not bot.carrying and walkTo(entry.part.Position, 12) then
+			task.wait(0.6)
+			world:takeFuse(bot, entry)
+		end
+		if bot.carrying and walkTo(world.map.generator.Position + Vector3.new(0, -2, -5), 14) then
+			task.wait(1)
+			world:useGenerator(bot)
+		end
+	end
+
+	local function hunt()
+		-- Vise la victime la plus isolée
+		local victim, bestScore = nil, -1
+		for _, p in round:living() do
+			if p ~= bot and p ~= round.target then
+				local nearest = math.huge
+				for _, other in round:living() do
+					if other ~= p and other ~= bot then
+						nearest = math.min(nearest, world:distance(p, other))
+					end
+				end
+				if nearest > bestScore then
+					victim, bestScore = p, nearest
+				end
+			end
+		end
+		local victimRoot = victim and world.root(victim)
+		if victimRoot then
+			walkTo(victimRoot.Position, 4)
+			if active() and world:distance(bot, victim) <= Config.AttackRange then
+				round:attack(bot)
+			end
+		end
+	end
+
+	task.spawn(function()
+		while bot.alive and world.round == round and humanoid.Parent do
+			if active() then
+				local hunting = bot == round.double
+					and round.phase == "HUNT"
+					and not round.killedThisNight
+					and world:now() - round.phaseStart > Config.AttackDelay + 4
+				if hunting then
+					hunt()
+				elseif bot.carrying or rng:NextNumber() < Config.BotFuseChance then
+					repair()
+				else
+					local spots = world.map.spawns
+					walkTo(spots[rng:NextInteger(1, #spots)], 10)
+					task.wait(rng:NextNumber(0.5, 2.5))
+				end
+			end
+			task.wait(0.3)
+		end
+	end)
+end
+
+return Bots
