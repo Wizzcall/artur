@@ -13,6 +13,7 @@ export type Data = {
 	detective: number, -- votes justes, au total
 	liar: number, -- victoires en Double, au total
 	owned: { [string]: boolean },
+	receipts: { [string]: number }, -- achats déjà crédités
 	equipped: string,
 	daily: Daily,
 	missions: Missions,
@@ -50,6 +51,7 @@ function Profile.empty(day: number?): Data
 		detective = 0,
 		liar = 0,
 		owned = {},
+		receipts = {},
 		equipped = "none",
 		daily = { day = day or 0, streak = 0, claimed = false },
 		missions = { day = day or 0, progress = {}, done = {} },
@@ -63,6 +65,15 @@ function Profile.merge(stored: any, pending: Data): Data
 	for _, source in { base.owned or {}, pending.owned } do
 		for id in source do
 			owned[id] = true
+		end
+	end
+
+	-- Achats : un même reçu ne crédite les pièces qu'une fois
+	local receipts = table.clone(base.receipts or {})
+	for id, amount in pending.receipts do
+		if not receipts[id] then
+			receipts[id] = amount
+			coins += amount
 		end
 	end
 
@@ -106,6 +117,7 @@ function Profile.merge(stored: any, pending: Data): Data
 		detective = (base.detective or 0) + pending.detective,
 		liar = (base.liar or 0) + pending.liar,
 		owned = owned,
+		receipts = receipts,
 		equipped = pending.equipped,
 		daily = daily,
 		missions = missions,
@@ -125,6 +137,9 @@ function Profile.combine(first: Data, second: Data): Data
 		result.liar += lot.liar
 		for id in lot.owned do
 			result.owned[id] = true
+		end
+		for id, amount in lot.receipts do
+			result.receipts[id] = amount
 		end
 		if lot.missions.day == result.missions.day then
 			for stat, value in lot.missions.progress do

@@ -92,6 +92,8 @@ local progress = label(gui, UDim2.fromScale(0.88, 0.02), UDim2.fromScale(0.2, 0.
 progress.Visible = false
 local job = label(gui, UDim2.fromScale(0.86, 0.085), UDim2.fromScale(0.24, 0.05), 16, Color3.fromRGB(60, 45, 110))
 job.Visible = false
+local memo = label(gui, UDim2.fromScale(0.13, 0.3), UDim2.fromScale(0.22, 0.12), 22, Color3.fromRGB(60, 45, 110))
+memo.Visible = false
 local role = label(gui, UDim2.fromScale(0.5, 0.86), UDim2.fromScale(0.5, 0.08), 20, INK)
 role.Visible = false
 local toast = label(gui, UDim2.fromScale(0.5, 0.25), UDim2.fromScale(0.5, 0.06), 24, INK)
@@ -325,6 +327,48 @@ task.spawn(function()
 	end
 end)
 
+-- ===== Emotes du procès =====
+-- Gestes R15 par défaut de Roblox
+local GESTURES = {
+	pointA = "rbxassetid://507770453",
+	pointB = "rbxassetid://507770453",
+	laugh = "rbxassetid://507770818",
+	clap = "rbxassetid://507770677",
+	scared = "rbxassetid://507770239",
+}
+local function playEmote(id)
+	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	local animator = humanoid and humanoid:FindFirstChildOfClass("Animator")
+	if not animator or not GESTURES[id] then
+		return
+	end
+	local animation = Instance.new("Animation")
+	animation.AnimationId = GESTURES[id]
+	local track = animator:LoadAnimation(animation)
+	track.Priority = Enum.AnimationPriority.Action
+	track.Looped = false
+	track:Play()
+	task.delay(2, function()
+		track:Stop(0.2)
+		track:Destroy()
+	end)
+end
+
+local emoteBar = Instance.new("Frame")
+emoteBar.AnchorPoint = Vector2.new(0, 0.5)
+emoteBar.Position = UDim2.fromScale(0.02, 0.45)
+emoteBar.Size = UDim2.fromScale(0.09, 0.45)
+emoteBar.BackgroundTransparency = 1
+emoteBar.Visible = false
+emoteBar.Parent = gui
+for i, emote in { { "pointA", "👉 A" }, { "pointB", "👉 B" }, { "scared", "😱" }, { "laugh", "😂" }, { "clap", "👏" } } do
+	local b = button(emoteBar, emote[2], Color3.fromRGB(70, 65, 90), function()
+		toServer:FireServer("emote", emote[1])
+	end)
+	b.Size = UDim2.fromScale(1, 0.18)
+	b.Position = UDim2.fromScale(0, (i - 1) * 0.205)
+end
+
 -- ===== Détective =====
 local detectiveButton = button(gui, t("btn.detective"), Color3.fromRGB(110, 60, 190), function()
 	toServer:FireServer("detective")
@@ -361,8 +405,8 @@ grid.Size = UDim2.fromScale(0.94, 0.79)
 grid.BackgroundTransparency = 1
 grid.Parent = shop
 local gridLayout = Instance.new("UIGridLayout")
-gridLayout.CellSize = UDim2.fromScale(0.32, 0.47)
-gridLayout.CellPadding = UDim2.fromScale(0.02, 0.05)
+gridLayout.CellSize = UDim2.fromScale(0.235, 0.29)
+gridLayout.CellPadding = UDim2.fromScale(0.015, 0.04)
 gridLayout.SortOrder = Enum.SortOrder.LayoutOrder
 gridLayout.Parent = grid
 
@@ -374,10 +418,14 @@ local function drawShop()
 		end
 	end
 	for i, effect in Config.Effects do
-		local owned = effect.price == 0 or profile.owned[effect.id]
+		if effect.passId == 0 then
+			continue -- produit pas encore créé dans le Creator Hub
+		end
+		local owned = profile.owned[effect.id] or (effect.price == 0 and not effect.passId)
 		local status = if profile.equipped == effect.id
 			then t("shop.equipped")
 			elseif owned then t("shop.equip")
+			elseif effect.passId then "💎 " .. t("shop.buy")
 			else effect.price .. " 🪙"
 		local color = if profile.equipped == effect.id
 			then GREEN
@@ -387,6 +435,20 @@ local function drawShop()
 			toServer:FireServer("effect", effect.id)
 		end)
 		card.LayoutOrder = i
+	end
+	local gold = Color3.fromRGB(190, 140, 20)
+	if Config.VipPassId ~= 0 then
+		local status = if profile.vip then "✅" else "💎 " .. t("shop.buy")
+		button(grid, t("shop.vip") .. "\n" .. status, gold, function()
+			toServer:FireServer("buy", "vip")
+		end).LayoutOrder = 50
+	end
+	for i, pack in Config.CoinPacks do
+		if pack.productId ~= 0 then
+			button(grid, pack.coins .. " 🪙\n💎 " .. t("shop.buy"), gold, function()
+				toServer:FireServer("buy", i)
+			end).LayoutOrder = 50 + i
+		end
 	end
 end
 drawShop()
@@ -484,6 +546,8 @@ function handlers.phase(data)
 	playMusic(data.phase)
 	endsAt = os.clock() + data.duration
 	currentPhase = data.phase
+	memo.Visible = false -- le mot secret ne s'affiche que pendant le calme
+	emoteBar.Visible = inRound and not amDead and (data.phase == "QUESTION" or data.phase == "VOTE")
 	if data.phase == "CALM" then
 		Haunts.watcher(data.night)
 	elseif data.phase ~= "QUESTION" then
@@ -519,7 +583,7 @@ end
 
 function handlers.progress(data)
 	progress.Visible = true
-	progress.Text = t({ k = "progress", fuses = data.fuses, needed = data.needed })
+	progress.Text = t({ k = "progress", fuses = data.fuses, needed = data.needed, masks = data.masks })
 end
 
 function handlers.role(data)
@@ -530,6 +594,20 @@ function handlers.role(data)
 	role.Text = t(data.text)
 	role.BackgroundColor3 = if isDouble then Color3.fromRGB(110, 10, 20) else INK
 	role.Visible = true
+end
+
+function handlers.memo(data)
+	memo.Text = t(data.text)
+	memo.Visible = true
+end
+
+function handlers.bet()
+	showChoices("bet", { { "A", BLUE, "A" }, { "B", ORANGE, "B" } })
+	role.Text = t("bet.title")
+end
+
+function handlers.emote(data)
+	playEmote(data.id)
 end
 
 function handlers.job(data)
@@ -621,6 +699,7 @@ end
 
 function handlers.reveal(data)
 	clearPanel()
+	emoteBar.Visible = false
 	endsAt = 0
 	if not data.side then
 		showBig(t("reveal.none"), WHITE, t("reveal.none.sub"), 3)
@@ -632,7 +711,7 @@ function handlers.reveal(data)
 		if not data.side then
 			showBig(t({ k = "reveal.none.end", name = string.upper(data.doubleName) }), RED, t("reveal.none.end.sub"), 4)
 		elseif data.wasDouble then
-			showBig(t("reveal.double"), GREEN, t({ k = "reveal.double.sub", name = data.doubleName }), 4)
+			showBig(t("reveal.double"), GREEN, t({ k = if data.escapes then "reveal.escape.sub" else "reveal.double.sub", name = data.doubleName }), 4)
 		else
 			showBig(t({ k = "reveal.real", name = string.upper(data.name) }), RED, t("reveal.real.sub"), 4)
 		end
@@ -645,6 +724,8 @@ end
 
 function handlers.dead()
 	amDead = true
+	emoteBar.Visible = false
+	memo.Visible = false
 	powers.Visible = false
 	clearPanel()
 	role.Text = t("role.dead")

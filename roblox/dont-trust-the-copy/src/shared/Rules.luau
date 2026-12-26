@@ -67,7 +67,7 @@ end
 -- Pièces gagnées par un participant à la fin de la partie
 function Rules.reward(rewards: { [string]: number }, p: any, isDouble: boolean, winner: Outcome): (number, boolean)
 	local won = (winner == "DOUBLE") == isDouble
-	local coins = rewards.played + (p.goodVotes or 0) * rewards.goodVote + (p.kills or 0) * rewards.kill
+	local coins = rewards.played + (p.goodVotes or 0) * rewards.goodVote + (p.kills or 0) * rewards.kill + (p.goodBets or 0) * rewards.goodBet
 	if p.alive then
 		coins += rewards.survived
 	end

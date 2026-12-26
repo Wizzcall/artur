@@ -172,8 +172,28 @@ function MapBuilder.build()
 		local color = Color3.fromHSV((i * 0.17) % 1, 0.5, 0.45)
 		part("Book", Vector3.new(0.9, 1.6, 0.4), Vector3.new(-9.6 + (i % 6) * 1.2, if i < 6 then 4 else 7, -37.7), color, Enum.Material.Fabric)
 	end
-	part("Wardrobe", Vector3.new(8, 11, 3), Vector3.new(-6, 5.5, 38), DARK)
-	part("WardrobeGap", Vector3.new(0.3, 10, 0.1), Vector3.new(-6, 5.5, 36.45), shadow, Enum.Material.SmoothPlastic)
+	-- Une armoire-cachette par pièce : { centre, direction de la porte }
+	local hideSpots = {}
+	for _, spot in
+		{
+			{ Vector3.new(-37.9, 4.5, -12.4), Vector3.new(1, 0, 0) },
+			{ Vector3.new(37.9, 4.5, -9.5), Vector3.new(-1, 0, 0) },
+			{ Vector3.new(-6, 4.5, 37.9), Vector3.new(0, 0, -1) },
+			{ Vector3.new(8, 4.5, 37.9), Vector3.new(0, 0, -1) },
+		}
+	do
+		local center, out = spot[1], spot[2]
+		local alongX = out.X ~= 0
+		local cabinet = part("Cabinet", if alongX then Vector3.new(4, 9, 5) else Vector3.new(5, 9, 4), center, DARK)
+		part("CabinetGap", if alongX then Vector3.new(0.1, 8, 0.25) else Vector3.new(0.25, 8, 0.1), center + out * 2.03, shadow, Enum.Material.SmoothPlastic)
+		local inside = Vector3.new(center.X, 3.2, center.Z)
+		local exit = inside + out * 5
+		table.insert(hideSpots, {
+			part = cabinet,
+			inside = CFrame.lookAt(inside, exit),
+			exit = CFrame.lookAt(exit, exit + out),
+		})
+	end
 	part("Clock", Vector3.new(3, 10, 2), Vector3.new(-38.5, 5, -7), DARK)
 	part("ClockFace", Vector3.new(0.1, 2, 2), Vector3.new(-36.95, 8, -7), white, Enum.Material.Neon)
 	for i, z in { 6, 9.5 } do
@@ -222,7 +242,7 @@ function MapBuilder.build()
 			for _, o in { { -10, -8 }, { 10, 8 }, { 10, -9 } } do
 				table.insert(fuseSpots, Vector3.new(cx + o[1], 1.5, cz + o[2]))
 			end
-			for _, o in { { -5, 5 }, { 5, -5 } } do
+			for _, o in { { -5, 5 }, { 5, -5 }, { 5, 5 } } do
 				table.insert(spawns, Vector3.new(cx + o[1], 4, cz + o[2]))
 			end
 		end
@@ -255,7 +275,7 @@ function MapBuilder.build()
 	light(LOBBY + Vector3.new(0, 13, 0), 50, Color3.fromRGB(255, 190, 120), 1.5)
 	local title = part("Title", Vector3.new(1, 1, 1), LOBBY + Vector3.new(0, 9, -22), DARK)
 	title.Transparency = 1
-	label(title, "WHICH ONE\nIS REAL?", Vector3.zero, 16)
+	label(title, "DON'T TRUST\nTHE COPY", Vector3.zero, 16)
 	local board = part("Rules", Vector3.new(26, 9, 0.5), LOBBY + Vector3.new(0, 6.5, 24.2), shadow, Enum.Material.SmoothPlastic)
 	local surface = Instance.new("SurfaceGui")
 	surface.Face = Enum.NormalId.Front
@@ -307,6 +327,7 @@ function MapBuilder.build()
 	return {
 		folder = map,
 		doors = doors,
+		hideSpots = hideSpots,
 		boards = boards,
 		lamps = lamps,
 		generator = generator,

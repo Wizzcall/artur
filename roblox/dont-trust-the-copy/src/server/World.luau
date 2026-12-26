@@ -174,7 +174,28 @@ function World:_buildPrompts()
 			self:useGenerator(p)
 		end
 	end)
+	for index, spot in self.map.hideSpots do
+		local hidePrompt = Instance.new("ProximityPrompt")
+		hidePrompt:SetAttribute("ActionKey", "prompt.hide")
+		hidePrompt:SetAttribute("ObjectKey", "prompt.cabinet")
+		hidePrompt.HoldDuration = 0.3
+		hidePrompt.MaxActivationDistance = 8
+		hidePrompt.RequiresLineOfSight = false
+		hidePrompt.Parent = spot.part
+		hidePrompt.Triggered:Connect(function(player)
+			local p = self:_participant(player)
+			if p then
+				self.round:useSpot(p, index)
+			end
+		end)
+	end
 	self:resetFuses()
+end
+
+-- Dans l'armoire, le joueur est figé ; les parois le cachent, son nom compris
+function World:hide(p, index, hidden)
+	local spot = self.map.hideSpots[index]
+	self:_place(p, if hidden then spot.inside else spot.exit, hidden)
 end
 
 function World:_setFuse(entry, active)
@@ -252,12 +273,112 @@ function World:sabotage(duration)
 end
 
 -- ===== Avatars =====
+-- Le Double démasqué : une ombre immense aux yeux rouges
+local MONSTER_SCALE = 1.35
+
+function World:_monster(p)
+	local h = humanoid(p)
+	local head = p.model and p.model:FindFirstChild("Head")
+	if not h or not head then
+		return
+	end
+	local desc = Instance.new("HumanoidDescription")
+	local black = Color3.fromRGB(3, 3, 5)
+	for _, limb in { "Head", "Torso", "LeftArm", "RightArm", "LeftLeg", "RightLeg" } do
+		desc[limb .. "Color"] = black
+	end
+	pcall(function()
+		h:ApplyDescriptionAsync(desc)
+	end)
+	head = p.model:FindFirstChild("Head") -- la tête a pu être remplacée
+	if not head then
+		return
+	end
+	local face = head:FindFirstChildWhichIsA("Decal")
+	if face then
+		face.Transparency = 1
+	end
+	for _, side in { -1, 1 } do
+		local eye = Instance.new("Part")
+		eye.Name = "MonsterEye"
+		eye.Shape = Enum.PartType.Ball
+		eye.Size = Vector3.one * 0.28
+		eye.Color = Color3.fromRGB(255, 15, 15)
+		eye.Material = Enum.Material.Neon
+		eye.CanCollide = false
+		eye.Massless = true
+		eye.CFrame = head.CFrame * CFrame.new(side * head.Size.X * 0.22, head.Size.Y * 0.1, -head.Size.Z * 0.5)
+		local weld = Instance.new("WeldConstraint")
+		weld.Part0 = head
+		weld.Part1 = eye
+		weld.Parent = eye
+		local glow = Instance.new("PointLight")
+		glow.Color = eye.Color
+		glow.Range = 8
+		glow.Parent = eye
+		eye.Parent = p.model
+	end
+	p.model:ScaleTo(MONSTER_SCALE)
+	p.monster = true
+end
+
+function World:_clearMonster(p)
+	if not p.monster or not p.model then
+		return
+	end
+	p.monster = false
+	p.model:ScaleTo(1)
+	for _, child in p.model:GetChildren() do
+		if child.Name == "MonsterEye" then
+			child:Destroy()
+		end
+	end
+	local head = p.model:FindFirstChild("Head")
+	local face = head and head:FindFirstChildWhichIsA("Decal")
+	if face then
+		face.Transparency = 0
+	end
+end
+
+local EMOJI = { pointA = "👉 A", pointB = "👉 B", scared = "😱", laugh = "😂", clap = "👏" }
+
+function World:emote(p, id)
+	local r = root(p)
+	if not r then
+		return
+	end
+	local old = r:FindFirstChild("Bubble")
+	if old then
+		old:Destroy()
+	end
+	local gui = Instance.new("BillboardGui")
+	gui.Name = "Bubble"
+	gui.Size = UDim2.fromScale(4, 2.2)
+	gui.StudsOffset = Vector3.new(0, 5.5, 0)
+	gui.AlwaysOnTop = true
+	local text = Instance.new("TextLabel")
+	text.Size = UDim2.fromScale(1, 1)
+	text.BackgroundColor3 = Color3.new(1, 1, 1)
+	text.TextColor3 = Color3.new(0, 0, 0)
+	text.TextScaled = true
+	text.Font = Enum.Font.GothamBlack
+	text.Text = EMOJI[id]
+	text.Parent = gui
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0.3, 0)
+	corner.Parent = text
+	gui.Parent = r
+	Debris:AddItem(gui, 2.5)
+	self:send(p, "emote", { id = id }) -- le geste est joué chez le joueur, puis répliqué
+end
+
 -- `p` prend l'apparence de `source` (ou la sienne si source == p)
 function World:look(p, source)
 	local h = humanoid(p)
 	if not h or not source.desc then
 		return
 	end
+	self:_clearMonster(p)
 	local ok, message = pcall(function()
 		h:ApplyDescriptionAsync(source.desc)
 	end)
@@ -279,7 +400,7 @@ function World:plate(p, name, totem)
 	gui.Name = "Plate"
 	gui.Size = UDim2.fromScale(6, if totem then 3 else 1.3)
 	gui.StudsOffset = Vector3.new(0, if totem then 4.6 else 3.7, 0)
-	gui.MaxDistance = 70
+	gui.MaxDistance = if totem then 32 else 70 -- un totem se mérite : il faut s'approcher
 	local text = Instance.new("TextLabel")
 	text.Size = UDim2.fromScale(1, 1)
 	text.BackgroundTransparency = 1
@@ -336,7 +457,7 @@ function World:trial(a, b, voters)
 		})
 	end
 	for i, p in voters do
-		local spot = center + Vector3.new((i - (#voters + 1) / 2) * 5, 3.5, 15)
+		local spot = center + Vector3.new((i - (#voters + 1) / 2) * math.min(5, 50 / #voters), 3.5, 15)
 		self:_place(p, CFrame.lookAt(spot, Vector3.new(0, spot.Y, center.Z)), true)
 		self:send(p, "role", { text = "role.voter" })
 	end
@@ -385,7 +506,7 @@ function World:effect(p, effect, burst)
 end
 
 function World:reveal(suspects, double, _side)
-	self:look(double, double) -- le masque tombe
+	self:_monster(double) -- le masque tombe
 	self:plate(double, double.name .. " 👹", nil)
 	if double.player then
 		self:effect(double, Data.effect(double.player), true)
@@ -394,7 +515,8 @@ function World:reveal(suspects, double, _side)
 		local highlight = Instance.new("Highlight")
 		highlight.Name = "Reveal"
 		highlight.FillColor = if p == double then Color3.fromRGB(255, 0, 0) else Color3.fromRGB(60, 255, 110)
-		highlight.FillTransparency = 0.6
+		highlight.FillTransparency = if p == double then 1 else 0.6
+		highlight.OutlineColor = highlight.FillColor
 		highlight.Parent = p.model
 		task.delay(6, function()
 			highlight:Destroy()

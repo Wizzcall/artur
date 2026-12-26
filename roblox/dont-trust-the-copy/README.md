@@ -1,9 +1,9 @@
-# Which One Is Real? — prototype Roblox
+# Don't Trust The Copy — prototype Roblox
 
-Horreur sociale, 1 à 8 joueurs (des bots complètent jusqu'à 5).
+Horreur sociale, 1 à 12 joueurs, complétés par des bots.
 
 ## Tester
-1. Télécharger `WhichOneIsReal.rbxlx`, l'ouvrir dans Roblox Studio, puis **Play** (F5).
+1. Télécharger `DontTrustTheCopy.rbxlx`, l'ouvrir dans Roblox Studio, puis **Play** (F5).
 2. La map est construite au lancement : le chalet n'apparaît pas tant qu'on n'a pas appuyé sur Play.
 3. Pour choisir son rôle : `ReplicatedStorage > Shared > Config`, `ForceRole = "DOUBLE"`, `"TARGET"` ou `"WITNESS"`.
 4. Avatars en R15 (réglage par défaut des nouvelles expériences).
@@ -23,4 +23,4 @@ Game Settings > Security > *Enable Studio Access to API Services*.
 - `src/server/World.luau` : avatars, lumières, fusibles, téléportations
 - `src/server/Bots.luau`, `src/server/MapBuilder.luau`, `src/client/Main.client.luau`
 
-Reconstruire : `rojo build -o WhichOneIsReal.rbxlx` · Tests : `sh tests/run.sh`
+Reconstruire : `rojo build -o DontTrustTheCopy.rbxlx` · Tests : `sh tests/run.sh`

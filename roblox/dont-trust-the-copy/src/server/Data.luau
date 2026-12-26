@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Leaderboards = require(script.Parent.Leaderboards)
 local Profile = require(script.Parent.Profile)
+local Shop = require(script.Parent.Shop)
 
 local Data = {}
 
@@ -54,6 +55,7 @@ function Data.push(player)
 			equipped = data.equipped,
 			missions = Data.missionList(data),
 			streak = data.daily.streak,
+			vip = Shop.isVip(player),
 			tomorrow = Profile.DailyCoins[math.min(data.daily.streak + 1, #Profile.DailyCoins)],
 		})
 	end
@@ -106,7 +108,7 @@ end
 function Data.save(player)
 	local session = sessions[player]
 	if not session or not session.canSave then
-		return
+		return false
 	end
 	while session.saving do
 		task.wait(0.1)
@@ -114,8 +116,8 @@ function Data.save(player)
 	local sent = session.pending
 	local stored = session.stored or {}
 	local newDay = sent.daily.day > (stored.daily and stored.daily.day or 0)
-	if not newDay and sent.coins == 0 and sent.games == 0 and next(sent.owned) == nil and stored.equipped == sent.equipped then
-		return
+	if not newDay and sent.coins == 0 and sent.games == 0 and next(sent.owned) == nil and next(sent.receipts) == nil and stored.equipped == sent.equipped then
+		return true
 	end
 	session.saving = true
 	local before = session.stored
@@ -142,6 +144,7 @@ function Data.save(player)
 		session.pending = Profile.combine(sent, session.pending)
 	end
 	session.saving = false
+	return ok
 end
 
 function Data.reward(player, result)
@@ -185,6 +188,20 @@ function Data.reward(player, result)
 	end
 end
 
+-- Achat de pièces : vrai seulement quand le reçu est bien enregistré
+function Data.purchase(player, purchaseId, coins)
+	local session = sessions[player]
+	if not session or not session.canSave then
+		return false
+	end
+	if not view(session).receipts[purchaseId] then
+		session.pending.receipts[purchaseId] = coins
+	end
+	local saved = Data.save(player)
+	Data.push(player)
+	return saved and session.stored ~= nil and session.stored.receipts[purchaseId] ~= nil
+end
+
 local function findEffect(id)
 	for _, effect in Config.Effects do
 		if effect.id == id then
@@ -198,6 +215,10 @@ end
 function Data.chooseEffect(player, id)
 	local session, effect = sessions[player], findEffect(id)
 	if not session or not effect then
+		return false
+	end
+	if effect.passId and not Shop.owns(player, effect.passId) then
+		Shop.promptPass(player, effect.passId)
 		return false
 	end
 	local data = view(session)

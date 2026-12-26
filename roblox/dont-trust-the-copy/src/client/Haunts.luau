@@ -90,9 +90,46 @@ local function flicker()
 	end
 end
 
+-- Elle fonce sur toi, puis disparaît juste avant de te toucher
+local function charge(config)
+	local camera = workspace.CurrentCamera
+	local look = camera.CFrame.LookVector * Vector3.new(1, 0, 1)
+	if look.Magnitude < 0.1 then
+		return
+	end
+	look = look.Unit
+	local feet = Vector3.new(camera.CFrame.X, 0, camera.CFrame.Z)
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { workspace:FindFirstChild("Map") }
+	if workspace:Raycast(feet + Vector3.new(0, 5, 0), look * 26, params) then
+		return
+	end
+	local model = Instance.new("Model")
+	local body = piece(model, Vector3.new(2.4, 8, 1.4), CFrame.new(0, 4, 0), BLACK, Enum.Material.SmoothPlastic)
+	piece(model, Vector3.new(1.8, 2, 1.6), CFrame.new(0, 9, 0), BLACK, Enum.Material.SmoothPlastic)
+	for _, x in { -0.45, 0.45 } do
+		piece(model, Vector3.new(0.35, 0.2, 0.1), CFrame.new(x, 9.2, -0.85), Color3.fromRGB(255, 25, 25), Enum.Material.Neon)
+	end
+	model.PrimaryPart = body
+	model.Parent = workspace
+	play(config.Scream, 0.9, 1.15)
+	local start = os.clock()
+	while os.clock() - start < 0.55 do
+		local progress = (os.clock() - start) / 0.55
+		local position = feet + look * (26 - 21 * progress) + Vector3.new(0, 4, 0)
+		model:PivotTo(CFrame.lookAt(position, Vector3.new(feet.X, 4, feet.Z)))
+		task.wait()
+	end
+	model:Destroy()
+end
+
 -- `canHaunt()` : vrai quand le joueur est vivant et dans le chalet
 function Haunts.start(config, canHaunt)
 	local events = {
+		function()
+			charge(config)
+		end,
 		function()
 			apparition(config)
 		end,

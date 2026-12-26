@@ -11,6 +11,7 @@ local Data = require(script.Parent.Data)
 local Leaderboards = require(script.Parent.Leaderboards)
 local MapBuilder = require(script.Parent.MapBuilder)
 local Round = require(script.Parent.Round)
+local Shop = require(script.Parent.Shop)
 local World = require(script.Parent.World)
 
 Players.CharacterAutoLoads = false
@@ -30,7 +31,19 @@ Leaderboards.start(world.map.boards)
 local lobbyOpen = true
 local function aura(player)
 	if lobbyOpen and player.Character then
-		world:effect({ model = player.Character }, Data.effect(player), false)
+		local p = { model = player.Character }
+		world:effect(p, Data.effect(player), false)
+		if Shop.isVip(player) then
+			local humanoid = world.humanoid(p)
+			if humanoid then
+				humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+			end
+			world:plate(p, "👑 " .. player.DisplayName, nil)
+			local plate = world.root(p) and world.root(p):FindFirstChild("Plate")
+			if plate then
+				plate.TextLabel.TextColor3 = Color3.fromRGB(255, 205, 60)
+			end
+		end
 	end
 end
 
@@ -48,6 +61,11 @@ local function setChat(open)
 		applyChat(descendant)
 	end
 end
+
+Shop.start(Data.purchase, function(player)
+	Data.push(player)
+	aura(player)
+end)
 
 -- ===== Joueurs =====
 local function onPlayer(player)
@@ -72,6 +90,7 @@ local function onPlayer(player)
 		end)
 	end)
 	player:LoadCharacterAsync()
+	Shop.load(player)
 	Data.load(player)
 	aura(player)
 end
@@ -101,6 +120,10 @@ toServer.OnServerEvent:Connect(function(player, kind, value)
 		end
 		return
 	end
+	if kind == "buy" then
+		Shop.prompt(player, value)
+		return
+	end
 	local p = world:_participant(player)
 	if not p then
 		return
@@ -114,6 +137,10 @@ toServer.OnServerEvent:Connect(function(player, kind, value)
 		round:lockDoor(p)
 	elseif kind == "scream" then
 		round:fakeScream(p)
+	elseif kind == "emote" then
+		round:emote(p, value)
+	elseif kind == "bet" then
+		round:bet(p, value)
 	elseif kind == "detective" then
 		round:detect(p)
 	elseif kind == "whisper" then
@@ -139,11 +166,26 @@ local function gather()
 			end
 		end
 	end
-	local names = Rules.shuffle(world.rng, Config.BotNames)
+	-- Deux pseudos identiques fausseraient tout : on numérote les doublons
+	local taken = {}
+	for _, p in participants do
+		local base, n = p.name, 1
+		while taken[p.name] do
+			n += 1
+			p.name = base .. " " .. n
+		end
+		taken[p.name] = true
+	end
+	local names = {}
+	for _, name in Rules.shuffle(world.rng, Config.BotNames) do
+		if not taken[name] then
+			table.insert(names, name)
+		end
+	end
 	local index = 0
 	while #participants > 0 and #participants < Config.MinParticipants do
 		index += 1
-		table.insert(participants, world:prepareBot(index, names[index]))
+		table.insert(participants, world:prepareBot(index, names[index] or "Bot " .. index))
 	end
 	return participants
 end
@@ -190,6 +232,9 @@ local function playRound()
 		for _, p in participants do
 			if p.player and p.player.Parent then
 				local coins, won = Rules.reward(Config.Rewards, p, p == round.double, winner)
+				if Shop.isVip(p.player) then
+					coins *= 2
+				end
 				world:send(p, "toast", { text = { k = "toast.rewards", coins = coins }, seconds = 5 })
 				Data.reward(p.player, {
 					coins = coins,
@@ -230,7 +275,7 @@ while true do
 		phase = "LOBBY",
 		night = 0,
 		duration = Config.LobbyTime,
-		title = "WHICH ONE IS REAL?",
+		title = "game.title",
 		subtitle = "lobby.sub",
 	})
 	task.wait(Config.LobbyTime)

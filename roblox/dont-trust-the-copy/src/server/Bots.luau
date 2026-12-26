@@ -88,11 +88,31 @@ function Bots.start(world, round, bot)
 		end
 	end
 
+	local function hide()
+		local index = rng:NextInteger(1, #world.map.hideSpots)
+		if walkTo(world.map.hideSpots[index].exit.Position, 10) then
+			round:useSpot(bot, index)
+		end
+	end
+
+	-- Le Double fouille une armoire au hasard, sans savoir si elle est occupée
+	local function search()
+		local index = rng:NextInteger(1, #world.map.hideSpots)
+		if walkTo(world.map.hideSpots[index].exit.Position, 8) then
+			for _, p in round:living() do
+				if p.hidden == index and p ~= round.target then
+					round:useSpot(bot, index)
+					return
+				end
+			end
+		end
+	end
+
 	local function hunt()
 		-- Vise la victime la plus isolée
 		local victim, bestScore = nil, -1
 		for _, p in round:living() do
-			if p ~= bot and p ~= round.target then
+			if p ~= bot and p ~= round.target and not p.hidden then
 				local nearest = math.huge
 				for _, other in round:living() do
 					if other ~= p and other ~= bot then
@@ -118,7 +138,7 @@ function Bots.start(world, round, bot)
 			if active() then
 				local hunting = bot == round.double
 					and round.phase == "HUNT"
-					and not round.killedThisNight
+					and round.killsLeft > 0
 					and world:now() - round.phaseStart > Config.AttackDelay + 4
 				if bot == round.double and round.phase == "HUNT" and rng:NextNumber() < Config.BotTrapChance then
 					local trap = rng:NextInteger(1, 3)
@@ -130,8 +150,12 @@ function Bots.start(world, round, bot)
 						round:fakeScream(bot)
 					end
 				end
-				if hunting then
+				if hunting and rng:NextNumber() < 0.2 then
+					search()
+				elseif hunting then
 					hunt()
+				elseif bot ~= round.double and round.phase == "HUNT" and world:now() >= bot.hideReady and rng:NextNumber() < Config.BotHideChance then
+					hide()
 				elseif bot.carrying or rng:NextNumber() < Config.BotFuseChance then
 					repair()
 				else

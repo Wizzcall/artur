@@ -20,7 +20,10 @@ function Round.new(world, config, rules, rng, participants)
 	self.night = 0
 	self.phase = "START"
 	self.phaseStart = 0
-	self.killedThisNight = false
+	self.killsLeft = 0
+	self.masks = config.DoubleMasks
+	self.bets = {}
+	self.previousTarget = nil
 	self.nextPower = { sabotage = 0, lock = 0, scream = 0 }
 	self.detectiveUsed = false
 	self.canDetect = false
@@ -32,7 +35,8 @@ function Round.new(world, config, rules, rng, participants)
 	self.voters = {}
 	for _, p in participants do
 		p.alive, p.fuses, p.carrying, p.totem, p.room = true, 0, false, "", ""
-		p.goodVotes, p.kills = 0, 0
+		p.goodVotes, p.kills, p.goodBets = 0, 0, 0
+		p.hidden, p.hiddenUntil, p.hideReady, p.emoteReady, p.word = nil, 0, 0, 0, ""
 	end
 	return self
 end
@@ -73,12 +77,13 @@ function Round:waitPhase(duration, early)
 		if self:outcome() or (early and early()) then
 			return
 		end
+		self:updateHidden()
 		self.world:wait(0.1)
 	end
 end
 
 function Round:canInteract(p)
-	return p.alive and (self.phase == "CALM" or self.phase == "HUNT") and not self:outcome()
+	return p.alive and not p.hidden and (self.phase == "CALM" or self.phase == "HUNT") and not self:outcome()
 end
 
 function Round:pickup(p)
@@ -104,7 +109,7 @@ function Round:deposit(p)
 end
 
 function Round:sendProgress()
-	self.world:send(nil, "progress", { fuses = self.fuses, needed = self.needed })
+	self.world:send(nil, "progress", { fuses = self.fuses, needed = self.needed, masks = self.masks })
 end
 
 function Round:eliminate(p)
@@ -113,21 +118,49 @@ function Round:eliminate(p)
 	end
 	p.alive = false
 	p.carrying = false
+	p.hidden = nil
 	self.world:kill(p)
 	self.world:send(p, "dead", {})
 end
 
-function Round:attack(p)
-	if p ~= self.double or not p.alive or self.phase ~= "HUNT" or self.killedThisNight or self:outcome() then
+-- Le Double peut-il frapper maintenant ? Explique pourquoi si ce n'est pas le cas
+function Round:canStrike(p)
+	if p ~= self.double or not p.alive or p.hidden or self.phase ~= "HUNT" or self:outcome() then
 		return false
 	end
-	if self.world:now() - self.phaseStart < self.config.AttackDelay then
-		self.world:send(p, "toast", { text = "toast.early" })
+	local reason
+	if self.killsLeft <= 0 then
+		reason = "toast.hunted"
+	elseif self.world:now() - self.phaseStart < self.config.AttackDelay then
+		reason = "toast.early"
+	end
+	if reason then
+		self.world:send(p, "toast", { text = reason })
+		return false
+	end
+	return true
+end
+
+function Round:strike(p, victim)
+	self.killsLeft -= 1
+	p.kills += 1
+	self:unhide(victim)
+	self:screamAt(victim)
+	self:eliminate(victim)
+	if self.killsLeft <= 0 then
+		self.world:send(p, "powers", { attackUsed = true })
+	end
+	return true
+end
+
+function Round:attack(p)
+	if not self:canStrike(p) then
 		return false
 	end
 	local victim, best = nil, self.config.AttackRange
 	for _, other in self:living() do
-		if other ~= p and other ~= self.target then -- le vrai est protégé : il faut le procès
+		-- Le vrai est protégé (il faut le procès), et un joueur caché est invisible
+		if other ~= p and other ~= self.target and not other.hidden then
 			local distance = self.world:distance(p, other)
 			if distance <= best then
 				victim, best = other, distance
@@ -138,11 +171,82 @@ function Round:attack(p)
 		self.world:send(p, "toast", { text = "toast.nobody" })
 		return false
 	end
-	self.killedThisNight = true
-	p.kills += 1
-	self:screamAt(victim)
-	self:eliminate(victim)
-	self.world:send(p, "powers", { attackUsed = true })
+	return self:strike(p, victim)
+end
+
+-- ===== Cachettes =====
+function Round:unhide(p)
+	if not p.hidden then
+		return
+	end
+	local spot = p.hidden
+	p.hidden = nil
+	p.hideReady = self.world:now() + self.config.HideCooldown
+	self.world:hide(p, spot, false)
+end
+
+function Round:updateHidden(everyone)
+	for _, p in self.participants do
+		if p.hidden and (everyone or self.world:now() >= p.hiddenUntil) then
+			self:unhide(p)
+		end
+	end
+end
+
+-- Se cacher, sortir, ou fouiller une armoire occupée quand on est le Double
+function Round:useSpot(p, spot)
+	if not p.alive or self.phase ~= "HUNT" or self:outcome() then
+		return false
+	end
+	if p.hidden then
+		self:unhide(p)
+		return true
+	end
+	for _, other in self.participants do
+		if other.alive and other.hidden == spot then
+			if p ~= self.double then
+				self.world:send(p, "toast", { text = "toast.occupied" })
+				return false
+			elseif other == self.target then
+				self.world:send(p, "toast", { text = "toast.nobody" })
+				return false
+			end
+			return self:canStrike(p) and self:strike(p, other)
+		end
+	end
+	if self.world:now() < p.hideReady then
+		self.world:send(p, "toast", { text = "toast.hidewait" })
+		return false
+	end
+	p.hidden = spot
+	p.hiddenUntil = self.world:now() + self.config.HideTime
+	self.world:hide(p, spot, true)
+	self.world:send(p, "toast", { text = { k = "toast.hidden", seconds = self.config.HideTime } })
+	return true
+end
+
+-- ===== Emotes du procès et paris des éliminés =====
+local EMOTES = { pointA = true, pointB = true, scared = true, laugh = true, clap = true }
+
+function Round:emote(p, id)
+	local talking = self.phase == "QUESTION" or self.phase == "ANSWERS" or self.phase == "VOTE"
+	if not talking or not p.alive or type(id) ~= "string" or not EMOTES[id] then
+		return false
+	end
+	if self.world:now() < p.emoteReady then
+		return false
+	end
+	p.emoteReady = self.world:now() + self.config.EmoteCooldown
+	self.world:emote(p, id)
+	return true
+end
+
+function Round:bet(p, choice)
+	if self.phase ~= "VOTE" or p.alive or (choice ~= "A" and choice ~= "B") then
+		return false
+	end
+	self.bets[p.id] = choice
+	self.world:send(p, "toast", { text = "toast.bet" })
 	return true
 end
 
@@ -155,6 +259,7 @@ end
 function Round:canUsePower(p, power)
 	return p == self.double
 		and p.alive
+		and not p.hidden
 		and self.phase == "HUNT"
 		and self.world:now() >= self.nextPower[power]
 		and not self:outcome()
@@ -347,9 +452,24 @@ function Round:chooseTarget()
 	return pool[self.rng:NextInteger(1, #pool)]
 end
 
+-- Chacun reçoit son mot et celui d'UN autre joueur : quelqu'un peut donc démentir le Double
+function Round:giveWords()
+	local circle = self.rules.shuffle(self.rng, self:living())
+	local words = self.rules.shuffle(self.rng, self.config.Words)
+	for i, p in circle do
+		p.word = words[(i - 1) % #words + 1]
+	end
+	for i, p in circle do
+		local other = circle[i % #circle + 1]
+		self.world:send(p, "memo", {
+			text = { k = "memo.word", own = { k = p.word }, name = other.name, other = { k = other.word } },
+		})
+	end
+end
+
 function Round:calm()
 	self.target = nil
-	self.killedThisNight = false
+	self.killsLeft = if #self:living() >= self.config.BigGroup then 2 else 1
 	local totems = self.rules.shuffle(self.rng, self.config.Totems)
 	for i, p in self:living() do
 		p.totem = totems[(i - 1) % #totems + 1]
@@ -382,6 +502,7 @@ function Round:calm()
 			"calm2.sub"
 		)
 	end
+	self:giveWords()
 	self:sendProgress()
 	self:waitPhase(self.config.CalmTime)
 end
@@ -437,7 +558,19 @@ function Round:hunt()
 			text = { k = key, name = self.target.name },
 		})
 	end
+	-- Le Double vole aussi UN souvenir : il a toujours de quoi mentir
+	local memories = {}
+	for _, question in self:makeQuestions() do
+		if question.id ~= "whisper.fuses" then -- ce nombre peut encore changer
+			table.insert(memories, question)
+		end
+	end
+	local memory = memories[self.rng:NextInteger(1, #memories)]
+	self.world:send(self.double, "job", {
+		text = { k = "job.memory", q = { k = memory.text }, answer = { k = memory.correct } },
+	})
 	self:waitPhase(self.config.HuntTime)
+	self:updateHidden(true)
 	self.world:send(self.double, "powers", { hide = true })
 end
 
@@ -464,6 +597,24 @@ function Round:makeQuestions()
 			options = counts,
 		},
 	}
+	table.insert(all, {
+		id = "whisper.word",
+		text = "q.word",
+		correct = target.word,
+		options = rules.options(rng, self.config.Words, target.word, 4),
+	})
+	if self.previousTarget then
+		local names = {}
+		for _, p in self.participants do
+			table.insert(names, p.name)
+		end
+		table.insert(all, {
+			id = "whisper.copied",
+			text = "q.copied",
+			correct = self.previousTarget.name,
+			options = rules.options(rng, names, self.previousTarget.name, 4),
+		})
+	end
 	return rules.shuffle(rng, all)
 end
 
@@ -550,6 +701,7 @@ function Round:trial()
 	self.whisperQuestions = nil
 	if not stop() then
 		self.votes = {}
+		self.bets = {}
 		self:setPhase("VOTE", config.VoteTime, "vote.title", "vote.sub")
 		for _, p in voters do
 			if p.isBot then
@@ -561,8 +713,16 @@ function Round:trial()
 					choice = if self.suspects.A == self.double then "A" else "B"
 				end
 				self:vote(p, choice)
+				if self.rng:NextNumber() < 0.6 then
+					self:emote(p, "point" .. choice)
+				end
 			else
 				world:send(p, "vote", {})
+			end
+		end
+		for _, p in self.participants do
+			if not p.alive and not p.isBot then
+				world:send(p, "bet", {})
 			end
 		end
 		local shownAt = world:now()
@@ -585,10 +745,18 @@ function Round:trial()
 				p.goodVotes += 1
 			end
 		end
+		for _, p in self.participants do
+			if self.bets[p.id] == doubleSide then
+				p.goodBets += 1
+			end
+		end
+		local caught = chosen == self.double
+		local escapes = caught and self.masks > 1
 		self.phase = "REVEAL"
 		world:send(nil, "reveal", {
 			side = side,
-			wasDouble = chosen == self.double,
+			wasDouble = caught,
+			escapes = escapes,
 			name = self.target.name,
 			doubleName = self.double.name,
 		})
@@ -596,7 +764,11 @@ function Round:trial()
 		world:sound("reveal")
 		world:reveal(self.suspects, self.double, side)
 		world:wait(config.RevealTime - 3)
-		if chosen then
+		if caught then
+			self.masks -= 1
+			self:sendProgress()
+		end
+		if chosen and not escapes then
 			self:eliminate(chosen)
 		end
 	end
@@ -629,6 +801,7 @@ function Round:run(forced)
 		if self:outcome() then
 			break
 		end
+		self.previousTarget = self.target
 		self.world:look(self.double, self.double)
 	end
 	local winner = self:outcome() or "DOUBLE" -- les nuits sont écoulées

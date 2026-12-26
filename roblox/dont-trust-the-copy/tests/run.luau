@@ -30,6 +30,12 @@ assert(Profile.merge(day1, Profile.empty(100)).coins == 20, "bonus pris deux foi
 local day2 = Profile.merge(day1, Profile.empty(101))
 assert(day2.coins == 50 and day2.daily.streak == 2)
 assert(Profile.merge(day2, Profile.empty(105)).daily.streak == 1, "série non remise à zéro")
+-- Achats : un reçu rejoué ne crédite qu'une fois
+local bought = Profile.empty()
+bought.receipts.r1 = 300
+local paid = Profile.merge(nil, bought)
+assert(paid.coins == 300 and Profile.merge(paid, bought).coins == 300, "achat crédité deux fois")
+assert(Profile.combine(bought, bought).receipts.r1 == 300)
 -- Missions : récompense unique, progrès additionnés, remise à zéro le lendemain
 for day = 100, 112 do
 	local list = Profile.missionsFor(day)
@@ -78,11 +84,12 @@ for _ = 1, 200 do
 	assert(#o == 4 and table.find(o, "🦊"))
 end
 
-local function simulate(playerCount, forced, leaver)
+local function simulate(playerCount, forced, leaver, size)
+	size = size or 7
 	local time, rng = 0, rngNew()
 	local round
-	local people, seen = {}, {}
-	for i = 1, 5 do
+	local people, seen, caught = {}, {}, 0
+	for i = 1, size do
 		people[i] = { id = tostring(i), name = "P" .. i, isBot = i > playerCount }
 	end
 	local world = {}
@@ -92,12 +99,17 @@ local function simulate(playerCount, forced, leaver)
 		time += dt
 		if time >= leaveAt then
 			leaveAt = math.huge
-			round:eliminate(if leaver == "DOUBLE" then round.double elseif leaver == "TARGET" then (round.target or people[1]) else people[math.random(1, 5)])
+			round:eliminate(if leaver == "DOUBLE" then round.double elseif leaver == "TARGET" then (round.target or people[1]) else people[math.random(1, size)])
 		end
 		for _, p in round:living() do
 			if math.random() < dt / 14 then
 				if p.carrying then round:deposit(p) else round:pickup(p) end
 			end
+		end
+		for _, p in round:living() do
+			if math.random() < 0.003 then round:useSpot(p, math.random(1, 4)) end
+			if math.random() < 0.01 then round:emote(p, "laugh") end
+			if p.hidden then assert(round.phase == "HUNT", "caché hors de la chasse") end
 		end
 		if round.double.alive and math.random() < 0.05 then round:attack(round.double) end
 		if math.random() < 0.01 then round:sabotage(round.double) end
@@ -105,8 +117,8 @@ local function simulate(playerCount, forced, leaver)
 		if math.random() < 0.01 then round:fakeScream(round.double) end
 		-- Entrées hostiles ou absurdes : doivent être ignorées
 		if math.random() < 0.02 then
-			local p = people[math.random(1, 5)]
-			round:vote(p, "HACK"); round:answer(p, 99); round:answer(p, {}); round:attack(p); round:whisper(p, "x"); round:whisper(p, 9); round:lockDoor(p); round:fakeScream(p)
+			local p = people[math.random(1, size)]
+			round:vote(p, "HACK"); round:answer(p, 99); round:answer(p, {}); round:attack(p); round:whisper(p, "x"); round:whisper(p, 9); round:lockDoor(p); round:fakeScream(p); round:emote(p, {}); round:bet(p, "Z"); round:useSpot(p, nil)
 			if p ~= round.detective then assert(not round:detect(p)) end
 		end
 	end
@@ -118,13 +130,16 @@ local function simulate(playerCount, forced, leaver)
 			assert(p == round.detective and p ~= round.double and not round.detectiveUsed)
 			if math.random() < 0.5 then assert(round:detect(p)); assert(not round:detect(p), "deux fois") end
 		end
+		if kind == "job" and payload.text.k == "job.memory" then assert(p == round.double, "souvenir au mauvais joueur") end
+		if kind == "bet" then assert(not p.alive); assert(round:bet(p, if math.random() < 0.5 then "A" else "B")) end
+		if kind == "reveal" and payload.wasDouble then caught += 1; assert(payload.escapes == (caught < Config.DoubleMasks)) end
 		if kind == "whisper" then
 			assert(not p.alive)
 			if math.random() < 0.7 then round:whisper(p, math.random(1, 2)) end
 		end
 		if type(payload.text) == "table" and payload.text.k == "medium.hint" then
 			assert(p == round.medium and p.alive, "indice au mauvais joueur")
-			local truth = { ["q.totem"] = round.target.totem, ["q.room"] = round.target.room, ["q.fuses"] = Rules.fuseLabel(round.target.fuses) }
+			local truth = { ["q.totem"] = round.target.totem, ["q.room"] = round.target.room, ["q.fuses"] = Rules.fuseLabel(round.target.fuses), ["q.word"] = round.target.word, ["q.copied"] = round.previousTarget and round.previousTarget.name }
 			assert(truth[payload.text.q.k] == payload.text.answer.k, "faux indice")
 		end
 		if kind == "question" then round:answer(p, math.random(1, #payload.options)) end
@@ -141,34 +156,34 @@ local function simulate(playerCount, forced, leaver)
 	function world:distance() return math.random() * 40 end
 	function world:lockDoor() return math.random() < 0.7 end
 	function world:kill(p) assert(not p.alive) end
-	for _, name in { "lights", "plate", "scatter", "sound", "sabotage", "scream", "trial", "endTrial", "reveal" } do
+	for _, name in { "lights", "plate", "scatter", "sound", "sabotage", "scream", "hide", "emote", "trial", "endTrial", "reveal" } do
 		world[name] = function() end
 	end
 	round = Round.new(world, Config, Rules, rng, people)
 	local winner = round:run(forced)
 	for _, p in people do
 		local coins, won = Rules.reward(Config.Rewards, p, p == round.double, winner)
-		assert(coins >= 10 and coins <= 110, "récompense aberrante")
+		assert(coins >= 10 and coins <= 150, "récompense aberrante")
 		assert(won == ((winner == "DOUBLE") == (p == round.double)))
 	end
 	if forced == "DOUBLE" then assert(round.double == people[1]) end
 	if forced == "TARGET" or forced == "WITNESS" then assert(round.double ~= people[1]) end
-	assert(time < 540, "partie trop longue")
+	assert(time < 840, "partie trop longue")
 	return winner, time, seen
 end
 
-for _, players in { 0, 1, 3, 5 } do
+for _, players in { 0, 1, 3, 7, 12 } do
 	local wins, total, trials, hints = { HUMANS = 0, DOUBLE = 0 }, 0, 0, 0
-	for _ = 1, 500 do
-		local winner, time, seen = simulate(players)
+	for _ = 1, 300 do
+		local winner, time, seen = simulate(players, nil, nil, math.max(7, players))
 		wins[winner] += 1; total += time; trials += seen.reveal or 0
 		hints += seen.clue or 0
 	end
 	print(string.format("%d joueur(s) : humains %d%%, Double %d%%, durée moyenne %d s, procès/partie %.1f, indices/partie %.1f",
-		players, wins.HUMANS / 5, wins.DOUBLE / 5, total / 500, trials / 500, hints / 500))
+		players, wins.HUMANS / 3, wins.DOUBLE / 3, total / 300, trials / 300, hints / 300))
 end
 for _, forced in { "DOUBLE", "TARGET", "WITNESS" } do
-	for _ = 1, 300 do simulate(1, forced) end
+	for _ = 1, 200 do simulate(1, forced) end
 end
 for _, leaver in { "DOUBLE", "TARGET", "RANDOM" } do
 	for _ = 1, 500 do simulate(3, nil, leaver) end
