@@ -11,6 +11,8 @@ local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Co
 local Texts = require(ReplicatedStorage.Shared:WaitForChild("Texts"))
 local Haunts = require(script.Parent:WaitForChild("Haunts"))
 local Screamer = require(script.Parent:WaitForChild("Screamer"))
+local Footsteps = require(script.Parent:WaitForChild("Footsteps"))
+local Music = require(script.Parent:WaitForChild("Music"))
 
 local player = Players.LocalPlayer
 local toClient = ReplicatedStorage:WaitForChild("ToClient")
@@ -95,6 +97,8 @@ local job = label(gui, UDim2.fromScale(0.86, 0.085), UDim2.fromScale(0.24, 0.05)
 job.Visible = false
 local memo = label(gui, UDim2.fromScale(0.13, 0.3), UDim2.fromScale(0.22, 0.12), 22, Color3.fromRGB(60, 45, 110))
 memo.Visible = false
+local taskLabel = label(gui, UDim2.fromScale(0.13, 0.44), UDim2.fromScale(0.22, 0.12), 18, INK)
+taskLabel.Visible = false
 local role = label(gui, UDim2.fromScale(0.5, 0.86), UDim2.fromScale(0.5, 0.08), 20, INK)
 role.Visible = false
 local toast = label(gui, UDim2.fromScale(0.5, 0.25), UDim2.fromScale(0.5, 0.06), 24, INK)
@@ -291,23 +295,6 @@ local function stopSpectate()
 end
 
 -- ===== Ambiance =====
-local music = Instance.new("Sound")
-music.Name = "Music"
-music.Looped = true
-music.Parent = SoundService
-
-local function playMusic(phase)
-	local track = phase and Config.Music[phase]
-	if not track then
-		-- La musique du vote ne démarre qu'au vote ; le reste du procès est silencieux
-		music:Stop()
-		return
-	end
-	music.SoundId = track[1]
-	music.Volume = track[2]
-	music:Play()
-end
-
 -- Secousse de l'image : agit sur le champ de vision, compatible avec toutes les caméras
 local function shake(strength)
 	local camera = workspace.CurrentCamera
@@ -333,11 +320,19 @@ local function localize(object)
 		object.ObjectText = t(object:GetAttribute("ObjectKey"))
 	end
 end
+local function follow(object)
+	localize(object)
+	if object:IsA("ProximityPrompt") then -- « Ouvrir » devient « Fermer »
+		object:GetAttributeChangedSignal("ActionKey"):Connect(function()
+			localize(object)
+		end)
+	end
+end
 task.spawn(function()
 	local map = workspace:WaitForChild("Map")
-	map.DescendantAdded:Connect(localize)
+	map.DescendantAdded:Connect(follow)
 	for _, object in map:GetDescendants() do
-		localize(object)
+		follow(object)
 	end
 end)
 
@@ -471,7 +466,7 @@ drawShop()
 local missionPanel = Instance.new("Frame")
 missionPanel.AnchorPoint = Vector2.new(0.5, 0.5)
 missionPanel.Position = shop.Position
-missionPanel.Size = UDim2.fromScale(0.5, 0.5)
+missionPanel.Size = UDim2.fromScale(0.5, 0.6)
 missionPanel.BackgroundColor3 = INK
 missionPanel.BackgroundTransparency = 0.1
 missionPanel.Visible = false
@@ -480,8 +475,8 @@ round(missionPanel, 16)
 label(missionPanel, UDim2.fromScale(0.5, 0.03), UDim2.fromScale(0.8, 0.14), 28).Text = t("missions.title")
 local streakLabel = label(missionPanel, UDim2.fromScale(0.5, 0.18), UDim2.fromScale(0.9, 0.1), 18)
 local missionRows = {}
-for i = 1, 3 do
-	missionRows[i] = label(missionPanel, UDim2.fromScale(0.5, 0.32 + (i - 1) * 0.22), UDim2.fromScale(0.9, 0.19), 22, Color3.fromRGB(70, 65, 90))
+for i = 1, 5 do
+	missionRows[i] = label(missionPanel, UDim2.fromScale(0.5, 0.3 + (i - 1) * 0.138), UDim2.fromScale(0.9, 0.12), 22, Color3.fromRGB(70, 65, 90))
 end
 
 local function drawMissions()
@@ -533,45 +528,38 @@ local isKiller = false
 local amDead = false
 local currentPhase = "LOBBY"
 local inRound = false -- faux pour un joueur arrivé en cours de partie, resté au lobby
+local currentMap = ""
 Haunts.start(Config, function()
-	return inRound and not amDead and (currentPhase == "CALM" or currentPhase == "HUNT")
+	return if inRound and not amDead and (currentPhase == "CALM" or currentPhase == "HUNT") then currentPhase else nil
+end, function()
+	return currentMap
 end)
+Footsteps.start()
 
--- Un vrai screamer, au plus une fois par nuit et jamais au même moment
+-- De vrais screamers, jamais au même moment : un par nuit le plus souvent, parfois deux
 local function planScreamer()
-	if math.random() < Config.ScreamerChance then
+	for _, chance in { Config.ScreamerChance, Config.SecondScreamerChance } do
+		if math.random() >= chance then
+			continue
+		end
 		local night = title.Text
 		task.delay(math.random(12, math.max(13, Config.HuntTime - 10)), function()
 			if currentPhase == "HUNT" and title.Text == night and inRound and not amDead then
-				Screamer.play(overlayGui, Config.HauntSounds.screamer, "pale")
+				Screamer.play(overlayGui, "random")
 				shake(1.2)
 			end
 		end)
 	end
 end
 
--- Seul, loin de tous : le cœur s'emballe
-local function updateHeartbeat()
-	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-	if currentPhase ~= "HUNT" or not root then
-		music.PlaybackSpeed = 1
-		return
-	end
-	local nearest = math.huge
-	for _, model in workspace:GetChildren() do
-		local other = model ~= player.Character and model:IsA("Model") and model:FindFirstChild("HumanoidRootPart")
-		if other then
-			nearest = math.min(nearest, (other.Position - root.Position).Magnitude)
-		end
-	end
-	music.PlaybackSpeed = if nearest > 25 then 1.4 else 1
-end
 local handlers = {}
 
 function handlers.phase(data)
 	title.Text = if data.night > 0 then t({ k = "night", n = data.night }) .. string.upper(t(data.title)) else t(data.title)
 	subtitle.Text = t(data.subtitle)
-	playMusic(data.phase)
+	Music.play(data.phase)
+	Music.ambience(if data.phase == "CALM" or data.phase == "BLACKOUT" or data.phase == "HUNT" then currentMap else nil)
+	taskLabel.Visible = inRound and not amDead and data.phase == "HUNT"
 	endsAt = os.clock() + data.duration
 	currentPhase = data.phase
 	memo.Visible = false -- le mot secret ne s'affiche que pendant le calme
@@ -631,6 +619,45 @@ function handlers.role(data)
 	role.Visible = true
 end
 
+function handlers.map(data)
+	currentMap = data.id
+end
+
+-- Liste des missions, et leur objet entouré d'un halo dans le décor
+function handlers.tasks(data)
+	local wanted = {}
+	local text = t("task.title")
+	for _, item in data.list do
+		wanted[item.kind] = not item.done
+		text ..= "\n" .. t({
+			k = "task.line",
+			mark = if item.done then "✅" else "⬜",
+			task = { k = "task." .. item.kind },
+			room = { k = item.room },
+		})
+	end
+	taskLabel.Text = text
+	taskLabel.Visible = true
+	local arena = workspace.Map:FindFirstChild("Arena")
+	for _, object in if arena then arena:GetChildren() else {} do
+		if object.Name == "Station" then
+			local halo = object:FindFirstChild("Halo")
+			if wanted[object:GetAttribute("Kind")] then
+				if not halo then
+					halo = Instance.new("Highlight")
+					halo.Name = "Halo"
+					halo.FillTransparency = 1
+					halo.OutlineColor = Color3.fromRGB(255, 205, 60)
+					halo.DepthMode = Enum.HighlightDepthMode.Occluded
+					halo.Parent = object
+				end
+			elseif halo then
+				halo:Destroy()
+			end
+		end
+	end
+end
+
 local myMap = nil
 function handlers.maps(data)
 	if currentPhase ~= "LOBBY" then
@@ -651,7 +678,7 @@ function handlers.maps(data)
 end
 
 function handlers.screamer(data)
-	Screamer.play(overlayGui, Config.HauntSounds.screamer, data.kind)
+	Screamer.play(overlayGui, data.kind)
 	shake(1.2)
 end
 
@@ -799,13 +826,14 @@ end
 function handlers.dead()
 	amDead = true
 	emoteBar.Visible = false
+	taskLabel.Visible = false
 	memo.Visible = false
 	powers.Visible = false
 	clearPanel()
 	role.Text = t("role.dead")
 	role.BackgroundColor3 = INK
 	showBig(t("dead.big"), RED, nil, 3)
-	Screamer.play(overlayGui, Config.HauntSounds.screamer, "shadow")
+	Screamer.play(overlayGui, "shadow")
 	flash()
 	shake(1.2)
 end
@@ -824,7 +852,9 @@ end
 handlers["end"] = function(data)
 	clearPanel()
 	powers.Visible = false
-	playMusic(nil)
+	Music.play(nil)
+	Music.ambience(nil)
+	taskLabel.Visible = false
 	currentPhase = "END"
 	endsAt = os.clock() + data.duration
 	title.Text, subtitle.Text = t("end.title"), ""
@@ -859,7 +889,6 @@ end)
 
 while true do
 	local left = math.max(0, math.ceil(endsAt - os.clock()))
-	updateHeartbeat()
 	if #spectated > 0 then
 		updateSpectate()
 	end

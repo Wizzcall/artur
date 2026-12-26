@@ -3,6 +3,11 @@ local Debris = game:GetService("Debris")
 local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Sounds = require(Shared:WaitForChild("Sounds"))
+local Creature = require(Shared:WaitForChild("Creature"))
+
 local Screamer = {}
 
 local M = Enum.Material
@@ -36,9 +41,7 @@ local function bar(parent, sx, sy, sz, cframe, color, material, shape)
 end
 
 local LOOKS = {
-	shadow = { skin = rgb(20, 18, 24), iris = rgb(255, 20, 20), socket = rgb(0, 0, 0), tooth = rgb(196, 186, 160), hair = rgb(4, 4, 6), jaw = 1.5 },
 	doll = { skin = rgb(232, 214, 200), iris = rgb(20, 20, 24), socket = rgb(40, 20, 24), tooth = rgb(245, 240, 230), hair = rgb(74, 40, 20), jaw = 0.9 },
-	pale = { skin = rgb(172, 178, 170), iris = rgb(240, 240, 235), socket = rgb(26, 14, 18), tooth = rgb(206, 196, 150), hair = rgb(16, 14, 14), jaw = 1.9 },
 }
 
 -- Visage tourné vers -Z ; renvoie le modèle et les pièces de la mâchoire
@@ -52,12 +55,10 @@ local function build(kind)
 	for _, s in { -1, 1 } do
 		blob(model, 1.2, 0.8, 1.3, at(s * 1.2, -0.25, -1.05) * CFrame.Angles(0, 0, s * 0.35), look.skin) -- pommette
 		blob(model, 1.35, 1.25, 0.9, at(s * 0.82, 0.75, -1.72), look.socket)
-		local eye = blob(model, 0.8, 0.8, 0.7, at(s * 0.82, 0.75, -1.95), if kind == "shadow" then look.socket else rgb(236, 230, 214))
+		local eye = blob(model, 0.8, 0.8, 0.7, at(s * 0.82, 0.75, -1.95), rgb(236, 230, 214))
 		eye.Name = "Eye"
 		blob(model, 0.36, 0.36, 0.2, at(s * 0.8, 0.75, -2.28), look.iris, M.Neon)
-		if kind ~= "shadow" then
-			blob(model, 0.12, 0.12, 0.1, at(s * 0.8, 0.75, -2.38), rgb(0, 0, 0))
-		end
+		blob(model, 0.12, 0.12, 0.1, at(s * 0.8, 0.75, -2.38), rgb(0, 0, 0))
 		-- cernes et veines
 		for v = 0, 2 do
 			bar(model, 0.05, 0.9, 0.06, at(s * (0.5 + v * 0.35), -0.35, -1.98 + v * 0.2) * CFrame.Angles(0.2, 0, s * (v - 1) * 0.3), look.socket)
@@ -101,15 +102,73 @@ local function build(kind)
 	return model, jaw, hands
 end
 
+-- Chaque sujet renvoie : modèle, hauteur du visage, animation(ouverture 0..1, temps)
+local function dollSubject()
+	local model, jaw, hands = build("doll")
+	local jawStart, handStart = {}, {}
+	for i, p in jaw do
+		jawStart[i] = p.CFrame
+	end
+	for i, p in hands do
+		handStart[i] = p.CFrame
+	end
+	return model, Vector3.new(0, -0.6, 0), 1, function(open)
+		for i, p in jaw do
+			p.CFrame = jawStart[i] * CFrame.new(0, (1 - open) * 1.1, 0)
+		end
+		for i, p in hands do
+			p.CFrame = handStart[i] + Vector3.new(0, -2 + open * 2, open * -1.4)
+		end
+	end
+end
+
+local function creatureSubject(look)
+	local rig = Creature.build(look)
+	return rig.model, rig.limbs.Head[1].part.Position - Vector3.new(0, 0.75, 0), 0.68, function(open, time)
+		Creature.pose(rig, CFrame.new(), 0, 0, open * 0.95, math.sin(time * 60) * 0.12 * open)
+	end
+end
+
+-- Un vrai modèle 3D chargé par le serveur (voir Monsters), s'il y en a un
+local function modelSubject()
+	local folder = ReplicatedStorage:FindFirstChild("Monsters")
+	local models = if folder then folder:GetChildren() else {}
+	if #models == 0 then
+		return nil
+	end
+	local model = models[math.random(1, #models)]:Clone()
+	local head = model:FindFirstChild("Head", true)
+	if not head then
+		model:Destroy()
+		return nil
+	end
+	model:PivotTo(CFrame.new())
+	return model, head.Position, 0.5, function(open, time)
+		model:PivotTo(CFrame.Angles(-0.2 * open, 0, math.sin(time * 60) * 0.06 * open))
+	end
+end
+
 local busy = false
 
--- kind : "shadow", "doll" ou "pale"
-function Screamer.play(gui, soundId, kind)
+-- kind : "shadow" (mort), "doll" (poupée maudite) ou "random"
+function Screamer.play(gui, kind)
 	if busy then
 		return
 	end
 	busy = true
-	kind = if LOOKS[kind] then kind else "shadow"
+	local model, face, zoom, animate
+	if kind == "doll" then
+		model, face, zoom, animate = dollSubject()
+	elseif kind == "random" then
+		if math.random() < 0.4 then
+			model, face, zoom, animate = modelSubject()
+		end
+		if not model then
+			model, face, zoom, animate = creatureSubject(if math.random() < 0.5 then "stalker" else "burnt")
+		end
+	else
+		model, face, zoom, animate = creatureSubject("shadow")
+	end
 
 	local back = Instance.new("Frame")
 	back.Size = UDim2.fromScale(1, 1)
@@ -120,34 +179,29 @@ function Screamer.play(gui, soundId, kind)
 	local view = Instance.new("ViewportFrame")
 	view.Size = UDim2.fromScale(1, 1)
 	view.BackgroundTransparency = 1
-	view.Ambient = rgb(50, 42, 48)
+	view.Ambient = if kind == "shadow" then rgb(120, 104, 112) else rgb(62, 52, 58)
 	view.LightColor = rgb(255, 214, 200)
 	view.LightDirection = Vector3.new(0.3, 0.8, 1) -- éclairé par en dessous
 	view.ZIndex = 61
 	view.Parent = back
-	local model, jaw, hands = build(kind)
 	model.Parent = view
 	local camera = Instance.new("Camera")
 	camera.FieldOfView = 60
 	camera.Parent = view
 	view.CurrentCamera = camera
 
-	local sound = Instance.new("Sound")
-	sound.SoundId = soundId
-	sound.Volume = 1.6
-	sound.Parent = SoundService
-	sound:Play()
-	Debris:AddItem(sound, 6)
+	-- Deux couches de son : le choc et le cri
+	for i, list in { Sounds.Haunt.screamer, Sounds.Haunt.rush } do
+		local sound = Instance.new("Sound")
+		sound.SoundId = list[math.random(1, #list)]
+		sound.Volume = if i == 1 then 1.7 else 0.9
+		sound.Parent = SoundService
+		sound:Play()
+		Debris:AddItem(sound, 3)
+	end
 
 	local rng = Random.new()
-	local start, length = os.clock(), 1.15
-	local jawStart, handStart = {}, {}
-	for i, p in jaw do
-		jawStart[i] = p.CFrame
-	end
-	for i, p in hands do
-		handStart[i] = p.CFrame
-	end
+	local start, length = os.clock(), 1.3
 	local connection
 	connection = RunService.RenderStepped:Connect(function()
 		local time = (os.clock() - start) / length
@@ -166,18 +220,12 @@ function Screamer.play(gui, soundId, kind)
 		else
 			distance = 14.8 - 10.6 * math.min(1, (time - 0.35) / 0.2)
 		end
-		local shake = if time > 0.35 then 0.32 else 0.06
-		camera.CFrame = CFrame.lookAt(Vector3.new(0, -0.6, -distance), Vector3.new(0, -0.6, 0))
+		local shake = (if time > 0.35 then 0.32 else 0.06) * zoom
+		camera.CFrame = CFrame.lookAt(face - Vector3.new(0, 0, distance * zoom), face)
 			* CFrame.new(rng:NextNumber(-shake, shake), rng:NextNumber(-shake, shake), 0)
 			* CFrame.Angles(0, 0, rng:NextNumber(-shake, shake) * 0.5)
-		local open = math.clamp((time - 0.3) / 0.15, 0, 1)
-		for i, p in jaw do
-			p.CFrame = jawStart[i] * CFrame.new(0, (1 - open) * 1.1, 0)
-		end
-		for i, p in hands do
-			p.CFrame = handStart[i] + Vector3.new(0, -2 + open * 2, open * -1.4)
-		end
-		-- Stroboscope doux : rares coupures au noir, sans flash blanc
+		animate(math.clamp((time - 0.3) / 0.15, 0, 1), time)
+		-- Rares coupures au noir, sans flash blanc
 		view.ImageTransparency = if time > 0.75 and rng:NextNumber() < 0.15 then 0.7 else 0
 	end)
 end

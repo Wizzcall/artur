@@ -3,9 +3,12 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
 local Debris = game:GetService("Debris")
+local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Rules = require(ReplicatedStorage.Shared.Rules)
+local Creature = require(ReplicatedStorage.Shared.Creature)
+local Sounds = require(ReplicatedStorage.Shared.Sounds)
 local Data = require(script.Parent.Data)
 local MapBuilder = require(script.Parent.MapBuilder)
 
@@ -24,13 +27,16 @@ function World.new(map, remote)
 	self.sabotageToken = 0
 	self.fuses = {}
 	self.sounds = {}
-	for name, id in Config.Sounds do
-		local sound = Instance.new("Sound")
-		sound.Name = name
-		sound.SoundId = id
-		sound.Volume = 0.8
-		sound.Parent = SoundService
-		self.sounds[name] = sound
+	for name, list in Sounds.Global do
+		self.sounds[name] = {}
+		for _, id in list do
+			local sound = Instance.new("Sound")
+			sound.Name = name
+			sound.SoundId = id
+			sound.Volume = 0.8
+			sound.Parent = SoundService
+			table.insert(self.sounds[name], sound)
+		end
 	end
 	self.traps = {}
 	self.nextTrap = 0
@@ -66,9 +72,22 @@ function World:send(p, kind, payload)
 end
 
 function World:sound(name)
-	if self.sounds[name] then
-		self.sounds[name]:Play()
+	local list = self.sounds[name]
+	if list then
+		list[self.rng:NextInteger(1, #list)]:Play()
 	end
+end
+
+-- Son placé dans le décor, entendu par tous ceux qui sont assez près
+function World:soundAt(part, list, volume, distance)
+	local sound = Instance.new("Sound")
+	sound.SoundId = list[self.rng:NextInteger(1, #list)]
+	sound.Volume = volume
+	sound.RollOffMinDistance = 10
+	sound.RollOffMaxDistance = distance or 90
+	sound.Parent = part
+	sound:Play()
+	Debris:AddItem(sound, 12)
 end
 
 -- Cri localisé dans une pièce : vraie mort ou faux cri, c'est indiscernable
@@ -86,14 +105,8 @@ function World:scream(p)
 	holder.Size = Vector3.one
 	holder.Position = self:_nearestRoom(r.Position).center + Vector3.new(0, 6, 0)
 	holder.Parent = workspace
-	local sound = Instance.new("Sound")
-	sound.SoundId = Config.Scream
-	sound.Volume = 1.5
-	sound.RollOffMinDistance = 25
-	sound.RollOffMaxDistance = 160
-	sound.Parent = holder
-	sound:Play()
-	Debris:AddItem(holder, 10)
+	self:soundAt(holder, Sounds.Scream, 1.6, 180)
+	Debris:AddItem(holder, 12)
 end
 
 -- Bloque la porte la plus proche ; faux s'il n'y en a pas
@@ -104,21 +117,163 @@ function World:lockDoor(p)
 	end
 	local door, best = nil, Config.LockRange
 	for _, candidate in self.arena.doors do
-		local distance = ((candidate.Position - r.Position) * Vector3.new(1, 0, 1)).Magnitude
-		if distance <= best and not candidate.CanCollide then
+		local distance = ((candidate.center - r.Position) * Vector3.new(1, 0, 1)).Magnitude
+		if distance <= best and not candidate.locked then
 			door, best = candidate, distance
 		end
 	end
 	if not door then
 		return false
 	end
-	door.CanCollide = true
-	door.Transparency = 0
+	self:setDoor(door, false, true)
+	door.locked = true
+	door.prompt.Enabled = false
+	self:soundAt(door.handle, Sounds.Door.lock, 1.2, 140)
+	for _, leaf in door.leaves do
+		local glow = Instance.new("Highlight")
+		glow.FillColor = Color3.fromRGB(200, 0, 0)
+		glow.FillTransparency = 0.75
+		glow.OutlineColor = Color3.fromRGB(255, 30, 30)
+		glow.DepthMode = Enum.HighlightDepthMode.Occluded
+		glow.Parent = leaf.part
+		Debris:AddItem(glow, Config.LockTime)
+	end
 	task.delay(Config.LockTime, function()
-		door.CanCollide = false
-		door.Transparency = 1
+		door.locked = false
+		door.prompt.Enabled = true
 	end)
 	return true
+end
+
+-- ===== Portes =====
+local DOOR_SWING = TweenInfo.new(0.55, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+local DOOR_SLAM = TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+
+function World:setDoor(door, open, silent)
+	if door.locked or door.open == open then
+		return false
+	end
+	door.open = open
+	door.moves = (door.moves or 0) + 1
+	door.prompt:SetAttribute("ActionKey", if open then "prompt.close" else "prompt.open")
+	for _, leaf in door.leaves do
+		leaf.part.CanCollide = not open -- un battant ouvert ne coince personne
+		TweenService:Create(leaf.part, if open or not silent then DOOR_SWING else DOOR_SLAM, { CFrame = if open then leaf.open else leaf.closed }):Play()
+	end
+	if not silent then
+		self:soundAt(door.handle, if open then Sounds.Door.open else Sounds.Door.close, 0.9, 80)
+	end
+	if open then
+		self:_closeLater(door, door.moves)
+	end
+	return true
+end
+
+function World:_closeLater(door, move)
+	task.delay(Config.DoorCloseTime, function()
+		if door.moves ~= move or not door.handle.Parent then
+			return
+		end
+		for _, p in self.round and self.round:living() or {} do
+			local r = root(p)
+			if r and ((r.Position - door.center) * Vector3.new(1, 0, 1)).Magnitude < 6 then
+				self:_closeLater(door, move) -- quelqu'un est dans le passage
+				return
+			end
+		end
+		self:setDoor(door, false)
+	end)
+end
+
+-- Un bot ouvre la porte devant lui
+function World:openNear(p)
+	local r = root(p)
+	for _, door in self.arena.doors do
+		if r and not door.open and ((r.Position - door.center) * Vector3.new(1, 0, 1)).Magnitude < 6 then
+			self:setDoor(door, true)
+		end
+	end
+end
+
+function World:_buildDoors()
+	local arena = self.arena
+	for _, door in arena.doors do
+		local prompt = Instance.new("ProximityPrompt")
+		prompt:SetAttribute("ActionKey", "prompt.open")
+		prompt:SetAttribute("ObjectKey", "prompt.door")
+		prompt.HoldDuration = 0
+		prompt.MaxActivationDistance = 8
+		prompt.RequiresLineOfSight = false
+		prompt.Parent = door.handle
+		door.prompt = prompt
+		prompt.Triggered:Connect(function(player)
+			local p = self:_participant(player)
+			if p and self.round:canInteract(p) and self:setDoor(door, not door.open) then
+				p.doors += 1
+			end
+		end)
+	end
+	-- Pendant la chasse, une porte bouge parfois toute seule
+	task.spawn(function()
+		while self.arena == arena do
+			task.wait(self.rng:NextNumber(Config.GhostDoorDelay[1], Config.GhostDoorDelay[2]))
+			if self.arena == arena and self.round and self.round.phase == "HUNT" then
+				local door = arena.doors[self.rng:NextInteger(1, #arena.doors)]
+				self:setDoor(door, not door.open)
+			end
+		end
+	end)
+end
+
+-- ===== Missions dans les pièces =====
+function World:tasks()
+	local list = {}
+	for _, station in self.arena.stations do
+		table.insert(list, { kind = station.kind, room = station.room })
+	end
+	return list
+end
+
+function World:_buildStations()
+	for _, station in self.arena.stations do
+		local prompt = Instance.new("ProximityPrompt")
+		prompt:SetAttribute("ActionKey", "prompt.task")
+		prompt:SetAttribute("ObjectKey", "task." .. station.kind)
+		prompt.HoldDuration = Config.TaskHoldTime
+		prompt.MaxActivationDistance = 7
+		prompt.RequiresLineOfSight = false
+		prompt.Parent = station.anchor
+		prompt.Triggered:Connect(function(player)
+			local p = self:_participant(player)
+			if p then
+				self.round:doTask(p, station.kind)
+			end
+		end)
+	end
+end
+
+function World:taskEffect(kind)
+	for _, station in self.arena.stations do
+		if station.kind == kind then
+			self:soundAt(station.anchor, Sounds.Task[kind], 1, 90)
+			local part = station.reacts
+			local color, material = station.color or part.Color, station.material or part.Material
+			station.color, station.material = color, material
+			part.Color, part.Material = Color3.fromRGB(255, 190, 90), Enum.Material.Neon
+			local light = Instance.new("PointLight")
+			light.Color = part.Color
+			light.Range = 14
+			light.Parent = part
+			Debris:AddItem(light, 8)
+			station.uses = (station.uses or 0) + 1
+			local use = station.uses
+			task.delay(8, function()
+				if station.uses == use then
+					part.Color, part.Material = color, material
+				end
+			end)
+		end
+	end
 end
 
 -- Remplace la map par celle que les joueurs ont choisie
@@ -129,6 +284,8 @@ function World:setArena(id)
 	self.fuses = {}
 	self.arena = MapBuilder.buildArena(id, self.map.folder)
 	self:_buildPrompts()
+	self:_buildDoors()
+	self:_buildStations()
 	self:lights("warm")
 end
 
@@ -472,6 +629,7 @@ function World:_monster(p)
 		glow.Parent = eye
 		eye.Parent = p.model
 	end
+	Creature.dress(p.model, "shadow")
 	p.model:ScaleTo(MONSTER_SCALE)
 	p.monster = true
 end
@@ -483,7 +641,7 @@ function World:_clearMonster(p)
 	p.monster = false
 	p.model:ScaleTo(1)
 	for _, child in p.model:GetChildren() do
-		if child.Name == "MonsterEye" then
+		if child.Name == "MonsterEye" or child.Name == "MonsterFlesh" then
 			child:Destroy()
 		end
 	end

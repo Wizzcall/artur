@@ -46,6 +46,7 @@ local PLANK, OLD = rgb(96, 66, 46), rgb(78, 54, 40)
 
 return {
 	cabin = {
+		beams = true,
 		canvas = rgb(112, 92, 62),
 		wall = rgb(98, 68, 48), wallMaterial = M.WoodPlanks,
 		trim = rgb(50, 35, 28), trimMaterial = M.Wood,

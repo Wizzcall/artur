@@ -1,6 +1,7 @@
 -- Construit le lobby, la salle du procès et, à chaque partie, la map choisie.
 local Lighting = game:GetService("Lighting")
 local Props = require(script.Parent.Props)
+local Stations = require(script.Parent.Stations)
 local Themes = require(script.Parent.Themes)
 
 local MapBuilder = {}
@@ -193,6 +194,131 @@ function MapBuilder.build()
 	return { folder = map, podiums = podiums, trial = TRIAL, boards = boards }
 end
 
+-- Porte à deux battants. Le bois principal est ancré, le reste est soudé dessus.
+local function doubleDoor(folder, theme, alongX, line, center)
+	local frame = CFrame.new(if alongX then Vector3.new(center, 0, line) else Vector3.new(line, 0, center))
+		* CFrame.Angles(0, if alongX then 0 else math.pi / 2, 0)
+	local door = { center = frame.Position, leaves = {}, open = false, locked = false }
+	for _, s in { -1, 1 } do
+		local closed = frame * CFrame.new(s * 2, 5, 0)
+		local leaf = Instance.new("Part")
+		leaf.Name = "DoorLeaf"
+		leaf.Size = Vector3.new(3.96, 9.9, 0.35)
+		leaf.CFrame = closed
+		leaf.Color = theme.cabinet
+		leaf.Material = theme.cabinetMaterial
+		leaf.Anchored = true
+		local pass = Instance.new("PathfindingModifier")
+		pass.PassThrough = true -- les bots savent ouvrir les portes
+		pass.Parent = leaf
+		local function detail(sx, sy, sz, x, y, z, color, material)
+			local p = Instance.new("Part")
+			p.Name = "DoorDetail"
+			p.Size = Vector3.new(sx, sy, sz)
+			p.CFrame = closed * CFrame.new(x, y, z)
+			p.Color = color
+			p.Material = material
+			p.CanCollide = false
+			p.CanQuery = false
+			p.Massless = true
+			local weld = Instance.new("WeldConstraint")
+			weld.Part0 = leaf
+			weld.Part1 = p
+			weld.Parent = p
+			p.Parent = folder
+			return p
+		end
+		for _, side in { -1, 1 } do
+			local z = side * 0.2
+			for _, y in { -4.6, 0.1, 4.6 } do
+				detail(3.9, 0.5, 0.12, 0, y, z, theme.trim, theme.trimMaterial)
+			end
+			for _, x in { -1.72, 1.72 } do
+				detail(0.45, 9.6, 0.12, x, 0, z, theme.trim, theme.trimMaterial)
+			end
+			for _, y in { -2.3, 2.4 } do
+				detail(2.3, 3.4, 0.06, 0, y, z, theme.cabinet, theme.cabinetMaterial)
+			end
+			detail(0.4, 1.1, 0.08, -s * 1.55, -0.4, side * 0.28, Color3.fromRGB(150, 118, 58), Enum.Material.Metal)
+			detail(0.7, 0.16, 0.16, -s * 1.35, -0.2, side * 0.42, Color3.fromRGB(190, 152, 78), Enum.Material.Metal)
+		end
+		for _, y in { -3.6, 0, 3.6 } do
+			detail(0.2, 0.7, 0.5, s * 1.95, y, 0, Color3.fromRGB(70, 66, 62), Enum.Material.Metal)
+		end
+		leaf.Parent = folder
+		local hinge = frame * CFrame.new(s * 4, 5, 0)
+		table.insert(door.leaves, {
+			part = leaf,
+			closed = closed,
+			-- Pas tout à fait 90° : le battant reste visible, entrouvert sur le noir
+			open = hinge * CFrame.Angles(0, s * math.rad(97), 0) * CFrame.new(-s * 2, 0, 0),
+		})
+	end
+	local handle = Instance.new("Part")
+	handle.Name = "DoorHandle"
+	handle.Size = Vector3.one
+	handle.Position = door.center + Vector3.new(0, 4.5, 0)
+	handle.Transparency = 1
+	handle.Anchored = true
+	handle.CanCollide = false
+	handle.CanQuery = false
+	handle.Parent = folder
+	door.handle = handle
+	return door
+end
+
+-- Désordre et usure : chaque pièce est différente
+local function clutter(folder, theme, center, floor, random)
+	local add = Props.maker(folder, CFrame.new(center))
+	local ghost = { ghost = true }
+	local M = Enum.Material
+	-- Corniche et structure du plafond
+	for _, s in { -1, 1 } do
+		add(ROOM - 1, 0.5, 0.5, 0, HEIGHT - 0.3, s * (ROOM / 2 - 0.7), theme.trim, theme.trimMaterial, ghost)
+		add(0.5, 0.5, ROOM - 1, s * (ROOM / 2 - 0.7), HEIGHT - 0.3, 0, theme.trim, theme.trimMaterial, ghost)
+	end
+	if theme.beams then
+		for _, x in { -11, -5.5, 5.5, 11 } do
+			add(1, 1, ROOM - 1, x, HEIGHT - 0.6, 0, theme.trim, theme.trimMaterial, ghost)
+		end
+	else
+		for i, x in { -13, -12.2 } do
+			add(ROOM - 1, 0.5, 0.5, x, HEIGHT - 1, 0, if i == 1 then Color3.fromRGB(110, 64, 48) else Color3.fromRGB(96, 104, 106), M.CorrodedMetal, { shape = Enum.PartType.Cylinder, ry = 90, ghost = true })
+		end
+		add(2.4, 0.12, 2.4, 9, HEIGHT - 0.1, -9, Color3.fromRGB(90, 96, 98), M.Metal, ghost)
+		for i = 0, 4 do
+			add(2, 0.1, 0.18, 9, HEIGHT - 0.2, -9.8 + i * 0.4, Color3.fromRGB(24, 26, 28), M.Metal, ghost)
+		end
+	end
+	-- Taches d'humidité, lattes disjointes, fissures
+	for _ = 1, 4 do
+		local w = random:NextNumber(1.5, 5)
+		add(0.03, w, w * random:NextNumber(0.6, 1), random:NextNumber(-13, 13), 0.03, random:NextNumber(-13, 13), floor:Lerp(shadow, 0.35), M.Concrete, { shape = Enum.PartType.Cylinder, rz = 90, ghost = true, alpha = 0.35 })
+	end
+	for _, s in { -1, 1 } do
+		local x, y = random:NextNumber(9, 14) * s, random:NextNumber(9, 11)
+		for i = 0, 4 do
+			add(0.07, 1.3, 0.05, x + i * 0.35 * s, y - i * 0.85, s * (ROOM / 2 - 0.52), shadow, M.SmoothPlastic, { rz = s * (if i % 2 == 0 then 44 else 8), ghost = true })
+		end
+	end
+	-- Papiers, éclats et livres tombés
+	for _ = 1, 9 do
+		add(0.75, 0.02, 1, random:NextNumber(-13, 13), 0.12, random:NextNumber(-13, 13), theme.canvas:Lerp(Color3.new(1, 1, 1), random:NextNumber(0.1, 0.5)), M.SmoothPlastic, { ry = random:NextNumber(0, 180), rx = random:NextNumber(-3, 3), ghost = true })
+	end
+	for _ = 1, 3 do
+		add(0.9, 0.25, 1.2, random:NextNumber(-13, 13), 0.2, random:NextNumber(-13, 13), Color3.fromHSV(random:NextNumber(), 0.45, 0.3), M.Fabric, { ry = random:NextNumber(0, 180), ghost = true })
+	end
+	for _ = 1, 6 do
+		add(random:NextNumber(0.2, 0.6), 0.12, random:NextNumber(0.2, 0.5), random:NextNumber(-14, 14), 0.08, random:NextNumber(-14, 14), theme.wall, theme.wallMaterial, { ry = random:NextNumber(0, 180), ghost = true })
+	end
+	-- Toiles d'araignée dans deux angles
+	for _, c in { { -1, 1 }, { 1, -1 } } do
+		for i = 0, 5 do
+			add(0.03, random:NextNumber(2.5, 4), 0.03, c[1] * (ROOM / 2 - 1.4), HEIGHT - 1.7, c[2] * (ROOM / 2 - 1.4), Color3.fromRGB(190, 190, 195), M.Fabric, { rx = i * 30, rz = 45 - i * 14, ghost = true, alpha = 0.55 })
+		end
+	end
+end
+
 -- ===== La map de la partie =====
 function MapBuilder.buildArena(id, parent)
 	local theme = Themes[id]
@@ -201,7 +327,7 @@ function MapBuilder.buildArena(id, parent)
 	folder.Name = "Arena"
 	local part, _, label = tools(folder)
 	local random = Random.new(11)
-	local arena = { id = id, folder = folder, rooms = {}, lamps = {}, doors = {}, hideSpots = {}, fuseSpots = {}, spawns = {} }
+	local arena = { id = id, folder = folder, rooms = {}, lamps = {}, doors = {}, hideSpots = {}, fuseSpots = {}, spawns = {}, stations = {} }
 
 	part("Ground", Vector3.new(400, 2, 400), Vector3.new(0, -2, 0), theme.ground, theme.groundMaterial)
 	part("Roof", Vector3.new(HALF * 2 + 3, 1, HALF * 2 + 3), Vector3.new(0, HEIGHT + 0.5, 0), theme.ceiling, theme.ceilingMaterial)
@@ -251,11 +377,7 @@ function MapBuilder.buildArena(id, parent)
 		else
 			put("Lintel", 8, HEIGHT - 10, (HEIGHT + 10) / 2, 0, 1, theme.wall, theme.wallMaterial)
 			put("Frame", 9.2, 0.7, 10.2, 0, 1.6, theme.trim, theme.trimMaterial)
-			local door = put("Door", 8, 10, 5, 0, 0.6, Color3.fromRGB(110, 25, 25), Enum.Material.WoodPlanks)
-			door.CanCollide = false
-			door.CanQuery = false
-			door.Transparency = 1
-			table.insert(arena.doors, door)
+			table.insert(arena.doors, doubleDoor(folder, theme, alongX, line, center))
 		end
 	end
 	for _, line in { -HALF, -ROOM / 2, ROOM / 2, HALF } do
@@ -310,6 +432,33 @@ function MapBuilder.buildArena(id, parent)
 				end
 			end
 		end
+
+		clutter(folder, theme, center, room.floor, random)
+
+		-- Mission de la pièce, contre le mur du fond
+		local kind = Stations.Kinds[index]
+		local station = Instance.new("Model")
+		station.Name = "Station"
+		station:SetAttribute("Kind", kind)
+		local stationAt = CFrame.new(center + Vector3.new(6.6, 0, -ROOM / 2 + 1.7)) * CFrame.Angles(0, math.pi, 0)
+		local reacts = Stations.Build[kind](Props.maker(station, stationAt))
+		local anchor = Instance.new("Part")
+		anchor.Name = "Anchor"
+		anchor.Size = Vector3.one
+		anchor.CFrame = stationAt * CFrame.new(0, 3, -0.6)
+		anchor.Transparency = 1
+		anchor.Anchored = true
+		anchor.CanCollide = false
+		anchor.CanQuery = false
+		anchor.Parent = station
+		station.Parent = folder
+		table.insert(arena.stations, {
+			kind = kind,
+			room = room.key,
+			anchor = anchor,
+			reacts = reacts,
+			front = (stationAt * CFrame.new(0, 1, -3.4)).Position,
+		})
 
 		-- Suspension
 		part("Cord", Vector3.new(0.12, 2, 0.12), center + Vector3.new(0, HEIGHT - 1, 0), shadow, Enum.Material.Metal)
@@ -369,13 +518,8 @@ function MapBuilder.buildArena(id, parent)
 		end
 		drops.Parent = cloud
 	end
-	-- La silhouette derrière une fenêtre ; elle approche chaque nuit (voir Haunts)
+	-- La silhouette derrière une fenêtre approche chaque nuit : elle est posée par Haunts
 	folder:SetAttribute("WatcherWall", -HALF)
-	part("WatcherBody", Vector3.new(2.4, 8, 1.4), Vector3.new(0, 3, -HALF - 16), shadow, Enum.Material.SmoothPlastic)
-	part("WatcherHead", Vector3.new(1.8, 2, 1.6), Vector3.new(0, 8, -HALF - 16), shadow, Enum.Material.SmoothPlastic)
-	for _, x in { -0.4, 0.4 } do
-		part("WatcherEye", Vector3.new(0.3, 0.2, 0.1), Vector3.new(x, 8.2, -HALF - 15.15), Color3.fromRGB(255, 20, 20), Enum.Material.Neon)
-	end
 
 	folder.Parent = parent
 	return arena

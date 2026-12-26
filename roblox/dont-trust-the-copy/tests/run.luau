@@ -108,6 +108,12 @@ local function simulate(playerCount, forced, leaver, size)
 		for _, p in round:living() do
 			if math.random() < 0.003 then round:useSpot(p, math.random(1, 4)) end
 			if math.random() < 0.01 then round:emote(p, "laugh") end
+			if math.random() < dt / 34 and round:canInteract(p) then
+				local before, done = round.fuses, 0
+				for _, item in p.tasks do if not item.done then assert(round:doTask(p, item.kind)); assert(not round:doTask(p, item.kind), "mission faite deux fois"); break end end
+				for _, item in p.tasks do if item.done then done += 1 end end
+				assert(round.fuses - before <= (if round:isEvil(p) then 0 else 1), "fusible en trop")
+			end
 			if p.hidden then assert(round.phase == "HUNT", "caché hors de la chasse") end
 		end
 		if round.double.alive and math.random() < 0.05 then round:attack(round.double) end
@@ -123,7 +129,7 @@ local function simulate(playerCount, forced, leaver, size)
 		-- Entrées hostiles ou absurdes : doivent être ignorées
 		if math.random() < 0.02 then
 			local p = people[math.random(1, size)]
-			round:vote(p, "HACK"); round:answer(p, 99); round:answer(p, {}); round:attack(p); round:whisper(p, "x"); round:whisper(p, 9); round:lockDoor(p); round:fakeScream(p); round:emote(p, {}); round:bet(p, "Z"); round:useSpot(p, nil); if p ~= round.killer then assert(not round:placeTrap(p, "trap")) end
+			round:vote(p, "HACK"); round:answer(p, 99); round:answer(p, {}); round:attack(p); round:whisper(p, "x"); round:whisper(p, 9); round:lockDoor(p); round:fakeScream(p); round:emote(p, {}); round:bet(p, "Z"); round:useSpot(p, nil); assert(not round:doTask(p, "HACK")); if p ~= round.killer then assert(not round:placeTrap(p, "trap")) end
 			if p ~= round.detective then assert(not round:detect(p)) end
 		end
 	end
@@ -144,12 +150,13 @@ local function simulate(playerCount, forced, leaver, size)
 		end
 		if type(payload.text) == "table" and payload.text.k == "medium.hint" then
 			assert(p == round.medium and p.alive, "indice au mauvais joueur")
-			local truth = { ["q.totem"] = round.target.totem, ["q.room"] = round.target.room, ["q.fuses"] = Rules.fuseLabel(round.target.fuses), ["q.word"] = round.target.word, ["q.copied"] = round.previousTarget and round.previousTarget.name }
+			local truth = { ["q.totem"] = round.target.totem, ["q.room"] = round.target.room, ["q.fuses"] = Rules.fuseLabel(round.target.fuses), ["q.word"] = round.target.word, ["q.task"] = "task." .. round.target.tasks[1].kind, ["q.copied"] = round.previousTarget and round.previousTarget.name }
 			assert(truth[payload.text.q.k] == payload.text.answer.k, "faux indice")
 		end
 		if payload.isKiller then assert(p == round.killer, "Tueur divulgué") end
 		if kind == "job" and (payload.text.k == "job.killer" or payload.text.k == "job.ally") then assert(round:isEvil(p), "complices divulgués") end
 		if kind == "question" then round:answer(p, math.random(1, #payload.options)) end
+		if kind == "question" and payload.text == "q.task" then local n = 0 for _, o in payload.options do for _, item in round.target.tasks do if o == "task." .. item.kind then n += 1 end end end assert(n == 1, "réponse ambiguë") end
 		if kind == "vote" then
 			assert(p ~= round.double and p ~= round.target, "un suspect vote")
 			round:vote(p, if math.random() < 0.5 then "A" else "B")
@@ -161,6 +168,7 @@ local function simulate(playerCount, forced, leaver, size)
 	end
 	local ROOMS = { "living", "kitchen", "bedroom", "library", "hall", "gym" }
 	function world:rooms() return ROOMS end
+	function world:tasks() local l = {} for i, k in { "candles", "radio", "valve", "phone", "musicbox", "mirror", "breaker", "clock", "safe" } do l[i] = { kind = k, room = "hall" } end return l end
 	function world:room(p) return ROOMS[math.random(1, 6)] end
 	local trapCount = 0
 	function world:placeTrap(p) assert(p == round.killer); trapCount += 1; return trapCount end
@@ -168,7 +176,7 @@ local function simulate(playerCount, forced, leaver, size)
 	function world:distance() return math.random() * 40 end
 	function world:lockDoor() return math.random() < 0.7 end
 	function world:kill(p) assert(not p.alive) end
-	for _, name in { "lights", "plate", "scatter", "sound", "sabotage", "scream", "hide", "emote", "weapon", "removeTrap", "snare", "trial", "endTrial", "reveal" } do
+	for _, name in { "lights", "plate", "scatter", "sound", "sabotage", "scream", "hide", "emote", "taskEffect", "weapon", "removeTrap", "snare", "trial", "endTrial", "reveal" } do
 		world[name] = function() end
 	end
 	round = Round.new(world, Config, Rules, rng, people)

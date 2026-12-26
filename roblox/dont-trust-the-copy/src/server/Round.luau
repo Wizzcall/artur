@@ -41,6 +41,7 @@ function Round.new(world, config, rules, rng, participants)
 		p.goodVotes, p.kills, p.goodBets = 0, 0, 0
 		p.hidden, p.hiddenUntil, p.hideReady, p.emoteReady, p.word = nil, 0, 0, 0, ""
 		p.trappedUntil = nil
+		p.tasks, p.tasksDone, p.doors, p.hides = {}, 0, 0, 0
 	end
 	return self
 end
@@ -114,6 +115,56 @@ function Round:deposit(p)
 	self.world:send(p, "carry", { carrying = false })
 	self.world:sound("fuse")
 	self:sendProgress()
+	return true
+end
+
+-- ===== Missions de la nuit =====
+function Round:giveTasks()
+	local all = self.world:tasks()
+	for _, p in self:living() do
+		p.tasks = {}
+		for i, item in self.rules.shuffle(self.rng, all) do
+			if i > self.config.TasksPerNight then
+				break
+			end
+			table.insert(p.tasks, { kind = item.kind, room = item.room, done = false })
+		end
+		self.world:send(p, "tasks", { list = p.tasks })
+	end
+end
+
+function Round:doTask(p, kind)
+	if not self:canInteract(p) then
+		return false
+	end
+	local mine, left = nil, 0
+	for _, item in p.tasks do
+		if not item.done then
+			if item.kind == kind then
+				mine = item
+			else
+				left += 1
+			end
+		end
+	end
+	if not mine then
+		self.world:send(p, "toast", { text = "toast.nottask" })
+		return false
+	end
+	mine.done = true
+	p.tasksDone += 1
+	self.world:taskEffect(kind)
+	self.world:send(p, "tasks", { list = p.tasks })
+	if left > 0 then
+		self.world:send(p, "toast", { text = "toast.task" })
+		return true
+	end
+	-- Le Double et le Tueur voient le même message, mais n'aident personne
+	self.world:send(p, "toast", { text = "toast.tasks" })
+	if not self:isEvil(p) then
+		self.fuses += 1
+		self:sendProgress()
+	end
 	return true
 end
 
@@ -235,6 +286,7 @@ function Round:useSpot(p, spot)
 	end
 	p.hidden = spot
 	p.hiddenUntil = self.world:now() + self.config.HideTime
+	p.hides += 1
 	self.world:hide(p, spot, true)
 	self.world:send(p, "toast", { text = { k = "toast.hidden", seconds = self.config.HideTime } })
 	return true
@@ -359,7 +411,6 @@ function Round:lockDoor(p)
 		return false
 	end
 	self:startCooldown(p, "lock", self.config.LockCooldown)
-	self.world:sound("door")
 	self.world:send(nil, "toast", { text = "toast.locked" })
 	return true
 end
@@ -606,6 +657,7 @@ function Round:calm()
 		)
 	end
 	self:giveWords()
+	self:giveTasks()
 	self:sendProgress()
 	self:waitPhase(self.config.CalmTime)
 end
@@ -713,6 +765,26 @@ function Round:makeQuestions()
 		correct = target.word,
 		options = rules.options(rng, self.config.Words, target.word, 4),
 	})
+	-- Une seule de ses missions est proposée : la réponse est toujours unique
+	if target.tasks[1] then
+		local kinds = {}
+		for _, item in self.world:tasks() do
+			local other = false
+			for i = 2, #target.tasks do
+				other = other or target.tasks[i].kind == item.kind
+			end
+			if not other then
+				table.insert(kinds, "task." .. item.kind)
+			end
+		end
+		local answer = "task." .. target.tasks[1].kind
+		table.insert(all, {
+			id = "whisper.task",
+			text = "q.task",
+			correct = answer,
+			options = rules.options(rng, kinds, answer, 4),
+		})
+	end
 	if self.previousTarget then
 		local names = {}
 		for _, p in self.participants do

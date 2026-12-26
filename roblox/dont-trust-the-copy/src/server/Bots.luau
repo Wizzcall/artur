@@ -64,6 +64,7 @@ function Bots.start(world, round, bot)
 					humanoid:MoveTo(root.Position)
 					return false
 				end
+				world:openNear(bot)
 				task.wait(0.1)
 			end
 		end
@@ -88,6 +89,21 @@ function Bots.start(world, round, bot)
 		if bot.carrying and walkTo(world.arena.generatorFront, 22) then
 			task.wait(1)
 			world:useGenerator(bot)
+		end
+	end
+
+	-- Le Double et le Tueur font semblant, comme tout le monde
+	local function mission()
+		for _, item in bot.tasks do
+			if not item.done then
+				for _, station in world.arena.stations do
+					if station.kind == item.kind and walkTo(station.front, 16) then
+						task.wait(Config.TaskHoldTime)
+						round:doTask(bot, item.kind)
+						return
+					end
+				end
+			end
 		end
 	end
 
@@ -162,6 +178,8 @@ function Bots.start(world, round, bot)
 					hunt()
 				elseif not round:isEvil(bot) and round.phase == "HUNT" and world:now() >= bot.hideReady and rng:NextNumber() < Config.BotHideChance then
 					hide()
+				elseif not bot.carrying and rng:NextNumber() < Config.BotTaskChance then
+					mission()
 				elseif bot.carrying or rng:NextNumber() < Config.BotFuseChance then
 					repair()
 				else

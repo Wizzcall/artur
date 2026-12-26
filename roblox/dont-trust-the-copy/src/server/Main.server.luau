@@ -10,6 +10,7 @@ local Bots = require(script.Parent.Bots)
 local Data = require(script.Parent.Data)
 local Leaderboards = require(script.Parent.Leaderboards)
 local MapBuilder = require(script.Parent.MapBuilder)
+local Monsters = require(script.Parent.Monsters)
 local Round = require(script.Parent.Round)
 local Shop = require(script.Parent.Shop)
 local World = require(script.Parent.World)
@@ -25,6 +26,7 @@ toServer.Parent = ReplicatedStorage
 
 local world = World.new(MapBuilder.build(), toClient)
 Data.start(toClient)
+Monsters.start()
 Leaderboards.start(world.map.boards)
 
 -- Les auras n'existent que dans le lobby : en partie, elles trahiraient le Double
@@ -309,6 +311,9 @@ local function playRound()
 					survived = p.alive,
 					goodVotes = p.goodVotes,
 					fuses = p.fuses,
+					tasks = p.tasksDone,
+					doors = p.doors,
+					hides = p.hides,
 					liar = won and p == round.double,
 				})
 				task.spawn(Data.save, p.player)
@@ -347,5 +352,6 @@ while true do
 	local map = chooseMap()
 	toClient:FireAllClients("toast", { text = { k = "map.chosen", map = { k = "map." .. map } }, seconds = 5 })
 	world:setArena(map)
+	toClient:FireAllClients("map", { id = map })
 	playRound()
 end

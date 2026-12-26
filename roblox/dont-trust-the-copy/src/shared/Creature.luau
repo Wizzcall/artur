@@ -1,0 +1,245 @@
+-- Le monstre : un corps décharné, sculpté membre par membre.
+--   Creature.build(look)     une créature autonome, animée par Creature.pose
+--   Creature.dress(modèle)   recouvre un avatar R15 (le Double démasqué)
+local Creature = {}
+
+local M = Enum.Material
+local rgb = Color3.fromRGB
+
+Creature.Looks = {
+	stalker = { skin = rgb(158, 150, 138), dark = rgb(74, 60, 56), bone = rgb(206, 196, 170), hole = rgb(8, 3, 5), eye = rgb(255, 244, 214), hair = rgb(14, 11, 11) },
+	shadow = { skin = rgb(24, 21, 26), dark = rgb(10, 8, 12), bone = rgb(186, 176, 150), hole = rgb(0, 0, 0), eye = rgb(255, 26, 18), hair = rgb(4, 4, 6) },
+	burnt = { skin = rgb(92, 54, 44), dark = rgb(40, 22, 20), bone = rgb(190, 170, 140), hole = rgb(6, 2, 2), eye = rgb(255, 150, 40), hair = rgb(20, 14, 12) },
+}
+
+-- Chaque pièce : { largeur, hauteur, profondeur, x, y, z, teinte, rx, rz, forme }
+-- en fraction de la taille du membre. L'avant est vers -Z. Forme : ellipsoïde, sauf "bar".
+local SHAPES = {}
+
+do
+	local head = {
+		{ 0.98, 0.9, 1.02, 0, 0.12, 0.04, "skin" }, -- crâne
+		{ 0.7, 0.56, 0.7, 0, -0.14, -0.13, "skin" }, -- face
+		{ 0.13, 0.2, 0.12, 0, -0.1, -0.455, "hole" }, -- nez rongé jusqu'à l'os
+		{ 0.05, 0.22, 0.12, 0.004, -0.04, -0.46, "skin" },
+		{ 0.5, 0.74, 0.3, 0.01, -0.5, -0.32, "hole" }, -- gueule béante
+		{ 0.6, 0.2, 0.56, 0.015, -0.88, -0.14, "skin" }, -- mâchoire décrochée
+		{ 0.2, 0.07, 0.36, 0.03, -0.76, -0.34, "dark" }, -- langue
+		{ 0.52, 0.07, 0.1, 0, -0.225, -0.43, "dark" }, -- gencives
+		{ 0.44, 0.07, 0.1, 0.015, -0.8, -0.4, "dark" },
+	}
+	for _, s in { -1, 1 } do
+		-- Orbites profondes, de taille inégale ; l'œil n'est qu'une lueur au fond
+		local w = if s < 0 then 0.31 else 0.27
+		table.insert(head, { w, 0.27, 0.24, s * 0.2, 0.08, -0.4, "hole", 0, s * -14 })
+		table.insert(head, { 0.05, 0.045, 0.05, s * 0.195, 0.07, -0.515, "eye" })
+		table.insert(head, { 0.36, 0.09, 0.2, s * 0.2, 0.225, -0.41, "skin", 0, s * -16 }) -- arcade froncée
+		table.insert(head, { 0.24, 0.07, 0.3, s * 0.27, -0.08, -0.36, "skin", 0, s * 22 }) -- pommette
+		table.insert(head, { 0.14, 0.4, 0.34, s * 0.31, -0.32, -0.17, "dark" }) -- joue creuse
+		table.insert(head, { 0.07, 0.6, 0.2, s * 0.3, -0.56, -0.12, "skin", -10, s * 5 }) -- tendon de mâchoire
+		table.insert(head, { 0.08, 0.24, 0.16, s * 0.49, 0.02, 0.05, "skin", 0, s * -12 }) -- oreille
+		for i = 0, 3 do -- lambeaux de peau entre les lèvres
+			table.insert(head, { 0.022, 0.5 + i * 0.04, 0.03, s * (0.2 + i * 0.028), -0.5, -0.42 + i * 0.06, "skin", 0, s * (3 + i * 3) })
+		end
+		for i = 0, 3 do -- rides et veines autour des yeux
+			table.insert(head, { 0.012, 0.16, 0.02, s * (0.12 + i * 0.06), -0.1 + math.abs(i - 1) * 0.02, -0.47 + i * 0.03, "dark", 0, s * (i * 16 - 12) })
+			table.insert(head, { 0.2, 0.012, 0.02, s * 0.13, 0.32 + i * 0.035, -0.44 + i * 0.022, "dark", 0, s * (i * 5 - 14) })
+		end
+	end
+	-- Dents fines, irrégulières, trop nombreuses
+	for i = -6, 6 do
+		local bend = i * i * 0.0022
+		local long = 0.09 + ((i * 5) % 7) * 0.016
+		local lean = ((i * 3) % 5 - 2) * 4
+		table.insert(head, { 0.032, long * 2, 0.045, i * 0.036, -0.25 - long * 0.4, -0.475 + bend, "bone", 8, lean })
+		if i % 6 ~= 1 then
+			table.insert(head, { 0.03, long * 1.8, 0.04, i * 0.032 + 0.015, -0.78 + long * 0.4, -0.45 + bend, "bone", -8, -lean })
+		end
+	end
+	for i = 0, 27 do -- cheveux filasses
+		local angle = i / 27 * math.pi * 1.1 - 0.15
+		local long = 0.8 + (i * 7 % 6) * 0.17
+		table.insert(head, { 0.045, long, 0.04, math.cos(angle) * 0.5, 0.46 - long / 2, math.sin(angle) * 0.48 - 0.02, "hair", (i % 3 - 1) * 3, math.cos(angle) * 6, "bar" })
+	end
+	for i, x in { -0.3, -0.12, 0.07, 0.24, 0.36 } do -- mèches devant le visage
+		local long = 0.55 + (i * 3 % 4) * 0.2
+		table.insert(head, { 0.02, long, 0.02, x, 0.42 - long / 2, -0.56, "hair", -5, x * 14, "bar" })
+	end
+	table.insert(head, { 1.02, 0.46, 1.04, 0, 0.38, 0.09, "hair" })
+	SHAPES.Head = head
+
+	local chest = {
+		{ 1, 0.62, 0.86, 0, 0.2, 0, "skin" },
+		{ 0.62, 0.8, 0.66, 0, -0.14, 0.04, "dark" },
+		{ 0.1, 0.72, 0.16, 0, 0.08, -0.42, "bone" }, -- sternum
+		{ 0.28, 0.4, 0.34, 0, 0.56, -0.02, "skin" }, -- cou
+	}
+	for _, s in { -1, 1 } do
+		table.insert(chest, { 0.42, 0.09, 0.14, s * 0.24, 0.42, -0.34, "skin", 0, s * 10 }) -- clavicule
+		table.insert(chest, { 0.36, 0.42, 0.5, s * 0.42, 0.32, 0, "skin" }) -- épaule
+		table.insert(chest, { 0.3, 0.44, 0.14, s * 0.22, 0.14, 0.4, "skin", 0, s * -14 }) -- omoplate
+		for i = 0, 5 do -- côtes saillantes
+			table.insert(chest, { 0.5 - i * 0.03, 0.055, 0.3, s * 0.24, 0.26 - i * 0.12, -0.28 + i * 0.012, "skin", 0, s * (14 + i * 3) })
+			table.insert(chest, { 0.1, 0.05, 0.6, s * (0.45 - i * 0.025), 0.2 - i * 0.12, 0, "skin", 12, 0 })
+		end
+	end
+	for i = 0, 6 do -- vertèbres
+		table.insert(chest, { 0.13, 0.1, 0.28, 0, 0.5 - i * 0.16, 0.46, "bone", 28, 0 })
+	end
+	SHAPES.UpperTorso = chest
+
+	SHAPES.LowerTorso = {
+		{ 0.62, 1.1, 0.62, 0, 0.3, 0, "dark" },
+		{ 1, 0.7, 0.9, 0, -0.16, 0, "skin" },
+		{ 0.34, 0.5, 0.3, -0.36, 0.05, -0.3, "skin", 0, -24 },
+		{ 0.34, 0.5, 0.3, 0.36, 0.05, -0.3, "skin", 0, 24 },
+		{ 0.18, 0.3, 0.3, 0, 0.3, 0.42, "bone" },
+	}
+
+	local function bone(thin)
+		return {
+			{ 1, 0.24, 1, 0, 0.42, 0, "skin" }, -- articulation
+			{ thin, 1, thin, 0, 0, 0, "skin" },
+			{ thin * 1.35, 0.5, thin * 1.3, 0, 0.16, 0.04, "skin" }, -- muscle desséché
+			{ 0.14, 0.7, 0.14, thin * 0.42, -0.06, -thin * 0.3, "dark" }, -- tendons
+			{ 0.12, 0.6, 0.12, -thin * 0.4, -0.02, -thin * 0.32, "dark" },
+			{ 0.86, 0.18, 0.9, 0, -0.44, 0, "skin" },
+		}
+	end
+	SHAPES.UpperArm, SHAPES.LowerArm = bone(0.66), bone(0.58)
+	SHAPES.UpperLeg, SHAPES.LowerLeg = bone(0.74), bone(0.56)
+
+	local hand = { { 1, 0.7, 0.6, 0, 0.2, 0, "skin" } }
+	for f = -2, 2 do
+		local spread = f * 7
+		table.insert(hand, { 0.17, 0.8, 0.26, f * 0.2, -0.4, -0.06, "skin", 8, spread })
+		table.insert(hand, { 0.19, 0.17, 0.3, f * 0.23, -0.74, -0.1, "dark" })
+		table.insert(hand, { 0.13, 0.8, 0.2, f * 0.27, -1.1, -0.2, "skin", 16, spread })
+		table.insert(hand, { 0.1, 0.5, 0.16, f * 0.32, -1.62, -0.42, "bone", 28, spread })
+	end
+	SHAPES.Hand = hand
+	SHAPES.Foot = {
+		{ 0.9, 0.9, 0.8, 0, 0.1, 0.12, "skin" },
+		{ 0.18, 0.4, 0.5, -0.3, -0.25, -0.5, "bone" },
+		{ 0.18, 0.4, 0.56, 0, -0.25, -0.54, "bone" },
+		{ 0.18, 0.4, 0.5, 0.3, -0.25, -0.5, "bone" },
+	}
+end
+
+-- Proportions de la créature autonome : trop grande, bras trop longs
+local SIZES = {
+	Head = Vector3.new(1.5, 2, 1.7),
+	UpperTorso = Vector3.new(2.1, 2.3, 1.15),
+	LowerTorso = Vector3.new(1.35, 1.1, 0.9),
+	UpperArm = Vector3.new(0.55, 2.5, 0.55),
+	LowerArm = Vector3.new(0.5, 2.7, 0.5),
+	Hand = Vector3.new(0.7, 0.75, 0.4),
+	UpperLeg = Vector3.new(0.72, 2.5, 0.75),
+	LowerLeg = Vector3.new(0.6, 2.6, 0.62),
+	Foot = Vector3.new(0.65, 0.35, 1.3),
+}
+
+local function kindOf(limb)
+	return string.gsub(string.gsub(limb, "^Left", ""), "^Right", "")
+end
+
+local function sculpt(parent, shapes, size, look, anchored)
+	local pieces = {}
+	for _, s in shapes do
+		local p = Instance.new("Part")
+		p.Name = "Flesh"
+		p.Size = Vector3.new(
+			math.max(0.05, s[1] * size.X),
+			math.max(0.05, s[2] * size.Y),
+			math.max(0.05, s[3] * size.Z)
+		)
+		p.Color = look[s[7]]
+		p.Material = if s[7] == "eye" then M.Neon elseif s[7] == "hair" then M.Fabric elseif s[7] == "skin" or s[7] == "dark" then M.Leather else M.SmoothPlastic
+		p.Anchored = anchored
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.Massless = true
+		if s[10] ~= "bar" then
+			local mesh = Instance.new("SpecialMesh")
+			mesh.MeshType = Enum.MeshType.Sphere
+			mesh.Parent = p
+		end
+		p.Parent = parent
+		table.insert(pieces, {
+			part = p,
+			offset = CFrame.new(s[4] * size.X, s[5] * size.Y, s[6] * size.Z) * CFrame.Angles(math.rad(s[8] or 0), 0, math.rad(s[9] or 0)),
+		})
+	end
+	return pieces
+end
+
+function Creature.build(lookName)
+	local look = Creature.Looks[lookName] or Creature.Looks.stalker
+	local rig = { model = Instance.new("Model"), limbs = {} }
+	rig.model.Name = "Creature"
+	for _, limb in {
+		"Head", "UpperTorso", "LowerTorso",
+		"LeftUpperArm", "LeftLowerArm", "LeftHand", "RightUpperArm", "RightLowerArm", "RightHand",
+		"LeftUpperLeg", "LeftLowerLeg", "LeftFoot", "RightUpperLeg", "RightLowerLeg", "RightFoot",
+	} do
+		local kind = kindOf(limb)
+		rig.limbs[limb] = sculpt(rig.model, SHAPES[kind], SIZES[kind], look, true)
+	end
+	Creature.pose(rig, CFrame.new(), 0, 0, 0)
+	return rig
+end
+
+-- `feet` : position au sol, tournée vers -Z. `stride` : avancement de la marche en radians,
+-- `effort` : 0 immobile, 1 course. `reach` : 0 bras ballants, 1 bras tendus vers la proie.
+function Creature.pose(rig, feet, stride, effort, reach, tilt)
+	local function put(limb, cframe)
+		for _, piece in rig.limbs[limb] do
+			piece.part.CFrame = cframe * piece.offset
+		end
+	end
+	local A = CFrame.Angles
+	local swing = math.sin(stride) * 0.75 * effort
+	local lean = -0.22 - 0.3 * effort
+	local hips = feet * CFrame.new(0, 5.35 - math.abs(math.sin(stride)) * 0.25 * effort, 0) * A(lean * 0.4, 0, math.sin(stride) * 0.05)
+	put("LowerTorso", hips)
+	local chest = hips * CFrame.new(0, 0.5, 0) * A(lean, swing * 0.2, 0) * CFrame.new(0, 1.2, 0)
+	put("UpperTorso", chest)
+	put("Head", chest * CFrame.new(0, 1.3, -0.15) * A(-lean * 1.5, 0, tilt or 0.18) * CFrame.new(0, 1, -0.1))
+	for name, s in { Left = -1, Right = 1 } do
+		local arm = chest * CFrame.new(s * 1.15, 0.75, 0) * A(-lean + 0.1 + swing * s * 0.8 + reach * 1.35, 0, s * (0.14 - reach * 0.05))
+		put(name .. "UpperArm", arm * CFrame.new(0, -1.2, 0))
+		local elbow = arm * CFrame.new(0, -2.4, 0) * A(0.3 + 0.35 * effort - reach * 0.15, 0, -s * 0.08)
+		put(name .. "LowerArm", elbow * CFrame.new(0, -1.3, 0))
+		put(name .. "Hand", elbow * CFrame.new(0, -2.75, 0) * A(0.15 + reach * 0.3, 0, 0))
+		local leg = feet * CFrame.new(s * 0.45, 5.1, 0) * A(-swing * s + 0.12, 0, s * 0.04)
+		put(name .. "UpperLeg", leg * CFrame.new(0, -1.2, 0))
+		local bend = -0.24 - effort * 0.8 * math.max(0, math.cos(stride) * s)
+		local knee = leg * CFrame.new(0, -2.4, 0) * A(bend, 0, 0)
+		put(name .. "LowerLeg", knee * CFrame.new(0, -1.25, 0))
+		put(name .. "Foot", knee * CFrame.new(0, -2.55, -0.25) * A(-bend - 0.12, 0, 0))
+	end
+end
+
+-- Recouvre un avatar R15 de chair de monstre, soudée à ses membres
+function Creature.dress(character, lookName)
+	local look = Creature.Looks[lookName] or Creature.Looks.shadow
+	local costume = Instance.new("Model")
+	costume.Name = "MonsterFlesh"
+	for _, limb in character:GetChildren() do
+		local shapes = limb:IsA("BasePart") and SHAPES[kindOf(limb.Name)]
+		if shapes then
+			for _, piece in sculpt(costume, shapes, limb.Size * 1.12, look, false) do
+				piece.part.CFrame = limb.CFrame * piece.offset
+				local weld = Instance.new("WeldConstraint")
+				weld.Part0 = limb
+				weld.Part1 = piece.part
+				weld.Parent = piece.part
+			end
+		end
+	end
+	costume.Parent = character
+	return costume
+end
+
+return Creature

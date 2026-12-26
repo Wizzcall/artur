@@ -21,23 +21,31 @@ export type Data = {
 
 Profile.DailyCoins = { 20, 30, 40, 50, 60, 80, 120 } -- 7 jours de suite, puis reste au maximum
 
+-- Une ligne sur deux : les missions d'un même jour portent sur des actions différentes
 Profile.MissionPool = {
 	{ id = "play3", stat = "games", goal = 3, coins = 30 },
 	{ id = "survive2", stat = "survived", goal = 2, coins = 40 },
 	{ id = "vote2", stat = "goodVotes", goal = 2, coins = 50 },
 	{ id = "fuse8", stat = "fuses", goal = 8, coins = 40 },
 	{ id = "win2", stat = "wins", goal = 2, coins = 50 },
+	{ id = "hide3", stat = "hides", goal = 3, coins = 25 },
+	{ id = "task6", stat = "tasks", goal = 6, coins = 40 },
+	{ id = "task12", stat = "tasks", goal = 12, coins = 70 },
+	{ id = "door15", stat = "doors", goal = 15, coins = 25 },
 	{ id = "play5", stat = "games", goal = 5, coins = 50 },
+	{ id = "survive3", stat = "survived", goal = 3, coins = 60 },
+	{ id = "vote4", stat = "goodVotes", goal = 4, coins = 80 },
 }
+Profile.MissionsPerDay = 5
 
 function Profile.today(): number
 	return math.floor(os.time() / 86400)
 end
 
--- Trois missions par jour, identiques pour tout le monde
+-- Cinq missions par jour, identiques pour tout le monde
 function Profile.missionsFor(day: number)
 	local list = {}
-	for i = 0, 2 do
+	for i = 0, Profile.MissionsPerDay - 1 do
 		table.insert(list, Profile.MissionPool[(day + i * 2) % #Profile.MissionPool + 1])
 	end
 	return list

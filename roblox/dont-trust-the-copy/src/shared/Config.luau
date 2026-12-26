@@ -8,9 +8,9 @@ return {
 	MaxNights = 4,
 	DoubleMasks = 2, -- il faut démasquer le Double ce nombre de fois pour le bannir
 	BigGroup = 11, -- à partir de ce nombre de participants, deux victimes possibles par nuit
-	FusesPerParticipant = 7, -- fusibles à poser pour s'échapper = ce nombre x participants
+	FusesPerParticipant = 8, -- fusibles à poser pour s'échapper = ce nombre x participants
 
-	FusesExtra = 8, -- fusibles en plus par participant au-delà de MinParticipants
+	FusesExtra = 10, -- fusibles en plus par participant au-delà de MinParticipants
 
 	-- Durées en secondes
 	LobbyTime = 20,
@@ -58,16 +58,24 @@ return {
 	BotTrapChance = 0.12, -- à chaque décision du Double bot pendant la chasse
 
 	-- Secondes entre deux événements effrayants (hasard entre les deux valeurs)
-	HauntDelay = { 5, 11 },
-	ScreamerChance = 0.4, -- par nuit et par joueur
-	HauntSounds = {
-		sting = "rbxassetid://9047014318",
-		slam = "rbxassetid://1837829565",
-		creak = "rbxassetid://1837829564",
-		whispers = "rbxassetid://9043347008",
-		thunder = "rbxassetid://12222030",
-		screamer = "rbxassetid://9043345728",
-	},
+	HauntDelay = { 3, 7 },
+	HauntCalmFactor = 2, -- deux fois plus rares avant la coupure
+	ScatterDelay = { 2.5, 6 }, -- bruitages du décor
+	ScreamerChance = 0.75, -- par nuit et par joueur
+	SecondScreamerChance = 0.35,
+
+	-- Portes
+	DoorCloseTime = 9, -- une porte ouverte se referme seule
+	GhostDoorDelay = { 14, 28 }, -- une porte bouge toute seule pendant la chasse
+
+	-- Missions de la nuit : deux réussies = un fusible offert au groupe
+	TasksPerNight = 2,
+	TaskHoldTime = 2.5,
+	BotTaskChance = 0.25,
+
+	-- Vrais modèles 3D de monstres, publiés par Roblox (chargés au démarrage).
+	-- Tu peux aussi glisser tes propres modèles dans ServerStorage > Monstres.
+	MonsterAssets = { 3924238625 },
 
 	Totems = { "🦊", "🐸", "🦉", "🐺", "🐙", "🦄", "🐝", "🦈", "🐢", "🦇", "🐧", "🦂" },
 	Maps = { "cabin", "school", "hospital" },
@@ -97,24 +105,5 @@ return {
 		{ productId = 0, coins = 300 },
 		{ productId = 0, coins = 1000 },
 		{ productId = 0, coins = 3000 },
-	},
-
-	-- Catalogue officiel Roblox / APM, utilisable dans les jeux Roblox
-	Sounds = {
-		blackout = "rbxassetid://1841310199", -- coupure
-		whispers = "rbxassetid://9043347008",
-		door = "rbxassetid://1837829565",
-		snap = "rbxassetid://1837829565",
-		clue = "rbxassetid://9047014561",
-		sabotage = "rbxassetid://12222030", -- tonnerre
-		fuse = "rbxasset://sounds/electronicpingshort.wav",
-		reveal = "rbxassetid://9043338333", -- choc
-	},
-	Scream = "rbxassetid://9043346594", -- même cri pour une vraie mort et un piège
-	-- Musiques en boucle, selon la phase (jouées chez chaque joueur)
-	Music = {
-		CALM = { "rbxassetid://1837172508", 0.35 },
-		HUNT = { "rbxassetid://9043365842", 0.7 },
-		VOTE = { "rbxassetid://1835342630", 0.6 },
 	},
 }
