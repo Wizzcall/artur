@@ -4,6 +4,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Leaderboards = require(script.Parent.Leaderboards)
 local Profile = require(script.Parent.Profile)
 
 local Data = {}
@@ -25,6 +26,20 @@ function Data.get(player)
 	return if session then view(session) else Profile.empty()
 end
 
+function Data.missionList(data)
+	local list = {}
+	for _, mission in Profile.missionsFor(data.missions.day) do
+		table.insert(list, {
+			stat = mission.stat,
+			goal = mission.goal,
+			coins = mission.coins,
+			progress = math.min(data.missions.progress[mission.stat] or 0, mission.goal),
+			done = data.missions.done[mission.id] == true,
+		})
+	end
+	return list
+end
+
 function Data.push(player)
 	local data = Data.get(player)
 	local stats = player:FindFirstChild("leaderstats")
@@ -33,7 +48,14 @@ function Data.push(player)
 		stats.Coins.Value = data.coins
 	end
 	if remote and player.Parent then
-		remote:FireClient(player, "profile", { coins = data.coins, owned = data.owned, equipped = data.equipped })
+		remote:FireClient(player, "profile", {
+			coins = data.coins,
+			owned = data.owned,
+			equipped = data.equipped,
+			missions = Data.missionList(data),
+			streak = data.daily.streak,
+			tomorrow = Profile.DailyCoins[math.min(data.daily.streak + 1, #Profile.DailyCoins)],
+		})
 	end
 end
 
@@ -61,7 +83,7 @@ function Data.load(player)
 	if not player.Parent then
 		return
 	end
-	local pending = Profile.empty()
+	local pending = Profile.empty(Profile.today())
 	if type(stored) == "table" and ok then
 		pending.equipped = stored.equipped or "none"
 	else
@@ -70,6 +92,12 @@ function Data.load(player)
 	-- Chargement raté : on n'écrira rien, pour ne jamais abîmer une vraie sauvegarde
 	sessions[player] = { stored = stored, pending = pending, canSave = ok, saving = false }
 	Data.push(player)
+	local daily = view(sessions[player]).daily
+	if ok and daily.claimed and remote then
+		local coins = Profile.DailyCoins[math.min(daily.streak, #Profile.DailyCoins)]
+		remote:FireClient(player, "toast", { text = { k = "toast.daily", streak = daily.streak, coins = coins }, seconds = 6 })
+		task.spawn(Data.save, player)
+	end
 	if not ok and remote then
 		remote:FireClient(player, "toast", { text = "toast.nosave" })
 	end
@@ -84,13 +112,15 @@ function Data.save(player)
 		task.wait(0.1)
 	end
 	local sent = session.pending
-	if sent.coins == 0 and sent.games == 0 and next(sent.owned) == nil and (session.stored or {}).equipped == sent.equipped then
+	local stored = session.stored or {}
+	local newDay = sent.daily.day > (stored.daily and stored.daily.day or 0)
+	if not newDay and sent.coins == 0 and sent.games == 0 and next(sent.owned) == nil and stored.equipped == sent.equipped then
 		return
 	end
 	session.saving = true
 	local before = session.stored
 	-- Ce qui est gagné pendant l'écriture va dans un nouveau lot
-	session.pending = Profile.empty()
+	session.pending = Profile.empty(Profile.today())
 	session.pending.equipped = sent.equipped
 	session.stored = Profile.merge(before, sent)
 	local ok, result
@@ -105,29 +135,53 @@ function Data.save(player)
 	end
 	if ok then
 		session.stored = result
+		Leaderboards.submit(player, result)
 	else
 		warn("Sauvegarde impossible : " .. tostring(result))
-		local later = session.pending
-		local equipped = later.equipped
 		session.stored = before
-		later.coins += sent.coins
-		later.wins += sent.wins
-		later.games += sent.games
-		for id in sent.owned do
-			later.owned[id] = true
-		end
-		later.equipped = equipped
+		session.pending = Profile.combine(sent, session.pending)
 	end
 	session.saving = false
 end
 
-function Data.reward(player, coins, won)
+function Data.reward(player, result)
 	local session = sessions[player]
-	if session then
-		session.pending.coins += coins
-		session.pending.games += 1
-		session.pending.wins += if won then 1 else 0
-		Data.push(player)
+	if not session then
+		return
+	end
+	local pending, today = session.pending, Profile.today()
+	if pending.missions.day ~= today then -- minuit est passé pendant la partie
+		pending.missions = { day = today, progress = {}, done = {} }
+		pending.daily.day = today
+	end
+	local before = view(session)
+	local function count(stat, amount)
+		pending.missions.progress[stat] = (pending.missions.progress[stat] or 0) + amount
+	end
+	pending.coins += result.coins
+	pending.games += 1
+	pending.wins += if result.won then 1 else 0
+	pending.detective += result.goodVotes
+	pending.liar += if result.liar then 1 else 0
+	count("games", 1)
+	count("wins", if result.won then 1 else 0)
+	count("survived", if result.survived then 1 else 0)
+	count("goodVotes", result.goodVotes)
+	count("fuses", result.fuses)
+	Data.push(player)
+	local after = view(session)
+	local bonus = 0
+	for _, mission in Profile.missionsFor(today) do
+		if after.missions.done[mission.id] and not before.missions.done[mission.id] then
+			bonus += mission.coins
+		end
+	end
+	if bonus > 0 then
+		task.delay(5, function()
+			if player.Parent then
+				remote:FireClient(player, "toast", { text = { k = "toast.mission", coins = bonus }, seconds = 5 })
+			end
+		end)
 	end
 end
 

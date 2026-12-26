@@ -100,7 +100,19 @@ function MapBuilder.build()
 		part("InnerZ", Vector3.new(1, 16, length), Vector3.new(0, 8, center), DARK)
 		part("InnerX", Vector3.new(length, 16, 1), Vector3.new(center, 8, 0), DARK)
 	end
+	local doors = {} -- invisibles et ouvertes, sauf quand le Double les verrouille
 	for _, c in { -20, 20 } do -- linteaux
+		for _, door in
+			{
+				part("Door", Vector3.new(0.6, 10, 8), Vector3.new(0, 5, c), Color3.fromRGB(110, 25, 25)),
+				part("Door", Vector3.new(8, 10, 0.6), Vector3.new(c, 5, 0), Color3.fromRGB(110, 25, 25)),
+			}
+		do
+			door.CanCollide = false
+			door.CanQuery = false
+			door.Transparency = 1
+			table.insert(doors, door)
+		end
 		part("Lintel", Vector3.new(1, 6, 8), Vector3.new(0, 13, c), DARK)
 		part("Lintel", Vector3.new(8, 6, 1), Vector3.new(c, 13, 0), DARK)
 	end
@@ -258,6 +270,30 @@ function MapBuilder.build()
 	rules.TextColor3 = Color3.new(1, 1, 1)
 	rules:SetAttribute("TextKey", "lobby.rules")
 	rules.Parent = surface
+	-- Classements mondiaux, sur les murs latéraux
+	local boards = {}
+	for stat, side in { detective = -1, liar = 1 } do
+		local wall = part("Board", Vector3.new(0.5, 11, 16), LOBBY + Vector3.new(side * 24.2, 6.5, 0), shadow, Enum.Material.SmoothPlastic)
+		local screen = Instance.new("SurfaceGui")
+		screen.Face = if side < 0 then Enum.NormalId.Right else Enum.NormalId.Left
+		screen.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		screen.PixelsPerStud = 40
+		screen.Parent = wall
+		local function line(y, height, color)
+			local l = Instance.new("TextLabel")
+			l.Position = UDim2.fromScale(0.05, y)
+			l.Size = UDim2.fromScale(0.9, height)
+			l.BackgroundTransparency = 1
+			l.TextScaled = true
+			l.Font = Enum.Font.GothamBold
+			l.TextColor3 = color
+			l.Text = "—"
+			l.Parent = screen
+			return l
+		end
+		line(0.03, 0.14, Color3.fromRGB(255, 205, 60)):SetAttribute("TextKey", "board." .. stat)
+		boards[stat] = line(0.2, 0.77, Color3.new(1, 1, 1))
+	end
 	local spawnLocation = Instance.new("SpawnLocation")
 	spawnLocation.Size = Vector3.new(12, 0.4, 12)
 	spawnLocation.Position = LOBBY + Vector3.new(0, 0.2, 5)
@@ -270,6 +306,8 @@ function MapBuilder.build()
 
 	return {
 		folder = map,
+		doors = doors,
+		boards = boards,
 		lamps = lamps,
 		generator = generator,
 		fuseSpots = fuseSpots,

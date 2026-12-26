@@ -23,6 +23,32 @@ local merged = Profile.merge(Profile.merge({ coins = 100 }, gain1), gain2)
 assert(merged.coins == 130 and merged.owned.fire and merged.owned.gold)
 assert(Profile.merge(nil, Profile.empty()).coins == 0)
 
+-- Bonus du jour : une fois par jour, même sur deux serveurs ; série perdue après un trou
+local day1 = Profile.merge(nil, Profile.empty(100))
+assert(day1.coins == 20 and day1.daily.streak == 1)
+assert(Profile.merge(day1, Profile.empty(100)).coins == 20, "bonus pris deux fois")
+local day2 = Profile.merge(day1, Profile.empty(101))
+assert(day2.coins == 50 and day2.daily.streak == 2)
+assert(Profile.merge(day2, Profile.empty(105)).daily.streak == 1, "série non remise à zéro")
+-- Missions : récompense unique, progrès additionnés, remise à zéro le lendemain
+for day = 100, 112 do
+	local list = Profile.missionsFor(day)
+	assert(list[1].id ~= list[2].id and list[2].id ~= list[3].id and list[1].id ~= list[3].id)
+	for _, m in list do assert(Texts.all["mission." .. m.stat], m.stat) end
+end
+local m = Profile.missionsFor(100)[1]
+local base = Profile.merge(nil, Profile.empty(100))
+local half = Profile.empty(100)
+half.missions.progress[m.stat] = math.ceil(m.goal / 2)
+local once = Profile.merge(Profile.merge(base, half), half)
+assert(once.missions.done[m.id] and once.coins >= base.coins + m.coins, "mission non payée")
+assert(Profile.merge(once, half).coins == once.coins or not Profile.merge(once, half).missions.done[m.id] == false)
+assert(Profile.merge(once, Profile.empty(100)).coins == once.coins, "mission payée deux fois")
+assert(next(Profile.merge(once, Profile.empty(101)).missions.done) == nil)
+-- Échec d'écriture : rien n'est perdu
+local both = Profile.combine(half, half)
+assert(both.missions.progress[m.stat] == 2 * math.ceil(m.goal / 2))
+
 local function known(message)
 	if message == "" then return end
 	local key = if type(message) == "table" then message.k else message
@@ -75,16 +101,32 @@ local function simulate(playerCount, forced, leaver)
 		end
 		if round.double.alive and math.random() < 0.05 then round:attack(round.double) end
 		if math.random() < 0.01 then round:sabotage(round.double) end
+		if math.random() < 0.01 then round:lockDoor(round.double) end
+		if math.random() < 0.01 then round:fakeScream(round.double) end
 		-- Entrées hostiles ou absurdes : doivent être ignorées
 		if math.random() < 0.02 then
 			local p = people[math.random(1, 5)]
-			round:vote(p, "HACK"); round:answer(p, 99); round:answer(p, {}); round:attack(p)
+			round:vote(p, "HACK"); round:answer(p, 99); round:answer(p, {}); round:attack(p); round:whisper(p, "x"); round:whisper(p, 9); round:lockDoor(p); round:fakeScream(p)
+			if p ~= round.detective then assert(not round:detect(p)) end
 		end
 	end
 	function world:send(p, kind, payload)
 		if kind == "phase" then known(payload.title); known(payload.subtitle) elseif payload.text then known(payload.text) end
 		seen[kind] = (seen[kind] or 0) + 1
 		if kind == "role" and payload.isDouble then assert(p == round.double, "rôle secret divulgué") end
+		if kind == "detective" and payload.on then
+			assert(p == round.detective and p ~= round.double and not round.detectiveUsed)
+			if math.random() < 0.5 then assert(round:detect(p)); assert(not round:detect(p), "deux fois") end
+		end
+		if kind == "whisper" then
+			assert(not p.alive)
+			if math.random() < 0.7 then round:whisper(p, math.random(1, 2)) end
+		end
+		if type(payload.text) == "table" and payload.text.k == "medium.hint" then
+			assert(p == round.medium and p.alive, "indice au mauvais joueur")
+			local truth = { ["q.totem"] = round.target.totem, ["q.room"] = round.target.room, ["q.fuses"] = Rules.fuseLabel(round.target.fuses) }
+			assert(truth[payload.text.q.k] == payload.text.answer.k, "faux indice")
+		end
 		if kind == "question" then round:answer(p, math.random(1, #payload.options)) end
 		if kind == "vote" then
 			assert(p ~= round.double and p ~= round.target, "un suspect vote")
@@ -97,8 +139,9 @@ local function simulate(playerCount, forced, leaver)
 	end
 	function world:room(p) return Config.Rooms[math.random(1, 4)] end
 	function world:distance() return math.random() * 40 end
+	function world:lockDoor() return math.random() < 0.7 end
 	function world:kill(p) assert(not p.alive) end
-	for _, name in { "lights", "plate", "scatter", "sound", "sabotage", "trial", "endTrial", "reveal" } do
+	for _, name in { "lights", "plate", "scatter", "sound", "sabotage", "scream", "trial", "endTrial", "reveal" } do
 		world[name] = function() end
 	end
 	round = Round.new(world, Config, Rules, rng, people)
@@ -110,18 +153,19 @@ local function simulate(playerCount, forced, leaver)
 	end
 	if forced == "DOUBLE" then assert(round.double == people[1]) end
 	if forced == "TARGET" or forced == "WITNESS" then assert(round.double ~= people[1]) end
-	assert(time < 480, "partie trop longue")
+	assert(time < 540, "partie trop longue")
 	return winner, time, seen
 end
 
 for _, players in { 0, 1, 3, 5 } do
-	local wins, total, trials = { HUMANS = 0, DOUBLE = 0 }, 0, 0
+	local wins, total, trials, hints = { HUMANS = 0, DOUBLE = 0 }, 0, 0, 0
 	for _ = 1, 500 do
 		local winner, time, seen = simulate(players)
 		wins[winner] += 1; total += time; trials += seen.reveal or 0
+		hints += seen.clue or 0
 	end
-	print(string.format("%d joueur(s) : humains %d%%, Double %d%%, durée moyenne %d s, procès/partie %.1f",
-		players, wins.HUMANS / 5, wins.DOUBLE / 5, total / 500, trials / 500))
+	print(string.format("%d joueur(s) : humains %d%%, Double %d%%, durée moyenne %d s, procès/partie %.1f, indices/partie %.1f",
+		players, wins.HUMANS / 5, wins.DOUBLE / 5, total / 500, trials / 500, hints / 500))
 end
 for _, forced in { "DOUBLE", "TARGET", "WITNESS" } do
 	for _ = 1, 300 do simulate(1, forced) end

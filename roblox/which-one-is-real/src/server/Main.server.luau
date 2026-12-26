@@ -8,6 +8,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Rules = require(ReplicatedStorage.Shared.Rules)
 local Bots = require(script.Parent.Bots)
 local Data = require(script.Parent.Data)
+local Leaderboards = require(script.Parent.Leaderboards)
 local MapBuilder = require(script.Parent.MapBuilder)
 local Round = require(script.Parent.Round)
 local World = require(script.Parent.World)
@@ -23,6 +24,7 @@ toServer.Parent = ReplicatedStorage
 
 local world = World.new(MapBuilder.build(), toClient)
 Data.start(toClient)
+Leaderboards.start(world.map.boards)
 
 -- Les auras n'existent que dans le lobby : en partie, elles trahiraient le Double
 local lobbyOpen = true
@@ -108,6 +110,14 @@ toServer.OnServerEvent:Connect(function(player, kind, value)
 		round:attack(p)
 	elseif kind == "sabotage" then
 		round:sabotage(p)
+	elseif kind == "lock" then
+		round:lockDoor(p)
+	elseif kind == "scream" then
+		round:fakeScream(p)
+	elseif kind == "detective" then
+		round:detect(p)
+	elseif kind == "whisper" then
+		round:whisper(p, value)
 	elseif kind == "answer" then
 		round:answer(p, value)
 	elseif kind == "vote" then
@@ -180,8 +190,15 @@ local function playRound()
 		for _, p in participants do
 			if p.player and p.player.Parent then
 				local coins, won = Rules.reward(Config.Rewards, p, p == round.double, winner)
-				Data.reward(p.player, coins, won)
-				world:send(p, "toast", { text = { k = "toast.rewards", coins = coins }, seconds = 8 })
+				world:send(p, "toast", { text = { k = "toast.rewards", coins = coins }, seconds = 5 })
+				Data.reward(p.player, {
+					coins = coins,
+					won = won,
+					survived = p.alive,
+					goodVotes = p.goodVotes,
+					fuses = p.fuses,
+					liar = won and p == round.double,
+				})
 				task.spawn(Data.save, p.player)
 			end
 		end

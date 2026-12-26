@@ -63,7 +63,33 @@ Texts.all = {
 	["dead.big"] = { "YOU ARE DEAD", "TU ES MORT" },
 	["toast.early"] = { "Too soon… wait until they split up.", "Trop tôt… attends qu'ils se séparent." },
 	["toast.nobody"] = { "Nobody in range (the real one is untouchable).", "Personne à portée (le vrai est intouchable)." },
-	["toast.scream"] = { "😱 A scream echoes through the cabin…", "😱 Un cri retentit dans le chalet…" },
+	["toast.scream"] = { "😱 A scream! It came from: {room}", "😱 Un cri ! Il venait de : {room}" },
+	["toast.nodoor"] = { "No door nearby.", "Aucune porte à proximité." },
+	["toast.locked"] = { "🔒 A door just locked itself…", "🔒 Une porte vient de se verrouiller…" },
+	["toast.detective"] = { "🔍 The Detective demands one more question!", "🔍 Le Détective exige une question de plus !" },
+	["toast.mission"] = { "📜 Mission complete! +{coins} 🪙", "📜 Mission accomplie ! +{coins} 🪙" },
+	["toast.daily"] = { "🎁 Day {streak} in a row: +{coins} 🪙", "🎁 Jour {streak} d'affilée : +{coins} 🪙" },
+	["job.detective"] = { "🔍 DETECTIVE — one extra question, once per game", "🔍 DÉTECTIVE — une question en plus, une fois par partie" },
+	["job.medium"] = { "👻 MEDIUM — the dead will whisper clues to you", "👻 MÉDIUM — les morts te souffleront des indices" },
+	["whisper.title"] = { "Send a clue to the Medium: the real answer to…", "Envoie un indice au Médium : la vraie réponse à…" },
+	["whisper.totem"] = { "👻 THE TOTEM", "👻 LE TOTEM" },
+	["whisper.room"] = { "👻 THE ROOM", "👻 LA PIÈCE" },
+	["whisper.fuses"] = { "👻 THE FUSES", "👻 LES FUSIBLES" },
+	["medium.hint"] = { "👻 A spirit whispers the truth: “{q}” → {answer}", "👻 Un esprit souffle la vérité : « {q} » → {answer}" },
+	["medium.sent"] = { "👻 Your clue reached the Medium.", "👻 Ton indice est arrivé au Médium." },
+	["btn.lock"] = { "🔒 LOCK DOOR (G)", "🔒 BLOQUER PORTE (G)" },
+	["btn.scream"] = { "📢 FAKE SCREAM (T)", "📢 FAUX CRI (T)" },
+	["btn.detective"] = { "🔍 ONE MORE QUESTION", "🔍 UNE QUESTION DE PLUS" },
+	["btn.missions"] = { "📜 MISSIONS", "📜 MISSIONS" },
+	["missions.title"] = { "TODAY'S MISSIONS", "MISSIONS DU JOUR" },
+	["missions.streak"] = { "🔥 {streak} day(s) in a row — come back tomorrow for +{coins} 🪙", "🔥 {streak} jour(s) d'affilée — reviens demain pour +{coins} 🪙" },
+	["mission.games"] = { "Play {goal} games", "Joue {goal} parties" },
+	["mission.survived"] = { "Survive {goal} games", "Survis à {goal} parties" },
+	["mission.goodVotes"] = { "Vote right {goal} times", "Vote juste {goal} fois" },
+	["mission.fuses"] = { "Place {goal} fuses", "Pose {goal} fusibles" },
+	["mission.wins"] = { "Win {goal} games", "Gagne {goal} parties" },
+	["board.detective"] = { "🔍 BEST DETECTIVES", "🔍 MEILLEURS DÉTECTIVES" },
+	["board.liar"] = { "👹 BEST LIARS", "👹 MEILLEURS MENTEURS" },
 	["toast.sabotage"] = { "⚡ The generator was sabotaged!", "⚡ Le générateur a été saboté !" },
 	["toast.nofuse"] = { "You need a fuse (yellow light).", "Il te faut un fusible (lumière jaune)." },
 	["toast.carry"] = { "Fuse in hand → go to the generator (Workshop)", "Fusible en main → va au générateur (Atelier)" },
@@ -109,6 +135,9 @@ function Texts.get(language: string, message: any): string
 		-- Fonction plutôt que table : les pseudos ne sont jamais interprétés
 		text = string.gsub(text, "{(%w+)}", function(name)
 			local value = message[name]
+			if type(value) == "table" then
+				return Texts.get(language, value) -- valeur elle-même traduite (une pièce…)
+			end
 			return if value == nil then "{" .. name .. "}" else tostring(value)
 		end)
 	end

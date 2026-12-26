@@ -2,6 +2,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
+local Debris = game:GetService("Debris")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Rules = require(ReplicatedStorage.Shared.Rules)
@@ -64,6 +65,56 @@ function World:sound(name)
 	if self.sounds[name] then
 		self.sounds[name]:Play()
 	end
+end
+
+-- Cri localisé dans une pièce : vraie mort ou faux cri, c'est indiscernable
+function World:scream(p)
+	local r = root(p)
+	if not r then
+		return
+	end
+	local holder = Instance.new("Part")
+	holder.Name = "Scream"
+	holder.Anchored = true
+	holder.CanCollide = false
+	holder.CanQuery = false
+	holder.Transparency = 1
+	holder.Size = Vector3.one
+	holder.Position = Vector3.new(if r.Position.X < 0 then -20 else 20, 6, if r.Position.Z < 0 then -20 else 20)
+	holder.Parent = workspace
+	local sound = Instance.new("Sound")
+	sound.SoundId = Config.Scream
+	sound.Volume = 1.5
+	sound.RollOffMinDistance = 25
+	sound.RollOffMaxDistance = 160
+	sound.Parent = holder
+	sound:Play()
+	Debris:AddItem(holder, 10)
+end
+
+-- Bloque la porte la plus proche ; faux s'il n'y en a pas
+function World:lockDoor(p)
+	local r = root(p)
+	if not r then
+		return false
+	end
+	local door, best = nil, Config.LockRange
+	for _, candidate in self.map.doors do
+		local distance = ((candidate.Position - r.Position) * Vector3.new(1, 0, 1)).Magnitude
+		if distance <= best and not candidate.CanCollide then
+			door, best = candidate, distance
+		end
+	end
+	if not door then
+		return false
+	end
+	door.CanCollide = true
+	door.Transparency = 0
+	task.delay(Config.LockTime, function()
+		door.CanCollide = false
+		door.Transparency = 1
+	end)
+	return true
 end
 
 -- ===== Fusibles et générateur =====

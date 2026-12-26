@@ -25,6 +25,10 @@ return {
 	AttackDelay = 10, -- aucune attaque pendant les premières secondes de la chasse
 	SabotageCooldown = 20,
 	SabotageDarkTime = 6,
+	LockCooldown = 25,
+	LockTime = 8,
+	LockRange = 16,
+	ScreamCooldown = 20,
 
 	-- Bots
 	BotWalkSpeed = 14,
@@ -32,6 +36,17 @@ return {
 	BotDoubleCorrect = 0.6, -- chance qu'un Double bot réponde juste
 	BotVoteSmart = 0.6, -- chance qu'un bot vote selon les réponses
 	BotFuseChance = 0.45,
+	BotDetectiveChance = 0.5, -- chance qu'un Détective bot utilise sa question à ce procès
+	BotTrapChance = 0.12, -- à chaque décision du Double bot pendant la chasse
+
+	-- Secondes entre deux événements effrayants (hasard entre les deux valeurs)
+	HauntDelay = { 7, 15 },
+	HauntSounds = {
+		sting = "rbxassetid://9047014318",
+		slam = "rbxassetid://1837829565",
+		creak = "rbxassetid://1837829564",
+		whispers = "rbxassetid://9043347008",
+	},
 
 	Totems = { "🦊", "🐸", "🦉", "🐺", "🐙", "🦄", "🐝", "🦈" },
 	Rooms = { "living", "kitchen", "bedroom", "workshop" },
@@ -54,11 +69,13 @@ return {
 	Sounds = {
 		blackout = "rbxassetid://1841310199", -- coupure
 		whispers = "rbxassetid://9043347008",
-		kill = "rbxassetid://9043346594", -- cri
+		door = "rbxassetid://1837829565",
+		clue = "rbxassetid://9047014561",
 		sabotage = "rbxassetid://12222030", -- tonnerre
 		fuse = "rbxasset://sounds/electronicpingshort.wav",
 		reveal = "rbxassetid://9043338333", -- choc
 	},
+	Scream = "rbxassetid://9043346594", -- même cri pour une vraie mort et un piège
 	-- Musiques en boucle, selon la phase (jouées chez chaque joueur)
 	Music = {
 		CALM = { "rbxassetid://1837172508", 0.35 },

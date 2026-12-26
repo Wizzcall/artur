@@ -21,7 +21,10 @@ function Round.new(world, config, rules, rng, participants)
 	self.phase = "START"
 	self.phaseStart = 0
 	self.killedThisNight = false
-	self.nextSabotage = 0
+	self.nextPower = { sabotage = 0, lock = 0, scream = 0 }
+	self.detectiveUsed = false
+	self.canDetect = false
+	self.whisperQuestions = nil
 	self.copied = {}
 	self.votes = {}
 	self.answers = {}
@@ -137,25 +140,130 @@ function Round:attack(p)
 	end
 	self.killedThisNight = true
 	p.kills += 1
+	self:screamAt(victim)
 	self:eliminate(victim)
-	self.world:sound("kill")
-	self.world:send(nil, "toast", { text = "toast.scream" })
 	self.world:send(p, "powers", { attackUsed = true })
 	return true
 end
 
-function Round:sabotage(p)
-	local now = self.world:now()
-	if p ~= self.double or not p.alive or self.phase ~= "HUNT" or now < self.nextSabotage or self:outcome() then
+-- Même message et même son pour une vraie mort et un faux cri
+function Round:screamAt(p)
+	self.world:scream(p)
+	self.world:send(nil, "toast", { text = { k = "toast.scream", room = { k = self.world:room(p) } } })
+end
+
+function Round:canUsePower(p, power)
+	return p == self.double
+		and p.alive
+		and self.phase == "HUNT"
+		and self.world:now() >= self.nextPower[power]
+		and not self:outcome()
+end
+
+function Round:startCooldown(p, power, seconds)
+	self.nextPower[power] = self.world:now() + seconds
+	self.world:send(p, "powers", { power = power, seconds = seconds })
+end
+
+function Round:lockDoor(p)
+	if not self:canUsePower(p, "lock") then
 		return false
 	end
-	self.nextSabotage = now + self.config.SabotageCooldown
+	if not self.world:lockDoor(p) then
+		self.world:send(p, "toast", { text = "toast.nodoor" })
+		return false
+	end
+	self:startCooldown(p, "lock", self.config.LockCooldown)
+	self.world:sound("door")
+	self.world:send(nil, "toast", { text = "toast.locked" })
+	return true
+end
+
+function Round:fakeScream(p)
+	if not self:canUsePower(p, "scream") then
+		return false
+	end
+	self:startCooldown(p, "scream", self.config.ScreamCooldown)
+	self:screamAt(p)
+	return true
+end
+
+function Round:sabotage(p)
+	if not self:canUsePower(p, "sabotage") then
+		return false
+	end
+	self:startCooldown(p, "sabotage", self.config.SabotageCooldown)
 	self.fuses = math.max(0, self.fuses - 1)
 	self:sendProgress()
 	self.world:sabotage(self.config.SabotageDarkTime)
 	self.world:send(nil, "toast", { text = "toast.sabotage" })
-	self.world:send(p, "powers", { sabotageCooldown = self.config.SabotageCooldown })
 	return true
+end
+
+-- Le Détective ajoute une question, une seule fois par partie
+function Round:detect(p)
+	if p ~= self.detective or not self.canDetect or not p.alive or self.detectiveUsed then
+		return false
+	end
+	if self.phase ~= "QUESTION" and self.phase ~= "ANSWERS" then
+		return false
+	end
+	self.detectiveUsed = true
+	self.canDetect = false
+	self.extraQuestion = true
+	self.world:send(p, "detective", { on = false })
+	self.world:send(nil, "toast", { text = "toast.detective" })
+	return true
+end
+
+-- Un mort choisit la vérité que le Médium va recevoir (une par procès)
+function Round:whisper(p, index)
+	local questions = self.whisperQuestions
+	if not questions or (p and p.alive) or type(index) ~= "number" or not questions[index] then
+		return false
+	end
+	self.whisperQuestions = nil
+	for _, other in self.participants do
+		if not other.alive then
+			self.world:send(other, "whisperDone", {})
+		end
+	end
+	if not self.medium.alive then -- parti pendant le procès
+		return false
+	end
+	local question = questions[index]
+	self.mediumKnows = true
+	self.world:send(self.medium, "role", {
+		text = { k = "medium.hint", q = { k = question.text }, answer = { k = question.correct } },
+	})
+	self.world:send(self.medium, "clue", {})
+	if p then
+		self.world:send(p, "toast", { text = "medium.sent" })
+	end
+	return true
+end
+
+function Round:offerWhisper(first, second)
+	self.mediumKnows = false
+	self.whisperQuestions = nil
+	if not self.medium or not self.voters[self.medium.id] then
+		return
+	end
+	local dead = {}
+	for _, p in self.participants do
+		if not p.alive then
+			table.insert(dead, p)
+		end
+	end
+	if #dead == 0 then
+		return
+	end
+	self.whisperQuestions = { first, second }
+	for _, p in dead do
+		if not p.isBot then
+			self.world:send(p, "whisper", { options = { first.id, second.id } })
+		end
+	end
 end
 
 function Round:answer(p, index)
@@ -203,6 +311,25 @@ function Round:chooseRoles(forced)
 	self.avoidTarget = if forced == "WITNESS" then player else nil
 end
 
+-- Détective et Médium parmi les humains, joueurs avant bots
+function Round:assignJobs()
+	local players, bots = {}, {}
+	for _, p in self.participants do
+		if p ~= self.double then
+			table.insert(if p.isBot then bots else players, p)
+		end
+	end
+	local order = self.rules.shuffle(self.rng, players)
+	for _, p in self.rules.shuffle(self.rng, bots) do
+		table.insert(order, p)
+	end
+	local first, second = order[1], order[2]
+	if self.rng:NextInteger(1, 2) == 1 then
+		first, second = second, first
+	end
+	self.detective, self.medium = first, second
+end
+
 function Round:chooseTarget()
 	if self.forcedTarget and self.forcedTarget.alive then
 		return self.forcedTarget
@@ -245,6 +372,8 @@ function Round:calm()
 					else "role.human",
 			})
 		end
+		self.world:send(self.detective, "job", { text = "job.detective" })
+		self.world:send(self.medium, "job", { text = "job.medium" })
 	else
 		self:setPhase(
 			"CALM",
@@ -317,16 +446,19 @@ function Round:makeQuestions()
 	local counts = { "0", "1", "2", "3+" }
 	local all = {
 		{
+			id = "whisper.totem",
 			text = "q.totem",
 			correct = target.totem,
 			options = rules.options(rng, self.config.Totems, target.totem, 4),
 		},
 		{
+			id = "whisper.room",
 			text = "q.room",
 			correct = target.room,
 			options = rules.options(rng, self.config.Rooms, target.room, 4),
 		},
 		{
+			id = "whisper.fuses",
 			text = "q.fuses",
 			correct = rules.fuseLabel(target.fuses),
 			options = counts,
@@ -357,11 +489,25 @@ function Round:trial()
 
 	local questions = self:makeQuestions()
 	local score = { A = 0, B = 0 }
-	for i = 1, math.min(config.QuestionsPerTrial, #questions) do
+	self.extraQuestion = false
+	self.canDetect = self.detective.alive and self.voters[self.detective.id] == true and not self.detectiveUsed
+	local i = 0
+	while i < math.min(config.QuestionsPerTrial + (if self.extraQuestion then 1 else 0), #questions) do
+		i += 1
 		local question = questions[i]
 		self.question = question
 		self.answers = {}
 		self:setPhase("QUESTION", config.QuestionTime, "question.title", question.text)
+		if i == 1 then
+			self:offerWhisper(questions[1], questions[2])
+			if self.canDetect and not self.detective.isBot then
+				world:send(self.detective, "detective", { on = true })
+			end
+		elseif i == config.QuestionsPerTrial and self.canDetect and self.detective.isBot then
+			if self.rng:NextNumber() < config.BotDetectiveChance then
+				self:detect(self.detective)
+			end
+		end
 		for side, suspect in self.suspects do
 			if suspect.isBot then
 				local chance = if suspect == self.double then config.BotDoubleCorrect else config.BotRealCorrect
@@ -385,6 +531,9 @@ function Round:trial()
 		if stop() then
 			break
 		end
+		if self.whisperQuestions then -- aucun mort n'a choisi à temps
+			self:whisper(nil, self.rng:NextInteger(1, 2))
+		end
 		self.phase = "ANSWERS"
 		local payload = { text = question.text }
 		for side, suspect in self.suspects do
@@ -397,6 +546,8 @@ function Round:trial()
 		self:waitPhase(config.AnswerShowTime, stop)
 	end
 
+	self.canDetect = false
+	self.whisperQuestions = nil
 	if not stop() then
 		self.votes = {}
 		self:setPhase("VOTE", config.VoteTime, "vote.title", "vote.sub")
@@ -405,6 +556,9 @@ function Round:trial()
 				local choice = if self.rng:NextInteger(1, 2) == 1 then "A" else "B"
 				if score.A ~= score.B and self.rng:NextNumber() < config.BotVoteSmart then
 					choice = if score.A < score.B then "A" else "B"
+				end
+				if p == self.medium and self.mediumKnows and self.rng:NextNumber() < 0.6 then
+					choice = if self.suspects.A == self.double then "A" else "B"
 				end
 				self:vote(p, choice)
 			else
@@ -453,6 +607,7 @@ end
 
 function Round:run(forced)
 	self:chooseRoles(forced)
+	self:assignJobs()
 	self:sendProgress()
 	for night = 1, self.config.MaxNights do
 		self.night = night

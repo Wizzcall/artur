@@ -9,6 +9,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local Texts = require(ReplicatedStorage.Shared:WaitForChild("Texts"))
+local Haunts = require(script.Parent:WaitForChild("Haunts"))
 
 local player = Players.LocalPlayer
 local toClient = ReplicatedStorage:WaitForChild("ToClient")
@@ -89,6 +90,8 @@ subtitle.TextStrokeTransparency = 0.5
 local timer = label(gui, UDim2.fromScale(0.5, 0.155), UDim2.fromScale(0.09, 0.055), 28, INK)
 local progress = label(gui, UDim2.fromScale(0.88, 0.02), UDim2.fromScale(0.2, 0.055), 20, INK)
 progress.Visible = false
+local job = label(gui, UDim2.fromScale(0.86, 0.085), UDim2.fromScale(0.24, 0.05), 16, Color3.fromRGB(60, 45, 110))
+job.Visible = false
 local role = label(gui, UDim2.fromScale(0.5, 0.86), UDim2.fromScale(0.5, 0.08), 20, INK)
 role.Visible = false
 local toast = label(gui, UDim2.fromScale(0.5, 0.25), UDim2.fromScale(0.5, 0.06), 24, INK)
@@ -138,30 +141,35 @@ local function showChoices(kind, choices)
 	panel.Visible = true
 end
 
--- Pouvoirs du Double (boutons tactiles + touches F et R, gâchettes à la manette)
+-- Pouvoirs du Double (boutons tactiles + touches F, R, G et T, gâchettes à la manette)
 local powers = Instance.new("Frame")
 powers.AnchorPoint = Vector2.new(1, 0.5)
-powers.Position = UDim2.fromScale(0.98, 0.45)
-powers.Size = UDim2.fromScale(0.16, 0.22)
+powers.Position = UDim2.fromScale(0.98, 0.4)
+powers.Size = UDim2.fromScale(0.17, 0.4)
 powers.BackgroundTransparency = 1
 powers.Visible = false
 powers.Parent = gui
-local attackButton = button(powers, t("btn.attack"), RED, function()
-	toServer:FireServer("attack")
-end)
-attackButton.Size = UDim2.fromScale(1, 0.46)
-local sabotageButton = button(powers, t("btn.sabotage"), Color3.fromRGB(110, 60, 190), function()
-	toServer:FireServer("sabotage")
-end)
-sabotageButton.Size = UDim2.fromScale(1, 0.46)
-sabotageButton.Position = UDim2.fromScale(0, 0.54)
+local powerButtons = {}
+for i, power in { "attack", "sabotage", "lock", "scream" } do
+	local b = button(powers, t("btn." .. power), if power == "attack" then RED else Color3.fromRGB(110, 60, 190), function()
+		toServer:FireServer(power)
+	end)
+	b.Size = UDim2.fromScale(1, 0.22)
+	b.Position = UDim2.fromScale(0, (i - 1) * 0.26)
+	powerButtons[power] = b
+end
+local attackButton = powerButtons.attack
 
--- F et R sont au même endroit en AZERTY et en QWERTY (Q ne l'est pas)
+-- F, R, G et T sont au même endroit en AZERTY et en QWERTY (Q ne l'est pas)
 local POWER_KEYS = {
 	[Enum.KeyCode.F] = "attack",
 	[Enum.KeyCode.ButtonR2] = "attack",
 	[Enum.KeyCode.R] = "sabotage",
 	[Enum.KeyCode.ButtonL2] = "sabotage",
+	[Enum.KeyCode.G] = "lock",
+	[Enum.KeyCode.ButtonL1] = "lock",
+	[Enum.KeyCode.T] = "scream",
+	[Enum.KeyCode.ButtonR1] = "scream",
 }
 UserInputService.InputBegan:Connect(function(input)
 	local power = POWER_KEYS[input.KeyCode]
@@ -291,8 +299,8 @@ local function shake(strength)
 	TweenService:Create(camera, TweenInfo.new(0.9, Enum.EasingStyle.Elastic, Enum.EasingDirection.Out), { FieldOfView = 70 }):Play()
 end
 
-local function flash()
-	black.BackgroundColor3 = RED
+local function flash(color)
+	black.BackgroundColor3 = color or RED
 	black.BackgroundTransparency = 0.2
 	fade(1, 1.2)
 	task.delay(1.3, function()
@@ -317,13 +325,22 @@ task.spawn(function()
 	end
 end)
 
+-- ===== Détective =====
+local detectiveButton = button(gui, t("btn.detective"), Color3.fromRGB(110, 60, 190), function()
+	toServer:FireServer("detective")
+end)
+detectiveButton.AnchorPoint = Vector2.new(1, 0.5)
+detectiveButton.Position = UDim2.fromScale(0.98, 0.3)
+detectiveButton.Size = UDim2.fromScale(0.2, 0.09)
+detectiveButton.Visible = false
+
 -- ===== Lobby : boutique d'effets et invitations =====
-local profile = { coins = 0, owned = {}, equipped = "none" }
+local profile = { coins = 0, owned = {}, equipped = "none", missions = {}, streak = 0, tomorrow = 0 }
 
 local lobbyButtons = Instance.new("Frame")
 lobbyButtons.AnchorPoint = Vector2.new(0, 0.5)
 lobbyButtons.Position = UDim2.fromScale(0.02, 0.45)
-lobbyButtons.Size = UDim2.fromScale(0.16, 0.2)
+lobbyButtons.Size = UDim2.fromScale(0.16, 0.3)
 lobbyButtons.BackgroundTransparency = 1
 lobbyButtons.Visible = false
 lobbyButtons.Parent = gui
@@ -374,10 +391,54 @@ local function drawShop()
 end
 drawShop()
 
+-- Missions du jour et série de connexions
+local missionPanel = Instance.new("Frame")
+missionPanel.AnchorPoint = Vector2.new(0.5, 0.5)
+missionPanel.Position = shop.Position
+missionPanel.Size = UDim2.fromScale(0.5, 0.5)
+missionPanel.BackgroundColor3 = INK
+missionPanel.BackgroundTransparency = 0.1
+missionPanel.Visible = false
+missionPanel.Parent = gui
+round(missionPanel, 16)
+label(missionPanel, UDim2.fromScale(0.5, 0.03), UDim2.fromScale(0.8, 0.14), 28).Text = t("missions.title")
+local streakLabel = label(missionPanel, UDim2.fromScale(0.5, 0.18), UDim2.fromScale(0.9, 0.1), 18)
+local missionRows = {}
+for i = 1, 3 do
+	missionRows[i] = label(missionPanel, UDim2.fromScale(0.5, 0.32 + (i - 1) * 0.22), UDim2.fromScale(0.9, 0.19), 22, Color3.fromRGB(70, 65, 90))
+end
+
+local function drawMissions()
+	streakLabel.Text = t({ k = "missions.streak", streak = profile.streak, coins = profile.tomorrow })
+	for i, row in missionRows do
+		local mission = profile.missions[i]
+		row.Visible = mission ~= nil
+		if mission then
+			row.Text = (if mission.done then "✅ " else "")
+				.. t({ k = "mission." .. mission.stat, goal = mission.goal })
+				.. "   "
+				.. mission.progress
+				.. "/"
+				.. mission.goal
+				.. "   +"
+				.. mission.coins
+				.. " 🪙"
+			row.BackgroundColor3 = if mission.done then GREEN else Color3.fromRGB(70, 65, 90)
+		end
+	end
+end
+
 local shopButton = button(lobbyButtons, t("btn.shop"), Color3.fromRGB(110, 60, 190), function()
 	shop.Visible = not shop.Visible
+	missionPanel.Visible = false
 end)
-shopButton.Size = UDim2.fromScale(1, 0.46)
+shopButton.Size = UDim2.fromScale(1, 0.3)
+local missionButton = button(lobbyButtons, t("btn.missions"), ORANGE, function()
+	missionPanel.Visible = not missionPanel.Visible
+	shop.Visible = false
+end)
+missionButton.Size = UDim2.fromScale(1, 0.3)
+missionButton.Position = UDim2.fromScale(0, 0.35)
 local inviteButton = button(lobbyButtons, t("btn.invite"), GREEN, function()
 	pcall(function()
 		if SocialService:CanSendGameInviteAsync(player) then
@@ -385,14 +446,36 @@ local inviteButton = button(lobbyButtons, t("btn.invite"), GREEN, function()
 		end
 	end)
 end)
-inviteButton.Size = UDim2.fromScale(1, 0.46)
-inviteButton.Position = UDim2.fromScale(0, 0.54)
+inviteButton.Size = UDim2.fromScale(1, 0.3)
+inviteButton.Position = UDim2.fromScale(0, 0.7)
 
 -- ===== Messages du serveur =====
 local endsAt = 0
 local attackReadyAt = 0
 local isDouble = false
 local amDead = false
+local currentPhase = "LOBBY"
+local inRound = false -- faux pour un joueur arrivé en cours de partie, resté au lobby
+Haunts.start(Config, function()
+	return inRound and not amDead and (currentPhase == "CALM" or currentPhase == "HUNT")
+end)
+
+-- Seul, loin de tous : le cœur s'emballe
+local function updateHeartbeat()
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if currentPhase ~= "HUNT" or not root then
+		music.PlaybackSpeed = 1
+		return
+	end
+	local nearest = math.huge
+	for _, model in workspace:GetChildren() do
+		local other = model ~= player.Character and model:IsA("Model") and model:FindFirstChild("HumanoidRootPart")
+		if other then
+			nearest = math.min(nearest, (other.Position - root.Position).Magnitude)
+		end
+	end
+	music.PlaybackSpeed = if nearest > 25 then 1.4 else 1
+end
 local handlers = {}
 
 function handlers.phase(data)
@@ -400,22 +483,29 @@ function handlers.phase(data)
 	subtitle.Text = t(data.subtitle)
 	playMusic(data.phase)
 	endsAt = os.clock() + data.duration
+	currentPhase = data.phase
+	if data.phase == "CALM" then
+		Haunts.watcher(data.night)
+	elseif data.phase ~= "QUESTION" then
+		detectiveButton.Visible = false
+	end
 	clearPanel()
 	powers.Visible = isDouble and not amDead and data.phase == "HUNT"
 	if data.phase == "HUNT" then
-		attackButton.Visible, sabotageButton.Visible = true, true
+		attackButton.Visible = true
 		attackReadyAt = os.clock() + Config.AttackDelay
 		showBig(string.upper(t(data.title)), RED, t("hunt.big"), 3)
 		shake(0.6)
 	elseif data.phase == "LOBBY" then
-		isDouble, amDead = false, false
+		isDouble, amDead, inRound = false, false, false
+		job.Visible, detectiveButton.Visible = false, false
 		role.Visible, progress.Visible = false, false
 		stopSpectate()
 	end
 	-- Le chat et la liste des joueurs trahiraient le Double
 	lobbyButtons.Visible = data.phase == "LOBBY"
 	if data.phase ~= "LOBBY" then
-		shop.Visible = false
+		shop.Visible, missionPanel.Visible = false, false
 	end
 	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, data.phase == "LOBBY")
 	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Chat, data.phase == "LOBBY")
@@ -424,6 +514,7 @@ end
 function handlers.profile(data)
 	profile = data
 	drawShop()
+	drawMissions()
 end
 
 function handlers.progress(data)
@@ -432,12 +523,41 @@ function handlers.progress(data)
 end
 
 function handlers.role(data)
+	inRound = true
 	if data.isDouble ~= nil then
 		isDouble = data.isDouble
 	end
 	role.Text = t(data.text)
 	role.BackgroundColor3 = if isDouble then Color3.fromRGB(110, 10, 20) else INK
 	role.Visible = true
+end
+
+function handlers.job(data)
+	job.Text = t(data.text)
+	job.Visible = true
+end
+
+function handlers.detective(data)
+	detectiveButton.Visible = data.on
+end
+
+function handlers.whisper(data)
+	local choices = {}
+	for i, option in data.options do
+		table.insert(choices, { t(option), Color3.fromRGB(110, 60, 190), i })
+	end
+	showChoices("whisper", choices)
+	role.Text = t("whisper.title")
+end
+
+function handlers.whisperDone()
+	clearPanel()
+	role.Text = t("role.dead")
+end
+
+function handlers.clue()
+	SoundService.clue:Play()
+	flash(Color3.fromRGB(110, 60, 190))
 end
 
 function handlers.carry(data)
@@ -452,10 +572,11 @@ function handlers.powers(data)
 	if data.attackUsed then
 		attackButton.Visible = false
 	end
-	if data.sabotageCooldown then
-		sabotageButton.Visible = false
-		task.delay(data.sabotageCooldown, function()
-			sabotageButton.Visible = true
+	if data.power then
+		local b = powerButtons[data.power]
+		b.Visible = false
+		task.delay(data.seconds, function()
+			b.Visible = true
 		end)
 	end
 	if data.hide then
@@ -529,6 +650,7 @@ function handlers.dead()
 	role.Text = t("role.dead")
 	role.BackgroundColor3 = INK
 	showBig(t("dead.big"), RED, nil, 3)
+	Haunts.jumpscare(overlayGui)
 	flash()
 	shake(1.2)
 end
@@ -541,6 +663,7 @@ handlers["end"] = function(data)
 	clearPanel()
 	powers.Visible = false
 	playMusic(nil)
+	currentPhase = "END"
 	endsAt = os.clock() + data.duration
 	title.Text, subtitle.Text = t("end.title"), ""
 	if data.winner == "HUMANS" then
@@ -574,6 +697,7 @@ end)
 
 while true do
 	local left = math.max(0, math.ceil(endsAt - os.clock()))
+	updateHeartbeat()
 	if #spectated > 0 then
 		updateSpectate()
 	end

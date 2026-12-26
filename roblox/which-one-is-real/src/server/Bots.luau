@@ -120,6 +120,16 @@ function Bots.start(world, round, bot)
 					and round.phase == "HUNT"
 					and not round.killedThisNight
 					and world:now() - round.phaseStart > Config.AttackDelay + 4
+				if bot == round.double and round.phase == "HUNT" and rng:NextNumber() < Config.BotTrapChance then
+					local trap = rng:NextInteger(1, 3)
+					if trap == 1 then
+						round:sabotage(bot)
+					elseif trap == 2 then
+						round:lockDoor(bot)
+					else
+						round:fakeScream(bot)
+					end
+				end
 				if hunting then
 					hunt()
 				elseif bot.carrying or rng:NextNumber() < Config.BotFuseChance then

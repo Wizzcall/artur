@@ -8,7 +8,7 @@ Horreur sociale, 1 à 8 joueurs (des bots complètent jusqu'à 5).
 3. Pour choisir son rôle : `ReplicatedStorage > Shared > Config`, `ForceRole = "DOUBLE"`, `"TARGET"` ou `"WITNESS"`.
 4. Avatars en R15 (réglage par défaut des nouvelles expériences).
 
-Touches du Double : `F` attaquer, `R` saboter (boutons tactiles sur mobile).
+Touches du Double : `F` attaquer, `R` saboter, `G` bloquer une porte, `T` faux cri (boutons tactiles sur mobile).
 
 ## Sauvegarde
 Les pièces ne sont sauvegardées que si le jeu est publié. Pour tester la sauvegarde dans Studio :
@@ -16,6 +16,7 @@ Game Settings > Security > *Enable Studio Access to API Services*.
 
 ## Code
 - `src/shared/Texts.luau` : tous les textes, anglais et français
+- `src/server/Leaderboards.luau` : classements mondiaux · `src/client/Haunts.luau` : apparitions et jumpscares
 - `src/server/Data.luau`, `src/server/Profile.luau` : pièces, sauvegarde, boutique
 - `src/shared/Config.luau` : tous les réglages
 - `src/server/Round.luau` : déroulé et règles, sans API Roblox
