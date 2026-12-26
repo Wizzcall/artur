@@ -5,6 +5,7 @@ local SoundService = game:GetService("SoundService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Rules = require(ReplicatedStorage.Shared.Rules)
+local Data = require(script.Parent.Data)
 
 local World = {}
 World.__index = World
@@ -89,8 +90,8 @@ function World:_buildPrompts()
 		fuse.CanCollide = false
 		fuse.Parent = self.map.folder
 		local prompt = Instance.new("ProximityPrompt")
-		prompt.ActionText = "Prendre"
-		prompt.ObjectText = "Fusible"
+		prompt:SetAttribute("ActionKey", "prompt.take")
+		prompt:SetAttribute("ObjectKey", "prompt.fuse")
 		prompt.HoldDuration = 0.5
 		prompt.MaxActivationDistance = 9
 		prompt.RequiresLineOfSight = false
@@ -105,8 +106,8 @@ function World:_buildPrompts()
 		end)
 	end
 	local prompt = Instance.new("ProximityPrompt")
-	prompt.ActionText = "Poser un fusible"
-	prompt.ObjectText = "Générateur"
+	prompt:SetAttribute("ActionKey", "prompt.place")
+	prompt:SetAttribute("ObjectKey", "prompt.generator")
 	prompt.HoldDuration = 1
 	prompt.MaxActivationDistance = 11
 	prompt.RequiresLineOfSight = false
@@ -117,7 +118,7 @@ function World:_buildPrompts()
 			return
 		end
 		if not p.carrying then
-			self:send(p, "toast", { text = "Il te faut un fusible (lumière jaune)." })
+			self:send(p, "toast", { text = "toast.nofuse" })
 		else
 			self:useGenerator(p)
 		end
@@ -191,7 +192,7 @@ function World:sabotage(duration)
 	self.sabotageToken += 1
 	local token = self.sabotageToken
 	self:_applyLights("off")
-	self:sound("blackout")
+	self:sound("sabotage")
 	task.delay(duration, function()
 		if self.sabotageToken == token then
 			self:_applyLights(self.lightMode)
@@ -264,7 +265,7 @@ end
 
 function World:room(p)
 	local r = root(p)
-	return if r then Rules.roomAt(r.Position.X, r.Position.Z) else "Salon"
+	return if r then Rules.roomAt(r.Position.X, r.Position.Z) else "living"
 end
 
 function World:distance(p, q)
@@ -280,22 +281,64 @@ function World:trial(a, b, voters)
 		self:send(p, "role", {
 			isDouble = p == self.round.double,
 			isTarget = p == self.round.target,
-			text = "Tu es le suspect " .. letter .. ". Convaincs-les que tu es le vrai !",
+			text = { k = "role.suspect", side = letter },
 		})
 	end
 	for i, p in voters do
 		local spot = center + Vector3.new((i - (#voters + 1) / 2) * 5, 3.5, 15)
 		self:_place(p, CFrame.lookAt(spot, Vector3.new(0, spot.Y, center.Z)), true)
-		self:send(p, "role", { text = "Compare leurs réponses à ce que TU as vu." })
+		self:send(p, "role", { text = "role.voter" })
 	end
 	self:send(nil, "camera", {
 		cframe = CFrame.lookAt(center + Vector3.new(0, 9, 24), center + Vector3.new(0, 5, 0)),
 	})
 end
 
+local TEXTURES = {
+	smoke = "rbxasset://textures/particles/smoke_main.dds",
+	fire = "rbxasset://textures/particles/fire_main.dds",
+	sparkles = "rbxasset://textures/particles/sparkles_main.dds",
+}
+
+-- Effet cosmétique : aura légère dans le lobby, explosion au moment du démasquage
+function World:effect(p, effect, burst)
+	local r = root(p)
+	if not r then
+		return
+	end
+	local old = r:FindFirstChild("Effect")
+	if old then
+		old:Destroy()
+	end
+	if not effect or not effect.texture then
+		return
+	end
+	local emitter = Instance.new("ParticleEmitter")
+	emitter.Name = "Effect"
+	emitter.Texture = TEXTURES[effect.texture]
+	emitter.Color = ColorSequence.new(effect.color)
+	emitter.LightEmission = 0.8
+	emitter.Size = NumberSequence.new(if burst then 3 else 1, 0)
+	emitter.Lifetime = NumberRange.new(1, 2)
+	emitter.Speed = NumberRange.new(if burst then 12 else 2)
+	emitter.SpreadAngle = Vector2.new(180, 180)
+	emitter.Rate = if burst then 60 else 12
+	emitter.Parent = r
+	if burst then
+		emitter:Emit(80)
+		-- Doit disparaître : à la nuit suivante, il trahirait le Double
+		task.delay(4, function()
+			emitter:Destroy()
+		end)
+	end
+end
+
 function World:reveal(suspects, double, _side)
 	self:look(double, double) -- le masque tombe
 	self:plate(double, double.name .. " 👹", nil)
+	if double.player then
+		self:effect(double, Data.effect(double.player), true)
+	end
 	for _, p in suspects do
 		local highlight = Instance.new("Highlight")
 		highlight.Name = "Reveal"

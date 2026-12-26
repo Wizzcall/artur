@@ -27,7 +27,7 @@ return {
 	FusesPerParticipant = 4, -- fusibles à poser pour s'échapper = ce nombre x participants
 
 	-- Durées en secondes
-	LobbyTime = 12,
+	LobbyTime = 15,
 	CalmTime = 25,
 	BlackoutTime = 5,
 	HuntTime = 45,
@@ -52,15 +52,36 @@ return {
 	BotFuseChance = 0.45,
 
 	Totems = { "🦊", "🐸", "🦉", "🐺", "🐙", "🦄", "🐝", "🦈" },
-	Rooms = { "Salon", "Cuisine", "Chambre", "Atelier" },
-	BotNames = { "Léo", "Zoé", "Max", "Nina", "Tom", "Lina", "Hugo", "Emma" },
+	Rooms = { "living", "kitchen", "bedroom", "workshop" },
+	BotNames = { "Leo", "Zoe", "Max", "Nina", "Tom", "Lina", "Hugo", "Emma" },
 
-	-- Sons fournis avec Roblox (à remplacer par de vrais sons d'horreur)
+	-- Pièces gagnées à chaque partie
+	Rewards = { played = 10, survived = 10, humansWin = 25, doubleWin = 40, goodVote = 10, kill = 10 },
+
+	-- Effets joués quand le Double est démasqué, et en aura dans le lobby. Purement cosmétique.
+	Effects = {
+		{ id = "none", icon = "🚫", price = 0 },
+		{ id = "ghost", icon = "👻", price = 100, color = Color3.fromRGB(200, 215, 255), texture = "smoke" },
+		{ id = "frost", icon = "❄️", price = 200, color = Color3.fromRGB(120, 210, 255), texture = "sparkles" },
+		{ id = "fire", icon = "🔥", price = 350, color = Color3.fromRGB(255, 120, 30), texture = "fire" },
+		{ id = "cursed", icon = "👁", price = 600, color = Color3.fromRGB(190, 30, 255), texture = "fire" },
+		{ id = "gold", icon = "👑", price = 1200, color = Color3.fromRGB(255, 205, 60), texture = "sparkles" },
+	},
+
+	-- Catalogue officiel Roblox / APM, utilisable dans les jeux Roblox
 	Sounds = {
-		blackout = "rbxasset://sounds/bass.wav",
-		kill = "rbxasset://sounds/uuhhh.mp3",
+		blackout = "rbxassetid://1841310199", -- coupure
+		whispers = "rbxassetid://9043347008",
+		kill = "rbxassetid://9043346594", -- cri
+		sabotage = "rbxassetid://12222030", -- tonnerre
 		fuse = "rbxasset://sounds/electronicpingshort.wav",
-		reveal = "rbxasset://sounds/bass.wav",
+		reveal = "rbxassetid://9043338333", -- choc
+	},
+	-- Musiques en boucle, selon la phase (jouées chez chaque joueur)
+	Music = {
+		CALM = { "rbxassetid://1837172508", 0.35 },
+		HUNT = { "rbxassetid://9043365842", 0.7 },
+		VOTE = { "rbxassetid://1835342630", 0.6 },
 	},
 }
 ]]></string>
@@ -103,9 +124,9 @@ end
 -- Chalet découpé en quatre quarts
 function Rules.roomAt(x: number, z: number): string
 	if z < 0 then
-		return if x < 0 then "Salon" else "Cuisine"
+		return if x < 0 then "living" else "kitchen"
 	end
-	return if x < 0 then "Chambre" else "Atelier"
+	return if x < 0 then "bedroom" else "workshop"
 end
 
 function Rules.shuffle<T>(rng: any, list: { T }): { T }
@@ -132,24 +153,160 @@ function Rules.options(rng: any, all: { string }, correct: string, n: number): {
 end
 
 function Rules.fuseLabel(count: number): string
-	return if count >= 3 then "3 ou plus" else tostring(count)
+	return if count >= 3 then "3+" else tostring(count)
+end
+
+-- Pièces gagnées par un participant à la fin de la partie
+function Rules.reward(rewards: { [string]: number }, p: any, isDouble: boolean, winner: Outcome): (number, boolean)
+	local won = (winner == "DOUBLE") == isDouble
+	local coins = rewards.played + (p.goodVotes or 0) * rewards.goodVote + (p.kills or 0) * rewards.kill
+	if p.alive then
+		coins += rewards.survived
+	end
+	if won then
+		coins += if isDouble then rewards.doubleWin else rewards.humansWin
+	end
+	return coins, won
 end
 
 return Rules
 ]]></string>
         </Properties>
       </Item>
+      <Item class="ModuleScript" referent="5">
+        <Properties>
+          <string name="Name">Texts</string>
+          <string name="Source"><![CDATA[--!strict
+-- Tous les textes, en anglais et en français. Le serveur envoie des clés,
+-- chaque joueur les voit dans sa langue.
+local Texts = {}
+
+export type Message = { k: string, [string]: any }
+
+Texts.all = {
+	["lobby.sub"] = { "The game is about to start…", "La partie va commencer…" },
+	["lobby.rules"] = {
+		"1. Memorize your friends' totems\n2. The lights go out: one of you is COPIED\n3. Question both. Throw out the fake one!",
+		"1. Mémorise les totems de tes amis\n2. La lumière se coupe : l'un de vous est COPIÉ\n3. Interroge les deux. Jette le faux dehors !",
+	},
+	["night"] = { "NIGHT {n} — ", "NUIT {n} — " },
+	["calm.title"] = { "WATCH YOUR FRIENDS", "OBSERVE TES AMIS" },
+	["calm.sub"] = { "Remember their totem and where they are. Fix the generator.", "Retiens leur totem et où ils sont. Répare le générateur." },
+	["calm2.title"] = { "{name} IS THE DOUBLE", "{name} EST LE DOUBLE" },
+	["calm2.sub"] = { "It is spying on you before stealing a new face.", "Il vous espionne avant de voler un nouveau visage." },
+	["role.double"] = {
+		"You are THE DOUBLE. When the lights go out, you steal someone's face. Memorize everything!",
+		"Tu es LE DOUBLE. À la coupure, tu voleras l'apparence de quelqu'un. Mémorise tout !",
+	},
+	["role.human"] = { "You are human. Soon, one of you will be copied…", "Tu es humain. Bientôt, l'un de vous sera copié…" },
+	["blackout.title"] = { "BLACKOUT", "COUPURE DE COURANT" },
+	["blackout.sub"] = { "Someone just stole a face.", "Quelqu'un vient de voler un visage." },
+	["hunt.title"] = { "THERE ARE TWO {name}", "IL Y A DEUX {name}" },
+	["hunt.sub"] = { "One of them is a monster. Never stay alone.", "L'un des deux est un monstre. Ne reste jamais seul." },
+	["hunt.big"] = { "WHICH ONE IS REAL?", "LEQUEL EST LE VRAI ?" },
+	["role.hunt.witness"] = { "Find out which {name} is real.", "Trouve lequel est le vrai {name}." },
+	["role.hunt.double"] = {
+		"You look like {name}. Eliminate ONE isolated player, then lie at the trial.",
+		"Tu ressembles à {name}. Élimine UN joueur isolé, puis mens au procès.",
+	},
+	["role.hunt.target"] = { "Someone stole YOUR face. Prove you are the real one!", "Quelqu'un a volé TON visage. Prouve que tu es le vrai !" },
+	["role.suspect"] = { "You are suspect {side}. Convince them you are real!", "Tu es le suspect {side}. Convaincs-les que tu es le vrai !" },
+	["role.voter"] = { "Compare their answers with what YOU saw.", "Compare leurs réponses à ce que TU as vu." },
+	["role.dead"] = { "💀 You are out. Watch what happens next…", "💀 Tu es éliminé. Regarde la suite…" },
+	["question.title"] = { "THE INTERROGATION", "L'INTERROGATOIRE" },
+	["q.totem"] = { "What was your totem before the blackout?", "Quel était ton totem avant la coupure ?" },
+	["q.room"] = { "Which room were you in when the lights went out?", "Dans quelle pièce étais-tu quand la lumière s'est coupée ?" },
+	["q.fuses"] = { "How many fuses have you placed so far?", "Combien de fusibles as-tu posés depuis le début ?" },
+	["answers.card"] = { "{side} says: {answer}", "{side} répond : {answer}" },
+	["silence"] = { "… (silence)", "… (silence)" },
+	["vote.title"] = { "WHO IS THE DOUBLE?", "QUI EST LE DOUBLE ?" },
+	["vote.sub"] = { "The chosen one is thrown out into the storm.", "Le choisi sera jeté dehors, dans la tempête." },
+	["vote.side"] = { "{side} IS THE DOUBLE", "{side} EST LE DOUBLE" },
+	["vote.skip"] = { "SKIP", "JE PASSE" },
+	["reveal.chosen"] = { "THE GROUP CHOSE {side}", "LE GROUPE A CHOISI {side}" },
+	["reveal.wait"] = { "It was…", "C'était…" },
+	["reveal.none"] = { "NO MAJORITY", "PAS DE MAJORITÉ" },
+	["reveal.none.sub"] = { "Nobody gets thrown out…", "Personne n'est jeté dehors…" },
+	["reveal.none.end"] = { "THE DOUBLE WAS {name}", "LE DOUBLE ÉTAIT {name}" },
+	["reveal.none.end.sub"] = { "It survives this night.", "Il survit à cette nuit." },
+	["reveal.double"] = { "THE DOUBLE!", "LE DOUBLE !" },
+	["reveal.double.sub"] = { "{name} is unmasked.", "{name} est démasqué." },
+	["reveal.real"] = { "THE REAL {name}…", "LE VRAI {name}…" },
+	["reveal.real.sub"] = { "You condemned an innocent.", "Vous avez condamné un innocent." },
+	["end.title"] = { "GAME OVER", "FIN DE LA PARTIE" },
+	["end.humans"] = { "HUMANS WIN", "LES HUMAINS GAGNENT" },
+	["end.double"] = { "THE DOUBLE WINS", "LE DOUBLE GAGNE" },
+	["end.escaped"] = { "The generator is running again!", "Le générateur est réparé !" },
+	["end.was"] = { "The Double was {name}.", "Le Double était {name}." },
+	["dead.big"] = { "YOU ARE DEAD", "TU ES MORT" },
+	["toast.early"] = { "Too soon… wait until they split up.", "Trop tôt… attends qu'ils se séparent." },
+	["toast.nobody"] = { "Nobody in range (the real one is untouchable).", "Personne à portée (le vrai est intouchable)." },
+	["toast.scream"] = { "😱 A scream echoes through the cabin…", "😱 Un cri retentit dans le chalet…" },
+	["toast.sabotage"] = { "⚡ The generator was sabotaged!", "⚡ Le générateur a été saboté !" },
+	["toast.nofuse"] = { "You need a fuse (yellow light).", "Il te faut un fusible (lumière jaune)." },
+	["toast.carry"] = { "Fuse in hand → go to the generator (Workshop)", "Fusible en main → va au générateur (Atelier)" },
+	["toast.placed"] = { "✅ Fuse placed!", "✅ Fusible posé !" },
+	["toast.rewards"] = { "+{coins} 🪙 earned!", "+{coins} 🪙 gagnées !" },
+	["toast.poor"] = { "Not enough coins!", "Pas assez de pièces !" },
+	["toast.nosave"] = { "⚠ Save unavailable: progress is temporary.", "⚠ Sauvegarde indisponible : progression temporaire." },
+	["progress"] = { "⚙️ {fuses} / {needed} fuses", "⚙️ {fuses} / {needed} fusibles" },
+	["btn.attack"] = { "🔪 ATTACK (Q)", "🔪 ATTAQUER (Q)" },
+	["btn.sabotage"] = { "⚡ SABOTAGE (R)", "⚡ SABOTER (R)" },
+	["btn.next"] = { "👁 NEXT PLAYER", "👁 JOUEUR SUIVANT" },
+	["btn.shop"] = { "🛒 EFFECTS", "🛒 EFFETS" },
+	["btn.invite"] = { "👥 INVITE", "👥 INVITER" },
+	["shop.title"] = { "UNMASKING EFFECTS — {coins} 🪙", "EFFETS DE RÉVÉLATION — {coins} 🪙" },
+	["shop.equipped"] = { "EQUIPPED", "ÉQUIPÉ" },
+	["shop.equip"] = { "EQUIP", "ÉQUIPER" },
+	["effect.none"] = { "None", "Aucun" },
+	["effect.ghost"] = { "Ghost", "Fantôme" },
+	["effect.fire"] = { "Hellfire", "Enfer" },
+	["effect.frost"] = { "Frost", "Givre" },
+	["effect.cursed"] = { "Cursed", "Maudit" },
+	["effect.gold"] = { "Golden", "Doré" },
+	["prompt.take"] = { "Take", "Prendre" },
+	["prompt.fuse"] = { "Fuse", "Fusible" },
+	["prompt.place"] = { "Place a fuse", "Poser un fusible" },
+	["prompt.generator"] = { "Generator", "Générateur" },
+	["living"] = { "Living room", "Salon" },
+	["kitchen"] = { "Kitchen", "Cuisine" },
+	["bedroom"] = { "Bedroom", "Chambre" },
+	["workshop"] = { "Workshop", "Atelier" },
+} :: { [string]: { string } }
+
+-- `message` : une clé, une table { k = clé, ...valeurs }, ou un texte brut (pseudo, emoji)
+function Texts.get(language: string, message: any): string
+	local key = if type(message) == "table" then message.k else message
+	local entry = Texts.all[key]
+	if not entry then
+		return tostring(key)
+	end
+	local text = if language == "fr" then entry[2] else entry[1]
+	if type(message) == "table" then
+		-- Fonction plutôt que table : les pseudos ne sont jamais interprétés
+		text = string.gsub(text, "{(%w+)}", function(name)
+			local value = message[name]
+			return if value == nil then "{" .. name .. "}" else tostring(value)
+		end)
+	end
+	return text
+end
+
+return Texts
+]]></string>
+        </Properties>
+      </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="5">
+  <Item class="ServerScriptService" referent="6">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Folder" referent="6">
+    <Item class="Folder" referent="7">
       <Properties>
         <string name="Name">Server</string>
       </Properties>
-      <Item class="ModuleScript" referent="7">
+      <Item class="ModuleScript" referent="8">
         <Properties>
           <string name="Name">Bots</string>
           <string name="Source"><![CDATA[-- Comportement des bots : se promener, réparer, et chasser s'ils sont le Double.
@@ -293,7 +450,202 @@ return Bots
 ]]></string>
         </Properties>
       </Item>
-      <Item class="Script" referent="8">
+      <Item class="ModuleScript" referent="9">
+        <Properties>
+          <string name="Name">Data</string>
+          <string name="Source"><![CDATA[-- Pièces, victoires et effets : chargement, sauvegarde, achats.
+local DataStoreService = game:GetService("DataStoreService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Profile = require(script.Parent.Profile)
+
+local Data = {}
+
+local sessions = {} -- [player] = { stored, pending, canSave, saving }
+local remote
+
+local store
+pcall(function() -- échoue si le jeu n'est pas publié
+	store = DataStoreService:GetDataStore("PlayerData_v1")
+end)
+
+local function view(session)
+	return Profile.merge(session.stored, session.pending)
+end
+
+function Data.get(player)
+	local session = sessions[player]
+	return if session then view(session) else Profile.empty()
+end
+
+function Data.push(player)
+	local data = Data.get(player)
+	local stats = player:FindFirstChild("leaderstats")
+	if stats then
+		stats.Wins.Value = data.wins
+		stats.Coins.Value = data.coins
+	end
+	if remote and player.Parent then
+		remote:FireClient(player, "profile", { coins = data.coins, owned = data.owned, equipped = data.equipped })
+	end
+end
+
+function Data.load(player)
+	local stats = Instance.new("Folder")
+	stats.Name = "leaderstats"
+	for _, name in { "Wins", "Coins" } do
+		local value = Instance.new("IntValue")
+		value.Name = name
+		value.Parent = stats
+	end
+	stats.Parent = player
+
+	local ok, stored = false, nil
+	for attempt = 1, 3 do
+		if not store then
+			break
+		end
+		ok, stored = pcall(store.GetAsync, store, "u" .. player.UserId)
+		if ok then
+			break
+		end
+		task.wait(attempt)
+	end
+	if not player.Parent then
+		return
+	end
+	local pending = Profile.empty()
+	if type(stored) == "table" and ok then
+		pending.equipped = stored.equipped or "none"
+	else
+		stored = nil
+	end
+	-- Chargement raté : on n'écrira rien, pour ne jamais abîmer une vraie sauvegarde
+	sessions[player] = { stored = stored, pending = pending, canSave = ok, saving = false }
+	Data.push(player)
+	if not ok and remote then
+		remote:FireClient(player, "toast", { text = "toast.nosave" })
+	end
+end
+
+function Data.save(player)
+	local session = sessions[player]
+	if not session or not session.canSave then
+		return
+	end
+	while session.saving do
+		task.wait(0.1)
+	end
+	local sent = session.pending
+	if sent.coins == 0 and sent.games == 0 and next(sent.owned) == nil and (session.stored or {}).equipped == sent.equipped then
+		return
+	end
+	session.saving = true
+	local before = session.stored
+	-- Ce qui est gagné pendant l'écriture va dans un nouveau lot
+	session.pending = Profile.empty()
+	session.pending.equipped = sent.equipped
+	session.stored = Profile.merge(before, sent)
+	local ok, result
+	for attempt = 1, 3 do
+		ok, result = pcall(store.UpdateAsync, store, "u" .. player.UserId, function(old)
+			return Profile.merge(old, sent)
+		end)
+		if ok then
+			break
+		end
+		task.wait(attempt)
+	end
+	if ok then
+		session.stored = result
+	else
+		warn("Sauvegarde impossible : " .. tostring(result))
+		local later = session.pending
+		local equipped = later.equipped
+		session.stored = before
+		later.coins += sent.coins
+		later.wins += sent.wins
+		later.games += sent.games
+		for id in sent.owned do
+			later.owned[id] = true
+		end
+		later.equipped = equipped
+	end
+	session.saving = false
+end
+
+function Data.reward(player, coins, won)
+	local session = sessions[player]
+	if session then
+		session.pending.coins += coins
+		session.pending.games += 1
+		session.pending.wins += if won then 1 else 0
+		Data.push(player)
+	end
+end
+
+local function findEffect(id)
+	for _, effect in Config.Effects do
+		if effect.id == id then
+			return effect
+		end
+	end
+	return nil
+end
+
+-- Achète si besoin, puis équipe
+function Data.chooseEffect(player, id)
+	local session, effect = sessions[player], findEffect(id)
+	if not session or not effect then
+		return false
+	end
+	local data = view(session)
+	if effect.price > 0 and not data.owned[id] then
+		if data.coins < effect.price then
+			remote:FireClient(player, "toast", { text = "toast.poor" })
+			return false
+		end
+		session.pending.coins -= effect.price
+		session.pending.owned[id] = true
+	end
+	session.pending.equipped = id
+	Data.push(player)
+	return true
+end
+
+function Data.effect(player)
+	return findEffect(Data.get(player).equipped)
+end
+
+function Data.start(remoteEvent)
+	remote = remoteEvent
+	Players.PlayerRemoving:Connect(function(player)
+		Data.save(player)
+		sessions[player] = nil
+	end)
+	game:BindToClose(function()
+		local left = 0
+		for player in sessions do
+			left += 1
+			task.spawn(function()
+				Data.save(player)
+				left -= 1
+			end)
+		end
+		local deadline = os.clock() + 25
+		while left > 0 and os.clock() < deadline do
+			task.wait(0.1)
+		end
+	end)
+end
+
+return Data
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="Script" referent="10">
         <Properties>
           <string name="Name">Main</string>
           <token name="RunContext">0</token>
@@ -306,6 +658,7 @@ local TextChatService = game:GetService("TextChatService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Rules = require(ReplicatedStorage.Shared.Rules)
 local Bots = require(script.Parent.Bots)
+local Data = require(script.Parent.Data)
 local MapBuilder = require(script.Parent.MapBuilder)
 local Round = require(script.Parent.Round)
 local World = require(script.Parent.World)
@@ -320,6 +673,15 @@ toServer.Name = "ToServer"
 toServer.Parent = ReplicatedStorage
 
 local world = World.new(MapBuilder.build(), toClient)
+Data.start(toClient)
+
+-- Les auras n'existent que dans le lobby : en partie, elles trahiraient le Double
+local lobbyOpen = true
+local function aura(player)
+	if lobbyOpen and player.Character then
+		world:effect({ model = player.Character }, Data.effect(player), false)
+	end
+end
 
 -- ===== Chat : coupé pendant la partie, sinon le vrai pseudo trahit le Double =====
 local chatOpen = true
@@ -344,6 +706,9 @@ local function onPlayer(player)
 		if not humanoid then
 			return
 		end
+		if character:WaitForChild("HumanoidRootPart", 10) then
+			aura(player)
+		end
 		humanoid.Died:Connect(function()
 			local p = world:_participant(player)
 			if p and p.alive then
@@ -356,6 +721,8 @@ local function onPlayer(player)
 		end)
 	end)
 	player:LoadCharacterAsync()
+	Data.load(player)
+	aura(player)
 end
 Players.PlayerAdded:Connect(onPlayer)
 for _, player in Players:GetPlayers() do
@@ -377,6 +744,12 @@ toServer.OnServerEvent:Connect(function(player, kind, value)
 		return
 	end
 	lastAction[player] = now
+	if kind == "effect" then
+		if Data.chooseEffect(player, value) then
+			aura(player)
+		end
+		return
+	end
 	local p = world:_participant(player)
 	if not p then
 		return
@@ -417,6 +790,7 @@ local function gather()
 end
 
 local function playRound()
+	lobbyOpen = false
 	local participants = gather()
 	-- Ceux qui ont quitté pendant la préparation
 	for i = #participants, 1, -1 do
@@ -427,6 +801,7 @@ local function playRound()
 	end
 	if #participants < 3 then
 		world:cleanup(participants)
+		lobbyOpen = true
 		return
 	end
 
@@ -452,7 +827,15 @@ local function playRound()
 				Bots.start(world, round, p)
 			end
 		end
-		round:run(forced)
+		local winner = round:run(forced)
+		for _, p in participants do
+			if p.player and p.player.Parent then
+				local coins, won = Rules.reward(Config.Rewards, p, p == round.double, winner)
+				Data.reward(p.player, coins, won)
+				world:send(p, "toast", { text = { k = "toast.rewards", coins = coins }, seconds = 8 })
+				task.spawn(Data.save, p.player)
+			end
+		end
 	end, debug.traceback)
 	if not ok then
 		warn("Partie interrompue : " .. tostring(message))
@@ -465,6 +848,7 @@ local function playRound()
 	toClient:FireAllClients("camera", {})
 	setChat(true)
 	world:cleanup(participants)
+	lobbyOpen = true
 	for _, player in Players:GetPlayers() do
 		task.spawn(function()
 			player:LoadCharacterAsync()
@@ -481,7 +865,7 @@ while true do
 		night = 0,
 		duration = Config.LobbyTime,
 		title = "WHICH ONE IS REAL?",
-		subtitle = "La partie va commencer…",
+		subtitle = "lobby.sub",
 	})
 	task.wait(Config.LobbyTime)
 	playRound()
@@ -489,7 +873,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="9">
+      <Item class="ModuleScript" referent="11">
         <Properties>
           <string name="Name">MapBuilder</string>
           <string name="Source"><![CDATA[-- Construit le chalet, la salle du procès et le lobby au lancement du serveur.
@@ -545,6 +929,7 @@ function MapBuilder.build()
 		t.TextColor3 = Color3.new(1, 1, 1)
 		t.TextStrokeTransparency = 0.3
 		t.Text = text
+		t:SetAttribute("TextKey", text) -- traduit chez chaque joueur
 		t.Parent = gui
 		return gui
 	end
@@ -568,12 +953,23 @@ function MapBuilder.build()
 	part("Floor", Vector3.new(82, 1, 82), Vector3.new(0, -0.5, 0), WOOD)
 	part("Roof", Vector3.new(82, 1, 82), Vector3.new(0, 16.5, 0), DARK)
 	for _, side in { -1, 1 } do
-		part("WallX", Vector3.new(1, 16, 82), Vector3.new(side * 40.5, 8, 0), WOOD)
-		part("WallZ", Vector3.new(80, 16, 1), Vector3.new(0, 8, side * 40.5), WOOD)
+		-- Mur percé de deux vraies fenêtres : on voit la tempête dehors
+		local function wall(name, length, y, height, along, color, material)
+			local size = Vector3.new(1, height, length)
+			local position = Vector3.new(side * 40.5, y, along)
+			local a = part(name, size, position, color, material)
+			local b = part(name, Vector3.new(size.Z, size.Y, size.X), Vector3.new(along, y, position.X), color, material)
+			return a, b
+		end
+		for _, s in { { -41, -24 }, { -16, 16 }, { 24, 41 } } do
+			wall("Wall", s[2] - s[1], 8, 16, (s[1] + s[2]) / 2, WOOD)
+		end
 		for _, c in { -20, 20 } do
-			local glass = Color3.fromRGB(120, 150, 210)
-			part("Window", Vector3.new(0.2, 5, 8), Vector3.new(side * 39.9, 8, c), glass, Enum.Material.Neon).Transparency = 0.5
-			part("Window", Vector3.new(8, 5, 0.2), Vector3.new(c, 8, side * 39.9), glass, Enum.Material.Neon).Transparency = 0.5
+			wall("WallLow", 8, 2.75, 5.5, c, WOOD)
+			wall("WallHigh", 8, 13.25, 5.5, c, WOOD)
+			local a, b = wall("Glass", 8, 8, 5, c, Color3.fromRGB(150, 180, 220), Enum.Material.Glass)
+			a.Transparency, b.Transparency = 0.6, 0.6
+			wall("Frame", 0.4, 8, 5, c, DARK)
 		end
 	end
 	-- Murs intérieurs en croix : portes de 8 de large à ±20
@@ -585,6 +981,44 @@ function MapBuilder.build()
 	for _, c in { -20, 20 } do -- linteaux
 		part("Lintel", Vector3.new(1, 6, 8), Vector3.new(0, 13, c), DARK)
 		part("Lintel", Vector3.new(8, 6, 1), Vector3.new(c, 13, 0), DARK)
+	end
+
+	-- Poutres au plafond
+	for z = -32, 32, 16 do
+		part("Beam", Vector3.new(80, 1, 1.2), Vector3.new(0, 15.4, z), DARK)
+	end
+
+	-- Dehors : forêt, neige qui tombe et une silhouette qui observe
+	local random = Random.new(7)
+	for _ = 1, 60 do
+		local angle, distance = random:NextNumber(0, 2 * math.pi), random:NextNumber(66, 120)
+		local x, z, height = math.cos(angle) * distance, math.sin(angle) * distance, random:NextNumber(14, 26)
+		part("Trunk", Vector3.new(1.6, height, 1.6), Vector3.new(x, height / 2 - 1, z), DARK, Enum.Material.Wood)
+		for level = 1, 3 do
+			local width = 11 - level * 2.6
+			local leaves = part("Leaves", Vector3.new(width, 3, width), Vector3.new(x, height * (0.35 + level * 0.2), z), Color3.fromRGB(38, 62, 52), Enum.Material.Snow)
+			leaves.Orientation = Vector3.new(0, level * 30, 0)
+		end
+	end
+	for _, o in { { 0, 52, 130, 18 }, { 0, -52, 130, 18 }, { 52, 0, 18, 130 }, { -52, 0, 18, 130 } } do
+		local cloud = part("Snowfall", Vector3.new(o[3], 1, o[4]), Vector3.new(o[1], 30, o[2]), DARK)
+		cloud.Transparency = 1
+		cloud.CanCollide = false
+		local flakes = Instance.new("ParticleEmitter")
+		flakes.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+		flakes.EmissionDirection = Enum.NormalId.Bottom
+		flakes.Rate = 60
+		flakes.Lifetime = NumberRange.new(4)
+		flakes.Speed = NumberRange.new(7, 10)
+		flakes.Acceleration = Vector3.new(3, 0, 1)
+		flakes.Size = NumberSequence.new(0.35)
+		flakes.Parent = cloud
+	end
+	local shadow = Color3.fromRGB(5, 5, 8)
+	part("WatcherBody", Vector3.new(2.4, 8, 1.4), Vector3.new(-20, 3, -56), shadow, Enum.Material.SmoothPlastic)
+	part("WatcherHead", Vector3.new(1.8, 2, 1.6), Vector3.new(-20, 8, -56), shadow, Enum.Material.SmoothPlastic)
+	for _, x in { -20.4, -19.6 } do
+		part("WatcherEye", Vector3.new(0.3, 0.2, 0.1), Vector3.new(x, 8.2, -55.15), Color3.fromRGB(255, 20, 20), Enum.Material.Neon)
 	end
 
 	-- Mobilier, plaqué contre les murs extérieurs
@@ -599,8 +1033,38 @@ function MapBuilder.build()
 		part("Bed", Vector3.new(7, 2.5, 10), Vector3.new(x, 1.25, 34.5), Color3.fromRGB(60, 80, 130), Enum.Material.Fabric)
 		part("Pillow", Vector3.new(5, 0.8, 2.5), Vector3.new(x, 2.9, 38), white, Enum.Material.Fabric)
 	end
+	part("Shelf", Vector3.new(9, 10, 2), Vector3.new(-6.5, 5, -38.8), DARK)
+	for i = 0, 11 do -- livres
+		local color = Color3.fromHSV((i * 0.17) % 1, 0.5, 0.45)
+		part("Book", Vector3.new(0.9, 1.6, 0.4), Vector3.new(-9.6 + (i % 6) * 1.2, if i < 6 then 4 else 7, -37.7), color, Enum.Material.Fabric)
+	end
+	part("Wardrobe", Vector3.new(8, 11, 3), Vector3.new(-6, 5.5, 38), DARK)
+	part("WardrobeGap", Vector3.new(0.3, 10, 0.1), Vector3.new(-6, 5.5, 36.45), shadow, Enum.Material.SmoothPlastic)
+	part("Clock", Vector3.new(3, 10, 2), Vector3.new(-38.5, 5, -7), DARK)
+	part("ClockFace", Vector3.new(0.1, 2, 2), Vector3.new(-36.95, 8, -7), white, Enum.Material.Neon)
+	for i, z in { 6, 9.5 } do
+		local barrel = part("Barrel", Vector3.new(4, 3, 3), Vector3.new(38, 2, z), WOOD)
+		barrel.Shape = Enum.PartType.Cylinder
+		barrel.Orientation = Vector3.new(0, i * 15, 90)
+	end
+	-- Portraits dont les yeux brillent
+	for _, z in { -8, 8 } do
+		for _, side in { -1, 1 } do
+			part("Portrait", Vector3.new(0.3, 5, 4), Vector3.new(side * 0.7, 8, z), Color3.fromRGB(120, 90, 40), Enum.Material.Wood)
+			part("Canvas", Vector3.new(0.1, 4.2, 3.2), Vector3.new(side * 0.9, 8, z), shadow, Enum.Material.Fabric)
+			for _, eye in { -0.5, 0.5 } do
+				part("Eye", Vector3.new(0.1, 0.18, 0.35), Vector3.new(side * 0.97, 8.7, z + eye), Color3.fromRGB(255, 60, 40), Enum.Material.Neon)
+			end
+		end
+	end
+	-- Le feu reste allumé pendant les coupures
+	local fireLight = Instance.new("PointLight")
+	fireLight.Color = Color3.fromRGB(255, 120, 40)
+	fireLight.Range = 18
+	fireLight.Brightness = 1.2
+	fireLight.Parent = map.Fire
 	part("Workbench", Vector3.new(4, 4, 16), Vector3.new(37.5, 2, 20), DARK)
-	for _, c in { { -20, -20, "SALON" }, { 20, -20, "CUISINE" }, { -20, 20, "CHAMBRE" }, { 20, 20, "ATELIER" } } do
+	for _, c in { { -20, -20, "living" }, { 20, -20, "kitchen" }, { -20, 20, "bedroom" }, { 20, 20, "workshop" } } do
 		local sign = part("Sign", Vector3.new(1, 1, 1), Vector3.new(c[1], 13, c[2]), DARK)
 		sign.Transparency = 1
 		sign.CanCollide = false
@@ -658,6 +1122,20 @@ function MapBuilder.build()
 	local title = part("Title", Vector3.new(1, 1, 1), LOBBY + Vector3.new(0, 9, -22), DARK)
 	title.Transparency = 1
 	label(title, "WHICH ONE\nIS REAL?", Vector3.zero, 16)
+	local board = part("Rules", Vector3.new(26, 9, 0.5), LOBBY + Vector3.new(0, 6.5, 24.2), shadow, Enum.Material.SmoothPlastic)
+	local surface = Instance.new("SurfaceGui")
+	surface.Face = Enum.NormalId.Front
+	surface.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	surface.PixelsPerStud = 40
+	surface.Parent = board
+	local rules = Instance.new("TextLabel")
+	rules.Size = UDim2.fromScale(1, 1)
+	rules.BackgroundTransparency = 1
+	rules.TextScaled = true
+	rules.Font = Enum.Font.GothamBold
+	rules.TextColor3 = Color3.new(1, 1, 1)
+	rules:SetAttribute("TextKey", "lobby.rules")
+	rules.Parent = surface
 	local spawnLocation = Instance.new("SpawnLocation")
 	spawnLocation.Size = Vector3.new(12, 0.4, 12)
 	spawnLocation.Position = LOBBY + Vector3.new(0, 0.2, 5)
@@ -683,7 +1161,42 @@ return MapBuilder
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="10">
+      <Item class="ModuleScript" referent="12">
+        <Properties>
+          <string name="Name">Profile</string>
+          <string name="Source"><![CDATA[--!strict
+-- Données d'un joueur, sans API Roblox. On sauvegarde des DIFFÉRENCES, pas des totaux :
+-- deux serveurs qui sauvegardent en même temps n'effacent donc pas les gains de l'autre.
+local Profile = {}
+
+export type Data = { coins: number, wins: number, games: number, owned: { [string]: boolean }, equipped: string }
+
+function Profile.empty(): Data
+	return { coins = 0, wins = 0, games = 0, owned = {}, equipped = "none" }
+end
+
+function Profile.merge(stored: any, pending: Data): Data
+	local base = if type(stored) == "table" then stored else {}
+	local owned = {}
+	for _, source in { base.owned or {}, pending.owned } do
+		for id in source do
+			owned[id] = true
+		end
+	end
+	return {
+		coins = math.max(0, (base.coins or 0) + pending.coins),
+		wins = (base.wins or 0) + pending.wins,
+		games = (base.games or 0) + pending.games,
+		owned = owned,
+		equipped = pending.equipped,
+	}
+end
+
+return Profile
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="13">
         <Properties>
           <string name="Name">Round</string>
           <string name="Source"><![CDATA[-- Déroulé d'une partie. N'appelle aucune API Roblox : tout passe par `world`,
@@ -717,6 +1230,7 @@ function Round.new(world, config, rules, rng, participants)
 	self.voters = {}
 	for _, p in participants do
 		p.alive, p.fuses, p.carrying, p.totem, p.room = true, 0, false, "", ""
+		p.goodVotes, p.kills = 0, 0
 	end
 	return self
 end
@@ -806,7 +1320,7 @@ function Round:attack(p)
 		return false
 	end
 	if self.world:now() - self.phaseStart < self.config.AttackDelay then
-		self.world:send(p, "toast", { text = "Trop tôt… attends qu'ils se séparent." })
+		self.world:send(p, "toast", { text = "toast.early" })
 		return false
 	end
 	local victim, best = nil, self.config.AttackRange
@@ -819,13 +1333,14 @@ function Round:attack(p)
 		end
 	end
 	if not victim then
-		self.world:send(p, "toast", { text = "Personne à portée (le vrai est intouchable)." })
+		self.world:send(p, "toast", { text = "toast.nobody" })
 		return false
 	end
 	self.killedThisNight = true
+	p.kills += 1
 	self:eliminate(victim)
 	self.world:sound("kill")
-	self.world:send(nil, "toast", { text = "😱 Un cri retentit dans le chalet…" })
+	self.world:send(nil, "toast", { text = "toast.scream" })
 	self.world:send(p, "powers", { attackUsed = true })
 	return true
 end
@@ -839,7 +1354,7 @@ function Round:sabotage(p)
 	self.fuses = math.max(0, self.fuses - 1)
 	self:sendProgress()
 	self.world:sabotage(self.config.SabotageDarkTime)
-	self.world:send(nil, "toast", { text = "⚡ Le générateur a été saboté !" })
+	self.world:send(nil, "toast", { text = "toast.sabotage" })
 	self.world:send(p, "powers", { sabotageCooldown = self.config.SabotageCooldown })
 	return true
 end
@@ -920,23 +1435,23 @@ function Round:calm()
 		self:setPhase(
 			"CALM",
 			self.config.CalmTime,
-			"OBSERVE TES AMIS",
-			"Retiens leur totem et où ils sont. Répare le générateur."
+			"calm.title",
+			"calm.sub"
 		)
 		for _, p in self.participants do
 			self.world:send(p, "role", {
 				isDouble = p == self.double,
 				text = if p == self.double
-					then "Tu es LE DOUBLE. À la coupure, tu voleras l'apparence de quelqu'un. Mémorise tout !"
-					else "Tu es humain. Bientôt, l'un de vous sera copié…",
+					then "role.double"
+					else "role.human",
 			})
 		end
 	else
 		self:setPhase(
 			"CALM",
 			self.config.CalmTime,
-			self.double.name .. " EST LE DOUBLE",
-			"Il vous espionne avant de voler un nouveau visage."
+			{ k = "calm2.title", name = self.double.name },
+			"calm2.sub"
 		)
 	end
 	self:sendProgress()
@@ -947,10 +1462,11 @@ function Round:blackout()
 	for _, p in self:living() do
 		p.room = self.world:room(p)
 	end
-	self:setPhase("BLACKOUT", self.config.BlackoutTime, "COUPURE DE COURANT", "")
+	self:setPhase("BLACKOUT", self.config.BlackoutTime, "blackout.title", "")
 	local finish = self.world:now() + self.config.BlackoutTime
 	self.world:send(nil, "blackout", { on = true })
 	self.world:sound("blackout")
+	self.world:sound("whispers")
 	self.world:lights("off")
 	self.world:wait(1) -- laisse l'écran devenir noir avant toute transformation
 	-- Quelqu'un a pu quitter la partie pendant l'attente
@@ -977,17 +1493,21 @@ function Round:hunt()
 	self:setPhase(
 		"HUNT",
 		self.config.HuntTime,
-		"IL Y A DEUX " .. string.upper(self.target.name),
-		"L'un des deux est un monstre. Ne reste jamais seul."
+		{ k = "hunt.title", name = self.target.name },
+		"hunt.sub"
 	)
 	for _, p in self:living() do
-		local text = "Trouve lequel est le vrai " .. self.target.name .. "."
+		local key = "role.hunt.witness"
 		if p == self.double then
-			text = "Tu ressembles à " .. self.target.name .. ". Élimine UN joueur isolé, puis mens au procès."
+			key = "role.hunt.double"
 		elseif p == self.target then
-			text = "Quelqu'un a volé TON visage. Tu devras prouver que tu es le vrai !"
+			key = "role.hunt.target"
 		end
-		self.world:send(p, "role", { isDouble = p == self.double, isTarget = p == self.target, text = text })
+		self.world:send(p, "role", {
+			isDouble = p == self.double,
+			isTarget = p == self.target,
+			text = { k = key, name = self.target.name },
+		})
 	end
 	self:waitPhase(self.config.HuntTime)
 	self.world:send(self.double, "powers", { hide = true })
@@ -995,20 +1515,20 @@ end
 
 function Round:makeQuestions()
 	local target, rng, rules = self.target, self.rng, self.rules
-	local counts = { "0", "1", "2", "3 ou plus" }
+	local counts = { "0", "1", "2", "3+" }
 	local all = {
 		{
-			text = "Quel était ton totem avant la coupure ?",
+			text = "q.totem",
 			correct = target.totem,
 			options = rules.options(rng, self.config.Totems, target.totem, 4),
 		},
 		{
-			text = "Dans quelle pièce étais-tu quand la lumière s'est coupée ?",
+			text = "q.room",
 			correct = target.room,
 			options = rules.options(rng, self.config.Rooms, target.room, 4),
 		},
 		{
-			text = "Combien de fusibles as-tu posés depuis le début ?",
+			text = "q.fuses",
 			correct = rules.fuseLabel(target.fuses),
 			options = counts,
 		},
@@ -1042,7 +1562,7 @@ function Round:trial()
 		local question = questions[i]
 		self.question = question
 		self.answers = {}
-		self:setPhase("QUESTION", config.QuestionTime, "L'INTERROGATOIRE", question.text)
+		self:setPhase("QUESTION", config.QuestionTime, "question.title", question.text)
 		for side, suspect in self.suspects do
 			if suspect.isBot then
 				local chance = if suspect == self.double then config.BotDoubleCorrect else config.BotRealCorrect
@@ -1069,7 +1589,7 @@ function Round:trial()
 		self.phase = "ANSWERS"
 		local payload = { text = question.text }
 		for side, suspect in self.suspects do
-			payload[side] = self.answers[suspect.id] or "… (silence)"
+			payload[side] = self.answers[suspect.id] or "silence"
 			if payload[side] == question.correct then
 				score[side] += 1
 			end
@@ -1080,7 +1600,7 @@ function Round:trial()
 
 	if not stop() then
 		self.votes = {}
-		self:setPhase("VOTE", config.VoteTime, "QUI EST LE DOUBLE ?", "Le choisi sera jeté dehors, dans la tempête.")
+		self:setPhase("VOTE", config.VoteTime, "vote.title", "vote.sub")
 		for _, p in voters do
 			if p.isBot then
 				local choice = if self.rng:NextInteger(1, 2) == 1 then "A" else "B"
@@ -1106,6 +1626,12 @@ function Round:trial()
 	if not stop() then
 		local side = self.rules.tally(self.votes)
 		local chosen = side and self.suspects[side]
+		local doubleSide = if self.suspects.A == self.double then "A" else "B"
+		for _, p in voters do
+			if self.votes[p.id] == doubleSide then
+				p.goodVotes += 1
+			end
+		end
 		self.phase = "REVEAL"
 		world:send(nil, "reveal", {
 			side = side,
@@ -1166,7 +1692,7 @@ return Round
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="11">
+      <Item class="ModuleScript" referent="14">
         <Properties>
           <string name="Name">World</string>
           <string name="Source"><![CDATA[-- Pont entre les règles (Round) et Roblox : avatars, téléportations, lumières, fusibles.
@@ -1176,6 +1702,7 @@ local SoundService = game:GetService("SoundService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Rules = require(ReplicatedStorage.Shared.Rules)
+local Data = require(script.Parent.Data)
 
 local World = {}
 World.__index = World
@@ -1260,8 +1787,8 @@ function World:_buildPrompts()
 		fuse.CanCollide = false
 		fuse.Parent = self.map.folder
 		local prompt = Instance.new("ProximityPrompt")
-		prompt.ActionText = "Prendre"
-		prompt.ObjectText = "Fusible"
+		prompt:SetAttribute("ActionKey", "prompt.take")
+		prompt:SetAttribute("ObjectKey", "prompt.fuse")
 		prompt.HoldDuration = 0.5
 		prompt.MaxActivationDistance = 9
 		prompt.RequiresLineOfSight = false
@@ -1276,8 +1803,8 @@ function World:_buildPrompts()
 		end)
 	end
 	local prompt = Instance.new("ProximityPrompt")
-	prompt.ActionText = "Poser un fusible"
-	prompt.ObjectText = "Générateur"
+	prompt:SetAttribute("ActionKey", "prompt.place")
+	prompt:SetAttribute("ObjectKey", "prompt.generator")
 	prompt.HoldDuration = 1
 	prompt.MaxActivationDistance = 11
 	prompt.RequiresLineOfSight = false
@@ -1288,7 +1815,7 @@ function World:_buildPrompts()
 			return
 		end
 		if not p.carrying then
-			self:send(p, "toast", { text = "Il te faut un fusible (lumière jaune)." })
+			self:send(p, "toast", { text = "toast.nofuse" })
 		else
 			self:useGenerator(p)
 		end
@@ -1362,7 +1889,7 @@ function World:sabotage(duration)
 	self.sabotageToken += 1
 	local token = self.sabotageToken
 	self:_applyLights("off")
-	self:sound("blackout")
+	self:sound("sabotage")
 	task.delay(duration, function()
 		if self.sabotageToken == token then
 			self:_applyLights(self.lightMode)
@@ -1435,7 +1962,7 @@ end
 
 function World:room(p)
 	local r = root(p)
-	return if r then Rules.roomAt(r.Position.X, r.Position.Z) else "Salon"
+	return if r then Rules.roomAt(r.Position.X, r.Position.Z) else "living"
 end
 
 function World:distance(p, q)
@@ -1451,22 +1978,64 @@ function World:trial(a, b, voters)
 		self:send(p, "role", {
 			isDouble = p == self.round.double,
 			isTarget = p == self.round.target,
-			text = "Tu es le suspect " .. letter .. ". Convaincs-les que tu es le vrai !",
+			text = { k = "role.suspect", side = letter },
 		})
 	end
 	for i, p in voters do
 		local spot = center + Vector3.new((i - (#voters + 1) / 2) * 5, 3.5, 15)
 		self:_place(p, CFrame.lookAt(spot, Vector3.new(0, spot.Y, center.Z)), true)
-		self:send(p, "role", { text = "Compare leurs réponses à ce que TU as vu." })
+		self:send(p, "role", { text = "role.voter" })
 	end
 	self:send(nil, "camera", {
 		cframe = CFrame.lookAt(center + Vector3.new(0, 9, 24), center + Vector3.new(0, 5, 0)),
 	})
 end
 
+local TEXTURES = {
+	smoke = "rbxasset://textures/particles/smoke_main.dds",
+	fire = "rbxasset://textures/particles/fire_main.dds",
+	sparkles = "rbxasset://textures/particles/sparkles_main.dds",
+}
+
+-- Effet cosmétique : aura légère dans le lobby, explosion au moment du démasquage
+function World:effect(p, effect, burst)
+	local r = root(p)
+	if not r then
+		return
+	end
+	local old = r:FindFirstChild("Effect")
+	if old then
+		old:Destroy()
+	end
+	if not effect or not effect.texture then
+		return
+	end
+	local emitter = Instance.new("ParticleEmitter")
+	emitter.Name = "Effect"
+	emitter.Texture = TEXTURES[effect.texture]
+	emitter.Color = ColorSequence.new(effect.color)
+	emitter.LightEmission = 0.8
+	emitter.Size = NumberSequence.new(if burst then 3 else 1, 0)
+	emitter.Lifetime = NumberRange.new(1, 2)
+	emitter.Speed = NumberRange.new(if burst then 12 else 2)
+	emitter.SpreadAngle = Vector2.new(180, 180)
+	emitter.Rate = if burst then 60 else 12
+	emitter.Parent = r
+	if burst then
+		emitter:Emit(80)
+		-- Doit disparaître : à la nuit suivante, il trahirait le Double
+		task.delay(4, function()
+			emitter:Destroy()
+		end)
+	end
+end
+
 function World:reveal(suspects, double, _side)
 	self:look(double, double) -- le masque tombe
 	self:plate(double, double.name .. " 👹", nil)
+	if double.player then
+		self:effect(double, Data.effect(double.player), true)
+	end
 	for _, p in suspects do
 		local highlight = Instance.new("Highlight")
 		highlight.Name = "Reveal"
@@ -1571,19 +2140,19 @@ return World
       </Item>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="12">
+  <Item class="StarterPlayer" referent="15">
     <Properties>
       <string name="Name">StarterPlayer</string>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="13">
+    <Item class="StarterPlayerScripts" referent="16">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="Folder" referent="14">
+      <Item class="Folder" referent="17">
         <Properties>
           <string name="Name">Client</string>
         </Properties>
-        <Item class="LocalScript" referent="15">
+        <Item class="LocalScript" referent="18">
           <Properties>
             <string name="Name">Main</string>
             <string name="Source"><![CDATA[-- Interface, caméra et entrées du joueur
@@ -1591,11 +2160,21 @@ local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterGui = game:GetService("StarterGui")
+local SocialService = game:GetService("SocialService")
+local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
+
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local Texts = require(ReplicatedStorage.Shared:WaitForChild("Texts"))
 
 local player = Players.LocalPlayer
 local toClient = ReplicatedStorage:WaitForChild("ToClient")
 local toServer = ReplicatedStorage:WaitForChild("ToServer")
+
+local language = if string.sub(string.lower(player.LocaleId), 1, 2) == "fr" then "fr" else "en"
+local function t(message)
+	return Texts.get(language, message)
+end
 
 local INK = Color3.fromRGB(14, 12, 20)
 local RED = Color3.fromRGB(225, 45, 55)
@@ -1724,11 +2303,11 @@ powers.Size = UDim2.fromScale(0.16, 0.22)
 powers.BackgroundTransparency = 1
 powers.Visible = false
 powers.Parent = gui
-local attackButton = button(powers, "🔪 ATTAQUER (Q)", RED, function()
+local attackButton = button(powers, t("btn.attack"), RED, function()
 	toServer:FireServer("attack")
 end)
 attackButton.Size = UDim2.fromScale(1, 0.46)
-local sabotageButton = button(powers, "⚡ SABOTER (R)", Color3.fromRGB(110, 60, 190), function()
+local sabotageButton = button(powers, t("btn.sabotage"), Color3.fromRGB(110, 60, 190), function()
 	toServer:FireServer("sabotage")
 end)
 sabotageButton.Size = UDim2.fromScale(1, 0.46)
@@ -1774,11 +2353,11 @@ local function showBig(text, color, detail, seconds)
 end
 
 local toastToken = 0
-local function showToast(text)
+local function showToast(message, seconds)
 	toastToken += 1
 	local token = toastToken
-	toast.Text, toast.Visible = text, true
-	task.delay(3, function()
+	toast.Text, toast.Visible = t(message), true
+	task.delay(seconds or 3, function()
 		if toastToken == token then
 			toast.Visible = false
 		end
@@ -1808,7 +2387,7 @@ end
 
 -- Spectateur : suit un survivant, le bouton passe au suivant
 local spectated, spectateIndex = {}, 1
-local nextButton = button(gui, "👁 JOUEUR SUIVANT", Color3.fromRGB(80, 80, 95), function()
+local nextButton = button(gui, t("btn.next"), Color3.fromRGB(80, 80, 95), function()
 	spectateIndex += 1
 end)
 nextButton.AnchorPoint = Vector2.new(1, 0.5)
@@ -1839,6 +2418,128 @@ local function stopSpectate()
 	end
 end
 
+-- ===== Ambiance =====
+local music = Instance.new("Sound")
+music.Name = "Music"
+music.Looped = true
+music.Parent = SoundService
+
+local function playMusic(phase)
+	local track = phase and Config.Music[phase]
+	if not track then
+		-- La musique du vote ne démarre qu'au vote ; le reste du procès est silencieux
+		music:Stop()
+		return
+	end
+	music.SoundId = track[1]
+	music.Volume = track[2]
+	music:Play()
+end
+
+-- Secousse de l'image : agit sur le champ de vision, compatible avec toutes les caméras
+local function shake(strength)
+	local camera = workspace.CurrentCamera
+	camera.FieldOfView = 70 - 18 * strength
+	TweenService:Create(camera, TweenInfo.new(0.9, Enum.EasingStyle.Elastic, Enum.EasingDirection.Out), { FieldOfView = 70 }):Play()
+end
+
+local function flash()
+	black.BackgroundColor3 = RED
+	black.BackgroundTransparency = 0.2
+	fade(1, 1.2)
+	task.delay(1.3, function()
+		black.BackgroundColor3 = Color3.new(0, 0, 0)
+	end)
+end
+
+-- Textes du décor et des actions, dans la langue du joueur
+local function localize(object)
+	if object:IsA("TextLabel") and object:GetAttribute("TextKey") then
+		object.Text = t(object:GetAttribute("TextKey"))
+	elseif object:IsA("ProximityPrompt") and object:GetAttribute("ActionKey") then
+		object.ActionText = t(object:GetAttribute("ActionKey"))
+		object.ObjectText = t(object:GetAttribute("ObjectKey"))
+	end
+end
+task.spawn(function()
+	local map = workspace:WaitForChild("Map")
+	map.DescendantAdded:Connect(localize)
+	for _, object in map:GetDescendants() do
+		localize(object)
+	end
+end)
+
+-- ===== Lobby : boutique d'effets et invitations =====
+local profile = { coins = 0, owned = {}, equipped = "none" }
+
+local lobbyButtons = Instance.new("Frame")
+lobbyButtons.AnchorPoint = Vector2.new(0, 0.5)
+lobbyButtons.Position = UDim2.fromScale(0.02, 0.45)
+lobbyButtons.Size = UDim2.fromScale(0.16, 0.2)
+lobbyButtons.BackgroundTransparency = 1
+lobbyButtons.Visible = false
+lobbyButtons.Parent = gui
+
+local shop = Instance.new("Frame")
+shop.AnchorPoint = Vector2.new(0.5, 0.5)
+shop.Position = UDim2.fromScale(0.5, 0.55)
+shop.Size = UDim2.fromScale(0.56, 0.6)
+shop.BackgroundColor3 = INK
+shop.BackgroundTransparency = 0.1
+shop.Visible = false
+shop.Parent = gui
+round(shop, 16)
+local shopTitle = label(shop, UDim2.fromScale(0.5, 0.03), UDim2.fromScale(0.8, 0.12), 28)
+local grid = Instance.new("Frame")
+grid.Position = UDim2.fromScale(0.03, 0.18)
+grid.Size = UDim2.fromScale(0.94, 0.79)
+grid.BackgroundTransparency = 1
+grid.Parent = shop
+local gridLayout = Instance.new("UIGridLayout")
+gridLayout.CellSize = UDim2.fromScale(0.32, 0.47)
+gridLayout.CellPadding = UDim2.fromScale(0.02, 0.05)
+gridLayout.SortOrder = Enum.SortOrder.LayoutOrder
+gridLayout.Parent = grid
+
+local function drawShop()
+	shopTitle.Text = t({ k = "shop.title", coins = profile.coins })
+	for _, child in grid:GetChildren() do
+		if child:IsA("GuiObject") then
+			child:Destroy()
+		end
+	end
+	for i, effect in Config.Effects do
+		local owned = effect.price == 0 or profile.owned[effect.id]
+		local status = if profile.equipped == effect.id
+			then t("shop.equipped")
+			elseif owned then t("shop.equip")
+			else effect.price .. " 🪙"
+		local color = if profile.equipped == effect.id
+			then GREEN
+			elseif owned then BLUE
+			else Color3.fromRGB(70, 65, 90)
+		local card = button(grid, effect.icon .. " " .. t("effect." .. effect.id) .. "\n" .. status, color, function()
+			toServer:FireServer("effect", effect.id)
+		end)
+		card.LayoutOrder = i
+	end
+end
+drawShop()
+
+local shopButton = button(lobbyButtons, t("btn.shop"), Color3.fromRGB(110, 60, 190), function()
+	shop.Visible = not shop.Visible
+end)
+shopButton.Size = UDim2.fromScale(1, 0.46)
+local inviteButton = button(lobbyButtons, t("btn.invite"), GREEN, function()
+	pcall(function()
+		if SocialService:CanSendGameInviteAsync(player) then
+			SocialService:PromptGameInvite(player)
+		end
+	end)
+end)
+inviteButton.Size = UDim2.fromScale(1, 0.46)
+inviteButton.Position = UDim2.fromScale(0, 0.54)
+
 -- ===== Messages du serveur =====
 local endsAt = 0
 local isDouble = false
@@ -1846,44 +2547,55 @@ local amDead = false
 local handlers = {}
 
 function handlers.phase(data)
-	title.Text = if data.night > 0 then "NUIT " .. data.night .. " — " .. data.title else data.title
-	subtitle.Text = data.subtitle
+	title.Text = if data.night > 0 then t({ k = "night", n = data.night }) .. string.upper(t(data.title)) else t(data.title)
+	subtitle.Text = t(data.subtitle)
+	playMusic(data.phase)
 	endsAt = os.clock() + data.duration
 	clearPanel()
 	powers.Visible = isDouble and not amDead and data.phase == "HUNT"
 	if data.phase == "HUNT" then
 		attackButton.Visible, sabotageButton.Visible = true, true
-		showBig(data.title, RED, "LEQUEL EST LE VRAI ?", 3)
+		showBig(string.upper(t(data.title)), RED, t("hunt.big"), 3)
+		shake(0.6)
 	elseif data.phase == "LOBBY" then
 		isDouble, amDead = false, false
 		role.Visible, progress.Visible = false, false
 		stopSpectate()
 	end
 	-- Le chat et la liste des joueurs trahiraient le Double
+	lobbyButtons.Visible = data.phase == "LOBBY"
+	if data.phase ~= "LOBBY" then
+		shop.Visible = false
+	end
 	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, data.phase == "LOBBY")
 	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Chat, data.phase == "LOBBY")
 end
 
+function handlers.profile(data)
+	profile = data
+	drawShop()
+end
+
 function handlers.progress(data)
 	progress.Visible = true
-	progress.Text = "⚙️ " .. data.fuses .. " / " .. data.needed .. " fusibles"
+	progress.Text = t({ k = "progress", fuses = data.fuses, needed = data.needed })
 end
 
 function handlers.role(data)
 	if data.isDouble ~= nil then
 		isDouble = data.isDouble
 	end
-	role.Text = data.text
+	role.Text = t(data.text)
 	role.BackgroundColor3 = if isDouble then Color3.fromRGB(110, 10, 20) else INK
 	role.Visible = true
 end
 
 function handlers.carry(data)
-	showToast(if data.carrying then "Fusible en main → va au générateur (Atelier)" else "✅ Fusible posé !")
+	showToast(if data.carrying then "toast.carry" else "toast.placed")
 end
 
 function handlers.toast(data)
-	showToast(data.text)
+	showToast(data.text, data.seconds)
 end
 
 function handlers.powers(data)
@@ -1904,7 +2616,7 @@ end
 function handlers.blackout(data)
 	if data.on then
 		fade(0, 0.4)
-		showBig("…", WHITE, "Quelqu'un vient de voler un visage.", 4)
+		showBig("…", WHITE, t("blackout.sub"), 4)
 	else
 		fade(1, 0.8)
 	end
@@ -1913,7 +2625,7 @@ end
 function handlers.question(data)
 	local choices = {}
 	for i, option in data.options do
-		table.insert(choices, { option, if data.side == "A" then BLUE else ORANGE, i })
+		table.insert(choices, { t(option), if data.side == "A" then BLUE else ORANGE, i })
 	end
 	showChoices("answer", choices)
 end
@@ -1923,16 +2635,16 @@ function handlers.answers(data)
 	for i, side in { "A", "B" } do
 		local card = label(panel, UDim2.new(), UDim2.fromScale(0.42, 0.7), 30, if side == "A" then BLUE else ORANGE)
 		card.LayoutOrder = i
-		card.Text = side .. " répond : " .. data[side]
+		card.Text = t({ k = "answers.card", side = side, answer = t(data[side]) })
 	end
 	panel.Visible = true
 end
 
 function handlers.vote()
 	showChoices("vote", {
-		{ "A EST LE DOUBLE", BLUE, "A" },
-		{ "JE PASSE", Color3.fromRGB(80, 80, 95), "SKIP" },
-		{ "B EST LE DOUBLE", ORANGE, "B" },
+		{ t({ k = "vote.side", side = "A" }), BLUE, "A" },
+		{ t("vote.skip"), Color3.fromRGB(80, 80, 95), "SKIP" },
+		{ t({ k = "vote.side", side = "B" }), ORANGE, "B" },
 	})
 end
 
@@ -1940,17 +2652,18 @@ function handlers.reveal(data)
 	clearPanel()
 	endsAt = 0
 	if not data.side then
-		showBig("PAS DE MAJORITÉ", WHITE, "Personne n'est jeté dehors…", 3)
+		showBig(t("reveal.none"), WHITE, t("reveal.none.sub"), 3)
 	else
-		showBig("LE GROUPE A CHOISI " .. data.side, WHITE, "C'était…", 3)
+		showBig(t({ k = "reveal.chosen", side = data.side }), WHITE, t("reveal.wait"), 3)
 	end
 	task.delay(3, function()
+		shake(1)
 		if not data.side then
-			showBig("LE DOUBLE ÉTAIT " .. string.upper(data.doubleName), RED, "Il survit à cette nuit.", 4)
+			showBig(t({ k = "reveal.none.end", name = string.upper(data.doubleName) }), RED, t("reveal.none.end.sub"), 4)
 		elseif data.wasDouble then
-			showBig("LE DOUBLE !", GREEN, data.doubleName .. " est démasqué.", 4)
+			showBig(t("reveal.double"), GREEN, t({ k = "reveal.double.sub", name = data.doubleName }), 4)
 		else
-			showBig("LE VRAI " .. string.upper(data.name) .. "…", RED, "Vous avez condamné un innocent.", 4)
+			showBig(t({ k = "reveal.real", name = string.upper(data.name) }), RED, t("reveal.real.sub"), 4)
 		end
 	end)
 end
@@ -1963,9 +2676,11 @@ function handlers.dead()
 	amDead = true
 	powers.Visible = false
 	clearPanel()
-	role.Text = "💀 Tu es éliminé. Tu regardes la suite…"
+	role.Text = t("role.dead")
 	role.BackgroundColor3 = INK
-	showBig("TU ES MORT", RED, nil, 3)
+	showBig(t("dead.big"), RED, nil, 3)
+	flash()
+	shake(1.2)
 end
 
 function handlers.spectate(data)
@@ -1975,12 +2690,18 @@ end
 handlers["end"] = function(data)
 	clearPanel()
 	powers.Visible = false
+	playMusic(nil)
 	endsAt = os.clock() + data.duration
-	title.Text, subtitle.Text = "FIN DE LA PARTIE", ""
+	title.Text, subtitle.Text = t("end.title"), ""
 	if data.winner == "HUMANS" then
-		showBig("LES HUMAINS GAGNENT", GREEN, if data.escaped then "Le générateur est réparé !" else "Le Double était " .. data.doubleName .. ".", data.duration)
+		showBig(
+			t("end.humans"),
+			GREEN,
+			t(if data.escaped then "end.escaped" else { k = "end.was", name = data.doubleName }),
+			data.duration
+		)
 	else
-		showBig("LE DOUBLE GAGNE", RED, "C'était " .. data.doubleName .. ".", data.duration)
+		showBig(t("end.double"), RED, t({ k = "end.was", name = data.doubleName }), data.duration)
 	end
 end
 
@@ -2017,13 +2738,13 @@ end
       </Item>
     </Item>
   </Item>
-  <Item class="TextChatService" referent="16">
+  <Item class="TextChatService" referent="19">
     <Properties>
       <string name="Name">TextChatService</string>
       <token name="ChatVersion">1</token>
     </Properties>
   </Item>
-  <Item class="Workspace" referent="17">
+  <Item class="Workspace" referent="20">
     <Properties>
       <string name="Name">Workspace</string>
       <bool name="NeedsPivotMigration">false</bool>

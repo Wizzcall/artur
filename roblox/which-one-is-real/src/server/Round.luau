@@ -29,6 +29,7 @@ function Round.new(world, config, rules, rng, participants)
 	self.voters = {}
 	for _, p in participants do
 		p.alive, p.fuses, p.carrying, p.totem, p.room = true, 0, false, "", ""
+		p.goodVotes, p.kills = 0, 0
 	end
 	return self
 end
@@ -118,7 +119,7 @@ function Round:attack(p)
 		return false
 	end
 	if self.world:now() - self.phaseStart < self.config.AttackDelay then
-		self.world:send(p, "toast", { text = "Trop tôt… attends qu'ils se séparent." })
+		self.world:send(p, "toast", { text = "toast.early" })
 		return false
 	end
 	local victim, best = nil, self.config.AttackRange
@@ -131,13 +132,14 @@ function Round:attack(p)
 		end
 	end
 	if not victim then
-		self.world:send(p, "toast", { text = "Personne à portée (le vrai est intouchable)." })
+		self.world:send(p, "toast", { text = "toast.nobody" })
 		return false
 	end
 	self.killedThisNight = true
+	p.kills += 1
 	self:eliminate(victim)
 	self.world:sound("kill")
-	self.world:send(nil, "toast", { text = "😱 Un cri retentit dans le chalet…" })
+	self.world:send(nil, "toast", { text = "toast.scream" })
 	self.world:send(p, "powers", { attackUsed = true })
 	return true
 end
@@ -151,7 +153,7 @@ function Round:sabotage(p)
 	self.fuses = math.max(0, self.fuses - 1)
 	self:sendProgress()
 	self.world:sabotage(self.config.SabotageDarkTime)
-	self.world:send(nil, "toast", { text = "⚡ Le générateur a été saboté !" })
+	self.world:send(nil, "toast", { text = "toast.sabotage" })
 	self.world:send(p, "powers", { sabotageCooldown = self.config.SabotageCooldown })
 	return true
 end
@@ -232,23 +234,23 @@ function Round:calm()
 		self:setPhase(
 			"CALM",
 			self.config.CalmTime,
-			"OBSERVE TES AMIS",
-			"Retiens leur totem et où ils sont. Répare le générateur."
+			"calm.title",
+			"calm.sub"
 		)
 		for _, p in self.participants do
 			self.world:send(p, "role", {
 				isDouble = p == self.double,
 				text = if p == self.double
-					then "Tu es LE DOUBLE. À la coupure, tu voleras l'apparence de quelqu'un. Mémorise tout !"
-					else "Tu es humain. Bientôt, l'un de vous sera copié…",
+					then "role.double"
+					else "role.human",
 			})
 		end
 	else
 		self:setPhase(
 			"CALM",
 			self.config.CalmTime,
-			self.double.name .. " EST LE DOUBLE",
-			"Il vous espionne avant de voler un nouveau visage."
+			{ k = "calm2.title", name = self.double.name },
+			"calm2.sub"
 		)
 	end
 	self:sendProgress()
@@ -259,10 +261,11 @@ function Round:blackout()
 	for _, p in self:living() do
 		p.room = self.world:room(p)
 	end
-	self:setPhase("BLACKOUT", self.config.BlackoutTime, "COUPURE DE COURANT", "")
+	self:setPhase("BLACKOUT", self.config.BlackoutTime, "blackout.title", "")
 	local finish = self.world:now() + self.config.BlackoutTime
 	self.world:send(nil, "blackout", { on = true })
 	self.world:sound("blackout")
+	self.world:sound("whispers")
 	self.world:lights("off")
 	self.world:wait(1) -- laisse l'écran devenir noir avant toute transformation
 	-- Quelqu'un a pu quitter la partie pendant l'attente
@@ -289,17 +292,21 @@ function Round:hunt()
 	self:setPhase(
 		"HUNT",
 		self.config.HuntTime,
-		"IL Y A DEUX " .. string.upper(self.target.name),
-		"L'un des deux est un monstre. Ne reste jamais seul."
+		{ k = "hunt.title", name = self.target.name },
+		"hunt.sub"
 	)
 	for _, p in self:living() do
-		local text = "Trouve lequel est le vrai " .. self.target.name .. "."
+		local key = "role.hunt.witness"
 		if p == self.double then
-			text = "Tu ressembles à " .. self.target.name .. ". Élimine UN joueur isolé, puis mens au procès."
+			key = "role.hunt.double"
 		elseif p == self.target then
-			text = "Quelqu'un a volé TON visage. Tu devras prouver que tu es le vrai !"
+			key = "role.hunt.target"
 		end
-		self.world:send(p, "role", { isDouble = p == self.double, isTarget = p == self.target, text = text })
+		self.world:send(p, "role", {
+			isDouble = p == self.double,
+			isTarget = p == self.target,
+			text = { k = key, name = self.target.name },
+		})
 	end
 	self:waitPhase(self.config.HuntTime)
 	self.world:send(self.double, "powers", { hide = true })
@@ -307,20 +314,20 @@ end
 
 function Round:makeQuestions()
 	local target, rng, rules = self.target, self.rng, self.rules
-	local counts = { "0", "1", "2", "3 ou plus" }
+	local counts = { "0", "1", "2", "3+" }
 	local all = {
 		{
-			text = "Quel était ton totem avant la coupure ?",
+			text = "q.totem",
 			correct = target.totem,
 			options = rules.options(rng, self.config.Totems, target.totem, 4),
 		},
 		{
-			text = "Dans quelle pièce étais-tu quand la lumière s'est coupée ?",
+			text = "q.room",
 			correct = target.room,
 			options = rules.options(rng, self.config.Rooms, target.room, 4),
 		},
 		{
-			text = "Combien de fusibles as-tu posés depuis le début ?",
+			text = "q.fuses",
 			correct = rules.fuseLabel(target.fuses),
 			options = counts,
 		},
@@ -354,7 +361,7 @@ function Round:trial()
 		local question = questions[i]
 		self.question = question
 		self.answers = {}
-		self:setPhase("QUESTION", config.QuestionTime, "L'INTERROGATOIRE", question.text)
+		self:setPhase("QUESTION", config.QuestionTime, "question.title", question.text)
 		for side, suspect in self.suspects do
 			if suspect.isBot then
 				local chance = if suspect == self.double then config.BotDoubleCorrect else config.BotRealCorrect
@@ -381,7 +388,7 @@ function Round:trial()
 		self.phase = "ANSWERS"
 		local payload = { text = question.text }
 		for side, suspect in self.suspects do
-			payload[side] = self.answers[suspect.id] or "… (silence)"
+			payload[side] = self.answers[suspect.id] or "silence"
 			if payload[side] == question.correct then
 				score[side] += 1
 			end
@@ -392,7 +399,7 @@ function Round:trial()
 
 	if not stop() then
 		self.votes = {}
-		self:setPhase("VOTE", config.VoteTime, "QUI EST LE DOUBLE ?", "Le choisi sera jeté dehors, dans la tempête.")
+		self:setPhase("VOTE", config.VoteTime, "vote.title", "vote.sub")
 		for _, p in voters do
 			if p.isBot then
 				local choice = if self.rng:NextInteger(1, 2) == 1 then "A" else "B"
@@ -418,6 +425,12 @@ function Round:trial()
 	if not stop() then
 		local side = self.rules.tally(self.votes)
 		local chosen = side and self.suspects[side]
+		local doubleSide = if self.suspects.A == self.double then "A" else "B"
+		for _, p in voters do
+			if self.votes[p.id] == doubleSide then
+				p.goodVotes += 1
+			end
+		end
 		self.phase = "REVEAL"
 		world:send(nil, "reveal", {
 			side = side,

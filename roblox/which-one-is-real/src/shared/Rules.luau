@@ -32,9 +32,9 @@ end
 -- Chalet découpé en quatre quarts
 function Rules.roomAt(x: number, z: number): string
 	if z < 0 then
-		return if x < 0 then "Salon" else "Cuisine"
+		return if x < 0 then "living" else "kitchen"
 	end
-	return if x < 0 then "Chambre" else "Atelier"
+	return if x < 0 then "bedroom" else "workshop"
 end
 
 function Rules.shuffle<T>(rng: any, list: { T }): { T }
@@ -61,7 +61,20 @@ function Rules.options(rng: any, all: { string }, correct: string, n: number): {
 end
 
 function Rules.fuseLabel(count: number): string
-	return if count >= 3 then "3 ou plus" else tostring(count)
+	return if count >= 3 then "3+" else tostring(count)
+end
+
+-- Pièces gagnées par un participant à la fin de la partie
+function Rules.reward(rewards: { [string]: number }, p: any, isDouble: boolean, winner: Outcome): (number, boolean)
+	local won = (winner == "DOUBLE") == isDouble
+	local coins = rewards.played + (p.goodVotes or 0) * rewards.goodVote + (p.kills or 0) * rewards.kill
+	if p.alive then
+		coins += rewards.survived
+	end
+	if won then
+		coins += if isDouble then rewards.doubleWin else rewards.humansWin
+	end
+	return coins, won
 end
 
 return Rules

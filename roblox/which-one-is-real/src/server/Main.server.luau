@@ -7,6 +7,7 @@ local TextChatService = game:GetService("TextChatService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Rules = require(ReplicatedStorage.Shared.Rules)
 local Bots = require(script.Parent.Bots)
+local Data = require(script.Parent.Data)
 local MapBuilder = require(script.Parent.MapBuilder)
 local Round = require(script.Parent.Round)
 local World = require(script.Parent.World)
@@ -21,6 +22,15 @@ toServer.Name = "ToServer"
 toServer.Parent = ReplicatedStorage
 
 local world = World.new(MapBuilder.build(), toClient)
+Data.start(toClient)
+
+-- Les auras n'existent que dans le lobby : en partie, elles trahiraient le Double
+local lobbyOpen = true
+local function aura(player)
+	if lobbyOpen and player.Character then
+		world:effect({ model = player.Character }, Data.effect(player), false)
+	end
+end
 
 -- ===== Chat : coupé pendant la partie, sinon le vrai pseudo trahit le Double =====
 local chatOpen = true
@@ -45,6 +55,9 @@ local function onPlayer(player)
 		if not humanoid then
 			return
 		end
+		if character:WaitForChild("HumanoidRootPart", 10) then
+			aura(player)
+		end
 		humanoid.Died:Connect(function()
 			local p = world:_participant(player)
 			if p and p.alive then
@@ -57,6 +70,8 @@ local function onPlayer(player)
 		end)
 	end)
 	player:LoadCharacterAsync()
+	Data.load(player)
+	aura(player)
 end
 Players.PlayerAdded:Connect(onPlayer)
 for _, player in Players:GetPlayers() do
@@ -78,6 +93,12 @@ toServer.OnServerEvent:Connect(function(player, kind, value)
 		return
 	end
 	lastAction[player] = now
+	if kind == "effect" then
+		if Data.chooseEffect(player, value) then
+			aura(player)
+		end
+		return
+	end
 	local p = world:_participant(player)
 	if not p then
 		return
@@ -118,6 +139,7 @@ local function gather()
 end
 
 local function playRound()
+	lobbyOpen = false
 	local participants = gather()
 	-- Ceux qui ont quitté pendant la préparation
 	for i = #participants, 1, -1 do
@@ -128,6 +150,7 @@ local function playRound()
 	end
 	if #participants < 3 then
 		world:cleanup(participants)
+		lobbyOpen = true
 		return
 	end
 
@@ -153,7 +176,15 @@ local function playRound()
 				Bots.start(world, round, p)
 			end
 		end
-		round:run(forced)
+		local winner = round:run(forced)
+		for _, p in participants do
+			if p.player and p.player.Parent then
+				local coins, won = Rules.reward(Config.Rewards, p, p == round.double, winner)
+				Data.reward(p.player, coins, won)
+				world:send(p, "toast", { text = { k = "toast.rewards", coins = coins }, seconds = 8 })
+				task.spawn(Data.save, p.player)
+			end
+		end
 	end, debug.traceback)
 	if not ok then
 		warn("Partie interrompue : " .. tostring(message))
@@ -166,6 +197,7 @@ local function playRound()
 	toClient:FireAllClients("camera", {})
 	setChat(true)
 	world:cleanup(participants)
+	lobbyOpen = true
 	for _, player in Players:GetPlayers() do
 		task.spawn(function()
 			player:LoadCharacterAsync()
@@ -182,7 +214,7 @@ while true do
 		night = 0,
 		duration = Config.LobbyTime,
 		title = "WHICH ONE IS REAL?",
-		subtitle = "La partie va commencer…",
+		subtitle = "lobby.sub",
 	})
 	task.wait(Config.LobbyTime)
 	playRound()

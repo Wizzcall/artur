@@ -9,7 +9,7 @@ return {
 	FusesPerParticipant = 4, -- fusibles à poser pour s'échapper = ce nombre x participants
 
 	-- Durées en secondes
-	LobbyTime = 12,
+	LobbyTime = 15,
 	CalmTime = 25,
 	BlackoutTime = 5,
 	HuntTime = 45,
@@ -34,14 +34,35 @@ return {
 	BotFuseChance = 0.45,
 
 	Totems = { "🦊", "🐸", "🦉", "🐺", "🐙", "🦄", "🐝", "🦈" },
-	Rooms = { "Salon", "Cuisine", "Chambre", "Atelier" },
-	BotNames = { "Léo", "Zoé", "Max", "Nina", "Tom", "Lina", "Hugo", "Emma" },
+	Rooms = { "living", "kitchen", "bedroom", "workshop" },
+	BotNames = { "Leo", "Zoe", "Max", "Nina", "Tom", "Lina", "Hugo", "Emma" },
 
-	-- Sons fournis avec Roblox (à remplacer par de vrais sons d'horreur)
+	-- Pièces gagnées à chaque partie
+	Rewards = { played = 10, survived = 10, humansWin = 25, doubleWin = 40, goodVote = 10, kill = 10 },
+
+	-- Effets joués quand le Double est démasqué, et en aura dans le lobby. Purement cosmétique.
+	Effects = {
+		{ id = "none", icon = "🚫", price = 0 },
+		{ id = "ghost", icon = "👻", price = 100, color = Color3.fromRGB(200, 215, 255), texture = "smoke" },
+		{ id = "frost", icon = "❄️", price = 200, color = Color3.fromRGB(120, 210, 255), texture = "sparkles" },
+		{ id = "fire", icon = "🔥", price = 350, color = Color3.fromRGB(255, 120, 30), texture = "fire" },
+		{ id = "cursed", icon = "👁", price = 600, color = Color3.fromRGB(190, 30, 255), texture = "fire" },
+		{ id = "gold", icon = "👑", price = 1200, color = Color3.fromRGB(255, 205, 60), texture = "sparkles" },
+	},
+
+	-- Catalogue officiel Roblox / APM, utilisable dans les jeux Roblox
 	Sounds = {
-		blackout = "rbxasset://sounds/bass.wav",
-		kill = "rbxasset://sounds/uuhhh.mp3",
+		blackout = "rbxassetid://1841310199", -- coupure
+		whispers = "rbxassetid://9043347008",
+		kill = "rbxassetid://9043346594", -- cri
+		sabotage = "rbxassetid://12222030", -- tonnerre
 		fuse = "rbxasset://sounds/electronicpingshort.wav",
-		reveal = "rbxasset://sounds/bass.wav",
+		reveal = "rbxassetid://9043338333", -- choc
+	},
+	-- Musiques en boucle, selon la phase (jouées chez chaque joueur)
+	Music = {
+		CALM = { "rbxassetid://1837172508", 0.35 },
+		HUNT = { "rbxassetid://9043365842", 0.7 },
+		VOTE = { "rbxassetid://1835342630", 0.6 },
 	},
 }

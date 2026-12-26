@@ -1,7 +1,34 @@
 -- Lancer : luau tests/run.luau   (simule des centaines de parties, sans Roblox)
 local Rules = require("../src/shared/Rules")
-local Config = require("../src/shared/Config")
+local Config = require("./config_stub")
 local Round = require("../src/server/Round")
+
+local Texts = require("../src/shared/Texts")
+local Profile = require("../src/server/Profile")
+
+-- Textes : deux langues, mêmes variables, pseudos piégés sans effet
+for key, entry in Texts.all do
+	assert(#entry == 2, key)
+	local function vars(s) local l = {} for v in string.gmatch(s, "{(%w+)}") do table.insert(l, v) end table.sort(l) return table.concat(l, ",") end
+	assert(vars(entry[1]) == vars(entry[2]), "variables différentes : " .. key)
+end
+assert(Texts.get("en", { k = "role.hunt.witness", name = "%1 {side}" }) == "Find out which %1 {side} is real.")
+assert(Texts.get("fr", "🦊") == "🦊")
+
+-- Sauvegarde : deux serveurs en parallèle ne s'effacent pas
+local gain1, gain2 = Profile.empty(), Profile.empty()
+gain1.coins, gain1.owned.fire = 50, true
+gain2.coins, gain2.owned.gold = -20, true
+local merged = Profile.merge(Profile.merge({ coins = 100 }, gain1), gain2)
+assert(merged.coins == 130 and merged.owned.fire and merged.owned.gold)
+assert(Profile.merge(nil, Profile.empty()).coins == 0)
+
+local function known(message)
+	if message == "" then return end
+	local key = if type(message) == "table" then message.k else message
+	assert(Texts.all[key], "texte manquant : " .. tostring(key))
+	assert(not string.find(Texts.get("fr", message), "{%w+}"), "variable oubliée : " .. key)
+end
 
 local function rngNew()
 	return {
@@ -19,7 +46,7 @@ assert(Rules.outcome(false, 1, 0, 9) == "HUMANS")
 assert(Rules.outcome(true, 1, 0, 9) == "DOUBLE")
 assert(Rules.outcome(true, 2, 9, 9) == "HUMANS")
 assert(Rules.outcome(true, 2, 0, 9) == nil)
-assert(Rules.roomAt(-5, -5) == "Salon" and Rules.roomAt(5, 5) == "Atelier")
+assert(Rules.roomAt(-5, -5) == "living" and Rules.roomAt(5, 5) == "workshop")
 for _ = 1, 200 do
 	local o = Rules.options(rngNew(), Config.Totems, "🦊", 4)
 	assert(#o == 4 and table.find(o, "🦊"))
@@ -55,6 +82,7 @@ local function simulate(playerCount, forced, leaver)
 		end
 	end
 	function world:send(p, kind, payload)
+		if kind == "phase" then known(payload.title); known(payload.subtitle) elseif payload.text then known(payload.text) end
 		seen[kind] = (seen[kind] or 0) + 1
 		if kind == "role" and payload.isDouble then assert(p == round.double, "rôle secret divulgué") end
 		if kind == "question" then round:answer(p, math.random(1, #payload.options)) end
@@ -75,6 +103,11 @@ local function simulate(playerCount, forced, leaver)
 	end
 	round = Round.new(world, Config, Rules, rng, people)
 	local winner = round:run(forced)
+	for _, p in people do
+		local coins, won = Rules.reward(Config.Rewards, p, p == round.double, winner)
+		assert(coins >= 10 and coins <= 110, "récompense aberrante")
+		assert(won == ((winner == "DOUBLE") == (p == round.double)))
+	end
 	if forced == "DOUBLE" then assert(round.double == people[1]) end
 	if forced == "TARGET" or forced == "WITNESS" then assert(round.double ~= people[1]) end
 	assert(time < 480, "partie trop longue")
