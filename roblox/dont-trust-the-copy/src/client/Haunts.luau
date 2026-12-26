@@ -91,7 +91,7 @@ local function spawnMonster()
 			model:PivotTo(CFrame.lookAt(feet + Vector3.new(0, height, 0), Vector3.new(target.X, feet.Y + height, target.Z)))
 			if animator and not track and humanoid.RigType == Enum.HumanoidRigType.R15 then
 				local animation = Instance.new("Animation")
-				animation.AnimationId = if effort > 0 then "rbxassetid://507767714" else "rbxassetid://507766388"
+				animation.AnimationId = if effort > 0 then "rbxassetid://616163682" else "rbxassetid://616158929" -- démarche de zombie Roblox
 				track = animator:LoadAnimation(animation)
 				track:Play(0)
 			end

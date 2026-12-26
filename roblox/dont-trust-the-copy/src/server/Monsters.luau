@@ -2,6 +2,7 @@
 -- Sources : les modèles officiels de Config.MonsterAssets, et ceux que tu glisses
 -- toi-même dans ServerStorage > Monstres (avec un HumanoidRootPart).
 local InsertService = game:GetService("InsertService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -75,6 +76,18 @@ function Monsters.start()
 				result:Destroy()
 			else
 				warn("Modèle de monstre " .. id .. " indisponible : " .. tostring(result))
+			end
+		end
+		for _, id in Config.MonsterOutfits do
+			local ok, result = pcall(function()
+				local description = Players:GetHumanoidDescriptionFromOutfitIdAsync(id)
+				return Players:CreateHumanoidModelFromDescriptionAsync(description, Enum.HumanoidRigType.R15)
+			end)
+			if ok then
+				adopt(result, folder)
+				result:Destroy()
+			else
+				warn("Tenue de monstre " .. id .. " indisponible : " .. tostring(result))
 			end
 		end
 		print("Monstres 3D chargés : " .. #folder:GetChildren())

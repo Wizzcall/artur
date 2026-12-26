@@ -76,6 +76,18 @@ return {
 	-- Vrais modèles 3D de monstres, publiés par Roblox (chargés au démarrage).
 	-- Tu peux aussi glisser tes propres modèles dans ServerStorage > Monstres.
 	MonsterAssets = { 3924238625 },
+	-- Tenues complètes de personnages officiels Roblox (identifiants de tenue, pas de pack)
+	MonsterOutfits = {
+		895148395, -- Roblox Zombie
+		131929556, -- Werewolf
+		441746285, -- Mr. Skeleton
+		321286948, -- Drop Dead Tedd
+		810215407, -- Octavia, The Ivory Spider Girl
+	},
+	BotOutfits = {
+		131830047, 131929365, 2219390889, 2273580660, 1992514177, 1992500252, 4793835913, 131830049,
+		131929363, 4886052516, 1545219396, 1545101850, 131830046, 131830048, 320899613,
+	},
 
 	Totems = { "🦊", "🐸", "🦉", "🐺", "🐙", "🦄", "🐝", "🦈", "🐢", "🦇", "🐧", "🦂" },
 	Maps = { "cabin", "school", "hospital" },

@@ -892,15 +892,38 @@ function World:preparePlayer(player)
 	}
 end
 
-function World:prepareBot(index, name)
+-- Un vrai personnage du catalogue Roblox ; à défaut, un corps simple coloré
+local outfits = {}
+function World:_botLook(index)
+	if index == 1 then
+		self.wardrobe = Rules.shuffle(self.rng, Config.BotOutfits)
+	end
+	local id = self.wardrobe[(index - 1) % #self.wardrobe + 1]
+	if not outfits[id] then
+		local ok, result = pcall(function()
+			return Players:GetHumanoidDescriptionFromOutfitIdAsync(id)
+		end)
+		if ok then
+			outfits[id] = result
+		else
+			warn("Tenue " .. id .. " indisponible : " .. tostring(result))
+		end
+	end
+	if outfits[id] then
+		return outfits[id]:Clone()
+	end
 	local rng = self.rng
 	local desc = Instance.new("HumanoidDescription")
 	local skin = Color3.fromHSV(0.07, rng:NextNumber(0.25, 0.6), rng:NextNumber(0.45, 0.95))
-	local shirt = Color3.fromHSV(rng:NextNumber(), 0.7, 0.75)
 	local pants = Color3.fromHSV(rng:NextNumber(), 0.5, 0.35)
 	desc.HeadColor, desc.LeftArmColor, desc.RightArmColor = skin, skin, skin
-	desc.TorsoColor = shirt
+	desc.TorsoColor = Color3.fromHSV(rng:NextNumber(), 0.7, 0.75)
 	desc.LeftLegColor, desc.RightLegColor = pants, pants
+	return desc
+end
+
+function World:prepareBot(index, name)
+	local desc = self:_botLook(index)
 	local model = Players:CreateHumanoidModelFromDescriptionAsync(desc, Enum.HumanoidRigType.R15)
 	model.Name = "Bot" .. index
 	local h = model:FindFirstChildOfClass("Humanoid")

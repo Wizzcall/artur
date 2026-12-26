@@ -33,3 +33,10 @@ Reconstruire : `rojo build -o DontTrustTheCopy.rbxlx` · Tests : `sh tests/run.s
 - **Serveurs privés** : à activer dans les réglages de l'expérience, sur le Creator Hub.
 - **Taille du serveur** : 12 joueurs maximum.
 - **Questionnaire de maturité** : déclarer la peur forte, les sursauts et la violence sans sang.
+
+## Version 0.6
+- `src/shared/Sounds.luau` : tous les sons (musiques, pas par matière, bruitages, screamers). Un son te gêne ? Remplace son identifiant ici.
+- `src/shared/Creature.luau` : le monstre sculpté · `src/server/Monsters.luau` : monstres 3D officiels.
+- Tes propres monstres : glisse un modèle avec un `Humanoid` et un `HumanoidRootPart` dans **ServerStorage > Monstres**.
+- `src/server/Stations.luau` : les 9 missions des pièces · `Config.BotOutfits` : l'apparence des bots.
+- Fréquence des frayeurs : `HauntDelay`, `ScatterDelay`, `ScreamerChance` dans `Config`.
