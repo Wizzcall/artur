@@ -8,7 +8,7 @@ Horreur sociale, 1 à 8 joueurs (des bots complètent jusqu'à 5).
 3. Pour choisir son rôle : `ReplicatedStorage > Shared > Config`, `ForceRole = "DOUBLE"`, `"TARGET"` ou `"WITNESS"`.
 4. Avatars en R15 (réglage par défaut des nouvelles expériences).
 
-Touches du Double : `Q` attaquer, `R` saboter (boutons tactiles sur mobile).
+Touches du Double : `F` attaquer, `R` saboter (boutons tactiles sur mobile).
 
 ## Sauvegarde
 Les pièces ne sont sauvegardées que si le jeu est publié. Pour tester la sauvegarde dans Studio :

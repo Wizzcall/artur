@@ -1,11 +1,11 @@
 -- Interface, caméra et entrées du joueur
-local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterGui = game:GetService("StarterGui")
 local SocialService = game:GetService("SocialService")
 local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local Texts = require(ReplicatedStorage.Shared:WaitForChild("Texts"))
@@ -138,7 +138,7 @@ local function showChoices(kind, choices)
 	panel.Visible = true
 end
 
--- Pouvoirs du Double (boutons tactiles + touches Q et R)
+-- Pouvoirs du Double (boutons tactiles + touches F et R, gâchettes à la manette)
 local powers = Instance.new("Frame")
 powers.AnchorPoint = Vector2.new(1, 0.5)
 powers.Position = UDim2.fromScale(0.98, 0.45)
@@ -156,14 +156,19 @@ end)
 sabotageButton.Size = UDim2.fromScale(1, 0.46)
 sabotageButton.Position = UDim2.fromScale(0, 0.54)
 
-local function onPowerKey(name, state)
-	if state == Enum.UserInputState.Begin and powers.Visible then
-		toServer:FireServer(name)
+-- F et R sont au même endroit en AZERTY et en QWERTY (Q ne l'est pas)
+local POWER_KEYS = {
+	[Enum.KeyCode.F] = "attack",
+	[Enum.KeyCode.ButtonR2] = "attack",
+	[Enum.KeyCode.R] = "sabotage",
+	[Enum.KeyCode.ButtonL2] = "sabotage",
+}
+UserInputService.InputBegan:Connect(function(input)
+	local power = POWER_KEYS[input.KeyCode]
+	if power and powers.Visible and not UserInputService:GetFocusedTextBox() then
+		toServer:FireServer(power)
 	end
-	return Enum.ContextActionResult.Pass
-end
-ContextActionService:BindAction("attack", onPowerKey, false, Enum.KeyCode.Q)
-ContextActionService:BindAction("sabotage", onPowerKey, false, Enum.KeyCode.R)
+end)
 
 local black = Instance.new("Frame")
 black.Size = UDim2.fromScale(1, 1)
@@ -385,6 +390,7 @@ inviteButton.Position = UDim2.fromScale(0, 0.54)
 
 -- ===== Messages du serveur =====
 local endsAt = 0
+local attackReadyAt = 0
 local isDouble = false
 local amDead = false
 local handlers = {}
@@ -398,6 +404,7 @@ function handlers.phase(data)
 	powers.Visible = isDouble and not amDead and data.phase == "HUNT"
 	if data.phase == "HUNT" then
 		attackButton.Visible, sabotageButton.Visible = true, true
+		attackReadyAt = os.clock() + Config.AttackDelay
 		showBig(string.upper(t(data.title)), RED, t("hunt.big"), 3)
 		shake(0.6)
 	elseif data.phase == "LOBBY" then
@@ -569,6 +576,11 @@ while true do
 	local left = math.max(0, math.ceil(endsAt - os.clock()))
 	if #spectated > 0 then
 		updateSpectate()
+	end
+	if powers.Visible then
+		local wait = math.ceil(attackReadyAt - os.clock())
+		attackButton.Text = if wait > 0 then t({ k = "btn.attack.wait", n = wait }) else t("btn.attack")
+		attackButton.BackgroundTransparency = if wait > 0 then 0.6 else 0
 	end
 	timer.Text = tostring(left)
 	timer.Visible = left > 0
