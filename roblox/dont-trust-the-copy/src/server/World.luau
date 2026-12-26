@@ -7,6 +7,9 @@ local Debris = game:GetService("Debris")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Rules = require(ReplicatedStorage.Shared.Rules)
 local Data = require(script.Parent.Data)
+local MapBuilder = require(script.Parent.MapBuilder)
+
+local Themes = require(script.Parent.Themes)
 
 local World = {}
 World.__index = World
@@ -29,7 +32,8 @@ function World.new(map, remote)
 		sound.Parent = SoundService
 		self.sounds[name] = sound
 	end
-	self:_buildPrompts()
+	self.traps = {}
+	self.nextTrap = 0
 	return self
 end
 
@@ -80,7 +84,7 @@ function World:scream(p)
 	holder.CanQuery = false
 	holder.Transparency = 1
 	holder.Size = Vector3.one
-	holder.Position = Vector3.new(if r.Position.X < 0 then -20 else 20, 6, if r.Position.Z < 0 then -20 else 20)
+	holder.Position = self:_nearestRoom(r.Position).center + Vector3.new(0, 6, 0)
 	holder.Parent = workspace
 	local sound = Instance.new("Sound")
 	sound.SoundId = Config.Scream
@@ -99,7 +103,7 @@ function World:lockDoor(p)
 		return false
 	end
 	local door, best = nil, Config.LockRange
-	for _, candidate in self.map.doors do
+	for _, candidate in self.arena.doors do
 		local distance = ((candidate.Position - r.Position) * Vector3.new(1, 0, 1)).Magnitude
 		if distance <= best and not candidate.CanCollide then
 			door, best = candidate, distance
@@ -117,6 +121,154 @@ function World:lockDoor(p)
 	return true
 end
 
+-- Remplace la map par celle que les joueurs ont choisie
+function World:setArena(id)
+	if self.arena then
+		self.arena.folder:Destroy()
+	end
+	self.fuses = {}
+	self.arena = MapBuilder.buildArena(id, self.map.folder)
+	self:_buildPrompts()
+	self:lights("warm")
+end
+
+function World:rooms()
+	local keys = {}
+	for _, room in self.arena.rooms do
+		table.insert(keys, room.key)
+	end
+	return keys
+end
+
+function World:_nearestRoom(position)
+	local nearest, best = self.arena.rooms[1], math.huge
+	for _, room in self.arena.rooms do
+		local distance = ((position - room.center) * Vector3.new(1, 0, 1)).Magnitude
+		if distance < best then
+			nearest, best = room, distance
+		end
+	end
+	return nearest
+end
+
+-- ===== Le Tueur : arme et objets posés =====
+function World:weapon(p)
+	local hand = p.model and (p.model:FindFirstChild("RightHand") or p.model:FindFirstChild("Right Arm"))
+	if not hand then
+		return
+	end
+	local knife = Instance.new("Model")
+	knife.Name = "Weapon"
+	local grip = hand.CFrame * CFrame.new(0, -0.3, -0.2)
+	local function piece(size, offset, color, material, shape)
+		local part = Instance.new("Part")
+		part.Size = size
+		part.CFrame = grip * offset
+		part.Color = color
+		part.Material = material
+		part.Shape = shape or Enum.PartType.Block
+		part.CanCollide = false
+		part.CanQuery = false
+		part.Massless = true
+		part.Reflectance = if material == Enum.Material.Metal then 0.25 else 0
+		local weld = Instance.new("WeldConstraint")
+		weld.Part0 = hand
+		weld.Part1 = part
+		weld.Parent = part
+		part.Parent = knife
+	end
+	local steel, leather = Color3.fromRGB(190, 196, 204), Color3.fromRGB(46, 28, 20)
+	piece(Vector3.new(0.28, 0.28, 1.1), CFrame.new(), leather, Enum.Material.Fabric)
+	piece(Vector3.new(0.34, 0.34, 0.18), CFrame.new(0, 0, 0.6), Color3.fromRGB(170, 130, 50), Enum.Material.Metal)
+	piece(Vector3.new(0.3, 0.95, 0.18), CFrame.new(0, 0, -0.6), Color3.fromRGB(170, 130, 50), Enum.Material.Metal)
+	piece(Vector3.new(0.1, 0.55, 2.3), CFrame.new(0, 0, -1.8), steel, Enum.Material.Metal)
+	piece(Vector3.new(0.1, 0.38, 0.5), CFrame.new(0, -0.05, -3.1) * CFrame.Angles(math.rad(12), 0, 0), steel, Enum.Material.Metal)
+	for i = 0, 4 do
+		piece(Vector3.new(0.12, 0.14, 0.14), CFrame.new(0, 0.3, -1 - i * 0.4) * CFrame.Angles(math.rad(45), 0, 0), steel, Enum.Material.Metal)
+	end
+	knife.Parent = p.model
+	Debris:AddItem(knife, 2)
+	self:send(p, "swing", {})
+	if p.swing then
+		p.swing:Play()
+	end
+end
+
+local function ghostPart(parent, size, cframe, color, material, shape)
+	local part = Instance.new("Part")
+	part.Size = size
+	part.CFrame = cframe
+	part.Color = color
+	part.Material = material
+	part.Shape = shape or Enum.PartType.Block
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanQuery = false
+	part.Parent = parent
+	return part
+end
+
+-- Pose un piège à mâchoires ou une poupée maudite aux pieds du joueur ; renvoie son identifiant
+function World:placeTrap(p, kind)
+	local r = root(p)
+	if not r then
+		return nil
+	end
+	self.nextTrap += 1
+	local base = CFrame.new(r.Position.X, 0.1, r.Position.Z) * CFrame.Angles(0, self.rng:NextNumber() * 6, 0)
+	local model = Instance.new("Model")
+	model.Name = kind
+	if kind == "trap" then
+		local iron = Color3.fromRGB(70, 62, 58)
+		ghostPart(model, Vector3.new(0.15, 1.4, 1.4), base * CFrame.Angles(0, 0, math.rad(90)), iron, Enum.Material.CorrodedMetal, Enum.PartType.Cylinder)
+		for i = 0, 15 do
+			local angle = i / 16 * 2 * math.pi
+			local rim = base * CFrame.Angles(0, angle, 0) * CFrame.new(0, 0.1, -1.4)
+			ghostPart(model, Vector3.new(0.6, 0.18, 0.2), rim, iron, Enum.Material.CorrodedMetal)
+			ghostPart(model, Vector3.new(0.14, 0.5, 0.14), rim * CFrame.new(0, 0.3, 0) * CFrame.Angles(math.rad(-25), 0, 0), Color3.fromRGB(150, 146, 140), Enum.Material.Metal)
+		end
+	else
+		local cloth, skin = Color3.fromRGB(120, 30, 40), Color3.fromRGB(226, 208, 192)
+		ghostPart(model, Vector3.new(1, 1.1, 0.8), base * CFrame.new(0, 0.55, 0), cloth, Enum.Material.Fabric)
+		ghostPart(model, Vector3.new(0.95, 0.95, 0.95), base * CFrame.new(0, 1.5, 0), skin, Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+		ghostPart(model, Vector3.new(1.05, 0.5, 1), base * CFrame.new(0, 1.85, 0.12), Color3.fromRGB(60, 36, 20), Enum.Material.Fabric)
+		for _, side in { -1, 1 } do
+			ghostPart(model, Vector3.new(0.2, 0.2, 0.1), base * CFrame.new(side * 0.2, 1.55, -0.46), Color3.new(0, 0, 0), Enum.Material.SmoothPlastic)
+			ghostPart(model, Vector3.new(0.28, 0.28, 0.9), base * CFrame.new(side * 0.28, 0.2, -0.6), skin, Enum.Material.SmoothPlastic)
+			ghostPart(model, Vector3.new(0.24, 0.8, 0.24), base * CFrame.new(side * 0.62, 0.7, 0) * CFrame.Angles(0, 0, math.rad(side * 25)), skin, Enum.Material.SmoothPlastic)
+		end
+	end
+	model.Parent = self.arena.folder
+	self.traps[self.nextTrap] = { model = model, position = base.Position }
+	return self.nextTrap
+end
+
+function World:trapDistance(id, p)
+	local trap, r = self.traps[id], root(p)
+	if not trap or not r then
+		return math.huge
+	end
+	return ((r.Position - trap.position) * Vector3.new(1, 0, 1)).Magnitude
+end
+
+function World:removeTrap(id)
+	local trap = self.traps[id]
+	if trap then
+		trap.model:Destroy()
+		self.traps[id] = nil
+	end
+end
+
+function World:snare(p, caught)
+	local r = root(p)
+	if r then
+		r.Anchored = caught
+		if p.isBot and not caught then
+			r:SetNetworkOwner(nil)
+		end
+	end
+end
+
 -- ===== Fusibles et générateur =====
 function World:_participant(player)
 	if self.round then
@@ -130,7 +282,7 @@ function World:_participant(player)
 end
 
 function World:_buildPrompts()
-	for _, position in self.map.fuseSpots do
+	for _, position in self.arena.fuseSpots do
 		local fuse = Instance.new("Part")
 		fuse.Name = "Fuse"
 		fuse.Size = Vector3.new(0.8, 2, 0.8)
@@ -139,7 +291,7 @@ function World:_buildPrompts()
 		fuse.Material = Enum.Material.Neon
 		fuse.Anchored = true
 		fuse.CanCollide = false
-		fuse.Parent = self.map.folder
+		fuse.Parent = self.arena.folder
 		local prompt = Instance.new("ProximityPrompt")
 		prompt:SetAttribute("ActionKey", "prompt.take")
 		prompt:SetAttribute("ObjectKey", "prompt.fuse")
@@ -162,7 +314,7 @@ function World:_buildPrompts()
 	prompt.HoldDuration = 1
 	prompt.MaxActivationDistance = 11
 	prompt.RequiresLineOfSight = false
-	prompt.Parent = self.map.generator
+	prompt.Parent = self.arena.generator
 	prompt.Triggered:Connect(function(player)
 		local p = self:_participant(player)
 		if not p then
@@ -174,7 +326,7 @@ function World:_buildPrompts()
 			self:useGenerator(p)
 		end
 	end)
-	for index, spot in self.map.hideSpots do
+	for index, spot in self.arena.hideSpots do
 		local hidePrompt = Instance.new("ProximityPrompt")
 		hidePrompt:SetAttribute("ActionKey", "prompt.hide")
 		hidePrompt:SetAttribute("ObjectKey", "prompt.cabinet")
@@ -194,7 +346,7 @@ end
 
 -- Dans l'armoire, le joueur est figé ; les parois le cachent, son nom compris
 function World:hide(p, index, hidden)
-	local spot = self.map.hideSpots[index]
+	local spot = self.arena.hideSpots[index]
 	self:_place(p, if hidden then spot.inside else spot.exit, hidden)
 end
 
@@ -220,7 +372,7 @@ function World:resetFuses()
 	for _, entry in self.fuses do
 		self:_setFuse(entry, false)
 	end
-	for _ = 1, 5 do
+	for _ = 1, 9 do
 		self:_activateRandomFuse()
 	end
 end
@@ -241,16 +393,18 @@ end
 -- ===== Lumières =====
 function World:_applyLights(mode)
 	local settings = {
-		warm = { true, Color3.fromRGB(255, 190, 120), 1.4 },
+		warm = { true, nil, 1.5 },
 		dim = { true, Color3.fromRGB(150, 160, 230), 0.6 },
 		off = { false, Color3.new(0, 0, 0), 0 },
 	}
 	local s = settings[mode]
-	for _, lamp in self.map.lamps do
+	local themeColor = Themes[self.arena.id].lamp
+	for _, lamp in self.arena.lamps do
+		local color = s[2] or themeColor
 		lamp.light.Enabled = s[1]
-		lamp.light.Color = s[2]
+		lamp.light.Color = color
 		lamp.light.Brightness = s[3]
-		lamp.part.Color = s[2]
+		lamp.part.Color = color
 	end
 end
 
@@ -428,7 +582,7 @@ function World:_place(p, cframe, frozen)
 end
 
 function World:scatter(list)
-	local spots = Rules.shuffle(self.rng, self.map.spawns)
+	local spots = Rules.shuffle(self.rng, self.arena.spawns)
 	for i, p in list do
 		local spot = spots[(i - 1) % #spots + 1]
 		self:_place(p, CFrame.new(spot) * CFrame.Angles(0, self.rng:NextNumber() * 2 * math.pi, 0), false)
@@ -437,7 +591,7 @@ end
 
 function World:room(p)
 	local r = root(p)
-	return if r then Rules.roomAt(r.Position.X, r.Position.Z) else "living"
+	return self:_nearestRoom(if r then r.Position else Vector3.zero).key
 end
 
 function World:distance(p, q)
@@ -595,7 +749,7 @@ function World:prepareBot(index, name)
 	h.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 	h.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
 	h.WalkSpeed = Config.BotWalkSpeed
-	model:PivotTo(CFrame.new(self.map.spawns[1]))
+	model:PivotTo(CFrame.new(self.arena.spawns[1]))
 	model.Parent = workspace
 	return { id = "bot" .. index, name = name, isBot = true, model = model, desc = desc }
 end
@@ -605,6 +759,9 @@ function World:cleanup(participants)
 		if p.isBot and p.model then
 			p.model:Destroy()
 		end
+	end
+	for id in self.traps do
+		self:removeTrap(id)
 	end
 	self:lights("warm")
 	self:resetFuses()

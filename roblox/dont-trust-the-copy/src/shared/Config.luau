@@ -1,17 +1,19 @@
 -- Tous les réglages du jeu sont ici : change une valeur, relance, teste.
 return {
-	-- TEST DANS STUDIO UNIQUEMENT : "DOUBLE", "TARGET" (le vrai copié), "WITNESS" ou nil (hasard)
+	-- TEST DANS STUDIO UNIQUEMENT : "DOUBLE", "KILLER", "TARGET" (le vrai copié), "WITNESS" ou nil (hasard)
 	ForceRole = nil :: string?,
 
 	MaxParticipants = 12,
-	MinParticipants = 7, -- complété par des bots s'il manque des joueurs
+	MinParticipants = 8, -- complété par des bots s'il manque des joueurs
 	MaxNights = 4,
 	DoubleMasks = 2, -- il faut démasquer le Double ce nombre de fois pour le bannir
-	BigGroup = 9, -- à partir de ce nombre de participants, deux victimes possibles par nuit
-	FusesPerParticipant = 8, -- fusibles à poser pour s'échapper = ce nombre x participants
+	BigGroup = 11, -- à partir de ce nombre de participants, deux victimes possibles par nuit
+	FusesPerParticipant = 7, -- fusibles à poser pour s'échapper = ce nombre x participants
+
+	FusesExtra = 8, -- fusibles en plus par participant au-delà de MinParticipants
 
 	-- Durées en secondes
-	LobbyTime = 15,
+	LobbyTime = 20,
 	CalmTime = 30,
 	BlackoutTime = 5,
 	HuntTime = 70,
@@ -32,6 +34,14 @@ return {
 	LockRange = 16,
 	ScreamCooldown = 20,
 
+	-- Le Tueur, complice armé du Double
+	KillerFrom = 8, -- présent à partir de ce nombre de participants
+	TrapsPerNight = 2,
+	DollsPerNight = 1,
+	TrapRange = 2.4,
+	DollRange = 9,
+	TrapTime = 5,
+
 	-- Cachettes
 	HideTime = 8,
 	HideCooldown = 18,
@@ -49,15 +59,18 @@ return {
 
 	-- Secondes entre deux événements effrayants (hasard entre les deux valeurs)
 	HauntDelay = { 5, 11 },
+	ScreamerChance = 0.4, -- par nuit et par joueur
 	HauntSounds = {
 		sting = "rbxassetid://9047014318",
 		slam = "rbxassetid://1837829565",
 		creak = "rbxassetid://1837829564",
 		whispers = "rbxassetid://9043347008",
+		thunder = "rbxassetid://12222030",
+		screamer = "rbxassetid://9043345728",
 	},
 
 	Totems = { "🦊", "🐸", "🦉", "🐺", "🐙", "🦄", "🐝", "🦈", "🐢", "🦇", "🐧", "🦂" },
-	Rooms = { "living", "kitchen", "bedroom", "workshop" },
+	Maps = { "cabin", "school", "hospital" },
 	Words = { "word.raven", "word.candle", "word.mirror", "word.key", "word.doll", "word.bell", "word.moon", "word.rose" },
 	BotNames = { "Leo", "Zoe", "Max", "Nina", "Tom", "Lina", "Hugo", "Emma" },
 
@@ -91,6 +104,7 @@ return {
 		blackout = "rbxassetid://1841310199", -- coupure
 		whispers = "rbxassetid://9043347008",
 		door = "rbxassetid://1837829565",
+		snap = "rbxassetid://1837829565",
 		clue = "rbxassetid://9047014561",
 		sabotage = "rbxassetid://12222030", -- tonnerre
 		fuse = "rbxasset://sounds/electronicpingshort.wav",

@@ -29,14 +29,6 @@ function Rules.tally(votes: { [string]: string }): string?
 	return nil
 end
 
--- Chalet découpé en quatre quarts
-function Rules.roomAt(x: number, z: number): string
-	if z < 0 then
-		return if x < 0 then "living" else "kitchen"
-	end
-	return if x < 0 then "bedroom" else "workshop"
-end
-
 function Rules.shuffle<T>(rng: any, list: { T }): { T }
 	local copy = table.clone(list)
 	for i = #copy, 2, -1 do
@@ -65,14 +57,14 @@ function Rules.fuseLabel(count: number): string
 end
 
 -- Pièces gagnées par un participant à la fin de la partie
-function Rules.reward(rewards: { [string]: number }, p: any, isDouble: boolean, winner: Outcome): (number, boolean)
-	local won = (winner == "DOUBLE") == isDouble
+function Rules.reward(rewards: { [string]: number }, p: any, isEvil: boolean, winner: Outcome): (number, boolean)
+	local won = (winner == "DOUBLE") == isEvil
 	local coins = rewards.played + (p.goodVotes or 0) * rewards.goodVote + (p.kills or 0) * rewards.kill + (p.goodBets or 0) * rewards.goodBet
 	if p.alive then
 		coins += rewards.survived
 	end
 	if won then
-		coins += if isDouble then rewards.doubleWin else rewards.humansWin
+		coins += if isEvil then rewards.doubleWin else rewards.humansWin
 	end
 	return coins, won
 end

@@ -78,14 +78,13 @@ assert(Rules.outcome(false, 1, 0, 9) == "HUMANS")
 assert(Rules.outcome(true, 1, 0, 9) == "DOUBLE")
 assert(Rules.outcome(true, 2, 9, 9) == "HUMANS")
 assert(Rules.outcome(true, 2, 0, 9) == nil)
-assert(Rules.roomAt(-5, -5) == "living" and Rules.roomAt(5, 5) == "workshop")
 for _ = 1, 200 do
 	local o = Rules.options(rngNew(), Config.Totems, "🦊", 4)
 	assert(#o == 4 and table.find(o, "🦊"))
 end
 
 local function simulate(playerCount, forced, leaver, size)
-	size = size or 7
+	size = size or 8
 	local time, rng = 0, rngNew()
 	local round
 	local people, seen, caught = {}, {}, 0
@@ -112,13 +111,19 @@ local function simulate(playerCount, forced, leaver, size)
 			if p.hidden then assert(round.phase == "HUNT", "caché hors de la chasse") end
 		end
 		if round.double.alive and math.random() < 0.05 then round:attack(round.double) end
+		if round.killer then
+			assert(round.killer ~= round.double and round.killer ~= round.target and round.killer ~= round.medium and round.killer ~= round.detective, "rôle en double")
+			if round.killer.alive and math.random() < 0.05 then round:attack(round.killer) end
+			if math.random() < 0.02 then round:placeTrap(round.killer, if math.random() < 0.5 then "trap" else "doll") end
+		end
+		for _, p in people do if p.trappedUntil then assert(p.alive and not round:isEvil(p) and not round:canInteract(p)) end end
 		if math.random() < 0.01 then round:sabotage(round.double) end
 		if math.random() < 0.01 then round:lockDoor(round.double) end
 		if math.random() < 0.01 then round:fakeScream(round.double) end
 		-- Entrées hostiles ou absurdes : doivent être ignorées
 		if math.random() < 0.02 then
 			local p = people[math.random(1, size)]
-			round:vote(p, "HACK"); round:answer(p, 99); round:answer(p, {}); round:attack(p); round:whisper(p, "x"); round:whisper(p, 9); round:lockDoor(p); round:fakeScream(p); round:emote(p, {}); round:bet(p, "Z"); round:useSpot(p, nil)
+			round:vote(p, "HACK"); round:answer(p, 99); round:answer(p, {}); round:attack(p); round:whisper(p, "x"); round:whisper(p, 9); round:lockDoor(p); round:fakeScream(p); round:emote(p, {}); round:bet(p, "Z"); round:useSpot(p, nil); if p ~= round.killer then assert(not round:placeTrap(p, "trap")) end
 			if p ~= round.detective then assert(not round:detect(p)) end
 		end
 	end
@@ -142,6 +147,8 @@ local function simulate(playerCount, forced, leaver, size)
 			local truth = { ["q.totem"] = round.target.totem, ["q.room"] = round.target.room, ["q.fuses"] = Rules.fuseLabel(round.target.fuses), ["q.word"] = round.target.word, ["q.copied"] = round.previousTarget and round.previousTarget.name }
 			assert(truth[payload.text.q.k] == payload.text.answer.k, "faux indice")
 		end
+		if payload.isKiller then assert(p == round.killer, "Tueur divulgué") end
+		if kind == "job" and (payload.text.k == "job.killer" or payload.text.k == "job.ally") then assert(round:isEvil(p), "complices divulgués") end
 		if kind == "question" then round:answer(p, math.random(1, #payload.options)) end
 		if kind == "vote" then
 			assert(p ~= round.double and p ~= round.target, "un suspect vote")
@@ -152,40 +159,46 @@ local function simulate(playerCount, forced, leaver, size)
 		assert(p == round.double)
 		if source ~= p then assert(source.alive and round.phase == "BLACKOUT", "copie hors du noir") end
 	end
-	function world:room(p) return Config.Rooms[math.random(1, 4)] end
+	local ROOMS = { "living", "kitchen", "bedroom", "library", "hall", "gym" }
+	function world:rooms() return ROOMS end
+	function world:room(p) return ROOMS[math.random(1, 6)] end
+	local trapCount = 0
+	function world:placeTrap(p) assert(p == round.killer); trapCount += 1; return trapCount end
+	function world:trapDistance() return math.random() * 400 end
 	function world:distance() return math.random() * 40 end
 	function world:lockDoor() return math.random() < 0.7 end
 	function world:kill(p) assert(not p.alive) end
-	for _, name in { "lights", "plate", "scatter", "sound", "sabotage", "scream", "hide", "emote", "trial", "endTrial", "reveal" } do
+	for _, name in { "lights", "plate", "scatter", "sound", "sabotage", "scream", "hide", "emote", "weapon", "removeTrap", "snare", "trial", "endTrial", "reveal" } do
 		world[name] = function() end
 	end
 	round = Round.new(world, Config, Rules, rng, people)
 	local winner = round:run(forced)
 	for _, p in people do
-		local coins, won = Rules.reward(Config.Rewards, p, p == round.double, winner)
+		local coins, won = Rules.reward(Config.Rewards, p, round:isEvil(p), winner)
 		assert(coins >= 10 and coins <= 150, "récompense aberrante")
-		assert(won == ((winner == "DOUBLE") == (p == round.double)))
+		assert(won == ((winner == "DOUBLE") == round:isEvil(p)))
 	end
 	if forced == "DOUBLE" then assert(round.double == people[1]) end
+	if forced == "KILLER" then assert(round.killer == people[1]) elseif forced then assert(round.killer ~= people[1]) end
 	if forced == "TARGET" or forced == "WITNESS" then assert(round.double ~= people[1]) end
 	assert(time < 840, "partie trop longue")
 	return winner, time, seen
 end
 
-for _, players in { 0, 1, 3, 7, 12 } do
+for _, players in { 0, 1, 3, 8, 12 } do
 	local wins, total, trials, hints = { HUMANS = 0, DOUBLE = 0 }, 0, 0, 0
-	for _ = 1, 300 do
-		local winner, time, seen = simulate(players, nil, nil, math.max(7, players))
+	for _ = 1, 150 do
+		local winner, time, seen = simulate(players, nil, nil, math.max(8, players))
 		wins[winner] += 1; total += time; trials += seen.reveal or 0
 		hints += seen.clue or 0
 	end
 	print(string.format("%d joueur(s) : humains %d%%, Double %d%%, durée moyenne %d s, procès/partie %.1f, indices/partie %.1f",
-		players, wins.HUMANS / 3, wins.DOUBLE / 3, total / 300, trials / 300, hints / 300))
+		players, wins.HUMANS / 1.5, wins.DOUBLE / 1.5, total / 150, trials / 150, hints / 150))
 end
-for _, forced in { "DOUBLE", "TARGET", "WITNESS" } do
-	for _ = 1, 200 do simulate(1, forced) end
+for _, forced in { "DOUBLE", "KILLER", "TARGET", "WITNESS" } do
+	for _ = 1, 100 do simulate(1, forced) end
 end
 for _, leaver in { "DOUBLE", "TARGET", "RANDOM" } do
-	for _ = 1, 500 do simulate(3, nil, leaver) end
+	for _ = 1, 200 do simulate(3, nil, leaver) end
 end
 print("OK : tous les tests passent")

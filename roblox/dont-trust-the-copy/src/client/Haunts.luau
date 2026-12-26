@@ -2,7 +2,7 @@
 -- Purement visuels et sonores : ils ne donnent aucun indice sur le Double.
 local Debris = game:GetService("Debris")
 local SoundService = game:GetService("SoundService")
-local TweenService = game:GetService("TweenService")
+local Lighting = game:GetService("Lighting")
 
 local Haunts = {}
 
@@ -67,7 +67,11 @@ local function flicker()
 		return
 	end
 	local lights = {}
-	for _, lamp in map:GetChildren() do
+	local arena = map:FindFirstChild("Arena")
+	if not arena then
+		return
+	end
+	for _, lamp in arena:GetChildren() do
 		local light = lamp.Name == "Lamp" and lamp:FindFirstChildOfClass("PointLight")
 		if light and light.Enabled then
 			lights[light] = light.Brightness
@@ -124,9 +128,25 @@ local function charge(config)
 	model:Destroy()
 end
 
+-- Un éclair révèle toutes les pièces pendant un instant
+local function lightning(config)
+	local before = Lighting.Ambient
+	for _ = 1, 2 do
+		Lighting.Ambient = Color3.fromRGB(150, 165, 200)
+		task.wait(0.07)
+		Lighting.Ambient = before
+		task.wait(0.09)
+	end
+	task.wait(random:NextNumber(0.3, 1))
+	play(config.HauntSounds.thunder, 0.8)
+end
+
 -- `canHaunt()` : vrai quand le joueur est vivant et dans le chalet
 function Haunts.start(config, canHaunt)
 	local events = {
+		function()
+			lightning(config)
+		end,
 		function()
 			charge(config)
 		end,
@@ -164,58 +184,18 @@ end
 -- La silhouette de la fenêtre se rapproche chaque nuit
 function Haunts.watcher(night)
 	local map = workspace:FindFirstChild("Map")
-	if not map then
+	local arena = map and map:FindFirstChild("Arena")
+	if not arena then
 		return
 	end
-	local z = ({ -56, -49, -43 })[math.clamp(night, 1, 3)]
-	for _, object in map:GetChildren() do
+	local z = (arena:GetAttribute("WatcherWall") or 0) - ({ 16, 9, 5, 2.2 })[math.clamp(night, 1, 4)]
+	for _, object in arena:GetChildren() do
 		if object.Name == "WatcherEye" then
 			object.Position = Vector3.new(object.Position.X, object.Position.Y, z + 0.85)
 		elseif object.Name == "WatcherBody" or object.Name == "WatcherHead" then
 			object.Position = Vector3.new(object.Position.X, object.Position.Y, z)
 		end
 	end
-end
-
--- Visage plein écran à la mort
-function Haunts.jumpscare(gui)
-	local face = Instance.new("Frame")
-	face.AnchorPoint = Vector2.new(0.5, 0.5)
-	face.Position = UDim2.fromScale(0.5, 0.5)
-	face.Size = UDim2.fromScale(0.5, 0.5)
-	face.BackgroundColor3 = BLACK
-	face.BorderSizePixel = 0
-	face.ZIndex = 50
-	face.Parent = gui
-	local ratio = Instance.new("UIAspectRatioConstraint")
-	ratio.AspectRatio = 0.8
-	ratio.Parent = face
-	local function oval(x, y, w, h, color, z)
-		local f = Instance.new("Frame")
-		f.AnchorPoint = Vector2.new(0.5, 0.5)
-		f.Position = UDim2.fromScale(x, y)
-		f.Size = UDim2.fromScale(w, h)
-		f.BackgroundColor3 = color
-		f.BorderSizePixel = 0
-		f.ZIndex = z
-		f.Parent = face
-		local corner = Instance.new("UICorner")
-		corner.CornerRadius = UDim.new(0.5, 0)
-		corner.Parent = f
-	end
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0.45, 0)
-	corner.Parent = face
-	for _, x in { 0.28, 0.72 } do
-		oval(x, 0.36, 0.26, 0.17, Color3.fromRGB(240, 235, 225), 51)
-		oval(x, 0.36, 0.09, 0.07, Color3.fromRGB(230, 0, 0), 52)
-	end
-	oval(0.5, 0.74, 0.6, 0.3, Color3.fromRGB(70, 0, 5), 51)
-	for i = 0, 5 do
-		oval(0.27 + i * 0.092, 0.64, 0.05, 0.09, Color3.fromRGB(235, 230, 210), 52)
-	end
-	TweenService:Create(face, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Size = UDim2.fromScale(1.7, 1.7) }):Play()
-	Debris:AddItem(face, 0.8)
 end
 
 return Haunts

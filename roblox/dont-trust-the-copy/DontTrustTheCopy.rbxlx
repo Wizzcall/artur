@@ -1,40 +1,50 @@
 <roblox version="4">
-  <Item class="Players" referent="0">
+  <Item class="Lighting" referent="0">
+    <Properties>
+      <string name="Name">Lighting</string>
+      <token name="Technology">4</token>
+    </Properties>
+  </Item>
+  <Item class="Players" referent="1">
     <Properties>
       <string name="Name">Players</string>
       <bool name="CharacterAutoLoads">false</bool>
     </Properties>
   </Item>
-  <Item class="ReplicatedStorage" referent="1">
+  <Item class="ReplicatedStorage" referent="2">
     <Properties>
       <string name="Name">ReplicatedStorage</string>
     </Properties>
-    <Item class="Folder" referent="2">
+    <Item class="Folder" referent="3">
       <Properties>
         <string name="Name">Shared</string>
       </Properties>
-      <Item class="ModuleScript" referent="3">
+      <Item class="ModuleScript" referent="4">
         <Properties>
           <string name="Name">Config</string>
           <string name="Source"><![CDATA[-- Tous les réglages du jeu sont ici : change une valeur, relance, teste.
 return {
-	-- TEST DANS STUDIO UNIQUEMENT : "DOUBLE", "TARGET" (le vrai copié), "WITNESS" ou nil (hasard)
+	-- TEST DANS STUDIO UNIQUEMENT : "DOUBLE", "KILLER", "TARGET" (le vrai copié), "WITNESS" ou nil (hasard)
 	ForceRole = nil :: string?,
 
-	MaxParticipants = 8,
-	MinParticipants = 5, -- complété par des bots s'il manque des joueurs
-	MaxNights = 3,
-	FusesPerParticipant = 4, -- fusibles à poser pour s'échapper = ce nombre x participants
+	MaxParticipants = 12,
+	MinParticipants = 8, -- complété par des bots s'il manque des joueurs
+	MaxNights = 4,
+	DoubleMasks = 2, -- il faut démasquer le Double ce nombre de fois pour le bannir
+	BigGroup = 11, -- à partir de ce nombre de participants, deux victimes possibles par nuit
+	FusesPerParticipant = 7, -- fusibles à poser pour s'échapper = ce nombre x participants
+
+	FusesExtra = 8, -- fusibles en plus par participant au-delà de MinParticipants
 
 	-- Durées en secondes
-	LobbyTime = 15,
-	CalmTime = 25,
+	LobbyTime = 20,
+	CalmTime = 30,
 	BlackoutTime = 5,
-	HuntTime = 45,
-	QuestionTime = 12,
+	HuntTime = 70,
+	QuestionTime = 14,
 	AnswerShowTime = 4,
-	QuestionsPerTrial = 2,
-	VoteTime = 15,
+	QuestionsPerTrial = 3,
+	VoteTime = 20,
 	RevealTime = 7,
 	EndTime = 10,
 
@@ -48,30 +58,48 @@ return {
 	LockRange = 16,
 	ScreamCooldown = 20,
 
+	-- Le Tueur, complice armé du Double
+	KillerFrom = 8, -- présent à partir de ce nombre de participants
+	TrapsPerNight = 2,
+	DollsPerNight = 1,
+	TrapRange = 2.4,
+	DollRange = 9,
+	TrapTime = 5,
+
+	-- Cachettes
+	HideTime = 8,
+	HideCooldown = 18,
+	EmoteCooldown = 1.5,
+	BotHideChance = 0.12,
+
 	-- Bots
-	BotWalkSpeed = 14,
+	BotWalkSpeed = 16,
 	BotRealCorrect = 0.85, -- chance qu'un vrai bot réponde juste
-	BotDoubleCorrect = 0.6, -- chance qu'un Double bot réponde juste
+	BotDoubleCorrect = 0.75, -- chance qu'un Double bot réponde juste
 	BotVoteSmart = 0.6, -- chance qu'un bot vote selon les réponses
 	BotFuseChance = 0.45,
 	BotDetectiveChance = 0.5, -- chance qu'un Détective bot utilise sa question à ce procès
 	BotTrapChance = 0.12, -- à chaque décision du Double bot pendant la chasse
 
 	-- Secondes entre deux événements effrayants (hasard entre les deux valeurs)
-	HauntDelay = { 7, 15 },
+	HauntDelay = { 5, 11 },
+	ScreamerChance = 0.4, -- par nuit et par joueur
 	HauntSounds = {
 		sting = "rbxassetid://9047014318",
 		slam = "rbxassetid://1837829565",
 		creak = "rbxassetid://1837829564",
 		whispers = "rbxassetid://9043347008",
+		thunder = "rbxassetid://12222030",
+		screamer = "rbxassetid://9043345728",
 	},
 
-	Totems = { "🦊", "🐸", "🦉", "🐺", "🐙", "🦄", "🐝", "🦈" },
-	Rooms = { "living", "kitchen", "bedroom", "workshop" },
+	Totems = { "🦊", "🐸", "🦉", "🐺", "🐙", "🦄", "🐝", "🦈", "🐢", "🦇", "🐧", "🦂" },
+	Maps = { "cabin", "school", "hospital" },
+	Words = { "word.raven", "word.candle", "word.mirror", "word.key", "word.doll", "word.bell", "word.moon", "word.rose" },
 	BotNames = { "Leo", "Zoe", "Max", "Nina", "Tom", "Lina", "Hugo", "Emma" },
 
 	-- Pièces gagnées à chaque partie
-	Rewards = { played = 10, survived = 10, humansWin = 25, doubleWin = 40, goodVote = 10, kill = 10 },
+	Rewards = { played = 10, survived = 10, humansWin = 25, doubleWin = 40, goodVote = 10, kill = 10, goodBet = 10 },
 
 	-- Effets joués quand le Double est démasqué, et en aura dans le lobby. Purement cosmétique.
 	Effects = {
@@ -81,6 +109,18 @@ return {
 		{ id = "fire", icon = "🔥", price = 350, color = Color3.fromRGB(255, 120, 30), texture = "fire" },
 		{ id = "cursed", icon = "👁", price = 600, color = Color3.fromRGB(190, 30, 255), texture = "fire" },
 		{ id = "gold", icon = "👑", price = 1200, color = Color3.fromRGB(255, 205, 60), texture = "sparkles" },
+		-- Exclusifs : vendus par game pass, invisibles tant que passId vaut 0
+		{ id = "void", icon = "🌑", price = 0, passId = 0, color = Color3.fromRGB(60, 0, 90), texture = "smoke" },
+		{ id = "storm", icon = "⚡", price = 0, passId = 0, color = Color3.fromRGB(255, 255, 150), texture = "sparkles" },
+	},
+
+	-- BOUTIQUE ROBUX : crée les produits dans le Creator Hub, puis colle leurs identifiants.
+	-- Tant qu'un identifiant vaut 0, l'article n'apparaît pas dans le jeu.
+	VipPassId = 0, -- couronne et pseudo doré au lobby, pièces des parties doublées
+	CoinPacks = {
+		{ productId = 0, coins = 300 },
+		{ productId = 0, coins = 1000 },
+		{ productId = 0, coins = 3000 },
 	},
 
 	-- Catalogue officiel Roblox / APM, utilisable dans les jeux Roblox
@@ -88,6 +128,7 @@ return {
 		blackout = "rbxassetid://1841310199", -- coupure
 		whispers = "rbxassetid://9043347008",
 		door = "rbxassetid://1837829565",
+		snap = "rbxassetid://1837829565",
 		clue = "rbxassetid://9047014561",
 		sabotage = "rbxassetid://12222030", -- tonnerre
 		fuse = "rbxasset://sounds/electronicpingshort.wav",
@@ -104,7 +145,7 @@ return {
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="4">
+      <Item class="ModuleScript" referent="5">
         <Properties>
           <string name="Name">Rules</string>
           <string name="Source"><![CDATA[--!strict
@@ -138,14 +179,6 @@ function Rules.tally(votes: { [string]: string }): string?
 	return nil
 end
 
--- Chalet découpé en quatre quarts
-function Rules.roomAt(x: number, z: number): string
-	if z < 0 then
-		return if x < 0 then "living" else "kitchen"
-	end
-	return if x < 0 then "bedroom" else "workshop"
-end
-
 function Rules.shuffle<T>(rng: any, list: { T }): { T }
 	local copy = table.clone(list)
 	for i = #copy, 2, -1 do
@@ -174,14 +207,14 @@ function Rules.fuseLabel(count: number): string
 end
 
 -- Pièces gagnées par un participant à la fin de la partie
-function Rules.reward(rewards: { [string]: number }, p: any, isDouble: boolean, winner: Outcome): (number, boolean)
-	local won = (winner == "DOUBLE") == isDouble
-	local coins = rewards.played + (p.goodVotes or 0) * rewards.goodVote + (p.kills or 0) * rewards.kill
+function Rules.reward(rewards: { [string]: number }, p: any, isEvil: boolean, winner: Outcome): (number, boolean)
+	local won = (winner == "DOUBLE") == isEvil
+	local coins = rewards.played + (p.goodVotes or 0) * rewards.goodVote + (p.kills or 0) * rewards.kill + (p.goodBets or 0) * rewards.goodBet
 	if p.alive then
 		coins += rewards.survived
 	end
 	if won then
-		coins += if isDouble then rewards.doubleWin else rewards.humansWin
+		coins += if isEvil then rewards.doubleWin else rewards.humansWin
 	end
 	return coins, won
 end
@@ -190,7 +223,7 @@ return Rules
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="5">
+      <Item class="ModuleScript" referent="6">
         <Properties>
           <string name="Name">Texts</string>
           <string name="Source"><![CDATA[--!strict
@@ -287,12 +320,12 @@ Texts.all = {
 	["board.liar"] = { "👹 BEST LIARS", "👹 MEILLEURS MENTEURS" },
 	["toast.sabotage"] = { "⚡ The generator was sabotaged!", "⚡ Le générateur a été saboté !" },
 	["toast.nofuse"] = { "You need a fuse (yellow light).", "Il te faut un fusible (lumière jaune)." },
-	["toast.carry"] = { "Fuse in hand → go to the generator (Workshop)", "Fusible en main → va au générateur (Atelier)" },
+	["toast.carry"] = { "Fuse in hand → go to the generator (⚙️)", "Fusible en main → va au générateur (⚙️)" },
 	["toast.placed"] = { "✅ Fuse placed!", "✅ Fusible posé !" },
 	["toast.rewards"] = { "+{coins} 🪙 earned!", "+{coins} 🪙 gagnées !" },
 	["toast.poor"] = { "Not enough coins!", "Pas assez de pièces !" },
 	["toast.nosave"] = { "⚠ Save unavailable: progress is temporary.", "⚠ Sauvegarde indisponible : progression temporaire." },
-	["progress"] = { "⚙️ {fuses} / {needed} fuses", "⚙️ {fuses} / {needed} fusibles" },
+	["progress"] = { "⚙️ {fuses}/{needed} fuses   👹 x{masks}", "⚙️ {fuses}/{needed} fusibles   👹 x{masks}" },
 	["btn.attack"] = { "🔪 ATTACK (F)", "🔪 ATTAQUER (F)" },
 	["btn.attack.wait"] = { "🔪 READY IN {n}s", "🔪 PRÊT DANS {n} s" },
 	["btn.sabotage"] = { "⚡ SABOTAGE (R)", "⚡ SABOTER (R)" },
@@ -308,11 +341,79 @@ Texts.all = {
 	["effect.frost"] = { "Frost", "Givre" },
 	["effect.cursed"] = { "Cursed", "Maudit" },
 	["effect.gold"] = { "Golden", "Doré" },
+	["effect.void"] = { "Void", "Néant" },
+	["effect.storm"] = { "Storm", "Tempête" },
+	["game.title"] = { "DON'T TRUST THE COPY", "DON'T TRUST THE COPY" },
+	["prompt.hide"] = { "Hide / Search", "Se cacher / Fouiller" },
+	["prompt.cabinet"] = { "Wardrobe", "Armoire" },
+	["toast.hidden"] = { "🤫 Hidden for {seconds}s. Don't breathe…", "🤫 Caché pendant {seconds} s. Ne respire plus…" },
+	["toast.occupied"] = { "Someone is already inside…", "Il y a déjà quelqu'un dedans…" },
+	["toast.hidewait"] = { "Too soon to hide again.", "Trop tôt pour te recacher." },
+	["toast.hunted"] = { "You already struck tonight.", "Tu as déjà frappé cette nuit." },
+	["toast.bet"] = { "🎲 Bet placed!", "🎲 Pari enregistré !" },
+	["toast.vip"] = { "👑 VIP: coins doubled!", "👑 VIP : pièces doublées !" },
+	["bet.title"] = { "🎲 Bet: who is the Double?", "🎲 Parie : qui est le Double ?" },
+	["memo.word"] = { "🤐 Your secret word: {own}\n{name}'s word: {other}", "🤐 Ton mot secret : {own}\nLe mot de {name} : {other}" },
+	["job.memory"] = { "🧠 Stolen memory: “{q}” → {answer}", "🧠 Souvenir volé : « {q} » → {answer}" },
+	["q.copied"] = { "Who was copied last night?", "Qui a été copié la nuit dernière ?" },
+	["q.word"] = { "What is your secret word?", "Quel est ton mot secret ?" },
+	["whisper.copied"] = { "👻 LAST NIGHT'S COPY", "👻 LE COPIÉ D'HIER" },
+	["whisper.word"] = { "👻 THE SECRET WORD", "👻 LE MOT SECRET" },
+	["reveal.escape.sub"] = { "It was {name}… but the shadow escapes! Catch it again.", "C'était {name}… mais l'ombre s'échappe ! Attrapez-la encore." },
+	["shop.buy"] = { "BUY", "ACHETER" },
+	["shop.vip"] = { "👑 VIP — coins x2", "👑 VIP — pièces x2" },
+	["word.raven"] = { "Raven", "Corbeau" },
+	["word.candle"] = { "Candle", "Bougie" },
+	["word.mirror"] = { "Mirror", "Miroir" },
+	["word.key"] = { "Key", "Clé" },
+	["word.doll"] = { "Doll", "Poupée" },
+	["word.bell"] = { "Bell", "Cloche" },
+	["word.moon"] = { "Moon", "Lune" },
+	["word.rose"] = { "Rose", "Rose" },
 	["prompt.take"] = { "Take", "Prendre" },
 	["prompt.fuse"] = { "Fuse", "Fusible" },
 	["prompt.place"] = { "Place a fuse", "Poser un fusible" },
 	["prompt.generator"] = { "Generator", "Générateur" },
 	["living"] = { "Living room", "Salon" },
+	["library"] = { "Library", "Bibliothèque" },
+	["hall"] = { "Great hall", "Grand hall" },
+	["bathroom"] = { "Bathroom", "Salle de bain" },
+	["nursery"] = { "Nursery", "Chambre d'enfants" },
+	["trophy"] = { "Trophy room", "Salle des trophées" },
+	["classroom"] = { "Classroom", "Salle de classe" },
+	["lab"] = { "Laboratory", "Laboratoire" },
+	["cafeteria"] = { "Cafeteria", "Cantine" },
+	["lockers"] = { "Lockers", "Vestiaires" },
+	["music"] = { "Music room", "Salle de musique" },
+	["gym"] = { "Gym", "Gymnase" },
+	["boiler"] = { "Boiler room", "Chaufferie" },
+	["ward"] = { "Patient ward", "Chambre des patients" },
+	["surgery"] = { "Operating room", "Bloc opératoire" },
+	["morgue"] = { "Morgue", "Morgue" },
+	["xray"] = { "X-ray room", "Radiologie" },
+	["reception"] = { "Reception", "Accueil" },
+	["pharmacy"] = { "Pharmacy", "Pharmacie" },
+	["map.cabin"] = { "🏔 CABIN", "🏔 CHALET" },
+	["map.school"] = { "🏫 SCHOOL", "🏫 ÉCOLE" },
+	["map.hospital"] = { "🏥 HOSPITAL", "🏥 HÔPITAL" },
+	["map.vote"] = { "{map}\n{votes} vote(s)", "{map}\n{votes} vote(s)" },
+	["map.chosen"] = { "Tonight: {map}", "Ce soir : {map}" },
+	["role.killer"] = {
+		"You are THE KILLER, ally of the Double. Hunt at night, and mislead the votes.",
+		"Tu es LE TUEUR, complice du Double. Chasse la nuit, et trompe les votes.",
+	},
+	["role.hunt.killer"] = {
+		"Protect the fake {name}. Strike once, set your traps, and never get seen with the knife.",
+		"Protège le faux {name}. Frappe une fois, pose tes pièges, et ne te fais pas voir avec le couteau.",
+	},
+	["job.killer"] = { "🔪 KILLER — the Double is {name}", "🔪 TUEUR — le Double est {name}" },
+	["job.ally"] = { "🔪 Your ally, the Killer: {name}", "🔪 Ton complice, le Tueur : {name}" },
+	["btn.trap"] = { "🪤 BEAR TRAP (G)", "🪤 PIÈGE (G)" },
+	["btn.doll"] = { "🪆 CURSED DOLL (T)", "🪆 POUPÉE MAUDITE (T)" },
+	["toast.placed.trap"] = { "🪤 Trap set.", "🪤 Piège posé." },
+	["toast.placed.doll"] = { "🪆 The doll is waiting…", "🪆 La poupée attend…" },
+	["toast.trapped"] = { "🪤 You are caught in a trap!", "🪤 Tu es pris dans un piège !" },
+	["end.killer"] = { "The Double was {name}, the Killer was {killer}.", "Le Double était {name}, le Tueur était {killer}." },
 	["kitchen"] = { "Kitchen", "Cuisine" },
 	["bedroom"] = { "Bedroom", "Chambre" },
 	["workshop"] = { "Workshop", "Atelier" },
@@ -345,15 +446,15 @@ return Texts
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="6">
+  <Item class="ServerScriptService" referent="7">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Folder" referent="7">
+    <Item class="Folder" referent="8">
       <Properties>
         <string name="Name">Server</string>
       </Properties>
-      <Item class="ModuleScript" referent="8">
+      <Item class="ModuleScript" referent="9">
         <Properties>
           <string name="Name">Bots</string>
           <string name="Source"><![CDATA[-- Comportement des bots : se promener, réparer, et chasser s'ils sont le Double.
@@ -379,6 +480,8 @@ local function animate(humanoid)
 	end
 	local idle, run = track(IDLE, Enum.AnimationPriority.Idle), track(RUN, Enum.AnimationPriority.Movement)
 	idle:Play()
+	local swing = track("rbxassetid://522635514", Enum.AnimationPriority.Action)
+	swing.Looped = false
 	humanoid.Running:Connect(function(speed)
 		if speed > 0.5 then
 			if not run.IsPlaying then
@@ -389,12 +492,13 @@ local function animate(humanoid)
 			run:Stop(0.15)
 		end
 	end)
+	return swing
 end
 
 function Bots.start(world, round, bot)
 	local rng = Random.new()
 	local humanoid, root = world.humanoid(bot), world.root(bot)
-	animate(humanoid)
+	bot.swing = animate(humanoid)
 
 	local function active()
 		return bot.alive and world.round == round and round:canInteract(bot)
@@ -436,13 +540,33 @@ function Bots.start(world, round, bot)
 			return
 		end
 		local entry = choices[rng:NextInteger(1, #choices)]
-		if not bot.carrying and walkTo(entry.part.Position, 12) then
+		if not bot.carrying and walkTo(entry.part.Position, 18) then
 			task.wait(0.6)
 			world:takeFuse(bot, entry)
 		end
-		if bot.carrying and walkTo(world.map.generator.Position + Vector3.new(0, -2, -5), 14) then
+		if bot.carrying and walkTo(world.arena.generatorFront, 22) then
 			task.wait(1)
 			world:useGenerator(bot)
+		end
+	end
+
+	local function hide()
+		local index = rng:NextInteger(1, #world.arena.hideSpots)
+		if walkTo(world.arena.hideSpots[index].exit.Position, 10) then
+			round:useSpot(bot, index)
+		end
+	end
+
+	-- Le Double fouille une armoire au hasard, sans savoir si elle est occupée
+	local function search()
+		local index = rng:NextInteger(1, #world.arena.hideSpots)
+		if walkTo(world.arena.hideSpots[index].exit.Position, 8) then
+			for _, p in round:living() do
+				if p.hidden == index and p ~= round.target and not round:isEvil(p) then
+					round:useSpot(bot, index)
+					return
+				end
+			end
 		end
 	end
 
@@ -450,7 +574,7 @@ function Bots.start(world, round, bot)
 		-- Vise la victime la plus isolée
 		local victim, bestScore = nil, -1
 		for _, p in round:living() do
-			if p ~= bot and p ~= round.target then
+			if not round:isEvil(p) and p ~= round.target and not p.hidden then
 				local nearest = math.huge
 				for _, other in round:living() do
 					if other ~= p and other ~= bot then
@@ -474,9 +598,9 @@ function Bots.start(world, round, bot)
 	task.spawn(function()
 		while bot.alive and world.round == round and humanoid.Parent do
 			if active() then
-				local hunting = bot == round.double
+				local hunting = round:isEvil(bot)
 					and round.phase == "HUNT"
-					and not round.killedThisNight
+					and round.strikes > 0
 					and world:now() - round.phaseStart > Config.AttackDelay + 4
 				if bot == round.double and round.phase == "HUNT" and rng:NextNumber() < Config.BotTrapChance then
 					local trap = rng:NextInteger(1, 3)
@@ -488,12 +612,19 @@ function Bots.start(world, round, bot)
 						round:fakeScream(bot)
 					end
 				end
-				if hunting then
+				if bot == round.killer and round.phase == "HUNT" and rng:NextNumber() < Config.BotTrapChance then
+					round:placeTrap(bot, if rng:NextInteger(1, 3) == 1 then "doll" else "trap")
+				end
+				if hunting and rng:NextNumber() < 0.2 then
+					search()
+				elseif hunting then
 					hunt()
+				elseif not round:isEvil(bot) and round.phase == "HUNT" and world:now() >= bot.hideReady and rng:NextNumber() < Config.BotHideChance then
+					hide()
 				elseif bot.carrying or rng:NextNumber() < Config.BotFuseChance then
 					repair()
 				else
-					local spots = world.map.spawns
+					local spots = world.arena.spawns
 					walkTo(spots[rng:NextInteger(1, #spots)], 10)
 					task.wait(rng:NextNumber(0.5, 2.5))
 				end
@@ -507,7 +638,7 @@ return Bots
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="9">
+      <Item class="ModuleScript" referent="10">
         <Properties>
           <string name="Name">Data</string>
           <string name="Source"><![CDATA[-- Pièces, victoires et effets : chargement, sauvegarde, achats.
@@ -518,6 +649,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Leaderboards = require(script.Parent.Leaderboards)
 local Profile = require(script.Parent.Profile)
+local Shop = require(script.Parent.Shop)
 
 local Data = {}
 
@@ -566,6 +698,7 @@ function Data.push(player)
 			equipped = data.equipped,
 			missions = Data.missionList(data),
 			streak = data.daily.streak,
+			vip = Shop.isVip(player),
 			tomorrow = Profile.DailyCoins[math.min(data.daily.streak + 1, #Profile.DailyCoins)],
 		})
 	end
@@ -618,7 +751,7 @@ end
 function Data.save(player)
 	local session = sessions[player]
 	if not session or not session.canSave then
-		return
+		return false
 	end
 	while session.saving do
 		task.wait(0.1)
@@ -626,8 +759,8 @@ function Data.save(player)
 	local sent = session.pending
 	local stored = session.stored or {}
 	local newDay = sent.daily.day > (stored.daily and stored.daily.day or 0)
-	if not newDay and sent.coins == 0 and sent.games == 0 and next(sent.owned) == nil and stored.equipped == sent.equipped then
-		return
+	if not newDay and sent.coins == 0 and sent.games == 0 and next(sent.owned) == nil and next(sent.receipts) == nil and stored.equipped == sent.equipped then
+		return true
 	end
 	session.saving = true
 	local before = session.stored
@@ -654,6 +787,7 @@ function Data.save(player)
 		session.pending = Profile.combine(sent, session.pending)
 	end
 	session.saving = false
+	return ok
 end
 
 function Data.reward(player, result)
@@ -697,6 +831,20 @@ function Data.reward(player, result)
 	end
 end
 
+-- Achat de pièces : vrai seulement quand le reçu est bien enregistré
+function Data.purchase(player, purchaseId, coins)
+	local session = sessions[player]
+	if not session or not session.canSave then
+		return false
+	end
+	if not view(session).receipts[purchaseId] then
+		session.pending.receipts[purchaseId] = coins
+	end
+	local saved = Data.save(player)
+	Data.push(player)
+	return saved and session.stored ~= nil and session.stored.receipts[purchaseId] ~= nil
+end
+
 local function findEffect(id)
 	for _, effect in Config.Effects do
 		if effect.id == id then
@@ -710,6 +858,10 @@ end
 function Data.chooseEffect(player, id)
 	local session, effect = sessions[player], findEffect(id)
 	if not session or not effect then
+		return false
+	end
+	if effect.passId and not Shop.owns(player, effect.passId) then
+		Shop.promptPass(player, effect.passId)
 		return false
 	end
 	local data = view(session)
@@ -756,7 +908,7 @@ return Data
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="10">
+      <Item class="ModuleScript" referent="11">
         <Properties>
           <string name="Name">Leaderboards</string>
           <string name="Source"><![CDATA[-- Classements mondiaux du lobby : meilleurs détectives et meilleurs menteurs.
@@ -821,7 +973,7 @@ return Leaderboards
 ]]></string>
         </Properties>
       </Item>
-      <Item class="Script" referent="11">
+      <Item class="Script" referent="12">
         <Properties>
           <string name="Name">Main</string>
           <token name="RunContext">0</token>
@@ -838,6 +990,7 @@ local Data = require(script.Parent.Data)
 local Leaderboards = require(script.Parent.Leaderboards)
 local MapBuilder = require(script.Parent.MapBuilder)
 local Round = require(script.Parent.Round)
+local Shop = require(script.Parent.Shop)
 local World = require(script.Parent.World)
 
 Players.CharacterAutoLoads = false
@@ -857,7 +1010,19 @@ Leaderboards.start(world.map.boards)
 local lobbyOpen = true
 local function aura(player)
 	if lobbyOpen and player.Character then
-		world:effect({ model = player.Character }, Data.effect(player), false)
+		local p = { model = player.Character }
+		world:effect(p, Data.effect(player), false)
+		if Shop.isVip(player) then
+			local humanoid = world.humanoid(p)
+			if humanoid then
+				humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+			end
+			world:plate(p, "👑 " .. player.DisplayName, nil)
+			local plate = world.root(p) and world.root(p):FindFirstChild("Plate")
+			if plate then
+				plate.TextLabel.TextColor3 = Color3.fromRGB(255, 205, 60)
+			end
+		end
 	end
 end
 
@@ -875,6 +1040,11 @@ local function setChat(open)
 		applyChat(descendant)
 	end
 end
+
+Shop.start(Data.purchase, function(player)
+	Data.push(player)
+	aura(player)
+end)
 
 -- ===== Joueurs =====
 local function onPlayer(player)
@@ -899,6 +1069,7 @@ local function onPlayer(player)
 		end)
 	end)
 	player:LoadCharacterAsync()
+	Shop.load(player)
 	Data.load(player)
 	aura(player)
 end
@@ -911,6 +1082,64 @@ Players.PlayerRemoving:Connect(function(player)
 	local p = world:_participant(player)
 	if p then
 		world.round:eliminate(p)
+	end
+end)
+
+-- ===== Vote de la map, dans le lobby =====
+local voting = false
+local votingEnds = 0
+local mapVotes = {}
+
+local function countVotes()
+	local counts = {}
+	for _, id in Config.Maps do
+		counts[id] = 0
+	end
+	for player, id in mapVotes do
+		if player.Parent then
+			counts[id] += 1
+		end
+	end
+	return counts
+end
+
+local function sendVotes()
+	toClient:FireAllClients("maps", { counts = countVotes() })
+end
+
+local function sendLobby(player)
+	local data = {
+		phase = "LOBBY",
+		night = 0,
+		duration = math.max(0, votingEnds - os.clock()),
+		title = "game.title",
+		subtitle = "lobby.sub",
+	}
+	if player then
+		toClient:FireClient(player, "phase", data)
+		toClient:FireClient(player, "maps", { counts = countVotes() })
+	else
+		toClient:FireAllClients("phase", data)
+		sendVotes()
+	end
+end
+
+local function chooseMap()
+	local counts, best, ties = countVotes(), -1, {}
+	for _, id in Config.Maps do
+		if counts[id] > best then
+			best, ties = counts[id], { id }
+		elseif counts[id] == best then
+			table.insert(ties, id)
+		end
+	end
+	return ties[world.rng:NextInteger(1, #ties)]
+end
+
+-- Un joueur qui arrive pendant le vote doit aussi pouvoir voter
+Players.PlayerAdded:Connect(function(player)
+	if voting then
+		sendLobby(player)
 	end
 end)
 
@@ -928,6 +1157,17 @@ toServer.OnServerEvent:Connect(function(player, kind, value)
 		end
 		return
 	end
+	if kind == "map" then
+		if voting and table.find(Config.Maps, value) then
+			mapVotes[player] = value
+			sendVotes()
+		end
+		return
+	end
+	if kind == "buy" then
+		Shop.prompt(player, value)
+		return
+	end
 	local p = world:_participant(player)
 	if not p then
 		return
@@ -941,6 +1181,12 @@ toServer.OnServerEvent:Connect(function(player, kind, value)
 		round:lockDoor(p)
 	elseif kind == "scream" then
 		round:fakeScream(p)
+	elseif kind == "trap" or kind == "doll" then
+		round:placeTrap(p, kind)
+	elseif kind == "emote" then
+		round:emote(p, value)
+	elseif kind == "bet" then
+		round:bet(p, value)
 	elseif kind == "detective" then
 		round:detect(p)
 	elseif kind == "whisper" then
@@ -966,11 +1212,26 @@ local function gather()
 			end
 		end
 	end
-	local names = Rules.shuffle(world.rng, Config.BotNames)
+	-- Deux pseudos identiques fausseraient tout : on numérote les doublons
+	local taken = {}
+	for _, p in participants do
+		local base, n = p.name, 1
+		while taken[p.name] do
+			n += 1
+			p.name = base .. " " .. n
+		end
+		taken[p.name] = true
+	end
+	local names = {}
+	for _, name in Rules.shuffle(world.rng, Config.BotNames) do
+		if not taken[name] then
+			table.insert(names, name)
+		end
+	end
 	local index = 0
 	while #participants > 0 and #participants < Config.MinParticipants do
 		index += 1
-		table.insert(participants, world:prepareBot(index, names[index]))
+		table.insert(participants, world:prepareBot(index, names[index] or "Bot " .. index))
 	end
 	return participants
 end
@@ -1016,7 +1277,10 @@ local function playRound()
 		local winner = round:run(forced)
 		for _, p in participants do
 			if p.player and p.player.Parent then
-				local coins, won = Rules.reward(Config.Rewards, p, p == round.double, winner)
+				local coins, won = Rules.reward(Config.Rewards, p, round:isEvil(p), winner)
+				if Shop.isVip(p.player) then
+					coins *= 2
+				end
 				world:send(p, "toast", { text = { k = "toast.rewards", coins = coins }, seconds = 5 })
 				Data.reward(p.player, {
 					coins = coins,
@@ -1053,37 +1317,41 @@ while true do
 	while #Players:GetPlayers() == 0 do
 		task.wait(1)
 	end
-	toClient:FireAllClients("phase", {
-		phase = "LOBBY",
-		night = 0,
-		duration = Config.LobbyTime,
-		title = "WHICH ONE IS REAL?",
-		subtitle = "lobby.sub",
-	})
+	mapVotes = {}
+	voting = true
+	votingEnds = os.clock() + Config.LobbyTime
+	sendLobby(nil)
 	task.wait(Config.LobbyTime)
+	voting = false
+	local map = chooseMap()
+	toClient:FireAllClients("toast", { text = { k = "map.chosen", map = { k = "map." .. map } }, seconds = 5 })
+	world:setArena(map)
 	playRound()
 end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="12">
+      <Item class="ModuleScript" referent="13">
         <Properties>
           <string name="Name">MapBuilder</string>
-          <string name="Source"><![CDATA[-- Construit le chalet, la salle du procès et le lobby au lancement du serveur.
+          <string name="Source"><![CDATA[-- Construit le lobby, la salle du procès et, à chaque partie, la map choisie.
 local Lighting = game:GetService("Lighting")
+local Props = require(script.Parent.Props)
+local Themes = require(script.Parent.Themes)
 
 local MapBuilder = {}
 
-local WOOD = Color3.fromRGB(92, 64, 45)
 local DARK = Color3.fromRGB(48, 36, 30)
-local TRIAL = Vector3.new(0, 0, 300)
-local LOBBY = Vector3.new(0, 0, -300)
+local WOOD = Color3.fromRGB(92, 64, 45)
+local shadow = Color3.fromRGB(5, 5, 8)
+local TRIAL = Vector3.new(0, 0, 500)
+local LOBBY = Vector3.new(0, 0, -500)
 
-function MapBuilder.build()
-	local map = Instance.new("Folder")
-	map.Name = "Map"
-	map.Parent = workspace
+local ROOM = 34 -- côté d'une pièce ; une map fait 3 x 3 pièces
+local HALF = ROOM * 1.5
+local HEIGHT = 14
 
+local function tools(map)
 	local function part(name, size, position, color, material)
 		local p = Instance.new("Part")
 		p.Name = name
@@ -1127,177 +1395,37 @@ function MapBuilder.build()
 		return gui
 	end
 
-	-- ===== Ambiance =====
+	return part, light, label
+end
+
+local function effect(class, properties)
+	local e = Lighting:FindFirstChildOfClass(class) or Instance.new(class)
+	for name, value in properties do
+		e[name] = value
+	end
+	e.Parent = Lighting
+end
+
+local function ambiance(theme)
 	Lighting.ClockTime = 0
 	Lighting.Brightness = 1
-	Lighting.Ambient = Color3.fromRGB(38, 38, 52)
-	Lighting.OutdoorAmbient = Color3.fromRGB(30, 34, 52)
-	local atmosphere = Instance.new("Atmosphere")
-	atmosphere.Density = 0.4
-	atmosphere.Color = Color3.fromRGB(150, 160, 190)
-	atmosphere.Parent = Lighting
-	local grade = Instance.new("ColorCorrectionEffect")
-	grade.Contrast = 0.15
-	grade.Saturation = -0.2
-	grade.Parent = Lighting
+	Lighting.EnvironmentDiffuseScale = 0.4
+	Lighting.EnvironmentSpecularScale = 1
+	Lighting.Ambient = theme.ambient
+	Lighting.OutdoorAmbient = theme.outdoor
+	effect("Atmosphere", { Density = theme.fog, Color = theme.fogColor, Haze = 2 })
+	effect("ColorCorrectionEffect", { Contrast = 0.18, Saturation = -0.18, TintColor = theme.tint })
+	effect("BloomEffect", { Intensity = 0.7, Size = 28, Threshold = 1.1 })
+	effect("DepthOfFieldEffect", { FarIntensity = 0.18, FocusDistance = 22, InFocusRadius = 28, NearIntensity = 0 })
+end
 
-	-- ===== Chalet 80 x 80 =====
-	part("Snow", Vector3.new(260, 2, 260), Vector3.new(0, -2, 0), Color3.fromRGB(225, 232, 245), Enum.Material.Snow)
-	part("Floor", Vector3.new(82, 1, 82), Vector3.new(0, -0.5, 0), WOOD)
-	part("Roof", Vector3.new(82, 1, 82), Vector3.new(0, 16.5, 0), DARK)
-	for _, side in { -1, 1 } do
-		-- Mur percé de deux vraies fenêtres : on voit la tempête dehors
-		local function wall(name, length, y, height, along, color, material)
-			local size = Vector3.new(1, height, length)
-			local position = Vector3.new(side * 40.5, y, along)
-			local a = part(name, size, position, color, material)
-			local b = part(name, Vector3.new(size.Z, size.Y, size.X), Vector3.new(along, y, position.X), color, material)
-			return a, b
-		end
-		for _, s in { { -41, -24 }, { -16, 16 }, { 24, 41 } } do
-			wall("Wall", s[2] - s[1], 8, 16, (s[1] + s[2]) / 2, WOOD)
-		end
-		for _, c in { -20, 20 } do
-			wall("WallLow", 8, 2.75, 5.5, c, WOOD)
-			wall("WallHigh", 8, 13.25, 5.5, c, WOOD)
-			local a, b = wall("Glass", 8, 8, 5, c, Color3.fromRGB(150, 180, 220), Enum.Material.Glass)
-			a.Transparency, b.Transparency = 0.6, 0.6
-			wall("Frame", 0.4, 8, 5, c, DARK)
-		end
-	end
-	-- Murs intérieurs en croix : portes de 8 de large à ±20
-	for _, segment in { { -40, -24 }, { -16, 16 }, { 24, 40 } } do
-		local length, center = segment[2] - segment[1], (segment[1] + segment[2]) / 2
-		part("InnerZ", Vector3.new(1, 16, length), Vector3.new(0, 8, center), DARK)
-		part("InnerX", Vector3.new(length, 16, 1), Vector3.new(center, 8, 0), DARK)
-	end
-	local doors = {} -- invisibles et ouvertes, sauf quand le Double les verrouille
-	for _, c in { -20, 20 } do -- linteaux
-		for _, door in
-			{
-				part("Door", Vector3.new(0.6, 10, 8), Vector3.new(0, 5, c), Color3.fromRGB(110, 25, 25)),
-				part("Door", Vector3.new(8, 10, 0.6), Vector3.new(c, 5, 0), Color3.fromRGB(110, 25, 25)),
-			}
-		do
-			door.CanCollide = false
-			door.CanQuery = false
-			door.Transparency = 1
-			table.insert(doors, door)
-		end
-		part("Lintel", Vector3.new(1, 6, 8), Vector3.new(0, 13, c), DARK)
-		part("Lintel", Vector3.new(8, 6, 1), Vector3.new(c, 13, 0), DARK)
-	end
-
-	-- Poutres au plafond
-	for z = -32, 32, 16 do
-		part("Beam", Vector3.new(80, 1, 1.2), Vector3.new(0, 15.4, z), DARK)
-	end
-
-	-- Dehors : forêt, neige qui tombe et une silhouette qui observe
-	local random = Random.new(7)
-	for _ = 1, 60 do
-		local angle, distance = random:NextNumber(0, 2 * math.pi), random:NextNumber(66, 120)
-		local x, z, height = math.cos(angle) * distance, math.sin(angle) * distance, random:NextNumber(14, 26)
-		part("Trunk", Vector3.new(1.6, height, 1.6), Vector3.new(x, height / 2 - 1, z), DARK, Enum.Material.Wood)
-		for level = 1, 3 do
-			local width = 11 - level * 2.6
-			local leaves = part("Leaves", Vector3.new(width, 3, width), Vector3.new(x, height * (0.35 + level * 0.2), z), Color3.fromRGB(38, 62, 52), Enum.Material.Snow)
-			leaves.Orientation = Vector3.new(0, level * 30, 0)
-		end
-	end
-	for _, o in { { 0, 52, 130, 18 }, { 0, -52, 130, 18 }, { 52, 0, 18, 130 }, { -52, 0, 18, 130 } } do
-		local cloud = part("Snowfall", Vector3.new(o[3], 1, o[4]), Vector3.new(o[1], 30, o[2]), DARK)
-		cloud.Transparency = 1
-		cloud.CanCollide = false
-		local flakes = Instance.new("ParticleEmitter")
-		flakes.Texture = "rbxasset://textures/particles/sparkles_main.dds"
-		flakes.EmissionDirection = Enum.NormalId.Bottom
-		flakes.Rate = 60
-		flakes.Lifetime = NumberRange.new(4)
-		flakes.Speed = NumberRange.new(7, 10)
-		flakes.Acceleration = Vector3.new(3, 0, 1)
-		flakes.Size = NumberSequence.new(0.35)
-		flakes.Parent = cloud
-	end
-	local shadow = Color3.fromRGB(5, 5, 8)
-	part("WatcherBody", Vector3.new(2.4, 8, 1.4), Vector3.new(-20, 3, -56), shadow, Enum.Material.SmoothPlastic)
-	part("WatcherHead", Vector3.new(1.8, 2, 1.6), Vector3.new(-20, 8, -56), shadow, Enum.Material.SmoothPlastic)
-	for _, x in { -20.4, -19.6 } do
-		part("WatcherEye", Vector3.new(0.3, 0.2, 0.1), Vector3.new(x, 8.2, -55.15), Color3.fromRGB(255, 20, 20), Enum.Material.Neon)
-	end
-
-	-- Mobilier, plaqué contre les murs extérieurs
-	local red, white = Color3.fromRGB(130, 40, 40), Color3.fromRGB(200, 200, 205)
-	part("Rug", Vector3.new(16, 0.1, 16), Vector3.new(-20, 0.05, -20), red, Enum.Material.Fabric)
-	part("Sofa", Vector3.new(4, 3, 12), Vector3.new(-37, 1.5, -28), red, Enum.Material.Fabric)
-	part("Fireplace", Vector3.new(10, 9, 3), Vector3.new(-28, 4.5, -38), Color3.fromRGB(90, 90, 95), Enum.Material.Cobblestone)
-	part("Fire", Vector3.new(5, 3, 0.4), Vector3.new(-28, 2, -36.4), Color3.fromRGB(255, 120, 30), Enum.Material.Neon)
-	part("Counter", Vector3.new(20, 4, 4), Vector3.new(24, 2, -37.5), white, Enum.Material.Marble)
-	part("Fridge", Vector3.new(4, 9, 4), Vector3.new(37.5, 4.5, -37.5), white, Enum.Material.Metal)
-	for _, x in { -32, -20 } do
-		part("Bed", Vector3.new(7, 2.5, 10), Vector3.new(x, 1.25, 34.5), Color3.fromRGB(60, 80, 130), Enum.Material.Fabric)
-		part("Pillow", Vector3.new(5, 0.8, 2.5), Vector3.new(x, 2.9, 38), white, Enum.Material.Fabric)
-	end
-	part("Shelf", Vector3.new(9, 10, 2), Vector3.new(-6.5, 5, -38.8), DARK)
-	for i = 0, 11 do -- livres
-		local color = Color3.fromHSV((i * 0.17) % 1, 0.5, 0.45)
-		part("Book", Vector3.new(0.9, 1.6, 0.4), Vector3.new(-9.6 + (i % 6) * 1.2, if i < 6 then 4 else 7, -37.7), color, Enum.Material.Fabric)
-	end
-	part("Wardrobe", Vector3.new(8, 11, 3), Vector3.new(-6, 5.5, 38), DARK)
-	part("WardrobeGap", Vector3.new(0.3, 10, 0.1), Vector3.new(-6, 5.5, 36.45), shadow, Enum.Material.SmoothPlastic)
-	part("Clock", Vector3.new(3, 10, 2), Vector3.new(-38.5, 5, -7), DARK)
-	part("ClockFace", Vector3.new(0.1, 2, 2), Vector3.new(-36.95, 8, -7), white, Enum.Material.Neon)
-	for i, z in { 6, 9.5 } do
-		local barrel = part("Barrel", Vector3.new(4, 3, 3), Vector3.new(38, 2, z), WOOD)
-		barrel.Shape = Enum.PartType.Cylinder
-		barrel.Orientation = Vector3.new(0, i * 15, 90)
-	end
-	-- Portraits dont les yeux brillent
-	for _, z in { -8, 8 } do
-		for _, side in { -1, 1 } do
-			part("Portrait", Vector3.new(0.3, 5, 4), Vector3.new(side * 0.7, 8, z), Color3.fromRGB(120, 90, 40), Enum.Material.Wood)
-			part("Canvas", Vector3.new(0.1, 4.2, 3.2), Vector3.new(side * 0.9, 8, z), shadow, Enum.Material.Fabric)
-			for _, eye in { -0.5, 0.5 } do
-				part("Eye", Vector3.new(0.1, 0.18, 0.35), Vector3.new(side * 0.97, 8.7, z + eye), Color3.fromRGB(255, 60, 40), Enum.Material.Neon)
-			end
-		end
-	end
-	-- Le feu reste allumé pendant les coupures
-	local fireLight = Instance.new("PointLight")
-	fireLight.Color = Color3.fromRGB(255, 120, 40)
-	fireLight.Range = 18
-	fireLight.Brightness = 1.2
-	fireLight.Parent = map.Fire
-	part("Workbench", Vector3.new(4, 4, 16), Vector3.new(37.5, 2, 20), DARK)
-	for _, c in { { -20, -20, "living" }, { 20, -20, "kitchen" }, { -20, 20, "bedroom" }, { 20, 20, "workshop" } } do
-		local sign = part("Sign", Vector3.new(1, 1, 1), Vector3.new(c[1], 13, c[2]), DARK)
-		sign.Transparency = 1
-		sign.CanCollide = false
-		label(sign, c[3], Vector3.zero, 7).MaxDistance = 45
-	end
-
-	local lamps = {}
-	for _, x in { -20, 20 } do
-		for _, z in { -20, 20 } do
-			table.insert(lamps, light(Vector3.new(x, 15.6, z), 40, Color3.fromRGB(255, 190, 120), 1.4))
-		end
-	end
-
-	local generator = part("Generator", Vector3.new(8, 6, 4), Vector3.new(26, 3, 37), Color3.fromRGB(70, 90, 70), Enum.Material.DiamondPlate)
-	label(generator, "⚙️", Vector3.new(0, 5, 0), 3)
-
-	-- Emplacements des fusibles et points d'apparition
-	local fuseSpots, spawns = {}, {}
-	for _, cx in { -20, 20 } do
-		for _, cz in { -20, 20 } do
-			for _, o in { { -10, -8 }, { 10, 8 }, { 10, -9 } } do
-				table.insert(fuseSpots, Vector3.new(cx + o[1], 1.5, cz + o[2]))
-			end
-			for _, o in { { -5, 5 }, { 5, -5 } } do
-				table.insert(spawns, Vector3.new(cx + o[1], 4, cz + o[2]))
-			end
-		end
-	end
+-- ===== Lobby et procès : construits une seule fois =====
+function MapBuilder.build()
+	local map = Instance.new("Folder")
+	map.Name = "Map"
+	map.Parent = workspace
+	local part, light, label = tools(map)
+	ambiance(Themes.cabin)
 
 	-- ===== Salle du procès =====
 	part("TrialFloor", Vector3.new(60, 1, 60), TRIAL + Vector3.new(0, -0.5, 0), DARK, Enum.Material.Slate)
@@ -1317,7 +1445,30 @@ function MapBuilder.build()
 		podiums[letter] = TRIAL + Vector3.new(x, 5, 0)
 	end
 
+	for _, sx in { -1, 1 } do
+		for _, z in { -24, -8, 8, 24 } do
+			local base = CFrame.new(TRIAL + Vector3.new(sx * 27, 0, z))
+			local add = Props.maker(map, base)
+			add(3, 24, 3, 0, 12, 0, Color3.fromRGB(44, 40, 48), Enum.Material.Cobblestone)
+			add(4, 1.5, 4, 0, 0.75, 0, Color3.fromRGB(34, 31, 38), Enum.Material.Slate)
+			local flame = add(0.7, 1.1, 0.7, -sx * 2, 9, 0, Color3.fromRGB(255, 120, 40), Enum.Material.Neon, { shape = Enum.PartType.Ball })
+			local fire = Instance.new("PointLight")
+			fire.Color = Color3.fromRGB(255, 120, 50)
+			fire.Range = 16
+			fire.Parent = flame
+		end
+	end
+
 	-- ===== Lobby =====
+	for i, corner in { { -20, 20, 180 }, { 20, 20, 180 }, { -20, -20, 0 }, { 20, -20, 0 } } do
+		local origin = CFrame.new(LOBBY + Vector3.new(corner[1], 0, corner[2])) * CFrame.Angles(0, math.rad(corner[3] + 180), 0)
+		local prop = ({ "fireplace", "bookshelf", "sofa", "piano" })[i]
+		Props[prop](Props.maker(map, origin), i)
+	end
+	part("LobbyRoof", Vector3.new(51, 1, 51), LOBBY + Vector3.new(0, 14.5, 0), DARK)
+	for z = -20, 20, 10 do
+		part("LobbyBeam", Vector3.new(50, 0.9, 1.2), LOBBY + Vector3.new(0, 13.6, z), WOOD)
+	end
 	part("LobbyFloor", Vector3.new(50, 1, 50), LOBBY + Vector3.new(0, -0.5, 0), WOOD)
 	for _, side in { -1, 1 } do
 		part("LobbyWall", Vector3.new(1, 14, 50), LOBBY + Vector3.new(side * 25, 7, 0), DARK)
@@ -1326,7 +1477,7 @@ function MapBuilder.build()
 	light(LOBBY + Vector3.new(0, 13, 0), 50, Color3.fromRGB(255, 190, 120), 1.5)
 	local title = part("Title", Vector3.new(1, 1, 1), LOBBY + Vector3.new(0, 9, -22), DARK)
 	title.Transparency = 1
-	label(title, "WHICH ONE\nIS REAL?", Vector3.zero, 16)
+	label(title, "DON'T TRUST\nTHE COPY", Vector3.zero, 16)
 	local board = part("Rules", Vector3.new(26, 9, 0.5), LOBBY + Vector3.new(0, 6.5, 24.2), shadow, Enum.Material.SmoothPlastic)
 	local surface = Instance.new("SurfaceGui")
 	surface.Face = Enum.NormalId.Front
@@ -1371,28 +1522,206 @@ function MapBuilder.build()
 	spawnLocation.Anchored = true
 	spawnLocation.Neutral = true
 	spawnLocation.Duration = 0
-	spawnLocation.Color = red
+	spawnLocation.Color = Color3.fromRGB(130, 40, 40)
 	spawnLocation.Material = Enum.Material.Fabric
 	spawnLocation.Parent = map
 
-	return {
-		folder = map,
-		doors = doors,
-		boards = boards,
-		lamps = lamps,
-		generator = generator,
-		fuseSpots = fuseSpots,
-		spawns = spawns,
-		podiums = podiums,
-		trial = TRIAL,
-	}
+	return { folder = map, podiums = podiums, trial = TRIAL, boards = boards }
+end
+
+-- ===== La map de la partie =====
+function MapBuilder.buildArena(id, parent)
+	local theme = Themes[id]
+	ambiance(theme)
+	local folder = Instance.new("Folder")
+	folder.Name = "Arena"
+	local part, _, label = tools(folder)
+	local random = Random.new(11)
+	local arena = { id = id, folder = folder, rooms = {}, lamps = {}, doors = {}, hideSpots = {}, fuseSpots = {}, spawns = {} }
+
+	part("Ground", Vector3.new(400, 2, 400), Vector3.new(0, -2, 0), theme.ground, theme.groundMaterial)
+	part("Roof", Vector3.new(HALF * 2 + 3, 1, HALF * 2 + 3), Vector3.new(0, HEIGHT + 0.5, 0), theme.ceiling, theme.ceilingMaterial)
+
+	-- Un pan de mur de 34, percé au milieu : porte à l'intérieur, fenêtre à l'extérieur
+	local function wall(alongX, line, center, exterior)
+		local function put(name, length, height, y, offset, thickness, color, material)
+			local size = if alongX then Vector3.new(length, height, thickness) else Vector3.new(thickness, height, length)
+			local position = if alongX then Vector3.new(center + offset, y, line) else Vector3.new(line, y, center + offset)
+			return part(name, size, position, color, material)
+		end
+		for _, s in { -1, 1 } do
+			put("Wall", 13, HEIGHT, HEIGHT / 2, s * 10.5, 1, theme.wall, theme.wallMaterial)
+			put("Baseboard", 13, 0.9, 0.45, s * 10.5, 1.3, theme.trim, theme.trimMaterial)
+			put("Rail", 13, 0.25, 4.6, s * 10.5, 1.2, theme.trim, theme.trimMaterial)
+			-- Cadres entre la porte et les meubles ; certains portraits te regardent
+			if random:NextNumber() < 0.6 then
+				local face = if alongX then Vector3.new(0, 0, 1) else Vector3.new(1, 0, 0)
+				for _, way in { -1, 1 } do
+					local frame = put("Picture", 2.3, 3, 7.2, s * 6.4, 0.2, theme.trim, theme.trimMaterial)
+					frame.Position += face * way * 0.6
+					local canvas = put("Canvas", 1.9, 2.6, 7.2, s * 6.4, 0.1, theme.canvas, Enum.Material.Fabric)
+					canvas.Position += face * way * 0.72
+					local head = put("Portrait", 0.8, 1, 7.5, s * 6.4, 0.06, shadow, Enum.Material.Fabric)
+					head.Position += face * way * 0.8
+					local bust = put("Portrait", 1.4, 0.8, 6.4, s * 6.4, 0.06, shadow, Enum.Material.Fabric)
+					bust.Position += face * way * 0.8
+					if random:NextNumber() < 0.3 then
+						for _, e in { -0.17, 0.17 } do
+							local eye = put("Eye", 0.13, 0.08, 7.6, s * 6.4 + e, 0.05, Color3.fromRGB(255, 60, 40), Enum.Material.Neon)
+							eye.Position += face * way * 0.85
+						end
+					end
+				end
+			end
+			put("Jamb", 0.6, 10.4, 5.2, s * 4.1, 1.5, theme.trim, theme.trimMaterial)
+		end
+		if exterior then
+			put("WallLow", 8, 3.5, 1.75, 0, 1, theme.wall, theme.wallMaterial)
+			put("WallHigh", 8, HEIGHT - 10, (HEIGHT + 10) / 2, 0, 1, theme.wall, theme.wallMaterial)
+			local glass = put("Glass", 8, 6.5, 6.75, 0, 0.3, Color3.fromRGB(150, 180, 210), Enum.Material.Glass)
+			glass.Transparency = 0.6
+			glass.Reflectance = 0.08
+			put("Mullion", 0.25, 6.5, 6.75, 0, 0.5, theme.trim, theme.trimMaterial)
+			put("Mullion", 8, 0.25, 6.9, 0, 0.5, theme.trim, theme.trimMaterial)
+			put("Sill", 8.8, 0.35, 3.6, 0, 1.9, theme.trim, theme.trimMaterial)
+		else
+			put("Lintel", 8, HEIGHT - 10, (HEIGHT + 10) / 2, 0, 1, theme.wall, theme.wallMaterial)
+			put("Frame", 9.2, 0.7, 10.2, 0, 1.6, theme.trim, theme.trimMaterial)
+			local door = put("Door", 8, 10, 5, 0, 0.6, Color3.fromRGB(110, 25, 25), Enum.Material.WoodPlanks)
+			door.CanCollide = false
+			door.CanQuery = false
+			door.Transparency = 1
+			table.insert(arena.doors, door)
+		end
+	end
+	for _, line in { -HALF, -ROOM / 2, ROOM / 2, HALF } do
+		for cell = -1, 1 do
+			wall(true, line, cell * ROOM, math.abs(line) == HALF)
+			wall(false, line, cell * ROOM, math.abs(line) == HALF)
+		end
+	end
+
+	for index, room in theme.rooms do
+		local col, row = (index - 1) % 3 - 1, math.floor((index - 1) / 3) - 1
+		local center = Vector3.new(col * ROOM, 0, row * ROOM)
+		table.insert(arena.rooms, { key = room.key, center = center })
+		part("Floor", Vector3.new(ROOM, 1, ROOM), center + Vector3.new(0, -0.5, 0), room.floor, room.material)
+		if room.rug then
+			part("Rug", Vector3.new(11, 0.08, 11), center + Vector3.new(0, 0.04, 0), room.rug, Enum.Material.Fabric)
+			part("RugBorder", Vector3.new(12, 0.05, 12), center + Vector3.new(0, 0.025, 0), theme.trim, Enum.Material.Fabric)
+		end
+
+		-- Trois meubles et une cachette, un par coin
+		local corners = { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } }
+		local hideCorner = random:NextInteger(1, 4)
+		local nextProp = 1
+		for c, corner in corners do
+			local origin = CFrame.new(center + Vector3.new(corner[1] * 12.5, 0, corner[2] * 12.5))
+				* CFrame.Angles(0, if corner[2] < 0 then math.pi else 0, 0)
+			local add = Props.maker(folder, origin)
+			if c == hideCorner then
+				local cabinet = add(5, 9, 4, 0, 4.5, 2, theme.cabinet, theme.cabinetMaterial, { name = "Cabinet" })
+				add(5.6, 0.5, 4.5, 0, 9.2, 1.9, theme.trim, theme.trimMaterial)
+				add(0.15, 8, 0.1, 0, 4.6, -0.03, shadow, Enum.Material.SmoothPlastic)
+				for _, side in { -1, 1 } do
+					add(2.1, 7.6, 0.12, side * 1.2, 4.6, -0.04, theme.cabinet, theme.cabinetMaterial)
+					add(0.2, 0.9, 0.2, side * 0.35, 4.6, -0.18, Color3.fromRGB(190, 160, 80), Enum.Material.Metal)
+					for slat = 0, 4 do
+						add(1.5, 0.1, 0.08, side * 1.2, 6.6 + slat * 0.3, -0.12, shadow, Enum.Material.SmoothPlastic)
+					end
+				end
+				table.insert(arena.hideSpots, {
+					part = cabinet,
+					inside = origin * CFrame.new(0, 3.2, 2),
+					exit = origin * CFrame.new(0, 3.2, -3.5),
+				})
+			else
+				local name = room.props[nextProp]
+				nextProp += 1
+				local main = Props[name](add, index * 10 + c)
+				if name == "generator" then
+					arena.generator = main
+					arena.generatorFront = (origin * CFrame.new(0, 1, -3.6)).Position
+					label(main, "⚙️", Vector3.new(0, 7, 0), 3)
+				end
+			end
+		end
+
+		-- Suspension
+		part("Cord", Vector3.new(0.12, 2, 0.12), center + Vector3.new(0, HEIGHT - 1, 0), shadow, Enum.Material.Metal)
+		local bulb = part("Lamp", theme.lampSize, center + Vector3.new(0, HEIGHT - 2.2, 0), theme.lamp, Enum.Material.Neon)
+		bulb.CastShadow = false
+		local shade = part("Shade", theme.lampSize + Vector3.new(0.6, 0, 0.6), center + Vector3.new(0, HEIGHT - 1.8, 0), theme.trim, Enum.Material.Metal)
+		shade.CastShadow = false
+		local lamp = Instance.new("PointLight")
+		lamp.Range = 32
+		lamp.Shadows = true
+		lamp.Parent = bulb
+		table.insert(arena.lamps, { part = bulb, light = lamp })
+
+		-- Poussière en suspension
+		local dust = Instance.new("ParticleEmitter")
+		dust.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+		dust.Rate = 4
+		dust.Lifetime = NumberRange.new(6)
+		dust.Speed = NumberRange.new(0.3)
+		dust.SpreadAngle = Vector2.new(180, 180)
+		dust.Size = NumberSequence.new(0.06)
+		dust.Transparency = NumberSequence.new(0.6)
+		local air = part("Air", Vector3.new(22, 6, 22), center + Vector3.new(0, 6, 0), shadow)
+		air.Transparency = 1
+		air.CanCollide = false
+		air.CanQuery = false
+		dust.Parent = air
+
+		local sign = part("Sign", Vector3.one, center + Vector3.new(0, 9.5, 0), shadow)
+		sign.Transparency = 1
+		sign.CanCollide = false
+		sign.CanQuery = false
+		label(sign, room.key, Vector3.zero, 6).MaxDistance = 34
+
+		for _, o in { { 7.6, 0 }, { -7.6, 0 }, { 0, 7.6 } } do
+			table.insert(arena.fuseSpots, center + Vector3.new(o[1], 1.5, o[2]))
+		end
+		for _, o in { { 5, 5 }, { -5, -5 } } do
+			table.insert(arena.spawns, center + Vector3.new(o[1], 3.5, o[2]))
+		end
+	end
+
+	-- ===== Dehors =====
+	for _ = 1, 90 do
+		local angle, distance = random:NextNumber(0, 2 * math.pi), random:NextNumber(82, 170)
+		theme.scenery(Props.maker(folder, CFrame.new(math.cos(angle) * distance, -1, math.sin(angle) * distance) * CFrame.Angles(0, angle, 0)), random)
+	end
+	for _, o in { { 0, HALF + 10, 130, 18 }, { 0, -HALF - 10, 130, 18 }, { HALF + 10, 0, 18, 130 }, { -HALF - 10, 0, 18, 130 } } do
+		local cloud = part("Weather", Vector3.new(o[3], 1, o[4]), Vector3.new(o[1], 32, o[2]), shadow)
+		cloud.Transparency = 1
+		cloud.CanCollide = false
+		cloud.CanQuery = false
+		local drops = Instance.new("ParticleEmitter")
+		drops.EmissionDirection = Enum.NormalId.Bottom
+		for name, value in theme.weather do
+			drops[name] = value
+		end
+		drops.Parent = cloud
+	end
+	-- La silhouette derrière une fenêtre ; elle approche chaque nuit (voir Haunts)
+	folder:SetAttribute("WatcherWall", -HALF)
+	part("WatcherBody", Vector3.new(2.4, 8, 1.4), Vector3.new(0, 3, -HALF - 16), shadow, Enum.Material.SmoothPlastic)
+	part("WatcherHead", Vector3.new(1.8, 2, 1.6), Vector3.new(0, 8, -HALF - 16), shadow, Enum.Material.SmoothPlastic)
+	for _, x in { -0.4, 0.4 } do
+		part("WatcherEye", Vector3.new(0.3, 0.2, 0.1), Vector3.new(x, 8.2, -HALF - 15.15), Color3.fromRGB(255, 20, 20), Enum.Material.Neon)
+	end
+
+	folder.Parent = parent
+	return arena
 end
 
 return MapBuilder
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="13">
+      <Item class="ModuleScript" referent="14">
         <Properties>
           <string name="Name">Profile</string>
           <string name="Source"><![CDATA[--!strict
@@ -1410,6 +1739,7 @@ export type Data = {
 	detective: number, -- votes justes, au total
 	liar: number, -- victoires en Double, au total
 	owned: { [string]: boolean },
+	receipts: { [string]: number }, -- achats déjà crédités
 	equipped: string,
 	daily: Daily,
 	missions: Missions,
@@ -1447,6 +1777,7 @@ function Profile.empty(day: number?): Data
 		detective = 0,
 		liar = 0,
 		owned = {},
+		receipts = {},
 		equipped = "none",
 		daily = { day = day or 0, streak = 0, claimed = false },
 		missions = { day = day or 0, progress = {}, done = {} },
@@ -1460,6 +1791,15 @@ function Profile.merge(stored: any, pending: Data): Data
 	for _, source in { base.owned or {}, pending.owned } do
 		for id in source do
 			owned[id] = true
+		end
+	end
+
+	-- Achats : un même reçu ne crédite les pièces qu'une fois
+	local receipts = table.clone(base.receipts or {})
+	for id, amount in pending.receipts do
+		if not receipts[id] then
+			receipts[id] = amount
+			coins += amount
 		end
 	end
 
@@ -1503,6 +1843,7 @@ function Profile.merge(stored: any, pending: Data): Data
 		detective = (base.detective or 0) + pending.detective,
 		liar = (base.liar or 0) + pending.liar,
 		owned = owned,
+		receipts = receipts,
 		equipped = pending.equipped,
 		daily = daily,
 		missions = missions,
@@ -1523,6 +1864,9 @@ function Profile.combine(first: Data, second: Data): Data
 		for id in lot.owned do
 			result.owned[id] = true
 		end
+		for id, amount in lot.receipts do
+			result.receipts[id] = amount
+		end
 		if lot.missions.day == result.missions.day then
 			for stat, value in lot.missions.progress do
 				result.missions.progress[stat] = (result.missions.progress[stat] or 0) + value
@@ -1536,7 +1880,603 @@ return Profile
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="14">
+      <Item class="ModuleScript" referent="15">
+        <Properties>
+          <string name="Name">Props</string>
+          <string name="Source"><![CDATA[-- Bibliothèque de meubles détaillés. Chaque meuble tient dans 8 x 8 studs :
+-- dos au mur côté +Z, face au joueur côté -Z, posé sur y = 0.
+local Props = {}
+
+local M = Enum.Material
+local function rgb(r, g, b)
+	return Color3.fromRGB(r, g, b)
+end
+
+local WOOD, DARKWOOD, OAK = rgb(104, 72, 48), rgb(52, 36, 28), rgb(140, 100, 62)
+local STEEL, IRON, BLACK = rgb(150, 155, 162), rgb(62, 64, 70), rgb(14, 14, 18)
+local CREAM, WHITE = rgb(206, 198, 178), rgb(222, 224, 226)
+
+-- Fabrique liée à un repère : add(taille, x, y, z, couleur, matière, options)
+function Props.maker(parent, origin)
+	return function(sx, sy, sz, x, y, z, color, material, options)
+		local o = options or {}
+		local p = Instance.new("Part")
+		p.Size = Vector3.new(sx, sy, sz)
+		p.CFrame = origin * CFrame.new(x, y, z) * CFrame.Angles(math.rad(o.rx or 0), math.rad(o.ry or 0), math.rad(o.rz or 0))
+		p.Color = color
+		p.Material = material or M.Wood
+		p.Shape = o.shape or Enum.PartType.Block
+		p.Transparency = o.alpha or 0
+		p.Reflectance = o.shine or 0
+		p.Anchored = true
+		p.TopSurface = Enum.SurfaceType.Smooth
+		p.BottomSurface = Enum.SurfaceType.Smooth
+		local small = math.max(sx, sy, sz) < 1.6
+		p.CanCollide = not small and not o.ghost
+		p.CastShadow = not small
+		p.Name = o.name or "Prop"
+		p.Parent = parent
+		return p
+	end
+end
+
+local CYL, BALL = Enum.PartType.Cylinder, Enum.PartType.Ball
+
+local function glow(part, color, range, brightness)
+	local l = Instance.new("PointLight")
+	l.Color = color
+	l.Range = range
+	l.Brightness = brightness or 1
+	l.Parent = part
+	return l
+end
+
+local function particles(part, texture, color, rate, size, speed, life)
+	local e = Instance.new("ParticleEmitter")
+	e.Texture = "rbxasset://textures/particles/" .. texture .. "_main.dds"
+	e.Color = ColorSequence.new(color)
+	e.Rate = rate
+	e.Size = NumberSequence.new(size, size * 0.3)
+	e.Speed = NumberRange.new(speed)
+	e.Lifetime = NumberRange.new(life)
+	e.Transparency = NumberSequence.new(0.3, 1)
+	e.Parent = part
+	return e
+end
+
+local function legs(add, w, d, h, y, z, color, material, centerX)
+	for _, sx in { -1, 1 } do
+		for _, sz in { -1, 1 } do
+			add(0.35, h, 0.35, (centerX or 0) + sx * w / 2, y + h / 2, z + sz * d / 2, color, material)
+		end
+	end
+end
+
+local function chair(add, x, z, turn, color)
+	local a = math.rad(turn)
+	local function at(dx, dz)
+		return x + dx * math.cos(a) + dz * math.sin(a), z - dx * math.sin(a) + dz * math.cos(a)
+	end
+	add(1.7, 0.2, 1.7, x, 1.7, z, color, M.Wood, { ry = turn })
+	local bx, bz = at(0, 0.8)
+	for i = 0, 2 do
+		add(1.7, 0.3, 0.15, bx, 2.4 + i * 0.6, bz, color, M.Wood, { ry = turn })
+	end
+	for _, sx in { -0.7, 0.7 } do
+		for _, sz in { -0.7, 0.7 } do
+			local lx, lz = at(sx, sz)
+			local tall = sz > 0
+			add(0.2, if tall then 4 else 1.7, 0.2, lx, if tall then 2 else 0.85, lz, color, M.Wood, { ry = turn })
+		end
+	end
+end
+
+local function books(add, x0, x1, y, z, seed)
+	local rng = Random.new(seed)
+	local x = x0
+	while x < x1 - 0.3 do
+		local w, h = rng:NextNumber(0.2, 0.42), rng:NextNumber(1.05, 1.5)
+		add(w, h, 0.9, x + w / 2, y + h / 2, z, Color3.fromHSV(rng:NextNumber(), 0.5, rng:NextNumber(0.2, 0.5)), M.Fabric,
+			{ rz = if rng:NextNumber() < 0.12 then 8 else 0 })
+		x += w + 0.03
+	end
+end
+
+local function candle(add, x, y, z)
+	add(0.9, 0.35, 0.35, x, y + 0.45, z, CREAM, M.SmoothPlastic, { shape = CYL, rz = 90 })
+	local flame = add(0.22, 0.34, 0.22, x, y + 1.1, z, rgb(255, 170, 60), M.Neon, { shape = BALL })
+	glow(flame, rgb(255, 150, 60), 11, 0.8)
+end
+
+function Props.sofa(add)
+	local red = rgb(96, 28, 32)
+	add(7.4, 1, 3.4, 0, 1, 2, red, M.Fabric)
+	add(7.4, 2.8, 0.9, 0, 2.8, 3.5, red, M.Fabric, { rx = 8 })
+	for _, s in { -1, 1 } do
+		add(0.9, 2.2, 3.5, s * 3.6, 1.6, 2, red, M.Fabric)
+		add(3.0, 0.6, 2.6, s * 1.6, 1.8, 1.8, rgb(116, 38, 40), M.Fabric)
+		add(1.3, 1.3, 0.4, s * 2.4, 2.6, 2.6, OAK, M.Fabric, { rx = 18, rz = s * 10 })
+	end
+	legs(add, 6.8, 2.8, 0.5, 0, 2, BLACK)
+	add(4.4, 0.25, 2, 0, 1.5, -2, OAK, M.WoodPlanks)
+	legs(add, 3.8, 1.5, 1.4, 0, -2, DARKWOOD)
+	candle(add, 1, 1.6, -2)
+end
+
+function Props.fireplace(add)
+	local stone = rgb(98, 96, 98)
+	for _, s in { -1, 1 } do
+		add(1.6, 6, 2.6, s * 2.7, 3, 2.8, stone, M.Cobblestone)
+	end
+	add(7, 1.6, 2.8, 0, 6.6, 2.8, stone, M.Cobblestone)
+	add(7.8, 0.4, 3.4, 0, 7.6, 2.6, DARKWOOD, M.Wood)
+	add(4.4, 6, 2, 0, 10.7, 3.1, stone, M.Cobblestone)
+	add(3.8, 5.8, 0.4, 0, 3, 3.9, BLACK, M.Slate)
+	add(5.4, 0.3, 2.2, 0, 0.15, 0.6, stone, M.Slate)
+	for i = -1, 1 do
+		add(3, 0.55, 0.55, 0, 0.6 + math.abs(i) * -0.1 + 0.2, 2.8 + i * 0.6, DARKWOOD, M.Wood, { shape = CYL, ry = i * 12 })
+	end
+	local ember = add(2.4, 0.2, 1.2, 0, 1.2, 2.8, rgb(255, 100, 30), M.Neon, { ghost = true })
+	glow(ember, rgb(255, 120, 45), 24, 1.6)
+	particles(ember, "fire", rgb(255, 130, 40), 26, 1.6, 3, 0.8)
+	candle(add, -2.8, 7.7, 2.2)
+	add(0.9, 1.4, 0.7, 2.4, 8.5, 2.4, OAK, M.Wood)
+	add(0.6, 0.6, 0.1, 2.4, 8.7, 2, WHITE, M.Neon)
+end
+
+function Props.bookshelf(add, seed)
+	add(7.6, 11, 0.3, 0, 5.5, 3.9, DARKWOOD, M.WoodPlanks)
+	for _, x in { -3.7, 0, 3.7 } do
+		add(0.3, 11, 1.7, x, 5.5, 3.1, DARKWOOD, M.Wood)
+	end
+	for i = 0, 5 do
+		add(7.6, 0.25, 1.7, 0, 0.2 + i * 2.1, 3.1, WOOD, M.Wood)
+		if i < 5 then
+			books(add, -3.5, -0.3 - (i % 2) * 0.7, 0.35 + i * 2.1, 3, seed + i)
+			books(add, 0.2 + (i % 3) * 0.5, 3.4, 0.35 + i * 2.1, 3, seed + i + 20)
+		end
+	end
+	add(1.4, 0.3, 1, -2, 0.15, 0.5, rgb(80, 30, 30), M.Fabric, { ry = 25 })
+end
+
+function Props.dining(add)
+	add(6.4, 0.35, 3.6, 0, 2.9, 0.5, OAK, M.WoodPlanks)
+	legs(add, 5.6, 2.8, 2.7, 0, 0.5, DARKWOOD)
+	add(1.6, 0.04, 3.8, 0, 3.1, 0.5, rgb(110, 30, 34), M.Fabric)
+	for _, x in { -1.8, 1.8 } do
+		chair(add, x, 3, 0, DARKWOOD)
+		chair(add, x, -2, 180, DARKWOOD)
+		add(0.08, 1.2, 1.2, x, 3.12, 1.3, WHITE, M.Marble, { shape = CYL, rz = 90 })
+		add(0.08, 1.2, 1.2, x, 3.12, -0.3, WHITE, M.Marble, { shape = CYL, rz = 90 })
+	end
+	candle(add, 0, 3.05, 0.5)
+end
+
+function Props.kitchen(add)
+	add(7.8, 2.9, 2.4, 0, 1.45, 2.7, rgb(74, 88, 82), M.Wood)
+	add(8, 0.3, 2.7, 0, 3.05, 2.6, WHITE, M.Marble)
+	for i = -1, 1 do
+		add(2.3, 2.2, 0.1, i * 2.5, 1.5, 1.45, rgb(88, 104, 97), M.Wood)
+		add(0.6, 0.12, 0.15, i * 2.5, 2.3, 1.35, STEEL, M.Metal)
+	end
+	add(2, 0.1, 1.4, -2.2, 3.22, 2.6, IRON, M.Metal)
+	add(0.15, 1, 0.15, -2.2, 3.7, 3.5, STEEL, M.Metal)
+	add(0.15, 0.15, 0.8, -2.2, 4.2, 3.2, STEEL, M.Metal)
+	add(7.8, 2.4, 1.3, 0, 8, 3.3, rgb(74, 88, 82), M.Wood)
+	add(7, 0.12, 0.12, 0, 6.2, 3, STEEL, M.Metal)
+	for i = -2, 2 do -- casseroles suspendues
+		add(0.25, 1, 1, i * 1.2, 5.4, 3, IRON, M.Metal, { shape = CYL, ry = 90 })
+	end
+	add(0.7, 1, 1, 2.4, 3.7, 2.6, rgb(120, 40, 40), M.Metal, { shape = CYL, rz = 90 })
+end
+
+function Props.fridge(add)
+	add(3.6, 8, 3.2, -1.8, 4, 2.3, CREAM, M.Metal, { shine = 0.05 })
+	add(3.4, 0.08, 0.1, -1.8, 5.4, 0.68, IRON, M.Metal)
+	add(0.2, 1.6, 0.25, -0.5, 6.5, 0.55, STEEL, M.Metal)
+	add(0.2, 1.8, 0.25, -0.5, 3.8, 0.55, STEEL, M.Metal)
+	for i, c in { rgb(230, 200, 60), rgb(90, 160, 220), rgb(230, 120, 120) } do
+		add(0.6, 0.6, 0.05, -2.9 + i * 0.5, 6 + (i % 2) * 0.8, 0.67, c, M.SmoothPlastic, { rz = i * 6 })
+	end
+	add(3.4, 3.2, 3, 2, 1.6, 2.4, WHITE, M.Metal)
+	add(1.6, 1.5, 0.1, 2, 1.7, 0.85, BLACK, M.Glass, { shine = 0.2 })
+	for _, x in { 1.2, 2.8 } do
+		for _, z in { 1.7, 3.1 } do
+			add(0.08, 1, 1, x, 3.24, z, BLACK, M.Metal, { shape = CYL, rz = 90 })
+		end
+	end
+end
+
+function Props.bed(add)
+	add(5.4, 0.7, 7, 0, 1.2, 0.4, DARKWOOD, M.WoodPlanks)
+	add(5.8, 4.6, 0.5, 0, 2.3, 3.8, DARKWOOD, M.Wood)
+	add(5.8, 2, 0.4, 0, 1.2, -3.1, DARKWOOD, M.Wood)
+	add(5, 0.9, 6.4, 0, 1.9, 0.4, WHITE, M.Fabric)
+	add(5.3, 0.6, 4.4, 0, 2.3, -0.7, rgb(58, 70, 104), M.Fabric)
+	for _, s in { -1, 1 } do
+		add(2.1, 0.6, 1.4, s * 1.2, 2.6, 2.8, CREAM, M.Fabric, { rx = 12, ry = s * 5 })
+	end
+	add(1.5, 0.35, 0.4, 0.4, 2.8, 1.4, rgb(120, 82, 52), M.Fabric) -- ourson oublié
+	add(0.8, 0.8, 0.8, 0.4, 3.1, 1.9, rgb(120, 82, 52), M.Fabric, { shape = BALL })
+end
+
+function Props.bench(add)
+	add(7.6, 0.5, 2.8, 0, 3.2, 2.5, WOOD, M.WoodPlanks)
+	legs(add, 7, 2.2, 3, 0, 2.5, DARKWOOD)
+	add(7.4, 0.3, 2.4, 0, 0.9, 2.5, WOOD, M.WoodPlanks)
+	add(7.6, 4.6, 0.25, 0, 6.6, 3.9, DARKWOOD, M.WoodPlanks)
+	for i = -3, 3 do -- outils accrochés
+		add(0.25, 1.7, 0.2, i, 6.3, 3.65, OAK, M.Wood)
+		add(if i % 2 == 0 then 1 else 0.4, 0.5, 0.25, i, 7.3, 3.65, STEEL, M.Metal)
+	end
+	add(1.2, 0.9, 1.4, -2.4, 3.9, 2.2, IRON, M.Metal)
+	add(1.8, 0.9, 0.9, 2.2, 3.9, 2.5, rgb(130, 30, 28), M.Metal)
+	add(1.2, 0.15, 0.15, 2.2, 4.6, 2.5, STEEL, M.Metal)
+end
+
+function Props.storage(add, seed)
+	local rng = Random.new(seed)
+	for i = 0, 1 do
+		local x = -2 + i * 3.4
+		add(3.6, 2.8, 2.8, x, 1.8, 2.2, rgb(96, 62, 42), M.Wood, { shape = CYL, rz = 90 })
+		for _, y in { 0.7, 2.9 } do
+			add(0.25, 2.95, 2.95, x, y, 2.2, IRON, M.Metal, { shape = CYL, rz = 90 })
+		end
+	end
+	for i = 0, 2 do
+		local s = rng:NextNumber(1.8, 2.4)
+		local x = -2.4 + i * 2.4
+		add(s, s, s, x, s / 2, -1.4, OAK, M.WoodPlanks, { ry = rng:NextNumber(-20, 20) })
+	end
+	add(1.8, 1.8, 1.8, -1.2, 3.1, -1.4, WOOD, M.WoodPlanks, { ry = 30 })
+end
+
+function Props.bath(add)
+	add(7, 0.5, 3.2, 0, 0.6, 2, WHITE, M.Marble)
+	for _, s in { -1, 1 } do
+		add(7, 2.2, 0.35, 0, 1.6, 2 + s * 1.5, WHITE, M.Marble)
+		add(0.35, 2.2, 3.2, s * 3.4, 1.6, 2, WHITE, M.Marble)
+	end
+	add(6.4, 0.1, 2.6, 0, 2, 2, rgb(38, 52, 44), M.Glass, { alpha = 0.25, shine = 0.2 }) -- eau trouble
+	add(0.2, 1.4, 0.2, 3.2, 3.2, 3.4, STEEL, M.Metal)
+	add(7.6, 0.12, 0.12, 0, 9, 0.4, STEEL, M.Metal)
+	for i = 0, 5 do -- rideau à moitié tiré
+		add(0.5, 7, 0.12, -3.6 + i * 0.55, 5.4, 0.4 + (i % 2) * 0.2, CREAM, M.Fabric, { ghost = true })
+	end
+end
+
+function Props.washbasin(add)
+	for _, x in { -2.1, 2.1 } do
+		add(0.9, 2.6, 0.9, x, 1.3, 3, WHITE, M.Marble)
+		add(2.6, 0.7, 2, x, 2.9, 2.8, WHITE, M.Marble)
+		add(1.9, 0.1, 1.3, x, 3.26, 2.7, IRON, M.Marble)
+		add(0.15, 0.7, 0.15, x, 3.6, 3.5, STEEL, M.Metal)
+		add(2.8, 3.8, 0.2, x, 6.4, 3.9, OAK, M.Wood)
+		add(2.4, 3.4, 0.1, x, 6.4, 3.75, rgb(150, 165, 170), M.Glass, { shine = 0.45 })
+	end
+	add(0.08, 2.6, 0.06, 2.4, 6.4, 3.68, BLACK, M.SmoothPlastic, { rz = 32 }) -- miroir fêlé
+	add(0.08, 1.9, 0.06, 1.8, 6.1, 3.68, BLACK, M.SmoothPlastic, { rz = -40 })
+end
+
+function Props.trophies(add)
+	for _, x in { -2.2, 2.2 } do
+		add(2.6, 3.2, 0.4, x, 8, 3.8, DARKWOOD, M.Wood)
+		add(1.2, 1.4, 1.6, x, 8, 2.9, rgb(96, 68, 46), M.Fabric)
+		add(0.8, 0.8, 1.3, x, 7.6, 1.8, rgb(110, 80, 56), M.Fabric)
+		for _, s in { -1, 1 } do
+			add(0.2, 0.2, 0.1, x + s * 0.45, 8.2, 2.1, rgb(255, 60, 40), M.Neon)
+			add(0.2, 1.9, 0.2, x + s * 0.7, 9.5, 2.9, CREAM, M.Wood, { rz = s * -28 })
+			add(0.15, 1.1, 0.15, x + s * 1.3, 9.9, 2.9, CREAM, M.Wood, { rz = s * 35 })
+			add(0.15, 0.9, 0.15, x + s * 0.7, 10.2, 2.9, CREAM, M.Wood, { rz = s * 12 })
+		end
+	end
+	add(6.4, 3, 1.8, 0, 1.5, 3, OAK, M.WoodPlanks)
+	add(6.6, 0.25, 2, 0, 3.1, 3, DARKWOOD, M.Wood)
+	candle(add, -2.4, 3.2, 2.8)
+	candle(add, 2.4, 3.2, 2.8)
+	add(4.4, 0.2, 5, 0, 0.12, -1, rgb(84, 60, 44), M.Fabric)
+end
+
+function Props.piano(add)
+	add(6.6, 5, 2, 0, 2.5, 3, BLACK, M.Wood, { shine = 0.12 })
+	add(6.6, 0.5, 1.6, 0, 2.9, 1.5, BLACK, M.Wood, { shine = 0.12 })
+	add(6, 0.15, 1.1, 0, 3.2, 1.3, WHITE, M.SmoothPlastic)
+	for i = 0, 13 do
+		if i % 7 ~= 2 and i % 7 ~= 6 then
+			add(0.22, 0.15, 0.7, -2.75 + i * 0.42, 3.33, 1.5, BLACK, M.SmoothPlastic)
+		end
+	end
+	add(2, 1.5, 0.1, 0, 4.4, 1.9, CREAM, M.Fabric, { rx = 12 })
+	add(3, 0.4, 1.4, 0, 1.8, -1, rgb(90, 26, 30), M.Fabric)
+	legs(add, 2.6, 1, 1.6, 0, -1, BLACK)
+	candle(add, -2.6, 5, 3)
+end
+
+function Props.desks(add)
+	for _, x in { -2.1, 2.1 } do
+		for _, z in { 2.4, -1.8 } do
+			add(2.8, 0.2, 1.7, x, 2.7, z, OAK, M.Wood, { ry = (x + z) * 1.5 })
+			add(2.4, 0.7, 1.4, x, 2.2, z, IRON, M.Metal)
+			legs(add, 2.2, 1.2, 1.9, 0, z, STEEL, M.Metal, x)
+			chair(add, x, z + 1.6, 0, WOOD)
+			add(0.8, 0.1, 1, x + 0.4, 2.86, z, WHITE, M.SmoothPlastic, { ry = 14 })
+		end
+	end
+end
+
+function Props.blackboard(add)
+	add(7.8, 4.4, 0.25, 0, 6.2, 3.9, OAK, M.Wood)
+	add(7.2, 3.8, 0.1, 0, 6.2, 3.74, rgb(28, 52, 42), M.Slate)
+	for i = 0, 4 do -- craie : cinq barres, « il en reste… »
+		add(0.1, 1.5, 0.05, -2.6 + i * 0.5, 6.4, 3.67, WHITE, M.SmoothPlastic, { rz = if i == 4 then 62 else 3 })
+	end
+	add(2.6, 0.08, 0.05, 1.6, 6.8, 3.67, WHITE, M.SmoothPlastic, { rz = 2 })
+	add(2, 0.08, 0.05, 1.4, 6, 3.67, WHITE, M.SmoothPlastic, { rz = -3 })
+	add(5.4, 0.3, 2.4, 0, 3, 0.4, WOOD, M.Wood)
+	add(5, 2.7, 0.2, 0, 1.5, -0.6, WOOD, M.Wood)
+	for _, s in { -1, 1 } do
+		add(0.3, 2.8, 2.2, s * 2.4, 1.4, 0.4, WOOD, M.Wood)
+	end
+	add(0.7, 0.7, 0.7, 1.8, 3.5, 0.4, rgb(150, 25, 25), M.SmoothPlastic, { shape = BALL })
+	add(1.1, 0.7, 0.8, -1.6, 3.5, 0.4, rgb(50, 60, 110), M.Fabric)
+	chair(add, 0, 2.2, 0, DARKWOOD)
+end
+
+function Props.lab(add)
+	add(7.4, 0.35, 3, 0, 3.4, 1.6, BLACK, M.Slate)
+	add(7, 3.2, 2.6, 0, 1.6, 1.6, rgb(92, 104, 110), M.Metal)
+	for i, c in { rgb(70, 230, 120), rgb(190, 60, 230), rgb(240, 180, 40), rgb(60, 160, 240) } do
+		local x = -3.6 + i * 1.4
+		local flask = add(0.9, 0.9, 0.9, x, 4.1, 1.4, c, M.Glass, { shape = BALL, alpha = 0.25 })
+		add(0.7, 0.35, 0.35, x, 4.8, 1.4, WHITE, M.Glass, { shape = CYL, rz = 90, alpha = 0.5 })
+		if i % 2 == 1 then
+			glow(flask, c, 9, 0.9)
+		end
+	end
+	add(0.4, 2, 0.4, 3, 4.6, 2, IRON, M.Metal)
+	add(0.5, 1.2, 0.5, 3, 5.4, 1.5, IRON, M.Metal, { rx = 30 })
+	add(1.8, 6, 0.2, -2.4, 7, 3.9, CREAM, M.SmoothPlastic) -- planche d'anatomie
+	add(0.7, 0.7, 0.1, -2.4, 9, 3.75, rgb(150, 60, 50), M.SmoothPlastic)
+	add(0.9, 1.9, 0.1, -2.4, 7.6, 3.75, rgb(150, 60, 50), M.SmoothPlastic)
+	add(0.7, 1.8, 0.1, -2.4, 5.6, 3.75, rgb(120, 46, 40), M.SmoothPlastic)
+end
+
+function Props.lockers(add, seed)
+	local rng = Random.new(seed)
+	for i = 0, 4 do
+		local x = -3.2 + i * 1.6
+		local color = if i % 2 == 0 then rgb(58, 86, 98) else rgb(66, 96, 108)
+		local open = rng:NextNumber() < 0.25
+		add(1.55, 8, 1.8, x, 4, 3, if open then BLACK else color, M.Metal)
+		if open then
+			add(0.12, 7.6, 1.5, x - 0.7, 4, 1.3, color, M.Metal, { ry = 20, ghost = true })
+		else
+			for n = 0, 2 do
+				add(0.9, 0.08, 0.06, x, 6.6 + n * 0.3, 2.08, BLACK, M.Metal)
+			end
+			add(0.12, 0.6, 0.15, x + 0.5, 4.2, 2.03, STEEL, M.Metal)
+		end
+	end
+	add(6, 0.3, 1.2, 0, 1.6, -1.2, OAK, M.WoodPlanks)
+	legs(add, 5, 0.7, 1.5, 0, -1.2, IRON, M.Metal)
+end
+
+function Props.gym(add, seed)
+	local rng = Random.new(seed)
+	add(7, 0.25, 2.4, 0, 0.8, 2.6, IRON, M.Metal)
+	add(7, 0.25, 2.4, 0, 3.2, 2.6, IRON, M.Metal)
+	legs(add, 6.8, 2.2, 4.6, 0, 2.6, IRON, M.Metal)
+	for shelf = 0, 1 do
+		for i = 0, 3 do
+			local c = if rng:NextNumber() < 0.5 then rgb(190, 92, 34) else rgb(140, 36, 36)
+			add(1.5, 1.5, 1.5, -2.5 + i * 1.65, 1.7 + shelf * 2.4, 2.6, c, M.Fabric, { shape = BALL })
+		end
+	end
+	add(5.6, 0.7, 3, -0.6, 0.35, -1.8, rgb(40, 66, 120), M.Fabric)
+	add(5.6, 0.7, 3, -0.4, 1.05, -1.7, rgb(130, 34, 36), M.Fabric, { ry = 7 })
+end
+
+function Props.ward(add)
+	for _, x in { -2.2, 2.2 } do
+		add(3, 0.3, 6.6, x, 2, 0.6, STEEL, M.Metal)
+		legs(add, 2.6, 5.8, 1.9, 0, 0.6, STEEL, M.Metal, x)
+		add(2.8, 0.7, 6.2, x, 2.5, 0.6, WHITE, M.Fabric)
+		add(2.9, 0.25, 3.8, x, 2.95, -0.5, rgb(112, 148, 148), M.Fabric, { rx = 1 })
+		add(2, 0.5, 1.2, x, 3.1, 3, WHITE, M.Fabric, { rx = 10 })
+		for i = -1, 1 do
+			add(0.12, 2.4, 0.12, x + i * 1.2, 3.2, 3.9, STEEL, M.Metal)
+		end
+		add(2.8, 0.15, 0.15, x, 4.3, 3.9, STEEL, M.Metal)
+	end
+	add(0.12, 6, 0.12, 0, 3, 3, STEEL, M.Metal) -- perfusion
+	add(1.2, 0.12, 0.12, 0, 6, 3, STEEL, M.Metal)
+	add(0.6, 1, 0.2, 0.4, 5.3, 3, rgb(200, 220, 225), M.Glass, { alpha = 0.3 })
+end
+
+function Props.surgery(add)
+	add(3, 0.5, 6.6, 0, 3, 0.4, rgb(70, 108, 104), M.Fabric)
+	add(1.4, 2.8, 1.8, 0, 1.4, 0.4, STEEL, M.Metal)
+	add(2.8, 0.3, 3, 0, 0.15, 0.4, IRON, M.Metal)
+	for _, z in { -1.6, 1.4 } do -- sangles
+		add(3.2, 0.12, 0.5, 0, 3.3, z, DARKWOOD, M.Fabric)
+	end
+	add(0.3, 4, 0.3, 3, 10, 3, STEEL, M.Metal)
+	add(3.4, 0.3, 0.3, 1.5, 9, 1.8, STEEL, M.Metal, { ry = 38 })
+	local lamp = add(0.6, 3, 3, 0, 8.6, 0.4, WHITE, M.Metal, { shape = CYL, rz = 90 })
+	local bulb = add(0.15, 2.2, 2.2, 0, 8.25, 0.4, rgb(220, 240, 255), M.Neon, { shape = CYL, rz = 90 })
+	bulb.CastShadow, lamp.CastShadow = false, false
+	local spot = Instance.new("SpotLight")
+	spot.Face = Enum.NormalId.Left
+	spot.Angle = 70
+	spot.Range = 18
+	spot.Brightness = 3
+	spot.Color = rgb(215, 235, 255)
+	spot.Parent = bulb
+	add(2, 0.15, 1.4, -2.9, 3.1, 0.4, STEEL, M.Metal, { shine = 0.2 })
+	add(0.2, 3, 0.2, -2.9, 1.5, 0.4, STEEL, M.Metal)
+	for i = 0, 3 do
+		add(0.1, 0.06, 0.9, -3.5 + i * 0.4, 3.22, 0.4, WHITE, M.Metal, { ry = i * 4, shine = 0.3 })
+	end
+end
+
+function Props.morgue(add)
+	add(7.8, 8.4, 2.4, 0, 4.2, 2.8, STEEL, M.DiamondPlate)
+	for row = 0, 2 do
+		for col = 0, 2 do
+			local x, y = -2.5 + col * 2.5, 1.6 + row * 2.6
+			if row == 1 and col == 1 then -- un tiroir entrouvert
+				add(2.1, 2.1, 0.1, x, y, 1.5, BLACK, M.SmoothPlastic)
+				add(2, 0.25, 3.6, x, y - 0.5, -0.2, STEEL, M.Metal)
+				add(1.6, 0.7, 3.2, x, y, -0.2, WHITE, M.Fabric)
+				add(2.2, 2.2, 0.2, x, y, -2.1, rgb(172, 178, 184), M.Metal)
+			else
+				add(2.2, 2.2, 0.2, x, y, 1.5, rgb(172, 178, 184), M.Metal, { shine = 0.08 })
+				add(0.9, 0.15, 0.25, x, y, 1.3, IRON, M.Metal)
+				add(0.6, 0.35, 0.05, x, y + 0.7, 1.38, CREAM, M.SmoothPlastic)
+			end
+		end
+	end
+end
+
+function Props.pharmacy(add, seed)
+	local rng = Random.new(seed)
+	add(7.6, 9, 0.2, 0, 4.5, 3.9, WHITE, M.Metal)
+	for _, x in { -3.8, 0, 3.8 } do
+		add(0.2, 9, 1.6, x, 4.5, 3.1, WHITE, M.Metal)
+	end
+	for i = 0, 4 do
+		add(7.6, 0.15, 1.6, 0, 0.6 + i * 2, 3.1, WHITE, M.Metal)
+		for n = 0, 9 do
+			if rng:NextNumber() < 0.8 then
+				local h = rng:NextNumber(0.5, 1.2)
+				add(h, 0.45, 0.45, -3.4 + n * 0.75, 0.7 + i * 2 + h / 2, 2.9, Color3.fromHSV(rng:NextNumber(), 0.55, 0.6), M.Glass,
+					{ shape = CYL, rz = 90, alpha = 0.15 })
+			end
+		end
+	end
+	add(0.45, 0.9, 0.45, 1.6, 0.25, 0.8, rgb(190, 110, 30), M.Glass, { shape = CYL, ry = 40 })
+end
+
+function Props.xray(add)
+	add(7.4, 4, 0.4, 0, 6.6, 3.8, IRON, M.Metal)
+	for i = -1, 1 do
+		local screen = add(2.1, 3.4, 0.1, i * 2.35, 6.6, 3.55, rgb(120, 170, 205), M.Neon)
+		if i == 0 then
+			glow(screen, rgb(120, 175, 225), 16, 1)
+		end
+		add(0.8, 0.8, 0.06, i * 2.35, 7.6, 3.48, rgb(16, 26, 40), M.SmoothPlastic)
+		add(0.16, 1.7, 0.06, i * 2.35, 6.3, 3.48, rgb(16, 26, 40), M.SmoothPlastic)
+		for r = 0, 3 do
+			add(1.3 - r * 0.12, 0.1, 0.06, i * 2.35, 6.95 - r * 0.32, 3.48, rgb(16, 26, 40), M.SmoothPlastic)
+		end
+	end
+	add(6, 0.3, 2.4, 0, 2.8, 1.4, STEEL, M.Metal)
+	legs(add, 5.4, 1.8, 2.7, 0, 1.4, IRON, M.Metal)
+	add(1.6, 1.2, 0.2, -1.4, 3.6, 1.6, BLACK, M.SmoothPlastic)
+end
+
+function Props.nursery(add)
+	for _, x in { -2.2, 2.2 } do
+		add(3, 0.3, 4.6, x, 1.6, 1.4, CREAM, M.Wood)
+		add(2.8, 0.4, 4.4, x, 1.95, 1.4, WHITE, M.Fabric)
+		for _, s in { -1, 1 } do
+			add(0.15, 0.2, 4.6, x + s * 1.5, 4, 1.4, CREAM, M.Wood)
+			for i = 0, 7 do
+				add(0.12, 2.4, 0.12, x + s * 1.5, 2.8, -0.7 + i * 0.6, CREAM, M.Wood)
+			end
+			add(3, 3.8, 0.2, x, 2.3, 1.4 + s * 2.3, CREAM, M.Wood)
+		end
+		add(0.1, 1.6, 0.1, x, 8.6, 1.4, IRON, M.Metal)
+		for i = 0, 3 do -- mobile
+			local a = math.rad(i * 90)
+			add(0.45, 0.45, 0.45, x + math.cos(a), 7.4, 1.4 + math.sin(a), Color3.fromHSV(i / 4, 0.4, 0.7), M.Fabric, { shape = BALL })
+		end
+	end
+	add(1, 1.2, 0.8, 2.2, 2.7, 2.2, rgb(210, 190, 170), M.SmoothPlastic) -- poupée assise
+	add(0.8, 0.8, 0.8, 2.2, 3.6, 2.2, rgb(225, 205, 188), M.SmoothPlastic, { shape = BALL })
+	for _, s in { -1, 1 } do
+		add(0.14, 0.14, 0.06, 2.2 + s * 0.18, 3.65, 1.82, BLACK, M.SmoothPlastic)
+	end
+end
+
+function Props.reception(add)
+	add(7.6, 3.4, 0.6, 0, 1.7, -0.8, rgb(84, 104, 108), M.Wood)
+	add(7.9, 0.3, 1.4, 0, 3.5, -0.8, WHITE, M.Marble)
+	for _, s in { -1, 1 } do
+		add(0.6, 3.4, 3.4, s * 3.6, 1.7, 1, rgb(84, 104, 108), M.Wood)
+	end
+	local screen = add(1.7, 1.2, 0.15, -1.4, 4.5, 0.2, rgb(90, 150, 130), M.Neon)
+	glow(screen, rgb(110, 190, 160), 9, 0.7)
+	add(2, 1.5, 0.5, -1.4, 4.5, -0.2, CREAM, M.SmoothPlastic)
+	add(0.9, 0.35, 0.7, 1.6, 3.85, -0.6, rgb(130, 24, 24), M.SmoothPlastic) -- téléphone
+	add(1.2, 0.05, 1.5, 0.2, 3.68, -0.8, CREAM, M.SmoothPlastic, { ry = 20 })
+	chair(add, 0, 2.4, 0, IRON)
+	add(6, 2.4, 0.15, 0, 8, 3.9, CREAM, M.SmoothPlastic)
+	add(0.5, 1.7, 0.1, 0, 8, 3.76, rgb(170, 30, 30), M.SmoothPlastic)
+	add(1.7, 0.5, 0.1, 0, 8, 3.75, rgb(170, 30, 30), M.SmoothPlastic)
+end
+
+function Props.wheelchair(add)
+	for _, s in { -1, 1 } do
+		add(0.2, 2.6, 2.6, s * 1.2, 1.4, 0, BLACK, M.Metal, { shape = CYL })
+		add(0.24, 1.9, 1.9, s * 1.2, 1.4, 0, STEEL, M.Metal, { shape = CYL })
+		add(0.2, 0.8, 0.8, s * 0.9, 0.4, -1.6, BLACK, M.Metal, { shape = CYL })
+		add(0.25, 0.25, 2, s * 1.1, 2.9, -0.2, IRON, M.Metal)
+	end
+	add(2, 0.2, 1.8, 0, 1.9, -0.2, rgb(40, 58, 80), M.Fabric)
+	add(2, 2.2, 0.2, 0, 3.1, 0.8, rgb(40, 58, 80), M.Fabric, { rx = 6 })
+	add(1.6, 0.1, 0.7, 0, 0.5, -1.9, IRON, M.Metal)
+	for i = 0, 3 do -- paravent
+		add(1.8, 6.4, 0.12, -2.7 + i * 1.8, 3.5, 3 + (i % 2) * 0.5, rgb(150, 172, 165), M.Fabric, { ry = if i % 2 == 0 then 16 else -16 })
+	end
+end
+
+function Props.boiler(add)
+	add(6.4, 4.4, 4.4, -1.4, 3.4, 1.6, rgb(108, 60, 42), M.CorrodedMetal, { shape = CYL, rz = 90 })
+	for _, y in { 1, 3.4, 5.8 } do
+		add(0.35, 4.7, 4.7, -1.4, y, 1.6, IRON, M.Metal, { shape = CYL, rz = 90 })
+	end
+	local door = add(1.7, 1.7, 0.2, -1.4, 2.4, -0.7, rgb(255, 110, 40), M.Neon)
+	glow(door, rgb(255, 110, 45), 14, 1.2)
+	for i = -1, 1 do
+		add(0.18, 1.9, 0.12, -1.4 + i * 0.5, 2.4, -0.85, BLACK, M.Metal)
+	end
+	add(6.6, 0.8, 0.8, -1.4, 10, 1.6, rgb(120, 74, 52), M.CorrodedMetal, { shape = CYL, rz = 90 })
+	add(5, 0.7, 0.7, 1.4, 5.4, 3, rgb(120, 74, 52), M.CorrodedMetal, { shape = CYL })
+	add(9, 0.7, 0.7, 3.2, 5, 3, STEEL, M.Metal, { shape = CYL, rz = 90 })
+	add(0.3, 1.1, 1.1, 3.2, 4, 2.5, rgb(160, 30, 30), M.Metal, { shape = CYL, ry = 90 })
+	local leak = add(0.3, 0.3, 0.3, 3.2, 6.4, 2.6, IRON, M.Metal)
+	particles(leak, "smoke", rgb(200, 205, 210), 8, 1.4, 3, 1.6)
+end
+
+-- Générateur : renvoie la pièce principale, qui porte l'action « poser un fusible »
+function Props.generator(add)
+	local body = add(6.4, 4, 3, 0, 2.6, 2.2, rgb(74, 92, 66), M.DiamondPlate, { name = "Generator" })
+	add(7, 0.6, 3.6, 0, 0.3, 2.2, BLACK, M.Metal)
+	add(1.4, 2.6, 2.6, -2.4, 5.4, 2.4, IRON, M.Metal, { shape = CYL, ry = 90 })
+	add(3.4, 0.6, 0.6, 2.4, 6.2, 2.6, rgb(110, 66, 46), M.CorrodedMetal, { shape = CYL, rz = 90 })
+	add(3, 2, 0.2, 0.6, 3.2, 0.6, IRON, M.Metal)
+	for i = 0, 2 do
+		local c = ({ rgb(255, 50, 40), rgb(255, 180, 40), rgb(70, 230, 110) })[i + 1]
+		local led = add(0.35, 0.35, 0.15, -0.4 + i * 0.8, 3.7, 0.45, c, M.Neon)
+		if i == 0 then
+			glow(led, c, 10, 0.9)
+		end
+		add(0.5, 0.8, 0.15, -0.4 + i * 0.8, 2.8, 0.45, rgb(230, 200, 60), M.Neon)
+	end
+	for _, x in { -3.4, 3.4 } do -- bandes de danger
+		add(0.3, 0.7, 3.7, x, 0.3, 2.2, rgb(225, 180, 30), M.SmoothPlastic)
+	end
+	local smoke = add(0.4, 0.4, 0.4, 2.4, 8, 2.6, IRON, M.Metal, { ghost = true })
+	particles(smoke, "smoke", rgb(80, 80, 85), 5, 1.4, 2.5, 2)
+	return body
+end
+
+return Props
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="16">
         <Properties>
           <string name="Name">Round</string>
           <string name="Source"><![CDATA[-- Déroulé d'une partie. N'appelle aucune API Roblox : tout passe par `world`,
@@ -1558,10 +2498,16 @@ function Round.new(world, config, rules, rng, participants)
 	self.participants = participants
 	self.fuses = 0
 	self.needed = #participants * config.FusesPerParticipant
+		+ math.max(0, #participants - config.MinParticipants) * config.FusesExtra
+	self.rooms = world:rooms()
+	self.strikes = 0
+	self.traps = {}
 	self.night = 0
 	self.phase = "START"
 	self.phaseStart = 0
-	self.killedThisNight = false
+	self.masks = config.DoubleMasks
+	self.bets = {}
+	self.previousTarget = nil
 	self.nextPower = { sabotage = 0, lock = 0, scream = 0 }
 	self.detectiveUsed = false
 	self.canDetect = false
@@ -1573,7 +2519,9 @@ function Round.new(world, config, rules, rng, participants)
 	self.voters = {}
 	for _, p in participants do
 		p.alive, p.fuses, p.carrying, p.totem, p.room = true, 0, false, "", ""
-		p.goodVotes, p.kills = 0, 0
+		p.goodVotes, p.kills, p.goodBets = 0, 0, 0
+		p.hidden, p.hiddenUntil, p.hideReady, p.emoteReady, p.word = nil, 0, 0, 0, ""
+		p.trappedUntil = nil
 	end
 	return self
 end
@@ -1588,9 +2536,13 @@ function Round:living(filter)
 	return list
 end
 
+function Round:isEvil(p)
+	return p == self.double or p == self.killer
+end
+
 function Round:outcome()
 	local humans = self:living(function(p)
-		return p ~= self.double
+		return not self:isEvil(p)
 	end)
 	return self.rules.outcome(self.double.alive, #humans, self.fuses, self.needed)
 end
@@ -1614,12 +2566,14 @@ function Round:waitPhase(duration, early)
 		if self:outcome() or (early and early()) then
 			return
 		end
+		self:updateHidden()
+		self:updateTraps()
 		self.world:wait(0.1)
 	end
 end
 
 function Round:canInteract(p)
-	return p.alive and (self.phase == "CALM" or self.phase == "HUNT") and not self:outcome()
+	return p.alive and not p.hidden and not p.trappedUntil and (self.phase == "CALM" or self.phase == "HUNT") and not self:outcome()
 end
 
 function Round:pickup(p)
@@ -1645,7 +2599,7 @@ function Round:deposit(p)
 end
 
 function Round:sendProgress()
-	self.world:send(nil, "progress", { fuses = self.fuses, needed = self.needed })
+	self.world:send(nil, "progress", { fuses = self.fuses, needed = self.needed, masks = self.masks })
 end
 
 function Round:eliminate(p)
@@ -1654,21 +2608,55 @@ function Round:eliminate(p)
 	end
 	p.alive = false
 	p.carrying = false
+	p.hidden = nil
+	p.trappedUntil = nil
 	self.world:kill(p)
 	self.world:send(p, "dead", {})
 end
 
-function Round:attack(p)
-	if p ~= self.double or not p.alive or self.phase ~= "HUNT" or self.killedThisNight or self:outcome() then
+-- Le Double peut-il frapper maintenant ? Explique pourquoi si ce n'est pas le cas
+function Round:canStrike(p)
+	if not self:isEvil(p) or not p.alive or p.hidden or p.trappedUntil or self.phase ~= "HUNT" or self:outcome() then
 		return false
 	end
-	if self.world:now() - self.phaseStart < self.config.AttackDelay then
-		self.world:send(p, "toast", { text = "toast.early" })
+	local reason
+	if self.strikes <= 0 then
+		reason = "toast.hunted"
+	elseif self.world:now() - self.phaseStart < self.config.AttackDelay then
+		reason = "toast.early"
+	end
+	if reason then
+		self.world:send(p, "toast", { text = reason })
+		return false
+	end
+	return true
+end
+
+function Round:strike(p, victim)
+	self.strikes -= 1
+	p.kills += 1
+	if p == self.killer then
+		self.world:weapon(p) -- la lame se voit : attention aux témoins
+	end
+	self:unhide(victim)
+	self:screamAt(victim)
+	self:eliminate(victim)
+	if self.strikes <= 0 then
+		for _, evil in { self.double, self.killer } do
+			self.world:send(evil, "powers", { attackUsed = true })
+		end
+	end
+	return true
+end
+
+function Round:attack(p)
+	if not self:canStrike(p) then
 		return false
 	end
 	local victim, best = nil, self.config.AttackRange
 	for _, other in self:living() do
-		if other ~= p and other ~= self.target then -- le vrai est protégé : il faut le procès
+		-- Le vrai est protégé (il faut le procès), et un joueur caché est invisible
+		if not self:isEvil(other) and other ~= self.target and not other.hidden then
 			local distance = self.world:distance(p, other)
 			if distance <= best then
 				victim, best = other, distance
@@ -1679,11 +2667,147 @@ function Round:attack(p)
 		self.world:send(p, "toast", { text = "toast.nobody" })
 		return false
 	end
-	self.killedThisNight = true
-	p.kills += 1
-	self:screamAt(victim)
-	self:eliminate(victim)
-	self.world:send(p, "powers", { attackUsed = true })
+	return self:strike(p, victim)
+end
+
+-- ===== Cachettes =====
+function Round:unhide(p)
+	if not p.hidden then
+		return
+	end
+	local spot = p.hidden
+	p.hidden = nil
+	p.hideReady = self.world:now() + self.config.HideCooldown
+	self.world:hide(p, spot, false)
+end
+
+function Round:updateHidden(everyone)
+	for _, p in self.participants do
+		if p.hidden and (everyone or self.world:now() >= p.hiddenUntil) then
+			self:unhide(p)
+		end
+	end
+end
+
+-- Se cacher, sortir, ou fouiller une armoire occupée quand on est le Double
+function Round:useSpot(p, spot)
+	if not p.alive or p.trappedUntil or self.phase ~= "HUNT" or self:outcome() then
+		return false
+	end
+	if p.hidden then
+		self:unhide(p)
+		return true
+	end
+	for _, other in self.participants do
+		if other.alive and other.hidden == spot then
+			if not self:isEvil(p) then
+				self.world:send(p, "toast", { text = "toast.occupied" })
+				return false
+			elseif other == self.target or self:isEvil(other) then
+				self.world:send(p, "toast", { text = "toast.nobody" })
+				return false
+			end
+			return self:canStrike(p) and self:strike(p, other)
+		end
+	end
+	if self.world:now() < p.hideReady then
+		self.world:send(p, "toast", { text = "toast.hidewait" })
+		return false
+	end
+	p.hidden = spot
+	p.hiddenUntil = self.world:now() + self.config.HideTime
+	self.world:hide(p, spot, true)
+	self.world:send(p, "toast", { text = { k = "toast.hidden", seconds = self.config.HideTime } })
+	return true
+end
+
+-- ===== Objets posés par le Tueur =====
+function Round:placeTrap(p, kind)
+	if p ~= self.killer or not p.alive or p.hidden or p.trappedUntil or self.phase ~= "HUNT" or self:outcome() then
+		return false
+	end
+	if (kind ~= "trap" and kind ~= "doll") or self.trapsLeft[kind] <= 0 then
+		return false
+	end
+	local id = self.world:placeTrap(p, kind)
+	if not id then
+		return false
+	end
+	self.trapsLeft[kind] -= 1
+	table.insert(self.traps, { id = id, kind = kind })
+	if self.trapsLeft[kind] <= 0 then
+		self.world:send(p, "powers", { gone = kind })
+	end
+	self.world:send(p, "toast", { text = "toast.placed." .. kind })
+	return true
+end
+
+function Round:updateTraps()
+	for _, p in self.participants do
+		if p.trappedUntil and self.world:now() >= p.trappedUntil then
+			p.trappedUntil = nil
+			self.world:snare(p, false)
+		end
+	end
+	if self.phase ~= "HUNT" then
+		return
+	end
+	for i = #self.traps, 1, -1 do
+		local trap = self.traps[i]
+		local reach = if trap.kind == "trap" then self.config.TrapRange else self.config.DollRange
+		for _, p in self:living() do
+			if not self:isEvil(p) and not p.hidden and not p.trappedUntil and self.world:trapDistance(trap.id, p) <= reach then
+				table.remove(self.traps, i)
+				self.world:removeTrap(trap.id)
+				if trap.kind == "trap" then
+					p.trappedUntil = self.world:now() + self.config.TrapTime
+					self.world:snare(p, true)
+					self.world:sound("snap")
+					self.world:send(p, "toast", { text = "toast.trapped" })
+				else
+					self.world:send(p, "screamer", { kind = "doll" })
+				end
+				break
+			end
+		end
+	end
+end
+
+function Round:clearTraps()
+	for _, trap in self.traps do
+		self.world:removeTrap(trap.id)
+	end
+	self.traps = {}
+	for _, p in self.participants do
+		if p.trappedUntil then
+			p.trappedUntil = nil
+			self.world:snare(p, false)
+		end
+	end
+end
+
+-- ===== Emotes du procès et paris des éliminés =====
+local EMOTES = { pointA = true, pointB = true, scared = true, laugh = true, clap = true }
+
+function Round:emote(p, id)
+	local talking = self.phase == "QUESTION" or self.phase == "ANSWERS" or self.phase == "VOTE"
+	if not talking or not p.alive or type(id) ~= "string" or not EMOTES[id] then
+		return false
+	end
+	if self.world:now() < p.emoteReady then
+		return false
+	end
+	p.emoteReady = self.world:now() + self.config.EmoteCooldown
+	self.world:emote(p, id)
+	return true
+end
+
+function Round:bet(p, choice)
+	if self.phase ~= "VOTE" or p.alive or (choice ~= "A" and choice ~= "B") then
+		return false
+	end
+	self.bets[p.id] = choice
+	self.world:send(p, "toast", { text = "toast.bet" })
 	return true
 end
 
@@ -1696,6 +2820,7 @@ end
 function Round:canUsePower(p, power)
 	return p == self.double
 		and p.alive
+		and not p.hidden
 		and self.phase == "HUNT"
 		and self.world:now() >= self.nextPower[power]
 		and not self:outcome()
@@ -1848,6 +2973,19 @@ function Round:chooseRoles(forced)
 		double = self.participants[self.rng:NextInteger(1, #self.participants)]
 	end
 	self.double = double
+	-- Le Tueur : complice du Double, à partir d'un certain nombre de participants
+	self.killer = nil
+	if forced == "KILLER" and player then
+		self.killer = player
+	elseif #self.participants >= self.config.KillerFrom then
+		local pool = {}
+		for _, p in self.participants do
+			if p ~= double and not (forced and p == player) then
+				table.insert(pool, p)
+			end
+		end
+		self.killer = pool[self.rng:NextInteger(1, #pool)]
+	end
 	self.forcedTarget = if forced == "TARGET" then player else nil
 	self.avoidTarget = if forced == "WITNESS" then player else nil
 end
@@ -1856,7 +2994,7 @@ end
 function Round:assignJobs()
 	local players, bots = {}, {}
 	for _, p in self.participants do
-		if p ~= self.double then
+		if not self:isEvil(p) then
 			table.insert(if p.isBot then bots else players, p)
 		end
 	end
@@ -1876,8 +3014,13 @@ function Round:chooseTarget()
 		return self.forcedTarget
 	end
 	local humans = self:living(function(p)
-		return p ~= self.double and p ~= self.avoidTarget
+		return not self:isEvil(p) and p ~= self.avoidTarget
 	end)
+	if #humans == 0 then
+		humans = self:living(function(p)
+			return not self:isEvil(p)
+		end)
+	end
 	local fresh = {}
 	for _, p in humans do
 		if not self.copied[p.id] then
@@ -1888,9 +3031,26 @@ function Round:chooseTarget()
 	return pool[self.rng:NextInteger(1, #pool)]
 end
 
+-- Chacun reçoit son mot et celui d'UN autre joueur : quelqu'un peut donc démentir le Double
+function Round:giveWords()
+	local circle = self.rules.shuffle(self.rng, self:living())
+	local words = self.rules.shuffle(self.rng, self.config.Words)
+	for i, p in circle do
+		p.word = words[(i - 1) % #words + 1]
+	end
+	for i, p in circle do
+		local other = circle[i % #circle + 1]
+		self.world:send(p, "memo", {
+			text = { k = "memo.word", own = { k = p.word }, name = other.name, other = { k = other.word } },
+		})
+	end
+end
+
 function Round:calm()
 	self.target = nil
-	self.killedThisNight = false
+	-- Partagé entre le Double et le Tueur : le premier qui frappe l'utilise
+	self.strikes = if #self:living() >= self.config.BigGroup then 2 else 1
+	self.trapsLeft = { trap = self.config.TrapsPerNight, doll = self.config.DollsPerNight }
 	local totems = self.rules.shuffle(self.rng, self.config.Totems)
 	for i, p in self:living() do
 		p.totem = totems[(i - 1) % #totems + 1]
@@ -1908,13 +3068,16 @@ function Round:calm()
 		for _, p in self.participants do
 			self.world:send(p, "role", {
 				isDouble = p == self.double,
-				text = if p == self.double
-					then "role.double"
-					else "role.human",
+				isKiller = p == self.killer,
+				text = if p == self.double then "role.double" elseif p == self.killer then "role.killer" else "role.human",
 			})
 		end
 		self.world:send(self.detective, "job", { text = "job.detective" })
 		self.world:send(self.medium, "job", { text = "job.medium" })
+		if self.killer then
+			self.world:send(self.killer, "job", { text = { k = "job.killer", name = self.double.name } })
+			self.world:send(self.double, "job", { text = { k = "job.ally", name = self.killer.name } })
+		end
 	else
 		self:setPhase(
 			"CALM",
@@ -1923,6 +3086,7 @@ function Round:calm()
 			"calm2.sub"
 		)
 	end
+	self:giveWords()
 	self:sendProgress()
 	self:waitPhase(self.config.CalmTime)
 end
@@ -1969,16 +3133,35 @@ function Round:hunt()
 		local key = "role.hunt.witness"
 		if p == self.double then
 			key = "role.hunt.double"
+		elseif p == self.killer then
+			key = "role.hunt.killer"
 		elseif p == self.target then
 			key = "role.hunt.target"
 		end
 		self.world:send(p, "role", {
 			isDouble = p == self.double,
 			isTarget = p == self.target,
+			isKiller = p == self.killer,
 			text = { k = key, name = self.target.name },
 		})
 	end
+	-- Le Double vole aussi UN souvenir : il a toujours de quoi mentir
+	local memories = {}
+	for _, question in self:makeQuestions() do
+		if question.id ~= "whisper.fuses" then -- ce nombre peut encore changer
+			table.insert(memories, question)
+		end
+	end
+	local memory = memories[self.rng:NextInteger(1, #memories)]
+	self.world:send(self.double, "job", {
+		text = { k = "job.memory", q = { k = memory.text }, answer = { k = memory.correct } },
+	})
 	self:waitPhase(self.config.HuntTime)
+	self:updateHidden(true)
+	self:clearTraps()
+	if self.killer then
+		self.world:send(self.killer, "powers", { hide = true })
+	end
 	self.world:send(self.double, "powers", { hide = true })
 end
 
@@ -1996,7 +3179,7 @@ function Round:makeQuestions()
 			id = "whisper.room",
 			text = "q.room",
 			correct = target.room,
-			options = rules.options(rng, self.config.Rooms, target.room, 4),
+			options = rules.options(rng, self.rooms, target.room, 4),
 		},
 		{
 			id = "whisper.fuses",
@@ -2005,6 +3188,24 @@ function Round:makeQuestions()
 			options = counts,
 		},
 	}
+	table.insert(all, {
+		id = "whisper.word",
+		text = "q.word",
+		correct = target.word,
+		options = rules.options(rng, self.config.Words, target.word, 4),
+	})
+	if self.previousTarget then
+		local names = {}
+		for _, p in self.participants do
+			table.insert(names, p.name)
+		end
+		table.insert(all, {
+			id = "whisper.copied",
+			text = "q.copied",
+			correct = self.previousTarget.name,
+			options = rules.options(rng, names, self.previousTarget.name, 4),
+		})
+	end
 	return rules.shuffle(rng, all)
 end
 
@@ -2091,6 +3292,7 @@ function Round:trial()
 	self.whisperQuestions = nil
 	if not stop() then
 		self.votes = {}
+		self.bets = {}
 		self:setPhase("VOTE", config.VoteTime, "vote.title", "vote.sub")
 		for _, p in voters do
 			if p.isBot then
@@ -2098,12 +3300,22 @@ function Round:trial()
 				if score.A ~= score.B and self.rng:NextNumber() < config.BotVoteSmart then
 					choice = if score.A < score.B then "A" else "B"
 				end
-				if p == self.medium and self.mediumKnows and self.rng:NextNumber() < 0.6 then
+				if p == self.killer then -- le complice protège le Double
+					choice = if self.suspects.A == self.double then "B" else "A"
+				elseif p == self.medium and self.mediumKnows and self.rng:NextNumber() < 0.6 then
 					choice = if self.suspects.A == self.double then "A" else "B"
 				end
 				self:vote(p, choice)
+				if self.rng:NextNumber() < 0.6 then
+					self:emote(p, "point" .. choice)
+				end
 			else
 				world:send(p, "vote", {})
+			end
+		end
+		for _, p in self.participants do
+			if not p.alive and not p.isBot then
+				world:send(p, "bet", {})
 			end
 		end
 		local shownAt = world:now()
@@ -2122,14 +3334,22 @@ function Round:trial()
 		local chosen = side and self.suspects[side]
 		local doubleSide = if self.suspects.A == self.double then "A" else "B"
 		for _, p in voters do
-			if self.votes[p.id] == doubleSide then
+			if self.votes[p.id] == doubleSide and p ~= self.killer then
 				p.goodVotes += 1
 			end
 		end
+		for _, p in self.participants do
+			if self.bets[p.id] == doubleSide then
+				p.goodBets += 1
+			end
+		end
+		local caught = chosen == self.double
+		local escapes = caught and self.masks > 1
 		self.phase = "REVEAL"
 		world:send(nil, "reveal", {
 			side = side,
-			wasDouble = chosen == self.double,
+			wasDouble = caught,
+			escapes = escapes,
 			name = self.target.name,
 			doubleName = self.double.name,
 		})
@@ -2137,7 +3357,11 @@ function Round:trial()
 		world:sound("reveal")
 		world:reveal(self.suspects, self.double, side)
 		world:wait(config.RevealTime - 3)
-		if chosen then
+		if caught then
+			self.masks -= 1
+			self:sendProgress()
+		end
+		if chosen and not escapes then
 			self:eliminate(chosen)
 		end
 	end
@@ -2170,6 +3394,7 @@ function Round:run(forced)
 		if self:outcome() then
 			break
 		end
+		self.previousTarget = self.target
 		self.world:look(self.double, self.double)
 	end
 	local winner = self:outcome() or "DOUBLE" -- les nuits sont écoulées
@@ -2177,6 +3402,7 @@ function Round:run(forced)
 	self.world:send(nil, "end", {
 		winner = winner,
 		doubleName = self.double.name,
+		killerName = self.killer and self.killer.name,
 		escaped = self.fuses >= self.needed,
 		duration = self.config.EndTime,
 	})
@@ -2187,7 +3413,225 @@ return Round
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="15">
+      <Item class="ModuleScript" referent="17">
+        <Properties>
+          <string name="Name">Shop</string>
+          <string name="Source"><![CDATA[-- Achats en Robux : packs de pièces, pass VIP, effets exclusifs.
+-- Rien n'est crédité sans que la sauvegarde ait réussi, et jamais deux fois.
+local MarketplaceService = game:GetService("MarketplaceService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+
+local Shop = {}
+
+local passes = {} -- [player] = { [passId] = true }
+
+function Shop.owns(player, passId)
+	return passId ~= nil and passId ~= 0 and passes[player] ~= nil and passes[player][passId] == true
+end
+
+function Shop.isVip(player)
+	return Shop.owns(player, Config.VipPassId)
+end
+
+local function allPasses()
+	local list = {}
+	if Config.VipPassId ~= 0 then
+		table.insert(list, Config.VipPassId)
+	end
+	for _, effect in Config.Effects do
+		if effect.passId and effect.passId ~= 0 then
+			table.insert(list, effect.passId)
+		end
+	end
+	return list
+end
+
+function Shop.load(player)
+	local owned = {}
+	passes[player] = owned
+	for _, passId in allPasses() do
+		local ok, has = pcall(MarketplaceService.UserOwnsGamePassAsync, MarketplaceService, player.UserId, passId)
+		if ok and has then
+			owned[passId] = true
+		end
+	end
+end
+
+-- Demande d'un client : ouvre la fenêtre d'achat officielle de Roblox
+function Shop.prompt(player, item)
+	if item == "vip" and Config.VipPassId ~= 0 then
+		MarketplaceService:PromptGamePassPurchase(player, Config.VipPassId)
+	elseif type(item) == "number" and Config.CoinPacks[item] and Config.CoinPacks[item].productId ~= 0 then
+		MarketplaceService:PromptProductPurchase(player, Config.CoinPacks[item].productId)
+	end
+end
+
+function Shop.promptPass(player, passId)
+	if passId and passId ~= 0 then
+		MarketplaceService:PromptGamePassPurchase(player, passId)
+	end
+end
+
+-- grant(player, purchaseId, coins) renvoie vrai seulement si l'achat est sauvegardé
+function Shop.start(grant, onPass)
+	MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player, passId, bought)
+		if bought and passes[player] then
+			passes[player][passId] = true
+			onPass(player)
+		end
+	end)
+	Players.PlayerRemoving:Connect(function(player)
+		passes[player] = nil
+	end)
+	MarketplaceService.ProcessReceipt = function(receipt)
+		local player = Players:GetPlayerByUserId(receipt.PlayerId)
+		if player then
+			for _, pack in Config.CoinPacks do
+				if pack.productId ~= 0 and pack.productId == receipt.ProductId then
+					if grant(player, receipt.PurchaseId, pack.coins) then
+						return Enum.ProductPurchaseDecision.PurchaseGranted
+					end
+				end
+			end
+		end
+		return Enum.ProductPurchaseDecision.NotProcessedYet -- Roblox réessaiera
+	end
+end
+
+return Shop
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="18">
+        <Properties>
+          <string name="Name">Themes</string>
+          <string name="Source"><![CDATA[-- Les trois maps : 9 pièces chacune, lues ligne par ligne (3 x 3).
+local M = Enum.Material
+local rgb = Color3.fromRGB
+
+local SPARK = "rbxasset://textures/particles/sparkles_main.dds"
+local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
+
+local function room(key, floor, material, props, rug)
+	return { key = key, floor = floor, material = material, props = props, rug = rug }
+end
+
+local function pine(add, random)
+	local h = random:NextNumber(16, 30)
+	add(1.8, h, 1.8, 0, h / 2, 0, rgb(46, 34, 28), M.Wood)
+	for level = 0, 4 do
+		local w = 12 - level * 2.2
+		add(w, 2.4, w, 0, h * 0.35 + level * h * 0.15, 0, rgb(30 + level * 6, 50 + level * 8, 44 + level * 8), M.Grass, { ry = level * 24, ghost = true })
+		add(w * 0.8, 0.5, w * 0.8, 0, h * 0.35 + level * h * 0.15 + 1.4, 0, rgb(214, 222, 236), M.Snow, { ry = level * 24, ghost = true })
+	end
+end
+
+local function deadTree(add, random)
+	local h = random:NextNumber(14, 24)
+	local bark = rgb(38, 32, 30)
+	add(1.6, h, 1.6, 0, h / 2, 0, bark, M.Wood, { rz = random:NextNumber(-6, 6) })
+	for i = 0, 5 do
+		local side = if i % 2 == 0 then 1 else -1
+		add(0.6, random:NextNumber(5, 9), 0.6, side * 2.4, h * 0.5 + i * h * 0.09, 0, bark, M.Wood, { rz = side * -48, ry = i * 50, ghost = true })
+	end
+end
+
+local function graveOrTree(add, random)
+	if random:NextNumber() < 0.45 then
+		deadTree(add, random)
+		return
+	end
+	local stone = rgb(92, 96, 100)
+	add(3, 4, 0.8, 0, 2.4, 0, stone, M.Slate, { rz = random:NextNumber(-9, 9) })
+	add(3.6, 0.8, 1.6, 0, 0.9, 0, stone, M.Slate)
+	add(0.3, 1.6, 0.1, 0, 3, -0.45, rgb(50, 52, 56), M.Slate)
+	add(1.1, 0.3, 0.1, 0, 3.3, -0.45, rgb(50, 52, 56), M.Slate)
+end
+
+local TILE, LINO = rgb(150, 158, 156), rgb(122, 132, 120)
+local PLANK, OLD = rgb(96, 66, 46), rgb(78, 54, 40)
+
+return {
+	cabin = {
+		canvas = rgb(112, 92, 62),
+		wall = rgb(98, 68, 48), wallMaterial = M.WoodPlanks,
+		trim = rgb(50, 35, 28), trimMaterial = M.Wood,
+		ceiling = rgb(60, 43, 34), ceilingMaterial = M.WoodPlanks,
+		cabinet = rgb(70, 46, 34), cabinetMaterial = M.Wood,
+		lamp = rgb(255, 190, 120), lampSize = Vector3.new(1.8, 0.7, 1.8),
+		ambient = rgb(34, 32, 42), outdoor = rgb(30, 34, 52),
+		fog = 0.4, fogColor = rgb(150, 160, 190), tint = rgb(255, 246, 236),
+		ground = rgb(225, 232, 245), groundMaterial = M.Snow,
+		scenery = pine,
+		weather = { Texture = SPARK, Rate = 80, Lifetime = NumberRange.new(5), Speed = NumberRange.new(6, 10), Size = NumberSequence.new(0.35), Acceleration = Vector3.new(3, 0, 1) },
+		rooms = {
+			room("library", PLANK, M.WoodPlanks, { "bookshelf", "piano", "sofa" }, rgb(44, 62, 50)),
+			room("living", PLANK, M.WoodPlanks, { "fireplace", "sofa", "bookshelf" }, rgb(104, 30, 34)),
+			room("kitchen", TILE, M.Marble, { "kitchen", "fridge", "dining" }),
+			room("bedroom", OLD, M.WoodPlanks, { "bed", "bookshelf", "fireplace" }, rgb(52, 60, 96)),
+			room("hall", PLANK, M.WoodPlanks, { "trophies", "piano", "dining" }, rgb(104, 30, 34)),
+			room("bathroom", TILE, M.Marble, { "bath", "washbasin", "storage" }),
+			room("nursery", OLD, M.WoodPlanks, { "nursery", "bed", "storage" }, rgb(96, 84, 60)),
+			room("trophy", OLD, M.WoodPlanks, { "trophies", "trophies", "sofa" }, rgb(84, 60, 44)),
+			room("workshop", rgb(92, 92, 94), M.Concrete, { "generator", "bench", "storage" }),
+		},
+	},
+	school = {
+		canvas = rgb(150, 148, 126),
+		wall = rgb(126, 134, 116), wallMaterial = M.Plaster,
+		trim = rgb(58, 76, 72), trimMaterial = M.Wood,
+		ceiling = rgb(120, 122, 118), ceilingMaterial = M.Concrete,
+		cabinet = rgb(66, 88, 96), cabinetMaterial = M.Metal,
+		lamp = rgb(214, 232, 255), lampSize = Vector3.new(6, 0.35, 1.2),
+		ambient = rgb(28, 32, 38), outdoor = rgb(26, 32, 44),
+		fog = 0.45, fogColor = rgb(120, 134, 150), tint = rgb(238, 250, 244),
+		ground = rgb(52, 58, 48), groundMaterial = M.Grass,
+		scenery = deadTree,
+		weather = { Texture = SPARK, Rate = 160, Lifetime = NumberRange.new(1.2), Speed = NumberRange.new(45, 55), Size = NumberSequence.new(0.18), Squash = NumberSequence.new(3) },
+		rooms = {
+			room("classroom", LINO, M.Concrete, { "blackboard", "desks", "desks" }),
+			room("lab", TILE, M.Marble, { "lab", "lab", "pharmacy" }),
+			room("library", PLANK, M.WoodPlanks, { "bookshelf", "bookshelf", "dining" }, rgb(96, 34, 34)),
+			room("cafeteria", TILE, M.Marble, { "dining", "dining", "kitchen" }),
+			room("lockers", LINO, M.Concrete, { "lockers", "lockers", "lockers" }),
+			room("music", PLANK, M.WoodPlanks, { "piano", "bookshelf", "desks" }, rgb(60, 40, 80)),
+			room("gym", rgb(160, 112, 66), M.WoodPlanks, { "gym", "gym", "lockers" }),
+			room("bathroom", TILE, M.Marble, { "washbasin", "washbasin", "storage" }),
+			room("boiler", rgb(76, 76, 80), M.Concrete, { "generator", "boiler", "storage" }),
+		},
+	},
+	hospital = {
+		canvas = rgb(158, 172, 168),
+		wall = rgb(140, 154, 150), wallMaterial = M.Plaster,
+		trim = rgb(74, 108, 108), trimMaterial = M.Metal,
+		ceiling = rgb(116, 122, 122), ceilingMaterial = M.Concrete,
+		cabinet = rgb(140, 148, 150), cabinetMaterial = M.Metal,
+		lamp = rgb(196, 226, 235), lampSize = Vector3.new(6, 0.35, 1.2),
+		ambient = rgb(24, 30, 32), outdoor = rgb(24, 32, 36),
+		fog = 0.55, fogColor = rgb(118, 138, 138), tint = rgb(228, 250, 248),
+		ground = rgb(62, 64, 58), groundMaterial = M.Ground,
+		scenery = graveOrTree,
+		weather = { Texture = SMOKE, Rate = 10, Lifetime = NumberRange.new(9), Speed = NumberRange.new(3), Size = NumberSequence.new(14), Transparency = NumberSequence.new(0.88) },
+		rooms = {
+			room("ward", TILE, M.Marble, { "ward", "ward", "wheelchair" }),
+			room("surgery", TILE, M.Marble, { "surgery", "pharmacy", "washbasin" }),
+			room("morgue", rgb(96, 104, 108), M.Concrete, { "morgue", "morgue", "surgery" }),
+			room("xray", LINO, M.Concrete, { "xray", "ward", "lab" }),
+			room("reception", TILE, M.Marble, { "reception", "wheelchair", "sofa" }),
+			room("pharmacy", TILE, M.Marble, { "pharmacy", "pharmacy", "lab" }),
+			room("nursery", LINO, M.Concrete, { "nursery", "nursery", "ward" }),
+			room("lockers", LINO, M.Concrete, { "lockers", "washbasin", "wheelchair" }),
+			room("boiler", rgb(76, 76, 80), M.Concrete, { "generator", "boiler", "storage" }),
+		},
+	},
+}
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="19">
         <Properties>
           <string name="Name">World</string>
           <string name="Source"><![CDATA[-- Pont entre les règles (Round) et Roblox : avatars, téléportations, lumières, fusibles.
@@ -2199,6 +3643,9 @@ local Debris = game:GetService("Debris")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Rules = require(ReplicatedStorage.Shared.Rules)
 local Data = require(script.Parent.Data)
+local MapBuilder = require(script.Parent.MapBuilder)
+
+local Themes = require(script.Parent.Themes)
 
 local World = {}
 World.__index = World
@@ -2221,7 +3668,8 @@ function World.new(map, remote)
 		sound.Parent = SoundService
 		self.sounds[name] = sound
 	end
-	self:_buildPrompts()
+	self.traps = {}
+	self.nextTrap = 0
 	return self
 end
 
@@ -2272,7 +3720,7 @@ function World:scream(p)
 	holder.CanQuery = false
 	holder.Transparency = 1
 	holder.Size = Vector3.one
-	holder.Position = Vector3.new(if r.Position.X < 0 then -20 else 20, 6, if r.Position.Z < 0 then -20 else 20)
+	holder.Position = self:_nearestRoom(r.Position).center + Vector3.new(0, 6, 0)
 	holder.Parent = workspace
 	local sound = Instance.new("Sound")
 	sound.SoundId = Config.Scream
@@ -2291,7 +3739,7 @@ function World:lockDoor(p)
 		return false
 	end
 	local door, best = nil, Config.LockRange
-	for _, candidate in self.map.doors do
+	for _, candidate in self.arena.doors do
 		local distance = ((candidate.Position - r.Position) * Vector3.new(1, 0, 1)).Magnitude
 		if distance <= best and not candidate.CanCollide then
 			door, best = candidate, distance
@@ -2309,6 +3757,154 @@ function World:lockDoor(p)
 	return true
 end
 
+-- Remplace la map par celle que les joueurs ont choisie
+function World:setArena(id)
+	if self.arena then
+		self.arena.folder:Destroy()
+	end
+	self.fuses = {}
+	self.arena = MapBuilder.buildArena(id, self.map.folder)
+	self:_buildPrompts()
+	self:lights("warm")
+end
+
+function World:rooms()
+	local keys = {}
+	for _, room in self.arena.rooms do
+		table.insert(keys, room.key)
+	end
+	return keys
+end
+
+function World:_nearestRoom(position)
+	local nearest, best = self.arena.rooms[1], math.huge
+	for _, room in self.arena.rooms do
+		local distance = ((position - room.center) * Vector3.new(1, 0, 1)).Magnitude
+		if distance < best then
+			nearest, best = room, distance
+		end
+	end
+	return nearest
+end
+
+-- ===== Le Tueur : arme et objets posés =====
+function World:weapon(p)
+	local hand = p.model and (p.model:FindFirstChild("RightHand") or p.model:FindFirstChild("Right Arm"))
+	if not hand then
+		return
+	end
+	local knife = Instance.new("Model")
+	knife.Name = "Weapon"
+	local grip = hand.CFrame * CFrame.new(0, -0.3, -0.2)
+	local function piece(size, offset, color, material, shape)
+		local part = Instance.new("Part")
+		part.Size = size
+		part.CFrame = grip * offset
+		part.Color = color
+		part.Material = material
+		part.Shape = shape or Enum.PartType.Block
+		part.CanCollide = false
+		part.CanQuery = false
+		part.Massless = true
+		part.Reflectance = if material == Enum.Material.Metal then 0.25 else 0
+		local weld = Instance.new("WeldConstraint")
+		weld.Part0 = hand
+		weld.Part1 = part
+		weld.Parent = part
+		part.Parent = knife
+	end
+	local steel, leather = Color3.fromRGB(190, 196, 204), Color3.fromRGB(46, 28, 20)
+	piece(Vector3.new(0.28, 0.28, 1.1), CFrame.new(), leather, Enum.Material.Fabric)
+	piece(Vector3.new(0.34, 0.34, 0.18), CFrame.new(0, 0, 0.6), Color3.fromRGB(170, 130, 50), Enum.Material.Metal)
+	piece(Vector3.new(0.3, 0.95, 0.18), CFrame.new(0, 0, -0.6), Color3.fromRGB(170, 130, 50), Enum.Material.Metal)
+	piece(Vector3.new(0.1, 0.55, 2.3), CFrame.new(0, 0, -1.8), steel, Enum.Material.Metal)
+	piece(Vector3.new(0.1, 0.38, 0.5), CFrame.new(0, -0.05, -3.1) * CFrame.Angles(math.rad(12), 0, 0), steel, Enum.Material.Metal)
+	for i = 0, 4 do
+		piece(Vector3.new(0.12, 0.14, 0.14), CFrame.new(0, 0.3, -1 - i * 0.4) * CFrame.Angles(math.rad(45), 0, 0), steel, Enum.Material.Metal)
+	end
+	knife.Parent = p.model
+	Debris:AddItem(knife, 2)
+	self:send(p, "swing", {})
+	if p.swing then
+		p.swing:Play()
+	end
+end
+
+local function ghostPart(parent, size, cframe, color, material, shape)
+	local part = Instance.new("Part")
+	part.Size = size
+	part.CFrame = cframe
+	part.Color = color
+	part.Material = material
+	part.Shape = shape or Enum.PartType.Block
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanQuery = false
+	part.Parent = parent
+	return part
+end
+
+-- Pose un piège à mâchoires ou une poupée maudite aux pieds du joueur ; renvoie son identifiant
+function World:placeTrap(p, kind)
+	local r = root(p)
+	if not r then
+		return nil
+	end
+	self.nextTrap += 1
+	local base = CFrame.new(r.Position.X, 0.1, r.Position.Z) * CFrame.Angles(0, self.rng:NextNumber() * 6, 0)
+	local model = Instance.new("Model")
+	model.Name = kind
+	if kind == "trap" then
+		local iron = Color3.fromRGB(70, 62, 58)
+		ghostPart(model, Vector3.new(0.15, 1.4, 1.4), base * CFrame.Angles(0, 0, math.rad(90)), iron, Enum.Material.CorrodedMetal, Enum.PartType.Cylinder)
+		for i = 0, 15 do
+			local angle = i / 16 * 2 * math.pi
+			local rim = base * CFrame.Angles(0, angle, 0) * CFrame.new(0, 0.1, -1.4)
+			ghostPart(model, Vector3.new(0.6, 0.18, 0.2), rim, iron, Enum.Material.CorrodedMetal)
+			ghostPart(model, Vector3.new(0.14, 0.5, 0.14), rim * CFrame.new(0, 0.3, 0) * CFrame.Angles(math.rad(-25), 0, 0), Color3.fromRGB(150, 146, 140), Enum.Material.Metal)
+		end
+	else
+		local cloth, skin = Color3.fromRGB(120, 30, 40), Color3.fromRGB(226, 208, 192)
+		ghostPart(model, Vector3.new(1, 1.1, 0.8), base * CFrame.new(0, 0.55, 0), cloth, Enum.Material.Fabric)
+		ghostPart(model, Vector3.new(0.95, 0.95, 0.95), base * CFrame.new(0, 1.5, 0), skin, Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+		ghostPart(model, Vector3.new(1.05, 0.5, 1), base * CFrame.new(0, 1.85, 0.12), Color3.fromRGB(60, 36, 20), Enum.Material.Fabric)
+		for _, side in { -1, 1 } do
+			ghostPart(model, Vector3.new(0.2, 0.2, 0.1), base * CFrame.new(side * 0.2, 1.55, -0.46), Color3.new(0, 0, 0), Enum.Material.SmoothPlastic)
+			ghostPart(model, Vector3.new(0.28, 0.28, 0.9), base * CFrame.new(side * 0.28, 0.2, -0.6), skin, Enum.Material.SmoothPlastic)
+			ghostPart(model, Vector3.new(0.24, 0.8, 0.24), base * CFrame.new(side * 0.62, 0.7, 0) * CFrame.Angles(0, 0, math.rad(side * 25)), skin, Enum.Material.SmoothPlastic)
+		end
+	end
+	model.Parent = self.arena.folder
+	self.traps[self.nextTrap] = { model = model, position = base.Position }
+	return self.nextTrap
+end
+
+function World:trapDistance(id, p)
+	local trap, r = self.traps[id], root(p)
+	if not trap or not r then
+		return math.huge
+	end
+	return ((r.Position - trap.position) * Vector3.new(1, 0, 1)).Magnitude
+end
+
+function World:removeTrap(id)
+	local trap = self.traps[id]
+	if trap then
+		trap.model:Destroy()
+		self.traps[id] = nil
+	end
+end
+
+function World:snare(p, caught)
+	local r = root(p)
+	if r then
+		r.Anchored = caught
+		if p.isBot and not caught then
+			r:SetNetworkOwner(nil)
+		end
+	end
+end
+
 -- ===== Fusibles et générateur =====
 function World:_participant(player)
 	if self.round then
@@ -2322,7 +3918,7 @@ function World:_participant(player)
 end
 
 function World:_buildPrompts()
-	for _, position in self.map.fuseSpots do
+	for _, position in self.arena.fuseSpots do
 		local fuse = Instance.new("Part")
 		fuse.Name = "Fuse"
 		fuse.Size = Vector3.new(0.8, 2, 0.8)
@@ -2331,7 +3927,7 @@ function World:_buildPrompts()
 		fuse.Material = Enum.Material.Neon
 		fuse.Anchored = true
 		fuse.CanCollide = false
-		fuse.Parent = self.map.folder
+		fuse.Parent = self.arena.folder
 		local prompt = Instance.new("ProximityPrompt")
 		prompt:SetAttribute("ActionKey", "prompt.take")
 		prompt:SetAttribute("ObjectKey", "prompt.fuse")
@@ -2354,7 +3950,7 @@ function World:_buildPrompts()
 	prompt.HoldDuration = 1
 	prompt.MaxActivationDistance = 11
 	prompt.RequiresLineOfSight = false
-	prompt.Parent = self.map.generator
+	prompt.Parent = self.arena.generator
 	prompt.Triggered:Connect(function(player)
 		local p = self:_participant(player)
 		if not p then
@@ -2366,7 +3962,28 @@ function World:_buildPrompts()
 			self:useGenerator(p)
 		end
 	end)
+	for index, spot in self.arena.hideSpots do
+		local hidePrompt = Instance.new("ProximityPrompt")
+		hidePrompt:SetAttribute("ActionKey", "prompt.hide")
+		hidePrompt:SetAttribute("ObjectKey", "prompt.cabinet")
+		hidePrompt.HoldDuration = 0.3
+		hidePrompt.MaxActivationDistance = 8
+		hidePrompt.RequiresLineOfSight = false
+		hidePrompt.Parent = spot.part
+		hidePrompt.Triggered:Connect(function(player)
+			local p = self:_participant(player)
+			if p then
+				self.round:useSpot(p, index)
+			end
+		end)
+	end
 	self:resetFuses()
+end
+
+-- Dans l'armoire, le joueur est figé ; les parois le cachent, son nom compris
+function World:hide(p, index, hidden)
+	local spot = self.arena.hideSpots[index]
+	self:_place(p, if hidden then spot.inside else spot.exit, hidden)
 end
 
 function World:_setFuse(entry, active)
@@ -2391,7 +4008,7 @@ function World:resetFuses()
 	for _, entry in self.fuses do
 		self:_setFuse(entry, false)
 	end
-	for _ = 1, 5 do
+	for _ = 1, 9 do
 		self:_activateRandomFuse()
 	end
 end
@@ -2412,16 +4029,18 @@ end
 -- ===== Lumières =====
 function World:_applyLights(mode)
 	local settings = {
-		warm = { true, Color3.fromRGB(255, 190, 120), 1.4 },
+		warm = { true, nil, 1.5 },
 		dim = { true, Color3.fromRGB(150, 160, 230), 0.6 },
 		off = { false, Color3.new(0, 0, 0), 0 },
 	}
 	local s = settings[mode]
-	for _, lamp in self.map.lamps do
+	local themeColor = Themes[self.arena.id].lamp
+	for _, lamp in self.arena.lamps do
+		local color = s[2] or themeColor
 		lamp.light.Enabled = s[1]
-		lamp.light.Color = s[2]
+		lamp.light.Color = color
 		lamp.light.Brightness = s[3]
-		lamp.part.Color = s[2]
+		lamp.part.Color = color
 	end
 end
 
@@ -2444,12 +4063,112 @@ function World:sabotage(duration)
 end
 
 -- ===== Avatars =====
+-- Le Double démasqué : une ombre immense aux yeux rouges
+local MONSTER_SCALE = 1.35
+
+function World:_monster(p)
+	local h = humanoid(p)
+	local head = p.model and p.model:FindFirstChild("Head")
+	if not h or not head then
+		return
+	end
+	local desc = Instance.new("HumanoidDescription")
+	local black = Color3.fromRGB(3, 3, 5)
+	for _, limb in { "Head", "Torso", "LeftArm", "RightArm", "LeftLeg", "RightLeg" } do
+		desc[limb .. "Color"] = black
+	end
+	pcall(function()
+		h:ApplyDescriptionAsync(desc)
+	end)
+	head = p.model:FindFirstChild("Head") -- la tête a pu être remplacée
+	if not head then
+		return
+	end
+	local face = head:FindFirstChildWhichIsA("Decal")
+	if face then
+		face.Transparency = 1
+	end
+	for _, side in { -1, 1 } do
+		local eye = Instance.new("Part")
+		eye.Name = "MonsterEye"
+		eye.Shape = Enum.PartType.Ball
+		eye.Size = Vector3.one * 0.28
+		eye.Color = Color3.fromRGB(255, 15, 15)
+		eye.Material = Enum.Material.Neon
+		eye.CanCollide = false
+		eye.Massless = true
+		eye.CFrame = head.CFrame * CFrame.new(side * head.Size.X * 0.22, head.Size.Y * 0.1, -head.Size.Z * 0.5)
+		local weld = Instance.new("WeldConstraint")
+		weld.Part0 = head
+		weld.Part1 = eye
+		weld.Parent = eye
+		local glow = Instance.new("PointLight")
+		glow.Color = eye.Color
+		glow.Range = 8
+		glow.Parent = eye
+		eye.Parent = p.model
+	end
+	p.model:ScaleTo(MONSTER_SCALE)
+	p.monster = true
+end
+
+function World:_clearMonster(p)
+	if not p.monster or not p.model then
+		return
+	end
+	p.monster = false
+	p.model:ScaleTo(1)
+	for _, child in p.model:GetChildren() do
+		if child.Name == "MonsterEye" then
+			child:Destroy()
+		end
+	end
+	local head = p.model:FindFirstChild("Head")
+	local face = head and head:FindFirstChildWhichIsA("Decal")
+	if face then
+		face.Transparency = 0
+	end
+end
+
+local EMOJI = { pointA = "👉 A", pointB = "👉 B", scared = "😱", laugh = "😂", clap = "👏" }
+
+function World:emote(p, id)
+	local r = root(p)
+	if not r then
+		return
+	end
+	local old = r:FindFirstChild("Bubble")
+	if old then
+		old:Destroy()
+	end
+	local gui = Instance.new("BillboardGui")
+	gui.Name = "Bubble"
+	gui.Size = UDim2.fromScale(4, 2.2)
+	gui.StudsOffset = Vector3.new(0, 5.5, 0)
+	gui.AlwaysOnTop = true
+	local text = Instance.new("TextLabel")
+	text.Size = UDim2.fromScale(1, 1)
+	text.BackgroundColor3 = Color3.new(1, 1, 1)
+	text.TextColor3 = Color3.new(0, 0, 0)
+	text.TextScaled = true
+	text.Font = Enum.Font.GothamBlack
+	text.Text = EMOJI[id]
+	text.Parent = gui
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0.3, 0)
+	corner.Parent = text
+	gui.Parent = r
+	Debris:AddItem(gui, 2.5)
+	self:send(p, "emote", { id = id }) -- le geste est joué chez le joueur, puis répliqué
+end
+
 -- `p` prend l'apparence de `source` (ou la sienne si source == p)
 function World:look(p, source)
 	local h = humanoid(p)
 	if not h or not source.desc then
 		return
 	end
+	self:_clearMonster(p)
 	local ok, message = pcall(function()
 		h:ApplyDescriptionAsync(source.desc)
 	end)
@@ -2471,7 +4190,7 @@ function World:plate(p, name, totem)
 	gui.Name = "Plate"
 	gui.Size = UDim2.fromScale(6, if totem then 3 else 1.3)
 	gui.StudsOffset = Vector3.new(0, if totem then 4.6 else 3.7, 0)
-	gui.MaxDistance = 70
+	gui.MaxDistance = if totem then 32 else 70 -- un totem se mérite : il faut s'approcher
 	local text = Instance.new("TextLabel")
 	text.Size = UDim2.fromScale(1, 1)
 	text.BackgroundTransparency = 1
@@ -2499,7 +4218,7 @@ function World:_place(p, cframe, frozen)
 end
 
 function World:scatter(list)
-	local spots = Rules.shuffle(self.rng, self.map.spawns)
+	local spots = Rules.shuffle(self.rng, self.arena.spawns)
 	for i, p in list do
 		local spot = spots[(i - 1) % #spots + 1]
 		self:_place(p, CFrame.new(spot) * CFrame.Angles(0, self.rng:NextNumber() * 2 * math.pi, 0), false)
@@ -2508,7 +4227,7 @@ end
 
 function World:room(p)
 	local r = root(p)
-	return if r then Rules.roomAt(r.Position.X, r.Position.Z) else "living"
+	return self:_nearestRoom(if r then r.Position else Vector3.zero).key
 end
 
 function World:distance(p, q)
@@ -2528,7 +4247,7 @@ function World:trial(a, b, voters)
 		})
 	end
 	for i, p in voters do
-		local spot = center + Vector3.new((i - (#voters + 1) / 2) * 5, 3.5, 15)
+		local spot = center + Vector3.new((i - (#voters + 1) / 2) * math.min(5, 50 / #voters), 3.5, 15)
 		self:_place(p, CFrame.lookAt(spot, Vector3.new(0, spot.Y, center.Z)), true)
 		self:send(p, "role", { text = "role.voter" })
 	end
@@ -2577,7 +4296,7 @@ function World:effect(p, effect, burst)
 end
 
 function World:reveal(suspects, double, _side)
-	self:look(double, double) -- le masque tombe
+	self:_monster(double) -- le masque tombe
 	self:plate(double, double.name .. " 👹", nil)
 	if double.player then
 		self:effect(double, Data.effect(double.player), true)
@@ -2586,7 +4305,8 @@ function World:reveal(suspects, double, _side)
 		local highlight = Instance.new("Highlight")
 		highlight.Name = "Reveal"
 		highlight.FillColor = if p == double then Color3.fromRGB(255, 0, 0) else Color3.fromRGB(60, 255, 110)
-		highlight.FillTransparency = 0.6
+		highlight.FillTransparency = if p == double then 1 else 0.6
+		highlight.OutlineColor = highlight.FillColor
 		highlight.Parent = p.model
 		task.delay(6, function()
 			highlight:Destroy()
@@ -2665,7 +4385,7 @@ function World:prepareBot(index, name)
 	h.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 	h.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
 	h.WalkSpeed = Config.BotWalkSpeed
-	model:PivotTo(CFrame.new(self.map.spawns[1]))
+	model:PivotTo(CFrame.new(self.arena.spawns[1]))
 	model.Parent = workspace
 	return { id = "bot" .. index, name = name, isBot = true, model = model, desc = desc }
 end
@@ -2675,6 +4395,9 @@ function World:cleanup(participants)
 		if p.isBot and p.model then
 			p.model:Destroy()
 		end
+	end
+	for id in self.traps do
+		self:removeTrap(id)
 	end
 	self:lights("warm")
 	self:resetFuses()
@@ -2686,26 +4409,26 @@ return World
       </Item>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="16">
+  <Item class="StarterPlayer" referent="20">
     <Properties>
       <string name="Name">StarterPlayer</string>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="17">
+    <Item class="StarterPlayerScripts" referent="21">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="Folder" referent="18">
+      <Item class="Folder" referent="22">
         <Properties>
           <string name="Name">Client</string>
         </Properties>
-        <Item class="ModuleScript" referent="19">
+        <Item class="ModuleScript" referent="23">
           <Properties>
             <string name="Name">Haunts</string>
             <string name="Source"><![CDATA[-- Événements effrayants, propres à chaque joueur : « tu as vu ça ? » « non… »
 -- Purement visuels et sonores : ils ne donnent aucun indice sur le Double.
 local Debris = game:GetService("Debris")
 local SoundService = game:GetService("SoundService")
-local TweenService = game:GetService("TweenService")
+local Lighting = game:GetService("Lighting")
 
 local Haunts = {}
 
@@ -2770,7 +4493,11 @@ local function flicker()
 		return
 	end
 	local lights = {}
-	for _, lamp in map:GetChildren() do
+	local arena = map:FindFirstChild("Arena")
+	if not arena then
+		return
+	end
+	for _, lamp in arena:GetChildren() do
 		local light = lamp.Name == "Lamp" and lamp:FindFirstChildOfClass("PointLight")
 		if light and light.Enabled then
 			lights[light] = light.Brightness
@@ -2793,9 +4520,62 @@ local function flicker()
 	end
 end
 
+-- Elle fonce sur toi, puis disparaît juste avant de te toucher
+local function charge(config)
+	local camera = workspace.CurrentCamera
+	local look = camera.CFrame.LookVector * Vector3.new(1, 0, 1)
+	if look.Magnitude < 0.1 then
+		return
+	end
+	look = look.Unit
+	local feet = Vector3.new(camera.CFrame.X, 0, camera.CFrame.Z)
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { workspace:FindFirstChild("Map") }
+	if workspace:Raycast(feet + Vector3.new(0, 5, 0), look * 26, params) then
+		return
+	end
+	local model = Instance.new("Model")
+	local body = piece(model, Vector3.new(2.4, 8, 1.4), CFrame.new(0, 4, 0), BLACK, Enum.Material.SmoothPlastic)
+	piece(model, Vector3.new(1.8, 2, 1.6), CFrame.new(0, 9, 0), BLACK, Enum.Material.SmoothPlastic)
+	for _, x in { -0.45, 0.45 } do
+		piece(model, Vector3.new(0.35, 0.2, 0.1), CFrame.new(x, 9.2, -0.85), Color3.fromRGB(255, 25, 25), Enum.Material.Neon)
+	end
+	model.PrimaryPart = body
+	model.Parent = workspace
+	play(config.Scream, 0.9, 1.15)
+	local start = os.clock()
+	while os.clock() - start < 0.55 do
+		local progress = (os.clock() - start) / 0.55
+		local position = feet + look * (26 - 21 * progress) + Vector3.new(0, 4, 0)
+		model:PivotTo(CFrame.lookAt(position, Vector3.new(feet.X, 4, feet.Z)))
+		task.wait()
+	end
+	model:Destroy()
+end
+
+-- Un éclair révèle toutes les pièces pendant un instant
+local function lightning(config)
+	local before = Lighting.Ambient
+	for _ = 1, 2 do
+		Lighting.Ambient = Color3.fromRGB(150, 165, 200)
+		task.wait(0.07)
+		Lighting.Ambient = before
+		task.wait(0.09)
+	end
+	task.wait(random:NextNumber(0.3, 1))
+	play(config.HauntSounds.thunder, 0.8)
+end
+
 -- `canHaunt()` : vrai quand le joueur est vivant et dans le chalet
 function Haunts.start(config, canHaunt)
 	local events = {
+		function()
+			lightning(config)
+		end,
+		function()
+			charge(config)
+		end,
 		function()
 			apparition(config)
 		end,
@@ -2830,11 +4610,12 @@ end
 -- La silhouette de la fenêtre se rapproche chaque nuit
 function Haunts.watcher(night)
 	local map = workspace:FindFirstChild("Map")
-	if not map then
+	local arena = map and map:FindFirstChild("Arena")
+	if not arena then
 		return
 	end
-	local z = ({ -56, -49, -43 })[math.clamp(night, 1, 3)]
-	for _, object in map:GetChildren() do
+	local z = (arena:GetAttribute("WatcherWall") or 0) - ({ 16, 9, 5, 2.2 })[math.clamp(night, 1, 4)]
+	for _, object in arena:GetChildren() do
 		if object.Name == "WatcherEye" then
 			object.Position = Vector3.new(object.Position.X, object.Position.Y, z + 0.85)
 		elseif object.Name == "WatcherBody" or object.Name == "WatcherHead" then
@@ -2843,52 +4624,11 @@ function Haunts.watcher(night)
 	end
 end
 
--- Visage plein écran à la mort
-function Haunts.jumpscare(gui)
-	local face = Instance.new("Frame")
-	face.AnchorPoint = Vector2.new(0.5, 0.5)
-	face.Position = UDim2.fromScale(0.5, 0.5)
-	face.Size = UDim2.fromScale(0.5, 0.5)
-	face.BackgroundColor3 = BLACK
-	face.BorderSizePixel = 0
-	face.ZIndex = 50
-	face.Parent = gui
-	local ratio = Instance.new("UIAspectRatioConstraint")
-	ratio.AspectRatio = 0.8
-	ratio.Parent = face
-	local function oval(x, y, w, h, color, z)
-		local f = Instance.new("Frame")
-		f.AnchorPoint = Vector2.new(0.5, 0.5)
-		f.Position = UDim2.fromScale(x, y)
-		f.Size = UDim2.fromScale(w, h)
-		f.BackgroundColor3 = color
-		f.BorderSizePixel = 0
-		f.ZIndex = z
-		f.Parent = face
-		local corner = Instance.new("UICorner")
-		corner.CornerRadius = UDim.new(0.5, 0)
-		corner.Parent = f
-	end
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0.45, 0)
-	corner.Parent = face
-	for _, x in { 0.28, 0.72 } do
-		oval(x, 0.36, 0.26, 0.17, Color3.fromRGB(240, 235, 225), 51)
-		oval(x, 0.36, 0.09, 0.07, Color3.fromRGB(230, 0, 0), 52)
-	end
-	oval(0.5, 0.74, 0.6, 0.3, Color3.fromRGB(70, 0, 5), 51)
-	for i = 0, 5 do
-		oval(0.27 + i * 0.092, 0.64, 0.05, 0.09, Color3.fromRGB(235, 230, 210), 52)
-	end
-	TweenService:Create(face, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Size = UDim2.fromScale(1.7, 1.7) }):Play()
-	Debris:AddItem(face, 0.8)
-end
-
 return Haunts
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="20">
+        <Item class="LocalScript" referent="24">
           <Properties>
             <string name="Name">Main</string>
             <string name="Source"><![CDATA[-- Interface, caméra et entrées du joueur
@@ -2903,6 +4643,7 @@ local UserInputService = game:GetService("UserInputService")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local Texts = require(ReplicatedStorage.Shared:WaitForChild("Texts"))
 local Haunts = require(script.Parent:WaitForChild("Haunts"))
+local Screamer = require(script.Parent:WaitForChild("Screamer"))
 
 local player = Players.LocalPlayer
 local toClient = ReplicatedStorage:WaitForChild("ToClient")
@@ -2985,6 +4726,8 @@ local progress = label(gui, UDim2.fromScale(0.88, 0.02), UDim2.fromScale(0.2, 0.
 progress.Visible = false
 local job = label(gui, UDim2.fromScale(0.86, 0.085), UDim2.fromScale(0.24, 0.05), 16, Color3.fromRGB(60, 45, 110))
 job.Visible = false
+local memo = label(gui, UDim2.fromScale(0.13, 0.3), UDim2.fromScale(0.22, 0.12), 22, Color3.fromRGB(60, 45, 110))
+memo.Visible = false
 local role = label(gui, UDim2.fromScale(0.5, 0.86), UDim2.fromScale(0.5, 0.08), 20, INK)
 role.Visible = false
 local toast = label(gui, UDim2.fromScale(0.5, 0.25), UDim2.fromScale(0.5, 0.06), 24, INK)
@@ -3016,13 +4759,16 @@ local function clearPanel()
 end
 
 -- choices = { { texte, couleur, valeur } } ; un clic envoie `kind` au serveur
-local function showChoices(kind, choices)
+local function showChoices(kind, choices, onPick)
 	clearPanel()
 	local buttons = {}
 	for i, choice in choices do
 		local b
 		b = button(panel, choice[1], choice[2], function()
 			toServer:FireServer(kind, choice[3])
+			if onPick then
+				onPick(choice[3])
+			end
 			for _, other in buttons do
 				other.BackgroundTransparency = if other == b then 0 else 0.65
 			end
@@ -3043,7 +4789,14 @@ powers.BackgroundTransparency = 1
 powers.Visible = false
 powers.Parent = gui
 local powerButtons = {}
-for i, power in { "attack", "sabotage", "lock", "scream" } do
+-- Le Double et le Tueur n'ont pas les mêmes boutons, mais les mêmes emplacements
+local SLOTS = { attack = 1, sabotage = 2, lock = 3, scream = 4, trap = 3, doll = 4 }
+local KITS = {
+	double = { attack = true, sabotage = true, lock = true, scream = true },
+	killer = { attack = true, trap = true, doll = true },
+}
+local kit = {}
+for power, i in SLOTS do
 	local b = button(powers, t("btn." .. power), if power == "attack" then RED else Color3.fromRGB(110, 60, 190), function()
 		toServer:FireServer(power)
 	end)
@@ -3066,7 +4819,10 @@ local POWER_KEYS = {
 }
 UserInputService.InputBegan:Connect(function(input)
 	local power = POWER_KEYS[input.KeyCode]
-	if power and powers.Visible and not UserInputService:GetFocusedTextBox() then
+	if kit == KITS.killer then
+		power = if power == "lock" then "trap" elseif power == "scream" then "doll" else power
+	end
+	if power and kit[power] and powers.Visible and not UserInputService:GetFocusedTextBox() then
 		toServer:FireServer(power)
 	end
 end)
@@ -3218,6 +4974,48 @@ task.spawn(function()
 	end
 end)
 
+-- ===== Emotes du procès =====
+-- Gestes R15 par défaut de Roblox
+local GESTURES = {
+	pointA = "rbxassetid://507770453",
+	pointB = "rbxassetid://507770453",
+	laugh = "rbxassetid://507770818",
+	clap = "rbxassetid://507770677",
+	scared = "rbxassetid://507770239",
+}
+local function playEmote(id)
+	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	local animator = humanoid and humanoid:FindFirstChildOfClass("Animator")
+	if not animator or not GESTURES[id] then
+		return
+	end
+	local animation = Instance.new("Animation")
+	animation.AnimationId = GESTURES[id]
+	local track = animator:LoadAnimation(animation)
+	track.Priority = Enum.AnimationPriority.Action
+	track.Looped = false
+	track:Play()
+	task.delay(2, function()
+		track:Stop(0.2)
+		track:Destroy()
+	end)
+end
+
+local emoteBar = Instance.new("Frame")
+emoteBar.AnchorPoint = Vector2.new(0, 0.5)
+emoteBar.Position = UDim2.fromScale(0.02, 0.45)
+emoteBar.Size = UDim2.fromScale(0.09, 0.45)
+emoteBar.BackgroundTransparency = 1
+emoteBar.Visible = false
+emoteBar.Parent = gui
+for i, emote in { { "pointA", "👉 A" }, { "pointB", "👉 B" }, { "scared", "😱" }, { "laugh", "😂" }, { "clap", "👏" } } do
+	local b = button(emoteBar, emote[2], Color3.fromRGB(70, 65, 90), function()
+		toServer:FireServer("emote", emote[1])
+	end)
+	b.Size = UDim2.fromScale(1, 0.18)
+	b.Position = UDim2.fromScale(0, (i - 1) * 0.205)
+end
+
 -- ===== Détective =====
 local detectiveButton = button(gui, t("btn.detective"), Color3.fromRGB(110, 60, 190), function()
 	toServer:FireServer("detective")
@@ -3254,8 +5052,8 @@ grid.Size = UDim2.fromScale(0.94, 0.79)
 grid.BackgroundTransparency = 1
 grid.Parent = shop
 local gridLayout = Instance.new("UIGridLayout")
-gridLayout.CellSize = UDim2.fromScale(0.32, 0.47)
-gridLayout.CellPadding = UDim2.fromScale(0.02, 0.05)
+gridLayout.CellSize = UDim2.fromScale(0.235, 0.29)
+gridLayout.CellPadding = UDim2.fromScale(0.015, 0.04)
 gridLayout.SortOrder = Enum.SortOrder.LayoutOrder
 gridLayout.Parent = grid
 
@@ -3267,10 +5065,14 @@ local function drawShop()
 		end
 	end
 	for i, effect in Config.Effects do
-		local owned = effect.price == 0 or profile.owned[effect.id]
+		if effect.passId == 0 then
+			continue -- produit pas encore créé dans le Creator Hub
+		end
+		local owned = profile.owned[effect.id] or (effect.price == 0 and not effect.passId)
 		local status = if profile.equipped == effect.id
 			then t("shop.equipped")
 			elseif owned then t("shop.equip")
+			elseif effect.passId then "💎 " .. t("shop.buy")
 			else effect.price .. " 🪙"
 		local color = if profile.equipped == effect.id
 			then GREEN
@@ -3280,6 +5082,20 @@ local function drawShop()
 			toServer:FireServer("effect", effect.id)
 		end)
 		card.LayoutOrder = i
+	end
+	local gold = Color3.fromRGB(190, 140, 20)
+	if Config.VipPassId ~= 0 then
+		local status = if profile.vip then "✅" else "💎 " .. t("shop.buy")
+		button(grid, t("shop.vip") .. "\n" .. status, gold, function()
+			toServer:FireServer("buy", "vip")
+		end).LayoutOrder = 50
+	end
+	for i, pack in Config.CoinPacks do
+		if pack.productId ~= 0 then
+			button(grid, pack.coins .. " 🪙\n💎 " .. t("shop.buy"), gold, function()
+				toServer:FireServer("buy", i)
+			end).LayoutOrder = 50 + i
+		end
 	end
 end
 drawShop()
@@ -3346,12 +5162,26 @@ inviteButton.Position = UDim2.fromScale(0, 0.7)
 local endsAt = 0
 local attackReadyAt = 0
 local isDouble = false
+local isKiller = false
 local amDead = false
 local currentPhase = "LOBBY"
 local inRound = false -- faux pour un joueur arrivé en cours de partie, resté au lobby
 Haunts.start(Config, function()
 	return inRound and not amDead and (currentPhase == "CALM" or currentPhase == "HUNT")
 end)
+
+-- Un vrai screamer, au plus une fois par nuit et jamais au même moment
+local function planScreamer()
+	if math.random() < Config.ScreamerChance then
+		local night = title.Text
+		task.delay(math.random(12, math.max(13, Config.HuntTime - 10)), function()
+			if currentPhase == "HUNT" and title.Text == night and inRound and not amDead then
+				Screamer.play(overlayGui, Config.HauntSounds.screamer, "pale")
+				shake(1.2)
+			end
+		end)
+	end
+end
 
 -- Seul, loin de tous : le cœur s'emballe
 local function updateHeartbeat()
@@ -3377,20 +5207,26 @@ function handlers.phase(data)
 	playMusic(data.phase)
 	endsAt = os.clock() + data.duration
 	currentPhase = data.phase
+	memo.Visible = false -- le mot secret ne s'affiche que pendant le calme
+	emoteBar.Visible = inRound and not amDead and (data.phase == "QUESTION" or data.phase == "VOTE")
 	if data.phase == "CALM" then
 		Haunts.watcher(data.night)
 	elseif data.phase ~= "QUESTION" then
 		detectiveButton.Visible = false
 	end
 	clearPanel()
-	powers.Visible = isDouble and not amDead and data.phase == "HUNT"
+	kit = if isDouble then KITS.double elseif isKiller then KITS.killer else {}
+	powers.Visible = next(kit) ~= nil and not amDead and data.phase == "HUNT"
 	if data.phase == "HUNT" then
-		attackButton.Visible = true
+		for power, b in powerButtons do
+			b.Visible = kit[power] == true
+		end
 		attackReadyAt = os.clock() + Config.AttackDelay
 		showBig(string.upper(t(data.title)), RED, t("hunt.big"), 3)
 		shake(0.6)
+		planScreamer()
 	elseif data.phase == "LOBBY" then
-		isDouble, amDead, inRound = false, false, false
+		isDouble, isKiller, amDead, inRound = false, false, false, false
 		job.Visible, detectiveButton.Visible = false, false
 		role.Visible, progress.Visible = false, false
 		stopSpectate()
@@ -3412,7 +5248,7 @@ end
 
 function handlers.progress(data)
 	progress.Visible = true
-	progress.Text = t({ k = "progress", fuses = data.fuses, needed = data.needed })
+	progress.Text = t({ k = "progress", fuses = data.fuses, needed = data.needed, masks = data.masks })
 end
 
 function handlers.role(data)
@@ -3420,9 +5256,62 @@ function handlers.role(data)
 	if data.isDouble ~= nil then
 		isDouble = data.isDouble
 	end
+	if data.isKiller ~= nil then
+		isKiller = data.isKiller
+	end
 	role.Text = t(data.text)
-	role.BackgroundColor3 = if isDouble then Color3.fromRGB(110, 10, 20) else INK
+	role.BackgroundColor3 = if isDouble or isKiller then Color3.fromRGB(110, 10, 20) else INK
 	role.Visible = true
+end
+
+local myMap = nil
+function handlers.maps(data)
+	if currentPhase ~= "LOBBY" then
+		return
+	end
+	if data.counts[myMap or ""] == 0 then
+		myMap = nil -- nouveau vote
+	end
+	local choices = {}
+	for i, id in Config.Maps do
+		local color = ({ Color3.fromRGB(120, 78, 48), Color3.fromRGB(58, 98, 90), Color3.fromRGB(70, 110, 130) })[i]
+		local mark = if id == myMap then "✔ " else ""
+		table.insert(choices, { mark .. t({ k = "map.vote", map = { k = "map." .. id }, votes = data.counts[id] }), color, id })
+	end
+	showChoices("map", choices, function(id)
+		myMap = id
+	end)
+end
+
+function handlers.screamer(data)
+	Screamer.play(overlayGui, Config.HauntSounds.screamer, data.kind)
+	shake(1.2)
+end
+
+function handlers.swing()
+	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	local animator = humanoid and humanoid:FindFirstChildOfClass("Animator")
+	if animator then
+		local animation = Instance.new("Animation")
+		animation.AnimationId = "rbxassetid://522635514" -- coup d'outil R15 par défaut
+		local track = animator:LoadAnimation(animation)
+		track.Priority = Enum.AnimationPriority.Action
+		track:Play()
+	end
+end
+
+function handlers.memo(data)
+	memo.Text = t(data.text)
+	memo.Visible = true
+end
+
+function handlers.bet()
+	showChoices("bet", { { "A", BLUE, "A" }, { "B", ORANGE, "B" } })
+	role.Text = t("bet.title")
+end
+
+function handlers.emote(data)
+	playEmote(data.id)
 end
 
 function handlers.job(data)
@@ -3469,8 +5358,11 @@ function handlers.powers(data)
 		local b = powerButtons[data.power]
 		b.Visible = false
 		task.delay(data.seconds, function()
-			b.Visible = true
+			b.Visible = kit[data.power] == true
 		end)
+	end
+	if data.gone then
+		powerButtons[data.gone].Visible = false
 	end
 	if data.hide then
 		powers.Visible = false
@@ -3514,6 +5406,7 @@ end
 
 function handlers.reveal(data)
 	clearPanel()
+	emoteBar.Visible = false
 	endsAt = 0
 	if not data.side then
 		showBig(t("reveal.none"), WHITE, t("reveal.none.sub"), 3)
@@ -3525,7 +5418,7 @@ function handlers.reveal(data)
 		if not data.side then
 			showBig(t({ k = "reveal.none.end", name = string.upper(data.doubleName) }), RED, t("reveal.none.end.sub"), 4)
 		elseif data.wasDouble then
-			showBig(t("reveal.double"), GREEN, t({ k = "reveal.double.sub", name = data.doubleName }), 4)
+			showBig(t("reveal.double"), GREEN, t({ k = if data.escapes then "reveal.escape.sub" else "reveal.double.sub", name = data.doubleName }), 4)
 		else
 			showBig(t({ k = "reveal.real", name = string.upper(data.name) }), RED, t("reveal.real.sub"), 4)
 		end
@@ -3538,18 +5431,27 @@ end
 
 function handlers.dead()
 	amDead = true
+	emoteBar.Visible = false
+	memo.Visible = false
 	powers.Visible = false
 	clearPanel()
 	role.Text = t("role.dead")
 	role.BackgroundColor3 = INK
 	showBig(t("dead.big"), RED, nil, 3)
-	Haunts.jumpscare(overlayGui)
+	Screamer.play(overlayGui, Config.HauntSounds.screamer, "shadow")
 	flash()
 	shake(1.2)
 end
 
 function handlers.spectate(data)
 	spectated = data.models
+end
+
+local function culprits(data)
+	if data.killerName then
+		return { k = "end.killer", name = data.doubleName, killer = data.killerName }
+	end
+	return { k = "end.was", name = data.doubleName }
 end
 
 handlers["end"] = function(data)
@@ -3563,11 +5465,11 @@ handlers["end"] = function(data)
 		showBig(
 			t("end.humans"),
 			GREEN,
-			t(if data.escaped then "end.escaped" else { k = "end.was", name = data.doubleName }),
+			t(if data.escaped then "end.escaped" else culprits(data)),
 			data.duration
 		)
 	else
-		showBig(t("end.double"), RED, t({ k = "end.was", name = data.doubleName }), data.duration)
+		showBig(t("end.double"), RED, t(culprits(data)), data.duration)
 	end
 end
 
@@ -3607,16 +5509,207 @@ end
 ]]></string>
           </Properties>
         </Item>
+        <Item class="ModuleScript" referent="25">
+          <Properties>
+            <string name="Name">Screamer</string>
+            <string name="Source"><![CDATA[-- Screamers plein écran : un visage 3D sculpté qui se jette sur la caméra.
+local Debris = game:GetService("Debris")
+local RunService = game:GetService("RunService")
+local SoundService = game:GetService("SoundService")
+
+local Screamer = {}
+
+local M = Enum.Material
+local rgb = Color3.fromRGB
+
+-- ellipsoïde : une sphère n'accepte pas d'étirement, un SpecialMesh si
+local function blob(parent, sx, sy, sz, cframe, color, material)
+	local p = Instance.new("Part")
+	p.Size = Vector3.new(sx, sy, sz)
+	p.CFrame = cframe
+	p.Color = color
+	p.Material = material or M.SmoothPlastic
+	p.Anchored = true
+	local mesh = Instance.new("SpecialMesh")
+	mesh.MeshType = Enum.MeshType.Sphere
+	mesh.Parent = p
+	p.Parent = parent
+	return p
+end
+
+local function bar(parent, sx, sy, sz, cframe, color, material, shape)
+	local p = Instance.new("Part")
+	p.Size = Vector3.new(sx, sy, sz)
+	p.CFrame = cframe
+	p.Color = color
+	p.Material = material or M.SmoothPlastic
+	p.Shape = shape or Enum.PartType.Block
+	p.Anchored = true
+	p.Parent = parent
+	return p
+end
+
+local LOOKS = {
+	shadow = { skin = rgb(20, 18, 24), iris = rgb(255, 20, 20), socket = rgb(0, 0, 0), tooth = rgb(196, 186, 160), hair = rgb(4, 4, 6), jaw = 1.5 },
+	doll = { skin = rgb(232, 214, 200), iris = rgb(20, 20, 24), socket = rgb(40, 20, 24), tooth = rgb(245, 240, 230), hair = rgb(74, 40, 20), jaw = 0.9 },
+	pale = { skin = rgb(172, 178, 170), iris = rgb(240, 240, 235), socket = rgb(26, 14, 18), tooth = rgb(206, 196, 150), hair = rgb(16, 14, 14), jaw = 1.9 },
+}
+
+-- Visage tourné vers -Z ; renvoie le modèle et les pièces de la mâchoire
+local function build(kind)
+	local look = LOOKS[kind]
+	local model = Instance.new("Model")
+	local jaw = {}
+	local at = CFrame.new
+	blob(model, 4, 5, 4, at(0, 0.6, 0), look.skin) -- crâne
+	blob(model, 3, 1.4, 1.6, at(0, 1.5, -1.2), look.skin) -- arcade
+	for _, s in { -1, 1 } do
+		blob(model, 1.2, 0.8, 1.3, at(s * 1.2, -0.25, -1.05) * CFrame.Angles(0, 0, s * 0.35), look.skin) -- pommette
+		blob(model, 1.35, 1.25, 0.9, at(s * 0.82, 0.75, -1.72), look.socket)
+		local eye = blob(model, 0.8, 0.8, 0.7, at(s * 0.82, 0.75, -1.95), if kind == "shadow" then look.socket else rgb(236, 230, 214))
+		eye.Name = "Eye"
+		blob(model, 0.36, 0.36, 0.2, at(s * 0.8, 0.75, -2.28), look.iris, M.Neon)
+		if kind ~= "shadow" then
+			blob(model, 0.12, 0.12, 0.1, at(s * 0.8, 0.75, -2.38), rgb(0, 0, 0))
+		end
+		-- cernes et veines
+		for v = 0, 2 do
+			bar(model, 0.05, 0.9, 0.06, at(s * (0.5 + v * 0.35), -0.35, -1.98 + v * 0.2) * CFrame.Angles(0.2, 0, s * (v - 1) * 0.3), look.socket)
+		end
+		blob(model, 0.3, 0.45, 0.3, at(s * 0.2, -0.35, -2.1), look.socket) -- narines
+		blob(model, 0.6, 1.2, 0.9, at(s * 2, 0.4, 0), look.skin) -- oreille
+	end
+	-- Bouche béante
+	blob(model, 2.4, 1.4 + look.jaw, 1.4, at(0, -1.7 - look.jaw * 0.4, -1.15), rgb(20, 2, 4))
+	table.insert(jaw, blob(model, 2.8, 1.2, 2.6, at(0, -2.5 - look.jaw, -0.6), look.skin))
+	table.insert(jaw, blob(model, 1, 0.35, 1.4, at(0, -2 - look.jaw * 0.8, -1.4), rgb(96, 20, 28))) -- langue
+	for i = -4, 4 do
+		local bend = math.abs(i) * 0.07
+		local long = 0.55 + (if i % 2 == 0 then 0.3 else 0)
+		bar(model, 0.22, long, 0.18, at(i * 0.25, -1.15 - long / 2, -1.85 + bend) * CFrame.Angles(0.1, 0, i * 0.05), look.tooth)
+		table.insert(jaw, bar(model, 0.2, long, 0.18, at(i * 0.24, -2.05 - look.jaw + long / 2, -1.75 + bend) * CFrame.Angles(-0.1, 0, -i * 0.05), look.tooth))
+	end
+	-- Cheveux en mèches
+	local rng = Random.new(5)
+	for i = 0, 34 do
+		local angle = i / 34 * math.pi + math.rad(rng:NextNumber(-4, 4))
+		local x, z = math.cos(angle) * 2.05, math.sin(angle) * 1.6
+		local length = rng:NextNumber(4, 7)
+		bar(model, 0.22, length, 0.16, at(x, 2.4 - length / 2, z - 0.4) * CFrame.Angles(rng:NextNumber(-0.1, 0.1), 0, x * 0.05), look.hair, M.Fabric)
+	end
+	blob(model, 4.3, 2.6, 4.2, at(0, 2.2, 0.35), look.hair, M.Fabric)
+	for i = -2, 2 do -- mèches devant le visage
+		local length = rng:NextNumber(1.6, 3.4)
+		bar(model, 0.13, length, 0.08, at(i * 0.7 + 0.2, 2.35 - length / 2, -1.75) * CFrame.Angles(0.12, 0, i * 0.08), look.hair, M.Fabric)
+	end
+	-- Mains griffues, de chaque côté
+	local hands = {}
+	for _, s in { -1, 1 } do
+		table.insert(hands, blob(model, 1.7, 1.9, 0.8, at(s * 4, -1.6, -1.6), look.skin))
+		for f = -2, 2 do
+			local base = at(s * 4 + f * 0.36, -0.2 + (2 - math.abs(f)) * 0.15, -2) * CFrame.Angles(-0.5, 0, -f * 0.12)
+			table.insert(hands, bar(model, 0.26, 1.9, 0.26, base, look.skin))
+			table.insert(hands, bar(model, 0.14, 0.8, 0.14, base * at(0, 1.2, -0.15) * CFrame.Angles(-0.4, 0, 0), rgb(30, 24, 22)))
+		end
+	end
+	return model, jaw, hands
+end
+
+local busy = false
+
+-- kind : "shadow", "doll" ou "pale"
+function Screamer.play(gui, soundId, kind)
+	if busy then
+		return
+	end
+	busy = true
+	kind = if LOOKS[kind] then kind else "shadow"
+
+	local back = Instance.new("Frame")
+	back.Size = UDim2.fromScale(1, 1)
+	back.BackgroundColor3 = Color3.new(0, 0, 0)
+	back.BorderSizePixel = 0
+	back.ZIndex = 60
+	back.Parent = gui
+	local view = Instance.new("ViewportFrame")
+	view.Size = UDim2.fromScale(1, 1)
+	view.BackgroundTransparency = 1
+	view.Ambient = rgb(50, 42, 48)
+	view.LightColor = rgb(255, 214, 200)
+	view.LightDirection = Vector3.new(0.3, 0.8, 1) -- éclairé par en dessous
+	view.ZIndex = 61
+	view.Parent = back
+	local model, jaw, hands = build(kind)
+	model.Parent = view
+	local camera = Instance.new("Camera")
+	camera.FieldOfView = 60
+	camera.Parent = view
+	view.CurrentCamera = camera
+
+	local sound = Instance.new("Sound")
+	sound.SoundId = soundId
+	sound.Volume = 1.6
+	sound.Parent = SoundService
+	sound:Play()
+	Debris:AddItem(sound, 6)
+
+	local rng = Random.new()
+	local start, length = os.clock(), 1.15
+	local jawStart, handStart = {}, {}
+	for i, p in jaw do
+		jawStart[i] = p.CFrame
+	end
+	for i, p in hands do
+		handStart[i] = p.CFrame
+	end
+	local connection
+	connection = RunService.RenderStepped:Connect(function()
+		local time = (os.clock() - start) / length
+		if time >= 1 then
+			connection:Disconnect()
+			back:Destroy()
+			busy = false
+			return
+		end
+		-- Surgit du noir, se fige une fraction de seconde, puis se jette sur l'écran
+		local distance
+		if time < 0.18 then
+			distance = 22 - 40 * time
+		elseif time < 0.35 then
+			distance = 14.8
+		else
+			distance = 14.8 - 10.6 * math.min(1, (time - 0.35) / 0.2)
+		end
+		local shake = if time > 0.35 then 0.32 else 0.06
+		camera.CFrame = CFrame.lookAt(Vector3.new(0, -0.6, -distance), Vector3.new(0, -0.6, 0))
+			* CFrame.new(rng:NextNumber(-shake, shake), rng:NextNumber(-shake, shake), 0)
+			* CFrame.Angles(0, 0, rng:NextNumber(-shake, shake) * 0.5)
+		local open = math.clamp((time - 0.3) / 0.15, 0, 1)
+		for i, p in jaw do
+			p.CFrame = jawStart[i] * CFrame.new(0, (1 - open) * 1.1, 0)
+		end
+		for i, p in hands do
+			p.CFrame = handStart[i] + Vector3.new(0, -2 + open * 2, open * -1.4)
+		end
+		-- Stroboscope doux : rares coupures au noir, sans flash blanc
+		view.ImageTransparency = if time > 0.75 and rng:NextNumber() < 0.15 then 0.7 else 0
+	end)
+end
+
+return Screamer
+]]></string>
+          </Properties>
+        </Item>
       </Item>
     </Item>
   </Item>
-  <Item class="TextChatService" referent="21">
+  <Item class="TextChatService" referent="26">
     <Properties>
       <string name="Name">TextChatService</string>
       <token name="ChatVersion">1</token>
     </Properties>
   </Item>
-  <Item class="Workspace" referent="22">
+  <Item class="Workspace" referent="27">
     <Properties>
       <string name="Name">Workspace</string>
       <bool name="NeedsPivotMigration">false</bool>

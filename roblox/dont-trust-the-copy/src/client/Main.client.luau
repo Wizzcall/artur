@@ -10,6 +10,7 @@ local UserInputService = game:GetService("UserInputService")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local Texts = require(ReplicatedStorage.Shared:WaitForChild("Texts"))
 local Haunts = require(script.Parent:WaitForChild("Haunts"))
+local Screamer = require(script.Parent:WaitForChild("Screamer"))
 
 local player = Players.LocalPlayer
 local toClient = ReplicatedStorage:WaitForChild("ToClient")
@@ -125,13 +126,16 @@ local function clearPanel()
 end
 
 -- choices = { { texte, couleur, valeur } } ; un clic envoie `kind` au serveur
-local function showChoices(kind, choices)
+local function showChoices(kind, choices, onPick)
 	clearPanel()
 	local buttons = {}
 	for i, choice in choices do
 		local b
 		b = button(panel, choice[1], choice[2], function()
 			toServer:FireServer(kind, choice[3])
+			if onPick then
+				onPick(choice[3])
+			end
 			for _, other in buttons do
 				other.BackgroundTransparency = if other == b then 0 else 0.65
 			end
@@ -152,7 +156,14 @@ powers.BackgroundTransparency = 1
 powers.Visible = false
 powers.Parent = gui
 local powerButtons = {}
-for i, power in { "attack", "sabotage", "lock", "scream" } do
+-- Le Double et le Tueur n'ont pas les mêmes boutons, mais les mêmes emplacements
+local SLOTS = { attack = 1, sabotage = 2, lock = 3, scream = 4, trap = 3, doll = 4 }
+local KITS = {
+	double = { attack = true, sabotage = true, lock = true, scream = true },
+	killer = { attack = true, trap = true, doll = true },
+}
+local kit = {}
+for power, i in SLOTS do
 	local b = button(powers, t("btn." .. power), if power == "attack" then RED else Color3.fromRGB(110, 60, 190), function()
 		toServer:FireServer(power)
 	end)
@@ -175,7 +186,10 @@ local POWER_KEYS = {
 }
 UserInputService.InputBegan:Connect(function(input)
 	local power = POWER_KEYS[input.KeyCode]
-	if power and powers.Visible and not UserInputService:GetFocusedTextBox() then
+	if kit == KITS.killer then
+		power = if power == "lock" then "trap" elseif power == "scream" then "doll" else power
+	end
+	if power and kit[power] and powers.Visible and not UserInputService:GetFocusedTextBox() then
 		toServer:FireServer(power)
 	end
 end)
@@ -515,12 +529,26 @@ inviteButton.Position = UDim2.fromScale(0, 0.7)
 local endsAt = 0
 local attackReadyAt = 0
 local isDouble = false
+local isKiller = false
 local amDead = false
 local currentPhase = "LOBBY"
 local inRound = false -- faux pour un joueur arrivé en cours de partie, resté au lobby
 Haunts.start(Config, function()
 	return inRound and not amDead and (currentPhase == "CALM" or currentPhase == "HUNT")
 end)
+
+-- Un vrai screamer, au plus une fois par nuit et jamais au même moment
+local function planScreamer()
+	if math.random() < Config.ScreamerChance then
+		local night = title.Text
+		task.delay(math.random(12, math.max(13, Config.HuntTime - 10)), function()
+			if currentPhase == "HUNT" and title.Text == night and inRound and not amDead then
+				Screamer.play(overlayGui, Config.HauntSounds.screamer, "pale")
+				shake(1.2)
+			end
+		end)
+	end
+end
 
 -- Seul, loin de tous : le cœur s'emballe
 local function updateHeartbeat()
@@ -554,14 +582,18 @@ function handlers.phase(data)
 		detectiveButton.Visible = false
 	end
 	clearPanel()
-	powers.Visible = isDouble and not amDead and data.phase == "HUNT"
+	kit = if isDouble then KITS.double elseif isKiller then KITS.killer else {}
+	powers.Visible = next(kit) ~= nil and not amDead and data.phase == "HUNT"
 	if data.phase == "HUNT" then
-		attackButton.Visible = true
+		for power, b in powerButtons do
+			b.Visible = kit[power] == true
+		end
 		attackReadyAt = os.clock() + Config.AttackDelay
 		showBig(string.upper(t(data.title)), RED, t("hunt.big"), 3)
 		shake(0.6)
+		planScreamer()
 	elseif data.phase == "LOBBY" then
-		isDouble, amDead, inRound = false, false, false
+		isDouble, isKiller, amDead, inRound = false, false, false, false
 		job.Visible, detectiveButton.Visible = false, false
 		role.Visible, progress.Visible = false, false
 		stopSpectate()
@@ -591,9 +623,48 @@ function handlers.role(data)
 	if data.isDouble ~= nil then
 		isDouble = data.isDouble
 	end
+	if data.isKiller ~= nil then
+		isKiller = data.isKiller
+	end
 	role.Text = t(data.text)
-	role.BackgroundColor3 = if isDouble then Color3.fromRGB(110, 10, 20) else INK
+	role.BackgroundColor3 = if isDouble or isKiller then Color3.fromRGB(110, 10, 20) else INK
 	role.Visible = true
+end
+
+local myMap = nil
+function handlers.maps(data)
+	if currentPhase ~= "LOBBY" then
+		return
+	end
+	if data.counts[myMap or ""] == 0 then
+		myMap = nil -- nouveau vote
+	end
+	local choices = {}
+	for i, id in Config.Maps do
+		local color = ({ Color3.fromRGB(120, 78, 48), Color3.fromRGB(58, 98, 90), Color3.fromRGB(70, 110, 130) })[i]
+		local mark = if id == myMap then "✔ " else ""
+		table.insert(choices, { mark .. t({ k = "map.vote", map = { k = "map." .. id }, votes = data.counts[id] }), color, id })
+	end
+	showChoices("map", choices, function(id)
+		myMap = id
+	end)
+end
+
+function handlers.screamer(data)
+	Screamer.play(overlayGui, Config.HauntSounds.screamer, data.kind)
+	shake(1.2)
+end
+
+function handlers.swing()
+	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	local animator = humanoid and humanoid:FindFirstChildOfClass("Animator")
+	if animator then
+		local animation = Instance.new("Animation")
+		animation.AnimationId = "rbxassetid://522635514" -- coup d'outil R15 par défaut
+		local track = animator:LoadAnimation(animation)
+		track.Priority = Enum.AnimationPriority.Action
+		track:Play()
+	end
 end
 
 function handlers.memo(data)
@@ -654,8 +725,11 @@ function handlers.powers(data)
 		local b = powerButtons[data.power]
 		b.Visible = false
 		task.delay(data.seconds, function()
-			b.Visible = true
+			b.Visible = kit[data.power] == true
 		end)
+	end
+	if data.gone then
+		powerButtons[data.gone].Visible = false
 	end
 	if data.hide then
 		powers.Visible = false
@@ -731,13 +805,20 @@ function handlers.dead()
 	role.Text = t("role.dead")
 	role.BackgroundColor3 = INK
 	showBig(t("dead.big"), RED, nil, 3)
-	Haunts.jumpscare(overlayGui)
+	Screamer.play(overlayGui, Config.HauntSounds.screamer, "shadow")
 	flash()
 	shake(1.2)
 end
 
 function handlers.spectate(data)
 	spectated = data.models
+end
+
+local function culprits(data)
+	if data.killerName then
+		return { k = "end.killer", name = data.doubleName, killer = data.killerName }
+	end
+	return { k = "end.was", name = data.doubleName }
 end
 
 handlers["end"] = function(data)
@@ -751,11 +832,11 @@ handlers["end"] = function(data)
 		showBig(
 			t("end.humans"),
 			GREEN,
-			t(if data.escaped then "end.escaped" else { k = "end.was", name = data.doubleName }),
+			t(if data.escaped then "end.escaped" else culprits(data)),
 			data.duration
 		)
 	else
-		showBig(t("end.double"), RED, t({ k = "end.was", name = data.doubleName }), data.duration)
+		showBig(t("end.double"), RED, t(culprits(data)), data.duration)
 	end
 end
 

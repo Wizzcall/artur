@@ -106,6 +106,64 @@ Players.PlayerRemoving:Connect(function(player)
 	end
 end)
 
+-- ===== Vote de la map, dans le lobby =====
+local voting = false
+local votingEnds = 0
+local mapVotes = {}
+
+local function countVotes()
+	local counts = {}
+	for _, id in Config.Maps do
+		counts[id] = 0
+	end
+	for player, id in mapVotes do
+		if player.Parent then
+			counts[id] += 1
+		end
+	end
+	return counts
+end
+
+local function sendVotes()
+	toClient:FireAllClients("maps", { counts = countVotes() })
+end
+
+local function sendLobby(player)
+	local data = {
+		phase = "LOBBY",
+		night = 0,
+		duration = math.max(0, votingEnds - os.clock()),
+		title = "game.title",
+		subtitle = "lobby.sub",
+	}
+	if player then
+		toClient:FireClient(player, "phase", data)
+		toClient:FireClient(player, "maps", { counts = countVotes() })
+	else
+		toClient:FireAllClients("phase", data)
+		sendVotes()
+	end
+end
+
+local function chooseMap()
+	local counts, best, ties = countVotes(), -1, {}
+	for _, id in Config.Maps do
+		if counts[id] > best then
+			best, ties = counts[id], { id }
+		elseif counts[id] == best then
+			table.insert(ties, id)
+		end
+	end
+	return ties[world.rng:NextInteger(1, #ties)]
+end
+
+-- Un joueur qui arrive pendant le vote doit aussi pouvoir voter
+Players.PlayerAdded:Connect(function(player)
+	if voting then
+		sendLobby(player)
+	end
+end)
+
 -- ===== Actions des clients : jamais de confiance, tout est revérifié dans Round =====
 local lastAction = {}
 toServer.OnServerEvent:Connect(function(player, kind, value)
@@ -117,6 +175,13 @@ toServer.OnServerEvent:Connect(function(player, kind, value)
 	if kind == "effect" then
 		if Data.chooseEffect(player, value) then
 			aura(player)
+		end
+		return
+	end
+	if kind == "map" then
+		if voting and table.find(Config.Maps, value) then
+			mapVotes[player] = value
+			sendVotes()
 		end
 		return
 	end
@@ -137,6 +202,8 @@ toServer.OnServerEvent:Connect(function(player, kind, value)
 		round:lockDoor(p)
 	elseif kind == "scream" then
 		round:fakeScream(p)
+	elseif kind == "trap" or kind == "doll" then
+		round:placeTrap(p, kind)
 	elseif kind == "emote" then
 		round:emote(p, value)
 	elseif kind == "bet" then
@@ -231,7 +298,7 @@ local function playRound()
 		local winner = round:run(forced)
 		for _, p in participants do
 			if p.player and p.player.Parent then
-				local coins, won = Rules.reward(Config.Rewards, p, p == round.double, winner)
+				local coins, won = Rules.reward(Config.Rewards, p, round:isEvil(p), winner)
 				if Shop.isVip(p.player) then
 					coins *= 2
 				end
@@ -271,13 +338,14 @@ while true do
 	while #Players:GetPlayers() == 0 do
 		task.wait(1)
 	end
-	toClient:FireAllClients("phase", {
-		phase = "LOBBY",
-		night = 0,
-		duration = Config.LobbyTime,
-		title = "game.title",
-		subtitle = "lobby.sub",
-	})
+	mapVotes = {}
+	voting = true
+	votingEnds = os.clock() + Config.LobbyTime
+	sendLobby(nil)
 	task.wait(Config.LobbyTime)
+	voting = false
+	local map = chooseMap()
+	toClient:FireAllClients("toast", { text = { k = "map.chosen", map = { k = "map." .. map } }, seconds = 5 })
+	world:setArena(map)
 	playRound()
 end

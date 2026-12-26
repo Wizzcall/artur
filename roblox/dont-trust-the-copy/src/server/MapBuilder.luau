@@ -1,18 +1,21 @@
--- Construit le chalet, la salle du procès et le lobby au lancement du serveur.
+-- Construit le lobby, la salle du procès et, à chaque partie, la map choisie.
 local Lighting = game:GetService("Lighting")
+local Props = require(script.Parent.Props)
+local Themes = require(script.Parent.Themes)
 
 local MapBuilder = {}
 
-local WOOD = Color3.fromRGB(92, 64, 45)
 local DARK = Color3.fromRGB(48, 36, 30)
-local TRIAL = Vector3.new(0, 0, 300)
-local LOBBY = Vector3.new(0, 0, -300)
+local WOOD = Color3.fromRGB(92, 64, 45)
+local shadow = Color3.fromRGB(5, 5, 8)
+local TRIAL = Vector3.new(0, 0, 500)
+local LOBBY = Vector3.new(0, 0, -500)
 
-function MapBuilder.build()
-	local map = Instance.new("Folder")
-	map.Name = "Map"
-	map.Parent = workspace
+local ROOM = 34 -- côté d'une pièce ; une map fait 3 x 3 pièces
+local HALF = ROOM * 1.5
+local HEIGHT = 14
 
+local function tools(map)
 	local function part(name, size, position, color, material)
 		local p = Instance.new("Part")
 		p.Name = name
@@ -56,197 +59,37 @@ function MapBuilder.build()
 		return gui
 	end
 
-	-- ===== Ambiance =====
+	return part, light, label
+end
+
+local function effect(class, properties)
+	local e = Lighting:FindFirstChildOfClass(class) or Instance.new(class)
+	for name, value in properties do
+		e[name] = value
+	end
+	e.Parent = Lighting
+end
+
+local function ambiance(theme)
 	Lighting.ClockTime = 0
 	Lighting.Brightness = 1
-	Lighting.Ambient = Color3.fromRGB(38, 38, 52)
-	Lighting.OutdoorAmbient = Color3.fromRGB(30, 34, 52)
-	local atmosphere = Instance.new("Atmosphere")
-	atmosphere.Density = 0.4
-	atmosphere.Color = Color3.fromRGB(150, 160, 190)
-	atmosphere.Parent = Lighting
-	local grade = Instance.new("ColorCorrectionEffect")
-	grade.Contrast = 0.15
-	grade.Saturation = -0.2
-	grade.Parent = Lighting
+	Lighting.EnvironmentDiffuseScale = 0.4
+	Lighting.EnvironmentSpecularScale = 1
+	Lighting.Ambient = theme.ambient
+	Lighting.OutdoorAmbient = theme.outdoor
+	effect("Atmosphere", { Density = theme.fog, Color = theme.fogColor, Haze = 2 })
+	effect("ColorCorrectionEffect", { Contrast = 0.18, Saturation = -0.18, TintColor = theme.tint })
+	effect("BloomEffect", { Intensity = 0.7, Size = 28, Threshold = 1.1 })
+	effect("DepthOfFieldEffect", { FarIntensity = 0.18, FocusDistance = 22, InFocusRadius = 28, NearIntensity = 0 })
+end
 
-	-- ===== Chalet 80 x 80 =====
-	part("Snow", Vector3.new(260, 2, 260), Vector3.new(0, -2, 0), Color3.fromRGB(225, 232, 245), Enum.Material.Snow)
-	part("Floor", Vector3.new(82, 1, 82), Vector3.new(0, -0.5, 0), WOOD)
-	part("Roof", Vector3.new(82, 1, 82), Vector3.new(0, 16.5, 0), DARK)
-	for _, side in { -1, 1 } do
-		-- Mur percé de deux vraies fenêtres : on voit la tempête dehors
-		local function wall(name, length, y, height, along, color, material)
-			local size = Vector3.new(1, height, length)
-			local position = Vector3.new(side * 40.5, y, along)
-			local a = part(name, size, position, color, material)
-			local b = part(name, Vector3.new(size.Z, size.Y, size.X), Vector3.new(along, y, position.X), color, material)
-			return a, b
-		end
-		for _, s in { { -41, -24 }, { -16, 16 }, { 24, 41 } } do
-			wall("Wall", s[2] - s[1], 8, 16, (s[1] + s[2]) / 2, WOOD)
-		end
-		for _, c in { -20, 20 } do
-			wall("WallLow", 8, 2.75, 5.5, c, WOOD)
-			wall("WallHigh", 8, 13.25, 5.5, c, WOOD)
-			local a, b = wall("Glass", 8, 8, 5, c, Color3.fromRGB(150, 180, 220), Enum.Material.Glass)
-			a.Transparency, b.Transparency = 0.6, 0.6
-			wall("Frame", 0.4, 8, 5, c, DARK)
-		end
-	end
-	-- Murs intérieurs en croix : portes de 8 de large à ±20
-	for _, segment in { { -40, -24 }, { -16, 16 }, { 24, 40 } } do
-		local length, center = segment[2] - segment[1], (segment[1] + segment[2]) / 2
-		part("InnerZ", Vector3.new(1, 16, length), Vector3.new(0, 8, center), DARK)
-		part("InnerX", Vector3.new(length, 16, 1), Vector3.new(center, 8, 0), DARK)
-	end
-	local doors = {} -- invisibles et ouvertes, sauf quand le Double les verrouille
-	for _, c in { -20, 20 } do -- linteaux
-		for _, door in
-			{
-				part("Door", Vector3.new(0.6, 10, 8), Vector3.new(0, 5, c), Color3.fromRGB(110, 25, 25)),
-				part("Door", Vector3.new(8, 10, 0.6), Vector3.new(c, 5, 0), Color3.fromRGB(110, 25, 25)),
-			}
-		do
-			door.CanCollide = false
-			door.CanQuery = false
-			door.Transparency = 1
-			table.insert(doors, door)
-		end
-		part("Lintel", Vector3.new(1, 6, 8), Vector3.new(0, 13, c), DARK)
-		part("Lintel", Vector3.new(8, 6, 1), Vector3.new(c, 13, 0), DARK)
-	end
-
-	-- Poutres au plafond
-	for z = -32, 32, 16 do
-		part("Beam", Vector3.new(80, 1, 1.2), Vector3.new(0, 15.4, z), DARK)
-	end
-
-	-- Dehors : forêt, neige qui tombe et une silhouette qui observe
-	local random = Random.new(7)
-	for _ = 1, 60 do
-		local angle, distance = random:NextNumber(0, 2 * math.pi), random:NextNumber(66, 120)
-		local x, z, height = math.cos(angle) * distance, math.sin(angle) * distance, random:NextNumber(14, 26)
-		part("Trunk", Vector3.new(1.6, height, 1.6), Vector3.new(x, height / 2 - 1, z), DARK, Enum.Material.Wood)
-		for level = 1, 3 do
-			local width = 11 - level * 2.6
-			local leaves = part("Leaves", Vector3.new(width, 3, width), Vector3.new(x, height * (0.35 + level * 0.2), z), Color3.fromRGB(38, 62, 52), Enum.Material.Snow)
-			leaves.Orientation = Vector3.new(0, level * 30, 0)
-		end
-	end
-	for _, o in { { 0, 52, 130, 18 }, { 0, -52, 130, 18 }, { 52, 0, 18, 130 }, { -52, 0, 18, 130 } } do
-		local cloud = part("Snowfall", Vector3.new(o[3], 1, o[4]), Vector3.new(o[1], 30, o[2]), DARK)
-		cloud.Transparency = 1
-		cloud.CanCollide = false
-		local flakes = Instance.new("ParticleEmitter")
-		flakes.Texture = "rbxasset://textures/particles/sparkles_main.dds"
-		flakes.EmissionDirection = Enum.NormalId.Bottom
-		flakes.Rate = 60
-		flakes.Lifetime = NumberRange.new(4)
-		flakes.Speed = NumberRange.new(7, 10)
-		flakes.Acceleration = Vector3.new(3, 0, 1)
-		flakes.Size = NumberSequence.new(0.35)
-		flakes.Parent = cloud
-	end
-	local shadow = Color3.fromRGB(5, 5, 8)
-	part("WatcherBody", Vector3.new(2.4, 8, 1.4), Vector3.new(-20, 3, -56), shadow, Enum.Material.SmoothPlastic)
-	part("WatcherHead", Vector3.new(1.8, 2, 1.6), Vector3.new(-20, 8, -56), shadow, Enum.Material.SmoothPlastic)
-	for _, x in { -20.4, -19.6 } do
-		part("WatcherEye", Vector3.new(0.3, 0.2, 0.1), Vector3.new(x, 8.2, -55.15), Color3.fromRGB(255, 20, 20), Enum.Material.Neon)
-	end
-
-	-- Mobilier, plaqué contre les murs extérieurs
-	local red, white = Color3.fromRGB(130, 40, 40), Color3.fromRGB(200, 200, 205)
-	part("Rug", Vector3.new(16, 0.1, 16), Vector3.new(-20, 0.05, -20), red, Enum.Material.Fabric)
-	part("Sofa", Vector3.new(4, 3, 12), Vector3.new(-37, 1.5, -28), red, Enum.Material.Fabric)
-	part("Fireplace", Vector3.new(10, 9, 3), Vector3.new(-28, 4.5, -38), Color3.fromRGB(90, 90, 95), Enum.Material.Cobblestone)
-	part("Fire", Vector3.new(5, 3, 0.4), Vector3.new(-28, 2, -36.4), Color3.fromRGB(255, 120, 30), Enum.Material.Neon)
-	part("Counter", Vector3.new(20, 4, 4), Vector3.new(24, 2, -37.5), white, Enum.Material.Marble)
-	part("Fridge", Vector3.new(4, 9, 4), Vector3.new(37.5, 4.5, -37.5), white, Enum.Material.Metal)
-	for _, x in { -32, -20 } do
-		part("Bed", Vector3.new(7, 2.5, 10), Vector3.new(x, 1.25, 34.5), Color3.fromRGB(60, 80, 130), Enum.Material.Fabric)
-		part("Pillow", Vector3.new(5, 0.8, 2.5), Vector3.new(x, 2.9, 38), white, Enum.Material.Fabric)
-	end
-	part("Shelf", Vector3.new(9, 10, 2), Vector3.new(-6.5, 5, -38.8), DARK)
-	for i = 0, 11 do -- livres
-		local color = Color3.fromHSV((i * 0.17) % 1, 0.5, 0.45)
-		part("Book", Vector3.new(0.9, 1.6, 0.4), Vector3.new(-9.6 + (i % 6) * 1.2, if i < 6 then 4 else 7, -37.7), color, Enum.Material.Fabric)
-	end
-	-- Une armoire-cachette par pièce : { centre, direction de la porte }
-	local hideSpots = {}
-	for _, spot in
-		{
-			{ Vector3.new(-37.9, 4.5, -12.4), Vector3.new(1, 0, 0) },
-			{ Vector3.new(37.9, 4.5, -9.5), Vector3.new(-1, 0, 0) },
-			{ Vector3.new(-6, 4.5, 37.9), Vector3.new(0, 0, -1) },
-			{ Vector3.new(8, 4.5, 37.9), Vector3.new(0, 0, -1) },
-		}
-	do
-		local center, out = spot[1], spot[2]
-		local alongX = out.X ~= 0
-		local cabinet = part("Cabinet", if alongX then Vector3.new(4, 9, 5) else Vector3.new(5, 9, 4), center, DARK)
-		part("CabinetGap", if alongX then Vector3.new(0.1, 8, 0.25) else Vector3.new(0.25, 8, 0.1), center + out * 2.03, shadow, Enum.Material.SmoothPlastic)
-		local inside = Vector3.new(center.X, 3.2, center.Z)
-		local exit = inside + out * 5
-		table.insert(hideSpots, {
-			part = cabinet,
-			inside = CFrame.lookAt(inside, exit),
-			exit = CFrame.lookAt(exit, exit + out),
-		})
-	end
-	part("Clock", Vector3.new(3, 10, 2), Vector3.new(-38.5, 5, -7), DARK)
-	part("ClockFace", Vector3.new(0.1, 2, 2), Vector3.new(-36.95, 8, -7), white, Enum.Material.Neon)
-	for i, z in { 6, 9.5 } do
-		local barrel = part("Barrel", Vector3.new(4, 3, 3), Vector3.new(38, 2, z), WOOD)
-		barrel.Shape = Enum.PartType.Cylinder
-		barrel.Orientation = Vector3.new(0, i * 15, 90)
-	end
-	-- Portraits dont les yeux brillent
-	for _, z in { -8, 8 } do
-		for _, side in { -1, 1 } do
-			part("Portrait", Vector3.new(0.3, 5, 4), Vector3.new(side * 0.7, 8, z), Color3.fromRGB(120, 90, 40), Enum.Material.Wood)
-			part("Canvas", Vector3.new(0.1, 4.2, 3.2), Vector3.new(side * 0.9, 8, z), shadow, Enum.Material.Fabric)
-			for _, eye in { -0.5, 0.5 } do
-				part("Eye", Vector3.new(0.1, 0.18, 0.35), Vector3.new(side * 0.97, 8.7, z + eye), Color3.fromRGB(255, 60, 40), Enum.Material.Neon)
-			end
-		end
-	end
-	-- Le feu reste allumé pendant les coupures
-	local fireLight = Instance.new("PointLight")
-	fireLight.Color = Color3.fromRGB(255, 120, 40)
-	fireLight.Range = 18
-	fireLight.Brightness = 1.2
-	fireLight.Parent = map.Fire
-	part("Workbench", Vector3.new(4, 4, 16), Vector3.new(37.5, 2, 20), DARK)
-	for _, c in { { -20, -20, "living" }, { 20, -20, "kitchen" }, { -20, 20, "bedroom" }, { 20, 20, "workshop" } } do
-		local sign = part("Sign", Vector3.new(1, 1, 1), Vector3.new(c[1], 13, c[2]), DARK)
-		sign.Transparency = 1
-		sign.CanCollide = false
-		label(sign, c[3], Vector3.zero, 7).MaxDistance = 45
-	end
-
-	local lamps = {}
-	for _, x in { -20, 20 } do
-		for _, z in { -20, 20 } do
-			table.insert(lamps, light(Vector3.new(x, 15.6, z), 40, Color3.fromRGB(255, 190, 120), 1.4))
-		end
-	end
-
-	local generator = part("Generator", Vector3.new(8, 6, 4), Vector3.new(26, 3, 37), Color3.fromRGB(70, 90, 70), Enum.Material.DiamondPlate)
-	label(generator, "⚙️", Vector3.new(0, 5, 0), 3)
-
-	-- Emplacements des fusibles et points d'apparition
-	local fuseSpots, spawns = {}, {}
-	for _, cx in { -20, 20 } do
-		for _, cz in { -20, 20 } do
-			for _, o in { { -10, -8 }, { 10, 8 }, { 10, -9 } } do
-				table.insert(fuseSpots, Vector3.new(cx + o[1], 1.5, cz + o[2]))
-			end
-			for _, o in { { -5, 5 }, { 5, -5 }, { 5, 5 } } do
-				table.insert(spawns, Vector3.new(cx + o[1], 4, cz + o[2]))
-			end
-		end
-	end
+-- ===== Lobby et procès : construits une seule fois =====
+function MapBuilder.build()
+	local map = Instance.new("Folder")
+	map.Name = "Map"
+	map.Parent = workspace
+	local part, light, label = tools(map)
+	ambiance(Themes.cabin)
 
 	-- ===== Salle du procès =====
 	part("TrialFloor", Vector3.new(60, 1, 60), TRIAL + Vector3.new(0, -0.5, 0), DARK, Enum.Material.Slate)
@@ -266,7 +109,30 @@ function MapBuilder.build()
 		podiums[letter] = TRIAL + Vector3.new(x, 5, 0)
 	end
 
+	for _, sx in { -1, 1 } do
+		for _, z in { -24, -8, 8, 24 } do
+			local base = CFrame.new(TRIAL + Vector3.new(sx * 27, 0, z))
+			local add = Props.maker(map, base)
+			add(3, 24, 3, 0, 12, 0, Color3.fromRGB(44, 40, 48), Enum.Material.Cobblestone)
+			add(4, 1.5, 4, 0, 0.75, 0, Color3.fromRGB(34, 31, 38), Enum.Material.Slate)
+			local flame = add(0.7, 1.1, 0.7, -sx * 2, 9, 0, Color3.fromRGB(255, 120, 40), Enum.Material.Neon, { shape = Enum.PartType.Ball })
+			local fire = Instance.new("PointLight")
+			fire.Color = Color3.fromRGB(255, 120, 50)
+			fire.Range = 16
+			fire.Parent = flame
+		end
+	end
+
 	-- ===== Lobby =====
+	for i, corner in { { -20, 20, 180 }, { 20, 20, 180 }, { -20, -20, 0 }, { 20, -20, 0 } } do
+		local origin = CFrame.new(LOBBY + Vector3.new(corner[1], 0, corner[2])) * CFrame.Angles(0, math.rad(corner[3] + 180), 0)
+		local prop = ({ "fireplace", "bookshelf", "sofa", "piano" })[i]
+		Props[prop](Props.maker(map, origin), i)
+	end
+	part("LobbyRoof", Vector3.new(51, 1, 51), LOBBY + Vector3.new(0, 14.5, 0), DARK)
+	for z = -20, 20, 10 do
+		part("LobbyBeam", Vector3.new(50, 0.9, 1.2), LOBBY + Vector3.new(0, 13.6, z), WOOD)
+	end
 	part("LobbyFloor", Vector3.new(50, 1, 50), LOBBY + Vector3.new(0, -0.5, 0), WOOD)
 	for _, side in { -1, 1 } do
 		part("LobbyWall", Vector3.new(1, 14, 50), LOBBY + Vector3.new(side * 25, 7, 0), DARK)
@@ -320,22 +186,199 @@ function MapBuilder.build()
 	spawnLocation.Anchored = true
 	spawnLocation.Neutral = true
 	spawnLocation.Duration = 0
-	spawnLocation.Color = red
+	spawnLocation.Color = Color3.fromRGB(130, 40, 40)
 	spawnLocation.Material = Enum.Material.Fabric
 	spawnLocation.Parent = map
 
-	return {
-		folder = map,
-		doors = doors,
-		hideSpots = hideSpots,
-		boards = boards,
-		lamps = lamps,
-		generator = generator,
-		fuseSpots = fuseSpots,
-		spawns = spawns,
-		podiums = podiums,
-		trial = TRIAL,
-	}
+	return { folder = map, podiums = podiums, trial = TRIAL, boards = boards }
+end
+
+-- ===== La map de la partie =====
+function MapBuilder.buildArena(id, parent)
+	local theme = Themes[id]
+	ambiance(theme)
+	local folder = Instance.new("Folder")
+	folder.Name = "Arena"
+	local part, _, label = tools(folder)
+	local random = Random.new(11)
+	local arena = { id = id, folder = folder, rooms = {}, lamps = {}, doors = {}, hideSpots = {}, fuseSpots = {}, spawns = {} }
+
+	part("Ground", Vector3.new(400, 2, 400), Vector3.new(0, -2, 0), theme.ground, theme.groundMaterial)
+	part("Roof", Vector3.new(HALF * 2 + 3, 1, HALF * 2 + 3), Vector3.new(0, HEIGHT + 0.5, 0), theme.ceiling, theme.ceilingMaterial)
+
+	-- Un pan de mur de 34, percé au milieu : porte à l'intérieur, fenêtre à l'extérieur
+	local function wall(alongX, line, center, exterior)
+		local function put(name, length, height, y, offset, thickness, color, material)
+			local size = if alongX then Vector3.new(length, height, thickness) else Vector3.new(thickness, height, length)
+			local position = if alongX then Vector3.new(center + offset, y, line) else Vector3.new(line, y, center + offset)
+			return part(name, size, position, color, material)
+		end
+		for _, s in { -1, 1 } do
+			put("Wall", 13, HEIGHT, HEIGHT / 2, s * 10.5, 1, theme.wall, theme.wallMaterial)
+			put("Baseboard", 13, 0.9, 0.45, s * 10.5, 1.3, theme.trim, theme.trimMaterial)
+			put("Rail", 13, 0.25, 4.6, s * 10.5, 1.2, theme.trim, theme.trimMaterial)
+			-- Cadres entre la porte et les meubles ; certains portraits te regardent
+			if random:NextNumber() < 0.6 then
+				local face = if alongX then Vector3.new(0, 0, 1) else Vector3.new(1, 0, 0)
+				for _, way in { -1, 1 } do
+					local frame = put("Picture", 2.3, 3, 7.2, s * 6.4, 0.2, theme.trim, theme.trimMaterial)
+					frame.Position += face * way * 0.6
+					local canvas = put("Canvas", 1.9, 2.6, 7.2, s * 6.4, 0.1, theme.canvas, Enum.Material.Fabric)
+					canvas.Position += face * way * 0.72
+					local head = put("Portrait", 0.8, 1, 7.5, s * 6.4, 0.06, shadow, Enum.Material.Fabric)
+					head.Position += face * way * 0.8
+					local bust = put("Portrait", 1.4, 0.8, 6.4, s * 6.4, 0.06, shadow, Enum.Material.Fabric)
+					bust.Position += face * way * 0.8
+					if random:NextNumber() < 0.3 then
+						for _, e in { -0.17, 0.17 } do
+							local eye = put("Eye", 0.13, 0.08, 7.6, s * 6.4 + e, 0.05, Color3.fromRGB(255, 60, 40), Enum.Material.Neon)
+							eye.Position += face * way * 0.85
+						end
+					end
+				end
+			end
+			put("Jamb", 0.6, 10.4, 5.2, s * 4.1, 1.5, theme.trim, theme.trimMaterial)
+		end
+		if exterior then
+			put("WallLow", 8, 3.5, 1.75, 0, 1, theme.wall, theme.wallMaterial)
+			put("WallHigh", 8, HEIGHT - 10, (HEIGHT + 10) / 2, 0, 1, theme.wall, theme.wallMaterial)
+			local glass = put("Glass", 8, 6.5, 6.75, 0, 0.3, Color3.fromRGB(150, 180, 210), Enum.Material.Glass)
+			glass.Transparency = 0.6
+			glass.Reflectance = 0.08
+			put("Mullion", 0.25, 6.5, 6.75, 0, 0.5, theme.trim, theme.trimMaterial)
+			put("Mullion", 8, 0.25, 6.9, 0, 0.5, theme.trim, theme.trimMaterial)
+			put("Sill", 8.8, 0.35, 3.6, 0, 1.9, theme.trim, theme.trimMaterial)
+		else
+			put("Lintel", 8, HEIGHT - 10, (HEIGHT + 10) / 2, 0, 1, theme.wall, theme.wallMaterial)
+			put("Frame", 9.2, 0.7, 10.2, 0, 1.6, theme.trim, theme.trimMaterial)
+			local door = put("Door", 8, 10, 5, 0, 0.6, Color3.fromRGB(110, 25, 25), Enum.Material.WoodPlanks)
+			door.CanCollide = false
+			door.CanQuery = false
+			door.Transparency = 1
+			table.insert(arena.doors, door)
+		end
+	end
+	for _, line in { -HALF, -ROOM / 2, ROOM / 2, HALF } do
+		for cell = -1, 1 do
+			wall(true, line, cell * ROOM, math.abs(line) == HALF)
+			wall(false, line, cell * ROOM, math.abs(line) == HALF)
+		end
+	end
+
+	for index, room in theme.rooms do
+		local col, row = (index - 1) % 3 - 1, math.floor((index - 1) / 3) - 1
+		local center = Vector3.new(col * ROOM, 0, row * ROOM)
+		table.insert(arena.rooms, { key = room.key, center = center })
+		part("Floor", Vector3.new(ROOM, 1, ROOM), center + Vector3.new(0, -0.5, 0), room.floor, room.material)
+		if room.rug then
+			part("Rug", Vector3.new(11, 0.08, 11), center + Vector3.new(0, 0.04, 0), room.rug, Enum.Material.Fabric)
+			part("RugBorder", Vector3.new(12, 0.05, 12), center + Vector3.new(0, 0.025, 0), theme.trim, Enum.Material.Fabric)
+		end
+
+		-- Trois meubles et une cachette, un par coin
+		local corners = { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } }
+		local hideCorner = random:NextInteger(1, 4)
+		local nextProp = 1
+		for c, corner in corners do
+			local origin = CFrame.new(center + Vector3.new(corner[1] * 12.5, 0, corner[2] * 12.5))
+				* CFrame.Angles(0, if corner[2] < 0 then math.pi else 0, 0)
+			local add = Props.maker(folder, origin)
+			if c == hideCorner then
+				local cabinet = add(5, 9, 4, 0, 4.5, 2, theme.cabinet, theme.cabinetMaterial, { name = "Cabinet" })
+				add(5.6, 0.5, 4.5, 0, 9.2, 1.9, theme.trim, theme.trimMaterial)
+				add(0.15, 8, 0.1, 0, 4.6, -0.03, shadow, Enum.Material.SmoothPlastic)
+				for _, side in { -1, 1 } do
+					add(2.1, 7.6, 0.12, side * 1.2, 4.6, -0.04, theme.cabinet, theme.cabinetMaterial)
+					add(0.2, 0.9, 0.2, side * 0.35, 4.6, -0.18, Color3.fromRGB(190, 160, 80), Enum.Material.Metal)
+					for slat = 0, 4 do
+						add(1.5, 0.1, 0.08, side * 1.2, 6.6 + slat * 0.3, -0.12, shadow, Enum.Material.SmoothPlastic)
+					end
+				end
+				table.insert(arena.hideSpots, {
+					part = cabinet,
+					inside = origin * CFrame.new(0, 3.2, 2),
+					exit = origin * CFrame.new(0, 3.2, -3.5),
+				})
+			else
+				local name = room.props[nextProp]
+				nextProp += 1
+				local main = Props[name](add, index * 10 + c)
+				if name == "generator" then
+					arena.generator = main
+					arena.generatorFront = (origin * CFrame.new(0, 1, -3.6)).Position
+					label(main, "⚙️", Vector3.new(0, 7, 0), 3)
+				end
+			end
+		end
+
+		-- Suspension
+		part("Cord", Vector3.new(0.12, 2, 0.12), center + Vector3.new(0, HEIGHT - 1, 0), shadow, Enum.Material.Metal)
+		local bulb = part("Lamp", theme.lampSize, center + Vector3.new(0, HEIGHT - 2.2, 0), theme.lamp, Enum.Material.Neon)
+		bulb.CastShadow = false
+		local shade = part("Shade", theme.lampSize + Vector3.new(0.6, 0, 0.6), center + Vector3.new(0, HEIGHT - 1.8, 0), theme.trim, Enum.Material.Metal)
+		shade.CastShadow = false
+		local lamp = Instance.new("PointLight")
+		lamp.Range = 32
+		lamp.Shadows = true
+		lamp.Parent = bulb
+		table.insert(arena.lamps, { part = bulb, light = lamp })
+
+		-- Poussière en suspension
+		local dust = Instance.new("ParticleEmitter")
+		dust.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+		dust.Rate = 4
+		dust.Lifetime = NumberRange.new(6)
+		dust.Speed = NumberRange.new(0.3)
+		dust.SpreadAngle = Vector2.new(180, 180)
+		dust.Size = NumberSequence.new(0.06)
+		dust.Transparency = NumberSequence.new(0.6)
+		local air = part("Air", Vector3.new(22, 6, 22), center + Vector3.new(0, 6, 0), shadow)
+		air.Transparency = 1
+		air.CanCollide = false
+		air.CanQuery = false
+		dust.Parent = air
+
+		local sign = part("Sign", Vector3.one, center + Vector3.new(0, 9.5, 0), shadow)
+		sign.Transparency = 1
+		sign.CanCollide = false
+		sign.CanQuery = false
+		label(sign, room.key, Vector3.zero, 6).MaxDistance = 34
+
+		for _, o in { { 7.6, 0 }, { -7.6, 0 }, { 0, 7.6 } } do
+			table.insert(arena.fuseSpots, center + Vector3.new(o[1], 1.5, o[2]))
+		end
+		for _, o in { { 5, 5 }, { -5, -5 } } do
+			table.insert(arena.spawns, center + Vector3.new(o[1], 3.5, o[2]))
+		end
+	end
+
+	-- ===== Dehors =====
+	for _ = 1, 90 do
+		local angle, distance = random:NextNumber(0, 2 * math.pi), random:NextNumber(82, 170)
+		theme.scenery(Props.maker(folder, CFrame.new(math.cos(angle) * distance, -1, math.sin(angle) * distance) * CFrame.Angles(0, angle, 0)), random)
+	end
+	for _, o in { { 0, HALF + 10, 130, 18 }, { 0, -HALF - 10, 130, 18 }, { HALF + 10, 0, 18, 130 }, { -HALF - 10, 0, 18, 130 } } do
+		local cloud = part("Weather", Vector3.new(o[3], 1, o[4]), Vector3.new(o[1], 32, o[2]), shadow)
+		cloud.Transparency = 1
+		cloud.CanCollide = false
+		cloud.CanQuery = false
+		local drops = Instance.new("ParticleEmitter")
+		drops.EmissionDirection = Enum.NormalId.Bottom
+		for name, value in theme.weather do
+			drops[name] = value
+		end
+		drops.Parent = cloud
+	end
+	-- La silhouette derrière une fenêtre ; elle approche chaque nuit (voir Haunts)
+	folder:SetAttribute("WatcherWall", -HALF)
+	part("WatcherBody", Vector3.new(2.4, 8, 1.4), Vector3.new(0, 3, -HALF - 16), shadow, Enum.Material.SmoothPlastic)
+	part("WatcherHead", Vector3.new(1.8, 2, 1.6), Vector3.new(0, 8, -HALF - 16), shadow, Enum.Material.SmoothPlastic)
+	for _, x in { -0.4, 0.4 } do
+		part("WatcherEye", Vector3.new(0.3, 0.2, 0.1), Vector3.new(x, 8.2, -HALF - 15.15), Color3.fromRGB(255, 20, 20), Enum.Material.Neon)
+	end
+
+	folder.Parent = parent
+	return arena
 end
 
 return MapBuilder

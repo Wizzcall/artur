@@ -17,10 +17,13 @@ function Round.new(world, config, rules, rng, participants)
 	self.participants = participants
 	self.fuses = 0
 	self.needed = #participants * config.FusesPerParticipant
+		+ math.max(0, #participants - config.MinParticipants) * config.FusesExtra
+	self.rooms = world:rooms()
+	self.strikes = 0
+	self.traps = {}
 	self.night = 0
 	self.phase = "START"
 	self.phaseStart = 0
-	self.killsLeft = 0
 	self.masks = config.DoubleMasks
 	self.bets = {}
 	self.previousTarget = nil
@@ -37,6 +40,7 @@ function Round.new(world, config, rules, rng, participants)
 		p.alive, p.fuses, p.carrying, p.totem, p.room = true, 0, false, "", ""
 		p.goodVotes, p.kills, p.goodBets = 0, 0, 0
 		p.hidden, p.hiddenUntil, p.hideReady, p.emoteReady, p.word = nil, 0, 0, 0, ""
+		p.trappedUntil = nil
 	end
 	return self
 end
@@ -51,9 +55,13 @@ function Round:living(filter)
 	return list
 end
 
+function Round:isEvil(p)
+	return p == self.double or p == self.killer
+end
+
 function Round:outcome()
 	local humans = self:living(function(p)
-		return p ~= self.double
+		return not self:isEvil(p)
 	end)
 	return self.rules.outcome(self.double.alive, #humans, self.fuses, self.needed)
 end
@@ -78,12 +86,13 @@ function Round:waitPhase(duration, early)
 			return
 		end
 		self:updateHidden()
+		self:updateTraps()
 		self.world:wait(0.1)
 	end
 end
 
 function Round:canInteract(p)
-	return p.alive and not p.hidden and (self.phase == "CALM" or self.phase == "HUNT") and not self:outcome()
+	return p.alive and not p.hidden and not p.trappedUntil and (self.phase == "CALM" or self.phase == "HUNT") and not self:outcome()
 end
 
 function Round:pickup(p)
@@ -119,17 +128,18 @@ function Round:eliminate(p)
 	p.alive = false
 	p.carrying = false
 	p.hidden = nil
+	p.trappedUntil = nil
 	self.world:kill(p)
 	self.world:send(p, "dead", {})
 end
 
 -- Le Double peut-il frapper maintenant ? Explique pourquoi si ce n'est pas le cas
 function Round:canStrike(p)
-	if p ~= self.double or not p.alive or p.hidden or self.phase ~= "HUNT" or self:outcome() then
+	if not self:isEvil(p) or not p.alive or p.hidden or p.trappedUntil or self.phase ~= "HUNT" or self:outcome() then
 		return false
 	end
 	local reason
-	if self.killsLeft <= 0 then
+	if self.strikes <= 0 then
 		reason = "toast.hunted"
 	elseif self.world:now() - self.phaseStart < self.config.AttackDelay then
 		reason = "toast.early"
@@ -142,13 +152,18 @@ function Round:canStrike(p)
 end
 
 function Round:strike(p, victim)
-	self.killsLeft -= 1
+	self.strikes -= 1
 	p.kills += 1
+	if p == self.killer then
+		self.world:weapon(p) -- la lame se voit : attention aux témoins
+	end
 	self:unhide(victim)
 	self:screamAt(victim)
 	self:eliminate(victim)
-	if self.killsLeft <= 0 then
-		self.world:send(p, "powers", { attackUsed = true })
+	if self.strikes <= 0 then
+		for _, evil in { self.double, self.killer } do
+			self.world:send(evil, "powers", { attackUsed = true })
+		end
 	end
 	return true
 end
@@ -160,7 +175,7 @@ function Round:attack(p)
 	local victim, best = nil, self.config.AttackRange
 	for _, other in self:living() do
 		-- Le vrai est protégé (il faut le procès), et un joueur caché est invisible
-		if other ~= p and other ~= self.target and not other.hidden then
+		if not self:isEvil(other) and other ~= self.target and not other.hidden then
 			local distance = self.world:distance(p, other)
 			if distance <= best then
 				victim, best = other, distance
@@ -195,7 +210,7 @@ end
 
 -- Se cacher, sortir, ou fouiller une armoire occupée quand on est le Double
 function Round:useSpot(p, spot)
-	if not p.alive or self.phase ~= "HUNT" or self:outcome() then
+	if not p.alive or p.trappedUntil or self.phase ~= "HUNT" or self:outcome() then
 		return false
 	end
 	if p.hidden then
@@ -204,10 +219,10 @@ function Round:useSpot(p, spot)
 	end
 	for _, other in self.participants do
 		if other.alive and other.hidden == spot then
-			if p ~= self.double then
+			if not self:isEvil(p) then
 				self.world:send(p, "toast", { text = "toast.occupied" })
 				return false
-			elseif other == self.target then
+			elseif other == self.target or self:isEvil(other) then
 				self.world:send(p, "toast", { text = "toast.nobody" })
 				return false
 			end
@@ -223,6 +238,71 @@ function Round:useSpot(p, spot)
 	self.world:hide(p, spot, true)
 	self.world:send(p, "toast", { text = { k = "toast.hidden", seconds = self.config.HideTime } })
 	return true
+end
+
+-- ===== Objets posés par le Tueur =====
+function Round:placeTrap(p, kind)
+	if p ~= self.killer or not p.alive or p.hidden or p.trappedUntil or self.phase ~= "HUNT" or self:outcome() then
+		return false
+	end
+	if (kind ~= "trap" and kind ~= "doll") or self.trapsLeft[kind] <= 0 then
+		return false
+	end
+	local id = self.world:placeTrap(p, kind)
+	if not id then
+		return false
+	end
+	self.trapsLeft[kind] -= 1
+	table.insert(self.traps, { id = id, kind = kind })
+	if self.trapsLeft[kind] <= 0 then
+		self.world:send(p, "powers", { gone = kind })
+	end
+	self.world:send(p, "toast", { text = "toast.placed." .. kind })
+	return true
+end
+
+function Round:updateTraps()
+	for _, p in self.participants do
+		if p.trappedUntil and self.world:now() >= p.trappedUntil then
+			p.trappedUntil = nil
+			self.world:snare(p, false)
+		end
+	end
+	if self.phase ~= "HUNT" then
+		return
+	end
+	for i = #self.traps, 1, -1 do
+		local trap = self.traps[i]
+		local reach = if trap.kind == "trap" then self.config.TrapRange else self.config.DollRange
+		for _, p in self:living() do
+			if not self:isEvil(p) and not p.hidden and not p.trappedUntil and self.world:trapDistance(trap.id, p) <= reach then
+				table.remove(self.traps, i)
+				self.world:removeTrap(trap.id)
+				if trap.kind == "trap" then
+					p.trappedUntil = self.world:now() + self.config.TrapTime
+					self.world:snare(p, true)
+					self.world:sound("snap")
+					self.world:send(p, "toast", { text = "toast.trapped" })
+				else
+					self.world:send(p, "screamer", { kind = "doll" })
+				end
+				break
+			end
+		end
+	end
+end
+
+function Round:clearTraps()
+	for _, trap in self.traps do
+		self.world:removeTrap(trap.id)
+	end
+	self.traps = {}
+	for _, p in self.participants do
+		if p.trappedUntil then
+			p.trappedUntil = nil
+			self.world:snare(p, false)
+		end
+	end
 end
 
 -- ===== Emotes du procès et paris des éliminés =====
@@ -412,6 +492,19 @@ function Round:chooseRoles(forced)
 		double = self.participants[self.rng:NextInteger(1, #self.participants)]
 	end
 	self.double = double
+	-- Le Tueur : complice du Double, à partir d'un certain nombre de participants
+	self.killer = nil
+	if forced == "KILLER" and player then
+		self.killer = player
+	elseif #self.participants >= self.config.KillerFrom then
+		local pool = {}
+		for _, p in self.participants do
+			if p ~= double and not (forced and p == player) then
+				table.insert(pool, p)
+			end
+		end
+		self.killer = pool[self.rng:NextInteger(1, #pool)]
+	end
 	self.forcedTarget = if forced == "TARGET" then player else nil
 	self.avoidTarget = if forced == "WITNESS" then player else nil
 end
@@ -420,7 +513,7 @@ end
 function Round:assignJobs()
 	local players, bots = {}, {}
 	for _, p in self.participants do
-		if p ~= self.double then
+		if not self:isEvil(p) then
 			table.insert(if p.isBot then bots else players, p)
 		end
 	end
@@ -440,8 +533,13 @@ function Round:chooseTarget()
 		return self.forcedTarget
 	end
 	local humans = self:living(function(p)
-		return p ~= self.double and p ~= self.avoidTarget
+		return not self:isEvil(p) and p ~= self.avoidTarget
 	end)
+	if #humans == 0 then
+		humans = self:living(function(p)
+			return not self:isEvil(p)
+		end)
+	end
 	local fresh = {}
 	for _, p in humans do
 		if not self.copied[p.id] then
@@ -469,7 +567,9 @@ end
 
 function Round:calm()
 	self.target = nil
-	self.killsLeft = if #self:living() >= self.config.BigGroup then 2 else 1
+	-- Partagé entre le Double et le Tueur : le premier qui frappe l'utilise
+	self.strikes = if #self:living() >= self.config.BigGroup then 2 else 1
+	self.trapsLeft = { trap = self.config.TrapsPerNight, doll = self.config.DollsPerNight }
 	local totems = self.rules.shuffle(self.rng, self.config.Totems)
 	for i, p in self:living() do
 		p.totem = totems[(i - 1) % #totems + 1]
@@ -487,13 +587,16 @@ function Round:calm()
 		for _, p in self.participants do
 			self.world:send(p, "role", {
 				isDouble = p == self.double,
-				text = if p == self.double
-					then "role.double"
-					else "role.human",
+				isKiller = p == self.killer,
+				text = if p == self.double then "role.double" elseif p == self.killer then "role.killer" else "role.human",
 			})
 		end
 		self.world:send(self.detective, "job", { text = "job.detective" })
 		self.world:send(self.medium, "job", { text = "job.medium" })
+		if self.killer then
+			self.world:send(self.killer, "job", { text = { k = "job.killer", name = self.double.name } })
+			self.world:send(self.double, "job", { text = { k = "job.ally", name = self.killer.name } })
+		end
 	else
 		self:setPhase(
 			"CALM",
@@ -549,12 +652,15 @@ function Round:hunt()
 		local key = "role.hunt.witness"
 		if p == self.double then
 			key = "role.hunt.double"
+		elseif p == self.killer then
+			key = "role.hunt.killer"
 		elseif p == self.target then
 			key = "role.hunt.target"
 		end
 		self.world:send(p, "role", {
 			isDouble = p == self.double,
 			isTarget = p == self.target,
+			isKiller = p == self.killer,
 			text = { k = key, name = self.target.name },
 		})
 	end
@@ -571,6 +677,10 @@ function Round:hunt()
 	})
 	self:waitPhase(self.config.HuntTime)
 	self:updateHidden(true)
+	self:clearTraps()
+	if self.killer then
+		self.world:send(self.killer, "powers", { hide = true })
+	end
 	self.world:send(self.double, "powers", { hide = true })
 end
 
@@ -588,7 +698,7 @@ function Round:makeQuestions()
 			id = "whisper.room",
 			text = "q.room",
 			correct = target.room,
-			options = rules.options(rng, self.config.Rooms, target.room, 4),
+			options = rules.options(rng, self.rooms, target.room, 4),
 		},
 		{
 			id = "whisper.fuses",
@@ -709,7 +819,9 @@ function Round:trial()
 				if score.A ~= score.B and self.rng:NextNumber() < config.BotVoteSmart then
 					choice = if score.A < score.B then "A" else "B"
 				end
-				if p == self.medium and self.mediumKnows and self.rng:NextNumber() < 0.6 then
+				if p == self.killer then -- le complice protège le Double
+					choice = if self.suspects.A == self.double then "B" else "A"
+				elseif p == self.medium and self.mediumKnows and self.rng:NextNumber() < 0.6 then
 					choice = if self.suspects.A == self.double then "A" else "B"
 				end
 				self:vote(p, choice)
@@ -741,7 +853,7 @@ function Round:trial()
 		local chosen = side and self.suspects[side]
 		local doubleSide = if self.suspects.A == self.double then "A" else "B"
 		for _, p in voters do
-			if self.votes[p.id] == doubleSide then
+			if self.votes[p.id] == doubleSide and p ~= self.killer then
 				p.goodVotes += 1
 			end
 		end
@@ -809,6 +921,7 @@ function Round:run(forced)
 	self.world:send(nil, "end", {
 		winner = winner,
 		doubleName = self.double.name,
+		killerName = self.killer and self.killer.name,
 		escaped = self.fuses >= self.needed,
 		duration = self.config.EndTime,
 	})

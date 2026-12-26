@@ -21,6 +21,8 @@ local function animate(humanoid)
 	end
 	local idle, run = track(IDLE, Enum.AnimationPriority.Idle), track(RUN, Enum.AnimationPriority.Movement)
 	idle:Play()
+	local swing = track("rbxassetid://522635514", Enum.AnimationPriority.Action)
+	swing.Looped = false
 	humanoid.Running:Connect(function(speed)
 		if speed > 0.5 then
 			if not run.IsPlaying then
@@ -31,12 +33,13 @@ local function animate(humanoid)
 			run:Stop(0.15)
 		end
 	end)
+	return swing
 end
 
 function Bots.start(world, round, bot)
 	local rng = Random.new()
 	local humanoid, root = world.humanoid(bot), world.root(bot)
-	animate(humanoid)
+	bot.swing = animate(humanoid)
 
 	local function active()
 		return bot.alive and world.round == round and round:canInteract(bot)
@@ -78,29 +81,29 @@ function Bots.start(world, round, bot)
 			return
 		end
 		local entry = choices[rng:NextInteger(1, #choices)]
-		if not bot.carrying and walkTo(entry.part.Position, 12) then
+		if not bot.carrying and walkTo(entry.part.Position, 18) then
 			task.wait(0.6)
 			world:takeFuse(bot, entry)
 		end
-		if bot.carrying and walkTo(world.map.generator.Position + Vector3.new(0, -2, -5), 14) then
+		if bot.carrying and walkTo(world.arena.generatorFront, 22) then
 			task.wait(1)
 			world:useGenerator(bot)
 		end
 	end
 
 	local function hide()
-		local index = rng:NextInteger(1, #world.map.hideSpots)
-		if walkTo(world.map.hideSpots[index].exit.Position, 10) then
+		local index = rng:NextInteger(1, #world.arena.hideSpots)
+		if walkTo(world.arena.hideSpots[index].exit.Position, 10) then
 			round:useSpot(bot, index)
 		end
 	end
 
 	-- Le Double fouille une armoire au hasard, sans savoir si elle est occupée
 	local function search()
-		local index = rng:NextInteger(1, #world.map.hideSpots)
-		if walkTo(world.map.hideSpots[index].exit.Position, 8) then
+		local index = rng:NextInteger(1, #world.arena.hideSpots)
+		if walkTo(world.arena.hideSpots[index].exit.Position, 8) then
 			for _, p in round:living() do
-				if p.hidden == index and p ~= round.target then
+				if p.hidden == index and p ~= round.target and not round:isEvil(p) then
 					round:useSpot(bot, index)
 					return
 				end
@@ -112,7 +115,7 @@ function Bots.start(world, round, bot)
 		-- Vise la victime la plus isolée
 		local victim, bestScore = nil, -1
 		for _, p in round:living() do
-			if p ~= bot and p ~= round.target and not p.hidden then
+			if not round:isEvil(p) and p ~= round.target and not p.hidden then
 				local nearest = math.huge
 				for _, other in round:living() do
 					if other ~= p and other ~= bot then
@@ -136,9 +139,9 @@ function Bots.start(world, round, bot)
 	task.spawn(function()
 		while bot.alive and world.round == round and humanoid.Parent do
 			if active() then
-				local hunting = bot == round.double
+				local hunting = round:isEvil(bot)
 					and round.phase == "HUNT"
-					and round.killsLeft > 0
+					and round.strikes > 0
 					and world:now() - round.phaseStart > Config.AttackDelay + 4
 				if bot == round.double and round.phase == "HUNT" and rng:NextNumber() < Config.BotTrapChance then
 					local trap = rng:NextInteger(1, 3)
@@ -150,16 +153,19 @@ function Bots.start(world, round, bot)
 						round:fakeScream(bot)
 					end
 				end
+				if bot == round.killer and round.phase == "HUNT" and rng:NextNumber() < Config.BotTrapChance then
+					round:placeTrap(bot, if rng:NextInteger(1, 3) == 1 then "doll" else "trap")
+				end
 				if hunting and rng:NextNumber() < 0.2 then
 					search()
 				elseif hunting then
 					hunt()
-				elseif bot ~= round.double and round.phase == "HUNT" and world:now() >= bot.hideReady and rng:NextNumber() < Config.BotHideChance then
+				elseif not round:isEvil(bot) and round.phase == "HUNT" and world:now() >= bot.hideReady and rng:NextNumber() < Config.BotHideChance then
 					hide()
 				elseif bot.carrying or rng:NextNumber() < Config.BotFuseChance then
 					repair()
 				else
-					local spots = world.map.spawns
+					local spots = world.arena.spawns
 					walkTo(spots[rng:NextInteger(1, #spots)], 10)
 					task.wait(rng:NextNumber(0.5, 2.5))
 				end
