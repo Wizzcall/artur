@@ -31,7 +31,8 @@ TL=[(1.0,2.2,"low","Tu te réveilles.","You wake up."),(3.7,2.1,"low","Tu n'es p
 (149,6,"by","PAR|wizzcall_923","BY|wizzcall_923")]
 TS=[(.1,1.9,"slam","CE N'EST PAS|TOI.","THAT'S NOT|YOU."),(3.05,1.9,"slam","L'UN DES DEUX|EST FAUX.","ONE OF THEM|IS FAKE."),(5.05,1.2,"low","La lumière s'éteint…","The lights go out…"),(6.55,1.4,"low","… et il chasse.","… and it hunts."),
 (10.05,1.4,"slam","COURS.","RUN."),(14.7,2.2,"slam","NE BOUGE|PLUS.","DON'T|MOVE."),(18.52,.96,"slam","TUEUR","KILLER"),(19.52,.96,"slam","MÉDIUM","MEDIUM"),(20.52,.96,"slam","GARDIEN","GUARDIAN"),
-(21.55,2.1,"slam","A OU B ?","A OR B?"),(26.6,3.4,"logo","DON'T TRUST|THE COPY","DON'T TRUST|THE COPY"),(27.3,2.7,"soon","BIENTÔT SUR ROBLOX|A ou B ? Dis-le en commentaire.","COMING SOON TO ROBLOX|A or B? Tell us in the comments.")]
+(21.55,2.1,"slam","A OU B ?","A OR B?"),(26.6,3.4,"logo","DON'T TRUST|THE COPY","DON'T TRUST|THE COPY"),(27.3,2.7,"soon","BIENTÔT SUR ROBLOX|A ou B ? Dis-le en commentaire.","COMING SOON TO ROBLOX|A or B? Tell us in the comments."),
+(26.9,3.1,"sig","par wizzcall_923","by wizzcall_923")]
 def starts(E):
     t=0;o=[]
     for s,i,d,c in E: o.append((round(t,3),s,i,d,c)); t+=d

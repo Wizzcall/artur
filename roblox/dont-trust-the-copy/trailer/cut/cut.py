@@ -52,6 +52,7 @@ def lay(style,txt,ri): # liste de (couches, x centre ou gauche, y centre)
         sz=158 if long else 132; y=H*(.2 if long and ri==99 else .5 if long else .2)
         add(q[0],sz*.62,'Light',.2,WH,y-sz*.62); add(q[1],sz*1.28,'Black',.0,RED,y+sz*.5)
     elif style=='by': add(q[0],50,'Light',.4,WH,H*.27); add(q[1],140,'Bold',.02,WH,H*.4)
+    elif style=='sig': add(q[0],62,'SemiBold',.02,WH,H*.305)
     elif style=='soon': add(q[0],64 if long else 66,'Bold',.1,WH,H*(.86 if long else .74)); add(q[1],36 if long else 44,'Medium',0,GR,H*(.92 if long else .785))
     return o
 from functools import lru_cache
