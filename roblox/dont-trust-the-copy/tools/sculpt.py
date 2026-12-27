@@ -207,26 +207,17 @@ PARTS = {
 }
 SKIN, PALE, DARK, BONE, GUM, CLOTH = (np.array(c, float) for c in ((112, 98, 82), (150, 136, 114), (44, 28, 27), (206, 190, 146), (74, 22, 24), (44, 38, 34)))
 
-def build(name):
-    fn, lo, hi, step, target, cavity = PARTS[name]
+def fields_of(name):
+    fn = PARTS[name][0]
     def fields(p):
         out = fn(p); skin, bone = out[0], out[1]; cloth = out[2] if len(out) > 2 else None
         d = skin if bone is None else np.minimum(skin, bone)
         return (d if cloth is None else np.minimum(d, cloth)), skin, bone, cloth
-    axes = [np.arange(lo[i], hi[i] + step, step) for i in range(3)]
-    grid = np.stack(np.meshgrid(*axes, indexing="ij"), -1)
-    volume = fields(grid)[0].astype(np.float32)
-    verts, faces, _, _ = marching_cubes(volume, 0, spacing=(step,) * 3)
-    verts = verts + np.array(lo)
-    verts, faces = fast_simplification.simplify(verts.astype(np.float32), faces.astype(np.int32), target_count=target)
-    verts = verts.astype(float)
-    e = step * 0.6
-    n = np.stack([fields(verts + V(*(e * (i == a) for i in range(3))))[0] - fields(verts - V(*(e * (i == a) for i in range(3))))[0] for a in range(3)], -1)
-    n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
-    # Triangles orientés vers l'extérieur
-    t = verts[faces]; fn_ = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0])
-    if (np.einsum("ij,ij->i", fn_, n[faces[:, 0]])).mean() < 0:
-        faces = faces[:, ::-1]
+    return fields
+
+def paint(name, verts, n):
+    """Couleur de peau en chaque point de la surface"""
+    fields, cavity = fields_of(name), PARTS[name][5]
     # Ombre des creux, calculée sur le relief lui-même
     ao = np.zeros(len(verts))
     for h, w in ((0.05, 1.0), (0.11, 0.75), (0.22, 0.45)):
@@ -253,7 +244,26 @@ def build(name):
     if name == "Hair":
         color = V(30, 25, 23) * (0.6 + 0.8 * fine)
     color = np.clip(color * ao[:, None] ** 0.9, 0, 255)
-    return verts, faces, n, color
+    return color
+
+def build(name):
+    fn, lo, hi, step, target, cavity = PARTS[name]
+    fields = fields_of(name)
+    axes = [np.arange(lo[i], hi[i] + step, step) for i in range(3)]
+    grid = np.stack(np.meshgrid(*axes, indexing="ij"), -1)
+    volume = fields(grid)[0].astype(np.float32)
+    verts, faces, _, _ = marching_cubes(volume, 0, spacing=(step,) * 3)
+    verts = verts + np.array(lo)
+    verts, faces = fast_simplification.simplify(verts.astype(np.float32), faces.astype(np.int32), target_count=target)
+    verts = verts.astype(float)
+    e = step * 0.6
+    n = np.stack([fields(verts + V(*(e * (i == a) for i in range(3))))[0] - fields(verts - V(*(e * (i == a) for i in range(3))))[0] for a in range(3)], -1)
+    n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
+    # Triangles orientés vers l'extérieur
+    t = verts[faces]; fn_ = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0])
+    if (np.einsum("ij,ij->i", fn_, n[faces[:, 0]])).mean() < 0:
+        faces = faces[:, ::-1]
+    return verts, faces, n, paint(name, verts, n)
 
 def encode(verts, faces, n, color):
     lo, hi = verts.min(0), verts.max(0)

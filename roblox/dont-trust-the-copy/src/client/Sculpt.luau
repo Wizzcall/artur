@@ -1,10 +1,13 @@
--- Transforme les maillages de Flesh en vraies pièces 3D, une seule fois, au lancement.
--- Si Roblox refuse (réglage « Mesh / Image APIs » coupé, mémoire pleine), le jeu garde
--- la créature de secours en ellipsoïdes de Creature.luau.
+-- Prépare le monstre sculpté, au lancement. Dans l'ordre :
+--   1. Monstre.glb importé dans Studio (marche avec tous les comptes, textures nettes) ;
+--   2. sinon les maillages de Flesh, si le réglage « Mesh / Image APIs » est permis ;
+--   3. sinon la créature de secours en ellipsoïdes de Creature.luau.
 local AssetService = game:GetService("AssetService")
 local EncodingService = game:GetService("EncodingService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Creature = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Creature"))
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Creature = require(Shared:WaitForChild("Creature"))
+local Layout = require(Shared:WaitForChild("MonsterLayout"))
 
 local Sculpt = {}
 
@@ -65,8 +68,55 @@ local function template(name, mirrored)
 	return { part = part, center = Vector3.new(center.X * flip, center.Y, center.Z), size = span }
 end
 
+-- L'import peut tourner ou redimensionner le modèle. La place des morceaux entre eux,
+-- connue d'avance, donne l'orientation et l'échelle réelles.
+function Sculpt.imported(folder)
+	local function axes(at)
+		local up = at("Head") - at("LowerLeg")
+		local side = at("Hand") - at("LeftHand")
+		local y = up.Unit
+		local x = (side - y * side:Dot(y)).Unit
+		return CFrame.fromMatrix(Vector3.zero, x, y, x:Cross(y)), side.Magnitude
+	end
+	for name in Layout do
+		assert(folder:FindFirstChild(name), "morceau manquant : " .. name)
+	end
+	local known, width = axes(function(name)
+		return Layout[name].at
+	end)
+	local real, realWidth = axes(function(name)
+		return folder[name].Position
+	end)
+	local turn = real * known:Inverse()
+	local templates = {}
+	for name, place in Layout do
+		local source = folder[name]
+		local part = source:Clone()
+		part.Name = "Flesh"
+		part.Massless = true
+		templates[name] = {
+			part = part,
+			center = place.center,
+			size = source.Size * (width / realWidth),
+			turn = turn:Inverse() * source.CFrame.Rotation,
+		}
+	end
+	return templates
+end
+
 function Sculpt.start()
 	task.spawn(function()
+		ReplicatedStorage:WaitForChild("Monsters", 20) -- créé juste après le rangement du monstre importé
+		local folder = ReplicatedStorage:FindFirstChild("MonstreSculpte")
+		if folder then
+			local ok, result = pcall(Sculpt.imported, folder)
+			if ok then
+				Creature.templates = result
+				print("Monstre importé : prêt")
+				return
+			end
+			warn("Monstre importé inutilisable : " .. tostring(result))
+		end
 		local templates = {}
 		local ok, message = pcall(function()
 			for _, name in PARTS do

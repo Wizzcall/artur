@@ -36,7 +36,8 @@ Reconstruire : `rojo build -o DontTrustTheCopy.rbxlx` · Tests : `sh tests/run.s
 
 ## Version 0.7
 - **Le monstre** est sculpté par `tools/sculpt.py`, qui écrit les maillages dans `src/client/Flesh`. `src/client/Sculpt.luau` les charge au lancement, `src/shared/Creature.luau` les anime.
-  Réglage requis, même pour tester : place publiée (même en privé), compte vérifié 13+ avec pièce d'identité, puis Studio > Game Settings > Security > **Allow Mesh / Image APIs**. Sans lui, une version simple le remplace.
+  **À importer une fois dans Studio** : `Monstre.glb` (Accueil > Importer 3D), puis laisser le modèle où il tombe : `Monsters.luau` le range au lancement. Marche sans compte vérifié. Il est créé par `tools/export_glb.py`.
+  Sans cet import, le jeu essaie les maillages de `Flesh` (compte vérifié et réglage Allow Mesh / Image APIs), puis une version simple.
 - **La transformation** : `Round:scare` (règles), `src/client/Mutation.luau` (mise en scène). Touche **V** pour le Double. Durées et distances dans `Config` (`ScareRange`, `SceneTime`…).
 - **Screamers plein écran** : seulement à ta mort et avec la poupée maudite (`src/client/Screamer.luau`).
 - **Missions** : une par nuit, un mini-jeu chacune (`src/client/MiniGames.luau`).

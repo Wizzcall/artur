@@ -57,7 +57,44 @@ local function findRigs(container, folder)
 	end
 end
 
+-- Monstre.glb, importé dans Studio : on le retrouve où qu'il soit et on le range
+local function findSculpture()
+	local found = {}
+	for _, place in { workspace, ReplicatedStorage, ServerStorage } do
+		for _, object in place:GetDescendants() do
+			local name = object:IsA("MeshPart") and string.match(object.Name .. " " .. object.Parent.Name, "Monstre_(%a+)")
+			if name and not found[name] then
+				found[name] = object
+			end
+		end
+	end
+	if not found.Head then
+		return
+	end
+	local folder = Instance.new("Folder")
+	folder.Name = "MonstreSculpte"
+	local parents = {}
+	for name, part in found do
+		parents[part.Parent] = true
+		part.Name = name
+		part.Anchored = true
+		part.CanCollide, part.CanQuery, part.CanTouch = false, false, false
+		part.Parent = folder
+	end
+	folder.Parent = ReplicatedStorage
+	-- Les modèles vides laissés par l'import
+	for parent in parents do
+		while parent:IsA("Model") and parent ~= workspace and not parent:FindFirstChildWhichIsA("BasePart", true) do
+			local above = parent.Parent
+			parent:Destroy()
+			parent = above
+		end
+	end
+	print("Monstre importé trouvé")
+end
+
 function Monsters.start()
+	findSculpture()
 	local folder = Instance.new("Folder")
 	folder.Name = "Monsters"
 	folder.Parent = ReplicatedStorage

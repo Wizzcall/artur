@@ -199,9 +199,13 @@ local function meshPiece(rig, limb, name, color)
 	local source = (Creature.templates :: any)[name]
 	local part = source.part:Clone()
 	part.Color = color
+	local surface = part:FindFirstChildOfClass("SurfaceAppearance")
+	if surface then
+		surface.Color = color -- une peau texturée se teinte ici
+	end
 	part.Anchored = true
 	part.Parent = rig.model
-	rig.limbs[limb] = { { part = part, offset = CFrame.new(source.center), size = source.size } }
+	rig.limbs[limb] = { { part = part, offset = CFrame.new(source.center) * (source.turn or CFrame.new()), size = source.size } }
 end
 
 function Creature.build(lookName)
