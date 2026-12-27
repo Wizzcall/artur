@@ -1,15 +1,20 @@
 -- Le panneau « Code secret » du lobby. Le propriétaire y crée aussi ses codes.
 -- Et ce que voient tous les joueurs quand un code à effet est trouvé.
 local Debris = game:GetService("Debris")
+local Lighting = game:GetService("Lighting")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local SoundService = game:GetService("SoundService")
+local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Creature = require(Shared:WaitForChild("Creature"))
 local Sounds = require(Shared:WaitForChild("Sounds"))
+local Sfx = require(Shared:WaitForChild("Sfx"))
+local Mirror = require(script.Parent:WaitForChild("Mirror"))
 local Music = require(script.Parent:WaitForChild("Music"))
+local Mutation = require(script.Parent:WaitForChild("Mutation"))
 local Ui = require(script.Parent:WaitForChild("Ui"))
 
 local Codes = {}
@@ -153,69 +158,115 @@ function Codes.manage(data)
 	end
 end
 
--- ===== Le monstre danse =====
-local stopParty = nil
-local function disco()
-	local rig = Creature.build("gold")
-	Creature.scale(rig, 0.8)
-	rig.model.Name = "Dancer"
-	rig.model.Parent = workspace.CurrentCamera
-	local lights = {}
-	for i = 1, 4 do
-		local holder = Instance.new("Part")
-		holder.Name = "DiscoLight"
-		holder.Size, holder.Transparency = Vector3.one * 0.2, 1
-		holder.Anchored, holder.CanCollide, holder.CanQuery, holder.CanTouch = true, false, false, false
-		local light = Instance.new("PointLight")
-		light.Range, light.Brightness, light.Shadows = 24, 4, false
-		light.Parent = holder
-		holder.Parent = workspace.CurrentCamera
-		lights[i] = { holder, light }
-	end
-	local song = Instance.new("Sound")
-	song.SoundId = Sounds.Disco[1]
-	song.Volume = 0.6
-	song.Parent = SoundService
-	song:Play()
+-- ===== Ce que voit tout le lobby quand un code à effet est trouvé =====
+local function gloom()
+	local grade = Instance.new("ColorCorrectionEffect")
+	grade.Parent = Lighting
+	TweenService:Create(grade, TweenInfo.new(1.5), { Brightness = -0.16, Saturation = -0.75, Contrast = 0.3 }):Play()
 	Music.duck(true)
-	local start = os.clock()
-	local connection = RunService.RenderStepped:Connect(function()
-		local beat = (os.clock() - start) * 2 * math.pi -- 120 temps par minute
-		local hop = math.abs(math.sin(beat)) * 0.7
-		local side = math.sin(beat / 2)
-		local at = CFrame.new(LOBBY + Vector3.new(side * 2.4, hop, -9)) * CFrame.Angles(0, math.pi + math.sin(beat / 4) * 1.2, side * 0.12)
-		Creature.pose(rig, at, beat, 0.75, 0.5 + 0.5 * math.sin(beat / 2), math.sin(beat) * 0.5, 0.5 + 0.4 * math.sin(beat))
-		for i, pair in lights do
-			local turn = beat / 6 + i * math.pi / 2
-			pair[1].CFrame = CFrame.new(LOBBY + Vector3.new(math.cos(turn) * 13, 8, math.sin(turn) * 13))
-			pair[2].Color = Color3.fromHSV((beat / 25 + i / 4) % 1, 0.9, 1)
-		end
-	end)
 	return function()
-		connection:Disconnect()
-		rig.model:Destroy()
-		for _, pair in lights do
-			pair[1]:Destroy()
-		end
-		song:Destroy()
+		grade:Destroy()
 		Music.duck(false)
 	end
 end
 
-function Codes.effect(data)
-	if stopParty then
-		stopParty()
-		stopParty = nil
+-- Il marche entre les joueurs. Il s'arrête, il te regarde. Et il finit par venir.
+local function visit(seconds)
+	local clear = gloom()
+	local rig = Creature.build("stalker")
+	rig.model.Name = "Visitor"
+	local heart = Instance.new("Part")
+	heart.Size, heart.Transparency = Vector3.one * 0.1, 1
+	heart.Anchored, heart.CanCollide, heart.CanQuery, heart.CanTouch = true, false, false, false
+	local light = Instance.new("PointLight")
+	light.Color, light.Range, light.Brightness = Color3.fromRGB(190, 204, 226), 18, 3
+	light.Parent = heart
+	heart.Parent = rig.model
+	rig.model.Parent = workspace.CurrentCamera
+	local hush = Sfx.voice(heart, Sounds.Monster.voice, 2.2, 1.6, 3)
+	local start, cried, steps = os.clock(), false, 0
+	local connection = RunService.RenderStepped:Connect(function()
+		local t = os.clock() - start
+		local eye = workspace.CurrentCamera.CFrame.Position
+		local turn = t * 0.22 + math.sin(t * 0.5) * 0.3
+		local at = LOBBY + Vector3.new(math.cos(turn) * 11, 0, math.sin(turn) * 11)
+		local way = Vector3.new(-math.sin(turn), 0, math.cos(turn))
+		local still = math.sin(t * 0.7) > 0.55 -- il s'arrête, et tourne la tête vers toi
+		local rush = t > seconds - 1.4
+		if rush then
+			local gap = (at - eye) * Vector3.new(1, 0, 1)
+			at = Vector3.new(eye.X, eye.Y - 8.2, eye.Z) + (if gap.Magnitude > 0.1 then gap.Unit else Vector3.zAxis) * 3.6
+			if not cried then
+				cried = true
+				Mutation.cry(2)
+			end
+		end
+		local target = if still or rush then Vector3.new(eye.X, at.Y, eye.Z) else at + way
+		local face = Creature.pose(rig, CFrame.lookAt(at, target), if still or rush then 0 else t * 3, if still or rush then 0 else 0.4, if rush then 1 else 0.1, math.sin(t * 5) * 0.15, if rush then 1.2 else 0.2)
+		heart.Position = face + (target - at).Unit * 1.5
+		if not still and t * 3 / math.pi > steps + 1 then
+			steps = math.floor(t * 3 / math.pi)
+			Sfx.play(Sounds.Haunt.run, 2, heart, 0.55, 3)
+		end
+	end)
+	return function()
+		connection:Disconnect()
+		hush()
+		rig.model:Destroy()
+		clear()
 	end
-	if data.id == "disco" then
-		stopParty = disco()
-	elseif data.id then
-		local sound = Instance.new("Sound")
-		sound.SoundId = Sounds.Haunt.giggle[1]
-		sound.Volume = 0.8
-		sound.Parent = SoundService
-		sound:Play()
-		Debris:AddItem(sound, 8)
+end
+
+-- Toutes les têtes se tournent vers toi. Chacun croit être le seul visé.
+local function stare(seconds)
+	local clear, calm = gloom(), Mirror.stare(seconds)
+	Sfx.play(Sounds.Dread.swell, 1.2)
+	local hush = Sfx.voice(ui.gui, Sounds.Dread.whispers, 0.7, 4, 7)
+	return function()
+		hush()
+		calm()
+		clear()
+	end
+end
+
+-- Ton pseudo, écrit partout, pendant qu'on le chuchote
+local function name(seconds)
+	local clear, on = gloom(), true
+	local layer = Instance.new("Frame")
+	layer.Size, layer.BackgroundTransparency, layer.ZIndex = UDim2.fromScale(1, 1), 1, 2
+	layer.Parent = ui.gui
+	task.spawn(function()
+		local stop, n = os.clock() + seconds, 0
+		while on and os.clock() < stop do
+			n += 1
+			local l = ui.label(layer, UDim2.fromScale(math.random(12, 88) / 100, math.random(10, 85) / 100), UDim2.fromScale(0.26, 0.09), math.random(18, 60))
+			l.Text = Players.LocalPlayer.DisplayName
+			l.TextColor3 = Color3.fromRGB(190, 24, 28)
+			l.Rotation = math.random(-14, 14)
+			TweenService:Create(l, TweenInfo.new(5), { TextTransparency = 1 }):Play()
+			Debris:AddItem(l, 5)
+			if n % 4 == 1 then
+				Sfx.play(Sounds.Dread.whispers, 1)
+			end
+			task.wait(math.max(0.12, 1.2 - n * 0.05)) -- de plus en plus vite
+		end
+	end)
+	return function()
+		on = false
+		layer:Destroy()
+		clear()
+	end
+end
+
+local EFFECTS = { visit = visit, stare = stare, name = name }
+local stopEffect = nil
+function Codes.effect(data)
+	if stopEffect then
+		stopEffect()
+		stopEffect = nil
+	end
+	if data.id and EFFECTS[data.id] then
+		stopEffect = EFFECTS[data.id](data.seconds)
 	end
 end
 

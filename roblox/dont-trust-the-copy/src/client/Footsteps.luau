@@ -83,7 +83,8 @@ function Footsteps.start()
 				local floor = workspace:Raycast(root.Position, Vector3.new(0, -5, 0), params)
 				if floor then
 					local mine = model == Players.LocalPlayer.Character
-					Footsteps.play(floor.Position, floor.Material, if mine then 0.8 else 1)
+					-- À pas de loup, on n'entend presque rien, et le Traqueur non plus
+					Footsteps.play(floor.Position, floor.Material, (if mine then 0.8 else 1) * (if moved < 0.55 then 0.2 else 1))
 				end
 			end
 		end

@@ -1,0 +1,229 @@
+-- Le Traqueur : un vrai monstre qui rôde dans la maison pendant la chasse.
+-- Il ENTEND ceux qui courent, il VOIT les lampes, il POURSUIT, et il se perd si on casse sa ligne de vue.
+-- Il ne sait pas qui est le Double : il traque tout le monde de la même façon, donc il ne le dénonce jamais.
+-- Ici, seulement ses décisions. `env` (fourni par World) lui donne des yeux, des jambes et des portes.
+local Stalker = {}
+Stalker.__index = Stalker
+
+local FLAT = Vector3.new(1, 0, 1)
+
+function Stalker.new(env, config, rng, night)
+	local self = setmetatable({}, Stalker)
+	self.env, self.c, self.rng = env, config, rng
+	self.night = math.clamp(night, 1, #config.Chase)
+	self.state = "rest" -- rest, roam, seek, look, spot, chase
+	self.at, self.heading = nil, Vector3.new(0, 0, -1)
+	self.wake = env.now() + config.From
+	self.path, self.fails = {}, 0
+	return self
+end
+
+local function between(rng, range)
+	return range[1] + rng:NextNumber() * (range[2] - range[1])
+end
+
+function Stalker:become(state)
+	local before = self.target
+	if state ~= "chase" and state ~= "spot" then
+		self.target = nil
+	end
+	self.state, self.since = state, self.env.now()
+	if before ~= self.target and before then
+		self.env.hunted(before, false)
+	end
+end
+
+function Stalker:rest()
+	self:become("rest")
+	self.at, self.path = nil, {}
+	self.wake = self.env.now() + between(self.rng, self.c.Rest)
+end
+
+-- Il réapparaît loin de tout le monde : jamais sur quelqu'un
+function Stalker:appear()
+	local best, far = nil, -1
+	for _, spot in self.env.spots() do
+		local near = math.huge
+		for _, prey in self.env.prey() do
+			near = math.min(near, ((prey.position - spot) * FLAT).Magnitude)
+		end
+		near = math.min(near, 60) + self.rng:NextNumber() * 14 -- pas toujours le même coin
+		if near > far then
+			best, far = spot, near
+		end
+	end
+	if best and far >= self.c.Clear then
+		self.at = best * FLAT
+		self:become("roam")
+	else
+		self.wake = self.env.now() + 2
+	end
+end
+
+function Stalker:go(goal)
+	local path = self.env.path(self.at, goal)
+	self.path = path or {}
+	self.fails = if path then 0 else self.fails + 1
+	if self.fails >= 4 then -- coincé : il disparaît, et reviendra d'ailleurs
+		self.fails = 0
+		self:rest()
+	end
+	return path ~= nil
+end
+
+-- Avance le long du chemin ; vrai quand il est arrivé
+function Stalker:walk(distance)
+	while distance > 0 and #self.path > 0 do
+		local gap = (self.path[1] - self.at) * FLAT
+		if gap.Magnitude < 0.6 then
+			table.remove(self.path, 1)
+		else
+			self.heading = gap.Unit
+			if self.env.blocked(self.at, self.heading) then
+				return false -- porte verrouillée : il attend derrière, et il cogne
+			end
+			local step = math.min(distance, gap.Magnitude)
+			self.at += self.heading * step
+			distance -= step
+		end
+	end
+	return #self.path == 0
+end
+
+-- Un bruit : il vient voir, sauf s'il a mieux à faire
+function Stalker:noise(position, radius)
+	if self.at and (self.state == "roam" or self.state == "look" or self.state == "seek") and ((position - self.at) * FLAT).Magnitude <= radius then
+		self:become("seek")
+		self:go(position)
+		return true
+	end
+	return false
+end
+
+function Stalker:perceive()
+	local seen, seenAt, heard, heardAt = nil, math.huge, nil, self.c.Hear
+	for _, prey in self.env.prey() do
+		local gap = (prey.position - self.at) * FLAT
+		local distance = gap.Magnitude
+		if prey.hidden or distance > self.c.SightLit then
+			continue
+		end
+		local facing = distance < 9 or self.heading:Dot(gap.Unit) > 0.15
+		if distance < (if prey.lit then self.c.SightLit else self.c.SightDark) and distance < seenAt and facing and self.env.sees(self.at, prey.position) then
+			seen, seenAt = prey, distance
+		elseif prey.speed > self.c.Quiet and distance < heardAt then
+			heard, heardAt = prey, distance
+		end
+	end
+	return seen, heard
+end
+
+function Stalker:step(dt)
+	local env, c, now = self.env, self.c, self.env.now()
+	if self.state == "rest" then
+		if now >= self.wake then
+			self:appear()
+		end
+		return
+	end
+	local seen, heard = self:perceive()
+
+	if self.state == "spot" then
+		-- Il se fige et hurle : c'est ta seconde d'avance
+		if now - self.since >= c.Shout then
+			self.tired = now + c.Tire
+			self.lostAt = now
+			self:become("chase")
+		end
+		return
+	end
+
+	if self.state == "chase" then
+		local prey = nil
+		for _, one in env.prey() do
+			if one.p == self.target then
+				prey = one
+			end
+		end
+		if not prey then -- mort, au sous-sol, ou en pleine scène
+			self:become("look")
+			return
+		end
+		local gap = (prey.position - self.at) * FLAT
+		if prey.hidden then
+			-- Caché sous ses yeux : il l'en sort. Sinon il cherche autour, puis s'en va.
+			if now - self.lostAt < 0.7 and gap.Magnitude < c.Drag then
+				local p = self.target
+				self:rest()
+				env.caught(p)
+			else
+				self:become("look")
+			end
+			return
+		end
+		local visible = gap.Magnitude < c.SightLit and env.sees(self.at, prey.position)
+		if visible then
+			self.lostAt, self.last = now, prey.position
+		end
+		if gap.Magnitude < c.Reach and visible then
+			local p = self.target
+			self:rest()
+			env.caught(p)
+			return
+		elseif now - self.lostAt > c.Lose or now > self.tired then
+			local last = self.last or prey.position
+			self:become("seek")
+			self:go(last)
+			return
+		end
+		if visible and gap.Magnitude < 14 then
+			self.path = { prey.position }
+		elseif now >= (self.nextPath or 0) then
+			self.nextPath = now + 0.5
+			self:go(if visible or now - self.lostAt < 1.2 then prey.position else self.last or prey.position)
+		end
+		if self.at then
+			self:walk(c.Chase[self.night] * dt)
+		end
+		return
+	end
+
+	-- Après une poursuite ratée, il souffle avant d'en relancer une
+	if seen and now >= (self.calmUntil or 0) then
+		self.target, self.last = seen.p, seen.position
+		self.calmUntil = now + c.Tire + 6
+		self.heading = ((seen.position - self.at) * FLAT).Unit
+		self:become("spot")
+		env.hunted(seen.p, true)
+		return
+	elseif heard and self.state ~= "seek" then
+		self:become("seek")
+		self:go(heard.position)
+	end
+	if self.state == "seek" then
+		if self:walk(c.Seek * dt) then
+			self:become("look")
+		end
+	elseif self.state == "look" then
+		if now - self.since > 2.6 then
+			self:become("roam")
+			self.path = {}
+		end
+	elseif self.state == "roam" and self:walk(c.Roam * dt) then
+		-- Il se rapproche souvent de quelqu'un, sans savoir où exactement
+		local spots, preys = env.spots(), env.prey()
+		local goal = spots[self.rng:NextInteger(1, #spots)]
+		if #preys > 0 and self.rng:NextNumber() < c.Drift then
+			local prey, best = preys[self.rng:NextInteger(1, #preys)], math.huge
+			for _, spot in spots do
+				local gap = ((spot - prey.position) * FLAT).Magnitude
+				if gap > 6 and gap < best then
+					goal, best = spot, gap
+				end
+			end
+		end
+		self:go(goal)
+	end
+end
+
+return Stalker

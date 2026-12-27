@@ -7,6 +7,8 @@ local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Creature = require(Shared:WaitForChild("Creature"))
+local Sounds = require(Shared:WaitForChild("Sounds"))
+local Sfx = require(Shared:WaitForChild("Sfx"))
 local Levels = require(Shared:WaitForChild("Levels"))
 local Faces = require(script.Parent:WaitForChild("Faces"))
 local Mutation = require(script.Parent:WaitForChild("Mutation"))
@@ -91,6 +93,27 @@ local function polaroid(parent, scare, x, width, tilt)
 	return card
 end
 
+-- Chaque photo se révèle dans un flash, et le monstre se fait entendre dessus
+local function reveal(card, scare, wait)
+	task.delay(wait, function()
+		if not card.Parent then
+			return
+		end
+		Sfx.play(Sounds.Camera, 1.4, nil, 1)
+		if scare.kind == "watched" then
+			Sfx.play(Sounds.Haunt.breath, 1.6, nil, 0.8)
+			Sfx.play(Sounds.Monster.voice, 1.2, nil, 0.8)
+		else
+			Mutation.cry(1.5, scare.cry)
+		end
+		local flash = Instance.new("Frame")
+		flash.Size = UDim2.fromScale(1, 1)
+		flash.BackgroundColor3, flash.BorderSizePixel, flash.ZIndex = Color3.new(1, 1, 1), 0, 34
+		flash.Parent = card
+		TweenService:Create(flash, TweenInfo.new(0.6), { BackgroundTransparency = 1 }):Play()
+	end)
+end
+
 function Report.start(tools)
 	ui = tools
 end
@@ -155,11 +178,15 @@ function Report.show(data)
 	area.BackgroundTransparency = 1
 	area.ZIndex = 31
 	area.Parent = panel
-	if mine[1] and polaroid(area, mine[1], 0.32, 0.56, -3) then
+	local first = mine[1] and polaroid(area, mine[1], 0.32, 0.56, -3)
+	if first then
+		reveal(first, mine[1], 0.4)
 		shots += 1
 	end
 	for i = 1, math.min(#others, if shots > 0 then 1 else 2) do
-		if polaroid(area, others[i], if shots > 0 then 0.8 else 0.26, if shots > 0 then 0.38 else 0.46, 4) then
+		local card = polaroid(area, others[i], if shots > 0 then 0.8 else 0.26, if shots > 0 then 0.38 else 0.46, 4)
+		if card then
+			reveal(card, others[i], 0.4 + shots * 2.6)
 			shots += 1
 		end
 	end

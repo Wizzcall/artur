@@ -34,6 +34,16 @@ Reconstruire : `rojo build -o DontTrustTheCopy.rbxlx` · Tests : `sh tests/run.s
 - **Taille du serveur** : 12 joueurs maximum.
 - **Questionnaire de maturité** : déclarer la peur forte, les sursauts et la violence sans sang.
 
+## Version 1.5 : la version peur
+- **Le Traqueur** (`Stalker.luau` décide, `World:startStalker` lui donne un corps, `Prowler.luau` l'affiche) : pendant la chasse, un monstre rôde. Il entend courir, voit les lampes, poursuit, et perd sa proie hors de vue. Réglages `Stalker` dans `Config`. Il traite le Double comme les autres.
+- **Attrapé** (`Round:caught`) : pas de mort. Fusible perdu, lampe morte `DarkTime` secondes, réveil au sous-sol.
+- **Marcher sans bruit** (`Sneak.luau`) : Ctrl, stick gauche ou bouton.
+- **Sons** (`Sfx.luau`, `Cues.luau`) : chaque fichier est joué à partir du vrai cri, à puissance égalisée, sans répétition. `Cues.luau` est mesuré à partir des fichiers : le refaire si `Sounds.luau` change.
+- **Musique** (`Music.luau`) : une nappe, une couche de proximité, une couche de poursuite.
+- **Miroir** : noir, un projecteur par suspect, ordres chuchotés, et il apparaît derrière eux.
+- **Codes secrets** : effets effrayants (`visit`, `stare`, `name`) à la place des effets drôles.
+- **Écran** : pendant la chasse, les textes s'effacent après 7 secondes.
+
 ## Version 1.4 : le Test du miroir et les codes secrets
 - **Test du miroir** (`Round:mirror`, `Mirror.luau`) : après les questions, les deux suspects reçoivent trois ordres (saute, tourne, salue). Le Double les reçoit `MirrorLag` seconde plus tard. Réglages `Mirror…` dans `Config`.
 - **Codes secrets** (`Secrets.luau` côté serveur, `Codes.luau` à l'écran) : le propriétaire du jeu les crée au lobby, bouton « Code secret », avec une récompense et une durée. Ils vivent dans la sauvegarde du jeu.

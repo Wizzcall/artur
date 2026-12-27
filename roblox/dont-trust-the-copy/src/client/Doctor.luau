@@ -10,6 +10,7 @@ local SoundService = game:GetService("SoundService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Sounds = require(Shared:WaitForChild("Sounds"))
+local Sfx = require(Shared:WaitForChild("Sfx"))
 local Faces = require(script.Parent:WaitForChild("Faces"))
 local Sculpt = require(script.Parent:WaitForChild("Sculpt"))
 local Ui = require(script.Parent:WaitForChild("Ui"))
@@ -28,8 +29,8 @@ end)
 local FAMILIES = {
 	{ "montée", Sounds.Dread.rise }, { "nappe", Sounds.Dread.swell }, { "boum", Sounds.Dread.boom },
 	{ "impact", Sounds.Dread.hit }, { "murmures", Sounds.Dread.whispers }, { "piqûre", Sounds.Haunt.sting },
-	{ "ruée", Sounds.Haunt.rush }, { "grogne", Sounds.Haunt.growl }, { "souffle", Sounds.Haunt.breath },
-	{ "os", Sounds.Haunt.bone }, { "cri monstre", Sounds.Monster.cry }, { "couche cri", Sounds.Monster.layer },
+	{ "ruée", Sounds.Haunt.rush }, { "voix", Sounds.Monster.voice }, { "souffle", Sounds.Haunt.breath },
+	{ "poursuite", Sounds.Music.CHASE[1] }, { "cri monstre", Sounds.Monster.cry }, { "couche cri", Sounds.Monster.layer },
 	{ "cri humain", Sounds.Scream }, { "musique calme", Sounds.Music.CALM[1] }, { "musique chasse", Sounds.Music.HUNT[1] },
 }
 
@@ -104,9 +105,7 @@ function Doctor.toggle(gui)
 			if playing then
 				playing:Destroy()
 			end
-			playing = Instance.new("Sound")
-			playing.SoundId = family[2][turn]
-			playing.Volume = 0.9
+			playing = Sfx.tune(Instance.new("Sound"), family[2][turn], 1)
 			playing.Parent = SoundService
 			playing:Play()
 			Debris:AddItem(playing, 12)

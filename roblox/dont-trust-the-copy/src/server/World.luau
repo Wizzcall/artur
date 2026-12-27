@@ -9,9 +9,11 @@ local TweenService = game:GetService("TweenService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Rules = require(ReplicatedStorage.Shared.Rules)
 local Sounds = require(ReplicatedStorage.Shared.Sounds)
+local Sfx = require(ReplicatedStorage.Shared.Sfx)
 local Data = require(script.Parent.Data)
 local MapBuilder = require(script.Parent.MapBuilder)
 
+local Stalker = require(script.Parent.Stalker)
 local Themes = require(script.Parent.Themes)
 local Voice = require(script.Parent.Voice)
 
@@ -33,8 +35,7 @@ function World.new(map, remote)
 		for _, id in list do
 			local sound = Instance.new("Sound")
 			sound.Name = name
-			sound.SoundId = id
-			sound.Volume = 0.8
+			Sfx.tune(sound, id, 0.8)
 			sound.Parent = SoundService
 			table.insert(self.sounds[name], sound)
 		end
@@ -92,9 +93,7 @@ end
 
 -- Son placé dans le décor, entendu par tous ceux qui sont assez près
 function World:soundAt(part, list, volume, distance)
-	local sound = Instance.new("Sound")
-	sound.SoundId = list[self.rng:NextInteger(1, #list)]
-	sound.Volume = volume
+	local sound = Sfx.tune(Instance.new("Sound"), Sfx.pick(list), volume)
 	sound.RollOffMinDistance = 10
 	sound.RollOffMaxDistance = distance or 90
 	sound.Parent = part
@@ -340,6 +339,7 @@ end
 function World:setArena(id)
 	if self.arena then
 		self:endEvent()
+		self:stopStalker()
 		self.arena.folder:Destroy()
 	end
 	self.fuses = {}
@@ -1219,6 +1219,152 @@ function World:brushes(p)
 	return self.thingAt ~= nil and r ~= nil and flat(r.Position, self.thingAt) < Config.ThingRange
 end
 
+-- ===== Le Traqueur =====
+function World:startStalker(night)
+	self:stopStalker()
+	local PathfindingService = game:GetService("PathfindingService")
+	local arena, round = self.arena, self.round
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { arena.folder }
+	local floors = {}
+	for _, spot in arena.spawns do
+		table.insert(floors, Vector3.new(spot.X, 0, spot.Z))
+	end
+	local pathway = PathfindingService:CreatePath({ AgentRadius = 2, AgentHeight = 5, AgentCanJump = false })
+	local brain
+	brain = Stalker.new({
+		now = function()
+			return self:now()
+		end,
+		spots = function()
+			return floors
+		end,
+		-- Ceux du sous-sol sont hors de portée : on n'y est jamais traqué deux fois de suite
+		prey = function()
+			local list = {}
+			for _, p in round:living() do
+				local r = root(p)
+				if r and r.Position.Y > -4 and not p.trappedUntil and type(p.hidden) ~= "table" then
+					local speed = (r.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude
+					table.insert(list, { p = p, position = Vector3.new(r.Position.X, 0, r.Position.Z), speed = speed, lit = p.lit, hidden = p.hidden ~= nil })
+				end
+			end
+			return list
+		end,
+		sees = function(from, to)
+			local eyes = from + Vector3.new(0, 4.6, 0)
+			return workspace:Raycast(eyes, to + Vector3.new(0, 4.2, 0) - eyes, params) == nil
+		end,
+		path = function(from, to)
+			local ok = pcall(function()
+				pathway:ComputeAsync(from + Vector3.new(0, 2, 0), to + Vector3.new(0, 2, 0))
+			end)
+			if not ok or pathway.Status ~= Enum.PathStatus.Success then
+				return nil
+			end
+			local points = {}
+			for _, waypoint in pathway:GetWaypoints() do
+				table.insert(points, Vector3.new(waypoint.Position.X, 0, waypoint.Position.Z))
+			end
+			return points
+		end,
+		blocked = function(at, heading)
+			for _, door in arena.doors do
+				local gap = (door.center - at) * Vector3.new(1, 0, 1)
+				if not door.open and gap.Magnitude < 6 and (gap.Magnitude < 1.5 or heading:Dot(gap.Unit) > 0.3) then
+					if door.locked then
+						if os.clock() >= (door.knockAt or 0) then
+							door.knockAt = os.clock() + 1.1
+							self:soundAt(door.handle, Sounds.Haunt.knock, 3, 120)
+						end
+						return true
+					end
+					self:setDoor(door, true)
+				end
+			end
+			return false
+		end,
+		hunted = function(p, on)
+			self:send(p, "hunted", { on = on })
+		end,
+		caught = function(p)
+			round:caught(p)
+		end,
+	}, Config.Stalker, self.rng, night)
+	local point = Instance.new("Part")
+	point.Name = "Prowler"
+	point.Size, point.Transparency = Vector3.one, 1
+	point.Anchored, point.CanCollide, point.CanQuery, point.CanTouch = true, false, false, false
+	point:SetAttribute("State", "rest")
+	point.Parent = workspace
+	self.stalker, self.prowler = brain, point
+	task.spawn(function()
+		local last = os.clock()
+		while self.stalker == brain do
+			task.wait(0.1)
+			local dt = math.min(os.clock() - last, 0.3)
+			last = os.clock()
+			if self.stalker ~= brain then
+				break
+			end
+			if self.thingAt and brain.state ~= "rest" then
+				brain:rest() -- une seule horreur à la fois
+			end
+			local ok, message = pcall(brain.step, brain, dt)
+			if not ok then
+				warn("Traqueur : " .. tostring(message))
+				brain:rest()
+			end
+			if brain.at then
+				point.CFrame = CFrame.lookAt(brain.at, brain.at + brain.heading)
+			end
+			if point:GetAttribute("State") ~= brain.state then
+				point:SetAttribute("State", brain.state)
+			end
+		end
+	end)
+end
+
+function World:stopStalker()
+	local brain, point = self.stalker, self.prowler
+	self.stalker, self.prowler = nil, nil
+	if brain then
+		if brain.target then
+			self:send(brain.target, "hunted", { on = false })
+		end
+		point:Destroy()
+	end
+end
+
+-- Un bruit à l'endroit de ce joueur
+function World:noise(p, radius)
+	local r = root(p)
+	if self.stalker and r and r.Position.Y > -4 then
+		self.stalker:noise(Vector3.new(r.Position.X, 0, r.Position.Z), radius)
+	end
+end
+
+-- Emporté : au sous-sol pour un joueur, à l'autre bout de la maison pour un bot (il ne sait pas ramper)
+function World:drag(p)
+	local r = root(p)
+	if not r then
+		return
+	end
+	if not p.isBot then
+		self:_place(p, CFrame.new(self.arena.cellar), false)
+		return
+	end
+	local best, far = self.arena.spawns[1], 0
+	for _, spot in self.arena.spawns do
+		local distance = flat(spot, r.Position)
+		if distance > far then
+			best, far = spot, distance
+		end
+	end
+	self:_place(p, CFrame.new(best), false)
+end
+
 -- ===== Lumières =====
 function World:_applyLights(mode)
 	local settings = {
@@ -1532,11 +1678,37 @@ function World:finale(double)
 end
 
 -- Le Test du miroir : la caméra s'approche des deux suspects, puis revient
+-- La salle s'éteint : il ne reste qu'un projecteur sur chaque suspect.
 function World:mirrorView(on)
 	local center = self.map.trial
+	self:_ambient(if on then 0.12 else 1)
+	for _, beam in self.beams or {} do
+		beam:Destroy()
+	end
+	self.beams = {}
+	for _, spot in if on then self.map.podiums else {} do
+		local beam = Instance.new("Part")
+		beam.Name = "MirrorBeam"
+		beam.Size, beam.Transparency = Vector3.one * 0.2, 1
+		beam.Anchored, beam.CanCollide, beam.CanQuery, beam.CanTouch = true, false, false, false
+		beam.Position = spot + Vector3.new(0, 11, 2)
+		local light = Instance.new("SpotLight")
+		light.Face, light.Angle, light.Range, light.Brightness = Enum.NormalId.Bottom, 44, 26, 9
+		light.Color, light.Shadows = Color3.fromRGB(226, 232, 255), true
+		light.Parent = beam
+		beam.Parent = workspace
+		table.insert(self.beams, beam)
+	end
 	self:send(nil, "camera", {
 		cframe = if on then CFrame.lookAt(center + Vector3.new(0, 7.5, 13.5), center + Vector3.new(0, 5, 0)) else self.trialCamera,
 	})
+end
+
+-- Il apparaît derrière eux, au milieu exact : il ne désigne personne
+function World:mirrorShade()
+	local spots = self.map.podiums
+	local middle = (spots.A + spots.B) * 0.5
+	self:send(nil, "shade", { at = Vector3.new(middle.X, self.map.trial.Y, middle.Z - 5) })
 end
 
 function World:gesture(p, move)

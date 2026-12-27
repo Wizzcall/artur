@@ -166,38 +166,10 @@ function Secrets.remove(player, code)
 end
 
 -- ===== Effets du lobby =====
-local function scaleHead(character, factor)
-	local humanoid = character:FindFirstChildOfClass("Humanoid")
-	local head = humanoid and humanoid:FindFirstChild("HeadScale")
-	if head then
-		local base = head:GetAttribute("Base") or head.Value
-		head:SetAttribute("Base", base)
-		head.Value = base * factor
-	end
-end
-
-local function dress(character)
-	local id = effect and effect.id
-	pcall(function()
-		scaleHead(character, if id == "bighead" then 2.8 else 1)
-		character:ScaleTo(if id == "tiny" then 0.45 elseif id == "giant" then 1.7 else 1)
-	end)
-end
-
-local function dressAll()
-	workspace.Gravity = if effect and effect.id == "moon" then 45 else 196.2
-	for _, player in Players:GetPlayers() do
-		if player.Character then
-			dress(player.Character)
-		end
-	end
-end
-
 -- Fin de l'effet : au bout du temps, ou dès qu'une partie commence
 function Secrets.calm()
 	if effect then
 		effect = nil
-		dressAll()
 		remote:FireAllClients("secret", {})
 	end
 end
@@ -205,7 +177,6 @@ end
 local function trigger(id)
 	effect = { id = id, till = os.clock() + Config.SecretTime }
 	local mine = effect
-	dressAll()
 	remote:FireAllClients("secret", { id = id, seconds = Config.SecretTime })
 	task.delay(Config.SecretTime, function()
 		if effect == mine then
@@ -263,21 +234,6 @@ end
 
 function Secrets.start(remoteEvent, lobby, aura)
 	remote, isLobby, refreshAura = remoteEvent, lobby, aura
-	local function watch(player)
-		player.CharacterAdded:Connect(function(character)
-			character:WaitForChild("Humanoid", 10)
-			while player.Parent and character.Parent and not player:HasAppearanceLoaded() do
-				task.wait(0.2)
-			end
-			if effect and isLobby() then
-				dress(character)
-			end
-		end)
-	end
-	Players.PlayerAdded:Connect(watch)
-	for _, player in Players:GetPlayers() do
-		watch(player)
-	end
 	Players.PlayerRemoving:Connect(function(player)
 		misses[player] = nil
 	end)

@@ -10,9 +10,11 @@ local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Sounds = require(Shared:WaitForChild("Sounds"))
+local Sfx = require(Shared:WaitForChild("Sfx"))
 local Creature = require(Shared:WaitForChild("Creature"))
 local Footsteps = require(script.Parent:WaitForChild("Footsteps"))
 local Music = require(script.Parent:WaitForChild("Music"))
+local Mutation = require(script.Parent:WaitForChild("Mutation"))
 local Torch = require(script.Parent:WaitForChild("Torch"))
 local Vignette = require(script.Parent:WaitForChild("Vignette"))
 
@@ -35,23 +37,14 @@ end
 
 -- Son dans la tête (position nil) ou placé dans le décor
 local function play(list, volume, position, speed)
-	local sound = Instance.new("Sound")
-	sound.SoundId = choose(list)
-	sound.Volume = volume
-	sound.PlaybackSpeed = speed or random:NextNumber(0.94, 1.06)
-	local holder = sound
+	local holder = nil
 	if position then
 		holder = Instance.new("Attachment")
 		holder.WorldPosition = position
 		holder.Parent = workspace.Terrain
-		sound.RollOffMinDistance = 10
-		sound.RollOffMaxDistance = 130
-		sound.Parent = holder
-	else
-		sound.Parent = SoundService
+		Debris:AddItem(holder, 12)
 	end
-	sound:Play()
-	Debris:AddItem(holder, 12)
+	Sfx.play(list, volume, holder, speed, 12)
 end
 
 local function arena()
@@ -139,6 +132,7 @@ local function spawnMonster()
 		local face = Creature.pose(rig, ground, stride, effort, reach, tilt, (jaw or 0.2) + random:NextNumber(0, 0.12))
 		glow.Position = face + ground.LookVector * 1.6 - Vector3.new(0, 1.6, 0)
 	end
+	Sfx.voice(glow, Sounds.Monster.voice, 1.3, 1.2, 2.6) -- chaque fois qu'on le voit, on l'entend
 	return move, function()
 		rig.model:Destroy()
 	end, rig, glow
@@ -195,7 +189,8 @@ local function apparition()
 		return false
 	end
 	local move, remove = spawnMonster()
-	play(Sounds.Haunt.sting, 0.8)
+	play(Sounds.Haunt.sting, 0.9)
+	play(Sounds.Monster.spot, 1.2, feet + look * distance)
 	animate(random:NextNumber(1.1, 1.8), function(k)
 		move(feet + look * distance, feet, 0, 0, k * 0.5, k)
 	end)
@@ -218,6 +213,7 @@ local function crossing()
 	local center = feet + look * distance
 	local move, remove = spawnMonster()
 	local steps = 0
+	play(Sounds.Monster.spot, 1.6, center)
 	animate(0.9, function(progress)
 		local position = center + side * (11 - 22 * progress)
 		move(position, position - side, progress * 20, 1, 0)
@@ -254,8 +250,7 @@ local function behind()
 		end
 		if not seen and now:Dot((spot - here).Unit) > 0.6 then
 			seen = os.clock()
-			play(Sounds.Haunt.rush, 1)
-			play(Sounds.Dread.hit, 0.9)
+			Mutation.cry(1.6)
 		elseif seen and os.clock() - seen > 0.55 then
 			break
 		end
@@ -321,8 +316,7 @@ local function statue()
 		end
 		if (here - spot).Magnitude < 7.5 and seen then
 			-- À portée de main
-			play(Sounds.Dread.hit, 1)
-			play(Sounds.Haunt.rush, 1.2)
+			Mutation.cry(1.8)
 			animate(0.4, function(k)
 				local at = viewpoint() or here
 				local away = ((spot - at) * FLAT).Unit
@@ -362,7 +356,7 @@ local function charge()
 		-- Il tourne la tête à l'envers avant de partir
 		crawl(from, feet, 0, 0.2, math.clamp((k - 0.45) * 8, 0, 1) * math.pi)
 	end)
-	play(Sounds.Haunt.rush, 1.1)
+	local quiet = Mutation.cry(1.8)
 	local steps = 0
 	animate(0.85, function(k)
 		local target = viewpoint() or feet
@@ -375,6 +369,7 @@ local function charge()
 		end
 	end)
 	play(Sounds.Dread.boom, 1)
+	quiet(0.5)
 	blink(0.7)
 	remove()
 	task.wait(0.5)
@@ -432,7 +427,7 @@ local function torchFails()
 			move(feet + look * distance, feet, 0, 0, 0.25)
 		end)
 		Torch.fail(1.1)
-		play(Sounds.Haunt.rush, 1)
+		Mutation.cry(1.5)(1.1)
 		remove()
 		task.wait(1.1)
 		play(Sounds.Haunt.breath, 1.1, feet - look * 3 + Vector3.new(0, 5, 0))
@@ -799,11 +794,12 @@ end
 -- Rien à voir : seulement des choses qui se rapprochent. Renvoie faux si la partie l'interrompt.
 local function build(seconds, allowed)
 	local rise = Instance.new("Sound")
-	rise.SoundId = choose(Sounds.Dread.rise)
+	Sfx.tune(rise, Sfx.pick(Sounds.Dread.rise), 1)
+	local loud = rise.Volume
 	rise.Volume = 0
 	rise.Parent = SoundService
 	rise:Play()
-	TweenService:Create(rise, TweenInfo.new(seconds), { Volume = 0.75 }):Play()
+	TweenService:Create(rise, TweenInfo.new(seconds), { Volume = loud }):Play()
 	Music.duck(true)
 	Vignette.set(0.5, seconds)
 	local start, nextStep, breathed, sparked = os.clock(), 0, false, false

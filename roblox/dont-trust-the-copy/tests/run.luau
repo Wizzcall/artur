@@ -90,7 +90,7 @@ end
 local scenes, prints, flat, packs = 0, 0, 0, 0
 local Levels = require("../src/shared/Levels")
 local spooks, awarded = 0, 0
-local tally = { mirror = 0, crawl = 0, heavy = 0, event = 0, brushed = 0, flaw = 0, saved = 0, photo = 0, proof = 0, haunt = 0, say = 0, muted = 0 }
+local tally = { grabbed = 0, relit = 0, mirror = 0, crawl = 0, heavy = 0, event = 0, brushed = 0, flaw = 0, saved = 0, photo = 0, proof = 0, haunt = 0, say = 0, muted = 0 }
 local function simulate(playerCount, forced, leaver, size)
 	size = size or 8
 	local time, rng = 0, rngNew()
@@ -100,7 +100,7 @@ local function simulate(playerCount, forced, leaver, size)
 		people[i] = { id = tostring(i), name = "P" .. i, isBot = i > playerCount, look = "gold", cry = "deep" }
 	end
 	local world = {}
-	local near, heavy = true, false
+	local near, heavy, prowling = true, false, false
 	local leaveAt = if leaver then math.random() * 150 else math.huge
 	function world:now() return time end
 	function world:wait(dt)
@@ -125,6 +125,14 @@ local function simulate(playerCount, forced, leaver, size)
 			end
 			if type(p.hidden) == "number" then assert(round.phase == "HUNT", "caché hors de la chasse") elseif p.hidden then assert(round.phase == "HUNT" or round.phase == "CALM", "coincé dans un passage"); assert(not round:useSpot(p, 1) and not round:pickup(p)) end
 			if math.random() < 0.002 and round:crawl(p, { passage = 1, from = 1, to = 2 }) then tally.crawl += 1; assert(p.hidden and not round:crawl(p, { passage = 1, from = 1, to = 2 })) end
+		end
+		assert(prowling == (round.phase == "HUNT"), "Traqueur hors de la chasse")
+		if math.random() < dt / 22 then
+			local p = people[math.random(1, size)]
+			local ok = not p.alive or p.trappedUntil or type(p.hidden) == "table" or round.phase ~= "HUNT"
+			local got = round:caught(p)
+			assert(not (ok and got), "attrapé à tort")
+			if got then assert(p.battery == 0 and (p.scare and p.scare.kind == "stalker") == not round:isEvil(p) or round:isEvil(p)) end
 		end
 		if round.double.alive and math.random() < 0.05 then round:attack(round.double) end
 		if round.killer then
@@ -184,7 +192,7 @@ local function simulate(playerCount, forced, leaver, size)
 		-- Entrées hostiles ou absurdes : doivent être ignorées
 		if math.random() < 0.02 then
 			local p = people[math.random(1, size)]
-			round:vote(p, "HACK"); round:answer(p, 99); round:answer(p, {}); round:attack(p); round:whisper(p, "x"); round:whisper(p, 9); round:lockDoor(p); round:fakeScream(p); round:emote(p, {}); round:bet(p, "Z"); if not round.mirrorTurn then assert(not round:reflect(p, "jump")) end; round:useSpot(p, nil); if p ~= round.double then assert(not round:scare(p)) end; assert(not round:doTask(p, "HACK")); if p ~= round.killer then assert(not round:placeTrap(p, "trap")) end
+			round:vote(p, "HACK"); round:answer(p, 99); round:answer(p, {}); round:attack(p); round:whisper(p, "x"); round:whisper(p, 9); round:lockDoor(p); round:fakeScream(p); round:emote(p, {}); round:bet(p, "Z"); if not round.mirrorTurn then assert(not round:reflect(p, "reach")) end; round:useSpot(p, nil); if p ~= round.double then assert(not round:scare(p)) end; assert(not round:doTask(p, "HACK")); if p ~= round.killer then assert(not round:placeTrap(p, "trap")) end
 			if p ~= round.detective then assert(not round:detect(p)) end
 		end
 	end
@@ -209,6 +217,7 @@ local function simulate(playerCount, forced, leaver, size)
 			local truth = { ["q.totem"] = round.target.totem, ["q.room"] = round.target.room, ["q.fuses"] = Rules.fuseLabel(round.target.fuses), ["q.word"] = round.target.word, ["q.task"] = "task." .. round.target.tasks[1].kind, ["q.copied"] = round.previousTarget and round.previousTarget.name }
 			assert(truth[payload.text.q.k] == payload.text.answer.k, "faux indice")
 		end
+		if kind == "toast" and payload.text == "toast.relit" then assert(p.battery >= Config.DarkSpark and not p.darkUntil); tally.relit += 1 end
 		if kind == "guard" then assert(p == round.guard and round.phase == "CALM" and #payload.options <= Config.GuardChoices); assert(round:protect(p, 1) and round.guarded ~= p) end
 		if kind == "toast" and payload.text == "toast.saved" then assert(p.alive, "sauvé mais mort"); tally.saved += 1 end
 		if kind == "toast" and payload.text == "toast.flaw" then assert(p == round.double, "défaut annoncé au mauvais joueur") end
@@ -220,7 +229,7 @@ local function simulate(playerCount, forced, leaver, size)
 		end
 		if kind == "mirrorTurn" then
 			assert((p == round.double or p == round.target) and payload.move == nil, "ordre divulgué")
-			assert(not round:reflect(p, "HACK") and round:reflect(p, "jump") and not round:reflect(p, "spin"), "deux gestes")
+			assert(not round:reflect(p, "HACK") and round:reflect(p, "reach") and not round:reflect(p, "turn"), "deux gestes")
 		end
 		if kind == "question" then round:answer(p, math.random(1, #payload.options)) end
 		if kind == "question" and payload.text == "q.task" then local n = 0 for _, o in payload.options do for _, item in round.target.tasks do if o == "task." .. item.kind then n += 1 end end end assert(n == 1, "réponse ambiguë") end
@@ -244,6 +253,9 @@ local function simulate(playerCount, forced, leaver, size)
 	function world:nearTask() return near end
 	function world:distance() return math.random() * 40 end
 	function world:lockDoor() return math.random() < 0.7 end
+	function world:startStalker(night) assert(not prowling and round.phase == "HUNT" and night == round.night); prowling = true end
+	function world:stopStalker() prowling = false end
+	function world:drag(p) assert(prowling and p.alive and not p.hidden and not p.carrying and p.battery == 0 and not p.lit and p.darkUntil > time); tally.grabbed += 1 end
 	local quiet, event, touched = {}, nil, {}
 	function world:openPassage() end
 	function world:stockBasement() heavy = true end
@@ -262,7 +274,7 @@ local function simulate(playerCount, forced, leaver, size)
 	end
 	function world:showPhoto(s) assert(round.phase == "PHOTO" and s.A and s.B); tally.photo += 1; if round.photo.proof then tally.proof += 1 end end
 	function world:kill(p) assert(not p.alive) end
-	for _, name in { "lights", "plate", "scatter", "sound", "sabotage", "scream", "hide", "emote", "taskEffect", "faceOff", "weapon", "removeTrap", "snare", "torch", "claw", "placeCamera", "hidePhoto", "trial", "endTrial", "reveal", "mirrorView", "gesture" } do
+	for _, name in { "lights", "plate", "scatter", "sound", "sabotage", "scream", "hide", "emote", "taskEffect", "faceOff", "weapon", "removeTrap", "snare", "torch", "claw", "placeCamera", "hidePhoto", "trial", "endTrial", "reveal", "mirrorView", "mirrorShade", "gesture", "noise" } do
 		world[name] = function() end
 	end
 	function world:footprint(p) assert(p == round.double and p.alive and not p.hidden and not p.inScene and round.phase == "HUNT", "trace au mauvais moment"); prints += 1 end

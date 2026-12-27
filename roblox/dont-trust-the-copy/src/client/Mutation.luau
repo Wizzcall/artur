@@ -6,13 +6,13 @@ local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Creature = require(Shared:WaitForChild("Creature"))
 local Sounds = require(Shared:WaitForChild("Sounds"))
+local Sfx = require(Shared:WaitForChild("Sfx"))
 local Music = require(script.Parent:WaitForChild("Music"))
 
 local Mutation = {}
@@ -21,7 +21,6 @@ local random = Random.new()
 local HUMAN = 0.62 -- taille de la créature qui correspond à un avatar
 
 -- ===== Sons =====
-local lastCry = 0
 -- Cris à débloquer : { groupe de sons, vitesse } ; sans nom, le cri ordinaire
 local CRIES = {
 	deep = { Sounds.Monster.cry, 0.64 },
@@ -30,31 +29,21 @@ local CRIES = {
 	laugh = { Sounds.Haunt.giggle, 0.6 },
 }
 function Mutation.cry(volume, kind)
-	-- Deux couches : un cri de démon et un hurlement, jamais le même démon deux fois de suite
+	-- Trois couches, à l'instant exact : le hurlement, un rugissement grave dessous, et l'impact
 	local special = CRIES[kind or ""]
 	local cries, speed = Sounds.Monster.cry, 1
 	if special then
 		cries, speed = special[1], special[2]
 	end
-	local pick = random:NextInteger(1, #cries)
-	if pick == lastCry then
-		pick = pick % #cries + 1
-	end
-	lastCry = pick
-	local layers = {}
-	for i, id in { cries[pick], Sounds.Monster.layer[random:NextInteger(1, #Sounds.Monster.layer)] } do
-		local sound = Instance.new("Sound")
-		sound.SoundId = id
-		sound.Volume = volume * (if i == 1 then 1 else 0.7)
-		sound.PlaybackSpeed = random:NextNumber(0.9, 1.05) * speed
-		local crush = Instance.new("DistortionSoundEffect")
-		crush.Level = 0.35
-		crush.Parent = sound
-		sound.Parent = SoundService
-		sound:Play()
-		Debris:AddItem(sound, 15)
-		table.insert(layers, sound)
-	end
+	local pace = random:NextNumber(0.9, 1.06) * speed
+	local layers = {
+		Sfx.play(cries, volume, nil, pace),
+		Sfx.play(Sounds.Monster.layer, volume * 0.8, nil, random:NextNumber(0.72, 0.9) * speed),
+		Sfx.play(Sounds.Dread.hit, volume * 0.55, nil, 1),
+	}
+	local crush = Instance.new("DistortionSoundEffect")
+	crush.Level = 0.2
+	crush.Parent = layers[1]
 	return function(seconds) -- coupe le cri
 		for _, sound in layers do
 			TweenService:Create(sound, TweenInfo.new(seconds), { Volume = 0 }):Play()
@@ -64,20 +53,13 @@ function Mutation.cry(volume, kind)
 end
 
 local function play(list, volume, speed)
-	local sound = Instance.new("Sound")
-	sound.SoundId = list[random:NextInteger(1, #list)]
-	sound.Volume = volume
-	sound.PlaybackSpeed = speed or random:NextNumber(0.85, 1.05)
-	sound.Parent = SoundService
-	sound:Play()
-	Debris:AddItem(sound, 6)
-	return sound
+	return Sfx.play(list, volume, nil, speed or random:NextNumber(0.85, 1.05), 6)
 end
 
 -- Les cris doivent partir à l'instant exact : on les charge à l'avance
 function Mutation.preload()
 	local list = {}
-	for _, group in Sounds.Monster do
+	for _, group in { Sounds.Monster.cry, Sounds.Monster.layer, Sounds.Monster.spot, Sounds.Monster.voice, Sounds.Dread.hit, Sounds.Haunt.rush } do
 		for _, id in group do
 			local sound = Instance.new("Sound")
 			sound.SoundId = id
@@ -607,6 +589,7 @@ function Mutation.scene(gui, monster, done, style, skin)
 	TweenService:Create(grade, TweenInfo.new(0.8), { Brightness = -0.12, Saturation = -0.7, Contrast = 0.35 }):Play()
 	Music.duck(true)
 	play(Sounds.Haunt.breath, 1, 0.8)
+	local hush = Sfx.voice(gui, Sounds.Monster.voice, 0.5, 1.4, 2.2) -- il respire pendant qu'il se transforme
 
 	local rig = Creature.build(skin and skin.look or Mutation.map or "stalker")
 	for _, limb in Creature.Limbs do
@@ -682,6 +665,7 @@ function Mutation.scene(gui, monster, done, style, skin)
 
 	local function finish()
 		connection:Disconnect()
+		hush()
 		rig.model:Destroy()
 		grade:Destroy()
 		black:Destroy()
@@ -737,6 +721,7 @@ function Mutation.scene(gui, monster, done, style, skin)
 	local function attack(t)
 		local toward = s.attack or s.direction
 		if not shoutOff then
+			hush()
 			whip = if s.attack then camera.CFrame else nil
 			shoutOff = Mutation.cry(2.4, skin and skin.cry)
 			hideAvatar(monster, 1)

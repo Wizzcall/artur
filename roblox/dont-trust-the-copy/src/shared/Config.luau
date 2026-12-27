@@ -1,6 +1,6 @@
 -- Tous les réglages du jeu sont ici : change une valeur, relance, teste.
 return {
-	Version = "1.4", -- affichée dans le diagnostic
+	Version = "1.5", -- affichée dans le diagnostic
 	-- TEST DANS STUDIO UNIQUEMENT : "DOUBLE", "KILLER", "TARGET" (le vrai copié), "WITNESS" ou nil (hasard)
 	ForceRole = nil :: string?,
 	-- TEST DANS STUDIO UNIQUEMENT : la scène du Double, "stand", "ceiling", "mirror", "door", "crawl" ou nil (hasard)
@@ -14,7 +14,7 @@ return {
 	MaxNights = 3,
 	DoubleMasks = 2, -- il faut démasquer le Double ce nombre de fois pour le bannir
 	BigGroup = 11, -- à partir de ce nombre de participants, deux victimes possibles par nuit
-	FusesPerParticipant = 6.5, -- fusibles à poser pour s'échapper = ce nombre x participants
+	FusesPerParticipant = 7.2, -- fusibles à poser pour s'échapper = ce nombre x participants
 
 	FusesExtra = 10, -- fusibles en plus par participant au-delà de MinParticipants
 
@@ -22,7 +22,7 @@ return {
 	LobbyTime = 20,
 	CalmTime = 30,
 	BlackoutTime = 5,
-	HuntTime = 65,
+	HuntTime = 75,
 	QuestionTime = 12,
 	AnswerShowTime = 4,
 	QuestionsPerTrial = 2,
@@ -30,7 +30,7 @@ return {
 	-- Le Test du miroir : les deux suspects obéissent au même ordre, le Double l'apprend en retard
 	MirrorTurns = 3,
 	MirrorTime = 2.8, -- temps pour faire le geste
-	MirrorLag = 0.6, -- retard du Double : plus petit = plus dur à démasquer
+	MirrorLag = 0.7, -- retard du Double : plus petit = plus dur à démasquer
 	MirrorGap = { 0.9, 2.2 }, -- attente imprévisible entre deux ordres
 	BotMirrorTrust = 0.3, -- chance qu'un bot vote d'après le miroir
 	VoteTime = 15,
@@ -70,6 +70,28 @@ return {
 	EventTime = { fog = 20, lock = 7, alarm = 12, thing = 11 },
 	ThingWarn = 4, -- temps pour quitter son chemin ou se cacher
 	ThingRange = 6.5,
+
+	-- LE TRAQUEUR : il rôde pendant la chasse, entend, voit et poursuit (src/server/Stalker.luau)
+	Stalker = {
+		From = 9, -- secondes de répit au début de la chasse
+		Rest = { 9, 16 }, -- absence après une prise
+		Clear = 30, -- il n'apparaît jamais plus près que ça
+		Roam = 8, -- vitesses, en studs par seconde ; un joueur court à 16
+		Seek = 13,
+		Chase = { 15, 16.6, 17.6 }, -- nuit 1, 2, 3 : la première nuit on peut le semer à la course
+		SightLit = 46, -- il voit une lampe allumée de loin…
+		SightDark = 11, -- … et presque rien dans le noir
+		Hear = 26, -- il entend courir à cette distance
+		Quiet = 10, -- au-dessus de cette vitesse, on fait du bruit
+		Shout = 1, -- il hurle avant de courir
+		Lose = 3.2, -- hors de vue pendant ce temps, il te perd
+		Tire = 13, -- durée maximale d'une poursuite
+		Reach = 4.4,
+		Drag = 20, -- caché sous ses yeux à cette distance : il t'en sort
+		Drift = 0.5, -- chance que sa ronde passe près de quelqu'un
+	},
+	DarkTime = 15, -- attrapé : aucune lampe pendant ce temps
+	DarkSpark = 14, -- puis elle repart avec ces secondes de pile
 
 	-- Lampe de poche : elle ne s'use que pendant la chasse, et revient pleine à chaque nuit
 	TorchTime = 50,
@@ -189,13 +211,11 @@ return {
 
 	-- CODES SECRETS : ce qu'un code peut déclencher. Les mots eux-mêmes ne sont JAMAIS écrits ici :
 	-- tu les crées dans le jeu publié, au lobby, bouton « Code secret ».
-	SecretTime = 60, -- durée d'un effet du lobby
+	SecretTime = 30, -- durée d'un effet du lobby
 	Secrets = {
-		{ id = "bighead", lobby = true },
-		{ id = "tiny", lobby = true },
-		{ id = "giant", lobby = true },
-		{ id = "moon", lobby = true },
-		{ id = "disco", lobby = true },
+		{ id = "visit", lobby = true },
+		{ id = "stare", lobby = true },
+		{ id = "name", lobby = true },
 		{ id = "void", look = "void" },
 		{ id = "ivory", look = "ivory" },
 		{ id = "insider", title = "insider" },

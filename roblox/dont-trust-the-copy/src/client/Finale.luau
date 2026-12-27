@@ -6,6 +6,9 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Creature = require(Shared:WaitForChild("Creature"))
+local Sounds = require(Shared:WaitForChild("Sounds"))
+local Sfx = require(Shared:WaitForChild("Sfx"))
+local TweenService = game:GetService("TweenService")
 local Faces = require(script.Parent:WaitForChild("Faces"))
 local Music = require(script.Parent:WaitForChild("Music"))
 local Mutation = require(script.Parent:WaitForChild("Mutation"))
@@ -153,13 +156,18 @@ function Finale.play(gui, data, text, done)
 
 	Music.duck(true)
 	local start = os.clock()
-	local shoutOff, turned, lunged
+	local shoutOff, turned, lunged, hush, drone, dying
+	local step2 = 0
 	local lifted = false
 	local connection
 	local function finish()
 		connection:Disconnect()
 		if shoutOff then
 			shoutOff(0.4)
+		end
+		if hush then
+			hush()
+			drone:Destroy()
 		end
 		folder:Destroy()
 		rig.model:Destroy()
@@ -210,7 +218,10 @@ function Finale.play(gui, data, text, done)
 			red.Brightness, red.Range = 3, 20
 			key.Brightness = 3.4
 			glow.Color = Color3.fromRGB(96, 26, 24)
-			shoutOff = Mutation.cry(1.6, data.cry)
+			shoutOff = Mutation.cry(2.4, data.cry)
+			-- Le ralenti a sa voix : des râles étirés, deux fois plus graves
+			hush = Sfx.voice(key.Parent, Sounds.Monster.voice, 1.6, 1.1, 1.8)
+			drone = Sfx.play(Sounds.Monster.layer, 1.4, nil, 0.42, 12)
 			bottom.Text = text.name
 		end
 		black.BackgroundTransparency = 1
@@ -228,6 +239,10 @@ function Finale.play(gui, data, text, done)
 			Creature.scale(rig, HUMAN + 0.38 * math.clamp(slow * 2, 0, 1))
 			local face = Creature.pose(rig, facing, 0, 0, 0.9 - slow * 0.5, 0.15 + math.sin(slow * 16) * 0.12, 1)
 			local gone = math.clamp((s - 1.7) / 2.4, 0, 1)
+			if gone > 0 and not dying then -- il hurle en s'effaçant, de plus en plus grave
+				dying = Sfx.play(Sounds.Monster.cry, 2.2, nil, 0.8, 12)
+				TweenService:Create(dying, TweenInfo.new(2.6), { PlaybackSpeed = 0.35, Volume = 0 }):Play()
+			end
 			ash.Enabled = gone > 0 and gone < 0.85
 			for _, pieces in rig.limbs do
 				for _, piece in pieces do
@@ -247,10 +262,14 @@ function Finale.play(gui, data, text, done)
 			local stride = if rush > 0 then 0 else slow * 5
 			local face = Creature.pose(rig, feet, stride, 0.7 * (1 - rush), 0.25 + 0.75 * rush, 0.2 + math.sin(slow * 20) * 0.08, 0.35 + 0.85 * rush)
 			local far = 7 - 4.3 * rush
+			if rush == 0 and stride / math.pi > step2 then -- chaque pas pèse
+				step2 += 1
+				Sfx.play(Sounds.Dread.boom, 1, nil, 0.8, 5)
+			end
 			if rush > 0 and not lunged then
 				lunged = true
 				shoutOff(0.05)
-				shoutOff = Mutation.cry(2, data.cry)
+				shoutOff = Mutation.cry(3, data.cry)
 			end
 			camera.FieldOfView = 54
 			camera.CFrame = CFrame.lookAt(face + Vector3.new(0.6 * (1 - rush), -2.8 * (1 - rush) - 0.3, -far), face + Vector3.new(0, -0.9 * (1 - rush) - 0.3 * rush, 0)) * jitter

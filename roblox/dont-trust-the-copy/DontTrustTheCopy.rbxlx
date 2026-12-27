@@ -617,7 +617,7 @@
           <string name="Name">Config</string>
           <string name="Source"><![CDATA[-- Tous les réglages du jeu sont ici : change une valeur, relance, teste.
 return {
-	Version = "1.4", -- affichée dans le diagnostic
+	Version = "1.5", -- affichée dans le diagnostic
 	-- TEST DANS STUDIO UNIQUEMENT : "DOUBLE", "KILLER", "TARGET" (le vrai copié), "WITNESS" ou nil (hasard)
 	ForceRole = nil :: string?,
 	-- TEST DANS STUDIO UNIQUEMENT : la scène du Double, "stand", "ceiling", "mirror", "door", "crawl" ou nil (hasard)
@@ -631,7 +631,7 @@ return {
 	MaxNights = 3,
 	DoubleMasks = 2, -- il faut démasquer le Double ce nombre de fois pour le bannir
 	BigGroup = 11, -- à partir de ce nombre de participants, deux victimes possibles par nuit
-	FusesPerParticipant = 6.5, -- fusibles à poser pour s'échapper = ce nombre x participants
+	FusesPerParticipant = 7.2, -- fusibles à poser pour s'échapper = ce nombre x participants
 
 	FusesExtra = 10, -- fusibles en plus par participant au-delà de MinParticipants
 
@@ -639,7 +639,7 @@ return {
 	LobbyTime = 20,
 	CalmTime = 30,
 	BlackoutTime = 5,
-	HuntTime = 65,
+	HuntTime = 75,
 	QuestionTime = 12,
 	AnswerShowTime = 4,
 	QuestionsPerTrial = 2,
@@ -647,7 +647,7 @@ return {
 	-- Le Test du miroir : les deux suspects obéissent au même ordre, le Double l'apprend en retard
 	MirrorTurns = 3,
 	MirrorTime = 2.8, -- temps pour faire le geste
-	MirrorLag = 0.6, -- retard du Double : plus petit = plus dur à démasquer
+	MirrorLag = 0.7, -- retard du Double : plus petit = plus dur à démasquer
 	MirrorGap = { 0.9, 2.2 }, -- attente imprévisible entre deux ordres
 	BotMirrorTrust = 0.3, -- chance qu'un bot vote d'après le miroir
 	VoteTime = 15,
@@ -687,6 +687,28 @@ return {
 	EventTime = { fog = 20, lock = 7, alarm = 12, thing = 11 },
 	ThingWarn = 4, -- temps pour quitter son chemin ou se cacher
 	ThingRange = 6.5,
+
+	-- LE TRAQUEUR : il rôde pendant la chasse, entend, voit et poursuit (src/server/Stalker.luau)
+	Stalker = {
+		From = 9, -- secondes de répit au début de la chasse
+		Rest = { 9, 16 }, -- absence après une prise
+		Clear = 30, -- il n'apparaît jamais plus près que ça
+		Roam = 8, -- vitesses, en studs par seconde ; un joueur court à 16
+		Seek = 13,
+		Chase = { 15, 16.6, 17.6 }, -- nuit 1, 2, 3 : la première nuit on peut le semer à la course
+		SightLit = 46, -- il voit une lampe allumée de loin…
+		SightDark = 11, -- … et presque rien dans le noir
+		Hear = 26, -- il entend courir à cette distance
+		Quiet = 10, -- au-dessus de cette vitesse, on fait du bruit
+		Shout = 1, -- il hurle avant de courir
+		Lose = 3.2, -- hors de vue pendant ce temps, il te perd
+		Tire = 13, -- durée maximale d'une poursuite
+		Reach = 4.4,
+		Drag = 20, -- caché sous ses yeux à cette distance : il t'en sort
+		Drift = 0.5, -- chance que sa ronde passe près de quelqu'un
+	},
+	DarkTime = 15, -- attrapé : aucune lampe pendant ce temps
+	DarkSpark = 14, -- puis elle repart avec ces secondes de pile
 
 	-- Lampe de poche : elle ne s'use que pendant la chasse, et revient pleine à chaque nuit
 	TorchTime = 50,
@@ -806,13 +828,11 @@ return {
 
 	-- CODES SECRETS : ce qu'un code peut déclencher. Les mots eux-mêmes ne sont JAMAIS écrits ici :
 	-- tu les crées dans le jeu publié, au lobby, bouton « Code secret ».
-	SecretTime = 60, -- durée d'un effet du lobby
+	SecretTime = 30, -- durée d'un effet du lobby
 	Secrets = {
-		{ id = "bighead", lobby = true },
-		{ id = "tiny", lobby = true },
-		{ id = "giant", lobby = true },
-		{ id = "moon", lobby = true },
-		{ id = "disco", lobby = true },
+		{ id = "visit", lobby = true },
+		{ id = "stare", lobby = true },
+		{ id = "name", lobby = true },
 		{ id = "void", look = "void" },
 		{ id = "ivory", look = "ivory" },
 		{ id = "insider", title = "insider" },
@@ -1325,6 +1345,254 @@ return Creature
       </Item>
       <Item class="ModuleScript" referent="31">
         <Properties>
+          <string name="Name">Cues</string>
+          <string name="Source"><![CDATA[-- Mesuré sur chaque fichier : { début, fin, gain }. Début et fin en secondes ; fin 0 = le fichier entier.
+-- Un son absent de cette liste part du début, sans réglage.
+return {
+	["1841310199"] = { 0.2, 5.71, 1.00 }, -- Global.blackout
+	["9114228524"] = { 0.11, 1.82, 2.47 }, -- Global.whispers
+	["9126213995"] = { 0.21, 2.15, 2.14 }, -- Global.whispers
+	["9126213744"] = { 0.28, 2.76, 1.17 }, -- Global.whispers
+	["9113763590"] = { 0.26, 0.87, 1.00 }, -- Global.snap
+	["9114236059"] = { 0.31, 9.72, 1.00 }, -- Global.sabotage
+	["9114397739"] = { 0.08, 1.16, 1.01 }, -- Scream
+	["9114397912"] = { 0.07, 2.86, 0.85 }, -- Scream
+	["9116455473"] = { 0.52, 1.19, 10.48 }, -- Scream
+	["9116455270"] = { 0.82, 1.47, 3.07 }, -- Scream
+	["9116455235"] = { 2.2, 2.88, 4.83 }, -- Scream
+	["9116454961"] = { 0.57, 1.18, 6.15 }, -- Scream
+	["9116454942"] = { 0.61, 1.37, 3.15 }, -- Scream
+	["9118844076"] = { 0.06, 1.01, 3.86 }, -- Scream
+	["9118844399"] = { 0, 1.2, 4.37 }, -- Scream
+	["9113985848"] = { 0, 1.18, 3.10 }, -- Scream
+	["9113985971"] = { 0.03, 1.6, 4.48 }, -- Scream
+	["9125653237"] = { 0.07, 1.04, 1.74 }, -- Scream
+	["9125651862"] = { 0.07, 0.68, 2.61 }, -- Scream
+	["9114400180"] = { 0, 0.49, 4.88 }, -- Scream
+	["9043345012"] = { 0, 4.7, 1.04 }, -- Monster.cry
+	["9043345011"] = { 0, 5, 1.10 }, -- Monster.cry
+	["9043345132"] = { 0.01, 4.54, 0.90 }, -- Monster.cry
+	["9043345135"] = { 0.03, 4.52, 0.83 }, -- Monster.cry
+	["9043345275"] = { 0, 4.53, 1.09 }, -- Monster.cry
+	["9046348407"] = { 0.59, 3.91, 0.91 }, -- Monster.cry
+	["9114038247"] = { 2.83, 7.12, 1.40 }, -- Monster.cry
+	["9114038441"] = { 2.1, 5.38, 1.43 }, -- Monster.cry
+	["9114038256"] = { 1.43, 3.69, 1.48 }, -- Monster.cry
+	["9114038148"] = { 2.14, 5.82, 1.42 }, -- Monster.cry
+	["9114038123"] = { 1.87, 4.93, 1.45 }, -- Monster.cry
+	["9114038246"] = { 1.3, 3.58, 1.49 }, -- Monster.cry
+	["9114037671"] = { 3.93, 8.79, 2.06 }, -- Monster.cry
+	["9114037936"] = { 5.72, 7.45, 1.97 }, -- Monster.cry
+	["9114037934"] = { 4.15, 7.1, 2.06 }, -- Monster.cry
+	["9114037814"] = { 4.24, 7.72, 1.96 }, -- Monster.cry
+	["9114037660"] = { 3.61, 7.4, 1.84 }, -- Monster.cry
+	["9114037509"] = { 2.21, 4.9, 1.79 }, -- Monster.cry
+	["9113987603"] = { 1.17, 3.57, 1.00 }, -- Monster.layer
+	["9113985466"] = { 0.13, 4.21, 0.82 }, -- Monster.layer
+	["9116299987"] = { 0.57, 5.21, 1.10 }, -- Monster.layer
+	["9116300173"] = { 0.44, 3.43, 1.43 }, -- Monster.layer
+	["9116300326"] = { 0.61, 4.56, 1.59 }, -- Monster.layer
+	["9116300177"] = { 0.48, 4.86, 1.50 }, -- Monster.layer
+	["9113985717"] = { 0.05, 3.21, 1.55 }, -- Monster.layer
+	["9113985727"] = { 0.15, 3.23, 1.57 }, -- Monster.layer
+	["9113980507"] = { 2.24, 8.35, 1.16 }, -- Monster.layer
+	["9113985451"] = { 0.4, 5.81, 1.24 }, -- Monster.layer
+	["9125470992"] = { 0.51, 3.83, 1.08 }, -- Monster.voice
+	["9125469893"] = { 0.25, 4.27, 1.36 }, -- Monster.voice
+	["9113971594"] = { 0.43, 8.58, 0.98 }, -- Monster.voice
+	["9125470377"] = { 0, 2.21, 1.63 }, -- Monster.voice
+	["9125470318"] = { 0.02, 2.22, 1.41 }, -- Monster.voice
+	["9113973128"] = { 0.08, 1.23, 1.28 }, -- Monster.voice
+	["9113989813"] = { 0.1, 3.33, 1.34 }, -- Monster.voice
+	["9116301396"] = { 0.81, 4.59, 1.13 }, -- Monster.voice
+	["9116301393"] = { 0.65, 4.15, 1.51 }, -- Monster.voice
+	["9116299488"] = { 0.53, 3.3, 1.06 }, -- Monster.voice
+	["9113985445"] = { 0.43, 2.44, 1.57 }, -- Monster.voice
+	["9113980319"] = { 0, 2.13, 1.49 }, -- Monster.voice
+	["9113980512"] = { 0.37, 5.37, 1.61 }, -- Monster.spot
+	["9113985604"] = { 0.03, 3.22, 1.92 }, -- Monster.spot
+	["9113985598"] = { 0.07, 3.2, 2.67 }, -- Monster.spot
+	["9113985721"] = { 0.12, 3.27, 2.42 }, -- Monster.spot
+	["9116300008"] = { 0.28, 3.8, 1.60 }, -- Monster.spot
+	["9116292371"] = { 0.29, 4.11, 1.75 }, -- Monster.spot
+	["9113540587"] = { 0, 0.74, 3.30 }, -- Monster.bone
+	["9113542694"] = { 0.22, 0.99, 2.08 }, -- Monster.bone
+	["9113538757"] = { 0.06, 0.76, 2.14 }, -- Monster.bone
+	["9113540757"] = { 0, 0.79, 3.12 }, -- Monster.bone
+	["9113542386"] = { 0.03, 0.9, 1.70 }, -- Monster.bone
+	["9113539663"] = { 0.02, 0.68, 9.04 }, -- Monster.bone
+	["9114487556"] = { 0.24, 9.76, 1.00 }, -- Monster.flesh
+	["9119729985"] = { 0.22, 0.74, 1.00 }, -- Game.good
+	["9114237705"] = { 0.56, 1.58, 1.00 }, -- Game.spark
+	["9117044099"] = { 0.31, 1.56, 1.00 }, -- Game.note
+	["9118655392"] = { 0.89, 10.14, 1.00 }, -- Passage.panel
+	["9118655911"] = { 1.35, 6.38, 1.00 }, -- Passage.panel
+	["9113807243"] = { 0.16, 12.84, 1.00 }, -- Passage.panel
+	["9113702079"] = { 0.64, 2.78, 1.00 }, -- Passage.crawl
+	["9113702330"] = { 0.24, 2.43, 1.00 }, -- Passage.crawl
+	["9113702060"] = { 0.56, 2.14, 1.00 }, -- Passage.crawl
+	["9113702285"] = { 0.15, 3.62, 1.00 }, -- Passage.crawl
+	["9120697823"] = { 0.31, 4.13, 1.00 }, -- Event.fog
+	["9120697982"] = { 0.27, 3.76, 1.00 }, -- Event.fog
+	["9120698168"] = { 0.4, 4, 1.00 }, -- Event.fog
+	["9125557781"] = { 0.2, 12.56, 1.00 }, -- Event.alarmSchool
+	["9113982943"] = { 0, 5.13, 1.85 }, -- Event.thing
+	["9113983177"] = { 0, 2.5, 12.00 }, -- Event.thing
+	["9113983050"] = { 0.05, 9.17, 1.33 }, -- Event.thing
+	["1841319310"] = { 2.49, 18.66, 1.25 }, -- Dread.rise
+	["9046348048"] = { 10.42, 27.73, 0.46 }, -- Dread.rise
+	["1843492737"] = { 4.5, 18.59, 1.73 }, -- Dread.rise
+	["1843490460"] = { 6.43, 14.93, 1.74 }, -- Dread.rise
+	["1843519412"] = { 1.45, 14.67, 0.90 }, -- Dread.rise
+	["9046332112"] = { 0.38, 2.85, 0.93 }, -- Dread.swell
+	["1841313936"] = { 0.06, 3.82, 0.73 }, -- Dread.swell
+	["1837830084"] = { 0, 2.11, 0.83 }, -- Dread.boom
+	["1837830050"] = { 0, 1.9, 1.20 }, -- Dread.boom
+	["9043340902"] = { 0, 2.91, 0.75 }, -- Dread.boom
+	["9041752524"] = { 0, 4.74, 0.82 }, -- Dread.hit
+	["9040287396"] = { 0.1, 5.23, 1.08 }, -- Dread.hit
+	["9043353861"] = { 0, 2.87, 0.81 }, -- Dread.hit
+	["1841093403"] = { 0.24, 5.3, 1.03 }, -- Dread.hit
+	["1841093255"] = { 0.29, 7.95, 0.78 }, -- Dread.hit
+	["1841093141"] = { 0.26, 6.52, 0.90 }, -- Dread.hit
+	["1841093288"] = { 0.34, 5.54, 1.05 }, -- Dread.hit
+	["1841093333"] = { 0.31, 5.17, 0.85 }, -- Dread.hit
+	["1841093393"] = { 0.77, 5.47, 1.06 }, -- Dread.hit
+	["1841093152"] = { 0.44, 9.44, 0.91 }, -- Dread.hit
+	["1840927268"] = { 0.28, 1.77, 0.97 }, -- Dread.hit
+	["9043347150"] = { 0.21, 4.85, 0.54 }, -- Dread.whispers
+	["9126214304"] = { 0.42, 4.17, 1.03 }, -- Dread.whispers
+	["9126213741"] = { 0.17, 3.66, 1.30 }, -- Dread.whispers
+	["9126213765"] = { 0.26, 5.12, 1.22 }, -- Dread.whispers
+	["9126214321"] = { 0.44, 2.33, 1.49 }, -- Dread.whispers
+	["9114135701"] = { 1.25, 2.27, 1.00 }, -- Door.open
+	["9114135819"] = { 0.14, 3.41, 1.00 }, -- Door.open
+	["9114135821"] = { 0.51, 1.27, 1.00 }, -- Door.open
+	["9120839581"] = { 0.8, 1.47, 1.00 }, -- Door.close
+	["9120839871"] = { 0.47, 2.38, 1.00 }, -- Door.close
+	["9120839848"] = { 0.87, 2.38, 1.00 }, -- Door.close
+	["9120839870"] = { 0.99, 1.64, 1.00 }, -- Door.close
+	["9114153270"] = { 0.34, 0.91, 1.00 }, -- Door.lock
+	["9114153397"] = { 0.63, 1.3, 1.00 }, -- Door.lock
+	["1840493222"] = { 0, 0, 3.83 }, -- Music.LOBBY
+	["9043210750"] = { 0, 0, 0.66 }, -- Music.LOBBY
+	["1839911004"] = { 0, 0, 0.61 }, -- Music.LOBBY
+	["1837599074"] = { 0, 0, 0.95 }, -- Music.LOBBY
+	["1847595153"] = { 0, 0, 0.31 }, -- Music.CALM
+	["1847595163"] = { 0, 0, 0.37 }, -- Music.CALM
+	["1835949747"] = { 0, 0, 0.40 }, -- Music.CALM
+	["9040459841"] = { 0, 0, 0.42 }, -- Music.CALM
+	["1837578943"] = { 0, 0, 0.77 }, -- Music.CALM
+	["9043359699"] = { 4.3, 340, 0.48 }, -- Music.HUNT
+	["9043359270"] = { 0, 0, 0.36 }, -- Music.HUNT
+	["1835949573"] = { 0, 0, 0.55 }, -- Music.HUNT
+	["9043359930"] = { 0, 0, 0.54 }, -- Music.HUNT
+	["1839295227"] = { 0, 0, 0.82 }, -- Music.HUNT
+	["9043360808"] = { 0, 0, 0.32 }, -- Music.NEAR
+	["1843781969"] = { 0, 0, 0.42 }, -- Music.NEAR
+	["1835949635"] = { 0, 0, 0.68 }, -- Music.NEAR
+	["1837795171"] = { 0, 0, 0.50 }, -- Music.NEAR
+	["1841476877"] = { 0, 0, 0.41 }, -- Music.CHASE
+	["1843357809"] = { 0, 0, 0.35 }, -- Music.CHASE
+	["1847732197"] = { 0, 0, 0.38 }, -- Music.CHASE
+	["1836325323"] = { 0, 0, 1.01 }, -- Music.CHASE
+	["1837796451"] = { 0, 0, 0.38 }, -- Music.QUESTION
+	["1837795049"] = { 0, 0, 0.39 }, -- Music.QUESTION
+	["9044886283"] = { 0, 0, 0.68 }, -- Music.QUESTION
+	["9044407196"] = { 0, 0, 0.76 }, -- Music.VOTE
+	["1835248699"] = { 0, 0, 0.65 }, -- Music.VOTE
+	["9114228832"] = { 0, 0, 0.61 }, -- Ambience.cabin
+	["1516791621"] = { 0, 0, 2.58 }, -- Ambience.school
+	["9114228918"] = { 0, 0, 0.59 }, -- Ambience.hospital
+	["9125563299"] = { 0.09, 2.44, 12.00 }, -- Scatter.common
+	["9125563740"] = { 0.01, 1.92, 12.00 }, -- Scatter.common
+	["9114493567"] = { 0.61, 1.53, 12.00 }, -- Scatter.common
+	["9114496277"] = { 0.32, 3.82, 3.59 }, -- Scatter.common
+	["9120918417"] = { 0, 1.28, 0.91 }, -- Scatter.common
+	["9120918534"] = { 0, 1.13, 0.83 }, -- Scatter.common
+	["9120918492"] = { 0, 1.09, 0.65 }, -- Scatter.common
+	["9120918199"] = { 0.09, 1.58, 0.97 }, -- Scatter.common
+	["9113134439"] = { 0.47, 1.37, 1.54 }, -- Scatter.common
+	["9113136577"] = { 0.78, 2.22, 1.35 }, -- Scatter.common
+	["9126213993"] = { 0.24, 2.2, 0.91 }, -- Scatter.common
+	["9126214616"] = { 0.07, 4.04, 1.16 }, -- Scatter.common
+	["9114571613"] = { 0.28, 1.88, 2.57 }, -- Scatter.common
+	["9114571779"] = { 0.06, 1.54, 3.04 }, -- Scatter.common
+	["9114571444"] = { 0, 1.25, 6.46 }, -- Scatter.common
+	["9114572004"] = { 0.39, 2.6, 1.64 }, -- Scatter.common
+	["9113983944"] = { 0.38, 4.61, 2.55 }, -- Scatter.common
+	["9113984054"] = { 0.16, 4.27, 2.75 }, -- Scatter.common
+	["9113984056"] = { 0.14, 4.51, 2.54 }, -- Scatter.common
+	["9120798665"] = { 0.21, 18.38, 0.48 }, -- Scatter.common
+	["9120798430"] = { 0.25, 28.13, 0.33 }, -- Scatter.common
+	["9118058248"] = { 0, 0.67, 9.32 }, -- Scatter.common
+	["9118055004"] = { 0.01, 1.02, 3.01 }, -- Scatter.common
+	["9118059660"] = { 0.09, 1.17, 9.79 }, -- Scatter.common
+	["9114870694"] = { 1.18, 4.34, 12.00 }, -- Scatter.common
+	["9114869907"] = { 0.47, 2.59, 12.00 }, -- Scatter.common
+	["9113785343"] = { 0.01, 0.87, 0.95 }, -- Scatter.common
+	["9113785260"] = { 0.05, 0.74, 0.78 }, -- Scatter.common
+	["9120789596"] = { 0.02, 8.21, 0.62 }, -- Scatter.cabin
+	["9120790529"] = { 0.19, 2.75, 0.21 }, -- Scatter.cabin
+	["9120789931"] = { 0.29, 3.34, 0.20 }, -- Scatter.cabin
+	["9117314201"] = { 0.06, 1.55, 0.36 }, -- Scatter.cabin
+	["9117323805"] = { 0.28, 6.36, 0.31 }, -- Scatter.cabin
+	["9119919855"] = { 0.98, 3.32, 1.51 }, -- Scatter.cabin
+	["9119918673"] = { 0.77, 2.62, 1.92 }, -- Scatter.cabin
+	["9119919975"] = { 1.02, 5.2, 1.52 }, -- Scatter.cabin
+	["9116646197"] = { 0.27, 1.86, 0.52 }, -- Scatter.school
+	["9116646419"] = { 0.28, 0.79, 0.30 }, -- Scatter.school
+	["9117040377"] = { 0.1, 2.5, 1.44 }, -- Scatter.school
+	["9117041278"] = { 0.54, 2.14, 0.72 }, -- Scatter.school
+	["9117043643"] = { 0.68, 2.43, 0.93 }, -- Scatter.school
+	["9120219400"] = { 0, 3.15, 3.65 }, -- Scatter.school
+	["9120219515"] = { 0, 3.68, 3.85 }, -- Scatter.school
+	["9120016037"] = { 0.17, 5.31, 0.49 }, -- Scatter.school
+	["9120016256"] = { 0.11, 5.86, 0.74 }, -- Scatter.school
+	["9120655348"] = { 0, 1.03, 12.00 }, -- Scatter.hospital
+	["9114264551"] = { 0, 0.39, 12.00 }, -- Scatter.hospital
+	["9125667610"] = { 0.63, 16.8, 0.26 }, -- Scatter.hospital
+	["9116638811"] = { 0.54, 11.84, 0.41 }, -- Scatter.hospital
+	["9116638731"] = { 0.56, 6.65, 0.42 }, -- Scatter.hospital
+	["9120658787"] = { 0.07, 4.45, 5.30 }, -- Scatter.hospital
+	["9120659004"] = { 0.21, 4.59, 5.30 }, -- Scatter.hospital
+	["9114237487"] = { 0.43, 3.43, 3.08 }, -- Scatter.hospital
+	["9047014318"] = { 0, 3.18, 0.74 }, -- Haunt.sting
+	["9117320784"] = { 0.08, 2.17, 6.55 }, -- Haunt.sting
+	["9043356686"] = { 1.43, 3.99, 1.15 }, -- Haunt.rush
+	["9043356694"] = { 0.08, 3.41, 1.09 }, -- Haunt.rush
+	["9043353951"] = { 0, 3.47, 1.40 }, -- Haunt.rush
+	["9043354399"] = { 0, 4.12, 1.31 }, -- Haunt.rush
+	["9043354317"] = { 0, 4.11, 1.26 }, -- Haunt.rush
+	["9043353944"] = { 0, 1, 0.75 }, -- Haunt.rush
+	["9113785147"] = { 0.05, 0.74, 1.32 }, -- Haunt.giggle
+	["9113785350"] = { 0.03, 0.73, 1.31 }, -- Haunt.giggle
+	["9114571719"] = { 0.39, 3.2, 2.20 }, -- Haunt.giggle
+	["9120918608"] = { 0, 1.02, 1.56 }, -- Haunt.knock
+	["9120918621"] = { 0, 1.22, 1.80 }, -- Haunt.knock
+	["9120918360"] = { 0, 1.34, 2.24 }, -- Haunt.knock
+	["9119919478"] = { 1.26, 1.71, 3.75 }, -- Haunt.tap
+	["9119919639"] = { 0.64, 2.15, 4.19 }, -- Haunt.tap
+	["9119919066"] = { 0.46, 2.45, 3.10 }, -- Haunt.tap
+	["9113542363"] = { 0.03, 0.49, 1.40 }, -- Haunt.bone
+	["9113546532"] = { 0, 0.92, 2.49 }, -- Haunt.bone
+	["9119559518"] = { 0.06, 0.79, 11.63 }, -- Haunt.bone
+	["9114590297"] = { 0.76, 1.89, 1.00 }, -- Haunt.glass
+	["9114591515"] = { 1.06, 1.94, 1.00 }, -- Haunt.glass
+	["9114592102"] = { 0.71, 1.53, 1.00 }, -- Haunt.glass
+	["9120016241"] = { 0.38, 4.85, 1.00 }, -- Haunt.thunder
+	["9114807512"] = { 0.45, 2.77, 1.00 }, -- Haunt.handle
+	["9120930385"] = { 3.53, 7.89, 1.00 }, -- Task.candles
+	["9118028719"] = { 0.21, 5.67, 1.00 }, -- Task.radio
+	["9126153698"] = { 0.34, 3.22, 1.00 }, -- Task.valve
+	["9117303963"] = { 0.27, 2.14, 1.00 }, -- Task.phone
+	["9116646433"] = { 0.21, 1.98, 1.00 }, -- Task.safe
+}
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="32">
+        <Properties>
           <string name="Name">Levels</string>
           <string name="Source"><![CDATA[--!strict
 -- Niveaux, titres et déblocages, sans API Roblox. L'expérience vient des parties jouées,
@@ -1375,7 +1643,7 @@ return Levels
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="32">
+      <Item class="ModuleScript" referent="33">
         <Properties>
           <string name="Name">MonsterLayout</string>
           <string name="Source"><![CDATA[-- Généré par tools/export_glb.py
@@ -1397,7 +1665,7 @@ return {
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="33">
+      <Item class="ModuleScript" referent="34">
         <Properties>
           <string name="Name">Rules</string>
           <string name="Source"><![CDATA[--!strict
@@ -1493,11 +1761,91 @@ return Rules
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="34">
+      <Item class="ModuleScript" referent="35">
+        <Properties>
+          <string name="Name">Sfx</string>
+          <string name="Source"><![CDATA[-- Joue un son au bon moment et à la bonne puissance.
+-- Beaucoup de fichiers commencent par plusieurs secondes de blanc, ou sont vingt fois trop faibles :
+-- Cues dit où chacun commence vraiment, et de combien le monter.
+local Debris = game:GetService("Debris")
+local SoundService = game:GetService("SoundService")
+local Cues = require(script.Parent:WaitForChild("Cues"))
+
+local Sfx = {}
+
+local LOUDEST = 10 -- limite de Roblox
+local random = Random.new()
+local bags = {}
+
+-- Un sac par liste : aucun son ne revient avant que tous soient passés
+function Sfx.pick(list)
+	local bag = bags[list]
+	if not bag or #bag.left == 0 then
+		local left = table.clone(list)
+		for i = #left, 2, -1 do
+			local j = random:NextInteger(1, i)
+			left[i], left[j] = left[j], left[i]
+		end
+		if bag and #left > 1 and left[#left] == bag.last then
+			left[1], left[#left] = left[#left], left[1]
+		end
+		bag = { left = left }
+		bags[list] = bag
+	end
+	bag.last = table.remove(bag.left)
+	return bag.last
+end
+
+-- Prépare un son : identifiant, départ, puissance
+function Sfx.tune(sound, id, volume)
+	local cue = Cues[string.match(id, "%d+")]
+	sound.SoundId = id
+	sound.Volume = math.min(LOUDEST, volume * (if cue then cue[3] else 1))
+	if cue and cue[2] > 0 then
+		sound.PlaybackRegionsEnabled = true
+		sound.PlaybackRegion = NumberRange.new(cue[1], cue[2])
+		sound.TimePosition = cue[1]
+	end
+	return sound
+end
+
+-- parent : une pièce ou une attache (son placé), rien (son dans la tête)
+function Sfx.play(list, volume, parent, speed, life)
+	local sound = Instance.new("Sound")
+	Sfx.tune(sound, Sfx.pick(list), volume)
+	sound.PlaybackSpeed = speed or random:NextNumber(0.94, 1.06)
+	sound.RollOffMinDistance, sound.RollOffMaxDistance = 10, 130
+	sound.Parent = parent or SoundService
+	sound:Play()
+	Debris:AddItem(sound, life or 14)
+	return sound
+end
+
+-- Il est là, donc on l'entend : grognements et souffles, jamais en boucle, tant que `part` existe.
+-- Renvoie de quoi le faire taire.
+function Sfx.voice(part, list, volume, low, high)
+	local on = true
+	task.spawn(function()
+		while on and part.Parent do
+			Sfx.play(list, volume, part, random:NextNumber(0.78, 0.98))
+			task.wait(random:NextNumber(low or 1.6, high or 3.2))
+		end
+	end)
+	return function()
+		on = false
+	end
+end
+
+return Sfx
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="36">
         <Properties>
           <string name="Name">Sounds</string>
           <string name="Source"><![CDATA[-- Tous les sons du jeu. Sources : banques ProSoundEffects et APM, sous licence dans Roblox.
 -- Pour en changer un : colle un autre identifiant à sa place.
+-- Leur départ et leur puissance, mesurés un par un, sont dans Cues.luau.
 local function ids(...)
 	local list = {}
 	for _, id in { ... } do
@@ -1524,8 +1872,24 @@ return {
 	),
 	-- La transformation et les screamers
 	Monster = {
-		cry = ids("9114037671", "9114037670", "9114037935", "9114037936", "9114037934", "9114037814", "9114037802", "9114037660", "9114037509"),
-		layer = ids("9114568392", "9114567638", "9114568703", "9114567451", "9114570562", "9114569897", "9114570698"),
+		-- Les hurlements : chacun part sur son attaque (voir Cues), aucun ne revient avant que tous soient passés
+		cry = ids(
+			"9043345012", "9043345011", "9043345132", "9043345135", "9043345275", "9046348407",
+			"9114038247", "9114038441", "9114038256", "9114038148", "9114038123", "9114038246",
+			"9114037671", "9114037936", "9114037934", "9114037814", "9114037660", "9114037509"
+		),
+		-- Le rugissement grave, sous le hurlement
+		layer = ids(
+			"9113987603", "9113985466", "9116299987", "9116300173", "9116300326", "9116300177",
+			"9113985717", "9113985727", "9113980507", "9113985451"
+		),
+		-- Ce qu'il fait quand il ne crie pas : grognements et souffles, tant qu'il est là
+		voice = ids(
+			"9125470992", "9125469893", "9113971594", "9125470377", "9125470318", "9113973128",
+			"9113989813", "9116301396", "9116301393", "9116299488", "9113985445", "9113980319"
+		),
+		-- Il t'a vu : l'appel, juste avant de courir
+		spot = ids("9113980512", "9113985604", "9113985598", "9113985721", "9116300008", "9116292371"),
 		bone = ids("9113540587", "9113542694", "9113538757", "9113540757", "9113542386", "9113539663"),
 		flesh = ids("9114487556"),
 	},
@@ -1557,11 +1921,13 @@ return {
 		rise = ids("1841319310", "9046348048", "1843492737", "1843490460", "1843519412"),
 		swell = ids("9046332112", "1841313936"),
 		boom = ids("1837830084", "1837830050", "9043340902"),
-		hit = ids("9041752524", "1840927250", "1840927247", "1840927187", "1841093403"),
-		whispers = ids("9043347150"),
+		hit = ids(
+			"9041752524", "9040287396", "9043353861", "1841093403", "1841093255", "1841093141", "1841093288",
+			"1841093333", "1841093393", "1841093152", "1840927268"
+		),
+		whispers = ids("9043347150", "9126214304", "9126213741", "9126213765", "9126213744", "9126214321"),
 	},
 
-	Disco = ids("1841352457"), -- un code secret fait danser le monstre
 	Camera = ids("9119719754"),
 	Torch = {
 		click = ids("9119719009", "9119719019"),
@@ -1586,12 +1952,16 @@ return {
 		ground = { ids("9118686853", "9118688024"), 0.9, 1 },
 	},
 
-	-- Musiques : une piste au hasard, jamais deux fois la même de suite
+	-- Musiques : une piste au hasard, jamais deux fois la même de suite.
+	-- NEAR et CHASE se superposent à la chasse : plus il approche, plus elles montent.
 	Music = {
-		LOBBY = { volume = 0.35, ids("1840493222", "9043210750", "1839911004", "1837599074") },
-		CALM = { volume = 0.4, ids("1843770513", "1843896117", "136129874972052", "1839997449", "1846999385", "1838642680", "1839618239") },
-		HUNT = { volume = 0.6, ids("1839997418", "1843769319", "1843721367", "9043359885", "9043360237") },
-		VOTE = { volume = 0.55, ids("1835342630", "9044407196", "1848019603") },
+		LOBBY = { volume = 0.5, ids("1840493222", "9043210750", "1839911004", "1837599074") },
+		CALM = { volume = 0.7, ids("1847595153", "1847595163", "1835949747", "9040459841", "1837578943") },
+		HUNT = { volume = 0.9, ids("9043359699", "9043359270", "1835949573", "9043359930", "1839295227") },
+		NEAR = { volume = 1, ids("9043360808", "1843781969", "1835949635", "1837795171") },
+		CHASE = { volume = 1.5, ids("1841476877", "1843357809", "1847732197", "1836325323") },
+		QUESTION = { volume = 0.6, ids("1837796451", "1837795049", "9044886283") },
+		VOTE = { volume = 0.75, ids("1837795171", "9044407196", "1835248699") },
 	},
 
 	-- Fond sonore permanent de chaque map
@@ -1638,9 +2008,9 @@ return {
 	-- Événements effrayants
 	Haunt = {
 		sting = ids("9047014318", "9117320784"),
-		rush = ids("9114039101", "9114039642", "9114039355"),
-		growl = ids("9113980319", "9113980480", "9113980507"),
-		giggle = ids("9114571545", "9114571625", "9114571155"),
+		rush = ids("9043356686", "9043356694", "9043353951", "9043354399", "9043354317", "9043353944"),
+		growl = ids("9113980319", "9113980507", "9113985451", "9113971594", "9125470992"),
+		giggle = ids("9113785147", "9113785350", "9113785260", "9114571613", "9114572004", "9114571719"),
 		breath = ids("9113983944", "9113984054"),
 		knock = ids("9120918608", "9120918621", "9120918360"),
 		tap = ids("9119919478", "9119919639", "9119919066"),
@@ -1670,7 +2040,7 @@ return {
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="35">
+      <Item class="ModuleScript" referent="37">
         <Properties>
           <string name="Name">Texts</string>
           <string name="Source"><![CDATA[--!strict
@@ -1825,6 +2195,12 @@ Texts.all = {
 	["prompt.heavy"] = { "Heavy fuse (x2)", "Fusible lourd (x2)" },
 	["toast.heavy"] = { "🔥 Heavy fuse: it counts as {n}!", "🔥 Fusible lourd : il compte pour {n} !" },
 	["toast.crawlwait"] = { "You are still out of breath…", "Tu dois reprendre ton souffle…" },
+	["toast.hunted.on"] = { "👁 IT SAW YOU. RUN!", "👁 IL T'A VU. COURS !" },
+	["toast.hunted.off"] = { "It lost you… for now.", "Il t'a perdu… pour l'instant." },
+	["toast.caught"] = { "🕳 It dragged you down here. No light for {seconds}s. Find the way out.", "🕳 Il t'a traîné ici. Plus de lampe pendant {seconds} s. Trouve la sortie." },
+	["toast.relit"] = { "🔦 Your flashlight is coming back. Not much left.", "🔦 Ta lampe repart. Il n'en reste pas beaucoup." },
+	["btn.sneak"] = { "🤫 Sneak (Ctrl)", "🤫 Sans bruit (Ctrl)" },
+	["scare.stalker"] = { "{name} ran too loud\nNight {night} · {room}", "{name} a fait trop de bruit\nNuit {night} · {room}" },
 	["toast.brushed"] = { "🕷 It went right through you. Your battery is dead.", "🕷 Elle t'est passée dessus. Ta pile est morte." },
 	["event.fog"] = { "🌫 A thick fog is creeping inside…", "🌫 Un brouillard épais entre dans les murs…" },
 	["event.lock"] = { "🔒 Every door just slammed shut!", "🔒 Toutes les portes viennent de claquer !" },
@@ -1870,15 +2246,15 @@ Texts.all = {
 	["report.gain"] = { "+{xp} XP   +{coins} 🪙", "+{xp} XP   +{coins} 🪙" },
 	["report.up"] = { "🎉 LEVEL UP!", "🎉 NIVEAU SUPÉRIEUR !" },
 	["mirror.title"] = { "THE MIRROR TEST", "LE TEST DU MIROIR" },
-	["mirror.sub"] = { "Same order for both. The Double hears it LATE. Watch who lags!", "Même ordre pour les deux. Le Double l'entend EN RETARD. Regarde qui traîne !" },
+	["mirror.sub"] = { "Something whispers the same order to both. The Double obeys LATE.", "Quelque chose chuchote le même ordre aux deux. Le Double obéit EN RETARD." },
 	["mirror.real"] = { "Do the move shown, as FAST as you can!", "Fais le geste affiché, le plus VITE possible !" },
 	["mirror.double"] = { "You get the order late. Copy the other one, or take a guess!", "Tu reçois l'ordre en retard. Imite l'autre, ou devine !" },
-	["mirror.jump"] = { "JUMP!", "SAUTE !" },
-	["mirror.spin"] = { "SPIN!", "TOURNE !" },
-	["mirror.bow"] = { "BOW!", "SALUE !" },
-	["mirror.btn.jump"] = { "⬆ JUMP (1)", "⬆ SAUTER (1)" },
-	["mirror.btn.spin"] = { "🔄 SPIN (2)", "🔄 TOURNER (2)" },
-	["mirror.btn.bow"] = { "🙇 BOW (3)", "🙇 SALUER (3)" },
+	["mirror.reach"] = { "reach out your arms…", "tends les bras…" },
+	["mirror.turn"] = { "turn your back…", "tourne le dos…" },
+	["mirror.bow"] = { "bow your head…", "baisse la tête…" },
+	["mirror.btn.reach"] = { "REACH OUT (1)", "TENDRE LES BRAS (1)" },
+	["mirror.btn.turn"] = { "TURN BACK (2)", "TOURNER LE DOS (2)" },
+	["mirror.btn.bow"] = { "BOW (3)", "BAISSER LA TÊTE (3)" },
 	["btn.codes"] = { "🔑 SECRET CODE", "🔑 CODE SECRET" },
 	["code.title"] = { "🔑 SECRET CODE", "🔑 CODE SECRET" },
 	["code.hint"] = { "Codes are hidden in our videos…", "Des codes sont cachés dans nos vidéos…" },
@@ -1904,11 +2280,9 @@ Texts.all = {
 	["code.badword"] = { "Use 4 to 20 letters or digits, without accents.", "Il faut 4 à 20 lettres ou chiffres, sans accent." },
 	["toast.secret"] = { "This monster can only be unlocked with a secret code…", "Ce monstre ne s'obtient qu'avec un code secret…" },
 	["locker.secret"] = { "🔑 secret code", "🔑 code secret" },
-	["secret.bighead"] = { "Big heads", "Grosses têtes" },
-	["secret.tiny"] = { "Tiny players", "Mini joueurs" },
-	["secret.giant"] = { "Giants", "Géants" },
-	["secret.moon"] = { "Moon gravity", "Gravité lunaire" },
-	["secret.disco"] = { "Dancing monster", "Monstre qui danse" },
+	["secret.visit"] = { "It walks among you", "Il marche parmi vous" },
+	["secret.stare"] = { "Everyone stares at you", "Tous te regardent" },
+	["secret.name"] = { "It knows your name", "Il connaît ton nom" },
 	["secret.void"] = { "Void look", "Look Néant" },
 	["secret.ivory"] = { "Ivory look", "Look Ivoire" },
 	["secret.insider"] = { "Insider title", "Titre Initié" },
@@ -1924,8 +2298,8 @@ Texts.all = {
 	["step.vote"] = { "4 VOTE", "4 VOTE" },
 	["card.human"] = { "YOU ARE HUMAN", "TU ES HUMAIN" },
 	["card.human.sub"] = {
-		"👀 Now: remember who is where, and their totem.\n🌑 In the dark: stay in a group, carry fuses to the generator.\n🗳 At the trial: vote out the FAKE one.\n🏆 Win: unmask the Double twice, or fix the generator.",
-		"👀 Maintenant : retiens qui est où, et son totem.\n🌑 Dans le noir : reste en groupe, porte des fusibles au générateur.\n🗳 Au procès : vote contre le FAUX.\n🏆 Gagner : démasquer le Double deux fois, ou réparer le générateur.",
+		"👀 Now: remember who is where, and their totem.\n🌑 In the dark: something hunts by SOUND and LIGHT. Carry fuses quietly.\n🗳 At the trial: vote out the FAKE one.\n🏆 Win: unmask the Double twice, or fix the generator.",
+		"👀 Maintenant : retiens qui est où, et son totem.\n🌑 Dans le noir : une chose te traque au BRUIT et à la LUMIÈRE. Porte des fusibles sans bruit.\n🗳 Au procès : vote contre le FAUX.\n🏆 Gagner : démasquer le Double deux fois, ou réparer le générateur.",
 	},
 	["card.double"] = { "YOU ARE THE DOUBLE", "TU ES LE DOUBLE" },
 	["card.double.sub"] = {
@@ -1964,7 +2338,7 @@ Texts.all = {
 	["tip.killer"] = { "You help the Double. Never let anyone see your blade.", "Tu aides le Double. Personne ne doit voir ta lame." },
 	["tip.killer.hunt"] = { "Attack someone alone, or set your traps in doorways.", "Attaque quelqu'un de seul, ou pose tes pièges dans les passages." },
 	["tip.hunt"] = { "The monster only attacks people who are alone. Stay with someone.", "Le monstre s'en prend aux gens seuls. Reste avec quelqu'un." },
-	["tip.hide"] = { "In danger? Hide in a cabinet for a few seconds.", "En danger ? Cache-toi quelques secondes dans une armoire." },
+	["tip.hide"] = { "It HEARS running and SEES your light. Walk quietly, switch it off, or hide BEFORE it sees you.", "Il ENTEND courir et VOIT ta lampe. Marche sans bruit, éteins, ou cache-toi AVANT qu'il te voie." },
 	["tip.suspect"] = { "Everyone doubts you. Answer what only the real one knows.", "Tout le monde doute de toi. Réponds ce que seul le vrai peut savoir." },
 	["tip.voter"] = { "One of them is lying. Compare with what you saw tonight.", "L'un des deux ment. Compare avec ce que tu as vu cette nuit." },
 	["tip.vote"] = { "Vote for the one you think is FAKE.", "Vote pour celui que tu crois FAUX." },
@@ -2045,8 +2419,8 @@ Texts.all = {
 	["menu.keys.off"] = { "On-screen buttons: HIDDEN", "Touches à l'écran : CACHÉES" },
 	["menu.keys.touch"] = { "On touch screens, the buttons always stay visible.", "Sur écran tactile, les boutons restent toujours visibles." },
 	["menu.help"] = {
-		"X flashlight   B talk   C photo   P menu\nDouble: F attack, R sabotage, G lock, T scream, V transform\nKiller: F attack, G trap, T doll\nGhost: 1, 2, 3",
-		"X lampe   B parler   C photo   P menu\nDouble : F attaquer, R saboter, G verrouiller, T crier, V se transformer\nTueur : F attaquer, G piège, T poupée\nFantôme : 1, 2, 3",
+		"X flashlight   Ctrl sneak   B talk   C photo   P menu\nDouble: F attack, R sabotage, G lock, T scream, V transform\nKiller: F attack, G trap, T doll\nGhost: 1, 2, 3",
+		"X lampe   Ctrl sans bruit   B parler   C photo   P menu\nDouble : F attaquer, R saboter, G verrouiller, T crier, V se transformer\nTueur : F attaquer, G piège, T poupée\nFantôme : 1, 2, 3",
 	},
 	["menu.test"] = { "STUDIO ONLY — replay a scare", "STUDIO SEULEMENT — revoir une peur" },
 	["toast.keys"] = { "Buttons hidden. The keys still work: P to open the menu.", "Boutons cachés. Les touches marchent toujours : P pour rouvrir le menu." },
@@ -2123,15 +2497,15 @@ return Texts
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="36">
+  <Item class="ServerScriptService" referent="38">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Folder" referent="37">
+    <Item class="Folder" referent="39">
       <Properties>
         <string name="Name">Server</string>
       </Properties>
-      <Item class="ModuleScript" referent="38">
+      <Item class="ModuleScript" referent="40">
         <Properties>
           <string name="Name">Basement</string>
           <string name="Source"><![CDATA[-- Le sous-sol : une annexe à l'est, un escalier qui descend, deux salles sous la maison,
@@ -2449,6 +2823,7 @@ function Basement.build(arena, theme, tools)
 		table.insert(arena.batterySpots, center + Vector3.new(0, 0.4, -7.6))
 	end
 	centers[arena.id](Props.maker(folder, CFrame.new(SECOND)))
+	arena.cellar = SECOND + Vector3.new(7.6, 3.5, 0) -- où le Traqueur emporte ses proies
 	arena.heavySpot = SECOND + Vector3.new(-8.5, 1.5, 0)
 
 	-- ===== Passages secrets : une trappe basse, au pied du mur nord, à gauche de la porte =====
@@ -2486,7 +2861,7 @@ return Basement
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="39">
+      <Item class="ModuleScript" referent="41">
         <Properties>
           <string name="Name">Bots</string>
           <string name="Source"><![CDATA[-- Comportement des bots : se promener, réparer, et chasser s'ils sont le Double.
@@ -2703,6 +3078,11 @@ function Bots.start(world, round, bot)
 	-- Un cri tout près : n'importe qui s'enfuit, le Double aussi, sinon il se trahirait
 	local heard = 0
 	local function flee()
+		-- Le Traqueur approche : il file, ou il se cache
+		local stalker = world.stalker
+		if stalker and stalker.at and (stalker.at - root.Position).Magnitude < 24 and world:now() - heard > 3 then
+			world.lastScream = { position = stalker.at, at = world:now() }
+		end
 		local scream = world.lastScream
 		if not scream or scream.at <= heard or world:now() - scream.at > 5 then
 			return false
@@ -2843,7 +3223,7 @@ return Bots
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="40">
+      <Item class="ModuleScript" referent="42">
         <Properties>
           <string name="Name">Data</string>
           <string name="Source"><![CDATA[-- Pièces, victoires et effets : chargement, sauvegarde, achats.
@@ -3197,7 +3577,7 @@ return Data
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="41">
+      <Item class="ModuleScript" referent="43">
         <Properties>
           <string name="Name">Leaderboards</string>
           <string name="Source"><![CDATA[-- Classements mondiaux du lobby : meilleurs détectives et meilleurs menteurs.
@@ -3262,7 +3642,7 @@ return Leaderboards
 ]]></string>
         </Properties>
       </Item>
-      <Item class="Script" referent="42">
+      <Item class="Script" referent="44">
         <Properties>
           <string name="Name">Main</string>
           <token name="RunContext">0</token>
@@ -3718,7 +4098,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="43">
+      <Item class="ModuleScript" referent="45">
         <Properties>
           <string name="Name">MapBuilder</string>
           <string name="Source"><![CDATA[-- Construit le lobby, la salle du procès et, à chaque partie, la map choisie.
@@ -4337,7 +4717,7 @@ return MapBuilder
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="44">
+      <Item class="ModuleScript" referent="46">
         <Properties>
           <string name="Name">Monsters</string>
           <string name="Source"><![CDATA[-- Prépare les vrais modèles 3D de monstres et les met à disposition des joueurs.
@@ -4467,7 +4847,7 @@ return Monsters
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="45">
+      <Item class="ModuleScript" referent="47">
         <Properties>
           <string name="Name">Profile</string>
           <string name="Source"><![CDATA[--!strict
@@ -4649,7 +5029,7 @@ return Profile
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="46">
+      <Item class="ModuleScript" referent="48">
         <Properties>
           <string name="Name">Props</string>
           <string name="Source"><![CDATA[-- Bibliothèque de meubles détaillés. Chaque meuble tient dans 8 x 8 studs :
@@ -5245,7 +5625,7 @@ return Props
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="47">
+      <Item class="ModuleScript" referent="49">
         <Properties>
           <string name="Name">Round</string>
           <string name="Source"><![CDATA[-- Déroulé d'une partie. N'appelle aucune API Roblox : tout passe par `world`,
@@ -5297,6 +5677,7 @@ function Round.new(world, config, rules, rng, participants)
 		p.tasks, p.tasksDone, p.doors, p.hides = {}, 0, 0, 0
 		p.sayReady, p.hauntReady, p.flawed = 0, 0, false
 		p.torch, p.lit, p.battery = false, false, config.TorchTime
+		p.caught, p.darkUntil = 0, nil
 	end
 	return self
 end
@@ -5375,6 +5756,7 @@ function Round:deposit(p)
 	p.carrying = false
 	p.fuses += 1
 	self.fuses += p.load
+	self.world:noise(p, 40) -- le générateur s'entend de loin
 	self.world:send(p, "carry", { carrying = false })
 	self.world:sound("fuse")
 	self:sendProgress()
@@ -5393,6 +5775,14 @@ function Round:updateTorches()
 	self.torchAt = now
 	local usable = self.phase == "CALM" or self.phase == "HUNT"
 	for _, p in self.participants do
+		if p.darkUntil and now >= p.darkUntil then
+			p.darkUntil = nil
+			p.battery = math.max(p.battery, self.config.DarkSpark)
+			if p.alive and self.phase == "HUNT" then
+				self.world:send(p, "toast", { text = "toast.relit", seconds = 4 })
+				self:sendTorch(p)
+			end
+		end
 		if p.lit and self.phase == "HUNT" then
 			p.battery = math.max(0, p.battery - elapsed)
 			if p.battery <= 0 then
@@ -5841,6 +6231,7 @@ function Round:crawl(p, spot)
 	end
 	p.hidden = spot
 	p.hiddenUntil = self.world:now() + self.config.PassageTime
+	self.world:noise(p, 24)
 	self.world:send(p, "crawl", { seconds = self.config.PassageTime })
 	self.world:openPassage(spot, self.config.PassageTime)
 	self.world:hide(p, spot, true)
@@ -5898,6 +6289,30 @@ function Round:brush(p)
 	self:sendTorch(p)
 	self.world:send(p, "brushed", {})
 	self.world:send(p, "toast", { text = "toast.brushed", seconds = 5 })
+end
+
+-- Le Traqueur t'a eu. Tu ne meurs pas : tu perds ta lampe, ton fusible, et tu te réveilles au sous-sol.
+-- Le Double et le Tueur aussi : sinon il les dénoncerait.
+function Round:caught(p)
+	if self.phase ~= "HUNT" or not p.alive or p.trappedUntil or p.inScene or type(p.hidden) == "table" or self:outcome() then
+		return false
+	end
+	self:unhide(p)
+	if p == self.double then
+		self:endFlaw()
+	end
+	if not self:isEvil(p) then
+		self:spook(p, "stalker")
+	end
+	p.caught += 1
+	p.carrying, p.game = false, nil
+	p.battery, p.torch = 0, false
+	p.darkUntil = self.world:now() + self.config.DarkTime
+	self:updateTorches()
+	self:sendTorch(p)
+	self.world:drag(p)
+	self.world:send(p, "caught", { seconds = self.config.DarkTime })
+	return true
 end
 
 function Round:stopEvent()
@@ -6065,6 +6480,7 @@ function Round:fakeScream(p)
 	end
 	self:startCooldown(p, "scream", self.config.ScreamCooldown)
 	self:screamAt(p)
+	self.world:noise(p, 80) -- un faux cri attire aussi le Traqueur : à double tranchant
 	return true
 end
 
@@ -6449,7 +6865,9 @@ function Round:hunt()
 		text = { k = "job.memory", q = { k = memory.text }, answer = { k = memory.correct } },
 	})
 	self:planEvent()
+	self.world:startStalker(self.night)
 	self:waitPhase(self.config.HuntTime)
+	self.world:stopStalker()
 	self:stopEvent()
 	self:updateHidden(true)
 	self:endFlaw()
@@ -6528,7 +6946,7 @@ function Round:trialValid()
 	return self.target.alive and self.double.alive and not self:outcome()
 end
 
-local MOVES = { "jump", "spin", "bow" }
+local MOVES = { "reach", "turn", "bow" }
 
 -- Un suspect fait un geste : un seul par ordre, et on note en combien de temps
 function Round:reflect(p, move)
@@ -6554,7 +6972,12 @@ function Round:mirror(stop)
 	world:send(self.double, "toast", { text = "mirror.double", seconds = 3 })
 	self:waitPhase(2.5, stop) -- le temps de lire
 	local slow, last = { A = 0, B = 0 }, nil
-	for _ = 1, config.MirrorTurns do
+	local shade = rng:NextInteger(2, config.MirrorTurns) -- avant cet ordre, la lumière saute
+	for i = 1, config.MirrorTurns do
+		if i == shade and not stop() then
+			world:mirrorShade()
+			self:waitPhase(2, stop)
+		end
 		self:waitPhase(rng:NextNumber(config.MirrorGap[1], config.MirrorGap[2]), stop)
 		if stop() then
 			break
@@ -6831,7 +7254,7 @@ return Round
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="48">
+      <Item class="ModuleScript" referent="50">
         <Properties>
           <string name="Name">Secrets</string>
           <string name="Source"><![CDATA[-- Les codes secrets. Aucun code n'est écrit ici : le propriétaire du jeu les crée depuis le lobby,
@@ -7002,38 +7425,10 @@ function Secrets.remove(player, code)
 end
 
 -- ===== Effets du lobby =====
-local function scaleHead(character, factor)
-	local humanoid = character:FindFirstChildOfClass("Humanoid")
-	local head = humanoid and humanoid:FindFirstChild("HeadScale")
-	if head then
-		local base = head:GetAttribute("Base") or head.Value
-		head:SetAttribute("Base", base)
-		head.Value = base * factor
-	end
-end
-
-local function dress(character)
-	local id = effect and effect.id
-	pcall(function()
-		scaleHead(character, if id == "bighead" then 2.8 else 1)
-		character:ScaleTo(if id == "tiny" then 0.45 elseif id == "giant" then 1.7 else 1)
-	end)
-end
-
-local function dressAll()
-	workspace.Gravity = if effect and effect.id == "moon" then 45 else 196.2
-	for _, player in Players:GetPlayers() do
-		if player.Character then
-			dress(player.Character)
-		end
-	end
-end
-
 -- Fin de l'effet : au bout du temps, ou dès qu'une partie commence
 function Secrets.calm()
 	if effect then
 		effect = nil
-		dressAll()
 		remote:FireAllClients("secret", {})
 	end
 end
@@ -7041,7 +7436,6 @@ end
 local function trigger(id)
 	effect = { id = id, till = os.clock() + Config.SecretTime }
 	local mine = effect
-	dressAll()
 	remote:FireAllClients("secret", { id = id, seconds = Config.SecretTime })
 	task.delay(Config.SecretTime, function()
 		if effect == mine then
@@ -7099,21 +7493,6 @@ end
 
 function Secrets.start(remoteEvent, lobby, aura)
 	remote, isLobby, refreshAura = remoteEvent, lobby, aura
-	local function watch(player)
-		player.CharacterAdded:Connect(function(character)
-			character:WaitForChild("Humanoid", 10)
-			while player.Parent and character.Parent and not player:HasAppearanceLoaded() do
-				task.wait(0.2)
-			end
-			if effect and isLobby() then
-				dress(character)
-			end
-		end)
-	end
-	Players.PlayerAdded:Connect(watch)
-	for _, player in Players:GetPlayers() do
-		watch(player)
-	end
 	Players.PlayerRemoving:Connect(function(player)
 		misses[player] = nil
 	end)
@@ -7138,7 +7517,7 @@ return Secrets
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="49">
+      <Item class="ModuleScript" referent="51">
         <Properties>
           <string name="Name">Shop</string>
           <string name="Source"><![CDATA[-- Achats en Robux : packs de pièces, pass VIP, effets exclusifs.
@@ -7230,7 +7609,242 @@ return Shop
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="50">
+      <Item class="ModuleScript" referent="52">
+        <Properties>
+          <string name="Name">Stalker</string>
+          <string name="Source"><![CDATA[-- Le Traqueur : un vrai monstre qui rôde dans la maison pendant la chasse.
+-- Il ENTEND ceux qui courent, il VOIT les lampes, il POURSUIT, et il se perd si on casse sa ligne de vue.
+-- Il ne sait pas qui est le Double : il traque tout le monde de la même façon, donc il ne le dénonce jamais.
+-- Ici, seulement ses décisions. `env` (fourni par World) lui donne des yeux, des jambes et des portes.
+local Stalker = {}
+Stalker.__index = Stalker
+
+local FLAT = Vector3.new(1, 0, 1)
+
+function Stalker.new(env, config, rng, night)
+	local self = setmetatable({}, Stalker)
+	self.env, self.c, self.rng = env, config, rng
+	self.night = math.clamp(night, 1, #config.Chase)
+	self.state = "rest" -- rest, roam, seek, look, spot, chase
+	self.at, self.heading = nil, Vector3.new(0, 0, -1)
+	self.wake = env.now() + config.From
+	self.path, self.fails = {}, 0
+	return self
+end
+
+local function between(rng, range)
+	return range[1] + rng:NextNumber() * (range[2] - range[1])
+end
+
+function Stalker:become(state)
+	local before = self.target
+	if state ~= "chase" and state ~= "spot" then
+		self.target = nil
+	end
+	self.state, self.since = state, self.env.now()
+	if before ~= self.target and before then
+		self.env.hunted(before, false)
+	end
+end
+
+function Stalker:rest()
+	self:become("rest")
+	self.at, self.path = nil, {}
+	self.wake = self.env.now() + between(self.rng, self.c.Rest)
+end
+
+-- Il réapparaît loin de tout le monde : jamais sur quelqu'un
+function Stalker:appear()
+	local best, far = nil, -1
+	for _, spot in self.env.spots() do
+		local near = math.huge
+		for _, prey in self.env.prey() do
+			near = math.min(near, ((prey.position - spot) * FLAT).Magnitude)
+		end
+		near = math.min(near, 60) + self.rng:NextNumber() * 14 -- pas toujours le même coin
+		if near > far then
+			best, far = spot, near
+		end
+	end
+	if best and far >= self.c.Clear then
+		self.at = best * FLAT
+		self:become("roam")
+	else
+		self.wake = self.env.now() + 2
+	end
+end
+
+function Stalker:go(goal)
+	local path = self.env.path(self.at, goal)
+	self.path = path or {}
+	self.fails = if path then 0 else self.fails + 1
+	if self.fails >= 4 then -- coincé : il disparaît, et reviendra d'ailleurs
+		self.fails = 0
+		self:rest()
+	end
+	return path ~= nil
+end
+
+-- Avance le long du chemin ; vrai quand il est arrivé
+function Stalker:walk(distance)
+	while distance > 0 and #self.path > 0 do
+		local gap = (self.path[1] - self.at) * FLAT
+		if gap.Magnitude < 0.6 then
+			table.remove(self.path, 1)
+		else
+			self.heading = gap.Unit
+			if self.env.blocked(self.at, self.heading) then
+				return false -- porte verrouillée : il attend derrière, et il cogne
+			end
+			local step = math.min(distance, gap.Magnitude)
+			self.at += self.heading * step
+			distance -= step
+		end
+	end
+	return #self.path == 0
+end
+
+-- Un bruit : il vient voir, sauf s'il a mieux à faire
+function Stalker:noise(position, radius)
+	if self.at and (self.state == "roam" or self.state == "look" or self.state == "seek") and ((position - self.at) * FLAT).Magnitude <= radius then
+		self:become("seek")
+		self:go(position)
+		return true
+	end
+	return false
+end
+
+function Stalker:perceive()
+	local seen, seenAt, heard, heardAt = nil, math.huge, nil, self.c.Hear
+	for _, prey in self.env.prey() do
+		local gap = (prey.position - self.at) * FLAT
+		local distance = gap.Magnitude
+		if prey.hidden or distance > self.c.SightLit then
+			continue
+		end
+		local facing = distance < 9 or self.heading:Dot(gap.Unit) > 0.15
+		if distance < (if prey.lit then self.c.SightLit else self.c.SightDark) and distance < seenAt and facing and self.env.sees(self.at, prey.position) then
+			seen, seenAt = prey, distance
+		elseif prey.speed > self.c.Quiet and distance < heardAt then
+			heard, heardAt = prey, distance
+		end
+	end
+	return seen, heard
+end
+
+function Stalker:step(dt)
+	local env, c, now = self.env, self.c, self.env.now()
+	if self.state == "rest" then
+		if now >= self.wake then
+			self:appear()
+		end
+		return
+	end
+	local seen, heard = self:perceive()
+
+	if self.state == "spot" then
+		-- Il se fige et hurle : c'est ta seconde d'avance
+		if now - self.since >= c.Shout then
+			self.tired = now + c.Tire
+			self.lostAt = now
+			self:become("chase")
+		end
+		return
+	end
+
+	if self.state == "chase" then
+		local prey = nil
+		for _, one in env.prey() do
+			if one.p == self.target then
+				prey = one
+			end
+		end
+		if not prey then -- mort, au sous-sol, ou en pleine scène
+			self:become("look")
+			return
+		end
+		local gap = (prey.position - self.at) * FLAT
+		if prey.hidden then
+			-- Caché sous ses yeux : il l'en sort. Sinon il cherche autour, puis s'en va.
+			if now - self.lostAt < 0.7 and gap.Magnitude < c.Drag then
+				local p = self.target
+				self:rest()
+				env.caught(p)
+			else
+				self:become("look")
+			end
+			return
+		end
+		local visible = gap.Magnitude < c.SightLit and env.sees(self.at, prey.position)
+		if visible then
+			self.lostAt, self.last = now, prey.position
+		end
+		if gap.Magnitude < c.Reach and visible then
+			local p = self.target
+			self:rest()
+			env.caught(p)
+			return
+		elseif now - self.lostAt > c.Lose or now > self.tired then
+			local last = self.last or prey.position
+			self:become("seek")
+			self:go(last)
+			return
+		end
+		if visible and gap.Magnitude < 14 then
+			self.path = { prey.position }
+		elseif now >= (self.nextPath or 0) then
+			self.nextPath = now + 0.5
+			self:go(if visible or now - self.lostAt < 1.2 then prey.position else self.last or prey.position)
+		end
+		if self.at then
+			self:walk(c.Chase[self.night] * dt)
+		end
+		return
+	end
+
+	-- Après une poursuite ratée, il souffle avant d'en relancer une
+	if seen and now >= (self.calmUntil or 0) then
+		self.target, self.last = seen.p, seen.position
+		self.calmUntil = now + c.Tire + 6
+		self.heading = ((seen.position - self.at) * FLAT).Unit
+		self:become("spot")
+		env.hunted(seen.p, true)
+		return
+	elseif heard and self.state ~= "seek" then
+		self:become("seek")
+		self:go(heard.position)
+	end
+	if self.state == "seek" then
+		if self:walk(c.Seek * dt) then
+			self:become("look")
+		end
+	elseif self.state == "look" then
+		if now - self.since > 2.6 then
+			self:become("roam")
+			self.path = {}
+		end
+	elseif self.state == "roam" and self:walk(c.Roam * dt) then
+		-- Il se rapproche souvent de quelqu'un, sans savoir où exactement
+		local spots, preys = env.spots(), env.prey()
+		local goal = spots[self.rng:NextInteger(1, #spots)]
+		if #preys > 0 and self.rng:NextNumber() < c.Drift then
+			local prey, best = preys[self.rng:NextInteger(1, #preys)], math.huge
+			for _, spot in spots do
+				local gap = ((spot - prey.position) * FLAT).Magnitude
+				if gap > 6 and gap < best then
+					goal, best = spot, gap
+				end
+			end
+		end
+		self:go(goal)
+	end
+end
+
+return Stalker
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="53">
         <Properties>
           <string name="Name">Stations</string>
           <string name="Source"><![CDATA[-- Les neuf missions installées dans les pièces, contre un mur.
@@ -7359,7 +7973,7 @@ return Stations
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="51">
+      <Item class="ModuleScript" referent="54">
         <Properties>
           <string name="Name">Themes</string>
           <string name="Source"><![CDATA[-- Les trois maps : 9 pièces chacune, lues ligne par ligne (3 x 3).
@@ -7504,7 +8118,7 @@ return {
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="52">
+      <Item class="ModuleScript" referent="55">
         <Properties>
           <string name="Name">Voice</string>
           <string name="Source"><![CDATA[-- Vocal de proximité, câblé à la main : sans fil entre le micro et le personnage, personne
@@ -7585,7 +8199,7 @@ return Voice
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="53">
+      <Item class="ModuleScript" referent="56">
         <Properties>
           <string name="Name">World</string>
           <string name="Source"><![CDATA[-- Pont entre les règles (Round) et Roblox : avatars, téléportations, lumières, fusibles.
@@ -7599,9 +8213,11 @@ local TweenService = game:GetService("TweenService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Rules = require(ReplicatedStorage.Shared.Rules)
 local Sounds = require(ReplicatedStorage.Shared.Sounds)
+local Sfx = require(ReplicatedStorage.Shared.Sfx)
 local Data = require(script.Parent.Data)
 local MapBuilder = require(script.Parent.MapBuilder)
 
+local Stalker = require(script.Parent.Stalker)
 local Themes = require(script.Parent.Themes)
 local Voice = require(script.Parent.Voice)
 
@@ -7623,8 +8239,7 @@ function World.new(map, remote)
 		for _, id in list do
 			local sound = Instance.new("Sound")
 			sound.Name = name
-			sound.SoundId = id
-			sound.Volume = 0.8
+			Sfx.tune(sound, id, 0.8)
 			sound.Parent = SoundService
 			table.insert(self.sounds[name], sound)
 		end
@@ -7682,9 +8297,7 @@ end
 
 -- Son placé dans le décor, entendu par tous ceux qui sont assez près
 function World:soundAt(part, list, volume, distance)
-	local sound = Instance.new("Sound")
-	sound.SoundId = list[self.rng:NextInteger(1, #list)]
-	sound.Volume = volume
+	local sound = Sfx.tune(Instance.new("Sound"), Sfx.pick(list), volume)
 	sound.RollOffMinDistance = 10
 	sound.RollOffMaxDistance = distance or 90
 	sound.Parent = part
@@ -7930,6 +8543,7 @@ end
 function World:setArena(id)
 	if self.arena then
 		self:endEvent()
+		self:stopStalker()
 		self.arena.folder:Destroy()
 	end
 	self.fuses = {}
@@ -8809,6 +9423,152 @@ function World:brushes(p)
 	return self.thingAt ~= nil and r ~= nil and flat(r.Position, self.thingAt) < Config.ThingRange
 end
 
+-- ===== Le Traqueur =====
+function World:startStalker(night)
+	self:stopStalker()
+	local PathfindingService = game:GetService("PathfindingService")
+	local arena, round = self.arena, self.round
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { arena.folder }
+	local floors = {}
+	for _, spot in arena.spawns do
+		table.insert(floors, Vector3.new(spot.X, 0, spot.Z))
+	end
+	local pathway = PathfindingService:CreatePath({ AgentRadius = 2, AgentHeight = 5, AgentCanJump = false })
+	local brain
+	brain = Stalker.new({
+		now = function()
+			return self:now()
+		end,
+		spots = function()
+			return floors
+		end,
+		-- Ceux du sous-sol sont hors de portée : on n'y est jamais traqué deux fois de suite
+		prey = function()
+			local list = {}
+			for _, p in round:living() do
+				local r = root(p)
+				if r and r.Position.Y > -4 and not p.trappedUntil and type(p.hidden) ~= "table" then
+					local speed = (r.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude
+					table.insert(list, { p = p, position = Vector3.new(r.Position.X, 0, r.Position.Z), speed = speed, lit = p.lit, hidden = p.hidden ~= nil })
+				end
+			end
+			return list
+		end,
+		sees = function(from, to)
+			local eyes = from + Vector3.new(0, 4.6, 0)
+			return workspace:Raycast(eyes, to + Vector3.new(0, 4.2, 0) - eyes, params) == nil
+		end,
+		path = function(from, to)
+			local ok = pcall(function()
+				pathway:ComputeAsync(from + Vector3.new(0, 2, 0), to + Vector3.new(0, 2, 0))
+			end)
+			if not ok or pathway.Status ~= Enum.PathStatus.Success then
+				return nil
+			end
+			local points = {}
+			for _, waypoint in pathway:GetWaypoints() do
+				table.insert(points, Vector3.new(waypoint.Position.X, 0, waypoint.Position.Z))
+			end
+			return points
+		end,
+		blocked = function(at, heading)
+			for _, door in arena.doors do
+				local gap = (door.center - at) * Vector3.new(1, 0, 1)
+				if not door.open and gap.Magnitude < 6 and (gap.Magnitude < 1.5 or heading:Dot(gap.Unit) > 0.3) then
+					if door.locked then
+						if os.clock() >= (door.knockAt or 0) then
+							door.knockAt = os.clock() + 1.1
+							self:soundAt(door.handle, Sounds.Haunt.knock, 3, 120)
+						end
+						return true
+					end
+					self:setDoor(door, true)
+				end
+			end
+			return false
+		end,
+		hunted = function(p, on)
+			self:send(p, "hunted", { on = on })
+		end,
+		caught = function(p)
+			round:caught(p)
+		end,
+	}, Config.Stalker, self.rng, night)
+	local point = Instance.new("Part")
+	point.Name = "Prowler"
+	point.Size, point.Transparency = Vector3.one, 1
+	point.Anchored, point.CanCollide, point.CanQuery, point.CanTouch = true, false, false, false
+	point:SetAttribute("State", "rest")
+	point.Parent = workspace
+	self.stalker, self.prowler = brain, point
+	task.spawn(function()
+		local last = os.clock()
+		while self.stalker == brain do
+			task.wait(0.1)
+			local dt = math.min(os.clock() - last, 0.3)
+			last = os.clock()
+			if self.stalker ~= brain then
+				break
+			end
+			if self.thingAt and brain.state ~= "rest" then
+				brain:rest() -- une seule horreur à la fois
+			end
+			local ok, message = pcall(brain.step, brain, dt)
+			if not ok then
+				warn("Traqueur : " .. tostring(message))
+				brain:rest()
+			end
+			if brain.at then
+				point.CFrame = CFrame.lookAt(brain.at, brain.at + brain.heading)
+			end
+			if point:GetAttribute("State") ~= brain.state then
+				point:SetAttribute("State", brain.state)
+			end
+		end
+	end)
+end
+
+function World:stopStalker()
+	local brain, point = self.stalker, self.prowler
+	self.stalker, self.prowler = nil, nil
+	if brain then
+		if brain.target then
+			self:send(brain.target, "hunted", { on = false })
+		end
+		point:Destroy()
+	end
+end
+
+-- Un bruit à l'endroit de ce joueur
+function World:noise(p, radius)
+	local r = root(p)
+	if self.stalker and r and r.Position.Y > -4 then
+		self.stalker:noise(Vector3.new(r.Position.X, 0, r.Position.Z), radius)
+	end
+end
+
+-- Emporté : au sous-sol pour un joueur, à l'autre bout de la maison pour un bot (il ne sait pas ramper)
+function World:drag(p)
+	local r = root(p)
+	if not r then
+		return
+	end
+	if not p.isBot then
+		self:_place(p, CFrame.new(self.arena.cellar), false)
+		return
+	end
+	local best, far = self.arena.spawns[1], 0
+	for _, spot in self.arena.spawns do
+		local distance = flat(spot, r.Position)
+		if distance > far then
+			best, far = spot, distance
+		end
+	end
+	self:_place(p, CFrame.new(best), false)
+end
+
 -- ===== Lumières =====
 function World:_applyLights(mode)
 	local settings = {
@@ -9122,11 +9882,37 @@ function World:finale(double)
 end
 
 -- Le Test du miroir : la caméra s'approche des deux suspects, puis revient
+-- La salle s'éteint : il ne reste qu'un projecteur sur chaque suspect.
 function World:mirrorView(on)
 	local center = self.map.trial
+	self:_ambient(if on then 0.12 else 1)
+	for _, beam in self.beams or {} do
+		beam:Destroy()
+	end
+	self.beams = {}
+	for _, spot in if on then self.map.podiums else {} do
+		local beam = Instance.new("Part")
+		beam.Name = "MirrorBeam"
+		beam.Size, beam.Transparency = Vector3.one * 0.2, 1
+		beam.Anchored, beam.CanCollide, beam.CanQuery, beam.CanTouch = true, false, false, false
+		beam.Position = spot + Vector3.new(0, 11, 2)
+		local light = Instance.new("SpotLight")
+		light.Face, light.Angle, light.Range, light.Brightness = Enum.NormalId.Bottom, 44, 26, 9
+		light.Color, light.Shadows = Color3.fromRGB(226, 232, 255), true
+		light.Parent = beam
+		beam.Parent = workspace
+		table.insert(self.beams, beam)
+	end
 	self:send(nil, "camera", {
 		cframe = if on then CFrame.lookAt(center + Vector3.new(0, 7.5, 13.5), center + Vector3.new(0, 5, 0)) else self.trialCamera,
 	})
+end
+
+-- Il apparaît derrière eux, au milieu exact : il ne désigne personne
+function World:mirrorShade()
+	local spots = self.map.podiums
+	local middle = (spots.A + spots.B) * 0.5
+	self:send(nil, "shade", { at = Vector3.new(middle.X, self.map.trial.Y, middle.Z - 5) })
 end
 
 function World:gesture(p, move)
@@ -9253,43 +10039,48 @@ return World
       </Item>
     </Item>
   </Item>
-  <Item class="ServerStorage" referent="54">
+  <Item class="ServerStorage" referent="57">
     <Properties>
       <string name="Name">ServerStorage</string>
     </Properties>
-    <Item class="Folder" referent="55">
+    <Item class="Folder" referent="58">
       <Properties>
         <string name="Name">Monstres</string>
       </Properties>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="56">
+  <Item class="StarterPlayer" referent="59">
     <Properties>
       <string name="Name">StarterPlayer</string>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="57">
+    <Item class="StarterPlayerScripts" referent="60">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="Folder" referent="58">
+      <Item class="Folder" referent="61">
         <Properties>
           <string name="Name">Client</string>
         </Properties>
-        <Item class="ModuleScript" referent="59">
+        <Item class="ModuleScript" referent="62">
           <Properties>
             <string name="Name">Codes</string>
             <string name="Source"><![CDATA[-- Le panneau « Code secret » du lobby. Le propriétaire y crée aussi ses codes.
 -- Et ce que voient tous les joueurs quand un code à effet est trouvé.
 local Debris = game:GetService("Debris")
+local Lighting = game:GetService("Lighting")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local SoundService = game:GetService("SoundService")
+local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Creature = require(Shared:WaitForChild("Creature"))
 local Sounds = require(Shared:WaitForChild("Sounds"))
+local Sfx = require(Shared:WaitForChild("Sfx"))
+local Mirror = require(script.Parent:WaitForChild("Mirror"))
 local Music = require(script.Parent:WaitForChild("Music"))
+local Mutation = require(script.Parent:WaitForChild("Mutation"))
 local Ui = require(script.Parent:WaitForChild("Ui"))
 
 local Codes = {}
@@ -9433,69 +10224,115 @@ function Codes.manage(data)
 	end
 end
 
--- ===== Le monstre danse =====
-local stopParty = nil
-local function disco()
-	local rig = Creature.build("gold")
-	Creature.scale(rig, 0.8)
-	rig.model.Name = "Dancer"
-	rig.model.Parent = workspace.CurrentCamera
-	local lights = {}
-	for i = 1, 4 do
-		local holder = Instance.new("Part")
-		holder.Name = "DiscoLight"
-		holder.Size, holder.Transparency = Vector3.one * 0.2, 1
-		holder.Anchored, holder.CanCollide, holder.CanQuery, holder.CanTouch = true, false, false, false
-		local light = Instance.new("PointLight")
-		light.Range, light.Brightness, light.Shadows = 24, 4, false
-		light.Parent = holder
-		holder.Parent = workspace.CurrentCamera
-		lights[i] = { holder, light }
-	end
-	local song = Instance.new("Sound")
-	song.SoundId = Sounds.Disco[1]
-	song.Volume = 0.6
-	song.Parent = SoundService
-	song:Play()
+-- ===== Ce que voit tout le lobby quand un code à effet est trouvé =====
+local function gloom()
+	local grade = Instance.new("ColorCorrectionEffect")
+	grade.Parent = Lighting
+	TweenService:Create(grade, TweenInfo.new(1.5), { Brightness = -0.16, Saturation = -0.75, Contrast = 0.3 }):Play()
 	Music.duck(true)
-	local start = os.clock()
-	local connection = RunService.RenderStepped:Connect(function()
-		local beat = (os.clock() - start) * 2 * math.pi -- 120 temps par minute
-		local hop = math.abs(math.sin(beat)) * 0.7
-		local side = math.sin(beat / 2)
-		local at = CFrame.new(LOBBY + Vector3.new(side * 2.4, hop, -9)) * CFrame.Angles(0, math.pi + math.sin(beat / 4) * 1.2, side * 0.12)
-		Creature.pose(rig, at, beat, 0.75, 0.5 + 0.5 * math.sin(beat / 2), math.sin(beat) * 0.5, 0.5 + 0.4 * math.sin(beat))
-		for i, pair in lights do
-			local turn = beat / 6 + i * math.pi / 2
-			pair[1].CFrame = CFrame.new(LOBBY + Vector3.new(math.cos(turn) * 13, 8, math.sin(turn) * 13))
-			pair[2].Color = Color3.fromHSV((beat / 25 + i / 4) % 1, 0.9, 1)
-		end
-	end)
 	return function()
-		connection:Disconnect()
-		rig.model:Destroy()
-		for _, pair in lights do
-			pair[1]:Destroy()
-		end
-		song:Destroy()
+		grade:Destroy()
 		Music.duck(false)
 	end
 end
 
-function Codes.effect(data)
-	if stopParty then
-		stopParty()
-		stopParty = nil
+-- Il marche entre les joueurs. Il s'arrête, il te regarde. Et il finit par venir.
+local function visit(seconds)
+	local clear = gloom()
+	local rig = Creature.build("stalker")
+	rig.model.Name = "Visitor"
+	local heart = Instance.new("Part")
+	heart.Size, heart.Transparency = Vector3.one * 0.1, 1
+	heart.Anchored, heart.CanCollide, heart.CanQuery, heart.CanTouch = true, false, false, false
+	local light = Instance.new("PointLight")
+	light.Color, light.Range, light.Brightness = Color3.fromRGB(190, 204, 226), 18, 3
+	light.Parent = heart
+	heart.Parent = rig.model
+	rig.model.Parent = workspace.CurrentCamera
+	local hush = Sfx.voice(heart, Sounds.Monster.voice, 2.2, 1.6, 3)
+	local start, cried, steps = os.clock(), false, 0
+	local connection = RunService.RenderStepped:Connect(function()
+		local t = os.clock() - start
+		local eye = workspace.CurrentCamera.CFrame.Position
+		local turn = t * 0.22 + math.sin(t * 0.5) * 0.3
+		local at = LOBBY + Vector3.new(math.cos(turn) * 11, 0, math.sin(turn) * 11)
+		local way = Vector3.new(-math.sin(turn), 0, math.cos(turn))
+		local still = math.sin(t * 0.7) > 0.55 -- il s'arrête, et tourne la tête vers toi
+		local rush = t > seconds - 1.4
+		if rush then
+			local gap = (at - eye) * Vector3.new(1, 0, 1)
+			at = Vector3.new(eye.X, eye.Y - 8.2, eye.Z) + (if gap.Magnitude > 0.1 then gap.Unit else Vector3.zAxis) * 3.6
+			if not cried then
+				cried = true
+				Mutation.cry(2)
+			end
+		end
+		local target = if still or rush then Vector3.new(eye.X, at.Y, eye.Z) else at + way
+		local face = Creature.pose(rig, CFrame.lookAt(at, target), if still or rush then 0 else t * 3, if still or rush then 0 else 0.4, if rush then 1 else 0.1, math.sin(t * 5) * 0.15, if rush then 1.2 else 0.2)
+		heart.Position = face + (target - at).Unit * 1.5
+		if not still and t * 3 / math.pi > steps + 1 then
+			steps = math.floor(t * 3 / math.pi)
+			Sfx.play(Sounds.Haunt.run, 2, heart, 0.55, 3)
+		end
+	end)
+	return function()
+		connection:Disconnect()
+		hush()
+		rig.model:Destroy()
+		clear()
 	end
-	if data.id == "disco" then
-		stopParty = disco()
-	elseif data.id then
-		local sound = Instance.new("Sound")
-		sound.SoundId = Sounds.Haunt.giggle[1]
-		sound.Volume = 0.8
-		sound.Parent = SoundService
-		sound:Play()
-		Debris:AddItem(sound, 8)
+end
+
+-- Toutes les têtes se tournent vers toi. Chacun croit être le seul visé.
+local function stare(seconds)
+	local clear, calm = gloom(), Mirror.stare(seconds)
+	Sfx.play(Sounds.Dread.swell, 1.2)
+	local hush = Sfx.voice(ui.gui, Sounds.Dread.whispers, 0.7, 4, 7)
+	return function()
+		hush()
+		calm()
+		clear()
+	end
+end
+
+-- Ton pseudo, écrit partout, pendant qu'on le chuchote
+local function name(seconds)
+	local clear, on = gloom(), true
+	local layer = Instance.new("Frame")
+	layer.Size, layer.BackgroundTransparency, layer.ZIndex = UDim2.fromScale(1, 1), 1, 2
+	layer.Parent = ui.gui
+	task.spawn(function()
+		local stop, n = os.clock() + seconds, 0
+		while on and os.clock() < stop do
+			n += 1
+			local l = ui.label(layer, UDim2.fromScale(math.random(12, 88) / 100, math.random(10, 85) / 100), UDim2.fromScale(0.26, 0.09), math.random(18, 60))
+			l.Text = Players.LocalPlayer.DisplayName
+			l.TextColor3 = Color3.fromRGB(190, 24, 28)
+			l.Rotation = math.random(-14, 14)
+			TweenService:Create(l, TweenInfo.new(5), { TextTransparency = 1 }):Play()
+			Debris:AddItem(l, 5)
+			if n % 4 == 1 then
+				Sfx.play(Sounds.Dread.whispers, 1)
+			end
+			task.wait(math.max(0.12, 1.2 - n * 0.05)) -- de plus en plus vite
+		end
+	end)
+	return function()
+		on = false
+		layer:Destroy()
+		clear()
+	end
+end
+
+local EFFECTS = { visit = visit, stare = stare, name = name }
+local stopEffect = nil
+function Codes.effect(data)
+	if stopEffect then
+		stopEffect()
+		stopEffect = nil
+	end
+	if data.id and EFFECTS[data.id] then
+		stopEffect = EFFECTS[data.id](data.seconds)
 	end
 end
 
@@ -9503,7 +10340,7 @@ return Codes
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="60">
+        <Item class="ModuleScript" referent="63">
           <Properties>
             <string name="Name">Doctor</string>
             <string name="Source"><![CDATA[-- Studio seulement : l'écran de diagnostic. Il dit ce qui a chargé, ce qui a échoué,
@@ -9518,6 +10355,7 @@ local SoundService = game:GetService("SoundService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Sounds = require(Shared:WaitForChild("Sounds"))
+local Sfx = require(Shared:WaitForChild("Sfx"))
 local Faces = require(script.Parent:WaitForChild("Faces"))
 local Sculpt = require(script.Parent:WaitForChild("Sculpt"))
 local Ui = require(script.Parent:WaitForChild("Ui"))
@@ -9536,8 +10374,8 @@ end)
 local FAMILIES = {
 	{ "montée", Sounds.Dread.rise }, { "nappe", Sounds.Dread.swell }, { "boum", Sounds.Dread.boom },
 	{ "impact", Sounds.Dread.hit }, { "murmures", Sounds.Dread.whispers }, { "piqûre", Sounds.Haunt.sting },
-	{ "ruée", Sounds.Haunt.rush }, { "grogne", Sounds.Haunt.growl }, { "souffle", Sounds.Haunt.breath },
-	{ "os", Sounds.Haunt.bone }, { "cri monstre", Sounds.Monster.cry }, { "couche cri", Sounds.Monster.layer },
+	{ "ruée", Sounds.Haunt.rush }, { "voix", Sounds.Monster.voice }, { "souffle", Sounds.Haunt.breath },
+	{ "poursuite", Sounds.Music.CHASE[1] }, { "cri monstre", Sounds.Monster.cry }, { "couche cri", Sounds.Monster.layer },
 	{ "cri humain", Sounds.Scream }, { "musique calme", Sounds.Music.CALM[1] }, { "musique chasse", Sounds.Music.HUNT[1] },
 }
 
@@ -9612,9 +10450,7 @@ function Doctor.toggle(gui)
 			if playing then
 				playing:Destroy()
 			end
-			playing = Instance.new("Sound")
-			playing.SoundId = family[2][turn]
-			playing.Volume = 0.9
+			playing = Sfx.tune(Instance.new("Sound"), family[2][turn], 1)
 			playing.Parent = SoundService
 			playing:Play()
 			Debris:AddItem(playing, 12)
@@ -9636,20 +10472,20 @@ return Doctor
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="61">
+        <Item class="ModuleScript" referent="64">
           <Properties>
             <string name="Name">Events</string>
             <string name="Source"><![CDATA[-- Les événements de la nuit, côté joueur : sons, et la chose qui traverse la maison
 local Debris = game:GetService("Debris")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Players = game:GetService("Players")
 local Creature = require(Shared:WaitForChild("Creature"))
 local Sounds = require(Shared:WaitForChild("Sounds"))
+local Sfx = require(Shared:WaitForChild("Sfx"))
 
 local Haunts = require(script.Parent:WaitForChild("Haunts"))
 local Vignette = require(script.Parent:WaitForChild("Vignette"))
@@ -9660,15 +10496,7 @@ local random = Random.new()
 local stopCurrent = nil
 
 local function play(list, volume, parent, speed)
-	local sound = Instance.new("Sound")
-	sound.SoundId = list[random:NextInteger(1, #list)]
-	sound.Volume = volume
-	sound.PlaybackSpeed = speed or 1
-	sound.RollOffMinDistance, sound.RollOffMaxDistance = 12, 110
-	sound.Parent = parent or SoundService
-	sound:Play()
-	Debris:AddItem(sound, 25)
-	return sound
+	return Sfx.play(list, volume, parent, speed or 1, 25)
 end
 
 local function hush(sound)
@@ -9961,7 +10789,7 @@ return Events
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="62">
+        <Item class="ModuleScript" referent="65">
           <Properties>
             <string name="Name">Extras</string>
             <string name="Source"><![CDATA[-- Phrases rapides, appareil photo, pouvoirs des fantômes et écoute du vocal
@@ -9979,6 +10807,9 @@ local NUMBERS = {
 	[Enum.KeyCode.Five] = 5, [Enum.KeyCode.Six] = 6, [Enum.KeyCode.Seven] = 7, [Enum.KeyCode.Eight] = 8,
 }
 local Ui = require(script.Parent:WaitForChild("Ui"))
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local Sounds = require(Shared:WaitForChild("Sounds"))
+local Sfx = require(Shared:WaitForChild("Sfx"))
 local GREY, VIOLET = Ui.Color.grey, Ui.Color.violet
 
 -- ui = { gui, overlay, keys, button, t, send }
@@ -10089,6 +10920,10 @@ function Extras.start(ui)
 			side.Parent = ui.overlay
 			table.insert(frameParts, side)
 		end
+		-- Le même son pour toutes les photos : il ne dit rien de ce qu'elle prouve
+		Sfx.play(Sounds.Camera, 1.6, nil, 1)
+		Sfx.play(Sounds.Haunt.sting, 1.3, nil, 0.9)
+		Sfx.play(Sounds.Monster.layer, 0.9, nil, 0.6, 8)
 		local flash = Instance.new("Frame")
 		flash.Size = UDim2.fromScale(1, 1)
 		flash.BackgroundColor3 = Color3.new(1, 1, 1)
@@ -10195,7 +11030,7 @@ return Extras
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="63">
+        <Item class="ModuleScript" referent="66">
           <Properties>
             <string name="Name">Faces</string>
             <string name="Source"><![CDATA[-- Le vrai visage de chacun, copié au tout début de la partie, avant le premier déguisement.
@@ -10323,7 +11158,7 @@ return Faces
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="64">
+        <Item class="ModuleScript" referent="67">
           <Properties>
             <string name="Name">Finale</string>
             <string name="Source"><![CDATA[-- La scène de fin, au ralenti : le Double reprend son vrai visage, puis montre l'autre.
@@ -10334,6 +11169,9 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Creature = require(Shared:WaitForChild("Creature"))
+local Sounds = require(Shared:WaitForChild("Sounds"))
+local Sfx = require(Shared:WaitForChild("Sfx"))
+local TweenService = game:GetService("TweenService")
 local Faces = require(script.Parent:WaitForChild("Faces"))
 local Music = require(script.Parent:WaitForChild("Music"))
 local Mutation = require(script.Parent:WaitForChild("Mutation"))
@@ -10481,13 +11319,18 @@ function Finale.play(gui, data, text, done)
 
 	Music.duck(true)
 	local start = os.clock()
-	local shoutOff, turned, lunged
+	local shoutOff, turned, lunged, hush, drone, dying
+	local step2 = 0
 	local lifted = false
 	local connection
 	local function finish()
 		connection:Disconnect()
 		if shoutOff then
 			shoutOff(0.4)
+		end
+		if hush then
+			hush()
+			drone:Destroy()
 		end
 		folder:Destroy()
 		rig.model:Destroy()
@@ -10538,7 +11381,10 @@ function Finale.play(gui, data, text, done)
 			red.Brightness, red.Range = 3, 20
 			key.Brightness = 3.4
 			glow.Color = Color3.fromRGB(96, 26, 24)
-			shoutOff = Mutation.cry(1.6, data.cry)
+			shoutOff = Mutation.cry(2.4, data.cry)
+			-- Le ralenti a sa voix : des râles étirés, deux fois plus graves
+			hush = Sfx.voice(key.Parent, Sounds.Monster.voice, 1.6, 1.1, 1.8)
+			drone = Sfx.play(Sounds.Monster.layer, 1.4, nil, 0.42, 12)
 			bottom.Text = text.name
 		end
 		black.BackgroundTransparency = 1
@@ -10556,6 +11402,10 @@ function Finale.play(gui, data, text, done)
 			Creature.scale(rig, HUMAN + 0.38 * math.clamp(slow * 2, 0, 1))
 			local face = Creature.pose(rig, facing, 0, 0, 0.9 - slow * 0.5, 0.15 + math.sin(slow * 16) * 0.12, 1)
 			local gone = math.clamp((s - 1.7) / 2.4, 0, 1)
+			if gone > 0 and not dying then -- il hurle en s'effaçant, de plus en plus grave
+				dying = Sfx.play(Sounds.Monster.cry, 2.2, nil, 0.8, 12)
+				TweenService:Create(dying, TweenInfo.new(2.6), { PlaybackSpeed = 0.35, Volume = 0 }):Play()
+			end
 			ash.Enabled = gone > 0 and gone < 0.85
 			for _, pieces in rig.limbs do
 				for _, piece in pieces do
@@ -10575,10 +11425,14 @@ function Finale.play(gui, data, text, done)
 			local stride = if rush > 0 then 0 else slow * 5
 			local face = Creature.pose(rig, feet, stride, 0.7 * (1 - rush), 0.25 + 0.75 * rush, 0.2 + math.sin(slow * 20) * 0.08, 0.35 + 0.85 * rush)
 			local far = 7 - 4.3 * rush
+			if rush == 0 and stride / math.pi > step2 then -- chaque pas pèse
+				step2 += 1
+				Sfx.play(Sounds.Dread.boom, 1, nil, 0.8, 5)
+			end
 			if rush > 0 and not lunged then
 				lunged = true
 				shoutOff(0.05)
-				shoutOff = Mutation.cry(2, data.cry)
+				shoutOff = Mutation.cry(3, data.cry)
 			end
 			camera.FieldOfView = 54
 			camera.CFrame = CFrame.lookAt(face + Vector3.new(0.6 * (1 - rush), -2.8 * (1 - rush) - 0.3, -far), face + Vector3.new(0, -0.9 * (1 - rush) - 0.3 * rush, 0)) * jitter
@@ -10611,11 +11465,11 @@ return Finale
 ]]></string>
           </Properties>
         </Item>
-        <Item class="Folder" referent="65">
+        <Item class="Folder" referent="68">
           <Properties>
             <string name="Name">Flesh</string>
           </Properties>
-          <Item class="ModuleScript" referent="66">
+          <Item class="ModuleScript" referent="69">
             <Properties>
               <string name="Name">Foot</string>
               <string name="Source"><![CDATA[-- Généré par tools/sculpt.py
@@ -10629,7 +11483,7 @@ return {
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="67">
+          <Item class="ModuleScript" referent="70">
             <Properties>
               <string name="Name">Hair</string>
               <string name="Source"><![CDATA[-- Généré par tools/sculpt.py
@@ -10643,7 +11497,7 @@ return {
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="68">
+          <Item class="ModuleScript" referent="71">
             <Properties>
               <string name="Name">Hand</string>
               <string name="Source"><![CDATA[-- Généré par tools/sculpt.py
@@ -10657,7 +11511,7 @@ return {
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="69">
+          <Item class="ModuleScript" referent="72">
             <Properties>
               <string name="Name">Head</string>
               <string name="Source"><![CDATA[-- Généré par tools/sculpt.py
@@ -10671,7 +11525,7 @@ return {
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="70">
+          <Item class="ModuleScript" referent="73">
             <Properties>
               <string name="Name">Jaw</string>
               <string name="Source"><![CDATA[-- Généré par tools/sculpt.py
@@ -10685,7 +11539,7 @@ return {
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="71">
+          <Item class="ModuleScript" referent="74">
             <Properties>
               <string name="Name">LowerArm</string>
               <string name="Source"><![CDATA[-- Généré par tools/sculpt.py
@@ -10699,7 +11553,7 @@ return {
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="72">
+          <Item class="ModuleScript" referent="75">
             <Properties>
               <string name="Name">LowerLeg</string>
               <string name="Source"><![CDATA[-- Généré par tools/sculpt.py
@@ -10713,7 +11567,7 @@ return {
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="73">
+          <Item class="ModuleScript" referent="76">
             <Properties>
               <string name="Name">LowerTorso</string>
               <string name="Source"><![CDATA[-- Généré par tools/sculpt.py
@@ -10727,7 +11581,7 @@ return {
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="74">
+          <Item class="ModuleScript" referent="77">
             <Properties>
               <string name="Name">UpperArm</string>
               <string name="Source"><![CDATA[-- Généré par tools/sculpt.py
@@ -10741,7 +11595,7 @@ return {
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="75">
+          <Item class="ModuleScript" referent="78">
             <Properties>
               <string name="Name">UpperLeg</string>
               <string name="Source"><![CDATA[-- Généré par tools/sculpt.py
@@ -10755,7 +11609,7 @@ return {
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="76">
+          <Item class="ModuleScript" referent="79">
             <Properties>
               <string name="Name">UpperTorso</string>
               <string name="Source"><![CDATA[-- Généré par tools/sculpt.py
@@ -10770,7 +11624,7 @@ return {
             </Properties>
           </Item>
         </Item>
-        <Item class="ModuleScript" referent="77">
+        <Item class="ModuleScript" referent="80">
           <Properties>
             <string name="Name">Footsteps</string>
             <string name="Source"><![CDATA[-- Bruits de pas de tout le monde, selon la matière du sol. Remplace le son de course de Roblox.
@@ -10858,7 +11712,8 @@ function Footsteps.start()
 				local floor = workspace:Raycast(root.Position, Vector3.new(0, -5, 0), params)
 				if floor then
 					local mine = model == Players.LocalPlayer.Character
-					Footsteps.play(floor.Position, floor.Material, if mine then 0.8 else 1)
+					-- À pas de loup, on n'entend presque rien, et le Traqueur non plus
+					Footsteps.play(floor.Position, floor.Material, (if mine then 0.8 else 1) * (if moved < 0.55 then 0.2 else 1))
 				end
 			end
 		end
@@ -10874,7 +11729,7 @@ return Footsteps
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="78">
+        <Item class="ModuleScript" referent="81">
           <Properties>
             <string name="Name">Haunts</string>
             <string name="Source"><![CDATA[-- Événements effrayants, propres à chaque joueur : « tu as vu ça ? » « non… »
@@ -10889,9 +11744,11 @@ local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Sounds = require(Shared:WaitForChild("Sounds"))
+local Sfx = require(Shared:WaitForChild("Sfx"))
 local Creature = require(Shared:WaitForChild("Creature"))
 local Footsteps = require(script.Parent:WaitForChild("Footsteps"))
 local Music = require(script.Parent:WaitForChild("Music"))
+local Mutation = require(script.Parent:WaitForChild("Mutation"))
 local Torch = require(script.Parent:WaitForChild("Torch"))
 local Vignette = require(script.Parent:WaitForChild("Vignette"))
 
@@ -10914,23 +11771,14 @@ end
 
 -- Son dans la tête (position nil) ou placé dans le décor
 local function play(list, volume, position, speed)
-	local sound = Instance.new("Sound")
-	sound.SoundId = choose(list)
-	sound.Volume = volume
-	sound.PlaybackSpeed = speed or random:NextNumber(0.94, 1.06)
-	local holder = sound
+	local holder = nil
 	if position then
 		holder = Instance.new("Attachment")
 		holder.WorldPosition = position
 		holder.Parent = workspace.Terrain
-		sound.RollOffMinDistance = 10
-		sound.RollOffMaxDistance = 130
-		sound.Parent = holder
-	else
-		sound.Parent = SoundService
+		Debris:AddItem(holder, 12)
 	end
-	sound:Play()
-	Debris:AddItem(holder, 12)
+	Sfx.play(list, volume, holder, speed, 12)
 end
 
 local function arena()
@@ -11018,6 +11866,7 @@ local function spawnMonster()
 		local face = Creature.pose(rig, ground, stride, effort, reach, tilt, (jaw or 0.2) + random:NextNumber(0, 0.12))
 		glow.Position = face + ground.LookVector * 1.6 - Vector3.new(0, 1.6, 0)
 	end
+	Sfx.voice(glow, Sounds.Monster.voice, 1.3, 1.2, 2.6) -- chaque fois qu'on le voit, on l'entend
 	return move, function()
 		rig.model:Destroy()
 	end, rig, glow
@@ -11074,7 +11923,8 @@ local function apparition()
 		return false
 	end
 	local move, remove = spawnMonster()
-	play(Sounds.Haunt.sting, 0.8)
+	play(Sounds.Haunt.sting, 0.9)
+	play(Sounds.Monster.spot, 1.2, feet + look * distance)
 	animate(random:NextNumber(1.1, 1.8), function(k)
 		move(feet + look * distance, feet, 0, 0, k * 0.5, k)
 	end)
@@ -11097,6 +11947,7 @@ local function crossing()
 	local center = feet + look * distance
 	local move, remove = spawnMonster()
 	local steps = 0
+	play(Sounds.Monster.spot, 1.6, center)
 	animate(0.9, function(progress)
 		local position = center + side * (11 - 22 * progress)
 		move(position, position - side, progress * 20, 1, 0)
@@ -11133,8 +11984,7 @@ local function behind()
 		end
 		if not seen and now:Dot((spot - here).Unit) > 0.6 then
 			seen = os.clock()
-			play(Sounds.Haunt.rush, 1)
-			play(Sounds.Dread.hit, 0.9)
+			Mutation.cry(1.6)
 		elseif seen and os.clock() - seen > 0.55 then
 			break
 		end
@@ -11200,8 +12050,7 @@ local function statue()
 		end
 		if (here - spot).Magnitude < 7.5 and seen then
 			-- À portée de main
-			play(Sounds.Dread.hit, 1)
-			play(Sounds.Haunt.rush, 1.2)
+			Mutation.cry(1.8)
 			animate(0.4, function(k)
 				local at = viewpoint() or here
 				local away = ((spot - at) * FLAT).Unit
@@ -11241,7 +12090,7 @@ local function charge()
 		-- Il tourne la tête à l'envers avant de partir
 		crawl(from, feet, 0, 0.2, math.clamp((k - 0.45) * 8, 0, 1) * math.pi)
 	end)
-	play(Sounds.Haunt.rush, 1.1)
+	local quiet = Mutation.cry(1.8)
 	local steps = 0
 	animate(0.85, function(k)
 		local target = viewpoint() or feet
@@ -11254,6 +12103,7 @@ local function charge()
 		end
 	end)
 	play(Sounds.Dread.boom, 1)
+	quiet(0.5)
 	blink(0.7)
 	remove()
 	task.wait(0.5)
@@ -11311,7 +12161,7 @@ local function torchFails()
 			move(feet + look * distance, feet, 0, 0, 0.25)
 		end)
 		Torch.fail(1.1)
-		play(Sounds.Haunt.rush, 1)
+		Mutation.cry(1.5)(1.1)
 		remove()
 		task.wait(1.1)
 		play(Sounds.Haunt.breath, 1.1, feet - look * 3 + Vector3.new(0, 5, 0))
@@ -11678,11 +12528,12 @@ end
 -- Rien à voir : seulement des choses qui se rapprochent. Renvoie faux si la partie l'interrompt.
 local function build(seconds, allowed)
 	local rise = Instance.new("Sound")
-	rise.SoundId = choose(Sounds.Dread.rise)
+	Sfx.tune(rise, Sfx.pick(Sounds.Dread.rise), 1)
+	local loud = rise.Volume
 	rise.Volume = 0
 	rise.Parent = SoundService
 	rise:Play()
-	TweenService:Create(rise, TweenInfo.new(seconds), { Volume = 0.75 }):Play()
+	TweenService:Create(rise, TweenInfo.new(seconds), { Volume = loud }):Play()
 	Music.duck(true)
 	Vignette.set(0.5, seconds)
 	local start, nextStep, breathed, sparked = os.clock(), 0, false, false
@@ -11822,7 +12673,7 @@ return Haunts
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="79">
+        <Item class="ModuleScript" referent="82">
           <Properties>
             <string name="Name">Locker</string>
             <string name="Source"><![CDATA[-- « Mon monstre » : ton niveau, et le look et le cri que tu portes quand tu es le Double.
@@ -11958,7 +12809,7 @@ return Locker
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="80">
+        <Item class="LocalScript" referent="83">
           <Properties>
             <string name="Name">Main</string>
             <string name="Source"><![CDATA[-- Interface, caméra et entrées du joueur
@@ -11984,6 +12835,11 @@ local Events = require(script.Parent:WaitForChild("Events"))
 local Extras = require(script.Parent:WaitForChild("Extras"))
 local Codes = require(script.Parent:WaitForChild("Codes"))
 local Mirror = require(script.Parent:WaitForChild("Mirror"))
+local Prowler = require(script.Parent:WaitForChild("Prowler"))
+local Sneak = require(script.Parent:WaitForChild("Sneak"))
+local Creature = require(ReplicatedStorage.Shared:WaitForChild("Creature"))
+local Sounds = require(ReplicatedStorage.Shared:WaitForChild("Sounds"))
+local Sfx = require(ReplicatedStorage.Shared:WaitForChild("Sfx"))
 local Faces = require(script.Parent:WaitForChild("Faces"))
 local Finale = require(script.Parent:WaitForChild("Finale"))
 local Locker = require(script.Parent:WaitForChild("Locker"))
@@ -12113,6 +12969,17 @@ torchButton.AnchorPoint = Vector2.new(0, 0.5)
 torchButton.Position = UDim2.fromScale(0.02, 0.62)
 torchButton.Size = UDim2.fromScale(0.13, 0.075)
 torchButton.Visible = false
+
+-- Marcher sans bruit : le Traqueur chasse à l'oreille
+local sneakButton
+sneakButton = button(keysLayer, t("btn.sneak"), GREY, function()
+	Sneak.toggle()
+end)
+sneakButton.AnchorPoint = Vector2.new(0, 0.5)
+sneakButton.Position = UDim2.fromScale(0.02, 0.71)
+sneakButton.Size = UDim2.fromScale(0.13, 0.075)
+sneakButton.Visible = false
+Sneak.start(sneakButton)
 
 -- F, R, G, T et V sont au même endroit en AZERTY et en QWERTY (Q ne l'est pas)
 local POWER_KEYS = {
@@ -12590,19 +13457,26 @@ local currentPhase = "LOBBY"
 local inRound = false -- faux pour un joueur arrivé en cours de partie, resté au lobby
 local currentMap = ""
 Haunts.start(Config, function()
-	return if inRound and gui.Enabled and not MiniGames.isOpen() and not amDead and (currentPhase == "CALM" or currentPhase == "HUNT") then currentPhase else nil
+	-- Quand le vrai est tout près, les fausses apparitions se taisent
+	return if inRound and gui.Enabled and not Prowler.near() and not MiniGames.isOpen() and not amDead and (currentPhase == "CALM" or currentPhase == "HUNT") then currentPhase else nil
 end, function()
 	return currentMap
 end)
 Footsteps.start()
+local function myMonster()
+	return if Creature.Looks[currentMap] then currentMap else "stalker"
+end
+Prowler.start(myMonster, function()
+	return gui.Enabled and inRound and not amDead and not Screamer.busy() and not Mutation.busy()
+end)
 
 local handlers = {}
 
 -- ===== Test du miroir =====
 local mirrorOpen = false
 local MIRROR_KEYS = {
-	[Enum.KeyCode.One] = "jump", [Enum.KeyCode.KeypadOne] = "jump", [Enum.KeyCode.ButtonX] = "jump",
-	[Enum.KeyCode.Two] = "spin", [Enum.KeyCode.KeypadTwo] = "spin", [Enum.KeyCode.ButtonY] = "spin",
+	[Enum.KeyCode.One] = "reach", [Enum.KeyCode.KeypadOne] = "reach", [Enum.KeyCode.ButtonX] = "reach",
+	[Enum.KeyCode.Two] = "turn", [Enum.KeyCode.KeypadTwo] = "turn", [Enum.KeyCode.ButtonY] = "turn",
 	[Enum.KeyCode.Three] = "bow", [Enum.KeyCode.KeypadThree] = "bow", [Enum.KeyCode.ButtonB] = "bow",
 }
 local function mirrorDone()
@@ -12613,8 +13487,8 @@ function handlers.mirrorTurn(data)
 	local color = if data.side == "A" then BLUE else ORANGE
 	mirrorOpen = true
 	showChoices("mirror", {
-		{ t("mirror.btn.jump"), color, "jump" },
-		{ t("mirror.btn.spin"), color, "spin" },
+		{ t("mirror.btn.reach"), color, "reach" },
+		{ t("mirror.btn.turn"), color, "turn" },
 		{ t("mirror.btn.bow"), color, "bow" },
 	}, mirrorDone)
 end
@@ -12638,7 +13512,38 @@ function handlers.order(data)
 			orderLabel.Visible = false
 		end
 	end)
-	SoundService.clue:Play()
+	Sfx.play(Sounds.Dread.whispers, 1.5)
+end
+function handlers.shade(data)
+	Mirror.shade(overlayGui, data.at, myMonster())
+end
+local huntToken = 0
+function handlers.hunted(data)
+	Prowler.hunt(data.on)
+	huntToken += 1
+	local token = huntToken
+	if data.on then
+		showToast("toast.hunted.on", 2.5)
+		return
+	end
+	-- « Il t'a perdu » : seulement si c'est vrai (ni attrapé, ni fin de la chasse)
+	task.delay(0.5, function()
+		if token == huntToken and currentPhase == "HUNT" and not amDead then
+			showToast("toast.hunted.off", 3)
+		end
+	end)
+end
+-- Il t'a eu : son visage, puis le noir du sous-sol
+function handlers.caught(data)
+	huntToken += 1
+	MiniGames.close()
+	Tips.drop()
+	Prowler.stop()
+	Screamer.play(overlayGui, "stalker", myMonster())
+	shake(1.3)
+	task.delay(2, function()
+		showToast({ k = "toast.caught", seconds = data.seconds }, 6)
+	end)
 end
 function handlers.gesture(data)
 	Mirror.gesture(data)
@@ -12684,6 +13589,16 @@ function handlers.phase(data)
 	Tips.phase(data.phase, inRound, amDead)
 	if data.phase ~= "HUNT" then
 		Events.stop()
+		Prowler.stop()
+	end
+	Sneak.allow(inRound and not amDead and (data.phase == "CALM" or data.phase == "HUNT"))
+	hud.quiet(false)
+	if data.phase == "HUNT" and inRound then
+		task.delay(7, function()
+			if currentPhase == "HUNT" then
+				hud.quiet(true)
+			end
+		end)
 	end
 	if data.phase == "HUNT" then
 		for power, b in powerButtons do
@@ -13065,6 +13980,9 @@ end
 
 function handlers.dead(data)
 	amDead = true
+	Sneak.allow(false)
+	Prowler.hunt(false)
+	hud.quiet(false)
 	Extras.phase(currentPhase, inRound, amDead)
 	torchButton.Visible = false
 	Torch.set(nil)
@@ -13191,7 +14109,7 @@ end
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="81">
+        <Item class="ModuleScript" referent="84">
           <Properties>
             <string name="Name">Menu</string>
             <string name="Source"><![CDATA[-- Menu principal (☰ ou touche P) : boutons à l'écran, rappel des touches, et dans Studio,
@@ -13348,7 +14266,7 @@ return Menu
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="82">
+        <Item class="ModuleScript" referent="85">
           <Properties>
             <string name="Name">MiniGames</string>
             <string name="Source"><![CDATA[-- Les neuf missions sont de vrais mini-jeux à l'écran. Pendant que tu joues,
@@ -13909,28 +14827,48 @@ return MiniGames
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="83">
+        <Item class="ModuleScript" referent="86">
           <Properties>
             <string name="Name">Mirror</string>
             <string name="Source"><![CDATA[-- Le Test du miroir : les gestes des deux suspects, animés chez chaque joueur pour rester fluides.
 -- Les suspects sont ancrés sur leur estrade : on ne fait bouger que l'image, jamais leur position réelle.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Creature = require(Shared:WaitForChild("Creature"))
+local Sounds = require(Shared:WaitForChild("Sounds"))
+local Sfx = require(Shared:WaitForChild("Sfx"))
 
 local Mirror = {}
 
-local TIME = 0.55
-local homes = {} -- racine -> { place de départ, jeton }
+local TIME = 1.1
+local homes = {} -- racine -> { place de départ, lien }
 
+local function hold(k) -- monte, tient la pose, redescend
+	return math.clamp(math.min(k / 0.22, (1 - k) / 0.3), 0, 1)
+end
+
+-- Chaque geste : le corps, et les articulations quand l'avatar en a
 local MOVES = {
-	jump = function(k)
-		return CFrame.new(0, math.sin(k * math.pi) * 3.4, 0)
-	end,
-	spin = function(k)
-		return CFrame.Angles(0, k * k * (3 - 2 * k) * 2 * math.pi, 0)
-	end,
-	bow = function(k)
-		return CFrame.new(0, -0.5 * math.sin(k * math.pi), 0) * CFrame.Angles(-math.sin(k * math.pi) * 1.05, 0, 0)
-	end,
+	reach = {
+		body = function(k)
+			return CFrame.Angles(-0.12 * hold(k), 0, 0)
+		end,
+		joints = { LeftShoulder = Vector3.new(1.5, 0, 0), RightShoulder = Vector3.new(1.5, 0, 0) },
+	},
+	turn = {
+		body = function(k)
+			return CFrame.Angles(0, hold(k) * math.pi, 0)
+		end,
+	},
+	bow = {
+		body = function(k)
+			return CFrame.new(0, -0.4 * hold(k), 0) * CFrame.Angles(-0.8 * hold(k), 0, 0)
+		end,
+		joints = { Neck = Vector3.new(-0.7, 0, 0) },
+	},
 }
 
 function Mirror.gesture(data)
@@ -13946,8 +14884,15 @@ function Mirror.gesture(data)
 		entry = { home = root.CFrame }
 		homes[root] = entry
 	end
+	local joints = {}
+	for _, joint in if move.joints then data.model:GetDescendants() else {} do
+		if joint:IsA("Motor6D") and move.joints[joint.Name] then
+			joints[joint] = move.joints[joint.Name]
+		end
+	end
 	local start = os.clock()
-	entry.link = RunService.RenderStepped:Connect(function()
+	-- PreSimulation : après les animations de Roblox, sinon elles remettent les bras en place
+	entry.link = RunService.PreSimulation:Connect(function()
 		local k = (os.clock() - start) / TIME
 		if k >= 1 or not root.Parent or not root.Anchored then
 			entry.link:Disconnect()
@@ -13957,11 +14902,52 @@ function Mirror.gesture(data)
 			end
 			return
 		end
-		root.CFrame = entry.home * move(k)
+		root.CFrame = entry.home * move.body(k)
+		for joint, turn in joints do
+			local a = turn * hold(k)
+			joint.Transform = CFrame.Angles(a.X, a.Y, a.Z)
+		end
 	end)
 end
 
--- Fin du test : personne ne reste en plein saut
+-- La lumière saute. Une fraction de seconde, il est derrière les deux suspects : exactement au milieu,
+-- pour ne désigner personne.
+function Mirror.shade(gui, at, look)
+	local back = Instance.new("Frame")
+	back.Size = UDim2.fromScale(1, 1)
+	back.BackgroundColor3, back.BorderSizePixel, back.ZIndex = Color3.new(0, 0, 0), 0, 3
+	back.Parent = gui
+	local rig = Creature.build(look)
+	rig.model.Name = "MirrorShade"
+	local lamp = Instance.new("Part")
+	lamp.Size, lamp.Transparency = Vector3.one * 0.1, 1
+	lamp.Anchored, lamp.CanCollide, lamp.CanQuery, lamp.CanTouch = true, false, false, false
+	local light = Instance.new("PointLight")
+	light.Color, light.Range, light.Brightness, light.Shadows = Color3.fromRGB(200, 214, 255), 22, 5, false
+	light.Parent = lamp
+	lamp.Parent = rig.model
+	task.spawn(function()
+		task.wait(0.7)
+		local ground = CFrame.lookAt(at, at + Vector3.new(0, 0, 1))
+		local face = Creature.pose(rig, ground, 0, 0, 0.8, 0.5, 1.1)
+		lamp.Position = face + Vector3.new(0, -1, 2.4)
+		rig.model.Parent = workspace.CurrentCamera
+		back.BackgroundTransparency = 1
+		Sfx.play(Sounds.Monster.cry, 1.7, nil, 0.85)
+		Sfx.play(Sounds.Dread.hit, 1.3, nil, 1)
+		local start = os.clock()
+		while os.clock() - start < 0.42 do
+			Creature.pose(rig, ground, 0, 0, 0.8, math.random() * 1.2 - 0.6, 1.1)
+			task.wait()
+		end
+		back.BackgroundTransparency = 0
+		rig.model:Destroy()
+		task.wait(0.35)
+		back:Destroy()
+	end)
+end
+
+-- Fin du test : personne ne reste figé dans une pose
 function Mirror.stop()
 	for root, entry in homes do
 		entry.link:Disconnect()
@@ -13972,23 +14958,52 @@ function Mirror.stop()
 	homes = {}
 end
 
+-- Code secret « regard » : tous les autres tournent la tête vers toi
+function Mirror.stare(seconds)
+	local link
+	local stop = os.clock() + seconds
+	link = RunService.PreSimulation:Connect(function()
+		local me = Players.LocalPlayer.Character
+		local head = me and me:FindFirstChild("Head")
+		if os.clock() > stop then
+			link:Disconnect()
+			return
+		end
+		for _, other in Players:GetPlayers() do
+			local model = other ~= Players.LocalPlayer and other.Character
+			local theirs = model and model:FindFirstChild("Head")
+			local torso = model and model:FindFirstChild("UpperTorso")
+			local neck = theirs and theirs:FindFirstChild("Neck")
+			if head and torso and neck and neck:IsA("Motor6D") then
+				local aim = torso.CFrame:PointToObjectSpace(head.Position)
+				neck.Transform = CFrame.Angles(0, math.atan2(-aim.X, -aim.Z), 0) -- même à l'envers
+			end
+		end
+	end)
+	return function()
+		link:Disconnect()
+	end
+end
+
 return Mirror
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="84">
+        <Item class="ModuleScript" referent="87">
           <Properties>
             <string name="Name">Music</string>
-            <string name="Source"><![CDATA[-- Musiques : plusieurs pistes par phase, enchaînées en fondu. Et le fond sonore de la map.
+            <string name="Source"><![CDATA[-- La musique suit la peur : un fond par phase, une nappe qui monte quand il approche,
+-- et une poursuite quand il court après toi.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
-local Sounds = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Sounds"))
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Sounds = require(Shared:WaitForChild("Sounds"))
+local Sfx = require(Shared:WaitForChild("Sfx"))
 
 local Music = {}
 
-local random = Random.new()
-local current, phase, last = nil, nil, {}
+local phase = nil
 
 -- Coupe presque tout pendant un screamer : c'est le silence qui fait peur
 local group = Instance.new("SoundGroup")
@@ -13998,50 +15013,87 @@ function Music.duck(on)
 	TweenService:Create(group, TweenInfo.new(if on then 0.5 else 2.5), { Volume = if on then 0.03 else 1 }):Play()
 end
 
-local function fadeOut(sound, seconds)
-	TweenService:Create(sound, TweenInfo.new(seconds), { Volume = 0 }):Play()
-	task.delay(seconds, function()
-		sound:Destroy()
-	end)
+-- Une couche : une piste au hasard, enchaînée tant que son niveau est au-dessus de zéro
+local function layer()
+	local self = { name = nil, level = 0, sound = nil, full = 0 }
+	local start
+	local function fade(sound, seconds)
+		TweenService:Create(sound, TweenInfo.new(seconds), { Volume = 0 }):Play()
+		task.delay(seconds, function()
+			sound:Destroy()
+		end)
+	end
+	function start(seconds)
+		local set = Sounds.Music[self.name]
+		local sound = Sfx.tune(Instance.new("Sound"), Sfx.pick(set[1]), set.volume)
+		sound.Name = "Music"
+		self.full = sound.Volume
+		sound.Volume = 0
+		sound.SoundGroup = group
+		sound.Parent = SoundService
+		sound:Play()
+		self.sound = sound
+		TweenService:Create(sound, TweenInfo.new(seconds), { Volume = self.full * self.level }):Play()
+		sound.Ended:Connect(function()
+			if self.sound == sound then
+				sound:Destroy()
+				start(2)
+			end
+		end)
+	end
+	function self.set(name, level, seconds)
+		seconds = seconds or 2
+		if level <= 0 or not Sounds.Music[name or ""] then
+			local old = self.sound
+			self.name, self.level, self.sound = nil, 0, nil
+			if old then
+				fade(old, seconds)
+			end
+			return
+		end
+		local moved = math.abs(level - self.level) > 0.04
+		self.level = level
+		if name ~= self.name then
+			local old = self.sound
+			self.name, self.sound = name, nil
+			if old then
+				fade(old, seconds)
+			end
+			start(seconds)
+		elseif moved and self.sound then
+			TweenService:Create(self.sound, TweenInfo.new(seconds), { Volume = self.full * level }):Play()
+		end
+	end
+	return self
 end
 
-local function start(name)
-	local set = Sounds.Music[name]
-	local tracks = set[1]
-	local pick = random:NextInteger(1, #tracks)
-	if pick == last[name] then
-		pick = pick % #tracks + 1
-	end
-	last[name] = pick
-	local sound = Instance.new("Sound")
-	sound.Name = "Music"
-	sound.SoundId = tracks[pick]
-	sound.Volume = 0
-	sound.SoundGroup = group
-	sound.Parent = SoundService
-	sound:Play()
-	TweenService:Create(sound, TweenInfo.new(2), { Volume = set.volume }):Play()
-	current = sound
-	sound.Ended:Connect(function()
-		if current == sound then
-			sound:Destroy()
-			start(name)
-		end
-	end)
-end
+local bed, near, chase = layer(), layer(), layer()
 
 function Music.play(name)
 	if name == phase then
 		return
 	end
 	phase = name
-	if current then
-		local old = current
-		current = nil
-		fadeOut(old, 1.5)
+	bed.set(name, if name then 1 else 0, 1.8)
+	if name ~= "HUNT" then
+		near.set(nil, 0, 1)
+		chase.set(nil, 0, 1)
 	end
-	if Sounds.Music[name] then
-		start(name)
+end
+
+-- danger : 0 il est loin, 1 il est sur toi. La nappe ne démarre qu'à partir d'un vrai danger.
+function Music.tension(danger)
+	if phase == "HUNT" then
+		near.set("NEAR", if danger < 0.12 then 0 else danger, 0.6)
+	end
+end
+
+-- La poursuite démarre sec, et met longtemps à retomber
+local chasing = false
+function Music.chase(on)
+	if on ~= chasing then
+		chasing = on
+		chase.set(if on and phase == "HUNT" then "CHASE" else nil, if on then 1 else 0, if on then 0.25 else 4)
 	end
 end
 
@@ -14066,7 +15118,7 @@ return Music
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="85">
+        <Item class="ModuleScript" referent="88">
           <Properties>
             <string name="Name">Mutation</string>
             <string name="Source"><![CDATA[-- Le Double se transforme en monstre.
@@ -14077,13 +15129,13 @@ local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Creature = require(Shared:WaitForChild("Creature"))
 local Sounds = require(Shared:WaitForChild("Sounds"))
+local Sfx = require(Shared:WaitForChild("Sfx"))
 local Music = require(script.Parent:WaitForChild("Music"))
 
 local Mutation = {}
@@ -14092,7 +15144,6 @@ local random = Random.new()
 local HUMAN = 0.62 -- taille de la créature qui correspond à un avatar
 
 -- ===== Sons =====
-local lastCry = 0
 -- Cris à débloquer : { groupe de sons, vitesse } ; sans nom, le cri ordinaire
 local CRIES = {
 	deep = { Sounds.Monster.cry, 0.64 },
@@ -14101,31 +15152,21 @@ local CRIES = {
 	laugh = { Sounds.Haunt.giggle, 0.6 },
 }
 function Mutation.cry(volume, kind)
-	-- Deux couches : un cri de démon et un hurlement, jamais le même démon deux fois de suite
+	-- Trois couches, à l'instant exact : le hurlement, un rugissement grave dessous, et l'impact
 	local special = CRIES[kind or ""]
 	local cries, speed = Sounds.Monster.cry, 1
 	if special then
 		cries, speed = special[1], special[2]
 	end
-	local pick = random:NextInteger(1, #cries)
-	if pick == lastCry then
-		pick = pick % #cries + 1
-	end
-	lastCry = pick
-	local layers = {}
-	for i, id in { cries[pick], Sounds.Monster.layer[random:NextInteger(1, #Sounds.Monster.layer)] } do
-		local sound = Instance.new("Sound")
-		sound.SoundId = id
-		sound.Volume = volume * (if i == 1 then 1 else 0.7)
-		sound.PlaybackSpeed = random:NextNumber(0.9, 1.05) * speed
-		local crush = Instance.new("DistortionSoundEffect")
-		crush.Level = 0.35
-		crush.Parent = sound
-		sound.Parent = SoundService
-		sound:Play()
-		Debris:AddItem(sound, 15)
-		table.insert(layers, sound)
-	end
+	local pace = random:NextNumber(0.9, 1.06) * speed
+	local layers = {
+		Sfx.play(cries, volume, nil, pace),
+		Sfx.play(Sounds.Monster.layer, volume * 0.8, nil, random:NextNumber(0.72, 0.9) * speed),
+		Sfx.play(Sounds.Dread.hit, volume * 0.55, nil, 1),
+	}
+	local crush = Instance.new("DistortionSoundEffect")
+	crush.Level = 0.2
+	crush.Parent = layers[1]
 	return function(seconds) -- coupe le cri
 		for _, sound in layers do
 			TweenService:Create(sound, TweenInfo.new(seconds), { Volume = 0 }):Play()
@@ -14135,20 +15176,13 @@ function Mutation.cry(volume, kind)
 end
 
 local function play(list, volume, speed)
-	local sound = Instance.new("Sound")
-	sound.SoundId = list[random:NextInteger(1, #list)]
-	sound.Volume = volume
-	sound.PlaybackSpeed = speed or random:NextNumber(0.85, 1.05)
-	sound.Parent = SoundService
-	sound:Play()
-	Debris:AddItem(sound, 6)
-	return sound
+	return Sfx.play(list, volume, nil, speed or random:NextNumber(0.85, 1.05), 6)
 end
 
 -- Les cris doivent partir à l'instant exact : on les charge à l'avance
 function Mutation.preload()
 	local list = {}
-	for _, group in Sounds.Monster do
+	for _, group in { Sounds.Monster.cry, Sounds.Monster.layer, Sounds.Monster.spot, Sounds.Monster.voice, Sounds.Dread.hit, Sounds.Haunt.rush } do
 		for _, id in group do
 			local sound = Instance.new("Sound")
 			sound.SoundId = id
@@ -14678,6 +15712,7 @@ function Mutation.scene(gui, monster, done, style, skin)
 	TweenService:Create(grade, TweenInfo.new(0.8), { Brightness = -0.12, Saturation = -0.7, Contrast = 0.35 }):Play()
 	Music.duck(true)
 	play(Sounds.Haunt.breath, 1, 0.8)
+	local hush = Sfx.voice(gui, Sounds.Monster.voice, 0.5, 1.4, 2.2) -- il respire pendant qu'il se transforme
 
 	local rig = Creature.build(skin and skin.look or Mutation.map or "stalker")
 	for _, limb in Creature.Limbs do
@@ -14753,6 +15788,7 @@ function Mutation.scene(gui, monster, done, style, skin)
 
 	local function finish()
 		connection:Disconnect()
+		hush()
 		rig.model:Destroy()
 		grade:Destroy()
 		black:Destroy()
@@ -14808,6 +15844,7 @@ function Mutation.scene(gui, monster, done, style, skin)
 	local function attack(t)
 		local toward = s.attack or s.direction
 		if not shoutOff then
+			hush()
 			whip = if s.attack then camera.CFrame else nil
 			shoutOff = Mutation.cry(2.4, skin and skin.cry)
 			hideAvatar(monster, 1)
@@ -14978,7 +16015,188 @@ return Mutation
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="86">
+        <Item class="ModuleScript" referent="89">
+          <Properties>
+            <string name="Name">Prowler</string>
+            <string name="Source"><![CDATA[-- Le Traqueur, chez chaque joueur : son corps, sa voix, et la peur qui monte quand il approche.
+-- Le serveur ne déplace qu'un point invisible (« Prowler ») ; tout le reste est fabriqué ici.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Creature = require(Shared:WaitForChild("Creature"))
+local Sounds = require(Shared:WaitForChild("Sounds"))
+local Sfx = require(Shared:WaitForChild("Sfx"))
+local Music = require(script.Parent:WaitForChild("Music"))
+local Vignette = require(script.Parent:WaitForChild("Vignette"))
+
+local Prowler = {}
+
+local random = Random.new()
+local danger, hunted = 0, false
+local body = nil
+local lamps = {} -- lumières qu'il fait trembler -> leur vraie puissance
+
+-- Vrai quand il est assez près : les fausses apparitions se taisent, la vraie suffit
+function Prowler.near()
+	return hunted or danger > 0.3
+end
+
+local function flicker(at)
+	local map = workspace:FindFirstChild("Map")
+	local arena = map and map:FindFirstChild("Arena")
+	local shaking = {}
+	for _, lamp in if arena and at then arena:GetChildren() else {} do
+		if lamp.Name == "Lamp" and (lamp.Position - at).Magnitude < 24 then
+			for _, light in lamp:GetChildren() do
+				if light:IsA("Light") and light.Enabled then
+					lamps[light] = lamps[light] or light.Brightness
+					light.Brightness = lamps[light] * (if random:NextNumber() < 0.45 then 0.08 else random:NextNumber(0.5, 1))
+					shaking[light] = true
+				end
+			end
+		end
+	end
+	for light, brightness in lamps do
+		if not shaking[light] then
+			light.Brightness = brightness
+			lamps[light] = nil
+		end
+	end
+end
+
+local function drop()
+	if body then
+		body.rig.model:Destroy()
+		body = nil
+	end
+	flicker(nil)
+	danger = 0
+	Music.tension(0)
+	if not hunted then
+		Vignette.set(0, 1.5)
+	end
+end
+
+local function build(point, look)
+	local rig = Creature.build(look)
+	rig.model.Name = "ProwlerBody"
+	Creature.scale(rig, 0.85)
+	local heart = Instance.new("Part")
+	heart.Name = "ProwlerHeart"
+	heart.Size, heart.Transparency = Vector3.one * 0.2, 1
+	heart.Anchored, heart.CanCollide, heart.CanQuery, heart.CanTouch = true, false, false, false
+	local light = Instance.new("PointLight")
+	light.Color, light.Range, light.Brightness, light.Shadows = Color3.fromRGB(190, 204, 226), 17, 2.2, false
+	light.Parent = heart
+	heart.Parent = rig.model
+	rig.model.Parent = workspace.CurrentCamera
+	return { point = point, rig = rig, heart = heart, light = light, at = point.Position, stride = 0, steps = 0, voiceAt = 0, flickAt = 0, state = nil }
+end
+
+-- look() : le monstre de la map ; active() : faux quand une scène occupe l'écran
+function Prowler.start(look, active)
+	RunService.RenderStepped:Connect(function(dt)
+		local point = workspace:FindFirstChild("Prowler")
+		local state = point and point:GetAttribute("State")
+		if not point or not state or state == "rest" then
+			if body then
+				drop()
+			end
+			return
+		end
+		if not body or body.point ~= point then
+			drop()
+			body = build(point, look())
+		end
+		local now = os.clock()
+		local before = body.at
+		local gap = point.Position - body.at
+		-- Le serveur parle dix fois par seconde : entre deux, il glisse
+		body.at = if gap.Magnitude > 16 then point.Position else body.at + gap * math.min(1, dt * 9)
+		local moved = (body.at - before).Magnitude
+		local way = point.CFrame.LookVector
+		body.way = if body.way then body.way:Lerp(way, math.min(1, dt * 8)) else way
+		body.stride += moved * (if state == "chase" then 0.75 else 0.5)
+		local ground = CFrame.lookAt(body.at, body.at + body.way)
+		local camera = workspace.CurrentCamera
+		local distance = (camera.CFrame.Position - body.at).Magnitude
+
+		if state ~= body.state then
+			body.state = state
+			if state == "spot" then
+				-- Il t'a vu, toi ou un autre : toute la maison l'entend
+				Sfx.play(Sounds.Monster.spot, 5, body.heart, 0.9).RollOffMaxDistance = 190
+				Sfx.play(Sounds.Monster.cry, 4, body.heart, 0.85).RollOffMaxDistance = 190
+			end
+			body.voiceAt = now + 1
+		end
+		-- Sa tête bouge par à-coups, jamais en douceur
+		if now > (body.twitchAt or 0) then
+			body.twitchAt = now + random:NextNumber(0.08, 0.5)
+			body.tilt = random:NextNumber(-0.6, 0.6)
+		end
+		local face
+		if state == "chase" then
+			face = Creature.crawl(body.rig, ground, body.stride, body.tilt * 0.3, 0.9, 0)
+		elseif state == "spot" then
+			face = Creature.pose(body.rig, ground, 0, 0, 0.9, body.tilt, 1.2)
+		else
+			local searching = if state == "look" then math.sin(now * 1.7) * 0.9 else 0
+			face = Creature.pose(body.rig, ground * CFrame.Angles(0, searching, 0), body.stride, 0.45, 0.15, body.tilt, 0.2)
+		end
+		body.heart.Position = face + body.way * 1.5
+		if now >= body.voiceAt then
+			body.voiceAt = now + (if state == "chase" then random:NextNumber(0.9, 1.7) else random:NextNumber(1.8, 3.6))
+			Sfx.play(if state == "chase" then Sounds.Monster.layer else Sounds.Monster.voice, if state == "chase" then 3 else 2.2, body.heart, random:NextNumber(0.8, 1))
+		end
+		if body.stride / math.pi > body.steps + 1 then
+			body.steps = math.floor(body.stride / math.pi)
+			Sfx.play(Sounds.Haunt.run, 2.4, body.heart, if state == "chase" then 0.8 else 0.55, 3)
+		end
+
+		-- La peur : sa distance, à travers les murs et sans jamais le montrer
+		local close = if math.abs(camera.CFrame.Y - body.at.Y) > 14 then 0 else math.clamp(1 - (distance - 9) / 46, 0, 1)
+		danger = if hunted then math.max(close, 0.6) else close
+		if now >= body.flickAt then
+			body.flickAt = now + 0.09
+			flicker(body.at)
+			if active() then
+				Music.tension(danger)
+				Vignette.set(danger * 0.55, 0.5)
+			end
+		end
+		if active() and state == "chase" and distance < 26 then
+			local quake = 0.12 * (1 - distance / 26)
+			camera.CFrame *= CFrame.new(random:NextNumber(-quake, quake), random:NextNumber(-quake, quake), 0)
+		end
+	end)
+end
+
+-- C'est toi qu'il poursuit, ou plus
+function Prowler.hunt(on)
+	hunted = on
+	Music.chase(on)
+	local camera = workspace.CurrentCamera
+	TweenService:Create(camera, TweenInfo.new(if on then 0.35 else 1.5), { FieldOfView = if on then 80 else 70 }):Play()
+	if on then
+		Sfx.play(Sounds.Dread.hit, 1.3, nil, 1)
+	end
+end
+
+function Prowler.stop()
+	if hunted then
+		Prowler.hunt(false)
+	end
+	drop()
+end
+
+return Prowler
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="90">
           <Properties>
             <string name="Name">Report</string>
             <string name="Source"><![CDATA[-- Le bilan de la partie : niveau, chiffres, récompenses du groupe, et ta tête quand tu as eu peur.
@@ -14990,6 +16208,8 @@ local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Creature = require(Shared:WaitForChild("Creature"))
+local Sounds = require(Shared:WaitForChild("Sounds"))
+local Sfx = require(Shared:WaitForChild("Sfx"))
 local Levels = require(Shared:WaitForChild("Levels"))
 local Faces = require(script.Parent:WaitForChild("Faces"))
 local Mutation = require(script.Parent:WaitForChild("Mutation"))
@@ -15074,6 +16294,27 @@ local function polaroid(parent, scare, x, width, tilt)
 	return card
 end
 
+-- Chaque photo se révèle dans un flash, et le monstre se fait entendre dessus
+local function reveal(card, scare, wait)
+	task.delay(wait, function()
+		if not card.Parent then
+			return
+		end
+		Sfx.play(Sounds.Camera, 1.4, nil, 1)
+		if scare.kind == "watched" then
+			Sfx.play(Sounds.Haunt.breath, 1.6, nil, 0.8)
+			Sfx.play(Sounds.Monster.voice, 1.2, nil, 0.8)
+		else
+			Mutation.cry(1.5, scare.cry)
+		end
+		local flash = Instance.new("Frame")
+		flash.Size = UDim2.fromScale(1, 1)
+		flash.BackgroundColor3, flash.BorderSizePixel, flash.ZIndex = Color3.new(1, 1, 1), 0, 34
+		flash.Parent = card
+		TweenService:Create(flash, TweenInfo.new(0.6), { BackgroundTransparency = 1 }):Play()
+	end)
+end
+
 function Report.start(tools)
 	ui = tools
 end
@@ -15138,11 +16379,15 @@ function Report.show(data)
 	area.BackgroundTransparency = 1
 	area.ZIndex = 31
 	area.Parent = panel
-	if mine[1] and polaroid(area, mine[1], 0.32, 0.56, -3) then
+	local first = mine[1] and polaroid(area, mine[1], 0.32, 0.56, -3)
+	if first then
+		reveal(first, mine[1], 0.4)
 		shots += 1
 	end
 	for i = 1, math.min(#others, if shots > 0 then 1 else 2) do
-		if polaroid(area, others[i], if shots > 0 then 0.8 else 0.26, if shots > 0 then 0.38 else 0.46, 4) then
+		local card = polaroid(area, others[i], if shots > 0 then 0.8 else 0.26, if shots > 0 then 0.38 else 0.46, 4)
+		if card then
+			reveal(card, others[i], 0.4 + shots * 2.6)
 			shots += 1
 		end
 	end
@@ -15196,7 +16441,7 @@ return Report
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="87">
+        <Item class="ModuleScript" referent="91">
           <Properties>
             <string name="Name">Screamer</string>
             <string name="Source"><![CDATA[-- Screamer plein écran, réservé à deux moments : ta mort et la poupée maudite.
@@ -15284,7 +16529,7 @@ return Screamer
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="88">
+        <Item class="ModuleScript" referent="92">
           <Properties>
             <string name="Name">Sculpt</string>
             <string name="Source"><![CDATA[-- Prépare le monstre sculpté, au lancement. Dans l'ordre :
@@ -15457,7 +16702,69 @@ return Sculpt
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="89">
+        <Item class="ModuleScript" referent="93">
+          <Properties>
+            <string name="Name">Sneak</string>
+            <string name="Source"><![CDATA[-- Marcher sans bruit : lent, mais le Traqueur n'entend rien. Ctrl (maintenu), stick gauche, ou le bouton.
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+
+local Sneak = {}
+
+local SLOW, NORMAL = 8, 16
+local on, allowed, button = false, false, nil
+
+local function apply(value)
+	value = value and allowed
+	if value == on then
+		return
+	end
+	on = value
+	local character = Players.LocalPlayer.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		humanoid.WalkSpeed = if on then SLOW else NORMAL
+		humanoid.CameraOffset = Vector3.new(0, if on then -1.1 else 0, 0)
+	end
+	button.BackgroundTransparency = if on then 0 else 0.55
+end
+
+function Sneak.allow(value)
+	allowed = value
+	button.Visible = value
+	if not value then
+		apply(false)
+	end
+end
+
+function Sneak.start(b)
+	button = b
+	b.BackgroundTransparency = 0.55
+	UserInputService.InputBegan:Connect(function(input)
+		if UserInputService:GetFocusedTextBox() then
+			return
+		elseif input.KeyCode == Enum.KeyCode.LeftControl then
+			apply(true)
+		elseif input.KeyCode == Enum.KeyCode.ButtonL3 then
+			apply(not on)
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(input)
+		if input.KeyCode == Enum.KeyCode.LeftControl then
+			apply(false)
+		end
+	end)
+end
+
+function Sneak.toggle()
+	apply(not on)
+end
+
+return Sneak
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="94">
           <Properties>
             <string name="Name">Tips</string>
             <string name="Source"><![CDATA[-- Aides en jouant : une phrase courte au bon moment, et une flèche vers le prochain objectif.
@@ -15644,7 +16951,7 @@ return Tips
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="90">
+        <Item class="ModuleScript" referent="95">
           <Properties>
             <string name="Name">Torch</string>
             <string name="Source"><![CDATA[-- La lampe de poche du joueur : elle suit la caméra, et faiblit quand la pile se vide.
@@ -15726,7 +17033,7 @@ return Torch
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="91">
+        <Item class="ModuleScript" referent="96">
           <Properties>
             <string name="Name">Ui</string>
             <string name="Source"><![CDATA[-- Le style de toute l'interface : couleurs, polices, panneaux et boutons.
@@ -15917,6 +17224,14 @@ function Ui.hud(gui, translate)
 		steps.Visible = found
 	end
 
+	-- Pendant la chasse, l'écran se vide : lire empêche d'avoir peur
+	function hud.quiet(on)
+		hud.title.Visible, hud.subtitle.Visible = not on, not on
+		if on then
+			steps.Visible, hud.role.Visible, hud.task.Visible = false, false, false
+		end
+	end
+
 	-- La carte de rôle : qui tu es, et tes trois choses à faire
 	local card = Ui.panel(gui, at(0.5, 0.47), size(0.46, 0.4), 15)
 	card.Name = "RoleCard"
@@ -15955,7 +17270,7 @@ return Ui
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="92">
+        <Item class="ModuleScript" referent="97">
           <Properties>
             <string name="Name">Vignette</string>
             <string name="Source"><![CDATA[-- L'image qui se referme sur toi : quatre dégradés noirs sur les bords, sans aucun flou.
@@ -16018,20 +17333,20 @@ return Vignette
       </Item>
     </Item>
   </Item>
-  <Item class="TextChatService" referent="93">
+  <Item class="TextChatService" referent="98">
     <Properties>
       <string name="Name">TextChatService</string>
       <token name="ChatVersion">1</token>
     </Properties>
   </Item>
-  <Item class="VoiceChatService" referent="94">
+  <Item class="VoiceChatService" referent="99">
     <Properties>
       <string name="Name">VoiceChatService</string>
       <bool name="EnableDefaultVoice">false</bool>
       <token name="UseAudioApi">2</token>
     </Properties>
   </Item>
-  <Item class="Workspace" referent="95">
+  <Item class="Workspace" referent="100">
     <Properties>
       <string name="Name">Workspace</string>
       <bool name="NeedsPivotMigration">false</bool>

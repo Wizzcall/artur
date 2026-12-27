@@ -47,6 +47,7 @@ function Round.new(world, config, rules, rng, participants)
 		p.tasks, p.tasksDone, p.doors, p.hides = {}, 0, 0, 0
 		p.sayReady, p.hauntReady, p.flawed = 0, 0, false
 		p.torch, p.lit, p.battery = false, false, config.TorchTime
+		p.caught, p.darkUntil = 0, nil
 	end
 	return self
 end
@@ -125,6 +126,7 @@ function Round:deposit(p)
 	p.carrying = false
 	p.fuses += 1
 	self.fuses += p.load
+	self.world:noise(p, 40) -- le générateur s'entend de loin
 	self.world:send(p, "carry", { carrying = false })
 	self.world:sound("fuse")
 	self:sendProgress()
@@ -143,6 +145,14 @@ function Round:updateTorches()
 	self.torchAt = now
 	local usable = self.phase == "CALM" or self.phase == "HUNT"
 	for _, p in self.participants do
+		if p.darkUntil and now >= p.darkUntil then
+			p.darkUntil = nil
+			p.battery = math.max(p.battery, self.config.DarkSpark)
+			if p.alive and self.phase == "HUNT" then
+				self.world:send(p, "toast", { text = "toast.relit", seconds = 4 })
+				self:sendTorch(p)
+			end
+		end
 		if p.lit and self.phase == "HUNT" then
 			p.battery = math.max(0, p.battery - elapsed)
 			if p.battery <= 0 then
@@ -591,6 +601,7 @@ function Round:crawl(p, spot)
 	end
 	p.hidden = spot
 	p.hiddenUntil = self.world:now() + self.config.PassageTime
+	self.world:noise(p, 24)
 	self.world:send(p, "crawl", { seconds = self.config.PassageTime })
 	self.world:openPassage(spot, self.config.PassageTime)
 	self.world:hide(p, spot, true)
@@ -648,6 +659,30 @@ function Round:brush(p)
 	self:sendTorch(p)
 	self.world:send(p, "brushed", {})
 	self.world:send(p, "toast", { text = "toast.brushed", seconds = 5 })
+end
+
+-- Le Traqueur t'a eu. Tu ne meurs pas : tu perds ta lampe, ton fusible, et tu te réveilles au sous-sol.
+-- Le Double et le Tueur aussi : sinon il les dénoncerait.
+function Round:caught(p)
+	if self.phase ~= "HUNT" or not p.alive or p.trappedUntil or p.inScene or type(p.hidden) == "table" or self:outcome() then
+		return false
+	end
+	self:unhide(p)
+	if p == self.double then
+		self:endFlaw()
+	end
+	if not self:isEvil(p) then
+		self:spook(p, "stalker")
+	end
+	p.caught += 1
+	p.carrying, p.game = false, nil
+	p.battery, p.torch = 0, false
+	p.darkUntil = self.world:now() + self.config.DarkTime
+	self:updateTorches()
+	self:sendTorch(p)
+	self.world:drag(p)
+	self.world:send(p, "caught", { seconds = self.config.DarkTime })
+	return true
 end
 
 function Round:stopEvent()
@@ -815,6 +850,7 @@ function Round:fakeScream(p)
 	end
 	self:startCooldown(p, "scream", self.config.ScreamCooldown)
 	self:screamAt(p)
+	self.world:noise(p, 80) -- un faux cri attire aussi le Traqueur : à double tranchant
 	return true
 end
 
@@ -1199,7 +1235,9 @@ function Round:hunt()
 		text = { k = "job.memory", q = { k = memory.text }, answer = { k = memory.correct } },
 	})
 	self:planEvent()
+	self.world:startStalker(self.night)
 	self:waitPhase(self.config.HuntTime)
+	self.world:stopStalker()
 	self:stopEvent()
 	self:updateHidden(true)
 	self:endFlaw()
@@ -1278,7 +1316,7 @@ function Round:trialValid()
 	return self.target.alive and self.double.alive and not self:outcome()
 end
 
-local MOVES = { "jump", "spin", "bow" }
+local MOVES = { "reach", "turn", "bow" }
 
 -- Un suspect fait un geste : un seul par ordre, et on note en combien de temps
 function Round:reflect(p, move)
@@ -1304,7 +1342,12 @@ function Round:mirror(stop)
 	world:send(self.double, "toast", { text = "mirror.double", seconds = 3 })
 	self:waitPhase(2.5, stop) -- le temps de lire
 	local slow, last = { A = 0, B = 0 }, nil
-	for _ = 1, config.MirrorTurns do
+	local shade = rng:NextInteger(2, config.MirrorTurns) -- avant cet ordre, la lumière saute
+	for i = 1, config.MirrorTurns do
+		if i == shade and not stop() then
+			world:mirrorShade()
+			self:waitPhase(2, stop)
+		end
 		self:waitPhase(rng:NextNumber(config.MirrorGap[1], config.MirrorGap[2]), stop)
 		if stop() then
 			break

@@ -2,13 +2,13 @@
 local Debris = game:GetService("Debris")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Players = game:GetService("Players")
 local Creature = require(Shared:WaitForChild("Creature"))
 local Sounds = require(Shared:WaitForChild("Sounds"))
+local Sfx = require(Shared:WaitForChild("Sfx"))
 
 local Haunts = require(script.Parent:WaitForChild("Haunts"))
 local Vignette = require(script.Parent:WaitForChild("Vignette"))
@@ -19,15 +19,7 @@ local random = Random.new()
 local stopCurrent = nil
 
 local function play(list, volume, parent, speed)
-	local sound = Instance.new("Sound")
-	sound.SoundId = list[random:NextInteger(1, #list)]
-	sound.Volume = volume
-	sound.PlaybackSpeed = speed or 1
-	sound.RollOffMinDistance, sound.RollOffMaxDistance = 12, 110
-	sound.Parent = parent or SoundService
-	sound:Play()
-	Debris:AddItem(sound, 25)
-	return sound
+	return Sfx.play(list, volume, parent, speed or 1, 25)
 end
 
 local function hush(sound)

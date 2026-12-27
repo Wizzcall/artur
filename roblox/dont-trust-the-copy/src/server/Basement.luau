@@ -313,6 +313,7 @@ function Basement.build(arena, theme, tools)
 		table.insert(arena.batterySpots, center + Vector3.new(0, 0.4, -7.6))
 	end
 	centers[arena.id](Props.maker(folder, CFrame.new(SECOND)))
+	arena.cellar = SECOND + Vector3.new(7.6, 3.5, 0) -- où le Traqueur emporte ses proies
 	arena.heavySpot = SECOND + Vector3.new(-8.5, 1.5, 0)
 
 	-- ===== Passages secrets : une trappe basse, au pied du mur nord, à gauche de la porte =====

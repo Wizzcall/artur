@@ -21,6 +21,11 @@ local Events = require(script.Parent:WaitForChild("Events"))
 local Extras = require(script.Parent:WaitForChild("Extras"))
 local Codes = require(script.Parent:WaitForChild("Codes"))
 local Mirror = require(script.Parent:WaitForChild("Mirror"))
+local Prowler = require(script.Parent:WaitForChild("Prowler"))
+local Sneak = require(script.Parent:WaitForChild("Sneak"))
+local Creature = require(ReplicatedStorage.Shared:WaitForChild("Creature"))
+local Sounds = require(ReplicatedStorage.Shared:WaitForChild("Sounds"))
+local Sfx = require(ReplicatedStorage.Shared:WaitForChild("Sfx"))
 local Faces = require(script.Parent:WaitForChild("Faces"))
 local Finale = require(script.Parent:WaitForChild("Finale"))
 local Locker = require(script.Parent:WaitForChild("Locker"))
@@ -150,6 +155,17 @@ torchButton.AnchorPoint = Vector2.new(0, 0.5)
 torchButton.Position = UDim2.fromScale(0.02, 0.62)
 torchButton.Size = UDim2.fromScale(0.13, 0.075)
 torchButton.Visible = false
+
+-- Marcher sans bruit : le Traqueur chasse à l'oreille
+local sneakButton
+sneakButton = button(keysLayer, t("btn.sneak"), GREY, function()
+	Sneak.toggle()
+end)
+sneakButton.AnchorPoint = Vector2.new(0, 0.5)
+sneakButton.Position = UDim2.fromScale(0.02, 0.71)
+sneakButton.Size = UDim2.fromScale(0.13, 0.075)
+sneakButton.Visible = false
+Sneak.start(sneakButton)
 
 -- F, R, G, T et V sont au même endroit en AZERTY et en QWERTY (Q ne l'est pas)
 local POWER_KEYS = {
@@ -627,19 +643,26 @@ local currentPhase = "LOBBY"
 local inRound = false -- faux pour un joueur arrivé en cours de partie, resté au lobby
 local currentMap = ""
 Haunts.start(Config, function()
-	return if inRound and gui.Enabled and not MiniGames.isOpen() and not amDead and (currentPhase == "CALM" or currentPhase == "HUNT") then currentPhase else nil
+	-- Quand le vrai est tout près, les fausses apparitions se taisent
+	return if inRound and gui.Enabled and not Prowler.near() and not MiniGames.isOpen() and not amDead and (currentPhase == "CALM" or currentPhase == "HUNT") then currentPhase else nil
 end, function()
 	return currentMap
 end)
 Footsteps.start()
+local function myMonster()
+	return if Creature.Looks[currentMap] then currentMap else "stalker"
+end
+Prowler.start(myMonster, function()
+	return gui.Enabled and inRound and not amDead and not Screamer.busy() and not Mutation.busy()
+end)
 
 local handlers = {}
 
 -- ===== Test du miroir =====
 local mirrorOpen = false
 local MIRROR_KEYS = {
-	[Enum.KeyCode.One] = "jump", [Enum.KeyCode.KeypadOne] = "jump", [Enum.KeyCode.ButtonX] = "jump",
-	[Enum.KeyCode.Two] = "spin", [Enum.KeyCode.KeypadTwo] = "spin", [Enum.KeyCode.ButtonY] = "spin",
+	[Enum.KeyCode.One] = "reach", [Enum.KeyCode.KeypadOne] = "reach", [Enum.KeyCode.ButtonX] = "reach",
+	[Enum.KeyCode.Two] = "turn", [Enum.KeyCode.KeypadTwo] = "turn", [Enum.KeyCode.ButtonY] = "turn",
 	[Enum.KeyCode.Three] = "bow", [Enum.KeyCode.KeypadThree] = "bow", [Enum.KeyCode.ButtonB] = "bow",
 }
 local function mirrorDone()
@@ -650,8 +673,8 @@ function handlers.mirrorTurn(data)
 	local color = if data.side == "A" then BLUE else ORANGE
 	mirrorOpen = true
 	showChoices("mirror", {
-		{ t("mirror.btn.jump"), color, "jump" },
-		{ t("mirror.btn.spin"), color, "spin" },
+		{ t("mirror.btn.reach"), color, "reach" },
+		{ t("mirror.btn.turn"), color, "turn" },
 		{ t("mirror.btn.bow"), color, "bow" },
 	}, mirrorDone)
 end
@@ -675,7 +698,38 @@ function handlers.order(data)
 			orderLabel.Visible = false
 		end
 	end)
-	SoundService.clue:Play()
+	Sfx.play(Sounds.Dread.whispers, 1.5)
+end
+function handlers.shade(data)
+	Mirror.shade(overlayGui, data.at, myMonster())
+end
+local huntToken = 0
+function handlers.hunted(data)
+	Prowler.hunt(data.on)
+	huntToken += 1
+	local token = huntToken
+	if data.on then
+		showToast("toast.hunted.on", 2.5)
+		return
+	end
+	-- « Il t'a perdu » : seulement si c'est vrai (ni attrapé, ni fin de la chasse)
+	task.delay(0.5, function()
+		if token == huntToken and currentPhase == "HUNT" and not amDead then
+			showToast("toast.hunted.off", 3)
+		end
+	end)
+end
+-- Il t'a eu : son visage, puis le noir du sous-sol
+function handlers.caught(data)
+	huntToken += 1
+	MiniGames.close()
+	Tips.drop()
+	Prowler.stop()
+	Screamer.play(overlayGui, "stalker", myMonster())
+	shake(1.3)
+	task.delay(2, function()
+		showToast({ k = "toast.caught", seconds = data.seconds }, 6)
+	end)
 end
 function handlers.gesture(data)
 	Mirror.gesture(data)
@@ -721,6 +775,16 @@ function handlers.phase(data)
 	Tips.phase(data.phase, inRound, amDead)
 	if data.phase ~= "HUNT" then
 		Events.stop()
+		Prowler.stop()
+	end
+	Sneak.allow(inRound and not amDead and (data.phase == "CALM" or data.phase == "HUNT"))
+	hud.quiet(false)
+	if data.phase == "HUNT" and inRound then
+		task.delay(7, function()
+			if currentPhase == "HUNT" then
+				hud.quiet(true)
+			end
+		end)
 	end
 	if data.phase == "HUNT" then
 		for power, b in powerButtons do
@@ -1102,6 +1166,9 @@ end
 
 function handlers.dead(data)
 	amDead = true
+	Sneak.allow(false)
+	Prowler.hunt(false)
+	hud.quiet(false)
 	Extras.phase(currentPhase, inRound, amDead)
 	torchButton.Visible = false
 	Torch.set(nil)

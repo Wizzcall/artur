@@ -186,6 +186,14 @@ function Ui.hud(gui, translate)
 		steps.Visible = found
 	end
 
+	-- Pendant la chasse, l'écran se vide : lire empêche d'avoir peur
+	function hud.quiet(on)
+		hud.title.Visible, hud.subtitle.Visible = not on, not on
+		if on then
+			steps.Visible, hud.role.Visible, hud.task.Visible = false, false, false
+		end
+	end
+
 	-- La carte de rôle : qui tu es, et tes trois choses à faire
 	local card = Ui.panel(gui, at(0.5, 0.47), size(0.46, 0.4), 15)
 	card.Name = "RoleCard"

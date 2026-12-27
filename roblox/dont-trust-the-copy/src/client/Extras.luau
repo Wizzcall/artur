@@ -13,6 +13,9 @@ local NUMBERS = {
 	[Enum.KeyCode.Five] = 5, [Enum.KeyCode.Six] = 6, [Enum.KeyCode.Seven] = 7, [Enum.KeyCode.Eight] = 8,
 }
 local Ui = require(script.Parent:WaitForChild("Ui"))
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local Sounds = require(Shared:WaitForChild("Sounds"))
+local Sfx = require(Shared:WaitForChild("Sfx"))
 local GREY, VIOLET = Ui.Color.grey, Ui.Color.violet
 
 -- ui = { gui, overlay, keys, button, t, send }
@@ -123,6 +126,10 @@ function Extras.start(ui)
 			side.Parent = ui.overlay
 			table.insert(frameParts, side)
 		end
+		-- Le même son pour toutes les photos : il ne dit rien de ce qu'elle prouve
+		Sfx.play(Sounds.Camera, 1.6, nil, 1)
+		Sfx.play(Sounds.Haunt.sting, 1.3, nil, 0.9)
+		Sfx.play(Sounds.Monster.layer, 0.9, nil, 0.6, 8)
 		local flash = Instance.new("Frame")
 		flash.Size = UDim2.fromScale(1, 1)
 		flash.BackgroundColor3 = Color3.new(1, 1, 1)
