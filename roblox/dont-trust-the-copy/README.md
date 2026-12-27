@@ -5,7 +5,7 @@ Horreur sociale, 1 à 12 joueurs, complétés par des bots.
 ## Tester
 1. Télécharger `DontTrustTheCopy.rbxlx`, l'ouvrir dans Roblox Studio, puis **Play** (F5).
 2. La map est construite au lancement : le chalet n'apparaît pas tant qu'on n'a pas appuyé sur Play.
-3. Pour choisir son rôle à la prochaine partie : le menu (engrenage), ligne de test DÉTECTIVE, MÉDIUM, GARDE, TUEUR, DOUBLE, COPIÉ, HASARD (Studio uniquement).
+3. Pour choisir son rôle à la prochaine partie : le menu (touche `P`), ligne de test DÉTECTIVE, MÉDIUM, GARDE, TUEUR, DOUBLE, COPIÉ, HASARD (Studio uniquement).
 4. Avatars en R15 (réglage par défaut des nouvelles expériences).
 
 Touches du Double : `F` attaquer, `R` saboter, `G` bloquer une porte, `T` faux cri.
