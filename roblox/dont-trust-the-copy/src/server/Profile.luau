@@ -10,11 +10,14 @@ export type Data = {
 	coins: number,
 	wins: number,
 	games: number,
+	xp: number, -- parties jouées seulement, jamais les achats
 	detective: number, -- votes justes, au total
 	liar: number, -- victoires en Double, au total
 	owned: { [string]: boolean },
 	receipts: { [string]: number }, -- achats déjà crédités
 	equipped: string,
+	look: string, -- look et cri du monstre
+	cry: string,
 	hideKeys: boolean, -- boutons cachés : on joue au clavier
 	daily: Daily,
 	missions: Missions,
@@ -57,11 +60,14 @@ function Profile.empty(day: number?): Data
 		coins = 0,
 		wins = 0,
 		games = 0,
+		xp = 0,
 		detective = 0,
 		liar = 0,
 		owned = {},
 		receipts = {},
 		equipped = "none",
+		look = "map",
+		cry = "wild",
 		hideKeys = false,
 		daily = { day = day or 0, streak = 0, claimed = false },
 		missions = { day = day or 0, progress = {}, done = {} },
@@ -124,11 +130,14 @@ function Profile.merge(stored: any, pending: Data): Data
 		coins = math.max(0, coins),
 		wins = (base.wins or 0) + pending.wins,
 		games = (base.games or 0) + pending.games,
+		xp = (base.xp or 0) + pending.xp,
 		detective = (base.detective or 0) + pending.detective,
 		liar = (base.liar or 0) + pending.liar,
 		owned = owned,
 		receipts = receipts,
 		equipped = pending.equipped,
+		look = pending.look,
+		cry = pending.cry,
 		hideKeys = pending.hideKeys,
 		daily = daily,
 		missions = missions,
@@ -140,11 +149,13 @@ function Profile.combine(first: Data, second: Data): Data
 	local result = Profile.empty(math.max(first.missions.day, second.missions.day))
 	result.daily.day = math.max(first.daily.day, second.daily.day)
 	result.equipped = second.equipped
+	result.look, result.cry = second.look, second.cry
 	result.hideKeys = second.hideKeys
 	for _, lot in { first, second } do
 		result.coins += lot.coins
 		result.wins += lot.wins
 		result.games += lot.games
+		result.xp += lot.xp
 		result.detective += lot.detective
 		result.liar += lot.liar
 		for id in lot.owned do

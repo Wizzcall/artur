@@ -13,8 +13,12 @@ local LOOKS = { death = "burnt", doll = "doll" }
 
 local busy = false
 
--- kind : "death" ou "doll"
-function Screamer.play(gui, kind)
+function Screamer.busy()
+	return busy
+end
+
+-- kind : "death" ou "doll" ; look et cry : ceux du coupable, s'il en a choisi
+function Screamer.play(gui, kind, look, cry)
 	if busy then
 		return
 	end
@@ -34,7 +38,7 @@ function Screamer.play(gui, kind)
 	view.ZIndex = 61
 	view.Visible = false
 	view.Parent = back
-	local rig = Creature.build(LOOKS[kind] or "stalker")
+	local rig = Creature.build(look or LOOKS[kind] or "stalker")
 	rig.model.Parent = view
 	local camera = Instance.new("Camera")
 	camera.FieldOfView = 58
@@ -62,7 +66,7 @@ function Screamer.play(gui, kind)
 			return
 		end
 		if not shoutOff then
-			shoutOff = Mutation.cry(2.2)
+			shoutOff = Mutation.cry(2.2, cry)
 			view.Visible = true
 		end
 		local push = math.clamp((t - HUSH) / 0.14, 0, 1)

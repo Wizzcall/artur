@@ -22,9 +22,20 @@ local HUMAN = 0.62 -- taille de la créature qui correspond à un avatar
 
 -- ===== Sons =====
 local lastCry = 0
-function Mutation.cry(volume)
+-- Cris à débloquer : { groupe de sons, vitesse } ; sans nom, le cri ordinaire
+local CRIES = {
+	deep = { Sounds.Monster.cry, 0.64 },
+	shrill = { Sounds.Monster.cry, 1.45 },
+	beast = { Sounds.Haunt.growl, 0.8 },
+	laugh = { Sounds.Haunt.giggle, 0.6 },
+}
+function Mutation.cry(volume, kind)
 	-- Deux couches : un cri de démon et un hurlement, jamais le même démon deux fois de suite
-	local cries = Sounds.Monster.cry
+	local special = CRIES[kind or ""]
+	local cries, speed = Sounds.Monster.cry, 1
+	if special then
+		cries, speed = special[1], special[2]
+	end
 	local pick = random:NextInteger(1, #cries)
 	if pick == lastCry then
 		pick = pick % #cries + 1
@@ -35,7 +46,7 @@ function Mutation.cry(volume)
 		local sound = Instance.new("Sound")
 		sound.SoundId = id
 		sound.Volume = volume * (if i == 1 then 1 else 0.7)
-		sound.PlaybackSpeed = random:NextNumber(0.9, 1.05)
+		sound.PlaybackSpeed = random:NextNumber(0.9, 1.05) * speed
 		local crush = Instance.new("DistortionSoundEffect")
 		crush.Level = 0.35
 		crush.Parent = sound
@@ -560,7 +571,12 @@ function scenes.door(s)
 end
 
 local playing = false
-function Mutation.scene(gui, monster, done, style)
+function Mutation.busy()
+	return playing
+end
+
+-- skin = { look, cry } : le monstre choisi par le Double, s'il est déjà connu
+function Mutation.scene(gui, monster, done, style, skin)
 	local victim = Players.LocalPlayer.Character
 	local victimRoot = victim and victim:FindFirstChild("HumanoidRootPart")
 	local spot = monster and ground(monster)
@@ -592,7 +608,7 @@ function Mutation.scene(gui, monster, done, style)
 	Music.duck(true)
 	play(Sounds.Haunt.breath, 1, 0.8)
 
-	local rig = Creature.build(Mutation.map or "stalker")
+	local rig = Creature.build(skin and skin.look or Mutation.map or "stalker")
 	for _, limb in Creature.Limbs do
 		Creature.show(rig, limb, false)
 	end
@@ -722,7 +738,7 @@ function Mutation.scene(gui, monster, done, style)
 		local toward = s.attack or s.direction
 		if not shoutOff then
 			whip = if s.attack then camera.CFrame else nil
-			shoutOff = Mutation.cry(2.4)
+			shoutOff = Mutation.cry(2.4, skin and skin.cry)
 			hideAvatar(monster, 1)
 			for _, limb in Creature.Limbs do
 				Creature.show(rig, limb, true)
@@ -842,7 +858,7 @@ local function wear(character)
 	if worn[character] then
 		return
 	end
-	local rig = Creature.build(Mutation.map or "shadow")
+	local rig = Creature.build(character:GetAttribute("MonsterLook") or Mutation.map or "shadow")
 	Creature.scale(rig, 0.9)
 	rig.model.Parent = workspace.CurrentCamera
 	local light = Instance.new("PointLight")
@@ -866,7 +882,7 @@ local function wear(character)
 		local roar = math.clamp(t * 3, 0, 1) * math.clamp(3 - t, 0.25, 1)
 		Creature.pose(rig, CFrame.lookAt(spot, spot + look), 0, 0, roar * 0.8, 0.15 + math.sin(t * 40) * 0.08 * roar, roar)
 	end)
-	Mutation.cry(1.3)
+	Mutation.cry(1.3, character:GetAttribute("MonsterCry"))
 end
 
 function Mutation.start()

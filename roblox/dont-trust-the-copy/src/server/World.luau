@@ -1264,6 +1264,8 @@ end
 -- Le Double démasqué : chaque joueur affiche le monstre sculpté (voir Mutation)
 function World:_monster(p)
 	if p.model then
+		p.model:SetAttribute("MonsterLook", p.look)
+		p.model:SetAttribute("MonsterCry", p.cry)
 		p.model:SetAttribute("Monster", true)
 	end
 end
@@ -1319,6 +1321,36 @@ function World:look(p, source)
 	if not ok then
 		warn("Copie d'avatar impossible : " .. tostring(message))
 	end
+end
+
+-- Niveau et titre au-dessus de la tête, au lobby seulement. Chaque client traduit le titre.
+function World:rank(model, level, title)
+	local r = root({ model = model })
+	if not r then
+		return
+	end
+	local old = r:FindFirstChild("Rank")
+	if old then
+		old:Destroy()
+	end
+	local gui = Instance.new("BillboardGui")
+	gui.Name = "Rank"
+	gui.Size = UDim2.fromScale(6, 0.9)
+	gui.StudsOffset = Vector3.new(0, 4.9, 0)
+	gui.MaxDistance = 50
+	local text = Instance.new("TextLabel")
+	text.Name = "RankText"
+	text.Size = UDim2.fromScale(1, 1)
+	text.BackgroundTransparency = 1
+	text.Font = Enum.Font.GothamBlack
+	text.TextScaled = true
+	text.TextColor3 = Color3.fromRGB(255, 205, 60)
+	text.TextStrokeTransparency = 0.3
+	text.Text = "⭐ " .. level
+	text:SetAttribute("Level", level)
+	text:SetAttribute("TextKey", title)
+	text.Parent = gui
+	gui.Parent = r
 end
 
 function World:plate(p, name, totem)
@@ -1456,6 +1488,34 @@ function World:reveal(suspects, double, _side)
 			highlight:Destroy()
 		end)
 	end
+end
+
+-- La scène de fin se joue dans la salle du procès, avec le vrai visage du Double
+function World:finale(double)
+	self:_ambient(1)
+	task.spawn(function()
+		local ok, model = pcall(function()
+			return Players:CreateHumanoidModelFromDescriptionAsync(double.desc, Enum.HumanoidRigType.R15)
+		end)
+		if not ok then
+			warn("Avatar de fin indisponible : " .. tostring(model))
+			return
+		end
+		for _, object in model:GetDescendants() do
+			if object:IsA("BasePart") then
+				object.Anchored, object.CanCollide = true, false
+			elseif object:IsA("LuaSourceContainer") then
+				object:Destroy()
+			elseif object:IsA("Humanoid") then
+				object.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+				object.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
+			end
+		end
+		model.Name = "Finale"
+		model.Parent = ReplicatedStorage
+		Debris:AddItem(model, 12)
+	end)
+	return { stage = self.map.trial, look = double.look, cry = double.cry }
 end
 
 function World:endTrial(alive)

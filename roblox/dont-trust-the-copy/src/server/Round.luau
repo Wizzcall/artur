@@ -40,6 +40,7 @@ function Round.new(world, config, rules, rng, participants)
 	for _, p in participants do
 		p.alive, p.fuses, p.carrying, p.totem, p.room = true, 0, false, "", ""
 		p.goodVotes, p.kills, p.goodBets = 0, 0, 0
+		p.scares, p.scare = 0, nil
 		p.load, p.crawlReady = 1, 0
 		p.hidden, p.hiddenUntil, p.hideReady, p.emoteReady, p.word = nil, 0, 0, 0, ""
 		p.trappedUntil, p.inScene, p.scaredNight, p.game = nil, nil, 0, nil
@@ -420,7 +421,14 @@ function Round:sendProgress()
 	self.world:send(nil, "progress", { fuses = self.fuses, needed = self.needed, masks = self.masks })
 end
 
-function Round:eliminate(p)
+-- Retient la dernière grosse peur d'un joueur, pour la photo du bilan
+function Round:spook(p, kind)
+	p.scares += 1
+	p.scare = { kind = kind, night = self.night, room = self.world:room(p) }
+end
+
+-- `by` : le coupable, dont la victime voit le monstre
+function Round:eliminate(p, by)
 	if not p.alive then
 		return
 	end
@@ -437,7 +445,7 @@ function Round:eliminate(p)
 		self.world:placeCamera()
 	end
 	self.world:kill(p)
-	self.world:send(p, "dead", {})
+	self.world:send(p, "dead", { look = by and by.look, cry = by and by.cry })
 end
 
 -- Le Double peut-il frapper maintenant ? Explique pourquoi si ce n'est pas le cas
@@ -474,7 +482,8 @@ function Round:strike(p, victim)
 		p.kills += 1
 		self:unhide(victim)
 		self:screamAt(victim)
-		self:eliminate(victim)
+		self:spook(victim, "death")
+		self:eliminate(victim, p)
 	end
 	if self.strikes <= 0 then
 		for _, evil in { self.double, self.killer } do
@@ -629,6 +638,9 @@ end
 -- Le Double y a droit aussi, sinon elle le dénoncerait.
 function Round:brush(p)
 	p.brushed = true
+	if not self:isEvil(p) then
+		self:spook(p, "thing")
+	end
 	p.carrying = false
 	p.battery = 0
 	p.torch = false
@@ -711,6 +723,7 @@ function Round:updateTraps()
 					self.world:sound("snap")
 					self.world:send(p, "toast", { text = "toast.trapped" })
 				else
+					self:spook(p, "doll")
 					self.world:send(p, "screamer", { kind = "doll" })
 				end
 				break
@@ -847,7 +860,11 @@ function Round:scare(p)
 	self.sceneCry = { at = now + self.config.SceneCry, victim = victim }
 	self:startCooldown(p, "scare", self.config.ScareCooldown)
 	self.world:faceOff(p, victim)
-	self.world:send(victim, "scene", { monster = p.model })
+	self:spook(victim, "scene")
+	-- Première nuit : le monstre de la map, sinon son look dirait qui est le Double.
+	-- Ensuite, son identité est annoncée à tous.
+	local known = self.night > 1
+	self.world:send(victim, "scene", { monster = p.model, look = known and p.look or nil, cry = known and p.cry or nil })
 	self.world:send(p, "toast", { text = "toast.scaring" })
 	return true
 end
@@ -1465,6 +1482,7 @@ function Round:run(forced)
 		killerName = self.killer and self.killer.name,
 		escaped = self.fuses >= self.needed,
 		duration = self.config.EndTime,
+		finale = self.world:finale(self.double),
 	})
 	return winner
 end

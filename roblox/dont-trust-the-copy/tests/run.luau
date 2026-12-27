@@ -88,6 +88,8 @@ for _ = 1, 200 do
 end
 
 local scenes, prints, flat, packs = 0, 0, 0, 0
+local Levels = require("../src/shared/Levels")
+local spooks, awarded = 0, 0
 local tally = { crawl = 0, heavy = 0, event = 0, brushed = 0, flaw = 0, saved = 0, photo = 0, proof = 0, haunt = 0, say = 0, muted = 0 }
 local function simulate(playerCount, forced, leaver, size)
 	size = size or 8
@@ -95,7 +97,7 @@ local function simulate(playerCount, forced, leaver, size)
 	local round
 	local people, seen, caught = {}, {}, 0
 	for i = 1, size do
-		people[i] = { id = tostring(i), name = "P" .. i, isBot = i > playerCount }
+		people[i] = { id = tostring(i), name = "P" .. i, isBot = i > playerCount, look = "gold", cry = "deep" }
 	end
 	local world = {}
 	local near, heavy = true, false
@@ -189,6 +191,7 @@ local function simulate(playerCount, forced, leaver, size)
 	function world:send(p, kind, payload)
 		if kind == "phase" then known(payload.title); known(payload.subtitle) elseif payload.text then known(payload.text) end
 		seen[kind] = (seen[kind] or 0) + 1
+		if kind == "scene" and round.night == 1 then assert(payload.look == nil and payload.cry == nil, "le look dénonce le Double") end
 		if kind == "role" and payload.isDouble then assert(p == round.double, "rôle secret divulgué") end
 		if kind == "detective" and payload.on then
 			assert(p == round.detective and p ~= round.double and not round.detectiveUsed)
@@ -238,6 +241,7 @@ local function simulate(playerCount, forced, leaver, size)
 	function world:stockBasement() heavy = true end
 	function world:startEvent(kind, seconds) assert(not event and round.phase == "HUNT" and seconds == Config.EventTime[kind]); event = kind; touched = {}; tally.event += 1 end
 	function world:endEvent() assert(event); event = nil end
+	function world:finale(p) assert(p == round.double and round.phase == "END"); return { stage = "ici" } end
 	function world:brushes(p) assert(event == "thing" and p.alive and not p.hidden and not touched[p]); if math.random() < 0.02 then touched[p] = true; tally.brushed += 1; return true end return false end
 	function world:voice(p, on) if not on then assert(p == round.double or p == round.target); tally.muted += 1 end quiet[p] = not on end
 	function world:say(p) assert(p.alive) end
@@ -264,6 +268,12 @@ local function simulate(playerCount, forced, leaver, size)
 		assert(coins >= 10 and coins <= 150, "récompense aberrante")
 		assert(won == ((winner == "DOUBLE") == round:isEvil(p)))
 	end
+	for _, p in people do
+		assert((p.scares > 0) == (p.scare ~= nil))
+		if p.scare then spooks += 1; assert(not round:isEvil(p) and p.scare.room and p.scare.night >= 1, "peur impossible"); known({ k = "scare." .. p.scare.kind, name = p.name, night = p.scare.night, room = { k = p.scare.room } }) end
+	end
+	local had = {}
+	for _, award in Rules.awards(people) do awarded += 1; known({ k = "award." .. award.id, name = award.name }); assert(not had[award.name], "deux récompenses"); had[award.name] = true end
 	if forced == "DOUBLE" then assert(round.double == people[1]) end
 	if forced == "KILLER" then assert(round.killer == people[1]) elseif forced then assert(round.killer ~= people[1]) end
 	if forced == "TARGET" or forced == "WITNESS" then assert(round.double ~= people[1]) end
@@ -291,4 +301,26 @@ assert(scenes > 500, "la scène n'arrive presque jamais")
 assert(prints > 1000 and flat > 0 and packs > 100, "traces ou piles jamais utilisées")
 for name, n in tally do assert(n > 50, "jamais utilisé : " .. name) end
 print("défauts", tally.flaw, "sauvés", tally.saved, "photos", tally.photo, "dont preuves", tally.proof, "hantises", tally.haunt)
+assert(spooks > 200 and awarded > 500)
+-- Niveaux et déblocages
+assert(Levels.total(1) == 0 and Levels.total(2) == 40)
+local last = 0
+for xp = 0, 12000, 7 do
+	local level, into, need = Levels.of(xp)
+	assert(level >= last and level - last <= 1 and into >= 0 and into < need and Levels.total(level) + into == xp, "niveau faux")
+	last = level
+	known(Levels.title(level))
+end
+assert(Levels.of(39) == 1 and Levels.of(40) == 2 and Levels.title(1) == "rank.newcomer" and Levels.title(99) == "rank.legend")
+for slot, list in { look = Config.Looks, cry = Config.Cries } do
+	assert(list[1].level == 1 and Levels.has(slot, list[1], 1, {}))
+	for i, item in list do
+		known(slot .. "." .. item.id)
+		assert(i == 1 or (item.level > list[i - 1].level and item.price > list[i - 1].price and not Levels.has(slot, item, item.level - 1, {}) and Levels.has(slot, item, item.level, {}) and Levels.has(slot, item, 1, { [slot .. ":" .. item.id] = true })))
+	end
+end
+local worn = Profile.empty(100); worn.xp = 50; worn.look = "gold"; worn.owned["look:gold"] = true
+local kept = Profile.merge(Profile.merge(nil, worn), worn)
+assert(kept.xp == 100 and kept.look == "gold" and kept.owned["look:gold"] and Profile.combine(worn, worn).xp == 100 and Profile.combine(Profile.empty(), worn).look == "gold")
+assert(Profile.merge({ coins = 5 }, Profile.empty()).xp == 0, "ancienne sauvegarde")
 print("OK : tous les tests passent")

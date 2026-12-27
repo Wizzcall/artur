@@ -69,4 +69,22 @@ function Rules.reward(rewards: { [string]: number }, p: any, isEvil: boolean, wi
 	return coins, won
 end
 
+-- Récompenses du groupe : la meilleure place de chaque catégorie, une seule par joueur
+function Rules.awards(participants: { any }): { { id: string, name: string } }
+	local list, taken = {}, {}
+	for _, stat in { "goodVotes", "kills", "scares", "fuses", "hides" } do
+		local best = nil
+		for _, p in participants do
+			if not taken[p] and (p[stat] or 0) > 0 and (not best or p[stat] > best[stat]) then
+				best = p
+			end
+		end
+		if best then
+			taken[best] = true
+			table.insert(list, { id = stat, name = best.name })
+		end
+	end
+	return list
+end
+
 return Rules

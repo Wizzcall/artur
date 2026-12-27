@@ -25,7 +25,7 @@ function Menu.start(ui)
 	panel.Name = "Menu"
 	panel.AnchorPoint = Vector2.new(0.5, 0.5)
 	panel.Position = UDim2.fromScale(0.5, 0.52)
-	panel.Size = UDim2.fromScale(0.5, if studio then 0.72 else 0.5)
+	panel.Size = UDim2.fromScale(0.5, if studio then 0.82 else 0.54)
 	panel.BackgroundColor3 = Color3.fromRGB(14, 12, 20)
 	panel.BackgroundTransparency = 0.05
 	panel.Visible = false
@@ -36,7 +36,7 @@ function Menu.start(ui)
 	corner.CornerRadius = UDim.new(0, 16)
 	corner.Parent = panel
 
-	local unit = if studio then 0.69 else 1 -- la partie Studio prend le bas du panneau
+	local unit = if studio then 0.64 else 1 -- la partie Studio prend le bas du panneau
 	local function row(y, height)
 		return UDim2.fromScale(0.5, y * unit), UDim2.fromScale(0.92, height * unit)
 	end
@@ -64,9 +64,23 @@ function Menu.start(ui)
 		end
 	end)
 	toggle.AnchorPoint = Vector2.new(0.5, 0)
-	toggle.Position, toggle.Size = row(0.2, 0.2)
+	toggle.Position, toggle.Size = row(0.19, 0.14)
 	toggle.ZIndex = 21
-	position, size = row(0.45, 0.48)
+	-- Aides pour débutants : on peut les couper, ou les revoir plus tard
+	local helper
+	local function drawHelper()
+		local on = ui.tips.enabled()
+		helper.Text = t(if on then "menu.tips.on" else "menu.tips.off")
+		helper.BackgroundColor3 = if on then GREEN else GREY
+	end
+	helper = ui.button(panel, "", GREY, function()
+		ui.tips.set(not ui.tips.enabled())
+		drawHelper()
+	end)
+	helper.AnchorPoint = Vector2.new(0.5, 0)
+	helper.Position, helper.Size = row(0.35, 0.14)
+	helper.ZIndex = 21
+	position, size = row(0.52, 0.44)
 	local help = ui.label(panel, position, size, 20)
 	help.Text, help.ZIndex = t("menu.help"), 21
 
@@ -75,11 +89,12 @@ function Menu.start(ui)
 		if on then
 			ui.opened()
 			draw()
+			drawHelper()
 		end
 	end
 
 	if studio then
-		local caption = ui.label(panel, UDim2.fromScale(0.5, 0.69), UDim2.fromScale(0.92, 0.05), 16)
+		local caption = ui.label(panel, UDim2.fromScale(0.5, 0.635), UDim2.fromScale(0.92, 0.045), 16)
 		caption.Text, caption.ZIndex = t("menu.test"), 21
 		local function line(list, y, color, run)
 			for i, name in list do
@@ -87,15 +102,16 @@ function Menu.start(ui)
 					show(false)
 					task.spawn(run, name)
 				end)
-				b.Size = UDim2.fromScale(0.92 / #list - 0.01, 0.1)
+				b.Size = UDim2.fromScale(0.92 / #list - 0.01, 0.085)
 				b.Position = UDim2.fromScale(0.045 + (i - 1) * 0.92 / #list, y)
 				b.ZIndex = 21
 			end
 		end
-		line(SCENES, 0.75, Color3.fromRGB(150, 25, 35), function(name)
+		line({ "win", "lose", "report" }, 0.89, GREEN, ui.rehearse)
+		line(SCENES, 0.69, Color3.fromRGB(150, 25, 35), function(name)
 			Mutation.rehearse(ui.overlay, name)
 		end)
-		line(SCARES, 0.87, VIOLET, function(name)
+		line(SCARES, 0.79, VIOLET, function(name)
 			task.wait(1) -- le temps de se remettre à marcher
 			if name == "thing" then
 				Events.rehearse()

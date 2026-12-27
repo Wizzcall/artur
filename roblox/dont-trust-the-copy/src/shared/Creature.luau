@@ -15,6 +15,8 @@ local TINTS = {
 	shadow = Color3.fromRGB(92, 84, 92),
 	burnt = Color3.fromRGB(214, 138, 112),
 	doll = Color3.fromRGB(255, 255, 255),
+	toxic = Color3.fromRGB(128, 196, 96),
+	gold = Color3.fromRGB(255, 200, 84),
 	-- Un look par map
 	cabin = Color3.fromRGB(150, 186, 222), -- gelé
 	school = Color3.fromRGB(222, 212, 196), -- uniforme déchiré
@@ -31,6 +33,8 @@ Creature.Looks = {
 	cabin = { skin = rgb(120, 144, 168), dark = rgb(48, 62, 84), bone = rgb(196, 214, 226), hole = rgb(2, 6, 14), eye = rgb(150, 225, 255), hair = rgb(196, 212, 226) },
 	school = { skin = rgb(158, 150, 138), dark = rgb(74, 60, 56), bone = rgb(206, 196, 170), hole = rgb(8, 3, 5), eye = rgb(255, 214, 120), hair = rgb(14, 11, 11) },
 	hospital = { skin = rgb(164, 146, 130), dark = rgb(84, 62, 58), bone = rgb(206, 196, 170), hole = rgb(8, 3, 5), eye = rgb(255, 70, 50), hair = rgb(26, 20, 18) },
+	toxic = { skin = rgb(84, 122, 62), dark = rgb(34, 54, 28), bone = rgb(204, 214, 160), hole = rgb(2, 8, 2), eye = rgb(170, 255, 60), hair = rgb(18, 26, 14) },
+	gold = { skin = rgb(196, 150, 56), dark = rgb(92, 62, 20), bone = rgb(244, 226, 170), hole = rgb(10, 6, 0), eye = rgb(255, 255, 255), hair = rgb(60, 40, 12) },
 	burnt = { skin = rgb(92, 54, 44), dark = rgb(40, 22, 20), bone = rgb(190, 170, 140), hole = rgb(6, 2, 2), eye = rgb(255, 150, 40), hair = rgb(20, 14, 12) },
 }
 

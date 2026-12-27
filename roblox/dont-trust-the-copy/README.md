@@ -34,6 +34,15 @@ Reconstruire : `rojo build -o DontTrustTheCopy.rbxlx` · Tests : `sh tests/run.s
 - **Taille du serveur** : 12 joueurs maximum.
 - **Questionnaire de maturité** : déclarer la peur forte, les sursauts et la violence sans sang.
 
+## Version 1.1 : nouveaux joueurs et partage
+- **Aides en jouant** (`Tips.luau`) : une phrase au bon moment et une flèche vers le fusible puis le générateur, pendant les 3 premières parties. Réglable dans le menu **P**.
+- **Mon monstre** (`Locker.luau`, listes `Looks` et `Cries` dans `Config`) : débloqué par le niveau, ou acheté plus tôt avec des pièces. Le premier clic montre, le deuxième achète.
+- **Secret** : pendant la première nuit, la scène garde le monstre de la map. Le look choisi n'apparaît qu'une fois le Double connu de tous (ou à une victime éliminée).
+- **Niveaux et titres** (`Levels.luau`) : l'expérience vient des parties, jamais des achats. Affichés au-dessus des têtes au lobby.
+- **Scène de fin** (`Finale.luau`) : 6,5 s au ralenti dans la salle du procès. C'est une mise en scène avec le vrai avatar du Double, pas un enregistrement.
+- **Bilan** (`Report.luau`) : niveau, chiffres, récompenses du groupe, photo de ta tête au moment de la peur. « Partager » utilise `CaptureService` : l'image part avec un lien d'invitation quand l'appareil le permet.
+- **Tester sans partie** : menu **P** dans Studio, boutons `win`, `lose` et `report`.
+
 ## Version 1.0 : les maps
 - **Sous-sol** (`Basement.luau`) : porte à l'est de la dernière pièce, escalier, deux salles propres à chaque map, une cachette dans chacune, des fusibles, et un **fusible lourd** par nuit qui compte `HeavyFuse`.
 - **Passages secrets** (`Round:crawl`) : deux par map, un panneau bas à gauche de la porte nord. Rayures au sol et traces de doigts pour les repérer. `PassageTime` secondes intouchable, mais le panneau s'entend des deux côtés. Le Double peut les prendre.

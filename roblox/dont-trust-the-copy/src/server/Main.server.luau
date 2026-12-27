@@ -5,6 +5,7 @@ local RunService = game:GetService("RunService")
 local TextChatService = game:GetService("TextChatService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Levels = require(ReplicatedStorage.Shared.Levels)
 local Rules = require(ReplicatedStorage.Shared.Rules)
 local Bots = require(script.Parent.Bots)
 local Data = require(script.Parent.Data)
@@ -37,6 +38,8 @@ local function aura(player)
 	if lobbyOpen and player.Character then
 		local p = { model = player.Character }
 		world:effect(p, Data.effect(player), false)
+		local level = Levels.of(Data.get(player).xp)
+		world:rank(player.Character, level, Levels.title(level))
 		if Shop.isVip(player) then
 			local humanoid = world.humanoid(p)
 			if humanoid then
@@ -182,6 +185,12 @@ toServer.OnServerEvent:Connect(function(player, kind, value)
 		end
 		return
 	end
+	if kind == "monster" then
+		if type(value) == "table" then
+			Data.chooseMonster(player, value.slot, value.id)
+		end
+		return
+	end
 	if kind == "hideKeys" then
 		Data.setHideKeys(player, value)
 		return
@@ -299,6 +308,9 @@ local function playRound()
 	local round = Round.new(world, Config, Rules, world.rng, participants)
 	world.round = round
 	for _, p in participants do
+		if p.player then
+			p.look, p.cry = Data.monster(p.player)
+		end
 		local humanoid = world.humanoid(p)
 		if humanoid then
 			humanoid.Died:Connect(function()
@@ -320,15 +332,29 @@ local function playRound()
 		end
 		round.forceEvent = if RunService:IsStudio() then Config.ForceEvent else nil
 		local winner = round:run(forced)
+		local awards, scares = Rules.awards(participants), {}
+		for _, p in participants do
+			if p.player and p.scare then
+				table.insert(scares, {
+					userId = p.player.UserId,
+					name = p.name,
+					kind = p.scare.kind,
+					night = p.scare.night,
+					room = p.scare.room,
+					look = round.double.look,
+				})
+			end
+		end
 		for _, p in participants do
 			if p.player and p.player.Parent then
 				local coins, won = Rules.reward(Config.Rewards, p, round:isEvil(p), winner)
+				local xp = coins
 				if Shop.isVip(p.player) then
 					coins *= 2
 				end
-				world:send(p, "toast", { text = { k = "toast.rewards", coins = coins }, seconds = 5 })
-				Data.reward(p.player, {
+				local before, after = Data.reward(p.player, {
 					coins = coins,
+					xp = xp,
 					won = won,
 					survived = p.alive,
 					goodVotes = p.goodVotes,
@@ -337,6 +363,15 @@ local function playRound()
 					doors = p.doors,
 					hides = p.hides,
 					liar = won and p == round.double,
+				})
+				world:send(p, "report", {
+					won = won,
+					coins = coins,
+					before = before or 0,
+					after = after or xp,
+					stats = { fuses = p.fuses, tasks = p.tasksDone, goodVotes = p.goodVotes, kills = p.kills, scares = p.scares },
+					awards = awards,
+					scares = scares,
 				})
 				task.spawn(Data.save, p.player)
 			end

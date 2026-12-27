@@ -18,6 +18,10 @@ local Mutation = require(script.Parent:WaitForChild("Mutation"))
 local Torch = require(script.Parent:WaitForChild("Torch"))
 local Events = require(script.Parent:WaitForChild("Events"))
 local Extras = require(script.Parent:WaitForChild("Extras"))
+local Finale = require(script.Parent:WaitForChild("Finale"))
+local Locker = require(script.Parent:WaitForChild("Locker"))
+local Report = require(script.Parent:WaitForChild("Report"))
+local Tips = require(script.Parent:WaitForChild("Tips"))
 local Menu = require(script.Parent:WaitForChild("Menu"))
 local Sculpt = require(script.Parent:WaitForChild("Sculpt"))
 Sculpt.start()
@@ -345,7 +349,8 @@ end
 -- Textes du décor et des actions, dans la langue du joueur
 local function localize(object)
 	if object:IsA("TextLabel") and object:GetAttribute("TextKey") then
-		object.Text = t(object:GetAttribute("TextKey"))
+		local level = object:GetAttribute("Level")
+		object.Text = (if level then "⭐ " .. level .. " · " else "") .. t(object:GetAttribute("TextKey"))
 	elseif object:IsA("ProximityPrompt") and object:GetAttribute("ActionKey") then
 		object.ActionText = t(object:GetAttribute("ActionKey"))
 		object.ObjectText = t(object:GetAttribute("ObjectKey"))
@@ -366,6 +371,19 @@ task.spawn(function()
 		follow(object)
 	end
 end)
+
+-- Le titre au-dessus des têtes, au lobby
+local function rankAdded(object)
+	if object.Name == "RankText" then
+		localize(object)
+	end
+end
+workspace.DescendantAdded:Connect(rankAdded)
+for _, other in Players:GetPlayers() do
+	for _, object in if other.Character then other.Character:GetDescendants() else {} do
+		rankAdded(object)
+	end
+end
 
 -- ===== Emotes du procès =====
 -- Gestes R15 par défaut de Roblox
@@ -424,7 +442,7 @@ local profile = { coins = 0, owned = {}, equipped = "none", missions = {}, strea
 local lobbyButtons = Instance.new("Frame")
 lobbyButtons.AnchorPoint = Vector2.new(0, 0.5)
 lobbyButtons.Position = UDim2.fromScale(0.02, 0.45)
-lobbyButtons.Size = UDim2.fromScale(0.16, 0.3)
+lobbyButtons.Size = UDim2.fromScale(0.16, 0.4)
 lobbyButtons.BackgroundTransparency = 1
 lobbyButtons.Visible = false
 lobbyButtons.Parent = gui
@@ -533,14 +551,22 @@ end
 local shopButton = button(lobbyButtons, t("btn.shop"), Color3.fromRGB(110, 60, 190), function()
 	shop.Visible = not shop.Visible
 	missionPanel.Visible = false
+	Locker.toggle(false)
 end)
-shopButton.Size = UDim2.fromScale(1, 0.3)
+shopButton.Size = UDim2.fromScale(1, 0.22)
+local lockerButton = button(lobbyButtons, t("btn.locker"), RED, function()
+	shop.Visible, missionPanel.Visible = false, false
+	Locker.toggle()
+end)
+lockerButton.Size = UDim2.fromScale(1, 0.22)
+lockerButton.Position = UDim2.fromScale(0, 0.26)
 local missionButton = button(lobbyButtons, t("btn.missions"), ORANGE, function()
 	missionPanel.Visible = not missionPanel.Visible
 	shop.Visible = false
+	Locker.toggle(false)
 end)
-missionButton.Size = UDim2.fromScale(1, 0.3)
-missionButton.Position = UDim2.fromScale(0, 0.35)
+missionButton.Size = UDim2.fromScale(1, 0.22)
+missionButton.Position = UDim2.fromScale(0, 0.52)
 local inviteButton = button(lobbyButtons, t("btn.invite"), GREEN, function()
 	pcall(function()
 		if SocialService:CanSendGameInviteAsync(player) then
@@ -548,8 +574,8 @@ local inviteButton = button(lobbyButtons, t("btn.invite"), GREEN, function()
 		end
 	end)
 end)
-inviteButton.Size = UDim2.fromScale(1, 0.3)
-inviteButton.Position = UDim2.fromScale(0, 0.7)
+inviteButton.Size = UDim2.fromScale(1, 0.22)
+inviteButton.Position = UDim2.fromScale(0, 0.78)
 
 Extras.start({
 	gui = gui,
@@ -562,7 +588,71 @@ Extras.start({
 	end,
 })
 
+local tools = {
+	gui = gui,
+	button = button,
+	label = label,
+	t = t,
+	send = function(kind, value)
+		toServer:FireServer(kind, value)
+	end,
+}
+Locker.start(tools)
+Report.start(tools)
+Tips.start(tools)
+
+-- Scène de fin puis bilan. Dans Studio, le menu peut les rejouer sans partie.
+local waitingReport = nil
+local finaleOn = false
+local function playFinale(data, humans, name, detail)
+	finaleOn = Finale.play(overlayGui, {
+		stage = data.stage,
+		look = data.look,
+		cry = data.cry,
+		humans = humans,
+	}, {
+		before = t("finale.before"),
+		name = name,
+		result = t(if humans then "end.humans" else "end.double"),
+		detail = detail,
+	}, function()
+		finaleOn = false
+		gui.Enabled = true
+		if waitingReport then
+			Report.show(waitingReport)
+			waitingReport = nil
+		end
+	end)
+	if finaleOn then
+		gui.Enabled = false
+	end
+	return finaleOn
+end
+
+local function rehearse(name)
+	if name == "report" then
+		waitingReport = nil
+		Report.show({
+			won = true,
+			coins = 65,
+			before = 30,
+			after = 95,
+			stats = { fuses = 4, tasks = 1, goodVotes = 2, scares = 1 },
+			awards = { { id = "goodVotes", name = player.DisplayName }, { id = "scares", name = "Zoe" } },
+			scares = { { userId = player.UserId, name = player.DisplayName, kind = "scene", night = 2, room = "crypt" } },
+		})
+		task.delay(10, Report.close)
+	else
+		local floor = workspace.Map:FindFirstChild("TrialFloor")
+		if floor then
+			playFinale({ stage = floor.Position + Vector3.new(0, 0.5, 0) }, name == "win", t({ k = "end.was", name = "Leo" }), "")
+		end
+	end
+end
+
 Menu.start({
+	tips = Tips,
+	rehearse = rehearse,
 	gui = gui,
 	overlay = overlayGui,
 	keys = keysLayer,
@@ -575,6 +665,7 @@ Menu.start({
 	end,
 	opened = function()
 		shop.Visible, missionPanel.Visible = false, false
+		Locker.toggle(false)
 	end,
 })
 
@@ -617,6 +708,7 @@ function handlers.phase(data)
 	powers.Visible = next(kit) ~= nil and not amDead and data.phase == "HUNT"
 	torchButton.Visible = inRound and not amDead and (data.phase == "CALM" or data.phase == "HUNT")
 	Extras.phase(data.phase, inRound, amDead)
+	Tips.phase(data.phase, inRound, amDead)
 	if data.phase ~= "HUNT" then
 		Events.stop()
 	end
@@ -631,12 +723,15 @@ function handlers.phase(data)
 		isDouble, isKiller, amDead, inRound = false, false, false, false
 		job.Visible, detectiveButton.Visible = false, false
 		role.Visible, progress.Visible = false, false
+		waitingReport = nil
+		Report.close()
 		stopSpectate()
 	end
 	-- Le chat et la liste des joueurs trahiraient le Double
 	lobbyButtons.Visible = data.phase == "LOBBY"
 	if data.phase ~= "LOBBY" then
 		shop.Visible, missionPanel.Visible = false, false
+		Locker.toggle(false)
 	end
 	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, data.phase == "LOBBY")
 	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Chat, data.phase == "LOBBY")
@@ -645,6 +740,10 @@ end
 function handlers.profile(data)
 	profile = data
 	Menu.load(data.hideKeys == true)
+	Locker.update(data)
+	if data.loaded then
+		Tips.load(data.games)
+	end
 	drawShop()
 	drawMissions()
 end
@@ -662,6 +761,7 @@ function handlers.role(data)
 	if data.isKiller ~= nil then
 		isKiller = data.isKiller
 	end
+	Tips.role(isDouble or isKiller, isKiller)
 	role.Text = t(data.text)
 	role.BackgroundColor3 = if isDouble or isKiller then Color3.fromRGB(110, 10, 20) else INK
 	role.Visible = true
@@ -762,7 +862,7 @@ function handlers.scene(data)
 		gui.Enabled = true
 		toast.Visible = false
 		showToast("toast.survived", 4)
-	end) then
+	end, nil, data) then
 		gui.Enabled = false
 	end
 end
@@ -823,6 +923,7 @@ end
 
 function handlers.carry(data)
 	showToast(if data.carrying then "toast.carry" else "toast.placed")
+	Tips.carry(data.carrying)
 end
 
 function handlers.toast(data)
@@ -858,6 +959,7 @@ function handlers.blackout(data)
 end
 
 function handlers.question(data)
+	Tips.trial(true)
 	local choices = {}
 	for i, option in data.options do
 		table.insert(choices, { t(option), if data.side == "A" then BLUE else ORANGE, i })
@@ -910,6 +1012,7 @@ end
 
 function handlers.brushed()
 	Events.brushed()
+	Tips.drop()
 	flash(Color3.new(0, 0, 0))
 	shake(1.3)
 end
@@ -959,7 +1062,7 @@ function handlers.camera(data)
 	setCamera(data.cframe)
 end
 
-function handlers.dead()
+function handlers.dead(data)
 	amDead = true
 	Extras.phase(currentPhase, inRound, amDead)
 	torchButton.Visible = false
@@ -972,7 +1075,9 @@ function handlers.dead()
 	role.Text = t("role.dead")
 	role.BackgroundColor3 = INK
 	MiniGames.close()
-	Screamer.play(overlayGui, "death")
+	Tips.phase(currentPhase, inRound, true)
+	Tips.show("tip.ghost", 6)
+	Screamer.play(overlayGui, "death", data.look, data.cry)
 	task.delay(1.8, function()
 		showBig(t("dead.big"), RED, nil, 3)
 		flash()
@@ -1001,6 +1106,26 @@ handlers["end"] = function(data)
 	Extras.photo({})
 	endsAt = os.clock() + data.duration
 	title.Text, subtitle.Text = t("end.title"), ""
+	Tips.phase("END", false, amDead)
+	if inRound and data.finale then
+		-- On laisse finir le cri de la dernière victime
+		local limit = os.clock() + 2
+		while (Screamer.busy() or Mutation.busy()) and os.clock() < limit do
+			task.wait()
+		end
+		setCamera(nil)
+		local humans = data.winner == "HUMANS"
+		local detail = if data.killerName
+			then t({ k = "finale.killer", name = data.killerName })
+			elseif humans and data.escaped then t("end.escaped")
+			else ""
+		if playFinale(data.finale, humans, t({ k = "end.was", name = data.doubleName }), detail) then
+			return
+		elseif waitingReport then
+			Report.show(waitingReport)
+			waitingReport = nil
+		end
+	end
 	if data.winner == "HUMANS" then
 		showBig(
 			t("end.humans"),
@@ -1010,6 +1135,15 @@ handlers["end"] = function(data)
 		)
 	else
 		showBig(t("end.double"), RED, t(culprits(data)), data.duration)
+	end
+end
+
+function handlers.report(data)
+	-- Le bilan attend la fin de la scène
+	if finaleOn or Screamer.busy() or Mutation.busy() then
+		waitingReport = data
+	else
+		Report.show(data)
 	end
 end
 

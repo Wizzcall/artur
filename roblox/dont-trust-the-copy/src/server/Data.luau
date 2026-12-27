@@ -4,6 +4,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Levels = require(ReplicatedStorage.Shared.Levels)
 local Leaderboards = require(script.Parent.Leaderboards)
 local Profile = require(script.Parent.Profile)
 local Shop = require(script.Parent.Shop)
@@ -47,6 +48,7 @@ function Data.push(player)
 	if stats then
 		stats.Wins.Value = data.wins
 		stats.Coins.Value = data.coins
+		stats.Level.Value = (Levels.of(data.xp))
 	end
 	if remote and player.Parent then
 		remote:FireClient(player, "profile", {
@@ -54,6 +56,11 @@ function Data.push(player)
 			owned = data.owned,
 			equipped = data.equipped,
 			hideKeys = data.hideKeys,
+			xp = data.xp,
+			look = data.look,
+			cry = data.cry,
+			games = data.games,
+			loaded = sessions[player] ~= nil,
 			missions = Data.missionList(data),
 			streak = data.daily.streak,
 			vip = Shop.isVip(player),
@@ -65,7 +72,7 @@ end
 function Data.load(player)
 	local stats = Instance.new("Folder")
 	stats.Name = "leaderstats"
-	for _, name in { "Wins", "Coins" } do
+	for _, name in { "Level", "Wins", "Coins" } do
 		local value = Instance.new("IntValue")
 		value.Name = name
 		value.Parent = stats
@@ -90,6 +97,7 @@ function Data.load(player)
 	if type(stored) == "table" and ok then
 		pending.equipped = stored.equipped or "none"
 		pending.hideKeys = stored.hideKeys == true
+		pending.look, pending.cry = stored.look or "map", stored.cry or "wild"
 	else
 		stored = nil
 	end
@@ -118,7 +126,7 @@ function Data.save(player)
 	local sent = session.pending
 	local stored = session.stored or {}
 	local newDay = sent.daily.day > (stored.daily and stored.daily.day or 0)
-	if not newDay and sent.coins == 0 and sent.games == 0 and next(sent.owned) == nil and next(sent.receipts) == nil and stored.equipped == sent.equipped and (stored.hideKeys == true) == sent.hideKeys then
+	if not newDay and sent.coins == 0 and sent.games == 0 and next(sent.owned) == nil and next(sent.receipts) == nil and stored.equipped == sent.equipped and (stored.hideKeys == true) == sent.hideKeys and (stored.look or "map") == sent.look and (stored.cry or "wild") == sent.cry then
 		return true
 	end
 	session.saving = true
@@ -127,6 +135,7 @@ function Data.save(player)
 	session.pending = Profile.empty(Profile.today())
 	session.pending.equipped = sent.equipped
 	session.pending.hideKeys = sent.hideKeys
+	session.pending.look, session.pending.cry = sent.look, sent.cry
 	session.stored = Profile.merge(before, sent)
 	local ok, result
 	for attempt = 1, 3 do
@@ -166,6 +175,7 @@ function Data.reward(player, result)
 	end
 	pending.coins += result.coins
 	pending.games += 1
+	pending.xp += result.xp
 	pending.wins += if result.won then 1 else 0
 	pending.detective += result.goodVotes
 	pending.liar += if result.liar then 1 else 0
@@ -186,12 +196,13 @@ function Data.reward(player, result)
 		end
 	end
 	if bonus > 0 then
-		task.delay(5, function()
+		task.delay(9, function() -- après la scène de fin
 			if player.Parent then
 				remote:FireClient(player, "toast", { text = { k = "toast.mission", coins = bonus }, seconds = 5 })
 			end
 		end)
 	end
+	return before.xp, after.xp
 end
 
 -- Achat de pièces : vrai seulement quand le reçu est bien enregistré
@@ -239,6 +250,39 @@ function Data.chooseEffect(player, id)
 	session.pending.equipped = id
 	Data.push(player)
 	return true
+end
+
+local CATALOG = { look = Config.Looks, cry = Config.Cries }
+
+-- Look ou cri du monstre : débloqué par le niveau, ou acheté en avance
+function Data.chooseMonster(player, slot, id)
+	local session, catalog = sessions[player], CATALOG[slot]
+	if not session or not catalog then
+		return false
+	end
+	for _, item in catalog do
+		if item.id == id then
+			local data = view(session)
+			if not Levels.has(slot, item, (Levels.of(data.xp)), data.owned) then
+				if data.coins < item.price then
+					remote:FireClient(player, "toast", { text = "toast.poor" })
+					return false
+				end
+				session.pending.coins -= item.price
+				session.pending.owned[slot .. ":" .. id] = true
+			end
+			session.pending[slot] = id
+			Data.push(player)
+			return true
+		end
+	end
+	return false
+end
+
+-- Ce que les autres verront ; nil = le monstre et le cri ordinaires
+function Data.monster(player)
+	local data = Data.get(player)
+	return if data.look ~= "map" then data.look else nil, if data.cry ~= "wild" then data.cry else nil
 end
 
 function Data.setHideKeys(player, hidden)

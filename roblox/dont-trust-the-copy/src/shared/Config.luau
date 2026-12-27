@@ -27,7 +27,7 @@ return {
 	QuestionsPerTrial = 3,
 	VoteTime = 20,
 	RevealTime = 7,
-	EndTime = 10,
+	EndTime = 19, -- scène de fin au ralenti (6,5 s), puis bilan
 
 	-- Pouvoirs du Double
 	AttackRange = 9,
@@ -152,6 +152,24 @@ return {
 		-- Exclusifs : vendus par game pass, invisibles tant que passId vaut 0
 		{ id = "void", icon = "🌑", price = 0, passId = 0, color = Color3.fromRGB(60, 0, 90), texture = "smoke" },
 		{ id = "storm", icon = "⚡", price = 0, passId = 0, color = Color3.fromRGB(255, 255, 150), texture = "sparkles" },
+	},
+
+	-- « Mon monstre » : débloqué au niveau `level`, ou acheté avant pour `price` pièces.
+	-- Le look et le cri ne servent qu'au Double (et au Tueur, pour ses victimes).
+	Looks = {
+		{ id = "map", icon = "🏠", level = 1, price = 0 },
+		{ id = "shadow", icon = "🌑", level = 3, price = 150 },
+		{ id = "burnt", icon = "🔥", level = 6, price = 300 },
+		{ id = "doll", icon = "🪆", level = 10, price = 500 },
+		{ id = "toxic", icon = "☣️", level = 15, price = 800 },
+		{ id = "gold", icon = "👑", level = 20, price = 2000 },
+	},
+	Cries = {
+		{ id = "wild", icon = "😱", level = 1, price = 0 },
+		{ id = "deep", icon = "🕳", level = 2, price = 80 },
+		{ id = "laugh", icon = "🤡", level = 5, price = 200 },
+		{ id = "beast", icon = "🐺", level = 8, price = 350 },
+		{ id = "shrill", icon = "🦇", level = 12, price = 500 },
 	},
 
 	-- BOUTIQUE ROBUX : crée les produits dans le Creator Hub, puis colle leurs identifiants.
