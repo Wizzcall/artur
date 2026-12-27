@@ -8,7 +8,6 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Creature = require(Shared:WaitForChild("Creature"))
 local Sounds = require(Shared:WaitForChild("Sounds"))
 local Sfx = require(Shared:WaitForChild("Sfx"))
-local TweenService = game:GetService("TweenService")
 local Faces = require(script.Parent:WaitForChild("Faces"))
 local Music = require(script.Parent:WaitForChild("Music"))
 local Mutation = require(script.Parent:WaitForChild("Mutation"))
@@ -218,7 +217,7 @@ function Finale.play(gui, data, text, done)
 			red.Brightness, red.Range = 3, 20
 			key.Brightness = 3.4
 			glow.Color = Color3.fromRGB(96, 26, 24)
-			shoutOff = Mutation.cry(2.4, data.cry)
+			shoutOff = Mutation.cry(1, data.cry)
 			-- Le ralenti a sa voix : des râles étirés, deux fois plus graves
 			hush = Sfx.voice(key.Parent, Sounds.Monster.voice, 1.6, 1.1, 1.8)
 			drone = Sfx.play(Sounds.Monster.layer, 1.4, nil, 0.42, 12)
@@ -240,10 +239,8 @@ function Finale.play(gui, data, text, done)
 			local face = Creature.pose(rig, facing, 0, 0, 0.9 - slow * 0.5, 0.15 + math.sin(slow * 16) * 0.12, 1)
 			local gone = math.clamp((s - 1.7) / 2.4, 0, 1)
 			if gone > 0 and not dying then -- il hurle en s'effaçant, de plus en plus grave
-				dying = Sfx.roar(2.2, nil, 0.8)
-				for _, sound in dying do
-					TweenService:Create(sound, TweenInfo.new(2.6), { PlaybackSpeed = 0.35, Volume = 0 }):Play()
-				end
+				dying = Sfx.roar(1, 0.85)
+				dying.fade(2.6, 0.35)
 			end
 			ash.Enabled = gone > 0 and gone < 0.85
 			for _, pieces in rig.limbs do
@@ -271,7 +268,7 @@ function Finale.play(gui, data, text, done)
 			if rush > 0 and not lunged then
 				lunged = true
 				shoutOff(0.05)
-				shoutOff = Mutation.cry(3, data.cry)
+				shoutOff = Mutation.cry(1, data.cry)
 			end
 			camera.FieldOfView = 54
 			camera.CFrame = CFrame.lookAt(face + Vector3.new(0.6 * (1 - rush), -2.8 * (1 - rush) - 0.3, -far), face + Vector3.new(0, -0.9 * (1 - rush) - 0.3 * rush, 0)) * jitter

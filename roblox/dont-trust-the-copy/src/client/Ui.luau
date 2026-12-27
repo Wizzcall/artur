@@ -126,6 +126,17 @@ function Ui.button(parent, text, color, callback)
 	return b
 end
 
+-- La croix qui ferme : toujours au même endroit, toujours assez grande pour un pouce
+function Ui.close(panel, callback)
+	local b = Ui.button(panel, "✕", Ui.Color.red, callback)
+	b.Name = "Close"
+	b.AnchorPoint = Vector2.new(0.5, 0.5)
+	b.Position, b.Size = UDim2.new(1, -8, 0, 8), UDim2.fromOffset(46, 46)
+	b.ZIndex = panel.ZIndex + 6
+	b:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(0.5, 0)
+	return b
+end
+
 -- ===== Ce qui reste à l'écran pendant la partie =====
 function Ui.hud(gui, translate)
 	local C = Ui.Color
@@ -195,21 +206,24 @@ function Ui.hud(gui, translate)
 	end
 
 	-- La carte de rôle : qui tu es, et tes trois choses à faire
-	local card = Ui.panel(gui, at(0.5, 0.47), size(0.46, 0.4), 15)
+	local card = Ui.panel(gui, at(0.5, 0.47), size(0.56, 0.52), 15)
 	card.Name = "RoleCard"
 	card.Visible = false
-	local head = Ui.label(card, at(0.5, 0.06), size(0.9, 0.24), 46)
-	local body = Ui.label(card, at(0.5, 0.34), size(0.86, 0.58), 22)
+	local head = Ui.label(card, at(0.5, 0.04), size(0.84, 0.18), 46)
+	local body = Ui.label(card, at(0.5, 0.24), size(0.9, 0.72), 22)
 	head.ZIndex, body.ZIndex = 16, 16
 	body.TextXAlignment = Enum.TextXAlignment.Left
 	local cardToken = 0
+	Ui.close(card, function()
+		card.Visible = false
+	end)
 	function hud.card(title, text, color)
 		cardToken += 1
 		local token = cardToken
 		head.Text, body.Text = title, text
 		head.TextColor3 = color:Lerp(Color3.new(1, 1, 1), 0.45)
 		card.Visible = true
-		task.delay(8, function()
+		task.delay(13, function()
 			if token == cardToken then
 				card.Visible = false
 			end

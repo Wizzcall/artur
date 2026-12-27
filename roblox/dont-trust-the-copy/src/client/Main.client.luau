@@ -32,6 +32,9 @@ local Locker = require(script.Parent:WaitForChild("Locker"))
 local Report = require(script.Parent:WaitForChild("Report"))
 local Tips = require(script.Parent:WaitForChild("Tips"))
 local Menu = require(script.Parent:WaitForChild("Menu"))
+local Jobs = require(script.Parent:WaitForChild("Jobs"))
+local Weather = require(script.Parent:WaitForChild("Weather"))
+local Detail = require(script.Parent:WaitForChild("Detail"))
 local Sculpt = require(script.Parent:WaitForChild("Sculpt"))
 Sculpt.start()
 Mutation.start()
@@ -410,6 +413,9 @@ lobbyButtons.Parent = gui
 
 local shop = Ui.panel(gui, UDim2.fromScale(0.5, 0.55), UDim2.fromScale(0.56, 0.6))
 shop.Visible = false
+Ui.close(shop, function()
+	shop.Visible = false
+end)
 local shopTitle = label(shop, UDim2.fromScale(0.5, 0.03), UDim2.fromScale(0.8, 0.12), 28)
 local grid = Instance.new("Frame")
 grid.Position = UDim2.fromScale(0.03, 0.18)
@@ -468,6 +474,9 @@ drawShop()
 -- Missions du jour et série de connexions
 local missionPanel = Ui.panel(gui, shop.Position, UDim2.fromScale(0.5, 0.6))
 missionPanel.Visible = false
+Ui.close(missionPanel, function()
+	missionPanel.Visible = false
+end)
 label(missionPanel, UDim2.fromScale(0.5, 0.03), UDim2.fromScale(0.8, 0.14), 28).Text = t("missions.title")
 local streakLabel = label(missionPanel, UDim2.fromScale(0.5, 0.18), UDim2.fromScale(0.9, 0.1), 18)
 local missionRows = {}
@@ -561,6 +570,9 @@ Locker.start(tools)
 Codes.start(tools)
 Report.start(tools)
 Tips.start(tools)
+Jobs.start(tools)
+Weather.start()
+Detail.start()
 
 -- Scène de fin puis bilan. Dans Studio, le menu peut les rejouer sans partie.
 local waitingReport = nil
@@ -616,6 +628,9 @@ end
 Menu.start({
 	tips = Tips,
 	rehearse = rehearse,
+	roles = function()
+		Jobs.book(true)
+	end,
 	gui = gui,
 	overlay = overlayGui,
 	keys = keysLayer,
@@ -643,12 +658,24 @@ local currentPhase = "LOBBY"
 local inRound = false -- faux pour un joueur arrivé en cours de partie, resté au lobby
 local currentMap = ""
 Haunts.start(Config, function()
-	-- Quand le vrai est tout près, les fausses apparitions se taisent
+	-- Quand le monstre est tout près, le reste se tait
 	return if inRound and gui.Enabled and not Prowler.near() and not MiniGames.isOpen() and not amDead and (currentPhase == "CALM" or currentPhase == "HUNT") then currentPhase else nil
 end, function()
 	return currentMap
 end)
 Footsteps.start()
+Sfx.prepare()
+-- Les sons lancés par le serveur passent aussi par le groupe qu'un cri fait taire
+local function join(object)
+	if object:IsA("Sound") and not object.SoundGroup then
+		object.SoundGroup = Sfx.world()
+	end
+end
+workspace.DescendantAdded:Connect(join)
+SoundService.ChildAdded:Connect(join)
+for _, object in SoundService:GetChildren() do
+	join(object)
+end
 local function myMonster()
 	return if Creature.Looks[currentMap] then currentMap else "stalker"
 end
@@ -773,6 +800,8 @@ function handlers.phase(data)
 	torchButton.Visible = inRound and not amDead and (data.phase == "CALM" or data.phase == "HUNT")
 	Extras.phase(data.phase, inRound, amDead)
 	Tips.phase(data.phase, inRound, amDead)
+	Jobs.phase(data.phase, amDead)
+	Weather.phase(data.phase, currentMap, inRound)
 	if data.phase ~= "HUNT" then
 		Events.stop()
 		Prowler.stop()
@@ -847,7 +876,7 @@ function handlers.role(data)
 		end
 	end)
 	if data.card then
-		hud.card(t("card." .. data.card), t("card." .. data.card .. ".sub"), if data.card == "human" then BLUE else RED)
+		hud.card(t("card." .. data.card), t("card." .. data.card .. ".sub"), if data.card == "double" or data.card == "killer" then RED else BLUE)
 	end
 	torchButton.Visible = not amDead and (currentPhase == "CALM" or currentPhase == "HUNT")
 	Extras.phase(currentPhase, inRound, amDead)
@@ -991,6 +1020,10 @@ function handlers.job(data)
 			job.Visible = false
 		end
 	end)
+end
+
+function handlers.power(data)
+	Jobs.power(data)
 end
 
 function handlers.detective(data)
@@ -1181,6 +1214,7 @@ function handlers.dead(data)
 	role.BackgroundColor3 = INK
 	MiniGames.close()
 	Tips.phase(currentPhase, inRound, true)
+	Jobs.phase(currentPhase, true)
 	Tips.show("tip.ghost", 6)
 	Screamer.play(overlayGui, "death", data.look, data.cry)
 	task.delay(1.8, function()
@@ -1213,6 +1247,8 @@ handlers["end"] = function(data)
 	endsAt = os.clock() + data.duration
 	title.Text, subtitle.Text = t("end.title"), ""
 	Tips.phase("END", false, amDead)
+	Jobs.phase("END", true)
+	Weather.phase("END", currentMap, false)
 	if inRound and data.finale then
 		-- On laisse finir le cri de la dernière victime
 		local limit = os.clock() + 2

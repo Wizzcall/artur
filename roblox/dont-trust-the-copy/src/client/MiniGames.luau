@@ -7,6 +7,7 @@ local SoundService = game:GetService("SoundService")
 local UserInputService = game:GetService("UserInputService")
 local Debris = game:GetService("Debris")
 local Sounds = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Sounds"))
+local Ui = require(script.Parent:WaitForChild("Ui"))
 
 local MiniGames = {}
 
@@ -508,7 +509,7 @@ function MiniGames.open(gui, kind, t, onWin)
 	edge.Parent = window
 	text(window, t("task." .. kind), 0.05, 0.02, 0.8, 0.11, 30)
 	text(window, t("game." .. kind), 0.05, 0.13, 0.9, 0.1, 18).TextColor3 = rgb(190, 184, 176)
-	button(window, "✕", 0.9, 0.02, 0.08, 0.1, BAD, function()
+	Ui.close(window, function()
 		MiniGames.close()
 	end)
 	local body = frame(window, 0.04, 0.26, 0.92, 0.7, INK)

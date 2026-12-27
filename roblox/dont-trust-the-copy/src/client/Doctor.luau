@@ -28,7 +28,7 @@ local FAMILIES = {
 	{ "montée", Sounds.Dread.rise }, { "nappe", Sounds.Dread.swell }, { "boum", Sounds.Dread.boom },
 	{ "impact", Sounds.Dread.hit }, { "murmures", Sounds.Dread.whispers }, { "piqûre", Sounds.Haunt.sting },
 	{ "ruée", Sounds.Haunt.rush }, { "voix", Sounds.Monster.voice }, { "souffle", Sounds.Haunt.breath },
-	{ "poursuite", Sounds.Music.CHASE[1] }, { "cri monstre", Sounds.Monster.cry }, { "couche cri", Sounds.Monster.layer },
+	{ "poursuite", Sounds.Music.CHASE[1] }, { "cri monstre", Sounds.Monster.cry }, { "basse", Sounds.Monster.bass },
 	{ "cri humain", Sounds.Scream }, { "musique calme", Sounds.Music.CALM[1] }, { "musique chasse", Sounds.Music.HUNT[1] },
 }
 
@@ -108,7 +108,7 @@ function Doctor.toggle(gui)
 			b.Text = family[1] .. " " .. turn .. "/" .. #family[2]
 			hush()
 			if family[2] == Sounds.Monster.cry then
-				playing = Sfx.roar(2.2, nil, 1, { family[2][turn] }) -- exactement comme en jeu
+				Sfx.roar(1, 1, nil, turn) -- exactement comme en jeu
 			else
 				playing = { Sfx.play({ family[2][turn] }, if family[2] == Sounds.Scream then 2.1 else 1, nil, 1) }
 			end
@@ -117,11 +117,10 @@ function Doctor.toggle(gui)
 		b.Position = UDim2.fromScale(0.03 + (i - 1) % 5 * 0.19, 0.55 + math.floor((i - 1) / 5) * 0.105)
 		b.ZIndex = 51
 	end
-	local close = Ui.button(mine, "OK", Ui.Color.grey, function()
+	Ui.close(mine, function()
 		hush()
 		Doctor.toggle(gui)
 	end)
-	close.Size, close.Position, close.ZIndex = UDim2.fromScale(0.2, 0.08), UDim2.fromScale(0.4, 0.895), 51
 end
 
 return Doctor

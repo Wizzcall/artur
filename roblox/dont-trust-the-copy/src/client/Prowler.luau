@@ -1,6 +1,7 @@
 -- Le Traqueur, chez chaque joueur : son corps, sa voix, et la peur qui monte quand il approche.
 -- Le serveur ne déplace qu'un point invisible (« Prowler ») ; tout le reste est fabriqué ici.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
@@ -93,7 +94,7 @@ function Prowler.start(look, active)
 		local now = os.clock()
 		local before = body.at
 		local gap = point.Position - body.at
-		-- Le serveur parle dix fois par seconde : entre deux, il glisse
+		-- Le serveur parle vingt fois par seconde : entre deux, il glisse
 		body.at = if gap.Magnitude > 16 then point.Position else body.at + gap * math.min(1, dt * 9)
 		local moved = (body.at - before).Magnitude
 		local way = point.CFrame.LookVector
@@ -106,13 +107,14 @@ function Prowler.start(look, active)
 		if state ~= body.state then
 			body.state = state
 			if state == "spot" then
-				-- Il t'a vu, toi ou un autre : toute la maison l'entend
-				Sfx.play(Sounds.Monster.spot, 5, body.heart, 0.9).RollOffMaxDistance = 190
-				for _, sound in Sfx.roar(3, body.heart, 0.9) do
-					sound.RollOffMaxDistance = 190
+				-- Un seul grand cri par poursuite, et seulement pour sa proie. Les autres l'entendent au loin.
+				if point:GetAttribute("Prey") == tostring(Players.LocalPlayer.UserId) then
+					Sfx.roar(1)
+				else
+					Sfx.play(Sounds.Monster.layer, 2, body.heart, 0.8).RollOffMaxDistance = 150
 				end
 			end
-			body.voiceAt = now + 1
+			body.voiceAt = now + 3
 		end
 		-- Sa tête bouge par à-coups, jamais en douceur
 		if now > (body.twitchAt or 0) then
@@ -130,8 +132,8 @@ function Prowler.start(look, active)
 		end
 		body.heart.Position = face + body.way * 1.5
 		if now >= body.voiceAt then
-			body.voiceAt = now + (if state == "chase" then random:NextNumber(0.9, 1.7) else random:NextNumber(1.8, 3.6))
-			Sfx.play(if state == "chase" then Sounds.Monster.layer else Sounds.Monster.voice, if state == "chase" then 3 else 2.2, body.heart, random:NextNumber(0.8, 1))
+			body.voiceAt = now + (if state == "chase" then random:NextNumber(2.4, 3.6) else random:NextNumber(4, 7))
+			Sfx.play(Sounds.Monster.voice, if state == "chase" then 2.4 else 1.6, body.heart, random:NextNumber(0.75, 0.9))
 		end
 		if body.stride / math.pi > body.steps + 1 then
 			body.steps = math.floor(body.stride / math.pi)
@@ -162,9 +164,6 @@ function Prowler.hunt(on)
 	Music.chase(on)
 	local camera = workspace.CurrentCamera
 	TweenService:Create(camera, TweenInfo.new(if on then 0.35 else 1.5), { FieldOfView = if on then 80 else 70 }):Play()
-	if on then
-		Sfx.play(Sounds.Dread.hit, 1.3, nil, 1)
-	end
 end
 
 function Prowler.stop()

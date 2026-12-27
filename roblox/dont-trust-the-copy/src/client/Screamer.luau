@@ -66,8 +66,16 @@ function Screamer.play(gui, kind, look, cry)
 			return
 		end
 		if not shoutOff then
-			shoutOff = Mutation.cry(2.2, cry)
+			shoutOff = Mutation.cry(1, cry)
+		end
+		-- Le visage attend que le cri sorte vraiment : image et son au même instant
+		if not view.Visible then
+			if not Mutation.heard() then
+				return
+			end
 			view.Visible = true
+			start = os.clock() - HUSH
+			t = HUSH
 		end
 		local push = math.clamp((t - HUSH) / 0.14, 0, 1)
 		local slow = (t - HUSH) / (END - HUSH)

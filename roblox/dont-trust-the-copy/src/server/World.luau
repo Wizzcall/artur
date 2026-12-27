@@ -1134,13 +1134,10 @@ function World:startEvent(kind, seconds)
 	end
 	local payload = { kind = kind, seconds = seconds, map = self.arena.id }
 	if kind == "fog" then
-		local air = Lighting:FindFirstChildOfClass("Atmosphere")
-		if air then
-			local density = Themes[self.arena.id].fog
-			self.eventUndo = function()
-				TweenService:Create(air, TweenInfo.new(3), { Density = density }):Play()
-			end
-			TweenService:Create(air, TweenInfo.new(4), { Density = 0.86 }):Play()
+		-- L'image se fait chez chaque joueur (Weather) ; ici, la fumée gêne aussi le Traqueur
+		self.foggy = true
+		self.eventUndo = function()
+			self.foggy = false
 		end
 	elseif kind == "lock" then
 		for _, door in self.arena.doors do
@@ -1253,6 +1250,9 @@ function World:startStalker(night)
 			return list
 		end,
 		sees = function(from, to)
+			if self.foggy and (to - from).Magnitude > Config.FogSight then
+				return false -- lui non plus n'y voit rien
+			end
 			local eyes = from + Vector3.new(0, 4.6, 0)
 			return workspace:Raycast(eyes, to + Vector3.new(0, 4.2, 0) - eyes, params) == nil
 		end,
@@ -1286,6 +1286,7 @@ function World:startStalker(night)
 			return false
 		end,
 		hunted = function(p, on)
+			self.prowler:SetAttribute("Prey", if on then p.id else nil) -- avant son état : le cri part au bon moment
 			self:send(p, "hunted", { on = on })
 		end,
 		caught = function(p)
@@ -1302,7 +1303,7 @@ function World:startStalker(night)
 	task.spawn(function()
 		local last = os.clock()
 		while self.stalker == brain do
-			task.wait(0.1)
+			task.wait(0.05)
 			local dt = math.min(os.clock() - last, 0.3)
 			last = os.clock()
 			if self.stalker ~= brain then
@@ -1335,6 +1336,41 @@ function World:stopStalker()
 		end
 		point:Destroy()
 	end
+end
+
+-- ===== Les pouvoirs des métiers =====
+function World:body(p)
+	return p.model or p.player and p.player.Character
+end
+
+function World:prowling()
+	return self.stalker ~= nil and self.stalker.at ~= nil and self.stalker.state ~= "rest"
+end
+
+-- La bulle du Garde : une lumière bleue que tout le monde voit, et que le Traqueur ne franchit pas
+function World:dome(p, radius, seconds)
+	local r = root(p)
+	if not r then
+		return
+	end
+	local shell = Instance.new("Part")
+	shell.Name = "Dome"
+	shell.Shape, shell.Size = Enum.PartType.Ball, Vector3.one * radius * 2
+	shell.Material, shell.Color, shell.Transparency = Enum.Material.ForceField, Color3.fromRGB(96, 170, 255), 0.1
+	shell.Anchored, shell.CanCollide, shell.CanQuery, shell.CanTouch, shell.CastShadow = true, false, false, false, false
+	shell.Position = r.Position
+	local light = Instance.new("PointLight")
+	light.Color, light.Range, light.Brightness = shell.Color, radius * 2, 2
+	light.Parent = shell
+	shell.Parent = self.arena.folder
+	self.shelter = { at = r.Position, radius = radius, stop = os.clock() + seconds }
+	self:soundAt(shell, Sounds.Dread.swell, 1, 60)
+	Debris:AddItem(shell, seconds)
+end
+
+function World:sheltered(p)
+	local s, r = self.shelter, root(p)
+	return s ~= nil and r ~= nil and os.clock() < s.stop and (r.Position - s.at).Magnitude < s.radius
 end
 
 -- Un bruit à l'endroit de ce joueur

@@ -48,6 +48,9 @@ function Codes.start(tools)
 	panel.Name = "Codes"
 	panel.Visible = false
 	panel.Active = true
+	Ui.close(panel, function()
+		Codes.toggle(false)
+	end)
 	local title = ui.label(panel, UDim2.fromScale(0.5, 0.05), UDim2.fromScale(0.9, 0.2), 30)
 	title.Text, title.TextColor3, title.ZIndex = ui.t("code.title"), Ui.Color.gold, 13
 	local hint = ui.label(panel, UDim2.fromScale(0.5, 0.26), UDim2.fromScale(0.9, 0.14), 16)
@@ -95,6 +98,9 @@ function Codes.manage(data)
 	end
 	panel.Position = UDim2.fromScale(0.24, 0.53)
 	owner = Ui.panel(ui.gui, UDim2.fromScale(0.73, 0.53), UDim2.fromScale(0.5, 0.78), 12)
+	Ui.close(owner, function()
+		Codes.toggle(false)
+	end)
 	owner.Name, owner.Active = "MyCodes", true
 	local function text(y, height, size, message)
 		local l = ui.label(owner, UDim2.fromScale(0.5, y), UDim2.fromScale(0.94, height), size)
@@ -198,7 +204,7 @@ local function visit(seconds)
 			at = Vector3.new(eye.X, eye.Y - 8.2, eye.Z) + (if gap.Magnitude > 0.1 then gap.Unit else Vector3.zAxis) * 3.6
 			if not cried then
 				cried = true
-				Mutation.cry(2)
+				Mutation.cry(1)
 			end
 		end
 		local target = if still or rush then Vector3.new(eye.X, at.Y, eye.Z) else at + way

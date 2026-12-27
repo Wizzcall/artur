@@ -134,6 +134,16 @@ local function simulate(playerCount, forced, leaver, size)
 			assert(not (ok and got), "attrapé à tort")
 			if got then assert(p.battery == 0 and (p.scare and p.scare.kind == "stalker") == not round:isEvil(p) or round:isEvil(p)) end
 		end
+		if math.random() < 0.03 then
+			local p = people[math.random(1, size)]
+			local job, fresh = round:jobOf(p), p.powerNight ~= round.night
+			local free = round:canInteract(p)
+			if round:usePower(p) then
+				assert(job and free and fresh and round.phase == "HUNT" and not round:isEvil(p), "pouvoir volé")
+				assert(not round:usePower(p), "deux pouvoirs la même nuit")
+				tally[job] = (tally[job] or 0) + 1
+			end
+		end
 		if round.double.alive and math.random() < 0.05 then round:attack(round.double) end
 		if round.killer then
 			assert(round.killer ~= round.double and round.killer ~= round.target and round.killer ~= round.medium and round.killer ~= round.detective, "rôle en double")
@@ -218,6 +228,14 @@ local function simulate(playerCount, forced, leaver, size)
 			assert(truth[payload.text.q.k] == payload.text.answer.k, "faux indice")
 		end
 		if kind == "toast" and payload.text == "toast.relit" then assert(p.battery >= Config.DarkSpark and not p.darkUntil); tally.relit += 1 end
+		if kind == "power" then
+			if payload.job then assert(round[payload.job] == p and not round:isEvil(p), "métier au mauvais joueur") end
+			if payload.rooms then
+				assert(p == round.detective and #payload.rooms >= 1 and #payload.rooms <= 6)
+				for _, q in people do if q.name == payload.name then assert(q ~= round.double or round.target == q, "le vrai nom du Double divulgué") end end
+			end
+			if payload.dome then assert(p == round.guard) end
+		end
 		if kind == "guard" then assert(p == round.guard and round.phase == "CALM" and #payload.options <= Config.GuardChoices); assert(round:protect(p, 1) and round.guarded ~= p) end
 		if kind == "toast" and payload.text == "toast.saved" then assert(p.alive, "sauvé mais mort"); tally.saved += 1 end
 		if kind == "toast" and payload.text == "toast.flaw" then assert(p == round.double, "défaut annoncé au mauvais joueur") end
@@ -255,6 +273,11 @@ local function simulate(playerCount, forced, leaver, size)
 	function world:lockDoor() return math.random() < 0.7 end
 	function world:startStalker(night) assert(not prowling and round.phase == "HUNT" and night == round.night); prowling = true end
 	function world:stopStalker() prowling = false end
+	local shelter = 0
+	function world:body() end
+	function world:prowling() return math.random() < 0.6 end
+	function world:dome(p, r, s) assert(p == round.guard and r == Config.DomeRange); shelter = time + s end
+	function world:sheltered() return time < shelter and math.random() < 0.3 end
 	function world:drag(p) assert(prowling and p.alive and not p.hidden and not p.carrying and p.battery == 0 and not p.lit and p.darkUntil > time); tally.grabbed += 1 end
 	local quiet, event, touched = {}, nil, {}
 	function world:openPassage() end
@@ -279,6 +302,7 @@ local function simulate(playerCount, forced, leaver, size)
 	end
 	function world:footprint(p) assert(p == round.double and p.alive and not p.hidden and not p.inScene and round.phase == "HUNT", "trace au mauvais moment"); prints += 1 end
 	round = Round.new(world, Config, Rules, rng, people)
+	if math.random() < 0.15 then round.forceEvent = "thing" end
 	local winner = round:run(forced)
 	assert(not event, "événement jamais arrêté")
 	for _, p in round:living() do assert(not quiet[p], "voix restée coupée") end
@@ -295,6 +319,7 @@ local function simulate(playerCount, forced, leaver, size)
 	local had = {}
 	for _, award in Rules.awards(people) do awarded += 1; known({ k = "award." .. award.id, name = award.name }); assert(not had[award.name], "deux récompenses"); had[award.name] = true end
 	if forced == "DOUBLE" then assert(round.double == people[1]) end
+	if forced == "DETECTIVE" or forced == "MEDIUM" or forced == "GUARD" then assert(round[string.lower(forced)] == people[1], "métier forcé ignoré") end
 	if forced == "KILLER" then assert(round.killer == people[1]) elseif forced then assert(round.killer ~= people[1]) end
 	if forced == "TARGET" or forced == "WITNESS" then assert(round.double ~= people[1]) end
 	assert(time < 840, "partie trop longue")
@@ -311,7 +336,7 @@ for _, players in { 0, 1, 3, 8, 12 } do
 	print(string.format("%d joueur(s) : humains %d%%, Double %d%%, durée moyenne %d s, procès/partie %.1f, indices/partie %.1f",
 		players, wins.HUMANS / 1.5, wins.DOUBLE / 1.5, total / 150, trials / 150, hints / 150))
 end
-for _, forced in { "DOUBLE", "KILLER", "TARGET", "WITNESS" } do
+for _, forced in { "DOUBLE", "KILLER", "TARGET", "WITNESS", "DETECTIVE", "MEDIUM", "GUARD" } do
 	for _ = 1, 100 do simulate(1, forced) end
 end
 for _, leaver in { "DOUBLE", "TARGET", "RANDOM" } do
@@ -347,9 +372,9 @@ assert(kept.xp == 100 and kept.look == "gold" and kept.owned["look:gold"] and Pr
 assert(Profile.merge({ coins = 5 }, Profile.empty()).xp == 0, "ancienne sauvegarde")
 -- Cris : 5 voix humaines, 8 cris de monstre, chacun avec son rugissement, tous mesurés
 local Sounds, Cues = require("../src/shared/Sounds"), require("../src/shared/Cues")
-assert(#Sounds.Scream == 5 and #Sounds.Monster.cry == 8 and #Sounds.Monster.layer == 8, "nombre de cris")
+assert(#Sounds.Scream == 5 and #Sounds.Monster.cry == 8 and #Sounds.Monster.layer == 8 and #Sounds.Monster.bass == 8, "nombre de cris")
 local heard = {}
-for _, list in { Sounds.Scream, Sounds.Monster.cry, Sounds.Monster.layer } do
+for _, list in { Sounds.Scream, Sounds.Monster.cry, Sounds.Monster.layer, Sounds.Monster.bass } do
 	for _, id in list do
 		assert(not heard[id], "cri en double : " .. id)
 		heard[id] = true

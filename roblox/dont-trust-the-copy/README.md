@@ -5,11 +5,12 @@ Horreur sociale, 1 à 12 joueurs, complétés par des bots.
 ## Tester
 1. Télécharger `DontTrustTheCopy.rbxlx`, l'ouvrir dans Roblox Studio, puis **Play** (F5).
 2. La map est construite au lancement : le chalet n'apparaît pas tant qu'on n'a pas appuyé sur Play.
-3. Pour choisir son rôle : `ReplicatedStorage > Shared > Config`, `ForceRole = "DOUBLE"`, `"KILLER"`, `"TARGET"` ou `"WITNESS"`.
+3. Pour choisir son rôle à la prochaine partie : le menu (engrenage), ligne de test DÉTECTIVE, MÉDIUM, GARDE, TUEUR, DOUBLE, COPIÉ, HASARD (Studio uniquement).
 4. Avatars en R15 (réglage par défaut des nouvelles expériences).
 
 Touches du Double : `F` attaquer, `R` saboter, `G` bloquer une porte, `T` faux cri.
 Touches du Tueur : `F` attaquer, `G` piège, `T` poupée maudite (boutons tactiles sur mobile).
+Pouvoir du Détective, du Médium et du Garde : `H`, une fois par nuit, pendant la chasse.
 
 ## Sauvegarde
 Les pièces ne sont sauvegardées que si le jeu est publié. Pour tester la sauvegarde dans Studio :
@@ -33,6 +34,14 @@ Reconstruire : `rojo build -o DontTrustTheCopy.rbxlx` · Tests : `sh tests/run.s
 - **Serveurs privés** : à activer dans les réglages de l'expérience, sur le Creator Hub.
 - **Taille du serveur** : 12 joueurs maximum.
 - **Questionnaire de maturité** : déclarer la peur forte, les sursauts et la violence sans sang.
+
+## Version 1.6 : retours du test de la 1.5
+- **Monstre** : toutes les fausses apparitions sont supprimées, il n'en reste qu'un vrai. Cris préparés à l'avance, lancés avec l'image.
+- **Métiers** (`Jobs.luau`, `Round:usePower`) : un pouvoir visible chacun, une carte qui l'explique, un livre des rôles dans le menu.
+- **Fumée et froid** (`Weather.luau`) : mur de brume, fumée sous les portes, buée, givre. Le Traqueur aussi voit moins loin.
+- **Objets et pièces** (`Props.luau`, `Stations.luau`, `MapBuilder.luau`) : tout le mobilier remodelé, météo juste derrière les vitres.
+- **Fluidité** (`Detail.luau`) : les petits détails des pièces lointaines ne sont pas dessinés.
+- **Croix** (`Ui.close`) : la même pour fermer chaque panneau.
 
 ## Version 1.5 : la version peur
 - **Le Traqueur** (`Stalker.luau` décide, `World:startStalker` lui donne un corps, `Prowler.luau` l'affiche) : pendant la chasse, un monstre rôde. Il entend courir, voit les lampes, poursuit, et perd sa proie hors de vue. Réglages `Stalker` dans `Config`. Il traite le Double comme les autres.

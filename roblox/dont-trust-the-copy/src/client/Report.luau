@@ -104,7 +104,7 @@ local function reveal(card, scare, wait)
 			Sfx.play(Sounds.Haunt.breath, 1.6, nil, 0.8)
 			Sfx.play(Sounds.Monster.voice, 1.2, nil, 0.8)
 		else
-			Mutation.cry(1.5, scare.cry)
+			Mutation.cry(0.8, scare.cry)
 		end
 		local flash = Instance.new("Frame")
 		flash.Size = UDim2.fromScale(1, 1)
@@ -155,6 +155,7 @@ function Report.show(data)
 	local t = ui.t
 	panel = Ui.panel(ui.gui, UDim2.fromScale(0.5, 0.52), UDim2.fromScale(0.78, 0.78), 30)
 	panel.Name = "Report"
+	Ui.close(panel, Report.close)
 	local function text(x, y, w, h, size, color, message, background)
 		local l = ui.label(panel, UDim2.fromScale(x, y), UDim2.fromScale(w, h), size, background)
 		l.TextColor3, l.Text, l.ZIndex = color, message, 31

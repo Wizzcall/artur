@@ -14,7 +14,7 @@ local phase = nil
 -- Coupe presque tout pendant un screamer : c'est le silence qui fait peur
 local group = Instance.new("SoundGroup")
 group.Name = "MusicGroup"
-group.Parent = SoundService
+group.Parent = Sfx.world() -- les cris font taire la musique avec le reste
 function Music.duck(on)
 	TweenService:Create(group, TweenInfo.new(if on then 0.5 else 2.5), { Volume = if on then 0.03 else 1 }):Play()
 end

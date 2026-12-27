@@ -178,6 +178,7 @@ end)
 
 -- ===== Actions des clients : jamais de confiance, tout est revérifié dans Round =====
 local lastAction = {}
+local testRole = nil
 toServer.OnServerEvent:Connect(function(player, kind, value)
 	local now = os.clock()
 	if now - (lastAction[player] or 0) < 0.1 then
@@ -224,6 +225,12 @@ toServer.OnServerEvent:Connect(function(player, kind, value)
 		Shop.prompt(player, value)
 		return
 	end
+	if kind == "testRole" then -- le menu de test, jamais actif dans le jeu publié
+		if RunService:IsStudio() and type(value) == "string" then
+			testRole = if value == "RANDOM" then nil else value
+		end
+		return
+	end
 	local p = world:_participant(player)
 	if not p then
 		return
@@ -258,6 +265,8 @@ toServer.OnServerEvent:Connect(function(player, kind, value)
 		round:emote(p, value)
 	elseif kind == "bet" then
 		round:bet(p, value)
+	elseif kind == "power" then
+		round:usePower(p)
 	elseif kind == "detective" then
 		round:detect(p)
 	elseif kind == "whisper" then
@@ -354,7 +363,7 @@ local function playRound()
 		end
 	end)
 
-	local forced = if RunService:IsStudio() then Config.ForceRole else nil
+	local forced = if RunService:IsStudio() then testRole or Config.ForceRole else nil
 	local ok, message = xpcall(function()
 		-- Les rôles sont tirés au début de run() ; les bots attendent la première phase
 		for _, p in participants do

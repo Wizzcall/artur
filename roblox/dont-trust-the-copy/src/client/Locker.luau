@@ -24,6 +24,9 @@ function Locker.start(ui)
 	local shownLook = "map"
 	local panel = Ui.panel(ui.gui, UDim2.fromScale(0.53, 0.55), UDim2.fromScale(0.64, 0.66), 10)
 	panel.Name = "Locker"
+	Ui.close(panel, function()
+		panel.Visible = false
+	end)
 	panel.Visible = false
 	Locker.panel = panel
 	local head = ui.label(panel, UDim2.fromScale(0.5, 0.02), UDim2.fromScale(0.94, 0.11), 24)
@@ -70,7 +73,7 @@ function Locker.start(ui)
 				if slot == "look" then
 					shownLook = item.id
 				else
-					local stop = Mutation.cry(0.8, item.id)
+					local stop = Mutation.cry(0.5, item.id)
 					task.delay(1.6, function()
 						stop(0.3)
 					end)

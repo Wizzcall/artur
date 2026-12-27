@@ -6,6 +6,7 @@ local Stations = require(script.Parent.Stations)
 local Themes = require(script.Parent.Themes)
 
 local MapBuilder = {}
+local Kit = Props.kit
 
 local DARK = Color3.fromRGB(48, 36, 30)
 local WOOD = Color3.fromRGB(92, 64, 45)
@@ -294,9 +295,12 @@ local function clutter(folder, theme, center, floor, random)
 		end
 	end
 	-- Taches d'humidité, lattes disjointes, fissures
-	for _ = 1, 4 do
-		local w = random:NextNumber(1.5, 5)
-		add(0.03, w, w * random:NextNumber(0.6, 1), random:NextNumber(-13, 13), 0.03, random:NextNumber(-13, 13), floor:Lerp(shadow, 0.35), M.Concrete, { shape = Enum.PartType.Cylinder, rz = 90, ghost = true, alpha = 0.35 })
+	for _ = 1, 3 do -- flaques : des lobes irréguliers, mouillés, jamais un rond parfait
+		local x, z = random:NextNumber(-13, 13), random:NextNumber(-13, 13)
+		for _ = 1, 4 do
+			local w = random:NextNumber(0.7, 2.6)
+			add(w, 0.04, w * random:NextNumber(0.4, 0.9), x + random:NextNumber(-1, 1), 0.02, z + random:NextNumber(-1, 1), floor:Lerp(shadow, 0.45), M.Glass, { round = true, ry = random:NextNumber(0, 180), ghost = true, alpha = 0.55, shine = 0.06 })
+		end
 	end
 	for _, s in { -1, 1 } do
 		local x, y = random:NextNumber(9, 14) * s, random:NextNumber(9, 11)
@@ -309,7 +313,13 @@ local function clutter(folder, theme, center, floor, random)
 		add(0.75, 0.02, 1, random:NextNumber(-13, 13), 0.12, random:NextNumber(-13, 13), theme.canvas:Lerp(Color3.new(1, 1, 1), random:NextNumber(0.1, 0.5)), M.SmoothPlastic, { ry = random:NextNumber(0, 180), rx = random:NextNumber(-3, 3), ghost = true })
 	end
 	for _ = 1, 3 do
-		add(0.9, 0.25, 1.2, random:NextNumber(-13, 13), 0.2, random:NextNumber(-13, 13), Color3.fromHSV(random:NextNumber(), 0.45, 0.3), M.Fabric, { ry = random:NextNumber(0, 180), ghost = true })
+		local book = Kit.sub(add, random:NextNumber(-13, 13), 0.16, random:NextNumber(-13, 13), 0, random:NextNumber(0, 360))
+		local cover = Color3.fromHSV(random:NextNumber(), 0.45, 0.24)
+		book(0.84, 0.2, 1.12, 0.02, 0, 0, Color3.fromRGB(176, 166, 140), M.SmoothPlastic, ghost)
+		for _, s in { -1, 1 } do
+			book(0.92, 0.04, 1.2, 0, s * 0.12, 0, cover, M.Leather, ghost)
+		end
+		book(1.2, 0.26, 0.26, -0.44, 0, 0, cover, M.Leather, { shape = Enum.PartType.Cylinder, ry = 90, ghost = true })
 	end
 	for _ = 1, 6 do
 		add(random:NextNumber(0.2, 0.6), 0.12, random:NextNumber(0.2, 0.5), random:NextNumber(-14, 14), 0.08, random:NextNumber(-14, 14), theme.wall, theme.wallMaterial, { ry = random:NextNumber(0, 180), ghost = true })
@@ -354,19 +364,57 @@ function MapBuilder.buildArena(id, parent)
 					frame.Position += face * way * 0.6
 					local canvas = put("Canvas", 1.9, 2.6, 7.2, s * 6.4, 0.1, theme.canvas, Enum.Material.Fabric)
 					canvas.Position += face * way * 0.72
-					local head = put("Portrait", 0.8, 1, 7.5, s * 6.4, 0.06, shadow, Enum.Material.Fabric)
-					head.Position += face * way * 0.8
-					local bust = put("Portrait", 1.4, 0.8, 6.4, s * 6.4, 0.06, shadow, Enum.Material.Fabric)
-					bust.Position += face * way * 0.8
+					-- Un vrai portrait : baguettes dorées, épaules, col, visage pâle aux orbites vides
+					local at = CFrame.new(canvas.Position) * CFrame.Angles(0, (if alongX then 0 else math.pi / 2) + (if way > 0 then math.pi else 0), 0)
+					local paint = Props.maker(folder, at)
+					local gilt, cloth = Color3.fromRGB(118, 92, 50), Enum.Material.Fabric
+					for _, e in { -1, 1 } do
+						Kit.tube(paint, Vector3.new(e * 1.06, -1.42, -0.02), Vector3.new(e * 1.06, 1.42, -0.02), 0.2, gilt, Enum.Material.Metal)
+						Kit.tube(paint, Vector3.new(-1.06, e * 1.42, -0.02), Vector3.new(1.06, e * 1.42, -0.02), 0.2, gilt, Enum.Material.Metal)
+					end
+					local skin = theme.canvas:Lerp(Color3.fromRGB(206, 190, 168), 0.6)
+					paint(1.78, 1.5, 0.05, 0, -0.95, -0.04, shadow, cloth, { round = true })
+					paint(0.5, 0.42, 0.05, 0, -0.32, -0.06, skin, cloth, { round = true })
+					paint(0.98, 1.1, 0.05, 0, 0.36, -0.05, shadow, cloth, { round = true }) -- cheveux
+					paint(0.76, 1, 0.06, 0, 0.24, -0.07, skin, cloth, { round = true })
+					for _, e in { -1, 1 } do
+						paint(0.22, 0.17, 0.04, e * 0.17, 0.36, -0.1, shadow, cloth, { round = true })
+					end
+					paint(0.3, 0.05, 0.04, 0, -0.04, -0.1, shadow, cloth, { round = true, rz = random:NextNumber(-8, 8) })
 					if random:NextNumber() < 0.3 then
 						for _, e in { -0.17, 0.17 } do
-							local eye = put("Eye", 0.13, 0.08, 7.6, s * 6.4 + e, 0.05, Color3.fromRGB(255, 60, 40), Enum.Material.Neon)
+							local eye = put("Eye", 0.09, 0.07, 7.56, s * 6.4 + e, 0.05, Color3.fromRGB(255, 60, 40), Enum.Material.Neon)
 							eye.Position += face * way * 0.85
 						end
 					end
 				end
 			end
 			put("Jamb", 0.6, 10.4, 5.2, s * 4.1, 1.5, theme.trim, theme.trimMaterial)
+			-- Le bas des murs : panneaux moulurés au chalet, carreaux fêlés ailleurs
+			for _, way in { -1, 1 } do
+				if not exterior or way ~= math.sign(line) then
+					local at = CFrame.new(if alongX then Vector3.new(center, 0, line) else Vector3.new(line, 0, center))
+						* CFrame.Angles(0, (if alongX then 0 else math.pi / 2) + (if way > 0 then math.pi else 0), 0)
+					local low = Props.maker(folder, at * CFrame.new(s * 10.4, 2.75, -0.5))
+					local tone = theme.wall:Lerp(theme.trim, 0.45)
+					if theme.beams then
+						low(12.6, 3.4, 0.06, 0, 0, 0, theme.trim, theme.trimMaterial, { ghost = true })
+						for i = -2, 2 do
+							low(1.95, 2.75, 0.14, i * 2.46, 0, 0, tone, theme.trimMaterial, { ghost = true })
+							low(1.45, 2.25, 0.22, i * 2.46, 0, 0, theme.wall:Lerp(theme.trim, 0.3), theme.trimMaterial, { ghost = true })
+						end
+					else
+						low(12.4, 3.4, 0.06, 0, 0.05, 0, tone, Enum.Material.Marble, { ghost = true })
+						for i = -3, 3 do
+							low(0.05, 3.4, 0.08, i * 1.77, 0.05, 0, tone:Lerp(shadow, 0.5), Enum.Material.SmoothPlastic, { ghost = true })
+						end
+						low(12.4, 0.05, 0.08, 0, 0.05, 0, tone:Lerp(shadow, 0.5), Enum.Material.SmoothPlastic, { ghost = true })
+						if random:NextNumber() < 0.7 then -- un carreau tombé
+							low(1.7, 1.62, 0.1, random:NextInteger(-3, 2) * 1.77 + 0.88, 0.9, 0, theme.wall:Lerp(shadow, 0.55), Enum.Material.Concrete, { ghost = true })
+						end
+					end
+				end
+			end
 		end
 		if exterior then
 			put("WallLow", 8, 3.5, 1.75, 0, 1, theme.wall, theme.wallMaterial)
@@ -389,6 +437,38 @@ function MapBuilder.buildArena(id, parent)
 			put("Mullion", 0.25, 6.5, 6.75, 0, 0.5, theme.trim, theme.trimMaterial)
 			put("Mullion", 8, 0.25, 6.9, 0, 0.5, theme.trim, theme.trimMaterial)
 			put("Sill", 8.8, 0.35, 3.6, 0, 1.9, theme.trim, theme.trimMaterial)
+			-- La météo tombe juste derrière la vitre : c'est là qu'on la regarde
+			local sky = put("Weather", 16, 1, theme.near.Height, 0, 11, shadow, Enum.Material.SmoothPlastic)
+			sky.Position += (if alongX then Vector3.new(0, 0, 1) else Vector3.new(1, 0, 0)) * out * 7.5
+			sky.Transparency, sky.CanCollide, sky.CanQuery, sky.CanTouch, sky.CastShadow = 1, false, false, false, false
+			local fall = Instance.new("ParticleEmitter")
+			fall.EmissionDirection, fall.LightInfluence = Enum.NormalId.Bottom, 0.2
+			for name, value in theme.near.Drops do
+				fall[name] = value
+			end
+			fall.Parent = sky
+			if id == "cabin" then -- neige sur le rebord, givre au coin des vitres, stalactites
+				local ledge = Props.maker(folder, CFrame.new(if alongX then Vector3.new(center, 0, line + out * 0.7) else Vector3.new(line + out * 0.7, 0, center)) * CFrame.Angles(0, if alongX then 0 else math.pi / 2, 0))
+				ledge(8.4, 0.5, 0.9, 0, 3.8, 0, Color3.fromRGB(226, 234, 246), Enum.Material.Snow, { round = true, ghost = true })
+				for i = 0, 5 do
+					local length = 0.5 + (i * 5 % 4) * 0.4
+					ledge(0.22, length * 2, 0.22, -3.4 + i * 1.36, 10, 0, Color3.fromRGB(190, 214, 236), Enum.Material.Ice, { round = true, ghost = true, alpha = 0.2 })
+				end
+				for _, s in { -1, 1 } do
+					ledge(2.6, 1.7, 0.06, s * 3.4, 3.9, out * (if alongX then -0.5 else 0.5), Color3.fromRGB(224, 236, 248), Enum.Material.Ice, { round = true, ghost = true, alpha = 0.45 })
+				end
+			end
+			-- Rideaux : une tringle, deux pans de tissu qui tombent, l'un parfois à moitié arraché
+			local inside = Props.maker(folder, CFrame.new(if alongX then Vector3.new(center, 0, line) else Vector3.new(line, 0, center))
+				* CFrame.Angles(0, (if alongX then 0 else math.pi / 2) + (if out < 0 then math.pi else 0), 0) * CFrame.new(0, 0, -1))
+			local metal = Color3.fromRGB(96, 78, 48)
+			Kit.tube(inside, Vector3.new(-4.9, 10.75, 0), Vector3.new(4.9, 10.75, 0), 0.16, metal, Enum.Material.Metal)
+			for _, s in { -1, 1 } do
+				inside(0.36, 0.36, 0.36, s * 5, 10.75, 0, metal, Enum.Material.Metal, { round = true })
+				local torn = random:NextNumber() < 0.3
+				local width, height = if torn then 0.9 else 1.7, if torn then 5.2 else 8.6
+				Kit.drape(inside, width, height, s * 4.1, 10.7 - height / 2, 0, theme.curtain, if torn then 3 else 6)
+			end
 		else
 			put("Lintel", 8, HEIGHT - 10, (HEIGHT + 10) / 2, 0, 1, theme.wall, theme.wallMaterial)
 			put("Frame", 9.2, 0.7, 10.2, 0, 1.6, theme.trim, theme.trimMaterial)
@@ -404,15 +484,37 @@ function MapBuilder.buildArena(id, parent)
 	end
 
 	local function hideout(origin)
-		local add = Props.maker(folder, origin)
-		local cabinet = add(5, 9, 4, 0, 4.5, 2, theme.cabinet, theme.cabinetMaterial, { name = "Cabinet" })
-		add(5.6, 0.5, 4.5, 0, 9.2, 1.9, theme.trim, theme.trimMaterial)
-		add(0.15, 8, 0.1, 0, 4.6, -0.03, shadow, Enum.Material.SmoothPlastic)
+		local cabinet = Props.maker(folder, origin)(5, 8.2, 3.9, 0, 4.7, 2.05, theme.cabinet:Lerp(shadow, 0.3), theme.cabinetMaterial, { name = "Cabinet" })
+		-- Tout le reste est rangé dessous : quand l'armoire tremble, tout tremble
+		local add = Props.maker(cabinet, origin)
+		local wood = theme.cabinetMaterial == Enum.Material.Wood
+		Kit.soft(add, 5.8, 0.42, 4.7, 0, 9.15, 1.95, theme.trim, theme.trimMaterial, 0.18)
+		add(5.4, 0.3, 4.3, 0, 8.85, 2, theme.cabinet, theme.cabinetMaterial)
+		add(5.3, 0.45, 4.2, 0, 0.62, 2, theme.trim, theme.trimMaterial)
+		for _, x in { -2.2, 2.2 } do
+			for _, z in { 0.35, 3.6 } do
+				add(0.6, 0.5, 0.6, x, 0.24, z, theme.trim, theme.trimMaterial, { round = true })
+			end
+			Kit.post(add, 7.9, 0.3, x * 1.13, 4.75, 0.02, theme.trim, theme.trimMaterial)
+		end
 		for _, side in { -1, 1 } do
-			add(2.1, 7.6, 0.12, side * 1.2, 4.6, -0.04, theme.cabinet, theme.cabinetMaterial)
-			add(0.2, 0.9, 0.2, side * 0.35, 4.6, -0.18, Color3.fromRGB(190, 160, 80), Enum.Material.Metal)
-			for slat = 0, 4 do
-				add(1.5, 0.1, 0.08, side * 1.2, 6.6 + slat * 0.3, -0.12, shadow, Enum.Material.SmoothPlastic)
+			Kit.framed(add, 2.3, 4.2, side * 1.18, 2.95, -0.02, theme.cabinet, theme.cabinetMaterial, { rail = 0.32 })
+			-- Persiennes : c'est par là qu'on regarde quand on se cache
+			add(2.3, 3.5, 0.1, side * 1.18, 6.85, 0.04, shadow, Enum.Material.SmoothPlastic)
+			for _, edge in { -1, 1 } do
+				add(0.32, 3.5, 0.2, side * 1.18 + edge * 0.99, 6.85, -0.02, theme.cabinet, theme.cabinetMaterial)
+				add(2.3, 0.32, 0.2, side * 1.18, 6.85 + edge * 1.6, -0.02, theme.cabinet, theme.cabinetMaterial)
+			end
+			for slat = 0, 7 do
+				add(1.68, 0.3, 0.07, side * 1.18, 5.62 + slat * 0.35, -0.02, theme.cabinet, theme.cabinetMaterial, { rx = 38 })
+			end
+			if wood then
+				Kit.knob(add, side * 0.24, 4.95, -0.14)
+			else
+				Kit.handle(add, 0.9, side * 0.24, 4.95, -0.1, Color3.fromRGB(150, 152, 156), true)
+			end
+			for _, y in { 1.6, 4.4, 7.9 } do
+				Kit.post(add, 0.5, 0.15, side * 2.36, y, -0.12, Color3.fromRGB(110, 92, 60), Enum.Material.Metal)
 			end
 		end
 		table.insert(arena.hideSpots, {
@@ -490,6 +592,24 @@ function MapBuilder.buildArena(id, parent)
 		if room.rug then
 			part("Rug", Vector3.new(11, 0.08, 11), center + Vector3.new(0, 0.04, 0), room.rug, Enum.Material.Fabric)
 			part("RugBorder", Vector3.new(12, 0.05, 12), center + Vector3.new(0, 0.025, 0), theme.trim, Enum.Material.Fabric)
+			local weave = Props.maker(folder, CFrame.new(center + Vector3.new(0, 0.1, 0)))
+			local cloth, pale, flat = Enum.Material.Fabric, room.rug:Lerp(Color3.fromRGB(196, 170, 120), 0.45), { ghost = true }
+			for _, s in { -1, 1 } do -- double liseré, coins, franges
+				for _, d in { 4.9, 4.4 } do
+					weave(d * 2, 0.02, 0.14, 0, 0, s * d, pale, cloth, flat)
+					weave(0.14, 0.02, d * 2, s * d, 0, 0, pale, cloth, flat)
+				end
+				for i = 0, 15 do
+					weave(0.14, 0.03, 0.6, -5.75 + i * 0.77, -0.06, s * 6.25, pale, cloth, { ry = (i * 7 % 5) * 5 - 10, ghost = true })
+				end
+				for _, t in { -1, 1 } do
+					weave(1.5, 0.03, 1.5, s * 3.4, 0, t * 3.4, pale, cloth, { ry = 45, ghost = true })
+					weave(1, 0.05, 1, s * 3.4, 0, t * 3.4, room.rug, cloth, { ry = 45, ghost = true })
+				end
+			end
+			for i, ring in { { 5.2, pale }, { 4.7, theme.trim }, { 3.6, pale }, { 3.1, room.rug } } do -- médaillon
+				Kit.post(weave, 0.02 + i * 0.008, ring[1], 0, 0, 0, ring[2], cloth, { ghost = true })
+			end
 		end
 
 		-- Trois meubles et une cachette, un par coin
@@ -543,12 +663,31 @@ function MapBuilder.buildArena(id, parent)
 
 		-- Suspension
 		part("Cord", Vector3.new(0.12, 2, 0.12), center + Vector3.new(0, HEIGHT - 1, 0), shadow, Enum.Material.Metal)
-		lampAt(theme.lampSize, center + Vector3.new(0, HEIGHT - 2.2, 0), 32, ({ 1.1, 0.7, 1, 0.55, 1.2, 0.8, 0.5, 1, 0.75 })[index])
+		local bulb = lampAt(theme.lampSize, center + Vector3.new(0, HEIGHT - 2.2, 0), 32, ({ 1.1, 0.7, 1, 0.55, 1.2, 0.8, 0.5, 1, 0.75 })[index])
 		if index % 2 == 1 then -- une pièce sur deux
 			practical(CFrame.new(center + Vector3.new(0, 11.7, -ROOM / 2 + 0.75)) * CFrame.Angles(0, math.pi, 0))
 		end
-		local shade = part("Shade", theme.lampSize + Vector3.new(0.6, 0, 0.6), center + Vector3.new(0, HEIGHT - 1.8, 0), theme.trim, Enum.Material.Metal)
-		shade.CastShadow = false
+		local above = Props.maker(folder, CFrame.new(center + Vector3.new(0, HEIGHT - 2, 0)))
+		local pieces = {}
+		if theme.beams then -- abat-jour en tôle au-dessus d'une ampoule
+			bulb.Shape, bulb.Size = Enum.PartType.Ball, Vector3.one * 0.85
+			for i, w in { 3, 2.5, 1.9, 1.2 } do
+				pieces[i] = Kit.post(above, 0.16, w, 0, 0.02 + i * 0.13, 0, theme.trim, Enum.Material.Metal)
+			end
+			pieces[5] = Kit.post(above, 0.4, 0.4, 0, 0.75, 0, Color3.fromRGB(120, 94, 52), Enum.Material.Metal)
+		else -- réglette : un tube qui éclaire, un tube mort à côté
+			bulb.Shape, bulb.Size = Enum.PartType.Cylinder, Vector3.new(theme.lampSize.X - 0.5, 0.26, 0.26)
+			bulb.Position += Vector3.new(0, -0.1, -0.32)
+			above(theme.lampSize.X, 0.24, 0.5, 0, -0.02, 0, theme.trim, Enum.Material.Metal, { ghost = true }).CastShadow = false
+			pieces[1] = above(theme.lampSize.X - 0.5, 0.26, 0.26, 0, -0.3, 0.32, Color3.fromRGB(96, 100, 100), Enum.Material.SmoothPlastic, { shape = Enum.PartType.Cylinder, ghost = true })
+			for i, z in { -0.32, 0.32 } do
+				pieces[i + 1] = above(theme.lampSize.X, 0.1, 0.8, 0, 0.05, z * 1.9, theme.trim, Enum.Material.Metal, { rx = -math.sign(z) * -24, ghost = true })
+				pieces[i + 3] = above(0.24, 0.4, 1.1, math.sign(z) * (theme.lampSize.X / 2 - 0.1), -0.22, 0, Color3.fromRGB(60, 64, 66), Enum.Material.Metal, { ghost = true })
+			end
+		end
+		for _, piece in pieces do
+			piece.CastShadow = false
+		end
 
 		-- Poussière en suspension
 		local dust = Instance.new("ParticleEmitter")
@@ -587,8 +726,9 @@ function MapBuilder.buildArena(id, parent)
 	})
 
 	-- ===== Dehors =====
-	for _ = 1, 90 do
-		local angle, distance = random:NextNumber(0, 2 * math.pi), random:NextNumber(82, 170)
+	for i = 1, 40 do
+		-- Réparti tout autour, plus dense près des fenêtres
+		local angle, distance = (i + random:NextNumber(-0.4, 0.4)) * 2.4, 80 + 70 * random:NextNumber() ^ 1.5
 		theme.scenery(Props.maker(folder, CFrame.new(math.cos(angle) * distance, -1, math.sin(angle) * distance) * CFrame.Angles(0, angle, 0)), random)
 	end
 	for _, o in { { 0, HALF + 10, 130, 18 }, { 0, -HALF - 10, 130, 18 }, { HALF + 10, -30, 18, 78 }, { HALF + 10, 55, 18, 26 }, { -HALF - 10, 0, 18, 130 } } do
@@ -605,6 +745,28 @@ function MapBuilder.buildArena(id, parent)
 	end
 	-- La silhouette derrière une fenêtre approche chaque nuit : elle est posée par Haunts
 	folder:SetAttribute("WatcherWall", -HALF)
+
+	-- Les petits détails, rangés par pièce : chaque joueur ne dessine que ceux qui sont près de lui
+	local shelves = {}
+	for i, room in arena.rooms do
+		local shelf = Instance.new("Folder")
+		shelf.Name = "Detail"
+		shelf:SetAttribute("Center", room.center)
+		shelf.Parent = folder
+		shelves[i] = shelf
+	end
+	for _, object in folder:GetChildren() do
+		if object.Name == "Prop" and not object.CanQuery and math.max(math.abs(object.Position.X), math.abs(object.Position.Z)) < HALF + 1 then
+			local best, gap = 1, math.huge
+			for i, room in arena.rooms do
+				local distance = (object.Position - room.center).Magnitude
+				if distance < gap then
+					best, gap = i, distance
+				end
+			end
+			object.Parent = shelves[best]
+		end
+	end
 
 	folder.Parent = parent
 	return arena

@@ -39,24 +39,31 @@ function Stalker:rest()
 	self.wake = self.env.now() + between(self.rng, self.c.Rest)
 end
 
--- Il réapparaît loin de tout le monde : jamais sur quelqu'un
+-- Il réapparaît loin, et hors de vue : jamais sur quelqu'un, jamais surgi de nulle part.
+-- Plus il attend une place, moins il est exigeant : à douze dans la maison, le coin parfait n'existe pas.
 function Stalker:appear()
-	local best, far = nil, -1
+	self.tries = (self.tries or 0) + 1
+	local need = math.max(self.c.Clear - 3 * self.tries, 18)
+	local best, score = nil, -1
 	for _, spot in self.env.spots() do
-		local near = math.huge
+		local near, seen = 60, false
 		for _, prey in self.env.prey() do
 			near = math.min(near, ((prey.position - spot) * FLAT).Magnitude)
+			seen = seen or self.env.sees(spot, prey.position)
 		end
-		near = math.min(near, 60) + self.rng:NextNumber() * 14 -- pas toujours le même coin
-		if near > far then
-			best, far = spot, near
+		if near >= need and (not seen or self.tries > 8) then
+			local mark = near + self.rng:NextNumber() * 14 -- pas toujours le même coin
+			if mark > score then
+				best, score = spot, mark
+			end
 		end
 	end
-	if best and far >= self.c.Clear then
+	if best then
+		self.tries = 0
 		self.at = best * FLAT
 		self:become("roam")
 	else
-		self.wake = self.env.now() + 2
+		self.wake = self.env.now() + 1
 	end
 end
 
@@ -130,6 +137,16 @@ function Stalker:step(dt)
 
 	if self.state == "spot" then
 		-- Il se fige et hurle : c'est ta seconde d'avance
+		-- De près il n'attend pas : il crie en courant. De loin, il se dresse un instant.
+		for _, prey in env.prey() do
+			if prey.p == self.target then
+				local gap = (prey.position - self.at) * FLAT
+				self.heading = if gap.Magnitude > 0.1 then gap.Unit else self.heading
+				if gap.Magnitude < c.Near then
+					self.since = math.min(self.since, now - c.Shout + 0.15)
+				end
+			end
+		end
 		if now - self.since >= c.Shout then
 			self.tired = now + c.Tire
 			self.lostAt = now
@@ -191,12 +208,12 @@ function Stalker:step(dt)
 	-- Après une poursuite ratée, il souffle avant d'en relancer une
 	if seen and now >= (self.calmUntil or 0) then
 		self.target, self.last = seen.p, seen.position
-		self.calmUntil = now + c.Tire + 6
+		self.calmUntil = now + c.Tire + c.Calm
 		self.heading = ((seen.position - self.at) * FLAT).Unit
 		self:become("spot")
 		env.hunted(seen.p, true)
 		return
-	elseif heard and self.state ~= "seek" then
+	elseif heard and self.state == "roam" and now >= (self.deafUntil or 0) then
 		self:become("seek")
 		self:go(heard.position)
 	end
@@ -208,6 +225,7 @@ function Stalker:step(dt)
 		if now - self.since > 2.6 then
 			self:become("roam")
 			self.path = {}
+			self.deafUntil = now + c.Deaf -- il ne revient pas sur ses pas à chaque bruit
 		end
 	elseif self.state == "roam" and self:walk(c.Roam * dt) then
 		-- Il se rapproche souvent de quelqu'un, sans savoir où exactement

@@ -1,7 +1,7 @@
 -- Tous les réglages du jeu sont ici : change une valeur, relance, teste.
 return {
-	Version = "1.5.1", -- affichée dans le diagnostic
-	-- TEST DANS STUDIO UNIQUEMENT : "DOUBLE", "KILLER", "TARGET" (le vrai copié), "WITNESS" ou nil (hasard)
+	Version = "1.6", -- affichée dans le diagnostic
+	-- TEST DANS STUDIO UNIQUEMENT : "DOUBLE", "KILLER", "TARGET" (le vrai copié), "WITNESS", "DETECTIVE", "MEDIUM", "GUARD" ou nil (hasard)
 	ForceRole = nil :: string?,
 	-- TEST DANS STUDIO UNIQUEMENT : la scène du Double, "stand", "ceiling", "mirror", "door", "crawl" ou nil (hasard)
 	ForceScene = nil :: string?,
@@ -37,6 +37,12 @@ return {
 	RevealTime = 7,
 	EndTime = 21, -- scène de fin au ralenti (7,4 s), puis bilan
 
+	-- Pouvoirs des métiers, une fois par nuit pendant la chasse (touche H)
+	PowerRange = 15, -- Détective : distance du joueur suivi
+	VisionTime = 8, -- Médium : le Traqueur visible à travers les murs
+	DomeRange = 12, -- Garde : rayon et durée de la bulle
+	DomeTime = 12,
+
 	-- Pouvoirs du Double
 	AttackRange = 9,
 	AttackDelay = 10, -- aucune attaque pendant les premières secondes de la chasse
@@ -67,23 +73,27 @@ return {
 	PassageTime = 2.4,
 	PassageCooldown = 15,
 	EventDelay = { 16, 34 }, -- secondes après le début de la chasse
-	EventTime = { fog = 20, lock = 7, alarm = 12, thing = 11 },
+	FogSight = 16, -- dans la fumée, le Traqueur ne voit pas plus loin
+	EventTime = { fog = 24, lock = 7, alarm = 12, thing = 11 },
 	ThingWarn = 4, -- temps pour quitter son chemin ou se cacher
 	ThingRange = 6.5,
 
 	-- LE TRAQUEUR : il rôde pendant la chasse, entend, voit et poursuit (src/server/Stalker.luau)
 	Stalker = {
-		From = 9, -- secondes de répit au début de la chasse
-		Rest = { 9, 16 }, -- absence après une prise
-		Clear = 30, -- il n'apparaît jamais plus près que ça
-		Roam = 8, -- vitesses, en studs par seconde ; un joueur court à 16
+		From = 14, -- secondes de répit au début de la chasse
+		Rest = { 16, 24 }, -- absence après une prise
+		Clear = 34, -- distance souhaitée quand il apparaît (jamais moins de 18)
+		Roam = 7, -- vitesses, en studs par seconde ; un joueur court à 16
 		Seek = 13,
 		Chase = { 15, 16.6, 17.6 }, -- nuit 1, 2, 3 : la première nuit on peut le semer à la course
 		SightLit = 46, -- il voit une lampe allumée de loin…
 		SightDark = 11, -- … et presque rien dans le noir
 		Hear = 26, -- il entend courir à cette distance
 		Quiet = 10, -- au-dessus de cette vitesse, on fait du bruit
-		Shout = 1, -- il hurle avant de courir
+		Near = 24, -- plus près que ça, il attaque tout de suite
+		Calm = 12, -- après une poursuite ratée, il te laisse souffler
+		Deaf = 7, -- après une fausse piste, il ignore les bruits de pas
+		Shout = 0.9, -- il hurle avant de courir
 		Lose = 3.2, -- hors de vue pendant ce temps, il te perd
 		Tire = 13, -- durée maximale d'une poursuite
 		Reach = 4.4,
@@ -138,14 +148,12 @@ return {
 	BotTrapChance = 0.12, -- à chaque décision du Double bot pendant la chasse
 
 	-- La peur monte par vagues : répit, montée, silence, apparition (secondes, au hasard entre deux valeurs)
-	DreadRest = { 3, 9 }, -- répit : un petit événement de décor, rien de plus
-	DreadBuild = { 3, 10 }, -- ça s'approche : pas, souffle, lampes, l'image s'assombrit
-	DreadAmbush = 0.3, -- chance qu'il surgisse sans aucune annonce
-	DreadTwice = 0.25, -- chance qu'il revienne juste après
-	DreadFalse = 0.15, -- parfois il ne se passe rien, et c'est pire
+	DreadRest = { 16, 28 }, -- répit : un petit événement de décor, rien de plus
+	DreadBuild = { 6, 11 }, -- ça s'approche : pas, souffle, lampes, l'image s'assombrit
+	DreadFalse = 0.3, -- parfois il ne se passe rien, et c'est pire
 	HauntPerNight = 0.13, -- chaque nuit, les vagues se rapprochent de 13 %
 	HauntCalmFactor = 1.4, -- répit plus long avant la coupure
-	ScatterDelay = { 2.5, 6 }, -- bruitages du décor
+	ScatterDelay = { 9, 18 }, -- bruitages du décor
 
 	-- Portes
 	DoorCloseTime = 9, -- une porte ouverte se referme seule

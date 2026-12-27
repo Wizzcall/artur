@@ -25,10 +25,11 @@ return {
 	Scream = ids("9114397739", "9114397912", "9118844399", "9116455270", "9116454942"),
 	-- La transformation et les screamers
 	Monster = {
-		-- Huit cris, tous différents. Chaque hurlement a SON rugissement grave, à la même place dans `layer` :
-		-- le hurlement perce, le rugissement apporte les basses. Voir Sfx.roar.
-		cry = ids("9043345132", "9043345135", "9043345275", "9046348407", "9114038247", "9114038246", "9114037671", "9114037509"),
+		-- Huit cris. Un cri = trois sons lancés ensemble, à la même place dans chaque liste (voir Sfx.roar) :
+		-- le hurlement, le rugissement, et un coup de basse. Hurlements et basses frappent dès le début du fichier.
+		cry = ids("9043346123", "9043346124", "9043345438", "9043345437", "9043345730", "9043345132", "9043345011", "9043345275"),
 		layer = ids("9113985466", "9116299987", "9113987603", "9116300326", "9113985451", "9116300177", "9116300173", "9116292371"),
+		bass = ids("1843027425", "1843027344", "1843027363", "1843027443", "1843027458", "9043342495", "87457247631454", "1843027393"),
 		-- Ce qu'il fait quand il ne crie pas : grognements et souffles, tant qu'il est là
 		voice = ids(
 			"9125470992", "9125469893", "9113971594", "9125470377", "9125470318", "9113973128",

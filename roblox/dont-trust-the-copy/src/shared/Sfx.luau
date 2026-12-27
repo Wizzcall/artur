@@ -3,6 +3,7 @@
 -- Cues dit où chacun commence vraiment, et de combien le monter.
 local Debris = game:GetService("Debris")
 local SoundService = game:GetService("SoundService")
+local TweenService = game:GetService("TweenService")
 local Cues = require(script.Parent:WaitForChild("Cues"))
 
 local Sounds = require(script.Parent:WaitForChild("Sounds"))
@@ -10,6 +11,7 @@ local Sounds = require(script.Parent:WaitForChild("Sounds"))
 local Sfx = {}
 
 local LOUDEST = 10 -- limite de Roblox
+local QUIET = 0.7 -- le monde joue sous le niveau des cris, pour leur laisser la place
 local random = Random.new()
 local bags = setmetatable({}, { __mode = "k" }) -- une liste oubliée emporte son sac
 
@@ -51,51 +53,124 @@ function Sfx.play(list, volume, parent, speed, life)
 	Sfx.tune(sound, Sfx.pick(list), volume)
 	sound.PlaybackSpeed = speed or random:NextNumber(0.94, 1.06)
 	sound.RollOffMinDistance, sound.RollOffMaxDistance = 10, 130
+	sound.SoundGroup = Sfx.world()
 	sound.Parent = parent or SoundService
 	sound:Play()
 	Debris:AddItem(sound, life or 14)
 	return sound
 end
 
--- Le compresseur des cris de monstre : il tasse les pointes, donc on peut pousser fort sans grésiller
-local beast
-local function beastGroup()
-	if not beast then
-		beast = Instance.new("SoundGroup")
-		beast.Name = "Beast"
-		local press = Instance.new("CompressorSoundEffect")
-		press.Threshold, press.Ratio = -14, 5
-		press.Attack, press.Release = 0.004, 0.12
-		press.GainMakeup = 11
-		press.Parent = beast
-		beast.Parent = SoundService
+-- Tout ce qui n'est ni un cri ni la réserve passe par ce groupe : on peut donc le faire taire d'un coup
+local world
+function Sfx.world()
+	if not world then
+		world = Instance.new("SoundGroup")
+		world.Name, world.Volume = "World", QUIET
+		world.Parent = SoundService
 	end
-	return beast
+	return world
 end
 
--- UN cri de monstre : le hurlement, et son rugissement grave dont on gonfle les basses.
--- `special` : une autre liste que les huit cris (cris à débloquer). Renvoie les deux sons.
-function Sfx.roar(volume, parent, speed, special)
-	local cries, layers = Sounds.Monster.cry, Sounds.Monster.layer
-	local cry = Sfx.pick(special or cries)
-	local low = layers[table.find(cries, cry) or random:NextInteger(1, #layers)]
-	speed = speed or 1
-	local pair = {
-		Sfx.play({ cry }, volume, parent, speed * random:NextNumber(0.94, 1.03)),
-		Sfx.play({ low }, volume * 1.5, parent, math.max(0.55, speed * 0.8)),
-	}
-	for i, sound in pair do
-		sound.SoundGroup = beastGroup()
-		local tone = Instance.new("EqualizerSoundEffect")
-		tone.LowGain = if i == 2 then 9 else 4
-		tone.MidGain = if i == 2 then 1 else 0
-		tone.HighGain = if i == 2 then -4 else -2 -- moins d'aigu qui pique, plus de coffre
-		tone.Parent = sound
-		local crush = Instance.new("DistortionSoundEffect")
-		crush.Level = if i == 2 then 0.3 else 0.2 -- les basses restent audibles sur un téléphone
-		crush.Parent = sound
+-- ===== LE CRI =====
+-- Trois sons à la même milliseconde : hurlement, rugissement, coup de basse. Ils sont fabriqués et chargés
+-- dès l'arrivée du joueur, et rejoués tels quels : un son créé au moment du cri partirait en retard sur l'image.
+local BANKS = { { "cry", 1.5, 0.9 }, { "layer", 1.2, 0.8 }, { "bass", 2, 1 } } -- liste, puissance, vitesse
+local beast, stock, turns = nil, nil, {}
+local current = nil -- le cri en cours : jamais deux à la fois
+
+function Sfx.prepare()
+	if stock then
+		return stock
 	end
-	return pair
+	stock = {}
+	beast = Instance.new("SoundGroup")
+	beast.Name = "Beast"
+	local tone = Instance.new("EqualizerSoundEffect")
+	tone.LowGain, tone.MidGain, tone.HighGain = 2, 0, 0
+	tone.Parent = beast
+	beast.Parent = SoundService
+	local all = {}
+	for i in Sounds.Monster.cry do
+		stock[i], turns[i] = {}, i
+		for n, bank in BANKS do
+			local sound = Sfx.tune(Instance.new("Sound"), Sounds.Monster[bank[1]][i], bank[2])
+			sound.Name = "Cry" .. i .. bank[1]
+			sound.SoundGroup = beast
+			sound.Parent = SoundService
+			stock[i][n] = { sound = sound, id = sound.SoundId, full = sound.Volume, start = sound.TimePosition }
+			table.insert(all, sound)
+		end
+	end
+	task.spawn(function()
+		pcall(function()
+			game:GetService("ContentProvider"):PreloadAsync(all)
+		end)
+	end)
+	return stock
+end
+
+-- power : 0 à 1. speed : plus grave ou plus aigu. special : une liste à la place du hurlement (cris à débloquer).
+-- only : force un des huit cris. Renvoie { sounds, heard(), fade(secondes, vitesse finale) }.
+function Sfx.roar(power, speed, special, only)
+	Sfx.prepare()
+	speed = speed or 1
+	if current then
+		current.fade(0)
+	end
+	local trio = stock[only or Sfx.pick(turns)]
+	local cry, tweens, began = { sounds = {} }, {}, os.clock()
+	-- Le monde se tait d'un coup : c'est ce vide qui rend le cri énorme
+	Sfx.world().Volume = QUIET * 0.06
+	for n, voice in trio do
+		local sound = voice.sound
+		if n == 1 and special then
+			sound = Sfx.tune(Instance.new("Sound"), Sfx.pick(special), BANKS[1][2])
+			sound.SoundGroup, sound.Parent = beast, SoundService
+			Debris:AddItem(sound, 10)
+		else
+			for _, tween in voice.tweens or {} do
+				tween:Cancel()
+			end
+			sound:Stop()
+			sound.Volume = voice.full
+			sound.TimePosition = voice.start
+			voice.tweens = tweens
+		end
+		sound.Volume *= power or 1
+		sound.PlaybackSpeed = BANKS[n][3] * (if n == 3 then 1 else speed)
+		sound:Play()
+		cry.sounds[n] = sound
+	end
+	-- Vrai dès que le son sort vraiment : l'image attend ce moment (0,3 s au plus)
+	function cry.heard()
+		local first = cry.sounds[1]
+		return os.clock() - began > 0.3 or (first.IsPlaying and first.TimePosition > trio[1].start + 0.01)
+	end
+	function cry.fade(seconds, final)
+		if current == cry then
+			current = nil
+			TweenService:Create(Sfx.world(), TweenInfo.new(1.8), { Volume = QUIET }):Play()
+		elseif cry.done then
+			return
+		end
+		cry.done = true
+		for _, sound in cry.sounds do
+			if seconds <= 0 then
+				sound:Stop()
+			else
+				local tween = TweenService:Create(sound, TweenInfo.new(seconds), { Volume = 0, PlaybackSpeed = final or sound.PlaybackSpeed })
+				table.insert(tweens, tween)
+				tween:Play()
+			end
+		end
+	end
+	current = cry
+	task.delay(4, function() -- personne ne l'a coupé : le monde revient quand même
+		if current == cry then
+			cry.fade(1.5)
+		end
+	end)
+	return cry
 end
 
 -- Il est là, donc on l'entend : grognements et souffles, jamais en boucle, tant que `part` existe.

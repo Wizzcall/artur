@@ -48,6 +48,7 @@ function Round.new(world, config, rules, rng, participants)
 		p.sayReady, p.hauntReady, p.flawed = 0, 0, false
 		p.torch, p.lit, p.battery = false, false, config.TorchTime
 		p.caught, p.darkUntil = 0, nil
+		p.powerNight, p.path = 0, {}
 	end
 	return self
 end
@@ -98,6 +99,7 @@ function Round:waitPhase(duration, early)
 		self:updateTorches()
 		self:updateFlaws()
 		self:updateEvent()
+		self:updatePaths()
 		self.world:wait(0.1)
 	end
 end
@@ -233,6 +235,74 @@ function Round:protect(p, index)
 	end
 	self.guarded = chosen
 	self.world:send(p, "toast", { text = { k = "toast.guarding", name = chosen.name } })
+	return true
+end
+
+-- ===== Les pouvoirs des métiers : une fois par nuit, pendant la chasse =====
+local JOBS = { "detective", "medium", "guard" }
+
+function Round:jobOf(p)
+	for _, job in JOBS do
+		if self[job] == p then
+			return job
+		end
+	end
+	return nil
+end
+
+-- Les pièces traversées depuis le noir ; la première est celle d'avant le noir
+function Round:updatePaths()
+	if self.phase ~= "HUNT" or self.world:now() < (self.nextPath or 0) then
+		return
+	end
+	self.nextPath = self.world:now() + 1.5
+	for _, p in self:living() do
+		local room = self.world:room(p)
+		if p.path[#p.path] ~= room or #p.path == 1 then
+			table.insert(p.path, room)
+			if #p.path > 6 then
+				table.remove(p.path, 2)
+			end
+		end
+	end
+end
+
+function Round:usePower(p)
+	local job = self:jobOf(p)
+	if not job or self.phase ~= "HUNT" or not self:canInteract(p) or p.powerNight == self.night then
+		return false
+	end
+	local config, world = self.config, self.world
+	if job == "detective" then
+		local nearest, best = nil, config.PowerRange
+		for _, q in self:living() do
+			local distance = world:distance(p, q)
+			if q ~= p and distance < best and not q.hidden and not q.inScene then
+				nearest, best = q, distance
+			end
+		end
+		if not nearest then
+			world:send(p, "toast", { text = "power.nobody" })
+			return false
+		end
+		-- Le nom affiché, jamais le vrai : à lui de comparer avec ce que les autres ont vu
+		world:send(p, "power", {
+			name = if nearest == self.double then self.target.name else nearest.name,
+			rooms = table.clone(nearest.path),
+			model = world:body(nearest),
+		})
+	elseif job == "medium" then
+		if not world:prowling() then
+			world:send(p, "toast", { text = "power.silence" })
+			return false
+		end
+		world:send(p, "power", { vision = config.VisionTime })
+	else
+		world:dome(p, config.DomeRange, config.DomeTime)
+		world:send(p, "power", { dome = true })
+		world:send(p, "toast", { text = "power.dome", seconds = 4 })
+	end
+	p.powerNight = self.night
 	return true
 end
 
@@ -609,7 +679,8 @@ function Round:crawl(p, spot)
 end
 
 -- ===== Un événement par nuit, pendant la chasse =====
-local EVENTS = { "fog", "lock", "alarm", "thing" }
+-- « thing » reste jouable à la main, mais n'est plus tirée au sort : un seul monstre dans la maison
+local EVENTS = { "fog", "lock", "alarm" }
 
 function Round:planEvent()
 	if #self.eventBag == 0 then
@@ -665,6 +736,10 @@ end
 -- Le Double et le Tueur aussi : sinon il les dénoncerait.
 function Round:caught(p)
 	if self.phase ~= "HUNT" or not p.alive or p.trappedUntil or p.inScene or type(p.hidden) == "table" or self:outcome() then
+		return false
+	end
+	if self.world:sheltered(p) then -- la bulle du Garde l'arrête net
+		self.world:send(p, "toast", { text = "power.saved", seconds = 4 })
 		return false
 	end
 	self:unhide(p)
@@ -1042,11 +1117,13 @@ function Round:chooseRoles(forced)
 		self.killer = pool[self.rng:NextInteger(1, #pool)]
 	end
 	self.forcedTarget = if forced == "TARGET" then player else nil
-	self.avoidTarget = if forced == "WITNESS" then player else nil
+	-- On ne copie pas celui qui teste un métier : il doit pouvoir voter et s'en servir
+	local spared = forced == "WITNESS" or forced ~= nil and table.find(JOBS, string.lower(forced)) ~= nil
+	self.avoidTarget = if spared then player else nil
 end
 
 -- Détective, Médium et Garde parmi les humains, joueurs avant bots
-function Round:assignJobs()
+function Round:assignJobs(forced)
 	local players, bots = {}, {}
 	for _, p in self.participants do
 		if not self:isEvil(p) then
@@ -1058,6 +1135,10 @@ function Round:assignJobs()
 		table.insert(order, p)
 	end
 	local jobs = self.rules.shuffle(self.rng, if #order >= 3 then { "detective", "medium", "guard" } else { "detective", "medium" })
+	local wanted = forced and table.find(jobs, string.lower(forced))
+	if wanted then
+		jobs[1], jobs[wanted] = jobs[wanted], jobs[1] -- le premier de la liste est un joueur
+	end
 	for i, job in jobs do
 		self[job] = order[i]
 	end
@@ -1126,14 +1207,14 @@ function Round:calm()
 			self.world:send(p, "role", {
 				isDouble = p == self.double,
 				isKiller = p == self.killer,
-				card = if p == self.double then "double" elseif p == self.killer then "killer" else "human",
+				card = if p == self.double then "double" elseif p == self.killer then "killer" else self:jobOf(p) or "human",
 				text = if p == self.double then "role.double" elseif p == self.killer then "role.killer" else "role.human",
 			})
 		end
-		self.world:send(self.detective, "job", { text = "job.detective" })
-		self.world:send(self.medium, "job", { text = "job.medium" })
-		if self.guard then
-			self.world:send(self.guard, "job", { text = "job.guard" })
+		for _, job in JOBS do
+			if self[job] then
+				self.world:send(self[job], "power", { job = job })
+			end
 		end
 		if self.killer then
 			self.world:send(self.killer, "job", { text = { k = "job.killer", name = self.double.name } })
@@ -1164,6 +1245,7 @@ function Round:blackout()
 	self:updateHidden(true) -- personne ne reste dans un passage
 	for _, p in self:living() do
 		p.room = self.world:room(p)
+		p.path = { p.room }
 	end
 	self:setPhase("BLACKOUT", self.config.BlackoutTime, "blackout.title", "")
 	local finish = self.world:now() + self.config.BlackoutTime
@@ -1577,7 +1659,7 @@ end
 
 function Round:run(forced)
 	self:chooseRoles(forced)
-	self:assignJobs()
+	self:assignJobs(forced)
 	self:sendProgress()
 	for night = 1, self.config.MaxNights do
 		self.night = night

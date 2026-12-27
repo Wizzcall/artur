@@ -10,8 +10,8 @@ local Creature = require(Shared:WaitForChild("Creature"))
 local Sounds = require(Shared:WaitForChild("Sounds"))
 local Sfx = require(Shared:WaitForChild("Sfx"))
 
-local Haunts = require(script.Parent:WaitForChild("Haunts"))
 local Vignette = require(script.Parent:WaitForChild("Vignette"))
+local Weather = require(script.Parent:WaitForChild("Weather"))
 
 local Events = {}
 
@@ -152,11 +152,10 @@ local function thing(data)
 	end
 end
 
--- Gyrophares sur les lampes les plus proches, et quelqu'un entre deux éclats
+-- Gyrophares sur les lampes les plus proches
 local function alarm(data)
 	local sound = play(if data.map == "school" then Sounds.Event.alarmSchool else Sounds.Event.alarm, 0.7)
 	sound.Looped = true
-	local on = true
 	local beacons = {}
 	for i, lamp in nearest("Lamp", 4) do
 		local holder = Instance.new("Part")
@@ -180,11 +179,7 @@ local function alarm(data)
 			holder.CFrame = CFrame.new(holder.Position) * CFrame.Angles(0, (os.clock() - start) * 4.4 + i, 0) * CFrame.Angles(-0.3, 0, 0)
 		end
 	end)
-	Haunts.strobe(function()
-		return on
-	end)
 	return function()
-		on = false
 		connection:Disconnect()
 		for _, holder in beacons do
 			holder:Destroy()
@@ -193,45 +188,26 @@ local function alarm(data)
 	end
 end
 
--- Le vent, l'air qui s'épaissit, et des gens immobiles dedans
+-- La fumée passe sous les portes et avale la maison ; un coup de vent, une respiration, et tu grelottes
 local function fog()
-	local on = true
-	local cloud = Instance.new("Part")
-	cloud.Name = "FogBank"
-	cloud.Size, cloud.Transparency = Vector3.new(60, 1, 60), 1
-	cloud.Anchored, cloud.CanCollide, cloud.CanQuery = true, false, false
-	local mist = Instance.new("ParticleEmitter")
-	mist.Texture = "rbxasset://textures/particles/smoke_main.dds"
-	mist.Color = ColorSequence.new(Color3.fromRGB(150, 158, 170))
-	mist.Size = NumberSequence.new(7, 12)
-	mist.Transparency = NumberSequence.new(0.86, 1)
-	mist.Lifetime = NumberRange.new(4, 6)
-	mist.Speed = NumberRange.new(0.6, 1.4)
-	mist.Rotation = NumberRange.new(0, 360)
-	mist.Rate = 34
-	mist.Parent = cloud
-	cloud.Parent = workspace.CurrentCamera
+	Weather.fog(true)
 	Vignette.set(0.35, 3)
-	task.spawn(function()
-		while on do
-			local at = workspace.CurrentCamera.CFrame.Position
-			cloud.Position = Vector3.new(at.X, if at.Y < -5 then -14 else 1, at.Z)
-			play(Sounds.Event.fog, 0.8)
-			for _ = 1, 9 do
-				task.wait(0.5)
-				at = workspace.CurrentCamera.CFrame.Position
-				cloud.Position = Vector3.new(at.X, if at.Y < -5 then -14 else 1, at.Z)
-			end
+	play(Sounds.Event.fog, 1)
+	local start, on = os.clock(), true
+	task.delay(5, function()
+		if on then
+			play(Sounds.Haunt.breath, 0.8)
 		end
 	end)
-	Haunts.shapes(function()
-		return on
+	local rest = tremble(function()
+		local t = (os.clock() - start) % 5
+		return if t > 4.2 then 0.035 else 0 -- un frisson toutes les cinq secondes
 	end)
 	return function()
 		on = false
+		rest()
 		Vignette.set(0, 2)
-		mist.Enabled = false
-		Debris:AddItem(cloud, 6)
+		Weather.fog(false)
 	end
 end
 

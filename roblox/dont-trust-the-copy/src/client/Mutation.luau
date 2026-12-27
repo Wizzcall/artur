@@ -28,18 +28,19 @@ local CRIES = {
 	beast = { Sounds.Haunt.growl, 0.8 },
 	laugh = { Sounds.Haunt.giggle, 0.6 },
 }
-function Mutation.cry(volume, kind)
-	-- À l'instant exact : le hurlement, son rugissement grave (Sfx.roar) et l'impact
+-- Renvoie de quoi le couper. Mutation.heard() dit quand il s'entend vraiment.
+local shout = nil
+function Mutation.cry(power, kind)
 	local special = CRIES[kind or ""] or {}
-	local speed = special[2] or 1
-	local layers = Sfx.roar(volume, nil, speed, special[1])
-	table.insert(layers, Sfx.play(Sounds.Dread.hit, volume * 0.55, nil, 1))
-	return function(seconds) -- coupe le cri
-		for _, sound in layers do
-			TweenService:Create(sound, TweenInfo.new(seconds), { Volume = 0 }):Play()
-			Debris:AddItem(sound, seconds + 0.1)
-		end
+	local cry = Sfx.roar(power, special[2], special[1] or nil)
+	shout = cry
+	return function(seconds)
+		cry.fade(seconds)
 	end
+end
+
+function Mutation.heard()
+	return shout == nil or shout.heard()
 end
 
 local function play(list, volume, speed)
@@ -49,7 +50,7 @@ end
 -- Les cris doivent partir à l'instant exact : on les charge à l'avance
 function Mutation.preload()
 	local list = {}
-	for _, group in { Sounds.Monster.cry, Sounds.Monster.layer, Sounds.Monster.spot, Sounds.Monster.voice, Sounds.Dread.hit, Sounds.Haunt.rush } do
+	for _, group in { Sounds.Monster.spot, Sounds.Monster.voice, Sounds.Dread.hit, Sounds.Haunt.rush } do
 		for _, id in group do
 			local sound = Instance.new("Sound")
 			sound.SoundId = id
@@ -708,12 +709,19 @@ function Mutation.scene(gui, monster, done, style, skin)
 	-- de face, du plafond la tête en bas, de côté, à travers la vitre, ou dans ton dos.
 	local upside = style == "ceiling"
 	local whip = nil -- d'où part la caméra quand il n'est pas devant toi
+	local shown = false
 	local function attack(t)
 		local toward = s.attack or s.direction
 		if not shoutOff then
 			hush()
 			whip = if s.attack then camera.CFrame else nil
-			shoutOff = Mutation.cry(2.4, skin and skin.cry)
+			shoutOff = Mutation.cry(1, skin and skin.cry)
+		end
+		if not shown then
+			if not Mutation.heard() then
+				return -- le noir tient jusqu'à ce que le cri sorte : image et son ensemble
+			end
+			shown = true
 			hideAvatar(monster, 1)
 			for _, limb in Creature.Limbs do
 				Creature.show(rig, limb, true)
@@ -857,7 +865,7 @@ local function wear(character)
 		local roar = math.clamp(t * 3, 0, 1) * math.clamp(3 - t, 0.25, 1)
 		Creature.pose(rig, CFrame.lookAt(spot, spot + look), 0, 0, roar * 0.8, 0.15 + math.sin(t * 40) * 0.08 * roar, roar)
 	end)
-	Mutation.cry(1.3, character:GetAttribute("MonsterCry"))
+	Mutation.cry(1, character:GetAttribute("MonsterCry"))
 end
 
 function Mutation.start()
