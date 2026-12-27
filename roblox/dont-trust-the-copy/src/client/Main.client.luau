@@ -19,6 +19,8 @@ local Mutation = require(script.Parent:WaitForChild("Mutation"))
 local Torch = require(script.Parent:WaitForChild("Torch"))
 local Events = require(script.Parent:WaitForChild("Events"))
 local Extras = require(script.Parent:WaitForChild("Extras"))
+local Codes = require(script.Parent:WaitForChild("Codes"))
+local Mirror = require(script.Parent:WaitForChild("Mirror"))
 local Faces = require(script.Parent:WaitForChild("Faces"))
 local Finale = require(script.Parent:WaitForChild("Finale"))
 local Locker = require(script.Parent:WaitForChild("Locker"))
@@ -481,11 +483,13 @@ local shopButton = button(lobbyButtons, t("btn.shop"), VIOLET, function()
 	shop.Visible = not shop.Visible
 	missionPanel.Visible = false
 	Locker.toggle(false)
+	Codes.toggle(false)
 end)
 shopButton.Size = UDim2.fromScale(1, 0.22)
 local lockerButton = button(lobbyButtons, t("btn.locker"), RED, function()
 	shop.Visible, missionPanel.Visible = false, false
 	Locker.toggle()
+	Codes.toggle(false)
 end)
 lockerButton.Size = UDim2.fromScale(1, 0.22)
 lockerButton.Position = UDim2.fromScale(0, 0.26)
@@ -493,6 +497,7 @@ local missionButton = button(lobbyButtons, t("btn.missions"), ORANGE, function()
 	missionPanel.Visible = not missionPanel.Visible
 	shop.Visible = false
 	Locker.toggle(false)
+	Codes.toggle(false)
 end)
 missionButton.Size = UDim2.fromScale(1, 0.22)
 missionButton.Position = UDim2.fromScale(0, 0.52)
@@ -505,6 +510,13 @@ local inviteButton = button(lobbyButtons, t("btn.invite"), GREEN, function()
 end)
 inviteButton.Size = UDim2.fromScale(1, 0.22)
 inviteButton.Position = UDim2.fromScale(0, 0.78)
+local codeButton = button(lobbyButtons, t("btn.codes"), GREY, function()
+	shop.Visible, missionPanel.Visible = false, false
+	Locker.toggle(false)
+	Codes.toggle()
+end)
+codeButton.Size = UDim2.fromScale(1, 0.22)
+codeButton.Position = UDim2.fromScale(0, 1.04)
 
 Extras.start({
 	gui = gui,
@@ -530,6 +542,7 @@ local tools = {
 	end,
 }
 Locker.start(tools)
+Codes.start(tools)
 Report.start(tools)
 Tips.start(tools)
 
@@ -600,6 +613,7 @@ Menu.start({
 	opened = function()
 		shop.Visible, missionPanel.Visible = false, false
 		Locker.toggle(false)
+		Codes.toggle(false)
 	end,
 })
 
@@ -621,6 +635,65 @@ Footsteps.start()
 
 local handlers = {}
 
+-- ===== Test du miroir =====
+local mirrorOpen = false
+local MIRROR_KEYS = {
+	[Enum.KeyCode.One] = "jump", [Enum.KeyCode.KeypadOne] = "jump", [Enum.KeyCode.ButtonX] = "jump",
+	[Enum.KeyCode.Two] = "spin", [Enum.KeyCode.KeypadTwo] = "spin", [Enum.KeyCode.ButtonY] = "spin",
+	[Enum.KeyCode.Three] = "bow", [Enum.KeyCode.KeypadThree] = "bow", [Enum.KeyCode.ButtonB] = "bow",
+}
+local function mirrorDone()
+	mirrorOpen = false
+	clearPanel()
+end
+function handlers.mirrorTurn(data)
+	local color = if data.side == "A" then BLUE else ORANGE
+	mirrorOpen = true
+	showChoices("mirror", {
+		{ t("mirror.btn.jump"), color, "jump" },
+		{ t("mirror.btn.spin"), color, "spin" },
+		{ t("mirror.btn.bow"), color, "bow" },
+	}, mirrorDone)
+end
+UserInputService.InputBegan:Connect(function(input)
+	local move = MIRROR_KEYS[input.KeyCode]
+	if move and mirrorOpen and not UserInputService:GetFocusedTextBox() then
+		toServer:FireServer("mirror", move)
+		mirrorDone()
+	end
+end)
+-- L'ordre s'affiche au-dessus des suspects, jamais devant eux
+local orderLabel = label(gui, UDim2.fromScale(0.5, 0.205), UDim2.fromScale(0.4, 0.13), 80, INK)
+orderLabel.TextColor3, orderLabel.Visible = C.gold, false
+local orderToken = 0
+function handlers.order(data)
+	orderToken += 1
+	local token = orderToken
+	orderLabel.Text, orderLabel.Visible = t("mirror." .. data.move), true
+	task.delay(1.4, function()
+		if orderToken == token then
+			orderLabel.Visible = false
+		end
+	end)
+	SoundService.clue:Play()
+end
+function handlers.gesture(data)
+	Mirror.gesture(data)
+end
+
+-- ===== Codes secrets =====
+function handlers.codes(data)
+	Codes.manage(data)
+end
+function handlers.secret(data)
+	Codes.effect(data)
+end
+function handlers.secretFound(data)
+	if data.name ~= player.DisplayName then
+		showToast({ k = "code.found", name = data.name }, 4)
+	end
+end
+
 function handlers.phase(data)
 	title.Text = if data.night > 0 then t({ k = "night", n = data.night }) .. string.upper(t(data.title)) else t(data.title)
 	subtitle.Text = t(data.subtitle)
@@ -631,7 +704,7 @@ function handlers.phase(data)
 	endsAt = os.clock() + data.duration
 	currentPhase = data.phase
 	memo.Visible = false -- le mot secret ne s'affiche que pendant le calme
-	emoteBar.Visible = inRound and not amDead and (data.phase == "QUESTION" or data.phase == "VOTE")
+	emoteBar.Visible = inRound and not amDead and (data.phase == "QUESTION" or data.phase == "MIRROR" or data.phase == "VOTE")
 	if data.phase == "CALM" then
 		Haunts.watcher(data.night)
 	elseif data.phase ~= "QUESTION" then
@@ -639,6 +712,8 @@ function handlers.phase(data)
 	end
 	clearPanel()
 	MiniGames.close()
+	mirrorOpen = false
+	Mirror.stop()
 	kit = if isDouble then KITS.double elseif isKiller then KITS.killer else {}
 	powers.Visible = next(kit) ~= nil and not amDead and data.phase == "HUNT"
 	torchButton.Visible = inRound and not amDead and (data.phase == "CALM" or data.phase == "HUNT")
@@ -668,6 +743,7 @@ function handlers.phase(data)
 	if data.phase ~= "LOBBY" then
 		shop.Visible, missionPanel.Visible = false, false
 		Locker.toggle(false)
+		Codes.toggle(false)
 	end
 	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, data.phase == "LOBBY")
 	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Chat, data.phase == "LOBBY")

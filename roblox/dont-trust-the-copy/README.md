@@ -34,6 +34,12 @@ Reconstruire : `rojo build -o DontTrustTheCopy.rbxlx` · Tests : `sh tests/run.s
 - **Taille du serveur** : 12 joueurs maximum.
 - **Questionnaire de maturité** : déclarer la peur forte, les sursauts et la violence sans sang.
 
+## Version 1.4 : le Test du miroir et les codes secrets
+- **Test du miroir** (`Round:mirror`, `Mirror.luau`) : après les questions, les deux suspects reçoivent trois ordres (saute, tourne, salue). Le Double les reçoit `MirrorLag` seconde plus tard. Réglages `Mirror…` dans `Config`.
+- **Codes secrets** (`Secrets.luau` côté serveur, `Codes.luau` à l'écran) : le propriétaire du jeu les crée au lobby, bouton « Code secret », avec une récompense et une durée. Ils vivent dans la sauvegarde du jeu.
+- **Ne jamais écrire un vrai code dans ce dépôt** : il est public.
+- Récompenses possibles : liste `Secrets` de `Config`. Uniquement visuelles, jamais un avantage en partie.
+
 ## Version 1.3 : ce qui restait invisible
 - **Monstre** (`Sculpt.luau`) : chaque maillage est vérifié au chargement. Refusé ou trop lent : la version simple le remplace, jamais du vide.
 - **Fin et photos** : avatars détachés de leurs articulations, copie visible même en vue subjective, `WorldModel` dans les photos. Si la scène échoue, le texte de fin prend le relais.

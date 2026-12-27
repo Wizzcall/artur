@@ -90,7 +90,7 @@ end
 local scenes, prints, flat, packs = 0, 0, 0, 0
 local Levels = require("../src/shared/Levels")
 local spooks, awarded = 0, 0
-local tally = { crawl = 0, heavy = 0, event = 0, brushed = 0, flaw = 0, saved = 0, photo = 0, proof = 0, haunt = 0, say = 0, muted = 0 }
+local tally = { mirror = 0, crawl = 0, heavy = 0, event = 0, brushed = 0, flaw = 0, saved = 0, photo = 0, proof = 0, haunt = 0, say = 0, muted = 0 }
 local function simulate(playerCount, forced, leaver, size)
 	size = size or 8
 	local time, rng = 0, rngNew()
@@ -184,7 +184,7 @@ local function simulate(playerCount, forced, leaver, size)
 		-- Entrées hostiles ou absurdes : doivent être ignorées
 		if math.random() < 0.02 then
 			local p = people[math.random(1, size)]
-			round:vote(p, "HACK"); round:answer(p, 99); round:answer(p, {}); round:attack(p); round:whisper(p, "x"); round:whisper(p, 9); round:lockDoor(p); round:fakeScream(p); round:emote(p, {}); round:bet(p, "Z"); round:useSpot(p, nil); if p ~= round.double then assert(not round:scare(p)) end; assert(not round:doTask(p, "HACK")); if p ~= round.killer then assert(not round:placeTrap(p, "trap")) end
+			round:vote(p, "HACK"); round:answer(p, 99); round:answer(p, {}); round:attack(p); round:whisper(p, "x"); round:whisper(p, 9); round:lockDoor(p); round:fakeScream(p); round:emote(p, {}); round:bet(p, "Z"); if not round.mirrorTurn then assert(not round:reflect(p, "jump")) end; round:useSpot(p, nil); if p ~= round.double then assert(not round:scare(p)) end; assert(not round:doTask(p, "HACK")); if p ~= round.killer then assert(not round:placeTrap(p, "trap")) end
 			if p ~= round.detective then assert(not round:detect(p)) end
 		end
 	end
@@ -214,6 +214,14 @@ local function simulate(playerCount, forced, leaver, size)
 		if kind == "toast" and payload.text == "toast.flaw" then assert(p == round.double, "défaut annoncé au mauvais joueur") end
 		if payload.isKiller then assert(p == round.killer, "Tueur divulgué") end
 		if kind == "job" and (payload.text.k == "job.killer" or payload.text.k == "job.ally") then assert(round:isEvil(p), "complices divulgués") end
+		if kind == "order" then
+			assert(round.phase == "MIRROR" and round.mirrorTurn.move == payload.move)
+			if p == round.double then assert(time - round.mirrorTurn.at >= Config.MirrorLag, "le Double prévenu trop tôt"); tally.mirror += 1 else assert(time == round.mirrorTurn.at) end
+		end
+		if kind == "mirrorTurn" then
+			assert((p == round.double or p == round.target) and payload.move == nil, "ordre divulgué")
+			assert(not round:reflect(p, "HACK") and round:reflect(p, "jump") and not round:reflect(p, "spin"), "deux gestes")
+		end
 		if kind == "question" then round:answer(p, math.random(1, #payload.options)) end
 		if kind == "question" and payload.text == "q.task" then local n = 0 for _, o in payload.options do for _, item in round.target.tasks do if o == "task." .. item.kind then n += 1 end end end assert(n == 1, "réponse ambiguë") end
 		if kind == "vote" then
@@ -254,7 +262,7 @@ local function simulate(playerCount, forced, leaver, size)
 	end
 	function world:showPhoto(s) assert(round.phase == "PHOTO" and s.A and s.B); tally.photo += 1; if round.photo.proof then tally.proof += 1 end end
 	function world:kill(p) assert(not p.alive) end
-	for _, name in { "lights", "plate", "scatter", "sound", "sabotage", "scream", "hide", "emote", "taskEffect", "faceOff", "weapon", "removeTrap", "snare", "torch", "claw", "placeCamera", "hidePhoto", "trial", "endTrial", "reveal" } do
+	for _, name in { "lights", "plate", "scatter", "sound", "sabotage", "scream", "hide", "emote", "taskEffect", "faceOff", "weapon", "removeTrap", "snare", "torch", "claw", "placeCamera", "hidePhoto", "trial", "endTrial", "reveal", "mirrorView", "gesture" } do
 		world[name] = function() end
 	end
 	function world:footprint(p) assert(p == round.double and p.alive and not p.hidden and not p.inScene and round.phase == "HUNT", "trace au mauvais moment"); prints += 1 end
@@ -315,10 +323,12 @@ assert(Levels.of(39) == 1 and Levels.of(40) == 2 and Levels.title(1) == "rank.ne
 for slot, list in { look = Config.Looks, cry = Config.Cries } do
 	assert(list[1].level == 1 and Levels.has(slot, list[1], 1, {}))
 	for i, item in list do
+		if item.secret then assert(not Levels.has(slot, item, 99, {}) and Levels.has(slot, item, 1, { [slot .. ":" .. item.id] = true }), "look secret gratuit"); known(slot .. "." .. item.id); continue end
 		known(slot .. "." .. item.id)
 		assert(i == 1 or (item.level > list[i - 1].level and item.price > list[i - 1].price and not Levels.has(slot, item, item.level - 1, {}) and Levels.has(slot, item, item.level, {}) and Levels.has(slot, item, 1, { [slot .. ":" .. item.id] = true })))
 	end
 end
+for _, item in Config.Secrets do known("secret." .. item.id) end
 local worn = Profile.empty(100); worn.xp = 50; worn.look = "gold"; worn.owned["look:gold"] = true
 local kept = Profile.merge(Profile.merge(nil, worn), worn)
 assert(kept.xp == 100 and kept.look == "gold" and kept.owned["look:gold"] and Profile.combine(worn, worn).xp == 100 and Profile.combine(Profile.empty(), worn).look == "gold")

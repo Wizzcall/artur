@@ -617,7 +617,7 @@
           <string name="Name">Config</string>
           <string name="Source"><![CDATA[-- Tous les réglages du jeu sont ici : change une valeur, relance, teste.
 return {
-	Version = "1.3", -- affichée dans le diagnostic
+	Version = "1.4", -- affichée dans le diagnostic
 	-- TEST DANS STUDIO UNIQUEMENT : "DOUBLE", "KILLER", "TARGET" (le vrai copié), "WITNESS" ou nil (hasard)
 	ForceRole = nil :: string?,
 	-- TEST DANS STUDIO UNIQUEMENT : la scène du Double, "stand", "ceiling", "mirror", "door", "crawl" ou nil (hasard)
@@ -642,7 +642,14 @@ return {
 	HuntTime = 65,
 	QuestionTime = 12,
 	AnswerShowTime = 4,
-	QuestionsPerTrial = 3,
+	QuestionsPerTrial = 2,
+
+	-- Le Test du miroir : les deux suspects obéissent au même ordre, le Double l'apprend en retard
+	MirrorTurns = 3,
+	MirrorTime = 2.8, -- temps pour faire le geste
+	MirrorLag = 0.6, -- retard du Double : plus petit = plus dur à démasquer
+	MirrorGap = { 0.9, 2.2 }, -- attente imprévisible entre deux ordres
+	BotMirrorTrust = 0.3, -- chance qu'un bot vote d'après le miroir
 	VoteTime = 15,
 	RevealTime = 7,
 	EndTime = 21, -- scène de fin au ralenti (7,4 s), puis bilan
@@ -720,7 +727,7 @@ return {
 	BotWalkSpeed = 16,
 	BotRealCorrect = 0.85, -- chance qu'un vrai bot réponde juste
 	BotDoubleCorrect = 0.75, -- chance qu'un Double bot réponde juste
-	BotVoteSmart = 0.8, -- chance qu'un bot vote selon les réponses
+	BotVoteSmart = 0.6, -- chance qu'un bot vote selon les réponses
 	BotFuseChance = 0.45,
 	BotDetectiveChance = 0.5, -- chance qu'un Détective bot utilise sa question à ce procès
 	BotTrapChance = 0.12, -- à chaque décision du Double bot pendant la chasse
@@ -785,6 +792,9 @@ return {
 		{ id = "doll", icon = "🪆", level = 10, price = 500 },
 		{ id = "toxic", icon = "☣️", level = 15, price = 800 },
 		{ id = "gold", icon = "👑", level = 20, price = 2000 },
+		-- Introuvables autrement qu'avec un code secret
+		{ id = "void", icon = "🔮", secret = true, level = 0, price = 0 },
+		{ id = "ivory", icon = "🤍", secret = true, level = 0, price = 0 },
 	},
 	Cries = {
 		{ id = "wild", icon = "😱", level = 1, price = 0 },
@@ -792,6 +802,21 @@ return {
 		{ id = "laugh", icon = "🤡", level = 5, price = 200 },
 		{ id = "beast", icon = "🐺", level = 8, price = 350 },
 		{ id = "shrill", icon = "🦇", level = 12, price = 500 },
+	},
+
+	-- CODES SECRETS : ce qu'un code peut déclencher. Les mots eux-mêmes ne sont JAMAIS écrits ici :
+	-- tu les crées dans le jeu publié, au lobby, bouton « Code secret ».
+	SecretTime = 60, -- durée d'un effet du lobby
+	Secrets = {
+		{ id = "bighead", lobby = true },
+		{ id = "tiny", lobby = true },
+		{ id = "giant", lobby = true },
+		{ id = "moon", lobby = true },
+		{ id = "disco", lobby = true },
+		{ id = "void", look = "void" },
+		{ id = "ivory", look = "ivory" },
+		{ id = "insider", title = "insider" },
+		{ id = "coins", coins = 150 },
 	},
 
 	-- BOUTIQUE ROBUX : crée les produits dans le Creator Hub, puis colle leurs identifiants.
@@ -828,6 +853,8 @@ local TINTS = {
 	doll = Color3.fromRGB(255, 255, 255),
 	toxic = Color3.fromRGB(128, 196, 96),
 	gold = Color3.fromRGB(255, 200, 84),
+	void = Color3.fromRGB(96, 52, 150),
+	ivory = Color3.fromRGB(255, 255, 255),
 	-- Un look par map
 	cabin = Color3.fromRGB(150, 186, 222), -- gelé
 	school = Color3.fromRGB(222, 212, 196), -- uniforme déchiré
@@ -846,6 +873,9 @@ Creature.Looks = {
 	hospital = { skin = rgb(164, 146, 130), dark = rgb(84, 62, 58), bone = rgb(206, 196, 170), hole = rgb(8, 3, 5), eye = rgb(255, 70, 50), hair = rgb(26, 20, 18) },
 	toxic = { skin = rgb(84, 122, 62), dark = rgb(34, 54, 28), bone = rgb(204, 214, 160), hole = rgb(2, 8, 2), eye = rgb(170, 255, 60), hair = rgb(18, 26, 14) },
 	gold = { skin = rgb(196, 150, 56), dark = rgb(92, 62, 20), bone = rgb(244, 226, 170), hole = rgb(10, 6, 0), eye = rgb(255, 255, 255), hair = rgb(60, 40, 12) },
+	-- Codes secrets seulement
+	void = { skin = rgb(46, 26, 74), dark = rgb(18, 8, 34), bone = rgb(196, 170, 230), hole = rgb(4, 0, 10), eye = rgb(255, 60, 240), hair = rgb(24, 8, 44) },
+	ivory = { skin = rgb(236, 232, 226), dark = rgb(150, 140, 136), bone = rgb(250, 248, 240), hole = rgb(20, 0, 0), eye = rgb(255, 0, 0), hair = rgb(230, 226, 220) },
 	burnt = { skin = rgb(92, 54, 44), dark = rgb(40, 22, 20), bone = rgb(190, 170, 140), hole = rgb(6, 2, 2), eye = rgb(255, 150, 40), hair = rgb(20, 14, 12) },
 }
 
@@ -1338,7 +1368,7 @@ end
 
 -- Un look ou un cri est à toi si ton niveau suffit, ou si tu l'as acheté
 function Levels.has(slot: string, item: any, level: number, owned: { [string]: boolean }): boolean
-	return level >= item.level or owned[slot .. ":" .. item.id] == true
+	return (not item.secret and level >= item.level) or owned[slot .. ":" .. item.id] == true
 end
 
 return Levels
@@ -1531,6 +1561,7 @@ return {
 		whispers = ids("9043347150"),
 	},
 
+	Disco = ids("1841352457"), -- un code secret fait danser le monstre
 	Camera = ids("9119719754"),
 	Torch = {
 		click = ids("9119719009", "9119719019"),
@@ -1815,6 +1846,8 @@ Texts.all = {
 	["look.burnt"] = { "Burnt", "Brûlé" },
 	["look.doll"] = { "Porcelain", "Porcelaine" },
 	["look.toxic"] = { "Toxic", "Toxique" },
+	["look.void"] = { "Void", "Néant" },
+	["look.ivory"] = { "Ivory", "Ivoire" },
 	["look.gold"] = { "Idol", "Idole" },
 	["cry.wild"] = { "Wild", "Sauvage" },
 	["cry.deep"] = { "Abyss", "Abîme" },
@@ -1827,6 +1860,7 @@ Texts.all = {
 	["rank.survivor"] = { "Survivor", "Survivant" },
 	["rank.hunter"] = { "Shadow hunter", "Chasseur d'ombres" },
 	["rank.liar"] = { "Master of lies", "Maître du mensonge" },
+	["rank.insider"] = { "🔑 Insider", "🔑 Initié" },
 	["rank.legend"] = { "Legend", "Légende" },
 	["finale.before"] = { "Behind the mask…", "Derrière le masque…" },
 	["finale.killer"] = { "Accomplice: {name}", "Son complice : {name}" },
@@ -1835,6 +1869,50 @@ Texts.all = {
 	["report.level"] = { "Level {n}", "Niveau {n}" },
 	["report.gain"] = { "+{xp} XP   +{coins} 🪙", "+{xp} XP   +{coins} 🪙" },
 	["report.up"] = { "🎉 LEVEL UP!", "🎉 NIVEAU SUPÉRIEUR !" },
+	["mirror.title"] = { "THE MIRROR TEST", "LE TEST DU MIROIR" },
+	["mirror.sub"] = { "Same order for both. The Double hears it LATE. Watch who lags!", "Même ordre pour les deux. Le Double l'entend EN RETARD. Regarde qui traîne !" },
+	["mirror.real"] = { "Do the move shown, as FAST as you can!", "Fais le geste affiché, le plus VITE possible !" },
+	["mirror.double"] = { "You get the order late. Copy the other one, or take a guess!", "Tu reçois l'ordre en retard. Imite l'autre, ou devine !" },
+	["mirror.jump"] = { "JUMP!", "SAUTE !" },
+	["mirror.spin"] = { "SPIN!", "TOURNE !" },
+	["mirror.bow"] = { "BOW!", "SALUE !" },
+	["mirror.btn.jump"] = { "⬆ JUMP (1)", "⬆ SAUTER (1)" },
+	["mirror.btn.spin"] = { "🔄 SPIN (2)", "🔄 TOURNER (2)" },
+	["mirror.btn.bow"] = { "🙇 BOW (3)", "🙇 SALUER (3)" },
+	["btn.codes"] = { "🔑 SECRET CODE", "🔑 CODE SECRET" },
+	["code.title"] = { "🔑 SECRET CODE", "🔑 CODE SECRET" },
+	["code.hint"] = { "Codes are hidden in our videos…", "Des codes sont cachés dans nos vidéos…" },
+	["code.type"] = { "Type a code", "Écris un code" },
+	["code.go"] = { "TRY", "ESSAYER" },
+	["code.unknown"] = { "Nothing happens…", "Il ne se passe rien…" },
+	["code.wait"] = { "Too many tries. Wait a minute.", "Trop d'essais. Attends une minute." },
+	["code.expired"] = { "Too late: this code has faded away.", "Trop tard : ce code s'est effacé." },
+	["code.used"] = { "You already used this code.", "Tu as déjà utilisé ce code." },
+	["code.lobby"] = { "This code only works in the lobby.", "Ce code ne marche qu'au lobby." },
+	["code.busy"] = { "Something strange is already going on. Wait for it to end.", "Il se passe déjà quelque chose d'étrange. Attends la fin." },
+	["code.won"] = { "🔑 Secret unlocked: {reward}", "🔑 Secret débloqué : {reward}" },
+	["code.found"] = { "🔑 {name} just found a secret code…", "🔑 {name} vient de trouver un code secret…" },
+	["code.mine"] = { "👑 MY CODES", "👑 MES CODES" },
+	["code.only"] = { "Only you can see this panel. A new code works everywhere within a minute.", "Toi seul vois ce panneau. Un nouveau code marche partout en une minute." },
+	["code.unsaved"] = { "Test mode: these codes disappear when you stop. Create the real ones in the published game.", "Mode test : ces codes disparaissent à l'arrêt. Crée les vrais dans le jeu publié." },
+	["code.new"] = { "New code (4 to 20 letters or digits)", "Nouveau code (4 à 20 lettres ou chiffres, sans accent)" },
+	["code.create"] = { "CREATE THIS CODE", "CRÉER CE CODE" },
+	["code.days"] = { "{n} d", "{n} j" },
+	["code.made"] = { "Code created: {code}", "Code créé : {code}" },
+	["code.failed"] = { "Not saved. Try again in a moment.", "Pas enregistré. Réessaie dans un instant." },
+	["code.full"] = { "Too many codes. Delete an old one.", "Trop de codes. Supprime un ancien." },
+	["code.badword"] = { "Use 4 to 20 letters or digits, without accents.", "Il faut 4 à 20 lettres ou chiffres, sans accent." },
+	["toast.secret"] = { "This monster can only be unlocked with a secret code…", "Ce monstre ne s'obtient qu'avec un code secret…" },
+	["locker.secret"] = { "🔑 secret code", "🔑 code secret" },
+	["secret.bighead"] = { "Big heads", "Grosses têtes" },
+	["secret.tiny"] = { "Tiny players", "Mini joueurs" },
+	["secret.giant"] = { "Giants", "Géants" },
+	["secret.moon"] = { "Moon gravity", "Gravité lunaire" },
+	["secret.disco"] = { "Dancing monster", "Monstre qui danse" },
+	["secret.void"] = { "Void look", "Look Néant" },
+	["secret.ivory"] = { "Ivory look", "Look Ivoire" },
+	["secret.insider"] = { "Insider title", "Titre Initié" },
+	["secret.coins"] = { "150 coins", "150 pièces" },
 	["report.share"] = { "📸 SHARE", "📸 PARTAGER" },
 	["report.studio"] = { "Sharing only works in the published game, not in Studio.", "Le partage marche dans le jeu publié, pas dans Studio." },
 	["report.failed"] = { "The capture failed. Try again.", "La capture a échoué. Réessaie." },
@@ -3022,6 +3100,30 @@ function Data.chooseEffect(player, id)
 	return true
 end
 
+-- Récompense d'un code secret : une seule fois par joueur et par code
+function Data.secret(player, key, item)
+	local session = sessions[player]
+	if not session then
+		return "failed"
+	end
+	local owned = view(session).owned
+	if owned["code:" .. key] then
+		return "used"
+	end
+	local pending = session.pending
+	pending.owned["code:" .. key] = true
+	pending.coins += item.coins or 0
+	if item.look then
+		pending.owned["look:" .. item.look] = true
+	end
+	if item.title then
+		pending.owned["title:" .. item.title] = true
+	end
+	Data.push(player)
+	task.spawn(Data.save, player)
+	return "ok"
+end
+
 local CATALOG = { look = Config.Looks, cry = Config.Cries }
 
 -- Look ou cri du monstre : débloqué par le niveau, ou acheté en avance
@@ -3034,7 +3136,10 @@ function Data.chooseMonster(player, slot, id)
 		if item.id == id then
 			local data = view(session)
 			if not Levels.has(slot, item, (Levels.of(data.xp)), data.owned) then
-				if data.coins < item.price then
+				if item.secret then
+					remote:FireClient(player, "toast", { text = "toast.secret", seconds = 5 })
+					return false
+				elseif data.coins < item.price then
 					remote:FireClient(player, "toast", { text = "toast.poor" })
 					return false
 				end
@@ -3176,6 +3281,7 @@ local Leaderboards = require(script.Parent.Leaderboards)
 local MapBuilder = require(script.Parent.MapBuilder)
 local Monsters = require(script.Parent.Monsters)
 local Round = require(script.Parent.Round)
+local Secrets = require(script.Parent.Secrets)
 local Shop = require(script.Parent.Shop)
 local Voice = require(script.Parent.Voice)
 local World = require(script.Parent.World)
@@ -3201,8 +3307,9 @@ local function aura(player)
 	if lobbyOpen and player.Character then
 		local p = { model = player.Character }
 		world:effect(p, Data.effect(player), false)
-		local level = Levels.of(Data.get(player).xp)
-		world:rank(player.Character, level, Levels.title(level))
+		local data = Data.get(player)
+		local level = Levels.of(data.xp)
+		world:rank(player.Character, level, if data.owned["title:insider"] then "rank.insider" else Levels.title(level))
 		if Shop.isVip(player) then
 			local humanoid = world.humanoid(p)
 			if humanoid then
@@ -3232,6 +3339,9 @@ local function setChat(open)
 	end
 end
 
+Secrets.start(toClient, function()
+	return lobbyOpen
+end, aura)
 Shop.start(Data.purchase, function(player)
 	Data.push(player)
 	aura(player)
@@ -3354,6 +3464,19 @@ toServer.OnServerEvent:Connect(function(player, kind, value)
 		end
 		return
 	end
+	if kind == "code" then
+		Secrets.redeem(player, value)
+		return
+	elseif kind == "codes" then
+		Secrets.open(player)
+		return
+	elseif kind == "codeNew" then
+		Secrets.create(player, value)
+		return
+	elseif kind == "codeDelete" then
+		Secrets.remove(player, value)
+		return
+	end
 	if kind == "hideKeys" then
 		Data.setHideKeys(player, value)
 		return
@@ -3409,6 +3532,8 @@ toServer.OnServerEvent:Connect(function(player, kind, value)
 		round:whisper(p, value)
 	elseif kind == "answer" then
 		round:answer(p, value)
+	elseif kind == "mirror" then
+		round:reflect(p, value)
 	elseif kind == "vote" then
 		round:vote(p, value)
 	end
@@ -3454,6 +3579,7 @@ end
 
 local function playRound()
 	lobbyOpen = false
+	Secrets.calm() -- plus de grosses têtes : elles fausseraient les avatars copiés
 	local participants = gather()
 	-- Ceux qui ont quitté pendant la préparation
 	for i = #participants, 1, -1 do
@@ -5875,6 +6001,10 @@ local EMOTES = { pointA = true, pointB = true, scared = true, laugh = true, clap
 
 function Round:emote(p, id)
 	local talking = self.phase == "QUESTION" or self.phase == "ANSWERS" or self.phase == "VOTE"
+	-- Pendant le miroir, un suspect ne bouge que pour obéir
+	if self.phase == "MIRROR" and p ~= self.double and p ~= self.target then
+		talking = true
+	end
 	if not talking or not p.alive or type(id) ~= "string" or not EMOTES[id] then
 		return false
 	end
@@ -6398,6 +6528,86 @@ function Round:trialValid()
 	return self.target.alive and self.double.alive and not self:outcome()
 end
 
+local MOVES = { "jump", "spin", "bow" }
+
+-- Un suspect fait un geste : un seul par ordre, et on note en combien de temps
+function Round:reflect(p, move)
+	local turn = self.mirrorTurn
+	if self.phase ~= "MIRROR" or not turn or not self.suspects or turn.done[p.id] then
+		return false
+	end
+	if (p ~= self.suspects.A and p ~= self.suspects.B) or not table.find(MOVES, move) then
+		return false
+	end
+	turn.done[p.id] = { good = move == turn.move, time = self.world:now() - turn.at }
+	self.world:gesture(p, move)
+	return true
+end
+
+-- Le Test du miroir : tout le monde voit l'ordre, sauf le Double, qui l'apprend `MirrorLag` plus tard.
+-- Il peut attendre, imiter l'autre, ou deviner. Renvoie le côté nettement plus lent, ou nil.
+function Round:mirror(stop)
+	local config, world, rng = self.config, self.world, self.rng
+	self:setPhase("MIRROR", config.MirrorTurns * (config.MirrorTime + config.MirrorGap[2]), "mirror.title", "mirror.sub")
+	world:mirrorView(true)
+	world:send(self.target, "toast", { text = "mirror.real", seconds = 3 })
+	world:send(self.double, "toast", { text = "mirror.double", seconds = 3 })
+	self:waitPhase(2.5, stop) -- le temps de lire
+	local slow, last = { A = 0, B = 0 }, nil
+	for _ = 1, config.MirrorTurns do
+		self:waitPhase(rng:NextNumber(config.MirrorGap[1], config.MirrorGap[2]), stop)
+		if stop() then
+			break
+		end
+		local move
+		repeat
+			move = MOVES[rng:NextInteger(1, #MOVES)]
+		until move ~= last
+		last = move
+		local turn = { move = move, at = world:now(), done = {} }
+		self.mirrorTurn = turn
+		local plans = {}
+		for side, suspect in self.suspects do
+			if suspect.isBot then
+				local late = if suspect == self.double then config.MirrorLag else 0
+				local guess = late > 0 and rng:NextNumber() < 0.25 -- il tente sa chance
+				plans[suspect] = {
+					at = rng:NextNumber(0.55, 1.15) + (if guess then 0 else late),
+					move = if guess or rng:NextNumber() < 0.05 then MOVES[rng:NextInteger(1, #MOVES)] else move,
+				}
+			else
+				world:send(suspect, "mirrorTurn", { side = side })
+			end
+		end
+		for _, p in self.participants do
+			if p ~= self.double then
+				world:send(p, "order", { move = move })
+			end
+		end
+		local told = false
+		self:waitPhase(config.MirrorTime, function()
+			local passed = world:now() - turn.at
+			if not told and passed >= config.MirrorLag then
+				told = true
+				world:send(self.double, "order", { move = move })
+			end
+			for suspect, plan in plans do
+				if passed >= plan.at then
+					self:reflect(suspect, plan.move)
+				end
+			end
+			return stop()
+		end)
+		self.mirrorTurn = nil
+		for side, suspect in self.suspects do
+			local done = turn.done[suspect.id]
+			slow[side] += if done and done.good then done.time else config.MirrorTime
+		end
+	end
+	world:mirrorView(false)
+	return if math.abs(slow.A - slow.B) < 0.6 then nil elseif slow.A > slow.B then "A" else "B"
+end
+
 function Round:trial()
 	local config, world = self.config, self.world
 	local pair = self.rules.shuffle(self.rng, { self.double, self.target })
@@ -6484,6 +6694,7 @@ function Round:trial()
 
 	self.canDetect = false
 	self.whisperQuestions = nil
+	local slower = if stop() then nil else self:mirror(stop)
 	if not stop() then
 		self.votes = {}
 		self.bets = {}
@@ -6493,6 +6704,9 @@ function Round:trial()
 				local choice = if self.rng:NextInteger(1, 2) == 1 then "A" else "B"
 				if score.A ~= score.B and self.rng:NextNumber() < config.BotVoteSmart then
 					choice = if score.A < score.B then "A" else "B"
+				end
+				if slower and self.rng:NextNumber() < config.BotMirrorTrust then
+					choice = slower
 				end
 				if photo and photo.proof and self.rng:NextNumber() < config.BotPhotoTrust then
 					choice = if self.suspects.A == self.double then "A" else "B"
@@ -6563,6 +6777,7 @@ function Round:trial()
 		end
 	end
 	self.question = nil
+	self.mirrorTurn = nil
 	self.suspects = nil
 	world:endTrial(self:living())
 end
@@ -6617,6 +6832,313 @@ return Round
         </Properties>
       </Item>
       <Item class="ModuleScript" referent="48">
+        <Properties>
+          <string name="Name">Secrets</string>
+          <string name="Source"><![CDATA[-- Les codes secrets. Aucun code n'est écrit ici : le propriétaire du jeu les crée depuis le lobby,
+-- et ils vivent dans la sauvegarde du jeu. Fouiller le jeu ou son code source ne donne donc rien.
+local DataStoreService = game:GetService("DataStoreService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Data = require(script.Parent.Data)
+
+local Secrets = {}
+
+local MAX_CODES = 60
+local REFRESH = 60 -- un nouveau code marche partout en une minute au plus
+local TRIES, COOLDOWN = 6, 60 -- essais ratés avant une pause
+
+local store
+pcall(function() -- échoue si le jeu n'est pas publié : les codes ne durent alors que le temps du test
+	store = DataStoreService:GetDataStore("SecretCodes_v1")
+end)
+
+local codes = {} -- CODE -> { reward, till (0 = sans fin), born }
+local uses = {} -- CODE -> utilisations pas encore enregistrées
+local misses = {} -- [player] = { n, till }
+local remote, isLobby, refreshAura
+local effect -- { id, till }
+
+-- Majuscules, sans espace ni ponctuation : « gross tete! » vaut « GROSSTETE »
+function Secrets.clean(text)
+	if type(text) ~= "string" or #text > 60 then
+		return nil
+	end
+	local word = string.gsub(string.upper(text), "[^%w]", "")
+	return if #word >= 4 and #word <= 20 then word else nil
+end
+
+local function reward(id)
+	for _, item in Config.Secrets do
+		if item.id == id then
+			return item
+		end
+	end
+	return nil
+end
+
+function Secrets.isOwner(player)
+	if RunService:IsStudio() then
+		return true
+	end
+	if game.CreatorType == Enum.CreatorType.User then
+		return player.UserId == game.CreatorId
+	end
+	local ok, rank = pcall(player.GetRankInGroupAsync, player, game.CreatorId)
+	return ok and rank == 255
+end
+
+-- Toute écriture relit d'abord la sauvegarde : deux serveurs ne s'effacent pas
+local function change(edit)
+	if not store then
+		edit(codes)
+		return true
+	end
+	local ok, result = pcall(store.UpdateAsync, store, "all", function(old)
+		local list = if type(old) == "table" then old else {}
+		edit(list)
+		return list
+	end)
+	if ok and result then
+		codes = result
+		return true
+	end
+	warn("Codes non enregistrés : " .. tostring(result))
+	if RunService:IsStudio() then -- sans accès à la sauvegarde, on peut quand même essayer
+		store = nil
+		edit(codes)
+		return true
+	end
+	return false
+end
+
+local function refresh()
+	if store then
+		local ok, result = pcall(store.GetAsync, store, "all")
+		if ok then
+			codes = if type(result) == "table" then result else {}
+		end
+	end
+end
+
+local function flush()
+	if next(uses) == nil then
+		return
+	end
+	local sent = uses
+	uses = {}
+	local ok = change(function(list)
+		for code, n in sent do
+			if list[code] then
+				list[code].uses = (list[code].uses or 0) + n
+			end
+		end
+	end)
+	if not ok then
+		for code, n in sent do
+			uses[code] = (uses[code] or 0) + n
+		end
+	end
+end
+
+local function toast(player, text)
+	remote:FireClient(player, "toast", { text = text, seconds = 5 })
+end
+
+-- La liste complète ne part que chez le propriétaire
+local function show(player)
+	local list = {}
+	for code, entry in codes do
+		table.insert(list, {
+			code = code,
+			reward = entry.reward,
+			left = if entry.till == 0 then -1 else math.max(0, entry.till - os.time()),
+			uses = (entry.uses or 0) + (uses[code] or 0),
+			born = entry.born,
+		})
+	end
+	table.sort(list, function(a, b)
+		return a.born > b.born
+	end)
+	remote:FireClient(player, "codes", { owner = true, list = list, saved = store ~= nil })
+end
+
+function Secrets.create(player, value)
+	if not Secrets.isOwner(player) or type(value) ~= "table" then
+		return false
+	end
+	local code, item, days = Secrets.clean(value.code), reward(value.reward), value.days
+	if not code or not item or type(days) ~= "number" or days ~= days or days < 0 or days > 365 then
+		toast(player, "code.badword")
+		return false
+	end
+	local full = false
+	local ok = change(function(list)
+		local count = 0
+		for _ in list do
+			count += 1
+		end
+		full = count >= MAX_CODES and list[code] == nil
+		if not full then
+			list[code] = { reward = item.id, till = if days == 0 then 0 else os.time() + math.floor(days * 86400), born = os.time(), uses = 0 }
+		end
+	end)
+	toast(player, if full then "code.full" elseif ok then { k = "code.made", code = code } else "code.failed")
+	show(player)
+	return ok and not full
+end
+
+function Secrets.remove(player, code)
+	if not Secrets.isOwner(player) or type(code) ~= "string" then
+		return false
+	end
+	local ok = change(function(list)
+		list[code] = nil
+	end)
+	show(player)
+	return ok
+end
+
+-- ===== Effets du lobby =====
+local function scaleHead(character, factor)
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	local head = humanoid and humanoid:FindFirstChild("HeadScale")
+	if head then
+		local base = head:GetAttribute("Base") or head.Value
+		head:SetAttribute("Base", base)
+		head.Value = base * factor
+	end
+end
+
+local function dress(character)
+	local id = effect and effect.id
+	pcall(function()
+		scaleHead(character, if id == "bighead" then 2.8 else 1)
+		character:ScaleTo(if id == "tiny" then 0.45 elseif id == "giant" then 1.7 else 1)
+	end)
+end
+
+local function dressAll()
+	workspace.Gravity = if effect and effect.id == "moon" then 45 else 196.2
+	for _, player in Players:GetPlayers() do
+		if player.Character then
+			dress(player.Character)
+		end
+	end
+end
+
+-- Fin de l'effet : au bout du temps, ou dès qu'une partie commence
+function Secrets.calm()
+	if effect then
+		effect = nil
+		dressAll()
+		remote:FireAllClients("secret", {})
+	end
+end
+
+local function trigger(id)
+	effect = { id = id, till = os.clock() + Config.SecretTime }
+	local mine = effect
+	dressAll()
+	remote:FireAllClients("secret", { id = id, seconds = Config.SecretTime })
+	task.delay(Config.SecretTime, function()
+		if effect == mine then
+			Secrets.calm()
+		end
+	end)
+end
+
+function Secrets.redeem(player, text)
+	local miss = misses[player] or { n = 0, till = 0 }
+	misses[player] = miss
+	if os.clock() < miss.till then
+		toast(player, "code.wait")
+		return false
+	end
+	local code = Secrets.clean(text)
+	local entry = code and codes[code]
+	local item = entry and reward(entry.reward)
+	if not entry or not item then
+		miss.n += 1
+		if miss.n >= TRIES then
+			miss.n, miss.till = 0, os.clock() + COOLDOWN
+		end
+		toast(player, "code.unknown")
+		return false
+	end
+	miss.n = 0
+	if entry.till ~= 0 and os.time() > entry.till then
+		toast(player, "code.expired")
+		return false
+	end
+	if item.lobby then
+		if not isLobby() then
+			toast(player, "code.lobby")
+			return false
+		elseif effect then
+			toast(player, "code.busy")
+			return false
+		end
+		trigger(item.id)
+	else
+		local result = Data.secret(player, code .. ":" .. entry.born, item)
+		if result ~= "ok" then
+			toast(player, if result == "used" then "code.used" else "code.failed")
+			return false
+		end
+		toast(player, { k = "code.won", reward = { k = "secret." .. item.id } })
+		refreshAura(player)
+	end
+	uses[code] = (uses[code] or 0) + 1
+	-- Les autres savent qu'il s'est passé quelque chose, jamais quel était le mot
+	remote:FireAllClients("secretFound", { name = player.DisplayName })
+	return true
+end
+
+function Secrets.start(remoteEvent, lobby, aura)
+	remote, isLobby, refreshAura = remoteEvent, lobby, aura
+	local function watch(player)
+		player.CharacterAdded:Connect(function(character)
+			character:WaitForChild("Humanoid", 10)
+			while player.Parent and character.Parent and not player:HasAppearanceLoaded() do
+				task.wait(0.2)
+			end
+			if effect and isLobby() then
+				dress(character)
+			end
+		end)
+	end
+	Players.PlayerAdded:Connect(watch)
+	for _, player in Players:GetPlayers() do
+		watch(player)
+	end
+	Players.PlayerRemoving:Connect(function(player)
+		misses[player] = nil
+	end)
+	game:BindToClose(flush)
+	task.spawn(function()
+		while true do
+			refresh()
+			task.wait(REFRESH)
+			flush()
+		end
+	end)
+end
+
+-- Ouverture du panneau : le propriétaire reçoit sa liste
+function Secrets.open(player)
+	if Secrets.isOwner(player) then
+		show(player)
+	end
+end
+
+return Secrets
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="49">
         <Properties>
           <string name="Name">Shop</string>
           <string name="Source"><![CDATA[-- Achats en Robux : packs de pièces, pass VIP, effets exclusifs.
@@ -6708,7 +7230,7 @@ return Shop
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="49">
+      <Item class="ModuleScript" referent="50">
         <Properties>
           <string name="Name">Stations</string>
           <string name="Source"><![CDATA[-- Les neuf missions installées dans les pièces, contre un mur.
@@ -6837,7 +7359,7 @@ return Stations
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="50">
+      <Item class="ModuleScript" referent="51">
         <Properties>
           <string name="Name">Themes</string>
           <string name="Source"><![CDATA[-- Les trois maps : 9 pièces chacune, lues ligne par ligne (3 x 3).
@@ -6982,7 +7504,7 @@ return {
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="51">
+      <Item class="ModuleScript" referent="52">
         <Properties>
           <string name="Name">Voice</string>
           <string name="Source"><![CDATA[-- Vocal de proximité, câblé à la main : sans fil entre le micro et le personnage, personne
@@ -7063,7 +7585,7 @@ return Voice
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="52">
+      <Item class="ModuleScript" referent="53">
         <Properties>
           <string name="Name">World</string>
           <string name="Source"><![CDATA[-- Pont entre les règles (Round) et Roblox : avatars, téléportations, lumières, fusibles.
@@ -8599,6 +9121,18 @@ function World:finale(double)
 	return { look = double.look, cry = double.cry }
 end
 
+-- Le Test du miroir : la caméra s'approche des deux suspects, puis revient
+function World:mirrorView(on)
+	local center = self.map.trial
+	self:send(nil, "camera", {
+		cframe = if on then CFrame.lookAt(center + Vector3.new(0, 7.5, 13.5), center + Vector3.new(0, 5, 0)) else self.trialCamera,
+	})
+end
+
+function World:gesture(p, move)
+	self:send(nil, "gesture", { model = p.model, move = move })
+end
+
 function World:endTrial(alive)
 	self:send(nil, "photo", {})
 	self:send(nil, "camera", {})
@@ -8719,29 +9253,257 @@ return World
       </Item>
     </Item>
   </Item>
-  <Item class="ServerStorage" referent="53">
+  <Item class="ServerStorage" referent="54">
     <Properties>
       <string name="Name">ServerStorage</string>
     </Properties>
-    <Item class="Folder" referent="54">
+    <Item class="Folder" referent="55">
       <Properties>
         <string name="Name">Monstres</string>
       </Properties>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="55">
+  <Item class="StarterPlayer" referent="56">
     <Properties>
       <string name="Name">StarterPlayer</string>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="56">
+    <Item class="StarterPlayerScripts" referent="57">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="Folder" referent="57">
+      <Item class="Folder" referent="58">
         <Properties>
           <string name="Name">Client</string>
         </Properties>
-        <Item class="ModuleScript" referent="58">
+        <Item class="ModuleScript" referent="59">
+          <Properties>
+            <string name="Name">Codes</string>
+            <string name="Source"><![CDATA[-- Le panneau « Code secret » du lobby. Le propriétaire y crée aussi ses codes.
+-- Et ce que voient tous les joueurs quand un code à effet est trouvé.
+local Debris = game:GetService("Debris")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local SoundService = game:GetService("SoundService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local Creature = require(Shared:WaitForChild("Creature"))
+local Sounds = require(Shared:WaitForChild("Sounds"))
+local Music = require(script.Parent:WaitForChild("Music"))
+local Ui = require(script.Parent:WaitForChild("Ui"))
+
+local Codes = {}
+
+local LOBBY = Vector3.new(0, 0, -500)
+local DURATIONS = { 1, 3, 7, 30, 0 } -- jours ; 0 = sans fin
+
+local ui, panel, owner
+local chosen, days = 1, 2
+
+local function field(parent, position, size, hint, z)
+	local box = Instance.new("TextBox")
+	box.AnchorPoint = Vector2.new(0.5, 0)
+	box.Position, box.Size = position, size
+	box.BackgroundColor3 = Ui.Color.grey
+	box.PlaceholderText, box.Text = hint, ""
+	box.PlaceholderColor3 = Color3.fromRGB(150, 146, 156)
+	box.ClearTextOnFocus = false
+	Ui.style(box, 26)
+	Ui.round(box, 7)
+	Ui.outline(box, nil, 0.6)
+	box.ZIndex = z
+	box.Parent = parent
+	return box
+end
+
+-- ui = { gui, button, label, t, send }
+function Codes.start(tools)
+	ui = tools
+	panel = Ui.panel(ui.gui, UDim2.fromScale(0.5, 0.53), UDim2.fromScale(0.44, 0.36), 12)
+	panel.Name = "Codes"
+	panel.Visible = false
+	panel.Active = true
+	local title = ui.label(panel, UDim2.fromScale(0.5, 0.05), UDim2.fromScale(0.9, 0.2), 30)
+	title.Text, title.TextColor3, title.ZIndex = ui.t("code.title"), Ui.Color.gold, 13
+	local hint = ui.label(panel, UDim2.fromScale(0.5, 0.26), UDim2.fromScale(0.9, 0.14), 16)
+	hint.Text, hint.ZIndex = ui.t("code.hint"), 13
+	local box = field(panel, UDim2.fromScale(0.5, 0.44), UDim2.fromScale(0.8, 0.2), ui.t("code.type"), 13)
+	local function go()
+		if box.Text ~= "" then
+			ui.send("code", box.Text)
+			box.Text = ""
+		end
+	end
+	box.FocusLost:Connect(function(enter)
+		if enter then
+			go()
+		end
+	end)
+	local ok = ui.button(panel, ui.t("code.go"), Ui.Color.green, go)
+	ok.Position, ok.Size, ok.ZIndex = UDim2.fromScale(0.3, 0.72), UDim2.fromScale(0.4, 0.2), 13
+end
+
+function Codes.toggle(on)
+	panel.Visible = if on == nil then not panel.Visible else on
+	if panel.Visible then
+		ui.send("codes") -- le serveur ne répond qu'au propriétaire
+	elseif owner then
+		owner:Destroy()
+		owner = nil
+		panel.Position = UDim2.fromScale(0.5, 0.53)
+	end
+end
+
+local function rest(left)
+	return if left < 0 then "∞" elseif left == 0 then "⌛" elseif left < 86400 then math.ceil(left / 3600) .. " h" else math.ceil(left / 86400) .. " j"
+end
+
+-- Ton panneau à toi : un mot, une récompense, une durée
+function Codes.manage(data)
+	if not panel.Visible then
+		return
+	end
+	local typed = ""
+	if owner then
+		typed = owner.Word.Text
+		owner:Destroy()
+	end
+	panel.Position = UDim2.fromScale(0.24, 0.53)
+	owner = Ui.panel(ui.gui, UDim2.fromScale(0.73, 0.53), UDim2.fromScale(0.5, 0.78), 12)
+	owner.Name, owner.Active = "MyCodes", true
+	local function text(y, height, size, message)
+		local l = ui.label(owner, UDim2.fromScale(0.5, y), UDim2.fromScale(0.94, height), size)
+		l.Text, l.ZIndex = message, 13
+		return l
+	end
+	text(0.02, 0.08, 26, ui.t("code.mine")).TextColor3 = Ui.Color.gold
+	text(0.1, 0.05, 14, ui.t(if data.saved then "code.only" else "code.unsaved"))
+	local word = field(owner, UDim2.fromScale(0.5, 0.165), UDim2.fromScale(0.94, 0.08), ui.t("code.new"), 13)
+	word.Name, word.Text = "Word", typed
+
+	local picks, spans = {}, {}
+	local function paint()
+		for i, b in picks do
+			b.BackgroundColor3 = if i == chosen then Ui.Color.green else Ui.Color.grey
+		end
+		for i, b in spans do
+			b.BackgroundColor3 = if i == days then Ui.Color.green else Ui.Color.grey
+		end
+	end
+	for i, item in Config.Secrets do
+		local b = ui.button(owner, ui.t("secret." .. item.id), Ui.Color.grey, function()
+			chosen = i
+			paint()
+		end)
+		b.Size = UDim2.fromScale(0.3, 0.075)
+		b.Position = UDim2.fromScale(0.03 + (i - 1) % 3 * 0.32, 0.265 + math.floor((i - 1) / 3) * 0.085)
+		b.ZIndex = 13
+		picks[i] = b
+	end
+	for i, n in DURATIONS do
+		local b = ui.button(owner, if n == 0 then "∞" else ui.t({ k = "code.days", n = n }), Ui.Color.grey, function()
+			days = i
+			paint()
+		end)
+		b.Size, b.Position, b.ZIndex = UDim2.fromScale(0.17, 0.065), UDim2.fromScale(0.03 + (i - 1) * 0.1925, 0.53), 13
+		spans[i] = b
+	end
+	paint()
+	local make = ui.button(owner, ui.t("code.create"), Ui.Color.red, function()
+		ui.send("codeNew", { code = word.Text, reward = Config.Secrets[chosen].id, days = DURATIONS[days] })
+		word.Text = ""
+	end)
+	make.Size, make.Position, make.ZIndex = UDim2.fromScale(0.94, 0.075), UDim2.fromScale(0.03, 0.61), 13
+
+	local list = Instance.new("ScrollingFrame")
+	list.Position, list.Size = UDim2.fromScale(0.03, 0.7), UDim2.fromScale(0.94, 0.28)
+	list.BackgroundTransparency, list.BorderSizePixel = 1, 0
+	list.ScrollBarThickness, list.ZIndex = 6, 13
+	list.CanvasSize = UDim2.fromScale(0, math.max(1, #data.list / 4))
+	list.Parent = owner
+	local tall = 1 / math.max(4, #data.list)
+	for i, entry in data.list do
+		local row = ui.label(list, UDim2.fromScale(0.43, (i - 1) * tall), UDim2.fromScale(0.86, tall * 0.88), 16, Ui.Color.grey)
+		row.Text = entry.code .. " · " .. ui.t("secret." .. entry.reward) .. " · " .. rest(entry.left) .. " · 👥 " .. entry.uses
+		row.ZIndex = 13
+		local remove = ui.button(list, "✕", Ui.Color.red, function()
+			ui.send("codeDelete", entry.code)
+		end)
+		remove.Position, remove.Size, remove.ZIndex = UDim2.fromScale(0.88, (i - 1) * tall), UDim2.fromScale(0.09, tall * 0.88), 13
+	end
+end
+
+-- ===== Le monstre danse =====
+local stopParty = nil
+local function disco()
+	local rig = Creature.build("gold")
+	Creature.scale(rig, 0.8)
+	rig.model.Name = "Dancer"
+	rig.model.Parent = workspace.CurrentCamera
+	local lights = {}
+	for i = 1, 4 do
+		local holder = Instance.new("Part")
+		holder.Name = "DiscoLight"
+		holder.Size, holder.Transparency = Vector3.one * 0.2, 1
+		holder.Anchored, holder.CanCollide, holder.CanQuery, holder.CanTouch = true, false, false, false
+		local light = Instance.new("PointLight")
+		light.Range, light.Brightness, light.Shadows = 24, 4, false
+		light.Parent = holder
+		holder.Parent = workspace.CurrentCamera
+		lights[i] = { holder, light }
+	end
+	local song = Instance.new("Sound")
+	song.SoundId = Sounds.Disco[1]
+	song.Volume = 0.6
+	song.Parent = SoundService
+	song:Play()
+	Music.duck(true)
+	local start = os.clock()
+	local connection = RunService.RenderStepped:Connect(function()
+		local beat = (os.clock() - start) * 2 * math.pi -- 120 temps par minute
+		local hop = math.abs(math.sin(beat)) * 0.7
+		local side = math.sin(beat / 2)
+		local at = CFrame.new(LOBBY + Vector3.new(side * 2.4, hop, -9)) * CFrame.Angles(0, math.pi + math.sin(beat / 4) * 1.2, side * 0.12)
+		Creature.pose(rig, at, beat, 0.75, 0.5 + 0.5 * math.sin(beat / 2), math.sin(beat) * 0.5, 0.5 + 0.4 * math.sin(beat))
+		for i, pair in lights do
+			local turn = beat / 6 + i * math.pi / 2
+			pair[1].CFrame = CFrame.new(LOBBY + Vector3.new(math.cos(turn) * 13, 8, math.sin(turn) * 13))
+			pair[2].Color = Color3.fromHSV((beat / 25 + i / 4) % 1, 0.9, 1)
+		end
+	end)
+	return function()
+		connection:Disconnect()
+		rig.model:Destroy()
+		for _, pair in lights do
+			pair[1]:Destroy()
+		end
+		song:Destroy()
+		Music.duck(false)
+	end
+end
+
+function Codes.effect(data)
+	if stopParty then
+		stopParty()
+		stopParty = nil
+	end
+	if data.id == "disco" then
+		stopParty = disco()
+	elseif data.id then
+		local sound = Instance.new("Sound")
+		sound.SoundId = Sounds.Haunt.giggle[1]
+		sound.Volume = 0.8
+		sound.Parent = SoundService
+		sound:Play()
+		Debris:AddItem(sound, 8)
+	end
+end
+
+return Codes
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="60">
           <Properties>
             <string name="Name">Doctor</string>
             <string name="Source"><![CDATA[-- Studio seulement : l'écran de diagnostic. Il dit ce qui a chargé, ce qui a échoué,
@@ -8874,7 +9636,7 @@ return Doctor
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="59">
+        <Item class="ModuleScript" referent="61">
           <Properties>
             <string name="Name">Events</string>
             <string name="Source"><![CDATA[-- Les événements de la nuit, côté joueur : sons, et la chose qui traverse la maison
@@ -9199,7 +9961,7 @@ return Events
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="60">
+        <Item class="ModuleScript" referent="62">
           <Properties>
             <string name="Name">Extras</string>
             <string name="Source"><![CDATA[-- Phrases rapides, appareil photo, pouvoirs des fantômes et écoute du vocal
@@ -9433,7 +10195,7 @@ return Extras
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="61">
+        <Item class="ModuleScript" referent="63">
           <Properties>
             <string name="Name">Faces</string>
             <string name="Source"><![CDATA[-- Le vrai visage de chacun, copié au tout début de la partie, avant le premier déguisement.
@@ -9561,7 +10323,7 @@ return Faces
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="62">
+        <Item class="ModuleScript" referent="64">
           <Properties>
             <string name="Name">Finale</string>
             <string name="Source"><![CDATA[-- La scène de fin, au ralenti : le Double reprend son vrai visage, puis montre l'autre.
@@ -9849,11 +10611,11 @@ return Finale
 ]]></string>
           </Properties>
         </Item>
-        <Item class="Folder" referent="63">
+        <Item class="Folder" referent="65">
           <Properties>
             <string name="Name">Flesh</string>
           </Properties>
-          <Item class="ModuleScript" referent="64">
+          <Item class="ModuleScript" referent="66">
             <Properties>
               <string name="Name">Foot</string>
               <string name="Source"><![CDATA[-- Généré par tools/sculpt.py
@@ -9867,7 +10629,7 @@ return {
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="65">
+          <Item class="ModuleScript" referent="67">
             <Properties>
               <string name="Name">Hair</string>
               <string name="Source"><![CDATA[-- Généré par tools/sculpt.py
@@ -9881,7 +10643,7 @@ return {
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="66">
+          <Item class="ModuleScript" referent="68">
             <Properties>
               <string name="Name">Hand</string>
               <string name="Source"><![CDATA[-- Généré par tools/sculpt.py
@@ -9895,7 +10657,7 @@ return {
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="67">
+          <Item class="ModuleScript" referent="69">
             <Properties>
               <string name="Name">Head</string>
               <string name="Source"><![CDATA[-- Généré par tools/sculpt.py
@@ -9909,7 +10671,7 @@ return {
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="68">
+          <Item class="ModuleScript" referent="70">
             <Properties>
               <string name="Name">Jaw</string>
               <string name="Source"><![CDATA[-- Généré par tools/sculpt.py
@@ -9923,7 +10685,7 @@ return {
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="69">
+          <Item class="ModuleScript" referent="71">
             <Properties>
               <string name="Name">LowerArm</string>
               <string name="Source"><![CDATA[-- Généré par tools/sculpt.py
@@ -9937,7 +10699,7 @@ return {
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="70">
+          <Item class="ModuleScript" referent="72">
             <Properties>
               <string name="Name">LowerLeg</string>
               <string name="Source"><![CDATA[-- Généré par tools/sculpt.py
@@ -9951,7 +10713,7 @@ return {
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="71">
+          <Item class="ModuleScript" referent="73">
             <Properties>
               <string name="Name">LowerTorso</string>
               <string name="Source"><![CDATA[-- Généré par tools/sculpt.py
@@ -9965,7 +10727,7 @@ return {
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="72">
+          <Item class="ModuleScript" referent="74">
             <Properties>
               <string name="Name">UpperArm</string>
               <string name="Source"><![CDATA[-- Généré par tools/sculpt.py
@@ -9979,7 +10741,7 @@ return {
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="73">
+          <Item class="ModuleScript" referent="75">
             <Properties>
               <string name="Name">UpperLeg</string>
               <string name="Source"><![CDATA[-- Généré par tools/sculpt.py
@@ -9993,7 +10755,7 @@ return {
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="74">
+          <Item class="ModuleScript" referent="76">
             <Properties>
               <string name="Name">UpperTorso</string>
               <string name="Source"><![CDATA[-- Généré par tools/sculpt.py
@@ -10008,7 +10770,7 @@ return {
             </Properties>
           </Item>
         </Item>
-        <Item class="ModuleScript" referent="75">
+        <Item class="ModuleScript" referent="77">
           <Properties>
             <string name="Name">Footsteps</string>
             <string name="Source"><![CDATA[-- Bruits de pas de tout le monde, selon la matière du sol. Remplace le son de course de Roblox.
@@ -10112,7 +10874,7 @@ return Footsteps
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="76">
+        <Item class="ModuleScript" referent="78">
           <Properties>
             <string name="Name">Haunts</string>
             <string name="Source"><![CDATA[-- Événements effrayants, propres à chaque joueur : « tu as vu ça ? » « non… »
@@ -11060,7 +11822,7 @@ return Haunts
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="77">
+        <Item class="ModuleScript" referent="79">
           <Properties>
             <string name="Name">Locker</string>
             <string name="Source"><![CDATA[-- « Mon monstre » : ton niveau, et le look et le cri que tu portes quand tu es le Double.
@@ -11141,7 +11903,7 @@ function Locker.start(ui)
 					end)
 				end
 				local level = Levels.of(profile.xp)
-				if Levels.has(slot, item, level, profile.owned) or chosen[slot] == item.id then
+				if item.secret or Levels.has(slot, item, level, profile.owned) or chosen[slot] == item.id then
 					chosen[slot] = nil
 					ui.send("monster", { slot = slot, id = item.id })
 				else
@@ -11149,9 +11911,9 @@ function Locker.start(ui)
 				end
 				draw()
 			end)
-			local column, line = (i - 1) % 3, math.floor((i - 1) / 3)
-			card.Position = UDim2.fromScale(0.345 + column * 0.215, y + 0.08 + line * 0.165)
-			card.Size = UDim2.fromScale(0.2, 0.15)
+			local column, line = (i - 1) % 4, math.floor((i - 1) / 4)
+			card.Position = UDim2.fromScale(0.345 + column * 0.161, y + 0.08 + line * 0.165)
+			card.Size = UDim2.fromScale(0.15, 0.15)
 			card.ZIndex = 11
 			table.insert(cards, { card, slot, item })
 		end
@@ -11169,6 +11931,7 @@ function Locker.start(ui)
 			local status = if worn
 				then t("shop.equipped")
 				elseif has then t("shop.equip")
+				elseif item.secret then t("locker.secret")
 				elseif chosen[slot] == item.id then t({ k = "locker.buy", price = item.price })
 				else t({ k = "locker.locked", n = item.level, price = item.price })
 			card.Text = item.icon .. " " .. t(slot .. "." .. item.id) .. "\n" .. status
@@ -11195,7 +11958,7 @@ return Locker
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="78">
+        <Item class="LocalScript" referent="80">
           <Properties>
             <string name="Name">Main</string>
             <string name="Source"><![CDATA[-- Interface, caméra et entrées du joueur
@@ -11219,6 +11982,8 @@ local Mutation = require(script.Parent:WaitForChild("Mutation"))
 local Torch = require(script.Parent:WaitForChild("Torch"))
 local Events = require(script.Parent:WaitForChild("Events"))
 local Extras = require(script.Parent:WaitForChild("Extras"))
+local Codes = require(script.Parent:WaitForChild("Codes"))
+local Mirror = require(script.Parent:WaitForChild("Mirror"))
 local Faces = require(script.Parent:WaitForChild("Faces"))
 local Finale = require(script.Parent:WaitForChild("Finale"))
 local Locker = require(script.Parent:WaitForChild("Locker"))
@@ -11681,11 +12446,13 @@ local shopButton = button(lobbyButtons, t("btn.shop"), VIOLET, function()
 	shop.Visible = not shop.Visible
 	missionPanel.Visible = false
 	Locker.toggle(false)
+	Codes.toggle(false)
 end)
 shopButton.Size = UDim2.fromScale(1, 0.22)
 local lockerButton = button(lobbyButtons, t("btn.locker"), RED, function()
 	shop.Visible, missionPanel.Visible = false, false
 	Locker.toggle()
+	Codes.toggle(false)
 end)
 lockerButton.Size = UDim2.fromScale(1, 0.22)
 lockerButton.Position = UDim2.fromScale(0, 0.26)
@@ -11693,6 +12460,7 @@ local missionButton = button(lobbyButtons, t("btn.missions"), ORANGE, function()
 	missionPanel.Visible = not missionPanel.Visible
 	shop.Visible = false
 	Locker.toggle(false)
+	Codes.toggle(false)
 end)
 missionButton.Size = UDim2.fromScale(1, 0.22)
 missionButton.Position = UDim2.fromScale(0, 0.52)
@@ -11705,6 +12473,13 @@ local inviteButton = button(lobbyButtons, t("btn.invite"), GREEN, function()
 end)
 inviteButton.Size = UDim2.fromScale(1, 0.22)
 inviteButton.Position = UDim2.fromScale(0, 0.78)
+local codeButton = button(lobbyButtons, t("btn.codes"), GREY, function()
+	shop.Visible, missionPanel.Visible = false, false
+	Locker.toggle(false)
+	Codes.toggle()
+end)
+codeButton.Size = UDim2.fromScale(1, 0.22)
+codeButton.Position = UDim2.fromScale(0, 1.04)
 
 Extras.start({
 	gui = gui,
@@ -11730,6 +12505,7 @@ local tools = {
 	end,
 }
 Locker.start(tools)
+Codes.start(tools)
 Report.start(tools)
 Tips.start(tools)
 
@@ -11800,6 +12576,7 @@ Menu.start({
 	opened = function()
 		shop.Visible, missionPanel.Visible = false, false
 		Locker.toggle(false)
+		Codes.toggle(false)
 	end,
 })
 
@@ -11821,6 +12598,65 @@ Footsteps.start()
 
 local handlers = {}
 
+-- ===== Test du miroir =====
+local mirrorOpen = false
+local MIRROR_KEYS = {
+	[Enum.KeyCode.One] = "jump", [Enum.KeyCode.KeypadOne] = "jump", [Enum.KeyCode.ButtonX] = "jump",
+	[Enum.KeyCode.Two] = "spin", [Enum.KeyCode.KeypadTwo] = "spin", [Enum.KeyCode.ButtonY] = "spin",
+	[Enum.KeyCode.Three] = "bow", [Enum.KeyCode.KeypadThree] = "bow", [Enum.KeyCode.ButtonB] = "bow",
+}
+local function mirrorDone()
+	mirrorOpen = false
+	clearPanel()
+end
+function handlers.mirrorTurn(data)
+	local color = if data.side == "A" then BLUE else ORANGE
+	mirrorOpen = true
+	showChoices("mirror", {
+		{ t("mirror.btn.jump"), color, "jump" },
+		{ t("mirror.btn.spin"), color, "spin" },
+		{ t("mirror.btn.bow"), color, "bow" },
+	}, mirrorDone)
+end
+UserInputService.InputBegan:Connect(function(input)
+	local move = MIRROR_KEYS[input.KeyCode]
+	if move and mirrorOpen and not UserInputService:GetFocusedTextBox() then
+		toServer:FireServer("mirror", move)
+		mirrorDone()
+	end
+end)
+-- L'ordre s'affiche au-dessus des suspects, jamais devant eux
+local orderLabel = label(gui, UDim2.fromScale(0.5, 0.205), UDim2.fromScale(0.4, 0.13), 80, INK)
+orderLabel.TextColor3, orderLabel.Visible = C.gold, false
+local orderToken = 0
+function handlers.order(data)
+	orderToken += 1
+	local token = orderToken
+	orderLabel.Text, orderLabel.Visible = t("mirror." .. data.move), true
+	task.delay(1.4, function()
+		if orderToken == token then
+			orderLabel.Visible = false
+		end
+	end)
+	SoundService.clue:Play()
+end
+function handlers.gesture(data)
+	Mirror.gesture(data)
+end
+
+-- ===== Codes secrets =====
+function handlers.codes(data)
+	Codes.manage(data)
+end
+function handlers.secret(data)
+	Codes.effect(data)
+end
+function handlers.secretFound(data)
+	if data.name ~= player.DisplayName then
+		showToast({ k = "code.found", name = data.name }, 4)
+	end
+end
+
 function handlers.phase(data)
 	title.Text = if data.night > 0 then t({ k = "night", n = data.night }) .. string.upper(t(data.title)) else t(data.title)
 	subtitle.Text = t(data.subtitle)
@@ -11831,7 +12667,7 @@ function handlers.phase(data)
 	endsAt = os.clock() + data.duration
 	currentPhase = data.phase
 	memo.Visible = false -- le mot secret ne s'affiche que pendant le calme
-	emoteBar.Visible = inRound and not amDead and (data.phase == "QUESTION" or data.phase == "VOTE")
+	emoteBar.Visible = inRound and not amDead and (data.phase == "QUESTION" or data.phase == "MIRROR" or data.phase == "VOTE")
 	if data.phase == "CALM" then
 		Haunts.watcher(data.night)
 	elseif data.phase ~= "QUESTION" then
@@ -11839,6 +12675,8 @@ function handlers.phase(data)
 	end
 	clearPanel()
 	MiniGames.close()
+	mirrorOpen = false
+	Mirror.stop()
 	kit = if isDouble then KITS.double elseif isKiller then KITS.killer else {}
 	powers.Visible = next(kit) ~= nil and not amDead and data.phase == "HUNT"
 	torchButton.Visible = inRound and not amDead and (data.phase == "CALM" or data.phase == "HUNT")
@@ -11868,6 +12706,7 @@ function handlers.phase(data)
 	if data.phase ~= "LOBBY" then
 		shop.Visible, missionPanel.Visible = false, false
 		Locker.toggle(false)
+		Codes.toggle(false)
 	end
 	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, data.phase == "LOBBY")
 	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Chat, data.phase == "LOBBY")
@@ -12352,7 +13191,7 @@ end
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="79">
+        <Item class="ModuleScript" referent="81">
           <Properties>
             <string name="Name">Menu</string>
             <string name="Source"><![CDATA[-- Menu principal (☰ ou touche P) : boutons à l'écran, rappel des touches, et dans Studio,
@@ -12509,7 +13348,7 @@ return Menu
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="80">
+        <Item class="ModuleScript" referent="82">
           <Properties>
             <string name="Name">MiniGames</string>
             <string name="Source"><![CDATA[-- Les neuf missions sont de vrais mini-jeux à l'écran. Pendant que tu joues,
@@ -13070,7 +13909,74 @@ return MiniGames
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="81">
+        <Item class="ModuleScript" referent="83">
+          <Properties>
+            <string name="Name">Mirror</string>
+            <string name="Source"><![CDATA[-- Le Test du miroir : les gestes des deux suspects, animés chez chaque joueur pour rester fluides.
+-- Les suspects sont ancrés sur leur estrade : on ne fait bouger que l'image, jamais leur position réelle.
+local RunService = game:GetService("RunService")
+
+local Mirror = {}
+
+local TIME = 0.55
+local homes = {} -- racine -> { place de départ, jeton }
+
+local MOVES = {
+	jump = function(k)
+		return CFrame.new(0, math.sin(k * math.pi) * 3.4, 0)
+	end,
+	spin = function(k)
+		return CFrame.Angles(0, k * k * (3 - 2 * k) * 2 * math.pi, 0)
+	end,
+	bow = function(k)
+		return CFrame.new(0, -0.5 * math.sin(k * math.pi), 0) * CFrame.Angles(-math.sin(k * math.pi) * 1.05, 0, 0)
+	end,
+}
+
+function Mirror.gesture(data)
+	local root = data.model and data.model:FindFirstChild("HumanoidRootPart")
+	local move = MOVES[data.move]
+	if not root or not root.Anchored or not move then
+		return
+	end
+	local entry = homes[root]
+	if entry then
+		entry.link:Disconnect()
+	else
+		entry = { home = root.CFrame }
+		homes[root] = entry
+	end
+	local start = os.clock()
+	entry.link = RunService.RenderStepped:Connect(function()
+		local k = (os.clock() - start) / TIME
+		if k >= 1 or not root.Parent or not root.Anchored then
+			entry.link:Disconnect()
+			homes[root] = nil
+			if root.Parent and root.Anchored then
+				root.CFrame = entry.home
+			end
+			return
+		end
+		root.CFrame = entry.home * move(k)
+	end)
+end
+
+-- Fin du test : personne ne reste en plein saut
+function Mirror.stop()
+	for root, entry in homes do
+		entry.link:Disconnect()
+		if root.Parent and root.Anchored then
+			root.CFrame = entry.home
+		end
+	end
+	homes = {}
+end
+
+return Mirror
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="84">
           <Properties>
             <string name="Name">Music</string>
             <string name="Source"><![CDATA[-- Musiques : plusieurs pistes par phase, enchaînées en fondu. Et le fond sonore de la map.
@@ -13160,7 +14066,7 @@ return Music
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="82">
+        <Item class="ModuleScript" referent="85">
           <Properties>
             <string name="Name">Mutation</string>
             <string name="Source"><![CDATA[-- Le Double se transforme en monstre.
@@ -14072,7 +14978,7 @@ return Mutation
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="83">
+        <Item class="ModuleScript" referent="86">
           <Properties>
             <string name="Name">Report</string>
             <string name="Source"><![CDATA[-- Le bilan de la partie : niveau, chiffres, récompenses du groupe, et ta tête quand tu as eu peur.
@@ -14290,7 +15196,7 @@ return Report
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="84">
+        <Item class="ModuleScript" referent="87">
           <Properties>
             <string name="Name">Screamer</string>
             <string name="Source"><![CDATA[-- Screamer plein écran, réservé à deux moments : ta mort et la poupée maudite.
@@ -14378,7 +15284,7 @@ return Screamer
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="85">
+        <Item class="ModuleScript" referent="88">
           <Properties>
             <string name="Name">Sculpt</string>
             <string name="Source"><![CDATA[-- Prépare le monstre sculpté, au lancement. Dans l'ordre :
@@ -14551,7 +15457,7 @@ return Sculpt
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="86">
+        <Item class="ModuleScript" referent="89">
           <Properties>
             <string name="Name">Tips</string>
             <string name="Source"><![CDATA[-- Aides en jouant : une phrase courte au bon moment, et une flèche vers le prochain objectif.
@@ -14738,7 +15644,7 @@ return Tips
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="87">
+        <Item class="ModuleScript" referent="90">
           <Properties>
             <string name="Name">Torch</string>
             <string name="Source"><![CDATA[-- La lampe de poche du joueur : elle suit la caméra, et faiblit quand la pile se vide.
@@ -14820,7 +15726,7 @@ return Torch
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="88">
+        <Item class="ModuleScript" referent="91">
           <Properties>
             <string name="Name">Ui</string>
             <string name="Source"><![CDATA[-- Le style de toute l'interface : couleurs, polices, panneaux et boutons.
@@ -14994,7 +15900,7 @@ function Ui.hud(gui, translate)
 	steps.Position, steps.Size = at(0.5, 0.174), size(0.32, 0.026)
 	steps.BackgroundTransparency, steps.Visible = 1, false
 	steps.Parent = gui
-	local STEPS = { { "step.watch", CALM = true }, { "step.hunt", BLACKOUT = true, HUNT = true }, { "step.trial", QUESTION = true }, { "step.vote", VOTE = true } }
+	local STEPS = { { "step.watch", CALM = true }, { "step.hunt", BLACKOUT = true, HUNT = true }, { "step.trial", QUESTION = true, MIRROR = true }, { "step.vote", VOTE = true } }
 	local cells = {}
 	for i, entry in STEPS do
 		cells[i] = Ui.label(steps, at((i - 0.5) / 4, 0), size(0.235, 1), 13, C.ink)
@@ -15049,7 +15955,7 @@ return Ui
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="89">
+        <Item class="ModuleScript" referent="92">
           <Properties>
             <string name="Name">Vignette</string>
             <string name="Source"><![CDATA[-- L'image qui se referme sur toi : quatre dégradés noirs sur les bords, sans aucun flou.
@@ -15112,20 +16018,20 @@ return Vignette
       </Item>
     </Item>
   </Item>
-  <Item class="TextChatService" referent="90">
+  <Item class="TextChatService" referent="93">
     <Properties>
       <string name="Name">TextChatService</string>
       <token name="ChatVersion">1</token>
     </Properties>
   </Item>
-  <Item class="VoiceChatService" referent="91">
+  <Item class="VoiceChatService" referent="94">
     <Properties>
       <string name="Name">VoiceChatService</string>
       <bool name="EnableDefaultVoice">false</bool>
       <token name="UseAudioApi">2</token>
     </Properties>
   </Item>
-  <Item class="Workspace" referent="92">
+  <Item class="Workspace" referent="95">
     <Properties>
       <string name="Name">Workspace</string>
       <bool name="NeedsPivotMigration">false</bool>

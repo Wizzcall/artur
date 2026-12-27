@@ -1,6 +1,6 @@
 -- Tous les réglages du jeu sont ici : change une valeur, relance, teste.
 return {
-	Version = "1.3", -- affichée dans le diagnostic
+	Version = "1.4", -- affichée dans le diagnostic
 	-- TEST DANS STUDIO UNIQUEMENT : "DOUBLE", "KILLER", "TARGET" (le vrai copié), "WITNESS" ou nil (hasard)
 	ForceRole = nil :: string?,
 	-- TEST DANS STUDIO UNIQUEMENT : la scène du Double, "stand", "ceiling", "mirror", "door", "crawl" ou nil (hasard)
@@ -25,7 +25,14 @@ return {
 	HuntTime = 65,
 	QuestionTime = 12,
 	AnswerShowTime = 4,
-	QuestionsPerTrial = 3,
+	QuestionsPerTrial = 2,
+
+	-- Le Test du miroir : les deux suspects obéissent au même ordre, le Double l'apprend en retard
+	MirrorTurns = 3,
+	MirrorTime = 2.8, -- temps pour faire le geste
+	MirrorLag = 0.6, -- retard du Double : plus petit = plus dur à démasquer
+	MirrorGap = { 0.9, 2.2 }, -- attente imprévisible entre deux ordres
+	BotMirrorTrust = 0.3, -- chance qu'un bot vote d'après le miroir
 	VoteTime = 15,
 	RevealTime = 7,
 	EndTime = 21, -- scène de fin au ralenti (7,4 s), puis bilan
@@ -103,7 +110,7 @@ return {
 	BotWalkSpeed = 16,
 	BotRealCorrect = 0.85, -- chance qu'un vrai bot réponde juste
 	BotDoubleCorrect = 0.75, -- chance qu'un Double bot réponde juste
-	BotVoteSmart = 0.8, -- chance qu'un bot vote selon les réponses
+	BotVoteSmart = 0.6, -- chance qu'un bot vote selon les réponses
 	BotFuseChance = 0.45,
 	BotDetectiveChance = 0.5, -- chance qu'un Détective bot utilise sa question à ce procès
 	BotTrapChance = 0.12, -- à chaque décision du Double bot pendant la chasse
@@ -168,6 +175,9 @@ return {
 		{ id = "doll", icon = "🪆", level = 10, price = 500 },
 		{ id = "toxic", icon = "☣️", level = 15, price = 800 },
 		{ id = "gold", icon = "👑", level = 20, price = 2000 },
+		-- Introuvables autrement qu'avec un code secret
+		{ id = "void", icon = "🔮", secret = true, level = 0, price = 0 },
+		{ id = "ivory", icon = "🤍", secret = true, level = 0, price = 0 },
 	},
 	Cries = {
 		{ id = "wild", icon = "😱", level = 1, price = 0 },
@@ -175,6 +185,21 @@ return {
 		{ id = "laugh", icon = "🤡", level = 5, price = 200 },
 		{ id = "beast", icon = "🐺", level = 8, price = 350 },
 		{ id = "shrill", icon = "🦇", level = 12, price = 500 },
+	},
+
+	-- CODES SECRETS : ce qu'un code peut déclencher. Les mots eux-mêmes ne sont JAMAIS écrits ici :
+	-- tu les crées dans le jeu publié, au lobby, bouton « Code secret ».
+	SecretTime = 60, -- durée d'un effet du lobby
+	Secrets = {
+		{ id = "bighead", lobby = true },
+		{ id = "tiny", lobby = true },
+		{ id = "giant", lobby = true },
+		{ id = "moon", lobby = true },
+		{ id = "disco", lobby = true },
+		{ id = "void", look = "void" },
+		{ id = "ivory", look = "ivory" },
+		{ id = "insider", title = "insider" },
+		{ id = "coins", coins = 150 },
 	},
 
 	-- BOUTIQUE ROBUX : crée les produits dans le Creator Hub, puis colle leurs identifiants.

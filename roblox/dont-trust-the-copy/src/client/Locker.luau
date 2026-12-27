@@ -76,7 +76,7 @@ function Locker.start(ui)
 					end)
 				end
 				local level = Levels.of(profile.xp)
-				if Levels.has(slot, item, level, profile.owned) or chosen[slot] == item.id then
+				if item.secret or Levels.has(slot, item, level, profile.owned) or chosen[slot] == item.id then
 					chosen[slot] = nil
 					ui.send("monster", { slot = slot, id = item.id })
 				else
@@ -84,9 +84,9 @@ function Locker.start(ui)
 				end
 				draw()
 			end)
-			local column, line = (i - 1) % 3, math.floor((i - 1) / 3)
-			card.Position = UDim2.fromScale(0.345 + column * 0.215, y + 0.08 + line * 0.165)
-			card.Size = UDim2.fromScale(0.2, 0.15)
+			local column, line = (i - 1) % 4, math.floor((i - 1) / 4)
+			card.Position = UDim2.fromScale(0.345 + column * 0.161, y + 0.08 + line * 0.165)
+			card.Size = UDim2.fromScale(0.15, 0.15)
 			card.ZIndex = 11
 			table.insert(cards, { card, slot, item })
 		end
@@ -104,6 +104,7 @@ function Locker.start(ui)
 			local status = if worn
 				then t("shop.equipped")
 				elseif has then t("shop.equip")
+				elseif item.secret then t("locker.secret")
 				elseif chosen[slot] == item.id then t({ k = "locker.buy", price = item.price })
 				else t({ k = "locker.locked", n = item.level, price = item.price })
 			card.Text = item.icon .. " " .. t(slot .. "." .. item.id) .. "\n" .. status

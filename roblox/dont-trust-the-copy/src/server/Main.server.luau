@@ -13,6 +13,7 @@ local Leaderboards = require(script.Parent.Leaderboards)
 local MapBuilder = require(script.Parent.MapBuilder)
 local Monsters = require(script.Parent.Monsters)
 local Round = require(script.Parent.Round)
+local Secrets = require(script.Parent.Secrets)
 local Shop = require(script.Parent.Shop)
 local Voice = require(script.Parent.Voice)
 local World = require(script.Parent.World)
@@ -38,8 +39,9 @@ local function aura(player)
 	if lobbyOpen and player.Character then
 		local p = { model = player.Character }
 		world:effect(p, Data.effect(player), false)
-		local level = Levels.of(Data.get(player).xp)
-		world:rank(player.Character, level, Levels.title(level))
+		local data = Data.get(player)
+		local level = Levels.of(data.xp)
+		world:rank(player.Character, level, if data.owned["title:insider"] then "rank.insider" else Levels.title(level))
 		if Shop.isVip(player) then
 			local humanoid = world.humanoid(p)
 			if humanoid then
@@ -69,6 +71,9 @@ local function setChat(open)
 	end
 end
 
+Secrets.start(toClient, function()
+	return lobbyOpen
+end, aura)
 Shop.start(Data.purchase, function(player)
 	Data.push(player)
 	aura(player)
@@ -191,6 +196,19 @@ toServer.OnServerEvent:Connect(function(player, kind, value)
 		end
 		return
 	end
+	if kind == "code" then
+		Secrets.redeem(player, value)
+		return
+	elseif kind == "codes" then
+		Secrets.open(player)
+		return
+	elseif kind == "codeNew" then
+		Secrets.create(player, value)
+		return
+	elseif kind == "codeDelete" then
+		Secrets.remove(player, value)
+		return
+	end
 	if kind == "hideKeys" then
 		Data.setHideKeys(player, value)
 		return
@@ -246,6 +264,8 @@ toServer.OnServerEvent:Connect(function(player, kind, value)
 		round:whisper(p, value)
 	elseif kind == "answer" then
 		round:answer(p, value)
+	elseif kind == "mirror" then
+		round:reflect(p, value)
 	elseif kind == "vote" then
 		round:vote(p, value)
 	end
@@ -291,6 +311,7 @@ end
 
 local function playRound()
 	lobbyOpen = false
+	Secrets.calm() -- plus de grosses têtes : elles fausseraient les avatars copiés
 	local participants = gather()
 	-- Ceux qui ont quitté pendant la préparation
 	for i = #participants, 1, -1 do

@@ -751,6 +751,10 @@ local EMOTES = { pointA = true, pointB = true, scared = true, laugh = true, clap
 
 function Round:emote(p, id)
 	local talking = self.phase == "QUESTION" or self.phase == "ANSWERS" or self.phase == "VOTE"
+	-- Pendant le miroir, un suspect ne bouge que pour obéir
+	if self.phase == "MIRROR" and p ~= self.double and p ~= self.target then
+		talking = true
+	end
 	if not talking or not p.alive or type(id) ~= "string" or not EMOTES[id] then
 		return false
 	end
@@ -1274,6 +1278,86 @@ function Round:trialValid()
 	return self.target.alive and self.double.alive and not self:outcome()
 end
 
+local MOVES = { "jump", "spin", "bow" }
+
+-- Un suspect fait un geste : un seul par ordre, et on note en combien de temps
+function Round:reflect(p, move)
+	local turn = self.mirrorTurn
+	if self.phase ~= "MIRROR" or not turn or not self.suspects or turn.done[p.id] then
+		return false
+	end
+	if (p ~= self.suspects.A and p ~= self.suspects.B) or not table.find(MOVES, move) then
+		return false
+	end
+	turn.done[p.id] = { good = move == turn.move, time = self.world:now() - turn.at }
+	self.world:gesture(p, move)
+	return true
+end
+
+-- Le Test du miroir : tout le monde voit l'ordre, sauf le Double, qui l'apprend `MirrorLag` plus tard.
+-- Il peut attendre, imiter l'autre, ou deviner. Renvoie le côté nettement plus lent, ou nil.
+function Round:mirror(stop)
+	local config, world, rng = self.config, self.world, self.rng
+	self:setPhase("MIRROR", config.MirrorTurns * (config.MirrorTime + config.MirrorGap[2]), "mirror.title", "mirror.sub")
+	world:mirrorView(true)
+	world:send(self.target, "toast", { text = "mirror.real", seconds = 3 })
+	world:send(self.double, "toast", { text = "mirror.double", seconds = 3 })
+	self:waitPhase(2.5, stop) -- le temps de lire
+	local slow, last = { A = 0, B = 0 }, nil
+	for _ = 1, config.MirrorTurns do
+		self:waitPhase(rng:NextNumber(config.MirrorGap[1], config.MirrorGap[2]), stop)
+		if stop() then
+			break
+		end
+		local move
+		repeat
+			move = MOVES[rng:NextInteger(1, #MOVES)]
+		until move ~= last
+		last = move
+		local turn = { move = move, at = world:now(), done = {} }
+		self.mirrorTurn = turn
+		local plans = {}
+		for side, suspect in self.suspects do
+			if suspect.isBot then
+				local late = if suspect == self.double then config.MirrorLag else 0
+				local guess = late > 0 and rng:NextNumber() < 0.25 -- il tente sa chance
+				plans[suspect] = {
+					at = rng:NextNumber(0.55, 1.15) + (if guess then 0 else late),
+					move = if guess or rng:NextNumber() < 0.05 then MOVES[rng:NextInteger(1, #MOVES)] else move,
+				}
+			else
+				world:send(suspect, "mirrorTurn", { side = side })
+			end
+		end
+		for _, p in self.participants do
+			if p ~= self.double then
+				world:send(p, "order", { move = move })
+			end
+		end
+		local told = false
+		self:waitPhase(config.MirrorTime, function()
+			local passed = world:now() - turn.at
+			if not told and passed >= config.MirrorLag then
+				told = true
+				world:send(self.double, "order", { move = move })
+			end
+			for suspect, plan in plans do
+				if passed >= plan.at then
+					self:reflect(suspect, plan.move)
+				end
+			end
+			return stop()
+		end)
+		self.mirrorTurn = nil
+		for side, suspect in self.suspects do
+			local done = turn.done[suspect.id]
+			slow[side] += if done and done.good then done.time else config.MirrorTime
+		end
+	end
+	world:mirrorView(false)
+	return if math.abs(slow.A - slow.B) < 0.6 then nil elseif slow.A > slow.B then "A" else "B"
+end
+
 function Round:trial()
 	local config, world = self.config, self.world
 	local pair = self.rules.shuffle(self.rng, { self.double, self.target })
@@ -1360,6 +1444,7 @@ function Round:trial()
 
 	self.canDetect = false
 	self.whisperQuestions = nil
+	local slower = if stop() then nil else self:mirror(stop)
 	if not stop() then
 		self.votes = {}
 		self.bets = {}
@@ -1369,6 +1454,9 @@ function Round:trial()
 				local choice = if self.rng:NextInteger(1, 2) == 1 then "A" else "B"
 				if score.A ~= score.B and self.rng:NextNumber() < config.BotVoteSmart then
 					choice = if score.A < score.B then "A" else "B"
+				end
+				if slower and self.rng:NextNumber() < config.BotMirrorTrust then
+					choice = slower
 				end
 				if photo and photo.proof and self.rng:NextNumber() < config.BotPhotoTrust then
 					choice = if self.suspects.A == self.double then "A" else "B"
@@ -1439,6 +1527,7 @@ function Round:trial()
 		end
 	end
 	self.question = nil
+	self.mirrorTurn = nil
 	self.suspects = nil
 	world:endTrial(self:living())
 end

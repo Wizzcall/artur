@@ -1531,6 +1531,18 @@ function World:finale(double)
 	return { look = double.look, cry = double.cry }
 end
 
+-- Le Test du miroir : la caméra s'approche des deux suspects, puis revient
+function World:mirrorView(on)
+	local center = self.map.trial
+	self:send(nil, "camera", {
+		cframe = if on then CFrame.lookAt(center + Vector3.new(0, 7.5, 13.5), center + Vector3.new(0, 5, 0)) else self.trialCamera,
+	})
+end
+
+function World:gesture(p, move)
+	self:send(nil, "gesture", { model = p.model, move = move })
+end
+
 function World:endTrial(alive)
 	self:send(nil, "photo", {})
 	self:send(nil, "camera", {})

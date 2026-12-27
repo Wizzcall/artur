@@ -252,6 +252,30 @@ function Data.chooseEffect(player, id)
 	return true
 end
 
+-- Récompense d'un code secret : une seule fois par joueur et par code
+function Data.secret(player, key, item)
+	local session = sessions[player]
+	if not session then
+		return "failed"
+	end
+	local owned = view(session).owned
+	if owned["code:" .. key] then
+		return "used"
+	end
+	local pending = session.pending
+	pending.owned["code:" .. key] = true
+	pending.coins += item.coins or 0
+	if item.look then
+		pending.owned["look:" .. item.look] = true
+	end
+	if item.title then
+		pending.owned["title:" .. item.title] = true
+	end
+	Data.push(player)
+	task.spawn(Data.save, player)
+	return "ok"
+end
+
 local CATALOG = { look = Config.Looks, cry = Config.Cries }
 
 -- Look ou cri du monstre : débloqué par le niveau, ou acheté en avance
@@ -264,7 +288,10 @@ function Data.chooseMonster(player, slot, id)
 		if item.id == id then
 			local data = view(session)
 			if not Levels.has(slot, item, (Levels.of(data.xp)), data.owned) then
-				if data.coins < item.price then
+				if item.secret then
+					remote:FireClient(player, "toast", { text = "toast.secret", seconds = 5 })
+					return false
+				elseif data.coins < item.price then
 					remote:FireClient(player, "toast", { text = "toast.poor" })
 					return false
 				end

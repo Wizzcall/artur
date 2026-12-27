@@ -40,7 +40,7 @@ end
 
 -- Un look ou un cri est à toi si ton niveau suffit, ou si tu l'as acheté
 function Levels.has(slot: string, item: any, level: number, owned: { [string]: boolean }): boolean
-	return level >= item.level or owned[slot .. ":" .. item.id] == true
+	return (not item.secret and level >= item.level) or owned[slot .. ":" .. item.id] == true
 end
 
 return Levels

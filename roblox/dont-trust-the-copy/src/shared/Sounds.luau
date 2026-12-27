@@ -63,6 +63,7 @@ return {
 		whispers = ids("9043347150"),
 	},
 
+	Disco = ids("1841352457"), -- un code secret fait danser le monstre
 	Camera = ids("9119719754"),
 	Torch = {
 		click = ids("9119719009", "9119719019"),
