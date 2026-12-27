@@ -38,7 +38,7 @@ Reconstruire : `rojo build -o DontTrustTheCopy.rbxlx` · Tests : `sh tests/run.s
 ## Version 1.6 : retours du test de la 1.5
 - **Monstre** : toutes les fausses apparitions sont supprimées, il n'en reste qu'un vrai. Cris préparés à l'avance, lancés avec l'image.
 - **Métiers** (`Jobs.luau`, `Round:usePower`) : un pouvoir visible chacun, une carte qui l'explique, un livre des rôles dans le menu.
-- **Fumée et froid** (`Weather.luau`) : mur de brume, fumée sous les portes, buée, givre. Le Traqueur aussi voit moins loin.
+- **Fumée et froid** (`Weather.luau`) : mur de brume, fumée sous les portes, buée, voile froid au bord de l'écran. Le Traqueur aussi voit moins loin.
 - **Objets et pièces** (`Props.luau`, `Stations.luau`, `MapBuilder.luau`) : tout le mobilier remodelé, météo juste derrière les vitres.
 - **Fluidité** (`Detail.luau`) : les petits détails des pièces lointaines ne sont pas dessinés.
 - **Croix** (`Ui.close`) : la même pour fermer chaque panneau.

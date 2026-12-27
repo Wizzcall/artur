@@ -57,61 +57,23 @@ local function build()
 	grade.Parent = Lighting
 end
 
--- ===== Le givre : des fougères de glace qui poussent depuis les bords de l'écran =====
-local function line(parent, x, y, length, angle, thick, clear)
-	local f = Instance.new("Frame")
-	f.AnchorPoint = Vector2.new(0.5, 0.5)
-	f.Position = UDim2.fromOffset(x + math.cos(angle) * length / 2, y + math.sin(angle) * length / 2)
-	f.Size = UDim2.fromOffset(length, thick)
-	f.Rotation = math.deg(angle)
-	f.BackgroundColor3 = Color3.fromRGB(214, 232, 246)
-	f.BackgroundTransparency = clear
-	f.BorderSizePixel = 0
-	f.Parent = parent
-end
-
-local function fern(parent, x, y, length, angle)
-	line(parent, x, y, length, angle, 2, 0.35)
-	local step = 11
-	for d = step, length - step, step do
-		local side = (length - d) * 0.42
-		for _, s in { -1, 1 } do
-			line(parent, x + math.cos(angle) * d, y + math.sin(angle) * d, side * random:NextNumber(0.7, 1), angle + s * 1.02, 1, 0.5)
-		end
-	end
-end
-
+-- ===== Le froid : un simple voile bleuté au bord de l'écran, seulement pendant le brouillard =====
 local function ice()
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "Frost"
 	gui.IgnoreGuiInset, gui.ResetOnSpawn, gui.DisplayOrder = true, false, 2
-	frost = Instance.new("CanvasGroup") -- un seul réglage fait apparaître tout le givre
+	frost = Instance.new("CanvasGroup") -- un seul réglage fait apparaître tout le voile
 	frost.Size, frost.BackgroundTransparency, frost.GroupTransparency = UDim2.fromScale(1, 1), 1, 1
 	frost.Active = false
 	frost.Parent = gui
 	for _, side in { { 0, 0, 0.16, 1, 0 }, { 0.84, 0, 0.16, 1, 180 }, { 0, 0, 1, 0.2, 90 }, { 0, 0.8, 1, 0.2, 270 } } do
 		local edge = Instance.new("Frame")
 		edge.Position, edge.Size = UDim2.fromScale(side[1], side[2]), UDim2.fromScale(side[3], side[4])
-		edge.BackgroundColor3, edge.BorderSizePixel = Color3.fromRGB(196, 220, 238), 0
+		edge.BackgroundColor3, edge.BorderSizePixel = Color3.fromRGB(120, 150, 185), 0
 		local fade = Instance.new("UIGradient")
-		fade.Rotation, fade.Transparency = side[5], NumberSequence.new(0.45, 1)
+		fade.Rotation, fade.Transparency = side[5], NumberSequence.new(0.72, 1)
 		fade.Parent = edge
 		edge.Parent = frost
-	end
-	local view = workspace.CurrentCamera.ViewportSize
-	local w, h = math.max(view.X, 320), math.max(view.Y, 240)
-	for i = 0, 27 do
-		-- Un point du bord, plus souvent près des coins, et une branche vers l'intérieur
-		local corner = Vector2.new(if i % 2 == 0 then 0 else w, if i % 4 < 2 then 0 else h)
-		local slide = random:NextNumber() ^ 1.7 * 0.4
-		local x, y = corner.X, corner.Y
-		if i % 3 == 0 then
-			y += (if corner.Y == 0 then 1 else -1) * slide * h
-		else
-			x += (if corner.X == 0 then 1 else -1) * slide * w
-		end
-		local aim = math.atan2(h / 2 - y, w / 2 - x) + random:NextNumber(-0.6, 0.6)
-		fern(frost, x, y, h * random:NextNumber(0.1, 0.24) * (1.2 - slide), aim)
 	end
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 end
@@ -201,7 +163,7 @@ local function settle()
 	low.Rate = if foggy then 46 elseif active then 5 else 0
 	veil.Rate = if foggy then 16 else 0
 	local snow = active and place == "cabin"
-	freeze(if foggy then 1 elseif snow then 0.4 else 0, 3)
+	freeze(if foggy then 1 else 0, 3)
 	TweenService:Create(grade, TweenInfo.new(3), {
 		TintColor = if foggy then Color3.fromRGB(196, 216, 246) elseif snow then Color3.fromRGB(228, 238, 255) else Color3.new(1, 1, 1),
 		Saturation = if foggy then -0.35 else 0,
