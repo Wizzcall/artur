@@ -72,7 +72,16 @@ local function particles(part, texture, color, rate, size, speed, life)
 	e.Size = NumberSequence.new(size, size * 0.3)
 	e.Speed = NumberRange.new(speed)
 	e.Lifetime = NumberRange.new(life)
-	e.Transparency = NumberSequence.new(0.3, 1)
+	if texture == "fire" then
+		e.LightEmission, e.LightInfluence = 0.9, 0
+		e.Transparency = NumberSequence.new(0.25, 1)
+		e.Acceleration = Vector3.new(0, 4, 0)
+		e.Rotation, e.RotSpeed = NumberRange.new(-20, 20), NumberRange.new(-60, 60)
+	else
+		e.LightInfluence = 1
+		e.Transparency = NumberSequence.new(0.3, 1)
+		e.Rotation, e.RotSpeed = NumberRange.new(0, 360), NumberRange.new(-30, 30)
+	end
 	e.Parent = part
 	return e
 end
@@ -233,7 +242,7 @@ local function candle(add, x, y, z)
 	add(0.36, 0.2, 0.36, x, y + 0.14, z, CREAM, M.SmoothPlastic, { round = true }) -- cire coulée
 	add(0.1, 0.34, 0.1, x + 0.12, y + 0.42, z - 0.05, CREAM, M.SmoothPlastic, { round = true })
 	local flame = add(0.13, 0.32, 0.13, x, y + 0.86, z, rgb(255, 176, 74), M.Neon, { round = true })
-	glow(flame, rgb(255, 150, 60), 11, 0.8)
+	glow(flame, rgb(255, 150, 60), 11, 0.8):AddTag("Flame")
 end
 
 local function bottle(add, h, d, x, y, z, color, label)
@@ -340,8 +349,12 @@ function Props.fireplace(add)
 		add(0.05, 0.46, 0.46, l[1] - 1.45, l[2], l[3] + (if i == 3 then 0.36 else 0), OAK, M.Wood, { shape = CYL, ry = l[4] })
 	end
 	local ember = add(2.2, 0.16, 1.1, 0, 0.72, 2.7, rgb(255, 92, 28), M.Neon, { ghost = true })
-	glow(ember, rgb(255, 120, 45), 24, 1.6)
-	particles(ember, "fire", rgb(255, 130, 40), 30, 1.7, 3, 0.8)
+	glow(ember, rgb(255, 120, 45), 24, 1.6):AddTag("Flame")
+	particles(ember, "fire", rgb(255, 130, 40), 34, 1.7, 3, 0.8)
+	-- Des braises qui s'échappent, en zigzag
+	local spark = particles(ember, "sparkles", rgb(255, 150, 60), 5, 0.12, 5, 1.6)
+	spark.LightEmission, spark.LightInfluence = 1, 0
+	spark.SpreadAngle, spark.Drag = Vector2.new(35, 35), 1.5
 	for i = 0, 6 do
 		add(0.24, 0.16, 0.24, -1 + i * 0.33, 0.45, 2 + (i % 3) * 0.2, rgb(40, 34, 32), M.Slate, { round = true })
 	end

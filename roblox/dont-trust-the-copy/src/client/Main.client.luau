@@ -35,6 +35,8 @@ local Menu = require(script.Parent:WaitForChild("Menu"))
 local Jobs = require(script.Parent:WaitForChild("Jobs"))
 local Weather = require(script.Parent:WaitForChild("Weather"))
 local Detail = require(script.Parent:WaitForChild("Detail"))
+local Flames = require(script.Parent:WaitForChild("Flames"))
+local Materials = require(script.Parent:WaitForChild("Materials"))
 local Sculpt = require(script.Parent:WaitForChild("Sculpt"))
 Sculpt.start()
 Mutation.start()
@@ -573,6 +575,8 @@ Tips.start(tools)
 Jobs.start(tools)
 Weather.start()
 Detail.start()
+Materials.start()
+Flames.start()
 
 -- Scène de fin puis bilan. Dans Studio, le menu peut les rejouer sans partie.
 local waitingReport = nil

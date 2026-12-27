@@ -82,7 +82,7 @@ local function ambiance(theme)
 	Lighting.ExposureCompensation = 0.4
 	Lighting.Ambient = theme.ambient
 	Lighting.OutdoorAmbient = theme.outdoor
-	effect("Atmosphere", { Density = theme.fog, Color = theme.fogColor, Haze = 2 })
+	effect("Atmosphere", { Density = theme.fog, Color = theme.fogColor, Decay = Color3.new(), Haze = 0, Glare = 0 })
 	effect("ColorCorrectionEffect", { Contrast = 0.18, Saturation = -0.08, TintColor = theme.tint })
 	-- Image nette : aucun flou de profondeur, et un halo réservé aux vraies lumières
 	effect("BloomEffect", { Intensity = 0.35, Size = 14, Threshold = 1.6 })
@@ -184,6 +184,13 @@ function MapBuilder.build()
 		end
 		line(0.03, 0.14, Color3.fromRGB(255, 205, 60)):SetAttribute("TextKey", "board." .. stat)
 		boards[stat] = line(0.2, 0.77, Color3.new(1, 1, 1))
+	end
+	for name, look in { TrialFloor = "Slabs", TrialWall = "BlackBrick", TrialRoof = "BlackBrick", LobbyFloor = "OldPlanks", LobbyWall = "Wallpaper", LobbyRoof = "DarkPlanks" } do
+		for _, object in map:GetChildren() do
+			if object.Name == name then
+				object:SetAttribute("Look", look)
+			end
+		end
 	end
 	local spawnLocation = Instance.new("SpawnLocation")
 	spawnLocation.Size = Vector3.new(12, 0.4, 12)
@@ -643,6 +650,7 @@ function MapBuilder.buildArena(id, parent)
 		station:SetAttribute("Kind", kind)
 		local stationAt = CFrame.new(center + Vector3.new(6.6, 0, -ROOM / 2 + 1.7)) * CFrame.Angles(0, math.pi, 0)
 		local reacts = Stations.Build[kind](Props.maker(station, stationAt))
+		reacts:SetAttribute("Look", "None") -- le serveur change sa couleur : pas de photo dessus
 		local anchor = Instance.new("Part")
 		anchor.Name = "Anchor"
 		anchor.Size = Vector3.one
@@ -698,6 +706,7 @@ function MapBuilder.buildArena(id, parent)
 		dust.SpreadAngle = Vector2.new(180, 180)
 		dust.Size = NumberSequence.new(0.06)
 		dust.Transparency = NumberSequence.new(0.6)
+		dust.LightInfluence = 1 -- on ne la voit que dans la lumière
 		local air = part("Air", Vector3.new(22, 6, 22), center + Vector3.new(0, 6, 0), shadow)
 		air.Transparency = 1
 		air.CanCollide = false
@@ -745,6 +754,15 @@ function MapBuilder.buildArena(id, parent)
 	end
 	-- La silhouette derrière une fenêtre approche chaque nuit : elle est posée par Haunts
 	folder:SetAttribute("WatcherWall", -HALF)
+
+	-- La photo que porte chaque grande surface (posée chez le joueur par Materials)
+	for _, object in folder:GetChildren() do
+		local surfaces = Themes.surfaces[object.Name]
+		local look = surfaces and (theme.looks[object.Name] or surfaces)[object.Material.Name]
+		if look then
+			object:SetAttribute("Look", look)
+		end
+	end
 
 	-- Les petits détails, rangés par pièce : chaque joueur ne dessine que ceux qui sont près de lui
 	local shelves = {}

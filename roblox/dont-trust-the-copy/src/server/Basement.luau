@@ -1,6 +1,7 @@
 -- Le sous-sol : une annexe à l'est, un escalier qui descend, deux salles sous la maison,
 -- et les passages secrets qui relient des pièces éloignées.
 local Props = require(script.Parent.Props)
+local Kit = Props.kit
 
 local Basement = {}
 
@@ -22,37 +23,30 @@ end
 
 -- Le gros œuvre d'une salle : piliers, voûtains, briques, dallage, tuyaux et chaînes.
 -- `base` est centré sur la salle ; murs à 16,5 studs, plafond à 12.
-local function masonry(base, wall, material, style, trim, random)
+local function masonry(base, wall, material, trim)
 	local stone = wall:Lerp(DARK, 0.28)
-	local light = wall:Lerp(rgb(255, 255, 255), 0.07)
 	local G = { ghost = true }
-	-- Soubassement humide et assises de pierre
+	local STONE, ARCH = { name = "Pillar" }, { ghost = true, name = "Pillar" }
+	-- Soubassement humide : les briques et les joints sont déjà dans la photo du mur
 	for _, s in { -1, 1 } do
-		base(33, 2.4, 0.05, 0, 1.2, s * 16.47, wall:Lerp(DARK, 0.5), material, G)
-		for _, y in { 2.5, 4.4, 6.3, 8.2, 10.1 } do
-			base(33, 0.07, 0.04, 0, y, s * 16.46, wall:Lerp(DARK, 0.62), M.SmoothPlastic, G)
-		end
-		for _ = 1, 20 do -- briques qui ressortent, chacune sa teinte
-			local tone = if random:NextNumber() < 0.6 then stone else light
-			base(random:NextNumber(1.1, 1.9), 0.72, 0.16, random:NextNumber(-15.5, 15.5), 2.9 + random:NextInteger(0, 9) * 0.95, s * 16.45, tone:Lerp(wall, random:NextNumber(0, 0.5)), material, G)
-		end
+		base(33, 2.4, 0.05, 0, 1.2, s * 16.47, wall:Lerp(DARK, 0.5), material, ARCH)
 	end
 	-- Piliers et voûtains : la salle a une ossature, plus quatre murs nus
 	for _, x in { -9.8, 0, 9.8 } do
 		for _, s in { -1, 1 } do
-			base(1.5, 0.9, 1.2, x, 0.45, s * 16, stone, material)
-			base(1.1, 10.4, 0.8, x, 5.6, s * 16.1, wall, material)
-			base(1.6, 0.6, 1.4, x, 10.2, s * 15.9, stone, material, G)
+			base(1.5, 0.9, 1.2, x, 0.45, s * 16, stone, material, STONE)
+			base(1.1, 10.4, 0.8, x, 5.6, s * 16.1, wall, material, STONE)
+			base(1.6, 0.6, 1.4, x, 10.2, s * 15.9, stone, material, ARCH)
 			for i, step in { { 14.9, 10.8 }, { 13.6, 11.2 }, { 11.9, 11.5 } } do
-				base(1.1, 0.9, 1.9, x, step[2], s * step[1], wall:Lerp(DARK, i * 0.05), material, { rx = s * (26 - i * 7), ghost = true })
+				base(1.1, 0.9, 1.9, x, step[2], s * step[1], wall:Lerp(DARK, i * 0.05), material, { rx = s * (26 - i * 7), ghost = true, name = "Pillar" })
 			end
 		end
 		base(1.2, 0.7, 23, x, 11.6, 0, trim, M.Wood, G)
 	end
 	for _, s in { -1, 1 } do
 		for _, z in { -9.9, 9.9 } do
-			base(1.2, 0.9, 1.5, s * 16, 0.45, z, stone, material)
-			base(0.8, 11, 1.1, s * 16.1, 5.9, z, wall, material)
+			base(1.2, 0.9, 1.5, s * 16, 0.45, z, stone, material, STONE)
+			base(0.8, 11, 1.1, s * 16.1, 5.9, z, wall, material, STONE)
 		end
 	end
 	-- Solives entre les voûtains
@@ -60,14 +54,6 @@ local function masonry(base, wall, material, style, trim, random)
 		if i % 2 ~= 0 then
 			base(33, 0.3, 0.4, 0, 11.75, i * 2, trim:Lerp(DARK, 0.4), M.Wood, G)
 		end
-	end
-	-- Dallage usé
-	for i = -2, 2 do
-		base(0.09, 0.02, 33, i * 6.4, 0.02, 0, DARK, M.SmoothPlastic, G)
-		base(33, 0.02, 0.09, 0, 0.02, i * 6.4, DARK, M.SmoothPlastic, G)
-	end
-	for _ = 1, 6 do
-		base(6.2, 0.02, 6.2, random:NextInteger(-2, 2) * 6.4 - 3.2, 0.015, random:NextInteger(-2, 2) * 6.4 - 3.2, style.floor:Lerp(if random:NextNumber() < 0.5 then DARK else light, 0.22), style.floorMaterial, G)
 	end
 	-- Un tuyau descend, sa vanne, et la rouille qui a coulé dessous
 	local rust = rgb(112, 62, 44)
@@ -93,11 +79,6 @@ local function masonry(base, wall, material, style, trim, random)
 	end
 end
 
-local function flame(add, x, y, z, color)
-	local tip = add(0.2, 0.36, 0.2, x, y, z, color, M.Neon, { shape = BALL, ghost = true })
-	return tip
-end
-
 local function glow(part, color, range, brightness)
 	local light = Instance.new("PointLight")
 	light.Color, light.Range, light.Brightness, light.Shadows = color, range, brightness, true
@@ -119,21 +100,15 @@ function centers.cabin(add)
 	for i = 0, 4 do
 		local a = i / 5 * 2 * math.pi
 		local x, z = math.cos(a) * 4.5, math.sin(a) * 4.5
-		local h = 0.5 + i % 3 * 0.25
-		add(h, 0.34, 0.34, x, h / 2, z, rgb(196, 184, 156), M.SmoothPlastic, { shape = CYL, rz = 90, ghost = true })
-		local tip = flame(add, x, h + 0.22, z, rgb(255, 150, 60))
-		if i == 0 or i == 3 then
-			glow(tip, rgb(255, 130, 50), 13, 0.9)
-		end
+		Kit.candle(add, x, 0, z)
 	end
-	local wood = rgb(48, 33, 25)
-	add(2, 0.2, 2, 0, 2, 0, wood, M.Wood, { ry = 180 })
-	add(2, 2.8, 0.2, 0, 3.5, 0.9, wood, M.Wood)
-	for _, x in { -0.85, 0.85 } do
-		for _, z in { -0.85, 0.85 } do
-			add(0.2, 2, 0.2, x, 1, z, wood, M.Wood)
-		end
+	-- La même chaise que dans la salle à manger, une corde coupée encore nouée au dossier
+	Kit.chair(add, 0, 0, 0, rgb(58, 40, 30))
+	local rope = rgb(150, 128, 92)
+	for i = 0, 2 do
+		add(1.62, 0.11, 0.3, 0, 2.75 + i * 0.13, 0.86, rope, M.Fabric, { rz = i * 2 - 2, ghost = true })
 	end
+	Kit.pipe(add, 0.1, rope, M.Fabric, { Vector3.new(0.8, 2.8, 0.8), Vector3.new(1.1, 1.6, 0.6), Vector3.new(1.05, 0.08, 0.2), Vector3.new(2, 0.06, -0.5) })
 end
 
 -- École : des petites chaises en cercle, toutes occupées par un cartable, sauf une
@@ -142,13 +117,23 @@ function centers.school(add)
 		local a = i / 7 * 2 * math.pi
 		local x, z, turn = math.cos(a) * 4.4, math.sin(a) * 4.4, math.deg(-a) - 90
 		local tone = if i == 2 then rgb(120, 32, 32) else rgb(92, 108, 112)
-		add(1.3, 0.14, 1.3, x, 1.3, z, tone, M.SmoothPlastic, { ry = turn })
-		add(1.3, 1.2, 0.14, math.cos(a) * 5, 2.1, math.sin(a) * 5, tone, M.SmoothPlastic, { ry = turn, ghost = true })
-		for _, s in { -0.5, 0.5 } do
-			add(0.1, 1.3, 1.1, x - math.sin(a) * s, 0.65, z + math.cos(a) * s, rgb(70, 74, 78), M.Metal, { ry = turn, ghost = true })
+		-- Chaise d'écolier : coque moulée, pieds en tube cintré
+		local seat, steel = Kit.sub(add, x, 0, z, 0, turn), rgb(120, 124, 128)
+		Kit.soft(seat, 1.3, 0.14, 1.25, 0, 1.3, 0, tone, M.SmoothPlastic, 0.07)
+		Kit.soft(seat, 1.25, 0.75, 0.13, 0, 2.3, 0.62, tone, M.SmoothPlastic, 0.06)
+		for _, s in { -0.55, 0.55 } do
+			Kit.pipe(seat, 0.1, steel, M.Metal, { Vector3.new(s, 2.5, 0.72), Vector3.new(s, 1.2, 0.5), Vector3.new(s, 1.2, -0.5), Vector3.new(s, 0.05, -0.62) })
+			Kit.tube(seat, Vector3.new(s, 1.2, 0.4), Vector3.new(s, 0.05, 0.66), 0.1, steel, M.Metal)
 		end
 		if i ~= 2 then
-			add(1, 1.2, 0.6, x, 2, z, Color3.fromHSV((i * 0.17) % 1, 0.4, 0.28), M.Fabric, { ry = turn, ghost = true })
+			-- Le cartable : rabat, poche, sangles et boucles
+			local cloth = Color3.fromHSV((i * 0.17) % 1, 0.4, 0.28)
+			Kit.soft(seat, 1, 1.15, 0.55, 0, 1.96, 0.1, cloth, M.Fabric, 0.16)
+			Kit.soft(seat, 0.78, 0.5, 0.2, 0, 1.72, -0.24, cloth:Lerp(DARK, 0.25), M.Fabric, 0.08)
+			for _, s in { -0.27, 0.27 } do
+				seat(0.1, 0.62, 0.04, s, 2.1, -0.2, rgb(92, 62, 40), M.Leather, { ghost = true })
+				seat(0.14, 0.12, 0.05, s, 1.92, -0.23, rgb(150, 116, 58), M.Metal, { ghost = true })
+			end
 		end
 	end
 	-- Dessins d'enfants au sol, tous le même grand personnage noir
@@ -166,18 +151,30 @@ end
 -- Hôpital : un fauteuil à sangles sous une lampe d'opération
 function centers.hospital(add)
 	local leather, steel = rgb(70, 40, 34), rgb(120, 126, 130)
-	add(2.4, 0.5, 2.6, 0, 2.2, 0, leather, M.Fabric)
-	add(2.4, 3.8, 0.5, 0, 4.1, 1.5, leather, M.Fabric, { rx = 12 })
-	add(2, 0.4, 2.2, 0, 1.4, -2, leather, M.Fabric, { rx = -34 })
-	add(1.1, 2, 1.1, 0, 1, 0, steel, M.CorrodedMetal)
-	add(3.4, 0.2, 3.4, 0, 0.1, 0, steel, M.CorrodedMetal)
+	-- Assise, dossier et repose-pieds en cuir capitonné, sur une colonne à pédale
+	Kit.soft(add, 2.4, 0.55, 2.6, 0, 2.2, 0, leather, M.Leather, 0.2)
+	local back = Kit.sub(add, 0, 4.1, 1.5, 12)
+	for i = -1, 1 do
+		Kit.soft(back, 2.35, 1.2, 0.5, 0, i * 1.22, 0, leather, M.Leather, 0.2)
+	end
+	Kit.soft(back, 1.3, 0.7, 0.55, 0, 2.3, -0.05, leather, M.Leather, 0.22)
+	local rest = Kit.sub(add, 0, 1.4, -2, -34)
+	Kit.soft(rest, 2, 0.42, 2.2, 0, 0, 0, leather, M.Leather, 0.18)
+	Kit.post(add, 1.9, 0.75, 0, 1, 0, steel, M.Metal)
+	Kit.post(add, 0.5, 1.15, 0, 0.45, 0, steel, M.CorrodedMetal)
+	Kit.post(add, 0.2, 3.2, 0, 0.1, 0, steel, M.CorrodedMetal)
+	Kit.tube(add, Vector3.new(0.5, 0.5, -0.3), Vector3.new(1.9, 0.35, -1.1), 0.13, steel, M.Metal)
+	local strap, buckle = rgb(178, 164, 132), rgb(150, 150, 146)
 	for _, s in { -1, 1 } do
-		add(0.5, 0.3, 2.4, s * 1.5, 3.1, -0.1, leather, M.Fabric)
+		Kit.soft(add, 0.5, 0.3, 2.4, s * 1.5, 3.1, -0.1, leather, M.Leather, 0.12)
+		Kit.tube(add, Vector3.new(s * 1.5, 2.95, 0.7), Vector3.new(s * 1.2, 2.1, 0.7), 0.14, steel, M.Metal)
 		for _, z in { -0.8, 0.5 } do
-			add(0.7, 0.42, 0.24, s * 1.5, 3.15, z, rgb(178, 164, 132), M.Fabric, { ghost = true })
+			add(0.7, 0.42, 0.24, s * 1.5, 3.15, z, strap, M.Leather, { ghost = true })
+			add(0.2, 0.1, 0.3, s * 1.5, 3.38, z, buckle, M.Metal, { ghost = true })
 		end
 	end
-	add(2.7, 0.3, 0.7, 0, 4.2, 1.2, rgb(178, 164, 132), M.Fabric, { rx = 12, ghost = true })
+	add(2.7, 0.3, 0.7, 0, 4.2, 1.2, strap, M.Leather, { rx = 12, ghost = true })
+	add(0.3, 0.36, 0.1, 0.5, 4.2, 0.83, buckle, M.Metal, { rx = 12, ghost = true })
 	add(0.12, 2.2, 0.12, 0, 11, 0.4, steel, M.Metal, { ghost = true })
 	add(0.6, 3, 3, 0, 9.8, 0.4, rgb(150, 158, 160), M.Metal, { shape = CYL, rz = 90, ghost = true })
 	local lens = add(0.1, 2.2, 2.2, 0, 9.46, 0.4, rgb(196, 226, 235), M.Neon, { shape = CYL, rz = 90, ghost = true })
@@ -262,7 +259,7 @@ function Basement.build(arena, theme, tools)
 		local key = style.keys[index]
 		table.insert(arena.rooms, { key = key, center = center })
 		local base = Props.maker(folder, CFrame.new(center))
-		masonry(base, wall, material, style, theme.trim, random)
+		masonry(base, wall, material, theme.trim)
 		-- Tuyaux, flaques et gravats
 		for i, z in { -14.8, -14 } do
 			base(33, 0.45, 0.45, 0, 10.6 - i * 0.3, z, if i == 1 then rgb(110, 64, 48) else rgb(84, 90, 92), M.CorrodedMetal, { shape = CYL, ghost = true })
@@ -305,6 +302,7 @@ function Basement.build(arena, theme, tools)
 		mist.Lifetime = NumberRange.new(7)
 		mist.Speed = NumberRange.new(0.4)
 		mist.Rate = 5
+		mist.LightInfluence = 1
 		mist.Parent = air
 		tools.sign(key, center + Vector3.new(0, 8.4, 0))
 		for _, o in { { 7.6, 0 }, { 0, 7.6 } } do

@@ -2,24 +2,306 @@
   <Item class="Lighting" referent="0">
     <Properties>
       <string name="Name">Lighting</string>
-      <token name="Technology">4</token>
+      <token name="LightingStyle">0</token>
+      <bool name="PrioritizeLightingQuality">true</bool>
     </Properties>
   </Item>
-  <Item class="Players" referent="1">
+  <Item class="MaterialService" referent="1">
+    <Properties>
+      <string name="Name">MaterialService</string>
+    </Properties>
+    <Item class="MaterialVariant" referent="2">
+      <Properties>
+        <string name="Name">PhotoBareWall</string>
+        <BinaryString name="AttributesSerialize">AgAAAAQAAABNYXBzAg8AAAAxMzMyOTEzMTcxODU3NTYEAAAATWVhbg8YlRQ/QYICPwHe4j4=</BinaryString>
+        <token name="BaseMaterial">816</token>
+        <Content name="ColorMapContent">
+          <uri>rbxassetid://133291317185756</uri>
+        </Content>
+        <token name="MaterialPattern">0</token>
+        <float name="StudsPerTile">13</float>
+      </Properties>
+    </Item>
+    <Item class="MaterialVariant" referent="3">
+      <Properties>
+        <string name="Name">PhotoBlackBrick</string>
+        <BinaryString name="AttributesSerialize">AgAAAAQAAABNYXBzAg4AAAA3MTEyMTcwMjAyMTUzNAQAAABNZWFuD9DV1j6fzco+J8LGPg==</BinaryString>
+        <token name="BaseMaterial">800</token>
+        <Content name="ColorMapContent">
+          <uri>rbxassetid://71121702021534</uri>
+        </Content>
+        <token name="MaterialPattern">0</token>
+        <float name="StudsPerTile">9</float>
+      </Properties>
+    </Item>
+    <Item class="MaterialVariant" referent="4">
+      <Properties>
+        <string name="Name">PhotoBoard</string>
+        <BinaryString name="AttributesSerialize">AgAAAAQAAABNYXBzAgsAAAAxMTYwOTM4NTE1OAQAAABNZWFuD6fo6D6Zu7Y+FYyKPg==</BinaryString>
+        <token name="BaseMaterial">528</token>
+        <Content name="ColorMapContent">
+          <uri>rbxassetid://11609385158</uri>
+        </Content>
+        <token name="MaterialPattern">0</token>
+        <float name="StudsPerTile">7</float>
+      </Properties>
+    </Item>
+    <Item class="MaterialVariant" referent="5">
+      <Properties>
+        <string name="Name">PhotoBrick</string>
+        <BinaryString name="AttributesSerialize">AgAAAAQAAABNYXBzAg4AAAA3MTEyMTcwMjAyMTUzNAQAAABNZWFuD9DV1j6fzco+J8LGPg==</BinaryString>
+        <token name="BaseMaterial">880</token>
+        <Content name="ColorMapContent">
+          <uri>rbxassetid://71121702021534</uri>
+        </Content>
+        <token name="MaterialPattern">0</token>
+        <float name="StudsPerTile">9</float>
+      </Properties>
+    </Item>
+    <Item class="MaterialVariant" referent="6">
+      <Properties>
+        <string name="Name">PhotoCarpet</string>
+        <BinaryString name="AttributesSerialize">AgAAAAQAAABNYXBzAi8AAAAxMjA4MjQ1MzE4MjcxNzUsMTE4MTEzNzc2NTQ2NzI0LDExOTk3MDE5MzQwMTI0NgQAAABNZWFuD1uxLz8FoyI/ysPCPg==</BinaryString>
+        <token name="BaseMaterial">1312</token>
+        <Content name="ColorMapContent">
+          <uri>rbxassetid://120824531827175</uri>
+        </Content>
+        <token name="MaterialPattern">0</token>
+        <Content name="NormalMapContent">
+          <uri>rbxassetid://118113776546724</uri>
+        </Content>
+        <Content name="RoughnessMapContent">
+          <uri>rbxassetid://119970193401246</uri>
+        </Content>
+        <float name="StudsPerTile">5</float>
+      </Properties>
+    </Item>
+    <Item class="MaterialVariant" referent="7">
+      <Properties>
+        <string name="Name">PhotoChecker</string>
+        <BinaryString name="AttributesSerialize">AgAAAAQAAABNYXBzAhcAAAAxNzcyODE0NjI0NSwxNzcyODIwMDE1NAQAAABNZWFuDyuHBj9vgQQ/qoIBPw==</BinaryString>
+        <token name="BaseMaterial">784</token>
+        <Content name="ColorMapContent">
+          <uri>rbxassetid://17728146245</uri>
+        </Content>
+        <token name="MaterialPattern">0</token>
+        <Content name="RoughnessMapContent">
+          <uri>rbxassetid://17728200154</uri>
+        </Content>
+        <float name="StudsPerTile">8</float>
+      </Properties>
+    </Item>
+    <Item class="MaterialVariant" referent="8">
+      <Properties>
+        <string name="Name">PhotoCloth</string>
+        <BinaryString name="AttributesSerialize">AgAAAAQAAABNYXBzAg4AAAA4Njk2NTg5MDAxOTc1NQQAAABNZWFuD0vq5D5L6uQ+TfPuPg==</BinaryString>
+        <token name="BaseMaterial">1312</token>
+        <Content name="ColorMapContent">
+          <uri>rbxassetid://86965890019755</uri>
+        </Content>
+        <token name="MaterialPattern">0</token>
+        <float name="StudsPerTile">3</float>
+      </Properties>
+    </Item>
+    <Item class="MaterialVariant" referent="9">
+      <Properties>
+        <string name="Name">PhotoConcrete</string>
+        <BinaryString name="AttributesSerialize">AgAAAAQAAABNYXBzAgsAAAAxNzY2Mjg0OTA2MQQAAABNZWFuD8e6OD/Hujg/x7o4Pw==</BinaryString>
+        <token name="BaseMaterial">816</token>
+        <Content name="ColorMapContent">
+          <uri>rbxassetid://17662849061</uri>
+        </Content>
+        <token name="MaterialPattern">1</token>
+        <float name="StudsPerTile">13</float>
+      </Properties>
+    </Item>
+    <Item class="MaterialVariant" referent="10">
+      <Properties>
+        <string name="Name">PhotoCracked</string>
+        <BinaryString name="AttributesSerialize">AgAAAAQAAABNYXBzAg4AAAA4OTIxNjcxNDI4MzEyMwQAAABNZWFuD4y5Oz/EsS4/yJgbPw==</BinaryString>
+        <token name="BaseMaterial">2310</token>
+        <Content name="ColorMapContent">
+          <uri>rbxassetid://89216714283123</uri>
+        </Content>
+        <token name="MaterialPattern">0</token>
+        <float name="StudsPerTile">11</float>
+      </Properties>
+    </Item>
+    <Item class="MaterialVariant" referent="11">
+      <Properties>
+        <string name="Name">PhotoDarkPlanks</string>
+        <BinaryString name="AttributesSerialize">AgAAAAQAAABNYXBzAg8AAAAxMDY0NjM0NTIzNDAzNDUEAAAATWVhbg8v3WQ+zcxMPnqlLD4=</BinaryString>
+        <token name="BaseMaterial">528</token>
+        <Content name="ColorMapContent">
+          <uri>rbxassetid://106463452340345</uri>
+        </Content>
+        <token name="MaterialPattern">0</token>
+        <float name="StudsPerTile">9</float>
+      </Properties>
+    </Item>
+    <Item class="MaterialVariant" referent="12">
+      <Properties>
+        <string name="Name">PhotoFloorTiles</string>
+        <BinaryString name="AttributesSerialize">AgAAAAQAAABNYXBzAiMAAAAxMDYyNDA2NzIyMiwxMDYyNDA5NzEzNiwxMDYyNDA4MjkwMAQAAABNZWFuDzSiJD/wpyY/irAxPw==</BinaryString>
+        <token name="BaseMaterial">784</token>
+        <Content name="ColorMapContent">
+          <uri>rbxassetid://10624067222</uri>
+        </Content>
+        <token name="MaterialPattern">0</token>
+        <Content name="NormalMapContent">
+          <uri>rbxassetid://10624097136</uri>
+        </Content>
+        <Content name="RoughnessMapContent">
+          <uri>rbxassetid://10624082900</uri>
+        </Content>
+        <float name="StudsPerTile">8</float>
+      </Properties>
+    </Item>
+    <Item class="MaterialVariant" referent="13">
+      <Properties>
+        <string name="Name">PhotoLeather</string>
+        <BinaryString name="AttributesSerialize">AgAAAAQAAABNYXBzAiMAAAAxODIxMzEyMDkyNiwxODIxMzE0Mzc1MSwxODIxMzEzMTA1NgQAAABNZWFuD8e6uD4py1A+0ZEcPg==</BinaryString>
+        <token name="BaseMaterial">2309</token>
+        <Content name="ColorMapContent">
+          <uri>rbxassetid://18213120926</uri>
+        </Content>
+        <token name="MaterialPattern">0</token>
+        <Content name="NormalMapContent">
+          <uri>rbxassetid://18213143751</uri>
+        </Content>
+        <Content name="RoughnessMapContent">
+          <uri>rbxassetid://18213131056</uri>
+        </Content>
+        <float name="StudsPerTile">4</float>
+      </Properties>
+    </Item>
+    <Item class="MaterialVariant" referent="14">
+      <Properties>
+        <string name="Name">PhotoMetal</string>
+        <BinaryString name="AttributesSerialize">AgAAAAQAAABNYXBzAhcAAAAxODc3MTk3MjUyNSwxODc3MTk0ODQ5MgQAAABNZWFuD9DVVj8N4F0/VONlPw==</BinaryString>
+        <token name="BaseMaterial">1088</token>
+        <Content name="ColorMapContent">
+          <uri>rbxassetid://18771972525</uri>
+        </Content>
+        <token name="MaterialPattern">1</token>
+        <Content name="RoughnessMapContent">
+          <uri>rbxassetid://18771948492</uri>
+        </Content>
+        <float name="StudsPerTile">6</float>
+      </Properties>
+    </Item>
+    <Item class="MaterialVariant" referent="15">
+      <Properties>
+        <string name="Name">PhotoOldPlanks</string>
+        <BinaryString name="AttributesSerialize">AgAAAAQAAABNYXBzAgsAAAAxNzg4NzM2MjgwOAQAAABNZWFuD0mdoD4173g+x7o4Pg==</BinaryString>
+        <token name="BaseMaterial">528</token>
+        <Content name="ColorMapContent">
+          <uri>rbxassetid://17887362808</uri>
+        </Content>
+        <token name="MaterialPattern">0</token>
+        <float name="StudsPerTile">9</float>
+      </Properties>
+    </Item>
+    <Item class="MaterialVariant" referent="16">
+      <Properties>
+        <string name="Name">PhotoPeeling</string>
+        <BinaryString name="AttributesSerialize">AgAAAAQAAABNYXBzAg4AAAA4OTgxNzMxNzE4NDgxNgQAAABNZWFuD0aUFj/+1Ng+9bm6Pg==</BinaryString>
+        <token name="BaseMaterial">2310</token>
+        <Content name="ColorMapContent">
+          <uri>rbxassetid://89817317184816</uri>
+        </Content>
+        <token name="MaterialPattern">0</token>
+        <float name="StudsPerTile">12</float>
+      </Properties>
+    </Item>
+    <Item class="MaterialVariant" referent="17">
+      <Properties>
+        <string name="Name">PhotoRust</string>
+        <BinaryString name="AttributesSerialize">AgAAAAQAAABNYXBzAg4AAAA4NzcyNjQzMTEwNzkwMAQAAABNZWFuD03z7j524Nw+HqeoPg==</BinaryString>
+        <token name="BaseMaterial">1040</token>
+        <Content name="ColorMapContent">
+          <uri>rbxassetid://87726431107900</uri>
+        </Content>
+        <token name="MaterialPattern">1</token>
+        <float name="StudsPerTile">6</float>
+      </Properties>
+    </Item>
+    <Item class="MaterialVariant" referent="18">
+      <Properties>
+        <string name="Name">PhotoSlabs</string>
+        <BinaryString name="AttributesSerialize">AgAAAAQAAABNYXBzAg4AAAA3MzUxNjQxMTkzMjc1MAQAAABNZWFuD7yWkD7qlZI+G56ePg==</BinaryString>
+        <token name="BaseMaterial">800</token>
+        <Content name="ColorMapContent">
+          <uri>rbxassetid://73516411932750</uri>
+        </Content>
+        <token name="MaterialPattern">0</token>
+        <float name="StudsPerTile">8</float>
+      </Properties>
+    </Item>
+    <Item class="MaterialVariant" referent="19">
+      <Properties>
+        <string name="Name">PhotoWallTiles</string>
+        <BinaryString name="AttributesSerialize">AgAAAAQAAABNYXBzAgsAAAAxNzI4NjkxNzY5OAQAAABNZWFuD1HaWz8j21k/UdpbPw==</BinaryString>
+        <token name="BaseMaterial">784</token>
+        <Content name="ColorMapContent">
+          <uri>rbxassetid://17286917698</uri>
+        </Content>
+        <token name="MaterialPattern">0</token>
+        <float name="StudsPerTile">7</float>
+      </Properties>
+    </Item>
+    <Item class="MaterialVariant" referent="20">
+      <Properties>
+        <string name="Name">PhotoWallpaper</string>
+        <BinaryString name="AttributesSerialize">AgAAAAQAAABNYXBzAg4AAAA3MjQ0MjYxNTM2MTIzNAQAAABNZWFuD03z7j7Q1dY+JLm8Pg==</BinaryString>
+        <token name="BaseMaterial">528</token>
+        <Content name="ColorMapContent">
+          <uri>rbxassetid://72442615361234</uri>
+        </Content>
+        <token name="MaterialPattern">0</token>
+        <float name="StudsPerTile">13</float>
+      </Properties>
+    </Item>
+    <Item class="MaterialVariant" referent="21">
+      <Properties>
+        <string name="Name">PhotoWood</string>
+        <BinaryString name="AttributesSerialize">AgAAAAQAAABNYXBzAg4AAAA4NTU1NzgzMDM3Nzk4MAQAAABNZWFuD+2enD4173g+cM5IPg==</BinaryString>
+        <token name="BaseMaterial">512</token>
+        <Content name="ColorMapContent">
+          <uri>rbxassetid://85557830377980</uri>
+        </Content>
+        <token name="MaterialPattern">0</token>
+        <float name="StudsPerTile">5</float>
+      </Properties>
+    </Item>
+    <Item class="MaterialVariant" referent="22">
+      <Properties>
+        <string name="Name">PhotoWornTiles</string>
+        <BinaryString name="AttributesSerialize">AgAAAAQAAABNYXBzAg8AAAAxMjcwMjU5OTcwODEzNDQEAAAATWVhbg8YlZQ+FYyKPsP1aD4=</BinaryString>
+        <token name="BaseMaterial">816</token>
+        <Content name="ColorMapContent">
+          <uri>rbxassetid://127025997081344</uri>
+        </Content>
+        <token name="MaterialPattern">0</token>
+        <float name="StudsPerTile">8</float>
+      </Properties>
+    </Item>
+  </Item>
+  <Item class="Players" referent="23">
     <Properties>
       <string name="Name">Players</string>
       <bool name="CharacterAutoLoads">false</bool>
     </Properties>
   </Item>
-  <Item class="ReplicatedStorage" referent="2">
+  <Item class="ReplicatedStorage" referent="24">
     <Properties>
       <string name="Name">ReplicatedStorage</string>
     </Properties>
-    <Item class="Folder" referent="3">
+    <Item class="Folder" referent="25">
       <Properties>
         <string name="Name">MonstreSculpte</string>
       </Properties>
-      <Item class="MeshPart" referent="4">
+      <Item class="MeshPart" referent="26">
         <Properties>
           <string name="Name">Head</string>
           <bool name="Anchored">true</bool>
@@ -56,7 +338,7 @@
             <Z>1.7595925</Z>
           </Vector3>
         </Properties>
-        <Item class="SurfaceAppearance" referent="5">
+        <Item class="SurfaceAppearance" referent="27">
           <Properties>
             <string name="Name">SurfaceAppearance</string>
             <Content name="ColorMapContent">
@@ -68,7 +350,7 @@
           </Properties>
         </Item>
       </Item>
-      <Item class="MeshPart" referent="6">
+      <Item class="MeshPart" referent="28">
         <Properties>
           <string name="Name">Jaw</string>
           <bool name="Anchored">true</bool>
@@ -105,7 +387,7 @@
             <Z>1.0694506</Z>
           </Vector3>
         </Properties>
-        <Item class="SurfaceAppearance" referent="7">
+        <Item class="SurfaceAppearance" referent="29">
           <Properties>
             <string name="Name">SurfaceAppearance</string>
             <Content name="ColorMapContent">
@@ -117,7 +399,7 @@
           </Properties>
         </Item>
       </Item>
-      <Item class="MeshPart" referent="8">
+      <Item class="MeshPart" referent="30">
         <Properties>
           <string name="Name">Hair</string>
           <bool name="Anchored">true</bool>
@@ -154,7 +436,7 @@
             <Z>1.7367151</Z>
           </Vector3>
         </Properties>
-        <Item class="SurfaceAppearance" referent="9">
+        <Item class="SurfaceAppearance" referent="31">
           <Properties>
             <string name="Name">SurfaceAppearance</string>
             <Content name="ColorMapContent">
@@ -166,7 +448,7 @@
           </Properties>
         </Item>
       </Item>
-      <Item class="MeshPart" referent="10">
+      <Item class="MeshPart" referent="32">
         <Properties>
           <string name="Name">UpperTorso</string>
           <bool name="Anchored">true</bool>
@@ -203,7 +485,7 @@
             <Z>1.1520541</Z>
           </Vector3>
         </Properties>
-        <Item class="SurfaceAppearance" referent="11">
+        <Item class="SurfaceAppearance" referent="33">
           <Properties>
             <string name="Name">SurfaceAppearance</string>
             <Content name="ColorMapContent">
@@ -215,7 +497,7 @@
           </Properties>
         </Item>
       </Item>
-      <Item class="MeshPart" referent="12">
+      <Item class="MeshPart" referent="34">
         <Properties>
           <string name="Name">LowerTorso</string>
           <bool name="Anchored">true</bool>
@@ -252,7 +534,7 @@
             <Z>0.89816195</Z>
           </Vector3>
         </Properties>
-        <Item class="SurfaceAppearance" referent="13">
+        <Item class="SurfaceAppearance" referent="35">
           <Properties>
             <string name="Name">SurfaceAppearance</string>
             <Content name="ColorMapContent">
@@ -264,7 +546,7 @@
           </Properties>
         </Item>
       </Item>
-      <Item class="MeshPart" referent="14">
+      <Item class="MeshPart" referent="36">
         <Properties>
           <string name="Name">UpperArm</string>
           <bool name="Anchored">true</bool>
@@ -301,7 +583,7 @@
             <Z>0.5334145</Z>
           </Vector3>
         </Properties>
-        <Item class="SurfaceAppearance" referent="15">
+        <Item class="SurfaceAppearance" referent="37">
           <Properties>
             <string name="Name">SurfaceAppearance</string>
             <Content name="ColorMapContent">
@@ -313,7 +595,7 @@
           </Properties>
         </Item>
       </Item>
-      <Item class="MeshPart" referent="16">
+      <Item class="MeshPart" referent="38">
         <Properties>
           <string name="Name">LowerArm</string>
           <bool name="Anchored">true</bool>
@@ -350,7 +632,7 @@
             <Z>0.45985872</Z>
           </Vector3>
         </Properties>
-        <Item class="SurfaceAppearance" referent="17">
+        <Item class="SurfaceAppearance" referent="39">
           <Properties>
             <string name="Name">SurfaceAppearance</string>
             <Content name="ColorMapContent">
@@ -362,7 +644,7 @@
           </Properties>
         </Item>
       </Item>
-      <Item class="MeshPart" referent="18">
+      <Item class="MeshPart" referent="40">
         <Properties>
           <string name="Name">Hand</string>
           <bool name="Anchored">true</bool>
@@ -399,7 +681,7 @@
             <Z>0.528708</Z>
           </Vector3>
         </Properties>
-        <Item class="SurfaceAppearance" referent="19">
+        <Item class="SurfaceAppearance" referent="41">
           <Properties>
             <string name="Name">SurfaceAppearance</string>
             <Content name="ColorMapContent">
@@ -411,7 +693,7 @@
           </Properties>
         </Item>
       </Item>
-      <Item class="MeshPart" referent="20">
+      <Item class="MeshPart" referent="42">
         <Properties>
           <string name="Name">LeftHand</string>
           <bool name="Anchored">true</bool>
@@ -448,7 +730,7 @@
             <Z>0.5287081</Z>
           </Vector3>
         </Properties>
-        <Item class="SurfaceAppearance" referent="21">
+        <Item class="SurfaceAppearance" referent="43">
           <Properties>
             <string name="Name">SurfaceAppearance</string>
             <Content name="ColorMapContent">
@@ -460,7 +742,7 @@
           </Properties>
         </Item>
       </Item>
-      <Item class="MeshPart" referent="22">
+      <Item class="MeshPart" referent="44">
         <Properties>
           <string name="Name">UpperLeg</string>
           <bool name="Anchored">true</bool>
@@ -497,7 +779,7 @@
             <Z>0.7040969</Z>
           </Vector3>
         </Properties>
-        <Item class="SurfaceAppearance" referent="23">
+        <Item class="SurfaceAppearance" referent="45">
           <Properties>
             <string name="Name">SurfaceAppearance</string>
             <Content name="ColorMapContent">
@@ -509,7 +791,7 @@
           </Properties>
         </Item>
       </Item>
-      <Item class="MeshPart" referent="24">
+      <Item class="MeshPart" referent="46">
         <Properties>
           <string name="Name">LowerLeg</string>
           <bool name="Anchored">true</bool>
@@ -546,7 +828,7 @@
             <Z>0.5697156</Z>
           </Vector3>
         </Properties>
-        <Item class="SurfaceAppearance" referent="25">
+        <Item class="SurfaceAppearance" referent="47">
           <Properties>
             <string name="Name">SurfaceAppearance</string>
             <Content name="ColorMapContent">
@@ -558,7 +840,7 @@
           </Properties>
         </Item>
       </Item>
-      <Item class="MeshPart" referent="26">
+      <Item class="MeshPart" referent="48">
         <Properties>
           <string name="Name">Foot</string>
           <bool name="Anchored">true</bool>
@@ -595,7 +877,7 @@
             <Z>1.5610147</Z>
           </Vector3>
         </Properties>
-        <Item class="SurfaceAppearance" referent="27">
+        <Item class="SurfaceAppearance" referent="49">
           <Properties>
             <string name="Name">SurfaceAppearance</string>
             <Content name="ColorMapContent">
@@ -608,16 +890,16 @@
         </Item>
       </Item>
     </Item>
-    <Item class="Folder" referent="28">
+    <Item class="Folder" referent="50">
       <Properties>
         <string name="Name">Shared</string>
       </Properties>
-      <Item class="ModuleScript" referent="29">
+      <Item class="ModuleScript" referent="51">
         <Properties>
           <string name="Name">Config</string>
           <string name="Source"><![CDATA[-- Tous les réglages du jeu sont ici : change une valeur, relance, teste.
 return {
-	Version = "1.6.1", -- affichée dans le diagnostic
+	Version = "1.7", -- affichée dans le diagnostic
 	-- TEST DANS STUDIO UNIQUEMENT : "DOUBLE", "KILLER", "TARGET" (le vrai copié), "WITNESS", "DETECTIVE", "MEDIUM", "GUARD" ou nil (hasard)
 	ForceRole = nil :: string?,
 	-- TEST DANS STUDIO UNIQUEMENT : la scène du Double, "stand", "ceiling", "mirror", "door", "crawl" ou nil (hasard)
@@ -859,7 +1141,7 @@ return {
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="30">
+      <Item class="ModuleScript" referent="52">
         <Properties>
           <string name="Name">Creature</string>
           <string name="Source"><![CDATA[-- Le monstre : un corps décharné, sculpté membre par membre.
@@ -1351,7 +1633,7 @@ return Creature
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="31">
+      <Item class="ModuleScript" referent="53">
         <Properties>
           <string name="Name">Cues</string>
           <string name="Source"><![CDATA[-- Mesuré sur chaque fichier : { début, fin, gain }. Début et fin en secondes ; fin 0 = le fichier entier.
@@ -1586,7 +1868,7 @@ return {
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="32">
+      <Item class="ModuleScript" referent="54">
         <Properties>
           <string name="Name">Levels</string>
           <string name="Source"><![CDATA[--!strict
@@ -1638,7 +1920,7 @@ return Levels
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="33">
+      <Item class="ModuleScript" referent="55">
         <Properties>
           <string name="Name">MonsterLayout</string>
           <string name="Source"><![CDATA[-- Généré par tools/export_glb.py
@@ -1660,7 +1942,7 @@ return {
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="34">
+      <Item class="ModuleScript" referent="56">
         <Properties>
           <string name="Name">Rules</string>
           <string name="Source"><![CDATA[--!strict
@@ -1756,7 +2038,7 @@ return Rules
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="35">
+      <Item class="ModuleScript" referent="57">
         <Properties>
           <string name="Name">Sfx</string>
           <string name="Source"><![CDATA[-- Joue un son au bon moment et à la bonne puissance.
@@ -1953,7 +2235,7 @@ return Sfx
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="36">
+      <Item class="ModuleScript" referent="58">
         <Properties>
           <string name="Name">Sounds</string>
           <string name="Source"><![CDATA[-- Tous les sons du jeu. Sources : banques ProSoundEffects et APM, sous licence dans Roblox.
@@ -2145,7 +2427,7 @@ return {
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="37">
+      <Item class="ModuleScript" referent="59">
         <Properties>
           <string name="Name">Texts</string>
           <string name="Source"><![CDATA[--!strict
@@ -2633,20 +2915,21 @@ return Texts
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="38">
+  <Item class="ServerScriptService" referent="60">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Folder" referent="39">
+    <Item class="Folder" referent="61">
       <Properties>
         <string name="Name">Server</string>
       </Properties>
-      <Item class="ModuleScript" referent="40">
+      <Item class="ModuleScript" referent="62">
         <Properties>
           <string name="Name">Basement</string>
           <string name="Source"><![CDATA[-- Le sous-sol : une annexe à l'est, un escalier qui descend, deux salles sous la maison,
 -- et les passages secrets qui relient des pièces éloignées.
 local Props = require(script.Parent.Props)
+local Kit = Props.kit
 
 local Basement = {}
 
@@ -2668,37 +2951,30 @@ end
 
 -- Le gros œuvre d'une salle : piliers, voûtains, briques, dallage, tuyaux et chaînes.
 -- `base` est centré sur la salle ; murs à 16,5 studs, plafond à 12.
-local function masonry(base, wall, material, style, trim, random)
+local function masonry(base, wall, material, trim)
 	local stone = wall:Lerp(DARK, 0.28)
-	local light = wall:Lerp(rgb(255, 255, 255), 0.07)
 	local G = { ghost = true }
-	-- Soubassement humide et assises de pierre
+	local STONE, ARCH = { name = "Pillar" }, { ghost = true, name = "Pillar" }
+	-- Soubassement humide : les briques et les joints sont déjà dans la photo du mur
 	for _, s in { -1, 1 } do
-		base(33, 2.4, 0.05, 0, 1.2, s * 16.47, wall:Lerp(DARK, 0.5), material, G)
-		for _, y in { 2.5, 4.4, 6.3, 8.2, 10.1 } do
-			base(33, 0.07, 0.04, 0, y, s * 16.46, wall:Lerp(DARK, 0.62), M.SmoothPlastic, G)
-		end
-		for _ = 1, 20 do -- briques qui ressortent, chacune sa teinte
-			local tone = if random:NextNumber() < 0.6 then stone else light
-			base(random:NextNumber(1.1, 1.9), 0.72, 0.16, random:NextNumber(-15.5, 15.5), 2.9 + random:NextInteger(0, 9) * 0.95, s * 16.45, tone:Lerp(wall, random:NextNumber(0, 0.5)), material, G)
-		end
+		base(33, 2.4, 0.05, 0, 1.2, s * 16.47, wall:Lerp(DARK, 0.5), material, ARCH)
 	end
 	-- Piliers et voûtains : la salle a une ossature, plus quatre murs nus
 	for _, x in { -9.8, 0, 9.8 } do
 		for _, s in { -1, 1 } do
-			base(1.5, 0.9, 1.2, x, 0.45, s * 16, stone, material)
-			base(1.1, 10.4, 0.8, x, 5.6, s * 16.1, wall, material)
-			base(1.6, 0.6, 1.4, x, 10.2, s * 15.9, stone, material, G)
+			base(1.5, 0.9, 1.2, x, 0.45, s * 16, stone, material, STONE)
+			base(1.1, 10.4, 0.8, x, 5.6, s * 16.1, wall, material, STONE)
+			base(1.6, 0.6, 1.4, x, 10.2, s * 15.9, stone, material, ARCH)
 			for i, step in { { 14.9, 10.8 }, { 13.6, 11.2 }, { 11.9, 11.5 } } do
-				base(1.1, 0.9, 1.9, x, step[2], s * step[1], wall:Lerp(DARK, i * 0.05), material, { rx = s * (26 - i * 7), ghost = true })
+				base(1.1, 0.9, 1.9, x, step[2], s * step[1], wall:Lerp(DARK, i * 0.05), material, { rx = s * (26 - i * 7), ghost = true, name = "Pillar" })
 			end
 		end
 		base(1.2, 0.7, 23, x, 11.6, 0, trim, M.Wood, G)
 	end
 	for _, s in { -1, 1 } do
 		for _, z in { -9.9, 9.9 } do
-			base(1.2, 0.9, 1.5, s * 16, 0.45, z, stone, material)
-			base(0.8, 11, 1.1, s * 16.1, 5.9, z, wall, material)
+			base(1.2, 0.9, 1.5, s * 16, 0.45, z, stone, material, STONE)
+			base(0.8, 11, 1.1, s * 16.1, 5.9, z, wall, material, STONE)
 		end
 	end
 	-- Solives entre les voûtains
@@ -2706,14 +2982,6 @@ local function masonry(base, wall, material, style, trim, random)
 		if i % 2 ~= 0 then
 			base(33, 0.3, 0.4, 0, 11.75, i * 2, trim:Lerp(DARK, 0.4), M.Wood, G)
 		end
-	end
-	-- Dallage usé
-	for i = -2, 2 do
-		base(0.09, 0.02, 33, i * 6.4, 0.02, 0, DARK, M.SmoothPlastic, G)
-		base(33, 0.02, 0.09, 0, 0.02, i * 6.4, DARK, M.SmoothPlastic, G)
-	end
-	for _ = 1, 6 do
-		base(6.2, 0.02, 6.2, random:NextInteger(-2, 2) * 6.4 - 3.2, 0.015, random:NextInteger(-2, 2) * 6.4 - 3.2, style.floor:Lerp(if random:NextNumber() < 0.5 then DARK else light, 0.22), style.floorMaterial, G)
 	end
 	-- Un tuyau descend, sa vanne, et la rouille qui a coulé dessous
 	local rust = rgb(112, 62, 44)
@@ -2739,11 +3007,6 @@ local function masonry(base, wall, material, style, trim, random)
 	end
 end
 
-local function flame(add, x, y, z, color)
-	local tip = add(0.2, 0.36, 0.2, x, y, z, color, M.Neon, { shape = BALL, ghost = true })
-	return tip
-end
-
 local function glow(part, color, range, brightness)
 	local light = Instance.new("PointLight")
 	light.Color, light.Range, light.Brightness, light.Shadows = color, range, brightness, true
@@ -2765,21 +3028,15 @@ function centers.cabin(add)
 	for i = 0, 4 do
 		local a = i / 5 * 2 * math.pi
 		local x, z = math.cos(a) * 4.5, math.sin(a) * 4.5
-		local h = 0.5 + i % 3 * 0.25
-		add(h, 0.34, 0.34, x, h / 2, z, rgb(196, 184, 156), M.SmoothPlastic, { shape = CYL, rz = 90, ghost = true })
-		local tip = flame(add, x, h + 0.22, z, rgb(255, 150, 60))
-		if i == 0 or i == 3 then
-			glow(tip, rgb(255, 130, 50), 13, 0.9)
-		end
+		Kit.candle(add, x, 0, z)
 	end
-	local wood = rgb(48, 33, 25)
-	add(2, 0.2, 2, 0, 2, 0, wood, M.Wood, { ry = 180 })
-	add(2, 2.8, 0.2, 0, 3.5, 0.9, wood, M.Wood)
-	for _, x in { -0.85, 0.85 } do
-		for _, z in { -0.85, 0.85 } do
-			add(0.2, 2, 0.2, x, 1, z, wood, M.Wood)
-		end
+	-- La même chaise que dans la salle à manger, une corde coupée encore nouée au dossier
+	Kit.chair(add, 0, 0, 0, rgb(58, 40, 30))
+	local rope = rgb(150, 128, 92)
+	for i = 0, 2 do
+		add(1.62, 0.11, 0.3, 0, 2.75 + i * 0.13, 0.86, rope, M.Fabric, { rz = i * 2 - 2, ghost = true })
 	end
+	Kit.pipe(add, 0.1, rope, M.Fabric, { Vector3.new(0.8, 2.8, 0.8), Vector3.new(1.1, 1.6, 0.6), Vector3.new(1.05, 0.08, 0.2), Vector3.new(2, 0.06, -0.5) })
 end
 
 -- École : des petites chaises en cercle, toutes occupées par un cartable, sauf une
@@ -2788,13 +3045,23 @@ function centers.school(add)
 		local a = i / 7 * 2 * math.pi
 		local x, z, turn = math.cos(a) * 4.4, math.sin(a) * 4.4, math.deg(-a) - 90
 		local tone = if i == 2 then rgb(120, 32, 32) else rgb(92, 108, 112)
-		add(1.3, 0.14, 1.3, x, 1.3, z, tone, M.SmoothPlastic, { ry = turn })
-		add(1.3, 1.2, 0.14, math.cos(a) * 5, 2.1, math.sin(a) * 5, tone, M.SmoothPlastic, { ry = turn, ghost = true })
-		for _, s in { -0.5, 0.5 } do
-			add(0.1, 1.3, 1.1, x - math.sin(a) * s, 0.65, z + math.cos(a) * s, rgb(70, 74, 78), M.Metal, { ry = turn, ghost = true })
+		-- Chaise d'écolier : coque moulée, pieds en tube cintré
+		local seat, steel = Kit.sub(add, x, 0, z, 0, turn), rgb(120, 124, 128)
+		Kit.soft(seat, 1.3, 0.14, 1.25, 0, 1.3, 0, tone, M.SmoothPlastic, 0.07)
+		Kit.soft(seat, 1.25, 0.75, 0.13, 0, 2.3, 0.62, tone, M.SmoothPlastic, 0.06)
+		for _, s in { -0.55, 0.55 } do
+			Kit.pipe(seat, 0.1, steel, M.Metal, { Vector3.new(s, 2.5, 0.72), Vector3.new(s, 1.2, 0.5), Vector3.new(s, 1.2, -0.5), Vector3.new(s, 0.05, -0.62) })
+			Kit.tube(seat, Vector3.new(s, 1.2, 0.4), Vector3.new(s, 0.05, 0.66), 0.1, steel, M.Metal)
 		end
 		if i ~= 2 then
-			add(1, 1.2, 0.6, x, 2, z, Color3.fromHSV((i * 0.17) % 1, 0.4, 0.28), M.Fabric, { ry = turn, ghost = true })
+			-- Le cartable : rabat, poche, sangles et boucles
+			local cloth = Color3.fromHSV((i * 0.17) % 1, 0.4, 0.28)
+			Kit.soft(seat, 1, 1.15, 0.55, 0, 1.96, 0.1, cloth, M.Fabric, 0.16)
+			Kit.soft(seat, 0.78, 0.5, 0.2, 0, 1.72, -0.24, cloth:Lerp(DARK, 0.25), M.Fabric, 0.08)
+			for _, s in { -0.27, 0.27 } do
+				seat(0.1, 0.62, 0.04, s, 2.1, -0.2, rgb(92, 62, 40), M.Leather, { ghost = true })
+				seat(0.14, 0.12, 0.05, s, 1.92, -0.23, rgb(150, 116, 58), M.Metal, { ghost = true })
+			end
 		end
 	end
 	-- Dessins d'enfants au sol, tous le même grand personnage noir
@@ -2812,18 +3079,30 @@ end
 -- Hôpital : un fauteuil à sangles sous une lampe d'opération
 function centers.hospital(add)
 	local leather, steel = rgb(70, 40, 34), rgb(120, 126, 130)
-	add(2.4, 0.5, 2.6, 0, 2.2, 0, leather, M.Fabric)
-	add(2.4, 3.8, 0.5, 0, 4.1, 1.5, leather, M.Fabric, { rx = 12 })
-	add(2, 0.4, 2.2, 0, 1.4, -2, leather, M.Fabric, { rx = -34 })
-	add(1.1, 2, 1.1, 0, 1, 0, steel, M.CorrodedMetal)
-	add(3.4, 0.2, 3.4, 0, 0.1, 0, steel, M.CorrodedMetal)
+	-- Assise, dossier et repose-pieds en cuir capitonné, sur une colonne à pédale
+	Kit.soft(add, 2.4, 0.55, 2.6, 0, 2.2, 0, leather, M.Leather, 0.2)
+	local back = Kit.sub(add, 0, 4.1, 1.5, 12)
+	for i = -1, 1 do
+		Kit.soft(back, 2.35, 1.2, 0.5, 0, i * 1.22, 0, leather, M.Leather, 0.2)
+	end
+	Kit.soft(back, 1.3, 0.7, 0.55, 0, 2.3, -0.05, leather, M.Leather, 0.22)
+	local rest = Kit.sub(add, 0, 1.4, -2, -34)
+	Kit.soft(rest, 2, 0.42, 2.2, 0, 0, 0, leather, M.Leather, 0.18)
+	Kit.post(add, 1.9, 0.75, 0, 1, 0, steel, M.Metal)
+	Kit.post(add, 0.5, 1.15, 0, 0.45, 0, steel, M.CorrodedMetal)
+	Kit.post(add, 0.2, 3.2, 0, 0.1, 0, steel, M.CorrodedMetal)
+	Kit.tube(add, Vector3.new(0.5, 0.5, -0.3), Vector3.new(1.9, 0.35, -1.1), 0.13, steel, M.Metal)
+	local strap, buckle = rgb(178, 164, 132), rgb(150, 150, 146)
 	for _, s in { -1, 1 } do
-		add(0.5, 0.3, 2.4, s * 1.5, 3.1, -0.1, leather, M.Fabric)
+		Kit.soft(add, 0.5, 0.3, 2.4, s * 1.5, 3.1, -0.1, leather, M.Leather, 0.12)
+		Kit.tube(add, Vector3.new(s * 1.5, 2.95, 0.7), Vector3.new(s * 1.2, 2.1, 0.7), 0.14, steel, M.Metal)
 		for _, z in { -0.8, 0.5 } do
-			add(0.7, 0.42, 0.24, s * 1.5, 3.15, z, rgb(178, 164, 132), M.Fabric, { ghost = true })
+			add(0.7, 0.42, 0.24, s * 1.5, 3.15, z, strap, M.Leather, { ghost = true })
+			add(0.2, 0.1, 0.3, s * 1.5, 3.38, z, buckle, M.Metal, { ghost = true })
 		end
 	end
-	add(2.7, 0.3, 0.7, 0, 4.2, 1.2, rgb(178, 164, 132), M.Fabric, { rx = 12, ghost = true })
+	add(2.7, 0.3, 0.7, 0, 4.2, 1.2, strap, M.Leather, { rx = 12, ghost = true })
+	add(0.3, 0.36, 0.1, 0.5, 4.2, 0.83, buckle, M.Metal, { rx = 12, ghost = true })
 	add(0.12, 2.2, 0.12, 0, 11, 0.4, steel, M.Metal, { ghost = true })
 	add(0.6, 3, 3, 0, 9.8, 0.4, rgb(150, 158, 160), M.Metal, { shape = CYL, rz = 90, ghost = true })
 	local lens = add(0.1, 2.2, 2.2, 0, 9.46, 0.4, rgb(196, 226, 235), M.Neon, { shape = CYL, rz = 90, ghost = true })
@@ -2908,7 +3187,7 @@ function Basement.build(arena, theme, tools)
 		local key = style.keys[index]
 		table.insert(arena.rooms, { key = key, center = center })
 		local base = Props.maker(folder, CFrame.new(center))
-		masonry(base, wall, material, style, theme.trim, random)
+		masonry(base, wall, material, theme.trim)
 		-- Tuyaux, flaques et gravats
 		for i, z in { -14.8, -14 } do
 			base(33, 0.45, 0.45, 0, 10.6 - i * 0.3, z, if i == 1 then rgb(110, 64, 48) else rgb(84, 90, 92), M.CorrodedMetal, { shape = CYL, ghost = true })
@@ -2951,6 +3230,7 @@ function Basement.build(arena, theme, tools)
 		mist.Lifetime = NumberRange.new(7)
 		mist.Speed = NumberRange.new(0.4)
 		mist.Rate = 5
+		mist.LightInfluence = 1
 		mist.Parent = air
 		tools.sign(key, center + Vector3.new(0, 8.4, 0))
 		for _, o in { { 7.6, 0 }, { 0, 7.6 } } do
@@ -2997,7 +3277,7 @@ return Basement
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="41">
+      <Item class="ModuleScript" referent="63">
         <Properties>
           <string name="Name">Bots</string>
           <string name="Source"><![CDATA[-- Comportement des bots : se promener, réparer, et chasser s'ils sont le Double.
@@ -3359,7 +3639,7 @@ return Bots
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="42">
+      <Item class="ModuleScript" referent="64">
         <Properties>
           <string name="Name">Data</string>
           <string name="Source"><![CDATA[-- Pièces, victoires et effets : chargement, sauvegarde, achats.
@@ -3713,7 +3993,7 @@ return Data
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="43">
+      <Item class="ModuleScript" referent="65">
         <Properties>
           <string name="Name">Leaderboards</string>
           <string name="Source"><![CDATA[-- Classements mondiaux du lobby : meilleurs détectives et meilleurs menteurs.
@@ -3778,7 +4058,7 @@ return Leaderboards
 ]]></string>
         </Properties>
       </Item>
-      <Item class="Script" referent="44">
+      <Item class="Script" referent="66">
         <Properties>
           <string name="Name">Main</string>
           <token name="RunContext">0</token>
@@ -4243,7 +4523,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="45">
+      <Item class="ModuleScript" referent="67">
         <Properties>
           <string name="Name">MapBuilder</string>
           <string name="Source"><![CDATA[-- Construit le lobby, la salle du procès et, à chaque partie, la map choisie.
@@ -4330,7 +4610,7 @@ local function ambiance(theme)
 	Lighting.ExposureCompensation = 0.4
 	Lighting.Ambient = theme.ambient
 	Lighting.OutdoorAmbient = theme.outdoor
-	effect("Atmosphere", { Density = theme.fog, Color = theme.fogColor, Haze = 2 })
+	effect("Atmosphere", { Density = theme.fog, Color = theme.fogColor, Decay = Color3.new(), Haze = 0, Glare = 0 })
 	effect("ColorCorrectionEffect", { Contrast = 0.18, Saturation = -0.08, TintColor = theme.tint })
 	-- Image nette : aucun flou de profondeur, et un halo réservé aux vraies lumières
 	effect("BloomEffect", { Intensity = 0.35, Size = 14, Threshold = 1.6 })
@@ -4432,6 +4712,13 @@ function MapBuilder.build()
 		end
 		line(0.03, 0.14, Color3.fromRGB(255, 205, 60)):SetAttribute("TextKey", "board." .. stat)
 		boards[stat] = line(0.2, 0.77, Color3.new(1, 1, 1))
+	end
+	for name, look in { TrialFloor = "Slabs", TrialWall = "BlackBrick", TrialRoof = "BlackBrick", LobbyFloor = "OldPlanks", LobbyWall = "Wallpaper", LobbyRoof = "DarkPlanks" } do
+		for _, object in map:GetChildren() do
+			if object.Name == name then
+				object:SetAttribute("Look", look)
+			end
+		end
 	end
 	local spawnLocation = Instance.new("SpawnLocation")
 	spawnLocation.Size = Vector3.new(12, 0.4, 12)
@@ -4891,6 +5178,7 @@ function MapBuilder.buildArena(id, parent)
 		station:SetAttribute("Kind", kind)
 		local stationAt = CFrame.new(center + Vector3.new(6.6, 0, -ROOM / 2 + 1.7)) * CFrame.Angles(0, math.pi, 0)
 		local reacts = Stations.Build[kind](Props.maker(station, stationAt))
+		reacts:SetAttribute("Look", "None") -- le serveur change sa couleur : pas de photo dessus
 		local anchor = Instance.new("Part")
 		anchor.Name = "Anchor"
 		anchor.Size = Vector3.one
@@ -4946,6 +5234,7 @@ function MapBuilder.buildArena(id, parent)
 		dust.SpreadAngle = Vector2.new(180, 180)
 		dust.Size = NumberSequence.new(0.06)
 		dust.Transparency = NumberSequence.new(0.6)
+		dust.LightInfluence = 1 -- on ne la voit que dans la lumière
 		local air = part("Air", Vector3.new(22, 6, 22), center + Vector3.new(0, 6, 0), shadow)
 		air.Transparency = 1
 		air.CanCollide = false
@@ -4994,6 +5283,15 @@ function MapBuilder.buildArena(id, parent)
 	-- La silhouette derrière une fenêtre approche chaque nuit : elle est posée par Haunts
 	folder:SetAttribute("WatcherWall", -HALF)
 
+	-- La photo que porte chaque grande surface (posée chez le joueur par Materials)
+	for _, object in folder:GetChildren() do
+		local surfaces = Themes.surfaces[object.Name]
+		local look = surfaces and (theme.looks[object.Name] or surfaces)[object.Material.Name]
+		if look then
+			object:SetAttribute("Look", look)
+		end
+	end
+
 	-- Les petits détails, rangés par pièce : chaque joueur ne dessine que ceux qui sont près de lui
 	local shelves = {}
 	for i, room in arena.rooms do
@@ -5024,7 +5322,7 @@ return MapBuilder
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="46">
+      <Item class="ModuleScript" referent="68">
         <Properties>
           <string name="Name">Monsters</string>
           <string name="Source"><![CDATA[-- Prépare les vrais modèles 3D de monstres et les met à disposition des joueurs.
@@ -5154,7 +5452,7 @@ return Monsters
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="47">
+      <Item class="ModuleScript" referent="69">
         <Properties>
           <string name="Name">Profile</string>
           <string name="Source"><![CDATA[--!strict
@@ -5336,7 +5634,7 @@ return Profile
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="48">
+      <Item class="ModuleScript" referent="70">
         <Properties>
           <string name="Name">Props</string>
           <string name="Source"><![CDATA[-- Bibliothèque de meubles détaillés. Chaque meuble tient dans 8 x 8 studs :
@@ -5413,7 +5711,16 @@ local function particles(part, texture, color, rate, size, speed, life)
 	e.Size = NumberSequence.new(size, size * 0.3)
 	e.Speed = NumberRange.new(speed)
 	e.Lifetime = NumberRange.new(life)
-	e.Transparency = NumberSequence.new(0.3, 1)
+	if texture == "fire" then
+		e.LightEmission, e.LightInfluence = 0.9, 0
+		e.Transparency = NumberSequence.new(0.25, 1)
+		e.Acceleration = Vector3.new(0, 4, 0)
+		e.Rotation, e.RotSpeed = NumberRange.new(-20, 20), NumberRange.new(-60, 60)
+	else
+		e.LightInfluence = 1
+		e.Transparency = NumberSequence.new(0.3, 1)
+		e.Rotation, e.RotSpeed = NumberRange.new(0, 360), NumberRange.new(-30, 30)
+	end
 	e.Parent = part
 	return e
 end
@@ -5574,7 +5881,7 @@ local function candle(add, x, y, z)
 	add(0.36, 0.2, 0.36, x, y + 0.14, z, CREAM, M.SmoothPlastic, { round = true }) -- cire coulée
 	add(0.1, 0.34, 0.1, x + 0.12, y + 0.42, z - 0.05, CREAM, M.SmoothPlastic, { round = true })
 	local flame = add(0.13, 0.32, 0.13, x, y + 0.86, z, rgb(255, 176, 74), M.Neon, { round = true })
-	glow(flame, rgb(255, 150, 60), 11, 0.8)
+	glow(flame, rgb(255, 150, 60), 11, 0.8):AddTag("Flame")
 end
 
 local function bottle(add, h, d, x, y, z, color, label)
@@ -5681,8 +5988,12 @@ function Props.fireplace(add)
 		add(0.05, 0.46, 0.46, l[1] - 1.45, l[2], l[3] + (if i == 3 then 0.36 else 0), OAK, M.Wood, { shape = CYL, ry = l[4] })
 	end
 	local ember = add(2.2, 0.16, 1.1, 0, 0.72, 2.7, rgb(255, 92, 28), M.Neon, { ghost = true })
-	glow(ember, rgb(255, 120, 45), 24, 1.6)
-	particles(ember, "fire", rgb(255, 130, 40), 30, 1.7, 3, 0.8)
+	glow(ember, rgb(255, 120, 45), 24, 1.6):AddTag("Flame")
+	particles(ember, "fire", rgb(255, 130, 40), 34, 1.7, 3, 0.8)
+	-- Des braises qui s'échappent, en zigzag
+	local spark = particles(ember, "sparkles", rgb(255, 150, 60), 5, 0.12, 5, 1.6)
+	spark.LightEmission, spark.LightInfluence = 1, 0
+	spark.SpreadAngle, spark.Drag = Vector2.new(35, 35), 1.5
 	for i = 0, 6 do
 		add(0.24, 0.16, 0.24, -1 + i * 0.33, 0.45, 2 + (i % 3) * 0.2, rgb(40, 34, 32), M.Slate, { round = true })
 	end
@@ -6863,7 +7174,7 @@ return Props
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="49">
+      <Item class="ModuleScript" referent="71">
         <Properties>
           <string name="Name">Round</string>
           <string name="Source"><![CDATA[-- Déroulé d'une partie. N'appelle aucune API Roblox : tout passe par `world`,
@@ -8574,7 +8885,7 @@ return Round
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="50">
+      <Item class="ModuleScript" referent="72">
         <Properties>
           <string name="Name">Secrets</string>
           <string name="Source"><![CDATA[-- Les codes secrets. Aucun code n'est écrit ici : le propriétaire du jeu les crée depuis le lobby,
@@ -8837,7 +9148,7 @@ return Secrets
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="51">
+      <Item class="ModuleScript" referent="73">
         <Properties>
           <string name="Name">Shop</string>
           <string name="Source"><![CDATA[-- Achats en Robux : packs de pièces, pass VIP, effets exclusifs.
@@ -8929,7 +9240,7 @@ return Shop
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="52">
+      <Item class="ModuleScript" referent="74">
         <Properties>
           <string name="Name">Stalker</string>
           <string name="Source"><![CDATA[-- Le Traqueur : un vrai monstre qui rôde dans la maison pendant la chasse.
@@ -9182,7 +9493,7 @@ return Stalker
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="53">
+      <Item class="ModuleScript" referent="75">
         <Properties>
           <string name="Name">Stations</string>
           <string name="Source"><![CDATA[-- Les neuf missions installées dans les pièces, contre un mur.
@@ -9429,7 +9740,7 @@ return Stations
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="54">
+      <Item class="ModuleScript" referent="76">
         <Properties>
           <string name="Name">Themes</string>
           <string name="Source"><![CDATA[-- Les trois maps : 9 pièces chacune, lues ligne par ligne (3 x 3).
@@ -9503,8 +9814,22 @@ end
 local TILE, LINO = rgb(150, 158, 156), rgb(122, 132, 120)
 local PLANK, OLD = rgb(96, 66, 46), rgb(78, 54, 40)
 
+-- Quelle photo va sur quelle surface, selon son matériau (les noms sont dans default.project.json)
+local WALLS = { WoodPlanks = "Wallpaper", Plaster = "Peeling", Cobblestone = "Brick", Concrete = "BareWall", Marble = "WallTiles" }
+local FLOORS = { WoodPlanks = "OldPlanks", Marble = "Checker", Concrete = "WornTiles", Slate = "Slabs" }
+local ROOFS = { WoodPlanks = "DarkPlanks", Concrete = "Concrete" }
+local CARPET = { Fabric = "Carpet" }
+local HOSPITAL_WALLS = { Plaster = "Cracked", Marble = "WallTiles" }
+local HOSPITAL_FLOORS = { Marble = "FloorTiles", Concrete = "WornTiles" }
+
 return {
+	surfaces = {
+		Wall = WALLS, WallLow = WALLS, WallHigh = WALLS, Lintel = WALLS, SecretPanel = WALLS, Pillar = WALLS,
+		Floor = FLOORS, Step = FLOORS, Rug = CARPET, RugBorder = CARPET,
+		Roof = ROOFS, AnnexRoof = ROOFS, BasementCeiling = ROOFS,
+	},
 	cabin = {
+		looks = {},
 		basement = {
 			keys = { "cellar", "crypt" }, wall = rgb(74, 68, 64), wallMaterial = M.Cobblestone, ceiling = rgb(44, 36, 32),
 			floor = rgb(66, 58, 52), floorMaterial = M.Slate,
@@ -9518,8 +9843,8 @@ return {
 		cabinet = rgb(70, 46, 34), cabinetMaterial = M.Wood,
 		lamp = rgb(255, 190, 120), lampSize = Vector3.new(1.8, 0.7, 1.8),
 		moon = rgb(120, 156, 224), practical = rgb(255, 150, 62),
-		ambient = rgb(34, 32, 42), outdoor = rgb(30, 34, 52),
-		fog = 0.4, fogColor = rgb(150, 160, 190), tint = rgb(255, 246, 236),
+		ambient = rgb(46, 43, 54), outdoor = rgb(30, 34, 52),
+		fog = 0.2, fogColor = rgb(46, 52, 70), tint = rgb(255, 246, 236),
 		ground = rgb(225, 232, 245), groundMaterial = M.Snow,
 		scenery = pine,
 		near = { Height = 14, Drops = { Texture = SPARK, Rate = 75, Lifetime = NumberRange.new(2.2, 3.2), Speed = NumberRange.new(4, 6.5), Size = NumberSequence.new(0.34), SpreadAngle = Vector2.new(14, 14), Acceleration = Vector3.new(1.6, 0, 1.2) } },
@@ -9537,6 +9862,7 @@ return {
 		},
 	},
 	school = {
+		looks = {},
 		basement = {
 			keys = { "archives", "shelter" }, wall = rgb(92, 98, 94), wallMaterial = M.Concrete, ceiling = rgb(62, 66, 66),
 			floor = rgb(78, 82, 80), floorMaterial = M.Concrete,
@@ -9549,8 +9875,8 @@ return {
 		cabinet = rgb(66, 88, 96), cabinetMaterial = M.Metal,
 		lamp = rgb(214, 232, 255), lampSize = Vector3.new(6, 0.35, 1.2),
 		moon = rgb(128, 164, 206), practical = rgb(60, 220, 120),
-		ambient = rgb(28, 32, 38), outdoor = rgb(26, 32, 44),
-		fog = 0.45, fogColor = rgb(120, 134, 150), tint = rgb(238, 250, 244),
+		ambient = rgb(40, 45, 52), outdoor = rgb(26, 32, 44),
+		fog = 0.22, fogColor = rgb(38, 46, 54), tint = rgb(238, 250, 244),
 		ground = rgb(52, 58, 48), groundMaterial = M.Grass,
 		scenery = deadTree,
 		near = { Height = 20, Drops = { Texture = SPARK, Rate = 170, Lifetime = NumberRange.new(0.45), Speed = NumberRange.new(44, 54), Size = NumberSequence.new(0.42), Squash = NumberSequence.new(3), Transparency = NumberSequence.new(0.35) } },
@@ -9568,6 +9894,10 @@ return {
 		},
 	},
 	hospital = {
+		looks = {
+			Wall = HOSPITAL_WALLS, WallLow = HOSPITAL_WALLS, WallHigh = HOSPITAL_WALLS, Lintel = HOSPITAL_WALLS, SecretPanel = HOSPITAL_WALLS, Pillar = HOSPITAL_WALLS,
+			Floor = HOSPITAL_FLOORS, Step = HOSPITAL_FLOORS,
+		},
 		basement = {
 			keys = { "laundry", "isolation" }, wall = rgb(112, 124, 120), wallMaterial = M.Marble, ceiling = rgb(70, 78, 78),
 			floor = rgb(84, 92, 90), floorMaterial = M.Concrete,
@@ -9580,8 +9910,8 @@ return {
 		cabinet = rgb(140, 148, 150), cabinetMaterial = M.Metal,
 		lamp = rgb(196, 226, 235), lampSize = Vector3.new(6, 0.35, 1.2),
 		moon = rgb(120, 186, 196), practical = rgb(255, 52, 40),
-		ambient = rgb(24, 30, 32), outdoor = rgb(24, 32, 36),
-		fog = 0.55, fogColor = rgb(118, 138, 138), tint = rgb(228, 250, 248),
+		ambient = rgb(36, 44, 46), outdoor = rgb(24, 32, 36),
+		fog = 0.26, fogColor = rgb(36, 46, 46), tint = rgb(228, 250, 248),
 		ground = rgb(62, 64, 58), groundMaterial = M.Ground,
 		scenery = graveOrTree,
 		near = { Height = 9, Drops = { Texture = SMOKE, Rate = 7, Lifetime = NumberRange.new(5, 7), Speed = NumberRange.new(0.5, 1.4), Size = NumberSequence.new(5, 10), Transparency = NumberSequence.new(0.7, 1), Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-10, 10) } },
@@ -9602,7 +9932,7 @@ return {
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="55">
+      <Item class="ModuleScript" referent="77">
         <Properties>
           <string name="Name">Voice</string>
           <string name="Source"><![CDATA[-- Vocal de proximité, câblé à la main : sans fil entre le micro et le personnage, personne
@@ -9683,7 +10013,7 @@ return Voice
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="56">
+      <Item class="ModuleScript" referent="78">
         <Properties>
           <string name="Name">World</string>
           <string name="Source"><![CDATA[-- Pont entre les règles (Round) et Roblox : avatars, téléportations, lumières, fusibles.
@@ -10430,9 +10760,15 @@ function World:haunt(p, kind)
 		task.spawn(function()
 			for i = 1, 9 do
 				lamp.light.Enabled = i % 2 == 0
+				if lamp.spot then
+					lamp.spot.Enabled = lamp.light.Enabled
+				end
 				task.wait(self.rng:NextNumber(0.06, 0.3))
 			end
 			lamp.light.Enabled = self.lightMode ~= "off"
+			if lamp.spot then
+				lamp.spot.Enabled = lamp.light.Enabled
+			end
 		end)
 	else
 		local room = self:_nearestRoom(r.Position)
@@ -11559,29 +11895,29 @@ return World
       </Item>
     </Item>
   </Item>
-  <Item class="ServerStorage" referent="57">
+  <Item class="ServerStorage" referent="79">
     <Properties>
       <string name="Name">ServerStorage</string>
     </Properties>
-    <Item class="Folder" referent="58">
+    <Item class="Folder" referent="80">
       <Properties>
         <string name="Name">Monstres</string>
       </Properties>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="59">
+  <Item class="StarterPlayer" referent="81">
     <Properties>
       <string name="Name">StarterPlayer</string>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="60">
+    <Item class="StarterPlayerScripts" referent="82">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="Folder" referent="61">
+      <Item class="Folder" referent="83">
         <Properties>
           <string name="Name">Client</string>
         </Properties>
-        <Item class="ModuleScript" referent="62">
+        <Item class="ModuleScript" referent="84">
           <Properties>
             <string name="Name">Codes</string>
             <string name="Source"><![CDATA[-- Le panneau « Code secret » du lobby. Le propriétaire y crée aussi ses codes.
@@ -11866,7 +12202,7 @@ return Codes
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="63">
+        <Item class="ModuleScript" referent="85">
           <Properties>
             <string name="Name">Detail</string>
             <string name="Source"><![CDATA[-- Les petits détails (poignées, livres, clous…) ne sont dessinés que près de toi.
@@ -11910,7 +12246,7 @@ return Detail
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="64">
+        <Item class="ModuleScript" referent="86">
           <Properties>
             <string name="Name">Doctor</string>
             <string name="Source"><![CDATA[-- Studio seulement : l'écran de diagnostic. Il dit ce qui a chargé, ce qui a échoué,
@@ -11925,6 +12261,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local Sounds = require(Shared:WaitForChild("Sounds"))
 local Sfx = require(Shared:WaitForChild("Sfx"))
 local Faces = require(script.Parent:WaitForChild("Faces"))
+local Materials = require(script.Parent:WaitForChild("Materials"))
 local Sculpt = require(script.Parent:WaitForChild("Sculpt"))
 local Ui = require(script.Parent:WaitForChild("Ui"))
 
@@ -11985,6 +12322,7 @@ function Doctor.toggle(gui)
 	local soundLine = "⏳ Sons : vérification…"
 	local function draw()
 		local character = Players.LocalPlayer.Character
+		local photos, wanted = Materials.status()
 		local copy = Faces.get(Players.LocalPlayer.DisplayName)
 		text.Text = table.concat({
 			"DIAGNOSTIC — version " .. Config.Version,
@@ -11992,6 +12330,7 @@ function Doctor.toggle(gui)
 			(if copy then "✅" else "❌") .. " Ton avatar : " .. (if copy then "copie possible" elseif character then "copie refusée" else "pas de personnage"),
 			"• Visages gardés dans cette partie : " .. Faces.count(),
 			soundLine,
+			(if photos == wanted then "✅" else "⚠️") .. " Textures photo : " .. photos .. " sur " .. wanted,
 			if #errors == 0 then "✅ Aucune erreur" else "❌ Erreurs :\n" .. table.concat(errors, "\n"),
 		}, "\n")
 		if copy then
@@ -12042,7 +12381,7 @@ return Doctor
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="65">
+        <Item class="ModuleScript" referent="87">
           <Properties>
             <string name="Name">Events</string>
             <string name="Source"><![CDATA[-- Les événements de la nuit, côté joueur : sons, et la chose qui traverse la maison
@@ -12335,7 +12674,7 @@ return Events
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="66">
+        <Item class="ModuleScript" referent="88">
           <Properties>
             <string name="Name">Extras</string>
             <string name="Source"><![CDATA[-- Phrases rapides, appareil photo, pouvoirs des fantômes et écoute du vocal
@@ -12576,7 +12915,7 @@ return Extras
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="67">
+        <Item class="ModuleScript" referent="89">
           <Properties>
             <string name="Name">Faces</string>
             <string name="Source"><![CDATA[-- Le vrai visage de chacun, copié au tout début de la partie, avant le premier déguisement.
@@ -12704,7 +13043,7 @@ return Faces
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="68">
+        <Item class="ModuleScript" referent="90">
           <Properties>
             <string name="Name">Finale</string>
             <string name="Source"><![CDATA[-- La scène de fin, au ralenti : le Double reprend son vrai visage, puis montre l'autre.
@@ -13010,11 +13349,52 @@ return Finale
 ]]></string>
           </Properties>
         </Item>
-        <Item class="Folder" referent="69">
+        <Item class="ModuleScript" referent="91">
+          <Properties>
+            <string name="Name">Flames</string>
+            <string name="Source"><![CDATA[-- Les flammes vivent : la lumière des bougies et des cheminées tremble, chacune à son rythme.
+local CollectionService = game:GetService("CollectionService")
+
+local Flames = {}
+
+local NEAR = 60
+
+function Flames.start()
+	local flames = {} -- lumière → { force, décalage }
+	local function add(light)
+		flames[light] = flames[light] or { light.Brightness, math.random() * 100 }
+	end
+	CollectionService:GetInstanceAddedSignal("Flame"):Connect(add)
+	CollectionService:GetInstanceRemovedSignal("Flame"):Connect(function(light)
+		flames[light] = nil
+	end)
+	for _, light in CollectionService:GetTagged("Flame") do
+		add(light)
+	end
+	task.spawn(function()
+		while true do
+			local eye, now = workspace.CurrentCamera.CFrame.Position, os.clock()
+			for light, flame in flames do
+				local holder = light.Parent
+				if holder and (holder.Position - eye).Magnitude < NEAR then
+					-- Un souffle lent, et de petits sursauts
+					light.Brightness = flame[1] * (0.86 + 0.2 * math.noise(now * 1.3, flame[2]) + 0.3 * math.noise(now * 7, flame[2]))
+				end
+			end
+			task.wait(0.06)
+		end
+	end)
+end
+
+return Flames
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="Folder" referent="92">
           <Properties>
             <string name="Name">Flesh</string>
           </Properties>
-          <Item class="ModuleScript" referent="70">
+          <Item class="ModuleScript" referent="93">
             <Properties>
               <string name="Name">Foot</string>
               <string name="Source"><![CDATA[-- Généré par tools/sculpt.py
@@ -13028,7 +13408,7 @@ return {
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="71">
+          <Item class="ModuleScript" referent="94">
             <Properties>
               <string name="Name">Hair</string>
               <string name="Source"><![CDATA[-- Généré par tools/sculpt.py
@@ -13042,7 +13422,7 @@ return {
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="72">
+          <Item class="ModuleScript" referent="95">
             <Properties>
               <string name="Name">Hand</string>
               <string name="Source"><![CDATA[-- Généré par tools/sculpt.py
@@ -13056,7 +13436,7 @@ return {
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="73">
+          <Item class="ModuleScript" referent="96">
             <Properties>
               <string name="Name">Head</string>
               <string name="Source"><![CDATA[-- Généré par tools/sculpt.py
@@ -13070,7 +13450,7 @@ return {
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="74">
+          <Item class="ModuleScript" referent="97">
             <Properties>
               <string name="Name">Jaw</string>
               <string name="Source"><![CDATA[-- Généré par tools/sculpt.py
@@ -13084,7 +13464,7 @@ return {
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="75">
+          <Item class="ModuleScript" referent="98">
             <Properties>
               <string name="Name">LowerArm</string>
               <string name="Source"><![CDATA[-- Généré par tools/sculpt.py
@@ -13098,7 +13478,7 @@ return {
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="76">
+          <Item class="ModuleScript" referent="99">
             <Properties>
               <string name="Name">LowerLeg</string>
               <string name="Source"><![CDATA[-- Généré par tools/sculpt.py
@@ -13112,7 +13492,7 @@ return {
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="77">
+          <Item class="ModuleScript" referent="100">
             <Properties>
               <string name="Name">LowerTorso</string>
               <string name="Source"><![CDATA[-- Généré par tools/sculpt.py
@@ -13126,7 +13506,7 @@ return {
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="78">
+          <Item class="ModuleScript" referent="101">
             <Properties>
               <string name="Name">UpperArm</string>
               <string name="Source"><![CDATA[-- Généré par tools/sculpt.py
@@ -13140,7 +13520,7 @@ return {
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="79">
+          <Item class="ModuleScript" referent="102">
             <Properties>
               <string name="Name">UpperLeg</string>
               <string name="Source"><![CDATA[-- Généré par tools/sculpt.py
@@ -13154,7 +13534,7 @@ return {
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="80">
+          <Item class="ModuleScript" referent="103">
             <Properties>
               <string name="Name">UpperTorso</string>
               <string name="Source"><![CDATA[-- Généré par tools/sculpt.py
@@ -13169,7 +13549,7 @@ return {
             </Properties>
           </Item>
         </Item>
-        <Item class="ModuleScript" referent="81">
+        <Item class="ModuleScript" referent="104">
           <Properties>
             <string name="Name">Footsteps</string>
             <string name="Source"><![CDATA[-- Bruits de pas de tout le monde, selon la matière du sol. Remplace le son de course de Roblox.
@@ -13274,7 +13654,7 @@ return Footsteps
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="82">
+        <Item class="ModuleScript" referent="105">
           <Properties>
             <string name="Name">Haunts</string>
             <string name="Source"><![CDATA[-- Événements effrayants, propres à chaque joueur : « tu as vu ça ? » « non… »
@@ -13456,13 +13836,14 @@ local function flicker()
 	return true
 end
 
+local FLASH = Color3.fromRGB(78, 90, 120) -- assez pour deviner la pièce, jamais un voile blanc
 -- Un éclair révèle toutes les pièces pendant un instant
 local function lightning()
 	local before = Lighting.Ambient
 	for _ = 1, 2 do
-		Lighting.Ambient = Color3.fromRGB(150, 165, 200)
+		Lighting.Ambient = FLASH
 		task.wait(0.07)
-		if Lighting.Ambient == Color3.fromRGB(150, 165, 200) then
+		if Lighting.Ambient == FLASH then
 			Lighting.Ambient = before
 		end
 		task.wait(0.09)
@@ -13750,7 +14131,7 @@ return Haunts
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="83">
+        <Item class="ModuleScript" referent="106">
           <Properties>
             <string name="Name">Jobs</string>
             <string name="Source"><![CDATA[-- Les métiers : un bouton (touche H), un pouvoir par nuit, et ce qu'on voit quand on s'en sert.
@@ -13909,7 +14290,7 @@ return Jobs
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="84">
+        <Item class="ModuleScript" referent="107">
           <Properties>
             <string name="Name">Locker</string>
             <string name="Source"><![CDATA[-- « Mon monstre » : ton niveau, et le look et le cri que tu portes quand tu es le Double.
@@ -14048,7 +14429,7 @@ return Locker
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="85">
+        <Item class="LocalScript" referent="108">
           <Properties>
             <string name="Name">Main</string>
             <string name="Source"><![CDATA[-- Interface, caméra et entrées du joueur
@@ -14088,6 +14469,8 @@ local Menu = require(script.Parent:WaitForChild("Menu"))
 local Jobs = require(script.Parent:WaitForChild("Jobs"))
 local Weather = require(script.Parent:WaitForChild("Weather"))
 local Detail = require(script.Parent:WaitForChild("Detail"))
+local Flames = require(script.Parent:WaitForChild("Flames"))
+local Materials = require(script.Parent:WaitForChild("Materials"))
 local Sculpt = require(script.Parent:WaitForChild("Sculpt"))
 Sculpt.start()
 Mutation.start()
@@ -14626,6 +15009,8 @@ Tips.start(tools)
 Jobs.start(tools)
 Weather.start()
 Detail.start()
+Materials.start()
+Flames.start()
 
 -- Scène de fin puis bilan. Dans Studio, le menu peut les rejouer sans partie.
 local waitingReport = nil
@@ -15384,7 +15769,133 @@ end
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="86">
+        <Item class="ModuleScript" referent="109">
+          <Properties>
+            <string name="Name">Materials</string>
+            <string name="Source"><![CDATA[-- Les vraies surfaces : photos de bois, plâtre, carrelage… posées sur la map chez chaque joueur.
+-- Une texture n'est utilisée qu'une fois chargée : sinon la surface garde le matériau de Roblox, jamais du blanc.
+local ContentProvider = game:GetService("ContentProvider")
+local MaterialService = game:GetService("MaterialService")
+
+local Materials = {}
+
+-- Ce que reçoit un objet qui ne demande rien ; les grandes surfaces portent un attribut "Look" (MapBuilder)
+local USUAL = {
+	Wood = "Wood",
+	WoodPlanks = "Board",
+	Fabric = "Cloth",
+	Leather = "Leather",
+	Metal = "Metal",
+	CorrodedMetal = "Rust",
+}
+local PER_FRAME = 500
+local REACH = 1.7 -- au-delà, la couleur voulue est trop loin de celle de la photo
+
+local looks = {} -- nom → { variant, mean, ready }
+local queue, first = {}, 1
+local done = setmetatable({}, { __mode = "k" })
+local loaded, total = 0, 0
+
+-- La photo a déjà sa couleur : on ne garde que l'écart avec celle voulue pour l'objet
+local function tint(color, mean)
+	return Color3.new(math.min(1, color.R / mean.R), math.min(1, color.G / mean.G), math.min(1, color.B / mean.B))
+end
+
+-- La couleur d'origine d'un objet, avant sa photo
+function Materials.color(part)
+	local look = looks[string.sub(part.MaterialVariant, 6)]
+	if not look then
+		return part.Color
+	end
+	return Color3.new(part.Color.R * look.mean.R, part.Color.G * look.mean.G, part.Color.B * look.mean.B)
+end
+
+local function dress(part)
+	if part.MaterialVariant ~= "" then
+		return -- déjà fait : teinter deux fois fausserait la couleur
+	end
+	local chosen = part:GetAttribute("Look")
+	local look = looks[chosen or USUAL[part.Material.Name] or ""]
+	if not look or not look.ready or part.Material ~= look.base then
+		return
+	end
+	-- Un cuir vert sur une photo de cuir brun ferait un camouflage : celui-là garde son matériau
+	local far = math.max(part.Color.R / look.mean.R, part.Color.G / look.mean.G, part.Color.B / look.mean.B)
+	if chosen or far < REACH then
+		part.Color = tint(part.Color, look.mean)
+		part.MaterialVariant = look.variant
+	end
+end
+
+local function add(object)
+	if object:IsA("BasePart") and object.Transparency < 1 and not done[object] then
+		done[object] = true
+		table.insert(queue, object)
+	end
+end
+
+function Materials.status()
+	return loaded, total
+end
+
+function Materials.start()
+	for _, variant in MaterialService:GetChildren() do
+		local mean = variant:GetAttribute("Mean")
+		if mean then
+			looks[string.sub(variant.Name, 6)] = { variant = variant.Name, base = variant.BaseMaterial, mean = mean, maps = variant:GetAttribute("Maps") }
+			total += 1
+		end
+	end
+	local map = workspace:WaitForChild("Map")
+	map.DescendantAdded:Connect(add)
+	for _, object in map:GetDescendants() do
+		add(object)
+	end
+	task.spawn(function()
+		-- Une image manquante suffit à écarter la surface : mieux vaut le matériau d'origine
+		local waiting = total
+		for _, look in looks do
+			task.spawn(function()
+				local ok = true
+				for _, id in string.split(look.maps, ",") do
+					pcall(function()
+						ContentProvider:PreloadAsync({ "rbxassetid://" .. id }, function(_, status)
+							if status ~= Enum.AssetFetchStatus.Success then
+								ok = false
+							end
+						end)
+					end)
+				end
+				look.ready = ok
+				loaded += if ok then 1 else 0
+				waiting -= 1
+			end)
+		end
+		local limit = os.clock() + 20
+		while waiting > 0 and os.clock() < limit do
+			task.wait(0.1)
+		end
+		while true do
+			for _ = 1, PER_FRAME do
+				local part = queue[first]
+				if not part then
+					queue, first = {}, 1
+					break
+				end
+				queue[first] = false
+				first += 1
+				dress(part)
+			end
+			task.wait()
+		end
+	end)
+end
+
+return Materials
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="110">
           <Properties>
             <string name="Name">Menu</string>
             <string name="Source"><![CDATA[-- Menu principal (☰ ou touche P) : boutons à l'écran, rappel des touches, et dans Studio,
@@ -15558,7 +16069,7 @@ return Menu
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="87">
+        <Item class="ModuleScript" referent="111">
           <Properties>
             <string name="Name">MiniGames</string>
             <string name="Source"><![CDATA[-- Les neuf missions sont de vrais mini-jeux à l'écran. Pendant que tu joues,
@@ -16120,7 +16631,7 @@ return MiniGames
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="88">
+        <Item class="ModuleScript" referent="112">
           <Properties>
             <string name="Name">Mirror</string>
             <string name="Source"><![CDATA[-- Le Test du miroir : les gestes des deux suspects, animés chez chaque joueur pour rester fluides.
@@ -16280,7 +16791,7 @@ return Mirror
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="89">
+        <Item class="ModuleScript" referent="113">
           <Properties>
             <string name="Name">Music</string>
             <string name="Source"><![CDATA[-- La musique suit la peur : un fond par phase, une nappe qui monte quand il approche,
@@ -16409,7 +16920,7 @@ return Music
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="90">
+        <Item class="ModuleScript" referent="114">
           <Properties>
             <string name="Name">Mutation</string>
             <string name="Source"><![CDATA[-- Le Double se transforme en monstre.
@@ -16428,6 +16939,7 @@ local Creature = require(Shared:WaitForChild("Creature"))
 local Sounds = require(Shared:WaitForChild("Sounds"))
 local Sfx = require(Shared:WaitForChild("Sfx"))
 local Music = require(script.Parent:WaitForChild("Music"))
+local Materials = require(script.Parent:WaitForChild("Materials"))
 
 local Mutation = {}
 
@@ -16723,15 +17235,17 @@ local function buildSet(s, wallZ, width, bottom, height)
 		local hit = workspace:Raycast(s.eyes, direction, params)
 		local part = hit and hit.Instance
 		if part and part:IsA("BasePart") and part.Transparency < 0.1 then
-			return part.Color, part.Material
+			return part.Color, part.Material, part.MaterialVariant
 		end
-		return color, material
+		return color, material, ""
 	end
-	local wall, wallMaterial = surface(Vector3.new(0, 0, -60), Color3.fromRGB(58, 44, 42), M.WoodPlanks)
-	local wood, floorMaterial = surface(Vector3.new(0, -12, 0), Color3.fromRGB(40, 27, 21), M.WoodPlanks)
+	local wall, wallMaterial, wallPhoto = surface(Vector3.new(0, 0, -60), Color3.fromRGB(58, 44, 42), M.WoodPlanks)
+	local wood, floorMaterial, floorPhoto = surface(Vector3.new(0, -12, 0), Color3.fromRGB(40, 27, 21), M.WoodPlanks)
 	local void = Color3.fromRGB(9, 8, 11)
 	local function put(x, y, z, sx, sy, sz, color, material)
-		return s.piece(Vector3.new(sx, sy, sz), origin * CFrame.new(x, y, z), color, material)
+		local piece = s.piece(Vector3.new(sx, sy, sz), origin * CFrame.new(x, y, z), color, material)
+		piece.MaterialVariant = if color == wall then wallPhoto elseif color == wood then floorPhoto else ""
+		return piece
 	end
 	put(0, -0.5, 0, 16, 1, 16, wood, floorMaterial)
 	put(0, -0.5, wallZ - 8, 16, 1, 16, void, floorMaterial)
@@ -16882,7 +17396,7 @@ function scenes.door(s)
 		-- La porte ressemble à celles de la map
 		local map = workspace:FindFirstChild("Map")
 		local model = map and map:FindFirstChild("DoorLeaf", true)
-		local color = if model then model.Color else Color3.fromRGB(70, 46, 34)
+		local color = if model then Materials.color(model) else Color3.fromRGB(70, 46, 34)
 		local trim = color:Lerp(Color3.new(0, 0, 0), 0.4)
 		for _, side in { -1, 1 } do
 			put(side * 2.55, 4.8, -5.2, 0.5, 9.8, 1, trim, M.Wood)
@@ -17304,7 +17818,7 @@ return Mutation
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="91">
+        <Item class="ModuleScript" referent="115">
           <Properties>
             <string name="Name">Prowler</string>
             <string name="Source"><![CDATA[-- Le Traqueur, chez chaque joueur : son corps, sa voix, et la peur qui monte quand il approche.
@@ -17486,7 +18000,7 @@ return Prowler
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="92">
+        <Item class="ModuleScript" referent="116">
           <Properties>
             <string name="Name">Report</string>
             <string name="Source"><![CDATA[-- Le bilan de la partie : niveau, chiffres, récompenses du groupe, et ta tête quand tu as eu peur.
@@ -17732,7 +18246,7 @@ return Report
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="93">
+        <Item class="ModuleScript" referent="117">
           <Properties>
             <string name="Name">Screamer</string>
             <string name="Source"><![CDATA[-- Screamer plein écran, réservé à deux moments : ta mort et la poupée maudite.
@@ -17828,7 +18342,7 @@ return Screamer
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="94">
+        <Item class="ModuleScript" referent="118">
           <Properties>
             <string name="Name">Sculpt</string>
             <string name="Source"><![CDATA[-- Prépare le monstre sculpté, au lancement. Dans l'ordre :
@@ -18001,7 +18515,7 @@ return Sculpt
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="95">
+        <Item class="ModuleScript" referent="119">
           <Properties>
             <string name="Name">Sneak</string>
             <string name="Source"><![CDATA[-- Marcher sans bruit : lent, mais le Traqueur n'entend rien. Ctrl (maintenu), stick gauche, ou le bouton.
@@ -18063,7 +18577,7 @@ return Sneak
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="96">
+        <Item class="ModuleScript" referent="120">
           <Properties>
             <string name="Name">Tips</string>
             <string name="Source"><![CDATA[-- Aides en jouant : une phrase courte au bon moment, et une flèche vers le prochain objectif.
@@ -18250,7 +18764,7 @@ return Tips
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="97">
+        <Item class="ModuleScript" referent="121">
           <Properties>
             <string name="Name">Torch</string>
             <string name="Source"><![CDATA[-- La lampe de poche du joueur : elle suit la caméra, et faiblit quand la pile se vide.
@@ -18271,10 +18785,16 @@ holder.Anchored = true
 holder.CanCollide, holder.CanQuery, holder.CanTouch = false, false, false
 local light = Instance.new("SpotLight")
 light.Face = Enum.NormalId.Front
-light.Angle, light.Range = 66, 60
+light.Angle, light.Range = 52, 60
 light.Color = Color3.fromRGB(255, 240, 214)
 light.Shadows = true
 light.Parent = holder
+-- Le halo large et faible autour du faisceau, comme une vraie lampe
+local spill = Instance.new("SpotLight")
+spill.Face = Enum.NormalId.Front
+spill.Angle, spill.Range = 120, 26
+spill.Color = light.Color
+spill.Parent = holder
 
 function Torch.charge() -- entre 0 et 1
 	if not state then
@@ -18326,13 +18846,14 @@ RunService.RenderStepped:Connect(function()
 		calmUntil = os.clock() + (if weak then random:NextNumber(0.04, 0.12) else random:NextNumber(0.2, 0.9))
 	end
 	light.Brightness = if os.clock() < failUntil then 0 else 4.6 * dim * (0.55 + 0.45 * math.min(1, charge * 3))
+	spill.Brightness = light.Brightness * 0.16
 end)
 
 return Torch
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="98">
+        <Item class="ModuleScript" referent="122">
           <Properties>
             <string name="Name">Ui</string>
             <string name="Source"><![CDATA[-- Le style de toute l'interface : couleurs, polices, panneaux et boutons.
@@ -18583,7 +19104,7 @@ return Ui
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="99">
+        <Item class="ModuleScript" referent="123">
           <Properties>
             <string name="Name">Vignette</string>
             <string name="Source"><![CDATA[-- L'image qui se referme sur toi : quatre dégradés noirs sur les bords, sans aucun flou.
@@ -18643,7 +19164,7 @@ return Vignette
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="100">
+        <Item class="ModuleScript" referent="124">
           <Properties>
             <string name="Name">Weather</string>
             <string name="Source"><![CDATA[-- Le brouillard, le froid et la buée : tout ce qui rend l'air visible. Rien ici ne décide du jeu.
@@ -18655,12 +19176,12 @@ local TweenService = game:GetService("TweenService")
 local Weather = {}
 
 local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
-local COLOR = Color3.fromRGB(74, 83, 98)
+local COLOR = Color3.fromRGB(40, 46, 56)
 local THICK = 30 -- au plus fort, on ne voit plus rien à cette distance
 local random = Random.new()
 
 local bank, low, veil -- la nappe qui suit la caméra
-local grade, frost
+local grade
 local air = nil -- l'Atmosphere, rangée pendant le brouillard : tant qu'elle est là, FogEnd ne fait rien
 local foggy, token = false, 0
 local place, active = "", false -- la map, et si on est en pleine nuit
@@ -18668,7 +19189,7 @@ local place, active = "", false -- la map, et si on est en pleine nuit
 local function smoke(parent, size, clear, life, speed)
 	local e = Instance.new("ParticleEmitter")
 	e.Texture = SMOKE
-	e.Color = ColorSequence.new(Color3.fromRGB(150, 160, 176))
+	e.Color = ColorSequence.new(Color3.fromRGB(120, 128, 140))
 	e.Size = NumberSequence.new(size * 0.6, size)
 	-- Elle naît et meurt invisible : aucune bouffée n'apparaît d'un coup
 	e.Transparency = NumberSequence.new({
@@ -18683,7 +19204,7 @@ local function smoke(parent, size, clear, life, speed)
 	e.Rotation = NumberRange.new(0, 360)
 	e.RotSpeed = NumberRange.new(-9, 9)
 	e.Acceleration = Vector3.new(0.5, 0.03, 0.3) -- un courant d'air
-	e.LightInfluence = 0.35
+	e.LightInfluence = 1 -- noire dans le noir : jamais de voile blanc autour de toi
 	e.Rate = 0
 	e.Parent = parent
 	return e
@@ -18705,42 +19226,15 @@ local function build()
 	grade.Parent = Lighting
 end
 
--- ===== Le froid : un simple voile bleuté au bord de l'écran, seulement pendant le brouillard =====
-local function ice()
-	local gui = Instance.new("ScreenGui")
-	gui.Name = "Frost"
-	gui.IgnoreGuiInset, gui.ResetOnSpawn, gui.DisplayOrder = true, false, 2
-	frost = Instance.new("CanvasGroup") -- un seul réglage fait apparaître tout le voile
-	frost.Size, frost.BackgroundTransparency, frost.GroupTransparency = UDim2.fromScale(1, 1), 1, 1
-	frost.Active = false
-	frost.Parent = gui
-	for _, side in { { 0, 0, 0.16, 1, 0 }, { 0.84, 0, 0.16, 1, 180 }, { 0, 0, 1, 0.2, 90 }, { 0, 0.8, 1, 0.2, 270 } } do
-		local edge = Instance.new("Frame")
-		edge.Position, edge.Size = UDim2.fromScale(side[1], side[2]), UDim2.fromScale(side[3], side[4])
-		edge.BackgroundColor3, edge.BorderSizePixel = Color3.fromRGB(120, 150, 185), 0
-		local fade = Instance.new("UIGradient")
-		fade.Rotation, fade.Transparency = side[5], NumberSequence.new(0.72, 1)
-		fade.Parent = edge
-		edge.Parent = frost
-	end
-	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
-end
-
-local function freeze(level, seconds)
-	if not frost then
-		ice()
-	end
-	TweenService:Create(frost, TweenInfo.new(seconds), { GroupTransparency = 1 - level }):Play()
-end
-
 -- ===== La buée : tout le monde respire pareil, le Double aussi =====
 local function breathe()
 	local eye = workspace.CurrentCamera.CFrame.Position
+	local own = Players.LocalPlayer.Character -- pas la tienne : elle te passerait devant les yeux
 	for _, model in workspace:GetChildren() do
 		local humanoid = model:FindFirstChildOfClass("Humanoid")
 		local head, body = model:FindFirstChild("Head"), model:FindFirstChild("HumanoidRootPart")
 		-- Un corps ancré est caché ou figé : sa buée le trahirait
-		if humanoid and humanoid.Health > 0 and head and body and not body.Anchored and head.Transparency < 0.5 and (head.Position - eye).Magnitude < 45 then
+		if model ~= own and humanoid and humanoid.Health > 0 and head and body and not body.Anchored and head.Transparency < 0.5 and (head.Position - eye).Magnitude < 45 then
 			local mouth = head:FindFirstChild("Breath")
 			if not mouth then
 				mouth = Instance.new("Attachment")
@@ -18808,12 +19302,10 @@ local function settle()
 	if not bank then
 		return
 	end
-	low.Rate = if foggy then 46 elseif active then 5 else 0
+	low.Rate = if foggy then 46 else 0 -- hors du brouillard, l'air est parfaitement net
 	veil.Rate = if foggy then 16 else 0
-	local snow = active and place == "cabin"
-	freeze(if foggy then 1 else 0, 3)
 	TweenService:Create(grade, TweenInfo.new(3), {
-		TintColor = if foggy then Color3.fromRGB(196, 216, 246) elseif snow then Color3.fromRGB(228, 238, 255) else Color3.new(1, 1, 1),
+		TintColor = if foggy then Color3.fromRGB(196, 216, 246) else Color3.new(1, 1, 1),
 		Saturation = if foggy then -0.35 else 0,
 	}):Play()
 end
@@ -18883,20 +19375,20 @@ return Weather
       </Item>
     </Item>
   </Item>
-  <Item class="TextChatService" referent="101">
+  <Item class="TextChatService" referent="125">
     <Properties>
       <string name="Name">TextChatService</string>
       <token name="ChatVersion">1</token>
     </Properties>
   </Item>
-  <Item class="VoiceChatService" referent="102">
+  <Item class="VoiceChatService" referent="126">
     <Properties>
       <string name="Name">VoiceChatService</string>
       <bool name="EnableDefaultVoice">false</bool>
       <token name="UseAudioApi">2</token>
     </Properties>
   </Item>
-  <Item class="Workspace" referent="103">
+  <Item class="Workspace" referent="127">
     <Properties>
       <string name="Name">Workspace</string>
       <bool name="NeedsPivotMigration">false</bool>

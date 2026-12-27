@@ -7,12 +7,12 @@ local TweenService = game:GetService("TweenService")
 local Weather = {}
 
 local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
-local COLOR = Color3.fromRGB(74, 83, 98)
+local COLOR = Color3.fromRGB(40, 46, 56)
 local THICK = 30 -- au plus fort, on ne voit plus rien à cette distance
 local random = Random.new()
 
 local bank, low, veil -- la nappe qui suit la caméra
-local grade, frost
+local grade
 local air = nil -- l'Atmosphere, rangée pendant le brouillard : tant qu'elle est là, FogEnd ne fait rien
 local foggy, token = false, 0
 local place, active = "", false -- la map, et si on est en pleine nuit
@@ -20,7 +20,7 @@ local place, active = "", false -- la map, et si on est en pleine nuit
 local function smoke(parent, size, clear, life, speed)
 	local e = Instance.new("ParticleEmitter")
 	e.Texture = SMOKE
-	e.Color = ColorSequence.new(Color3.fromRGB(150, 160, 176))
+	e.Color = ColorSequence.new(Color3.fromRGB(120, 128, 140))
 	e.Size = NumberSequence.new(size * 0.6, size)
 	-- Elle naît et meurt invisible : aucune bouffée n'apparaît d'un coup
 	e.Transparency = NumberSequence.new({
@@ -35,7 +35,7 @@ local function smoke(parent, size, clear, life, speed)
 	e.Rotation = NumberRange.new(0, 360)
 	e.RotSpeed = NumberRange.new(-9, 9)
 	e.Acceleration = Vector3.new(0.5, 0.03, 0.3) -- un courant d'air
-	e.LightInfluence = 0.35
+	e.LightInfluence = 1 -- noire dans le noir : jamais de voile blanc autour de toi
 	e.Rate = 0
 	e.Parent = parent
 	return e
@@ -57,42 +57,15 @@ local function build()
 	grade.Parent = Lighting
 end
 
--- ===== Le froid : un simple voile bleuté au bord de l'écran, seulement pendant le brouillard =====
-local function ice()
-	local gui = Instance.new("ScreenGui")
-	gui.Name = "Frost"
-	gui.IgnoreGuiInset, gui.ResetOnSpawn, gui.DisplayOrder = true, false, 2
-	frost = Instance.new("CanvasGroup") -- un seul réglage fait apparaître tout le voile
-	frost.Size, frost.BackgroundTransparency, frost.GroupTransparency = UDim2.fromScale(1, 1), 1, 1
-	frost.Active = false
-	frost.Parent = gui
-	for _, side in { { 0, 0, 0.16, 1, 0 }, { 0.84, 0, 0.16, 1, 180 }, { 0, 0, 1, 0.2, 90 }, { 0, 0.8, 1, 0.2, 270 } } do
-		local edge = Instance.new("Frame")
-		edge.Position, edge.Size = UDim2.fromScale(side[1], side[2]), UDim2.fromScale(side[3], side[4])
-		edge.BackgroundColor3, edge.BorderSizePixel = Color3.fromRGB(120, 150, 185), 0
-		local fade = Instance.new("UIGradient")
-		fade.Rotation, fade.Transparency = side[5], NumberSequence.new(0.72, 1)
-		fade.Parent = edge
-		edge.Parent = frost
-	end
-	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
-end
-
-local function freeze(level, seconds)
-	if not frost then
-		ice()
-	end
-	TweenService:Create(frost, TweenInfo.new(seconds), { GroupTransparency = 1 - level }):Play()
-end
-
 -- ===== La buée : tout le monde respire pareil, le Double aussi =====
 local function breathe()
 	local eye = workspace.CurrentCamera.CFrame.Position
+	local own = Players.LocalPlayer.Character -- pas la tienne : elle te passerait devant les yeux
 	for _, model in workspace:GetChildren() do
 		local humanoid = model:FindFirstChildOfClass("Humanoid")
 		local head, body = model:FindFirstChild("Head"), model:FindFirstChild("HumanoidRootPart")
 		-- Un corps ancré est caché ou figé : sa buée le trahirait
-		if humanoid and humanoid.Health > 0 and head and body and not body.Anchored and head.Transparency < 0.5 and (head.Position - eye).Magnitude < 45 then
+		if model ~= own and humanoid and humanoid.Health > 0 and head and body and not body.Anchored and head.Transparency < 0.5 and (head.Position - eye).Magnitude < 45 then
 			local mouth = head:FindFirstChild("Breath")
 			if not mouth then
 				mouth = Instance.new("Attachment")
@@ -160,12 +133,10 @@ local function settle()
 	if not bank then
 		return
 	end
-	low.Rate = if foggy then 46 elseif active then 5 else 0
+	low.Rate = if foggy then 46 else 0 -- hors du brouillard, l'air est parfaitement net
 	veil.Rate = if foggy then 16 else 0
-	local snow = active and place == "cabin"
-	freeze(if foggy then 1 else 0, 3)
 	TweenService:Create(grade, TweenInfo.new(3), {
-		TintColor = if foggy then Color3.fromRGB(196, 216, 246) elseif snow then Color3.fromRGB(228, 238, 255) else Color3.new(1, 1, 1),
+		TintColor = if foggy then Color3.fromRGB(196, 216, 246) else Color3.new(1, 1, 1),
 		Saturation = if foggy then -0.35 else 0,
 	}):Play()
 end

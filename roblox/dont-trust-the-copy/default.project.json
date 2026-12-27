@@ -34,7 +34,8 @@
     },
     "Lighting": {
       "$properties": {
-        "Technology": "Future"
+        "LightingStyle": "Realistic",
+        "PrioritizeLightingQuality": true
       }
     },
     "TextChatService": {
@@ -51,6 +52,416 @@
       "$properties": {
         "EnableDefaultVoice": false,
         "UseAudioApi": "Enabled"
+      }
+    },
+    "MaterialService": {
+      "$className": "MaterialService",
+      "PhotoWallpaper": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "WoodPlanks",
+          "StudsPerTile": 13,
+          "MaterialPattern": "Regular",
+          "ColorMap": "rbxassetid://72442615361234"
+        },
+        "$attributes": {
+          "Mean": {
+            "Color3": [
+              0.4667,
+              0.4196,
+              0.3686
+            ]
+          },
+          "Maps": "72442615361234"
+        }
+      },
+      "PhotoOldPlanks": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "WoodPlanks",
+          "StudsPerTile": 9,
+          "MaterialPattern": "Regular",
+          "ColorMap": "rbxassetid://17887362808"
+        },
+        "$attributes": {
+          "Mean": {
+            "Color3": [
+              0.3137,
+              0.2431,
+              0.1804
+            ]
+          },
+          "Maps": "17887362808"
+        }
+      },
+      "PhotoDarkPlanks": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "WoodPlanks",
+          "StudsPerTile": 9,
+          "MaterialPattern": "Regular",
+          "ColorMap": "rbxassetid://106463452340345"
+        },
+        "$attributes": {
+          "Mean": {
+            "Color3": [
+              0.2235,
+              0.2,
+              0.1686
+            ]
+          },
+          "Maps": "106463452340345"
+        }
+      },
+      "PhotoBoard": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "WoodPlanks",
+          "StudsPerTile": 7,
+          "MaterialPattern": "Regular",
+          "ColorMap": "rbxassetid://11609385158"
+        },
+        "$attributes": {
+          "Mean": {
+            "Color3": [
+              0.4549,
+              0.3569,
+              0.2706
+            ]
+          },
+          "Maps": "11609385158"
+        }
+      },
+      "PhotoWood": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Wood",
+          "StudsPerTile": 5,
+          "MaterialPattern": "Regular",
+          "ColorMap": "rbxassetid://85557830377980"
+        },
+        "$attributes": {
+          "Mean": {
+            "Color3": [
+              0.3059,
+              0.2431,
+              0.1961
+            ]
+          },
+          "Maps": "85557830377980"
+        }
+      },
+      "PhotoPeeling": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Plaster",
+          "StudsPerTile": 12,
+          "MaterialPattern": "Regular",
+          "ColorMap": "rbxassetid://89817317184816"
+        },
+        "$attributes": {
+          "Mean": {
+            "Color3": [
+              0.5882,
+              0.4235,
+              0.3647
+            ]
+          },
+          "Maps": "89817317184816"
+        }
+      },
+      "PhotoCracked": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Plaster",
+          "StudsPerTile": 11,
+          "MaterialPattern": "Regular",
+          "ColorMap": "rbxassetid://89216714283123"
+        },
+        "$attributes": {
+          "Mean": {
+            "Color3": [
+              0.7333,
+              0.6824,
+              0.6078
+            ]
+          },
+          "Maps": "89216714283123"
+        }
+      },
+      "PhotoFloorTiles": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Marble",
+          "StudsPerTile": 8,
+          "MaterialPattern": "Regular",
+          "ColorMap": "rbxassetid://10624067222",
+          "NormalMap": "rbxassetid://10624097136",
+          "RoughnessMap": "rbxassetid://10624082900"
+        },
+        "$attributes": {
+          "Mean": {
+            "Color3": [
+              0.6431,
+              0.651,
+              0.6941
+            ]
+          },
+          "Maps": "10624067222,10624097136,10624082900"
+        }
+      },
+      "PhotoChecker": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Marble",
+          "StudsPerTile": 8,
+          "MaterialPattern": "Regular",
+          "ColorMap": "rbxassetid://17728146245",
+          "RoughnessMap": "rbxassetid://17728200154"
+        },
+        "$attributes": {
+          "Mean": {
+            "Color3": [
+              0.5255,
+              0.5176,
+              0.5059
+            ]
+          },
+          "Maps": "17728146245,17728200154"
+        }
+      },
+      "PhotoWallTiles": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Marble",
+          "StudsPerTile": 7,
+          "MaterialPattern": "Regular",
+          "ColorMap": "rbxassetid://17286917698"
+        },
+        "$attributes": {
+          "Mean": {
+            "Color3": [
+              0.8588,
+              0.851,
+              0.8588
+            ]
+          },
+          "Maps": "17286917698"
+        }
+      },
+      "PhotoConcrete": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Concrete",
+          "StudsPerTile": 13,
+          "MaterialPattern": "Organic",
+          "ColorMap": "rbxassetid://17662849061"
+        },
+        "$attributes": {
+          "Mean": {
+            "Color3": [
+              0.7216,
+              0.7216,
+              0.7216
+            ]
+          },
+          "Maps": "17662849061"
+        }
+      },
+      "PhotoWornTiles": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Concrete",
+          "StudsPerTile": 8,
+          "MaterialPattern": "Regular",
+          "ColorMap": "rbxassetid://127025997081344"
+        },
+        "$attributes": {
+          "Mean": {
+            "Color3": [
+              0.2902,
+              0.2706,
+              0.2275
+            ]
+          },
+          "Maps": "127025997081344"
+        }
+      },
+      "PhotoBareWall": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Concrete",
+          "StudsPerTile": 13,
+          "MaterialPattern": "Regular",
+          "ColorMap": "rbxassetid://133291317185756"
+        },
+        "$attributes": {
+          "Mean": {
+            "Color3": [
+              0.5804,
+              0.5098,
+              0.4431
+            ]
+          },
+          "Maps": "133291317185756"
+        }
+      },
+      "PhotoBrick": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Cobblestone",
+          "StudsPerTile": 9,
+          "MaterialPattern": "Regular",
+          "ColorMap": "rbxassetid://71121702021534"
+        },
+        "$attributes": {
+          "Mean": {
+            "Color3": [
+              0.4196,
+              0.3961,
+              0.3882
+            ]
+          },
+          "Maps": "71121702021534"
+        }
+      },
+      "PhotoBlackBrick": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Slate",
+          "StudsPerTile": 9,
+          "MaterialPattern": "Regular",
+          "ColorMap": "rbxassetid://71121702021534"
+        },
+        "$attributes": {
+          "Mean": {
+            "Color3": [
+              0.4196,
+              0.3961,
+              0.3882
+            ]
+          },
+          "Maps": "71121702021534"
+        }
+      },
+      "PhotoSlabs": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Slate",
+          "StudsPerTile": 8,
+          "MaterialPattern": "Regular",
+          "ColorMap": "rbxassetid://73516411932750"
+        },
+        "$attributes": {
+          "Mean": {
+            "Color3": [
+              0.2824,
+              0.2863,
+              0.3098
+            ]
+          },
+          "Maps": "73516411932750"
+        }
+      },
+      "PhotoCloth": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Fabric",
+          "StudsPerTile": 3,
+          "MaterialPattern": "Regular",
+          "ColorMap": "rbxassetid://86965890019755"
+        },
+        "$attributes": {
+          "Mean": {
+            "Color3": [
+              0.4471,
+              0.4471,
+              0.4667
+            ]
+          },
+          "Maps": "86965890019755"
+        }
+      },
+      "PhotoCarpet": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Fabric",
+          "StudsPerTile": 5,
+          "MaterialPattern": "Regular",
+          "ColorMap": "rbxassetid://120824531827175",
+          "NormalMap": "rbxassetid://118113776546724",
+          "RoughnessMap": "rbxassetid://119970193401246"
+        },
+        "$attributes": {
+          "Mean": {
+            "Color3": [
+              0.6863,
+              0.6353,
+              0.3804
+            ]
+          },
+          "Maps": "120824531827175,118113776546724,119970193401246"
+        }
+      },
+      "PhotoLeather": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Leather",
+          "StudsPerTile": 4,
+          "MaterialPattern": "Regular",
+          "ColorMap": "rbxassetid://18213120926",
+          "NormalMap": "rbxassetid://18213143751",
+          "RoughnessMap": "rbxassetid://18213131056"
+        },
+        "$attributes": {
+          "Mean": {
+            "Color3": [
+              0.3608,
+              0.2039,
+              0.1529
+            ]
+          },
+          "Maps": "18213120926,18213143751,18213131056"
+        }
+      },
+      "PhotoMetal": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Metal",
+          "StudsPerTile": 6,
+          "MaterialPattern": "Organic",
+          "ColorMap": "rbxassetid://18771972525",
+          "RoughnessMap": "rbxassetid://18771948492"
+        },
+        "$attributes": {
+          "Mean": {
+            "Color3": [
+              0.8392,
+              0.8667,
+              0.898
+            ]
+          },
+          "Maps": "18771972525,18771948492"
+        }
+      },
+      "PhotoRust": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "CorrodedMetal",
+          "StudsPerTile": 6,
+          "MaterialPattern": "Organic",
+          "ColorMap": "rbxassetid://87726431107900"
+        },
+        "$attributes": {
+          "Mean": {
+            "Color3": [
+              0.4667,
+              0.4314,
+              0.3294
+            ]
+          },
+          "Maps": "87726431107900"
+        }
       }
     }
   }

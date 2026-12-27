@@ -177,13 +177,14 @@ local function flicker()
 	return true
 end
 
+local FLASH = Color3.fromRGB(78, 90, 120) -- assez pour deviner la pièce, jamais un voile blanc
 -- Un éclair révèle toutes les pièces pendant un instant
 local function lightning()
 	local before = Lighting.Ambient
 	for _ = 1, 2 do
-		Lighting.Ambient = Color3.fromRGB(150, 165, 200)
+		Lighting.Ambient = FLASH
 		task.wait(0.07)
-		if Lighting.Ambient == Color3.fromRGB(150, 165, 200) then
+		if Lighting.Ambient == FLASH then
 			Lighting.Ambient = before
 		end
 		task.wait(0.09)

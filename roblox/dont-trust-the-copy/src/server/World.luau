@@ -742,9 +742,15 @@ function World:haunt(p, kind)
 		task.spawn(function()
 			for i = 1, 9 do
 				lamp.light.Enabled = i % 2 == 0
+				if lamp.spot then
+					lamp.spot.Enabled = lamp.light.Enabled
+				end
 				task.wait(self.rng:NextNumber(0.06, 0.3))
 			end
 			lamp.light.Enabled = self.lightMode ~= "off"
+			if lamp.spot then
+				lamp.spot.Enabled = lamp.light.Enabled
+			end
 		end)
 	else
 		local room = self:_nearestRoom(r.Position)

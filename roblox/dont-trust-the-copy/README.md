@@ -35,6 +35,13 @@ Reconstruire : `rojo build -o DontTrustTheCopy.rbxlx` · Tests : `sh tests/run.s
 - **Taille du serveur** : 12 joueurs maximum.
 - **Questionnaire de maturité** : déclarer la peur forte, les sursauts et la violence sans sang.
 
+## Version 1.7 : des surfaces en photo, un air net
+
+- **Plus de voile blanc.** Il venait de deux choses : une nappe de brume qui suivait la caméra en permanence et brillait dans le noir, et une atmosphère trop dense et trop pâle. Hors de l'événement « brouillard », l'air est maintenant net.
+- **21 vraies matières** (`default.project.json`, `src/client/Materials.luau`) : papier peint, planchers, plâtre écaillé, carrelages, briques, dalles, tissu, cuir, métal, rouille. Photos libres de droits (CC0) d'ambientCG et de Poly Haven, republiées sur le Creator Store. Une photo qui ne charge pas est ignorée : la surface garde le matériau de Roblox. Le Diagnostic affiche « Textures photo : n sur n ».
+- **Lumière** : flammes qui vacillent, étincelles dans la cheminée, lampe torche avec un faisceau serré et un halo faible.
+- **Sous-sols** : murs et sols refaits, et une scène différente au centre de chaque map.
+
 ## Version 1.6 : retours du test de la 1.5
 - **Monstre** : toutes les fausses apparitions sont supprimées, il n'en reste qu'un vrai. Cris préparés à l'avance, lancés avec l'image.
 - **Métiers** (`Jobs.luau`, `Round:usePower`) : un pouvoir visible chacun, une carte qui l'explique, un livre des rôles dans le menu.

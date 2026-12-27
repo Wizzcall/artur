@@ -14,6 +14,7 @@ local Creature = require(Shared:WaitForChild("Creature"))
 local Sounds = require(Shared:WaitForChild("Sounds"))
 local Sfx = require(Shared:WaitForChild("Sfx"))
 local Music = require(script.Parent:WaitForChild("Music"))
+local Materials = require(script.Parent:WaitForChild("Materials"))
 
 local Mutation = {}
 
@@ -309,15 +310,17 @@ local function buildSet(s, wallZ, width, bottom, height)
 		local hit = workspace:Raycast(s.eyes, direction, params)
 		local part = hit and hit.Instance
 		if part and part:IsA("BasePart") and part.Transparency < 0.1 then
-			return part.Color, part.Material
+			return part.Color, part.Material, part.MaterialVariant
 		end
-		return color, material
+		return color, material, ""
 	end
-	local wall, wallMaterial = surface(Vector3.new(0, 0, -60), Color3.fromRGB(58, 44, 42), M.WoodPlanks)
-	local wood, floorMaterial = surface(Vector3.new(0, -12, 0), Color3.fromRGB(40, 27, 21), M.WoodPlanks)
+	local wall, wallMaterial, wallPhoto = surface(Vector3.new(0, 0, -60), Color3.fromRGB(58, 44, 42), M.WoodPlanks)
+	local wood, floorMaterial, floorPhoto = surface(Vector3.new(0, -12, 0), Color3.fromRGB(40, 27, 21), M.WoodPlanks)
 	local void = Color3.fromRGB(9, 8, 11)
 	local function put(x, y, z, sx, sy, sz, color, material)
-		return s.piece(Vector3.new(sx, sy, sz), origin * CFrame.new(x, y, z), color, material)
+		local piece = s.piece(Vector3.new(sx, sy, sz), origin * CFrame.new(x, y, z), color, material)
+		piece.MaterialVariant = if color == wall then wallPhoto elseif color == wood then floorPhoto else ""
+		return piece
 	end
 	put(0, -0.5, 0, 16, 1, 16, wood, floorMaterial)
 	put(0, -0.5, wallZ - 8, 16, 1, 16, void, floorMaterial)
@@ -468,7 +471,7 @@ function scenes.door(s)
 		-- La porte ressemble à celles de la map
 		local map = workspace:FindFirstChild("Map")
 		local model = map and map:FindFirstChild("DoorLeaf", true)
-		local color = if model then model.Color else Color3.fromRGB(70, 46, 34)
+		local color = if model then Materials.color(model) else Color3.fromRGB(70, 46, 34)
 		local trim = color:Lerp(Color3.new(0, 0, 0), 0.4)
 		for _, side in { -1, 1 } do
 			put(side * 2.55, 4.8, -5.2, 0.5, 9.8, 1, trim, M.Wood)

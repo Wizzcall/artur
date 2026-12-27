@@ -69,8 +69,22 @@ end
 local TILE, LINO = rgb(150, 158, 156), rgb(122, 132, 120)
 local PLANK, OLD = rgb(96, 66, 46), rgb(78, 54, 40)
 
+-- Quelle photo va sur quelle surface, selon son matériau (les noms sont dans default.project.json)
+local WALLS = { WoodPlanks = "Wallpaper", Plaster = "Peeling", Cobblestone = "Brick", Concrete = "BareWall", Marble = "WallTiles" }
+local FLOORS = { WoodPlanks = "OldPlanks", Marble = "Checker", Concrete = "WornTiles", Slate = "Slabs" }
+local ROOFS = { WoodPlanks = "DarkPlanks", Concrete = "Concrete" }
+local CARPET = { Fabric = "Carpet" }
+local HOSPITAL_WALLS = { Plaster = "Cracked", Marble = "WallTiles" }
+local HOSPITAL_FLOORS = { Marble = "FloorTiles", Concrete = "WornTiles" }
+
 return {
+	surfaces = {
+		Wall = WALLS, WallLow = WALLS, WallHigh = WALLS, Lintel = WALLS, SecretPanel = WALLS, Pillar = WALLS,
+		Floor = FLOORS, Step = FLOORS, Rug = CARPET, RugBorder = CARPET,
+		Roof = ROOFS, AnnexRoof = ROOFS, BasementCeiling = ROOFS,
+	},
 	cabin = {
+		looks = {},
 		basement = {
 			keys = { "cellar", "crypt" }, wall = rgb(74, 68, 64), wallMaterial = M.Cobblestone, ceiling = rgb(44, 36, 32),
 			floor = rgb(66, 58, 52), floorMaterial = M.Slate,
@@ -84,8 +98,8 @@ return {
 		cabinet = rgb(70, 46, 34), cabinetMaterial = M.Wood,
 		lamp = rgb(255, 190, 120), lampSize = Vector3.new(1.8, 0.7, 1.8),
 		moon = rgb(120, 156, 224), practical = rgb(255, 150, 62),
-		ambient = rgb(34, 32, 42), outdoor = rgb(30, 34, 52),
-		fog = 0.4, fogColor = rgb(150, 160, 190), tint = rgb(255, 246, 236),
+		ambient = rgb(46, 43, 54), outdoor = rgb(30, 34, 52),
+		fog = 0.2, fogColor = rgb(46, 52, 70), tint = rgb(255, 246, 236),
 		ground = rgb(225, 232, 245), groundMaterial = M.Snow,
 		scenery = pine,
 		near = { Height = 14, Drops = { Texture = SPARK, Rate = 75, Lifetime = NumberRange.new(2.2, 3.2), Speed = NumberRange.new(4, 6.5), Size = NumberSequence.new(0.34), SpreadAngle = Vector2.new(14, 14), Acceleration = Vector3.new(1.6, 0, 1.2) } },
@@ -103,6 +117,7 @@ return {
 		},
 	},
 	school = {
+		looks = {},
 		basement = {
 			keys = { "archives", "shelter" }, wall = rgb(92, 98, 94), wallMaterial = M.Concrete, ceiling = rgb(62, 66, 66),
 			floor = rgb(78, 82, 80), floorMaterial = M.Concrete,
@@ -115,8 +130,8 @@ return {
 		cabinet = rgb(66, 88, 96), cabinetMaterial = M.Metal,
 		lamp = rgb(214, 232, 255), lampSize = Vector3.new(6, 0.35, 1.2),
 		moon = rgb(128, 164, 206), practical = rgb(60, 220, 120),
-		ambient = rgb(28, 32, 38), outdoor = rgb(26, 32, 44),
-		fog = 0.45, fogColor = rgb(120, 134, 150), tint = rgb(238, 250, 244),
+		ambient = rgb(40, 45, 52), outdoor = rgb(26, 32, 44),
+		fog = 0.22, fogColor = rgb(38, 46, 54), tint = rgb(238, 250, 244),
 		ground = rgb(52, 58, 48), groundMaterial = M.Grass,
 		scenery = deadTree,
 		near = { Height = 20, Drops = { Texture = SPARK, Rate = 170, Lifetime = NumberRange.new(0.45), Speed = NumberRange.new(44, 54), Size = NumberSequence.new(0.42), Squash = NumberSequence.new(3), Transparency = NumberSequence.new(0.35) } },
@@ -134,6 +149,10 @@ return {
 		},
 	},
 	hospital = {
+		looks = {
+			Wall = HOSPITAL_WALLS, WallLow = HOSPITAL_WALLS, WallHigh = HOSPITAL_WALLS, Lintel = HOSPITAL_WALLS, SecretPanel = HOSPITAL_WALLS, Pillar = HOSPITAL_WALLS,
+			Floor = HOSPITAL_FLOORS, Step = HOSPITAL_FLOORS,
+		},
 		basement = {
 			keys = { "laundry", "isolation" }, wall = rgb(112, 124, 120), wallMaterial = M.Marble, ceiling = rgb(70, 78, 78),
 			floor = rgb(84, 92, 90), floorMaterial = M.Concrete,
@@ -146,8 +165,8 @@ return {
 		cabinet = rgb(140, 148, 150), cabinetMaterial = M.Metal,
 		lamp = rgb(196, 226, 235), lampSize = Vector3.new(6, 0.35, 1.2),
 		moon = rgb(120, 186, 196), practical = rgb(255, 52, 40),
-		ambient = rgb(24, 30, 32), outdoor = rgb(24, 32, 36),
-		fog = 0.55, fogColor = rgb(118, 138, 138), tint = rgb(228, 250, 248),
+		ambient = rgb(36, 44, 46), outdoor = rgb(24, 32, 36),
+		fog = 0.26, fogColor = rgb(36, 46, 46), tint = rgb(228, 250, 248),
 		ground = rgb(62, 64, 58), groundMaterial = M.Ground,
 		scenery = graveOrTree,
 		near = { Height = 9, Drops = { Texture = SMOKE, Rate = 7, Lifetime = NumberRange.new(5, 7), Speed = NumberRange.new(0.5, 1.4), Size = NumberSequence.new(5, 10), Transparency = NumberSequence.new(0.7, 1), Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-10, 10) } },
