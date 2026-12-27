@@ -182,6 +182,10 @@ toServer.OnServerEvent:Connect(function(player, kind, value)
 		end
 		return
 	end
+	if kind == "hideKeys" then
+		Data.setHideKeys(player, value)
+		return
+	end
 	if kind == "map" then
 		if voting and table.find(Config.Maps, value) then
 			mapVotes[player] = value

@@ -34,6 +34,12 @@ Reconstruire : `rojo build -o DontTrustTheCopy.rbxlx` · Tests : `sh tests/run.s
 - **Taille du serveur** : 12 joueurs maximum.
 - **Questionnaire de maturité** : déclarer la peur forte, les sursauts et la violence sans sang.
 
+## Version 0.9.1 : corrections peur et écran
+- **Scènes** : chacune a sa propre fin (de face, tête en bas depuis le plafond, à travers la vitre, dans ton dos, sur le côté). Le miroir et la porte reprennent les murs et le sol de la pièce où tu es.
+- **Entre les scènes** (`Haunts.luau`) : la lampe tombe en panne, des pas te suivent, des yeux te fixent. Plus fréquent quand tu es seul et à chaque nuit (`HauntPerNight`).
+- **Obscurité** : `HuntLight` et `HuntAmbient` dans `Config`.
+- **Menu** (☰ ou touche **P**) : affiche ou cache les touches à l'écran, choix sauvegardé. Dans Studio seulement, il permet aussi de revoir chaque scène sans lancer de partie.
+
 ## Version 0.9 : les parties
 - **Garde** (`Round:offerGuard`) : pendant le calme, protège un joueur parmi `GuardChoices`, jamais le même deux nuits de suite.
 - **Petits défauts** (`World:flaw`) : pendant la chasse, le masque du Double glisse (yeux blancs, nuque cassée ou fumée noire). Il est prévenu `FlawWarn` secondes avant.

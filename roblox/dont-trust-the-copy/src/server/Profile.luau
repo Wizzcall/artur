@@ -15,6 +15,7 @@ export type Data = {
 	owned: { [string]: boolean },
 	receipts: { [string]: number }, -- achats déjà crédités
 	equipped: string,
+	hideKeys: boolean, -- boutons cachés : on joue au clavier
 	daily: Daily,
 	missions: Missions,
 }
@@ -61,6 +62,7 @@ function Profile.empty(day: number?): Data
 		owned = {},
 		receipts = {},
 		equipped = "none",
+		hideKeys = false,
 		daily = { day = day or 0, streak = 0, claimed = false },
 		missions = { day = day or 0, progress = {}, done = {} },
 	}
@@ -127,6 +129,7 @@ function Profile.merge(stored: any, pending: Data): Data
 		owned = owned,
 		receipts = receipts,
 		equipped = pending.equipped,
+		hideKeys = pending.hideKeys,
 		daily = daily,
 		missions = missions,
 	}
@@ -137,6 +140,7 @@ function Profile.combine(first: Data, second: Data): Data
 	local result = Profile.empty(math.max(first.missions.day, second.missions.day))
 	result.daily.day = math.max(first.daily.day, second.daily.day)
 	result.equipped = second.equipped
+	result.hideKeys = second.hideKeys
 	for _, lot in { first, second } do
 		result.coins += lot.coins
 		result.wins += lot.wins

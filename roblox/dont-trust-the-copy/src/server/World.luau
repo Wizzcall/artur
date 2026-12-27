@@ -3,6 +3,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
 local Debris = game:GetService("Debris")
+local Lighting = game:GetService("Lighting")
 local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -1024,11 +1025,13 @@ end
 function World:_applyLights(mode)
 	local settings = {
 		warm = { true, nil, 1.5 },
-		dim = { true, Color3.fromRGB(150, 160, 230), 0.42 },
+		dim = { true, Color3.fromRGB(150, 160, 230), 1.5 * Config.HuntLight },
 		off = { false, Color3.new(0, 0, 0), 0 },
 	}
 	local s = settings[mode]
-	local themeColor = Themes[self.arena.id].lamp
+	local theme = Themes[self.arena.id]
+	local themeColor = theme.lamp
+	self:_ambient(if mode == "warm" then 1 else Config.HuntAmbient)
 	for _, lamp in self.arena.lamps do
 		local color = s[2] or themeColor
 		lamp.light.Enabled = s[1]
@@ -1036,6 +1039,12 @@ function World:_applyLights(mode)
 		lamp.light.Brightness = s[3]
 		lamp.part.Color = color
 	end
+end
+
+function World:_ambient(level)
+	local theme = Themes[self.arena.id]
+	Lighting.Ambient = Color3.new():Lerp(theme.ambient, level)
+	Lighting.OutdoorAmbient = Color3.new():Lerp(theme.outdoor, level)
 end
 
 function World:lights(mode)
@@ -1177,6 +1186,7 @@ end
 
 function World:trial(a, b, voters)
 	local center = self.map.trial
+	self:_ambient(1) -- la salle du procès reste éclairée
 	for letter, p in { A = a, B = b } do
 		local spot = self.map.podiums[letter]
 		self:_place(p, CFrame.lookAt(spot, spot + Vector3.new(0, 0, 1)), true)

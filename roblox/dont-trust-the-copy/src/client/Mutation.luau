@@ -111,6 +111,8 @@ end
 -- Cinq mises en scène, une seule chronologie : le serveur fige les deux joueurs `SceneTime`
 -- secondes et fait entendre le cri à `SceneCry`. Chaque scène remplit le temps avant le cri.
 local HUSH, HIT, DARK, WAKE = 3.6, 4, 5.2, 5.8
+-- Noir juste avant le cri : pas partout, sinon on apprend à le sentir venir
+local HUSHES = { stand = HUSH, ceiling = 3.82 }
 Mutation.map = nil -- la map en cours : elle décide du look du monstre
 
 -- Toujours la grande transformation en premier, puis un sac : aucune scène ne revient
@@ -244,8 +246,12 @@ function scenes.ceiling(s)
 		-- Son corps reste à l'envers, mais sa tête pivote pour te regarder à l'endroit
 		local snap = ease(t, 2.8, 2.95)
 		local face = Creature.crawl(rig, cling, if t > 3.2 then (t - 3.2) * 5 else 0, math.sin(t * 50) * 0.03, 0.1 + 0.6 * ease(t, 3, 3.5), math.pi * snap)
-		s.light(face + s.direction * 2.6 - Vector3.new(0, 2, 0), 0.35 + 0.95 * ease(t, 2.3, 2.7))
 		local level = s.eyes - s.direction * 10
+		if t < 2.25 then -- ta lampe balaie une pièce vide
+			s.light(s.eyes - s.direction * 3.5 + s.direction:Cross(Vector3.new(0, 1, 0)) * math.sin((t - 0.8) * 2.6) * 2.5, 2.2)
+		else
+			s.light(face + s.direction * 2.6 - Vector3.new(0, 2, 0), 0.25 + 0.9 * ease(t, 2.3, 2.7))
+		end
 		if t < 0.8 then
 			s.look(s.spot + Vector3.new(0, 4.4, 0), 0)
 		else
@@ -260,7 +266,7 @@ end
 -- 5. Il tombe à quatre pattes et vient vers toi par à-coups
 function scenes.crawl(s)
 	local rig = s.rig
-	local jumps = { { 1.55, 0.8 }, { 2.1, 0.62 }, { 2.55, 0.46 }, { 2.9, 0.32 }, { 3.2, 0.2 } }
+	local jumps = { { 1.4, 0.8 }, { 1.85, 0.62 }, { 2.25, 0.46 }, { 2.55, 0.32 }, { 2.8, 0.2 } }
 	local flat = CFrame.lookAt(s.spot, s.spot + s.direction)
 	return function(t)
 		if s.at(t, 0.75) then
@@ -271,6 +277,15 @@ function scenes.crawl(s)
 			for _, limb in Creature.Limbs do
 				Creature.show(rig, limb, true)
 			end
+		end
+		-- Noir. Plus rien devant toi. Son souffle est à côté.
+		if s.at(t, 3.1) then
+			s.beat(0.22)
+			for _, limb in Creature.Limbs do
+				Creature.show(rig, limb, false)
+			end
+			s.attack = s.side()
+			play(Sounds.Haunt.breath, 1.3, 1.15)
 		end
 		local reach, count = s.distance, 0
 		for i, jump in jumps do
@@ -286,9 +301,13 @@ function scenes.crawl(s)
 		-- Figé entre deux bonds : seule sa tête tressaille
 		local twitch = if math.sin(t * 9) > 0.6 then math.sin(t * 70) * 0.25 else 0
 		local face = Creature.crawl(rig, flat + s.direction * (s.distance - reach), count * 2.2 + 0.6, 0.2 + twitch, 0.15 + count * 0.12)
-		s.light(face + s.direction * 2.6 + Vector3.new(0, 1, 0), 1.1)
+		if t < 3.1 then
+			s.light(face + s.direction * 2.6 + Vector3.new(0, 1, 0), 1.1)
+		else
+			s.light(s.eyes - s.direction * 3.5, 2)
+		end
 		local up = s.spot + Vector3.new(0, 4.4, 0)
-		s.look(if t < 0.75 then up else up:Lerp(face, ease(t, 0.75, 1.1)), 16 * ease(t, 1, 3.4))
+		s.look(if t < 0.75 then up else up:Lerp(face, ease(t, 0.75, 1.1)), 16 * ease(t, 1, 3) * (1 - ease(t, 3.1, 3.2)))
 	end
 end
 
@@ -297,26 +316,41 @@ end
 local function buildSet(s, wallZ, width, bottom, height)
 	local floor = s.eyes.Y + 400 - 4.7
 	local origin = CFrame.new(s.eyes.X, floor, s.eyes.Z)
-	local wall, wood, void = Color3.fromRGB(58, 44, 42), Color3.fromRGB(40, 27, 21), Color3.fromRGB(9, 8, 11)
 	local M = Enum.Material
+	-- Mêmes murs et même sol que la pièce où tu étais : tu ne vois pas que le décor a changé
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { workspace:FindFirstChild("Map") }
+	local function surface(direction, color, material)
+		local hit = workspace:Raycast(s.eyes, direction, params)
+		local part = hit and hit.Instance
+		if part and part:IsA("BasePart") and part.Transparency < 0.1 then
+			return part.Color, part.Material
+		end
+		return color, material
+	end
+	local wall, wallMaterial = surface(Vector3.new(0, 0, -60), Color3.fromRGB(58, 44, 42), M.WoodPlanks)
+	local wood, floorMaterial = surface(Vector3.new(0, -12, 0), Color3.fromRGB(40, 27, 21), M.WoodPlanks)
+	local void = Color3.fromRGB(9, 8, 11)
 	local function put(x, y, z, sx, sy, sz, color, material)
 		return s.piece(Vector3.new(sx, sy, sz), origin * CFrame.new(x, y, z), color, material)
 	end
-	put(0, -0.5, 0, 16, 1, 16, wood, M.WoodPlanks)
-	put(0, -0.5, wallZ - 8, 16, 1, 16, void, M.WoodPlanks)
+	put(0, -0.5, 0, 16, 1, 16, wood, floorMaterial)
+	put(0, -0.5, wallZ - 8, 16, 1, 16, void, floorMaterial)
 	put(0, 12.5, -4, 16, 1, 32, void, M.SmoothPlastic)
 	put(0, 6, wallZ - 14, 16, 14, 1, void, M.SmoothPlastic)
-	put(0, 6, 7, 16, 14, 1, void, M.SmoothPlastic)
+	put(0, 6, 9, 16, 14, 1, wall, wallMaterial)
+	put(0, -0.5, 6, 16, 0.98, 8, wood, floorMaterial)
 	for _, side in { -1, 1 } do
-		put(side * 7, 6, -4, 1, 14, 32, wall, M.WoodPlanks)
+		put(side * 7, 6, -4, 1, 14, 32, wall, wallMaterial)
 		local w = 7 - width / 2
-		put(side * (width / 2 + w / 2), 6, wallZ, w, 12, 0.6, wall, M.WoodPlanks)
-		put(side * (width / 2 + w / 2), 0.5, wallZ + 0.36, w, 1, 0.2, wood, M.Wood)
+		put(side * (width / 2 + w / 2), 6, wallZ, w, 12, 0.6, wall, wallMaterial)
+		put(side * (width / 2 + w / 2), 0.5, wallZ + 0.36, w, 1, 0.2, wood:Lerp(void, 0.4), M.Wood)
 	end
 	local top = bottom + height
-	put(0, (top + 12) / 2, wallZ, width, 12 - top, 0.6, wall, M.WoodPlanks)
+	put(0, (top + 12) / 2, wallZ, width, 12 - top, 0.6, wall, wallMaterial)
 	if bottom > 0 then
-		put(0, bottom / 2, wallZ, width, bottom, 0.6, wall, M.WoodPlanks)
+		put(0, bottom / 2, wallZ, width, bottom, 0.6, wall, wallMaterial)
 	end
 	s.eyes = origin * Vector3.new(0, 4.7, 0)
 	s.direction = Vector3.new(0, 0, 1)
@@ -327,17 +361,23 @@ end
 function scenes.mirror(s)
 	local rig, home = s.rig, s.spot + Vector3.new(0, 4.4, 0)
 	local origin, put, reflection, glass, tall
+	local cracks = {}
 	local function build()
 		origin, put = buildSet(s, -4.2, 4.2, 0.9, 7.6)
-		local gold, M = Color3.fromRGB(122, 92, 44), Enum.Material
+		local old, edge, M = Color3.fromRGB(44, 33, 27), Color3.fromRGB(92, 76, 52), Enum.Material
 		for _, side in { -1, 1 } do
-			put(side * 2.3, 4.7, -3.8, 0.5, 8.4, 0.4, gold, M.Metal)
-			put(0, 4.7 + side * 4, -3.8, 5, 0.5, 0.4, gold, M.Metal)
-			for i = -4, 4 do
-				s.piece(Vector3.new(0.34, 0.6, 0.34), origin * CFrame.new(side * 2.3, 4.7 + i * 0.95, -3.55), gold, M.Metal, "round")
-			end
+			-- Cadre large et noirci, avec un filet de vieux laiton à l'intérieur
+			put(side * 2.35, 4.7, -3.8, 0.7, 8.6, 0.4, old, M.Wood)
+			put(side * 2.62, 4.7, -3.62, 0.16, 8.9, 0.3, old, M.Wood)
+			put(side * 2.04, 4.7, -3.66, 0.07, 7.6, 0.2, edge, M.CorrodedMetal)
+			put(0, 4.7 + side * 4.1, -3.8, 5.4, 0.7, 0.4, old, M.Wood)
+			put(0, 4.7 + side * 4.38, -3.62, 5.6, 0.16, 0.3, old, M.Wood)
+			put(0, 4.7 + side * 3.78, -3.66, 4.1, 0.07, 0.2, edge, M.CorrodedMetal)
 		end
-		s.piece(Vector3.new(1.5, 1.3, 0.5), origin * CFrame.new(0, 9.1, -3.7), gold, M.Metal, "round")
+		-- Fêlures : le verre était déjà abîmé
+		for _, crack in { { -1.5, 7.4, 0.7, 1.7 }, { -1.1, 6.9, -0.5, 1.2 }, { 1.6, 2.2, 0.4, 1.4 } } do
+			cracks[#cracks + 1] = s.piece(Vector3.new(0.02, crack[4], 0.02), origin * CFrame.new(crack[1], crack[2], -4.02) * CFrame.Angles(0, 0, crack[3]), Color3.fromRGB(88, 98, 106), M.Glass)
+		end
 		glass = put(0, 4.7, -4.1, 4.2, 7.6, 0.05, Color3.fromRGB(150, 175, 190), M.Glass)
 		glass.Transparency = 0.9
 		-- Le « reflet » est ta copie, posée derrière le cadre
@@ -365,6 +405,26 @@ function scenes.mirror(s)
 	local function standing(away)
 		local at = origin * CFrame.new(0, tall, -away)
 		return CFrame.lookAt(at.Position, at.Position + s.direction)
+	end
+	-- Au cri, la vitre éclate et les morceaux te passent au ras du visage
+	local shards = {}
+	function s.after(t)
+		if #shards == 0 and origin then
+			glass.Transparency = 1
+			for _, crack in cracks do
+				crack.Transparency = 1
+			end
+			for i = 1, 16 do
+				local size = Vector3.new(random:NextNumber(0.1, 0.5), random:NextNumber(0.2, 0.8), 0.04)
+				local part = s.piece(size, origin * CFrame.new(random:NextNumber(-1.9, 1.9), random:NextNumber(2, 8), -4), Color3.fromRGB(170, 195, 210), Enum.Material.Glass)
+				part.Transparency = 0.35
+				shards[i] = { part = part, from = part.CFrame, push = Vector3.new(random:NextNumber(-5, 5), random:NextNumber(-1, 4), random:NextNumber(9, 16)), spin = random:NextNumber(-14, 14) }
+			end
+		end
+		for _, shard in shards do
+			local at = shard.from + shard.push * t - Vector3.new(0, 9 * t * t, 0)
+			shard.part.CFrame = at * CFrame.Angles(shard.spin * t, shard.spin * t * 0.6, 0)
+		end
 	end
 	return function(t)
 		if t < 0.5 then
@@ -413,7 +473,7 @@ function scenes.mirror(s)
 	end
 end
 
--- 4. On frappe. Tu ouvres. Il est juste derrière, immobile.
+-- 4. On frappe. Il est derrière la porte. Puis il n'y est plus. Tu te retournes.
 function scenes.door(s)
 	local rig, home = s.rig, s.spot + Vector3.new(0, 4.4, 0)
 	local origin, leaf
@@ -439,7 +499,9 @@ function scenes.door(s)
 			part(2.3, y, 0.18, 3.1, 3.4, 0.12, trim, M.Wood)
 			part(2.3, y, 0.24, 2.6, 2.9, 0.1, color, M.Wood)
 		end
-		part(4.15, 4.5, 0.3, 0.2, 0.2, 0.34, Color3.fromRGB(190, 152, 78), M.Metal)
+		part(4.15, 4.5, 0.2, 0.34, 0.9, 0.06, Color3.fromRGB(70, 62, 50), M.CorrodedMetal)
+		local knob = s.piece(Vector3.new(0.3, 0.3, 0.3), CFrame.new(), Color3.fromRGB(96, 82, 58), M.Metal, "round")
+		table.insert(leaf, { part = knob, offset = CFrame.new(4.15, 4.6, 0.36) })
 		Creature.scale(rig, 0.92)
 	end
 	return function(t)
@@ -451,32 +513,49 @@ function scenes.door(s)
 			s.beat(0.3)
 			build()
 		end
-		if s.at(t, 1) then
+		if s.at(t, 0.85) then
 			play(Sounds.Haunt.knock, 1.6)
 		end
-		if s.at(t, 1.75) then
+		if s.at(t, 1.35) then
 			play(Sounds.Haunt.handle, 1.2)
 		end
-		if s.at(t, 2) then
+		if s.at(t, 1.55) then
 			play(Sounds.Door.open, 1.4, 0.75)
 			for _, limb in Creature.Limbs do
 				Creature.show(rig, limb, true)
 			end
 		end
-		if s.at(t, 3.1) then
+		if s.at(t, 2.6) then
 			play(Sounds.Monster.bone, 1.4)
 		end
+		if s.at(t, 2.9) then -- un battement de noir : le seuil est vide
+			s.beat(0.16)
+			for _, limb in Creature.Limbs do
+				Creature.show(rig, limb, false)
+			end
+			s.attack = -s.direction
+		end
+		if s.at(t, 3.3) then
+			play(Sounds.Haunt.breath, 1.5, 0.75)
+		end
 		-- Le battant s'ouvre vers toi, charnière à gauche
-		local swing = -1.75 * ease(t, 2, 3)
+		local swing = -1.75 * ease(t, 1.55, 2.3)
 		local hinge = origin * CFrame.new(-2.3, 0, -5.3) * CFrame.Angles(0, swing, 0)
 		for _, piece in leaf do
 			piece.part.CFrame = hinge * piece.offset
 		end
 		-- Immobile dans le noir : on voit d'abord ses yeux, puis sa tête se penche d'un coup
 		local at = origin * Vector3.new(0.2, 0, -8.8)
-		Creature.pose(rig, CFrame.lookAt(at, at + s.direction), 0, 0, 0, 0.04 + 0.6 * ease(t, 3.1, 3.2), 0.05 + 0.4 * ease(t, 3.2, 3.5))
-		s.light(origin * Vector3.new(0, 5.6, -1.5 - 1.7 * ease(t, 2.9, 3.2)), 0.55 + 0.75 * ease(t, 2.9, 3.2))
-		s.look(origin * Vector3.new(0, 4.9 + 2 * ease(t, 2.2, 3), -8), 20 * ease(t, 0.8, 3.4), true)
+		Creature.pose(rig, CFrame.lookAt(at, at + s.direction), 0, 0, 0, 0.04 + 0.6 * ease(t, 2.6, 2.68), 0.05 + 0.4 * ease(t, 2.65, 2.85))
+		if t < 3.45 then
+			s.light(origin * Vector3.new(0, 5.6, -1.5 - 1.7 * ease(t, 2.3, 2.6)), 0.55 + 0.75 * ease(t, 2.3, 2.6))
+			s.look(origin * Vector3.new(0, 4.9 + 2 * ease(t, 1.8, 2.5) * (1 - ease(t, 3, 3.3)), -8), 20 * ease(t, 0.8, 2.8) * (1 - ease(t, 2.9, 3.1)), true)
+		else -- tu te retournes, lentement
+			local turn = math.pi * ease(t, 3.4, 4.05)
+			local view = Vector3.new(math.sin(turn), 0, -math.cos(turn))
+			s.light(s.eyes + view * 2.2, 1.1)
+			s.look(s.eyes + view * 8, 0, true)
+		end
 	end
 end
 
@@ -616,12 +695,33 @@ function Mutation.scene(gui, monster, done, style)
 		done()
 	end
 
+	-- Le côté le plus dégagé : il surgit de là
+	function s.side()
+		local right = s.direction:Cross(Vector3.new(0, 1, 0))
+		local params = RaycastParams.new()
+		params.FilterDescendantsInstances = { s.victim, s.monster, rig.model }
+		local best, room = s.direction, 5
+		for _, way in { right, -right } do
+			local hit = workspace:Raycast(s.eyes, way * 9, params)
+			local free = if hit then (hit.Position - s.eyes).Magnitude else 9
+			if free > room then
+				best, room = -way, free
+			end
+		end
+		return best
+	end
+
 	style = style or Mutation.nextStyle()
 	local act = (scenes[style] or scenes.stand)(s)
 
-	-- Le cri : son visage, à quelques centimètres. Commun à toutes les scènes.
+	-- Le cri : son visage, à quelques centimètres. Chaque scène le fait arriver d'ailleurs :
+	-- de face, du plafond la tête en bas, de côté, à travers la vitre, ou dans ton dos.
+	local upside = style == "ceiling"
+	local whip = nil -- d'où part la caméra quand il n'est pas devant toi
 	local function attack(t)
+		local toward = s.attack or s.direction
 		if not shoutOff then
+			whip = if s.attack then camera.CFrame else nil
 			shoutOff = Mutation.cry(2.4)
 			hideAvatar(monster, 1)
 			for _, limb in Creature.Limbs do
@@ -634,18 +734,25 @@ function Mutation.scene(gui, monster, done, style)
 		end
 		local rush = math.clamp((t - HIT) / 0.12, 0, 1)
 		local near = 4 - 1.5 * rush - 0.5 * math.clamp((t - HIT) / (DARK - HIT), 0, 1)
-		local base = Vector3.new(s.eyes.X, s.eyes.Y - 4.7, s.eyes.Z) - s.direction * near
-		local pose = CFrame.lookAt(base, base + s.direction)
+		local base = Vector3.new(s.eyes.X, s.eyes.Y - 4.7, s.eyes.Z) - toward * near
+		local pose = CFrame.lookAt(base, base + toward) * CFrame.Angles(0, 0, if upside then math.pi else 0)
 		local jitter = random:NextNumber(-1, 1)
 		local face = Creature.pose(rig, pose, 0, 0, 1, 0.05 + jitter * 0.09, 1)
 		-- Il se met à hauteur de tes yeux ; il jaillit d'en bas s'il rampait, d'en haut s'il était au plafond
-		local from = if style == "crawl" then -3.5 elseif style == "ceiling" then 4 else 0
-		local lower = pose + Vector3.new(0, s.eyes.Y - face.Y + 0.35 + from * (1 - rush), 0) - s.direction * (face - base):Dot(s.direction)
+		local from = if upside then 4 else 0
+		local lower = pose + Vector3.new(0, s.eyes.Y - face.Y + (if upside then -0.35 else 0.35) + from * (1 - rush), 0) - toward * (face - base):Dot(toward)
 		face = Creature.pose(rig, lower, 0, 0, 1, 0.05 + jitter * 0.09, 1)
-		s.light(face + s.direction * 1.8 - Vector3.new(0, 1.5, 0), random:NextNumber(0.9, 1.7))
+		if s.after then
+			s.after(t - HIT)
+		end
+		s.light(face + toward * 1.8 - Vector3.new(0, 1.5, 0), random:NextNumber(0.9, 1.7))
 		local quake = 0.09
 		camera.FieldOfView = 64
-		camera.CFrame = CFrame.lookAt(s.eyes, face - Vector3.new(0, 0.35, 0))
+		local aim = CFrame.lookAt(s.eyes, face - Vector3.new(0, if upside then -0.35 else 0.35, 0))
+		if whip and t < HIT + 0.1 then
+			aim = whip:Lerp(aim, (t - HIT) / 0.1)
+		end
+		camera.CFrame = aim
 			* CFrame.new(random:NextNumber(-quake, quake), random:NextNumber(-quake, quake), 0)
 			* CFrame.Angles(0, 0, random:NextNumber(-quake, quake))
 	end
@@ -662,7 +769,7 @@ function Mutation.scene(gui, monster, done, style)
 		if t < HIT then
 			act(t)
 			-- Un court silence dans le noir total, juste avant le cri
-			black.BackgroundTransparency = if t >= HUSH or t < blackUntil then 0 else 1
+			black.BackgroundTransparency = if t >= (HUSHES[style] or HIT) or t < blackUntil then 0 else 1
 		elseif t < DARK then
 			attack(t)
 			black.BackgroundTransparency = 1
@@ -691,6 +798,42 @@ function Mutation.scene(gui, monster, done, style)
 		end
 	end)
 	return true
+end
+
+-- Studio seulement : rejoue une scène avec un mannequin, sans lancer de partie
+function Mutation.rehearse(gui, style)
+	local character = Players.LocalPlayer.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if playing or not root or not RunService:IsStudio() then
+		return false
+	end
+	local kept = character.Archivable
+	character.Archivable = true
+	local double = character:Clone()
+	character.Archivable = kept
+	for _, object in double:GetDescendants() do
+		if object:IsA("BasePart") then
+			object.Anchored, object.CanCollide = true, false
+		elseif object:IsA("LuaSourceContainer") then
+			object:Destroy()
+		end
+	end
+	double:PivotTo(root.CFrame * CFrame.new(0, 0, -11) * CFrame.Angles(0, math.pi, 0))
+	double.Parent = workspace
+	local anchored, map = root.Anchored, Mutation.map
+	root.Anchored = true
+	Mutation.map = map or Config.Maps[random:NextInteger(1, #Config.Maps)]
+	local started = Mutation.scene(gui, double, function()
+		root.Anchored = anchored
+		Mutation.map = map
+		double:Destroy()
+	end, style)
+	if not started then
+		root.Anchored = anchored
+		Mutation.map = map
+		double:Destroy()
+	end
+	return started
 end
 
 -- ===== Le Double démasqué =====

@@ -37,6 +37,12 @@ function Torch.set(data)
 	state, at = data, os.clock()
 end
 
+-- Panne passagère, seulement chez toi : la pile ne bouge pas
+local failUntil = 0
+function Torch.fail(seconds)
+	failUntil = os.clock() + seconds
+end
+
 local calmUntil, dim = 0, 1
 RunService.RenderStepped:Connect(function()
 	local character = Players.LocalPlayer.Character
@@ -64,7 +70,7 @@ RunService.RenderStepped:Connect(function()
 		dim = if weak then random:NextNumber(0.05, 0.6) else 1
 		calmUntil = os.clock() + (if weak then random:NextNumber(0.04, 0.12) else random:NextNumber(0.2, 0.9))
 	end
-	light.Brightness = 3.4 * dim * (0.55 + 0.45 * math.min(1, charge * 3))
+	light.Brightness = if os.clock() < failUntil then 0 else 3.4 * dim * (0.55 + 0.45 * math.min(1, charge * 3))
 end)
 
 return Torch

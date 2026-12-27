@@ -51,6 +51,10 @@ assert(once.missions.done[m.id] and once.coins >= base.coins + m.coins, "mission
 assert(Profile.merge(once, half).coins == once.coins or not Profile.merge(once, half).missions.done[m.id] == false)
 assert(Profile.merge(once, Profile.empty(100)).coins == once.coins, "mission payée deux fois")
 assert(next(Profile.merge(once, Profile.empty(101)).missions.done) == nil)
+-- Boutons cachés : le choix est gardé
+local quietKeys = Profile.empty(100)
+quietKeys.hideKeys = true
+assert(Profile.merge(base, quietKeys).hideKeys and Profile.combine(half, quietKeys).hideKeys and not Profile.combine(quietKeys, half).hideKeys)
 -- Échec d'écriture : rien n'est perdu
 local both = Profile.combine(half, half)
 assert(both.missions.progress[m.stat] == 2 * math.ceil(m.goal / 2))

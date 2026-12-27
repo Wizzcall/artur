@@ -14,7 +14,7 @@ local NUMBERS = {
 }
 local GREY, VIOLET = Color3.fromRGB(70, 65, 90), Color3.fromRGB(110, 60, 190)
 
--- ui = { gui, overlay, button, t, send }
+-- ui = { gui, overlay, keys, button, t, send }
 function Extras.start(ui)
 	local gui, button, t = ui.gui, ui.button, ui.t
 	local bubbles, frameParts, photoLight = {}, {}, nil
@@ -45,7 +45,7 @@ function Extras.start(ui)
 	local function toggleMenu()
 		menu.Visible = not menu.Visible
 	end
-	local sayButton = button(gui, t("btn.say"), GREY, toggleMenu)
+	local sayButton = button(ui.keys, t("btn.say"), GREY, toggleMenu)
 	sayButton.AnchorPoint = Vector2.new(0, 0.5)
 	sayButton.Position = UDim2.fromScale(0.16, 0.62)
 	sayButton.Size = UDim2.fromScale(0.13, 0.075)
@@ -91,7 +91,7 @@ function Extras.start(ui)
 
 	-- ===== Appareil photo =====
 	local holding = false
-	local photoButton = button(gui, t("btn.photo"), VIOLET, function()
+	local photoButton = button(ui.keys, t("btn.photo"), VIOLET, function()
 		ui.send("photo", workspace.CurrentCamera.CFrame.LookVector)
 	end)
 	photoButton.AnchorPoint = Vector2.new(1, 0.5)
@@ -154,7 +154,7 @@ function Extras.start(ui)
 	ghostBar.Size = UDim2.fromScale(0.2, 0.3)
 	ghostBar.BackgroundTransparency = 1
 	ghostBar.Visible = false
-	ghostBar.Parent = gui
+	ghostBar.Parent = ui.keys
 	local function haunt(i)
 		local subject = workspace.CurrentCamera.CameraSubject
 		if os.clock() >= hauntReady and subject and subject.Parent then

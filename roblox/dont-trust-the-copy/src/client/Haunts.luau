@@ -3,6 +3,7 @@
 local Debris = game:GetService("Debris")
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
@@ -11,6 +12,8 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Sounds = require(Shared:WaitForChild("Sounds"))
 local Creature = require(Shared:WaitForChild("Creature"))
 local Footsteps = require(script.Parent:WaitForChild("Footsteps"))
+local Music = require(script.Parent:WaitForChild("Music"))
+local Torch = require(script.Parent:WaitForChild("Torch"))
 
 local Haunts = {}
 
@@ -195,6 +198,129 @@ local function behind()
 	return true
 end
 
+local rehearsing = false -- essai depuis le menu, dans Studio
+
+-- Ta lampe s'éteint. Elle se rallume : il est là, dans le faisceau. Elle s'éteint encore. Plus rien.
+local function torchFails()
+	local feet, look = viewpoint()
+	if not feet or not (Torch.isOn() or rehearsing) or clear(feet, look, 16) < 15 then
+		return false
+	end
+	Music.duck(true)
+	play(Sounds.Torch.click, 0.8)
+	Torch.fail(1.6)
+	task.wait(1.6)
+	feet, look = viewpoint()
+	local distance = if feet then math.min(clear(feet, look, 16) - 3, 11) else 0
+	if distance >= 7 then
+		local move, remove = spawnMonster()
+		animate(0.55, function()
+			move(feet + look * distance, feet, 0, 0, 0.25)
+		end)
+		Torch.fail(1.1)
+		play(Sounds.Haunt.rush, 1)
+		remove()
+		task.wait(1.1)
+		play(Sounds.Haunt.breath, 1.1, feet - look * 3 + Vector3.new(0, 5, 0))
+	end
+	Music.duck(false)
+	return true
+end
+
+-- Des pas dans les tiens. Quand tu t'arrêtes, ils font un pas de trop.
+local function followed()
+	local character = Players.LocalPlayer.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local feet = viewpoint()
+	if not humanoid or not feet or humanoid.MoveDirection.Magnitude < 0.1 then
+		return false
+	end
+	local start, last, extra = os.clock(), 0, 0
+	local behindYou = Vector3.new(0, 0, 1)
+	while os.clock() - start < 10 and character.Parent do
+		local moving = humanoid.MoveDirection
+		if moving.Magnitude > 0.1 then
+			behindYou, extra = -moving.Unit, 0
+		else
+			extra += 1
+		end
+		if extra <= 2 then
+			Footsteps.play(character:GetPivot().Position * FLAT + behindYou * 7, Enum.Material.WoodPlanks, 1.6)
+			last += 1
+		elseif last > 5 then
+			break
+		end
+		task.wait(if extra > 0 then 0.55 else 0.36)
+	end
+	task.wait(0.8)
+	play(Sounds.Haunt.breath, 1, character:GetPivot().Position + behindYou * 4)
+	return true
+end
+
+-- Deux yeux ambrés au fond du noir. Ils se ferment si tu approches ou si tu les fixes.
+local function eyes()
+	local feet, look = viewpoint()
+	if not feet then
+		return false
+	end
+	local distance = clear(feet, look, 40) - 2
+	if distance < 16 then
+		return false
+	end
+	local across = Vector3.new(-look.Z, 0, look.X)
+	local at = feet + look * distance + across * random:NextNumber(-3, 3) + Vector3.new(0, 6.6, 0)
+	local pair = {}
+	for i, side in { -1, 1 } do
+		local eye = Instance.new("Part")
+		eye.Name = "Stare"
+		eye.Shape = Enum.PartType.Ball
+		eye.Size = Vector3.one * 0.2
+		eye.Position = at + across * side * 0.3
+		eye.Color = Color3.fromRGB(255, 150, 40)
+		eye.Material = Enum.Material.Neon
+		eye.Anchored = true
+		eye.CanCollide, eye.CanQuery, eye.CanTouch, eye.CastShadow = false, false, false, false
+		eye.Parent = workspace.CurrentCamera
+		pair[i] = eye
+	end
+	local start, stared = os.clock(), 0
+	while os.clock() - start < 8 do
+		local here, now = viewpoint()
+		if here then
+			local gap = (at - here) * FLAT
+			stared += if now:Dot(gap.Unit) > 0.97 then 0.05 else 0
+			if gap.Magnitude < 11 or stared > 1.6 then
+				play(Sounds.Haunt.growl, 1, at)
+				break
+			end
+		end
+		-- Il cligne
+		local shut = (os.clock() - start) % 2.3 < 0.12
+		for _, eye in pair do
+			eye.Transparency = if shut then 1 else 0
+		end
+		task.wait(0.05)
+	end
+	for _, eye in pair do
+		eye:Destroy()
+	end
+	return true
+end
+
+-- Seul dans une pièce : personne à portée de vue
+local function alone()
+	local me = Players.LocalPlayer.Character
+	local here = viewpoint()
+	for _, model in workspace:GetChildren() do
+		if here and model ~= me and model:IsA("Model") and model:FindFirstChildOfClass("Humanoid") then
+			if ((model:GetPivot().Position - here) * FLAT).Magnitude < 28 then
+				return false
+			end
+		end
+	end
+	return true
+end
+
 -- ===== Décor =====
 local function lampsOn()
 	local lights = {}
@@ -235,7 +361,9 @@ local function lightning()
 	for _ = 1, 2 do
 		Lighting.Ambient = Color3.fromRGB(150, 165, 200)
 		task.wait(0.07)
-		Lighting.Ambient = before
+		if Lighting.Ambient == Color3.fromRGB(150, 165, 200) then
+			Lighting.Ambient = before
+		end
 		task.wait(0.09)
 	end
 	task.wait(random:NextNumber(0.3, 1))
@@ -317,11 +445,14 @@ local function noise(name, volume, low, high)
 	end
 end
 
--- { poids, événement }
+-- { poids, événement, plus fréquent quand on est seul }
 local EVENTS = {
-	{ 7, apparition },
-	{ 6, crossing },
-	{ 6, behind },
+	{ 6, apparition, true },
+	{ 6, crossing, true },
+	{ 7, behind, true },
+	{ 9, torchFails, true },
+	{ 9, followed, true },
+	{ 8, eyes, true },
 	{ 9, rattle },
 	{ 8, fallingPicture },
 	{ 9, footstepsAround },
@@ -337,14 +468,17 @@ local EVENTS = {
 }
 
 local function randomEvent(last)
-	local total = 0
+	local isolated, total = alone(), 0
+	local function weight(entry)
+		return entry[1] * (if entry[3] and isolated then 2 else 1)
+	end
 	for _, entry in EVENTS do
-		total += entry[1]
+		total += weight(entry)
 	end
 	while true do
 		local roll = random:NextNumber(0, total)
 		for _, entry in EVENTS do
-			roll -= entry[1]
+			roll -= weight(entry)
 			if roll <= 0 then
 				if entry[2] ~= last then
 					return entry[2]
@@ -356,12 +490,13 @@ local function randomEvent(last)
 end
 
 -- `canHaunt()` : nil, "CALM" ou "HUNT". `mapName()` : la map en cours.
+local currentNight = 1
 function Haunts.start(config, canHaunt, mapName)
 	task.spawn(function()
 		local last
 		while true do
 			local slow = if canHaunt() == "CALM" then config.HauntCalmFactor else 1
-			task.wait(random:NextNumber(config.HauntDelay[1], config.HauntDelay[2]) * slow)
+			task.wait(random:NextNumber(config.HauntDelay[1], config.HauntDelay[2]) * slow * (1 - config.HauntPerNight * (currentNight - 1)))
 			if canHaunt() then
 				-- Un événement peut être impossible ici (mur trop proche) : on en tente un autre
 				for _ = 1, 5 do
@@ -398,6 +533,7 @@ end
 -- La silhouette de la fenêtre se rapproche chaque nuit
 local watcher
 function Haunts.watcher(night)
+	currentNight = math.clamp(night, 1, 4)
 	if watcher then
 		watcher.model:Destroy()
 		watcher = nil
@@ -411,6 +547,18 @@ function Haunts.watcher(night)
 	watcher.model.Name = "Watcher"
 	watcher.model.Parent = folder
 	Creature.pose(watcher, CFrame.lookAt(Vector3.new(0, -1, z), Vector3.new(0, -1, 0)), 0, 0, if night >= 4 then 0.9 else 0, 0.3)
+end
+
+-- Studio seulement : rejoue un moment précis depuis le menu
+local TESTS = { torch = torchFails, steps = followed, eyes = eyes, behind = behind }
+function Haunts.rehearse(name)
+	if not RunService:IsStudio() then
+		return false
+	end
+	rehearsing = true
+	local done = TESTS[name]()
+	rehearsing = false
+	return done
 end
 
 return Haunts

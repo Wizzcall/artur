@@ -47,8 +47,12 @@ return {
 	TraceTime = 8, -- après la scène, le Double laisse des pas noirs pendant ce temps
 	TraceLife = 10, -- chaque trace s'efface au bout de ce temps
 
+	-- Obscurité pendant la chasse : 1 = comme pendant le calme, 0 = noir total
+	HuntLight = 0.16, -- lampes du plafond
+	HuntAmbient = 0.4, -- lumière générale
+
 	-- Lampe de poche : elle ne s'use que pendant la chasse, et revient pleine à chaque nuit
-	TorchTime = 40,
+	TorchTime = 50,
 	BatteryPack = 20, -- secondes rendues par une pile
 	Batteries = 5, -- piles présentes en même temps sur la map
 
@@ -93,6 +97,7 @@ return {
 
 	-- Secondes entre deux événements effrayants (hasard entre les deux valeurs)
 	HauntDelay = { 7, 14 },
+	HauntPerNight = 0.13, -- chaque nuit, ils se rapprochent de 13 %
 	HauntCalmFactor = 2, -- deux fois plus rares avant la coupure
 	ScatterDelay = { 2.5, 6 }, -- bruitages du décor
 

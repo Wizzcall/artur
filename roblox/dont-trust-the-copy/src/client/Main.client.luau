@@ -17,6 +17,7 @@ local MiniGames = require(script.Parent:WaitForChild("MiniGames"))
 local Mutation = require(script.Parent:WaitForChild("Mutation"))
 local Torch = require(script.Parent:WaitForChild("Torch"))
 local Extras = require(script.Parent:WaitForChild("Extras"))
+local Menu = require(script.Parent:WaitForChild("Menu"))
 local Sculpt = require(script.Parent:WaitForChild("Sculpt"))
 Sculpt.start()
 Mutation.start()
@@ -159,6 +160,13 @@ local function showChoices(kind, choices, onPick)
 	panel.Visible = true
 end
 
+-- Tous les boutons qui ont une touche vont dans ce calque : le menu peut le cacher
+local keysLayer = Instance.new("Frame")
+keysLayer.Name = "Keys"
+keysLayer.Size = UDim2.fromScale(1, 1)
+keysLayer.BackgroundTransparency = 1
+keysLayer.Parent = gui
+
 -- Pouvoirs du Double (boutons tactiles + touches F, R, G, T et V, gâchettes à la manette)
 local powers = Instance.new("Frame")
 powers.AnchorPoint = Vector2.new(1, 0.5)
@@ -166,7 +174,7 @@ powers.Position = UDim2.fromScale(0.98, 0.4)
 powers.Size = UDim2.fromScale(0.17, 0.4)
 powers.BackgroundTransparency = 1
 powers.Visible = false
-powers.Parent = gui
+powers.Parent = keysLayer
 local powerButtons = {}
 -- Le Double et le Tueur n'ont pas les mêmes boutons, mais les mêmes emplacements
 local SLOTS = { attack = 1, sabotage = 2, lock = 3, scream = 4, scare = 5, trap = 3, doll = 4 }
@@ -186,7 +194,7 @@ end
 local attackButton = powerButtons.attack
 
 -- Lampe de poche, pour tout le monde
-local torchButton = button(gui, "", Color3.fromRGB(70, 65, 90), function()
+local torchButton = button(keysLayer, "", Color3.fromRGB(70, 65, 90), function()
 	toServer:FireServer("torch")
 end)
 torchButton.AnchorPoint = Vector2.new(0, 0.5)
@@ -545,10 +553,27 @@ inviteButton.Position = UDim2.fromScale(0, 0.7)
 Extras.start({
 	gui = gui,
 	overlay = overlayGui,
+	keys = keysLayer,
 	button = button,
 	t = t,
 	send = function(kind, value)
 		toServer:FireServer(kind, value)
+	end,
+})
+
+Menu.start({
+	gui = gui,
+	overlay = overlayGui,
+	keys = keysLayer,
+	button = button,
+	label = label,
+	t = t,
+	toast = showToast,
+	send = function(kind, value)
+		toServer:FireServer(kind, value)
+	end,
+	opened = function()
+		shop.Visible, missionPanel.Visible = false, false
 	end,
 })
 
@@ -615,6 +640,7 @@ end
 
 function handlers.profile(data)
 	profile = data
+	Menu.load(data.hideKeys == true)
 	drawShop()
 	drawMissions()
 end

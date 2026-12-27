@@ -53,6 +53,7 @@ function Data.push(player)
 			coins = data.coins,
 			owned = data.owned,
 			equipped = data.equipped,
+			hideKeys = data.hideKeys,
 			missions = Data.missionList(data),
 			streak = data.daily.streak,
 			vip = Shop.isVip(player),
@@ -88,6 +89,7 @@ function Data.load(player)
 	local pending = Profile.empty(Profile.today())
 	if type(stored) == "table" and ok then
 		pending.equipped = stored.equipped or "none"
+		pending.hideKeys = stored.hideKeys == true
 	else
 		stored = nil
 	end
@@ -116,7 +118,7 @@ function Data.save(player)
 	local sent = session.pending
 	local stored = session.stored or {}
 	local newDay = sent.daily.day > (stored.daily and stored.daily.day or 0)
-	if not newDay and sent.coins == 0 and sent.games == 0 and next(sent.owned) == nil and next(sent.receipts) == nil and stored.equipped == sent.equipped then
+	if not newDay and sent.coins == 0 and sent.games == 0 and next(sent.owned) == nil and next(sent.receipts) == nil and stored.equipped == sent.equipped and (stored.hideKeys == true) == sent.hideKeys then
 		return true
 	end
 	session.saving = true
@@ -124,6 +126,7 @@ function Data.save(player)
 	-- Ce qui est gagné pendant l'écriture va dans un nouveau lot
 	session.pending = Profile.empty(Profile.today())
 	session.pending.equipped = sent.equipped
+	session.pending.hideKeys = sent.hideKeys
 	session.stored = Profile.merge(before, sent)
 	local ok, result
 	for attempt = 1, 3 do
@@ -236,6 +239,13 @@ function Data.chooseEffect(player, id)
 	session.pending.equipped = id
 	Data.push(player)
 	return true
+end
+
+function Data.setHideKeys(player, hidden)
+	local session = sessions[player]
+	if session and type(hidden) == "boolean" then
+		session.pending.hideKeys = hidden
+	end
 end
 
 function Data.effect(player)
