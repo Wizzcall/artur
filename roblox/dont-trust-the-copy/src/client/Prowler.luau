@@ -108,7 +108,9 @@ function Prowler.start(look, active)
 			if state == "spot" then
 				-- Il t'a vu, toi ou un autre : toute la maison l'entend
 				Sfx.play(Sounds.Monster.spot, 5, body.heart, 0.9).RollOffMaxDistance = 190
-				Sfx.play(Sounds.Monster.cry, 4, body.heart, 0.85).RollOffMaxDistance = 190
+				for _, sound in Sfx.roar(3, body.heart, 0.9) do
+					sound.RollOffMaxDistance = 190
+				end
 			end
 			body.voiceAt = now + 1
 		end

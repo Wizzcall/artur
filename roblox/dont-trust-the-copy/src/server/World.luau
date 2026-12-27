@@ -121,7 +121,7 @@ function World:scream(p)
 	if not self.screams or #self.screams == 0 then
 		self.screams = Rules.shuffle(self.rng, Sounds.Scream)
 	end
-	self:soundAt(holder, { table.remove(self.screams) }, 1.6, 180)
+	self:soundAt(holder, { table.remove(self.screams) }, 2.1, 180)
 	Debris:AddItem(holder, 12)
 end
 

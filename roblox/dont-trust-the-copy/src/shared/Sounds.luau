@@ -20,31 +20,22 @@ return {
 		fuse = ids("9119727134"),
 		reveal = ids("9043338333"),
 	},
-	-- Cris humains : même liste pour une vraie mort et un faux cri. Tous passent avant qu'un seul ne revienne.
-	Scream = ids(
-		"9114397739", "9114397912", "9116455473", "9116455270", "9116455235", "9116454961", "9116454942",
-		"9118844076", "9118844399", "9113985848", "9113985971", "9125653237", "9125651862", "9114400180"
-	),
+	-- Cris humains : cinq vraies voix, trois femmes et deux hommes. La même liste sert à une vraie mort
+	-- et à un cri imité : impossible de les distinguer.
+	Scream = ids("9114397739", "9114397912", "9118844399", "9116455270", "9116454942"),
 	-- La transformation et les screamers
 	Monster = {
-		-- Les hurlements : chacun part sur son attaque (voir Cues), aucun ne revient avant que tous soient passés
-		cry = ids(
-			"9043345012", "9043345011", "9043345132", "9043345135", "9043345275", "9046348407",
-			"9114038247", "9114038441", "9114038256", "9114038148", "9114038123", "9114038246",
-			"9114037671", "9114037936", "9114037934", "9114037814", "9114037660", "9114037509"
-		),
-		-- Le rugissement grave, sous le hurlement
-		layer = ids(
-			"9113987603", "9113985466", "9116299987", "9116300173", "9116300326", "9116300177",
-			"9113985717", "9113985727", "9113980507", "9113985451"
-		),
+		-- Huit cris, tous différents. Chaque hurlement a SON rugissement grave, à la même place dans `layer` :
+		-- le hurlement perce, le rugissement apporte les basses. Voir Sfx.roar.
+		cry = ids("9043345132", "9043345135", "9043345275", "9046348407", "9114038247", "9114038246", "9114037671", "9114037509"),
+		layer = ids("9113985466", "9116299987", "9113987603", "9116300326", "9113985451", "9116300177", "9116300173", "9116292371"),
 		-- Ce qu'il fait quand il ne crie pas : grognements et souffles, tant qu'il est là
 		voice = ids(
 			"9125470992", "9125469893", "9113971594", "9125470377", "9125470318", "9113973128",
 			"9113989813", "9116301396", "9116301393", "9116299488", "9113985445", "9113980319"
 		),
 		-- Il t'a vu : l'appel, juste avant de courir
-		spot = ids("9113980512", "9113985604", "9113985598", "9113985721", "9116300008", "9116292371"),
+		spot = ids("9113980512", "9113985604", "9113985598", "9113985721", "9116300008"),
 		bone = ids("9113540587", "9113542694", "9113538757", "9113540757", "9113542386", "9113539663"),
 		flesh = ids("9114487556"),
 	},

@@ -101,7 +101,7 @@ function Mirror.shade(gui, at, look)
 		lamp.Position = face + Vector3.new(0, -1, 2.4)
 		rig.model.Parent = workspace.CurrentCamera
 		back.BackgroundTransparency = 1
-		Sfx.play(Sounds.Monster.cry, 1.7, nil, 0.85)
+		Sfx.roar(2, nil, 0.88)
 		Sfx.play(Sounds.Dread.hit, 1.3, nil, 1)
 		local start = os.clock()
 		while os.clock() - start < 0.42 do

@@ -5,11 +5,13 @@ local Debris = game:GetService("Debris")
 local SoundService = game:GetService("SoundService")
 local Cues = require(script.Parent:WaitForChild("Cues"))
 
+local Sounds = require(script.Parent:WaitForChild("Sounds"))
+
 local Sfx = {}
 
 local LOUDEST = 10 -- limite de Roblox
 local random = Random.new()
-local bags = {}
+local bags = setmetatable({}, { __mode = "k" }) -- une liste oubliée emporte son sac
 
 -- Un sac par liste : aucun son ne revient avant que tous soient passés
 function Sfx.pick(list)
@@ -53,6 +55,47 @@ function Sfx.play(list, volume, parent, speed, life)
 	sound:Play()
 	Debris:AddItem(sound, life or 14)
 	return sound
+end
+
+-- Le compresseur des cris de monstre : il tasse les pointes, donc on peut pousser fort sans grésiller
+local beast
+local function beastGroup()
+	if not beast then
+		beast = Instance.new("SoundGroup")
+		beast.Name = "Beast"
+		local press = Instance.new("CompressorSoundEffect")
+		press.Threshold, press.Ratio = -14, 5
+		press.Attack, press.Release = 0.004, 0.12
+		press.GainMakeup = 11
+		press.Parent = beast
+		beast.Parent = SoundService
+	end
+	return beast
+end
+
+-- UN cri de monstre : le hurlement, et son rugissement grave dont on gonfle les basses.
+-- `special` : une autre liste que les huit cris (cris à débloquer). Renvoie les deux sons.
+function Sfx.roar(volume, parent, speed, special)
+	local cries, layers = Sounds.Monster.cry, Sounds.Monster.layer
+	local cry = Sfx.pick(special or cries)
+	local low = layers[table.find(cries, cry) or random:NextInteger(1, #layers)]
+	speed = speed or 1
+	local pair = {
+		Sfx.play({ cry }, volume, parent, speed * random:NextNumber(0.94, 1.03)),
+		Sfx.play({ low }, volume * 1.5, parent, math.max(0.55, speed * 0.8)),
+	}
+	for i, sound in pair do
+		sound.SoundGroup = beastGroup()
+		local tone = Instance.new("EqualizerSoundEffect")
+		tone.LowGain = if i == 2 then 9 else 4
+		tone.MidGain = if i == 2 then 1 else 0
+		tone.HighGain = if i == 2 then -4 else -2 -- moins d'aigu qui pique, plus de coffre
+		tone.Parent = sound
+		local crush = Instance.new("DistortionSoundEffect")
+		crush.Level = if i == 2 then 0.3 else 0.2 -- les basses restent audibles sur un téléphone
+		crush.Parent = sound
+	end
+	return pair
 end
 
 -- Il est là, donc on l'entend : grognements et souffles, jamais en boucle, tant que `part` existe.

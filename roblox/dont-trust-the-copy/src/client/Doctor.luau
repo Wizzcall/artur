@@ -1,11 +1,9 @@
 -- Studio seulement : l'écran de diagnostic. Il dit ce qui a chargé, ce qui a échoué,
 -- garde les dernières erreurs, et fait écouter chaque son avec son nom.
 local ContentProvider = game:GetService("ContentProvider")
-local Debris = game:GetService("Debris")
 local LogService = game:GetService("LogService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local SoundService = game:GetService("SoundService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
@@ -96,28 +94,31 @@ function Doctor.toggle(gui)
 		end
 	end)
 	-- Un clic joue le son suivant de la famille, et le bouton affiche lequel
-	local playing
+	local playing = {}
+	local function hush()
+		for _, sound in playing do
+			sound:Destroy()
+		end
+		playing = {}
+	end
 	for i, family in FAMILIES do
 		local turn, b = 0, nil
 		b = Ui.button(mine, family[1], Ui.Color.violet, function()
 			turn = turn % #family[2] + 1
 			b.Text = family[1] .. " " .. turn .. "/" .. #family[2]
-			if playing then
-				playing:Destroy()
+			hush()
+			if family[2] == Sounds.Monster.cry then
+				playing = Sfx.roar(2.2, nil, 1, { family[2][turn] }) -- exactement comme en jeu
+			else
+				playing = { Sfx.play({ family[2][turn] }, if family[2] == Sounds.Scream then 2.1 else 1, nil, 1) }
 			end
-			playing = Sfx.tune(Instance.new("Sound"), family[2][turn], 1)
-			playing.Parent = SoundService
-			playing:Play()
-			Debris:AddItem(playing, 12)
 		end)
 		b.Size = UDim2.fromScale(0.178, 0.09)
 		b.Position = UDim2.fromScale(0.03 + (i - 1) % 5 * 0.19, 0.55 + math.floor((i - 1) / 5) * 0.105)
 		b.ZIndex = 51
 	end
 	local close = Ui.button(mine, "OK", Ui.Color.grey, function()
-		if playing then
-			playing:Destroy()
-		end
+		hush()
 		Doctor.toggle(gui)
 	end)
 	close.Size, close.Position, close.ZIndex = UDim2.fromScale(0.2, 0.08), UDim2.fromScale(0.4, 0.895), 51

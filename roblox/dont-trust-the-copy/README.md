@@ -39,6 +39,7 @@ Reconstruire : `rojo build -o DontTrustTheCopy.rbxlx` · Tests : `sh tests/run.s
 - **Attrapé** (`Round:caught`) : pas de mort. Fusible perdu, lampe morte `DarkTime` secondes, réveil au sous-sol.
 - **Marcher sans bruit** (`Sneak.luau`) : Ctrl, stick gauche ou bouton.
 - **Sons** (`Sfx.luau`, `Cues.luau`) : chaque fichier est joué à partir du vrai cri, à puissance égalisée, sans répétition. `Cues.luau` est mesuré à partir des fichiers : le refaire si `Sounds.luau` change.
+- **Cris** : 5 voix humaines (vraie mort et cri imité, même liste), 8 cris de monstre. `Sfx.roar` joue un hurlement avec son rugissement, basses gonflées, dans un groupe compressé.
 - **Musique** (`Music.luau`) : une nappe, une couche de proximité, une couche de poursuite.
 - **Miroir** : noir, un projecteur par suspect, ordres chuchotés, et il apparaît derrière eux.
 - **Codes secrets** : effets effrayants (`visit`, `stare`, `name`) à la place des effets drôles.

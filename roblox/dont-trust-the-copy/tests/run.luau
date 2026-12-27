@@ -345,4 +345,15 @@ local worn = Profile.empty(100); worn.xp = 50; worn.look = "gold"; worn.owned["l
 local kept = Profile.merge(Profile.merge(nil, worn), worn)
 assert(kept.xp == 100 and kept.look == "gold" and kept.owned["look:gold"] and Profile.combine(worn, worn).xp == 100 and Profile.combine(Profile.empty(), worn).look == "gold")
 assert(Profile.merge({ coins = 5 }, Profile.empty()).xp == 0, "ancienne sauvegarde")
+-- Cris : 5 voix humaines, 8 cris de monstre, chacun avec son rugissement, tous mesurés
+local Sounds, Cues = require("../src/shared/Sounds"), require("../src/shared/Cues")
+assert(#Sounds.Scream == 5 and #Sounds.Monster.cry == 8 and #Sounds.Monster.layer == 8, "nombre de cris")
+local heard = {}
+for _, list in { Sounds.Scream, Sounds.Monster.cry, Sounds.Monster.layer } do
+	for _, id in list do
+		assert(not heard[id], "cri en double : " .. id)
+		heard[id] = true
+		assert(Cues[string.match(id, "%d+")], "cri non mesuré : " .. id)
+	end
+end
 print("OK : tous les tests passent")

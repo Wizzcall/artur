@@ -21,29 +21,19 @@ local random = Random.new()
 local HUMAN = 0.62 -- taille de la créature qui correspond à un avatar
 
 -- ===== Sons =====
--- Cris à débloquer : { groupe de sons, vitesse } ; sans nom, le cri ordinaire
+-- Cris à débloquer : { groupe de sons (faux : les huit cris), vitesse } ; sans nom, le cri ordinaire
 local CRIES = {
-	deep = { Sounds.Monster.cry, 0.64 },
-	shrill = { Sounds.Monster.cry, 1.45 },
+	deep = { false, 0.64 },
+	shrill = { false, 1.45 },
 	beast = { Sounds.Haunt.growl, 0.8 },
 	laugh = { Sounds.Haunt.giggle, 0.6 },
 }
 function Mutation.cry(volume, kind)
-	-- Trois couches, à l'instant exact : le hurlement, un rugissement grave dessous, et l'impact
-	local special = CRIES[kind or ""]
-	local cries, speed = Sounds.Monster.cry, 1
-	if special then
-		cries, speed = special[1], special[2]
-	end
-	local pace = random:NextNumber(0.9, 1.06) * speed
-	local layers = {
-		Sfx.play(cries, volume, nil, pace),
-		Sfx.play(Sounds.Monster.layer, volume * 0.8, nil, random:NextNumber(0.72, 0.9) * speed),
-		Sfx.play(Sounds.Dread.hit, volume * 0.55, nil, 1),
-	}
-	local crush = Instance.new("DistortionSoundEffect")
-	crush.Level = 0.2
-	crush.Parent = layers[1]
+	-- À l'instant exact : le hurlement, son rugissement grave (Sfx.roar) et l'impact
+	local special = CRIES[kind or ""] or {}
+	local speed = special[2] or 1
+	local layers = Sfx.roar(volume, nil, speed, special[1])
+	table.insert(layers, Sfx.play(Sounds.Dread.hit, volume * 0.55, nil, 1))
 	return function(seconds) -- coupe le cri
 		for _, sound in layers do
 			TweenService:Create(sound, TweenInfo.new(seconds), { Volume = 0 }):Play()

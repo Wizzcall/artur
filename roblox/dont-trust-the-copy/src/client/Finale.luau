@@ -240,8 +240,10 @@ function Finale.play(gui, data, text, done)
 			local face = Creature.pose(rig, facing, 0, 0, 0.9 - slow * 0.5, 0.15 + math.sin(slow * 16) * 0.12, 1)
 			local gone = math.clamp((s - 1.7) / 2.4, 0, 1)
 			if gone > 0 and not dying then -- il hurle en s'effaçant, de plus en plus grave
-				dying = Sfx.play(Sounds.Monster.cry, 2.2, nil, 0.8, 12)
-				TweenService:Create(dying, TweenInfo.new(2.6), { PlaybackSpeed = 0.35, Volume = 0 }):Play()
+				dying = Sfx.roar(2.2, nil, 0.8)
+				for _, sound in dying do
+					TweenService:Create(sound, TweenInfo.new(2.6), { PlaybackSpeed = 0.35, Volume = 0 }):Play()
+				end
 			end
 			ash.Enabled = gone > 0 and gone < 0.85
 			for _, pieces in rig.limbs do
