@@ -1,23 +1,22 @@
 # Bande-annonce et Short
 
-`make.py` monte les deux vidéos et fabrique la bande-son (originale, sans aucun son du commerce).
-Un plan sans rush affiche une image provisoire. Les rushes se déclarent dans `rushes/plans.json` :
+Deux films : la bande-annonce (16:9, 2 min 30) et le Short (9:16, 30 s), en français ou en anglais.
 
-    { "couloir": ["prologue.mp4", 3.5], "cri1": ["monstre.mp4", 12.2, 0.9] }
+Les images sont calculées par `film/`, à partir des vrais décors, monstres et animations du jeu. **Ce ne sont pas des captures de Roblox Studio** : la lumière et les personnages diffèrent un peu de ce qu'on voit en jouant.
 
-fichier, seconde de départ et, si on veut le son du jeu, son volume.
+| Dossier | Rôle |
+|---|---|
+| `film/shots.js` | tous les plans : caméra, lumière, mouvement |
+| `film/run.js` | `node run.js SORTIE plan 30 1920 1080` calcule un plan ; `all.sh` les calcule tous |
+| `film/scenes.tar.xz` | décors et scènes du monstre exportés du jeu (`film/` et `view/`, à placer côte à côte ; `view/` attend aussi `three.module.js` et les textures) |
+| `cut/edl.py` | le montage : ordre des plans, durées, textes FR et EN |
+| `cut/mix.py` | la musique et les bruitages : `python3 mix.py long` ou `short` |
+| `cut/cut.py` | étalonnage, textes, export : `python3 cut.py long fr` |
+| `cut/final.sh`, `cut/check.py` | version à mettre en ligne ; mesure du calage des cris |
+| `cut/sons.py`, `cut/find.py` | recherche et téléchargement des sons libres |
 
-    python3 trailer/make.py --rushes rushes --out sortie --lang fr
+Tempo 120 : une demi-seconde par temps, les coupes tombent dessus. Niveau final −14 LUFS.
+Dans chaque scène du monstre, le visage surgit 4,33 s après le début et reste 0,87 s : c'est là que tombe le cri.
 
-## Plans à filmer
-
-| Fichier | Quoi filmer | Plans |
-|---|---|---|
-| 1 | Menu ☰, « prologue », en entier | reveil, couloir, visage |
-| 2 | Marche lente, lumières allumées, sur les 3 maps | chalet, ecole, hopital |
-| 3 | Le moment de la coupure | coupure |
-| 4 | Menu ☰, boutons rouges : les 5 scènes | transfo1, transfo2, cri1, cri2 |
-| 5 | Le monstre qui rôde, puis te poursuit | rode, poursuite, fuite |
-| 6 | Caché dans l'armoire, sans bouger | armoire, souffle |
-| 7 | Une mission à deux ouverte | duo |
-| 8 | Un procès entier, les deux copies côte à côte | proces, question, reponse, vote |
+Pour remplacer un plan par une vraie capture, déposer un fichier du même nom dans `film/H` (ou `film/V`) et relancer `cut.py`.
+Les sons sont listés dans `SONS.md`.

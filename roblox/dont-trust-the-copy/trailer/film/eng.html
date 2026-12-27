@@ -1,0 +1,3 @@
+<body style="margin:0;background:#000"><script type="module">
+import * as E from '/film/eng.js';import {SHOTS} from '/film/shots.js';
+window.E=E;await E.init();window.begin=async n=>{const s=SHOTS[n];await E.begin(s);return s.d};window.grab=t=>{E.frame(t);return E.shot()};window.list=Object.keys(SHOTS);window.ready=1</script>
