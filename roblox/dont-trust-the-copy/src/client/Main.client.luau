@@ -56,7 +56,7 @@ overlayGui.IgnoreGuiInset = true
 overlayGui.DisplayOrder = 10
 overlayGui.Parent = player.PlayerGui
 
-local hud = Ui.hud(gui)
+local hud = Ui.hud(gui, t)
 local title, subtitle, timer = hud.title, hud.subtitle, hud.timer
 local job, memo, taskLabel, role, toast = hud.job, hud.memo, hud.task, hud.role, hud.toast
 
@@ -518,6 +518,9 @@ Extras.start({
 })
 
 local tools = {
+	toast = function(...)
+		showToast(...)
+	end,
 	gui = gui,
 	button = button,
 	label = label,
@@ -534,7 +537,7 @@ Tips.start(tools)
 local waitingReport = nil
 local finaleOn = false
 local function playFinale(data, humans, name, detail)
-	finaleOn = Finale.play(overlayGui, {
+	local built, result = pcall(Finale.play, overlayGui, {
 		avatar = data.avatar,
 		look = data.look,
 		cry = data.cry,
@@ -552,6 +555,11 @@ local function playFinale(data, humans, name, detail)
 			waitingReport = nil
 		end
 	end)
+	if not built then
+		warn("Scène de fin impossible : " .. tostring(result))
+		Finale.abort()
+	end
+	finaleOn = built and result
 	if finaleOn then
 		gui.Enabled = false
 	end
@@ -616,6 +624,7 @@ local handlers = {}
 function handlers.phase(data)
 	title.Text = if data.night > 0 then t({ k = "night", n = data.night }) .. string.upper(t(data.title)) else t(data.title)
 	subtitle.Text = t(data.subtitle)
+	hud.step(data.phase)
 	Music.play(data.phase)
 	Music.ambience(if data.phase == "CALM" or data.phase == "BLACKOUT" or data.phase == "HUNT" then currentMap else nil)
 	taskLabel.Visible = inRound and not amDead and data.phase == "HUNT"
@@ -691,6 +700,15 @@ function handlers.role(data)
 	role.Text = t(data.text)
 	role.BackgroundColor3 = if isDouble or isKiller then Color3.fromRGB(92, 12, 20) else INK
 	role.Visible = true
+	local shown = role.Text
+	task.delay(14, function()
+		if role.Text == shown then
+			role.Visible = false
+		end
+	end)
+	if data.card then
+		hud.card(t("card." .. data.card), t("card." .. data.card .. ".sub"), if data.card == "human" then BLUE else RED)
+	end
 	torchButton.Visible = not amDead and (currentPhase == "CALM" or currentPhase == "HUNT")
 	Extras.phase(currentPhase, inRound, amDead)
 end
@@ -826,6 +844,13 @@ end
 function handlers.job(data)
 	job.Text = t(data.text)
 	job.Visible = true
+	-- Lu une fois, ça suffit : l'écran se vide
+	local shown = job.Text
+	task.delay(14, function()
+		if job.Text == shown then
+			job.Visible = false
+		end
+	end)
 end
 
 function handlers.detective(data)
@@ -1039,6 +1064,7 @@ handlers["end"] = function(data)
 	Music.ambience(nil)
 	taskLabel.Visible = false
 	currentPhase = "END"
+	hud.step("END")
 	Extras.phase("END", inRound, amDead)
 	Extras.photo({})
 	endsAt = os.clock() + data.duration

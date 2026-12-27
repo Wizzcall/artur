@@ -1,5 +1,6 @@
 -- Tous les réglages du jeu sont ici : change une valeur, relance, teste.
 return {
+	Version = "1.3", -- affichée dans le diagnostic
 	-- TEST DANS STUDIO UNIQUEMENT : "DOUBLE", "KILLER", "TARGET" (le vrai copié), "WITNESS" ou nil (hasard)
 	ForceRole = nil :: string?,
 	-- TEST DANS STUDIO UNIQUEMENT : la scène du Double, "stand", "ceiling", "mirror", "door", "crawl" ou nil (hasard)
@@ -10,10 +11,10 @@ return {
 
 	MaxParticipants = 12,
 	MinParticipants = 8, -- complété par des bots s'il manque des joueurs
-	MaxNights = 4,
+	MaxNights = 3,
 	DoubleMasks = 2, -- il faut démasquer le Double ce nombre de fois pour le bannir
 	BigGroup = 11, -- à partir de ce nombre de participants, deux victimes possibles par nuit
-	FusesPerParticipant = 8.5, -- fusibles à poser pour s'échapper = ce nombre x participants
+	FusesPerParticipant = 6.5, -- fusibles à poser pour s'échapper = ce nombre x participants
 
 	FusesExtra = 10, -- fusibles en plus par participant au-delà de MinParticipants
 
@@ -21,11 +22,11 @@ return {
 	LobbyTime = 20,
 	CalmTime = 30,
 	BlackoutTime = 5,
-	HuntTime = 70,
-	QuestionTime = 14,
+	HuntTime = 65,
+	QuestionTime = 12,
 	AnswerShowTime = 4,
 	QuestionsPerTrial = 3,
-	VoteTime = 20,
+	VoteTime = 15,
 	RevealTime = 7,
 	EndTime = 21, -- scène de fin au ralenti (7,4 s), puis bilan
 
@@ -51,8 +52,8 @@ return {
 	TraceLife = 10, -- chaque trace s'efface au bout de ce temps
 
 	-- Obscurité pendant la chasse : 1 = comme pendant le calme, 0 = noir total
-	HuntLight = 0.16, -- lampes du plafond
-	HuntAmbient = 0.4, -- lumière générale
+	HuntLight = 0.42, -- lampes du plafond
+	HuntAmbient = 0.85, -- lumière générale
 
 	-- Sous-sol, passages secrets et événements
 	HeavyFuse = 2, -- valeur du fusible lourd, un par nuit au sous-sol
@@ -102,17 +103,19 @@ return {
 	BotWalkSpeed = 16,
 	BotRealCorrect = 0.85, -- chance qu'un vrai bot réponde juste
 	BotDoubleCorrect = 0.75, -- chance qu'un Double bot réponde juste
-	BotVoteSmart = 0.6, -- chance qu'un bot vote selon les réponses
+	BotVoteSmart = 0.8, -- chance qu'un bot vote selon les réponses
 	BotFuseChance = 0.45,
 	BotDetectiveChance = 0.5, -- chance qu'un Détective bot utilise sa question à ce procès
 	BotTrapChance = 0.12, -- à chaque décision du Double bot pendant la chasse
 
 	-- La peur monte par vagues : répit, montée, silence, apparition (secondes, au hasard entre deux valeurs)
-	DreadRest = { 6, 11 }, -- répit : un petit événement de décor, rien de plus
-	DreadBuild = { 7, 11 }, -- ça s'approche : pas, souffle, lampes, l'image s'assombrit
-	DreadFalse = 0.2, -- parfois il ne se passe rien, et c'est pire
+	DreadRest = { 3, 9 }, -- répit : un petit événement de décor, rien de plus
+	DreadBuild = { 3, 10 }, -- ça s'approche : pas, souffle, lampes, l'image s'assombrit
+	DreadAmbush = 0.3, -- chance qu'il surgisse sans aucune annonce
+	DreadTwice = 0.25, -- chance qu'il revienne juste après
+	DreadFalse = 0.15, -- parfois il ne se passe rien, et c'est pire
 	HauntPerNight = 0.13, -- chaque nuit, les vagues se rapprochent de 13 %
-	HauntCalmFactor = 2, -- répit deux fois plus long avant la coupure
+	HauntCalmFactor = 1.4, -- répit plus long avant la coupure
 	ScatterDelay = { 2.5, 6 }, -- bruitages du décor
 
 	-- Portes

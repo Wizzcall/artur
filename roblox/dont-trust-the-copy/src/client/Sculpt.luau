@@ -2,6 +2,7 @@
 --   1. Monstre.glb importé dans Studio (marche avec tous les comptes, textures nettes) ;
 --   2. sinon les maillages de Flesh, si le réglage « Mesh / Image APIs » est permis ;
 --   3. sinon la créature de secours en ellipsoïdes de Creature.luau.
+local ContentProvider = game:GetService("ContentProvider")
 local AssetService = game:GetService("AssetService")
 local EncodingService = game:GetService("EncodingService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -9,7 +10,29 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Creature = require(Shared:WaitForChild("Creature"))
 local Layout = require(Shared:WaitForChild("MonsterLayout"))
 
-local Sculpt = {}
+local Sculpt = { ok = false, status = "en préparation (version simple en attendant)" }
+
+-- Un maillage qui ne se télécharge pas donne un monstre invisible, sans aucune erreur.
+-- On vérifie donc chaque morceau ; la version simple sert tant que tout n'est pas là.
+local function download(templates)
+	for name, entry in templates do
+		local surface = entry.part:FindFirstChildOfClass("SurfaceAppearance")
+		local loaded = true
+		ContentProvider:PreloadAsync({ entry.part }, function(id, status)
+			if status ~= Enum.AssetFetchStatus.Success and id == entry.part.MeshId then
+				loaded = false
+			end
+		end)
+		assert(loaded, "maillage refusé par Roblox : " .. name)
+		if surface then
+			ContentProvider:PreloadAsync({ surface }, function(_, status)
+				if status ~= Enum.AssetFetchStatus.Success then
+					surface:Destroy() -- mieux vaut une peau unie qu'un damier
+				end
+			end)
+		end
+	end
+end
 
 local PARTS = { "Head", "Jaw", "Hair", "UpperTorso", "LowerTorso", "UpperArm", "LowerArm", "Hand", "UpperLeg", "LowerLeg", "Foot" }
 local RECORD = 12 -- octets par sommet : position 3 x u16, normale 3 x i8, couleur 3 x u8
@@ -109,13 +132,19 @@ function Sculpt.start()
 		ReplicatedStorage:WaitForChild("Monsters", 20) -- créé juste après le rangement du monstre importé
 		local folder = ReplicatedStorage:FindFirstChild("MonstreSculpte")
 		if folder then
-			local ok, result = pcall(Sculpt.imported, folder)
+			local ok, result = pcall(function()
+				local list = Sculpt.imported(folder)
+				download(list)
+				return list
+			end)
 			if ok then
 				Creature.templates = result
+				Sculpt.ok, Sculpt.status = true, "modèle importé, téléchargé"
 				print("Monstre importé : prêt")
 				return
 			end
-			warn("Monstre importé inutilisable : " .. tostring(result))
+			Sculpt.reason = tostring(result)
+			warn("Monstre importé inutilisable : " .. Sculpt.reason)
 		end
 		local templates = {}
 		local ok, message = pcall(function()
@@ -126,8 +155,10 @@ function Sculpt.start()
 		end)
 		if ok then
 			Creature.templates = templates
+			Sculpt.ok, Sculpt.status = true, "maillage de secours"
 			print("Monstre sculpté : prêt")
 		else
+			Sculpt.status = "version simple. " .. (Sculpt.reason or "") .. " / " .. tostring(message)
 			warn("Monstre sculpté indisponible, version simple utilisée : " .. tostring(message))
 		end
 	end)

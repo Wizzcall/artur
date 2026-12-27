@@ -45,34 +45,72 @@ function Bots.start(world, round, bot)
 		return bot.alive and world.round == round and round:canInteract(bot)
 	end
 
-	-- Avance vers un point ; abandonne si la phase change ou après `limit` secondes
+	-- Avance vers un point. Coincé ? Il saute, fait un pas de côté et cherche un autre chemin.
+	-- Abandonne si la phase change ou après `limit` secondes.
+	local lost = 0
 	local function walkTo(goal, limit, arrived)
 		local phase = round.phase
-		local path = PathfindingService:CreatePath({ AgentRadius = 2, AgentHeight = 5, AgentCanJump = false })
-		local ok = pcall(function()
-			path:ComputeAsync(root.Position, goal)
-		end)
-		if not ok or path.Status ~= Enum.PathStatus.Success then
-			return false
-		end
 		local deadline = os.clock() + limit
-		for _, waypoint in path:GetWaypoints() do
-			local stuckAt = os.clock() + 3
-			humanoid:MoveTo(waypoint.Position)
-			while ((root.Position - waypoint.Position) * Vector3.new(1, 0, 1)).Magnitude > 2 do
-				if not active() or round.phase ~= phase or os.clock() > deadline or os.clock() > stuckAt then
-					humanoid:MoveTo(root.Position)
-					return false
+		local function going()
+			return active() and round.phase == phase and os.clock() < deadline
+		end
+		for attempt = 1, 4 do
+			local path = PathfindingService:CreatePath({ AgentRadius = if attempt < 3 then 2 else 1.2, AgentHeight = 5, AgentCanJump = attempt > 2 })
+			local ok = pcall(function()
+				path:ComputeAsync(root.Position, goal)
+			end)
+			local stuck = not ok or path.Status ~= Enum.PathStatus.Success
+			for _, waypoint in if stuck then {} else path:GetWaypoints() do
+				local stuckAt = os.clock() + 1.6
+				humanoid:MoveTo(waypoint.Position)
+				while ((root.Position - waypoint.Position) * Vector3.new(1, 0, 1)).Magnitude > 2 do
+					if not going() then
+						humanoid:MoveTo(root.Position)
+						return false
+					end
+					world:openNear(bot)
+					if arrived and arrived() then
+						humanoid:MoveTo(root.Position)
+						lost = 0
+						return true
+					end
+					if os.clock() > stuckAt then
+						stuck = true
+						break
+					end
+					task.wait(0.1)
 				end
-				world:openNear(bot)
-				if arrived and arrived() then
-					humanoid:MoveTo(root.Position)
-					return true
+				if stuck then
+					break
 				end
-				task.wait(0.1)
+			end
+			if not stuck then
+				lost = 0
+				return true
+			end
+			if not going() then
+				return false
+			end
+			humanoid.Jump = true
+			humanoid:MoveTo(root.Position + Vector3.new(rng:NextNumber(-4, 4), 0, rng:NextNumber(-4, 4)))
+			task.wait(0.45)
+		end
+		-- Vraiment enfermé (meuble, porte bloquée) : au bout de trois échecs, il repart du point libre le plus proche
+		lost += 1
+		if lost >= 3 and going() then
+			lost = 0
+			local best, near = nil, math.huge
+			for _, spot in world.arena.spawns do
+				local distance = (spot - root.Position).Magnitude
+				if distance < near then
+					best, near = spot, distance
+				end
+			end
+			if best then
+				bot.model:PivotTo(CFrame.new(best))
 			end
 		end
-		return true
+		return false
 	end
 
 	local function repair()
@@ -85,7 +123,11 @@ function Bots.start(world, round, bot)
 		if #choices == 0 then
 			return
 		end
-		local entry = choices[rng:NextInteger(1, #choices)]
+		-- Un des trois plus proches, pour qu'ils ne courent pas tous au même
+		table.sort(choices, function(a, b)
+			return (a.part.Position - root.Position).Magnitude < (b.part.Position - root.Position).Magnitude
+		end)
+		local entry = choices[rng:NextInteger(1, math.min(3, #choices))]
 		if not bot.carrying and walkTo(entry.part.Position, 18) then
 			task.wait(0.6)
 			world:takeFuse(bot, entry)
@@ -167,6 +209,52 @@ function Bots.start(world, round, bot)
 		return true
 	end
 
+	-- Un cri tout près : n'importe qui s'enfuit, le Double aussi, sinon il se trahirait
+	local heard = 0
+	local function flee()
+		local scream = world.lastScream
+		if not scream or scream.at <= heard or world:now() - scream.at > 5 then
+			return false
+		end
+		heard = scream.at
+		if (scream.position - root.Position).Magnitude > 34 then
+			return false
+		end
+		local best, far = nil, 0
+		for _ = 1, 5 do
+			local spot = world.arena.spawns[rng:NextInteger(1, #world.arena.spawns)]
+			local distance = (spot - scream.position).Magnitude
+			if distance > far then
+				best, far = spot, distance
+			end
+		end
+		humanoid.WalkSpeed = Config.BotWalkSpeed * 1.2
+		walkTo(best, 8)
+		humanoid.WalkSpeed = Config.BotWalkSpeed
+		return true
+	end
+
+	-- Seul dans le noir : il rejoint quelqu'un et reste près de lui
+	local function regroup()
+		local nearest, best = nil, math.huge
+		for _, p in round:living() do
+			if p ~= bot and not p.hidden then
+				local distance = world:distance(bot, p)
+				if distance < best then
+					nearest, best = p, distance
+				end
+			end
+		end
+		local other = nearest and world.root(nearest)
+		if not other or best < 14 then
+			return false
+		end
+		walkTo(other.Position, 7, function()
+			return world:distance(bot, nearest) < 7
+		end)
+		return true
+	end
+
 	local function hunt()
 		-- Vise la victime la plus isolée
 		local victim, bestScore = nil, -1
@@ -185,7 +273,14 @@ function Bots.start(world, round, bot)
 		end
 		local victimRoot = victim and world.root(victim)
 		if victimRoot then
-			walkTo(victimRoot.Position, 4)
+			-- Il suit la cible au lieu de courir vers l'endroit où elle était
+			for _ = 1, 3 do
+				if walkTo(victimRoot.Position, 2.5, function()
+					return world:distance(bot, victim) <= Config.AttackRange - 2
+				end) or not active() then
+					break
+				end
+			end
 			if active() and world:distance(bot, victim) <= Config.AttackRange then
 				round:attack(bot)
 			end
@@ -228,12 +323,16 @@ function Bots.start(world, round, bot)
 					task.wait(0.2) -- éteindre ou rallumer par moments : rien ne distingue le Double
 				elseif bot.battery < 10 and rng:NextNumber() < 0.35 then
 					recharge()
+				elseif round.phase == "HUNT" and flee() then
+					task.wait(0.2)
 				elseif hunting and rng:NextNumber() < 0.2 then
 					search()
 				elseif hunting then
 					hunt()
 				elseif not round:isEvil(bot) and round.phase == "HUNT" and world:now() >= bot.hideReady and rng:NextNumber() < Config.BotHideChance then
 					hide()
+				elseif round.phase == "HUNT" and rng:NextNumber() < 0.3 and regroup() then
+					task.wait(rng:NextNumber(0.3, 1.2))
 				elseif not bot.carrying and rng:NextNumber() < Config.BotTaskChance then
 					mission()
 				elseif bot.carrying or rng:NextNumber() < Config.BotFuseChance then

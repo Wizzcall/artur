@@ -66,7 +66,7 @@ function Tips.phase(name, playing, dead)
 			Tips.show("tip.ghost", 1)
 		end
 	elseif name == "CALM" then
-		Tips.show(if state.killer then "tip.killer" elseif state.evil then "tip.double" else "tip.fuse", 3)
+		Tips.show(if state.killer then "tip.killer" elseif state.evil then "tip.double" else "tip.fuse", 8.5) -- après la carte du rôle
 	elseif name == "HUNT" then
 		Tips.show(if state.killer then "tip.killer.hunt" elseif state.evil then "tip.double.hunt" else "tip.hunt", 3.5)
 		if not state.evil then

@@ -2,6 +2,7 @@
 local CaptureService = game:GetService("CaptureService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -36,7 +37,10 @@ local function portrait(view, scare)
 			LeftElbow = CFrame.Angles(math.rad(-28), 0, 0), RightElbow = CFrame.Angles(math.rad(-28), 0, 0),
 			Neck = CFrame.Angles(0.2, 0, 0.16),
 		})
-	copy.Parent = view
+	-- Un WorldModel : c'est lui qui sait afficher un personnage dans une image
+	local world = Instance.new("WorldModel")
+	world.Parent = view
+	copy.Parent = world
 	local head = copy:FindFirstChild("Head")
 	eyes = if head then head.Position else eyes + Vector3.new(0, 2, 0)
 	-- Le visage du monstre juste au-dessus de son épaule
@@ -44,7 +48,7 @@ local function portrait(view, scare)
 	Creature.scale(rig, if calm then 0.72 else 0.95)
 	local face = Creature.pose(rig, CFrame.new(), 0, 0, 0.3, -0.3, if calm then 0.15 else 1.1)
 	Creature.pose(rig, CFrame.new(eyes + (if calm then Vector3.new(1.6, 1.05, 1.9) else Vector3.new(0.05, 2.35, 1.6)) - face), 0, 0, 0.3, -0.3, if calm then 0.15 else 1.1)
-	rig.model.Parent = view
+	rig.model.Parent = world
 	local camera = Instance.new("Camera")
 	camera.FieldOfView = 40
 	camera.CFrame = CFrame.lookAt(eyes + Vector3.new(-0.7, if calm then 0.2 else 0, -8.8), eyes + (if calm then Vector3.new(0.6, 0.1, 0) else Vector3.new(0, 0.9, 0)))
@@ -67,7 +71,7 @@ local function polaroid(parent, scare, x, width, tilt)
 	view.Position, view.Size = UDim2.fromScale(0.05, 0.04), UDim2.fromScale(0.9, 0.72)
 	view.BackgroundColor3 = Color3.fromRGB(26, 22, 34)
 	view.BorderSizePixel = 0
-	view.Ambient = Color3.fromRGB(120, 116, 128)
+	view.Ambient = Color3.fromRGB(168, 162, 172)
 	view.LightColor = Color3.fromRGB(255, 250, 240)
 	view.LightDirection = Vector3.new(0.2, -0.3, 1) -- flash de face
 	view.ZIndex = 33
@@ -77,6 +81,9 @@ local function polaroid(parent, scare, x, width, tilt)
 	note.ZIndex = 33
 	note.Text = ui.t({ k = "scare." .. scare.kind, name = scare.name, night = scare.night, room = if scare.room then { k = scare.room } else nil })
 	local ok, shown = pcall(portrait, view, scare)
+	if not ok then
+		warn("Photo impossible : " .. tostring(shown))
+	end
 	if not ok or not shown then
 		card:Destroy()
 		return nil
@@ -96,6 +103,10 @@ function Report.close()
 end
 
 local function share(button)
+	if RunService:IsStudio() then
+		ui.toast("report.studio", 5) -- la fenêtre de partage n'existe que dans l'appli Roblox
+		return
+	end
 	button.Visible = false -- le bouton ne doit pas être sur la photo
 	task.wait(0.1)
 	local ok, message = pcall(function()
@@ -109,6 +120,7 @@ local function share(button)
 	end)
 	if not ok then
 		warn("Capture impossible : " .. tostring(message))
+		ui.toast("report.failed", 4)
 	end
 	task.wait(2)
 	button.Visible = true

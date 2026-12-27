@@ -1086,6 +1086,7 @@ function Round:calm()
 			self.world:send(p, "role", {
 				isDouble = p == self.double,
 				isKiller = p == self.killer,
+				card = if p == self.double then "double" elseif p == self.killer then "killer" else "human",
 				text = if p == self.double then "role.double" elseif p == self.killer then "role.killer" else "role.human",
 			})
 		end

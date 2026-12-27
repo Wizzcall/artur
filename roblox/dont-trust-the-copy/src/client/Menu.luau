@@ -3,6 +3,7 @@
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
+local Doctor = require(script.Parent:WaitForChild("Doctor"))
 local Events = require(script.Parent:WaitForChild("Events"))
 local Haunts = require(script.Parent:WaitForChild("Haunts"))
 local Mutation = require(script.Parent:WaitForChild("Mutation"))
@@ -100,14 +101,26 @@ function Menu.start(ui)
 				b.ZIndex = 21
 			end
 		end
-		line(EVENTS, 0.84, VIOLET, Events.rehearse)
-		line({ "win", "lose", "report" }, 0.915, GREEN, ui.rehearse)
+		line(EVENTS, 0.84, VIOLET, function(name)
+			if not Events.rehearse(name) then
+				ui.toast("menu.test.arena", 5)
+			end
+		end)
+		line({ "win", "lose", "report", "DIAGNOSTIC" }, 0.915, GREEN, function(name)
+			if name == "DIAGNOSTIC" then
+				Doctor.toggle(ui.gui)
+			else
+				ui.rehearse(name)
+			end
+		end)
 		line(SCENES, 0.69, Ui.Color.red, function(name)
 			Mutation.rehearse(ui.overlay, name)
 		end)
 		line(SCARES, 0.765, VIOLET, function(name)
 			task.wait(1) -- le temps de se remettre à marcher
-			Haunts.rehearse(name)
+			if not Haunts.rehearse(name) then
+				ui.toast("menu.test.fail", 5)
+			end
 		end)
 	end
 

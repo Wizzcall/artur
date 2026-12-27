@@ -1,0 +1,127 @@
+-- Studio seulement : l'écran de diagnostic. Il dit ce qui a chargé, ce qui a échoué,
+-- garde les dernières erreurs, et fait écouter chaque son avec son nom.
+local ContentProvider = game:GetService("ContentProvider")
+local Debris = game:GetService("Debris")
+local LogService = game:GetService("LogService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local SoundService = game:GetService("SoundService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local Sounds = require(Shared:WaitForChild("Sounds"))
+local Faces = require(script.Parent:WaitForChild("Faces"))
+local Sculpt = require(script.Parent:WaitForChild("Sculpt"))
+local Ui = require(script.Parent:WaitForChild("Ui"))
+
+local Doctor = {}
+
+local errors = {}
+LogService.MessageOut:Connect(function(message, kind)
+	if kind == Enum.MessageType.MessageError then
+		table.insert(errors, 1, string.sub(message, 1, 150))
+		errors[5] = nil
+	end
+end)
+
+-- Les familles de sons qu'on entend quand ça fait peur
+local FAMILIES = {
+	{ "montée", Sounds.Dread.rise }, { "nappe", Sounds.Dread.swell }, { "boum", Sounds.Dread.boom },
+	{ "impact", Sounds.Dread.hit }, { "murmures", Sounds.Dread.whispers }, { "piqûre", Sounds.Haunt.sting },
+	{ "ruée", Sounds.Haunt.rush }, { "grogne", Sounds.Haunt.growl }, { "souffle", Sounds.Haunt.breath },
+	{ "os", Sounds.Haunt.bone }, { "cri monstre", Sounds.Monster.cry }, { "couche cri", Sounds.Monster.layer },
+	{ "cri humain", Sounds.Scream }, { "musique calme", Sounds.Music.CALM[1] }, { "musique chasse", Sounds.Music.HUNT[1] },
+}
+
+local function checkSounds()
+	local list, failed = {}, {}
+	for _, family in FAMILIES do
+		for i, id in family[2] do
+			local sound = Instance.new("Sound")
+			sound.SoundId = id
+			sound.Name = family[1] .. " " .. i
+			table.insert(list, sound)
+		end
+	end
+	for _, sound in list do
+		pcall(function()
+			ContentProvider:PreloadAsync({ sound }, function(_, status)
+				if status ~= Enum.AssetFetchStatus.Success then
+					table.insert(failed, sound.Name)
+				end
+			end)
+		end)
+	end
+	return #list, failed
+end
+
+local panel
+function Doctor.toggle(gui)
+	if panel then
+		panel:Destroy()
+		panel = nil
+		return
+	end
+	local mine = Ui.panel(gui, UDim2.fromScale(0.5, 0.52), UDim2.fromScale(0.7, 0.8), 50)
+	panel = mine
+	mine.Name = "Doctor"
+	local text = Ui.label(mine, UDim2.fromScale(0.5, 0.03), UDim2.fromScale(0.94, 0.5), 17)
+	text.TextXAlignment = Enum.TextXAlignment.Left
+	text.ZIndex = 51
+	local soundLine = "⏳ Sons : vérification…"
+	local function draw()
+		local character = Players.LocalPlayer.Character
+		local copy = Faces.get(Players.LocalPlayer.DisplayName)
+		text.Text = table.concat({
+			"DIAGNOSTIC — version " .. Config.Version,
+			(if Sculpt.ok then "✅" else "❌") .. " Monstre : " .. Sculpt.status,
+			(if copy then "✅" else "❌") .. " Ton avatar : " .. (if copy then "copie possible" elseif character then "copie refusée" else "pas de personnage"),
+			"• Visages gardés dans cette partie : " .. Faces.count(),
+			soundLine,
+			if #errors == 0 then "✅ Aucune erreur" else "❌ Erreurs :\n" .. table.concat(errors, "\n"),
+		}, "\n")
+		if copy then
+			copy:Destroy()
+		end
+	end
+	draw()
+	task.spawn(function()
+		local total, failed = checkSounds()
+		soundLine = if #failed == 0
+			then "✅ Sons : " .. total .. " sur " .. total
+			else "❌ Sons muets : " .. table.concat(failed, ", ")
+		if panel == mine then
+			draw()
+		end
+	end)
+	-- Un clic joue le son suivant de la famille, et le bouton affiche lequel
+	local playing
+	for i, family in FAMILIES do
+		local turn, b = 0, nil
+		b = Ui.button(mine, family[1], Ui.Color.violet, function()
+			turn = turn % #family[2] + 1
+			b.Text = family[1] .. " " .. turn .. "/" .. #family[2]
+			if playing then
+				playing:Destroy()
+			end
+			playing = Instance.new("Sound")
+			playing.SoundId = family[2][turn]
+			playing.Volume = 0.9
+			playing.Parent = SoundService
+			playing:Play()
+			Debris:AddItem(playing, 12)
+		end)
+		b.Size = UDim2.fromScale(0.178, 0.09)
+		b.Position = UDim2.fromScale(0.03 + (i - 1) % 5 * 0.19, 0.55 + math.floor((i - 1) / 5) * 0.105)
+		b.ZIndex = 51
+	end
+	local close = Ui.button(mine, "OK", Ui.Color.grey, function()
+		if playing then
+			playing:Destroy()
+		end
+		Doctor.toggle(gui)
+	end)
+	close.Size, close.Position, close.ZIndex = UDim2.fromScale(0.2, 0.08), UDim2.fromScale(0.4, 0.895), 51
+end
+
+return Doctor

@@ -127,7 +127,7 @@ function Ui.button(parent, text, color, callback)
 end
 
 -- ===== Ce qui reste à l'écran pendant la partie =====
-function Ui.hud(gui)
+function Ui.hud(gui, translate)
 	local C = Ui.Color
 	local at, size = UDim2.fromScale, UDim2.fromScale
 	local hud = {}
@@ -161,6 +161,52 @@ function Ui.hud(gui)
 		hud.progress.Visible, track.Visible = false, false
 	end
 	hud.progress.Visible = false
+
+	-- Où en est la nuit : quatre étapes, la bonne est allumée
+	local steps = Instance.new("Frame")
+	steps.Name = "Steps"
+	steps.AnchorPoint = Vector2.new(0.5, 0)
+	steps.Position, steps.Size = at(0.5, 0.174), size(0.32, 0.026)
+	steps.BackgroundTransparency, steps.Visible = 1, false
+	steps.Parent = gui
+	local STEPS = { { "step.watch", CALM = true }, { "step.hunt", BLACKOUT = true, HUNT = true }, { "step.trial", QUESTION = true }, { "step.vote", VOTE = true } }
+	local cells = {}
+	for i, entry in STEPS do
+		cells[i] = Ui.label(steps, at((i - 0.5) / 4, 0), size(0.235, 1), 13, C.ink)
+		cells[i].Text = translate(entry[1])
+	end
+	function hud.step(phase)
+		local found = false
+		for i, entry in STEPS do
+			local on = entry[phase] == true
+			found = found or on
+			cells[i].BackgroundColor3 = if on then C.red else C.ink
+			cells[i].TextTransparency = if on then 0 else 0.5
+		end
+		steps.Visible = found
+	end
+
+	-- La carte de rôle : qui tu es, et tes trois choses à faire
+	local card = Ui.panel(gui, at(0.5, 0.47), size(0.46, 0.4), 15)
+	card.Name = "RoleCard"
+	card.Visible = false
+	local head = Ui.label(card, at(0.5, 0.06), size(0.9, 0.24), 46)
+	local body = Ui.label(card, at(0.5, 0.34), size(0.86, 0.58), 22)
+	head.ZIndex, body.ZIndex = 16, 16
+	body.TextXAlignment = Enum.TextXAlignment.Left
+	local cardToken = 0
+	function hud.card(title, text, color)
+		cardToken += 1
+		local token = cardToken
+		head.Text, body.Text = title, text
+		head.TextColor3 = color:Lerp(Color3.new(1, 1, 1), 0.45)
+		card.Visible = true
+		task.delay(8, function()
+			if token == cardToken then
+				card.Visible = false
+			end
+		end)
+	end
 
 	hud.job = Ui.label(gui, at(0.885, 0.098), size(0.2, 0.045), 15, C.purple)
 	hud.memo = Ui.label(gui, at(0.12, 0.3), size(0.2, 0.11), 20, C.purple)

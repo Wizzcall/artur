@@ -34,6 +34,15 @@ Reconstruire : `rojo build -o DontTrustTheCopy.rbxlx` · Tests : `sh tests/run.s
 - **Taille du serveur** : 12 joueurs maximum.
 - **Questionnaire de maturité** : déclarer la peur forte, les sursauts et la violence sans sang.
 
+## Version 1.3 : ce qui restait invisible
+- **Monstre** (`Sculpt.luau`) : chaque maillage est vérifié au chargement. Refusé ou trop lent : la version simple le remplace, jamais du vide.
+- **Fin et photos** : avatars détachés de leurs articulations, copie visible même en vue subjective, `WorldModel` dans les photos. Si la scène échoue, le texte de fin prend le relais.
+- **Diagnostic** (`Doctor.luau`, menu **P** dans Studio) : état du monstre, de l'avatar et des sons, dernières erreurs, écoute de chaque son avec son nom.
+- **Lumière de chasse** : `HuntLight`, `HuntAmbient`, lampe torche et exposition relevées.
+- **Rythme** : `DreadAmbush` (sans annonce), `DreadTwice` (il revient), attentes plus courtes et plus irrégulières.
+- **Règles** : carte de rôle au début, étapes de la nuit en haut de l'écran, 3 nuits plus courtes.
+- **Bots** : ils se décoincent, se regroupent, fuient les cris, suivent leur cible et votent mieux.
+
 ## Version 1.2 : retours du premier test complet
 - **La peur monte par vagues** (`Haunts.luau`, réglages `DreadRest`, `DreadBuild`, `DreadFalse`) : répit, montée (pas qui se rapprochent, bords de l'image qui s'assombrissent, lampes), silence, puis une apparition. Une fois sur cinq, rien.
 - **Trois rencontres** : `statue` (il n'avance que si tu ne le regardes pas), `charge` (il galope à quatre pattes), `overhead` (il passe au plafond). Le monstre croisé est celui de la map.

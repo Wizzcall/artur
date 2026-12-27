@@ -22,9 +22,12 @@ local function copyOf(character)
 			object:Destroy()
 		elseif object:IsA("BasePart") then
 			object.Anchored, object.CanCollide, object.CanQuery, object.CanTouch = true, false, false, false
+			object.LocalTransparencyModifier = 0 -- en vue subjective, ton propre corps est caché
 		elseif object:IsA("Humanoid") then
 			object.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 			object.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
+			-- Une statue : sans ça, Roblox la croit morte dès qu'on détache une articulation
+			object.RequiresNeck, object.BreakJointsOnDeath, object.EvaluateStateMachine = false, false, false
 		end
 	end
 	return copy
@@ -45,6 +48,14 @@ function Faces.capture(list)
 	end
 end
 
+function Faces.count()
+	local n = 0
+	for _ in kept do
+		n += 1
+	end
+	return n
+end
+
 -- Une nouvelle copie, prête à poser ; nil si on n'a jamais vu ce joueur
 function Faces.get(name)
 	if kept[name] then
@@ -54,6 +65,8 @@ function Faces.get(name)
 	return if name == me.DisplayName then copyOf(me.Character) else nil
 end
 
+local skeletons = setmetatable({}, { __mode = "k" }) -- avatar -> ses articulations, relevées une fois
+
 -- Remet l'avatar droit, pieds en `ground`, puis plie les articulations demandées.
 -- bends = { LeftShoulder = CFrame, ... } (noms des articulations R15)
 function Faces.pose(model, ground, bends)
@@ -62,24 +75,35 @@ function Faces.pose(model, ground, bends)
 	local height = if humanoid and humanoid.HipHeight > 0.5 then humanoid.HipHeight + root.Size.Y / 2 else 3
 	model:PivotTo(ground * CFrame.new(0, height, 0))
 	-- Chaque articulation relie deux pièces : on les replace de proche en proche depuis le bassin
+	local bones = skeletons[model]
+	if not bones then
+		bones = {}
+		for _, joint in model:GetDescendants() do
+			local bone
+			if joint:IsA("Motor6D") or joint.ClassName == "Weld" then
+				bone = { a = joint.Part0, b = joint.Part1, from = joint.C0, to = joint.C1:Inverse(), name = joint.Name }
+			elseif joint.ClassName == "AnimationConstraint" and joint.Attachment0 and joint.Attachment1 then
+				local from, to = joint.Attachment0, joint.Attachment1
+				bone = { a = from.Parent, b = to.Parent, from = from.CFrame, to = to.CFrame:Inverse(), name = joint.Name }
+			end
+			if bone and bone.a and bone.b then
+				table.insert(bones, bone)
+			end
+			if bone then
+				joint:Destroy() -- sinon le moteur physique peut remettre l'avatar en place
+			end
+		end
+		skeletons[model] = bones
+	end
 	local links = {}
 	local function link(a, b, offset)
 		links[a] = links[a] or {}
 		table.insert(links[a], { b, offset })
 	end
-	for _, joint in model:GetDescendants() do
-		local a, b, offset
-		if joint:IsA("Motor6D") or joint.ClassName == "Weld" then
-			a, b = joint.Part0, joint.Part1
-			offset = joint.C0 * (bends[joint.Name] or CFrame.new()) * joint.C1:Inverse()
-		elseif joint.ClassName == "AnimationConstraint" and joint.Attachment0 and joint.Attachment1 then
-			a, b = joint.Attachment0.Parent, joint.Attachment1.Parent
-			offset = joint.Attachment0.CFrame * (bends[joint.Name] or CFrame.new()) * joint.Attachment1.CFrame:Inverse()
-		end
-		if a and b then
-			link(a, b, offset)
-			link(b, a, offset:Inverse())
-		end
+	for _, bone in bones do
+		local offset = bone.from * (bends[bone.name] or CFrame.new()) * bone.to
+		link(bone.a, bone.b, offset)
+		link(bone.b, bone.a, offset:Inverse())
 	end
 	local done, queue = { [root] = true }, { root }
 	while #queue > 0 do

@@ -117,6 +117,7 @@ function World:scream(p)
 	holder.Size = Vector3.one
 	holder.Position = self:_nearestRoom(r.Position).center + Vector3.new(0, 6, 0)
 	holder.Parent = workspace
+	self.lastScream = { position = r.Position, at = self:now() } -- les bots proches s'enfuient
 	-- On pioche dans un sac : aucun cri ne revient avant que tous soient passés
 	if not self.screams or #self.screams == 0 then
 		self.screams = Rules.shuffle(self.rng, Sounds.Scream)

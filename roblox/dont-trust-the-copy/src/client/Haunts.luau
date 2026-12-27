@@ -118,7 +118,7 @@ local function spawnMonster()
 	glow.Size, glow.Transparency = Vector3.one * 0.1, 1
 	glow.Anchored, glow.CanCollide, glow.CanQuery, glow.CanTouch = true, false, false, false
 	local light = Instance.new("PointLight")
-	light.Color, light.Range, light.Brightness, light.Shadows = Color3.fromRGB(170, 190, 220), 12, 2, false
+	light.Color, light.Range, light.Brightness, light.Shadows = Color3.fromRGB(190, 204, 226), 20, 4, false
 	light.Parent = glow
 	glow.Parent = rig.model
 	-- Il bouge comme un film auquel il manque des images, avec des coups de tête trop rapides
@@ -233,10 +233,11 @@ end
 -- Il est derrière toi. Il ne disparaît que quand tu te retournes.
 local function behind()
 	local feet, look = viewpoint()
-	if not feet or clear(feet, -look, 13) < 12 then
+	local room = if feet then clear(feet, -look, 13) else 0
+	if room < 7 then
 		return false
 	end
-	local spot = feet - look * 10
+	local spot = feet - look * math.min(room - 2, 10)
 	local move, remove = spawnMonster()
 	play(Sounds.Haunt.breath, 1, spot + Vector3.new(0, 7, 0))
 	local start = os.clock()
@@ -751,14 +752,17 @@ local SMALL = {
 
 local currentNight = 1
 local lastEvent = nil
-local function draw(list)
+local function draw(list, tried)
 	local isolated, total, pool = alone(), 0, {}
 	for _, entry in list do
-		if entry[2] ~= lastEvent and currentNight >= (entry[4] or 1) then
+		if entry[2] ~= lastEvent and not tried[entry[2]] and currentNight >= (entry[4] or 1) then
 			local weight = entry[1] * (if entry[3] and isolated then 2 else 1)
 			total += weight
 			table.insert(pool, { weight, entry[2] })
 		end
+	end
+	if #pool == 0 then
+		return nil
 	end
 	local roll = random:NextNumber(0, total)
 	for _, entry in pool do
@@ -772,8 +776,13 @@ end
 
 -- Un événement peut être impossible ici (mur trop proche) : on en tente un autre
 local function happen(list)
-	for _ = 1, 6 do
-		local event = draw(list)
+	local tried = {}
+	for _ = 1, #list do
+		local event = draw(list, tried)
+		if not event then
+			break
+		end
+		tried[event] = true
 		local ok, done = pcall(event)
 		if not ok then
 			warn("Événement effrayant interrompu : " .. tostring(done))
@@ -796,7 +805,7 @@ local function build(seconds, allowed)
 	rise:Play()
 	TweenService:Create(rise, TweenInfo.new(seconds), { Volume = 0.75 }):Play()
 	Music.duck(true)
-	Vignette.set(0.85, seconds)
+	Vignette.set(0.5, seconds)
 	local start, nextStep, breathed, sparked = os.clock(), 0, false, false
 	local angle = random:NextNumber(-0.7, 0.7)
 	local fine = true
@@ -847,8 +856,19 @@ function Haunts.start(config, canHaunt, mapName)
 			end
 			task.wait(rest / 2)
 			if canHaunt() then
-				if build(between(config.DreadBuild), canHaunt) and random:NextNumber() > config.DreadFalse then
+				-- Trois façons de l'annoncer, tirées au sort : on ne peut pas apprendre le rythme
+				local mood = random:NextNumber()
+				if mood < config.DreadAmbush then
+					happen(PEAKS) -- rien du tout : il est là
+				elseif build(between(config.DreadBuild), canHaunt) and random:NextNumber() > config.DreadFalse then
 					happen(PEAKS)
+					if random:NextNumber() < config.DreadTwice and canHaunt() then
+						Vignette.set(0, 0.6) -- tu crois que c'est fini
+						task.wait(random:NextNumber(1.2, 3.5))
+						if canHaunt() then
+							happen(PEAKS)
+						end
+					end
 				end
 				Music.duck(false)
 				Vignette.set(0, 2.5)

@@ -99,7 +99,7 @@ local function thing(data)
 	body.Anchored, body.CanCollide, body.CanQuery = true, false, false
 	body.Parent = rig.model
 	local light = Instance.new("PointLight")
-	light.Color, light.Range, light.Brightness = Color3.fromRGB(255, 70, 40), 20, 2.4
+	light.Color, light.Range, light.Brightness = Color3.fromRGB(255, 70, 40), 26, 3.6
 	light.Shadows = true
 	light.Parent = body
 	-- La poussière que ses pas font tomber du plafond
@@ -118,7 +118,7 @@ local function thing(data)
 	body.CFrame = CFrame.new(data.from + Vector3.new(0, 3, 0))
 	play(Sounds.Haunt.growl, 1.6, nil, 0.7)
 	play(Sounds.Dread.boom, 1)
-	Vignette.set(0.6, 2)
+	Vignette.set(0.4, 2)
 	local rest = tremble(function()
 		-- Pendant l'annonce ça gronde ; ensuite, c'est sa distance qui compte
 		local t = os.clock() - start - data.warn
@@ -219,7 +219,7 @@ local function fog()
 	mist.Rate = 34
 	mist.Parent = cloud
 	cloud.Parent = workspace.CurrentCamera
-	Vignette.set(0.5, 3)
+	Vignette.set(0.35, 3)
 	task.spawn(function()
 		while on do
 			local at = workspace.CurrentCamera.CFrame.Position
@@ -287,6 +287,9 @@ end
 
 -- Studio : revoir un événement sans partie. La chose traverse la rangée de pièces où tu es.
 function Events.rehearse(kind)
+	if not arena() or math.abs(workspace.CurrentCamera.CFrame.Z) > 90 then
+		return false -- au lobby, il n'y a ni portes ni pièces à traverser
+	end
 	local at = workspace.CurrentCamera.CFrame
 	local lane = math.clamp(math.round(at.Z / 34), -1, 1) * 34
 	local seconds = 9
@@ -297,6 +300,7 @@ function Events.rehearse(kind)
 			Events.stop()
 		end
 	end)
+	return true
 end
 
 function Events.brushed()

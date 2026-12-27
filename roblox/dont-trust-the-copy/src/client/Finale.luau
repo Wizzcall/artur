@@ -16,6 +16,7 @@ local TURN, LENGTH = 2.8, 7.4 -- instants de la transformation et de la fin
 local HUMAN = 0.62
 local random = Random.new()
 local playing = false
+local pieces = {} -- tout ce que la scène a créé
 
 local function frame(parent, position, size, color, z)
 	local f = Instance.new("Frame")
@@ -86,7 +87,8 @@ local function buildSet(folder)
 		l.Parent = holder
 		return l
 	end
-	light(0, 7, 10, Color3.fromRGB(110, 160, 230), 22, 2.4) -- contre-jour
+	light(0, 9, -2, Color3.fromRGB(150, 160, 190), 30, 1.1) -- jamais de noir complet
+	light(0, 7, 10, Color3.fromRGB(110, 160, 230), 22, 2.8) -- contre-jour
 	local key = light(-4.5, 7.5, -8, Color3.fromRGB(255, 226, 196), 22, 2.2)
 	key.Shadows = true
 	return key, light(5, 2.5, -5, Color3.fromRGB(150, 40, 30), 16, 0.9), glow
@@ -102,6 +104,7 @@ function Finale.play(gui, data, text, done)
 	local beforeView = camera.FieldOfView
 	local layer = frame(gui, UDim2.new(), UDim2.fromScale(1, 1), Color3.new(0, 0, 0), 40)
 	layer.BackgroundTransparency = 1
+	pieces = { layer }
 	local black = frame(layer, UDim2.new(), UDim2.fromScale(1, 1), Color3.new(0, 0, 0), 41)
 	frame(layer, UDim2.new(), UDim2.fromScale(1, 0.07), Color3.new(0, 0, 0), 42)
 	frame(layer, UDim2.fromScale(0, 0.87), UDim2.fromScale(1, 0.13), Color3.new(0, 0, 0), 42)
@@ -112,12 +115,14 @@ function Finale.play(gui, data, text, done)
 	local folder = Instance.new("Folder")
 	folder.Name = "FinaleStage"
 	folder.Parent = camera
+	table.insert(pieces, folder)
 	local key, red, glow = buildSet(folder)
 	local spot = STAGE.Position
 	local facing = CFrame.lookAt(spot, spot - Vector3.new(0, 0, 1))
 	local grade = Instance.new("ColorCorrectionEffect")
 	grade.Contrast, grade.Saturation = 0.12, -0.15
 	grade.Parent = Lighting
+	table.insert(pieces, grade)
 
 	local rig = Creature.build(data.look or Mutation.map or "shadow")
 	local ash = Instance.new("ParticleEmitter")
@@ -262,6 +267,16 @@ function Finale.play(gui, data, text, done)
 		end
 	end)
 	return true
+end
+
+-- La scène n'a pas pu se monter : on rend l'écran, et le texte de fin prend le relais
+function Finale.abort()
+	for _, piece in pieces do
+		piece:Destroy()
+	end
+	pieces, playing = {}, false
+	workspace.CurrentCamera.CameraType = Enum.CameraType.Custom
+	Music.duck(false)
 end
 
 return Finale
