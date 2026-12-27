@@ -209,6 +209,9 @@ function Bots.start(world, round, bot)
 						round:fakeScream(bot)
 					end
 				end
+				if rng:NextNumber() < 0.05 then
+					round:say(bot, ({ "alone", "follow", "where", "trust" })[rng:NextInteger(1, 4)])
+				end
 				if bot == round.killer and round.phase == "HUNT" and rng:NextNumber() < Config.BotTrapChance then
 					round:placeTrap(bot, if rng:NextInteger(1, 3) == 1 then "doll" else "trap")
 				end

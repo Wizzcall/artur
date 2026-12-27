@@ -16,7 +16,7 @@ function Round.new(world, config, rules, rng, participants)
 	self.rng = rng
 	self.participants = participants
 	self.fuses = 0
-	self.needed = #participants * config.FusesPerParticipant
+	self.needed = math.ceil(#participants * config.FusesPerParticipant)
 		+ math.max(0, #participants - config.MinParticipants) * config.FusesExtra
 	self.rooms = world:rooms()
 	self.strikes = 0
@@ -42,6 +42,7 @@ function Round.new(world, config, rules, rng, participants)
 		p.hidden, p.hiddenUntil, p.hideReady, p.emoteReady, p.word = nil, 0, 0, 0, ""
 		p.trappedUntil, p.inScene, p.scaredNight, p.game = nil, nil, 0, nil
 		p.tasks, p.tasksDone, p.doors, p.hides = {}, 0, 0, 0
+		p.sayReady, p.hauntReady, p.flawed = 0, 0, false
 		p.torch, p.lit, p.battery = false, false, config.TorchTime
 	end
 	return self
@@ -91,6 +92,7 @@ function Round:waitPhase(duration, early)
 		self:updateHidden()
 		self:updateTraps()
 		self:updateTorches()
+		self:updateFlaws()
 		self.world:wait(0.1)
 	end
 end
@@ -173,6 +175,159 @@ function Round:takeBattery(p)
 	p.battery = math.min(self.config.TorchTime, p.battery + self.config.BatteryPack)
 	self:sendTorch(p)
 	self.world:send(p, "toast", { text = "toast.battery" })
+	return true
+end
+
+-- ===== Le Garde =====
+function Round:offerGuard()
+	self.guarded, self.guardOptions = nil, nil
+	if not self.guard or not self.guard.alive then
+		return
+	end
+	local options = {}
+	for _, p in self.rules.shuffle(self.rng, self:living()) do
+		if p ~= self.guard and p ~= self.lastGuarded and #options < self.config.GuardChoices then
+			table.insert(options, p)
+		end
+	end
+	if #options == 0 then
+		return
+	end
+	self.guardOptions = options
+	if self.guard.isBot then
+		self:protect(self.guard, self.rng:NextInteger(1, #options))
+	else
+		local names = {}
+		for _, p in options do
+			table.insert(names, p.name)
+		end
+		self.world:send(self.guard, "guard", { options = names })
+	end
+end
+
+function Round:protect(p, index)
+	if p ~= self.guard or not p.alive or self.phase ~= "CALM" or not self.guardOptions or type(index) ~= "number" then
+		return false
+	end
+	local chosen = self.guardOptions[index]
+	if not chosen then
+		return false
+	end
+	self.guarded = chosen
+	self.world:send(p, "toast", { text = { k = "toast.guarding", name = chosen.name } })
+	return true
+end
+
+-- ===== Les petits défauts de la copie =====
+local FLAWS = { "eyes", "neck", "smoke" }
+
+function Round:endFlaw()
+	if self.double.flawed then
+		self.double.flawed = false
+		self.world:flaw(self.double, nil)
+	end
+	self.flawAt, self.flawEnd = nil, nil
+end
+
+function Round:updateFlaws()
+	local double, now, delay = self.double, self.world:now(), self.config.FlawDelay
+	local able = self.phase == "HUNT" and double.alive and not double.hidden and not double.trappedUntil
+	if not able then
+		self:endFlaw()
+		self.nextFlaw = now + self.rng:NextNumber() * (delay[2] - delay[1]) + delay[1]
+	elseif double.flawed then
+		if now >= self.flawEnd then
+			self:endFlaw()
+			self.nextFlaw = now + self.rng:NextNumber() * (delay[2] - delay[1]) + delay[1]
+		end
+	elseif self.flawAt then
+		if now >= self.flawAt then
+			double.flawed = true
+			self.flawAt, self.flawEnd = nil, now + self.config.FlawTime
+			self.world:flaw(double, FLAWS[self.rng:NextInteger(1, #FLAWS)])
+		end
+	elseif now >= (self.nextFlaw or math.huge) then
+		self.flawAt = now + self.config.FlawWarn
+		self.world:send(double, "toast", { text = "toast.flaw" })
+	end
+end
+
+-- ===== L'appareil photo =====
+function Round:resetCamera()
+	self.photo, self.cameraOwner = nil, nil
+	self.world:placeCamera()
+	self.world:send(nil, "photoReady", { on = false })
+end
+
+function Round:takeCamera(p)
+	if self.cameraOwner or not self:canInteract(p) then
+		return false
+	end
+	self.cameraOwner = p
+	self.world:send(p, "photoReady", { on = true })
+	self.world:send(p, "toast", { text = "toast.camera", seconds = 5 })
+	return true
+end
+
+function Round:shoot(p, look)
+	if p ~= self.cameraOwner or self.phase ~= "HUNT" or not self:canInteract(p) then
+		return false
+	end
+	local shot = self.world:snapshot(p, look)
+	if not shot then
+		return false
+	end
+	self.cameraOwner = nil
+	self.world:send(p, "photoReady", { on = false })
+	if #shot.seen == 0 then
+		self.world:send(p, "toast", { text = "toast.missed" })
+		return true
+	end
+	-- Compromettante : le Double y est, son masque a glissé ou il laisse des traces
+	shot.proof = table.find(shot.seen, self.double) ~= nil and (self.double.flawed or self.traceUntil ~= nil)
+	self.photo = shot
+	-- Jamais de nom : celui du photographe pourrait trahir le Double
+	self.world:send(nil, "toast", { text = "toast.shot" })
+	return true
+end
+
+-- ===== Fantômes et phrases =====
+local HAUNTS = { door = true, lamp = true, knock = true }
+function Round:haunt(p, kind, near)
+	local now = self.world:now()
+	if p.alive or self.phase ~= "HUNT" or type(kind) ~= "string" or not HAUNTS[kind] or now < p.hauntReady then
+		return false
+	end
+	if not near or not near.alive or self:outcome() then
+		return false
+	end
+	-- Hanter un suspect serait un signal : l'effet part chez quelqu'un d'autre, sans le dire
+	if near == self.double or near == self.target then
+		local others = self:living(function(q)
+			return q ~= self.double and q ~= self.target
+		end)
+		near = others[if #others > 0 then self.rng:NextInteger(1, #others) else 0]
+	end
+	p.hauntReady = now + self.config.HauntCooldown
+	self.world:send(p, "haunted", { seconds = self.config.HauntCooldown })
+	if near then
+		self.world:haunt(near, kind)
+	end
+	return true
+end
+
+local PHRASES = { alone = true, help = true, follow = true, where = true, him = true, real = true, prints = true, trust = true }
+local TALK = { CALM = true, HUNT = true, PHOTO = true, QUESTION = true, ANSWERS = true, VOTE = true }
+function Round:say(p, id)
+	local now = self.world:now()
+	if not p.alive or not TALK[self.phase] or type(id) ~= "string" or not PHRASES[id] or now < p.sayReady then
+		return false
+	end
+	if p.hidden or p.inScene then
+		return false
+	end
+	p.sayReady = now + self.config.SayCooldown
+	self.world:say(p, id)
 	return true
 end
 
@@ -267,6 +422,13 @@ function Round:eliminate(p)
 	p.hidden = nil
 	p.trappedUntil, p.inScene = nil, nil
 	self:updateTorches()
+	if p == self.double then
+		self:endFlaw()
+	end
+	if p == self.cameraOwner then -- il lâche l'appareil : un autre peut le retrouver
+		self.cameraOwner = nil
+		self.world:placeCamera()
+	end
 	self.world:kill(p)
 	self.world:send(p, "dead", {})
 end
@@ -291,13 +453,22 @@ end
 
 function Round:strike(p, victim)
 	self.strikes -= 1
-	p.kills += 1
+	local saved = victim == self.guarded
 	if p == self.killer then
 		self.world:weapon(p) -- la lame se voit : attention aux témoins
 	end
-	self:unhide(victim)
-	self:screamAt(victim)
-	self:eliminate(victim)
+	if saved then -- la protection ne sert qu'une fois
+		self.guarded = nil
+		self.world:sound("snap")
+		self.world:send(p, "toast", { text = "toast.guarded" })
+		self.world:send(victim, "toast", { text = "toast.saved", seconds = 5 })
+		self.world:send(self.guard, "toast", { text = { k = "toast.guardWorked", name = victim.name }, seconds = 5 })
+	else
+		p.kills += 1
+		self:unhide(victim)
+		self:screamAt(victim)
+		self:eliminate(victim)
+	end
 	if self.strikes <= 0 then
 		for _, evil in { self.double, self.killer } do
 			self.world:send(evil, "powers", { attackUsed = true })
@@ -370,6 +541,9 @@ function Round:useSpot(p, spot)
 	if self.world:now() < p.hideReady then
 		self.world:send(p, "toast", { text = "toast.hidewait" })
 		return false
+	end
+	if p == self.double then
+		self:endFlaw()
 	end
 	p.hidden = spot
 	p.hiddenUntil = self.world:now() + self.config.HideTime
@@ -570,6 +744,7 @@ function Round:scare(p)
 		self.world:send(p, "toast", { text = "toast.notalone" })
 		return false
 	end
+	self:endFlaw()
 	local now = self.world:now()
 	victim.scaredNight = self.night
 	for _, one in { p, victim } do
@@ -720,7 +895,7 @@ function Round:chooseRoles(forced)
 	self.avoidTarget = if forced == "WITNESS" then player else nil
 end
 
--- Détective et Médium parmi les humains, joueurs avant bots
+-- Détective, Médium et Garde parmi les humains, joueurs avant bots
 function Round:assignJobs()
 	local players, bots = {}, {}
 	for _, p in self.participants do
@@ -732,11 +907,10 @@ function Round:assignJobs()
 	for _, p in self.rules.shuffle(self.rng, bots) do
 		table.insert(order, p)
 	end
-	local first, second = order[1], order[2]
-	if self.rng:NextInteger(1, 2) == 1 then
-		first, second = second, first
+	local jobs = self.rules.shuffle(self.rng, if #order >= 3 then { "detective", "medium", "guard" } else { "detective", "medium" })
+	for i, job in jobs do
+		self[job] = order[i]
 	end
-	self.detective, self.medium = first, second
 end
 
 function Round:chooseTarget()
@@ -807,6 +981,9 @@ function Round:calm()
 		end
 		self.world:send(self.detective, "job", { text = "job.detective" })
 		self.world:send(self.medium, "job", { text = "job.medium" })
+		if self.guard then
+			self.world:send(self.guard, "job", { text = "job.guard" })
+		end
 		if self.killer then
 			self.world:send(self.killer, "job", { text = { k = "job.killer", name = self.double.name } })
 			self.world:send(self.double, "job", { text = { k = "job.ally", name = self.killer.name } })
@@ -821,8 +998,14 @@ function Round:calm()
 	end
 	self:giveWords()
 	self:giveTasks()
+	for _, p in self:living() do
+		self.world:voice(p, true)
+	end
+	self:resetCamera()
+	self:offerGuard()
 	self:sendProgress()
 	self:waitPhase(self.config.CalmTime)
+	self.lastGuarded, self.guardOptions = self.guarded, nil
 end
 
 function Round:blackout()
@@ -843,6 +1026,11 @@ function Round:blackout()
 	if self.target then
 		self.copied[self.target.id] = true
 		self.world:look(self.double, self.target)
+		-- Une voix se reconnaît : les deux copies se taisent jusqu'au verdict
+		for _, p in { self.double, self.target } do
+			self.world:voice(p, false)
+			self.world:send(p, "toast", { text = "toast.muted", seconds = 5 })
+		end
 		for _, p in self:living() do
 			self.world:plate(p, if p == self.double then self.target.name else p.name, nil)
 		end
@@ -895,6 +1083,7 @@ function Round:hunt()
 	})
 	self:waitPhase(self.config.HuntTime)
 	self:updateHidden(true)
+	self:endFlaw()
 	self:clearTraps()
 	if self.killer then
 		self.world:send(self.killer, "powers", { hide = true })
@@ -986,6 +1175,15 @@ function Round:trial()
 		return not self:trialValid()
 	end
 
+	-- La photo de la nuit, vue par tous. Elle seule dit qui, de A ou de B, faisait quoi.
+	local photo = self.photo
+	if photo and not stop() then
+		self:setPhase("PHOTO", config.PhotoTime, "photo.title", { k = "photo.sub", room = { k = photo.room } })
+		world:showPhoto(self.suspects)
+		self:waitPhase(config.PhotoTime, stop)
+		world:hidePhoto()
+	end
+
 	local questions = self:makeQuestions()
 	local score = { A = 0, B = 0 }
 	self.extraQuestion = false
@@ -1056,6 +1254,9 @@ function Round:trial()
 				local choice = if self.rng:NextInteger(1, 2) == 1 then "A" else "B"
 				if score.A ~= score.B and self.rng:NextNumber() < config.BotVoteSmart then
 					choice = if score.A < score.B then "A" else "B"
+				end
+				if photo and photo.proof and self.rng:NextNumber() < config.BotPhotoTrust then
+					choice = if self.suspects.A == self.double then "A" else "B"
 				end
 				if p == self.killer then -- le complice protège le Double
 					choice = if self.suspects.A == self.double then "B" else "A"
@@ -1156,6 +1357,10 @@ function Round:run(forced)
 	end
 	local winner = self:outcome() or "DOUBLE" -- les nuits sont écoulées
 	self.phase = "END"
+	self:endFlaw()
+	for _, p in self:living() do
+		self.world:voice(p, true)
+	end
 	self:updateTorches()
 	self.world:send(nil, "end", {
 		winner = winner,

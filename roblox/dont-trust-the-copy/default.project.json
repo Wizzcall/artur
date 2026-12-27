@@ -46,6 +46,12 @@
       "Monstres": {
         "$className": "Folder"
       }
+    },
+    "VoiceChatService": {
+      "$properties": {
+        "EnableDefaultVoice": false,
+        "UseAudioApi": "Enabled"
+      }
     }
   }
 }

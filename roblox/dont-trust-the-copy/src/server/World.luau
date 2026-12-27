@@ -12,6 +12,7 @@ local Data = require(script.Parent.Data)
 local MapBuilder = require(script.Parent.MapBuilder)
 
 local Themes = require(script.Parent.Themes)
+local Voice = require(script.Parent.Voice)
 
 local World = {}
 World.__index = World
@@ -323,6 +324,7 @@ function World:setArena(id)
 	self.arena = MapBuilder.buildArena(id, self.map.folder)
 	self:_buildPrompts()
 	self:_buildBatteries()
+	self:_buildCamera()
 	self:_buildDoors()
 	self:_buildStations()
 	self:lights("warm")
@@ -462,6 +464,270 @@ function World:snare(p, caught)
 		if p.isBot and not caught then
 			r:SetNetworkOwner(nil)
 		end
+	end
+end
+
+-- ===== Voix et phrases =====
+function World:voice(p, on)
+	if p.player then
+		Voice.allow(p.player, on)
+	end
+end
+
+function World:say(p, id)
+	self:send(nil, "say", { model = p.model, id = id }) -- chacun la lit dans sa langue
+end
+
+function World:_byModel(model)
+	for _, p in self.round and self.round.participants or {} do
+		if typeof(model) == "Instance" and p.model == model then
+			return p
+		end
+	end
+	return nil
+end
+
+-- ===== Le masque glisse =====
+function World:flaw(p, kind)
+	if p.flawOff then
+		p.flawOff()
+		p.flawOff = nil
+	end
+	local head = p.model and p.model:FindFirstChild("Head")
+	if not kind or not head then
+		return
+	end
+	local neck = p.model:FindFirstChild("Neck", true)
+	if kind == "neck" and neck and neck:IsA("Motor6D") then
+		-- La nuque casse d'un coup sur le côté
+		local rest = neck.C0
+		neck.C0 = rest * CFrame.Angles(0, 0, math.rad(if self.rng:NextInteger(1, 2) == 1 then 58 else -58))
+		p.flawOff = function()
+			neck.C0 = rest
+		end
+	elseif kind == "smoke" then
+		local emitter = Instance.new("ParticleEmitter")
+		emitter.Texture = "rbxasset://textures/particles/smoke_main.dds"
+		emitter.Color = ColorSequence.new(Color3.new(0, 0, 0))
+		emitter.Size = NumberSequence.new(0.7, 2)
+		emitter.Transparency = NumberSequence.new(0.15, 1)
+		emitter.Lifetime = NumberRange.new(0.8, 1.2)
+		emitter.Speed = NumberRange.new(1.5, 3)
+		emitter.SpreadAngle = Vector2.new(50, 50)
+		emitter.Rate = 45
+		emitter.Parent = head
+		p.flawOff = function()
+			emitter.Enabled = false
+			Debris:AddItem(emitter, 1.2)
+		end
+	else
+		-- Ses yeux deviennent deux points blancs
+		local eyes = Instance.new("Model")
+		eyes.Name = "FlawEyes"
+		for _, side in { -1, 1 } do
+			local eye = Instance.new("Part")
+			eye.Shape = Enum.PartType.Ball
+			eye.Size = Vector3.one * 0.2
+			eye.CFrame = head.CFrame * CFrame.new(side * head.Size.X * 0.17, head.Size.Y * 0.1, -head.Size.Z * 0.5)
+			eye.Color = Color3.new(1, 1, 1)
+			eye.Material = Enum.Material.Neon
+			eye.CanCollide, eye.CanQuery, eye.CanTouch, eye.Massless = false, false, false, true
+			local weld = Instance.new("WeldConstraint")
+			weld.Part0, weld.Part1 = head, eye
+			weld.Parent = eye
+			eye.Parent = eyes
+		end
+		eyes.Parent = p.model
+		p.flawOff = function()
+			eyes:Destroy()
+		end
+	end
+end
+
+-- ===== Appareil photo =====
+function World:_buildCamera()
+	local model = Instance.new("Model")
+	model.Name = "PhotoCamera"
+	local M, black, steel = Enum.Material, Color3.fromRGB(24, 24, 28), Color3.fromRGB(150, 150, 156)
+	local at = CFrame.new(0, 0.55, 0)
+	local body = ghostPart(model, Vector3.new(1.5, 0.95, 0.6), at, black, M.Leather)
+	ghostPart(model, Vector3.new(1.5, 0.2, 0.62), at * CFrame.new(0, 0.5, 0), steel, M.Metal)
+	ghostPart(model, Vector3.new(0.6, 0.7, 0.7), at * CFrame.new(0, 0, -0.45) * CFrame.Angles(0, math.rad(90), 0), black, M.Metal, Enum.PartType.Cylinder)
+	ghostPart(model, Vector3.new(0.1, 0.5, 0.5), at * CFrame.new(0, 0, -0.78) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(90, 130, 190), M.Glass, Enum.PartType.Cylinder)
+	local bulb = ghostPart(model, Vector3.new(0.5, 0.34, 0.3), at * CFrame.new(0.42, 0.75, -0.1), Color3.fromRGB(255, 250, 225), M.Neon)
+	local light = Instance.new("PointLight")
+	light.Color, light.Range, light.Brightness = bulb.Color, 9, 1
+	light.Parent = bulb
+	local prompt = Instance.new("ProximityPrompt")
+	prompt:SetAttribute("ActionKey", "prompt.take")
+	prompt:SetAttribute("ObjectKey", "prompt.camera")
+	prompt.HoldDuration = 0.3
+	prompt.MaxActivationDistance = 8
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = body
+	model.PrimaryPart = body
+	self.camera = model
+	prompt.Triggered:Connect(function(player)
+		local p = self:_participant(player)
+		if p and model.Parent and self.round:takeCamera(p) then
+			model.Parent = nil
+		end
+	end)
+end
+
+-- Posé dans une pièce au hasard, au début de la nuit ou quand son porteur meurt
+function World:placeCamera()
+	self:_clearPhoto()
+	local room = self.arena.rooms[self.rng:NextInteger(1, #self.arena.rooms)]
+	self.camera:PivotTo(CFrame.new(room.center + Vector3.new(-5, 0.55, 5)) * CFrame.Angles(0, self.rng:NextNumber() * 6, 0))
+	self.camera.Parent = self.arena.folder
+end
+
+function World:_clearPhoto()
+	if self.photoFolder then
+		self.photoFolder:Destroy()
+		self.photoFolder = nil
+	end
+end
+
+-- Fige ce que voit le photographe : des doubles immobiles, ressortis au procès dans la vraie pièce
+function World:snapshot(p, look)
+	local r = root(p)
+	if not r or typeof(look) ~= "Vector3" or not (look.Magnitude > 0.5 and look.Magnitude < 2) then
+		return nil
+	end
+	look = (look :: Vector3).Unit
+	if math.abs(look.Y) > 0.98 then
+		return nil
+	end
+	local from = r.Position + Vector3.new(0, 1.7, 0) + look * 1.2
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { self.arena.folder }
+	local folder = Instance.new("Folder")
+	folder.Name = "Photo"
+	local seen, figures = {}, {}
+	for _, other in self.round:living() do
+		local o = root(other)
+		if other ~= p and o and not other.hidden then
+			local way = o.Position + Vector3.new(0, 1, 0) - from
+			if way.Magnitude <= Config.PhotoRange and way.Unit:Dot(look) > 0.8 and not workspace:Raycast(from, way, params) then
+				other.model.Archivable = true
+				local copy = other.model:Clone()
+				local h = copy:FindFirstChildOfClass("Humanoid")
+				if h then
+					h.RequiresNeck, h.BreakJointsOnDeath, h.EvaluateStateMachine = false, false, false
+				end
+				for _, object in copy:GetDescendants() do
+					if object:IsA("BasePart") then
+						object.Anchored = true
+						object.CanCollide, object.CanQuery, object.CanTouch = false, false, false
+					elseif object:IsA("LuaSourceContainer") or object:IsA("BillboardGui") or object:IsA("Animator") or object:IsA("Sound") then
+						object:Destroy()
+					end
+				end
+				copy.Parent = folder
+				table.insert(seen, other)
+				figures[other] = copy
+			end
+		end
+	end
+	for _, mark in self.arena.folder:GetChildren() do
+		if mark.Name == "Trace" and (mark.Position - from).Magnitude < Config.PhotoRange then
+			local copy = mark:Clone()
+			copy.Name = "OldTrace"
+			copy.Transparency = 0
+			copy.Parent = folder
+		end
+	end
+	-- L'éclair se voit de loin : prendre une photo, c'est se montrer
+	local flash = Instance.new("PointLight")
+	flash.Range, flash.Brightness = 40, 12
+	flash.Parent = r
+	Debris:AddItem(flash, 0.15)
+	self:soundAt(r, Sounds.Camera, 1.2, 80)
+	self:_clearPhoto()
+	self.photoFolder = folder
+	self.photoFigures = figures
+	self.photoCamera = CFrame.lookAt(from, from + look)
+	return { seen = seen, room = self:_nearestRoom(from + look * 8).key }
+end
+
+function World:showPhoto(suspects)
+	if not self.photoFolder then
+		return
+	end
+	for p, figure in self.photoFigures do
+		local side = if p == suspects.A then "A" elseif p == suspects.B then "B" else nil
+		local head = figure:FindFirstChild("Head") or figure.PrimaryPart
+		if head then
+			local gui = Instance.new("BillboardGui")
+			gui.Size = UDim2.fromScale(if side then 2 else 5, if side then 2 else 1)
+			gui.StudsOffset = Vector3.new(0, 2.2, 0)
+			gui.AlwaysOnTop = true
+			local text = Instance.new("TextLabel")
+			text.Size = UDim2.fromScale(1, 1)
+			text.BackgroundTransparency = 1
+			text.TextScaled = true
+			text.Font = Enum.Font.GothamBlack
+			text.TextStrokeTransparency = 0
+			text.TextColor3 = if side == "A" then Color3.fromRGB(110, 175, 255) elseif side == "B" then Color3.fromRGB(255, 170, 70) else Color3.new(1, 1, 1)
+			text.Text = side or p.name
+			text.Parent = gui
+			gui.Parent = head
+		end
+	end
+	self.photoFolder.Parent = self.arena.folder
+	self:send(nil, "photo", { cframe = self.photoCamera })
+end
+
+function World:hidePhoto()
+	self:_clearPhoto()
+	self:send(nil, "photo", {})
+	self:send(nil, "camera", { cframe = self.trialCamera })
+end
+
+-- ===== Les éliminés hantent la maison =====
+function World:haunt(p, kind)
+	local r = root(p)
+	if not r then
+		return
+	end
+	local function near(list, place)
+		local pick, best = nil, math.huge
+		for _, item in list do
+			local distance = (place(item) - r.Position).Magnitude
+			if distance < best then
+				pick, best = item, distance
+			end
+		end
+		return pick
+	end
+	if kind == "door" then
+		local door = near(self.arena.doors, function(d)
+			return d.center
+		end)
+		if door and self:setDoor(door, not door.open, true) then
+			self:soundAt(door.handle, Sounds.Door.close, 1.5, 100)
+		end
+	elseif kind == "lamp" then
+		local lamp = near(self.arena.lamps, function(l)
+			return l.part.Position
+		end)
+		self:soundAt(lamp.part, Sounds.Haunt.spark, 0.9, 60)
+		task.spawn(function()
+			for i = 1, 9 do
+				lamp.light.Enabled = i % 2 == 0
+				task.wait(self.rng:NextNumber(0.06, 0.3))
+			end
+			lamp.light.Enabled = self.lightMode ~= "off"
+		end)
+	else
+		local room = self:_nearestRoom(r.Position)
+		local holder = ghostPart(self.arena.folder, Vector3.one, CFrame.new(room.center + Vector3.new(self.rng:NextNumber(-15, 15), 5, 15)), Color3.new(), Enum.Material.SmoothPlastic)
+		holder.Transparency = 1
+		self:soundAt(holder, Sounds.Haunt.knock, 1.4, 70)
+		Debris:AddItem(holder, 8)
 	end
 end
 
@@ -925,9 +1191,8 @@ function World:trial(a, b, voters)
 		self:_place(p, CFrame.lookAt(spot, Vector3.new(0, spot.Y, center.Z)), true)
 		self:send(p, "role", { text = "role.voter" })
 	end
-	self:send(nil, "camera", {
-		cframe = CFrame.lookAt(center + Vector3.new(0, 9, 24), center + Vector3.new(0, 5, 0)),
-	})
+	self.trialCamera = CFrame.lookAt(center + Vector3.new(0, 9, 24), center + Vector3.new(0, 5, 0))
+	self:send(nil, "camera", { cframe = self.trialCamera })
 end
 
 local TEXTURES = {
@@ -989,6 +1254,7 @@ function World:reveal(suspects, double, _side)
 end
 
 function World:endTrial(alive)
+	self:send(nil, "photo", {})
 	self:send(nil, "camera", {})
 	self:scatter(alive)
 end

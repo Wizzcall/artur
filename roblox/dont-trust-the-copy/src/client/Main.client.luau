@@ -16,6 +16,7 @@ local Music = require(script.Parent:WaitForChild("Music"))
 local MiniGames = require(script.Parent:WaitForChild("MiniGames"))
 local Mutation = require(script.Parent:WaitForChild("Mutation"))
 local Torch = require(script.Parent:WaitForChild("Torch"))
+local Extras = require(script.Parent:WaitForChild("Extras"))
 local Sculpt = require(script.Parent:WaitForChild("Sculpt"))
 Sculpt.start()
 Mutation.start()
@@ -35,6 +36,7 @@ local GREEN = Color3.fromRGB(60, 200, 110)
 local BLUE = Color3.fromRGB(60, 130, 235)
 local ORANGE = Color3.fromRGB(235, 135, 35)
 local WHITE = Color3.new(1, 1, 1)
+local VIOLET = Color3.fromRGB(110, 60, 190)
 
 -- ===== Construction de l'interface =====
 local gui = Instance.new("ScreenGui")
@@ -540,6 +542,16 @@ end)
 inviteButton.Size = UDim2.fromScale(1, 0.3)
 inviteButton.Position = UDim2.fromScale(0, 0.7)
 
+Extras.start({
+	gui = gui,
+	overlay = overlayGui,
+	button = button,
+	t = t,
+	send = function(kind, value)
+		toServer:FireServer(kind, value)
+	end,
+})
+
 -- ===== Messages du serveur =====
 local endsAt = 0
 local attackReadyAt = 0
@@ -578,6 +590,7 @@ function handlers.phase(data)
 	kit = if isDouble then KITS.double elseif isKiller then KITS.killer else {}
 	powers.Visible = next(kit) ~= nil and not amDead and data.phase == "HUNT"
 	torchButton.Visible = inRound and not amDead and (data.phase == "CALM" or data.phase == "HUNT")
+	Extras.phase(data.phase, inRound, amDead)
 	if data.phase == "HUNT" then
 		for power, b in powerButtons do
 			b.Visible = kit[power] == true
@@ -623,6 +636,7 @@ function handlers.role(data)
 	role.BackgroundColor3 = if isDouble or isKiller then Color3.fromRGB(110, 10, 20) else INK
 	role.Visible = true
 	torchButton.Visible = not amDead and (currentPhase == "CALM" or currentPhase == "HUNT")
+	Extras.phase(currentPhase, inRound, amDead)
 end
 
 function handlers.map(data)
@@ -860,12 +874,42 @@ function handlers.reveal(data)
 	end)
 end
 
+function handlers.say(data)
+	Extras.bubble(data)
+end
+
+function handlers.photoReady(data)
+	Extras.camera(data.on)
+end
+
+function handlers.photo(data)
+	if data.cframe then
+		setCamera(data.cframe)
+	end
+	Extras.photo(data)
+end
+
+function handlers.haunted(data)
+	Extras.haunted(data.seconds)
+end
+
+-- Le Garde choisit qui protéger, pendant le calme
+function handlers.guard(data)
+	local choices = {}
+	for i, name in data.options do
+		table.insert(choices, { "🛡 " .. name, VIOLET, i })
+	end
+	showChoices("guard", choices)
+	showToast("guard.ask", 6)
+end
+
 function handlers.camera(data)
 	setCamera(data.cframe)
 end
 
 function handlers.dead()
 	amDead = true
+	Extras.phase(currentPhase, inRound, amDead)
 	torchButton.Visible = false
 	Torch.set(nil)
 	emoteBar.Visible = false
@@ -901,6 +945,8 @@ handlers["end"] = function(data)
 	Music.ambience(nil)
 	taskLabel.Visible = false
 	currentPhase = "END"
+	Extras.phase("END", inRound, amDead)
+	Extras.photo({})
 	endsAt = os.clock() + data.duration
 	title.Text, subtitle.Text = t("end.title"), ""
 	if data.winner == "HUMANS" then

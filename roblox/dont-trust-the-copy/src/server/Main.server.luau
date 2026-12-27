@@ -13,6 +13,7 @@ local MapBuilder = require(script.Parent.MapBuilder)
 local Monsters = require(script.Parent.Monsters)
 local Round = require(script.Parent.Round)
 local Shop = require(script.Parent.Shop)
+local Voice = require(script.Parent.Voice)
 local World = require(script.Parent.World)
 
 Players.CharacterAutoLoads = false
@@ -27,6 +28,7 @@ toServer.Parent = ReplicatedStorage
 local world = World.new(MapBuilder.build(), toClient)
 Data.start(toClient)
 Monsters.start()
+Voice.start()
 Leaderboards.start(world.map.boards)
 
 -- Les auras n'existent que dans le lobby : en partie, elles trahiraient le Double
@@ -206,6 +208,15 @@ toServer.OnServerEvent:Connect(function(player, kind, value)
 		round:fakeScream(p)
 	elseif kind == "scare" then
 		round:scare(p)
+	elseif kind == "guard" then
+		round:protect(p, value)
+	elseif kind == "photo" then
+		round:shoot(p, value)
+	elseif kind == "say" then
+		round:say(p, value)
+	elseif kind == "haunt" then
+		local near = type(value) == "table" and world:_byModel(value.model)
+		round:haunt(p, type(value) == "table" and value.kind, near or nil)
 	elseif kind == "torch" then
 		round:toggleTorch(p)
 	elseif kind == "taskDone" then
@@ -334,6 +345,9 @@ local function playRound()
 	end
 
 	world.round = nil
+	for _, player in Players:GetPlayers() do
+		Voice.allow(player, true)
+	end
 	toClient:FireAllClients("camera", {})
 	setChat(true)
 	world:cleanup(participants)

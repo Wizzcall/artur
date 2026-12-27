@@ -10,7 +10,7 @@ return {
 	MaxNights = 4,
 	DoubleMasks = 2, -- il faut démasquer le Double ce nombre de fois pour le bannir
 	BigGroup = 11, -- à partir de ce nombre de participants, deux victimes possibles par nuit
-	FusesPerParticipant = 8, -- fusibles à poser pour s'échapper = ce nombre x participants
+	FusesPerParticipant = 8.5, -- fusibles à poser pour s'échapper = ce nombre x participants
 
 	FusesExtra = 10, -- fusibles en plus par participant au-delà de MinParticipants
 
@@ -51,6 +51,22 @@ return {
 	TorchTime = 40,
 	BatteryPack = 20, -- secondes rendues par une pile
 	Batteries = 5, -- piles présentes en même temps sur la map
+
+	-- Le masque du Double glisse : un défaut visible un court instant pendant la chasse
+	FlawDelay = { 13, 22 },
+	FlawWarn = 1.6, -- le Double est prévenu juste avant : à lui de se détourner
+	FlawTime = 1.4,
+
+	-- Appareil photo : un seul par nuit, une seule photo, montrée à tous au procès
+	PhotoRange = 45,
+	PhotoTime = 8,
+	BotPhotoTrust = 0.75, -- chance qu'un bot croie une photo compromettante
+
+	-- Le Garde, les fantômes et les phrases
+	GuardChoices = 4,
+	HauntCooldown = 15,
+	SayCooldown = 2.5,
+	VoiceRange = 50, -- portée du vocal, si tu l'actives dans le Creator Hub
 
 	-- Le Tueur, complice armé du Double
 	KillerFrom = 8, -- présent à partir de ce nombre de participants

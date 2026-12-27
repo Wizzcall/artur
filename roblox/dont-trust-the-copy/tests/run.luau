@@ -84,6 +84,7 @@ for _ = 1, 200 do
 end
 
 local scenes, prints, flat, packs = 0, 0, 0, 0
+local tally = { flaw = 0, saved = 0, photo = 0, proof = 0, haunt = 0, say = 0, muted = 0 }
 local function simulate(playerCount, forced, leaver, size)
 	size = size or 8
 	local time, rng = 0, rngNew()
@@ -149,6 +150,27 @@ local function simulate(playerCount, forced, leaver, size)
 			if math.random() < 0.004 then round:toggleTorch(p) end
 			if math.random() < 0.003 and round:takeBattery(p) then packs += 1 end
 		end
+		-- Défauts, photo, fantômes, phrases
+		assert(not round.double.flawed or (round.phase == "HUNT" and round.double.alive and not round.double.hidden), "défaut au mauvais moment")
+		for _, p in people do
+			local x = math.random()
+			if x < 0.004 then round:takeCamera(p)
+			elseif x < 0.02 then
+				local had = round.cameraOwner == p
+				if round:shoot(p, 1) then assert(had and round.phase == "HUNT" and round.cameraOwner == nil) end
+			elseif x < 0.03 then
+				local dead = not p.alive
+				local before = p.sayReady
+				if round:say(p, "alone") then assert(not dead and before <= time and not round:say(p, "alone"), "phrase illégitime"); tally.say += 1 end
+				assert(not round:say(p, "HACK") and not round:say(p, {}))
+			elseif x < 0.04 then
+				if round:haunt(p, "door", people[math.random(1, size)]) then assert(not p.alive and round.phase == "HUNT" and not round:haunt(p, "door", round.double)); tally.haunt += 1 end
+				assert(not round:haunt(p, "HACK", people[1]) and not round:haunt(p, "door", nil))
+			elseif x < 0.045 then
+				assert(not round:protect(p, 99) and not round:protect(p, "x"))
+				if p ~= round.guard then assert(not round:protect(p, 1), "faux Garde") end
+			end
+		end
 		if math.random() < 0.01 then round:sabotage(round.double) end
 		if math.random() < 0.01 then round:lockDoor(round.double) end
 		if math.random() < 0.01 then round:fakeScream(round.double) end
@@ -179,6 +201,9 @@ local function simulate(playerCount, forced, leaver, size)
 			local truth = { ["q.totem"] = round.target.totem, ["q.room"] = round.target.room, ["q.fuses"] = Rules.fuseLabel(round.target.fuses), ["q.word"] = round.target.word, ["q.task"] = "task." .. round.target.tasks[1].kind, ["q.copied"] = round.previousTarget and round.previousTarget.name }
 			assert(truth[payload.text.q.k] == payload.text.answer.k, "faux indice")
 		end
+		if kind == "guard" then assert(p == round.guard and round.phase == "CALM" and #payload.options <= Config.GuardChoices); assert(round:protect(p, 1) and round.guarded ~= p) end
+		if kind == "toast" and payload.text == "toast.saved" then assert(p.alive, "sauvé mais mort"); tally.saved += 1 end
+		if kind == "toast" and payload.text == "toast.flaw" then assert(p == round.double, "défaut annoncé au mauvais joueur") end
 		if payload.isKiller then assert(p == round.killer, "Tueur divulgué") end
 		if kind == "job" and (payload.text.k == "job.killer" or payload.text.k == "job.ally") then assert(round:isEvil(p), "complices divulgués") end
 		if kind == "question" then round:answer(p, math.random(1, #payload.options)) end
@@ -203,13 +228,26 @@ local function simulate(playerCount, forced, leaver, size)
 	function world:nearTask() return near end
 	function world:distance() return math.random() * 40 end
 	function world:lockDoor() return math.random() < 0.7 end
+	local quiet = {}
+	function world:voice(p, on) if not on then assert(p == round.double or p == round.target); tally.muted += 1 end quiet[p] = not on end
+	function world:say(p) assert(p.alive) end
+	function world:haunt(p, kind) assert(p.alive and p ~= round.double and p ~= round.target, "fantôme qui dénonce") end
+	function world:flaw(p, kind) assert(p == round.double); if kind then assert(p.flawed); tally.flaw += 1 end end
+	function world:snapshot(p)
+		local list = {}
+		for _, q in round:living() do if q ~= p and math.random() < 0.3 then table.insert(list, q) end end
+		return { seen = list, room = "hall" }
+	end
+	function world:showPhoto(s) assert(round.phase == "PHOTO" and s.A and s.B); tally.photo += 1; if round.photo.proof then tally.proof += 1 end end
 	function world:kill(p) assert(not p.alive) end
-	for _, name in { "lights", "plate", "scatter", "sound", "sabotage", "scream", "hide", "emote", "taskEffect", "faceOff", "weapon", "removeTrap", "snare", "torch", "claw", "trial", "endTrial", "reveal" } do
+	for _, name in { "lights", "plate", "scatter", "sound", "sabotage", "scream", "hide", "emote", "taskEffect", "faceOff", "weapon", "removeTrap", "snare", "torch", "claw", "placeCamera", "hidePhoto", "trial", "endTrial", "reveal" } do
 		world[name] = function() end
 	end
 	function world:footprint(p) assert(p == round.double and p.alive and not p.hidden and not p.inScene and round.phase == "HUNT", "trace au mauvais moment"); prints += 1 end
 	round = Round.new(world, Config, Rules, rng, people)
 	local winner = round:run(forced)
+	for _, p in round:living() do assert(not quiet[p], "voix restée coupée") end
+	if round.guard then assert(round.guard ~= round.double and round.guard ~= round.killer and round.guard ~= round.medium and round.guard ~= round.detective, "Garde en double") end
 	for _, p in people do
 		local coins, won = Rules.reward(Config.Rewards, p, round:isEvil(p), winner)
 		assert(coins >= 10 and coins <= 150, "récompense aberrante")
@@ -240,4 +278,6 @@ for _, leaver in { "DOUBLE", "TARGET", "RANDOM" } do
 end
 assert(scenes > 500, "la scène n'arrive presque jamais")
 assert(prints > 1000 and flat > 0 and packs > 100, "traces ou piles jamais utilisées")
+for name, n in tally do assert(n > 50, "jamais utilisé : " .. name) end
+print("défauts", tally.flaw, "sauvés", tally.saved, "photos", tally.photo, "dont preuves", tally.proof, "hantises", tally.haunt)
 print("OK : tous les tests passent")

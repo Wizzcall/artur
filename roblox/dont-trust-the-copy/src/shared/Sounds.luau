@@ -40,6 +40,7 @@ return {
 		note = ids("9117044099"),
 	},
 
+	Camera = ids("9119719754"),
 	Torch = {
 		click = ids("9119719009", "9119719019"),
 		battery = ids("9119729985"),

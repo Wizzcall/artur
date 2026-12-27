@@ -627,7 +627,7 @@ return {
 	MaxNights = 4,
 	DoubleMasks = 2, -- il faut démasquer le Double ce nombre de fois pour le bannir
 	BigGroup = 11, -- à partir de ce nombre de participants, deux victimes possibles par nuit
-	FusesPerParticipant = 8, -- fusibles à poser pour s'échapper = ce nombre x participants
+	FusesPerParticipant = 8.5, -- fusibles à poser pour s'échapper = ce nombre x participants
 
 	FusesExtra = 10, -- fusibles en plus par participant au-delà de MinParticipants
 
@@ -668,6 +668,22 @@ return {
 	TorchTime = 40,
 	BatteryPack = 20, -- secondes rendues par une pile
 	Batteries = 5, -- piles présentes en même temps sur la map
+
+	-- Le masque du Double glisse : un défaut visible un court instant pendant la chasse
+	FlawDelay = { 13, 22 },
+	FlawWarn = 1.6, -- le Double est prévenu juste avant : à lui de se détourner
+	FlawTime = 1.4,
+
+	-- Appareil photo : un seul par nuit, une seule photo, montrée à tous au procès
+	PhotoRange = 45,
+	PhotoTime = 8,
+	BotPhotoTrust = 0.75, -- chance qu'un bot croie une photo compromettante
+
+	-- Le Garde, les fantômes et les phrases
+	GuardChoices = 4,
+	HauntCooldown = 15,
+	SayCooldown = 2.5,
+	VoiceRange = 50, -- portée du vocal, si tu l'actives dans le Creator Hub
 
 	-- Le Tueur, complice armé du Double
 	KillerFrom = 8, -- présent à partir de ce nombre de participants
@@ -1378,6 +1394,7 @@ return {
 		note = ids("9117044099"),
 	},
 
+	Camera = ids("9119719754"),
 	Torch = {
 		click = ids("9119719009", "9119719019"),
 		battery = ids("9119729985"),
@@ -1699,6 +1716,33 @@ Texts.all = {
 	["toast.scaring"] = { "💀 It sees your true face… it won't know which one you are.", "💀 Il voit ton vrai visage… mais ne saura pas lequel tu es." },
 	["toast.survived"] = { "You survived… Follow its black footprints before they fade!", "Tu as survécu… Suis ses pas noirs avant qu'ils s'effacent !" },
 	["toast.trace"] = { "👣 You leave black footprints for {n}s. Lose them!", "👣 Tu laisses des pas noirs pendant {n} s. Sème-les !" },
+	["job.guard"] = { "🛡 GUARD — every night, protect one player", "🛡 GARDE — chaque nuit, protège un joueur" },
+	["guard.ask"] = { "🛡 Who do you protect tonight?", "🛡 Qui protèges-tu cette nuit ?" },
+	["toast.guarding"] = { "🛡 You are watching over {name}.", "🛡 Tu veilles sur {name}." },
+	["toast.guarded"] = { "🛡 A Guard was protecting this player!", "🛡 Un Garde protégeait ce joueur !" },
+	["toast.saved"] = { "🛡 Something struck you… the Guard saved you!", "🛡 On vient de te frapper… le Garde t'a sauvé !" },
+	["toast.guardWorked"] = { "🛡 You just saved {name}!", "🛡 Tu viens de sauver {name} !" },
+	["toast.flaw"] = { "👁 Your mask is slipping… look away!", "👁 Ton masque glisse… détourne-toi !" },
+	["prompt.camera"] = { "Camera", "Appareil photo" },
+	["btn.say"] = { "💬 TALK (B)", "💬 PARLER (B)" },
+	["btn.photo"] = { "📸 PHOTO (C)", "📸 PHOTO (C)" },
+	["toast.camera"] = { "📸 One shot only. Everyone will see it at the trial.", "📸 Une seule photo. Tout le monde la verra au procès." },
+	["toast.shot"] = { "📸 Someone took a photo…", "📸 Quelqu'un a pris une photo…" },
+	["toast.missed"] = { "📸 Nobody in the frame. Photo wasted…", "📸 Personne dans le cadre. Photo ratée…" },
+	["photo.title"] = { "THE PHOTO", "LA PHOTO" },
+	["photo.sub"] = { "Taken tonight — {room}. A and B are the two suspects.", "Prise cette nuit — {room}. A et B sont les deux suspects." },
+	["btn.haunt.door"] = { "👻 SLAM DOOR (1)", "👻 CLAQUER UNE PORTE (1)" },
+	["btn.haunt.lamp"] = { "👻 FLICKER LIGHT (2)", "👻 FAIRE CLIGNOTER (2)" },
+	["btn.haunt.knock"] = { "👻 KNOCK (3)", "👻 FRAPPER AU MUR (3)" },
+	["toast.muted"] = { "🔇 The two copies have no voice until the verdict.", "🔇 Les deux copies n'ont plus de voix jusqu'au verdict." },
+	["say.alone"] = { "I'm alone!", "Je suis seul !" },
+	["say.help"] = { "Help me!", "Aide-moi !" },
+	["say.follow"] = { "Follow me", "Suis-moi" },
+	["say.where"] = { "Where are you?", "Tu es où ?" },
+	["say.him"] = { "It's this one!", "C'est lui !" },
+	["say.real"] = { "I'm the real one!", "C'est moi le vrai !" },
+	["say.prints"] = { "Black footprints!", "Des pas noirs !" },
+	["say.trust"] = { "I trust you", "Je te crois" },
 	["btn.torch"] = { "🔦 {n}% (X)", "🔦 {n} % (X)" },
 	["prompt.battery"] = { "Battery", "Pile" },
 	["toast.battery"] = { "🔋 Flashlight recharged!", "🔋 Lampe rechargée !" },
@@ -1974,6 +2018,9 @@ function Bots.start(world, round, bot)
 					else
 						round:fakeScream(bot)
 					end
+				end
+				if rng:NextNumber() < 0.05 then
+					round:say(bot, ({ "alone", "follow", "where", "trust" })[rng:NextInteger(1, 4)])
 				end
 				if bot == round.killer and round.phase == "HUNT" and rng:NextNumber() < Config.BotTrapChance then
 					round:placeTrap(bot, if rng:NextInteger(1, 3) == 1 then "doll" else "trap")
@@ -2373,6 +2420,7 @@ local MapBuilder = require(script.Parent.MapBuilder)
 local Monsters = require(script.Parent.Monsters)
 local Round = require(script.Parent.Round)
 local Shop = require(script.Parent.Shop)
+local Voice = require(script.Parent.Voice)
 local World = require(script.Parent.World)
 
 Players.CharacterAutoLoads = false
@@ -2387,6 +2435,7 @@ toServer.Parent = ReplicatedStorage
 local world = World.new(MapBuilder.build(), toClient)
 Data.start(toClient)
 Monsters.start()
+Voice.start()
 Leaderboards.start(world.map.boards)
 
 -- Les auras n'existent que dans le lobby : en partie, elles trahiraient le Double
@@ -2566,6 +2615,15 @@ toServer.OnServerEvent:Connect(function(player, kind, value)
 		round:fakeScream(p)
 	elseif kind == "scare" then
 		round:scare(p)
+	elseif kind == "guard" then
+		round:protect(p, value)
+	elseif kind == "photo" then
+		round:shoot(p, value)
+	elseif kind == "say" then
+		round:say(p, value)
+	elseif kind == "haunt" then
+		local near = type(value) == "table" and world:_byModel(value.model)
+		round:haunt(p, type(value) == "table" and value.kind, near or nil)
 	elseif kind == "torch" then
 		round:toggleTorch(p)
 	elseif kind == "taskDone" then
@@ -2694,6 +2752,9 @@ local function playRound()
 	end
 
 	world.round = nil
+	for _, player in Players:GetPlayers() do
+		Voice.allow(player, true)
+	end
 	toClient:FireAllClients("camera", {})
 	setChat(true)
 	world:cleanup(participants)
@@ -4173,7 +4234,7 @@ function Round.new(world, config, rules, rng, participants)
 	self.rng = rng
 	self.participants = participants
 	self.fuses = 0
-	self.needed = #participants * config.FusesPerParticipant
+	self.needed = math.ceil(#participants * config.FusesPerParticipant)
 		+ math.max(0, #participants - config.MinParticipants) * config.FusesExtra
 	self.rooms = world:rooms()
 	self.strikes = 0
@@ -4199,6 +4260,7 @@ function Round.new(world, config, rules, rng, participants)
 		p.hidden, p.hiddenUntil, p.hideReady, p.emoteReady, p.word = nil, 0, 0, 0, ""
 		p.trappedUntil, p.inScene, p.scaredNight, p.game = nil, nil, 0, nil
 		p.tasks, p.tasksDone, p.doors, p.hides = {}, 0, 0, 0
+		p.sayReady, p.hauntReady, p.flawed = 0, 0, false
 		p.torch, p.lit, p.battery = false, false, config.TorchTime
 	end
 	return self
@@ -4248,6 +4310,7 @@ function Round:waitPhase(duration, early)
 		self:updateHidden()
 		self:updateTraps()
 		self:updateTorches()
+		self:updateFlaws()
 		self.world:wait(0.1)
 	end
 end
@@ -4330,6 +4393,159 @@ function Round:takeBattery(p)
 	p.battery = math.min(self.config.TorchTime, p.battery + self.config.BatteryPack)
 	self:sendTorch(p)
 	self.world:send(p, "toast", { text = "toast.battery" })
+	return true
+end
+
+-- ===== Le Garde =====
+function Round:offerGuard()
+	self.guarded, self.guardOptions = nil, nil
+	if not self.guard or not self.guard.alive then
+		return
+	end
+	local options = {}
+	for _, p in self.rules.shuffle(self.rng, self:living()) do
+		if p ~= self.guard and p ~= self.lastGuarded and #options < self.config.GuardChoices then
+			table.insert(options, p)
+		end
+	end
+	if #options == 0 then
+		return
+	end
+	self.guardOptions = options
+	if self.guard.isBot then
+		self:protect(self.guard, self.rng:NextInteger(1, #options))
+	else
+		local names = {}
+		for _, p in options do
+			table.insert(names, p.name)
+		end
+		self.world:send(self.guard, "guard", { options = names })
+	end
+end
+
+function Round:protect(p, index)
+	if p ~= self.guard or not p.alive or self.phase ~= "CALM" or not self.guardOptions or type(index) ~= "number" then
+		return false
+	end
+	local chosen = self.guardOptions[index]
+	if not chosen then
+		return false
+	end
+	self.guarded = chosen
+	self.world:send(p, "toast", { text = { k = "toast.guarding", name = chosen.name } })
+	return true
+end
+
+-- ===== Les petits défauts de la copie =====
+local FLAWS = { "eyes", "neck", "smoke" }
+
+function Round:endFlaw()
+	if self.double.flawed then
+		self.double.flawed = false
+		self.world:flaw(self.double, nil)
+	end
+	self.flawAt, self.flawEnd = nil, nil
+end
+
+function Round:updateFlaws()
+	local double, now, delay = self.double, self.world:now(), self.config.FlawDelay
+	local able = self.phase == "HUNT" and double.alive and not double.hidden and not double.trappedUntil
+	if not able then
+		self:endFlaw()
+		self.nextFlaw = now + self.rng:NextNumber() * (delay[2] - delay[1]) + delay[1]
+	elseif double.flawed then
+		if now >= self.flawEnd then
+			self:endFlaw()
+			self.nextFlaw = now + self.rng:NextNumber() * (delay[2] - delay[1]) + delay[1]
+		end
+	elseif self.flawAt then
+		if now >= self.flawAt then
+			double.flawed = true
+			self.flawAt, self.flawEnd = nil, now + self.config.FlawTime
+			self.world:flaw(double, FLAWS[self.rng:NextInteger(1, #FLAWS)])
+		end
+	elseif now >= (self.nextFlaw or math.huge) then
+		self.flawAt = now + self.config.FlawWarn
+		self.world:send(double, "toast", { text = "toast.flaw" })
+	end
+end
+
+-- ===== L'appareil photo =====
+function Round:resetCamera()
+	self.photo, self.cameraOwner = nil, nil
+	self.world:placeCamera()
+	self.world:send(nil, "photoReady", { on = false })
+end
+
+function Round:takeCamera(p)
+	if self.cameraOwner or not self:canInteract(p) then
+		return false
+	end
+	self.cameraOwner = p
+	self.world:send(p, "photoReady", { on = true })
+	self.world:send(p, "toast", { text = "toast.camera", seconds = 5 })
+	return true
+end
+
+function Round:shoot(p, look)
+	if p ~= self.cameraOwner or self.phase ~= "HUNT" or not self:canInteract(p) then
+		return false
+	end
+	local shot = self.world:snapshot(p, look)
+	if not shot then
+		return false
+	end
+	self.cameraOwner = nil
+	self.world:send(p, "photoReady", { on = false })
+	if #shot.seen == 0 then
+		self.world:send(p, "toast", { text = "toast.missed" })
+		return true
+	end
+	-- Compromettante : le Double y est, son masque a glissé ou il laisse des traces
+	shot.proof = table.find(shot.seen, self.double) ~= nil and (self.double.flawed or self.traceUntil ~= nil)
+	self.photo = shot
+	-- Jamais de nom : celui du photographe pourrait trahir le Double
+	self.world:send(nil, "toast", { text = "toast.shot" })
+	return true
+end
+
+-- ===== Fantômes et phrases =====
+local HAUNTS = { door = true, lamp = true, knock = true }
+function Round:haunt(p, kind, near)
+	local now = self.world:now()
+	if p.alive or self.phase ~= "HUNT" or type(kind) ~= "string" or not HAUNTS[kind] or now < p.hauntReady then
+		return false
+	end
+	if not near or not near.alive or self:outcome() then
+		return false
+	end
+	-- Hanter un suspect serait un signal : l'effet part chez quelqu'un d'autre, sans le dire
+	if near == self.double or near == self.target then
+		local others = self:living(function(q)
+			return q ~= self.double and q ~= self.target
+		end)
+		near = others[if #others > 0 then self.rng:NextInteger(1, #others) else 0]
+	end
+	p.hauntReady = now + self.config.HauntCooldown
+	self.world:send(p, "haunted", { seconds = self.config.HauntCooldown })
+	if near then
+		self.world:haunt(near, kind)
+	end
+	return true
+end
+
+local PHRASES = { alone = true, help = true, follow = true, where = true, him = true, real = true, prints = true, trust = true }
+local TALK = { CALM = true, HUNT = true, PHOTO = true, QUESTION = true, ANSWERS = true, VOTE = true }
+function Round:say(p, id)
+	local now = self.world:now()
+	if not p.alive or not TALK[self.phase] or type(id) ~= "string" or not PHRASES[id] or now < p.sayReady then
+		return false
+	end
+	if p.hidden or p.inScene then
+		return false
+	end
+	p.sayReady = now + self.config.SayCooldown
+	self.world:say(p, id)
 	return true
 end
 
@@ -4424,6 +4640,13 @@ function Round:eliminate(p)
 	p.hidden = nil
 	p.trappedUntil, p.inScene = nil, nil
 	self:updateTorches()
+	if p == self.double then
+		self:endFlaw()
+	end
+	if p == self.cameraOwner then -- il lâche l'appareil : un autre peut le retrouver
+		self.cameraOwner = nil
+		self.world:placeCamera()
+	end
 	self.world:kill(p)
 	self.world:send(p, "dead", {})
 end
@@ -4448,13 +4671,22 @@ end
 
 function Round:strike(p, victim)
 	self.strikes -= 1
-	p.kills += 1
+	local saved = victim == self.guarded
 	if p == self.killer then
 		self.world:weapon(p) -- la lame se voit : attention aux témoins
 	end
-	self:unhide(victim)
-	self:screamAt(victim)
-	self:eliminate(victim)
+	if saved then -- la protection ne sert qu'une fois
+		self.guarded = nil
+		self.world:sound("snap")
+		self.world:send(p, "toast", { text = "toast.guarded" })
+		self.world:send(victim, "toast", { text = "toast.saved", seconds = 5 })
+		self.world:send(self.guard, "toast", { text = { k = "toast.guardWorked", name = victim.name }, seconds = 5 })
+	else
+		p.kills += 1
+		self:unhide(victim)
+		self:screamAt(victim)
+		self:eliminate(victim)
+	end
 	if self.strikes <= 0 then
 		for _, evil in { self.double, self.killer } do
 			self.world:send(evil, "powers", { attackUsed = true })
@@ -4527,6 +4759,9 @@ function Round:useSpot(p, spot)
 	if self.world:now() < p.hideReady then
 		self.world:send(p, "toast", { text = "toast.hidewait" })
 		return false
+	end
+	if p == self.double then
+		self:endFlaw()
 	end
 	p.hidden = spot
 	p.hiddenUntil = self.world:now() + self.config.HideTime
@@ -4727,6 +4962,7 @@ function Round:scare(p)
 		self.world:send(p, "toast", { text = "toast.notalone" })
 		return false
 	end
+	self:endFlaw()
 	local now = self.world:now()
 	victim.scaredNight = self.night
 	for _, one in { p, victim } do
@@ -4877,7 +5113,7 @@ function Round:chooseRoles(forced)
 	self.avoidTarget = if forced == "WITNESS" then player else nil
 end
 
--- Détective et Médium parmi les humains, joueurs avant bots
+-- Détective, Médium et Garde parmi les humains, joueurs avant bots
 function Round:assignJobs()
 	local players, bots = {}, {}
 	for _, p in self.participants do
@@ -4889,11 +5125,10 @@ function Round:assignJobs()
 	for _, p in self.rules.shuffle(self.rng, bots) do
 		table.insert(order, p)
 	end
-	local first, second = order[1], order[2]
-	if self.rng:NextInteger(1, 2) == 1 then
-		first, second = second, first
+	local jobs = self.rules.shuffle(self.rng, if #order >= 3 then { "detective", "medium", "guard" } else { "detective", "medium" })
+	for i, job in jobs do
+		self[job] = order[i]
 	end
-	self.detective, self.medium = first, second
 end
 
 function Round:chooseTarget()
@@ -4964,6 +5199,9 @@ function Round:calm()
 		end
 		self.world:send(self.detective, "job", { text = "job.detective" })
 		self.world:send(self.medium, "job", { text = "job.medium" })
+		if self.guard then
+			self.world:send(self.guard, "job", { text = "job.guard" })
+		end
 		if self.killer then
 			self.world:send(self.killer, "job", { text = { k = "job.killer", name = self.double.name } })
 			self.world:send(self.double, "job", { text = { k = "job.ally", name = self.killer.name } })
@@ -4978,8 +5216,14 @@ function Round:calm()
 	end
 	self:giveWords()
 	self:giveTasks()
+	for _, p in self:living() do
+		self.world:voice(p, true)
+	end
+	self:resetCamera()
+	self:offerGuard()
 	self:sendProgress()
 	self:waitPhase(self.config.CalmTime)
+	self.lastGuarded, self.guardOptions = self.guarded, nil
 end
 
 function Round:blackout()
@@ -5000,6 +5244,11 @@ function Round:blackout()
 	if self.target then
 		self.copied[self.target.id] = true
 		self.world:look(self.double, self.target)
+		-- Une voix se reconnaît : les deux copies se taisent jusqu'au verdict
+		for _, p in { self.double, self.target } do
+			self.world:voice(p, false)
+			self.world:send(p, "toast", { text = "toast.muted", seconds = 5 })
+		end
 		for _, p in self:living() do
 			self.world:plate(p, if p == self.double then self.target.name else p.name, nil)
 		end
@@ -5052,6 +5301,7 @@ function Round:hunt()
 	})
 	self:waitPhase(self.config.HuntTime)
 	self:updateHidden(true)
+	self:endFlaw()
 	self:clearTraps()
 	if self.killer then
 		self.world:send(self.killer, "powers", { hide = true })
@@ -5143,6 +5393,15 @@ function Round:trial()
 		return not self:trialValid()
 	end
 
+	-- La photo de la nuit, vue par tous. Elle seule dit qui, de A ou de B, faisait quoi.
+	local photo = self.photo
+	if photo and not stop() then
+		self:setPhase("PHOTO", config.PhotoTime, "photo.title", { k = "photo.sub", room = { k = photo.room } })
+		world:showPhoto(self.suspects)
+		self:waitPhase(config.PhotoTime, stop)
+		world:hidePhoto()
+	end
+
 	local questions = self:makeQuestions()
 	local score = { A = 0, B = 0 }
 	self.extraQuestion = false
@@ -5213,6 +5472,9 @@ function Round:trial()
 				local choice = if self.rng:NextInteger(1, 2) == 1 then "A" else "B"
 				if score.A ~= score.B and self.rng:NextNumber() < config.BotVoteSmart then
 					choice = if score.A < score.B then "A" else "B"
+				end
+				if photo and photo.proof and self.rng:NextNumber() < config.BotPhotoTrust then
+					choice = if self.suspects.A == self.double then "A" else "B"
 				end
 				if p == self.killer then -- le complice protège le Double
 					choice = if self.suspects.A == self.double then "B" else "A"
@@ -5313,6 +5575,10 @@ function Round:run(forced)
 	end
 	local winner = self:outcome() or "DOUBLE" -- les nuits sont écoulées
 	self.phase = "END"
+	self:endFlaw()
+	for _, p in self:living() do
+		self.world:voice(p, true)
+	end
 	self:updateTorches()
 	self.world:send(nil, "end", {
 		winner = winner,
@@ -5678,6 +5944,87 @@ return {
       </Item>
       <Item class="ModuleScript" referent="49">
         <Properties>
+          <string name="Name">Voice</string>
+          <string name="Source"><![CDATA[-- Vocal de proximité, câblé à la main : sans fil entre le micro et le personnage, personne
+-- n'entend. C'est ce qui permet de faire taire les deux copies, dont la voix trahirait le Double.
+-- Le vocal par défaut est coupé (default.project.json). Rien ne se passe tant que le micro
+-- n'est pas activé dans le Creator Hub.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Config = require(ReplicatedStorage.Shared.Config)
+
+local Voice = {}
+local allowed = {}
+local wires = {}
+
+local function connect(player)
+	if wires[player] then
+		wires[player]:Destroy()
+		wires[player] = nil
+	end
+	local input = player:FindFirstChild("VoiceInput")
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not input or not root or not allowed[player] then
+		return
+	end
+	local emitter = root:FindFirstChild("VoiceEmitter")
+	if not emitter then
+		emitter = Instance.new("AudioEmitter")
+		emitter.Name = "VoiceEmitter"
+		emitter:SetDistanceAttenuation({ [0] = 1, [12] = 0.8, [Config.VoiceRange] = 0 })
+		emitter.Parent = root
+	end
+	local wire = Instance.new("Wire")
+	wire.SourceInstance = input
+	wire.TargetInstance = emitter
+	wire.Parent = emitter
+	wires[player] = wire
+end
+
+local function safely(player)
+	local ok, message = pcall(connect, player)
+	if not ok then
+		warn("Vocal indisponible : " .. tostring(message))
+	end
+end
+
+function Voice.allow(player, on)
+	allowed[player] = on
+	safely(player)
+end
+
+function Voice.start()
+	local function add(player)
+		allowed[player] = true
+		pcall(function()
+			local input = Instance.new("AudioDeviceInput")
+			input.Name = "VoiceInput"
+			input.Player = player
+			input.Parent = player
+		end)
+		player.CharacterAdded:Connect(function(character)
+			if character:WaitForChild("HumanoidRootPart", 10) then
+				safely(player)
+			end
+		end)
+		safely(player)
+	end
+	Players.PlayerAdded:Connect(add)
+	for _, player in Players:GetPlayers() do
+		add(player)
+	end
+	Players.PlayerRemoving:Connect(function(player)
+		allowed[player], wires[player] = nil, nil
+	end)
+end
+
+return Voice
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="50">
+        <Properties>
           <string name="Name">World</string>
           <string name="Source"><![CDATA[-- Pont entre les règles (Round) et Roblox : avatars, téléportations, lumières, fusibles.
 local Players = game:GetService("Players")
@@ -5693,6 +6040,7 @@ local Data = require(script.Parent.Data)
 local MapBuilder = require(script.Parent.MapBuilder)
 
 local Themes = require(script.Parent.Themes)
+local Voice = require(script.Parent.Voice)
 
 local World = {}
 World.__index = World
@@ -6004,6 +6352,7 @@ function World:setArena(id)
 	self.arena = MapBuilder.buildArena(id, self.map.folder)
 	self:_buildPrompts()
 	self:_buildBatteries()
+	self:_buildCamera()
 	self:_buildDoors()
 	self:_buildStations()
 	self:lights("warm")
@@ -6143,6 +6492,270 @@ function World:snare(p, caught)
 		if p.isBot and not caught then
 			r:SetNetworkOwner(nil)
 		end
+	end
+end
+
+-- ===== Voix et phrases =====
+function World:voice(p, on)
+	if p.player then
+		Voice.allow(p.player, on)
+	end
+end
+
+function World:say(p, id)
+	self:send(nil, "say", { model = p.model, id = id }) -- chacun la lit dans sa langue
+end
+
+function World:_byModel(model)
+	for _, p in self.round and self.round.participants or {} do
+		if typeof(model) == "Instance" and p.model == model then
+			return p
+		end
+	end
+	return nil
+end
+
+-- ===== Le masque glisse =====
+function World:flaw(p, kind)
+	if p.flawOff then
+		p.flawOff()
+		p.flawOff = nil
+	end
+	local head = p.model and p.model:FindFirstChild("Head")
+	if not kind or not head then
+		return
+	end
+	local neck = p.model:FindFirstChild("Neck", true)
+	if kind == "neck" and neck and neck:IsA("Motor6D") then
+		-- La nuque casse d'un coup sur le côté
+		local rest = neck.C0
+		neck.C0 = rest * CFrame.Angles(0, 0, math.rad(if self.rng:NextInteger(1, 2) == 1 then 58 else -58))
+		p.flawOff = function()
+			neck.C0 = rest
+		end
+	elseif kind == "smoke" then
+		local emitter = Instance.new("ParticleEmitter")
+		emitter.Texture = "rbxasset://textures/particles/smoke_main.dds"
+		emitter.Color = ColorSequence.new(Color3.new(0, 0, 0))
+		emitter.Size = NumberSequence.new(0.7, 2)
+		emitter.Transparency = NumberSequence.new(0.15, 1)
+		emitter.Lifetime = NumberRange.new(0.8, 1.2)
+		emitter.Speed = NumberRange.new(1.5, 3)
+		emitter.SpreadAngle = Vector2.new(50, 50)
+		emitter.Rate = 45
+		emitter.Parent = head
+		p.flawOff = function()
+			emitter.Enabled = false
+			Debris:AddItem(emitter, 1.2)
+		end
+	else
+		-- Ses yeux deviennent deux points blancs
+		local eyes = Instance.new("Model")
+		eyes.Name = "FlawEyes"
+		for _, side in { -1, 1 } do
+			local eye = Instance.new("Part")
+			eye.Shape = Enum.PartType.Ball
+			eye.Size = Vector3.one * 0.2
+			eye.CFrame = head.CFrame * CFrame.new(side * head.Size.X * 0.17, head.Size.Y * 0.1, -head.Size.Z * 0.5)
+			eye.Color = Color3.new(1, 1, 1)
+			eye.Material = Enum.Material.Neon
+			eye.CanCollide, eye.CanQuery, eye.CanTouch, eye.Massless = false, false, false, true
+			local weld = Instance.new("WeldConstraint")
+			weld.Part0, weld.Part1 = head, eye
+			weld.Parent = eye
+			eye.Parent = eyes
+		end
+		eyes.Parent = p.model
+		p.flawOff = function()
+			eyes:Destroy()
+		end
+	end
+end
+
+-- ===== Appareil photo =====
+function World:_buildCamera()
+	local model = Instance.new("Model")
+	model.Name = "PhotoCamera"
+	local M, black, steel = Enum.Material, Color3.fromRGB(24, 24, 28), Color3.fromRGB(150, 150, 156)
+	local at = CFrame.new(0, 0.55, 0)
+	local body = ghostPart(model, Vector3.new(1.5, 0.95, 0.6), at, black, M.Leather)
+	ghostPart(model, Vector3.new(1.5, 0.2, 0.62), at * CFrame.new(0, 0.5, 0), steel, M.Metal)
+	ghostPart(model, Vector3.new(0.6, 0.7, 0.7), at * CFrame.new(0, 0, -0.45) * CFrame.Angles(0, math.rad(90), 0), black, M.Metal, Enum.PartType.Cylinder)
+	ghostPart(model, Vector3.new(0.1, 0.5, 0.5), at * CFrame.new(0, 0, -0.78) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(90, 130, 190), M.Glass, Enum.PartType.Cylinder)
+	local bulb = ghostPart(model, Vector3.new(0.5, 0.34, 0.3), at * CFrame.new(0.42, 0.75, -0.1), Color3.fromRGB(255, 250, 225), M.Neon)
+	local light = Instance.new("PointLight")
+	light.Color, light.Range, light.Brightness = bulb.Color, 9, 1
+	light.Parent = bulb
+	local prompt = Instance.new("ProximityPrompt")
+	prompt:SetAttribute("ActionKey", "prompt.take")
+	prompt:SetAttribute("ObjectKey", "prompt.camera")
+	prompt.HoldDuration = 0.3
+	prompt.MaxActivationDistance = 8
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = body
+	model.PrimaryPart = body
+	self.camera = model
+	prompt.Triggered:Connect(function(player)
+		local p = self:_participant(player)
+		if p and model.Parent and self.round:takeCamera(p) then
+			model.Parent = nil
+		end
+	end)
+end
+
+-- Posé dans une pièce au hasard, au début de la nuit ou quand son porteur meurt
+function World:placeCamera()
+	self:_clearPhoto()
+	local room = self.arena.rooms[self.rng:NextInteger(1, #self.arena.rooms)]
+	self.camera:PivotTo(CFrame.new(room.center + Vector3.new(-5, 0.55, 5)) * CFrame.Angles(0, self.rng:NextNumber() * 6, 0))
+	self.camera.Parent = self.arena.folder
+end
+
+function World:_clearPhoto()
+	if self.photoFolder then
+		self.photoFolder:Destroy()
+		self.photoFolder = nil
+	end
+end
+
+-- Fige ce que voit le photographe : des doubles immobiles, ressortis au procès dans la vraie pièce
+function World:snapshot(p, look)
+	local r = root(p)
+	if not r or typeof(look) ~= "Vector3" or not (look.Magnitude > 0.5 and look.Magnitude < 2) then
+		return nil
+	end
+	look = (look :: Vector3).Unit
+	if math.abs(look.Y) > 0.98 then
+		return nil
+	end
+	local from = r.Position + Vector3.new(0, 1.7, 0) + look * 1.2
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { self.arena.folder }
+	local folder = Instance.new("Folder")
+	folder.Name = "Photo"
+	local seen, figures = {}, {}
+	for _, other in self.round:living() do
+		local o = root(other)
+		if other ~= p and o and not other.hidden then
+			local way = o.Position + Vector3.new(0, 1, 0) - from
+			if way.Magnitude <= Config.PhotoRange and way.Unit:Dot(look) > 0.8 and not workspace:Raycast(from, way, params) then
+				other.model.Archivable = true
+				local copy = other.model:Clone()
+				local h = copy:FindFirstChildOfClass("Humanoid")
+				if h then
+					h.RequiresNeck, h.BreakJointsOnDeath, h.EvaluateStateMachine = false, false, false
+				end
+				for _, object in copy:GetDescendants() do
+					if object:IsA("BasePart") then
+						object.Anchored = true
+						object.CanCollide, object.CanQuery, object.CanTouch = false, false, false
+					elseif object:IsA("LuaSourceContainer") or object:IsA("BillboardGui") or object:IsA("Animator") or object:IsA("Sound") then
+						object:Destroy()
+					end
+				end
+				copy.Parent = folder
+				table.insert(seen, other)
+				figures[other] = copy
+			end
+		end
+	end
+	for _, mark in self.arena.folder:GetChildren() do
+		if mark.Name == "Trace" and (mark.Position - from).Magnitude < Config.PhotoRange then
+			local copy = mark:Clone()
+			copy.Name = "OldTrace"
+			copy.Transparency = 0
+			copy.Parent = folder
+		end
+	end
+	-- L'éclair se voit de loin : prendre une photo, c'est se montrer
+	local flash = Instance.new("PointLight")
+	flash.Range, flash.Brightness = 40, 12
+	flash.Parent = r
+	Debris:AddItem(flash, 0.15)
+	self:soundAt(r, Sounds.Camera, 1.2, 80)
+	self:_clearPhoto()
+	self.photoFolder = folder
+	self.photoFigures = figures
+	self.photoCamera = CFrame.lookAt(from, from + look)
+	return { seen = seen, room = self:_nearestRoom(from + look * 8).key }
+end
+
+function World:showPhoto(suspects)
+	if not self.photoFolder then
+		return
+	end
+	for p, figure in self.photoFigures do
+		local side = if p == suspects.A then "A" elseif p == suspects.B then "B" else nil
+		local head = figure:FindFirstChild("Head") or figure.PrimaryPart
+		if head then
+			local gui = Instance.new("BillboardGui")
+			gui.Size = UDim2.fromScale(if side then 2 else 5, if side then 2 else 1)
+			gui.StudsOffset = Vector3.new(0, 2.2, 0)
+			gui.AlwaysOnTop = true
+			local text = Instance.new("TextLabel")
+			text.Size = UDim2.fromScale(1, 1)
+			text.BackgroundTransparency = 1
+			text.TextScaled = true
+			text.Font = Enum.Font.GothamBlack
+			text.TextStrokeTransparency = 0
+			text.TextColor3 = if side == "A" then Color3.fromRGB(110, 175, 255) elseif side == "B" then Color3.fromRGB(255, 170, 70) else Color3.new(1, 1, 1)
+			text.Text = side or p.name
+			text.Parent = gui
+			gui.Parent = head
+		end
+	end
+	self.photoFolder.Parent = self.arena.folder
+	self:send(nil, "photo", { cframe = self.photoCamera })
+end
+
+function World:hidePhoto()
+	self:_clearPhoto()
+	self:send(nil, "photo", {})
+	self:send(nil, "camera", { cframe = self.trialCamera })
+end
+
+-- ===== Les éliminés hantent la maison =====
+function World:haunt(p, kind)
+	local r = root(p)
+	if not r then
+		return
+	end
+	local function near(list, place)
+		local pick, best = nil, math.huge
+		for _, item in list do
+			local distance = (place(item) - r.Position).Magnitude
+			if distance < best then
+				pick, best = item, distance
+			end
+		end
+		return pick
+	end
+	if kind == "door" then
+		local door = near(self.arena.doors, function(d)
+			return d.center
+		end)
+		if door and self:setDoor(door, not door.open, true) then
+			self:soundAt(door.handle, Sounds.Door.close, 1.5, 100)
+		end
+	elseif kind == "lamp" then
+		local lamp = near(self.arena.lamps, function(l)
+			return l.part.Position
+		end)
+		self:soundAt(lamp.part, Sounds.Haunt.spark, 0.9, 60)
+		task.spawn(function()
+			for i = 1, 9 do
+				lamp.light.Enabled = i % 2 == 0
+				task.wait(self.rng:NextNumber(0.06, 0.3))
+			end
+			lamp.light.Enabled = self.lightMode ~= "off"
+		end)
+	else
+		local room = self:_nearestRoom(r.Position)
+		local holder = ghostPart(self.arena.folder, Vector3.one, CFrame.new(room.center + Vector3.new(self.rng:NextNumber(-15, 15), 5, 15)), Color3.new(), Enum.Material.SmoothPlastic)
+		holder.Transparency = 1
+		self:soundAt(holder, Sounds.Haunt.knock, 1.4, 70)
+		Debris:AddItem(holder, 8)
 	end
 end
 
@@ -6606,9 +7219,8 @@ function World:trial(a, b, voters)
 		self:_place(p, CFrame.lookAt(spot, Vector3.new(0, spot.Y, center.Z)), true)
 		self:send(p, "role", { text = "role.voter" })
 	end
-	self:send(nil, "camera", {
-		cframe = CFrame.lookAt(center + Vector3.new(0, 9, 24), center + Vector3.new(0, 5, 0)),
-	})
+	self.trialCamera = CFrame.lookAt(center + Vector3.new(0, 9, 24), center + Vector3.new(0, 5, 0))
+	self:send(nil, "camera", { cframe = self.trialCamera })
 end
 
 local TEXTURES = {
@@ -6670,6 +7282,7 @@ function World:reveal(suspects, double, _side)
 end
 
 function World:endTrial(alive)
+	self:send(nil, "photo", {})
 	self:send(nil, "camera", {})
 	self:scatter(alive)
 end
@@ -6787,33 +7400,266 @@ return World
       </Item>
     </Item>
   </Item>
-  <Item class="ServerStorage" referent="50">
+  <Item class="ServerStorage" referent="51">
     <Properties>
       <string name="Name">ServerStorage</string>
     </Properties>
-    <Item class="Folder" referent="51">
+    <Item class="Folder" referent="52">
       <Properties>
         <string name="Name">Monstres</string>
       </Properties>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="52">
+  <Item class="StarterPlayer" referent="53">
     <Properties>
       <string name="Name">StarterPlayer</string>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="53">
+    <Item class="StarterPlayerScripts" referent="54">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="Folder" referent="54">
+      <Item class="Folder" referent="55">
         <Properties>
           <string name="Name">Client</string>
         </Properties>
-        <Item class="Folder" referent="55">
+        <Item class="ModuleScript" referent="56">
+          <Properties>
+            <string name="Name">Extras</string>
+            <string name="Source"><![CDATA[-- Phrases rapides, appareil photo, pouvoirs des fantômes et écoute du vocal
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+
+local Extras = {}
+
+local PHRASES = { "alone", "help", "follow", "where", "him", "real", "prints", "trust" }
+local TALK = { CALM = true, HUNT = true, PHOTO = true, QUESTION = true, ANSWERS = true, VOTE = true }
+local HAUNTS = { "door", "lamp", "knock" }
+local NUMBERS = {
+	[Enum.KeyCode.One] = 1, [Enum.KeyCode.Two] = 2, [Enum.KeyCode.Three] = 3, [Enum.KeyCode.Four] = 4,
+	[Enum.KeyCode.Five] = 5, [Enum.KeyCode.Six] = 6, [Enum.KeyCode.Seven] = 7, [Enum.KeyCode.Eight] = 8,
+}
+local GREY, VIOLET = Color3.fromRGB(70, 65, 90), Color3.fromRGB(110, 60, 190)
+
+-- ui = { gui, overlay, button, t, send }
+function Extras.start(ui)
+	local gui, button, t = ui.gui, ui.button, ui.t
+	local bubbles, frameParts, photoLight = {}, {}, nil
+	local hauntReady, hauntOn = 0, false
+
+	-- ===== Phrases rapides =====
+	local menu = Instance.new("Frame")
+	menu.Name = "Phrases"
+	menu.AnchorPoint = Vector2.new(0.5, 0.5)
+	menu.Position = UDim2.fromScale(0.5, 0.6)
+	menu.Size = UDim2.fromScale(0.62, 0.26)
+	menu.BackgroundTransparency = 1
+	menu.Visible = false
+	menu.ZIndex = 5
+	menu.Parent = gui
+	local function say(i)
+		menu.Visible = false
+		ui.send("say", PHRASES[i])
+	end
+	for i, id in PHRASES do
+		local b = button(menu, i .. ". " .. t("say." .. id), GREY, function()
+			say(i)
+		end)
+		b.Size = UDim2.fromScale(0.24, 0.46)
+		b.Position = UDim2.fromScale(((i - 1) % 4) * 0.253, math.floor((i - 1) / 4) * 0.52)
+		b.ZIndex = 6
+	end
+	local function toggleMenu()
+		menu.Visible = not menu.Visible
+	end
+	local sayButton = button(gui, t("btn.say"), GREY, toggleMenu)
+	sayButton.AnchorPoint = Vector2.new(0, 0.5)
+	sayButton.Position = UDim2.fromScale(0.16, 0.62)
+	sayButton.Size = UDim2.fromScale(0.13, 0.075)
+	sayButton.Visible = false
+
+	function Extras.bubble(data)
+		local head = data.model and data.model:FindFirstChild("Head")
+		if not head then
+			return
+		end
+		if bubbles[data.model] then
+			bubbles[data.model]:Destroy()
+		end
+		local bubble = Instance.new("BillboardGui")
+		bubble.Name = "Say"
+		bubble.Adornee = head
+		bubble.Size = UDim2.new(6, 40, 1.4, 12)
+		bubble.StudsOffset = Vector3.new(0, 3.6, 0)
+		bubble.LightInfluence = 0
+		bubble.MaxDistance = 60 -- cachée par les murs : une bulle ne montre pas où est quelqu'un
+		bubble.ResetOnSpawn = false
+		local text = Instance.new("TextLabel")
+		text.Size = UDim2.fromScale(1, 1)
+		text.BackgroundColor3 = Color3.fromRGB(245, 243, 235)
+		text.BackgroundTransparency = 0.1
+		text.TextColor3 = Color3.fromRGB(20, 18, 26)
+		text.Font = Enum.Font.GothamBold
+		text.TextScaled = true
+		text.Text = t("say." .. data.id)
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0.3, 0)
+		corner.Parent = text
+		text.Parent = bubble
+		bubble.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+		bubbles[data.model] = bubble
+		task.delay(3, function()
+			if bubbles[data.model] == bubble then
+				bubbles[data.model] = nil
+			end
+			bubble:Destroy()
+		end)
+	end
+
+	-- ===== Appareil photo =====
+	local holding = false
+	local photoButton = button(gui, t("btn.photo"), VIOLET, function()
+		ui.send("photo", workspace.CurrentCamera.CFrame.LookVector)
+	end)
+	photoButton.AnchorPoint = Vector2.new(1, 0.5)
+	photoButton.Position = UDim2.fromScale(0.98, 0.665)
+	photoButton.Size = UDim2.fromScale(0.17, 0.08)
+	photoButton.Visible = false
+
+	-- Le cliché plein écran, dans un cadre blanc de Polaroid
+	function Extras.photo(data)
+		for _, part in frameParts do
+			part:Destroy()
+		end
+		table.clear(frameParts)
+		if photoLight then
+			photoLight:Destroy()
+			photoLight = nil
+		end
+		if not data.cframe then
+			return
+		end
+		for _, edge in { { 0, 0, 1, 0.04 }, { 0, 0.84, 1, 0.16 }, { 0, 0, 0.03, 1 }, { 0.97, 0, 0.03, 1 } } do
+			local side = Instance.new("Frame")
+			side.Position = UDim2.fromScale(edge[1], edge[2])
+			side.Size = UDim2.fromScale(edge[3], edge[4])
+			side.BackgroundColor3 = Color3.fromRGB(236, 232, 220)
+			side.BorderSizePixel = 0
+			side.ZIndex = 0
+			side.Parent = ui.overlay
+			table.insert(frameParts, side)
+		end
+		local flash = Instance.new("Frame")
+		flash.Size = UDim2.fromScale(1, 1)
+		flash.BackgroundColor3 = Color3.new(1, 1, 1)
+		flash.BorderSizePixel = 0
+		flash.Parent = ui.overlay
+		table.insert(frameParts, flash)
+		TweenService:Create(flash, TweenInfo.new(0.7), { BackgroundTransparency = 1 }):Play()
+		-- La lumière du flash, sinon la pièce éteinte serait noire
+		photoLight = Instance.new("Part")
+		photoLight.Name = "PhotoLight"
+		photoLight.Anchored, photoLight.CanCollide, photoLight.CanQuery = true, false, false
+		photoLight.Transparency, photoLight.Size = 1, Vector3.one * 0.2
+		photoLight.CFrame = data.cframe
+		local light = Instance.new("SpotLight")
+		light.Angle, light.Range, light.Brightness, light.Shadows = 100, 55, 4, true
+		light.Face = Enum.NormalId.Front
+		light.Parent = photoLight
+		photoLight.Parent = workspace
+	end
+
+	function Extras.camera(on)
+		holding = on
+		photoButton.Visible = on and gui.Enabled
+	end
+
+	-- ===== Fantômes =====
+	local ghostBar = Instance.new("Frame")
+	ghostBar.AnchorPoint = Vector2.new(0, 0.5)
+	ghostBar.Position = UDim2.fromScale(0.02, 0.5)
+	ghostBar.Size = UDim2.fromScale(0.2, 0.3)
+	ghostBar.BackgroundTransparency = 1
+	ghostBar.Visible = false
+	ghostBar.Parent = gui
+	local function haunt(i)
+		local subject = workspace.CurrentCamera.CameraSubject
+		if os.clock() >= hauntReady and subject and subject.Parent then
+			ui.send("haunt", { kind = HAUNTS[i], model = subject.Parent })
+		end
+	end
+	local ghostButtons = {}
+	for i, kind in HAUNTS do
+		local b = button(ghostBar, t("btn.haunt." .. kind), VIOLET, function()
+			haunt(i)
+		end)
+		b.Size = UDim2.fromScale(1, 0.3)
+		b.Position = UDim2.fromScale(0, (i - 1) * 0.35)
+		ghostButtons[i] = b
+	end
+	function Extras.haunted(seconds)
+		hauntReady = os.clock() + seconds
+		for _, b in ghostButtons do
+			b.BackgroundTransparency = 0.65
+		end
+		task.delay(seconds, function()
+			for _, b in ghostButtons do
+				b.BackgroundTransparency = 0
+			end
+		end)
+	end
+
+	-- Appelé à chaque phase, et à la mort
+	function Extras.phase(phase, inRound, dead)
+		sayButton.Visible = inRound and not dead and TALK[phase] == true
+		menu.Visible = false
+		photoButton.Visible = holding and inRound and not dead and phase == "HUNT"
+		hauntOn = inRound and dead and phase == "HUNT"
+		ghostBar.Visible = hauntOn
+	end
+
+	UserInputService.InputBegan:Connect(function(input)
+		if UserInputService:GetFocusedTextBox() or not gui.Enabled then
+			return
+		end
+		local number = NUMBERS[input.KeyCode]
+		if input.KeyCode == Enum.KeyCode.B or input.KeyCode == Enum.KeyCode.DPadRight then
+			if sayButton.Visible then
+				toggleMenu()
+			end
+		elseif input.KeyCode == Enum.KeyCode.C or input.KeyCode == Enum.KeyCode.DPadLeft then
+			if photoButton.Visible then
+				ui.send("photo", workspace.CurrentCamera.CFrame.LookVector)
+			end
+		elseif number and menu.Visible then
+			say(number)
+		elseif number and number <= #HAUNTS and hauntOn then
+			haunt(number)
+		end
+	end)
+
+	-- ===== Vocal : nos oreilles sont sur la caméra (voir src/server/Voice.luau) =====
+	pcall(function()
+		local listener = Instance.new("AudioListener")
+		listener.Name = "VoiceListener"
+		local output = Instance.new("AudioDeviceOutput")
+		output.Parent = listener
+		local wire = Instance.new("Wire")
+		wire.SourceInstance, wire.TargetInstance = listener, output
+		wire.Parent = listener
+		listener.Parent = workspace.CurrentCamera
+	end)
+end
+
+return Extras
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="Folder" referent="57">
           <Properties>
             <string name="Name">Flesh</string>
           </Properties>
-          <Item class="ModuleScript" referent="56">
+          <Item class="ModuleScript" referent="58">
             <Properties>
               <string name="Name">Foot</string>
               <string name="Source"><![CDATA[-- Généré par tools/sculpt.py
@@ -6827,7 +7673,7 @@ return {
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="57">
+          <Item class="ModuleScript" referent="59">
             <Properties>
               <string name="Name">Hair</string>
               <string name="Source"><![CDATA[-- Généré par tools/sculpt.py
@@ -6841,7 +7687,7 @@ return {
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="58">
+          <Item class="ModuleScript" referent="60">
             <Properties>
               <string name="Name">Hand</string>
               <string name="Source"><![CDATA[-- Généré par tools/sculpt.py
@@ -6855,7 +7701,7 @@ return {
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="59">
+          <Item class="ModuleScript" referent="61">
             <Properties>
               <string name="Name">Head</string>
               <string name="Source"><![CDATA[-- Généré par tools/sculpt.py
@@ -6869,7 +7715,7 @@ return {
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="60">
+          <Item class="ModuleScript" referent="62">
             <Properties>
               <string name="Name">Jaw</string>
               <string name="Source"><![CDATA[-- Généré par tools/sculpt.py
@@ -6883,7 +7729,7 @@ return {
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="61">
+          <Item class="ModuleScript" referent="63">
             <Properties>
               <string name="Name">LowerArm</string>
               <string name="Source"><![CDATA[-- Généré par tools/sculpt.py
@@ -6897,7 +7743,7 @@ return {
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="62">
+          <Item class="ModuleScript" referent="64">
             <Properties>
               <string name="Name">LowerLeg</string>
               <string name="Source"><![CDATA[-- Généré par tools/sculpt.py
@@ -6911,7 +7757,7 @@ return {
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="63">
+          <Item class="ModuleScript" referent="65">
             <Properties>
               <string name="Name">LowerTorso</string>
               <string name="Source"><![CDATA[-- Généré par tools/sculpt.py
@@ -6925,7 +7771,7 @@ return {
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="64">
+          <Item class="ModuleScript" referent="66">
             <Properties>
               <string name="Name">UpperArm</string>
               <string name="Source"><![CDATA[-- Généré par tools/sculpt.py
@@ -6939,7 +7785,7 @@ return {
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="65">
+          <Item class="ModuleScript" referent="67">
             <Properties>
               <string name="Name">UpperLeg</string>
               <string name="Source"><![CDATA[-- Généré par tools/sculpt.py
@@ -6953,7 +7799,7 @@ return {
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="66">
+          <Item class="ModuleScript" referent="68">
             <Properties>
               <string name="Name">UpperTorso</string>
               <string name="Source"><![CDATA[-- Généré par tools/sculpt.py
@@ -6968,7 +7814,7 @@ return {
             </Properties>
           </Item>
         </Item>
-        <Item class="ModuleScript" referent="67">
+        <Item class="ModuleScript" referent="69">
           <Properties>
             <string name="Name">Footsteps</string>
             <string name="Source"><![CDATA[-- Bruits de pas de tout le monde, selon la matière du sol. Remplace le son de course de Roblox.
@@ -7072,7 +7918,7 @@ return Footsteps
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="68">
+        <Item class="ModuleScript" referent="70">
           <Properties>
             <string name="Name">Haunts</string>
             <string name="Source"><![CDATA[-- Événements effrayants, propres à chaque joueur : « tu as vu ça ? » « non… »
@@ -7494,7 +8340,7 @@ return Haunts
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="69">
+        <Item class="LocalScript" referent="71">
           <Properties>
             <string name="Name">Main</string>
             <string name="Source"><![CDATA[-- Interface, caméra et entrées du joueur
@@ -7515,6 +8361,7 @@ local Music = require(script.Parent:WaitForChild("Music"))
 local MiniGames = require(script.Parent:WaitForChild("MiniGames"))
 local Mutation = require(script.Parent:WaitForChild("Mutation"))
 local Torch = require(script.Parent:WaitForChild("Torch"))
+local Extras = require(script.Parent:WaitForChild("Extras"))
 local Sculpt = require(script.Parent:WaitForChild("Sculpt"))
 Sculpt.start()
 Mutation.start()
@@ -7534,6 +8381,7 @@ local GREEN = Color3.fromRGB(60, 200, 110)
 local BLUE = Color3.fromRGB(60, 130, 235)
 local ORANGE = Color3.fromRGB(235, 135, 35)
 local WHITE = Color3.new(1, 1, 1)
+local VIOLET = Color3.fromRGB(110, 60, 190)
 
 -- ===== Construction de l'interface =====
 local gui = Instance.new("ScreenGui")
@@ -8039,6 +8887,16 @@ end)
 inviteButton.Size = UDim2.fromScale(1, 0.3)
 inviteButton.Position = UDim2.fromScale(0, 0.7)
 
+Extras.start({
+	gui = gui,
+	overlay = overlayGui,
+	button = button,
+	t = t,
+	send = function(kind, value)
+		toServer:FireServer(kind, value)
+	end,
+})
+
 -- ===== Messages du serveur =====
 local endsAt = 0
 local attackReadyAt = 0
@@ -8077,6 +8935,7 @@ function handlers.phase(data)
 	kit = if isDouble then KITS.double elseif isKiller then KITS.killer else {}
 	powers.Visible = next(kit) ~= nil and not amDead and data.phase == "HUNT"
 	torchButton.Visible = inRound and not amDead and (data.phase == "CALM" or data.phase == "HUNT")
+	Extras.phase(data.phase, inRound, amDead)
 	if data.phase == "HUNT" then
 		for power, b in powerButtons do
 			b.Visible = kit[power] == true
@@ -8122,6 +8981,7 @@ function handlers.role(data)
 	role.BackgroundColor3 = if isDouble or isKiller then Color3.fromRGB(110, 10, 20) else INK
 	role.Visible = true
 	torchButton.Visible = not amDead and (currentPhase == "CALM" or currentPhase == "HUNT")
+	Extras.phase(currentPhase, inRound, amDead)
 end
 
 function handlers.map(data)
@@ -8359,12 +9219,42 @@ function handlers.reveal(data)
 	end)
 end
 
+function handlers.say(data)
+	Extras.bubble(data)
+end
+
+function handlers.photoReady(data)
+	Extras.camera(data.on)
+end
+
+function handlers.photo(data)
+	if data.cframe then
+		setCamera(data.cframe)
+	end
+	Extras.photo(data)
+end
+
+function handlers.haunted(data)
+	Extras.haunted(data.seconds)
+end
+
+-- Le Garde choisit qui protéger, pendant le calme
+function handlers.guard(data)
+	local choices = {}
+	for i, name in data.options do
+		table.insert(choices, { "🛡 " .. name, VIOLET, i })
+	end
+	showChoices("guard", choices)
+	showToast("guard.ask", 6)
+end
+
 function handlers.camera(data)
 	setCamera(data.cframe)
 end
 
 function handlers.dead()
 	amDead = true
+	Extras.phase(currentPhase, inRound, amDead)
 	torchButton.Visible = false
 	Torch.set(nil)
 	emoteBar.Visible = false
@@ -8400,6 +9290,8 @@ handlers["end"] = function(data)
 	Music.ambience(nil)
 	taskLabel.Visible = false
 	currentPhase = "END"
+	Extras.phase("END", inRound, amDead)
+	Extras.photo({})
 	endsAt = os.clock() + data.duration
 	title.Text, subtitle.Text = t("end.title"), ""
 	if data.winner == "HUMANS" then
@@ -8455,7 +9347,7 @@ end
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="70">
+        <Item class="ModuleScript" referent="72">
           <Properties>
             <string name="Name">MiniGames</string>
             <string name="Source"><![CDATA[-- Les neuf missions sont de vrais mini-jeux à l'écran. Pendant que tu joues,
@@ -9016,7 +9908,7 @@ return MiniGames
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="71">
+        <Item class="ModuleScript" referent="73">
           <Properties>
             <string name="Name">Music</string>
             <string name="Source"><![CDATA[-- Musiques : plusieurs pistes par phase, enchaînées en fondu. Et le fond sonore de la map.
@@ -9106,7 +9998,7 @@ return Music
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="72">
+        <Item class="ModuleScript" referent="74">
           <Properties>
             <string name="Name">Mutation</string>
             <string name="Source"><![CDATA[-- Le Double se transforme en monstre.
@@ -9859,7 +10751,7 @@ return Mutation
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="73">
+        <Item class="ModuleScript" referent="75">
           <Properties>
             <string name="Name">Screamer</string>
             <string name="Source"><![CDATA[-- Screamer plein écran, réservé à deux moments : ta mort et la poupée maudite.
@@ -9943,7 +10835,7 @@ return Screamer
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="74">
+        <Item class="ModuleScript" referent="76">
           <Properties>
             <string name="Name">Sculpt</string>
             <string name="Source"><![CDATA[-- Prépare le monstre sculpté, au lancement. Dans l'ordre :
@@ -10085,7 +10977,7 @@ return Sculpt
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="75">
+        <Item class="ModuleScript" referent="77">
           <Properties>
             <string name="Name">Torch</string>
             <string name="Source"><![CDATA[-- La lampe de poche du joueur : elle suit la caméra, et faiblit quand la pile se vide.
@@ -10164,13 +11056,20 @@ return Torch
       </Item>
     </Item>
   </Item>
-  <Item class="TextChatService" referent="76">
+  <Item class="TextChatService" referent="78">
     <Properties>
       <string name="Name">TextChatService</string>
       <token name="ChatVersion">1</token>
     </Properties>
   </Item>
-  <Item class="Workspace" referent="77">
+  <Item class="VoiceChatService" referent="79">
+    <Properties>
+      <string name="Name">VoiceChatService</string>
+      <bool name="EnableDefaultVoice">false</bool>
+      <token name="UseAudioApi">2</token>
+    </Properties>
+  </Item>
+  <Item class="Workspace" referent="80">
     <Properties>
       <string name="Name">Workspace</string>
       <bool name="NeedsPivotMigration">false</bool>

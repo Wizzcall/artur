@@ -34,6 +34,14 @@ Reconstruire : `rojo build -o DontTrustTheCopy.rbxlx` · Tests : `sh tests/run.s
 - **Taille du serveur** : 12 joueurs maximum.
 - **Questionnaire de maturité** : déclarer la peur forte, les sursauts et la violence sans sang.
 
+## Version 0.9 : les parties
+- **Garde** (`Round:offerGuard`) : pendant le calme, protège un joueur parmi `GuardChoices`, jamais le même deux nuits de suite.
+- **Petits défauts** (`World:flaw`) : pendant la chasse, le masque du Double glisse (yeux blancs, nuque cassée ou fumée noire). Il est prévenu `FlawWarn` secondes avant.
+- **Appareil photo** (touche **C**) : un par nuit, une seule photo, montrée à tous avant les questions du procès.
+- **Fantômes** : les éliminés claquent les portes, font clignoter les lampes et frappent aux murs (**1, 2, 3**) chez le joueur qu'ils regardent. Viser un suspect déplace l'effet chez quelqu'un d'autre.
+- **Phrases rapides** (touche **B**) : huit phrases, traduites chez chaque joueur.
+- **Vocal de proximité** (`Voice.luau`) : à activer dans le Creator Hub (Communication > Microphone). Les deux copies sont coupées jusqu'au verdict, car leur voix les trahirait.
+
 ## Version 0.8 : la peur
 - **Cinq scènes** (`src/client/Mutation.luau`) : la transformation, le plafond, le miroir, la porte, il rampe. La transformation passe en premier, puis aucune ne revient avant que toutes soient passées.
   Pour en tester une : `Config`, `ForceScene = "ceiling"`, `"mirror"`, `"door"`, `"crawl"` ou `"stand"`, avec `ForceRole = "WITNESS"`. Sans effet hors de Studio.
