@@ -20,6 +20,79 @@ function Basement.ground(part, theme)
 	end
 end
 
+-- Le gros œuvre d'une salle : piliers, voûtains, briques, dallage, tuyaux et chaînes.
+-- `base` est centré sur la salle ; murs à 16,5 studs, plafond à 12.
+local function masonry(base, wall, material, style, trim, random)
+	local stone = wall:Lerp(DARK, 0.28)
+	local light = wall:Lerp(rgb(255, 255, 255), 0.07)
+	local G = { ghost = true }
+	-- Soubassement humide et assises de pierre
+	for _, s in { -1, 1 } do
+		base(33, 2.4, 0.05, 0, 1.2, s * 16.47, wall:Lerp(DARK, 0.5), material, G)
+		for _, y in { 2.5, 4.4, 6.3, 8.2, 10.1 } do
+			base(33, 0.07, 0.04, 0, y, s * 16.46, wall:Lerp(DARK, 0.62), M.SmoothPlastic, G)
+		end
+		for _ = 1, 20 do -- briques qui ressortent, chacune sa teinte
+			local tone = if random:NextNumber() < 0.6 then stone else light
+			base(random:NextNumber(1.1, 1.9), 0.72, 0.16, random:NextNumber(-15.5, 15.5), 2.9 + random:NextInteger(0, 9) * 0.95, s * 16.45, tone:Lerp(wall, random:NextNumber(0, 0.5)), material, G)
+		end
+	end
+	-- Piliers et voûtains : la salle a une ossature, plus quatre murs nus
+	for _, x in { -9.8, 0, 9.8 } do
+		for _, s in { -1, 1 } do
+			base(1.5, 0.9, 1.2, x, 0.45, s * 16, stone, material)
+			base(1.1, 10.4, 0.8, x, 5.6, s * 16.1, wall, material)
+			base(1.6, 0.6, 1.4, x, 10.2, s * 15.9, stone, material, G)
+			for i, step in { { 14.9, 10.8 }, { 13.6, 11.2 }, { 11.9, 11.5 } } do
+				base(1.1, 0.9, 1.9, x, step[2], s * step[1], wall:Lerp(DARK, i * 0.05), material, { rx = s * (26 - i * 7), ghost = true })
+			end
+		end
+		base(1.2, 0.7, 23, x, 11.6, 0, trim, M.Wood, G)
+	end
+	for _, s in { -1, 1 } do
+		for _, z in { -9.9, 9.9 } do
+			base(1.2, 0.9, 1.5, s * 16, 0.45, z, stone, material)
+			base(0.8, 11, 1.1, s * 16.1, 5.9, z, wall, material)
+		end
+	end
+	-- Solives entre les voûtains
+	for i = -7, 7 do
+		if i % 2 ~= 0 then
+			base(33, 0.3, 0.4, 0, 11.75, i * 2, trim:Lerp(DARK, 0.4), M.Wood, G)
+		end
+	end
+	-- Dallage usé
+	for i = -2, 2 do
+		base(0.09, 0.02, 33, i * 6.4, 0.02, 0, DARK, M.SmoothPlastic, G)
+		base(33, 0.02, 0.09, 0, 0.02, i * 6.4, DARK, M.SmoothPlastic, G)
+	end
+	for _ = 1, 6 do
+		base(6.2, 0.02, 6.2, random:NextInteger(-2, 2) * 6.4 - 3.2, 0.015, random:NextInteger(-2, 2) * 6.4 - 3.2, style.floor:Lerp(if random:NextNumber() < 0.5 then DARK else light, 0.22), style.floorMaterial, G)
+	end
+	-- Un tuyau descend, sa vanne, et la rouille qui a coulé dessous
+	local rust = rgb(112, 62, 44)
+	base(10.4, 0.5, 0.5, 12.6, 5.2, -15.7, rust, M.CorrodedMetal, { shape = CYL, rz = 90, ghost = true })
+	for _, y in { 2, 7.6 } do
+		base(0.35, 0.8, 0.8, 12.6, y, -15.7, rgb(80, 82, 84), M.CorrodedMetal, { shape = CYL, rz = 90, ghost = true })
+	end
+	base(0.2, 1.7, 1.7, 12.6, 4.6, -15.1, rgb(134, 34, 28), M.CorrodedMetal, { shape = CYL, ry = 90, ghost = true })
+	base(1.5, 0.03, 0.9, 12.6, 0.05, -15.2, rust:Lerp(DARK, 0.4), M.SmoothPlastic, G)
+	-- Chaînes qui pendent, de longueurs différentes, et un crochet
+	for c, at in { { -5.2, 6.6, 7 }, { 4.6, -6.2, 5 }, { 6.6, 5.4, 9 } } do
+		for i = 0, at[3] - 1 do
+			base(0.09, 0.62, 0.3, at[1], 11.2 - i * 0.52, at[2], rgb(92, 88, 84), M.CorrodedMetal, { ry = i % 2 * 90, ghost = true })
+		end
+		if c ~= 2 then
+			base(0.14, 0.9, 0.14, at[1], 11.2 - at[3] * 0.52 - 0.2, at[2], rgb(120, 116, 110), M.Metal, { rz = 34, ghost = true })
+		end
+	end
+	-- Un câble électrique mal accroché
+	for i = 0, 7 do
+		local x = -14 + i * 4
+		base(4.1, 0.08, 0.08, x, 9.6 + math.abs((i % 4) - 1.5) * 0.35, 16.3, DARK, M.SmoothPlastic, { rz = if i % 4 < 2 then -9 else 9, ghost = true })
+	end
+end
+
 local function flame(add, x, y, z, color)
 	local tip = add(0.2, 0.36, 0.2, x, y, z, color, M.Neon, { shape = BALL, ghost = true })
 	return tip
@@ -112,7 +185,7 @@ function centers.hospital(add)
 	add(5, 0.03, 3.4, 1.4, 0.03, -2.6, rgb(38, 30, 30), M.SmoothPlastic, { shape = BALL, ghost = true })
 end
 
--- `tools` : { part, door, light, hide } fournis par MapBuilder
+-- `tools` : { part, light, practical, hide, sign } fournis par MapBuilder
 function Basement.build(arena, theme, tools)
 	local folder, style, part = arena.folder, theme.basement, tools.part
 	local floorY = Basement.Floor
@@ -132,6 +205,7 @@ function Basement.build(arena, theme, tools)
 	block("Wall", 51, 60.5, floorY, TOP, -0.5, 0.5, wall, material)
 	block("Wall", 50.5, 51.5, floorY, 0, 9, 38.5, wall, material) -- sous le mur de la maison
 	block("Lintel", 50.5, 51.5, -6, TOP, 0.5, 9, wall, material)
+	block("BasementCeiling", 51, 60.5, TOP - 0.2, TOP, 0, 11, style.ceiling, M.Concrete)
 	block("AnnexRoof", 50.5, 62, 12, 13, 10.5, 40, theme.ceiling, theme.ceilingMaterial)
 	local add = Props.maker(folder, CFrame.new())
 	-- Les marches se voient, une rampe invisible porte les joueurs et les bots
@@ -145,6 +219,29 @@ function Basement.build(arena, theme, tools)
 	for _, x in { 51.9, 60.1 } do -- mains courantes
 		add(0.2, 0.2, 25.8, x, -4.4, 19.5, theme.trim, M.Metal, { rx = -math.deg(slope), ghost = true })
 	end
+	-- La descente : nez de marche clairs, potelets, piliers et une veilleuse à mi-chemin
+	local pale = style.floor:Lerp(rgb(255, 255, 255), 0.12)
+	for i = 0, STEPS - 1 do
+		local top = -(i + 0.5) * 15 / STEPS
+		add(9, 0.1, 0.16, 56, top + 0.02, 29.06 - i, pale, style.floorMaterial, { ghost = true })
+		if i % 4 == 1 then
+			for _, x in { 51.9, 60.1 } do
+				add(0.14, 3.1, 0.14, x, top + 1.5, 29.5 - i, theme.trim, M.Metal, { ghost = true })
+			end
+		end
+	end
+	for _, z in { 12.6, 20, 27.4 } do
+		for _, x in { 51.8, 60.2 } do
+			local height = if z < 13 then 10 else 24
+			add(0.7, height, 1.1, x, floorY + height / 2, z, wall:Lerp(DARK, 0.2), material, { ghost = true })
+		end
+	end
+	for _, y in { -12, -9, -6, -3, 0, 3, 6 } do
+		for _, x in { 51.53, 60.47 } do
+			add(0.05, 0.07, 26, x, y, 25, wall:Lerp(DARK, 0.6), M.SmoothPlastic, { ghost = true })
+		end
+	end
+	tools.practical(CFrame.new(60, -0.5, 18.4) * CFrame.Angles(0, math.pi / 2, 0))
 	tools.light(Vector3.new(56, 10.6, 34), 22)
 	tools.light(Vector3.new(56, -5.4, 4.5), 20)
 
@@ -165,10 +262,8 @@ function Basement.build(arena, theme, tools)
 		local key = style.keys[index]
 		table.insert(arena.rooms, { key = key, center = center })
 		local base = Props.maker(folder, CFrame.new(center))
-		-- Poutres, tuyaux, flaques et gravats
-		for _, x in { -8.5, 8.5 } do
-			base(1, 0.9, 33, x, 11.2, 0, theme.trim, theme.trimMaterial, { ghost = true })
-		end
+		masonry(base, wall, material, style, theme.trim, random)
+		-- Tuyaux, flaques et gravats
 		for i, z in { -14.8, -14 } do
 			base(33, 0.45, 0.45, 0, 10.6 - i * 0.3, z, if i == 1 then rgb(110, 64, 48) else rgb(84, 90, 92), M.CorrodedMetal, { shape = CYL, ghost = true })
 		end
@@ -196,6 +291,21 @@ function Basement.build(arena, theme, tools)
 			end
 		end
 		tools.light(center + Vector3.new(if index == 1 then 0 else -9, 10.4, if index == 1 then 0 else 9), 24)
+		-- Une veilleuse sur un pilier de chaque mur, et la brume qui traîne au sol
+		for _, s in { -1, 1 } do
+			tools.practical(CFrame.new(center + Vector3.new(0, 7.2, s * 15.5)) * CFrame.Angles(0, if s < 0 then math.pi else 0, 0))
+		end
+		local air = base(26, 1, 26, 0, 0.8, 0, DARK, M.SmoothPlastic, { alpha = 1, ghost = true, name = "Mist" })
+		air.CanQuery = false
+		local mist = Instance.new("ParticleEmitter")
+		mist.Texture = "rbxasset://textures/particles/smoke_main.dds"
+		mist.Color = ColorSequence.new(theme.fogColor)
+		mist.Size = NumberSequence.new(5)
+		mist.Transparency = NumberSequence.new(0.93)
+		mist.Lifetime = NumberRange.new(7)
+		mist.Speed = NumberRange.new(0.4)
+		mist.Rate = 5
+		mist.Parent = air
 		tools.sign(key, center + Vector3.new(0, 8.4, 0))
 		for _, o in { { 7.6, 0 }, { 0, 7.6 } } do
 			table.insert(arena.fuseSpots, center + Vector3.new(o[1], 1.5, o[2]))

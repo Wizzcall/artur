@@ -207,6 +207,7 @@ Texts.all = {
 	["scare.scene"] = { "{name} meets the Double\nNight {night} · {room}", "{name} rencontre le Double\nNuit {night} · {room}" },
 	["scare.death"] = { "{name}, one second before\nNight {night} · {room}", "{name}, une seconde avant\nNuit {night} · {room}" },
 	["scare.doll"] = { "{name} finds a doll\nNight {night} · {room}", "{name} trouve une poupée\nNuit {night} · {room}" },
+	["scare.watched"] = { "{name} never turned around\nIt was right there", "{name} ne s'est jamais retourné\nIl était juste là" },
 	["scare.thing"] = { "{name} did not move away\nNight {night} · {room}", "{name} ne s'est pas écarté\nNuit {night} · {room}" },
 	["menu.tips.on"] = { "Beginner tips: ON", "Aides débutant : OUI" },
 	["menu.tips.off"] = { "Beginner tips: OFF", "Aides débutant : NON" },

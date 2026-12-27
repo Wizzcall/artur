@@ -9,9 +9,12 @@ local Mutation = require(script.Parent:WaitForChild("Mutation"))
 
 local Menu = {}
 
-local GREY, GREEN, VIOLET = Color3.fromRGB(70, 65, 90), Color3.fromRGB(60, 200, 110), Color3.fromRGB(110, 60, 190)
+local Ui = require(script.Parent:WaitForChild("Ui"))
+
+local GREY, GREEN, VIOLET = Ui.Color.grey, Ui.Color.green, Ui.Color.violet
 local SCENES = { "stand", "ceiling", "mirror", "door", "crawl" }
-local SCARES = { "torch", "steps", "eyes", "behind", "thing" }
+local SCARES = { "wave", "statue", "charge", "overhead", "behind", "torch", "steps", "eyes" }
+local EVENTS = { "fog", "lock", "alarm", "thing" }
 
 -- ui = { gui, overlay, keys, button, label, t, send, opened }
 function Menu.start(ui)
@@ -21,20 +24,10 @@ function Menu.start(ui)
 		return UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled and not UserInputService.GamepadEnabled
 	end
 
-	local panel = Instance.new("Frame")
+	local panel = Ui.panel(ui.gui, UDim2.fromScale(0.5, 0.52), UDim2.fromScale(0.5, if studio then 0.86 else 0.54), 20)
 	panel.Name = "Menu"
-	panel.AnchorPoint = Vector2.new(0.5, 0.5)
-	panel.Position = UDim2.fromScale(0.5, 0.52)
-	panel.Size = UDim2.fromScale(0.5, if studio then 0.82 else 0.54)
-	panel.BackgroundColor3 = Color3.fromRGB(14, 12, 20)
-	panel.BackgroundTransparency = 0.05
 	panel.Visible = false
-	panel.ZIndex = 20
 	panel.Active = true
-	panel.Parent = ui.gui
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 16)
-	corner.Parent = panel
 
 	local unit = if studio then 0.64 else 1 -- la partie Studio prend le bas du panneau
 	local function row(y, height)
@@ -102,22 +95,19 @@ function Menu.start(ui)
 					show(false)
 					task.spawn(run, name)
 				end)
-				b.Size = UDim2.fromScale(0.92 / #list - 0.01, 0.085)
+				b.Size = UDim2.fromScale(0.92 / #list - 0.01, 0.066)
 				b.Position = UDim2.fromScale(0.045 + (i - 1) * 0.92 / #list, y)
 				b.ZIndex = 21
 			end
 		end
-		line({ "win", "lose", "report" }, 0.89, GREEN, ui.rehearse)
-		line(SCENES, 0.69, Color3.fromRGB(150, 25, 35), function(name)
+		line(EVENTS, 0.84, VIOLET, Events.rehearse)
+		line({ "win", "lose", "report" }, 0.915, GREEN, ui.rehearse)
+		line(SCENES, 0.69, Ui.Color.red, function(name)
 			Mutation.rehearse(ui.overlay, name)
 		end)
-		line(SCARES, 0.79, VIOLET, function(name)
+		line(SCARES, 0.765, VIOLET, function(name)
 			task.wait(1) -- le temps de se remettre à marcher
-			if name == "thing" then
-				Events.rehearse()
-			else
-				Haunts.rehearse(name)
-			end
+			Haunts.rehearse(name)
 		end)
 	end
 

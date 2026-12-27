@@ -11,7 +11,10 @@ local Mutation = require(script.Parent:WaitForChild("Mutation"))
 
 local Locker = {}
 
-local GREEN, BLUE, GREY, ORANGE = Color3.fromRGB(60, 200, 110), Color3.fromRGB(60, 130, 235), Color3.fromRGB(70, 65, 90), Color3.fromRGB(235, 135, 35)
+local Ui = require(script.Parent:WaitForChild("Ui"))
+
+local C = Ui.Color
+local GREEN, BLUE, GREY, ORANGE = C.green, C.blue, C.grey, C.orange
 
 -- ui = { gui, button, label, t, send }
 function Locker.start(ui)
@@ -19,20 +22,12 @@ function Locker.start(ui)
 	local profile = { coins = 0, owned = {}, xp = 0, look = "map", cry = "wild" }
 	local chosen = {} -- article en cours d'achat, par emplacement
 	local shownLook = "map"
-	local panel = Instance.new("Frame")
+	local panel = Ui.panel(ui.gui, UDim2.fromScale(0.53, 0.55), UDim2.fromScale(0.64, 0.66), 10)
 	panel.Name = "Locker"
-	panel.AnchorPoint = Vector2.new(0.5, 0.5)
-	panel.Position, panel.Size = UDim2.fromScale(0.53, 0.55), UDim2.fromScale(0.64, 0.64)
-	panel.BackgroundColor3, panel.BackgroundTransparency = Color3.fromRGB(14, 12, 20), 0.06
 	panel.Visible = false
-	panel.ZIndex = 10
-	panel.Parent = ui.gui
 	Locker.panel = panel
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 16)
-	corner.Parent = panel
 	local head = ui.label(panel, UDim2.fromScale(0.5, 0.02), UDim2.fromScale(0.94, 0.11), 24)
-	head.ZIndex, head.TextColor3 = 11, Color3.fromRGB(255, 205, 60)
+	head.ZIndex, head.TextColor3 = 11, C.gold
 
 	local view = Instance.new("ViewportFrame")
 	view.Position, view.Size = UDim2.fromScale(0.02, 0.15), UDim2.fromScale(0.3, 0.82)

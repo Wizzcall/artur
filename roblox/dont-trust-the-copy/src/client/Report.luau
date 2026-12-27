@@ -7,65 +7,47 @@ local TweenService = game:GetService("TweenService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Creature = require(Shared:WaitForChild("Creature"))
 local Levels = require(Shared:WaitForChild("Levels"))
+local Faces = require(script.Parent:WaitForChild("Faces"))
 local Mutation = require(script.Parent:WaitForChild("Mutation"))
 
 local Report = {}
 
-local INK, GOLD = Color3.fromRGB(14, 12, 20), Color3.fromRGB(255, 205, 60)
-local GREEN, RED, GREY = Color3.fromRGB(60, 200, 110), Color3.fromRGB(225, 45, 55), Color3.fromRGB(70, 65, 90)
+local Ui = require(script.Parent:WaitForChild("Ui"))
+
+local C = Ui.Color
+local INK, GOLD, GREY = C.ink, C.gold, C.grey
+local GREEN, RED = Color3.fromRGB(110, 214, 150), Color3.fromRGB(230, 78, 74) -- titres
 local PAPER = Color3.fromRGB(236, 232, 222)
 local ui
 local panel
 
--- Lève un bras tout droit, comme dans une montagne russe
-local function raise(model, side, axis)
-	local upper = model:FindFirstChild(side .. "UpperArm")
-	if not upper then
-		return
-	end
-	local shoulder = (upper.CFrame * CFrame.new(0, upper.Size.Y / 2, 0)).Position
-	local turn = CFrame.new(shoulder) * CFrame.fromAxisAngle(axis, math.rad(158)) * CFrame.new(-shoulder)
-	for _, name in { "UpperArm", "LowerArm", "Hand" } do
-		local limb = model:FindFirstChild(side .. name)
-		if limb then
-			limb.CFrame = turn * limb.CFrame
-		end
-	end
-end
-
--- Ton avatar, bras en l'air, et ce qui se tenait derrière lui
+-- L'avatar bras en l'air, et ce qui se tenait derrière lui. `calm` : il ne l'a jamais su.
 local function portrait(view, scare)
-	local owner = Players:GetPlayerByUserId(scare.userId)
-	local character = owner and owner.Character
-	if not character or not character:FindFirstChild("HumanoidRootPart") then
-		return false
-	end
-	local kept = character.Archivable
-	character.Archivable = true
-	local copy = character:Clone()
-	character.Archivable = kept
+	local copy = Faces.get(scare.name)
 	if not copy then
 		return false
 	end
-	for _, object in copy:GetDescendants() do
-		if object:IsA("LuaSourceContainer") or object:IsA("BillboardGui") or object:IsA("Sound") then
-			object:Destroy()
-		elseif object:IsA("BasePart") then
-			object.Anchored = true
-			object.LocalTransparencyModifier = 0
-		end
-	end
-	copy:PivotTo(CFrame.new())
-	raise(copy, "Left", Vector3.new(1, 0, 0))
-	raise(copy, "Right", Vector3.new(1, 0, 0))
+	local calm = scare.kind == "watched"
+	local lean = CFrame.Angles(math.rad(158), 0, 0)
+	local eyes = Faces.pose(copy, CFrame.new(0, -3, 0), if calm
+		then { Neck = CFrame.Angles(0, 0.35, 0) }
+		else {
+			LeftShoulder = lean, RightShoulder = lean,
+			LeftElbow = CFrame.Angles(math.rad(-28), 0, 0), RightElbow = CFrame.Angles(math.rad(-28), 0, 0),
+			Neck = CFrame.Angles(0.2, 0, 0.16),
+		})
 	copy.Parent = view
-	local rig = Creature.build(scare.look or Mutation.map or "shadow")
-	Creature.scale(rig, 0.8)
-	Creature.pose(rig, CFrame.new(1.7, -3.2, 2.6), 0, 0, 0.05, -0.28, 1)
+	local head = copy:FindFirstChild("Head")
+	eyes = if head then head.Position else eyes + Vector3.new(0, 2, 0)
+	-- Le visage du monstre juste au-dessus de son épaule
+	local rig = Creature.build(scare.look or Mutation.map or "stalker")
+	Creature.scale(rig, if calm then 0.72 else 0.95)
+	local face = Creature.pose(rig, CFrame.new(), 0, 0, 0.3, -0.3, if calm then 0.15 else 1.1)
+	Creature.pose(rig, CFrame.new(eyes + (if calm then Vector3.new(1.6, 1.05, 1.9) else Vector3.new(0.05, 2.35, 1.6)) - face), 0, 0, 0.3, -0.3, if calm then 0.15 else 1.1)
 	rig.model.Parent = view
 	local camera = Instance.new("Camera")
-	camera.FieldOfView = 42
-	camera.CFrame = CFrame.lookAt(Vector3.new(-1.1, 1.7, -8.2), Vector3.new(0.45, 2, 0))
+	camera.FieldOfView = 40
+	camera.CFrame = CFrame.lookAt(eyes + Vector3.new(-0.7, if calm then 0.2 else 0, -8.8), eyes + (if calm then Vector3.new(0.6, 0.1, 0) else Vector3.new(0, 0.9, 0)))
 	camera.Parent = view
 	view.CurrentCamera = camera
 	return true
@@ -93,7 +75,7 @@ local function polaroid(parent, scare, x, width, tilt)
 	local note = ui.label(card, UDim2.fromScale(0.5, 0.78), UDim2.fromScale(0.92, 0.2), 20)
 	note.TextColor3 = INK
 	note.ZIndex = 33
-	note.Text = ui.t({ k = "scare." .. scare.kind, name = scare.name, night = scare.night, room = { k = scare.room } })
+	note.Text = ui.t({ k = "scare." .. scare.kind, name = scare.name, night = scare.night, room = if scare.room then { k = scare.room } else nil })
 	local ok, shown = pcall(portrait, view, scare)
 	if not ok or not shown then
 		card:Destroy()
@@ -136,28 +118,24 @@ end
 function Report.show(data)
 	Report.close()
 	local t = ui.t
-	panel = Instance.new("Frame")
+	panel = Ui.panel(ui.gui, UDim2.fromScale(0.5, 0.52), UDim2.fromScale(0.78, 0.78), 30)
 	panel.Name = "Report"
-	panel.AnchorPoint = Vector2.new(0.5, 0.5)
-	panel.Position, panel.Size = UDim2.fromScale(0.5, 0.52), UDim2.fromScale(0.76, 0.76)
-	panel.BackgroundColor3, panel.BackgroundTransparency = INK, 0.06
-	panel.BorderSizePixel = 0
-	panel.ZIndex = 30
-	panel.Parent = ui.gui
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 18)
-	corner.Parent = panel
 	local function text(x, y, w, h, size, color, message, background)
 		local l = ui.label(panel, UDim2.fromScale(x, y), UDim2.fromScale(w, h), size, background)
 		l.TextColor3, l.Text, l.ZIndex = color, message, 31
 		return l
 	end
-	local WHITE = Color3.new(1, 1, 1)
+	local WHITE = C.paper
 
 	-- Les photos : la tienne d'abord, puis deux autres
+	local me = Players.LocalPlayer.DisplayName
 	local mine, others = {}, {}
 	for _, scare in data.scares do
-		table.insert(if scare.userId == Players.LocalPlayer.UserId then mine else others, scare)
+		table.insert(if scare.name == me then mine else others, scare)
+	end
+	-- Jamais attaqué ? Tu as quand même ta photo : il te regardait
+	if #mine == 0 then
+		mine[1] = { name = me, kind = "watched", look = data.look }
 	end
 	local shots = 0
 	local area = Instance.new("Frame")
@@ -208,7 +186,7 @@ function Report.show(data)
 	text(x, 0.61, w, 0.24, 20, GOLD, table.concat(lines, "\n"))
 
 	local go
-	go = ui.button(panel, t("report.share"), Color3.fromRGB(60, 130, 235), function()
+	go = ui.button(panel, t("report.share"), C.blue, function()
 		task.spawn(share, go)
 	end)
 	go.AnchorPoint = Vector2.new(0.5, 0)

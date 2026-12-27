@@ -151,7 +151,7 @@ end
 -- ui = { gui, label, t }
 function Tips.start(tools)
 	ui = tools
-	card = ui.label(ui.gui, UDim2.fromScale(0.5, 0.33), UDim2.fromScale(0.46, 0.075), 22, Color3.fromRGB(24, 66, 110))
+	card = ui.label(ui.gui, UDim2.fromScale(0.5, 0.33), UDim2.fromScale(0.46, 0.075), 22, Color3.fromRGB(22, 48, 78))
 	card.Name = "Tip"
 	card.Visible = false
 	arrow = Instance.new("BillboardGui")
@@ -166,7 +166,7 @@ function Tips.start(tools)
 	text.BackgroundTransparency = 1
 	text.TextScaled = true
 	text.Font = Enum.Font.GothamBlack
-	text.TextColor3 = Color3.fromRGB(255, 205, 60)
+	text.TextColor3 = Color3.fromRGB(236, 190, 84)
 	text.TextStrokeTransparency = 0.2
 	text.Parent = arrow
 	arrow.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")

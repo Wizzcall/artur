@@ -1175,6 +1175,9 @@ function World:startEvent(kind, seconds)
 					for _, lamp in self.arena.lamps do
 						if math.abs((if along then lamp.part.Position.Z else lamp.part.Position.X) - lane) < 6 and lamp.part.Position.Y > 0 then
 							lamp.light.Enabled = self.lightMode ~= "off" and self.rng:NextNumber() < 0.5
+							if lamp.spot then
+								lamp.spot.Enabled = lamp.light.Enabled
+							end
 						end
 					end
 				else
@@ -1231,8 +1234,17 @@ function World:_applyLights(mode)
 		local color = s[2] or themeColor
 		lamp.light.Enabled = s[1]
 		lamp.light.Color = color
-		lamp.light.Brightness = s[3]
+		lamp.light.Brightness = s[3] * (lamp.power or 1) * (if lamp.spot then 0.55 else 1)
+		if lamp.spot then
+			lamp.spot.Enabled, lamp.spot.Color = s[1], color
+			lamp.spot.Brightness = s[3] * lamp.power * 1.8
+		end
 		lamp.part.Color = color
+	end
+	-- Les veilleuses tiennent pendant la chasse, mais pas quand le courant est coupé
+	for _, light in self.arena.practicals or {} do
+		light.light.Enabled = s[1]
+		light.part.Color = if s[1] then light.color else Color3.new(0, 0, 0)
 	end
 end
 
@@ -1515,7 +1527,7 @@ function World:finale(double)
 		model.Parent = ReplicatedStorage
 		Debris:AddItem(model, 12)
 	end)
-	return { stage = self.map.trial, look = double.look, cry = double.cry }
+	return { look = double.look, cry = double.cry }
 end
 
 function World:endTrial(alive)

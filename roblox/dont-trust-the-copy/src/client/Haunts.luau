@@ -14,12 +14,15 @@ local Creature = require(Shared:WaitForChild("Creature"))
 local Footsteps = require(script.Parent:WaitForChild("Footsteps"))
 local Music = require(script.Parent:WaitForChild("Music"))
 local Torch = require(script.Parent:WaitForChild("Torch"))
+local Vignette = require(script.Parent:WaitForChild("Vignette"))
 
 local Haunts = {}
 
 local random = Random.new()
 local FLAT = Vector3.new(1, 0, 1)
-local LOOKS = { "stalker", "shadow" } -- une seule créature, dans la lumière ou dans l'ombre
+local currentMap = function()
+	return ""
+end
 
 -- Le sol sous une position : la maison, ou le sous-sol
 local function level(position)
@@ -107,14 +110,38 @@ local function spawnMonster()
 			model:Destroy()
 		end
 	end
-	local rig = Creature.build(choose(LOOKS))
+	local rig = Creature.build(if Creature.Looks[currentMap()] then currentMap() else "stalker")
 	rig.model.Parent = workspace.CurrentCamera
-	return function(feet, target, stride, effort, reach)
+	-- Une lueur froide au ras du visage : on le lit même dans le noir complet
+	local glow = Instance.new("Part")
+	glow.Name = "FaceLight"
+	glow.Size, glow.Transparency = Vector3.one * 0.1, 1
+	glow.Anchored, glow.CanCollide, glow.CanQuery, glow.CanTouch = true, false, false, false
+	local light = Instance.new("PointLight")
+	light.Color, light.Range, light.Brightness, light.Shadows = Color3.fromRGB(170, 190, 220), 12, 2, false
+	light.Parent = glow
+	glow.Parent = rig.model
+	-- Il bouge comme un film auquel il manque des images, avec des coups de tête trop rapides
+	local nextFrame, tilt, twitchAt = 0, 0.15, os.clock() + random:NextNumber(0.2, 0.6)
+	local function move(feet, target, stride, effort, reach, jaw)
+		local now = os.clock()
+		if now < nextFrame then
+			return
+		end
+		nextFrame = now + random:NextNumber(0.045, 0.085)
+		if now > twitchAt then
+			tilt = random:NextNumber(-0.75, 0.75)
+			twitchAt = now + (if random:NextNumber() < 0.4 then 0.07 else random:NextNumber(0.35, 0.9))
+			play(Sounds.Haunt.bone, 0.35, feet + Vector3.new(0, 7, 0), 1.3)
+		end
 		local flat = Vector3.new(target.X, feet.Y, target.Z)
-		Creature.pose(rig, CFrame.lookAt(feet, flat), stride, effort, reach, math.sin(os.clock() * 9) * 0.12 + 0.15)
-	end, function()
-		rig.model:Destroy()
+		local ground = CFrame.lookAt(feet, flat)
+		local face = Creature.pose(rig, ground, stride, effort, reach, tilt, (jaw or 0.2) + random:NextNumber(0, 0.12))
+		glow.Position = face + ground.LookVector * 1.6 - Vector3.new(0, 1.6, 0)
 	end
+	return move, function()
+		rig.model:Destroy()
+	end, rig, glow
 end
 
 local function animate(seconds, step)
@@ -129,6 +156,34 @@ local function animate(seconds, step)
 	end
 end
 
+-- De tout près, il se baisse : son visage arrive à hauteur de tes yeux, pas son torse
+local function faceDown(position)
+	return Vector3.new(position.X, workspace.CurrentCamera.CFrame.Y - 8.2, position.Z)
+end
+
+-- L'écran coupé un battement de cils : tout peut bouger pendant ce temps
+local function blink(seconds)
+	local lights = {}
+	local folder = arena()
+	for _, lamp in if folder then folder:GetChildren() else {} do
+		if lamp.Name == "Lamp" then
+			for _, light in lamp:GetChildren() do
+				if light:IsA("Light") and light.Enabled then
+					lights[light] = light.Brightness
+					light.Brightness = 0
+				end
+			end
+		end
+	end
+	Torch.fail(seconds)
+	task.wait(seconds)
+	for light, brightness in lights do
+		if light.Brightness == 0 then -- sinon le serveur a repris la main
+			light.Brightness = brightness
+		end
+	end
+end
+
 -- Immobile au fond de la pièce, une seconde
 local function apparition()
 	local feet, look = viewpoint()
@@ -140,10 +195,11 @@ local function apparition()
 		return false
 	end
 	local move, remove = spawnMonster()
-	play(Sounds.Haunt.sting, 0.7)
-	animate(random:NextNumber(0.7, 1.3), function()
-		move(feet + look * distance, feet, 0, 0, 0)
+	play(Sounds.Haunt.sting, 0.8)
+	animate(random:NextNumber(1.1, 1.8), function(k)
+		move(feet + look * distance, feet, 0, 0, k * 0.5, k)
 	end)
+	blink(0.25)
 	remove()
 	return true
 end
@@ -190,15 +246,167 @@ local function behind()
 		if not here or (here - spot).Magnitude > 40 then
 			break
 		end
-		move(spot, here, 0, 0, if seen then 0.8 else 0)
+		if seen then -- il se penche d'un coup, à deux pas de toi
+			move(faceDown(here - ((here - spot) * FLAT).Unit * 4.6), here, 0, 0, 1, 1.2)
+		else
+			move(spot, here, 0, 0, 0, 0.1)
+		end
 		if not seen and now:Dot((spot - here).Unit) > 0.6 then
 			seen = os.clock()
-			play(Sounds.Haunt.rush, 0.9)
-		elseif seen and os.clock() - seen > 0.45 then
+			play(Sounds.Haunt.rush, 1)
+			play(Sounds.Dread.hit, 0.9)
+		elseif seen and os.clock() - seen > 0.55 then
 			break
 		end
 		RunService.Heartbeat:Wait()
 	end
+	remove()
+	return true
+end
+
+-- Il ne bouge que quand tu ne le regardes pas. Et si tu le fixes trop longtemps, la lumière cligne pour lui.
+local function statue()
+	local feet, look = viewpoint()
+	if not feet then
+		return false
+	end
+	local distance = math.min(clear(feet, look, 34) - 3, 28)
+	if distance < 15 then
+		return false
+	end
+	local spot = feet + look * distance
+	local move, remove = spawnMonster()
+	local reach, stared, last, steps = 0, 0, os.clock(), 0
+	local start = last
+	move(spot, feet, 0, 0, 0)
+	play(Sounds.Dread.swell, 0.6)
+	while os.clock() - start < 16 do
+		RunService.Heartbeat:Wait()
+		local now = os.clock()
+		local step = now - last
+		last = now
+		local here, facing = viewpoint()
+		if not here then
+			break
+		end
+		local gap = (here - spot) * FLAT
+		if gap.Magnitude > 60 or math.abs(here.Y - spot.Y) > 3 then
+			break -- semé
+		end
+		local seen = facing:Dot(-gap.Unit) > 0.5
+		stared = if seen then stared + step else 0
+		local forward = 0
+		if not seen then
+			forward = 15 * step
+		elseif stared > 1.5 then
+			stared = 0
+			play(Sounds.Haunt.spark, 0.5)
+			blink(0.28)
+			last = os.clock()
+			forward = math.max(5, gap.Magnitude * 0.4)
+		end
+		if forward > 0 then
+			-- Un mur entre vous : il attend
+			forward = math.min(forward, math.max(0, clear(spot, gap.Unit, forward + 2) - 2), gap.Magnitude - 7)
+			if forward > 0 then
+				spot += gap.Unit * forward
+				steps += forward
+				reach = math.clamp(1 - (gap.Magnitude - 6) / 22, 0, 1)
+				move(spot, here, steps * 0.6, 0.4, reach, 0.2 + reach * 0.7)
+				if steps % 5 < forward then
+					play(Sounds.Haunt.run, 0.9, spot)
+				end
+			end
+		end
+		if (here - spot).Magnitude < 7.5 and seen then
+			-- À portée de main
+			play(Sounds.Dread.hit, 1)
+			play(Sounds.Haunt.rush, 1.2)
+			animate(0.4, function(k)
+				local at = viewpoint() or here
+				local away = ((spot - at) * FLAT).Unit
+				move(faceDown(at + away * (6 - 2.4 * k)), at, 0, 0, 1, 1.2)
+			end)
+			blink(0.6)
+			remove()
+			return true
+		end
+	end
+	remove()
+	return true
+end
+
+-- À quatre pattes au bout de la pièce. Il t'a vu. Il galope.
+local function charge()
+	local feet, look = viewpoint()
+	if not feet then
+		return false
+	end
+	local distance = math.min(clear(feet, look, 36) - 4, 30)
+	if distance < 18 then
+		return false
+	end
+	local _, remove, rig, glow = spawnMonster()
+	if not rig then -- modèle importé : il ne sait pas ramper
+		remove()
+		return false
+	end
+	local from = feet + look * distance
+	local function crawl(at, target, stride, jaw, twist)
+		local face = Creature.crawl(rig, CFrame.lookAt(at, Vector3.new(target.X, at.Y, target.Z)), stride, random:NextNumber(-0.15, 0.15), jaw, twist)
+		glow.Position = face + ((target - at) * FLAT).Unit * 1.4
+	end
+	play(Sounds.Haunt.growl, 1, from + Vector3.new(0, 4, 0), 0.8)
+	animate(1.1, function(k)
+		-- Il tourne la tête à l'envers avant de partir
+		crawl(from, feet, 0, 0.2, math.clamp((k - 0.45) * 8, 0, 1) * math.pi)
+	end)
+	play(Sounds.Haunt.rush, 1.1)
+	local steps = 0
+	animate(0.85, function(k)
+		local target = viewpoint() or feet
+		local gap = (target - from) * FLAT
+		local at = from + gap.Unit * math.max(0, gap.Magnitude - 4.5) * k * k
+		crawl(at, target, k * 26, 0.4 + 0.8 * k, math.pi * (1 - k))
+		if k * 7 > steps then
+			steps += 1
+			play(Sounds.Haunt.run, 1.2, at)
+		end
+	end)
+	play(Sounds.Dread.boom, 1)
+	blink(0.7)
+	remove()
+	task.wait(0.5)
+	play(Sounds.Haunt.breath, 1, (viewpoint() or feet) - look * 4 + Vector3.new(0, 5, 0))
+	return true
+end
+
+-- Il passe au plafond, au-dessus de ta tête, et ne s'arrête pas
+local function overhead()
+	local feet, look = viewpoint()
+	if not feet or clear(feet, look, 16) < 15 then
+		return false
+	end
+	local _, remove, rig, glow = spawnMonster()
+	if not rig then
+		remove()
+		return false
+	end
+	local top = if feet.Y < -5 then -3.4 else 13.4
+	local from = Vector3.new(feet.X, top, feet.Z) + look * 13
+	local length = 13 + math.min(clear(feet, -look, 14) - 2, 12)
+	local steps = 0
+	animate(3.4, function(k)
+		local go = math.clamp((k - 0.18) / 0.82, 0, 1) -- un temps d'arrêt, tête tournée vers toi
+		local at = from - look * length * go
+		-- Le sol de la créature est le plafond : on retourne tout
+		local face = Creature.crawl(rig, CFrame.lookAt(at, at - look) * CFrame.Angles(0, 0, math.pi), go * 17, math.sin(k * 30) * 0.12, 0.5, if go < 0.45 then math.pi else 0)
+		glow.Position = face - Vector3.new(0, 1.2, 0)
+		if go * 9 > steps then
+			steps += 1
+			play(Sounds.Haunt.tap, 0.9, at)
+		end
+	end)
 	remove()
 	return true
 end
@@ -313,6 +521,68 @@ local function eyes()
 	return true
 end
 
+-- Des silhouettes dans le brouillard. Tu t'approches : plus personne.
+function Haunts.shapes(active)
+	task.spawn(function()
+		while active() do
+			local feet, look = viewpoint()
+			local turn = CFrame.Angles(0, random:NextNumber(-0.6, 0.6), 0)
+			local way = if feet then turn * look else nil
+			local distance = if feet then math.min(clear(feet, way, 26) - 2, 19) else 0
+			if distance > 9 then
+				local spot = feet + way * distance
+				local move, remove = spawnMonster()
+				play(Sounds.Dread.whispers, 0.5, spot + Vector3.new(0, 6, 0))
+				local start = os.clock()
+				while active() and os.clock() - start < 3 do
+					local here = viewpoint()
+					if here and (here - spot).Magnitude < 8 then
+						play(Sounds.Haunt.rush, 0.9, spot)
+						break
+					end
+					move(spot, here or feet, 0, 0, 0.1)
+					RunService.Heartbeat:Wait()
+				end
+				remove()
+			end
+			task.wait(random:NextNumber(1.2, 2.6))
+		end
+	end)
+end
+
+-- Pendant l'alarme : à chaque retour du rouge, il est plus près
+function Haunts.strobe(active)
+	task.spawn(function()
+		task.wait(1.5)
+		local feet, look = viewpoint()
+		local distance = if feet then math.min(clear(feet, look, 32) - 3, 26) else 0
+		if distance < 12 then
+			return
+		end
+		local move, remove = spawnMonster()
+		local spot = feet + look * distance
+		while active() do
+			local here = viewpoint() or feet
+			local gap = (here - spot) * FLAT
+			if gap.Magnitude < 8 then
+				play(Sounds.Dread.hit, 1)
+				move(faceDown(here - gap.Unit * 4.5), here, 0, 0, 1, 1.2)
+				task.wait(0.35)
+				blink(0.4)
+				break
+			end
+			local start = os.clock()
+			while active() and os.clock() - start < 0.8 do
+				move(spot, here, 0, 0, 0.4, 0.5)
+				RunService.Heartbeat:Wait()
+			end
+			blink(0.3)
+			spot += gap.Unit * math.min(4.5, math.max(0, clear(spot, gap.Unit, 6) - 2))
+		end
+		remove()
+	end)
+end
+
 -- Seul dans une pièce : personne à portée de vue
 local function alone()
 	local me = Players.LocalPlayer.Character
@@ -332,9 +602,10 @@ local function lampsOn()
 	local lights = {}
 	local folder = arena()
 	for _, lamp in if folder then folder:GetChildren() else {} do
-		local light = lamp.Name == "Lamp" and lamp:FindFirstChildOfClass("PointLight")
-		if light and light.Enabled then
-			lights[light] = light.Brightness
+		for _, light in if lamp.Name == "Lamp" then lamp:GetChildren() else {} do
+			if light:IsA("Light") and light.Enabled then
+				lights[light] = light.Brightness
+			end
 		end
 	end
 	return lights
@@ -451,21 +722,26 @@ local function noise(name, volume, low, high)
 	end
 end
 
--- { poids, événement, plus fréquent quand on est seul }
-local EVENTS = {
-	{ 6, apparition, true },
-	{ 6, crossing, true },
-	{ 7, behind, true },
-	{ 9, torchFails, true },
-	{ 9, followed, true },
-	{ 8, eyes, true },
+-- Les rencontres, au sommet d'une vague : { poids, événement, plus fréquent quand on est seul, première nuit }
+local PEAKS = {
+	{ 9, statue, true, 1 },
+	{ 8, charge, true, 2 },
+	{ 8, overhead, true, 1 },
+	{ 8, behind, true, 1 },
+	{ 7, torchFails, true, 1 },
+	{ 5, apparition, true, 1 },
+	{ 5, crossing, true, 1 },
+	{ 5, eyes, true, 1 },
+	{ 5, followed, true, 1 },
+}
+-- Le décor, pendant le répit
+local SMALL = {
 	{ 9, rattle },
 	{ 8, fallingPicture },
-	{ 9, footstepsAround },
+	{ 6, footstepsAround },
 	{ 6, flicker },
 	{ 5, lightning },
-	{ 6, noise("giggle", 0.9, 3, 6) },
-	{ 6, noise("breath", 1, 2, 4) },
+	{ 5, noise("giggle", 0.9, 5, 9) },
 	{ 5, noise("knock", 1, 10, 18) },
 	{ 5, noise("tap", 1, 10, 20) },
 	{ 4, noise("growl", 0.9, 12, 22) },
@@ -473,49 +749,109 @@ local EVENTS = {
 	{ 2, noise("bell", 0.7, 50, 70) },
 }
 
-local function randomEvent(last)
-	local isolated, total = alone(), 0
-	local function weight(entry)
-		return entry[1] * (if entry[3] and isolated then 2 else 1)
-	end
-	for _, entry in EVENTS do
-		total += weight(entry)
-	end
-	while true do
-		local roll = random:NextNumber(0, total)
-		for _, entry in EVENTS do
-			roll -= weight(entry)
-			if roll <= 0 then
-				if entry[2] ~= last then
-					return entry[2]
-				end
-				break
-			end
+local currentNight = 1
+local lastEvent = nil
+local function draw(list)
+	local isolated, total, pool = alone(), 0, {}
+	for _, entry in list do
+		if entry[2] ~= lastEvent and currentNight >= (entry[4] or 1) then
+			local weight = entry[1] * (if entry[3] and isolated then 2 else 1)
+			total += weight
+			table.insert(pool, { weight, entry[2] })
 		end
 	end
+	local roll = random:NextNumber(0, total)
+	for _, entry in pool do
+		roll -= entry[1]
+		if roll <= 0 then
+			return entry[2]
+		end
+	end
+	return pool[#pool][2]
+end
+
+-- Un événement peut être impossible ici (mur trop proche) : on en tente un autre
+local function happen(list)
+	for _ = 1, 6 do
+		local event = draw(list)
+		local ok, done = pcall(event)
+		if not ok then
+			warn("Événement effrayant interrompu : " .. tostring(done))
+		end
+		if done then
+			lastEvent = event
+			return true
+		end
+	end
+	return false
+end
+
+-- ===== La montée =====
+-- Rien à voir : seulement des choses qui se rapprochent. Renvoie faux si la partie l'interrompt.
+local function build(seconds, allowed)
+	local rise = Instance.new("Sound")
+	rise.SoundId = choose(Sounds.Dread.rise)
+	rise.Volume = 0
+	rise.Parent = SoundService
+	rise:Play()
+	TweenService:Create(rise, TweenInfo.new(seconds), { Volume = 0.75 }):Play()
+	Music.duck(true)
+	Vignette.set(0.85, seconds)
+	local start, nextStep, breathed, sparked = os.clock(), 0, false, false
+	local angle = random:NextNumber(-0.7, 0.7)
+	local fine = true
+	while os.clock() - start < seconds do
+		local k = (os.clock() - start) / seconds
+		if not allowed() then
+			fine = false
+			break
+		end
+		local feet, look = viewpoint()
+		if feet and k * seconds >= nextStep then
+			-- Des pas dans ton dos, de plus en plus près, de plus en plus vite
+			nextStep = k * seconds + 1.15 - 0.75 * k
+			local back = CFrame.Angles(0, angle, 0) * -look
+			Footsteps.play(feet + back * (24 - 17 * k), Enum.Material.WoodPlanks, 1 + k)
+		end
+		if k > 0.45 and not sparked then
+			sparked = true
+			task.spawn(flicker)
+		elseif k > 0.75 and not breathed and feet then
+			breathed = true
+			play(Sounds.Dread.whispers, 0.7, feet - look * 5 + Vector3.new(0, 5, 0))
+		end
+		task.wait(0.05)
+	end
+	-- Le silence, d'un coup : c'est lui qui prévient
+	TweenService:Create(rise, TweenInfo.new(0.12), { Volume = 0 }):Play()
+	Debris:AddItem(rise, 0.3)
+	if fine then
+		task.wait(random:NextNumber(0.5, 1.3))
+	end
+	return fine and allowed() ~= nil
 end
 
 -- `canHaunt()` : nil, "CALM" ou "HUNT". `mapName()` : la map en cours.
-local currentNight = 1
 function Haunts.start(config, canHaunt, mapName)
+	currentMap = mapName -- chaque map a son monstre, et c'est toujours lui qu'on croise
+	local function between(range)
+		return random:NextNumber(range[1], range[2]) * (1 - config.HauntPerNight * (currentNight - 1))
+	end
 	task.spawn(function()
-		local last
 		while true do
 			local slow = if canHaunt() == "CALM" then config.HauntCalmFactor else 1
-			task.wait(random:NextNumber(config.HauntDelay[1], config.HauntDelay[2]) * slow * (1 - config.HauntPerNight * (currentNight - 1)))
+			local rest = between(config.DreadRest) * slow
+			task.wait(rest / 2)
 			if canHaunt() then
-				-- Un événement peut être impossible ici (mur trop proche) : on en tente un autre
-				for _ = 1, 5 do
-					local event = randomEvent(last)
-					local ok, done = pcall(event)
-					if not ok then
-						warn("Événement effrayant interrompu : " .. tostring(done))
-					end
-					if done then
-						last = event
-						break
-					end
+				happen(SMALL)
+			end
+			task.wait(rest / 2)
+			if canHaunt() then
+				if build(between(config.DreadBuild), canHaunt) and random:NextNumber() > config.DreadFalse then
+					happen(PEAKS)
 				end
+				Music.duck(false)
+				Vignette.set(0, 2.5)
 			end
 		end
 	end)
@@ -556,7 +892,23 @@ function Haunts.watcher(night)
 end
 
 -- Studio seulement : rejoue un moment précis depuis le menu
-local TESTS = { torch = torchFails, steps = followed, eyes = eyes, behind = behind }
+local TESTS = {
+	torch = torchFails,
+	steps = followed,
+	eyes = eyes,
+	behind = behind,
+	statue = statue,
+	charge = charge,
+	overhead = overhead,
+	wave = function()
+		local ok = build(8, function()
+			return "HUNT"
+		end) and happen(PEAKS)
+		Music.duck(false)
+		Vignette.set(0, 2.5)
+		return ok
+	end,
+}
 function Haunts.rehearse(name)
 	if not RunService:IsStudio() then
 		return false

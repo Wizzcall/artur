@@ -9,6 +9,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local Texts = require(ReplicatedStorage.Shared:WaitForChild("Texts"))
+local Ui = require(script.Parent:WaitForChild("Ui"))
 local Haunts = require(script.Parent:WaitForChild("Haunts"))
 local Screamer = require(script.Parent:WaitForChild("Screamer"))
 local Footsteps = require(script.Parent:WaitForChild("Footsteps"))
@@ -18,6 +19,7 @@ local Mutation = require(script.Parent:WaitForChild("Mutation"))
 local Torch = require(script.Parent:WaitForChild("Torch"))
 local Events = require(script.Parent:WaitForChild("Events"))
 local Extras = require(script.Parent:WaitForChild("Extras"))
+local Faces = require(script.Parent:WaitForChild("Faces"))
 local Finale = require(script.Parent:WaitForChild("Finale"))
 local Locker = require(script.Parent:WaitForChild("Locker"))
 local Report = require(script.Parent:WaitForChild("Report"))
@@ -36,13 +38,9 @@ local function t(message)
 	return Texts.get(language, message)
 end
 
-local INK = Color3.fromRGB(14, 12, 20)
-local RED = Color3.fromRGB(225, 45, 55)
-local GREEN = Color3.fromRGB(60, 200, 110)
-local BLUE = Color3.fromRGB(60, 130, 235)
-local ORANGE = Color3.fromRGB(235, 135, 35)
-local WHITE = Color3.new(1, 1, 1)
-local VIOLET = Color3.fromRGB(110, 60, 190)
+local C = Ui.Color
+local INK, RED, GREEN, BLUE, ORANGE, WHITE, VIOLET, GREY = C.ink, C.red, C.green, C.blue, C.orange, C.paper, C.violet, C.grey
+local label, button = Ui.label, Ui.button
 
 -- ===== Construction de l'interface =====
 local gui = Instance.new("ScreenGui")
@@ -58,65 +56,9 @@ overlayGui.IgnoreGuiInset = true
 overlayGui.DisplayOrder = 10
 overlayGui.Parent = player.PlayerGui
 
-local function style(object, maxText)
-	object.Font = Enum.Font.GothamBlack
-	object.TextColor3 = WHITE
-	object.TextScaled = true
-	object.TextWrapped = true
-	object.BorderSizePixel = 0
-	local limit = Instance.new("UITextSizeConstraint")
-	limit.MaxTextSize = maxText
-	limit.Parent = object
-end
-
-local function round(object, radius)
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, radius)
-	corner.Parent = object
-end
-
-local function label(parent, position, size, maxText, background)
-	local t = Instance.new("TextLabel")
-	t.AnchorPoint = Vector2.new(0.5, 0)
-	t.Position = position
-	t.Size = size
-	t.BackgroundColor3 = background or INK
-	t.BackgroundTransparency = if background then 0.25 else 1
-	t.Text = ""
-	style(t, maxText)
-	round(t, 10)
-	t.Parent = parent
-	return t
-end
-
-local function button(parent, text, color, callback)
-	local b = Instance.new("TextButton")
-	b.BackgroundColor3 = color
-	b.Text = text
-	style(b, 26)
-	round(b, 12)
-	b.Parent = parent
-	b.Activated:Connect(callback)
-	return b
-end
-
-local title = label(gui, UDim2.fromScale(0.5, 0.02), UDim2.fromScale(0.5, 0.08), 40)
-title.TextStrokeTransparency = 0.4
-local subtitle = label(gui, UDim2.fromScale(0.5, 0.1), UDim2.fromScale(0.5, 0.05), 20)
-subtitle.TextStrokeTransparency = 0.5
-local timer = label(gui, UDim2.fromScale(0.5, 0.155), UDim2.fromScale(0.09, 0.055), 28, INK)
-local progress = label(gui, UDim2.fromScale(0.88, 0.02), UDim2.fromScale(0.2, 0.055), 20, INK)
-progress.Visible = false
-local job = label(gui, UDim2.fromScale(0.86, 0.085), UDim2.fromScale(0.24, 0.05), 16, Color3.fromRGB(60, 45, 110))
-job.Visible = false
-local memo = label(gui, UDim2.fromScale(0.13, 0.3), UDim2.fromScale(0.22, 0.12), 22, Color3.fromRGB(60, 45, 110))
-memo.Visible = false
-local taskLabel = label(gui, UDim2.fromScale(0.13, 0.44), UDim2.fromScale(0.22, 0.12), 18, INK)
-taskLabel.Visible = false
-local role = label(gui, UDim2.fromScale(0.5, 0.86), UDim2.fromScale(0.5, 0.08), 20, INK)
-role.Visible = false
-local toast = label(gui, UDim2.fromScale(0.5, 0.25), UDim2.fromScale(0.5, 0.06), 24, INK)
-toast.Visible = false
+local hud = Ui.hud(gui)
+local title, subtitle, timer = hud.title, hud.subtitle, hud.timer
+local job, memo, taskLabel, role, toast = hud.job, hud.memo, hud.task, hud.role, hud.toast
 
 -- Panneau central : questions, réponses et votes
 local panel = Instance.new("Frame")
@@ -189,7 +131,7 @@ local KITS = {
 }
 local kit = {}
 for power, i in SLOTS do
-	local b = button(powers, t("btn." .. power), if power == "attack" then RED else Color3.fromRGB(110, 60, 190), function()
+	local b = button(powers, t("btn." .. power), if power == "attack" then RED else VIOLET, function()
 		toServer:FireServer(power)
 	end)
 	b.Size = UDim2.fromScale(1, 0.19)
@@ -199,7 +141,7 @@ end
 local attackButton = powerButtons.attack
 
 -- Lampe de poche, pour tout le monde
-local torchButton = button(keysLayer, "", Color3.fromRGB(70, 65, 90), function()
+local torchButton = button(keysLayer, "", GREY, function()
 	toServer:FireServer("torch")
 end)
 torchButton.AnchorPoint = Vector2.new(0, 0.5)
@@ -254,7 +196,8 @@ local overlayToken = 0
 local function showBig(text, color, detail, seconds)
 	overlayToken += 1
 	local token = overlayToken
-	big.Text, big.TextColor3, big.Visible = text, color, true
+	-- Les couleurs des boutons sont sourdes : en grand titre, on les éclaire
+	big.Text, big.TextColor3, big.Visible = text, color:Lerp(Color3.new(1, 1, 1), 0.3), true
 	small.Text, small.Visible = detail or "", detail ~= nil
 	task.delay(seconds, function()
 		if overlayToken == token then
@@ -298,7 +241,7 @@ end
 
 -- Spectateur : suit un survivant, le bouton passe au suivant
 local spectated, spectateIndex = {}, 1
-local nextButton = button(gui, t("btn.next"), Color3.fromRGB(80, 80, 95), function()
+local nextButton = button(gui, t("btn.next"), GREY, function()
 	spectateIndex += 1
 end)
 nextButton.AnchorPoint = Vector2.new(1, 0.5)
@@ -420,7 +363,7 @@ emoteBar.BackgroundTransparency = 1
 emoteBar.Visible = false
 emoteBar.Parent = gui
 for i, emote in { { "pointA", "👉 A" }, { "pointB", "👉 B" }, { "scared", "😱" }, { "laugh", "😂" }, { "clap", "👏" } } do
-	local b = button(emoteBar, emote[2], Color3.fromRGB(70, 65, 90), function()
+	local b = button(emoteBar, emote[2], GREY, function()
 		toServer:FireServer("emote", emote[1])
 	end)
 	b.Size = UDim2.fromScale(1, 0.18)
@@ -428,7 +371,7 @@ for i, emote in { { "pointA", "👉 A" }, { "pointB", "👉 B" }, { "scared", "�
 end
 
 -- ===== Détective =====
-local detectiveButton = button(gui, t("btn.detective"), Color3.fromRGB(110, 60, 190), function()
+local detectiveButton = button(gui, t("btn.detective"), VIOLET, function()
 	toServer:FireServer("detective")
 end)
 detectiveButton.AnchorPoint = Vector2.new(1, 0.5)
@@ -447,15 +390,8 @@ lobbyButtons.BackgroundTransparency = 1
 lobbyButtons.Visible = false
 lobbyButtons.Parent = gui
 
-local shop = Instance.new("Frame")
-shop.AnchorPoint = Vector2.new(0.5, 0.5)
-shop.Position = UDim2.fromScale(0.5, 0.55)
-shop.Size = UDim2.fromScale(0.56, 0.6)
-shop.BackgroundColor3 = INK
-shop.BackgroundTransparency = 0.1
+local shop = Ui.panel(gui, UDim2.fromScale(0.5, 0.55), UDim2.fromScale(0.56, 0.6))
 shop.Visible = false
-shop.Parent = gui
-round(shop, 16)
 local shopTitle = label(shop, UDim2.fromScale(0.5, 0.03), UDim2.fromScale(0.8, 0.12), 28)
 local grid = Instance.new("Frame")
 grid.Position = UDim2.fromScale(0.03, 0.18)
@@ -488,13 +424,13 @@ local function drawShop()
 		local color = if profile.equipped == effect.id
 			then GREEN
 			elseif owned then BLUE
-			else Color3.fromRGB(70, 65, 90)
+			else GREY
 		local card = button(grid, effect.icon .. " " .. t("effect." .. effect.id) .. "\n" .. status, color, function()
 			toServer:FireServer("effect", effect.id)
 		end)
 		card.LayoutOrder = i
 	end
-	local gold = Color3.fromRGB(190, 140, 20)
+	local gold = C.gold:Lerp(INK, 0.45)
 	if Config.VipPassId ~= 0 then
 		local status = if profile.vip then "✅" else "💎 " .. t("shop.buy")
 		button(grid, t("shop.vip") .. "\n" .. status, gold, function()
@@ -512,20 +448,13 @@ end
 drawShop()
 
 -- Missions du jour et série de connexions
-local missionPanel = Instance.new("Frame")
-missionPanel.AnchorPoint = Vector2.new(0.5, 0.5)
-missionPanel.Position = shop.Position
-missionPanel.Size = UDim2.fromScale(0.5, 0.6)
-missionPanel.BackgroundColor3 = INK
-missionPanel.BackgroundTransparency = 0.1
+local missionPanel = Ui.panel(gui, shop.Position, UDim2.fromScale(0.5, 0.6))
 missionPanel.Visible = false
-missionPanel.Parent = gui
-round(missionPanel, 16)
 label(missionPanel, UDim2.fromScale(0.5, 0.03), UDim2.fromScale(0.8, 0.14), 28).Text = t("missions.title")
 local streakLabel = label(missionPanel, UDim2.fromScale(0.5, 0.18), UDim2.fromScale(0.9, 0.1), 18)
 local missionRows = {}
 for i = 1, 5 do
-	missionRows[i] = label(missionPanel, UDim2.fromScale(0.5, 0.3 + (i - 1) * 0.138), UDim2.fromScale(0.9, 0.12), 22, Color3.fromRGB(70, 65, 90))
+	missionRows[i] = label(missionPanel, UDim2.fromScale(0.5, 0.3 + (i - 1) * 0.138), UDim2.fromScale(0.9, 0.12), 22, GREY)
 end
 
 local function drawMissions()
@@ -543,12 +472,12 @@ local function drawMissions()
 				.. "   +"
 				.. mission.coins
 				.. " 🪙"
-			row.BackgroundColor3 = if mission.done then GREEN else Color3.fromRGB(70, 65, 90)
+			row.BackgroundColor3 = if mission.done then GREEN else GREY
 		end
 	end
 end
 
-local shopButton = button(lobbyButtons, t("btn.shop"), Color3.fromRGB(110, 60, 190), function()
+local shopButton = button(lobbyButtons, t("btn.shop"), VIOLET, function()
 	shop.Visible = not shop.Visible
 	missionPanel.Visible = false
 	Locker.toggle(false)
@@ -606,7 +535,7 @@ local waitingReport = nil
 local finaleOn = false
 local function playFinale(data, humans, name, detail)
 	finaleOn = Finale.play(overlayGui, {
-		stage = data.stage,
+		avatar = data.avatar,
 		look = data.look,
 		cry = data.cry,
 		humans = humans,
@@ -639,14 +568,11 @@ local function rehearse(name)
 			after = 95,
 			stats = { fuses = 4, tasks = 1, goodVotes = 2, scares = 1 },
 			awards = { { id = "goodVotes", name = player.DisplayName }, { id = "scares", name = "Zoe" } },
-			scares = { { userId = player.UserId, name = player.DisplayName, kind = "scene", night = 2, room = "crypt" } },
+			scares = { { name = player.DisplayName, kind = "scene", night = 2, room = "crypt" } },
 		})
 		task.delay(10, Report.close)
 	else
-		local floor = workspace.Map:FindFirstChild("TrialFloor")
-		if floor then
-			playFinale({ stage = floor.Position + Vector3.new(0, 0.5, 0) }, name == "win", t({ k = "end.was", name = "Leo" }), "")
-		end
+		playFinale({ avatar = Faces.get(player.DisplayName) }, name == "win", t({ k = "end.was", name = player.DisplayName }), "")
 	end
 end
 
@@ -722,7 +648,8 @@ function handlers.phase(data)
 	elseif data.phase == "LOBBY" then
 		isDouble, isKiller, amDead, inRound = false, false, false, false
 		job.Visible, detectiveButton.Visible = false, false
-		role.Visible, progress.Visible = false, false
+		role.Visible = false
+		hud.hideFuses()
 		waitingReport = nil
 		Report.close()
 		stopSpectate()
@@ -749,8 +676,7 @@ function handlers.profile(data)
 end
 
 function handlers.progress(data)
-	progress.Visible = true
-	progress.Text = t({ k = "progress", fuses = data.fuses, needed = data.needed, masks = data.masks })
+	hud.fuses(t({ k = "progress", fuses = data.fuses, needed = data.needed, masks = data.masks }), data.fuses / data.needed)
 end
 
 function handlers.role(data)
@@ -763,7 +689,7 @@ function handlers.role(data)
 	end
 	Tips.role(isDouble or isKiller, isKiller)
 	role.Text = t(data.text)
-	role.BackgroundColor3 = if isDouble or isKiller then Color3.fromRGB(110, 10, 20) else INK
+	role.BackgroundColor3 = if isDouble or isKiller then Color3.fromRGB(92, 12, 20) else INK
 	role.Visible = true
 	torchButton.Visible = not amDead and (currentPhase == "CALM" or currentPhase == "HUNT")
 	Extras.phase(currentPhase, inRound, amDead)
@@ -772,6 +698,10 @@ end
 function handlers.map(data)
 	currentMap = data.id
 	Mutation.map = data.id
+end
+
+function handlers.faces(data)
+	Faces.capture(data.list)
 end
 
 function handlers.torch(data)
@@ -905,7 +835,7 @@ end
 function handlers.whisper(data)
 	local choices = {}
 	for i, option in data.options do
-		table.insert(choices, { t(option), Color3.fromRGB(110, 60, 190), i })
+		table.insert(choices, { t(option), VIOLET, i })
 	end
 	showChoices("whisper", choices)
 	role.Text = t("whisper.title")
@@ -918,7 +848,7 @@ end
 
 function handlers.clue()
 	SoundService.clue:Play()
-	flash(Color3.fromRGB(110, 60, 190))
+	flash(VIOLET)
 end
 
 function handlers.carry(data)
@@ -927,6 +857,13 @@ function handlers.carry(data)
 end
 
 function handlers.toast(data)
+	-- Un événement s'annonce en grand, avec le choc qui va avec
+	if type(data.text) == "string" and string.sub(data.text, 1, 6) == "event." then
+		showBig(t(data.text), RED, nil, 3.2)
+		flash()
+		shake(0.7)
+		return
+	end
 	showToast(data.text, data.seconds)
 end
 
@@ -980,7 +917,7 @@ end
 function handlers.vote()
 	showChoices("vote", {
 		{ t({ k = "vote.side", side = "A" }), BLUE, "A" },
-		{ t("vote.skip"), Color3.fromRGB(80, 80, 95), "SKIP" },
+		{ t("vote.skip"), GREY, "SKIP" },
 		{ t({ k = "vote.side", side = "B" }), ORANGE, "B" },
 	})
 end
@@ -1114,6 +1051,7 @@ handlers["end"] = function(data)
 			task.wait()
 		end
 		setCamera(nil)
+		data.finale.avatar = Faces.get(data.doubleName)
 		local humans = data.winner == "HUMANS"
 		local detail = if data.killerName
 			then t({ k = "finale.killer", name = data.killerName })
@@ -1177,11 +1115,11 @@ while true do
 	if torchButton.Visible then
 		local charge = Torch.charge()
 		torchButton.Text = t({ k = "btn.torch", n = math.ceil(charge * 100) })
-		torchButton.BackgroundColor3 = if charge < 0.2 then RED else Color3.fromRGB(70, 65, 90)
+		torchButton.BackgroundColor3 = if charge < 0.2 then RED else GREY
 		torchButton.BackgroundTransparency = if Torch.isOn() then 0 else 0.55
 	end
 	timer.Text = tostring(left)
 	timer.Visible = left > 0
-	timer.TextColor3 = if left <= 5 then RED else WHITE
+	timer.TextColor3 = if left <= 5 then Color3.fromRGB(240, 84, 78) else WHITE
 	task.wait(0.1)
 end

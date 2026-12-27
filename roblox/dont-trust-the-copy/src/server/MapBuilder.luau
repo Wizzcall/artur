@@ -77,10 +77,12 @@ local function ambiance(theme)
 	Lighting.Brightness = 1
 	Lighting.EnvironmentDiffuseScale = 0.4
 	Lighting.EnvironmentSpecularScale = 1
+	Lighting.ShadowSoftness = 0.15
+	Lighting.ExposureCompensation = 0.2
 	Lighting.Ambient = theme.ambient
 	Lighting.OutdoorAmbient = theme.outdoor
 	effect("Atmosphere", { Density = theme.fog, Color = theme.fogColor, Haze = 2 })
-	effect("ColorCorrectionEffect", { Contrast = 0.24, Saturation = -0.14, TintColor = theme.tint })
+	effect("ColorCorrectionEffect", { Contrast = 0.26, Saturation = -0.08, TintColor = theme.tint })
 	-- Image nette : aucun flou de profondeur, et un halo réservé aux vraies lumières
 	effect("BloomEffect", { Intensity = 0.35, Size = 14, Threshold = 1.6 })
 end
@@ -328,7 +330,7 @@ function MapBuilder.buildArena(id, parent)
 	folder.Name = "Arena"
 	local part, _, label = tools(folder)
 	local random = Random.new(11)
-	local arena = { id = id, folder = folder, rooms = {}, lamps = {}, doors = {}, hideSpots = {}, fuseSpots = {}, batterySpots = {}, passages = {}, spawns = {}, stations = {} }
+	local arena = { id = id, folder = folder, rooms = {}, lamps = {}, practicals = {}, doors = {}, hideSpots = {}, fuseSpots = {}, batterySpots = {}, passages = {}, spawns = {}, stations = {} }
 
 	Basement.ground(part, theme)
 	part("Roof", Vector3.new(HALF * 2 + 3, 1, HALF * 2 + 3), Vector3.new(0, HEIGHT + 0.5, 0), theme.ceiling, theme.ceilingMaterial)
@@ -372,6 +374,18 @@ function MapBuilder.buildArena(id, parent)
 			local glass = put("Glass", 8, 6.5, 6.75, 0, 0.3, Color3.fromRGB(150, 180, 210), Enum.Material.Glass)
 			glass.Transparency = 0.6
 			glass.Reflectance = 0.08
+			glass.CastShadow = false
+			-- La lune entre par la fenêtre : les croisillons dessinent leur ombre au sol
+			local out = math.sign(line)
+			local moon = put("Moon", 0.2, 0.2, 14, 0, 0.2, theme.moon, Enum.Material.SmoothPlastic)
+			moon.Transparency, moon.CanCollide, moon.CanQuery, moon.CastShadow = 1, false, false, false
+			local from = moon.Position + (if alongX then Vector3.new(0, 0, out * 6) else Vector3.new(out * 6, 0, 0))
+			local to = moon.Position - (if alongX then Vector3.new(0, 14, out * 9) else Vector3.new(out * 9, 14, 0))
+			moon.CFrame = CFrame.lookAt(from, to)
+			local ray = Instance.new("SpotLight")
+			ray.Face, ray.Angle, ray.Range, ray.Brightness = Enum.NormalId.Front, 58, 34, 3.2
+			ray.Color, ray.Shadows = theme.moon, true
+			ray.Parent = moon
 			put("Mullion", 0.25, 6.5, 6.75, 0, 0.5, theme.trim, theme.trimMaterial)
 			put("Mullion", 8, 0.25, 6.9, 0, 0.5, theme.trim, theme.trimMaterial)
 			put("Sill", 8.8, 0.35, 3.6, 0, 1.9, theme.trim, theme.trimMaterial)
@@ -414,6 +428,58 @@ function MapBuilder.buildArena(id, parent)
 		holder.CanCollide = false
 		holder.CanQuery = false
 		label(holder, key, Vector3.zero, 6).MaxDistance = 34
+	end
+
+	-- Une lampe : un cône vers le sol, et un halo plus faible autour. Aucune n'éclaire comme sa voisine.
+	local function lampAt(size, position, range, power)
+		local bulb = part("Lamp", size, position, theme.lamp, Enum.Material.Neon)
+		bulb.CastShadow = false
+		local halo = Instance.new("PointLight")
+		halo.Range, halo.Shadows = range, true
+		halo.Parent = bulb
+		local cone = Instance.new("SpotLight")
+		cone.Face, cone.Angle, cone.Range, cone.Shadows = Enum.NormalId.Bottom, 115, range, true
+		cone.Parent = bulb
+		table.insert(arena.lamps, { part = bulb, light = halo, spot = cone, power = power })
+		return bulb
+	end
+
+	-- Une veilleuse : elle reste allumée pendant la chasse et fait un îlot de couleur dans le noir.
+	-- Repère : dos au mur côté +Z.
+	local function practical(origin)
+		local add = Props.maker(folder, origin)
+		local color, M = theme.practical, Enum.Material
+		local glass
+		if id == "cabin" then -- lanterne
+			add(0.5, 0.12, 0.7, 0, 0.75, 0.1, theme.trim, M.Metal, { ghost = true })
+			add(0.7, 0.14, 0.7, 0, 0.55, -0.15, theme.trim, M.Metal, { ghost = true })
+			add(0.7, 0.14, 0.7, 0, -0.5, -0.15, theme.trim, M.Metal, { ghost = true })
+			for _, x in { -0.28, 0.28 } do
+				for _, z in { -0.43, 0.13 } do
+					add(0.07, 1, 0.07, x, 0, z, theme.trim, M.Metal, { ghost = true })
+				end
+			end
+			glass = add(0.26, 0.55, 0.26, 0, -0.1, -0.15, color, M.Neon, { ghost = true })
+		elseif id == "school" then -- bloc de sortie de secours
+			add(2.6, 1.1, 0.3, 0, 0, 0.1, Color3.fromRGB(34, 38, 38), M.Metal, { ghost = true })
+			glass = add(2.4, 0.9, 0.08, 0, 0, -0.1, color, M.Neon, { ghost = true })
+			add(0.9, 0.16, 0.04, 0.4, 0, -0.16, Color3.fromRGB(236, 250, 240), M.Neon, { ghost = true })
+			for _, s in { -1, 1 } do
+				add(0.45, 0.14, 0.04, 0.72, s * 0.13, -0.16, Color3.fromRGB(236, 250, 240), M.Neon, { rz = s * -42, ghost = true })
+			end
+			add(0.3, 0.5, 0.04, -0.6, 0, -0.16, Color3.fromRGB(236, 250, 240), M.Neon, { ghost = true })
+		else -- feu d'urgence
+			add(1, 1, 0.3, 0, 0, 0.1, Color3.fromRGB(46, 48, 50), M.Metal, { ghost = true })
+			glass = add(0.6, 0.6, 0.6, 0, 0, -0.15, color, M.Neon, { shape = Enum.PartType.Ball, ghost = true })
+			for i = -1, 1 do
+				add(0.06, 0.9, 0.06, i * 0.25, 0, -0.5, Color3.fromRGB(70, 72, 74), M.Metal, { ghost = true })
+			end
+		end
+		glass.Name = "Practical"
+		local light = Instance.new("PointLight")
+		light.Color, light.Range, light.Brightness, light.Shadows = color, 15, 1.7, true
+		light.Parent = glass
+		table.insert(arena.practicals, { part = glass, light = light, color = color })
 	end
 
 	for index, room in theme.rooms do
@@ -477,15 +543,12 @@ function MapBuilder.buildArena(id, parent)
 
 		-- Suspension
 		part("Cord", Vector3.new(0.12, 2, 0.12), center + Vector3.new(0, HEIGHT - 1, 0), shadow, Enum.Material.Metal)
-		local bulb = part("Lamp", theme.lampSize, center + Vector3.new(0, HEIGHT - 2.2, 0), theme.lamp, Enum.Material.Neon)
-		bulb.CastShadow = false
+		lampAt(theme.lampSize, center + Vector3.new(0, HEIGHT - 2.2, 0), 32, ({ 1.1, 0.7, 1, 0.55, 1.2, 0.8, 0.5, 1, 0.75 })[index])
+		if index % 2 == 1 then -- une pièce sur deux
+			practical(CFrame.new(center + Vector3.new(0, 11.7, -ROOM / 2 + 0.75)) * CFrame.Angles(0, math.pi, 0))
+		end
 		local shade = part("Shade", theme.lampSize + Vector3.new(0.6, 0, 0.6), center + Vector3.new(0, HEIGHT - 1.8, 0), theme.trim, Enum.Material.Metal)
 		shade.CastShadow = false
-		local lamp = Instance.new("PointLight")
-		lamp.Range = 32
-		lamp.Shadows = true
-		lamp.Parent = bulb
-		table.insert(arena.lamps, { part = bulb, light = lamp })
 
 		-- Poussière en suspension
 		local dust = Instance.new("ParticleEmitter")
@@ -516,15 +579,10 @@ function MapBuilder.buildArena(id, parent)
 	Basement.build(arena, theme, {
 		part = part,
 		hide = hideout,
+		practical = practical,
 		sign = sign,
 		light = function(position, range)
-			local bulb = part("Lamp", Vector3.new(1.4, 0.4, 1.4), position, theme.lamp, Enum.Material.Neon)
-			bulb.CastShadow = false
-			local lamp = Instance.new("PointLight")
-			lamp.Range = range
-			lamp.Shadows = true
-			lamp.Parent = bulb
-			table.insert(arena.lamps, { part = bulb, light = lamp })
+			lampAt(Vector3.new(1.4, 0.4, 1.4), position, range, 1.3)
 		end,
 	})
 

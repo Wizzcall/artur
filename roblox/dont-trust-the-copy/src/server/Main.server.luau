@@ -322,6 +322,17 @@ local function playRound()
 	end
 	setChat(false)
 
+	-- Pendant le premier calme, chacun garde une copie des vrais visages (scène de fin, photos)
+	task.delay(4, function()
+		if world.round == round and round.phase == "CALM" then
+			local list = {}
+			for _, p in participants do
+				table.insert(list, { name = p.name, model = p.model or p.player and p.player.Character })
+			end
+			world:send(nil, "faces", { list = list })
+		end
+	end)
+
 	local forced = if RunService:IsStudio() then Config.ForceRole else nil
 	local ok, message = xpcall(function()
 		-- Les rôles sont tirés au début de run() ; les bots attendent la première phase
@@ -334,9 +345,8 @@ local function playRound()
 		local winner = round:run(forced)
 		local awards, scares = Rules.awards(participants), {}
 		for _, p in participants do
-			if p.player and p.scare then
+			if p.scare then
 				table.insert(scares, {
-					userId = p.player.UserId,
 					name = p.name,
 					kind = p.scare.kind,
 					night = p.scare.night,
@@ -372,6 +382,7 @@ local function playRound()
 					stats = { fuses = p.fuses, tasks = p.tasksDone, goodVotes = p.goodVotes, kills = p.kills, scares = p.scares },
 					awards = awards,
 					scares = scares,
+					look = round.double.look,
 				})
 				task.spawn(Data.save, p.player)
 			end

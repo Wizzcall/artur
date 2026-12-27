@@ -27,7 +27,7 @@ return {
 	QuestionsPerTrial = 3,
 	VoteTime = 20,
 	RevealTime = 7,
-	EndTime = 19, -- scène de fin au ralenti (6,5 s), puis bilan
+	EndTime = 21, -- scène de fin au ralenti (7,4 s), puis bilan
 
 	-- Pouvoirs du Double
 	AttackRange = 9,
@@ -107,10 +107,12 @@ return {
 	BotDetectiveChance = 0.5, -- chance qu'un Détective bot utilise sa question à ce procès
 	BotTrapChance = 0.12, -- à chaque décision du Double bot pendant la chasse
 
-	-- Secondes entre deux événements effrayants (hasard entre les deux valeurs)
-	HauntDelay = { 7, 14 },
-	HauntPerNight = 0.13, -- chaque nuit, ils se rapprochent de 13 %
-	HauntCalmFactor = 2, -- deux fois plus rares avant la coupure
+	-- La peur monte par vagues : répit, montée, silence, apparition (secondes, au hasard entre deux valeurs)
+	DreadRest = { 6, 11 }, -- répit : un petit événement de décor, rien de plus
+	DreadBuild = { 7, 11 }, -- ça s'approche : pas, souffle, lampes, l'image s'assombrit
+	DreadFalse = 0.2, -- parfois il ne se passe rien, et c'est pire
+	HauntPerNight = 0.13, -- chaque nuit, les vagues se rapprochent de 13 %
+	HauntCalmFactor = 2, -- répit deux fois plus long avant la coupure
 	ScatterDelay = { 2.5, 6 }, -- bruitages du décor
 
 	-- Portes

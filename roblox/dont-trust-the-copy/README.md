@@ -34,6 +34,16 @@ Reconstruire : `rojo build -o DontTrustTheCopy.rbxlx` · Tests : `sh tests/run.s
 - **Taille du serveur** : 12 joueurs maximum.
 - **Questionnaire de maturité** : déclarer la peur forte, les sursauts et la violence sans sang.
 
+## Version 1.2 : retours du premier test complet
+- **La peur monte par vagues** (`Haunts.luau`, réglages `DreadRest`, `DreadBuild`, `DreadFalse`) : répit, montée (pas qui se rapprochent, bords de l'image qui s'assombrissent, lampes), silence, puis une apparition. Une fois sur cinq, rien.
+- **Trois rencontres** : `statue` (il n'avance que si tu ne le regardes pas), `charge` (il galope à quatre pattes), `overhead` (il passe au plafond). Le monstre croisé est celui de la map.
+- **Événements** (`Events.luau`) : silhouettes dans le brouillard, porte martelée, gyrophares et monstre qui approche à chaque éclat, sol qui tremble au passage de la chose.
+- **Lumière** (`MapBuilder`, couleurs `moon` et `practical` dans `Themes`) : lune à travers les fenêtres, lampes inégales, veilleuses qui restent allumées pendant la chasse.
+- **Sous-sol** (`Basement.masonry`) : piliers, voûtains, briques, dallage, chaînes, tuyaux, brume.
+- **Interface** (`Ui.luau`) : une seule palette et un seul style pour tout le jeu.
+- **Fin et photos** (`Faces.luau`) : chaque joueur garde une copie des avatars dès la première nuit. La scène de fin a son propre décor, et tout le monde a sa photo, bots compris.
+- **Tester sans partie** : menu **P** dans Studio, quatre rangées de boutons (scènes, rencontres, événements, fin).
+
 ## Version 1.1 : nouveaux joueurs et partage
 - **Aides en jouant** (`Tips.luau`) : une phrase au bon moment et une flèche vers le fusible puis le générateur, pendant les 3 premières parties. Réglable dans le menu **P**.
 - **Mon monstre** (`Locker.luau`, listes `Looks` et `Cries` dans `Config`) : débloqué par le niveau, ou acheté plus tôt avec des pièces. Le premier clic montre, le deuxième achète.
@@ -79,4 +89,4 @@ Reconstruire : `rojo build -o DontTrustTheCopy.rbxlx` · Tests : `sh tests/run.s
 - **Missions** : une par nuit, un mini-jeu chacune (`src/client/MiniGames.luau`).
 - `src/shared/Sounds.luau` : tous les sons. Un son te gêne ? Remplace son identifiant ici.
 - Tes propres monstres : glisse un modèle avec un `Humanoid` et un `HumanoidRootPart` dans **ServerStorage > Monstres**.
-- Fréquence des apparitions et des bruits : `HauntDelay`, `ScatterDelay` dans `Config`.
+- Fréquence des apparitions et des bruits : `DreadRest`, `ScatterDelay` dans `Config`.
