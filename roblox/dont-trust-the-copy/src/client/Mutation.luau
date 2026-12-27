@@ -1,5 +1,5 @@
 -- Le Double se transforme en monstre.
---   Mutation.scene(...)   la grande scène, vécue par une victime isolée : elle y survit
+--   Mutation.scene(...)   une scène parmi cinq, vécue par une victime isolée : elle y survit
 --   Mutation.start()      le Double démasqué au procès devient monstre, chez tous les joueurs
 local Debris = game:GetService("Debris")
 local Lighting = game:GetService("Lighting")
@@ -107,12 +107,381 @@ local function ground(character)
 	return root.Position - Vector3.new(0, humanoid.HipHeight + root.Size.Y / 2, 0)
 end
 
--- ===== La scène =====
--- Chronologie, en secondes
-local SEIZE, STAND, HUSH, HIT, DARK, WAKE = 0.8, 2.6, 3.6, 4, 5.2, 5.8
+-- ===== Les scènes =====
+-- Cinq mises en scène, une seule chronologie : le serveur fige les deux joueurs `SceneTime`
+-- secondes et fait entendre le cri à `SceneCry`. Chaque scène remplit le temps avant le cri.
+local HUSH, HIT, DARK, WAKE = 3.6, 4, 5.2, 5.8
+Mutation.map = nil -- la map en cours : elle décide du look du monstre
+
+-- Toujours la grande transformation en premier, puis un sac : aucune scène ne revient
+-- avant que les autres soient passées
+local STYLES = { "stand", "ceiling", "mirror", "door", "crawl" }
+local bag, lastStyle = { "stand" }, nil
+function Mutation.nextStyle()
+	if RunService:IsStudio() and Config.ForceScene then
+		return Config.ForceScene
+	end
+	if #bag == 0 then
+		for i, style in STYLES do
+			table.insert(bag, random:NextInteger(1, i), style)
+		end
+		if bag[#bag] == lastStyle then
+			bag[1], bag[#bag] = bag[#bag], bag[1]
+		end
+	end
+	lastStyle = table.remove(bag)
+	return lastStyle
+end
+
+local function ease(t, from, to) -- 0 avant `from`, 1 après `to`, en douceur
+	local k = math.clamp((t - from) / (to - from), 0, 1)
+	return k * k * (3 - 2 * k)
+end
+
+--[[ Une scène reçoit `s` et renvoie act(t), appelée à chaque image avant le cri :
+	s.eyes, s.spot, s.direction, s.distance   d'où tu regardes, où il est, vers toi
+	s.look(cible, champ)                      place la caméra
+	s.beat(durée)                             battement de noir
+	s.at(t, instant)                          vrai une seule fois, à cet instant
+	s.piece(...)                              élément de décor, détruit à la fin ]]
+local scenes = {}
+
+-- 1. La grande transformation : ses membres cèdent un par un devant toi
+function scenes.stand(s)
+	local rig = s.rig
+	local SEIZE, STAND = 0.8, 2.6
+	local stage = 0
+	return function(t)
+		local wanted = if t < SEIZE then 0 else math.min(#STAGES, math.floor((t - SEIZE) / (STAND - SEIZE) * #STAGES) + 1)
+		while stage < wanted do
+			stage += 1
+			for _, limb in STAGES[stage] do
+				Creature.show(rig, limb, true)
+			end
+			s.beat(0.07)
+			play(Sounds.Monster.bone, 1.4)
+			if stage == 2 then
+				play(Sounds.Monster.flesh, 1)
+			end
+		end
+		if stage > 0 and s.monster.Parent then
+			for index, limbs in STAGES do
+				for _, limb in limbs do
+					local part = s.monster:FindFirstChild(limb)
+					if part and part:IsA("BasePart") then
+						part.LocalTransparencyModifier = if index <= stage then 1 else 0
+					end
+				end
+			end
+			if stage == #STAGES then
+				hideAvatar(s.monster, 1)
+			end
+		end
+		-- Il grandit, se redresse, puis se rapproche à chaque battement de noir
+		local grown = math.clamp((t - SEIZE) / (STAND - SEIZE), 0, 1)
+		local size = HUMAN + (1 - HUMAN) * grown * grown
+		if math.abs(rig.size - size) > 0.001 then
+			Creature.scale(rig, size)
+		end
+		local reach = s.distance
+		for _, jump in { { STAND + 0.35, 0.7 }, { STAND + 0.7, 0.5 } } do
+			if s.at(t, jump[1]) then
+				s.beat(0.07)
+			end
+			if t >= jump[1] then
+				reach = math.max(5.5, s.distance * jump[2])
+			end
+		end
+		local shudder = if t < STAND then math.sin(t * 47) * 0.22 * grown + math.sin(t * 31) * 0.1 else 0
+		local feet = CFrame.lookAt(s.spot, s.spot + s.direction) + s.direction * (s.distance - reach)
+		local slow = math.clamp((t - STAND) / (HUSH - STAND), 0, 1)
+		local face = Creature.pose(rig, feet * CFrame.Angles(0, shudder * 0.5, 0), 0, 0, slow * 0.35, 0.15 + shudder + slow * 0.35, 0.1 + slow * 0.5)
+		s.light(face + s.direction * 3 - Vector3.new(0, 2.5, 0), 1.2)
+		s.look(if stage == 0 then s.spot + Vector3.new(0, 4.4, 0) else face - Vector3.new(0, 0.8, 0), 22 * math.clamp((t - SEIZE) / (HUSH - SEIZE), 0, 1))
+	end
+end
+
+-- 2. Il disparaît. La pièce est vide. Une goutte tombe : il est au-dessus de toi.
+function scenes.ceiling(s)
+	local rig = s.rig
+	local params = RaycastParams.new()
+	params.FilterDescendantsInstances = { s.victim, s.monster, rig.model }
+	local ahead = s.eyes - s.direction * math.clamp(s.distance, 3, 6)
+	local hit = workspace:Raycast(ahead, Vector3.new(0, 30, 0), params)
+	local top = Vector3.new(ahead.X, if hit then math.max(hit.Position.Y, s.eyes.Y + 7) else s.eyes.Y + 9, ahead.Z)
+	local cling = CFrame.lookAt(top, top + s.direction) * CFrame.Angles(0, 0, math.pi)
+	local floor = s.spot.Y
+	local drops = {}
+	for i, falls in { 1.4, 2 } do
+		drops[i] = { at = falls, part = s.piece(Vector3.new(0.14, 0.34, 0.14), CFrame.new(top), Color3.fromRGB(12, 6, 8), Enum.Material.Glass, "round") }
+		drops[i].part.Transparency = 1
+	end
+	return function(t)
+		if s.at(t, 0.8) then
+			s.beat(0.3)
+			play(Sounds.Haunt.rush, 0.8, 1.2)
+			hideAvatar(s.monster, 1)
+		end
+		for _, drop in drops do
+			local k = (t - drop.at) / 0.38
+			drop.part.Transparency = if k > 0 and k < 1 then 0 else 1
+			drop.part.CFrame = CFrame.new(top.X, top.Y - 4 - (top.Y - 4 - floor) * math.clamp(k, 0, 1) ^ 2, top.Z)
+			if s.at(t, drop.at + 0.38) then
+				play(Sounds.Haunt.drip, 1.6, 0.8)
+			end
+		end
+		if t >= 1.1 then
+			for _, limb in Creature.Limbs do
+				Creature.show(rig, limb, true)
+			end
+		end
+		if s.at(t, 2.85) then
+			play(Sounds.Monster.bone, 1.6)
+		end
+		if s.at(t, 3.2) then
+			play(Sounds.Haunt.growl, 1.3)
+		end
+		-- Son corps reste à l'envers, mais sa tête pivote pour te regarder à l'endroit
+		local snap = ease(t, 2.8, 2.95)
+		local face = Creature.crawl(rig, cling, if t > 3.2 then (t - 3.2) * 5 else 0, math.sin(t * 50) * 0.03, 0.1 + 0.6 * ease(t, 3, 3.5), math.pi * snap)
+		s.light(face + s.direction * 2.6 - Vector3.new(0, 2, 0), 0.35 + 0.95 * ease(t, 2.3, 2.7))
+		local level = s.eyes - s.direction * 10
+		if t < 0.8 then
+			s.look(s.spot + Vector3.new(0, 4.4, 0), 0)
+		else
+			-- Tu cherches où il est passé, puis tu lèves les yeux
+			local side = s.direction:Cross(Vector3.new(0, 1, 0)) * math.sin((t - 0.8) * 2.6) * 3.4 * (1 - ease(t, 1.9, 2.2))
+			local down = Vector3.new(0, -3 * ease(t, 1.6, 1.9), 0)
+			s.look((level + side + down):Lerp(face, ease(t, 2.2, 2.8)), 24 * ease(t, 2.8, 3.5))
+		end
+	end
+end
+
+-- 5. Il tombe à quatre pattes et vient vers toi par à-coups
+function scenes.crawl(s)
+	local rig = s.rig
+	local jumps = { { 1.55, 0.8 }, { 2.1, 0.62 }, { 2.55, 0.46 }, { 2.9, 0.32 }, { 3.2, 0.2 } }
+	local flat = CFrame.lookAt(s.spot, s.spot + s.direction)
+	return function(t)
+		if s.at(t, 0.75) then
+			s.beat(0.14)
+			play(Sounds.Monster.bone, 1.6)
+			play(Sounds.Monster.flesh, 1)
+			hideAvatar(s.monster, 1)
+			for _, limb in Creature.Limbs do
+				Creature.show(rig, limb, true)
+			end
+		end
+		local reach, count = s.distance, 0
+		for i, jump in jumps do
+			if s.at(t, jump[1]) then
+				s.beat(0.06)
+				play(Sounds.Monster.bone, 1.1 + i * 0.1)
+				play(Sounds.Haunt.run, 1)
+			end
+			if t >= jump[1] then
+				reach, count = math.max(6 - i * 0.12, s.distance * jump[2]), i
+			end
+		end
+		-- Figé entre deux bonds : seule sa tête tressaille
+		local twitch = if math.sin(t * 9) > 0.6 then math.sin(t * 70) * 0.25 else 0
+		local face = Creature.crawl(rig, flat + s.direction * (s.distance - reach), count * 2.2 + 0.6, 0.2 + twitch, 0.15 + count * 0.12)
+		s.light(face + s.direction * 2.6 + Vector3.new(0, 1, 0), 1.1)
+		local up = s.spot + Vector3.new(0, 4.4, 0)
+		s.look(if t < 0.75 then up else up:Lerp(face, ease(t, 0.75, 1.1)), 16 * ease(t, 1, 3.4))
+	end
+end
+
+-- Plateau à part, loin au-dessus de la map : un mur percé, et le noir derrière.
+-- La scène y a toujours la place, quelle que soit la pièce où tu te trouvais.
+local function buildSet(s, wallZ, width, bottom, height)
+	local floor = s.eyes.Y + 400 - 4.7
+	local origin = CFrame.new(s.eyes.X, floor, s.eyes.Z)
+	local wall, wood, void = Color3.fromRGB(58, 44, 42), Color3.fromRGB(40, 27, 21), Color3.fromRGB(9, 8, 11)
+	local M = Enum.Material
+	local function put(x, y, z, sx, sy, sz, color, material)
+		return s.piece(Vector3.new(sx, sy, sz), origin * CFrame.new(x, y, z), color, material)
+	end
+	put(0, -0.5, 0, 16, 1, 16, wood, M.WoodPlanks)
+	put(0, -0.5, wallZ - 8, 16, 1, 16, void, M.WoodPlanks)
+	put(0, 12.5, -4, 16, 1, 32, void, M.SmoothPlastic)
+	put(0, 6, wallZ - 14, 16, 14, 1, void, M.SmoothPlastic)
+	put(0, 6, 7, 16, 14, 1, void, M.SmoothPlastic)
+	for _, side in { -1, 1 } do
+		put(side * 7, 6, -4, 1, 14, 32, wall, M.WoodPlanks)
+		local w = 7 - width / 2
+		put(side * (width / 2 + w / 2), 6, wallZ, w, 12, 0.6, wall, M.WoodPlanks)
+		put(side * (width / 2 + w / 2), 0.5, wallZ + 0.36, w, 1, 0.2, wood, M.Wood)
+	end
+	local top = bottom + height
+	put(0, (top + 12) / 2, wallZ, width, 12 - top, 0.6, wall, M.WoodPlanks)
+	if bottom > 0 then
+		put(0, bottom / 2, wallZ, width, bottom, 0.6, wall, M.WoodPlanks)
+	end
+	s.eyes = origin * Vector3.new(0, 4.7, 0)
+	s.direction = Vector3.new(0, 0, 1)
+	return origin, put
+end
+
+-- 3. Ton propre reflet. Puis il bouge sans toi.
+function scenes.mirror(s)
+	local rig, home = s.rig, s.spot + Vector3.new(0, 4.4, 0)
+	local origin, put, reflection, glass, tall
+	local function build()
+		origin, put = buildSet(s, -4.2, 4.2, 0.9, 7.6)
+		local gold, M = Color3.fromRGB(122, 92, 44), Enum.Material
+		for _, side in { -1, 1 } do
+			put(side * 2.3, 4.7, -3.8, 0.5, 8.4, 0.4, gold, M.Metal)
+			put(0, 4.7 + side * 4, -3.8, 5, 0.5, 0.4, gold, M.Metal)
+			for i = -4, 4 do
+				s.piece(Vector3.new(0.34, 0.6, 0.34), origin * CFrame.new(side * 2.3, 4.7 + i * 0.95, -3.55), gold, M.Metal, "round")
+			end
+		end
+		s.piece(Vector3.new(1.5, 1.3, 0.5), origin * CFrame.new(0, 9.1, -3.7), gold, M.Metal, "round")
+		glass = put(0, 4.7, -4.1, 4.2, 7.6, 0.05, Color3.fromRGB(150, 175, 190), M.Glass)
+		glass.Transparency = 0.9
+		-- Le « reflet » est ta copie, posée derrière le cadre
+		tall = s.victimRoot.Position.Y - s.ground.Y
+		local kept = s.victim.Archivable
+		s.victim.Archivable = true
+		local ok, copy = pcall(function()
+			return s.victim:Clone()
+		end)
+		s.victim.Archivable = kept
+		if ok and copy then
+			for _, object in copy:GetDescendants() do
+				if object:IsA("BasePart") then
+					object.Anchored = object.Name == "HumanoidRootPart"
+					object.CanCollide = false
+					object.LocalTransparencyModifier = 0
+				elseif object:IsA("LuaSourceContainer") or object:IsA("BillboardGui") or object:IsA("Light") or object:IsA("Sound") then
+					object:Destroy()
+				end
+			end
+			copy.Parent = rig.model
+			reflection = copy
+		end
+	end
+	local function standing(away)
+		local at = origin * CFrame.new(0, tall, -away)
+		return CFrame.lookAt(at.Position, at.Position + s.direction)
+	end
+	return function(t)
+		if t < 0.5 then
+			s.look(home, 0)
+			return
+		end
+		if s.at(t, 0.5) then
+			s.beat(0.3)
+			build()
+		end
+		local away = if t < 1.75 then 8.4 elseif t < 2.25 then 7 else 6
+		if s.at(t, 1.75) or s.at(t, 2.25) then
+			play(Sounds.Haunt.run, 1.1, 0.7) -- il avance. Toi, tu n'as pas bougé.
+		end
+		if s.at(t, 2.25) then
+			s.beat(0.05)
+		end
+		if s.at(t, 2.65) then
+			s.beat(0.16)
+			play(Sounds.Monster.bone, 1.6)
+			play(Sounds.Monster.flesh, 1.1)
+			if reflection then
+				reflection:Destroy()
+				reflection = nil
+			end
+			for _, limb in Creature.Limbs do
+				Creature.show(rig, limb, true)
+			end
+			Creature.scale(rig, 0.8)
+		end
+		if s.at(t, 3.15) then
+			s.beat(0.05)
+			play(Sounds.Haunt.growl, 1.3)
+		end
+		if reflection then
+			local lean = 0.14 * ease(t, 1.3, 1.6) -- la tête penche, pas la tienne
+			reflection:PivotTo(standing(away) * CFrame.Angles(0, 0, lean))
+		end
+		if t >= 2.65 then
+			away = if t < 3.15 then 7 else 5.6
+			local at = origin * Vector3.new(0, 0, -away)
+			Creature.pose(rig, CFrame.lookAt(at, at + s.direction), 0, 0, 0.5 * ease(t, 3.1, 3.5), 0.15 + 0.3 * ease(t, 3, 3.5), 0.1 + 0.6 * ease(t, 3, 3.5))
+		end
+		s.light(origin * Vector3.new(0, 6.4, -1.4), 1.1 - 0.4 * ease(t, 2.6, 2.7))
+		s.look(origin * Vector3.new(0, 4.9 + 1.5 * ease(t, 2.65, 3), -6), 18 * ease(t, 0.8, 3.5), true)
+	end
+end
+
+-- 4. On frappe. Tu ouvres. Il est juste derrière, immobile.
+function scenes.door(s)
+	local rig, home = s.rig, s.spot + Vector3.new(0, 4.4, 0)
+	local origin, leaf
+	local function build()
+		local put
+		origin, put = buildSet(s, -5.4, 4.6, 0, 9.4)
+		local M = Enum.Material
+		-- La porte ressemble à celles de la map
+		local map = workspace:FindFirstChild("Map")
+		local model = map and map:FindFirstChild("DoorLeaf", true)
+		local color = if model then model.Color else Color3.fromRGB(70, 46, 34)
+		local trim = color:Lerp(Color3.new(0, 0, 0), 0.4)
+		for _, side in { -1, 1 } do
+			put(side * 2.55, 4.8, -5.2, 0.5, 9.8, 1, trim, M.Wood)
+		end
+		put(0, 9.6, -5.2, 5.6, 0.5, 1, trim, M.Wood)
+		leaf = {}
+		local function part(x, y, z, sx, sy, sz, tone, material)
+			table.insert(leaf, { part = put(0, 0, 0, sx, sy, sz, tone, material), offset = CFrame.new(x, y, z) })
+		end
+		part(2.3, 4.7, 0, 4.5, 9.3, 0.3, color, if model then model.Material else M.Wood)
+		for _, y in { 2.5, 6.9 } do
+			part(2.3, y, 0.18, 3.1, 3.4, 0.12, trim, M.Wood)
+			part(2.3, y, 0.24, 2.6, 2.9, 0.1, color, M.Wood)
+		end
+		part(4.15, 4.5, 0.3, 0.2, 0.2, 0.34, Color3.fromRGB(190, 152, 78), M.Metal)
+		Creature.scale(rig, 0.92)
+	end
+	return function(t)
+		if t < 0.5 then
+			s.look(home, 0)
+			return
+		end
+		if s.at(t, 0.5) then
+			s.beat(0.3)
+			build()
+		end
+		if s.at(t, 1) then
+			play(Sounds.Haunt.knock, 1.6)
+		end
+		if s.at(t, 1.75) then
+			play(Sounds.Haunt.handle, 1.2)
+		end
+		if s.at(t, 2) then
+			play(Sounds.Door.open, 1.4, 0.75)
+			for _, limb in Creature.Limbs do
+				Creature.show(rig, limb, true)
+			end
+		end
+		if s.at(t, 3.1) then
+			play(Sounds.Monster.bone, 1.4)
+		end
+		-- Le battant s'ouvre vers toi, charnière à gauche
+		local swing = -1.75 * ease(t, 2, 3)
+		local hinge = origin * CFrame.new(-2.3, 0, -5.3) * CFrame.Angles(0, swing, 0)
+		for _, piece in leaf do
+			piece.part.CFrame = hinge * piece.offset
+		end
+		-- Immobile dans le noir : on voit d'abord ses yeux, puis sa tête se penche d'un coup
+		local at = origin * Vector3.new(0.2, 0, -8.8)
+		Creature.pose(rig, CFrame.lookAt(at, at + s.direction), 0, 0, 0, 0.04 + 0.6 * ease(t, 3.1, 3.2), 0.05 + 0.4 * ease(t, 3.2, 3.5))
+		s.light(origin * Vector3.new(0, 5.6, -1.5 - 1.7 * ease(t, 2.9, 3.2)), 0.55 + 0.75 * ease(t, 2.9, 3.2))
+		s.look(origin * Vector3.new(0, 4.9 + 2 * ease(t, 2.2, 3), -8), 20 * ease(t, 0.8, 3.4), true)
+	end
+end
 
 local playing = false
-function Mutation.scene(gui, monster, done)
+function Mutation.scene(gui, monster, done, style)
 	local victim = Players.LocalPlayer.Character
 	local victimRoot = victim and victim:FindFirstChild("HumanoidRootPart")
 	local spot = monster and ground(monster)
@@ -124,7 +493,12 @@ function Mutation.scene(gui, monster, done)
 	local before, beforeView = camera.CFrame, camera.FieldOfView
 	local eyes = victimRoot.Position + Vector3.new(0, 1.7, 0)
 	local toward = (Vector3.new(eyes.X, 0, eyes.Z) - Vector3.new(spot.X, 0, spot.Z))
-	local distance, direction = toward.Magnitude, toward.Unit
+	local distance = toward.Magnitude
+	local direction = if distance > 0.1 then toward.Unit else Vector3.new(0, 0, 1)
+	if distance < 4 then -- collé à toi : on le recule, sinon la caméra serait dans son torse
+		distance = 4
+		spot = Vector3.new(eyes.X, spot.Y, eyes.Z) - direction * distance
+	end
 
 	local black = Instance.new("Frame")
 	black.Size = UDim2.fromScale(1, 1)
@@ -139,13 +513,14 @@ function Mutation.scene(gui, monster, done)
 	Music.duck(true)
 	play(Sounds.Haunt.breath, 1, 0.8)
 
-	local rig = Creature.build("stalker")
+	local rig = Creature.build(Mutation.map or "stalker")
 	for _, limb in Creature.Limbs do
 		Creature.show(rig, limb, false)
 	end
 	rig.model.Parent = camera
 	-- Une lumière froide, rasante, qui suit le visage
 	local lampHolder = Instance.new("Part")
+	lampHolder.Name = "SceneLight"
 	lampHolder.Anchored, lampHolder.CanCollide, lampHolder.CanQuery = true, false, false
 	lampHolder.Transparency, lampHolder.Size = 1, Vector3.one * 0.1
 	lampHolder.Parent = rig.model
@@ -154,9 +529,61 @@ function Mutation.scene(gui, monster, done)
 	lamp.Shadows = true
 	lamp.Parent = lampHolder
 
-	local start, stage, blackUntil = os.clock(), 0, 0
+	local start, now, blackUntil = os.clock(), 0, 0
 	local shoutOff
 	local connection
+	local fired = {}
+	local s = {
+		rig = rig,
+		victim = victim,
+		victimRoot = victimRoot,
+		ground = ground(victim) or victimRoot.Position,
+		monster = monster,
+		eyes = eyes,
+		spot = spot,
+		direction = direction,
+		distance = distance,
+	}
+	function s.beat(seconds)
+		blackUntil = math.max(blackUntil, now + seconds)
+	end
+	function s.at(t, instant)
+		if t < instant or fired[instant] then
+			return fired[instant] == t -- plusieurs effets peuvent partager le même instant
+		end
+		fired[instant] = t
+		return true
+	end
+	function s.light(position, brightness)
+		lampHolder.Position = position
+		lamp.Brightness = brightness
+	end
+	function s.look(target, zoom, cut)
+		local aim = CFrame.lookAt(s.eyes, target)
+		local turn = math.clamp(now / 0.55, 0, 1)
+		camera.CFrame = if turn < 1 and not cut
+			then before:Lerp(aim, 1 - (1 - turn) ^ 3)
+			else aim * CFrame.Angles(random:NextNumber(-1, 1) * 0.003, random:NextNumber(-1, 1) * 0.003, 0)
+		camera.FieldOfView = beforeView - zoom
+	end
+	function s.piece(size, cframe, color, material, shape)
+		local part = Instance.new("Part")
+		part.Name = "Set"
+		part.Size = size
+		part.CFrame = cframe
+		part.Color = color
+		part.Material = material
+		part.Transparency = 0
+		part.Anchored = true
+		part.CanCollide, part.CanQuery, part.CanTouch = false, false, false
+		if shape == "round" then
+			local mesh = Instance.new("SpecialMesh")
+			mesh.MeshType = Enum.MeshType.Sphere
+			mesh.Parent = part
+		end
+		part.Parent = rig.model
+		return part
+	end
 
 	local function finish()
 		connection:Disconnect()
@@ -189,115 +616,70 @@ function Mutation.scene(gui, monster, done)
 		done()
 	end
 
+	style = style or Mutation.nextStyle()
+	local act = (scenes[style] or scenes.stand)(s)
+
+	-- Le cri : son visage, à quelques centimètres. Commun à toutes les scènes.
+	local function attack(t)
+		if not shoutOff then
+			shoutOff = Mutation.cry(2.4)
+			hideAvatar(monster, 1)
+			for _, limb in Creature.Limbs do
+				Creature.show(rig, limb, true)
+			end
+			Creature.scale(rig, 1)
+			if style == "mirror" then
+				play(Sounds.Haunt.glass, 1.4)
+			end
+		end
+		local rush = math.clamp((t - HIT) / 0.12, 0, 1)
+		local near = 4 - 1.5 * rush - 0.5 * math.clamp((t - HIT) / (DARK - HIT), 0, 1)
+		local base = Vector3.new(s.eyes.X, s.eyes.Y - 4.7, s.eyes.Z) - s.direction * near
+		local pose = CFrame.lookAt(base, base + s.direction)
+		local jitter = random:NextNumber(-1, 1)
+		local face = Creature.pose(rig, pose, 0, 0, 1, 0.05 + jitter * 0.09, 1)
+		-- Il se met à hauteur de tes yeux ; il jaillit d'en bas s'il rampait, d'en haut s'il était au plafond
+		local from = if style == "crawl" then -3.5 elseif style == "ceiling" then 4 else 0
+		local lower = pose + Vector3.new(0, s.eyes.Y - face.Y + 0.35 + from * (1 - rush), 0) - s.direction * (face - base):Dot(s.direction)
+		face = Creature.pose(rig, lower, 0, 0, 1, 0.05 + jitter * 0.09, 1)
+		s.light(face + s.direction * 1.8 - Vector3.new(0, 1.5, 0), random:NextNumber(0.9, 1.7))
+		local quake = 0.09
+		camera.FieldOfView = 64
+		camera.CFrame = CFrame.lookAt(s.eyes, face - Vector3.new(0, 0.35, 0))
+			* CFrame.new(random:NextNumber(-quake, quake), random:NextNumber(-quake, quake), 0)
+			* CFrame.Angles(0, 0, random:NextNumber(-quake, quake))
+	end
+
 	local function step()
 		local t = os.clock() - start
+		now = t
 		if t >= WAKE + 0.5 or not victim.Parent or not victimRoot.Parent then
 			finish()
 			return
 		end
 		camera.CameraType = Enum.CameraType.Scriptable
 		hideAvatar(victim, 1)
-
-		-- 1. Les membres cèdent un par un, chacun dans un battement de noir
-		local wanted = if t < SEIZE then 0 else math.min(#STAGES, math.floor((t - SEIZE) / (STAND - SEIZE) * #STAGES) + 1)
-		while stage < wanted do
-			stage += 1
-			for _, limb in STAGES[stage] do
-				Creature.show(rig, limb, true)
-			end
-			blackUntil = t + 0.07
-			play(Sounds.Monster.bone, 1.4)
-			if stage == 2 then
-				play(Sounds.Monster.flesh, 1)
-			end
-		end
-		if stage > 0 and monster.Parent then
-			for index, limbs in STAGES do
-				for _, limb in limbs do
-					local part = monster:FindFirstChild(limb)
-					if part and part:IsA("BasePart") then
-						part.LocalTransparencyModifier = if index <= stage then 1 else 0
-					end
-				end
-			end
-			if stage == #STAGES then
-				hideAvatar(monster, 1)
-			end
-		end
-
-		-- 2. Il grandit, se redresse, puis se rapproche à chaque battement de noir
-		local grown = math.clamp((t - SEIZE) / (STAND - SEIZE), 0, 1)
-		local size = HUMAN + (1 - HUMAN) * grown * grown
-		if math.abs(rig.size - size) > 0.001 then
-			Creature.scale(rig, size)
-		end
-		local reach = distance
-		for _, jump in { { STAND + 0.35, 0.7 }, { STAND + 0.7, 0.5 } } do
-			if t >= jump[1] then
-				if t < jump[1] + 0.07 then
-					blackUntil = jump[1] + 0.07
-				end
-				reach = math.max(5.5, distance * jump[2])
-			end
-		end
-		local shudder = if t < STAND then math.sin(t * 47) * 0.22 * grown + math.sin(t * 31) * 0.1 else 0
-		local flat = CFrame.lookAt(spot, spot + direction)
-
 		if t < HIT then
-			local feet = flat + direction * (distance - reach)
-			local slow = math.clamp((t - STAND) / (HUSH - STAND), 0, 1)
-			local face = Creature.pose(rig, feet * CFrame.Angles(0, shudder * 0.5, 0), 0, 0, slow * 0.35, 0.15 + shudder + slow * 0.35, 0.1 + slow * 0.5)
-			lampHolder.Position = face + direction * 3 - Vector3.new(0, 2.5, 0)
-			local target = if stage == 0 then spot + Vector3.new(0, 4.4, 0) else face - Vector3.new(0, 0.8, 0)
-			local aim = CFrame.lookAt(eyes, target)
-			local turn = math.clamp(t / 0.55, 0, 1)
-			camera.CFrame = if turn < 1
-				then before:Lerp(aim, 1 - (1 - turn) ^ 3)
-				else aim * CFrame.Angles(random:NextNumber(-1, 1) * 0.003, random:NextNumber(-1, 1) * 0.003, 0)
-			camera.FieldOfView = beforeView - 22 * math.clamp((t - SEIZE) / (HUSH - SEIZE), 0, 1)
+			act(t)
+			-- Un court silence dans le noir total, juste avant le cri
+			black.BackgroundTransparency = if t >= HUSH or t < blackUntil then 0 else 1
+		elseif t < DARK then
+			attack(t)
+			black.BackgroundTransparency = 1
 		else
-			-- 4. Son visage, à quelques centimètres
-			if not shoutOff then
-				shoutOff = Mutation.cry(2.4)
-			end
-			local near = 4 - 1.5 * math.clamp((t - HIT) / 0.12, 0, 1) - 0.5 * math.clamp((t - HIT) / (DARK - HIT), 0, 1)
-			local pose = flat + direction * (distance - near)
-			local jitter = random:NextNumber(-1, 1)
-			local face = Creature.pose(rig, pose, 0, 0, 1, 0.05 + jitter * 0.09, 1)
-			-- Il se baisse à hauteur de tes yeux
-			local lower = pose + Vector3.new(0, eyes.Y - face.Y + 0.35, 0) + direction * (distance - near - (face - spot):Dot(direction))
-			face = Creature.pose(rig, lower, 0, 0, 1, 0.05 + jitter * 0.09, 1)
-			lampHolder.Position = face + direction * 1.8 - Vector3.new(0, 1.5, 0)
-			lamp.Brightness = random:NextNumber(0.9, 1.7)
-			local quake = 0.09
-			camera.FieldOfView = 64
-			camera.CFrame = CFrame.lookAt(eyes, face - Vector3.new(0, 0.35, 0))
-				* CFrame.new(random:NextNumber(-quake, quake), random:NextNumber(-quake, quake), 0)
-				* CFrame.Angles(0, 0, random:NextNumber(-quake, quake))
-		end
-
-		-- 3. Un court silence dans le noir total, juste avant le cri ; et noir après
-		local hush = t >= HUSH and t < HIT
-		if t >= DARK then
 			if shoutOff then
 				shoutOff(0.12)
 				shoutOff = nil
 				play(Sounds.Haunt.breath, 1.2, 1.1)
+				rig.model.Parent = nil
+				if monster.Parent then
+					hideAvatar(monster, 0)
+				end
 			end
 			-- Au réveil, il a de nouveau son visage volé. Il te regarde.
-			Creature.show(rig, "Head", false)
-			for _, limb in Creature.Limbs do
-				Creature.show(rig, limb, false)
-			end
-			if monster.Parent then
-				hideAvatar(monster, 0)
-			end
-			lamp.Enabled = false
 			camera.FieldOfView = beforeView
 			camera.CFrame = CFrame.lookAt(eyes, spot + Vector3.new(0, 4.4, 0))
 			black.BackgroundTransparency = if t < WAKE then 0 else (t - WAKE) / 0.5
-		else
-			black.BackgroundTransparency = if hush or t < blackUntil then 0 else 1
 		end
 	end
 
@@ -317,7 +699,7 @@ local function wear(character)
 	if worn[character] then
 		return
 	end
-	local rig = Creature.build("shadow")
+	local rig = Creature.build(Mutation.map or "shadow")
 	Creature.scale(rig, 0.9)
 	rig.model.Parent = workspace.CurrentCamera
 	local light = Instance.new("PointLight")

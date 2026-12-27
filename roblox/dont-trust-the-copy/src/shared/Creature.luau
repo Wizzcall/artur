@@ -1,6 +1,7 @@
 -- Le monstre : un corps décharné, sculpté membre par membre.
 --   Creature.build(look)          crée la créature
---   Creature.pose(rig, sol, ...)  l'anime
+--   Creature.pose(rig, sol, ...)  l'anime debout
+--   Creature.crawl(rig, sol, ...) l'anime à quatre pattes (au sol, ou au plafond si `sol` est retourné)
 --   Creature.scale(rig, taille)   la fait grandir (1 = environ 10 studs)
 --   Creature.show(rig, membre, visible)
 -- Creature.templates est rempli par Sculpt (vrais maillages). Sans lui, on utilise
@@ -14,6 +15,10 @@ local TINTS = {
 	shadow = Color3.fromRGB(92, 84, 92),
 	burnt = Color3.fromRGB(214, 138, 112),
 	doll = Color3.fromRGB(255, 255, 255),
+	-- Un look par map
+	cabin = Color3.fromRGB(150, 186, 222), -- gelé
+	school = Color3.fromRGB(222, 212, 196), -- uniforme déchiré
+	hospital = Color3.fromRGB(226, 204, 184), -- bandages
 }
 
 local M = Enum.Material
@@ -23,6 +28,9 @@ Creature.Looks = {
 	stalker = { skin = rgb(158, 150, 138), dark = rgb(74, 60, 56), bone = rgb(206, 196, 170), hole = rgb(8, 3, 5), eye = rgb(255, 244, 214), hair = rgb(14, 11, 11) },
 	shadow = { skin = rgb(24, 21, 26), dark = rgb(10, 8, 12), bone = rgb(186, 176, 150), hole = rgb(0, 0, 0), eye = rgb(255, 26, 18), hair = rgb(4, 4, 6) },
 	doll = { skin = rgb(214, 202, 190), dark = rgb(90, 70, 70), bone = rgb(226, 216, 190), hole = rgb(8, 3, 5), eye = rgb(230, 240, 255), hair = rgb(40, 24, 18) },
+	cabin = { skin = rgb(120, 144, 168), dark = rgb(48, 62, 84), bone = rgb(196, 214, 226), hole = rgb(2, 6, 14), eye = rgb(150, 225, 255), hair = rgb(196, 212, 226) },
+	school = { skin = rgb(158, 150, 138), dark = rgb(74, 60, 56), bone = rgb(206, 196, 170), hole = rgb(8, 3, 5), eye = rgb(255, 214, 120), hair = rgb(14, 11, 11) },
+	hospital = { skin = rgb(164, 146, 130), dark = rgb(84, 62, 58), bone = rgb(206, 196, 170), hole = rgb(8, 3, 5), eye = rgb(255, 70, 50), hair = rgb(26, 20, 18) },
 	burnt = { skin = rgb(92, 54, 44), dark = rgb(40, 22, 20), bone = rgb(190, 170, 140), hole = rgb(6, 2, 2), eye = rgb(255, 150, 40), hair = rgb(20, 14, 12) },
 }
 
@@ -208,6 +216,129 @@ local function meshPiece(rig, limb, name, color)
 	rig.limbs[limb] = { { part = part, offset = CFrame.new(source.center) * (source.turn or CFrame.new()), size = source.size } }
 end
 
+-- ===== Habillage par map =====
+-- Pièce : { membres, largeur, hauteur, profondeur, x, y, z, couleur, matière, rx, rz, forme, transparence }
+-- en studs, centrée sur le membre. x et rz s'inversent sur le côté gauche.
+local DRESS = { cabin = {}, school = {}, hospital = {} }
+do
+	local ARM = { "LeftUpperArm", "RightUpperArm" }
+	local FOREARM = { "LeftLowerArm", "RightLowerArm" }
+	local THIGH = { "LeftUpperLeg", "RightUpperLeg" }
+	local SHIN = { "LeftLowerLeg", "RightLowerLeg" }
+	local HEAD, CHEST, HIPS, JAW = { "Head" }, { "UpperTorso" }, { "LowerTorso" }, { "Jaw" }
+
+	-- Hôpital : des bandes sales, enroulées de travers, qui pendent
+	local clean, dirty, stain = rgb(150, 138, 114), rgb(120, 104, 80), rgb(76, 52, 38)
+	local function wrap(limbs, width, depth, from, to, step)
+		local i = 0
+		for y = from, to, step do
+			i += 1
+			local tone = if i % 5 == 0 then stain elseif i % 2 == 0 then dirty else clean
+			table.insert(DRESS.hospital, { limbs, width * (0.97 + i % 3 * 0.03), step * 2.7, depth, 0, y, 0, tone, M.Fabric, (i % 3 - 1) * 9, (i % 4 - 1.5) * 9 })
+		end
+	end
+	wrap(ARM, 0.56, 0.56, -0.9, 1, 0.15)
+	wrap(FOREARM, 0.48, 0.48, -1.2, 0.5, 0.15)
+	wrap(THIGH, 0.7, 0.72, -0.6, 1, 0.17)
+	wrap(SHIN, 0.57, 0.57, -1.2, 0.2, 0.16)
+	wrap(CHEST, 1.9, 1.28, -1.15, 0.2, 0.2)
+	wrap(HIPS, 1.2, 0.94, -0.1, 0.8, 0.18)
+	for i = 0, 3 do -- le front et un seul œil
+		table.insert(DRESS.hospital, { HEAD, 1.62, 0.26, 1.86, 0, 0.42 + i * 0.13, 0.03, if i % 2 == 0 then clean else dirty, M.Fabric, 4 - i * 3, i * 4 - 6 })
+	end
+	table.insert(DRESS.hospital, { HEAD, 1.66, 0.4, 1.9, 0, 0.16, 0.05, dirty, M.Fabric, 0, 27 })
+	table.insert(DRESS.hospital, { HEAD, 0.34, 0.24, 0.08, 0.27, 0.12, -0.86, stain, M.Fabric, 0, 20 })
+	for i, strip in { { ARM, 0.12, -1.4 }, { FOREARM, 0.1, -1.6 }, { THIGH, 0.36, -1.2 }, { CHEST, 0.7, -1.7 }, { CHEST, -0.5, -1.9 } } do
+		table.insert(DRESS.hospital, { strip[1], 0.13, 1 + i % 3 * 0.35, 0.03, strip[2], strip[3], -0.28, if i % 2 == 0 then dirty else clean, M.Fabric, 6, i * 5 - 12, "bar" })
+	end
+
+	-- École : un uniforme en lambeaux, trop petit pour lui
+	local navy, night, white, red = rgb(21, 23, 30), rgb(12, 13, 18), rgb(150, 142, 124), rgb(78, 18, 20)
+	local function sew(...)
+		table.insert(DRESS.school, { ... })
+	end
+	sew(CHEST, 2.5, 0.8, 1.36, 0, 0.95, 0.02, navy, M.Fabric, 0, 0)
+	for _, s in { -1, 1 } do
+		sew(CHEST, 0.8, 2.5, 1.26, s * 0.78, 0, 0.05, navy, M.Fabric, 0, s * -5)
+		sew(CHEST, 0.34, 1.7, 0.16, s * 0.42, 0.5, -0.68, night, M.Fabric, -6, s * 17) -- revers de la veste
+		sew(CHEST, 0.62, 0.3, 0.2, s * 0.3, 1.24, -0.5, white, M.Fabric, 0, s * -24) -- col
+		for i = 0, 4 do -- bas de veste déchiré
+			sew(CHEST, 0.3, 0.9 + (i * 3 % 4) * 0.24, 0.05, s * (0.42 + i * 0.17), -1.35, -0.5 + i * 0.13, if i % 2 == 0 then navy else night, M.Fabric, 4, s * (i * 4 - 6), "bar")
+		end
+	end
+	sew(CHEST, 0.3, 0.3, 0.22, 0, 1.08, -0.72, red, M.Fabric, 0, 0) -- cravate
+	sew(CHEST, 0.34, 1.9, 0.1, 0.06, 0.1, -0.76, red, M.Fabric, -3, 5)
+	sew(CHEST, 0.3, 0.36, 0.06, 0.8, 0.5, -0.66, rgb(110, 88, 40), M.Metal, 0, 0) -- écusson
+	sew(HIPS, 1.66, 1.5, 1.14, 0, -0.1, 0, night, M.Fabric, 0, 0)
+	sew(ARM, 0.72, 2.1, 0.72, 0, 0.55, 0, navy, M.Fabric, 0, 0)
+	sew(THIGH, 0.88, 2.1, 0.88, 0, 0.75, 0, night, M.Fabric, 0, 0)
+	for i = 0, 5 do -- manches et pantalon effilochés
+		local a = i / 6 * 2 * math.pi
+		sew(ARM, 0.17, 0.7 + i % 3 * 0.25, 0.05, math.cos(a) * 0.32, -0.35, math.sin(a) * 0.32, if i % 2 == 0 then navy else night, M.Fabric, 0, i * 6 - 15, "bar")
+		sew(THIGH, 0.2, 0.8 + i % 3 * 0.3, 0.05, math.cos(a) * 0.38, -0.3, math.sin(a) * 0.38, night, M.Fabric, 0, i * 5 - 12, "bar")
+	end
+
+	-- Chalet : gelé vivant. Stalactites, givre et neige
+	local ice, frost, snow = rgb(138, 184, 212), rgb(104, 134, 160), rgb(164, 182, 200)
+	local function freeze(...)
+		table.insert(DRESS.cabin, { ... })
+	end
+	for i = -3, 3 do -- la mâchoire et l'arcade gouttent
+		freeze(JAW, 0.09, 0.5 + (i * i * 3 % 5) * 0.16, 0.09, i * 0.13, -0.62 - (i * i * 3 % 5) * 0.06, -0.42 + math.abs(i) * 0.08, ice, M.Ice, 0, 0, nil, 0.15)
+		freeze(HEAD, 0.07, 0.28 + (i * i % 3) * 0.12, 0.07, i * 0.17, 0.26, -0.78 + math.abs(i) * 0.07, ice, M.Ice, 0, 0, nil, 0.2)
+	end
+	freeze(HEAD, 1.24, 0.3, 1.4, 0, 0.9, 0.12, snow, M.Snow, 0, 3)
+	for _, s in { -1, 1 } do
+		for i = 0, 2 do -- neige tassée sur les épaules
+			freeze(CHEST, 0.5 - i * 0.06, 0.2, 0.62 - i * 0.08, s * (0.62 + i * 0.24), 1.36 - i * 0.1, 0.08 - i * 0.03, snow, M.Snow, 0, s * (-8 - i * 14))
+		end
+		for i = 0, 6 do -- des glaçons pendent de chaque côte
+			local long = 0.3 + (i * 5 % 4) * 0.17
+			freeze(CHEST, 0.07, long, 0.07, s * (0.2 + (i * 3 % 5) * 0.17), 0.75 - i * 0.28 - long / 2, -0.6 + (i * 3 % 5) * 0.07, ice, M.Ice, 0, 0, nil, 0.15)
+		end
+	end
+	for i, limbs in { ARM, FOREARM, THIGH, SHIN } do
+		for k = 0, 2 do -- croûte de givre, par plaques fines
+			freeze(limbs, 0.4, 0.75 - k * 0.1, 0.4, 0.1 - k * 0.09, 0.9 - k * 0.75, -0.09 + k * 0.05, frost, M.Ice, 0, k * 9 - 9, nil, 0.25)
+		end
+		for k = 0, 4 do
+			freeze(limbs, 0.09, 0.45 + (i + k) % 3 * 0.25, 0.09, 0.16 - k % 3 * 0.16, 0.9 - k * 0.5, 0.26, ice, M.Ice, 8, 0, nil, 0.15)
+		end
+	end
+	for f = -2, 2 do
+		freeze({ "LeftHand", "RightHand" }, 0.08, 0.6, 0.08, f * 0.17, -1.35, -0.2, ice, M.Ice, 14, f * 6, nil, 0.15)
+	end
+end
+
+local function dress(rig, lookName)
+	for _, d in DRESS[lookName] or {} do
+		for _, limb in d[1] do
+			local side = if string.find(limb, "^Left") then -1 else 1
+			local part = Instance.new("Part")
+			part.Name = "Dress"
+			part.Size = Vector3.new(d[2], d[3], d[4])
+			part.Color = d[8]
+			part.Material = d[9]
+			part.Anchored = true
+			part.CanCollide, part.CanQuery, part.CanTouch = false, false, false
+			if d[12] ~= "bar" then
+				local mesh = Instance.new("SpecialMesh")
+				mesh.MeshType = Enum.MeshType.Sphere
+				mesh.Parent = part
+			end
+			part.Transparency = d[13] or 0
+			part.Parent = rig.model
+			rig.limbs[limb] = rig.limbs[limb] or {}
+			table.insert(rig.limbs[limb], {
+				part = part,
+				offset = CFrame.new(d[5] * side, d[6], d[7]) * CFrame.Angles(math.rad(d[10]), 0, math.rad(d[11] * side)),
+				size = part.Size,
+				alpha = d[13],
+			})
+		end
+	end
+end
+
 function Creature.build(lookName)
 	local look = Creature.Looks[lookName] or Creature.Looks.stalker
 	local rig = { model = Instance.new("Model"), limbs = {}, size = 1 }
@@ -218,7 +349,7 @@ function Creature.build(lookName)
 			meshPiece(rig, limb, if limb == "LeftHand" then limb else kindOf(limb), tint)
 		end
 		meshPiece(rig, "Jaw", "Jaw", tint)
-		meshPiece(rig, "Hair", "Hair", Color3.new(1, 1, 1))
+		meshPiece(rig, "Hair", "Hair", if lookName == "cabin" then look.hair else Color3.new(1, 1, 1))
 		-- Deux lueurs au fond des orbites
 		for _, s in { -1, 1 } do
 			local eye = Instance.new("Part")
@@ -240,6 +371,7 @@ function Creature.build(lookName)
 			end
 		end
 	end
+	dress(rig, lookName)
 	Creature.scale(rig, 1)
 	Creature.pose(rig, CFrame.new(), 0, 0, 0)
 	return rig
@@ -258,7 +390,7 @@ function Creature.show(rig, limb, visible)
 	for name, pieces in rig.limbs do
 		if name == limb or (limb == "Head" and (name == "Jaw" or name == "Hair")) then
 			for _, piece in pieces do
-				piece.part.Transparency = if visible then 0 else 1
+				piece.part.Transparency = if visible then piece.alpha or 0 else 1
 			end
 		end
 	end
@@ -299,6 +431,45 @@ function Creature.pose(rig, feet, stride, effort, reach, tilt, jaw)
 		local knee = leg * CFrame.new(0, -2.4, 0) * A(bend, 0, 0)
 		put(name .. "LowerLeg", knee * CFrame.new(0, -1.25, 0))
 		put(name .. "Foot", knee * CFrame.new(0, -2.55, -0.1) * A(-bend - 0.12, 0, 0))
+	end
+	return feet * (head.Position * size)
+end
+
+-- À quatre pattes, coudes et genoux écartés comme une araignée. `stride` : avancement en radians.
+-- `twist` : tour de la tête sur elle-même (pi = à l'envers). Renvoie le centre du visage.
+function Creature.crawl(rig, feet, stride, tilt, jaw, twist)
+	local size = rig.size
+	local A = CFrame.Angles
+	local function put(limb, cframe)
+		for _, piece in rig.limbs[limb] or {} do
+			local at = cframe * piece.offset
+			piece.part.CFrame = feet * (at.Rotation + at.Position * size)
+		end
+	end
+	local open = jaw or 0.12
+	local bob = math.sin(stride * 2) * 0.12
+	local hips = CFrame.new(0, 3.5 + bob, 1.7) * A(-1.32, 0, math.sin(stride) * 0.12)
+	put("LowerTorso", hips)
+	local chest = hips * CFrame.new(0, 0.5, 0) * A(-0.1, 0, math.sin(stride) * -0.2) * CFrame.new(0, 1.45, 0)
+	put("UpperTorso", chest)
+	local head = chest * CFrame.new(0, 1.5, -0.1) * A(1.42, 0, tilt or 0) * CFrame.new(0, 0.55, -0.75) * A(0, 0, twist or 0)
+	put("Head", head)
+	put("Hair", head)
+	put("Jaw", head * CFrame.new(0, -0.3 * open, -0.12 * open) * A(-0.46 * open, 0, 0.09 * open))
+	for name, s in { Left = -1, Right = 1 } do
+		local step = math.sin(stride) * s
+		local shoulder = (chest * CFrame.new(s * 1.05, 0.75, 0)).Position
+		local arm = CFrame.new(shoulder) * A(0, step * 0.55 + s * 0.35, 0) * A(0.25, 0, s * 1.35)
+		put(name .. "UpperArm", arm * CFrame.new(0, -1.2, 0))
+		local elbow = arm * CFrame.new(0, -2.4, 0) * A(0, 0, -s * 1.22)
+		put(name .. "LowerArm", elbow * CFrame.new(0, -1.3, 0))
+		put(name .. "Hand", elbow * CFrame.new(0, -2.95, 0) * A(0.9, 0, 0))
+		local hip = (hips * CFrame.new(s * 0.45, -0.3, 0)).Position
+		local leg = CFrame.new(hip) * A(0, -step * 0.5 - s * 0.45, 0) * A(-0.2, 0, s * 1.28)
+		put(name .. "UpperLeg", leg * CFrame.new(0, -1.2, 0))
+		local knee = leg * CFrame.new(0, -2.4, 0) * A(0, 0, -s * 1.2)
+		put(name .. "LowerLeg", knee * CFrame.new(0, -1.25, 0))
+		put(name .. "Foot", knee * CFrame.new(0, -2.55, -0.1))
 	end
 	return feet * (head.Position * size)
 end

@@ -619,6 +619,8 @@
 return {
 	-- TEST DANS STUDIO UNIQUEMENT : "DOUBLE", "KILLER", "TARGET" (le vrai copié), "WITNESS" ou nil (hasard)
 	ForceRole = nil :: string?,
+	-- TEST DANS STUDIO UNIQUEMENT : la scène du Double, "stand", "ceiling", "mirror", "door", "crawl" ou nil (hasard)
+	ForceScene = nil :: string?,
 
 	MaxParticipants = 12,
 	MinParticipants = 8, -- complété par des bots s'il manque des joueurs
@@ -659,6 +661,13 @@ return {
 	SceneCry = 4, -- instant du cri dans la scène
 	StunTime = 3.5, -- vision trouble et jambes lourdes au réveil
 	BotScareChance = 0.5,
+	TraceTime = 8, -- après la scène, le Double laisse des pas noirs pendant ce temps
+	TraceLife = 10, -- chaque trace s'efface au bout de ce temps
+
+	-- Lampe de poche : elle ne s'use que pendant la chasse, et revient pleine à chaque nuit
+	TorchTime = 40,
+	BatteryPack = 20, -- secondes rendues par une pile
+	Batteries = 5, -- piles présentes en même temps sur la map
 
 	-- Le Tueur, complice armé du Double
 	KillerFrom = 8, -- présent à partir de ce nombre de participants
@@ -746,7 +755,8 @@ return {
           <string name="Name">Creature</string>
           <string name="Source"><![CDATA[-- Le monstre : un corps décharné, sculpté membre par membre.
 --   Creature.build(look)          crée la créature
---   Creature.pose(rig, sol, ...)  l'anime
+--   Creature.pose(rig, sol, ...)  l'anime debout
+--   Creature.crawl(rig, sol, ...) l'anime à quatre pattes (au sol, ou au plafond si `sol` est retourné)
 --   Creature.scale(rig, taille)   la fait grandir (1 = environ 10 studs)
 --   Creature.show(rig, membre, visible)
 -- Creature.templates est rempli par Sculpt (vrais maillages). Sans lui, on utilise
@@ -760,6 +770,10 @@ local TINTS = {
 	shadow = Color3.fromRGB(92, 84, 92),
 	burnt = Color3.fromRGB(214, 138, 112),
 	doll = Color3.fromRGB(255, 255, 255),
+	-- Un look par map
+	cabin = Color3.fromRGB(150, 186, 222), -- gelé
+	school = Color3.fromRGB(222, 212, 196), -- uniforme déchiré
+	hospital = Color3.fromRGB(226, 204, 184), -- bandages
 }
 
 local M = Enum.Material
@@ -769,6 +783,9 @@ Creature.Looks = {
 	stalker = { skin = rgb(158, 150, 138), dark = rgb(74, 60, 56), bone = rgb(206, 196, 170), hole = rgb(8, 3, 5), eye = rgb(255, 244, 214), hair = rgb(14, 11, 11) },
 	shadow = { skin = rgb(24, 21, 26), dark = rgb(10, 8, 12), bone = rgb(186, 176, 150), hole = rgb(0, 0, 0), eye = rgb(255, 26, 18), hair = rgb(4, 4, 6) },
 	doll = { skin = rgb(214, 202, 190), dark = rgb(90, 70, 70), bone = rgb(226, 216, 190), hole = rgb(8, 3, 5), eye = rgb(230, 240, 255), hair = rgb(40, 24, 18) },
+	cabin = { skin = rgb(120, 144, 168), dark = rgb(48, 62, 84), bone = rgb(196, 214, 226), hole = rgb(2, 6, 14), eye = rgb(150, 225, 255), hair = rgb(196, 212, 226) },
+	school = { skin = rgb(158, 150, 138), dark = rgb(74, 60, 56), bone = rgb(206, 196, 170), hole = rgb(8, 3, 5), eye = rgb(255, 214, 120), hair = rgb(14, 11, 11) },
+	hospital = { skin = rgb(164, 146, 130), dark = rgb(84, 62, 58), bone = rgb(206, 196, 170), hole = rgb(8, 3, 5), eye = rgb(255, 70, 50), hair = rgb(26, 20, 18) },
 	burnt = { skin = rgb(92, 54, 44), dark = rgb(40, 22, 20), bone = rgb(190, 170, 140), hole = rgb(6, 2, 2), eye = rgb(255, 150, 40), hair = rgb(20, 14, 12) },
 }
 
@@ -954,6 +971,129 @@ local function meshPiece(rig, limb, name, color)
 	rig.limbs[limb] = { { part = part, offset = CFrame.new(source.center) * (source.turn or CFrame.new()), size = source.size } }
 end
 
+-- ===== Habillage par map =====
+-- Pièce : { membres, largeur, hauteur, profondeur, x, y, z, couleur, matière, rx, rz, forme, transparence }
+-- en studs, centrée sur le membre. x et rz s'inversent sur le côté gauche.
+local DRESS = { cabin = {}, school = {}, hospital = {} }
+do
+	local ARM = { "LeftUpperArm", "RightUpperArm" }
+	local FOREARM = { "LeftLowerArm", "RightLowerArm" }
+	local THIGH = { "LeftUpperLeg", "RightUpperLeg" }
+	local SHIN = { "LeftLowerLeg", "RightLowerLeg" }
+	local HEAD, CHEST, HIPS, JAW = { "Head" }, { "UpperTorso" }, { "LowerTorso" }, { "Jaw" }
+
+	-- Hôpital : des bandes sales, enroulées de travers, qui pendent
+	local clean, dirty, stain = rgb(150, 138, 114), rgb(120, 104, 80), rgb(76, 52, 38)
+	local function wrap(limbs, width, depth, from, to, step)
+		local i = 0
+		for y = from, to, step do
+			i += 1
+			local tone = if i % 5 == 0 then stain elseif i % 2 == 0 then dirty else clean
+			table.insert(DRESS.hospital, { limbs, width * (0.97 + i % 3 * 0.03), step * 2.7, depth, 0, y, 0, tone, M.Fabric, (i % 3 - 1) * 9, (i % 4 - 1.5) * 9 })
+		end
+	end
+	wrap(ARM, 0.56, 0.56, -0.9, 1, 0.15)
+	wrap(FOREARM, 0.48, 0.48, -1.2, 0.5, 0.15)
+	wrap(THIGH, 0.7, 0.72, -0.6, 1, 0.17)
+	wrap(SHIN, 0.57, 0.57, -1.2, 0.2, 0.16)
+	wrap(CHEST, 1.9, 1.28, -1.15, 0.2, 0.2)
+	wrap(HIPS, 1.2, 0.94, -0.1, 0.8, 0.18)
+	for i = 0, 3 do -- le front et un seul œil
+		table.insert(DRESS.hospital, { HEAD, 1.62, 0.26, 1.86, 0, 0.42 + i * 0.13, 0.03, if i % 2 == 0 then clean else dirty, M.Fabric, 4 - i * 3, i * 4 - 6 })
+	end
+	table.insert(DRESS.hospital, { HEAD, 1.66, 0.4, 1.9, 0, 0.16, 0.05, dirty, M.Fabric, 0, 27 })
+	table.insert(DRESS.hospital, { HEAD, 0.34, 0.24, 0.08, 0.27, 0.12, -0.86, stain, M.Fabric, 0, 20 })
+	for i, strip in { { ARM, 0.12, -1.4 }, { FOREARM, 0.1, -1.6 }, { THIGH, 0.36, -1.2 }, { CHEST, 0.7, -1.7 }, { CHEST, -0.5, -1.9 } } do
+		table.insert(DRESS.hospital, { strip[1], 0.13, 1 + i % 3 * 0.35, 0.03, strip[2], strip[3], -0.28, if i % 2 == 0 then dirty else clean, M.Fabric, 6, i * 5 - 12, "bar" })
+	end
+
+	-- École : un uniforme en lambeaux, trop petit pour lui
+	local navy, night, white, red = rgb(21, 23, 30), rgb(12, 13, 18), rgb(150, 142, 124), rgb(78, 18, 20)
+	local function sew(...)
+		table.insert(DRESS.school, { ... })
+	end
+	sew(CHEST, 2.5, 0.8, 1.36, 0, 0.95, 0.02, navy, M.Fabric, 0, 0)
+	for _, s in { -1, 1 } do
+		sew(CHEST, 0.8, 2.5, 1.26, s * 0.78, 0, 0.05, navy, M.Fabric, 0, s * -5)
+		sew(CHEST, 0.34, 1.7, 0.16, s * 0.42, 0.5, -0.68, night, M.Fabric, -6, s * 17) -- revers de la veste
+		sew(CHEST, 0.62, 0.3, 0.2, s * 0.3, 1.24, -0.5, white, M.Fabric, 0, s * -24) -- col
+		for i = 0, 4 do -- bas de veste déchiré
+			sew(CHEST, 0.3, 0.9 + (i * 3 % 4) * 0.24, 0.05, s * (0.42 + i * 0.17), -1.35, -0.5 + i * 0.13, if i % 2 == 0 then navy else night, M.Fabric, 4, s * (i * 4 - 6), "bar")
+		end
+	end
+	sew(CHEST, 0.3, 0.3, 0.22, 0, 1.08, -0.72, red, M.Fabric, 0, 0) -- cravate
+	sew(CHEST, 0.34, 1.9, 0.1, 0.06, 0.1, -0.76, red, M.Fabric, -3, 5)
+	sew(CHEST, 0.3, 0.36, 0.06, 0.8, 0.5, -0.66, rgb(110, 88, 40), M.Metal, 0, 0) -- écusson
+	sew(HIPS, 1.66, 1.5, 1.14, 0, -0.1, 0, night, M.Fabric, 0, 0)
+	sew(ARM, 0.72, 2.1, 0.72, 0, 0.55, 0, navy, M.Fabric, 0, 0)
+	sew(THIGH, 0.88, 2.1, 0.88, 0, 0.75, 0, night, M.Fabric, 0, 0)
+	for i = 0, 5 do -- manches et pantalon effilochés
+		local a = i / 6 * 2 * math.pi
+		sew(ARM, 0.17, 0.7 + i % 3 * 0.25, 0.05, math.cos(a) * 0.32, -0.35, math.sin(a) * 0.32, if i % 2 == 0 then navy else night, M.Fabric, 0, i * 6 - 15, "bar")
+		sew(THIGH, 0.2, 0.8 + i % 3 * 0.3, 0.05, math.cos(a) * 0.38, -0.3, math.sin(a) * 0.38, night, M.Fabric, 0, i * 5 - 12, "bar")
+	end
+
+	-- Chalet : gelé vivant. Stalactites, givre et neige
+	local ice, frost, snow = rgb(138, 184, 212), rgb(104, 134, 160), rgb(164, 182, 200)
+	local function freeze(...)
+		table.insert(DRESS.cabin, { ... })
+	end
+	for i = -3, 3 do -- la mâchoire et l'arcade gouttent
+		freeze(JAW, 0.09, 0.5 + (i * i * 3 % 5) * 0.16, 0.09, i * 0.13, -0.62 - (i * i * 3 % 5) * 0.06, -0.42 + math.abs(i) * 0.08, ice, M.Ice, 0, 0, nil, 0.15)
+		freeze(HEAD, 0.07, 0.28 + (i * i % 3) * 0.12, 0.07, i * 0.17, 0.26, -0.78 + math.abs(i) * 0.07, ice, M.Ice, 0, 0, nil, 0.2)
+	end
+	freeze(HEAD, 1.24, 0.3, 1.4, 0, 0.9, 0.12, snow, M.Snow, 0, 3)
+	for _, s in { -1, 1 } do
+		for i = 0, 2 do -- neige tassée sur les épaules
+			freeze(CHEST, 0.5 - i * 0.06, 0.2, 0.62 - i * 0.08, s * (0.62 + i * 0.24), 1.36 - i * 0.1, 0.08 - i * 0.03, snow, M.Snow, 0, s * (-8 - i * 14))
+		end
+		for i = 0, 6 do -- des glaçons pendent de chaque côte
+			local long = 0.3 + (i * 5 % 4) * 0.17
+			freeze(CHEST, 0.07, long, 0.07, s * (0.2 + (i * 3 % 5) * 0.17), 0.75 - i * 0.28 - long / 2, -0.6 + (i * 3 % 5) * 0.07, ice, M.Ice, 0, 0, nil, 0.15)
+		end
+	end
+	for i, limbs in { ARM, FOREARM, THIGH, SHIN } do
+		for k = 0, 2 do -- croûte de givre, par plaques fines
+			freeze(limbs, 0.4, 0.75 - k * 0.1, 0.4, 0.1 - k * 0.09, 0.9 - k * 0.75, -0.09 + k * 0.05, frost, M.Ice, 0, k * 9 - 9, nil, 0.25)
+		end
+		for k = 0, 4 do
+			freeze(limbs, 0.09, 0.45 + (i + k) % 3 * 0.25, 0.09, 0.16 - k % 3 * 0.16, 0.9 - k * 0.5, 0.26, ice, M.Ice, 8, 0, nil, 0.15)
+		end
+	end
+	for f = -2, 2 do
+		freeze({ "LeftHand", "RightHand" }, 0.08, 0.6, 0.08, f * 0.17, -1.35, -0.2, ice, M.Ice, 14, f * 6, nil, 0.15)
+	end
+end
+
+local function dress(rig, lookName)
+	for _, d in DRESS[lookName] or {} do
+		for _, limb in d[1] do
+			local side = if string.find(limb, "^Left") then -1 else 1
+			local part = Instance.new("Part")
+			part.Name = "Dress"
+			part.Size = Vector3.new(d[2], d[3], d[4])
+			part.Color = d[8]
+			part.Material = d[9]
+			part.Anchored = true
+			part.CanCollide, part.CanQuery, part.CanTouch = false, false, false
+			if d[12] ~= "bar" then
+				local mesh = Instance.new("SpecialMesh")
+				mesh.MeshType = Enum.MeshType.Sphere
+				mesh.Parent = part
+			end
+			part.Transparency = d[13] or 0
+			part.Parent = rig.model
+			rig.limbs[limb] = rig.limbs[limb] or {}
+			table.insert(rig.limbs[limb], {
+				part = part,
+				offset = CFrame.new(d[5] * side, d[6], d[7]) * CFrame.Angles(math.rad(d[10]), 0, math.rad(d[11] * side)),
+				size = part.Size,
+				alpha = d[13],
+			})
+		end
+	end
+end
+
 function Creature.build(lookName)
 	local look = Creature.Looks[lookName] or Creature.Looks.stalker
 	local rig = { model = Instance.new("Model"), limbs = {}, size = 1 }
@@ -964,7 +1104,7 @@ function Creature.build(lookName)
 			meshPiece(rig, limb, if limb == "LeftHand" then limb else kindOf(limb), tint)
 		end
 		meshPiece(rig, "Jaw", "Jaw", tint)
-		meshPiece(rig, "Hair", "Hair", Color3.new(1, 1, 1))
+		meshPiece(rig, "Hair", "Hair", if lookName == "cabin" then look.hair else Color3.new(1, 1, 1))
 		-- Deux lueurs au fond des orbites
 		for _, s in { -1, 1 } do
 			local eye = Instance.new("Part")
@@ -986,6 +1126,7 @@ function Creature.build(lookName)
 			end
 		end
 	end
+	dress(rig, lookName)
 	Creature.scale(rig, 1)
 	Creature.pose(rig, CFrame.new(), 0, 0, 0)
 	return rig
@@ -1004,7 +1145,7 @@ function Creature.show(rig, limb, visible)
 	for name, pieces in rig.limbs do
 		if name == limb or (limb == "Head" and (name == "Jaw" or name == "Hair")) then
 			for _, piece in pieces do
-				piece.part.Transparency = if visible then 0 else 1
+				piece.part.Transparency = if visible then piece.alpha or 0 else 1
 			end
 		end
 	end
@@ -1045,6 +1186,45 @@ function Creature.pose(rig, feet, stride, effort, reach, tilt, jaw)
 		local knee = leg * CFrame.new(0, -2.4, 0) * A(bend, 0, 0)
 		put(name .. "LowerLeg", knee * CFrame.new(0, -1.25, 0))
 		put(name .. "Foot", knee * CFrame.new(0, -2.55, -0.1) * A(-bend - 0.12, 0, 0))
+	end
+	return feet * (head.Position * size)
+end
+
+-- À quatre pattes, coudes et genoux écartés comme une araignée. `stride` : avancement en radians.
+-- `twist` : tour de la tête sur elle-même (pi = à l'envers). Renvoie le centre du visage.
+function Creature.crawl(rig, feet, stride, tilt, jaw, twist)
+	local size = rig.size
+	local A = CFrame.Angles
+	local function put(limb, cframe)
+		for _, piece in rig.limbs[limb] or {} do
+			local at = cframe * piece.offset
+			piece.part.CFrame = feet * (at.Rotation + at.Position * size)
+		end
+	end
+	local open = jaw or 0.12
+	local bob = math.sin(stride * 2) * 0.12
+	local hips = CFrame.new(0, 3.5 + bob, 1.7) * A(-1.32, 0, math.sin(stride) * 0.12)
+	put("LowerTorso", hips)
+	local chest = hips * CFrame.new(0, 0.5, 0) * A(-0.1, 0, math.sin(stride) * -0.2) * CFrame.new(0, 1.45, 0)
+	put("UpperTorso", chest)
+	local head = chest * CFrame.new(0, 1.5, -0.1) * A(1.42, 0, tilt or 0) * CFrame.new(0, 0.55, -0.75) * A(0, 0, twist or 0)
+	put("Head", head)
+	put("Hair", head)
+	put("Jaw", head * CFrame.new(0, -0.3 * open, -0.12 * open) * A(-0.46 * open, 0, 0.09 * open))
+	for name, s in { Left = -1, Right = 1 } do
+		local step = math.sin(stride) * s
+		local shoulder = (chest * CFrame.new(s * 1.05, 0.75, 0)).Position
+		local arm = CFrame.new(shoulder) * A(0, step * 0.55 + s * 0.35, 0) * A(0.25, 0, s * 1.35)
+		put(name .. "UpperArm", arm * CFrame.new(0, -1.2, 0))
+		local elbow = arm * CFrame.new(0, -2.4, 0) * A(0, 0, -s * 1.22)
+		put(name .. "LowerArm", elbow * CFrame.new(0, -1.3, 0))
+		put(name .. "Hand", elbow * CFrame.new(0, -2.95, 0) * A(0.9, 0, 0))
+		local hip = (hips * CFrame.new(s * 0.45, -0.3, 0)).Position
+		local leg = CFrame.new(hip) * A(0, -step * 0.5 - s * 0.45, 0) * A(-0.2, 0, s * 1.28)
+		put(name .. "UpperLeg", leg * CFrame.new(0, -1.2, 0))
+		local knee = leg * CFrame.new(0, -2.4, 0) * A(0, 0, -s * 1.2)
+		put(name .. "LowerLeg", knee * CFrame.new(0, -1.25, 0))
+		put(name .. "Foot", knee * CFrame.new(0, -2.55, -0.1))
 	end
 	return feet * (head.Position * size)
 end
@@ -1198,6 +1378,11 @@ return {
 		note = ids("9117044099"),
 	},
 
+	Torch = {
+		click = ids("9119719009", "9119719019"),
+		battery = ids("9119729985"),
+	},
+
 	Door = {
 		open = ids("9114135701", "9114135819", "9114135821", "9120839010"),
 		close = ids("9120839581", "9120839871", "9120839848", "9120839870"),
@@ -1276,6 +1461,7 @@ return {
 		tap = ids("9119919478", "9119919639", "9119919066"),
 		run = ids("9114523345", "9114523358", "9114523161"),
 		bone = ids("9113542363", "9113546532", "9119559518"),
+		drip = ids("9120510269"),
 		glass = ids("9114590297", "9114591515", "9114592102"),
 		spark = ids("9114237705", "9114237487"),
 		thunder = ids("9120016037", "9120016241", "9120016256"),
@@ -1511,7 +1697,13 @@ Texts.all = {
 	["btn.scare"] = { "💀 TRANSFORM (V)", "💀 SE TRANSFORMER (V)" },
 	["toast.notalone"] = { "You need a player who is ALONE, close and in sight.", "Il faut un joueur SEUL, proche et en vue." },
 	["toast.scaring"] = { "💀 It sees your true face… it won't know which one you are.", "💀 Il voit ton vrai visage… mais ne saura pas lequel tu es." },
-	["toast.survived"] = { "You survived… Which one of the two was it?", "Tu as survécu… C'était lequel des deux ?" },
+	["toast.survived"] = { "You survived… Follow its black footprints before they fade!", "Tu as survécu… Suis ses pas noirs avant qu'ils s'effacent !" },
+	["toast.trace"] = { "👣 You leave black footprints for {n}s. Lose them!", "👣 Tu laisses des pas noirs pendant {n} s. Sème-les !" },
+	["btn.torch"] = { "🔦 {n}% (X)", "🔦 {n} % (X)" },
+	["prompt.battery"] = { "Battery", "Pile" },
+	["toast.battery"] = { "🔋 Flashlight recharged!", "🔋 Lampe rechargée !" },
+	["toast.full"] = { "🔋 Your flashlight is already full.", "🔋 Ta lampe est déjà pleine." },
+	["toast.flat"] = { "🔦 Flat battery! Find a green one.", "🔦 Plus de pile ! Trouves-en une verte." },
 	["game.try"] = { "TRY", "ESSAYER" },
 	["game.hold"] = { "HOLD", "MAINTENIR" },
 	["game.tries"] = { "{n} tries left", "Encore {n} essais" },
@@ -1685,6 +1877,16 @@ function Bots.start(world, round, bot)
 		end
 	end
 
+	-- Pile presque vide : il va en chercher une, comme un joueur
+	local function recharge()
+		for _, entry in world.batteries do
+			if entry.active and walkTo(entry.part.Position, 16) then
+				world:takeBattery(bot, entry)
+				return
+			end
+		end
+	end
+
 	local function hide()
 		local index = rng:NextInteger(1, #world.arena.hideSpots)
 		if walkTo(world.arena.hideSpots[index].exit.Position, 10) then
@@ -1785,6 +1987,10 @@ function Bots.start(world, round, bot)
 					and stalk()
 				then
 					task.wait(0.2)
+				elseif round.phase == "HUNT" and rng:NextNumber() < 0.08 and round:toggleTorch(bot) then
+					task.wait(0.2) -- éteindre ou rallumer par moments : rien ne distingue le Double
+				elseif bot.battery < 10 and rng:NextNumber() < 0.35 then
+					recharge()
 				elseif hunting and rng:NextNumber() < 0.2 then
 					search()
 				elseif hunting then
@@ -2360,6 +2566,8 @@ toServer.OnServerEvent:Connect(function(player, kind, value)
 		round:fakeScream(p)
 	elseif kind == "scare" then
 		round:scare(p)
+	elseif kind == "torch" then
+		round:toggleTorch(p)
 	elseif kind == "taskDone" then
 		round:finishTask(p)
 	elseif kind == "trap" or kind == "doll" then
@@ -2848,7 +3056,7 @@ function MapBuilder.buildArena(id, parent)
 	folder.Name = "Arena"
 	local part, _, label = tools(folder)
 	local random = Random.new(11)
-	local arena = { id = id, folder = folder, rooms = {}, lamps = {}, doors = {}, hideSpots = {}, fuseSpots = {}, spawns = {}, stations = {} }
+	local arena = { id = id, folder = folder, rooms = {}, lamps = {}, doors = {}, hideSpots = {}, fuseSpots = {}, batterySpots = {}, spawns = {}, stations = {} }
 
 	part("Ground", Vector3.new(400, 2, 400), Vector3.new(0, -2, 0), theme.ground, theme.groundMaterial)
 	part("Roof", Vector3.new(HALF * 2 + 3, 1, HALF * 2 + 3), Vector3.new(0, HEIGHT + 0.5, 0), theme.ceiling, theme.ceilingMaterial)
@@ -3017,6 +3225,7 @@ function MapBuilder.buildArena(id, parent)
 		for _, o in { { 7.6, 0 }, { -7.6, 0 }, { 0, 7.6 } } do
 			table.insert(arena.fuseSpots, center + Vector3.new(o[1], 1.5, o[2]))
 		end
+		table.insert(arena.batterySpots, center + Vector3.new(0, 0.4, -7.6))
 		for _, o in { { 5, 5 }, { -5, -5 } } do
 			table.insert(arena.spawns, center + Vector3.new(o[1], 3.5, o[2]))
 		end
@@ -3990,6 +4199,7 @@ function Round.new(world, config, rules, rng, participants)
 		p.hidden, p.hiddenUntil, p.hideReady, p.emoteReady, p.word = nil, 0, 0, 0, ""
 		p.trappedUntil, p.inScene, p.scaredNight, p.game = nil, nil, 0, nil
 		p.tasks, p.tasksDone, p.doors, p.hides = {}, 0, 0, 0
+		p.torch, p.lit, p.battery = false, false, config.TorchTime
 	end
 	return self
 end
@@ -4018,6 +4228,7 @@ end
 function Round:setPhase(name, duration, title, subtitle)
 	self.phase = name
 	self.phaseStart = self.world:now()
+	self:updateTorches() -- toutes éteintes hors du calme et de la chasse
 	self.world:send(nil, "phase", {
 		phase = name,
 		night = self.night,
@@ -4036,6 +4247,7 @@ function Round:waitPhase(duration, early)
 		end
 		self:updateHidden()
 		self:updateTraps()
+		self:updateTorches()
 		self.world:wait(0.1)
 	end
 end
@@ -4063,6 +4275,61 @@ function Round:deposit(p)
 	self.world:send(p, "carry", { carrying = false })
 	self.world:sound("fuse")
 	self:sendProgress()
+	return true
+end
+
+-- ===== Lampes de poche =====
+-- `torch` : le joueur la veut allumée ; `lit` : elle éclaire vraiment
+function Round:sendTorch(p)
+	self.world:send(p, "torch", { on = p.lit, charge = p.battery, max = self.config.TorchTime, drains = self.phase == "HUNT" })
+end
+
+function Round:updateTorches()
+	local now = self.world:now()
+	local elapsed = now - (self.torchAt or now)
+	self.torchAt = now
+	local usable = self.phase == "CALM" or self.phase == "HUNT"
+	for _, p in self.participants do
+		if p.lit and self.phase == "HUNT" then
+			p.battery = math.max(0, p.battery - elapsed)
+			if p.battery <= 0 then
+				p.torch = false
+				self.world:send(p, "toast", { text = "toast.flat" })
+			end
+		end
+		local lit = usable and p.alive and p.torch and not p.hidden and not p.inScene
+		if lit ~= p.lit then
+			p.lit = lit
+			self.world:torch(p, lit)
+			self:sendTorch(p)
+		end
+	end
+end
+
+function Round:toggleTorch(p)
+	if not p.alive or p.inScene or (self.phase ~= "CALM" and self.phase ~= "HUNT") or self:outcome() then
+		return false
+	end
+	if not p.torch and p.battery <= 0 then
+		self.world:send(p, "toast", { text = "toast.flat" })
+		return false
+	end
+	p.torch = not p.torch
+	self:updateTorches()
+	return true
+end
+
+function Round:takeBattery(p)
+	if not self:canInteract(p) then
+		return false
+	end
+	if p.battery >= self.config.TorchTime then
+		self.world:send(p, "toast", { text = "toast.full" })
+		return false
+	end
+	p.battery = math.min(self.config.TorchTime, p.battery + self.config.BatteryPack)
+	self:sendTorch(p)
+	self.world:send(p, "toast", { text = "toast.battery" })
 	return true
 end
 
@@ -4156,6 +4423,7 @@ function Round:eliminate(p)
 	p.carrying = false
 	p.hidden = nil
 	p.trappedUntil, p.inScene = nil, nil
+	self:updateTorches()
 	self.world:kill(p)
 	self.world:send(p, "dead", {})
 end
@@ -4292,8 +4560,21 @@ end
 function Round:updateTraps()
 	for _, p in self.participants do
 		if p.trappedUntil and self.world:now() >= p.trappedUntil then
+			local changed = p.inScene and p == self.double
 			p.trappedUntil, p.inScene = nil, nil
 			self.world:snare(p, false)
+			if changed and self.phase == "HUNT" then -- il redevient humain, mais pas tout à fait
+				self.traceUntil = self.world:now() + self.config.TraceTime
+				self.world:claw(p)
+				self.world:send(p, "toast", { text = { k = "toast.trace", n = self.config.TraceTime }, seconds = 5 })
+			end
+		end
+	end
+	if self.traceUntil then
+		if self.world:now() >= self.traceUntil or not self.double.alive then
+			self.traceUntil = nil
+		elseif not self.double.hidden then
+			self.world:footprint(self.double)
 		end
 	end
 	-- Le cri de la scène s'entend dans toute la map, comme une vraie mort
@@ -4333,7 +4614,7 @@ function Round:clearTraps()
 		self.world:removeTrap(trap.id)
 	end
 	self.traps = {}
-	self.sceneCry = nil
+	self.sceneCry, self.traceUntil = nil, nil
 	for _, p in self.participants do
 		if p.trappedUntil then
 			p.trappedUntil, p.inScene = nil, nil
@@ -4664,6 +4945,9 @@ function Round:calm()
 	end
 	self.world:lights("warm")
 	self.world:scatter(self:living())
+	for _, p in self:living() do
+		p.torch, p.battery = false, self.config.TorchTime
+	end
 	if self.night == 1 then
 		self:setPhase(
 			"CALM",
@@ -4730,6 +5014,9 @@ end
 
 function Round:hunt()
 	self.world:lights("dim")
+	for _, p in self:living() do
+		p.torch = true -- tout le monde commence allumé : à chacun d'économiser
+	end
 	self:setPhase(
 		"HUNT",
 		self.config.HuntTime,
@@ -5026,6 +5313,7 @@ function Round:run(forced)
 	end
 	local winner = self:outcome() or "DOUBLE" -- les nuits sont écoulées
 	self.phase = "END"
+	self:updateTorches()
 	self.world:send(nil, "end", {
 		winner = winner,
 		doubleName = self.double.name,
@@ -5715,6 +6003,7 @@ function World:setArena(id)
 	self.fuses = {}
 	self.arena = MapBuilder.buildArena(id, self.map.folder)
 	self:_buildPrompts()
+	self:_buildBatteries()
 	self:_buildDoors()
 	self:_buildStations()
 	self:lights("warm")
@@ -5857,6 +6146,174 @@ function World:snare(p, caught)
 	end
 end
 
+-- ===== Lampe de poche et traces =====
+function World:torch(p, on)
+	local r = root(p)
+	if not r then
+		return
+	end
+	local old = p.model:FindFirstChild("Torch")
+	if old then
+		old:Destroy()
+	end
+	if self.round and self.round.phase == "HUNT" then
+		self:soundAt(r, Sounds.Torch.click, 0.35, 30)
+	end
+	if not on then
+		return
+	end
+	local torch = Instance.new("Model")
+	torch.Name = "Torch"
+	-- La lumière part du buste : stable, et elle survit à un changement d'apparence
+	local beam = Instance.new("Part")
+	beam.Name = "Beam"
+	beam.Size = Vector3.one * 0.2
+	beam.Transparency = 1
+	beam.CanCollide, beam.CanQuery, beam.CanTouch, beam.Massless = false, false, false, true
+	beam.CFrame = r.CFrame * CFrame.new(0, 0.9, -1)
+	local light = Instance.new("SpotLight")
+	light.Face = Enum.NormalId.Front
+	light.Angle, light.Range, light.Brightness = 62, 44, 2.6
+	light.Color = Color3.fromRGB(255, 240, 214)
+	light.Shadows = true
+	light.Parent = beam
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0, weld.Part1 = r, beam
+	weld.Parent = beam
+	beam.Parent = torch
+	local hand = p.model:FindFirstChild("LeftHand") or p.model:FindFirstChild("Left Arm")
+	if hand then
+		for i, size in { Vector3.new(1, 0.3, 0.3), Vector3.new(0.3, 0.44, 0.44) } do
+			local tube = Instance.new("Part")
+			tube.Shape = Enum.PartType.Cylinder
+			tube.Size = size
+			tube.CFrame = hand.CFrame * CFrame.new(0, -0.2, if i == 1 then -0.3 else -0.9) * CFrame.Angles(0, math.rad(90), 0)
+			tube.Color = if i == 1 then Color3.fromRGB(34, 34, 38) else Color3.fromRGB(255, 240, 214)
+			tube.Material = if i == 1 then Enum.Material.Metal else Enum.Material.Neon
+			tube.CanCollide, tube.CanQuery, tube.CanTouch, tube.Massless = false, false, false, true
+			local grip = Instance.new("WeldConstraint")
+			grip.Part0, grip.Part1 = hand, tube
+			grip.Parent = tube
+			tube.Parent = torch
+		end
+	end
+	torch.Parent = p.model
+end
+
+local SOOT = Color3.fromRGB(6, 4, 6)
+local function stain(parent, cframe, size, life)
+	local mark = Instance.new("Part")
+	mark.Name = "Trace"
+	mark.Size = size
+	mark.CFrame = cframe
+	mark.Color = SOOT
+	mark.Material = Enum.Material.SmoothPlastic
+	mark.Anchored = true
+	mark.CanCollide, mark.CanQuery, mark.CanTouch, mark.CastShadow = false, false, false, false
+	local mesh = Instance.new("SpecialMesh")
+	mesh.MeshType = Enum.MeshType.Sphere
+	mesh.Parent = mark
+	mark.Parent = parent
+	TweenService:Create(mark, TweenInfo.new(life * 0.4, Enum.EasingStyle.Linear, Enum.EasingDirection.Out, 0, false, life * 0.6), { Transparency = 1 }):Play()
+	Debris:AddItem(mark, life)
+end
+
+-- Griffures au sol, là où il s'est transformé
+function World:claw(p)
+	local r = root(p)
+	if not r then
+		return
+	end
+	local base = CFrame.new(r.Position.X, 0.12, r.Position.Z) * CFrame.Angles(0, self.rng:NextNumber() * 6, 0)
+	for hand = -1, 1, 2 do
+		for i = -2, 2 do
+			stain(self.arena.folder, base * CFrame.new(hand * 1.7 + i * 0.3, 0, math.abs(i) * 0.2) * CFrame.Angles(0, i * 0.07, 0), Vector3.new(0.13, 0.04, 3 - math.abs(i) * 0.4), Config.TraceLife * 2)
+		end
+	end
+	p.lastPrint = r.Position
+end
+
+-- Un pas noir tous les deux mètres, du côté du pied qui avance
+function World:footprint(p)
+	local r = root(p)
+	if not r then
+		return
+	end
+	local from = p.lastPrint or r.Position
+	local move = (r.Position - from) * Vector3.new(1, 0, 1)
+	if move.Magnitude < 2.4 then
+		return
+	end
+	p.lastPrint = r.Position
+	p.leftFoot = not p.leftFoot
+	local ground = Vector3.new(r.Position.X, 0.12, r.Position.Z)
+	local foot = CFrame.lookAt(ground, ground + move) * CFrame.new(if p.leftFoot then -0.5 else 0.5, 0, 0)
+	stain(self.arena.folder, foot, Vector3.new(0.55, 0.05, 1.3), Config.TraceLife)
+	for i = -1, 1 do -- trois longs orteils : ce n'est pas un pied humain
+		stain(self.arena.folder, foot * CFrame.new(i * 0.24, 0, -0.95) * CFrame.Angles(0, i * -0.3, 0), Vector3.new(0.14, 0.05, 0.8), Config.TraceLife)
+	end
+end
+
+function World:_buildBatteries()
+	self.batteries = {}
+	for _, position in self.arena.batterySpots do
+		local model = Instance.new("Model")
+		model.Name = "Battery"
+		local at = CFrame.new(position) * CFrame.Angles(0, self.rng:NextNumber() * 6, 0)
+		ghostPart(model, Vector3.new(1.1, 0.6, 0.6), at, Color3.fromRGB(28, 30, 32), Enum.Material.Metal, Enum.PartType.Cylinder)
+		local glow = ghostPart(model, Vector3.new(0.5, 0.64, 0.64), at * CFrame.new(-0.2, 0, 0), Color3.fromRGB(70, 255, 120), Enum.Material.Neon, Enum.PartType.Cylinder)
+		ghostPart(model, Vector3.new(0.16, 0.26, 0.26), at * CFrame.new(0.62, 0, 0), Color3.fromRGB(190, 190, 190), Enum.Material.Metal, Enum.PartType.Cylinder)
+		local light = Instance.new("PointLight")
+		light.Color, light.Range, light.Brightness = glow.Color, 7, 0.8
+		light.Parent = glow
+		local prompt = Instance.new("ProximityPrompt")
+		prompt:SetAttribute("ActionKey", "prompt.take")
+		prompt:SetAttribute("ObjectKey", "prompt.battery")
+		prompt.HoldDuration = 0
+		prompt.MaxActivationDistance = 8
+		prompt.RequiresLineOfSight = false
+		prompt.Parent = glow
+		local entry = { part = glow, model = model, active = false }
+		table.insert(self.batteries, entry)
+		prompt.Triggered:Connect(function(player)
+			local p = self:_participant(player)
+			if p then
+				self:takeBattery(p, entry)
+			end
+		end)
+	end
+	self:_fillBatteries()
+end
+
+function World:_fillBatteries(except)
+	local free, active = {}, 0
+	for _, entry in self.batteries do
+		if entry.active then
+			active += 1
+		elseif entry ~= except then
+			table.insert(free, entry)
+		end
+	end
+	for _, entry in Rules.shuffle(self.rng, free) do
+		if active >= Config.Batteries then
+			break
+		end
+		entry.active = true
+		entry.model.Parent = self.arena.folder
+		active += 1
+	end
+end
+
+function World:takeBattery(p, entry)
+	if entry.active and self.round and self.round:takeBattery(p) then
+		entry.active = false
+		entry.model.Parent = nil
+		self:_fillBatteries(entry)
+		return true
+	end
+	return false
+end
+
 -- ===== Fusibles et générateur =====
 function World:_participant(player)
 	if self.round then
@@ -5982,7 +6439,7 @@ end
 function World:_applyLights(mode)
 	local settings = {
 		warm = { true, nil, 1.5 },
-		dim = { true, Color3.fromRGB(150, 160, 230), 0.6 },
+		dim = { true, Color3.fromRGB(150, 160, 230), 0.42 },
 		off = { false, Color3.new(0, 0, 0), 0 },
 	}
 	local s = settings[mode]
@@ -7057,6 +7514,7 @@ local Footsteps = require(script.Parent:WaitForChild("Footsteps"))
 local Music = require(script.Parent:WaitForChild("Music"))
 local MiniGames = require(script.Parent:WaitForChild("MiniGames"))
 local Mutation = require(script.Parent:WaitForChild("Mutation"))
+local Torch = require(script.Parent:WaitForChild("Torch"))
 local Sculpt = require(script.Parent:WaitForChild("Sculpt"))
 Sculpt.start()
 Mutation.start()
@@ -7224,6 +7682,15 @@ for power, i in SLOTS do
 end
 local attackButton = powerButtons.attack
 
+-- Lampe de poche, pour tout le monde
+local torchButton = button(gui, "", Color3.fromRGB(70, 65, 90), function()
+	toServer:FireServer("torch")
+end)
+torchButton.AnchorPoint = Vector2.new(0, 0.5)
+torchButton.Position = UDim2.fromScale(0.02, 0.62)
+torchButton.Size = UDim2.fromScale(0.13, 0.075)
+torchButton.Visible = false
+
 -- F, R, G, T et V sont au même endroit en AZERTY et en QWERTY (Q ne l'est pas)
 local POWER_KEYS = {
 	[Enum.KeyCode.F] = "attack",
@@ -7238,6 +7705,9 @@ local POWER_KEYS = {
 	[Enum.KeyCode.DPadUp] = "scare",
 }
 UserInputService.InputBegan:Connect(function(input)
+	if (input.KeyCode == Enum.KeyCode.X or input.KeyCode == Enum.KeyCode.DPadDown) and torchButton.Visible and not UserInputService:GetFocusedTextBox() then
+		toServer:FireServer("torch")
+	end
 	local power = POWER_KEYS[input.KeyCode]
 	if kit == KITS.killer then
 		power = if power == "lock" then "trap" elseif power == "scream" then "doll" else power
@@ -7606,6 +8076,7 @@ function handlers.phase(data)
 	MiniGames.close()
 	kit = if isDouble then KITS.double elseif isKiller then KITS.killer else {}
 	powers.Visible = next(kit) ~= nil and not amDead and data.phase == "HUNT"
+	torchButton.Visible = inRound and not amDead and (data.phase == "CALM" or data.phase == "HUNT")
 	if data.phase == "HUNT" then
 		for power, b in powerButtons do
 			b.Visible = kit[power] == true
@@ -7650,10 +8121,16 @@ function handlers.role(data)
 	role.Text = t(data.text)
 	role.BackgroundColor3 = if isDouble or isKiller then Color3.fromRGB(110, 10, 20) else INK
 	role.Visible = true
+	torchButton.Visible = not amDead and (currentPhase == "CALM" or currentPhase == "HUNT")
 end
 
 function handlers.map(data)
 	currentMap = data.id
+	Mutation.map = data.id
+end
+
+function handlers.torch(data)
+	Torch.set(data)
 end
 
 -- Liste des missions, et leur objet entouré d'un halo dans le décor
@@ -7888,6 +8365,8 @@ end
 
 function handlers.dead()
 	amDead = true
+	torchButton.Visible = false
+	Torch.set(nil)
 	emoteBar.Visible = false
 	taskLabel.Visible = false
 	memo.Visible = false
@@ -7961,6 +8440,12 @@ while true do
 		local wait = math.ceil(attackReadyAt - os.clock())
 		attackButton.Text = if wait > 0 then t({ k = "btn.attack.wait", n = wait }) else t("btn.attack")
 		attackButton.BackgroundTransparency = if wait > 0 then 0.6 else 0
+	end
+	if torchButton.Visible then
+		local charge = Torch.charge()
+		torchButton.Text = t({ k = "btn.torch", n = math.ceil(charge * 100) })
+		torchButton.BackgroundColor3 = if charge < 0.2 then RED else Color3.fromRGB(70, 65, 90)
+		torchButton.BackgroundTransparency = if Torch.isOn() then 0 else 0.55
 	end
 	timer.Text = tostring(left)
 	timer.Visible = left > 0
@@ -8625,7 +9110,7 @@ return Music
           <Properties>
             <string name="Name">Mutation</string>
             <string name="Source"><![CDATA[-- Le Double se transforme en monstre.
---   Mutation.scene(...)   la grande scène, vécue par une victime isolée : elle y survit
+--   Mutation.scene(...)   une scène parmi cinq, vécue par une victime isolée : elle y survit
 --   Mutation.start()      le Double démasqué au procès devient monstre, chez tous les joueurs
 local Debris = game:GetService("Debris")
 local Lighting = game:GetService("Lighting")
@@ -8733,12 +9218,381 @@ local function ground(character)
 	return root.Position - Vector3.new(0, humanoid.HipHeight + root.Size.Y / 2, 0)
 end
 
--- ===== La scène =====
--- Chronologie, en secondes
-local SEIZE, STAND, HUSH, HIT, DARK, WAKE = 0.8, 2.6, 3.6, 4, 5.2, 5.8
+-- ===== Les scènes =====
+-- Cinq mises en scène, une seule chronologie : le serveur fige les deux joueurs `SceneTime`
+-- secondes et fait entendre le cri à `SceneCry`. Chaque scène remplit le temps avant le cri.
+local HUSH, HIT, DARK, WAKE = 3.6, 4, 5.2, 5.8
+Mutation.map = nil -- la map en cours : elle décide du look du monstre
+
+-- Toujours la grande transformation en premier, puis un sac : aucune scène ne revient
+-- avant que les autres soient passées
+local STYLES = { "stand", "ceiling", "mirror", "door", "crawl" }
+local bag, lastStyle = { "stand" }, nil
+function Mutation.nextStyle()
+	if RunService:IsStudio() and Config.ForceScene then
+		return Config.ForceScene
+	end
+	if #bag == 0 then
+		for i, style in STYLES do
+			table.insert(bag, random:NextInteger(1, i), style)
+		end
+		if bag[#bag] == lastStyle then
+			bag[1], bag[#bag] = bag[#bag], bag[1]
+		end
+	end
+	lastStyle = table.remove(bag)
+	return lastStyle
+end
+
+local function ease(t, from, to) -- 0 avant `from`, 1 après `to`, en douceur
+	local k = math.clamp((t - from) / (to - from), 0, 1)
+	return k * k * (3 - 2 * k)
+end
+
+--[[ Une scène reçoit `s` et renvoie act(t), appelée à chaque image avant le cri :
+	s.eyes, s.spot, s.direction, s.distance   d'où tu regardes, où il est, vers toi
+	s.look(cible, champ)                      place la caméra
+	s.beat(durée)                             battement de noir
+	s.at(t, instant)                          vrai une seule fois, à cet instant
+	s.piece(...)                              élément de décor, détruit à la fin ]]
+local scenes = {}
+
+-- 1. La grande transformation : ses membres cèdent un par un devant toi
+function scenes.stand(s)
+	local rig = s.rig
+	local SEIZE, STAND = 0.8, 2.6
+	local stage = 0
+	return function(t)
+		local wanted = if t < SEIZE then 0 else math.min(#STAGES, math.floor((t - SEIZE) / (STAND - SEIZE) * #STAGES) + 1)
+		while stage < wanted do
+			stage += 1
+			for _, limb in STAGES[stage] do
+				Creature.show(rig, limb, true)
+			end
+			s.beat(0.07)
+			play(Sounds.Monster.bone, 1.4)
+			if stage == 2 then
+				play(Sounds.Monster.flesh, 1)
+			end
+		end
+		if stage > 0 and s.monster.Parent then
+			for index, limbs in STAGES do
+				for _, limb in limbs do
+					local part = s.monster:FindFirstChild(limb)
+					if part and part:IsA("BasePart") then
+						part.LocalTransparencyModifier = if index <= stage then 1 else 0
+					end
+				end
+			end
+			if stage == #STAGES then
+				hideAvatar(s.monster, 1)
+			end
+		end
+		-- Il grandit, se redresse, puis se rapproche à chaque battement de noir
+		local grown = math.clamp((t - SEIZE) / (STAND - SEIZE), 0, 1)
+		local size = HUMAN + (1 - HUMAN) * grown * grown
+		if math.abs(rig.size - size) > 0.001 then
+			Creature.scale(rig, size)
+		end
+		local reach = s.distance
+		for _, jump in { { STAND + 0.35, 0.7 }, { STAND + 0.7, 0.5 } } do
+			if s.at(t, jump[1]) then
+				s.beat(0.07)
+			end
+			if t >= jump[1] then
+				reach = math.max(5.5, s.distance * jump[2])
+			end
+		end
+		local shudder = if t < STAND then math.sin(t * 47) * 0.22 * grown + math.sin(t * 31) * 0.1 else 0
+		local feet = CFrame.lookAt(s.spot, s.spot + s.direction) + s.direction * (s.distance - reach)
+		local slow = math.clamp((t - STAND) / (HUSH - STAND), 0, 1)
+		local face = Creature.pose(rig, feet * CFrame.Angles(0, shudder * 0.5, 0), 0, 0, slow * 0.35, 0.15 + shudder + slow * 0.35, 0.1 + slow * 0.5)
+		s.light(face + s.direction * 3 - Vector3.new(0, 2.5, 0), 1.2)
+		s.look(if stage == 0 then s.spot + Vector3.new(0, 4.4, 0) else face - Vector3.new(0, 0.8, 0), 22 * math.clamp((t - SEIZE) / (HUSH - SEIZE), 0, 1))
+	end
+end
+
+-- 2. Il disparaît. La pièce est vide. Une goutte tombe : il est au-dessus de toi.
+function scenes.ceiling(s)
+	local rig = s.rig
+	local params = RaycastParams.new()
+	params.FilterDescendantsInstances = { s.victim, s.monster, rig.model }
+	local ahead = s.eyes - s.direction * math.clamp(s.distance, 3, 6)
+	local hit = workspace:Raycast(ahead, Vector3.new(0, 30, 0), params)
+	local top = Vector3.new(ahead.X, if hit then math.max(hit.Position.Y, s.eyes.Y + 7) else s.eyes.Y + 9, ahead.Z)
+	local cling = CFrame.lookAt(top, top + s.direction) * CFrame.Angles(0, 0, math.pi)
+	local floor = s.spot.Y
+	local drops = {}
+	for i, falls in { 1.4, 2 } do
+		drops[i] = { at = falls, part = s.piece(Vector3.new(0.14, 0.34, 0.14), CFrame.new(top), Color3.fromRGB(12, 6, 8), Enum.Material.Glass, "round") }
+		drops[i].part.Transparency = 1
+	end
+	return function(t)
+		if s.at(t, 0.8) then
+			s.beat(0.3)
+			play(Sounds.Haunt.rush, 0.8, 1.2)
+			hideAvatar(s.monster, 1)
+		end
+		for _, drop in drops do
+			local k = (t - drop.at) / 0.38
+			drop.part.Transparency = if k > 0 and k < 1 then 0 else 1
+			drop.part.CFrame = CFrame.new(top.X, top.Y - 4 - (top.Y - 4 - floor) * math.clamp(k, 0, 1) ^ 2, top.Z)
+			if s.at(t, drop.at + 0.38) then
+				play(Sounds.Haunt.drip, 1.6, 0.8)
+			end
+		end
+		if t >= 1.1 then
+			for _, limb in Creature.Limbs do
+				Creature.show(rig, limb, true)
+			end
+		end
+		if s.at(t, 2.85) then
+			play(Sounds.Monster.bone, 1.6)
+		end
+		if s.at(t, 3.2) then
+			play(Sounds.Haunt.growl, 1.3)
+		end
+		-- Son corps reste à l'envers, mais sa tête pivote pour te regarder à l'endroit
+		local snap = ease(t, 2.8, 2.95)
+		local face = Creature.crawl(rig, cling, if t > 3.2 then (t - 3.2) * 5 else 0, math.sin(t * 50) * 0.03, 0.1 + 0.6 * ease(t, 3, 3.5), math.pi * snap)
+		s.light(face + s.direction * 2.6 - Vector3.new(0, 2, 0), 0.35 + 0.95 * ease(t, 2.3, 2.7))
+		local level = s.eyes - s.direction * 10
+		if t < 0.8 then
+			s.look(s.spot + Vector3.new(0, 4.4, 0), 0)
+		else
+			-- Tu cherches où il est passé, puis tu lèves les yeux
+			local side = s.direction:Cross(Vector3.new(0, 1, 0)) * math.sin((t - 0.8) * 2.6) * 3.4 * (1 - ease(t, 1.9, 2.2))
+			local down = Vector3.new(0, -3 * ease(t, 1.6, 1.9), 0)
+			s.look((level + side + down):Lerp(face, ease(t, 2.2, 2.8)), 24 * ease(t, 2.8, 3.5))
+		end
+	end
+end
+
+-- 5. Il tombe à quatre pattes et vient vers toi par à-coups
+function scenes.crawl(s)
+	local rig = s.rig
+	local jumps = { { 1.55, 0.8 }, { 2.1, 0.62 }, { 2.55, 0.46 }, { 2.9, 0.32 }, { 3.2, 0.2 } }
+	local flat = CFrame.lookAt(s.spot, s.spot + s.direction)
+	return function(t)
+		if s.at(t, 0.75) then
+			s.beat(0.14)
+			play(Sounds.Monster.bone, 1.6)
+			play(Sounds.Monster.flesh, 1)
+			hideAvatar(s.monster, 1)
+			for _, limb in Creature.Limbs do
+				Creature.show(rig, limb, true)
+			end
+		end
+		local reach, count = s.distance, 0
+		for i, jump in jumps do
+			if s.at(t, jump[1]) then
+				s.beat(0.06)
+				play(Sounds.Monster.bone, 1.1 + i * 0.1)
+				play(Sounds.Haunt.run, 1)
+			end
+			if t >= jump[1] then
+				reach, count = math.max(6 - i * 0.12, s.distance * jump[2]), i
+			end
+		end
+		-- Figé entre deux bonds : seule sa tête tressaille
+		local twitch = if math.sin(t * 9) > 0.6 then math.sin(t * 70) * 0.25 else 0
+		local face = Creature.crawl(rig, flat + s.direction * (s.distance - reach), count * 2.2 + 0.6, 0.2 + twitch, 0.15 + count * 0.12)
+		s.light(face + s.direction * 2.6 + Vector3.new(0, 1, 0), 1.1)
+		local up = s.spot + Vector3.new(0, 4.4, 0)
+		s.look(if t < 0.75 then up else up:Lerp(face, ease(t, 0.75, 1.1)), 16 * ease(t, 1, 3.4))
+	end
+end
+
+-- Plateau à part, loin au-dessus de la map : un mur percé, et le noir derrière.
+-- La scène y a toujours la place, quelle que soit la pièce où tu te trouvais.
+local function buildSet(s, wallZ, width, bottom, height)
+	local floor = s.eyes.Y + 400 - 4.7
+	local origin = CFrame.new(s.eyes.X, floor, s.eyes.Z)
+	local wall, wood, void = Color3.fromRGB(58, 44, 42), Color3.fromRGB(40, 27, 21), Color3.fromRGB(9, 8, 11)
+	local M = Enum.Material
+	local function put(x, y, z, sx, sy, sz, color, material)
+		return s.piece(Vector3.new(sx, sy, sz), origin * CFrame.new(x, y, z), color, material)
+	end
+	put(0, -0.5, 0, 16, 1, 16, wood, M.WoodPlanks)
+	put(0, -0.5, wallZ - 8, 16, 1, 16, void, M.WoodPlanks)
+	put(0, 12.5, -4, 16, 1, 32, void, M.SmoothPlastic)
+	put(0, 6, wallZ - 14, 16, 14, 1, void, M.SmoothPlastic)
+	put(0, 6, 7, 16, 14, 1, void, M.SmoothPlastic)
+	for _, side in { -1, 1 } do
+		put(side * 7, 6, -4, 1, 14, 32, wall, M.WoodPlanks)
+		local w = 7 - width / 2
+		put(side * (width / 2 + w / 2), 6, wallZ, w, 12, 0.6, wall, M.WoodPlanks)
+		put(side * (width / 2 + w / 2), 0.5, wallZ + 0.36, w, 1, 0.2, wood, M.Wood)
+	end
+	local top = bottom + height
+	put(0, (top + 12) / 2, wallZ, width, 12 - top, 0.6, wall, M.WoodPlanks)
+	if bottom > 0 then
+		put(0, bottom / 2, wallZ, width, bottom, 0.6, wall, M.WoodPlanks)
+	end
+	s.eyes = origin * Vector3.new(0, 4.7, 0)
+	s.direction = Vector3.new(0, 0, 1)
+	return origin, put
+end
+
+-- 3. Ton propre reflet. Puis il bouge sans toi.
+function scenes.mirror(s)
+	local rig, home = s.rig, s.spot + Vector3.new(0, 4.4, 0)
+	local origin, put, reflection, glass, tall
+	local function build()
+		origin, put = buildSet(s, -4.2, 4.2, 0.9, 7.6)
+		local gold, M = Color3.fromRGB(122, 92, 44), Enum.Material
+		for _, side in { -1, 1 } do
+			put(side * 2.3, 4.7, -3.8, 0.5, 8.4, 0.4, gold, M.Metal)
+			put(0, 4.7 + side * 4, -3.8, 5, 0.5, 0.4, gold, M.Metal)
+			for i = -4, 4 do
+				s.piece(Vector3.new(0.34, 0.6, 0.34), origin * CFrame.new(side * 2.3, 4.7 + i * 0.95, -3.55), gold, M.Metal, "round")
+			end
+		end
+		s.piece(Vector3.new(1.5, 1.3, 0.5), origin * CFrame.new(0, 9.1, -3.7), gold, M.Metal, "round")
+		glass = put(0, 4.7, -4.1, 4.2, 7.6, 0.05, Color3.fromRGB(150, 175, 190), M.Glass)
+		glass.Transparency = 0.9
+		-- Le « reflet » est ta copie, posée derrière le cadre
+		tall = s.victimRoot.Position.Y - s.ground.Y
+		local kept = s.victim.Archivable
+		s.victim.Archivable = true
+		local ok, copy = pcall(function()
+			return s.victim:Clone()
+		end)
+		s.victim.Archivable = kept
+		if ok and copy then
+			for _, object in copy:GetDescendants() do
+				if object:IsA("BasePart") then
+					object.Anchored = object.Name == "HumanoidRootPart"
+					object.CanCollide = false
+					object.LocalTransparencyModifier = 0
+				elseif object:IsA("LuaSourceContainer") or object:IsA("BillboardGui") or object:IsA("Light") or object:IsA("Sound") then
+					object:Destroy()
+				end
+			end
+			copy.Parent = rig.model
+			reflection = copy
+		end
+	end
+	local function standing(away)
+		local at = origin * CFrame.new(0, tall, -away)
+		return CFrame.lookAt(at.Position, at.Position + s.direction)
+	end
+	return function(t)
+		if t < 0.5 then
+			s.look(home, 0)
+			return
+		end
+		if s.at(t, 0.5) then
+			s.beat(0.3)
+			build()
+		end
+		local away = if t < 1.75 then 8.4 elseif t < 2.25 then 7 else 6
+		if s.at(t, 1.75) or s.at(t, 2.25) then
+			play(Sounds.Haunt.run, 1.1, 0.7) -- il avance. Toi, tu n'as pas bougé.
+		end
+		if s.at(t, 2.25) then
+			s.beat(0.05)
+		end
+		if s.at(t, 2.65) then
+			s.beat(0.16)
+			play(Sounds.Monster.bone, 1.6)
+			play(Sounds.Monster.flesh, 1.1)
+			if reflection then
+				reflection:Destroy()
+				reflection = nil
+			end
+			for _, limb in Creature.Limbs do
+				Creature.show(rig, limb, true)
+			end
+			Creature.scale(rig, 0.8)
+		end
+		if s.at(t, 3.15) then
+			s.beat(0.05)
+			play(Sounds.Haunt.growl, 1.3)
+		end
+		if reflection then
+			local lean = 0.14 * ease(t, 1.3, 1.6) -- la tête penche, pas la tienne
+			reflection:PivotTo(standing(away) * CFrame.Angles(0, 0, lean))
+		end
+		if t >= 2.65 then
+			away = if t < 3.15 then 7 else 5.6
+			local at = origin * Vector3.new(0, 0, -away)
+			Creature.pose(rig, CFrame.lookAt(at, at + s.direction), 0, 0, 0.5 * ease(t, 3.1, 3.5), 0.15 + 0.3 * ease(t, 3, 3.5), 0.1 + 0.6 * ease(t, 3, 3.5))
+		end
+		s.light(origin * Vector3.new(0, 6.4, -1.4), 1.1 - 0.4 * ease(t, 2.6, 2.7))
+		s.look(origin * Vector3.new(0, 4.9 + 1.5 * ease(t, 2.65, 3), -6), 18 * ease(t, 0.8, 3.5), true)
+	end
+end
+
+-- 4. On frappe. Tu ouvres. Il est juste derrière, immobile.
+function scenes.door(s)
+	local rig, home = s.rig, s.spot + Vector3.new(0, 4.4, 0)
+	local origin, leaf
+	local function build()
+		local put
+		origin, put = buildSet(s, -5.4, 4.6, 0, 9.4)
+		local M = Enum.Material
+		-- La porte ressemble à celles de la map
+		local map = workspace:FindFirstChild("Map")
+		local model = map and map:FindFirstChild("DoorLeaf", true)
+		local color = if model then model.Color else Color3.fromRGB(70, 46, 34)
+		local trim = color:Lerp(Color3.new(0, 0, 0), 0.4)
+		for _, side in { -1, 1 } do
+			put(side * 2.55, 4.8, -5.2, 0.5, 9.8, 1, trim, M.Wood)
+		end
+		put(0, 9.6, -5.2, 5.6, 0.5, 1, trim, M.Wood)
+		leaf = {}
+		local function part(x, y, z, sx, sy, sz, tone, material)
+			table.insert(leaf, { part = put(0, 0, 0, sx, sy, sz, tone, material), offset = CFrame.new(x, y, z) })
+		end
+		part(2.3, 4.7, 0, 4.5, 9.3, 0.3, color, if model then model.Material else M.Wood)
+		for _, y in { 2.5, 6.9 } do
+			part(2.3, y, 0.18, 3.1, 3.4, 0.12, trim, M.Wood)
+			part(2.3, y, 0.24, 2.6, 2.9, 0.1, color, M.Wood)
+		end
+		part(4.15, 4.5, 0.3, 0.2, 0.2, 0.34, Color3.fromRGB(190, 152, 78), M.Metal)
+		Creature.scale(rig, 0.92)
+	end
+	return function(t)
+		if t < 0.5 then
+			s.look(home, 0)
+			return
+		end
+		if s.at(t, 0.5) then
+			s.beat(0.3)
+			build()
+		end
+		if s.at(t, 1) then
+			play(Sounds.Haunt.knock, 1.6)
+		end
+		if s.at(t, 1.75) then
+			play(Sounds.Haunt.handle, 1.2)
+		end
+		if s.at(t, 2) then
+			play(Sounds.Door.open, 1.4, 0.75)
+			for _, limb in Creature.Limbs do
+				Creature.show(rig, limb, true)
+			end
+		end
+		if s.at(t, 3.1) then
+			play(Sounds.Monster.bone, 1.4)
+		end
+		-- Le battant s'ouvre vers toi, charnière à gauche
+		local swing = -1.75 * ease(t, 2, 3)
+		local hinge = origin * CFrame.new(-2.3, 0, -5.3) * CFrame.Angles(0, swing, 0)
+		for _, piece in leaf do
+			piece.part.CFrame = hinge * piece.offset
+		end
+		-- Immobile dans le noir : on voit d'abord ses yeux, puis sa tête se penche d'un coup
+		local at = origin * Vector3.new(0.2, 0, -8.8)
+		Creature.pose(rig, CFrame.lookAt(at, at + s.direction), 0, 0, 0, 0.04 + 0.6 * ease(t, 3.1, 3.2), 0.05 + 0.4 * ease(t, 3.2, 3.5))
+		s.light(origin * Vector3.new(0, 5.6, -1.5 - 1.7 * ease(t, 2.9, 3.2)), 0.55 + 0.75 * ease(t, 2.9, 3.2))
+		s.look(origin * Vector3.new(0, 4.9 + 2 * ease(t, 2.2, 3), -8), 20 * ease(t, 0.8, 3.4), true)
+	end
+end
 
 local playing = false
-function Mutation.scene(gui, monster, done)
+function Mutation.scene(gui, monster, done, style)
 	local victim = Players.LocalPlayer.Character
 	local victimRoot = victim and victim:FindFirstChild("HumanoidRootPart")
 	local spot = monster and ground(monster)
@@ -8750,7 +9604,12 @@ function Mutation.scene(gui, monster, done)
 	local before, beforeView = camera.CFrame, camera.FieldOfView
 	local eyes = victimRoot.Position + Vector3.new(0, 1.7, 0)
 	local toward = (Vector3.new(eyes.X, 0, eyes.Z) - Vector3.new(spot.X, 0, spot.Z))
-	local distance, direction = toward.Magnitude, toward.Unit
+	local distance = toward.Magnitude
+	local direction = if distance > 0.1 then toward.Unit else Vector3.new(0, 0, 1)
+	if distance < 4 then -- collé à toi : on le recule, sinon la caméra serait dans son torse
+		distance = 4
+		spot = Vector3.new(eyes.X, spot.Y, eyes.Z) - direction * distance
+	end
 
 	local black = Instance.new("Frame")
 	black.Size = UDim2.fromScale(1, 1)
@@ -8765,13 +9624,14 @@ function Mutation.scene(gui, monster, done)
 	Music.duck(true)
 	play(Sounds.Haunt.breath, 1, 0.8)
 
-	local rig = Creature.build("stalker")
+	local rig = Creature.build(Mutation.map or "stalker")
 	for _, limb in Creature.Limbs do
 		Creature.show(rig, limb, false)
 	end
 	rig.model.Parent = camera
 	-- Une lumière froide, rasante, qui suit le visage
 	local lampHolder = Instance.new("Part")
+	lampHolder.Name = "SceneLight"
 	lampHolder.Anchored, lampHolder.CanCollide, lampHolder.CanQuery = true, false, false
 	lampHolder.Transparency, lampHolder.Size = 1, Vector3.one * 0.1
 	lampHolder.Parent = rig.model
@@ -8780,9 +9640,61 @@ function Mutation.scene(gui, monster, done)
 	lamp.Shadows = true
 	lamp.Parent = lampHolder
 
-	local start, stage, blackUntil = os.clock(), 0, 0
+	local start, now, blackUntil = os.clock(), 0, 0
 	local shoutOff
 	local connection
+	local fired = {}
+	local s = {
+		rig = rig,
+		victim = victim,
+		victimRoot = victimRoot,
+		ground = ground(victim) or victimRoot.Position,
+		monster = monster,
+		eyes = eyes,
+		spot = spot,
+		direction = direction,
+		distance = distance,
+	}
+	function s.beat(seconds)
+		blackUntil = math.max(blackUntil, now + seconds)
+	end
+	function s.at(t, instant)
+		if t < instant or fired[instant] then
+			return fired[instant] == t -- plusieurs effets peuvent partager le même instant
+		end
+		fired[instant] = t
+		return true
+	end
+	function s.light(position, brightness)
+		lampHolder.Position = position
+		lamp.Brightness = brightness
+	end
+	function s.look(target, zoom, cut)
+		local aim = CFrame.lookAt(s.eyes, target)
+		local turn = math.clamp(now / 0.55, 0, 1)
+		camera.CFrame = if turn < 1 and not cut
+			then before:Lerp(aim, 1 - (1 - turn) ^ 3)
+			else aim * CFrame.Angles(random:NextNumber(-1, 1) * 0.003, random:NextNumber(-1, 1) * 0.003, 0)
+		camera.FieldOfView = beforeView - zoom
+	end
+	function s.piece(size, cframe, color, material, shape)
+		local part = Instance.new("Part")
+		part.Name = "Set"
+		part.Size = size
+		part.CFrame = cframe
+		part.Color = color
+		part.Material = material
+		part.Transparency = 0
+		part.Anchored = true
+		part.CanCollide, part.CanQuery, part.CanTouch = false, false, false
+		if shape == "round" then
+			local mesh = Instance.new("SpecialMesh")
+			mesh.MeshType = Enum.MeshType.Sphere
+			mesh.Parent = part
+		end
+		part.Parent = rig.model
+		return part
+	end
 
 	local function finish()
 		connection:Disconnect()
@@ -8815,115 +9727,70 @@ function Mutation.scene(gui, monster, done)
 		done()
 	end
 
+	style = style or Mutation.nextStyle()
+	local act = (scenes[style] or scenes.stand)(s)
+
+	-- Le cri : son visage, à quelques centimètres. Commun à toutes les scènes.
+	local function attack(t)
+		if not shoutOff then
+			shoutOff = Mutation.cry(2.4)
+			hideAvatar(monster, 1)
+			for _, limb in Creature.Limbs do
+				Creature.show(rig, limb, true)
+			end
+			Creature.scale(rig, 1)
+			if style == "mirror" then
+				play(Sounds.Haunt.glass, 1.4)
+			end
+		end
+		local rush = math.clamp((t - HIT) / 0.12, 0, 1)
+		local near = 4 - 1.5 * rush - 0.5 * math.clamp((t - HIT) / (DARK - HIT), 0, 1)
+		local base = Vector3.new(s.eyes.X, s.eyes.Y - 4.7, s.eyes.Z) - s.direction * near
+		local pose = CFrame.lookAt(base, base + s.direction)
+		local jitter = random:NextNumber(-1, 1)
+		local face = Creature.pose(rig, pose, 0, 0, 1, 0.05 + jitter * 0.09, 1)
+		-- Il se met à hauteur de tes yeux ; il jaillit d'en bas s'il rampait, d'en haut s'il était au plafond
+		local from = if style == "crawl" then -3.5 elseif style == "ceiling" then 4 else 0
+		local lower = pose + Vector3.new(0, s.eyes.Y - face.Y + 0.35 + from * (1 - rush), 0) - s.direction * (face - base):Dot(s.direction)
+		face = Creature.pose(rig, lower, 0, 0, 1, 0.05 + jitter * 0.09, 1)
+		s.light(face + s.direction * 1.8 - Vector3.new(0, 1.5, 0), random:NextNumber(0.9, 1.7))
+		local quake = 0.09
+		camera.FieldOfView = 64
+		camera.CFrame = CFrame.lookAt(s.eyes, face - Vector3.new(0, 0.35, 0))
+			* CFrame.new(random:NextNumber(-quake, quake), random:NextNumber(-quake, quake), 0)
+			* CFrame.Angles(0, 0, random:NextNumber(-quake, quake))
+	end
+
 	local function step()
 		local t = os.clock() - start
+		now = t
 		if t >= WAKE + 0.5 or not victim.Parent or not victimRoot.Parent then
 			finish()
 			return
 		end
 		camera.CameraType = Enum.CameraType.Scriptable
 		hideAvatar(victim, 1)
-
-		-- 1. Les membres cèdent un par un, chacun dans un battement de noir
-		local wanted = if t < SEIZE then 0 else math.min(#STAGES, math.floor((t - SEIZE) / (STAND - SEIZE) * #STAGES) + 1)
-		while stage < wanted do
-			stage += 1
-			for _, limb in STAGES[stage] do
-				Creature.show(rig, limb, true)
-			end
-			blackUntil = t + 0.07
-			play(Sounds.Monster.bone, 1.4)
-			if stage == 2 then
-				play(Sounds.Monster.flesh, 1)
-			end
-		end
-		if stage > 0 and monster.Parent then
-			for index, limbs in STAGES do
-				for _, limb in limbs do
-					local part = monster:FindFirstChild(limb)
-					if part and part:IsA("BasePart") then
-						part.LocalTransparencyModifier = if index <= stage then 1 else 0
-					end
-				end
-			end
-			if stage == #STAGES then
-				hideAvatar(monster, 1)
-			end
-		end
-
-		-- 2. Il grandit, se redresse, puis se rapproche à chaque battement de noir
-		local grown = math.clamp((t - SEIZE) / (STAND - SEIZE), 0, 1)
-		local size = HUMAN + (1 - HUMAN) * grown * grown
-		if math.abs(rig.size - size) > 0.001 then
-			Creature.scale(rig, size)
-		end
-		local reach = distance
-		for _, jump in { { STAND + 0.35, 0.7 }, { STAND + 0.7, 0.5 } } do
-			if t >= jump[1] then
-				if t < jump[1] + 0.07 then
-					blackUntil = jump[1] + 0.07
-				end
-				reach = math.max(5.5, distance * jump[2])
-			end
-		end
-		local shudder = if t < STAND then math.sin(t * 47) * 0.22 * grown + math.sin(t * 31) * 0.1 else 0
-		local flat = CFrame.lookAt(spot, spot + direction)
-
 		if t < HIT then
-			local feet = flat + direction * (distance - reach)
-			local slow = math.clamp((t - STAND) / (HUSH - STAND), 0, 1)
-			local face = Creature.pose(rig, feet * CFrame.Angles(0, shudder * 0.5, 0), 0, 0, slow * 0.35, 0.15 + shudder + slow * 0.35, 0.1 + slow * 0.5)
-			lampHolder.Position = face + direction * 3 - Vector3.new(0, 2.5, 0)
-			local target = if stage == 0 then spot + Vector3.new(0, 4.4, 0) else face - Vector3.new(0, 0.8, 0)
-			local aim = CFrame.lookAt(eyes, target)
-			local turn = math.clamp(t / 0.55, 0, 1)
-			camera.CFrame = if turn < 1
-				then before:Lerp(aim, 1 - (1 - turn) ^ 3)
-				else aim * CFrame.Angles(random:NextNumber(-1, 1) * 0.003, random:NextNumber(-1, 1) * 0.003, 0)
-			camera.FieldOfView = beforeView - 22 * math.clamp((t - SEIZE) / (HUSH - SEIZE), 0, 1)
+			act(t)
+			-- Un court silence dans le noir total, juste avant le cri
+			black.BackgroundTransparency = if t >= HUSH or t < blackUntil then 0 else 1
+		elseif t < DARK then
+			attack(t)
+			black.BackgroundTransparency = 1
 		else
-			-- 4. Son visage, à quelques centimètres
-			if not shoutOff then
-				shoutOff = Mutation.cry(2.4)
-			end
-			local near = 4 - 1.5 * math.clamp((t - HIT) / 0.12, 0, 1) - 0.5 * math.clamp((t - HIT) / (DARK - HIT), 0, 1)
-			local pose = flat + direction * (distance - near)
-			local jitter = random:NextNumber(-1, 1)
-			local face = Creature.pose(rig, pose, 0, 0, 1, 0.05 + jitter * 0.09, 1)
-			-- Il se baisse à hauteur de tes yeux
-			local lower = pose + Vector3.new(0, eyes.Y - face.Y + 0.35, 0) + direction * (distance - near - (face - spot):Dot(direction))
-			face = Creature.pose(rig, lower, 0, 0, 1, 0.05 + jitter * 0.09, 1)
-			lampHolder.Position = face + direction * 1.8 - Vector3.new(0, 1.5, 0)
-			lamp.Brightness = random:NextNumber(0.9, 1.7)
-			local quake = 0.09
-			camera.FieldOfView = 64
-			camera.CFrame = CFrame.lookAt(eyes, face - Vector3.new(0, 0.35, 0))
-				* CFrame.new(random:NextNumber(-quake, quake), random:NextNumber(-quake, quake), 0)
-				* CFrame.Angles(0, 0, random:NextNumber(-quake, quake))
-		end
-
-		-- 3. Un court silence dans le noir total, juste avant le cri ; et noir après
-		local hush = t >= HUSH and t < HIT
-		if t >= DARK then
 			if shoutOff then
 				shoutOff(0.12)
 				shoutOff = nil
 				play(Sounds.Haunt.breath, 1.2, 1.1)
+				rig.model.Parent = nil
+				if monster.Parent then
+					hideAvatar(monster, 0)
+				end
 			end
 			-- Au réveil, il a de nouveau son visage volé. Il te regarde.
-			Creature.show(rig, "Head", false)
-			for _, limb in Creature.Limbs do
-				Creature.show(rig, limb, false)
-			end
-			if monster.Parent then
-				hideAvatar(monster, 0)
-			end
-			lamp.Enabled = false
 			camera.FieldOfView = beforeView
 			camera.CFrame = CFrame.lookAt(eyes, spot + Vector3.new(0, 4.4, 0))
 			black.BackgroundTransparency = if t < WAKE then 0 else (t - WAKE) / 0.5
-		else
-			black.BackgroundTransparency = if hush or t < blackUntil then 0 else 1
 		end
 	end
 
@@ -8943,7 +9810,7 @@ local function wear(character)
 	if worn[character] then
 		return
 	end
-	local rig = Creature.build("shadow")
+	local rig = Creature.build(Mutation.map or "shadow")
 	Creature.scale(rig, 0.9)
 	rig.model.Parent = workspace.CurrentCamera
 	local light = Instance.new("PointLight")
@@ -9218,16 +10085,92 @@ return Sculpt
 ]]></string>
           </Properties>
         </Item>
+        <Item class="ModuleScript" referent="75">
+          <Properties>
+            <string name="Name">Torch</string>
+            <string name="Source"><![CDATA[-- La lampe de poche du joueur : elle suit la caméra, et faiblit quand la pile se vide.
+-- Le serveur décide si elle est allumée ; les autres voient la lumière qu'il pose sur l'avatar.
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+
+local Torch = {}
+local state = nil -- { on, charge, max, drains } au moment `at`
+local at = 0
+local random = Random.new()
+
+local holder = Instance.new("Part")
+holder.Name = "MyTorch"
+holder.Size = Vector3.one * 0.1
+holder.Transparency = 1
+holder.Anchored = true
+holder.CanCollide, holder.CanQuery, holder.CanTouch = false, false, false
+local light = Instance.new("SpotLight")
+light.Face = Enum.NormalId.Front
+light.Angle, light.Range = 58, 52
+light.Color = Color3.fromRGB(255, 240, 214)
+light.Shadows = true
+light.Parent = holder
+
+function Torch.charge() -- entre 0 et 1
+	if not state then
+		return 1
+	end
+	local used = if state.on and state.drains then os.clock() - at else 0
+	return math.clamp((state.charge - used) / state.max, 0, 1)
+end
+
+function Torch.isOn()
+	return state ~= nil and state.on
+end
+
+function Torch.set(data)
+	state, at = data, os.clock()
+end
+
+local calmUntil, dim = 0, 1
+RunService.RenderStepped:Connect(function()
+	local character = Players.LocalPlayer.Character
+	local head = character and character:FindFirstChild("Head")
+	local camera = workspace.CurrentCamera
+	local on = Torch.isOn() and head and camera.CameraType ~= Enum.CameraType.Scriptable
+	holder.Parent = if on then camera else nil
+	-- Chez toi, celle du serveur ferait double emploi
+	local own = character and character:FindFirstChild("Torch")
+	local beam = own and own:FindFirstChild("Beam")
+	local shared = beam and beam:FindFirstChildOfClass("SpotLight")
+	if shared then
+		shared.Enabled = false
+	end
+	if not on then
+		return
+	end
+	local look = camera.CFrame.LookVector
+	local from = head.Position + look * 1.3 + Vector3.new(0, 0.2, 0)
+	holder.CFrame = CFrame.lookAt(from, from + look)
+	-- Sous 20 %, elle grésille par à-coups
+	local charge = Torch.charge()
+	if os.clock() > calmUntil then
+		local weak = charge < 0.2 and random:NextNumber() < 0.45
+		dim = if weak then random:NextNumber(0.05, 0.6) else 1
+		calmUntil = os.clock() + (if weak then random:NextNumber(0.04, 0.12) else random:NextNumber(0.2, 0.9))
+	end
+	light.Brightness = 3.4 * dim * (0.55 + 0.45 * math.min(1, charge * 3))
+end)
+
+return Torch
+]]></string>
+          </Properties>
+        </Item>
       </Item>
     </Item>
   </Item>
-  <Item class="TextChatService" referent="75">
+  <Item class="TextChatService" referent="76">
     <Properties>
       <string name="Name">TextChatService</string>
       <token name="ChatVersion">1</token>
     </Properties>
   </Item>
-  <Item class="Workspace" referent="76">
+  <Item class="Workspace" referent="77">
     <Properties>
       <string name="Name">Workspace</string>
       <bool name="NeedsPivotMigration">false</bool>

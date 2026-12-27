@@ -111,6 +111,16 @@ function Bots.start(world, round, bot)
 		end
 	end
 
+	-- Pile presque vide : il va en chercher une, comme un joueur
+	local function recharge()
+		for _, entry in world.batteries do
+			if entry.active and walkTo(entry.part.Position, 16) then
+				world:takeBattery(bot, entry)
+				return
+			end
+		end
+	end
+
 	local function hide()
 		local index = rng:NextInteger(1, #world.arena.hideSpots)
 		if walkTo(world.arena.hideSpots[index].exit.Position, 10) then
@@ -211,6 +221,10 @@ function Bots.start(world, round, bot)
 					and stalk()
 				then
 					task.wait(0.2)
+				elseif round.phase == "HUNT" and rng:NextNumber() < 0.08 and round:toggleTorch(bot) then
+					task.wait(0.2) -- éteindre ou rallumer par moments : rien ne distingue le Double
+				elseif bot.battery < 10 and rng:NextNumber() < 0.35 then
+					recharge()
 				elseif hunting and rng:NextNumber() < 0.2 then
 					search()
 				elseif hunting then

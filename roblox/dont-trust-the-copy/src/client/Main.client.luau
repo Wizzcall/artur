@@ -15,6 +15,7 @@ local Footsteps = require(script.Parent:WaitForChild("Footsteps"))
 local Music = require(script.Parent:WaitForChild("Music"))
 local MiniGames = require(script.Parent:WaitForChild("MiniGames"))
 local Mutation = require(script.Parent:WaitForChild("Mutation"))
+local Torch = require(script.Parent:WaitForChild("Torch"))
 local Sculpt = require(script.Parent:WaitForChild("Sculpt"))
 Sculpt.start()
 Mutation.start()
@@ -182,6 +183,15 @@ for power, i in SLOTS do
 end
 local attackButton = powerButtons.attack
 
+-- Lampe de poche, pour tout le monde
+local torchButton = button(gui, "", Color3.fromRGB(70, 65, 90), function()
+	toServer:FireServer("torch")
+end)
+torchButton.AnchorPoint = Vector2.new(0, 0.5)
+torchButton.Position = UDim2.fromScale(0.02, 0.62)
+torchButton.Size = UDim2.fromScale(0.13, 0.075)
+torchButton.Visible = false
+
 -- F, R, G, T et V sont au même endroit en AZERTY et en QWERTY (Q ne l'est pas)
 local POWER_KEYS = {
 	[Enum.KeyCode.F] = "attack",
@@ -196,6 +206,9 @@ local POWER_KEYS = {
 	[Enum.KeyCode.DPadUp] = "scare",
 }
 UserInputService.InputBegan:Connect(function(input)
+	if (input.KeyCode == Enum.KeyCode.X or input.KeyCode == Enum.KeyCode.DPadDown) and torchButton.Visible and not UserInputService:GetFocusedTextBox() then
+		toServer:FireServer("torch")
+	end
 	local power = POWER_KEYS[input.KeyCode]
 	if kit == KITS.killer then
 		power = if power == "lock" then "trap" elseif power == "scream" then "doll" else power
@@ -564,6 +577,7 @@ function handlers.phase(data)
 	MiniGames.close()
 	kit = if isDouble then KITS.double elseif isKiller then KITS.killer else {}
 	powers.Visible = next(kit) ~= nil and not amDead and data.phase == "HUNT"
+	torchButton.Visible = inRound and not amDead and (data.phase == "CALM" or data.phase == "HUNT")
 	if data.phase == "HUNT" then
 		for power, b in powerButtons do
 			b.Visible = kit[power] == true
@@ -608,10 +622,16 @@ function handlers.role(data)
 	role.Text = t(data.text)
 	role.BackgroundColor3 = if isDouble or isKiller then Color3.fromRGB(110, 10, 20) else INK
 	role.Visible = true
+	torchButton.Visible = not amDead and (currentPhase == "CALM" or currentPhase == "HUNT")
 end
 
 function handlers.map(data)
 	currentMap = data.id
+	Mutation.map = data.id
+end
+
+function handlers.torch(data)
+	Torch.set(data)
 end
 
 -- Liste des missions, et leur objet entouré d'un halo dans le décor
@@ -846,6 +866,8 @@ end
 
 function handlers.dead()
 	amDead = true
+	torchButton.Visible = false
+	Torch.set(nil)
 	emoteBar.Visible = false
 	taskLabel.Visible = false
 	memo.Visible = false
@@ -919,6 +941,12 @@ while true do
 		local wait = math.ceil(attackReadyAt - os.clock())
 		attackButton.Text = if wait > 0 then t({ k = "btn.attack.wait", n = wait }) else t("btn.attack")
 		attackButton.BackgroundTransparency = if wait > 0 then 0.6 else 0
+	end
+	if torchButton.Visible then
+		local charge = Torch.charge()
+		torchButton.Text = t({ k = "btn.torch", n = math.ceil(charge * 100) })
+		torchButton.BackgroundColor3 = if charge < 0.2 then RED else Color3.fromRGB(70, 65, 90)
+		torchButton.BackgroundTransparency = if Torch.isOn() then 0 else 0.55
 	end
 	timer.Text = tostring(left)
 	timer.Visible = left > 0

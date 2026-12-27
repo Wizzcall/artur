@@ -327,7 +327,7 @@ function MapBuilder.buildArena(id, parent)
 	folder.Name = "Arena"
 	local part, _, label = tools(folder)
 	local random = Random.new(11)
-	local arena = { id = id, folder = folder, rooms = {}, lamps = {}, doors = {}, hideSpots = {}, fuseSpots = {}, spawns = {}, stations = {} }
+	local arena = { id = id, folder = folder, rooms = {}, lamps = {}, doors = {}, hideSpots = {}, fuseSpots = {}, batterySpots = {}, spawns = {}, stations = {} }
 
 	part("Ground", Vector3.new(400, 2, 400), Vector3.new(0, -2, 0), theme.ground, theme.groundMaterial)
 	part("Roof", Vector3.new(HALF * 2 + 3, 1, HALF * 2 + 3), Vector3.new(0, HEIGHT + 0.5, 0), theme.ceiling, theme.ceilingMaterial)
@@ -496,6 +496,7 @@ function MapBuilder.buildArena(id, parent)
 		for _, o in { { 7.6, 0 }, { -7.6, 0 }, { 0, 7.6 } } do
 			table.insert(arena.fuseSpots, center + Vector3.new(o[1], 1.5, o[2]))
 		end
+		table.insert(arena.batterySpots, center + Vector3.new(0, 0.4, -7.6))
 		for _, o in { { 5, 5 }, { -5, -5 } } do
 			table.insert(arena.spawns, center + Vector3.new(o[1], 3.5, o[2]))
 		end

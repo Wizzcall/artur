@@ -83,7 +83,7 @@ for _ = 1, 200 do
 	assert(#o == 4 and table.find(o, "🦊"))
 end
 
-local scenes = 0
+local scenes, prints, flat, packs = 0, 0, 0, 0
 local function simulate(playerCount, forced, leaver, size)
 	size = size or 8
 	local time, rng = 0, rngNew()
@@ -142,6 +142,13 @@ local function simulate(playerCount, forced, leaver, size)
 				assert(round:finishTask(p) and not round:finishTask(p))
 			end
 		end
+		for _, p in people do
+			assert(p.battery >= 0 and p.battery <= Config.TorchTime, "pile impossible")
+			assert(not p.lit or (p.alive and p.battery > 0 and (round.phase == "CALM" or round.phase == "HUNT")), "lampe allumée à tort")
+			if p.battery == 0 then flat += 1; assert(not round:toggleTorch(p), "lampe vide rallumée") end
+			if math.random() < 0.004 then round:toggleTorch(p) end
+			if math.random() < 0.003 and round:takeBattery(p) then packs += 1 end
+		end
 		if math.random() < 0.01 then round:sabotage(round.double) end
 		if math.random() < 0.01 then round:lockDoor(round.double) end
 		if math.random() < 0.01 then round:fakeScream(round.double) end
@@ -197,9 +204,10 @@ local function simulate(playerCount, forced, leaver, size)
 	function world:distance() return math.random() * 40 end
 	function world:lockDoor() return math.random() < 0.7 end
 	function world:kill(p) assert(not p.alive) end
-	for _, name in { "lights", "plate", "scatter", "sound", "sabotage", "scream", "hide", "emote", "taskEffect", "faceOff", "weapon", "removeTrap", "snare", "trial", "endTrial", "reveal" } do
+	for _, name in { "lights", "plate", "scatter", "sound", "sabotage", "scream", "hide", "emote", "taskEffect", "faceOff", "weapon", "removeTrap", "snare", "torch", "claw", "trial", "endTrial", "reveal" } do
 		world[name] = function() end
 	end
+	function world:footprint(p) assert(p == round.double and p.alive and not p.hidden and not p.inScene and round.phase == "HUNT", "trace au mauvais moment"); prints += 1 end
 	round = Round.new(world, Config, Rules, rng, people)
 	local winner = round:run(forced)
 	for _, p in people do
@@ -231,4 +239,5 @@ for _, leaver in { "DOUBLE", "TARGET", "RANDOM" } do
 	for _ = 1, 200 do simulate(3, nil, leaver) end
 end
 assert(scenes > 500, "la scène n'arrive presque jamais")
+assert(prints > 1000 and flat > 0 and packs > 100, "traces ou piles jamais utilisées")
 print("OK : tous les tests passent")

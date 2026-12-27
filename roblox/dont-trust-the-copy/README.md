@@ -34,6 +34,13 @@ Reconstruire : `rojo build -o DontTrustTheCopy.rbxlx` · Tests : `sh tests/run.s
 - **Taille du serveur** : 12 joueurs maximum.
 - **Questionnaire de maturité** : déclarer la peur forte, les sursauts et la violence sans sang.
 
+## Version 0.8 : la peur
+- **Cinq scènes** (`src/client/Mutation.luau`) : la transformation, le plafond, le miroir, la porte, il rampe. La transformation passe en premier, puis aucune ne revient avant que toutes soient passées.
+  Pour en tester une : `Config`, `ForceScene = "ceiling"`, `"mirror"`, `"door"`, `"crawl"` ou `"stand"`, avec `ForceRole = "WITNESS"`. Sans effet hors de Studio.
+- **Un look par map** (`Creature.luau`, table `DRESS`) : gelé au chalet, uniforme déchiré à l'école, bandages à l'hôpital.
+- **Traces** : après la scène, le Double laisse des griffures et des pas noirs (`TraceTime`, `TraceLife`).
+- **Lampe de poche** : touche **X**. S'use pendant la chasse, se recharge avec les piles vertes (`TorchTime`, `BatteryPack`, `Batteries`).
+
 ## Version 0.7
 - **Le monstre** est sculpté par `tools/sculpt.py`, qui écrit les maillages dans `src/client/Flesh`. `src/client/Sculpt.luau` les charge au lancement, `src/shared/Creature.luau` les anime.
   Il est déjà intégré (`assets/MonstreSculpte.rbxmx`, maillages et textures hébergés sur le compte Roblox qui a importé `Monstre.glb`). Si `tools/export_glb.py` crée une nouvelle version, il faut la réimporter.

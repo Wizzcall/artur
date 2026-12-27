@@ -322,6 +322,7 @@ function World:setArena(id)
 	self.fuses = {}
 	self.arena = MapBuilder.buildArena(id, self.map.folder)
 	self:_buildPrompts()
+	self:_buildBatteries()
 	self:_buildDoors()
 	self:_buildStations()
 	self:lights("warm")
@@ -464,6 +465,174 @@ function World:snare(p, caught)
 	end
 end
 
+-- ===== Lampe de poche et traces =====
+function World:torch(p, on)
+	local r = root(p)
+	if not r then
+		return
+	end
+	local old = p.model:FindFirstChild("Torch")
+	if old then
+		old:Destroy()
+	end
+	if self.round and self.round.phase == "HUNT" then
+		self:soundAt(r, Sounds.Torch.click, 0.35, 30)
+	end
+	if not on then
+		return
+	end
+	local torch = Instance.new("Model")
+	torch.Name = "Torch"
+	-- La lumière part du buste : stable, et elle survit à un changement d'apparence
+	local beam = Instance.new("Part")
+	beam.Name = "Beam"
+	beam.Size = Vector3.one * 0.2
+	beam.Transparency = 1
+	beam.CanCollide, beam.CanQuery, beam.CanTouch, beam.Massless = false, false, false, true
+	beam.CFrame = r.CFrame * CFrame.new(0, 0.9, -1)
+	local light = Instance.new("SpotLight")
+	light.Face = Enum.NormalId.Front
+	light.Angle, light.Range, light.Brightness = 62, 44, 2.6
+	light.Color = Color3.fromRGB(255, 240, 214)
+	light.Shadows = true
+	light.Parent = beam
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0, weld.Part1 = r, beam
+	weld.Parent = beam
+	beam.Parent = torch
+	local hand = p.model:FindFirstChild("LeftHand") or p.model:FindFirstChild("Left Arm")
+	if hand then
+		for i, size in { Vector3.new(1, 0.3, 0.3), Vector3.new(0.3, 0.44, 0.44) } do
+			local tube = Instance.new("Part")
+			tube.Shape = Enum.PartType.Cylinder
+			tube.Size = size
+			tube.CFrame = hand.CFrame * CFrame.new(0, -0.2, if i == 1 then -0.3 else -0.9) * CFrame.Angles(0, math.rad(90), 0)
+			tube.Color = if i == 1 then Color3.fromRGB(34, 34, 38) else Color3.fromRGB(255, 240, 214)
+			tube.Material = if i == 1 then Enum.Material.Metal else Enum.Material.Neon
+			tube.CanCollide, tube.CanQuery, tube.CanTouch, tube.Massless = false, false, false, true
+			local grip = Instance.new("WeldConstraint")
+			grip.Part0, grip.Part1 = hand, tube
+			grip.Parent = tube
+			tube.Parent = torch
+		end
+	end
+	torch.Parent = p.model
+end
+
+local SOOT = Color3.fromRGB(6, 4, 6)
+local function stain(parent, cframe, size, life)
+	local mark = Instance.new("Part")
+	mark.Name = "Trace"
+	mark.Size = size
+	mark.CFrame = cframe
+	mark.Color = SOOT
+	mark.Material = Enum.Material.SmoothPlastic
+	mark.Anchored = true
+	mark.CanCollide, mark.CanQuery, mark.CanTouch, mark.CastShadow = false, false, false, false
+	local mesh = Instance.new("SpecialMesh")
+	mesh.MeshType = Enum.MeshType.Sphere
+	mesh.Parent = mark
+	mark.Parent = parent
+	TweenService:Create(mark, TweenInfo.new(life * 0.4, Enum.EasingStyle.Linear, Enum.EasingDirection.Out, 0, false, life * 0.6), { Transparency = 1 }):Play()
+	Debris:AddItem(mark, life)
+end
+
+-- Griffures au sol, là où il s'est transformé
+function World:claw(p)
+	local r = root(p)
+	if not r then
+		return
+	end
+	local base = CFrame.new(r.Position.X, 0.12, r.Position.Z) * CFrame.Angles(0, self.rng:NextNumber() * 6, 0)
+	for hand = -1, 1, 2 do
+		for i = -2, 2 do
+			stain(self.arena.folder, base * CFrame.new(hand * 1.7 + i * 0.3, 0, math.abs(i) * 0.2) * CFrame.Angles(0, i * 0.07, 0), Vector3.new(0.13, 0.04, 3 - math.abs(i) * 0.4), Config.TraceLife * 2)
+		end
+	end
+	p.lastPrint = r.Position
+end
+
+-- Un pas noir tous les deux mètres, du côté du pied qui avance
+function World:footprint(p)
+	local r = root(p)
+	if not r then
+		return
+	end
+	local from = p.lastPrint or r.Position
+	local move = (r.Position - from) * Vector3.new(1, 0, 1)
+	if move.Magnitude < 2.4 then
+		return
+	end
+	p.lastPrint = r.Position
+	p.leftFoot = not p.leftFoot
+	local ground = Vector3.new(r.Position.X, 0.12, r.Position.Z)
+	local foot = CFrame.lookAt(ground, ground + move) * CFrame.new(if p.leftFoot then -0.5 else 0.5, 0, 0)
+	stain(self.arena.folder, foot, Vector3.new(0.55, 0.05, 1.3), Config.TraceLife)
+	for i = -1, 1 do -- trois longs orteils : ce n'est pas un pied humain
+		stain(self.arena.folder, foot * CFrame.new(i * 0.24, 0, -0.95) * CFrame.Angles(0, i * -0.3, 0), Vector3.new(0.14, 0.05, 0.8), Config.TraceLife)
+	end
+end
+
+function World:_buildBatteries()
+	self.batteries = {}
+	for _, position in self.arena.batterySpots do
+		local model = Instance.new("Model")
+		model.Name = "Battery"
+		local at = CFrame.new(position) * CFrame.Angles(0, self.rng:NextNumber() * 6, 0)
+		ghostPart(model, Vector3.new(1.1, 0.6, 0.6), at, Color3.fromRGB(28, 30, 32), Enum.Material.Metal, Enum.PartType.Cylinder)
+		local glow = ghostPart(model, Vector3.new(0.5, 0.64, 0.64), at * CFrame.new(-0.2, 0, 0), Color3.fromRGB(70, 255, 120), Enum.Material.Neon, Enum.PartType.Cylinder)
+		ghostPart(model, Vector3.new(0.16, 0.26, 0.26), at * CFrame.new(0.62, 0, 0), Color3.fromRGB(190, 190, 190), Enum.Material.Metal, Enum.PartType.Cylinder)
+		local light = Instance.new("PointLight")
+		light.Color, light.Range, light.Brightness = glow.Color, 7, 0.8
+		light.Parent = glow
+		local prompt = Instance.new("ProximityPrompt")
+		prompt:SetAttribute("ActionKey", "prompt.take")
+		prompt:SetAttribute("ObjectKey", "prompt.battery")
+		prompt.HoldDuration = 0
+		prompt.MaxActivationDistance = 8
+		prompt.RequiresLineOfSight = false
+		prompt.Parent = glow
+		local entry = { part = glow, model = model, active = false }
+		table.insert(self.batteries, entry)
+		prompt.Triggered:Connect(function(player)
+			local p = self:_participant(player)
+			if p then
+				self:takeBattery(p, entry)
+			end
+		end)
+	end
+	self:_fillBatteries()
+end
+
+function World:_fillBatteries(except)
+	local free, active = {}, 0
+	for _, entry in self.batteries do
+		if entry.active then
+			active += 1
+		elseif entry ~= except then
+			table.insert(free, entry)
+		end
+	end
+	for _, entry in Rules.shuffle(self.rng, free) do
+		if active >= Config.Batteries then
+			break
+		end
+		entry.active = true
+		entry.model.Parent = self.arena.folder
+		active += 1
+	end
+end
+
+function World:takeBattery(p, entry)
+	if entry.active and self.round and self.round:takeBattery(p) then
+		entry.active = false
+		entry.model.Parent = nil
+		self:_fillBatteries(entry)
+		return true
+	end
+	return false
+end
+
 -- ===== Fusibles et générateur =====
 function World:_participant(player)
 	if self.round then
@@ -589,7 +758,7 @@ end
 function World:_applyLights(mode)
 	local settings = {
 		warm = { true, nil, 1.5 },
-		dim = { true, Color3.fromRGB(150, 160, 230), 0.6 },
+		dim = { true, Color3.fromRGB(150, 160, 230), 0.42 },
 		off = { false, Color3.new(0, 0, 0), 0 },
 	}
 	local s = settings[mode]

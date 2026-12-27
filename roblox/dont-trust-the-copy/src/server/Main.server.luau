@@ -206,6 +206,8 @@ toServer.OnServerEvent:Connect(function(player, kind, value)
 		round:fakeScream(p)
 	elseif kind == "scare" then
 		round:scare(p)
+	elseif kind == "torch" then
+		round:toggleTorch(p)
 	elseif kind == "taskDone" then
 		round:finishTask(p)
 	elseif kind == "trap" or kind == "doll" then

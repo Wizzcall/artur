@@ -2,6 +2,8 @@
 return {
 	-- TEST DANS STUDIO UNIQUEMENT : "DOUBLE", "KILLER", "TARGET" (le vrai copié), "WITNESS" ou nil (hasard)
 	ForceRole = nil :: string?,
+	-- TEST DANS STUDIO UNIQUEMENT : la scène du Double, "stand", "ceiling", "mirror", "door", "crawl" ou nil (hasard)
+	ForceScene = nil :: string?,
 
 	MaxParticipants = 12,
 	MinParticipants = 8, -- complété par des bots s'il manque des joueurs
@@ -42,6 +44,13 @@ return {
 	SceneCry = 4, -- instant du cri dans la scène
 	StunTime = 3.5, -- vision trouble et jambes lourdes au réveil
 	BotScareChance = 0.5,
+	TraceTime = 8, -- après la scène, le Double laisse des pas noirs pendant ce temps
+	TraceLife = 10, -- chaque trace s'efface au bout de ce temps
+
+	-- Lampe de poche : elle ne s'use que pendant la chasse, et revient pleine à chaque nuit
+	TorchTime = 40,
+	BatteryPack = 20, -- secondes rendues par une pile
+	Batteries = 5, -- piles présentes en même temps sur la map
 
 	-- Le Tueur, complice armé du Double
 	KillerFrom = 8, -- présent à partir de ce nombre de participants

@@ -42,6 +42,7 @@ function Round.new(world, config, rules, rng, participants)
 		p.hidden, p.hiddenUntil, p.hideReady, p.emoteReady, p.word = nil, 0, 0, 0, ""
 		p.trappedUntil, p.inScene, p.scaredNight, p.game = nil, nil, 0, nil
 		p.tasks, p.tasksDone, p.doors, p.hides = {}, 0, 0, 0
+		p.torch, p.lit, p.battery = false, false, config.TorchTime
 	end
 	return self
 end
@@ -70,6 +71,7 @@ end
 function Round:setPhase(name, duration, title, subtitle)
 	self.phase = name
 	self.phaseStart = self.world:now()
+	self:updateTorches() -- toutes éteintes hors du calme et de la chasse
 	self.world:send(nil, "phase", {
 		phase = name,
 		night = self.night,
@@ -88,6 +90,7 @@ function Round:waitPhase(duration, early)
 		end
 		self:updateHidden()
 		self:updateTraps()
+		self:updateTorches()
 		self.world:wait(0.1)
 	end
 end
@@ -115,6 +118,61 @@ function Round:deposit(p)
 	self.world:send(p, "carry", { carrying = false })
 	self.world:sound("fuse")
 	self:sendProgress()
+	return true
+end
+
+-- ===== Lampes de poche =====
+-- `torch` : le joueur la veut allumée ; `lit` : elle éclaire vraiment
+function Round:sendTorch(p)
+	self.world:send(p, "torch", { on = p.lit, charge = p.battery, max = self.config.TorchTime, drains = self.phase == "HUNT" })
+end
+
+function Round:updateTorches()
+	local now = self.world:now()
+	local elapsed = now - (self.torchAt or now)
+	self.torchAt = now
+	local usable = self.phase == "CALM" or self.phase == "HUNT"
+	for _, p in self.participants do
+		if p.lit and self.phase == "HUNT" then
+			p.battery = math.max(0, p.battery - elapsed)
+			if p.battery <= 0 then
+				p.torch = false
+				self.world:send(p, "toast", { text = "toast.flat" })
+			end
+		end
+		local lit = usable and p.alive and p.torch and not p.hidden and not p.inScene
+		if lit ~= p.lit then
+			p.lit = lit
+			self.world:torch(p, lit)
+			self:sendTorch(p)
+		end
+	end
+end
+
+function Round:toggleTorch(p)
+	if not p.alive or p.inScene or (self.phase ~= "CALM" and self.phase ~= "HUNT") or self:outcome() then
+		return false
+	end
+	if not p.torch and p.battery <= 0 then
+		self.world:send(p, "toast", { text = "toast.flat" })
+		return false
+	end
+	p.torch = not p.torch
+	self:updateTorches()
+	return true
+end
+
+function Round:takeBattery(p)
+	if not self:canInteract(p) then
+		return false
+	end
+	if p.battery >= self.config.TorchTime then
+		self.world:send(p, "toast", { text = "toast.full" })
+		return false
+	end
+	p.battery = math.min(self.config.TorchTime, p.battery + self.config.BatteryPack)
+	self:sendTorch(p)
+	self.world:send(p, "toast", { text = "toast.battery" })
 	return true
 end
 
@@ -208,6 +266,7 @@ function Round:eliminate(p)
 	p.carrying = false
 	p.hidden = nil
 	p.trappedUntil, p.inScene = nil, nil
+	self:updateTorches()
 	self.world:kill(p)
 	self.world:send(p, "dead", {})
 end
@@ -344,8 +403,21 @@ end
 function Round:updateTraps()
 	for _, p in self.participants do
 		if p.trappedUntil and self.world:now() >= p.trappedUntil then
+			local changed = p.inScene and p == self.double
 			p.trappedUntil, p.inScene = nil, nil
 			self.world:snare(p, false)
+			if changed and self.phase == "HUNT" then -- il redevient humain, mais pas tout à fait
+				self.traceUntil = self.world:now() + self.config.TraceTime
+				self.world:claw(p)
+				self.world:send(p, "toast", { text = { k = "toast.trace", n = self.config.TraceTime }, seconds = 5 })
+			end
+		end
+	end
+	if self.traceUntil then
+		if self.world:now() >= self.traceUntil or not self.double.alive then
+			self.traceUntil = nil
+		elseif not self.double.hidden then
+			self.world:footprint(self.double)
 		end
 	end
 	-- Le cri de la scène s'entend dans toute la map, comme une vraie mort
@@ -385,7 +457,7 @@ function Round:clearTraps()
 		self.world:removeTrap(trap.id)
 	end
 	self.traps = {}
-	self.sceneCry = nil
+	self.sceneCry, self.traceUntil = nil, nil
 	for _, p in self.participants do
 		if p.trappedUntil then
 			p.trappedUntil, p.inScene = nil, nil
@@ -716,6 +788,9 @@ function Round:calm()
 	end
 	self.world:lights("warm")
 	self.world:scatter(self:living())
+	for _, p in self:living() do
+		p.torch, p.battery = false, self.config.TorchTime
+	end
 	if self.night == 1 then
 		self:setPhase(
 			"CALM",
@@ -782,6 +857,9 @@ end
 
 function Round:hunt()
 	self.world:lights("dim")
+	for _, p in self:living() do
+		p.torch = true -- tout le monde commence allumé : à chacun d'économiser
+	end
 	self:setPhase(
 		"HUNT",
 		self.config.HuntTime,
@@ -1078,6 +1156,7 @@ function Round:run(forced)
 	end
 	local winner = self:outcome() or "DOUBLE" -- les nuits sont écoulées
 	self.phase = "END"
+	self:updateTorches()
 	self.world:send(nil, "end", {
 		winner = winner,
 		doubleName = self.double.name,
