@@ -17,9 +17,602 @@
     </Properties>
     <Item class="Folder" referent="3">
       <Properties>
+        <string name="Name">MonstreSculpte</string>
+      </Properties>
+      <Item class="MeshPart" referent="4">
+        <Properties>
+          <string name="Name">Head</string>
+          <bool name="Anchored">true</bool>
+          <CoordinateFrame name="CFrame">
+            <X>-0.001421195</X>
+            <Y>13.787607</Y>
+            <Z>0.29223466</Z>
+            <R00>1</R00>
+            <R01>0</R01>
+            <R02>0</R02>
+            <R10>0</R10>
+            <R11>1</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="CanTouch">false</bool>
+          <Vector3 name="InitialSize">
+            <X>1.4825325</X>
+            <Y>1.8119373</Y>
+            <Z>1.7595925</Z>
+          </Vector3>
+          <bool name="Massless">true</bool>
+          <token name="Material">272</token>
+          <Content name="MeshContent">
+            <uri>rbxassetid://87739706441337</uri>
+          </Content>
+          <Vector3 name="size">
+            <X>1.4825325</X>
+            <Y>1.8119373</Y>
+            <Z>1.7595925</Z>
+          </Vector3>
+        </Properties>
+        <Item class="SurfaceAppearance" referent="5">
+          <Properties>
+            <string name="Name">SurfaceAppearance</string>
+            <Content name="ColorMapContent">
+              <uri>rbxassetid://113298990289900</uri>
+            </Content>
+            <Content name="NormalMapContent">
+              <uri>rbxassetid://95278866536133</uri>
+            </Content>
+          </Properties>
+        </Item>
+      </Item>
+      <Item class="MeshPart" referent="6">
+        <Properties>
+          <string name="Name">Jaw</string>
+          <bool name="Anchored">true</bool>
+          <CoordinateFrame name="CFrame">
+            <X>0.0032221559</X>
+            <Y>12.745639</Y>
+            <Z>0.652972</Z>
+            <R00>1</R00>
+            <R01>0</R01>
+            <R02>0</R02>
+            <R10>0</R10>
+            <R11>1</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="CanTouch">false</bool>
+          <Vector3 name="InitialSize">
+            <X>1.2505713</X>
+            <Y>1.3692255</Y>
+            <Z>1.0694506</Z>
+          </Vector3>
+          <bool name="Massless">true</bool>
+          <token name="Material">272</token>
+          <Content name="MeshContent">
+            <uri>rbxassetid://105185865156289</uri>
+          </Content>
+          <Vector3 name="size">
+            <X>1.2505713</X>
+            <Y>1.3692255</Y>
+            <Z>1.0694506</Z>
+          </Vector3>
+        </Properties>
+        <Item class="SurfaceAppearance" referent="7">
+          <Properties>
+            <string name="Name">SurfaceAppearance</string>
+            <Content name="ColorMapContent">
+              <uri>rbxassetid://84306279806230</uri>
+            </Content>
+            <Content name="NormalMapContent">
+              <uri>rbxassetid://106619584287155</uri>
+            </Content>
+          </Properties>
+        </Item>
+      </Item>
+      <Item class="MeshPart" referent="8">
+        <Properties>
+          <string name="Name">Hair</string>
+          <bool name="Anchored">true</bool>
+          <CoordinateFrame name="CFrame">
+            <X>0.021906901</X>
+            <Y>13.289777</Y>
+            <Z>0.24998951</Z>
+            <R00>1</R00>
+            <R01>0</R01>
+            <R02>0</R02>
+            <R10>0</R10>
+            <R11>1</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="CanTouch">false</bool>
+          <Vector3 name="InitialSize">
+            <X>1.557199</X>
+            <Y>2.849493</Y>
+            <Z>1.7367151</Z>
+          </Vector3>
+          <bool name="Massless">true</bool>
+          <token name="Material">272</token>
+          <Content name="MeshContent">
+            <uri>rbxassetid://138903663830557</uri>
+          </Content>
+          <Vector3 name="size">
+            <X>1.557199</X>
+            <Y>2.849493</Y>
+            <Z>1.7367151</Z>
+          </Vector3>
+        </Properties>
+        <Item class="SurfaceAppearance" referent="9">
+          <Properties>
+            <string name="Name">SurfaceAppearance</string>
+            <Content name="ColorMapContent">
+              <uri>rbxassetid://82042434472065</uri>
+            </Content>
+            <Content name="NormalMapContent">
+              <uri>rbxassetid://82078609216568</uri>
+            </Content>
+          </Properties>
+        </Item>
+      </Item>
+      <Item class="MeshPart" referent="10">
+        <Properties>
+          <string name="Name">UpperTorso</string>
+          <bool name="Anchored">true</bool>
+          <CoordinateFrame name="CFrame">
+            <X>-0.0058518467</X>
+            <Y>11.481195</Y>
+            <Z>0.25611645</Z>
+            <R00>1</R00>
+            <R01>0</R01>
+            <R02>0</R02>
+            <R10>0</R10>
+            <R11>1</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="CanTouch">false</bool>
+          <Vector3 name="InitialSize">
+            <X>2.5093253</X>
+            <Y>3.462617</Y>
+            <Z>1.1520541</Z>
+          </Vector3>
+          <bool name="Massless">true</bool>
+          <token name="Material">272</token>
+          <Content name="MeshContent">
+            <uri>rbxassetid://81803161302971</uri>
+          </Content>
+          <Vector3 name="size">
+            <X>2.5093253</X>
+            <Y>3.462617</Y>
+            <Z>1.1520541</Z>
+          </Vector3>
+        </Properties>
+        <Item class="SurfaceAppearance" referent="11">
+          <Properties>
+            <string name="Name">SurfaceAppearance</string>
+            <Content name="ColorMapContent">
+              <uri>rbxassetid://135011864152419</uri>
+            </Content>
+            <Content name="NormalMapContent">
+              <uri>rbxassetid://97008413512945</uri>
+            </Content>
+          </Properties>
+        </Item>
+      </Item>
+      <Item class="MeshPart" referent="12">
+        <Properties>
+          <string name="Name">LowerTorso</string>
+          <bool name="Anchored">true</bool>
+          <CoordinateFrame name="CFrame">
+            <X>-0.00058631273</X>
+            <Y>9.13875</Y>
+            <Z>0.31344166</Z>
+            <R00>1</R00>
+            <R01>0</R01>
+            <R02>0</R02>
+            <R10>0</R10>
+            <R11>1</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="CanTouch">false</bool>
+          <Vector3 name="InitialSize">
+            <X>1.4662971</X>
+            <Y>2.0464551</Y>
+            <Z>0.89816195</Z>
+          </Vector3>
+          <bool name="Massless">true</bool>
+          <token name="Material">272</token>
+          <Content name="MeshContent">
+            <uri>rbxassetid://100682413601395</uri>
+          </Content>
+          <Vector3 name="size">
+            <X>1.4662971</X>
+            <Y>2.0464551</Y>
+            <Z>0.89816195</Z>
+          </Vector3>
+        </Properties>
+        <Item class="SurfaceAppearance" referent="13">
+          <Properties>
+            <string name="Name">SurfaceAppearance</string>
+            <Content name="ColorMapContent">
+              <uri>rbxassetid://93776458777852</uri>
+            </Content>
+            <Content name="NormalMapContent">
+              <uri>rbxassetid://97556411168646</uri>
+            </Content>
+          </Properties>
+        </Item>
+      </Item>
+      <Item class="MeshPart" referent="14">
+        <Properties>
+          <string name="Name">UpperArm</string>
+          <bool name="Anchored">true</bool>
+          <CoordinateFrame name="CFrame">
+            <X>-1.3016278</X>
+            <Y>10.668541</Y>
+            <Z>0.32145947</Z>
+            <R00>1</R00>
+            <R01>0</R01>
+            <R02>0</R02>
+            <R10>0</R10>
+            <R11>1</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="CanTouch">false</bool>
+          <Vector3 name="InitialSize">
+            <X>0.5307225</X>
+            <Y>2.9532132</Y>
+            <Z>0.5334145</Z>
+          </Vector3>
+          <bool name="Massless">true</bool>
+          <token name="Material">272</token>
+          <Content name="MeshContent">
+            <uri>rbxassetid://83701696165878</uri>
+          </Content>
+          <Vector3 name="size">
+            <X>0.5307225</X>
+            <Y>2.9532132</Y>
+            <Z>0.5334145</Z>
+          </Vector3>
+        </Properties>
+        <Item class="SurfaceAppearance" referent="15">
+          <Properties>
+            <string name="Name">SurfaceAppearance</string>
+            <Content name="ColorMapContent">
+              <uri>rbxassetid://70686307490797</uri>
+            </Content>
+            <Content name="NormalMapContent">
+              <uri>rbxassetid://113175300541985</uri>
+            </Content>
+          </Properties>
+        </Item>
+      </Item>
+      <Item class="MeshPart" referent="16">
+        <Properties>
+          <string name="Name">LowerArm</string>
+          <bool name="Anchored">true</bool>
+          <CoordinateFrame name="CFrame">
+            <X>-1.39863</X>
+            <Y>8.163774</Y>
+            <Z>0.32034096</Z>
+            <R00>1</R00>
+            <R01>0</R01>
+            <R02>0</R02>
+            <R10>0</R10>
+            <R11>1</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="CanTouch">false</bool>
+          <Vector3 name="InitialSize">
+            <X>0.474079</X>
+            <Y>3.1031156</Y>
+            <Z>0.45985872</Z>
+          </Vector3>
+          <bool name="Massless">true</bool>
+          <token name="Material">272</token>
+          <Content name="MeshContent">
+            <uri>rbxassetid://135478061867189</uri>
+          </Content>
+          <Vector3 name="size">
+            <X>0.474079</X>
+            <Y>3.1031156</Y>
+            <Z>0.45985872</Z>
+          </Vector3>
+        </Properties>
+        <Item class="SurfaceAppearance" referent="17">
+          <Properties>
+            <string name="Name">SurfaceAppearance</string>
+            <Content name="ColorMapContent">
+              <uri>rbxassetid://96221172237695</uri>
+            </Content>
+            <Content name="NormalMapContent">
+              <uri>rbxassetid://88844052326756</uri>
+            </Content>
+          </Properties>
+        </Item>
+      </Item>
+      <Item class="MeshPart" referent="18">
+        <Properties>
+          <string name="Name">Hand</string>
+          <bool name="Anchored">true</bool>
+          <CoordinateFrame name="CFrame">
+            <X>-1.5445417</X>
+            <Y>5.7781944</Y>
+            <Z>0.4194674</Z>
+            <R00>1</R00>
+            <R01>0</R01>
+            <R02>0</R02>
+            <R10>0</R10>
+            <R11>1</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="CanTouch">false</bool>
+          <Vector3 name="InitialSize">
+            <X>0.9501562</X>
+            <Y>2.4379635</Y>
+            <Z>0.528708</Z>
+          </Vector3>
+          <bool name="Massless">true</bool>
+          <token name="Material">272</token>
+          <Content name="MeshContent">
+            <uri>rbxassetid://127138063126194</uri>
+          </Content>
+          <Vector3 name="size">
+            <X>0.9501562</X>
+            <Y>2.4379635</Y>
+            <Z>0.528708</Z>
+          </Vector3>
+        </Properties>
+        <Item class="SurfaceAppearance" referent="19">
+          <Properties>
+            <string name="Name">SurfaceAppearance</string>
+            <Content name="ColorMapContent">
+              <uri>rbxassetid://123058934050741</uri>
+            </Content>
+            <Content name="NormalMapContent">
+              <uri>rbxassetid://76552857720584</uri>
+            </Content>
+          </Properties>
+        </Item>
+      </Item>
+      <Item class="MeshPart" referent="20">
+        <Properties>
+          <string name="Name">LeftHand</string>
+          <bool name="Anchored">true</bool>
+          <CoordinateFrame name="CFrame">
+            <X>1.5447031</X>
+            <Y>5.7781944</Y>
+            <Z>0.41946715</Z>
+            <R00>1</R00>
+            <R01>0</R01>
+            <R02>0</R02>
+            <R10>0</R10>
+            <R11>1</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="CanTouch">false</bool>
+          <Vector3 name="InitialSize">
+            <X>0.9501562</X>
+            <Y>2.4379635</Y>
+            <Z>0.5287081</Z>
+          </Vector3>
+          <bool name="Massless">true</bool>
+          <token name="Material">272</token>
+          <Content name="MeshContent">
+            <uri>rbxassetid://98007645022044</uri>
+          </Content>
+          <Vector3 name="size">
+            <X>0.9501562</X>
+            <Y>2.4379635</Y>
+            <Z>0.5287081</Z>
+          </Vector3>
+        </Properties>
+        <Item class="SurfaceAppearance" referent="21">
+          <Properties>
+            <string name="Name">SurfaceAppearance</string>
+            <Content name="ColorMapContent">
+              <uri>rbxassetid://123058934050741</uri>
+            </Content>
+            <Content name="NormalMapContent">
+              <uri>rbxassetid://76552857720584</uri>
+            </Content>
+          </Properties>
+        </Item>
+      </Item>
+      <Item class="MeshPart" referent="22">
+        <Properties>
+          <string name="Name">UpperLeg</string>
+          <bool name="Anchored">true</bool>
+          <CoordinateFrame name="CFrame">
+            <X>-0.5038628</X>
+            <Y>7.670807</Y>
+            <Z>0.3212434</Z>
+            <R00>1</R00>
+            <R01>0</R01>
+            <R02>0</R02>
+            <R10>0</R10>
+            <R11>1</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="CanTouch">false</bool>
+          <Vector3 name="InitialSize">
+            <X>0.6884407</X>
+            <Y>3.1169448</Y>
+            <Z>0.7040969</Z>
+          </Vector3>
+          <bool name="Massless">true</bool>
+          <token name="Material">272</token>
+          <Content name="MeshContent">
+            <uri>rbxassetid://76811375686540</uri>
+          </Content>
+          <Vector3 name="size">
+            <X>0.6884407</X>
+            <Y>3.1169448</Y>
+            <Z>0.7040969</Z>
+          </Vector3>
+        </Properties>
+        <Item class="SurfaceAppearance" referent="23">
+          <Properties>
+            <string name="Name">SurfaceAppearance</string>
+            <Content name="ColorMapContent">
+              <uri>rbxassetid://92967154045724</uri>
+            </Content>
+            <Content name="NormalMapContent">
+              <uri>rbxassetid://80405438080086</uri>
+            </Content>
+          </Properties>
+        </Item>
+      </Item>
+      <Item class="MeshPart" referent="24">
+        <Properties>
+          <string name="Name">LowerLeg</string>
+          <bool name="Anchored">true</bool>
+          <CoordinateFrame name="CFrame">
+            <X>-0.4988834</X>
+            <Y>5.219241</Y>
+            <Z>0.31873804</Z>
+            <R00>1</R00>
+            <R01>0</R01>
+            <R02>0</R02>
+            <R10>0</R10>
+            <R11>1</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="CanTouch">false</bool>
+          <Vector3 name="InitialSize">
+            <X>0.5763787</X>
+            <Y>3.1128988</Y>
+            <Z>0.5697156</Z>
+          </Vector3>
+          <bool name="Massless">true</bool>
+          <token name="Material">272</token>
+          <Content name="MeshContent">
+            <uri>rbxassetid://90707615381772</uri>
+          </Content>
+          <Vector3 name="size">
+            <X>0.5763787</X>
+            <Y>3.1128988</Y>
+            <Z>0.5697156</Z>
+          </Vector3>
+        </Properties>
+        <Item class="SurfaceAppearance" referent="25">
+          <Properties>
+            <string name="Name">SurfaceAppearance</string>
+            <Content name="ColorMapContent">
+              <uri>rbxassetid://110551313669772</uri>
+            </Content>
+            <Content name="NormalMapContent">
+              <uri>rbxassetid://84576534257750</uri>
+            </Content>
+          </Properties>
+        </Item>
+      </Item>
+      <Item class="MeshPart" referent="26">
+        <Properties>
+          <string name="Name">Foot</string>
+          <bool name="Anchored">true</bool>
+          <CoordinateFrame name="CFrame">
+            <X>-0.5005599</X>
+            <Y>3.9177876</Y>
+            <Z>0.55643725</Z>
+            <R00>1</R00>
+            <R01>0</R01>
+            <R02>0</R02>
+            <R10>0</R10>
+            <R11>1</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="CanTouch">false</bool>
+          <Vector3 name="InitialSize">
+            <X>0.60404885</X>
+            <Y>0.46056798</Y>
+            <Z>1.5610147</Z>
+          </Vector3>
+          <bool name="Massless">true</bool>
+          <token name="Material">272</token>
+          <Content name="MeshContent">
+            <uri>rbxassetid://85559741368852</uri>
+          </Content>
+          <Vector3 name="size">
+            <X>0.60404885</X>
+            <Y>0.46056798</Y>
+            <Z>1.5610147</Z>
+          </Vector3>
+        </Properties>
+        <Item class="SurfaceAppearance" referent="27">
+          <Properties>
+            <string name="Name">SurfaceAppearance</string>
+            <Content name="ColorMapContent">
+              <uri>rbxassetid://135186634840435</uri>
+            </Content>
+            <Content name="NormalMapContent">
+              <uri>rbxassetid://131461077578719</uri>
+            </Content>
+          </Properties>
+        </Item>
+      </Item>
+    </Item>
+    <Item class="Folder" referent="28">
+      <Properties>
         <string name="Name">Shared</string>
       </Properties>
-      <Item class="ModuleScript" referent="4">
+      <Item class="ModuleScript" referent="29">
         <Properties>
           <string name="Name">Config</string>
           <string name="Source"><![CDATA[-- Tous les réglages du jeu sont ici : change une valeur, relance, teste.
@@ -148,7 +741,7 @@ return {
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="5">
+      <Item class="ModuleScript" referent="30">
         <Properties>
           <string name="Name">Creature</string>
           <string name="Source"><![CDATA[-- Le monstre : un corps décharné, sculpté membre par membre.
@@ -460,7 +1053,7 @@ return Creature
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="6">
+      <Item class="ModuleScript" referent="31">
         <Properties>
           <string name="Name">MonsterLayout</string>
           <string name="Source"><![CDATA[-- Généré par tools/export_glb.py
@@ -482,7 +1075,7 @@ return {
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="7">
+      <Item class="ModuleScript" referent="32">
         <Properties>
           <string name="Name">Rules</string>
           <string name="Source"><![CDATA[--!strict
@@ -560,7 +1153,7 @@ return Rules
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="8">
+      <Item class="ModuleScript" referent="33">
         <Properties>
           <string name="Name">Sounds</string>
           <string name="Source"><![CDATA[-- Tous les sons du jeu. Sources : banques ProSoundEffects et APM, sous licence dans Roblox.
@@ -706,7 +1299,7 @@ return {
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="9">
+      <Item class="ModuleScript" referent="34">
         <Properties>
           <string name="Name">Texts</string>
           <string name="Source"><![CDATA[--!strict
@@ -968,15 +1561,15 @@ return Texts
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="10">
+  <Item class="ServerScriptService" referent="35">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Folder" referent="11">
+    <Item class="Folder" referent="36">
       <Properties>
         <string name="Name">Server</string>
       </Properties>
-      <Item class="ModuleScript" referent="12">
+      <Item class="ModuleScript" referent="37">
         <Properties>
           <string name="Name">Bots</string>
           <string name="Source"><![CDATA[-- Comportement des bots : se promener, réparer, et chasser s'ils sont le Double.
@@ -1217,7 +1810,7 @@ return Bots
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="13">
+      <Item class="ModuleScript" referent="38">
         <Properties>
           <string name="Name">Data</string>
           <string name="Source"><![CDATA[-- Pièces, victoires et effets : chargement, sauvegarde, achats.
@@ -1490,7 +2083,7 @@ return Data
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="14">
+      <Item class="ModuleScript" referent="39">
         <Properties>
           <string name="Name">Leaderboards</string>
           <string name="Source"><![CDATA[-- Classements mondiaux du lobby : meilleurs détectives et meilleurs menteurs.
@@ -1555,7 +2148,7 @@ return Leaderboards
 ]]></string>
         </Properties>
       </Item>
-      <Item class="Script" referent="15">
+      <Item class="Script" referent="40">
         <Properties>
           <string name="Name">Main</string>
           <token name="RunContext">0</token>
@@ -1923,7 +2516,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="16">
+      <Item class="ModuleScript" referent="41">
         <Properties>
           <string name="Name">MapBuilder</string>
           <string name="Source"><![CDATA[-- Construit le lobby, la salle du procès et, à chaque partie, la map choisie.
@@ -2457,7 +3050,7 @@ return MapBuilder
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="17">
+      <Item class="ModuleScript" referent="42">
         <Properties>
           <string name="Name">Monsters</string>
           <string name="Source"><![CDATA[-- Prépare les vrais modèles 3D de monstres et les met à disposition des joueurs.
@@ -2521,6 +3114,9 @@ end
 
 -- Monstre.glb, importé dans Studio : on le retrouve où qu'il soit et on le range
 local function findSculpture()
+	if ReplicatedStorage:FindFirstChild("MonstreSculpte") then
+		return -- déjà intégré au jeu (assets/MonstreSculpte.rbxmx)
+	end
 	local found = {}
 	for _, place in { workspace, ReplicatedStorage, ServerStorage } do
 		for _, object in place:GetDescendants() do
@@ -2584,7 +3180,7 @@ return Monsters
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="18">
+      <Item class="ModuleScript" referent="43">
         <Properties>
           <string name="Name">Profile</string>
           <string name="Source"><![CDATA[--!strict
@@ -2751,7 +3347,7 @@ return Profile
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="19">
+      <Item class="ModuleScript" referent="44">
         <Properties>
           <string name="Name">Props</string>
           <string name="Source"><![CDATA[-- Bibliothèque de meubles détaillés. Chaque meuble tient dans 8 x 8 studs :
@@ -3347,7 +3943,7 @@ return Props
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="20">
+      <Item class="ModuleScript" referent="45">
         <Properties>
           <string name="Name">Round</string>
           <string name="Source"><![CDATA[-- Déroulé d'une partie. N'appelle aucune API Roblox : tout passe par `world`,
@@ -4444,7 +5040,7 @@ return Round
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="21">
+      <Item class="ModuleScript" referent="46">
         <Properties>
           <string name="Name">Shop</string>
           <string name="Source"><![CDATA[-- Achats en Robux : packs de pièces, pass VIP, effets exclusifs.
@@ -4536,7 +5132,7 @@ return Shop
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="22">
+      <Item class="ModuleScript" referent="47">
         <Properties>
           <string name="Name">Stations</string>
           <string name="Source"><![CDATA[-- Les neuf missions installées dans les pièces, contre un mur.
@@ -4665,7 +5261,7 @@ return Stations
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="23">
+      <Item class="ModuleScript" referent="48">
         <Properties>
           <string name="Name">Themes</string>
           <string name="Source"><![CDATA[-- Les trois maps : 9 pièces chacune, lues ligne par ligne (3 x 3).
@@ -4792,7 +5388,7 @@ return {
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="24">
+      <Item class="ModuleScript" referent="49">
         <Properties>
           <string name="Name">World</string>
           <string name="Source"><![CDATA[-- Pont entre les règles (Round) et Roblox : avatars, téléportations, lumières, fusibles.
@@ -5734,33 +6330,33 @@ return World
       </Item>
     </Item>
   </Item>
-  <Item class="ServerStorage" referent="25">
+  <Item class="ServerStorage" referent="50">
     <Properties>
       <string name="Name">ServerStorage</string>
     </Properties>
-    <Item class="Folder" referent="26">
+    <Item class="Folder" referent="51">
       <Properties>
         <string name="Name">Monstres</string>
       </Properties>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="27">
+  <Item class="StarterPlayer" referent="52">
     <Properties>
       <string name="Name">StarterPlayer</string>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="28">
+    <Item class="StarterPlayerScripts" referent="53">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="Folder" referent="29">
+      <Item class="Folder" referent="54">
         <Properties>
           <string name="Name">Client</string>
         </Properties>
-        <Item class="Folder" referent="30">
+        <Item class="Folder" referent="55">
           <Properties>
             <string name="Name">Flesh</string>
           </Properties>
-          <Item class="ModuleScript" referent="31">
+          <Item class="ModuleScript" referent="56">
             <Properties>
               <string name="Name">Foot</string>
               <string name="Source"><![CDATA[-- Généré par tools/sculpt.py
@@ -5774,7 +6370,7 @@ return {
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="32">
+          <Item class="ModuleScript" referent="57">
             <Properties>
               <string name="Name">Hair</string>
               <string name="Source"><![CDATA[-- Généré par tools/sculpt.py
@@ -5788,7 +6384,7 @@ return {
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="33">
+          <Item class="ModuleScript" referent="58">
             <Properties>
               <string name="Name">Hand</string>
               <string name="Source"><![CDATA[-- Généré par tools/sculpt.py
@@ -5802,7 +6398,7 @@ return {
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="34">
+          <Item class="ModuleScript" referent="59">
             <Properties>
               <string name="Name">Head</string>
               <string name="Source"><![CDATA[-- Généré par tools/sculpt.py
@@ -5816,7 +6412,7 @@ return {
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="35">
+          <Item class="ModuleScript" referent="60">
             <Properties>
               <string name="Name">Jaw</string>
               <string name="Source"><![CDATA[-- Généré par tools/sculpt.py
@@ -5830,7 +6426,7 @@ return {
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="36">
+          <Item class="ModuleScript" referent="61">
             <Properties>
               <string name="Name">LowerArm</string>
               <string name="Source"><![CDATA[-- Généré par tools/sculpt.py
@@ -5844,7 +6440,7 @@ return {
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="37">
+          <Item class="ModuleScript" referent="62">
             <Properties>
               <string name="Name">LowerLeg</string>
               <string name="Source"><![CDATA[-- Généré par tools/sculpt.py
@@ -5858,7 +6454,7 @@ return {
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="38">
+          <Item class="ModuleScript" referent="63">
             <Properties>
               <string name="Name">LowerTorso</string>
               <string name="Source"><![CDATA[-- Généré par tools/sculpt.py
@@ -5872,7 +6468,7 @@ return {
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="39">
+          <Item class="ModuleScript" referent="64">
             <Properties>
               <string name="Name">UpperArm</string>
               <string name="Source"><![CDATA[-- Généré par tools/sculpt.py
@@ -5886,7 +6482,7 @@ return {
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="40">
+          <Item class="ModuleScript" referent="65">
             <Properties>
               <string name="Name">UpperLeg</string>
               <string name="Source"><![CDATA[-- Généré par tools/sculpt.py
@@ -5900,7 +6496,7 @@ return {
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="41">
+          <Item class="ModuleScript" referent="66">
             <Properties>
               <string name="Name">UpperTorso</string>
               <string name="Source"><![CDATA[-- Généré par tools/sculpt.py
@@ -5915,7 +6511,7 @@ return {
             </Properties>
           </Item>
         </Item>
-        <Item class="ModuleScript" referent="42">
+        <Item class="ModuleScript" referent="67">
           <Properties>
             <string name="Name">Footsteps</string>
             <string name="Source"><![CDATA[-- Bruits de pas de tout le monde, selon la matière du sol. Remplace le son de course de Roblox.
@@ -6019,7 +6615,7 @@ return Footsteps
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="43">
+        <Item class="ModuleScript" referent="68">
           <Properties>
             <string name="Name">Haunts</string>
             <string name="Source"><![CDATA[-- Événements effrayants, propres à chaque joueur : « tu as vu ça ? » « non… »
@@ -6441,7 +7037,7 @@ return Haunts
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="44">
+        <Item class="LocalScript" referent="69">
           <Properties>
             <string name="Name">Main</string>
             <string name="Source"><![CDATA[-- Interface, caméra et entrées du joueur
@@ -7374,7 +7970,7 @@ end
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="45">
+        <Item class="ModuleScript" referent="70">
           <Properties>
             <string name="Name">MiniGames</string>
             <string name="Source"><![CDATA[-- Les neuf missions sont de vrais mini-jeux à l'écran. Pendant que tu joues,
@@ -7935,7 +8531,7 @@ return MiniGames
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="46">
+        <Item class="ModuleScript" referent="71">
           <Properties>
             <string name="Name">Music</string>
             <string name="Source"><![CDATA[-- Musiques : plusieurs pistes par phase, enchaînées en fondu. Et le fond sonore de la map.
@@ -8025,7 +8621,7 @@ return Music
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="47">
+        <Item class="ModuleScript" referent="72">
           <Properties>
             <string name="Name">Mutation</string>
             <string name="Source"><![CDATA[-- Le Double se transforme en monstre.
@@ -8396,7 +8992,7 @@ return Mutation
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="48">
+        <Item class="ModuleScript" referent="73">
           <Properties>
             <string name="Name">Screamer</string>
             <string name="Source"><![CDATA[-- Screamer plein écran, réservé à deux moments : ta mort et la poupée maudite.
@@ -8480,7 +9076,7 @@ return Screamer
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="49">
+        <Item class="ModuleScript" referent="74">
           <Properties>
             <string name="Name">Sculpt</string>
             <string name="Source"><![CDATA[-- Prépare le monstre sculpté, au lancement. Dans l'ordre :
@@ -8625,13 +9221,13 @@ return Sculpt
       </Item>
     </Item>
   </Item>
-  <Item class="TextChatService" referent="50">
+  <Item class="TextChatService" referent="75">
     <Properties>
       <string name="Name">TextChatService</string>
       <token name="ChatVersion">1</token>
     </Properties>
   </Item>
-  <Item class="Workspace" referent="51">
+  <Item class="Workspace" referent="76">
     <Properties>
       <string name="Name">Workspace</string>
       <bool name="NeedsPivotMigration">false</bool>

@@ -5,6 +5,9 @@
     "ReplicatedStorage": {
       "Shared": {
         "$path": "src/shared"
+      },
+      "MonstreSculpte": {
+        "$path": "assets/MonstreSculpte.rbxmx"
       }
     },
     "ServerScriptService": {

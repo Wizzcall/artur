@@ -59,6 +59,9 @@ end
 
 -- Monstre.glb, importé dans Studio : on le retrouve où qu'il soit et on le range
 local function findSculpture()
+	if ReplicatedStorage:FindFirstChild("MonstreSculpte") then
+		return -- déjà intégré au jeu (assets/MonstreSculpte.rbxmx)
+	end
 	local found = {}
 	for _, place in { workspace, ReplicatedStorage, ServerStorage } do
 		for _, object in place:GetDescendants() do
