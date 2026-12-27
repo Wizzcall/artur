@@ -66,3 +66,5 @@ x_door:X('cabin','door',1.6,3.57,1),x_ceil:X('hospital','ceiling',1.7,3.47,4,{am
 // ---- Le titre
 end:{map:'lobby',d:14,at:[0,8,500],reach:60,n:10,amb:.12,lamp:.35,fov:46,fog:.016,make:a=>{const px=VERT?3.1:9.5,p=a.add(player(YOU)),q=a.add(player({...YOU,face:'fake'}));p.position.set(-px,0,508);q.position.set(px,0,508);p.rotation.y=Math.PI;q.rotation.y=Math.PI;const b=a.light('#ff3018',300,46,0,9,488);for(const x of [-px,px])a.spot('#dfe6ff',210,.3,[x*1.5,16,512],[x,4,508],true);return(t)=>{const k=clamp(t/9);p.idle(t,1);q.idle(t-.3,1);q.A.neck.rotation.z=ss((t-3.4)/.3)*.38;b.intensity=260+60*noise(t*4);look([0,5.2,mix(527,523.5,k)],[0,6.4,500])}}},
 };
+// la suite du plan de fin, pour la signature
+SHOTS.end2={...SHOTS.end,d:5,make:async a=>{const f=await SHOTS.end.make(a);return t=>f(t+14)}};

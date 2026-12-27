@@ -51,6 +51,7 @@ def lay(style,txt,ri): # liste de (couches, x centre ou gauche, y centre)
     elif style=='logo':
         sz=158 if long else 132; y=H*(.2 if long and ri==99 else .5 if long else .2)
         add(q[0],sz*.62,'Light',.2,WH,y-sz*.62); add(q[1],sz*1.28,'Black',.0,RED,y+sz*.5)
+    elif style=='by': add(q[0],50,'Light',.4,WH,H*.27); add(q[1],140,'Bold',.02,WH,H*.4)
     elif style=='soon': add(q[0],64 if long else 66,'Bold',.1,WH,H*(.86 if long else .74)); add(q[1],36 if long else 44,'Medium',0,GR,H*(.92 if long else .785))
     return o
 from functools import lru_cache
@@ -103,8 +104,8 @@ if __name__=='__main__':
     open(f'seg_{name}/l.txt','w').write(''.join(f"file '{i:02}.mp4'\n" for i in range(len(st))))
     subprocess.run(['ffmpeg','-y','-v','error','-f','concat','-i',f'seg_{name}/l.txt','-c','copy',f'seg_{name}/base.mp4'],check=True)
     n=fr(T); from multiprocessing import Pool
-    B=[round(i*n/4) for i in range(5)]
-    with Pool(4) as p: C=p.map(chunk,[(i,B[i],B[i+1]) for i in range(4)])
+    B=[0,1125,2250,3375,4125,n] if long else [round(i*n/4) for i in range(5)]
+    with Pool(4) as p: C=p.map(chunk,[(i,B[i],B[i+1]) for i in range(len(B)-1) if '--fin' not in sys.argv or i>2]); C=[f'seg_{name}/c{i}_{lang}.mp4' for i in range(len(B)-1)]
     open(f'seg_{name}/k.txt','w').write(''.join(f"file '{os.path.basename(c)}'\n" for c in C))
     out=f'{name}_{lang}.mp4'
     subprocess.run(['ffmpeg','-y','-v','error','-f','concat','-i',f'seg_{name}/k.txt','-i',f'{name}.wav','-map','0:v','-map','1:a','-c:v','copy','-c:a','aac','-b:a','320k','-movflags','+faststart','-shortest',out],check=True); print(out,os.path.getsize(out)//2**20,'Mo')

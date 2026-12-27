@@ -11,7 +11,7 @@ LONG=[("o1",0,6,None),("o2",.3,3,None),(None,0,.5,None),("o3",0,1,0),(None,0,4,N
 ("t1",.2,3.5,None),("t2",.1,2,None),("t3",.1,2.5,None),("t4",.1,3,None),(None,0,2,None),
 ("n1",.6,.5,None),("g2",2.6,.5,None),("n3",1.4,.5,None),("r_killer",3.1,.5,None),("t4",1.3,.5,None),("n2",1.9,.5,None),("r_medium",2,.5,None),("w1",4.4,.5,None),("n5",1,.5,None),("n4",1.2,.5,None),
 ("n6",1.5,.25,None),("t3",1.7,.25,None),("x_mirror",1.95,.25,None),("o3",.2,.25,None),("n4",1.95,.25,None),("w2",1,.25,None),("r_double",2.4,.25,None),("o3",.6,.25,None),
-(None,0,.5,None),("x_ceil",.333,3.1,2.3),("x_stand",2.1,.85,.03),(None,0,1.55,None),("end",0,14,None)]
+(None,0,.5,None),("x_ceil",.333,3.1,2.3),("x_stand",2.1,.85,.03),(None,0,1.55,None),("end",0,14,None),("end2",0,5,None)]
 SHORT=[("o2",1,2,None),("o3",0,1,0),("g2",1.2,2,None),("g3",.5,1.5,None),("n1",.4,1.5,None),("n2",1,2,None),("n3",.6,1.5,None),("n4",.8,1.5,None),("x_crawl",1.733,1.5,1),
 ("w1",3,2.5,None),("x_door",1.733,1.5,1),("r_killer",3,1,None),("r_medium",1.5,1,None),("r_guard",2.2,1,None),("split",0,2.2,None),(None,0,1,None),("x_stand",1.133,1.8,1),("end",.5,3.5,None)]
 # (début, durée, style, français, anglais)
@@ -27,7 +27,8 @@ TL=[(1.0,2.2,"low","Tu te réveilles.","You wake up."),(3.7,2.1,"low","Tu n'es p
 (90.8,3.5,"role","LE GARDIEN|Son bouclier tient 12 secondes.","THE GUARDIAN|The shield lasts 12 seconds."),(94.8,3,"role","LE FANTÔME|Même mort, tu joues encore.","THE GHOST|Even dead, you keep playing."),
 (101,2.4,"slam","NE BOUGE PLUS.","DON'T MOVE."),(110.4,2.7,"place","LE PROCÈS","THE TRIAL"),(113.8,3.9,"low","Lequel est le vrai ?","Which one is real?"),(118.4,2.4,"low","Votez.","Vote."),
 (121.1,1.8,"card","Et si vous vous trompez…","And if you're wrong…"),
-(136.6,5.6,"logo","DON'T TRUST|THE COPY","DON'T TRUST|THE COPY"),(142.6,7,"soon","BIENTÔT SUR ROBLOX|Abonne-toi pour y jouer dès la sortie.","COMING SOON TO ROBLOX|Subscribe to play on day one.")]
+(136.6,5.6,"logo","DON'T TRUST|THE COPY","DON'T TRUST|THE COPY"),(142.6,5.9,"soon","BIENTÔT SUR ROBLOX|Abonne-toi pour y jouer dès la sortie.","COMING SOON TO ROBLOX|Subscribe to play on day one."),
+(149,6,"by","PAR|wizzcall_923","BY|wizzcall_923")]
 TS=[(.1,1.9,"slam","CE N'EST PAS|TOI.","THAT'S NOT|YOU."),(3.05,1.9,"slam","L'UN DES DEUX|EST FAUX.","ONE OF THEM|IS FAKE."),(5.05,1.2,"low","La lumière s'éteint…","The lights go out…"),(6.55,1.4,"low","… et il chasse.","… and it hunts."),
 (10.05,1.4,"slam","COURS.","RUN."),(14.7,2.2,"slam","NE BOUGE|PLUS.","DON'T|MOVE."),(18.52,.96,"slam","TUEUR","KILLER"),(19.52,.96,"slam","MÉDIUM","MEDIUM"),(20.52,.96,"slam","GARDIEN","GUARDIAN"),
 (21.55,2.1,"slam","A OU B ?","A OR B?"),(26.6,3.4,"logo","DON'T TRUST|THE COPY","DON'T TRUST|THE COPY"),(27.3,2.7,"soon","BIENTÔT SUR ROBLOX|A ou B ? Dis-le en commentaire.","COMING SOON TO ROBLOX|A or B? Tell us in the comments.")]

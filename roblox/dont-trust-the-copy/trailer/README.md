@@ -1,6 +1,6 @@
 # Bande-annonce et Short
 
-Deux films : la bande-annonce (16:9, 2 min 30) et le Short (9:16, 30 s), en français ou en anglais.
+Deux films : la bande-annonce (16:9, 2 min 35) et le Short (9:16, 30 s), en français ou en anglais.
 
 Les images sont calculées par `film/`, à partir des vrais décors, monstres et animations du jeu. **Ce ne sont pas des captures de Roblox Studio** : la lumière et les personnages diffèrent un peu de ce qu'on voit en jouant.
 
