@@ -22,6 +22,7 @@ function Round.new(world, config, rules, rng, participants)
 	self.strikes = 0
 	self.traps = {}
 	self.night = 0
+	self.eventBag, self.forceEvent = {}, nil
 	self.phase = "START"
 	self.phaseStart = 0
 	self.masks = config.DoubleMasks
@@ -39,6 +40,7 @@ function Round.new(world, config, rules, rng, participants)
 	for _, p in participants do
 		p.alive, p.fuses, p.carrying, p.totem, p.room = true, 0, false, "", ""
 		p.goodVotes, p.kills, p.goodBets = 0, 0, 0
+		p.load, p.crawlReady = 1, 0
 		p.hidden, p.hiddenUntil, p.hideReady, p.emoteReady, p.word = nil, 0, 0, 0, ""
 		p.trappedUntil, p.inScene, p.scaredNight, p.game = nil, nil, 0, nil
 		p.tasks, p.tasksDone, p.doors, p.hides = {}, 0, 0, 0
@@ -93,6 +95,7 @@ function Round:waitPhase(duration, early)
 		self:updateTraps()
 		self:updateTorches()
 		self:updateFlaws()
+		self:updateEvent()
 		self.world:wait(0.1)
 	end
 end
@@ -101,12 +104,16 @@ function Round:canInteract(p)
 	return p.alive and not p.hidden and not p.trappedUntil and (self.phase == "CALM" or self.phase == "HUNT") and not self:outcome()
 end
 
-function Round:pickup(p)
+function Round:pickup(p, heavy)
 	if not self:canInteract(p) or p.carrying then
 		return false
 	end
 	p.carrying = true
+	p.load = if heavy then self.config.HeavyFuse else 1
 	self.world:send(p, "carry", { carrying = true })
+	if heavy then
+		self.world:send(p, "toast", { text = { k = "toast.heavy", n = p.load }, seconds = 4 })
+	end
 	return true
 end
 
@@ -116,7 +123,7 @@ function Round:deposit(p)
 	end
 	p.carrying = false
 	p.fuses += 1
-	self.fuses += 1
+	self.fuses += p.load
 	self.world:send(p, "carry", { carrying = false })
 	self.world:sound("fuse")
 	self:sendProgress()
@@ -505,7 +512,11 @@ function Round:unhide(p)
 	end
 	local spot = p.hidden
 	p.hidden = nil
-	p.hideReady = self.world:now() + self.config.HideCooldown
+	if type(spot) == "table" then
+		p.crawlReady = self.world:now() + self.config.PassageCooldown
+	else
+		p.hideReady = self.world:now() + self.config.HideCooldown
+	end
 	self.world:hide(p, spot, false)
 end
 
@@ -521,6 +532,9 @@ end
 function Round:useSpot(p, spot)
 	if not p.alive or p.trappedUntil or self.phase ~= "HUNT" or self:outcome() then
 		return false
+	end
+	if type(p.hidden) == "table" then
+		return false -- dans un passage, on va jusqu'au bout
 	end
 	if p.hidden then
 		self:unhide(p)
@@ -551,6 +565,85 @@ function Round:useSpot(p, spot)
 	self.world:hide(p, spot, true)
 	self.world:send(p, "toast", { text = { k = "toast.hidden", seconds = self.config.HideTime } })
 	return true
+end
+
+-- ===== Passages secrets =====
+-- Tout le monde peut les prendre, le Double aussi. On y est intouchable, mais on fait du bruit.
+function Round:crawl(p, spot)
+	if not self:canInteract(p) then
+		return false
+	end
+	if self.world:now() < p.crawlReady then
+		self.world:send(p, "toast", { text = "toast.crawlwait" })
+		return false
+	end
+	if p == self.double then
+		self:endFlaw()
+	end
+	p.hidden = spot
+	p.hiddenUntil = self.world:now() + self.config.PassageTime
+	self.world:send(p, "crawl", { seconds = self.config.PassageTime })
+	self.world:openPassage(spot, self.config.PassageTime)
+	self.world:hide(p, spot, true)
+	return true
+end
+
+-- ===== Un événement par nuit, pendant la chasse =====
+local EVENTS = { "fog", "lock", "alarm", "thing" }
+
+function Round:planEvent()
+	if #self.eventBag == 0 then
+		self.eventBag = self.rules.shuffle(self.rng, EVENTS)
+	end
+	local delay = self.config.EventDelay
+	self.nextEvent = self.forceEvent or table.remove(self.eventBag)
+	self.eventAt = self.world:now() + delay[1] + self.rng:NextNumber() * (delay[2] - delay[1])
+	self.eventEnd = nil
+	for _, p in self.participants do
+		p.brushed = false
+	end
+end
+
+function Round:updateEvent()
+	if self.phase ~= "HUNT" then
+		return
+	end
+	local now = self.world:now()
+	if self.eventAt and now >= self.eventAt then
+		self.eventAt = nil
+		self.eventEnd = now + self.config.EventTime[self.nextEvent]
+		self.world:startEvent(self.nextEvent, self.config.EventTime[self.nextEvent])
+		self.world:send(nil, "toast", { text = "event." .. self.nextEvent, seconds = 5 })
+	elseif self.eventEnd and now >= self.eventEnd then
+		self:stopEvent()
+	elseif self.eventEnd and self.nextEvent == "thing" then
+		for _, p in self:living() do
+			if not p.brushed and not p.hidden and not p.trappedUntil and self.world:brushes(p) then
+				self:brush(p)
+			end
+		end
+	end
+end
+
+-- La chose ne tue pas : elle prend ta lumière et te fait lâcher ce que tu portes.
+-- Le Double y a droit aussi, sinon elle le dénoncerait.
+function Round:brush(p)
+	p.brushed = true
+	p.carrying = false
+	p.battery = 0
+	p.torch = false
+	self:updateTorches()
+	self:sendTorch(p)
+	self.world:send(p, "brushed", {})
+	self.world:send(p, "toast", { text = "toast.brushed", seconds = 5 })
+end
+
+function Round:stopEvent()
+	self.eventAt = nil
+	if self.eventEnd then
+		self.eventEnd = nil
+		self.world:endEvent()
+	end
 end
 
 -- ===== Objets posés par le Tueur =====
@@ -1003,12 +1096,14 @@ function Round:calm()
 	end
 	self:resetCamera()
 	self:offerGuard()
+	self.world:stockBasement()
 	self:sendProgress()
 	self:waitPhase(self.config.CalmTime)
 	self.lastGuarded, self.guardOptions = self.guarded, nil
 end
 
 function Round:blackout()
+	self:updateHidden(true) -- personne ne reste dans un passage
 	for _, p in self:living() do
 		p.room = self.world:room(p)
 	end
@@ -1081,7 +1176,9 @@ function Round:hunt()
 	self.world:send(self.double, "job", {
 		text = { k = "job.memory", q = { k = memory.text }, answer = { k = memory.correct } },
 	})
+	self:planEvent()
 	self:waitPhase(self.config.HuntTime)
+	self:stopEvent()
 	self:updateHidden(true)
 	self:endFlaw()
 	self:clearTraps()

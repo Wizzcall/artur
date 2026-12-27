@@ -40,6 +40,20 @@ return {
 		note = ids("9117044099"),
 	},
 
+	-- Passages secrets
+	Passage = {
+		panel = ids("9118655392", "9118655911", "9113807243"), -- pierre qui glisse
+		crawl = ids("9113702079", "9113702330", "9113702060", "9113702285"),
+	},
+	-- Événements de la nuit
+	Event = {
+		fog = ids("9120697823", "9120697982", "9120698168"), -- vent
+		lock = ids("9114236059"),
+		alarm = ids("9119661697"),
+		alarmSchool = ids("9125557781"),
+		thing = ids("9113982943", "9113983177", "9113983050"), -- pas et sifflement
+	},
+
 	Camera = ids("9119719754"),
 	Torch = {
 		click = ids("9119719009", "9119719019"),

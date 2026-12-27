@@ -46,6 +46,11 @@ local PLANK, OLD = rgb(96, 66, 46), rgb(78, 54, 40)
 
 return {
 	cabin = {
+		basement = {
+			keys = { "cellar", "crypt" }, wall = rgb(74, 68, 64), wallMaterial = M.Cobblestone, ceiling = rgb(44, 36, 32),
+			floor = rgb(66, 58, 52), floorMaterial = M.Slate,
+			props = { { "storage", nil, "bench", "storage" }, { "bookshelf", nil, "bookshelf", nil } },
+		},
 		beams = true,
 		canvas = rgb(112, 92, 62),
 		wall = rgb(98, 68, 48), wallMaterial = M.WoodPlanks,
@@ -71,6 +76,11 @@ return {
 		},
 	},
 	school = {
+		basement = {
+			keys = { "archives", "shelter" }, wall = rgb(92, 98, 94), wallMaterial = M.Concrete, ceiling = rgb(62, 66, 66),
+			floor = rgb(78, 82, 80), floorMaterial = M.Concrete,
+			props = { { "bookshelf", nil, "lockers", "storage" }, { "lockers", nil, "gym", nil } },
+		},
 		canvas = rgb(150, 148, 126),
 		wall = rgb(126, 134, 116), wallMaterial = M.Plaster,
 		trim = rgb(58, 76, 72), trimMaterial = M.Wood,
@@ -95,6 +105,11 @@ return {
 		},
 	},
 	hospital = {
+		basement = {
+			keys = { "laundry", "isolation" }, wall = rgb(112, 124, 120), wallMaterial = M.Marble, ceiling = rgb(70, 78, 78),
+			floor = rgb(84, 92, 90), floorMaterial = M.Concrete,
+			props = { { "boiler", nil, "washbasin", "storage" }, { "morgue", nil, "ward", nil } },
+		},
 		canvas = rgb(158, 172, 168),
 		wall = rgb(140, 154, 150), wallMaterial = M.Plaster,
 		trim = rgb(74, 108, 108), trimMaterial = M.Metal,

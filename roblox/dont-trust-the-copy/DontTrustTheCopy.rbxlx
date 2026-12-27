@@ -622,6 +622,9 @@ return {
 	-- TEST DANS STUDIO UNIQUEMENT : la scène du Double, "stand", "ceiling", "mirror", "door", "crawl" ou nil (hasard)
 	ForceScene = nil :: string?,
 
+	-- TEST DANS STUDIO UNIQUEMENT : l'événement de la nuit, "fog", "lock", "alarm", "thing" ou nil (hasard)
+	ForceEvent = nil :: string?,
+
 	MaxParticipants = 12,
 	MinParticipants = 8, -- complété par des bots s'il manque des joueurs
 	MaxNights = 4,
@@ -667,6 +670,15 @@ return {
 	-- Obscurité pendant la chasse : 1 = comme pendant le calme, 0 = noir total
 	HuntLight = 0.16, -- lampes du plafond
 	HuntAmbient = 0.4, -- lumière générale
+
+	-- Sous-sol, passages secrets et événements
+	HeavyFuse = 2, -- valeur du fusible lourd, un par nuit au sous-sol
+	PassageTime = 2.4,
+	PassageCooldown = 15,
+	EventDelay = { 16, 34 }, -- secondes après le début de la chasse
+	EventTime = { fog = 20, lock = 7, alarm = 12, thing = 11 },
+	ThingWarn = 4, -- temps pour quitter son chemin ou se cacher
+	ThingRange = 6.5,
 
 	-- Lampe de poche : elle ne s'use que pendant la chasse, et revient pleine à chaque nuit
 	TorchTime = 50,
@@ -1399,6 +1411,20 @@ return {
 		note = ids("9117044099"),
 	},
 
+	-- Passages secrets
+	Passage = {
+		panel = ids("9118655392", "9118655911", "9113807243"), -- pierre qui glisse
+		crawl = ids("9113702079", "9113702330", "9113702060", "9113702285"),
+	},
+	-- Événements de la nuit
+	Event = {
+		fog = ids("9120697823", "9120697982", "9120698168"), -- vent
+		lock = ids("9114236059"),
+		alarm = ids("9119661697"),
+		alarmSchool = ids("9125557781"),
+		thing = ids("9113982943", "9113983177", "9113983050"), -- pas et sifflement
+	},
+
 	Camera = ids("9119719754"),
 	Torch = {
 		click = ids("9119719009", "9119719019"),
@@ -1658,6 +1684,22 @@ Texts.all = {
 	["prompt.fuse"] = { "Fuse", "Fusible" },
 	["prompt.place"] = { "Place a fuse", "Poser un fusible" },
 	["prompt.generator"] = { "Generator", "Générateur" },
+	["prompt.crawl"] = { "Crawl in", "Se faufiler" },
+	["prompt.passage"] = { "Loose panel", "Panneau mal fermé" },
+	["prompt.heavy"] = { "Heavy fuse (x2)", "Fusible lourd (x2)" },
+	["toast.heavy"] = { "🔥 Heavy fuse: it counts as {n}!", "🔥 Fusible lourd : il compte pour {n} !" },
+	["toast.crawlwait"] = { "You are still out of breath…", "Tu dois reprendre ton souffle…" },
+	["toast.brushed"] = { "🕷 It went right through you. Your battery is dead.", "🕷 Elle t'est passée dessus. Ta pile est morte." },
+	["event.fog"] = { "🌫 A thick fog is creeping inside…", "🌫 Un brouillard épais entre dans les murs…" },
+	["event.lock"] = { "🔒 Every door just slammed shut!", "🔒 Toutes les portes viennent de claquer !" },
+	["event.alarm"] = { "🚨 The alarm! You can't hear footsteps anymore…", "🚨 L'alarme ! On n'entend plus les pas…" },
+	["event.thing"] = { "🕷 SOMETHING is coming through. Get out of the way or hide!", "🕷 QUELQUE CHOSE va passer. Écarte-toi ou cache-toi !" },
+	["cellar"] = { "Cellar", "Cave" },
+	["crypt"] = { "Crypt", "Crypte" },
+	["archives"] = { "Archives", "Archives" },
+	["shelter"] = { "Shelter", "Abri" },
+	["laundry"] = { "Laundry", "Buanderie" },
+	["isolation"] = { "Isolation cell", "Cellule d'isolement" },
 	["living"] = { "Living room", "Salon" },
 	["library"] = { "Library", "Bibliothèque" },
 	["hall"] = { "Great hall", "Grand hall" },
@@ -1821,6 +1863,251 @@ return Texts
         <string name="Name">Server</string>
       </Properties>
       <Item class="ModuleScript" referent="37">
+        <Properties>
+          <string name="Name">Basement</string>
+          <string name="Source"><![CDATA[-- Le sous-sol : une annexe à l'est, un escalier qui descend, deux salles sous la maison,
+-- et les passages secrets qui relient des pièces éloignées.
+local Props = require(script.Parent.Props)
+
+local Basement = {}
+
+local M = Enum.Material
+local CYL, BALL = Enum.PartType.Cylinder, Enum.PartType.Ball
+local rgb = Color3.fromRGB
+local DARK = rgb(12, 11, 14)
+
+Basement.Floor = -15 -- niveau du sol en bas
+local TOP = -3 -- dessous de la dalle
+local FIRST, SECOND = Vector3.new(34, -15, 9), Vector3.new(0, -15, 9)
+
+-- Le trou de la cage d'escalier dans la dalle du terrain : un peu plus large que les murs, pour ne pas les traverser
+function Basement.ground(part, theme)
+	for _, g in { { -200, 51.2, -200, 200 }, { 60.8, 200, -200, 200 }, { 51.2, 60.8, -200, 11.7 }, { 51.2, 60.8, 38.8, 200 } } do
+		part("Ground", Vector3.new(g[2] - g[1], 2, g[4] - g[3]), Vector3.new((g[1] + g[2]) / 2, -2, (g[3] + g[4]) / 2), theme.ground, theme.groundMaterial)
+	end
+end
+
+local function flame(add, x, y, z, color)
+	local tip = add(0.2, 0.36, 0.2, x, y, z, color, M.Neon, { shape = BALL, ghost = true })
+	return tip
+end
+
+local function glow(part, color, range, brightness)
+	local light = Instance.new("PointLight")
+	light.Color, light.Range, light.Brightness, light.Shadows = color, range, brightness, true
+	light.Parent = part
+end
+
+-- ===== Ce qu'on trouve au centre de la salle du fond =====
+local centers = {}
+
+-- Chalet : deux cercles à la craie, des bougies, et une chaise vide tournée vers toi
+function centers.cabin(add)
+	local chalk = rgb(150, 146, 136)
+	for i = 0, 23 do
+		local a = i / 24 * 2 * math.pi
+		for _, r in { 4.6, 3 } do
+			add(r * 0.27, 0.04, 0.1, math.cos(a) * r, 0.04, math.sin(a) * r, chalk, M.SmoothPlastic, { ry = -math.deg(a) + 90, ghost = true })
+		end
+	end
+	for i = 0, 4 do
+		local a = i / 5 * 2 * math.pi
+		local x, z = math.cos(a) * 4.5, math.sin(a) * 4.5
+		local h = 0.5 + i % 3 * 0.25
+		add(h, 0.34, 0.34, x, h / 2, z, rgb(196, 184, 156), M.SmoothPlastic, { shape = CYL, rz = 90, ghost = true })
+		local tip = flame(add, x, h + 0.22, z, rgb(255, 150, 60))
+		if i == 0 or i == 3 then
+			glow(tip, rgb(255, 130, 50), 13, 0.9)
+		end
+	end
+	local wood = rgb(48, 33, 25)
+	add(2, 0.2, 2, 0, 2, 0, wood, M.Wood, { ry = 180 })
+	add(2, 2.8, 0.2, 0, 3.5, 0.9, wood, M.Wood)
+	for _, x in { -0.85, 0.85 } do
+		for _, z in { -0.85, 0.85 } do
+			add(0.2, 2, 0.2, x, 1, z, wood, M.Wood)
+		end
+	end
+end
+
+-- École : des petites chaises en cercle, toutes occupées par un cartable, sauf une
+function centers.school(add)
+	for i = 0, 6 do
+		local a = i / 7 * 2 * math.pi
+		local x, z, turn = math.cos(a) * 4.4, math.sin(a) * 4.4, math.deg(-a) - 90
+		local tone = if i == 2 then rgb(120, 32, 32) else rgb(92, 108, 112)
+		add(1.3, 0.14, 1.3, x, 1.3, z, tone, M.SmoothPlastic, { ry = turn })
+		add(1.3, 1.2, 0.14, math.cos(a) * 5, 2.1, math.sin(a) * 5, tone, M.SmoothPlastic, { ry = turn, ghost = true })
+		for _, s in { -0.5, 0.5 } do
+			add(0.1, 1.3, 1.1, x - math.sin(a) * s, 0.65, z + math.cos(a) * s, rgb(70, 74, 78), M.Metal, { ry = turn, ghost = true })
+		end
+		if i ~= 2 then
+			add(1, 1.2, 0.6, x, 2, z, Color3.fromHSV((i * 0.17) % 1, 0.4, 0.28), M.Fabric, { ry = turn, ghost = true })
+		end
+	end
+	-- Dessins d'enfants au sol, tous le même grand personnage noir
+	for i = 0, 6 do
+		local a = i * 2.4
+		local x, z = math.cos(a) * (1 + i * 0.25), math.sin(a) * (1 + i * 0.25)
+		add(1.1, 0.02, 1.5, x, 0.03 + i * 0.004, z, rgb(214, 208, 190), M.SmoothPlastic, { ry = i * 50, ghost = true })
+		add(0.16, 0.02, 0.9, x, 0.06, z, DARK, M.SmoothPlastic, { ry = i * 50, ghost = true })
+	end
+	local tip = add(0.5, 0.5, 0.5, 0, 9, 0, rgb(255, 214, 150), M.Neon, { shape = BALL, ghost = true })
+	add(0.08, 3, 0.08, 0, 10.6, 0, DARK, M.Metal, { ghost = true })
+	glow(tip, rgb(255, 200, 130), 15, 0.9)
+end
+
+-- Hôpital : un fauteuil à sangles sous une lampe d'opération
+function centers.hospital(add)
+	local leather, steel = rgb(70, 40, 34), rgb(120, 126, 130)
+	add(2.4, 0.5, 2.6, 0, 2.2, 0, leather, M.Fabric)
+	add(2.4, 3.8, 0.5, 0, 4.1, 1.5, leather, M.Fabric, { rx = 12 })
+	add(2, 0.4, 2.2, 0, 1.4, -2, leather, M.Fabric, { rx = -34 })
+	add(1.1, 2, 1.1, 0, 1, 0, steel, M.CorrodedMetal)
+	add(3.4, 0.2, 3.4, 0, 0.1, 0, steel, M.CorrodedMetal)
+	for _, s in { -1, 1 } do
+		add(0.5, 0.3, 2.4, s * 1.5, 3.1, -0.1, leather, M.Fabric)
+		for _, z in { -0.8, 0.5 } do
+			add(0.7, 0.42, 0.24, s * 1.5, 3.15, z, rgb(178, 164, 132), M.Fabric, { ghost = true })
+		end
+	end
+	add(2.7, 0.3, 0.7, 0, 4.2, 1.2, rgb(178, 164, 132), M.Fabric, { rx = 12, ghost = true })
+	add(0.12, 2.2, 0.12, 0, 11, 0.4, steel, M.Metal, { ghost = true })
+	add(0.6, 3, 3, 0, 9.8, 0.4, rgb(150, 158, 160), M.Metal, { shape = CYL, rz = 90, ghost = true })
+	local lens = add(0.1, 2.2, 2.2, 0, 9.46, 0.4, rgb(196, 226, 235), M.Neon, { shape = CYL, rz = 90, ghost = true })
+	glow(lens, rgb(196, 226, 235), 15, 0.9)
+	add(5, 0.03, 3.4, 1.4, 0.03, -2.6, rgb(38, 30, 30), M.SmoothPlastic, { shape = BALL, ghost = true })
+end
+
+-- `tools` : { part, door, light, hide } fournis par MapBuilder
+function Basement.build(arena, theme, tools)
+	local folder, style, part = arena.folder, theme.basement, tools.part
+	local floorY = Basement.Floor
+	local wall, material = style.wall, style.wallMaterial
+	-- Pavé donné par ses bornes
+	local function block(name, x1, x2, y1, y2, z1, z2, color, kind)
+		return part(name, Vector3.new(x2 - x1, y2 - y1, z2 - z1), Vector3.new((x1 + x2) / 2, (y1 + y2) / 2, (z1 + z2) / 2), color, kind)
+	end
+
+	-- ===== Annexe et cage d'escalier =====
+	block("Floor", 51, 60.5, -1, 0, 30, 38.5, style.floor, style.floorMaterial) -- palier du haut
+	block("Floor", 51, 61.5, floorY - 1, floorY, 0, 39, style.floor, style.floorMaterial)
+	block("Wall", 60.5, 61.5, floorY, 12, 12, 39.5, wall, material)
+	block("Wall", 60.5, 61.5, floorY, TOP, 0, 12, wall, material)
+	block("Wall", 51, 60.5, floorY, 12, 38.5, 39.5, wall, material)
+	block("Wall", 51.5, 60.5, TOP, 12, 11, 12, wall, material)
+	block("Wall", 51, 60.5, floorY, TOP, -0.5, 0.5, wall, material)
+	block("Wall", 50.5, 51.5, floorY, 0, 9, 38.5, wall, material) -- sous le mur de la maison
+	block("Lintel", 50.5, 51.5, -6, TOP, 0.5, 9, wall, material)
+	block("AnnexRoof", 50.5, 62, 12, 13, 10.5, 40, theme.ceiling, theme.ceilingMaterial)
+	local add = Props.maker(folder, CFrame.new())
+	-- Les marches se voient, une rampe invisible porte les joueurs et les bots
+	local STEPS = 21
+	for i = 0, STEPS - 1 do
+		local top = -(i + 0.5) * 15 / STEPS
+		add(9, top - floorY, 1, 56, (top + floorY) / 2, 29.5 - i, style.floor:Lerp(DARK, (i % 2) * 0.12), style.floorMaterial, { ghost = true, name = "Step" })
+	end
+	local slope = math.atan2(15, 21)
+	add(9, 1, 25.9, 56, -7.5 - 0.5 * math.cos(slope), 19.5 + 0.5 * math.sin(slope), DARK, style.floorMaterial, { rx = -math.deg(slope), alpha = 1, name = "Ramp" })
+	for _, x in { 51.9, 60.1 } do -- mains courantes
+		add(0.2, 0.2, 25.8, x, -4.4, 19.5, theme.trim, M.Metal, { rx = -math.deg(slope), ghost = true })
+	end
+	tools.light(Vector3.new(56, 10.6, 34), 22)
+	tools.light(Vector3.new(56, -5.4, 4.5), 20)
+
+	-- ===== Les deux salles =====
+	block("Wall", 50.5, 51.5, floorY, TOP, -8, 0.5, wall, material)
+	for _, z in { -8.5, 25.5 } do
+		block("Wall", -17.5, 51.5, floorY, TOP, z, z + 1, wall, material)
+	end
+	block("Wall", -17.5, -16.5, floorY, TOP, -8, 26, wall, material)
+	block("Wall", 16.5, 17.5, floorY, TOP, -8, 5, wall, material)
+	block("Wall", 16.5, 17.5, floorY, TOP, 13, 26, wall, material)
+	block("Lintel", 16.5, 17.5, -5.5, TOP, 5, 13, wall, material)
+	block("Floor", -17, 51, floorY - 1, floorY, -8, 26, style.floor, style.floorMaterial)
+	block("BasementCeiling", -17, 51, TOP - 0.3, TOP, -8, 26, style.ceiling, M.Concrete)
+
+	local random = Random.new(23)
+	for index, center in { FIRST, SECOND } do
+		local key = style.keys[index]
+		table.insert(arena.rooms, { key = key, center = center })
+		local base = Props.maker(folder, CFrame.new(center))
+		-- Poutres, tuyaux, flaques et gravats
+		for _, x in { -8.5, 8.5 } do
+			base(1, 0.9, 33, x, 11.2, 0, theme.trim, theme.trimMaterial, { ghost = true })
+		end
+		for i, z in { -14.8, -14 } do
+			base(33, 0.45, 0.45, 0, 10.6 - i * 0.3, z, if i == 1 then rgb(110, 64, 48) else rgb(84, 90, 92), M.CorrodedMetal, { shape = CYL, ghost = true })
+		end
+		for _ = 1, 4 do
+			local w = random:NextNumber(2, 5)
+			base(w, 0.03, w * 0.7, random:NextNumber(-12, 12), 0.02, random:NextNumber(-12, 12), style.floor:Lerp(DARK, 0.5), M.Glass, { shape = BALL, ghost = true, alpha = 0.3, shine = 0.1 })
+		end
+		for _ = 1, 10 do
+			local w = random:NextNumber(0.2, 0.7)
+			base(w, w * 0.6, w, random:NextNumber(-15, 15), w * 0.3, random:NextNumber(-15, 15), wall, material, { ry = random:NextNumber(0, 90), ghost = true })
+		end
+		-- Traits comptés sur le mur : quelqu'un a attendu ici longtemps
+		for i = 0, 13 do
+			base(0.07, 0.9, 0.05, 5 + i * 0.32 + math.floor(i / 5) * 0.3, 5.4, -16.46, rgb(190, 186, 176), M.SmoothPlastic, { rz = if i % 5 == 4 then 58 else random:NextNumber(-6, 6), ghost = true })
+		end
+		-- Meubles dans trois coins, une cachette dans le quatrième
+		local corners = { { -1, 1 }, { 1, 1 }, { 1, -1 }, { -1, -1 } }
+		for c, corner in corners do
+			local origin = CFrame.new(center + Vector3.new(corner[1] * 12.5, 0, corner[2] * 12.5)) * CFrame.Angles(0, if corner[2] < 0 then math.pi else 0, 0)
+			local prop = style.props[index][c]
+			if c == 2 then
+				tools.hide(origin)
+			elseif prop then
+				Props[prop](Props.maker(folder, origin), index * 7 + c)
+			end
+		end
+		tools.light(center + Vector3.new(if index == 1 then 0 else -9, 10.4, if index == 1 then 0 else 9), 24)
+		tools.sign(key, center + Vector3.new(0, 8.4, 0))
+		for _, o in { { 7.6, 0 }, { 0, 7.6 } } do
+			table.insert(arena.fuseSpots, center + Vector3.new(o[1], 1.5, o[2]))
+		end
+		table.insert(arena.batterySpots, center + Vector3.new(0, 0.4, -7.6))
+	end
+	centers[arena.id](Props.maker(folder, CFrame.new(SECOND)))
+	arena.heavySpot = SECOND + Vector3.new(-8.5, 1.5, 0)
+
+	-- ===== Passages secrets : une trappe basse, au pied du mur nord, à gauche de la porte =====
+	for index, pair in { { arena.rooms[1].center, arena.rooms[6].center }, { arena.rooms[7].center, SECOND } } do
+		local passage = { ends = {} }
+		for side, center in pair do
+			local origin = CFrame.new(center + Vector3.new(-6.4, 0, -16.45)) * CFrame.Angles(0, math.pi, 0)
+			local put = Props.maker(folder, origin)
+			local underground = center.Y < -4
+			local tone = if underground then wall else theme.wall
+			local kind = if underground then material else theme.wallMaterial
+			put(3.3, 4.3, 0.1, 0, 2.25, -0.02, DARK, M.SmoothPlastic, { ghost = true })
+			local panel = put(3.1, 4.1, 0.24, 0, 2.2, -0.16, tone:Lerp(DARK, 0.12), kind, { ghost = true, name = "SecretPanel" })
+			-- Indices discrets : rayures au sol en arc de cercle, et des doigts sur le panneau
+			for i = 0, 5 do
+				put(0.7, 0.02, 0.07, -1.5 + i * 0.55, 0.13, -1.1 - math.sin(i / 5 * math.pi) * 0.7, rgb(150, 138, 120), M.SmoothPlastic, { ry = -28 + i * 11, ghost = true })
+			end
+			for i = 0, 3 do
+				put(0.06, 0.9, 0.03, 0.9 + i * 0.16, 2.5 - i * 0.05, -0.3, DARK, M.SmoothPlastic, { rz = 6, ghost = true })
+			end
+			passage.ends[side] = {
+				panel = panel,
+				closed = panel.CFrame,
+				open = panel.CFrame * CFrame.new(2.7, 0, 0.1),
+				exit = origin * CFrame.new(0, 3.2, -3.4),
+			}
+		end
+		-- Pendant la traversée, le joueur attend dans la terre, hors de portée de tout
+		passage.inside = CFrame.new(-120 - index * 30, -60, 0)
+		table.insert(arena.passages, passage)
+	end
+end
+
+return Basement
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="38">
         <Properties>
           <string name="Name">Bots</string>
           <string name="Source"><![CDATA[-- Comportement des bots : se promener, réparer, et chasser s'ils sont le Double.
@@ -2078,7 +2365,7 @@ return Bots
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="38">
+      <Item class="ModuleScript" referent="39">
         <Properties>
           <string name="Name">Data</string>
           <string name="Source"><![CDATA[-- Pièces, victoires et effets : chargement, sauvegarde, achats.
@@ -2361,7 +2648,7 @@ return Data
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="39">
+      <Item class="ModuleScript" referent="40">
         <Properties>
           <string name="Name">Leaderboards</string>
           <string name="Source"><![CDATA[-- Classements mondiaux du lobby : meilleurs détectives et meilleurs menteurs.
@@ -2426,7 +2713,7 @@ return Leaderboards
 ]]></string>
         </Properties>
       </Item>
-      <Item class="Script" referent="40">
+      <Item class="Script" referent="41">
         <Properties>
           <string name="Name">Main</string>
           <token name="RunContext">0</token>
@@ -2750,6 +3037,7 @@ local function playRound()
 				Bots.start(world, round, p)
 			end
 		end
+		round.forceEvent = if RunService:IsStudio() then Config.ForceEvent else nil
 		local winner = round:run(forced)
 		for _, p in participants do
 			if p.player and p.player.Parent then
@@ -2814,11 +3102,12 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="41">
+      <Item class="ModuleScript" referent="42">
         <Properties>
           <string name="Name">MapBuilder</string>
           <string name="Source"><![CDATA[-- Construit le lobby, la salle du procès et, à chaque partie, la map choisie.
 local Lighting = game:GetService("Lighting")
+local Basement = require(script.Parent.Basement)
 local Props = require(script.Parent.Props)
 local Stations = require(script.Parent.Stations)
 local Themes = require(script.Parent.Themes)
@@ -3146,9 +3435,9 @@ function MapBuilder.buildArena(id, parent)
 	folder.Name = "Arena"
 	local part, _, label = tools(folder)
 	local random = Random.new(11)
-	local arena = { id = id, folder = folder, rooms = {}, lamps = {}, doors = {}, hideSpots = {}, fuseSpots = {}, batterySpots = {}, spawns = {}, stations = {} }
+	local arena = { id = id, folder = folder, rooms = {}, lamps = {}, doors = {}, hideSpots = {}, fuseSpots = {}, batterySpots = {}, passages = {}, spawns = {}, stations = {} }
 
-	part("Ground", Vector3.new(400, 2, 400), Vector3.new(0, -2, 0), theme.ground, theme.groundMaterial)
+	Basement.ground(part, theme)
 	part("Roof", Vector3.new(HALF * 2 + 3, 1, HALF * 2 + 3), Vector3.new(0, HEIGHT + 0.5, 0), theme.ceiling, theme.ceilingMaterial)
 
 	-- Un pan de mur de 34, percé au milieu : porte à l'intérieur, fenêtre à l'extérieur
@@ -3202,8 +3491,36 @@ function MapBuilder.buildArena(id, parent)
 	for _, line in { -HALF, -ROOM / 2, ROOM / 2, HALF } do
 		for cell = -1, 1 do
 			wall(true, line, cell * ROOM, math.abs(line) == HALF)
-			wall(false, line, cell * ROOM, math.abs(line) == HALF)
+			-- La dernière pièce s'ouvre à l'est sur l'escalier du sous-sol
+			wall(false, line, cell * ROOM, math.abs(line) == HALF and not (line == HALF and cell == 1))
 		end
+	end
+
+	local function hideout(origin)
+		local add = Props.maker(folder, origin)
+		local cabinet = add(5, 9, 4, 0, 4.5, 2, theme.cabinet, theme.cabinetMaterial, { name = "Cabinet" })
+		add(5.6, 0.5, 4.5, 0, 9.2, 1.9, theme.trim, theme.trimMaterial)
+		add(0.15, 8, 0.1, 0, 4.6, -0.03, shadow, Enum.Material.SmoothPlastic)
+		for _, side in { -1, 1 } do
+			add(2.1, 7.6, 0.12, side * 1.2, 4.6, -0.04, theme.cabinet, theme.cabinetMaterial)
+			add(0.2, 0.9, 0.2, side * 0.35, 4.6, -0.18, Color3.fromRGB(190, 160, 80), Enum.Material.Metal)
+			for slat = 0, 4 do
+				add(1.5, 0.1, 0.08, side * 1.2, 6.6 + slat * 0.3, -0.12, shadow, Enum.Material.SmoothPlastic)
+			end
+		end
+		table.insert(arena.hideSpots, {
+			part = cabinet,
+			inside = origin * CFrame.new(0, 3.2, 2),
+			exit = origin * CFrame.new(0, 3.2, -3.5),
+		})
+	end
+
+	local function sign(key, position)
+		local holder = part("Sign", Vector3.one, position, shadow)
+		holder.Transparency = 1
+		holder.CanCollide = false
+		holder.CanQuery = false
+		label(holder, key, Vector3.zero, 6).MaxDistance = 34
 	end
 
 	for index, room in theme.rooms do
@@ -3223,24 +3540,10 @@ function MapBuilder.buildArena(id, parent)
 		for c, corner in corners do
 			local origin = CFrame.new(center + Vector3.new(corner[1] * 12.5, 0, corner[2] * 12.5))
 				* CFrame.Angles(0, if corner[2] < 0 then math.pi else 0, 0)
-			local add = Props.maker(folder, origin)
 			if c == hideCorner then
-				local cabinet = add(5, 9, 4, 0, 4.5, 2, theme.cabinet, theme.cabinetMaterial, { name = "Cabinet" })
-				add(5.6, 0.5, 4.5, 0, 9.2, 1.9, theme.trim, theme.trimMaterial)
-				add(0.15, 8, 0.1, 0, 4.6, -0.03, shadow, Enum.Material.SmoothPlastic)
-				for _, side in { -1, 1 } do
-					add(2.1, 7.6, 0.12, side * 1.2, 4.6, -0.04, theme.cabinet, theme.cabinetMaterial)
-					add(0.2, 0.9, 0.2, side * 0.35, 4.6, -0.18, Color3.fromRGB(190, 160, 80), Enum.Material.Metal)
-					for slat = 0, 4 do
-						add(1.5, 0.1, 0.08, side * 1.2, 6.6 + slat * 0.3, -0.12, shadow, Enum.Material.SmoothPlastic)
-					end
-				end
-				table.insert(arena.hideSpots, {
-					part = cabinet,
-					inside = origin * CFrame.new(0, 3.2, 2),
-					exit = origin * CFrame.new(0, 3.2, -3.5),
-				})
+				hideout(origin)
 			else
+				local add = Props.maker(folder, origin)
 				local name = room.props[nextProp]
 				nextProp += 1
 				local main = Props[name](add, index * 10 + c)
@@ -3306,11 +3609,7 @@ function MapBuilder.buildArena(id, parent)
 		air.CanQuery = false
 		dust.Parent = air
 
-		local sign = part("Sign", Vector3.one, center + Vector3.new(0, 9.5, 0), shadow)
-		sign.Transparency = 1
-		sign.CanCollide = false
-		sign.CanQuery = false
-		label(sign, room.key, Vector3.zero, 6).MaxDistance = 34
+		sign(room.key, center + Vector3.new(0, 9.5, 0))
 
 		for _, o in { { 7.6, 0 }, { -7.6, 0 }, { 0, 7.6 } } do
 			table.insert(arena.fuseSpots, center + Vector3.new(o[1], 1.5, o[2]))
@@ -3321,12 +3620,27 @@ function MapBuilder.buildArena(id, parent)
 		end
 	end
 
+	Basement.build(arena, theme, {
+		part = part,
+		hide = hideout,
+		sign = sign,
+		light = function(position, range)
+			local bulb = part("Lamp", Vector3.new(1.4, 0.4, 1.4), position, theme.lamp, Enum.Material.Neon)
+			bulb.CastShadow = false
+			local lamp = Instance.new("PointLight")
+			lamp.Range = range
+			lamp.Shadows = true
+			lamp.Parent = bulb
+			table.insert(arena.lamps, { part = bulb, light = lamp })
+		end,
+	})
+
 	-- ===== Dehors =====
 	for _ = 1, 90 do
 		local angle, distance = random:NextNumber(0, 2 * math.pi), random:NextNumber(82, 170)
 		theme.scenery(Props.maker(folder, CFrame.new(math.cos(angle) * distance, -1, math.sin(angle) * distance) * CFrame.Angles(0, angle, 0)), random)
 	end
-	for _, o in { { 0, HALF + 10, 130, 18 }, { 0, -HALF - 10, 130, 18 }, { HALF + 10, 0, 18, 130 }, { -HALF - 10, 0, 18, 130 } } do
+	for _, o in { { 0, HALF + 10, 130, 18 }, { 0, -HALF - 10, 130, 18 }, { HALF + 10, -30, 18, 78 }, { HALF + 10, 55, 18, 26 }, { -HALF - 10, 0, 18, 130 } } do
 		local cloud = part("Weather", Vector3.new(o[3], 1, o[4]), Vector3.new(o[1], 32, o[2]), shadow)
 		cloud.Transparency = 1
 		cloud.CanCollide = false
@@ -3349,7 +3663,7 @@ return MapBuilder
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="42">
+      <Item class="ModuleScript" referent="43">
         <Properties>
           <string name="Name">Monsters</string>
           <string name="Source"><![CDATA[-- Prépare les vrais modèles 3D de monstres et les met à disposition des joueurs.
@@ -3479,7 +3793,7 @@ return Monsters
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="43">
+      <Item class="ModuleScript" referent="44">
         <Properties>
           <string name="Name">Profile</string>
           <string name="Source"><![CDATA[--!strict
@@ -3650,7 +3964,7 @@ return Profile
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="44">
+      <Item class="ModuleScript" referent="45">
         <Properties>
           <string name="Name">Props</string>
           <string name="Source"><![CDATA[-- Bibliothèque de meubles détaillés. Chaque meuble tient dans 8 x 8 studs :
@@ -4246,7 +4560,7 @@ return Props
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="45">
+      <Item class="ModuleScript" referent="46">
         <Properties>
           <string name="Name">Round</string>
           <string name="Source"><![CDATA[-- Déroulé d'une partie. N'appelle aucune API Roblox : tout passe par `world`,
@@ -4273,6 +4587,7 @@ function Round.new(world, config, rules, rng, participants)
 	self.strikes = 0
 	self.traps = {}
 	self.night = 0
+	self.eventBag, self.forceEvent = {}, nil
 	self.phase = "START"
 	self.phaseStart = 0
 	self.masks = config.DoubleMasks
@@ -4290,6 +4605,7 @@ function Round.new(world, config, rules, rng, participants)
 	for _, p in participants do
 		p.alive, p.fuses, p.carrying, p.totem, p.room = true, 0, false, "", ""
 		p.goodVotes, p.kills, p.goodBets = 0, 0, 0
+		p.load, p.crawlReady = 1, 0
 		p.hidden, p.hiddenUntil, p.hideReady, p.emoteReady, p.word = nil, 0, 0, 0, ""
 		p.trappedUntil, p.inScene, p.scaredNight, p.game = nil, nil, 0, nil
 		p.tasks, p.tasksDone, p.doors, p.hides = {}, 0, 0, 0
@@ -4344,6 +4660,7 @@ function Round:waitPhase(duration, early)
 		self:updateTraps()
 		self:updateTorches()
 		self:updateFlaws()
+		self:updateEvent()
 		self.world:wait(0.1)
 	end
 end
@@ -4352,12 +4669,16 @@ function Round:canInteract(p)
 	return p.alive and not p.hidden and not p.trappedUntil and (self.phase == "CALM" or self.phase == "HUNT") and not self:outcome()
 end
 
-function Round:pickup(p)
+function Round:pickup(p, heavy)
 	if not self:canInteract(p) or p.carrying then
 		return false
 	end
 	p.carrying = true
+	p.load = if heavy then self.config.HeavyFuse else 1
 	self.world:send(p, "carry", { carrying = true })
+	if heavy then
+		self.world:send(p, "toast", { text = { k = "toast.heavy", n = p.load }, seconds = 4 })
+	end
 	return true
 end
 
@@ -4367,7 +4688,7 @@ function Round:deposit(p)
 	end
 	p.carrying = false
 	p.fuses += 1
-	self.fuses += 1
+	self.fuses += p.load
 	self.world:send(p, "carry", { carrying = false })
 	self.world:sound("fuse")
 	self:sendProgress()
@@ -4756,7 +5077,11 @@ function Round:unhide(p)
 	end
 	local spot = p.hidden
 	p.hidden = nil
-	p.hideReady = self.world:now() + self.config.HideCooldown
+	if type(spot) == "table" then
+		p.crawlReady = self.world:now() + self.config.PassageCooldown
+	else
+		p.hideReady = self.world:now() + self.config.HideCooldown
+	end
 	self.world:hide(p, spot, false)
 end
 
@@ -4772,6 +5097,9 @@ end
 function Round:useSpot(p, spot)
 	if not p.alive or p.trappedUntil or self.phase ~= "HUNT" or self:outcome() then
 		return false
+	end
+	if type(p.hidden) == "table" then
+		return false -- dans un passage, on va jusqu'au bout
 	end
 	if p.hidden then
 		self:unhide(p)
@@ -4802,6 +5130,85 @@ function Round:useSpot(p, spot)
 	self.world:hide(p, spot, true)
 	self.world:send(p, "toast", { text = { k = "toast.hidden", seconds = self.config.HideTime } })
 	return true
+end
+
+-- ===== Passages secrets =====
+-- Tout le monde peut les prendre, le Double aussi. On y est intouchable, mais on fait du bruit.
+function Round:crawl(p, spot)
+	if not self:canInteract(p) then
+		return false
+	end
+	if self.world:now() < p.crawlReady then
+		self.world:send(p, "toast", { text = "toast.crawlwait" })
+		return false
+	end
+	if p == self.double then
+		self:endFlaw()
+	end
+	p.hidden = spot
+	p.hiddenUntil = self.world:now() + self.config.PassageTime
+	self.world:send(p, "crawl", { seconds = self.config.PassageTime })
+	self.world:openPassage(spot, self.config.PassageTime)
+	self.world:hide(p, spot, true)
+	return true
+end
+
+-- ===== Un événement par nuit, pendant la chasse =====
+local EVENTS = { "fog", "lock", "alarm", "thing" }
+
+function Round:planEvent()
+	if #self.eventBag == 0 then
+		self.eventBag = self.rules.shuffle(self.rng, EVENTS)
+	end
+	local delay = self.config.EventDelay
+	self.nextEvent = self.forceEvent or table.remove(self.eventBag)
+	self.eventAt = self.world:now() + delay[1] + self.rng:NextNumber() * (delay[2] - delay[1])
+	self.eventEnd = nil
+	for _, p in self.participants do
+		p.brushed = false
+	end
+end
+
+function Round:updateEvent()
+	if self.phase ~= "HUNT" then
+		return
+	end
+	local now = self.world:now()
+	if self.eventAt and now >= self.eventAt then
+		self.eventAt = nil
+		self.eventEnd = now + self.config.EventTime[self.nextEvent]
+		self.world:startEvent(self.nextEvent, self.config.EventTime[self.nextEvent])
+		self.world:send(nil, "toast", { text = "event." .. self.nextEvent, seconds = 5 })
+	elseif self.eventEnd and now >= self.eventEnd then
+		self:stopEvent()
+	elseif self.eventEnd and self.nextEvent == "thing" then
+		for _, p in self:living() do
+			if not p.brushed and not p.hidden and not p.trappedUntil and self.world:brushes(p) then
+				self:brush(p)
+			end
+		end
+	end
+end
+
+-- La chose ne tue pas : elle prend ta lumière et te fait lâcher ce que tu portes.
+-- Le Double y a droit aussi, sinon elle le dénoncerait.
+function Round:brush(p)
+	p.brushed = true
+	p.carrying = false
+	p.battery = 0
+	p.torch = false
+	self:updateTorches()
+	self:sendTorch(p)
+	self.world:send(p, "brushed", {})
+	self.world:send(p, "toast", { text = "toast.brushed", seconds = 5 })
+end
+
+function Round:stopEvent()
+	self.eventAt = nil
+	if self.eventEnd then
+		self.eventEnd = nil
+		self.world:endEvent()
+	end
 end
 
 -- ===== Objets posés par le Tueur =====
@@ -5254,12 +5661,14 @@ function Round:calm()
 	end
 	self:resetCamera()
 	self:offerGuard()
+	self.world:stockBasement()
 	self:sendProgress()
 	self:waitPhase(self.config.CalmTime)
 	self.lastGuarded, self.guardOptions = self.guarded, nil
 end
 
 function Round:blackout()
+	self:updateHidden(true) -- personne ne reste dans un passage
 	for _, p in self:living() do
 		p.room = self.world:room(p)
 	end
@@ -5332,7 +5741,9 @@ function Round:hunt()
 	self.world:send(self.double, "job", {
 		text = { k = "job.memory", q = { k = memory.text }, answer = { k = memory.correct } },
 	})
+	self:planEvent()
 	self:waitPhase(self.config.HuntTime)
+	self:stopEvent()
 	self:updateHidden(true)
 	self:endFlaw()
 	self:clearTraps()
@@ -5627,7 +6038,7 @@ return Round
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="46">
+      <Item class="ModuleScript" referent="47">
         <Properties>
           <string name="Name">Shop</string>
           <string name="Source"><![CDATA[-- Achats en Robux : packs de pièces, pass VIP, effets exclusifs.
@@ -5719,7 +6130,7 @@ return Shop
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="47">
+      <Item class="ModuleScript" referent="48">
         <Properties>
           <string name="Name">Stations</string>
           <string name="Source"><![CDATA[-- Les neuf missions installées dans les pièces, contre un mur.
@@ -5848,7 +6259,7 @@ return Stations
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="48">
+      <Item class="ModuleScript" referent="49">
         <Properties>
           <string name="Name">Themes</string>
           <string name="Source"><![CDATA[-- Les trois maps : 9 pièces chacune, lues ligne par ligne (3 x 3).
@@ -5899,6 +6310,11 @@ local PLANK, OLD = rgb(96, 66, 46), rgb(78, 54, 40)
 
 return {
 	cabin = {
+		basement = {
+			keys = { "cellar", "crypt" }, wall = rgb(74, 68, 64), wallMaterial = M.Cobblestone, ceiling = rgb(44, 36, 32),
+			floor = rgb(66, 58, 52), floorMaterial = M.Slate,
+			props = { { "storage", nil, "bench", "storage" }, { "bookshelf", nil, "bookshelf", nil } },
+		},
 		beams = true,
 		canvas = rgb(112, 92, 62),
 		wall = rgb(98, 68, 48), wallMaterial = M.WoodPlanks,
@@ -5924,6 +6340,11 @@ return {
 		},
 	},
 	school = {
+		basement = {
+			keys = { "archives", "shelter" }, wall = rgb(92, 98, 94), wallMaterial = M.Concrete, ceiling = rgb(62, 66, 66),
+			floor = rgb(78, 82, 80), floorMaterial = M.Concrete,
+			props = { { "bookshelf", nil, "lockers", "storage" }, { "lockers", nil, "gym", nil } },
+		},
 		canvas = rgb(150, 148, 126),
 		wall = rgb(126, 134, 116), wallMaterial = M.Plaster,
 		trim = rgb(58, 76, 72), trimMaterial = M.Wood,
@@ -5948,6 +6369,11 @@ return {
 		},
 	},
 	hospital = {
+		basement = {
+			keys = { "laundry", "isolation" }, wall = rgb(112, 124, 120), wallMaterial = M.Marble, ceiling = rgb(70, 78, 78),
+			floor = rgb(84, 92, 90), floorMaterial = M.Concrete,
+			props = { { "boiler", nil, "washbasin", "storage" }, { "morgue", nil, "ward", nil } },
+		},
 		canvas = rgb(158, 172, 168),
 		wall = rgb(140, 154, 150), wallMaterial = M.Plaster,
 		trim = rgb(74, 108, 108), trimMaterial = M.Metal,
@@ -5975,7 +6401,7 @@ return {
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="49">
+      <Item class="ModuleScript" referent="50">
         <Properties>
           <string name="Name">Voice</string>
           <string name="Source"><![CDATA[-- Vocal de proximité, câblé à la main : sans fil entre le micro et le personnage, personne
@@ -6056,7 +6482,7 @@ return Voice
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="50">
+      <Item class="ModuleScript" referent="51">
         <Properties>
           <string name="Name">World</string>
           <string name="Source"><![CDATA[-- Pont entre les règles (Round) et Roblox : avatars, téléportations, lumières, fusibles.
@@ -6107,6 +6533,17 @@ end
 
 local function root(p)
 	return p.model and p.model:FindFirstChild("HumanoidRootPart")
+end
+
+-- Distance à plat, infinie d'un étage à l'autre
+local function flat(a, b)
+	return if math.abs(a.Y - b.Y) > 9 then math.huge else ((a - b) * Vector3.new(1, 0, 1)).Magnitude
+end
+
+-- Hauteur du sol sous les pieds
+local function groundOf(r)
+	local y = r.Position.Y
+	return if y < -10 then -14.88 elseif y > -0.5 then 0.12 else y - 2.9 -- entre les deux : l'escalier
 end
 
 local function humanoid(p)
@@ -6183,7 +6620,7 @@ function World:lockDoor(p)
 	end
 	local door, best = nil, Config.LockRange
 	for _, candidate in self.arena.doors do
-		local distance = ((candidate.center - r.Position) * Vector3.new(1, 0, 1)).Magnitude
+		local distance = flat(candidate.center, r.Position)
 		if distance <= best and not candidate.locked then
 			door, best = candidate, distance
 		end
@@ -6191,6 +6628,11 @@ function World:lockDoor(p)
 	if not door then
 		return false
 	end
+	self:_lock(door, Config.LockTime)
+	return true
+end
+
+function World:_lock(door, seconds)
 	self:setDoor(door, false, true)
 	door.locked = true
 	door.prompt.Enabled = false
@@ -6202,13 +6644,16 @@ function World:lockDoor(p)
 		glow.OutlineColor = Color3.fromRGB(255, 30, 30)
 		glow.DepthMode = Enum.HighlightDepthMode.Occluded
 		glow.Parent = leaf.part
-		Debris:AddItem(glow, Config.LockTime)
+		Debris:AddItem(glow, seconds)
 	end
-	task.delay(Config.LockTime, function()
-		door.locked = false
-		door.prompt.Enabled = true
+	door.lockId = (door.lockId or 0) + 1
+	local id = door.lockId
+	task.delay(seconds, function()
+		if door.lockId == id then
+			door.locked = false
+			door.prompt.Enabled = true
+		end
 	end)
-	return true
 end
 
 -- ===== Portes =====
@@ -6242,7 +6687,7 @@ function World:_closeLater(door, move)
 		end
 		for _, p in self.round and self.round:living() or {} do
 			local r = root(p)
-			if r and ((r.Position - door.center) * Vector3.new(1, 0, 1)).Magnitude < 6 then
+			if r and flat(r.Position, door.center) < 6 then
 				self:_closeLater(door, move) -- quelqu'un est dans le passage
 				return
 			end
@@ -6255,7 +6700,7 @@ end
 function World:openNear(p)
 	local r = root(p)
 	for _, door in self.arena.doors do
-		if r and not door.open and ((r.Position - door.center) * Vector3.new(1, 0, 1)).Magnitude < 6 then
+		if r and not door.open and flat(r.Position, door.center) < 6 then
 			self:setDoor(door, true)
 		end
 	end
@@ -6322,7 +6767,7 @@ function World:nearTask(p, kind)
 	local r = root(p)
 	for _, station in self.arena.stations do
 		if r and station.kind == kind then
-			return ((r.Position - station.anchor.Position) * Vector3.new(1, 0, 1)).Magnitude < 16
+			return flat(r.Position, station.anchor.Position) < 16
 		end
 	end
 	return false
@@ -6380,6 +6825,7 @@ end
 -- Remplace la map par celle que les joueurs ont choisie
 function World:setArena(id)
 	if self.arena then
+		self:endEvent()
 		self.arena.folder:Destroy()
 	end
 	self.fuses = {}
@@ -6389,6 +6835,8 @@ function World:setArena(id)
 	self:_buildCamera()
 	self:_buildDoors()
 	self:_buildStations()
+	self:_buildPassages()
+	self:_buildHeavy()
 	self:lights("warm")
 end
 
@@ -6403,7 +6851,7 @@ end
 function World:_nearestRoom(position)
 	local nearest, best = self.arena.rooms[1], math.huge
 	for _, room in self.arena.rooms do
-		local distance = ((position - room.center) * Vector3.new(1, 0, 1)).Magnitude
+		local distance = ((position - room.center) * Vector3.new(1, 3, 1)).Magnitude
 		if distance < best then
 			nearest, best = room, distance
 		end
@@ -6475,7 +6923,7 @@ function World:placeTrap(p, kind)
 		return nil
 	end
 	self.nextTrap += 1
-	local base = CFrame.new(r.Position.X, 0.1, r.Position.Z) * CFrame.Angles(0, self.rng:NextNumber() * 6, 0)
+	local base = CFrame.new(r.Position.X, groundOf(r), r.Position.Z) * CFrame.Angles(0, self.rng:NextNumber() * 6, 0)
 	local model = Instance.new("Model")
 	model.Name = kind
 	if kind == "trap" then
@@ -6508,7 +6956,7 @@ function World:trapDistance(id, p)
 	if not trap or not r then
 		return math.huge
 	end
-	return ((r.Position - trap.position) * Vector3.new(1, 0, 1)).Magnitude
+	return flat(r.Position, trap.position)
 end
 
 function World:removeTrap(id)
@@ -6871,7 +7319,7 @@ function World:claw(p)
 	if not r then
 		return
 	end
-	local base = CFrame.new(r.Position.X, 0.12, r.Position.Z) * CFrame.Angles(0, self.rng:NextNumber() * 6, 0)
+	local base = CFrame.new(r.Position.X, groundOf(r), r.Position.Z) * CFrame.Angles(0, self.rng:NextNumber() * 6, 0)
 	for hand = -1, 1, 2 do
 		for i = -2, 2 do
 			stain(self.arena.folder, base * CFrame.new(hand * 1.7 + i * 0.3, 0, math.abs(i) * 0.2) * CFrame.Angles(0, i * 0.07, 0), Vector3.new(0.13, 0.04, 3 - math.abs(i) * 0.4), Config.TraceLife * 2)
@@ -6893,7 +7341,7 @@ function World:footprint(p)
 	end
 	p.lastPrint = r.Position
 	p.leftFoot = not p.leftFoot
-	local ground = Vector3.new(r.Position.X, 0.12, r.Position.Z)
+	local ground = Vector3.new(r.Position.X, groundOf(r), r.Position.Z)
 	local foot = CFrame.lookAt(ground, ground + move) * CFrame.new(if p.leftFoot then -0.5 else 0.5, 0, 0)
 	stain(self.arena.folder, foot, Vector3.new(0.55, 0.05, 1.3), Config.TraceLife)
 	for i = -1, 1 do -- trois longs orteils : ce n'est pas un pied humain
@@ -7038,6 +7486,10 @@ end
 
 -- Dans l'armoire, le joueur est figé ; les parois le cachent, son nom compris
 function World:hide(p, index, hidden)
+	if type(index) == "table" then -- passage secret
+		self:_place(p, if hidden then self.arena.passages[index.passage].inside else self.arena.passages[index.passage].ends[index.to].exit, hidden)
+		return
+	end
 	local spot = self.arena.hideSpots[index]
 	self:_place(p, if hidden then spot.inside else spot.exit, hidden)
 end
@@ -7082,11 +7534,180 @@ function World:useGenerator(p)
 	end
 end
 
+-- ===== Passages secrets =====
+function World:_buildPassages()
+	for index, passage in self.arena.passages do
+		for side, mouth in passage.ends do
+			local prompt = Instance.new("ProximityPrompt")
+			prompt:SetAttribute("ActionKey", "prompt.crawl")
+			prompt:SetAttribute("ObjectKey", "prompt.passage")
+			prompt.HoldDuration = 0.4
+			prompt.MaxActivationDistance = 5.5 -- il faut le chercher
+			prompt.RequiresLineOfSight = false
+			prompt.Parent = mouth.panel
+			prompt.Triggered:Connect(function(player)
+				local p = self:_participant(player)
+				if p then
+					self.round:crawl(p, { passage = index, from = side, to = 3 - side })
+				end
+			end)
+		end
+	end
+end
+
+-- Le panneau glisse des deux côtés : on t'entend entrer, et on t'entend arriver
+function World:openPassage(spot, seconds)
+	local ends = self.arena.passages[spot.passage].ends
+	local info = TweenInfo.new(0.5, Enum.EasingStyle.Quad)
+	for side, mouth in ends do
+		mouth.moves = (mouth.moves or 0) + 1
+		local move = mouth.moves
+		task.delay(if side == spot.from then 0 else math.max(0, seconds - 0.5), function()
+			if not mouth.panel.Parent then
+				return
+			end
+			self:soundAt(mouth.panel, Sounds.Passage.panel, 1, 55)
+			TweenService:Create(mouth.panel, info, { CFrame = mouth.open }):Play()
+			task.wait(1.6)
+			if mouth.moves == move then
+				TweenService:Create(mouth.panel, info, { CFrame = mouth.closed }):Play()
+			end
+		end)
+	end
+end
+
+-- ===== Le fusible lourd du sous-sol : il compte double =====
+function World:_buildHeavy()
+	local at = CFrame.new(self.arena.heavySpot)
+	local model = Instance.new("Model")
+	model.Name = "HeavyFuse"
+	local core = ghostPart(model, Vector3.new(2.4, 1, 1), at * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(255, 96, 40), Enum.Material.Neon, Enum.PartType.Cylinder)
+	for _, y in { -1.3, 1.3 } do
+		ghostPart(model, Vector3.new(0.5, 1.3, 1.3), at * CFrame.new(0, y, 0) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(120, 116, 108), Enum.Material.Metal, Enum.PartType.Cylinder)
+	end
+	local light = Instance.new("PointLight")
+	light.Color, light.Range, light.Brightness = core.Color, 10, 1
+	light.Parent = core
+	local prompt = Instance.new("ProximityPrompt")
+	prompt:SetAttribute("ActionKey", "prompt.take")
+	prompt:SetAttribute("ObjectKey", "prompt.heavy")
+	prompt.HoldDuration = 1.2
+	prompt.MaxActivationDistance = 8
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = core
+	self.heavy = model
+	prompt.Triggered:Connect(function(player)
+		local p = self:_participant(player)
+		if p and model.Parent and self.round:pickup(p, true) then
+			model.Parent = nil
+		end
+	end)
+end
+
+function World:stockBasement() -- un par nuit
+	self.heavy.Parent = self.arena.folder
+end
+
+-- ===== Événements de la nuit =====
+local LINE = 48 -- la chose traverse la maison d'un mur à l'autre, par le milieu des pièces
+
+function World:startEvent(kind, seconds)
+	self:endEvent()
+	self.eventToken = (self.eventToken or 0) + 1
+	local token = self.eventToken
+	local function active()
+		return self.eventToken == token
+	end
+	local payload = { kind = kind, seconds = seconds, map = self.arena.id }
+	if kind == "fog" then
+		local air = Lighting:FindFirstChildOfClass("Atmosphere")
+		if air then
+			local density = Themes[self.arena.id].fog
+			self.eventUndo = function()
+				TweenService:Create(air, TweenInfo.new(3), { Density = density }):Play()
+			end
+			TweenService:Create(air, TweenInfo.new(4), { Density = 0.86 }):Play()
+		end
+	elseif kind == "lock" then
+		for _, door in self.arena.doors do
+			self:_lock(door, seconds)
+		end
+	elseif kind == "alarm" then
+		self.eventUndo = function()
+			self:_applyLights(self.lightMode)
+		end
+		task.spawn(function()
+			local on = true
+			while active() do
+				self:_applyLights(if on then "alarm" else "off")
+				on = not on
+				task.wait(0.6)
+			end
+		end)
+	elseif kind == "thing" then
+		local along = self.rng:NextInteger(1, 2) == 1
+		local lane, way = self.rng:NextInteger(-1, 1) * 34, if self.rng:NextInteger(1, 2) == 1 then 1 else -1
+		local function point(t)
+			return if along then Vector3.new(t * way, 0, lane) else Vector3.new(lane, 0, t * way)
+		end
+		local from, to, warn = point(-LINE), point(LINE), Config.ThingWarn
+		payload.from, payload.to, payload.warn = from, to, warn
+		task.spawn(function()
+			local start = os.clock()
+			while active() do
+				local t = (os.clock() - start - warn) / (seconds - warn)
+				if t >= 1 then
+					break
+				elseif t < 0 then -- les lampes de son chemin s'affolent
+					for _, lamp in self.arena.lamps do
+						if math.abs((if along then lamp.part.Position.Z else lamp.part.Position.X) - lane) < 6 and lamp.part.Position.Y > 0 then
+							lamp.light.Enabled = self.lightMode ~= "off" and self.rng:NextNumber() < 0.5
+						end
+					end
+				else
+					self.thingAt = from:Lerp(to, t)
+					for _, door in self.arena.doors do
+						if flat(door.center, self.thingAt) < 9 then
+							self:setDoor(door, true)
+						end
+					end
+				end
+				task.wait(0.1)
+			end
+			if active() then
+				self.thingAt = nil
+				self:_applyLights(self.lightMode)
+			end
+		end)
+		self.eventUndo = function()
+			self:_applyLights(self.lightMode)
+		end
+	end
+	self:send(nil, "event", payload)
+end
+
+function World:endEvent()
+	self.eventToken = (self.eventToken or 0) + 1
+	self.thingAt = nil
+	if self.eventUndo then
+		self.eventUndo()
+		self.eventUndo = nil
+		self:send(nil, "event", {})
+	end
+end
+
+-- La chose touche-t-elle ce joueur ?
+function World:brushes(p)
+	local r = root(p)
+	return self.thingAt ~= nil and r ~= nil and flat(r.Position, self.thingAt) < Config.ThingRange
+end
+
 -- ===== Lumières =====
 function World:_applyLights(mode)
 	local settings = {
 		warm = { true, nil, 1.5 },
 		dim = { true, Color3.fromRGB(150, 160, 230), 1.5 * Config.HuntLight },
+		alarm = { true, Color3.fromRGB(255, 40, 30), 0.9 },
 		off = { false, Color3.new(0, 0, 0), 0 },
 	}
 	local s = settings[mode]
@@ -7433,6 +8054,7 @@ function World:cleanup(participants)
 	for id in self.traps do
 		self:removeTrap(id)
 	end
+	self:endEvent()
 	self:lights("warm")
 	self:resetFuses()
 end
@@ -7443,29 +8065,174 @@ return World
       </Item>
     </Item>
   </Item>
-  <Item class="ServerStorage" referent="51">
+  <Item class="ServerStorage" referent="52">
     <Properties>
       <string name="Name">ServerStorage</string>
     </Properties>
-    <Item class="Folder" referent="52">
+    <Item class="Folder" referent="53">
       <Properties>
         <string name="Name">Monstres</string>
       </Properties>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="53">
+  <Item class="StarterPlayer" referent="54">
     <Properties>
       <string name="Name">StarterPlayer</string>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="54">
+    <Item class="StarterPlayerScripts" referent="55">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="Folder" referent="55">
+      <Item class="Folder" referent="56">
         <Properties>
           <string name="Name">Client</string>
         </Properties>
-        <Item class="ModuleScript" referent="56">
+        <Item class="ModuleScript" referent="57">
+          <Properties>
+            <string name="Name">Events</string>
+            <string name="Source"><![CDATA[-- Les événements de la nuit, côté joueur : sons, et la chose qui traverse la maison
+local Debris = game:GetService("Debris")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local SoundService = game:GetService("SoundService")
+local TweenService = game:GetService("TweenService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Creature = require(Shared:WaitForChild("Creature"))
+local Sounds = require(Shared:WaitForChild("Sounds"))
+
+local Events = {}
+
+local random = Random.new()
+local stopCurrent = nil
+
+local function play(list, volume, parent, speed)
+	local sound = Instance.new("Sound")
+	sound.SoundId = list[random:NextInteger(1, #list)]
+	sound.Volume = volume
+	sound.PlaybackSpeed = speed or 1
+	sound.RollOffMinDistance, sound.RollOffMaxDistance = 12, 110
+	sound.Parent = parent or SoundService
+	sound:Play()
+	Debris:AddItem(sound, 25)
+	return sound
+end
+
+local function hush(sound)
+	TweenService:Create(sound, TweenInfo.new(1), { Volume = 0 }):Play()
+	Debris:AddItem(sound, 1.1)
+end
+
+function Events.stop()
+	if stopCurrent then
+		stopCurrent()
+		stopCurrent = nil
+	end
+end
+
+-- À quatre pattes, d'un mur à l'autre. Elle ne regarde personne.
+local function thing(data)
+	local rig = Creature.build(data.map or "shadow")
+	rig.model.Name = "Thing"
+	local body = Instance.new("Part")
+	body.Name = "ThingSound"
+	body.Size, body.Transparency = Vector3.one, 1
+	body.Anchored, body.CanCollide, body.CanQuery = true, false, false
+	body.Parent = rig.model
+	local light = Instance.new("PointLight")
+	light.Color, light.Range, light.Brightness = Color3.fromRGB(255, 70, 40), 13, 1.1
+	light.Shadows = true
+	light.Parent = body
+	local start, length = os.clock(), data.seconds - data.warn
+	local direction = (data.to - data.from).Unit
+	body.CFrame = CFrame.new(data.from + Vector3.new(0, 3, 0))
+	play(Sounds.Haunt.growl, 1.6, nil, 0.7)
+	local nextSound = 0
+	local connection
+	connection = RunService.RenderStepped:Connect(function()
+		local t = os.clock() - start - data.warn
+		if t < 0 then
+			return
+		end
+		local k = math.min(t / length, 1)
+		rig.model.Parent = if k < 1 then workspace.CurrentCamera else nil
+		local at = data.from:Lerp(data.to, k)
+		body.CFrame = CFrame.new(at + Vector3.new(0, 3, 0))
+		local twitch = if math.sin(t * 7) > 0.7 then math.sin(t * 60) * 0.3 else 0
+		Creature.crawl(rig, CFrame.lookAt(at, at + direction), t * 11, 0.15 + twitch, 0.35 + 0.2 * math.sin(t * 3))
+		if t >= nextSound and k < 1 then
+			nextSound = t + 1.6
+			play(Sounds.Event.thing, 1.6, body, random:NextNumber(0.75, 0.9))
+			play(Sounds.Haunt.run, 1.3, body, 0.7)
+		end
+	end)
+	return function()
+		connection:Disconnect()
+		rig.model:Destroy()
+	end
+end
+
+function Events.start(data)
+	Events.stop()
+	if not data.kind then
+		return
+	end
+	if data.kind == "thing" then
+		stopCurrent = thing(data)
+	elseif data.kind == "alarm" then
+		local alarm = play(if data.map == "school" then Sounds.Event.alarmSchool else Sounds.Event.alarm, 0.55)
+		alarm.Looped = true
+		stopCurrent = function()
+			hush(alarm)
+		end
+	elseif data.kind == "fog" then
+		local on = true
+		task.spawn(function()
+			while on do
+				play(Sounds.Event.fog, 0.7)
+				task.wait(4.5)
+			end
+		end)
+		stopCurrent = function()
+			on = false
+		end
+	else
+		play(Sounds.Event.lock, 0.9)
+	end
+end
+
+-- Studio : la chose traverse la rangée de pièces où tu es
+function Events.rehearse()
+	local at = workspace.CurrentCamera.CFrame
+	local lane = math.clamp(math.round(at.Z / 34), -1, 1) * 34
+	local seconds = 9
+	Events.start({ kind = "thing", seconds = seconds, warn = 2, map = "shadow", from = Vector3.new(-48, 0, lane), to = Vector3.new(48, 0, lane) })
+	local mine = stopCurrent
+	task.delay(seconds, function()
+		if stopCurrent == mine then
+			Events.stop()
+		end
+	end)
+end
+
+function Events.brushed()
+	play(Sounds.Haunt.rush, 1.4)
+	play(Sounds.Haunt.growl, 1.6, nil, 0.8)
+end
+
+function Events.crawl(seconds)
+	play(Sounds.Passage.crawl, 1.2)
+	play(Sounds.Haunt.breath, 0.7)
+	task.delay(seconds * 0.5, function()
+		play(Sounds.Passage.crawl, 1.2)
+	end)
+end
+
+return Events
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="58">
           <Properties>
             <string name="Name">Extras</string>
             <string name="Source"><![CDATA[-- Phrases rapides, appareil photo, pouvoirs des fantômes et écoute du vocal
@@ -7698,11 +8465,11 @@ return Extras
 ]]></string>
           </Properties>
         </Item>
-        <Item class="Folder" referent="57">
+        <Item class="Folder" referent="59">
           <Properties>
             <string name="Name">Flesh</string>
           </Properties>
-          <Item class="ModuleScript" referent="58">
+          <Item class="ModuleScript" referent="60">
             <Properties>
               <string name="Name">Foot</string>
               <string name="Source"><![CDATA[-- Généré par tools/sculpt.py
@@ -7716,7 +8483,7 @@ return {
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="59">
+          <Item class="ModuleScript" referent="61">
             <Properties>
               <string name="Name">Hair</string>
               <string name="Source"><![CDATA[-- Généré par tools/sculpt.py
@@ -7730,7 +8497,7 @@ return {
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="60">
+          <Item class="ModuleScript" referent="62">
             <Properties>
               <string name="Name">Hand</string>
               <string name="Source"><![CDATA[-- Généré par tools/sculpt.py
@@ -7744,7 +8511,7 @@ return {
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="61">
+          <Item class="ModuleScript" referent="63">
             <Properties>
               <string name="Name">Head</string>
               <string name="Source"><![CDATA[-- Généré par tools/sculpt.py
@@ -7758,7 +8525,7 @@ return {
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="62">
+          <Item class="ModuleScript" referent="64">
             <Properties>
               <string name="Name">Jaw</string>
               <string name="Source"><![CDATA[-- Généré par tools/sculpt.py
@@ -7772,7 +8539,7 @@ return {
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="63">
+          <Item class="ModuleScript" referent="65">
             <Properties>
               <string name="Name">LowerArm</string>
               <string name="Source"><![CDATA[-- Généré par tools/sculpt.py
@@ -7786,7 +8553,7 @@ return {
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="64">
+          <Item class="ModuleScript" referent="66">
             <Properties>
               <string name="Name">LowerLeg</string>
               <string name="Source"><![CDATA[-- Généré par tools/sculpt.py
@@ -7800,7 +8567,7 @@ return {
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="65">
+          <Item class="ModuleScript" referent="67">
             <Properties>
               <string name="Name">LowerTorso</string>
               <string name="Source"><![CDATA[-- Généré par tools/sculpt.py
@@ -7814,7 +8581,7 @@ return {
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="66">
+          <Item class="ModuleScript" referent="68">
             <Properties>
               <string name="Name">UpperArm</string>
               <string name="Source"><![CDATA[-- Généré par tools/sculpt.py
@@ -7828,7 +8595,7 @@ return {
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="67">
+          <Item class="ModuleScript" referent="69">
             <Properties>
               <string name="Name">UpperLeg</string>
               <string name="Source"><![CDATA[-- Généré par tools/sculpt.py
@@ -7842,7 +8609,7 @@ return {
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="68">
+          <Item class="ModuleScript" referent="70">
             <Properties>
               <string name="Name">UpperTorso</string>
               <string name="Source"><![CDATA[-- Généré par tools/sculpt.py
@@ -7857,7 +8624,7 @@ return {
             </Properties>
           </Item>
         </Item>
-        <Item class="ModuleScript" referent="69">
+        <Item class="ModuleScript" referent="71">
           <Properties>
             <string name="Name">Footsteps</string>
             <string name="Source"><![CDATA[-- Bruits de pas de tout le monde, selon la matière du sol. Remplace le son de course de Roblox.
@@ -7961,7 +8728,7 @@ return Footsteps
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="70">
+        <Item class="ModuleScript" referent="72">
           <Properties>
             <string name="Name">Haunts</string>
             <string name="Source"><![CDATA[-- Événements effrayants, propres à chaque joueur : « tu as vu ça ? » « non… »
@@ -7986,6 +8753,11 @@ local Haunts = {}
 local random = Random.new()
 local FLAT = Vector3.new(1, 0, 1)
 local LOOKS = { "stalker", "shadow" } -- une seule créature, dans la lumière ou dans l'ombre
+
+-- Le sol sous une position : la maison, ou le sous-sol
+local function level(position)
+	return if position.Y < -5 then -15 else 0
+end
 
 local function choose(list)
 	return list[random:NextInteger(1, #list)]
@@ -8024,7 +8796,7 @@ local function viewpoint()
 	if look.Magnitude < 0.1 then
 		return nil
 	end
-	return Vector3.new(camera.CFrame.X, 0, camera.CFrame.Z), look.Unit
+	return Vector3.new(camera.CFrame.X, level(camera.CFrame), camera.CFrame.Z), look.Unit
 end
 
 local function clear(from, direction, length)
@@ -8036,7 +8808,7 @@ local function clear(from, direction, length)
 end
 
 local function around(low, high)
-	local feet = viewpoint() or workspace.CurrentCamera.CFrame.Position * FLAT
+	local feet = viewpoint() or Vector3.new(workspace.CurrentCamera.CFrame.X, level(workspace.CurrentCamera.CFrame), workspace.CurrentCamera.CFrame.Z)
 	local angle = random:NextNumber(0, 2 * math.pi)
 	return feet + Vector3.new(math.cos(angle), 0, math.sin(angle)) * random:NextNumber(low, high) + Vector3.new(0, 4, 0)
 end
@@ -8211,7 +8983,8 @@ local function followed()
 			extra += 1
 		end
 		if extra <= 2 then
-			Footsteps.play(character:GetPivot().Position * FLAT + behindYou * 7, Enum.Material.WoodPlanks, 1.6)
+			local here = character:GetPivot().Position
+			Footsteps.play(Vector3.new(here.X, level(here), here.Z) + behindYou * 7, Enum.Material.WoodPlanks, 1.6)
 			last += 1
 		elseif last > 5 then
 			break
@@ -8347,7 +9120,7 @@ local function rattle()
 	for _, object in folder:GetChildren() do
 		if object.Name == "Cabinet" then
 			local distance = ((object.Position - feet) * FLAT).Magnitude
-			if distance < best then
+			if distance < best and math.abs(object.Position.Y - feet.Y) < 9 then
 				cabinet, best = object, distance
 			end
 		end
@@ -8374,7 +9147,7 @@ local function fallingPicture()
 	end
 	local near = {}
 	for _, object in folder:GetChildren() do
-		if object.Name == "Picture" and (object.Position - feet).Magnitude < 24 then
+		if object.Name == "Picture" and (object.Position - feet).Magnitude < 24 and math.abs(object.Position.Y - feet.Y) < 12 then
 			table.insert(near, object)
 		end
 	end
@@ -8531,7 +9304,7 @@ return Haunts
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="71">
+        <Item class="LocalScript" referent="73">
           <Properties>
             <string name="Name">Main</string>
             <string name="Source"><![CDATA[-- Interface, caméra et entrées du joueur
@@ -8552,6 +9325,7 @@ local Music = require(script.Parent:WaitForChild("Music"))
 local MiniGames = require(script.Parent:WaitForChild("MiniGames"))
 local Mutation = require(script.Parent:WaitForChild("Mutation"))
 local Torch = require(script.Parent:WaitForChild("Torch"))
+local Events = require(script.Parent:WaitForChild("Events"))
 local Extras = require(script.Parent:WaitForChild("Extras"))
 local Menu = require(script.Parent:WaitForChild("Menu"))
 local Sculpt = require(script.Parent:WaitForChild("Sculpt"))
@@ -9152,6 +9926,9 @@ function handlers.phase(data)
 	powers.Visible = next(kit) ~= nil and not amDead and data.phase == "HUNT"
 	torchButton.Visible = inRound and not amDead and (data.phase == "CALM" or data.phase == "HUNT")
 	Extras.phase(data.phase, inRound, amDead)
+	if data.phase ~= "HUNT" then
+		Events.stop()
+	end
 	if data.phase == "HUNT" then
 		for power, b in powerButtons do
 			b.Visible = kit[power] == true
@@ -9436,6 +10213,28 @@ function handlers.reveal(data)
 	end)
 end
 
+function handlers.event(data)
+	Events.start(data)
+end
+
+function handlers.brushed()
+	Events.brushed()
+	flash(Color3.new(0, 0, 0))
+	shake(1.3)
+end
+
+-- Dans un passage : le noir, et le bruit de tes propres vêtements
+function handlers.crawl(data)
+	MiniGames.close()
+	fade(0, 0.25)
+	Events.crawl(data.seconds)
+	task.delay(data.seconds + 0.1, function()
+		if currentPhase ~= "BLACKOUT" then
+			fade(1, 0.4)
+		end
+	end)
+end
+
 function handlers.say(data)
 	Extras.bubble(data)
 end
@@ -9564,7 +10363,7 @@ end
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="72">
+        <Item class="ModuleScript" referent="74">
           <Properties>
             <string name="Name">Menu</string>
             <string name="Source"><![CDATA[-- Menu principal (☰ ou touche P) : boutons à l'écran, rappel des touches, et dans Studio,
@@ -9572,6 +10371,7 @@ end
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
+local Events = require(script.Parent:WaitForChild("Events"))
 local Haunts = require(script.Parent:WaitForChild("Haunts"))
 local Mutation = require(script.Parent:WaitForChild("Mutation"))
 
@@ -9579,7 +10379,7 @@ local Menu = {}
 
 local GREY, GREEN, VIOLET = Color3.fromRGB(70, 65, 90), Color3.fromRGB(60, 200, 110), Color3.fromRGB(110, 60, 190)
 local SCENES = { "stand", "ceiling", "mirror", "door", "crawl" }
-local SCARES = { "torch", "steps", "eyes", "behind" }
+local SCARES = { "torch", "steps", "eyes", "behind", "thing" }
 
 -- ui = { gui, overlay, keys, button, label, t, send, opened }
 function Menu.start(ui)
@@ -9665,7 +10465,11 @@ function Menu.start(ui)
 		end)
 		line(SCARES, 0.87, VIOLET, function(name)
 			task.wait(1) -- le temps de se remettre à marcher
-			Haunts.rehearse(name)
+			if name == "thing" then
+				Events.rehearse()
+			else
+				Haunts.rehearse(name)
+			end
 		end)
 	end
 
@@ -9697,7 +10501,7 @@ return Menu
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="73">
+        <Item class="ModuleScript" referent="75">
           <Properties>
             <string name="Name">MiniGames</string>
             <string name="Source"><![CDATA[-- Les neuf missions sont de vrais mini-jeux à l'écran. Pendant que tu joues,
@@ -10258,7 +11062,7 @@ return MiniGames
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="74">
+        <Item class="ModuleScript" referent="76">
           <Properties>
             <string name="Name">Music</string>
             <string name="Source"><![CDATA[-- Musiques : plusieurs pistes par phase, enchaînées en fondu. Et le fond sonore de la map.
@@ -10348,7 +11152,7 @@ return Music
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="75">
+        <Item class="ModuleScript" referent="77">
           <Properties>
             <string name="Name">Mutation</string>
             <string name="Source"><![CDATA[-- Le Double se transforme en monstre.
@@ -11244,7 +12048,7 @@ return Mutation
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="76">
+        <Item class="ModuleScript" referent="78">
           <Properties>
             <string name="Name">Screamer</string>
             <string name="Source"><![CDATA[-- Screamer plein écran, réservé à deux moments : ta mort et la poupée maudite.
@@ -11328,7 +12132,7 @@ return Screamer
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="77">
+        <Item class="ModuleScript" referent="79">
           <Properties>
             <string name="Name">Sculpt</string>
             <string name="Source"><![CDATA[-- Prépare le monstre sculpté, au lancement. Dans l'ordre :
@@ -11470,7 +12274,7 @@ return Sculpt
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="78">
+        <Item class="ModuleScript" referent="80">
           <Properties>
             <string name="Name">Torch</string>
             <string name="Source"><![CDATA[-- La lampe de poche du joueur : elle suit la caméra, et faiblit quand la pile se vide.
@@ -11555,20 +12359,20 @@ return Torch
       </Item>
     </Item>
   </Item>
-  <Item class="TextChatService" referent="79">
+  <Item class="TextChatService" referent="81">
     <Properties>
       <string name="Name">TextChatService</string>
       <token name="ChatVersion">1</token>
     </Properties>
   </Item>
-  <Item class="VoiceChatService" referent="80">
+  <Item class="VoiceChatService" referent="82">
     <Properties>
       <string name="Name">VoiceChatService</string>
       <bool name="EnableDefaultVoice">false</bool>
       <token name="UseAudioApi">2</token>
     </Properties>
   </Item>
-  <Item class="Workspace" referent="81">
+  <Item class="Workspace" referent="83">
     <Properties>
       <string name="Name">Workspace</string>
       <bool name="NeedsPivotMigration">false</bool>

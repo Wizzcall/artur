@@ -34,6 +34,12 @@ Reconstruire : `rojo build -o DontTrustTheCopy.rbxlx` · Tests : `sh tests/run.s
 - **Taille du serveur** : 12 joueurs maximum.
 - **Questionnaire de maturité** : déclarer la peur forte, les sursauts et la violence sans sang.
 
+## Version 1.0 : les maps
+- **Sous-sol** (`Basement.luau`) : porte à l'est de la dernière pièce, escalier, deux salles propres à chaque map, une cachette dans chacune, des fusibles, et un **fusible lourd** par nuit qui compte `HeavyFuse`.
+- **Passages secrets** (`Round:crawl`) : deux par map, un panneau bas à gauche de la porte nord. Rayures au sol et traces de doigts pour les repérer. `PassageTime` secondes intouchable, mais le panneau s'entend des deux côtés. Le Double peut les prendre.
+- **Événements** (`Round:planEvent`) : un par nuit pendant la chasse, sans répétition avant d'avoir vu les quatre : brouillard, portes claquées, alarme, la chose qui traverse. Elle ne tue pas : elle vide la pile et fait lâcher le fusible, Double compris.
+- **Tester un événement** : `ForceEvent = "fog"`, `"lock"`, `"alarm"` ou `"thing"` dans `Config`. La chose se revoit aussi depuis le menu **P**.
+
 ## Version 0.9.1 : corrections peur et écran
 - **Scènes** : chacune a sa propre fin (de face, tête en bas depuis le plafond, à travers la vitre, dans ton dos, sur le côté). Le miroir et la porte reprennent les murs et le sol de la pièce où tu es.
 - **Entre les scènes** (`Haunts.luau`) : la lampe tombe en panne, des pas te suivent, des yeux te fixent. Plus fréquent quand tu es seul et à chaque nuit (`HauntPerNight`).

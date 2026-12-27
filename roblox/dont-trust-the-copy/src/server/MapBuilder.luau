@@ -1,5 +1,6 @@
 -- Construit le lobby, la salle du procès et, à chaque partie, la map choisie.
 local Lighting = game:GetService("Lighting")
+local Basement = require(script.Parent.Basement)
 local Props = require(script.Parent.Props)
 local Stations = require(script.Parent.Stations)
 local Themes = require(script.Parent.Themes)
@@ -327,9 +328,9 @@ function MapBuilder.buildArena(id, parent)
 	folder.Name = "Arena"
 	local part, _, label = tools(folder)
 	local random = Random.new(11)
-	local arena = { id = id, folder = folder, rooms = {}, lamps = {}, doors = {}, hideSpots = {}, fuseSpots = {}, batterySpots = {}, spawns = {}, stations = {} }
+	local arena = { id = id, folder = folder, rooms = {}, lamps = {}, doors = {}, hideSpots = {}, fuseSpots = {}, batterySpots = {}, passages = {}, spawns = {}, stations = {} }
 
-	part("Ground", Vector3.new(400, 2, 400), Vector3.new(0, -2, 0), theme.ground, theme.groundMaterial)
+	Basement.ground(part, theme)
 	part("Roof", Vector3.new(HALF * 2 + 3, 1, HALF * 2 + 3), Vector3.new(0, HEIGHT + 0.5, 0), theme.ceiling, theme.ceilingMaterial)
 
 	-- Un pan de mur de 34, percé au milieu : porte à l'intérieur, fenêtre à l'extérieur
@@ -383,8 +384,36 @@ function MapBuilder.buildArena(id, parent)
 	for _, line in { -HALF, -ROOM / 2, ROOM / 2, HALF } do
 		for cell = -1, 1 do
 			wall(true, line, cell * ROOM, math.abs(line) == HALF)
-			wall(false, line, cell * ROOM, math.abs(line) == HALF)
+			-- La dernière pièce s'ouvre à l'est sur l'escalier du sous-sol
+			wall(false, line, cell * ROOM, math.abs(line) == HALF and not (line == HALF and cell == 1))
 		end
+	end
+
+	local function hideout(origin)
+		local add = Props.maker(folder, origin)
+		local cabinet = add(5, 9, 4, 0, 4.5, 2, theme.cabinet, theme.cabinetMaterial, { name = "Cabinet" })
+		add(5.6, 0.5, 4.5, 0, 9.2, 1.9, theme.trim, theme.trimMaterial)
+		add(0.15, 8, 0.1, 0, 4.6, -0.03, shadow, Enum.Material.SmoothPlastic)
+		for _, side in { -1, 1 } do
+			add(2.1, 7.6, 0.12, side * 1.2, 4.6, -0.04, theme.cabinet, theme.cabinetMaterial)
+			add(0.2, 0.9, 0.2, side * 0.35, 4.6, -0.18, Color3.fromRGB(190, 160, 80), Enum.Material.Metal)
+			for slat = 0, 4 do
+				add(1.5, 0.1, 0.08, side * 1.2, 6.6 + slat * 0.3, -0.12, shadow, Enum.Material.SmoothPlastic)
+			end
+		end
+		table.insert(arena.hideSpots, {
+			part = cabinet,
+			inside = origin * CFrame.new(0, 3.2, 2),
+			exit = origin * CFrame.new(0, 3.2, -3.5),
+		})
+	end
+
+	local function sign(key, position)
+		local holder = part("Sign", Vector3.one, position, shadow)
+		holder.Transparency = 1
+		holder.CanCollide = false
+		holder.CanQuery = false
+		label(holder, key, Vector3.zero, 6).MaxDistance = 34
 	end
 
 	for index, room in theme.rooms do
@@ -404,24 +433,10 @@ function MapBuilder.buildArena(id, parent)
 		for c, corner in corners do
 			local origin = CFrame.new(center + Vector3.new(corner[1] * 12.5, 0, corner[2] * 12.5))
 				* CFrame.Angles(0, if corner[2] < 0 then math.pi else 0, 0)
-			local add = Props.maker(folder, origin)
 			if c == hideCorner then
-				local cabinet = add(5, 9, 4, 0, 4.5, 2, theme.cabinet, theme.cabinetMaterial, { name = "Cabinet" })
-				add(5.6, 0.5, 4.5, 0, 9.2, 1.9, theme.trim, theme.trimMaterial)
-				add(0.15, 8, 0.1, 0, 4.6, -0.03, shadow, Enum.Material.SmoothPlastic)
-				for _, side in { -1, 1 } do
-					add(2.1, 7.6, 0.12, side * 1.2, 4.6, -0.04, theme.cabinet, theme.cabinetMaterial)
-					add(0.2, 0.9, 0.2, side * 0.35, 4.6, -0.18, Color3.fromRGB(190, 160, 80), Enum.Material.Metal)
-					for slat = 0, 4 do
-						add(1.5, 0.1, 0.08, side * 1.2, 6.6 + slat * 0.3, -0.12, shadow, Enum.Material.SmoothPlastic)
-					end
-				end
-				table.insert(arena.hideSpots, {
-					part = cabinet,
-					inside = origin * CFrame.new(0, 3.2, 2),
-					exit = origin * CFrame.new(0, 3.2, -3.5),
-				})
+				hideout(origin)
 			else
+				local add = Props.maker(folder, origin)
 				local name = room.props[nextProp]
 				nextProp += 1
 				local main = Props[name](add, index * 10 + c)
@@ -487,11 +502,7 @@ function MapBuilder.buildArena(id, parent)
 		air.CanQuery = false
 		dust.Parent = air
 
-		local sign = part("Sign", Vector3.one, center + Vector3.new(0, 9.5, 0), shadow)
-		sign.Transparency = 1
-		sign.CanCollide = false
-		sign.CanQuery = false
-		label(sign, room.key, Vector3.zero, 6).MaxDistance = 34
+		sign(room.key, center + Vector3.new(0, 9.5, 0))
 
 		for _, o in { { 7.6, 0 }, { -7.6, 0 }, { 0, 7.6 } } do
 			table.insert(arena.fuseSpots, center + Vector3.new(o[1], 1.5, o[2]))
@@ -502,12 +513,27 @@ function MapBuilder.buildArena(id, parent)
 		end
 	end
 
+	Basement.build(arena, theme, {
+		part = part,
+		hide = hideout,
+		sign = sign,
+		light = function(position, range)
+			local bulb = part("Lamp", Vector3.new(1.4, 0.4, 1.4), position, theme.lamp, Enum.Material.Neon)
+			bulb.CastShadow = false
+			local lamp = Instance.new("PointLight")
+			lamp.Range = range
+			lamp.Shadows = true
+			lamp.Parent = bulb
+			table.insert(arena.lamps, { part = bulb, light = lamp })
+		end,
+	})
+
 	-- ===== Dehors =====
 	for _ = 1, 90 do
 		local angle, distance = random:NextNumber(0, 2 * math.pi), random:NextNumber(82, 170)
 		theme.scenery(Props.maker(folder, CFrame.new(math.cos(angle) * distance, -1, math.sin(angle) * distance) * CFrame.Angles(0, angle, 0)), random)
 	end
-	for _, o in { { 0, HALF + 10, 130, 18 }, { 0, -HALF - 10, 130, 18 }, { HALF + 10, 0, 18, 130 }, { -HALF - 10, 0, 18, 130 } } do
+	for _, o in { { 0, HALF + 10, 130, 18 }, { 0, -HALF - 10, 130, 18 }, { HALF + 10, -30, 18, 78 }, { HALF + 10, 55, 18, 26 }, { -HALF - 10, 0, 18, 130 } } do
 		local cloud = part("Weather", Vector3.new(o[3], 1, o[4]), Vector3.new(o[1], 32, o[2]), shadow)
 		cloud.Transparency = 1
 		cloud.CanCollide = false

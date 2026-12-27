@@ -5,6 +5,9 @@ return {
 	-- TEST DANS STUDIO UNIQUEMENT : la scène du Double, "stand", "ceiling", "mirror", "door", "crawl" ou nil (hasard)
 	ForceScene = nil :: string?,
 
+	-- TEST DANS STUDIO UNIQUEMENT : l'événement de la nuit, "fog", "lock", "alarm", "thing" ou nil (hasard)
+	ForceEvent = nil :: string?,
+
 	MaxParticipants = 12,
 	MinParticipants = 8, -- complété par des bots s'il manque des joueurs
 	MaxNights = 4,
@@ -50,6 +53,15 @@ return {
 	-- Obscurité pendant la chasse : 1 = comme pendant le calme, 0 = noir total
 	HuntLight = 0.16, -- lampes du plafond
 	HuntAmbient = 0.4, -- lumière générale
+
+	-- Sous-sol, passages secrets et événements
+	HeavyFuse = 2, -- valeur du fusible lourd, un par nuit au sous-sol
+	PassageTime = 2.4,
+	PassageCooldown = 15,
+	EventDelay = { 16, 34 }, -- secondes après le début de la chasse
+	EventTime = { fog = 20, lock = 7, alarm = 12, thing = 11 },
+	ThingWarn = 4, -- temps pour quitter son chemin ou se cacher
+	ThingRange = 6.5,
 
 	-- Lampe de poche : elle ne s'use que pendant la chasse, et revient pleine à chaque nuit
 	TorchTime = 50,

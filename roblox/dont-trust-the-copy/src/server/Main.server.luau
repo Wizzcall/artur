@@ -318,6 +318,7 @@ local function playRound()
 				Bots.start(world, round, p)
 			end
 		end
+		round.forceEvent = if RunService:IsStudio() then Config.ForceEvent else nil
 		local winner = round:run(forced)
 		for _, p in participants do
 			if p.player and p.player.Parent then

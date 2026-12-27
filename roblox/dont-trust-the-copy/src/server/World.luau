@@ -48,6 +48,17 @@ local function root(p)
 	return p.model and p.model:FindFirstChild("HumanoidRootPart")
 end
 
+-- Distance à plat, infinie d'un étage à l'autre
+local function flat(a, b)
+	return if math.abs(a.Y - b.Y) > 9 then math.huge else ((a - b) * Vector3.new(1, 0, 1)).Magnitude
+end
+
+-- Hauteur du sol sous les pieds
+local function groundOf(r)
+	local y = r.Position.Y
+	return if y < -10 then -14.88 elseif y > -0.5 then 0.12 else y - 2.9 -- entre les deux : l'escalier
+end
+
 local function humanoid(p)
 	return p.model and p.model:FindFirstChildOfClass("Humanoid")
 end
@@ -122,7 +133,7 @@ function World:lockDoor(p)
 	end
 	local door, best = nil, Config.LockRange
 	for _, candidate in self.arena.doors do
-		local distance = ((candidate.center - r.Position) * Vector3.new(1, 0, 1)).Magnitude
+		local distance = flat(candidate.center, r.Position)
 		if distance <= best and not candidate.locked then
 			door, best = candidate, distance
 		end
@@ -130,6 +141,11 @@ function World:lockDoor(p)
 	if not door then
 		return false
 	end
+	self:_lock(door, Config.LockTime)
+	return true
+end
+
+function World:_lock(door, seconds)
 	self:setDoor(door, false, true)
 	door.locked = true
 	door.prompt.Enabled = false
@@ -141,13 +157,16 @@ function World:lockDoor(p)
 		glow.OutlineColor = Color3.fromRGB(255, 30, 30)
 		glow.DepthMode = Enum.HighlightDepthMode.Occluded
 		glow.Parent = leaf.part
-		Debris:AddItem(glow, Config.LockTime)
+		Debris:AddItem(glow, seconds)
 	end
-	task.delay(Config.LockTime, function()
-		door.locked = false
-		door.prompt.Enabled = true
+	door.lockId = (door.lockId or 0) + 1
+	local id = door.lockId
+	task.delay(seconds, function()
+		if door.lockId == id then
+			door.locked = false
+			door.prompt.Enabled = true
+		end
 	end)
-	return true
 end
 
 -- ===== Portes =====
@@ -181,7 +200,7 @@ function World:_closeLater(door, move)
 		end
 		for _, p in self.round and self.round:living() or {} do
 			local r = root(p)
-			if r and ((r.Position - door.center) * Vector3.new(1, 0, 1)).Magnitude < 6 then
+			if r and flat(r.Position, door.center) < 6 then
 				self:_closeLater(door, move) -- quelqu'un est dans le passage
 				return
 			end
@@ -194,7 +213,7 @@ end
 function World:openNear(p)
 	local r = root(p)
 	for _, door in self.arena.doors do
-		if r and not door.open and ((r.Position - door.center) * Vector3.new(1, 0, 1)).Magnitude < 6 then
+		if r and not door.open and flat(r.Position, door.center) < 6 then
 			self:setDoor(door, true)
 		end
 	end
@@ -261,7 +280,7 @@ function World:nearTask(p, kind)
 	local r = root(p)
 	for _, station in self.arena.stations do
 		if r and station.kind == kind then
-			return ((r.Position - station.anchor.Position) * Vector3.new(1, 0, 1)).Magnitude < 16
+			return flat(r.Position, station.anchor.Position) < 16
 		end
 	end
 	return false
@@ -319,6 +338,7 @@ end
 -- Remplace la map par celle que les joueurs ont choisie
 function World:setArena(id)
 	if self.arena then
+		self:endEvent()
 		self.arena.folder:Destroy()
 	end
 	self.fuses = {}
@@ -328,6 +348,8 @@ function World:setArena(id)
 	self:_buildCamera()
 	self:_buildDoors()
 	self:_buildStations()
+	self:_buildPassages()
+	self:_buildHeavy()
 	self:lights("warm")
 end
 
@@ -342,7 +364,7 @@ end
 function World:_nearestRoom(position)
 	local nearest, best = self.arena.rooms[1], math.huge
 	for _, room in self.arena.rooms do
-		local distance = ((position - room.center) * Vector3.new(1, 0, 1)).Magnitude
+		local distance = ((position - room.center) * Vector3.new(1, 3, 1)).Magnitude
 		if distance < best then
 			nearest, best = room, distance
 		end
@@ -414,7 +436,7 @@ function World:placeTrap(p, kind)
 		return nil
 	end
 	self.nextTrap += 1
-	local base = CFrame.new(r.Position.X, 0.1, r.Position.Z) * CFrame.Angles(0, self.rng:NextNumber() * 6, 0)
+	local base = CFrame.new(r.Position.X, groundOf(r), r.Position.Z) * CFrame.Angles(0, self.rng:NextNumber() * 6, 0)
 	local model = Instance.new("Model")
 	model.Name = kind
 	if kind == "trap" then
@@ -447,7 +469,7 @@ function World:trapDistance(id, p)
 	if not trap or not r then
 		return math.huge
 	end
-	return ((r.Position - trap.position) * Vector3.new(1, 0, 1)).Magnitude
+	return flat(r.Position, trap.position)
 end
 
 function World:removeTrap(id)
@@ -810,7 +832,7 @@ function World:claw(p)
 	if not r then
 		return
 	end
-	local base = CFrame.new(r.Position.X, 0.12, r.Position.Z) * CFrame.Angles(0, self.rng:NextNumber() * 6, 0)
+	local base = CFrame.new(r.Position.X, groundOf(r), r.Position.Z) * CFrame.Angles(0, self.rng:NextNumber() * 6, 0)
 	for hand = -1, 1, 2 do
 		for i = -2, 2 do
 			stain(self.arena.folder, base * CFrame.new(hand * 1.7 + i * 0.3, 0, math.abs(i) * 0.2) * CFrame.Angles(0, i * 0.07, 0), Vector3.new(0.13, 0.04, 3 - math.abs(i) * 0.4), Config.TraceLife * 2)
@@ -832,7 +854,7 @@ function World:footprint(p)
 	end
 	p.lastPrint = r.Position
 	p.leftFoot = not p.leftFoot
-	local ground = Vector3.new(r.Position.X, 0.12, r.Position.Z)
+	local ground = Vector3.new(r.Position.X, groundOf(r), r.Position.Z)
 	local foot = CFrame.lookAt(ground, ground + move) * CFrame.new(if p.leftFoot then -0.5 else 0.5, 0, 0)
 	stain(self.arena.folder, foot, Vector3.new(0.55, 0.05, 1.3), Config.TraceLife)
 	for i = -1, 1 do -- trois longs orteils : ce n'est pas un pied humain
@@ -977,6 +999,10 @@ end
 
 -- Dans l'armoire, le joueur est figé ; les parois le cachent, son nom compris
 function World:hide(p, index, hidden)
+	if type(index) == "table" then -- passage secret
+		self:_place(p, if hidden then self.arena.passages[index.passage].inside else self.arena.passages[index.passage].ends[index.to].exit, hidden)
+		return
+	end
 	local spot = self.arena.hideSpots[index]
 	self:_place(p, if hidden then spot.inside else spot.exit, hidden)
 end
@@ -1021,11 +1047,180 @@ function World:useGenerator(p)
 	end
 end
 
+-- ===== Passages secrets =====
+function World:_buildPassages()
+	for index, passage in self.arena.passages do
+		for side, mouth in passage.ends do
+			local prompt = Instance.new("ProximityPrompt")
+			prompt:SetAttribute("ActionKey", "prompt.crawl")
+			prompt:SetAttribute("ObjectKey", "prompt.passage")
+			prompt.HoldDuration = 0.4
+			prompt.MaxActivationDistance = 5.5 -- il faut le chercher
+			prompt.RequiresLineOfSight = false
+			prompt.Parent = mouth.panel
+			prompt.Triggered:Connect(function(player)
+				local p = self:_participant(player)
+				if p then
+					self.round:crawl(p, { passage = index, from = side, to = 3 - side })
+				end
+			end)
+		end
+	end
+end
+
+-- Le panneau glisse des deux côtés : on t'entend entrer, et on t'entend arriver
+function World:openPassage(spot, seconds)
+	local ends = self.arena.passages[spot.passage].ends
+	local info = TweenInfo.new(0.5, Enum.EasingStyle.Quad)
+	for side, mouth in ends do
+		mouth.moves = (mouth.moves or 0) + 1
+		local move = mouth.moves
+		task.delay(if side == spot.from then 0 else math.max(0, seconds - 0.5), function()
+			if not mouth.panel.Parent then
+				return
+			end
+			self:soundAt(mouth.panel, Sounds.Passage.panel, 1, 55)
+			TweenService:Create(mouth.panel, info, { CFrame = mouth.open }):Play()
+			task.wait(1.6)
+			if mouth.moves == move then
+				TweenService:Create(mouth.panel, info, { CFrame = mouth.closed }):Play()
+			end
+		end)
+	end
+end
+
+-- ===== Le fusible lourd du sous-sol : il compte double =====
+function World:_buildHeavy()
+	local at = CFrame.new(self.arena.heavySpot)
+	local model = Instance.new("Model")
+	model.Name = "HeavyFuse"
+	local core = ghostPart(model, Vector3.new(2.4, 1, 1), at * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(255, 96, 40), Enum.Material.Neon, Enum.PartType.Cylinder)
+	for _, y in { -1.3, 1.3 } do
+		ghostPart(model, Vector3.new(0.5, 1.3, 1.3), at * CFrame.new(0, y, 0) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(120, 116, 108), Enum.Material.Metal, Enum.PartType.Cylinder)
+	end
+	local light = Instance.new("PointLight")
+	light.Color, light.Range, light.Brightness = core.Color, 10, 1
+	light.Parent = core
+	local prompt = Instance.new("ProximityPrompt")
+	prompt:SetAttribute("ActionKey", "prompt.take")
+	prompt:SetAttribute("ObjectKey", "prompt.heavy")
+	prompt.HoldDuration = 1.2
+	prompt.MaxActivationDistance = 8
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = core
+	self.heavy = model
+	prompt.Triggered:Connect(function(player)
+		local p = self:_participant(player)
+		if p and model.Parent and self.round:pickup(p, true) then
+			model.Parent = nil
+		end
+	end)
+end
+
+function World:stockBasement() -- un par nuit
+	self.heavy.Parent = self.arena.folder
+end
+
+-- ===== Événements de la nuit =====
+local LINE = 48 -- la chose traverse la maison d'un mur à l'autre, par le milieu des pièces
+
+function World:startEvent(kind, seconds)
+	self:endEvent()
+	self.eventToken = (self.eventToken or 0) + 1
+	local token = self.eventToken
+	local function active()
+		return self.eventToken == token
+	end
+	local payload = { kind = kind, seconds = seconds, map = self.arena.id }
+	if kind == "fog" then
+		local air = Lighting:FindFirstChildOfClass("Atmosphere")
+		if air then
+			local density = Themes[self.arena.id].fog
+			self.eventUndo = function()
+				TweenService:Create(air, TweenInfo.new(3), { Density = density }):Play()
+			end
+			TweenService:Create(air, TweenInfo.new(4), { Density = 0.86 }):Play()
+		end
+	elseif kind == "lock" then
+		for _, door in self.arena.doors do
+			self:_lock(door, seconds)
+		end
+	elseif kind == "alarm" then
+		self.eventUndo = function()
+			self:_applyLights(self.lightMode)
+		end
+		task.spawn(function()
+			local on = true
+			while active() do
+				self:_applyLights(if on then "alarm" else "off")
+				on = not on
+				task.wait(0.6)
+			end
+		end)
+	elseif kind == "thing" then
+		local along = self.rng:NextInteger(1, 2) == 1
+		local lane, way = self.rng:NextInteger(-1, 1) * 34, if self.rng:NextInteger(1, 2) == 1 then 1 else -1
+		local function point(t)
+			return if along then Vector3.new(t * way, 0, lane) else Vector3.new(lane, 0, t * way)
+		end
+		local from, to, warn = point(-LINE), point(LINE), Config.ThingWarn
+		payload.from, payload.to, payload.warn = from, to, warn
+		task.spawn(function()
+			local start = os.clock()
+			while active() do
+				local t = (os.clock() - start - warn) / (seconds - warn)
+				if t >= 1 then
+					break
+				elseif t < 0 then -- les lampes de son chemin s'affolent
+					for _, lamp in self.arena.lamps do
+						if math.abs((if along then lamp.part.Position.Z else lamp.part.Position.X) - lane) < 6 and lamp.part.Position.Y > 0 then
+							lamp.light.Enabled = self.lightMode ~= "off" and self.rng:NextNumber() < 0.5
+						end
+					end
+				else
+					self.thingAt = from:Lerp(to, t)
+					for _, door in self.arena.doors do
+						if flat(door.center, self.thingAt) < 9 then
+							self:setDoor(door, true)
+						end
+					end
+				end
+				task.wait(0.1)
+			end
+			if active() then
+				self.thingAt = nil
+				self:_applyLights(self.lightMode)
+			end
+		end)
+		self.eventUndo = function()
+			self:_applyLights(self.lightMode)
+		end
+	end
+	self:send(nil, "event", payload)
+end
+
+function World:endEvent()
+	self.eventToken = (self.eventToken or 0) + 1
+	self.thingAt = nil
+	if self.eventUndo then
+		self.eventUndo()
+		self.eventUndo = nil
+		self:send(nil, "event", {})
+	end
+end
+
+-- La chose touche-t-elle ce joueur ?
+function World:brushes(p)
+	local r = root(p)
+	return self.thingAt ~= nil and r ~= nil and flat(r.Position, self.thingAt) < Config.ThingRange
+end
+
 -- ===== Lumières =====
 function World:_applyLights(mode)
 	local settings = {
 		warm = { true, nil, 1.5 },
 		dim = { true, Color3.fromRGB(150, 160, 230), 1.5 * Config.HuntLight },
+		alarm = { true, Color3.fromRGB(255, 40, 30), 0.9 },
 		off = { false, Color3.new(0, 0, 0), 0 },
 	}
 	local s = settings[mode]
@@ -1372,6 +1567,7 @@ function World:cleanup(participants)
 	for id in self.traps do
 		self:removeTrap(id)
 	end
+	self:endEvent()
 	self:lights("warm")
 	self:resetFuses()
 end

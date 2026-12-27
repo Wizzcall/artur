@@ -16,6 +16,7 @@ local Music = require(script.Parent:WaitForChild("Music"))
 local MiniGames = require(script.Parent:WaitForChild("MiniGames"))
 local Mutation = require(script.Parent:WaitForChild("Mutation"))
 local Torch = require(script.Parent:WaitForChild("Torch"))
+local Events = require(script.Parent:WaitForChild("Events"))
 local Extras = require(script.Parent:WaitForChild("Extras"))
 local Menu = require(script.Parent:WaitForChild("Menu"))
 local Sculpt = require(script.Parent:WaitForChild("Sculpt"))
@@ -616,6 +617,9 @@ function handlers.phase(data)
 	powers.Visible = next(kit) ~= nil and not amDead and data.phase == "HUNT"
 	torchButton.Visible = inRound and not amDead and (data.phase == "CALM" or data.phase == "HUNT")
 	Extras.phase(data.phase, inRound, amDead)
+	if data.phase ~= "HUNT" then
+		Events.stop()
+	end
 	if data.phase == "HUNT" then
 		for power, b in powerButtons do
 			b.Visible = kit[power] == true
@@ -896,6 +900,28 @@ function handlers.reveal(data)
 			showBig(t("reveal.double"), GREEN, t({ k = if data.escapes then "reveal.escape.sub" else "reveal.double.sub", name = data.doubleName }), 4)
 		else
 			showBig(t({ k = "reveal.real", name = string.upper(data.name) }), RED, t("reveal.real.sub"), 4)
+		end
+	end)
+end
+
+function handlers.event(data)
+	Events.start(data)
+end
+
+function handlers.brushed()
+	Events.brushed()
+	flash(Color3.new(0, 0, 0))
+	shake(1.3)
+end
+
+-- Dans un passage : le noir, et le bruit de tes propres vêtements
+function handlers.crawl(data)
+	MiniGames.close()
+	fade(0, 0.25)
+	Events.crawl(data.seconds)
+	task.delay(data.seconds + 0.1, function()
+		if currentPhase ~= "BLACKOUT" then
+			fade(1, 0.4)
 		end
 	end)
 end

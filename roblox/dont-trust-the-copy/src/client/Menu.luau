@@ -3,6 +3,7 @@
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
+local Events = require(script.Parent:WaitForChild("Events"))
 local Haunts = require(script.Parent:WaitForChild("Haunts"))
 local Mutation = require(script.Parent:WaitForChild("Mutation"))
 
@@ -10,7 +11,7 @@ local Menu = {}
 
 local GREY, GREEN, VIOLET = Color3.fromRGB(70, 65, 90), Color3.fromRGB(60, 200, 110), Color3.fromRGB(110, 60, 190)
 local SCENES = { "stand", "ceiling", "mirror", "door", "crawl" }
-local SCARES = { "torch", "steps", "eyes", "behind" }
+local SCARES = { "torch", "steps", "eyes", "behind", "thing" }
 
 -- ui = { gui, overlay, keys, button, label, t, send, opened }
 function Menu.start(ui)
@@ -96,7 +97,11 @@ function Menu.start(ui)
 		end)
 		line(SCARES, 0.87, VIOLET, function(name)
 			task.wait(1) -- le temps de se remettre à marcher
-			Haunts.rehearse(name)
+			if name == "thing" then
+				Events.rehearse()
+			else
+				Haunts.rehearse(name)
+			end
 		end)
 	end
 

@@ -21,6 +21,11 @@ local random = Random.new()
 local FLAT = Vector3.new(1, 0, 1)
 local LOOKS = { "stalker", "shadow" } -- une seule créature, dans la lumière ou dans l'ombre
 
+-- Le sol sous une position : la maison, ou le sous-sol
+local function level(position)
+	return if position.Y < -5 then -15 else 0
+end
+
 local function choose(list)
 	return list[random:NextInteger(1, #list)]
 end
@@ -58,7 +63,7 @@ local function viewpoint()
 	if look.Magnitude < 0.1 then
 		return nil
 	end
-	return Vector3.new(camera.CFrame.X, 0, camera.CFrame.Z), look.Unit
+	return Vector3.new(camera.CFrame.X, level(camera.CFrame), camera.CFrame.Z), look.Unit
 end
 
 local function clear(from, direction, length)
@@ -70,7 +75,7 @@ local function clear(from, direction, length)
 end
 
 local function around(low, high)
-	local feet = viewpoint() or workspace.CurrentCamera.CFrame.Position * FLAT
+	local feet = viewpoint() or Vector3.new(workspace.CurrentCamera.CFrame.X, level(workspace.CurrentCamera.CFrame), workspace.CurrentCamera.CFrame.Z)
 	local angle = random:NextNumber(0, 2 * math.pi)
 	return feet + Vector3.new(math.cos(angle), 0, math.sin(angle)) * random:NextNumber(low, high) + Vector3.new(0, 4, 0)
 end
@@ -245,7 +250,8 @@ local function followed()
 			extra += 1
 		end
 		if extra <= 2 then
-			Footsteps.play(character:GetPivot().Position * FLAT + behindYou * 7, Enum.Material.WoodPlanks, 1.6)
+			local here = character:GetPivot().Position
+			Footsteps.play(Vector3.new(here.X, level(here), here.Z) + behindYou * 7, Enum.Material.WoodPlanks, 1.6)
 			last += 1
 		elseif last > 5 then
 			break
@@ -381,7 +387,7 @@ local function rattle()
 	for _, object in folder:GetChildren() do
 		if object.Name == "Cabinet" then
 			local distance = ((object.Position - feet) * FLAT).Magnitude
-			if distance < best then
+			if distance < best and math.abs(object.Position.Y - feet.Y) < 9 then
 				cabinet, best = object, distance
 			end
 		end
@@ -408,7 +414,7 @@ local function fallingPicture()
 	end
 	local near = {}
 	for _, object in folder:GetChildren() do
-		if object.Name == "Picture" and (object.Position - feet).Magnitude < 24 then
+		if object.Name == "Picture" and (object.Position - feet).Magnitude < 24 and math.abs(object.Position.Y - feet.Y) < 12 then
 			table.insert(near, object)
 		end
 	end

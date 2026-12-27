@@ -88,7 +88,7 @@ for _ = 1, 200 do
 end
 
 local scenes, prints, flat, packs = 0, 0, 0, 0
-local tally = { flaw = 0, saved = 0, photo = 0, proof = 0, haunt = 0, say = 0, muted = 0 }
+local tally = { crawl = 0, heavy = 0, event = 0, brushed = 0, flaw = 0, saved = 0, photo = 0, proof = 0, haunt = 0, say = 0, muted = 0 }
 local function simulate(playerCount, forced, leaver, size)
 	size = size or 8
 	local time, rng = 0, rngNew()
@@ -98,7 +98,7 @@ local function simulate(playerCount, forced, leaver, size)
 		people[i] = { id = tostring(i), name = "P" .. i, isBot = i > playerCount }
 	end
 	local world = {}
-	local near = true
+	local near, heavy = true, false
 	local leaveAt = if leaver then math.random() * 150 else math.huge
 	function world:now() return time end
 	function world:wait(dt)
@@ -109,7 +109,7 @@ local function simulate(playerCount, forced, leaver, size)
 		end
 		for _, p in round:living() do
 			if math.random() < dt / 14 then
-				if p.carrying then round:deposit(p) else round:pickup(p) end
+				if p.carrying then local was, load = round.fuses, p.load; if round:deposit(p) then assert(round.fuses == was + load) end else local big = heavy and math.random() < 0.1; if round:pickup(p, big) and big then heavy = false; tally.heavy += 1; assert(p.load == Config.HeavyFuse) end end
 			end
 		end
 		for _, p in round:living() do
@@ -121,7 +121,8 @@ local function simulate(playerCount, forced, leaver, size)
 				for _, item in p.tasks do if item.done then done += 1 end end
 				assert(round.fuses - before <= (if round:isEvil(p) then 0 else Config.TaskFuses), "fusible en trop")
 			end
-			if p.hidden then assert(round.phase == "HUNT", "caché hors de la chasse") end
+			if type(p.hidden) == "number" then assert(round.phase == "HUNT", "caché hors de la chasse") elseif p.hidden then assert(round.phase == "HUNT" or round.phase == "CALM", "coincé dans un passage"); assert(not round:useSpot(p, 1) and not round:pickup(p)) end
+			if math.random() < 0.002 and round:crawl(p, { passage = 1, from = 1, to = 2 }) then tally.crawl += 1; assert(p.hidden and not round:crawl(p, { passage = 1, from = 1, to = 2 })) end
 		end
 		if round.double.alive and math.random() < 0.05 then round:attack(round.double) end
 		if round.killer then
@@ -232,7 +233,12 @@ local function simulate(playerCount, forced, leaver, size)
 	function world:nearTask() return near end
 	function world:distance() return math.random() * 40 end
 	function world:lockDoor() return math.random() < 0.7 end
-	local quiet = {}
+	local quiet, event, touched = {}, nil, {}
+	function world:openPassage() end
+	function world:stockBasement() heavy = true end
+	function world:startEvent(kind, seconds) assert(not event and round.phase == "HUNT" and seconds == Config.EventTime[kind]); event = kind; touched = {}; tally.event += 1 end
+	function world:endEvent() assert(event); event = nil end
+	function world:brushes(p) assert(event == "thing" and p.alive and not p.hidden and not touched[p]); if math.random() < 0.02 then touched[p] = true; tally.brushed += 1; return true end return false end
 	function world:voice(p, on) if not on then assert(p == round.double or p == round.target); tally.muted += 1 end quiet[p] = not on end
 	function world:say(p) assert(p.alive) end
 	function world:haunt(p, kind) assert(p.alive and p ~= round.double and p ~= round.target, "fantôme qui dénonce") end
@@ -250,6 +256,7 @@ local function simulate(playerCount, forced, leaver, size)
 	function world:footprint(p) assert(p == round.double and p.alive and not p.hidden and not p.inScene and round.phase == "HUNT", "trace au mauvais moment"); prints += 1 end
 	round = Round.new(world, Config, Rules, rng, people)
 	local winner = round:run(forced)
+	assert(not event, "événement jamais arrêté")
 	for _, p in round:living() do assert(not quiet[p], "voix restée coupée") end
 	if round.guard then assert(round.guard ~= round.double and round.guard ~= round.killer and round.guard ~= round.medium and round.guard ~= round.detective, "Garde en double") end
 	for _, p in people do
