@@ -34,9 +34,12 @@ Reconstruire : `rojo build -o DontTrustTheCopy.rbxlx` · Tests : `sh tests/run.s
 - **Taille du serveur** : 12 joueurs maximum.
 - **Questionnaire de maturité** : déclarer la peur forte, les sursauts et la violence sans sang.
 
-## Version 0.6
-- `src/shared/Sounds.luau` : tous les sons (musiques, pas par matière, bruitages, screamers). Un son te gêne ? Remplace son identifiant ici.
-- `src/shared/Creature.luau` : le monstre sculpté · `src/server/Monsters.luau` : monstres 3D officiels.
+## Version 0.7
+- **Le monstre** est sculpté par `tools/sculpt.py`, qui écrit les maillages dans `src/client/Flesh`. `src/client/Sculpt.luau` les charge au lancement, `src/shared/Creature.luau` les anime.
+  Réglage requis pour le voir une fois le jeu publié : Creator Hub ou Studio > Game Settings > Security > **Allow Mesh / Image APIs**. Sans lui, une version simple le remplace.
+- **La transformation** : `Round:scare` (règles), `src/client/Mutation.luau` (mise en scène). Touche **V** pour le Double. Durées et distances dans `Config` (`ScareRange`, `SceneTime`…).
+- **Screamers plein écran** : seulement à ta mort et avec la poupée maudite (`src/client/Screamer.luau`).
+- **Missions** : une par nuit, un mini-jeu chacune (`src/client/MiniGames.luau`).
+- `src/shared/Sounds.luau` : tous les sons. Un son te gêne ? Remplace son identifiant ici.
 - Tes propres monstres : glisse un modèle avec un `Humanoid` et un `HumanoidRootPart` dans **ServerStorage > Monstres**.
-- `src/server/Stations.luau` : les 9 missions des pièces · `Config.BotOutfits` : l'apparence des bots.
-- Fréquence des frayeurs : `HauntDelay`, `ScatterDelay`, `ScreamerChance` dans `Config`.
+- Fréquence des apparitions et des bruits : `HauntDelay`, `ScatterDelay` dans `Config`.

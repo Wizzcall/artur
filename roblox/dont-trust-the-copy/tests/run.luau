@@ -83,6 +83,7 @@ for _ = 1, 200 do
 	assert(#o == 4 and table.find(o, "🦊"))
 end
 
+local scenes = 0
 local function simulate(playerCount, forced, leaver, size)
 	size = size or 8
 	local time, rng = 0, rngNew()
@@ -92,6 +93,7 @@ local function simulate(playerCount, forced, leaver, size)
 		people[i] = { id = tostring(i), name = "P" .. i, isBot = i > playerCount }
 	end
 	local world = {}
+	local near = true
 	local leaveAt = if leaver then math.random() * 150 else math.huge
 	function world:now() return time end
 	function world:wait(dt)
@@ -108,11 +110,11 @@ local function simulate(playerCount, forced, leaver, size)
 		for _, p in round:living() do
 			if math.random() < 0.003 then round:useSpot(p, math.random(1, 4)) end
 			if math.random() < 0.01 then round:emote(p, "laugh") end
-			if math.random() < dt / 34 and round:canInteract(p) then
+			if math.random() < dt / 90 and round:canInteract(p) then
 				local before, done = round.fuses, 0
 				for _, item in p.tasks do if not item.done then assert(round:doTask(p, item.kind)); assert(not round:doTask(p, item.kind), "mission faite deux fois"); break end end
 				for _, item in p.tasks do if item.done then done += 1 end end
-				assert(round.fuses - before <= (if round:isEvil(p) then 0 else 1), "fusible en trop")
+				assert(round.fuses - before <= (if round:isEvil(p) then 0 else Config.TaskFuses), "fusible en trop")
 			end
 			if p.hidden then assert(round.phase == "HUNT", "caché hors de la chasse") end
 		end
@@ -122,14 +124,31 @@ local function simulate(playerCount, forced, leaver, size)
 			if round.killer.alive and math.random() < 0.05 then round:attack(round.killer) end
 			if math.random() < 0.02 then round:placeTrap(round.killer, if math.random() < 0.5 then "trap" else "doll") end
 		end
-		for _, p in people do if p.trappedUntil then assert(p.alive and not round:isEvil(p) and not round:canInteract(p)) end end
+		for _, p in people do if p.trappedUntil then assert(p.alive and (p.inScene or not round:isEvil(p)) and not round:canInteract(p) and round.phase == "HUNT") end end
+		if math.random() < 0.03 then
+			local ok = round:scare(round.double)
+			if ok then
+				local victims = 0
+				for _, p in people do if p.inScene and p ~= round.double then victims += 1; assert(p.scaredNight == round.night and not round:isEvil(p)) end end
+				assert(victims == 1 and not round:scare(round.double) and not round:attack(round.double), "Double libre pendant la scène")
+				scenes += 1
+			end
+		end
+		if math.random() < 0.004 then
+			local p = people[math.random(1, size)]
+			if round:canInteract(p) and p.tasks[1] and not p.tasks[1].done then
+				assert(round:startTask(p, p.tasks[1].kind) and not round:finishTask(p), "mission trop rapide")
+				p.game.at -= 10; near = false; assert(not round:finishTask(p), "mission à distance"); near = true
+				assert(round:finishTask(p) and not round:finishTask(p))
+			end
+		end
 		if math.random() < 0.01 then round:sabotage(round.double) end
 		if math.random() < 0.01 then round:lockDoor(round.double) end
 		if math.random() < 0.01 then round:fakeScream(round.double) end
 		-- Entrées hostiles ou absurdes : doivent être ignorées
 		if math.random() < 0.02 then
 			local p = people[math.random(1, size)]
-			round:vote(p, "HACK"); round:answer(p, 99); round:answer(p, {}); round:attack(p); round:whisper(p, "x"); round:whisper(p, 9); round:lockDoor(p); round:fakeScream(p); round:emote(p, {}); round:bet(p, "Z"); round:useSpot(p, nil); assert(not round:doTask(p, "HACK")); if p ~= round.killer then assert(not round:placeTrap(p, "trap")) end
+			round:vote(p, "HACK"); round:answer(p, 99); round:answer(p, {}); round:attack(p); round:whisper(p, "x"); round:whisper(p, 9); round:lockDoor(p); round:fakeScream(p); round:emote(p, {}); round:bet(p, "Z"); round:useSpot(p, nil); if p ~= round.double then assert(not round:scare(p)) end; assert(not round:doTask(p, "HACK")); if p ~= round.killer then assert(not round:placeTrap(p, "trap")) end
 			if p ~= round.detective then assert(not round:detect(p)) end
 		end
 	end
@@ -173,10 +192,12 @@ local function simulate(playerCount, forced, leaver, size)
 	local trapCount = 0
 	function world:placeTrap(p) assert(p == round.killer); trapCount += 1; return trapCount end
 	function world:trapDistance() return math.random() * 400 end
+	function world:sees() return math.random() < 0.4 end
+	function world:nearTask() return near end
 	function world:distance() return math.random() * 40 end
 	function world:lockDoor() return math.random() < 0.7 end
 	function world:kill(p) assert(not p.alive) end
-	for _, name in { "lights", "plate", "scatter", "sound", "sabotage", "scream", "hide", "emote", "taskEffect", "weapon", "removeTrap", "snare", "trial", "endTrial", "reveal" } do
+	for _, name in { "lights", "plate", "scatter", "sound", "sabotage", "scream", "hide", "emote", "taskEffect", "faceOff", "weapon", "removeTrap", "snare", "trial", "endTrial", "reveal" } do
 		world[name] = function() end
 	end
 	round = Round.new(world, Config, Rules, rng, people)
@@ -209,4 +230,5 @@ end
 for _, leaver in { "DOUBLE", "TARGET", "RANDOM" } do
 	for _ = 1, 200 do simulate(3, nil, leaver) end
 end
+assert(scenes > 500, "la scène n'arrive presque jamais")
 print("OK : tous les tests passent")

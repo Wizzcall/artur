@@ -34,6 +34,15 @@ return {
 	LockRange = 16,
 	ScreamCooldown = 20,
 
+	-- La transformation : le Double terrorise un joueur isolé, qui survit
+	ScareRange = 18,
+	ScareAlone = 38, -- personne d'autre ne doit être en vue à cette distance
+	ScareCooldown = 25,
+	SceneTime = 6.3, -- durée de la scène ; les deux joueurs sont figés
+	SceneCry = 4, -- instant du cri dans la scène
+	StunTime = 3.5, -- vision trouble et jambes lourdes au réveil
+	BotScareChance = 0.5,
+
 	-- Le Tueur, complice armé du Double
 	KillerFrom = 8, -- présent à partir de ce nombre de participants
 	TrapsPerNight = 2,
@@ -58,32 +67,25 @@ return {
 	BotTrapChance = 0.12, -- à chaque décision du Double bot pendant la chasse
 
 	-- Secondes entre deux événements effrayants (hasard entre les deux valeurs)
-	HauntDelay = { 3, 7 },
+	HauntDelay = { 7, 14 },
 	HauntCalmFactor = 2, -- deux fois plus rares avant la coupure
 	ScatterDelay = { 2.5, 6 }, -- bruitages du décor
-	ScreamerChance = 0.75, -- par nuit et par joueur
-	SecondScreamerChance = 0.35,
 
 	-- Portes
 	DoorCloseTime = 9, -- une porte ouverte se referme seule
 	GhostDoorDelay = { 14, 28 }, -- une porte bouge toute seule pendant la chasse
 
-	-- Missions de la nuit : deux réussies = un fusible offert au groupe
-	TasksPerNight = 2,
-	TaskHoldTime = 2.5,
+	-- Missions de la nuit : un vrai mini-jeu, réussi = des fusibles offerts au groupe
+	TasksPerNight = 1,
+	TaskFuses = 1,
+	TaskMinTime = 3, -- plus rapide que ça, c'est de la triche
+	BotTaskTime = 9,
 	BotTaskChance = 0.25,
 
-	-- Vrais modèles 3D de monstres, publiés par Roblox (chargés au démarrage).
+	-- Modèles 3D de monstres en plus du monstre sculpté (vide : lui seul apparaît).
 	-- Tu peux aussi glisser tes propres modèles dans ServerStorage > Monstres.
-	MonsterAssets = { 3924238625 },
-	-- Tenues complètes de personnages officiels Roblox (identifiants de tenue, pas de pack)
-	MonsterOutfits = {
-		895148395, -- Roblox Zombie
-		131929556, -- Werewolf
-		441746285, -- Mr. Skeleton
-		321286948, -- Drop Dead Tedd
-		810215407, -- Octavia, The Ivory Spider Girl
-	},
+	MonsterAssets = {},
+	-- Apparence des bots : tenues officielles Roblox
 	BotOutfits = {
 		131830047, 131929365, 2219390889, 2273580660, 1992514177, 1992500252, 4793835913, 131830049,
 		131929363, 4886052516, 1545219396, 1545101850, 131830046, 131830048, 320899613,

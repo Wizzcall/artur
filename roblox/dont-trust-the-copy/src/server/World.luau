@@ -7,7 +7,6 @@ local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Rules = require(ReplicatedStorage.Shared.Rules)
-local Creature = require(ReplicatedStorage.Shared.Creature)
 local Sounds = require(ReplicatedStorage.Shared.Sounds)
 local Data = require(script.Parent.Data)
 local MapBuilder = require(script.Parent.MapBuilder)
@@ -105,7 +104,11 @@ function World:scream(p)
 	holder.Size = Vector3.one
 	holder.Position = self:_nearestRoom(r.Position).center + Vector3.new(0, 6, 0)
 	holder.Parent = workspace
-	self:soundAt(holder, Sounds.Scream, 1.6, 180)
+	-- On pioche dans un sac : aucun cri ne revient avant que tous soient passés
+	if not self.screams or #self.screams == 0 then
+		self.screams = Rules.shuffle(self.rng, Sounds.Scream)
+	end
+	self:soundAt(holder, { table.remove(self.screams) }, 1.6, 180)
 	Debris:AddItem(holder, 12)
 end
 
@@ -239,16 +242,51 @@ function World:_buildStations()
 		local prompt = Instance.new("ProximityPrompt")
 		prompt:SetAttribute("ActionKey", "prompt.task")
 		prompt:SetAttribute("ObjectKey", "task." .. station.kind)
-		prompt.HoldDuration = Config.TaskHoldTime
+		prompt.HoldDuration = 0.3
 		prompt.MaxActivationDistance = 7
 		prompt.RequiresLineOfSight = false
 		prompt.Parent = station.anchor
 		prompt.Triggered:Connect(function(player)
 			local p = self:_participant(player)
 			if p then
-				self.round:doTask(p, station.kind)
+				self.round:startTask(p, station.kind)
 			end
 		end)
+	end
+end
+
+function World:nearTask(p, kind)
+	local r = root(p)
+	for _, station in self.arena.stations do
+		if r and station.kind == kind then
+			return ((r.Position - station.anchor.Position) * Vector3.new(1, 0, 1)).Magnitude < 16
+		end
+	end
+	return false
+end
+
+-- Aucun mur ni porte fermée entre les deux
+function World:sees(p, q)
+	local a, b = root(p), root(q)
+	if not a or not b then
+		return false
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { self.arena.folder }
+	local from = a.Position + Vector3.new(0, 1.7, 0)
+	return workspace:Raycast(from, b.Position + Vector3.new(0, 1.7, 0) - from, params) == nil
+end
+
+-- Les deux joueurs se retrouvent face à face
+function World:faceOff(p, q)
+	local a, b = root(p), root(q)
+	if a and b then
+		local flat = Vector3.new(b.Position.X, a.Position.Y, b.Position.Z)
+		if (flat - a.Position).Magnitude > 0.5 then
+			p.model:PivotTo(CFrame.lookAt(a.Position, flat))
+			q.model:PivotTo(CFrame.lookAt(b.Position, Vector3.new(a.Position.X, b.Position.Y, a.Position.Z)))
+		end
 	end
 end
 
@@ -584,71 +622,16 @@ function World:sabotage(duration)
 end
 
 -- ===== Avatars =====
--- Le Double démasqué : une ombre immense aux yeux rouges
-local MONSTER_SCALE = 1.35
-
+-- Le Double démasqué : chaque joueur affiche le monstre sculpté (voir Mutation)
 function World:_monster(p)
-	local h = humanoid(p)
-	local head = p.model and p.model:FindFirstChild("Head")
-	if not h or not head then
-		return
+	if p.model then
+		p.model:SetAttribute("Monster", true)
 	end
-	local desc = Instance.new("HumanoidDescription")
-	local black = Color3.fromRGB(3, 3, 5)
-	for _, limb in { "Head", "Torso", "LeftArm", "RightArm", "LeftLeg", "RightLeg" } do
-		desc[limb .. "Color"] = black
-	end
-	pcall(function()
-		h:ApplyDescriptionAsync(desc)
-	end)
-	head = p.model:FindFirstChild("Head") -- la tête a pu être remplacée
-	if not head then
-		return
-	end
-	local face = head:FindFirstChildWhichIsA("Decal")
-	if face then
-		face.Transparency = 1
-	end
-	for _, side in { -1, 1 } do
-		local eye = Instance.new("Part")
-		eye.Name = "MonsterEye"
-		eye.Shape = Enum.PartType.Ball
-		eye.Size = Vector3.one * 0.28
-		eye.Color = Color3.fromRGB(255, 15, 15)
-		eye.Material = Enum.Material.Neon
-		eye.CanCollide = false
-		eye.Massless = true
-		eye.CFrame = head.CFrame * CFrame.new(side * head.Size.X * 0.22, head.Size.Y * 0.1, -head.Size.Z * 0.5)
-		local weld = Instance.new("WeldConstraint")
-		weld.Part0 = head
-		weld.Part1 = eye
-		weld.Parent = eye
-		local glow = Instance.new("PointLight")
-		glow.Color = eye.Color
-		glow.Range = 8
-		glow.Parent = eye
-		eye.Parent = p.model
-	end
-	Creature.dress(p.model, "shadow")
-	p.model:ScaleTo(MONSTER_SCALE)
-	p.monster = true
 end
 
 function World:_clearMonster(p)
-	if not p.monster or not p.model then
-		return
-	end
-	p.monster = false
-	p.model:ScaleTo(1)
-	for _, child in p.model:GetChildren() do
-		if child.Name == "MonsterEye" or child.Name == "MonsterFlesh" then
-			child:Destroy()
-		end
-	end
-	local head = p.model:FindFirstChild("Head")
-	local face = head and head:FindFirstChildWhichIsA("Decal")
-	if face then
-		face.Transparency = 0
+	if p.model then
+		p.model:SetAttribute("Monster", nil)
 	end
 end
 

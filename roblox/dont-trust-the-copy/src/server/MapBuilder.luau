@@ -79,9 +79,9 @@ local function ambiance(theme)
 	Lighting.Ambient = theme.ambient
 	Lighting.OutdoorAmbient = theme.outdoor
 	effect("Atmosphere", { Density = theme.fog, Color = theme.fogColor, Haze = 2 })
-	effect("ColorCorrectionEffect", { Contrast = 0.18, Saturation = -0.18, TintColor = theme.tint })
-	effect("BloomEffect", { Intensity = 0.7, Size = 28, Threshold = 1.1 })
-	effect("DepthOfFieldEffect", { FarIntensity = 0.18, FocusDistance = 22, InFocusRadius = 28, NearIntensity = 0 })
+	effect("ColorCorrectionEffect", { Contrast = 0.24, Saturation = -0.14, TintColor = theme.tint })
+	-- Image nette : aucun flou de profondeur, et un halo réservé aux vraies lumières
+	effect("BloomEffect", { Intensity = 0.35, Size = 14, Threshold = 1.6 })
 end
 
 -- ===== Lobby et procès : construits une seule fois =====

@@ -46,7 +46,7 @@ function Bots.start(world, round, bot)
 	end
 
 	-- Avance vers un point ; abandonne si la phase change ou après `limit` secondes
-	local function walkTo(goal, limit)
+	local function walkTo(goal, limit, arrived)
 		local phase = round.phase
 		local path = PathfindingService:CreatePath({ AgentRadius = 2, AgentHeight = 5, AgentCanJump = false })
 		local ok = pcall(function()
@@ -65,6 +65,10 @@ function Bots.start(world, round, bot)
 					return false
 				end
 				world:openNear(bot)
+				if arrived and arrived() then
+					humanoid:MoveTo(root.Position)
+					return true
+				end
 				task.wait(0.1)
 			end
 		end
@@ -98,7 +102,7 @@ function Bots.start(world, round, bot)
 			if not item.done then
 				for _, station in world.arena.stations do
 					if station.kind == item.kind and walkTo(station.front, 16) then
-						task.wait(Config.TaskHoldTime)
+						task.wait(Config.BotTaskTime * rng:NextNumber(0.7, 1.3))
 						round:doTask(bot, item.kind)
 						return
 					end
@@ -125,6 +129,32 @@ function Bots.start(world, round, bot)
 				end
 			end
 		end
+	end
+
+	-- Le Double s'approche d'un joueur seul, puis se transforme devant lui
+	local function stalk()
+		local players, others = {}, {}
+		for _, p in round:living() do
+			if p ~= bot and round:canScare(p) then
+				table.insert(if p.isBot then others else players, p)
+			end
+		end
+		-- Une scène vécue par un vrai joueur vaut mieux que par un bot
+		local pool = if #players > 0 then players else others
+		local victim = pool[if #pool > 0 then rng:NextInteger(1, #pool) else 0]
+		local victimRoot = victim and world.root(victim)
+		if not victimRoot then
+			return false
+		end
+		local function close()
+			return world:distance(bot, victim) < Config.ScareRange - 4 and world:sees(bot, victim)
+		end
+		if close() or walkTo(victimRoot.Position, 12, close) then
+			if active() and close() and round:canScare(victim) then
+				return round:scare(bot)
+			end
+		end
+		return true
 	end
 
 	local function hunt()
@@ -172,7 +202,16 @@ function Bots.start(world, round, bot)
 				if bot == round.killer and round.phase == "HUNT" and rng:NextNumber() < Config.BotTrapChance then
 					round:placeTrap(bot, if rng:NextInteger(1, 3) == 1 then "doll" else "trap")
 				end
-				if hunting and rng:NextNumber() < 0.2 then
+				if
+					bot == round.double
+					and round.phase == "HUNT"
+					and world:now() - round.phaseStart > 8
+					and world:now() >= round.nextPower.scare
+					and rng:NextNumber() < Config.BotScareChance
+					and stalk()
+				then
+					task.wait(0.2)
+				elseif hunting and rng:NextNumber() < 0.2 then
 					search()
 				elseif hunting then
 					hunt()

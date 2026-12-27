@@ -27,7 +27,7 @@ function Round.new(world, config, rules, rng, participants)
 	self.masks = config.DoubleMasks
 	self.bets = {}
 	self.previousTarget = nil
-	self.nextPower = { sabotage = 0, lock = 0, scream = 0 }
+	self.nextPower = { sabotage = 0, lock = 0, scream = 0, scare = 0 }
 	self.detectiveUsed = false
 	self.canDetect = false
 	self.whisperQuestions = nil
@@ -40,7 +40,7 @@ function Round.new(world, config, rules, rng, participants)
 		p.alive, p.fuses, p.carrying, p.totem, p.room = true, 0, false, "", ""
 		p.goodVotes, p.kills, p.goodBets = 0, 0, 0
 		p.hidden, p.hiddenUntil, p.hideReady, p.emoteReady, p.word = nil, 0, 0, 0, ""
-		p.trappedUntil = nil
+		p.trappedUntil, p.inScene, p.scaredNight, p.game = nil, nil, 0, nil
 		p.tasks, p.tasksDone, p.doors, p.hides = {}, 0, 0, 0
 	end
 	return self
@@ -122,7 +122,7 @@ end
 function Round:giveTasks()
 	local all = self.world:tasks()
 	for _, p in self:living() do
-		p.tasks = {}
+		p.tasks, p.game = {}, nil
 		for i, item in self.rules.shuffle(self.rng, all) do
 			if i > self.config.TasksPerNight then
 				break
@@ -131,6 +131,34 @@ function Round:giveTasks()
 		end
 		self.world:send(p, "tasks", { list = p.tasks })
 	end
+end
+
+-- Ouvre le mini-jeu chez le joueur ; finishTask vérifie ensuite temps et distance
+function Round:startTask(p, kind)
+	if not self:canInteract(p) then
+		return false
+	end
+	for _, item in p.tasks do
+		if item.kind == kind and not item.done then
+			p.game = { kind = kind, at = self.world:now() }
+			self.world:send(p, "minigame", { kind = kind })
+			return true
+		end
+	end
+	self.world:send(p, "toast", { text = "toast.nottask" })
+	return false
+end
+
+function Round:finishTask(p)
+	local open = p.game
+	if not open or not self:canInteract(p) then
+		return false
+	end
+	if self.world:now() - open.at < self.config.TaskMinTime or not self.world:nearTask(p, open.kind) then
+		return false
+	end
+	p.game = nil
+	return self:doTask(p, open.kind)
 end
 
 function Round:doTask(p, kind)
@@ -160,9 +188,9 @@ function Round:doTask(p, kind)
 		return true
 	end
 	-- Le Double et le Tueur voient le même message, mais n'aident personne
-	self.world:send(p, "toast", { text = "toast.tasks" })
+	self.world:send(p, "toast", { text = { k = "toast.tasks", n = self.config.TaskFuses } })
 	if not self:isEvil(p) then
-		self.fuses += 1
+		self.fuses += self.config.TaskFuses
 		self:sendProgress()
 	end
 	return true
@@ -179,7 +207,7 @@ function Round:eliminate(p)
 	p.alive = false
 	p.carrying = false
 	p.hidden = nil
-	p.trappedUntil = nil
+	p.trappedUntil, p.inScene = nil, nil
 	self.world:kill(p)
 	self.world:send(p, "dead", {})
 end
@@ -226,7 +254,7 @@ function Round:attack(p)
 	local victim, best = nil, self.config.AttackRange
 	for _, other in self:living() do
 		-- Le vrai est protégé (il faut le procès), et un joueur caché est invisible
-		if not self:isEvil(other) and other ~= self.target and not other.hidden then
+		if not self:isEvil(other) and other ~= self.target and not other.hidden and not other.inScene then
 			local distance = self.world:distance(p, other)
 			if distance <= best then
 				victim, best = other, distance
@@ -316,8 +344,16 @@ end
 function Round:updateTraps()
 	for _, p in self.participants do
 		if p.trappedUntil and self.world:now() >= p.trappedUntil then
-			p.trappedUntil = nil
+			p.trappedUntil, p.inScene = nil, nil
 			self.world:snare(p, false)
+		end
+	end
+	-- Le cri de la scène s'entend dans toute la map, comme une vraie mort
+	if self.sceneCry and self.world:now() >= self.sceneCry.at then
+		local victim = self.sceneCry.victim
+		self.sceneCry = nil
+		if victim.alive then
+			self:screamAt(victim)
 		end
 	end
 	if self.phase ~= "HUNT" then
@@ -349,9 +385,10 @@ function Round:clearTraps()
 		self.world:removeTrap(trap.id)
 	end
 	self.traps = {}
+	self.sceneCry = nil
 	for _, p in self.participants do
 		if p.trappedUntil then
-			p.trappedUntil = nil
+			p.trappedUntil, p.inScene = nil, nil
 			self.world:snare(p, false)
 		end
 	end
@@ -392,6 +429,7 @@ function Round:canUsePower(p, power)
 	return p == self.double
 		and p.alive
 		and not p.hidden
+		and not p.trappedUntil
 		and self.phase == "HUNT"
 		and self.world:now() >= self.nextPower[power]
 		and not self:outcome()
@@ -421,6 +459,56 @@ function Round:fakeScream(p)
 	end
 	self:startCooldown(p, "scream", self.config.ScreamCooldown)
 	self:screamAt(p)
+	return true
+end
+
+-- ===== La transformation =====
+-- Vrai si personne d'autre que le Double ne peut voir ce joueur
+function Round:isolated(p)
+	for _, other in self:living() do
+		if other ~= p and other ~= self.double and not other.hidden then
+			if self.world:distance(p, other) <= self.config.ScareAlone and self.world:sees(p, other) then
+				return false
+			end
+		end
+	end
+	return true
+end
+
+function Round:canScare(p)
+	return not self:isEvil(p) and not p.hidden and not p.trappedUntil and p.scaredNight ~= self.night and self:isolated(p)
+end
+
+-- Le Double devient monstre devant un joueur seul, qui survit mais reste sonné
+function Round:scare(p)
+	if not self:canUsePower(p, "scare") then
+		return false
+	end
+	local left = self.config.HuntTime - (self.world:now() - self.phaseStart)
+	local victim, best = nil, self.config.ScareRange
+	if left > self.config.SceneTime + 1 then
+		for _, other in self:living() do
+			local distance = self.world:distance(p, other)
+			if other ~= p and distance <= best and self:canScare(other) and self.world:sees(p, other) then
+				victim, best = other, distance
+			end
+		end
+	end
+	if not victim then
+		self.world:send(p, "toast", { text = "toast.notalone" })
+		return false
+	end
+	local now = self.world:now()
+	victim.scaredNight = self.night
+	for _, one in { p, victim } do
+		one.trappedUntil, one.inScene = now + self.config.SceneTime, true
+		self.world:snare(one, true)
+	end
+	self.sceneCry = { at = now + self.config.SceneCry, victim = victim }
+	self:startCooldown(p, "scare", self.config.ScareCooldown)
+	self.world:faceOff(p, victim)
+	self.world:send(victim, "scene", { monster = p.model })
+	self.world:send(p, "toast", { text = "toast.scaring" })
 	return true
 end
 

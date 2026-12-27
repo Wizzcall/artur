@@ -13,6 +13,11 @@ local Haunts = require(script.Parent:WaitForChild("Haunts"))
 local Screamer = require(script.Parent:WaitForChild("Screamer"))
 local Footsteps = require(script.Parent:WaitForChild("Footsteps"))
 local Music = require(script.Parent:WaitForChild("Music"))
+local MiniGames = require(script.Parent:WaitForChild("MiniGames"))
+local Mutation = require(script.Parent:WaitForChild("Mutation"))
+local Sculpt = require(script.Parent:WaitForChild("Sculpt"))
+Sculpt.start()
+Mutation.start()
 
 local player = Players.LocalPlayer
 local toClient = ReplicatedStorage:WaitForChild("ToClient")
@@ -151,7 +156,7 @@ local function showChoices(kind, choices, onPick)
 	panel.Visible = true
 end
 
--- Pouvoirs du Double (boutons tactiles + touches F, R, G et T, gâchettes à la manette)
+-- Pouvoirs du Double (boutons tactiles + touches F, R, G, T et V, gâchettes à la manette)
 local powers = Instance.new("Frame")
 powers.AnchorPoint = Vector2.new(1, 0.5)
 powers.Position = UDim2.fromScale(0.98, 0.4)
@@ -161,9 +166,9 @@ powers.Visible = false
 powers.Parent = gui
 local powerButtons = {}
 -- Le Double et le Tueur n'ont pas les mêmes boutons, mais les mêmes emplacements
-local SLOTS = { attack = 1, sabotage = 2, lock = 3, scream = 4, trap = 3, doll = 4 }
+local SLOTS = { attack = 1, sabotage = 2, lock = 3, scream = 4, scare = 5, trap = 3, doll = 4 }
 local KITS = {
-	double = { attack = true, sabotage = true, lock = true, scream = true },
+	double = { attack = true, sabotage = true, lock = true, scream = true, scare = true },
 	killer = { attack = true, trap = true, doll = true },
 }
 local kit = {}
@@ -171,13 +176,13 @@ for power, i in SLOTS do
 	local b = button(powers, t("btn." .. power), if power == "attack" then RED else Color3.fromRGB(110, 60, 190), function()
 		toServer:FireServer(power)
 	end)
-	b.Size = UDim2.fromScale(1, 0.22)
-	b.Position = UDim2.fromScale(0, (i - 1) * 0.26)
+	b.Size = UDim2.fromScale(1, 0.19)
+	b.Position = UDim2.fromScale(0, (i - 1) * 0.21)
 	powerButtons[power] = b
 end
 local attackButton = powerButtons.attack
 
--- F, R, G et T sont au même endroit en AZERTY et en QWERTY (Q ne l'est pas)
+-- F, R, G, T et V sont au même endroit en AZERTY et en QWERTY (Q ne l'est pas)
 local POWER_KEYS = {
 	[Enum.KeyCode.F] = "attack",
 	[Enum.KeyCode.ButtonR2] = "attack",
@@ -187,6 +192,8 @@ local POWER_KEYS = {
 	[Enum.KeyCode.ButtonL1] = "lock",
 	[Enum.KeyCode.T] = "scream",
 	[Enum.KeyCode.ButtonR1] = "scream",
+	[Enum.KeyCode.V] = "scare",
+	[Enum.KeyCode.DPadUp] = "scare",
 }
 UserInputService.InputBegan:Connect(function(input)
 	local power = POWER_KEYS[input.KeyCode]
@@ -530,27 +537,11 @@ local currentPhase = "LOBBY"
 local inRound = false -- faux pour un joueur arrivé en cours de partie, resté au lobby
 local currentMap = ""
 Haunts.start(Config, function()
-	return if inRound and not amDead and (currentPhase == "CALM" or currentPhase == "HUNT") then currentPhase else nil
+	return if inRound and gui.Enabled and not MiniGames.isOpen() and not amDead and (currentPhase == "CALM" or currentPhase == "HUNT") then currentPhase else nil
 end, function()
 	return currentMap
 end)
 Footsteps.start()
-
--- De vrais screamers, jamais au même moment : un par nuit le plus souvent, parfois deux
-local function planScreamer()
-	for _, chance in { Config.ScreamerChance, Config.SecondScreamerChance } do
-		if math.random() >= chance then
-			continue
-		end
-		local night = title.Text
-		task.delay(math.random(12, math.max(13, Config.HuntTime - 10)), function()
-			if currentPhase == "HUNT" and title.Text == night and inRound and not amDead then
-				Screamer.play(overlayGui, "random")
-				shake(1.2)
-			end
-		end)
-	end
-end
 
 local handlers = {}
 
@@ -570,6 +561,7 @@ function handlers.phase(data)
 		detectiveButton.Visible = false
 	end
 	clearPanel()
+	MiniGames.close()
 	kit = if isDouble then KITS.double elseif isKiller then KITS.killer else {}
 	powers.Visible = next(kit) ~= nil and not amDead and data.phase == "HUNT"
 	if data.phase == "HUNT" then
@@ -579,7 +571,6 @@ function handlers.phase(data)
 		attackReadyAt = os.clock() + Config.AttackDelay
 		showBig(string.upper(t(data.title)), RED, t("hunt.big"), 3)
 		shake(0.6)
-		planScreamer()
 	elseif data.phase == "LOBBY" then
 		isDouble, isKiller, amDead, inRound = false, false, false, false
 		job.Visible, detectiveButton.Visible = false, false
@@ -637,6 +628,7 @@ function handlers.tasks(data)
 		})
 	end
 	taskLabel.Text = text
+	MiniGames.close()
 	taskLabel.Visible = true
 	local arena = workspace.Map:FindFirstChild("Arena")
 	for _, object in if arena then arena:GetChildren() else {} do
@@ -680,6 +672,35 @@ end
 function handlers.screamer(data)
 	Screamer.play(overlayGui, data.kind)
 	shake(1.2)
+end
+
+-- La mission s'ouvre en mini-jeu ; elle se ferme si on s'éloigne de l'objet
+function handlers.minigame(data)
+	local character = player.Character
+	local from = character and character:GetPivot().Position
+	MiniGames.open(gui, data.kind, t, function()
+		toServer:FireServer("taskDone")
+	end)
+	task.spawn(function()
+		while MiniGames.isOpen() and from do
+			if not character.Parent or (character:GetPivot().Position - from).Magnitude > 9 then
+				MiniGames.close()
+			end
+			task.wait(0.2)
+		end
+	end)
+end
+
+-- Seul face au Double : la transformation
+function handlers.scene(data)
+	MiniGames.close()
+	if Mutation.scene(overlayGui, data.monster, function()
+		gui.Enabled = true
+		toast.Visible = false
+		showToast("toast.survived", 4)
+	end) then
+		gui.Enabled = false
+	end
 end
 
 function handlers.swing()
@@ -832,10 +853,12 @@ function handlers.dead()
 	clearPanel()
 	role.Text = t("role.dead")
 	role.BackgroundColor3 = INK
-	showBig(t("dead.big"), RED, nil, 3)
-	Screamer.play(overlayGui, "shadow")
-	flash()
-	shake(1.2)
+	MiniGames.close()
+	Screamer.play(overlayGui, "death")
+	task.delay(1.8, function()
+		showBig(t("dead.big"), RED, nil, 3)
+		flash()
+	end)
 end
 
 function handlers.spectate(data)

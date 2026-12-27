@@ -1,7 +1,20 @@
 -- Le monstre : un corps décharné, sculpté membre par membre.
---   Creature.build(look)     une créature autonome, animée par Creature.pose
---   Creature.dress(modèle)   recouvre un avatar R15 (le Double démasqué)
+--   Creature.build(look)          crée la créature
+--   Creature.pose(rig, sol, ...)  l'anime
+--   Creature.scale(rig, taille)   la fait grandir (1 = environ 10 studs)
+--   Creature.show(rig, membre, visible)
+-- Creature.templates est rempli par Sculpt (vrais maillages). Sans lui, on utilise
+-- les ellipsoïdes ci-dessous.
 local Creature = {}
+Creature.templates = nil :: { [string]: any }?
+
+-- Teintes appliquées sur la peau peinte des maillages
+local TINTS = {
+	stalker = Color3.fromRGB(255, 250, 240),
+	shadow = Color3.fromRGB(92, 84, 92),
+	burnt = Color3.fromRGB(214, 138, 112),
+	doll = Color3.fromRGB(255, 255, 255),
+}
 
 local M = Enum.Material
 local rgb = Color3.fromRGB
@@ -9,6 +22,7 @@ local rgb = Color3.fromRGB
 Creature.Looks = {
 	stalker = { skin = rgb(158, 150, 138), dark = rgb(74, 60, 56), bone = rgb(206, 196, 170), hole = rgb(8, 3, 5), eye = rgb(255, 244, 214), hair = rgb(14, 11, 11) },
 	shadow = { skin = rgb(24, 21, 26), dark = rgb(10, 8, 12), bone = rgb(186, 176, 150), hole = rgb(0, 0, 0), eye = rgb(255, 26, 18), hair = rgb(4, 4, 6) },
+	doll = { skin = rgb(214, 202, 190), dark = rgb(90, 70, 70), bone = rgb(226, 216, 190), hole = rgb(8, 3, 5), eye = rgb(230, 240, 255), hair = rgb(40, 24, 18) },
 	burnt = { skin = rgb(92, 54, 44), dark = rgb(40, 22, 20), bone = rgb(190, 170, 140), hole = rgb(6, 2, 2), eye = rgb(255, 150, 40), hair = rgb(20, 14, 12) },
 }
 
@@ -174,72 +188,115 @@ local function sculpt(parent, shapes, size, look, anchored)
 	return pieces
 end
 
+local LIMBS = {
+	"Head", "UpperTorso", "LowerTorso",
+	"LeftUpperArm", "LeftLowerArm", "LeftHand", "RightUpperArm", "RightLowerArm", "RightHand",
+	"LeftUpperLeg", "LeftLowerLeg", "LeftFoot", "RightUpperLeg", "RightLowerLeg", "RightFoot",
+}
+Creature.Limbs = LIMBS
+
+local function meshPiece(rig, limb, name, color)
+	local source = (Creature.templates :: any)[name]
+	local part = source.part:Clone()
+	part.Color = color
+	part.Anchored = true
+	part.Parent = rig.model
+	rig.limbs[limb] = { { part = part, offset = CFrame.new(source.center), size = source.size } }
+end
+
 function Creature.build(lookName)
 	local look = Creature.Looks[lookName] or Creature.Looks.stalker
-	local rig = { model = Instance.new("Model"), limbs = {} }
+	local rig = { model = Instance.new("Model"), limbs = {}, size = 1 }
 	rig.model.Name = "Creature"
-	for _, limb in {
-		"Head", "UpperTorso", "LowerTorso",
-		"LeftUpperArm", "LeftLowerArm", "LeftHand", "RightUpperArm", "RightLowerArm", "RightHand",
-		"LeftUpperLeg", "LeftLowerLeg", "LeftFoot", "RightUpperLeg", "RightLowerLeg", "RightFoot",
-	} do
-		local kind = kindOf(limb)
-		rig.limbs[limb] = sculpt(rig.model, SHAPES[kind], SIZES[kind], look, true)
+	if Creature.templates then
+		local tint = TINTS[lookName] or TINTS.stalker
+		for _, limb in LIMBS do
+			meshPiece(rig, limb, if limb == "LeftHand" then limb else kindOf(limb), tint)
+		end
+		meshPiece(rig, "Jaw", "Jaw", tint)
+		meshPiece(rig, "Hair", "Hair", Color3.new(1, 1, 1))
+		-- Deux lueurs au fond des orbites
+		for _, s in { -1, 1 } do
+			local eye = Instance.new("Part")
+			eye.Name = "Eye"
+			eye.Shape = Enum.PartType.Ball
+			eye.Color = look.eye
+			eye.Material = M.Neon
+			eye.Anchored = true
+			eye.CanCollide, eye.CanQuery, eye.CanTouch = false, false, false
+			eye.Parent = rig.model
+			table.insert(rig.limbs.Head, { part = eye, offset = CFrame.new(s * 0.265, 0.1, -0.6), size = Vector3.one * 0.075 })
+		end
+	else
+		for _, limb in LIMBS do
+			local kind = kindOf(limb)
+			rig.limbs[limb] = sculpt(rig.model, SHAPES[kind], SIZES[kind], look, true)
+			for _, piece in rig.limbs[limb] do
+				piece.size = piece.part.Size
+			end
+		end
 	end
+	Creature.scale(rig, 1)
 	Creature.pose(rig, CFrame.new(), 0, 0, 0)
 	return rig
 end
 
+function Creature.scale(rig, size)
+	rig.size = size
+	for _, pieces in rig.limbs do
+		for _, piece in pieces do
+			piece.part.Size = piece.size * size
+		end
+	end
+end
+
+function Creature.show(rig, limb, visible)
+	for name, pieces in rig.limbs do
+		if name == limb or (limb == "Head" and (name == "Jaw" or name == "Hair")) then
+			for _, piece in pieces do
+				piece.part.Transparency = if visible then 0 else 1
+			end
+		end
+	end
+end
+
 -- `feet` : position au sol, tournée vers -Z. `stride` : avancement de la marche en radians,
 -- `effort` : 0 immobile, 1 course. `reach` : 0 bras ballants, 1 bras tendus vers la proie.
-function Creature.pose(rig, feet, stride, effort, reach, tilt)
+-- `jaw` : 0 bouche fermée, 1 mâchoire décrochée. Renvoie le centre du visage.
+function Creature.pose(rig, feet, stride, effort, reach, tilt, jaw)
+	local size = rig.size
 	local function put(limb, cframe)
-		for _, piece in rig.limbs[limb] do
-			piece.part.CFrame = cframe * piece.offset
+		for _, piece in rig.limbs[limb] or {} do
+			local at = cframe * piece.offset
+			piece.part.CFrame = feet * (at.Rotation + at.Position * size)
 		end
 	end
 	local A = CFrame.Angles
+	local open = jaw or 0.12
 	local swing = math.sin(stride) * 0.75 * effort
-	local lean = -0.22 - 0.3 * effort
-	local hips = feet * CFrame.new(0, 5.35 - math.abs(math.sin(stride)) * 0.25 * effort, 0) * A(lean * 0.4, 0, math.sin(stride) * 0.05)
+	local lean = -0.42 - 0.15 * effort -- voûté
+	local hips = CFrame.new(0, 5.35 - math.abs(math.sin(stride)) * 0.25 * effort, 0) * A(lean * 0.4, 0, math.sin(stride) * 0.05)
 	put("LowerTorso", hips)
-	local chest = hips * CFrame.new(0, 0.5, 0) * A(lean, swing * 0.2, 0) * CFrame.new(0, 1.2, 0)
+	local chest = hips * CFrame.new(0, 0.5, 0) * A(lean, swing * 0.2, 0) * CFrame.new(0, 1.45, 0)
 	put("UpperTorso", chest)
-	put("Head", chest * CFrame.new(0, 1.3, -0.15) * A(-lean * 1.5, 0, tilt or 0.18) * CFrame.new(0, 1, -0.1))
+	local head = chest * CFrame.new(0, 1.35, -0.2) * A(-lean * 1.3, 0, tilt or 0.18) * CFrame.new(0, 1.1, -0.55)
+	put("Head", head)
+	put("Hair", head)
+	put("Jaw", head * CFrame.new(0, -0.3 * open, -0.12 * open) * A(-0.46 * open, 0, 0.09 * open))
 	for name, s in { Left = -1, Right = 1 } do
-		local arm = chest * CFrame.new(s * 1.15, 0.75, 0) * A(-lean + 0.1 + swing * s * 0.8 + reach * 1.35, 0, s * (0.14 - reach * 0.05))
+		local arm = chest * CFrame.new(s * 1.05, 0.75, 0) * A(-lean + 0.1 + swing * s * 0.8 + reach * 1.35, 0, s * (0.24 - reach * 0.05))
 		put(name .. "UpperArm", arm * CFrame.new(0, -1.2, 0))
-		local elbow = arm * CFrame.new(0, -2.4, 0) * A(0.3 + 0.35 * effort - reach * 0.15, 0, -s * 0.08)
+		local elbow = arm * CFrame.new(0, -2.4, 0) * A(0.55 + 0.2 * effort - reach * 0.35 + s * 0.08, 0, -s * 0.2)
 		put(name .. "LowerArm", elbow * CFrame.new(0, -1.3, 0))
-		put(name .. "Hand", elbow * CFrame.new(0, -2.75, 0) * A(0.15 + reach * 0.3, 0, 0))
-		local leg = feet * CFrame.new(s * 0.45, 5.1, 0) * A(-swing * s + 0.12, 0, s * 0.04)
+		put(name .. "Hand", elbow * CFrame.new(0, -2.95, 0) * A(0.2 + reach * 0.3, 0, s * 0.12))
+		local leg = CFrame.new(s * 0.45, 5.1, 0) * A(-swing * s + 0.12, 0, s * 0.04)
 		put(name .. "UpperLeg", leg * CFrame.new(0, -1.2, 0))
 		local bend = -0.24 - effort * 0.8 * math.max(0, math.cos(stride) * s)
 		local knee = leg * CFrame.new(0, -2.4, 0) * A(bend, 0, 0)
 		put(name .. "LowerLeg", knee * CFrame.new(0, -1.25, 0))
-		put(name .. "Foot", knee * CFrame.new(0, -2.55, -0.25) * A(-bend - 0.12, 0, 0))
+		put(name .. "Foot", knee * CFrame.new(0, -2.55, -0.1) * A(-bend - 0.12, 0, 0))
 	end
-end
-
--- Recouvre un avatar R15 de chair de monstre, soudée à ses membres
-function Creature.dress(character, lookName)
-	local look = Creature.Looks[lookName] or Creature.Looks.shadow
-	local costume = Instance.new("Model")
-	costume.Name = "MonsterFlesh"
-	for _, limb in character:GetChildren() do
-		local shapes = limb:IsA("BasePart") and SHAPES[kindOf(limb.Name)]
-		if shapes then
-			for _, piece in sculpt(costume, shapes, limb.Size * 1.12, look, false) do
-				piece.part.CFrame = limb.CFrame * piece.offset
-				local weld = Instance.new("WeldConstraint")
-				weld.Part0 = limb
-				weld.Part1 = piece.part
-				weld.Parent = piece.part
-			end
-		end
-	end
-	costume.Parent = character
-	return costume
+	return feet * (head.Position * size)
 end
 
 return Creature

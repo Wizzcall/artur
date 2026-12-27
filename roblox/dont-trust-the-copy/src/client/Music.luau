@@ -9,6 +9,14 @@ local Music = {}
 local random = Random.new()
 local current, phase, last = nil, nil, {}
 
+-- Coupe presque tout pendant un screamer : c'est le silence qui fait peur
+local group = Instance.new("SoundGroup")
+group.Name = "MusicGroup"
+group.Parent = SoundService
+function Music.duck(on)
+	TweenService:Create(group, TweenInfo.new(if on then 0.5 else 2.5), { Volume = if on then 0.03 else 1 }):Play()
+end
+
 local function fadeOut(sound, seconds)
 	TweenService:Create(sound, TweenInfo.new(seconds), { Volume = 0 }):Play()
 	task.delay(seconds, function()
@@ -28,6 +36,7 @@ local function start(name)
 	sound.Name = "Music"
 	sound.SoundId = tracks[pick]
 	sound.Volume = 0
+	sound.SoundGroup = group
 	sound.Parent = SoundService
 	sound:Play()
 	TweenService:Create(sound, TweenInfo.new(2), { Volume = set.volume }):Play()
@@ -58,6 +67,7 @@ end
 local ambience = Instance.new("Sound")
 ambience.Name = "Ambience"
 ambience.Looped = true
+ambience.SoundGroup = group
 ambience.Parent = SoundService
 
 function Music.ambience(map)

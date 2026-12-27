@@ -16,7 +16,7 @@ local Haunts = {}
 
 local random = Random.new()
 local FLAT = Vector3.new(1, 0, 1)
-local LOOKS = { "stalker", "shadow", "burnt" }
+local LOOKS = { "stalker", "shadow" } -- une seule créature, dans la lumière ou dans l'ombre
 
 local function choose(list)
 	return list[random:NextInteger(1, #list)]
@@ -135,21 +135,6 @@ local function apparition()
 	play(Sounds.Haunt.sting, 0.7)
 	animate(random:NextNumber(0.7, 1.3), function()
 		move(feet + look * distance, feet, 0, 0, 0)
-	end)
-	remove()
-	return true
-end
-
--- Il fonce sur toi, puis disparaît juste avant de te toucher
-local function charge()
-	local feet, look = viewpoint()
-	if not feet or clear(feet, look, 30) < 29 then
-		return false
-	end
-	local move, remove = spawnMonster()
-	play(Sounds.Haunt.rush, 1)
-	animate(0.75, function(progress)
-		move(feet + look * (28 - 24 * progress * progress), feet, progress * 16, 1, progress)
 	end)
 	remove()
 	return true
@@ -334,10 +319,9 @@ end
 
 -- { poids, événement }
 local EVENTS = {
-	{ 10, apparition },
-	{ 7, charge },
-	{ 9, crossing },
-	{ 8, behind },
+	{ 7, apparition },
+	{ 6, crossing },
+	{ 6, behind },
 	{ 9, rattle },
 	{ 8, fallingPicture },
 	{ 9, footstepsAround },

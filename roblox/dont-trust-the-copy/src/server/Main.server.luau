@@ -204,6 +204,10 @@ toServer.OnServerEvent:Connect(function(player, kind, value)
 		round:lockDoor(p)
 	elseif kind == "scream" then
 		round:fakeScream(p)
+	elseif kind == "scare" then
+		round:scare(p)
+	elseif kind == "taskDone" then
+		round:finishTask(p)
 	elseif kind == "trap" or kind == "doll" then
 		round:placeTrap(p, kind)
 	elseif kind == "emote" then
