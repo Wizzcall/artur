@@ -8,7 +8,7 @@ local Cues = require(script.Parent:WaitForChild("Cues"))
 
 local Sounds = require(script.Parent:WaitForChild("Sounds"))
 
-local Sfx = {}
+local Sfx = {} :: any
 
 local LOUDEST = 10 -- limite de Roblox
 local QUIET = 0.7 -- le monde joue sous le niveau des cris, pour leur laisser la place
@@ -113,6 +113,9 @@ end
 -- only : force un des huit cris. Renvoie { sounds, heard(), fade(secondes, vitesse finale) }.
 function Sfx.roar(power, speed, special, only)
 	Sfx.prepare()
+	if Sfx.onRoar then -- les vibrations de la manette (client/Rumble)
+		Sfx.onRoar(power or 1)
+	end
 	speed = speed or 1
 	if current then
 		current.fade(0)

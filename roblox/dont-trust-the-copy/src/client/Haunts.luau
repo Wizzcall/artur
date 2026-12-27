@@ -116,7 +116,7 @@ local function followed()
 		end
 		if extra <= 2 then
 			local here = character:GetPivot().Position
-			Footsteps.play(Vector3.new(here.X, level(here), here.Z) + behindYou * 7, Enum.Material.WoodPlanks, 1.6)
+			Footsteps.at(Vector3.new(here.X, level(here), here.Z) + behindYou * 7, 1.6)
 			last += 1
 		elseif last > 5 then
 			break
@@ -263,7 +263,7 @@ local function footstepsAround()
 	local position = around(9, 15)
 	local direction = (viewpoint() or position) - position
 	for i = 0, random:NextInteger(4, 7) do
-		Footsteps.play(position + direction * FLAT * (i * 0.1), Enum.Material.WoodPlanks, 1.3)
+		Footsteps.at(position + direction * FLAT * (i * 0.1), 1.3)
 		task.wait(random:NextNumber(0.2, 0.3))
 	end
 	return true
@@ -365,7 +365,7 @@ local function build(seconds, allowed)
 			-- Des pas dans ton dos, de plus en plus près, de plus en plus vite
 			nextStep = k * seconds + 1.15 - 0.75 * k
 			local back = CFrame.Angles(0, angle, 0) * -look
-			Footsteps.play(feet + back * (24 - 17 * k), Enum.Material.WoodPlanks, 1 + k)
+			Footsteps.at(feet + back * (24 - 17 * k), 1 + k)
 		end
 		if k > 0.45 and not sparked then
 			sparked = true

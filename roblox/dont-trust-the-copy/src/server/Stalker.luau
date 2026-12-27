@@ -11,7 +11,7 @@ function Stalker.new(env, config, rng, night)
 	local self = setmetatable({}, Stalker)
 	self.env, self.c, self.rng = env, config, rng
 	self.night = math.clamp(night, 1, #config.Chase)
-	self.state = "rest" -- rest, roam, seek, look, spot, chase
+	self.state = "rest" -- rest, roam, seek, look, spot, chase, stalk, sniff
 	self.at, self.heading = nil, Vector3.new(0, 0, -1)
 	self.wake = env.now() + config.From
 	self.path, self.fails = {}, 0
@@ -26,6 +26,9 @@ function Stalker:become(state)
 	local before = self.target
 	if state ~= "chase" and state ~= "spot" then
 		self.target = nil
+	end
+	if state ~= "stalk" and state ~= "sniff" then
+		self.prize = nil
 	end
 	self.state, self.since = state, self.env.now()
 	if before ~= self.target and before then
@@ -107,6 +110,31 @@ function Stalker:noise(position, radius)
 	return false
 end
 
+-- Une cachette occupée tout près : il s'en approche, sans courir. Une seule fois par cachette.
+function Stalker:suspect()
+	for _, prey in self.env.prey() do
+		if prey.hidden and prey.front and not prey.sniffed and ((prey.front - self.at) * FLAT).Magnitude < self.c.SniffRange then
+			prey.p.sniffed = true
+			if self.rng:NextNumber() < self.c.Sniff then
+				self:become("stalk")
+				self.prize = prey.p
+				return self:go(prey.front)
+			end
+		end
+	end
+	return false
+end
+
+-- Celui qui l'intéresse, encore caché ; sinon ce qu'il est devenu
+function Stalker:prized()
+	for _, prey in self.env.prey() do
+		if prey.p == self.prize then
+			return prey
+		end
+	end
+	return nil
+end
+
 function Stalker:perceive()
 	local seen, seenAt, heard, heardAt = nil, math.huge, nil, self.c.Hear
 	for _, prey in self.env.prey() do
@@ -130,6 +158,26 @@ function Stalker:step(dt)
 	if self.state == "rest" then
 		if now >= self.wake then
 			self:appear()
+		end
+		return
+	end
+	if self.state == "sniff" then
+		-- Devant l'armoire. Il souffle, il gratte. Le moindre mouvement, et il ouvre.
+		local p, prey = self.prize, self:prized()
+		if not prey then
+			self:become("look")
+			return
+		end
+		local gap = (prey.position - self.at) * FLAT
+		self.heading = if gap.Magnitude > 0.1 then gap.Unit else self.heading
+		if not prey.hidden or prey.stirred then
+			self:rest()
+			env.caught(p)
+		elseif now - self.since >= c.SniffTime then
+			env.unsniff(p)
+			self:become("roam")
+			self.path = {}
+			self.calmUntil, self.deafUntil = now + c.Calm, now + c.Deaf
 		end
 		return
 	end
@@ -217,16 +265,34 @@ function Stalker:step(dt)
 		self:become("seek")
 		self:go(heard.position)
 	end
-	if self.state == "seek" then
+	if self.state == "stalk" then
+		local prey = self:prized()
+		if not prey or not prey.hidden then
+			self:become("look")
+		elseif self:walk(c.Roam * dt) and self.at then
+			if ((prey.front - self.at) * FLAT).Magnitude < 4 and env.sniff(self.prize, c.SniffTime) then
+				local p = self.prize
+				self:become("sniff")
+				self.prize = p
+			else
+				self:become("look")
+			end
+		end
+	elseif self.state == "seek" then
 		if self:walk(c.Seek * dt) then
 			self:become("look")
 		end
 	elseif self.state == "look" then
+		if self:suspect() then
+			return
+		end
 		if now - self.since > 2.6 then
 			self:become("roam")
 			self.path = {}
 			self.deafUntil = now + c.Deaf -- il ne revient pas sur ses pas à chaque bruit
 		end
+	elseif self.state == "roam" and self:suspect() then
+		return
 	elseif self.state == "roam" and self:walk(c.Roam * dt) then
 		-- Il se rapproche souvent de quelqu'un, sans savoir où exactement
 		local spots, preys = env.spots(), env.prey()

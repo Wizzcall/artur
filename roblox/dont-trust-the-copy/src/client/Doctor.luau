@@ -11,6 +11,7 @@ local Sounds = require(Shared:WaitForChild("Sounds"))
 local Sfx = require(Shared:WaitForChild("Sfx"))
 local Faces = require(script.Parent:WaitForChild("Faces"))
 local Materials = require(script.Parent:WaitForChild("Materials"))
+local Paintings = require(script.Parent:WaitForChild("Paintings"))
 local Sculpt = require(script.Parent:WaitForChild("Sculpt"))
 local Ui = require(script.Parent:WaitForChild("Ui"))
 
@@ -72,6 +73,7 @@ function Doctor.toggle(gui)
 	local function draw()
 		local character = Players.LocalPlayer.Character
 		local photos, wanted = Materials.status()
+		local canvases, hung = Paintings.status()
 		local copy = Faces.get(Players.LocalPlayer.DisplayName)
 		text.Text = table.concat({
 			"DIAGNOSTIC — version " .. Config.Version,
@@ -80,6 +82,7 @@ function Doctor.toggle(gui)
 			"• Visages gardés dans cette partie : " .. Faces.count(),
 			soundLine,
 			(if photos == wanted then "✅" else "⚠️") .. " Textures photo : " .. photos .. " sur " .. wanted,
+			(if canvases == hung then "✅" else "⚠️") .. " Tableaux : " .. canvases .. " sur " .. hung,
 			if #errors == 0 then "✅ Aucune erreur" else "❌ Erreurs :\n" .. table.concat(errors, "\n"),
 		}, "\n")
 		if copy then

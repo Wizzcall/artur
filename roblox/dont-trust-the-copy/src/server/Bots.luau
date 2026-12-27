@@ -153,6 +153,26 @@ function Bots.start(world, round, bot)
 		end
 	end
 
+	-- La mission à deux : il rejoint son poste et attend son partenaire
+	local function together()
+		local duo, kind = bot.duo, round:duoStation(bot)
+		if not duo or duo.done then
+			return false
+		end
+		for _, station in world.arena.stations do
+			if station.kind == kind and walkTo(station.front, 16) and round:openDuo(bot) then
+				local phase, stop = round.phase, os.clock() + Config.BotDuoWait
+				local partner = round:duoPartner(bot)
+				while active() and round.phase == phase and not duo.done and (os.clock() < stop or duo.open[partner]) do
+					task.wait(0.3)
+				end
+				round:closeDuo(bot)
+				return true
+			end
+		end
+		return false
+	end
+
 	-- Pile presque vide : il va en chercher une, comme un joueur
 	local function recharge()
 		for _, entry in world.batteries do
@@ -326,6 +346,8 @@ function Bots.start(world, round, bot)
 					task.wait(0.2)
 				elseif round.phase == "HUNT" and rng:NextNumber() < 0.08 and round:toggleTorch(bot) then
 					task.wait(0.2) -- éteindre ou rallumer par moments : rien ne distingue le Double
+				elseif bot.duo and not bot.duo.done and rng:NextNumber() < (if bot.duo.open[round:duoPartner(bot)] then 0.9 else 0.12) and together() then
+					task.wait(0.2)
 				elseif bot.battery < 10 and rng:NextNumber() < 0.35 then
 					recharge()
 				elseif round.phase == "HUNT" and flee() then

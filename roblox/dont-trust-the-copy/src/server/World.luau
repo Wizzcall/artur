@@ -10,6 +10,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Rules = require(ReplicatedStorage.Shared.Rules)
 local Sounds = require(ReplicatedStorage.Shared.Sounds)
 local Sfx = require(ReplicatedStorage.Shared.Sfx)
+local Badges = require(script.Parent.Badges)
 local Data = require(script.Parent.Data)
 local MapBuilder = require(script.Parent.MapBuilder)
 
@@ -193,6 +194,16 @@ function World:setDoor(door, open, silent)
 	return true
 end
 
+-- Les deux pièces de part et d'autre d'une porte, celle du joueur en premier
+function World:_sides(door, p)
+	local rooms = table.clone(self.arena.rooms)
+	table.sort(rooms, function(a, b)
+		return ((a.center - door.center) * Vector3.new(1, 3, 1)).Magnitude < ((b.center - door.center) * Vector3.new(1, 3, 1)).Magnitude
+	end)
+	local mine = self:room(p)
+	return { mine, if rooms[1].key == mine then rooms[2].key else rooms[1].key }
+end
+
 function World:_closeLater(door, move)
 	task.delay(Config.DoorCloseTime, function()
 		if door.moves ~= move or not door.handle.Parent then
@@ -214,7 +225,9 @@ function World:openNear(p)
 	local r = root(p)
 	for _, door in self.arena.doors do
 		if r and not door.open and flat(r.Position, door.center) < 6 then
-			self:setDoor(door, true)
+			if self:setDoor(door, true) and self.round then
+				self.round:usedDoor(p, self:_sides(door, p))
+			end
 		end
 	end
 end
@@ -233,7 +246,7 @@ function World:_buildDoors()
 		prompt.Triggered:Connect(function(player)
 			local p = self:_participant(player)
 			if p and self.round:canInteract(p) and self:setDoor(door, not door.open) then
-				p.doors += 1
+				self.round:usedDoor(p, self:_sides(door, p))
 			end
 		end)
 	end
@@ -712,7 +725,7 @@ function World:hidePhoto()
 end
 
 -- ===== Les éliminés hantent la maison =====
-function World:haunt(p, kind)
+function World:haunt(p, kind, word)
 	local r = root(p)
 	if not r then
 		return
@@ -752,12 +765,82 @@ function World:haunt(p, kind)
 				lamp.spot.Enabled = lamp.light.Enabled
 			end
 		end)
+	elseif kind == "write" then
+		self:_write(near(self.arena.windows, function(w)
+			return w.glass.Position
+		end), word)
 	else
 		local room = self:_nearestRoom(r.Position)
 		local holder = ghostPart(self.arena.folder, Vector3.one, CFrame.new(room.center + Vector3.new(self.rng:NextNumber(-15, 15), 5, 15)), Color3.new(), Enum.Material.SmoothPlastic)
 		holder.Transparency = 1
 		self:soundAt(holder, Sounds.Haunt.knock, 1.4, 70)
 		Debris:AddItem(holder, 8)
+	end
+end
+
+-- De la buée monte sur la vitre, puis un doigt y écrit
+function World:_write(window, word)
+	if not window or window.busy then
+		return
+	end
+	window.busy = true
+	local glass = window.glass
+	local gui = Instance.new("SurfaceGui")
+	gui.Name = "Mist"
+	gui.Face, gui.LightInfluence, gui.ZOffset = window.face, 0.7, 1 -- par-dessus le givre
+	gui.SizingMode, gui.PixelsPerStud = Enum.SurfaceGuiSizingMode.PixelsPerStud, 60
+	local mist = Instance.new("Frame")
+	mist.Size = UDim2.fromScale(1, 1)
+	mist.BackgroundColor3, mist.BackgroundTransparency, mist.BorderSizePixel = Color3.fromRGB(150, 162, 172), 1, 0
+	mist.Parent = gui
+	local text = Instance.new("TextLabel")
+	text.AnchorPoint, text.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.42)
+	text.Size, text.Rotation = UDim2.fromScale(0.86, 0.34), self.rng:NextNumber(-5, 5)
+	text.BackgroundTransparency, text.TextTransparency = 1, 1
+	text.Font, text.TextScaled = Enum.Font.PermanentMarker, true
+	text.TextColor3 = Color3.fromRGB(16, 20, 26)
+	text:SetAttribute("TextKey", "mist." .. word)
+	text.Parent = gui
+	gui.Parent = glass
+	self:soundAt(glass, Sounds.Haunt.breath, 1.2, 45)
+	TweenService:Create(mist, TweenInfo.new(2), { BackgroundTransparency = 0.45 }):Play()
+	TweenService:Create(text, TweenInfo.new(1.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, false, 1.4), { TextTransparency = 0.05 }):Play()
+	task.delay(11, function()
+		local fade = TweenInfo.new(3)
+		TweenService:Create(mist, fade, { BackgroundTransparency = 1 }):Play()
+		TweenService:Create(text, fade, { TextTransparency = 1 }):Play()
+		task.wait(3.1)
+		gui:Destroy()
+		window.busy = false
+	end)
+end
+
+-- Troisième nuit : quelqu'un n'est plus dans son tableau
+function World:nightfall(night)
+	if night ~= 3 then
+		return
+	end
+	for _, frame in self.arena.portraits do
+		if frame.leaves then
+			frame.figure:Destroy()
+			frame.canvas:SetAttribute("Gone", true) -- la photo s'efface chez chaque joueur
+			frame.canvas.Color = Color3.fromRGB(30, 24, 21)
+			local prompt = Instance.new("ProximityPrompt")
+			prompt:SetAttribute("ActionKey", "prompt.touch")
+			prompt:SetAttribute("ObjectKey", "prompt.frame")
+			prompt.HoldDuration, prompt.MaxActivationDistance = 1, 8
+			prompt.RequiresLineOfSight = false
+			prompt.Parent = frame.canvas
+			prompt.Triggered:Connect(function(player)
+				local p = self:_participant(player)
+				if p and self.round:canInteract(p) and not p.frame then
+					p.frame = true
+					self:send(p, "toast", { text = "toast.frame", seconds = 4 })
+					Badges.give(p.player, "frame")
+					self:soundAt(frame.canvas, Sounds.Dread.whispers, 1.6, 30)
+				end
+			end)
+		end
 	end
 end
 
@@ -1222,6 +1305,21 @@ function World:brushes(p)
 	return self.thingAt ~= nil and r ~= nil and flat(r.Position, self.thingAt) < Config.ThingRange
 end
 
+-- Sous terre ?
+function World:below(p)
+	local r = root(p)
+	return r ~= nil and r.Position.Y < -8
+end
+
+-- Devant l'armoire où il se cache, au rez-de-chaussée ; nil s'il n'est pas dans une armoire
+function World:_front(p)
+	local spot = type(p.hidden) == "number" and self.arena.hideSpots[p.hidden]
+	if not spot or spot.exit.Position.Y < -4 then
+		return nil
+	end
+	return spot.exit.Position * Vector3.new(1, 0, 1)
+end
+
 -- ===== Le Traqueur =====
 function World:startStalker(night)
 	self:stopStalker()
@@ -1250,7 +1348,7 @@ function World:startStalker(night)
 				local r = root(p)
 				if r and r.Position.Y > -4 and not p.trappedUntil and type(p.hidden) ~= "table" then
 					local speed = (r.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude
-					table.insert(list, { p = p, position = Vector3.new(r.Position.X, 0, r.Position.Z), speed = speed, lit = p.lit, hidden = p.hidden ~= nil })
+					table.insert(list, { p = p, position = Vector3.new(r.Position.X, 0, r.Position.Z), speed = speed, lit = p.lit, hidden = p.hidden ~= nil, front = self:_front(p), sniffed = p.sniffed, stirred = p.stirred })
 				end
 			end
 			return list
@@ -1297,6 +1395,12 @@ function World:startStalker(night)
 		end,
 		caught = function(p)
 			round:caught(p)
+		end,
+		sniff = function(p, seconds)
+			return round:sniff(p, seconds)
+		end,
+		unsniff = function(p)
+			round:unsniff(p)
 		end,
 	}, Config.Stalker, self.rng, night)
 	local point = Instance.new("Part")
@@ -1785,6 +1889,30 @@ function World:kill(p)
 			end
 		end)
 	end
+end
+
+-- Un éliminé revient : un corps neuf, et la partie le suit de nouveau
+function World:revive(p)
+	local player = p.player
+	if not player or not player.Parent then
+		return false
+	end
+	local ok = pcall(player.LoadCharacterAsync, player)
+	local character = ok and player.Character
+	local h = character and character:WaitForChild("Humanoid", 8)
+	if not h or not character:WaitForChild("HumanoidRootPart", 8) then
+		return false
+	end
+	h.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+	h.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
+	p.model = character
+	local round = self.round
+	h.Died:Connect(function()
+		if self.round == round and p.model == character then
+			round:eliminate(p)
+		end
+	end)
+	return true
 end
 
 -- ===== Préparation / nettoyage =====

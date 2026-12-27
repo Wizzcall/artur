@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Badges = require(script.Parent.Badges)
 local Data = require(script.Parent.Data)
 
 local Secrets = {}
@@ -227,6 +228,7 @@ function Secrets.redeem(player, text)
 		refreshAura(player)
 	end
 	uses[code] = (uses[code] or 0) + 1
+	Badges.give(player, "code")
 	-- Les autres savent qu'il s'est passé quelque chose, jamais quel était le mot
 	remote:FireAllClients("secretFound", { name = player.DisplayName })
 	return true

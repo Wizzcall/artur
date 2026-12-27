@@ -35,6 +35,26 @@ Reconstruire : `rojo build -o DontTrustTheCopy.rbxlx` · Tests : `sh tests/run.s
 - **Taille du serveur** : 12 joueurs maximum.
 - **Questionnaire de maturité** : déclarer la peur forte, les sursauts et la violence sans sang.
 
+## Version 1.8 : douze améliorations
+
+- **18 questions au procès** (`Questions.luau`) au lieu de 6 : la dernière porte, qui il a croisé, où il s'est réveillé… Le serveur note les faits pendant la chasse. Jamais deux « oui / non » parmi les trois premières.
+- **Missions à deux** (`Duo.luau`, `Duet.luau`) : les quatre signes, le bon fil, les deux leviers. Celui qui lit peut mentir ; une erreur attire le monstre. Réussir donne `DuoFuses` fusibles au groupe.
+- **Équilibrage** : en simulation (150 parties par taille, joueurs simulés), les humains gagnent 68 à 74 % des parties à 8 et 56 à 63 % à 12 (42 % avant).
+- **Le Traqueur devant l'armoire** (`Stalker` dans `Config`, réglages `Sniff…`) : il s'arrête, souffle, gratte. Bouger ou sortir, c'est être pris.
+- **Éliminés** : parier juste sur le Double au procès peut faire revenir au début de la nuit suivante (une fois par joueur, 1 retour par partie, 2 dans les grands groupes). Et on peut écrire sur la buée d'une vitre.
+- **Premier réveil** (`Prologue.luau`) : une scène de 13 secondes, une seule fois, avant la toute première partie. À revoir dans Studio : menu, bouton « prologue ».
+- **Tableaux** (`Portraits.luau`, `Paintings.luau`) : huit toiles du domaine public (Matejko, Le Greco, Böcklin, Whistler, Rubens et portraits du XVIIe siècle), republiées sur le Creator Store. Un personnage peint les remplace si elles ne chargent pas.
+- **Décor** : givre et traces de mains sur les vitres, tapis usés et plissés, chaînes à vrais maillons.
+- **Faux bruits de pas** : le son du sol réel. **Manette** (`Rumble.luau`) : vibrations quand il approche et quand il crie.
+
+### Créer les badges
+
+1. Sur create.roblox.com : ton jeu → *Engagement* → *Badges* → *Create a badge*. Vérifie le prix affiché avant de valider : Roblox n'offre qu'un nombre limité de badges gratuits par jour.
+2. Copie le numéro du badge, colle-le dans `Badges` (`src/shared/Config.luau`), à la ligne du même nom.
+3. Tant qu'un numéro vaut 0, le badge n'est pas donné. Dans Studio, un message dit lequel aurait été gagné.
+
+`first` finir une partie · `survivor` gagner sans avoir été attrapé · `judge` deux bons votes · `liar` gagner en Double · `accomplice` gagner en Tueur · `back` revenir d'entre les morts · `duo` réussir une mission à deux · `breath` tenir dans l'armoire · deux badges secrets : `frame` et `code`.
+
 ## Version 1.7 : des surfaces en photo, un air net
 
 - **Plus de voile blanc.** Il venait de deux choses : une nappe de brume qui suivait la caméra en permanence et brillait dans le noir, et une atmosphère trop dense et trop pâle. Hors de l'événement « brouillard », l'air est maintenant net.

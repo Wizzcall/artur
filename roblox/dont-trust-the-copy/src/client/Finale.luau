@@ -93,8 +93,9 @@ local function buildSet(folder)
 	light(0, 7, 10, Color3.fromRGB(110, 160, 230), 22, 2.8) -- contre-jour
 	local key = light(-4.5, 7.5, -8, Color3.fromRGB(255, 226, 196), 22, 2.2)
 	key.Shadows = true
-	return key, light(5, 2.5, -5, Color3.fromRGB(150, 40, 30), 16, 0.9), glow
+	return key, light(5, 2.5, -5, Color3.fromRGB(150, 40, 30), 16, 0.9), glow, STAGE
 end
+Finale.set = buildSet -- le prologue se passe dans le même couloir
 
 -- data = { look, cry, humans, avatar } ; text = { before, name, result, detail }
 function Finale.play(gui, data, text, done)

@@ -37,6 +37,10 @@ local Weather = require(script.Parent:WaitForChild("Weather"))
 local Detail = require(script.Parent:WaitForChild("Detail"))
 local Flames = require(script.Parent:WaitForChild("Flames"))
 local Materials = require(script.Parent:WaitForChild("Materials"))
+local Paintings = require(script.Parent:WaitForChild("Paintings"))
+local Rumble = require(script.Parent:WaitForChild("Rumble"))
+local Duet = require(script.Parent:WaitForChild("Duet"))
+local Prologue = require(script.Parent:WaitForChild("Prologue"))
 local Sculpt = require(script.Parent:WaitForChild("Sculpt"))
 Sculpt.start()
 Mutation.start()
@@ -577,6 +581,9 @@ Weather.start()
 Detail.start()
 Materials.start()
 Flames.start()
+Paintings.start()
+Rumble.start()
+Duet.start(tools)
 
 -- Scène de fin puis bilan. Dans Studio, le menu peut les rejouer sans partie.
 local waitingReport = nil
@@ -611,7 +618,22 @@ local function playFinale(data, humans, name, detail)
 	return finaleOn
 end
 
+-- Le tout premier réveil. Tout s'efface pendant la scène, et revient ensuite.
+local function playPrologue()
+	if Prologue.play(overlayGui, t, function()
+		gui.Enabled = true
+	end) then
+		gui.Enabled = false
+		return true
+	end
+	return false
+end
+
 local function rehearse(name)
+	if name == "prologue" then
+		playPrologue()
+		return
+	end
 	if name == "report" then
 		waitingReport = nil
 		Report.show({
@@ -663,7 +685,7 @@ local inRound = false -- faux pour un joueur arrivé en cours de partie, resté 
 local currentMap = ""
 Haunts.start(Config, function()
 	-- Quand le monstre est tout près, le reste se tait
-	return if inRound and gui.Enabled and not Prowler.near() and not MiniGames.isOpen() and not amDead and (currentPhase == "CALM" or currentPhase == "HUNT") then currentPhase else nil
+	return if inRound and gui.Enabled and not Prowler.near() and not MiniGames.isOpen() and not Duet.isOpen() and not amDead and (currentPhase == "CALM" or currentPhase == "HUNT") then currentPhase else nil
 end, function()
 	return currentMap
 end)
@@ -688,6 +710,19 @@ Prowler.start(myMonster, function()
 end)
 
 local handlers = {}
+
+local welcomed = false
+local fresh = false -- vrai tant que ce joueur n'a jamais joué ni vu le réveil
+local function welcome()
+	-- Seulement si la scène tient avant le début de la partie
+	while fresh and currentPhase == "LOBBY" and endsAt - os.clock() > Prologue.Length - 0.5 do
+		if player:HasAppearanceLoaded() and playPrologue() then
+			fresh = false -- son avatar est habillé, la scène est lancée
+			return
+		end
+		task.wait(0.3)
+	end
+end
 
 -- ===== Test du miroir =====
 local mirrorOpen = false
@@ -779,7 +814,51 @@ function handlers.secretFound(data)
 	end
 end
 
+-- Il est devant ton armoire. Au moindre pas, il ouvre.
+local sniffToken = 0
+function handlers.sniff(data)
+	sniffToken += 1
+	local token = sniffToken
+	if not data.on then
+		showToast("toast.held", 4)
+		return
+	end
+	showBig(t("sniff.big"), RED, t("sniff.sub"), 2)
+	task.wait(1.1) -- le temps de lire et de lâcher les touches
+	local limit = os.clock() + data.seconds
+	while token == sniffToken and os.clock() < limit and currentPhase == "HUNT" do
+		local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+		if humanoid and humanoid.MoveDirection.Magnitude > 0.1 then
+			toServer:FireServer("stir")
+			task.wait(0.1) -- redit : le serveur ignore deux messages trop rapprochés
+		end
+		task.wait(0.05)
+	end
+end
+
+function handlers.duo(data)
+	MiniGames.close()
+	Duet.show(data)
+end
+function handlers.duoOff(data)
+	Duet.hide()
+	if data.won then
+		Sfx.play(Sounds.Game.good, 1.2)
+	end
+end
+
+-- Revenu d'entre les morts : il rejoue
+function handlers.revived()
+	amDead = false
+	stopSpectate()
+	role.Visible = false
+	showBig(t("revived.big"), GREEN, t("revived.sub"), 4)
+end
+
 function handlers.phase(data)
+	Prologue.stop()
+	Duet.hide()
+	sniffToken += 1
 	title.Text = if data.night > 0 then t({ k = "night", n = data.night }) .. string.upper(t(data.title)) else t(data.title)
 	subtitle.Text = t(data.subtitle)
 	hud.step(data.phase)
@@ -834,6 +913,7 @@ function handlers.phase(data)
 		waitingReport = nil
 		Report.close()
 		stopSpectate()
+		task.defer(welcome)
 	end
 	-- Le chat et la liste des joueurs trahiraient le Double
 	lobbyButtons.Visible = data.phase == "LOBBY"
@@ -852,6 +932,9 @@ function handlers.profile(data)
 	Locker.update(data)
 	if data.loaded then
 		Tips.load(data.games)
+		fresh = data.games == 0 and not welcomed
+		welcomed = true
+		task.spawn(welcome)
 	end
 	drawShop()
 	drawMissions()
@@ -906,9 +989,10 @@ function handlers.tasks(data)
 	for _, item in data.list do
 		wanted[item.kind] = not item.done
 		text ..= "\n" .. t({
-			k = "task.line",
+			k = if item.duo then "task.duo" else "task.line",
 			mark = if item.done then "✅" else "⬜",
-			task = { k = "task." .. item.kind },
+			task = { k = if item.duo then "duo." .. item.duo else "task." .. item.kind },
+			name = item.with,
 			room = { k = item.room },
 		})
 	end
@@ -1219,7 +1303,9 @@ function handlers.dead(data)
 	MiniGames.close()
 	Tips.phase(currentPhase, inRound, true)
 	Jobs.phase(currentPhase, true)
-	Tips.show("tip.ghost", 6)
+	Tips.show("tip.ghost", 8)
+	Duet.hide()
+	sniffToken += 1
 	Screamer.play(overlayGui, "death", data.look, data.cry)
 	task.delay(1.8, function()
 		showBig(t("dead.big"), RED, nil, 3)

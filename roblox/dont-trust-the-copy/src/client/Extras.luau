@@ -7,7 +7,8 @@ local Extras = {}
 
 local PHRASES = { "alone", "help", "follow", "where", "him", "real", "prints", "trust" }
 local TALK = { CALM = true, HUNT = true, PHOTO = true, QUESTION = true, ANSWERS = true, VOTE = true }
-local HAUNTS = { "door", "lamp", "knock" }
+local HAUNTS = { "door", "lamp", "knock", "write" }
+local MIST = 4 -- phrases à écrire sur une vitre
 local NUMBERS = {
 	[Enum.KeyCode.One] = 1, [Enum.KeyCode.Two] = 2, [Enum.KeyCode.Three] = 3, [Enum.KeyCode.Four] = 4,
 	[Enum.KeyCode.Five] = 5, [Enum.KeyCode.Six] = 6, [Enum.KeyCode.Seven] = 7, [Enum.KeyCode.Eight] = 8,
@@ -163,19 +164,36 @@ function Extras.start(ui)
 	ghostBar.BackgroundTransparency = 1
 	ghostBar.Visible = false
 	ghostBar.Parent = ui.keys
-	local function haunt(i)
+	local writing = Instance.new("Frame")
+	writing.Name = "Mist"
+	writing.AnchorPoint, writing.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.62)
+	writing.Size, writing.BackgroundTransparency = UDim2.fromScale(0.62, 0.12), 1
+	writing.Visible = false
+	writing.Parent = gui
+	local function haunt(i, word)
 		local subject = workspace.CurrentCamera.CameraSubject
 		if os.clock() >= hauntReady and subject and subject.Parent then
-			ui.send("haunt", { kind = HAUNTS[i], model = subject.Parent })
+			if HAUNTS[i] == "write" and not word then
+				writing.Visible = not writing.Visible
+				return
+			end
+			writing.Visible = false
+			ui.send("haunt", { kind = HAUNTS[i], model = subject.Parent, word = word })
 		end
+	end
+	for i = 1, MIST do
+		local b = button(writing, i .. ". " .. t("mist." .. i), GREY, function()
+			haunt(#HAUNTS, i)
+		end)
+		b.Size, b.Position = UDim2.fromScale(0.24, 1), UDim2.fromScale((i - 1) * 0.253, 0)
 	end
 	local ghostButtons = {}
 	for i, kind in HAUNTS do
 		local b = button(ghostBar, t("btn.haunt." .. kind), VIOLET, function()
 			haunt(i)
 		end)
-		b.Size = UDim2.fromScale(1, 0.3)
-		b.Position = UDim2.fromScale(0, (i - 1) * 0.35)
+		b.Size = UDim2.fromScale(1, 0.22)
+		b.Position = UDim2.fromScale(0, (i - 1) * 0.26)
 		ghostButtons[i] = b
 	end
 	function Extras.haunted(seconds)
@@ -197,6 +215,7 @@ function Extras.start(ui)
 		photoButton.Visible = holding and inRound and not dead and phase == "HUNT"
 		hauntOn = inRound and dead and phase == "HUNT"
 		ghostBar.Visible = hauntOn
+		writing.Visible = false
 	end
 
 	UserInputService.InputBegan:Connect(function(input)
@@ -214,6 +233,8 @@ function Extras.start(ui)
 			end
 		elseif number and menu.Visible then
 			say(number)
+		elseif number and writing.Visible and number <= MIST then
+			haunt(#HAUNTS, number)
 		elseif number and number <= #HAUNTS and hauntOn then
 			haunt(number)
 		end

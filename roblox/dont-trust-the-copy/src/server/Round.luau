@@ -2,6 +2,13 @@
 -- ce qui permet de simuler des parties complètes hors de Studio.
 local Round = {}
 Round.__index = Round
+-- `Questions` et `Duo` ajoutent leurs méthodes ici (voir Round.setup)
+function Round.setup(questions, duo)
+	Round.questions = questions
+	questions.install(Round)
+	duo.install(Round)
+	return Round
+end
 
 --[[ participant = {
 	id, name, isBot, player?, model?, desc?,
@@ -33,6 +40,8 @@ function Round.new(world, config, rules, rng, participants)
 	self.canDetect = false
 	self.whisperQuestions = nil
 	self.copied = {}
+	self.duos, self.asked, self.returning = {}, {}, nil
+	self.returns = if #participants >= config.BigGroup then 2 else 1 -- retours d'entre les morts, par partie
 	self.votes = {}
 	self.answers = {}
 	self.suspects = nil
@@ -49,6 +58,8 @@ function Round.new(world, config, rules, rng, participants)
 		p.torch, p.lit, p.battery = false, false, config.TorchTime
 		p.caught, p.darkUntil = 0, nil
 		p.powerNight, p.path = 0, {}
+		p.duo, p.duosDone, p.held, p.revived, p.knows = nil, 0, 0, false, nil
+		p.sniffed, p.stirred, p.roomNight, p.facts = false, false, 0, nil
 	end
 	return self
 end
@@ -100,6 +111,7 @@ function Round:waitPhase(duration, early)
 		self:updateFlaws()
 		self:updateEvent()
 		self:updatePaths()
+		self:updateDuos()
 		self.world:wait(0.1)
 	end
 end
@@ -194,6 +206,7 @@ function Round:takeBattery(p)
 	end
 	p.battery = math.min(self.config.TorchTime, p.battery + self.config.BatteryPack)
 	self:sendTorch(p)
+	p.facts.battery = true
 	self.world:send(p, "toast", { text = "toast.battery" })
 	return true
 end
@@ -256,6 +269,7 @@ function Round:updatePaths()
 		return
 	end
 	self.nextPath = self.world:now() + 1.5
+	self:updateFacts()
 	for _, p in self:living() do
 		local room = self.world:room(p)
 		if p.path[#p.path] ~= room or #p.path == 1 then
@@ -380,13 +394,17 @@ function Round:shoot(p, look)
 end
 
 -- ===== Fantômes et phrases =====
-local HAUNTS = { door = true, lamp = true, knock = true }
-function Round:haunt(p, kind, near)
+local HAUNTS = { door = true, lamp = true, knock = true, write = true }
+local WORDS = 4 -- phrases que la buée peut porter : aucune ne nomme personne
+function Round:haunt(p, kind, near, word)
 	local now = self.world:now()
 	if p.alive or self.phase ~= "HUNT" or type(kind) ~= "string" or not HAUNTS[kind] or now < p.hauntReady then
 		return false
 	end
 	if not near or not near.alive or self:outcome() then
+		return false
+	end
+	if kind == "write" and (type(word) ~= "number" or word % 1 ~= 0 or word < 1 or word > WORDS) then
 		return false
 	end
 	-- Hanter un suspect serait un signal : l'effet part chez quelqu'un d'autre, sans le dire
@@ -399,7 +417,7 @@ function Round:haunt(p, kind, near)
 	p.hauntReady = now + self.config.HauntCooldown
 	self.world:send(p, "haunted", { seconds = self.config.HauntCooldown })
 	if near then
-		self.world:haunt(near, kind)
+		self.world:haunt(near, kind, word)
 	end
 	return true
 end
@@ -430,14 +448,30 @@ function Round:giveTasks()
 			end
 			table.insert(p.tasks, { kind = item.kind, room = item.room, done = false })
 		end
-		self.world:send(p, "tasks", { list = p.tasks })
 	end
+	self:giveDuos(all)
+	for _, p in self:living() do
+		self:sendTasks(p)
+	end
+end
+
+-- Sa mission, et celle qu'il doit faire avec quelqu'un
+function Round:sendTasks(p)
+	local list = table.clone(p.tasks)
+	if p.duo then
+		local station = p.duo.stations[p]
+		table.insert(list, { kind = station.kind, room = station.room, done = p.duo.done, duo = p.duo.kind, with = self:duoPartner(p).name })
+	end
+	self.world:send(p, "tasks", { list = list })
 end
 
 -- Ouvre le mini-jeu chez le joueur ; finishTask vérifie ensuite temps et distance
 function Round:startTask(p, kind)
 	if not self:canInteract(p) then
 		return false
+	end
+	if self:duoStation(p) == kind and not p.duo.done then
+		return self:openDuo(p)
 	end
 	for _, item in p.tasks do
 		if item.kind == kind and not item.done then
@@ -483,7 +517,7 @@ function Round:doTask(p, kind)
 	mine.done = true
 	p.tasksDone += 1
 	self.world:taskEffect(kind)
-	self.world:send(p, "tasks", { list = p.tasks })
+	self:sendTasks(p)
 	if left > 0 then
 		self.world:send(p, "toast", { text = "toast.task" })
 		return true
@@ -601,6 +635,7 @@ function Round:unhide(p)
 	end
 	local spot = p.hidden
 	p.hidden = nil
+	p.stirred = false
 	if type(spot) == "table" then
 		p.crawlReady = self.world:now() + self.config.PassageCooldown
 	else
@@ -651,9 +686,36 @@ function Round:useSpot(p, spot)
 	p.hidden = spot
 	p.hiddenUntil = self.world:now() + self.config.HideTime
 	p.hides += 1
+	p.facts.hid, p.sniffed, p.stirred = true, false, false
 	self.world:hide(p, spot, true)
 	self.world:send(p, "toast", { text = { k = "toast.hidden", seconds = self.config.HideTime } })
 	return true
+end
+
+-- Le Traqueur s'arrête devant l'armoire. On ne bouge plus, on ne sort plus : il écoute.
+function Round:sniff(p, seconds)
+	if not p.alive or type(p.hidden) ~= "number" then
+		return false
+	end
+	p.sniffed, p.stirred = true, false
+	p.hiddenUntil = math.max(p.hiddenUntil, self.world:now() + seconds + 1.5)
+	self.world:send(p, "sniff", { on = true, seconds = seconds })
+	return true
+end
+
+-- Il s'en va : tu as tenu
+function Round:unsniff(p)
+	if p.alive and p.hidden then
+		p.held += 1
+		self.world:send(p, "sniff", { on = false })
+	end
+end
+
+-- Le joueur a bougé dans l'armoire. Un client qui ne le dirait pas n'y gagne qu'une peur en moins.
+function Round:stir(p)
+	if p.alive and p.sniffed and type(p.hidden) == "number" then
+		p.stirred = true
+	end
 end
 
 -- ===== Passages secrets =====
@@ -750,6 +812,8 @@ function Round:caught(p)
 		self:spook(p, "stalker")
 	end
 	p.caught += 1
+	p.facts.caught = true
+	p.facts.below = p.facts.below or not p.isBot
 	p.carrying, p.game = false, nil
 	p.battery, p.torch = 0, false
 	p.darkUntil = self.world:now() + self.config.DarkTime
@@ -1175,6 +1239,7 @@ function Round:giveWords()
 	end
 	for i, p in circle do
 		local other = circle[i % #circle + 1]
+		p.knows = if other ~= p then other.name else nil
 		self.world:send(p, "memo", {
 			text = { k = "memo.word", own = { k = p.word }, name = other.name, other = { k = other.word } },
 		})
@@ -1183,6 +1248,11 @@ end
 
 function Round:calm()
 	self.target = nil
+	self:comeBack()
+	for _, p in self.participants do
+		self.questions.fresh(p)
+	end
+	self.world:nightfall(self.night)
 	-- Partagé entre le Double et le Tueur : le premier qui frappe l'utilise
 	self.strikes = if #self:living() >= self.config.BigGroup then 2 else 1
 	self.trapsLeft = { trap = self.config.TrapsPerNight, doll = self.config.DollsPerNight }
@@ -1241,11 +1311,27 @@ function Round:calm()
 	self.lastGuarded, self.guardOptions = self.guarded, nil
 end
 
+-- Un éliminé qui a démasqué le Double au procès revient d'entre les morts, une seule fois par partie
+function Round:comeBack()
+	local p = self.returning
+	self.returning = nil
+	if not p or p.alive or p.revived or self:outcome() or not self.world:revive(p) then
+		return
+	end
+	self.returns -= 1
+	p.alive, p.revived = true, true
+	p.carrying, p.hidden, p.trappedUntil, p.inScene, p.darkUntil, p.game = false, nil, nil, nil, nil, nil
+	p.torch, p.lit, p.battery = false, false, self.config.TorchTime
+	p.hideReady, p.crawlReady = 0, 0
+	self.world:send(p, "revived", {})
+	self.world:send(nil, "toast", { text = { k = "toast.revived", name = p.name }, seconds = 6 })
+end
+
 function Round:blackout()
 	self:updateHidden(true) -- personne ne reste dans un passage
 	for _, p in self:living() do
 		p.room = self.world:room(p)
-		p.path = { p.room }
+		p.path, p.roomNight = { p.room }, self.night
 	end
 	self:setPhase("BLACKOUT", self.config.BlackoutTime, "blackout.title", "")
 	local finish = self.world:now() + self.config.BlackoutTime
@@ -1308,7 +1394,7 @@ function Round:hunt()
 	-- Le Double vole aussi UN souvenir : il a toujours de quoi mentir
 	local memories = {}
 	for _, question in self:makeQuestions() do
-		if question.id ~= "whisper.fuses" then -- ce nombre peut encore changer
+		if question.still then
 			table.insert(memories, question)
 		end
 	end
@@ -1321,6 +1407,7 @@ function Round:hunt()
 	self:waitPhase(self.config.HuntTime)
 	self.world:stopStalker()
 	self:stopEvent()
+	self:endDuos()
 	self:updateHidden(true)
 	self:endFlaw()
 	self:clearTraps()
@@ -1328,70 +1415,6 @@ function Round:hunt()
 		self.world:send(self.killer, "powers", { hide = true })
 	end
 	self.world:send(self.double, "powers", { hide = true })
-end
-
-function Round:makeQuestions()
-	local target, rng, rules = self.target, self.rng, self.rules
-	local counts = { "0", "1", "2", "3+" }
-	local all = {
-		{
-			id = "whisper.totem",
-			text = "q.totem",
-			correct = target.totem,
-			options = rules.options(rng, self.config.Totems, target.totem, 4),
-		},
-		{
-			id = "whisper.room",
-			text = "q.room",
-			correct = target.room,
-			options = rules.options(rng, self.rooms, target.room, 4),
-		},
-		{
-			id = "whisper.fuses",
-			text = "q.fuses",
-			correct = rules.fuseLabel(target.fuses),
-			options = counts,
-		},
-	}
-	table.insert(all, {
-		id = "whisper.word",
-		text = "q.word",
-		correct = target.word,
-		options = rules.options(rng, self.config.Words, target.word, 4),
-	})
-	-- Une seule de ses missions est proposée : la réponse est toujours unique
-	if target.tasks[1] then
-		local kinds = {}
-		for _, item in self.world:tasks() do
-			local other = false
-			for i = 2, #target.tasks do
-				other = other or target.tasks[i].kind == item.kind
-			end
-			if not other then
-				table.insert(kinds, "task." .. item.kind)
-			end
-		end
-		local answer = "task." .. target.tasks[1].kind
-		table.insert(all, {
-			id = "whisper.task",
-			text = "q.task",
-			correct = answer,
-			options = rules.options(rng, kinds, answer, 4),
-		})
-	end
-	if self.previousTarget then
-		local names = {}
-		for _, p in self.participants do
-			table.insert(names, p.name)
-		end
-		table.insert(all, {
-			id = "whisper.copied",
-			text = "q.copied",
-			correct = self.previousTarget.name,
-			options = rules.options(rng, names, self.previousTarget.name, 4),
-		})
-	end
-	return rules.shuffle(rng, all)
 end
 
 function Round:trialValid()
@@ -1517,6 +1540,7 @@ function Round:trial()
 		i += 1
 		local question = questions[i]
 		self.question = question
+		self.asked[question.key] = true
 		self.answers = {}
 		self:setPhase("QUESTION", config.QuestionTime, "question.title", question.text)
 		if i == 1 then
@@ -1629,6 +1653,14 @@ function Round:trial()
 				p.goodBets += 1
 			end
 		end
+		-- Les complices savaient : leur pari ne vaut pas un retour
+		local seers = {}
+		for _, p in self.participants do
+			if self.bets[p.id] == doubleSide and not p.alive and not p.revived and not self:isEvil(p) then
+				table.insert(seers, p)
+			end
+		end
+		self.returning = if #seers > 0 and self.returns > 0 and self.night < self.config.MaxNights then seers[self.rng:NextInteger(1, #seers)] else nil
 		local caught = chosen == self.double
 		local escapes = caught and self.masks > 1
 		self.phase = "REVEAL"
@@ -1649,6 +1681,9 @@ function Round:trial()
 		end
 		if chosen and not escapes then
 			self:eliminate(chosen)
+		end
+		if self.returning and not self:outcome() then
+			world:send(self.returning, "toast", { text = "toast.returning", seconds = 6 })
 		end
 	end
 	self.question = nil

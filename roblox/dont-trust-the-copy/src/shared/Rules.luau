@@ -87,4 +87,23 @@ function Rules.awards(participants: { any }): { { id: string, name: string } }
 	return list
 end
 
+-- Les badges gagnés pendant cette partie (deux autres se cachent dans le jeu)
+function Rules.badges(p, won, isDouble, isKiller)
+	local list = { "first" }
+	local function add(id, earned)
+		if earned then
+			table.insert(list, id)
+		end
+	end
+	local human = not isDouble and not isKiller
+	add("survivor", won and human and p.alive and p.caught == 0 and not p.revived)
+	add("judge", human and p.goodVotes >= 2)
+	add("liar", won and isDouble)
+	add("accomplice", won and isKiller)
+	add("back", p.revived)
+	add("duo", p.duosDone > 0)
+	add("breath", p.held > 0)
+	return list
+end
+
 return Rules

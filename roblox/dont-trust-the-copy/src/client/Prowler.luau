@@ -9,6 +9,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Creature = require(Shared:WaitForChild("Creature"))
 local Sounds = require(Shared:WaitForChild("Sounds"))
 local Sfx = require(Shared:WaitForChild("Sfx"))
+local Rumble = require(script.Parent:WaitForChild("Rumble"))
 local Music = require(script.Parent:WaitForChild("Music"))
 local Vignette = require(script.Parent:WaitForChild("Vignette"))
 
@@ -54,6 +55,7 @@ local function drop()
 	end
 	flicker(nil)
 	danger = 0
+	Rumble.danger(0)
 	Music.tension(0)
 	if not hunted then
 		Vignette.set(0, 1.5)
@@ -126,6 +128,26 @@ function Prowler.start(look, active)
 			face = Creature.crawl(body.rig, ground, body.stride, body.tilt * 0.3, 0.9, 0)
 		elseif state == "spot" then
 			face = Creature.pose(body.rig, ground, 0, 0, 0.9, body.tilt, 1.2)
+		elseif state == "sniff" then
+			-- Le nez contre la porte : il se balance à peine, et ses griffes descendent le bois
+			local lean = 0.75 + math.sin(now * 2.1) * 0.1
+			face = Creature.pose(body.rig, ground * CFrame.Angles(0, math.sin(now * 0.9) * 0.12, 0), 0, lean, 0.1, body.tilt * 0.5, 0.35)
+			if now >= (body.breathAt or 0) then
+				body.breathAt = now + random:NextNumber(1.1, 1.6)
+				Sfx.play(Sounds.Haunt.breath, 2.6, body.heart, random:NextNumber(0.6, 0.72))
+			end
+			if now >= (body.clawAt or now + 1) then
+				body.clawAt = now + random:NextNumber(1.3, 2.2)
+				for i = 0, 3 do
+					task.delay(i * 0.11, function()
+						if body then
+							Sfx.play(Sounds.Haunt.tap, 1.8, body.heart, random:NextNumber(0.5, 0.65), 3)
+						end
+					end)
+				end
+			end
+			body.clawAt = body.clawAt or now + 1
+			body.voiceAt = now + 3 -- il écoute : il ne grogne pas
 		else
 			local searching = if state == "look" then math.sin(now * 1.7) * 0.9 else 0
 			face = Creature.pose(body.rig, ground * CFrame.Angles(0, searching, 0), body.stride, 0.45, 0.15, body.tilt, 0.2)
@@ -148,6 +170,7 @@ function Prowler.start(look, active)
 			flicker(body.at)
 			if active() then
 				Music.tension(danger)
+				Rumble.danger(danger)
 				Vignette.set(danger * 0.55, 0.5)
 			end
 		end

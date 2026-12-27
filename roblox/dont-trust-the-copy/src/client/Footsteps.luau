@@ -42,6 +42,21 @@ function Footsteps.play(position, material, volume)
 	Debris:AddItem(holder, 3)
 end
 
+-- Un faux pas : même son qu'un vrai, celui du sol qui se trouve vraiment là
+local ground = RaycastParams.new()
+ground.FilterType = Enum.RaycastFilterType.Include
+function Footsteps.at(position, volume)
+	local map = workspace:FindFirstChild("Map")
+	if not map then
+		return
+	end
+	ground.FilterDescendantsInstances = { map }
+	local floor = workspace:Raycast(position + Vector3.new(0, 2.5, 0), Vector3.new(0, -7, 0), ground)
+	if floor then
+		Footsteps.play(floor.Position, floor.Material, volume)
+	end
+end
+
 function Footsteps.start()
 	local walkers = {} -- [HumanoidRootPart] = { dernière position, distance parcourue }
 	local params = RaycastParams.new()

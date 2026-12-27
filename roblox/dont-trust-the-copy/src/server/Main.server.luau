@@ -8,11 +8,12 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Levels = require(ReplicatedStorage.Shared.Levels)
 local Rules = require(ReplicatedStorage.Shared.Rules)
 local Bots = require(script.Parent.Bots)
+local Badges = require(script.Parent.Badges)
 local Data = require(script.Parent.Data)
 local Leaderboards = require(script.Parent.Leaderboards)
 local MapBuilder = require(script.Parent.MapBuilder)
 local Monsters = require(script.Parent.Monsters)
-local Round = require(script.Parent.Round)
+local Round = require(script.Parent.Round).setup(require(script.Parent.Questions), require(script.Parent.Duo))
 local Secrets = require(script.Parent.Secrets)
 local Shop = require(script.Parent.Shop)
 local Voice = require(script.Parent.Voice)
@@ -254,7 +255,13 @@ toServer.OnServerEvent:Connect(function(player, kind, value)
 		round:say(p, value)
 	elseif kind == "haunt" then
 		local near = type(value) == "table" and world:_byModel(value.model)
-		round:haunt(p, type(value) == "table" and value.kind, near or nil)
+		round:haunt(p, type(value) == "table" and value.kind, near or nil, type(value) == "table" and value.word)
+	elseif kind == "duo" then
+		round:actDuo(p, value)
+	elseif kind == "duoClose" then
+		round:closeDuo(p)
+	elseif kind == "stir" then
+		round:stir(p)
 	elseif kind == "torch" then
 		round:toggleTorch(p)
 	elseif kind == "taskDone" then
@@ -404,6 +411,9 @@ local function playRound()
 					hides = p.hides,
 					liar = won and p == round.double,
 				})
+				for _, id in Rules.badges(p, won, p == round.double, p == round.killer) do
+					Badges.give(p.player, id)
+				end
 				world:send(p, "report", {
 					won = won,
 					coins = coins,

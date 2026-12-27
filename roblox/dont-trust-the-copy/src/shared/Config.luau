@@ -1,6 +1,6 @@
 -- Tous les réglages du jeu sont ici : change une valeur, relance, teste.
 return {
-	Version = "1.7", -- affichée dans le diagnostic
+	Version = "1.8", -- affichée dans le diagnostic
 	-- TEST DANS STUDIO UNIQUEMENT : "DOUBLE", "KILLER", "TARGET" (le vrai copié), "WITNESS", "DETECTIVE", "MEDIUM", "GUARD" ou nil (hasard)
 	ForceRole = nil :: string?,
 	-- TEST DANS STUDIO UNIQUEMENT : la scène du Double, "stand", "ceiling", "mirror", "door", "crawl" ou nil (hasard)
@@ -14,9 +14,9 @@ return {
 	MaxNights = 3,
 	DoubleMasks = 2, -- il faut démasquer le Double ce nombre de fois pour le bannir
 	BigGroup = 11, -- à partir de ce nombre de participants, deux victimes possibles par nuit
-	FusesPerParticipant = 7.2, -- fusibles à poser pour s'échapper = ce nombre x participants
+	FusesPerParticipant = 8.4, -- fusibles à poser pour s'échapper = ce nombre x participants
 
-	FusesExtra = 10, -- fusibles en plus par participant au-delà de MinParticipants
+	FusesExtra = 4, -- fusibles en plus par participant au-delà de MinParticipants
 
 	-- Durées en secondes
 	LobbyTime = 20,
@@ -98,6 +98,9 @@ return {
 		Tire = 13, -- durée maximale d'une poursuite
 		Reach = 4.4,
 		Drag = 20, -- caché sous ses yeux à cette distance : il t'en sort
+		Sniff = 0.7, -- chance qu'il s'arrête devant l'armoire où quelqu'un se cache tout près
+		SniffRange = 22,
+		SniffTime = 4.5, -- il écoute : bouger ou sortir, c'est être pris
 		Drift = 0.5, -- chance que sa ronde passe près de quelqu'un
 	},
 	DarkTime = 15, -- attrapé : aucune lampe pendant ce temps
@@ -165,6 +168,26 @@ return {
 	TaskMinTime = 3, -- plus rapide que ça, c'est de la triche
 	BotTaskTime = 9,
 	BotTaskChance = 0.25,
+
+	-- Badges Roblox : colle ici le numéro de chacun, une fois créé sur le site (voir le README)
+	Badges = {
+		first = 0,
+		survivor = 0,
+		judge = 0,
+		liar = 0,
+		accomplice = 0,
+		back = 0,
+		duo = 0,
+		breath = 0,
+		frame = 0,
+		code = 0,
+	},
+
+	-- Missions à deux : l'un sait, l'autre agit
+	DuoFuses = 2, -- fusibles offerts au groupe
+	DuoPullTime = 1.6, -- leviers : temps pour tirer tous les deux après le signal
+	BotDuoLie = 0.35, -- chance qu'un bot complice transmette un faux symbole
+	BotDuoWait = 14, -- secondes pendant lesquelles un bot attend son partenaire
 
 	-- Modèles 3D de monstres en plus du monstre sculpté (vide : lui seul apparaît).
 	-- Tu peux aussi glisser tes propres modèles dans ServerStorage > Monstres.

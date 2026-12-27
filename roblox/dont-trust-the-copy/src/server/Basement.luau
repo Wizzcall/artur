@@ -66,7 +66,14 @@ local function masonry(base, wall, material, trim)
 	-- Chaînes qui pendent, de longueurs différentes, et un crochet
 	for c, at in { { -5.2, 6.6, 7 }, { 4.6, -6.2, 5 }, { 6.6, 5.4, 9 } } do
 		for i = 0, at[3] - 1 do
-			base(0.09, 0.62, 0.3, at[1], 11.2 - i * 0.52, at[2], rgb(92, 88, 84), M.CorrodedMetal, { ry = i % 2 * 90, ghost = true })
+			-- Un vrai maillon : deux brins, deux arrondis, tourné d'un quart de tour par rapport au précédent
+			local link = Kit.sub(base, at[1], 11.2 - i * 0.52, at[2], 0, i % 2 * 90 + (i * 7 % 5) * 4 - 8, 0)
+			local iron = rgb(92, 88, 84):Lerp(rgb(112, 66, 44), (i * 3 % 4) * 0.16)
+			for _, s in { -1, 1 } do
+				Kit.tube(link, Vector3.new(s * 0.14, -0.2, 0), Vector3.new(s * 0.14, 0.2, 0), 0.085, iron, M.CorrodedMetal)
+				Kit.tube(link, Vector3.new(-0.14, s * 0.2, 0), Vector3.new(0, s * 0.32, 0), 0.085, iron, M.CorrodedMetal)
+				Kit.tube(link, Vector3.new(0.14, s * 0.2, 0), Vector3.new(0, s * 0.32, 0), 0.085, iron, M.CorrodedMetal)
+			end
 		end
 		if c ~= 2 then
 			base(0.14, 0.9, 0.14, at[1], 11.2 - at[3] * 0.52 - 0.2, at[2], rgb(120, 116, 110), M.Metal, { rz = 34, ghost = true })

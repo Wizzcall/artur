@@ -123,7 +123,7 @@ function Menu.start(ui)
 				ui.toast("menu.test.arena", 5)
 			end
 		end)
-		line({ "win", "lose", "report", "DIAGNOSTIC" }, 0.915, GREEN, function(name)
+		line({ "prologue", "win", "lose", "report", "DIAGNOSTIC" }, 0.915, GREEN, function(name)
 			if name == "DIAGNOSTIC" then
 				Doctor.toggle(ui.gui)
 			else

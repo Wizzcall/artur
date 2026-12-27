@@ -7,6 +7,7 @@ local Themes = require(script.Parent.Themes)
 
 local MapBuilder = {}
 local Kit = Props.kit
+local Portraits = require(script.Parent.Portraits)
 
 local DARK = Color3.fromRGB(48, 36, 30)
 local WOOD = Color3.fromRGB(92, 64, 45)
@@ -339,6 +340,73 @@ local function clutter(folder, theme, center, floor, random)
 	end
 end
 
+-- La vitre, vue de l'intérieur : givre ou crasse qui s'efface depuis les bords, coulures, parfois une main.
+-- Des dégradés posés à plat sur le verre : aucun contour net, et la lumière de la pièce les éclaire.
+local PANE = Vector2.new(640, 520) -- 80 pixels par stud
+local function pane(glass, side, cold, random)
+	local film = if cold then Color3.fromRGB(150, 170, 192) else Color3.fromRGB(84, 88, 80)
+	local gui = Instance.new("SurfaceGui")
+	gui.Name = "Pane"
+	gui.Face, gui.LightInfluence, gui.MaxDistance = side, 1, 70
+	gui.SizingMode, gui.PixelsPerStud = Enum.SurfaceGuiSizingMode.PixelsPerStud, 80
+	local function mark(x, y, w, h, alpha, turn, radius)
+		local f = Instance.new("Frame")
+		f.AnchorPoint = Vector2.new(0.5, 0.5)
+		f.Position, f.Size, f.Rotation = UDim2.fromOffset(x, y), UDim2.fromOffset(w, h), turn or 0
+		f.BackgroundColor3, f.BackgroundTransparency, f.BorderSizePixel = film, alpha, 0
+		if radius then
+			local corner = Instance.new("UICorner")
+			corner.CornerRadius = UDim.new(radius, 0)
+			corner.Parent = f
+		end
+		f.Parent = gui
+		return f
+	end
+	local function fade(f, turn, from, to)
+		local gradient = Instance.new("UIGradient")
+		gradient.Rotation = turn
+		gradient.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, from),
+			NumberSequenceKeypoint.new(0.35, from + (to - from) * 0.55),
+			NumberSequenceKeypoint.new(1, to),
+		})
+		gradient.Parent = f
+	end
+	-- Les quatre bords ; ils se croisent dans les angles, où le givre est donc le plus épais
+	for _ = 1, 2 do
+		local wide, tall = random:NextNumber(0.2, 0.42), random:NextNumber(0.2, 0.42)
+		fade(mark(PANE.X * wide / 2, PANE.Y / 2, PANE.X * wide, PANE.Y, 0), 0, 0.74, 1)
+		fade(mark(PANE.X * (1 - tall / 2), PANE.Y / 2, PANE.X * tall, PANE.Y, 0), 180, 0.74, 1)
+		fade(mark(PANE.X / 2, PANE.Y * tall / 2, PANE.X, PANE.Y * tall, 0), 90, 0.78, 1)
+		fade(mark(PANE.X / 2, PANE.Y * (1 - wide / 2), PANE.X, PANE.Y * wide, 0), -90, 0.68, 1)
+	end
+	for _ = 1, 5 do -- coulures
+		local length = random:NextNumber(60, 220)
+		fade(mark(random:NextNumber(30, 610), random:NextNumber(0, 260) + length / 2, random:NextNumber(3, 6), length, 0, 0, 0.5), 90, 1, 0.6)
+	end
+	if random:NextNumber() < 0.4 then
+		-- Une main posée à plat, qui a glissé vers le bas
+		local x, y = 320 + random:NextNumber(90, 220) * (if random:NextNumber() < 0.5 then -1 else 1), random:NextNumber(250, 340)
+		local s, lean = if random:NextNumber() < 0.5 then -1 else 1, random:NextNumber(-14, 14)
+		local turn = CFrame.Angles(0, 0, math.rad(lean))
+		local function print_(dx, dy, w, h, alpha, angle)
+			local at = turn * Vector3.new(s * dx, dy, 0)
+			return mark(x + at.X, y + at.Y, w, h, alpha, lean + s * (angle or 0), 0.5)
+		end
+		print_(0, 0, 34, 38, 0.55)
+		print_(0, 14, 30, 24, 0.6)
+		for _, f in { { -16, -36, 30, -10 }, { -6, -43, 36, -3 }, { 5, -42, 34, 3 }, { 15, -34, 28, 11 } } do
+			print_(f[1], f[2], 8, f[3], 0.55, f[4]) -- la phalange, puis le bout du doigt, plus appuyé
+			print_(f[1] * 1.12, f[2] - f[3] * 0.4, 9, 11, 0.5, f[4])
+		end
+		print_(25, -5, 9, 28, 0.55, 52)
+		for _, dx in { -10, 0, 11 } do -- la traînée
+			fade(print_(dx, 58, 7, 84, 0), 90, 0.7, 1)
+		end
+	end
+	gui.Parent = glass
+end
+
 -- ===== La map de la partie =====
 function MapBuilder.buildArena(id, parent)
 	local theme = Themes[id]
@@ -347,7 +415,7 @@ function MapBuilder.buildArena(id, parent)
 	folder.Name = "Arena"
 	local part, _, label = tools(folder)
 	local random = Random.new(11)
-	local arena = { id = id, folder = folder, rooms = {}, lamps = {}, practicals = {}, doors = {}, hideSpots = {}, fuseSpots = {}, batterySpots = {}, passages = {}, spawns = {}, stations = {} }
+	local arena = { id = id, folder = folder, rooms = {}, lamps = {}, practicals = {}, doors = {}, hideSpots = {}, fuseSpots = {}, batterySpots = {}, passages = {}, spawns = {}, stations = {}, portraits = {}, windows = {} }
 
 	Basement.ground(part, theme)
 	part("Roof", Vector3.new(HALF * 2 + 3, 1, HALF * 2 + 3), Vector3.new(0, HEIGHT + 0.5, 0), theme.ceiling, theme.ceilingMaterial)
@@ -365,35 +433,29 @@ function MapBuilder.buildArena(id, parent)
 			put("Rail", 13, 0.25, 4.6, s * 10.5, 1.2, theme.trim, theme.trimMaterial)
 			-- Cadres entre la porte et les meubles ; certains portraits te regardent
 			if random:NextNumber() < 0.6 then
-				local face = if alongX then Vector3.new(0, 0, 1) else Vector3.new(1, 0, 0)
+				local normal = if alongX then Vector3.new(0, 0, 1) else Vector3.new(1, 0, 0)
 				for _, way in { -1, 1 } do
+					if exterior and way == math.sign(line) then
+						continue -- rien à accrocher dehors
+					end
 					local frame = put("Picture", 2.3, 3, 7.2, s * 6.4, 0.2, theme.trim, theme.trimMaterial)
-					frame.Position += face * way * 0.6
+					frame.Position += normal * way * 0.6
 					local canvas = put("Canvas", 1.9, 2.6, 7.2, s * 6.4, 0.1, theme.canvas, Enum.Material.Fabric)
-					canvas.Position += face * way * 0.72
+					canvas.Position += normal * way * 0.72
 					-- Un vrai portrait : baguettes dorées, épaules, col, visage pâle aux orbites vides
 					local at = CFrame.new(canvas.Position) * CFrame.Angles(0, (if alongX then 0 else math.pi / 2) + (if way > 0 then math.pi else 0), 0)
 					local paint = Props.maker(folder, at)
-					local gilt, cloth = Color3.fromRGB(118, 92, 50), Enum.Material.Fabric
+					local gilt = Color3.fromRGB(118, 92, 50)
 					for _, e in { -1, 1 } do
 						Kit.tube(paint, Vector3.new(e * 1.06, -1.42, -0.02), Vector3.new(e * 1.06, 1.42, -0.02), 0.2, gilt, Enum.Material.Metal)
 						Kit.tube(paint, Vector3.new(-1.06, e * 1.42, -0.02), Vector3.new(1.06, e * 1.42, -0.02), 0.2, gilt, Enum.Material.Metal)
 					end
-					local skin = theme.canvas:Lerp(Color3.fromRGB(206, 190, 168), 0.6)
-					paint(1.78, 1.5, 0.05, 0, -0.95, -0.04, shadow, cloth, { round = true })
-					paint(0.5, 0.42, 0.05, 0, -0.32, -0.06, skin, cloth, { round = true })
-					paint(0.98, 1.1, 0.05, 0, 0.36, -0.05, shadow, cloth, { round = true }) -- cheveux
-					paint(0.76, 1, 0.06, 0, 0.24, -0.07, skin, cloth, { round = true })
-					for _, e in { -1, 1 } do
-						paint(0.22, 0.17, 0.04, e * 0.17, 0.36, -0.1, shadow, cloth, { round = true })
-					end
-					paint(0.3, 0.05, 0.04, 0, -0.04, -0.1, shadow, cloth, { round = true, rz = random:NextNumber(-8, 8) })
-					if random:NextNumber() < 0.3 then
-						for _, e in { -0.17, 0.17 } do
-							local eye = put("Eye", 0.09, 0.07, 7.56, s * 6.4 + e, 0.05, Color3.fromRGB(255, 60, 40), Enum.Material.Neon)
-							eye.Position += face * way * 0.85
-						end
-					end
+					local face = if alongX
+						then (if way > 0 then Enum.NormalId.Back else Enum.NormalId.Front)
+						else (if way > 0 then Enum.NormalId.Right else Enum.NormalId.Left)
+					table.insert(arena.portraits, Portraits.hang(canvas, face, #arena.portraits % Portraits.Count + 1, function(figure)
+						return Props.maker(figure, at)
+					end, theme.canvas:Lerp(Color3.fromRGB(206, 190, 168), 0.6), random:NextNumber() < 0.2))
 				end
 			end
 			put("Jamb", 0.6, 10.4, 5.2, s * 4.1, 1.5, theme.trim, theme.trimMaterial)
@@ -428,8 +490,13 @@ function MapBuilder.buildArena(id, parent)
 			put("WallHigh", 8, HEIGHT - 10, (HEIGHT + 10) / 2, 0, 1, theme.wall, theme.wallMaterial)
 			local glass = put("Glass", 8, 6.5, 6.75, 0, 0.3, Color3.fromRGB(150, 180, 210), Enum.Material.Glass)
 			glass.Transparency = 0.6
-			glass.Reflectance = 0.08
+			glass.Reflectance = 0.16
 			glass.CastShadow = false
+			local side = if alongX
+				then (if line > 0 then Enum.NormalId.Front else Enum.NormalId.Back)
+				else (if line > 0 then Enum.NormalId.Left else Enum.NormalId.Right)
+			table.insert(arena.windows, { glass = glass, face = side })
+			pane(glass, side, id == "cabin", random)
 			-- La lune entre par la fenêtre : les croisillons dessinent leur ombre au sol
 			local out = math.sign(line)
 			local moon = put("Moon", 0.2, 0.2, 14, 0, 0.2, theme.moon, Enum.Material.SmoothPlastic)
@@ -454,15 +521,12 @@ function MapBuilder.buildArena(id, parent)
 				fall[name] = value
 			end
 			fall.Parent = sky
-			if id == "cabin" then -- neige sur le rebord, givre au coin des vitres, stalactites
+			if id == "cabin" then -- neige sur le rebord, stalactites
 				local ledge = Props.maker(folder, CFrame.new(if alongX then Vector3.new(center, 0, line + out * 0.7) else Vector3.new(line + out * 0.7, 0, center)) * CFrame.Angles(0, if alongX then 0 else math.pi / 2, 0))
 				ledge(8.4, 0.5, 0.9, 0, 3.8, 0, Color3.fromRGB(226, 234, 246), Enum.Material.Snow, { round = true, ghost = true })
 				for i = 0, 5 do
 					local length = 0.5 + (i * 5 % 4) * 0.4
 					ledge(0.22, length * 2, 0.22, -3.4 + i * 1.36, 10, 0, Color3.fromRGB(190, 214, 236), Enum.Material.Ice, { round = true, ghost = true, alpha = 0.2 })
-				end
-				for _, s in { -1, 1 } do
-					ledge(2.6, 1.7, 0.06, s * 3.4, 3.9, out * (if alongX then -0.5 else 0.5), Color3.fromRGB(224, 236, 248), Enum.Material.Ice, { round = true, ghost = true, alpha = 0.45 })
 				end
 			end
 			-- Rideaux : une tringle, deux pans de tissu qui tombent, l'un parfois à moitié arraché
@@ -616,6 +680,20 @@ function MapBuilder.buildArena(id, parent)
 			end
 			for i, ring in { { 5.2, pale }, { 4.7, theme.trim }, { 3.6, pale }, { 3.1, room.rug } } do -- médaillon
 				Kit.post(weave, 0.02 + i * 0.008, ring[1], 0, 0, 0, ring[2], cloth, { ghost = true })
+			end
+			-- Le passage a usé la laine : des voiles à peine plus clairs, trop légers pour qu'on en voie le bord
+			for _, w in { { 0, 3.6, 3, 5 }, { 0, -3.6, 2.8, 5 }, { 3.6, 0, 5, 2.8 }, { -3.6, 0, 5, 3 } } do
+				for i = 1, 5 do
+					local k = 1.3 - i * 0.2
+					weave(w[3] * k, 0.02, w[4] * k, w[1] + random:NextNumber(-0.4, 0.4), 0.05 + i * 0.003, w[2] + random:NextNumber(-0.4, 0.4), room.rug:Lerp(Color3.fromRGB(140, 128, 108), 0.45), cloth, { round = true, ry = random:NextNumber(-20, 20), alpha = 0.9, ghost = true })
+				end
+			end
+			-- Deux plis qui traversent le tapis : la même laine, juste soulevée
+			for i = 1, 2 do
+				local fold = Kit.sub(weave, 0, -0.03, (i * 2 - 3) * random:NextNumber(2.2, 4.2), 0, random:NextNumber(-9, 9), 0)
+				for j = -4, 4 do -- en tronçons, pour qu'il ondule
+					fold(1.75, 0.34 - math.abs(j) * 0.03, 0.5, j * 1.18, 0, math.sin(j * 1.3 + i) * 0.16, room.rug, cloth, { shape = Enum.PartType.Block, round = true, ry = math.cos(j * 1.3 + i) * -9, ghost = true })
+				end
 			end
 		end
 
