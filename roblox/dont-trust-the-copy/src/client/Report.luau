@@ -1,8 +1,6 @@
 -- Le bilan de la partie : niveau, chiffres, récompenses du groupe, et ta tête quand tu as eu peur.
-local CaptureService = game:GetService("CaptureService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -125,30 +123,6 @@ function Report.close()
 	end
 end
 
-local function share(button)
-	if RunService:IsStudio() then
-		ui.toast("report.studio", 5) -- la fenêtre de partage n'existe que dans l'appli Roblox
-		return
-	end
-	button.Visible = false -- le bouton ne doit pas être sur la photo
-	task.wait(0.1)
-	local ok, message = pcall(function()
-		CaptureService:CaptureScreenshot(function(contentId)
-			button.Visible = true
-			pcall(function()
-				-- Le lien d'invitation au jeu part avec l'image
-				CaptureService:PromptShareCapture(Content.fromUri(contentId), "scare", function() end, function() end)
-			end)
-		end)
-	end)
-	if not ok then
-		warn("Capture impossible : " .. tostring(message))
-		ui.toast("report.failed", 4)
-	end
-	task.wait(2)
-	button.Visible = true
-end
-
 -- data = { won, coins, before, after, stats, awards, scares }
 function Report.show(data)
 	Report.close()
@@ -224,17 +198,6 @@ function Report.show(data)
 		table.insert(lines, t({ k = "award." .. award.id, name = award.name }))
 	end
 	text(x, 0.61, w, 0.24, 20, GOLD, table.concat(lines, "\n"))
-
-	local go
-	go = ui.button(panel, t("report.share"), C.blue, function()
-		task.spawn(share, go)
-	end)
-	go.AnchorPoint = Vector2.new(0.5, 0)
-	go.Position, go.Size = UDim2.fromScale(if shots > 0 then 0.72 else 0.5, 0.88), UDim2.fromScale(0.36, 0.09)
-	go.ZIndex = 31
-	if shots > 0 then
-		text(x, 0.88, w, 0.09, 18, WHITE, t("report.tease"))
-	end
 end
 
 return Report

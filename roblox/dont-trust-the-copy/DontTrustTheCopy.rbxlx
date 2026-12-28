@@ -2794,9 +2794,6 @@ Texts.all = {
 	["secret.ivory"] = { "Ivory look", "Look Ivoire" },
 	["secret.insider"] = { "Insider title", "Titre Initié" },
 	["secret.coins"] = { "150 coins", "150 pièces" },
-	["report.share"] = { "📸 SHARE", "📸 PARTAGER" },
-	["report.studio"] = { "Sharing only works in the published game, not in Studio.", "Le partage marche dans le jeu publié, pas dans Studio." },
-	["report.failed"] = { "The capture failed. Try again.", "La capture a échoué. Réessaie." },
 	["menu.test.fail"] = { "Not enough room here. Face the middle of a room and try again.", "Pas assez de place ici. Tourne-toi vers le milieu d'une pièce et recommence." },
 	["menu.test.arena"] = { "Start a round first: events need the map.", "Lance d'abord une partie : les événements ont besoin de la map." },
 	["step.watch"] = { "1 WATCH", "1 OBSERVE" },
@@ -2852,7 +2849,6 @@ Texts.all = {
 	["book.medium"] = { "👻 THE MEDIUM — in the dark (H): sees the monster through the walls. At the trial: the dead whisper a true answer.", "👻 LE MÉDIUM — dans le noir (H) : voit le monstre à travers les murs. Au procès : les morts lui soufflent une vraie réponse." },
 	["book.guard"] = { "🛡 THE GUARD — before the dark: protects a player. In the dark (H): a blue bubble where the monster catches nobody.", "🛡 LE GARDE — avant le noir : protège un joueur. Dans le noir (H) : une bulle bleue où le monstre n'attrape personne." },
 	["book.human"] = { "👤 THE OTHERS — no power, but they vote. Remember who was where, carry the fuses, unmask the fake.", "👤 LES AUTRES — aucun pouvoir, mais ils votent. Retiens qui était où, porte les fusibles, démasque le faux." },
-	["report.tease"] = { "Dare your friends to do better.", "Défie tes amis de faire mieux." },
 	["stat.fuses"] = { "⚡ Fuses placed: {n}", "⚡ Fusibles posés : {n}" },
 	["stat.tasks"] = { "🔧 Missions done: {n}", "🔧 Missions réussies : {n}" },
 	["stat.goodVotes"] = { "🔍 Right votes: {n}", "🔍 Votes justes : {n}" },
@@ -19645,10 +19641,8 @@ return Prowler
           <Properties>
             <string name="Name">Report</string>
             <string name="Source"><![CDATA[-- Le bilan de la partie : niveau, chiffres, récompenses du groupe, et ta tête quand tu as eu peur.
-local CaptureService = game:GetService("CaptureService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -19771,30 +19765,6 @@ function Report.close()
 	end
 end
 
-local function share(button)
-	if RunService:IsStudio() then
-		ui.toast("report.studio", 5) -- la fenêtre de partage n'existe que dans l'appli Roblox
-		return
-	end
-	button.Visible = false -- le bouton ne doit pas être sur la photo
-	task.wait(0.1)
-	local ok, message = pcall(function()
-		CaptureService:CaptureScreenshot(function(contentId)
-			button.Visible = true
-			pcall(function()
-				-- Le lien d'invitation au jeu part avec l'image
-				CaptureService:PromptShareCapture(Content.fromUri(contentId), "scare", function() end, function() end)
-			end)
-		end)
-	end)
-	if not ok then
-		warn("Capture impossible : " .. tostring(message))
-		ui.toast("report.failed", 4)
-	end
-	task.wait(2)
-	button.Visible = true
-end
-
 -- data = { won, coins, before, after, stats, awards, scares }
 function Report.show(data)
 	Report.close()
@@ -19870,17 +19840,6 @@ function Report.show(data)
 		table.insert(lines, t({ k = "award." .. award.id, name = award.name }))
 	end
 	text(x, 0.61, w, 0.24, 20, GOLD, table.concat(lines, "\n"))
-
-	local go
-	go = ui.button(panel, t("report.share"), C.blue, function()
-		task.spawn(share, go)
-	end)
-	go.AnchorPoint = Vector2.new(0.5, 0)
-	go.Position, go.Size = UDim2.fromScale(if shots > 0 then 0.72 else 0.5, 0.88), UDim2.fromScale(0.36, 0.09)
-	go.ZIndex = 31
-	if shots > 0 then
-		text(x, 0.88, w, 0.09, 18, WHITE, t("report.tease"))
-	end
 end
 
 return Report

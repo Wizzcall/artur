@@ -112,7 +112,7 @@ Reconstruire : `rojo build -o DontTrustTheCopy.rbxlx` · Tests : `sh tests/run.s
 - **Secret** : pendant la première nuit, la scène garde le monstre de la map. Le look choisi n'apparaît qu'une fois le Double connu de tous (ou à une victime éliminée).
 - **Niveaux et titres** (`Levels.luau`) : l'expérience vient des parties, jamais des achats. Affichés au-dessus des têtes au lobby.
 - **Scène de fin** (`Finale.luau`) : 6,5 s au ralenti dans la salle du procès. C'est une mise en scène avec le vrai avatar du Double, pas un enregistrement.
-- **Bilan** (`Report.luau`) : niveau, chiffres, récompenses du groupe, photo de ta tête au moment de la peur. « Partager » utilise `CaptureService` : l'image part avec un lien d'invitation quand l'appareil le permet.
+- **Bilan** (`Report.luau`) : niveau, chiffres, récompenses du groupe, photo de ta tête au moment de la peur. Le bouton « Partager » a été retiré : Roblox réserve aux 16 ans et plus les jeux qui partagent des images.
 - **Tester sans partie** : menu **P** dans Studio, boutons `win`, `lose` et `report`.
 
 ## Version 1.0 : les maps
