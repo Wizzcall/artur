@@ -35,18 +35,15 @@ Reconstruire : `rojo build -o DontTrustTheCopy.rbxlx` · Tests : `sh tests/run.s
 - **Taille du serveur** : 12 joueurs maximum.
 - **Questionnaire de maturité** : déclarer la peur forte, les sursauts et la violence sans sang.
 
-## Version 1.9 : la Nuit du monstre
-
-Un mode à part, quatrième choix du vote au lobby ; la map est tirée au hasard. Le jeu normal ne change pas.
-- Pas de Double, de procès ni de fusibles : tenir 3 min 30, jusqu'à l'aube. Jouable seul. Personne n'est éliminé.
-- Le Traqueur revient plus vite et accélère à chaque tiers de la nuit. Le sous-sol n'est plus un abri.
-- Six apparitions, jamais deux fois la même avant que toutes soient passées : il fixe, il respire dans le dos, il traverse,
-  il rampe au plafond, il avance entre les éclairs, il ne bouge que si on ne le regarde pas.
-- Attrapé : quatre gros plans filmés dans le noir, lumière rasante. Puis réveil ailleurs dans la maison.
-- Lampes presque éteintes, grande lune, nuit bleue : sombre, mais lisible. Réglages : `Config.Nightmare`.
-- Touche **K** : vide l'écran pour filmer.
-
-Code : `src/server/Nightmare.luau` (règles), `src/client/Terror.luau` (ce qu'on voit).
+## Version 2.0 : la nuit, partout
+- **Toujours la nuit** : les plafonniers sont morts pendant toute la partie. Restent la lune, les veilleuses et la lampe torche, allumée dès le début. Réglages `NightAmbient`, `HuntNight`, `NightOutdoor` dans `Config`.
+- **Lampe torche** (`Torch.luau`) : elle suit le regard avec un léger retard, tremble et faiblit quand il approche.
+- **On voit le monstre** (`Terror.luau`) : sept apparitions pendant le calme et la chasse, fréquence `TerrorChance` et `DreadRest`. Quatre gros plans quand il attrape ou quand on est tué.
+- **Traqueur** (`Prowler.luau`) : presque sans lumière propre, un contour froid et ses yeux, démarche saccadée. Les lampes mortes s'allument par éclats sur son passage.
+- **Cris synchronisés** : chaque cri part de son attaque (`Cues.luau`), et la mâchoire suit son volume mesuré (`Mouth.luau`). Refaire les deux si `Sounds.luau` change.
+- **Musique** (`Music.luau`) : une deuxième nappe, `RISE`, grandit du début à la fin de chaque phase. Plus aucune piste avec des battements de cœur.
+- **Fenêtres** (`Ui.window`) : barre de titre, vraie croix dessinée, contenu qui défile. Menu, missions, boutique, livre des rôles.
+- **Mode film** : touche K, cache toute l'interface.
 
 ## Version 1.8 : douze améliorations
 

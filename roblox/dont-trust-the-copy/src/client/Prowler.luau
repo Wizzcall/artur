@@ -11,6 +11,7 @@ local Sounds = require(Shared:WaitForChild("Sounds"))
 local Sfx = require(Shared:WaitForChild("Sfx"))
 local Rumble = require(script.Parent:WaitForChild("Rumble"))
 local Music = require(script.Parent:WaitForChild("Music"))
+local Torch = require(script.Parent:WaitForChild("Torch"))
 local Vignette = require(script.Parent:WaitForChild("Vignette"))
 
 local Prowler = {}
@@ -18,6 +19,7 @@ local Prowler = {}
 local random = Random.new()
 local danger, hunted = 0, false
 local body = nil
+local dead = {} -- lampes mortes qu'il réveille
 local lamps = {} -- lumières qu'il fait trembler -> leur vraie puissance
 
 -- Vrai quand il est assez près : les fausses apparitions se taisent, la vraie suffit
@@ -32,11 +34,25 @@ local function flicker(at)
 	for _, lamp in if arena and at then arena:GetChildren() else {} do
 		if lamp.Name == "Lamp" and (lamp.Position - at).Magnitude < 24 then
 			for _, light in lamp:GetChildren() do
-				if light:IsA("Light") and light.Enabled then
+				if light:IsA("Light") and lamp:GetAttribute("Dead") then
+					-- Une lampe morte se rallume par éclats sur son passage : on le voit une image sur dix
+					light.Enabled = random:NextNumber() < 0.12
+					light.Color = Color3.fromRGB(190, 208, 255)
+					dead[light] = true
+					shaking[light] = true
+				elseif light:IsA("Light") and light.Enabled then
 					lamps[light] = lamps[light] or light.Brightness
 					light.Brightness = lamps[light] * (if random:NextNumber() < 0.45 then 0.08 else random:NextNumber(0.5, 1))
 					shaking[light] = true
 				end
+			end
+		end
+	end
+	for light in dead do
+		if not shaking[light] then
+			dead[light] = nil
+			if light.Parent and light.Parent:GetAttribute("Dead") then
+				light.Enabled = false
 			end
 		end
 	end
@@ -56,6 +72,7 @@ local function drop()
 	flicker(nil)
 	danger = 0
 	Rumble.danger(0)
+	Torch.fear(0)
 	Music.tension(0)
 	if not hunted then
 		Vignette.set(0, 1.5)
@@ -65,17 +82,23 @@ end
 local function build(point, look)
 	local rig = Creature.build(look)
 	rig.model.Name = "ProwlerBody"
-	Creature.scale(rig, 0.85)
+	Creature.scale(rig, 0.92)
 	local heart = Instance.new("Part")
 	heart.Name = "ProwlerHeart"
 	heart.Size, heart.Transparency = Vector3.one * 0.2, 1
 	heart.Anchored, heart.CanCollide, heart.CanQuery, heart.CanTouch = true, false, false, false
 	local light = Instance.new("PointLight")
-	light.Color, light.Range, light.Brightness, light.Shadows = Color3.fromRGB(190, 204, 226), 17, 2.2, false
+	light.Color, light.Range, light.Brightness, light.Shadows = Color3.fromRGB(255, 214, 176), 9, 0.8, false
 	light.Parent = heart
+	-- Presque pas de lumière à lui : un contour froid dans le dos, deux yeux. Le reste, c'est ta lampe qui le montre.
+	local back = heart:Clone()
+	back.Name = "ProwlerRim"
+	local rim = back:FindFirstChildOfClass("PointLight")
+	rim.Color, rim.Range, rim.Brightness = Color3.fromRGB(120, 156, 255), 11, 1.8
+	back.Parent = rig.model
 	heart.Parent = rig.model
 	rig.model.Parent = workspace.CurrentCamera
-	return { point = point, rig = rig, heart = heart, light = light, at = point.Position, stride = 0, steps = 0, voiceAt = 0, flickAt = 0, state = nil }
+	return { point = point, rig = rig, heart = heart, back = back, light = light, at = point.Position, stride = 0, steps = 0, voiceAt = 0, flickAt = 0, state = nil }
 end
 
 -- look() : le monstre de la map ; active() : faux quand une scène occupe l'écran
@@ -111,7 +134,7 @@ function Prowler.start(look, active)
 			if state == "spot" then
 				-- Un seul grand cri par poursuite, et seulement pour sa proie. Les autres l'entendent au loin.
 				if point:GetAttribute("Prey") == tostring(Players.LocalPlayer.UserId) then
-					Sfx.roar(1)
+					body.cry = Sfx.roar(1)
 				else
 					Sfx.play(Sounds.Monster.layer, 2, body.heart, 0.8).RollOffMaxDistance = 150
 				end
@@ -123,11 +146,20 @@ function Prowler.start(look, active)
 			body.twitchAt = now + random:NextNumber(0.08, 0.5)
 			body.tilt = random:NextNumber(-0.6, 0.6)
 		end
+		-- La mâchoire suit le son qui sort de lui : le grand cri, sinon ses grognements
+		local jaw = if body.cry then body.cry.mouth() else 0
+		if body.voice and body.voice.IsPlaying then
+			body.loud = math.max(body.loud or 60, body.voice.PlaybackLoudness)
+			jaw = math.max(jaw, 0.7 * body.voice.PlaybackLoudness / body.loud)
+		end
+		-- Quand il rôde, il bouge par saccades, dix images par seconde : ça ne marche pas comme quelqu'un de vivant
+		local stride = if state == "chase" then body.stride else math.floor(body.stride * 4) / 4
 		local face
 		if state == "chase" then
-			face = Creature.crawl(body.rig, ground, body.stride, body.tilt * 0.3, 0.9, 0)
+			face = Creature.crawl(body.rig, ground, body.stride, body.tilt * 0.3, math.max(0.3, jaw), 0)
 		elseif state == "spot" then
-			face = Creature.pose(body.rig, ground, 0, 0, 0.9, body.tilt, 1.2)
+			-- Il se redresse, et sa bouche s'ouvre avec le cri, pas avant
+			face = Creature.pose(body.rig, ground, 0, 0, 0.25 + 0.75 * jaw, body.tilt * (0.3 + jaw), 0.1 + 1.1 * jaw)
 		elseif state == "sniff" then
 			-- Le nez contre la porte : il se balance à peine, et ses griffes descendent le bois
 			local lean = 0.75 + math.sin(now * 2.1) * 0.1
@@ -150,12 +182,13 @@ function Prowler.start(look, active)
 			body.voiceAt = now + 3 -- il écoute : il ne grogne pas
 		else
 			local searching = if state == "look" then math.sin(now * 1.7) * 0.9 else 0
-			face = Creature.pose(body.rig, ground * CFrame.Angles(0, searching, 0), body.stride, 0.45, 0.15, body.tilt, 0.2)
+			face = Creature.pose(body.rig, ground * CFrame.Angles(0, searching, 0), stride, 0.45, 0.15, body.tilt, 0.15 + jaw)
 		end
-		body.heart.Position = face + body.way * 1.5
+		body.heart.Position = face + body.way * 1.5 - Vector3.new(0, 1, 0)
+		body.back.Position = face - body.way * 2.2 + Vector3.new(0, 1.6, 0)
 		if now >= body.voiceAt then
 			body.voiceAt = now + (if state == "chase" then random:NextNumber(2.4, 3.6) else random:NextNumber(4, 7))
-			Sfx.play(Sounds.Monster.voice, if state == "chase" then 2.4 else 1.6, body.heart, random:NextNumber(0.75, 0.9))
+			body.voice = Sfx.play(Sounds.Monster.voice, if state == "chase" then 2.4 else 1.6, body.heart, random:NextNumber(0.75, 0.9))
 		end
 		if body.stride / math.pi > body.steps + 1 then
 			body.steps = math.floor(body.stride / math.pi)
@@ -171,6 +204,7 @@ function Prowler.start(look, active)
 			if active() then
 				Music.tension(danger)
 				Rumble.danger(danger)
+				Torch.fear(danger)
 				Vignette.set(danger * 0.55, 0.5)
 			end
 		end

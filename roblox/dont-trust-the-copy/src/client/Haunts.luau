@@ -1,5 +1,5 @@
 -- Événements effrayants, propres à chaque joueur : « tu as vu ça ? » « non… »
--- Des bruits et des lumières, jamais un monstre : ils ne donnent aucun indice sur le Double.
+-- Et le monstre lui-même (Terror) : toujours celui de la map, il ne donne donc aucun indice sur le Double.
 local Debris = game:GetService("Debris")
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -17,7 +17,7 @@ local Music = require(script.Parent:WaitForChild("Music"))
 local Torch = require(script.Parent:WaitForChild("Torch"))
 local Vignette = require(script.Parent:WaitForChild("Vignette"))
 
-local Haunts = { pace = 1, peak = nil :: (() -> boolean)? } -- la Nuit du monstre change le rythme, et remplace les sommets
+local Haunts = { peak = nil :: (() -> boolean)? } -- l'apparition du monstre, branchée par Main
 
 local random = Random.new()
 local FLAT = Vector3.new(1, 0, 1)
@@ -156,7 +156,43 @@ local function lampsOn()
 	return lights
 end
 
+-- La lampe morte la plus proche se rallume par à-coups. On voit la pièce. Puis plus rien.
+local function revive()
+	local feet, lamp, best = viewpoint(), nil, 40
+	for _, object in if arena() and feet then arena():GetChildren() else {} do
+		if object.Name == "Lamp" and object:GetAttribute("Dead") then
+			local distance = ((object.Position - feet) * FLAT).Magnitude
+			if distance < best then
+				lamp, best = object, distance
+			end
+		end
+	end
+	if not lamp then
+		return false
+	end
+	local color = lamp.Color
+	play(Sounds.Haunt.spark, 0.9, lamp.Position)
+	for _ = 1, random:NextInteger(3, 6) do
+		for _, on in { true, false } do
+			if not lamp.Parent or not lamp:GetAttribute("Dead") then
+				return true -- le serveur a repris la main
+			end
+			for _, light in lamp:GetChildren() do
+				if light:IsA("Light") then
+					light.Enabled, light.Color = on, Color3.fromRGB(190, 208, 255)
+				end
+			end
+			lamp.Color = if on then Color3.fromRGB(214, 226, 255) else color
+			task.wait(random:NextNumber(0.04, if on then 0.16 else 0.3))
+		end
+	end
+	return true
+end
+
 local function flicker()
+	if revive() then
+		return true
+	end
 	local lights = lampsOn()
 	play(Sounds.Haunt.spark, 0.5, around(4, 9))
 	for _ = 1, random:NextInteger(3, 6) do
@@ -388,7 +424,7 @@ end
 -- `canHaunt()` : nil, "CALM" ou "HUNT". `mapName()` : la map en cours.
 function Haunts.start(config, canHaunt, mapName)
 	local function between(range)
-		return Haunts.pace * random:NextNumber(range[1], range[2]) * (1 - config.HauntPerNight * (currentNight - 1))
+		return random:NextNumber(range[1], range[2]) * (1 - config.HauntPerNight * (currentNight - 1))
 	end
 	task.spawn(function()
 		while true do
@@ -401,10 +437,8 @@ function Haunts.start(config, canHaunt, mapName)
 			task.wait(rest / 2)
 			if canHaunt() then
 				-- Parfois la montée ne donne rien : on ne peut pas apprendre le rythme
-				if build(between(config.DreadBuild), canHaunt) and random:NextNumber() > config.DreadFalse * Haunts.pace then
-					if Haunts.peak then
-						Haunts.peak()
-					else
+				if build(between(config.DreadBuild), canHaunt) and random:NextNumber() > config.DreadFalse then
+					if not (Haunts.peak and random:NextNumber() < config.TerrorChance and Haunts.peak()) then
 						happen(PEAKS)
 					end
 				end

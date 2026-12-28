@@ -760,7 +760,7 @@ function World:haunt(p, kind, word)
 				end
 				task.wait(self.rng:NextNumber(0.06, 0.3))
 			end
-			lamp.light.Enabled = self.lightMode ~= "off"
+			lamp.light.Enabled = lamp.part:GetAttribute("Dead") ~= true
 			if lamp.spot then
 				lamp.spot.Enabled = lamp.light.Enabled
 			end
@@ -1321,7 +1321,7 @@ function World:_front(p)
 end
 
 -- ===== Le Traqueur =====
-function World:startStalker(night, tuning) -- tuning : réglages qui remplacent ceux de Config.Stalker
+function World:startStalker(night)
 	self:stopStalker()
 	local PathfindingService = game:GetService("PathfindingService")
 	local arena, round = self.arena, self.round
@@ -1402,7 +1402,7 @@ function World:startStalker(night, tuning) -- tuning : réglages qui remplacent 
 		unsniff = function(p)
 			round:unsniff(p)
 		end,
-	}, if tuning then setmetatable(table.clone(tuning), { __index = Config.Stalker }) else Config.Stalker, self.rng, night)
+	}, Config.Stalker, self.rng, night)
 	local point = Instance.new("Part")
 	point.Name = "Prowler"
 	point.Size, point.Transparency = Vector3.one, 1
@@ -1492,12 +1492,12 @@ function World:noise(p, radius)
 end
 
 -- Emporté : au sous-sol pour un joueur, à l'autre bout de la maison pour un bot (il ne sait pas ramper)
-function World:drag(p, upstairs) -- upstairs : ailleurs dans la maison plutôt qu'au sous-sol
+function World:drag(p)
 	local r = root(p)
 	if not r then
 		return
 	end
-	if not p.isBot and not upstairs then
+	if not p.isBot then
 		self:_place(p, CFrame.new(self.arena.cellar), false)
 		return
 	end
@@ -1512,37 +1512,42 @@ function World:drag(p, upstairs) -- upstairs : ailleurs dans la maison plutôt q
 end
 
 -- ===== Lumières =====
+local DEAD = Color3.fromRGB(34, 34, 38) -- le verre d'une lampe éteinte
 function World:_applyLights(mode)
 	local settings = {
 		warm = { true, nil, 1.5 },
-		dim = { true, Color3.fromRGB(150, 160, 230), 1.5 * Config.HuntLight },
-		night = { true, Color3.fromRGB(132, 158, 224), 1.5 * Config.Nightmare.Lamp },
+		night = { false, DEAD, 1.5 }, -- la partie se joue sans plafonnier
+		dim = { false, DEAD, 1.5 },
 		alarm = { true, Color3.fromRGB(255, 40, 30), 0.9 },
-		off = { false, Color3.new(0, 0, 0), 0 },
+		off = { false, DEAD, 1.5 },
 	}
 	local s = settings[mode]
 	local theme = Themes[self.arena.id]
 	local themeColor = theme.lamp
-	if mode == "night" then
-		Lighting.Ambient, Lighting.OutdoorAmbient = Config.Nightmare.Ambient, Config.Nightmare.Outdoor
+	if mode == "warm" then
+		self:_ambient(0.65)
 	else
-		self:_ambient(if mode == "warm" then 1 else Config.HuntAmbient)
+		local base = if mode == "night" then Config.NightAmbient else Config.HuntNight
+		local level = if mode == "off" then 0.35 else 1
+		Lighting.Ambient = Color3.new():Lerp(base, level)
+		Lighting.OutdoorAmbient = Color3.new():Lerp(Config.NightOutdoor, level)
 	end
 	for _, lamp in self.arena.lamps do
 		local color = s[2] or themeColor
 		lamp.light.Enabled = s[1]
-		lamp.light.Color = color
+		lamp.light.Color = if s[1] then color else themeColor
 		lamp.light.Brightness = s[3] * (lamp.power or 1) * (if lamp.spot then 0.55 else 1)
 		if lamp.spot then
-			lamp.spot.Enabled, lamp.spot.Color = s[1], color
+			lamp.spot.Enabled, lamp.spot.Color = s[1], lamp.light.Color
 			lamp.spot.Brightness = s[3] * lamp.power * 1.8
 		end
 		lamp.part.Color = color
+		lamp.part:SetAttribute("Dead", not s[1]) -- chez le joueur, elle peut quand même grésiller
 	end
 	-- Les veilleuses tiennent pendant la chasse, mais pas quand le courant est coupé
 	for _, light in self.arena.practicals or {} do
-		light.light.Enabled = s[1]
-		light.part.Color = if s[1] then light.color else Color3.new(0, 0, 0)
+		light.light.Enabled = mode ~= "off"
+		light.part.Color = if mode ~= "off" then light.color else Color3.new(0, 0, 0)
 	end
 end
 
@@ -1550,35 +1555,6 @@ function World:_ambient(level)
 	local theme = Themes[self.arena.id]
 	Lighting.Ambient = Color3.new():Lerp(theme.ambient, level)
 	Lighting.OutdoorAmbient = Color3.new():Lerp(theme.outdoor, level)
-end
-
--- La Nuit du monstre : lampes mourantes, grande lune, nuit bleue, et une image plus contrastée
-local USELESS = { ["prompt.task"] = true, ["prompt.place"] = true, ["prompt.touch"] = true }
-function World:nightmare(on)
-	if on then
-		-- Ni missions ni générateur : leurs boutons n'encombrent pas l'écran (la map est rebâtie à chaque partie)
-		for _, object in self.arena.folder:GetDescendants() do
-			if object:IsA("ProximityPrompt") and USELESS[object:GetAttribute("ActionKey")] then
-				object.Enabled = false
-			end
-		end
-		for _, entry in self.fuses do
-			self:_setFuse(entry, false)
-		end
-	end
-	self:lights(if on then "night" else "warm")
-	for _, object in self.arena.folder:GetChildren() do
-		local ray = object.Name == "Moon" and object:FindFirstChildOfClass("SpotLight")
-		if ray then
-			local base = ray:GetAttribute("Base") or ray.Brightness
-			ray:SetAttribute("Base", base)
-			ray.Brightness = if on then base * Config.Nightmare.Moon else base
-		end
-	end
-	local grade = Lighting:FindFirstChildOfClass("ColorCorrectionEffect")
-	if grade then
-		grade.Contrast, grade.Saturation = if on then 0.27 else 0.18, if on then -0.16 else -0.08
-	end
 end
 
 function World:lights(mode)
@@ -1750,9 +1726,10 @@ function World:distance(p, q)
 	return if a and b then (a.Position - b.Position).Magnitude else math.huge
 end
 
+local TRIAL_NIGHT = 0.45 -- lumière générale au procès
 function World:trial(a, b, voters)
 	local center = self.map.trial
-	self:_ambient(1) -- la salle du procès reste éclairée
+	self:_ambient(TRIAL_NIGHT) -- deux îlots de lumière dans le noir : les suspects
 	for letter, p in { A = a, B = b } do
 		local spot = self.map.podiums[letter]
 		self:_place(p, CFrame.lookAt(spot, spot + Vector3.new(0, 0, 1)), true)
@@ -1861,7 +1838,7 @@ end
 -- La salle s'éteint : il ne reste qu'un projecteur sur chaque suspect.
 function World:mirrorView(on)
 	local center = self.map.trial
-	self:_ambient(if on then 0.12 else 1)
+	self:_ambient(if on then 0.12 else TRIAL_NIGHT)
 	for _, beam in self.beams or {} do
 		beam:Destroy()
 	end

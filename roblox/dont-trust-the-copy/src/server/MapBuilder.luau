@@ -84,7 +84,7 @@ local function ambiance(theme)
 	Lighting.Ambient = theme.ambient
 	Lighting.OutdoorAmbient = theme.outdoor
 	effect("Atmosphere", { Density = theme.fog, Color = theme.fogColor, Decay = Color3.new(), Haze = 0, Glare = 0 })
-	effect("ColorCorrectionEffect", { Contrast = 0.18, Saturation = -0.08, TintColor = theme.tint })
+	effect("ColorCorrectionEffect", { Contrast = 0.24, Saturation = -0.12, TintColor = theme.tint })
 	-- Image nette : aucun flou de profondeur, et un halo réservé aux vraies lumières
 	effect("BloomEffect", { Intensity = 0.35, Size = 14, Threshold = 1.6 })
 end
@@ -505,7 +505,7 @@ function MapBuilder.buildArena(id, parent)
 			local to = moon.Position - (if alongX then Vector3.new(0, 14, out * 9) else Vector3.new(out * 9, 14, 0))
 			moon.CFrame = CFrame.lookAt(from, to)
 			local ray = Instance.new("SpotLight")
-			ray.Face, ray.Angle, ray.Range, ray.Brightness = Enum.NormalId.Front, 58, 34, 3.2
+			ray.Face, ray.Angle, ray.Range, ray.Brightness = Enum.NormalId.Front, 58, 40, 5.6
 			ray.Color, ray.Shadows = theme.moon, true
 			ray.Parent = moon
 			put("Mullion", 0.25, 6.5, 6.75, 0, 0.5, theme.trim, theme.trimMaterial)
@@ -650,7 +650,7 @@ function MapBuilder.buildArena(id, parent)
 		end
 		glass.Name = "Practical"
 		local light = Instance.new("PointLight")
-		light.Color, light.Range, light.Brightness, light.Shadows = color, 15, 1.7, true
+		light.Color, light.Range, light.Brightness, light.Shadows = color, 17, 2.3, true
 		light.Parent = glass
 		table.insert(arena.practicals, { part = glass, light = light, color = color })
 	end

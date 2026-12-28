@@ -16,7 +16,7 @@ holder.Anchored = true
 holder.CanCollide, holder.CanQuery, holder.CanTouch = false, false, false
 local light = Instance.new("SpotLight")
 light.Face = Enum.NormalId.Front
-light.Angle, light.Range = 52, 60
+light.Angle, light.Range = 50, 60
 light.Color = Color3.fromRGB(255, 240, 214)
 light.Shadows = true
 light.Parent = holder
@@ -43,6 +43,12 @@ function Torch.set(data)
 	state, at = data, os.clock()
 end
 
+-- 0 à 1 : il approche, et elle le sent avant toi
+local fear = 0
+function Torch.fear(level)
+	fear = level
+end
+
 -- Panne passagère, seulement chez toi : la pile ne bouge pas
 local failUntil = 0
 function Torch.fail(seconds)
@@ -50,7 +56,8 @@ function Torch.fail(seconds)
 end
 
 local calmUntil, dim = 0, 1
-RunService.RenderStepped:Connect(function()
+local aim = nil
+RunService.RenderStepped:Connect(function(dt)
 	local character = Players.LocalPlayer.Character
 	local head = character and character:FindFirstChild("Head")
 	local camera = workspace.CurrentCamera
@@ -64,20 +71,26 @@ RunService.RenderStepped:Connect(function()
 		shared.Enabled = false
 	end
 	if not on then
+		aim = nil
 		return
 	end
 	local look = camera.CFrame.LookVector
 	local from = head.Position + look * 1.3 + Vector3.new(0, 0.2, 0)
-	holder.CFrame = CFrame.lookAt(from, from + look)
+	-- Une main tient cette lampe : le faisceau arrive un peu après ton regard, et tremble quand il est là
+	local now = os.clock()
+	local tremble = 0.004 + 0.02 * fear
+	local target = look + camera.CFrame.RightVector * math.sin(now * 2.3) * tremble + camera.CFrame.UpVector * math.sin(now * 3.1 + 1) * tremble
+	aim = if aim then aim:Lerp(target, 1 - math.exp(-dt * 13)) else target
+	holder.CFrame = CFrame.lookAt(from, from + aim)
 	-- Sous 20 %, elle grésille par à-coups
 	local charge = Torch.charge()
 	if os.clock() > calmUntil then
-		local weak = charge < 0.2 and random:NextNumber() < 0.45
+		local weak = random:NextNumber() < (if charge < 0.2 then 0.45 elseif fear > 0.35 then 0.4 * fear else 0)
 		dim = if weak then random:NextNumber(0.05, 0.6) else 1
 		calmUntil = os.clock() + (if weak then random:NextNumber(0.04, 0.12) else random:NextNumber(0.2, 0.9))
 	end
-	light.Brightness = if os.clock() < failUntil then 0 else 4.6 * dim * (0.55 + 0.45 * math.min(1, charge * 3))
-	spill.Brightness = light.Brightness * 0.16
+	light.Brightness = if os.clock() < failUntil then 0 else 6 * dim * (0.55 + 0.45 * math.min(1, charge * 3))
+	spill.Brightness = light.Brightness * 0.2
 end)
 
 return Torch

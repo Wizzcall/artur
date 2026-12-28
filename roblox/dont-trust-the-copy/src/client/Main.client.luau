@@ -418,20 +418,15 @@ lobbyButtons.BackgroundTransparency = 1
 lobbyButtons.Visible = false
 lobbyButtons.Parent = gui
 
-local shop = Ui.panel(gui, UDim2.fromScale(0.5, 0.55), UDim2.fromScale(0.56, 0.6))
+local shop, shopBody, shopTitle = Ui.window(gui, "", UDim2.fromScale(0.52, 0.66), 10)
 shop.Visible = false
-Ui.close(shop, function()
-	shop.Visible = false
-end)
-local shopTitle = label(shop, UDim2.fromScale(0.5, 0.03), UDim2.fromScale(0.8, 0.12), 28)
 local grid = Instance.new("Frame")
-grid.Position = UDim2.fromScale(0.03, 0.18)
-grid.Size = UDim2.fromScale(0.94, 0.79)
+grid.Size, grid.AutomaticSize = UDim2.new(1, -10, 0, 0), Enum.AutomaticSize.Y
 grid.BackgroundTransparency = 1
-grid.Parent = shop
+grid.Parent = shopBody
 local gridLayout = Instance.new("UIGridLayout")
-gridLayout.CellSize = UDim2.fromScale(0.235, 0.29)
-gridLayout.CellPadding = UDim2.fromScale(0.015, 0.04)
+gridLayout.CellSize = UDim2.new(1 / 3, -8, 0, 92)
+gridLayout.CellPadding = UDim2.fromOffset(10, 10)
 gridLayout.SortOrder = Enum.SortOrder.LayoutOrder
 gridLayout.Parent = grid
 
@@ -459,54 +454,57 @@ local function drawShop()
 		local card = button(grid, effect.icon .. " " .. t("effect." .. effect.id) .. "\n" .. status, color, function()
 			toServer:FireServer("effect", effect.id)
 		end)
-		card.LayoutOrder = i
+		card.LayoutOrder, card.ZIndex = i, 12
 	end
 	local gold = C.gold:Lerp(INK, 0.45)
 	if Config.VipPassId ~= 0 then
 		local status = if profile.vip then "✅" else "💎 " .. t("shop.buy")
-		button(grid, t("shop.vip") .. "\n" .. status, gold, function()
+		local vip = button(grid, t("shop.vip") .. "\n" .. status, gold, function()
 			toServer:FireServer("buy", "vip")
-		end).LayoutOrder = 50
+		end)
+		vip.LayoutOrder, vip.ZIndex = 50, 12
 	end
 	for i, pack in Config.CoinPacks do
 		if pack.productId ~= 0 then
-			button(grid, pack.coins .. " 🪙\n💎 " .. t("shop.buy"), gold, function()
+			local coins = button(grid, pack.coins .. " 🪙\n💎 " .. t("shop.buy"), gold, function()
 				toServer:FireServer("buy", i)
-			end).LayoutOrder = 50 + i
+			end)
+			coins.LayoutOrder, coins.ZIndex = 50 + i, 12
 		end
 	end
 end
 drawShop()
 
 -- Missions du jour et série de connexions
-local missionPanel = Ui.panel(gui, shop.Position, UDim2.fromScale(0.5, 0.6))
+local missionPanel, missionBody = Ui.window(gui, t("missions.title"), UDim2.fromScale(0.46, 0.66), 10)
 missionPanel.Visible = false
-Ui.close(missionPanel, function()
-	missionPanel.Visible = false
-end)
-label(missionPanel, UDim2.fromScale(0.5, 0.03), UDim2.fromScale(0.8, 0.14), 28).Text = t("missions.title")
-local streakLabel = label(missionPanel, UDim2.fromScale(0.5, 0.18), UDim2.fromScale(0.9, 0.1), 18)
+local streakLabel = Ui.text(missionBody, "", Color3.fromRGB(110, 62, 20))
 local missionRows = {}
 for i = 1, 5 do
-	missionRows[i] = label(missionPanel, UDim2.fromScale(0.5, 0.3 + (i - 1) * 0.138), UDim2.fromScale(0.9, 0.12), 22, GREY)
+	local row = Ui.row(missionBody, "", " ")
+	-- La jauge : où tu en es, d'un coup d'œil
+	local track = Instance.new("Frame")
+	track.Position, track.Size = UDim2.new(0, 16, 1, -9), UDim2.new(1, -32, 0, 4)
+	track.BackgroundColor3, track.BackgroundTransparency, track.BorderSizePixel, track.ZIndex = C.paper, 0.85, 0, row.ZIndex + 1
+	Ui.round(track, 2)
+	track.Parent = row
+	local fill = Instance.new("Frame")
+	fill.BorderSizePixel, fill.ZIndex = 0, row.ZIndex + 2
+	Ui.round(fill, 2)
+	fill.Parent = track
+	missionRows[i] = { row = row, fill = fill }
 end
 
 local function drawMissions()
 	streakLabel.Text = t({ k = "missions.streak", streak = profile.streak, coins = profile.tomorrow })
-	for i, row in missionRows do
+	for i, entry in missionRows do
 		local mission = profile.missions[i]
-		row.Visible = mission ~= nil
+		entry.row.Visible = mission ~= nil
 		if mission then
-			row.Text = (if mission.done then "✅ " else "")
-				.. t({ k = "mission." .. mission.stat, goal = mission.goal })
-				.. "   "
-				.. mission.progress
-				.. "/"
-				.. mission.goal
-				.. "   +"
-				.. mission.coins
-				.. " 🪙"
-			row.BackgroundColor3 = if mission.done then GREEN else GREY
+			entry.row.Title.Text = (if mission.done then "✅ " else "") .. t({ k = "mission." .. mission.stat, goal = mission.goal })
+			entry.row.Detail.Text = mission.progress .. "/" .. mission.goal .. "   +" .. mission.coins .. " 🪙"
+			entry.fill.Size = UDim2.fromScale(math.clamp(mission.progress / mission.goal, 0, 1), 1)
+			entry.fill.BackgroundColor3 = if mission.done then GREEN else C.gold
 		end
 	end
 end
@@ -517,12 +515,14 @@ local shopButton = button(lobbyButtons, t("btn.shop"), VIOLET, function()
 	Locker.toggle(false)
 	Codes.toggle(false)
 end)
+Ui.glass(shopButton, VIOLET)
 shopButton.Size = UDim2.fromScale(1, 0.22)
 local lockerButton = button(lobbyButtons, t("btn.locker"), RED, function()
 	shop.Visible, missionPanel.Visible = false, false
 	Locker.toggle()
 	Codes.toggle(false)
 end)
+Ui.glass(lockerButton, RED)
 lockerButton.Size = UDim2.fromScale(1, 0.22)
 lockerButton.Position = UDim2.fromScale(0, 0.26)
 local missionButton = button(lobbyButtons, t("btn.missions"), ORANGE, function()
@@ -531,6 +531,7 @@ local missionButton = button(lobbyButtons, t("btn.missions"), ORANGE, function()
 	Locker.toggle(false)
 	Codes.toggle(false)
 end)
+Ui.glass(missionButton, ORANGE)
 missionButton.Size = UDim2.fromScale(1, 0.22)
 missionButton.Position = UDim2.fromScale(0, 0.52)
 local inviteButton = button(lobbyButtons, t("btn.invite"), GREEN, function()
@@ -540,6 +541,7 @@ local inviteButton = button(lobbyButtons, t("btn.invite"), GREEN, function()
 		end
 	end)
 end)
+Ui.glass(inviteButton, GREEN)
 inviteButton.Size = UDim2.fromScale(1, 0.22)
 inviteButton.Position = UDim2.fromScale(0, 0.78)
 local codeButton = button(lobbyButtons, t("btn.codes"), GREY, function()
@@ -547,6 +549,7 @@ local codeButton = button(lobbyButtons, t("btn.codes"), GREY, function()
 	Locker.toggle(false)
 	Codes.toggle()
 end)
+Ui.glass(codeButton, GREY)
 codeButton.Size = UDim2.fromScale(1, 0.22)
 codeButton.Position = UDim2.fromScale(0, 1.04)
 
@@ -652,6 +655,19 @@ local function rehearse(name)
 	end
 end
 
+-- Écran vidé pour filmer (touche K)
+local filming = false
+local function film(on)
+	if on ~= filming then
+		filming = on
+		gui.Enabled = not on
+	end
+end
+UserInputService.InputBegan:Connect(function(input)
+	if input.KeyCode == Enum.KeyCode.K and (gui.Enabled or filming) and not UserInputService:GetFocusedTextBox() then
+		film(not filming)
+	end
+end)
 Menu.start({
 	tips = Tips,
 	rehearse = rehearse,
@@ -665,6 +681,9 @@ Menu.start({
 	label = label,
 	t = t,
 	toast = showToast,
+	film = function()
+		film(true)
+	end,
 	send = function(kind, value)
 		toServer:FireServer(kind, value)
 	end,
@@ -684,17 +703,6 @@ local amDead = false
 local currentPhase = "LOBBY"
 local inRound = false -- faux pour un joueur arrivé en cours de partie, resté au lobby
 local currentMap = ""
-local nightmare = false -- la Nuit du monstre
-local filming = false -- écran vidé pour filmer (touche K)
-local function film(on)
-	filming = on
-	gui.Enabled = not on
-end
-UserInputService.InputBegan:Connect(function(input)
-	if input.KeyCode == Enum.KeyCode.K and nightmare and (gui.Enabled or filming) and not UserInputService:GetFocusedTextBox() then
-		film(not filming)
-	end
-end)
 Haunts.start(Config, function()
 	-- Quand le monstre est tout près, le reste se tait
 	return if inRound and (gui.Enabled or filming) and not Terror.busy() and not Prowler.near() and not MiniGames.isOpen() and not Duet.isOpen() and not amDead and (currentPhase == "CALM" or currentPhase == "HUNT") then currentPhase else nil
@@ -721,8 +729,9 @@ Prowler.start(myMonster, function()
 	return (gui.Enabled or filming) and inRound and not amDead and not Screamer.busy() and not Mutation.busy() and not Terror.busy()
 end)
 Terror.start(myMonster, function()
-	return nightmare and inRound and not amDead and currentPhase == "HUNT" and not Prowler.near() and not Terror.busy()
+	return inRound and (gui.Enabled or filming) and not amDead and (currentPhase == "CALM" or currentPhase == "HUNT") and not Prowler.near() and not Terror.busy() and not Mutation.busy() and not Screamer.busy() and not MiniGames.isOpen() and not Duet.isOpen()
 end)
+Haunts.peak = Terror.haunt
 
 local handlers = {}
 
@@ -806,33 +815,8 @@ function handlers.caught(data)
 	MiniGames.close()
 	Tips.drop()
 	Prowler.stop()
-	Screamer.play(overlayGui, "stalker", myMonster())
-	shake(1.3)
-	task.delay(2, function()
-		showToast({ k = "toast.caught", seconds = data.seconds }, 6)
-	end)
-end
--- La Nuit du monstre
-local function setNightmare(on)
-	nightmare = on
-	Haunts.pace = if on then Config.Nightmare.Pace else 1
-	Haunts.peak = if on then Terror.haunt else nil
-	Haunts.watcher(if on then 3 else 0) -- quelqu'un regarde déjà par la fenêtre
-	if not on then
-		Terror.clean()
-		if filming then
-			film(false)
-		end
-	end
-end
-function handlers.nightmare(data)
-	setNightmare(data.on)
-end
-function handlers.grabbed(data)
-	huntToken += 1
-	Prowler.stop()
 	Terror.grab(overlayGui, function()
-		showToast({ k = "night.caught", n = data.times }, 4)
+		showToast({ k = "toast.caught", seconds = data.seconds }, 6)
 	end)
 end
 function handlers.gesture(data)
@@ -899,13 +883,10 @@ function handlers.phase(data)
 	sniffToken += 1
 	title.Text = if data.night > 0 then t({ k = "night", n = data.night }) .. string.upper(t(data.title)) else t(data.title)
 	subtitle.Text = t(data.subtitle)
-	hud.step(if nightmare then "" else data.phase)
-	Music.play(data.phase)
-	Music.ambience(if data.phase == "CALM" or data.phase == "BLACKOUT" or data.phase == "HUNT" then currentMap else nil)
-	if data.phase ~= "HUNT" and nightmare then
-		setNightmare(false)
-	end
-	taskLabel.Visible = inRound and not amDead and data.phase == "HUNT" and not nightmare
+	hud.step(data.phase)
+	Music.play(data.phase, data.duration)
+	Music.ambience(if data.phase ~= "LOBBY" then currentMap else nil) -- la maison ne se tait jamais
+	taskLabel.Visible = inRound and not amDead and data.phase == "HUNT"
 	endsAt = os.clock() + data.duration
 	currentPhase = data.phase
 	memo.Visible = false -- le mot secret ne s'affiche que pendant le calme
@@ -923,7 +904,7 @@ function handlers.phase(data)
 	powers.Visible = next(kit) ~= nil and not amDead and data.phase == "HUNT"
 	torchButton.Visible = inRound and not amDead and (data.phase == "CALM" or data.phase == "HUNT")
 	Extras.phase(data.phase, inRound, amDead)
-	Tips.phase(data.phase, inRound and not nightmare, amDead)
+	Tips.phase(data.phase, inRound, amDead)
 	Jobs.phase(data.phase, amDead)
 	Weather.phase(data.phase, currentMap, inRound)
 	if data.phase ~= "HUNT" then
@@ -944,7 +925,7 @@ function handlers.phase(data)
 			b.Visible = kit[power] == true
 		end
 		attackReadyAt = os.clock() + Config.AttackDelay
-		showBig(string.upper(t(data.title)), RED, t(if nightmare then "night.big" else "hunt.big"), 3)
+		showBig(string.upper(t(data.title)), RED, t("hunt.big"), 3)
 		shake(0.6)
 	elseif data.phase == "LOBBY" then
 		isDouble, isKiller, amDead, inRound = false, false, false, false
@@ -1069,11 +1050,9 @@ function handlers.maps(data)
 		myMap = nil -- nouveau vote
 	end
 	local choices = {}
-	local list = table.clone(Config.Maps)
-	table.insert(list, "nightmare")
-	for i, id in list do
-		local color = ({ Color3.fromRGB(120, 78, 48), Color3.fromRGB(58, 98, 90), Color3.fromRGB(70, 110, 130), Color3.fromRGB(120, 16, 24) })[i]
-		local mark = if id == myMap then "✔ " else ""
+	for i, id in Config.Maps do
+		local color = ({ Color3.fromRGB(120, 78, 48), Color3.fromRGB(58, 98, 90), Color3.fromRGB(70, 110, 130) })[i]
+		local mark = if id == myMap then "✅ " else ""
 		table.insert(choices, { mark .. t({ k = "map.vote", map = { k = "map." .. id }, votes = data.counts[id] }), color, id })
 	end
 	showChoices("map", choices, function(id)
@@ -1349,11 +1328,11 @@ function handlers.dead(data)
 	Tips.show("tip.ghost", 8)
 	Duet.hide()
 	sniffToken += 1
-	Screamer.play(overlayGui, "death", data.look, data.cry)
-	task.delay(1.8, function()
-		showBig(t("dead.big"), RED, nil, 3)
-		flash()
-	end)
+	Terror.grab(overlayGui, function()
+		if amDead then
+			showBig(t("dead.big"), RED, nil, 3)
+		end
+	end, data)
 end
 
 function handlers.spectate(data)
@@ -1368,6 +1347,7 @@ local function culprits(data)
 end
 
 handlers["end"] = function(data)
+	film(false)
 	clearPanel()
 	powers.Visible = false
 	Music.play(nil)
@@ -1382,19 +1362,10 @@ handlers["end"] = function(data)
 	Tips.phase("END", false, amDead)
 	Jobs.phase("END", true)
 	Weather.phase("END", currentMap, false)
-	if data.nightmare then
-		setNightmare(false)
-		Prowler.stop()
-		Sneak.allow(false)
-		torchButton.Visible = false
-		hud.quiet(false)
-		showBig(t("night.end"), GREEN, t(if data.caught == 0 then "night.never" else { k = "night.times", n = data.caught }), 4)
-		return
-	end
 	if inRound and data.finale then
 		-- On laisse finir le cri de la dernière victime
-		local limit = os.clock() + 2
-		while (Screamer.busy() or Mutation.busy()) and os.clock() < limit do
+		local limit = os.clock() + 3
+		while (Screamer.busy() or Terror.busy() or Mutation.busy()) and os.clock() < limit do
 			task.wait()
 		end
 		setCamera(nil)
@@ -1425,7 +1396,7 @@ end
 
 function handlers.report(data)
 	-- Le bilan attend la fin de la scène
-	if finaleOn or Screamer.busy() or Mutation.busy() then
+	if finaleOn or Screamer.busy() or Terror.busy() or Mutation.busy() then
 		waitingReport = data
 	else
 		Report.show(data)

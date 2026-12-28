@@ -1,4 +1,5 @@
--- La musique suit la peur : un fond par phase, une nappe qui monte quand il approche,
+-- La musique suit la peur : un fond par phase, une montée qui grandit jusqu'à la fin de la phase,
+-- une nappe quand il approche,
 -- et une poursuite quand il court après toi.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
@@ -73,14 +74,38 @@ local function layer()
 	return self
 end
 
-local bed, near, chase = layer(), layer(), layer()
+local bed, rise, near, chase = layer(), layer(), layer(), layer()
 
-function Music.play(name)
+-- Le niveau du fond et de la montée, selon l'avancement de la phase (0 à 1)
+local RISES = { LOBBY = 0.35, CALM = 0.75, HUNT = 1, QUESTION = 0.8, MIRROR = 0.8, VOTE = 1 }
+local climb = 0
+function Music.climb(name, progress) -- séparé pour pouvoir être vérifié sans Roblox
+	local top = RISES[name] or 0
+	return 0.75 + 0.25 * progress, top * math.clamp((progress - 0.15) / 0.85, 0, 1) ^ 1.3
+end
+
+-- seconds : durée de la phase ; la tension monte sans jamais redescendre avant la fin
+function Music.play(name, seconds)
 	if name == phase then
 		return
 	end
 	phase = name
-	bed.set(name, if name then 1 else 0, 1.8)
+	climb += 1
+	local mine, start = climb, os.clock()
+	bed.set(name, if name then 0.75 else 0, 1.8)
+	rise.set(nil, 0, 1.5)
+	if name and seconds and seconds > 8 then
+		task.spawn(function()
+			while climb == mine and os.clock() - start < seconds do
+				task.wait(2)
+				if climb == mine then
+					local low, high = Music.climb(name, math.min(1, (os.clock() - start) / seconds))
+					bed.set(if Sounds.Music[name] then name else nil, low, 2)
+					rise.set("RISE", high, 2.5)
+				end
+			end
+		end)
+	end
 	if name ~= "HUNT" then
 		near.set(nil, 0, 1)
 		chase.set(nil, 0, 1)

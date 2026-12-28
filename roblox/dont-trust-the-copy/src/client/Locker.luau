@@ -29,7 +29,7 @@ function Locker.start(ui)
 	end)
 	panel.Visible = false
 	Locker.panel = panel
-	local head = ui.label(panel, UDim2.fromScale(0.5, 0.02), UDim2.fromScale(0.94, 0.11), 24)
+	local head = ui.label(panel, UDim2.fromScale(0.47, 0.02), UDim2.fromScale(0.86, 0.11), 24)
 	head.ZIndex, head.TextColor3 = 11, C.gold
 
 	local view = Instance.new("ViewportFrame")

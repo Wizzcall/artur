@@ -260,7 +260,7 @@ function Finale.play(gui, data, text, done)
 			Creature.scale(rig, 1)
 			local feet = facing * CFrame.new(0, 0, -slow * 3.4)
 			local stride = if rush > 0 then 0 else slow * 5
-			local face = Creature.pose(rig, feet, stride, 0.7 * (1 - rush), 0.25 + 0.75 * rush, 0.2 + math.sin(slow * 20) * 0.08, 0.35 + 0.85 * rush)
+			local face = Creature.pose(rig, feet, stride, 0.7 * (1 - rush), 0.25 + 0.75 * rush, 0.2 + math.sin(slow * 20) * 0.08, if rush > 0 then 0.2 + Mutation.mouth() else 0.35)
 			local far = 7 - 4.3 * rush
 			if rush == 0 and stride / math.pi > step2 then -- chaque pas pèse
 				step2 += 1

@@ -44,6 +44,11 @@ function Mutation.heard()
 	return shout == nil or shout.heard()
 end
 
+-- L'ouverture de sa bouche, au volume exact du cri
+function Mutation.mouth()
+	return if shout then shout.mouth() else 0
+end
+
 local function play(list, volume, speed)
 	return Sfx.play(list, volume, nil, speed or random:NextNumber(0.85, 1.05), 6)
 end
@@ -51,7 +56,7 @@ end
 -- Les cris doivent partir à l'instant exact : on les charge à l'avance
 function Mutation.preload()
 	local list = {}
-	for _, group in { Sounds.Monster.spot, Sounds.Monster.voice, Sounds.Dread.hit, Sounds.Haunt.rush } do
+	for _, group in { Sounds.Monster.spot, Sounds.Monster.voice, Sounds.Monster.bone, Sounds.Dread.hit, Sounds.Haunt.rush, Sounds.Haunt.breath, Sounds.Haunt.run, Sounds.Haunt.thunder, Sounds.Haunt.growl } do
 		for _, id in group do
 			local sound = Instance.new("Sound")
 			sound.SoundId = id
@@ -675,7 +680,7 @@ function Mutation.scene(gui, monster, done, style, skin)
 		playing = false
 		-- Sonné : vision trouble et jambes lourdes, quelques secondes
 		local blur = Instance.new("BlurEffect")
-		blur.Size = 16
+		blur.Size = 5
 		blur.Parent = Lighting
 		TweenService:Create(blur, TweenInfo.new(Config.StunTime), { Size = 0 }):Play()
 		Debris:AddItem(blur, Config.StunTime)
@@ -739,11 +744,11 @@ function Mutation.scene(gui, monster, done, style, skin)
 		local base = Vector3.new(s.eyes.X, s.eyes.Y - 4.7, s.eyes.Z) - toward * near
 		local pose = CFrame.lookAt(base, base + toward) * CFrame.Angles(0, 0, if upside then math.pi else 0)
 		local jitter = random:NextNumber(-1, 1)
-		local face = Creature.pose(rig, pose, 0, 0, 1, 0.05 + jitter * 0.09, 1)
+		local face = Creature.pose(rig, pose, 0, 0, 1, 0.05 + jitter * 0.09, 0.2 + 0.9 * Mutation.mouth())
 		-- Il se met à hauteur de tes yeux ; il jaillit d'en bas s'il rampait, d'en haut s'il était au plafond
 		local from = if upside then 4 else 0
 		local lower = pose + Vector3.new(0, s.eyes.Y - face.Y + (if upside then -0.35 else 0.35) + from * (1 - rush), 0) - toward * (face - base):Dot(toward)
-		face = Creature.pose(rig, lower, 0, 0, 1, 0.05 + jitter * 0.09, 1)
+		face = Creature.pose(rig, lower, 0, 0, 1, 0.05 + jitter * 0.09, 0.2 + 0.9 * Mutation.mouth())
 		if s.after then
 			s.after(t - HIT)
 		end

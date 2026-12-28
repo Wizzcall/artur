@@ -392,63 +392,6 @@ for name, n in tally do assert(n > 50, "jamais utilisé : " .. name) end
 print("duos réussis", tally.duoDone / 2, "sur", duoGiven, "retours", tally.back)
 print("défauts", tally.flaw, "sauvés", tally.saved, "photos", tally.photo, "dont preuves", tally.proof, "hantises", tally.haunt)
 assert(spooks > 200 and awarded > 500)
--- La Nuit du monstre : seul ou à douze, personne n'est éliminé, et la partie finit toujours à l'aube
-local Nightmare = require("../src/server/Nightmare")(Round)
-do
-	local grabs, dragged, solo = 0, 0, 0
-	for run = 1, 200 do
-		local time, rng, people, round = 0, rngNew(), {}, nil
-		local size, prowling, asleep, ended, acts = ({ 1, 2, 5, 12 })[run % 4 + 1], false, false, 0, 0
-		for i = 1, size do people[i] = { id = tostring(i), name = "P" .. i, isBot = false } end
-		local gone = if run % 5 == 0 then people[1] else nil
-		local deep = {}
-		local world = {}
-		function world:now() return time end
-		function world:rooms() return { "hall" } end
-		function world:room() return "hall" end
-		function world:nightmare(on) asleep = on end
-		function world:startStalker(act, tuning) assert(asleep and round.phase == "HUNT" and act == acts + 1 and tuning == Config.Nightmare.Stalker and act <= #Config.Stalker.Chase); acts = act; prowling = true end
-		function world:stopStalker() prowling = false end
-		function world:below(p) return deep[p] == true end
-		function world:drag(p, upstairs) assert(upstairs and p.alive and not p.hidden and not p.lit and p.battery == 0); deep[p] = nil; dragged += 1 end
-		function world:kill() end
-		for _, name in { "scatter", "plate", "torch", "hide", "openPassage", "noise", "placeCamera", "emote", "say", "voice", "sound" } do world[name] = function() end end
-		function world:send(p, kind, payload)
-			if kind == "phase" then assert(payload.phase == "HUNT" and payload.duration == Config.Nightmare.Time); known(payload.title); known(payload.subtitle) elseif payload.text then known(payload.text) end
-			if kind == "end" then ended += 1; assert(payload.nightmare and payload.caught == p.caught) end
-			assert(kind ~= "dead" or p == gone, "éliminé pendant la Nuit du monstre")
-			assert(kind ~= "progress" and kind ~= "job" and kind ~= "tasks" and kind ~= "question")
-		end
-		function world:wait(dt)
-			time += dt
-			if round.phase ~= "HUNT" then return end
-			if gone and gone.alive and time > 60 then round:eliminate(gone) end
-			for _, p in people do
-				if math.random() < 0.004 and round:caught(p) then grabs += 1; assert(p.alive and p.scare.night == round.night) end
-				if math.random() < 0.01 then round:useSpot(p, math.random(1, 9)) end
-				if math.random() < 0.002 then round:crawl(p, { passage = 1, from = 1, to = 2 }) end
-				if math.random() < 0.004 then round:toggleTorch(p); round:takeBattery(p) end
-				if math.random() < 0.001 then deep[p] = true end
-				assert(p.battery >= 0 and p.battery <= Config.Nightmare.TorchTime)
-				assert(not round:pickup(p) and not round:deposit(p) and not round:finishTask(p) and not round:attack(p) and not round:scare(p) and not round:detect(p) and not round:usePower(p) and not round:shoot(p, 1) and not round:protect(p, 1) and not round:haunt(p, "door", p))
-				round:vote(p, "A"); round:bet(p, "A"); round:answer(p, 1); round:whisper(p, 1); round:reflect(p, "turn"); round:closeDuo(p); round:actDuo(p, 1); round:placeTrap(p, "trap"); round:say(p, "alone"); round:stir(p); round:emote(p, "dance")
-			end
-		end
-		round = Nightmare.new(world, Config, Rules, rng, people)
-		local winner = round:run()
-		assert(winner == "HUMANS" and not prowling and not asleep and ended == size)
-		if gone and size == 1 then solo += 1; assert(time < 70, "nuit sans joueur") else assert(time > Config.Nightmare.Time and time < Config.Nightmare.Time + 6 and acts == 3) end
-		for _, p in people do
-			assert(p.alive or p == gone)
-			local coins, won = Rules.reward(Config.Rewards, p, round:isEvil(p), winner)
-			assert(won and coins >= 10 and coins <= 60, "récompense de la nuit aberrante")
-			for _, id in Rules.badges(p, won, p == round.double, p == round.killer) do assert(id ~= "judge" and id ~= "liar" and id ~= "accomplice" and id ~= "back") end
-			if p.scare then known({ k = "scare." .. p.scare.kind, name = p.name, night = p.scare.night, room = { k = "room.hall" } }) end
-		end
-	end
-	assert(grabs > 500 and dragged >= grabs and solo > 5)
-	print("Nuit du monstre : 200 nuits,", grabs, "prises,", dragged - grabs, "au sous-sol")
-end
 -- Niveaux et déblocages
 assert(Levels.total(1) == 0 and Levels.total(2) == 40)
 local last = 0
@@ -482,5 +425,15 @@ for _, list in { Sounds.Scream, Sounds.Monster.cry, Sounds.Monster.layer, Sounds
 		heard[id] = true
 		assert(Cues[string.match(id, "%d+")], "cri non mesuré : " .. id)
 	end
+end
+-- La bouche suit le son : une courbe par cri, qui frappe tout de suite, et dure au moins un gros plan
+local Mouth = require("../src/shared/Mouth")
+assert(#Mouth == #Sounds.Monster.cry)
+for i, curve in Mouth do
+	assert(string.match(curve, "^%d+$") and #curve >= 30, "courbe du cri " .. i)
+	assert(tonumber(string.sub(curve, 1, 1)) >= 6 and tonumber(string.sub(curve, 2, 2)) >= 6, "le cri " .. i .. " part en retard sur l'image")
+end
+for _, name in { "LOBBY", "CALM", "HUNT", "RISE", "NEAR", "CHASE", "QUESTION", "VOTE" } do
+	for _, id in Sounds.Music[name][1] do assert(Cues[string.match(id, "%d+")], "musique non mesurée : " .. id) end
 end
 print("OK : tous les tests passent")

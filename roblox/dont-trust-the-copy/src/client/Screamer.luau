@@ -1,4 +1,4 @@
--- Screamer plein écran, réservé à deux moments : ta mort et la poupée maudite.
+-- Screamer plein écran, réservé à la poupée maudite (attrapé ou tué : voir Terror).
 -- Noir et silence, puis le visage, d'un coup.
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -79,7 +79,7 @@ function Screamer.play(gui, kind, look, cry)
 		end
 		local push = math.clamp((t - HUSH) / 0.14, 0, 1)
 		local slow = (t - HUSH) / (END - HUSH)
-		local face = Creature.pose(rig, CFrame.new(), 0, 0, 1, random:NextNumber(-0.09, 0.09), 0.55 + 0.45 * push)
+		local face = Creature.pose(rig, CFrame.new(), 0, 0, 1, random:NextNumber(-0.09, 0.09), 0.2 + 0.9 * Mutation.mouth())
 		local distance = 6 - 3.1 * push - 0.5 * slow
 		camera.CFrame = CFrame.lookAt(face + Vector3.new(0, -0.35, -distance), face - Vector3.new(0, 0.4, 0))
 			* CFrame.new(random:NextNumber(-0.08, 0.08), random:NextNumber(-0.08, 0.08), 0)

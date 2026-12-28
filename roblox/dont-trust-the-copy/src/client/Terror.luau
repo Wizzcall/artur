@@ -1,5 +1,5 @@
--- La Nuit du monstre, chez chaque joueur : on le VOIT. Six apparitions dans la maison, et quatre
--- gros plans quand il t'attrape, filmés dans un décor noir avec une lumière rasante qui creuse la peau.
+-- La peur, chez chaque joueur : on le VOIT. Sept apparitions dans la maison, et quatre
+-- gros plans quand il t'attrape ou qu'on te tue, filmés dans un décor noir avec une lumière rasante qui creuse la peau.
 local Debris = game:GetService("Debris")
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
@@ -186,7 +186,7 @@ end
 local function dark(seconds)
 	local folder, off = arena(), {}
 	for _, object in if folder then folder:GetChildren() else {} do
-		for _, light in if object.Name == "Lamp" or object.Name == "Moon" then object:GetChildren() else {} do
+		for _, light in if object.Name == "Lamp" or object.Name == "Moon" or object.Name == "Practical" then object:GetChildren() else {} do
 			if light:IsA("Light") and light.Enabled then
 				light.Enabled = false
 				table.insert(off, light)
@@ -198,7 +198,8 @@ local function dark(seconds)
 	end
 	task.delay(seconds, function()
 		for _, light in off do
-			light.Enabled = true
+			-- Une lampe morte que son passage avait rallumée ne doit pas le rester
+			light.Enabled = light.Parent ~= nil and not light.Parent:GetAttribute("Dead")
 		end
 	end)
 end
@@ -209,15 +210,29 @@ local function jolt(strength)
 	TweenService:Create(camera, TweenInfo.new(0.8, Enum.EasingStyle.Elastic, Enum.EasingDirection.Out), { FieldOfView = 70 }):Play()
 end
 
+-- Lance le cri et attend qu'il sorte vraiment : son attaque et l'image tombent ensemble
+local function scream(power, hold)
+	Mutation.cry(power)
+	local limit = os.clock() + 0.6
+	while not Mutation.heard() and os.clock() < limit do
+		if hold then
+			hold()
+		end
+		RunService.RenderStepped:Wait()
+	end
+end
+
 -- Il fond sur toi à quatre pattes et disparaît contre ton visage
 local function charge(body, from)
-	Mutation.cry(0.85)
+	scream(0.9, function()
+		body.stand(from, eye(), { crawl = 0, jaw = 0.1 })
+	end)
 	return during(0.75, function(t)
 		local goal = (viewpoint() or from)
 		local k = math.min(1, t / 0.7) ^ 1.6
 		local gap = (goal - from) * FLAT
 		local reach = math.max(0, gap.Magnitude - 3.4)
-		body.stand(from + (if gap.Magnitude > 0.1 then gap.Unit else Vector3.zAxis) * reach * k, goal, { crawl = t * 26, jaw = 1 })
+		body.stand(from + (if gap.Magnitude > 0.1 then gap.Unit else Vector3.zAxis) * reach * k, goal, { crawl = t * 26, jaw = 0.25 + Mutation.mouth() })
 	end)
 end
 
@@ -275,12 +290,12 @@ local function behind()
 	if not seen then
 		return true -- il était là. Tu ne l'as pas su.
 	end
+	scream(0.95)
 	local body = summon()
-	Mutation.cry(0.9)
 	jolt(1.1)
 	during(0.75, function(t)
 		local gap = (eye() - spot) * FLAT
-		body.stand(spot + gap.Unit * math.max(0, gap.Magnitude - 3.6) * math.min(1, t / 0.4), eye(), { reach = 1, jaw = 1 })
+		body.stand(spot + gap.Unit * math.max(0, gap.Magnitude - 3.6) * math.min(1, t / 0.4), eye(), { reach = 1, jaw = 0.25 + Mutation.mouth() })
 	end)
 	dark(0.7)
 	body.gone()
@@ -368,16 +383,18 @@ local function storm()
 			break
 		end
 		local spot = here + gap.Unit * math.max(4.2, gap.Magnitude * share)
+		if i == 3 then
+			scream(0.95)
+		end
 		relight(FLASH)
 		body.rig.model.Parent = workspace.CurrentCamera
 		if i == 3 then
-			Mutation.cry(0.9)
 			jolt(1.1)
 		else
 			Sfx.play(Sounds.Haunt.thunder, 0.8, nil, 1.1)
 		end
 		during(if i == 3 then 0.7 else 0.17, function()
-			body.stand(spot, eye(), { still = i < 3, tilt = i * 0.25, reach = i / 3, jaw = i / 3 })
+			body.stand(spot, eye(), { still = i < 3, tilt = i * 0.25, reach = i / 3, jaw = if i == 3 then 0.25 + Mutation.mouth() else i / 4 })
 		end)
 		body.rig.model.Parent = nil
 		if not Terror.busy() then -- sinon le gros plan tient la lumière, et la rendra
@@ -427,24 +444,60 @@ local function statue()
 	return true
 end
 
+-- 7. Deux yeux au fond du noir. Ta lampe se pose dessus : il n'y a plus rien.
+local function eyes()
+	local spot = ahead(16, 32, 0.6)
+	if not spot then
+		return false
+	end
+	local body = summon()
+	body.glow:Destroy()
+	body.rim:Destroy()
+	for _, object in body.rig.model:GetDescendants() do
+		if object:IsA("BasePart") and object.Name ~= "Eye" then
+			object.Transparency = 1
+		end
+	end
+	local lit = 0
+	at(Sounds.Haunt.breath, 1.8, spot + Vector3.new(0, 5, 0), 0.7)
+	during(8, function(t)
+		local gap = spot + Vector3.new(0, 6, 0) - eye()
+		body.stand(spot, eye(), { still = true, tilt = math.sin(t * 0.8) * 0.35, jaw = 0.2 })
+		lit = if workspace.CurrentCamera.CFrame.LookVector:Dot(gap.Unit) > 0.965 then lit + 1 else 0
+		return lit > 40 or gap.Magnitude < 9
+	end)
+	body.gone()
+	local feet, way = viewpoint()
+	if feet and allowed() then -- il n'est pas parti : il a changé de place
+		task.wait(1.1)
+		at(Sounds.Haunt.run, 2.4, feet - way * 8, 0.8)
+		at(Sounds.Haunt.growl, 1.8, feet - way * 6 + Vector3.new(0, 5, 0), 0.8)
+	end
+	return true
+end
+
 -- Un sac : aucune ne revient avant que les autres soient passées
-local ACTS = { stare, behind, crossing, ceiling, storm, statue }
+local ACTS = { stare, behind, crossing, ceiling, storm, statue, eyes }
 local bag = {}
 function Terror.haunt()
-	if #bag == 0 then
+	-- Deuxième tour avec un sac neuf : la seule apparition restante peut être impossible ici
+	for _ = 1, 2 do
+		for i = #bag, 1, -1 do
+			local ok, done = pcall(bag[i])
+			if not ok then
+				warn("Apparition interrompue : " .. tostring(done))
+				Terror.clean()
+			end
+			if done then
+				table.remove(bag, i)
+				return true
+			end
+		end
+		if not allowed() then
+			return false
+		end
 		bag = table.clone(ACTS)
 		random:Shuffle(bag)
-	end
-	for i = #bag, 1, -1 do
-		local ok, done = pcall(bag[i])
-		if not ok then
-			warn("Apparition interrompue : " .. tostring(done))
-			Terror.clean()
-		end
-		if done then
-			table.remove(bag, i)
-			return true
-		end
 	end
 	return false
 end
@@ -475,44 +528,47 @@ local function backdrop()
 end
 
 -- Chaque plan : { instant du cri, durée après le cri, image(t, k, rig) }
--- t : temps écoulé ; k : 0 avant le cri, puis 0 à 1 en un éclair. Renvoie visage et caméra.
+-- t : temps écoulé ; k : 0 avant le cri, puis 0 à 1 en un éclair ; m : volume du cri. Renvoie visage et caméra.
 local HOME = CFrame.new(SET)
 local function front(face, distance, rise)
 	return CFrame.lookAt(face + Vector3.new(0, rise, -distance), face - Vector3.new(0, 0.35, 0))
 end
 local PLANS = {
 	-- Sa peau, de tout près, en silence. Puis il ouvre la bouche.
-	{ 1.5, 1.5, function(t, k, rig)
-		local face = Creature.pose(rig, HOME, 0, 0, 0.6 * k, 0.12 + 0.05 * k, 0.12 + 0.88 * k)
+	{ 1.5, 1.5, function(t, k, rig, m)
+		local face = Creature.pose(rig, HOME, 0, 0, 0.6 * k, 0.12 + 0.05 * k, 0.12 + 0.95 * m)
 		local slide = math.min(1, t / 1.5)
 		local close = CFrame.lookAt(face + Vector3.new(-1.1 + slide * 0.8, 0.45 - slide * 0.35, -2.5), face + Vector3.new(-0.35 + slide * 0.3, 0.2 - slide * 0.15, -0.5))
 		return face, close:Lerp(front(face, 3.05, -0.4), k)
 	end },
 	-- Il arrive du noir à quatre pattes
-	{ 0.45, 1.45, function(t, k, rig)
+	{ 0.45, 1.45, function(t, k, rig, m)
 		local far = 17 * (1 - math.clamp((t - 0.45) / 0.5, 0, 1) ^ 0.7)
-		local face = Creature.crawl(rig, HOME * CFrame.new(0, 0, far), t * 22, 0.12 * math.sin(t * 31), 0.4 + 0.6 * k, 0)
+		local face = Creature.crawl(rig, HOME * CFrame.new(0, 0, far), t * 22, 0.12 * math.sin(t * 31), 0.35 + 0.75 * m, 0)
 		local eyes = SET + Vector3.new(0, 3.7, -5.6)
 		return face, CFrame.lookAt(eyes, Vector3.new(face.X, face.Y - 0.2, face.Z))
 	end },
 	-- La tête en bas : il descend devant tes yeux
-	{ 0.9, 1.5, function(t, k, rig)
-		local face = Creature.pose(rig, HOME, 0, 0, 0.8 * k, 0.05 * math.sin(t * 38) * k, 0.15 + 0.85 * k)
+	{ 0.9, 1.5, function(t, k, rig, m)
+		local face = Creature.pose(rig, HOME, 0, 0, 0.8 * k, 0.05 * math.sin(t * 38) * k, 0.15 + 0.95 * m)
 		local drop = 3.2 * (1 - math.min(1, t / 0.85)) ^ 2
 		return face, front(face, 4.6 - 1.55 * k, -0.4) * CFrame.new(0, -drop, 0) * CFrame.Angles(0, 0, math.pi)
 	end },
 	-- Il te fixe. Sa tête se penche, lentement. Trop.
-	{ 1.25, 1.5, function(t, k, rig)
+	{ 1.25, 1.5, function(t, k, rig, m)
 		local bend = 1.15 * math.min(1, t / 1.2) ^ 2 * (1 - k)
-		local face = Creature.pose(rig, HOME, 0, 0, k, bend, 0.1 + 0.9 * k)
+		local face = Creature.pose(rig, HOME, 0, 0, k, bend, 0.1 + 1 * m)
 		return face, front(face, 5.4 - 2.35 * k, -0.35)
 	end },
 }
 local order = {}
 
--- `done` : appelé quand le joueur retrouve sa vue
-function Terror.grab(gui, done)
+-- `done` : appelé quand le joueur retrouve sa vue ; skin = { look, cry } : le monstre du coupable
+function Terror.grab(gui, done, skin)
 	if busy then
+		if done then
+			done()
+		end
 		return
 	end
 	busy = true
@@ -523,7 +579,7 @@ function Terror.grab(gui, done)
 	black.Size, black.BackgroundColor3, black.BorderSizePixel, black.ZIndex = UDim2.fromScale(1, 1), Color3.new(), 0, 60
 	black.Parent = gui
 	local set = backdrop()
-	local rig = Creature.build(look())
+	local rig = Creature.build(skin and skin.look or look())
 	rig.model.Parent = set
 	local key = lamp("SpotLight", WARM, 6, 16, set)
 	local rim = lamp("SpotLight", COLD, 11, 16, set)
@@ -570,7 +626,7 @@ function Terror.grab(gui, done)
 				return
 			end
 			if t >= plan[1] and not shoutOff then
-				shoutOff = Mutation.cry(1)
+				shoutOff = Mutation.cry(1, skin and skin.cry)
 			end
 			if shoutOff and not cryAt then
 				if Mutation.heard() then
@@ -582,7 +638,7 @@ function Terror.grab(gui, done)
 			end
 			local since = if cryAt then now - cryAt else 0
 			local k = if cryAt then math.clamp(since / 0.11, 0, 1) else 0
-			local face, view = plan[3](t, k, rig)
+			local face, view = plan[3](t, k, rig, if cryAt then Mutation.mouth() else 0)
 			local quake = 0.07 * k * math.max(0, 1 - since / plan[2])
 			camera.CameraType, camera.FieldOfView = Enum.CameraType.Scriptable, 46
 			view *= CFrame.new(0, 0, -0.35 * since / plan[2]) -- il continue d'avancer pendant tout le cri

@@ -1,6 +1,6 @@
 -- Tous les réglages du jeu sont ici : change une valeur, relance, teste.
 return {
-	Version = "1.8", -- affichée dans le diagnostic
+	Version = "2.0", -- affichée dans le diagnostic
 	-- TEST DANS STUDIO UNIQUEMENT : "DOUBLE", "KILLER", "TARGET" (le vrai copié), "WITNESS", "DETECTIVE", "MEDIUM", "GUARD" ou nil (hasard)
 	ForceRole = nil :: string?,
 	-- TEST DANS STUDIO UNIQUEMENT : la scène du Double, "stand", "ceiling", "mirror", "door", "crawl" ou nil (hasard)
@@ -64,9 +64,12 @@ return {
 	TraceTime = 8, -- après la scène, le Double laisse des pas noirs pendant ce temps
 	TraceLife = 10, -- chaque trace s'efface au bout de ce temps
 
-	-- Obscurité pendant la chasse : 1 = comme pendant le calme, 0 = noir total
-	HuntLight = 0.42, -- lampes du plafond
-	HuntAmbient = 0.85, -- lumière générale
+	-- LA NUIT : les lampes du plafond sont mortes pendant toute la partie. Il reste la lune, les veilleuses, et ta lampe.
+	-- Trop sombre ? Monte ces deux couleurs. Trop clair ? Baisse-les.
+	NightAmbient = Color3.fromRGB(27, 33, 51), -- le calme
+	HuntNight = Color3.fromRGB(20, 25, 41), -- la chasse
+	NightOutdoor = Color3.fromRGB(30, 39, 66),
+	TerrorChance = 0.8, -- chance qu'un sommet de peur montre le monstre (sinon : lampe qui meurt, pas dans ton dos)
 
 	-- Sous-sol, passages secrets et événements
 	HeavyFuse = 2, -- valeur du fusible lourd, un par nuit au sous-sol
@@ -80,18 +83,18 @@ return {
 
 	-- LE TRAQUEUR : il rôde pendant la chasse, entend, voit et poursuit (src/server/Stalker.luau)
 	Stalker = {
-		From = 14, -- secondes de répit au début de la chasse
-		Rest = { 16, 24 }, -- absence après une prise
-		Clear = 34, -- distance souhaitée quand il apparaît (jamais moins de 18)
+		From = 11, -- secondes de répit au début de la chasse
+		Rest = { 11, 17 }, -- absence après une prise
+		Clear = 30, -- distance souhaitée quand il apparaît (jamais moins de 18)
 		Roam = 7, -- vitesses, en studs par seconde ; un joueur court à 16
 		Seek = 13,
 		Chase = { 15, 16.6, 17.6 }, -- nuit 1, 2, 3 : la première nuit on peut le semer à la course
 		SightLit = 46, -- il voit une lampe allumée de loin…
-		SightDark = 11, -- … et presque rien dans le noir
+		SightDark = 13, -- … et presque rien dans le noir
 		Hear = 26, -- il entend courir à cette distance
 		Quiet = 10, -- au-dessus de cette vitesse, on fait du bruit
 		Near = 24, -- plus près que ça, il attaque tout de suite
-		Calm = 12, -- après une poursuite ratée, il te laisse souffler
+		Calm = 10, -- après une poursuite ratée, il te laisse souffler
 		Deaf = 7, -- après une fausse piste, il ignore les bruits de pas
 		Shout = 0.9, -- il hurle avant de courir
 		Lose = 3.2, -- hors de vue pendant ce temps, il te perd
@@ -101,29 +104,13 @@ return {
 		Sniff = 0.7, -- chance qu'il s'arrête devant l'armoire où quelqu'un se cache tout près
 		SniffRange = 22,
 		SniffTime = 4.5, -- il écoute : bouger ou sortir, c'est être pris
-		Drift = 0.5, -- chance que sa ronde passe près de quelqu'un
+		Drift = 0.65, -- chance que sa ronde passe près de quelqu'un
 	},
-	-- LA NUIT DU MONSTRE : le mode sans Double ni procès, choisi au vote du lobby (src/server/Nightmare.luau)
-	Nightmare = {
-		Time = 210, -- jusqu'à l'aube
-		TorchTime = 120, -- la pile tient bien plus longtemps : on doit le voir
-		DarkTime = 5, -- attrapé : lampe morte pendant ce temps
-		BelowTime = 18, -- resté plus longtemps que ça au sous-sol : il vient t'y chercher
-		EndTime = 14,
-		Pace = 0.55, -- attente entre deux apparitions, par rapport au jeu normal
-		Lamp = 0.24, -- lampes du plafond, presque éteintes
-		Moon = 2.1, -- la lune, elle, éclaire deux fois plus
-		Ambient = Color3.fromRGB(37, 45, 66), -- une nuit bleue : sombre, mais on y voit
-		Outdoor = Color3.fromRGB(34, 44, 74),
-		-- Le Traqueur, en plus présent. Le reste vient de Stalker ci-dessous.
-		Stalker = { From = 12, Rest = { 6, 10 }, Clear = 28, Roam = 8, SightDark = 18, Calm = 8, Drift = 0.8 },
-	},
-
-	DarkTime = 15, -- attrapé : aucune lampe pendant ce temps
+	DarkTime = 10, -- attrapé : aucune lampe pendant ce temps
 	DarkSpark = 14, -- puis elle repart avec ces secondes de pile
 
 	-- Lampe de poche : elle ne s'use que pendant la chasse, et revient pleine à chaque nuit
-	TorchTime = 50,
+	TorchTime = 65,
 	BatteryPack = 20, -- secondes rendues par une pile
 	Batteries = 5, -- piles présentes en même temps sur la map
 
@@ -167,11 +154,11 @@ return {
 	BotTrapChance = 0.12, -- à chaque décision du Double bot pendant la chasse
 
 	-- La peur monte par vagues : répit, montée, silence, apparition (secondes, au hasard entre deux valeurs)
-	DreadRest = { 16, 28 }, -- répit : un petit événement de décor, rien de plus
-	DreadBuild = { 6, 11 }, -- ça s'approche : pas, souffle, lampes, l'image s'assombrit
-	DreadFalse = 0.3, -- parfois il ne se passe rien, et c'est pire
+	DreadRest = { 9, 16 }, -- répit : un petit événement de décor, rien de plus
+	DreadBuild = { 5, 9 }, -- ça s'approche : pas, souffle, lampes, l'image s'assombrit
+	DreadFalse = 0.18, -- parfois il ne se passe rien, et c'est pire
 	HauntPerNight = 0.13, -- chaque nuit, les vagues se rapprochent de 13 %
-	HauntCalmFactor = 1.4, -- répit plus long avant la coupure
+	HauntCalmFactor = 1.1, -- répit plus long avant la coupure
 	ScatterDelay = { 9, 18 }, -- bruitages du décor
 
 	-- Portes

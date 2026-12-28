@@ -7,6 +7,7 @@ local TweenService = game:GetService("TweenService")
 local Cues = require(script.Parent:WaitForChild("Cues"))
 
 local Sounds = require(script.Parent:WaitForChild("Sounds"))
+local Mouth = require(script.Parent:WaitForChild("Mouth"))
 
 local Sfx = {} :: any
 
@@ -110,7 +111,7 @@ function Sfx.prepare()
 end
 
 -- power : 0 à 1. speed : plus grave ou plus aigu. special : une liste à la place du hurlement (cris à débloquer).
--- only : force un des huit cris. Renvoie { sounds, heard(), fade(secondes, vitesse finale) }.
+-- only : force un des huit cris. Renvoie { sounds, heard(), mouth(), fade(secondes, vitesse finale) }.
 function Sfx.roar(power, speed, special, only)
 	Sfx.prepare()
 	if Sfx.onRoar then -- les vibrations de la manette (client/Rumble)
@@ -120,7 +121,8 @@ function Sfx.roar(power, speed, special, only)
 	if current then
 		current.fade(0)
 	end
-	local trio = stock[only or Sfx.pick(turns)]
+	local number = only or Sfx.pick(turns)
+	local trio = stock[number]
 	local cry, tweens, began = { sounds = {} }, {}, os.clock()
 	-- Le monde se tait d'un coup : c'est ce vide qui rend le cri énorme
 	Sfx.world().Volume = QUIET * 0.06
@@ -144,10 +146,29 @@ function Sfx.roar(power, speed, special, only)
 		sound:Play()
 		cry.sounds[n] = sound
 	end
-	-- Vrai dès que le son sort vraiment : l'image attend ce moment (0,3 s au plus)
+	-- Vrai dès que le son sort vraiment : l'image attend ce moment (0,6 s au plus)
 	function cry.heard()
 		local first = cry.sounds[1]
-		return os.clock() - began > 0.3 or (first.IsPlaying and first.TimePosition > trio[1].start + 0.01)
+		return os.clock() - began > 0.6 or (first.IsPlaying and first.TimePosition > trio[1].start + 0.01)
+	end
+	-- L'ouverture de la bouche, de 0 à 1, au volume exact du cri à cet instant
+	local loudest = 1
+	function cry.mouth()
+		local first = cry.sounds[1]
+		if cry.done or not cry.heard() then
+			return 0
+		end
+		if special then -- cri à débloquer : pas de courbe mesurée, on écoute en direct
+			loudest = math.max(loudest, first.PlaybackLoudness)
+			return if loudest > 1 then first.PlaybackLoudness / loudest else 1
+		end
+		local at = first.TimePosition
+		at = (if at >= trio[1].start then at - trio[1].start else at) / BANKS[1][3] * 20
+		local curve = Mouth[number]
+		local i = math.floor(at)
+		local a = tonumber(string.sub(curve, i + 1, i + 1)) or 0
+		local b = tonumber(string.sub(curve, i + 2, i + 2)) or 0
+		return ((a + (b - a) * (at - i)) / 9) ^ 1.4
 	end
 	function cry.fade(seconds, final)
 		if current == cry then

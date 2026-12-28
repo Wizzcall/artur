@@ -139,7 +139,7 @@ function GAMES.safe(body, win, t)
 		for i = 1, 3 do
 			local same = digits[i] == code[i]
 			right += if same then 1 else 0
-			hints[i].Text = if same then "✔" elseif digits[i] < code[i] then "↑" else "↓"
+			hints[i].Text = if same then "✅" elseif digits[i] < code[i] then "↑" else "↓"
 			hints[i].TextColor3 = if same then GOOD else GOLD
 		end
 		if right == 3 then

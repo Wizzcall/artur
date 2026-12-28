@@ -1,4 +1,4 @@
--- Menu principal (☰ ou touche P) : boutons à l'écran, rappel des touches, et dans Studio,
+-- Menu principal (trois barres, ou touche P) : boutons à l'écran, rappel des touches, et dans Studio,
 -- de quoi revoir chaque scène sans lancer de partie.
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -18,7 +18,7 @@ local ROLES = { "DETECTIVE", "MEDIUM", "GUARD", "KILLER", "DOUBLE", "TARGET", "R
 local SCARES = { "wave", "torch", "steps" }
 local EVENTS = { "fog", "lock", "alarm", "thing" }
 
--- ui = { gui, overlay, keys, button, label, t, send, opened }
+-- ui = { gui, overlay, keys, button, label, t, send, opened, film }
 function Menu.start(ui)
 	local t, studio = ui.t, RunService:IsStudio()
 	-- Sans clavier ni manette, cacher les boutons rendrait le jeu injouable
@@ -26,114 +26,95 @@ function Menu.start(ui)
 		return UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled and not UserInputService.GamepadEnabled
 	end
 
-	local panel = Ui.panel(ui.gui, UDim2.fromScale(0.5, 0.52), UDim2.fromScale(0.5, if studio then 0.86 else 0.54), 20)
+	local panel, body = Ui.window(ui.gui, t("menu.title"), UDim2.fromScale(0.44, 0.78), 20)
 	panel.Name = "Menu"
 	panel.Visible = false
-	panel.Active = true
-	Ui.close(panel, function()
-		panel.Visible = false
-	end)
 
-	local unit = if studio then 0.58 else 1 -- la partie Studio prend le bas du panneau
-	local function row(y, height)
-		return UDim2.fromScale(0.5, y * unit), UDim2.fromScale(0.92, height * unit)
-	end
-	local position, size = row(0.03, 0.13)
-	local title = ui.label(panel, position, size, 28)
-	title.Text, title.ZIndex = t("menu.title"), 21
-
-	local hidden = false
-	local toggle
-	local function draw()
-		local off = hidden and not touchOnly()
-		ui.keys.Visible = not off
-		toggle.Text = t(if touchOnly() then "menu.keys.touch" elseif off then "menu.keys.off" else "menu.keys.on")
-		toggle.BackgroundColor3 = if off then GREY else GREEN
-	end
-	toggle = ui.button(panel, "", GREEN, function()
-		if touchOnly() then
-			return
-		end
-		hidden = not hidden
-		draw()
-		ui.send("hideKeys", hidden)
-		if hidden then
-			ui.toast("toast.keys", 5)
-		end
-	end)
-	toggle.AnchorPoint = Vector2.new(0.5, 0)
-	toggle.Position, toggle.Size = row(0.17, 0.12)
-	toggle.ZIndex = 21
-	-- Aides pour débutants : on peut les couper, ou les revoir plus tard
-	local helper
-	local function drawHelper()
-		local on = ui.tips.enabled()
-		helper.Text = t(if on then "menu.tips.on" else "menu.tips.off")
-		helper.BackgroundColor3 = if on then GREEN else GREY
-	end
-	helper = ui.button(panel, "", GREY, function()
-		ui.tips.set(not ui.tips.enabled())
-		drawHelper()
-	end)
-	helper.AnchorPoint = Vector2.new(0.5, 0)
-	helper.Position, helper.Size = row(0.31, 0.12)
-	helper.ZIndex = 21
-	-- Qui fait quoi : tous les rôles, en une page
-	local roles = ui.button(panel, t("menu.roles"), VIOLET, function()
+	Ui.section(body, t("menu.game"))
+	Ui.link(body, t("menu.roles"), t("menu.roles.sub"), function()
 		panel.Visible = false
 		ui.roles()
 	end)
-	roles.AnchorPoint = Vector2.new(0.5, 0)
-	roles.Position, roles.Size = row(0.45, 0.12)
-	roles.ZIndex = 21
-	position, size = row(0.59, 0.38)
-	local help = ui.label(panel, position, size, 20)
-	help.Text, help.ZIndex = t("menu.help"), 21
+	-- Aides pour débutants : on peut les couper, ou les revoir plus tard
+	local setTips = Ui.switch(body, t("menu.tips"), t("menu.tips.sub"), ui.tips.enabled(), function(on)
+		ui.tips.set(on)
+	end)
+	Ui.section(body, t("menu.screen"))
+	local hidden = false
+	local setKeys
+	local function draw()
+		local off = hidden and not touchOnly()
+		ui.keys.Visible = not off
+		setKeys(not off)
+	end
+	setKeys = Ui.switch(body, t("menu.keys"), t(if touchOnly() then "menu.keys.touch" else "menu.keys.sub"), true, function(on)
+		if not touchOnly() then
+			hidden = not on
+			ui.send("hideKeys", hidden)
+			if hidden then
+				ui.toast("toast.keys", 5)
+			end
+		end
+		draw()
+	end)
+	if not touchOnly() then -- sans clavier, on ne pourrait plus revenir en arrière
+		Ui.link(body, t("menu.film"), t("menu.film.sub"), function()
+			panel.Visible = false
+			ui.film()
+		end)
+	end
+	Ui.section(body, t("menu.controls"))
+	Ui.text(body, t("menu.help"))
 
 	local function show(on)
 		panel.Visible = on
 		if on then
 			ui.opened()
 			draw()
-			drawHelper()
+			setTips(ui.tips.enabled())
 		end
 	end
 
 	if studio then
-		local caption = ui.label(panel, UDim2.fromScale(0.5, 0.575), UDim2.fromScale(0.92, 0.04), 16)
-		caption.Text, caption.ZIndex = t("menu.test"), 21
-		local function line(list, y, color, run)
+		Ui.section(body, t("menu.test"))
+		local function line(list, color, run)
+			local grid = Instance.new("Frame")
+			grid.Size, grid.BackgroundTransparency, grid.ZIndex = UDim2.new(1, -10, 0, 42), 1, body.ZIndex + 1
+			local n = (body:GetAttribute("Rows") or 0) + 1
+			body:SetAttribute("Rows", n)
+			grid.LayoutOrder = n
+			grid.Parent = body
 			for i, name in list do
-				local b = ui.button(panel, if list == ROLES then t("role.name." .. name) else name, color, function()
+				local b = ui.button(grid, if list == ROLES then t("role.name." .. name) else name, color, function()
 					show(false)
 					task.spawn(run, name)
 				end)
-				b.Size = UDim2.fromScale(0.92 / #list - 0.01, 0.062)
-				b.Position = UDim2.fromScale(0.045 + (i - 1) * 0.92 / #list, y)
-				b.ZIndex = 21
+				b.Size = UDim2.new(1 / #list, -6, 1, 0)
+				b.Position = UDim2.new((i - 1) / #list, 3, 0, 0)
+				b.ZIndex = body.ZIndex + 2
 			end
 		end
 		-- Le rôle que tu auras à la prochaine partie, pour tester chacun
-		line(ROLES, 0.62, Ui.Color.blue, function(name)
+		line(ROLES, Ui.Color.blue, function(name)
 			ui.send("testRole", name)
 			ui.toast({ k = "menu.test.role", role = t("role.name." .. name) }, 5)
 		end)
-		line(EVENTS, 0.84, VIOLET, function(name)
+		line(EVENTS, VIOLET, function(name)
 			if not Events.rehearse(name) then
 				ui.toast("menu.test.arena", 5)
 			end
 		end)
-		line({ "prologue", "win", "lose", "report", "DIAGNOSTIC" }, 0.915, GREEN, function(name)
+		line({ "prologue", "win", "lose", "report", "DIAGNOSTIC" }, GREEN, function(name)
 			if name == "DIAGNOSTIC" then
 				Doctor.toggle(ui.gui)
 			else
 				ui.rehearse(name)
 			end
 		end)
-		line(SCENES, 0.69, Ui.Color.red, function(name)
+		line(SCENES, Ui.Color.red, function(name)
 			Mutation.rehearse(ui.overlay, name)
 		end)
-		line(SCARES, 0.765, VIOLET, function(name)
+		line(SCARES, VIOLET, function(name)
 			task.wait(1) -- le temps de se remettre à marcher
 			if not Haunts.rehearse(name) then
 				ui.toast("menu.test.fail", 5)
@@ -141,12 +122,11 @@ function Menu.start(ui)
 		end)
 	end
 
-	local open = ui.button(ui.gui, "☰", GREY, function()
+	local open = Ui.glass(ui.button(ui.gui, "", GREY, function()
 		show(not panel.Visible)
-	end)
-	open.Position = UDim2.fromScale(0.02, 0.02)
-	open.Size = UDim2.fromScale(0.045, 0.07)
-	open.BackgroundTransparency = 0.4
+	end), GREY)
+	open.Position, open.Size = UDim2.new(0, 14, 0, 10), UDim2.fromOffset(46, 46)
+	Ui.burger(open, open.ZIndex + 1)
 
 	UserInputService.InputBegan:Connect(function(input)
 		if (input.KeyCode == Enum.KeyCode.P or input.KeyCode == Enum.KeyCode.ButtonSelect) and ui.gui.Enabled and not UserInputService:GetFocusedTextBox() then

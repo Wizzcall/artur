@@ -167,7 +167,7 @@ function Report.show(data)
 	end
 	local x, w = if shots > 0 then 0.24 else 0.5, if shots > 0 then 0.44 else 0.8
 
-	text(0.5, 0.03, 0.9, 0.1, 40, if data.won then GREEN else RED, t(if data.won then "report.won" else "report.lost"))
+	text(0.5, 0.03, 0.8, 0.1, 40, if data.won then GREEN else RED, t(if data.won then "report.won" else "report.lost"))
 	-- Niveau
 	local levelBefore, startXp, startNeed = Levels.of(data.before)
 	local level, into, need = Levels.of(data.after)

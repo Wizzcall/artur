@@ -1261,10 +1261,10 @@ function Round:calm()
 		p.totem = totems[(i - 1) % #totems + 1]
 		self.world:plate(p, p.name, p.totem)
 	end
-	self.world:lights("warm")
+	self.world:lights("night")
 	self.world:scatter(self:living())
 	for _, p in self:living() do
-		p.torch, p.battery = false, self.config.TorchTime
+		p.torch, p.battery = true, self.config.TorchTime -- sans elle, on ne voit rien
 	end
 	if self.night == 1 then
 		self:setPhase(

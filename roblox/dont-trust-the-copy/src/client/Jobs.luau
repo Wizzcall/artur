@@ -136,17 +136,12 @@ function Jobs.start(tools)
 		file.Visible = false
 	end)
 
-	book = Ui.panel(ui.gui, UDim2.fromScale(0.5, 0.52), UDim2.fromScale(0.72, 0.84), 40)
-	book.Name, book.Visible, book.Active = "JobBook", false, true
-	local head = ui.label(book, UDim2.fromScale(0.5, 0.02), UDim2.fromScale(0.8, 0.09), 30)
-	head.Text, head.ZIndex = ui.t("book.title"), 41
+	local pages
+	book, pages = Ui.window(ui.gui, ui.t("book.title"), UDim2.fromScale(0.56, 0.8), 40)
+	book.Name, book.Visible = "JobBook", false
 	for i, id in { "double", "killer", "detective", "medium", "guard", "human" } do
-		local row = ui.label(book, UDim2.fromScale(0.5, 0.125 + (i - 1) * 0.143), UDim2.fromScale(0.94, 0.133), 19, if i <= 2 then Color3.fromRGB(70, 16, 22) else Ui.Color.grey)
-		row.Text, row.ZIndex, row.TextXAlignment = ui.t("book." .. id), 41, Enum.TextXAlignment.Left
+		Ui.text(pages, ui.t("book." .. id), if i <= 2 then Color3.fromRGB(112, 20, 28) else nil)
 	end
-	Ui.close(book, function()
-		book.Visible = false
-	end)
 	draw()
 end
 

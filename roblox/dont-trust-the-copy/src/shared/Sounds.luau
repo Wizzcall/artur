@@ -102,13 +102,15 @@ return {
 	-- Musiques : une piste au hasard, jamais deux fois la même de suite.
 	-- NEAR et CHASE se superposent à la chasse : plus il approche, plus elles montent.
 	Music = {
-		LOBBY = { volume = 0.5, ids("1840493222", "9043210750", "1839911004", "1837599074") },
+		LOBBY = { volume = 0.6, ids("1840493222", "1837172508", "1839911004", "1837599074") },
 		CALM = { volume = 0.7, ids("1847595153", "1847595163", "1835949747", "9040459841", "1837578943") },
 		HUNT = { volume = 0.9, ids("9043359699", "9043359270", "1835949573", "9043359930", "1839295227") },
-		NEAR = { volume = 1, ids("9043360808", "1843781969", "1835949635", "1837795171") },
+		-- La montée : une deuxième nappe qui grandit du début à la fin de chaque phase
+		RISE = { volume = 0.85, ids("1842084891", "1846266539", "1843867314", "1843958781") },
+		NEAR = { volume = 1, ids("9043360808", "1843781969", "1835949635", "1838820109") },
 		CHASE = { volume = 1.5, ids("1841476877", "1843357809", "1847732197", "1836325323") },
-		QUESTION = { volume = 0.6, ids("1837796451", "1837795049", "9044886283") },
-		VOTE = { volume = 0.75, ids("1837795171", "9044407196", "1835248699") },
+		QUESTION = { volume = 0.7, ids("1837796451", "1837795049", "9044886283") },
+		VOTE = { volume = 0.8, ids("1839260842", "9044407196", "1835248699") },
 	},
 
 	-- Fond sonore permanent de chaque map

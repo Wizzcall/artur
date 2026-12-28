@@ -51,7 +51,7 @@ function Codes.start(tools)
 	Ui.close(panel, function()
 		Codes.toggle(false)
 	end)
-	local title = ui.label(panel, UDim2.fromScale(0.5, 0.05), UDim2.fromScale(0.9, 0.2), 30)
+	local title = ui.label(panel, UDim2.fromScale(0.5, 0.05), UDim2.fromScale(0.72, 0.2), 30)
 	title.Text, title.TextColor3, title.ZIndex = ui.t("code.title"), Ui.Color.gold, 13
 	local hint = ui.label(panel, UDim2.fromScale(0.5, 0.26), UDim2.fromScale(0.9, 0.14), 16)
 	hint.Text, hint.ZIndex = ui.t("code.hint"), 13
@@ -107,7 +107,8 @@ function Codes.manage(data)
 		l.Text, l.ZIndex = message, 13
 		return l
 	end
-	text(0.02, 0.08, 26, ui.t("code.mine")).TextColor3 = Ui.Color.gold
+	local mine = text(0.02, 0.08, 26, ui.t("code.mine"))
+	mine.TextColor3, mine.Size = Ui.Color.gold, UDim2.fromScale(0.78, 0.08)
 	text(0.1, 0.05, 14, ui.t(if data.saved then "code.only" else "code.unsaved"))
 	local word = field(owner, UDim2.fromScale(0.5, 0.165), UDim2.fromScale(0.94, 0.08), ui.t("code.new"), 13)
 	word.Name, word.Text = "Word", typed
@@ -157,9 +158,10 @@ function Codes.manage(data)
 		local row = ui.label(list, UDim2.fromScale(0.43, (i - 1) * tall), UDim2.fromScale(0.86, tall * 0.88), 16, Ui.Color.grey)
 		row.Text = entry.code .. " · " .. ui.t("secret." .. entry.reward) .. " · " .. rest(entry.left) .. " · 👥 " .. entry.uses
 		row.ZIndex = 13
-		local remove = ui.button(list, "✕", Ui.Color.red, function()
+		local remove = ui.button(list, "", Ui.Color.red, function()
 			ui.send("codeDelete", entry.code)
 		end)
+		Ui.cross(remove, 14)
 		remove.Position, remove.Size, remove.ZIndex = UDim2.fromScale(0.88, (i - 1) * tall), UDim2.fromScale(0.09, tall * 0.88), 13
 	end
 end
