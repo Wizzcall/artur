@@ -70,9 +70,14 @@ end:{map:'lobby',d:14,at:[0,8,500],reach:60,n:10,amb:.12,lamp:.35,fov:46,fog:.01
 SHOTS.end2={...SHOTS.end,d:5,make:async a=>{const f=await SHOTS.end.make(a);return t=>f(t+14)}};
 
 // affiche : l'ombre de ton ami n'est pas la sienne
-const AF=(o)=>({map:'cabin',d:4,dark:1,at:[-34,6,0],amb:.16,moon:.3,fov:40,fog:.008,make:async a=>{await cycles();const T=a.T,x=-34,z=0,p=put(a,player(LOOKS[2]),x+o.p[0],z+o.p[1],.12),q=put(a,player({...YOU,face:'fake'}),x,z+(o.q??-7),Math.PI);if(!o.p[2])p.visible=false;
- q.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;o.material=o.material.clone();o.material.color.multiplyScalar(.15)}});p.traverse(o=>{if(o.isMesh)o.castShadow=false});torchIn(a,p.A.eR);
+const AF=(o_)=>{const o=o_;return({map:'cabin',d:4,dark:1,at:[-34,6,0],amb:.16,moon:.3,fov:40,fog:.008,make:async a=>{await cycles();const T=a.T,x=-34,z=0,p=put(a,player(LOOKS[2]),x+o.p[0],z+o.p[1],.12),q=put(a,player({...YOU,face:'fake'}),x,z+(o.q??-7),Math.PI);if(!o.p[2])p.visible=false;
+ q.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;o.material=o.material.clone();if(o_.sat){const m=o.material,c=m.color.clone().multiplyScalar(.3);o.material=new T.MeshLambertMaterial({map:m.map||null,color:c,transparent:m.transparent,alphaTest:m.alphaTest||0,side:m.side,polygonOffset:m.polygonOffset,polygonOffsetFactor:m.polygonOffsetFactor,vertexColors:m.vertexColors})}else o.material.color.multiplyScalar(.15)}});p.traverse(o=>{if(o.isMesh)o.castShadow=false});torchIn(a,p.A.eR);
  const b=put(a,beast('cabin'),x+o.b[0],z+o.b[2],Math.PI,o.b[1]);
  const sp=a.spot('#ffe6c0',o.i||420,.7,[x,2.4,z+7],[x,6.4,z-17],true);sp.shadow.mapSize.set(4096,4096);sp.shadow.radius=3;a.light('#7fa4e0',30,18,x-6,8,z+13);
- return t=>{p.idle(t);q.idle(t);p.A.sR.rotation.x=1.2;q.A.neck.rotation.z=.24;b.play(o.m||'roar',o.k??.45);b.traverse(o=>{if(o.isMesh&&!o.ud){o.ud=1;o.material=new T.MeshBasicMaterial({colorWrite:false,depthWrite:false});o.castShadow=true}});look([x+o.c[0],o.c[1],z+o.c[2]],[x+o.t[0],o.t[1],z-10])}}});
+ return t=>{p.idle(t);q.idle(t);p.A.sR.rotation.x=1.2;q.A.neck.rotation.z=.24;b.play(o.m||'roar',o.k??.45);b.traverse(o=>{if(o.isMesh&&!o.ud){o.ud=1;o.material=new T.MeshBasicMaterial({colorWrite:false,depthWrite:false});o.castShadow=true}});look([x+o.c[0],o.c[1],z+o.c[2]],[x+o.t[0],o.t[1],z-10])}}})};
 SHOTS.affiche=AF({p:[0,5],q:-5,b:[-.2,-3.1,-5.6],c:[0,4.8,12],t:[0,4.9],k:.5,i:380});
+SHOTS.pano=AF({p:[0,5],q:-5,b:[-.2,-3.1,-5.6],c:[0,4.8,12.5],t:[0,5.6],k:.5,i:380,sat:1});
+SHOTS.icone=AF({p:[0,5],q:-3.2,b:[-.1,-3.6,-5.2],c:[0,5.6,6.6],t:[0,6.3],k:.5,i:380,sat:1});
+
+const NOIR=(n,f)=>{const o=SHOTS[n];SHOTS[n+'_n']={...o,...f,make:async a=>{const add=a.add,L=[];const N=new a.T.MeshBasicMaterial({color:"#020203",fog:false});a.add=m=>{if(m.play&&m.set)L.push(m);return add(m)};const u=await o.make(a);return(...q)=>{u(...q);for(const b of L)b.traverse(m=>{if(m.isMesh)m.material=N})}}}};
+NOIR('n4',{amb:.2});NOIR('r_guard',{amb:.5});
