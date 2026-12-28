@@ -103,6 +103,22 @@ return {
 		SniffTime = 4.5, -- il écoute : bouger ou sortir, c'est être pris
 		Drift = 0.5, -- chance que sa ronde passe près de quelqu'un
 	},
+	-- LA NUIT DU MONSTRE : le mode sans Double ni procès, choisi au vote du lobby (src/server/Nightmare.luau)
+	Nightmare = {
+		Time = 210, -- jusqu'à l'aube
+		TorchTime = 120, -- la pile tient bien plus longtemps : on doit le voir
+		DarkTime = 5, -- attrapé : lampe morte pendant ce temps
+		BelowTime = 18, -- resté plus longtemps que ça au sous-sol : il vient t'y chercher
+		EndTime = 14,
+		Pace = 0.55, -- attente entre deux apparitions, par rapport au jeu normal
+		Lamp = 0.24, -- lampes du plafond, presque éteintes
+		Moon = 2.1, -- la lune, elle, éclaire deux fois plus
+		Ambient = Color3.fromRGB(37, 45, 66), -- une nuit bleue : sombre, mais on y voit
+		Outdoor = Color3.fromRGB(34, 44, 74),
+		-- Le Traqueur, en plus présent. Le reste vient de Stalker ci-dessous.
+		Stalker = { From = 12, Rest = { 6, 10 }, Clear = 28, Roam = 8, SightDark = 18, Calm = 8, Drift = 0.8 },
+	},
+
 	DarkTime = 15, -- attrapé : aucune lampe pendant ce temps
 	DarkSpark = 14, -- puis elle repart avec ces secondes de pile
 

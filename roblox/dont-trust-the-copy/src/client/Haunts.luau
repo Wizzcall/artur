@@ -17,7 +17,7 @@ local Music = require(script.Parent:WaitForChild("Music"))
 local Torch = require(script.Parent:WaitForChild("Torch"))
 local Vignette = require(script.Parent:WaitForChild("Vignette"))
 
-local Haunts = {}
+local Haunts = { pace = 1, peak = nil :: (() -> boolean)? } -- la Nuit du monstre change le rythme, et remplace les sommets
 
 local random = Random.new()
 local FLAT = Vector3.new(1, 0, 1)
@@ -388,7 +388,7 @@ end
 -- `canHaunt()` : nil, "CALM" ou "HUNT". `mapName()` : la map en cours.
 function Haunts.start(config, canHaunt, mapName)
 	local function between(range)
-		return random:NextNumber(range[1], range[2]) * (1 - config.HauntPerNight * (currentNight - 1))
+		return Haunts.pace * random:NextNumber(range[1], range[2]) * (1 - config.HauntPerNight * (currentNight - 1))
 	end
 	task.spawn(function()
 		while true do
@@ -401,8 +401,12 @@ function Haunts.start(config, canHaunt, mapName)
 			task.wait(rest / 2)
 			if canHaunt() then
 				-- Parfois la montée ne donne rien : on ne peut pas apprendre le rythme
-				if build(between(config.DreadBuild), canHaunt) and random:NextNumber() > config.DreadFalse then
-					happen(PEAKS)
+				if build(between(config.DreadBuild), canHaunt) and random:NextNumber() > config.DreadFalse * Haunts.pace then
+					if Haunts.peak then
+						Haunts.peak()
+					else
+						happen(PEAKS)
+					end
 				end
 				Music.duck(false)
 				Vignette.set(0, 2.5)

@@ -1321,7 +1321,7 @@ function World:_front(p)
 end
 
 -- ===== Le Traqueur =====
-function World:startStalker(night)
+function World:startStalker(night, tuning) -- tuning : réglages qui remplacent ceux de Config.Stalker
 	self:stopStalker()
 	local PathfindingService = game:GetService("PathfindingService")
 	local arena, round = self.arena, self.round
@@ -1402,7 +1402,7 @@ function World:startStalker(night)
 		unsniff = function(p)
 			round:unsniff(p)
 		end,
-	}, Config.Stalker, self.rng, night)
+	}, if tuning then setmetatable(table.clone(tuning), { __index = Config.Stalker }) else Config.Stalker, self.rng, night)
 	local point = Instance.new("Part")
 	point.Name = "Prowler"
 	point.Size, point.Transparency = Vector3.one, 1
@@ -1492,12 +1492,12 @@ function World:noise(p, radius)
 end
 
 -- Emporté : au sous-sol pour un joueur, à l'autre bout de la maison pour un bot (il ne sait pas ramper)
-function World:drag(p)
+function World:drag(p, upstairs) -- upstairs : ailleurs dans la maison plutôt qu'au sous-sol
 	local r = root(p)
 	if not r then
 		return
 	end
-	if not p.isBot then
+	if not p.isBot and not upstairs then
 		self:_place(p, CFrame.new(self.arena.cellar), false)
 		return
 	end
@@ -1516,13 +1516,18 @@ function World:_applyLights(mode)
 	local settings = {
 		warm = { true, nil, 1.5 },
 		dim = { true, Color3.fromRGB(150, 160, 230), 1.5 * Config.HuntLight },
+		night = { true, Color3.fromRGB(132, 158, 224), 1.5 * Config.Nightmare.Lamp },
 		alarm = { true, Color3.fromRGB(255, 40, 30), 0.9 },
 		off = { false, Color3.new(0, 0, 0), 0 },
 	}
 	local s = settings[mode]
 	local theme = Themes[self.arena.id]
 	local themeColor = theme.lamp
-	self:_ambient(if mode == "warm" then 1 else Config.HuntAmbient)
+	if mode == "night" then
+		Lighting.Ambient, Lighting.OutdoorAmbient = Config.Nightmare.Ambient, Config.Nightmare.Outdoor
+	else
+		self:_ambient(if mode == "warm" then 1 else Config.HuntAmbient)
+	end
 	for _, lamp in self.arena.lamps do
 		local color = s[2] or themeColor
 		lamp.light.Enabled = s[1]
@@ -1545,6 +1550,35 @@ function World:_ambient(level)
 	local theme = Themes[self.arena.id]
 	Lighting.Ambient = Color3.new():Lerp(theme.ambient, level)
 	Lighting.OutdoorAmbient = Color3.new():Lerp(theme.outdoor, level)
+end
+
+-- La Nuit du monstre : lampes mourantes, grande lune, nuit bleue, et une image plus contrastée
+local USELESS = { ["prompt.task"] = true, ["prompt.place"] = true, ["prompt.touch"] = true }
+function World:nightmare(on)
+	if on then
+		-- Ni missions ni générateur : leurs boutons n'encombrent pas l'écran (la map est rebâtie à chaque partie)
+		for _, object in self.arena.folder:GetDescendants() do
+			if object:IsA("ProximityPrompt") and USELESS[object:GetAttribute("ActionKey")] then
+				object.Enabled = false
+			end
+		end
+		for _, entry in self.fuses do
+			self:_setFuse(entry, false)
+		end
+	end
+	self:lights(if on then "night" else "warm")
+	for _, object in self.arena.folder:GetChildren() do
+		local ray = object.Name == "Moon" and object:FindFirstChildOfClass("SpotLight")
+		if ray then
+			local base = ray:GetAttribute("Base") or ray.Brightness
+			ray:SetAttribute("Base", base)
+			ray.Brightness = if on then base * Config.Nightmare.Moon else base
+		end
+	end
+	local grade = Lighting:FindFirstChildOfClass("ColorCorrectionEffect")
+	if grade then
+		grade.Contrast, grade.Saturation = if on then 0.27 else 0.18, if on then -0.16 else -0.08
+	end
 end
 
 function World:lights(mode)

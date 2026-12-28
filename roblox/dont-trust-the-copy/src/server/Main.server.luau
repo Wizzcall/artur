@@ -14,6 +14,7 @@ local Leaderboards = require(script.Parent.Leaderboards)
 local MapBuilder = require(script.Parent.MapBuilder)
 local Monsters = require(script.Parent.Monsters)
 local Round = require(script.Parent.Round).setup(require(script.Parent.Questions), require(script.Parent.Duo))
+local Nightmare = require(script.Parent.Nightmare)(Round)
 local Secrets = require(script.Parent.Secrets)
 local Shop = require(script.Parent.Shop)
 local Voice = require(script.Parent.Voice)
@@ -124,9 +125,12 @@ local voting = false
 local votingEnds = 0
 local mapVotes = {}
 
+local VOTES = table.clone(Config.Maps)
+table.insert(VOTES, "nightmare") -- la Nuit du monstre, dans une map au hasard
+
 local function countVotes()
 	local counts = {}
-	for _, id in Config.Maps do
+	for _, id in VOTES do
 		counts[id] = 0
 	end
 	for player, id in mapVotes do
@@ -160,7 +164,10 @@ end
 
 local function chooseMap()
 	local counts, best, ties = countVotes(), -1, {}
-	for _, id in Config.Maps do
+	for _, id in VOTES do
+		if id == "nightmare" and counts[id] == 0 then
+			continue -- ce mode se choisit, il ne tombe jamais au hasard
+		end
 		if counts[id] > best then
 			best, ties = counts[id], { id }
 		elseif counts[id] == best then
@@ -216,7 +223,7 @@ toServer.OnServerEvent:Connect(function(player, kind, value)
 		return
 	end
 	if kind == "map" then
-		if voting and table.find(Config.Maps, value) then
+		if voting and table.find(VOTES, value) then
 			mapVotes[player] = value
 			sendVotes()
 		end
@@ -291,7 +298,7 @@ Players.PlayerRemoving:Connect(function(player)
 end)
 
 -- ===== Partie =====
-local function gather()
+local function gather(nightmare)
 	local participants = {}
 	for _, player in Rules.shuffle(world.rng, Players:GetPlayers()) do
 		if #participants < Config.MaxParticipants then
@@ -318,17 +325,17 @@ local function gather()
 		end
 	end
 	local index = 0
-	while #participants > 0 and #participants < Config.MinParticipants do
+	while not nightmare and #participants > 0 and #participants < Config.MinParticipants do
 		index += 1
 		table.insert(participants, world:prepareBot(index, names[index] or "Bot " .. index))
 	end
 	return participants
 end
 
-local function playRound()
+local function playRound(nightmare)
 	lobbyOpen = false
 	Secrets.calm() -- plus de grosses têtes : elles fausseraient les avatars copiés
-	local participants = gather()
+	local participants = gather(nightmare)
 	-- Ceux qui ont quitté pendant la préparation
 	for i = #participants, 1, -1 do
 		local p = participants[i]
@@ -336,13 +343,13 @@ local function playRound()
 			table.remove(participants, i)
 		end
 	end
-	if #participants < 3 then
+	if #participants < (if nightmare then 1 else 3) then
 		world:cleanup(participants)
 		lobbyOpen = true
 		return
 	end
 
-	local round = Round.new(world, Config, Rules, world.rng, participants)
+	local round = (if nightmare then Nightmare else Round).new(world, Config, Rules, world.rng, participants)
 	world.round = round
 	for _, p in participants do
 		if p.player then
@@ -361,7 +368,7 @@ local function playRound()
 
 	-- Pendant le premier calme, chacun garde une copie des vrais visages (scène de fin, photos)
 	task.delay(4, function()
-		if world.round == round and round.phase == "CALM" then
+		if world.round == round and (round.phase == "CALM" or nightmare) then
 			local list = {}
 			for _, p in participants do
 				table.insert(list, { name = p.name, model = p.model or p.player and p.player.Character })
@@ -432,7 +439,7 @@ local function playRound()
 		warn("Partie interrompue : " .. tostring(message))
 		toClient:FireAllClients("blackout", { on = false })
 	else
-		task.wait(Config.EndTime)
+		task.wait(if nightmare then Config.Nightmare.EndTime else Config.EndTime)
 	end
 
 	world.round = nil
@@ -461,8 +468,12 @@ while true do
 	task.wait(Config.LobbyTime)
 	voting = false
 	local map = chooseMap()
-	toClient:FireAllClients("toast", { text = { k = "map.chosen", map = { k = "map." .. map } }, seconds = 5 })
+	local nightmare = map == "nightmare"
+	if nightmare then
+		map = Config.Maps[world.rng:NextInteger(1, #Config.Maps)]
+	end
+	toClient:FireAllClients("toast", { text = { k = "map.chosen", map = { k = if nightmare then "map.nightmare" else "map." .. map } }, seconds = 5 })
 	world:setArena(map)
 	toClient:FireAllClients("map", { id = map })
-	playRound()
+	playRound(nightmare)
 end

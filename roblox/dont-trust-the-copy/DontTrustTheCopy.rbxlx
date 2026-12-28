@@ -1002,6 +1002,22 @@ return {
 		SniffTime = 4.5, -- il écoute : bouger ou sortir, c'est être pris
 		Drift = 0.5, -- chance que sa ronde passe près de quelqu'un
 	},
+	-- LA NUIT DU MONSTRE : le mode sans Double ni procès, choisi au vote du lobby (src/server/Nightmare.luau)
+	Nightmare = {
+		Time = 210, -- jusqu'à l'aube
+		TorchTime = 120, -- la pile tient bien plus longtemps : on doit le voir
+		DarkTime = 5, -- attrapé : lampe morte pendant ce temps
+		BelowTime = 18, -- resté plus longtemps que ça au sous-sol : il vient t'y chercher
+		EndTime = 14,
+		Pace = 0.55, -- attente entre deux apparitions, par rapport au jeu normal
+		Lamp = 0.24, -- lampes du plafond, presque éteintes
+		Moon = 2.1, -- la lune, elle, éclaire deux fois plus
+		Ambient = Color3.fromRGB(37, 45, 66), -- une nuit bleue : sombre, mais on y voit
+		Outdoor = Color3.fromRGB(34, 44, 74),
+		-- Le Traqueur, en plus présent. Le reste vient de Stalker ci-dessous.
+		Stalker = { From = 12, Rest = { 6, 10 }, Clear = 28, Roam = 8, SightDark = 18, Calm = 8, Drift = 0.8 },
+	},
+
 	DarkTime = 15, -- attrapé : aucune lampe pendant ce temps
 	DarkSpark = 14, -- puis elle repart avec ces secondes de pile
 
@@ -2902,6 +2918,18 @@ Texts.all = {
 	["map.cabin"] = { "🏔 CABIN", "🏔 CHALET" },
 	["map.school"] = { "🏫 SCHOOL", "🏫 ÉCOLE" },
 	["map.hospital"] = { "🏥 HOSPITAL", "🏥 HÔPITAL" },
+	["map.nightmare"] = { "👁 MONSTER NIGHT", "👁 NUIT DU MONSTRE" },
+	["night.title"] = { "MONSTER NIGHT", "LA NUIT DU MONSTRE" },
+	["night.sub"] = { "Survive until dawn. Press K to hide the screen and film.", "Tiens jusqu'à l'aube. Touche K : vider l'écran pour filmer." },
+	["night.big"] = { "There is only it. And you.", "Il n'y a que lui. Et toi." },
+	["night.role"] = { "No Double, no trial. Just survive. Hide, stay quiet, and don't look back.", "Pas de Double, pas de procès. Survis. Cache-toi, fais silence, et ne te retourne pas." },
+	["night.act2"] = { "It is getting faster…", "Il devient plus rapide…" },
+	["night.act3"] = { "Dawn is close. It knows.", "L'aube approche. Il le sait." },
+	["night.below"] = { "It heard you go down. Get out.", "Il t'a entendu descendre. Remonte." },
+	["night.caught"] = { "It caught you {n} time(s). It let you go. For now.", "Il t'a attrapé {n} fois. Il t'a laissé partir. Pour l'instant." },
+	["night.end"] = { "DAWN", "L'AUBE" },
+	["night.never"] = { "It never caught you.", "Il ne t'a jamais attrapé." },
+	["night.times"] = { "It caught you {n} time(s).", "Il t'a attrapé {n} fois." },
 	["map.vote"] = { "{map}\n{votes} vote(s)", "{map}\n{votes} vote(s)" },
 	["map.chosen"] = { "Tonight: {map}", "Ce soir : {map}" },
 	["role.killer"] = {
@@ -4549,6 +4577,7 @@ local Leaderboards = require(script.Parent.Leaderboards)
 local MapBuilder = require(script.Parent.MapBuilder)
 local Monsters = require(script.Parent.Monsters)
 local Round = require(script.Parent.Round).setup(require(script.Parent.Questions), require(script.Parent.Duo))
+local Nightmare = require(script.Parent.Nightmare)(Round)
 local Secrets = require(script.Parent.Secrets)
 local Shop = require(script.Parent.Shop)
 local Voice = require(script.Parent.Voice)
@@ -4659,9 +4688,12 @@ local voting = false
 local votingEnds = 0
 local mapVotes = {}
 
+local VOTES = table.clone(Config.Maps)
+table.insert(VOTES, "nightmare") -- la Nuit du monstre, dans une map au hasard
+
 local function countVotes()
 	local counts = {}
-	for _, id in Config.Maps do
+	for _, id in VOTES do
 		counts[id] = 0
 	end
 	for player, id in mapVotes do
@@ -4695,7 +4727,10 @@ end
 
 local function chooseMap()
 	local counts, best, ties = countVotes(), -1, {}
-	for _, id in Config.Maps do
+	for _, id in VOTES do
+		if id == "nightmare" and counts[id] == 0 then
+			continue -- ce mode se choisit, il ne tombe jamais au hasard
+		end
 		if counts[id] > best then
 			best, ties = counts[id], { id }
 		elseif counts[id] == best then
@@ -4751,7 +4786,7 @@ toServer.OnServerEvent:Connect(function(player, kind, value)
 		return
 	end
 	if kind == "map" then
-		if voting and table.find(Config.Maps, value) then
+		if voting and table.find(VOTES, value) then
 			mapVotes[player] = value
 			sendVotes()
 		end
@@ -4826,7 +4861,7 @@ Players.PlayerRemoving:Connect(function(player)
 end)
 
 -- ===== Partie =====
-local function gather()
+local function gather(nightmare)
 	local participants = {}
 	for _, player in Rules.shuffle(world.rng, Players:GetPlayers()) do
 		if #participants < Config.MaxParticipants then
@@ -4853,17 +4888,17 @@ local function gather()
 		end
 	end
 	local index = 0
-	while #participants > 0 and #participants < Config.MinParticipants do
+	while not nightmare and #participants > 0 and #participants < Config.MinParticipants do
 		index += 1
 		table.insert(participants, world:prepareBot(index, names[index] or "Bot " .. index))
 	end
 	return participants
 end
 
-local function playRound()
+local function playRound(nightmare)
 	lobbyOpen = false
 	Secrets.calm() -- plus de grosses têtes : elles fausseraient les avatars copiés
-	local participants = gather()
+	local participants = gather(nightmare)
 	-- Ceux qui ont quitté pendant la préparation
 	for i = #participants, 1, -1 do
 		local p = participants[i]
@@ -4871,13 +4906,13 @@ local function playRound()
 			table.remove(participants, i)
 		end
 	end
-	if #participants < 3 then
+	if #participants < (if nightmare then 1 else 3) then
 		world:cleanup(participants)
 		lobbyOpen = true
 		return
 	end
 
-	local round = Round.new(world, Config, Rules, world.rng, participants)
+	local round = (if nightmare then Nightmare else Round).new(world, Config, Rules, world.rng, participants)
 	world.round = round
 	for _, p in participants do
 		if p.player then
@@ -4896,7 +4931,7 @@ local function playRound()
 
 	-- Pendant le premier calme, chacun garde une copie des vrais visages (scène de fin, photos)
 	task.delay(4, function()
-		if world.round == round and round.phase == "CALM" then
+		if world.round == round and (round.phase == "CALM" or nightmare) then
 			local list = {}
 			for _, p in participants do
 				table.insert(list, { name = p.name, model = p.model or p.player and p.player.Character })
@@ -4967,7 +5002,7 @@ local function playRound()
 		warn("Partie interrompue : " .. tostring(message))
 		toClient:FireAllClients("blackout", { on = false })
 	else
-		task.wait(Config.EndTime)
+		task.wait(if nightmare then Config.Nightmare.EndTime else Config.EndTime)
 	end
 
 	world.round = nil
@@ -4996,10 +5031,14 @@ while true do
 	task.wait(Config.LobbyTime)
 	voting = false
 	local map = chooseMap()
-	toClient:FireAllClients("toast", { text = { k = "map.chosen", map = { k = "map." .. map } }, seconds = 5 })
+	local nightmare = map == "nightmare"
+	if nightmare then
+		map = Config.Maps[world.rng:NextInteger(1, #Config.Maps)]
+	end
+	toClient:FireAllClients("toast", { text = { k = "map.chosen", map = { k = if nightmare then "map.nightmare" else "map." .. map } }, seconds = 5 })
 	world:setArena(map)
 	toClient:FireAllClients("map", { id = map })
-	playRound()
+	playRound(nightmare)
 end
 ]]></string>
         </Properties>
@@ -6013,6 +6052,125 @@ return Monsters
       </Item>
       <Item class="ModuleScript" referent="71">
         <Properties>
+          <string name="Name">Nightmare</string>
+          <string name="Source"><![CDATA[-- LA NUIT DU MONSTRE : pas de Double, pas de procès, pas de fusibles. Lui, vous, et tenir jusqu'à l'aube.
+-- Une partie ordinaire (Round) dont on ne garde que la chasse. Personne n'est éliminé : se faire
+-- attraper, c'est le voir de très près, puis se réveiller ailleurs dans la maison.
+return function(Round)
+	local Night = setmetatable({}, { __index = Round })
+	Night.__index = Night
+
+	function Night.new(world, config, rules, rng, participants)
+		local tuned = setmetatable({
+			DarkTime = config.Nightmare.DarkTime,
+			TorchTime = config.Nightmare.TorchTime,
+		}, { __index = config })
+		local self = setmetatable(Round.new(world, tuned, rules, rng, participants), Night)
+		self.nightmare = true
+		-- Personne ne joue le Double ; ce nom vide évite des cas particuliers partout ailleurs
+		self.double = { id = "", name = "", alive = true, isBot = true }
+		return self
+	end
+
+	local function nothing()
+		return false
+	end
+	-- Rien à ramasser, à réparer ni à accuser
+	for _, name in {
+		"pickup", "deposit", "takeCamera", "shoot", "startTask", "doTask", "attack", "scare", "sabotage", "lockDoor",
+		"fakeScream", "placeTrap", "usePower", "protect", "detect", "vote", "bet", "answer", "whisper", "reflect", "haunt",
+		"updateFlaws", "updateEvent", "updatePaths", "updateDuos", "updateTraps", "endFlaw", "openDuo", "actDuo", "closeDuo",
+	} do
+		Night[name] = nothing
+	end
+
+	function Night:outcome()
+		return if self.done or #self:living() == 0 then "HUMANS" else nil
+	end
+
+	function Night:caught(p)
+		if self.phase ~= "HUNT" or not p.alive or type(p.hidden) == "table" or self:outcome() then
+			return false
+		end
+		self:unhide(p)
+		self:spook(p, "stalker")
+		p.caught += 1
+		p.battery, p.torch = 0, false
+		p.darkUntil = self.world:now() + self.config.DarkTime
+		self:updateTorches()
+		self:sendTorch(p)
+		self.world:drag(p, true)
+		self.world:send(p, "grabbed", { times = p.caught })
+		return true
+	end
+
+	-- Le sous-sol n'est pas un abri : il sent qu'on y descend, prévient, puis vient
+	function Night:updateBelow()
+		local now, c = self.world:now(), self.config.Nightmare
+		for _, p in self:living() do
+			if not self.world:below(p) then
+				p.belowAt = nil
+			elseif not p.belowAt then
+				p.belowAt, p.belowTold = now, false
+			elseif now - p.belowAt > c.BelowTime then
+				p.belowAt = nil
+				self:caught(p)
+			elseif now - p.belowAt > c.BelowTime / 3 and not p.belowTold then
+				p.belowTold = true
+				self.world:send(p, "toast", { text = "night.below", seconds = 5 })
+			end
+		end
+	end
+
+	function Night:run()
+		local c = self.config.Nightmare
+		for _, p in self.participants do
+			self.questions.fresh(p)
+		end
+		self.world:send(nil, "nightmare", { on = true })
+		self.world:nightmare(true)
+		self.world:scatter(self:living())
+		for _, p in self:living() do
+			p.torch = true
+			self.world:plate(p, p.name, nil)
+			self.world:send(p, "role", { isDouble = false, isKiller = false, text = "night.role" })
+		end
+		self:setPhase("HUNT", c.Time, "night.title", "night.sub")
+		-- Trois actes : à chaque tiers de la nuit, il court plus vite
+		for act = 1, 3 do
+			self.night = act
+			self.world:startStalker(act, c.Stalker)
+			if act > 1 then
+				self.world:send(nil, "toast", { text = "night.act" .. act, seconds = 5 })
+			end
+			self:waitPhase(c.Time / 3, function()
+				self:updateBelow()
+				return false
+			end)
+			if self:outcome() then
+				break
+			end
+		end
+		self.world:stopStalker()
+		self:updateHidden(true)
+		self.done = true
+		self.phase = "END"
+		self:updateTorches()
+		self.world:nightmare(false)
+		for _, p in self.participants do
+			self.world:send(p, "end", { winner = "HUMANS", nightmare = true, caught = p.caught, duration = c.EndTime })
+		end
+		self.world:wait(4) -- l'aube, avant le bilan
+		return "HUMANS"
+	end
+
+	return Night
+end
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="72">
+        <Properties>
           <string name="Name">Portraits</string>
           <string name="Source"><![CDATA[-- Les tableaux aux murs. Le serveur peint un personnage avec des pièces ; chez chaque joueur, la photo
 -- d'une vraie toile le remplace dès qu'elle est chargée (voir src/client/Paintings.luau).
@@ -6111,7 +6269,7 @@ return Portraits
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="72">
+      <Item class="ModuleScript" referent="73">
         <Properties>
           <string name="Name">Profile</string>
           <string name="Source"><![CDATA[--!strict
@@ -6293,7 +6451,7 @@ return Profile
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="73">
+      <Item class="ModuleScript" referent="74">
         <Properties>
           <string name="Name">Props</string>
           <string name="Source"><![CDATA[-- Bibliothèque de meubles détaillés. Chaque meuble tient dans 8 x 8 studs :
@@ -7833,7 +7991,7 @@ return Props
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="74">
+      <Item class="ModuleScript" referent="75">
         <Properties>
           <string name="Name">Questions</string>
           <string name="Source"><![CDATA[-- Les questions du procès. Chacune porte sur un fait que le serveur a vraiment noté :
@@ -8007,7 +8165,7 @@ return Questions
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="75">
+      <Item class="ModuleScript" referent="76">
         <Properties>
           <string name="Name">Round</string>
           <string name="Source"><![CDATA[-- Déroulé d'une partie. N'appelle aucune API Roblox : tout passe par `world`,
@@ -9753,7 +9911,7 @@ return Round
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="76">
+      <Item class="ModuleScript" referent="77">
         <Properties>
           <string name="Name">Secrets</string>
           <string name="Source"><![CDATA[-- Les codes secrets. Aucun code n'est écrit ici : le propriétaire du jeu les crée depuis le lobby,
@@ -10018,7 +10176,7 @@ return Secrets
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="77">
+      <Item class="ModuleScript" referent="78">
         <Properties>
           <string name="Name">Shop</string>
           <string name="Source"><![CDATA[-- Achats en Robux : packs de pièces, pass VIP, effets exclusifs.
@@ -10110,7 +10268,7 @@ return Shop
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="78">
+      <Item class="ModuleScript" referent="79">
         <Properties>
           <string name="Name">Stalker</string>
           <string name="Source"><![CDATA[-- Le Traqueur : un vrai monstre qui rôde dans la maison pendant la chasse.
@@ -10429,7 +10587,7 @@ return Stalker
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="79">
+      <Item class="ModuleScript" referent="80">
         <Properties>
           <string name="Name">Stations</string>
           <string name="Source"><![CDATA[-- Les neuf missions installées dans les pièces, contre un mur.
@@ -10676,7 +10834,7 @@ return Stations
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="80">
+      <Item class="ModuleScript" referent="81">
         <Properties>
           <string name="Name">Themes</string>
           <string name="Source"><![CDATA[-- Les trois maps : 9 pièces chacune, lues ligne par ligne (3 x 3).
@@ -10868,7 +11026,7 @@ return {
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="81">
+      <Item class="ModuleScript" referent="82">
         <Properties>
           <string name="Name">Voice</string>
           <string name="Source"><![CDATA[-- Vocal de proximité, câblé à la main : sans fil entre le micro et le personnage, personne
@@ -10949,7 +11107,7 @@ return Voice
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="82">
+      <Item class="ModuleScript" referent="83">
         <Properties>
           <string name="Name">World</string>
           <string name="Source"><![CDATA[-- Pont entre les règles (Round) et Roblox : avatars, téléportations, lumières, fusibles.
@@ -12275,7 +12433,7 @@ function World:_front(p)
 end
 
 -- ===== Le Traqueur =====
-function World:startStalker(night)
+function World:startStalker(night, tuning) -- tuning : réglages qui remplacent ceux de Config.Stalker
 	self:stopStalker()
 	local PathfindingService = game:GetService("PathfindingService")
 	local arena, round = self.arena, self.round
@@ -12356,7 +12514,7 @@ function World:startStalker(night)
 		unsniff = function(p)
 			round:unsniff(p)
 		end,
-	}, Config.Stalker, self.rng, night)
+	}, if tuning then setmetatable(table.clone(tuning), { __index = Config.Stalker }) else Config.Stalker, self.rng, night)
 	local point = Instance.new("Part")
 	point.Name = "Prowler"
 	point.Size, point.Transparency = Vector3.one, 1
@@ -12446,12 +12604,12 @@ function World:noise(p, radius)
 end
 
 -- Emporté : au sous-sol pour un joueur, à l'autre bout de la maison pour un bot (il ne sait pas ramper)
-function World:drag(p)
+function World:drag(p, upstairs) -- upstairs : ailleurs dans la maison plutôt qu'au sous-sol
 	local r = root(p)
 	if not r then
 		return
 	end
-	if not p.isBot then
+	if not p.isBot and not upstairs then
 		self:_place(p, CFrame.new(self.arena.cellar), false)
 		return
 	end
@@ -12470,13 +12628,18 @@ function World:_applyLights(mode)
 	local settings = {
 		warm = { true, nil, 1.5 },
 		dim = { true, Color3.fromRGB(150, 160, 230), 1.5 * Config.HuntLight },
+		night = { true, Color3.fromRGB(132, 158, 224), 1.5 * Config.Nightmare.Lamp },
 		alarm = { true, Color3.fromRGB(255, 40, 30), 0.9 },
 		off = { false, Color3.new(0, 0, 0), 0 },
 	}
 	local s = settings[mode]
 	local theme = Themes[self.arena.id]
 	local themeColor = theme.lamp
-	self:_ambient(if mode == "warm" then 1 else Config.HuntAmbient)
+	if mode == "night" then
+		Lighting.Ambient, Lighting.OutdoorAmbient = Config.Nightmare.Ambient, Config.Nightmare.Outdoor
+	else
+		self:_ambient(if mode == "warm" then 1 else Config.HuntAmbient)
+	end
 	for _, lamp in self.arena.lamps do
 		local color = s[2] or themeColor
 		lamp.light.Enabled = s[1]
@@ -12499,6 +12662,35 @@ function World:_ambient(level)
 	local theme = Themes[self.arena.id]
 	Lighting.Ambient = Color3.new():Lerp(theme.ambient, level)
 	Lighting.OutdoorAmbient = Color3.new():Lerp(theme.outdoor, level)
+end
+
+-- La Nuit du monstre : lampes mourantes, grande lune, nuit bleue, et une image plus contrastée
+local USELESS = { ["prompt.task"] = true, ["prompt.place"] = true, ["prompt.touch"] = true }
+function World:nightmare(on)
+	if on then
+		-- Ni missions ni générateur : leurs boutons n'encombrent pas l'écran (la map est rebâtie à chaque partie)
+		for _, object in self.arena.folder:GetDescendants() do
+			if object:IsA("ProximityPrompt") and USELESS[object:GetAttribute("ActionKey")] then
+				object.Enabled = false
+			end
+		end
+		for _, entry in self.fuses do
+			self:_setFuse(entry, false)
+		end
+	end
+	self:lights(if on then "night" else "warm")
+	for _, object in self.arena.folder:GetChildren() do
+		local ray = object.Name == "Moon" and object:FindFirstChildOfClass("SpotLight")
+		if ray then
+			local base = ray:GetAttribute("Base") or ray.Brightness
+			ray:SetAttribute("Base", base)
+			ray.Brightness = if on then base * Config.Nightmare.Moon else base
+		end
+	end
+	local grade = Lighting:FindFirstChildOfClass("ColorCorrectionEffect")
+	if grade then
+		grade.Contrast, grade.Saturation = if on then 0.27 else 0.18, if on then -0.16 else -0.08
+	end
 end
 
 function World:lights(mode)
@@ -12959,29 +13151,29 @@ return World
       </Item>
     </Item>
   </Item>
-  <Item class="ServerStorage" referent="83">
+  <Item class="ServerStorage" referent="84">
     <Properties>
       <string name="Name">ServerStorage</string>
     </Properties>
-    <Item class="Folder" referent="84">
+    <Item class="Folder" referent="85">
       <Properties>
         <string name="Name">Monstres</string>
       </Properties>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="85">
+  <Item class="StarterPlayer" referent="86">
     <Properties>
       <string name="Name">StarterPlayer</string>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="86">
+    <Item class="StarterPlayerScripts" referent="87">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="Folder" referent="87">
+      <Item class="Folder" referent="88">
         <Properties>
           <string name="Name">Client</string>
         </Properties>
-        <Item class="ModuleScript" referent="88">
+        <Item class="ModuleScript" referent="89">
           <Properties>
             <string name="Name">Codes</string>
             <string name="Source"><![CDATA[-- Le panneau « Code secret » du lobby. Le propriétaire y crée aussi ses codes.
@@ -13266,7 +13458,7 @@ return Codes
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="89">
+        <Item class="ModuleScript" referent="90">
           <Properties>
             <string name="Name">Detail</string>
             <string name="Source"><![CDATA[-- Les petits détails (poignées, livres, clous…) ne sont dessinés que près de toi.
@@ -13310,7 +13502,7 @@ return Detail
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="90">
+        <Item class="ModuleScript" referent="91">
           <Properties>
             <string name="Name">Doctor</string>
             <string name="Source"><![CDATA[-- Studio seulement : l'écran de diagnostic. Il dit ce qui a chargé, ce qui a échoué,
@@ -13448,7 +13640,7 @@ return Doctor
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="91">
+        <Item class="ModuleScript" referent="92">
           <Properties>
             <string name="Name">Duet</string>
             <string name="Source"><![CDATA[-- La mission à deux, à l'écran : l'un voit le secret, l'autre a les boutons.
@@ -13603,7 +13795,7 @@ return Duet
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="92">
+        <Item class="ModuleScript" referent="93">
           <Properties>
             <string name="Name">Events</string>
             <string name="Source"><![CDATA[-- Les événements de la nuit, côté joueur : sons, et la chose qui traverse la maison
@@ -13896,7 +14088,7 @@ return Events
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="93">
+        <Item class="ModuleScript" referent="94">
           <Properties>
             <string name="Name">Extras</string>
             <string name="Source"><![CDATA[-- Phrases rapides, appareil photo, pouvoirs des fantômes et écoute du vocal
@@ -14158,7 +14350,7 @@ return Extras
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="94">
+        <Item class="ModuleScript" referent="95">
           <Properties>
             <string name="Name">Faces</string>
             <string name="Source"><![CDATA[-- Le vrai visage de chacun, copié au tout début de la partie, avant le premier déguisement.
@@ -14286,7 +14478,7 @@ return Faces
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="95">
+        <Item class="ModuleScript" referent="96">
           <Properties>
             <string name="Name">Finale</string>
             <string name="Source"><![CDATA[-- La scène de fin, au ralenti : le Double reprend son vrai visage, puis montre l'autre.
@@ -14593,7 +14785,7 @@ return Finale
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="96">
+        <Item class="ModuleScript" referent="97">
           <Properties>
             <string name="Name">Flames</string>
             <string name="Source"><![CDATA[-- Les flammes vivent : la lumière des bougies et des cheminées tremble, chacune à son rythme.
@@ -14634,11 +14826,11 @@ return Flames
 ]]></string>
           </Properties>
         </Item>
-        <Item class="Folder" referent="97">
+        <Item class="Folder" referent="98">
           <Properties>
             <string name="Name">Flesh</string>
           </Properties>
-          <Item class="ModuleScript" referent="98">
+          <Item class="ModuleScript" referent="99">
             <Properties>
               <string name="Name">Foot</string>
               <string name="Source"><![CDATA[-- Généré par tools/sculpt.py
@@ -14652,7 +14844,7 @@ return {
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="99">
+          <Item class="ModuleScript" referent="100">
             <Properties>
               <string name="Name">Hair</string>
               <string name="Source"><![CDATA[-- Généré par tools/sculpt.py
@@ -14666,7 +14858,7 @@ return {
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="100">
+          <Item class="ModuleScript" referent="101">
             <Properties>
               <string name="Name">Hand</string>
               <string name="Source"><![CDATA[-- Généré par tools/sculpt.py
@@ -14680,7 +14872,7 @@ return {
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="101">
+          <Item class="ModuleScript" referent="102">
             <Properties>
               <string name="Name">Head</string>
               <string name="Source"><![CDATA[-- Généré par tools/sculpt.py
@@ -14694,7 +14886,7 @@ return {
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="102">
+          <Item class="ModuleScript" referent="103">
             <Properties>
               <string name="Name">Jaw</string>
               <string name="Source"><![CDATA[-- Généré par tools/sculpt.py
@@ -14708,7 +14900,7 @@ return {
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="103">
+          <Item class="ModuleScript" referent="104">
             <Properties>
               <string name="Name">LowerArm</string>
               <string name="Source"><![CDATA[-- Généré par tools/sculpt.py
@@ -14722,7 +14914,7 @@ return {
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="104">
+          <Item class="ModuleScript" referent="105">
             <Properties>
               <string name="Name">LowerLeg</string>
               <string name="Source"><![CDATA[-- Généré par tools/sculpt.py
@@ -14736,7 +14928,7 @@ return {
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="105">
+          <Item class="ModuleScript" referent="106">
             <Properties>
               <string name="Name">LowerTorso</string>
               <string name="Source"><![CDATA[-- Généré par tools/sculpt.py
@@ -14750,7 +14942,7 @@ return {
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="106">
+          <Item class="ModuleScript" referent="107">
             <Properties>
               <string name="Name">UpperArm</string>
               <string name="Source"><![CDATA[-- Généré par tools/sculpt.py
@@ -14764,7 +14956,7 @@ return {
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="107">
+          <Item class="ModuleScript" referent="108">
             <Properties>
               <string name="Name">UpperLeg</string>
               <string name="Source"><![CDATA[-- Généré par tools/sculpt.py
@@ -14778,7 +14970,7 @@ return {
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="108">
+          <Item class="ModuleScript" referent="109">
             <Properties>
               <string name="Name">UpperTorso</string>
               <string name="Source"><![CDATA[-- Généré par tools/sculpt.py
@@ -14793,7 +14985,7 @@ return {
             </Properties>
           </Item>
         </Item>
-        <Item class="ModuleScript" referent="109">
+        <Item class="ModuleScript" referent="110">
           <Properties>
             <string name="Name">Footsteps</string>
             <string name="Source"><![CDATA[-- Bruits de pas de tout le monde, selon la matière du sol. Remplace le son de course de Roblox.
@@ -14913,7 +15105,7 @@ return Footsteps
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="110">
+        <Item class="ModuleScript" referent="111">
           <Properties>
             <string name="Name">Haunts</string>
             <string name="Source"><![CDATA[-- Événements effrayants, propres à chaque joueur : « tu as vu ça ? » « non… »
@@ -14935,7 +15127,7 @@ local Music = require(script.Parent:WaitForChild("Music"))
 local Torch = require(script.Parent:WaitForChild("Torch"))
 local Vignette = require(script.Parent:WaitForChild("Vignette"))
 
-local Haunts = {}
+local Haunts = { pace = 1, peak = nil :: (() -> boolean)? } -- la Nuit du monstre change le rythme, et remplace les sommets
 
 local random = Random.new()
 local FLAT = Vector3.new(1, 0, 1)
@@ -15306,7 +15498,7 @@ end
 -- `canHaunt()` : nil, "CALM" ou "HUNT". `mapName()` : la map en cours.
 function Haunts.start(config, canHaunt, mapName)
 	local function between(range)
-		return random:NextNumber(range[1], range[2]) * (1 - config.HauntPerNight * (currentNight - 1))
+		return Haunts.pace * random:NextNumber(range[1], range[2]) * (1 - config.HauntPerNight * (currentNight - 1))
 	end
 	task.spawn(function()
 		while true do
@@ -15319,8 +15511,12 @@ function Haunts.start(config, canHaunt, mapName)
 			task.wait(rest / 2)
 			if canHaunt() then
 				-- Parfois la montée ne donne rien : on ne peut pas apprendre le rythme
-				if build(between(config.DreadBuild), canHaunt) and random:NextNumber() > config.DreadFalse then
-					happen(PEAKS)
+				if build(between(config.DreadBuild), canHaunt) and random:NextNumber() > config.DreadFalse * Haunts.pace then
+					if Haunts.peak then
+						Haunts.peak()
+					else
+						happen(PEAKS)
+					end
 				end
 				Music.duck(false)
 				Vignette.set(0, 2.5)
@@ -15390,7 +15586,7 @@ return Haunts
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="111">
+        <Item class="ModuleScript" referent="112">
           <Properties>
             <string name="Name">Jobs</string>
             <string name="Source"><![CDATA[-- Les métiers : un bouton (touche H), un pouvoir par nuit, et ce qu'on voit quand on s'en sert.
@@ -15549,7 +15745,7 @@ return Jobs
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="112">
+        <Item class="ModuleScript" referent="113">
           <Properties>
             <string name="Name">Locker</string>
             <string name="Source"><![CDATA[-- « Mon monstre » : ton niveau, et le look et le cri que tu portes quand tu es le Double.
@@ -15688,7 +15884,7 @@ return Locker
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="113">
+        <Item class="LocalScript" referent="114">
           <Properties>
             <string name="Name">Main</string>
             <string name="Source"><![CDATA[-- Interface, caméra et entrées du joueur
@@ -15705,6 +15901,7 @@ local Texts = require(ReplicatedStorage.Shared:WaitForChild("Texts"))
 local Ui = require(script.Parent:WaitForChild("Ui"))
 local Haunts = require(script.Parent:WaitForChild("Haunts"))
 local Screamer = require(script.Parent:WaitForChild("Screamer"))
+local Terror = require(script.Parent:WaitForChild("Terror"))
 local Footsteps = require(script.Parent:WaitForChild("Footsteps"))
 local Music = require(script.Parent:WaitForChild("Music"))
 local MiniGames = require(script.Parent:WaitForChild("MiniGames"))
@@ -16376,9 +16573,20 @@ local amDead = false
 local currentPhase = "LOBBY"
 local inRound = false -- faux pour un joueur arrivé en cours de partie, resté au lobby
 local currentMap = ""
+local nightmare = false -- la Nuit du monstre
+local filming = false -- écran vidé pour filmer (touche K)
+local function film(on)
+	filming = on
+	gui.Enabled = not on
+end
+UserInputService.InputBegan:Connect(function(input)
+	if input.KeyCode == Enum.KeyCode.K and nightmare and (gui.Enabled or filming) and not UserInputService:GetFocusedTextBox() then
+		film(not filming)
+	end
+end)
 Haunts.start(Config, function()
 	-- Quand le monstre est tout près, le reste se tait
-	return if inRound and gui.Enabled and not Prowler.near() and not MiniGames.isOpen() and not Duet.isOpen() and not amDead and (currentPhase == "CALM" or currentPhase == "HUNT") then currentPhase else nil
+	return if inRound and (gui.Enabled or filming) and not Terror.busy() and not Prowler.near() and not MiniGames.isOpen() and not Duet.isOpen() and not amDead and (currentPhase == "CALM" or currentPhase == "HUNT") then currentPhase else nil
 end, function()
 	return currentMap
 end)
@@ -16399,7 +16607,10 @@ local function myMonster()
 	return if Creature.Looks[currentMap] then currentMap else "stalker"
 end
 Prowler.start(myMonster, function()
-	return gui.Enabled and inRound and not amDead and not Screamer.busy() and not Mutation.busy()
+	return (gui.Enabled or filming) and inRound and not amDead and not Screamer.busy() and not Mutation.busy() and not Terror.busy()
+end)
+Terror.start(myMonster, function()
+	return nightmare and inRound and not amDead and currentPhase == "HUNT" and not Prowler.near() and not Terror.busy()
 end)
 
 local handlers = {}
@@ -16490,6 +16701,29 @@ function handlers.caught(data)
 		showToast({ k = "toast.caught", seconds = data.seconds }, 6)
 	end)
 end
+-- La Nuit du monstre
+local function setNightmare(on)
+	nightmare = on
+	Haunts.pace = if on then Config.Nightmare.Pace else 1
+	Haunts.peak = if on then Terror.haunt else nil
+	Haunts.watcher(if on then 3 else 0) -- quelqu'un regarde déjà par la fenêtre
+	if not on then
+		Terror.clean()
+		if filming then
+			film(false)
+		end
+	end
+end
+function handlers.nightmare(data)
+	setNightmare(data.on)
+end
+function handlers.grabbed(data)
+	huntToken += 1
+	Prowler.stop()
+	Terror.grab(overlayGui, function()
+		showToast({ k = "night.caught", n = data.times }, 4)
+	end)
+end
 function handlers.gesture(data)
 	Mirror.gesture(data)
 end
@@ -16554,10 +16788,13 @@ function handlers.phase(data)
 	sniffToken += 1
 	title.Text = if data.night > 0 then t({ k = "night", n = data.night }) .. string.upper(t(data.title)) else t(data.title)
 	subtitle.Text = t(data.subtitle)
-	hud.step(data.phase)
+	hud.step(if nightmare then "" else data.phase)
 	Music.play(data.phase)
 	Music.ambience(if data.phase == "CALM" or data.phase == "BLACKOUT" or data.phase == "HUNT" then currentMap else nil)
-	taskLabel.Visible = inRound and not amDead and data.phase == "HUNT"
+	if data.phase ~= "HUNT" and nightmare then
+		setNightmare(false)
+	end
+	taskLabel.Visible = inRound and not amDead and data.phase == "HUNT" and not nightmare
 	endsAt = os.clock() + data.duration
 	currentPhase = data.phase
 	memo.Visible = false -- le mot secret ne s'affiche que pendant le calme
@@ -16575,7 +16812,7 @@ function handlers.phase(data)
 	powers.Visible = next(kit) ~= nil and not amDead and data.phase == "HUNT"
 	torchButton.Visible = inRound and not amDead and (data.phase == "CALM" or data.phase == "HUNT")
 	Extras.phase(data.phase, inRound, amDead)
-	Tips.phase(data.phase, inRound, amDead)
+	Tips.phase(data.phase, inRound and not nightmare, amDead)
 	Jobs.phase(data.phase, amDead)
 	Weather.phase(data.phase, currentMap, inRound)
 	if data.phase ~= "HUNT" then
@@ -16596,7 +16833,7 @@ function handlers.phase(data)
 			b.Visible = kit[power] == true
 		end
 		attackReadyAt = os.clock() + Config.AttackDelay
-		showBig(string.upper(t(data.title)), RED, t("hunt.big"), 3)
+		showBig(string.upper(t(data.title)), RED, t(if nightmare then "night.big" else "hunt.big"), 3)
 		shake(0.6)
 	elseif data.phase == "LOBBY" then
 		isDouble, isKiller, amDead, inRound = false, false, false, false
@@ -16721,8 +16958,10 @@ function handlers.maps(data)
 		myMap = nil -- nouveau vote
 	end
 	local choices = {}
-	for i, id in Config.Maps do
-		local color = ({ Color3.fromRGB(120, 78, 48), Color3.fromRGB(58, 98, 90), Color3.fromRGB(70, 110, 130) })[i]
+	local list = table.clone(Config.Maps)
+	table.insert(list, "nightmare")
+	for i, id in list do
+		local color = ({ Color3.fromRGB(120, 78, 48), Color3.fromRGB(58, 98, 90), Color3.fromRGB(70, 110, 130), Color3.fromRGB(120, 16, 24) })[i]
 		local mark = if id == myMap then "✔ " else ""
 		table.insert(choices, { mark .. t({ k = "map.vote", map = { k = "map." .. id }, votes = data.counts[id] }), color, id })
 	end
@@ -17032,6 +17271,15 @@ handlers["end"] = function(data)
 	Tips.phase("END", false, amDead)
 	Jobs.phase("END", true)
 	Weather.phase("END", currentMap, false)
+	if data.nightmare then
+		setNightmare(false)
+		Prowler.stop()
+		Sneak.allow(false)
+		torchButton.Visible = false
+		hud.quiet(false)
+		showBig(t("night.end"), GREEN, t(if data.caught == 0 then "night.never" else { k = "night.times", n = data.caught }), 4)
+		return
+	end
 	if inRound and data.finale then
 		-- On laisse finir le cri de la dernière victime
 		local limit = os.clock() + 2
@@ -17114,7 +17362,7 @@ end
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="114">
+        <Item class="ModuleScript" referent="115">
           <Properties>
             <string name="Name">Materials</string>
             <string name="Source"><![CDATA[-- Les vraies surfaces : photos de bois, plâtre, carrelage… posées sur la map chez chaque joueur.
@@ -17240,7 +17488,7 @@ return Materials
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="115">
+        <Item class="ModuleScript" referent="116">
           <Properties>
             <string name="Name">Menu</string>
             <string name="Source"><![CDATA[-- Menu principal (☰ ou touche P) : boutons à l'écran, rappel des touches, et dans Studio,
@@ -17414,7 +17662,7 @@ return Menu
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="116">
+        <Item class="ModuleScript" referent="117">
           <Properties>
             <string name="Name">MiniGames</string>
             <string name="Source"><![CDATA[-- Les neuf missions sont de vrais mini-jeux à l'écran. Pendant que tu joues,
@@ -17976,7 +18224,7 @@ return MiniGames
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="117">
+        <Item class="ModuleScript" referent="118">
           <Properties>
             <string name="Name">Mirror</string>
             <string name="Source"><![CDATA[-- Le Test du miroir : les gestes des deux suspects, animés chez chaque joueur pour rester fluides.
@@ -18136,7 +18384,7 @@ return Mirror
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="118">
+        <Item class="ModuleScript" referent="119">
           <Properties>
             <string name="Name">Music</string>
             <string name="Source"><![CDATA[-- La musique suit la peur : un fond par phase, une nappe qui monte quand il approche,
@@ -18265,7 +18513,7 @@ return Music
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="119">
+        <Item class="ModuleScript" referent="120">
           <Properties>
             <string name="Name">Mutation</string>
             <string name="Source"><![CDATA[-- Le Double se transforme en monstre.
@@ -19163,7 +19411,7 @@ return Mutation
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="120">
+        <Item class="ModuleScript" referent="121">
           <Properties>
             <string name="Name">Paintings</string>
             <string name="Source"><![CDATA[-- De vraies toiles du domaine public (Matejko, Le Greco, Böcklin, Whistler, Rubens…) dans les cadres.
@@ -19252,7 +19500,7 @@ return Paintings
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="121">
+        <Item class="ModuleScript" referent="122">
           <Properties>
             <string name="Name">Prologue</string>
             <string name="Source"><![CDATA[-- La toute première minute d'un nouveau joueur : il se réveille dans un couloir. Au bout, quelqu'un
@@ -19432,7 +19680,7 @@ return Prologue
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="122">
+        <Item class="ModuleScript" referent="123">
           <Properties>
             <string name="Name">Prowler</string>
             <string name="Source"><![CDATA[-- Le Traqueur, chez chaque joueur : son corps, sa voix, et la peur qui monte quand il approche.
@@ -19637,7 +19885,7 @@ return Prowler
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="123">
+        <Item class="ModuleScript" referent="124">
           <Properties>
             <string name="Name">Report</string>
             <string name="Source"><![CDATA[-- Le bilan de la partie : niveau, chiffres, récompenses du groupe, et ta tête quand tu as eu peur.
@@ -19846,7 +20094,7 @@ return Report
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="124">
+        <Item class="ModuleScript" referent="125">
           <Properties>
             <string name="Name">Rumble</string>
             <string name="Source"><![CDATA[-- La manette vibre : sourdement quand il approche, d'un coup quand il crie.
@@ -19914,7 +20162,7 @@ return Rumble
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="125">
+        <Item class="ModuleScript" referent="126">
           <Properties>
             <string name="Name">Screamer</string>
             <string name="Source"><![CDATA[-- Screamer plein écran, réservé à deux moments : ta mort et la poupée maudite.
@@ -20010,7 +20258,7 @@ return Screamer
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="126">
+        <Item class="ModuleScript" referent="127">
           <Properties>
             <string name="Name">Sculpt</string>
             <string name="Source"><![CDATA[-- Prépare le monstre sculpté, au lancement. Dans l'ordre :
@@ -20183,7 +20431,7 @@ return Sculpt
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="127">
+        <Item class="ModuleScript" referent="128">
           <Properties>
             <string name="Name">Sneak</string>
             <string name="Source"><![CDATA[-- Marcher sans bruit : lent, mais le Traqueur n'entend rien. Ctrl (maintenu), stick gauche, ou le bouton.
@@ -20245,7 +20493,621 @@ return Sneak
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="128">
+        <Item class="ModuleScript" referent="129">
+          <Properties>
+            <string name="Name">Terror</string>
+            <string name="Source"><![CDATA[-- La Nuit du monstre, chez chaque joueur : on le VOIT. Six apparitions dans la maison, et quatre
+-- gros plans quand il t'attrape, filmés dans un décor noir avec une lumière rasante qui creuse la peau.
+local Debris = game:GetService("Debris")
+local Lighting = game:GetService("Lighting")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Creature = require(Shared:WaitForChild("Creature"))
+local Sounds = require(Shared:WaitForChild("Sounds"))
+local Sfx = require(Shared:WaitForChild("Sfx"))
+local Music = require(script.Parent:WaitForChild("Music"))
+local Mutation = require(script.Parent:WaitForChild("Mutation"))
+local Torch = require(script.Parent:WaitForChild("Torch"))
+
+local Terror = {}
+
+local busy = false -- pendant un gros plan
+function Terror.busy()
+	return busy
+end
+
+local random = Random.new()
+local FLAT = Vector3.new(1, 0, 1)
+local COLD, WARM = Color3.fromRGB(138, 170, 255), Color3.fromRGB(255, 226, 196)
+local look = function()
+	return "stalker"
+end
+local allowed = function()
+	return false
+end
+
+-- ===== Où le mettre =====
+local function arena()
+	local map = workspace:FindFirstChild("Map")
+	return map and map:FindFirstChild("Arena")
+end
+
+local function eye()
+	return workspace.CurrentCamera.CFrame.Position
+end
+
+local function viewpoint()
+	local camera = workspace.CurrentCamera.CFrame
+	local way = camera.LookVector * FLAT
+	if way.Magnitude < 0.1 then
+		return nil
+	end
+	return Vector3.new(camera.X, if camera.Y < -5 then -15 else 0, camera.Z), way.Unit
+end
+
+local function open(from, to)
+	local folder = arena()
+	if not folder then
+		return false
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { folder }
+	return workspace:Raycast(from, to - from, params) == nil
+end
+
+-- Assez de place pour son corps : ni mur ni meuble
+local function clear(spot)
+	local params = OverlapParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { arena() }
+	for _, part in workspace:GetPartBoundsInBox(CFrame.new(spot + Vector3.new(0, 4.6, 0)), Vector3.new(3.4, 6.4, 3.4), params) do
+		if part.CanCollide then
+			return false
+		end
+	end
+	return true
+end
+
+-- Une place libre et bien visible, devant toi ; `spread` : écart maximal avec ton regard, en radians
+local function ahead(low, high, spread)
+	local feet, way = viewpoint()
+	if not feet or not arena() then
+		return nil
+	end
+	for _ = 1, 18 do
+		local spot = feet + CFrame.Angles(0, random:NextNumber(-spread, spread), 0) * way * random:NextNumber(low, high)
+		if open(eye(), spot + Vector3.new(0, 5.6, 0)) and clear(spot) and not open(spot + Vector3.new(0, 3, 0), spot - Vector3.new(0, 2, 0)) then
+			return spot
+		end
+	end
+	return nil
+end
+
+-- La lumière générale, le temps d'un plan. On ne la rend que si le serveur ne l'a pas changée entre-temps.
+local base, tinted
+local function relight(color)
+	local current = Lighting.Ambient
+	if color then
+		if base == nil or current ~= tinted then
+			base = current
+		end
+		Lighting.Ambient = color
+		tinted = Lighting.Ambient
+	elseif base then
+		if current == tinted then
+			Lighting.Ambient = base
+		end
+		base = nil
+	end
+end
+
+-- ===== Son corps et sa lumière =====
+local function lamp(class, color, brightness, range, parent)
+	local holder = Instance.new("Part")
+	holder.Name = "TerrorLight"
+	holder.Size, holder.Transparency = Vector3.one * 0.1, 1
+	holder.Anchored, holder.CanCollide, holder.CanQuery, holder.CanTouch, holder.CastShadow = true, false, false, false, false
+	local light = Instance.new(class)
+	light.Color, light.Brightness, light.Range = color, brightness, range
+	if class == "SpotLight" then
+		light.Face, light.Angle, light.Shadows = Enum.NormalId.Front, 70, true
+	end
+	light.Parent = holder
+	holder.Parent = parent
+	return holder, light
+end
+
+local function summon()
+	local rig = Creature.build(look())
+	rig.model.Name = "Terror"
+	Creature.scale(rig, 0.92)
+	local body = { rig = rig, tilt = 0, twitchAt = 0 }
+	body.glow = lamp("PointLight", WARM, 1.3, 11, rig.model) -- le visage, par en dessous
+	body.rim = lamp("SpotLight", COLD, 7, 18, rig.model) -- le contour : sa silhouette se détache du noir
+	rig.model.Parent = workspace.CurrentCamera
+	-- Où il est, où il regarde ; `how` : pose du corps. Renvoie son visage.
+	function body.stand(spot, to, how)
+		local now = os.clock()
+		if now > body.twitchAt then -- sa tête bouge par à-coups, jamais en douceur
+			body.twitchAt = now + random:NextNumber(0.07, 0.45)
+			body.tilt = random:NextNumber(-0.65, 0.65)
+		end
+		local way = (to - spot) * FLAT
+		way = if way.Magnitude > 0.1 then way.Unit else Vector3.zAxis
+		local ground = CFrame.lookAt(spot, spot + way)
+		local face
+		if how.crawl then
+			face = Creature.crawl(rig, if how.ceiling then ground * CFrame.Angles(0, 0, math.pi) else ground, how.crawl, body.tilt * 0.4, how.jaw or 0.4, how.twist or 0)
+		else
+			face = Creature.pose(rig, ground, 0, 0, how.reach or 0, if how.still then how.tilt or 0.3 else body.tilt, how.jaw or 0.2)
+		end
+		local up = if how.ceiling then -1 else 1
+		body.glow.Position = face + way * 1.7 - Vector3.new(0, 1.3 * up, 0)
+		body.rim.CFrame = CFrame.lookAt(spot - way * 5 + Vector3.new(0, 10 * up, 0), face)
+		return face
+	end
+	function body.gone()
+		rig.model:Destroy()
+	end
+	return body
+end
+
+-- Répète `step(temps écoulé)` à chaque image ; s'arrête si `step` renvoie vrai, ou si la partie l'exige
+local function during(seconds, step)
+	local start = os.clock()
+	while os.clock() - start < seconds do
+		if not allowed() then
+			return false
+		end
+		if step(os.clock() - start) then
+			return true
+		end
+		RunService.RenderStepped:Wait()
+	end
+	return true
+end
+
+local function at(list, volume, position, speed)
+	local holder = Instance.new("Attachment")
+	holder.WorldPosition = position
+	holder.Parent = workspace.Terrain
+	Debris:AddItem(holder, 10)
+	return Sfx.play(list, volume, holder, speed, 9)
+end
+
+-- Le noir complet autour de toi, un instant : il en profite toujours
+local function dark(seconds)
+	local folder, off = arena(), {}
+	for _, object in if folder then folder:GetChildren() else {} do
+		for _, light in if object.Name == "Lamp" or object.Name == "Moon" then object:GetChildren() else {} do
+			if light:IsA("Light") and light.Enabled then
+				light.Enabled = false
+				table.insert(off, light)
+			end
+		end
+	end
+	if Torch.isOn() then
+		Torch.fail(seconds)
+	end
+	task.delay(seconds, function()
+		for _, light in off do
+			light.Enabled = true
+		end
+	end)
+end
+
+local function jolt(strength)
+	local camera = workspace.CurrentCamera
+	camera.FieldOfView = 70 - 16 * strength
+	TweenService:Create(camera, TweenInfo.new(0.8, Enum.EasingStyle.Elastic, Enum.EasingDirection.Out), { FieldOfView = 70 }):Play()
+end
+
+-- Il fond sur toi à quatre pattes et disparaît contre ton visage
+local function charge(body, from)
+	Mutation.cry(0.85)
+	return during(0.75, function(t)
+		local goal = (viewpoint() or from)
+		local k = math.min(1, t / 0.7) ^ 1.6
+		local gap = (goal - from) * FLAT
+		local reach = math.max(0, gap.Magnitude - 3.4)
+		body.stand(from + (if gap.Magnitude > 0.1 then gap.Unit else Vector3.zAxis) * reach * k, goal, { crawl = t * 26, jaw = 1 })
+	end)
+end
+
+-- ===== Les six apparitions =====
+-- Chacune renvoie faux si l'endroit ne s'y prête pas : on en tente alors une autre.
+
+-- 1. Il est là, au bout de la pièce. Il te regarde. Puis il n'y est plus… ou il court.
+local function stare()
+	local spot = ahead(15, 30, 0.45)
+	if not spot then
+		return false
+	end
+	dark(0.3)
+	task.wait(0.3)
+	local body = summon()
+	at(Sounds.Monster.bone, 1.6, spot + Vector3.new(0, 5, 0))
+	local attack = random:NextNumber() < 0.5
+	during(random:NextNumber(2.2, 3.6), function(t)
+		body.stand(spot, eye(), { jaw = math.min(0.9, t * 0.3), reach = math.min(0.35, t * 0.12) })
+		return ((eye() - spot) * FLAT).Magnitude < 10
+	end)
+	if attack and allowed() then
+		charge(body, spot)
+		jolt(1)
+	end
+	dark(0.8)
+	body.gone()
+	if not attack then
+		task.wait(0.9)
+		local feet, way = viewpoint()
+		if feet then
+			at(Sounds.Haunt.breath, 2, feet - way * 3 + Vector3.new(0, 5, 0), 0.75)
+		end
+	end
+	return true
+end
+
+-- 2. On respire dans ton dos. Ne te retourne pas.
+local function behind()
+	local feet, way = viewpoint()
+	local spot = feet and feet - way * 6
+	if not spot or not clear(spot) or not open(eye(), spot + Vector3.new(0, 5.6, 0)) then
+		return false
+	end
+	at(Sounds.Haunt.breath, 2.4, spot + Vector3.new(0, 5, 0), 0.7)
+	local seen = false
+	during(7, function(t)
+		if t > 3.2 and t < 3.25 then
+			at(Sounds.Monster.bone, 1.6, spot + Vector3.new(0, 5, 0))
+		end
+		local gap = (spot - eye()) * FLAT
+		seen = gap.Magnitude < 13 and gap.Magnitude > 3 and workspace.CurrentCamera.CFrame.LookVector:Dot(gap.Unit) > 0.6
+		return seen or gap.Magnitude >= 13
+	end)
+	if not seen then
+		return true -- il était là. Tu ne l'as pas su.
+	end
+	local body = summon()
+	Mutation.cry(0.9)
+	jolt(1.1)
+	during(0.75, function(t)
+		local gap = (eye() - spot) * FLAT
+		body.stand(spot + gap.Unit * math.max(0, gap.Magnitude - 3.6) * math.min(1, t / 0.4), eye(), { reach = 1, jaw = 1 })
+	end)
+	dark(0.7)
+	body.gone()
+	return true
+end
+
+-- 3. Quelque chose traverse l'encadrement d'une porte, au fond
+local function crossing()
+	local middle = ahead(13, 30, 0.4)
+	local feet = viewpoint()
+	if not middle or not feet then
+		return false
+	end
+	local side = CFrame.Angles(0, math.pi / 2, 0) * ((middle - feet) * FLAT).Unit * (if random:NextNumber() < 0.5 then 1 else -1)
+	local up = Vector3.new(0, 3.4, 0)
+	for width = 6, 13 do
+		local from, to = middle - side * width, middle + side * width
+		if not open(from + up, to + up) then
+			return false
+		end
+		if not open(eye(), from + up) and not open(eye(), to + up) then
+			local body = summon()
+			at(Sounds.Haunt.run, 3, middle, 0.8)
+			during(0.7, function(t)
+				body.stand(from:Lerp(to, t / 0.7), to + side * 5, { crawl = t * 24, jaw = 0.5 })
+			end)
+			body.gone()
+			at(Sounds.Monster.voice, 2, to)
+			return true
+		end
+	end
+	return false
+end
+
+-- 4. Une goutte. Il est au plafond, et il passe au-dessus de toi.
+local function ceiling()
+	local spot = ahead(9, 17, 0.35)
+	local folder = arena()
+	if not spot or not folder then
+		return false
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { folder }
+	local roof = workspace:Raycast(spot + Vector3.new(0, 5, 0), Vector3.new(0, 14, 0), params)
+	if not roof or roof.Position.Y - spot.Y < 9 then
+		return false
+	end
+	at(Sounds.Haunt.drip, 2, spot)
+	task.wait(0.8)
+	local body = summon()
+	at(Sounds.Haunt.tap, 2, roof.Position, 0.6)
+	local feet = viewpoint() or spot
+	local over = (feet - spot) * FLAT
+	local from = Vector3.new(spot.X, roof.Position.Y - 0.2, spot.Z)
+	local to = from + over + over.Unit * 6
+	during(2.6, function(t)
+		body.stand(from:Lerp(to, (t / 2.6) ^ 1.4), to + over.Unit * 9, { crawl = t * 11, ceiling = true, jaw = 0.6, twist = math.sin(t * 2) * 0.8 })
+	end)
+	body.gone()
+	at(Sounds.Haunt.growl, 2.4, to, 0.8)
+	return true
+end
+
+-- 5. Trois éclairs. À chacun, il est plus près.
+local FLASH = Color3.fromRGB(96, 112, 156)
+local function storm()
+	local far = ahead(20, 32, 0.3)
+	local feet = viewpoint()
+	if not far or not feet then
+		return false
+	end
+	dark(2.9)
+	Music.duck(true)
+	local body = summon()
+	body.rig.model.Parent = nil
+	for i, share in { 1, 0.55, 0 } do
+		task.wait(if i == 1 then 0.6 else 0.7)
+		if not allowed() then
+			break
+		end
+		local here = viewpoint() or feet
+		local gap = (far - here) * FLAT
+		if gap.Magnitude < 6 then
+			break
+		end
+		local spot = here + gap.Unit * math.max(4.2, gap.Magnitude * share)
+		relight(FLASH)
+		body.rig.model.Parent = workspace.CurrentCamera
+		if i == 3 then
+			Mutation.cry(0.9)
+			jolt(1.1)
+		else
+			Sfx.play(Sounds.Haunt.thunder, 0.8, nil, 1.1)
+		end
+		during(if i == 3 then 0.7 else 0.17, function()
+			body.stand(spot, eye(), { still = i < 3, tilt = i * 0.25, reach = i / 3, jaw = i / 3 })
+		end)
+		body.rig.model.Parent = nil
+		if not Terror.busy() then -- sinon le gros plan tient la lumière, et la rendra
+			relight(nil)
+		end
+	end
+	body.gone()
+	Music.duck(false)
+	return true
+end
+
+-- 6. Il ne bouge que si tu ne le regardes pas
+local function statue()
+	local spot = ahead(18, 30, 0.4)
+	if not spot then
+		return false
+	end
+	local body = summon()
+	local pose = { still = true, tilt = 0.3, reach = 0.1, jaw = 0.2 }
+	local last, moved = os.clock(), false
+	local close = false
+	during(11, function()
+		local now = os.clock()
+		local dt = now - last
+		last = now
+		local gap = (eye() - spot) * FLAT
+		local watched = workspace.CurrentCamera.CFrame.LookVector:Dot(-gap.Unit) > 0.45 and open(eye(), spot + Vector3.new(0, 5.6, 0))
+		if not watched then
+			spot += gap.Unit * math.min(dt * 11, math.max(0, gap.Magnitude - 4))
+			moved = true
+		elseif moved then -- nouvelle pose à chaque regard : on n'est jamais sûr
+			moved = false
+			pose = { still = true, tilt = random:NextNumber(-0.7, 0.7), reach = random:NextNumber(0.2, 1), jaw = random:NextNumber(0.2, 1) }
+			at(Sounds.Monster.bone, 1.6, spot + Vector3.new(0, 5, 0))
+		end
+		body.stand(spot, eye(), pose)
+		close = watched and gap.Magnitude < 9
+		return close
+	end)
+	if close and allowed() then
+		task.wait(0.35)
+		charge(body, spot)
+		jolt(1)
+	end
+	dark(0.7)
+	body.gone()
+	return true
+end
+
+-- Un sac : aucune ne revient avant que les autres soient passées
+local ACTS = { stare, behind, crossing, ceiling, storm, statue }
+local bag = {}
+function Terror.haunt()
+	if #bag == 0 then
+		bag = table.clone(ACTS)
+		random:Shuffle(bag)
+	end
+	for i = #bag, 1, -1 do
+		local ok, done = pcall(bag[i])
+		if not ok then
+			warn("Apparition interrompue : " .. tostring(done))
+			Terror.clean()
+		end
+		if done then
+			table.remove(bag, i)
+			return true
+		end
+	end
+	return false
+end
+
+function Terror.clean()
+	for _, object in workspace.CurrentCamera:GetChildren() do
+		if object.Name == "Terror" then
+			object:Destroy()
+		end
+	end
+end
+
+-- ===== Attrapé : le gros plan =====
+-- Loin au-dessus de la maison, dans le noir. Une lumière rasante d'un côté, un contour froid de l'autre :
+-- c'est cet angle qui fait ressortir le grain de la peau.
+local SET = Vector3.new(0, 1600, 0)
+local function backdrop()
+	local box = Instance.new("Model")
+	for _, side in { Vector3.xAxis, -Vector3.xAxis, Vector3.yAxis, -Vector3.yAxis, Vector3.zAxis, -Vector3.zAxis } do
+		local wall = Instance.new("Part")
+		wall.Anchored, wall.CanCollide, wall.CanQuery, wall.CanTouch = true, false, false, false
+		wall.Color, wall.Material = Color3.new(0, 0, 0), Enum.Material.SmoothPlastic
+		wall.Size = Vector3.new(80, 80, 80) - Vector3.new(math.abs(side.X), math.abs(side.Y), math.abs(side.Z)) * 79
+		wall.Position = SET + side * 40
+		wall.Parent = box
+	end
+	return box
+end
+
+-- Chaque plan : { instant du cri, durée après le cri, image(t, k, rig) }
+-- t : temps écoulé ; k : 0 avant le cri, puis 0 à 1 en un éclair. Renvoie visage et caméra.
+local HOME = CFrame.new(SET)
+local function front(face, distance, rise)
+	return CFrame.lookAt(face + Vector3.new(0, rise, -distance), face - Vector3.new(0, 0.35, 0))
+end
+local PLANS = {
+	-- Sa peau, de tout près, en silence. Puis il ouvre la bouche.
+	{ 1.5, 1.5, function(t, k, rig)
+		local face = Creature.pose(rig, HOME, 0, 0, 0.6 * k, 0.12 + 0.05 * k, 0.12 + 0.88 * k)
+		local slide = math.min(1, t / 1.5)
+		local close = CFrame.lookAt(face + Vector3.new(-1.1 + slide * 0.8, 0.45 - slide * 0.35, -2.5), face + Vector3.new(-0.35 + slide * 0.3, 0.2 - slide * 0.15, -0.5))
+		return face, close:Lerp(front(face, 3.05, -0.4), k)
+	end },
+	-- Il arrive du noir à quatre pattes
+	{ 0.45, 1.45, function(t, k, rig)
+		local far = 17 * (1 - math.clamp((t - 0.45) / 0.5, 0, 1) ^ 0.7)
+		local face = Creature.crawl(rig, HOME * CFrame.new(0, 0, far), t * 22, 0.12 * math.sin(t * 31), 0.4 + 0.6 * k, 0)
+		local eyes = SET + Vector3.new(0, 3.7, -5.6)
+		return face, CFrame.lookAt(eyes, Vector3.new(face.X, face.Y - 0.2, face.Z))
+	end },
+	-- La tête en bas : il descend devant tes yeux
+	{ 0.9, 1.5, function(t, k, rig)
+		local face = Creature.pose(rig, HOME, 0, 0, 0.8 * k, 0.05 * math.sin(t * 38) * k, 0.15 + 0.85 * k)
+		local drop = 3.2 * (1 - math.min(1, t / 0.85)) ^ 2
+		return face, front(face, 4.6 - 1.55 * k, -0.4) * CFrame.new(0, -drop, 0) * CFrame.Angles(0, 0, math.pi)
+	end },
+	-- Il te fixe. Sa tête se penche, lentement. Trop.
+	{ 1.25, 1.5, function(t, k, rig)
+		local bend = 1.15 * math.min(1, t / 1.2) ^ 2 * (1 - k)
+		local face = Creature.pose(rig, HOME, 0, 0, k, bend, 0.1 + 0.9 * k)
+		return face, front(face, 5.4 - 2.35 * k, -0.35)
+	end },
+}
+local order = {}
+
+-- `done` : appelé quand le joueur retrouve sa vue
+function Terror.grab(gui, done)
+	if busy then
+		return
+	end
+	busy = true
+	Terror.clean()
+	Music.duck(true)
+	local camera = workspace.CurrentCamera
+	local black = Instance.new("Frame")
+	black.Size, black.BackgroundColor3, black.BorderSizePixel, black.ZIndex = UDim2.fromScale(1, 1), Color3.new(), 0, 60
+	black.Parent = gui
+	local set = backdrop()
+	local rig = Creature.build(look())
+	rig.model.Parent = set
+	local key = lamp("SpotLight", WARM, 6, 16, set)
+	local rim = lamp("SpotLight", COLD, 11, 16, set)
+	local fill, fillLight = lamp("PointLight", COLD, 0.25, 14, set)
+	set.Parent = camera
+	if #order == 0 then
+		order = { 1, 2, 3, 4 }
+		random:Shuffle(order)
+	end
+	local plan = PLANS[table.remove(order) :: number]
+	local start, cryAt, shoutOff = os.clock(), nil, nil
+	relight(Color3.fromRGB(9, 10, 14))
+	Sfx.play(Sounds.Haunt.breath, 2.2, nil, 0.7)
+
+	local connection
+	local function finish()
+		connection:Disconnect()
+		if shoutOff then
+			shoutOff(0.3)
+		end
+		relight(nil)
+		set:Destroy()
+		camera.CameraType, camera.FieldOfView = Enum.CameraType.Custom, 70
+		local humanoid = Players.LocalPlayer.Character and Players.LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+		if humanoid then
+			camera.CameraSubject = humanoid
+		end
+		Music.duck(false)
+		busy = false
+		-- Le réveil : du noir, puis la maison
+		black.BackgroundTransparency = 0
+		TweenService:Create(black, TweenInfo.new(1.4), { BackgroundTransparency = 1 }):Play()
+		Debris:AddItem(black, 1.6)
+		if done then
+			done()
+		end
+	end
+	connection = RunService.RenderStepped:Connect(function()
+		local ok, message = pcall(function()
+			local now = os.clock()
+			local t = now - start
+			if t > 5 or (cryAt and now - cryAt > plan[2]) then
+				finish()
+				return
+			end
+			if t >= plan[1] and not shoutOff then
+				shoutOff = Mutation.cry(1)
+			end
+			if shoutOff and not cryAt then
+				if Mutation.heard() then
+					cryAt = now
+				else -- l'image attend le son : on retient le temps
+					start = now - plan[1]
+					t = plan[1]
+				end
+			end
+			local since = if cryAt then now - cryAt else 0
+			local k = if cryAt then math.clamp(since / 0.11, 0, 1) else 0
+			local face, view = plan[3](t, k, rig)
+			local quake = 0.07 * k * math.max(0, 1 - since / plan[2])
+			camera.CameraType, camera.FieldOfView = Enum.CameraType.Scriptable, 46
+			view *= CFrame.new(0, 0, -0.35 * since / plan[2]) -- il continue d'avancer pendant tout le cri
+			camera.CFrame = view * CFrame.new(random:NextNumber(-quake, quake), random:NextNumber(-quake, quake), 0) * CFrame.Angles(0, 0, random:NextNumber(-quake, quake) * 0.6)
+			key.CFrame = CFrame.lookAt(face + Vector3.new(-3.6, -1.1, -2.6), face)
+			rim.CFrame = CFrame.lookAt(face + Vector3.new(3.2, 3.2, 1.1), face)
+			fill.Position = view.Position
+			fillLight.Brightness = 0.25 + 0.45 * k
+			black.BackgroundTransparency = math.clamp((t - 0.25) / 0.2, 0, 1)
+		end)
+		if not ok then
+			warn("Gros plan interrompu : " .. tostring(message))
+			finish()
+		end
+	end)
+end
+
+-- current() : le monstre de la map ; ready() : vrai quand une apparition est permise
+function Terror.start(current, ready)
+	look, allowed = current, ready
+end
+
+return Terror
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="130">
           <Properties>
             <string name="Name">Tips</string>
             <string name="Source"><![CDATA[-- Aides en jouant : une phrase courte au bon moment, et une flèche vers le prochain objectif.
@@ -20432,7 +21294,7 @@ return Tips
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="129">
+        <Item class="ModuleScript" referent="131">
           <Properties>
             <string name="Name">Torch</string>
             <string name="Source"><![CDATA[-- La lampe de poche du joueur : elle suit la caméra, et faiblit quand la pile se vide.
@@ -20521,7 +21383,7 @@ return Torch
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="130">
+        <Item class="ModuleScript" referent="132">
           <Properties>
             <string name="Name">Ui</string>
             <string name="Source"><![CDATA[-- Le style de toute l'interface : couleurs, polices, panneaux et boutons.
@@ -20772,7 +21634,7 @@ return Ui
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="131">
+        <Item class="ModuleScript" referent="133">
           <Properties>
             <string name="Name">Vignette</string>
             <string name="Source"><![CDATA[-- L'image qui se referme sur toi : quatre dégradés noirs sur les bords, sans aucun flou.
@@ -20832,7 +21694,7 @@ return Vignette
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="132">
+        <Item class="ModuleScript" referent="134">
           <Properties>
             <string name="Name">Weather</string>
             <string name="Source"><![CDATA[-- Le brouillard, le froid et la buée : tout ce qui rend l'air visible. Rien ici ne décide du jeu.
@@ -21043,20 +21905,20 @@ return Weather
       </Item>
     </Item>
   </Item>
-  <Item class="TextChatService" referent="133">
+  <Item class="TextChatService" referent="135">
     <Properties>
       <string name="Name">TextChatService</string>
       <token name="ChatVersion">1</token>
     </Properties>
   </Item>
-  <Item class="VoiceChatService" referent="134">
+  <Item class="VoiceChatService" referent="136">
     <Properties>
       <string name="Name">VoiceChatService</string>
       <bool name="EnableDefaultVoice">false</bool>
       <token name="UseAudioApi">2</token>
     </Properties>
   </Item>
-  <Item class="Workspace" referent="135">
+  <Item class="Workspace" referent="137">
     <Properties>
       <string name="Name">Workspace</string>
       <bool name="NeedsPivotMigration">false</bool>

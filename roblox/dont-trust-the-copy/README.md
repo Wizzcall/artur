@@ -35,6 +35,19 @@ Reconstruire : `rojo build -o DontTrustTheCopy.rbxlx` · Tests : `sh tests/run.s
 - **Taille du serveur** : 12 joueurs maximum.
 - **Questionnaire de maturité** : déclarer la peur forte, les sursauts et la violence sans sang.
 
+## Version 1.9 : la Nuit du monstre
+
+Un mode à part, quatrième choix du vote au lobby ; la map est tirée au hasard. Le jeu normal ne change pas.
+- Pas de Double, de procès ni de fusibles : tenir 3 min 30, jusqu'à l'aube. Jouable seul. Personne n'est éliminé.
+- Le Traqueur revient plus vite et accélère à chaque tiers de la nuit. Le sous-sol n'est plus un abri.
+- Six apparitions, jamais deux fois la même avant que toutes soient passées : il fixe, il respire dans le dos, il traverse,
+  il rampe au plafond, il avance entre les éclairs, il ne bouge que si on ne le regarde pas.
+- Attrapé : quatre gros plans filmés dans le noir, lumière rasante. Puis réveil ailleurs dans la maison.
+- Lampes presque éteintes, grande lune, nuit bleue : sombre, mais lisible. Réglages : `Config.Nightmare`.
+- Touche **K** : vide l'écran pour filmer.
+
+Code : `src/server/Nightmare.luau` (règles), `src/client/Terror.luau` (ce qu'on voit).
+
 ## Version 1.8 : douze améliorations
 
 - **18 questions au procès** (`Questions.luau`) au lieu de 6 : la dernière porte, qui il a croisé, où il s'est réveillé… Le serveur note les faits pendant la chasse. Jamais deux « oui / non » parmi les trois premières.

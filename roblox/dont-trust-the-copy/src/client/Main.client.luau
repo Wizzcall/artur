@@ -12,6 +12,7 @@ local Texts = require(ReplicatedStorage.Shared:WaitForChild("Texts"))
 local Ui = require(script.Parent:WaitForChild("Ui"))
 local Haunts = require(script.Parent:WaitForChild("Haunts"))
 local Screamer = require(script.Parent:WaitForChild("Screamer"))
+local Terror = require(script.Parent:WaitForChild("Terror"))
 local Footsteps = require(script.Parent:WaitForChild("Footsteps"))
 local Music = require(script.Parent:WaitForChild("Music"))
 local MiniGames = require(script.Parent:WaitForChild("MiniGames"))
@@ -683,9 +684,20 @@ local amDead = false
 local currentPhase = "LOBBY"
 local inRound = false -- faux pour un joueur arrivé en cours de partie, resté au lobby
 local currentMap = ""
+local nightmare = false -- la Nuit du monstre
+local filming = false -- écran vidé pour filmer (touche K)
+local function film(on)
+	filming = on
+	gui.Enabled = not on
+end
+UserInputService.InputBegan:Connect(function(input)
+	if input.KeyCode == Enum.KeyCode.K and nightmare and (gui.Enabled or filming) and not UserInputService:GetFocusedTextBox() then
+		film(not filming)
+	end
+end)
 Haunts.start(Config, function()
 	-- Quand le monstre est tout près, le reste se tait
-	return if inRound and gui.Enabled and not Prowler.near() and not MiniGames.isOpen() and not Duet.isOpen() and not amDead and (currentPhase == "CALM" or currentPhase == "HUNT") then currentPhase else nil
+	return if inRound and (gui.Enabled or filming) and not Terror.busy() and not Prowler.near() and not MiniGames.isOpen() and not Duet.isOpen() and not amDead and (currentPhase == "CALM" or currentPhase == "HUNT") then currentPhase else nil
 end, function()
 	return currentMap
 end)
@@ -706,7 +718,10 @@ local function myMonster()
 	return if Creature.Looks[currentMap] then currentMap else "stalker"
 end
 Prowler.start(myMonster, function()
-	return gui.Enabled and inRound and not amDead and not Screamer.busy() and not Mutation.busy()
+	return (gui.Enabled or filming) and inRound and not amDead and not Screamer.busy() and not Mutation.busy() and not Terror.busy()
+end)
+Terror.start(myMonster, function()
+	return nightmare and inRound and not amDead and currentPhase == "HUNT" and not Prowler.near() and not Terror.busy()
 end)
 
 local handlers = {}
@@ -797,6 +812,29 @@ function handlers.caught(data)
 		showToast({ k = "toast.caught", seconds = data.seconds }, 6)
 	end)
 end
+-- La Nuit du monstre
+local function setNightmare(on)
+	nightmare = on
+	Haunts.pace = if on then Config.Nightmare.Pace else 1
+	Haunts.peak = if on then Terror.haunt else nil
+	Haunts.watcher(if on then 3 else 0) -- quelqu'un regarde déjà par la fenêtre
+	if not on then
+		Terror.clean()
+		if filming then
+			film(false)
+		end
+	end
+end
+function handlers.nightmare(data)
+	setNightmare(data.on)
+end
+function handlers.grabbed(data)
+	huntToken += 1
+	Prowler.stop()
+	Terror.grab(overlayGui, function()
+		showToast({ k = "night.caught", n = data.times }, 4)
+	end)
+end
 function handlers.gesture(data)
 	Mirror.gesture(data)
 end
@@ -861,10 +899,13 @@ function handlers.phase(data)
 	sniffToken += 1
 	title.Text = if data.night > 0 then t({ k = "night", n = data.night }) .. string.upper(t(data.title)) else t(data.title)
 	subtitle.Text = t(data.subtitle)
-	hud.step(data.phase)
+	hud.step(if nightmare then "" else data.phase)
 	Music.play(data.phase)
 	Music.ambience(if data.phase == "CALM" or data.phase == "BLACKOUT" or data.phase == "HUNT" then currentMap else nil)
-	taskLabel.Visible = inRound and not amDead and data.phase == "HUNT"
+	if data.phase ~= "HUNT" and nightmare then
+		setNightmare(false)
+	end
+	taskLabel.Visible = inRound and not amDead and data.phase == "HUNT" and not nightmare
 	endsAt = os.clock() + data.duration
 	currentPhase = data.phase
 	memo.Visible = false -- le mot secret ne s'affiche que pendant le calme
@@ -882,7 +923,7 @@ function handlers.phase(data)
 	powers.Visible = next(kit) ~= nil and not amDead and data.phase == "HUNT"
 	torchButton.Visible = inRound and not amDead and (data.phase == "CALM" or data.phase == "HUNT")
 	Extras.phase(data.phase, inRound, amDead)
-	Tips.phase(data.phase, inRound, amDead)
+	Tips.phase(data.phase, inRound and not nightmare, amDead)
 	Jobs.phase(data.phase, amDead)
 	Weather.phase(data.phase, currentMap, inRound)
 	if data.phase ~= "HUNT" then
@@ -903,7 +944,7 @@ function handlers.phase(data)
 			b.Visible = kit[power] == true
 		end
 		attackReadyAt = os.clock() + Config.AttackDelay
-		showBig(string.upper(t(data.title)), RED, t("hunt.big"), 3)
+		showBig(string.upper(t(data.title)), RED, t(if nightmare then "night.big" else "hunt.big"), 3)
 		shake(0.6)
 	elseif data.phase == "LOBBY" then
 		isDouble, isKiller, amDead, inRound = false, false, false, false
@@ -1028,8 +1069,10 @@ function handlers.maps(data)
 		myMap = nil -- nouveau vote
 	end
 	local choices = {}
-	for i, id in Config.Maps do
-		local color = ({ Color3.fromRGB(120, 78, 48), Color3.fromRGB(58, 98, 90), Color3.fromRGB(70, 110, 130) })[i]
+	local list = table.clone(Config.Maps)
+	table.insert(list, "nightmare")
+	for i, id in list do
+		local color = ({ Color3.fromRGB(120, 78, 48), Color3.fromRGB(58, 98, 90), Color3.fromRGB(70, 110, 130), Color3.fromRGB(120, 16, 24) })[i]
 		local mark = if id == myMap then "✔ " else ""
 		table.insert(choices, { mark .. t({ k = "map.vote", map = { k = "map." .. id }, votes = data.counts[id] }), color, id })
 	end
@@ -1339,6 +1382,15 @@ handlers["end"] = function(data)
 	Tips.phase("END", false, amDead)
 	Jobs.phase("END", true)
 	Weather.phase("END", currentMap, false)
+	if data.nightmare then
+		setNightmare(false)
+		Prowler.stop()
+		Sneak.allow(false)
+		torchButton.Visible = false
+		hud.quiet(false)
+		showBig(t("night.end"), GREEN, t(if data.caught == 0 then "night.never" else { k = "night.times", n = data.caught }), 4)
+		return
+	end
 	if inRound and data.finale then
 		-- On laisse finir le cri de la dernière victime
 		local limit = os.clock() + 2
