@@ -2,6 +2,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TeleportService = game:GetService("TeleportService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Plan = require(Shared:WaitForChild("Plan"))
@@ -9,6 +10,7 @@ local Dossier = script.Parent
 local Carte = require(Dossier:WaitForChild("Carte"))
 local Veilleuse = require(Dossier:WaitForChild("Veilleuse"))
 local Donnees = require(Dossier:WaitForChild("Donnees"))
+local Salon = require(Dossier:WaitForChild("Salon"))
 local Boutique = require(Dossier:WaitForChild("Boutique"))
 
 local function evenement(nom)
@@ -41,13 +43,24 @@ local protege = {}
 local dernierAppel = {}
 local codeCoffre, coffreOuvert = "", nil
 local session = 0 -- change à chaque retour au menu
-local lancerChapitre
+local lancerChapitre, demarrerIci
+-- Serveur réservé : ouvert pour un seul groupe quand la maison du serveur public est déjà occupée
+local RESERVE = game.PrivateServerId ~= nil and game.PrivateServerId ~= "" and game.PrivateServerOwnerId == 0
+local reserveUtilisee = false
 
 local function racine(joueur)
 	local perso = joueur.Character
 	local h = perso and perso:FindFirstChildOfClass("Humanoid")
 	local r = perso and perso:FindFirstChild("HumanoidRootPart")
 	return if h and h.Health > 0 then r else nil
+end
+-- Vrai pour ceux qui vivent l'histoire (ni au menu, ni dans la salle d'attente)
+local function participe(joueur)
+	local s = joueur:GetAttribute("Statut")
+	return s == "EnJeu" or s == "Mort" or s == "Fin"
+end
+local function regles()
+	return Config.Difficultes[workspace:GetAttribute("Difficulte")] or Config.Difficultes.Moyen
 end
 local function deplacer(joueur, cf)
 	local r = racine(joueur)
@@ -101,20 +114,34 @@ Veilleuse.caches = function()
 	return liste
 end
 local function gains()
-	return if workspace:GetAttribute("Cauchemar") then Config.Cauchemar.Gains else 1
+	return regles().Gains
 end
 
 ------------------------------------------------ outils de narration
 local function parler(qui, texte, duree)
 	local d = duree or 1.6 + #texte * 0.055
-	Dialogue:FireAllClients(qui, texte, d)
+	for _, j in Players:GetPlayers() do
+		if participe(j) then
+			Dialogue:FireClient(j, qui, texte, d)
+		end
+	end
 	task.wait(d + 0.35)
 end
-local function objectif(texte)
+-- `...` : positions à signaler par un petit repère à l'écran
+local function objectif(texte, ...)
+	local liste = {}
+	for _, v in { ... } do
+		table.insert(liste, string.format("%.1f,%.1f,%.1f", v.X, v.Y, v.Z))
+	end
+	workspace:SetAttribute("Cibles", table.concat(liste, ";"))
 	workspace:SetAttribute("Objectif", texte)
 end
 local function effet(...)
-	Effet:FireAllClients(...)
+	for _, j in Players:GetPlayers() do
+		if participe(j) then
+			Effet:FireClient(j, ...)
+		end
+	end
 end
 local function attendre(condition)
 	while not condition() do
@@ -173,7 +200,7 @@ local function souvenirs(premier, dernier)
 					n += 1
 				end
 				Effet:FireClient(joueur, "Note", d[4], d[5])
-				local gain = Donnees.recompenser(joueur, (if n == total then 100 else 15) * gains())
+				local gain = Donnees.recompenser(joueur, math.floor((if n == total then 100 else 15) * gains()))
 				dire(joueur, "Souvenir " .. n .. " / " .. total .. "   +" .. gain .. " pièces")
 			end)
 		end
@@ -219,12 +246,30 @@ local function chapitre1()
 	table.clear(photos)
 	objectif("")
 	task.wait(17) -- texte d'introduction côté client
-	objectif("Entre dans la maison")
+	objectif("Entre dans la maison", Vector3.new(0, 4.5, 24))
 	parler("Toi", "Dix ans... Rien n'a changé.")
 	attendre(function()
 		return quelquunDans("Entree", "Couloir", "Salon", "Cuisine")
 	end)
 	task.wait(1.6)
+	-- À plusieurs : on attend les retardataires, puis on les fait entrer avant que la porte ne claque
+	local limite = os.clock() + 12
+	local function dehors()
+		local liste = {}
+		for _, j in enJeu() do
+			local r = racine(j)
+			if r.CFrame.Position.Z > 22.5 then
+				table.insert(liste, j)
+			end
+		end
+		return liste
+	end
+	attendre(function()
+		return #dehors() == 0 or os.clock() > limite
+	end)
+	for i, j in dehors() do
+		deplacer(j, point("Entree", i * 2 - 5, 2))
+	end
 	Carte.bouger("Entree", false, true)
 	Carte.verrous.Entree = true
 	effet("Eclair")
@@ -237,7 +282,7 @@ local function chapitre1()
 	table.insert(objets, tel.Parent)
 	local sonnerie = Carte.son(tel, "Telephone", 2, { Looped = true, RollOffMaxDistance = 140 })
 	sonnerie:Play()
-	objectif("Réponds au téléphone, dans le salon")
+	objectif("Réponds au téléphone, dans le salon", Vector3.new(-10.4, 4, 20))
 	local decroche = false
 	local invite = Carte.invite(tel, "Répondre", "Téléphone", function(joueur)
 		decroche = decroche or actif(joueur)
@@ -254,7 +299,7 @@ local function chapitre1()
 	parler("Emma", "Je suis dans ma chambre. Monte. Vite.")
 	Carte.jouer(tel, "Chuchotement", 1.6)
 	parler("Emma", "Et surtout... ne fais pas de bruit. Elle dort.")
-	objectif("Monte à l'étage et trouve la chambre d'Emma")
+	objectif("Monte à l'étage et trouve la chambre d'Emma", Vector3.new(20, 17, -8))
 
 	local frappe = false
 	Carte.portes.Emma.siVerrou = function(joueur)
@@ -285,7 +330,7 @@ local function chapitre1()
 	task.wait(2.6)
 	parler("Toi", "Qu'est-ce que... c'était ?")
 	parler("Toi", "Il me faut de la lumière. Il y a une lampe dans mon ancienne chambre.")
-	objectif("Trouve la lampe torche dans ton ancienne chambre, au fond du couloir")
+	objectif("Trouve la lampe torche dans ton ancienne chambre, au fond du couloir", Vector3.new(-10.3, 16.6, 14))
 	local lampe = false
 	poser("Lampe", -10.3, 16.2, 14, "Prendre", "Lampe torche", true, function()
 		lampe = true
@@ -304,17 +349,24 @@ local function chapitre2()
 	Carte.lumieres("eteint")
 	workspace:SetAttribute("LampeTrouvee", true)
 	Veilleuse.cacher()
-	local cle, fusibles = false, 0
+	local cle, fusibles, caveOuverte = false, 0, false
+	local restants = {} -- emplacements des fusibles encore à trouver
 	local function maj()
 		if cle and fusibles == 3 then
-			objectif("Descends à la cave, par la buanderie, et remets le courant")
+			objectif("Descends à la cave, par la buanderie, et remets le courant", if caveOuverte then Vector3.new(-15, -8, -20) else Vector3.new(24, 4, -10.5))
 		else
-			objectif("Cherche dans la maison :  Fusibles " .. fusibles .. "/3   ·   Clé de la cave " .. (if cle then "1/1" else "0/1"))
+			local cibles = {}
+			for _, v in restants do
+				table.insert(cibles, v)
+			end
+			if not cle then
+				table.insert(cibles, Vector3.new(18.6, 3.4, 13))
+			end
+			objectif("Cherche dans la maison :  Fusibles " .. fusibles .. "/3   ·   Clé de la cave " .. (if cle then "1/1" else "0/1"), table.unpack(cibles))
 		end
 	end
 	task.wait(1)
 	parler("Toi", "Le tableau électrique est à la cave. Il me faut des fusibles... et la clé.")
-	maj()
 
 	poser("Cle", 18.6, 3.05, 13, "Prendre", "Clé de la cave", true, function()
 		cle = true
@@ -330,13 +382,16 @@ local function chapitre2()
 	end
 	for i = 1, 3 do
 		local p = places[i]
+		restants[i] = Vector3.new(p[1], p[2] + 0.5, p[3])
 		poser("Fusible", p[1], p[2], p[3], "Prendre", "Fusible", true, function(joueur)
 			fusibles += 1
+			restants[i] = nil
 			effet("Son", "Cles", 1)
 			Donnees.recompenser(joueur, 10)
 			maj()
 		end)
 	end
+	maj()
 	note(-19, 1.85, 12.4, "Lettre jamais envoyée", "Docteur,\n\nMa petite Emma ne dort plus. Elle dit que je viens la regarder la nuit.\n\nMais moi, la nuit, je dors.\n\nQui la regarde, alors ?\n\n— Odette")
 	note(3, 16.25, 19.7, "Avis de recherche", "EMMA, 8 ANS\n\nVue pour la dernière fois dans la maison de sa grand-mère.\n\nPortes et fenêtres étaient fermées de l'intérieur.")
 
@@ -357,6 +412,8 @@ local function chapitre2()
 			Carte.jouer(Carte.portes.Cave.part, "Serrure", 1.4)
 			Carte.verrouiller("Cave", false)
 			Carte.bouger("Cave", true)
+			caveOuverte = true
+			maj()
 		else
 			Carte.jouer(Carte.portes.Cave.part, "Poignee", 1.2)
 			dire(joueur, "Fermée à clé. La clé doit être dans la cuisine.")
@@ -420,9 +477,18 @@ local function chapitre3()
 	local chiffres = { "", "", "" }
 	local function maj()
 		if cleEmma then
-			objectif("Ouvre la chambre d'Emma, à l'étage")
+			objectif("Ouvre la chambre d'Emma, à l'étage", Vector3.new(20, 17, -8))
 		else
-			objectif("Ouvre le coffre de la bibliothèque. Indices : " .. trouves .. "/3" .. (if trouves > 0 then "   ( " .. table.concat(vus, " ") .. " )" else ""))
+			local cibles = {}
+			for i, d in INDICES do
+				if vus[i] == "?" then
+					table.insert(cibles, Vector3.new(d[3], d[4] + 0.4, d[5]))
+				end
+			end
+			if #cibles == 0 then
+				cibles[1] = Vector3.new(-25.5, 1.8, -10.2)
+			end
+			objectif("Ouvre le coffre de la bibliothèque. Indices : " .. trouves .. "/3" .. (if trouves > 0 then "   ( " .. table.concat(vus, " ") .. " )" else ""), table.unpack(cibles))
 		end
 	end
 	for i = 1, 3 do
@@ -498,7 +564,7 @@ local function chapitre3()
 		return ouverte
 	end)
 	Veilleuse.cacher()
-	objectif("Trouve Emma")
+	objectif("Trouve Emma", Vector3.new(20, 16, -18))
 	attendre(function()
 		return quelquunDans("ChambreEmma")
 	end)
@@ -506,7 +572,7 @@ local function chapitre3()
 	task.wait(2)
 	parler("Toi", "Emma ?... Il n'y a personne. Tout est couvert de poussière.")
 	local lu = false
-	objectif("Lis le journal, sur le bureau d'Emma")
+	objectif("Lis le journal, sur le bureau d'Emma", Vector3.new(12, 16.3, -26))
 	poser("Journal", 12, 15.8, -26, "Lire", "Journal d'Emma", false, function(joueur)
 		Effet:FireClient(joueur, "Note", "Journal d'Emma", "Mamie est morte lundi. Tout le monde a pleuré.\n\nMardi, elle est revenue me border.\n\nMercredi, le téléphone a sonné. C'était MA voix. Elle disait de monter.\n\nN'écoute pas ma voix. Ce n'est pas moi.\n\nElle imite ceux qu'on aime.")
 		lu = true
@@ -531,7 +597,7 @@ local function chapitre4()
 	Veilleuse.cacher()
 	Carte.bouger("Mamie", true)
 	Carte.bouger("Emma", true)
-	objectif("Prends la clé de l'entrée dans la chambre de Mamie, au bout du couloir")
+	objectif("Prends la clé de l'entrée dans la chambre de Mamie, au bout du couloir", Vector3.new(-15.4, 16, -26))
 	local cle, dehors = false, false
 	poser("Cle", -15.4, 15.65, -26, "Prendre", "Clé de l'entrée", true, function()
 		cle = true
@@ -554,7 +620,7 @@ local function chapitre4()
 	effet("Secousse", 1.4)
 	effet("Son", "CriFond", 1.5)
 	effet("Clignoter", 1.6)
-	objectif("FUIS PAR LA PORTE D'ENTRÉE !")
+	objectif("FUIS PAR LA PORTE D'ENTRÉE !", Vector3.new(0, 4, 24))
 	workspace:SetAttribute("Fuite", true)
 	Veilleuse.reveiller("ChambreEmma", true)
 	attendre(function()
@@ -581,7 +647,6 @@ local function versMenu()
 	session += 1
 	workspace:SetAttribute("Chapitre", 0)
 	workspace:SetAttribute("Fuite", false)
-	workspace:SetAttribute("Cauchemar", false)
 	workspace:SetAttribute("LampeTrouvee", false)
 	objectif("")
 	nettoyer()
@@ -610,9 +675,9 @@ end
 local function finir()
 	local bonne = ours
 	for _, j in Players:GetPlayers() do
-		if j:GetAttribute("Statut") ~= "Menu" then
+		if participe(j) then
 			sortirCasier(j, false)
-			local gain = Donnees.recompenser(j, (if bonne then Config.PiecesFin.Bonne else Config.PiecesFin.Mauvaise) * gains())
+			local gain = Donnees.recompenser(j, math.floor((if bonne then Config.PiecesFin.Bonne else Config.PiecesFin.Mauvaise) * gains()))
 			Donnees.modifier(j, function(d)
 				d.Fins += 1
 			end)
@@ -627,6 +692,11 @@ local function finir()
 			deplacer(j, depart)
 		end
 	end
+	if RESERVE then -- retour au serveur public, avec la salle d'attente
+		pcall(function()
+			TeleportService:TeleportAsync(game.PlaceId, Players:GetPlayers())
+		end)
+	end
 end
 
 function lancerChapitre(n)
@@ -636,7 +706,7 @@ function lancerChapitre(n)
 	nettoyer()
 	chapitre = n
 	workspace:SetAttribute("Fuite", false)
-	workspace:SetAttribute("Vies", if workspace:GetAttribute("Cauchemar") then Config.Cauchemar.Vies else Config.Vies)
+	workspace:SetAttribute("Vies", regles().Vies)
 	workspace:SetAttribute("Chapitre", n)
 	if n > 1 then
 		effet("Titre", "Chapitre " .. n, TITRES[n])
@@ -644,8 +714,8 @@ function lancerChapitre(n)
 	filChapitre = task.spawn(function()
 		CHAPITRES[n]()
 		for _, j in Players:GetPlayers() do
-			if j:GetAttribute("Statut") ~= "Menu" and Config.PiecesChapitre[n] > 0 then
-				Donnees.recompenser(j, Config.PiecesChapitre[n] * gains())
+			if participe(j) and Config.PiecesChapitre[n] > 0 then
+				Donnees.recompenser(j, math.floor(Config.PiecesChapitre[n] * gains()))
 			end
 		end
 		-- On sort de cette coroutine avant de lancer la suite, qui l'annulerait
@@ -726,23 +796,60 @@ local function reanimer(joueur)
 end
 Boutique.reanimationRecue = reanimer
 
-local function jouer(joueur, cauchemar)
+local function allerHall(joueur)
 	if joueur:GetAttribute("Statut") ~= "Menu" or not joueur:GetAttribute("Pret") or not racine(joueur) then
 		return
 	end
-	local nouveau = chapitre == 0
-	if not nouveau and not filChapitre then
-		return -- la fin d'une histoire est en cours
+	joueur:SetAttribute("Statut", "Hall")
+	deplacer(joueur, Carte.hall.depart * CFrame.new(math.random(-6, 6), 0, math.random(-2, 2)))
+end
+
+-- Lance l'histoire sur ce serveur, pour ce groupe
+function demarrerIci(joueurs, difficulte)
+	reserveUtilisee = true
+	workspace:SetAttribute("Difficulte", difficulte)
+	lancerChapitre(1)
+	task.wait()
+	for i, j in joueurs do
+		if j.Parent == Players then
+			Effet:FireClient(j, "Intro")
+			deplacer(j, depart * CFrame.new((i - 1) * 2.6 - (#joueurs - 1) * 1.3, 0, 0))
+			protege[j] = os.clock() + Config.ProtectionRetour
+			j:SetAttribute("Statut", "EnJeu")
+		end
 	end
-	if nouveau then
-		workspace:SetAttribute("Cauchemar", cauchemar)
-		lancerChapitre(1)
-		task.wait()
-		Effet:FireClient(joueur, "Intro")
+end
+
+local function retourHall(joueur)
+	if joueur.Parent == Players and joueur:GetAttribute("Statut") == "Voyage" then
+		joueur:SetAttribute("Statut", "Hall")
+		deplacer(joueur, Carte.hall.depart)
+		dire(joueur, "Impossible d'ouvrir une partie. Remonte sur une plateforme.")
 	end
-	deplacer(joueur, depart)
-	protege[joueur] = os.clock() + Config.ProtectionRetour
-	joueur:SetAttribute("Statut", "EnJeu")
+end
+-- La maison est libre : on joue ici, sans chargement. Sinon, le groupe part sur son propre serveur.
+Salon.lancer = function(joueurs, difficulte)
+	if chapitre == 0 and not filChapitre then
+		demarrerIci(joueurs, difficulte)
+		return
+	end
+	for _, j in joueurs do
+		j:SetAttribute("Statut", "Voyage")
+		Donnees.sauver(j)
+	end
+	local ok, err = pcall(function()
+		local options = Instance.new("TeleportOptions")
+		options.ShouldReserveServer = true
+		options:SetTeleportData({ Difficulte = difficulte, Nombre = #joueurs })
+		TeleportService:TeleportAsync(game.PlaceId, joueurs, options)
+	end)
+	if not ok then
+		warn("[Blackout] Téléportation impossible :", err)
+	end
+	task.wait(if ok then 30 else 0)
+	for _, j in joueurs do
+		retourHall(j)
+	end
 end
 
 ------------------------------------------------ requêtes des joueurs
@@ -762,11 +869,14 @@ Action.OnServerEvent:Connect(function(joueur, action, cle)
 	end
 	dernierAppel[joueur] = t
 	if action == "Jouer" then
-		jouer(joueur, false)
-	elseif action == "Cauchemar" then
-		if (joueur:GetAttribute("Fins") or 0) > 0 then
-			jouer(joueur, true)
+		allerHall(joueur)
+	elseif action == "QuitterHall" then
+		if joueur:GetAttribute("Statut") == "Hall" then
+			joueur:SetAttribute("Statut", "Menu")
+			deplacer(joueur, CFrame.new(0, 4, 74))
 		end
+	elseif action == "Lancer" then
+		Salon.demander(joueur)
 	elseif action == "Continuer" then
 		continuer(joueur)
 	elseif action == "Reanimer" then
@@ -839,11 +949,55 @@ local function surPersonnage(joueur, perso)
 	-- Réapparition après un « Réinitialiser » : retour au point de départ du chapitre
 	if joueur:GetAttribute("Statut") == "EnJeu" then
 		revenir(joueur, depart)
+	elseif joueur:GetAttribute("Statut") == "Hall" then
+		deplacer(joueur, Carte.hall.depart)
 	end
 end
 
+local function donneesVoyage(joueur)
+	local ok, d = pcall(function()
+		return joueur:GetJoinData().TeleportData
+	end)
+	if RESERVE and not reserveUtilisee and ok and type(d) == "table" and Config.Difficultes[d.Difficulte] and type(d.Nombre) == "number" then
+		return d
+	end
+	return nil
+end
+local attendus, finAttente = {}, nil
+local function rejoindreReserve(joueur, d)
+	attendre(function()
+		return racine(joueur) ~= nil or joueur.Parent ~= Players
+	end)
+	if joueur.Parent ~= Players then
+		return
+	end
+	if chapitre > 0 then -- arrivé après le départ : il rejoint ses amis
+		deplacer(joueur, depart)
+		protege[joueur] = os.clock() + Config.ProtectionRetour
+		joueur:SetAttribute("Statut", "EnJeu")
+		return
+	end
+	table.insert(attendus, joueur)
+	if finAttente then
+		return
+	end
+	finAttente = os.clock() + 25
+	attendre(function()
+		return #attendus >= math.min(d.Nombre, Config.JoueursMax) or os.clock() > finAttente
+	end)
+	local presents = {}
+	for _, j in attendus do
+		if j.Parent == Players then
+			table.insert(presents, j)
+		end
+	end
+	attendus = {}
+	demarrerIci(presents, d.Difficulte)
+end
+
 local function arrivee(joueur)
-	joueur:SetAttribute("Statut", "Menu")
+	local voyage = donneesVoyage(joueur)
+	joueur:SetAttribute("Statut", if voyage then "Voyage" else "Menu")
 	joueur.CharacterAdded:Connect(function(perso)
 		surPersonnage(joueur, perso)
 	end)
@@ -859,12 +1013,16 @@ local function arrivee(joueur)
 	end
 	Boutique.verifierPasses(joueur)
 	bonusQuotidien(joueur)
+	if voyage then
+		rejoindreReserve(joueur, voyage)
+	end
 end
 
 ------------------------------------------------ démarrage
 Carte.construire()
 Veilleuse.creer()
 Boutique.demarrer()
+Salon.demarrer()
 for _, casier in Carte.casiers do
 	casier.invite.Triggered:Connect(function(joueur)
 		utiliserCasier(joueur, casier)
@@ -883,7 +1041,7 @@ Players.PlayerRemoving:Connect(function(joueur)
 	Donnees.liberer(joueur)
 	-- Plus personne dans l'histoire : on la remet à zéro
 	for _, j in Players:GetPlayers() do
-		if j ~= joueur and j:GetAttribute("Statut") ~= "Menu" then
+		if j ~= joueur and participe(j) then
 			return
 		end
 	end

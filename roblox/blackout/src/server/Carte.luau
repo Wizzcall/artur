@@ -504,7 +504,7 @@ local function lampe(x, y, z, portee, lustre)
 	local ampoule = boule(fantome(bloc("Lustre", x, y - haut + (if lustre then 0.9 else 0.35), z, 0.42, 0.42, 0.42, rgb(255, 214, 150), M.Neon)))
 	ampoule.CastShadow = false
 	table.insert(ampoules, { ampoule, rgb(255, 214, 150), M.Glass, rgb(70, 64, 56), true })
-	table.insert(lumieresFixes, source(ampoule, rgb(255, 186, 118), portee or 26, 0.75))
+	table.insert(lumieresFixes, source(ampoule, rgb(255, 200, 142), (portee or 26) + 8, 1.35))
 end
 -- Lampe à abat-jour : la vraie source d'ambiance. `y` : dessus du meuble.
 local function abatJour(x, y, z, echelle, nom)
@@ -521,7 +521,7 @@ local function abatJour(x, y, z, echelle, nom)
 	local coeur = fantome(boule(bloc("Ampoule", x, y + 2 * e, z, 0.3, 0.3, 0.3, rgb(255, 220, 160), M.Neon)))
 	coeur.CastShadow = false
 	table.insert(ampoules, { coeur, rgb(255, 220, 160), M.Glass, rgb(120, 110, 90), false })
-	table.insert(lumieresPetites, source(coeur, rgb(255, 158, 78), 20, 1.6))
+	table.insert(lumieresPetites, source(coeur, rgb(255, 176, 104), 26, 2.1))
 end
 -- Bougie : ne s'éteint jamais, même pendant la coupure
 local function bougie(x, y, z, h)
@@ -530,7 +530,7 @@ local function bougie(x, y, z, h)
 	local flamme = fantome(boule(bloc("Flamme", x, y + haut * 0.92, z, 0.11, 0.3, 0.11, rgb(255, 186, 86), M.Neon)))
 	flamme.CastShadow = false
 	local l = Instance.new("PointLight")
-	l.Color, l.Range, l.Brightness = rgb(255, 140, 56), 12, 0.9
+	l.Color, l.Range, l.Brightness = rgb(255, 152, 72), 16, 1.2
 	l.Parent = flamme
 	flamme:AddTag("Bougie")
 end
@@ -1072,6 +1072,82 @@ local function jardin()
 	spawn.Parent = maison
 end
 
+-- La salle d'attente, loin de la maison : trois plateformes, une par difficulté
+local HX = 400
+local function hall()
+	local n1, n2, n3 = #ampoules, #lumieresFixes, #lumieresPetites
+	local L, P, H = 72, 48, 18
+	bloc("Sol", HX, -1, 0, L, 1, P, rgb(128, 82, 56), M.Wood, nil, nil, "Wood Floor Herringbone MV")
+	bloc("Plafond", HX, H, 0, L, 1, P, rgb(196, 184, 160), M.Plaster)
+	for _, s in { -1, 1 } do
+		bloc("MurHall", HX, 0, s * (P / 2 + 0.5), L, H, 1, rgb(112, 58, 52), M.Wood, nil, nil, "Wallpaper MV")
+		bloc("MurHall", HX + s * (L / 2 + 0.5), 0, 0, 1, H, P + 2, rgb(112, 58, 52), M.Wood, nil, nil, "Wallpaper MV")
+		for i = 1, 8 do
+			modele("Wall_Panel 10x4pt5", HX - L / 2 + (i - 0.5) * L / 8, 0, s * (P / 2 - 0.2), if s > 0 then 90 else -90, 0.45, 4, L / 8)
+		end
+		for i = 1, 5 do
+			modele("Wall_Panel 10x4pt5", HX + s * (L / 2 - 0.2), 0, -P / 2 + (i - 0.5) * P / 5, if s > 0 then 180 else 0, 0.45, 4, P / 5)
+		end
+		fantome(bloc("Corniche", HX, H - 0.8, s * (P / 2 - 0.3), L, 0.8, 0.6, CREME, M.Plaster))
+		fantome(bloc("Corniche", HX + s * (L / 2 - 0.3), H - 0.8, 0, 0.6, 0.8, P, CREME, M.Plaster))
+	end
+	tapis("Swan House Carpet", HX, 0, 4, 25, 40, 0)
+	local plateformes = {}
+	for i, nom in { "Facile", "Moyen", "Difficile" } do
+		local x, z = HX + (i - 2) * 22, -10
+		local teinte = ({ rgb(86, 196, 112), rgb(236, 168, 66), rgb(222, 44, 36) })[i]
+		cylindre("Socle", x, 0, z, 14, 0.35, rgb(70, 62, 58), M.Slate).CanCollide = true
+		cylindre("Anneau", x, 0.05, z, 13.4, 0.4, teinte, M.Neon).CastShadow = false
+		cylindre("Plateau", x, 0.1, z, 12.6, 0.45, rgb(126, 116, 106), M.Marble).CanCollide = true
+		local lueur = fantome(bloc("Lueur", x, 5, z, 0.2, 0.2, 0.2, teinte))
+		lueur.Transparency = 1
+		local l = Instance.new("PointLight")
+		l.Color, l.Range, l.Brightness = teinte, 17, 1.6
+		l.Parent = lueur
+		-- Une porte close derrière chaque plateforme, et son panneau
+		modele("Door_Interior_A", x, 0, -P / 2 + 0.4, 180, 7.6, 10.6, 1.6)
+		local panneau = fantome(bloc("Panneau", x, 11, -P / 2 + 0.6, 15, 5.6, 0.5, rgb(26, 20, 20), M.Wood))
+		fantome(bloc("Cadre", x, 10.75, -P / 2 + 0.5, 15.6, 6.1, 0.4, rgb(150, 112, 58), M.Wood))
+		local gui = Instance.new("SurfaceGui")
+		gui.Face = Enum.NormalId.Back
+		gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		gui.PixelsPerStud = 40
+		gui.LightInfluence = 0
+		gui.Parent = panneau
+		local function ligne(y, h, taille, contenu, couleur, police)
+			local t = Instance.new("TextLabel")
+			t.BackgroundTransparency = 1
+			t.Position, t.Size = UDim2.fromScale(0, y), UDim2.fromScale(1, h)
+			t.Font, t.TextSize, t.TextColor3, t.Text = police, taille, couleur, contenu
+			t.Parent = gui
+			return t
+		end
+		ligne(0.03, 0.5, 104, string.upper(nom), teinte, Enum.Font.Garamond)
+		ligne(0.52, 0.2, 38, Config.Difficultes[nom].Description, rgb(220, 210, 190), Enum.Font.GothamMedium)
+		local compteur = ligne(0.75, 0.2, 36, "0 / 4 joueurs", rgb(255, 255, 255), Enum.Font.GothamMedium)
+		plateformes[nom] = { centre = Vector3.new(x, 3, z), rayon = 6.6, compteur = compteur }
+		lampe(x, H, -2, 34, true)
+	end
+	for _, s in { -1, 1 } do
+		tableau(HX + s * 11, 9, -P / 2 + 0.3, 4.6, 5.8, SUD)
+		tableau(HX + s * (L / 2 - 0.3), 9, -8, 4.6, 5.8, if s > 0 then OUEST else EST)
+		tableau(HX + s * (L / 2 - 0.3), 9, 8, 4.6, 5.8, if s > 0 then OUEST else EST)
+		meuble("Couch_Quad_Dark", HX + s * 20, 0, 20.4, 0, nil, nil, nil, 2.2)
+		meuble("Furniture_SideTable_B", HX + s * 28.6, 0, 20.6, 0)
+		abatJour(HX + s * 28.6, 2.38, 20.6, 1.1)
+		mannequin(HX + s * 33, 0, -20.6, s * 150)
+		modele("Rubber_Plant", HX + s * 33.4, 0, 20.8, 0, 3, 6, 3)
+	end
+	meuble("GrandfatherClock", HX, 0, 22.6, 0, 3.4, 10, 1.9)
+	-- Ces lampes ne dépendent pas du courant de la maison
+	for liste, n in { [ampoules] = n1, [lumieresFixes] = n2, [lumieresPetites] = n3 } do
+		for i = #liste, n + 1, -1 do
+			table.remove(liste, i)
+		end
+	end
+	Carte.hall = { depart = CFrame.new(HX, 4, 12), plateformes = plateformes }
+end
+
 function Carte.construire()
 	grosOeuvre()
 	for _, p in Plan.Passages do
@@ -1083,6 +1159,7 @@ function Carte.construire()
 	meubler()
 	finitions()
 	jardin()
+	hall()
 	Carte.lumieres("allume")
 	maison.Parent = workspace
 end

@@ -43,9 +43,9 @@ function Screamer.poser(camera, p, ouverture, t, secousse, renverse)
 	corps.CFrame = SCENE * CFrame.new(0, -4.0 - 0.1 * p, -distance - 1.2) * CFrame.Angles(0, math.pi, 0)
 	local penche = 0.19 + math.sin(t * 47) * 0.13 * secousse - 0.25 * p
 	tete.Joint.C0 = CFrame.new(0, 4.1, -1.2) * CFrame.Angles(math.sin(t * 61) * 0.05 * secousse, math.sin(t * 53) * 0.09 * secousse, penche)
-	machoire.Joint.C0 = CFrame.new(0, -1.08 - 0.62 * ouverture, -0.42 - 0.07 * ouverture) * CFrame.Angles(-0.22 * ouverture, 0, 0.12 * ouverture)
-	bouche.Size = Vector3.new(0.62 + 0.14 * ouverture, 0.62 + 1.05 * ouverture, 0.3)
-	bouche.Joint.C0 = CFrame.new(0, -0.72 - 0.27 * ouverture, -0.62)
+	machoire.Joint.C0 = CFrame.new(0, -1.2 - 0.7 * ouverture, -0.38 - 0.05 * ouverture) * CFrame.Angles(-0.22 * ouverture, 0, 0.12 * ouverture)
+	bouche.Size = Vector3.new(0.54 + 0.1 * ouverture, 0.82 + 0.95 * ouverture, 0.3)
+	bouche.Joint.C0 = CFrame.new(0, -0.74 - 0.33 * ouverture, -0.58)
 	for nom, x in { G = -1, D = 1 } do -- les mains entrent dans le cadre
 		local bras, avant = modele:FindFirstChild("Bras" .. nom), modele:FindFirstChild("AvantBras" .. nom)
 		-- Coudes écartés, doigts qui se referment de chaque côté du visage

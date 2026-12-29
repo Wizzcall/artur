@@ -29,6 +29,9 @@ local pauseJusqua, prochainRegard = 0, 0
 local alerte, dernierCri = false, 0
 local inspection, prochaineInspection = nil, 0 -- fouille d'une armoire
 
+local function regles()
+	return Config.Difficultes[workspace:GetAttribute("Difficulte")] or Config.Difficultes.Moyen
+end
 local function racine(joueur)
 	return joueur.Character and joueur.Character:FindFirstChild("HumanoidRootPart")
 end
@@ -45,7 +48,7 @@ end
 local function voit(r)
 	local yeux = pos + Vector3.new(0, 6.5, 0)
 	local vers = r.Position + Vector3.new(0, 1, 0) - yeux
-	return vers.Magnitude <= Config.Vue and workspace:Raycast(yeux, vers, params) == nil
+	return vers.Magnitude <= Config.Vue * regles().Vue and workspace:Raycast(yeux, vers, params) == nil
 end
 
 local function zoneJoueur(r)
@@ -204,10 +207,10 @@ local function pas(dt)
 			return
 		end
 	end
-	local cauchemar = if workspace:GetAttribute("Cauchemar") then Config.Cauchemar.Vitesse else 1
-	local vitesse = (if alerte then Config.Alerte else Config.Patrouille) * cauchemar
+	local allure = regles().Vitesse
+	local vitesse = (if alerte then Config.Alerte else Config.Patrouille) * allure
 	if cible then
-		vitesse = if rage then Config.Rage else Config.Poursuite * cauchemar
+		vitesse = if rage then Config.Rage * math.min(1, allure) else Config.Poursuite * allure
 		local r = racine(cible)
 		local z = r and zoneJoueur(r)
 		if z then

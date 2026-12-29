@@ -12,10 +12,21 @@ Fin secrète : ramasser l'ours en peluche à la cave pendant le chapitre 3.
 
 5 vieilles photos sont cachées dans la maison : 15 pièces chacune, 100 pour la dernière.
 
-**Mode Cauchemar** (après une première fin) : 1 seule vie, monstre plus rapide, gains doublés.
+## Salle d'attente et difficultés
+**Jouer** envoie dans une salle à trois plateformes. 4 joueurs maximum par plateforme ; départ après 20 s, 5 s si elle est pleine, ou quand le premier arrivé appuie sur « Lancer la partie ».
+
+| | Vies | Monstre | Pièces |
+|---|---|---|---|
+| Facile | 5 | plus lent, voit moins loin | ×1 |
+| Moyen | 3 | normal | ×1,5 |
+| Difficile | 2 | plus rapide, repères visibles seulement de près | ×2 |
+
+Si la maison du serveur est déjà occupée, le groupe est téléporté sur un serveur réservé, puis ramené au serveur public à la fin.
 
 ## Le monstre
 Elle voit, et elle entend : courir s'entend de loin, marcher de près, s'accroupir jamais. Si elle vient écouter à l'armoire, il faut retenir son souffle jusqu'à ce qu'elle reparte.
+
+Tout près, le cœur s'emballe et elle marmonne (phrases dans `Config.Paroles`, voix de synthèse française de Roblox).
 
 ## Commandes
 | Action | Mobile | PC |
@@ -31,6 +42,7 @@ Elle voit, et elle entend : courir s'entend de loin, marcher de près, s'accroup
 ## Développement
 - Construire : `rojo build -o Blackout.rbxlx`
 - Tester l'histoire entière : `lune run tests/simulation`
+- Tester l'arrivée d'un groupe téléporté : `lune run tests/simulation reserve`
 - Exporter la scène et l'interface en JSON : `lune run tests/simulation apercu <dossier>`
 
 ## Meubles et matières

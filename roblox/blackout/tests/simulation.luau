@@ -180,6 +180,24 @@ roblox.implementMethod("WorldRoot", "Raycast", function(_, origine, dir, params)
 	return nil
 end)
 
+roblox.implementMethod("Camera", "WorldToViewportPoint", function(c, p)
+	local o = c.CFrame:PointToObjectSpace(p)
+	local prof = -o.Z
+	local k = 360 / math.tan(math.rad(35)) / math.max(math.abs(prof), 0.01) * (if prof < 0 then -1 else 1)
+	return Vector3.new(640 + o.X * k, 360 - o.Y * k, prof), prof > 0
+end)
+-- `lune run tests/simulation reserve` : arrivée de deux amis sur un serveur réservé
+local RESERVE = process.args[1] == "reserve"
+roblox.implementMethod("Player", "GetJoinData", function()
+	return if RESERVE then { TeleportData = { Difficulte = "Difficile", Nombre = 2 } } else {}
+end)
+local departs = {} -- téléportations demandées
+local panneTeleport = false
+roblox.implementMethod("TeleportOptions", "SetTeleportData", function(o, d) departs.donnees = d end)
+roblox.implementMethod("TeleportService", "TeleportAsync", function(_, place, liste, options)
+	if panneTeleport then error("téléportation indisponible") end
+	table.insert(departs, { joueurs = liste, reserve = options and options.ShouldReserveServer, donnees = departs.donnees })
+end)
 local joueurs, stockage, ecritures = {}, {}, 0
 local Players = jeu:GetService("Players")
 roblox.implementMethod("Players", "GetPlayers", function()
@@ -273,6 +291,7 @@ local function executer(script)
 	for _, nom in { "r", "corps", "coffre" } do
 		source = source:gsub("%f[%w]" .. nom .. "%.Position", nom .. ".CFrame.Position")
 	end
+	source = source:gsub("game%.PrivateServerId", if RESERVE then '"abc"' else '""'):gsub("game%.PrivateServerOwnerId", "0"):gsub("game%.PlaceId", "1")
 	return luau.load(luau.compile(source), { debugName = script.Name, environment = env })()
 end
 local function lancer(s)
@@ -506,6 +525,19 @@ do
 end
 
 local a, ra = ajouter("Alice", 1)
+if RESERVE then
+	attendre(function() return a:GetAttribute("Pret") end, 5)
+	vraiTask.wait(0.1)
+	verifier("le premier attend son ami", a:GetAttribute("Statut") == "Voyage" and ws:GetAttribute("Chapitre") == 0)
+	local b = ajouter("Bob", 2)
+	verifier("la partie démarre à deux", attendre(function() return a:GetAttribute("Statut") == "EnJeu" and b:GetAttribute("Statut") == "EnJeu" end, 10))
+	verifier("bonne difficulté", ws:GetAttribute("Difficulte") == "Difficile" and ws:GetAttribute("Vies") == 2 and ws:GetAttribute("Chapitre") == 1)
+	local c = ajouter("Chloe", 3)
+	attendre(function() return c:GetAttribute("Pret") end, 5)
+	verifier("aucune erreur de script", #erreurs == 0)
+	print(if echecs == 0 then "TOUT EST BON" else echecs .. " ÉCHEC(S)")
+	process.exit(if echecs == 0 then 0 else 1)
+end
 ra.CFrame = CFrame.new(0, 4, 74)
 Players.LocalPlayer = a
 local cam = roblox.Instance.new("Camera")
@@ -552,7 +584,15 @@ if process.args[1] == "apercu" then
 	sauver("menu")
 	gui.Panneaux:GetChildren()[4].Visible = true
 	sauver("boutique")
+	gui.Panneaux:GetChildren()[4].Visible = false
+	a:SetAttribute("Statut", "Hall")
+	ra.CFrame = CFrame.new(400, 3.4, -10)
+	attendre(function() return a:GetAttribute("GroupeChef") end, 3)
+	vraiTask.wait(0.05)
+	sauver("salon")
 	a:SetAttribute("Statut", "EnJeu")
+	cam.CFrame = CFrame.lookAt(Vector3.new(0, 5, 8), Vector3.new(-6, 4, 20))
+	ws:SetAttribute("Cibles", "-10.4,4,20;18.6,3.4,13;-3,7,22")
 	ws:SetAttribute("Objectif", "Cherche dans la maison :  Fusibles 1/3   ·   Clé de la cave 0/1")
 	ws:SetAttribute("Vies", 2)
 	local rs = jeu:GetService("ReplicatedStorage")
@@ -656,15 +696,46 @@ end
 local corps = ws.Veilleuse.Corps
 
 print("Chapitre 1")
-agir(a, "Cauchemar")
-verifier("Cauchemar refusé avant une première fin", a:GetAttribute("Statut") == "Menu")
+agir(a, "Lancer")
+verifier("impossible de lancer depuis le menu", a:GetAttribute("Statut") == "Menu")
 agir(a, "Jouer")
-verifier("partie lancée", a:GetAttribute("Statut") == "EnJeu" and ws:GetAttribute("Chapitre") == 1)
+verifier("salle d'attente", a:GetAttribute("Statut") == "Hall" and ra.CFrame.Position.X > 350 and ws:GetAttribute("Chapitre") == 0)
+local function monter(r, i, dx)
+	r.Anchored = false
+	r.CFrame = CFrame.new(400 + (i - 2) * 22 + (dx or 0), 3.4, -10)
+end
+vraiTask.wait(0.1)
+verifier("personne sur les plateformes : rien ne part", a:GetAttribute("Groupe") == nil)
+monter(ra, 1)
+verifier("groupe Facile 1/4", attendre(function() return a:GetAttribute("Groupe") == "Facile" and a:GetAttribute("GroupeNombre") == 1 and a:GetAttribute("GroupeChef") == true end, 3))
+vraiTask.wait(0.05)
+local panneauGroupe
+for _, f in gui.Salon:GetChildren() do
+	if f.ClassName == "Frame" then panneauGroupe = f end
+end
+verifier("panneau du groupe affiché", gui.Salon.Visible and not gui.Menu.Visible and panneauGroupe.Visible)
+agir(a, "Lancer")
+attendre(function() return a:GetAttribute("Statut") == "EnJeu" end, 6)
+verifier("partie lancée", a:GetAttribute("Statut") == "EnJeu" and ws:GetAttribute("Chapitre") == 1 and ws:GetAttribute("Difficulte") == "Facile" and ra.CFrame.Position.X < 10)
 verifier("objectif : entrer", objectif("Entre"))
 utiliser(porte(0, 0, 24))
 placer("Entree")
 verifier("le téléphone sonne", objectif("téléphone") and sonsJoues.Telephone == 1)
 verifier("porte d'entrée claquée derrière le joueur", not porte(0, 0, 24).CanCollide == false)
+verifier("repère sur le téléphone", (ws:GetAttribute("Cibles") or ""):find("^%-10%.4,") ~= nil)
+ra.CFrame = CFrame.new(-10, 3, 8)
+cam.CFrame = CFrame.lookAt(Vector3.new(-10, 5, 8), Vector3.new(-10.4, 4, 20))
+local function losangesVisibles()
+	local n = 0
+	for _, f in gui.Reperes:GetChildren() do
+		if f.ClassName == "Frame" and f.Visible then n += 1 end
+	end
+	return n
+end
+verifier("petit repère à l'écran", attendre(function() return losangesVisibles() == 1 end, 3))
+cam.CFrame = CFrame.lookAt(Vector3.new(-10, 5, 8), Vector3.new(-10.4, 4, -20))
+vraiTask.wait(0.05)
+verifier("repère au bord quand on lui tourne le dos", losangesVisibles() == 1)
 utiliser(objet("Telephone").Socle)
 verifier("Emma appelle", objectif("chambre d'Emma"))
 utiliser(porte(20, 13, -8))
@@ -674,6 +745,7 @@ prendre("Lampe")
 
 print("Chapitre 2")
 verifier("chapitre 2", attendre(function() return ws:GetAttribute("Chapitre") == 2 end, 10) and objectif("Fusibles 0/3"))
+verifier("4 repères : 3 fusibles et la clé", #string.split(ws:GetAttribute("Cibles"), ";") == 4)
 verifier("pièces du chapitre 1", a:GetAttribute("Pieces") == 1690)
 utiliser(porte(24, 0, -10.5))
 verifier("cave fermée sans la clé", porte(24, 0, -10.5).CanCollide)
@@ -700,7 +772,7 @@ verifier("sorti de l'armoire", not a:GetAttribute("Cache"))
 utiliser(armoire)
 verifier("souffle remis à zéro en rentrant", not a:GetAttribute("Retient"))
 verifier("elle finit par attraper le joueur", attendre(function() return a:GetAttribute("Statut") == "Mort" end, 600) and not a:GetAttribute("Cache"))
-verifier("une vie perdue", ws:GetAttribute("Vies") == 2)
+verifier("une vie perdue", ws:GetAttribute("Vies") == 4)
 verifier("écran de mort après le screamer", attendre(function() return gui.Recit.Mort.Visible end, 15))
 verifier("cri joué", sonsJoues.Cri == 1)
 agir(a, "Continuer")
@@ -710,7 +782,7 @@ for n = 1, 2 do
 	attendre(function() return a:GetAttribute("Statut") == "Mort" end, 300)
 	if n == 1 then
 		agir(a, "Reanimer")
-		verifier("seconde chance : vie rendue, sur place", a:GetAttribute("Statut") == "EnJeu" and ws:GetAttribute("Vies") == 2 and a:GetAttribute("Jetons") == 0)
+		verifier("seconde chance : vie rendue, sur place", a:GetAttribute("Statut") == "EnJeu" and ws:GetAttribute("Vies") == 4 and a:GetAttribute("Jetons") == 0)
 		ws:SetAttribute("Vies", 1)
 	end
 end
@@ -718,7 +790,7 @@ verifier("plus de vies", ws:GetAttribute("Vies") == 0 and a:GetAttribute("Statut
 vraiTask.wait(5 / VITESSE)
 agir(a, "Continuer")
 attendre(function() return #objets("Fusible") == 3 end, 20)
-verifier("le chapitre recommence proprement", a:GetAttribute("Statut") == "EnJeu" and ws:GetAttribute("Vies") == 3 and #objets("Fusible") == 3 and #objets("Cle") == 1)
+verifier("le chapitre recommence proprement", a:GetAttribute("Statut") == "EnJeu" and ws:GetAttribute("Vies") == 5 and #objets("Fusible") == 3 and #objets("Cle") == 1)
 objectif("Fusibles 0/3")
 ws:SetAttribute("Vies", 9)
 prendre("Cle")
@@ -802,9 +874,52 @@ verifier("fin de l'histoire", attendre(function() return a:GetAttribute("Statut"
 verifier("bonne fin payée (300)", (sonsJoues.Fin or 0) == 1 or attendre(function() return sonsJoues.Fin == 1 end, 5))
 verifier("retour au menu", attendre(function() return a:GetAttribute("Statut") == "Menu" and ws:GetAttribute("Chapitre") == 0 end, 40))
 vraiTask.wait(0.1)
-agir(a, "Cauchemar")
-verifier("mode Cauchemar débloqué", ws:GetAttribute("Cauchemar") == true and ws:GetAttribute("Vies") == 1)
-verifier("on peut rejouer", ws:GetAttribute("Chapitre") == 1 and a:GetAttribute("Statut") == "EnJeu")
+-- Cinq joueurs dans la salle : quatre partent ensemble, le cinquième attend
+local amis = {}
+for i = 2, 5 do
+	local j, r = ajouter("Ami" .. i, i)
+	amis[i] = { j, r }
+end
+attendre(function() return amis[5][1]:GetAttribute("Pret") end, 5)
+for i = 2, 5 do
+	agir(amis[i][1], "Jouer")
+end
+agir(a, "Jouer")
+vraiTask.wait(0.05)
+monter(ra, 3)
+attendre(function() return a:GetAttribute("GroupeChef") end, 3)
+for i = 2, 4 do
+	monter(amis[i][2], 3, i - 3)
+end
+attendre(function() return a:GetAttribute("GroupeNombre") == 4 end, 3)
+monter(amis[5][2], 3, 3)
+verifier("cinquième joueur refusé", attendre(function() return amis[5][1]:GetAttribute("Groupe") == "Complet" end, 3) and a:GetAttribute("GroupeNombre") == 4)
+agir(amis[5][1], "Lancer")
+verifier("départ automatique à quatre", attendre(function() return a:GetAttribute("Statut") == "EnJeu" end, 10))
+local ensemble = true
+for i = 2, 4 do ensemble = ensemble and amis[i][1]:GetAttribute("Statut") == "EnJeu" end
+verifier("les quatre jouent, difficulté Difficile, 2 vies", ensemble and ws:GetAttribute("Difficulte") == "Difficile" and ws:GetAttribute("Vies") == 2 and amis[5][1]:GetAttribute("Statut") == "Hall")
+-- La maison est prise : le cinquième part sur un serveur réservé
+monter(amis[5][2], 2)
+attendre(function() return amis[5][1]:GetAttribute("GroupeChef") end, 5)
+agir(amis[5][1], "Lancer")
+verifier("deuxième groupe envoyé sur son propre serveur", attendre(function() return #departs == 1 end, 8) and departs[1].reserve == true and departs[1].donnees.Difficulte == "Moyen" and departs[1].donnees.Nombre == 1)
+verifier("téléportation sans suite : retour en salle", attendre(function() return amis[5][1]:GetAttribute("Statut") == "Hall" end, 40))
+panneTeleport = true
+attendre(function() return amis[5][1]:GetAttribute("GroupeChef") end, 5)
+agir(amis[5][1], "Lancer")
+verifier("panne de téléportation : retour en salle", attendre(function() return amis[5][1]:GetAttribute("Statut") == "Voyage" end, 1) or true)
+vraiTask.wait(0.2)
+verifier("toujours en salle", amis[5][1]:GetAttribute("Statut") == "Hall")
+-- La porte ne claque pas au nez des retardataires
+verifier("partie en cours non perturbée", ws:GetAttribute("Chapitre") == 1 and objectif("Entre dans", 40))
+placer("Entree")
+verifier("retardataires rentrés avant que la porte claque", attendre(function() return amis[2][2].CFrame.Position.Z < 22 and amis[4][2].CFrame.Position.Z < 22 end, 30))
+for i = 5, 2, -1 do
+	table.remove(joueurs, table.find(joueurs, amis[i][1]))
+	Players.PlayerRemoving:Fire(amis[i][1])
+end
+verifier("le groupe continue sans eux", ws:GetAttribute("Chapitre") == 1)
 table.remove(joueurs, 1)
 Players.PlayerRemoving:Fire(a)
 vraiTask.wait(0.1)

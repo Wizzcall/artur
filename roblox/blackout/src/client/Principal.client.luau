@@ -15,6 +15,7 @@ local Plan = require(Shared:WaitForChild("Plan"))
 local Dossier = script.Parent
 local Style = require(Dossier:WaitForChild("Style"))
 local Sons = require(Dossier:WaitForChild("Sons"))
+local Voix = require(Dossier:WaitForChild("Voix"))
 local Screamer = require(Dossier:WaitForChild("Screamer"))
 local Commandes = require(Dossier:WaitForChild("Commandes"))
 local Notifier, Dialogue = ReplicatedStorage:WaitForChild("Notifier"), ReplicatedStorage:WaitForChild("Dialogue")
@@ -66,6 +67,7 @@ local grain = creer("ImageLabel", { Size = UDim2.new(1, 420, 1, 420), Background
 local function calque(nom, z)
 	return creer("Frame", { Name = nom, BackgroundTransparency = 1, Size = PLEIN, ZIndex = z }, gui)
 end
+local reperes = calque("Reperes", 1)
 local hud = calque("Hud", 1)
 local menu = calque("Menu", 4)
 local panneaux = calque("Panneaux", 6)
@@ -74,7 +76,8 @@ local noir = creer("Frame", { Name = "Noir", Size = PLEIN, BackgroundColor3 = Co
 local recit = calque("Recit", 9)
 
 local echelles = {}
-for _, c in { hud, menu, panneaux, recit } do
+local salon = calque("Salon", 4)
+for _, c in { hud, menu, salon, panneaux, recit } do
 	echelles[c] = creer("UIScale", {}, c)
 end
 local function ajuster()
@@ -115,7 +118,7 @@ local objectifTexte = texte(objectif, {
 })
 local vies = creer("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -34, 0, 76), Size = UDim2.fromOffset(120, 26), BackgroundTransparency = 1 }, hud)
 local bougies = {}
-for i = 1, Config.Vies do
+for i = 1, Config.Difficultes.Facile.Vies do
 	local b = creer("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -(i - 1) * 30, 0, 0), Size = UDim2.fromOffset(20, 20), Rotation = 45, BackgroundColor3 = Style.Sang, BorderSizePixel = 0 }, vies)
 	Style.contour(b, Style.Ivoire, 1.4, 0.35)
 	table.insert(bougies, b)
@@ -133,7 +136,9 @@ local info = texte(recit, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.
 
 local numeroParole, numeroInfo = 0, 0
 local COULEURS = { Toi = Style.Gris, Emma = Color3.fromRGB(196, 142, 158), ["La Veilleuse"] = Color3.fromRGB(214, 48, 40) }
-Dialogue.OnClientEvent:Connect(function(qui, contenu, duree)
+local finParole = 0
+local function sousTitrer(qui, contenu, duree)
+	finParole = os.clock() + duree
 	numeroParole += 1
 	local n = numeroParole
 	quiParle.Text = string.upper(qui)
@@ -149,7 +154,14 @@ Dialogue.OnClientEvent:Connect(function(qui, contenu, duree)
 	if n == numeroParole then
 		quiParle.Text, parole.Text = "", ""
 	end
-end)
+end
+Dialogue.OnClientEvent:Connect(sousTitrer)
+-- Ses marmonnements ne coupent jamais un dialogue de l'histoire
+Voix.parler = function(contenu, duree)
+	if os.clock() > finParole then
+		task.spawn(sousTitrer, "La Veilleuse", contenu, duree)
+	end
+end
 Notifier.OnClientEvent:Connect(function(contenu)
 	numeroInfo += 1
 	local n = numeroInfo
@@ -280,19 +292,59 @@ creer("Frame", { Size = UDim2.fromScale(0.62, 1), BackgroundColor3 = Color3.new(
 creer("UIGradient", { Transparency = NumberSequence.new(0.12, 1) }, menu:FindFirstChildOfClass("Frame"))
 local titreMenu = texte(menu, { Position = UDim2.new(0, 70, 0.5, -196), Size = UDim2.fromOffset(620, 110), Text = "BLACKOUT", Font = Style.Titre, TextSize = 108, TextXAlignment = Enum.TextXAlignment.Left })
 texte(menu, { Position = UDim2.new(0, 74, 0.5, -86), Size = UDim2.fromOffset(600, 30), Text = "Mamie veille toujours.", Font = Style.Machine, TextSize = 24, TextColor3 = Color3.fromRGB(200, 60, 50), TextXAlignment = Enum.TextXAlignment.Left })
-local jouer
-jouer = bouton(menu, { Position = UDim2.new(0, 74, 0.5, -20), Size = UDim2.fromOffset(330, 76), Text = "Commencer", TextSize = 36 }, true, function()
+bouton(menu, { Position = UDim2.new(0, 74, 0.5, -20), Size = UDim2.fromOffset(330, 76), Text = "Jouer", TextSize = 36 }, true, function()
 	Action:FireServer("Jouer")
 end)
 bouton(menu, { Position = UDim2.new(0, 74, 0.5, 72), Size = UDim2.fromOffset(330, 62), Text = "Boutique", TextSize = 29 }, false, function()
 	boutique.Visible = true
 end)
-local cauchemar = bouton(menu, { Position = UDim2.new(0, 74, 0.5, 148), Size = UDim2.fromOffset(330, 58), Text = "Mode Cauchemar", TextSize = 26 }, false, function()
-	if attribut("Fins", 0) > 0 then
-		Action:FireServer("Cauchemar")
-	end
+-- Luminosité au choix : chaque téléphone affiche le noir différemment
+local LUMINOSITES = { { "normale", 0.45 }, { "claire", 0.95 }, { "très claire", 1.45 } }
+local niveauLumiere, exposition = 1, LUMINOSITES[1][2]
+local boutonLumiere
+boutonLumiere = bouton(menu, { Position = UDim2.new(0, 74, 0.5, 148), Size = UDim2.fromOffset(330, 58), Text = "Luminosité : normale", TextSize = 25 }, false, function()
+	niveauLumiere = niveauLumiere % #LUMINOSITES + 1
+	exposition = LUMINOSITES[niveauLumiere][2]
+	boutonLumiere.Text = "Luminosité : " .. LUMINOSITES[niveauLumiere][1]
+	Lighting.ExposureCompensation = exposition
 end)
 texte(menu, { Position = UDim2.new(0, 74, 0.5, 220), Size = UDim2.fromOffset(560, 44), Text = "Mets un casque. Joue dans le noir.\nContient des screamers.", TextSize = 16, TextColor3 = Style.Gris, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top })
+
+------------------------------------------------ salle d'attente
+texte(salon, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 64), Size = UDim2.fromOffset(700, 44), Text = "Monte sur une plateforme", Font = Style.Titre, TextSize = 40, TextStrokeTransparency = 0.5 })
+texte(salon, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 108), Size = UDim2.fromOffset(700, 24), Text = "Seul ou à plusieurs, 4 joueurs maximum", TextSize = 17, TextColor3 = Style.Or, TextStrokeTransparency = 0.6 })
+bouton(salon, { Position = UDim2.new(0, 34, 0, 64), Size = UDim2.fromOffset(150, 52), Text = "Retour", TextSize = 24, Modal = false }, false, function()
+	Action:FireServer("QuitterHall")
+end)
+local groupe = creer("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -34), Size = UDim2.fromOffset(430, 176), BackgroundColor3 = Style.Nuit, BackgroundTransparency = 0.2, BorderSizePixel = 0, Visible = false }, salon)
+Style.arrondir(groupe, 12)
+local groupeContour = Style.contour(groupe, Style.Ivoire, 2, 0.2)
+local groupeTitre = texte(groupe, { Position = UDim2.fromOffset(0, 10), Size = UDim2.new(1, 0, 0, 40), Font = Style.Titre, TextSize = 36 })
+local groupeInfo = texte(groupe, { Position = UDim2.fromOffset(0, 54), Size = UDim2.new(1, 0, 0, 26), TextSize = 18 })
+local lancer = bouton(groupe, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.fromOffset(300, 64), Text = "Lancer la partie", TextSize = 30, Modal = false }, true, function()
+	Action:FireServer("Lancer")
+end)
+local groupeAttente = texte(groupe, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -24), Size = UDim2.new(1, -30, 0, 40), TextSize = 17, TextColor3 = Style.Gris })
+local voyage = texte(recit, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(700, 50), Font = Style.Titre, TextSize = 34, Text = "Ouverture de la partie…", Visible = false })
+local TEINTES = { Facile = Color3.fromRGB(86, 196, 112), Moyen = Color3.fromRGB(236, 168, 66), Difficile = Color3.fromRGB(222, 60, 50) }
+local function actualiserSalon()
+	local s = statut()
+	salon.Visible = s == "Hall"
+	voyage.Visible = s == "Voyage"
+	local nom = attribut("Groupe", nil)
+	groupe.Visible = nom ~= nil
+	if nom == "Complet" then
+		groupeTitre.Text, groupeInfo.Text = "Complet", "Déjà 4 joueurs sur cette plateforme"
+		groupeTitre.TextColor3 = Style.Gris
+		lancer.Visible, groupeAttente.Visible = false, false
+	elseif nom then
+		local n, chef = attribut("GroupeNombre", 1), attribut("GroupeChef", false)
+		groupeTitre.Text, groupeTitre.TextColor3, groupeContour.Color = nom, TEINTES[nom], TEINTES[nom]
+		groupeInfo.Text = n .. " / " .. Config.JoueursMax .. (if n > 1 then " joueurs" else " joueur") .. "   ·   départ dans " .. attribut("GroupeReste", 0) .. " s"
+		lancer.Visible, groupeAttente.Visible = chef, not chef
+		groupeAttente.Text = "Le premier arrivé peut lancer la partie"
+	end
+end
 
 ------------------------------------------------ mort
 local mort = creer("Frame", { Name = "Mort", Size = PLEIN, BackgroundTransparency = 1, Visible = false }, recit)
@@ -371,6 +423,7 @@ function EFFETS.Aide(contenu)
 	animer(info, 0.5, { TextTransparency = 1, TextStrokeTransparency = 1 })
 end
 
+local actualiserReperes
 local secousse, clignoteJusqua = 0, 0
 -- Hallucination : elle se tient au bout de la pièce, puis la lampe saute et il n'y a plus rien
 local double, corpsDouble
@@ -417,10 +470,10 @@ end
 local function eclair()
 	Sons.jouer("Tonnerre", 1.3)
 	for _, v in { 1.6, 0, 1 } do
-		Lighting.ExposureCompensation = v
+		Lighting.ExposureCompensation = exposition + v
 		task.wait(0.09)
 	end
-	animer(Lighting, 0.6, { ExposureCompensation = 0 })
+	animer(Lighting, 0.6, { ExposureCompensation = exposition })
 end
 EFFETS.Eclair = eclair
 -- Tourne la tête du joueur vers un point, puis lui rend la main
@@ -483,15 +536,11 @@ local function actualiser()
 	if not joue then
 		note.Visible, coffre.Visible = false, false
 	end
-	jouer.Text = if (workspace:GetAttribute("Chapitre") or 0) > 0 then "Rejoindre l'histoire" else "Commencer"
-	local debloque = attribut("Fins", 0) > 0
-	cauchemar.Text = if debloque then "Mode Cauchemar  ·  gains ×2" else "Cauchemar : termine l'histoire"
-	cauchemar.TextSize = if debloque then 24 else 19
-	cauchemar.TextTransparency = if debloque then 0 else 0.45
+	actualiserSalon()
 	solde.Text = attribut("Pieces", 0) .. " pièces"
 	local restantes = workspace:GetAttribute("Vies") or 0
 	for i, b in bougies do
-		b.BackgroundTransparency = if i <= restantes then 0 else 1
+		b.Visible = i <= restantes
 	end
 	mortDetail.Text = if restantes > 0 then "Il te reste " .. restantes .. (if restantes > 1 then " vies" else " vie") else "Plus aucune vie. La nuit recommence."
 	continuer.Text = if restantes > 0 then "Se réveiller" else "Recommencer le chapitre"
@@ -517,7 +566,10 @@ moi.AttributeChanged:Connect(function()
 			if not enCinematique then
 				animer(noir, 1.4, { BackgroundTransparency = 1 })
 			end
-		elseif s == "Menu" then
+		elseif s == "Voyage" then
+			noir.BackgroundTransparency = 0
+		elseif s == "Hall" or s == "Menu" then
+			camera.CameraType = Enum.CameraType.Custom
 			noir.BackgroundTransparency = 0
 			animer(noir, 2, { BackgroundTransparency = 1 })
 		end
@@ -527,6 +579,7 @@ end)
 workspace.AttributeChanged:Connect(actualiser)
 Capture.OnClientEvent:Connect(function()
 	quiParle.Text, parole.Text = "", ""
+	Voix.taire()
 	Screamer.jouer(noir)
 	if statut() == "Mort" then
 		ecranMort = true
@@ -535,7 +588,7 @@ Capture.OnClientEvent:Connect(function()
 end)
 actualiser()
 task.delay(1, function()
-	if statut() == "Menu" then
+	if statut() == "Menu" or statut() == "Hall" then
 		animer(noir, 2.5, { BackgroundTransparency = 1 })
 	end
 end)
@@ -555,7 +608,7 @@ local function fantome(props)
 end
 local support = fantome({ Transparency = 1, Size = Vector3.new(0.2, 0.2, 0.2) })
 local faisceau = creer("SpotLight", { Face = Enum.NormalId.Front, Shadows = true, Color = Color3.fromRGB(255, 240, 214) }, support)
-local halo = creer("PointLight", { Range = 9, Brightness = 0.25, Color = Color3.fromRGB(255, 240, 214) }, support)
+local halo = creer("PointLight", { Range = 18, Brightness = 0.7, Color = Color3.fromRGB(255, 240, 214) }, support)
 
 -- Poussière en suspension, visible dans le faisceau de la lampe
 local air = fantome({ Transparency = 1, Size = Vector3.new(26, 12, 26) })
@@ -567,6 +620,61 @@ for i = 1, 90 do
 		part = fantome({ Size = Vector3.new(0.035, 1.5, 0.035), Color = Color3.fromRGB(170, 190, 220), Material = Enum.Material.Glass, Transparency = 0.6 }),
 		x = math.random(-22, 22), z = math.random(-22, 22), y = math.random() * 26,
 	}
+end
+
+-- Petits losanges dorés sur l'objectif ; hors champ, le plus proche glisse au bord de l'écran
+local losanges = {}
+for i = 1, 6 do
+	local f = creer("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(10, 10), Rotation = 45, BackgroundColor3 = Style.Or, BorderSizePixel = 0, Visible = false }, reperes)
+	Style.contour(f, Style.Nuit, 1.5, 0.25)
+	local d = texte(reperes, { AnchorPoint = Vector2.new(0.5, 0), Size = UDim2.fromOffset(60, 14), TextSize = 12, TextStrokeTransparency = 0.5, Visible = false })
+	losanges[i] = { f, d }
+end
+local cibles, texteCibles = {}, nil
+function actualiserReperes(visible, oeil)
+	local brut = workspace:GetAttribute("Cibles") or ""
+	if brut ~= texteCibles then
+		texteCibles = brut
+		cibles = {}
+		for x, y, z in string.gmatch(brut, "([%-%d%.]+),([%-%d%.]+),([%-%d%.]+)") do
+			table.insert(cibles, Vector3.new(tonumber(x), tonumber(y), tonumber(z)))
+		end
+	end
+	local regle = Config.Difficultes[workspace:GetAttribute("Difficulte")] or Config.Difficultes.Moyen
+	local proche, dProche = nil, math.huge
+	for i, c in cibles do
+		local d = (c - oeil).Magnitude
+		if d < dProche then
+			proche, dProche = i, d
+		end
+	end
+	local taille = camera.ViewportSize
+	local cx, cy = taille.X / 2, taille.Y / 2
+	for i, l in losanges do
+		local c = cibles[i]
+		local d = if c then (c - oeil).Magnitude else 0
+		local voir = visible and c ~= nil and d > 6 and d < regle.Repere
+		if voir then
+			local p = camera:WorldToViewportPoint(c)
+			local dx, dy = p.X - cx, p.Y - cy
+			if p.Z < 0 then
+				dx, dy = -dx, -dy
+			end
+			local rx, ry = cx * 0.86, cy * 0.78
+			local ecart = math.sqrt((dx / rx) ^ 2 + (dy / ry) ^ 2)
+			local bord = p.Z < 0 or ecart > 1
+			if bord then
+				voir = i == proche
+				ecart = math.max(ecart, 0.001)
+				dx, dy = dx / ecart, dy / ecart
+			end
+			l[1].Position = UDim2.fromOffset(cx + dx, cy + dy)
+			l[1].BackgroundTransparency = if bord then 0.4 else 0.1
+			l[2].Position = UDim2.fromOffset(cx + dx, cy + dy + 10)
+			l[2].Text = math.floor(d / 3.3 + 0.5) .. " m"
+		end
+		l[1].Visible, l[2].Visible = voir, voir
+	end
 end
 
 local MENU_CAMERA = CFrame.lookAt(Vector3.new(-15, 6.5, 64), Vector3.new(-5, 12.5, 20))
@@ -621,7 +729,9 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 	Commandes.actualiser(joue and not cache, endurance / maximum, court, epuise, joue and inspecte)
 	local bloque = note.Visible or coffre.Visible or enCinematique or not joue
-	if h then
+	if h and s == "Hall" then
+		h.WalkSpeed, h.CameraOffset = 16, Vector3.zero
+	elseif h then
 		h.WalkSpeed = if bloque then 0 elseif court then Config.VitesseSprint elseif Commandes.accroupi then Config.VitesseAccroupi else Config.VitesseMarche
 		-- Balancement de la tête en marchant
 		if bouge and not bloque then
@@ -646,13 +756,16 @@ RunService.RenderStepped:Connect(function(dt)
 	local clignote = t < clignoteJusqua
 	local allumee = joue and workspace:GetAttribute("LampeTrouvee") == true and not (clignote and math.sin(t * 19) > 0.2)
 	faisceau.Enabled, halo.Enabled = allumee, allumee
-	faisceau.Range = 40 + attribut("Lampe", 0) * 6
+	faisceau.Range = 50 + attribut("Lampe", 0) * 6
 	faisceau.Angle = if super then 88 else 60
-	faisceau.Brightness = (if super then 4.6 else 3) * (if cache then 0.3 else 1)
+	faisceau.Brightness = (if super then 6 else 4) * (if cache then 0.3 else 1)
 
 	-- Dedans ou dehors ?
 	local oeil = camera.CFrame.Position
 	local dehors = math.abs(oeil.X) > 33 or oeil.Z > 24.5 or oeil.Z < -29
+	if oeil.X > 300 then -- salle d'attente
+		dehors = false
+	end
 	local muet = noir.BackgroundTransparency < 0.5 and not enCinematique and s ~= "Menu"
 	Sons.boucle("Pluie", if muet then 0 elseif dehors then 0.75 else 0.2, dt)
 	Sons.boucle("Vent", if muet then 0 elseif oeil.Y > 13 then 0.28 else 0.08, dt)
@@ -693,8 +806,11 @@ RunService.RenderStepped:Connect(function(dt)
 			poursuite = mode == "Poursuite" and peur > 0.02
 		end
 	end
-	local coeur = Sons.boucle("Coeur", if peur > 0.12 then 0.3 + peur * 1.5 else 0, dt)
-	coeur.PlaybackSpeed = 0.85 + peur * 0.7
+	-- Le cœur s'emballe à mesure qu'elle approche, et elle marmonne
+	local coeur = Sons.boucle("Coeur", if peur > 0.08 then 0.5 + peur * 2.3 else 0, dt)
+	coeur.PlaybackSpeed = 0.85 + peur * 0.85
+	Voix.actualiser(monstre, t, peur, poursuite, muet)
+	actualiserReperes(joue and not bloque and not cache, oeil)
 	Sons.boucle("Poursuite", if poursuite then 0.9 else 0, dt * 2)
 	if inspecte then
 		coeur.PlaybackSpeed = 1.7
@@ -705,7 +821,7 @@ RunService.RenderStepped:Connect(function(dt)
 	local rouge = Color3.new(peur * 0.32, 0, 0)
 	for _, b in bordures do
 		b.BackgroundColor3 = rouge
-		b.BackgroundTransparency = if cache then 0.12 else 0.3 - peur * 0.3
+		b.BackgroundTransparency = if cache then 0.12 else 0.55 - peur * 0.5
 	end
 
 	secousse = math.max(0, secousse - dt)

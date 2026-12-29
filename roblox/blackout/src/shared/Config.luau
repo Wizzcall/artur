@@ -19,7 +19,14 @@ Config.Ameliorations = {
 }
 
 -- 3. HISTOIRE
-Config.Vies = 3 -- par chapitre
+Config.JoueursMax = 4 -- par partie
+Config.AttenteSalon = 20 -- secondes avant le départ d'un groupe
+-- Vies par chapitre, vitesse et vue du monstre, multiplicateur de pièces, portée des repères d'objectif
+Config.Difficultes = {
+	Facile = { Vies = 5, Vitesse = 0.85, Vue = 0.7, Gains = 1, Repere = 1000, Description = "5 vies · elle est lente" },
+	Moyen = { Vies = 3, Vitesse = 1, Vue = 1, Gains = 1.5, Repere = 1000, Description = "3 vies · pièces ×1,5" },
+	Difficile = { Vies = 2, Vitesse = 1.12, Vue = 1.2, Gains = 2, Repere = 30, Description = "2 vies · rapide · pièces ×2" },
+}
 Config.PiecesChapitre = { 40, 80, 120, 0 }
 Config.PiecesFin = { Mauvaise = 150, Bonne = 300 }
 Config.PiecesQuotidien = 50 -- multiplié par la série de jours (7 max)
@@ -44,7 +51,6 @@ Config.BruitMarche = 13 -- marcher ; s'accroupir ne fait aucun bruit
 Config.VitesseAccroupi = 5
 Config.Inspection = 4.5 -- secondes à retenir son souffle quand elle regarde dans l'armoire
 Config.RepitInspection = 40
-Config.Cauchemar = { Vies = 1, Vitesse = 1.12, Gains = 2 } -- mode débloqué après une première fin
 
 -- 6. SONS : catalogues Pro Sound Effects et APM Music, fournis par Roblox à tous les créateurs
 Config.Sons = {
@@ -86,6 +92,27 @@ Config.Sons = {
 	Goutte = 9112893331,
 	Vent = 9113286969,
 	Chute = 9113481839,
+}
+
+-- Ce qu'elle marmonne quand elle rôde tout près (voix de synthèse française de Roblox)
+Config.VoixMonstre = "402"
+Config.Paroles = {
+	"Dodo... l'enfant do...",
+	"Je sens ta peur, mon petit.",
+	"Un, deux, trois... je te vois.",
+	"Tu as les os si tendres.",
+	"Pourquoi tu ne dors pas ?",
+	"J'entends ton petit cœur. Boum. Boum. Boum.",
+	"Mamie a faim.",
+	"Viens dans mes bras. J'en ai quatre.",
+	"Emma aussi se cachait là.",
+	"Rodod... tnafne'l... odod...",
+}
+Config.ParolesChasse = {
+	"TROUVÉ !",
+	"Ne cours pas dans la maison !",
+	"Reviens te coucher !",
+	"Donne-moi ta peau !",
 }
 
 return Config
