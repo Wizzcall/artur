@@ -1,6 +1,6 @@
 -- Tous les réglages du jeu sont ici : change une valeur, relance, teste.
 return {
-	Version = "2.5", -- affichée dans le diagnostic
+	Version = "2.6", -- affichée dans le diagnostic
 	Blood = true, -- un peu de sang sombre quand il arrache la tête ; faux : la même scène, sans une goutte
 	-- TEST DANS STUDIO UNIQUEMENT : "DOUBLE", "KILLER", "TARGET" (le vrai copié), "WITNESS", "DETECTIVE", "MEDIUM", "GUARD" ou nil (hasard)
 	ForceRole = nil :: string?,
@@ -13,7 +13,7 @@ return {
 	MaxParticipants = 12,
 	MinParticipants = 8, -- complété par des bots s'il manque des joueurs
 	MaxNights = 3,
-	FusesHard = 6.2, -- le même nombre en mode difficile, où l'on meurt davantage
+	FusesHard = 7.6, -- en mode difficile : plus à réparer, et l'on meurt davantage
 	DoubleMasks = 2, -- il faut démasquer le Double ce nombre de fois pour le bannir
 	BigGroup = 11, -- à partir de ce nombre de participants, deux victimes possibles par nuit
 	FusesPerParticipant = 7.1, -- fusibles à poser pour s'échapper = ce nombre x participants
@@ -138,17 +138,24 @@ return {
 
 	-- MODE DIFFICILE, voté au lobby : le complice du Double est une Bête, jouée par quelqu'un (src/server/Beast.luau)
 	Beast = {
-		From = 8, -- il se transforme quand il veut, mais ne tue personne pendant ces premières secondes
+		From = 5, -- il se transforme quand il veut, mais ne tue personne pendant ces premières secondes
 		Rest = 1.5, -- entre deux changements de forme
+		Turn = 1.6, -- la transformation : il se redresse et hurle, puis il est libre
+		More = 1, -- morts en plus par nuit, par rapport au mode normal
+		Reserve = 3, -- humains qu'il doit laisser en vie avant la dernière nuit : sans eux, plus de procès
+		Maul = 5, -- repu, il blesse au lieu de tuer : attente entre deux coups
 		Reach = 7, -- distance pour attraper, et pendant un bond, et depuis le plafond
 		LeapReach = 9.5,
 		Drop = 9,
-		Miss = 1.2, -- attente après un coup dans le vide, et après une prise
-		Fed = 12,
+		Miss = 0.9, -- attente après un coup dans le vide, et après une prise
+		Fed = 6,
 		LeapWait = 6,
 		EchoWait = 13,
 		EchoRange = 75,
 	},
+
+	-- Mode difficile : le monstre que personne ne joue est plus rapide, entend plus loin et revient plus vite
+	HardStalker = { From = 5, Rest = { 8, 12 }, Chase = { 16.4, 17.4, 18.2 }, Hear = 48, Lose = 2, Tire = 17 },
 
 	-- Lampe de poche : elle ne s'use que pendant la chasse, et revient pleine à chaque nuit
 	TorchTime = 65,

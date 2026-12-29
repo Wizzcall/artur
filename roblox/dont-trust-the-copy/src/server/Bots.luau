@@ -233,7 +233,7 @@ function Bots.start(world, round, bot)
 	local heard = 0
 	local function flee()
 		-- Le Traqueur approche : il file, ou il se cache
-		local danger = world:threat()
+		local danger = world:threat(root.Position)
 		if danger and (danger - root.Position).Magnitude < 24 and world:now() - heard > 3 then
 			world.lastScream = { position = danger, at = world:now() }
 		end

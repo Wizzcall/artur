@@ -50,6 +50,7 @@ function World.new(map, remote)
 	self.remote = remote
 	self.round = nil
 	self.rng = Random.new()
+	self.riders = {} -- les monstres joués en ce moment : participant -> { point, up, cry }
 	self.lightMode = "warm"
 	self.sabotageToken = 0
 	self.fuses = {}
@@ -1381,6 +1382,9 @@ function World:startStalker(night, look)
 	for key, value in if look then Config.Blind else {} do
 		settings[key] = value
 	end
+	for key, value in if self.round.hard then Config.HardStalker else {} do
+		settings[key] = value
+	end
 	local PathfindingService = game:GetService("PathfindingService")
 	local arena, round = self.arena, self.round
 	local params = RaycastParams.new()
@@ -1414,7 +1418,7 @@ function World:startStalker(night, look)
 			local list = {}
 			for _, p in round:living() do
 				local r = root(p)
-				if r and r.Position.Y > -4 and not p.trappedUntil and not round:spared(p) and round:hunger() > 0 and type(p.hidden) ~= "table" then
+				if r and r.Position.Y > -4 and not p.trappedUntil and not p.beast and round:edible(p) and type(p.hidden) ~= "table" then
 					local speed = self:pace(p)
 					if look and p.isBot then -- un bot ne sait pas marcher sans bruit : on ne l'entend que par moments
 						local turn = math.floor(os.clock() / 3) * 0.618 + tonumber(string.match(p.id, "%d+")) * 0.37
@@ -1496,28 +1500,20 @@ function World:startStalker(night, look)
 			if self.thingAt and brain.state ~= "rest" then
 				brain:rest() -- une seule horreur à la fois
 			end
-			local r = self.rider and root(self.rider)
-			if r then
-				-- La Bête est jouée : le point suit son personnage, et l'autre attend son tour
+			if next(self.riders) then -- un monstre joué rôde : l'autre attend son tour
 				if brain.state ~= "rest" then
 					brain:rest()
 				end
 				brain.wake = math.max(brain.wake, self:now() + 6)
-				local v = r.AssemblyLinearVelocity * Vector3.new(1, 0, 1)
-				local way = if v.Magnitude > 1 then v else r.CFrame.LookVector * Vector3.new(1, 0, 1)
-				-- Il fonce : la porte cède
-				for _, door in if v.Magnitude > 4 and r.Position.Y > -4 then arena.doors else {} do
-					local gap = (door.center - r.Position) * Vector3.new(1, 0, 1)
-					if not door.open and gap.Magnitude < 6.5 and (gap.Magnitude < 1.5 or v.Unit:Dot(gap.Unit) > 0.5) then
-						self:smash(door)
+				if point:GetAttribute("State") ~= "rest" then
+					point:SetAttribute("State", "rest")
+				end
+				for p, ride in table.clone(self.riders) do
+					local fine, message = pcall(self._ride, self, p, ride)
+					if not fine then
+						warn("Bête : " .. tostring(message))
 					end
 				end
-				local at = Vector3.new(r.Position.X, if r.Position.Y < -5 then -15 else 0, r.Position.Z)
-				if way.Magnitude > 0.01 then
-					point.CFrame = CFrame.lookAt(at, at + way.Unit)
-				end
-				point:SetAttribute("Roof", if self.riderUp then self:roof(self.rider) else nil)
-				point:SetAttribute("State", if os.clock() < (self.riderCry or 0) then "spot" elseif v.Magnitude > 4 then "chase" else "look")
 				continue
 			end
 			local ok, message = pcall(brain.step, brain, dt)
@@ -1537,7 +1533,11 @@ end
 
 function World:stopStalker()
 	local brain, point = self.stalker, self.prowler
-	self.stalker, self.prowler, self.rider = nil, nil, nil
+	self.stalker, self.prowler = nil, nil
+	for _, ride in self.riders or {} do
+		ride.point:Destroy()
+	end
+	self.riders = {}
 	if brain then
 		if brain.target then
 			self:send(brain.target, "hunted", { on = false })
@@ -1547,6 +1547,29 @@ function World:stopStalker()
 end
 
 -- ===== La Bête, jouée par quelqu'un (mode difficile) =====
+-- Le point invisible suit son personnage : chaque client dessine le monstre dessus (client/Prowler)
+function World:_ride(p, ride)
+	local r, point = root(p), ride.point
+	if not r then
+		return
+	end
+	local v = r.AssemblyLinearVelocity * Vector3.new(1, 0, 1)
+	local way = if v.Magnitude > 1 then v else r.CFrame.LookVector * Vector3.new(1, 0, 1)
+	-- Il fonce : la porte cède
+	for _, door in if v.Magnitude > 4 and r.Position.Y > -4 then self.arena.doors else {} do
+		local gap = (door.center - r.Position) * Vector3.new(1, 0, 1)
+		if not door.open and gap.Magnitude < 6.5 and (gap.Magnitude < 1.5 or v.Unit:Dot(gap.Unit) > 0.5) then
+			self:smash(door)
+		end
+	end
+	local at = Vector3.new(r.Position.X, if r.Position.Y < -5 then -15 else 0, r.Position.Z)
+	if way.Magnitude > 0.01 then
+		point.CFrame = CFrame.lookAt(at, at + way.Unit)
+	end
+	point:SetAttribute("Roof", if ride.up then self:roof(p) else nil)
+	point:SetAttribute("State", if os.clock() < ride.cry then "spot" elseif v.Magnitude > 4 then "chase" else "look")
+end
+
 function World:pace(p)
 	local r = root(p)
 	return if r then (r.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude else 0
@@ -1585,34 +1608,53 @@ function World:beast(p, on)
 		end
 	end
 	model:SetAttribute("Beast", on or nil)
-	self.rider, self.riderUp, self.riderCry = if on then p else nil, false, nil
-	local r, point = root(p), self.prowler
+	local r, ride = root(p), self.riders[p]
 	if r then
 		self:soundAt(r, Sounds.Haunt.bone, 2.4, 70) -- le changement s'entend dans la pièce d'à côté
 	end
-	if point then
-		point:SetAttribute("Roof", nil)
-		point:SetAttribute("Rider", if on then p.id else nil)
-		point:SetAttribute("Look", if on then "fiend" else self.look)
-		if not on then
-			point:SetAttribute("State", "rest")
-		end
+	if ride then
+		ride.point:Destroy()
+		self.riders[p] = nil
+	end
+	if on and r then
+		local point = Instance.new("Part")
+		point.Name = "Prowler"
+		point.Size, point.Transparency = Vector3.one, 1
+		point.Anchored, point.CanCollide, point.CanQuery, point.CanTouch = true, false, false, false
+		point:SetAttribute("Rider", p.id)
+		point:SetAttribute("Look", "fiend")
+		-- Il se redresse et hurle : la première chose qu'on voit, c'est lui
+		self.riders[p] = { point = point, up = false, cry = os.clock() + Config.Beast.Turn }
+		self:_ride(p, self.riders[p])
+		point.Parent = workspace
 	end
 end
 
-function World:beastUp(_p, up)
-	self.riderUp = up
+function World:beastUp(p, up)
+	local ride = self.riders[p]
+	if ride then
+		ride.up = up
+	end
 end
 
 function World:beastCry(p)
-	self.riderCry = os.clock() + 1.6
-	self.lastScream = { position = root(p).Position, at = self:now() }
+	local ride, r = self.riders[p], root(p)
+	if ride and r then
+		ride.cry = os.clock() + 1.6
+		self.lastScream = { position = r.Position, at = self:now() }
+	end
 end
 
--- Où est le danger ? Les bots le fuient, joué ou non
-function World:threat()
-	local r = self.rider and root(self.rider)
-	return if r then r.Position elseif self.stalker then self.stalker.at else nil
+-- Où est le danger pour lui ? Les bots le fuient, joué ou non
+function World:threat(from)
+	local best, near = if self.stalker then self.stalker.at else nil, math.huge
+	for p in self.riders do
+		local r = root(p)
+		if r and (r.Position - from).Magnitude < near then
+			best, near = r.Position, (r.Position - from).Magnitude
+		end
+	end
+	return best
 end
 
 -- ===== Les têtes =====
@@ -1725,7 +1767,7 @@ function World:body(p)
 end
 
 function World:prowling()
-	return self.stalker ~= nil and (self.rider ~= nil or self.stalker.at ~= nil and self.stalker.state ~= "rest")
+	return self.stalker ~= nil and (next(self.riders) ~= nil or self.stalker.at ~= nil and self.stalker.state ~= "rest")
 end
 
 -- La bulle du Garde : une lumière bleue que tout le monde voit, et que le Traqueur ne franchit pas

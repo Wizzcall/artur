@@ -151,6 +151,8 @@ local SLOTS = {
 local KITS = {
 	double = { attack = true, sabotage = true, lock = true, scream = true, scare = true },
 	killer = { attack = true, trap = true, doll = true },
+	-- Le Double en mode difficile : R le transforme, comme son complice. Saboter passe sur V.
+	mask = { attack = true, beastTurn = true, lock = true, scream = true, sabotage = true },
 	beast = { attack = true, beastTurn = true, beastLeap = true, beastEcho = true, beastClimb = true },
 }
 local kit = {}
@@ -166,10 +168,16 @@ local attackButton = powerButtons.attack
 -- Mêmes touches pour tous : F, R, G, T, V. Ce qu'elles font dépend du rôle.
 local SAME_KEY = {
 	[KITS.killer] = { lock = "trap", scream = "doll" },
+	[KITS.mask] = { sabotage = "beastTurn", scare = "sabotage" },
 	[KITS.beast] = { sabotage = "beastTurn", lock = "beastLeap", scream = "beastEcho", scare = "beastClimb" },
 }
+local readyAt = {} -- pouvoir -> quand il revient
+local struck = false -- l'attaque humaine de la nuit est partie
 -- La Bête n'a qu'un bouton tant qu'elle est humaine : se transformer
 local function usable(power)
+	if os.clock() < (readyAt[power] or 0) or (power == "attack" and struck and kit ~= KITS.beast) then
+		return false
+	end
 	return kit[power] == true and (kit ~= KITS.beast or power == "beastTurn" or Beast.on())
 end
 
@@ -749,6 +757,7 @@ local attackReadyAt = 0
 local isDouble = false
 local isKiller = false
 local isBeast = false -- mode difficile : le complice du Double est un monstre joué
+local turns = false -- mode difficile : peut devenir un monstre (le Double comme son complice)
 local amDead = false
 local currentPhase = "LOBBY"
 local inRound = false -- faux pour un joueur arrivé en cours de partie, resté au lobby
@@ -885,15 +894,22 @@ function handlers.hunted(data)
 		end
 	end)
 end
+-- Les boutons du moment : ils changent avec le rôle, et avec la forme
+local function pickKit()
+	kit = if isDouble then (if not turns then KITS.double elseif Beast.on() then KITS.beast else KITS.mask) elseif isBeast then KITS.beast elseif isKiller then KITS.killer else {}
+	powerButtons.sabotage.Position = UDim2.fromScale(0, (if kit == KITS.mask then 4 else 1) * 0.21)
+	powerButtons.sabotage.Text = t(if kit == KITS.mask then "btn.sabotage.hard" else "btn.sabotage")
+	for power, b in powerButtons do
+		b.Visible = usable(power)
+	end
+end
 function handlers.beast(data)
 	Beast.update(data)
 	if data.on ~= nil then
 		Sneak.allow(not data.on and inRound and not amDead and currentPhase == "HUNT")
 		torchButton.Visible = not data.on and inRound and not amDead and currentPhase == "HUNT"
 		viewButton.Visible = torchButton.Visible
-		for power, b in powerButtons do
-			b.Visible = usable(power)
-		end
+		pickKit()
 		if data.on then
 			showToast("toast.beast.on", 6)
 		end
@@ -986,7 +1002,10 @@ function handlers.phase(data)
 		showBig(t(data.title), RED, t(data.subtitle), 3.6)
 		shake(0.4)
 	end
-	kit = if isDouble then KITS.double elseif isBeast then KITS.beast elseif isKiller then KITS.killer else {}
+	if data.phase == "HUNT" then
+		readyAt, struck = {}, false
+	end
+	pickKit()
 	powers.Visible = next(kit) ~= nil and not amDead and data.phase == "HUNT"
 	torchButton.Visible = inRound and not amDead and (data.phase == "CALM" or data.phase == "HUNT")
 	viewButton.Visible = torchButton.Visible
@@ -1012,14 +1031,11 @@ function handlers.phase(data)
 		task.delay(9, showToast, "toast.view", 7)
 	end
 	if data.phase == "HUNT" then
-		for power, b in powerButtons do
-			b.Visible = usable(power)
-		end
 		attackReadyAt = os.clock() + Config.AttackDelay
 		showBig(string.upper(t(data.title)), RED, t("hunt.big"), 3)
 		shake(0.6)
 	elseif data.phase == "LOBBY" then
-		isDouble, isKiller, isBeast, amDead, inRound = false, false, false, false, false
+		isDouble, isKiller, isBeast, turns, amDead, inRound = false, false, false, false, false, false
 		job.Visible, detectiveButton.Visible = false, false
 		role.Visible = false
 		hud.hideFuses()
@@ -1063,7 +1079,10 @@ function handlers.role(data)
 		isDouble = data.isDouble
 	end
 	if data.isKiller ~= nil then
-		isKiller, isBeast = data.isKiller, data.isBeast == true
+		isKiller, isBeast, turns = data.isKiller, data.isBeast == true, data.turns == true
+		if currentPhase == "HUNT" then
+			pickKit()
+		end
 	end
 	Tips.role(isDouble or isKiller, isKiller)
 	role.Text = t(data.text)
@@ -1076,7 +1095,7 @@ function handlers.role(data)
 		end
 	end)
 	if data.card then
-		hud.card(t("card." .. data.card), t("card." .. data.card .. ".sub"), if data.card == "double" or data.card == "killer" or data.card == "beast" then RED else BLUE)
+		hud.card(t("card." .. data.card), t("card." .. data.card .. ".sub"), if data.card == "double" or data.card == "double.hard" or data.card == "killer" or data.card == "beast" then RED else BLUE)
 	end
 	torchButton.Visible = not amDead and (currentPhase == "CALM" or currentPhase == "HUNT")
 	viewButton.Visible = torchButton.Visible
@@ -1268,12 +1287,14 @@ end
 
 function handlers.powers(data)
 	if data.attackUsed then
-		attackButton.Visible = false
+		struck = true
+		attackButton.Visible = usable("attack")
 	end
 	if data.power then
 		local b = powerButtons[data.power]
 		b.Visible = false
-		task.delay(data.seconds, function()
+		readyAt[data.power] = os.clock() + data.seconds
+		task.delay(data.seconds + 0.05, function()
 			b.Visible = usable(data.power)
 		end)
 	end
@@ -1465,10 +1486,10 @@ handlers["end"] = function(data)
 		setCamera(nil)
 		data.finale.avatar, data.finale.grave = Faces.get(data.doubleName), data.grave
 		local humans = data.winner == "HUMANS"
-		local detail = if data.killerName
-			then t({ k = "finale.killer", name = data.killerName })
-			elseif humans and data.escaped then t("end.escaped")
-			else ""
+		local detail = t("end.why." .. data.reason)
+		if data.killerName then
+			detail ..= "\n" .. t({ k = "finale.killer", name = data.killerName })
+		end
 		if playFinale(data.finale, humans, t({ k = "end.was", name = data.doubleName }), detail) then
 			return
 		elseif waitingReport then
@@ -1480,11 +1501,11 @@ handlers["end"] = function(data)
 		showBig(
 			t("end.humans"),
 			GREEN,
-			t(if data.escaped then "end.escaped" else culprits(data)),
+			t("end.why." .. data.reason) .. "\n" .. t(culprits(data)),
 			data.duration
 		)
 	else
-		showBig(t("end.double"), RED, t(culprits(data)), data.duration)
+		showBig(t("end.double"), RED, t("end.why." .. data.reason) .. "\n" .. t(culprits(data)), data.duration)
 	end
 end
 
@@ -1523,6 +1544,8 @@ while true do
 		local wait = math.ceil(attackReadyAt - os.clock())
 		if kit == KITS.beast then
 			wait = 0
+		end
+		if turns then
 			powerButtons.beastTurn.Text = if Beast.on() then t("btn.beastBack") else t("btn.beastTurn")
 		end
 		attackButton.Text = if kit == KITS.beast then t("btn.beastGrab") elseif wait > 0 then t({ k = "btn.attack.wait", n = wait }) else t("btn.attack")

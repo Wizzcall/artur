@@ -96,7 +96,8 @@ local askedKinds, duoGiven = {}, 0
 local scenes, prints, flat, packs = 0, 0, 0, 0
 local Levels = require("../src/shared/Levels")
 local spooks, awarded = 0, 0
-local tally = { duoDone = 0, duoWrong = 0, back = 0, sniffed = 0, held = 0, eaten = 0, scareKill = 0, full = 0, mirror = 0, crawl = 0, heavy = 0, event = 0, brushed = 0, flaw = 0, saved = 0, photo = 0, proof = 0, haunt = 0, say = 0, muted = 0, blind = 0, turned = 0, heads = 0, beastHit = 0, beastKill = 0, leap = 0, echo = 0, climb = 0, death_head = 0, death_ceiling = 0, death_floor = 0, death_closet = 0, death_twist = 0, death_rush = 0, cross = 0, sentence = 0, memory = 0, needle = 0, breath = 0, smelled = 0, gasp = 0 }
+local reasons = {}
+local tally = { duoDone = 0, duoWrong = 0, back = 0, sniffed = 0, held = 0, eaten = 0, scareKill = 0, full = 0, mirror = 0, crawl = 0, heavy = 0, event = 0, brushed = 0, flaw = 0, saved = 0, photo = 0, proof = 0, haunt = 0, say = 0, muted = 0, blind = 0, turned = 0, heads = 0, beastHit = 0, beastKill = 0, leap = 0, echo = 0, climb = 0, death_head = 0, death_ceiling = 0, death_floor = 0, death_closet = 0, death_twist = 0, death_rush = 0, cross = 0, sentence = 0, memory = 0, needle = 0, breath = 0, smelled = 0, gasp = 0, mauled = 0, doubleTurned = 0 }
 local function simulate(playerCount, forced, leaver, size, hard)
 	size = size or 8
 	local time, rng = 0, rngNew()
@@ -153,12 +154,12 @@ local function simulate(playerCount, forced, leaver, size, hard)
 		assert(prowling == (round.phase == "HUNT"), "Traqueur hors de la chasse")
 		if math.random() < dt / 22 then
 			local p = people[math.random(1, size)]
-			local ok = not p.alive or p.trappedUntil or type(p.hidden) == "table" or round.phase ~= "HUNT" or p == round.double or p == round.target or p.beast
+			local ok = not p.alive or p.trappedUntil or type(p.hidden) == "table" or round.phase ~= "HUNT" or p == round.double or p == round.target or p.beast or not round:edible(p)
 			local hunger, before = round:hunger(), round.eaten
 			local got = round:caught(p)
 			assert(not (ok and got), "attrapé à tort")
 			assert(not (got and hunger <= 0), "le monstre mange trop")
-			if got then assert(not p.alive and round.eaten == before + 1 and round.eaten <= 2, "attrapé mais vivant"); tally.eaten += 1 end
+			if got then assert(not p.alive and round.eaten == before + 1 and round.eaten <= (if round.hard then 3 else 2), "attrapé mais vivant"); tally.eaten += 1 end
 		end
 		if math.random() < 0.03 then
 			local p = people[math.random(1, size)]
@@ -224,16 +225,17 @@ local function simulate(playerCount, forced, leaver, size, hard)
 			end
 		end
 		for _, p in people do
-			if p.beast then assert(p == round.killer and p.alive and not p.hidden and not p.carrying and not p.lit and round.phase == "HUNT", "Bête impossible") end
+			if p.beast then assert(round.hard and (p == round.killer or p == round.double) and not p.isBot and p.alive and not p.hidden and not p.carrying and not p.lit and round.phase == "HUNT", "Bête impossible") end
 			local x = math.random()
-			if p ~= round.killer or not round.hard then
+			if round.hard and (p == round.killer or p == round.double) and not p.isBot then assert(round:canTurn(p)) end
+			if not round:canTurn(p) then
 				if x < 0.01 then assert(not round:beastTurn(p) and not round:beastLeap(p) and not round:beastEcho(p) and not round:beastClimb(p) and not round:beastGrab(p), "fausse Bête") end
 			elseif x < 0.05 and not p.beast then round:beastTurn(p)
 			elseif p.beast then
 				if x < 0.3 then
 					local before, eaten = p.kills, round.eaten
 					if round:attack(p) then tally.beastHit += 1 end
-					if p.kills > before then tally.beastKill += 1; assert(round.eaten == eaten + 1 and round.eaten <= 2, "trop de morts dans la nuit") end
+					if p.kills > before then tally.beastKill += 1; assert(round.eaten == eaten + 1 and round.eaten <= 3 and (round.night == Config.MaxNights or round:humans() >= Config.Beast.Reserve), "trop de morts dans la nuit") end
 				elseif x < 0.34 then if round:beastLeap(p) then assert(not round:beastLeap(p)); tally.leap += 1 end
 				elseif x < 0.38 then if round:beastEcho(p) then assert(not round:beastEcho(p)); tally.echo += 1 end
 				elseif x < 0.42 then if round:beastClimb(p) then tally.climb += 1 end
@@ -285,6 +287,10 @@ local function simulate(playerCount, forced, leaver, size, hard)
 			assert(truth[payload.text.q.k] == payload.text.answer.k, "faux indice")
 		end
 		if kind == "toast" and payload.text == "toast.beast.full" then assert(p.beast); tally.full += 1 end
+		if kind == "toast" and payload.text == "toast.mauled" then assert(p.alive and not round:isEvil(p) and p ~= round.target and p.battery == 0 and not p.carrying); tally.mauled += 1 end
+		-- À chaque message de rôle qui dit « Tueur », la Bête doit rester la Bête : sinon elle perd ses boutons
+		if kind == "role" and payload.isKiller ~= nil then assert((payload.isBeast == true) == round:isBeast(p) and (payload.turns == true) == round:canTurn(p), "transformation perdue") end
+		if kind == "end" then known("end.why." .. payload.reason); reasons[payload.reason] = (reasons[payload.reason] or 0) + 1; assert((payload.winner == "HUMANS") == (payload.reason == "escaped" or payload.reason == "unmasked" or payload.reason == "left")) end
 		if kind == "power" then
 			if payload.job then assert(round[payload.job] == p and not round:isEvil(p), "métier au mauvais joueur") end
 			if payload.rooms then
@@ -298,8 +304,8 @@ local function simulate(playerCount, forced, leaver, size, hard)
 		if kind == "toast" and payload.text == "toast.flaw" then assert(p == round.double, "défaut annoncé au mauvais joueur") end
 		if payload.isKiller then assert(p == round.killer, "Tueur divulgué") end
 		if payload.isBeast then assert(round.hard and p == round.killer and not p.isBot, "Bête divulguée") end
-		if kind == "beast" then assert(p == round.killer and round.hard, "Bête divulguée") end
-		if kind == "powers" and payload.power == "attack" then assert(p == round.killer) end
+		if kind == "beast" then assert(round:canTurn(p), "Bête divulguée") end
+		if kind == "powers" and payload.power == "attack" then assert(round:canTurn(p)) end
 		if payload.card then known("card." .. payload.card); known("card." .. payload.card .. ".sub") end
 		if kind == "dead" and payload.death then tally["death_" .. payload.death] += 1; if p.scaredNight == round.night then tally.scareKill += 1 end end
 		if kind == "end" then assert((payload.grave ~= nil) == (#round.graves > 0)); if payload.grave then known({ k = "shame.name", name = payload.grave.name, night = payload.grave.night, room = { k = payload.grave.room } }) end end
@@ -374,10 +380,10 @@ local function simulate(playerCount, forced, leaver, size, hard)
 	function world:dome(p, r, s) assert(p == round.guard and r == Config.DomeRange); shelter = time + s end
 	function world:sheltered() return time < shelter and math.random() < 0.3 end
 	-- La Bête : un seul corps à la fois, et toujours celui du joueur choisi
-	local form = nil
-	function world:beast(p, on) assert(round:isBeast(p) and (form ~= nil) ~= on); form = if on then p else nil; if on then assert(round.phase == "HUNT" and p.alive and not p.lit); tally.turned += 1 end end
-	function world:beastUp(p) assert(p == form) end
-	function world:beastCry(p) assert(p == form) end
+	local form = {}
+	function world:beast(p, on) assert(round:canTurn(p) and (form[p] ~= nil) ~= on); form[p] = if on then true else nil; if on then if p == round.double then tally.doubleTurned += 1 end assert(round.phase == "HUNT" and p.alive and not p.lit); tally.turned += 1 end end
+	function world:beastUp(p) assert(form[p]) end
+	function world:beastCry(p) assert(form[p]) end
 	function world:roof() return if math.random() < 0.7 then 13 else nil end
 	function world:pace() return math.random() * 18 end
 	function world:dropHead(p) assert(p.alive, "tête perdue après la mort"); tally.heads += 1 end
@@ -414,7 +420,7 @@ local function simulate(playerCount, forced, leaver, size, hard)
 	if math.random() < 0.15 then round.forceEvent = "thing" end
 	local winner = round:run(forced)
 	assert(not event, "événement jamais arrêté")
-	assert(form == nil, "Bête jamais redevenue humaine")
+	assert(next(form) == nil, "Bête jamais redevenue humaine")
 	if round.hard then local real = 0 for _, p in people do if not p.isBot and p ~= round.double and p ~= round.leaver then real += 1 end end if real > 0 and not leaver and not forced then assert(round:isBeast(round.killer), "personne ne joue la Bête") end end
 	for _, p in round:living() do assert(not quiet[p], "voix restée coupée") end
 	if round.guard then assert(round.guard ~= round.double and round.guard ~= round.killer and round.guard ~= round.medium and round.guard ~= round.detective, "Garde en double") end
@@ -491,6 +497,7 @@ for _, kind in { "memory", "needle", "breath" } do
 	print(string.format("SOMME épreuve %s désigne le vrai\t%d\t%d", kind, v[2], all))
 	assert(v[1] > v[2] * 1.5 and v[2] + v[3] > all * 0.15, "épreuve inutile, ou trop sûre : " .. kind)
 end
+for _, why in { "escaped", "unmasked", "alone", "nights" } do assert(reasons[why], "fin jamais vue : " .. why) end
 print("duos réussis", tally.duoDone / 2, "sur", duoGiven, "retours", tally.back)
 print("défauts", tally.flaw, "sauvés", tally.saved, "photos", tally.photo, "dont preuves", tally.proof, "hantises", tally.haunt)
 assert(spooks > 200 / PARTS and awarded > 500 / PARTS)

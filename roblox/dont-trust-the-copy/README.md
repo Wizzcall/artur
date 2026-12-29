@@ -36,6 +36,14 @@ Reconstruire : `rojo build -o DontTrustTheCopy.rbxlx` · Tests : `sh tests/run.s
 - **Taille du serveur** : 12 joueurs maximum.
 - **Questionnaire de maturité** : déclarer la peur forte, les sursauts, le sang et la décapitation.
 
+## Version 2.6 : le mode difficile
+- **Deux monstres** : le Double ET son complice, s'ils sont joués, se transforment avec R et redeviennent humains avec R (`Round:canTurn`). Chacun a son point `Prowler`, les deux peuvent être monstres en même temps. Pour le Double, saboter passe sur V, et l'ancienne scène où il restait figé n'existe plus que pour les bots et le mode normal.
+- **On se voit** : la caméra montre la transformation de face (`Beast.Turn`), puis repasse derrière. La Bête n'est plus aveugle ; ceux qui font du bruit sont en rouge à travers les murs.
+- **Corrigé** : le complice perdait ses boutons de monstre dès la nuit 2 ; l'attaque du Double éteignait aussi celle de la Bête.
+- **Morts** : une de plus par nuit (`Beast.More`), mais il reste toujours `Beast.Reserve` humains avant la dernière nuit. Repue, la Bête blesse (`Round:maul`) : la victime lâche tout et perd sa lampe.
+- **Plus dur** : `FusesHard`, `HardStalker`. En simulation, les humains gagnent environ 25 % des parties difficiles.
+- **Écran de fin** : il dit pourquoi la partie s'arrête (`end.why.*`).
+
 ## Version 2.5 : un procès par nuit
 Réglé dans `Config.Trials`. Chaque procès s'ouvre sur son nom, dans son décor (`World:court`), et finit par sa propre épreuve (`src/server/Finals.luau`, `src/client/Finals.luau`) puis sa propre mise à mort (`World:sentence`).
 - **Nuit 1, l'interrogatoire** : salle nue, 2 questions. Épreuve « la suite » : refaire des signes dans l'ordre ; le Double les voit moins d'une seconde. Le condamné tombe à travers le sol.

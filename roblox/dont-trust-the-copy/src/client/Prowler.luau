@@ -1,5 +1,5 @@
 -- Le Traqueur, chez chaque joueur : son corps, sa voix, et la peur qui monte quand il approche.
--- Le serveur ne déplace qu'un point invisible (« Prowler ») ; tout le reste est fabriqué ici.
+-- Le serveur ne déplace que des points invisibles (« Prowler ») : celui du monstre qui rôde, et un par Bête jouée.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -18,7 +18,7 @@ local Prowler = {}
 
 local random = Random.new()
 local danger, hunted = 0, false
-local body = nil
+local bodies = {} -- point -> son corps
 local dead = {} -- lampes mortes qu'il réveille
 local lamps = {} -- lumières qu'il fait trembler -> leur vraie puissance
 
@@ -27,12 +27,16 @@ function Prowler.near()
 	return hunted or danger > 0.3
 end
 
-local function flicker(at)
+local function flicker(spots)
 	local map = workspace:FindFirstChild("Map")
 	local arena = map and map:FindFirstChild("Arena")
 	local shaking = {}
-	for _, lamp in if arena and at then arena:GetChildren() else {} do
-		if lamp.Name == "Lamp" and (lamp.Position - at).Magnitude < 24 then
+	for _, lamp in if arena and #spots > 0 then arena:GetChildren() else {} do
+		local close = false
+		for _, at in if lamp.Name == "Lamp" then spots else {} do
+			close = close or (lamp.Position - at).Magnitude < 24
+		end
+		if close then
 			for _, light in lamp:GetChildren() do
 				if light:IsA("Light") and lamp:GetAttribute("Dead") then
 					-- Une lampe morte se rallume par éclats sur son passage : on le voit une image sur dix
@@ -64,12 +68,16 @@ local function flicker(at)
 	end
 end
 
-local function drop()
-	if body then
-		body.rig.model:Destroy()
-		body = nil
+local function drop(point)
+	if bodies[point] then
+		bodies[point].rig.model:Destroy()
+		bodies[point] = nil
 	end
-	flicker(nil)
+end
+
+-- Plus un seul monstre : tout redevient calme
+local function quiet()
+	flicker({})
 	danger = 0
 	Rumble.danger(0)
 	Torch.fear(0)
@@ -79,7 +87,7 @@ local function drop()
 	end
 end
 
-local function build(point, look)
+local function build(point, look, own)
 	local rig = Creature.build(look)
 	rig.model.Name = "ProwlerBody"
 	Creature.scale(rig, if look == "fiend" then 1.16 elseif look == "beast" then 1.04 else 0.92)
@@ -95,30 +103,33 @@ local function build(point, look)
 	back.Name = "ProwlerRim"
 	local rim = back:FindFirstChildOfClass("PointLight")
 	rim.Color, rim.Range, rim.Brightness = Color3.fromRGB(120, 156, 255), 11, 1.8
+	if own then -- c'est toi, et tu te vois de dos : noir sur noir, tu ne verrais rien
+		light.Range, light.Brightness = 16, 2.2
+		rim.Color, rim.Range, rim.Brightness = Color3.fromRGB(214, 220, 255), 32, 11
+	end
 	back.Parent = rig.model
 	heart.Parent = rig.model
 	rig.model.Parent = workspace.CurrentCamera
-	return { point = point, look = look, rig = rig, heart = heart, back = back, light = light, at = point.Position, stride = 0, steps = 0, voiceAt = 0, flickAt = 0, state = nil }
+	return { point = point, look = look, rig = rig, heart = heart, back = back, light = light, at = point.Position, stride = 0, steps = 0, voiceAt = 0, state = nil, own = own }
 end
 
--- look() : le monstre de la map ; active() : faux quand une scène occupe l'écran
-function Prowler.start(look, active)
-	RunService.RenderStepped:Connect(function(dt)
-		local point = workspace:FindFirstChild("Prowler")
-		local state = point and point:GetAttribute("State")
-		if not point or not state or state == "rest" then
-			if body then
-				drop()
-			end
-			return
-		end
-		local wanted = point:GetAttribute("Look") or look()
-		if not body or body.point ~= point or body.look ~= wanted then -- la Bête a remplacé l'autre, ou l'inverse
-			drop()
-			body = build(point, wanted)
-		end
+-- Un monstre, une image. Renvoie à quel point il fait peur ici (0 à 1), ou nil s'il n'est pas là.
+local function draw(point, look, active, dt)
+	local state = point:GetAttribute("State")
+	if not point.Parent or not state or state == "rest" then
+		drop(point)
+		return nil
+	end
+	do
 		local me = Players.LocalPlayer
 		local own = point:GetAttribute("Rider") == tostring(me.UserId) -- c'est toi, la Bête
+		local body = bodies[point]
+		local wanted = point:GetAttribute("Look") or look()
+		if not body or body.look ~= wanted then
+			drop(point)
+			body = build(point, wanted, own)
+			bodies[point] = body
+		end
 		local target, way = point.Position, point.CFrame.LookVector
 		local root = own and me.Character and me.Character:FindFirstChild("HumanoidRootPart")
 		if root then -- ton propre corps ne doit pas être en retard
@@ -186,7 +197,7 @@ function Prowler.start(look, active)
 				body.clawAt = now + random:NextNumber(1.3, 2.2)
 				for i = 0, 3 do
 					task.delay(i * 0.11, function()
-						if body then
+						if bodies[point] == body then
 							Sfx.play(Sounds.Haunt.tap, 1.8, body.heart, random:NextNumber(0.5, 0.65), 3)
 						end
 					end)
@@ -199,7 +210,7 @@ function Prowler.start(look, active)
 			face = Creature.pose(body.rig, ground * CFrame.Angles(0, searching, 0), stride, 0.45, 0.15, body.tilt, 0.15 + jaw)
 		end
 		body.heart.Position = face + body.way * 1.5 - Vector3.new(0, 1, 0)
-		body.back.Position = face - body.way * 2.2 + Vector3.new(0, 1.6, 0)
+		body.back.Position = if own then body.at - body.way * 8 + Vector3.new(0, 9, 0) else face - body.way * 2.2 + Vector3.new(0, 1.6, 0)
 		if now >= body.voiceAt then
 			body.voiceAt = now + (if state == "chase" then random:NextNumber(2.6, 3.8) else random:NextNumber(5, 9))
 			body.voice = Sfx.howl(body.heart, if own then 0.35 elseif state == "chase" then 1 else 0.75)
@@ -211,20 +222,60 @@ function Prowler.start(look, active)
 
 		-- La peur : sa distance, à travers les murs et sans jamais le montrer
 		local close = if own then 0 elseif math.abs(camera.CFrame.Y - body.at.Y) > 14 then 0 else math.clamp(1 - (distance - 9) / 46, 0, 1)
-		danger = if hunted then math.max(close, 0.6) else close
-		if now >= body.flickAt then
-			body.flickAt = now + 0.09
-			flicker(body.at)
-			if active() and not own then
+		if active() and not own and state == "chase" and distance < 26 then
+			local quake = 0.12 * (1 - distance / 26)
+			camera.CFrame *= CFrame.new(random:NextNumber(-quake, quake), random:NextNumber(-quake, quake), 0)
+		end
+		return close
+	end
+end
+
+-- look() : le monstre de la map ; active() : faux quand une scène occupe l'écran
+function Prowler.start(look, active)
+	local points, flickAt = {}, 0
+	local function add(object)
+		if object.Name == "Prowler" then
+			points[object] = true
+		end
+	end
+	workspace.ChildAdded:Connect(add)
+	for _, object in workspace:GetChildren() do
+		add(object)
+	end
+	RunService.RenderStepped:Connect(function(dt)
+		local had = next(bodies) ~= nil
+		local fear, spots, others = 0, {}, false
+		for point in points do
+			local ok, close = pcall(draw, point, look, active, dt)
+			if not ok then
+				warn("Monstre : " .. tostring(close))
+				drop(point)
+			elseif close then
+				fear = math.max(fear, close)
+				table.insert(spots, bodies[point].at)
+				others = others or not bodies[point].own
+			end
+			if not point.Parent then
+				points[point] = nil
+			end
+		end
+		if #spots == 0 then
+			if had then
+				quiet()
+			end
+			return
+		end
+		danger = if hunted then math.max(fear, 0.6) else fear
+		local now = os.clock()
+		if now >= flickAt then
+			flickAt = now + 0.09
+			flicker(spots)
+			if active() and others then
 				Music.tension(danger)
 				Rumble.danger(danger)
 				Torch.fear(danger)
 				Vignette.set(danger * 0.55, 0.5)
 			end
-		end
-		if active() and not own and state == "chase" and distance < 26 then
-			local quake = 0.12 * (1 - distance / 26)
-			camera.CFrame *= CFrame.new(random:NextNumber(-quake, quake), random:NextNumber(-quake, quake), 0)
 		end
 	end)
 end
@@ -241,7 +292,10 @@ function Prowler.stop()
 	if hunted then
 		Prowler.hunt(false)
 	end
-	drop()
+	for point in table.clone(bodies) do
+		drop(point)
+	end
+	quiet()
 end
 
 return Prowler

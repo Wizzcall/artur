@@ -1,4 +1,4 @@
--- La Bête : en mode difficile, le complice du Double est un monstre joué par quelqu'un.
+-- La Bête : en mode difficile, le Double ET son complice peuvent devenir un monstre, chacun de son côté.
 -- Le jour et au procès, il a l'air humain. Pendant la chasse, il se transforme quand il veut, le reste autant qu'il veut,
 -- et redevient humain quand il veut (R).
 -- Aucune API Roblox ici : tout passe par `world`, comme dans Round.
@@ -9,8 +9,25 @@ function Beast.install(Round)
 		return self.hard == true and p == self.killer and not p.isBot
 	end
 
+	-- Qui peut se transformer : le Double comme son complice, s'ils sont joués
+	function Round:canTurn(p)
+		return self.hard == true and self:isEvil(p) and not p.isBot
+	end
+
+	-- Quelqu'un joue-t-il un monstre dans cette partie ?
+	function Round:played()
+		return #self:living(function(p)
+			return self:canTurn(p)
+		end) > 0
+	end
+
+	-- En mode difficile, il doit rester trois humains avant la dernière nuit : sinon la partie s'arrête avant la fin
+	function Round:reserve()
+		return if self.hard and self.night < self.config.MaxNights then self.config.Beast.Reserve else 0
+	end
+
 	function Round:beastFree(p)
-		return self:isBeast(p) and p.alive and not p.hidden and not p.trappedUntil and self.phase == "HUNT" and not self:outcome()
+		return self:canTurn(p) and p.alive and not p.hidden and not p.trappedUntil and self.phase == "HUNT" and not self:outcome()
 	end
 
 	-- R : se transformer. R encore : redevenir humain.
@@ -23,13 +40,16 @@ function Beast.install(Round)
 			return true
 		end
 		local now = self.world:now()
-		local wait = (self.beastReady or 0) - now
+		local wait = (p.beastReady or 0) - now
 		if wait > 0 then
 			self.world:send(p, "toast", { text = { k = "toast.beast.wait", n = math.ceil(wait) } })
 			return false
 		end
+		if p == self.double then
+			self:endFlaw()
+		end
 		p.carrying, p.game, p.torch = false, nil, false
-		p.beast = { grab = now + 0.6, leap = 0, echo = 0, climb = 0, leapUntil = 0, up = false }
+		p.beast = { grab = now + self.config.Beast.Turn, leap = 0, echo = 0, climb = 0, leapUntil = 0, up = false }
 		self:updateTorches()
 		self.world:voice(p, false) -- on reconnaîtrait sa voix
 		self.world:beast(p, true)
@@ -42,16 +62,17 @@ function Beast.install(Round)
 			return
 		end
 		p.beast = nil
-		self.beastReady = self.world:now() + self.config.Beast.Rest
-		self.world:voice(p, true)
+		p.beastReady = self.world:now() + self.config.Beast.Rest
+		self.world:voice(p, p ~= self.double) -- le Double se tait jusqu'au verdict, monstre ou pas
 		self.world:beast(p, false)
 		self.world:send(p, "beast", { on = false })
 	end
 
 	function Round:updateBeast()
-		local p = self.killer
-		if p and p.beast and (not p.alive or self.phase ~= "HUNT") then
-			self:beastEnd(p)
+		for _, p in { self.double, self.killer } do
+			if p.beast and (not p.alive or self.phase ~= "HUNT") then
+				self:beastEnd(p)
+			end
 		end
 	end
 
@@ -110,6 +131,22 @@ function Beast.install(Round)
 		return true
 	end
 
+	-- Repu, il blesse au lieu de tuer : la victime lâche tout, et sa lampe est morte. Il a donc toujours quelque chose à faire.
+	function Round:maul(p, victim)
+		self:unhide(victim)
+		if self.world:sheltered(victim) then
+			return
+		end
+		victim.carrying, victim.battery, victim.torch = false, 0, false
+		self:updateTorches()
+		self:sendTorch(victim)
+		self:spook(victim, "beast", "fiend")
+		self:screamAt(victim)
+		self.world:send(victim, "brushed", {})
+		self.world:send(victim, "toast", { text = "toast.mauled", seconds = 5 })
+		self.world:send(p, "toast", { text = "toast.beast.full", seconds = 4 })
+	end
+
 	-- Attraper, c'est tuer. Il peut aussi arracher quelqu'un de son armoire.
 	function Round:beastGrab(p)
 		local c, now = self.config.Beast, self.world:now()
@@ -122,12 +159,16 @@ function Beast.install(Round)
 		end
 		local b = p.beast
 		local reach = if b.up then c.Drop elseif now < b.leapUntil then c.LeapReach else c.Reach
-		local victim, best = nil, reach
+		local victim, best, copy = nil, reach, false
 		for _, other in self:living() do
-			if other ~= p and type(other.hidden) ~= "table" and not other.trappedUntil and not self:spared(other) then
+			if other ~= p and not self:isEvil(other) and type(other.hidden) ~= "table" and not other.trappedUntil then
 				local distance = self.world:distance(p, other)
 				if distance <= best and (other.hidden or self.world:sees(p, other)) then
-					victim, best = other, distance
+					if other == self.target then
+						copy = true
+					else
+						victim, best = other, distance
+					end
 				end
 			end
 		end
@@ -137,11 +178,16 @@ function Beast.install(Round)
 			self.world:send(p, "beast", { up = false })
 		end
 		if victim and self:hunger() <= 0 then
-			self.world:send(p, "toast", { text = "toast.beast.full", seconds = 4 })
-			victim = nil
+			b.grab = now + c.Maul
+			self:maul(p, victim)
+			self.world:send(p, "powers", { power = "attack", seconds = c.Maul })
+			return true
 		end
 		if not victim then
 			self.world:send(p, "beast", { miss = true })
+			if copy then
+				self.world:send(p, "toast", { text = "toast.beast.copy", seconds = 4 })
+			end
 			return false
 		end
 		b.grab = now + c.Fed

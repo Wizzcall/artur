@@ -1,5 +1,5 @@
--- La Bête, chez celui qui la joue (mode difficile). Elle est aveugle : elle voit les murs, mais pas les gens.
--- Un joueur qui marche normalement apparaît en rouge. Celui qui se fige, ou marche sans bruit, disparaît.
+-- La Bête, chez celui qui la joue (mode difficile) : le Double ou son complice.
+-- Elle se voit se transformer, puis elle est libre. Ceux qui font du bruit apparaissent en rouge, même derrière un mur.
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -21,7 +21,7 @@ local GLOW = Color3.fromRGB(255, 40, 24)
 local on, up = false, false
 local pieces, connection = {}, nil
 local heard = {} -- personnage -> { jusqu'à quand, halo }
-local shut = {} -- lampes et noms éteints chez lui seulement -> vrai
+local intro = nil -- fin de la transformation : on se voit de face, puis on joue
 
 function Beast.on()
 	return on
@@ -53,17 +53,6 @@ local function hear(model, seconds)
 	entry[1] = math.max(entry[1], os.clock() + seconds)
 end
 
-local function hide(model, hidden)
-	for _, object in model:GetDescendants() do
-		if object:IsA("BasePart") or object:IsA("Decal") then
-			object.LocalTransparencyModifier = if hidden then 1 else 0
-		elseif (object:IsA("Light") or object:IsA("BillboardGui")) and hidden and object.Enabled then
-			object.Enabled = false
-			shut[object] = true
-		end
-	end
-end
-
 local function others()
 	local list = {}
 	for _, model in workspace:GetChildren() do
@@ -83,7 +72,6 @@ local function listen()
 		if mine and not root.Anchored and pace > LOUD and (root.Position - mine.Position).Magnitude < Config.Stalker.Hear * 2 then
 			hear(model, FADE)
 		end
-		hide(model, true)
 	end
 	for model, entry in heard do
 		local left = entry[1] - now
@@ -111,15 +99,10 @@ local function stop()
 		entry[2]:Destroy()
 	end
 	heard = {}
-	for _, model in others() do
-		hide(model, false)
+	if intro then
+		intro = nil
+		workspace.CurrentCamera.CameraType = Enum.CameraType.Custom
 	end
-	for object in shut do
-		if object.Parent then
-			object.Enabled = true
-		end
-	end
-	shut = {}
 	local _, humanoid = body()
 	if humanoid then
 		humanoid.WalkSpeed = HUMAN
@@ -127,29 +110,75 @@ local function stop()
 	lift()
 end
 
+-- La caméra passe devant lui pendant qu'il se redresse et hurle, puis se replace dans son dos
+local function watch()
+	local root = body()
+	local camera = workspace.CurrentCamera
+	if not intro or not root then
+		return
+	end
+	local way = root.CFrame.LookVector * Vector3.new(1, 0, 1)
+	way = if way.Magnitude > 0.01 then way.Unit else Vector3.new(0, 0, -1)
+	if os.clock() >= intro then
+		intro = nil
+		camera.CameraType = Enum.CameraType.Custom
+		camera.CFrame = CFrame.lookAt(root.Position - way * 12 + Vector3.new(0, 6, 0), root.Position + way * 8)
+		return
+	end
+	local eyes = root.Position + Vector3.new(0, 2.5, 0)
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	local ignored = others()
+	table.insert(ignored, Players.LocalPlayer.Character)
+	params.FilterDescendantsInstances = ignored
+	-- Un mur devant lui ? On se met du côté le plus dégagé
+	local best, room = way, 0
+	for _, side in { way, (way + way:Cross(Vector3.yAxis)).Unit, (way - way:Cross(Vector3.yAxis)).Unit, way:Cross(Vector3.yAxis), -way:Cross(Vector3.yAxis) } do
+		local hit = workspace:Raycast(eyes, side * 11, params)
+		local free = if hit then hit.Distance - 1 else 10.5
+		if free > room + 2 then
+			best, room = side, free
+		end
+	end
+	camera.CameraType = Enum.CameraType.Scriptable
+	camera.CFrame = CFrame.lookAt(eyes + best * math.max(room, 4), eyes + Vector3.new(0, 1.6, 0))
+end
+
 local function start()
 	stop()
 	on = true
+	intro = os.clock() + Config.Beast.Turn
 	local root, humanoid = body()
 	if humanoid then
-		humanoid.WalkSpeed = SPEED
+		humanoid.WalkSpeed = 0
 	end
 	lift()
 	local grade = Instance.new("ColorCorrectionEffect")
-	grade.Saturation, grade.Contrast, grade.TintColor = -0.85, 0.2, Color3.fromRGB(255, 150, 134)
+	grade.Saturation, grade.Contrast, grade.Brightness, grade.TintColor = -0.35, 0.1, 0.04, Color3.fromRGB(255, 206, 196)
 	grade.Parent = Lighting
 	table.insert(pieces, grade)
-	if root then -- assez pour ne pas se cogner aux murs, chez lui seulement
+	if root then -- il voit dans le noir, chez lui seulement
 		local glow = Instance.new("PointLight")
-		glow.Color, glow.Range, glow.Brightness = Color3.fromRGB(255, 120, 96), 34, 1.1
+		glow.Color, glow.Range, glow.Brightness = Color3.fromRGB(255, 176, 156), 44, 1.7
 		glow.Parent = root
 		table.insert(pieces, glow)
 	end
 	Sfx.play(Sounds.Haunt.bone, 3, nil, 0.6)
 	Sfx.roar(0.7, 0.85)
 	local clock = 0
+	local look = RunService.RenderStepped:Connect(watch)
+	table.insert(pieces, {
+		Destroy = function()
+			look:Disconnect()
+		end,
+	})
+	watch()
 	connection = RunService.Heartbeat:Connect(function(dt)
 		clock += dt
+		local _, me = body()
+		if me then -- d'autres scripts touchent à sa vitesse : la sienne a le dernier mot
+			me.WalkSpeed = if intro then 0 else SPEED
+		end
 		if clock >= 0.08 then
 			clock = 0
 			listen()
