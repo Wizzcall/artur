@@ -808,8 +808,226 @@ local function beheading(parent, rig, spot, camera, torn)
 	end
 end
 
+-- ===== Trois autres morts =====
+-- Chacune a un avant (tu comprends trop tard), le même gros plan qui hurle, et parfois un après.
+-- Une étape reçoit { parent, rig, camera, torn } et renvoie l'image à l'instant t ; vraie quand c'est fini.
+local DARK = Color3.fromRGB(9, 10, 15)
+local function wall(parent, size, position, material, color)
+	local p = morsel(parent, Enum.PartType.Block, size, color)
+	p.Material, p.Position = material, position
+	return p
+end
+local function ease(t)
+	t = math.clamp(t, 0, 1)
+	return t * t * (3 - 2 * t)
+end
+local function aim(camera, from, to, roll, shake, view)
+	camera.CameraType, camera.FieldOfView = Enum.CameraType.Scriptable, view or 70
+	camera.CFrame = CFrame.lookAt(from, to) * CFrame.new(random:NextNumber(-shake, shake), random:NextNumber(-shake, shake), 0) * CFrame.Angles(0, 0, roll)
+end
+-- Lève les bras du corps : `angle` 0 le long du corps, pi au-dessus de la tête
+local function raise(model, angle)
+	for _, side in { "Left", "Right" } do
+		local upper = model:FindFirstChild(side .. "UpperArm")
+		if upper then
+			local shoulder = upper.CFrame * CFrame.new(0, upper.Size.Y * 0.4, 0)
+			local turned = shoulder * CFrame.Angles(angle, 0, 0) * shoulder:Inverse()
+			for _, name in { "UpperArm", "LowerArm", "Hand" } do
+				local part = model:FindFirstChild(side .. name)
+				if part then
+					part.CFrame = turned * part.CFrame
+				end
+			end
+		end
+	end
+end
+local function drip(parent, from, spread)
+	local drops = {}
+	for i = 1, if Config.Blood then 22 else 0 do
+		local turn = i * 2.399
+		local drop = morsel(parent, Enum.PartType.Ball, Vector3.one * (0.07 + (i * 7 % 5) * 0.02), FLESH)
+		drop.Transparency = 1
+		drops[i] = { drop, from + Vector3.new(math.cos(turn), 0, math.sin(turn)) * (spread * (i % 4) / 4), i * 0.05 }
+	end
+	return function(t)
+		for _, drop in drops do
+			local g = t - drop[3]
+			if g > 0 then
+				drop[1].Transparency = 0
+				drop[1].Position = Vector3.new(drop[2].X, math.max(SET.Y + 0.03, drop[2].Y - 19 * g * g / 2), drop[2].Z)
+			end
+		end
+	end
+end
+
+local DEATHS: { [string]: any } = {}
+
+-- LE PLAFOND. Deux mains descendent de chaque côté de ton visage, et tes pieds quittent le sol.
+DEATHS.ceiling = { plan = UPSIDE }
+function DEATHS.ceiling.before(scene)
+	local parent, rig, camera = scene.parent, scene.rig, scene.camera
+	wall(parent, Vector3.new(16, 1, 60), SET - Vector3.new(0, 0.5, 0), Enum.Material.WoodPlanks, Color3.fromRGB(58, 46, 38))
+	for _, s in { -1, 1 } do
+		wall(parent, Vector3.new(1, 24, 60), SET + Vector3.new(s * 6.5, 12, 0), Enum.Material.Plaster, Color3.fromRGB(60, 54, 52))
+	end
+	wall(parent, Vector3.new(16, 24, 1), SET + Vector3.new(0, 12, -22), Enum.Material.Plaster, Color3.fromRGB(70, 62, 58))
+	local bulb = lamp("PointLight", WARM, 2.4, 26, parent)
+	bulb.Position = SET + Vector3.new(0, 8, -13)
+	local eyes = SET + Vector3.new(0, 5, 0)
+	local near = lamp("PointLight", COLD, 1.8, 9, parent) -- ce qui descend devant toi se détache
+	near.Position = eyes + Vector3.new(1.5, 0.5, 1)
+	-- Pendu au plafond, au-dessus de toi : d'abord ses deux mains, puis, quand tu lèves les yeux, sa bouche
+	local over = CFrame.Angles(0, math.pi, math.pi)
+	Creature.pose(rig, over, 0, 0, 1.95, 0, 0.5)
+	local hold = (rig.limbs.LeftHand[1].part.CFrame.Position + rig.limbs.RightHand[1].part.CFrame.Position) * 0.5
+	local grabbed = false
+	Sfx.play(Sounds.Haunt.tap, 2.2, nil, 0.6)
+	return function(t)
+		local down = ease((t - 0.35) / 0.55)
+		local pull = math.clamp((t - 1.15) / 0.75, 0, 1) ^ 2
+		if t > 1.05 and not grabbed then
+			grabbed = true
+			Sfx.play(Sounds.Monster.bone, 4, nil, 0.7)
+			Sfx.play(Sounds.Haunt.rush, 2.6, nil, 0.8)
+		end
+		local close = ease((t - 0.95) / 0.12)
+		-- On le place par ses mains : elles arrivent de chaque côté de ton visage, puis se referment
+		local palms = eyes + Vector3.new(0, 6.5 - 6.7 * down + 13 * pull, -3.4 + 1.1 * close)
+		local hang = over + palms - hold
+		Creature.pose(rig, hang, 0, 0, 1.95, random:NextNumber(-0.1, 0.1), 0.5)
+		local from = eyes + Vector3.new(0, 13 * pull, 0)
+		near.Position = from + Vector3.new(1.5, 0.5, 1)
+		local gaze = -0.05 + 1.1 * ease((t - 1.1) / 0.45) -- tu lèves les yeux
+		aim(camera, from, from + Vector3.new(0, gaze * 8, -8), 0.18 * math.sin(t * 9) * pull, 0.02 + 0.12 * pull, 74)
+		return t >= 1.9
+	end
+end
+function DEATHS.ceiling.after(scene)
+	local parent, camera, torn = scene.parent, scene.camera, scene.torn
+	wall(parent, Vector3.new(60, 1, 60), SET - Vector3.new(0, 0.5, 0), Enum.Material.WoodPlanks, Color3.fromRGB(58, 46, 38))
+	for _, side in { Vector3.xAxis, -Vector3.xAxis, Vector3.zAxis, -Vector3.zAxis } do -- le plafond, et son trou
+		wall(parent, Vector3.new(20, 1, 20), SET + side * 11.6 + Vector3.new(0, 12, 0), Enum.Material.WoodPlanks, Color3.fromRGB(44, 36, 32))
+	end
+	local light = lamp("PointLight", COLD, 4.5, 26, parent)
+	light.Position = SET + Vector3.new(3, 6.5, 5)
+	local warm = lamp("PointLight", WARM, 2, 16, parent)
+	warm.Position = SET + Vector3.new(-4, 4, 1)
+	local body = torn[1]
+	body.Parent = parent
+	local bleed = drip(parent, SET + Vector3.new(0, 11, 0), 1.2)
+	Sfx.play(Sounds.Haunt.drag, 3, nil, 0.8, 4)
+	return function(t)
+		-- Tes jambes battent encore, puis tout disparaît d'un coup
+		local up = 7.6 + 1.4 * ease(t / 0.9) + 14 * math.clamp((t - 1) / 0.3, 0, 1) ^ 2
+		body:PivotTo(CFrame.new(SET + Vector3.new(0, up, 0)) * CFrame.Angles(0.18 * math.sin(t * 17), t * 0.7, 0.16 * math.sin(t * 13)))
+		bleed(t - 0.9)
+		aim(camera, SET + Vector3.new(1.4, 1.4, 6.6), SET + Vector3.new(0, 8.4, 0), 0.12, 0.03, 54)
+		return t >= 2.1
+	end
+end
+
+-- L'ARMOIRE. Tu regardes dehors par les fentes. Il était déjà à l'intérieur.
+DEATHS.closet = { plan = SIDE }
+function DEATHS.closet.before(scene)
+	local parent, rig, camera = scene.parent, scene.rig, scene.camera
+	local wood = Color3.fromRGB(66, 44, 30)
+	local eyes = SET + Vector3.new(0, 5, 0)
+	for i = 0, 11 do -- la porte à claire-voie
+		wall(parent, Vector3.new(5, 0.42, 0.2), eyes + Vector3.new(0, -3.4 + i * 0.6, -1.7), Enum.Material.Wood, wood)
+	end
+	for _, s in { -1, 1 } do
+		wall(parent, Vector3.new(0.3, 12, 6), eyes + Vector3.new(s * 2.3, 0, 1), Enum.Material.Wood, wood)
+	end
+	wall(parent, Vector3.new(5, 12, 0.3), eyes + Vector3.new(0, 0, 4.6), Enum.Material.Wood, wood)
+	wall(parent, Vector3.new(40, 24, 1), eyes + Vector3.new(0, 0, -13), Enum.Material.Plaster, Color3.fromRGB(84, 84, 92)) -- la pièce, dehors
+	local out = lamp("PointLight", COLD, 5, 24, parent)
+	out.Position = eyes + Vector3.new(1.5, 1, -7)
+	local near = lamp("PointLight", WARM, 0, 7, parent)
+	near.Position = eyes + Vector3.new(0.6, -1.4, 1)
+	local glow = near:FindFirstChildOfClass("PointLight")
+	Creature.scale(rig, 0.62)
+	local face = Creature.pose(rig, CFrame.new(eyes), 0, 0, 0, 0.35, 0.1)
+	local home = CFrame.new(eyes + eyes + Vector3.new(0.25, 0.2, 2) - face) -- son visage, juste derrière ton épaule
+	local breath = false
+	return function(t)
+		if t > 0.7 and not breath then
+			breath = true
+			Sfx.play(Sounds.Haunt.breath, 3.4, nil, 0.55)
+		end
+		local turn = ease((t - 1.15) / 0.8) * (math.pi - 0.12)
+		glow.Brightness = 1.7 * math.clamp((t - 1.3) / 0.4, 0, 1)
+		Creature.pose(rig, home, 0, 0, 0, 0.35 + 0.05 * math.sin(t * 3), 0.12 + 0.5 * math.clamp((t - 1.9) / 0.3, 0, 1))
+		aim(camera, eyes, eyes + Vector3.new(math.sin(turn) * 5, 0.1 + 0.2 * math.sin(turn / 2), -math.cos(turn) * 5), 0.02 * math.sin(t * 5), 0.008, 70)
+		return t >= 2.4
+	end
+end
+
+-- LE SOL. Quelque chose te tient la cheville. Il ne reste que tes bras, accrochés au bord.
+DEATHS.floor = { plan = TILT }
+function DEATHS.floor.before(scene)
+	local parent, rig, camera = scene.parent, scene.rig, scene.camera
+	local plank = Color3.fromRGB(62, 48, 38)
+	for _, side in { Vector3.xAxis, -Vector3.xAxis, Vector3.zAxis, -Vector3.zAxis } do
+		wall(parent, Vector3.new(20, 0.6, 20), SET + side * 11.9 - Vector3.new(0, 0.3, 0), Enum.Material.WoodPlanks, plank)
+	end
+	local light = lamp("PointLight", WARM, 3, 16, parent)
+	light.Position = SET + Vector3.new(2, 4.5, 2.6)
+	local eyes = SET + Vector3.new(0, 5, 2.4)
+	local caught = false
+	-- Renversé en arrière : son visage regarde vers toi, d'en bas
+	local back = CFrame.Angles(0, math.pi, 0) * CFrame.Angles(0.95, 0, 0)
+	local face = Creature.pose(rig, back, 0, 0, 1, 0, 0.5)
+	Sfx.play(Sounds.Haunt.knock, 2.4, nil, 0.6)
+	return function(t)
+		local rise = ease((t - 0.5) / 0.4)
+		local fall = math.clamp((t - 1.15) / 0.6, 0, 1) ^ 2
+		if t > 1.05 and not caught then
+			caught = true
+			Sfx.play(Sounds.Monster.bone, 3.6, nil, 0.6)
+			Sfx.play(Sounds.Haunt.drag, 3, nil, 1, 3)
+		end
+		-- Il sort du trou jusqu'aux épaules, les deux bras vers toi
+		Creature.pose(rig, back + SET + Vector3.new(0, -5 + 5.4 * rise - 4 * fall, -1.2) - face, 0, 0, 0.5 + 0.6 * rise, random:NextNumber(-0.15, 0.15), 0.8 * rise)
+		local from = eyes + Vector3.new(0, -4.2 * fall, -1.6 * fall)
+		aim(camera, from, from + Vector3.new(0, -1 - 5 * ease((t - 0.15) / 0.4), -3.4), 0.3 * fall, 0.02 + 0.1 * fall, 74)
+		return t >= 1.8
+	end
+end
+function DEATHS.floor.after(scene)
+	local parent, camera, torn = scene.parent, scene.camera, scene.torn
+	for _, side in { Vector3.xAxis, -Vector3.xAxis, Vector3.zAxis, -Vector3.zAxis } do
+		wall(parent, Vector3.new(20, 0.6, 20), SET + side * 11.4 - Vector3.new(0, 0.3, 0), Enum.Material.WoodPlanks, Color3.fromRGB(62, 48, 38))
+	end
+	local light = lamp("PointLight", COLD, 4.5, 24, parent)
+	light.Position = SET + Vector3.new(-4, 6, 5)
+	local warm = lamp("PointLight", WARM, 2, 14, parent)
+	warm.Position = SET + Vector3.new(4, 3, 5)
+	local body, neck = torn[1], torn[2]
+	body.Parent = parent
+	raise(body, 1.75) -- les bras devant lui, à plat sur le plancher
+	local nails, last = 0, 0
+	Sfx.play(Sounds.Haunt.breath, 2.6, nil, 0.8)
+	return function(t)
+		-- Par à-coups : il tire, tu tiens ; il tire, tu tiens ; et puis plus rien
+		local tug = math.floor(t / 0.42)
+		if tug > nails and t < 1.5 then
+			nails = tug
+			Sfx.play(Sounds.Haunt.tap, 2.6, nil, 0.7 - tug * 0.05)
+		end
+		local slip = math.min(tug, 3) * 0.34 + 0.34 * ease((t % 0.42) / 0.16) * (if tug < 3 then 1 else 0)
+		local gone = math.clamp((t - 1.5) / 0.25, 0, 1) ^ 2
+		if gone == 1 and last == 0 then
+			last = 1
+			Sfx.play(Sounds.Dread.boom, 2, nil, 0.7, 4)
+		end
+		body:PivotTo(CFrame.new(SET + Vector3.new(0, 0.55 - neck - slip * 0.35 - 12 * gone, -0.3 * slip)) * CFrame.Angles(0.1 * math.sin(t * 21), math.pi, 0.05 * math.sin(t * 17)))
+		aim(camera, SET + Vector3.new(1.5, 2.2, 6.6), SET + Vector3.new(0, 0.1, 0.6), 0.05, 0.02 + 0.05 * gone, 44)
+		return t >= 2.2
+	end
+end
+
 -- `done` : appelé quand le joueur retrouve sa vue ; skin = { look, cry } : le monstre du coupable
--- how = { before : secondes de noir et de souffle, plan, drag : il te traîne ensuite, rip : il t'arrache la tête }
+-- how = { before : secondes de noir et de souffle, plan, drag : il te traîne ensuite, rip : il t'arrache la tête, death : "head", "ceiling", "closet" ou "floor" }
 local screen
 function Terror.grab(gui, done, skin, how)
 	if busy then
@@ -819,7 +1037,8 @@ function Terror.grab(gui, done, skin, how)
 		return
 	end
 	busy = true
-	how = how or {}
+	how = if how and how.death == "head" then { before = 0, rip = true } else how or {}
+	local death = DEATHS[how.death or ""]
 	Terror.clean()
 	Sfx.cut(0.1)
 	Music.duck(true)
@@ -839,8 +1058,8 @@ function Terror.grab(gui, done, skin, how)
 		order = { 1, 2, 3, 4 }
 		random:Shuffle(order)
 	end
-	local plan = PLANS[if how.rip then FRONT else how.plan or table.remove(order) :: number]
-	local before = how.before or 1.4
+	local plan = PLANS[if how.rip then FRONT elseif death then death.plan else how.plan or table.remove(order) :: number]
+	local before = if death then 0.25 else how.before or 1.4
 	local start, cryAt, shoutOff, dragAt = os.clock(), nil, nil, nil
 	local jerkAt, tilt, lean, steps = 0, 0, 0, 0
 	relight(Color3.fromRGB(4, 5, 8))
@@ -849,7 +1068,7 @@ function Terror.grab(gui, done, skin, how)
 		Sfx.play(Sounds.Haunt.breath, 3.4, nil, 0.62)
 	end
 	local rip, ripAt, cracks, spotNow = nil, nil, 0, SET
-	local torn = if how.rip then { corpse() } else nil -- tout de suite : son personnage va disparaître
+	local torn = if how.rip or (death and death.after) then { corpse() } else nil -- tout de suite : son personnage va disparaître
 
 	local connection
 	local function finish()
@@ -858,6 +1077,7 @@ function Terror.grab(gui, done, skin, how)
 			shoutOff(0.12)
 		end
 		relight(nil)
+		rig.model:Destroy()
 		set:Destroy()
 		if torn then
 			torn[1]:Destroy()
@@ -946,10 +1166,56 @@ function Terror.grab(gui, done, skin, how)
 		black.BackgroundTransparency = if t < 0.35 then 0 elseif t < 0.8 then (t - 0.35) / 0.45 else 1
 		return t >= DRAG
 	end
+	-- Une étape d'une mort spéciale : son décor à elle, détruit dès qu'elle est finie. Vrai quand elle l'est.
+	local stages = {}
+	local function stage(name, now)
+		local s = stages[name]
+		if not s then
+			local folder = Instance.new("Folder")
+			folder.Parent = set
+			lowLight.Enabled = false
+			relight(DARK)
+			s = { at = now, folder = folder }
+			stages[name] = s
+			s.run = (death :: any)[name]({ parent = folder, rig = rig, camera = camera, torn = torn })
+		end
+		if s.over then
+			return true
+		end
+		black.BackgroundTransparency = 1
+		if s.run(now - s.at) then
+			s.over = true
+			s.folder:Destroy()
+			if torn and name == "after" then
+				torn[1].Parent = nil
+			end
+			black.BackgroundTransparency = 0
+			Creature.scale(rig, 1)
+			rim.CFrame = CFrame.new(SET + Vector3.new(0, 30, 0))
+			lowLight.Enabled = true
+			relight(Color3.fromRGB(4, 5, 8))
+		end
+		return s.over
+	end
+	local screamed = false
 	connection = RunService.RenderStepped:Connect(function()
 		local ok, message = pcall(function()
 			local now = os.clock()
 			if now - start < before then
+				return
+			end
+			if death then
+				if not stage("before", now) then
+					return
+				end
+				if not screamed and face(now) then
+					screamed = true
+					shoutOff(0.12)
+					rig.model.Parent = if death.after then nil else rig.model.Parent
+				end
+				if screamed and (not death.after or stage("after", now)) then
+					finish()
+				end
 				return
 			end
 			if how.rip then

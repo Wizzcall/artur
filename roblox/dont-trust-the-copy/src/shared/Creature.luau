@@ -19,6 +19,7 @@ local TINTS = {
 	gold = Color3.fromRGB(255, 200, 84),
 	void = Color3.fromRGB(96, 52, 150),
 	ivory = Color3.fromRGB(255, 255, 255),
+	beast = Color3.fromRGB(196, 74, 62), -- l'écorché : le monstre aveugle
 	-- Un look par map
 	cabin = Color3.fromRGB(150, 186, 222), -- gelé
 	school = Color3.fromRGB(222, 212, 196), -- uniforme déchiré
@@ -37,6 +38,7 @@ Creature.Looks = {
 	hospital = { skin = rgb(164, 146, 130), dark = rgb(84, 62, 58), bone = rgb(206, 196, 170), hole = rgb(8, 3, 5), eye = rgb(255, 70, 50), hair = rgb(26, 20, 18) },
 	toxic = { skin = rgb(84, 122, 62), dark = rgb(34, 54, 28), bone = rgb(204, 214, 160), hole = rgb(2, 8, 2), eye = rgb(170, 255, 60), hair = rgb(18, 26, 14) },
 	gold = { skin = rgb(196, 150, 56), dark = rgb(92, 62, 20), bone = rgb(244, 226, 170), hole = rgb(10, 6, 0), eye = rgb(255, 255, 255), hair = rgb(60, 40, 12) },
+	beast = { skin = rgb(112, 38, 34), dark = rgb(52, 14, 16), bone = rgb(214, 200, 168), hole = rgb(10, 0, 2), eye = rgb(52, 14, 16), hair = rgb(30, 8, 10) },
 	-- Codes secrets seulement
 	void = { skin = rgb(46, 26, 74), dark = rgb(18, 8, 34), bone = rgb(196, 170, 230), hole = rgb(4, 0, 10), eye = rgb(255, 60, 240), hair = rgb(24, 8, 44) },
 	ivory = { skin = rgb(236, 232, 226), dark = rgb(150, 140, 136), bone = rgb(250, 248, 240), hole = rgb(20, 0, 0), eye = rgb(255, 0, 0), hair = rgb(230, 226, 220) },
@@ -228,7 +230,7 @@ end
 -- ===== Habillage par map =====
 -- Pièce : { membres, largeur, hauteur, profondeur, x, y, z, couleur, matière, rx, rz, forme, transparence }
 -- en studs, centrée sur le membre. x et rz s'inversent sur le côté gauche.
-local DRESS = { cabin = {}, school = {}, hospital = {} }
+local DRESS = { cabin = {}, school = {}, hospital = {}, beast = {} }
 do
 	local ARM = { "LeftUpperArm", "RightUpperArm" }
 	local FOREARM = { "LeftLowerArm", "RightLowerArm" }
@@ -314,6 +316,27 @@ do
 			freeze(limbs, 0.09, 0.45 + (i + k) % 3 * 0.25, 0.09, 0.16 - k % 3 * 0.16, 0.9 - k * 0.5, 0.26, ice, M.Ice, 8, 0, nil, 0.15)
 		end
 	end
+	-- La Bête : pas d'yeux, une crinière d'os, l'échine qui perce
+	local raw, bone, tip = rgb(84, 26, 24), rgb(178, 160, 128), rgb(40, 16, 16)
+	local function grow(...)
+		table.insert(DRESS.beast, { ... })
+	end
+	for _, s in { -1, 1 } do -- la peau a poussé par-dessus les yeux
+		grow(HEAD, 0.5, 0.42, 0.34, s * 0.28, 0.12, -0.64, raw, M.SmoothPlastic, 0, s * 12)
+		grow(HEAD, 0.34, 0.05, 0.1, s * 0.28, 0.1, -0.8, tip, M.SmoothPlastic, 0, s * 12) -- une cicatrice à la place
+	end
+	for row = 0, 2 do -- une crinière d'os, couchée vers l'arrière
+		for k = -2, 2 do
+			local long = 1.5 - math.abs(k) * 0.22 - row * 0.15
+			grow(HEAD, 0.17, long, 0.17, k * 0.27, 0.95 - math.abs(k) * 0.13 - row * 0.3, 0.2 + row * 0.42, if (k + row) % 2 == 0 then bone else tip, M.SmoothPlastic, 48 + row * 14, k * -9)
+		end
+	end
+	for i = 0, 5 do -- l'échine
+		grow(CHEST, 0.24, 1.7 - math.abs(i - 2) * 0.22, 0.24, 0, 1.2 - i * 0.44, 0.75, bone, M.SmoothPlastic, 55, 0)
+	end
+	for f = -2, 2 do
+		grow({ "LeftHand", "RightHand" }, 0.1, 0.95, 0.1, f * 0.17, -1.4, -0.2, tip, M.SmoothPlastic, 14, f * 6)
+	end
 	for f = -2, 2 do
 		freeze({ "LeftHand", "RightHand" }, 0.08, 0.6, 0.08, f * 0.17, -1.35, -0.2, ice, M.Ice, 14, f * 6, nil, 0.15)
 	end
@@ -358,9 +381,11 @@ function Creature.build(lookName)
 			meshPiece(rig, limb, if limb == "LeftHand" then limb else kindOf(limb), tint)
 		end
 		meshPiece(rig, "Jaw", "Jaw", tint)
-		meshPiece(rig, "Hair", "Hair", if lookName == "cabin" then look.hair else Color3.new(1, 1, 1))
+		if lookName ~= "beast" then
+			meshPiece(rig, "Hair", "Hair", if lookName == "cabin" then look.hair else Color3.new(1, 1, 1))
+		end
 		-- Deux lueurs au fond des orbites
-		for _, s in { -1, 1 } do
+		for _, s in if lookName == "beast" then {} else { -1, 1 } do
 			local eye = Instance.new("Part")
 			eye.Name = "Eye"
 			eye.Shape = Enum.PartType.Ball

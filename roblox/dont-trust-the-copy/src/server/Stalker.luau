@@ -101,8 +101,10 @@ function Stalker:walk(distance)
 end
 
 -- Un bruit : il vient voir, sauf s'il a mieux à faire
-function Stalker:noise(position, radius)
-	if self.at and (self.state == "roam" or self.state == "look" or self.state == "seek") and ((position - self.at) * FLAT).Magnitude <= radius then
+-- Aveugle, il n'a que ses oreilles : un gros bruit (`loud`) le détourne même en pleine poursuite.
+function Stalker:noise(position, radius, loud)
+	radius *= if self.c.Blind then 1.5 else 1
+	if self.at and (self.state == "roam" or self.state == "look" or self.state == "seek" or (loud and self.c.Blind and self.state == "chase")) and ((position - self.at) * FLAT).Magnitude <= radius then
 		self:become("seek")
 		self:go(position)
 		return true
@@ -136,6 +138,21 @@ function Stalker:prized()
 end
 
 function Stalker:perceive()
+	if self.c.Blind then
+		-- Il n'y a que le bruit. Immobile ou à pas de loup, tu n'existes pas, même contre lui.
+		local near, nearAt, far, farAt = nil, self.c.Blind, nil, self.c.Hear
+		for _, prey in self.env.prey() do
+			local distance = ((prey.position - self.at) * FLAT).Magnitude
+			if prey.hidden or prey.speed <= self.c.Quiet then
+				continue
+			elseif distance < nearAt then
+				near, nearAt = prey, distance
+			elseif distance < farAt then
+				far, farAt = prey, distance
+			end
+		end
+		return near, far
+	end
 	local seen, seenAt, heard, heardAt = nil, math.huge, nil, self.c.Hear
 	for _, prey in self.env.prey() do
 		local gap = (prey.position - self.at) * FLAT
@@ -226,11 +243,12 @@ function Stalker:step(dt)
 			end
 			return
 		end
-		local visible = gap.Magnitude < c.SightLit and env.sees(self.at, prey.position)
+		local direct = gap.Magnitude < c.SightLit and env.sees(self.at, prey.position)
+		local visible = if c.Blind then prey.speed > c.Quiet and gap.Magnitude < c.Hear else direct
 		if visible then
 			self.lostAt, self.last = now, prey.position
 		end
-		if gap.Magnitude < c.Reach and visible then
+		if gap.Magnitude < c.Reach and visible and direct then
 			local p = self.target
 			self:rest()
 			env.caught(p)
@@ -241,7 +259,7 @@ function Stalker:step(dt)
 			self:go(last)
 			return
 		end
-		if visible and gap.Magnitude < 14 then
+		if visible and direct and gap.Magnitude < 14 then
 			self.path = { prey.position }
 		elseif now >= (self.nextPath or 0) then
 			self.nextPath = now + 0.5

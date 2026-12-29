@@ -140,7 +140,7 @@ function Jobs.start(tools)
 	local pages
 	book, pages = Ui.window(ui.gui, ui.t("book.title"), UDim2.fromScale(0.56, 0.8), 40)
 	book.Name, book.Visible = "JobBook", false
-	for i, id in { "double", "killer", "detective", "medium", "guard", "human" } do
+	for i, id in { "double", "killer", "beast", "detective", "medium", "guard", "human" } do
 		Ui.text(pages, ui.t("book." .. id), if i <= 2 then Color3.fromRGB(112, 20, 28) else nil)
 	end
 	draw()

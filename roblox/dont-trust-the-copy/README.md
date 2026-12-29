@@ -5,10 +5,11 @@ Horreur sociale, 1 à 12 joueurs, complétés par des bots.
 ## Tester
 1. Télécharger `DontTrustTheCopy.rbxlx`, l'ouvrir dans Roblox Studio, puis **Play** (F5).
 2. La map est construite au lancement : le chalet n'apparaît pas tant qu'on n'a pas appuyé sur Play.
-3. Pour choisir son rôle à la prochaine partie : le menu (touche `P`), ligne de test DÉTECTIVE, MÉDIUM, GARDE, TUEUR, DOUBLE, COPIÉ, HASARD (Studio uniquement).
+3. Pour choisir son rôle à la prochaine partie : le menu (touche `P`), ligne de test DÉTECTIVE, MÉDIUM, GARDE, TUEUR, BÊTE, DOUBLE, COPIÉ, HASARD (Studio uniquement).
 4. Avatars en R15 (réglage par défaut des nouvelles expériences).
 
 Touches du Double : `F` attaquer, `R` saboter, `G` bloquer une porte, `T` faux cri.
+Touches de la Bête : `R` se transformer, `F` attraper, `G` bondir, `T` hurler, `V` plafond.
 Touches du Tueur : `F` attaquer, `G` piège, `T` poupée maudite (boutons tactiles sur mobile).
 Pouvoir du Détective, du Médium et du Garde : `H`, une fois par nuit, pendant la chasse.
 
@@ -33,7 +34,16 @@ Reconstruire : `rojo build -o DontTrustTheCopy.rbxlx` · Tests : `sh tests/run.s
 - **Robux** : créer les game passes et produits dans le Creator Hub, puis coller leurs identifiants dans `Config` (`VipPassId`, `CoinPacks`, `passId` des effets). À 0, l'article reste caché.
 - **Serveurs privés** : à activer dans les réglages de l'expérience, sur le Creator Hub.
 - **Taille du serveur** : 12 joueurs maximum.
-- **Questionnaire de maturité** : déclarer la peur forte, les sursauts et la violence sans sang.
+- **Questionnaire de maturité** : déclarer la peur forte, les sursauts, le sang et la décapitation.
+
+## Version 2.3 : la Bête
+- **Monstre aveugle** (`Blind`, `BlindNight` dans `Config`) : la nuit 2 toujours, la nuit 3 une fois sur deux, il remplace le traqueur. Il n'entend que ceux qui marchent normalement. Figé ou à pas de loup, on n'existe pas pour lui.
+- **Mode difficile** : bouton au vote de la map, il faut la moitié des joueurs. Le Double reste un clone ; le Tueur devient la Bête, donnée à un vrai joueur s'il en reste un. Sinon, un bot garde les pouvoirs du Tueur et le monstre aveugle rôde seul.
+- **La Bête** (`src/server/Beast.luau`, `src/client/Beast.luau`) : humaine le jour et au procès, monstre 25 s pendant la chasse. Aveugle elle aussi : seuls ceux qui font du bruit lui apparaissent. Elle attrape, bondit, hurle, marche au plafond. Première prise : au sous-sol. Deuxième, sur la même personne : la mort, une fois par nuit.
+- **Trois morts de plus** (`DEATHS` dans `Terror.luau`) : le plafond, le sol, et l'armoire si on est tué caché. Au hasard avec la tête arrachée.
+- **La tête roule** (`World:dropHead`) : on la ramasse et on la lance. Le bruit attire le monstre qui rôde.
+- **Fin** (`Finale.luau`) : si le Double gagne, il danse avec ton avatar. Puis le ralenti de la honte repasse la première tête perdue de la partie.
+- **Équilibrage** : en simulation (joueurs simulés, votes au hasard), les humains gagnent environ 60 % des parties à 8, et 36 % en mode difficile.
 
 ## Version 2.2 : il t'arrache la tête
 - **Tué** (`Terror.grab`, option `rip`) : il hurle, tire de plus en plus fort, ça lâche. Tu es la tête : il te tient à bout de bras et ton corps tombe en dessous. Le corps est une copie du personnage, remontée par ses points d'attache (`assemble`), car un mort tombe en morceaux.

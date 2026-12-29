@@ -1,6 +1,6 @@
 -- Tous les réglages du jeu sont ici : change une valeur, relance, teste.
 return {
-	Version = "2.2", -- affichée dans le diagnostic
+	Version = "2.3", -- affichée dans le diagnostic
 	Blood = true, -- un peu de sang sombre quand il arrache la tête ; faux : la même scène, sans une goutte
 	-- TEST DANS STUDIO UNIQUEMENT : "DOUBLE", "KILLER", "TARGET" (le vrai copié), "WITNESS", "DETECTIVE", "MEDIUM", "GUARD" ou nil (hasard)
 	ForceRole = nil :: string?,
@@ -36,7 +36,7 @@ return {
 	BotMirrorTrust = 0.3, -- chance qu'un bot vote d'après le miroir
 	VoteTime = 15,
 	RevealTime = 7,
-	EndTime = 21, -- scène de fin au ralenti (7,4 s), puis bilan
+	EndTime = 31, -- scène de fin (7,4 s, et 4 de danse si le Double gagne), pire mort de la partie (5 s), puis bilan
 
 	-- Pouvoirs des métiers, une fois par nuit pendant la chasse (touche H)
 	PowerRange = 15, -- Détective : distance du joueur suivi
@@ -107,6 +107,31 @@ return {
 		SniffRange = 22,
 		SniffTime = 4.5, -- il écoute : bouger ou sortir, c'est être pris
 		Drift = 0.8, -- chance que sa ronde passe près de quelqu'un
+	},
+	-- LE MONSTRE AVEUGLE : certaines nuits, c'est lui qui rôde. Il n'entend que ceux qui marchent normalement.
+	BlindNight = { 0, 1, 0.5 }, -- chance qu'il remplace l'autre, nuit 1, 2, 3
+	Blind = { -- ce qui change par rapport aux réglages au-dessus
+		Blind = 22, -- il entend marcher : plus près que ça, il attaque…
+		Hear = 40, -- … plus loin, il vient voir
+		Lose = 1.3, -- plus un bruit pendant ce temps, et il t'a perdu
+		Roam = 9,
+	},
+	BotLoud = 0.35, -- part du temps où il entend un bot marcher
+
+	-- MODE DIFFICILE, voté au lobby : le complice du Double est une Bête, jouée par quelqu'un (src/server/Beast.luau)
+	Beast = {
+		From = 8, -- pas de transformation au tout début de la chasse
+		Time = 25, -- durée de la transformation
+		Rest = 16, -- puis il reste humain au moins ce temps
+		Reach = 7, -- distance pour attraper, et pendant un bond, et depuis le plafond
+		LeapReach = 9.5,
+		Drop = 9,
+		Miss = 1.2, -- attente après un coup dans le vide, et après une prise
+		Fed = 7,
+		LeapWait = 6,
+		EchoWait = 13,
+		EchoRange = 75,
+		Kills = 1, -- par nuit, et seulement quelqu'un qu'il a déjà attrapé
 	},
 	DarkTime = 10, -- attrapé : aucune lampe pendant ce temps
 	DarkSpark = 14, -- puis elle repart avec ces secondes de pile

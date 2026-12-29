@@ -9,6 +9,7 @@ local View = { first = true }
 -- playing() : vrai quand le joueur est vivant, dans la maison ; guis : les interfaces à surveiller
 function View.start(playing, cursor, guis)
 	local player = Players.LocalPlayer
+	local Beast = require(script.Parent:WaitForChild("Beast"))
 	local screen = Instance.new("ScreenGui")
 	screen.Name, screen.ResetOnSpawn = "FreeMouse", false
 	-- Roblox libère la souris tant qu'un bouton « Modal » est visible
@@ -37,16 +38,19 @@ function View.start(playing, cursor, guis)
 		end
 		-- Caché dans une armoire (corps ancré), on se voit de l'extérieur : dedans, il n'y a que du bois
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-		local want = View.first and playing() and root ~= nil and not root.Anchored
+		-- La Bête se voit de dos : trop grande pour les yeux d'un humain
+		local want = View.first and not Beast.on() and playing() and root ~= nil and not root.Anchored
 		if want ~= inside then
 			inside = want
 			if want then
 				player.CameraMode = Enum.CameraMode.LockFirstPerson
 			else
 				player.CameraMode = Enum.CameraMode.Classic
-				player.CameraMinZoomDistance = 9 -- recule d'un cran, puis rend la molette
+				player.CameraMinZoomDistance = if Beast.on() then 13 else 9 -- recule d'un cran, puis rend la molette
 				task.delay(0.3, function()
-					player.CameraMinZoomDistance = 0.5
+					if not Beast.on() then
+						player.CameraMinZoomDistance = 0.5
+					end
 				end)
 			end
 		end

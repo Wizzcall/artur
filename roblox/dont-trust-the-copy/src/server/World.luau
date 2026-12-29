@@ -646,7 +646,7 @@ function World:snapshot(p, look)
 	local seen, figures = {}, {}
 	for _, other in self.round:living() do
 		local o = root(other)
-		if other ~= p and o and not other.hidden then
+		if other ~= p and o and not other.hidden and not other.beast then
 			local way = o.Position + Vector3.new(0, 1, 0) - from
 			if way.Magnitude <= Config.PhotoRange and way.Unit:Dot(look) > 0.8 and not workspace:Raycast(from, way, params) then
 				other.model.Archivable = true
@@ -1321,8 +1321,13 @@ function World:_front(p)
 end
 
 -- ===== Le Traqueur =====
-function World:startStalker(night)
+-- look : « beast » pour le monstre aveugle, nil pour celui de la map
+function World:startStalker(night, look)
 	self:stopStalker()
+	local settings = table.clone(Config.Stalker) :: any
+	for key, value in if look then Config.Blind else {} do
+		settings[key] = value
+	end
 	local PathfindingService = game:GetService("PathfindingService")
 	local arena, round = self.arena, self.round
 	local params = RaycastParams.new()
@@ -1347,7 +1352,11 @@ function World:startStalker(night)
 			for _, p in round:living() do
 				local r = root(p)
 				if r and r.Position.Y > -4 and not p.trappedUntil and type(p.hidden) ~= "table" then
-					local speed = (r.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude
+					local speed = self:pace(p)
+					if look and p.isBot then -- un bot ne sait pas marcher sans bruit : on ne l'entend que par moments
+						local turn = math.floor(os.clock() / 3) * 0.618 + tonumber(string.match(p.id, "%d+")) * 0.37
+						speed = if turn % 1 < Config.BotLoud then speed else 0
+					end
 					table.insert(list, { p = p, position = Vector3.new(r.Position.X, 0, r.Position.Z), speed = speed, lit = p.lit, hidden = p.hidden ~= nil, front = self:_front(p), sniffed = p.sniffed, stirred = p.stirred })
 				end
 			end
@@ -1391,10 +1400,10 @@ function World:startStalker(night)
 		end,
 		hunted = function(p, on)
 			self.prowler:SetAttribute("Prey", if on then p.id else nil) -- avant son état : le cri part au bon moment
-			self:send(p, "hunted", { on = on })
+			self:send(p, "hunted", { on = on, blind = look ~= nil })
 		end,
 		caught = function(p)
-			round:caught(p)
+			round:caught(p, look)
 		end,
 		sniff = function(p, seconds)
 			return round:sniff(p, seconds)
@@ -1402,12 +1411,13 @@ function World:startStalker(night)
 		unsniff = function(p)
 			round:unsniff(p)
 		end,
-	}, Config.Stalker, self.rng, night)
+	}, settings, self.rng, night)
 	local point = Instance.new("Part")
 	point.Name = "Prowler"
 	point.Size, point.Transparency = Vector3.one, 1
 	point.Anchored, point.CanCollide, point.CanQuery, point.CanTouch = true, false, false, false
 	point:SetAttribute("State", "rest")
+	point:SetAttribute("Look", look)
 	point.Parent = workspace
 	self.stalker, self.prowler = brain, point
 	task.spawn(function()
@@ -1421,6 +1431,23 @@ function World:startStalker(night)
 			end
 			if self.thingAt and brain.state ~= "rest" then
 				brain:rest() -- une seule horreur à la fois
+			end
+			local r = self.rider and root(self.rider)
+			if r then
+				-- La Bête est jouée : le point suit son personnage, et l'autre attend son tour
+				if brain.state ~= "rest" then
+					brain:rest()
+				end
+				brain.wake = math.max(brain.wake, self:now() + 6)
+				local v = r.AssemblyLinearVelocity * Vector3.new(1, 0, 1)
+				local way = if v.Magnitude > 1 then v else r.CFrame.LookVector * Vector3.new(1, 0, 1)
+				local at = Vector3.new(r.Position.X, if r.Position.Y < -5 then -15 else 0, r.Position.Z)
+				if way.Magnitude > 0.01 then
+					point.CFrame = CFrame.lookAt(at, at + way.Unit)
+				end
+				point:SetAttribute("Roof", if self.riderUp then self:roof(self.rider) else nil)
+				point:SetAttribute("State", if os.clock() < (self.riderCry or 0) then "spot" elseif v.Magnitude > 4 then "chase" else "look")
+				continue
 			end
 			local ok, message = pcall(brain.step, brain, dt)
 			if not ok then
@@ -1439,12 +1466,182 @@ end
 
 function World:stopStalker()
 	local brain, point = self.stalker, self.prowler
-	self.stalker, self.prowler = nil, nil
+	self.stalker, self.prowler, self.rider = nil, nil, nil
 	if brain then
 		if brain.target then
 			self:send(brain.target, "hunted", { on = false })
 		end
 		point:Destroy()
+	end
+end
+
+-- ===== La Bête, jouée par quelqu'un (mode difficile) =====
+function World:pace(p)
+	local r = root(p)
+	return if r then (r.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude else 0
+end
+
+-- Hauteur du plafond au-dessus de lui ; nil s'il est trop haut, ou dans un escalier
+function World:roof(p)
+	local r = root(p)
+	if not r then
+		return nil
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { self.arena.folder }
+	local hit = workspace:Raycast(r.Position, Vector3.new(0, 16, 0), params)
+	return if hit and hit.Distance > 6 then hit.Position.Y - 0.2 else nil
+end
+
+-- Son corps humain disparaît pour tout le monde ; le monstre est dessiné chez chacun (client/Prowler)
+function World:beast(p, on)
+	local model = p.model
+	if not model then
+		return
+	end
+	for _, object in model:GetDescendants() do
+		if object:IsA("BasePart") or object:IsA("Decal") then
+			if on and object:GetAttribute("Seen") == nil then
+				object:SetAttribute("Seen", object.Transparency)
+				object.Transparency = 1
+			elseif not on and object:GetAttribute("Seen") ~= nil then
+				object.Transparency = object:GetAttribute("Seen")
+				object:SetAttribute("Seen", nil)
+			end
+		elseif object:IsA("BillboardGui") then
+			object.Enabled = not on
+		end
+	end
+	model:SetAttribute("Beast", on or nil)
+	self.rider, self.riderUp, self.riderCry = if on then p else nil, false, nil
+	local r, point = root(p), self.prowler
+	if r then
+		self:soundAt(r, Sounds.Haunt.bone, 2.4, 70) -- le changement s'entend dans la pièce d'à côté
+	end
+	if point then
+		point:SetAttribute("Roof", nil)
+		point:SetAttribute("Rider", if on then p.id else nil)
+		if not on then
+			point:SetAttribute("State", "rest")
+		end
+	end
+end
+
+function World:beastUp(_p, up)
+	self.riderUp = up
+end
+
+function World:beastCry(p)
+	self.riderCry = os.clock() + 1.6
+	self.lastScream = { position = root(p).Position, at = self:now() }
+end
+
+-- Où est le danger ? Les bots le fuient, joué ou non
+function World:threat()
+	local r = self.rider and root(self.rider)
+	return if r then r.Position elseif self.stalker then self.stalker.at else nil
+end
+
+-- ===== Les têtes =====
+-- Elle roule par terre. On la ramasse, on la lance : le bruit attire le monstre qui rôde.
+function World:dropHead(p)
+	local head = p.model and p.model:FindFirstChild("Head")
+	local map = self.arena.folder.Parent
+	if not head or not map then
+		return
+	end
+	local function bare(part)
+		part.Archivable = true
+		local copy = part:Clone()
+		for _, object in copy:GetDescendants() do
+			if object:IsA("JointInstance") or object:IsA("Constraint") or object:IsA("WeldConstraint") or object:IsA("BillboardGui") or object:IsA("Sound") or object:IsA("LuaSourceContainer") then
+				object:Destroy()
+			end
+		end
+		copy.CFrame, copy.Anchored, copy.CanTouch, copy.CanQuery = part.CFrame, false, false, false
+		return copy
+	end
+	local folder = map:FindFirstChild("Heads") or Instance.new("Folder")
+	folder.Name, folder.Parent = "Heads", map
+	local lost = bare(head)
+	lost.Name, lost.CanCollide, lost.Transparency = "LostHead", true, 0
+	lost.CustomPhysicalProperties = PhysicalProperties.new(1, 0.5, 0.35)
+	for _, accessory in p.model:GetChildren() do -- ses cheveux et son chapeau partent avec elle
+		local handle = accessory:IsA("Accessory") and accessory:FindFirstChild("Handle")
+		if handle and (handle.Position - head.Position).Magnitude < 2.5 then
+			local copy = bare(handle)
+			copy.CanCollide, copy.Massless, copy.Transparency = false, true, 0
+			local weld = Instance.new("WeldConstraint")
+			weld.Part0, weld.Part1 = lost, copy
+			weld.Parent = copy
+			copy.Parent = lost
+			accessory:Destroy()
+		end
+	end
+	head.Transparency = 1
+	for _, object in head:GetDescendants() do
+		if object:IsA("Decal") then
+			object.Transparency = 1
+		end
+	end
+	local prompt = Instance.new("ProximityPrompt")
+	prompt:SetAttribute("ActionKey", "prompt.take")
+	prompt:SetAttribute("ObjectKey", "prompt.head")
+	prompt.HoldDuration, prompt.MaxActivationDistance, prompt.RequiresLineOfSight = 0.2, 8, false
+	prompt.Parent = lost
+	lost.Parent = folder
+	lost.AssemblyLinearVelocity = Vector3.new(self.rng:NextNumber(-9, 9), 16, self.rng:NextNumber(-9, 9))
+	lost.AssemblyAngularVelocity = Vector3.new(self.rng:NextNumber(-12, 12), 4, self.rng:NextNumber(-12, 12))
+	local holder, grip
+	prompt.Triggered:Connect(function(player)
+		local by = self:_participant(player)
+		local r = by and root(by)
+		if not r or not by.alive or by.beast or by.hidden or not lost.Parent then
+			return
+		end
+		if holder == by and grip and grip.Parent then -- il la lance devant lui
+			grip:Destroy()
+			holder, grip = nil, nil
+			lost.CanCollide, lost.Massless = true, false
+			lost.CFrame = r.CFrame * CFrame.new(0, 1.4, -2.6)
+			lost.AssemblyLinearVelocity = r.CFrame.LookVector * 46 + Vector3.new(0, 20, 0)
+			lost.AssemblyAngularVelocity = r.CFrame.RightVector * -14
+			prompt:SetAttribute("ActionKey", "prompt.take")
+			task.delay(0.8, function()
+				if lost.Parent then
+					self:soundAt(lost, Sounds.Haunt.tap, 2, 70)
+					if self.stalker and lost.Position.Y > -4 then
+						self.stalker:noise(lost.Position * Vector3.new(1, 0, 1), 45, true)
+					end
+				end
+			end)
+			return
+		elseif holder and holder.alive and grip and grip.Parent then
+			return -- quelqu'un la tient déjà
+		end
+		lost.CanCollide, lost.Massless = false, true
+		lost.CFrame = r.CFrame * CFrame.new(0.9, 0.7, -2.2) * CFrame.Angles(0, math.pi, 0) -- à bout de bras, le visage vers toi
+		grip = Instance.new("WeldConstraint")
+		grip.Part0, grip.Part1 = r, lost
+		grip.Parent = lost
+		holder = by
+		local held = grip
+		r.Destroying:Once(function() -- il meurt ou il part avec : elle retombe
+			if lost.Parent and grip == held then
+				lost.CanCollide, lost.Massless = true, false
+				prompt:SetAttribute("ActionKey", "prompt.take")
+			end
+		end)
+		prompt:SetAttribute("ActionKey", "prompt.throw")
+	end)
+end
+
+function World:clearHeads()
+	local map = self.arena.folder.Parent
+	local folder = map and map:FindFirstChild("Heads")
+	if folder then
+		folder:Destroy()
 	end
 end
 
@@ -1454,7 +1651,7 @@ function World:body(p)
 end
 
 function World:prowling()
-	return self.stalker ~= nil and self.stalker.at ~= nil and self.stalker.state ~= "rest"
+	return self.stalker ~= nil and (self.rider ~= nil or self.stalker.at ~= nil and self.stalker.state ~= "rest")
 end
 
 -- La bulle du Garde : une lumière bleue que tout le monde voit, et que le Traqueur ne franchit pas
@@ -2006,6 +2203,7 @@ function World:cleanup(participants)
 		self:removeTrap(id)
 	end
 	self:endEvent()
+	self:clearHeads()
 	self:lights("warm")
 	self:resetFuses()
 end

@@ -13,7 +13,7 @@ local Data = require(script.Parent.Data)
 local Leaderboards = require(script.Parent.Leaderboards)
 local MapBuilder = require(script.Parent.MapBuilder)
 local Monsters = require(script.Parent.Monsters)
-local Round = require(script.Parent.Round).setup(require(script.Parent.Questions), require(script.Parent.Duo))
+local Round = require(script.Parent.Round).setup(require(script.Parent.Questions), require(script.Parent.Duo), require(script.Parent.Beast))
 local Secrets = require(script.Parent.Secrets)
 local Shop = require(script.Parent.Shop)
 local Voice = require(script.Parent.Voice)
@@ -123,6 +123,7 @@ end)
 local voting = false
 local votingEnds = 0
 local mapVotes = {}
+local hardVotes = {} -- mode difficile : il faut la moitié des joueurs
 
 local function countVotes()
 	local counts = {}
@@ -137,8 +138,23 @@ local function countVotes()
 	return counts
 end
 
+local function countHard()
+	local n = 0
+	for player in hardVotes do
+		n += if player.Parent then 1 else 0
+	end
+	return n, math.max(1, math.ceil(#Players:GetPlayers() / 2))
+end
+
+local function ballot(player)
+	local hard, needed = countHard()
+	return { counts = countVotes(), hard = hard, needed = needed, mine = hardVotes[player] == true }
+end
+
 local function sendVotes()
-	toClient:FireAllClients("maps", { counts = countVotes() })
+	for _, player in Players:GetPlayers() do
+		toClient:FireClient(player, "maps", ballot(player))
+	end
 end
 
 local function sendLobby(player)
@@ -151,7 +167,7 @@ local function sendLobby(player)
 	}
 	if player then
 		toClient:FireClient(player, "phase", data)
-		toClient:FireClient(player, "maps", { counts = countVotes() })
+		toClient:FireClient(player, "maps", ballot(player))
 	else
 		toClient:FireAllClients("phase", data)
 		sendVotes()
@@ -216,7 +232,10 @@ toServer.OnServerEvent:Connect(function(player, kind, value)
 		return
 	end
 	if kind == "map" then
-		if voting and table.find(Config.Maps, value) then
+		if voting and value == "hard" then
+			hardVotes[player] = if hardVotes[player] then nil else true
+			sendVotes()
+		elseif voting and table.find(Config.Maps, value) then
 			mapVotes[player] = value
 			sendVotes()
 		end
@@ -247,6 +266,14 @@ toServer.OnServerEvent:Connect(function(player, kind, value)
 		round:fakeScream(p)
 	elseif kind == "scare" then
 		round:scare(p)
+	elseif kind == "beastTurn" then
+		round:beastTurn(p)
+	elseif kind == "beastLeap" then
+		round:beastLeap(p)
+	elseif kind == "beastEcho" then
+		round:beastEcho(p)
+	elseif kind == "beastClimb" then
+		round:beastClimb(p)
 	elseif kind == "guard" then
 		round:protect(p, value)
 	elseif kind == "photo" then
@@ -325,7 +352,7 @@ local function gather()
 	return participants
 end
 
-local function playRound()
+local function playRound(hard)
 	lobbyOpen = false
 	Secrets.calm() -- plus de grosses têtes : elles fausseraient les avatars copiés
 	local participants = gather()
@@ -371,6 +398,10 @@ local function playRound()
 	end)
 
 	local forced = if RunService:IsStudio() then testRole or Config.ForceRole else nil
+	if forced == "BEAST" then
+		hard, forced = true, "KILLER"
+	end
+	round.hard = hard
 	local ok, message = xpcall(function()
 		-- Les rôles sont tirés au début de run() ; les bots attendent la première phase
 		for _, p in participants do
@@ -454,15 +485,17 @@ while true do
 	while #Players:GetPlayers() == 0 do
 		task.wait(1)
 	end
-	mapVotes = {}
+	mapVotes, hardVotes = {}, {}
 	voting = true
 	votingEnds = os.clock() + Config.LobbyTime
 	sendLobby(nil)
 	task.wait(Config.LobbyTime)
 	voting = false
 	local map = chooseMap()
-	toClient:FireAllClients("toast", { text = { k = "map.chosen", map = { k = "map." .. map } }, seconds = 5 })
+	local wanted, needed = countHard()
+	local hard = wanted >= needed
+	toClient:FireAllClients("toast", { text = { k = if hard then "map.chosen.hard" else "map.chosen", map = { k = "map." .. map } }, seconds = 5 })
 	world:setArena(map)
 	toClient:FireAllClients("map", { id = map })
-	playRound()
+	playRound(hard)
 end

@@ -1,10 +1,13 @@
 -- La scène de fin, au ralenti : le Double reprend son vrai visage, puis montre l'autre.
--- Les humains ont gagné : il tombe en cendres. Il a gagné : il vient vers toi.
+-- Les humains ont gagné : il tombe en cendres. Il a gagné : il vient vers toi, puis il danse avec ton avatar.
+-- Finale.shame : la première tête arrachée de la partie, repassée au ralenti devant tout le monde.
 local Lighting = game:GetService("Lighting")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
 local Creature = require(Shared:WaitForChild("Creature"))
 local Sounds = require(Shared:WaitForChild("Sounds"))
 local Sfx = require(Shared:WaitForChild("Sfx"))
@@ -16,6 +19,9 @@ local Finale = {}
 
 local TURN, LENGTH = 2.8, 7.4 -- instants de la transformation et de la fin
 local HUMAN = 0.62
+local DANCE, BEAT = 4.2, 0.42 -- durée de la danse, et d'un temps
+local SHAME = 5.2
+local ARMS = { "LeftShoulder", "RightShoulder" }
 local random = Random.new()
 local playing = false
 local pieces = {} -- tout ce que la scène a créé
@@ -159,6 +165,7 @@ function Finale.play(gui, data, text, done)
 	local shoutOff, turned, lunged, hush, drone, dying
 	local step2 = 0
 	local lifted = false
+	local partner, beats, box -- la danse
 	local connection
 	local function finish()
 		connection:Disconnect()
@@ -168,6 +175,9 @@ function Finale.play(gui, data, text, done)
 		if hush then
 			hush()
 			drone:Destroy()
+		end
+		if box then
+			box:Destroy()
 		end
 		folder:Destroy()
 		rig.model:Destroy()
@@ -180,10 +190,63 @@ function Finale.play(gui, data, text, done)
 		done()
 	end
 
+	-- Il a gagné : il danse, et ton avatar danse avec lui. Tu n'as pas eu ton mot à dire.
+	local function dance(t)
+		if not beats then
+			beats = -1
+			shoutOff(0.05)
+			if hush then
+				hush()
+				drone:Destroy()
+				hush = nil
+			end
+			partner = Faces.get(Players.LocalPlayer.DisplayName)
+			if partner then
+				partner.Parent = folder
+			end
+			box = Sfx.play(Sounds.Task.musicbox, 3, nil, 1.25, DANCE + 1)
+			top.Text, bottom.Text = "", text.dance
+			Creature.scale(rig, 0.8)
+		end
+		local beat = t / BEAT
+		if math.floor(beat) > beats then -- à chaque temps, une couleur et un coup de talon
+			beats = math.floor(beat)
+			local color = Color3.fromHSV(beats * 0.23 % 1, 0.75, 1)
+			glow.Color, red.Color = color, color
+			Sfx.play(Sounds.Haunt.tap, 1.8, nil, 0.6, 2)
+		end
+		red.Brightness, red.Range, key.Brightness = 3.4, 30, 3
+		local swing = math.sin(beat * math.pi)
+		local hop = math.abs(math.sin(beat * math.pi)) * 0.7
+		local turn = if beat > 6 then math.min(1, (beat - 6) / 1.6) * math.pi * 2 else 0
+		Creature.pose(rig, facing * CFrame.new(2.4, hop, 0) * CFrame.Angles(0, swing * 0.35 + turn, 0), beat * math.pi, 0.5, 0.75 + 0.6 * swing, 0.45 * swing, 0.35 + 0.3 * math.abs(swing))
+		if partner then
+			local up = CFrame.Angles(2.5 + 0.35 * swing, 0, 0)
+			local down = CFrame.Angles(0.7 - 0.5 * swing, 0, 0)
+			local left = beats % 4 < 2 -- un bras en l'air, puis l'autre
+			pcall(Faces.pose, partner, facing * CFrame.new(-2.7, hop * 1.2, -0.6) * CFrame.Angles(0, -swing * 0.45 - turn, 0.1 * swing), {
+				[ARMS[1]] = if left then up else down,
+				[ARMS[2]] = if left then down else up,
+				LeftHip = CFrame.Angles(0.5 * math.max(0, swing), 0, 0),
+				RightHip = CFrame.Angles(0.5 * math.max(0, -swing), 0, 0),
+				LeftKnee = CFrame.Angles(-0.8 * math.max(0, swing), 0, 0),
+				RightKnee = CFrame.Angles(-0.8 * math.max(0, -swing), 0, 0),
+				Neck = CFrame.Angles(0, 0, 0.3 * swing),
+			})
+		end
+		camera.CameraType, camera.FieldOfView = Enum.CameraType.Scriptable, 50
+		camera.CFrame = CFrame.lookAt(spot + Vector3.new(math.sin(t * 0.7) * 1.6, 4.4, -14.5 + t * 0.5), spot + Vector3.new(0, 4.3, 0))
+		black.BackgroundTransparency = if t < 0.12 or t > DANCE - 0.12 then 0 else 1
+		key.Parent.CFrame = camera.CFrame * CFrame.new(-2, 1.4, 0.5)
+	end
+
 	local function step()
 		local t = os.clock() - start
-		if t >= LENGTH then
+		if t >= LENGTH + (if data.humans then 0 else DANCE) then
 			finish()
+			return
+		elseif t >= LENGTH then
+			dance(t - LENGTH)
 			return
 		end
 		camera.CameraType = Enum.CameraType.Scriptable
@@ -282,6 +345,142 @@ function Finale.play(gui, data, text, done)
 		local ok, message = pcall(step)
 		if not ok then
 			warn("Scène de fin interrompue : " .. tostring(message))
+			finish()
+		end
+	end)
+	return true
+end
+
+-- La première tête arrachée de la partie, au ralenti. data = { avatar, look } ; text = { title, name }
+function Finale.shame(gui, data, text, done)
+	if playing or not data.avatar then
+		return false
+	end
+	local head = data.avatar:FindFirstChild("Head")
+	if not head then
+		return false
+	end
+	playing = true
+	local camera = workspace.CurrentCamera
+	local beforeView = camera.FieldOfView
+	local layer = frame(gui, UDim2.new(), UDim2.fromScale(1, 1), Color3.new(), 40)
+	layer.BackgroundTransparency = 1
+	local black = frame(layer, UDim2.new(), UDim2.fromScale(1, 1), Color3.new(), 41)
+	frame(layer, UDim2.new(), UDim2.fromScale(1, 0.07), Color3.new(), 42)
+	frame(layer, UDim2.fromScale(0, 0.87), UDim2.fromScale(1, 0.13), Color3.new(), 42)
+	local top = caption(layer, 0.09, 0.12, 74)
+	local bottom = caption(layer, 0.885, 0.095, 42)
+	top.Text, top.TextColor3 = text.title, Color3.fromRGB(255, 214, 84)
+	local folder = Instance.new("Folder")
+	folder.Name, folder.Parent = "ShameStage", camera
+	pieces = { layer, folder }
+	local key = buildSet(folder)
+	key.Brightness, key.Range = 4, 26
+	local spot = STAGE.Position
+	local facing = CFrame.lookAt(spot, spot - Vector3.new(0, 0, 1))
+	local victim = data.avatar
+	victim.Parent = folder
+	local rig = Creature.build(data.look or Mutation.map or "shadow")
+	Creature.scale(rig, 0.95)
+	rig.model.Parent = folder
+	-- Sa tête, ses cheveux et son chapeau s'envolent ensemble
+	local lost = { head }
+	for _, accessory in victim:GetChildren() do
+		local handle = accessory:IsA("Accessory") and accessory:FindFirstChild("Handle")
+		if handle then
+			table.insert(lost, handle)
+		end
+	end
+	local drops = {}
+	for i = 1, if Config.Blood then 26 else 0 do
+		local drop = Instance.new("Part")
+		drop.Shape, drop.Size, drop.Color = Enum.PartType.Ball, Vector3.one * (0.08 + i % 4 * 0.03), Color3.fromRGB(70, 5, 8)
+		drop.Anchored, drop.CanCollide, drop.CanQuery, drop.CanTouch, drop.Transparency = true, false, false, false, 1
+		drop.Parent = folder
+		drops[i] = drop
+	end
+	local offsets, neck = nil, nil
+	Music.duck(true)
+	Sfx.play(Sounds.Dread.boom, 2, nil, 0.6, 5)
+	local start, popped, landed, voiced = os.clock(), false, false, false
+	local connection
+	local function finish()
+		connection:Disconnect()
+		for _, piece in pieces do
+			piece:Destroy()
+		end
+		pieces, playing = {}, false
+		camera.FieldOfView, camera.CameraType = beforeView, Enum.CameraType.Custom
+		Music.duck(false)
+		done()
+	end
+	local POP = 2.3
+	local function step()
+		local t = os.clock() - start
+		if t >= SHAME then
+			finish()
+			return
+		end
+		camera.CameraType = Enum.CameraType.Scriptable
+		black.BackgroundTransparency = if t < 0.15 or t > SHAME - 0.15 then 0 else 1
+		-- Avant : il fait coucou, l'air de rien. Derrière lui, on se penche.
+		local lean = math.clamp((t - 0.5) / 1.4, 0, 1)
+		local fall = math.clamp((t - POP - 0.25) / 1.5, 0, 1) ^ 2
+		local wave = if t < POP then 2.6 + 0.4 * math.sin(t * 7) else 2.9
+		Faces.pose(victim, facing * CFrame.Angles(1.5 * fall, 0, 0), {
+			RightShoulder = CFrame.Angles(wave, 0, 0),
+			LeftShoulder = CFrame.Angles(if t < POP then 0.1 else 2.9, 0, 0),
+			LeftKnee = CFrame.Angles(-0.5 * fall, 0, 0),
+		})
+		if not offsets then
+			offsets, neck = {}, head.CFrame
+			for i, part in lost do
+				offsets[i] = head.CFrame:Inverse() * part.CFrame
+			end
+		end
+		local s = math.max(0, t - POP)
+		if s > 0 and not popped then
+			popped = true
+			bottom.Text = text.name
+			Sfx.play(Sounds.Monster.bone, 4.5, nil, 0.42) -- tout est deux fois trop lent
+			Sfx.play(Sounds.Haunt.rush, 2, nil, 0.45)
+		end
+		if t > 0.9 and not voiced then
+			voiced = true
+			Sfx.play(Sounds.Haunt.breath, 2.4, nil, 0.5)
+		end
+		Creature.pose(rig, facing * CFrame.new(0, -3.4 * (1 - lean), 3.1 + 0.5 * s), 0, 0, if s > 0 then 1.1 else 0.55 * lean, 0.3 * math.sin(t * 2), 0.2 + 0.6 * lean)
+		if s > 0 then
+			-- Elle monte en tournant, retombe, rebondit, et finit nez à nez avec la caméra
+			local y = neck.Y + 5.2 * s - 3.5 * s * s
+			local floor = spot.Y + 0.6
+			if y < floor then
+				y = floor + math.abs(math.sin((s - 1.9) * 5)) * 0.8 * math.max(0, 1 - (s - 1.9))
+				if not landed then
+					landed = true
+					Sfx.play(Sounds.Haunt.tap, 3, nil, 0.5, 3)
+				end
+			end
+			local z = neck.Z - math.min(s, 2.4) * 2.3
+			local place = CFrame.new(neck.X + 0.35 * math.min(s, 2.4), y, z) * CFrame.Angles(-math.min(s, 2.4) / 2.4 * math.pi * 4, 0, 0.5 * math.min(1, s / 2.4))
+			for i, part in lost do
+				part.CFrame = place * offsets[i]
+			end
+			for i, drop in drops do
+				local a, reach = i * 2.399, 0.3 + i % 5 * 0.16
+				drop.Transparency = 0
+				drop.Position = Vector3.new(neck.X + math.cos(a) * reach * s, math.max(spot.Y + 0.05, neck.Y - 0.5 + (2 + i % 4 * 0.7) * s - 3.5 * s * s), neck.Z + math.sin(a) * reach * s)
+			end
+		end
+		local k = math.clamp(s / 2.4, 0, 1)
+		camera.FieldOfView = 48
+		camera.CFrame = CFrame.lookAt(spot + Vector3.new(-1.4 + 1.8 * k, 4.6 - 3.4 * k, -13 + 0.6 * k), spot + Vector3.new(0.4 * k, 5.4 - 2.9 * k, 0))
+		key.Parent.CFrame = camera.CFrame * CFrame.new(-2, 1.4, 0.5)
+	end
+	connection = RunService.RenderStepped:Connect(function()
+		local ok, message = pcall(step)
+		if not ok then
+			warn("Ralenti interrompu : " .. tostring(message))
 			finish()
 		end
 	end)

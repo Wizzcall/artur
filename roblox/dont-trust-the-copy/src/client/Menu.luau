@@ -16,7 +16,7 @@ local Ui = require(script.Parent:WaitForChild("Ui"))
 
 local GREY, GREEN, VIOLET = Ui.Color.grey, Ui.Color.green, Ui.Color.violet
 local SCENES = { "stand", "ceiling", "mirror", "door", "crawl" }
-local ROLES = { "DETECTIVE", "MEDIUM", "GUARD", "KILLER", "DOUBLE", "TARGET", "RANDOM" }
+local ROLES = { "DETECTIVE", "MEDIUM", "GUARD", "KILLER", "BEAST", "DOUBLE", "TARGET", "RANDOM" }
 local SCARES = { "wave", "torch", "steps" }
 local EVENTS = { "fog", "lock", "alarm", "thing" }
 

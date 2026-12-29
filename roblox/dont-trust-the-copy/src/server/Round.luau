@@ -3,10 +3,11 @@
 local Round = {}
 Round.__index = Round
 -- `Questions` et `Duo` ajoutent leurs méthodes ici (voir Round.setup)
-function Round.setup(questions, duo)
+function Round.setup(questions, duo, beast)
 	Round.questions = questions
 	questions.install(Round)
 	duo.install(Round)
+	beast.install(Round)
 	return Round
 end
 
@@ -42,6 +43,8 @@ function Round.new(world, config, rules, rng, participants)
 	self.copied = {}
 	self.duos, self.asked, self.returning = {}, {}, nil
 	self.returns = if #participants >= config.BigGroup then 2 else 1 -- retours d'entre les morts, par partie
+	self.hard, self.beastReady, self.beastKills = false, nil, 0 -- mode difficile : voir Beast.luau
+	self.graves = {} -- les têtes arrachées, pour le ralenti de la fin
 	self.votes = {}
 	self.answers = {}
 	self.suspects = nil
@@ -58,6 +61,7 @@ function Round.new(world, config, rules, rng, participants)
 		p.torch, p.lit, p.battery = false, false, config.TorchTime
 		p.caught, p.darkUntil = 0, nil
 		p.powerNight, p.path = 0, {}
+		p.beast, p.clawed = nil, false
 		p.duo, p.duosDone, p.held, p.revived, p.knows = nil, 0, 0, false, nil
 		p.sniffed, p.stirred, p.roomNight, p.facts = false, false, 0, nil
 	end
@@ -112,12 +116,13 @@ function Round:waitPhase(duration, early)
 		self:updateEvent()
 		self:updatePaths()
 		self:updateDuos()
+		self:updateBeast()
 		self.world:wait(0.1)
 	end
 end
 
 function Round:canInteract(p)
-	return p.alive and not p.hidden and not p.trappedUntil and (self.phase == "CALM" or self.phase == "HUNT") and not self:outcome()
+	return p.alive and not p.hidden and not p.trappedUntil and not p.beast and (self.phase == "CALM" or self.phase == "HUNT") and not self:outcome()
 end
 
 function Round:pickup(p, heavy)
@@ -184,7 +189,7 @@ function Round:updateTorches()
 end
 
 function Round:toggleTorch(p)
-	if not p.alive or p.inScene or (self.phase ~= "CALM" and self.phase ~= "HUNT") or self:outcome() then
+	if not p.alive or p.inScene or p.beast or (self.phase ~= "CALM" and self.phase ~= "HUNT") or self:outcome() then
 		return false
 	end
 	if not p.torch and p.battery <= 0 then
@@ -291,7 +296,7 @@ function Round:usePower(p)
 		local nearest, best = nil, config.PowerRange
 		for _, q in self:living() do
 			local distance = world:distance(p, q)
-			if q ~= p and distance < best and not q.hidden and not q.inScene then
+			if q ~= p and distance < best and not q.hidden and not q.inScene and not q.beast then
 				nearest, best = q, distance
 			end
 		end
@@ -429,7 +434,7 @@ function Round:say(p, id)
 	if not p.alive or not TALK[self.phase] or type(id) ~= "string" or not PHRASES[id] or now < p.sayReady then
 		return false
 	end
-	if p.hidden or p.inScene then
+	if p.hidden or p.inScene or p.beast then
 		return false
 	end
 	p.sayReady = now + self.config.SayCooldown
@@ -538,13 +543,22 @@ end
 -- Retient la dernière grosse peur d'un joueur, pour la photo du bilan
 function Round:spook(p, kind)
 	p.scares += 1
-	p.scare = { kind = kind, night = self.night, room = self.world:room(p) }
+	p.scare = { kind = kind, night = self.night, room = self.world:room(p), look = if kind == "beast" then "beast" else nil }
 end
 
--- `by` : le coupable, dont la victime voit le monstre
-function Round:eliminate(p, by)
+-- Les façons de mourir pendant la chasse, au hasard. Tué dans une armoire : elle se referme sur toi.
+local DEATHS = { "head", "ceiling", "floor" }
+
+-- `by` : le coupable, dont la victime voit le monstre ; `death` : une mort imposée
+function Round:eliminate(p, by, death)
 	if not p.alive then
 		return
+	end
+	self:beastEnd(p)
+	if by then
+		death = death or DEATHS[self.rng:NextInteger(1, #DEATHS)]
+		table.insert(self.graves, { name = p.name, night = self.night, room = self.world:room(p), look = by.look })
+		self.world:dropHead(p) -- avant de le tuer : après, il tombe en morceaux
 	end
 	p.alive = false
 	p.carrying = false
@@ -559,12 +573,12 @@ function Round:eliminate(p, by)
 		self.world:placeCamera()
 	end
 	self.world:kill(p)
-	self.world:send(p, "dead", { look = by and by.look, cry = by and by.cry, torn = by ~= nil })
+	self.world:send(p, "dead", { look = by and by.look, cry = by and by.cry, death = by and death or nil })
 end
 
 -- Le Double peut-il frapper maintenant ? Explique pourquoi si ce n'est pas le cas
 function Round:canStrike(p)
-	if not self:isEvil(p) or not p.alive or p.hidden or p.trappedUntil or self.phase ~= "HUNT" or self:outcome() then
+	if not self:isEvil(p) or self:isBeast(p) or not p.alive or p.hidden or p.trappedUntil or self.phase ~= "HUNT" or self:outcome() then
 		return false
 	end
 	local reason
@@ -594,10 +608,11 @@ function Round:strike(p, victim)
 		self.world:send(self.guard, "toast", { text = { k = "toast.guardWorked", name = victim.name }, seconds = 5 })
 	else
 		p.kills += 1
+		local inside = type(victim.hidden) == "number"
 		self:unhide(victim)
 		self:screamAt(victim)
 		self:spook(victim, "death")
-		self:eliminate(victim, p)
+		self:eliminate(victim, p, if inside then "closet" else nil)
 	end
 	if self.strikes <= 0 then
 		for _, evil in { self.double, self.killer } do
@@ -608,6 +623,9 @@ function Round:strike(p, victim)
 end
 
 function Round:attack(p)
+	if self:isBeast(p) then
+		return self:beastGrab(p)
+	end
 	if not self:canStrike(p) then
 		return false
 	end
@@ -654,7 +672,7 @@ end
 
 -- Se cacher, sortir, ou fouiller une armoire occupée quand on est le Double
 function Round:useSpot(p, spot)
-	if not p.alive or p.trappedUntil or self.phase ~= "HUNT" or self:outcome() then
+	if not p.alive or p.trappedUntil or p.beast or self.phase ~= "HUNT" or self:outcome() then
 		return false
 	end
 	if type(p.hidden) == "table" then
@@ -796,8 +814,9 @@ end
 
 -- Le Traqueur t'a eu. Tu ne meurs pas : tu perds ta lampe, ton fusible, et tu te réveilles au sous-sol.
 -- Le Double et le Tueur aussi : sinon il les dénoncerait.
-function Round:caught(p)
-	if self.phase ~= "HUNT" or not p.alive or p.trappedUntil or p.inScene or type(p.hidden) == "table" or self:outcome() then
+-- `look` : le monstre qui l'a pris, si ce n'est pas celui de la map
+function Round:caught(p, look)
+	if self.phase ~= "HUNT" or not p.alive or p.trappedUntil or p.inScene or p.beast or type(p.hidden) == "table" or self:outcome() then
 		return false
 	end
 	if self.world:sheltered(p) then -- la bulle du Garde l'arrête net
@@ -809,7 +828,7 @@ function Round:caught(p)
 		self:endFlaw()
 	end
 	if not self:isEvil(p) then
-		self:spook(p, "stalker")
+		self:spook(p, look or "stalker")
 	end
 	p.caught += 1
 	p.facts.caught = true
@@ -820,7 +839,7 @@ function Round:caught(p)
 	self:updateTorches()
 	self:sendTorch(p)
 	self.world:drag(p)
-	self.world:send(p, "caught", { seconds = self.config.DarkTime })
+	self.world:send(p, "caught", { seconds = self.config.DarkTime, look = look })
 	return true
 end
 
@@ -834,7 +853,7 @@ end
 
 -- ===== Objets posés par le Tueur =====
 function Round:placeTrap(p, kind)
-	if p ~= self.killer or not p.alive or p.hidden or p.trappedUntil or self.phase ~= "HUNT" or self:outcome() then
+	if p ~= self.killer or p.beast or not p.alive or p.hidden or p.trappedUntil or self.phase ~= "HUNT" or self:outcome() then
 		return false
 	end
 	if (kind ~= "trap" and kind ~= "doll") or self.trapsLeft[kind] <= 0 then
@@ -1178,6 +1197,15 @@ function Round:chooseRoles(forced)
 				table.insert(pool, p)
 			end
 		end
+		if self.hard then -- la Bête se joue : un vrai joueur, s'il en reste un
+			local real = {}
+			for _, p in pool do
+				if not p.isBot then
+					table.insert(real, p)
+				end
+			end
+			pool = if #real > 0 then real else pool
+		end
 		self.killer = pool[self.rng:NextInteger(1, #pool)]
 	end
 	self.forcedTarget = if forced == "TARGET" then player else nil
@@ -1255,6 +1283,7 @@ function Round:calm()
 	self.world:nightfall(self.night)
 	-- Partagé entre le Double et le Tueur : le premier qui frappe l'utilise
 	self.strikes = if #self:living() >= self.config.BigGroup then 2 else 1
+	self.beastKills = 0
 	self.trapsLeft = { trap = self.config.TrapsPerNight, doll = self.config.DollsPerNight }
 	local totems = self.rules.shuffle(self.rng, self.config.Totems)
 	for i, p in self:living() do
@@ -1277,8 +1306,9 @@ function Round:calm()
 			self.world:send(p, "role", {
 				isDouble = p == self.double,
 				isKiller = p == self.killer,
-				card = if p == self.double then "double" elseif p == self.killer then "killer" else self:jobOf(p) or "human",
-				text = if p == self.double then "role.double" elseif p == self.killer then "role.killer" else "role.human",
+				isBeast = self:isBeast(p),
+				card = if p == self.double then "double" elseif self:isBeast(p) then "beast" elseif p == self.killer then "killer" else self:jobOf(p) or "human",
+				text = if p == self.double then "role.double" elseif self:isBeast(p) then "role.beast" elseif p == self.killer then "role.killer" else "role.human",
 			})
 		end
 		for _, job in JOBS do
@@ -1287,8 +1317,11 @@ function Round:calm()
 			end
 		end
 		if self.killer then
-			self.world:send(self.killer, "job", { text = { k = "job.killer", name = self.double.name } })
-			self.world:send(self.double, "job", { text = { k = "job.ally", name = self.killer.name } })
+			self.world:send(self.killer, "job", { text = { k = if self:isBeast(self.killer) then "job.beast" else "job.killer", name = self.double.name } })
+			self.world:send(self.double, "job", { text = { k = if self:isBeast(self.killer) then "job.ally.beast" else "job.ally", name = self.killer.name } })
+		end
+		if self.hard then
+			self.world:send(nil, "toast", { text = "toast.hard", seconds = 9 })
 		end
 	else
 		self:setPhase(
@@ -1380,7 +1413,7 @@ function Round:hunt()
 		if p == self.double then
 			key = "role.hunt.double"
 		elseif p == self.killer then
-			key = "role.hunt.killer"
+			key = if self:isBeast(p) then "role.hunt.beast" else "role.hunt.killer"
 		elseif p == self.target then
 			key = "role.hunt.target"
 		end
@@ -1403,8 +1436,14 @@ function Round:hunt()
 		text = { k = "job.memory", q = { k = memory.text }, answer = { k = memory.correct } },
 	})
 	self:planEvent()
-	self.world:startStalker(self.night)
+	-- Certaines nuits, celui qui rôde est aveugle. En mode difficile, toujours : impossible de savoir s'il est joué.
+	local blind = self.hard or self.rng:NextNumber() < (self.config.BlindNight[self.night] or 0)
+	self.world:startStalker(self.night, if blind then "beast" else nil)
+	if blind then
+		self.world:send(nil, "toast", { text = "toast.blind", seconds = 9 })
+	end
 	self:waitPhase(self.config.HuntTime)
+	self:beastEnd(self.killer)
 	self.world:stopStalker()
 	self:stopEvent()
 	self:endDuos()
@@ -1727,6 +1766,7 @@ function Round:run(forced)
 	end
 	self:updateTorches()
 	self.world:send(nil, "end", {
+		grave = self.graves[1], -- la première tête arrachée : personne n'a envie que ce soit la sienne
 		winner = winner,
 		doubleName = self.double.name,
 		killerName = self.killer and self.killer.name,

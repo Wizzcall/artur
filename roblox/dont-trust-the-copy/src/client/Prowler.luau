@@ -82,7 +82,7 @@ end
 local function build(point, look)
 	local rig = Creature.build(look)
 	rig.model.Name = "ProwlerBody"
-	Creature.scale(rig, 0.92)
+	Creature.scale(rig, if look == "beast" then 1.04 else 0.92)
 	local heart = Instance.new("Part")
 	heart.Name = "ProwlerHeart"
 	heart.Size, heart.Transparency = Vector3.one * 0.2, 1
@@ -114,15 +114,22 @@ function Prowler.start(look, active)
 		end
 		if not body or body.point ~= point then
 			drop()
-			body = build(point, look())
+			body = build(point, point:GetAttribute("Look") or look())
+		end
+		local me = Players.LocalPlayer
+		local own = point:GetAttribute("Rider") == tostring(me.UserId) -- c'est toi, la Bête
+		local target, way = point.Position, point.CFrame.LookVector
+		local root = own and me.Character and me.Character:FindFirstChild("HumanoidRootPart")
+		if root then -- ton propre corps ne doit pas être en retard
+			target = Vector3.new(root.Position.X, if root.Position.Y < -5 then -15 else 0, root.Position.Z)
+			way = root.CFrame.LookVector * Vector3.new(1, 0, 1)
 		end
 		local now = os.clock()
 		local before = body.at
-		local gap = point.Position - body.at
+		local gap = target - body.at
 		-- Le serveur parle vingt fois par seconde : entre deux, il glisse
-		body.at = if gap.Magnitude > 16 then point.Position else body.at + gap * math.min(1, dt * 9)
+		body.at = if gap.Magnitude > 16 then target else body.at + gap * math.min(1, dt * (if own then 30 else 9))
 		local moved = (body.at - before).Magnitude
-		local way = point.CFrame.LookVector
 		body.way = if body.way then body.way:Lerp(way, math.min(1, dt * 8)) else way
 		body.stride += moved * (if state == "chase" then 0.75 else 0.5)
 		-- Son corps ne glisse pas : il saute d'une position à la suivante, comme une vidéo à laquelle il manque des images
@@ -130,7 +137,8 @@ function Prowler.start(look, active)
 			body.jumpAt = now + (if state == "chase" then random:NextNumber(0.05, 0.1) else random:NextNumber(0.07, 0.2))
 			body.shown, body.pace = CFrame.lookAt(body.at, body.at + body.way), body.stride
 		end
-		local ground = body.shown
+		local ground = if own then CFrame.lookAt(body.at, body.at + body.way) else body.shown
+		local roof = point:GetAttribute("Roof") -- la Bête est au plafond
 		local camera = workspace.CurrentCamera
 		local distance = (camera.CFrame.Position - body.at).Magnitude
 
@@ -162,7 +170,11 @@ function Prowler.start(look, active)
 		end
 		local stride = body.pace
 		local face
-		if state == "chase" then
+		if roof then
+			local over = ground + Vector3.new(0, roof - ground.Y, 0)
+			face = Creature.crawl(body.rig, over * CFrame.Angles(0, 0, math.pi), stride, body.tilt * 0.3, math.max(0.4, jaw), 0)
+			body.voiceAt = now + 2 -- là-haut, il se tait
+		elseif state == "chase" then
 			face = Creature.crawl(body.rig, ground, stride, body.tilt * 0.3, math.max(0.3, jaw), 0)
 		elseif state == "spot" then
 			-- Il se redresse, et sa bouche s'ouvre avec le cri, pas avant
@@ -199,23 +211,23 @@ function Prowler.start(look, active)
 		end
 		if body.stride / math.pi > body.steps + 1 then
 			body.steps = math.floor(body.stride / math.pi)
-			Sfx.play(Sounds.Haunt.run, 2.4, body.heart, if state == "chase" then 0.8 else 0.55, 3)
+			Sfx.play(Sounds.Haunt.run, if roof then 0.5 else 2.4, body.heart, if state == "chase" then 0.8 else 0.55, 3)
 		end
 
 		-- La peur : sa distance, à travers les murs et sans jamais le montrer
-		local close = if math.abs(camera.CFrame.Y - body.at.Y) > 14 then 0 else math.clamp(1 - (distance - 9) / 46, 0, 1)
+		local close = if own then 0 elseif math.abs(camera.CFrame.Y - body.at.Y) > 14 then 0 else math.clamp(1 - (distance - 9) / 46, 0, 1)
 		danger = if hunted then math.max(close, 0.6) else close
 		if now >= body.flickAt then
 			body.flickAt = now + 0.09
 			flicker(body.at)
-			if active() then
+			if active() and not own then
 				Music.tension(danger)
 				Rumble.danger(danger)
 				Torch.fear(danger)
 				Vignette.set(danger * 0.55, 0.5)
 			end
 		end
-		if active() and state == "chase" and distance < 26 then
+		if active() and not own and state == "chase" and distance < 26 then
 			local quake = 0.12 * (1 - distance / 26)
 			camera.CFrame *= CFrame.new(random:NextNumber(-quake, quake), random:NextNumber(-quake, quake), 0)
 		end
