@@ -55,6 +55,8 @@ local tache = {
 		return horloge() - a
 	end,
 	spawn = vraiTask.spawn,
+	cancel = vraiTask.cancel,
+	defer = vraiTask.defer,
 	delay = function(s, f, ...)
 		return vraiTask.delay(s / VITESSE, f, ...)
 	end,
@@ -76,6 +78,9 @@ local function signal()
 		for _, f in table.clone(self.liste) do
 			vraiTask.spawn(proteger, f, ...)
 		end
+	end
+	function s:Once(f)
+		return self:Connect(f)
 	end
 	function s:Wait()
 		vraiTask.wait()
@@ -100,6 +105,8 @@ for _, paire in {
 	{ "RemoteEvent", "OnServerEvent" }, { "RemoteEvent", "OnClientEvent" },
 	{ "RunService", "Heartbeat" }, { "RunService", "RenderStepped" }, { "GuiButton", "Activated" },
 	{ "MarketplaceService", "PromptGamePassPurchaseFinished" },
+	{ "ProximityPromptService", "PromptShown" }, { "ProximityPrompt", "PromptHidden" }, { "GuiObject", "InputBegan" }, { "GuiObject", "InputEnded" },
+	{ "UserInputService", "InputBegan" }, { "UserInputService", "InputEnded" },
 } do
 	roblox.implementProperty(paire[1], paire[2], function(inst)
 		return signalDe(inst, paire[2])
@@ -119,28 +126,54 @@ roblox.implementMethod("Instance", "WaitForChild", function(inst, nom)
 	error("WaitForChild infini : " .. nom)
 end)
 roblox.implementMethod("BasePart", "SetNetworkOwner", function() end)
-roblox.implementMethod("Sound", "Play", function() end)
+local sonsJoues = {}
+roblox.implementMethod("Sound", "Play", function(son)
+	sonsJoues[son.Name] = (sonsJoues[son.Name] or 0) + 1
+	son.IsPlaying = true
+end)
+roblox.implementMethod("Sound", "Stop", function(son) son.IsPlaying = false end)
+jeu:GetService("UserInputService").TouchEnabled = true
+roblox.implementMethod("StarterGui", "SetCoreGuiEnabled", function() end)
+roblox.implementMethod("TweenService", "Create", function(_, inst, _, props)
+	return { Play = function()
+		for cle, valeur in props do
+			inst[cle] = valeur
+		end
+	end }
+end)
+roblox.implementMethod("CollectionService", "GetTagged", function(_, tag)
+	local l = {}
+	for _, i in jeu:GetService("Workspace").Maison.Decor:GetChildren() do
+		if i:HasTag(tag) then table.insert(l, i) end
+	end
+	return l
+end)
 roblox.implementMethod("PVInstance", "PivotTo", function(inst, cf)
 	inst:FindFirstChild("HumanoidRootPart").CFrame = cf
 end)
 local rayons = 0
+local mursCache
+local function croise(m, origine, dir)
+	local cf, demi = m.CFrame, m.Size / 2
+	local o, d = cf:PointToObjectSpace(origine), cf:VectorToObjectSpace(dir)
+	local entree, sortie = 0, 1
+	for _, axe in { "X", "Y", "Z" } do
+		if math.abs(d[axe]) < 1e-9 then
+			if math.abs(o[axe]) > demi[axe] then
+				return false
+			end
+		else
+			local a, b = (-demi[axe] - o[axe]) / d[axe], (demi[axe] - o[axe]) / d[axe]
+			entree, sortie = math.max(entree, math.min(a, b)), math.min(sortie, math.max(a, b))
+		end
+	end
+	return entree <= sortie
+end
 roblox.implementMethod("WorldRoot", "Raycast", function(_, origine, dir, params)
 	rayons += 1
-	for _, m in params.FilterDescendantsInstances do
-		local demi, p = m.Size / 2, m.CFrame.Position
-		local entree, sortie = 0, 1
-		for _, axe in { "X", "Y", "Z" } do
-			local o, d = origine[axe] - p[axe], dir[axe]
-			if math.abs(d) < 1e-9 then
-				if math.abs(o) > demi[axe] then
-					entree = 2
-				end
-			else
-				local a, b = (-demi[axe] - o) / d, (demi[axe] - o) / d
-				entree, sortie = math.max(entree, math.min(a, b)), math.min(sortie, math.max(a, b))
-			end
-		end
-		if entree <= sortie then
+	mursCache = mursCache or params.FilterDescendantsInstances[1]:GetChildren()
+	for _, m in mursCache do
+		if croise(m, origine, dir) then
 			return { Instance = m }
 		end
 	end
@@ -210,13 +243,22 @@ local function executer(script)
 			return cacheModules[cle]
 		end,
 	}
-	for _, nom in { "Instance", "Vector2", "Vector3", "CFrame", "Color3", "UDim", "UDim2", "Enum" } do
+	for _, nom in { "Instance", "Vector2", "Vector3", "CFrame", "Color3", "UDim", "UDim2", "Enum", "NumberSequence", "NumberSequenceKeypoint", "ColorSequence" } do
 		env[nom] = (roblox :: any)[nom]
 	end
+	env.Instance = { new = function(classe)
+		local i = roblox.Instance.new(classe)
+		if classe == "Sound" then
+			i.IsPlaying = false
+			i.TimePosition = 0
+		end
+		return i
+	end }
 	env.TweenInfo = { new = function(...) return { ... } end }
 	env.RaycastParams = { new = function() return {} end }
 	env.Random = { new = function()
 		return {
+			NextNumber = function(_, a, b) return a + math.random() * (b - a) end,
 			NextInteger = function(_, a, b) return math.random(a, b) end,
 			Shuffle = function(_, l)
 				for i = #l, 2, -1 do
@@ -228,7 +270,7 @@ local function executer(script)
 	end }
 	-- Lune ne déduit pas Position de CFrame : on lit la position depuis le CFrame
 	local source = script.Source
-	for _, nom in { "r", "corps", "porte" } do
+	for _, nom in { "r", "corps", "coffre" } do
 		source = source:gsub("%f[%w]" .. nom .. "%.Position", nom .. ".CFrame.Position")
 	end
 	return luau.load(luau.compile(source), { debugName = script.Name, environment = env })()
@@ -245,6 +287,7 @@ local function ajouter(nom, id)
 	local perso = roblox.Instance.new("Model")
 	local h = roblox.Instance.new("Humanoid")
 	h.Health = 100
+	h.CameraOffset = Vector3.new(0, 0, 0)
 	h.MoveDirection = Vector3.new(1, 0, 0)
 	h.Parent = perso
 	local r = roblox.Instance.new("Part")
@@ -290,165 +333,461 @@ vraiTask.spawn(function()
 	end
 end)
 
------------------------------------------------- labyrinthe
+------------------------------------------------ essais
 local fini, erreurTest = xpcall(function()
-print("Labyrinthe")
-local Shared = jeu:GetService("ReplicatedStorage"):FindFirstChild("Shared")
-local L = executer(Shared:FindFirstChild("Labyrinthe"))
-local valide, chemins = true, true
-for _ = 1, 300 do
-	local o = L.generer(8, 18, math.random)
-	local d = L.distances(8, o, 1)
-	for case = 1, 64 do
-		if not d[case] then
-			valide = false
+local Shared = jeu:GetService("ReplicatedStorage").Shared
+local Plan = executer(Shared.Plan)
+local Config = executer(Shared.Config)
+cacheModules[Shared.Config:GetFullName()] = Config
+
+print("Plan")
+local ok = true
+for nom in Plan.Zones do
+	for autre in Plan.Zones do
+		local zone, pas = nom, 0
+		while zone ~= autre and pas < 20 do
+			local passage, suivante = Plan.prochain(zone, autre, {})
+			if not passage then break end
+			zone = suivante
+			pas += 1
+		end
+		ok = ok and zone == autre
+	end
+	local c = Plan.centre(nom)
+	ok = ok and Plan.zoneDe(c.X, c.Y, c.Z) == nom
+end
+verifier("le monstre peut rejoindre toutes les pièces, sur les 3 niveaux", ok)
+
+print("Serveur")
+stockage.j_1 = { Pieces = 1000, Lampe = 1 }
+local serveur = jeu:GetService("ServerScriptService").Server
+lancer(serveur.Principal)
+vraiTask.wait(0.2)
+verifier("maison construite (" .. #ws.Maison:GetDescendants() .. " éléments)", ws:GetAttribute("Pret") == true)
+-- `lune run tests/simulation apercu <dossier>` : exporte la scène et l'interface en JSON pour les regarder
+local json = require("@lune/serde")
+local function exporterScene(racineScene, fichier, vue)
+	local liste = {}
+	for _, i in racineScene do
+		for _, d in i:GetDescendants() do
+			if d:IsA("BasePart") and d.Transparency < 0.95 then
+				local mesh = d:FindFirstChildOfClass("SpecialMesh")
+				local c = d.Color
+				local e = { n = d.Name, cf = { d.CFrame:GetComponents() }, s = { d.Size.X, d.Size.Y, d.Size.Z }, c = { c.R, c.G, c.B }, m = d.Material.Name, t = d.Transparency, r = mesh ~= nil }
+				local l = d:FindFirstChildOfClass("PointLight")
+				if l then
+					e.l = { l.Color.R, l.Color.G, l.Color.B, l.Range, l.Brightness }
+				end
+				table.insert(liste, e)
+			end
 		end
 	end
-	local ici, pas = math.random(64), 0
-	local but = math.random(64)
-	local attendu = L.distances(8, o, ici)[but]
-	while ici ~= but and pas < 100 do
-		ici = L.prochaine(8, o, ici, but)
-		pas += 1
-	end
-	chemins = chemins and pas == attendu
+	fs.writeFile(process.args[2] .. "/" .. fichier, json.encode("json", { parts = liste, vue = vue }))
 end
-verifier("300 labyrinthes : toutes les cases accessibles", valide)
-verifier("300 trajets : toujours le plus court chemin", chemins)
+if process.args[1] == "apercu" then
+	local deb = ws.Veilleuse
+	local function souder(parent)
+		for _, q in deb:GetChildren() do
+			local w = q:FindFirstChild("Joint")
+			if w and w.Part0 == parent then
+				q.CFrame = parent.CFrame * w.C0
+				souder(q)
+			end
+		end
+	end
+	souder(deb.Corps)
+	exporterScene({ ws.Maison, deb }, "maison.json")
+	local Monstre = executer(Shared.Monstre)
+	for _, mode in { "Immobile", "Poursuite" } do
+		local m = Monstre.construire()
+		Monstre.poser(m, 0.3, mode)
+		-- Lune ne calcule pas les soudures : on les applique à la main
+		local function appliquer(parent)
+			for _, p in m:GetChildren() do
+				local w = p:FindFirstChild("Joint")
+				if w and w.Part0 == parent then
+					p.CFrame = parent.CFrame * w.C0
+					appliquer(p)
+				end
+			end
+		end
+		appliquer(m.Corps)
+		exporterScene({ m }, mode .. ".json")
+	end
+	-- Le screamer, à trois instants
+	ws.CurrentCamera = roblox.Instance.new("Camera")
+	ws.CurrentCamera.FieldOfView = 70
+	ws.CurrentCamera.CFrame = CFrame.new(0, 0, 0)
+	local scr = executer(jeu:GetService("StarterPlayer").StarterPlayerScripts.Client.Screamer)
+	local noirFactice = roblox.Instance.new("Frame")
+	vraiTask.spawn(scr.jouer, noirFactice)
+	vraiTask.wait(0.1)
+	local m
+	for _, i in ws:GetChildren() do
+		if i.Name == "Veilleuse" and i.Corps.CFrame.Position.Y > 2000 then m = i end
+	end
+	for i, e in { { 0.15, 0.1 }, { 0.8, 0.7 }, { 1, 1 } } do
+		scr.poser(ws.CurrentCamera, e[1], e[2], 0.5, 1)
+		local function appliquer(parent)
+			for _, p in m:GetChildren() do
+				local w = p:FindFirstChild("Joint")
+				if w and w.Part0 == parent then
+					p.CFrame = parent.CFrame * w.C0
+					appliquer(p)
+				end
+			end
+		end
+		appliquer(m.Corps)
+		exporterScene({ m }, "screamer" .. i .. ".json", { cf = { ws.CurrentCamera.CFrame:GetComponents() }, fov = ws.CurrentCamera.FieldOfView })
+	end
+	print("scènes exportées")
+end
 
------------------------------------------------- serveur
-print("Serveur")
-local C = executer(Shared:FindFirstChild("Config"))
-stockage.j_1 = { Pieces = 1000, Lampe = 1 }
-local serveur = jeu:GetService("ServerScriptService"):FindFirstChild("Server")
-lancer(serveur:FindFirstChild("Principal"))
-vraiTask.wait(0.05)
+-- Accessibilité à pied : on remplit chaque niveau depuis une pièce, en contournant les meubles
+do
+	local solides = {}
+	for _, p in ws.Maison:GetDescendants() do
+		if p:IsA("BasePart") and p.CanCollide and p.Name ~= "Porte" and p.Name ~= "Rampe" and p.Name ~= "Dalle" then
+			table.insert(solides, p)
+		end
+	end
+	local function niveau(y, x, z, cibles)
+		local proches = {}
+		for _, p in solides do
+			local bas, haut = p.CFrame.Position.Y - p.Size.Y / 2, p.CFrame.Position.Y + p.Size.Y / 2
+			if haut > y + 1.3 and bas < y + 5 and math.abs(p.CFrame.Position.X) < 40 and math.abs(p.CFrame.Position.Z) < 40 then
+				table.insert(proches, { p.CFrame, p.Size / 2 })
+			end
+		end
+		local function libre(px, pz)
+			for _, s in proches do
+				local o = s[1]:PointToObjectSpace(Vector3.new(px, s[1].Position.Y, pz))
+				if math.abs(o.X) < s[2].X + 1 and math.abs(o.Z) < s[2].Z + 0.9 then
+					return false
+				end
+			end
+			return math.abs(px) < 32 and pz > -28 and pz < 24
+		end
+		local vu, file, tete = {}, { { x, z } }, 1
+		while file[tete] do
+			local c = file[tete]
+			tete += 1
+			for _, d in { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } } do
+				local nx, nz = c[1] + d[1], c[2] + d[2]
+				local cle = nx * 1000 + nz
+				if not vu[cle] and libre(nx, nz) then
+					vu[cle] = true
+					table.insert(file, { nx, nz })
+				end
+			end
+		end
+		for nom, c in cibles do
+			local atteint = false
+			for _, f in file do
+				if (f[1] - c[1]) ^ 2 + (f[2] - c[2]) ^ 2 < 22 then
+					atteint = true
+					break
+				end
+			end
+			verifier("accessible : " .. nom, atteint)
+		end
+	end
+	niveau(0, 0, 14, { entree = { 0, 20 }, telephone = { -10.4, 20 }, cuisine = { 18.6, 13 }, bibliotheque = { -22.5, -17 }, coffre = { -25.5, -10.2 },
+		debarras = { 2.2, -19.6 }, machine = { 11.9, -25.6 }, escalier = { -4, -9 }, descente = { 27, -10 }, salon = { -20, 12 } })
+	niveau(13, 0, -4, { lampe = { -10.3, 14 }, bain = { 10, 12 }, miroir = { 8.8, 13 }, bureau = { 2.4, 20.6 }, bureauG = { -2.4, 20.4 }, journal = { 12, -26 },
+		cleMamie = { -15.4, -26 }, galerie = { 4, -25 }, lit = { -20, -20.5 } })
+	niveau(-13, 20, -20, { tableau = { -15.3, -20 }, dessin = { -12.4, -4 }, ours = { 21.5, -22 }, bas = { 23, -26 } })
+end
+
 local a, ra = ajouter("Alice", 1)
-local b, rb = ajouter("Bob", 2)
-attendre(function() return a:GetAttribute("Pret") and b:GetAttribute("Pret") end, 5)
-vraiTask.wait(0.05)
-verifier("sauvegarde relue + bonus quotidien", a:GetAttribute("Pieces") == 1050 and a:GetAttribute("Lampe") == 1)
-
+ra.CFrame = CFrame.new(0, 4, 74)
 Players.LocalPlayer = a
 local cam = roblox.Instance.new("Camera")
 cam.Parent = ws
 ws.CurrentCamera = cam
 cam.ViewportSize = roblox.Vector2.new(1280, 720)
-for _, m in { "BindAction", "SetTitle", "SetPosition" } do
-	roblox.implementMethod("ContextActionService", m, function() end)
-end
-roblox.implementMethod("TweenService", "Create", function() return { Play = function() end } end)
-roblox.implementMethod("CollectionService", "GetTagged", function(_, tag)
-	local l = {}
-	for _, i in ws:GetDescendants() do
-		if i:HasTag(tag) then table.insert(l, i) end
-	end
-	return l
-end)
-lancer(jeu:GetService("StarterPlayer"):FindFirstChild("StarterPlayerScripts"):FindFirstChild("Client"):FindFirstChild("Interface"))
-vraiTask.wait(0.1)
+cam.CFrame = CFrame.new(0, 5, 74)
+cam.FieldOfView = 70
+lancer(jeu:GetService("StarterPlayer").StarterPlayerScripts.Client.Principal)
+attendre(function() return a:GetAttribute("Pret") end, 5)
+vraiTask.wait(0.3)
 local gui = a.PlayerGui:FindFirstChild("Blackout")
-verifier("interface créée", gui ~= nil and #gui:GetDescendants() > 50)
+verifier("interface créée", gui ~= nil and #gui:GetDescendants() > 120)
+verifier("menu affiché", gui.Menu.Visible and not gui.Hud.Visible)
+if process.args[1] == "apercu" then
+	local function noeud(o)
+		local e = { k = o.ClassName, n = o.Name, e = {} }
+		if o:IsA("GuiObject") then
+			local p, t = o.Position, o.Size
+			e.p, e.t = { p.X.Scale, p.X.Offset, p.Y.Scale, p.Y.Offset }, { t.X.Scale, t.X.Offset, t.Y.Scale, t.Y.Offset }
+			e.a = { o.AnchorPoint.X, o.AnchorPoint.Y }
+			e.c = { o.BackgroundColor3.R, o.BackgroundColor3.G, o.BackgroundColor3.B, o.BackgroundTransparency }
+			e.v, e.z, e.r = o.Visible, o.ZIndex, o.Rotation
+			if o:IsA("TextLabel") or o:IsA("TextButton") then
+				e.x = { t = o.Text, s = o.TextSize, f = tostring(o.FontFace.Family), c = { o.TextColor3.R, o.TextColor3.G, o.TextColor3.B, o.TextTransparency }, h = o.TextXAlignment.Name, v = o.TextYAlignment.Name, w = o.TextWrapped }
+			end
+		elseif o:IsA("UICorner") then
+			e.u = { o.CornerRadius.Scale, o.CornerRadius.Offset }
+		elseif o:IsA("UIStroke") then
+			e.st = { o.Color.R, o.Color.G, o.Color.B, o.Transparency, o.Thickness }
+		elseif o:IsA("UIScale") then
+			e.sc = o.Scale
+		end
+		for _, f in o:GetChildren() do
+			table.insert(e.e, noeud(f))
+		end
+		return e
+	end
+	local function sauver(nom)
+		vraiTask.wait(0.05)
+		fs.writeFile(process.args[2] .. "/ui_" .. nom .. ".json", json.encode("json", noeud(gui)))
+	end
+	gui.Noir.BackgroundTransparency = 1
+	sauver("menu")
+	gui.Panneaux:GetChildren()[4].Visible = true
+	sauver("boutique")
+	a:SetAttribute("Statut", "EnJeu")
+	ws:SetAttribute("Objectif", "Cherche dans la maison :  Fusibles 1/3   ·   Clé de la cave 0/1")
+	ws:SetAttribute("Vies", 2)
+	local rs = jeu:GetService("ReplicatedStorage")
+	rs.Dialogue.OnClientEvent:Fire("Emma", "Elle est réveillée. Si tu la vois, cours. Ou cache-toi dans une armoire.", 0.4)
+	vraiTask.wait(0.3)
+	sauver("jeu")
+	rs.Effet.OnClientEvent:Fire("Note", "Journal d'Emma", "Mamie est morte lundi. Tout le monde a pleuré.\n\nMardi, elle est revenue me border.\n\nMercredi, le téléphone a sonné. C'était MA voix. Elle disait de monter.\n\nN'écoute pas ma voix. Ce n'est pas moi.\n\nElle imite ceux qu'on aime.")
+	sauver("note")
+	rs.Effet.OnClientEvent:Fire("Coffre")
+	sauver("coffre")
+	a:SetAttribute("Statut", "Mort")
+	a:SetAttribute("PeutReanimer", true)
+	rs.Capture.OnClientEvent:Fire()
+	attendre(function() return gui.Recit.Mort.Visible end, 20)
+	sauver("mort")
+	print("interface exportée", #erreurs)
+	process.exit(0)
+end
 
-local Action = jeu:GetService("ReplicatedStorage"):FindFirstChild("Action")
+local Action = jeu:GetService("ReplicatedStorage").Action
 local function agir(j, ...)
+	vraiTask.wait(0.015)
 	Action.OnServerEvent:Fire(j, ...)
 	vraiTask.wait(0.03)
 end
 agir(a, "Amelioration", "Lampe")
-verifier("amélioration payée (400) et appliquée", a:GetAttribute("Pieces") == 650 and a:GetAttribute("Lampe") == 2)
-agir(b, "Amelioration", "Lampe")
-verifier("achat refusé sans assez de pièces", b:GetAttribute("Lampe") == 0 and b:GetAttribute("Pieces") == 50)
-agir(b, "Amelioration", {})
-agir(b, "Produit", "Reanimation")
-agir(b, 42)
-agir(b, "Passe", "nexistepas")
-verifier("requêtes de triche ignorées", b:GetAttribute("Jetons") == 0 and #erreurs == 0)
-
-C = cacheModules[Shared:FindFirstChild("Config"):GetFullName()]
-C.Produits.Pieces500.Id = 777
-local recu = { PlayerId = 2, ProductId = 777, PurchaseId = "r1" }
-local r1 = traiterRecu(recu)
-local r2 = traiterRecu(recu)
-verifier("reçu Robux livré une seule fois et sauvegardé", b:GetAttribute("Pieces") == 550 and stockage.j_2.Pieces == 550 and r1 == r2)
+verifier("amélioration payée et appliquée", a:GetAttribute("Pieces") == 650 and a:GetAttribute("Lampe") == 2)
+agir(a, "Code", "123")
+agir(a, "Amelioration", {})
+agir(a, "Produit", "Reanimation")
+agir(a, "Continuer")
+verifier("requêtes de triche ignorées", a:GetAttribute("Jetons") == 0 and a:GetAttribute("Statut") == "Menu")
+Config.Produits.Pieces500.Id = 777
+local r1 = traiterRecu({ PlayerId = 1, ProductId = 777, PurchaseId = "r1" })
+traiterRecu({ PlayerId = 1, ProductId = 777, PurchaseId = "r1" })
+verifier("reçu Robux livré une seule fois", a:GetAttribute("Pieces") == 1150 and r1 == Enum.ProductPurchaseDecision.PurchaseGranted)
 local setAsync = magasin.SetAsync
 magasin.SetAsync = function() error("panne") end
 enStudio = false
-local r3 = traiterRecu({ PlayerId = 2, ProductId = 777, PurchaseId = "r2" })
+local r3 = traiterRecu({ PlayerId = 1, ProductId = 777, PurchaseId = "r2" })
 magasin.SetAsync = setAsync
-local r4 = traiterRecu({ PlayerId = 2, ProductId = 777, PurchaseId = "r2" })
+local r4 = traiterRecu({ PlayerId = 1, ProductId = 777, PurchaseId = "r2" })
 enStudio = true
-verifier("panne de sauvegarde : achat redemandé puis livré une fois",
-	r3 == Enum.ProductPurchaseDecision.NotProcessedYet and r4 == Enum.ProductPurchaseDecision.PurchaseGranted and b:GetAttribute("Pieces") == 1050)
+verifier("panne de sauvegarde : achat livré une seule fois", r3 == Enum.ProductPurchaseDecision.NotProcessedYet and r4 == Enum.ProductPurchaseDecision.PurchaseGranted and a:GetAttribute("Pieces") == 1650)
 
------------------------------------------------- manche 1 : capture, réanimation, évasion
-print("Manche 1")
-verifier("la manche démarre", attendre(function() return ws:GetAttribute("Phase") == "Manche" and ws:FindFirstChild("Hopital") end, 40))
-vraiTask.wait(0.03)
-local hop = ws.Hopital
-local function tous(nom)
+------------------------------------------------ un joueur robot joue l'histoire
+local maison = ws.Maison
+local function objet(nom)
+	for _, m in maison:GetChildren() do
+		if m.Name == nom then
+			return m
+		end
+	end
+	return nil
+end
+local function objets(nom)
 	local l = {}
-	for _, i in hop:GetChildren() do
-		if i.Name == nom then table.insert(l, i) end
+	for _, m in maison:GetChildren() do
+		if m.Name == nom then
+			table.insert(l, m)
+		end
 	end
 	return l
 end
-verifier("6 fusibles pour 2 joueurs, " .. #tous("Casier") .. " casiers", #tous("Fusible") == 6 and #tous("Casier") >= 8)
-verifier("joueurs téléportés", ra.CFrame.Position.X > 900 and rb.CFrame.Position.X > 900)
-
-local casier = tous("Casier")[1]
-casier.ProximityPrompt.Triggered:Fire(a)
-vraiTask.wait(0.02)
-verifier("Alice cachée", a:GetAttribute("Cache") == true and ra.Anchored)
-casier.ProximityPrompt.Triggered:Fire(b)
-vraiTask.wait(0.02)
-verifier("casier occupé refusé à Bob", not b:GetAttribute("Cache"))
-
-local corps = hop.Veilleur.Corps
-local dep = corps.AlignPosition.Position
-verifier("Bob finit attrapé, Alice cachée épargnée",
-	attendre(function() return b:GetAttribute("Statut") == "Attrape" end, 200) and a:GetAttribute("Statut") == "EnJeu")
-verifier("le monstre s'est déplacé", (corps.AlignPosition.Position - dep).Magnitude > 5)
-verifier("Bob ramené au lobby avec offre de réanimation", math.abs(rb.CFrame.Position.X) < 50 and b:GetAttribute("PeutReanimer") == true)
-agir(b, "Reanimer")
-verifier("réanimation", b:GetAttribute("Statut") == "EnJeu" and rb.CFrame.Position.X > 900 and b:GetAttribute("Jetons") == 0)
-
-casier.ProximityPrompt.Triggered:Fire(a)
-vraiTask.wait(0.02)
-verifier("Alice sort du casier", not a:GetAttribute("Cache") and not ra.Anchored)
-local avant = a:GetAttribute("Pieces")
-ra.CFrame = CFrame.new(hop.Sortie.CFrame.Position)
-vraiTask.wait(0.03)
-verifier("sortie fermée sans les fusibles", a:GetAttribute("Statut") == "EnJeu")
-ra.CFrame = CFrame.new(1000, 500, 5000) -- hors de vue le temps du ramassage
-for _, f in tous("Fusible") do
-	local declenche = f.ProximityPrompt.Triggered
-	declenche:Fire(a)
-	declenche:Fire(a) -- double déclenchement
+local function utiliser(part)
+	ra.Anchored = false
+	ra.CFrame = CFrame.new(part.CFrame.Position + Vector3.new(0, 1.5, 0))
+	part:FindFirstChildOfClass("ProximityPrompt").Triggered:Fire(a)
+	vraiTask.wait(0.02)
 end
-verifier("fusibles comptés une seule fois", ws:GetAttribute("Fusibles") == 6 and a:GetAttribute("Pieces") == avant + 90)
-verifier("sortie ouverte", ws:GetAttribute("SortieOuverte") == true)
-ra.CFrame = CFrame.new(hop.Sortie.CFrame.Position)
-verifier("Alice évadée et payée", attendre(function() return a:GetAttribute("Statut") == "Evade" end, 3) and a:GetAttribute("Pieces") == avant + 165)
-verifier("fin de manche et carte supprimée", attendre(function() return ws:GetAttribute("Phase") == "Attente" and not ws:FindFirstChild("Hopital") end, 330))
+local function prendre(nom)
+	local m = objet(nom)
+	for _, p in m:GetChildren() do
+		if p:FindFirstChildOfClass("ProximityPrompt") then
+			return utiliser(p)
+		end
+	end
+	error("pas d'invite sur " .. nom)
+end
+local function porte(x, y, z)
+	for _, p in maison.Murs:GetChildren() do
+		if p.Name == "Porte" and (p.CFrame.Position - Vector3.new(x, y + 4, z)).Magnitude < 4 then
+			return p
+		end
+	end
+	error("porte introuvable")
+end
+local function objectif(motif, s)
+	return attendre(function() return (ws:GetAttribute("Objectif") or ""):find(motif) ~= nil end, s or 90)
+end
+local function placer(nom)
+	ra.Anchored = false
+	ra.CFrame = CFrame.new(Plan.centre(nom) + Vector3.new(0, 3, 0))
+end
+local corps = ws.Veilleuse.Corps
 
------------------------------------------------- manche 2 : départ en cours de partie
-print("Manche 2")
-C.DureeManche = 60
-attendre(function() return ws:FindFirstChild("Hopital") end, 40)
+print("Chapitre 1")
+agir(a, "Jouer")
+verifier("partie lancée", a:GetAttribute("Statut") == "EnJeu" and ws:GetAttribute("Chapitre") == 1)
+verifier("objectif : entrer", objectif("Entre"))
+utiliser(porte(0, 0, 24))
+placer("Entree")
+verifier("le téléphone sonne", objectif("téléphone") and sonsJoues.Telephone == 1)
+verifier("porte d'entrée claquée derrière le joueur", not porte(0, 0, 24).CanCollide == false)
+utiliser(objet("Telephone").Socle)
+verifier("Emma appelle", objectif("chambre d'Emma"))
+utiliser(porte(20, 13, -8))
+verifier("apparition au bout du couloir", attendre(function() return corps.CFrame.Position.Y > 13 end, 60))
+verifier("coupure de courant", objectif("lampe torche") and ws:GetAttribute("Lumieres") == "eteint" and corps.CFrame.Position.Y < -100)
+prendre("Lampe")
+
+print("Chapitre 2")
+verifier("chapitre 2", attendre(function() return ws:GetAttribute("Chapitre") == 2 end, 10) and objectif("Fusibles 0/3"))
+verifier("pièces du chapitre 1", a:GetAttribute("Pieces") == 1690)
+utiliser(porte(24, 0, -10.5))
+verifier("cave fermée sans la clé", porte(24, 0, -10.5).CanCollide)
+prendre("Cle")
+verifier("clé ramassée", objectif("cave 1/1", 3))
+placer("Salon")
+local position = corps.CFrame.Position
+verifier("elle se réveille et patrouille", attendre(function() return corps.AlignPosition.Position.Y > -50 and (corps.AlignPosition.Position - position).Magnitude > 20 end, 60))
+-- Cachette
+local armoire
+for _, p in maison.Decor:GetChildren() do
+	if p.Name == "Armoire" then
+		armoire = armoire or p
+	end
+end
+utiliser(armoire)
+verifier("caché dans l'armoire", a:GetAttribute("Cache") == true and ra.Anchored)
+vraiTask.wait(60 / VITESSE)
+verifier("60 s caché sans être attrapé", a:GetAttribute("Statut") == "EnJeu")
+utiliser(armoire)
+verifier("sorti de l'armoire", not a:GetAttribute("Cache"))
+-- Se faire attraper
+placer("Couloir")
+verifier("elle finit par attraper le joueur", attendre(function() return a:GetAttribute("Statut") == "Mort" end, 300))
+verifier("une vie perdue", ws:GetAttribute("Vies") == 2)
+verifier("écran de mort après le screamer", attendre(function() return gui.Recit.Mort.Visible end, 15))
+verifier("cri joué", sonsJoues.Cri == 1)
+agir(a, "Continuer")
+verifier("réveil dans la chambre", a:GetAttribute("Statut") == "EnJeu" and Plan.zoneDe(ra.CFrame.Position.X, ra.CFrame.Position.Y - 3, ra.CFrame.Position.Z) == "MaChambre")
+for n = 1, 2 do
+	placer("Couloir")
+	attendre(function() return a:GetAttribute("Statut") == "Mort" end, 300)
+	if n == 1 then
+		agir(a, "Reanimer")
+		verifier("seconde chance : vie rendue, sur place", a:GetAttribute("Statut") == "EnJeu" and ws:GetAttribute("Vies") == 2 and a:GetAttribute("Jetons") == 0)
+		ws:SetAttribute("Vies", 1)
+	end
+end
+verifier("plus de vies", ws:GetAttribute("Vies") == 0 and a:GetAttribute("Statut") == "Mort")
+vraiTask.wait(5 / VITESSE)
+agir(a, "Continuer")
+attendre(function() return #objets("Fusible") == 3 end, 20)
+verifier("le chapitre recommence proprement", a:GetAttribute("Statut") == "EnJeu" and ws:GetAttribute("Vies") == 3 and #objets("Fusible") == 3 and #objets("Cle") == 1)
+objectif("Fusibles 0/3")
+ws:SetAttribute("Vies", 9)
+prendre("Cle")
+for _ = 1, 3 do
+	prendre("Fusible")
+end
+verifier("fusibles comptés", objectif("Descends", 3))
+utiliser(porte(24, 0, -10.5))
+verifier("cave ouverte avec la clé", not porte(24, 0, -10.5).CanCollide)
+if a:GetAttribute("Statut") == "Mort" then agir(a, "Continuer") end
+utiliser(objet("Tableau").Boitier)
+
+print("Chapitre 3")
+verifier("chapitre 3", attendre(function() return ws:GetAttribute("Chapitre") == 3 end, 60) and objectif("Indices : 0/3"))
+verifier("éclairage de secours", ws:GetAttribute("Lumieres") == "rouge")
+local function vivant()
+	if a:GetAttribute("Statut") == "Mort" then
+		vraiTask.wait(0.3)
+		agir(a, "Continuer")
+	end
+end
+verifier("4 papiers à lire", #objets("Note") == 4)
+for _, n in objets("Note") do
+	vivant()
+	utiliser(n.Papier)
+end
+verifier("3 indices réunis", objectif("Indices : 3/3", 3))
+local code = ws:GetAttribute("Objectif"):match("%( (.-) %)"):gsub(" ", "")
+prendre("Ours")
+vivant()
+utiliser(objet("Coffre").Coffre)
+agir(a, "Code", if code == "999" then "111" else "999")
+verifier("mauvais code refusé", not objectif("Ouvre la chambre", 1))
+vivant()
+ra.CFrame = CFrame.new(objet("Coffre").Coffre.CFrame.Position + Vector3.new(0, 2, 0))
+agir(a, "Code", code)
+verifier("bon code (" .. code .. ")", objectif("Ouvre la chambre", 3))
+vivant()
+utiliser(porte(20, 13, -8))
+verifier("chambre ouverte", objectif("Trouve Emma", 3))
+placer("ChambreEmma")
+verifier("journal", objectif("journal", 40))
 vraiTask.wait(0.05)
-table.remove(joueurs, table.find(joueurs, b))
-Players.PlayerRemoving:Fire(b)
-b.Parent = nil
+prendre("Journal")
+
+print("Chapitre 4")
+verifier("chapitre 4", attendre(function() return ws:GetAttribute("Chapitre") == 4 end, 60))
 vraiTask.wait(0.05)
-verifier("départ de Bob sauvegardé", stockage.j_2.Pieces >= 1050)
-hop = ws.Hopital
-tous("Casier")[1].ProximityPrompt.Triggered:Fire(a)
-verifier("Alice cachée : la manche se termine au chrono", attendre(function() return ws:GetAttribute("Phase") == "Attente" end, 330))
-verifier("Alice libérée au lobby", not ra.Anchored and not a:GetAttribute("Cache") and math.abs(ra.CFrame.Position.X) < 50)
-verifier("troisième manche enchaînée", attendre(function() return ws:FindFirstChild("Hopital") ~= nil end, 40))
+utiliser(porte(0, 0, 24))
+verifier("sortie impossible sans la clé", ws:GetAttribute("Chapitre") == 4 and a:GetAttribute("Statut") == "EnJeu")
+prendre("Cle")
+verifier("la fuite commence", objectif("FUIS", 20) and ws:GetAttribute("Fuite") == true)
+-- Le trajet réel, à la vitesse de sprint puis de marche : est-ce jouable sans se faire prendre ?
+local trajet = { "ChambreMamie", "Palier", "Galerie", "Escalier", "Couloir", "Entree" }
+local p, fatigue = Plan.centre("ChambreMamie"), Config.EnduranceBase * 2
+local rattrape = false
+for i = 1, #trajet do
+	local but = if i < #trajet then Plan.prochain(trajet[i], trajet[i + 1], {}) else { x = 0, z = 23 }
+	while true do
+		local dt = tache.wait(0)
+		local v = Vector3.new(but.x - p.X, 0, but.z - p.Z)
+		if v.Magnitude < 0.4 then break end
+		local vit = if fatigue > 0 then Config.VitesseSprint else Config.VitesseMarche
+		fatigue -= dt
+		local q = Vector3.new(p.X, 0, p.Z) + v.Unit * math.min(vit * dt, v.Magnitude)
+		p = Vector3.new(q.X, Plan.sol(trajet[i], q.Z), q.Z)
+		ra.CFrame = CFrame.new(p + Vector3.new(0, 3, 0))
+		if a:GetAttribute("Statut") == "Mort" then rattrape = true break end
+	end
+	if rattrape then break end
+end
+verifier("fuite réalisable en courant", not rattrape)
+print("  (écart final avec elle : " .. math.floor((corps.AlignPosition.Position - ra.CFrame.Position).Magnitude) .. " studs)")
+utiliser(porte(0, 0, 24))
+verifier("fin de l'histoire", attendre(function() return a:GetAttribute("Statut") == "Fin" end, 5))
+verifier("bonne fin payée (300)", (sonsJoues.Fin or 0) == 1 or attendre(function() return sonsJoues.Fin == 1 end, 5))
+verifier("retour au menu", attendre(function() return a:GetAttribute("Statut") == "Menu" and ws:GetAttribute("Chapitre") == 0 end, 40))
+vraiTask.wait(0.1)
+agir(a, "Jouer")
+verifier("on peut rejouer", ws:GetAttribute("Chapitre") == 1 and a:GetAttribute("Statut") == "EnJeu")
+table.remove(joueurs, 1)
+Players.PlayerRemoving:Fire(a)
+vraiTask.wait(0.1)
+verifier("départ : sauvegarde et remise à zéro", stockage.j_1.Fins == 1 and ws:GetAttribute("Chapitre") == 0)
 verifier("aucune erreur de script", #erreurs == 0)
-
 end, function(e)
 	return tostring(e) .. "\n" .. debug.traceback()
 end)

@@ -1,62 +1,76 @@
--- TOUS LES RÉGLAGES DU JEU SONT ICI. C'est le seul fichier à modifier au quotidien.
+-- TOUS LES RÉGLAGES DU JEU SONT ICI.
 local Config = {}
 
--- 1. ROBUX : colle ici les identifiants créés sur create.roblox.com (0 = pas encore en vente).
--- Dans Studio, les achats à 0 sont simulés gratuitement pour que tu puisses tester.
+-- 1. ROBUX : identifiants créés sur create.roblox.com (0 = pas encore en vente).
 Config.Passes = {
 	VIP = { Id = 0, Nom = "VIP", Description = "Pièces x2 sur toutes les récompenses" },
 	SuperLampe = { Id = 0, Nom = "Super Lampe", Description = "Faisceau plus large et plus puissant" },
 }
 Config.Produits = {
-	Reanimation = { Id = 0, Nom = "Réanimation", Description = "Reviens dans la partie (1 fois par manche)" },
+	Reanimation = { Id = 0, Nom = "Seconde chance", Description = "Reviens sur place sans perdre de vie" },
 	Pieces500 = { Id = 0, Nom = "500 pièces", Description = "Un coup de pouce", Pieces = 500 },
 	Pieces3000 = { Id = 0, Nom = "3000 pièces", Description = "Le meilleur prix par pièce", Pieces = 3000 },
 }
 
--- 2. AMÉLIORATIONS achetées avec les pièces gagnées en jouant (un prix par niveau).
+-- 2. AMÉLIORATIONS achetées avec les pièces gagnées en jouant
 Config.Ameliorations = {
 	Lampe = { Nom = "Lampe", Description = "Éclaire plus loin", Prix = { 150, 400, 900 } },
 	Endurance = { Nom = "Endurance", Description = "Sprint plus long", Prix = { 150, 400, 900 } },
 }
 
--- 3. DÉROULEMENT D'UNE MANCHE (durées en secondes)
-Config.Entracte = 15
-Config.DureeManche = 300
-Config.Repit = 12 -- le monstre dort au début
-Config.FusiblesBase = 5 -- +1 par joueur supplémentaire
-Config.FusiblesMax = 9
-Config.FenetreReanimation = 12
-Config.FenetreAchat = 45 -- délai laissé une fois l'achat ouvert
-Config.ProtectionReanimation = 6
-
--- 4. RÉCOMPENSES EN PIÈCES
-Config.PiecesFusible = 15 -- à celui qui ramasse
-Config.PiecesFusibleEquipe = 5 -- aux autres survivants
-Config.PiecesEvasion = 75
-Config.PiecesParticipation = 10
+-- 3. HISTOIRE
+Config.Vies = 3 -- par chapitre
+Config.PiecesChapitre = { 40, 80, 120, 0 }
+Config.PiecesFin = { Mauvaise = 150, Bonne = 300 }
 Config.PiecesQuotidien = 50 -- multiplié par la série de jours (7 max)
+Config.ProtectionRetour = 8 -- secondes d'invisibilité après un retour
 
--- 5. JOUEUR
-Config.VitesseMarche = 14
-Config.VitesseSprint = 22
-Config.EnduranceBase = 5
-Config.EnduranceParNiveau = 1.5
+-- 4. JOUEUR
+Config.VitesseMarche = 10
+Config.VitesseSprint = 18
+Config.EnduranceBase = 6
+Config.EnduranceParNiveau = 2
 
--- 6. LE VEILLEUR (monstre)
-Config.MonstrePatrouille = 10
-Config.MonstrePoursuite = 17
-Config.MonstreParFusible = 0.5 -- plus vous avancez, plus il est rapide
-Config.MonstreVitesseMax = 20.5 -- reste sous la vitesse de sprint
-Config.MonstreVue = 85
-Config.MonstreMemoire = 4 -- secondes avant de perdre ta trace
-Config.MonstrePortee = 5
+-- 5. LA VEILLEUSE
+Config.Patrouille = 6.5
+Config.Poursuite = 13.5 -- plus rapide que la marche, plus lente que le sprint
+Config.Rage = 15.5 -- chapitre final
+Config.Vue = 60
+Config.Memoire = 5 -- secondes avant de perdre ta trace
+Config.Portee = 4.5
 
--- 7. CARTE (nouveau labyrinthe à chaque manche)
-Config.Grille = 8
-Config.TailleCase = 28
-Config.HauteurMur = 14
-Config.OuverturesBonus = 18 -- murs retirés pour créer des boucles de fuite
-Config.Casiers = 12
-Config.OrigineCarte = Vector3.new(1000, 0, 0)
+-- 6. SONS : catalogues Pro Sound Effects et APM Music, fournis par Roblox à tous les créateurs
+Config.Sons = {
+	Pluie = 9112853563,
+	Tonnerre = 9120016037,
+	TonnerreLoin = 9120018172,
+	Grincement = 9120838740,
+	GrincementCourt = 9120839010,
+	Claque = 9114153270,
+	Poignee = 9114138392,
+	Serrure = 9116323871,
+	Telephone = 9117304268,
+	Coeur = 9043365727,
+	Panne = 9117873165,
+	Interrupteur = 9120484192,
+	Fusible = 9114543680,
+	Cles = 9113849445,
+	Souffle = 9113984056,
+	Coups = 9114140374,
+	Papier = 9125723307,
+	Tiroir = 9116570547,
+	Chuchotement = 9126213995,
+	Chuchotement2 = 9126214616,
+	Os = 9119560554,
+	Ambiance = 1837172508,
+	Poursuite = 9046799798,
+	Frisson = 9043338954,
+	BoiteMusique = 9043209939,
+	Rire = 9125368273,
+	Cri = 9114397739,
+	CriMonstre = 9113980319,
+	CriFond = 9043345728,
+	Fin = 1840490743,
+}
 
 return Config

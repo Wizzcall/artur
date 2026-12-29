@@ -1,11 +1,13 @@
--- Chef d'orchestre : connexions des joueurs et enchaînement des manches.
+-- L'histoire : quatre chapitres, les morts, les retours et les fins.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local Plan = require(Shared:WaitForChild("Plan"))
 local Dossier = script.Parent
 local Carte = require(Dossier:WaitForChild("Carte"))
-local Veilleur = require(Dossier:WaitForChild("Veilleur"))
+local Veilleuse = require(Dossier:WaitForChild("Veilleuse"))
 local Donnees = require(Dossier:WaitForChild("Donnees"))
 local Boutique = require(Dossier:WaitForChild("Boutique"))
 
@@ -15,29 +17,39 @@ local function evenement(nom)
 	e.Parent = ReplicatedStorage
 	return e
 end
-local Notifier = evenement("Notifier") -- serveur -> joueur : message
-local Capture = evenement("Capture") -- serveur -> joueur : jumpscare
-local Action = evenement("Action") -- joueur -> serveur : boutique et réanimation
-
-local manche = nil -- état de la manche en cours
+local Notifier = evenement("Notifier") -- petit message
+local Dialogue = evenement("Dialogue") -- (qui, texte, durée)
+local Effet = evenement("Effet") -- (nom, ...) : effets visuels, notes, coffre, fins
+local Capture = evenement("Capture") -- screamer
+local Action = evenement("Action") -- joueur -> serveur
 
 local function dire(joueur, texte)
 	Notifier:FireClient(joueur, texte)
 end
-local function direATous(texte)
-	Notifier:FireAllClients(texte)
-end
 Boutique.notifier = dire
+Carte.message = dire
 
-local function racineVivante(joueur)
+------------------------------------------------ état
+local chapitre = 0 -- 0 : personne ne joue
+local filChapitre = nil -- coroutine du chapitre en cours
+local objets = {} -- objets et invites du chapitre, nettoyés à chaque relance
+local connexions = {}
+local depart = CFrame.new(0, 4, 76)
+local ours = false -- l'ours d'Emma, objet secret qui change la fin
+local protege = {}
+local dernierAppel = {}
+local codeCoffre, coffreOuvert = "", nil
+local session = 0 -- change à chaque retour au menu
+local lancerChapitre
+
+local function racine(joueur)
 	local perso = joueur.Character
 	local h = perso and perso:FindFirstChildOfClass("Humanoid")
 	local r = perso and perso:FindFirstChild("HumanoidRootPart")
 	return if h and h.Health > 0 then r else nil
 end
-
 local function deplacer(joueur, cf)
-	local r = racineVivante(joueur)
+	local r = racine(joueur)
 	if r then
 		r.Anchored = false
 		r.AssemblyLinearVelocity = Vector3.zero
@@ -45,71 +57,645 @@ local function deplacer(joueur, cf)
 	end
 	return r ~= nil
 end
-
-local function quitterCasier(joueur, replacer)
-	if not manche then
-		return
+local function enJeu()
+	local liste = {}
+	for _, j in Players:GetPlayers() do
+		if j:GetAttribute("Statut") == "EnJeu" and racine(j) then
+			table.insert(liste, j)
+		end
 	end
-	for _, casier in manche.carte.casiers do
+	return liste
+end
+local function zoneDe(joueur)
+	local r = racine(joueur)
+	return r and Plan.zoneDe(r.Position.X, r.Position.Y - 3, r.Position.Z)
+end
+local function quelquunDans(...)
+	for _, j in enJeu() do
+		if table.find({ ... }, zoneDe(j)) then
+			return j
+		end
+	end
+	return nil
+end
+
+Veilleuse.cibles = function()
+	local liste = {}
+	for _, j in enJeu() do
+		if not j:GetAttribute("Cache") and (protege[j] or 0) < os.clock() then
+			table.insert(liste, j)
+		end
+	end
+	return liste
+end
+
+------------------------------------------------ outils de narration
+local function parler(qui, texte, duree)
+	local d = duree or 1.6 + #texte * 0.055
+	Dialogue:FireAllClients(qui, texte, d)
+	task.wait(d + 0.35)
+end
+local function objectif(texte)
+	workspace:SetAttribute("Objectif", texte)
+end
+local function effet(...)
+	Effet:FireAllClients(...)
+end
+local function attendre(condition)
+	while not condition() do
+		task.wait(0.15)
+	end
+end
+local function point(nom, dx, dz)
+	local c = Plan.centre(nom)
+	return CFrame.new(c + Vector3.new(dx or 0, 3.2, dz or 0))
+end
+
+local function actif(joueur)
+	return joueur:GetAttribute("Statut") == "EnJeu" and not joueur:GetAttribute("Cache")
+end
+-- Pose un objet ; `rappel(joueur)` est appelé une seule fois si `unique`
+local function poser(genre, x, y, z, action, nom, unique, rappel)
+	local modele, part = Carte.objet(genre, x, y, z)
+	table.insert(objets, modele)
+	local pris = false
+	Carte.invite(part, action, nom, function(joueur)
+		if pris or not actif(joueur) then
+			return
+		end
+		if unique then
+			pris = true
+			modele:Destroy()
+		end
+		rappel(joueur)
+	end)
+	return modele, part
+end
+local function note(x, y, z, titre, texte, rappel)
+	return poser("Note", x, y, z, "Lire", titre, false, function(joueur)
+		Effet:FireClient(joueur, "Note", titre, texte)
+		if rappel then
+			rappel()
+		end
+	end)
+end
+local function nettoyer()
+	for _, o in objets do
+		o:Destroy()
+	end
+	for _, c in connexions do
+		c:Disconnect()
+	end
+	table.clear(objets)
+	table.clear(connexions)
+	coffreOuvert = nil
+end
+local function portes(verrouillees)
+	for id, porte in Carte.portes do
+		porte.siVerrou = nil
+		Carte.verrouiller(id, table.find(verrouillees, id) ~= nil)
+	end
+end
+local function sonIci(nom, x, y, z, volume)
+	local p = Instance.new("Part")
+	p.Anchored, p.CanCollide, p.CanQuery, p.Transparency = true, false, false, 1
+	p.Size = Vector3.new(1, 1, 1)
+	p.CFrame = CFrame.new(x, y, z)
+	p.Parent = workspace
+	Carte.jouer(p, nom, volume or 1.5)
+	task.delay(16, function()
+		p:Destroy()
+	end)
+end
+
+------------------------------------------------ chapitre 1 : le retour
+local function chapitre1()
+	depart = CFrame.new(0, 4, 74)
+	portes({ "Emma", "Mamie", "Cave" })
+	Carte.lumieres("allume")
+	workspace:SetAttribute("LampeTrouvee", false)
+	Veilleuse.cacher()
+	ours = false
+	objectif("")
+	task.wait(17) -- texte d'introduction côté client
+	objectif("Entre dans la maison")
+	parler("Toi", "Dix ans... Rien n'a changé.")
+	attendre(function()
+		return quelquunDans("Entree", "Couloir", "Salon", "Cuisine")
+	end)
+	task.wait(1.6)
+	Carte.bouger("Entree", false, true)
+	Carte.verrous.Entree = true
+	effet("Eclair")
+	effet("Secousse", 0.6)
+	task.wait(1)
+	parler("Toi", "La porte ! ...Elle est bloquée.")
+	task.wait(1.5)
+
+	local _, tel = Carte.objet("Telephone", -10.4, 3.2, 20)
+	table.insert(objets, tel.Parent)
+	local sonnerie = Carte.son(tel, "Telephone", 2, { Looped = true, RollOffMaxDistance = 140 })
+	sonnerie:Play()
+	objectif("Réponds au téléphone, dans le salon")
+	local decroche = false
+	local invite = Carte.invite(tel, "Répondre", "Téléphone", function(joueur)
+		decroche = decroche or actif(joueur)
+	end)
+	attendre(function()
+		return decroche
+	end)
+	sonnerie:Destroy()
+	invite:Destroy()
+	Carte.jouer(tel, "Interrupteur", 1)
+	task.wait(0.8)
+	parler("Emma", "...Tu es là. Je savais que tu reviendrais.")
+	parler("Toi", "Emma ?! C'est impossible... Tu as disparu il y a dix ans !")
+	parler("Emma", "Je suis dans ma chambre. Monte. Vite.")
+	Carte.jouer(tel, "Chuchotement", 1.6)
+	parler("Emma", "Et surtout... ne fais pas de bruit. Elle dort.")
+	objectif("Monte à l'étage et trouve la chambre d'Emma")
+
+	local frappe = false
+	Carte.portes.Emma.siVerrou = function(joueur)
+		frappe = frappe or actif(joueur)
+		Carte.jouer(Carte.portes.Emma.part, "Poignee", 1.4)
+	end
+	attendre(function()
+		return frappe
+	end)
+	Carte.portes.Emma.siVerrou = nil
+	parler("Toi", "Emma ? Ouvre, c'est moi !", 2)
+	Carte.jouer(Carte.portes.Emma.part, "Coups", 2.5)
+	task.wait(2.2)
+	parler("Emma", "Elle a pris la clé. Elle ferme toujours à clé.")
+	parler("Emma", "Chut... Elle est juste derrière toi.", 2.6)
+
+	-- Première apparition, au bout du couloir
+	effet("Clignoter", 3.4)
+	Veilleuse.montrer(Vector3.new(-26, 13, -4), Vector3.new(30, 13, -4))
+	effet("Regarder", Vector3.new(-26, 20, -4), 1.1)
+	effet("Son", "Frisson", 1.6)
+	task.wait(3)
+	Veilleuse.montrer(Vector3.new(-8, 13, -4), Vector3.new(30, 13, -4))
+	task.wait(0.45)
+	Carte.lumieres("eteint")
+	Veilleuse.cacher()
+	effet("Son", "Panne", 1.8)
+	task.wait(2.6)
+	parler("Toi", "Qu'est-ce que... c'était ?")
+	parler("Toi", "Il me faut de la lumière. Il y a une lampe dans mon ancienne chambre.")
+	objectif("Trouve la lampe torche dans ton ancienne chambre, au fond du couloir")
+	local lampe = false
+	poser("Lampe", -10.3, 16.2, 14, "Prendre", "Lampe torche", true, function()
+		lampe = true
+	end)
+	attendre(function()
+		return lampe
+	end)
+	workspace:SetAttribute("LampeTrouvee", true)
+	effet("Son", "Interrupteur", 1.2)
+end
+
+------------------------------------------------ chapitre 2 : le noir
+local function chapitre2()
+	depart = point("MaChambre", 0, 6)
+	portes({ "Emma", "Mamie", "Cave", "Entree" })
+	Carte.lumieres("eteint")
+	workspace:SetAttribute("LampeTrouvee", true)
+	Veilleuse.cacher()
+	local cle, fusibles = false, 0
+	local function maj()
+		if cle and fusibles == 3 then
+			objectif("Descends à la cave, par la buanderie, et remets le courant")
+		else
+			objectif("Cherche dans la maison :  Fusibles " .. fusibles .. "/3   ·   Clé de la cave " .. (if cle then "1/1" else "0/1"))
+		end
+	end
+	task.wait(1)
+	parler("Toi", "Le tableau électrique est à la cave. Il me faut des fusibles... et la clé.")
+	maj()
+
+	poser("Cle", 18.6, 3.05, 13, "Prendre", "Clé de la cave", true, function()
+		cle = true
+		effet("Son", "Cles", 1.4)
+		maj()
+	end)
+	local places = {
+		{ -20, 1.85, 12 }, { -22.5, 3.25, -17 }, { 11.9, 3.65, -25.6 }, { 10, 16.3, 12 }, { 2.4, 16.25, 20.6 }, { 2.2, 6.1, -19.6 },
+	}
+	for i = #places, 2, -1 do
+		local k = math.random(i)
+		places[i], places[k] = places[k], places[i]
+	end
+	for i = 1, 3 do
+		local p = places[i]
+		poser("Fusible", p[1], p[2], p[3], "Prendre", "Fusible", true, function(joueur)
+			fusibles += 1
+			effet("Son", "Cles", 1)
+			Donnees.recompenser(joueur, 10)
+			maj()
+		end)
+	end
+	note(-19, 1.85, 12.4, "Lettre jamais envoyée", "Docteur,\n\nMa petite Emma ne dort plus. Elle dit que je viens la regarder la nuit.\n\nMais moi, la nuit, je dors.\n\nQui la regarde, alors ?\n\n— Odette")
+	note(5.4, 16.25, 20.4, "Avis de recherche", "EMMA, 8 ANS\n\nVue pour la dernière fois dans la maison de sa grand-mère.\n\nPortes et fenêtres étaient fermées de l'intérieur.")
+
+	local panne = false
+	local _, tableau = Carte.objet("Tableau", -15.3, -10, -20)
+	table.insert(objets, tableau.Parent)
+	Carte.invite(tableau, "Réparer", "Tableau électrique", function(joueur)
+		if fusibles == 3 and actif(joueur) then
+			panne = true
+		elseif actif(joueur) then
+			dire(joueur, "Il manque des fusibles.")
+		end
+	end)
+	Carte.portes.Cave.siVerrou = function(joueur)
+		if cle and actif(joueur) then
+			Carte.jouer(Carte.portes.Cave.part, "Serrure", 1.4)
+			Carte.verrouiller("Cave", false)
+			Carte.bouger("Cave", true)
+		else
+			Carte.jouer(Carte.portes.Cave.part, "Poignee", 1.2)
+			dire(joueur, "Fermée à clé. La clé doit être dans la cuisine.")
+		end
+	end
+
+	-- Elle se réveille au premier objet ramassé, ou après 40 secondes
+	local debut = os.clock()
+	attendre(function()
+		return cle or fusibles > 0 or os.clock() - debut > 40
+	end)
+	task.wait(3)
+	sonIci("Grincement", -20, 17, -8, 3)
+	parler("Emma", "Elle est réveillée. Si tu la vois, cours. Ou cache-toi dans une armoire.")
+	Carte.verrouiller("Mamie", false)
+	Carte.bouger("Mamie", true)
+	Veilleuse.reveiller("ChambreMamie")
+
+	attendre(function()
+		return panne
+	end)
+	effet("Son", "Fusible", 2)
+	Veilleuse.cacher()
+	task.wait(0.9)
+	Carte.lumieres("rouge")
+	effet("Son", "Panne", 1.4)
+	parler("Toi", "Allez... Oui ! Le courant de secours.", 2)
+	-- Elle attend, assise dans le noir, juste derrière
+	Veilleuse.montrer(Vector3.new(2, -13, -14), Vector3.new(-14, -13, -20))
+	effet("Regarder", Vector3.new(2, -6, -14), 0.9)
+	effet("Son", "Frisson", 2)
+	effet("Secousse", 0.8)
+	task.wait(1.5)
+	Carte.lumieres("eteint")
+	Veilleuse.cacher()
+	task.wait(1)
+	Carte.lumieres("rouge")
+	task.wait(1)
+end
+
+------------------------------------------------ chapitre 3 : la chambre d'Emma
+local INDICES = {
+	{ "Salle de bain", "Miroir embué", 8.8, 16.25, 13 },
+	{ "Cuisine", "Calendrier déchiré", 16.4, 3.05, 14 },
+	{ "Bureau", "Coupure de journal", -2.4, 16.25, 20.4 },
+}
+local function chapitre3()
+	depart = point("Cave", 14, 4)
+	portes({ "Emma", "Entree" })
+	Carte.lumieres("rouge")
+	workspace:SetAttribute("LampeTrouvee", true)
+	Veilleuse.cacher()
+	local trouves, vus, cleEmma = 0, {}, false
+	codeCoffre = ""
+	for _ = 1, 3 do
+		codeCoffre ..= tostring(math.random(1, 9))
+	end
+	local chiffres = { "", "", "" }
+	local function maj()
+		if cleEmma then
+			objectif("Ouvre la chambre d'Emma, à l'étage")
+		else
+			objectif("Ouvre le coffre de la bibliothèque. Indices : " .. trouves .. "/3" .. (if trouves > 0 then "   ( " .. table.concat(vus, " ") .. " )" else ""))
+		end
+	end
+	for i = 1, 3 do
+		vus[i] = "?"
+		chiffres[i] = codeCoffre:sub(i, i)
+	end
+	local textes = {
+		"Quelqu'un a écrit avec le doigt, de l'intérieur du miroir :\n\n« Le PREMIER, c'est " .. chiffres[1] .. ".\nElle les compte quand elle croit que je dors. »",
+		"Toutes les dates sont barrées. Une seule est entourée, d'une écriture d'enfant :\n\n« Le DEUXIÈME, c'est " .. chiffres[2] .. ". »",
+		"« ... la grand-mère, Odette, a été retrouvée sans vie dans son lit, TROIS JOURS AVANT la disparition de l'enfant. »\n\nDans la marge :\n« Le TROISIÈME, c'est " .. chiffres[3] .. ". »",
+	}
+	parler("Emma", "Le coffre de la bibliothèque. Elle y cache ma clé.")
+	parler("Emma", "J'ai laissé les chiffres pour toi. Salle de bain, cuisine, bureau.")
+	maj()
+	for i, d in INDICES do
+		note(d[3], d[4], d[5], d[2], textes[i], function()
+			if vus[i] == "?" then
+				vus[i] = chiffres[i]
+				trouves += 1
+				maj()
+			end
+		end)
+	end
+	note(-12.4, -11.2, -4, "Dessin d'enfant", "Un dessin au crayon. Une petite fille tient un OURS par la patte.\n\nDerrière elle, une très grande dame.\n\n« Avec Nono, elle ne peut pas m'attraper. Il est tombé dans le noir, sous la maison. »")
+	poser("Ours", 21.5, -13, -22, "Prendre", "Ours en peluche", true, function()
+		ours = true
+		effet("Son", "BoiteMusique", 0.7)
+		parler("Emma", "Nono ! Tu l'as trouvé... Garde-le. Ne le lâche pas.")
+	end)
+
+	local _, coffre = Carte.objet("Coffre", -25.5, 0, -10.2)
+	table.insert(objets, coffre.Parent)
+	coffre.Parent.Cadran.CFrame = coffre.CFrame * CFrame.new(0, 0, -1.25)
+	Carte.invite(coffre, "Entrer le code", "Coffre", function(joueur)
+		if actif(joueur) and not cleEmma then
+			Effet:FireClient(joueur, "Coffre")
+		end
+	end)
+	coffreOuvert = function(joueur, code)
+		local r = racine(joueur)
+		if cleEmma or not actif(joueur) or not r or (r.Position - coffre.Position).Magnitude > 14 then
+			return
+		end
+		if code == codeCoffre then
+			cleEmma = true
+			Effet:FireClient(joueur, "FermerCoffre")
+			Carte.jouer(coffre, "Serrure", 1.8)
+			effet("Son", "Cles", 1.4)
+			Donnees.recompenser(joueur, 20)
+			maj()
+		else
+			Carte.jouer(coffre, "Coups", 2.4)
+			dire(joueur, "Mauvais code... Elle a entendu.")
+			Veilleuse.attirer("Bibliotheque")
+		end
+	end
+	local ouverte = false
+	Carte.portes.Emma.siVerrou = function(joueur)
+		if cleEmma and actif(joueur) then
+			ouverte = true
+			Carte.jouer(Carte.portes.Emma.part, "Serrure", 1.4)
+			Carte.verrouiller("Emma", false)
+			Carte.bouger("Emma", true)
+		else
+			Carte.jouer(Carte.portes.Emma.part, "Poignee", 1.2)
+			dire(joueur, "La clé est dans le coffre de la bibliothèque.")
+		end
+	end
+	Veilleuse.reveiller("ChambreMamie")
+
+	attendre(function()
+		return ouverte
+	end)
+	Veilleuse.cacher()
+	objectif("Trouve Emma")
+	attendre(function()
+		return quelquunDans("ChambreEmma")
+	end)
+	effet("Son", "BoiteMusique", 0.8)
+	task.wait(2)
+	parler("Toi", "Emma ?... Il n'y a personne. Tout est couvert de poussière.")
+	local lu = false
+	objectif("Lis le journal, sur le bureau d'Emma")
+	poser("Journal", 12, 15.8, -26, "Lire", "Journal d'Emma", false, function(joueur)
+		Effet:FireClient(joueur, "Note", "Journal d'Emma", "Mamie est morte lundi. Tout le monde a pleuré.\n\nMardi, elle est revenue me border.\n\nMercredi, le téléphone a sonné. C'était MA voix. Elle disait de monter.\n\nN'écoute pas ma voix. Ce n'est pas moi.\n\nElle imite ceux qu'on aime.")
+		lu = true
+	end)
+	attendre(function()
+		return lu
+	end)
+	task.wait(5)
+	parler("Emma", "Alors ? Tu as fini de lire ?")
+	effet("Clignoter", 2)
+	parler("La Veilleuse", "Mon petit... Tu aurais dû être au lit.", 3)
+	Carte.jouer(Carte.portes.Emma.part, "Coups", 3)
+	task.wait(1.4)
+end
+
+------------------------------------------------ chapitre 4 : ne te retourne pas
+local function chapitre4()
+	depart = point("ChambreEmma", 0, 2)
+	portes({ "Entree" })
+	Carte.lumieres("rouge")
+	workspace:SetAttribute("LampeTrouvee", true)
+	Veilleuse.cacher()
+	Carte.bouger("Mamie", true)
+	Carte.bouger("Emma", true)
+	objectif("Prends la clé de l'entrée dans la chambre de Mamie, au bout du couloir")
+	local cle, dehors = false, false
+	poser("Cle", -15.4, 15.65, -26, "Prendre", "Clé de l'entrée", true, function()
+		cle = true
+		effet("Son", "Cles", 1.4)
+	end)
+	note(-20, 16, -20.5, "Mot sur l'oreiller", "Dors, mon ange.\nMamie veille.\nMamie veille toujours.\n\nMÊME MORTE, MAMIE VEILLE.")
+	Carte.portes.Entree.siVerrou = function(joueur)
+		if cle and actif(joueur) then
+			dehors = true
+		else
+			Carte.jouer(Carte.portes.Entree.part, "Poignee", 1.2)
+			dire(joueur, "Il faut la clé de l'entrée.")
+		end
+	end
+	attendre(function()
+		return cle
+	end)
+	effet("Son", "Rire", 1.6)
+	task.wait(1.4)
+	effet("Secousse", 1.4)
+	effet("Son", "CriFond", 1.5)
+	effet("Clignoter", 1.6)
+	objectif("FUIS PAR LA PORTE D'ENTRÉE !")
+	workspace:SetAttribute("Fuite", true)
+	Veilleuse.reveiller("ChambreEmma", true)
+	attendre(function()
+		return dehors
+	end)
+	Veilleuse.cacher()
+	Carte.verrous.Entree = nil
+	Carte.bouger("Entree", true)
+	workspace:SetAttribute("Fuite", false)
+	effet("Son", "Serrure", 1.6)
+	objectif("")
+end
+
+------------------------------------------------ enchaînement
+local CHAPITRES = { chapitre1, chapitre2, chapitre3, chapitre4 }
+local TITRES = { "Le retour", "Le noir", "La chambre d'Emma", "Ne te retourne pas" }
+
+local function versMenu()
+	if filChapitre then
+		task.cancel(filChapitre)
+		filChapitre = nil
+	end
+	chapitre = 0
+	session += 1
+	workspace:SetAttribute("Chapitre", 0)
+	workspace:SetAttribute("Fuite", false)
+	workspace:SetAttribute("LampeTrouvee", false)
+	objectif("")
+	nettoyer()
+	Veilleuse.cacher()
+	-- Sur l'écran du menu, elle regarde le joueur depuis la fenêtre de l'étage
+	Veilleuse.montrer(Vector3.new(-18.6, 10.9, 21.6), Vector3.new(-15, 13, 64))
+	portes({ "Emma", "Mamie", "Cave" })
+	Carte.lumieres("allume")
+	depart = CFrame.new(0, 4, 74)
+end
+
+local function sortirCasier(joueur, replacer)
+	for _, casier in Carte.casiers do
 		if casier.occupant == joueur then
 			casier.occupant = nil
+			casier.invite.ActionText = "Se cacher"
 			joueur:SetAttribute("Cache", nil)
 			if replacer then
-				deplacer(joueur, casier.part.CFrame * CFrame.new(0, 0, -5))
+				deplacer(joueur, casier.part.CFrame * CFrame.new(0, -1, -4))
 			end
 		end
 	end
 end
 
-local function peutReanimer(joueur)
-	return manche ~= nil
-		and manche.statut[joueur] == "Attrape"
-		and not manche.reanimes[joueur]
-		and (manche.limite[joueur] or 0) > os.clock()
+local function finir()
+	local bonne = ours
+	for _, j in Players:GetPlayers() do
+		if j:GetAttribute("Statut") ~= "Menu" then
+			sortirCasier(j, false)
+			local gain = Donnees.recompenser(j, if bonne then Config.PiecesFin.Bonne else Config.PiecesFin.Mauvaise)
+			Donnees.modifier(j, function(d)
+				d.Fins += 1
+			end)
+			j:SetAttribute("Statut", "Fin")
+			Effet:FireClient(j, "Fin", bonne, gain)
+		end
+	end
+	task.wait(27)
+	for _, j in Players:GetPlayers() do
+		if j:GetAttribute("Statut") == "Fin" then
+			j:SetAttribute("Statut", "Menu")
+			deplacer(j, depart)
+		end
+	end
 end
 
-local function sortirDuJeu(joueur, statut)
-	quitterCasier(joueur, false)
-	manche.statut[joueur] = statut
-	joueur:SetAttribute("Statut", statut)
+function lancerChapitre(n)
+	if filChapitre then
+		task.cancel(filChapitre)
+	end
+	nettoyer()
+	chapitre = n
+	workspace:SetAttribute("Fuite", false)
+	workspace:SetAttribute("Vies", Config.Vies)
+	workspace:SetAttribute("Chapitre", n)
+	if n > 1 then
+		effet("Titre", "Chapitre " .. n, TITRES[n])
+	end
+	filChapitre = task.spawn(function()
+		CHAPITRES[n]()
+		for _, j in Players:GetPlayers() do
+			if j:GetAttribute("Statut") ~= "Menu" and Config.PiecesChapitre[n] > 0 then
+				Donnees.recompenser(j, Config.PiecesChapitre[n])
+			end
+		end
+		-- On sort de cette coroutine avant de lancer la suite, qui l'annulerait
+		task.defer(function()
+			filChapitre = nil
+			if CHAPITRES[n + 1] then
+				lancerChapitre(n + 1)
+			else
+				local s = session
+				finir()
+				if s == session then
+					versMenu()
+				end
+			end
+		end)
+	end)
 end
 
-local function attraper(joueur)
-	if not manche or manche.statut[joueur] ~= "EnJeu" then
+------------------------------------------------ mort et retour
+local function mourir(joueur)
+	if joueur:GetAttribute("Statut") ~= "EnJeu" then
 		return
 	end
-	sortirDuJeu(joueur, "Attrape")
-	Capture:FireClient(joueur)
-	local enVente = Config.Produits.Reanimation.Id > 0 or RunService:IsStudio()
-	if not manche.reanimes[joueur] and (enVente or joueur:GetAttribute("Jetons") > 0) then
-		manche.limite[joueur] = os.clock() + Config.FenetreReanimation
-		joueur:SetAttribute("PeutReanimer", true)
+	sortirCasier(joueur, false)
+	joueur:SetAttribute("Statut", "Mort")
+	joueur:SetAttribute("PeutReanimer", Config.Produits.Reanimation.Id > 0 or RunService:IsStudio() or (joueur:GetAttribute("Jetons") or 0) > 0)
+	workspace:SetAttribute("Vies", workspace:GetAttribute("Vies") - 1)
+	local r = racine(joueur)
+	if r then
+		r.Anchored = true
 	end
-	deplacer(joueur, Carte.positionLobby())
-	direATous(joueur.DisplayName .. " a été attrapé par le Veilleur")
+	Capture:FireClient(joueur)
+end
+Veilleuse.attraper = mourir
+
+local function revenir(joueur, cf)
+	if not deplacer(joueur, cf) then
+		return false
+	end
+	protege[joueur] = os.clock() + Config.ProtectionRetour
+	joueur:SetAttribute("PeutReanimer", nil)
+	joueur:SetAttribute("Statut", "EnJeu")
+	return true
+end
+
+local function continuer(joueur)
+	if joueur:GetAttribute("Statut") ~= "Mort" then
+		return
+	end
+	if workspace:GetAttribute("Vies") > 0 then
+		revenir(joueur, depart)
+	else
+		-- Plus de vies : le chapitre recommence pour tout le monde
+		lancerChapitre(chapitre)
+		task.wait()
+		for _, j in Players:GetPlayers() do
+			local s = j:GetAttribute("Statut")
+			if s == "Mort" or s == "EnJeu" then
+				sortirCasier(j, false)
+				revenir(j, depart)
+			end
+		end
+	end
 end
 
 local function reanimer(joueur)
 	local d = Donnees.lire(joueur)
-	if not d or d.Jetons < 1 or not peutReanimer(joueur) then
+	local r = racine(joueur)
+	if not d or d.Jetons < 1 or not r or joueur:GetAttribute("Statut") ~= "Mort" then
 		return
 	end
-	if not deplacer(joueur, CFrame.new(Carte.centre(manche.carte.depart) + Vector3.new(0, 4, 0))) then
-		return -- personnage en train de réapparaître : le jeton est conservé
+	if revenir(joueur, r.CFrame) then
+		Donnees.modifier(joueur, function(data)
+			data.Jetons -= 1
+		end)
+		workspace:SetAttribute("Vies", workspace:GetAttribute("Vies") + 1)
 	end
-	Donnees.modifier(joueur, function(data)
-		data.Jetons -= 1
-	end)
-	manche.reanimes[joueur] = true
-	manche.statut[joueur] = "EnJeu"
-	manche.protege[joueur] = os.clock() + Config.ProtectionReanimation
-	joueur:SetAttribute("PeutReanimer", nil)
-	joueur:SetAttribute("Statut", "EnJeu")
-	direATous(joueur.DisplayName .. " est de retour !")
 end
 Boutique.reanimationRecue = reanimer
 
-local dernierAppel = {}
+local function jouer(joueur)
+	if joueur:GetAttribute("Statut") ~= "Menu" or not joueur:GetAttribute("Pret") or not racine(joueur) then
+		return
+	end
+	local nouveau = chapitre == 0
+	if not nouveau and not filChapitre then
+		return -- la fin d'une histoire est en cours
+	end
+	if nouveau then
+		lancerChapitre(1)
+		task.wait()
+		Effet:FireClient(joueur, "Intro")
+	end
+	deplacer(joueur, depart)
+	protege[joueur] = os.clock() + Config.ProtectionRetour
+	joueur:SetAttribute("Statut", "EnJeu")
+end
+
+------------------------------------------------ requêtes des joueurs
 Action.OnServerEvent:Connect(function(joueur, action, cle)
 	-- Ne jamais faire confiance au client : types vérifiés, cadence limitée
 	local t = os.clock()
@@ -117,21 +703,23 @@ Action.OnServerEvent:Connect(function(joueur, action, cle)
 		return
 	end
 	dernierAppel[joueur] = t
-	if action == "Reanimer" then
-		if peutReanimer(joueur) then
-			local d = Donnees.lire(joueur)
-			if d and d.Jetons > 0 then
+	if action == "Jouer" then
+		jouer(joueur)
+	elseif action == "Continuer" then
+		continuer(joueur)
+	elseif action == "Reanimer" then
+		local d = Donnees.lire(joueur)
+		if d and joueur:GetAttribute("Statut") == "Mort" then
+			if d.Jetons > 0 then
 				reanimer(joueur)
 			else
-				if not manche.achat[joueur] then
-					manche.achat[joueur] = true
-					manche.limite[joueur] = t + Config.FenetreAchat
-				end
 				Boutique.acheterProduit(joueur, "Reanimation")
 			end
 		end
 	elseif type(cle) == "string" then
-		if action == "Amelioration" then
+		if action == "Code" and coffreOuvert then
+			coffreOuvert(joueur, cle)
+		elseif action == "Amelioration" then
 			Boutique.ameliorer(joueur, cle)
 		elseif action == "Passe" then
 			Boutique.acheterPasse(joueur, cle)
@@ -140,6 +728,27 @@ Action.OnServerEvent:Connect(function(joueur, action, cle)
 		end
 	end
 end)
+
+local function utiliserCasier(joueur, casier)
+	if joueur:GetAttribute("Statut") ~= "EnJeu" then
+		return
+	end
+	if casier.occupant == joueur then
+		sortirCasier(joueur, true)
+	elseif casier.occupant then
+		dire(joueur, "Il y a déjà quelqu'un dedans.")
+	elseif joueur:GetAttribute("Cache") then
+		return
+	elseif Veilleuse.traque(joueur) then
+		dire(joueur, "Elle te voit ! Sème-la d'abord !")
+	elseif deplacer(joueur, casier.part.CFrame * CFrame.new(0, -1.1, 0)) then
+		casier.occupant = joueur
+		casier.invite.ActionText = "Sortir"
+		joueur.Character.HumanoidRootPart.Anchored = true
+		joueur:SetAttribute("Cache", true)
+		Carte.jouer(casier.part, "GrincementCourt", 0.5)
+	end
+end
 
 local function bonusQuotidien(joueur)
 	local jour = os.time() // 86400
@@ -152,20 +761,27 @@ local function bonusQuotidien(joueur)
 		data.Jour = jour
 	end)
 	local gain = Donnees.recompenser(joueur, Config.PiecesQuotidien * d.Serie)
-	dire(joueur, "Bonus du jour " .. d.Serie .. " : +" .. gain .. " pièces. Reviens demain !")
+	dire(joueur, "Bonus du jour " .. d.Serie .. " : +" .. gain .. " pièces")
 end
 
 local function surPersonnage(joueur, perso)
 	local h = perso:WaitForChild("Humanoid", 10)
-	if h then
-		h.Died:Connect(function()
-			attraper(joueur)
-		end)
+	local r = perso:WaitForChild("HumanoidRootPart", 10)
+	if not h or not r then
+		return
+	end
+	h.Died:Connect(function()
+		sortirCasier(joueur, false)
+	end)
+	task.wait(0.3)
+	-- Réapparition après un « Réinitialiser » : retour au point de départ du chapitre
+	if joueur:GetAttribute("Statut") == "EnJeu" then
+		revenir(joueur, depart)
 	end
 end
 
 local function arrivee(joueur)
-	joueur:SetAttribute("Statut", "Lobby")
+	joueur:SetAttribute("Statut", "Menu")
 	joueur.CharacterAdded:Connect(function(perso)
 		surPersonnage(joueur, perso)
 	end)
@@ -183,192 +799,39 @@ local function arrivee(joueur)
 	bonusQuotidien(joueur)
 end
 
-local function ramasser(joueur, fusible)
-	if not manche or manche.statut[joueur] ~= "EnJeu" or fusible.pris or joueur:GetAttribute("Cache") then
-		return
-	end
-	fusible.pris = true
-	fusible.part:Destroy()
-	manche.fusibles += 1
-	workspace:SetAttribute("Fusibles", manche.fusibles)
-	for autre, statut in manche.statut do
-		if statut == "EnJeu" then
-			Donnees.recompenser(autre, if autre == joueur then Config.PiecesFusible else Config.PiecesFusibleEquipe)
-		end
-	end
-	if manche.fusibles >= manche.requis then
-		Carte.ouvrirSortie(manche.carte)
-		workspace:SetAttribute("SortieOuverte", true)
-		direATous("LE COURANT EST REVENU ! Courez vers la SORTIE verte !")
-	else
-		direATous("Fusible trouvé ! Le Veilleur accélère...")
-	end
-end
-
-local function utiliserCasier(joueur, casier)
-	if not manche or manche.statut[joueur] ~= "EnJeu" then
-		return
-	end
-	if casier.occupant == joueur then
-		quitterCasier(joueur, true)
-	elseif casier.occupant then
-		dire(joueur, "Ce casier est occupé !")
-	elseif joueur:GetAttribute("Cache") then
-		return
-	elseif manche.monstre.traque(joueur) then
-		dire(joueur, "Il te voit ! Sème-le d'abord !")
-	elseif deplacer(joueur, casier.part.CFrame * CFrame.new(0, -1, 0)) then
-		casier.occupant = joueur
-		joueur.Character.HumanoidRootPart.Anchored = true
-		joueur:SetAttribute("Cache", true)
-	end
-end
-
-local function jouerManche()
-	local participants = {}
-	for _, joueur in Players:GetPlayers() do
-		if joueur:GetAttribute("Pret") and racineVivante(joueur) then
-			table.insert(participants, joueur)
-		end
-	end
-	if #participants == 0 then
-		return
-	end
-
-	local requis = math.min(Config.FusiblesBase + #participants - 1, Config.FusiblesMax)
-	local carte = Carte.construireManche(requis)
-	manche = {
-		carte = carte,
-		requis = requis,
-		fusibles = 0,
-		statut = {}, -- [Player] = "EnJeu" | "Attrape" | "Evade"
-		reanimes = {},
-		limite = {},
-		achat = {},
-		protege = {},
-	}
-	workspace:SetAttribute("Fusibles", 0)
-	workspace:SetAttribute("Requis", requis)
-	workspace:SetAttribute("SortieOuverte", false)
-	workspace:SetAttribute("Phase", "Manche")
-
-	for i, joueur in participants do
-		local angle = i / #participants * 2 * math.pi
-		local pos = Carte.centre(carte.depart) + Vector3.new(math.cos(angle) * 7, 4, math.sin(angle) * 7)
-		if deplacer(joueur, CFrame.new(pos)) then
-			manche.statut[joueur] = "EnJeu"
-			joueur:SetAttribute("Statut", "EnJeu")
-			Donnees.recompenser(joueur, Config.PiecesParticipation)
-		end
-	end
-
-	manche.monstre = Veilleur.lancer({
-		manche = carte,
-		attraper = attraper,
-		fusibles = function()
-			return manche.fusibles
-		end,
-		cibles = function()
-			local liste = {}
-			for joueur, statut in manche.statut do
-				if statut == "EnJeu" and not joueur:GetAttribute("Cache") and (manche.protege[joueur] or 0) < os.clock() then
-					table.insert(liste, joueur)
-				end
-			end
-			return liste
-		end,
-	})
-	for _, fusible in carte.fusibles do
-		fusible.prompt.Triggered:Connect(function(joueur)
-			ramasser(joueur, fusible)
-		end)
-	end
-	for _, casier in carte.casiers do
-		casier.prompt.Triggered:Connect(function(joueur)
-			utiliserCasier(joueur, casier)
-		end)
-	end
-	direATous("Trouvez " .. requis .. " fusibles. Le Veilleur se réveille dans " .. Config.Repit .. " s...")
-
-	local fin = os.clock() + Config.DureeManche
-	while true do
-		local t = os.clock()
-		workspace:SetAttribute("Temps", math.max(0, math.ceil(fin - t)))
-		local enJeu, enAttente = 0, 0
-		for joueur, statut in manche.statut do
-			if statut == "EnJeu" then
-				local r = racineVivante(joueur)
-				if r and manche.fusibles >= requis and ((r.Position - carte.porte.Position) * Vector3.new(1, 0, 1)).Magnitude < 7 then
-					sortirDuJeu(joueur, "Evade")
-					Donnees.modifier(joueur, function(d)
-						d.Evasions += 1
-					end)
-					local gain = Donnees.recompenser(joueur, Config.PiecesEvasion)
-					deplacer(joueur, Carte.positionLobby())
-					direATous(joueur.DisplayName .. " s'est évadé !")
-					dire(joueur, "ÉVADÉ ! +" .. gain .. " pièces")
-				else
-					enJeu += 1
-				end
-			elseif peutReanimer(joueur) then
-				enAttente += 1
-			elseif joueur:GetAttribute("PeutReanimer") then
-				joueur:SetAttribute("PeutReanimer", nil)
-			end
-		end
-		if enJeu + enAttente == 0 or t >= fin then
-			break
-		end
-		task.wait(0.2)
-	end
-
-	manche.monstre.arreter()
-	local evades = 0
-	for joueur, statut in manche.statut do
-		if statut == "Evade" then
-			evades += 1
-		elseif statut == "EnJeu" then
-			quitterCasier(joueur, false)
-			deplacer(joueur, Carte.positionLobby())
-		end
-		joueur:SetAttribute("PeutReanimer", nil)
-		joueur:SetAttribute("Statut", "Lobby")
-	end
-	manche = nil
-	carte.dossier:Destroy()
-	direATous(if evades > 0 then evades .. " survivant(s) cette nuit" else "Personne n'a survécu...")
-end
-
-Carte.construireLobby()
+------------------------------------------------ démarrage
+Carte.construire()
+Veilleuse.creer()
 Boutique.demarrer()
-workspace:SetAttribute("Phase", "Attente")
+for _, casier in Carte.casiers do
+	casier.invite.Triggered:Connect(function(joueur)
+		utiliserCasier(joueur, casier)
+	end)
+end
+versMenu()
+workspace:SetAttribute("Pret", true)
 
 Players.PlayerAdded:Connect(arrivee)
 for _, joueur in Players:GetPlayers() do
 	task.spawn(arrivee, joueur)
 end
 Players.PlayerRemoving:Connect(function(joueur)
-	quitterCasier(joueur, false)
-	if manche then
-		manche.statut[joueur] = nil
-	end
-	dernierAppel[joueur] = nil
+	sortirCasier(joueur, false)
+	dernierAppel[joueur], protege[joueur] = nil, nil
 	Donnees.liberer(joueur)
+	-- Plus personne dans l'histoire : on la remet à zéro
+	for _, j in Players:GetPlayers() do
+		if j ~= joueur and j:GetAttribute("Statut") ~= "Menu" then
+			return
+		end
+	end
+	if chapitre > 0 then
+		versMenu()
+	end
 end)
 game:BindToClose(Donnees.sauverTous)
 
-task.spawn(function()
-	while true do
-		task.wait(120)
-		Donnees.sauverTous()
-	end
-end)
-
 while true do
-	workspace:SetAttribute("Phase", "Attente")
-	for restant = Config.Entracte, 1, -1 do
-		workspace:SetAttribute("Temps", restant)
-		task.wait(1)
-	end
-	jouerManche()
+	task.wait(120)
+	Donnees.sauverTous()
 end

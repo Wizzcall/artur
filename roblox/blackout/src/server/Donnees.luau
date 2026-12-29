@@ -7,14 +7,14 @@ local Donnees = {}
 local profils = {} -- [Player] = { data = {...}, sauvegardable = bool }
 
 local ok, magasin = pcall(function()
-	return DataStoreService:GetDataStore("Blackout_v1")
+	return DataStoreService:GetDataStore("Blackout_v2")
 end)
 if not ok then
 	magasin = nil
 end
 
 local function defaut()
-	return { Pieces = 0, Evasions = 0, Lampe = 0, Endurance = 0, Jetons = 0, Jour = 0, Serie = 0, Recus = {} }
+	return { Pieces = 0, Fins = 0, Lampe = 0, Endurance = 0, Jetons = 0, Jour = 0, Serie = 0, Recus = {} }
 end
 
 local function publier(joueur)
@@ -25,7 +25,7 @@ local function publier(joueur)
 	local stats = joueur:FindFirstChild("leaderstats")
 	if stats then
 		stats["Pièces"].Value = d.Pieces
-		stats["Évasions"].Value = d.Evasions
+		stats["Fins"].Value = d.Fins
 	end
 end
 
@@ -53,7 +53,7 @@ function Donnees.charger(joueur)
 	profils[joueur] = { data = data, sauvegardable = charge }
 	local stats = Instance.new("Folder")
 	stats.Name = "leaderstats"
-	for _, nom in { "Pièces", "Évasions" } do
+	for _, nom in { "Pièces", "Fins" } do
 		local v = Instance.new("IntValue")
 		v.Name = nom
 		v.Parent = stats
