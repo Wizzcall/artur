@@ -50,9 +50,9 @@ function Stalker:appear()
 	local best, score = nil, -1
 	for _, spot in self.env.spots() do
 		local near, seen = 60, false
-		for _, prey in self.env.prey() do
-			near = math.min(near, ((prey.position - spot) * FLAT).Magnitude)
-			seen = seen or self.env.sees(spot, prey.position)
+		for _, position in self.env.crowd() do -- même ceux qu'il ne chasse pas : il ne surgit devant personne
+			near = math.min(near, ((position - spot) * FLAT).Magnitude)
+			seen = seen or self.env.sees(spot, position)
 		end
 		if near >= need and (not seen or self.tries > 8) then
 			local mark = near + self.rng:NextNumber() * 14 -- pas toujours le même coin

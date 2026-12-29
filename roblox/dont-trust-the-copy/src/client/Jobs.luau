@@ -99,7 +99,7 @@ function Jobs.power(data)
 	end
 	used = true
 	draw()
-	Sfx.play(Sounds.Dread.whispers, 1.2)
+	Sfx.play(Sounds.Dread.howl, 1.2)
 	if data.rooms then
 		clue(data)
 	elseif data.vision then

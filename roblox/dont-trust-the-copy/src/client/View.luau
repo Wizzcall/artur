@@ -4,7 +4,17 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
-local View = { first = true }
+local View = { first = true, changed = nil }
+
+-- Passer des yeux du personnage à la vue de dos, et retour : touche N, molette, ou bouton
+function View.set(on)
+	if View.first ~= on then
+		View.first = on
+		if View.changed then
+			View.changed(on)
+		end
+	end
+end
 
 -- playing() : vrai quand le joueur est vivant, dans la maison ; guis : les interfaces à surveiller
 function View.start(playing, cursor, guis)
@@ -31,6 +41,23 @@ function View.start(playing, cursor, guis)
 	end
 
 	local inside, checkAt, window = false, 0, false
+	UserInputService.InputBegan:Connect(function(input)
+		if input.KeyCode == Enum.KeyCode.N and playing() and not Beast.on() and not UserInputService:GetFocusedTextBox() then
+			View.set(not View.first)
+		end
+	end)
+	-- La molette, comme partout sur Roblox : en arrière on sort, à fond en avant on rentre
+	UserInputService.InputChanged:Connect(function(input, taken)
+		if taken or input.UserInputType ~= Enum.UserInputType.MouseWheel or Beast.on() or not playing() then
+			return
+		end
+		local camera = workspace.CurrentCamera
+		if input.Position.Z < 0 and inside then
+			View.set(false)
+		elseif input.Position.Z > 0 and not View.first and (camera.CFrame.Position - camera.Focus.Position).Magnitude < 2 then
+			View.set(true)
+		end
+	end)
 	RunService.RenderStepped:Connect(function()
 		local now = os.clock()
 		if now >= checkAt then

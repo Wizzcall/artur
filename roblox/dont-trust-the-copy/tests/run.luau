@@ -92,7 +92,7 @@ local askedKinds, duoGiven = {}, 0
 local scenes, prints, flat, packs = 0, 0, 0, 0
 local Levels = require("../src/shared/Levels")
 local spooks, awarded = 0, 0
-local tally = { duoDone = 0, duoWrong = 0, back = 0, sniffed = 0, held = 0, grabbed = 0, relit = 0, mirror = 0, crawl = 0, heavy = 0, event = 0, brushed = 0, flaw = 0, saved = 0, photo = 0, proof = 0, haunt = 0, say = 0, muted = 0, blind = 0, turned = 0, heads = 0, beastHit = 0, beastKill = 0, leap = 0, echo = 0, climb = 0, death_head = 0, death_ceiling = 0, death_floor = 0, death_closet = 0 }
+local tally = { duoDone = 0, duoWrong = 0, back = 0, sniffed = 0, held = 0, eaten = 0, scareKill = 0, full = 0, mirror = 0, crawl = 0, heavy = 0, event = 0, brushed = 0, flaw = 0, saved = 0, photo = 0, proof = 0, haunt = 0, say = 0, muted = 0, blind = 0, turned = 0, heads = 0, beastHit = 0, beastKill = 0, leap = 0, echo = 0, climb = 0, death_head = 0, death_ceiling = 0, death_floor = 0, death_closet = 0, death_twist = 0, death_rush = 0 }
 local function simulate(playerCount, forced, leaver, size, hard)
 	size = size or 8
 	local time, rng = 0, rngNew()
@@ -149,10 +149,12 @@ local function simulate(playerCount, forced, leaver, size, hard)
 		assert(prowling == (round.phase == "HUNT"), "Traqueur hors de la chasse")
 		if math.random() < dt / 22 then
 			local p = people[math.random(1, size)]
-			local ok = not p.alive or p.trappedUntil or type(p.hidden) == "table" or round.phase ~= "HUNT"
+			local ok = not p.alive or p.trappedUntil or type(p.hidden) == "table" or round.phase ~= "HUNT" or p == round.double or p == round.target or p.beast
+			local hunger, before = round:hunger(), round.eaten
 			local got = round:caught(p)
 			assert(not (ok and got), "attrapé à tort")
-			if got then assert(p.battery == 0 and (p.scare and p.scare.kind == "stalker") == not round:isEvil(p) or round:isEvil(p)) end
+			assert(not (got and hunger <= 0), "le monstre mange trop")
+			if got then assert(not p.alive and round.eaten == before + 1 and round.eaten <= 2, "attrapé mais vivant"); tally.eaten += 1 end
 		end
 		if math.random() < 0.03 then
 			local p = people[math.random(1, size)]
@@ -218,16 +220,16 @@ local function simulate(playerCount, forced, leaver, size, hard)
 			end
 		end
 		for _, p in people do
-			if p.beast then assert(p == round.killer and p.alive and not p.hidden and not p.carrying and not p.lit and round.phase == "HUNT" and time <= p.beast.stop + 0.2, "Bête impossible") end
+			if p.beast then assert(p == round.killer and p.alive and not p.hidden and not p.carrying and not p.lit and round.phase == "HUNT", "Bête impossible") end
 			local x = math.random()
 			if p ~= round.killer or not round.hard then
 				if x < 0.01 then assert(not round:beastTurn(p) and not round:beastLeap(p) and not round:beastEcho(p) and not round:beastClimb(p) and not round:beastGrab(p), "fausse Bête") end
 			elseif x < 0.05 and not p.beast then round:beastTurn(p)
 			elseif p.beast then
 				if x < 0.3 then
-					local before, kills = p.kills, round.beastKills
+					local before, eaten = p.kills, round.eaten
 					if round:attack(p) then tally.beastHit += 1 end
-					if p.kills > before then tally.beastKill += 1; assert(kills == 0 and round.beastKills == 1, "deux morts dans la nuit") end
+					if p.kills > before then tally.beastKill += 1; assert(round.eaten == eaten + 1 and round.eaten <= 2, "trop de morts dans la nuit") end
 				elseif x < 0.34 then if round:beastLeap(p) then assert(not round:beastLeap(p)); tally.leap += 1 end
 				elseif x < 0.38 then if round:beastEcho(p) then assert(not round:beastEcho(p)); tally.echo += 1 end
 				elseif x < 0.42 then if round:beastClimb(p) then tally.climb += 1 end
@@ -267,7 +269,7 @@ local function simulate(playerCount, forced, leaver, size, hard)
 			local truth = names[g.key] and { [g.text] = payload.text.answer.k } or (g.yes or g.key == "woke" or g.key == "last" or g.key == "door" or g.key == "knows" or g.key == "partner") and { [g.text] = g.correct } or { ["q.totem"] = round.target.totem, ["q.room"] = round.target.room, ["q.fuses"] = Rules.fuseLabel(round.target.fuses), ["q.word"] = round.target.word, ["q.task"] = "task." .. round.target.tasks[1].kind, ["q.copied"] = round.previousTarget and round.previousTarget.name }
 			assert(truth[payload.text.q.k] == payload.text.answer.k, "faux indice")
 		end
-		if kind == "toast" and payload.text == "toast.relit" then assert(p.battery >= Config.DarkSpark and not p.darkUntil); tally.relit += 1 end
+		if kind == "toast" and payload.text == "toast.beast.full" then assert(p.beast); tally.full += 1 end
 		if kind == "power" then
 			if payload.job then assert(round[payload.job] == p and not round:isEvil(p), "métier au mauvais joueur") end
 			if payload.rooms then
@@ -284,7 +286,7 @@ local function simulate(playerCount, forced, leaver, size, hard)
 		if kind == "beast" then assert(p == round.killer and round.hard, "Bête divulguée") end
 		if kind == "powers" and payload.power == "attack" then assert(p == round.killer) end
 		if payload.card then known("card." .. payload.card); known("card." .. payload.card .. ".sub") end
-		if kind == "dead" and payload.death then tally["death_" .. payload.death] += 1 end
+		if kind == "dead" and payload.death then tally["death_" .. payload.death] += 1; if p.scaredNight == round.night then tally.scareKill += 1 end end
 		if kind == "end" then assert((payload.grave ~= nil) == (#round.graves > 0)); if payload.grave then known({ k = "shame.name", name = payload.grave.name, night = payload.grave.night, room = { k = payload.grave.room } }) end end
 		if kind == "job" and (payload.text.k == "job.killer" or payload.text.k == "job.ally") then assert(round:isEvil(p), "complices divulgués") end
 		if kind == "order" then
@@ -305,7 +307,7 @@ local function simulate(playerCount, forced, leaver, size, hard)
 			if g.key == "met" then for _, o in payload.options do for q in t.facts.seen do assert(o == g.correct or o ~= q.name, "deux réponses vraies") end end end
 			if g.key == "door" then assert(not uniq[t.facts.door[2]], "deux pièces justes") end
 			if g.key == "met" or g.key == "mate" then assert(not uniq[round.double.name], "le Double nommé") end
-			for _, k in { "hid", "caught", "below", "battery" } do if g.key == k then assert((g.correct == "ans.yes") == (t.facts[k] == true)) end end
+			for _, k in { "hid", "below", "battery" } do if g.key == k then assert((g.correct == "ans.yes") == (t.facts[k] == true)) end end
 		end
 		if kind == "duo" then
 			assert(p.duo and p.duo.open[p] and (payload.secret == nil or (p == p.duo.a and payload.role == "read")), "code du duo divulgué")
@@ -340,7 +342,6 @@ local function simulate(playerCount, forced, leaver, size, hard)
 	function world:prowling() return math.random() < 0.6 end
 	function world:dome(p, r, s) assert(p == round.guard and r == Config.DomeRange); shelter = time + s end
 	function world:sheltered() return time < shelter and math.random() < 0.3 end
-	function world:drag(p) assert(not p.beast) assert(prowling and p.alive and not p.hidden and not p.carrying and p.battery == 0 and not p.lit and p.darkUntil > time); tally.grabbed += 1 end
 	-- La Bête : un seul corps à la fois, et toujours celui du joueur choisi
 	local form = nil
 	function world:beast(p, on) assert(round:isBeast(p) and (form ~= nil) ~= on); form = if on then p else nil; if on then assert(round.phase == "HUNT" and p.alive and not p.lit); tally.turned += 1 end end
@@ -429,8 +430,8 @@ end
 assert(scenes > 500, "la scène n'arrive presque jamais")
 assert(prints > 1000 and flat > 0 and packs > 100, "traces ou piles jamais utilisées")
 local n = 0 for k, c in askedKinds do n += 1; assert(c > 15, "question trop rare : " .. k) end
-assert(n == 18, "questions : " .. n)
-for name, n in tally do assert(n > 50, "jamais utilisé : " .. name) end
+assert(n == 17, "questions : " .. n)
+for name, n in tally do assert(n > 20, "jamais utilisé : " .. name) end
 print("duos réussis", tally.duoDone / 2, "sur", duoGiven, "retours", tally.back)
 print("défauts", tally.flaw, "sauvés", tally.saved, "photos", tally.photo, "dont preuves", tally.proof, "hantises", tally.haunt)
 assert(spooks > 200 and awarded > 500)

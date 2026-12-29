@@ -173,13 +173,14 @@ function Extras.start(ui)
 	writing.Parent = gui
 	local function haunt(i, word)
 		local subject = workspace.CurrentCamera.CameraSubject
-		if os.clock() >= hauntReady and subject and subject.Parent then
+		local near = Extras.near(subject)
+		if os.clock() >= hauntReady and near then
 			if HAUNTS[i] == "write" and not word then
 				writing.Visible = not writing.Visible
 				return
 			end
 			writing.Visible = false
-			ui.send("haunt", { kind = HAUNTS[i], model = subject.Parent, word = word })
+			ui.send("haunt", { kind = HAUNTS[i], model = near, word = word })
 		end
 	end
 	for i = 1, MIST do

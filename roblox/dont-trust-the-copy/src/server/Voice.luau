@@ -9,6 +9,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Voice = {}
 local allowed = {}
 local wires = {}
+local ghosts = {} -- les morts parlent entre eux : même maison, autre groupe d'écoute
 
 local function connect(player)
 	if wires[player] then
@@ -25,6 +26,7 @@ local function connect(player)
 	if not emitter then
 		emitter = Instance.new("AudioEmitter")
 		emitter.Name = "VoiceEmitter"
+		emitter.AudioInteractionGroup = if ghosts[player] then "Ghosts" else ""
 		emitter:SetDistanceAttenuation({ [0] = 1, [12] = 0.8, [Config.VoiceRange] = 0 })
 		emitter.Parent = root
 	end
@@ -45,6 +47,11 @@ end
 function Voice.allow(player, on)
 	allowed[player] = on
 	safely(player)
+end
+
+-- À appeler avant de lui donner un nouveau corps : la voix est refaite avec lui
+function Voice.ghost(player, on)
+	ghosts[player] = on or nil
 end
 
 function Voice.start()
@@ -68,7 +75,7 @@ function Voice.start()
 		add(player)
 	end
 	Players.PlayerRemoving:Connect(function(player)
-		allowed[player], wires[player] = nil, nil
+		allowed[player], wires[player], ghosts[player] = nil, nil, nil
 	end)
 end
 

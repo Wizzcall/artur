@@ -59,9 +59,16 @@ function Menu.start(ui)
 		end
 		draw()
 	end)
-	Ui.switch(body, t("menu.first"), t("menu.first.sub"), ui.view.first, function(on)
-		ui.view.first = on
+	local setView = Ui.switch(body, t("menu.first"), t("menu.first.sub"), ui.view.first, function(on)
+		ui.view.set(on)
 	end)
+	local told = ui.view.changed
+	ui.view.changed = function(on)
+		if told then
+			told(on)
+		end
+		setView(on)
+	end
 	Ui.switch(body, t("menu.lag"), t("menu.lag.sub"), false, function(on)
 		Sfx.lag = if on then 0.18 else 0
 	end)

@@ -6,7 +6,7 @@ local COUNTS = { "0", "1", "2", "3+" }
 
 -- Ce qu'un joueur a vécu cette nuit, remis à zéro à chaque calme
 function Questions.fresh(p)
-	p.facts = { hid = false, caught = false, below = false, battery = false, met = {}, seen = {} }
+	p.facts = { hid = false, below = false, battery = false, met = {}, seen = {} }
 end
 
 function Questions.install(Round)
@@ -138,7 +138,6 @@ function Questions.install(Round)
 				end, one), one, false)
 			end
 			yes("hid", facts.hid)
-			yes("caught", facts.caught)
 			yes("below", facts.below)
 			yes("battery", facts.battery)
 			yes("carry", target.carrying)

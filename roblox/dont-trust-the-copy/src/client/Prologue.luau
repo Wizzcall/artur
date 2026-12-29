@@ -124,7 +124,7 @@ function Prologue.play(gui, t, done)
 		key.Brightness = if now > TURN - 1.4 and random:NextNumber() < 0.25 then 0.2 else 1.5
 		if now > AWAKE + 0.4 and reach(1) then
 			text.Text = t("prologue.1")
-			Sfx.play(Sounds.Dread.whispers, 0.9)
+			Sfx.play(Sounds.Dread.howl, 0.9)
 		end
 		if now > TURN and reach(2) then
 			-- La tête d'abord. Le corps ne suit pas.

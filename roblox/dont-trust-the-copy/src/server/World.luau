@@ -11,6 +11,7 @@ local Rules = require(ReplicatedStorage.Shared.Rules)
 local Sounds = require(ReplicatedStorage.Shared.Sounds)
 local Sfx = require(ReplicatedStorage.Shared.Sfx)
 local Badges = require(script.Parent.Badges)
+local Blood = require(script.Parent.Blood)
 local Data = require(script.Parent.Data)
 local MapBuilder = require(script.Parent.MapBuilder)
 
@@ -20,6 +21,28 @@ local Voice = require(script.Parent.Voice)
 
 local World = {}
 World.__index = World
+
+-- Les fantômes traversent les portes et les vivants : ils ne peuvent ni les pousser, ni les gêner
+local PhysicsService = game:GetService("PhysicsService")
+for _, name in { "Ghost", "Body", "Door" } do
+	PhysicsService:RegisterCollisionGroup(name)
+end
+for _, name in { "Ghost", "Body", "Door" } do
+	PhysicsService:CollisionGroupSetCollidable("Ghost", name, false)
+end
+
+-- Range tout le personnage, et ce qu'on lui ajoutera, dans un groupe
+local function grouped(model, name)
+	local function sort(object)
+		if object:IsA("BasePart") then
+			object.CollisionGroup = name
+		end
+	end
+	model.DescendantAdded:Connect(sort)
+	for _, object in model:GetDescendants() do
+		sort(object)
+	end
+end
 
 function World.new(map, remote)
 	local self = setmetatable({}, World)
@@ -194,6 +217,27 @@ function World:setDoor(door, open, silent)
 	return true
 end
 
+-- La Bête enfonce une porte, même verrouillée : elle s'ouvre d'un coup, et toute la maison l'entend
+function World:smash(door)
+	if door.open then
+		return
+	end
+	if door.locked then
+		door.locked = false
+		door.lockId = (door.lockId or 0) + 1 -- la fin du verrou ne concerne plus personne
+		door.prompt.Enabled = true
+		for _, leaf in door.leaves do
+			local glow = leaf.part:FindFirstChildOfClass("Highlight")
+			if glow then
+				glow:Destroy()
+			end
+		end
+	end
+	self:setDoor(door, true, true)
+	self:soundAt(door.handle, Sounds.Haunt.knock, 6, 170)
+	self:soundAt(door.handle, Sounds.Door.close, 3, 120)
+end
+
 -- Les deux pièces de part et d'autre d'une porte, celle du joueur en premier
 function World:_sides(door, p)
 	local rooms = table.clone(self.arena.rooms)
@@ -243,9 +287,18 @@ function World:_buildDoors()
 		prompt.RequiresLineOfSight = false
 		prompt.Parent = door.handle
 		door.prompt = prompt
+		for _, leaf in door.leaves do
+			leaf.part.CollisionGroup = "Door"
+		end
 		prompt.Triggered:Connect(function(player)
 			local p = self:_participant(player)
-			if p and self.round:canInteract(p) and self:setDoor(door, not door.open) then
+			if p and self.round:beastFree(p) and p.beast then
+				if door.locked or not door.open then
+					self:smash(door)
+				else
+					self:setDoor(door, false, true)
+				end
+			elseif p and self.round:canInteract(p) and self:setDoor(door, not door.open) then
 				self.round:usedDoor(p, self:_sides(door, p))
 			end
 		end)
@@ -837,7 +890,7 @@ function World:nightfall(night)
 					p.frame = true
 					self:send(p, "toast", { text = "toast.frame", seconds = 4 })
 					Badges.give(p.player, "frame")
-					self:soundAt(frame.canvas, Sounds.Dread.whispers, 1.6, 30)
+					self:soundAt(frame.canvas, Sounds.Dread.howl, 1.6, 30)
 				end
 			end)
 		end
@@ -1347,11 +1400,21 @@ function World:startStalker(night, look)
 			return floors
 		end,
 		-- Ceux du sous-sol sont hors de portée : on n'y est jamais traqué deux fois de suite
+		crowd = function()
+			local list = {}
+			for _, p in round:living() do
+				local r = root(p)
+				if r and r.Position.Y > -4 then
+					table.insert(list, Vector3.new(r.Position.X, 0, r.Position.Z))
+				end
+			end
+			return list
+		end,
 		prey = function()
 			local list = {}
 			for _, p in round:living() do
 				local r = root(p)
-				if r and r.Position.Y > -4 and not p.trappedUntil and type(p.hidden) ~= "table" then
+				if r and r.Position.Y > -4 and not p.trappedUntil and not round:spared(p) and round:hunger() > 0 and type(p.hidden) ~= "table" then
 					local speed = self:pace(p)
 					if look and p.isBot then -- un bot ne sait pas marcher sans bruit : on ne l'entend que par moments
 						local turn = math.floor(os.clock() / 3) * 0.618 + tonumber(string.match(p.id, "%d+")) * 0.37
@@ -1403,7 +1466,7 @@ function World:startStalker(night, look)
 			self:send(p, "hunted", { on = on, blind = look ~= nil })
 		end,
 		caught = function(p)
-			round:caught(p, look)
+			round:caught(p, if look then { look = look } else nil)
 		end,
 		sniff = function(p, seconds)
 			return round:sniff(p, seconds)
@@ -1418,6 +1481,7 @@ function World:startStalker(night, look)
 	point.Anchored, point.CanCollide, point.CanQuery, point.CanTouch = true, false, false, false
 	point:SetAttribute("State", "rest")
 	point:SetAttribute("Look", look)
+	self.look = look
 	point.Parent = workspace
 	self.stalker, self.prowler = brain, point
 	task.spawn(function()
@@ -1441,6 +1505,13 @@ function World:startStalker(night, look)
 				brain.wake = math.max(brain.wake, self:now() + 6)
 				local v = r.AssemblyLinearVelocity * Vector3.new(1, 0, 1)
 				local way = if v.Magnitude > 1 then v else r.CFrame.LookVector * Vector3.new(1, 0, 1)
+				-- Il fonce : la porte cède
+				for _, door in if v.Magnitude > 4 and r.Position.Y > -4 then arena.doors else {} do
+					local gap = (door.center - r.Position) * Vector3.new(1, 0, 1)
+					if not door.open and gap.Magnitude < 6.5 and (gap.Magnitude < 1.5 or v.Unit:Dot(gap.Unit) > 0.5) then
+						self:smash(door)
+					end
+				end
 				local at = Vector3.new(r.Position.X, if r.Position.Y < -5 then -15 else 0, r.Position.Z)
 				if way.Magnitude > 0.01 then
 					point.CFrame = CFrame.lookAt(at, at + way.Unit)
@@ -1522,6 +1593,7 @@ function World:beast(p, on)
 	if point then
 		point:SetAttribute("Roof", nil)
 		point:SetAttribute("Rider", if on then p.id else nil)
+		point:SetAttribute("Look", if on then "fiend" else self.look)
 		if not on then
 			point:SetAttribute("State", "rest")
 		end
@@ -1564,8 +1636,10 @@ function World:dropHead(p)
 	end
 	local folder = map:FindFirstChild("Heads") or Instance.new("Folder")
 	folder.Name, folder.Parent = "Heads", map
+	Blood.murder(map, self.arena.folder, head.Position)
 	local lost = bare(head)
 	lost.Name, lost.CanCollide, lost.Transparency = "LostHead", true, 0
+	lost.CollisionGroup = "Body" -- un fantôme ne peut pas la pousser
 	lost.CustomPhysicalProperties = PhysicalProperties.new(1, 0.5, 0.35)
 	for _, accessory in p.model:GetChildren() do -- ses cheveux et son chapeau partent avec elle
 		local handle = accessory:IsA("Accessory") and accessory:FindFirstChild("Handle")
@@ -1686,26 +1760,6 @@ function World:noise(p, radius)
 	if self.stalker and r and r.Position.Y > -4 then
 		self.stalker:noise(Vector3.new(r.Position.X, 0, r.Position.Z), radius)
 	end
-end
-
--- Emporté : au sous-sol pour un joueur, à l'autre bout de la maison pour un bot (il ne sait pas ramper)
-function World:drag(p)
-	local r = root(p)
-	if not r then
-		return
-	end
-	if not p.isBot then
-		self:_place(p, CFrame.new(self.arena.cellar), false)
-		return
-	end
-	local best, far = self.arena.spawns[1], 0
-	for _, spot in self.arena.spawns do
-		local distance = flat(spot, r.Position)
-		if distance > far then
-			best, far = spot, distance
-		end
-	end
-	self:_place(p, CFrame.new(best), false)
 end
 
 -- ===== Lumières =====
@@ -2077,6 +2131,7 @@ end
 
 function World:kill(p)
 	local h, r = humanoid(p), root(p)
+	local at = r and r.Position
 	if r then
 		r.Anchored = false
 	end
@@ -2086,9 +2141,9 @@ function World:kill(p)
 	local player = p.player
 	if player then
 		task.delay(3, function()
-			-- Encore éliminé dans la même partie : retour au lobby en spectateur
+			-- Encore éliminé dans la même partie : il revient en fantôme, là où il est mort
 			if player.Parent and self.round and self:_participant(player) == p and not p.alive then
-				player:LoadCharacterAsync()
+				self:_ghost(player, at)
 				local models = {}
 				for _, other in self.round and self.round:living() or {} do
 					table.insert(models, other.model)
@@ -2097,6 +2152,38 @@ function World:kill(p)
 			end
 		end)
 	end
+end
+
+-- Un fantôme : il marche dans la maison, traverse les portes, et seuls les autres morts le voient (client/Ghosts)
+function World:_ghost(player, at)
+	Voice.ghost(player, true) -- avant son nouveau corps : les vivants n'entendent jamais les morts
+	player:LoadCharacterAsync()
+	local character = player.Character
+	local h = character and character:WaitForChild("Humanoid", 8)
+	if not h or not character:WaitForChild("HumanoidRootPart", 8) then
+		return
+	end
+	local function vanish(object)
+		if object:IsA("BasePart") or object:IsA("Decal") then
+			object.Transparency = 1
+		elseif object:IsA("BillboardGui") then
+			object.Enabled = false
+		end
+	end
+	character:SetAttribute("Ghost", true)
+	grouped(character, "Ghost")
+	character.DescendantAdded:Connect(vanish)
+	for _, object in character:GetDescendants() do
+		vanish(object)
+	end
+	h.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+	h.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
+	-- Mort au procès : il revient dans la maison
+	local home = self.arena.spawns[1]
+	if not at or flat(at, home) > 90 then
+		at = home
+	end
+	character:PivotTo(CFrame.new(at + Vector3.new(0, 1, 0)))
 end
 
 -- Un éliminé revient : un corps neuf, et la partie le suit de nouveau
@@ -2114,6 +2201,8 @@ function World:revive(p)
 	h.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 	h.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
 	p.model = character
+	Voice.ghost(player, false)
+	grouped(character, "Body")
 	local round = self.round
 	h.Died:Connect(function()
 		if self.round == round and p.model == character then
@@ -2138,6 +2227,7 @@ function World:preparePlayer(player)
 	if not player.Parent then
 		return nil
 	end
+	grouped(character, "Body")
 	h.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 	h.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
 	return {
@@ -2188,6 +2278,7 @@ function World:prepareBot(index, name)
 	h.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 	h.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
 	h.WalkSpeed = Config.BotWalkSpeed
+	grouped(model, "Body")
 	model:PivotTo(CFrame.new(self.arena.spawns[1]))
 	model.Parent = workspace
 	return { id = "bot" .. index, name = name, isBot = true, model = model, desc = desc }
@@ -2204,6 +2295,7 @@ function World:cleanup(participants)
 	end
 	self:endEvent()
 	self:clearHeads()
+	Blood.clean(self.arena.folder.Parent)
 	self:lights("warm")
 	self:resetFuses()
 end

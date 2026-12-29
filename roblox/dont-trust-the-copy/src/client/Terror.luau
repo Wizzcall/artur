@@ -615,32 +615,6 @@ local PLANS = {
 }
 local order = {}
 
--- Traîné : tu es sur le dos, il te tire par les pieds dans un couloir. Une ampoule tous les dix studs.
-local DRAG = 3.4
-local function tunnel(parent)
-	local at_ = SET + Vector3.new(0, 0, -60)
-	local function slab(size, offset, material, color)
-		local p = Instance.new("Part")
-		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false
-		p.Size, p.Position, p.Material, p.Color = size, at_ + offset, material, color
-		p.Parent = parent
-	end
-	local stone, wall = Color3.fromRGB(52, 48, 46), Color3.fromRGB(44, 42, 42)
-	slab(Vector3.new(9, 1, 80), Vector3.new(0, -0.5, 0), Enum.Material.Slate, stone)
-	slab(Vector3.new(9, 1, 80), Vector3.new(0, 11.5, 0), Enum.Material.Concrete, wall)
-	for _, side in { -1, 1 } do
-		slab(Vector3.new(1, 12, 80), Vector3.new(side * 5, 6, 0), Enum.Material.Brick, wall)
-		for z = -36, 36, 9 do -- des piliers : sans eux, on ne sentirait pas qu'on avance
-			slab(Vector3.new(1, 12, 1.2), Vector3.new(side * 4.3, 6, z), Enum.Material.Concrete, stone)
-		end
-	end
-	for z = -30, 30, 10 do
-		local holder = lamp("PointLight", COLD, 0.9, 11, parent)
-		holder.Position = at_ + Vector3.new(0, 10, z)
-	end
-	return CFrame.new(at_ + Vector3.new(0, 0, 32)) -- il part vers -Z
-end
-
 -- ===== Il t'arrache la tête =====
 -- Tu es la tête : il te tient à bout de bras, et ton corps tombe en dessous. RIP : durée, après le cri.
 local RIP = 2.3
@@ -808,7 +782,7 @@ local function beheading(parent, rig, spot, camera, torn)
 	end
 end
 
--- ===== Trois autres morts =====
+-- ===== Cinq autres morts =====
 -- Chacune a un avant (tu comprends trop tard), le même gros plan qui hurle, et parfois un après.
 -- Une étape reçoit { parent, rig, camera, torn } et renvoie l'image à l'instant t ; vraie quand c'est fini.
 local DARK = Color3.fromRGB(9, 10, 15)
@@ -1026,8 +1000,102 @@ function DEATHS.floor.after(scene)
 	end
 end
 
+-- LA NUQUE. Il est derrière toi. Il te tourne la tête, cran par cran, jusqu'à ce que tu le regardes.
+DEATHS.twist = { plan = FRONT }
+function DEATHS.twist.before(scene)
+	local parent, rig, camera = scene.parent, scene.rig, scene.camera
+	wall(parent, Vector3.new(14, 1, 60), SET - Vector3.new(0, 0.5, 0), Enum.Material.WoodPlanks, Color3.fromRGB(58, 46, 38))
+	wall(parent, Vector3.new(14, 1, 60), SET + Vector3.new(0, 14, 0), Enum.Material.Plaster, Color3.fromRGB(44, 40, 40))
+	for _, s in { -1, 1 } do
+		wall(parent, Vector3.new(1, 14, 60), SET + Vector3.new(s * 6, 7, 0), Enum.Material.Plaster, Color3.fromRGB(66, 58, 54))
+		for z = -20, 20, 10 do
+			wall(parent, Vector3.new(0.5, 9, 4), SET + Vector3.new(s * 5.4, 4.5, z), Enum.Material.Wood, Color3.fromRGB(50, 34, 26))
+		end
+	end
+	local bulb = lamp("PointLight", WARM, 2.6, 26, parent)
+	bulb.Position = SET + Vector3.new(0, 11, -12)
+	local near = lamp("PointLight", COLD, 2.6, 9, parent)
+	local eyes = SET + Vector3.new(0, 5, 0)
+	Creature.scale(rig, 0.66)
+	local face = Creature.pose(rig, CFrame.new(eyes), 0, 0, 0.5, 0, 0)
+	local home = CFrame.new(eyes + eyes + Vector3.new(0, 0.3, 2.3) - face) -- contre ton dos, penché sur toi
+	near.Position = eyes + Vector3.new(1.2, 1.2, 0.8)
+	local TURNS = { { 0.75, 0.35 }, { 1.15, 1.05 }, { 1.5, 1.9 }, { 1.8, math.pi } } -- instant, angle atteint
+	local done, yaw = 0, 0
+	Sfx.play(Sounds.Haunt.tap, 2, nil, 0.5)
+	return function(t)
+		for i, turn in TURNS do
+			if t > turn[1] and done < i then
+				done = i
+				Sfx.play(Sounds.Monster.bone, 3 + i * 0.6, nil, 0.95 - i * 0.1)
+			end
+		end
+		local from = if done > 1 then TURNS[done - 1][2] else 0
+		if done > 0 then
+			yaw = from + (TURNS[done][2] - from) * ease((t - TURNS[done][1]) / 0.09)
+		end
+		Creature.pose(rig, home, 0, 0, 0.5, 0.1 * math.sin(t * 9), 0.1 + 0.7 * math.clamp((t - 1.7) / 0.4, 0, 1))
+		aim(camera, eyes, eyes + Vector3.new(math.sin(yaw) * 5, 0.25 * math.sin(yaw / 2), -math.cos(yaw) * 5), 0.16 * math.sin(yaw), 0.012 + 0.012 * done, 70)
+		return t >= 2.15
+	end
+end
+
+-- LA CHARGE. Un couloir, trois ampoules. Il est au bout, à quatre pattes. Les ampoules claquent une à une.
+DEATHS.rush = { plan = TILT }
+function DEATHS.rush.before(scene)
+	local parent, rig, camera = scene.parent, scene.rig, scene.camera
+	wall(parent, Vector3.new(12, 1, 90), SET + Vector3.new(0, -0.5, -30), Enum.Material.Concrete, Color3.fromRGB(56, 52, 50))
+	wall(parent, Vector3.new(12, 1, 90), SET + Vector3.new(0, 11, -30), Enum.Material.Concrete, Color3.fromRGB(40, 38, 38))
+	for _, s in { -1, 1 } do
+		wall(parent, Vector3.new(1, 12, 90), SET + Vector3.new(s * 5.5, 5.5, -30), Enum.Material.Brick, Color3.fromRGB(58, 48, 44))
+		for z = -54, 0, 9 do
+			wall(parent, Vector3.new(0.8, 12, 1.2), SET + Vector3.new(s * 4.8, 5.5, z), Enum.Material.Concrete, Color3.fromRGB(66, 60, 56))
+		end
+	end
+	wall(parent, Vector3.new(12, 12, 1), SET + Vector3.new(0, 5.5, -38), Enum.Material.Brick, Color3.fromRGB(50, 42, 40))
+	local bulbs = {}
+	for i, z in { -30, -19, -8 } do
+		local holder, light = lamp("PointLight", if i == 2 then COLD else WARM, 3.4, 20, parent)
+		holder.Position = SET + Vector3.new(0, 9.5, z)
+		bulbs[i] = { z = z, light = light }
+	end
+	local eyes = SET + Vector3.new(0, 5, 0)
+	local close = lamp("PointLight", COLD, 2.2, 10, parent)
+	close.Position = SET + Vector3.new(0, 60, 0)
+	local running, steps = false, 0
+	Sfx.play(Sounds.Monster.bone, 2.6, nil, 0.7)
+	return function(t)
+		local run = math.clamp((t - 1) / 0.85, 0, 1) ^ 1.6
+		local z = -31 + 26.5 * run
+		if t > 1 and not running then
+			running = true
+			Sfx.play(Sounds.Haunt.rush, 3, nil, 0.8)
+		end
+		if running and math.floor((t - 1) / 0.13) > steps then
+			steps += 1
+			Sfx.play(Sounds.Haunt.run, 2.6, nil, 0.7, 3)
+		end
+		for _, bulb in bulbs do
+			if bulb.light.Enabled and z > bulb.z then
+				bulb.light.Enabled = false
+				Sfx.play(Sounds.Haunt.tap, 2.4, nil, 1.3, 3)
+			end
+		end
+		-- Immobile, puis sa tête fait un demi-tour ; et il part
+		local twist = if t < 1 then 2.6 * ease((t - 0.45) / 0.18) else 2.6 * (1 - run)
+		local face = Creature.crawl(rig, CFrame.lookAt(SET + Vector3.new(math.sin(z * 0.35) * 1.2 * (1 - run), 0, z), SET + Vector3.new(0, 0, 4)), run * 30, 0, 0.3 + 0.7 * run, twist)
+		if run > 0.55 then
+			close.Position = face + Vector3.new(0.8, 1.6, 2.4)
+		end
+		local back = 1.2 * run -- tu recules ; ça ne sert à rien
+		aim(camera, eyes + Vector3.new(0, 0, back), SET + Vector3.new(0, 4.2, -20), 0.05 * math.sin(t * 7), 0.015 + 0.07 * run, 36 + 44 * run)
+		return t >= 1.86
+	end
+end
+
 -- `done` : appelé quand le joueur retrouve sa vue ; skin = { look, cry } : le monstre du coupable
--- how = { before : secondes de noir et de souffle, plan, drag : il te traîne ensuite, rip : il t'arrache la tête, death : "head", "ceiling", "closet" ou "floor" }
+-- how = { before : secondes de noir et de souffle, plan, death : "head", "ceiling", "closet", "floor", "twist" ou "rush" }
+-- Toute mort finit pareil : ta tête d'un côté, ton corps de l'autre.
 local screen
 function Terror.grab(gui, done, skin, how)
 	if busy then
@@ -1039,6 +1107,9 @@ function Terror.grab(gui, done, skin, how)
 	busy = true
 	how = if how and how.death == "head" then { before = 0, rip = true } else how or {}
 	local death = DEATHS[how.death or ""]
+	if death and not death.after then
+		how.rip = true
+	end
 	Terror.clean()
 	Sfx.cut(0.1)
 	Music.duck(true)
@@ -1053,22 +1124,21 @@ function Terror.grab(gui, done, skin, how)
 	local low, lowLight = lamp("PointLight", WARM, 3.2, 5, set)
 	local rim = lamp("SpotLight", COLD, 6, 10, set)
 	set.Parent = camera
-	local walk = if how.drag then tunnel(set) else nil
 	if #order == 0 then
 		order = { 1, 2, 3, 4 }
 		random:Shuffle(order)
 	end
-	local plan = PLANS[if how.rip then FRONT elseif death then death.plan else how.plan or table.remove(order) :: number]
+	local plan = PLANS[if death then death.plan elseif how.rip then FRONT else how.plan or table.remove(order) :: number]
 	local before = if death then 0.25 else how.before or 1.4
-	local start, cryAt, shoutOff, dragAt = os.clock(), nil, nil, nil
-	local jerkAt, tilt, lean, steps = 0, 0, 0, 0
+	local start, cryAt, shoutOff = os.clock(), nil, nil
+	local jerkAt, tilt, lean = 0, 0, 0
 	relight(Color3.fromRGB(4, 5, 8))
 	-- Sa respiration, dans ton oreille
 	if before > 0 then
 		Sfx.play(Sounds.Haunt.breath, 3.4, nil, 0.62)
 	end
 	local rip, ripAt, cracks, spotNow = nil, nil, 0, SET
-	local torn = if how.rip or (death and death.after) then { corpse() } else nil -- tout de suite : son personnage va disparaître
+	local torn = if how.rip or death then { corpse() } else nil -- tout de suite : son personnage va disparaître
 
 	local connection
 	local function finish()
@@ -1135,37 +1205,6 @@ function Terror.grab(gui, done, skin, how)
 		black.BackgroundTransparency = 1
 		return since >= FACE
 	end
-	local function drag(now)
-		if not dragAt then
-			dragAt = now
-			black.BackgroundTransparency = 0
-			shoutOff(0.12)
-			lowLight.Enabled = false
-			relight(Color3.fromRGB(9, 10, 15))
-			Sfx.play(Sounds.Haunt.drag, 2.6, nil, 0.85, 5)
-			Sfx.play(Sounds.Haunt.breath, 2, nil, 0.6)
-		end
-		local t = now - dragAt
-		-- Il tire par à-coups : un pas, un arrêt
-		local pull = t * 4.4 + math.sin(t * 5.2) * 0.42
-		if pull / 2.4 > steps + 1 then
-			steps += 1
-			Sfx.play(Sounds.Haunt.run, 1.6, nil, 0.5, 3)
-		end
-		if now > jerkAt then
-			jerkAt = now + random:NextNumber(0.07, 0.15)
-			-- À la fin, il s'arrête et tourne la tête vers toi
-			local turned = t > DRAG - 0.75
-			local ground = walk * CFrame.new(0, 0, -7.5 - pull)
-			local spot = Creature.pose(rig, if turned then ground * CFrame.Angles(0, math.pi, 0) else ground, if turned then 0 else pull * 0.9, 0.7, 0.2, random:NextNumber(-0.4, 0.4), if turned then 0.7 else 0.2)
-			rim.CFrame = CFrame.lookAt(spot + Vector3.new(1.5, 4, -6), spot)
-		end
-		local eyes = walk.Position + Vector3.new(math.sin(t * 2.6) * 0.25, 1.1 + math.abs(math.sin(t * 5.2)) * 0.12, -pull)
-		camera.FieldOfView = 74
-		camera.CFrame = CFrame.lookAt(eyes, eyes + Vector3.new(0, 2.6, -7)) * CFrame.Angles(0, 0, 0.16 + math.sin(t * 2.6) * 0.1)
-		black.BackgroundTransparency = if t < 0.35 then 0 elseif t < 0.8 then (t - 0.35) / 0.45 else 1
-		return t >= DRAG
-	end
 	-- Une étape d'une mort spéciale : son décor à elle, détruit dès qu'elle est finie. Vrai quand elle l'est.
 	local stages = {}
 	local function stage(name, now)
@@ -1204,16 +1243,16 @@ function Terror.grab(gui, done, skin, how)
 			if now - start < before then
 				return
 			end
-			if death then
-				if not stage("before", now) then
-					return
-				end
+			if death and not stage("before", now) then
+				return
+			end
+			if death and death.after then
 				if not screamed and face(now) then
 					screamed = true
 					shoutOff(0.12)
-					rig.model.Parent = if death.after then nil else rig.model.Parent
+					rig.model.Parent = nil
 				end
-				if screamed and (not death.after or stage("after", now)) then
+				if screamed and stage("after", now) then
 					finish()
 				end
 				return
@@ -1229,10 +1268,8 @@ function Terror.grab(gui, done, skin, how)
 				if rip and rip(now - ripAt) then
 					finish()
 				end
-			elseif dragAt or face(now) then
-				if not how.drag or drag(now) then
-					finish()
-				end
+			elseif face(now) then
+				finish()
 			end
 		end)
 		if not ok then

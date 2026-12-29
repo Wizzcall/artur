@@ -36,6 +36,15 @@ Reconstruire : `rojo build -o DontTrustTheCopy.rbxlx` · Tests : `sh tests/run.s
 - **Taille du serveur** : 12 joueurs maximum.
 - **Questionnaire de maturité** : déclarer la peur forte, les sursauts, le sang et la décapitation.
 
+## Version 2.4 : attrapé, c'est mort
+- **Caméra** (`View.luau`) : on sort de la première personne avec N, la molette ou le bouton à l'écran, et on y revient de la même façon.
+- **Attrapé** (`Round:caught`) : plus de sous-sol. Le monstre tue sur place, avec une mort au hasard parmi `head`, `ceiling`, `floor`, `twist` (la nuque) et `rush` (la charge) ; `closet` si on était caché. Une mort de monstre par nuit, deux à partir de `Hungry` humains. Il ignore les deux copies : le procès a toujours lieu. La protection du Garde sauve une fois. La transformation du Double finit aussi par une mort, et lui coûte son attaque.
+- **Fantômes** (`World:_ghost`, `Ghosts.luau`) : les morts marchent dans la maison, traversent portes et vivants, ne se voient et ne s'entendent qu'entre eux.
+- **La Bête** : R pour se transformer, R pour redevenir humaine, sans minuterie. Elle enfonce les portes en courant dedans, même verrouillées, et tue à la première prise, même dans une armoire. Nouveau corps `fiend` dans `Creature` : noir, quatre pattes d'os dans le dos.
+- **Sons** : les huit « cris » étaient des effets musicaux. Ce sont maintenant de vrais cris de créatures, avec des basses qui ne saturent plus. Dès qu'on entend le monstre, il hurle (`Sfx.howl`) ; plus de murmures ni de souffles. Musiques plus sombres et plus fortes.
+- **Sang** (`Blood.luau`) : giclures, mains, mots, flaques et traînées dans chaque pièce ; chaque mort laisse les siennes. `Config.Blood = false` enlève tout.
+- **Équilibrage** : en simulation, les humains gagnent environ 65 % des parties à 8, et 50 % en mode difficile (`FusesPerParticipant`, `FusesHard`).
+
 ## Version 2.3 : la Bête
 - **Monstre aveugle** (`Blind`, `BlindNight` dans `Config`) : la nuit 2 toujours, la nuit 3 une fois sur deux, il remplace le traqueur. Il n'entend que ceux qui marchent normalement. Figé ou à pas de loup, on n'existe pas pour lui.
 - **Mode difficile** : bouton au vote de la map, il faut la moitié des joueurs. Le Double reste un clone ; le Tueur devient la Bête, donnée à un vrai joueur s'il en reste un. Sinon, un bot garde les pouvoirs du Tueur et le monstre aveugle rôde seul.

@@ -229,7 +229,7 @@ end
 local function stare(seconds)
 	local clear, calm = gloom(), Mirror.stare(seconds)
 	Sfx.play(Sounds.Dread.swell, 1.2)
-	local hush = Sfx.voice(ui.gui, Sounds.Dread.whispers, 0.7, 4, 7)
+	local hush = Sfx.voice(ui.gui, Sounds.Dread.howl, 0.7, 4, 7)
 	return function()
 		hush()
 		calm()
@@ -254,7 +254,7 @@ local function name(seconds)
 			TweenService:Create(l, TweenInfo.new(5), { TextTransparency = 1 }):Play()
 			Debris:AddItem(l, 5)
 			if n % 4 == 1 then
-				Sfx.play(Sounds.Dread.whispers, 1)
+				Sfx.play(Sounds.Dread.howl, 1)
 			end
 			task.wait(math.max(0.12, 1.2 - n * 0.05)) -- de plus en plus vite
 		end

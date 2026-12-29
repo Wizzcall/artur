@@ -133,7 +133,7 @@ local function alone()
 	local me = Players.LocalPlayer.Character
 	local here = viewpoint()
 	for _, model in workspace:GetChildren() do
-		if here and model ~= me and model:IsA("Model") and model:FindFirstChildOfClass("Humanoid") then
+		if here and model ~= me and model:IsA("Model") and not model:GetAttribute("Ghost") and model:FindFirstChildOfClass("Humanoid") then
 			if ((model:GetPivot().Position - here) * FLAT).Magnitude < 28 then
 				return false
 			end
@@ -410,7 +410,7 @@ local function build(seconds, allowed)
 			task.spawn(flicker)
 		elseif k > 0.75 and not breathed and feet then
 			breathed = true
-			play(Sounds.Dread.whispers, 0.7, feet - look * 5 + Vector3.new(0, 5, 0))
+			play(Sounds.Dread.howl, 0.7, feet - look * 5 + Vector3.new(0, 5, 0))
 		end
 		task.wait(0.05)
 	end

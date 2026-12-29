@@ -589,7 +589,7 @@ function Mutation.scene(gui, monster, done, style, skin)
 	TweenService:Create(grade, TweenInfo.new(0.8), { Brightness = -0.12, Saturation = -0.7, Contrast = 0.35 }):Play()
 	Music.duck(true)
 	play(Sounds.Haunt.breath, 1, 0.8)
-	local hush = Sfx.voice(gui, Sounds.Monster.voice, 0.5, 1.4, 2.2) -- il respire pendant qu'il se transforme
+	local hush = Sfx.voice(gui, Sounds.Haunt.growl, 0.7, 1.4, 2.2) -- il gronde pendant qu'il se transforme
 
 	local rig = Creature.build(skin and skin.look or Mutation.map or "stalker")
 	for _, limb in Creature.Limbs do

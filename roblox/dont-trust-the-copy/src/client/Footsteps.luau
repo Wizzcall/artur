@@ -77,7 +77,7 @@ function Footsteps.start()
 		for _, model in workspace:GetChildren() do
 			local root = model:IsA("Model") and model:FindFirstChild("HumanoidRootPart")
 			local humanoid = root and model:FindFirstChildOfClass("Humanoid")
-			if not humanoid or humanoid.Health <= 0 or model:GetAttribute("Beast") then
+			if not humanoid or humanoid.Health <= 0 or model:GetAttribute("Beast") or model:GetAttribute("Ghost") then
 				continue
 			end
 			local default = root:FindFirstChild("Running")

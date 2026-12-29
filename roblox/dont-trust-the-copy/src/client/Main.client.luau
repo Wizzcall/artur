@@ -43,6 +43,7 @@ local Rumble = require(script.Parent:WaitForChild("Rumble"))
 local Duet = require(script.Parent:WaitForChild("Duet"))
 local Prologue = require(script.Parent:WaitForChild("Prologue"))
 local Beast = require(script.Parent:WaitForChild("Beast"))
+local Ghosts = require(script.Parent:WaitForChild("Ghosts"))
 local Sculpt = require(script.Parent:WaitForChild("Sculpt"))
 Sculpt.start()
 Mutation.start()
@@ -191,6 +192,18 @@ sneakButton.Size = UDim2.fromScale(0.13, 0.075)
 sneakButton.Visible = false
 Sneak.start(sneakButton)
 
+-- Vue : dans ses yeux, ou de dos
+local viewButton = button(keysLayer, t("btn.view.out"), GREY, function()
+	View.set(not View.first)
+end)
+viewButton.AnchorPoint = Vector2.new(0, 0.5)
+viewButton.Position = UDim2.fromScale(0.02, 0.8)
+viewButton.Size = UDim2.fromScale(0.13, 0.075)
+viewButton.Visible = false
+View.changed = function(first)
+	viewButton.Text = t(if first then "btn.view.out" else "btn.view.in")
+end
+
 -- F, R, G, T et V sont au même endroit en AZERTY et en QWERTY (Q ne l'est pas)
 local POWER_KEYS = {
 	[Enum.KeyCode.F] = "attack",
@@ -289,8 +302,10 @@ nextButton.Position = UDim2.fromScale(0.98, 0.45)
 nextButton.Size = UDim2.fromScale(0.16, 0.1)
 nextButton.Visible = false
 
+-- Mort, on marche d'abord soi-même dans la maison ; le bouton passe ensuite aux yeux des vivants
 local function updateSpectate()
-	local subjects = {}
+	local own = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	local subjects = if own and player.Character:GetAttribute("Ghost") then { own } else {}
 	for _, model in spectated do
 		local humanoid = model.Parent and model:FindFirstChildOfClass("Humanoid")
 		if humanoid and humanoid.Health > 0 then
@@ -306,6 +321,7 @@ end
 local function stopSpectate()
 	spectated = {}
 	nextButton.Visible = false
+	Ghosts.see(false)
 	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
 	if humanoid then
 		workspace.CurrentCamera.CameraSubject = humanoid
@@ -765,6 +781,9 @@ Terror.start(myMonster, function()
 	return inRound and (gui.Enabled or filming) and not amDead and currentPhase == "HUNT" and not Beast.on() and not Prowler.near() and not Terror.busy() and not Mutation.busy() and not MiniGames.isOpen() and not Duet.isOpen()
 end, overlayGui)
 Haunts.peak = Terror.haunt
+Extras.near = function(subject)
+	return Ghosts.near(subject, spectated)
+end
 View.start(function()
 	return inRound and not amDead and (currentPhase == "CALM" or currentPhase == "HUNT")
 end, function()
@@ -826,7 +845,7 @@ function handlers.order(data)
 			orderLabel.Visible = false
 		end
 	end)
-	Sfx.play(Sounds.Dread.whispers, 1.5)
+	Sfx.play(Sounds.Haunt.knock, 2)
 end
 function handlers.shade(data)
 	Mirror.shade(overlayGui, data.at, myMonster())
@@ -847,22 +866,12 @@ function handlers.hunted(data)
 		end
 	end)
 end
--- Il t'a eu : son visage, puis le noir du sous-sol
-function handlers.caught(data)
-	huntToken += 1
-	MiniGames.close()
-	Tips.drop()
-	Prowler.stop()
-	Terror.grab(overlayGui, function()
-		showToast({ k = "toast.caught", seconds = data.seconds }, 6)
-	end, if data.look then { look = data.look } else nil, { drag = true })
-end
-
 function handlers.beast(data)
 	Beast.update(data)
 	if data.on ~= nil then
 		Sneak.allow(not data.on and inRound and not amDead and currentPhase == "HUNT")
 		torchButton.Visible = not data.on and inRound and not amDead and currentPhase == "HUNT"
+		viewButton.Visible = torchButton.Visible
 		for power, b in powerButtons do
 			b.Visible = usable(power)
 		end
@@ -956,6 +965,7 @@ function handlers.phase(data)
 	kit = if isDouble then KITS.double elseif isBeast then KITS.beast elseif isKiller then KITS.killer else {}
 	powers.Visible = next(kit) ~= nil and not amDead and data.phase == "HUNT"
 	torchButton.Visible = inRound and not amDead and (data.phase == "CALM" or data.phase == "HUNT")
+	viewButton.Visible = torchButton.Visible
 	Extras.phase(data.phase, inRound, amDead)
 	Tips.phase(data.phase, inRound, amDead)
 	Jobs.phase(data.phase, amDead)
@@ -1045,6 +1055,7 @@ function handlers.role(data)
 		hud.card(t("card." .. data.card), t("card." .. data.card .. ".sub"), if data.card == "double" or data.card == "killer" or data.card == "beast" then RED else BLUE)
 	end
 	torchButton.Visible = not amDead and (currentPhase == "CALM" or currentPhase == "HUNT")
+	viewButton.Visible = torchButton.Visible
 	Extras.phase(currentPhase, inRound, amDead)
 end
 
@@ -1145,7 +1156,6 @@ function handlers.scene(data)
 	if Mutation.scene(overlayGui, data.monster, function()
 		gui.Enabled = true
 		toast.Visible = false
-		showToast("toast.survived", 4)
 	end, nil, data) then
 		gui.Enabled = false
 	end
@@ -1372,6 +1382,7 @@ function handlers.dead(data)
 	hud.quiet(false)
 	Extras.phase(currentPhase, inRound, amDead)
 	torchButton.Visible = false
+	viewButton.Visible = torchButton.Visible
 	Torch.set(nil)
 	emoteBar.Visible = false
 	taskLabel.Visible = false
@@ -1394,7 +1405,8 @@ function handlers.dead(data)
 end
 
 function handlers.spectate(data)
-	spectated = data.models
+	spectated, spectateIndex = data.models, 1
+	Ghosts.see(true)
 end
 
 local function culprits(data)
@@ -1487,7 +1499,7 @@ while true do
 		local wait = math.ceil(attackReadyAt - os.clock())
 		if kit == KITS.beast then
 			wait = 0
-			powerButtons.beastTurn.Text = if Beast.on() then t({ k = "btn.beastBack", n = math.ceil(Beast.left()) }) else t("btn.beastTurn")
+			powerButtons.beastTurn.Text = if Beast.on() then t("btn.beastBack") else t("btn.beastTurn")
 		end
 		attackButton.Text = if kit == KITS.beast then t("btn.beastGrab") elseif wait > 0 then t({ k = "btn.attack.wait", n = wait }) else t("btn.attack")
 		attackButton.BackgroundTransparency = if wait > 0 then 0.6 else 0

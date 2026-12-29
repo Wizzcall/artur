@@ -1,6 +1,6 @@
 -- Tous les réglages du jeu sont ici : change une valeur, relance, teste.
 return {
-	Version = "2.3", -- affichée dans le diagnostic
+	Version = "2.4", -- affichée dans le diagnostic
 	Blood = true, -- un peu de sang sombre quand il arrache la tête ; faux : la même scène, sans une goutte
 	-- TEST DANS STUDIO UNIQUEMENT : "DOUBLE", "KILLER", "TARGET" (le vrai copié), "WITNESS", "DETECTIVE", "MEDIUM", "GUARD" ou nil (hasard)
 	ForceRole = nil :: string?,
@@ -13,9 +13,10 @@ return {
 	MaxParticipants = 12,
 	MinParticipants = 8, -- complété par des bots s'il manque des joueurs
 	MaxNights = 3,
+	FusesHard = 6.2, -- le même nombre en mode difficile, où l'on meurt davantage
 	DoubleMasks = 2, -- il faut démasquer le Double ce nombre de fois pour le bannir
 	BigGroup = 11, -- à partir de ce nombre de participants, deux victimes possibles par nuit
-	FusesPerParticipant = 8.4, -- fusibles à poser pour s'échapper = ce nombre x participants
+	FusesPerParticipant = 7.1, -- fusibles à poser pour s'échapper = ce nombre x participants
 
 	FusesExtra = 4, -- fusibles en plus par participant au-delà de MinParticipants
 
@@ -85,8 +86,8 @@ return {
 	-- LE TRAQUEUR : il rôde pendant la chasse, entend, voit et poursuit (src/server/Stalker.luau)
 	Stalker = {
 		From = 7, -- secondes de répit au début de la chasse
-		RestNight = { 1.5, 1, 0.5 }, -- de pire en pire, nuit après nuit
-		Rest = { 7, 11 }, -- absence après une prise
+		RestNight = { 1.3, 1, 0.7 }, -- de pire en pire, nuit après nuit
+		Rest = { 14, 19 }, -- absence après une mort
 		Clear = 30, -- distance souhaitée quand il apparaît (jamais moins de 18)
 		Roam = 7, -- vitesses, en studs par seconde ; un joueur court à 16
 		Seek = 13,
@@ -108,6 +109,7 @@ return {
 		SniffTime = 4.5, -- il écoute : bouger ou sortir, c'est être pris
 		Drift = 0.8, -- chance que sa ronde passe près de quelqu'un
 	},
+	Hungry = 9, -- à partir de ce nombre d'humains, les monstres peuvent en tuer deux par nuit ; sinon un seul
 	-- LE MONSTRE AVEUGLE : certaines nuits, c'est lui qui rôde. Il n'entend que ceux qui marchent normalement.
 	BlindNight = { 0, 1, 0.5 }, -- chance qu'il remplace l'autre, nuit 1, 2, 3
 	Blind = { -- ce qui change par rapport aux réglages au-dessus
@@ -120,21 +122,17 @@ return {
 
 	-- MODE DIFFICILE, voté au lobby : le complice du Double est une Bête, jouée par quelqu'un (src/server/Beast.luau)
 	Beast = {
-		From = 8, -- pas de transformation au tout début de la chasse
-		Time = 25, -- durée de la transformation
-		Rest = 16, -- puis il reste humain au moins ce temps
+		From = 8, -- il se transforme quand il veut, mais ne tue personne pendant ces premières secondes
+		Rest = 1.5, -- entre deux changements de forme
 		Reach = 7, -- distance pour attraper, et pendant un bond, et depuis le plafond
 		LeapReach = 9.5,
 		Drop = 9,
 		Miss = 1.2, -- attente après un coup dans le vide, et après une prise
-		Fed = 7,
+		Fed = 12,
 		LeapWait = 6,
 		EchoWait = 13,
 		EchoRange = 75,
-		Kills = 1, -- par nuit, et seulement quelqu'un qu'il a déjà attrapé
 	},
-	DarkTime = 10, -- attrapé : aucune lampe pendant ce temps
-	DarkSpark = 14, -- puis elle repart avec ces secondes de pile
 
 	-- Lampe de poche : elle ne s'use que pendant la chasse, et revient pleine à chaque nuit
 	TorchTime = 65,

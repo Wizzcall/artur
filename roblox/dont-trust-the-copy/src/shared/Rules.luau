@@ -96,7 +96,7 @@ function Rules.badges(p, won, isDouble, isKiller)
 		end
 	end
 	local human = not isDouble and not isKiller
-	add("survivor", won and human and p.alive and p.caught == 0 and not p.revived)
+	add("survivor", won and human and p.alive and not p.revived)
 	add("judge", human and p.goodVotes >= 2)
 	add("liar", won and isDouble)
 	add("accomplice", won and isKiller)

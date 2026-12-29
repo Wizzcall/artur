@@ -82,7 +82,7 @@ end
 local function build(point, look)
 	local rig = Creature.build(look)
 	rig.model.Name = "ProwlerBody"
-	Creature.scale(rig, if look == "beast" then 1.04 else 0.92)
+	Creature.scale(rig, if look == "fiend" then 1.16 elseif look == "beast" then 1.04 else 0.92)
 	local heart = Instance.new("Part")
 	heart.Name = "ProwlerHeart"
 	heart.Size, heart.Transparency = Vector3.one * 0.2, 1
@@ -98,7 +98,7 @@ local function build(point, look)
 	back.Parent = rig.model
 	heart.Parent = rig.model
 	rig.model.Parent = workspace.CurrentCamera
-	return { point = point, rig = rig, heart = heart, back = back, light = light, at = point.Position, stride = 0, steps = 0, voiceAt = 0, flickAt = 0, state = nil }
+	return { point = point, look = look, rig = rig, heart = heart, back = back, light = light, at = point.Position, stride = 0, steps = 0, voiceAt = 0, flickAt = 0, state = nil }
 end
 
 -- look() : le monstre de la map ; active() : faux quand une scène occupe l'écran
@@ -112,9 +112,10 @@ function Prowler.start(look, active)
 			end
 			return
 		end
-		if not body or body.point ~= point then
+		local wanted = point:GetAttribute("Look") or look()
+		if not body or body.point ~= point or body.look ~= wanted then -- la Bête a remplacé l'autre, ou l'inverse
 			drop()
-			body = build(point, point:GetAttribute("Look") or look())
+			body = build(point, wanted)
 		end
 		local me = Players.LocalPlayer
 		local own = point:GetAttribute("Rider") == tostring(me.UserId) -- c'est toi, la Bête
@@ -145,14 +146,8 @@ function Prowler.start(look, active)
 		if state ~= body.state then
 			body.state = state
 			if state == "spot" then
-				-- Un seul grand cri par poursuite, et seulement pour sa proie. Les autres l'entendent au loin.
-				if point:GetAttribute("Prey") == tostring(Players.LocalPlayer.UserId) then
-					-- Un râle grave, et il court. Le grand cri est réservé à l'instant où il t'attrape.
-					body.voice = Sfx.play(Sounds.Monster.layer, 3.2, body.heart, 0.6)
-				else
-					body.voice = Sfx.play(Sounds.Monster.layer, 2, body.heart, 0.6)
-				end
-				body.voice.RollOffMaxDistance = 150
+				-- Il t'a vu : le premier grand cri, placé, qui traverse la maison
+				body.voice = Sfx.howl(body.heart, 1)
 				body.loud = nil
 			end
 			body.voiceAt = now + 3
@@ -206,8 +201,8 @@ function Prowler.start(look, active)
 		body.heart.Position = face + body.way * 1.5 - Vector3.new(0, 1, 0)
 		body.back.Position = face - body.way * 2.2 + Vector3.new(0, 1.6, 0)
 		if now >= body.voiceAt then
-			body.voiceAt = now + (if state == "chase" then random:NextNumber(2.4, 3.6) else random:NextNumber(4, 7))
-			body.voice = Sfx.play(Sounds.Monster.voice, if state == "chase" then 2.4 else 1.6, body.heart, random:NextNumber(0.75, 0.9))
+			body.voiceAt = now + (if state == "chase" then random:NextNumber(2.6, 3.8) else random:NextNumber(5, 9))
+			body.voice = Sfx.howl(body.heart, if own then 0.35 elseif state == "chase" then 1 else 0.75)
 		end
 		if body.stride / math.pi > body.steps + 1 then
 			body.steps = math.floor(body.stride / math.pi)

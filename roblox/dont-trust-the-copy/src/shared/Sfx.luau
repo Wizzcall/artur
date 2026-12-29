@@ -85,8 +85,9 @@ end
 -- ===== LE CRI =====
 -- Trois sons à la même milliseconde : hurlement, rugissement, coup de basse. Ils sont fabriqués et chargés
 -- dès l'arrivée du joueur, et rejoués tels quels : un son créé au moment du cri partirait en retard sur l'image.
-local BANKS = { { "cry", 1.1, 0.66 }, { "layer", 2, 0.62 }, { "bass", 2.6, 0.8 } } -- liste, puissance, vitesse : très grave
-local beast, stock, turns = nil, nil, {}
+local BANKS = { { "cry", 3.5, 0.66 }, { "layer", 2, 0.62 }, { "bass", 1.4, 0.8 } } -- liste, puissance, vitesse : très grave.
+-- La basse porte le cri sans l'écraser : plus forte, elle saturait et on n'entendait plus la gorge
+local beast, house, stock, turns = nil, nil, nil, {}
 local current = nil -- le cri en cours : jamais deux à la fois
 Sfx.lag = 0 -- retard du casque (Bluetooth) : l'image attend d'autant (menu)
 
@@ -109,9 +110,20 @@ function Sfx.prepare()
 	beast = Instance.new("SoundGroup")
 	beast.Name = "Beast"
 	local tone = Instance.new("EqualizerSoundEffect")
-	tone.LowGain, tone.MidGain, tone.HighGain = 6, 0, -5
-	tone.Parent = beast
+	tone.LowGain, tone.MidGain, tone.HighGain = 4, 0, 2
+	tone.Priority, tone.Parent = 2, beast
+	-- Tout ce qui est faible dans le cri remonte : il reste énorme du début à la fin, sans saturer
+	local press = Instance.new("CompressorSoundEffect")
+	press.Threshold, press.Ratio, press.Attack, press.Release, press.GainMakeup = -24, 10, 0.005, 0.12, 20
+	press.Priority, press.Parent = 1, beast
 	beast.Parent = SoundService
+	-- Les hurlements placés dans la maison : mêmes basses, sans ce réglage, qui les ramènerait tous contre ton oreille
+	house = Instance.new("SoundGroup")
+	house.Name = "Howls"
+	local deep = Instance.new("EqualizerSoundEffect")
+	deep.LowGain, deep.MidGain, deep.HighGain = 6, 1, -2
+	deep.Parent = house
+	house.Parent = SoundService
 	local all = {}
 	for i in Sounds.Monster.cry do
 		stock[i], turns[i] = {}, i
@@ -234,6 +246,19 @@ function Sfx.roar(power, speed, special, only)
 		end
 	end)
 	return cry
+end
+
+-- LE MONSTRE, là où il est : un hurlement et son grondement, dans la maison. Jamais un souffle, jamais un murmure.
+function Sfx.howl(part, power)
+	Sfx.prepare()
+	local lead
+	for i, list in { Sounds.Monster.voice, Sounds.Monster.layer } do
+		local sound = Sfx.play(list, (if i == 1 then 3.4 else 2.2) * power, part, random:NextNumber(0.62, 0.8), 9)
+		sound.SoundGroup = house
+		sound.RollOffMinDistance, sound.RollOffMaxDistance = 16, 190
+		lead = lead or sound
+	end
+	return lead
 end
 
 -- Il est là, donc on l'entend : grognements et souffles, jamais en boucle, tant que `part` existe.

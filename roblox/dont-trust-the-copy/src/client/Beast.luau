@@ -18,17 +18,13 @@ local LOUD = 10 -- au-dessus de cette vitesse, on l'entend
 local FADE = 0.7 -- une silhouette reste visible ce temps après le dernier bruit
 local GLOW = Color3.fromRGB(255, 40, 24)
 
-local on, up, stopAt = false, false, 0
+local on, up = false, false
 local pieces, connection = {}, nil
 local heard = {} -- personnage -> { jusqu'à quand, halo }
 local shut = {} -- lampes et noms éteints chez lui seulement -> vrai
 
 function Beast.on()
 	return on
-end
-
-function Beast.left()
-	return math.max(0, stopAt - os.clock())
 end
 
 local function body()
@@ -71,7 +67,7 @@ end
 local function others()
 	local list = {}
 	for _, model in workspace:GetChildren() do
-		if model:IsA("Model") and model ~= Players.LocalPlayer.Character and model:FindFirstChild("HumanoidRootPart") and model:FindFirstChildOfClass("Humanoid") then
+		if model:IsA("Model") and model ~= Players.LocalPlayer.Character and not model:GetAttribute("Ghost") and model:FindFirstChild("HumanoidRootPart") and model:FindFirstChildOfClass("Humanoid") then
 			table.insert(list, model)
 		end
 	end
@@ -131,9 +127,9 @@ local function stop()
 	lift()
 end
 
-local function start(seconds)
+local function start()
 	stop()
-	on, stopAt = true, os.clock() + seconds
+	on = true
 	local root, humanoid = body()
 	if humanoid then
 		humanoid.WalkSpeed = SPEED
@@ -150,7 +146,7 @@ local function start(seconds)
 		table.insert(pieces, glow)
 	end
 	Sfx.play(Sounds.Haunt.bone, 3, nil, 0.6)
-	Sfx.play(Sounds.Monster.layer, 2.4, nil, 0.7)
+	Sfx.roar(0.7, 0.85)
 	local clock = 0
 	connection = RunService.Heartbeat:Connect(function(dt)
 		clock += dt
@@ -161,11 +157,11 @@ local function start(seconds)
 	end)
 end
 
--- Ce que dit le serveur : { on, seconds } | { leap } | { echo } | { up } | { miss }
+-- Ce que dit le serveur : { on } | { leap } | { echo } | { up } | { miss }
 function Beast.update(data)
 	if data.on ~= nil then
 		if data.on then
-			start(data.seconds)
+			start()
 		else
 			stop()
 		end

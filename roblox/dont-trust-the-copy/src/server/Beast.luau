@@ -1,5 +1,6 @@
 -- La Bête : en mode difficile, le complice du Double est un monstre joué par quelqu'un.
--- Le jour et au procès, il a l'air humain. Pendant la chasse, il se transforme, chasse à l'oreille, puis redevient humain.
+-- Le jour et au procès, il a l'air humain. Pendant la chasse, il se transforme quand il veut, le reste autant qu'il veut,
+-- et redevient humain quand il veut (R).
 -- Aucune API Roblox ici : tout passe par `world`, comme dans Round.
 local Beast = {}
 
@@ -12,7 +13,7 @@ function Beast.install(Round)
 		return self:isBeast(p) and p.alive and not p.hidden and not p.trappedUntil and self.phase == "HUNT" and not self:outcome()
 	end
 
-	-- Se transformer, ou redevenir humain avant la fin
+	-- R : se transformer. R encore : redevenir humain.
 	function Round:beastTurn(p)
 		if not self:beastFree(p) then
 			return false
@@ -21,18 +22,18 @@ function Beast.install(Round)
 			self:beastEnd(p)
 			return true
 		end
-		local now, c = self.world:now(), self.config.Beast
-		local wait = math.max(self.phaseStart + c.From, self.beastReady or 0) - now
+		local now = self.world:now()
+		local wait = (self.beastReady or 0) - now
 		if wait > 0 then
 			self.world:send(p, "toast", { text = { k = "toast.beast.wait", n = math.ceil(wait) } })
 			return false
 		end
 		p.carrying, p.game, p.torch = false, nil, false
-		p.beast = { stop = now + c.Time, grab = now + 1, leap = 0, echo = 0, climb = 0, leapUntil = 0, up = false }
+		p.beast = { grab = now + 0.6, leap = 0, echo = 0, climb = 0, leapUntil = 0, up = false }
 		self:updateTorches()
 		self.world:voice(p, false) -- on reconnaîtrait sa voix
 		self.world:beast(p, true)
-		self.world:send(p, "beast", { on = true, seconds = c.Time })
+		self.world:send(p, "beast", { on = true })
 		return true
 	end
 
@@ -49,7 +50,7 @@ function Beast.install(Round)
 
 	function Round:updateBeast()
 		local p = self.killer
-		if p and p.beast and (self.world:now() >= p.beast.stop or not p.alive or self.phase ~= "HUNT") then
+		if p and p.beast and (not p.alive or self.phase ~= "HUNT") then
 			self:beastEnd(p)
 		end
 	end
@@ -109,9 +110,13 @@ function Beast.install(Round)
 		return true
 	end
 
-	-- La première prise traîne au sous-sol. La deuxième, sur la même personne, tue : une fois par nuit.
+	-- Attraper, c'est tuer. Il peut aussi arracher quelqu'un de son armoire.
 	function Round:beastGrab(p)
 		local c, now = self.config.Beast, self.world:now()
+		if now < self.phaseStart + c.From then
+			self.world:send(p, "toast", { text = { k = "toast.beast.wait", n = math.ceil(self.phaseStart + c.From - now) } })
+			return false
+		end
 		if not spend(self, p, "grab", c.Miss) then
 			return false
 		end
@@ -119,9 +124,9 @@ function Beast.install(Round)
 		local reach = if b.up then c.Drop elseif now < b.leapUntil then c.LeapReach else c.Reach
 		local victim, best = nil, reach
 		for _, other in self:living() do
-			if other ~= p and not other.hidden and not other.trappedUntil then
+			if other ~= p and type(other.hidden) ~= "table" and not other.trappedUntil and not self:spared(other) then
 				local distance = self.world:distance(p, other)
-				if distance <= best and self.world:sees(p, other) then
+				if distance <= best and (other.hidden or self.world:sees(p, other)) then
 					victim, best = other, distance
 				end
 			end
@@ -131,33 +136,19 @@ function Beast.install(Round)
 			self.world:beastUp(p, false)
 			self.world:send(p, "beast", { up = false })
 		end
+		if victim and self:hunger() <= 0 then
+			self.world:send(p, "toast", { text = "toast.beast.full", seconds = 4 })
+			victim = nil
+		end
 		if not victim then
 			self.world:send(p, "beast", { miss = true })
 			return false
 		end
 		b.grab = now + c.Fed
-		if self.world:sheltered(victim) then
-			self.world:send(victim, "toast", { text = "power.saved", seconds = 4 })
+		if not self:caught(victim, { look = "fiend", cry = p.cry }) then
 			return false
 		end
-		-- Le vrai n'est jamais tué : il lui faut son procès. Le Double non plus.
-		local deadly = victim.clawed and self.beastKills < c.Kills and victim ~= self.target and not self:isEvil(victim)
-		if deadly and victim == self.guarded then
-			self.guarded = nil
-			deadly = false
-			self.world:send(self.guard, "toast", { text = { k = "toast.guardWorked", name = victim.name }, seconds = 5 })
-		end
-		if deadly then
-			self.beastKills += 1
-			p.kills += 1
-			self:screamAt(victim)
-			self:spook(victim, "beast")
-			self:eliminate(victim, { look = "beast", cry = p.cry })
-		elseif self:caught(victim, "beast") then
-			victim.clawed = true
-		else
-			return false
-		end
+		p.kills += 1
 		self.world:send(p, "powers", { power = "attack", seconds = c.Fed })
 		return true
 	end

@@ -468,6 +468,7 @@ local function playRound(hard)
 
 	world.round = nil
 	for _, player in Players:GetPlayers() do
+		Voice.ghost(player, false)
 		Voice.allow(player, true)
 	end
 	toClient:FireAllClients("camera", {})

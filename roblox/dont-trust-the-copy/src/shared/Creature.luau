@@ -20,6 +20,7 @@ local TINTS = {
 	void = Color3.fromRGB(96, 52, 150),
 	ivory = Color3.fromRGB(255, 255, 255),
 	beast = Color3.fromRGB(196, 74, 62), -- l'écorché : le monstre aveugle
+	fiend = Color3.fromRGB(58, 50, 56), -- la Bête jouée par un joueur : noire, mouillée
 	-- Un look par map
 	cabin = Color3.fromRGB(150, 186, 222), -- gelé
 	school = Color3.fromRGB(222, 212, 196), -- uniforme déchiré
@@ -39,6 +40,7 @@ Creature.Looks = {
 	toxic = { skin = rgb(84, 122, 62), dark = rgb(34, 54, 28), bone = rgb(204, 214, 160), hole = rgb(2, 8, 2), eye = rgb(170, 255, 60), hair = rgb(18, 26, 14) },
 	gold = { skin = rgb(196, 150, 56), dark = rgb(92, 62, 20), bone = rgb(244, 226, 170), hole = rgb(10, 6, 0), eye = rgb(255, 255, 255), hair = rgb(60, 40, 12) },
 	beast = { skin = rgb(112, 38, 34), dark = rgb(52, 14, 16), bone = rgb(214, 200, 168), hole = rgb(10, 0, 2), eye = rgb(52, 14, 16), hair = rgb(30, 8, 10) },
+	fiend = { skin = rgb(34, 28, 32), dark = rgb(14, 10, 14), bone = rgb(196, 184, 158), hole = rgb(4, 0, 2), eye = rgb(206, 204, 190), hair = rgb(8, 6, 8) },
 	-- Codes secrets seulement
 	void = { skin = rgb(46, 26, 74), dark = rgb(18, 8, 34), bone = rgb(196, 170, 230), hole = rgb(4, 0, 10), eye = rgb(255, 60, 240), hair = rgb(24, 8, 44) },
 	ivory = { skin = rgb(236, 232, 226), dark = rgb(150, 140, 136), bone = rgb(250, 248, 240), hole = rgb(20, 0, 0), eye = rgb(255, 0, 0), hair = rgb(230, 226, 220) },
@@ -230,7 +232,7 @@ end
 -- ===== Habillage par map =====
 -- Pièce : { membres, largeur, hauteur, profondeur, x, y, z, couleur, matière, rx, rz, forme, transparence }
 -- en studs, centrée sur le membre. x et rz s'inversent sur le côté gauche.
-local DRESS = { cabin = {}, school = {}, hospital = {}, beast = {} }
+local DRESS = { cabin = {}, school = {}, hospital = {}, beast = {}, fiend = {} }
 do
 	local ARM = { "LeftUpperArm", "RightUpperArm" }
 	local FOREARM = { "LeftLowerArm", "RightLowerArm" }
@@ -316,14 +318,48 @@ do
 			freeze(limbs, 0.09, 0.45 + (i + k) % 3 * 0.25, 0.09, 0.16 - k % 3 * 0.16, 0.9 - k * 0.5, 0.26, ice, M.Ice, 8, 0, nil, 0.15)
 		end
 	end
+	-- LA BÊTE D'UN JOUEUR : quatre pattes d'os lui sortent du dos, et trop d'yeux, tous morts
+	local tar, horn, claw, dead, wet = rgb(20, 16, 20), rgb(96, 78, 58), rgb(58, 46, 40), rgb(104, 92, 74), rgb(56, 5, 9)
+	local function spawn(...)
+		table.insert(DRESS.fiend, { ... })
+	end
+	for i, e in { { 0.27, 0.1, 0.1 }, { 0.13, 0.33, 0.07 }, { 0.4, 0.3, 0.06 }, { 0.26, 0.5, 0.08 }, { 0.08, 0.58, 0.05 }, { 0.47, 0.08, 0.055 } } do
+		for _, s in { -1, 1 } do
+			local x, y, w = s * (e[1] + i % 2 * 0.02 * s), e[2] + s * 0.03, e[3] * (if s < 0 then 1.15 else 1)
+			local z = -0.66 + (x * x) * 0.75 + math.max(0, y - 0.2) * 0.42
+			spawn(HEAD, w, w * 0.85, 0.08, x, y, z - 0.01, dead, M.SmoothPlastic, 0, 0)
+		end
+	end
+	for _, s in { -1, 1 } do -- des crocs de chaque côté de la mâchoire
+		for i = 0, 2 do
+			spawn(JAW, 0.075, 0.5 - i * 0.07, 0.08, s * (0.4 + i * 0.07), -0.42 + i * 0.12, -0.52 + i * 0.2, horn, M.SmoothPlastic, 38 - i * 10, s * (-34 - i * 12))
+		end
+		spawn(CHEST, 0.5, 1.6, 0.4, s * 0.5, 0.1, -0.5, wet, M.SmoothPlastic, 0, s * 12) -- la poitrine ouverte
+		for i = 0, 4 do -- les côtes qui en sortent
+			spawn(CHEST, 0.11, 0.95 - i * 0.08, 0.11, s * (0.62 - i * 0.03), 0.8 - i * 0.36, -0.78, horn, M.SmoothPlastic, -38, s * (58 + i * 4))
+		end
+	end
+	for f = -2, 2 do
+		spawn({ "LeftHand", "RightHand" }, 0.12, 1.25, 0.12, f * 0.17, -1.5, -0.25, claw, M.SmoothPlastic, 16, f * 7)
+	end
+	for _, k in { "Back1", "Back2" } do
+		local upper, lower = { "Left" .. k .. "Upper", "Right" .. k .. "Upper" }, { "Left" .. k .. "Lower", "Right" .. k .. "Lower" }
+		spawn(upper, 0.36, 3.5, 0.36, 0, 0, 0, tar, M.SmoothPlastic, 0, 0)
+		spawn(upper, 0.5, 0.55, 0.5, 0, 1.6, 0, horn, M.SmoothPlastic, 0, 0) -- le coude, à nu
+		spawn(upper, 0.6, 0.7, 0.6, 0, -1.6, 0, wet, M.SmoothPlastic, 0, 0) -- là où ça a percé la peau
+		spawn(lower, 0.26, 3.2, 0.26, 0, -0.2, 0, tar, M.SmoothPlastic, 0, 0)
+		spawn(lower, 0.17, 2.2, 0.17, 0, 1.7, 0, horn, M.SmoothPlastic, 0, 0) -- et la pointe
+	end
 	-- La Bête : pas d'yeux, une crinière d'os, l'échine qui perce
 	local raw, bone, tip = rgb(84, 26, 24), rgb(178, 160, 128), rgb(40, 16, 16)
 	local function grow(...)
 		table.insert(DRESS.beast, { ... })
 	end
 	for _, s in { -1, 1 } do -- la peau a poussé par-dessus les yeux
-		grow(HEAD, 0.5, 0.42, 0.34, s * 0.28, 0.12, -0.64, raw, M.SmoothPlastic, 0, s * 12)
-		grow(HEAD, 0.34, 0.05, 0.1, s * 0.28, 0.1, -0.8, tip, M.SmoothPlastic, 0, s * 12) -- une cicatrice à la place
+		grow(HEAD, 0.46, 0.4, 0.16, s * 0.27, 0.1, -0.6, tip, M.SmoothPlastic, 0, s * 12)
+		for k = -2, 2 do -- cousue de travers
+			grow(HEAD, 0.035, 0.36 - math.abs(k) * 0.05, 0.05, s * 0.27 + k * 0.075, 0.1, -0.69 + math.abs(k) * 0.02, raw, M.SmoothPlastic, 0, k * 11 + s * 8)
+		end
 	end
 	for row = 0, 2 do -- une crinière d'os, couchée vers l'arrière
 		for k = -2, 2 do
@@ -381,11 +417,12 @@ function Creature.build(lookName)
 			meshPiece(rig, limb, if limb == "LeftHand" then limb else kindOf(limb), tint)
 		end
 		meshPiece(rig, "Jaw", "Jaw", tint)
-		if lookName ~= "beast" then
+		local bald = lookName == "beast" or lookName == "fiend"
+		if not bald then
 			meshPiece(rig, "Hair", "Hair", if lookName == "cabin" then look.hair else Color3.new(1, 1, 1))
 		end
 		-- Deux lueurs au fond des orbites
-		for _, s in if lookName == "beast" then {} else { -1, 1 } do
+		for _, s in if bald then {} else { -1, 1 } do
 			local eye = Instance.new("Part")
 			eye.Name = "Eye"
 			eye.Shape = Enum.PartType.Ball
@@ -430,6 +467,24 @@ function Creature.show(rig, limb, visible)
 	end
 end
 
+-- Les pattes du dos, quand le monstre en a. Debout, elles cherchent devant lui ; à quatre pattes, elles courent avec lui.
+local function backs(rig, put, chest, stride, down)
+	if not rig.limbs.LeftBack1Upper then
+		return
+	end
+	local A = CFrame.Angles
+	for name, s in { Left = -1, Right = 1 } do
+		for i = 1, 2 do
+			local wave = math.sin(stride * 1.3 + i * 1.9 + s) * (if down then 0.3 else 0.12)
+			local root = CFrame.new((chest * CFrame.new(s * 0.4, 0.85 - i * 0.6, 0.45)).Position)
+			local upper = root * A((if i == 1 then -0.45 else 0.35) + wave, 0, -s * (if down then 0.95 else 0.35 + i * 0.35))
+			put(name .. "Back" .. i .. "Upper", upper * CFrame.new(0, 1.7, 0))
+			local lower = upper * CFrame.new(0, 3.4, 0) * A(if down then 0 else -0.75, 0, -s * (if down then 1.75 else 1.35 - i * 0.2))
+			put(name .. "Back" .. i .. "Lower", lower * CFrame.new(0, 1.7, 0))
+		end
+	end
+end
+
 -- `feet` : position au sol, tournée vers -Z. `stride` : avancement de la marche en radians,
 -- `effort` : 0 immobile, 1 course. `reach` : 0 bras ballants, 1 bras tendus vers la proie.
 -- `jaw` : 0 bouche fermée, 1 mâchoire décrochée. Renvoie le centre du visage.
@@ -449,6 +504,7 @@ function Creature.pose(rig, feet, stride, effort, reach, tilt, jaw)
 	put("LowerTorso", hips)
 	local chest = hips * CFrame.new(0, 0.5, 0) * A(lean, swing * 0.2, 0) * CFrame.new(0, 1.45, 0)
 	put("UpperTorso", chest)
+	backs(rig, put, chest, stride, false)
 	local head = chest * CFrame.new(0, 1.35, -0.2) * A(-lean * 1.3, 0, tilt or 0.18) * CFrame.new(0, 1.1, -0.55)
 	put("Head", head)
 	put("Hair", head)
@@ -486,6 +542,7 @@ function Creature.crawl(rig, feet, stride, tilt, jaw, twist)
 	put("LowerTorso", hips)
 	local chest = hips * CFrame.new(0, 0.5, 0) * A(-0.1, 0, math.sin(stride) * -0.2) * CFrame.new(0, 1.45, 0)
 	put("UpperTorso", chest)
+	backs(rig, put, chest, stride, true)
 	local head = chest * CFrame.new(0, 1.5, -0.1) * A(1.42, 0, tilt or 0) * CFrame.new(0, 0.55, -0.75) * A(0, 0, twist or 0)
 	put("Head", head)
 	put("Hair", head)

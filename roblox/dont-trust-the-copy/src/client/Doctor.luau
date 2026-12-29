@@ -28,7 +28,7 @@ end)
 -- Les familles de sons qu'on entend quand ça fait peur
 local FAMILIES = {
 	{ "montée", Sounds.Dread.rise }, { "nappe", Sounds.Dread.swell }, { "boum", Sounds.Dread.boom },
-	{ "impact", Sounds.Dread.hit }, { "murmures", Sounds.Dread.whispers }, { "piqûre", Sounds.Haunt.sting },
+	{ "impact", Sounds.Dread.hit }, { "hurlements", Sounds.Dread.howl }, { "piqûre", Sounds.Haunt.sting },
 	{ "ruée", Sounds.Haunt.rush }, { "voix", Sounds.Monster.voice }, { "souffle", Sounds.Haunt.breath },
 	{ "poursuite", Sounds.Music.CHASE[1] }, { "cri monstre", Sounds.Monster.cry }, { "basse", Sounds.Monster.bass },
 	{ "cri humain", Sounds.Scream }, { "musique calme", Sounds.Music.CALM[1] }, { "musique chasse", Sounds.Music.HUNT[1] },

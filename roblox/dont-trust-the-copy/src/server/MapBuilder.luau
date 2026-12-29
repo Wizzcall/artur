@@ -1,5 +1,6 @@
 -- Construit le lobby, la salle du procès et, à chaque partie, la map choisie.
 local Lighting = game:GetService("Lighting")
+local Blood = require(script.Parent.Blood)
 local Basement = require(script.Parent.Basement)
 local Props = require(script.Parent.Props)
 local Stations = require(script.Parent.Stations)
@@ -720,6 +721,7 @@ function MapBuilder.buildArena(id, parent)
 		end
 
 		clutter(folder, theme, center, room.floor, random)
+		Blood.room(folder, center, ROOM / 2 - 0.5)
 
 		-- Mission de la pièce, contre le mur du fond
 		local kind = Stations.Kinds[index]

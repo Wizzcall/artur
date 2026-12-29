@@ -43,7 +43,7 @@ function Round.new(world, config, rules, rng, participants)
 	self.copied = {}
 	self.duos, self.asked, self.returning = {}, {}, nil
 	self.returns = if #participants >= config.BigGroup then 2 else 1 -- retours d'entre les morts, par partie
-	self.hard, self.beastReady, self.beastKills = false, nil, 0 -- mode difficile : voir Beast.luau
+	self.hard, self.beastReady, self.eaten = false, nil, 0 -- mode difficile : voir Beast.luau
 	self.graves = {} -- les têtes arrachées, pour le ralenti de la fin
 	self.votes = {}
 	self.answers = {}
@@ -59,9 +59,8 @@ function Round.new(world, config, rules, rng, participants)
 		p.tasks, p.tasksDone, p.doors, p.hides = {}, 0, 0, 0
 		p.sayReady, p.hauntReady, p.flawed = 0, 0, false
 		p.torch, p.lit, p.battery = false, false, config.TorchTime
-		p.caught, p.darkUntil = 0, nil
 		p.powerNight, p.path = 0, {}
-		p.beast, p.clawed = nil, false
+		p.beast = nil
 		p.duo, p.duosDone, p.held, p.revived, p.knows = nil, 0, 0, false, nil
 		p.sniffed, p.stirred, p.roomNight, p.facts = false, false, 0, nil
 	end
@@ -164,14 +163,6 @@ function Round:updateTorches()
 	self.torchAt = now
 	local usable = self.phase == "CALM" or self.phase == "HUNT"
 	for _, p in self.participants do
-		if p.darkUntil and now >= p.darkUntil then
-			p.darkUntil = nil
-			p.battery = math.max(p.battery, self.config.DarkSpark)
-			if p.alive and self.phase == "HUNT" then
-				self.world:send(p, "toast", { text = "toast.relit", seconds = 4 })
-				self:sendTorch(p)
-			end
-		end
 		if p.lit and self.phase == "HUNT" then
 			p.battery = math.max(0, p.battery - elapsed)
 			if p.battery <= 0 then
@@ -541,13 +532,13 @@ function Round:sendProgress()
 end
 
 -- Retient la dernière grosse peur d'un joueur, pour la photo du bilan
-function Round:spook(p, kind)
+function Round:spook(p, kind, look)
 	p.scares += 1
-	p.scare = { kind = kind, night = self.night, room = self.world:room(p), look = if kind == "beast" then "beast" else nil }
+	p.scare = { kind = kind, night = self.night, room = self.world:room(p), look = look }
 end
 
 -- Les façons de mourir pendant la chasse, au hasard. Tué dans une armoire : elle se referme sur toi.
-local DEATHS = { "head", "ceiling", "floor" }
+local DEATHS = { "head", "ceiling", "floor", "twist", "rush" }
 
 -- `by` : le coupable, dont la victime voit le monstre ; `death` : une mort imposée
 function Round:eliminate(p, by, death)
@@ -594,18 +585,34 @@ function Round:canStrike(p)
 	return true
 end
 
-function Round:strike(p, victim)
+-- Protégé par le Garde ? La protection ne sert qu'une fois, contre n'importe quel monstre.
+function Round:shielded(victim)
+	if victim ~= self.guarded then
+		return false
+	end
+	self.guarded = nil
+	self.world:sound("snap")
+	self.world:send(victim, "toast", { text = "toast.saved", seconds = 5 })
+	self.world:send(self.guard, "toast", { text = { k = "toast.guardWorked", name = victim.name }, seconds = 5 })
+	return true
+end
+
+function Round:spend()
 	self.strikes -= 1
-	local saved = victim == self.guarded
+	if self.strikes <= 0 then
+		for _, evil in { self.double, self.killer } do
+			self.world:send(evil, "powers", { attackUsed = true })
+		end
+	end
+end
+
+function Round:strike(p, victim)
+	self:spend()
 	if p == self.killer then
 		self.world:weapon(p) -- la lame se voit : attention aux témoins
 	end
-	if saved then -- la protection ne sert qu'une fois
-		self.guarded = nil
-		self.world:sound("snap")
+	if self:shielded(victim) then
 		self.world:send(p, "toast", { text = "toast.guarded" })
-		self.world:send(victim, "toast", { text = "toast.saved", seconds = 5 })
-		self.world:send(self.guard, "toast", { text = { k = "toast.guardWorked", name = victim.name }, seconds = 5 })
 	else
 		p.kills += 1
 		local inside = type(victim.hidden) == "number"
@@ -613,11 +620,6 @@ function Round:strike(p, victim)
 		self:screamAt(victim)
 		self:spook(victim, "death")
 		self:eliminate(victim, p, if inside then "closet" else nil)
-	end
-	if self.strikes <= 0 then
-		for _, evil in { self.double, self.killer } do
-			self.world:send(evil, "powers", { attackUsed = true })
-		end
 	end
 	return true
 end
@@ -812,34 +814,41 @@ function Round:brush(p)
 	self.world:send(p, "toast", { text = "toast.brushed", seconds = 5 })
 end
 
--- Le Traqueur t'a eu. Tu ne meurs pas : tu perds ta lampe, ton fusible, et tu te réveilles au sous-sol.
--- Le Double et le Tueur aussi : sinon il les dénoncerait.
--- `look` : le monstre qui l'a pris, si ce n'est pas celui de la map
-function Round:caught(p, look)
-	if self.phase ~= "HUNT" or not p.alive or p.trappedUntil or p.inScene or p.beast or type(p.hidden) == "table" or self:outcome() then
+-- Les deux copies sont à l'abri des monstres : le vrai doit arriver jusqu'au procès.
+-- Comme ils ignorent les deux de la même façon, ça ne dit pas laquelle est la fausse.
+function Round:spared(p)
+	return p == self.double or p == self.target
+end
+
+-- Combien de morts les monstres peuvent encore faire cette nuit : sinon il n'y aurait plus personne au procès
+function Round:hunger()
+	local humans = self:living(function(p)
+		return not self:isEvil(p)
+	end)
+	return (if #humans + self.eaten >= self.config.Hungry then 2 else 1) - self.eaten
+end
+
+-- Le monstre t'a eu : il t'arrache la tête.
+-- `by` : { look, cry } de celui qui l'a pris, si ce n'est pas le monstre de la map
+function Round:caught(p, by)
+	if self.phase ~= "HUNT" or not p.alive or p.trappedUntil or p.inScene or p.beast or type(p.hidden) == "table" or self:spared(p) or self:hunger() <= 0 or self:outcome() then
 		return false
 	end
 	if self.world:sheltered(p) then -- la bulle du Garde l'arrête net
 		self.world:send(p, "toast", { text = "power.saved", seconds = 4 })
 		return false
 	end
+	local inside = type(p.hidden) == "number"
 	self:unhide(p)
-	if p == self.double then
-		self:endFlaw()
+	if self:shielded(p) then
+		return false
 	end
+	self.eaten += 1
 	if not self:isEvil(p) then
-		self:spook(p, look or "stalker")
+		self:spook(p, if by and by.look == "fiend" then "beast" else "stalker", by and by.look)
 	end
-	p.caught += 1
-	p.facts.caught = true
-	p.facts.below = p.facts.below or not p.isBot
-	p.carrying, p.game = false, nil
-	p.battery, p.torch = 0, false
-	p.darkUntil = self.world:now() + self.config.DarkTime
-	self:updateTorches()
-	self:sendTorch(p)
-	self.world:drag(p)
-	self.world:send(p, "caught", { seconds = self.config.DarkTime, look = look })
+	self:screamAt(p)
+	self:eliminate(p, by or {}, if inside then "closet" else nil)
 	return true
 end
 
@@ -876,12 +885,19 @@ function Round:updateTraps()
 	for _, p in self.participants do
 		if p.trappedUntil and self.world:now() >= p.trappedUntil then
 			local changed = p.inScene and p == self.double
+			local prey = p.inScene and p ~= self.double
 			p.trappedUntil, p.inScene = nil, nil
 			self.world:snare(p, false)
 			if changed and self.phase == "HUNT" then -- il redevient humain, mais pas tout à fait
 				self.traceUntil = self.world:now() + self.config.TraceTime
 				self.world:claw(p)
 				self.world:send(p, "toast", { text = { k = "toast.trace", n = self.config.TraceTime }, seconds = 5 })
+			elseif prey and self.phase == "HUNT" and not self:outcome() then
+				-- Il a repris son visage volé. On croit que c'est fini.
+				if not self:shielded(p) then
+					self.double.kills += 1
+					self:eliminate(p, self.double, "head")
+				end
 			end
 		end
 	end
@@ -1029,9 +1045,9 @@ function Round:canScare(p)
 	return not self:isEvil(p) and not p.hidden and not p.trappedUntil and p.scaredNight ~= self.night and self:isolated(p)
 end
 
--- Le Double devient monstre devant un joueur seul, qui survit mais reste sonné
+-- Le Double devient monstre devant un joueur seul, puis lui arrache la tête. Ça lui coûte son attaque de la nuit.
 function Round:scare(p)
-	if not self:canUsePower(p, "scare") then
+	if not self:canUsePower(p, "scare") or not self:canStrike(p) then
 		return false
 	end
 	local left = self.config.HuntTime - (self.world:now() - self.phaseStart)
@@ -1049,6 +1065,7 @@ function Round:scare(p)
 		return false
 	end
 	self:endFlaw()
+	self:spend()
 	local now = self.world:now()
 	victim.scaredNight = self.night
 	for _, one in { p, victim } do
@@ -1283,7 +1300,7 @@ function Round:calm()
 	self.world:nightfall(self.night)
 	-- Partagé entre le Double et le Tueur : le premier qui frappe l'utilise
 	self.strikes = if #self:living() >= self.config.BigGroup then 2 else 1
-	self.beastKills = 0
+	self.eaten = 0 -- morts dues aux monstres cette nuit
 	self.trapsLeft = { trap = self.config.TrapsPerNight, doll = self.config.DollsPerNight }
 	local totems = self.rules.shuffle(self.rng, self.config.Totems)
 	for i, p in self:living() do
@@ -1353,7 +1370,7 @@ function Round:comeBack()
 	end
 	self.returns -= 1
 	p.alive, p.revived = true, true
-	p.carrying, p.hidden, p.trappedUntil, p.inScene, p.darkUntil, p.game = false, nil, nil, nil, nil, nil
+	p.carrying, p.hidden, p.trappedUntil, p.inScene, p.game = false, nil, nil, nil, nil
 	p.torch, p.lit, p.battery = false, false, self.config.TorchTime
 	p.hideReady, p.crawlReady = 0, 0
 	self.world:send(p, "revived", {})
@@ -1370,7 +1387,7 @@ function Round:blackout()
 	local finish = self.world:now() + self.config.BlackoutTime
 	self.world:send(nil, "blackout", { on = true })
 	self.world:sound("blackout")
-	self.world:sound("whispers")
+	self.world:sound("howl")
 	self.world:lights("off")
 	self.world:wait(1) -- laisse l'écran devenir noir avant toute transformation
 	-- Quelqu'un a pu quitter la partie pendant l'attente
@@ -1734,6 +1751,9 @@ end
 function Round:run(forced)
 	self:chooseRoles(forced)
 	self:assignJobs(forced)
+	if self.hard then -- choisi après la création de la partie
+		self.needed -= math.floor(#self.participants * (self.config.FusesPerParticipant - self.config.FusesHard))
+	end
 	self:sendProgress()
 	for night = 1, self.config.MaxNights do
 		self.night = night
