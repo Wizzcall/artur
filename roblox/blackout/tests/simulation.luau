@@ -499,10 +499,10 @@ do
 		end
 	end
 	niveau(0, 0, 14, { entree = { 0, 20 }, telephone = { -10.4, 20 }, cuisine = { 18.6, 13 }, bibliotheque = { -22.5, -17 }, coffre = { -25.5, -10.2 },
-		debarras = { 2.2, -19.6 }, machine = { 11.9, -25.6 }, escalier = { -4, -9 }, descente = { 27, -10 }, salon = { -20, 12 }, photo1 = { -28.6, 20.6 }, photo2 = { 5.6, -11.4 }, photo4 = { 20.6, -13.4 } })
-	niveau(13, 0, -4, { lampe = { -10.3, 14 }, bain = { 10, 12 }, miroir = { 8.8, 13 }, bureau = { 2.4, 20.6 }, bureauG = { -2.4, 20.4 }, journal = { 12, -26 },
+		debarras = { 2.2, -19.6 }, machine = { 11.9, -25.6 }, escalier = { -4, -9 }, descente = { 27, -10 }, salon = { -20, 12 }, photo1 = { -13.6, 22 }, photo2 = { 5.6, -11.4 }, photo4 = { 20.6, -13.4 } })
+	niveau(13, 0, -4, { lampe = { -10.3, 14 }, bain = { 9.5, 21 }, miroir = { 8.8, 13 }, bureau = { 2.4, 20.6 }, bureauG = { -2.4, 20.4 }, journal = { 12, -26 },
 		cleMamie = { -15.4, -26 }, galerie = { 4, -25 }, lit = { -20, -20.5 }, photo3 = { 5.8, 3.4 } })
-	niveau(-13, 20, -20, { tableau = { -15.3, -20 }, dessin = { -12.4, -4 }, ours = { 21.5, -22 }, bas = { 23, -26 }, photo5 = { -9, -24.6 } })
+	niveau(-13, 20, -20, { tableau = { -15.3, -20 }, dessin = { -12.4, -6.5 }, ours = { 21.5, -22 }, bas = { 23, -26 }, photo5 = { -9, -24.6 } })
 end
 
 local a, ra = ajouter("Alice", 1)

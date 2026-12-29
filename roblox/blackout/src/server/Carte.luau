@@ -1,5 +1,6 @@
 -- Construit la maison, le jardin, les meubles et les portes.
 local TweenService = game:GetService("TweenService")
+local Modeles = game:GetService("ServerStorage"):WaitForChild("Modeles")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Plan = require(Shared:WaitForChild("Plan"))
@@ -13,8 +14,8 @@ local M = Enum.Material
 local function rgb(r, g, b)
 	return Color3.fromRGB(r, g, b)
 end
-local BOIS, BOIS_SOMBRE, BOIS_CLAIR = rgb(84, 56, 36), rgb(48, 31, 21), rgb(120, 86, 56)
-local CREME, MOQUETTE = rgb(150, 132, 104), rgb(72, 20, 20)
+local BOIS_SOMBRE, BOIS_CLAIR = rgb(48, 31, 21), rgb(176, 122, 82)
+local CREME = rgb(206, 196, 174)
 local BLANC_SALE, METAL, NOIR = rgb(176, 170, 156), rgb(98, 102, 106), rgb(14, 13, 14)
 
 local maison = Instance.new("Folder")
@@ -28,7 +29,7 @@ decor.Parent = maison
 Carte.murs = murs
 
 -- x, z : centre ; y : dessous de l'objet
-local function bloc(nom, x, y, z, sx, sy, sz, couleur, materiau, parent, angle)
+local function bloc(nom, x, y, z, sx, sy, sz, couleur, materiau, parent, angle, variante)
 	local p = Instance.new("Part")
 	p.Name = nom
 	p.Anchored = true
@@ -38,6 +39,9 @@ local function bloc(nom, x, y, z, sx, sy, sz, couleur, materiau, parent, angle)
 	p.CFrame = CFrame.new(x, y + sy / 2, z) * CFrame.Angles(0, math.rad(angle or 0), 0)
 	p.Color = couleur
 	p.Material = materiau or M.Wood
+	if variante then
+		p.MaterialVariant = variante
+	end
 	p.Parent = parent or decor
 	return p
 end
@@ -52,11 +56,43 @@ local function boule(p)
 	return p
 end
 
-local function cylindre(nom, x, y, z, diametre, h, couleur, materiau)
-	local p = bloc(nom, x, y, z, h, diametre, diametre, couleur, materiau)
+local function cylindre(nom, x, y, z, diametre, h, couleur, materiau, variante)
+	local p = bloc(nom, x, y, z, h, diametre, diametre, couleur, materiau, nil, nil, variante)
 	p.Shape = Enum.PartType.Cylinder
 	p.CFrame = CFrame.new(x, y + h / 2, z) * CFrame.Angles(0, 0, math.rad(90))
 	return fantome(p)
+end
+
+-- Pose un modèle 3D : `sx, sy, sz` = taille voulue dans le repère du modèle (défaut : taille d'origine)
+local function placer(nom, cadre, sx, sy, sz, parent, filtre)
+	local source = Modeles:FindFirstChild(nom)
+	assert(source, "Modèle introuvable : " .. nom)
+	local t = source:GetAttribute("Taille")
+	local e = Vector3.new((sx or t.X) / t.X, (sy or t.Y) / t.Y, (sz or t.Z) / t.Z)
+	local pieces = {}
+	for _, origine in source:GetChildren() do
+		if not filtre or filtre(origine) then
+			local p = origine:Clone()
+			local cf = origine.CFrame
+			local s = origine.Size
+			p.Size = Vector3.new(s.X * (cf.RightVector * e).Magnitude, s.Y * (cf.UpVector * e).Magnitude, s.Z * (cf.LookVector * e).Magnitude)
+			p.CFrame = cadre * CFrame.new(cf.Position * e) * cf.Rotation
+			local forme = p:FindFirstChildOfClass("SpecialMesh")
+			if forme and forme.MeshType == Enum.MeshType.FileMesh then
+				forme.Scale = forme.Scale * Vector3.new((cf.RightVector * e).Magnitude, (cf.UpVector * e).Magnitude, (cf.LookVector * e).Magnitude)
+			end
+			-- Les petits bibelots ne projettent pas d'ombre : ça soulage les téléphones
+			if math.max(p.Size.X, p.Size.Y, p.Size.Z) < 2 then
+				p.CastShadow = false
+			end
+			p.Parent = parent or decor
+			table.insert(pieces, p)
+		end
+	end
+	return { pieces = pieces, taille = Vector3.new(t.X * e.X, t.Y * e.Y, t.Z * e.Z) }
+end
+local function modele(nom, x, y, z, angle, sx, sy, sz, parent)
+	return placer(nom, CFrame.new(x, y, z) * CFrame.Angles(0, math.rad(angle or 0), 0), sx, sy, sz, parent)
 end
 
 function Carte.son(parent, nom, volume, options)
@@ -96,6 +132,73 @@ function Carte.invite(part, action, objet, rappel, distance)
 end
 
 ------------------------------------------------ gros œuvre
+-- Revêtement des murs de chaque pièce : { couleur, matière, variante, lambris }
+local BRUT = { rgb(168, 160, 142), M.Plaster, nil, false }
+local MURS = {
+	Entree = { rgb(150, 124, 92), M.Wood, "Wallpaper MV", true },
+	Salon = { rgb(126, 78, 64), M.Wood, "Wallpaper MV", true },
+	Cuisine = { rgb(178, 170, 138), M.Wood, "Wallpaper MV", true },
+	Couloir = { rgb(134, 118, 88), M.Wood, "Wallpaper MV", true },
+	Bibliotheque = { rgb(84, 100, 78), M.Wood, "Wallpaper MV", true },
+	Escalier = { rgb(134, 118, 88), M.Wood, "Wallpaper MV", false },
+	Palier = { rgb(122, 112, 100), M.Wood, "Wallpaper MV", true },
+	Galerie = { rgb(122, 112, 100), M.Wood, "Wallpaper MV", true },
+	ChambreMamie = { rgb(144, 104, 98), M.Wood, "Wallpaper MV", true },
+	ChambreEmma = { rgb(172, 128, 136), M.Wood, "Wallpaper MV", true },
+	MaChambre = { rgb(96, 110, 128), M.Wood, "Wallpaper MV", true },
+	Bureau = { rgb(98, 104, 78), M.Wood, "Wallpaper MV", true },
+	SalleDeBain = { rgb(196, 202, 194), M.CeramicTiles, nil, false },
+	Debarras = BRUT, Buanderie = BRUT, RampeCave = BRUT,
+}
+-- Habille les deux faces d'un morceau de mur, pièce par pièce
+local function habiller(axe, fixe, a, b, y, bas, haut, lambris)
+	for nom, style in MURS do
+		local z = Plan.Zones[nom]
+		local etage = z[5] == y or (nom == "Escalier" and y == 13)
+		for _, cote in { -1, 1 } do
+			local n0, n1, l0, l1
+			if axe == "x" then
+				n0, n1, l0, l1 = z[3], z[4], z[1], z[2]
+			else
+				n0, n1, l0, l1 = z[1], z[2], z[3], z[4]
+			end
+			local n = fixe + cote * 1.5
+			local c, d = math.max(a, l0), math.min(b, l1)
+			if etage and n > n0 and n < n1 and d - c > 0.05 then
+				local milieu, long, f = (c + d) / 2, d - c, fixe + cote * 0.52
+				local peau = if axe == "x"
+					then bloc("Tapisserie", milieu, y + bas, f, long, haut - bas, 0.06, style[1], style[2], nil, nil, style[3])
+					else bloc("Tapisserie", f, y + bas, milieu, 0.06, haut - bas, long, style[1], style[2], nil, nil, style[3])
+				fantome(peau).CastShadow = false
+				if lambris and style[4] then
+					local nb = math.max(1, math.floor(long / 9 + 0.5))
+					local angle = if axe == "x" then -90 * cote else (if cote > 0 then 0 else 180)
+					for i = 1, nb do
+						local l = c + long * (i - 0.5) / nb
+						local g = fixe + cote * 0.72
+						local m = modele("Wall_Panel 10x4pt5", if axe == "x" then l else g, y, if axe == "x" then g else l, angle, 0.42, 3.2, long / nb)
+						for _, p in m.pieces do
+							p.CastShadow = false
+						end
+					end
+				elseif lambris then
+					local plinthe = if axe == "x"
+						then bloc("Plinthe", milieu, y, fixe + cote * 0.6, long, 0.6, 0.16, rgb(206, 200, 186), M.Wood)
+						else bloc("Plinthe", fixe + cote * 0.6, y, milieu, 0.16, 0.6, long, rgb(206, 200, 186), M.Wood)
+					fantome(plinthe).CastShadow = false
+				end
+				if haut >= 11.9 then -- corniche
+					for _, k in { { 0.3, 0.5, 11.4 } } do
+						local co = if axe == "x"
+							then bloc("Corniche", milieu, y + k[3], fixe + cote * (0.5 + k[1] / 2), long, k[2], k[1], CREME, M.Plaster)
+							else bloc("Corniche", fixe + cote * (0.5 + k[1] / 2), y + k[3], milieu, k[1], k[2], long, CREME, M.Plaster)
+						fantome(co).CastShadow = false
+					end
+				end
+			end
+		end
+	end
+end
 -- Mur le long de `axe`, percé d'ouvertures { centre, largeur, bas, haut, vitre? }
 local function mur(axe, fixe, debut, fin, y, h, couleur, materiau, ouvertures, boiserie)
 	local function morceau(a, b, bas, haut, lambris)
@@ -108,24 +211,8 @@ local function mur(axe, fixe, debut, fin, y, h, couleur, materiau, ouvertures, b
 		else
 			bloc("Mur", fixe, y + bas, c, 1, haut - bas, l, couleur, materiau, murs)
 		end
-		local function moulure(centre, dy, long, haut_, ep, coul)
-			local m = if axe == "x"
-				then bloc("Boiserie", centre, y + dy, fixe, long, haut_, ep, coul, M.Wood)
-				else bloc("Boiserie", fixe, y + dy, centre, ep, haut_, long, coul, M.Wood)
-			fantome(m).CastShadow = false
-		end
-		if lambris and boiserie then
-			moulure(c, 0, l, 3, 1.14, BOIS_SOMBRE)
-			moulure(c, 3, l, 0.28, 1.42, BOIS)
-			moulure(c, 0, l, 0.65, 1.36, BOIS)
-			local n = math.floor(l / 3.2)
-			for i = 1, n do -- panneaux en relief
-				moulure(a + l * (i - 0.5) / n, 1, l / n - 0.8, 1.6, 1.28, BOIS)
-			end
-		end
-		if boiserie and haut >= h - 0.1 then
-			moulure(c, 11.35, l, 0.6, 1.5, CREME)
-			moulure(c, 11.05, l, 0.3, 1.24, CREME)
+		if boiserie then
+			habiller(axe, fixe, a, b, y, bas, math.min(haut, 11.95), lambris)
 		end
 	end
 	table.sort(ouvertures, function(p, q)
@@ -145,20 +232,26 @@ local function mur(axe, fixe, debut, fin, y, h, couleur, materiau, ouvertures, b
 				return p
 			end
 			local vitre = piece("Vitre", 0, o[3], o[2], o[4] - o[3], 0.15, rgb(120, 145, 175), M.Glass)
-			vitre.Transparency = 0.65
+			vitre.Transparency = 1
 			vitre.CastShadow = false
-			piece("Croisillon", 0, o[3], 0.25, o[4] - o[3], 0.35, BOIS_SOMBRE)
-			piece("Croisillon", 0, (o[3] + o[4]) / 2, o[2], 0.25, 0.35, BOIS_SOMBRE)
-			piece("Appui", 0, o[3] - 0.2, o[2] + 0.8, 0.3, 1.7, BOIS_SOMBRE)
+			local angle = (if axe == "x" then 0 else 90) + (if fixe > 0 then 0 else 180)
+			local fenetre = modele("Window_C", if axe == "x" then o[1] else fixe, y + 2.55, if axe == "x" then fixe else o[1], angle, 7.6, 6.9, 1.75)
+			for _, v in fenetre.pieces do
+				if v.Name == "Window_C_Glass" then -- carreaux : nuit bleutée au dehors
+					v.Material, v.Color, v.Transparency, v.Reflectance, v.CastShadow = M.Glass, rgb(96, 118, 150), 0.6, 0.12, false
+				else
+					v.Color = rgb(206, 198, 180)
+				end
+			end
 			-- Rideaux à plis, côté intérieur
-			local dedans = if fixe > 0 then -0.95 else 0.95
+			local dedans = if fixe > 0 then -1.1 else 1.1
 			for i = 1, 8 do
 				local s = if i <= 4 then -1 else 1
 				local dc = s * (o[2] / 2 + 0.75 - ((i - 1) % 4) * 0.55)
 				local pli = dedans + (i % 2) * 0.16
 				local q = if axe == "x"
-					then bloc("Rideau", o[1] + dc, y + 0.4, fixe + pli, 0.58, o[4] + 0.6, 0.22, rgb(74, 34, 32), M.Fabric)
-					else bloc("Rideau", fixe + pli, y + 0.4, o[1] + dc, 0.22, o[4] + 0.6, 0.58, rgb(74, 34, 32), M.Fabric)
+					then bloc("Rideau", o[1] + dc, y + 0.4, fixe + pli, 0.58, o[4] + 0.6, 0.22, rgb(96, 40, 38), M.Fabric, nil, nil, "Fabric MV")
+					else bloc("Rideau", fixe + pli, y + 0.4, o[1] + dc, 0.22, o[4] + 0.6, 0.58, rgb(96, 40, 38), M.Fabric, nil, nil, "Fabric MV")
 				fantome(q)
 			end
 			local tringle = if axe == "x"
@@ -184,9 +277,9 @@ local function mur(axe, fixe, debut, fin, y, h, couleur, materiau, ouvertures, b
 	morceau(curseur, fin, 0, h, true)
 end
 
-local function dalle(x0, x1, z0, z1, haut, couleur, materiau, epaisseur)
+local function dalle(x0, x1, z0, z1, haut, couleur, materiau, epaisseur, variante)
 	local e = epaisseur or 1
-	return bloc("Dalle", (x0 + x1) / 2, haut - e, (z0 + z1) / 2, x1 - x0, e, z1 - z0, couleur, materiau, murs)
+	return bloc("Dalle", (x0 + x1) / 2, haut - e, (z0 + z1) / 2, x1 - x0, e, z1 - z0, couleur, materiau, murs, nil, variante)
 end
 
 local HP = 8.5 -- hauteur des portes
@@ -242,16 +335,16 @@ local function grosOeuvre()
 	mur("z", 8, -28, -8, 13, 12, papierHaut, M.Plaster, {}, true)
 
 	-- Dalles. Trous : cage d'escalier à l'étage, descente de cave au rez-de-chaussée
-	dalle(-32, 24, -28, 24, 0, BOIS, M.WoodPlanks)
-	dalle(24, 32, -12, 24, 0, BOIS, M.WoodPlanks)
-	dalle(-32, -8, -28, 24, 13, BOIS, M.WoodPlanks)
-	dalle(-8, 0, -28, -23, 13, BOIS, M.WoodPlanks)
-	dalle(-8, 0, -8, 24, 13, BOIS, M.WoodPlanks)
-	dalle(0, 32, -28, 24, 13, BOIS, M.WoodPlanks)
+	dalle(-32, 24, -28, 24, 0, BOIS_CLAIR, M.Wood, nil, "Wood Floor MV")
+	dalle(24, 32, -12, 24, 0, BOIS_CLAIR, M.Wood, nil, "Wood Floor MV")
+	dalle(-32, -8, -28, 24, 13, BOIS_CLAIR, M.Wood, nil, "Wood Floor MV")
+	dalle(-8, 0, -28, -23, 13, BOIS_CLAIR, M.Wood, nil, "Wood Floor MV")
+	dalle(-8, 0, -8, 24, 13, BOIS_CLAIR, M.Wood, nil, "Wood Floor MV")
+	dalle(0, 32, -28, 24, 13, BOIS_CLAIR, M.Wood, nil, "Wood Floor MV")
 	dalle(-32, 32, -28, 24, 26, rgb(70, 64, 58), M.WoodPlanks)
 
 	-- Cave
-	dalle(-16, 32, -28, 0, -13, rgb(56, 52, 48), M.Slate)
+	dalle(-16, 32, -28, 0, -13, rgb(112, 106, 100), M.Concrete, nil, "Concrete Wet MV")
 	mur("x", 0, -16.5, 32.5, -13, 12, pierre, M.Cobblestone, {})
 	mur("x", -28, -16.5, 32.5, -13, 12, pierre, M.Cobblestone, {})
 	mur("z", -16, -28, 0, -13, 12, pierre, M.Cobblestone, {})
@@ -264,8 +357,11 @@ local function grosOeuvre()
 		local dz, dy = (zFin - zDebut) / n, (yFin - yDebut) / n
 		for i = 1, n do
 			local h = yDebut + dy * (if dy > 0 then i else i - 1)
-			fantome(bloc("Marche", x, h - 0.4, zDebut + dz * (i - 0.5), largeur, 0.4, math.abs(dz) + 0.25, couleur, materiau))
-			fantome(bloc("Contremarche", x, h - 1.3, zDebut + dz * (if dy > 0 then i - 1 else i), largeur, 1, 0.15, BOIS_SOMBRE, materiau))
+			fantome(bloc("Marche", x, h - 0.4, zDebut + dz * (i - 0.5), largeur, 0.4, math.abs(dz) + 0.25, couleur, materiau, nil, nil, "Wood Floor MV"))
+			if yFin > 0 then -- chemin d'escalier
+				fantome(bloc("TapisMarche", x, h - 0.38, zDebut + dz * (i - 0.5), 3.6, 0.42, math.abs(dz) + 0.32, rgb(106, 36, 34), M.Fabric, nil, nil, "Fabric MV")).CastShadow = false
+			end
+			fantome(bloc("Contremarche", x, h - 1.3, zDebut + dz * (if dy > 0 then i - 1 else i), largeur, 1, 0.15, rgb(196, 188, 172), M.Wood))
 		end
 		local a, b = Vector3.new(x, yDebut, zDebut), Vector3.new(x, yFin, zFin)
 		local r = bloc("Rampe", x, 0, 0, largeur, 0.5, (b - a).Magnitude, couleur, M.Wood, murs)
@@ -273,17 +369,19 @@ local function grosOeuvre()
 		r.Transparency = 1
 	end
 	escalier(-4, 7, -9, -23, 0, 13, BOIS_CLAIR, M.Wood)
-	escalier(28, 7, -12, -25, 0, -13, rgb(66, 58, 50), M.WoodPlanks)
+	escalier(28, 7, -12, -25, 0, -13, rgb(104, 82, 62), M.Wood)
 
 	local function rambarde(x0, z0, x1, z1)
 		local lx, lz = math.abs(x1 - x0), math.abs(z1 - z0)
-		local n = math.floor((lx + lz) / 1.1)
-		bloc("Rampe", (x0 + x1) / 2, 16.3, (z0 + z1) / 2, math.max(lx, 0.5), 0.35, math.max(lz, 0.5), BOIS_SOMBRE)
 		local garde = bloc("Garde", (x0 + x1) / 2, 13, (z0 + z1) / 2, math.max(lx, 0.3), 6, math.max(lz, 0.3), NOIR)
 		garde.Transparency = 1
-		for i = 0, n do
-			local t = i / n
-			fantome(bloc("Barreau", x0 + (x1 - x0) * t, 13, z0 + (z1 - z0) * t, 0.22, 3.4, 0.22, BOIS_SOMBRE))
+		local n = math.max(1, math.floor((lx + lz) / 7.5 + 0.5))
+		for i = 1, n do
+			local t = (i - 0.5) / n
+			modele("Rail_A", x0 + (x1 - x0) * t, 12.9, z0 + (z1 - z0) * t, if lx > lz then 90 else 0, 0.6, 4, (lx + lz) / n)
+		end
+		for _, t in { 0, 1 } do
+			modele("Newel_Post", x0 + (x1 - x0) * t, 13, z0 + (z1 - z0) * t, 0, 0.95, 5, 0.95)
 		end
 	end
 	rambarde(0, -23, 0, -8)
@@ -310,27 +408,22 @@ local function creerPorte(id, x, y, z, axe, largeur)
 	-- Pivot sur le bord gauche
 	local ouverte = cadre * CFrame.new(-l / 2 + 0.15, 0, 0) * CFrame.Angles(0, math.rad(-100), 0) * CFrame.new(l / 2 - 0.15, (HP - 0.15) / 2, 0)
 	p.CFrame = fermee
-	local function ajout(nom, taille, cf, couleur, materiau)
-		local q = fantome(bloc(nom, 0, 0, 0, taille.X, taille.Y, taille.Z, couleur, materiau))
+	p.Transparency = 1
+	p.CastShadow = false
+	-- Vrai battant, soudé au volume invisible qui pivote
+	local battant = placer("Door_Interior_A", p.CFrame * CFrame.new(0, -(HP - 0.15) / 2, -0.35), (l - 0.3) * 5.72 / 4, (HP - 0.15) * 8.86 / 8, nil, p, function(q)
+		return q.Name ~= "Door_Interior_Frame_A"
+	end)
+	for _, q in battant.pieces do
+		local w = Instance.new("Weld")
+		w.Part0, w.Part1, w.C0 = p, q, p.CFrame:ToObjectSpace(q.CFrame)
+		w.Parent = q
 		q.Anchored = false
 		q.Massless = true
-		q.CFrame = p.CFrame * cf
-		local w = Instance.new("Weld")
-		w.Part0, w.Part1, w.C0 = p, q, cf
-		w.Parent = q
-		q.Parent = p
 	end
-	for _, yy in { -1.9, 1.9 } do
-		ajout("Panneau", Vector3.new(l - 1.8, 2.9, 0.52), CFrame.new(0, yy, 0), BOIS, M.Wood)
-	end
-	ajout("Poignee", Vector3.new(0.3, 0.3, 1), CFrame.new(l / 2 - 0.7, -0.3, 0), rgb(150, 120, 60), M.Metal)
-	-- Encadrement
-	for _, s in { -1, 1 } do
-		local m = fantome(bloc("Cadre", 0, 0, 0, 0.5, HP + 0.4, 1.5, BOIS_SOMBRE, M.Wood))
-		m.CFrame = cadre * CFrame.new(s * (l / 2 + 0.1), (HP + 0.4) / 2, 0)
-	end
-	local h = fantome(bloc("Cadre", 0, 0, 0, l + 0.9, 0.6, 1.5, BOIS_SOMBRE, M.Wood))
-	h.CFrame = cadre * CFrame.new(0, HP + 0.25, 0)
+	placer("Door_Interior_A", cadre, l * 5.72 / 4, HP * 8.86 / 8, 1.65, nil, function(q)
+		return q.Name == "Door_Interior_Frame_A"
+	end)
 
 	local porte = { id = id, part = p, ouverte = false, cfFermee = fermee, cfOuverte = ouverte, siVerrou = nil }
 	porte.invite = Carte.invite(p, "Ouvrir", "", function(joueur)
@@ -373,50 +466,68 @@ function Carte.verrouiller(id, ferme)
 end
 
 ------------------------------------------------ meubles
-local lampes = {}
-local function lampe(x, y, z, portee)
-	local socle = fantome(bloc("Lustre", x, y - 0.9, z, 1.8, 0.9, 1.8, rgb(255, 214, 150), M.Neon))
-	boule(socle)
-	fantome(bloc("Chaine", x, y - 0.2, z, 0.15, 0.3, 0.15, NOIR, M.Metal))
-	socle.CastShadow = false
-	local l = Instance.new("PointLight")
-	l.Color = rgb(255, 190, 120)
-	l.Range = portee or 26
-	l.Brightness = 0.7
-	l.Shadows = true
-	l.Parent = socle
-	l:SetAttribute("Base", l.Brightness)
-	socle:AddTag("Lustre")
-	table.insert(lampes, socle)
+-- Modèles 3D des packs gratuits officiels de Roblox (voir tools/extraire.luau).
+-- Avant vers -Z, base centrée. La collision est assurée par des volumes invisibles (`coque`).
+local NORD, SUD, EST, OUEST = Vector3.new(0, 0, -1), Vector3.new(0, 0, 1), Vector3.new(1, 0, 0), Vector3.new(-1, 0, 0)
+local function coque(x, y, z, sx, sy, sz, angle)
+	local p = bloc("Coque", x, y, z, sx, sy, sz, NOIR, M.Wood, nil, angle)
+	p.Transparency = 1
+	p.CastShadow = false
+	return p
+end
+-- Meuble solide posé au sol
+local function meuble(nom, x, y, z, angle, sx, sy, sz, hauteur)
+	local t = modele(nom, x, y, z, angle, sx, sy, sz).taille
+	coque(x, y, z, t.X * 0.94, hauteur or t.Y, t.Z * 0.94, angle)
+end
+local function angleVers(face)
+	return if face == NORD then 0 elseif face == SUD then 180 elseif face == EST then -90 else 90
 end
 
--- Lampe à abat-jour : la vraie source d'ambiance. `y` : dessus du meuble.
-local lampesTable = {}
-local function abatJour(x, y, z, echelle)
-	local e = echelle or 1
-	cylindre("PiedLampe", x, y, z, 0.8 * e, 0.12, rgb(96, 70, 34), M.Metal)
-	boule(fantome(bloc("PiedLampe", x, y + 0.1, z, 0.75 * e, 1 * e, 0.75 * e, rgb(70, 40, 30), M.Marble)))
-	cylindre("PiedLampe", x, y + 1 * e, z, 0.14, 0.6 * e, rgb(96, 70, 34), M.Metal)
-	local tranches = {}
-	for i = 0, 6 do -- cône fait de fines tranches
-		local t = cylindre("AbatJour", x, y + (1.45 + i * 0.17) * e, z, (1.95 - i * 0.14) * e, 0.18 * e, rgb(255, 196, 112), M.Neon)
-		t.CastShadow = false
-		table.insert(tranches, t)
-	end
-	local bas = tranches[1]
+-- Tout ce qui s'éteint : { pièce, couleur allumée, matière éteinte, couleur éteinte }
+local ampoules, lumieresFixes, lumieresPetites = {}, {}, {}
+local function source(parent, couleur, portee, force)
 	local l = Instance.new("PointLight")
-	l.Color, l.Range, l.Brightness, l.Shadows = rgb(255, 158, 74), 19, 1.5, true
-	l.Parent = bas
-	l:SetAttribute("Base", l.Brightness)
-	bas:AddTag("Lustre")
-	table.insert(lampesTable, tranches)
-	return bas
+	l.Color, l.Range, l.Brightness, l.Shadows = couleur, portee, force, true
+	l:SetAttribute("Base", force)
+	l.Parent = parent
+	parent:AddTag("Lustre")
+	return l
+end
+local function lampe(x, y, z, portee, lustre)
+	local haut = if lustre then 4.6 else 3.3
+	if lustre then
+		modele("DiningRoom_Chandelier_Off", x, y + 0.1 - haut, z, 0, 4.8, haut, 4.8)
+	else
+		modele("CeilingLight", x, y + 0.1 - haut, z, 0, 2.3, haut, 2.3)
+	end
+	local ampoule = boule(fantome(bloc("Lustre", x, y - haut + (if lustre then 0.9 else 0.35), z, 0.42, 0.42, 0.42, rgb(255, 214, 150), M.Neon)))
+	ampoule.CastShadow = false
+	table.insert(ampoules, { ampoule, rgb(255, 214, 150), M.Glass, rgb(70, 64, 56), true })
+	table.insert(lumieresFixes, source(ampoule, rgb(255, 186, 118), portee or 26, 0.75))
+end
+-- Lampe à abat-jour : la vraie source d'ambiance. `y` : dessus du meuble.
+local function abatJour(x, y, z, echelle, nom)
+	local e = echelle or 1
+	local m = modele(nom or "Table_Lamp_A", x, y, z, 0, 1.75 * e, 3 * e, 1.75 * e)
+	for _, p in m.pieces do
+		p.CastShadow = false
+		if p.Material == M.Neon then
+			local allumee = rgb(255, 188, 104)
+			p.Color = allumee
+			table.insert(ampoules, { p, allumee, M.Fabric, rgb(120, 100, 76), false })
+		end
+	end
+	local coeur = fantome(boule(bloc("Ampoule", x, y + 2 * e, z, 0.3, 0.3, 0.3, rgb(255, 220, 160), M.Neon)))
+	coeur.CastShadow = false
+	table.insert(ampoules, { coeur, rgb(255, 220, 160), M.Glass, rgb(120, 110, 90), false })
+	table.insert(lumieresPetites, source(coeur, rgb(255, 158, 78), 20, 1.6))
 end
 -- Bougie : ne s'éteint jamais, même pendant la coupure
 local function bougie(x, y, z, h)
-	cylindre("Bougeoir", x, y, z, 0.8, 0.1, rgb(110, 84, 40), M.Metal)
-	cylindre("Bougie", x, y + 0.1, z, 0.28, h or 0.8, rgb(206, 194, 164), M.SmoothPlastic)
-	local flamme = fantome(boule(bloc("Flamme", x, y + 0.12 + (h or 0.8), z, 0.13, 0.32, 0.13, rgb(255, 176, 76), M.Neon)))
+	local haut = h or 0.8
+	modele(if haut > 0.9 then "CandleOnly_Tall_A" elseif haut > 0.65 then "CandleOnly_Medium_A" else "CandleOnly_Short_A", x, y, z, x * 40, 0.5, haut, 0.5)
+	local flamme = fantome(boule(bloc("Flamme", x, y + haut * 0.92, z, 0.11, 0.3, 0.11, rgb(255, 186, 86), M.Neon)))
 	flamme.CastShadow = false
 	local l = Instance.new("PointLight")
 	l.Color, l.Range, l.Brightness = rgb(255, 140, 56), 12, 0.9
@@ -426,23 +537,16 @@ end
 
 -- "allume", "eteint" ou "secours" (seules les petites lampes marchent)
 function Carte.lumieres(mode)
-	for _, socle in lampes do
-		local l = socle:FindFirstChildOfClass("PointLight")
-		local marche = mode == "allume"
-		l.Enabled = marche
-		socle.Material = if marche then M.Neon else M.Glass
-		socle.Color = if marche then rgb(255, 214, 150) else rgb(70, 64, 56)
+	for _, a in ampoules do
+		local marche = if a[5] then mode == "allume" else mode ~= "eteint"
+		a[1].Material = if marche then M.Neon else a[3]
+		a[1].Color = if marche then a[2] else a[4]
 	end
-	for _, paire in lampesTable do
-		for _, p in paire do
-			local marche = mode ~= "eteint"
-			p.Material = if marche then M.Neon else M.Fabric
-			p.Color = if marche then rgb(255, 196, 112) else rgb(120, 100, 70)
-			local l = p:FindFirstChildOfClass("PointLight")
-			if l then
-				l.Enabled = marche
-			end
-		end
+	for _, l in lumieresFixes do
+		l.Enabled = mode == "allume"
+	end
+	for _, l in lumieresPetites do
+		l.Enabled = mode ~= "eteint"
 	end
 	workspace:SetAttribute("Lumieres", mode)
 end
@@ -455,7 +559,7 @@ local function armoire(x, y, z, face)
 	c.CFrame = CFrame.lookAt(c.CFrame.Position, c.CFrame.Position + face)
 	c.Transparency = 1
 	local function q(sx, sy, sz, cf, couleur)
-		local p = fantome(bloc("Placard", 0, 0, 0, sx, sy, sz, couleur or BOIS_SOMBRE, M.Wood))
+		local p = fantome(bloc("Placard", 0, 0, 0, sx, sy, sz, couleur or rgb(92, 60, 42), M.Wood))
 		p.CFrame = c.CFrame * cf
 		return p
 	end
@@ -464,221 +568,340 @@ local function armoire(x, y, z, face)
 		q(0.2, 8.4, 3.4, CFrame.new(s * 2.1, 0, 0))
 		-- Battant : cadre + lattes inclinées
 		for _, dx in { 0.16, 1.92 } do
-			q(0.28, 7.6, 0.22, CFrame.new(s * dx, 0, -1.6), BOIS)
+			q(0.28, 7.6, 0.22, CFrame.new(s * dx, 0, -1.6), rgb(124, 82, 56))
 		end
 		for _, dy in { -3.66, -0.2, 3.66 } do
-			q(2, 0.3, 0.22, CFrame.new(s * 1.04, dy, -1.6), BOIS)
+			q(2, 0.3, 0.22, CFrame.new(s * 1.04, dy, -1.6), rgb(124, 82, 56))
 		end
 		for i = 0, 15 do
 			local dy = if i < 8 then -3.3 + i * 0.4 else 0.2 + (i - 8) * 0.42
-			q(1.55, 0.3, 0.05, CFrame.new(s * 1.04, dy, -1.6) * CFrame.Angles(math.rad(38), 0, 0), BOIS).CastShadow = false
+			q(1.55, 0.3, 0.05, CFrame.new(s * 1.04, dy, -1.6) * CFrame.Angles(math.rad(38), 0, 0), rgb(124, 82, 56)).CastShadow = false
 		end
-		local b = boule(q(0.26, 0.26, 0.26, CFrame.new(s * 0.18, -0.4, -1.8), rgb(150, 120, 60)))
+		local b = boule(q(0.26, 0.26, 0.26, CFrame.new(s * 0.18, -0.4, -1.8), rgb(176, 142, 74)))
 		b.Material = M.Metal
 	end
-	q(4.7, 0.35, 3.7, CFrame.new(0, 4.25, 0), BOIS)
-	q(4.7, 0.4, 3.7, CFrame.new(0, -4, 0), BOIS)
+	q(4.7, 0.35, 3.7, CFrame.new(0, 4.25, 0), rgb(124, 82, 56))
+	q(4.7, 0.4, 3.7, CFrame.new(0, -4, 0), rgb(124, 82, 56))
 	table.insert(Carte.casiers, { part = c, invite = Carte.invite(c, "Se cacher", "Armoire") })
 end
 
-local function table_(x, y, z, sx, sz, h)
-	bloc("Table", x, y + h - 0.35, z, sx, 0.35, sz, BOIS_CLAIR)
-	for _, a in { -1, 1 } do
-		for _, b in { -1, 1 } do
-			bloc("Pied", x + a * (sx / 2 - 0.35), y, z + b * (sz / 2 - 0.35), 0.35, h - 0.35, 0.35, BOIS_SOMBRE)
-		end
-	end
-end
-local function chaise(x, y, z, angle)
-	local cf = CFrame.new(x, y, z) * CFrame.Angles(0, math.rad(angle), 0)
-	local function q(sx, sy, sz, dx, dy, dz)
-		bloc("Chaise", 0, 0, 0, sx, sy, sz, BOIS).CFrame = cf * CFrame.new(dx, dy, dz)
-	end
-	q(1.8, 0.25, 1.8, 0, 1.9, 0)
-	q(1.8, 2.6, 0.2, 0, 3.2, 0.8)
-	for _, a in { -0.75, 0.75 } do
-		for _, b in { -0.75, 0.75 } do
-			q(0.22, 1.8, 0.22, a, 0.9, b)
-		end
-	end
-end
-local function lit(x, y, z, couleur, sens)
-	bloc("Lit", x, y, z, 5.4, 1.4, 9, BOIS_SOMBRE)
-	bloc("Matelas", x, y + 1.4, z, 5, 0.9, 8.6, BLANC_SALE, M.Fabric)
-	bloc("Couette", x, y + 2.2, z - sens * 1.2, 5.3, 0.35, 6, couleur, M.Fabric)
-	boule(bloc("Oreiller", x, y + 2.1, z + sens * 3.1, 3.4, 0.9, 1.7, rgb(200, 194, 180), M.Fabric))
-	bloc("Tete", x, y, z + sens * 4.6, 5.6, 5, 0.4, BOIS_SOMBRE)
-end
-local function tapis(x, y, z, sx, sz, couleur)
-	fantome(bloc("Tapis", x, y, z, sx, 0.08, sz, couleur, M.Carpet))
-	fantome(bloc("Tapis", x, y + 0.03, z, sx - 1.6, 0.08, sz - 1.6, couleur:Lerp(NOIR, 0.35), M.Carpet))
-end
--- Tableau accroché ; `face` = normale du mur
-local function tableau(x, y, z, sx, sy, face, couleur)
-	local cf = CFrame.lookAt(Vector3.new(x, y, z), Vector3.new(x, y, z) + face)
-	local a = fantome(bloc("Tableau", 0, 0, 0, sx, sy, 0.25, rgb(96, 74, 38), M.Wood))
-	a.CFrame = cf
-	local b = fantome(bloc("Toile", 0, 0, 0, sx - 0.6, sy - 0.6, 0.1, couleur, M.Fabric))
-	b.CFrame = cf * CFrame.new(0, 0, -0.13)
-	local v = fantome(boule(bloc("Portrait", 0, 0, 0, sx * 0.34, sy * 0.4, 0.12, rgb(150, 140, 124), M.Fabric)))
-	v.CFrame = cf * CFrame.new(0, sy * 0.08, -0.16)
-	for _, s in { -1, 1 } do -- des portraits sans yeux
-		local o = fantome(boule(bloc("Portrait", 0, 0, 0, sx * 0.08, sy * 0.07, 0.08, NOIR, M.Fabric)))
-		o.CFrame = cf * CFrame.new(s * sx * 0.075, sy * 0.12, -0.22)
-	end
-end
-local COULEURS_LIVRES = { rgb(96, 36, 32), rgb(40, 58, 48), rgb(44, 48, 74), rgb(110, 88, 54), rgb(66, 44, 40) }
-local function etagere(x, y, z, l, angle)
-	local cf = CFrame.new(x, y, z) * CFrame.Angles(0, math.rad(angle), 0)
-	bloc("Etagere", 0, 0, 0, l, 9, 0.2, BOIS_SOMBRE).CFrame = cf * CFrame.new(0, 4.5, 0.8)
-	for _, s in { -1, 1 } do
-		bloc("Etagere", 0, 0, 0, 0.3, 9, 1.8, BOIS_SOMBRE).CFrame = cf * CFrame.new(s * l / 2, 4.5, 0)
-	end
-	for i = 0, 4 do
-		bloc("Etagere", 0, 0, 0, l, 0.25, 1.8, BOIS_SOMBRE).CFrame = cf * CFrame.new(0, 0.4 + i * 2.05, 0)
-		if i < 4 then
-			local dx = -l / 2 + 0.4
-			while dx < l / 2 - 0.9 do
-				local w, h = math.random(5, 11) / 10, math.random(11, 17) / 10
-				fantome(bloc("Livres", 0, 0, 0, w, h, 1.2, COULEURS_LIVRES[math.random(5)], M.Leather)).CFrame = cf * CFrame.new(dx + w / 2, 0.55 + i * 2.05 + h / 2, 0.1)
-				dx += w + (if math.random() < 0.15 then 0.9 else 0.04)
-			end
-		end
-	end
-end
 
-local NORD, SUD, EST, OUEST = Vector3.new(0, 0, -1), Vector3.new(0, 0, 1), Vector3.new(1, 0, 0), Vector3.new(-1, 0, 0)
+local function tapis(nom, x, y, z, long, large, angle)
+	local m = modele(nom, x, y + 0.05, z, angle or 0, large, 0.1, long)
+	for _, p in m.pieces do
+		p.CastShadow = false
+	end
+end
+-- Vrais tableaux de musée, choisis pour leur côté inquiétant
+local PORTRAITS, PAYSAGES = { 29, 25, 24, 22, 17, 20, 18, 13, 15, 16, 23, 28, 8, 1, 31 }, { 2, 27, 3 }
+local rangPortrait, rangPaysage = 0, 0
+local function tableau(x, y, z, sx, sy, face, numero)
+	if not numero then
+		if sy >= sx then
+			rangPortrait += 1
+			numero = PORTRAITS[(rangPortrait - 1) % #PORTRAITS + 1]
+		else
+			rangPaysage += 1
+			numero = PAYSAGES[(rangPaysage - 1) % #PAYSAGES + 1]
+		end
+	end
+	modele("Peinture" .. numero, x, y - sy / 2, z, angleVers(face), sx, sy, 0.35)
+end
+local function etagere(x, y, z, l, angle, haut)
+	local n = math.max(1, math.floor(l / 4.4 + 0.5))
+	local cf = CFrame.new(x, y, z) * CFrame.Angles(0, math.rad(angle), 0)
+	for i = 1, n do
+		local c = cf * CFrame.new(-l / 2 + l * (i - 0.5) / n, 0, 0)
+		modele(if haut then "Furniture_BookShelf_B" else "Furniture_Bookshelf_B", c.X, y, c.Z, angle, l / n, haut or 8.6, 1.75)
+	end
+	coque(x, y, z, l, haut or 8.6, 1.8, angle)
+end
+local function chaise(x, y, z, angle, nom)
+	modele(nom or "Kitchen_DiningChair", x, y, z, angle)
+	coque(x, y, z, 1.7, 2.1, 1.7, angle)
+end
+local function assise(nom, x, y, z, angle)
+	modele(nom, x, y, z, angle)
+	coque(x, y, z, 3.2, 2.6, 3, angle)
+end
+local function mannequin(x, y, z, angle)
+	modele("Mannequin_Corrupted", x, y, z, angle)
+	coque(x, y, z, 1.5, 6, 1.5)
+end
+local function tonneau(x, y, z)
+	cylindre("Tonneau", x, y, z, 2.5, 3.6, rgb(112, 76, 48), M.Wood, "Wood Floor Rough MV")
+	for _, dy in { 0.35, 1.7, 3 } do
+		cylindre("Cercle", x, y + dy, z, 2.6, 0.22, rgb(70, 62, 56), M.CorrodedMetal)
+	end
+	coque(x, y, z, 2.4, 3.6, 2.4)
+end
 
 local function meubler()
 	-- Entrée
-	tapis(0, 0, 12, 7, 17, rgb(92, 28, 28))
-	table_(-6, 0, 19, 2.4, 5, 3)
-	tableau(-7.35, 6.6, 19, 3, 4, EST, rgb(40, 34, 30))
-	tableau(7.35, 6.6, 4.5, 3, 4, OUEST, rgb(34, 36, 40))
-	for i = 0, 2 do
-		fantome(bloc("Manteau", 7.1, 4.6, 17.5 + i * 1.8, 0.7, 4.2, 1.3, ({ rgb(38, 40, 46), rgb(64, 50, 40), rgb(30, 28, 30) })[i + 1], M.Fabric))
-	end
+	tapis("Khamseh Carpet", 0, 0, 12, 17, 8)
+	meuble("Furniture_Console_A", -6.3, 0, 19, -90, 5, 3, 2.1)
+	abatJour(-6.4, 3, 20.6)
+	modele("PhotoAlbum", -6.2, 3, 18.4, -70)
+	modele(" Sculpture_Mans Bust", -6.4, 3, 17.1, -90, 1.1, 2.3, 1)
+	tableau(-7.3, 7.6, 19, 3.2, 4.1, EST)
+	tableau(7.3, 7.4, 4.5, 3.2, 4.1, OUEST)
+	meuble("Furniture_Foyer_EntryWay_Bench", 6.3, 0, 19.4, 90, 4.9, 2.5, 2.1)
+	tableau(7.3, 7.4, 19.4, 3.2, 4.1, OUEST)
+	modele("Furniture_FloorCoatRack", 6.4, 0, 16)
+	coque(6.4, 0, 16, 1, 5, 1)
+	modele("Rubber_Plant", -6.3, 0, 14.9, 0, 2.6, 5, 2.6)
+	modele("Asklepios_LG", 5.8, 0, 2.6, 120, 2.9, 7.2, 2.5)
+	coque(5.8, 0, 2.6, 2.4, 7, 2.2)
+	modele("Newspaper_Driveway", 1.8, 0.1, 21, 30)
+
 	-- Salon
-	tapis(-20, 0, 12, 14, 11, rgb(62, 46, 60))
-	bloc("Canape", -20, 0, 18.4, 9, 2, 3.4, rgb(70, 40, 38), M.Leather)
-	bloc("Canape", -20, 2, 19.7, 9, 2.4, 0.9, rgb(70, 40, 38), M.Leather)
-	for _, s in { -1, 1 } do
-		bloc("Canape", -20 + s * 4.4, 0, 18.4, 1, 3, 3.6, rgb(60, 34, 32), M.Leather)
+	tapis("Rug 4", -20, 0, 12, 15, 13, 90)
+	modele("Couch_Quad_Dark", -20, 0, 19.2, 0, 10.6, 3.85, 4.2)
+	coque(-20, 0, 18.8, 10, 2.1, 3.2)
+	coque(-20, 0, 20.6, 10, 3.7, 1)
+	meuble("Furniture_CoffeeTable", -20, 0, 12, 0, 6, 1.8, 3.2)
+	modele("Prop_ChessBoard", -21.6, 1.8, 12, 20, 1.7, 0.5, 1.7)
+	modele("Stemware_Glass_Empty", -18, 1.8, 11.2)
+	bloc("Cheminee", -30.4, 0, 4.4, 2.2, 6.5, 7, rgb(126, 92, 80), M.Brick)
+	bloc("Cheminee", -30.6, 6.5, 4.4, 1.8, 5.4, 5, rgb(126, 92, 80), M.Brick)
+	bloc("Atre", -29.4, 0, 4.4, 2.6, 0.35, 7.6, rgb(120, 114, 108), M.Pavement, nil, nil, "Flagstone MV")
+	bloc("Foyer", -29.28, 0.35, 4.4, 0.1, 4, 4, NOIR, M.Slate)
+	bloc("Tablette", -30, 6.4, 4.4, 3.2, 0.45, 8, rgb(92, 58, 38), M.Wood, nil, nil, "Wood Floor MV")
+	for i, dz in { -0.7, 0, 0.7 } do -- bûches et braises : le feu ne meurt jamais
+		cylindre("Buche", -28.75, 0.4 + (i % 2) * 0.3, 4.4 + dz, 0.45, 0.1, rgb(48, 34, 26), M.Wood).Size = Vector3.new(1.3, 0.5, 0.5)
 	end
-	table_(-20, 0, 12, 6, 3, 1.8)
-	bloc("Cheminee", -30.4, 0, 4.4, 2.2, 6.5, 7, rgb(80, 70, 66), M.Brick)
-	bloc("Cheminee", -30.6, 6.5, 4.4, 1.8, 5.4, 5, rgb(80, 70, 66), M.Brick)
-	bloc("Foyer", -29.3, 0.3, 4.4, 0.3, 4, 4, NOIR, M.Slate)
-	bloc("Manteau", -30, 6.4, 4.4, 3.4, 0.4, 8, BOIS_SOMBRE)
-	table_(-10.4, 0, 20, 2.6, 3, 3.2) -- guéridon du téléphone
-	bloc("Tele", -29.6, 0, 19.5, 2.6, 2.2, 5, BOIS)
-	bloc("Tele", -29.8, 2.2, 19.5, 2.4, 3, 3.8, rgb(34, 32, 32), M.SmoothPlastic)
-	bloc("Ecran", -28.55, 2.5, 19.5, 0.1, 2.3, 3, rgb(18, 24, 26), M.Glass)
-	tableau(-14.5, 7, 0.75, 4, 3, SUD, rgb(44, 40, 32))
-	tableau(-26, 7, 0.75, 3, 4, SUD, rgb(38, 32, 34))
+	local braise = fantome(bloc("Braise", -28.8, 0.4, 4.4, 0.9, 0.2, 2, rgb(255, 96, 26), M.Neon))
+	local feu = Instance.new("Fire")
+	feu.Size, feu.Heat, feu.Color, feu.SecondaryColor = 3, 4, rgb(255, 150, 60), rgb(190, 50, 20)
+	feu.Parent = braise
+	local lueur = Instance.new("PointLight")
+	lueur.Color, lueur.Range, lueur.Brightness = rgb(255, 118, 44), 20, 1.4
+	lueur.Parent = braise
+	braise:AddTag("Bougie")
+	modele("Fireplace_Tools", -28.6, 0.35, 7.6, -90, 1.4, 2.7, 0.7)
+	modele("Deer_Trophy", -28, 7.3, 4.4, -90, 3.4, 4.6, 3.5)
+	modele(" Barn owl_L", -29.8, 6.85, 7.2, -110, 1.7, 2.3, 1.8)
+	meuble("Furniture_SideTable_B", -10.4, 0, 20.2, 90, 3.6, 3.2, 2.6) -- guéridon du téléphone
+	abatJour(-10.4, 3.2, 21.6, 0.85, "Table_Lamp_B")
+	meuble("Furniture_SideTable_B", -30, 0, 9.8, -90, 2.3, 2.6, 2.2)
+	abatJour(-30, 2.6, 9.8, 1.1)
+	meuble("Furniture_Credenza_A", -30, 0, 19.2, -90, 6.4, 2.6, 2.5)
+	bloc("Tele", -30, 2.6, 19.2, 1.9, 2.7, 3.4, rgb(66, 44, 32), M.Wood, nil, nil, "Wood Floor MV")
+	fantome(bloc("Tele", -29.02, 2.85, 19.45, 0.12, 2.2, 2.6, rgb(26, 24, 24), M.SmoothPlastic))
+	local ecran = fantome(bloc("Ecran", -28.94, 3, 19.45, 0.06, 1.9, 2.3, rgb(16, 20, 22), M.Glass))
+	ecran.Reflectance = 0.12
+	modele("VHS_Stack1", -30, 2.6, 22.2, -90, 1, 1, 0.8)
+	modele("Radio", -30, 2.6, 16.6, -90, 1.6, 1.2, 0.9)
+	assise("ArmChair", -26.6, 0, 14.6, 115)
+	assise("Couch_Single_Dark", -12.4, 0, 9, -70)
+	modele("Rubber_Plant", -30.2, 0, 22.9, 40, 2.2, 5, 2.2)
+	tableau(-14.5, 7.4, 0.7, 4.6, 3.6, SUD)
+	tableau(-26, 7.4, 0.7, 3.2, 4.1, SUD)
+
 	-- Cuisine
-	for i = 0, 4 do
-		bloc("Placard", 30.2, 0, 4 + i * 3.6, 2.8, 3.4, 3.5, rgb(92, 100, 92), M.Wood)
-		if i ~= 2 then
-			bloc("Placard", 30.7, 8.7, 4 + i * 3.6, 1.8, 2.6, 3.5, rgb(92, 100, 92), M.Wood)
-		end
+	for i, nom in { "Furniture_Kitchen_LowerCabinetDoors", "Lower-SingleCabinetDrawers", "Furniture_Kitchen_LowerCabinetDoors_Sink", "Lower-Dishwasher", "Furniture_Kitchen_LowerCabinetDoors" } do
+		modele(nom, 30.05, 0, 0.6 + i * 3.6, 90, 3.6, if i == 3 then 5.2 else 3.7, 3)
 	end
-	bloc("Plan", 30.1, 3.4, 11.2, 3.2, 0.3, 18.2, rgb(130, 126, 118), M.Marble)
-	bloc("Frigo", 28, 0, 1.9, 3.6, 7.8, 2.8, BLANC_SALE, M.SmoothPlastic)
-	bloc("Cuisiniere", 25, 0, 22.2, 3.4, 3.6, 2.6, rgb(50, 50, 52), M.Metal)
-	table_(17.5, 0, 13, 8, 4.4, 3)
+	coque(30.05, 0, 11.4, 2.9, 3.7, 18)
+	for _, z in { 4.2, 7.1, 16.9 } do
+		modele("Furniture_Kitchen_UpperSmallMiddleCabinet", 30.6, 7.6, z, 90, 3, 2.8, 1.8)
+	end
+	meuble("Furniture_Kitchen_Fridge_Normal", 26.4, 0, 2, 180, 4.6, 7.4, 3)
+	meuble("Furniture_Kitchen_Oven", 25.4, 0, 22, 0, 3.8, 3.7, 2.9)
+	modele("TeaKettle", 24.6, 3.65, 22.3, 60)
+	modele("Pan_Sauce", 26.3, 3.65, 21.8, 200)
+	modele("CoffeeMachine", 30.4, 3.7, 16.6, 90)
+	modele("UtensilHolder", 30.6, 3.7, 14.6, 90)
+	modele("Bowl_Stack", 30.4, 3.7, 7.8, 20)
+	modele("Plate_Stack", 30.2, 3.7, 6, 0)
+	modele("DecorativeBowl1", 30, 3.7, 3.8, 0)
+	abatJour(30.3, 3.7, 19.3, 0.85)
+	meuble("Kitchen_DiningTable", 17.5, 0, 13, 0, 8, 3, 4.4)
+	modele("Candelabra", 17.5, 3, 13, 10, 2.2, 2.4, 1.3)
+	bougie(17.5, 5.1, 13, 0.5)
+	modele("DinnerwareSet_1", 15, 3, 11.9, 180)
+	modele("DinnerwareSet_2", 20, 3, 11.9, 180)
+	modele("DinnerwareSet_1", 20, 3, 14.2, 0)
 	chaise(15.6, 0, 10, 180)
 	chaise(19.4, 0, 10, 180)
 	chaise(15.6, 0, 16.2, 15)
 	chaise(21.6, 0, 17.4, 70)
+	meuble("Furniture_DiningRoom_Hutch", 9.9, 0, 19, -90, 8, 8.4, 2.6)
 	fantome(bloc("Calendrier", 12.6, 5.5, 0.62, 2, 2.8, 0.1, BLANC_SALE, M.Cardboard))
+	tapis("Kitchen_Mat", 26.8, 0, 11.4, 3, 5, 90)
+
 	-- Couloirs
-	tapis(0, 0, -4, 60, 4.4, rgb(70, 30, 30))
-	tapis(0, 13, -4, 60, 4.4, rgb(44, 50, 66))
+	for i = 0, 3 do
+		tapis("Shirvan Kilim", -22.8 + i * 15.2, 0, -4, 15, 5, 90)
+		tapis("Ushak prayer rug", -22.8 + i * 15.2, 13, -4, 15, 5, 90)
+	end
+	for _, c in { { -25.5, 0 }, { 12, 0 }, { -26, 13 }, { 27, 13 } } do
+		meuble("Furniture_Console_A", c[1], c[2], -1.35, 0, 4.4, 2.8, 1.5)
+		abatJour(c[1] - 1.2, c[2] + 2.8, -1.35, 0.9, if c[2] == 0 then nil else "Table_Lamp_B")
+	end
+	modele("Gramophone", 13, 2.8, -1.5, 25, 1.3, 2.3, 2.6)
+	modele("Womans_Bust", -24.6, 2.8, -1.3, 10, 1.1, 1.8, 0.8)
+	modele("Decorative_ Bottles", 27.8, 15.8, -1.3, 0)
+	modele("Prop_RavenTaxidermy_L", -24.8, 15.8, -1.3, 20)
 	for _, x in { -27, -11, 11, 27 } do
-		tableau(x, 6.8, -0.75, 2.6, 3.4, NORD, rgb(36, 34, 32))
-		tableau(x, 19.8, -0.75, 2.6, 3.4, NORD, rgb(32, 36, 38))
+		tableau(x, 7.7, -0.7, 3, 3.9, NORD)
+		tableau(x, 20.7, -0.7, 3, 3.9, NORD)
 	end
+
 	-- Bibliothèque
-	etagere(-26, 0, -26.6, 9, 180)
-	etagere(-13.5, 0, -26.6, 8, 180)
-	etagere(-9.4, 0, -17, 10, 90)
-	tapis(-20, 0, -17, 11, 9, rgb(48, 58, 48))
-	table_(-21, 0, -17, 7, 3.6, 3.2)
-	chaise(-21, 0, -19.6, 180)
-	bloc("Horloge", -30.8, 0, -11, 1.6, 9, 2.4, BOIS_SOMBRE)
-	fantome(boule(bloc("Cadran", -29.95, 6.6, -11, 0.15, 1.7, 1.7, BLANC_SALE, M.SmoothPlastic)))
+	etagere(-27.2, 0, -26.5, 8, 180, 10.8)
+	etagere(-12.9, 0, -26.5, 8, 180, 10.8)
+	etagere(-9.5, 0, -17, 10, 90, 10.8)
+	tapis("Rug 2", -20.6, 0, -17, 13, 9.6, 90)
+	meuble("Furniture_Study_Desk", -21, 0, -17, 0, 7.4, 3.2, 3.8)
+	abatJour(-18.7, 3.2, -16.6, 0.9, "Table_Lamp_B")
+	bougie(-23.6, 3.2, -16.2)
+	modele("Book_Open", -21, 3.2, -17.6, 5)
+	modele("Paper_Stack", -19.4, 3.2, -17.9, 15)
+	chaise(-21, 0, -20, 180, "Study_OfficeChair")
+	meuble("GrandfatherClock", -30.5, 0, -11.4, -90, 2.9, 9, 1.7)
+	assise("Couch_Single_Dark", -28, 0, -15, -110)
+	modele("Earth Globe", -12.6, 0, -22, 0, 3.2, 2.9, 3.2)
+	coque(-12.6, 0, -22, 2.4, 2.6, 2.4)
+
 	-- Débarras et buanderie
-	etagere(4, 0, -26.6, 6, 180)
+	meuble("Metal Shelf", 4, 0, -26.6, 180, 6, 8.3, 1.9)
+	mannequin(6.3, 0, -23.4, 165)
 	for i = 0, 2 do
-		bloc("Carton", 1.9 + (i % 2) * 0.4, i * 2, -20 + i * 0.4, 2.4, 2, 2.6, rgb(120, 94, 62), M.Cardboard, nil, i * 13)
+		bloc("Carton", 1.9 + (i % 2) * 0.4, i * 2, -20 + i * 0.4, 2.4, 2, 2.6, rgb(150, 116, 78), M.Cardboard, nil, i * 13)
 	end
-	bloc("Machine", 10, 0, -25.6, 3, 3.6, 3, BLANC_SALE, M.SmoothPlastic)
-	bloc("Machine", 13.6, 0, -25.6, 3, 3.6, 3, BLANC_SALE, M.SmoothPlastic)
-	fantome(boule(bloc("Hublot", 10, 1, -24.05, 1.7, 1.7, 0.3, NOIR, M.Glass)))
-	fantome(boule(bloc("Hublot", 13.6, 1, -24.05, 1.7, 1.7, 0.3, NOIR, M.Glass)))
+	modele("GamesStackedGroup1", 2, 0, -16.6, 70)
+	modele("Cobweb_B", 1.6, 8.4, -26.5, 135, 4.2, 3.4, 0.1)
+	meuble("Lower-Dishwasher", 10, 0, -25.7, 180, 3, 3.6, 3.1)
+	meuble("Lower-Dishwasher", 13.2, 0, -25.7, 180, 3, 3.6, 3.1)
+	bougie(10, 3.6, -26.4, 0.7)
 	for i = 0, 2 do -- draps suspendus : on ne voit pas derrière
-		fantome(bloc("Drap", 11 + i * 4.6, 2.4, -19 + (i % 2) * 1.6, 3.8, 6.4, 0.12, rgb(168, 164, 152), M.Fabric))
+		fantome(bloc("Drap", 11 + i * 4.6, 2.4, -19 + (i % 2) * 1.6, 3.8, 6.4, 0.12, rgb(214, 208, 194), M.Fabric, nil, nil, "Fabric MV"))
 	end
-	bloc("Corde", 16, 8.8, -19, 15, 0.1, 0.1, NOIR, M.Fabric)
+	bloc("Corde", 16, 8.8, -19, 15, 0.08, 0.08, rgb(120, 104, 80), M.Fabric)
+
 	-- Ma chambre
-	lit(-28, 13, 17.5, rgb(48, 62, 88), 1)
-	table_(-22.6, 13, 21.6, 3, 2.6, 2.6)
-	tapis(-19, 13, 11, 9, 8, rgb(44, 56, 76))
-	table_(-10.2, 13, 15, 3, 6, 3.2)
-	chaise(-13, 13, 15, 90)
+	modele("Furniture_SonsBedroom_FullBed", -27.6, 13, 18.9, 0, 8, 4.1, 8.8)
+	coque(-27.6, 13, 18.9, 6.6, 2.8, 8.6)
+	meuble("Furniture_KidsRoom_Nightstand", -22.2, 13, 21.8, 0, 2.6, 2.6, 2.4)
+	abatJour(-22.2, 15.6, 21.8, 0.85)
+	tapis("Carpet 1", -19, 13, 11, 12, 7.4, 90)
+	meuble("Furniture_RoomAgnostic_Console_B", -10.2, 13, 15, 90, 6.4, 3.2, 2.8)
+	bougie(-10.3, 16.2, 17.2, 0.7)
+	chaise(-12.8, 13, 15, -90)
+	meuble("Furniture_KidsRoom_TallDresser", -30.2, 13, 6.4, -90, 4.4, 4.8, 2.3)
+	modele("GamesStackedGroup3", -30.2, 17.8, 6.8, -80)
+	modele("Soccer_Ball", -25.4, 13.05, 7.4)
+	modele("Couch_Ottoman_Dark", -16.8, 13, 19.6, 20)
+	coque(-16.8, 13, 19.6, 2.3, 2, 2.8, 20)
+	tableau(-31.3, 20.4, 6.4, 3, 3.9, EST)
+
 	-- Chambre d'Emma
-	lit(28, 13, -21.8, rgb(150, 96, 112), -1)
-	tapis(19, 13, -18, 10, 9, rgb(120, 78, 92))
-	table_(12, 13, -26, 5, 2.6, 2.8)
-	bloc("Coffre", 11, 13, -14, 3, 2.4, 5, rgb(130, 90, 98))
-	for i = 0, 2 do -- poupées tournées vers la porte
-		local corps = fantome(boule(bloc("Poupee", 10.6, 15.4, -15.4 + i * 1.4, 0.7, 1, 0.7, ({ rgb(150, 140, 150), rgb(120, 60, 66), rgb(80, 92, 110) })[i + 1], M.Fabric)))
-		fantome(boule(bloc("Poupee", corps.CFrame.Position.X, 16.3, corps.CFrame.Position.Z, 0.62, 0.68, 0.62, rgb(212, 196, 178), M.SmoothPlastic)))
-		for _, s in { -1, 1 } do
-			fantome(boule(bloc("Poupee", 10.9, 16.62, corps.CFrame.Position.Z + s * 0.13, 0.12, 0.14, 0.12, NOIR, M.SmoothPlastic)))
-		end
-	end
+	modele("Furniture_DaughterBedroom_FullBed", 27.6, 13, -22.9, 180, 8, 4.1, 8.8)
+	coque(27.6, 13, -22.9, 6.6, 2.8, 8.6)
+	tapis("Rug 2", 18.6, 13, -18, 12, 9, 90)
+	meuble("Furniture_RoomAgnostic_Console_B", 12, 13, -26, 180, 5.4, 2.8, 2.6)
+	abatJour(13.9, 15.8, -26.3, 0.8)
+	meuble("Furniture_KidsRoom_Chest", 10, 13, -14, -90, 5, 2.4, 2.6)
+	modele("DogSculpture_Medium_Corrupted", 10, 15.4, -12.8, -90, 1.2, 2, 2)
+	modele("Prop_ChessBoard", 10, 15.4, -15, -90, 1.5, 0.4, 1.5)
+	mannequin(9.9, 13, -20.6, -120)
+	modele("Soccer_Ball", 22.6, 13.05, -15)
 	for i = 0, 5 do -- bâtons comptés sur le mur
-		fantome(bloc("Griffure", 12 + i * 0.7, 18.5, -27.42, 0.12, 2 + (i % 3) * 0.3, 0.06, rgb(60, 20, 20), M.SmoothPlastic))
+		fantome(bloc("Griffure", 15.6 + i * 0.6, 18.5, -27.42, 0.1, 2 + (i % 3) * 0.3, 0.06, rgb(60, 20, 20), M.SmoothPlastic))
 	end
+
 	-- Chambre de Mamie
-	lit(-20, 13, -22.6, rgb(74, 58, 54), -1)
-	tapis(-20, 13, -13.5, 12, 6, rgb(66, 40, 40))
-	table_(-15.4, 13, -26, 2.8, 2.4, 2.6)
-	bloc("Fauteuil", -29, 13, -13, 3.4, 2.2, 3.4, rgb(76, 58, 46), M.Fabric)
-	bloc("Fauteuil", -30.4, 15.2, -13, 0.8, 3.2, 3.4, rgb(76, 58, 46), M.Fabric)
-	for i = 0, 5 do
-		tableau(-31.35, 18 + (i % 2) * 3, -26.5 + i * 0.1 + (i // 2) * 2.1, 1.7, 2.2, EST, rgb(40, 36, 32))
+	modele("Furniture_GrandparentsBedroom_KingBedFrame", -21.3, 13, -22.7, 180, 9.2, 5.2, 9.4)
+	coque(-21.3, 13, -22.7, 7.6, 2.5, 9.2)
+	tapis("Rug 4", -20, 13, -13.8, 13, 8, 90)
+	meuble("Furniture_ParentsRoom_Nightstand", -15.2, 13, -26, 180, 2.5, 2.6, 2.4)
+	abatJour(-14.5, 15.6, -26.6, 0.6)
+	meuble("Furniture_ParentsRoom_WideDresser", -9.9, 13, -20, 90, 6.4, 4, 2.3)
+	modele("Antique Box_Perfume Bottles", -9.8, 17, -18.6, 90)
+	bougie(-9.8, 17, -21.6, 0.9)
+	tableau(-8.75, 21.4, -20, 5, 3.6, OUEST, 21) -- miroir
+	assise("RockingChair", -28.6, 13, -12.6, -125)
+	for i = 0, 2 do
+		tableau(-31.3, 20.6, -26 + i * 2.1, 1.7, 2.2, EST)
 	end
+
 	-- Salle de bain
-	fantome(bloc("Carrelage", 20, 13, 12, 23, 0.06, 23, rgb(128, 134, 130), M.CeramicTiles))
-	bloc("Baignoire", 28, 13, 18.5, 5, 2.6, 9, rgb(188, 186, 178), M.Marble)
-	bloc("Eau", 28, 15.45, 18.5, 4, 0.2, 8, rgb(24, 16, 16), M.Glass)
-	fantome(bloc("Rideau", 25.3, 14, 20.6, 0.15, 8, 5, rgb(160, 156, 144), M.Fabric))
-	bloc("Lavabo", 10, 13, 12, 3, 3.2, 4, rgb(188, 186, 178), M.Marble)
-	bloc("WC", 11, 13, 21, 2.6, 2, 2, rgb(188, 186, 178), M.Marble)
+	local email = rgb(222, 218, 206)
+	for _, s in { -1, 1 } do
+		bloc("Baignoire", 28 + s * 2.1, 13.3, 17.3, 0.5, 2.4, 7.4, email, M.Marble)
+		cylindre("Baignoire", 28, 13.3, 17.3 + s * 3.7, 4.7, 2.4, email, M.Marble)
+		cylindre("Pied", 28 + s * 1.8, 13, 17.3 + 3.2, 0.5, 0.4, rgb(150, 116, 58), M.Metal)
+		cylindre("Pied", 28 + s * 1.8, 13, 17.3 - 3.2, 0.5, 0.4, rgb(150, 116, 58), M.Metal)
+	end
+	bloc("Baignoire", 28, 13.3, 17.3, 4.2, 1.6, 7.4, email, M.Marble)
+	local eau = fantome(bloc("Eau", 28, 15.2, 17.3, 3.9, 0.35, 7.4, rgb(30, 12, 12), M.Glass))
+	eau.Reflectance = 0.2
+	coque(28, 13, 17.3, 4.8, 2.7, 11)
+	cylindre("Robinet", 28, 15.7, 21.8, 0.25, 1.3, rgb(170, 140, 80), M.Metal)
+	for i = 0, 7 do
+		fantome(bloc("Rideau", 25.2 + (i % 2) * 0.18, 13.7, 17.7 + i * 0.55, 0.2, 8.2, 0.6, rgb(206, 200, 184), M.Fabric, nil, nil, "Fabric MV"))
+	end
+	modele("Furniture_Kitchen_LowerCabinetDoors_Sink", 10.1, 13, 12, -90, 4.1, 4.48, 3.1)
+	coque(10.1, 13, 12, 2.9, 2.6, 4)
+	tableau(8.7, 19.2, 12, 4, 3.4, EST, 21)
+	bougie(9, 16.2, 10.6, 0.6)
+	cylindre("WC", 11.4, 13, 21, 1.5, 1.4, email, M.Marble)
+	boule(fantome(bloc("WC", 11.5, 13.7, 21, 2.5, 1.5, 2, email, M.Marble)))
+	boule(fantome(bloc("Lunette", 11.6, 15, 21, 2.5, 0.35, 2, rgb(96, 62, 42), M.Wood)))
+	bloc("WC", 9.5, 14.6, 21, 1.2, 2.2, 2.5, email, M.Marble)
+	coque(11, 13, 21, 3, 2.2, 2.2)
+	meuble("Furniture_SideTable_A", 30.4, 13, 9.4, 0, 1.8, 2.6, 1.8)
+	abatJour(30.4, 15.6, 9.4, 0.8)
+	tapis("Kitchen_Mat", 23.4, 13, 17.6, 3, 5, 90)
+
 	-- Bureau
-	table_(0, 13, 20.6, 8, 3.4, 3.2)
-	chaise(0, 13, 17.6, 180)
-	etagere(-6.6, 13, 9, 9, 270)
+	meuble("Furniture_Study_Desk", 0, 13, 20.6, 0, 8, 3.2, 3.8)
+	abatJour(-3.1, 16.2, 21.2, 0.85, "Table_Lamp_B")
+	modele("Camera_Polaroid", 1, 16.2, 21.4, 20)
+	bougie(3.4, 16.2, 21.6, 0.6)
+	chaise(0, 13, 17.4, 180, "Study_OfficeChair")
+	etagere(-6.5, 13, 9, 9, 270)
+	meuble("Furniture_FilingCabinet", -6.2, 13, 21.6, -90, 2.2, 3, 2.4)
+	tapis("Carpet 1", 0, 13, 11, 13, 7.6)
+	modele("Piano", 4.6, 13, 11.2, 0, 4.8, 4.1, 8.2)
+	coque(5, 13, 12.2, 3.8, 3.8, 5.8)
+	coque(4.6, 13, 7.6, 2, 1.5, 1)
+	tableau(7.3, 20.4, 11, 3.2, 4.1, OUEST)
+
 	-- Cave
 	for i = 0, 3 do
-		bloc("Tonneau", -13.4 + (i % 2) * 3, -13, -25 + (i // 2) * 3.2, 2.6, 3.6, 2.6, BOIS_SOMBRE)
+		tonneau(-13.4 + (i % 2) * 3, -13, -25 + (i // 2) * 3.2)
 	end
-	etagere(6, -13, -1.4, 9, 0)
-	bloc("Chaudiere", 19.5, -13, -4, 5, 8, 5, METAL, M.CorrodedMetal)
-	bloc("Tuyau", 19.5, -5, -4, 1.2, 4, 1.2, METAL, M.CorrodedMetal)
-	bloc("Tuyau", 2, -2.6, -14, 36, 0.8, 0.8, METAL, M.CorrodedMetal)
+	bougie(-13.3, -9.4, -21.8, 1)
+	meuble("Metal Shelf", 3.2, -13, -1.6, 0, 5.6, 8.3, 2)
+	meuble("Metal Shelf", 8.9, -13, -1.6, 0, 5.6, 8.3, 2)
+	bloc("Chaudiere", 19.5, -13, -4, 5, 0.6, 5, METAL, M.CorrodedMetal)
+	cylindre("Chaudiere", 19.5, -12.4, -4, 4.8, 7.2, rgb(118, 96, 82), M.CorrodedMetal)
+	cylindre("Cerclage", 19.5, -10.6, -4, 5, 0.4, METAL, M.Metal)
+	cylindre("Cerclage", 19.5, -7.2, -4, 5, 0.4, METAL, M.Metal)
+	coque(19.5, -13, -4, 4.8, 8, 4.8)
+	cylindre("Tuyau", 19.5, -5.2, -4, 1.1, 4.2, METAL, M.CorrodedMetal)
+	local tuyau = cylindre("Tuyau", 2, -2.6, -14, 0.7, 36, METAL, M.CorrodedMetal)
+	tuyau.CFrame = CFrame.new(2, -2.3, -14)
 	for i = 0, 1 do
-		bloc("Pilier", -4 + i * 14, -13, -14, 1.6, 12, 1.6, BOIS_SOMBRE)
+		bloc("Pilier", -4 + i * 14, -13, -14, 1.4, 12, 1.4, rgb(116, 84, 58), M.Wood, nil, nil, "Wood Floor Rough MV")
 	end
-	bloc("LitEnfant", -12.5, -13, -5, 3.4, 1.2, 6.4, METAL, M.CorrodedMetal)
-	bloc("LitEnfant", -12.5, -11.8, -5, 3.2, 0.5, 6.2, rgb(120, 112, 98), M.Fabric)
+	modele("Furniture_SonsBedroom_FullBed", -12.9, -13, -5, 0, 5, 3, 6.6)
+	coque(-12.9, -13, -5, 4, 2.1, 6.4)
+	assise("RockingChair", -6.5, -13, -6, 90)
+	meuble("Furniture_WorksStation", 13.5, -13, -26, 180, 8, 6, 2.8, 3.4)
+	modele("Ritual_Candle_Group_D_Off", -8.4, -13, -9.4, 0, 1.4, 2, 1.1)
+	bougie(-8.9, -13, -9, 0.7)
+	modele("Bones_Assortment", -7.4, -13, -9.8, 40)
+	mannequin(5.5, -13, -24.5, 150)
+	modele("Cobweb_B", -14.6, -5.2, -26.6, 135, 4.6, 3.6, 0.1)
+	modele("Cobweb_A", 22.4, -4.2, -1.8, -45, 5, 2, 0.1)
+	modele("Cobweb_B", 30.7, 7.8, 0.9, 135 + 90, 3, 3, 0.1)
 
 	-- Cachettes
 	armoire(-10.6, 0, 3, OUEST)
-	armoire(-29.8, 0, -23, EST)
+	armoire(-29.8, 0, -22.4, EST)
 	armoire(10.2, 0, -12, EST)
 	armoire(-15, 13, 2.2, SUD)
 	armoire(12, 13, 2.2, SUD)
@@ -686,157 +909,66 @@ local function meubler()
 	armoire(-14.2, -13, -14, EST)
 
 	for _, l in {
-		{ 0, 11.9, 12 }, { -20, 11.9, 12, 30 }, { 20, 11.9, 12, 30 }, { -20, 11.9, -4 }, { 14, 11.9, -4 }, { -20, 11.9, -18, 28 },
-		{ 4, 11.9, -17, 18 }, { 16, 11.9, -16, 24 }, { -20, 24.9, -4 }, { 14, 24.9, -4 }, { 0, 24.9, -18, 24 }, { -20, 24.9, -17, 26 },
+		{ 0, 11.9, 12, 26, true }, { -20, 11.9, 12, 30, true }, { 20, 11.9, 12, 30 }, { -20, 11.9, -4 }, { 14, 11.9, -4 }, { -20, 11.9, -18, 28, true },
+		{ 4, 11.9, -17, 18 }, { 16, 11.9, -16, 24 }, { -20, 24.9, -4 }, { 14, 24.9, -4 }, { 4, 24.9, -18, 24 }, { -20, 24.9, -17, 26, true },
 		{ 20, 24.9, -17, 26 }, { -20, 24.9, 12, 28 }, { 20, 24.9, 12, 28 }, { 0, 24.9, 12, 22 }, { 4, -1.1, -14, 34 },
 	} do
-		lampe(l[1], l[2], l[3], l[4])
+		lampe(l[1], l[2], l[3], l[4], l[5])
 	end
 end
 
-local function pile(x, y, z, n)
-	for i = 0, n - 1 do
-		local l = fantome(bloc("Livre", x, y + i * 0.24, z, 1.3 - i * 0.06, 0.24, 0.95, COULEURS_LIVRES[i % 5 + 1], M.Leather, nil, i * 23))
-		l.CastShadow = false
-	end
-end
-local function radiateur(x, y, z, angle)
-	local cf = CFrame.new(x, y, z) * CFrame.Angles(0, math.rad(angle), 0)
-	for i = -4, 4 do
-		fantome(bloc("Radiateur", 0, 0, 0, 0.3, 2.3, 0.55, rgb(150, 142, 124), M.Metal)).CFrame = cf * CFrame.new(i * 0.4, 1.4, 0)
-	end
-	fantome(bloc("Radiateur", 0, 0, 0, 3.8, 0.2, 0.3, rgb(150, 142, 124), M.Metal)).CFrame = cf * CFrame.new(0, 0.5, 0)
-end
-local function fauteuil(x, y, z, angle, couleur)
-	local cf = CFrame.new(x, y, z) * CFrame.Angles(0, math.rad(angle), 0)
-	local function q(sx, sy, sz, dx, dy, dz, rond)
-		local p = bloc("Fauteuil", 0, 0, 0, sx, sy, sz, couleur, M.Fabric)
-		p.CFrame = cf * CFrame.new(dx, dy, dz)
-		if rond then
-			boule(p)
+local function finitions()
+	-- Parquets, carrelages et plafonds, pièce par pièce
+	local CHENE, NOYER = rgb(176, 122, 82), rgb(128, 82, 56)
+	local sols = {
+		Entree = { NOYER, "Wood Floor Herringbone MV" }, Salon = { NOYER, "Wood Floor Herringbone MV" }, Couloir = { CHENE, "Wood Floor MV" }, Bibliotheque = { NOYER, "Wood Floor Herringbone MV" },
+		Debarras = { CHENE, "Wood Floor Rough MV" }, Palier = { CHENE, "Wood Floor MV" }, Galerie = { CHENE, "Wood Floor MV" }, ChambreMamie = { NOYER, "Wood Floor MV" },
+		ChambreEmma = { CHENE, "Wood Floor MV" }, MaChambre = { CHENE, "Wood Floor MV" }, Bureau = { NOYER, "Wood Floor Herringbone MV" },
+	}
+	for nom, z in Plan.Zones do
+		if not z.sol then
+			local s = sols[nom]
+			local matiere = if s then M.Wood elseif nom == "Cave" then M.Concrete else M.CeramicTiles
+			local couleur = if s then s[1] elseif nom == "Cave" then rgb(112, 106, 100) elseif nom == "SalleDeBain" then rgb(188, 192, 184) else rgb(176, 166, 146)
+			local p = fantome(bloc("Sol", (z[1] + z[2]) / 2, z[5], (z[3] + z[4]) / 2, z[2] - z[1], 0.05, z[4] - z[3], couleur, matiere, nil, nil, if s then s[2] elseif nom == "Cave" then "Concrete Wet MV" else nil))
+			p.CastShadow = false
+			if nom ~= "Cave" then
+				local plafond = fantome(bloc("Plafond", (z[1] + z[2]) / 2, z[5] + 11.92, (z[3] + z[4]) / 2, z[2] - z[1], 0.06, z[4] - z[3], rgb(196, 184, 160), M.Plaster))
+				plafond.CastShadow = false
+			end
 		end
 	end
-	q(3, 1.1, 3, 0, 1.1, 0)
-	q(2.6, 0.9, 2.5, 0, 1.8, -0.1, true)
-	q(3, 3.4, 0.8, 0, 3, 1.3)
-	q(2.7, 1.1, 1, 0, 4.6, 1.3, true)
-	for _, s in { -1, 1 } do
-		q(0.7, 1.5, 2.9, s * 1.5, 1.9, 0)
-		q(0.95, 0.8, 3, s * 1.5, 2.7, 0, true)
-	end
-end
-local function plante(x, y, z)
-	cylindre("Pot", x, y, z, 1.4, 1.3, rgb(92, 52, 38), M.Slate)
-	for i = 1, 9 do
-		local t = fantome(bloc("Tige", 0, 0, 0, 0.09, 2.6, 0.09, rgb(66, 58, 36), M.Wood))
-		t.CFrame = CFrame.new(x, y + 1.1, z) * CFrame.Angles(0, i * 0.7, 0) * CFrame.Angles(math.rad(12 + (i % 4) * 9), 0, 0) * CFrame.new(0, 1.3, 0)
-		local f = fantome(boule(bloc("Feuille", 0, 0, 0, 0.5, 0.9, 0.1, rgb(74, 62, 34), M.Fabric)))
-		f.CFrame = t.CFrame * CFrame.new(0, 1.2, 0) * CFrame.Angles(0.9, 0, 0.4)
-	end
-end
-local function moquette(x0, x1, z0, z1, y, couleur)
-	local m = fantome(bloc("Moquette", (x0 + x1) / 2, y, (z0 + z1) / 2, x1 - x0 - 1, 0.05, z1 - z0 - 1, couleur, M.Carpet))
-	m.CastShadow = false
-end
-
-local function detailler()
-	-- Sols en moquette
-	moquette(-32, -8, 0, 24, 0, rgb(62, 34, 28))
-	moquette(-32, -8, -28, -8, 0, rgb(40, 46, 36))
-	moquette(-32, -8, -28, -8, 13, MOQUETTE)
-	moquette(-32, -8, 0, 24, 13, rgb(40, 46, 58))
-	moquette(8, 32, -28, -8, 13, rgb(86, 52, 58))
-	moquette(-8, 8, 0, 24, 13, rgb(54, 42, 30))
-	for i = 0, 28 do -- tapis des couloirs : rayures sombres
-		for _, y in { 0, 13 } do
-			local r = fantome(bloc("Rayure", -29 + i * 2.07, y + 0.12, -4, 0.35, 0.02, 3.2, rgb(28, 10, 10), M.Carpet))
-			r.CastShadow = false
-		end
-	end
-	-- Lampes à abat-jour
-	abatJour(-6, 3, 20.4)
-	abatJour(-10.4, 3.2, 21.1, 0.8)
-	table_(-30, 0, 9.6, 2.2, 2.2, 2.6)
-	abatJour(-30, 2.6, 9.6, 1.1)
-	abatJour(-18.6, 3.2, -17, 0.95)
-	abatJour(28.6, 3.7, 18.4, 0.8)
-	table_(-25.5, 0, -1.6, 2.6, 1.4, 2.8)
-	abatJour(-25.5, 2.8, -1.6, 0.9)
-	table_(12, 0, -1.6, 2.6, 1.4, 2.8)
-	abatJour(12, 2.8, -1.6, 0.9)
-	table_(-26, 13, -1.6, 2.6, 1.4, 2.8)
-	abatJour(-26, 15.8, -1.6, 0.9)
-	table_(27, 13, -1.6, 2.6, 1.4, 2.8)
-	abatJour(27, 15.8, -1.6, 0.9)
-	abatJour(-22.6, 15.6, 21.6, 0.9)
-	abatJour(-15.4, 15.6, -26.5, 0.6)
-	abatJour(13.8, 15.8, -26.3, 0.8)
-	abatJour(-3, 16.2, 21, 0.8)
-	abatJour(10, 16.2, 13.4, 0.5)
-	-- Bougies
-	bougie(-29.7, 6.8, 2.2)
-	bougie(-29.7, 6.8, 6.6, 1.1)
-	bougie(20.6, 3, 13.6, 0.9)
-	bougie(-23.4, 3.2, -17.8)
-	bougie(3.3, 16.2, 21.4, 0.6)
-	bougie(-10.3, 16.2, 16.8, 0.7)
-	bougie(8.9, 16.2, 10.8, 0.6)
-	bougie(24.4, 15.6, 14.4, 0.6)
-	bougie(-13.3, -9.4, -21.8, 1)
-	bougie(10, 3.6, -26.2, 0.7)
-	-- Mobilier et désordre
-	fauteuil(-27, 0, 14.4, 115, rgb(88, 46, 34))
-	fauteuil(-12.4, 0, 8.6, -70, rgb(88, 46, 34))
-	fauteuil(-28.4, 0, -13.8, 140, rgb(52, 58, 42))
-	plante(-30.4, 0, 22.2)
-	plante(6.6, 0, 22.4)
-	plante(30.4, 13, -5.6)
-	pile(-21.3, 1.8, 11.4, 3)
-	pile(-19.6, 3.2, -16.2, 5)
-	pile(-24.9, 0.1, -22.2, 7)
-	pile(-11.6, 0.1, -24.4, 5)
-	pile(1.4, 16.2, 19.9, 4)
-	pile(-9.8, 16.2, 12.6, 3)
-	radiateur(-31, 0, 14.6, 90)
-	radiateur(31, 13, -4, 90)
-	radiateur(-31, 13, -4, 90)
-	radiateur(-16, 13, 23.1, 0)
-	radiateur(14, 13, -27.1, 0)
-	for i = 0, 3 do -- vaisselle abandonnée
-		cylindre("Assiette", 15.2 + (i % 2) * 3.8, 3, 12 + (i // 2) * 2.2, 1.1, 0.08, rgb(190, 182, 162), M.Marble)
-		cylindre("Verre", 16.2 + (i % 2) * 3.8, 3, 12.4 + (i // 2) * 2.2, 0.32, 0.6, rgb(120, 130, 130), M.Glass).Transparency = 0.4
-	end
-	for i = 0, 5 do
-		cylindre("Bocal", 30.4, 3.7, 6 + i * 1.1, 0.7, 1 + (i % 3) * 0.3, ({ rgb(110, 60, 30), rgb(70, 82, 40), rgb(120, 96, 50) })[i % 3 + 1], M.Glass)
-	end
-	for i = 0, 6 do -- cubes de l'enfant
-		fantome(bloc("Cube", 21 + (i % 3) * 0.95, 13.1 + (if i > 4 then 0.8 else 0), -15.5 + (i // 3) * 0.9, 0.8, 0.8, 0.8, ({ rgb(140, 58, 48), rgb(66, 88, 110), rgb(150, 120, 58) })[i % 3 + 1], M.Wood, nil, i * 31))
-	end
-	-- Fauteuil à bascule vide, tourné vers le lit d'enfant de la cave
-	fauteuil(-6.5, -13, -6, 90, rgb(70, 54, 40))
-	-- Valise ouverte et vêtements dans mon ancienne chambre
-	fantome(bloc("Valise", -18, 13.1, 6, 3.4, 0.9, 2.2, rgb(78, 52, 34), M.Leather, nil, 18))
-	fantome(bloc("Linge", -18, 13.9, 6, 2.8, 0.35, 1.7, rgb(120, 116, 104), M.Fabric, nil, 25))
-	-- Poutres au plafond de l'étage et de la cave
+	-- Poutres du plafond de la cave et de l'étage
 	for i = -3, 3 do
-		fantome(bloc("Poutre", i * 9.5, 24.1, -2, 0.8, 0.9, 51, BOIS_SOMBRE)).CastShadow = false
+		fantome(bloc("Poutre", i * 9.5, 24.1, -2, 0.8, 0.9, 51, rgb(108, 72, 48), M.Wood, nil, nil, "Wood Floor Rough MV")).CastShadow = false
 		if i > -2 and i < 3 then
-			fantome(bloc("Poutre", i * 9.5, -2.1, -14, 0.8, 1, 27, BOIS_SOMBRE)).CastShadow = false
+			fantome(bloc("Poutre", i * 9.5, -2.1, -14, 0.8, 1, 27, rgb(108, 76, 52), M.Wood, nil, nil, "Wood Floor Rough MV")).CastShadow = false
 		end
 	end
-	-- Plafonniers éteints depuis longtemps, miroir de la salle de bain
-	local miroir = fantome(bloc("Miroir", 8.62, 17.8, 12, 0.1, 3.6, 3, rgb(120, 130, 132), M.Glass))
-	miroir.Reflectance = 0.35
-	fantome(bloc("Cadre", 8.58, 17.6, 12, 0.1, 4, 3.4, rgb(104, 78, 38), M.Wood))
+	-- Radiateurs en fonte
+	local function radiateur(x, y, z, angle)
+		local cf = CFrame.new(x, y, z) * CFrame.Angles(0, math.rad(angle), 0)
+		for i = -4, 4 do
+			local e = boule(fantome(bloc("Radiateur", 0, 0, 0, 0.36, 2.5, 0.75, rgb(206, 198, 178), M.Metal)))
+			e.CFrame = cf * CFrame.new(i * 0.4, 1.45, 0)
+			e.CastShadow = false
+		end
+		fantome(bloc("Radiateur", 0, 0, 0, 3.7, 0.18, 0.25, rgb(190, 182, 162), M.Metal)).CFrame = cf * CFrame.new(0, 0.6, 0)
+		fantome(bloc("Radiateur", 0, 0, 0, 3.7, 0.18, 0.25, rgb(190, 182, 162), M.Metal)).CFrame = cf * CFrame.new(0, 2.2, 0)
+	end
+	radiateur(-30.9, 0, 13.2, 90)
+	radiateur(30.9, 13, -4, 90)
+	radiateur(-30.9, 13, -4, 90)
+	radiateur(-19.6, 13, 22.9, 0)
 end
 
 local function jardin()
-	local herbe, terre = rgb(34, 42, 30), rgb(58, 50, 42)
+	local herbe, terre = rgb(46, 56, 38), rgb(120, 112, 102)
 	for _, r in { { -110, 110, 24.5, 130 }, { -110, 110, -90, -28.5 }, { -110, -32.5, -28.5, 24.5 }, { 32.5, 110, -28.5, 24.5 } } do
 		dalle(r[1], r[2], r[3], r[4], -0.2, herbe, M.Grass, 2)
 	end
-	bloc("Allee", 0, -0.25, 58, 7, 0.2, 66, terre, M.Pebble)
-	bloc("Perron", 0, -0.4, 28, 14, 0.4, 7, BOIS, M.WoodPlanks)
+	bloc("Allee", 0, -0.25, 58, 7, 0.2, 66, terre, M.Asphalt, nil, nil, "Gravel MV")
+	bloc("Perron", 0, -0.4, 28, 14, 0.4, 7, rgb(112, 84, 62), M.Wood, nil, nil, "Wood Floor Rough MV")
 	bloc("Auvent", 0, 10.5, 28, 15, 0.5, 8, rgb(44, 40, 42), M.RoofShingles)
 	for _, s in { -1, 1 } do
 		bloc("Poteau", 6.4 * s, 0, 31, 0.7, 10.5, 0.7, BOIS_SOMBRE)
@@ -855,28 +987,77 @@ local function jardin()
 		local x, z = alea:NextNumber(-85, 85), alea:NextNumber(-70, 118)
 		if math.abs(x) > 14 and not (math.abs(x) < 46 and z < 34 and z > -40) then
 			local h = alea:NextNumber(16, 30)
-			fantome(bloc("Arbre", x, -1, z, 1.5, h, 1.5, rgb(30, 25, 22), M.Wood, nil, i * 20))
-			for j = 1, 5 do
-				local b = fantome(bloc("Branche", 0, 0, 0, 0.45, h * 0.42, 0.45, rgb(30, 25, 22), M.Wood))
-				b.CFrame = CFrame.new(x, h * (0.45 + j * 0.1), z) * CFrame.Angles(0, j * 1.9 + i, 0) * CFrame.Angles(math.rad(48), 0, 0) * CFrame.new(0, h * 0.2, 0)
-			end
+			modele("Meshes/Dogwood Trees 01_Trunk", x, -0.8, z, i * 47, h * 0.8, h, h * 0.8)
 		end
 	end
-	-- La voiture, phares allumés vers la maison
-	local rouge = rgb(74, 26, 26)
-	bloc("Voiture", 0, 0.6, 88, 6.4, 2.2, 13, rouge, M.Metal)
-	bloc("Voiture", 0, 2.8, 89.5, 5.6, 2.2, 7, rgb(24, 26, 30), M.Glass)
-	for _, x in { -3, 3 } do
+	-- Végétation autour de la maison
+	for i, x in { -29, -11.5, 11.5, 29 } do
+		modele("RhododendronVar01_Wet", x, -0.3, 27.4, i * 90, 5, 3.2, 5.4)
+	end
+	for i, c in { { -9.5, 40 }, { 9.8, 47 }, { -10.5, 61 }, { 10.6, 70 }, { -16, 52 }, { 17, 58 } } do
+		modele("Fern_Var01_Wet", c[1], -0.3, c[2], i * 70, 6, 2.6, 6.2)
+	end
+	for _, c in { { -22.5, 40 }, { 22.5, 40 }, { -22.5, 57 }, { 22.5, 57 }, { -22.5, 74 }, { 22.5, 74 } } do
+		modele("Hedge_Bush_Long", c[1], -0.4, c[2], 0, 4.2, 6.5, 18.4)
+	end
+	modele("FallenTree", -15.5, -0.3, 34, 100, 13, 3.4, 3)
+	modele("BranchVar01", 11.5, -0.2, 37, 35, 7, 1, 3.4)
+	modele("Mailbox_01_A", 7.4, -0.2, 72, 90, 2.1, 4.2, 1.9)
+	modele("Lamp_Porch_Sm_On", 5.6, 5.2, 24.9, 180, 1.2, 2.3, 0.7)
+	local veille = fantome(bloc("Veilleuse", 5.6, 6.2, 25.1, 0.3, 0.3, 0.3, rgb(255, 196, 120), M.Neon))
+	local lv = Instance.new("PointLight")
+	lv.Color, lv.Range, lv.Brightness = rgb(255, 170, 92), 18, 1.1
+	lv.Parent = veille
+	veille:AddTag("Bougie")
+	-- La voiture, phares allumés vers la maison (avant vers -Z)
+	local rouge, chrome, verre = rgb(92, 26, 28), rgb(168, 170, 172), rgb(20, 24, 28)
+	local function v(nom, y, z, sx, sy, sz, couleur, materiau, x)
+		local p = bloc(nom, x or 0, y, z, sx, sy, sz, couleur, materiau)
+		p.Reflectance = if couleur == rouge then 0.08 else 0
+		return p
+	end
+	local function coin(y, z, sx, sy, sz, couleur, materiau, arriere)
+		local p = Instance.new("WedgePart")
+		p.Name, p.Anchored = "Voiture", true
+		p.Size, p.Color, p.Material = Vector3.new(sx, sy, sz), couleur, materiau
+		p.CFrame = CFrame.new(0, y + sy / 2, z) * CFrame.Angles(0, if arriere then math.pi else 0, 0)
+		p.Parent = decor
+		return p
+	end
+	v("Voiture", 0.7, 88, 6.2, 1.5, 13.4, rouge, M.SmoothPlastic) -- caisse
+	v("Voiture", 2.2, 88.6, 5.9, 0.5, 12, rouge, M.SmoothPlastic)
+	coin(2.2, 82, 5.9, 0.5, 1.2, rouge, M.SmoothPlastic)
+	coin(2.7, 85.6, 5.2, 1.7, 2.2, verre, M.Glass) -- pare-brise
+	coin(2.7, 93, 5.2, 1.7, 1.8, verre, M.Glass, true)
+	v("Vitres", 2.7, 89.4, 5.2, 1.65, 5.4, verre, M.Glass)
+	v("Voiture", 4.35, 89.4, 5.25, 0.18, 5.6, rouge, M.SmoothPlastic)
+	for _, z in { 86.75, 89.4, 92.05 } do
+		v("Montant", 2.7, z, 5.3, 1.7, 0.22, rouge, M.SmoothPlastic)
+	end
+	v("Calandre", 1.15, 81.26, 3, 0.75, 0.1, NOIR, M.Metal)
+	for i = 0, 3 do
+		v("Calandre", 1.22 + i * 0.19, 81.2, 2.9, 0.06, 0.08, chrome, M.Metal)
+	end
+	v("PareChocs", 0.6, 81.2, 6.3, 0.45, 0.5, chrome, M.Metal)
+	v("PareChocs", 0.6, 94.8, 6.3, 0.45, 0.5, chrome, M.Metal)
+	v("Plaque", 0.68, 80.92, 1.4, 0.35, 0.06, BLANC_SALE, M.SmoothPlastic)
+	for _, x in { -1, 1 } do
+		v("Jonc", 1.5, 88, 0.06, 0.1, 13, chrome, M.Metal, x * 3.12)
+		v("Poignee", 1.95, 89.2, 0.1, 0.12, 0.6, chrome, M.Metal, x * 3.12)
+		v("Retro", 2.8, 86.4, 0.6, 0.45, 0.3, rouge, M.SmoothPlastic, x * 3)
+		v("Feu", 1.3, 94.72, 1, 0.5, 0.1, rgb(150, 14, 14), M.Neon, x * 2.4)
 		for _, z in { 83.8, 92.2 } do
-			boule(bloc("Roue", x, -0.2, z, 0.9, 2.4, 2.4, NOIR, M.Rubber))
+			local roue = cylindre("Roue", x * 2.85, 0, z, 2.2, 0.75, NOIR, M.Rubber)
+			roue.CFrame = CFrame.new(x * 2.85, 0.9, z)
+			local jante = cylindre("Jante", x * 2.9, 0, z, 1.25, 0.75, chrome, M.Metal)
+			jante.CFrame = CFrame.new(x * 2.9, 0.9, z)
 		end
-		local phare = bloc("Phare", x * 0.75, 1.5, 81.4, 1.1, 0.7, 0.2, rgb(255, 244, 214), M.Neon)
+		local cercle = boule(v("Optique", 1.05, 81.25, 1.15, 0.95, 0.3, chrome, M.Metal, x * 2.25))
+		cercle.CanCollide = false
+		local phare = boule(v("Phare", 1.15, 81.12, 0.9, 0.75, 0.25, rgb(255, 244, 214), M.Neon, x * 2.25))
 		local l = Instance.new("SpotLight")
 		l.Face = Enum.NormalId.Front
-		l.Range = 60
-		l.Angle = 55
-		l.Brightness = 1.6
-		l.Color = rgb(255, 238, 200)
+		l.Range, l.Angle, l.Brightness, l.Color = 60, 55, 1.6, rgb(255, 238, 200)
 		l.Parent = phare
 	end
 	local spawn = Instance.new("SpawnLocation")
@@ -900,7 +1081,7 @@ function Carte.construire()
 	end
 	creerPorte("Entree", 0, 0, 24, "x")
 	meubler()
-	detailler()
+	finitions()
 	jardin()
 	Carte.lumieres("allume")
 	maison.Parent = workspace
@@ -909,21 +1090,23 @@ end
 ------------------------------------------------ objets de l'histoire
 -- Crée un petit objet à ramasser. `y` : dessous de l'objet.
 function Carte.objet(genre, x, y, z)
-	local modele = Instance.new("Folder")
-	modele.Name = genre
+	local dossier = Instance.new("Folder")
+	dossier.Name = genre
 	local part
 	local function p(nom, dx, dy, dz, sx, sy, sz, couleur, materiau, rond)
-		local q = fantome(bloc(nom, x + dx, y + dy, z + dz, sx, sy, sz, couleur, materiau, modele))
+		local q = fantome(bloc(nom, x + dx, y + dy, z + dz, sx, sy, sz, couleur, materiau, dossier))
 		if rond then
 			boule(q)
 		end
 		part = part or q
 		return q
 	end
+	local function habit(nom, sx, sy, sz, angle) -- vrai modèle 3D posé sur le volume invisible
+		modele(nom, x, y, z, angle, sx, sy, sz, dossier)
+	end
 	if genre == "Cle" then
-		p("Cle", 0, 0.05, 0, 0.9, 0.12, 0.2, rgb(196, 158, 70), M.Metal)
-		p("Anneau", -0.6, 0.05, 0, 0.5, 0.12, 0.5, rgb(196, 158, 70), M.Metal, true)
-		p("Dent", 0.35, 0.05, 0.2, 0.16, 0.12, 0.3, rgb(196, 158, 70), M.Metal)
+		p("Cle", 0, 0.05, 0, 1, 0.12, 0.4, NOIR).Transparency = 1
+		habit("DoorKey", 1.4, 0.12, 0.48)
 	elseif genre == "Fusible" then
 		p("Fusible", 0, 0, 0, 0.45, 1.1, 0.45, rgb(210, 190, 140), M.Glass)
 		p("Culot", 0, 0, 0, 0.55, 0.25, 0.55, METAL, M.Metal)
@@ -932,14 +1115,15 @@ function Carte.objet(genre, x, y, z)
 		p("Torche", 0, 0, 0, 0.45, 0.45, 1.5, rgb(40, 42, 46), M.Metal)
 		p("Tete", 0, -0.05, -0.8, 0.65, 0.6, 0.4, rgb(150, 130, 50), M.Metal)
 	elseif genre == "Note" then
-		p("Papier", 0, 0.02, 0, 1, 0.04, 1.35, rgb(222, 212, 184), M.Cardboard)
+		p("Papier", 0, 0.02, 0, 1, 0.04, 1.35, NOIR).Transparency = 1
+		habit("SinglePaper ", 1.3, 0.05, 1.6)
 	elseif genre == "Photo" then
 		p("Papier", 0, 0.02, 0, 0.95, 0.05, 1.15, rgb(224, 218, 200), M.SmoothPlastic)
 		p("Image", 0, 0.05, -0.1, 0.75, 0.04, 0.75, rgb(48, 40, 38), M.SmoothPlastic)
 		p("Visage", 0, 0.07, -0.05, 0.3, 0.05, 0.36, rgb(176, 150, 126), M.SmoothPlastic, true)
 	elseif genre == "Journal" then
-		p("Journal", 0, 0, 0, 1.2, 0.35, 1.6, rgb(122, 50, 66), M.Leather)
-		p("Pages", 0.05, 0.05, 0, 1.15, 0.22, 1.5, rgb(222, 212, 184), M.Cardboard)
+		p("Journal", 0, 0, 0, 1.2, 0.35, 1.6, NOIR).Transparency = 1
+		habit("Journal", 1.15, 0.28, 1.75)
 	elseif genre == "Ours" then
 		p("Corps", 0, 0, 0, 0.95, 1.1, 0.85, rgb(116, 82, 54), M.Fabric, true)
 		p("Tete", 0, 0.9, 0, 0.8, 0.75, 0.75, rgb(116, 82, 54), M.Fabric, true)
@@ -949,9 +1133,8 @@ function Carte.objet(genre, x, y, z)
 			p("Patte", s * 0.35, 0, -0.35, 0.38, 0.4, 0.6, rgb(90, 62, 40), M.Fabric, true)
 		end
 	elseif genre == "Telephone" then
-		p("Socle", 0, 0, 0, 1.3, 0.6, 1.2, NOIR, M.SmoothPlastic)
-		p("Combine", 0, 0.65, 0, 1.7, 0.3, 0.4, NOIR, M.SmoothPlastic)
-		p("Cadran", -0.05, 0.55, -0.35, 0.6, 0.12, 0.5, BLANC_SALE, M.SmoothPlastic, true)
+		p("Socle", 0, 0, 0, 1.3, 0.6, 1.2, NOIR).Transparency = 1
+		habit("Telephone", 1.7, 0.85, 1.3, 90)
 	elseif genre == "Tableau" then -- tableau électrique, contre le mur ouest de la cave
 		p("Boitier", 0, 0, 0, 0.7, 4, 3, METAL, M.CorrodedMetal)
 		for i = 0, 2 do
@@ -969,8 +1152,8 @@ function Carte.objet(genre, x, y, z)
 		l.Brightness = 0.7
 		l.Parent = part
 	end
-	modele.Parent = maison
-	return modele, part
+	dossier.Parent = maison
+	return dossier, part
 end
 
 return Carte

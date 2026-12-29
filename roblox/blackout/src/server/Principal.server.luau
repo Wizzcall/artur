@@ -156,7 +156,7 @@ local function note(x, y, z, titre, texte, rappel)
 end
 -- Souvenirs : photos cachées, payées une seule fois par histoire
 local SOUVENIRS = {
-	{ -28.6, 0.12, 20.6, "Été, dix ans plus tôt", "Emma souffle ses huit bougies.\n\nAu fond, dans l'encadrement de la porte, quelqu'un de trop grand applaudit." },
+	{ -13.6, 0.12, 22, "Été, dix ans plus tôt", "Emma souffle ses huit bougies.\n\nAu fond, dans l'encadrement de la porte, quelqu'un de trop grand applaudit." },
 	{ 5.6, 0.12, -11.4, "Le débarras", "Emma joue à cache-cache.\n\nAu dos : « Mamie me trouve toujours. Même quand je ne respire plus. »" },
 	{ 5.8, 13.12, 3.4, "Photo de famille", "Toi, Emma, Mamie Odette.\n\nLe visage de Mamie a été gratté avec un ongle." },
 	{ 20.6, 0.12, -13.4, "Jour d'enterrement", "Tout le monde est en noir autour du cercueil.\n\nÀ la fenêtre de l'étage, une silhouette regarde la cérémonie." },
@@ -322,7 +322,7 @@ local function chapitre2()
 		maj()
 	end)
 	local places = {
-		{ -20, 1.85, 12 }, { -22.5, 3.25, -17 }, { 11.9, 3.65, -25.6 }, { 10, 16.3, 12 }, { 2.4, 16.25, 20.6 }, { 2.2, 6.1, -19.6 },
+		{ -20, 1.85, 12 }, { -22.5, 3.25, -17 }, { 11.9, 3.65, -25.6 }, { 9.5, 16.82, 21 }, { 2.4, 16.25, 20.6 }, { 2.2, 6.1, -19.6 },
 	}
 	for i = #places, 2, -1 do
 		local k = math.random(i)
@@ -338,7 +338,7 @@ local function chapitre2()
 		end)
 	end
 	note(-19, 1.85, 12.4, "Lettre jamais envoyée", "Docteur,\n\nMa petite Emma ne dort plus. Elle dit que je viens la regarder la nuit.\n\nMais moi, la nuit, je dors.\n\nQui la regarde, alors ?\n\n— Odette")
-	note(5.4, 16.25, 20.4, "Avis de recherche", "EMMA, 8 ANS\n\nVue pour la dernière fois dans la maison de sa grand-mère.\n\nPortes et fenêtres étaient fermées de l'intérieur.")
+	note(3, 16.25, 19.7, "Avis de recherche", "EMMA, 8 ANS\n\nVue pour la dernière fois dans la maison de sa grand-mère.\n\nPortes et fenêtres étaient fermées de l'intérieur.")
 
 	souvenirs(1, 3)
 
@@ -446,7 +446,7 @@ local function chapitre3()
 			end
 		end)
 	end
-	note(-12.4, -11.2, -4, "Dessin d'enfant", "Un dessin au crayon. Une petite fille tient un OURS par la patte.\n\nDerrière elle, une très grande dame.\n\n« Avec Nono, elle ne peut pas m'attraper. Il est tombé dans le noir, sous la maison. »")
+	note(-12.4, -10.85, -6.5, "Dessin d'enfant", "Un dessin au crayon. Une petite fille tient un OURS par la patte.\n\nDerrière elle, une très grande dame.\n\n« Avec Nono, elle ne peut pas m'attraper. Il est tombé dans le noir, sous la maison. »")
 	souvenirs(1, 5)
 	poser("Ours", 21.5, -13, -22, "Prendre", "Ours en peluche", true, function()
 		ours = true
@@ -537,7 +537,7 @@ local function chapitre4()
 		cle = true
 		effet("Son", "Cles", 1.4)
 	end)
-	note(-20, 16, -20.5, "Mot sur l'oreiller", "Dors, mon ange.\nMamie veille.\nMamie veille toujours.\n\nMÊME MORTE, MAMIE VEILLE.")
+	note(-20, 15.62, -20.5, "Mot sur l'oreiller", "Dors, mon ange.\nMamie veille.\nMamie veille toujours.\n\nMÊME MORTE, MAMIE VEILLE.")
 	Carte.portes.Entree.siVerrou = function(joueur)
 		if cle and actif(joueur) then
 			dehors = true

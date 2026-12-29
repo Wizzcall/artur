@@ -2,8 +2,16 @@
   "name": "Blackout",
   "tree": {
     "$className": "DataModel",
-    "ReplicatedStorage": { "Shared": { "$path": "src/shared" } },
-    "ServerScriptService": { "Server": { "$path": "src/server" } },
+    "ReplicatedStorage": {
+      "Shared": {
+        "$path": "src/shared"
+      }
+    },
+    "ServerScriptService": {
+      "Server": {
+        "$path": "src/server"
+      }
+    },
     "StarterPlayer": {
       "$properties": {
         "CharacterWalkSpeed": 10,
@@ -11,24 +19,101 @@
         "CharacterJumpPower": 0,
         "EnableMouseLockOption": false
       },
-      "StarterPlayerScripts": { "Client": { "$path": "src/client" } }
+      "StarterPlayerScripts": {
+        "Client": {
+          "$path": "src/client"
+        }
+      }
     },
     "Workspace": {
-      "$properties": { "StreamingEnabled": false, "FallenPartsDestroyHeight": -900 }
+      "$properties": {
+        "StreamingEnabled": false,
+        "FallenPartsDestroyHeight": -900
+      }
     },
     "Lighting": {
       "$properties": {
         "Technology": "Future",
         "ClockTime": 0,
         "Brightness": 0.35,
-        "Ambient": [0.055, 0.046, 0.042],
-        "OutdoorAmbient": [0.06, 0.068, 0.11],
+        "Ambient": [
+          0.055,
+          0.046,
+          0.042
+        ],
+        "OutdoorAmbient": [
+          0.06,
+          0.068,
+          0.11
+        ],
         "EnvironmentDiffuseScale": 0,
-        "EnvironmentSpecularScale": 0.1,
+        "EnvironmentSpecularScale": 0.35,
         "GlobalShadows": true,
-        "FogColor": [0.02, 0.025, 0.04],
+        "FogColor": [
+          0.02,
+          0.025,
+          0.04
+        ],
         "FogStart": 25,
         "FogEnd": 170
+      }
+    },
+    "ServerStorage": {
+      "Modeles": {
+        "$path": "assets/Modeles.rbxm"
+      }
+    },
+    "MaterialService": {
+      "Brushed Stainless MV": {
+        "$path": "assets/materiaux/Brushed Stainless MV.rbxm"
+      },
+      "Concrete Wet MV": {
+        "$path": "assets/materiaux/Concrete Wet MV.rbxm"
+      },
+      "Countertops Granite MV": {
+        "$path": "assets/materiaux/Countertops Granite MV.rbxm"
+      },
+      "Fabric MV": {
+        "$path": "assets/materiaux/Fabric MV.rbxm"
+      },
+      "Flagstone MV": {
+        "$path": "assets/materiaux/Flagstone MV.rbxm"
+      },
+      "Flagstone Puddle MV": {
+        "$path": "assets/materiaux/Flagstone Puddle MV.rbxm"
+      },
+      "Gravel MV": {
+        "$path": "assets/materiaux/Gravel MV.rbxm"
+      },
+      "Gravel Puddle MV": {
+        "$path": "assets/materiaux/Gravel Puddle MV.rbxm"
+      },
+      "Gravel Small MV": {
+        "$path": "assets/materiaux/Gravel Small MV.rbxm"
+      },
+      "Mud MV": {
+        "$path": "assets/materiaux/Mud MV.rbxm"
+      },
+      "Mud Puddle MV": {
+        "$path": "assets/materiaux/Mud Puddle MV.rbxm"
+      },
+      "Mulch MV": {
+        "$path": "assets/materiaux/Mulch MV.rbxm"
+      },
+      "Pebbles MV": {
+        "$path": "assets/materiaux/Pebbles MV.rbxm"
+      },
+      "Wallpaper MV": {
+        "$path": "assets/materiaux/Wallpaper MV.rbxm"
+      },
+      "Wood Floor Herringbone MV": {
+        "$path": "assets/materiaux/Wood Floor Herringbone MV.rbxm"
+      },
+      "Wood Floor MV": {
+        "$path": "assets/materiaux/Wood Floor MV.rbxm"
+      },
+      "Wood Floor Rough MV": {
+        "$path": "assets/materiaux/Wood Floor Rough MV.rbxm"
       }
     }
   }

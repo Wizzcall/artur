@@ -32,3 +32,6 @@ Elle voit, et elle entend : courir s'entend de loin, marcher de près, s'accroup
 - Construire : `rojo build -o Blackout.rbxlx`
 - Tester l'histoire entière : `lune run tests/simulation`
 - Exporter la scène et l'interface en JSON : `lune run tests/simulation apercu <dossier>`
+
+## Meubles et matières
+`assets/` contient les modèles 3D et matières des packs gratuits officiels de Roblox (« Duvall Drive » : meubles 10847897579, objets 10840642581, jardin 10840661513, matières 10841357434 ; arbres 6432306802, boîte aux lettres 6370681139). Aucun script n'en est conservé. Pour refaire l'extraction : `lune run tools/extraire <dossier>`.
