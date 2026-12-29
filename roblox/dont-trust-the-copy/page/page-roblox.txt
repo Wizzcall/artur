@@ -47,7 +47,7 @@ Tu as trois nuits pour trouver qui ment.
 Créé par wizzcall_923
 
 TEXTES « ALT » DES IMAGES
-0-who-is-the-copy : Two identical smiling players, and a tall dark figure with glowing eyes behind them.
+0-dont-trust-the-copy : The title of the game. Two identical smiling players, and a tall dark figure with glowing eyes behind them.
 1-shadow : A smiling player whose shadow on the wall is a monster.
 2-who-is-fake : Two identical players side by side, labelled A and B.
 3-dont-move : A dark figure crawling through a hospital door.
