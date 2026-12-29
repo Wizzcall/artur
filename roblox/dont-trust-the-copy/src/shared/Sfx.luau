@@ -72,12 +72,34 @@ function Sfx.world()
 	return world
 end
 
+-- Le vide avant le cri. Si aucun cri ne suit, le monde revient tout seul.
+function Sfx.hush()
+	TweenService:Create(Sfx.world(), TweenInfo.new(0.08), { Volume = 0.02 }):Play()
+	task.delay(1.5, function()
+		if not Sfx.crying() and Sfx.world().Volume < 0.05 then
+			TweenService:Create(Sfx.world(), TweenInfo.new(1), { Volume = QUIET }):Play()
+		end
+	end)
+end
+
 -- ===== LE CRI =====
 -- Trois sons à la même milliseconde : hurlement, rugissement, coup de basse. Ils sont fabriqués et chargés
 -- dès l'arrivée du joueur, et rejoués tels quels : un son créé au moment du cri partirait en retard sur l'image.
-local BANKS = { { "cry", 1.5, 0.9 }, { "layer", 1.2, 0.8 }, { "bass", 2, 1 } } -- liste, puissance, vitesse
+local BANKS = { { "cry", 1.1, 0.66 }, { "layer", 2, 0.62 }, { "bass", 2.6, 0.8 } } -- liste, puissance, vitesse : très grave
 local beast, stock, turns = nil, nil, {}
 local current = nil -- le cri en cours : jamais deux à la fois
+Sfx.lag = 0 -- retard du casque (Bluetooth) : l'image attend d'autant (menu)
+
+function Sfx.crying()
+	return current ~= nil
+end
+
+-- Coupe le cri en cours : il s'arrête avec celui qui le pousse
+function Sfx.cut(seconds)
+	if current then
+		current.fade(seconds or 0.25)
+	end
+end
 
 function Sfx.prepare()
 	if stock then
@@ -87,7 +109,7 @@ function Sfx.prepare()
 	beast = Instance.new("SoundGroup")
 	beast.Name = "Beast"
 	local tone = Instance.new("EqualizerSoundEffect")
-	tone.LowGain, tone.MidGain, tone.HighGain = 2, 0, 0
+	tone.LowGain, tone.MidGain, tone.HighGain = 6, 0, -5
 	tone.Parent = beast
 	beast.Parent = SoundService
 	local all = {}
@@ -98,7 +120,7 @@ function Sfx.prepare()
 			sound.Name = "Cry" .. i .. bank[1]
 			sound.SoundGroup = beast
 			sound.Parent = SoundService
-			stock[i][n] = { sound = sound, id = sound.SoundId, full = sound.Volume, start = sound.TimePosition }
+			stock[i][n] = { sound = sound, id = sound.SoundId, full = sound.Volume, start = Cues[string.match(sound.SoundId, "%d+")][1] }
 			table.insert(all, sound)
 		end
 	end
@@ -122,6 +144,12 @@ function Sfx.roar(power, speed, special, only)
 		current.fade(0)
 	end
 	local number = only or Sfx.pick(turns)
+	for _ = 1, #turns do -- jamais un cri pas encore chargé : il partirait en retard
+		if only or stock[number][1].sound.IsLoaded then
+			break
+		end
+		number = Sfx.pick(turns)
+	end
 	local trio = stock[number]
 	local cry, tweens, began = { sounds = {} }, {}, os.clock()
 	-- Le monde se tait d'un coup : c'est ce vide qui rend le cri énorme
@@ -146,29 +174,39 @@ function Sfx.roar(power, speed, special, only)
 		sound:Play()
 		cry.sounds[n] = sound
 	end
-	-- Vrai dès que le son sort vraiment : l'image attend ce moment (0,6 s au plus)
+	-- Vrai dès que le son sort vraiment (on écoute son volume, pas son horloge) : l'image attend ce moment
+	local out, faded, fading = nil, nil, 0
 	function cry.heard()
-		local first = cry.sounds[1]
-		return os.clock() - began > 0.6 or (first.IsPlaying and first.TimePosition > trio[1].start + 0.01)
+		local now = os.clock()
+		if not out then
+			local first = cry.sounds[1]
+			if (first.IsPlaying and first.PlaybackLoudness > 10) or now - began > 0.6 then
+				out = now + Sfx.lag
+			end
+		end
+		return out ~= nil and now >= out
 	end
 	-- L'ouverture de la bouche, de 0 à 1, au volume exact du cri à cet instant
 	local loudest = 1
 	function cry.mouth()
-		local first = cry.sounds[1]
-		if cry.done or not cry.heard() then
+		if not cry.heard() then
 			return 0
 		end
-		if special then -- cri à débloquer : pas de courbe mesurée, on écoute en direct
-			loudest = math.max(loudest, first.PlaybackLoudness)
-			return if loudest > 1 then first.PlaybackLoudness / loudest else 1
+		local now, level = os.clock(), 1
+		if faded then
+			level = if fading > 0 then math.clamp(1 - (now - faded) / fading, 0, 1) else 0
 		end
-		local at = first.TimePosition
-		at = (if at >= trio[1].start then at - trio[1].start else at) / BANKS[1][3] * 20
+		if special then -- cri à débloquer : pas de courbe mesurée, on écoute en direct
+			local first = cry.sounds[1]
+			loudest = math.max(loudest, first.PlaybackLoudness)
+			return level * (if loudest > 1 then first.PlaybackLoudness / loudest else 1)
+		end
+		local at = (now - out) * speed * 20
 		local curve = Mouth[number]
 		local i = math.floor(at)
 		local a = tonumber(string.sub(curve, i + 1, i + 1)) or 0
 		local b = tonumber(string.sub(curve, i + 2, i + 2)) or 0
-		return ((a + (b - a) * (at - i)) / 9) ^ 1.4
+		return level * ((a + (b - a) * (at - i)) / 9) ^ 1.4
 	end
 	function cry.fade(seconds, final)
 		if current == cry then
@@ -178,6 +216,7 @@ function Sfx.roar(power, speed, special, only)
 			return
 		end
 		cry.done = true
+		faded, fading = os.clock(), seconds
 		for _, sound in cry.sounds do
 			if seconds <= 0 then
 				sound:Stop()

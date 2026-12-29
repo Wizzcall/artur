@@ -206,7 +206,7 @@ local function visit(seconds)
 			at = Vector3.new(eye.X, eye.Y - 8.2, eye.Z) + (if gap.Magnitude > 0.1 then gap.Unit else Vector3.zAxis) * 3.6
 			if not cried then
 				cried = true
-				Mutation.cry(1)
+				Mutation.face(1)
 			end
 		end
 		local target = if still or rush then Vector3.new(eye.X, at.Y, eye.Z) else at + way

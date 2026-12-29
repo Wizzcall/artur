@@ -11,8 +11,8 @@ local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Co
 local Texts = require(ReplicatedStorage.Shared:WaitForChild("Texts"))
 local Ui = require(script.Parent:WaitForChild("Ui"))
 local Haunts = require(script.Parent:WaitForChild("Haunts"))
-local Screamer = require(script.Parent:WaitForChild("Screamer"))
 local Terror = require(script.Parent:WaitForChild("Terror"))
+local View = require(script.Parent:WaitForChild("View"))
 local Footsteps = require(script.Parent:WaitForChild("Footsteps"))
 local Music = require(script.Parent:WaitForChild("Music"))
 local MiniGames = require(script.Parent:WaitForChild("MiniGames"))
@@ -681,6 +681,7 @@ Menu.start({
 	label = label,
 	t = t,
 	toast = showToast,
+	view = View,
 	film = function()
 		film(true)
 	end,
@@ -726,12 +727,17 @@ local function myMonster()
 	return if Creature.Looks[currentMap] then currentMap else "stalker"
 end
 Prowler.start(myMonster, function()
-	return (gui.Enabled or filming) and inRound and not amDead and not Screamer.busy() and not Mutation.busy() and not Terror.busy()
+	return (gui.Enabled or filming) and inRound and not amDead and not Mutation.busy() and not Terror.busy()
 end)
 Terror.start(myMonster, function()
-	return inRound and (gui.Enabled or filming) and not amDead and (currentPhase == "CALM" or currentPhase == "HUNT") and not Prowler.near() and not Terror.busy() and not Mutation.busy() and not Screamer.busy() and not MiniGames.isOpen() and not Duet.isOpen()
-end)
+	return inRound and (gui.Enabled or filming) and not amDead and currentPhase == "HUNT" and not Prowler.near() and not Terror.busy() and not Mutation.busy() and not MiniGames.isOpen() and not Duet.isOpen()
+end, overlayGui)
 Haunts.peak = Terror.haunt
+View.start(function()
+	return inRound and not amDead and (currentPhase == "CALM" or currentPhase == "HUNT")
+end, function()
+	return panel.Visible or MiniGames.isOpen() or Duet.isOpen()
+end, { gui, overlayGui })
 
 local handlers = {}
 
@@ -817,7 +823,7 @@ function handlers.caught(data)
 	Prowler.stop()
 	Terror.grab(overlayGui, function()
 		showToast({ k = "toast.caught", seconds = data.seconds }, 6)
-	end)
+	end, nil, { drag = true })
 end
 function handlers.gesture(data)
 	Mirror.gesture(data)
@@ -919,6 +925,9 @@ function handlers.phase(data)
 				hud.quiet(true)
 			end
 		end)
+	end
+	if data.phase == "CALM" and inRound and data.night == 1 and View.first and UserInputService.KeyboardEnabled then
+		task.delay(9, showToast, "toast.view", 7)
 	end
 	if data.phase == "HUNT" then
 		for power, b in powerButtons do
@@ -1061,8 +1070,7 @@ function handlers.maps(data)
 end
 
 function handlers.screamer(data)
-	Screamer.play(overlayGui, data.kind)
-	shake(1.2)
+	Terror.grab(overlayGui, nil, { look = if data.kind == "doll" then "doll" else "burnt" }, { before = 0.7 })
 end
 
 -- La mission s'ouvre en mini-jeu ; elle se ferme si on s'éloigne de l'objet
@@ -1364,8 +1372,8 @@ handlers["end"] = function(data)
 	Weather.phase("END", currentMap, false)
 	if inRound and data.finale then
 		-- On laisse finir le cri de la dernière victime
-		local limit = os.clock() + 3
-		while (Screamer.busy() or Terror.busy() or Mutation.busy()) and os.clock() < limit do
+		local limit = os.clock() + 4
+		while (Terror.busy() or Mutation.busy()) and os.clock() < limit do
 			task.wait()
 		end
 		setCamera(nil)
@@ -1396,7 +1404,7 @@ end
 
 function handlers.report(data)
 	-- Le bilan attend la fin de la scène
-	if finaleOn or Screamer.busy() or Terror.busy() or Mutation.busy() then
+	if finaleOn or Terror.busy() or Mutation.busy() then
 		waitingReport = data
 	else
 		Report.show(data)

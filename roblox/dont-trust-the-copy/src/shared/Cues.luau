@@ -1,6 +1,8 @@
 -- Mesuré sur chaque fichier : { début, fin, gain }. Début et fin en secondes ; fin 0 = le fichier entier.
 -- Un son absent de cette liste part du début, sans réglage.
 return {
+	["9114060707"] = { 0.3, 11.85, 1.17 }, -- Haunt.drag
+	["9113464705"] = { 0.7, 15.56, 4.00 }, -- Haunt.drag
 	["1839260842"] = { 0, 0, 0.99 }, -- Music.VOTE
 	["1838820109"] = { 0, 0, 0.32 }, -- Music.NEAR
 	["1843958781"] = { 0, 0, 0.67 }, -- Music.RISE
@@ -24,7 +26,7 @@ return {
 	["9043345438"] = { 0.61, 5.45, 0.87 }, -- Monster.cry
 	["9043345437"] = { 0.54, 9, 0.72 }, -- Monster.cry
 	["9043345730"] = { 0.68, 9.01, 0.76 }, -- Monster.cry
-	["9043345132"] = { 0.06, 4.54, 0.90 }, -- Monster.cry
+	["9043345132"] = { 0.1, 4.54, 0.90 }, -- Monster.cry
 	["9043345011"] = { 0.01, 5, 1.10 }, -- Monster.cry
 	["9043345275"] = { 0.03, 4.53, 1.09 }, -- Monster.cry
 	["9113985466"] = { 0.2, 4.21, 0.82 }, -- Monster.layer
@@ -32,7 +34,7 @@ return {
 	["9113987603"] = { 1.77, 3.57, 1.00 }, -- Monster.layer
 	["9116300326"] = { 1.47, 4.56, 1.59 }, -- Monster.layer
 	["9113985451"] = { 1.46, 5.81, 1.24 }, -- Monster.layer
-	["9116300177"] = { 0.82, 4.86, 1.50 }, -- Monster.layer
+	["9116300177"] = { 0.86, 4.86, 1.50 }, -- Monster.layer
 	["9116300173"] = { 0.6, 3.43, 1.43 }, -- Monster.layer
 	["9116292371"] = { 0.46, 4.11, 1.75 }, -- Monster.layer
 	["1843027425"] = { 0, 2.74, 0.60 }, -- Monster.bass

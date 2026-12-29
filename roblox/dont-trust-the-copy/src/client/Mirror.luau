@@ -7,6 +7,7 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Creature = require(Shared:WaitForChild("Creature"))
 local Sfx = require(Shared:WaitForChild("Sfx"))
+local Sounds = require(Shared:WaitForChild("Sounds"))
 
 local Mirror = {}
 
@@ -100,7 +101,7 @@ function Mirror.shade(gui, at, look)
 		lamp.Position = face + Vector3.new(0, -1, 2.4)
 		rig.model.Parent = workspace.CurrentCamera
 		back.BackgroundTransparency = 1
-		Sfx.roar(1, 0.92)
+		Sfx.play(Sounds.Haunt.sting, 1.6, nil, 0.8)
 		local start = os.clock()
 		while os.clock() - start < 0.42 do
 			Creature.pose(rig, ground, 0, 0, 0.8, math.random() * 1.2 - 0.6, 1.1)

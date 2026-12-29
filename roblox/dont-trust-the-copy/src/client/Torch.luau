@@ -16,7 +16,7 @@ holder.Anchored = true
 holder.CanCollide, holder.CanQuery, holder.CanTouch = false, false, false
 local light = Instance.new("SpotLight")
 light.Face = Enum.NormalId.Front
-light.Angle, light.Range = 50, 60
+light.Angle, light.Range = 46, 55
 light.Color = Color3.fromRGB(255, 240, 214)
 light.Shadows = true
 light.Parent = holder
@@ -90,7 +90,7 @@ RunService.RenderStepped:Connect(function(dt)
 		calmUntil = os.clock() + (if weak then random:NextNumber(0.04, 0.12) else random:NextNumber(0.2, 0.9))
 	end
 	light.Brightness = if os.clock() < failUntil then 0 else 6 * dim * (0.55 + 0.45 * math.min(1, charge * 3))
-	spill.Brightness = light.Brightness * 0.2
+	spill.Brightness = light.Brightness * 0.1
 end)
 
 return Torch

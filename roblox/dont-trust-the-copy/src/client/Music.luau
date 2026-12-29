@@ -17,7 +17,7 @@ local group = Instance.new("SoundGroup")
 group.Name = "MusicGroup"
 group.Parent = Sfx.world() -- les cris font taire la musique avec le reste
 function Music.duck(on)
-	TweenService:Create(group, TweenInfo.new(if on then 0.5 else 2.5), { Volume = if on then 0.03 else 1 }):Play()
+	TweenService:Create(group, TweenInfo.new(if on then 0.15 else 1.6), { Volume = if on then 0.03 else 1 }):Play()
 end
 
 -- Une couche : une piste au hasard, enchaînée tant que son niveau est au-dessus de zéro
@@ -77,11 +77,12 @@ end
 local bed, rise, near, chase = layer(), layer(), layer(), layer()
 
 -- Le niveau du fond et de la montée, selon l'avancement de la phase (0 à 1)
-local RISES = { LOBBY = 0.35, CALM = 0.75, HUNT = 1, QUESTION = 0.8, MIRROR = 0.8, VOTE = 1 }
+local RISES = { LOBBY = 0.4, CALM = 1, HUNT = 1.2, QUESTION = 1, MIRROR = 1, VOTE = 1.2 }
 local climb = 0
+local floor = 0
 function Music.climb(name, progress) -- séparé pour pouvoir être vérifié sans Roblox
 	local top = RISES[name] or 0
-	return 0.75 + 0.25 * progress, top * math.clamp((progress - 0.15) / 0.85, 0, 1) ^ 1.3
+	return 0.7 + 0.5 * progress, top * math.clamp((progress - 0.08) / 0.8, 0, 1)
 end
 
 -- seconds : durée de la phase ; la tension monte sans jamais redescendre avant la fin
@@ -92,8 +93,9 @@ function Music.play(name, seconds)
 	phase = name
 	climb += 1
 	local mine, start = climb, os.clock()
-	bed.set(name, if name then 0.75 else 0, 1.8)
+	bed.set(name, if name then 0.7 else 0, 1.8)
 	rise.set(nil, 0, 1.5)
+	floor = 0
 	if name and seconds and seconds > 8 then
 		task.spawn(function()
 			while climb == mine and os.clock() - start < seconds do
@@ -102,6 +104,11 @@ function Music.play(name, seconds)
 					local low, high = Music.climb(name, math.min(1, (os.clock() - start) / seconds))
 					bed.set(if Sounds.Music[name] then name else nil, low, 2)
 					rise.set("RISE", high, 2.5)
+					-- Le dernier quart : une troisième nappe, dissonante, même si le monstre est loin
+					floor = if name == "CALM" or name == "HUNT" then math.clamp((os.clock() - start) / seconds * 4 - 3, 0, 1) * 0.6 else 0
+					if name == "CALM" then
+						near.set("NEAR", floor, 2)
+					end
 				end
 			end
 		end)
@@ -115,6 +122,7 @@ end
 -- danger : 0 il est loin, 1 il est sur toi. La nappe ne démarre qu'à partir d'un vrai danger.
 function Music.tension(danger)
 	if phase == "HUNT" then
+		danger = math.max(danger, floor)
 		near.set("NEAR", if danger < 0.12 then 0 else danger, 0.6)
 	end
 end

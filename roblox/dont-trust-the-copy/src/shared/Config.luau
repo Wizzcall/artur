@@ -1,6 +1,6 @@
 -- Tous les réglages du jeu sont ici : change une valeur, relance, teste.
 return {
-	Version = "2.0", -- affichée dans le diagnostic
+	Version = "2.1", -- affichée dans le diagnostic
 	-- TEST DANS STUDIO UNIQUEMENT : "DOUBLE", "KILLER", "TARGET" (le vrai copié), "WITNESS", "DETECTIVE", "MEDIUM", "GUARD" ou nil (hasard)
 	ForceRole = nil :: string?,
 	-- TEST DANS STUDIO UNIQUEMENT : la scène du Double, "stand", "ceiling", "mirror", "door", "crawl" ou nil (hasard)
@@ -57,8 +57,8 @@ return {
 	ScareRange = 18,
 	ScareAlone = 38, -- personne d'autre ne doit être en vue à cette distance
 	ScareCooldown = 25,
-	SceneTime = 6.3, -- durée de la scène ; les deux joueurs sont figés
-	SceneCry = 4, -- instant du cri dans la scène
+	SceneTime = 8.4, -- durée de la scène ; les deux joueurs sont figés
+	SceneCry = 4.5, -- instant du cri dans la scène
 	StunTime = 3.5, -- vision trouble et jambes lourdes au réveil
 	BotScareChance = 0.5,
 	TraceTime = 8, -- après la scène, le Double laisse des pas noirs pendant ce temps
@@ -66,10 +66,10 @@ return {
 
 	-- LA NUIT : les lampes du plafond sont mortes pendant toute la partie. Il reste la lune, les veilleuses, et ta lampe.
 	-- Trop sombre ? Monte ces deux couleurs. Trop clair ? Baisse-les.
-	NightAmbient = Color3.fromRGB(27, 33, 51), -- le calme
-	HuntNight = Color3.fromRGB(20, 25, 41), -- la chasse
-	NightOutdoor = Color3.fromRGB(30, 39, 66),
-	TerrorChance = 0.8, -- chance qu'un sommet de peur montre le monstre (sinon : lampe qui meurt, pas dans ton dos)
+	NightAmbient = Color3.fromRGB(10, 13, 22), -- le calme
+	HuntNight = Color3.fromRGB(5, 7, 13), -- la chasse
+	NightOutdoor = Color3.fromRGB(13, 18, 32),
+	TerrorChance = 0.95, -- chance qu'un sommet de peur montre le monstre (sinon : lampe qui meurt, pas dans ton dos)
 
 	-- Sous-sol, passages secrets et événements
 	HeavyFuse = 2, -- valeur du fusible lourd, un par nuit au sous-sol
@@ -83,18 +83,19 @@ return {
 
 	-- LE TRAQUEUR : il rôde pendant la chasse, entend, voit et poursuit (src/server/Stalker.luau)
 	Stalker = {
-		From = 11, -- secondes de répit au début de la chasse
-		Rest = { 11, 17 }, -- absence après une prise
+		From = 7, -- secondes de répit au début de la chasse
+		RestNight = { 1.5, 1, 0.5 }, -- de pire en pire, nuit après nuit
+		Rest = { 7, 11 }, -- absence après une prise
 		Clear = 30, -- distance souhaitée quand il apparaît (jamais moins de 18)
 		Roam = 7, -- vitesses, en studs par seconde ; un joueur court à 16
 		Seek = 13,
 		Chase = { 15, 16.6, 17.6 }, -- nuit 1, 2, 3 : la première nuit on peut le semer à la course
 		SightLit = 46, -- il voit une lampe allumée de loin…
-		SightDark = 13, -- … et presque rien dans le noir
+		SightDark = 15, -- … et presque rien dans le noir
 		Hear = 26, -- il entend courir à cette distance
 		Quiet = 10, -- au-dessus de cette vitesse, on fait du bruit
 		Near = 24, -- plus près que ça, il attaque tout de suite
-		Calm = 10, -- après une poursuite ratée, il te laisse souffler
+		Calm = 7, -- après une poursuite ratée, il te laisse souffler
 		Deaf = 7, -- après une fausse piste, il ignore les bruits de pas
 		Shout = 0.9, -- il hurle avant de courir
 		Lose = 3.2, -- hors de vue pendant ce temps, il te perd
@@ -104,7 +105,7 @@ return {
 		Sniff = 0.7, -- chance qu'il s'arrête devant l'armoire où quelqu'un se cache tout près
 		SniffRange = 22,
 		SniffTime = 4.5, -- il écoute : bouger ou sortir, c'est être pris
-		Drift = 0.65, -- chance que sa ronde passe près de quelqu'un
+		Drift = 0.8, -- chance que sa ronde passe près de quelqu'un
 	},
 	DarkTime = 10, -- attrapé : aucune lampe pendant ce temps
 	DarkSpark = 14, -- puis elle repart avec ces secondes de pile
@@ -154,11 +155,12 @@ return {
 	BotTrapChance = 0.12, -- à chaque décision du Double bot pendant la chasse
 
 	-- La peur monte par vagues : répit, montée, silence, apparition (secondes, au hasard entre deux valeurs)
-	DreadRest = { 9, 16 }, -- répit : un petit événement de décor, rien de plus
-	DreadBuild = { 5, 9 }, -- ça s'approche : pas, souffle, lampes, l'image s'assombrit
-	DreadFalse = 0.18, -- parfois il ne se passe rien, et c'est pire
+	DreadRest = { 8, 13 },
+	DreadNight = { 1.7, 1, 0.4 }, -- de pire en pire : l'attente entre deux apparitions, nuit 1, 2, 3 -- répit : un petit événement de décor, rien de plus
+	DreadBuild = { 4, 8 }, -- ça s'approche : pas, souffle, lampes, l'image s'assombrit
+	DreadFalse = 0.1, -- parfois il ne se passe rien, et c'est pire
 	HauntPerNight = 0.13, -- chaque nuit, les vagues se rapprochent de 13 %
-	HauntCalmFactor = 1.1, -- répit plus long avant la coupure
+	HauntCalmFactor = 1, -- répit plus long avant la coupure
 	ScatterDelay = { 9, 18 }, -- bruitages du décor
 
 	-- Portes

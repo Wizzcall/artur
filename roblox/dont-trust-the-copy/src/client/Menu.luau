@@ -8,6 +8,8 @@ local Events = require(script.Parent:WaitForChild("Events"))
 local Haunts = require(script.Parent:WaitForChild("Haunts"))
 local Mutation = require(script.Parent:WaitForChild("Mutation"))
 
+local Sfx = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Sfx"))
+
 local Menu = {}
 
 local Ui = require(script.Parent:WaitForChild("Ui"))
@@ -56,6 +58,12 @@ function Menu.start(ui)
 			end
 		end
 		draw()
+	end)
+	Ui.switch(body, t("menu.first"), t("menu.first.sub"), ui.view.first, function(on)
+		ui.view.first = on
+	end)
+	Ui.switch(body, t("menu.lag"), t("menu.lag.sub"), false, function(on)
+		Sfx.lag = if on then 0.18 else 0
 	end)
 	if not touchOnly() then -- sans clavier, on ne pourrait plus revenir en arrière
 		Ui.link(body, t("menu.film"), t("menu.film.sub"), function()

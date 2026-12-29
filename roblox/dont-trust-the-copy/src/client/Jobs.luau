@@ -132,6 +132,7 @@ function Jobs.start(tools)
 	file.Name, file.Visible = "JobFile", false
 	fileText = ui.label(file, UDim2.fromScale(0.5, 0.06), UDim2.fromScale(0.9, 0.88), 20)
 	fileText.ZIndex, fileText.TextXAlignment = 13, Enum.TextXAlignment.Left
+	file:SetAttribute("Side", true) -- reste sur le côté : ne libère pas la souris
 	Ui.close(file, function()
 		file.Visible = false
 	end)

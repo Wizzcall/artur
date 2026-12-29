@@ -39,7 +39,7 @@ end
 function Stalker:rest()
 	self:become("rest")
 	self.at, self.path = nil, {}
-	self.wake = self.env.now() + between(self.rng, self.c.Rest)
+	self.wake = self.env.now() + between(self.rng, self.c.Rest) * self.c.RestNight[self.night]
 end
 
 -- Il réapparaît loin, et hors de vue : jamais sur quelqu'un, jamais surgi de nulle part.

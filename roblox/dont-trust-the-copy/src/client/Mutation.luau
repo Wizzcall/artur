@@ -100,9 +100,10 @@ end
 -- ===== Les scènes =====
 -- Cinq mises en scène, une seule chronologie : le serveur fige les deux joueurs `SceneTime`
 -- secondes et fait entendre le cri à `SceneCry`. Chaque scène remplit le temps avant le cri.
-local HUSH, HIT, DARK, WAKE = 3.6, 4, 5.2, 5.8
+local HUSH, HIT, DARK, WAKE = 3.6, 4, 7.3, 7.9
 -- Noir juste avant le cri : pas partout, sinon on apprend à le sentir venir
 local HUSHES = { stand = HUSH, ceiling = 3.82 }
+Mutation.face = nil -- le screamer dans le noir, fourni par Terror
 Mutation.map = nil -- la map en cours : elle décide du look du monstre
 
 -- Toujours la grande transformation en premier, puis un sac : aucune scène ne revient
@@ -607,7 +608,6 @@ function Mutation.scene(gui, monster, done, style, skin)
 	lamp.Parent = lampHolder
 
 	local start, now, blackUntil = os.clock(), 0, 0
-	local shoutOff
 	local connection
 	local fired = {}
 	local s = {
@@ -713,55 +713,16 @@ function Mutation.scene(gui, monster, done, style, skin)
 	style = style or Mutation.nextStyle()
 	local act = (scenes[style] or scenes.stand)(s)
 
-	-- Le cri : son visage, à quelques centimètres. Chaque scène le fait arriver d'ailleurs :
-	-- de face, du plafond la tête en bas, de côté, à travers la vitre, ou dans ton dos.
-	local upside = style == "ceiling"
-	local whip = nil -- d'où part la caméra quand il n'est pas devant toi
-	local shown = false
-	local function attack(t)
-		local toward = s.attack or s.direction
-		if not shoutOff then
+	-- Le cri : le noir, puis ses yeux et sa bouche contre ton visage (Terror). À l'envers s'il était au plafond.
+	local faced = false
+	local function attack()
+		if not faced then
+			faced = true
 			hush()
-			whip = if s.attack then camera.CFrame else nil
-			shoutOff = Mutation.cry(1, skin and skin.cry)
+			grade.Enabled = false
+			rig.model.Parent = nil
+			Mutation.face(if style == "ceiling" then 3 elseif style == "crawl" then 4 else 1, skin)
 		end
-		if not shown then
-			if not Mutation.heard() then
-				return -- le noir tient jusqu'à ce que le cri sorte : image et son ensemble
-			end
-			shown = true
-			hideAvatar(monster, 1)
-			for _, limb in Creature.Limbs do
-				Creature.show(rig, limb, true)
-			end
-			Creature.scale(rig, 1)
-			if style == "mirror" then
-				play(Sounds.Haunt.glass, 1.4)
-			end
-		end
-		local rush = math.clamp((t - HIT) / 0.12, 0, 1)
-		local near = 4 - 1.5 * rush - 0.5 * math.clamp((t - HIT) / (DARK - HIT), 0, 1)
-		local base = Vector3.new(s.eyes.X, s.eyes.Y - 4.7, s.eyes.Z) - toward * near
-		local pose = CFrame.lookAt(base, base + toward) * CFrame.Angles(0, 0, if upside then math.pi else 0)
-		local jitter = random:NextNumber(-1, 1)
-		local face = Creature.pose(rig, pose, 0, 0, 1, 0.05 + jitter * 0.09, 0.2 + 0.9 * Mutation.mouth())
-		-- Il se met à hauteur de tes yeux ; il jaillit d'en bas s'il rampait, d'en haut s'il était au plafond
-		local from = if upside then 4 else 0
-		local lower = pose + Vector3.new(0, s.eyes.Y - face.Y + (if upside then -0.35 else 0.35) + from * (1 - rush), 0) - toward * (face - base):Dot(toward)
-		face = Creature.pose(rig, lower, 0, 0, 1, 0.05 + jitter * 0.09, 0.2 + 0.9 * Mutation.mouth())
-		if s.after then
-			s.after(t - HIT)
-		end
-		s.light(face + toward * 1.8 - Vector3.new(0, 1.5, 0), random:NextNumber(0.9, 1.7))
-		local quake = 0.09
-		camera.FieldOfView = 64
-		local aim = CFrame.lookAt(s.eyes, face - Vector3.new(0, if upside then -0.35 else 0.35, 0))
-		if whip and t < HIT + 0.1 then
-			aim = whip:Lerp(aim, (t - HIT) / 0.1)
-		end
-		camera.CFrame = aim
-			* CFrame.new(random:NextNumber(-quake, quake), random:NextNumber(-quake, quake), 0)
-			* CFrame.Angles(0, 0, random:NextNumber(-quake, quake))
 	end
 
 	local function step()
@@ -771,19 +732,21 @@ function Mutation.scene(gui, monster, done, style, skin)
 			finish()
 			return
 		end
-		camera.CameraType = Enum.CameraType.Scriptable
 		hideAvatar(victim, 1)
+		if t < HIT or t >= DARK then
+			camera.CameraType = Enum.CameraType.Scriptable
+		end
 		if t < HIT then
 			act(t)
 			-- Un court silence dans le noir total, juste avant le cri
 			black.BackgroundTransparency = if t >= (HUSHES[style] or HIT) or t < blackUntil then 0 else 1
 		elseif t < DARK then
-			attack(t)
+			attack()
 			black.BackgroundTransparency = 1
 		else
-			if shoutOff then
-				shoutOff(0.12)
-				shoutOff = nil
+			if faced then
+				faced = false
+				grade.Enabled = true
 				play(Sounds.Haunt.breath, 1.2, 1.1)
 				rig.model.Parent = nil
 				if monster.Parent then
@@ -871,7 +834,7 @@ local function wear(character)
 		local t = os.clock() - start
 		local look = character.HumanoidRootPart.CFrame.LookVector * Vector3.new(1, 0, 1)
 		local roar = math.clamp(t * 3, 0, 1) * math.clamp(3 - t, 0.25, 1)
-		Creature.pose(rig, CFrame.lookAt(spot, spot + look), 0, 0, roar * 0.8, 0.15 + math.sin(t * 40) * 0.08 * roar, roar)
+		Creature.pose(rig, CFrame.lookAt(spot, spot + look), 0, 0, roar * 0.8, 0.15 + math.sin(t * 40) * 0.08 * roar, 0.15 + 0.9 * Mutation.mouth())
 	end)
 	Mutation.cry(1, character:GetAttribute("MonsterCry"))
 end

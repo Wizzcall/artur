@@ -125,7 +125,12 @@ function Prowler.start(look, active)
 		local way = point.CFrame.LookVector
 		body.way = if body.way then body.way:Lerp(way, math.min(1, dt * 8)) else way
 		body.stride += moved * (if state == "chase" then 0.75 else 0.5)
-		local ground = CFrame.lookAt(body.at, body.at + body.way)
+		-- Son corps ne glisse pas : il saute d'une position à la suivante, comme une vidéo à laquelle il manque des images
+		if now >= (body.jumpAt or 0) then
+			body.jumpAt = now + (if state == "chase" then random:NextNumber(0.05, 0.1) else random:NextNumber(0.07, 0.2))
+			body.shown, body.pace = CFrame.lookAt(body.at, body.at + body.way), body.stride
+		end
+		local ground = body.shown
 		local camera = workspace.CurrentCamera
 		local distance = (camera.CFrame.Position - body.at).Magnitude
 
@@ -134,10 +139,13 @@ function Prowler.start(look, active)
 			if state == "spot" then
 				-- Un seul grand cri par poursuite, et seulement pour sa proie. Les autres l'entendent au loin.
 				if point:GetAttribute("Prey") == tostring(Players.LocalPlayer.UserId) then
-					body.cry = Sfx.roar(1)
+					-- Un râle grave, et il court. Le grand cri est réservé à l'instant où il t'attrape.
+					body.voice = Sfx.play(Sounds.Monster.layer, 3.2, body.heart, 0.6)
 				else
-					Sfx.play(Sounds.Monster.layer, 2, body.heart, 0.8).RollOffMaxDistance = 150
+					body.voice = Sfx.play(Sounds.Monster.layer, 2, body.heart, 0.6)
 				end
+				body.voice.RollOffMaxDistance = 150
+				body.loud = nil
 			end
 			body.voiceAt = now + 3
 		end
@@ -146,17 +154,16 @@ function Prowler.start(look, active)
 			body.twitchAt = now + random:NextNumber(0.08, 0.5)
 			body.tilt = random:NextNumber(-0.6, 0.6)
 		end
-		-- La mâchoire suit le son qui sort de lui : le grand cri, sinon ses grognements
-		local jaw = if body.cry then body.cry.mouth() else 0
+		-- La mâchoire suit le son qui sort de lui
+		local jaw = 0
 		if body.voice and body.voice.IsPlaying then
 			body.loud = math.max(body.loud or 60, body.voice.PlaybackLoudness)
 			jaw = math.max(jaw, 0.7 * body.voice.PlaybackLoudness / body.loud)
 		end
-		-- Quand il rôde, il bouge par saccades, dix images par seconde : ça ne marche pas comme quelqu'un de vivant
-		local stride = if state == "chase" then body.stride else math.floor(body.stride * 4) / 4
+		local stride = body.pace
 		local face
 		if state == "chase" then
-			face = Creature.crawl(body.rig, ground, body.stride, body.tilt * 0.3, math.max(0.3, jaw), 0)
+			face = Creature.crawl(body.rig, ground, stride, body.tilt * 0.3, math.max(0.3, jaw), 0)
 		elseif state == "spot" then
 			-- Il se redresse, et sa bouche s'ouvre avec le cri, pas avant
 			face = Creature.pose(body.rig, ground, 0, 0, 0.25 + 0.75 * jaw, body.tilt * (0.3 + jaw), 0.1 + 1.1 * jaw)

@@ -102,7 +102,7 @@ local function reveal(card, scare, wait)
 			Sfx.play(Sounds.Haunt.breath, 1.6, nil, 0.8)
 			Sfx.play(Sounds.Monster.voice, 1.2, nil, 0.8)
 		else
-			Mutation.cry(0.8, scare.cry)
+			Sfx.play(Sounds.Haunt.sting, 1.4, nil, 0.8)
 		end
 		local flash = Instance.new("Frame")
 		flash.Size = UDim2.fromScale(1, 1)

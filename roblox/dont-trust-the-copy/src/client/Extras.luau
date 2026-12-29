@@ -28,6 +28,7 @@ function Extras.start(ui)
 	-- ===== Phrases rapides =====
 	local menu = Instance.new("Frame")
 	menu.Name = "Phrases"
+	menu:SetAttribute("Cursor", true) -- ouvert, il libère la souris
 	menu.AnchorPoint = Vector2.new(0.5, 0.5)
 	menu.Position = UDim2.fromScale(0.5, 0.6)
 	menu.Size = UDim2.fromScale(0.62, 0.26)

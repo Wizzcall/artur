@@ -77,10 +77,10 @@ end
 local function ambiance(theme)
 	Lighting.ClockTime = 0
 	Lighting.Brightness = 1
-	Lighting.EnvironmentDiffuseScale = 0.4
+	Lighting.EnvironmentDiffuseScale = 0.08
 	Lighting.EnvironmentSpecularScale = 1
 	Lighting.ShadowSoftness = 0.15
-	Lighting.ExposureCompensation = 0.4
+	Lighting.ExposureCompensation = 0.25
 	Lighting.Ambient = theme.ambient
 	Lighting.OutdoorAmbient = theme.outdoor
 	effect("Atmosphere", { Density = theme.fog, Color = theme.fogColor, Decay = Color3.new(), Haze = 0, Glare = 0 })
@@ -505,7 +505,7 @@ function MapBuilder.buildArena(id, parent)
 			local to = moon.Position - (if alongX then Vector3.new(0, 14, out * 9) else Vector3.new(out * 9, 14, 0))
 			moon.CFrame = CFrame.lookAt(from, to)
 			local ray = Instance.new("SpotLight")
-			ray.Face, ray.Angle, ray.Range, ray.Brightness = Enum.NormalId.Front, 58, 40, 5.6
+			ray.Face, ray.Angle, ray.Range, ray.Brightness = Enum.NormalId.Front, 58, 36, 3
 			ray.Color, ray.Shadows = theme.moon, true
 			ray.Parent = moon
 			put("Mullion", 0.25, 6.5, 6.75, 0, 0.5, theme.trim, theme.trimMaterial)
@@ -650,7 +650,7 @@ function MapBuilder.buildArena(id, parent)
 		end
 		glass.Name = "Practical"
 		local light = Instance.new("PointLight")
-		light.Color, light.Range, light.Brightness, light.Shadows = color, 17, 2.3, true
+		light.Color, light.Range, light.Brightness, light.Shadows = color, 12, 1.3, true
 		light.Parent = glass
 		table.insert(arena.practicals, { part = glass, light = light, color = color })
 	end

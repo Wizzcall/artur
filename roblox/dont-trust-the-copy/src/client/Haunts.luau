@@ -323,6 +323,9 @@ local SMALL = {
 	{ 9, rattle },
 	{ 8, fallingPicture },
 	{ 6, footstepsAround },
+	{ 7, noise("growl", 1.2, 20, 32) },
+	{ 6, noise("breath", 1.6, 7, 12) },
+	{ 5, noise("run", 1.6, 18, 28) },
 	{ 6, flicker },
 	{ 5, lightning },
 	{ 5, noise("knock", 1, 10, 18) },
@@ -385,8 +388,7 @@ local function build(seconds, allowed)
 	rise.Parent = SoundService
 	rise:Play()
 	TweenService:Create(rise, TweenInfo.new(seconds), { Volume = loud }):Play()
-	Music.duck(true)
-	Vignette.set(0.5, seconds)
+	Vignette.set(0.5, seconds) -- la musique continue de monter : elle ne se coupe qu'à la toute fin
 	local start, nextStep, breathed, sparked = os.clock(), 0, false, false
 	local angle = random:NextNumber(-0.7, 0.7)
 	local fine = true
@@ -413,6 +415,7 @@ local function build(seconds, allowed)
 		task.wait(0.05)
 	end
 	-- Le silence, d'un coup : c'est lui qui prévient
+	Music.duck(true)
 	TweenService:Create(rise, TweenInfo.new(0.12), { Volume = 0 }):Play()
 	Debris:AddItem(rise, 0.3)
 	if fine then
@@ -429,7 +432,8 @@ function Haunts.start(config, canHaunt, mapName)
 	task.spawn(function()
 		while true do
 			local slow = if canHaunt() == "CALM" then config.HauntCalmFactor else 1
-			local rest = between(config.DreadRest) * slow
+			-- De pire en pire. Pendant le calme, on l'entend seulement.
+			local rest = between(config.DreadRest) * slow * config.DreadNight[math.clamp(currentNight, 1, #config.DreadNight)]
 			task.wait(rest / 2)
 			if canHaunt() then
 				happen(SMALL)

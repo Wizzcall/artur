@@ -899,7 +899,7 @@
           <string name="Name">Config</string>
           <string name="Source"><![CDATA[-- Tous les réglages du jeu sont ici : change une valeur, relance, teste.
 return {
-	Version = "2.0", -- affichée dans le diagnostic
+	Version = "2.1", -- affichée dans le diagnostic
 	-- TEST DANS STUDIO UNIQUEMENT : "DOUBLE", "KILLER", "TARGET" (le vrai copié), "WITNESS", "DETECTIVE", "MEDIUM", "GUARD" ou nil (hasard)
 	ForceRole = nil :: string?,
 	-- TEST DANS STUDIO UNIQUEMENT : la scène du Double, "stand", "ceiling", "mirror", "door", "crawl" ou nil (hasard)
@@ -956,8 +956,8 @@ return {
 	ScareRange = 18,
 	ScareAlone = 38, -- personne d'autre ne doit être en vue à cette distance
 	ScareCooldown = 25,
-	SceneTime = 6.3, -- durée de la scène ; les deux joueurs sont figés
-	SceneCry = 4, -- instant du cri dans la scène
+	SceneTime = 8.4, -- durée de la scène ; les deux joueurs sont figés
+	SceneCry = 4.5, -- instant du cri dans la scène
 	StunTime = 3.5, -- vision trouble et jambes lourdes au réveil
 	BotScareChance = 0.5,
 	TraceTime = 8, -- après la scène, le Double laisse des pas noirs pendant ce temps
@@ -965,10 +965,10 @@ return {
 
 	-- LA NUIT : les lampes du plafond sont mortes pendant toute la partie. Il reste la lune, les veilleuses, et ta lampe.
 	-- Trop sombre ? Monte ces deux couleurs. Trop clair ? Baisse-les.
-	NightAmbient = Color3.fromRGB(27, 33, 51), -- le calme
-	HuntNight = Color3.fromRGB(20, 25, 41), -- la chasse
-	NightOutdoor = Color3.fromRGB(30, 39, 66),
-	TerrorChance = 0.8, -- chance qu'un sommet de peur montre le monstre (sinon : lampe qui meurt, pas dans ton dos)
+	NightAmbient = Color3.fromRGB(10, 13, 22), -- le calme
+	HuntNight = Color3.fromRGB(5, 7, 13), -- la chasse
+	NightOutdoor = Color3.fromRGB(13, 18, 32),
+	TerrorChance = 0.95, -- chance qu'un sommet de peur montre le monstre (sinon : lampe qui meurt, pas dans ton dos)
 
 	-- Sous-sol, passages secrets et événements
 	HeavyFuse = 2, -- valeur du fusible lourd, un par nuit au sous-sol
@@ -982,18 +982,19 @@ return {
 
 	-- LE TRAQUEUR : il rôde pendant la chasse, entend, voit et poursuit (src/server/Stalker.luau)
 	Stalker = {
-		From = 11, -- secondes de répit au début de la chasse
-		Rest = { 11, 17 }, -- absence après une prise
+		From = 7, -- secondes de répit au début de la chasse
+		RestNight = { 1.5, 1, 0.5 }, -- de pire en pire, nuit après nuit
+		Rest = { 7, 11 }, -- absence après une prise
 		Clear = 30, -- distance souhaitée quand il apparaît (jamais moins de 18)
 		Roam = 7, -- vitesses, en studs par seconde ; un joueur court à 16
 		Seek = 13,
 		Chase = { 15, 16.6, 17.6 }, -- nuit 1, 2, 3 : la première nuit on peut le semer à la course
 		SightLit = 46, -- il voit une lampe allumée de loin…
-		SightDark = 13, -- … et presque rien dans le noir
+		SightDark = 15, -- … et presque rien dans le noir
 		Hear = 26, -- il entend courir à cette distance
 		Quiet = 10, -- au-dessus de cette vitesse, on fait du bruit
 		Near = 24, -- plus près que ça, il attaque tout de suite
-		Calm = 10, -- après une poursuite ratée, il te laisse souffler
+		Calm = 7, -- après une poursuite ratée, il te laisse souffler
 		Deaf = 7, -- après une fausse piste, il ignore les bruits de pas
 		Shout = 0.9, -- il hurle avant de courir
 		Lose = 3.2, -- hors de vue pendant ce temps, il te perd
@@ -1003,7 +1004,7 @@ return {
 		Sniff = 0.7, -- chance qu'il s'arrête devant l'armoire où quelqu'un se cache tout près
 		SniffRange = 22,
 		SniffTime = 4.5, -- il écoute : bouger ou sortir, c'est être pris
-		Drift = 0.65, -- chance que sa ronde passe près de quelqu'un
+		Drift = 0.8, -- chance que sa ronde passe près de quelqu'un
 	},
 	DarkTime = 10, -- attrapé : aucune lampe pendant ce temps
 	DarkSpark = 14, -- puis elle repart avec ces secondes de pile
@@ -1053,11 +1054,12 @@ return {
 	BotTrapChance = 0.12, -- à chaque décision du Double bot pendant la chasse
 
 	-- La peur monte par vagues : répit, montée, silence, apparition (secondes, au hasard entre deux valeurs)
-	DreadRest = { 9, 16 }, -- répit : un petit événement de décor, rien de plus
-	DreadBuild = { 5, 9 }, -- ça s'approche : pas, souffle, lampes, l'image s'assombrit
-	DreadFalse = 0.18, -- parfois il ne se passe rien, et c'est pire
+	DreadRest = { 8, 13 },
+	DreadNight = { 1.7, 1, 0.4 }, -- de pire en pire : l'attente entre deux apparitions, nuit 1, 2, 3 -- répit : un petit événement de décor, rien de plus
+	DreadBuild = { 4, 8 }, -- ça s'approche : pas, souffle, lampes, l'image s'assombrit
+	DreadFalse = 0.1, -- parfois il ne se passe rien, et c'est pire
 	HauntPerNight = 0.13, -- chaque nuit, les vagues se rapprochent de 13 %
-	HauntCalmFactor = 1.1, -- répit plus long avant la coupure
+	HauntCalmFactor = 1, -- répit plus long avant la coupure
 	ScatterDelay = { 9, 18 }, -- bruitages du décor
 
 	-- Portes
@@ -1665,6 +1667,8 @@ return Creature
           <string name="Source"><![CDATA[-- Mesuré sur chaque fichier : { début, fin, gain }. Début et fin en secondes ; fin 0 = le fichier entier.
 -- Un son absent de cette liste part du début, sans réglage.
 return {
+	["9114060707"] = { 0.3, 11.85, 1.17 }, -- Haunt.drag
+	["9113464705"] = { 0.7, 15.56, 4.00 }, -- Haunt.drag
 	["1839260842"] = { 0, 0, 0.99 }, -- Music.VOTE
 	["1838820109"] = { 0, 0, 0.32 }, -- Music.NEAR
 	["1843958781"] = { 0, 0, 0.67 }, -- Music.RISE
@@ -1688,7 +1692,7 @@ return {
 	["9043345438"] = { 0.61, 5.45, 0.87 }, -- Monster.cry
 	["9043345437"] = { 0.54, 9, 0.72 }, -- Monster.cry
 	["9043345730"] = { 0.68, 9.01, 0.76 }, -- Monster.cry
-	["9043345132"] = { 0.06, 4.54, 0.90 }, -- Monster.cry
+	["9043345132"] = { 0.1, 4.54, 0.90 }, -- Monster.cry
 	["9043345011"] = { 0.01, 5, 1.10 }, -- Monster.cry
 	["9043345275"] = { 0.03, 4.53, 1.09 }, -- Monster.cry
 	["9113985466"] = { 0.2, 4.21, 0.82 }, -- Monster.layer
@@ -1696,7 +1700,7 @@ return {
 	["9113987603"] = { 1.77, 3.57, 1.00 }, -- Monster.layer
 	["9116300326"] = { 1.47, 4.56, 1.59 }, -- Monster.layer
 	["9113985451"] = { 1.46, 5.81, 1.24 }, -- Monster.layer
-	["9116300177"] = { 0.82, 4.86, 1.50 }, -- Monster.layer
+	["9116300177"] = { 0.86, 4.86, 1.50 }, -- Monster.layer
 	["9116300173"] = { 0.6, 3.43, 1.43 }, -- Monster.layer
 	["9116292371"] = { 0.46, 4.11, 1.75 }, -- Monster.layer
 	["1843027425"] = { 0, 2.74, 0.60 }, -- Monster.bass
@@ -1979,14 +1983,14 @@ return {
           <string name="Source"><![CDATA[-- Le volume réel de chacun des huit cris, mesuré vingt fois par seconde : 0 silence, 9 plein cri.
 -- La mâchoire du monstre suit cette courbe : elle s'ouvre et se ferme avec le son, jamais au hasard.
 return {
-	"788777789888888899999999966433333332222",
-	"787789888888889998999999988998899898888754454454444434443333333334445445555665554443434433433332222",
-	"78988999999999888787888988898676676677777777788888777666667732222222232111",
-	"7888878888878888777778888898888888889999988899888888788877777777766767776788889887666676667666777777",
-	"8988998777877777899887778688888878999978898878787787777777677676766777889889987766777776776777877767",
-	"689999999999787656455665565444334433434433334434444444444333333333332212",
-	"69989988998889998887666666556755664444444444443343333333333222",
-	"77999975555754555545454444333323333433223323332222",
+	"68997666566766666656677776677789998643332232222222222112222122212222222223334433343332222",
+	"7987799988888777788889888988888888889888988998878879987677687656677676776555544545546666987898998998",
+	"67898889899999989988777787788888766666654544444444445454555455555555545544444444542111",
+	"7988897789999898987776665665666666666666777766666777777767677766666666577777555555555444444444444444",
+	"7887999997665677555555566655555555445555555545555665555555555455554455555555445545444444544554445565",
+	"988999989998877779878868789977797655655556655665564555555665666676766676665555554555543332111",
+	"799978888789888878888877776778888777899878986555555565555546455545555545544433232",
+	"7889999987766698665766766755555444434443443344433333444443332323323222223333222",
 }
 ]]></string>
         </Properties>
@@ -2183,12 +2187,34 @@ function Sfx.world()
 	return world
 end
 
+-- Le vide avant le cri. Si aucun cri ne suit, le monde revient tout seul.
+function Sfx.hush()
+	TweenService:Create(Sfx.world(), TweenInfo.new(0.08), { Volume = 0.02 }):Play()
+	task.delay(1.5, function()
+		if not Sfx.crying() and Sfx.world().Volume < 0.05 then
+			TweenService:Create(Sfx.world(), TweenInfo.new(1), { Volume = QUIET }):Play()
+		end
+	end)
+end
+
 -- ===== LE CRI =====
 -- Trois sons à la même milliseconde : hurlement, rugissement, coup de basse. Ils sont fabriqués et chargés
 -- dès l'arrivée du joueur, et rejoués tels quels : un son créé au moment du cri partirait en retard sur l'image.
-local BANKS = { { "cry", 1.5, 0.9 }, { "layer", 1.2, 0.8 }, { "bass", 2, 1 } } -- liste, puissance, vitesse
+local BANKS = { { "cry", 1.1, 0.66 }, { "layer", 2, 0.62 }, { "bass", 2.6, 0.8 } } -- liste, puissance, vitesse : très grave
 local beast, stock, turns = nil, nil, {}
 local current = nil -- le cri en cours : jamais deux à la fois
+Sfx.lag = 0 -- retard du casque (Bluetooth) : l'image attend d'autant (menu)
+
+function Sfx.crying()
+	return current ~= nil
+end
+
+-- Coupe le cri en cours : il s'arrête avec celui qui le pousse
+function Sfx.cut(seconds)
+	if current then
+		current.fade(seconds or 0.25)
+	end
+end
 
 function Sfx.prepare()
 	if stock then
@@ -2198,7 +2224,7 @@ function Sfx.prepare()
 	beast = Instance.new("SoundGroup")
 	beast.Name = "Beast"
 	local tone = Instance.new("EqualizerSoundEffect")
-	tone.LowGain, tone.MidGain, tone.HighGain = 2, 0, 0
+	tone.LowGain, tone.MidGain, tone.HighGain = 6, 0, -5
 	tone.Parent = beast
 	beast.Parent = SoundService
 	local all = {}
@@ -2209,7 +2235,7 @@ function Sfx.prepare()
 			sound.Name = "Cry" .. i .. bank[1]
 			sound.SoundGroup = beast
 			sound.Parent = SoundService
-			stock[i][n] = { sound = sound, id = sound.SoundId, full = sound.Volume, start = sound.TimePosition }
+			stock[i][n] = { sound = sound, id = sound.SoundId, full = sound.Volume, start = Cues[string.match(sound.SoundId, "%d+")][1] }
 			table.insert(all, sound)
 		end
 	end
@@ -2233,6 +2259,12 @@ function Sfx.roar(power, speed, special, only)
 		current.fade(0)
 	end
 	local number = only or Sfx.pick(turns)
+	for _ = 1, #turns do -- jamais un cri pas encore chargé : il partirait en retard
+		if only or stock[number][1].sound.IsLoaded then
+			break
+		end
+		number = Sfx.pick(turns)
+	end
 	local trio = stock[number]
 	local cry, tweens, began = { sounds = {} }, {}, os.clock()
 	-- Le monde se tait d'un coup : c'est ce vide qui rend le cri énorme
@@ -2257,29 +2289,39 @@ function Sfx.roar(power, speed, special, only)
 		sound:Play()
 		cry.sounds[n] = sound
 	end
-	-- Vrai dès que le son sort vraiment : l'image attend ce moment (0,6 s au plus)
+	-- Vrai dès que le son sort vraiment (on écoute son volume, pas son horloge) : l'image attend ce moment
+	local out, faded, fading = nil, nil, 0
 	function cry.heard()
-		local first = cry.sounds[1]
-		return os.clock() - began > 0.6 or (first.IsPlaying and first.TimePosition > trio[1].start + 0.01)
+		local now = os.clock()
+		if not out then
+			local first = cry.sounds[1]
+			if (first.IsPlaying and first.PlaybackLoudness > 10) or now - began > 0.6 then
+				out = now + Sfx.lag
+			end
+		end
+		return out ~= nil and now >= out
 	end
 	-- L'ouverture de la bouche, de 0 à 1, au volume exact du cri à cet instant
 	local loudest = 1
 	function cry.mouth()
-		local first = cry.sounds[1]
-		if cry.done or not cry.heard() then
+		if not cry.heard() then
 			return 0
 		end
-		if special then -- cri à débloquer : pas de courbe mesurée, on écoute en direct
-			loudest = math.max(loudest, first.PlaybackLoudness)
-			return if loudest > 1 then first.PlaybackLoudness / loudest else 1
+		local now, level = os.clock(), 1
+		if faded then
+			level = if fading > 0 then math.clamp(1 - (now - faded) / fading, 0, 1) else 0
 		end
-		local at = first.TimePosition
-		at = (if at >= trio[1].start then at - trio[1].start else at) / BANKS[1][3] * 20
+		if special then -- cri à débloquer : pas de courbe mesurée, on écoute en direct
+			local first = cry.sounds[1]
+			loudest = math.max(loudest, first.PlaybackLoudness)
+			return level * (if loudest > 1 then first.PlaybackLoudness / loudest else 1)
+		end
+		local at = (now - out) * speed * 20
 		local curve = Mouth[number]
 		local i = math.floor(at)
 		local a = tonumber(string.sub(curve, i + 1, i + 1)) or 0
 		local b = tonumber(string.sub(curve, i + 2, i + 2)) or 0
-		return ((a + (b - a) * (at - i)) / 9) ^ 1.4
+		return level * ((a + (b - a) * (at - i)) / 9) ^ 1.4
 	end
 	function cry.fade(seconds, final)
 		if current == cry then
@@ -2289,6 +2331,7 @@ function Sfx.roar(power, speed, special, only)
 			return
 		end
 		cry.done = true
+		faded, fading = os.clock(), seconds
 		for _, sound in cry.sounds do
 			if seconds <= 0 then
 				sound:Stop()
@@ -2497,6 +2540,7 @@ return {
 		tap = ids("9119919478", "9119919639", "9119919066"),
 		run = ids("9114523345", "9114523358", "9114523161"),
 		bone = ids("9113542363", "9113546532", "9119559518"),
+		drag = ids("9113464705", "9114060707"), -- un corps qu'on traîne
 		drip = ids("9120510269"),
 		glass = ids("9114590297", "9114591515", "9114592102"),
 		spark = ids("9114237705", "9114237487"),
@@ -3006,6 +3050,10 @@ Texts.all = {
 	["menu.controls"] = { "Controls", "Touches" },
 	["menu.keys"] = { "On-screen buttons", "Boutons à l'écran" },
 	["menu.keys.sub"] = { "Turn off for a clean screen. The keys still work.", "Coupe-les pour un écran vide. Les touches marchent toujours." },
+	["menu.first"] = { "First-person view", "Vue à la première personne" },
+	["menu.first.sub"] = { "The mouse turns your head. Hold left Alt to get the cursor.", "La souris tourne ta tête. Maintiens Alt gauche pour le curseur." },
+	["menu.lag"] = { "Bluetooth headset", "Casque Bluetooth" },
+	["menu.lag.sub"] = { "Turn on if screams come after the image.", "À activer si les cris arrivent après l'image." },
 	["menu.film"] = { "Film mode (K)", "Mode film (K)" },
 	["menu.film.sub"] = { "Hides everything. Press K to bring it back.", "Cache tout. Touche K pour tout remettre." },
 	["menu.keys.touch"] = { "On touch screens, the buttons always stay visible.", "Sur écran tactile, les boutons restent toujours visibles." },
@@ -3014,6 +3062,7 @@ Texts.all = {
 		"X lampe   Ctrl sans bruit   B parler   C photo   P menu   K filmer\nDouble : F attaquer, R saboter, G verrouiller, T crier, V se transformer\nTueur : F attaquer, G piège, T poupée\nFantôme : 1, 2, 3",
 	},
 	["menu.test"] = { "Studio only — replay a scare", "Studio seulement — revoir une peur" },
+	["toast.view"] = { "The mouse turns your head. Hold left Alt to click a button.", "La souris tourne ta tête. Maintiens Alt gauche pour cliquer sur un bouton." },
 	["toast.keys"] = { "Buttons hidden. The keys still work: P to open the menu.", "Boutons cachés. Les touches marchent toujours : P pour rouvrir le menu." },
 	["btn.say"] = { "💬 TALK (B)", "💬 PARLER (B)" },
 	["btn.photo"] = { "📸 PHOTO (C)", "📸 PHOTO (C)" },
@@ -5141,10 +5190,10 @@ end
 local function ambiance(theme)
 	Lighting.ClockTime = 0
 	Lighting.Brightness = 1
-	Lighting.EnvironmentDiffuseScale = 0.4
+	Lighting.EnvironmentDiffuseScale = 0.08
 	Lighting.EnvironmentSpecularScale = 1
 	Lighting.ShadowSoftness = 0.15
-	Lighting.ExposureCompensation = 0.4
+	Lighting.ExposureCompensation = 0.25
 	Lighting.Ambient = theme.ambient
 	Lighting.OutdoorAmbient = theme.outdoor
 	effect("Atmosphere", { Density = theme.fog, Color = theme.fogColor, Decay = Color3.new(), Haze = 0, Glare = 0 })
@@ -5569,7 +5618,7 @@ function MapBuilder.buildArena(id, parent)
 			local to = moon.Position - (if alongX then Vector3.new(0, 14, out * 9) else Vector3.new(out * 9, 14, 0))
 			moon.CFrame = CFrame.lookAt(from, to)
 			local ray = Instance.new("SpotLight")
-			ray.Face, ray.Angle, ray.Range, ray.Brightness = Enum.NormalId.Front, 58, 40, 5.6
+			ray.Face, ray.Angle, ray.Range, ray.Brightness = Enum.NormalId.Front, 58, 36, 3
 			ray.Color, ray.Shadows = theme.moon, true
 			ray.Parent = moon
 			put("Mullion", 0.25, 6.5, 6.75, 0, 0.5, theme.trim, theme.trimMaterial)
@@ -5714,7 +5763,7 @@ function MapBuilder.buildArena(id, parent)
 		end
 		glass.Name = "Practical"
 		local light = Instance.new("PointLight")
-		light.Color, light.Range, light.Brightness, light.Shadows = color, 17, 2.3, true
+		light.Color, light.Range, light.Brightness, light.Shadows = color, 12, 1.3, true
 		light.Parent = glass
 		table.insert(arena.practicals, { part = glass, light = light, color = color })
 	end
@@ -10209,7 +10258,7 @@ end
 function Stalker:rest()
 	self:become("rest")
 	self.at, self.path = nil, {}
-	self.wake = self.env.now() + between(self.rng, self.c.Rest)
+	self.wake = self.env.now() + between(self.rng, self.c.Rest) * self.c.RestNight[self.night]
 end
 
 -- Il réapparaît loin, et hors de vue : jamais sur quelqu'un, jamais surgi de nulle part.
@@ -13258,7 +13307,7 @@ local function visit(seconds)
 			at = Vector3.new(eye.X, eye.Y - 8.2, eye.Z) + (if gap.Magnitude > 0.1 then gap.Unit else Vector3.zAxis) * 3.6
 			if not cried then
 				cried = true
-				Mutation.cry(1)
+				Mutation.face(1)
 			end
 		end
 		local target = if still or rush then Vector3.new(eye.X, at.Y, eye.Z) else at + way
@@ -13997,6 +14046,7 @@ function Extras.start(ui)
 	-- ===== Phrases rapides =====
 	local menu = Instance.new("Frame")
 	menu.Name = "Phrases"
+	menu:SetAttribute("Cursor", true) -- ouvert, il libère la souris
 	menu.AnchorPoint = Vector2.new(0.5, 0.5)
 	menu.Position = UDim2.fromScale(0.5, 0.6)
 	menu.Size = UDim2.fromScale(0.62, 0.26)
@@ -15309,6 +15359,9 @@ local SMALL = {
 	{ 9, rattle },
 	{ 8, fallingPicture },
 	{ 6, footstepsAround },
+	{ 7, noise("growl", 1.2, 20, 32) },
+	{ 6, noise("breath", 1.6, 7, 12) },
+	{ 5, noise("run", 1.6, 18, 28) },
 	{ 6, flicker },
 	{ 5, lightning },
 	{ 5, noise("knock", 1, 10, 18) },
@@ -15371,8 +15424,7 @@ local function build(seconds, allowed)
 	rise.Parent = SoundService
 	rise:Play()
 	TweenService:Create(rise, TweenInfo.new(seconds), { Volume = loud }):Play()
-	Music.duck(true)
-	Vignette.set(0.5, seconds)
+	Vignette.set(0.5, seconds) -- la musique continue de monter : elle ne se coupe qu'à la toute fin
 	local start, nextStep, breathed, sparked = os.clock(), 0, false, false
 	local angle = random:NextNumber(-0.7, 0.7)
 	local fine = true
@@ -15399,6 +15451,7 @@ local function build(seconds, allowed)
 		task.wait(0.05)
 	end
 	-- Le silence, d'un coup : c'est lui qui prévient
+	Music.duck(true)
 	TweenService:Create(rise, TweenInfo.new(0.12), { Volume = 0 }):Play()
 	Debris:AddItem(rise, 0.3)
 	if fine then
@@ -15415,7 +15468,8 @@ function Haunts.start(config, canHaunt, mapName)
 	task.spawn(function()
 		while true do
 			local slow = if canHaunt() == "CALM" then config.HauntCalmFactor else 1
-			local rest = between(config.DreadRest) * slow
+			-- De pire en pire. Pendant le calme, on l'entend seulement.
+			local rest = between(config.DreadRest) * slow * config.DreadNight[math.clamp(currentNight, 1, #config.DreadNight)]
 			task.wait(rest / 2)
 			if canHaunt() then
 				happen(SMALL)
@@ -15633,6 +15687,7 @@ function Jobs.start(tools)
 	file.Name, file.Visible = "JobFile", false
 	fileText = ui.label(file, UDim2.fromScale(0.5, 0.06), UDim2.fromScale(0.9, 0.88), 20)
 	fileText.ZIndex, fileText.TextXAlignment = 13, Enum.TextXAlignment.Left
+	file:SetAttribute("Side", true) -- reste sur le côté : ne libère pas la souris
 	Ui.close(file, function()
 		file.Visible = false
 	end)
@@ -15805,8 +15860,8 @@ local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Co
 local Texts = require(ReplicatedStorage.Shared:WaitForChild("Texts"))
 local Ui = require(script.Parent:WaitForChild("Ui"))
 local Haunts = require(script.Parent:WaitForChild("Haunts"))
-local Screamer = require(script.Parent:WaitForChild("Screamer"))
 local Terror = require(script.Parent:WaitForChild("Terror"))
+local View = require(script.Parent:WaitForChild("View"))
 local Footsteps = require(script.Parent:WaitForChild("Footsteps"))
 local Music = require(script.Parent:WaitForChild("Music"))
 local MiniGames = require(script.Parent:WaitForChild("MiniGames"))
@@ -16475,6 +16530,7 @@ Menu.start({
 	label = label,
 	t = t,
 	toast = showToast,
+	view = View,
 	film = function()
 		film(true)
 	end,
@@ -16520,12 +16576,17 @@ local function myMonster()
 	return if Creature.Looks[currentMap] then currentMap else "stalker"
 end
 Prowler.start(myMonster, function()
-	return (gui.Enabled or filming) and inRound and not amDead and not Screamer.busy() and not Mutation.busy() and not Terror.busy()
+	return (gui.Enabled or filming) and inRound and not amDead and not Mutation.busy() and not Terror.busy()
 end)
 Terror.start(myMonster, function()
-	return inRound and (gui.Enabled or filming) and not amDead and (currentPhase == "CALM" or currentPhase == "HUNT") and not Prowler.near() and not Terror.busy() and not Mutation.busy() and not Screamer.busy() and not MiniGames.isOpen() and not Duet.isOpen()
-end)
+	return inRound and (gui.Enabled or filming) and not amDead and currentPhase == "HUNT" and not Prowler.near() and not Terror.busy() and not Mutation.busy() and not MiniGames.isOpen() and not Duet.isOpen()
+end, overlayGui)
 Haunts.peak = Terror.haunt
+View.start(function()
+	return inRound and not amDead and (currentPhase == "CALM" or currentPhase == "HUNT")
+end, function()
+	return panel.Visible or MiniGames.isOpen() or Duet.isOpen()
+end, { gui, overlayGui })
 
 local handlers = {}
 
@@ -16611,7 +16672,7 @@ function handlers.caught(data)
 	Prowler.stop()
 	Terror.grab(overlayGui, function()
 		showToast({ k = "toast.caught", seconds = data.seconds }, 6)
-	end)
+	end, nil, { drag = true })
 end
 function handlers.gesture(data)
 	Mirror.gesture(data)
@@ -16713,6 +16774,9 @@ function handlers.phase(data)
 				hud.quiet(true)
 			end
 		end)
+	end
+	if data.phase == "CALM" and inRound and data.night == 1 and View.first and UserInputService.KeyboardEnabled then
+		task.delay(9, showToast, "toast.view", 7)
 	end
 	if data.phase == "HUNT" then
 		for power, b in powerButtons do
@@ -16855,8 +16919,7 @@ function handlers.maps(data)
 end
 
 function handlers.screamer(data)
-	Screamer.play(overlayGui, data.kind)
-	shake(1.2)
+	Terror.grab(overlayGui, nil, { look = if data.kind == "doll" then "doll" else "burnt" }, { before = 0.7 })
 end
 
 -- La mission s'ouvre en mini-jeu ; elle se ferme si on s'éloigne de l'objet
@@ -17158,8 +17221,8 @@ handlers["end"] = function(data)
 	Weather.phase("END", currentMap, false)
 	if inRound and data.finale then
 		-- On laisse finir le cri de la dernière victime
-		local limit = os.clock() + 3
-		while (Screamer.busy() or Terror.busy() or Mutation.busy()) and os.clock() < limit do
+		local limit = os.clock() + 4
+		while (Terror.busy() or Mutation.busy()) and os.clock() < limit do
 			task.wait()
 		end
 		setCamera(nil)
@@ -17190,7 +17253,7 @@ end
 
 function handlers.report(data)
 	-- Le bilan attend la fin de la scène
-	if finaleOn or Screamer.busy() or Terror.busy() or Mutation.busy() then
+	if finaleOn or Terror.busy() or Mutation.busy() then
 		waitingReport = data
 	else
 		Report.show(data)
@@ -17377,6 +17440,8 @@ local Events = require(script.Parent:WaitForChild("Events"))
 local Haunts = require(script.Parent:WaitForChild("Haunts"))
 local Mutation = require(script.Parent:WaitForChild("Mutation"))
 
+local Sfx = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Sfx"))
+
 local Menu = {}
 
 local Ui = require(script.Parent:WaitForChild("Ui"))
@@ -17425,6 +17490,12 @@ function Menu.start(ui)
 			end
 		end
 		draw()
+	end)
+	Ui.switch(body, t("menu.first"), t("menu.first.sub"), ui.view.first, function(on)
+		ui.view.first = on
+	end)
+	Ui.switch(body, t("menu.lag"), t("menu.lag.sub"), false, function(on)
+		Sfx.lag = if on then 0.18 else 0
 	end)
 	if not touchOnly() then -- sans clavier, on ne pourrait plus revenir en arrière
 		Ui.link(body, t("menu.film"), t("menu.film.sub"), function()
@@ -18092,6 +18163,7 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Creature = require(Shared:WaitForChild("Creature"))
 local Sfx = require(Shared:WaitForChild("Sfx"))
+local Sounds = require(Shared:WaitForChild("Sounds"))
 
 local Mirror = {}
 
@@ -18185,7 +18257,7 @@ function Mirror.shade(gui, at, look)
 		lamp.Position = face + Vector3.new(0, -1, 2.4)
 		rig.model.Parent = workspace.CurrentCamera
 		back.BackgroundTransparency = 1
-		Sfx.roar(1, 0.92)
+		Sfx.play(Sounds.Haunt.sting, 1.6, nil, 0.8)
 		local start = os.clock()
 		while os.clock() - start < 0.42 do
 			Creature.pose(rig, ground, 0, 0, 0.8, math.random() * 1.2 - 0.6, 1.1)
@@ -18262,7 +18334,7 @@ local group = Instance.new("SoundGroup")
 group.Name = "MusicGroup"
 group.Parent = Sfx.world() -- les cris font taire la musique avec le reste
 function Music.duck(on)
-	TweenService:Create(group, TweenInfo.new(if on then 0.5 else 2.5), { Volume = if on then 0.03 else 1 }):Play()
+	TweenService:Create(group, TweenInfo.new(if on then 0.15 else 1.6), { Volume = if on then 0.03 else 1 }):Play()
 end
 
 -- Une couche : une piste au hasard, enchaînée tant que son niveau est au-dessus de zéro
@@ -18322,11 +18394,12 @@ end
 local bed, rise, near, chase = layer(), layer(), layer(), layer()
 
 -- Le niveau du fond et de la montée, selon l'avancement de la phase (0 à 1)
-local RISES = { LOBBY = 0.35, CALM = 0.75, HUNT = 1, QUESTION = 0.8, MIRROR = 0.8, VOTE = 1 }
+local RISES = { LOBBY = 0.4, CALM = 1, HUNT = 1.2, QUESTION = 1, MIRROR = 1, VOTE = 1.2 }
 local climb = 0
+local floor = 0
 function Music.climb(name, progress) -- séparé pour pouvoir être vérifié sans Roblox
 	local top = RISES[name] or 0
-	return 0.75 + 0.25 * progress, top * math.clamp((progress - 0.15) / 0.85, 0, 1) ^ 1.3
+	return 0.7 + 0.5 * progress, top * math.clamp((progress - 0.08) / 0.8, 0, 1)
 end
 
 -- seconds : durée de la phase ; la tension monte sans jamais redescendre avant la fin
@@ -18337,8 +18410,9 @@ function Music.play(name, seconds)
 	phase = name
 	climb += 1
 	local mine, start = climb, os.clock()
-	bed.set(name, if name then 0.75 else 0, 1.8)
+	bed.set(name, if name then 0.7 else 0, 1.8)
 	rise.set(nil, 0, 1.5)
+	floor = 0
 	if name and seconds and seconds > 8 then
 		task.spawn(function()
 			while climb == mine and os.clock() - start < seconds do
@@ -18347,6 +18421,11 @@ function Music.play(name, seconds)
 					local low, high = Music.climb(name, math.min(1, (os.clock() - start) / seconds))
 					bed.set(if Sounds.Music[name] then name else nil, low, 2)
 					rise.set("RISE", high, 2.5)
+					-- Le dernier quart : une troisième nappe, dissonante, même si le monstre est loin
+					floor = if name == "CALM" or name == "HUNT" then math.clamp((os.clock() - start) / seconds * 4 - 3, 0, 1) * 0.6 else 0
+					if name == "CALM" then
+						near.set("NEAR", floor, 2)
+					end
 				end
 			end
 		end)
@@ -18360,6 +18439,7 @@ end
 -- danger : 0 il est loin, 1 il est sur toi. La nappe ne démarre qu'à partir d'un vrai danger.
 function Music.tension(danger)
 	if phase == "HUNT" then
+		danger = math.max(danger, floor)
 		near.set("NEAR", if danger < 0.12 then 0 else danger, 0.6)
 	end
 end
@@ -18499,9 +18579,10 @@ end
 -- ===== Les scènes =====
 -- Cinq mises en scène, une seule chronologie : le serveur fige les deux joueurs `SceneTime`
 -- secondes et fait entendre le cri à `SceneCry`. Chaque scène remplit le temps avant le cri.
-local HUSH, HIT, DARK, WAKE = 3.6, 4, 5.2, 5.8
+local HUSH, HIT, DARK, WAKE = 3.6, 4, 7.3, 7.9
 -- Noir juste avant le cri : pas partout, sinon on apprend à le sentir venir
 local HUSHES = { stand = HUSH, ceiling = 3.82 }
+Mutation.face = nil -- le screamer dans le noir, fourni par Terror
 Mutation.map = nil -- la map en cours : elle décide du look du monstre
 
 -- Toujours la grande transformation en premier, puis un sac : aucune scène ne revient
@@ -19006,7 +19087,6 @@ function Mutation.scene(gui, monster, done, style, skin)
 	lamp.Parent = lampHolder
 
 	local start, now, blackUntil = os.clock(), 0, 0
-	local shoutOff
 	local connection
 	local fired = {}
 	local s = {
@@ -19112,55 +19192,16 @@ function Mutation.scene(gui, monster, done, style, skin)
 	style = style or Mutation.nextStyle()
 	local act = (scenes[style] or scenes.stand)(s)
 
-	-- Le cri : son visage, à quelques centimètres. Chaque scène le fait arriver d'ailleurs :
-	-- de face, du plafond la tête en bas, de côté, à travers la vitre, ou dans ton dos.
-	local upside = style == "ceiling"
-	local whip = nil -- d'où part la caméra quand il n'est pas devant toi
-	local shown = false
-	local function attack(t)
-		local toward = s.attack or s.direction
-		if not shoutOff then
+	-- Le cri : le noir, puis ses yeux et sa bouche contre ton visage (Terror). À l'envers s'il était au plafond.
+	local faced = false
+	local function attack()
+		if not faced then
+			faced = true
 			hush()
-			whip = if s.attack then camera.CFrame else nil
-			shoutOff = Mutation.cry(1, skin and skin.cry)
+			grade.Enabled = false
+			rig.model.Parent = nil
+			Mutation.face(if style == "ceiling" then 3 elseif style == "crawl" then 4 else 1, skin)
 		end
-		if not shown then
-			if not Mutation.heard() then
-				return -- le noir tient jusqu'à ce que le cri sorte : image et son ensemble
-			end
-			shown = true
-			hideAvatar(monster, 1)
-			for _, limb in Creature.Limbs do
-				Creature.show(rig, limb, true)
-			end
-			Creature.scale(rig, 1)
-			if style == "mirror" then
-				play(Sounds.Haunt.glass, 1.4)
-			end
-		end
-		local rush = math.clamp((t - HIT) / 0.12, 0, 1)
-		local near = 4 - 1.5 * rush - 0.5 * math.clamp((t - HIT) / (DARK - HIT), 0, 1)
-		local base = Vector3.new(s.eyes.X, s.eyes.Y - 4.7, s.eyes.Z) - toward * near
-		local pose = CFrame.lookAt(base, base + toward) * CFrame.Angles(0, 0, if upside then math.pi else 0)
-		local jitter = random:NextNumber(-1, 1)
-		local face = Creature.pose(rig, pose, 0, 0, 1, 0.05 + jitter * 0.09, 0.2 + 0.9 * Mutation.mouth())
-		-- Il se met à hauteur de tes yeux ; il jaillit d'en bas s'il rampait, d'en haut s'il était au plafond
-		local from = if upside then 4 else 0
-		local lower = pose + Vector3.new(0, s.eyes.Y - face.Y + (if upside then -0.35 else 0.35) + from * (1 - rush), 0) - toward * (face - base):Dot(toward)
-		face = Creature.pose(rig, lower, 0, 0, 1, 0.05 + jitter * 0.09, 0.2 + 0.9 * Mutation.mouth())
-		if s.after then
-			s.after(t - HIT)
-		end
-		s.light(face + toward * 1.8 - Vector3.new(0, 1.5, 0), random:NextNumber(0.9, 1.7))
-		local quake = 0.09
-		camera.FieldOfView = 64
-		local aim = CFrame.lookAt(s.eyes, face - Vector3.new(0, if upside then -0.35 else 0.35, 0))
-		if whip and t < HIT + 0.1 then
-			aim = whip:Lerp(aim, (t - HIT) / 0.1)
-		end
-		camera.CFrame = aim
-			* CFrame.new(random:NextNumber(-quake, quake), random:NextNumber(-quake, quake), 0)
-			* CFrame.Angles(0, 0, random:NextNumber(-quake, quake))
 	end
 
 	local function step()
@@ -19170,19 +19211,21 @@ function Mutation.scene(gui, monster, done, style, skin)
 			finish()
 			return
 		end
-		camera.CameraType = Enum.CameraType.Scriptable
 		hideAvatar(victim, 1)
+		if t < HIT or t >= DARK then
+			camera.CameraType = Enum.CameraType.Scriptable
+		end
 		if t < HIT then
 			act(t)
 			-- Un court silence dans le noir total, juste avant le cri
 			black.BackgroundTransparency = if t >= (HUSHES[style] or HIT) or t < blackUntil then 0 else 1
 		elseif t < DARK then
-			attack(t)
+			attack()
 			black.BackgroundTransparency = 1
 		else
-			if shoutOff then
-				shoutOff(0.12)
-				shoutOff = nil
+			if faced then
+				faced = false
+				grade.Enabled = true
 				play(Sounds.Haunt.breath, 1.2, 1.1)
 				rig.model.Parent = nil
 				if monster.Parent then
@@ -19270,7 +19313,7 @@ local function wear(character)
 		local t = os.clock() - start
 		local look = character.HumanoidRootPart.CFrame.LookVector * Vector3.new(1, 0, 1)
 		local roar = math.clamp(t * 3, 0, 1) * math.clamp(3 - t, 0.25, 1)
-		Creature.pose(rig, CFrame.lookAt(spot, spot + look), 0, 0, roar * 0.8, 0.15 + math.sin(t * 40) * 0.08 * roar, roar)
+		Creature.pose(rig, CFrame.lookAt(spot, spot + look), 0, 0, roar * 0.8, 0.15 + math.sin(t * 40) * 0.08 * roar, 0.15 + 0.9 * Mutation.mouth())
 	end)
 	Mutation.cry(1, character:GetAttribute("MonsterCry"))
 end
@@ -19696,7 +19739,12 @@ function Prowler.start(look, active)
 		local way = point.CFrame.LookVector
 		body.way = if body.way then body.way:Lerp(way, math.min(1, dt * 8)) else way
 		body.stride += moved * (if state == "chase" then 0.75 else 0.5)
-		local ground = CFrame.lookAt(body.at, body.at + body.way)
+		-- Son corps ne glisse pas : il saute d'une position à la suivante, comme une vidéo à laquelle il manque des images
+		if now >= (body.jumpAt or 0) then
+			body.jumpAt = now + (if state == "chase" then random:NextNumber(0.05, 0.1) else random:NextNumber(0.07, 0.2))
+			body.shown, body.pace = CFrame.lookAt(body.at, body.at + body.way), body.stride
+		end
+		local ground = body.shown
 		local camera = workspace.CurrentCamera
 		local distance = (camera.CFrame.Position - body.at).Magnitude
 
@@ -19705,10 +19753,13 @@ function Prowler.start(look, active)
 			if state == "spot" then
 				-- Un seul grand cri par poursuite, et seulement pour sa proie. Les autres l'entendent au loin.
 				if point:GetAttribute("Prey") == tostring(Players.LocalPlayer.UserId) then
-					body.cry = Sfx.roar(1)
+					-- Un râle grave, et il court. Le grand cri est réservé à l'instant où il t'attrape.
+					body.voice = Sfx.play(Sounds.Monster.layer, 3.2, body.heart, 0.6)
 				else
-					Sfx.play(Sounds.Monster.layer, 2, body.heart, 0.8).RollOffMaxDistance = 150
+					body.voice = Sfx.play(Sounds.Monster.layer, 2, body.heart, 0.6)
 				end
+				body.voice.RollOffMaxDistance = 150
+				body.loud = nil
 			end
 			body.voiceAt = now + 3
 		end
@@ -19717,17 +19768,16 @@ function Prowler.start(look, active)
 			body.twitchAt = now + random:NextNumber(0.08, 0.5)
 			body.tilt = random:NextNumber(-0.6, 0.6)
 		end
-		-- La mâchoire suit le son qui sort de lui : le grand cri, sinon ses grognements
-		local jaw = if body.cry then body.cry.mouth() else 0
+		-- La mâchoire suit le son qui sort de lui
+		local jaw = 0
 		if body.voice and body.voice.IsPlaying then
 			body.loud = math.max(body.loud or 60, body.voice.PlaybackLoudness)
 			jaw = math.max(jaw, 0.7 * body.voice.PlaybackLoudness / body.loud)
 		end
-		-- Quand il rôde, il bouge par saccades, dix images par seconde : ça ne marche pas comme quelqu'un de vivant
-		local stride = if state == "chase" then body.stride else math.floor(body.stride * 4) / 4
+		local stride = body.pace
 		local face
 		if state == "chase" then
-			face = Creature.crawl(body.rig, ground, body.stride, body.tilt * 0.3, math.max(0.3, jaw), 0)
+			face = Creature.crawl(body.rig, ground, stride, body.tilt * 0.3, math.max(0.3, jaw), 0)
 		elseif state == "spot" then
 			-- Il se redresse, et sa bouche s'ouvre avec le cri, pas avant
 			face = Creature.pose(body.rig, ground, 0, 0, 0.25 + 0.75 * jaw, body.tilt * (0.3 + jaw), 0.1 + 1.1 * jaw)
@@ -19912,7 +19962,7 @@ local function reveal(card, scare, wait)
 			Sfx.play(Sounds.Haunt.breath, 1.6, nil, 0.8)
 			Sfx.play(Sounds.Monster.voice, 1.2, nil, 0.8)
 		else
-			Mutation.cry(0.8, scare.cry)
+			Sfx.play(Sounds.Haunt.sting, 1.4, nil, 0.8)
 		end
 		local flash = Instance.new("Frame")
 		flash.Size = UDim2.fromScale(1, 1)
@@ -20083,102 +20133,6 @@ return Rumble
           </Properties>
         </Item>
         <Item class="ModuleScript" referent="126">
-          <Properties>
-            <string name="Name">Screamer</string>
-            <string name="Source"><![CDATA[-- Screamer plein écran, réservé à la poupée maudite (attrapé ou tué : voir Terror).
--- Noir et silence, puis le visage, d'un coup.
-local RunService = game:GetService("RunService")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Creature = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Creature"))
-local Music = require(script.Parent:WaitForChild("Music"))
-local Mutation = require(script.Parent:WaitForChild("Mutation"))
-
-local Screamer = {}
-
-local HUSH, END = 0.45, 1.75
-local LOOKS = { death = "burnt", doll = "doll" }
-
-local busy = false
-
-function Screamer.busy()
-	return busy
-end
-
--- kind : "death" ou "doll" ; look et cry : ceux du coupable, s'il en a choisi
-function Screamer.play(gui, kind, look, cry)
-	if busy then
-		return
-	end
-	busy = true
-	local back = Instance.new("Frame")
-	back.Size = UDim2.fromScale(1, 1)
-	back.BackgroundColor3 = Color3.new(0, 0, 0)
-	back.BorderSizePixel = 0
-	back.ZIndex = 60
-	back.Parent = gui
-	local view = Instance.new("ViewportFrame")
-	view.Size = UDim2.fromScale(1, 1)
-	view.BackgroundTransparency = 1
-	view.Ambient = Color3.fromRGB(70, 66, 74)
-	view.LightColor = Color3.fromRGB(255, 236, 220)
-	view.LightDirection = Vector3.new(0.35, 0.7, 1) -- éclairé par en dessous
-	view.ZIndex = 61
-	view.Visible = false
-	view.Parent = back
-	local rig = Creature.build(look or LOOKS[kind] or "stalker")
-	rig.model.Parent = view
-	local camera = Instance.new("Camera")
-	camera.FieldOfView = 58
-	camera.Parent = view
-	view.CurrentCamera = camera
-
-	local random = Random.new()
-	local start = os.clock()
-	local shoutOff
-	Music.duck(true)
-	local connection
-	connection = RunService.RenderStepped:Connect(function()
-		local t = os.clock() - start
-		if t >= END then
-			connection:Disconnect()
-			if shoutOff then
-				shoutOff(0.15)
-			end
-			Music.duck(false)
-			back:Destroy()
-			busy = false
-			return
-		end
-		if t < HUSH then
-			return
-		end
-		if not shoutOff then
-			shoutOff = Mutation.cry(1, cry)
-		end
-		-- Le visage attend que le cri sorte vraiment : image et son au même instant
-		if not view.Visible then
-			if not Mutation.heard() then
-				return
-			end
-			view.Visible = true
-			start = os.clock() - HUSH
-			t = HUSH
-		end
-		local push = math.clamp((t - HUSH) / 0.14, 0, 1)
-		local slow = (t - HUSH) / (END - HUSH)
-		local face = Creature.pose(rig, CFrame.new(), 0, 0, 1, random:NextNumber(-0.09, 0.09), 0.2 + 0.9 * Mutation.mouth())
-		local distance = 6 - 3.1 * push - 0.5 * slow
-		camera.CFrame = CFrame.lookAt(face + Vector3.new(0, -0.35, -distance), face - Vector3.new(0, 0.4, 0))
-			* CFrame.new(random:NextNumber(-0.08, 0.08), random:NextNumber(-0.08, 0.08), 0)
-			* CFrame.Angles(0, 0, random:NextNumber(-0.06, 0.06))
-	end)
-end
-
-return Screamer
-]]></string>
-          </Properties>
-        </Item>
-        <Item class="ModuleScript" referent="127">
           <Properties>
             <string name="Name">Sculpt</string>
             <string name="Source"><![CDATA[-- Prépare le monstre sculpté, au lancement. Dans l'ordre :
@@ -20351,7 +20305,7 @@ return Sculpt
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="128">
+        <Item class="ModuleScript" referent="127">
           <Properties>
             <string name="Name">Sneak</string>
             <string name="Source"><![CDATA[-- Marcher sans bruit : lent, mais le Traqueur n'entend rien. Ctrl (maintenu), stick gauche, ou le bouton.
@@ -20413,11 +20367,11 @@ return Sneak
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="129">
+        <Item class="ModuleScript" referent="128">
           <Properties>
             <string name="Name">Terror</string>
-            <string name="Source"><![CDATA[-- La peur, chez chaque joueur : on le VOIT. Sept apparitions dans la maison, et quatre
--- gros plans quand il t'attrape ou qu'on te tue, filmés dans un décor noir avec une lumière rasante qui creuse la peau.
+            <string name="Source"><![CDATA[-- La peur, chez chaque joueur : on le VOIT. Neuf apparitions dans la maison pendant la chasse,
+-- et un seul screamer, le même partout : ses yeux et sa bouche, dans le noir, contre la caméra.
 local Debris = game:GetService("Debris")
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
@@ -20545,14 +20499,20 @@ end
 local function summon()
 	local rig = Creature.build(look())
 	rig.model.Name = "Terror"
-	Creature.scale(rig, 0.92)
+	Creature.scale(rig, 1)
 	local body = { rig = rig, tilt = 0, twitchAt = 0 }
 	body.glow = lamp("PointLight", WARM, 1.3, 11, rig.model) -- le visage, par en dessous
 	body.rim = lamp("SpotLight", COLD, 7, 18, rig.model) -- le contour : sa silhouette se détache du noir
 	rig.model.Parent = workspace.CurrentCamera
 	-- Où il est, où il regarde ; `how` : pose du corps. Renvoie son visage.
+	-- Il bouge par saccades : figé, puis d'un coup ailleurs, comme une vidéo à laquelle il manque des images
+	local frozenUntil, last = 0, nil
 	function body.stand(spot, to, how)
 		local now = os.clock()
+		if now < frozenUntil and last then
+			return last
+		end
+		frozenUntil = now + random:NextNumber(0.05, if random:NextNumber() < 0.15 then 0.32 else 0.13)
 		if now > body.twitchAt then -- sa tête bouge par à-coups, jamais en douceur
 			body.twitchAt = now + random:NextNumber(0.07, 0.45)
 			body.tilt = random:NextNumber(-0.65, 0.65)
@@ -20569,6 +20529,7 @@ local function summon()
 		local up = if how.ceiling then -1 else 1
 		body.glow.Position = face + way * 1.7 - Vector3.new(0, 1.3 * up, 0)
 		body.rim.CFrame = CFrame.lookAt(spot - way * 5 + Vector3.new(0, 10 * up, 0), face)
+		last = face
 		return face
 	end
 	function body.gone()
@@ -20628,33 +20589,35 @@ local function jolt(strength)
 	TweenService:Create(camera, TweenInfo.new(0.8, Enum.EasingStyle.Elastic, Enum.EasingDirection.Out), { FieldOfView = 70 }):Play()
 end
 
--- Lance le cri et attend qu'il sorte vraiment : son attaque et l'image tombent ensemble
-local function scream(power, hold)
-	Mutation.cry(power)
-	local limit = os.clock() + 0.6
-	while not Mutation.heard() and os.clock() < limit do
-		if hold then
-			hold()
-		end
-		RunService.RenderStepped:Wait()
+-- Tout finit de la même façon : le noir, sa respiration, puis ses yeux et sa bouche contre ton visage
+local FRONT, TILT, UPSIDE, SIDE = 1, 2, 3, 4
+local function strike(body, plan)
+	if body then
+		body.gone()
+	end
+	if not allowed() then
+		return
+	end
+	Terror.grab(nil, nil, nil, { before = 0.8, plan = plan })
+	while busy do
+		task.wait()
 	end
 end
 
--- Il fond sur toi à quatre pattes et disparaît contre ton visage
+-- Il fond sur toi à quatre pattes. Juste avant qu'il te touche, tout s'éteint.
 local function charge(body, from)
-	scream(0.9, function()
-		body.stand(from, eye(), { crawl = 0, jaw = 0.1 })
-	end)
-	return during(0.75, function(t)
-		local goal = (viewpoint() or from)
-		local k = math.min(1, t / 0.7) ^ 1.6
+	at(Sounds.Haunt.run, 3, from, 0.7)
+	jolt(0.7)
+	during(0.55, function(t)
+		local goal = viewpoint() or from
 		local gap = (goal - from) * FLAT
-		local reach = math.max(0, gap.Magnitude - 3.4)
-		body.stand(from + (if gap.Magnitude > 0.1 then gap.Unit else Vector3.zAxis) * reach * k, goal, { crawl = t * 26, jaw = 0.25 + Mutation.mouth() })
+		local way = if gap.Magnitude > 0.1 then gap.Unit else Vector3.zAxis
+		body.stand(from + way * math.max(0, gap.Magnitude - 3.5) * (t / 0.55) ^ 1.5, goal, { crawl = t * 26, jaw = 0.4 })
 	end)
+	strike(body, if random:NextNumber() < 0.5 then FRONT else TILT)
 end
 
--- ===== Les six apparitions =====
+-- ===== Les apparitions =====
 -- Chacune renvoie faux si l'endroit ne s'y prête pas : on en tente alors une autre.
 
 -- 1. Il est là, au bout de la pièce. Il te regarde. Puis il n'y est plus… ou il court.
@@ -20667,17 +20630,18 @@ local function stare()
 	task.wait(0.3)
 	local body = summon()
 	at(Sounds.Monster.bone, 1.6, spot + Vector3.new(0, 5, 0))
-	local attack = random:NextNumber() < 0.5
+	local attack = random:NextNumber() < 0.6
 	during(random:NextNumber(2.2, 3.6), function(t)
 		body.stand(spot, eye(), { jaw = math.min(0.9, t * 0.3), reach = math.min(0.35, t * 0.12) })
 		return ((eye() - spot) * FLAT).Magnitude < 10
 	end)
 	if attack and allowed() then
 		charge(body, spot)
-		jolt(1)
+	else
+		attack = false
+		dark(0.8)
+		body.gone()
 	end
-	dark(0.8)
-	body.gone()
 	if not attack then
 		task.wait(0.9)
 		local feet, way = viewpoint()
@@ -20708,15 +20672,12 @@ local function behind()
 	if not seen then
 		return true -- il était là. Tu ne l'as pas su.
 	end
-	scream(0.95)
+	-- Tu t'es retourné. Tu le vois un instant, debout contre toi. Puis le noir.
 	local body = summon()
-	jolt(1.1)
-	during(0.75, function(t)
-		local gap = (eye() - spot) * FLAT
-		body.stand(spot + gap.Unit * math.max(0, gap.Magnitude - 3.6) * math.min(1, t / 0.4), eye(), { reach = 1, jaw = 0.25 + Mutation.mouth() })
+	during(0.3, function()
+		body.stand(spot, eye(), { reach = 0.6, jaw = 0.3 })
 	end)
-	dark(0.7)
-	body.gone()
+	strike(body, FRONT)
 	return true
 end
 
@@ -20773,12 +20734,17 @@ local function ceiling()
 	during(2.6, function(t)
 		body.stand(from:Lerp(to, (t / 2.6) ^ 1.4), to + over.Unit * 9, { crawl = t * 11, ceiling = true, jaw = 0.6, twist = math.sin(t * 2) * 0.8 })
 	end)
-	body.gone()
-	at(Sounds.Haunt.growl, 2.4, to, 0.8)
+	if random:NextNumber() < 0.6 then -- il se laisse tomber : son visage arrive à l'envers
+		at(Sounds.Haunt.tap, 2.4, to, 0.5)
+		strike(body, UPSIDE)
+	else
+		body.gone()
+		at(Sounds.Haunt.growl, 2.4, to, 0.8)
+	end
 	return true
 end
 
--- 5. Trois éclairs. À chacun, il est plus près.
+-- 5. Deux éclairs : au deuxième, il est plus près. Il n'y en aura pas de troisième.
 local FLASH = Color3.fromRGB(96, 112, 156)
 local function storm()
 	local far = ahead(20, 32, 0.3)
@@ -20786,11 +20752,11 @@ local function storm()
 	if not far or not feet then
 		return false
 	end
-	dark(2.9)
+	dark(3)
 	Music.duck(true)
 	local body = summon()
 	body.rig.model.Parent = nil
-	for i, share in { 1, 0.55, 0 } do
+	for i, share in { 1, 0.45 } do
 		task.wait(if i == 1 then 0.6 else 0.7)
 		if not allowed() then
 			break
@@ -20801,25 +20767,19 @@ local function storm()
 			break
 		end
 		local spot = here + gap.Unit * math.max(4.2, gap.Magnitude * share)
-		if i == 3 then
-			scream(0.95)
-		end
 		relight(FLASH)
 		body.rig.model.Parent = workspace.CurrentCamera
-		if i == 3 then
-			jolt(1.1)
-		else
-			Sfx.play(Sounds.Haunt.thunder, 0.8, nil, 1.1)
-		end
-		during(if i == 3 then 0.7 else 0.17, function()
-			body.stand(spot, eye(), { still = i < 3, tilt = i * 0.25, reach = i / 3, jaw = if i == 3 then 0.25 + Mutation.mouth() else i / 4 })
+		Sfx.play(Sounds.Haunt.thunder, 0.8, nil, 1.1)
+		during(0.2, function()
+			body.stand(spot, eye(), { still = true, tilt = i * 0.25, reach = i / 3, jaw = i / 4 })
 		end)
 		body.rig.model.Parent = nil
 		if not Terror.busy() then -- sinon le gros plan tient la lumière, et la rendra
 			relight(nil)
 		end
 	end
-	body.gone()
+	task.wait(0.5)
+	strike(body, SIDE)
 	Music.duck(false)
 	return true
 end
@@ -20853,12 +20813,11 @@ local function statue()
 		return close
 	end)
 	if close and allowed() then
-		task.wait(0.35)
 		charge(body, spot)
-		jolt(1)
+	else
+		dark(0.7)
+		body.gone()
 	end
-	dark(0.7)
-	body.gone()
 	return true
 end
 
@@ -20894,10 +20853,65 @@ local function eyes()
 	return true
 end
 
+-- 8. Ta lampe meurt. On respire, tout près.
+local function facing()
+	if not Torch.isOn() then
+		return false
+	end
+	dark(3)
+	Sfx.play(Sounds.Haunt.spark, 0.9)
+	task.wait(1.2)
+	strike(nil, if random:NextNumber() < 0.5 then SIDE else TILT)
+	return true
+end
+
+-- 9. Une moitié de visage dépasse d'un mur. Il t'observe. Regarde-le trop longtemps, et il se retire.
+local function peek()
+	local middle = ahead(8, 24, 0.5)
+	local feet = viewpoint()
+	if not middle or not feet then
+		return false
+	end
+	local side = CFrame.Angles(0, math.pi / 2, 0) * ((middle - feet) * FLAT).Unit * (if random:NextNumber() < 0.5 then 1 else -1)
+	local up = Vector3.new(0, 5.4, 0)
+	local edge = nil
+	for step = 1, 18 do
+		if not open(eye(), middle + side * step * 0.5 + up) then
+			edge = middle + side * step * 0.5
+			break
+		end
+	end
+	if not edge or not clear(edge + side * 1.9) then
+		return false
+	end
+	local body = summon()
+	local seen, out = 0, 0
+	at(Sounds.Haunt.tap, 1.8, edge + up, 0.6)
+	during(9, function(t)
+		out = math.min(1, t / 1.8)
+		local gap = edge + up - eye()
+		if workspace.CurrentCamera.CFrame.LookVector:Dot(gap.Unit) > 0.93 then
+			seen += 1
+		end
+		body.stand(edge + side * (1.9 - 1.7 * out), eye(), { still = true, tilt = 0.5 * out, jaw = 0.15 })
+		return seen > 100 or gap.Magnitude < 8
+	end)
+	during(0.16, function(t)
+		body.stand(edge + side * (0.2 + 2.2 * t / 0.16), eye(), { still = true, tilt = 0.5, jaw = 0.3 })
+	end)
+	body.gone()
+	at(Sounds.Haunt.run, 2.6, edge + side * 3, 0.75)
+	return true
+end
+
 -- Un sac : aucune ne revient avant que les autres soient passées
-local ACTS = { stare, behind, crossing, ceiling, storm, statue, eyes }
+-- Dans ton dos et au plafond : trois fois plus souvent que le reste
+local ACTS = { behind, behind, behind, ceiling, ceiling, ceiling, stare, crossing, storm, statue, eyes, facing, peek }
 local bag = {}
 function Terror.haunt()
+	if not allowed() then
+		return false
+	end
 	-- Deuxième tour avec un sac neuf : la seule apparition restante peut être impossible ici
 	for _ = 1, 2 do
 		for i = #bag, 1, -1 do
@@ -20928,9 +20942,10 @@ function Terror.clean()
 	end
 end
 
--- ===== Attrapé : le gros plan =====
--- Loin au-dessus de la maison, dans le noir. Une lumière rasante d'un côté, un contour froid de l'autre :
--- c'est cet angle qui fait ressortir le grain de la peau.
+-- ===== LE SCREAMER =====
+-- Le même partout. Noir complet, il respire ; puis deux yeux et une bouche, collés à la caméra, pendant
+-- 2,5 secondes, et le cri dure exactement ce que dure l'image. Le décor est loin au-dessus de la maison.
+local FACE = 2.5
 local SET = Vector3.new(0, 1600, 0)
 local function backdrop()
 	local box = Instance.new("Model")
@@ -20948,41 +20963,45 @@ end
 -- Chaque plan : { instant du cri, durée après le cri, image(t, k, rig) }
 -- t : temps écoulé ; k : 0 avant le cri, puis 0 à 1 en un éclair ; m : volume du cri. Renvoie visage et caméra.
 local HOME = CFrame.new(SET)
-local function front(face, distance, rise)
-	return CFrame.lookAt(face + Vector3.new(0, rise, -distance), face - Vector3.new(0, 0.35, 0))
-end
+-- Distance au visage (début, fin), hauteur visée, inclinaison de la caméra
 local PLANS = {
-	-- Sa peau, de tout près, en silence. Puis il ouvre la bouche.
-	{ 1.5, 1.5, function(t, k, rig, m)
-		local face = Creature.pose(rig, HOME, 0, 0, 0.6 * k, 0.12 + 0.05 * k, 0.12 + 0.95 * m)
-		local slide = math.min(1, t / 1.5)
-		local close = CFrame.lookAt(face + Vector3.new(-1.1 + slide * 0.8, 0.45 - slide * 0.35, -2.5), face + Vector3.new(-0.35 + slide * 0.3, 0.2 - slide * 0.15, -0.5))
-		return face, close:Lerp(front(face, 3.05, -0.4), k)
-	end },
-	-- Il arrive du noir à quatre pattes
-	{ 0.45, 1.45, function(t, k, rig, m)
-		local far = 17 * (1 - math.clamp((t - 0.45) / 0.5, 0, 1) ^ 0.7)
-		local face = Creature.crawl(rig, HOME * CFrame.new(0, 0, far), t * 22, 0.12 * math.sin(t * 31), 0.35 + 0.75 * m, 0)
-		local eyes = SET + Vector3.new(0, 3.7, -5.6)
-		return face, CFrame.lookAt(eyes, Vector3.new(face.X, face.Y - 0.2, face.Z))
-	end },
-	-- La tête en bas : il descend devant tes yeux
-	{ 0.9, 1.5, function(t, k, rig, m)
-		local face = Creature.pose(rig, HOME, 0, 0, 0.8 * k, 0.05 * math.sin(t * 38) * k, 0.15 + 0.95 * m)
-		local drop = 3.2 * (1 - math.min(1, t / 0.85)) ^ 2
-		return face, front(face, 4.6 - 1.55 * k, -0.4) * CFrame.new(0, -drop, 0) * CFrame.Angles(0, 0, math.pi)
-	end },
-	-- Il te fixe. Sa tête se penche, lentement. Trop.
-	{ 1.25, 1.5, function(t, k, rig, m)
-		local bend = 1.15 * math.min(1, t / 1.2) ^ 2 * (1 - k)
-		local face = Creature.pose(rig, HOME, 0, 0, k, bend, 0.1 + 1 * m)
-		return face, front(face, 5.4 - 2.35 * k, -0.35)
-	end },
+	{ 2, 1.65, -0.35, 0 }, -- de face
+	{ 1.85, 1.5, -0.5, 0.28 }, -- la tête penchée
+	{ 1.9, 1.6, -0.4, math.pi }, -- à l'envers, tombé du plafond
+	{ 1.6, 1.35, -0.4, 1.3 }, -- couché sur le côté : il remplit toute la largeur
 }
 local order = {}
 
+-- Traîné : tu es sur le dos, il te tire par les pieds dans un couloir. Une ampoule tous les dix studs.
+local DRAG = 3.4
+local function tunnel(parent)
+	local at_ = SET + Vector3.new(0, 0, -60)
+	local function slab(size, offset, material, color)
+		local p = Instance.new("Part")
+		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false
+		p.Size, p.Position, p.Material, p.Color = size, at_ + offset, material, color
+		p.Parent = parent
+	end
+	local stone, wall = Color3.fromRGB(52, 48, 46), Color3.fromRGB(44, 42, 42)
+	slab(Vector3.new(9, 1, 80), Vector3.new(0, -0.5, 0), Enum.Material.Slate, stone)
+	slab(Vector3.new(9, 1, 80), Vector3.new(0, 11.5, 0), Enum.Material.Concrete, wall)
+	for _, side in { -1, 1 } do
+		slab(Vector3.new(1, 12, 80), Vector3.new(side * 5, 6, 0), Enum.Material.Brick, wall)
+		for z = -36, 36, 9 do -- des piliers : sans eux, on ne sentirait pas qu'on avance
+			slab(Vector3.new(1, 12, 1.2), Vector3.new(side * 4.3, 6, z), Enum.Material.Concrete, stone)
+		end
+	end
+	for z = -30, 30, 10 do
+		local holder = lamp("PointLight", COLD, 0.9, 11, parent)
+		holder.Position = at_ + Vector3.new(0, 10, z)
+	end
+	return CFrame.new(at_ + Vector3.new(0, 0, 32)) -- il part vers -Z
+end
+
 -- `done` : appelé quand le joueur retrouve sa vue ; skin = { look, cry } : le monstre du coupable
-function Terror.grab(gui, done, skin)
+-- how = { before : secondes de noir et de souffle, plan, drag : il te traîne ensuite }
+local screen
+function Terror.grab(gui, done, skin, how)
 	if busy then
 		if done then
 			done()
@@ -20990,33 +21009,39 @@ function Terror.grab(gui, done, skin)
 		return
 	end
 	busy = true
+	how = how or {}
 	Terror.clean()
+	Sfx.cut(0.1)
 	Music.duck(true)
 	local camera = workspace.CurrentCamera
 	local black = Instance.new("Frame")
-	black.Size, black.BackgroundColor3, black.BorderSizePixel, black.ZIndex = UDim2.fromScale(1, 1), Color3.new(), 0, 60
-	black.Parent = gui
+	black.Size, black.BackgroundColor3, black.BorderSizePixel, black.ZIndex = UDim2.fromScale(1, 1), Color3.new(), 0, 75
+	black.Parent = gui or screen
 	local set = backdrop()
 	local rig = Creature.build(skin and skin.look or look())
 	rig.model.Parent = set
-	local key = lamp("SpotLight", WARM, 6, 16, set)
-	local rim = lamp("SpotLight", COLD, 11, 16, set)
-	local fill, fillLight = lamp("PointLight", COLD, 0.25, 14, set)
+	-- Une petite lumière sous la mâchoire, qui n'atteint pas le front ; un filet froid sur le côté
+	local low, lowLight = lamp("PointLight", WARM, 3.2, 5, set)
+	local rim = lamp("SpotLight", COLD, 6, 10, set)
 	set.Parent = camera
+	local walk = if how.drag then tunnel(set) else nil
 	if #order == 0 then
 		order = { 1, 2, 3, 4 }
 		random:Shuffle(order)
 	end
-	local plan = PLANS[table.remove(order) :: number]
-	local start, cryAt, shoutOff = os.clock(), nil, nil
-	relight(Color3.fromRGB(9, 10, 14))
-	Sfx.play(Sounds.Haunt.breath, 2.2, nil, 0.7)
+	local plan = PLANS[how.plan or table.remove(order) :: number]
+	local before = how.before or 1.4
+	local start, cryAt, shoutOff, dragAt = os.clock(), nil, nil, nil
+	local jerkAt, tilt, lean, steps = 0, 0, 0, 0
+	relight(Color3.fromRGB(4, 5, 8))
+	-- Sa respiration, dans ton oreille
+	Sfx.play(Sounds.Haunt.breath, 3.4, nil, 0.62)
 
 	local connection
 	local function finish()
 		connection:Disconnect()
 		if shoutOff then
-			shoutOff(0.3)
+			shoutOff(0.12)
 		end
 		relight(nil)
 		set:Destroy()
@@ -21029,43 +21054,85 @@ function Terror.grab(gui, done, skin)
 		busy = false
 		-- Le réveil : du noir, puis la maison
 		black.BackgroundTransparency = 0
-		TweenService:Create(black, TweenInfo.new(1.4), { BackgroundTransparency = 1 }):Play()
-		Debris:AddItem(black, 1.6)
+		TweenService:Create(black, TweenInfo.new(1.2), { BackgroundTransparency = 1 }):Play()
+		Debris:AddItem(black, 1.4)
 		if done then
 			done()
 		end
 	end
+	local function face(now)
+		if not shoutOff then
+			Sfx.hush()
+			shoutOff = Mutation.cry(1, skin and skin.cry)
+		end
+		if not cryAt then
+			if not Mutation.heard() then
+				return -- le noir tient tant que le cri ne sort pas
+			end
+			cryAt = now
+		end
+		local since = now - cryAt
+		local mouth = Mutation.mouth()
+		if now > jerkAt then -- sa tête saute d'une position à l'autre
+			jerkAt = now + random:NextNumber(0.04, 0.12)
+			tilt, lean = random:NextNumber(-0.12, 0.12), random:NextNumber(-0.09, 0.09)
+			lowLight.Brightness = random:NextNumber(2.2, 3.8)
+		end
+		local spot = Creature.pose(rig, HOME, 0, 0, 0.35, tilt, 0.2 + 0.95 * mouth)
+		local k = math.clamp(since / FACE, 0, 1)
+		local quake = 0.012 + 0.035 * mouth
+		local aim = spot + Vector3.new(lean, plan[3], 0)
+		camera.CameraType, camera.FieldOfView = Enum.CameraType.Scriptable, 58
+		camera.CFrame = CFrame.lookAt(aim - Vector3.new(0, 0, plan[1] + (plan[2] - plan[1]) * k), aim)
+			* CFrame.new(random:NextNumber(-quake, quake), random:NextNumber(-quake, quake), 0)
+			* CFrame.Angles(0, 0, plan[4])
+		low.Position = spot + Vector3.new(0.25, -1.25, -1.35)
+		rim.CFrame = CFrame.lookAt(spot + Vector3.new(2.6, 3, 1.4), spot)
+		black.BackgroundTransparency = 1
+		return since >= FACE
+	end
+	local function drag(now)
+		if not dragAt then
+			dragAt = now
+			black.BackgroundTransparency = 0
+			shoutOff(0.12)
+			lowLight.Enabled = false
+			relight(Color3.fromRGB(9, 10, 15))
+			Sfx.play(Sounds.Haunt.drag, 2.6, nil, 0.85, 5)
+			Sfx.play(Sounds.Haunt.breath, 2, nil, 0.6)
+		end
+		local t = now - dragAt
+		-- Il tire par à-coups : un pas, un arrêt
+		local pull = t * 4.4 + math.sin(t * 5.2) * 0.42
+		if pull / 2.4 > steps + 1 then
+			steps += 1
+			Sfx.play(Sounds.Haunt.run, 1.6, nil, 0.5, 3)
+		end
+		if now > jerkAt then
+			jerkAt = now + random:NextNumber(0.07, 0.15)
+			-- À la fin, il s'arrête et tourne la tête vers toi
+			local turned = t > DRAG - 0.75
+			local ground = walk * CFrame.new(0, 0, -7.5 - pull)
+			local spot = Creature.pose(rig, if turned then ground * CFrame.Angles(0, math.pi, 0) else ground, if turned then 0 else pull * 0.9, 0.7, 0.2, random:NextNumber(-0.4, 0.4), if turned then 0.7 else 0.2)
+			rim.CFrame = CFrame.lookAt(spot + Vector3.new(1.5, 4, -6), spot)
+		end
+		local eyes = walk.Position + Vector3.new(math.sin(t * 2.6) * 0.25, 1.1 + math.abs(math.sin(t * 5.2)) * 0.12, -pull)
+		camera.FieldOfView = 74
+		camera.CFrame = CFrame.lookAt(eyes, eyes + Vector3.new(0, 2.6, -7)) * CFrame.Angles(0, 0, 0.16 + math.sin(t * 2.6) * 0.1)
+		black.BackgroundTransparency = if t < 0.35 then 0 elseif t < 0.8 then (t - 0.35) / 0.45 else 1
+		return t >= DRAG
+	end
 	connection = RunService.RenderStepped:Connect(function()
 		local ok, message = pcall(function()
 			local now = os.clock()
-			local t = now - start
-			if t > 5 or (cryAt and now - cryAt > plan[2]) then
-				finish()
+			if now - start < before then
 				return
 			end
-			if t >= plan[1] and not shoutOff then
-				shoutOff = Mutation.cry(1, skin and skin.cry)
-			end
-			if shoutOff and not cryAt then
-				if Mutation.heard() then
-					cryAt = now
-				else -- l'image attend le son : on retient le temps
-					start = now - plan[1]
-					t = plan[1]
+			if dragAt or face(now) then
+				if not how.drag or drag(now) then
+					finish()
 				end
 			end
-			local since = if cryAt then now - cryAt else 0
-			local k = if cryAt then math.clamp(since / 0.11, 0, 1) else 0
-			local face, view = plan[3](t, k, rig, if cryAt then Mutation.mouth() else 0)
-			local quake = 0.07 * k * math.max(0, 1 - since / plan[2])
-			camera.CameraType, camera.FieldOfView = Enum.CameraType.Scriptable, 46
-			view *= CFrame.new(0, 0, -0.35 * since / plan[2]) -- il continue d'avancer pendant tout le cri
-			camera.CFrame = view * CFrame.new(random:NextNumber(-quake, quake), random:NextNumber(-quake, quake), 0) * CFrame.Angles(0, 0, random:NextNumber(-quake, quake) * 0.6)
-			key.CFrame = CFrame.lookAt(face + Vector3.new(-3.6, -1.1, -2.6), face)
-			rim.CFrame = CFrame.lookAt(face + Vector3.new(3.2, 3.2, 1.1), face)
-			fill.Position = view.Position
-			fillLight.Brightness = 0.25 + 0.45 * k
-			black.BackgroundTransparency = math.clamp((t - 0.25) / 0.2, 0, 1)
 		end)
 		if not ok then
 			warn("Gros plan interrompu : " .. tostring(message))
@@ -21075,15 +21142,19 @@ function Terror.grab(gui, done, skin)
 end
 
 -- current() : le monstre de la map ; ready() : vrai quand une apparition est permise
-function Terror.start(current, ready)
-	look, allowed = current, ready
+function Terror.start(current, ready, gui)
+	look, allowed, screen = current, ready, gui
+	-- Les scènes de Mutation et les codes finissent sur le même visage
+	Mutation.face = function(plan, skin)
+		Terror.grab(nil, nil, skin, { before = 0.5, plan = plan })
+	end
 end
 
 return Terror
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="130">
+        <Item class="ModuleScript" referent="129">
           <Properties>
             <string name="Name">Tips</string>
             <string name="Source"><![CDATA[-- Aides en jouant : une phrase courte au bon moment, et une flèche vers le prochain objectif.
@@ -21270,7 +21341,7 @@ return Tips
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="131">
+        <Item class="ModuleScript" referent="130">
           <Properties>
             <string name="Name">Torch</string>
             <string name="Source"><![CDATA[-- La lampe de poche du joueur : elle suit la caméra, et faiblit quand la pile se vide.
@@ -21291,7 +21362,7 @@ holder.Anchored = true
 holder.CanCollide, holder.CanQuery, holder.CanTouch = false, false, false
 local light = Instance.new("SpotLight")
 light.Face = Enum.NormalId.Front
-light.Angle, light.Range = 50, 60
+light.Angle, light.Range = 46, 55
 light.Color = Color3.fromRGB(255, 240, 214)
 light.Shadows = true
 light.Parent = holder
@@ -21365,14 +21436,14 @@ RunService.RenderStepped:Connect(function(dt)
 		calmUntil = os.clock() + (if weak then random:NextNumber(0.04, 0.12) else random:NextNumber(0.2, 0.9))
 	end
 	light.Brightness = if os.clock() < failUntil then 0 else 6 * dim * (0.55 + 0.45 * math.min(1, charge * 3))
-	spill.Brightness = light.Brightness * 0.2
+	spill.Brightness = light.Brightness * 0.1
 end)
 
 return Torch
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="132">
+        <Item class="ModuleScript" referent="131">
           <Properties>
             <string name="Name">Ui</string>
             <string name="Source"><![CDATA[-- Le style de toute l'interface : couleurs, polices, panneaux et boutons.
@@ -21842,6 +21913,69 @@ function Ui.hud(gui, translate)
 end
 
 return Ui
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="132">
+          <Properties>
+            <string name="Name">View</string>
+            <string name="Source"><![CDATA[-- La vue pendant la partie : dans les yeux du personnage. La souris tourne la tête sans rien maintenir.
+-- Un panneau s'ouvre, ou Alt gauche est maintenu : le curseur revient.
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+
+local View = { first = true }
+
+-- playing() : vrai quand le joueur est vivant, dans la maison ; guis : les interfaces à surveiller
+function View.start(playing, cursor, guis)
+	local player = Players.LocalPlayer
+	local screen = Instance.new("ScreenGui")
+	screen.Name, screen.ResetOnSpawn = "FreeMouse", false
+	-- Roblox libère la souris tant qu'un bouton « Modal » est visible
+	local free = Instance.new("TextButton")
+	free.Text, free.Modal, free.Visible = "", true, false
+	free.Size, free.BackgroundTransparency = UDim2.fromOffset(1, 1), 1
+	free.Parent = screen
+	screen.Parent = player:WaitForChild("PlayerGui")
+
+	local function windowOpen()
+		for _, gui in guis do
+			for _, panel in if gui.Enabled then gui:GetChildren() else {} do
+				if panel:IsA("GuiObject") and panel.Visible and (panel:GetAttribute("Cursor") or panel:FindFirstChild("Close") and not panel:GetAttribute("Side")) then
+					return true
+				end
+			end
+		end
+		return false
+	end
+
+	local inside, checkAt, window = false, 0, false
+	RunService.RenderStepped:Connect(function()
+		local now = os.clock()
+		if now >= checkAt then
+			checkAt, window = now + 0.1, windowOpen()
+		end
+		-- Caché dans une armoire (corps ancré), on se voit de l'extérieur : dedans, il n'y a que du bois
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		local want = View.first and playing() and root ~= nil and not root.Anchored
+		if want ~= inside then
+			inside = want
+			if want then
+				player.CameraMode = Enum.CameraMode.LockFirstPerson
+			else
+				player.CameraMode = Enum.CameraMode.Classic
+				player.CameraMinZoomDistance = 9 -- recule d'un cran, puis rend la molette
+				task.delay(0.3, function()
+					player.CameraMinZoomDistance = 0.5
+				end)
+			end
+		end
+		free.Visible = inside and (window or cursor() or UserInputService:IsKeyDown(Enum.KeyCode.LeftAlt))
+	end)
+end
+
+return View
 ]]></string>
           </Properties>
         </Item>

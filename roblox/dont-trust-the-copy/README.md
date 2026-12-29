@@ -23,7 +23,7 @@ Game Settings > Security > *Enable Studio Access to API Services*.
 - `src/shared/Config.luau` : tous les réglages
 - `src/server/Round.luau` : déroulé et règles, sans API Roblox
 - `src/server/World.luau` : avatars, lumières, fusibles, téléportations
-- `src/server/Themes.luau` : les trois maps · `src/server/Props.luau` : les meubles · `src/client/Screamer.luau` : visages des screamers
+- `src/server/Themes.luau` : les trois maps · `src/server/Props.luau` : les meubles · `src/client/Terror.luau` : apparitions et screamer
 - `src/server/Shop.luau` : achats en Robux
 - `src/server/Bots.luau`, `src/server/MapBuilder.luau`, `src/client/Main.client.luau`
 
@@ -34,6 +34,16 @@ Reconstruire : `rojo build -o DontTrustTheCopy.rbxlx` · Tests : `sh tests/run.s
 - **Serveurs privés** : à activer dans les réglages de l'expérience, sur le Creator Hub.
 - **Taille du serveur** : 12 joueurs maximum.
 - **Questionnaire de maturité** : déclarer la peur forte, les sursauts et la violence sans sang.
+
+## Version 2.1 : un seul screamer, dans le noir
+- **Screamer** (`Terror.grab`) : noir, respiration, puis ses yeux et sa bouche contre la caméra pendant `FACE` secondes (2,5). Le cri commence et s'arrête avec l'image. Le même pour les apparitions, la mort, la poupée, le Double et les codes.
+- **Attrapé** : il te traîne ensuite par les pieds dans un couloir, jusqu'au sous-sol.
+- **De pire en pire** : `DreadNight` règle l'attente entre deux apparitions pour chaque nuit. Pendant le calme, des bruits seulement.
+- **Où** : dans le dos et au plafond, trois fois plus souvent que le reste. Il bouge par saccades.
+- **Cris** : beaucoup plus graves (`BANKS` dans `Sfx.luau`). `Mouth.luau` est mesuré à ces vitesses : le refaire si elles changent.
+- **Vue** (`View.luau`) : à la première personne pendant la partie, Alt gauche rend le curseur. Réglable dans le menu, avec une option casque Bluetooth.
+- **Plus sombre** : `NightAmbient`, `HuntNight`, `NightOutdoor`.
+- **Musique** : elle ne se coupe plus pendant la montée de peur, et une troisième nappe entre au dernier quart.
 
 ## Version 2.0 : la nuit, partout
 - **Toujours la nuit** : les plafonniers sont morts pendant toute la partie. Restent la lune, les veilleuses et la lampe torche, allumée dès le début. Réglages `NightAmbient`, `HuntNight`, `NightOutdoor` dans `Config`.
@@ -157,7 +167,6 @@ Reconstruire : `rojo build -o DontTrustTheCopy.rbxlx` · Tests : `sh tests/run.s
   Il est déjà intégré (`assets/MonstreSculpte.rbxmx`, maillages et textures hébergés sur le compte Roblox qui a importé `Monstre.glb`). Si `tools/export_glb.py` crée une nouvelle version, il faut la réimporter.
   Sans ce modèle, le jeu essaie les maillages de `Flesh` (compte vérifié et réglage Allow Mesh / Image APIs), puis une version simple.
 - **La transformation** : `Round:scare` (règles), `src/client/Mutation.luau` (mise en scène). Touche **V** pour le Double. Durées et distances dans `Config` (`ScareRange`, `SceneTime`…).
-- **Screamers plein écran** : seulement à ta mort et avec la poupée maudite (`src/client/Screamer.luau`).
 - **Missions** : une par nuit, un mini-jeu chacune (`src/client/MiniGames.luau`).
 - `src/shared/Sounds.luau` : tous les sons. Un son te gêne ? Remplace son identifiant ici.
 - Tes propres monstres : glisse un modèle avec un `Humanoid` et un `HumanoidRootPart` dans **ServerStorage > Monstres**.

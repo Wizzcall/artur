@@ -1,0 +1,57 @@
+-- La vue pendant la partie : dans les yeux du personnage. La souris tourne la tête sans rien maintenir.
+-- Un panneau s'ouvre, ou Alt gauche est maintenu : le curseur revient.
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+
+local View = { first = true }
+
+-- playing() : vrai quand le joueur est vivant, dans la maison ; guis : les interfaces à surveiller
+function View.start(playing, cursor, guis)
+	local player = Players.LocalPlayer
+	local screen = Instance.new("ScreenGui")
+	screen.Name, screen.ResetOnSpawn = "FreeMouse", false
+	-- Roblox libère la souris tant qu'un bouton « Modal » est visible
+	local free = Instance.new("TextButton")
+	free.Text, free.Modal, free.Visible = "", true, false
+	free.Size, free.BackgroundTransparency = UDim2.fromOffset(1, 1), 1
+	free.Parent = screen
+	screen.Parent = player:WaitForChild("PlayerGui")
+
+	local function windowOpen()
+		for _, gui in guis do
+			for _, panel in if gui.Enabled then gui:GetChildren() else {} do
+				if panel:IsA("GuiObject") and panel.Visible and (panel:GetAttribute("Cursor") or panel:FindFirstChild("Close") and not panel:GetAttribute("Side")) then
+					return true
+				end
+			end
+		end
+		return false
+	end
+
+	local inside, checkAt, window = false, 0, false
+	RunService.RenderStepped:Connect(function()
+		local now = os.clock()
+		if now >= checkAt then
+			checkAt, window = now + 0.1, windowOpen()
+		end
+		-- Caché dans une armoire (corps ancré), on se voit de l'extérieur : dedans, il n'y a que du bois
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		local want = View.first and playing() and root ~= nil and not root.Anchored
+		if want ~= inside then
+			inside = want
+			if want then
+				player.CameraMode = Enum.CameraMode.LockFirstPerson
+			else
+				player.CameraMode = Enum.CameraMode.Classic
+				player.CameraMinZoomDistance = 9 -- recule d'un cran, puis rend la molette
+				task.delay(0.3, function()
+					player.CameraMinZoomDistance = 0.5
+				end)
+			end
+		end
+		free.Visible = inside and (window or cursor() or UserInputService:IsKeyDown(Enum.KeyCode.LeftAlt))
+	end)
+end
+
+return View
