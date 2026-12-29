@@ -1,0 +1,1850 @@
+<roblox version="4">
+  <Item class="Lighting" referent="0">
+    <Properties>
+      <string name="Name">Lighting</string>
+      <Color3 name="Ambient">
+        <R>0.05</R>
+        <G>0.05</G>
+        <B>0.07</B>
+      </Color3>
+      <float name="Brightness">0</float>
+      <float name="ClockTime">0</float>
+      <float name="EnvironmentDiffuseScale">0</float>
+      <float name="EnvironmentSpecularScale">0</float>
+      <Color3 name="FogColor">
+        <R>0</R>
+        <G>0</G>
+        <B>0</B>
+      </Color3>
+      <float name="FogEnd">130</float>
+      <float name="FogStart">20</float>
+      <bool name="GlobalShadows">true</bool>
+      <Color3 name="OutdoorAmbient">
+        <R>0.04</R>
+        <G>0.04</G>
+        <B>0.06</B>
+      </Color3>
+      <token name="Technology">4</token>
+    </Properties>
+  </Item>
+  <Item class="ReplicatedStorage" referent="1">
+    <Properties>
+      <string name="Name">ReplicatedStorage</string>
+    </Properties>
+    <Item class="Folder" referent="2">
+      <Properties>
+        <string name="Name">Shared</string>
+      </Properties>
+      <Item class="ModuleScript" referent="3">
+        <Properties>
+          <string name="Name">Config</string>
+          <string name="Source"><![CDATA[-- TOUS LES RÉGLAGES DU JEU SONT ICI. C'est le seul fichier à modifier au quotidien.
+local Config = {}
+
+-- 1. ROBUX : colle ici les identifiants créés sur create.roblox.com (0 = pas encore en vente).
+-- Dans Studio, les achats à 0 sont simulés gratuitement pour que tu puisses tester.
+Config.Passes = {
+	VIP = { Id = 0, Nom = "VIP", Description = "Pièces x2 sur toutes les récompenses" },
+	SuperLampe = { Id = 0, Nom = "Super Lampe", Description = "Faisceau plus large et plus puissant" },
+}
+Config.Produits = {
+	Reanimation = { Id = 0, Nom = "Réanimation", Description = "Reviens dans la partie (1 fois par manche)" },
+	Pieces500 = { Id = 0, Nom = "500 pièces", Description = "Un coup de pouce", Pieces = 500 },
+	Pieces3000 = { Id = 0, Nom = "3000 pièces", Description = "Le meilleur prix par pièce", Pieces = 3000 },
+}
+
+-- 2. AMÉLIORATIONS achetées avec les pièces gagnées en jouant (un prix par niveau).
+Config.Ameliorations = {
+	Lampe = { Nom = "Lampe", Description = "Éclaire plus loin", Prix = { 150, 400, 900 } },
+	Endurance = { Nom = "Endurance", Description = "Sprint plus long", Prix = { 150, 400, 900 } },
+}
+
+-- 3. DÉROULEMENT D'UNE MANCHE (durées en secondes)
+Config.Entracte = 15
+Config.DureeManche = 300
+Config.Repit = 12 -- le monstre dort au début
+Config.FusiblesBase = 5 -- +1 par joueur supplémentaire
+Config.FusiblesMax = 9
+Config.FenetreReanimation = 12
+Config.FenetreAchat = 45 -- délai laissé une fois l'achat ouvert
+Config.ProtectionReanimation = 6
+
+-- 4. RÉCOMPENSES EN PIÈCES
+Config.PiecesFusible = 15 -- à celui qui ramasse
+Config.PiecesFusibleEquipe = 5 -- aux autres survivants
+Config.PiecesEvasion = 75
+Config.PiecesParticipation = 10
+Config.PiecesQuotidien = 50 -- multiplié par la série de jours (7 max)
+
+-- 5. JOUEUR
+Config.VitesseMarche = 14
+Config.VitesseSprint = 22
+Config.EnduranceBase = 5
+Config.EnduranceParNiveau = 1.5
+
+-- 6. LE VEILLEUR (monstre)
+Config.MonstrePatrouille = 10
+Config.MonstrePoursuite = 17
+Config.MonstreParFusible = 0.5 -- plus vous avancez, plus il est rapide
+Config.MonstreVitesseMax = 20.5 -- reste sous la vitesse de sprint
+Config.MonstreVue = 85
+Config.MonstreMemoire = 4 -- secondes avant de perdre ta trace
+Config.MonstrePortee = 5
+
+-- 7. CARTE (nouveau labyrinthe à chaque manche)
+Config.Grille = 8
+Config.TailleCase = 28
+Config.HauteurMur = 14
+Config.OuverturesBonus = 18 -- murs retirés pour créer des boucles de fuite
+Config.Casiers = 12
+Config.OrigineCarte = Vector3.new(1000, 0, 0)
+
+return Config
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="4">
+        <Properties>
+          <string name="Name">Labyrinthe</string>
+          <string name="Source"><![CDATA[-- Génération du labyrinthe et recherche de chemin. Aucune dépendance à Roblox : testable hors Studio.
+local Labyrinthe = {}
+
+-- Directions : 1 nord (y-1), 2 est (x+1), 3 sud (y+1), 4 ouest (x-1)
+Labyrinthe.DX = { 0, 1, 0, -1 }
+Labyrinthe.DY = { -1, 0, 1, 0 }
+
+function Labyrinthe.voisin(n: number, case: number, dir: number): number?
+	local x = (case - 1) % n + 1 + Labyrinthe.DX[dir]
+	local y = (case - 1) // n + 1 + Labyrinthe.DY[dir]
+	if x < 1 or y < 1 or x > n or y > n then
+		return nil
+	end
+	return (y - 1) * n + x
+end
+
+local function oppose(dir)
+	return (dir + 1) % 4 + 1
+end
+
+-- ouvert[case][dir] = true quand on peut passer
+function Labyrinthe.generer(n: number, bonus: number, alea: (number, number) -> number)
+	local ouvert, vu = {}, {}
+	for case = 1, n * n do
+		ouvert[case] = {}
+	end
+	local pile = { 1 }
+	vu[1] = true
+	while #pile > 0 do
+		local case = pile[#pile]
+		local choix = {}
+		for dir = 1, 4 do
+			local v = Labyrinthe.voisin(n, case, dir)
+			if v and not vu[v] then
+				table.insert(choix, dir)
+			end
+		end
+		if #choix == 0 then
+			table.remove(pile)
+		else
+			local dir = choix[alea(1, #choix)]
+			local v = Labyrinthe.voisin(n, case, dir) :: number
+			ouvert[case][dir] = true
+			ouvert[v][oppose(dir)] = true
+			vu[v] = true
+			table.insert(pile, v)
+		end
+	end
+
+	local murs = {}
+	for case = 1, n * n do
+		for dir = 2, 3 do
+			if Labyrinthe.voisin(n, case, dir) and not ouvert[case][dir] then
+				table.insert(murs, { case, dir })
+			end
+		end
+	end
+	for _ = 1, math.min(bonus, #murs) do
+		local mur = table.remove(murs, alea(1, #murs)) :: any
+		local v = Labyrinthe.voisin(n, mur[1], mur[2]) :: number
+		ouvert[mur[1]][mur[2]] = true
+		ouvert[v][oppose(mur[2])] = true
+	end
+	return ouvert
+end
+
+-- Parcours en largeur : distances et prédécesseurs depuis une case
+function Labyrinthe.distances(n: number, ouvert, depart: number)
+	local dist, avant = { [depart] = 0 }, {}
+	local file, tete = { depart }, 1
+	while file[tete] do
+		local case = file[tete]
+		tete += 1
+		for dir = 1, 4 do
+			if ouvert[case][dir] then
+				local v = Labyrinthe.voisin(n, case, dir) :: number
+				if not dist[v] then
+					dist[v] = dist[case] + 1
+					avant[v] = case
+					table.insert(file, v)
+				end
+			end
+		end
+	end
+	return dist, avant
+end
+
+-- Prochaine case à rejoindre pour aller de `depart` vers `arrivee`
+function Labyrinthe.prochaine(n: number, ouvert, depart: number, arrivee: number): number
+	-- On part de l'arrivée : le prédécesseur du départ est donc le prochain pas
+	local _, avant = Labyrinthe.distances(n, ouvert, arrivee)
+	return avant[depart] or depart
+end
+
+return Labyrinthe
+]]></string>
+        </Properties>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="ServerScriptService" referent="5">
+    <Properties>
+      <string name="Name">ServerScriptService</string>
+    </Properties>
+    <Item class="Folder" referent="6">
+      <Properties>
+        <string name="Name">Server</string>
+      </Properties>
+      <Item class="ModuleScript" referent="7">
+        <Properties>
+          <string name="Name">Boutique</string>
+          <string name="Source"><![CDATA[-- Améliorations en pièces, game passes et produits en Robux.
+local MarketplaceService = game:GetService("MarketplaceService")
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local Config = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config"))
+local Donnees = require(script.Parent:WaitForChild("Donnees"))
+
+local Boutique = {}
+Boutique.notifier = function(_joueur, _texte) end
+Boutique.reanimationRecue = function(_joueur) end
+
+local function donnerProduit(joueur, cle, idRecu: string?)
+	local produit = Config.Produits[cle]
+	Donnees.modifier(joueur, function(d)
+		if produit.Pieces then
+			d.Pieces += produit.Pieces
+		else
+			d.Jetons += 1
+		end
+		if idRecu then
+			table.insert(d.Recus, idRecu)
+			if #d.Recus > 50 then
+				table.remove(d.Recus, 1)
+			end
+		end
+	end)
+	Boutique.notifier(joueur, "Merci ! " .. produit.Nom .. " reçu.")
+	if not produit.Pieces then
+		Boutique.reanimationRecue(joueur)
+	end
+end
+
+function Boutique.ameliorer(joueur, cle)
+	local a = Config.Ameliorations[cle]
+	local d = Donnees.lire(joueur)
+	if not a or not d then
+		return
+	end
+	local prix = a.Prix[d[cle] + 1]
+	if not prix then
+		Boutique.notifier(joueur, "Niveau maximum atteint")
+	elseif d.Pieces < prix then
+		Boutique.notifier(joueur, "Il te manque " .. (prix - d.Pieces) .. " pièces")
+	else
+		Donnees.modifier(joueur, function(data)
+			data.Pieces -= prix
+			data[cle] += 1
+		end)
+		Boutique.notifier(joueur, a.Nom .. " niveau " .. d[cle] .. " !")
+	end
+end
+
+function Boutique.acheterPasse(joueur, cle)
+	local passe = Config.Passes[cle]
+	if not passe or joueur:GetAttribute(cle) then
+		return
+	end
+	if passe.Id > 0 then
+		MarketplaceService:PromptGamePassPurchase(joueur, passe.Id)
+	elseif RunService:IsStudio() then
+		joueur:SetAttribute(cle, true)
+		Boutique.notifier(joueur, "[TEST] " .. passe.Nom .. " activé")
+	else
+		Boutique.notifier(joueur, "Bientôt disponible")
+	end
+end
+
+function Boutique.acheterProduit(joueur, cle)
+	local produit = Config.Produits[cle]
+	if not produit then
+		return
+	end
+	if produit.Id > 0 then
+		if not RunService:IsStudio() and not Donnees.sauvegardable(joueur) then
+			Boutique.notifier(joueur, "Sauvegarde indisponible : reconnecte-toi avant d'acheter")
+			return
+		end
+		MarketplaceService:PromptProductPurchase(joueur, produit.Id)
+	elseif RunService:IsStudio() then
+		donnerProduit(joueur, cle)
+	else
+		Boutique.notifier(joueur, "Bientôt disponible")
+	end
+end
+
+function Boutique.verifierPasses(joueur)
+	for cle, passe in Config.Passes do
+		if passe.Id > 0 then
+			local succes, possede = pcall(function()
+				return MarketplaceService:UserOwnsGamePassAsync(joueur.UserId, passe.Id)
+			end)
+			if succes and possede then
+				joueur:SetAttribute(cle, true)
+			end
+		end
+	end
+end
+
+function Boutique.demarrer()
+	MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(joueur, id, achete)
+		for cle, passe in Config.Passes do
+			if achete and passe.Id == id then
+				joueur:SetAttribute(cle, true)
+				Boutique.notifier(joueur, passe.Nom .. " activé, merci !")
+			end
+		end
+	end)
+
+	-- Un achat n'est validé qu'une fois écrit dans la sauvegarde ; sinon Roblox le représentera plus tard.
+	MarketplaceService.ProcessReceipt = function(recu)
+		local joueur = Players:GetPlayerByUserId(recu.PlayerId)
+		local d = joueur and Donnees.lire(joueur)
+		-- Studio ne sauvegarde pas forcément : on y accepte l'achat test sans sauvegarde
+		if not d or not (Donnees.sauvegardable(joueur) or RunService:IsStudio()) then
+			return Enum.ProductPurchaseDecision.NotProcessedYet
+		end
+		if not table.find(d.Recus, recu.PurchaseId) then
+			local trouve
+			for cle, produit in Config.Produits do
+				if produit.Id == recu.ProductId then
+					trouve = cle
+				end
+			end
+			if not trouve then
+				warn("[Blackout] Produit inconnu :", recu.ProductId)
+				return Enum.ProductPurchaseDecision.NotProcessedYet
+			end
+			donnerProduit(joueur, trouve, recu.PurchaseId)
+		end
+		if Donnees.sauver(joueur) or RunService:IsStudio() then
+			return Enum.ProductPurchaseDecision.PurchaseGranted
+		end
+		return Enum.ProductPurchaseDecision.NotProcessedYet
+	end
+end
+
+return Boutique
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="8">
+        <Properties>
+          <string name="Name">Carte</string>
+          <string name="Source"><![CDATA[-- Construit le lobby (une fois) et un hôpital abandonné différent à chaque manche.
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local Labyrinthe = require(Shared:WaitForChild("Labyrinthe"))
+
+local Carte = {}
+
+local N, S, H, O = Config.Grille, Config.TailleCase, Config.HauteurMur, Config.OrigineCarte
+
+local function bloc(parent, nom, taille, cf, couleur, materiau)
+	local p = Instance.new("Part")
+	p.Name = nom
+	p.Anchored = true
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.Size = taille
+	p.CFrame = cf
+	p.Color = couleur
+	p.Material = materiau or Enum.Material.Concrete
+	p.Parent = parent
+	return p
+end
+
+local function lumiere(parent, couleur, portee, force)
+	local l = Instance.new("PointLight")
+	l.Color = couleur
+	l.Range = portee
+	l.Brightness = force
+	l.Parent = parent
+	return l
+end
+
+local function panneau(part, face, texte, couleur)
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = face
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 30
+	gui.LightInfluence = 0
+	gui.Parent = part
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundTransparency = 1
+	label.Font = Enum.Font.SpecialElite
+	label.TextScaled = true
+	label.TextColor3 = couleur
+	label.Text = texte
+	label.Parent = gui
+end
+
+function Carte.construireLobby()
+	local lobby = Instance.new("Folder")
+	lobby.Name = "Lobby"
+	local gris, sombre = Color3.fromRGB(70, 72, 78), Color3.fromRGB(38, 40, 46)
+	bloc(lobby, "Sol", Vector3.new(70, 2, 70), CFrame.new(0, -1, 0), sombre, Enum.Material.WoodPlanks)
+	bloc(lobby, "Plafond", Vector3.new(70, 2, 70), CFrame.new(0, 19, 0), sombre)
+	bloc(lobby, "Mur", Vector3.new(70, 18, 2), CFrame.new(0, 9, 34), gris)
+	bloc(lobby, "Mur", Vector3.new(2, 18, 70), CFrame.new(34, 9, 0), gris)
+	bloc(lobby, "Mur", Vector3.new(2, 18, 70), CFrame.new(-34, 9, 0), gris)
+	bloc(lobby, "Mur", Vector3.new(70, 18, 2), CFrame.new(0, 9, -34), gris)
+	-- La face avant d'une Part regarde vers -Z : le panneau du fond utilise donc la face arrière (+Z)
+	local titre = bloc(lobby, "Titre", Vector3.new(44, 11, 1), CFrame.new(0, 10, -32.5), Color3.new(), Enum.Material.SmoothPlastic)
+	panneau(titre, Enum.NormalId.Back, "BLACKOUT\nTrouvez les fusibles. Fuyez le Veilleur.", Color3.fromRGB(255, 60, 50))
+	for _, x in { -20, 20 } do
+		for _, z in { -20, 20 } do
+			local lampe = bloc(lobby, "Lampe", Vector3.new(6, 0.5, 2), CFrame.new(x, 17.7, z), Color3.fromRGB(255, 214, 170), Enum.Material.Neon)
+			lumiere(lampe, Color3.fromRGB(255, 200, 150), 40, 1.2)
+		end
+	end
+	local spawn = Instance.new("SpawnLocation")
+	spawn.Name = "Spawn"
+	spawn.Anchored = true
+	spawn.Neutral = true
+	spawn.Duration = 0
+	spawn.Size = Vector3.new(24, 1, 24)
+	spawn.CFrame = CFrame.new(0, 0, 8)
+	spawn.Color = Color3.fromRGB(55, 57, 64)
+	spawn.Material = Enum.Material.Slate
+	spawn.Parent = lobby
+	lobby.Parent = workspace
+end
+
+function Carte.positionLobby()
+	return CFrame.new(math.random(-10, 10), 4, math.random(-2, 18))
+end
+
+function Carte.centre(case: number): Vector3
+	local x, y = (case - 1) % N, (case - 1) // N
+	return O + Vector3.new((x + 0.5) * S, 0, (y + 0.5) * S)
+end
+
+function Carte.caseDe(pos: Vector3): number
+	local x = math.clamp((pos.X - O.X) // S, 0, N - 1)
+	local y = math.clamp((pos.Z - O.Z) // S, 0, N - 1)
+	return y * N + x + 1
+end
+
+local function direction(dir)
+	return Vector3.new(Labyrinthe.DX[dir], 0, Labyrinthe.DY[dir])
+end
+
+local function invite(parent, action, objet, duree)
+	local p = Instance.new("ProximityPrompt")
+	p.ActionText = action
+	p.ObjectText = objet
+	p.HoldDuration = duree
+	p.MaxActivationDistance = 9
+	p.RequiresLineOfSight = false
+	p.Parent = parent
+	return p
+end
+
+function Carte.construireManche(nbFusibles: number)
+	local dossier = Instance.new("Folder")
+	dossier.Name = "Hopital"
+	local alea = Random.new()
+	local function entier(a, b)
+		return alea:NextInteger(a, b)
+	end
+	local ouvert = Labyrinthe.generer(N, Config.OuverturesBonus, entier)
+
+	local total = N * S
+	local milieu = O + Vector3.new(total / 2, 0, total / 2)
+	bloc(dossier, "Sol", Vector3.new(total, 2, total), CFrame.new(milieu - Vector3.new(0, 1, 0)), Color3.fromRGB(58, 62, 60), Enum.Material.Slate)
+	bloc(dossier, "Plafond", Vector3.new(total, 2, total), CFrame.new(milieu + Vector3.new(0, H + 1, 0)), Color3.fromRGB(40, 42, 42))
+
+	local couleurMur = Color3.fromRGB(96, 104, 98)
+	for case = 1, N * N do
+		for dir = 1, 4 do
+			local exterieur = Labyrinthe.voisin(N, case, dir) == nil
+			-- Les murs intérieurs sont partagés : on ne les pose que depuis l'est et le sud
+			if exterieur or (not ouvert[case][dir] and (dir == 2 or dir == 3)) then
+				local d = direction(dir)
+				local taille = if d.X ~= 0 then Vector3.new(2, H, S + 2) else Vector3.new(S + 2, H, 2)
+				bloc(dossier, "Mur", taille, CFrame.new(Carte.centre(case) + d * (S / 2) + Vector3.new(0, H / 2, 0)), couleurMur)
+			end
+		end
+	end
+
+	local depart = 1
+	local dist = Labyrinthe.distances(N, ouvert, depart)
+	-- La sortie est la case du bord la plus éloignée du départ
+	local sortie, dirSortie = depart, 1
+	for case = 1, N * N do
+		for dir = 1, 4 do
+			if Labyrinthe.voisin(N, case, dir) == nil and dist[case] > dist[sortie] then
+				sortie, dirSortie = case, dir
+			end
+		end
+	end
+
+	-- Cases restantes mélangées, puis distribuées : fusibles, casiers, décor
+	local libres = {}
+	for case = 1, N * N do
+		if case ~= sortie and dist[case] >= 2 then
+			table.insert(libres, case)
+		end
+	end
+	alea:Shuffle(libres)
+
+	local fusibles = {}
+	for _ = 1, nbFusibles do
+		local pos = Carte.centre(table.remove(libres) :: number)
+		local decalage = Vector3.new(entier(-7, 7), 0, entier(-7, 7))
+		bloc(dossier, "Caisse", Vector3.new(3, 3, 3), CFrame.new(pos + decalage + Vector3.new(0, 1.5, 0)), Color3.fromRGB(84, 62, 40), Enum.Material.Wood)
+		local f = bloc(dossier, "Fusible", Vector3.new(0.8, 1.8, 0.8), CFrame.new(pos + decalage + Vector3.new(0, 3.9, 0)), Color3.fromRGB(255, 200, 60), Enum.Material.Neon)
+		f.CanCollide = false
+		lumiere(f, Color3.fromRGB(255, 190, 70), 12, 1.5)
+		table.insert(fusibles, { part = f, prompt = invite(f, "Prendre", "Fusible", 1.2) })
+	end
+
+	local casiers = {}
+	while #casiers < Config.Casiers and #libres > 0 do
+		local case = table.remove(libres) :: number
+		for dir = 1, 4 do
+			if not ouvert[case][dir] then
+				local d = direction(dir)
+				local pos = Carte.centre(case) + d * (S / 2 - 3) + Vector3.new(0, 4, 0)
+				local c = bloc(dossier, "Casier", Vector3.new(4.5, 8, 4), CFrame.lookAt(pos, pos - d), Color3.fromRGB(62, 86, 98), Enum.Material.DiamondPlate)
+				panneau(c, Enum.NormalId.Front, "| | |\n\n\n•", Color3.fromRGB(20, 28, 32))
+				table.insert(casiers, { part = c, prompt = invite(c, "Entrer / Sortir", "Casier", 0.3) })
+				break
+			end
+		end
+	end
+
+	for case = 1, N * N do
+		if case == depart or entier(1, 100) <= 30 then
+			local lampe = bloc(dossier, "Neon", Vector3.new(6, 0.4, 1.2), CFrame.new(Carte.centre(case) + Vector3.new(0, H - 0.3, 0)), Color3.fromRGB(170, 200, 190), Enum.Material.Neon)
+			lumiere(lampe, Color3.fromRGB(150, 190, 180), 24, 0.7)
+			lampe:AddTag("Clignote")
+		end
+	end
+	for _, case in libres do
+		local coin = Vector3.new(if entier(0, 1) == 0 then -9 else 9, 0, if entier(0, 1) == 0 then -9 else 9)
+		local pos = CFrame.new(Carte.centre(case) + coin) * CFrame.Angles(0, math.rad(entier(0, 359)), 0)
+		bloc(dossier, "Lit", Vector3.new(4, 1, 8), pos * CFrame.new(0, 2, 0), Color3.fromRGB(120, 122, 112), Enum.Material.Fabric)
+		bloc(dossier, "Cadre", Vector3.new(3.6, 1.5, 7.6), pos * CFrame.new(0, 0.75, 0), Color3.fromRGB(60, 62, 64), Enum.Material.CorrodedMetal)
+	end
+
+	local d = direction(dirSortie)
+	local posPorte = Carte.centre(sortie) + d * (S / 2 - 1.5) + Vector3.new(0, 5, 0)
+	local porte = bloc(dossier, "Sortie", Vector3.new(10, 10, 1), CFrame.lookAt(posPorte, posPorte - d), Color3.fromRGB(120, 25, 25), Enum.Material.Neon)
+	panneau(porte, Enum.NormalId.Front, "SORTIE", Color3.new(1, 1, 1))
+	lumiere(porte, Color3.fromRGB(255, 50, 40), 18, 1)
+
+	dossier.Parent = workspace
+	return {
+		dossier = dossier,
+		ouvert = ouvert,
+		depart = depart,
+		sortie = sortie,
+		distances = dist,
+		fusibles = fusibles,
+		casiers = casiers,
+		porte = porte,
+	}
+end
+
+function Carte.ouvrirSortie(manche)
+	local vert = Color3.fromRGB(60, 255, 120)
+	manche.porte.Color = vert
+	local l = manche.porte:FindFirstChildOfClass("PointLight")
+	l.Color = vert
+	l.Range = 50
+	l.Brightness = 3
+end
+
+return Carte
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="9">
+        <Properties>
+          <string name="Name">Donnees</string>
+          <string name="Source"><![CDATA[-- Sauvegarde des joueurs (pièces, améliorations, achats).
+local DataStoreService = game:GetService("DataStoreService")
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+
+local Donnees = {}
+local profils = {} -- [Player] = { data = {...}, sauvegardable = bool }
+
+local ok, magasin = pcall(function()
+	return DataStoreService:GetDataStore("Blackout_v1")
+end)
+if not ok then
+	magasin = nil
+end
+
+local function defaut()
+	return { Pieces = 0, Evasions = 0, Lampe = 0, Endurance = 0, Jetons = 0, Jour = 0, Serie = 0, Recus = {} }
+end
+
+local function publier(joueur)
+	local d = profils[joueur].data
+	for _, cle in { "Pieces", "Lampe", "Endurance", "Jetons" } do
+		joueur:SetAttribute(cle, d[cle])
+	end
+	local stats = joueur:FindFirstChild("leaderstats")
+	if stats then
+		stats["Pièces"].Value = d.Pieces
+		stats["Évasions"].Value = d.Evasions
+	end
+end
+
+function Donnees.charger(joueur)
+	local data, charge = defaut(), false
+	if magasin then
+		for essai = 1, if RunService:IsStudio() then 1 else 4 do
+			local succes, resultat = pcall(function()
+				return magasin:GetAsync("j_" .. joueur.UserId)
+			end)
+			if succes then
+				charge = true
+				for cle, valeur in resultat or {} do
+					data[cle] = valeur
+				end
+				break
+			end
+			task.wait(essai)
+		end
+	end
+	if joueur.Parent ~= Players then
+		return false
+	end
+	-- Lecture ratée : on joue sans sauvegarder, pour ne jamais écraser une vraie progression par zéro
+	profils[joueur] = { data = data, sauvegardable = charge }
+	local stats = Instance.new("Folder")
+	stats.Name = "leaderstats"
+	for _, nom in { "Pièces", "Évasions" } do
+		local v = Instance.new("IntValue")
+		v.Name = nom
+		v.Parent = stats
+	end
+	stats.Parent = joueur
+	publier(joueur)
+	joueur:SetAttribute("Pret", true)
+	return true, charge
+end
+
+function Donnees.sauver(joueur): boolean
+	local p = profils[joueur]
+	if not p or not p.sauvegardable then
+		return false
+	end
+	for essai = 1, 3 do
+		local succes = pcall(function()
+			magasin:SetAsync("j_" .. joueur.UserId, p.data, { joueur.UserId })
+		end)
+		if succes then
+			return true
+		end
+		task.wait(essai)
+	end
+	warn("[Blackout] Sauvegarde impossible pour", joueur.Name)
+	return false
+end
+
+function Donnees.lire(joueur)
+	return profils[joueur] and profils[joueur].data
+end
+
+function Donnees.sauvegardable(joueur): boolean
+	return profils[joueur] ~= nil and profils[joueur].sauvegardable
+end
+
+function Donnees.modifier(joueur, fonction)
+	local p = profils[joueur]
+	if p then
+		fonction(p.data)
+		publier(joueur)
+	end
+end
+
+-- Récompense de jeu : doublée pour les VIP. Renvoie le montant réellement donné.
+function Donnees.recompenser(joueur, montant: number): number
+	if joueur:GetAttribute("VIP") then
+		montant *= 2
+	end
+	Donnees.modifier(joueur, function(d)
+		d.Pieces += montant
+	end)
+	return montant
+end
+
+function Donnees.liberer(joueur)
+	Donnees.sauver(joueur)
+	profils[joueur] = nil
+end
+
+function Donnees.sauverTous()
+	local restants = 0
+	for joueur in profils do
+		restants += 1
+		task.spawn(function()
+			Donnees.sauver(joueur)
+			restants -= 1
+		end)
+	end
+	while restants > 0 do
+		task.wait(0.1)
+	end
+end
+
+return Donnees
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="Script" referent="10">
+        <Properties>
+          <string name="Name">Principal</string>
+          <token name="RunContext">0</token>
+          <string name="Source"><![CDATA[-- Chef d'orchestre : connexions des joueurs et enchaînement des manches.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local Dossier = script.Parent
+local Carte = require(Dossier:WaitForChild("Carte"))
+local Veilleur = require(Dossier:WaitForChild("Veilleur"))
+local Donnees = require(Dossier:WaitForChild("Donnees"))
+local Boutique = require(Dossier:WaitForChild("Boutique"))
+
+local function evenement(nom)
+	local e = Instance.new("RemoteEvent")
+	e.Name = nom
+	e.Parent = ReplicatedStorage
+	return e
+end
+local Notifier = evenement("Notifier") -- serveur -> joueur : message
+local Capture = evenement("Capture") -- serveur -> joueur : jumpscare
+local Action = evenement("Action") -- joueur -> serveur : boutique et réanimation
+
+local manche = nil -- état de la manche en cours
+
+local function dire(joueur, texte)
+	Notifier:FireClient(joueur, texte)
+end
+local function direATous(texte)
+	Notifier:FireAllClients(texte)
+end
+Boutique.notifier = dire
+
+local function racineVivante(joueur)
+	local perso = joueur.Character
+	local h = perso and perso:FindFirstChildOfClass("Humanoid")
+	local r = perso and perso:FindFirstChild("HumanoidRootPart")
+	return if h and h.Health > 0 then r else nil
+end
+
+local function deplacer(joueur, cf)
+	local r = racineVivante(joueur)
+	if r then
+		r.Anchored = false
+		r.AssemblyLinearVelocity = Vector3.zero
+		joueur.Character:PivotTo(cf)
+	end
+	return r ~= nil
+end
+
+local function quitterCasier(joueur, replacer)
+	if not manche then
+		return
+	end
+	for _, casier in manche.carte.casiers do
+		if casier.occupant == joueur then
+			casier.occupant = nil
+			joueur:SetAttribute("Cache", nil)
+			if replacer then
+				deplacer(joueur, casier.part.CFrame * CFrame.new(0, 0, -5))
+			end
+		end
+	end
+end
+
+local function peutReanimer(joueur)
+	return manche ~= nil
+		and manche.statut[joueur] == "Attrape"
+		and not manche.reanimes[joueur]
+		and (manche.limite[joueur] or 0) > os.clock()
+end
+
+local function sortirDuJeu(joueur, statut)
+	quitterCasier(joueur, false)
+	manche.statut[joueur] = statut
+	joueur:SetAttribute("Statut", statut)
+end
+
+local function attraper(joueur)
+	if not manche or manche.statut[joueur] ~= "EnJeu" then
+		return
+	end
+	sortirDuJeu(joueur, "Attrape")
+	Capture:FireClient(joueur)
+	local enVente = Config.Produits.Reanimation.Id > 0 or RunService:IsStudio()
+	if not manche.reanimes[joueur] and (enVente or joueur:GetAttribute("Jetons") > 0) then
+		manche.limite[joueur] = os.clock() + Config.FenetreReanimation
+		joueur:SetAttribute("PeutReanimer", true)
+	end
+	deplacer(joueur, Carte.positionLobby())
+	direATous(joueur.DisplayName .. " a été attrapé par le Veilleur")
+end
+
+local function reanimer(joueur)
+	local d = Donnees.lire(joueur)
+	if not d or d.Jetons < 1 or not peutReanimer(joueur) then
+		return
+	end
+	if not deplacer(joueur, CFrame.new(Carte.centre(manche.carte.depart) + Vector3.new(0, 4, 0))) then
+		return -- personnage en train de réapparaître : le jeton est conservé
+	end
+	Donnees.modifier(joueur, function(data)
+		data.Jetons -= 1
+	end)
+	manche.reanimes[joueur] = true
+	manche.statut[joueur] = "EnJeu"
+	manche.protege[joueur] = os.clock() + Config.ProtectionReanimation
+	joueur:SetAttribute("PeutReanimer", nil)
+	joueur:SetAttribute("Statut", "EnJeu")
+	direATous(joueur.DisplayName .. " est de retour !")
+end
+Boutique.reanimationRecue = reanimer
+
+local dernierAppel = {}
+Action.OnServerEvent:Connect(function(joueur, action, cle)
+	-- Ne jamais faire confiance au client : types vérifiés, cadence limitée
+	local t = os.clock()
+	if type(action) ~= "string" or t - (dernierAppel[joueur] or 0) < 0.2 then
+		return
+	end
+	dernierAppel[joueur] = t
+	if action == "Reanimer" then
+		if peutReanimer(joueur) then
+			local d = Donnees.lire(joueur)
+			if d and d.Jetons > 0 then
+				reanimer(joueur)
+			else
+				if not manche.achat[joueur] then
+					manche.achat[joueur] = true
+					manche.limite[joueur] = t + Config.FenetreAchat
+				end
+				Boutique.acheterProduit(joueur, "Reanimation")
+			end
+		end
+	elseif type(cle) == "string" then
+		if action == "Amelioration" then
+			Boutique.ameliorer(joueur, cle)
+		elseif action == "Passe" then
+			Boutique.acheterPasse(joueur, cle)
+		elseif action == "Produit" and cle ~= "Reanimation" then
+			Boutique.acheterProduit(joueur, cle)
+		end
+	end
+end)
+
+local function bonusQuotidien(joueur)
+	local jour = os.time() // 86400
+	local d = Donnees.lire(joueur)
+	if not d or d.Jour >= jour then
+		return
+	end
+	Donnees.modifier(joueur, function(data)
+		data.Serie = if data.Jour == jour - 1 then math.min(data.Serie + 1, 7) else 1
+		data.Jour = jour
+	end)
+	local gain = Donnees.recompenser(joueur, Config.PiecesQuotidien * d.Serie)
+	dire(joueur, "Bonus du jour " .. d.Serie .. " : +" .. gain .. " pièces. Reviens demain !")
+end
+
+local function surPersonnage(joueur, perso)
+	local h = perso:WaitForChild("Humanoid", 10)
+	if h then
+		h.Died:Connect(function()
+			attraper(joueur)
+		end)
+	end
+end
+
+local function arrivee(joueur)
+	joueur:SetAttribute("Statut", "Lobby")
+	joueur.CharacterAdded:Connect(function(perso)
+		surPersonnage(joueur, perso)
+	end)
+	if joueur.Character then
+		task.spawn(surPersonnage, joueur, joueur.Character)
+	end
+	local present, sauvegardable = Donnees.charger(joueur)
+	if not present then
+		return
+	end
+	if not sauvegardable then
+		dire(joueur, if RunService:IsStudio() then "Mode test : progression non sauvegardée" else "Sauvegarde indisponible, essaie de te reconnecter")
+	end
+	Boutique.verifierPasses(joueur)
+	bonusQuotidien(joueur)
+end
+
+local function ramasser(joueur, fusible)
+	if not manche or manche.statut[joueur] ~= "EnJeu" or fusible.pris or joueur:GetAttribute("Cache") then
+		return
+	end
+	fusible.pris = true
+	fusible.part:Destroy()
+	manche.fusibles += 1
+	workspace:SetAttribute("Fusibles", manche.fusibles)
+	for autre, statut in manche.statut do
+		if statut == "EnJeu" then
+			Donnees.recompenser(autre, if autre == joueur then Config.PiecesFusible else Config.PiecesFusibleEquipe)
+		end
+	end
+	if manche.fusibles >= manche.requis then
+		Carte.ouvrirSortie(manche.carte)
+		workspace:SetAttribute("SortieOuverte", true)
+		direATous("LE COURANT EST REVENU ! Courez vers la SORTIE verte !")
+	else
+		direATous("Fusible trouvé ! Le Veilleur accélère...")
+	end
+end
+
+local function utiliserCasier(joueur, casier)
+	if not manche or manche.statut[joueur] ~= "EnJeu" then
+		return
+	end
+	if casier.occupant == joueur then
+		quitterCasier(joueur, true)
+	elseif casier.occupant then
+		dire(joueur, "Ce casier est occupé !")
+	elseif joueur:GetAttribute("Cache") then
+		return
+	elseif manche.monstre.traque(joueur) then
+		dire(joueur, "Il te voit ! Sème-le d'abord !")
+	elseif deplacer(joueur, casier.part.CFrame * CFrame.new(0, -1, 0)) then
+		casier.occupant = joueur
+		joueur.Character.HumanoidRootPart.Anchored = true
+		joueur:SetAttribute("Cache", true)
+	end
+end
+
+local function jouerManche()
+	local participants = {}
+	for _, joueur in Players:GetPlayers() do
+		if joueur:GetAttribute("Pret") and racineVivante(joueur) then
+			table.insert(participants, joueur)
+		end
+	end
+	if #participants == 0 then
+		return
+	end
+
+	local requis = math.min(Config.FusiblesBase + #participants - 1, Config.FusiblesMax)
+	local carte = Carte.construireManche(requis)
+	manche = {
+		carte = carte,
+		requis = requis,
+		fusibles = 0,
+		statut = {}, -- [Player] = "EnJeu" | "Attrape" | "Evade"
+		reanimes = {},
+		limite = {},
+		achat = {},
+		protege = {},
+	}
+	workspace:SetAttribute("Fusibles", 0)
+	workspace:SetAttribute("Requis", requis)
+	workspace:SetAttribute("SortieOuverte", false)
+	workspace:SetAttribute("Phase", "Manche")
+
+	for i, joueur in participants do
+		local angle = i / #participants * 2 * math.pi
+		local pos = Carte.centre(carte.depart) + Vector3.new(math.cos(angle) * 7, 4, math.sin(angle) * 7)
+		if deplacer(joueur, CFrame.new(pos)) then
+			manche.statut[joueur] = "EnJeu"
+			joueur:SetAttribute("Statut", "EnJeu")
+			Donnees.recompenser(joueur, Config.PiecesParticipation)
+		end
+	end
+
+	manche.monstre = Veilleur.lancer({
+		manche = carte,
+		attraper = attraper,
+		fusibles = function()
+			return manche.fusibles
+		end,
+		cibles = function()
+			local liste = {}
+			for joueur, statut in manche.statut do
+				if statut == "EnJeu" and not joueur:GetAttribute("Cache") and (manche.protege[joueur] or 0) < os.clock() then
+					table.insert(liste, joueur)
+				end
+			end
+			return liste
+		end,
+	})
+	for _, fusible in carte.fusibles do
+		fusible.prompt.Triggered:Connect(function(joueur)
+			ramasser(joueur, fusible)
+		end)
+	end
+	for _, casier in carte.casiers do
+		casier.prompt.Triggered:Connect(function(joueur)
+			utiliserCasier(joueur, casier)
+		end)
+	end
+	direATous("Trouvez " .. requis .. " fusibles. Le Veilleur se réveille dans " .. Config.Repit .. " s...")
+
+	local fin = os.clock() + Config.DureeManche
+	while true do
+		local t = os.clock()
+		workspace:SetAttribute("Temps", math.max(0, math.ceil(fin - t)))
+		local enJeu, enAttente = 0, 0
+		for joueur, statut in manche.statut do
+			if statut == "EnJeu" then
+				local r = racineVivante(joueur)
+				if r and manche.fusibles >= requis and ((r.Position - carte.porte.Position) * Vector3.new(1, 0, 1)).Magnitude < 7 then
+					sortirDuJeu(joueur, "Evade")
+					Donnees.modifier(joueur, function(d)
+						d.Evasions += 1
+					end)
+					local gain = Donnees.recompenser(joueur, Config.PiecesEvasion)
+					deplacer(joueur, Carte.positionLobby())
+					direATous(joueur.DisplayName .. " s'est évadé !")
+					dire(joueur, "ÉVADÉ ! +" .. gain .. " pièces")
+				else
+					enJeu += 1
+				end
+			elseif peutReanimer(joueur) then
+				enAttente += 1
+			elseif joueur:GetAttribute("PeutReanimer") then
+				joueur:SetAttribute("PeutReanimer", nil)
+			end
+		end
+		if enJeu + enAttente == 0 or t >= fin then
+			break
+		end
+		task.wait(0.2)
+	end
+
+	manche.monstre.arreter()
+	local evades = 0
+	for joueur, statut in manche.statut do
+		if statut == "Evade" then
+			evades += 1
+		elseif statut == "EnJeu" then
+			quitterCasier(joueur, false)
+			deplacer(joueur, Carte.positionLobby())
+		end
+		joueur:SetAttribute("PeutReanimer", nil)
+		joueur:SetAttribute("Statut", "Lobby")
+	end
+	manche = nil
+	carte.dossier:Destroy()
+	direATous(if evades > 0 then evades .. " survivant(s) cette nuit" else "Personne n'a survécu...")
+end
+
+Carte.construireLobby()
+Boutique.demarrer()
+workspace:SetAttribute("Phase", "Attente")
+
+Players.PlayerAdded:Connect(arrivee)
+for _, joueur in Players:GetPlayers() do
+	task.spawn(arrivee, joueur)
+end
+Players.PlayerRemoving:Connect(function(joueur)
+	quitterCasier(joueur, false)
+	if manche then
+		manche.statut[joueur] = nil
+	end
+	dernierAppel[joueur] = nil
+	Donnees.liberer(joueur)
+end)
+game:BindToClose(Donnees.sauverTous)
+
+task.spawn(function()
+	while true do
+		task.wait(120)
+		Donnees.sauverTous()
+	end
+end)
+
+while true do
+	workspace:SetAttribute("Phase", "Attente")
+	for restant = Config.Entracte, 1, -1 do
+		workspace:SetAttribute("Temps", restant)
+		task.wait(1)
+	end
+	jouerManche()
+end
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="11">
+        <Properties>
+          <string name="Name">Veilleur</string>
+          <string name="Source"><![CDATA[-- Le monstre. Il se déplace de case en case dans le labyrinthe : il ne peut donc jamais rester coincé.
+local RunService = game:GetService("RunService")
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local Labyrinthe = require(Shared:WaitForChild("Labyrinthe"))
+local Carte = require(script.Parent:WaitForChild("Carte"))
+
+local Veilleur = {}
+
+local HAUTEUR = 5.5
+local PLAT = Vector3.new(1, 0, 1)
+
+local function construire(pos: Vector3)
+	local modele = Instance.new("Model")
+	modele.Name = "Veilleur"
+	local function piece(nom, taille, couleur, materiau)
+		local p = Instance.new("Part")
+		p.Name = nom
+		p.Size = taille
+		p.Color = couleur
+		p.Material = materiau
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.CastShadow = true
+		p.Parent = modele
+		return p
+	end
+	local noir = Color3.fromRGB(12, 11, 14)
+	local corps = piece("Corps", Vector3.new(2.4, 5, 1.4), noir, Enum.Material.Fabric)
+	corps.CFrame = CFrame.new(pos)
+	modele.PrimaryPart = corps
+
+	local function attacher(nom, taille, decalage, couleur, materiau)
+		local p = piece(nom, taille, couleur or noir, materiau or Enum.Material.Fabric)
+		p.Massless = true
+		p.CFrame = corps.CFrame * decalage
+		local w = Instance.new("Weld")
+		w.Name = "Soudure"
+		w.Part0 = corps
+		w.Part1 = p
+		w.C0 = decalage
+		w.Parent = p
+	end
+	attacher("Tete", Vector3.new(1.9, 2.4, 1.8), CFrame.new(0, 3.9, -0.3) * CFrame.Angles(0, 0, 0.2))
+	attacher("OeilG", Vector3.new(0.4, 0.4, 0.2), CFrame.new(-0.45, 4.2, -1.25), Color3.new(1, 1, 1), Enum.Material.Neon)
+	attacher("OeilD", Vector3.new(0.4, 0.4, 0.2), CFrame.new(0.45, 4.2, -1.25), Color3.new(1, 1, 1), Enum.Material.Neon)
+	attacher("BrasG", Vector3.new(0.6, 6.5, 0.6), CFrame.new(-1.6, -0.9, 0))
+	attacher("BrasD", Vector3.new(0.6, 6.5, 0.6), CFrame.new(1.6, -0.9, 0))
+	attacher("JambeG", Vector3.new(0.7, 3, 0.7), CFrame.new(-0.6, -4, 0))
+	attacher("JambeD", Vector3.new(0.7, 3, 0.7), CFrame.new(0.6, -4, 0))
+
+	local lueur = Instance.new("PointLight")
+	lueur.Color = Color3.fromRGB(255, 40, 30)
+	lueur.Range = 10
+	lueur.Brightness = 0.6
+	lueur.Parent = corps
+
+	-- La physique suit une cible : le mouvement est lissé automatiquement chez les joueurs
+	local point = Instance.new("Attachment")
+	point.Parent = corps
+	local ap = Instance.new("AlignPosition")
+	ap.Mode = Enum.PositionAlignmentMode.OneAttachment
+	ap.Attachment0 = point
+	ap.MaxForce = math.huge
+	ap.Responsiveness = 60
+	ap.Position = pos
+	ap.Parent = corps
+	local ao = Instance.new("AlignOrientation")
+	ao.Mode = Enum.OrientationAlignmentMode.OneAttachment
+	ao.Attachment0 = point
+	ao.MaxTorque = math.huge
+	ao.Responsiveness = 20
+	ao.Parent = corps
+	return modele, corps, ap, ao
+end
+
+--[[ options :
+  manche      résultat de Carte.construireManche
+  cibles      () -> { Player } joueurs que le monstre peut poursuivre
+  attraper    (Player) -> ()
+  fusibles    () -> number de fusibles déjà ramassés ]]
+function Veilleur.lancer(options)
+	local manche = options.manche
+	local n, ouvert = Config.Grille, manche.ouvert
+	local pos = Carte.centre(manche.sortie)
+	local modele, corps, ap, ao = construire(pos + Vector3.new(0, HAUTEUR, 0))
+	modele.Parent = manche.dossier
+	corps:SetNetworkOwner(nil)
+
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	local obstacles = {}
+	for _, p in manche.dossier:GetChildren() do
+		if p.Name == "Mur" then
+			table.insert(obstacles, p)
+		end
+	end
+	params.FilterDescendantsInstances = obstacles
+
+	local cible, vuA, destination = nil, 0, nil
+	local eveil = os.clock() + Config.Repit
+	local prochainRegard = 0
+
+	local function racine(joueur)
+		return joueur.Character and joueur.Character:FindFirstChild("HumanoidRootPart")
+	end
+	local function voit(r)
+		local yeux = pos + Vector3.new(0, 4, 0)
+		local vers = Vector3.new(r.Position.X, 4, r.Position.Z) - yeux
+		return vers.Magnitude <= Config.MonstreVue and workspace:Raycast(yeux, vers, params) == nil
+	end
+	local function nouvellePatrouille(cibles)
+		-- Une fois sur deux il rôde près d'un joueur : la tension ne retombe jamais longtemps
+		local r = #cibles > 0 and math.random() < 0.5 and racine(cibles[math.random(#cibles)])
+		if r then
+			local case = Carte.caseDe(r.Position)
+			local v = Labyrinthe.voisin(n, case, math.random(4))
+			return Carte.centre(v or case)
+		end
+		return Carte.centre(math.random(n * n))
+	end
+
+	local connexion = RunService.Heartbeat:Connect(function(dt)
+		local t = os.clock()
+		if t < eveil then
+			return
+		end
+		local cibles = options.cibles()
+
+		if t >= prochainRegard then
+			prochainRegard = t + 0.15
+			local meilleur, distance = nil, math.huge
+			for _, joueur in cibles do
+				local r = racine(joueur)
+				if r and voit(r) then
+					local d = ((r.Position - pos) * PLAT).Magnitude
+					if d < distance then
+						meilleur, distance = joueur, d
+					end
+				end
+			end
+			if meilleur then
+				cible, vuA = meilleur, t
+				if distance <= Config.MonstrePortee then
+					cible = nil
+					eveil = t + 2 -- courte pause après une capture, pour laisser fuir les autres
+					modele:SetAttribute("Poursuite", false)
+					options.attraper(meilleur)
+					return
+				end
+			elseif cible and (t - vuA > Config.MonstreMemoire or not table.find(cibles, cible)) then
+				cible = nil
+			end
+			modele:SetAttribute("Poursuite", cible ~= nil)
+		end
+
+		local vitesse = Config.MonstrePatrouille
+		if cible then
+			local r = racine(cible)
+			if r then
+				destination = r.Position * PLAT
+			end
+			vitesse = math.min(Config.MonstrePoursuite + options.fusibles() * Config.MonstreParFusible, Config.MonstreVitesseMax)
+		elseif not destination or (destination - pos).Magnitude < 2 then
+			destination = nouvellePatrouille(cibles)
+		end
+		if not destination then
+			return
+		end
+
+		local ici, la = Carte.caseDe(pos), Carte.caseDe(destination)
+		local point = if ici == la then destination else Carte.centre(Labyrinthe.prochaine(n, ouvert, ici, la))
+		local vers = point - pos
+		if vers.Magnitude > 0.1 then
+			pos += vers.Unit * math.min(vitesse * dt, vers.Magnitude)
+			ap.Position = pos + Vector3.new(0, HAUTEUR, 0)
+			ao.CFrame = CFrame.lookAt(Vector3.zero, vers)
+		end
+	end)
+
+	return {
+		-- Le joueur est-il en train d'être poursuivi de près ?
+		traque = function(joueur)
+			local r = racine(joueur)
+			return cible == joueur and r ~= nil and ((r.Position - pos) * PLAT).Magnitude < 35 and voit(r)
+		end,
+		arreter = function()
+			connexion:Disconnect()
+		end,
+	}
+end
+
+return Veilleur
+]]></string>
+        </Properties>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="StarterPlayer" referent="12">
+    <Properties>
+      <string name="Name">StarterPlayer</string>
+      <float name="CharacterWalkSpeed">16</float>
+      <bool name="EnableMouseLockOption">false</bool>
+    </Properties>
+    <Item class="StarterPlayerScripts" referent="13">
+      <Properties>
+        <string name="Name">StarterPlayerScripts</string>
+      </Properties>
+      <Item class="Folder" referent="14">
+        <Properties>
+          <string name="Name">Client</string>
+        </Properties>
+        <Item class="LocalScript" referent="15">
+          <Properties>
+            <string name="Name">Interface</string>
+            <string name="Source"><![CDATA[-- Tout ce que voit et entend le joueur : lampe, sprint, HUD, boutique, jumpscare.
+local CollectionService = game:GetService("CollectionService")
+local ContextActionService = game:GetService("ContextActionService")
+local MarketplaceService = game:GetService("MarketplaceService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local Notifier = ReplicatedStorage:WaitForChild("Notifier")
+local Capture = ReplicatedStorage:WaitForChild("Capture")
+local Action = ReplicatedStorage:WaitForChild("Action")
+local moi = Players.LocalPlayer
+local camera = workspace.CurrentCamera
+
+local ROUGE, JAUNE = Color3.fromRGB(230, 45, 40), Color3.fromRGB(255, 200, 60)
+local FOND, BLANC = Color3.fromRGB(16, 16, 20), Color3.fromRGB(235, 235, 230)
+
+local function attribut(cle, defaut)
+	local v = moi:GetAttribute(cle)
+	return if v == nil then defaut else v
+end
+
+---------------------------------------------------------------- Interface
+local gui = Instance.new("ScreenGui")
+gui.Name = "Blackout"
+gui.ResetOnSpawn = false
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+gui.Parent = moi:WaitForChild("PlayerGui")
+
+local function creer(classe, props, parent)
+	local o = Instance.new(classe)
+	for cle, valeur in props do
+		o[cle] = valeur
+	end
+	o.Parent = parent
+	return o
+end
+local function arrondir(o, rayon)
+	creer("UICorner", { CornerRadius = UDim.new(0, rayon or 8) }, o)
+end
+local function texte(parent, props)
+	local base = {
+		BackgroundTransparency = 1,
+		Font = Enum.Font.GothamBold,
+		TextColor3 = BLANC,
+		TextSize = 20,
+		Text = "",
+	}
+	for cle, valeur in props do
+		base[cle] = valeur
+	end
+	return creer("TextLabel", base, parent)
+end
+local function bouton(parent, props, clic)
+	local base = {
+		Font = Enum.Font.GothamBold,
+		TextColor3 = BLANC,
+		TextSize = 18,
+		BackgroundColor3 = ROUGE,
+		BorderSizePixel = 0,
+	}
+	for cle, valeur in props do
+		base[cle] = valeur
+	end
+	local b = creer("TextButton", base, parent)
+	arrondir(b)
+	b.Activated:Connect(clic)
+	return b
+end
+
+local danger = creer("Frame", {
+	Size = UDim2.fromScale(1, 1),
+	BackgroundColor3 = Color3.fromRGB(140, 0, 0),
+	BackgroundTransparency = 1,
+	BorderSizePixel = 0,
+	ZIndex = 0,
+}, gui)
+
+-- Le HUD est mis à l'échelle sur les petits écrans (la majorité des joueurs Roblox sont sur mobile)
+local hud = creer("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1) }, gui)
+local echelle = creer("UIScale", {}, hud)
+local function ajuster()
+	local s = math.clamp(camera.ViewportSize.Y / 720, 0.6, 1.4)
+	echelle.Scale = s
+	hud.Size = UDim2.fromScale(1 / s, 1 / s)
+end
+camera:GetPropertyChangedSignal("ViewportSize"):Connect(ajuster)
+ajuster()
+
+local etat = texte(hud, {
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 12),
+	Size = UDim2.fromOffset(520, 34),
+	TextSize = 26,
+	TextStrokeTransparency = 0.4,
+})
+local objectif = texte(hud, {
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 46),
+	Size = UDim2.fromOffset(520, 26),
+	TextColor3 = JAUNE,
+	TextStrokeTransparency = 0.4,
+})
+local message = texte(hud, {
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.fromScale(0.5, 0.2),
+	Size = UDim2.fromOffset(760, 60),
+	TextSize = 26,
+	TextWrapped = true,
+	TextStrokeTransparency = 0.3,
+	TextTransparency = 1,
+})
+local pieces = texte(hud, {
+	AnchorPoint = Vector2.new(0, 0.5),
+	Position = UDim2.new(0, 16, 0.5, -34),
+	Size = UDim2.fromOffset(190, 34),
+	TextColor3 = JAUNE,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	TextStrokeTransparency = 0.4,
+})
+local barre = creer("Frame", {
+	AnchorPoint = Vector2.new(0.5, 1),
+	Position = UDim2.new(0.5, 0, 1, -24),
+	Size = UDim2.fromOffset(260, 10),
+	BackgroundColor3 = FOND,
+	BorderSizePixel = 0,
+}, hud)
+arrondir(barre, 5)
+local jauge = creer("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = BLANC, BorderSizePixel = 0 }, barre)
+arrondir(jauge, 5)
+
+-- Boutique
+local boutique = creer("Frame", {
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.5),
+	Size = UDim2.fromOffset(560, 560),
+	BackgroundColor3 = FOND,
+	BorderSizePixel = 0,
+	Visible = false,
+	ZIndex = 5,
+}, hud)
+arrondir(boutique, 12)
+texte(boutique, { Size = UDim2.new(1, 0, 0, 56), Text = "BOUTIQUE", TextSize = 28 })
+bouton(boutique, { Position = UDim2.new(1, -48, 0, 10), Size = UDim2.fromOffset(38, 38), Text = "X" }, function()
+	boutique.Visible = false
+end)
+local ouvrir = bouton(hud, {
+	AnchorPoint = Vector2.new(0, 0.5),
+	Position = UDim2.new(0, 16, 0.5, 14),
+	Size = UDim2.fromOffset(140, 46),
+	Text = "BOUTIQUE",
+}, function()
+	boutique.Visible = not boutique.Visible
+end)
+
+local rafraichir = {}
+local rang = 0
+local function ligne(titre, description, couleur, clic)
+	local f = creer("Frame", {
+		Position = UDim2.fromOffset(16, 60 + rang * 70),
+		Size = UDim2.new(1, -32, 0, 62),
+		BackgroundColor3 = Color3.fromRGB(32, 32, 40),
+		BorderSizePixel = 0,
+	}, boutique)
+	rang += 1
+	arrondir(f)
+	local nom = texte(f, {
+		Position = UDim2.fromOffset(14, 8),
+		Size = UDim2.new(1, -170, 0, 24),
+		Text = titre,
+		TextXAlignment = Enum.TextXAlignment.Left,
+	})
+	texte(f, {
+		Position = UDim2.fromOffset(14, 32),
+		Size = UDim2.new(1, -170, 0, 20),
+		Text = description,
+		TextSize = 15,
+		TextColor3 = Color3.fromRGB(165, 165, 170),
+		Font = Enum.Font.Gotham,
+		TextXAlignment = Enum.TextXAlignment.Left,
+	})
+	local b = bouton(f, {
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -12, 0.5, 0),
+		Size = UDim2.fromOffset(134, 40),
+		BackgroundColor3 = couleur,
+	}, clic)
+	return nom, b
+end
+
+for _, cle in { "Lampe", "Endurance" } do
+	local a = Config.Ameliorations[cle]
+	local nom, b = ligne(a.Nom, a.Description, Color3.fromRGB(150, 105, 20), function()
+		Action:FireServer("Amelioration", cle)
+	end)
+	table.insert(rafraichir, function()
+		local niveau = attribut(cle, 0)
+		nom.Text = a.Nom .. "  " .. niveau .. "/" .. #a.Prix
+		local prix = a.Prix[niveau + 1]
+		b.Text = if prix then prix .. " pièces" else "MAX"
+	end)
+end
+
+-- Le prix affiché vient de Roblox : il est toujours exact, même si tu le changes sur le site
+local function afficherPrix(b, id, typeInfo)
+	b.Text = if id > 0 then "Robux" elseif RunService:IsStudio() then "TEST" else "Bientôt"
+	if id > 0 then
+		task.spawn(function()
+			local ok, info = pcall(function()
+				return MarketplaceService:GetProductInfo(id, typeInfo)
+			end)
+			if ok and info.PriceInRobux and b.Text == "Robux" then
+				b.Text = info.PriceInRobux .. " Robux"
+			end
+		end)
+	end
+end
+local VERT = Color3.fromRGB(25, 120, 65)
+for _, cle in { "VIP", "SuperLampe" } do
+	local p = Config.Passes[cle]
+	local _, b = ligne(p.Nom, p.Description, VERT, function()
+		Action:FireServer("Passe", cle)
+	end)
+	afficherPrix(b, p.Id, Enum.InfoType.GamePass)
+	table.insert(rafraichir, function()
+		if attribut(cle, false) then
+			b.Text = "ACQUIS"
+		end
+	end)
+end
+for _, cle in { "Pieces500", "Pieces3000" } do
+	local p = Config.Produits[cle]
+	local _, b = ligne(p.Nom, p.Description, VERT, function()
+		Action:FireServer("Produit", cle)
+	end)
+	afficherPrix(b, p.Id, Enum.InfoType.Product)
+end
+boutique.Size = UDim2.fromOffset(560, 70 + rang * 70)
+
+-- Réanimation
+local reanimation = creer("Frame", {
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.6),
+	Size = UDim2.fromOffset(400, 170),
+	BackgroundColor3 = FOND,
+	BorderSizePixel = 0,
+	Visible = false,
+	ZIndex = 6,
+}, hud)
+arrondir(reanimation, 12)
+texte(reanimation, { Size = UDim2.new(1, 0, 0, 50), Text = "Revenir dans la partie ?", TextSize = 24 })
+local boutonReanimer = bouton(reanimation, {
+	Position = UDim2.fromOffset(20, 56),
+	Size = UDim2.new(1, -40, 0, 52),
+	BackgroundColor3 = VERT,
+	TextSize = 20,
+}, function()
+	Action:FireServer("Reanimer")
+end)
+bouton(reanimation, {
+	Position = UDim2.fromOffset(20, 116),
+	Size = UDim2.new(1, -40, 0, 38),
+	BackgroundColor3 = Color3.fromRGB(55, 55, 62),
+	Text = "Non merci",
+}, function()
+	reanimation.Visible = false
+end)
+local prixReanimation = creer("TextLabel", { Visible = false }, reanimation)
+afficherPrix(prixReanimation, Config.Produits.Reanimation.Id, Enum.InfoType.Product)
+
+-- Écran de jumpscare : le visage du Veilleur
+local ecran = creer("Frame", {
+	Size = UDim2.fromScale(1, 1),
+	BackgroundColor3 = Color3.new(),
+	BorderSizePixel = 0,
+	Visible = false,
+	ZIndex = 20,
+}, gui)
+local visage = creer("Frame", {
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.5),
+	Size = UDim2.fromScale(0.2, 0.2),
+	BackgroundTransparency = 1,
+}, ecran)
+creer("UIAspectRatioConstraint", {}, visage)
+for _, x in { 0.25, 0.75 } do
+	local oeil = creer("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(x, 0.35),
+		Size = UDim2.fromScale(0.26, 0.26),
+		BackgroundColor3 = BLANC,
+		BorderSizePixel = 0,
+	}, visage)
+	creer("UICorner", { CornerRadius = UDim.new(1, 0) }, oeil)
+	local pupille = creer("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(0.25, 0.25),
+		BackgroundColor3 = ROUGE,
+		BorderSizePixel = 0,
+	}, oeil)
+	creer("UICorner", { CornerRadius = UDim.new(1, 0) }, pupille)
+end
+for i = 0, 6 do
+	creer("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.fromScale(0.14 + i * 0.12, 0.65),
+		Size = UDim2.fromScale(0.07, if i % 2 == 0 then 0.34 else 0.22),
+		BackgroundColor3 = BLANC,
+		BorderSizePixel = 0,
+	}, visage)
+end
+
+---------------------------------------------------------------- Sons (fournis avec Roblox)
+local function son(nom, volume, hauteur)
+	return creer("Sound", { SoundId = "rbxasset://sounds/" .. nom, Volume = volume, PlaybackSpeed = hauteur }, gui)
+end
+local coeur = son("bass.wav", 1, 0.5)
+local ping = son("electronicpingshort.wav", 0.5, 1)
+local choc = son("bass.wav", 3, 0.25)
+
+---------------------------------------------------------------- Réactions
+local numeroMessage = 0
+Notifier.OnClientEvent:Connect(function(contenu)
+	numeroMessage += 1
+	local numero = numeroMessage
+	message.Text = contenu
+	message.TextTransparency = 0
+	message.TextStrokeTransparency = 0.3
+	ping:Play()
+	task.delay(3.5, function()
+		if numero == numeroMessage then
+			TweenService:Create(message, TweenInfo.new(0.5), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+		end
+	end)
+end)
+
+Capture.OnClientEvent:Connect(function()
+	visage.Size = UDim2.fromScale(0.2, 0.2)
+	ecran.Visible = true
+	choc:Play()
+	TweenService:Create(visage, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Size = UDim2.fromScale(1.3, 1.3) }):Play()
+	local fin = os.clock() + 1.1
+	while os.clock() < fin do
+		visage.Position = UDim2.new(0.5, math.random(-18, 18), 0.5, math.random(-18, 18))
+		RunService.RenderStepped:Wait()
+	end
+	ecran.Visible = false
+end)
+
+local endurance, sprint, epuise = Config.EnduranceBase, false, false
+
+local function actualiser()
+	local enJeu = attribut("Statut", "Lobby") == "EnJeu"
+	moi.CameraMode = if enJeu then Enum.CameraMode.LockFirstPerson else Enum.CameraMode.Classic
+	ouvrir.Visible = not enJeu
+	barre.Visible = enJeu
+	if enJeu then
+		boutique.Visible = false
+	end
+	pieces.Text = attribut("Pieces", 0) .. " pièces"
+	reanimation.Visible = attribut("PeutReanimer", false)
+	boutonReanimer.Text = if attribut("Jetons", 0) > 0 then "RÉANIMATION (gratuite)" else "RÉANIMATION - " .. prixReanimation.Text
+	for _, f in rafraichir do
+		f()
+	end
+end
+moi.AttributeChanged:Connect(function(cle)
+	if cle == "Statut" then
+		endurance, epuise = Config.EnduranceBase + attribut("Endurance", 0) * Config.EnduranceParNiveau, false
+	end
+	actualiser()
+end)
+actualiser()
+
+local function afficherEtat()
+	local phase = workspace:GetAttribute("Phase")
+	local temps = workspace:GetAttribute("Temps") or 0
+	if phase == "Manche" then
+		etat.Text = string.format("%d:%02d", temps // 60, temps % 60)
+		objectif.Text = if workspace:GetAttribute("SortieOuverte")
+			then "COUREZ VERS LA SORTIE !"
+			else "Fusibles : " .. (workspace:GetAttribute("Fusibles") or 0) .. " / " .. (workspace:GetAttribute("Requis") or 0)
+	else
+		etat.Text = "Prochaine nuit dans " .. temps .. " s"
+		objectif.Text = ""
+	end
+end
+workspace.AttributeChanged:Connect(afficherEtat)
+afficherEtat()
+
+---------------------------------------------------------------- Sprint (Maj, manette L3 ou bouton tactile)
+ContextActionService:BindAction("Sprint", function(_, phase)
+	sprint = phase == Enum.UserInputState.Begin
+	return Enum.ContextActionResult.Pass
+end, true, Enum.KeyCode.LeftShift, Enum.KeyCode.ButtonL3)
+ContextActionService:SetTitle("Sprint", "COURIR")
+ContextActionService:SetPosition("Sprint", UDim2.new(1, -170, 1, -90))
+
+---------------------------------------------------------------- Lampe torche
+local support = creer("Part", {
+	Name = "Lampe",
+	Anchored = true,
+	CanCollide = false,
+	CanQuery = false,
+	CanTouch = false,
+	Transparency = 1,
+	Size = Vector3.new(0.2, 0.2, 0.2),
+}, camera)
+local faisceau = creer("SpotLight", { Face = Enum.NormalId.Front, Shadows = true }, support)
+
+-- Les lampes des coéquipiers sont créées localement
+local function lampeAllie(joueur)
+	local r = joueur.Character and joueur.Character:FindFirstChild("HumanoidRootPart")
+	if not r then
+		return
+	end
+	local l = r:FindFirstChild("LampeAllie")
+		or creer("SpotLight", { Name = "LampeAllie", Face = Enum.NormalId.Front, Range = 40, Angle = 60, Brightness = 2 }, r)
+	l.Enabled = joueur:GetAttribute("Statut") == "EnJeu" and not joueur:GetAttribute("Cache")
+end
+
+local prochainBattement, prochainLent = 0, 0
+RunService.RenderStepped:Connect(function(dt)
+	local t = os.clock()
+	local enJeu = attribut("Statut", "Lobby") == "EnJeu"
+	local perso = moi.Character
+	local h = perso and perso:FindFirstChildOfClass("Humanoid")
+	local r = perso and perso:FindFirstChild("HumanoidRootPart")
+
+	local maximum = Config.EnduranceBase + attribut("Endurance", 0) * Config.EnduranceParNiveau
+	local court = enJeu and sprint and not epuise and h ~= nil and h.MoveDirection.Magnitude > 0.1
+	if court then
+		endurance = math.max(0, endurance - dt)
+		epuise = endurance == 0
+	else
+		endurance = math.min(maximum, endurance + dt * 0.7)
+		if endurance > maximum * 0.3 then
+			epuise = false
+		end
+	end
+	if h then
+		h.WalkSpeed = if court then Config.VitesseSprint else Config.VitesseMarche
+	end
+	jauge.Size = UDim2.fromScale(endurance / maximum, 1)
+	jauge.BackgroundColor3 = if epuise then ROUGE else BLANC
+
+	local super = attribut("SuperLampe", false)
+	support.CFrame = camera.CFrame
+	faisceau.Enabled = enJeu
+	faisceau.Range = 36 + attribut("Lampe", 0) * 8
+	faisceau.Angle = if super then 95 else 62
+	faisceau.Brightness = if super then 5 else 3
+
+	-- Proximité du Veilleur : battements de cœur et écran rouge
+	local hopital = workspace:FindFirstChild("Hopital")
+	local monstre = hopital and hopital:FindFirstChild("Veilleur")
+	local corps = monstre and monstre:FindFirstChild("Corps")
+	local peur = 0
+	if enJeu and r and corps then
+		peur = math.clamp(1 - (corps.Position - r.Position).Magnitude / 70, 0, 1)
+		if peur > 0 and t >= prochainBattement then
+			prochainBattement = t + 1.2 - peur * 0.85
+			coeur.Volume = 0.3 + peur * 1.5
+			coeur:Play()
+		end
+	end
+	danger.BackgroundTransparency = 1 - peur * (0.12 + 0.06 * math.sin(t * 8))
+
+	-- Démarche désarticulée du monstre
+	if monstre then
+		local rythme = if monstre:GetAttribute("Poursuite") then 11 else 5
+		for nom, sens in { BrasG = 1, BrasD = -1, JambeG = -1, JambeD = 1 } do
+			local membre = monstre:FindFirstChild(nom)
+			local w = membre and membre:FindFirstChild("Soudure")
+			if w then
+				local bras = nom == "BrasG" or nom == "BrasD"
+				local x = if nom:sub(-1) == "G" then -1 else 1
+				local pivot = if bras then CFrame.new(1.6 * x, 2.3, 0) else CFrame.new(0.6 * x, -2.5, 0)
+				local longueur = if bras then 3.2 else 1.5
+				local leve = if bras and monstre:GetAttribute("Poursuite") then 1.3 else 0
+				w.C0 = pivot * CFrame.Angles(leve + math.sin(t * rythme) * 0.5 * sens, 0, 0) * CFrame.new(0, -longueur, 0)
+			end
+		end
+	end
+
+	if t >= prochainLent then
+		prochainLent = t + 0.1
+		for _, neon in CollectionService:GetTagged("Clignote") do
+			local allume = math.random() > 0.12
+			neon.Material = if allume then Enum.Material.Neon else Enum.Material.SmoothPlastic
+			local l = neon:FindFirstChildOfClass("PointLight")
+			if l then
+				l.Enabled = allume
+			end
+		end
+		for _, joueur in Players:GetPlayers() do
+			if joueur ~= moi then
+				lampeAllie(joueur)
+			end
+		end
+	end
+end)
+]]></string>
+          </Properties>
+        </Item>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="Workspace" referent="16">
+    <Properties>
+      <string name="Name">Workspace</string>
+      <float name="FallenPartsDestroyHeight">-200</float>
+      <bool name="NeedsPivotMigration">false</bool>
+      <bool name="StreamingEnabled">false</bool>
+    </Properties>
+  </Item>
+</roblox>
