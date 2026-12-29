@@ -11,7 +11,7 @@ function Beast.install(Round)
 
 	-- Qui peut se transformer : le Double comme son complice, s'ils sont joués
 	function Round:canTurn(p)
-		return self.hard == true and self:isEvil(p) and not p.isBot
+		return (self.hard == true or self.phase == "WAR" or self.phase == "MUSTER") and self:isEvil(p) and not p.isBot
 	end
 
 	-- Quelqu'un joue-t-il un monstre dans cette partie ?
@@ -21,18 +21,18 @@ function Beast.install(Round)
 		end) > 0
 	end
 
-	-- En mode difficile, il doit rester trois humains avant la dernière nuit : sinon la partie s'arrête avant la fin
+	-- Il doit toujours rester de quoi tenir un procès (un vrai et un témoin) : la partie va jusqu'à la troisième nuit
 	function Round:reserve()
-		return if self.hard and self.night < self.config.MaxNights then self.config.Beast.Reserve else 0
+		return if self.hard and self.night < self.config.MaxNights then self.config.Beast.Reserve else self.config.Reserve
 	end
 
 	function Round:beastFree(p)
-		return self:canTurn(p) and p.alive and not p.hidden and not p.trappedUntil and self.phase == "HUNT" and not self:outcome()
+		return self:canTurn(p) and p.alive and not p.hidden and not p.trappedUntil and (self.phase == "HUNT" or self.phase == "WAR") and not self:outcome()
 	end
 
 	-- R : se transformer. R encore : redevenir humain.
 	function Round:beastTurn(p)
-		if not self:beastFree(p) then
+		if not self:beastFree(p) or self.phase == "WAR" then -- à la chasse finale, on ne redevient plus humain
 			return false
 		end
 		if p.beast then
@@ -62,16 +62,19 @@ function Beast.install(Round)
 		if not p or not p.beast then
 			return
 		end
+		self:uncloak(p)
 		p.beast = nil
 		p.beastReady = self.world:now() + self.config.Beast.Rest
 		self.world:voice(p, p ~= self.double) -- le Double se tait jusqu'au verdict, monstre ou pas
 		self.world:beast(p, false)
-		self.world:send(p, "beast", { on = false })
+		if not p.isBot then
+			self.world:send(p, "beast", { on = false })
+		end
 	end
 
 	function Round:updateBeast()
 		for _, p in { self.double, self.killer } do
-			if p.beast and (not p.alive or self.phase ~= "HUNT") then
+			if p.beast and (not p.alive or self.phase ~= "HUNT" and self.phase ~= "WAR") then
 				self:beastEnd(p)
 			end
 		end
@@ -150,6 +153,9 @@ function Beast.install(Round)
 
 	-- Attraper, c'est tuer. Il peut aussi arracher quelqu'un de son armoire.
 	function Round:beastGrab(p)
+		if self.phase == "WAR" then
+			return self:claw(p)
+		end
 		local c, now = self.config.Beast, self.world:now()
 		if now < self.phaseStart + c.From then
 			self.world:send(p, "toast", { text = { k = "toast.beast.wait", n = math.ceil(self.phaseStart + c.From - now) } })

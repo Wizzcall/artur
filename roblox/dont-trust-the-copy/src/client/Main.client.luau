@@ -21,7 +21,6 @@ local Torch = require(script.Parent:WaitForChild("Torch"))
 local Events = require(script.Parent:WaitForChild("Events"))
 local Extras = require(script.Parent:WaitForChild("Extras"))
 local Codes = require(script.Parent:WaitForChild("Codes"))
-local Mirror = require(script.Parent:WaitForChild("Mirror"))
 local Prowler = require(script.Parent:WaitForChild("Prowler"))
 local Sneak = require(script.Parent:WaitForChild("Sneak"))
 local Creature = require(ReplicatedStorage.Shared:WaitForChild("Creature"))
@@ -45,6 +44,7 @@ local Prologue = require(script.Parent:WaitForChild("Prologue"))
 local Beast = require(script.Parent:WaitForChild("Beast"))
 local Ghosts = require(script.Parent:WaitForChild("Ghosts"))
 local Finals = require(script.Parent:WaitForChild("Finals"))
+local War = require(script.Parent:WaitForChild("War"))
 local Sculpt = require(script.Parent:WaitForChild("Sculpt"))
 Sculpt.start()
 Mutation.start()
@@ -146,13 +146,15 @@ local powerButtons = {}
 -- Le Double et le Tueur n'ont pas les mêmes boutons, mais les mêmes emplacements
 local SLOTS = {
 	attack = 1, sabotage = 2, lock = 3, scream = 4, scare = 5, trap = 3, doll = 4,
-	beastTurn = 2, beastLeap = 3, beastEcho = 4, beastClimb = 5,
+	beastTurn = 2, beastLeap = 3, beastEcho = 4, beastClimb = 5, camo = 2,
 }
 local KITS = {
 	double = { attack = true, sabotage = true, lock = true, scream = true, scare = true },
 	killer = { attack = true, trap = true, doll = true },
 	-- Le Double en mode difficile : R le transforme, comme son complice. Saboter passe sur V.
 	mask = { attack = true, beastTurn = true, lock = true, scream = true, sabotage = true },
+	-- La chasse finale : monstre jusqu'au bout. R le fond dans le décor.
+	war = { attack = true, camo = true, beastLeap = true, beastEcho = true, beastClimb = true },
 	beast = { attack = true, beastTurn = true, beastLeap = true, beastEcho = true, beastClimb = true },
 }
 local kit = {}
@@ -169,13 +171,14 @@ local attackButton = powerButtons.attack
 local SAME_KEY = {
 	[KITS.killer] = { lock = "trap", scream = "doll" },
 	[KITS.mask] = { sabotage = "beastTurn", scare = "sabotage" },
+	[KITS.war] = { sabotage = "camo", lock = "beastLeap", scream = "beastEcho", scare = "beastClimb" },
 	[KITS.beast] = { sabotage = "beastTurn", lock = "beastLeap", scream = "beastEcho", scare = "beastClimb" },
 }
 local readyAt = {} -- pouvoir -> quand il revient
 local struck = false -- l'attaque humaine de la nuit est partie
 -- La Bête n'a qu'un bouton tant qu'elle est humaine : se transformer
 local function usable(power)
-	if os.clock() < (readyAt[power] or 0) or (power == "attack" and struck and kit ~= KITS.beast) then
+	if os.clock() < (readyAt[power] or 0) or (power == "attack" and struck and kit ~= KITS.beast and kit ~= KITS.war) then
 		return false
 	end
 	return kit[power] == true and (kit ~= KITS.beast or power == "beastTurn" or Beast.on())
@@ -209,6 +212,7 @@ viewButton.AnchorPoint = Vector2.new(0, 0.5)
 viewButton.Position = UDim2.fromScale(0.02, 0.8)
 viewButton.Size = UDim2.fromScale(0.13, 0.075)
 viewButton.Visible = false
+local canLook -- plus bas : il faut savoir où en est la partie
 View.changed = function(first)
 	viewButton.Text = t(if first then "btn.view.out" else "btn.view.in")
 end
@@ -306,6 +310,11 @@ local spectated, spectateIndex = {}, 1
 local nextButton = button(gui, t("btn.next"), GREY, function()
 	spectateIndex += 1
 end)
+UserInputService.InputBegan:Connect(function(input)
+	if (input.KeyCode == Enum.KeyCode.J or input.KeyCode == Enum.KeyCode.ButtonY) and nextButton.Visible and not UserInputService:GetFocusedTextBox() then
+		spectateIndex += 1
+	end
+end)
 nextButton.AnchorPoint = Vector2.new(1, 0.5)
 nextButton.Position = UDim2.fromScale(0.98, 0.45)
 nextButton.Size = UDim2.fromScale(0.16, 0.1)
@@ -391,48 +400,6 @@ for _, other in Players:GetPlayers() do
 	for _, object in if other.Character then other.Character:GetDescendants() else {} do
 		rankAdded(object)
 	end
-end
-
--- ===== Emotes du procès =====
--- Gestes R15 par défaut de Roblox
-local GESTURES = {
-	pointA = "rbxassetid://507770453",
-	pointB = "rbxassetid://507770453",
-	laugh = "rbxassetid://507770818",
-	clap = "rbxassetid://507770677",
-	scared = "rbxassetid://507770239",
-}
-local function playEmote(id)
-	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
-	local animator = humanoid and humanoid:FindFirstChildOfClass("Animator")
-	if not animator or not GESTURES[id] then
-		return
-	end
-	local animation = Instance.new("Animation")
-	animation.AnimationId = GESTURES[id]
-	local track = animator:LoadAnimation(animation)
-	track.Priority = Enum.AnimationPriority.Action
-	track.Looped = false
-	track:Play()
-	task.delay(2, function()
-		track:Stop(0.2)
-		track:Destroy()
-	end)
-end
-
-local emoteBar = Instance.new("Frame")
-emoteBar.AnchorPoint = Vector2.new(0, 0.5)
-emoteBar.Position = UDim2.fromScale(0.02, 0.45)
-emoteBar.Size = UDim2.fromScale(0.09, 0.45)
-emoteBar.BackgroundTransparency = 1
-emoteBar.Visible = false
-emoteBar.Parent = gui
-for i, emote in { { "pointA", "👉 A" }, { "pointB", "👉 B" }, { "scared", "😱" }, { "laugh", "😂" }, { "clap", "👏" } } do
-	local b = button(emoteBar, emote[2], GREY, function()
-		toServer:FireServer("emote", emote[1])
-	end)
-	b.Size = UDim2.fromScale(1, 0.18)
-	b.Position = UDim2.fromScale(0, (i - 1) * 0.205)
 end
 
 -- ===== Détective =====
@@ -615,6 +582,8 @@ local tools = {
 }
 Locker.start(tools)
 Codes.start(tools)
+tools.overlay = overlayGui
+War.start(tools)
 Report.start(tools)
 Tips.start(tools)
 Jobs.start(tools)
@@ -640,7 +609,6 @@ local function playFinale(data, humans, name, detail)
 		name = name,
 		result = t(if humans then "end.humans" else "end.double"),
 		detail = detail,
-		dance = t("finale.dance"),
 	}, function()
 		local function rest()
 			finaleOn = false
@@ -762,6 +730,18 @@ local amDead = false
 local currentPhase = "LOBBY"
 local inRound = false -- faux pour un joueur arrivé en cours de partie, resté au lobby
 local currentMap = ""
+local function roaming(phase) -- on marche librement dans la maison
+	return phase == "CALM" or phase == "HUNT" or phase == "WAR"
+end
+-- La vue se règle quand on est dans son propre corps : vivant, ou fantôme. Pas en regardant par les yeux d'un autre.
+function canLook()
+	if not inRound or not roaming(currentPhase) then
+		return false
+	end
+	local character = player.Character
+	local own = character and character:FindFirstChildOfClass("Humanoid")
+	return not amDead or (own ~= nil and character:GetAttribute("Ghost") == true and workspace.CurrentCamera.CameraSubject == own)
+end
 Haunts.start(Config, function()
 	-- Quand le monstre est tout près, le reste se tait
 	return if inRound and (gui.Enabled or filming) and not Beast.on() and not Terror.busy() and not Prowler.near() and not MiniGames.isOpen() and not Duet.isOpen() and not amDead and (currentPhase == "CALM" or currentPhase == "HUNT") then currentPhase else nil
@@ -794,9 +774,7 @@ Haunts.peak = Terror.haunt
 Extras.near = function(subject)
 	return Ghosts.near(subject, spectated)
 end
-View.start(function()
-	return inRound and not amDead and (currentPhase == "CALM" or currentPhase == "HUNT")
-end, function()
+View.start(canLook, function()
 	return panel.Visible or MiniGames.isOpen() or Duet.isOpen()
 end, { gui, overlayGui })
 
@@ -815,48 +793,6 @@ local function welcome()
 	end
 end
 
--- ===== Test du miroir =====
-local mirrorOpen = false
-local MIRROR_KEYS = {
-	[Enum.KeyCode.One] = "reach", [Enum.KeyCode.KeypadOne] = "reach", [Enum.KeyCode.ButtonX] = "reach",
-	[Enum.KeyCode.Two] = "turn", [Enum.KeyCode.KeypadTwo] = "turn", [Enum.KeyCode.ButtonY] = "turn",
-	[Enum.KeyCode.Three] = "bow", [Enum.KeyCode.KeypadThree] = "bow", [Enum.KeyCode.ButtonB] = "bow",
-}
-local function mirrorDone()
-	mirrorOpen = false
-	clearPanel()
-end
-function handlers.mirrorTurn(data)
-	local color = if data.side == "A" then BLUE else ORANGE
-	mirrorOpen = true
-	showChoices("mirror", {
-		{ t("mirror.btn.reach"), color, "reach" },
-		{ t("mirror.btn.turn"), color, "turn" },
-		{ t("mirror.btn.bow"), color, "bow" },
-	}, mirrorDone)
-end
-UserInputService.InputBegan:Connect(function(input)
-	local move = MIRROR_KEYS[input.KeyCode]
-	if move and mirrorOpen and not UserInputService:GetFocusedTextBox() then
-		toServer:FireServer("mirror", move)
-		mirrorDone()
-	end
-end)
--- L'ordre s'affiche au-dessus des suspects, jamais devant eux
-local orderLabel = label(gui, UDim2.fromScale(0.5, 0.205), UDim2.fromScale(0.4, 0.13), 80, INK)
-orderLabel.TextColor3, orderLabel.Visible = C.gold, false
-local orderToken = 0
-function handlers.order(data)
-	orderToken += 1
-	local token = orderToken
-	orderLabel.Text, orderLabel.Visible = t("mirror." .. data.move), true
-	task.delay(1.4, function()
-		if orderToken == token then
-			orderLabel.Visible = false
-		end
-	end)
-	Sfx.play(Sounds.Haunt.knock, 2)
-end
 -- ===== La dernière épreuve =====
 Finals.start(gui, t, function(value)
 	toServer:FireServer("final", value)
@@ -874,9 +810,6 @@ end
 function handlers.blink(data)
 	fade(0, 0.08)
 	task.delay(data.seconds, fade, 1, 0.25)
-end
-function handlers.shade(data)
-	Mirror.shade(overlayGui, data.at, myMonster())
 end
 local huntToken = 0
 function handlers.hunted(data)
@@ -896,7 +829,7 @@ function handlers.hunted(data)
 end
 -- Les boutons du moment : ils changent avec le rôle, et avec la forme
 local function pickKit()
-	kit = if isDouble then (if not turns then KITS.double elseif Beast.on() then KITS.beast else KITS.mask) elseif isBeast then KITS.beast elseif isKiller then KITS.killer else {}
+	kit = if currentPhase == "WAR" then (if isDouble or isKiller then KITS.war else {}) elseif isDouble then (if not turns then KITS.double elseif Beast.on() then KITS.beast else KITS.mask) elseif isBeast then KITS.beast elseif isKiller then KITS.killer else {}
 	powerButtons.sabotage.Position = UDim2.fromScale(0, (if kit == KITS.mask then 4 else 1) * 0.21)
 	powerButtons.sabotage.Text = t(if kit == KITS.mask then "btn.sabotage.hard" else "btn.sabotage")
 	for power, b in powerButtons do
@@ -908,16 +841,26 @@ function handlers.beast(data)
 	if data.on ~= nil then
 		Sneak.allow(not data.on and inRound and not amDead and currentPhase == "HUNT")
 		torchButton.Visible = not data.on and inRound and not amDead and currentPhase == "HUNT"
-		viewButton.Visible = torchButton.Visible
+		viewButton.Visible = canLook()
 		pickKit()
 		if data.on then
-			showToast("toast.beast.on", 6)
+			if currentPhase ~= "WAR" then
+				showToast("toast.beast.on", 6)
+			end
 		end
 	end
 end
 
-function handlers.gesture(data)
-	Mirror.gesture(data)
+-- ===== La chasse finale =====
+function handlers.war(data)
+	if data.humans then
+		hud.fuses(t({ k = "war.count", humans = data.humans, monsters = data.monsters }), 0)
+	else
+		War.update(data)
+	end
+end
+function handlers.shot(data)
+	War.shot(data)
 end
 
 -- ===== Codes secrets =====
@@ -967,10 +910,13 @@ function handlers.duoOff(data)
 end
 
 -- Revenu d'entre les morts : il rejoue
-function handlers.revived()
+function handlers.revived(data)
 	amDead = false
 	stopSpectate()
 	role.Visible = false
+	if data.war then
+		return -- la chasse finale s'annonce elle-même
+	end
 	showBig(t("revived.big"), GREEN, t("revived.sub"), 4)
 end
 
@@ -987,7 +933,6 @@ function handlers.phase(data)
 	endsAt = os.clock() + data.duration
 	currentPhase = data.phase
 	memo.Visible = false -- le mot secret ne s'affiche que pendant le calme
-	emoteBar.Visible = inRound and not amDead and (data.phase == "QUESTION" or data.phase == "MIRROR" or data.phase == "VOTE")
 	if data.phase == "CALM" then
 		Haunts.watcher(data.night)
 	elseif data.phase ~= "QUESTION" then
@@ -995,30 +940,36 @@ function handlers.phase(data)
 	end
 	clearPanel()
 	MiniGames.close()
-	mirrorOpen = false
-	Mirror.stop()
 	Finals.stop()
 	if data.phase == "OPENING" then -- chaque nuit a son procès : son nom d'abord
 		showBig(t(data.title), RED, t(data.subtitle), 3.6)
 		shake(0.4)
 	end
-	if data.phase == "HUNT" then
+	if data.phase == "HUNT" or data.phase == "WAR" then
 		readyAt, struck = {}, false
 	end
 	pickKit()
-	powers.Visible = next(kit) ~= nil and not amDead and data.phase == "HUNT"
-	torchButton.Visible = inRound and not amDead and (data.phase == "CALM" or data.phase == "HUNT")
-	viewButton.Visible = torchButton.Visible
+	powers.Visible = next(kit) ~= nil and not amDead and (data.phase == "HUNT" or data.phase == "WAR")
+	torchButton.Visible = inRound and not amDead and roaming(data.phase) and not (data.phase == "WAR" and kit == KITS.war)
+	War.phase(if inRound and not amDead then data.phase else nil)
+	if data.phase == "WAR" then
+		role.Visible = inRound
+		showBig(t(if kit == KITS.war then "war.big.monster" else "war.big"), RED, t("war.sub"), 5)
+		shake(0.8)
+		Sfx.roar(0.9, 0.8)
+	end
+	viewButton.Visible = canLook()
 	Extras.phase(data.phase, inRound, amDead)
 	Tips.phase(data.phase, inRound, amDead)
 	Jobs.phase(data.phase, amDead)
 	Weather.phase(data.phase, currentMap, inRound)
-	if data.phase ~= "HUNT" then
+	if data.phase ~= "HUNT" and data.phase ~= "WAR" then
 		Beast.stop()
 		Events.stop()
 		Prowler.stop()
 	end
 	Sneak.allow(inRound and not amDead and (data.phase == "CALM" or data.phase == "HUNT"))
+	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false) -- le fusil est déjà en main
 	hud.quiet(false)
 	if data.phase == "HUNT" and inRound then
 		task.delay(7, function()
@@ -1070,7 +1021,7 @@ function handlers.profile(data)
 end
 
 function handlers.progress(data)
-	hud.fuses(t({ k = "progress", fuses = data.fuses, needed = data.needed, masks = data.masks }), data.fuses / data.needed)
+	hud.fuses(if data.lit then t("progress.lit") else t({ k = "progress", fuses = data.fuses, needed = data.needed }), if data.lit then 1 else data.fuses / data.needed)
 end
 
 function handlers.role(data)
@@ -1097,8 +1048,8 @@ function handlers.role(data)
 	if data.card then
 		hud.card(t("card." .. data.card), t("card." .. data.card .. ".sub"), if data.card == "double" or data.card == "double.hard" or data.card == "killer" or data.card == "beast" then RED else BLUE)
 	end
-	torchButton.Visible = not amDead and (currentPhase == "CALM" or currentPhase == "HUNT")
-	viewButton.Visible = torchButton.Visible
+	torchButton.Visible = not amDead and roaming(currentPhase)
+	viewButton.Visible = canLook()
 	Extras.phase(currentPhase, inRound, amDead)
 end
 
@@ -1221,13 +1172,10 @@ function handlers.memo(data)
 	memo.Visible = true
 end
 
-function handlers.bet()
+function handlers.bet(data)
 	showChoices("bet", { { "A", BLUE, "A" }, { "B", ORANGE, "B" } })
-	role.Text = t("bet.title")
-end
-
-function handlers.emote(data)
-	playEmote(data.id)
+	role.Text = t(if data.counts then "bet.title.last" else "bet.title")
+	role.Visible = true
 end
 
 function handlers.job(data)
@@ -1344,7 +1292,6 @@ end
 
 function handlers.reveal(data)
 	clearPanel()
-	emoteBar.Visible = false
 	endsAt = 0
 	if not data.side then
 		showBig(t("reveal.none"), WHITE, t("reveal.none.sub"), 3)
@@ -1356,7 +1303,7 @@ function handlers.reveal(data)
 		if not data.side then
 			showBig(t({ k = "reveal.none.end", name = string.upper(data.doubleName) }), RED, t("reveal.none.end.sub"), 4)
 		elseif data.wasDouble then
-			showBig(t("reveal.double"), GREEN, t({ k = if data.escapes then "reveal.escape.sub" else "reveal.double.sub", name = data.doubleName }), 4)
+			showBig(t("reveal.double"), GREEN, t({ k = if data.last then "reveal.war.sub" else "reveal.double.sub", name = data.doubleName }), 4)
 		else
 			showBig(t({ k = "reveal.real", name = string.upper(data.name) }), RED, t("reveal.real.sub"), 4)
 		end
@@ -1427,9 +1374,8 @@ function handlers.dead(data)
 	hud.quiet(false)
 	Extras.phase(currentPhase, inRound, amDead)
 	torchButton.Visible = false
-	viewButton.Visible = torchButton.Visible
+	viewButton.Visible = canLook()
 	Torch.set(nil)
-	emoteBar.Visible = false
 	taskLabel.Visible = false
 	memo.Visible = false
 	powers.Visible = false
@@ -1441,7 +1387,13 @@ function handlers.dead(data)
 	Jobs.phase(currentPhase, true)
 	Tips.show("tip.ghost", 8)
 	Duet.hide()
+	War.stop()
 	sniffToken += 1
+	if data.death == "shot" then -- un monstre abattu : pas de screamer, il a perdu
+		shake(1)
+		showBig(t("war.slain"), RED, nil, 3)
+		return
+	end
 	Terror.grab(overlayGui, function()
 		if amDead then
 			showBig(t("dead.big"), RED, nil, 3)
@@ -1470,6 +1422,9 @@ handlers["end"] = function(data)
 	taskLabel.Visible = false
 	currentPhase = "END"
 	hud.step("END")
+	Beast.stop()
+	Prowler.stop()
+	War.phase(nil)
 	Extras.phase("END", inRound, amDead)
 	Extras.photo({})
 	endsAt = os.clock() + data.duration
@@ -1542,15 +1497,16 @@ while true do
 	end
 	if powers.Visible then
 		local wait = math.ceil(attackReadyAt - os.clock())
-		if kit == KITS.beast then
+		if kit == KITS.beast or kit == KITS.war then
 			wait = 0
 		end
-		if turns then
+		if turns and kit ~= KITS.war then
 			powerButtons.beastTurn.Text = if Beast.on() then t("btn.beastBack") else t("btn.beastTurn")
 		end
-		attackButton.Text = if kit == KITS.beast then t("btn.beastGrab") elseif wait > 0 then t({ k = "btn.attack.wait", n = wait }) else t("btn.attack")
+		attackButton.Text = if kit == KITS.war then t("btn.claw") elseif kit == KITS.beast then t("btn.beastGrab") elseif wait > 0 then t({ k = "btn.attack.wait", n = wait }) else t("btn.attack")
 		attackButton.BackgroundTransparency = if wait > 0 then 0.6 else 0
 	end
+	viewButton.Visible = canLook()
 	if torchButton.Visible then
 		local charge = Torch.charge()
 		torchButton.Text = t({ k = "btn.torch", n = math.ceil(charge * 100) })

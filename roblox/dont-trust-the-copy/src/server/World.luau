@@ -1424,6 +1424,10 @@ function World:startStalker(night, look)
 						local turn = math.floor(os.clock() / 3) * 0.618 + tonumber(string.match(p.id, "%d+")) * 0.37
 						speed = if turn % 1 < Config.BotLoud then speed else 0
 					end
+					-- Le générateur tourne : son bruit couvre les pas lointains
+					if look and round.powered and brain.at and flat(brain.at, r.Position) > Config.PoweredSight then
+						speed = 0
+					end
 					table.insert(list, { p = p, position = Vector3.new(r.Position.X, 0, r.Position.Z), speed = speed, lit = p.lit, hidden = p.hidden ~= nil, front = self:_front(p), sniffed = p.sniffed, stirred = p.stirred })
 				end
 			end
@@ -1432,6 +1436,9 @@ function World:startStalker(night, look)
 		sees = function(from, to)
 			if self.foggy and (to - from).Magnitude > Config.FogSight then
 				return false -- lui non plus n'y voit rien
+			end
+			if round.powered and (to - from).Magnitude > Config.PoweredSight then
+				return false -- maison rallumée : il est ébloui
 			end
 			local eyes = from + Vector3.new(0, 4.6, 0)
 			return workspace:Raycast(eyes, to + Vector3.new(0, 4.2, 0) - eyes, params) == nil
@@ -1812,13 +1819,14 @@ function World:_applyLights(mode)
 		night = { false, DEAD, 1.5 }, -- la partie se joue sans plafonnier
 		dim = { false, DEAD, 1.5 },
 		alarm = { true, Color3.fromRGB(255, 40, 30), 0.9 },
+		lit = { true, nil, 1.1 }, -- le générateur est plein : la maison est rallumée pour la nuit
 		off = { false, DEAD, 1.5 },
 	}
 	local s = settings[mode]
 	local theme = Themes[self.arena.id]
 	local themeColor = theme.lamp
-	if mode == "warm" then
-		self:_ambient(0.65)
+	if mode == "warm" or mode == "lit" then
+		self:_ambient(if mode == "lit" then 0.4 else 0.65)
 	else
 		local base = if mode == "night" then Config.NightAmbient else Config.HuntNight
 		local level = if mode == "off" then 0.35 else 1
@@ -1884,38 +1892,6 @@ function World:_clearMonster(p)
 	end
 end
 
-local EMOJI = { pointA = "👉 A", pointB = "👉 B", scared = "😱", laugh = "😂", clap = "👏" }
-
-function World:emote(p, id)
-	local r = root(p)
-	if not r then
-		return
-	end
-	local old = r:FindFirstChild("Bubble")
-	if old then
-		old:Destroy()
-	end
-	local gui = Instance.new("BillboardGui")
-	gui.Name = "Bubble"
-	gui.Size = UDim2.fromScale(4, 2.2)
-	gui.StudsOffset = Vector3.new(0, 5.5, 0)
-	gui.AlwaysOnTop = true
-	local text = Instance.new("TextLabel")
-	text.Size = UDim2.fromScale(1, 1)
-	text.BackgroundColor3 = Color3.new(1, 1, 1)
-	text.TextColor3 = Color3.new(0, 0, 0)
-	text.TextScaled = true
-	text.Font = Enum.Font.GothamBlack
-	text.Text = EMOJI[id]
-	text.Parent = gui
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0.3, 0)
-	corner.Parent = text
-	gui.Parent = r
-	Debris:AddItem(gui, 2.5)
-	self:send(p, "emote", { id = id }) -- le geste est joué chez le joueur, puis répliqué
-end
-
 -- `p` prend l'apparence de `source` (ou la sienne si source == p)
 function World:look(p, source)
 	local h = humanoid(p)
@@ -1972,16 +1948,17 @@ function World:plate(p, name, totem)
 	end
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "Plate"
-	gui.Size = UDim2.fromScale(6, if totem then 3 else 1.3)
-	gui.StudsOffset = Vector3.new(0, if totem then 4.6 else 3.7, 0)
-	gui.MaxDistance = if totem then 32 else 70 -- un totem se mérite : il faut s'approcher
+	-- Petit, et seulement de tout près : un nom qui flotte à l'autre bout du couloir tue la peur
+	gui.Size = UDim2.fromScale(3.4, if totem then 1.7 else 0.6)
+	gui.StudsOffset = Vector3.new(0, if totem then 3.6 else 2.9, 0)
+	gui.MaxDistance = if totem then 26 else 20 -- un totem se mérite : il faut s'approcher
 	local text = Instance.new("TextLabel")
 	text.Size = UDim2.fromScale(1, 1)
 	text.BackgroundTransparency = 1
 	text.TextScaled = true
 	text.Font = Enum.Font.GothamBold
-	text.TextColor3 = Color3.new(1, 1, 1)
-	text.TextStrokeTransparency = 0.4
+	text.TextColor3 = Color3.fromRGB(196, 190, 182)
+	text.TextTransparency, text.TextStrokeTransparency = 0.15, 0.6
 	text.Text = if totem then totem .. "\n" .. name else name
 	text.Parent = gui
 	gui.Parent = r
@@ -2019,7 +1996,7 @@ function World:distance(p, q)
 	return if a and b then (a.Position - b.Position).Magnitude else math.huge
 end
 
-local TRIAL_NIGHT = 0.45 -- lumière générale au procès
+local TRIAL_NIGHT = 0.16 -- lumière générale au procès
 function World:trial(a, b, voters)
 	local center = self.map.trial
 	self:_ambient(TRIAL_NIGHT) -- deux îlots de lumière dans le noir : les suspects
@@ -2082,7 +2059,7 @@ end
 
 function World:reveal(suspects, double, _side)
 	self:_monster(double) -- le masque tombe
-	self:plate(double, double.name .. " 👹", nil)
+	self:plate(double, double.name, nil)
 	if double.player then
 		self:effect(double, Data.effect(double.player), true)
 	end
@@ -2127,7 +2104,7 @@ function World:finale(double)
 	return { look = double.look, cry = double.cry }
 end
 
--- LE DÉCOR DU PROCÈS, un par nuit : une salle nue, puis des machines, puis un abattoir
+-- LE DÉCOR DU PROCÈS, un par nuit : une cave nue, puis une morgue, puis un abattoir
 function World:court(night)
 	self:_uncourt()
 	local center = self.map.trial
@@ -2150,26 +2127,26 @@ function World:court(night)
 		light.Parent = p
 	end
 	local steel, rust = Color3.fromRGB(62, 64, 70), Color3.fromRGB(74, 46, 34)
-	if night == 2 then -- un portique et ses câbles derrière chaque suspect
-		local green = Color3.fromRGB(120, 255, 150)
-		for _, x in { -7, 7 } do
-			for _, s in { -1, 1 } do
-				piece(Vector3.new(0.5, 12, 0.5), CFrame.new(x + s * 3.8, 6, -3.8), Enum.Material.Metal, steel)
-				for i = 0, 2 do -- des câbles qui tombent du portique jusqu'à lui
-					piece(Vector3.new(6, 0.14, 0.14), CFrame.new(x + s * (1.7 + i * 0.5), 9.2, -3.4 + i * 0.3) * CFrame.Angles(0, 0, s * (1.15 + i * 0.1)), Enum.Material.SmoothPlastic, Color3.fromRGB(14, 14, 16), Enum.PartType.Cylinder)
-				end
+	if night == 2 then -- des corps suspendus dans des sacs, derrière eux
+		local cloth = Color3.fromRGB(58, 54, 48)
+		for i, x in { -14.5, -10.6, -3.4, 0.2, 3.6, 10.4, 14.2 } do
+			local z = -7.5 - i % 3 * 2.2
+			local low = 4.4 + i % 2 * 1.3
+			for k = 0, math.floor((24 - low - 6) / 0.7) do
+				piece(Vector3.new(0.14, 0.8, 0.36), CFrame.new(x, 24 - k * 0.7, z) * CFrame.Angles(0, k % 2 * math.pi / 2, 0), Enum.Material.Metal, rust)
 			end
-			piece(Vector3.new(8.2, 0.7, 0.7), CFrame.new(x, 12, -3.8), Enum.Material.Metal, steel)
-			for i = -1, 1 do
-				piece(Vector3.new(1.5, 0.28, 0.28), CFrame.new(x + i * 2.2, 11.4, -3.4), Enum.Material.Neon, green, Enum.PartType.Cylinder)
+			local lean = CFrame.new(x, low + 2.6, z) * CFrame.Angles(0.05 * (i % 3 - 1), i * 1.3, 0.06 * (i % 2 * 2 - 1))
+			piece(Vector3.new(6, 2, 2), lean * CFrame.Angles(0, 0, math.pi / 2), Enum.Material.Fabric, cloth, Enum.PartType.Cylinder)
+			piece(Vector3.new(2, 1.9, 2), lean * CFrame.new(0, 2.9, 0), Enum.Material.Fabric, cloth, Enum.PartType.Ball)
+			piece(Vector3.new(2, 1.7, 2), lean * CFrame.new(0, -2.9, 0), Enum.Material.Fabric, Color3.fromRGB(52, 20, 18), Enum.PartType.Ball)
+			for _, y in { -1.6, 0.2, 1.9 } do -- la corde qui les serre
+				piece(Vector3.new(0.18, 2.12, 2.12), lean * CFrame.new(0, y, 0) * CFrame.Angles(0, 0, math.pi / 2), Enum.Material.Fabric, Color3.fromRGB(34, 28, 22), Enum.PartType.Cylinder)
 			end
-			glow(Vector3.new(x, 10.6, -2.6), green, 16, 1.6)
+			if Config.Blood then
+				Blood.pool(folder, center + Vector3.new(x, 0.06, z), 1.1, self.rng)
+			end
 		end
-		piece(Vector3.new(5, 7, 2.4), CFrame.new(0, 3.5, -7), Enum.Material.Metal, steel) -- la machine, entre les deux
-		piece(Vector3.new(3.6, 2.2, 0.1), CFrame.new(0, 5, -5.76), Enum.Material.Neon, Color3.fromRGB(26, 92, 48))
-		for i = -3, 3 do
-			piece(Vector3.new(0.3, 0.3, 0.3), CFrame.new(i * 0.6, 3, -5.7), Enum.Material.Neon, if i % 2 == 0 then Color3.fromRGB(255, 60, 40) else green, Enum.PartType.Ball)
-		end
+		glow(Vector3.new(0, 10, -13), Color3.fromRGB(150, 176, 196), 24, 0.7)
 	elseif night >= 3 then -- des chaînes, des crochets, du rouge
 		for i, x in { -15, -12, -3.2, 0, 3.2, 12, 15 } do
 			local long = 9 + (i * 5 % 4) * 1.6
@@ -2203,8 +2180,8 @@ function World:_uncourt()
 	end
 end
 
-function World:trialBeast()
-	self:send(nil, "final", { step = "enter", spots = self.map.podiums })
+function World:trialBeast(suspects)
+	self:send(nil, "final", { step = "enter", spots = self.map.podiums, models = { A = suspects.A.model, B = suspects.B.model } })
 end
 
 -- LA SENTENCE, vue par toute la salle. « floor » : le socle l'avale ; « ceiling » : quelque chose le tire en l'air ;
@@ -2238,7 +2215,7 @@ function World:sentence(p, kind)
 	self:soundAt(r, Sounds.Haunt.knock, 5, 120)
 end
 
--- Le Test du miroir : la caméra s'approche des deux suspects, puis revient
+-- La dernière épreuve : la caméra s'approche des deux suspects, puis revient
 -- La salle s'éteint : il ne reste qu'un projecteur sur chaque suspect.
 function World:mirrorView(on)
 	local center = self.map.trial
@@ -2263,17 +2240,6 @@ function World:mirrorView(on)
 	self:send(nil, "camera", {
 		cframe = if on then CFrame.lookAt(center + Vector3.new(0, 7.5, 13.5), center + Vector3.new(0, 5, 0)) else self.trialCamera,
 	})
-end
-
--- Il apparaît derrière eux, au milieu exact : il ne désigne personne
-function World:mirrorShade()
-	local spots = self.map.podiums
-	local middle = (spots.A + spots.B) * 0.5
-	self:send(nil, "shade", { at = Vector3.new(middle.X, self.map.trial.Y, middle.Z - 5) })
-end
-
-function World:gesture(p, move)
-	self:send(nil, "gesture", { model = p.model, move = move })
 end
 
 function World:endTrial(alive)
@@ -2366,6 +2332,203 @@ function World:revive(p)
 	return true
 end
 
+-- ===== LA CHASSE FINALE (les règles sont dans War.luau) =====
+-- Les morts reviennent, tous en même temps. Renvoie ceux qui sont vraiment là.
+function World:rally(list)
+	local back, waiting = {}, #list
+	for _, p in list do
+		task.spawn(function()
+			local ok, ready = pcall(if p.isBot then self._rebuild else self.revive, self, p)
+			if not ok then
+				warn("Retour impossible : " .. tostring(ready))
+			elseif ready then
+				table.insert(back, p)
+			end
+			waiting -= 1
+		end)
+	end
+	local limit = os.clock() + 10
+	while waiting > 0 and os.clock() < limit do
+		task.wait(0.1)
+	end
+	return table.clone(back) -- un retardataire ne rejoint pas une bataille commencée
+end
+
+-- Un bot mort reçoit un corps neuf
+function World:_rebuild(p)
+	local old = p.model
+	local fresh = self:prepareBot(tonumber(string.match(p.id, "%d+")), p.name, p.desc)
+	p.model = fresh.model
+	if old then
+		old:Destroy()
+	end
+	local round = self.round
+	humanoid(p).Died:Connect(function()
+		if self.round == round and p.model == fresh.model then
+			round:eliminate(p)
+		end
+	end)
+	p.risen = true
+	return true
+end
+
+-- Les humains ensemble, les monstres au plus loin
+function World:muster(humans, monsters)
+	local spots = self.arena.spawns
+	local home = spots[self.rng:NextInteger(1, #spots)]
+	local sorted = table.clone(spots)
+	table.sort(sorted, function(a, b)
+		return flat(a, home) < flat(b, home)
+	end)
+	for i, p in humans do
+		self:_place(p, CFrame.new(sorted[(i - 1) % math.max(1, math.ceil(#sorted / 3)) + 1]), false)
+	end
+	for i, p in monsters do
+		self:look(p, p) -- son vrai visage, sous le monstre
+		self:_clearMonster(p)
+		self:_place(p, CFrame.new(sorted[#sorted - (i - 1) % #sorted]), false)
+	end
+	for _, list in { humans, monsters } do
+		for _, p in list do
+			self:plate(p, p.name, nil)
+			if p.risen then
+				p.risen = nil
+				if self.startBot then
+					self.startBot(p)
+				end
+			end
+		end
+	end
+	-- Les monstres joués avancent ici : aucun autre ne rôde cette fois
+	local token = {}
+	self.battle = token
+	task.spawn(function()
+		while self.battle == token do
+			task.wait(0.05)
+			for p, ride in table.clone(self.riders) do
+				local fine, message = pcall(self._ride, self, p, ride)
+				if not fine then
+					warn("Bête : " .. tostring(message))
+				end
+			end
+		end
+	end)
+end
+
+function World:demob()
+	self.battle = nil
+	for _, tool in self.rifles or {} do
+		tool:Destroy()
+	end
+	self.rifles = nil
+	for _, ride in self.riders do
+		ride.point:Destroy()
+	end
+	self.riders = {}
+end
+
+-- Le fusil : un vieux modèle à pompe, construit pièce par pièce
+function World:arm(p)
+	local h = humanoid(p)
+	if not h then
+		return
+	end
+	local tool = Instance.new("Tool")
+	tool.Name, tool.CanBeDropped, tool.RequiresHandle = "Rifle", false, true
+	tool.ManualActivationOnly = true
+	local wood, steel = Color3.fromRGB(62, 38, 24), Color3.fromRGB(40, 41, 45)
+	local handle
+	local function piece(size, at, color, material, shape)
+		local part = Instance.new("Part")
+		part.Size, part.CFrame, part.Color, part.Material = size, at, color, material
+		part.Shape = shape or Enum.PartType.Block
+		part.CanCollide, part.CanQuery, part.CanTouch, part.Massless = false, false, false, true
+		if handle then
+			local weld = Instance.new("WeldConstraint")
+			weld.Part0, weld.Part1, weld.Parent = handle, part, part
+		else
+			handle = part
+			part.Name = "Handle"
+		end
+		part.Parent = tool
+		return part
+	end
+	local along = CFrame.Angles(0, math.pi / 2, 0)
+	piece(Vector3.new(0.24, 0.5, 0.42), CFrame.Angles(0.35, 0, 0), wood, Enum.Material.Wood)
+	piece(Vector3.new(0.26, 0.5, 1.5), CFrame.new(0, 0.12, 0.95) * CFrame.Angles(0.12, 0, 0), wood, Enum.Material.Wood)
+	piece(Vector3.new(0.28, 0.42, 1), CFrame.new(0, 0.36, -0.45), steel, Enum.Material.Metal)
+	piece(Vector3.new(2.7, 0.18, 0.18), CFrame.new(0, 0.46, -2.2) * along, steel, Enum.Material.Metal, Enum.PartType.Cylinder)
+	piece(Vector3.new(2.2, 0.17, 0.17), CFrame.new(0, 0.26, -2) * along, steel, Enum.Material.Metal, Enum.PartType.Cylinder)
+	piece(Vector3.new(0.34, 0.34, 0.8), CFrame.new(0, 0.24, -1.7), wood, Enum.Material.Wood).Name = "Pump"
+	local muzzle = piece(Vector3.one * 0.1, CFrame.new(0, 0.46, -3.6), steel, Enum.Material.Metal)
+	muzzle.Name, muzzle.Transparency = "Muzzle", 1
+	h:UnequipTools()
+	self.rifles = self.rifles or {}
+	table.insert(self.rifles, tool)
+	tool.Parent = p.model -- dans le personnage : il est déjà en main
+end
+
+-- Le serveur refait le tir. Renvoie : tir valable ?, et le monstre touché
+function World:fire(p, way, monsters)
+	local head = p.model and p.model:FindFirstChild("Head")
+	if not head or typeof(way) ~= "Vector3" or not (way.Magnitude > 0.5 and way.Magnitude < 2) then
+		return false, nil
+	end
+	way = way.Unit
+	local c, from = Config.War, head.Position
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { self.arena.folder }
+	local wall = workspace:Raycast(from, way * c.Range, params)
+	local far, struck = if wall then wall.Distance else c.Range, nil
+	for _, monster in monsters do
+		local r, ride = root(monster), self.riders[monster]
+		if r then
+			local center = r.Position + Vector3.new(0, 1.2, 0)
+			local roof = ride and ride.up and self:roof(monster)
+			if roof then
+				center = Vector3.new(center.X, roof - 1.5, center.Z)
+			end
+			local along = (center - from):Dot(way)
+			local gap = center - from - way * along
+			if along > 0 and along < far + 1.5 and (gap * Vector3.new(1, 0, 1)).Magnitude < c.Width and math.abs(gap.Y) < 4.6 then
+				far, struck = along, monster
+			end
+		end
+	end
+	self:send(nil, "shot", { model = p.model, to = from + way * far, hit = struck ~= nil })
+	return true, struck
+end
+
+-- Dans le décor : chaque client efface son corps (client/Prowler)
+function World:camo(p, on)
+	local ride = self.riders[p]
+	if ride then
+		ride.point:SetAttribute("Camo", on or nil)
+	end
+end
+
+function World:expose(monsters)
+	for _, p in monsters do
+		local ride = self.riders[p]
+		if ride then
+			ride.point:SetAttribute("Exposed", true)
+		end
+	end
+end
+
+-- Un monstre tombe : son cri s'étrangle, et il ne reste qu'un corps humain
+function World:fell(p)
+	local r = root(p)
+	if r then
+		self:soundAt(r, Sounds.Monster.cry, 4, 220)
+		self:soundAt(r, Sounds.Monster.bone, 4, 120)
+		if Config.Blood then
+			Blood.murder(self.arena.folder.Parent, self.arena.folder, r.Position)
+		end
+	end
+end
+
 -- ===== Préparation / nettoyage =====
 function World:preparePlayer(player)
 	player:LoadCharacterAsync()
@@ -2424,8 +2587,8 @@ function World:_botLook(index)
 	return desc
 end
 
-function World:prepareBot(index, name)
-	local desc = self:_botLook(index)
+function World:prepareBot(index, name, known)
+	local desc = known or self:_botLook(index)
 	local model = Players:CreateHumanoidModelFromDescriptionAsync(desc, Enum.HumanoidRigType.R15)
 	model.Name = "Bot" .. index
 	local h = model:FindFirstChildOfClass("Humanoid")
@@ -2447,6 +2610,7 @@ function World:cleanup(participants)
 	for id in self.traps do
 		self:removeTrap(id)
 	end
+	self:demob()
 	self:endEvent()
 	self:clearHeads()
 	Blood.clean(self.arena.folder.Parent)

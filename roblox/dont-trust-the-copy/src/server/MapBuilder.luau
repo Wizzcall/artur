@@ -98,36 +98,36 @@ function MapBuilder.build()
 	local part, light, label = tools(map)
 	ambiance(Themes.cabin)
 
-	-- ===== Salle du procès =====
-	part("TrialFloor", Vector3.new(60, 1, 60), TRIAL + Vector3.new(0, -0.5, 0), DARK, Enum.Material.Slate)
+	-- ===== Salle du procès : une cave. Une ampoule nue au-dessus de chaque suspect, et rien d'autre. =====
+	local BRICK, SOIL = Color3.fromRGB(34, 28, 27), Color3.fromRGB(24, 21, 20)
+	part("TrialFloor", Vector3.new(60, 1, 60), TRIAL + Vector3.new(0, -0.5, 0), SOIL, Enum.Material.Concrete)
 	for _, side in { -1, 1 } do
-		part("TrialWall", Vector3.new(1, 24, 60), TRIAL + Vector3.new(side * 30, 12, 0), Color3.fromRGB(25, 22, 28), Enum.Material.Slate)
-		part("TrialWall", Vector3.new(60, 24, 1), TRIAL + Vector3.new(0, 12, side * 30), Color3.fromRGB(25, 22, 28), Enum.Material.Slate)
+		part("TrialWall", Vector3.new(1, 24, 60), TRIAL + Vector3.new(side * 30, 12, 0), BRICK, Enum.Material.Brick)
+		part("TrialWall", Vector3.new(60, 24, 1), TRIAL + Vector3.new(0, 12, side * 30), BRICK, Enum.Material.Brick)
 	end
-	part("TrialRoof", Vector3.new(60, 1, 60), TRIAL + Vector3.new(0, 24.5, 0), DARK, Enum.Material.Slate)
+	part("TrialRoof", Vector3.new(60, 1, 60), TRIAL + Vector3.new(0, 24.5, 0), SOIL, Enum.Material.Concrete)
 	local podiums = {}
 	for letter, x in { A = -7, B = 7 } do
-		local color = if letter == "A" then Color3.fromRGB(70, 150, 255) else Color3.fromRGB(255, 160, 50)
-		local podium = part("Podium" .. letter, Vector3.new(7, 2, 7), TRIAL + Vector3.new(x, 1, 0), DARK, Enum.Material.Slate)
-		local ring = part("Ring" .. letter, Vector3.new(7.4, 0.3, 7.4), TRIAL + Vector3.new(x, 1.7, 0), color, Enum.Material.Neon)
-		ring.CanCollide = false
-		label(podium, letter, Vector3.new(0, 10.5, 0), 4)
-		light(TRIAL + Vector3.new(x, 18, 5), 30, Color3.fromRGB(255, 240, 220), 2.5)
+		local podium = part("Podium" .. letter, Vector3.new(6, 2, 6), TRIAL + Vector3.new(x, 1, 0), Color3.fromRGB(40, 37, 35), Enum.Material.Concrete)
+		label(podium, letter, Vector3.new(0, 7.6, 0), 1.5)
+		-- L'ampoule au bout de son fil, juste au-dessus de sa tête
+		part("TrialWire", Vector3.new(0.08, 11.6, 0.08), TRIAL + Vector3.new(x, 18.2, 1.6), Color3.new(), Enum.Material.SmoothPlastic).CanCollide = false
+		local bulb = part("TrialBulb", Vector3.new(0.5, 0.65, 0.5), TRIAL + Vector3.new(x, 12.1, 1.6), Color3.fromRGB(255, 206, 140), Enum.Material.Neon)
+		bulb.CanCollide = false
+		bulb.CastShadow = false
+		local halo = light(TRIAL + Vector3.new(x, 11.6, 1.8), 17, Color3.fromRGB(255, 196, 130), 1.7).part
+		halo.Transparency, halo.CastShadow, halo.CanCollide = 1, false, false
 		podiums[letter] = TRIAL + Vector3.new(x, 5, 0)
 	end
 
+	-- Des piliers mangés par le noir, et des tuyaux
 	for _, sx in { -1, 1 } do
 		for _, z in { -24, -8, 8, 24 } do
-			local base = CFrame.new(TRIAL + Vector3.new(sx * 27, 0, z))
-			local add = Props.maker(map, base)
-			add(3, 24, 3, 0, 12, 0, Color3.fromRGB(44, 40, 48), Enum.Material.Cobblestone)
-			add(4, 1.5, 4, 0, 0.75, 0, Color3.fromRGB(34, 31, 38), Enum.Material.Slate)
-			local flame = add(0.7, 1.1, 0.7, -sx * 2, 9, 0, Color3.fromRGB(255, 120, 40), Enum.Material.Neon, { shape = Enum.PartType.Ball })
-			local fire = Instance.new("PointLight")
-			fire.Color = Color3.fromRGB(255, 120, 50)
-			fire.Range = 16
-			fire.Parent = flame
+			local add = Props.maker(map, CFrame.new(TRIAL + Vector3.new(sx * 25, 0, z)))
+			add(3, 24, 3, 0, 12, 0, Color3.fromRGB(30, 27, 27), Enum.Material.Concrete)
+			add(3.6, 1.2, 3.6, 0, 0.6, 0, Color3.fromRGB(22, 20, 20), Enum.Material.Concrete)
 		end
+		part("TrialPipe", Vector3.new(0.7, 0.7, 58), TRIAL + Vector3.new(sx * 22, 21, 0), Color3.fromRGB(58, 38, 28), Enum.Material.CorrodedMetal).CanCollide = false
 	end
 
 	-- ===== Lobby =====
@@ -601,7 +601,7 @@ function MapBuilder.buildArena(id, parent)
 		holder.Transparency = 1
 		holder.CanCollide = false
 		holder.CanQuery = false
-		label(holder, key, Vector3.zero, 6).MaxDistance = 34
+		label(holder, key, Vector3.zero, 2.2).MaxDistance = 15 -- discret : on le lit en passant, pas de loin
 	end
 
 	-- Une lampe : un cône vers le sol, et un halo plus faible autour. Aucune n'éclaire comme sa voisine.

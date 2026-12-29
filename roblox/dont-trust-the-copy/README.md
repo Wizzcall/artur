@@ -36,6 +36,18 @@ Reconstruire : `rojo build -o DontTrustTheCopy.rbxlx` · Tests : `sh tests/run.s
 - **Taille du serveur** : 12 joueurs maximum.
 - **Questionnaire de maturité** : déclarer la peur forte, les sursauts, le sang et la décapitation.
 
+## Version 2.7 : de l'horreur, et une vraie fin
+
+- **Trois nuits, trois procès, toujours** : démasquer le Double les nuits 1 et 2 le blesse (`War.Wound`), et il s'enfuit. Les rôles et les pouvoirs ne changent jamais ; seul le visage volé change. Il reste toujours de quoi tenir un procès (`Reserve`).
+- **La dernière chasse** (`src/server/War.luau`, `src/client/War.luau`, `Config.War`) : Double démasqué au troisième procès → les morts reviennent, les humains ont un fusil (clic, R2), le Double et son complice restent des monstres. F frappe, R fond dans le décor. Balles illimitées. Un camp meurt, ou le jour se lève et les humains gagnent. Pas démasqué : le Double gagne.
+- **Au dernier vote, les morts votent aussi**.
+- **Le générateur** rallume la maison pour la nuit ; le monstre ne voit plus qu'à `PoweredSight` studs. Il ne met plus fin à la partie.
+- **Les épreuves** (`Finals.luau`), sans jauge : nuit 1 « ne te retourne pas » (le monstre tourne la tête des suspects), nuit 2 « le noir » (les corps se tordent, la lumière trahit), nuit 3 « ne respire plus ». Le Test du miroir et le détecteur n'existent plus.
+- **La vue** (`View.luau`) : un fantôme voit aussi par ses propres yeux, et de dos la souris tourne la caméra sans clic droit. J : joueur suivant.
+- **Ambiance** : la salle du procès est une cave à deux ampoules, les noms sont petits et ne se lisent que de près, les emotes ont disparu. Fin du Double : « il te fixe dans le noir ».
+- **Équilibrage** : en simulation, les humains gagnent environ une partie sur trois.
+- **Questionnaire de maturité Roblox** : déclarer aussi les armes à feu, en plus du sang.
+
 ## Version 2.6 : le mode difficile
 - **Deux monstres** : le Double ET son complice, s'ils sont joués, se transforment avec R et redeviennent humains avec R (`Round:canTurn`). Chacun a son point `Prowler`, les deux peuvent être monstres en même temps. Pour le Double, saboter passe sur V, et l'ancienne scène où il restait figé n'existe plus que pour les bots et le mode normal.
 - **On se voit** : la caméra montre la transformation de face (`Beast.Turn`), puis repasse derrière. La Bête n'est plus aveugle ; ceux qui font du bruit sont en rouge à travers les murs.

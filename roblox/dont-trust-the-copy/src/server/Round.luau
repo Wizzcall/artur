@@ -2,13 +2,14 @@
 -- ce qui permet de simuler des parties complètes hors de Studio.
 local Round = {}
 Round.__index = Round
--- `Questions`, `Duo`, `Beast` et `Finals` ajoutent leurs méthodes ici (voir Round.setup)
-function Round.setup(questions, duo, beast, finals)
+-- `Questions`, `Duo`, `Beast`, `Finals` et `War` ajoutent leurs méthodes ici (voir Round.setup)
+function Round.setup(questions, duo, beast, finals, war)
 	Round.questions = questions
 	questions.install(Round)
 	duo.install(Round)
 	beast.install(Round)
 	finals.install(Round)
+	war.install(Round)
 	return Round
 end
 
@@ -25,8 +26,9 @@ function Round.new(world, config, rules, rng, participants)
 	self.rng = rng
 	self.participants = participants
 	self.fuses = 0
-	self.needed = math.ceil(#participants * config.FusesPerParticipant)
-		+ math.max(0, #participants - config.MinParticipants) * config.FusesExtra
+	self.share = math.ceil(#participants * config.FusesPerParticipant) -- fusibles pour rallumer la maison une fois
+	self.needed = self.share
+	self.powered = false -- la maison est rallumée, jusqu'à la fin de la chasse
 	self.rooms = world:rooms()
 	self.strikes = 0
 	self.traps = {}
@@ -34,7 +36,7 @@ function Round.new(world, config, rules, rng, participants)
 	self.eventBag, self.forceEvent = {}, nil
 	self.phase = "START"
 	self.phaseStart = 0
-	self.masks = config.DoubleMasks
+	self.wounds, self.unmasked = 0, false -- fois où on l'a démasqué avant la dernière nuit ; démasqué à la dernière
 	self.bets = {}
 	self.previousTarget = nil
 	self.nextPower = { sabotage = 0, lock = 0, scream = 0, scare = 0 }
@@ -55,7 +57,7 @@ function Round.new(world, config, rules, rng, participants)
 		p.goodVotes, p.kills, p.goodBets = 0, 0, 0
 		p.scares, p.scare = 0, nil
 		p.load, p.crawlReady = 1, 0
-		p.hidden, p.hiddenUntil, p.hideReady, p.emoteReady, p.word = nil, 0, 0, 0, ""
+		p.hidden, p.hiddenUntil, p.hideReady, p.word = nil, 0, 0, ""
 		p.trappedUntil, p.inScene, p.scaredNight, p.game = nil, nil, 0, nil
 		p.tasks, p.tasksDone, p.doors, p.hides = {}, 0, 0, 0
 		p.sayReady, p.hauntReady, p.flawed = 0, 0, false
@@ -82,11 +84,16 @@ function Round:isEvil(p)
 	return p == self.double or p == self.killer
 end
 
+-- La partie va toujours jusqu'au troisième procès. Elle ne s'arrête avant que si le Double est parti,
+-- ou s'il ne reste pas deux humains. La chasse finale a ses propres règles (voir War.luau).
 function Round:outcome()
+	if self.phase == "WAR" or self.phase == "MUSTER" then
+		return nil
+	end
 	local humans = self:living(function(p)
 		return not self:isEvil(p)
 	end)
-	return self.rules.outcome(self.double.alive, #humans, self.fuses, self.needed)
+	return self.rules.outcome(self.double.alive, #humans)
 end
 
 function Round:setPhase(name, duration, title, subtitle)
@@ -162,7 +169,7 @@ function Round:updateTorches()
 	local now = self.world:now()
 	local elapsed = now - (self.torchAt or now)
 	self.torchAt = now
-	local usable = self.phase == "CALM" or self.phase == "HUNT"
+	local usable = self.phase == "CALM" or self.phase == "HUNT" or self.phase == "WAR"
 	for _, p in self.participants do
 		if p.lit and self.phase == "HUNT" then
 			p.battery = math.max(0, p.battery - elapsed)
@@ -181,7 +188,7 @@ function Round:updateTorches()
 end
 
 function Round:toggleTorch(p)
-	if not p.alive or p.inScene or p.beast or (self.phase ~= "CALM" and self.phase ~= "HUNT") or self:outcome() then
+	if not p.alive or p.inScene or p.beast or (self.phase ~= "CALM" and self.phase ~= "HUNT" and self.phase ~= "WAR") or self:outcome() then
 		return false
 	end
 	if not p.torch and p.battery <= 0 then
@@ -528,8 +535,20 @@ function Round:doTask(p, kind)
 	return true
 end
 
+-- Le générateur est plein : la maison se rallume pour cette nuit, et le monstre y voit bien moins loin
+function Round:relight()
+	self.powered = true
+	self.needed += self.share -- la prochaine fois se gagne de nouveau
+	self.world:lights("lit")
+	self.world:sound("fuse")
+	self.world:send(nil, "toast", { text = "toast.relight", seconds = 6 })
+end
+
 function Round:sendProgress()
-	self.world:send(nil, "progress", { fuses = self.fuses, needed = self.needed, masks = self.masks })
+	if self.fuses >= self.needed and not self.powered and (self.phase == "CALM" or self.phase == "HUNT") then
+		self:relight()
+	end
+	self.world:send(nil, "progress", { fuses = math.max(0, self.fuses - self.needed + self.share), needed = self.share, lit = self.powered })
 end
 
 -- Retient la dernière grosse peur d'un joueur, pour la photo du bilan
@@ -837,11 +856,8 @@ end
 -- Combien de morts les monstres peuvent encore faire cette nuit : sinon il n'y aurait plus personne au procès
 function Round:hunger()
 	local humans = self:humans()
-	local appetite = if humans + self.eaten >= self.config.Hungry then 2 else 1
-	if self.hard then
-		return math.min(appetite + self.config.Beast.More - self.eaten, humans - self:reserve())
-	end
-	return appetite - self.eaten
+	local appetite = (if humans + self.eaten >= self.config.Hungry then 2 else 1) + (if self.hard then self.config.Beast.More else 0)
+	return math.min(appetite - self.eaten, humans - self:reserve())
 end
 
 function Round:humans()
@@ -924,7 +940,7 @@ function Round:updateTraps()
 				self.world:send(p, "toast", { text = { k = "toast.trace", n = self.config.TraceTime }, seconds = 5 })
 			elseif prey and self.phase == "HUNT" and not self:outcome() then
 				-- Il a repris son visage volé. On croit que c'est fini.
-				if not self:shielded(p) then
+				if self:humans() > self:reserve() and not self:shielded(p) then
 					self.double.kills += 1
 					self:eliminate(p, self.double, "head")
 				end
@@ -985,26 +1001,7 @@ function Round:clearTraps()
 	end
 end
 
--- ===== Emotes du procès et paris des éliminés =====
-local EMOTES = { pointA = true, pointB = true, scared = true, laugh = true, clap = true }
-
-function Round:emote(p, id)
-	local talking = self.phase == "QUESTION" or self.phase == "ANSWERS" or self.phase == "VOTE"
-	-- Pendant le miroir, un suspect ne bouge que pour obéir
-	if self.phase == "MIRROR" and p ~= self.double and p ~= self.target then
-		talking = true
-	end
-	if not talking or not p.alive or type(id) ~= "string" or not EMOTES[id] then
-		return false
-	end
-	if self.world:now() < p.emoteReady then
-		return false
-	end
-	p.emoteReady = self.world:now() + self.config.EmoteCooldown
-	self.world:emote(p, id)
-	return true
-end
-
+-- ===== Paris des éliminés =====
 function Round:bet(p, choice)
 	if self.phase ~= "VOTE" or p.alive or (choice ~= "A" and choice ~= "B") then
 		return false
@@ -1121,7 +1118,7 @@ function Round:sabotage(p)
 		return false
 	end
 	self:startCooldown(p, "sabotage", self.config.SabotageCooldown)
-	self.fuses = math.max(0, self.fuses - 1)
+	self.fuses = math.max(self.needed - self.share, self.fuses - 1)
 	self:sendProgress()
 	self.world:sabotage(self.config.SabotageDarkTime)
 	self.world:send(nil, "toast", { text = "toast.sabotage" })
@@ -1448,7 +1445,7 @@ function Round:blackout()
 end
 
 function Round:hunt()
-	self.world:lights("dim")
+	self.world:lights(if self.powered then "lit" else "dim")
 	for _, p in self:living() do
 		p.torch = true -- tout le monde commence allumé : à chacun d'économiser
 	end
@@ -1503,6 +1500,7 @@ function Round:hunt()
 	self:updateHidden(true)
 	self:endFlaw()
 	self:clearTraps()
+	self.powered = false
 	if self.killer then
 		self.world:send(self.killer, "powers", { hide = true })
 	end
@@ -1511,91 +1509,6 @@ end
 
 function Round:trialValid()
 	return self.target.alive and self.double.alive and not self:outcome()
-end
-
-local MOVES = { "reach", "turn", "bow" }
-
--- Un suspect fait un geste : un seul par ordre, et on note en combien de temps
-function Round:reflect(p, move)
-	local turn = self.mirrorTurn
-	if self.phase ~= "MIRROR" or not turn or not self.suspects or turn.done[p.id] then
-		return false
-	end
-	if (p ~= self.suspects.A and p ~= self.suspects.B) or not table.find(MOVES, move) then
-		return false
-	end
-	turn.done[p.id] = { good = move == turn.move, time = self.world:now() - turn.at }
-	self.world:gesture(p, move)
-	return true
-end
-
--- Le Test du miroir : tout le monde voit l'ordre, sauf le Double, qui l'apprend `MirrorLag` plus tard.
--- Il peut attendre, imiter l'autre, ou deviner. Renvoie le côté nettement plus lent, ou nil.
-function Round:mirror(stop)
-	local config, world, rng = self.config, self.world, self.rng
-	self:setPhase("MIRROR", config.MirrorTurns * (config.MirrorTime + config.MirrorGap[2]), "mirror.title", "mirror.sub")
-	world:mirrorView(true)
-	world:send(self.target, "toast", { text = "mirror.real", seconds = 3 })
-	world:send(self.double, "toast", { text = "mirror.double", seconds = 3 })
-	self:waitPhase(2.5, stop) -- le temps de lire
-	local slow, last = { A = 0, B = 0 }, nil
-	local shade = rng:NextInteger(2, config.MirrorTurns) -- avant cet ordre, la lumière saute
-	for i = 1, config.MirrorTurns do
-		if i == shade and not stop() then
-			world:mirrorShade()
-			self:waitPhase(2, stop)
-		end
-		self:waitPhase(rng:NextNumber(config.MirrorGap[1], config.MirrorGap[2]), stop)
-		if stop() then
-			break
-		end
-		local move
-		repeat
-			move = MOVES[rng:NextInteger(1, #MOVES)]
-		until move ~= last
-		last = move
-		local turn = { move = move, at = world:now(), done = {} }
-		self.mirrorTurn = turn
-		local plans = {}
-		for side, suspect in self.suspects do
-			if suspect.isBot then
-				local late = if suspect == self.double then config.MirrorLag else 0
-				local guess = late > 0 and rng:NextNumber() < 0.25 -- il tente sa chance
-				plans[suspect] = {
-					at = rng:NextNumber(0.55, 1.15) + (if guess then 0 else late),
-					move = if guess or rng:NextNumber() < 0.05 then MOVES[rng:NextInteger(1, #MOVES)] else move,
-				}
-			else
-				world:send(suspect, "mirrorTurn", { side = side })
-			end
-		end
-		for _, p in self.participants do
-			if p ~= self.double then
-				world:send(p, "order", { move = move })
-			end
-		end
-		local told = false
-		self:waitPhase(config.MirrorTime, function()
-			local passed = world:now() - turn.at
-			if not told and passed >= config.MirrorLag then
-				told = true
-				world:send(self.double, "order", { move = move })
-			end
-			for suspect, plan in plans do
-				if passed >= plan.at then
-					self:reflect(suspect, plan.move)
-				end
-			end
-			return stop()
-		end)
-		self.mirrorTurn = nil
-		for side, suspect in self.suspects do
-			local done = turn.done[suspect.id]
-			slow[side] += if done and done.good then done.time else config.MirrorTime
-		end
-	end
-	world:mirrorView(false)
-	return if math.abs(slow.A - slow.B) < 0.6 then nil elseif slow.A > slow.B then "A" else "B"
 end
 
 -- Contre-interrogatoire : les votants choisissent la dernière question. `at` : sa place dans la liste.
@@ -1740,10 +1653,7 @@ function Round:trial()
 
 	self.canDetect = false
 	self.whisperQuestions = nil
-	local slower, failed = nil, nil
-	if plan.mirror and not stop() then
-		slower = self:mirror(stop)
-	end
+	local failed = nil
 	if not stop() then
 		world:mirrorView(true)
 		failed = self:finale(plan.final, stop)
@@ -1752,38 +1662,39 @@ function Round:trial()
 	if not stop() then
 		self.votes = {}
 		self.bets = {}
-		self:setPhase("VOTE", config.VoteTime, "vote.title", "vote.sub")
+		-- Au dernier procès, les morts votent aussi : sans eux, le complice bloquerait le vote à lui seul
+		local last = self.night >= config.MaxNights
+		self:setPhase("VOTE", config.VoteTime, "vote.title", if last then "vote.sub.last" else "vote.sub")
+		local function guess(p)
+			local choice = if self.rng:NextInteger(1, 2) == 1 then "A" else "B"
+			if score.A ~= score.B and self.rng:NextNumber() < config.BotVoteSmart then
+				choice = if score.A < score.B then "A" else "B"
+			end
+			if failed and self.rng:NextNumber() < config.BotFinalTrust then
+				choice = failed
+			end
+			if photo and photo.proof and self.rng:NextNumber() < config.BotPhotoTrust then
+				choice = if self.suspects.A == self.double then "A" else "B"
+			end
+			if p == self.killer then -- le complice protège le Double
+				choice = if self.suspects.A == self.double then "B" else "A"
+			elseif p == self.medium and self.mediumKnows and self.rng:NextNumber() < 0.6 then
+				choice = if self.suspects.A == self.double then "A" else "B"
+			end
+			return choice
+		end
 		for _, p in voters do
 			if p.isBot then
-				local choice = if self.rng:NextInteger(1, 2) == 1 then "A" else "B"
-				if score.A ~= score.B and self.rng:NextNumber() < config.BotVoteSmart then
-					choice = if score.A < score.B then "A" else "B"
-				end
-				if slower and self.rng:NextNumber() < config.BotMirrorTrust then
-					choice = slower
-				end
-				if failed and self.rng:NextNumber() < config.BotFinalTrust then
-					choice = failed
-				end
-				if photo and photo.proof and self.rng:NextNumber() < config.BotPhotoTrust then
-					choice = if self.suspects.A == self.double then "A" else "B"
-				end
-				if p == self.killer then -- le complice protège le Double
-					choice = if self.suspects.A == self.double then "B" else "A"
-				elseif p == self.medium and self.mediumKnows and self.rng:NextNumber() < 0.6 then
-					choice = if self.suspects.A == self.double then "A" else "B"
-				end
-				self:vote(p, choice)
-				if self.rng:NextNumber() < 0.6 then
-					self:emote(p, "point" .. choice)
-				end
+				self:vote(p, guess(p))
 			else
 				world:send(p, "vote", {})
 			end
 		end
 		for _, p in self.participants do
 			if not p.alive and not p.isBot then
-				world:send(p, "bet", {})
+				world:send(p, "bet", { counts = last })
+			elseif not p.alive and last and not self:isEvil(p) then
+				self:bet(p, guess(p))
 			end
 		end
 		local shownAt = world:now()
@@ -1793,12 +1704,23 @@ function Round:trial()
 					return stop()
 				end
 			end
+			for _, p in if last then self.participants else {} do
+				if not p.alive and not p.gone and not self.bets[p.id] then
+					return stop()
+				end
+			end
 			return stop() or world:now() - shownAt >= 4
 		end)
 	end
 
 	if not stop() then
-		local side = self.rules.tally(self.votes)
+		local ballots = table.clone(self.votes)
+		for _, p in if self.night >= config.MaxNights then self.participants else {} do
+			if not p.alive and not self:isEvil(p) then
+				ballots[p.id] = self.bets[p.id]
+			end
+		end
+		local side = self.rules.tally(ballots)
 		local chosen = side and self.suspects[side]
 		local doubleSide = if self.suspects.A == self.double then "A" else "B"
 		for _, p in voters do
@@ -1820,12 +1742,12 @@ function Round:trial()
 		end
 		self.returning = if #seers > 0 and self.returns > 0 and self.night < self.config.MaxNights then seers[self.rng:NextInteger(1, #seers)] else nil
 		local caught = chosen == self.double
-		local escapes = caught and self.masks > 1
+		local last = self.night >= config.MaxNights
 		self.phase = "REVEAL"
 		world:send(nil, "reveal", {
 			side = side,
 			wasDouble = caught,
-			escapes = escapes,
+			last = last, -- démasqué à la dernière nuit : la chasse finale commence
 			name = self.target.name,
 			doubleName = self.double.name,
 		})
@@ -1834,11 +1756,15 @@ function Round:trial()
 		world:reveal(self.suspects, self.double, side)
 		world:wait(config.RevealTime - 3)
 		if caught then
-			self.masks -= 1
-			self.unmasked = self.masks <= 0
-			self:sendProgress()
-		end
-		if chosen and not escapes then
+			if last then
+				self.unmasked = true
+			else
+				self.wounds += 1
+			end
+		elseif chosen and not last and self:humans() <= self:reserve() then
+			-- Sans lui, il n'y aurait plus assez de monde pour le prochain procès
+			world:send(nil, "toast", { text = "toast.spared", seconds = 5 })
+		elseif chosen then
 			world:sentence(chosen, plan.sentence) -- tout le monde le voit partir
 			self:eliminate(chosen, nil, plan.sentence)
 		end
@@ -1847,7 +1773,6 @@ function Round:trial()
 		end
 	end
 	self.question = nil
-	self.mirrorTurn = nil
 	self.suspects = nil
 	world:endTrial(self:living())
 end
@@ -1856,10 +1781,15 @@ function Round:run(forced)
 	self:chooseRoles(forced)
 	self:assignJobs(forced)
 	if self.hard then -- choisi après la création de la partie
-		self.needed -= math.floor(#self.participants * (self.config.FusesPerParticipant - self.config.FusesHard))
+		self.share = math.ceil(#self.participants * self.config.FusesHard)
+		self.needed = self.share
 	end
 	self:sendProgress()
-	for night = 1, self.config.MaxNights do
+	-- `jump` : le menu de test (Studio) commence à une autre nuit, ou tout droit à la chasse finale
+	if self.jump == "WAR" then
+		self.night, self.unmasked = self.config.MaxNights, true
+	end
+	for night = if self.jump == "WAR" then self.config.MaxNights + 1 else tonumber(self.jump) or 1, self.config.MaxNights do
 		self.night = night
 		self:calm()
 		if self:outcome() then
@@ -1875,6 +1805,9 @@ function Round:run(forced)
 		end
 		if self.target.alive then
 			self:trial()
+			self.judged = night == self.config.MaxNights -- condamner le vrai au dernier procès, c'est perdre
+		elseif night == self.config.MaxNights then -- celui qu'il imitait est parti : plus de doute possible
+			self.unmasked = true
 		end
 		if self:outcome() then
 			break
@@ -1882,11 +1815,15 @@ function Round:run(forced)
 		self.previousTarget = self.target
 		self.world:look(self.double, self.double)
 	end
-	local winner = self:outcome() or "DOUBLE" -- les nuits sont écoulées
 	-- Pourquoi ça s'arrête : écrit en toutes lettres sur l'écran de fin
-	local reason = if winner == "HUMANS"
-		then (if self.fuses >= self.needed then "escaped" elseif self.unmasked then "unmasked" else "left")
-		else (if self:outcome() then "alone" else "nights")
+	local winner, reason = self:outcome(), nil
+	if winner then
+		reason = if winner == "HUMANS" then "left" elseif self.judged then "nights" else "alone"
+	elseif self.unmasked then
+		winner, reason = self:war()
+	else
+		winner, reason = "DOUBLE", "nights" -- les trois nuits sont passées, il est toujours caché
+	end
 	self.phase = "END"
 	self:endFlaw()
 	for _, p in self:living() do
@@ -1898,7 +1835,6 @@ function Round:run(forced)
 		winner = winner,
 		doubleName = self.double.name,
 		killerName = self.killer and self.killer.name,
-		escaped = self.fuses >= self.needed,
 		reason = reason,
 		duration = self.config.EndTime,
 		finale = self.world:finale(self.double),

@@ -13,7 +13,7 @@ local Data = require(script.Parent.Data)
 local Leaderboards = require(script.Parent.Leaderboards)
 local MapBuilder = require(script.Parent.MapBuilder)
 local Monsters = require(script.Parent.Monsters)
-local Round = require(script.Parent.Round).setup(require(script.Parent.Questions), require(script.Parent.Duo), require(script.Parent.Beast), require(script.Parent.Finals))
+local Round = require(script.Parent.Round).setup(require(script.Parent.Questions), require(script.Parent.Duo), require(script.Parent.Beast), require(script.Parent.Finals), require(script.Parent.War))
 local Secrets = require(script.Parent.Secrets)
 local Shop = require(script.Parent.Shop)
 local Voice = require(script.Parent.Voice)
@@ -115,6 +115,7 @@ end
 Players.PlayerRemoving:Connect(function(player)
 	local p = world:_participant(player)
 	if p then
+		p.gone = true -- on n'attend plus son vote
 		world.round:eliminate(p)
 	end
 end)
@@ -195,7 +196,7 @@ end)
 
 -- ===== Actions des clients : jamais de confiance, tout est revérifié dans Round =====
 local lastAction = {}
-local testRole = nil
+local testRole, testJump = nil, nil
 toServer.OnServerEvent:Connect(function(player, kind, value)
 	local now = os.clock()
 	if now - (lastAction[player] or 0) < 0.1 then
@@ -251,6 +252,12 @@ toServer.OnServerEvent:Connect(function(player, kind, value)
 		end
 		return
 	end
+	if kind == "testJump" then
+		if RunService:IsStudio() and (value == "2" or value == "3" or value == "WAR") then
+			testJump = value -- pour une seule partie
+		end
+		return
+	end
 	local p = world:_participant(player)
 	if not p then
 		return
@@ -295,8 +302,6 @@ toServer.OnServerEvent:Connect(function(player, kind, value)
 		round:finishTask(p)
 	elseif kind == "trap" or kind == "doll" then
 		round:placeTrap(p, kind)
-	elseif kind == "emote" then
-		round:emote(p, value)
 	elseif kind == "bet" then
 		round:bet(p, value)
 	elseif kind == "power" then
@@ -307,8 +312,10 @@ toServer.OnServerEvent:Connect(function(player, kind, value)
 		round:whisper(p, value)
 	elseif kind == "answer" then
 		round:answer(p, value)
-	elseif kind == "mirror" then
-		round:reflect(p, value)
+	elseif kind == "shoot" then
+		round:gun(p, value)
+	elseif kind == "camo" then
+		round:camo(p)
 	elseif kind == "final" then
 		round:act(p, value)
 	elseif kind == "cross" then
@@ -406,6 +413,9 @@ local function playRound(hard)
 		hard, forced = true, "KILLER"
 	end
 	round.hard = hard
+	world.startBot = function(p) -- un bot revenu pour la chasse finale
+		Bots.start(world, round, p)
+	end
 	local ok, message = xpcall(function()
 		-- Les rôles sont tirés au début de run() ; les bots attendent la première phase
 		for _, p in participants do
@@ -414,6 +424,7 @@ local function playRound(hard)
 			end
 		end
 		round.forceEvent = if RunService:IsStudio() then Config.ForceEvent else nil
+		round.jump, testJump = testJump, nil
 		local winner = round:run(forced)
 		local awards, scares = Rules.awards(participants), {}
 		for _, p in participants do

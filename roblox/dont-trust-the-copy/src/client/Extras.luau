@@ -6,7 +6,7 @@ local UserInputService = game:GetService("UserInputService")
 local Extras = {}
 
 local PHRASES = { "alone", "help", "follow", "where", "him", "real", "prints", "trust" }
-local TALK = { CALM = true, HUNT = true, PHOTO = true, OPENING = true, QUESTION = true, ANSWERS = true, CROSS = true, VOTE = true }
+local TALK = { CALM = true, HUNT = true, PHOTO = true, OPENING = true, QUESTION = true, ANSWERS = true, CROSS = true, VOTE = true, WAR = true }
 local HAUNTS = { "door", "lamp", "knock", "write" }
 local MIST = 4 -- phrases à écrire sur une vitre
 local NUMBERS = {

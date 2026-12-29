@@ -114,6 +114,25 @@ local function build(point, look, own)
 	return { point = point, look = look, rig = rig, heart = heart, back = back, light = light, at = point.Position, stride = 0, steps = 0, voiceAt = 0, state = nil, own = own }
 end
 
+-- Fondu dans le décor (chasse finale) : presque rien quand il ne bouge pas, un frisson dans l'air quand il marche
+local function cloak(body, level)
+	if body.cloak == level then
+		return
+	end
+	body.cloak = level
+	body.skin = body.skin or {}
+	for _, object in body.rig.model:GetDescendants() do
+		if object:IsA("BasePart") or object:IsA("Decal") then
+			body.skin[object] = body.skin[object] or object.Transparency
+			object.Transparency = math.max(body.skin[object], level)
+		elseif object:IsA("Light") then
+			object.Enabled = level == 0
+		elseif object:IsA("ParticleEmitter") then
+			object.Enabled = level == 0
+		end
+	end
+end
+
 -- Un monstre, une image. Renvoie à quel point il fait peur ici (0 à 1), ou nil s'il n'est pas là.
 local function draw(point, look, active, dt)
 	local state = point:GetAttribute("State")
@@ -138,12 +157,29 @@ local function draw(point, look, active, dt)
 			way = root.CFrame.LookVector * Vector3.new(1, 0, 1)
 		end
 		local now = os.clock()
+		local hidden = point:GetAttribute("Camo") == true
+		if point:GetAttribute("Exposed") and not body.halo then
+			local halo = Instance.new("Highlight")
+			halo.FillTransparency, halo.OutlineColor = 1, Color3.fromRGB(230, 30, 20)
+			halo.DepthMode, halo.Adornee = Enum.HighlightDepthMode.AlwaysOnTop, body.rig.model
+			halo.Parent = body.rig.model
+			body.halo = halo
+		end
 		local before = body.at
 		local gap = target - body.at
 		-- Le serveur parle vingt fois par seconde : entre deux, il glisse
 		body.at = if gap.Magnitude > 16 then target else body.at + gap * math.min(1, dt * (if own then 30 else 9))
 		local moved = (body.at - before).Magnitude
 		body.way = if body.way then body.way:Lerp(way, math.min(1, dt * 8)) else way
+		body.speed = (body.speed or 0) + (moved / math.max(dt, 0.001) - (body.speed or 0)) * math.min(1, dt * 6)
+		cloak(body, if not hidden then 0 elseif own then 0.6 elseif body.speed > 3 then 0.93 else 0.985)
+		if hidden then -- il retient sa voix : seul son souffle le trahit, de tout près
+			body.voiceAt = now + 1.5
+			if not own and now >= (body.breathAt or 0) then
+				body.breathAt = now + random:NextNumber(1.8, 2.8)
+				Sfx.play(Sounds.Haunt.breath, 1.7, body.heart, 0.62)
+			end
+		end
 		body.stride += moved * (if state == "chase" then 0.75 else 0.5)
 		-- Son corps ne glisse pas : il saute d'une position à la suivante, comme une vidéo à laquelle il manque des images
 		if now >= (body.jumpAt or 0) then
@@ -218,11 +254,11 @@ local function draw(point, look, active, dt)
 		end
 		if body.stride / math.pi > body.steps + 1 then
 			body.steps = math.floor(body.stride / math.pi)
-			Sfx.play(Sounds.Haunt.run, if roof then 0.5 else 2.4, body.heart, if state == "chase" then 0.8 else 0.55, 3)
+			Sfx.play(Sounds.Haunt.run, if hidden then 0.35 elseif roof then 0.5 else 2.4, body.heart, if state == "chase" then 0.8 else 0.55, 3)
 		end
 
 		-- La peur : sa distance, à travers les murs et sans jamais le montrer
-		local close = if own then 0 elseif math.abs(camera.CFrame.Y - body.at.Y) > 14 then 0 else math.clamp(1 - (distance - 9) / 46, 0, 1)
+		local close = if own or hidden then 0 elseif math.abs(camera.CFrame.Y - body.at.Y) > 14 then 0 else math.clamp(1 - (distance - 9) / 46, 0, 1)
 		if active() and not own and state == "chase" and distance < 26 then
 			local quake = 0.12 * (1 - distance / 26)
 			camera.CFrame *= CFrame.new(random:NextNumber(-quake, quake), random:NextNumber(-quake, quake), 0)
@@ -245,7 +281,7 @@ function Prowler.start(look, active)
 	end
 	RunService.RenderStepped:Connect(function(dt)
 		local had = next(bodies) ~= nil
-		local fear, spots, others = 0, {}, false
+		local fear, spots, others, seen = 0, {}, false, 0
 		for point in points do
 			local ok, close = pcall(draw, point, look, active, dt)
 			if not ok then
@@ -253,14 +289,17 @@ function Prowler.start(look, active)
 				drop(point)
 			elseif close then
 				fear = math.max(fear, close)
-				table.insert(spots, bodies[point].at)
+				if not point:GetAttribute("Camo") then
+					table.insert(spots, bodies[point].at) -- caché, il ne fait pas trembler les lampes
+				end
+				seen += 1
 				others = others or not bodies[point].own
 			end
 			if not point.Parent then
 				points[point] = nil
 			end
 		end
-		if #spots == 0 then
+		if seen == 0 then
 			if had then
 				quiet()
 			end

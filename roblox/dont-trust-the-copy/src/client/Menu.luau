@@ -15,6 +15,7 @@ local Menu = {}
 local Ui = require(script.Parent:WaitForChild("Ui"))
 
 local GREY, GREEN, VIOLET = Ui.Color.grey, Ui.Color.green, Ui.Color.violet
+local JUMPS = { "2", "3", "WAR" }
 local SCENES = { "stand", "ceiling", "mirror", "door", "crawl" }
 local ROLES = { "DETECTIVE", "MEDIUM", "GUARD", "KILLER", "BEAST", "DOUBLE", "TARGET", "RANDOM" }
 local SCARES = { "wave", "torch", "steps" }
@@ -100,7 +101,7 @@ function Menu.start(ui)
 			grid.LayoutOrder = n
 			grid.Parent = body
 			for i, name in list do
-				local b = ui.button(grid, if list == ROLES then t("role.name." .. name) else name, color, function()
+				local b = ui.button(grid, if list == ROLES then t("role.name." .. name) elseif list == JUMPS then t("menu.jump." .. name) else name, color, function()
 					show(false)
 					task.spawn(run, name)
 				end)
@@ -113,6 +114,11 @@ function Menu.start(ui)
 		line(ROLES, Ui.Color.blue, function(name)
 			ui.send("testRole", name)
 			ui.toast({ k = "menu.test.role", role = t("role.name." .. name) }, 5)
+		end)
+		-- Commencer la prochaine partie plus loin
+		line(JUMPS, Ui.Color.orange, function(name)
+			ui.send("testJump", name)
+			ui.toast("menu.test.jump", 6)
 		end)
 		line(EVENTS, VIOLET, function(name)
 			if not Events.rehearse(name) then

@@ -1,4 +1,5 @@
--- La dernière épreuve du procès, une par nuit : la suite, le détecteur, le souffle.
+-- La dernière épreuve du procès, une par nuit : « ne te retourne pas », « le noir », « ne respire plus ».
+-- Aucune jauge à lire : ce sont les corps des deux suspects qui parlent.
 -- Les trois suivent la même règle : le vrai et le faux jouent au même jeu, mais le Double a un désavantage qu'il doit cacher.
 -- Chacune renvoie le côté qui s'en est nettement moins bien sorti ("A", "B"), ou nil.
 -- Aucune API Roblox ici : tout passe par `world`, comme dans Round.
@@ -26,93 +27,17 @@ function Finals.install(Round)
 	-- Le vrai et le Double savent chacun ce qui les attend ; personne d'autre ne le lit
 	local function brief(self, kind, seconds, stop)
 		self:setPhase("FINAL", seconds, "final." .. kind .. ".title", "final." .. kind .. ".sub")
-		if kind == "breath" then
-			self.world:trialBeast() -- il entre dès l'annonce : on a le temps de le voir
-		end
-		self.world:send(self.target, "toast", { text = "final." .. kind .. ".real", seconds = 4 })
-		self.world:send(self.double, "toast", { text = "final." .. kind .. ".double", seconds = 4 })
-		self:waitPhase(3.5, stop)
+		self.world:trialBeast(self.suspects) -- il entre dès l'annonce : on a le temps de le voir
+		self.world:send(self.target, "toast", { text = "final." .. kind .. ".real", seconds = 6 })
+		self.world:send(self.double, "toast", { text = "final." .. kind .. ".double", seconds = 6 })
+		self:waitPhase(4.5, stop) -- le temps de lire et de le regarder entrer
 	end
 
-	-- NUIT 1, LA SUITE : des signes s'affichent, il faut les refaire dans l'ordre. Le Double les voit bien moins longtemps.
-	-- Les choix apparaissent en direct : il peut copier l'autre, mais tout le monde le voit attendre.
-	function Round:final_memory(stop)
-		local c, world, rng = self.config.Memory, self.world, self.rng
-		local errors, slow = { A = 0, B = 0 }, { A = 0, B = 0 }
-		brief(self, "memory", 3.5 + #c.Lengths * (c.Show + c.Time + c.Result), stop)
-		for _, length in c.Lengths do
-			if stop() then
-				break
-			end
-			local signs = {}
-			for i = 1, length do
-				signs[i] = rng:NextInteger(1, c.Signs)
-			end
-			for _, p in self.participants do
-				world:send(p, "final", { step = "show", signs = signs, seconds = if p == self.double then c.ShowDouble else c.Show })
-			end
-			self:waitPhase(c.Show, stop)
-			if stop() then
-				break
-			end
-			local began = world:now()
-			local picks, ended = { A = {}, B = {} }, {}
-			self.final = {
-				act = function(side, value)
-					local mine = picks[side]
-					if type(value) ~= "number" or value % 1 ~= 0 or value < 1 or value > c.Signs or #mine >= length then
-						return false
-					end
-					table.insert(mine, value)
-					if #mine == length then
-						ended[side] = world:now() - began
-					end
-					world:send(nil, "final", { step = "pick", side = side, n = #mine, sign = value })
-					return true
-				end,
-			}
-			local bots = {}
-			for side, suspect in self.suspects do
-				if suspect.isBot then
-					bots[side] = { p = suspect, at = rng:NextNumber(0.9, 1.6) }
-				else
-					world:send(suspect, "final", { step = "input", kind = "memory", side = side })
-				end
-			end
-			self:waitPhase(c.Time, function()
-				for side, bot in bots do
-					local n = #picks[side] + 1
-					if n <= length and world:now() - began >= bot.at then
-						bot.at += rng:NextNumber(0.5, 1.3)
-						local sure = if bot.p == self.double then c.BotDouble else c.BotReal
-						self:act(bot.p, if rng:NextNumber() < sure then signs[n] else rng:NextInteger(1, c.Signs))
-					end
-				end
-				return stop() or (ended.A ~= nil and ended.B ~= nil)
-			end)
-			self.final = nil
-			if stop() then
-				break
-			end
-			for side in self.suspects do
-				for i, sign in signs do
-					errors[side] += if picks[side][i] == sign then 0 else 1
-				end
-				slow[side] += ended[side] or c.Time
-			end
-			world:send(nil, "final", { step = "result", signs = signs })
-			self:waitPhase(c.Result, stop)
-		end
-		if errors.A ~= errors.B then
-			return if errors.A > errors.B then "A" else "B"
-		end
-		return if math.abs(slow.A - slow.B) < 2 then nil elseif slow.A > slow.B then "A" else "B"
-	end
-
-	-- NUIT 2, LE DÉTECTEUR : chacun retient son aiguille au centre. Elle saute au même instant pour les deux, plus fort chez le Double.
-	function Round:final_needle(stop)
-		local c, world, rng = self.config.Needle, self.world, self.rng
-		brief(self, "needle", 3.5 + c.Time, stop)
+	-- NUIT 1, « NE TE RETOURNE PAS » : le monstre est debout derrière eux. Quelque chose leur tourne la tête vers lui ;
+	-- ils résistent. La tête du Double est tirée plus fort. Tout le monde voit les têtes tourner.
+	function Round:final_stare(stop)
+		local c, world, rng = self.config.Stare, self.world, self.rng
+		brief(self, "stare", 4.5 + c.Time, stop)
 		local value, red, pushed = { A = 0, B = 0 }, { A = 0, B = 0 }, { A = -1, B = -1 }
 		self.final = {
 			act = function(side, way)
@@ -127,7 +52,7 @@ function Finals.install(Round)
 		}
 		for side, suspect in self.suspects do
 			if not suspect.isBot then
-				world:send(suspect, "final", { step = "input", kind = "needle", side = side })
+				world:send(suspect, "final", { step = "input", kind = "stare", side = side })
 			end
 		end
 		local began, last, jump = world:now(), world:now(), world:now() + 1
@@ -136,15 +61,15 @@ function Finals.install(Round)
 				local now = world:now()
 				local dt = now - last
 				last = now
-				local kick = now >= jump and now - began < c.Time - 1
-				if kick then
+				local pull = now >= jump and now - began < c.Time - 1
+				if pull then
 					jump = now + rng:NextNumber(c.Gap[1], c.Gap[2])
 				end
 				for side, suspect in self.suspects do
 					local v = value[side]
-					v += v * c.Slide * dt -- plus elle penche, plus elle tombe
-					if kick then
-						local force = (0.6 + 0.8 * rng:NextNumber()) * (if suspect == self.double then c.KickDouble else c.Kick)
+					v += v * c.Slide * dt -- plus elle tourne, plus elle tourne vite
+					if pull then
+						local force = (0.6 + 0.8 * rng:NextNumber()) * (if suspect == self.double then c.PullDouble else c.Pull)
 						v += if rng:NextInteger(1, 2) == 1 then force else -force
 					end
 					value[side] = math.clamp(v, -1, 1)
@@ -155,7 +80,7 @@ function Finals.install(Round)
 						red[side] += dt
 					end
 				end
-				world:send(nil, "final", { step = "needle", A = value.A, B = value.B, kick = kick or nil })
+				world:send(nil, "final", { step = "gaze", A = value.A, B = value.B })
 				return stop()
 			end)
 		end
@@ -163,11 +88,74 @@ function Finals.install(Round)
 		return if math.abs(red.A - red.B) < 0.8 then nil elseif red.A > red.B then "A" else "B"
 	end
 
+	-- NUIT 2, « LE NOIR » : la lumière s'éteint, et leur corps se tord tout seul. Ils ont trois secondes pour se remettre droits,
+	-- os après os. La lumière revient : celui qui est encore tordu se trahit. Le Double a plus d'os à remettre.
+	function Round:final_dark(stop)
+		local c, world, rng = self.config.Dark, self.world, self.rng
+		local WAYS = { "left", "right" }
+		brief(self, "dark", 4.5 + c.Turns * (c.Time + c.Light), stop)
+		local bent = { A = 0, B = 0 }
+		for turn = 1, c.Turns do
+			if stop() then
+				break
+			end
+			local need, done, want, at = {}, { A = 0, B = 0 }, {}, {}
+			world:send(nil, "final", { step = "dark", turn = turn, seconds = c.Time })
+			local function ask(side)
+				want[side] = WAYS[rng:NextInteger(1, 2)]
+				if not self.suspects[side].isBot then
+					world:send(self.suspects[side], "final", {
+						step = "bone",
+						side = side,
+						way = if done[side] < need[side] then want[side] else nil,
+						left = need[side] - done[side],
+					})
+				end
+			end
+			for side, suspect in self.suspects do
+				need[side] = if suspect == self.double then c.BonesDouble else c.Bones
+				at[side] = world:now() + rng:NextNumber(0.4, 0.8)
+				ask(side)
+			end
+			self.final = {
+				act = function(side, way)
+					if (way ~= "left" and way ~= "right") or done[side] >= need[side] then
+						return false
+					end
+					done[side] = if way == want[side] then done[side] + 1 else math.max(0, done[side] - 1)
+					world:send(nil, "final", { step = "crack" }) -- on entend les os, jamais de qui
+					ask(side)
+					return true
+				end,
+			}
+			self:waitPhase(c.Time, function()
+				for side, suspect in self.suspects do
+					if suspect.isBot and world:now() >= at[side] and done[side] < need[side] then
+						at[side] = world:now() + rng:NextNumber(c.BotPace[1], c.BotPace[2])
+						local other = if want[side] == "left" then "right" else "left"
+						self:act(suspect, if rng:NextNumber() < c.BotSkill then want[side] else other)
+					end
+				end
+				return stop()
+			end)
+			self.final = nil
+			if stop() then
+				break
+			end
+			local left = { A = 1 - done.A / need.A, B = 1 - done.B / need.B }
+			bent.A += left.A
+			bent.B += left.B
+			world:send(nil, "final", { step = "lit", turn = turn, last = turn == c.Turns, seconds = c.Light, A = left.A, B = left.B })
+			self:waitPhase(c.Light, stop)
+		end
+		return if math.abs(bent.A - bent.B) < c.Doubt then nil elseif bent.A > bent.B then "A" else "B"
+	end
+
 	-- NUIT 3, LE SOUFFLE : le monstre entre dans la salle et se penche sur l'un, puis sur l'autre. Celui qu'il flaire doit
 	-- retenir son souffle. Le Double est prévenu en retard. On ne peut pas tenir tout le temps : l'air manque.
 	function Round:final_breath(stop)
 		local c, world, rng = self.config.Breath, self.world, self.rng
-		brief(self, "breath", 3.5 + c.Visits * 2 * (c.Gap[2] + c.Warn + c.Lean + c.After), stop)
+		brief(self, "breath", 4.5 + c.Visits * 2 * (c.Gap[2] + c.Warn + c.Lean + c.After), stop)
 		local caught = { A = 0, B = 0 }
 		local held, tired = {}, { A = 0, B = 0 }
 		local function hold(side, on)

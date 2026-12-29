@@ -1,6 +1,6 @@
 -- Tous les réglages du jeu sont ici : change une valeur, relance, teste.
 return {
-	Version = "2.6.1", -- affichée dans le diagnostic
+	Version = "2.7", -- affichée dans le diagnostic
 	Blood = true, -- un peu de sang sombre quand il arrache la tête ; faux : la même scène, sans une goutte
 	-- TEST DANS STUDIO UNIQUEMENT : "DOUBLE", "KILLER", "TARGET" (le vrai copié), "WITNESS", "DETECTIVE", "MEDIUM", "GUARD" ou nil (hasard)
 	ForceRole = nil :: string?,
@@ -13,12 +13,28 @@ return {
 	MaxParticipants = 12,
 	MinParticipants = 8, -- complété par des bots s'il manque des joueurs
 	MaxNights = 3,
-	FusesHard = 7.6, -- en mode difficile : plus à réparer, et l'on meurt davantage
-	DoubleMasks = 2, -- il faut démasquer le Double ce nombre de fois pour le bannir
+	Reserve = 2, -- humains que les monstres laissent toujours en vie avant la chasse finale
 	BigGroup = 11, -- à partir de ce nombre de participants, deux victimes possibles par nuit
-	FusesPerParticipant = 6.6, -- fusibles à poser pour s'échapper = ce nombre x participants
+	FusesPerParticipant = 2.6, -- fusibles pour rallumer la maison pour la nuit = ce nombre x participants
+	FusesHard = 3.2, -- la même chose en mode difficile
+	PoweredSight = 18, -- maison rallumée : le monstre ne repère plus personne au-delà
 
-	FusesExtra = 4, -- fusibles en plus par participant au-delà de MinParticipants
+	-- LA CHASSE FINALE, si le Double est démasqué au troisième procès (src/server/War.luau)
+	War = {
+		Ready = 5, -- le temps de comprendre et de lever son fusil
+		Time = 200, -- puis le jour se lève, et le jour les tue
+		Expose = 130, -- à partir de là, plus de camouflage : tout le monde voit les monstres
+		Reload = 0.85, -- entre deux tirs ; les balles sont illimitées
+		Range = 130,
+		Width = 2.6, -- largeur d'un monstre pour une balle
+		Life = 2, -- coups de griffe qu'un humain encaisse
+		Toughness = 5, -- balles à mettre par humain présent, réparties entre les monstres
+		Wound = 0.12, -- résistance perdue pour chaque démasquage des nuits 1 et 2
+		ClawWait = 1.6,
+		Camo = 8, -- durée du camouflage, puis attente
+		CamoWait = 9,
+		BotAim = 0.5, -- chance qu'un bot touche
+	},
 
 	-- Durées en secondes
 	LobbyTime = 20,
@@ -30,30 +46,24 @@ return {
 	OpeningTime = 4, -- le nom du procès s'affiche, la salle se dévoile
 
 	-- UN PROCÈS PAR NUIT, de plus en plus lourd. questions : combien ; cross : les votants choisissent la dernière ;
-	-- mirror : le Test du miroir ; final : la dernière épreuve (src/server/Finals.luau) ; sentence : la mort du condamné
+	-- final : la dernière épreuve (src/server/Finals.luau) ; sentence : la mort du condamné
 	Trials = {
-		{ questions = 2, final = "memory", sentence = "floor" },
-		{ questions = 2, cross = true, final = "needle", sentence = "ceiling" },
-		{ questions = 3, mirror = true, final = "breath", sentence = "rush" },
+		{ questions = 2, final = "stare", sentence = "floor" },
+		{ questions = 2, cross = true, final = "dark", sentence = "ceiling" },
+		{ questions = 3, final = "breath", sentence = "rush" },
 	},
 	CrossTime = 8,
-	BotFinalTrust = 0.35, -- chance qu'un bot vote d'après la dernière épreuve
-	-- Nuit 1, la suite de signes. Lengths : longueur de chaque manche ; ShowDouble : le temps qu'a le Double pour les lire
-	Memory = { Signs = 4, Lengths = { 3, 4 }, Show = 2.8, ShowDouble = 0.9, Time = 8, Result = 2.2, BotReal = 0.94, BotDouble = 0.8 },
-	-- Nuit 2, l'aiguille. Kick : force des sauts ; Push : ce que rend un appui ; Red : début du rouge
-	Needle = { Time = 14, Kick = 0.42, KickDouble = 0.54, Gap = { 1.1, 2.1 }, Slide = 0.5, Push = 0.15, Every = 0.1, Red = 0.6, BotSkill = 0.4 },
+	BotFinalTrust = 0.6, -- chance qu'un bot vote d'après la dernière épreuve
+	-- Nuit 1, « ne te retourne pas ». Pull : force qui tourne la tête ; Push : ce que rend un appui ; Red : tête trop tournée
+	Stare = { Time = 14, Pull = 0.42, PullDouble = 0.54, Gap = { 1.1, 2.1 }, Slide = 0.5, Push = 0.15, Every = 0.1, Red = 0.6, BotSkill = 0.4 },
+	-- Nuit 2, « le noir ». Bones : os à remettre à chaque coupure ; Doubt : écart minimal pour que ça compte
+	Dark = { Turns = 4, Time = 3.2, Light = 2.4, Bones = 3, BonesDouble = 4, BotPace = { 0.5, 1 }, BotSkill = 0.88, Doubt = 0.3 },
 	-- Nuit 3, le souffle. Warn : entre l'alerte et son museau ; Lag : retard du Double ; Air : apnée maximale ; Visits : par suspect
 	Breath = { Visits = 2, Warn = 1.25, Lag = 0.5, Lean = 0.9, After = 1.1, Gap = { 0.8, 2 }, Air = 2.6, Tired = 1, BotFail = 0.12 },
 
-	-- Le Test du miroir : les deux suspects obéissent au même ordre, le Double l'apprend en retard
-	MirrorTurns = 3,
-	MirrorTime = 2.8, -- temps pour faire le geste
-	MirrorLag = 0.7, -- retard du Double : plus petit = plus dur à démasquer
-	MirrorGap = { 0.9, 2.2 }, -- attente imprévisible entre deux ordres
-	BotMirrorTrust = 0.3, -- chance qu'un bot vote d'après le miroir
 	VoteTime = 15,
 	RevealTime = 7,
-	EndTime = 31, -- scène de fin (7,4 s, et 4 de danse si le Double gagne), pire mort de la partie (5 s), puis bilan
+	EndTime = 34, -- scène de fin (14,5 s au plus), pire mort de la partie (5 s), puis bilan
 
 	-- Pouvoirs des métiers, une fois par nuit pendant la chasse (touche H)
 	PowerRange = 15, -- Détective : distance du joueur suivi
@@ -189,7 +199,6 @@ return {
 	-- Cachettes
 	HideTime = 8,
 	HideCooldown = 18,
-	EmoteCooldown = 1.5,
 	BotHideChance = 0.12,
 
 	-- Bots

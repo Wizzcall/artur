@@ -1,4 +1,5 @@
--- La vue pendant la partie : dans les yeux du personnage. La souris tourne la tête sans rien maintenir.
+-- La vue pendant la partie : dans les yeux du personnage, ou de dos, vivant comme fantôme.
+-- Dans les deux cas, la souris tourne la caméra partout, vers le haut aussi, sans rien maintenir.
 -- Un panneau s'ouvre, ou Alt gauche est maintenu : le curseur revient.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -16,7 +17,7 @@ function View.set(on)
 	end
 end
 
--- playing() : vrai quand le joueur est vivant, dans la maison ; guis : les interfaces à surveiller
+-- playing() : vrai quand le joueur marche dans la maison ; guis : les interfaces à surveiller
 function View.start(playing, cursor, guis)
 	local player = Players.LocalPlayer
 	local Beast = require(script.Parent:WaitForChild("Beast"))
@@ -41,6 +42,7 @@ function View.start(playing, cursor, guis)
 	end
 
 	local inside, checkAt, window = false, 0, false
+	local steering, last = false, nil -- de dos : la souris est tenue au centre, et la caméra la suit
 	UserInputService.InputBegan:Connect(function(input)
 		if input.KeyCode == Enum.KeyCode.N and playing() and not Beast.on() and not UserInputService:GetFocusedTextBox() then
 			View.set(not View.first)
@@ -81,7 +83,30 @@ function View.start(playing, cursor, guis)
 				end)
 			end
 		end
-		free.Visible = inside and (window or cursor() or UserInputService:IsKeyDown(Enum.KeyCode.LeftAlt))
+		local pointer = window or cursor() or UserInputService:IsKeyDown(Enum.KeyCode.LeftAlt)
+		free.Visible = inside and pointer
+		-- De dos, Roblox ne tourne la caméra que clic droit maintenu : elle restait bloquée. On la tourne nous-mêmes.
+		local camera = workspace.CurrentCamera
+		local steer = not inside and not pointer and UserInputService.MouseEnabled and root ~= nil and playing() and camera.CameraType == Enum.CameraType.Custom
+		if steer then
+			UserInputService.MouseBehavior = Enum.MouseBehavior.LockCenter
+			local move, now2 = UserInputService:GetMouseDelta(), camera.CFrame
+			local still = last and last.LookVector:Dot(now2.LookVector) > 0.999999
+			if steering and still and move.Magnitude > 0 then -- Roblox ne l'a pas déjà fait
+				local focus = camera.Focus.Position
+				local far = (now2.Position - focus).Magnitude
+				local pitch, yaw = now2:ToOrientation()
+				local gain = 0.0045 * UserSettings():GetService("UserGameSettings").MouseSensitivity
+				pitch = math.clamp(pitch - move.Y * gain, -1.3, 1.3)
+				local turn = CFrame.fromOrientation(pitch, yaw - move.X * gain, 0)
+				camera.CFrame = CFrame.new(focus) * turn * CFrame.new(0, 0, far)
+			end
+			last = camera.CFrame
+		elseif steering then
+			UserInputService.MouseBehavior = Enum.MouseBehavior.Default
+			last = nil
+		end
+		steering = steer
 	end)
 end
 

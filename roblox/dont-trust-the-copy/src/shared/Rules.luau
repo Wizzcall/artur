@@ -4,8 +4,8 @@ local Rules = {}
 
 export type Outcome = "HUMANS" | "DOUBLE"
 
-function Rules.outcome(doubleAlive: boolean, humansAlive: number, fuses: number, needed: number): Outcome?
-	if not doubleAlive or fuses >= needed then
+function Rules.outcome(doubleAlive: boolean, humansAlive: number): Outcome?
+	if not doubleAlive then
 		return "HUMANS"
 	elseif humansAlive < 2 then
 		return "DOUBLE" -- plus assez de monde pour un vrai et un témoin
@@ -59,7 +59,7 @@ end
 -- Pièces gagnées par un participant à la fin de la partie
 function Rules.reward(rewards: { [string]: number }, p: any, isEvil: boolean, winner: Outcome): (number, boolean)
 	local won = (winner == "DOUBLE") == isEvil
-	local coins = rewards.played + (p.goodVotes or 0) * rewards.goodVote + (p.kills or 0) * rewards.kill + (p.goodBets or 0) * rewards.goodBet
+	local coins = rewards.played + (p.goodVotes or 0) * rewards.goodVote + math.min(p.kills or 0, 5) * rewards.kill + (p.goodBets or 0) * rewards.goodBet
 	if p.alive then
 		coins += rewards.survived
 	end

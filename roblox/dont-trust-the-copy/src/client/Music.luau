@@ -77,7 +77,7 @@ end
 local bed, rise, near, chase = layer(), layer(), layer(), layer()
 
 -- Le niveau du fond et de la montée, selon l'avancement de la phase (0 à 1)
-local RISES = { LOBBY = 0.4, CALM = 1, HUNT = 1.2, QUESTION = 1, MIRROR = 1, FINAL = 1.2, VOTE = 1.2 }
+local RISES = { LOBBY = 0.4, CALM = 1, HUNT = 1.2, QUESTION = 1, WAR = 1.2, FINAL = 1.2, VOTE = 1.2 }
 local climb = 0
 local floor = 0
 function Music.climb(name, progress) -- séparé pour pouvoir être vérifié sans Roblox
@@ -94,7 +94,7 @@ function Music.play(name, seconds)
 	climb += 1
 	local mine, start = climb, os.clock()
 	-- Au procès, une seule musique du début à la dernière question ; l'épreuve finale a la sienne, celle de la chasse
-	local piece = if name == "OPENING" or name == "CROSS" then "QUESTION" elseif name == "FINAL" then "HUNT" else name
+	local piece = if name == "OPENING" or name == "CROSS" then "QUESTION" elseif name == "FINAL" then "HUNT" elseif name == "WAR" then "CHASE" else name
 	bed.set(piece, if name then 0.7 else 0, 1.8)
 	rise.set(nil, 0, 1.5)
 	floor = 0
@@ -104,7 +104,7 @@ function Music.play(name, seconds)
 				task.wait(2)
 				if climb == mine then
 					local low, high = Music.climb(name, math.min(1, (os.clock() - start) / seconds))
-					bed.set(if Sounds.Music[name] then name else nil, low, 2)
+					bed.set(piece, low, 2)
 					rise.set("RISE", high, 2.5)
 					-- Le dernier quart : une troisième nappe, dissonante, même si le monstre est loin
 					floor = if name == "CALM" or name == "HUNT" then math.clamp((os.clock() - start) / seconds * 4 - 3, 0, 1) * 0.6 else 0
@@ -115,7 +115,7 @@ function Music.play(name, seconds)
 			end
 		end)
 	end
-	if name ~= "HUNT" then
+	if name ~= "HUNT" and name ~= "WAR" then
 		near.set(nil, 0, 1)
 		chase.set(nil, 0, 1)
 	end
@@ -123,7 +123,7 @@ end
 
 -- danger : 0 il est loin, 1 il est sur toi. La nappe ne démarre qu'à partir d'un vrai danger.
 function Music.tension(danger)
-	if phase == "HUNT" then
+	if phase == "HUNT" or phase == "WAR" then
 		danger = math.max(danger, floor)
 		near.set("NEAR", if danger < 0.12 then 0 else danger, 0.6)
 	end

@@ -174,7 +174,7 @@ function Weather.fog(on)
 end
 
 function Weather.phase(name, map, playing)
-	place, active = map, playing and (name == "CALM" or name == "BLACKOUT" or name == "HUNT")
+	place, active = map, playing and (name == "CALM" or name == "BLACKOUT" or name == "HUNT" or name == "WAR")
 	if not active and foggy then
 		Weather.fog(false)
 	end

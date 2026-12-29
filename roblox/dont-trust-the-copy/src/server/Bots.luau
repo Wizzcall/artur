@@ -42,7 +42,7 @@ function Bots.start(world, round, bot)
 	bot.swing = animate(humanoid)
 
 	local function active()
-		return bot.alive and world.round == round and round:canInteract(bot)
+		return bot.alive and world.round == round and humanoid.Parent ~= nil and (round:canInteract(bot) or round.phase == "WAR")
 	end
 
 	-- Avance vers un point. Coincé ? Il saute, fait un pas de côté et cherche un autre chemin.
@@ -312,9 +312,75 @@ function Bots.start(world, round, bot)
 		end
 	end
 
+	-- LA CHASSE FINALE. Un humain reste avec les autres et tire sur ce qu'il voit ; un monstre fonce, ou se cache et attend.
+	local function nearest(evil)
+		local best, near = nil, math.huge
+		for _, p in round:living() do
+			if p ~= bot and round:isEvil(p) == evil then
+				local distance = world:distance(bot, p)
+				-- Fondu dans le décor, il ne se voit que de tout près
+				if distance < near and not (evil and p.beast and p.beast.camoUntil and distance > 8) then
+					best, near = p, distance
+				end
+			end
+		end
+		return best, near
+	end
+	local function fight()
+		if world:now() < round.phaseStart + Config.War.Ready then
+			task.wait(0.3)
+			return
+		end
+		if round:isEvil(bot) then
+			humanoid.WalkSpeed = Config.BotWalkSpeed * 1.08
+			local prey, distance = nearest(false)
+			local goal = prey and world.root(prey)
+			if not goal then
+				return
+			end
+			if distance > 20 and distance < 50 and rng:NextNumber() < 0.35 then
+				round:camo(bot)
+			end
+			walkTo(goal.Position, 2.5, function()
+				return world:distance(bot, prey) <= Config.Beast.Reach - 1.5
+			end)
+			if active() then
+				round:claw(bot)
+			end
+			return
+		end
+		local monster, distance = nearest(true)
+		local goal = monster and world.root(monster)
+		if goal and distance < 60 and world:sees(bot, monster) then
+			humanoid:MoveTo(root.Position)
+			local aim = goal.Position + Vector3.new(0, 1.2, 0) - root.Position - Vector3.new(0, 1.5, 0)
+			root.CFrame = CFrame.lookAt(root.Position, root.Position + aim * Vector3.new(1, 0, 1))
+			local off = if rng:NextNumber() < Config.War.BotAim then 0 else 0.3
+			round:gun(bot, (aim.Unit + Vector3.new(rng:NextNumber(-off, off), rng:NextNumber(-off, off) * 0.5, rng:NextNumber(-off, off))).Unit)
+			task.wait(rng:NextNumber(0.9, 1.5))
+			if distance < 16 then -- trop près : il recule en courant
+				walkTo(root.Position - aim.Unit * Vector3.new(12, 0, 12), 1)
+			end
+			return
+		end
+		local friend, gap = nearest(false)
+		if friend and gap > 12 and rng:NextNumber() < 0.7 then
+			walkTo(world.root(friend).Position, 3, function()
+				return world:distance(bot, friend) < 8
+			end)
+		else
+			walkTo(world.arena.spawns[rng:NextInteger(1, #world.arena.spawns)], 3)
+		end
+	end
+
 	task.spawn(function()
 		while bot.alive and world.round == round and humanoid.Parent do
-			if active() then
+			if round.phase == "WAR" then
+				local ok, message = pcall(fight)
+				if not ok then
+					warn("Bot au combat : " .. tostring(message))
+				end
+			elseif active() then
 				local hunting = round:isEvil(bot)
 					and round.phase == "HUNT"
 					and round.strikes > 0
