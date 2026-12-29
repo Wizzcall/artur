@@ -20,9 +20,9 @@
       "$properties": {
         "Technology": "Future",
         "ClockTime": 0,
-        "Brightness": 0.6,
-        "Ambient": [0.07, 0.075, 0.11],
-        "OutdoorAmbient": [0.09, 0.1, 0.16],
+        "Brightness": 0.35,
+        "Ambient": [0.055, 0.046, 0.042],
+        "OutdoorAmbient": [0.06, 0.068, 0.11],
         "EnvironmentDiffuseScale": 0,
         "EnvironmentSpecularScale": 0.1,
         "GlobalShadows": true,

@@ -35,6 +35,7 @@ local filChapitre = nil -- coroutine du chapitre en cours
 local objets = {} -- objets et invites du chapitre, nettoyés à chaque relance
 local connexions = {}
 local depart = CFrame.new(0, 4, 76)
+local photos, total = {}, 5 -- souvenirs déjà trouvés pendant cette histoire
 local ours = false -- l'ours d'Emma, objet secret qui change la fin
 local protege = {}
 local dernierAppel = {}
@@ -89,6 +90,20 @@ Veilleuse.cibles = function()
 	return liste
 end
 
+Veilleuse.caches = function()
+	local liste = {}
+	for _, casier in Carte.casiers do
+		local j = casier.occupant
+		if j and j:GetAttribute("Statut") == "EnJeu" then
+			table.insert(liste, { j, casier })
+		end
+	end
+	return liste
+end
+local function gains()
+	return if workspace:GetAttribute("Cauchemar") then Config.Cauchemar.Gains else 1
+end
+
 ------------------------------------------------ outils de narration
 local function parler(qui, texte, duree)
 	local d = duree or 1.6 + #texte * 0.055
@@ -139,6 +154,31 @@ local function note(x, y, z, titre, texte, rappel)
 		end
 	end)
 end
+-- Souvenirs : photos cachées, payées une seule fois par histoire
+local SOUVENIRS = {
+	{ -28.6, 0.12, 20.6, "Été, dix ans plus tôt", "Emma souffle ses huit bougies.\n\nAu fond, dans l'encadrement de la porte, quelqu'un de trop grand applaudit." },
+	{ 5.6, 0.12, -11.4, "Le débarras", "Emma joue à cache-cache.\n\nAu dos : « Mamie me trouve toujours. Même quand je ne respire plus. »" },
+	{ 5.8, 13.12, 3.4, "Photo de famille", "Toi, Emma, Mamie Odette.\n\nLe visage de Mamie a été gratté avec un ongle." },
+	{ 20.6, 0.12, -13.4, "Jour d'enterrement", "Tout le monde est en noir autour du cercueil.\n\nÀ la fenêtre de l'étage, une silhouette regarde la cérémonie." },
+	{ -9, -12.88, -24.6, "Dernière photo", "La photo est toute noire.\n\nEn la penchant vers la lampe, tu distingues deux petits points blancs.\n\nElle est datée d'aujourd'hui." },
+}
+local function souvenirs(premier, dernier)
+	for i = premier, dernier do
+		local d = SOUVENIRS[i]
+		if not photos[i] then
+			poser("Photo", d[1], d[2], d[3], "Ramasser", "Vieille photo", true, function(joueur)
+				photos[i] = true
+				local n = 0
+				for _ in photos do
+					n += 1
+				end
+				Effet:FireClient(joueur, "Note", d[4], d[5])
+				local gain = Donnees.recompenser(joueur, (if n == total then 100 else 15) * gains())
+				dire(joueur, "Souvenir " .. n .. " / " .. total .. "   +" .. gain .. " pièces")
+			end)
+		end
+	end
+end
 local function nettoyer()
 	for _, o in objets do
 		o:Destroy()
@@ -176,6 +216,7 @@ local function chapitre1()
 	workspace:SetAttribute("LampeTrouvee", false)
 	Veilleuse.cacher()
 	ours = false
+	table.clear(photos)
 	objectif("")
 	task.wait(17) -- texte d'introduction côté client
 	objectif("Entre dans la maison")
@@ -299,6 +340,8 @@ local function chapitre2()
 	note(-19, 1.85, 12.4, "Lettre jamais envoyée", "Docteur,\n\nMa petite Emma ne dort plus. Elle dit que je viens la regarder la nuit.\n\nMais moi, la nuit, je dors.\n\nQui la regarde, alors ?\n\n— Odette")
 	note(5.4, 16.25, 20.4, "Avis de recherche", "EMMA, 8 ANS\n\nVue pour la dernière fois dans la maison de sa grand-mère.\n\nPortes et fenêtres étaient fermées de l'intérieur.")
 
+	souvenirs(1, 3)
+
 	local panne = false
 	local _, tableau = Carte.objet("Tableau", -15.3, -10, -20)
 	table.insert(objets, tableau.Parent)
@@ -327,7 +370,10 @@ local function chapitre2()
 	end)
 	task.wait(3)
 	sonIci("Grincement", -20, 17, -8, 3)
-	parler("Emma", "Elle est réveillée. Si tu la vois, cours. Ou cache-toi dans une armoire.")
+	parler("Emma", "Elle est réveillée. Si tu la vois, cache-toi dans une armoire. Et retiens ton souffle.")
+	task.spawn(function()
+		effet("Aide", "Elle entend tout. Accroupis-toi pour ne faire aucun bruit.")
+	end)
 	Carte.verrouiller("Mamie", false)
 	Carte.bouger("Mamie", true)
 	Veilleuse.reveiller("ChambreMamie")
@@ -338,7 +384,7 @@ local function chapitre2()
 	effet("Son", "Fusible", 2)
 	Veilleuse.cacher()
 	task.wait(0.9)
-	Carte.lumieres("rouge")
+	Carte.lumieres("secours")
 	effet("Son", "Panne", 1.4)
 	parler("Toi", "Allez... Oui ! Le courant de secours.", 2)
 	-- Elle attend, assise dans le noir, juste derrière
@@ -350,7 +396,7 @@ local function chapitre2()
 	Carte.lumieres("eteint")
 	Veilleuse.cacher()
 	task.wait(1)
-	Carte.lumieres("rouge")
+	Carte.lumieres("secours")
 	task.wait(1)
 end
 
@@ -363,7 +409,7 @@ local INDICES = {
 local function chapitre3()
 	depart = point("Cave", 14, 4)
 	portes({ "Emma", "Entree" })
-	Carte.lumieres("rouge")
+	Carte.lumieres("secours")
 	workspace:SetAttribute("LampeTrouvee", true)
 	Veilleuse.cacher()
 	local trouves, vus, cleEmma = 0, {}, false
@@ -401,6 +447,7 @@ local function chapitre3()
 		end)
 	end
 	note(-12.4, -11.2, -4, "Dessin d'enfant", "Un dessin au crayon. Une petite fille tient un OURS par la patte.\n\nDerrière elle, une très grande dame.\n\n« Avec Nono, elle ne peut pas m'attraper. Il est tombé dans le noir, sous la maison. »")
+	souvenirs(1, 5)
 	poser("Ours", 21.5, -13, -22, "Prendre", "Ours en peluche", true, function()
 		ours = true
 		effet("Son", "BoiteMusique", 0.7)
@@ -479,7 +526,7 @@ end
 local function chapitre4()
 	depart = point("ChambreEmma", 0, 2)
 	portes({ "Entree" })
-	Carte.lumieres("rouge")
+	Carte.lumieres("secours")
 	workspace:SetAttribute("LampeTrouvee", true)
 	Veilleuse.cacher()
 	Carte.bouger("Mamie", true)
@@ -534,6 +581,7 @@ local function versMenu()
 	session += 1
 	workspace:SetAttribute("Chapitre", 0)
 	workspace:SetAttribute("Fuite", false)
+	workspace:SetAttribute("Cauchemar", false)
 	workspace:SetAttribute("LampeTrouvee", false)
 	objectif("")
 	nettoyer()
@@ -549,6 +597,7 @@ local function sortirCasier(joueur, replacer)
 	for _, casier in Carte.casiers do
 		if casier.occupant == joueur then
 			casier.occupant = nil
+			joueur:SetAttribute("Retient", nil)
 			casier.invite.ActionText = "Se cacher"
 			joueur:SetAttribute("Cache", nil)
 			if replacer then
@@ -563,7 +612,7 @@ local function finir()
 	for _, j in Players:GetPlayers() do
 		if j:GetAttribute("Statut") ~= "Menu" then
 			sortirCasier(j, false)
-			local gain = Donnees.recompenser(j, if bonne then Config.PiecesFin.Bonne else Config.PiecesFin.Mauvaise)
+			local gain = Donnees.recompenser(j, (if bonne then Config.PiecesFin.Bonne else Config.PiecesFin.Mauvaise) * gains())
 			Donnees.modifier(j, function(d)
 				d.Fins += 1
 			end)
@@ -587,7 +636,7 @@ function lancerChapitre(n)
 	nettoyer()
 	chapitre = n
 	workspace:SetAttribute("Fuite", false)
-	workspace:SetAttribute("Vies", Config.Vies)
+	workspace:SetAttribute("Vies", if workspace:GetAttribute("Cauchemar") then Config.Cauchemar.Vies else Config.Vies)
 	workspace:SetAttribute("Chapitre", n)
 	if n > 1 then
 		effet("Titre", "Chapitre " .. n, TITRES[n])
@@ -596,7 +645,7 @@ function lancerChapitre(n)
 		CHAPITRES[n]()
 		for _, j in Players:GetPlayers() do
 			if j:GetAttribute("Statut") ~= "Menu" and Config.PiecesChapitre[n] > 0 then
-				Donnees.recompenser(j, Config.PiecesChapitre[n])
+				Donnees.recompenser(j, Config.PiecesChapitre[n] * gains())
 			end
 		end
 		-- On sort de cette coroutine avant de lancer la suite, qui l'annulerait
@@ -677,7 +726,7 @@ local function reanimer(joueur)
 end
 Boutique.reanimationRecue = reanimer
 
-local function jouer(joueur)
+local function jouer(joueur, cauchemar)
 	if joueur:GetAttribute("Statut") ~= "Menu" or not joueur:GetAttribute("Pret") or not racine(joueur) then
 		return
 	end
@@ -686,6 +735,7 @@ local function jouer(joueur)
 		return -- la fin d'une histoire est en cours
 	end
 	if nouveau then
+		workspace:SetAttribute("Cauchemar", cauchemar)
 		lancerChapitre(1)
 		task.wait()
 		Effet:FireClient(joueur, "Intro")
@@ -697,6 +747,14 @@ end
 
 ------------------------------------------------ requêtes des joueurs
 Action.OnServerEvent:Connect(function(joueur, action, cle)
+	-- Le souffle doit réagir tout de suite : traité avant la limite de cadence
+	if action == "Souffle" then
+		local v = cle == true
+		if joueur:GetAttribute("Cache") and joueur:GetAttribute("Retient") ~= v then
+			joueur:SetAttribute("Retient", v)
+		end
+		return
+	end
 	-- Ne jamais faire confiance au client : types vérifiés, cadence limitée
 	local t = os.clock()
 	if type(action) ~= "string" or t - (dernierAppel[joueur] or 0) < 0.2 then
@@ -704,7 +762,11 @@ Action.OnServerEvent:Connect(function(joueur, action, cle)
 	end
 	dernierAppel[joueur] = t
 	if action == "Jouer" then
-		jouer(joueur)
+		jouer(joueur, false)
+	elseif action == "Cauchemar" then
+		if (joueur:GetAttribute("Fins") or 0) > 0 then
+			jouer(joueur, true)
+		end
 	elseif action == "Continuer" then
 		continuer(joueur)
 	elseif action == "Reanimer" then
@@ -746,7 +808,7 @@ local function utiliserCasier(joueur, casier)
 		casier.invite.ActionText = "Sortir"
 		joueur.Character.HumanoidRootPart.Anchored = true
 		joueur:SetAttribute("Cache", true)
-		Carte.jouer(casier.part, "GrincementCourt", 0.5)
+		Carte.jouer(casier.part, "Placard", 0.9)
 	end
 end
 
@@ -830,6 +892,36 @@ Players.PlayerRemoving:Connect(function(joueur)
 	end
 end)
 game:BindToClose(Donnees.sauverTous)
+
+-- La maison est hantée : portes qui bougent, silhouettes, bruits, jamais en pleine poursuite
+task.spawn(function()
+	while true do
+		task.wait(math.random(26, 48))
+		local joueurs = enJeu()
+		if (chapitre == 2 or chapitre == 3) and #joueurs > 0 and Veilleuse.calme() then
+			local j = joueurs[math.random(#joueurs)]
+			local p = racine(j).CFrame.Position
+			local tirage = math.random(4)
+			if tirage == 1 then
+				for id, porte in Carte.portes do
+					local d = (porte.part.CFrame.Position - p).Magnitude
+					if not Carte.verrous[id] and d > 9 and d < 34 then
+						Carte.bouger(id, not porte.ouverte)
+						break
+					end
+				end
+			elseif tirage == 2 and not j:GetAttribute("Cache") and Veilleuse.distance(p) > 40 then
+				Effet:FireClient(j, "Apparition")
+			elseif tirage == 3 then
+				local a = math.random() * 6.28
+				sonIci(({ "Coups", "Pas", "Chute", "Rire" })[math.random(4)], p.X + math.cos(a) * 15, p.Y + 3, p.Z + math.sin(a) * 15, 1.2)
+			else
+				Effet:FireClient(j, "Clignoter", 1.4)
+				Effet:FireClient(j, "Son", "Chuchotement2", 0.7)
+			end
+		end
+	end
+end)
 
 while true do
 	task.wait(120)

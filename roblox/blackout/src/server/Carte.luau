@@ -14,6 +14,7 @@ local function rgb(r, g, b)
 	return Color3.fromRGB(r, g, b)
 end
 local BOIS, BOIS_SOMBRE, BOIS_CLAIR = rgb(84, 56, 36), rgb(48, 31, 21), rgb(120, 86, 56)
+local CREME, MOQUETTE = rgb(150, 132, 104), rgb(72, 20, 20)
 local BLANC_SALE, METAL, NOIR = rgb(176, 170, 156), rgb(98, 102, 106), rgb(14, 13, 14)
 
 local maison = Instance.new("Folder")
@@ -49,6 +50,13 @@ local function boule(p)
 	m.MeshType = Enum.MeshType.Sphere
 	m.Parent = p
 	return p
+end
+
+local function cylindre(nom, x, y, z, diametre, h, couleur, materiau)
+	local p = bloc(nom, x, y, z, h, diametre, diametre, couleur, materiau)
+	p.Shape = Enum.PartType.Cylinder
+	p.CFrame = CFrame.new(x, y + h / 2, z) * CFrame.Angles(0, 0, math.rad(90))
+	return fantome(p)
 end
 
 function Carte.son(parent, nom, volume, options)
@@ -100,14 +108,24 @@ local function mur(axe, fixe, debut, fin, y, h, couleur, materiau, ouvertures, b
 		else
 			bloc("Mur", fixe, y + bas, c, 1, haut - bas, l, couleur, materiau, murs)
 		end
+		local function moulure(centre, dy, long, haut_, ep, coul)
+			local m = if axe == "x"
+				then bloc("Boiserie", centre, y + dy, fixe, long, haut_, ep, coul, M.Wood)
+				else bloc("Boiserie", fixe, y + dy, centre, ep, haut_, long, coul, M.Wood)
+			fantome(m).CastShadow = false
+		end
 		if lambris and boiserie then
-			for _, d in { { 0, 3, 1.16 }, { 3, 0.25, 1.34 }, { 0, 0.5, 1.34 } } do
-				if axe == "x" then
-					fantome(bloc("Boiserie", c, y + d[1], fixe, l, d[2], d[3], BOIS_SOMBRE, M.Wood))
-				else
-					fantome(bloc("Boiserie", fixe, y + d[1], c, d[3], d[2], l, BOIS_SOMBRE, M.Wood))
-				end
+			moulure(c, 0, l, 3, 1.14, BOIS_SOMBRE)
+			moulure(c, 3, l, 0.28, 1.42, BOIS)
+			moulure(c, 0, l, 0.65, 1.36, BOIS)
+			local n = math.floor(l / 3.2)
+			for i = 1, n do -- panneaux en relief
+				moulure(a + l * (i - 0.5) / n, 1, l / n - 0.8, 1.6, 1.28, BOIS)
 			end
+		end
+		if boiserie and haut >= h - 0.1 then
+			moulure(c, 11.35, l, 0.6, 1.5, CREME)
+			moulure(c, 11.05, l, 0.3, 1.24, CREME)
 		end
 	end
 	table.sort(ouvertures, function(p, q)
@@ -132,6 +150,34 @@ local function mur(axe, fixe, debut, fin, y, h, couleur, materiau, ouvertures, b
 			piece("Croisillon", 0, o[3], 0.25, o[4] - o[3], 0.35, BOIS_SOMBRE)
 			piece("Croisillon", 0, (o[3] + o[4]) / 2, o[2], 0.25, 0.35, BOIS_SOMBRE)
 			piece("Appui", 0, o[3] - 0.2, o[2] + 0.8, 0.3, 1.7, BOIS_SOMBRE)
+			-- Rideaux à plis, côté intérieur
+			local dedans = if fixe > 0 then -0.95 else 0.95
+			for i = 1, 8 do
+				local s = if i <= 4 then -1 else 1
+				local dc = s * (o[2] / 2 + 0.75 - ((i - 1) % 4) * 0.55)
+				local pli = dedans + (i % 2) * 0.16
+				local q = if axe == "x"
+					then bloc("Rideau", o[1] + dc, y + 0.4, fixe + pli, 0.58, o[4] + 0.6, 0.22, rgb(74, 34, 32), M.Fabric)
+					else bloc("Rideau", fixe + pli, y + 0.4, o[1] + dc, 0.22, o[4] + 0.6, 0.58, rgb(74, 34, 32), M.Fabric)
+				fantome(q)
+			end
+			local tringle = if axe == "x"
+				then bloc("Tringle", o[1], y + o[4] + 1, fixe + dedans, o[2] + 2.6, 0.2, 0.2, rgb(120, 92, 46), M.Metal)
+				else bloc("Tringle", fixe + dedans, y + o[4] + 1, o[1], 0.2, 0.2, o[2] + 2.6, rgb(120, 92, 46), M.Metal)
+			fantome(tringle)
+			-- Clair de lune froid, en contraste avec les lampes chaudes
+			if y > 0 or o[1] < 0 then
+				local source = fantome(bloc("Lune", 0, 0, 0, 1, 1, 1, NOIR))
+				local dehors = if fixe > 0 then 2.5 else -2.5
+				local pos = if axe == "x" then Vector3.new(o[1], y + 8.5, fixe + dehors) else Vector3.new(fixe + dehors, y + 8.5, o[1])
+				local vise = if axe == "x" then Vector3.new(o[1], y, fixe - dehors * 3) else Vector3.new(fixe - dehors * 3, y, o[1])
+				source.CFrame = CFrame.lookAt(pos, vise)
+				source.Transparency = 1
+				local l = Instance.new("SpotLight")
+				l.Face = Enum.NormalId.Front
+				l.Color, l.Range, l.Angle, l.Brightness, l.Shadows = rgb(120, 150, 215), 22, 50, 1.1, false
+				l.Parent = source
+			end
 		end
 		curseur = b
 	end
@@ -162,7 +208,7 @@ local function plus(liste, ...)
 end
 
 local function grosOeuvre()
-	local facade, papier, papierHaut, pierre = rgb(92, 88, 84), rgb(104, 92, 76), rgb(84, 92, 94), rgb(74, 72, 70)
+	local facade, papier, papierHaut, pierre = rgb(92, 88, 84), rgb(136, 108, 76), rgb(120, 100, 78), rgb(74, 72, 70)
 	local function f(c)
 		return { c, 6, 3.2, 8.4, true }
 	end
@@ -336,36 +382,102 @@ local function lampe(x, y, z, portee)
 	local l = Instance.new("PointLight")
 	l.Color = rgb(255, 190, 120)
 	l.Range = portee or 26
-	l.Brightness = 1.1
+	l.Brightness = 0.7
 	l.Shadows = true
 	l.Parent = socle
+	l:SetAttribute("Base", l.Brightness)
 	socle:AddTag("Lustre")
 	table.insert(lampes, socle)
 end
 
--- "allume", "eteint" ou "rouge"
+-- Lampe à abat-jour : la vraie source d'ambiance. `y` : dessus du meuble.
+local lampesTable = {}
+local function abatJour(x, y, z, echelle)
+	local e = echelle or 1
+	cylindre("PiedLampe", x, y, z, 0.8 * e, 0.12, rgb(96, 70, 34), M.Metal)
+	boule(fantome(bloc("PiedLampe", x, y + 0.1, z, 0.75 * e, 1 * e, 0.75 * e, rgb(70, 40, 30), M.Marble)))
+	cylindre("PiedLampe", x, y + 1 * e, z, 0.14, 0.6 * e, rgb(96, 70, 34), M.Metal)
+	local tranches = {}
+	for i = 0, 6 do -- cône fait de fines tranches
+		local t = cylindre("AbatJour", x, y + (1.45 + i * 0.17) * e, z, (1.95 - i * 0.14) * e, 0.18 * e, rgb(255, 196, 112), M.Neon)
+		t.CastShadow = false
+		table.insert(tranches, t)
+	end
+	local bas = tranches[1]
+	local l = Instance.new("PointLight")
+	l.Color, l.Range, l.Brightness, l.Shadows = rgb(255, 158, 74), 19, 1.5, true
+	l.Parent = bas
+	l:SetAttribute("Base", l.Brightness)
+	bas:AddTag("Lustre")
+	table.insert(lampesTable, tranches)
+	return bas
+end
+-- Bougie : ne s'éteint jamais, même pendant la coupure
+local function bougie(x, y, z, h)
+	cylindre("Bougeoir", x, y, z, 0.8, 0.1, rgb(110, 84, 40), M.Metal)
+	cylindre("Bougie", x, y + 0.1, z, 0.28, h or 0.8, rgb(206, 194, 164), M.SmoothPlastic)
+	local flamme = fantome(boule(bloc("Flamme", x, y + 0.12 + (h or 0.8), z, 0.13, 0.32, 0.13, rgb(255, 176, 76), M.Neon)))
+	flamme.CastShadow = false
+	local l = Instance.new("PointLight")
+	l.Color, l.Range, l.Brightness = rgb(255, 140, 56), 12, 0.9
+	l.Parent = flamme
+	flamme:AddTag("Bougie")
+end
+
+-- "allume", "eteint" ou "secours" (seules les petites lampes marchent)
 function Carte.lumieres(mode)
 	for _, socle in lampes do
 		local l = socle:FindFirstChildOfClass("PointLight")
-		l.Enabled = mode ~= "eteint"
-		l.Color = if mode == "rouge" then rgb(255, 40, 25) else rgb(255, 190, 120)
-		l.Brightness = if mode == "rouge" then 0.55 else 1.1
-		socle.Material = if mode == "eteint" then M.Glass else M.Neon
-		socle.Color = if mode == "rouge" then rgb(200, 30, 20) elseif mode == "eteint" then rgb(70, 64, 56) else rgb(255, 214, 150)
+		local marche = mode == "allume"
+		l.Enabled = marche
+		socle.Material = if marche then M.Neon else M.Glass
+		socle.Color = if marche then rgb(255, 214, 150) else rgb(70, 64, 56)
+	end
+	for _, paire in lampesTable do
+		for _, p in paire do
+			local marche = mode ~= "eteint"
+			p.Material = if marche then M.Neon else M.Fabric
+			p.Color = if marche then rgb(255, 196, 112) else rgb(120, 100, 70)
+			local l = p:FindFirstChildOfClass("PointLight")
+			if l then
+				l.Enabled = marche
+			end
+		end
 	end
 	workspace:SetAttribute("Lumieres", mode)
 end
 
 -- `face` : direction vers laquelle s'ouvre l'armoire
 local function armoire(x, y, z, face)
-	local c = bloc("Armoire", x, y, z, 4.4, 8.2, 3.2, BOIS_SOMBRE, M.Wood)
+	-- Volume invisible qui porte la collision et l'invite ; le meuble est creux :
+	-- caché dedans, on voit la pièce à travers les persiennes
+	local c = bloc("Armoire", x, y, z, 4.4, 8.4, 3.4, BOIS_SOMBRE, M.Wood)
 	c.CFrame = CFrame.lookAt(c.CFrame.Position, c.CFrame.Position + face)
-	for _, s in { -1, 1 } do
-		local v = fantome(bloc("Battant", 0, 0, 0, 2, 7.2, 0.2, BOIS, M.Wood))
-		v.CFrame = c.CFrame * CFrame.new(s * 1.04, 0, -1.65)
-		local b = fantome(boule(bloc("Bouton", 0, 0, 0, 0.3, 0.3, 0.3, rgb(150, 120, 60), M.Metal)))
-		b.CFrame = c.CFrame * CFrame.new(s * 0.3, -0.2, -1.8)
+	c.Transparency = 1
+	local function q(sx, sy, sz, cf, couleur)
+		local p = fantome(bloc("Placard", 0, 0, 0, sx, sy, sz, couleur or BOIS_SOMBRE, M.Wood))
+		p.CFrame = c.CFrame * cf
+		return p
 	end
+	q(4.4, 8.4, 0.2, CFrame.new(0, 0, 1.6))
+	for _, s in { -1, 1 } do
+		q(0.2, 8.4, 3.4, CFrame.new(s * 2.1, 0, 0))
+		-- Battant : cadre + lattes inclinées
+		for _, dx in { 0.16, 1.92 } do
+			q(0.28, 7.6, 0.22, CFrame.new(s * dx, 0, -1.6), BOIS)
+		end
+		for _, dy in { -3.66, -0.2, 3.66 } do
+			q(2, 0.3, 0.22, CFrame.new(s * 1.04, dy, -1.6), BOIS)
+		end
+		for i = 0, 15 do
+			local dy = if i < 8 then -3.3 + i * 0.4 else 0.2 + (i - 8) * 0.42
+			q(1.55, 0.3, 0.05, CFrame.new(s * 1.04, dy, -1.6) * CFrame.Angles(math.rad(38), 0, 0), BOIS).CastShadow = false
+		end
+		local b = boule(q(0.26, 0.26, 0.26, CFrame.new(s * 0.18, -0.4, -1.8), rgb(150, 120, 60)))
+		b.Material = M.Metal
+	end
+	q(4.7, 0.35, 3.7, CFrame.new(0, 4.25, 0), BOIS)
+	q(4.7, 0.4, 3.7, CFrame.new(0, -4, 0), BOIS)
 	table.insert(Carte.casiers, { part = c, invite = Carte.invite(c, "Se cacher", "Armoire") })
 end
 
@@ -582,6 +694,142 @@ local function meubler()
 	end
 end
 
+local function pile(x, y, z, n)
+	for i = 0, n - 1 do
+		local l = fantome(bloc("Livre", x, y + i * 0.24, z, 1.3 - i * 0.06, 0.24, 0.95, COULEURS_LIVRES[i % 5 + 1], M.Leather, nil, i * 23))
+		l.CastShadow = false
+	end
+end
+local function radiateur(x, y, z, angle)
+	local cf = CFrame.new(x, y, z) * CFrame.Angles(0, math.rad(angle), 0)
+	for i = -4, 4 do
+		fantome(bloc("Radiateur", 0, 0, 0, 0.3, 2.3, 0.55, rgb(150, 142, 124), M.Metal)).CFrame = cf * CFrame.new(i * 0.4, 1.4, 0)
+	end
+	fantome(bloc("Radiateur", 0, 0, 0, 3.8, 0.2, 0.3, rgb(150, 142, 124), M.Metal)).CFrame = cf * CFrame.new(0, 0.5, 0)
+end
+local function fauteuil(x, y, z, angle, couleur)
+	local cf = CFrame.new(x, y, z) * CFrame.Angles(0, math.rad(angle), 0)
+	local function q(sx, sy, sz, dx, dy, dz, rond)
+		local p = bloc("Fauteuil", 0, 0, 0, sx, sy, sz, couleur, M.Fabric)
+		p.CFrame = cf * CFrame.new(dx, dy, dz)
+		if rond then
+			boule(p)
+		end
+	end
+	q(3, 1.1, 3, 0, 1.1, 0)
+	q(2.6, 0.9, 2.5, 0, 1.8, -0.1, true)
+	q(3, 3.4, 0.8, 0, 3, 1.3)
+	q(2.7, 1.1, 1, 0, 4.6, 1.3, true)
+	for _, s in { -1, 1 } do
+		q(0.7, 1.5, 2.9, s * 1.5, 1.9, 0)
+		q(0.95, 0.8, 3, s * 1.5, 2.7, 0, true)
+	end
+end
+local function plante(x, y, z)
+	cylindre("Pot", x, y, z, 1.4, 1.3, rgb(92, 52, 38), M.Slate)
+	for i = 1, 9 do
+		local t = fantome(bloc("Tige", 0, 0, 0, 0.09, 2.6, 0.09, rgb(66, 58, 36), M.Wood))
+		t.CFrame = CFrame.new(x, y + 1.1, z) * CFrame.Angles(0, i * 0.7, 0) * CFrame.Angles(math.rad(12 + (i % 4) * 9), 0, 0) * CFrame.new(0, 1.3, 0)
+		local f = fantome(boule(bloc("Feuille", 0, 0, 0, 0.5, 0.9, 0.1, rgb(74, 62, 34), M.Fabric)))
+		f.CFrame = t.CFrame * CFrame.new(0, 1.2, 0) * CFrame.Angles(0.9, 0, 0.4)
+	end
+end
+local function moquette(x0, x1, z0, z1, y, couleur)
+	local m = fantome(bloc("Moquette", (x0 + x1) / 2, y, (z0 + z1) / 2, x1 - x0 - 1, 0.05, z1 - z0 - 1, couleur, M.Carpet))
+	m.CastShadow = false
+end
+
+local function detailler()
+	-- Sols en moquette
+	moquette(-32, -8, 0, 24, 0, rgb(62, 34, 28))
+	moquette(-32, -8, -28, -8, 0, rgb(40, 46, 36))
+	moquette(-32, -8, -28, -8, 13, MOQUETTE)
+	moquette(-32, -8, 0, 24, 13, rgb(40, 46, 58))
+	moquette(8, 32, -28, -8, 13, rgb(86, 52, 58))
+	moquette(-8, 8, 0, 24, 13, rgb(54, 42, 30))
+	for i = 0, 28 do -- tapis des couloirs : rayures sombres
+		for _, y in { 0, 13 } do
+			local r = fantome(bloc("Rayure", -29 + i * 2.07, y + 0.12, -4, 0.35, 0.02, 3.2, rgb(28, 10, 10), M.Carpet))
+			r.CastShadow = false
+		end
+	end
+	-- Lampes à abat-jour
+	abatJour(-6, 3, 20.4)
+	abatJour(-10.4, 3.2, 21.1, 0.8)
+	table_(-30, 0, 9.6, 2.2, 2.2, 2.6)
+	abatJour(-30, 2.6, 9.6, 1.1)
+	abatJour(-18.6, 3.2, -17, 0.95)
+	abatJour(28.6, 3.7, 18.4, 0.8)
+	table_(-25.5, 0, -1.6, 2.6, 1.4, 2.8)
+	abatJour(-25.5, 2.8, -1.6, 0.9)
+	table_(12, 0, -1.6, 2.6, 1.4, 2.8)
+	abatJour(12, 2.8, -1.6, 0.9)
+	table_(-26, 13, -1.6, 2.6, 1.4, 2.8)
+	abatJour(-26, 15.8, -1.6, 0.9)
+	table_(27, 13, -1.6, 2.6, 1.4, 2.8)
+	abatJour(27, 15.8, -1.6, 0.9)
+	abatJour(-22.6, 15.6, 21.6, 0.9)
+	abatJour(-15.4, 15.6, -26.5, 0.6)
+	abatJour(13.8, 15.8, -26.3, 0.8)
+	abatJour(-3, 16.2, 21, 0.8)
+	abatJour(10, 16.2, 13.4, 0.5)
+	-- Bougies
+	bougie(-29.7, 6.8, 2.2)
+	bougie(-29.7, 6.8, 6.6, 1.1)
+	bougie(20.6, 3, 13.6, 0.9)
+	bougie(-23.4, 3.2, -17.8)
+	bougie(3.3, 16.2, 21.4, 0.6)
+	bougie(-10.3, 16.2, 16.8, 0.7)
+	bougie(8.9, 16.2, 10.8, 0.6)
+	bougie(24.4, 15.6, 14.4, 0.6)
+	bougie(-13.3, -9.4, -21.8, 1)
+	bougie(10, 3.6, -26.2, 0.7)
+	-- Mobilier et désordre
+	fauteuil(-27, 0, 14.4, 115, rgb(88, 46, 34))
+	fauteuil(-12.4, 0, 8.6, -70, rgb(88, 46, 34))
+	fauteuil(-28.4, 0, -13.8, 140, rgb(52, 58, 42))
+	plante(-30.4, 0, 22.2)
+	plante(6.6, 0, 22.4)
+	plante(30.4, 13, -5.6)
+	pile(-21.3, 1.8, 11.4, 3)
+	pile(-19.6, 3.2, -16.2, 5)
+	pile(-24.9, 0.1, -22.2, 7)
+	pile(-11.6, 0.1, -24.4, 5)
+	pile(1.4, 16.2, 19.9, 4)
+	pile(-9.8, 16.2, 12.6, 3)
+	radiateur(-31, 0, 14.6, 90)
+	radiateur(31, 13, -4, 90)
+	radiateur(-31, 13, -4, 90)
+	radiateur(-16, 13, 23.1, 0)
+	radiateur(14, 13, -27.1, 0)
+	for i = 0, 3 do -- vaisselle abandonnée
+		cylindre("Assiette", 15.2 + (i % 2) * 3.8, 3, 12 + (i // 2) * 2.2, 1.1, 0.08, rgb(190, 182, 162), M.Marble)
+		cylindre("Verre", 16.2 + (i % 2) * 3.8, 3, 12.4 + (i // 2) * 2.2, 0.32, 0.6, rgb(120, 130, 130), M.Glass).Transparency = 0.4
+	end
+	for i = 0, 5 do
+		cylindre("Bocal", 30.4, 3.7, 6 + i * 1.1, 0.7, 1 + (i % 3) * 0.3, ({ rgb(110, 60, 30), rgb(70, 82, 40), rgb(120, 96, 50) })[i % 3 + 1], M.Glass)
+	end
+	for i = 0, 6 do -- cubes de l'enfant
+		fantome(bloc("Cube", 21 + (i % 3) * 0.95, 13.1 + (if i > 4 then 0.8 else 0), -15.5 + (i // 3) * 0.9, 0.8, 0.8, 0.8, ({ rgb(140, 58, 48), rgb(66, 88, 110), rgb(150, 120, 58) })[i % 3 + 1], M.Wood, nil, i * 31))
+	end
+	-- Fauteuil à bascule vide, tourné vers le lit d'enfant de la cave
+	fauteuil(-6.5, -13, -6, 90, rgb(70, 54, 40))
+	-- Valise ouverte et vêtements dans mon ancienne chambre
+	fantome(bloc("Valise", -18, 13.1, 6, 3.4, 0.9, 2.2, rgb(78, 52, 34), M.Leather, nil, 18))
+	fantome(bloc("Linge", -18, 13.9, 6, 2.8, 0.35, 1.7, rgb(120, 116, 104), M.Fabric, nil, 25))
+	-- Poutres au plafond de l'étage et de la cave
+	for i = -3, 3 do
+		fantome(bloc("Poutre", i * 9.5, 24.1, -2, 0.8, 0.9, 51, BOIS_SOMBRE)).CastShadow = false
+		if i > -2 and i < 3 then
+			fantome(bloc("Poutre", i * 9.5, -2.1, -14, 0.8, 1, 27, BOIS_SOMBRE)).CastShadow = false
+		end
+	end
+	-- Plafonniers éteints depuis longtemps, miroir de la salle de bain
+	local miroir = fantome(bloc("Miroir", 8.62, 17.8, 12, 0.1, 3.6, 3, rgb(120, 130, 132), M.Glass))
+	miroir.Reflectance = 0.35
+	fantome(bloc("Cadre", 8.58, 17.6, 12, 0.1, 4, 3.4, rgb(104, 78, 38), M.Wood))
+end
+
 local function jardin()
 	local herbe, terre = rgb(34, 42, 30), rgb(58, 50, 42)
 	for _, r in { { -110, 110, 24.5, 130 }, { -110, 110, -90, -28.5 }, { -110, -32.5, -28.5, 24.5 }, { 32.5, 110, -28.5, 24.5 } } do
@@ -652,6 +900,7 @@ function Carte.construire()
 	end
 	creerPorte("Entree", 0, 0, 24, "x")
 	meubler()
+	detailler()
 	jardin()
 	Carte.lumieres("allume")
 	maison.Parent = workspace
@@ -684,6 +933,10 @@ function Carte.objet(genre, x, y, z)
 		p("Tete", 0, -0.05, -0.8, 0.65, 0.6, 0.4, rgb(150, 130, 50), M.Metal)
 	elseif genre == "Note" then
 		p("Papier", 0, 0.02, 0, 1, 0.04, 1.35, rgb(222, 212, 184), M.Cardboard)
+	elseif genre == "Photo" then
+		p("Papier", 0, 0.02, 0, 0.95, 0.05, 1.15, rgb(224, 218, 200), M.SmoothPlastic)
+		p("Image", 0, 0.05, -0.1, 0.75, 0.04, 0.75, rgb(48, 40, 38), M.SmoothPlastic)
+		p("Visage", 0, 0.07, -0.05, 0.3, 0.05, 0.36, rgb(176, 150, 126), M.SmoothPlastic, true)
 	elseif genre == "Journal" then
 		p("Journal", 0, 0, 0, 1.2, 0.35, 1.6, rgb(122, 50, 66), M.Leather)
 		p("Pages", 0.05, 0.05, 0, 1.15, 0.22, 1.5, rgb(222, 212, 184), M.Cardboard)
@@ -713,7 +966,7 @@ function Carte.objet(genre, x, y, z)
 		local l = Instance.new("PointLight")
 		l.Color = rgb(255, 224, 170)
 		l.Range = 5
-		l.Brightness = 0.5
+		l.Brightness = 0.7
 		l.Parent = part
 	end
 	modele.Parent = maison

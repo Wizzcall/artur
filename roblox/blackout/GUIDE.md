@@ -10,10 +10,19 @@ Lien du jeu : https://www.roblox.com/games/9331314315 (privé)
 
 Fin secrète : ramasser l'ours en peluche à la cave pendant le chapitre 3.
 
+5 vieilles photos sont cachées dans la maison : 15 pièces chacune, 100 pour la dernière.
+
+**Mode Cauchemar** (après une première fin) : 1 seule vie, monstre plus rapide, gains doublés.
+
+## Le monstre
+Elle voit, et elle entend : courir s'entend de loin, marcher de près, s'accroupir jamais. Si elle vient écouter à l'armoire, il faut retenir son souffle jusqu'à ce qu'elle reparte.
+
 ## Commandes
 | Action | Mobile | PC |
 |---|---|---|
 | Courir | Bouton COURIR (un appui pour lancer, un pour arrêter) | Maintenir Maj |
+| S'accroupir (silencieux) | Bouton ACCROUPI | C |
+| Retenir son souffle (armoire) | Maintenir le bouton rouge | Maintenir Espace |
 | Interagir | Bouton rond sur l'objet | E |
 
 ## Réglages

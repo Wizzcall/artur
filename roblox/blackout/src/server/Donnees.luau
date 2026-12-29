@@ -19,7 +19,7 @@ end
 
 local function publier(joueur)
 	local d = profils[joueur].data
-	for _, cle in { "Pieces", "Lampe", "Endurance", "Jetons" } do
+	for _, cle in { "Pieces", "Fins", "Lampe", "Endurance", "Jetons" } do
 		joueur:SetAttribute(cle, d[cle])
 	end
 	local stats = joueur:FindFirstChild("leaderstats")

@@ -56,6 +56,13 @@ for _, b in {
 	table.insert(bordures, f)
 end
 
+-- Rendu « pellicule » : vignettage doux et grain animé (images du Creator Store, chargées par leur miniature)
+local function image(id)
+	return "rbxthumb://type=Asset&id=" .. id .. "&w=420&h=420"
+end
+creer("ImageLabel", { Size = PLEIN, BackgroundTransparency = 1, Image = image(4576475453), ImageTransparency = 0.12 }, vignette)
+local grain = creer("ImageLabel", { Size = UDim2.new(1, 420, 1, 420), BackgroundTransparency = 1, Image = image(9392437747), ImageTransparency = 0.93, ScaleType = Enum.ScaleType.Tile, TileSize = UDim2.fromOffset(300, 300) }, vignette)
+
 local function calque(nom, z)
 	return creer("Frame", { Name = nom, BackgroundTransparency = 1, Size = PLEIN, ZIndex = z }, gui)
 end
@@ -91,7 +98,7 @@ end)
 ------------------------------------------------ HUD
 local objectif = creer("Frame", {
 	Position = UDim2.new(0, 34, 0, 76),
-	Size = UDim2.fromOffset(470, 62),
+	Size = UDim2.fromOffset(640, 62),
 	BackgroundTransparency = 1,
 }, hud)
 creer("Frame", { Size = UDim2.new(0, 3, 1, 0), BackgroundColor3 = Style.Sang, BorderSizePixel = 0 }, objectif)
@@ -280,7 +287,12 @@ end)
 bouton(menu, { Position = UDim2.new(0, 74, 0.5, 72), Size = UDim2.fromOffset(330, 62), Text = "Boutique", TextSize = 29 }, false, function()
 	boutique.Visible = true
 end)
-texte(menu, { Position = UDim2.new(0, 74, 0.5, 150), Size = UDim2.fromOffset(560, 44), Text = "Mets un casque. Joue dans le noir.\nContient des screamers.", TextSize = 16, TextColor3 = Style.Gris, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top })
+local cauchemar = bouton(menu, { Position = UDim2.new(0, 74, 0.5, 148), Size = UDim2.fromOffset(330, 58), Text = "Mode Cauchemar", TextSize = 26 }, false, function()
+	if attribut("Fins", 0) > 0 then
+		Action:FireServer("Cauchemar")
+	end
+end)
+texte(menu, { Position = UDim2.new(0, 74, 0.5, 220), Size = UDim2.fromOffset(560, 44), Text = "Mets un casque. Joue dans le noir.\nContient des screamers.", TextSize = 16, TextColor3 = Style.Gris, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top })
 
 ------------------------------------------------ mort
 local mort = creer("Frame", { Name = "Mort", Size = PLEIN, BackgroundTransparency = 1, Visible = false }, recit)
@@ -351,7 +363,51 @@ function EFFETS.Son(nom, volume)
 	Sons.jouer(nom, volume)
 end
 
+function EFFETS.Aide(contenu)
+	task.wait(5)
+	numeroInfo += 1
+	info.Text, info.TextTransparency, info.TextStrokeTransparency = contenu, 0, 0.4
+	task.wait(5)
+	animer(info, 0.5, { TextTransparency = 1, TextStrokeTransparency = 1 })
+end
+
 local secousse, clignoteJusqua = 0, 0
+-- Hallucination : elle se tient au bout de la pièce, puis la lampe saute et il n'y a plus rien
+local double, corpsDouble
+function EFFETS.Apparition()
+	if statut() ~= "EnJeu" or attribut("Cache", false) or Screamer.actif then
+		return
+	end
+	local oeil, regard = camera.CFrame.Position, camera.CFrame.LookVector
+	local filtre = RaycastParams.new()
+	filtre.FilterType = Enum.RaycastFilterType.Include
+	filtre.FilterDescendantsInstances = { workspace:WaitForChild("Maison"):WaitForChild("Murs") }
+	local endroit
+	for nom in Plan.Zones do
+		local sol = Plan.centre(nom)
+		local vers = sol + Vector3.new(0, 6, 0) - oeil
+		if vers.Magnitude > 12 and vers.Magnitude < 38 and vers.Unit:Dot(regard) > 0.72 and not workspace:Raycast(oeil, vers, filtre) then
+			endroit = sol
+			break
+		end
+	end
+	if not endroit then
+		return
+	end
+	if not double then
+		double, corpsDouble = Monstre.construire()
+		double.Name = "Ombre"
+		corpsDouble.Anchored = true
+		double.Parent = workspace
+	end
+	local base = endroit + Vector3.new(0, Monstre.Hauteur, 0)
+	corpsDouble.CFrame = CFrame.lookAt(base, Vector3.new(oeil.X, base.Y, oeil.Z))
+	Sons.jouer("Frisson", 1.1, 0.9)
+	task.wait(0.9)
+	clignoteJusqua = os.clock() + 0.7
+	task.wait(0.25)
+	corpsDouble.CFrame = CFrame.new(0, -600, 0)
+end
 function EFFETS.Secousse(force)
 	secousse = math.max(secousse, force)
 end
@@ -428,6 +484,10 @@ local function actualiser()
 		note.Visible, coffre.Visible = false, false
 	end
 	jouer.Text = if (workspace:GetAttribute("Chapitre") or 0) > 0 then "Rejoindre l'histoire" else "Commencer"
+	local debloque = attribut("Fins", 0) > 0
+	cauchemar.Text = if debloque then "Mode Cauchemar  ·  gains ×2" else "Cauchemar : termine l'histoire"
+	cauchemar.TextSize = if debloque then 24 else 19
+	cauchemar.TextTransparency = if debloque then 0 else 0.45
 	solde.Text = attribut("Pieces", 0) .. " pièces"
 	local restantes = workspace:GetAttribute("Vies") or 0
 	for i, b in bougies do
@@ -451,7 +511,7 @@ moi.AttributeChanged:Connect(function()
 		dernierStatut = s
 		if s == "EnJeu" then
 			ecranMort = false
-			Commandes.sprint = false
+			Commandes.sprint, Commandes.accroupi = false, false
 			camera.CameraType = Enum.CameraType.Custom
 			endurance, epuise = Config.EnduranceBase + attribut("Endurance", 0) * Config.EnduranceParNiveau, false
 			if not enCinematique then
@@ -481,8 +541,9 @@ task.delay(1, function()
 end)
 
 ------------------------------------------------ lampe torche, pluie, étalonnage
-creer("ColorCorrectionEffect", { Saturation = -0.28, Contrast = 0.12, TintColor = Color3.fromRGB(236, 240, 255) }, Lighting)
-creer("BloomEffect", { Intensity = 0.35, Size = 18, Threshold = 1.6 }, Lighting)
+creer("ColorCorrectionEffect", { Saturation = -0.14, Contrast = 0.2, TintColor = Color3.fromRGB(255, 234, 208) }, Lighting)
+creer("BloomEffect", { Intensity = 0.55, Size = 26, Threshold = 1.3 }, Lighting)
+creer("DepthOfFieldEffect", { FarIntensity = 0.22, NearIntensity = 0, FocusDistance = 12, InFocusRadius = 22 }, Lighting)
 local flou = creer("BlurEffect", { Size = 0 }, Lighting)
 
 local function fantome(props)
@@ -496,6 +557,10 @@ local support = fantome({ Transparency = 1, Size = Vector3.new(0.2, 0.2, 0.2) })
 local faisceau = creer("SpotLight", { Face = Enum.NormalId.Front, Shadows = true, Color = Color3.fromRGB(255, 240, 214) }, support)
 local halo = creer("PointLight", { Range = 9, Brightness = 0.25, Color = Color3.fromRGB(255, 240, 214) }, support)
 
+-- Poussière en suspension, visible dans le faisceau de la lampe
+local air = fantome({ Transparency = 1, Size = Vector3.new(26, 12, 26) })
+creer("ParticleEmitter", { Rate = 26, Lifetime = NumberRange.new(5, 9), Speed = NumberRange.new(0.1, 0.4), SpreadAngle = Vector2.new(180, 180), Size = NumberSequence.new(0.045), Transparency = NumberSequence.new(0.45), LightInfluence = 1, Brightness = 1.4, Color = ColorSequence.new(Color3.fromRGB(255, 236, 206)) }, air)
+
 local gouttes = {}
 for i = 1, 90 do
 	gouttes[i] = {
@@ -507,6 +572,12 @@ end
 local MENU_CAMERA = CFrame.lookAt(Vector3.new(-15, 6.5, 64), Vector3.new(-5, 12.5, 20))
 local prochainLent, prochainFrisson, prochainEclair = 0, os.clock() + 25, os.clock() + 9
 local oscillation, inertie = 0, camera.CFrame.Rotation
+local dernierPas, baisse, etaitCache = 0, 0, false
+local pasMonstre, positionMonstre, foulee = nil, nil, 0
+Commandes.surSouffle = function(v)
+	Action:FireServer("Souffle", v)
+	Sons.jouer("Haletement", if v then 0 else 0.7)
+end
 
 RunService.RenderStepped:Connect(function(dt)
 	if Screamer.actif then
@@ -528,6 +599,14 @@ RunService.RenderStepped:Connect(function(dt)
 	-- Course et endurance ; pendant la fuite finale, l'adrénaline fait tenir deux fois plus longtemps
 	local maximum = Config.EnduranceBase + attribut("Endurance", 0) * Config.EnduranceParNiveau
 	local bouge = h ~= nil and h.MoveDirection.Magnitude > 0.1
+	local inspecte = cache and attribut("Inspecte", false)
+	if cache and not etaitCache then -- face aux persiennes en entrant dans l'armoire
+		local c = r and r.CFrame
+		if c then
+			camera.CFrame = CFrame.lookAt(camera.CFrame.Position, camera.CFrame.Position + c.LookVector)
+		end
+	end
+	etaitCache = cache
 	local court = joue and Commandes.sprint and not epuise and bouge and not cache
 	if court then
 		endurance = math.max(0, endurance - dt * (if workspace:GetAttribute("Fuite") then 0.5 else 1))
@@ -540,16 +619,24 @@ RunService.RenderStepped:Connect(function(dt)
 			epuise = false
 		end
 	end
-	Commandes.actualiser(joue and not cache, endurance / maximum, court, epuise)
+	Commandes.actualiser(joue and not cache, endurance / maximum, court, epuise, joue and inspecte)
 	local bloque = note.Visible or coffre.Visible or enCinematique or not joue
 	if h then
-		h.WalkSpeed = if bloque then 0 elseif court then Config.VitesseSprint else Config.VitesseMarche
+		h.WalkSpeed = if bloque then 0 elseif court then Config.VitesseSprint elseif Commandes.accroupi then Config.VitesseAccroupi else Config.VitesseMarche
 		-- Balancement de la tête en marchant
 		if bouge and not bloque then
-			oscillation += dt * (if court then 13 else 7.5)
+			oscillation += dt * (if court then 13 elseif Commandes.accroupi then 4 else 7.5)
+			-- Le vieux plancher craque de temps en temps sous tes pas
+			if oscillation - dernierPas > math.pi * 2 then
+				dernierPas = oscillation
+				if not Commandes.accroupi and math.random() < 0.3 then
+					Sons.jouer("Pas", 0.28, 0.9 + math.random() * 0.25)
+				end
+			end
 		end
 		local ampleur = if bouge and not bloque then (if court then 0.17 else 0.09) else 0
-		h.CameraOffset = h.CameraOffset:Lerp(Vector3.new(math.cos(oscillation / 2) * ampleur, math.sin(oscillation) * ampleur, 0), math.min(1, dt * 10))
+		baisse = if Commandes.accroupi and not cache then -1.9 else 0
+		h.CameraOffset = h.CameraOffset:Lerp(Vector3.new(math.cos(oscillation / 2) * ampleur, baisse + math.sin(oscillation) * ampleur, 0), math.min(1, dt * 10))
 	end
 
 	-- La lampe suit le regard avec un léger retard, comme tenue à la main
@@ -561,14 +648,16 @@ RunService.RenderStepped:Connect(function(dt)
 	faisceau.Enabled, halo.Enabled = allumee, allumee
 	faisceau.Range = 40 + attribut("Lampe", 0) * 6
 	faisceau.Angle = if super then 88 else 60
-	faisceau.Brightness = if super then 4.6 else 3
+	faisceau.Brightness = (if super then 4.6 else 3) * (if cache then 0.3 else 1)
 
 	-- Dedans ou dehors ?
 	local oeil = camera.CFrame.Position
 	local dehors = math.abs(oeil.X) > 33 or oeil.Z > 24.5 or oeil.Z < -29
 	local muet = noir.BackgroundTransparency < 0.5 and not enCinematique and s ~= "Menu"
 	Sons.boucle("Pluie", if muet then 0 elseif dehors then 0.75 else 0.2, dt)
+	Sons.boucle("Vent", if muet then 0 elseif oeil.Y > 13 then 0.28 else 0.08, dt)
 	Sons.boucle("Ambiance", if muet or s == "Fin" then 0 else 0.4, dt)
+	air.CFrame = if dehors then CFrame.new(0, -300, 0) else CFrame.new(oeil)
 	for _, g in gouttes do
 		g.y -= dt * 62
 		if g.y < 0 then
@@ -586,6 +675,19 @@ RunService.RenderStepped:Connect(function(dt)
 	if corps and r then
 		local mode = monstre:GetAttribute("Mode")
 		Monstre.poser(monstre, t, mode)
+		-- Ses pas lourds : on l'entend approcher avant de la voir
+		if not pasMonstre then
+			pasMonstre = creer("Sound", { SoundId = "rbxassetid://" .. Config.Sons.Chute, Volume = 0.55, RollOffMode = Enum.RollOffMode.InverseTapered, RollOffMinDistance = 6, RollOffMaxDistance = 48, PlaybackSpeed = 0.8 }, corps)
+		end
+		local pm = corps.CFrame.Position
+		local avance = if positionMonstre then (pm - positionMonstre).Magnitude else 0
+		positionMonstre = pm
+		foulee = if avance > 5 then 0 else foulee + avance
+		if foulee > 4.6 then
+			foulee = 0
+			pasMonstre.PlaybackSpeed = 0.72 + math.random() * 0.16
+			pasMonstre:Play()
+		end
 		if joue then
 			peur = math.clamp(1 - (corps.CFrame.Position - r.CFrame.Position).Magnitude / 48, 0, 1)
 			poursuite = mode == "Poursuite" and peur > 0.02
@@ -594,11 +696,16 @@ RunService.RenderStepped:Connect(function(dt)
 	local coeur = Sons.boucle("Coeur", if peur > 0.12 then 0.3 + peur * 1.5 else 0, dt)
 	coeur.PlaybackSpeed = 0.85 + peur * 0.7
 	Sons.boucle("Poursuite", if poursuite then 0.9 else 0, dt * 2)
+	if inspecte then
+		coeur.PlaybackSpeed = 1.7
+	end
+	grain.Position = UDim2.fromOffset(-math.random(0, 400), -math.random(0, 400))
+	grain.ImageTransparency = 0.93 - peur * 0.08
 	flou.Size = if peur > 0.6 and not cache then (peur - 0.6) * 14 else 0
 	local rouge = Color3.new(peur * 0.32, 0, 0)
 	for _, b in bordures do
 		b.BackgroundColor3 = rouge
-		b.BackgroundTransparency = if cache then 0 else 0.3 - peur * 0.3
+		b.BackgroundTransparency = if cache then 0.12 else 0.3 - peur * 0.3
 	end
 
 	secousse = math.max(0, secousse - dt)
@@ -610,7 +717,7 @@ RunService.RenderStepped:Connect(function(dt)
 	-- La maison vit : bruits aléatoires et orage
 	if joue and t > prochainFrisson and peur < 0.2 and workspace:GetAttribute("LampeTrouvee") then
 		prochainFrisson = t + math.random(22, 48)
-		local choix = ({ "Grincement", "Chuchotement2", "Coups", "GrincementCourt", "Rire" })[math.random(5)]
+		local choix = ({ "Grincement", "Chuchotement2", "Coups", "GrincementCourt", "Rire", "Goutte", "Friture" })[math.random(7)]
 		Sons.jouer(choix, if choix == "Rire" then 0.22 else 0.45, if choix == "Rire" then 0.8 else 1)
 	end
 	if t > prochainEclair and not muet then
@@ -623,8 +730,15 @@ RunService.RenderStepped:Connect(function(dt)
 		for _, lustre in CollectionService:GetTagged("Lustre") do
 			local l = lustre:FindFirstChildOfClass("PointLight")
 			if l and l.Enabled then
-				local base = if workspace:GetAttribute("Lumieres") == "rouge" then 0.55 else 1.1
+				local base = l:GetAttribute("Base") or 1
+				l.Shadows = (lustre.CFrame.Position - oeil).Magnitude < 34 -- ombres proches seulement : fluide sur téléphone
 				l.Brightness = if clignote then (if math.random() < 0.5 then 0 else base) elseif math.random() < 0.03 then base * 0.35 else base
+			end
+		end
+		for _, flamme in CollectionService:GetTagged("Bougie") do
+			local l = flamme:FindFirstChildOfClass("PointLight")
+			if l then
+				l.Brightness = 0.75 + math.random() * 0.35
 			end
 		end
 		-- Lampes des autres joueurs

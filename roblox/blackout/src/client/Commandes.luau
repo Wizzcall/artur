@@ -7,9 +7,20 @@ local Style = require(script.Parent:WaitForChild("Style"))
 
 local Commandes = {}
 Commandes.sprint = false
+Commandes.accroupi = false
+Commandes.retient = false
 
 local TACTILE = UserInputService.TouchEnabled
 local bouton, jauge, contour, libelle, icone
+local bas, basContour, basTexte
+local souffle, souffleContour, consigne
+local function retenir(v)
+	if Commandes.retient ~= v then
+		Commandes.retient = v
+		Commandes.surSouffle(v)
+	end
+end
+Commandes.surSouffle = function(_v) end
 
 local function rond(parent, taille, props)
 	local base = {
@@ -66,10 +77,47 @@ function Commandes.creer(hud)
 	-- Un appui lance ou arrête la course : le pouce reste libre pour tourner la caméra
 	bouton.Activated:Connect(function()
 		Commandes.sprint = not Commandes.sprint
+		Commandes.accroupi = false
+	end)
+
+	-- S'ACCROUPIR : plus petit, à portée du même pouce
+	bas = rond(hud, 98, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -190, 1, -40), Visible = false })
+	basContour = Style.contour(bas, Style.Ivoire, 2.5, 0.2)
+	Style.texte(bas, { Position = UDim2.fromScale(0, 0.1), Size = UDim2.fromScale(1, 0.46), Text = "»", Rotation = 90, Font = Style.Titre, TextSize = 46, ZIndex = 3 })
+	basTexte = Style.texte(bas, { Position = UDim2.fromScale(0, 0.6), Size = UDim2.fromScale(1, 0.2), Font = Style.Titre, TextSize = 16, ZIndex = 3 })
+	bas.Activated:Connect(function()
+		Commandes.accroupi = not Commandes.accroupi
+		Commandes.sprint = false
+	end)
+
+	-- RETENIR SON SOUFFLE : à maintenir quand elle écoute à la porte de l'armoire
+	souffle = rond(hud, 172, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -34, 1, -40), BackgroundColor3 = Style.Sang, BackgroundTransparency = 0.15, Visible = false })
+	souffleContour = Style.contour(souffle, Style.Ivoire, 5, 0)
+	Style.texte(souffle, { Size = UDim2.fromScale(1, 1), Text = if TACTILE then "MAINTIENS" else "ESPACE", Font = Style.Titre, TextSize = 27, ZIndex = 3 })
+	consigne = Style.texte(hud, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.29), Size = UDim2.fromOffset(700, 50), Text = "RETIENS TON SOUFFLE", Font = Style.Titre, TextSize = 44, TextStrokeTransparency = 0.3, Visible = false })
+	local doigt
+	souffle.InputBegan:Connect(function(entree)
+		if entree.UserInputType == Enum.UserInputType.Touch or entree.UserInputType == Enum.UserInputType.MouseButton1 then
+			doigt = entree
+			retenir(true)
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(entree)
+		if entree == doigt or entree.KeyCode == Enum.KeyCode.Space or entree.KeyCode == Enum.KeyCode.ButtonX then
+			doigt = nil
+			retenir(false)
+		end
+	end)
+	UserInputService.InputBegan:Connect(function(entree, traite)
+		if souffle.Visible and (entree.KeyCode == Enum.KeyCode.Space or entree.KeyCode == Enum.KeyCode.ButtonX) then
+			retenir(true)
+		elseif not traite and (entree.KeyCode == Enum.KeyCode.C or entree.KeyCode == Enum.KeyCode.LeftControl or entree.KeyCode == Enum.KeyCode.ButtonB) then
+			Commandes.accroupi = not Commandes.accroupi
+		end
 	end)
 	UserInputService.InputBegan:Connect(function(entree, traite)
 		if not traite and (entree.KeyCode == Enum.KeyCode.LeftShift or entree.KeyCode == Enum.KeyCode.ButtonL3) then
-			Commandes.sprint = true
+			Commandes.sprint, Commandes.accroupi = true, false
 		end
 	end)
 	UserInputService.InputEnded:Connect(function(entree)
@@ -79,8 +127,20 @@ function Commandes.creer(hud)
 	end)
 end
 
-function Commandes.actualiser(visible, ratio, court, epuise)
-	bouton.Visible = visible
+function Commandes.actualiser(visible, ratio, court, epuise, inspecte)
+	bouton.Visible, bas.Visible = visible, visible
+	souffle.Visible, consigne.Visible = inspecte, inspecte
+	if inspecte then
+		souffleContour.Thickness = if Commandes.retient then 12 else 5
+		souffle.BackgroundTransparency = if Commandes.retient then 0.5 else 0.1
+		consigne.TextColor3 = if Commandes.retient then Style.Ivoire else Color3.fromRGB(255, 84, 66)
+	elseif Commandes.retient then
+		retenir(false)
+	end
+	local acc = Commandes.accroupi
+	basContour.Color = if acc then Style.Or else Style.Ivoire
+	basContour.Thickness = if acc then 5 else 2.5
+	basTexte.Text = if not TACTILE then "C" elseif acc then "DEBOUT" else "ACCROUPI"
 	if not visible then
 		return
 	end

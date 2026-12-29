@@ -38,6 +38,13 @@ Config.Rage = 15.5 -- chapitre final
 Config.Vue = 60
 Config.Memoire = 5 -- secondes avant de perdre ta trace
 Config.Portee = 4.5
+Config.Alerte = 9 -- vitesse quand elle va vérifier un bruit
+Config.BruitCourse = 42 -- distance à laquelle elle entend courir
+Config.BruitMarche = 13 -- marcher ; s'accroupir ne fait aucun bruit
+Config.VitesseAccroupi = 5
+Config.Inspection = 4.5 -- secondes à retenir son souffle quand elle regarde dans l'armoire
+Config.RepitInspection = 40
+Config.Cauchemar = { Vies = 1, Vitesse = 1.12, Gains = 2 } -- mode débloqué après une première fin
 
 -- 6. SONS : catalogues Pro Sound Effects et APM Music, fournis par Roblox à tous les créateurs
 Config.Sons = {
@@ -71,6 +78,14 @@ Config.Sons = {
 	CriMonstre = 9113980319,
 	CriFond = 9043345728,
 	Fin = 1840490743,
+	Placard = 9113817164,
+	Tissu = 9113384209,
+	Pas = 9114493937,
+	Haletement = 9125572110,
+	Friture = 9118027586,
+	Goutte = 9112893331,
+	Vent = 9113286969,
+	Chute = 9113481839,
 }
 
 return Config

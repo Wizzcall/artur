@@ -243,7 +243,7 @@ local function executer(script)
 			return cacheModules[cle]
 		end,
 	}
-	for _, nom in { "Instance", "Vector2", "Vector3", "CFrame", "Color3", "UDim", "UDim2", "Enum", "NumberSequence", "NumberSequenceKeypoint", "ColorSequence" } do
+	for _, nom in { "Instance", "Vector2", "Vector3", "CFrame", "Color3", "UDim", "UDim2", "Enum", "NumberSequence", "NumberSequenceKeypoint", "ColorSequence", "NumberRange" } do
 		env[nom] = (roblox :: any)[nom]
 	end
 	env.Instance = { new = function(classe)
@@ -397,6 +397,12 @@ if process.args[1] == "apercu" then
 	end
 	souder(deb.Corps)
 	exporterScene({ ws.Maison, deb }, "maison.json")
+	local require_monstre = executer(Shared.Monstre)
+	deb.Corps.CFrame = CFrame.new(-15.2, 0, 3) * CFrame.Angles(0, -math.pi / 2, 0) + Vector3.new(0, require_monstre.Hauteur, 0)
+	deb.Corps.CFrame *= require_monstre.Penchee
+	require_monstre.poser(deb, 0, "Ecoute")
+	souder(deb.Corps)
+	exporterScene({ ws.Maison, deb }, "armoire.json")
 	local Monstre = executer(Shared.Monstre)
 	for _, mode in { "Immobile", "Poursuite" } do
 		local m = Monstre.construire()
@@ -493,10 +499,10 @@ do
 		end
 	end
 	niveau(0, 0, 14, { entree = { 0, 20 }, telephone = { -10.4, 20 }, cuisine = { 18.6, 13 }, bibliotheque = { -22.5, -17 }, coffre = { -25.5, -10.2 },
-		debarras = { 2.2, -19.6 }, machine = { 11.9, -25.6 }, escalier = { -4, -9 }, descente = { 27, -10 }, salon = { -20, 12 } })
+		debarras = { 2.2, -19.6 }, machine = { 11.9, -25.6 }, escalier = { -4, -9 }, descente = { 27, -10 }, salon = { -20, 12 }, photo1 = { -28.6, 20.6 }, photo2 = { 5.6, -11.4 }, photo4 = { 20.6, -13.4 } })
 	niveau(13, 0, -4, { lampe = { -10.3, 14 }, bain = { 10, 12 }, miroir = { 8.8, 13 }, bureau = { 2.4, 20.6 }, bureauG = { -2.4, 20.4 }, journal = { 12, -26 },
-		cleMamie = { -15.4, -26 }, galerie = { 4, -25 }, lit = { -20, -20.5 } })
-	niveau(-13, 20, -20, { tableau = { -15.3, -20 }, dessin = { -12.4, -4 }, ours = { 21.5, -22 }, bas = { 23, -26 } })
+		cleMamie = { -15.4, -26 }, galerie = { 4, -25 }, lit = { -20, -20.5 }, photo3 = { 5.8, 3.4 } })
+	niveau(-13, 20, -20, { tableau = { -15.3, -20 }, dessin = { -12.4, -4 }, ours = { 21.5, -22 }, bas = { 23, -26 }, photo5 = { -9, -24.6 } })
 end
 
 local a, ra = ajouter("Alice", 1)
@@ -553,6 +559,12 @@ if process.args[1] == "apercu" then
 	rs.Dialogue.OnClientEvent:Fire("Emma", "Elle est réveillée. Si tu la vois, cours. Ou cache-toi dans une armoire.", 0.4)
 	vraiTask.wait(0.3)
 	sauver("jeu")
+	a:SetAttribute("Cache", true)
+	a:SetAttribute("Inspecte", true)
+	vraiTask.wait(0.2)
+	sauver("souffle")
+	a:SetAttribute("Cache", nil)
+	a:SetAttribute("Inspecte", nil)
 	rs.Effet.OnClientEvent:Fire("Note", "Journal d'Emma", "Mamie est morte lundi. Tout le monde a pleuré.\n\nMardi, elle est revenue me border.\n\nMercredi, le téléphone a sonné. C'était MA voix. Elle disait de monter.\n\nN'écoute pas ma voix. Ce n'est pas moi.\n\nElle imite ceux qu'on aime.")
 	sauver("note")
 	rs.Effet.OnClientEvent:Fire("Coffre")
@@ -644,6 +656,8 @@ end
 local corps = ws.Veilleuse.Corps
 
 print("Chapitre 1")
+agir(a, "Cauchemar")
+verifier("Cauchemar refusé avant une première fin", a:GetAttribute("Statut") == "Menu")
 agir(a, "Jouer")
 verifier("partie lancée", a:GetAttribute("Statut") == "EnJeu" and ws:GetAttribute("Chapitre") == 1)
 verifier("objectif : entrer", objectif("Entre"))
@@ -677,13 +691,15 @@ for _, p in maison.Decor:GetChildren() do
 end
 utiliser(armoire)
 verifier("caché dans l'armoire", a:GetAttribute("Cache") == true and ra.Anchored)
-vraiTask.wait(60 / VITESSE)
-verifier("60 s caché sans être attrapé", a:GetAttribute("Statut") == "EnJeu")
+agir(a, "Souffle", true)
+verifier("elle vient écouter à l'armoire", attendre(function() return a:GetAttribute("Inspecte") == true end, 400))
+verifier("souffle retenu : elle repart", attendre(function() return a:GetAttribute("Inspecte") ~= true end, 20) and a:GetAttribute("Statut") == "EnJeu" and a:GetAttribute("Cache") == true)
 utiliser(armoire)
 verifier("sorti de l'armoire", not a:GetAttribute("Cache"))
--- Se faire attraper
-placer("Couloir")
-verifier("elle finit par attraper le joueur", attendre(function() return a:GetAttribute("Statut") == "Mort" end, 300))
+-- Se faire attraper : respirer pendant qu'elle écoute
+utiliser(armoire)
+verifier("souffle remis à zéro en rentrant", not a:GetAttribute("Retient"))
+verifier("elle finit par attraper le joueur", attendre(function() return a:GetAttribute("Statut") == "Mort" end, 600) and not a:GetAttribute("Cache"))
 verifier("une vie perdue", ws:GetAttribute("Vies") == 2)
 verifier("écran de mort après le screamer", attendre(function() return gui.Recit.Mort.Visible end, 15))
 verifier("cri joué", sonsJoues.Cri == 1)
@@ -717,13 +733,14 @@ utiliser(objet("Tableau").Boitier)
 
 print("Chapitre 3")
 verifier("chapitre 3", attendre(function() return ws:GetAttribute("Chapitre") == 3 end, 60) and objectif("Indices : 0/3"))
-verifier("éclairage de secours", ws:GetAttribute("Lumieres") == "rouge")
+verifier("éclairage de secours", ws:GetAttribute("Lumieres") == "secours")
 local function vivant()
 	if a:GetAttribute("Statut") == "Mort" then
 		vraiTask.wait(0.3)
 		agir(a, "Continuer")
 	end
 end
+verifier("5 photos cachées", #objets("Photo") == 5)
 verifier("4 papiers à lire", #objets("Note") == 4)
 for _, n in objets("Note") do
 	vivant()
@@ -732,6 +749,10 @@ end
 verifier("3 indices réunis", objectif("Indices : 3/3", 3))
 local code = ws:GetAttribute("Objectif"):match("%( (.-) %)"):gsub(" ", "")
 prendre("Ours")
+vivant()
+local avantPhotos = a:GetAttribute("Pieces")
+for _ = 1, 5 do vivant() prendre("Photo") end
+verifier("photos payées une fois", #objets("Photo") == 0 and a:GetAttribute("Pieces") - avantPhotos == 160)
 vivant()
 utiliser(objet("Coffre").Coffre)
 agir(a, "Code", if code == "999" then "111" else "999")
@@ -781,7 +802,8 @@ verifier("fin de l'histoire", attendre(function() return a:GetAttribute("Statut"
 verifier("bonne fin payée (300)", (sonsJoues.Fin or 0) == 1 or attendre(function() return sonsJoues.Fin == 1 end, 5))
 verifier("retour au menu", attendre(function() return a:GetAttribute("Statut") == "Menu" and ws:GetAttribute("Chapitre") == 0 end, 40))
 vraiTask.wait(0.1)
-agir(a, "Jouer")
+agir(a, "Cauchemar")
+verifier("mode Cauchemar débloqué", ws:GetAttribute("Cauchemar") == true and ws:GetAttribute("Vies") == 1)
 verifier("on peut rejouer", ws:GetAttribute("Chapitre") == 1 and a:GetAttribute("Statut") == "EnJeu")
 table.remove(joueurs, 1)
 Players.PlayerRemoving:Fire(a)

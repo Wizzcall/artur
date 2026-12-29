@@ -35,7 +35,7 @@ local function preparer()
 end
 
 -- Pose du visage. p : 0 loin -> 1 collé à la caméra ; ouverture : 0 -> 1
-function Screamer.poser(camera, p, ouverture, t, secousse)
+function Screamer.poser(camera, p, ouverture, t, secousse, renverse)
 	local tete = modele:FindFirstChild("Tete")
 	local machoire, bouche = modele:FindFirstChild("Machoire"), modele:FindFirstChild("Bouche")
 	local distance = 7 - 4.75 * p
@@ -55,7 +55,7 @@ function Screamer.poser(camera, p, ouverture, t, secousse)
 	local function bruit()
 		return (math.random() - 0.5) * secousse
 	end
-	camera.CFrame = SCENE * CFrame.new(bruit() * 0.09, bruit() * 0.09 - 0.62 * p, 0) * CFrame.Angles(bruit() * 0.05, bruit() * 0.05, bruit() * 0.12)
+	camera.CFrame = SCENE * CFrame.new(bruit() * 0.09, bruit() * 0.09 - 0.62 * p, 0) * CFrame.Angles(bruit() * 0.05, bruit() * 0.05, bruit() * 0.12 + (if renverse then math.pi * math.min(1, 0.72 + p * 0.28) else 0))
 	camera.FieldOfView = 62 + 16 * p
 	camera.Focus = SCENE
 end
@@ -85,6 +85,7 @@ function Screamer.jouer(noir)
 	noir.BackgroundTransparency = 1
 	local debut = os.clock()
 	local DUREE = 2.1
+	local renverse = math.random() < 0.33
 	while true do
 		local t = os.clock() - debut
 		if t >= DUREE then
@@ -93,7 +94,7 @@ function Screamer.jouer(noir)
 		-- Bond en 0,16 s, puis elle continue d'approcher en hurlant
 		local p = if t < 0.16 then (t / 0.16) * 0.8 else 0.8 + 0.2 * math.min(1, (t - 0.16) / 1.6)
 		local ouverture = math.clamp((t - 0.08) / 0.3, 0, 1)
-		Screamer.poser(camera, p, ouverture, t, 1)
+		Screamer.poser(camera, p, ouverture, t, 1, renverse)
 		basse.Brightness = 3.2 + math.sin(t * 31) * 0.5
 		face.Brightness = 1.6
 		-- Deux coupures brèves seulement (pas de stroboscope, pour les joueurs photosensibles)

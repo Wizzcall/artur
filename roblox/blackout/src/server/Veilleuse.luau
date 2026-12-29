@@ -10,6 +10,10 @@ local Veilleuse = {}
 Veilleuse.cibles = function()
 	return {}
 end
+-- Joueurs cachés : liste de { joueur, armoire }
+Veilleuse.caches = function()
+	return {}
+end
 Veilleuse.attraper = function(_joueur) end
 
 local HAUT = Vector3.new(0, Monstre.Hauteur, 0)
@@ -22,6 +26,8 @@ local actif, rage = false, false
 local pos, zone = CACHETTE, "ChambreMamie"
 local cible, vuA, objectif, objectifZone = nil, 0, nil, nil
 local pauseJusqua, prochainRegard = 0, 0
+local alerte, dernierCri = false, 0
+local inspection, prochaineInspection = nil, 0 -- fouille d'une armoire
 
 local function racine(joueur)
 	return joueur.Character and joueur.Character:FindFirstChild("HumanoidRootPart")
@@ -50,7 +56,59 @@ local function allerVers(nom, point)
 	objectifZone, objectif = nom, point or Plan.centre(nom)
 end
 
+local function finInspection()
+	if inspection then
+		inspection.joueur:SetAttribute("Inspecte", nil)
+		inspection = nil
+		prochaineInspection = os.clock() + Config.RepitInspection
+	end
+end
+
+-- Courir s'entend de loin, marcher de près, s'accroupir jamais
+local function entendre(t, cibles)
+	for _, joueur in cibles do
+		local r = racine(joueur)
+		local v = r and (r.AssemblyLinearVelocity * PLAT).Magnitude or 0
+		local portee = if v > 13.5 then Config.BruitCourse elseif v > 6.5 then Config.BruitMarche else 0
+		if portee > 0 and (r.Position - pos).Magnitude < portee then
+			local z = zoneJoueur(r)
+			if z and Plan.prochain(zone, z, Carte.verrous) or z == zone then
+				allerVers(z, r.Position)
+				alerte = true
+				if t - dernierCri > 9 then
+					dernierCri = t
+					Carte.jouer(corps, "Os", 1.6)
+				end
+				return
+			end
+		end
+	end
+end
+
+local function chercherCache(t)
+	if t < prochaineInspection or rage then
+		return
+	end
+	for _, c in Veilleuse.caches() do
+		local devant = (c[2].part.CFrame * CFrame.new(0, 0, -5.2)).Position
+		if Plan.zoneDe(devant.X, c[2].part.CFrame.Position.Y - 4.2, devant.Z) == zone then
+			inspection = { joueur = c[1], casier = c[2], fautes = 0 }
+			allerVers(zone, devant)
+			return
+		end
+	end
+end
+
 local function patrouiller(cibles)
+	alerte = false
+	local caches = Veilleuse.caches()
+	if #caches > 0 and math.random() < 0.35 then
+		local c = caches[math.random(#caches)][2].part.CFrame
+		local z0 = Plan.zoneDe(c.Position.X, c.Position.Y - 4.2, c.Position.Z)
+		if z0 and z0 ~= zone and Plan.prochain(zone, z0, Carte.verrous) then
+			return allerVers(z0)
+		end
+	end
 	-- Une fois sur trois, elle se rapproche d'un joueur : elle « sent » sa présence
 	local r = #cibles > 0 and math.random() < 0.34 and racine(cibles[math.random(#cibles)])
 	local z = r and zoneJoueur(r)
@@ -97,7 +155,16 @@ local function regarder(t, cibles)
 	if rage and not cible then
 		cible = cibles[1]
 	end
-	modele:SetAttribute("Mode", if cible then "Poursuite" else "Patrouille")
+	if cible then
+		finInspection()
+		alerte = false
+	elseif not inspection then
+		entendre(t, cibles)
+		if not alerte then
+			chercherCache(t)
+		end
+	end
+	modele:SetAttribute("Mode", if cible then "Poursuite" elseif inspection and inspection.arrivee then "Ecoute" elseif alerte then "Alerte" else "Patrouille")
 	return false
 end
 
@@ -113,9 +180,34 @@ local function pas(dt)
 			return
 		end
 	end
-	local vitesse = Config.Patrouille
+	if inspection then
+		local i = inspection
+		if i.casier.occupant ~= i.joueur then
+			finInspection()
+			objectif = nil
+		elseif i.arrivee then
+			local vers = (i.casier.part.CFrame.Position - pos) * PLAT
+			ap.Position = pos + HAUT + Monstre.Penchee.Position
+			ao.CFrame = CFrame.lookAt(Vector3.zero, vers) * Monstre.Penchee.Rotation
+			-- Un temps pour réagir, puis chaque respiration compte
+			if t - i.arrivee > 1.8 and not i.joueur:GetAttribute("Retient") then
+				i.fautes += dt
+			end
+			if i.fautes > 0.6 then
+				finInspection()
+				Veilleuse.eloigner(6)
+				Veilleuse.attraper(i.joueur)
+			elseif t - i.arrivee > 1.8 + Config.Inspection then
+				finInspection()
+				objectif = nil
+			end
+			return
+		end
+	end
+	local cauchemar = if workspace:GetAttribute("Cauchemar") then Config.Cauchemar.Vitesse else 1
+	local vitesse = (if alerte then Config.Alerte else Config.Patrouille) * cauchemar
 	if cible then
-		vitesse = if rage then Config.Rage else Config.Poursuite
+		vitesse = if rage then Config.Rage else Config.Poursuite * cauchemar
 		local r = racine(cible)
 		local z = r and zoneJoueur(r)
 		if z then
@@ -153,8 +245,12 @@ local function pas(dt)
 		if reste < 0.3 then
 			zone = suivante
 		end
+	elseif inspection and reste < 1 then
+		inspection.arrivee = t
+		inspection.joueur:SetAttribute("Inspecte", true)
+		Carte.jouer(corps, "Tissu", 1.4)
 	elseif not cible and reste < 1 then
-		objectif = nil
+		objectif, alerte = nil, false
 		pauseJusqua = t + math.random(2, 5) -- elle s'arrête et écoute
 		if math.random() < 0.5 then
 			Carte.jouer(corps, if math.random() < 0.5 then "Chuchotement" else "Os", 1)
@@ -192,17 +288,21 @@ end
 -- Apparition immobile, puis disparition
 function Veilleuse.montrer(p, regard)
 	actif = false
+	finInspection()
 	modele:SetAttribute("Mode", "Immobile")
 	teleporter(p, regard)
 end
 function Veilleuse.cacher()
-	actif, rage, cible, objectif = false, false, nil, nil
+	actif, rage, cible, objectif, alerte = false, false, nil, nil, false
+	finInspection()
 	modele:SetAttribute("Mode", "Immobile")
 	teleporter(CACHETTE)
 end
 
 function Veilleuse.reveiller(dans, enRage)
-	zone, cible, objectif = dans, nil, nil
+	finInspection()
+	prochaineInspection = os.clock() + 15
+	zone, cible, objectif, alerte = dans, nil, nil, false
 	teleporter(Plan.centre(dans))
 	rage = enRage or false
 	pauseJusqua = os.clock() + (if enRage then 1.5 else 4)
@@ -213,6 +313,8 @@ end
 -- Un bruit l'attire dans une pièce
 function Veilleuse.attirer(nom)
 	if actif and not cible then
+		finInspection()
+		alerte = true
 		allerVers(nom)
 		pauseJusqua = 0
 	end
@@ -227,10 +329,18 @@ function Veilleuse.eloigner(secondes)
 			loin, max = nom, d
 		end
 	end
-	cible, objectif, zone = nil, nil, loin
+	finInspection()
+	cible, objectif, zone, alerte = nil, nil, loin, false
 	teleporter(Plan.centre(loin))
 	pauseJusqua = os.clock() + secondes
 	modele:SetAttribute("Mode", "Patrouille")
+end
+
+function Veilleuse.distance(p)
+	return if actif then (p - pos).Magnitude else math.huge
+end
+function Veilleuse.calme()
+	return actif and not rage and not cible and not inspection
 end
 
 function Veilleuse.traque(joueur)

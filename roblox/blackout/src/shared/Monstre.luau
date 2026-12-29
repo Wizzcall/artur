@@ -9,6 +9,8 @@ local PEAU_SOMBRE = Color3.fromRGB(116, 108, 102)
 local ROBE = Color3.fromRGB(118, 112, 100)
 local ROBE_SOMBRE = Color3.fromRGB(74, 66, 58)
 local NOIR = Color3.fromRGB(6, 5, 6)
+local LAINE = Color3.fromRGB(50, 24, 24)
+local LAINE_CLAIRE = Color3.fromRGB(80, 68, 52)
 local DENT = Color3.fromRGB(205, 190, 140)
 
 function Monstre.construire()
@@ -73,6 +75,25 @@ function Monstre.construire()
 		end
 	end
 
+	-- Châle en lambeaux : trois rangs rayés qui se chevauchent
+	for rang = 0, 2 do
+		local n = 15 + rang * 3
+		for i = 1, n do
+			local angle = i / n * 2 * math.pi + rang * 0.2
+			local long = alea:NextNumber(0.9, 1.5)
+			forme(corps, "Lambeau", Vector3.new(0.42, long, 0.1),
+				a(0, 2.2 - rang * 0.55, -0.35 + rang * 0.12) * CFrame.Angles(0, angle, 0) * a(0, -long / 2, 0.82 + rang * 0.17) * rot(alea:NextNumber(-24, -10), 0, alea:NextNumber(-12, 12)),
+				({ LAINE, LAINE_CLAIRE, LAINE })[(rang + (if i % 7 == 0 then 1 else 0)) % 3 + 1], false, Enum.Material.Fabric)
+		end
+	end
+	for i = 1, 7 do -- pièces recousues sur la robe
+		local angle = i * 0.9
+		local piece = forme(corps, "Piece", Vector3.new(0.6, 0.7, 0.08), CFrame.Angles(0, angle, 0) * a(0, -0.7 - (i % 4) * 0.55, 1.02 + (i % 4) * 0.07) * rot(0, 0, i * 25), if i % 2 == 0 then LAINE else ROBE_SOMBRE, false, Enum.Material.Fabric)
+		for k = -1, 1 do
+			forme(piece, "Point", Vector3.new(0.03, 0.16, 0.1), a(k * 0.18, 0.35, 0.01), NOIR, false)
+		end
+	end
+
 	-- Cou trop long, cassé vers l'avant
 	forme(corps, "Cou", Vector3.new(0.5, 2, 0.5), a(0, 2.9, -0.75) * rot(-28, 0, 0), PEAU, true)
 	local tete = forme(corps, "Tete", Vector3.new(1.45, 2, 1.5), a(0, 4.1, -1.2) * rot(0, 0, 11), PEAU, true)
@@ -89,6 +110,16 @@ function Monstre.construire()
 		end
 		forme(tete, "Narine", Vector3.new(0.075, 0.15, 0.08), a(0.055 * x, -0.24, -0.72), NOIR, true, VIDE)
 		forme(tete, "Ride", Vector3.new(0.04, 0.5, 0.05), a(0.33 * x, -0.62, -0.62) * rot(0, 0, 14 * x), PEAU_SOMBRE, true)
+	end
+
+	-- Sourire recousu : la fente remonte jusqu'aux oreilles
+	for _, x in { -1, 1 } do
+		for i = 0, 4 do
+			local px, py = 0.27 + i * 0.075, -0.6 + i * 0.075
+			local pz = -0.665 + i * 0.075
+			forme(tete, "Fente", Vector3.new(0.11, 0.035, 0.06), a(px * x, py, pz) * rot(0, -38 * x, 42 * x), NOIR, true, VIDE)
+			forme(tete, "Point", Vector3.new(0.02, 0.15, 0.05), a(px * x, py, pz - 0.02) * rot(0, -38 * x, 42 * x), Color3.fromRGB(70, 20, 18), false)
+		end
 	end
 
 	-- La bouche : gorge fixe, mâchoire mobile (elle se décroche pendant le screamer)
@@ -130,6 +161,9 @@ function Monstre.construire()
 end
 
 -- Positions de repos des articulations animées
+-- Décalage du corps quand elle se penche contre une armoire : visage à hauteur du joueur
+Monstre.Penchee = CFrame.new(0, -2.4, 0) * CFrame.Angles(-0.25, 0, 0)
+
 function Monstre.poser(modele, t: number, mode: string)
 	local function joint(nom, cf)
 		local p = modele:FindFirstChild(nom)
@@ -142,9 +176,14 @@ function Monstre.poser(modele, t: number, mode: string)
 	local rythme = if chasse then 9 else 2.6
 	local s = math.sin(t * rythme)
 	local tic = if math.sin(t * 1.7) > 0.93 then math.sin(t * 60) * 0.25 else 0 -- spasmes de la tête
-	joint("Tete", CFrame.new(0, 4.1, -1.2) * CFrame.Angles(0, tic, 0.19 + tic * 0.6 + math.sin(t * 0.9) * 0.06))
+	local ecoute = mode == "Ecoute" -- penchée contre l'armoire, elle tend l'oreille
+	if ecoute then
+		joint("Tete", CFrame.new(0, 3.75, -1.5) * CFrame.Angles(-0.2, tic * 0.5, 0.45 + math.sin(t * 0.8) * 0.3))
+	else
+		joint("Tete", CFrame.new(0, 4.1, -1.2) * CFrame.Angles(0, tic, 0.19 + tic * 0.6 + math.sin(t * 0.9) * 0.06))
+	end
 	for nom, x in { G = -1, D = 1 } do
-		local leve = if chasse then 1.35 + s * 0.22 * x elseif mode == "Immobile" then 0.03 else s * 0.16 * x
+		local leve = if chasse then 1.35 + s * 0.22 * x elseif ecoute then 0.2 + math.sin(t * 1.3) * 0.05 * x elseif mode == "Immobile" then 0.03 else s * 0.16 * x
 		joint("Bras" .. nom, CFrame.new(1.1 * x, 2.05, -0.2) * CFrame.Angles(leve, 0, 0.1 * x) * CFrame.new(0, -1.5, 0))
 		local plie = if chasse then 0.35 - s * 0.2 * x else 0.16
 		joint("AvantBras" .. nom, CFrame.new(0, -1.45, 0) * CFrame.Angles(plie, 0, 0) * CFrame.new(0, -1.55, 0))
