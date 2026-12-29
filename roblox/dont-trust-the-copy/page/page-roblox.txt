@@ -9,15 +9,18 @@ One of your friends is not your friend.
 GENRE : Survival        SUBGENRE : 1 vs All
 
 DESCRIPTION
-A multiplayer horror game where one of your friends has been replaced by a copy. Same face. Same clothes. Not the same person.
+One of your friends has been replaced. Same face. Same clothes. Same name.
 
-By day, it talks and lies like everyone else. When the lights go out, it hunts.
+You have three nights to find out who is lying.
 
-👁️ FIND THE COPY: two identical players stand trial. Only one is real. Ask questions, watch closely, then vote.
-🔦 SURVIVE THE BLACKOUT: bring back the fuses, restart the generator, hide in the wardrobes. And don't move.
+🔦 SURVIVE THE NIGHT: the power is out and something is hunting. Hide. Freeze. Do not make a sound.
+👁️ FIND THE COPY: two identical players stand trial. Only one is real. Question them, watch them closely, then vote.
+🕯️ THREE NIGHTS, THREE TRIALS: each one is worse than the last.
+🔥 THE FINAL HUNT: unmask the copy at the last trial, and it stops pretending. Fight back, or nobody leaves.
+😈 HARD MODE: two monsters, and they hear every step.
 🎭 6 ROLES: Double, Killer, Detective, Medium, Guard and Ghost.
-🏚️ 3 PLACES: a cabin, a school and a hospital, each with its own basement.
-👥 1 TO 12 PLAYERS: alone or with friends, bots fill the empty places.
+🏚️ 3 PLACES: a cabin, a school and a hospital.
+👥 1 TO 12 PLAYERS: bots fill the empty places.
 
 🎧 Headphones recommended.
 ⚠️ Contains jumpscares, loud screams and flashing lights.
@@ -25,15 +28,18 @@ By day, it talks and lies like everyone else. When the lights go out, it hunts.
 Made by wizzcall_923
 
 DESCRIPTION EN FRANÇAIS (traduction, dans Localization)
-Un jeu d'horreur multijoueur où l'un de tes amis a été remplacé par une copie. Même visage. Mêmes vêtements. Pas la même personne.
+L'un de tes amis a été remplacé. Même visage. Mêmes vêtements. Même nom.
 
-Le jour, il parle et ment comme tout le monde. Quand la lumière s'éteint, il chasse.
+Tu as trois nuits pour trouver qui ment.
 
-👁️ TROUVE LA COPIE : deux joueurs identiques passent au procès. Un seul est vrai. Pose des questions, observe, puis vote.
-🔦 SURVIS À LA COUPURE : rapporte les fusibles, relance le générateur, cache-toi dans les armoires. Et ne bouge plus.
+🔦 SURVIS À LA NUIT : le courant est coupé et quelque chose chasse. Cache-toi. Fige-toi. Ne fais aucun bruit.
+👁️ TROUVE LA COPIE : deux joueurs identiques passent au procès. Un seul est vrai. Interroge-les, observe-les, puis vote.
+🕯️ TROIS NUITS, TROIS PROCÈS : chacun est pire que le précédent.
+🔥 LA CHASSE FINALE : démasque la copie au dernier procès, et elle arrête de faire semblant. Bats-toi, ou personne ne sort.
+😈 MODE DIFFICILE : deux monstres, et ils entendent chacun de tes pas.
 🎭 6 RÔLES : Double, Tueur, Détective, Médium, Garde et Fantôme.
-🏚️ 3 LIEUX : un chalet, une école et un hôpital, chacun avec son sous-sol.
-👥 DE 1 À 12 JOUEURS : seul ou entre amis, des bots prennent les places vides.
+🏚️ 3 LIEUX : un chalet, une école et un hôpital.
+👥 DE 1 À 12 JOUEURS : des bots prennent les places vides.
 
 🎧 Casque conseillé.
 ⚠️ Contient des sursauts, des cris forts et des lumières qui clignotent.
@@ -41,6 +47,7 @@ Le jour, il parle et ment comme tout le monde. Quand la lumière s'éteint, il c
 Créé par wizzcall_923
 
 TEXTES « ALT » DES IMAGES
+0-who-is-the-copy : Two identical smiling players, and a tall dark figure with glowing eyes behind them.
 1-shadow : A smiling player whose shadow on the wall is a monster.
 2-who-is-fake : Two identical players side by side, labelled A and B.
 3-dont-move : A dark figure crawling through a hospital door.
@@ -55,9 +62,9 @@ Audience : Playtest d'abord, Public ensuite
 ══════ QUESTIONNAIRE (réponses fidèles au jeu) ══════
 Contenu réservé aux adultes : non
 Peur : oui, éléments horrifiants (sursauts, tension, monstres décharnés), souvent
-Violence : oui, sans sang
+Violence : oui, avec du sang, des têtes arrachées et des armes à feu (chasse finale)
 Création libre par les joueurs : non (les phrases sur la buée sont toutes écrites d'avance)
-Discussion entre joueurs : oui (tchat Roblox)
+Discussion entre joueurs : oui (tchat et micro Roblox)
 Partage de médias : non (bouton « Partager » retiré du jeu)
 Jeux d'argent : non
 IA générative avec les joueurs : non
