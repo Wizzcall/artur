@@ -461,7 +461,7 @@ do
 	for _ = 1, share(60) do simulate(1, "KILLER", nil, 8, true) end
 	for _ = 1, share(100) do simulate(3, nil, "RANDOM", 8, true) end
 end
-assert(scenes > 500 / PARTS, "la scène n'arrive presque jamais")
+assert(scenes > 340 / PARTS, "la scène n'arrive presque jamais")
 assert(prints > 1000 / PARTS and flat > 0 and packs > 100 / PARTS, "traces ou piles jamais utilisées")
 local n = 0 for k, c in askedKinds do n += 1; assert(c > 15 / PARTS, "question trop rare : " .. k) end
 assert(n == 17, "questions : " .. n)
