@@ -2085,6 +2085,117 @@ function World:finale(double)
 	return { look = double.look, cry = double.cry }
 end
 
+-- LE DÉCOR DU PROCÈS, un par nuit : une salle nue, puis des machines, puis un abattoir
+function World:court(night)
+	self:_uncourt()
+	local center = self.map.trial
+	local folder = Instance.new("Folder")
+	folder.Name, folder.Parent = "Court", workspace
+	self.courtroom = folder
+	local function piece(size, at, material, color, shape)
+		local p = Instance.new("Part")
+		p.Size, p.CFrame, p.Material, p.Color = size, CFrame.new(center) * at, material, color
+		p.Shape = shape or Enum.PartType.Block
+		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false
+		p.Parent = folder
+		return p
+	end
+	local function glow(at, color, range, power)
+		local p = piece(Vector3.one * 0.2, CFrame.new(at), Enum.Material.SmoothPlastic, color)
+		p.Transparency = 1
+		local light = Instance.new("PointLight")
+		light.Color, light.Range, light.Brightness = color, range, power
+		light.Parent = p
+	end
+	local steel, rust = Color3.fromRGB(62, 64, 70), Color3.fromRGB(74, 46, 34)
+	if night == 2 then -- un portique et ses câbles derrière chaque suspect
+		local green = Color3.fromRGB(120, 255, 150)
+		for _, x in { -7, 7 } do
+			for _, s in { -1, 1 } do
+				piece(Vector3.new(0.5, 12, 0.5), CFrame.new(x + s * 3.8, 6, -3.8), Enum.Material.Metal, steel)
+				for i = 0, 2 do -- des câbles qui tombent du portique jusqu'à lui
+					piece(Vector3.new(6, 0.14, 0.14), CFrame.new(x + s * (1.7 + i * 0.5), 9.2, -3.4 + i * 0.3) * CFrame.Angles(0, 0, s * (1.15 + i * 0.1)), Enum.Material.SmoothPlastic, Color3.fromRGB(14, 14, 16), Enum.PartType.Cylinder)
+				end
+			end
+			piece(Vector3.new(8.2, 0.7, 0.7), CFrame.new(x, 12, -3.8), Enum.Material.Metal, steel)
+			for i = -1, 1 do
+				piece(Vector3.new(1.5, 0.28, 0.28), CFrame.new(x + i * 2.2, 11.4, -3.4), Enum.Material.Neon, green, Enum.PartType.Cylinder)
+			end
+			glow(Vector3.new(x, 10.6, -2.6), green, 16, 1.6)
+		end
+		piece(Vector3.new(5, 7, 2.4), CFrame.new(0, 3.5, -7), Enum.Material.Metal, steel) -- la machine, entre les deux
+		piece(Vector3.new(3.6, 2.2, 0.1), CFrame.new(0, 5, -5.76), Enum.Material.Neon, Color3.fromRGB(26, 92, 48))
+		for i = -3, 3 do
+			piece(Vector3.new(0.3, 0.3, 0.3), CFrame.new(i * 0.6, 3, -5.7), Enum.Material.Neon, if i % 2 == 0 then Color3.fromRGB(255, 60, 40) else green, Enum.PartType.Ball)
+		end
+	elseif night >= 3 then -- des chaînes, des crochets, du rouge
+		for i, x in { -15, -12, -3.2, 0, 3.2, 12, 15 } do
+			local long = 9 + (i * 5 % 4) * 1.6
+			for k = 0, math.floor(long / 0.7) do
+				piece(Vector3.new(0.16, 0.8, 0.42), CFrame.new(x, 24 - k * 0.7, -9 - i % 2 * 3) * CFrame.Angles(0, k % 2 * math.pi / 2, 0), Enum.Material.Metal, rust)
+			end
+			local low = 24 - long
+			piece(Vector3.new(0.22, 1.7, 0.22), CFrame.new(x, low - 1, -9 - i % 2 * 3), Enum.Material.Metal, steel)
+			piece(Vector3.new(0.22, 1.1, 0.22), CFrame.new(x + 0.4, low - 1.6, -9 - i % 2 * 3) * CFrame.Angles(0, 0, -0.7), Enum.Material.Metal, steel)
+		end
+		for _, s in { -1, 1 } do
+			glow(Vector3.new(s * 13, 13, -6), Color3.fromRGB(255, 30, 20), 34, 2.6)
+		end
+		glow(Vector3.new(0, 9, -13), Color3.fromRGB(255, 26, 16), 26, 2.2)
+		if Config.Blood then
+			for i, x in { -8, 0.5, 9 } do
+				Blood.splash(folder, CFrame.new(center + Vector3.new(x, 9 + i % 2 * 2, -29.4)) * CFrame.Angles(0, math.pi, 0), 2, self.rng)
+			end
+			for _, x in { -7, 7 } do
+				Blood.pool(folder, center + Vector3.new(x, 2.06, -0.6), 2.2, self.rng)
+			end
+			Blood.trail(folder, center + Vector3.new(0, 0.06, 11), center + Vector3.new(0, 0.06, -12), self.rng)
+		end
+	end
+end
+
+function World:_uncourt()
+	if self.courtroom then
+		self.courtroom:Destroy()
+		self.courtroom = nil
+	end
+end
+
+function World:trialBeast()
+	self:send(nil, "final", { step = "enter", spots = self.map.podiums })
+end
+
+-- LA SENTENCE, vue par toute la salle. « floor » : le socle l'avale ; « ceiling » : quelque chose le tire en l'air ;
+-- « rush » : le noir, un hurlement, et la place est vide.
+function World:sentence(p, kind)
+	local model, r = p.model, root(p)
+	if not model or not r then
+		return
+	end
+	self:soundAt(r, Sounds.Monster.bone, 4, 120)
+	if kind == "rush" then
+		local center = self.map.trial
+		self:send(nil, "blink", { seconds = 0.9 })
+		self:wait(0.3)
+		self:soundAt(r, Sounds.Monster.cry, 4, 200)
+		if Config.Blood then
+			local spot = r.Position
+			Blood.pool(self.courtroom or workspace, Vector3.new(spot.X, center.Y + 2.09, spot.Z), 3, self.rng)
+		end
+		model:PivotTo(model:GetPivot() + Vector3.new(0, -16, 0))
+		self:wait(2.2) -- la lumière revient : sa place est vide, le sang est là
+		return
+	end
+	local from, way = model:GetPivot(), if kind == "ceiling" then 1 else -1
+	local start = self:now()
+	while self:now() - start < 1.1 and model.Parent do
+		local k = (self:now() - start) / 1.1
+		model:PivotTo((from + Vector3.new(0, way * 18 * k ^ 3, 0)) * CFrame.Angles(0.25 * math.sin(k * 26), 0, 0.2 * math.sin(k * 21)))
+		task.wait()
+	end
+	self:soundAt(r, Sounds.Haunt.knock, 5, 120)
+end
+
 -- Le Test du miroir : la caméra s'approche des deux suspects, puis revient
 -- La salle s'éteint : il ne reste qu'un projecteur sur chaque suspect.
 function World:mirrorView(on)
@@ -2124,6 +2235,7 @@ function World:gesture(p, move)
 end
 
 function World:endTrial(alive)
+	self:_uncourt()
 	self:send(nil, "photo", {})
 	self:send(nil, "camera", {})
 	self:scatter(alive)
@@ -2296,6 +2408,7 @@ function World:cleanup(participants)
 	self:endEvent()
 	self:clearHeads()
 	Blood.clean(self.arena.folder.Parent)
+	self:_uncourt()
 	self:lights("warm")
 	self:resetFuses()
 end

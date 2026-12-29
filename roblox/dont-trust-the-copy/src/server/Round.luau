@@ -2,12 +2,13 @@
 -- ce qui permet de simuler des parties complètes hors de Studio.
 local Round = {}
 Round.__index = Round
--- `Questions` et `Duo` ajoutent leurs méthodes ici (voir Round.setup)
-function Round.setup(questions, duo, beast)
+-- `Questions`, `Duo`, `Beast` et `Finals` ajoutent leurs méthodes ici (voir Round.setup)
+function Round.setup(questions, duo, beast, finals)
 	Round.questions = questions
 	questions.install(Round)
 	duo.install(Round)
 	beast.install(Round)
+	finals.install(Round)
 	return Round
 end
 
@@ -564,7 +565,7 @@ function Round:eliminate(p, by, death)
 		self.world:placeCamera()
 	end
 	self.world:kill(p)
-	self.world:send(p, "dead", { look = by and by.look, cry = by and by.cry, death = by and death or nil })
+	self.world:send(p, "dead", { look = by and by.look, cry = by and by.cry, death = death })
 end
 
 -- Le Double peut-il frapper maintenant ? Explique pourquoi si ce n'est pas le cas
@@ -1562,6 +1563,51 @@ function Round:mirror(stop)
 	return if math.abs(slow.A - slow.B) < 0.6 then nil elseif slow.A > slow.B then "A" else "B"
 end
 
+-- Contre-interrogatoire : les votants choisissent la dernière question. `at` : sa place dans la liste.
+function Round:cross(questions, at, stop)
+	if not questions[at + 1] then
+		return
+	end
+	local choice = { questions[at], questions[at + 1] }
+	self.crossVotes = {}
+	self:setPhase("CROSS", self.config.CrossTime, "cross.title", "cross.sub")
+	local voters = self:living(function(p)
+		return self.voters[p.id] == true
+	end)
+	for _, p in voters do
+		if p.isBot then
+			self:pickQuestion(p, self.rng:NextInteger(1, 2))
+		else
+			self.world:send(p, "cross", { options = { choice[1].text, choice[2].text } })
+		end
+	end
+	local shownAt = self.world:now()
+	self:waitPhase(self.config.CrossTime, function()
+		for _, p in voters do
+			if p.alive and not self.crossVotes[p.id] then
+				return stop()
+			end
+		end
+		return stop() or self.world:now() - shownAt >= 3
+	end)
+	local count = { 0, 0 }
+	for _, index in self.crossVotes do
+		count[index] += 1
+	end
+	self.crossVotes = nil
+	if count[2] > count[1] then
+		questions[at], questions[at + 1] = choice[2], choice[1]
+	end
+end
+
+function Round:pickQuestion(p, index)
+	if self.phase ~= "CROSS" or not self.crossVotes or not self.voters[p.id] or not p.alive or (index ~= 1 and index ~= 2) then
+		return false
+	end
+	self.crossVotes[p.id] = index
+	return true
+end
+
 function Round:trial()
 	local config, world = self.config, self.world
 	local pair = self.rules.shuffle(self.rng, { self.double, self.target })
@@ -1573,10 +1619,14 @@ function Round:trial()
 	for _, p in voters do
 		self.voters[p.id] = true
 	end
+	local plan = config.Trials[math.min(self.night, #config.Trials)]
 	world:trial(self.suspects.A, self.suspects.B, voters)
+	world:court(self.night)
 	local function stop()
 		return not self:trialValid()
 	end
+	self:setPhase("OPENING", config.OpeningTime, "trial." .. self.night .. ".title", "trial." .. self.night .. ".sub")
+	self:waitPhase(config.OpeningTime, stop)
 
 	-- La photo de la nuit, vue par tous. Elle seule dit qui, de A ou de B, faisait quoi.
 	local photo = self.photo
@@ -1592,8 +1642,14 @@ function Round:trial()
 	self.extraQuestion = false
 	self.canDetect = self.detective.alive and self.voters[self.detective.id] == true and not self.detectiveUsed
 	local i = 0
-	while i < math.min(config.QuestionsPerTrial + (if self.extraQuestion then 1 else 0), #questions) do
+	while not stop() and i < math.min(plan.questions + (if plan.cross then 1 else 0) + (if self.extraQuestion then 1 else 0), #questions) do
 		i += 1
+		if plan.cross and i == plan.questions + 1 then
+			self:cross(questions, i, stop)
+			if stop() then
+				break
+			end
+		end
 		local question = questions[i]
 		self.question = question
 		self.asked[question.key] = true
@@ -1604,7 +1660,7 @@ function Round:trial()
 			if self.canDetect and not self.detective.isBot then
 				world:send(self.detective, "detective", { on = true })
 			end
-		elseif i == config.QuestionsPerTrial and self.canDetect and self.detective.isBot then
+		elseif i == plan.questions and self.canDetect and self.detective.isBot then
 			if self.rng:NextNumber() < config.BotDetectiveChance then
 				self:detect(self.detective)
 			end
@@ -1649,7 +1705,15 @@ function Round:trial()
 
 	self.canDetect = false
 	self.whisperQuestions = nil
-	local slower = if stop() then nil else self:mirror(stop)
+	local slower, failed = nil, nil
+	if plan.mirror and not stop() then
+		slower = self:mirror(stop)
+	end
+	if not stop() then
+		world:mirrorView(true)
+		failed = self:finale(plan.final, stop)
+		world:mirrorView(false)
+	end
 	if not stop() then
 		self.votes = {}
 		self.bets = {}
@@ -1662,6 +1726,9 @@ function Round:trial()
 				end
 				if slower and self.rng:NextNumber() < config.BotMirrorTrust then
 					choice = slower
+				end
+				if failed and self.rng:NextNumber() < config.BotFinalTrust then
+					choice = failed
 				end
 				if photo and photo.proof and self.rng:NextNumber() < config.BotPhotoTrust then
 					choice = if self.suspects.A == self.double then "A" else "B"
@@ -1736,7 +1803,8 @@ function Round:trial()
 			self:sendProgress()
 		end
 		if chosen and not escapes then
-			self:eliminate(chosen)
+			world:sentence(chosen, plan.sentence) -- tout le monde le voit partir
+			self:eliminate(chosen, nil, plan.sentence)
 		end
 		if self.returning and not self:outcome() then
 			world:send(self.returning, "toast", { text = "toast.returning", seconds = 6 })

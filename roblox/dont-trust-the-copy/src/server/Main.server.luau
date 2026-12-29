@@ -13,7 +13,7 @@ local Data = require(script.Parent.Data)
 local Leaderboards = require(script.Parent.Leaderboards)
 local MapBuilder = require(script.Parent.MapBuilder)
 local Monsters = require(script.Parent.Monsters)
-local Round = require(script.Parent.Round).setup(require(script.Parent.Questions), require(script.Parent.Duo), require(script.Parent.Beast))
+local Round = require(script.Parent.Round).setup(require(script.Parent.Questions), require(script.Parent.Duo), require(script.Parent.Beast), require(script.Parent.Finals))
 local Secrets = require(script.Parent.Secrets)
 local Shop = require(script.Parent.Shop)
 local Voice = require(script.Parent.Voice)
@@ -309,6 +309,10 @@ toServer.OnServerEvent:Connect(function(player, kind, value)
 		round:answer(p, value)
 	elseif kind == "mirror" then
 		round:reflect(p, value)
+	elseif kind == "final" then
+		round:act(p, value)
+	elseif kind == "cross" then
+		round:pickQuestion(p, value)
 	elseif kind == "vote" then
 		round:vote(p, value)
 	end

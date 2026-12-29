@@ -77,7 +77,7 @@ end
 local bed, rise, near, chase = layer(), layer(), layer(), layer()
 
 -- Le niveau du fond et de la montée, selon l'avancement de la phase (0 à 1)
-local RISES = { LOBBY = 0.4, CALM = 1, HUNT = 1.2, QUESTION = 1, MIRROR = 1, VOTE = 1.2 }
+local RISES = { LOBBY = 0.4, CALM = 1, HUNT = 1.2, QUESTION = 1, MIRROR = 1, FINAL = 1.2, VOTE = 1.2 }
 local climb = 0
 local floor = 0
 function Music.climb(name, progress) -- séparé pour pouvoir être vérifié sans Roblox
@@ -93,7 +93,9 @@ function Music.play(name, seconds)
 	phase = name
 	climb += 1
 	local mine, start = climb, os.clock()
-	bed.set(name, if name then 0.7 else 0, 1.8)
+	-- Au procès, une seule musique du début à la dernière question ; l'épreuve finale a la sienne, celle de la chasse
+	local piece = if name == "OPENING" or name == "CROSS" then "QUESTION" elseif name == "FINAL" then "HUNT" else name
+	bed.set(piece, if name then 0.7 else 0, 1.8)
 	rise.set(nil, 0, 1.5)
 	floor = 0
 	if name and seconds and seconds > 8 then

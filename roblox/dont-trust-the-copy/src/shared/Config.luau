@@ -1,6 +1,6 @@
 -- Tous les réglages du jeu sont ici : change une valeur, relance, teste.
 return {
-	Version = "2.4", -- affichée dans le diagnostic
+	Version = "2.5", -- affichée dans le diagnostic
 	Blood = true, -- un peu de sang sombre quand il arrache la tête ; faux : la même scène, sans une goutte
 	-- TEST DANS STUDIO UNIQUEMENT : "DOUBLE", "KILLER", "TARGET" (le vrai copié), "WITNESS", "DETECTIVE", "MEDIUM", "GUARD" ou nil (hasard)
 	ForceRole = nil :: string?,
@@ -27,7 +27,23 @@ return {
 	HuntTime = 75,
 	QuestionTime = 12,
 	AnswerShowTime = 4,
-	QuestionsPerTrial = 2,
+	OpeningTime = 4, -- le nom du procès s'affiche, la salle se dévoile
+
+	-- UN PROCÈS PAR NUIT, de plus en plus lourd. questions : combien ; cross : les votants choisissent la dernière ;
+	-- mirror : le Test du miroir ; final : la dernière épreuve (src/server/Finals.luau) ; sentence : la mort du condamné
+	Trials = {
+		{ questions = 2, final = "memory", sentence = "floor" },
+		{ questions = 2, cross = true, final = "needle", sentence = "ceiling" },
+		{ questions = 3, mirror = true, final = "breath", sentence = "rush" },
+	},
+	CrossTime = 8,
+	BotFinalTrust = 0.35, -- chance qu'un bot vote d'après la dernière épreuve
+	-- Nuit 1, la suite de signes. Lengths : longueur de chaque manche ; ShowDouble : le temps qu'a le Double pour les lire
+	Memory = { Signs = 4, Lengths = { 3, 4 }, Show = 2.8, ShowDouble = 0.9, Time = 8, Result = 2.2, BotReal = 0.94, BotDouble = 0.8 },
+	-- Nuit 2, l'aiguille. Kick : force des sauts ; Push : ce que rend un appui ; Red : début du rouge
+	Needle = { Time = 14, Kick = 0.42, KickDouble = 0.54, Gap = { 1.1, 2.1 }, Slide = 0.5, Push = 0.15, Every = 0.1, Red = 0.6, BotSkill = 0.4 },
+	-- Nuit 3, le souffle. Warn : entre l'alerte et son museau ; Lag : retard du Double ; Air : apnée maximale ; Visits : par suspect
+	Breath = { Visits = 2, Warn = 1.25, Lag = 0.5, Lean = 0.9, After = 1.1, Gap = { 0.8, 2 }, Air = 2.6, Tired = 1, BotFail = 0.12 },
 
 	-- Le Test du miroir : les deux suspects obéissent au même ordre, le Double l'apprend en retard
 	MirrorTurns = 3,

@@ -402,7 +402,7 @@ function Ui.hud(gui, translate)
 	steps.Position, steps.Size = at(0.5, 0.174), size(0.32, 0.026)
 	steps.BackgroundTransparency, steps.Visible = 1, false
 	steps.Parent = gui
-	local STEPS = { { "step.watch", CALM = true }, { "step.hunt", BLACKOUT = true, HUNT = true }, { "step.trial", QUESTION = true, MIRROR = true }, { "step.vote", VOTE = true } }
+	local STEPS = { { "step.watch", CALM = true }, { "step.hunt", BLACKOUT = true, HUNT = true }, { "step.trial", OPENING = true, PHOTO = true, QUESTION = true, CROSS = true, MIRROR = true, FINAL = true }, { "step.vote", VOTE = true } }
 	local cells = {}
 	for i, entry in STEPS do
 		cells[i] = Ui.label(steps, at((i - 0.5) / 4, 0), size(0.235, 1), 13, C.ink)

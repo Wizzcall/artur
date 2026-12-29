@@ -36,6 +36,13 @@ Reconstruire : `rojo build -o DontTrustTheCopy.rbxlx` · Tests : `sh tests/run.s
 - **Taille du serveur** : 12 joueurs maximum.
 - **Questionnaire de maturité** : déclarer la peur forte, les sursauts, le sang et la décapitation.
 
+## Version 2.5 : un procès par nuit
+Réglé dans `Config.Trials`. Chaque procès s'ouvre sur son nom, dans son décor (`World:court`), et finit par sa propre épreuve (`src/server/Finals.luau`, `src/client/Finals.luau`) puis sa propre mise à mort (`World:sentence`).
+- **Nuit 1, l'interrogatoire** : salle nue, 2 questions. Épreuve « la suite » : refaire des signes dans l'ordre ; le Double les voit moins d'une seconde. Le condamné tombe à travers le sol.
+- **Nuit 2, la machine** : 2 questions, puis les votants choisissent la troisième entre deux (`Round:cross`). Épreuve « le détecteur » : garder son aiguille au milieu ; elle saute plus fort chez le Double. Le condamné est arraché vers le plafond.
+- **Nuit 3, l'abattoir** : 3 questions, le Test du miroir, puis « ne respire plus » : le monstre est dans la salle et se penche sur chacun ; le Double est prévenu en retard. Le condamné disparaît dans le noir.
+- Une épreuve donne un indice, jamais une preuve : les tests vérifient qu'elle désigne plus souvent le Double que le vrai, sans être sûre.
+
 ## Version 2.4 : attrapé, c'est mort
 - **Caméra** (`View.luau`) : on sort de la première personne avec N, la molette ou le bouton à l'écran, et on y revient de la même façon.
 - **Attrapé** (`Round:caught`) : plus de sous-sol. Le monstre tue sur place, avec une mort au hasard parmi `head`, `ceiling`, `floor`, `twist` (la nuque) et `rush` (la charge) ; `closet` si on était caché. Une mort de monstre par nuit, deux à partir de `Hungry` humains. Il ignore les deux copies : le procès a toujours lieu. La protection du Garde sauve une fois. La transformation du Double finit aussi par une mort, et lui coûte son attaque.

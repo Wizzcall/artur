@@ -44,6 +44,7 @@ local Duet = require(script.Parent:WaitForChild("Duet"))
 local Prologue = require(script.Parent:WaitForChild("Prologue"))
 local Beast = require(script.Parent:WaitForChild("Beast"))
 local Ghosts = require(script.Parent:WaitForChild("Ghosts"))
+local Finals = require(script.Parent:WaitForChild("Finals"))
 local Sculpt = require(script.Parent:WaitForChild("Sculpt"))
 Sculpt.start()
 Mutation.start()
@@ -847,6 +848,24 @@ function handlers.order(data)
 	end)
 	Sfx.play(Sounds.Haunt.knock, 2)
 end
+-- ===== La dernière épreuve =====
+Finals.start(gui, t, function(value)
+	toServer:FireServer("final", value)
+end, myMonster)
+function handlers.final(data)
+	Finals.update(data)
+end
+function handlers.cross(data)
+	showChoices("cross", {
+		{ t(data.options[1]), VIOLET, 1 },
+		{ t(data.options[2]), VIOLET, 2 },
+	})
+end
+-- Une sentence se passe dans le noir
+function handlers.blink(data)
+	fade(0, 0.08)
+	task.delay(data.seconds, fade, 1, 0.25)
+end
 function handlers.shade(data)
 	Mirror.shade(overlayGui, data.at, myMonster())
 end
@@ -962,6 +981,11 @@ function handlers.phase(data)
 	MiniGames.close()
 	mirrorOpen = false
 	Mirror.stop()
+	Finals.stop()
+	if data.phase == "OPENING" then -- chaque nuit a son procès : son nom d'abord
+		showBig(t(data.title), RED, t(data.subtitle), 3.6)
+		shake(0.4)
+	end
 	kit = if isDouble then KITS.double elseif isBeast then KITS.beast elseif isKiller then KITS.killer else {}
 	powers.Visible = next(kit) ~= nil and not amDead and data.phase == "HUNT"
 	torchButton.Visible = inRound and not amDead and (data.phase == "CALM" or data.phase == "HUNT")
