@@ -37,7 +37,7 @@ function Finals.install(Round)
 	-- ils résistent. La tête du Double est tirée plus fort. Tout le monde voit les têtes tourner.
 	function Round:final_stare(stop)
 		local c, world, rng = self.config.Stare, self.world, self.rng
-		brief(self, "stare", 4.5 + c.Time, stop)
+		brief(self, "stare", 4.5 + c.Time + c.Lunge, stop)
 		local value, red, pushed = { A = 0, B = 0 }, { A = 0, B = 0 }, { A = -1, B = -1 }
 		self.final = {
 			act = function(side, way)
@@ -85,6 +85,11 @@ function Finals.install(Round)
 			end)
 		end
 		self.final = nil
+		-- Il se jette sur la salle. Pas à chaque fois : on ne doit jamais savoir
+		if not stop() and rng:NextNumber() < c.LungeChance then
+			world:send(nil, "final", { step = "lunge" })
+			self:waitPhase(c.Lunge, stop)
+		end
 		return if math.abs(red.A - red.B) < 0.8 then nil elseif red.A > red.B then "A" else "B"
 	end
 

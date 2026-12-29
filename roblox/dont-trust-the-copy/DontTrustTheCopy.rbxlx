@@ -899,7 +899,7 @@
           <string name="Name">Config</string>
           <string name="Source"><![CDATA[-- Tous les réglages du jeu sont ici : change une valeur, relance, teste.
 return {
-	Version = "2.7", -- affichée dans le diagnostic
+	Version = "2.7.1", -- affichée dans le diagnostic
 	Blood = true, -- un peu de sang sombre quand il arrache la tête ; faux : la même scène, sans une goutte
 	-- TEST DANS STUDIO UNIQUEMENT : "DOUBLE", "KILLER", "TARGET" (le vrai copié), "WITNESS", "DETECTIVE", "MEDIUM", "GUARD" ou nil (hasard)
 	ForceRole = nil :: string?,
@@ -954,7 +954,7 @@ return {
 	CrossTime = 8,
 	BotFinalTrust = 0.6, -- chance qu'un bot vote d'après la dernière épreuve
 	-- Nuit 1, « ne te retourne pas ». Pull : force qui tourne la tête ; Push : ce que rend un appui ; Red : tête trop tournée
-	Stare = { Time = 14, Pull = 0.42, PullDouble = 0.54, Gap = { 1.1, 2.1 }, Slide = 0.5, Push = 0.15, Every = 0.1, Red = 0.6, BotSkill = 0.4 },
+	Stare = { Time = 14, Lunge = 1.9, LungeChance = 0.7, Pull = 0.42, PullDouble = 0.54, Gap = { 1.1, 2.1 }, Slide = 0.5, Push = 0.15, Every = 0.1, Red = 0.6, BotSkill = 0.4 },
 	-- Nuit 2, « le noir ». Bones : os à remettre à chaque coupure ; Doubt : écart minimal pour que ça compte
 	Dark = { Turns = 4, Time = 3.2, Light = 2.4, Bones = 3, BonesDouble = 4, BotPace = { 0.5, 1 }, BotSkill = 0.88, Doubt = 0.3 },
 	-- Nuit 3, le souffle. Warn : entre l'alerte et son museau ; Lag : retard du Double ; Air : apnée maximale ; Visits : par suspect
@@ -1805,6 +1805,11 @@ return Creature
           <string name="Source"><![CDATA[-- Mesuré sur chaque fichier : { début, fin, gain }. Début et fin en secondes ; fin 0 = le fichier entier.
 -- Un son absent de cette liste part du début, sans réglage.
 return {
+	["1848110242"] = { 0, 0, 0.60 }, -- Music.LOBBY
+	["1837892414"] = { 0, 0, 0.60 }, -- Music.LOBBY
+	["1837115465"] = { 0, 0, 0.36 }, -- Music.LOBBY
+	["9039981802"] = { 0, 0, 1.00 }, -- Music.LOBBY
+	["9114036511"] = { 0.12, 1.3, 1 }, -- Haunt.thud
 	["9114038427"] = { 1.51, 4.35, 1.45 }, -- Global.howl
 	["9114037671"] = { 3.93, 8.79, 2.06 }, -- Global.howl
 	["9114038441"] = { 2.1, 5.38, 1.43 }, -- Global.howl
@@ -1844,7 +1849,6 @@ return {
 	["1843867314"] = { 0, 0, 1.20 }, -- Music.RISE
 	["1846266539"] = { 0, 0, 1.11 }, -- Music.RISE
 	["1842084891"] = { 0, 0, 1.39 }, -- Music.RISE
-	["1837172508"] = { 0, 0, 0.58 }, -- Music.LOBBY
 	["1841310199"] = { 0.2, 5.71, 1.00 }, -- Global.blackout
 	["9113763590"] = { 0.26, 0.87, 1.00 }, -- Global.snap
 	["9114236059"] = { 0.31, 9.72, 1.00 }, -- Global.sabotage
@@ -1926,9 +1930,6 @@ return {
 	["9120839870"] = { 0.99, 1.64, 1.00 }, -- Door.close
 	["9114153270"] = { 0.34, 0.91, 1.00 }, -- Door.lock
 	["9114153397"] = { 0.63, 1.3, 1.00 }, -- Door.lock
-	["1840493222"] = { 0, 0, 3.83 }, -- Music.LOBBY
-	["1839911004"] = { 0, 0, 0.61 }, -- Music.LOBBY
-	["1837599074"] = { 0, 0, 0.95 }, -- Music.LOBBY
 	["1835949747"] = { 0, 0, 0.40 }, -- Music.CALM
 	["9040459841"] = { 0, 0, 0.42 }, -- Music.CALM
 	["1837578943"] = { 0, 0, 0.77 }, -- Music.CALM
@@ -2632,7 +2633,7 @@ return {
 	-- Musiques : une piste au hasard, jamais deux fois la même de suite.
 	-- NEAR et CHASE se superposent à la chasse : plus il approche, plus elles montent.
 	Music = {
-		LOBBY = { volume = 0.6, ids("1840493222", "1837172508", "1839911004", "1837599074") },
+		LOBBY = { volume = 0.95, ids("1848110242", "1837892414", "1837115465", "9039981802") }, -- terreur : chœur, cordes, nappes ; ni sifflet, ni boîte à musique, ni voix d'enfant
 		CALM = { volume = 0.9, ids("1835949747", "9040459841", "1837578943", "102811657791599", "1836894534") },
 		HUNT = { volume = 1.2, ids("9043359699", "1835949573", "9043359930", "77719566372748", "129492327428824", "1839798640") },
 		-- La montée : une deuxième nappe qui grandit du début à la fin de chaque phase
@@ -2694,6 +2695,9 @@ return {
 		knock = ids("9120918608", "9120918621", "9120918360"),
 		tap = ids("9119919478", "9119919639", "9119919066"),
 		run = ids("9114523345", "9114523358", "9114523161"),
+		stomp = ids("9125404769", "9125404774"), -- un pas énorme ; joué avec un plancher qui craque, sinon un téléphone ne le rend pas
+		creak = ids("9125563299", "9125563740", "9114493567"),
+		thud = ids("9114036511"), -- la lumière lâche
 		bone = ids("9113542363", "9113546532", "9119559518"),
 		drag = ids("9113464705", "9114060707"), -- un corps qu'on traîne
 		drip = ids("9120510269"),
@@ -3200,6 +3204,7 @@ Texts.all = {
 	["map.hospital"] = { "🏥 HOSPITAL", "🏥 HÔPITAL" },
 	["map.vote"] = { "{map}\n{votes} vote(s)", "{map}\n{votes} vote(s)" },
 	["map.hard"] = { "😈 HARD MODE\n{votes}/{needed}", "😈 MODE DIFFICILE\n{votes}/{needed}" },
+	["round.failed"] = { "⚠️ The game hit a bug and stopped. A new one is starting.", "⚠️ La partie a eu un bug et s'est arrêtée. Une nouvelle commence." },
 	["map.chosen.hard"] = { "😈 HARD MODE — {map}", "😈 MODE DIFFICILE — {map}" },
 	["toast.hard"] = { "😈 Hard mode: the Double AND its accomplice can turn into MONSTERS. More fuses, more deaths.", "😈 Mode difficile : le Double ET son complice peuvent devenir des MONSTRES. Plus de fusibles, plus de morts." },
 	["toast.blind"] = { "👂 Tonight, it is BLIND. It hears footsteps. Freeze, or sneak (Ctrl).", "👂 Cette nuit, il est AVEUGLE. Il entend les pas. Fige-toi, ou marche sans bruit (Ctrl)." },
@@ -5387,7 +5392,7 @@ function Finals.install(Round)
 	-- ils résistent. La tête du Double est tirée plus fort. Tout le monde voit les têtes tourner.
 	function Round:final_stare(stop)
 		local c, world, rng = self.config.Stare, self.world, self.rng
-		brief(self, "stare", 4.5 + c.Time, stop)
+		brief(self, "stare", 4.5 + c.Time + c.Lunge, stop)
 		local value, red, pushed = { A = 0, B = 0 }, { A = 0, B = 0 }, { A = -1, B = -1 }
 		self.final = {
 			act = function(side, way)
@@ -5435,6 +5440,11 @@ function Finals.install(Round)
 			end)
 		end
 		self.final = nil
+		-- Il se jette sur la salle. Pas à chaque fois : on ne doit jamais savoir
+		if not stop() and rng:NextNumber() < c.LungeChance then
+			world:send(nil, "final", { step = "lunge" })
+			self:waitPhase(c.Lunge, stop)
+		end
 		return if math.abs(red.A - red.B) < 0.8 then nil elseif red.A > red.B then "A" else "B"
 	end
 
@@ -5994,9 +6004,18 @@ local function gather()
 	local participants = {}
 	for _, player in Rules.shuffle(world.rng, Players:GetPlayers()) do
 		if #participants < Config.MaxParticipants then
-			local ok, p = pcall(world.preparePlayer, world, player)
-			if ok and p then
-				table.insert(participants, p)
+			-- Trois essais : un personnage qui charge mal ne doit renvoyer personne à l'accueil
+			for try = 1, 3 do
+				local ok, p = pcall(world.preparePlayer, world, player)
+				if ok and p then
+					table.insert(participants, p)
+					break
+				end
+				if not player.Parent then
+					break
+				end
+				warn("Personnage pas prêt, essai " .. try .. " : " .. tostring(p))
+				task.wait(0.5)
 			end
 		end
 	end
@@ -6036,6 +6055,7 @@ local function playRound(hard)
 		end
 	end
 	if #participants < 3 then
+		toClient:FireAllClients("toast", { text = "round.failed", seconds = 8 })
 		world:cleanup(participants)
 		lobbyOpen = true
 		return
@@ -6136,7 +6156,9 @@ local function playRound(hard)
 		end
 	end, debug.traceback)
 	if not ok then
-		warn("Partie interrompue : " .. tostring(message))
+		-- En rouge dans la sortie de Studio, et dit aux joueurs : jamais de retour à l'accueil sans explication
+		task.spawn(error, "PARTIE INTERROMPUE, à signaler : " .. tostring(message), 0)
+		toClient:FireAllClients("toast", { text = "round.failed", seconds = 8 })
 		toClient:FireAllClients("blackout", { on = false })
 	else
 		task.wait(Config.EndTime)
@@ -13964,7 +13986,7 @@ function World:startStalker(night, look)
 	point.Anchored, point.CanCollide, point.CanQuery, point.CanTouch = true, false, false, false
 	point:SetAttribute("State", "rest")
 	point:SetAttribute("Look", look)
-	self.look = look
+	self.prowlerLook = look -- jamais « self.look » : ça écraserait la fonction World:look
 	point.Parent = workspace
 	self.stalker, self.prowler = brain, point
 	task.spawn(function()
@@ -17186,6 +17208,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local Creature = require(Shared:WaitForChild("Creature"))
 local Sounds = require(Shared:WaitForChild("Sounds"))
 local Sfx = require(Shared:WaitForChild("Sfx"))
+local Music = require(script.Parent:WaitForChild("Music"))
 local Ui = require(script.Parent:WaitForChild("Ui"))
 
 local Finals = {}
@@ -17202,6 +17225,7 @@ local frame, own -- le cadre de l'épreuve ; own : { kind, side } si tu es sur u
 local breaths, veil, prompt = nil, nil, nil
 local bodies = {} -- A, B -> { joints, want, now }
 local rig, lights = nil, nil
+local quiet = false -- la musique est coupée
 local beast = { side = nil, k = 0, jaw = 0, roarAt = 0 }
 
 local function wipe()
@@ -17236,10 +17260,14 @@ function Finals.stop()
 			joint.Transform = CFrame.identity
 		end
 	end
+	if quiet then
+		quiet = false
+		Music.duck(false)
+	end
 	bodies = {}
 	breaths, veil, prompt, own = nil, nil, nil, nil
 	Finals.holding(false)
-	beast.side, beast.k, beast.jaw, beast.stage, beast.leap = nil, 0, 0, nil, nil
+	beast.side, beast.k, beast.jaw, beast.stage, beast.leap, beast.behind = nil, 0, 0, nil, nil, nil
 end
 
 -- Un corps, une image. Nuit 1 : la tête part dans le dos. Nuit 2 : tout le buste est vrillé.
@@ -17295,6 +17323,50 @@ local function darken(on)
 	end
 end
 
+-- ===== LE SON =====
+-- Une seule règle : on l'entend venir, puis on n'entend plus rien, puis il crie. Le cri n'arrive qu'à la fin.
+local function silence(on)
+	if quiet ~= on then
+		quiet = on
+		Music.duck(on)
+	end
+end
+
+-- Ses pas viennent de là où il est : plus il est près, plus ils sont forts
+local function stomps(count, gap, first)
+	local mine = rig
+	for i = 0, count - 1 do
+		task.delay((first or 0) + i * gap, function()
+			if rig and rig == mine and not beast.leap then
+				Sfx.play(Sounds.Haunt.stomp, 4, lights[2], random:NextNumber(0.82, 0.95), 5)
+				Sfx.play(Sounds.Haunt.creak, 2, lights[2], random:NextNumber(0.6, 0.75), 5)
+			end
+		end)
+	end
+end
+
+local function growl(after, volume)
+	local mine = rig
+	task.delay(after, function()
+		if rig and rig == mine and not beast.leap then
+			Sfx.play(Sounds.Haunt.breath, volume, lights[2], random:NextNumber(0.55, 0.68), 9)
+		end
+	end)
+end
+
+-- Il se jette sur la caméra, et le noir retombe avant que le cri ne retombe
+local function pounce()
+	local mine = rig
+	beast.leap, beast.roarAt = os.clock(), os.clock() + 0.9
+	Sfx.roar(1.15, 1)
+	task.delay(0.95, Sfx.cut, 0.2)
+	task.delay(0.8, function()
+		if frame and rig == mine and beast.leap then
+			darken(true)
+		end
+	end)
+end
+
 -- ===== NUIT 3 : LE SOUFFLE =====
 local function breathLabels()
 	wipe()
@@ -17326,7 +17398,8 @@ local function summon(spots)
 	beast.spots = spots
 	beast.at = (spots.A + spots.B) * 0.5 + Vector3.new(0, 0, -8)
 	rig.model.Parent = workspace.CurrentCamera
-	Sfx.howl(lights[1], 0.8)
+	stomps(4, 0.75, 0.2) -- il entre : des pas, pas de cri
+	growl(3.2, 2.6)
 end
 
 -- Au fond, entre les deux, il balance la tête. Puis il fond sur l'un d'eux, et son museau descend sur son épaule.
@@ -17339,6 +17412,13 @@ local function prowl(dt)
 	if mode == "stare" then -- derrière l'un, puis derrière l'autre : il ne désigne personne
 		local side = if math.floor(now / 2.6) % 2 == 0 then "A" else "B"
 		goal, face = Vector3.new(spots[side].X, floor, middle.Z - 5.5), Vector3.new(spots[side].X, floor, middle.Z + 10)
+		if beast.behind ~= side then -- il change d'épaule : on l'entend passer dans leur dos
+			beast.behind = side
+			stomps(2, 0.55)
+			if random:NextNumber() < 0.4 then
+				growl(1.2, 2.2)
+			end
+		end
 	elseif beast.stage then -- le noir : il ne bouge jamais sous tes yeux. À chaque lumière, il est plus près.
 		goal, face = Vector3.new(middle.X, floor, middle.Z - 11 + 13 * beast.stage), Vector3.new(middle.X, floor, middle.Z + 30)
 		beast.at = goal
@@ -17356,7 +17436,7 @@ local function prowl(dt)
 	local roar = math.clamp((beast.roarAt - now) / 0.9, 0, 1)
 	local shake = random:NextNumber(-0.12, 0.12) * roar
 	local ground = CFrame.lookAt(beast.at, Vector3.new(face.X, floor, face.Z)) + Vector3.new(shake, 0, 0)
-	if beast.stage and not beast.leap then
+	if beast.leap == nil and beast.stage then
 		local still = Creature.pose(rig, ground, 0, 0.25, 0.2, 0.35, 0.3)
 		lights[1].Position = still + Vector3.new(0.6, -0.8, 2.2)
 		lights[2].Position = beast.at + Vector3.new(0, 7, -3)
@@ -17466,9 +17546,16 @@ end
 function STEPS.dark(data)
 	mode = "dark"
 	darken(true)
-	Sfx.play(Sounds.Haunt.tap, 2.4, nil, 0.5, 2)
-	Sfx.play(Sounds.Haunt.growl, 1.8, nil, 0.6)
+	silence(true)
+	Sfx.play(Sounds.Haunt.thud, 2.6, nil, 0.8, 3)
 	beast.stage = (data.turn - 1) / (Config.Dark.Turns - 1)
+	-- Il marche dans le noir, de plus en plus vite. La dernière fois : plus un bruit.
+	if data.turn < Config.Dark.Turns then
+		stomps(1 + data.turn, 0.95 - 0.2 * data.turn, 0.7)
+		if data.turn > 1 then
+			growl(2.3, 2.6)
+		end
+	end
 	for _, body in bodies do -- personne ne le voit : les corps se vrillent
 		body.want, body.now, body.hand = 1, 1, if random:NextNumber() < 0.5 then 1 else -1
 	end
@@ -17495,21 +17582,29 @@ function STEPS.lit(data)
 	if prompt then
 		prompt.Text = ""
 	end
-	Sfx.play(Sounds.Haunt.sting, 1.2, nil, 0.8)
+	if not data.last then -- la dernière lumière revient en silence
+		Sfx.play(Sounds.Dread.boom, 0.9 + (beast.stage or 0), nil, 0.8, 5)
+	end
 	if data.last then
 		task.delay(data.seconds - 0.95, function()
 			if rig and mode == "dark" then
-				beast.leap, beast.roarAt = os.clock(), os.clock() + 0.9
-				Sfx.roar(1, 1)
-				task.delay(0.9, Sfx.cut, 0.2)
-				task.delay(0.8, function()
-					if frame and mode == "dark" then
-						darken(true)
-					end
-				end)
+				pounce()
 			end
 		end)
 	end
+end
+-- Nuit 1, la fin : le noir, une demi-seconde de vide, et il est sur toi
+function STEPS.lunge()
+	local mine = rig
+	silence(true)
+	darken(true)
+	Sfx.play(Sounds.Haunt.thud, 2.6, nil, 0.8, 3)
+	task.delay(0.75, function()
+		if rig and rig == mine and frame then
+			darken(false)
+			pounce()
+		end
+	end)
 end
 function STEPS.hold(data)
 	if not breaths then
@@ -17527,14 +17622,15 @@ function STEPS.visit(data)
 		breathLabels()
 	end
 	beast.side = data.side
-	Sfx.play(Sounds.Haunt.run, 2.4, nil, 0.6, 3)
-	Sfx.play(Sounds.Haunt.growl, 2.2, nil, 0.75)
+	silence(true)
+	stomps(3, 0.3)
+	growl(1, 3)
 end
 function STEPS.smelled(data)
 	local side = data.side
 	if data.caught then
 		beast.roarAt = os.clock() + 1.1
-		Sfx.roar(0.75, 1)
+		Sfx.roar(1.15, 1)
 		task.delay(1.1, Sfx.cut, 0.3)
 	end
 	local note = Ui.label(frame, UDim2.fromScale(0.5, 0.36), UDim2.fromScale(0.34, 0.06), 30, if data.caught then BLOOD else C.ink)
@@ -17542,6 +17638,10 @@ function STEPS.smelled(data)
 	task.delay(1.1, function()
 		note:Destroy()
 		beast.side = nil
+		if frame then
+			silence(false) -- il s'éloigne, la musique revient, plus haute
+			stomps(2, 0.5)
+		end
 	end)
 end
 
@@ -25491,6 +25591,18 @@ local UserInputService = game:GetService("UserInputService")
 
 local View = { first = true, changed = nil }
 
+-- Le réglage du joueur. S'il est illisible, on prend la valeur normale : sinon la caméra se figerait.
+local settings
+pcall(function()
+	settings = UserSettings():GetService("UserGameSettings")
+end)
+local function sensitivity()
+	local ok, value = pcall(function()
+		return settings.MouseSensitivity
+	end)
+	return if ok and type(value) == "number" then value else 1
+end
+
 -- Passer des yeux du personnage à la vue de dos, et retour : touche N, molette, ou bouton
 function View.set(on)
 	if View.first ~= on then
@@ -25580,7 +25692,7 @@ function View.start(playing, cursor, guis)
 				local focus = camera.Focus.Position
 				local far = (now2.Position - focus).Magnitude
 				local pitch, yaw = now2:ToOrientation()
-				local gain = 0.0045 * UserSettings():GetService("UserGameSettings").MouseSensitivity
+				local gain = 0.0045 * sensitivity()
 				pitch = math.clamp(pitch - move.Y * gain, -1.3, 1.3)
 				local turn = CFrame.fromOrientation(pitch, yaw - move.X * gain, 0)
 				camera.CFrame = CFrame.new(focus) * turn * CFrame.new(0, 0, far)

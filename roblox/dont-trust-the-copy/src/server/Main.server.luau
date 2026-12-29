@@ -333,9 +333,18 @@ local function gather()
 	local participants = {}
 	for _, player in Rules.shuffle(world.rng, Players:GetPlayers()) do
 		if #participants < Config.MaxParticipants then
-			local ok, p = pcall(world.preparePlayer, world, player)
-			if ok and p then
-				table.insert(participants, p)
+			-- Trois essais : un personnage qui charge mal ne doit renvoyer personne à l'accueil
+			for try = 1, 3 do
+				local ok, p = pcall(world.preparePlayer, world, player)
+				if ok and p then
+					table.insert(participants, p)
+					break
+				end
+				if not player.Parent then
+					break
+				end
+				warn("Personnage pas prêt, essai " .. try .. " : " .. tostring(p))
+				task.wait(0.5)
 			end
 		end
 	end
@@ -375,6 +384,7 @@ local function playRound(hard)
 		end
 	end
 	if #participants < 3 then
+		toClient:FireAllClients("toast", { text = "round.failed", seconds = 8 })
 		world:cleanup(participants)
 		lobbyOpen = true
 		return
@@ -475,7 +485,9 @@ local function playRound(hard)
 		end
 	end, debug.traceback)
 	if not ok then
-		warn("Partie interrompue : " .. tostring(message))
+		-- En rouge dans la sortie de Studio, et dit aux joueurs : jamais de retour à l'accueil sans explication
+		task.spawn(error, "PARTIE INTERROMPUE, à signaler : " .. tostring(message), 0)
+		toClient:FireAllClients("toast", { text = "round.failed", seconds = 8 })
 		toClient:FireAllClients("blackout", { on = false })
 	else
 		task.wait(Config.EndTime)

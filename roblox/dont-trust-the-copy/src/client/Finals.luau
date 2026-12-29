@@ -9,6 +9,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local Creature = require(Shared:WaitForChild("Creature"))
 local Sounds = require(Shared:WaitForChild("Sounds"))
 local Sfx = require(Shared:WaitForChild("Sfx"))
+local Music = require(script.Parent:WaitForChild("Music"))
 local Ui = require(script.Parent:WaitForChild("Ui"))
 
 local Finals = {}
@@ -25,6 +26,7 @@ local frame, own -- le cadre de l'épreuve ; own : { kind, side } si tu es sur u
 local breaths, veil, prompt = nil, nil, nil
 local bodies = {} -- A, B -> { joints, want, now }
 local rig, lights = nil, nil
+local quiet = false -- la musique est coupée
 local beast = { side = nil, k = 0, jaw = 0, roarAt = 0 }
 
 local function wipe()
@@ -59,10 +61,14 @@ function Finals.stop()
 			joint.Transform = CFrame.identity
 		end
 	end
+	if quiet then
+		quiet = false
+		Music.duck(false)
+	end
 	bodies = {}
 	breaths, veil, prompt, own = nil, nil, nil, nil
 	Finals.holding(false)
-	beast.side, beast.k, beast.jaw, beast.stage, beast.leap = nil, 0, 0, nil, nil
+	beast.side, beast.k, beast.jaw, beast.stage, beast.leap, beast.behind = nil, 0, 0, nil, nil, nil
 end
 
 -- Un corps, une image. Nuit 1 : la tête part dans le dos. Nuit 2 : tout le buste est vrillé.
@@ -118,6 +124,50 @@ local function darken(on)
 	end
 end
 
+-- ===== LE SON =====
+-- Une seule règle : on l'entend venir, puis on n'entend plus rien, puis il crie. Le cri n'arrive qu'à la fin.
+local function silence(on)
+	if quiet ~= on then
+		quiet = on
+		Music.duck(on)
+	end
+end
+
+-- Ses pas viennent de là où il est : plus il est près, plus ils sont forts
+local function stomps(count, gap, first)
+	local mine = rig
+	for i = 0, count - 1 do
+		task.delay((first or 0) + i * gap, function()
+			if rig and rig == mine and not beast.leap then
+				Sfx.play(Sounds.Haunt.stomp, 4, lights[2], random:NextNumber(0.82, 0.95), 5)
+				Sfx.play(Sounds.Haunt.creak, 2, lights[2], random:NextNumber(0.6, 0.75), 5)
+			end
+		end)
+	end
+end
+
+local function growl(after, volume)
+	local mine = rig
+	task.delay(after, function()
+		if rig and rig == mine and not beast.leap then
+			Sfx.play(Sounds.Haunt.breath, volume, lights[2], random:NextNumber(0.55, 0.68), 9)
+		end
+	end)
+end
+
+-- Il se jette sur la caméra, et le noir retombe avant que le cri ne retombe
+local function pounce()
+	local mine = rig
+	beast.leap, beast.roarAt = os.clock(), os.clock() + 0.9
+	Sfx.roar(1.15, 1)
+	task.delay(0.95, Sfx.cut, 0.2)
+	task.delay(0.8, function()
+		if frame and rig == mine and beast.leap then
+			darken(true)
+		end
+	end)
+end
+
 -- ===== NUIT 3 : LE SOUFFLE =====
 local function breathLabels()
 	wipe()
@@ -149,7 +199,8 @@ local function summon(spots)
 	beast.spots = spots
 	beast.at = (spots.A + spots.B) * 0.5 + Vector3.new(0, 0, -8)
 	rig.model.Parent = workspace.CurrentCamera
-	Sfx.howl(lights[1], 0.8)
+	stomps(4, 0.75, 0.2) -- il entre : des pas, pas de cri
+	growl(3.2, 2.6)
 end
 
 -- Au fond, entre les deux, il balance la tête. Puis il fond sur l'un d'eux, et son museau descend sur son épaule.
@@ -162,6 +213,13 @@ local function prowl(dt)
 	if mode == "stare" then -- derrière l'un, puis derrière l'autre : il ne désigne personne
 		local side = if math.floor(now / 2.6) % 2 == 0 then "A" else "B"
 		goal, face = Vector3.new(spots[side].X, floor, middle.Z - 5.5), Vector3.new(spots[side].X, floor, middle.Z + 10)
+		if beast.behind ~= side then -- il change d'épaule : on l'entend passer dans leur dos
+			beast.behind = side
+			stomps(2, 0.55)
+			if random:NextNumber() < 0.4 then
+				growl(1.2, 2.2)
+			end
+		end
 	elseif beast.stage then -- le noir : il ne bouge jamais sous tes yeux. À chaque lumière, il est plus près.
 		goal, face = Vector3.new(middle.X, floor, middle.Z - 11 + 13 * beast.stage), Vector3.new(middle.X, floor, middle.Z + 30)
 		beast.at = goal
@@ -179,7 +237,7 @@ local function prowl(dt)
 	local roar = math.clamp((beast.roarAt - now) / 0.9, 0, 1)
 	local shake = random:NextNumber(-0.12, 0.12) * roar
 	local ground = CFrame.lookAt(beast.at, Vector3.new(face.X, floor, face.Z)) + Vector3.new(shake, 0, 0)
-	if beast.stage and not beast.leap then
+	if beast.leap == nil and beast.stage then
 		local still = Creature.pose(rig, ground, 0, 0.25, 0.2, 0.35, 0.3)
 		lights[1].Position = still + Vector3.new(0.6, -0.8, 2.2)
 		lights[2].Position = beast.at + Vector3.new(0, 7, -3)
@@ -289,9 +347,16 @@ end
 function STEPS.dark(data)
 	mode = "dark"
 	darken(true)
-	Sfx.play(Sounds.Haunt.tap, 2.4, nil, 0.5, 2)
-	Sfx.play(Sounds.Haunt.growl, 1.8, nil, 0.6)
+	silence(true)
+	Sfx.play(Sounds.Haunt.thud, 2.6, nil, 0.8, 3)
 	beast.stage = (data.turn - 1) / (Config.Dark.Turns - 1)
+	-- Il marche dans le noir, de plus en plus vite. La dernière fois : plus un bruit.
+	if data.turn < Config.Dark.Turns then
+		stomps(1 + data.turn, 0.95 - 0.2 * data.turn, 0.7)
+		if data.turn > 1 then
+			growl(2.3, 2.6)
+		end
+	end
 	for _, body in bodies do -- personne ne le voit : les corps se vrillent
 		body.want, body.now, body.hand = 1, 1, if random:NextNumber() < 0.5 then 1 else -1
 	end
@@ -318,21 +383,29 @@ function STEPS.lit(data)
 	if prompt then
 		prompt.Text = ""
 	end
-	Sfx.play(Sounds.Haunt.sting, 1.2, nil, 0.8)
+	if not data.last then -- la dernière lumière revient en silence
+		Sfx.play(Sounds.Dread.boom, 0.9 + (beast.stage or 0), nil, 0.8, 5)
+	end
 	if data.last then
 		task.delay(data.seconds - 0.95, function()
 			if rig and mode == "dark" then
-				beast.leap, beast.roarAt = os.clock(), os.clock() + 0.9
-				Sfx.roar(1, 1)
-				task.delay(0.9, Sfx.cut, 0.2)
-				task.delay(0.8, function()
-					if frame and mode == "dark" then
-						darken(true)
-					end
-				end)
+				pounce()
 			end
 		end)
 	end
+end
+-- Nuit 1, la fin : le noir, une demi-seconde de vide, et il est sur toi
+function STEPS.lunge()
+	local mine = rig
+	silence(true)
+	darken(true)
+	Sfx.play(Sounds.Haunt.thud, 2.6, nil, 0.8, 3)
+	task.delay(0.75, function()
+		if rig and rig == mine and frame then
+			darken(false)
+			pounce()
+		end
+	end)
 end
 function STEPS.hold(data)
 	if not breaths then
@@ -350,14 +423,15 @@ function STEPS.visit(data)
 		breathLabels()
 	end
 	beast.side = data.side
-	Sfx.play(Sounds.Haunt.run, 2.4, nil, 0.6, 3)
-	Sfx.play(Sounds.Haunt.growl, 2.2, nil, 0.75)
+	silence(true)
+	stomps(3, 0.3)
+	growl(1, 3)
 end
 function STEPS.smelled(data)
 	local side = data.side
 	if data.caught then
 		beast.roarAt = os.clock() + 1.1
-		Sfx.roar(0.75, 1)
+		Sfx.roar(1.15, 1)
 		task.delay(1.1, Sfx.cut, 0.3)
 	end
 	local note = Ui.label(frame, UDim2.fromScale(0.5, 0.36), UDim2.fromScale(0.34, 0.06), 30, if data.caught then BLOOD else C.ink)
@@ -365,6 +439,10 @@ function STEPS.smelled(data)
 	task.delay(1.1, function()
 		note:Destroy()
 		beast.side = nil
+		if frame then
+			silence(false) -- il s'éloigne, la musique revient, plus haute
+			stomps(2, 0.5)
+		end
 	end)
 end
 

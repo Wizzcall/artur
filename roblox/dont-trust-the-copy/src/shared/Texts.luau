@@ -475,6 +475,7 @@ Texts.all = {
 	["map.hospital"] = { "🏥 HOSPITAL", "🏥 HÔPITAL" },
 	["map.vote"] = { "{map}\n{votes} vote(s)", "{map}\n{votes} vote(s)" },
 	["map.hard"] = { "😈 HARD MODE\n{votes}/{needed}", "😈 MODE DIFFICILE\n{votes}/{needed}" },
+	["round.failed"] = { "⚠️ The game hit a bug and stopped. A new one is starting.", "⚠️ La partie a eu un bug et s'est arrêtée. Une nouvelle commence." },
 	["map.chosen.hard"] = { "😈 HARD MODE — {map}", "😈 MODE DIFFICILE — {map}" },
 	["toast.hard"] = { "😈 Hard mode: the Double AND its accomplice can turn into MONSTERS. More fuses, more deaths.", "😈 Mode difficile : le Double ET son complice peuvent devenir des MONSTRES. Plus de fusibles, plus de morts." },
 	["toast.blind"] = { "👂 Tonight, it is BLIND. It hears footsteps. Freeze, or sneak (Ctrl).", "👂 Cette nuit, il est AVEUGLE. Il entend les pas. Fige-toi, ou marche sans bruit (Ctrl)." },

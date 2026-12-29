@@ -1,6 +1,6 @@
 -- Tous les réglages du jeu sont ici : change une valeur, relance, teste.
 return {
-	Version = "2.7", -- affichée dans le diagnostic
+	Version = "2.7.1", -- affichée dans le diagnostic
 	Blood = true, -- un peu de sang sombre quand il arrache la tête ; faux : la même scène, sans une goutte
 	-- TEST DANS STUDIO UNIQUEMENT : "DOUBLE", "KILLER", "TARGET" (le vrai copié), "WITNESS", "DETECTIVE", "MEDIUM", "GUARD" ou nil (hasard)
 	ForceRole = nil :: string?,
@@ -55,7 +55,7 @@ return {
 	CrossTime = 8,
 	BotFinalTrust = 0.6, -- chance qu'un bot vote d'après la dernière épreuve
 	-- Nuit 1, « ne te retourne pas ». Pull : force qui tourne la tête ; Push : ce que rend un appui ; Red : tête trop tournée
-	Stare = { Time = 14, Pull = 0.42, PullDouble = 0.54, Gap = { 1.1, 2.1 }, Slide = 0.5, Push = 0.15, Every = 0.1, Red = 0.6, BotSkill = 0.4 },
+	Stare = { Time = 14, Lunge = 1.9, LungeChance = 0.7, Pull = 0.42, PullDouble = 0.54, Gap = { 1.1, 2.1 }, Slide = 0.5, Push = 0.15, Every = 0.1, Red = 0.6, BotSkill = 0.4 },
 	-- Nuit 2, « le noir ». Bones : os à remettre à chaque coupure ; Doubt : écart minimal pour que ça compte
 	Dark = { Turns = 4, Time = 3.2, Light = 2.4, Bones = 3, BonesDouble = 4, BotPace = { 0.5, 1 }, BotSkill = 0.88, Doubt = 0.3 },
 	-- Nuit 3, le souffle. Warn : entre l'alerte et son museau ; Lag : retard du Double ; Air : apnée maximale ; Visits : par suspect

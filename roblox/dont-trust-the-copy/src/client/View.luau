@@ -7,6 +7,18 @@ local UserInputService = game:GetService("UserInputService")
 
 local View = { first = true, changed = nil }
 
+-- Le réglage du joueur. S'il est illisible, on prend la valeur normale : sinon la caméra se figerait.
+local settings
+pcall(function()
+	settings = UserSettings():GetService("UserGameSettings")
+end)
+local function sensitivity()
+	local ok, value = pcall(function()
+		return settings.MouseSensitivity
+	end)
+	return if ok and type(value) == "number" then value else 1
+end
+
 -- Passer des yeux du personnage à la vue de dos, et retour : touche N, molette, ou bouton
 function View.set(on)
 	if View.first ~= on then
@@ -96,7 +108,7 @@ function View.start(playing, cursor, guis)
 				local focus = camera.Focus.Position
 				local far = (now2.Position - focus).Magnitude
 				local pitch, yaw = now2:ToOrientation()
-				local gain = 0.0045 * UserSettings():GetService("UserGameSettings").MouseSensitivity
+				local gain = 0.0045 * sensitivity()
 				pitch = math.clamp(pitch - move.Y * gain, -1.3, 1.3)
 				local turn = CFrame.fromOrientation(pitch, yaw - move.X * gain, 0)
 				camera.CFrame = CFrame.new(focus) * turn * CFrame.new(0, 0, far)

@@ -1,6 +1,11 @@
 -- Mesuré sur chaque fichier : { début, fin, gain }. Début et fin en secondes ; fin 0 = le fichier entier.
 -- Un son absent de cette liste part du début, sans réglage.
 return {
+	["1848110242"] = { 0, 0, 0.60 }, -- Music.LOBBY
+	["1837892414"] = { 0, 0, 0.60 }, -- Music.LOBBY
+	["1837115465"] = { 0, 0, 0.36 }, -- Music.LOBBY
+	["9039981802"] = { 0, 0, 1.00 }, -- Music.LOBBY
+	["9114036511"] = { 0.12, 1.3, 1 }, -- Haunt.thud
 	["9114038427"] = { 1.51, 4.35, 1.45 }, -- Global.howl
 	["9114037671"] = { 3.93, 8.79, 2.06 }, -- Global.howl
 	["9114038441"] = { 2.1, 5.38, 1.43 }, -- Global.howl
@@ -40,7 +45,6 @@ return {
 	["1843867314"] = { 0, 0, 1.20 }, -- Music.RISE
 	["1846266539"] = { 0, 0, 1.11 }, -- Music.RISE
 	["1842084891"] = { 0, 0, 1.39 }, -- Music.RISE
-	["1837172508"] = { 0, 0, 0.58 }, -- Music.LOBBY
 	["1841310199"] = { 0.2, 5.71, 1.00 }, -- Global.blackout
 	["9113763590"] = { 0.26, 0.87, 1.00 }, -- Global.snap
 	["9114236059"] = { 0.31, 9.72, 1.00 }, -- Global.sabotage
@@ -122,9 +126,6 @@ return {
 	["9120839870"] = { 0.99, 1.64, 1.00 }, -- Door.close
 	["9114153270"] = { 0.34, 0.91, 1.00 }, -- Door.lock
 	["9114153397"] = { 0.63, 1.3, 1.00 }, -- Door.lock
-	["1840493222"] = { 0, 0, 3.83 }, -- Music.LOBBY
-	["1839911004"] = { 0, 0, 0.61 }, -- Music.LOBBY
-	["1837599074"] = { 0, 0, 0.95 }, -- Music.LOBBY
 	["1835949747"] = { 0, 0, 0.40 }, -- Music.CALM
 	["9040459841"] = { 0, 0, 0.42 }, -- Music.CALM
 	["1837578943"] = { 0, 0, 0.77 }, -- Music.CALM

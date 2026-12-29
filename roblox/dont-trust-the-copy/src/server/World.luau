@@ -1492,7 +1492,7 @@ function World:startStalker(night, look)
 	point.Anchored, point.CanCollide, point.CanQuery, point.CanTouch = true, false, false, false
 	point:SetAttribute("State", "rest")
 	point:SetAttribute("Look", look)
-	self.look = look
+	self.prowlerLook = look -- jamais « self.look » : ça écraserait la fonction World:look
 	point.Parent = workspace
 	self.stalker, self.prowler = brain, point
 	task.spawn(function()

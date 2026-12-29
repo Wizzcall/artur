@@ -36,6 +36,12 @@ Reconstruire : `rojo build -o DontTrustTheCopy.rbxlx` · Tests : `sh tests/run.s
 - **Taille du serveur** : 12 joueurs maximum.
 - **Questionnaire de maturité** : déclarer la peur forte, les sursauts, le sang et la décapitation.
 
+## Version 2.7.1 : la partie va jusqu'au bout
+- **Le bug** : un monstre aveugle (toujours le cas en mode difficile) remplaçait la fonction `World:look` par un texte. La partie plantait après le procès : retour à l'accueil, ni chasse finale, ni scène de fin. `tests/run.sh` refuse désormais ce genre d'erreur.
+- **Une panne se voit** : message rouge dans Studio, message aux joueurs. Trois essais pour charger un personnage.
+- **Le son des épreuves** : on entend ses pas venir, puis plus rien, puis le cri. La musique se tait dans le noir et quand il flaire. Nuit 1 : il peut se jeter sur la salle à la fin (`Stare.LungeChance`).
+- **L'accueil** : musique de terreur, sans air sifflé ni boîte à musique.
+
 ## Version 2.7 : de l'horreur, et une vraie fin
 
 - **Trois nuits, trois procès, toujours** : démasquer le Double les nuits 1 et 2 le blesse (`War.Wound`), et il s'enfuit. Les rôles et les pouvoirs ne changent jamais ; seul le visage volé change. Il reste toujours de quoi tenir un procès (`Reserve`).

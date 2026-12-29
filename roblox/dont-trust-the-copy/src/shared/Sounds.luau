@@ -104,7 +104,7 @@ return {
 	-- Musiques : une piste au hasard, jamais deux fois la même de suite.
 	-- NEAR et CHASE se superposent à la chasse : plus il approche, plus elles montent.
 	Music = {
-		LOBBY = { volume = 0.6, ids("1840493222", "1837172508", "1839911004", "1837599074") },
+		LOBBY = { volume = 0.95, ids("1848110242", "1837892414", "1837115465", "9039981802") }, -- terreur : chœur, cordes, nappes ; ni sifflet, ni boîte à musique, ni voix d'enfant
 		CALM = { volume = 0.9, ids("1835949747", "9040459841", "1837578943", "102811657791599", "1836894534") },
 		HUNT = { volume = 1.2, ids("9043359699", "1835949573", "9043359930", "77719566372748", "129492327428824", "1839798640") },
 		-- La montée : une deuxième nappe qui grandit du début à la fin de chaque phase
@@ -166,6 +166,9 @@ return {
 		knock = ids("9120918608", "9120918621", "9120918360"),
 		tap = ids("9119919478", "9119919639", "9119919066"),
 		run = ids("9114523345", "9114523358", "9114523161"),
+		stomp = ids("9125404769", "9125404774"), -- un pas énorme ; joué avec un plancher qui craque, sinon un téléphone ne le rend pas
+		creak = ids("9125563299", "9125563740", "9114493567"),
+		thud = ids("9114036511"), -- la lumière lâche
 		bone = ids("9113542363", "9113546532", "9119559518"),
 		drag = ids("9113464705", "9114060707"), -- un corps qu'on traîne
 		drip = ids("9120510269"),
