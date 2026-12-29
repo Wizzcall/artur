@@ -559,7 +559,7 @@ function Round:eliminate(p, by)
 		self.world:placeCamera()
 	end
 	self.world:kill(p)
-	self.world:send(p, "dead", { look = by and by.look, cry = by and by.cry })
+	self.world:send(p, "dead", { look = by and by.look, cry = by and by.cry, torn = by ~= nil })
 end
 
 -- Le Double peut-il frapper maintenant ? Explique pourquoi si ce n'est pas le cas

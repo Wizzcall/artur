@@ -8,6 +8,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
 local Creature = require(Shared:WaitForChild("Creature"))
 local Sounds = require(Shared:WaitForChild("Sounds"))
 local Sfx = require(Shared:WaitForChild("Sfx"))
@@ -226,7 +227,8 @@ local function strike(body, plan)
 	if not allowed() then
 		return
 	end
-	Terror.grab(nil, nil, nil, { before = 0.8, plan = plan })
+	-- Plus d'une fois sur deux, rien ne l'annonce : ni noir, ni souffle
+	Terror.grab(nil, nil, nil, { before = if random:NextNumber() < 0.6 then 0 else 0.8, plan = plan })
 	while busy do
 		task.wait()
 	end
@@ -532,9 +534,22 @@ local function peek()
 	return true
 end
 
+-- 10. Rien. Tu marches, tout va bien. Et il est là.
+local function ambush()
+	task.wait(random:NextNumber(0.5, 4))
+	if not allowed() then
+		return false
+	end
+	Terror.grab(nil, nil, nil, { before = 0 })
+	while busy do
+		task.wait()
+	end
+	return true
+end
+
 -- Un sac : aucune ne revient avant que les autres soient passées
 -- Dans ton dos et au plafond : trois fois plus souvent que le reste
-local ACTS = { behind, behind, behind, ceiling, ceiling, ceiling, stare, crossing, storm, statue, eyes, facing, peek }
+local ACTS = { behind, behind, behind, ceiling, ceiling, ceiling, stare, crossing, storm, statue, eyes, facing, peek, ambush, ambush }
 local bag = {}
 function Terror.haunt()
 	if not allowed() then
@@ -626,8 +641,175 @@ local function tunnel(parent)
 	return CFrame.new(at_ + Vector3.new(0, 0, 32)) -- il part vers -Z
 end
 
+-- ===== Il t'arrache la tête =====
+-- Tu es la tête : il te tient à bout de bras, et ton corps tombe en dessous. RIP : durée, après le cri.
+local RIP = 2.3
+local FLESH, BONE = Color3.fromRGB(62, 5, 8), Color3.fromRGB(205, 194, 168)
+local function morsel(parent, shape, size, color)
+	local p = Instance.new("Part")
+	p.Shape, p.Size, p.Color, p.Material = shape, size, color, Enum.Material.SmoothPlastic
+	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+	p.Parent = parent
+	return p
+end
+
+-- Un mort tombe en morceaux : on remet chaque membre à sa place, par ses points d'attache
+local function assemble(model, root)
+	local placed, waiting = { [root] = true }, {}
+	for _, part in model:GetChildren() do
+		if part:IsA("BasePart") and part ~= root then
+			table.insert(waiting, part)
+		end
+	end
+	local moved = true
+	while moved do
+		moved = false
+		for i = #waiting, 1, -1 do
+			local part = waiting[i]
+			for _, joint in part:GetChildren() do
+				if joint:IsA("Attachment") and string.find(joint.Name, "RigAttachment") then
+					for other in placed do
+						local match = other:FindFirstChild(joint.Name)
+						if match and waiting[i] == part then
+							part.CFrame = other.CFrame * match.CFrame * joint.CFrame:Inverse()
+							table.remove(waiting, i)
+							placed[part] = true
+							moved = true
+							break
+						end
+					end
+				end
+				if placed[part] then
+					break
+				end
+			end
+		end
+	end
+end
+
+-- Ton corps, sans la tête. Renvoie le modèle, la hauteur du cou et celle des pieds, depuis son centre.
+local function corpse()
+	local model, neck, feet = nil, 1.1, -3
+	local character = Players.LocalPlayer.Character
+	if character and character:FindFirstChild("HumanoidRootPart") then
+		character.Archivable = true
+		model = character:Clone()
+	end
+	if model then
+		for _, object in model:GetDescendants() do
+			if object:IsA("BasePart") then
+				object.Anchored, object.CanCollide, object.CanQuery, object.CanTouch = true, false, false, false
+				object.LocalTransparencyModifier = 0
+				object.Transparency = if object.Name == "HumanoidRootPart" then 1 else 0
+			elseif object:IsA("Humanoid") then -- gardé : sans lui, ses vêtements disparaissent
+				object.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+				object.EvaluateStateMachine = false
+			end
+		end
+		for _, object in model:GetDescendants() do -- reliés, déplacer un membre les déplacerait tous
+			if object:IsA("JointInstance") or object:IsA("Constraint") or object:IsA("WeldConstraint") then
+				object:Destroy()
+			end
+		end
+		for _, object in model:GetChildren() do
+			if object.Name == "Head" or object:IsA("Accessory") or object:IsA("LuaSourceContainer") then
+				object:Destroy()
+			end
+		end
+		local root = model:FindFirstChild("HumanoidRootPart")
+		assemble(model, root)
+		local chest, foot = model:FindFirstChild("UpperTorso"), model:FindFirstChild("LeftFoot")
+		local top = chest and chest:FindFirstChild("NeckRigAttachment")
+		if top and foot then
+			neck = (root.CFrame:Inverse() * (chest.CFrame * top.CFrame)).Position.Y
+			feet = (root.CFrame:Inverse() * foot.CFrame).Position.Y - foot.Size.Y / 2
+		end
+	else -- pas de personnage à copier : un corps simple
+		model = Instance.new("Model")
+		local root = morsel(model, Enum.PartType.Block, Vector3.new(2, 2, 1), Color3.fromRGB(47, 122, 69))
+		root.Name, root.CFrame = "HumanoidRootPart", CFrame.new()
+		model.PrimaryPart = root
+		for _, side in { -0.5, 0.5 } do
+			morsel(model, Enum.PartType.Block, Vector3.new(0.95, 2, 1), Color3.fromRGB(35, 40, 58)).CFrame = CFrame.new(side, -2, 0)
+		end
+	end
+	model.Name = "Headless"
+	model.PrimaryPart = model:FindFirstChild("HumanoidRootPart")
+	-- Le cou : sombre, un bout d'os
+	local at_ = model:FindFirstChild("HumanoidRootPart").CFrame * CFrame.new(0, neck, 0) * CFrame.Angles(0, 0, math.pi / 2)
+	if Config.Blood then
+		morsel(model, Enum.PartType.Cylinder, Vector3.new(0.3, 0.8, 0.8), FLESH).CFrame = at_
+	end
+	morsel(model, Enum.PartType.Cylinder, Vector3.new(0.5, 0.22, 0.22), BONE).CFrame = at_
+	return model, neck, feet
+end
+
+-- Prépare la scène ; renvoie l'image à l'instant t. `spot` : son visage au moment où ça lâche.
+local function beheading(parent, rig, spot, camera, torn)
+	local floor = morsel(parent, Enum.PartType.Block, Vector3.new(78, 1, 78), Color3.fromRGB(42, 38, 36))
+	floor.Material, floor.Position = Enum.Material.Slate, SET - Vector3.new(0, 0.5, 0)
+	local body, neck, feet = torn[1], torn[2], torn[3]
+	body.Parent = parent
+	local eyes = spot + Vector3.new(0, 0, -2.3)
+	local hang = eyes.Y - 0.6 - neck -- son centre quand il pend encore à ta tête
+	local ground = SET.Y - feet
+	local drops = {}
+	if Config.Blood then
+		for i = 1, 44 do
+			local turn, reach = i * 2.399, 0.4 + (i * 13 % 10) / 8
+			local drop = morsel(parent, Enum.PartType.Ball, Vector3.one * (0.06 + (i * 7 % 5) * 0.018), FLESH)
+			drop.Transparency = 1
+			drops[i] = { drop, Vector3.new(math.cos(turn) * reach, 2.6 + (i * 17 % 10) * 0.28, math.sin(turn) * reach), math.max(0, i - 26) * 0.03 }
+		end
+	end
+	local above, aboveLight = lamp("PointLight", WARM, 2.2, 17, parent)
+	above.Position = eyes + Vector3.new(1.8, 3.4, -2.2)
+	aboveLight.Shadows = true
+	-- Ça craque, ça lâche, ça tombe
+	Sfx.play(Sounds.Monster.bone, 5, nil, 0.5)
+	Sfx.play(Sounds.Monster.bone, 4, nil, 0.8)
+	Sfx.play(Sounds.Haunt.tap, 3, nil, 0.45)
+	local fallen, breathed = false, false
+	return function(t)
+		local up = 1 - (1 - math.clamp(t / 0.2, 0, 1)) ^ 3
+		local down = math.clamp((t - RIP + 0.42) / 0.42, 0, 1) ^ 2 -- il te lâche
+		local fall = math.clamp((t - 0.12) / 0.38, 0, 1) ^ 2
+		local over = math.clamp((t - 0.55) / 0.5, 0, 1) ^ 2
+		if fall == 1 and not fallen then
+			fallen = true
+			Sfx.play(Sounds.Haunt.tap, 3.4, nil, 0.4)
+		end
+		if t > 0.9 and not breathed then
+			breathed = true
+			Sfx.play(Sounds.Haunt.breath, 2.6, nil, 0.55)
+		end
+		Creature.pose(rig, HOME * CFrame.Angles(0.2, 0.05 * math.sin(t * 3), 0), 0, 0, 0.9, 0.14 * math.sin(t * 4), 0.9 - 0.5 * math.clamp(t / 1.4, 0, 1))
+		-- Debout, puis à la renverse, vers toi
+		local stand = Vector3.new(eyes.X, hang + (ground - hang) * fall, eyes.Z)
+		local heels = CFrame.new(stand + Vector3.new(0, feet, 0)) * CFrame.Angles(0, math.pi, 0) * CFrame.Angles(1.5 * over, 0, 0)
+		body:PivotTo(heels * CFrame.new(0, -feet, 0) + Vector3.new(0, 0.5 * over, 0))
+		for _, drop in drops do
+			local g = t - drop[3]
+			if g > 0 then
+				local y = eyes.Y - 0.7 + drop[2].Y * g - 19 * g * g / 2
+				drop[1].Transparency = 0
+				drop[1].Position = Vector3.new(eyes.X + drop[2].X * g, math.max(SET.Y + 0.03, y), eyes.Z + drop[2].Z * g)
+			end
+		end
+		local quake = 0.09 * math.exp(-t * 4)
+		local from = eyes + Vector3.new(0.5 * up, 0.35 + 1.75 * up + 0.25 * t, -2.9 * up)
+		from = from:Lerp(Vector3.new(from.X, SET.Y + 0.6, from.Z - 1), down)
+		local aim = Vector3.new(eyes.X, spot.Y - 1.5 - math.clamp(t, 0, 1.1) - 3 * down, eyes.Z + 1.2)
+		camera.CameraType, camera.FieldOfView = Enum.CameraType.Scriptable, 70 -- la réapparition la rend au joueur
+		camera.CFrame = CFrame.lookAt(from, aim)
+			* CFrame.new(random:NextNumber(-quake, quake), random:NextNumber(-quake, quake), 0)
+			* CFrame.Angles(0, 0, 0.35 * math.sin(t * 2.1) * (1 - down) + 0.7 * (1 - up) + 2.6 * down)
+		return t >= RIP
+	end
+end
+
 -- `done` : appelé quand le joueur retrouve sa vue ; skin = { look, cry } : le monstre du coupable
--- how = { before : secondes de noir et de souffle, plan, drag : il te traîne ensuite }
+-- how = { before : secondes de noir et de souffle, plan, drag : il te traîne ensuite, rip : il t'arrache la tête }
 local screen
 function Terror.grab(gui, done, skin, how)
 	if busy then
@@ -657,13 +839,17 @@ function Terror.grab(gui, done, skin, how)
 		order = { 1, 2, 3, 4 }
 		random:Shuffle(order)
 	end
-	local plan = PLANS[how.plan or table.remove(order) :: number]
+	local plan = PLANS[if how.rip then FRONT else how.plan or table.remove(order) :: number]
 	local before = how.before or 1.4
 	local start, cryAt, shoutOff, dragAt = os.clock(), nil, nil, nil
 	local jerkAt, tilt, lean, steps = 0, 0, 0, 0
 	relight(Color3.fromRGB(4, 5, 8))
 	-- Sa respiration, dans ton oreille
-	Sfx.play(Sounds.Haunt.breath, 3.4, nil, 0.62)
+	if before > 0 then
+		Sfx.play(Sounds.Haunt.breath, 3.4, nil, 0.62)
+	end
+	local rip, ripAt, cracks, spotNow = nil, nil, 0, SET
+	local torn = if how.rip then { corpse() } else nil -- tout de suite : son personnage va disparaître
 
 	local connection
 	local function finish()
@@ -673,6 +859,9 @@ function Terror.grab(gui, done, skin, how)
 		end
 		relight(nil)
 		set:Destroy()
+		if torn then
+			torn[1]:Destroy()
+		end
 		camera.CameraType, camera.FieldOfView = Enum.CameraType.Custom, 70
 		local humanoid = Players.LocalPlayer.Character and Players.LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
 		if humanoid then
@@ -709,8 +898,15 @@ function Terror.grab(gui, done, skin, how)
 		local spot = Creature.pose(rig, HOME, 0, 0, 0.35, tilt, 0.2 + 0.95 * mouth)
 		local k = math.clamp(since / FACE, 0, 1)
 		local quake = 0.012 + 0.035 * mouth
-		local aim = spot + Vector3.new(lean, plan[3], 0)
-		camera.CameraType, camera.FieldOfView = Enum.CameraType.Scriptable, 58
+		spotNow = spot
+		local pull = if how.rip then math.clamp((since - 1.5) / (FACE - 1.5), 0, 1) else 0 -- il tire, de plus en plus fort
+		if pull > cracks * 0.24 then
+			cracks += 1
+			Sfx.play(Sounds.Monster.bone, 2.4 + cracks * 0.5, nil, 0.75 - cracks * 0.05)
+		end
+		quake += 0.05 * pull
+		local aim = spot + Vector3.new(lean, plan[3] + 0.3 * pull, 0)
+		camera.CameraType, camera.FieldOfView = Enum.CameraType.Scriptable, 58 + 9 * pull
 		camera.CFrame = CFrame.lookAt(aim - Vector3.new(0, 0, plan[1] + (plan[2] - plan[1]) * k), aim)
 			* CFrame.new(random:NextNumber(-quake, quake), random:NextNumber(-quake, quake), 0)
 			* CFrame.Angles(0, 0, plan[4])
@@ -756,7 +952,18 @@ function Terror.grab(gui, done, skin, how)
 			if now - start < before then
 				return
 			end
-			if dragAt or face(now) then
+			if how.rip then
+				if not rip and face(now) then
+					shoutOff(0.05)
+					ripAt = now
+					relight(Color3.fromRGB(9, 10, 15))
+					lowLight.Enabled = false
+					rip = beheading(set, rig, spotNow, camera, torn)
+				end
+				if rip and rip(now - ripAt) then
+					finish()
+				end
+			elseif dragAt or face(now) then
 				if not how.drag or drag(now) then
 					finish()
 				end

@@ -1340,7 +1340,7 @@ function handlers.dead(data)
 		if amDead then
 			showBig(t("dead.big"), RED, nil, 3)
 		end
-	end, data)
+	end, data, if data.torn then { before = 0, rip = true } else nil)
 end
 
 function handlers.spectate(data)

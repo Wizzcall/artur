@@ -35,6 +35,13 @@ Reconstruire : `rojo build -o DontTrustTheCopy.rbxlx` · Tests : `sh tests/run.s
 - **Taille du serveur** : 12 joueurs maximum.
 - **Questionnaire de maturité** : déclarer la peur forte, les sursauts et la violence sans sang.
 
+## Version 2.2 : il t'arrache la tête
+- **Tué** (`Terror.grab`, option `rip`) : il hurle, tire de plus en plus fort, ça lâche. Tu es la tête : il te tient à bout de bras et ton corps tombe en dessous. Le corps est une copie du personnage, remontée par ses points d'attache (`assemble`), car un mort tombe en morceaux.
+- **Quand** : seulement quand un coupable te tue. Attrapé par le traqueur, il te traîne toujours ; éliminé par un vote, screamer simple.
+- **Sang** : sombre, quelques gouttes. `Blood = false` dans `Config` garde la scène sans une goutte.
+- **Surprise** : six fois sur dix, une attaque n'est plus annoncée par le noir ni le souffle. Nouvelle apparition `ambush` : rien, puis lui.
+- **Questionnaire de maturité** : à refaire. Déclarer la décapitation et le sang.
+
 ## Version 2.1 : un seul screamer, dans le noir
 - **Screamer** (`Terror.grab`) : noir, respiration, puis ses yeux et sa bouche contre la caméra pendant `FACE` secondes (2,5). Le cri commence et s'arrête avec l'image. Le même pour les apparitions, la mort, la poupée, le Double et les codes.
 - **Attrapé** : il te traîne ensuite par les pieds dans un couloir, jusqu'au sous-sol.
