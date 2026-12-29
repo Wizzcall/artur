@@ -53,7 +53,8 @@ function Beast.install(Round)
 		self:updateTorches()
 		self.world:voice(p, false) -- on reconnaîtrait sa voix
 		self.world:beast(p, true)
-		self.world:send(p, "beast", { on = true })
+		local ally = self:allyOf(p)
+		self.world:send(p, "beast", { on = true, ally = ally and { model = self.world:body(ally), id = ally.id } or nil })
 		return true
 	end
 
@@ -106,7 +107,7 @@ function Beast.install(Round)
 		end
 		local models = {}
 		for _, other in self:living() do
-			if other ~= p and not other.hidden and self.world:distance(p, other) <= c.EchoRange and self.world:pace(other) > self.config.Stalker.Quiet then
+			if not self:isEvil(other) and not other.hidden and self.world:distance(p, other) <= c.EchoRange and self.world:pace(other) > self.config.Stalker.Quiet then
 				table.insert(models, self.world:body(other))
 			end
 		end
@@ -187,6 +188,8 @@ function Beast.install(Round)
 			self.world:send(p, "beast", { miss = true })
 			if copy then
 				self.world:send(p, "toast", { text = "toast.beast.copy", seconds = 4 })
+			elseif self:allyNear(p, reach) then
+				self.world:send(p, "toast", { text = "toast.ally", seconds = 3 })
 			end
 			return false
 		end

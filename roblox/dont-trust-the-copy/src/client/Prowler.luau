@@ -90,6 +90,7 @@ end
 local function build(point, look, own)
 	local rig = Creature.build(look)
 	rig.model.Name = "ProwlerBody"
+	rig.model:SetAttribute("Rider", point:GetAttribute("Rider")) -- Beast y retrouve son allié
 	Creature.scale(rig, if look == "fiend" then 1.16 elseif look == "beast" then 1.04 else 0.92)
 	local heart = Instance.new("Part")
 	heart.Name = "ProwlerHeart"

@@ -1,6 +1,6 @@
 -- Tous les réglages du jeu sont ici : change une valeur, relance, teste.
 return {
-	Version = "2.6", -- affichée dans le diagnostic
+	Version = "2.6.1", -- affichée dans le diagnostic
 	Blood = true, -- un peu de sang sombre quand il arrache la tête ; faux : la même scène, sans une goutte
 	-- TEST DANS STUDIO UNIQUEMENT : "DOUBLE", "KILLER", "TARGET" (le vrai copié), "WITNESS", "DETECTIVE", "MEDIUM", "GUARD" ou nil (hasard)
 	ForceRole = nil :: string?,
@@ -16,7 +16,7 @@ return {
 	FusesHard = 7.6, -- en mode difficile : plus à réparer, et l'on meurt davantage
 	DoubleMasks = 2, -- il faut démasquer le Double ce nombre de fois pour le bannir
 	BigGroup = 11, -- à partir de ce nombre de participants, deux victimes possibles par nuit
-	FusesPerParticipant = 7.1, -- fusibles à poser pour s'échapper = ce nombre x participants
+	FusesPerParticipant = 6.6, -- fusibles à poser pour s'échapper = ce nombre x participants
 
 	FusesExtra = 4, -- fusibles en plus par participant au-delà de MinParticipants
 

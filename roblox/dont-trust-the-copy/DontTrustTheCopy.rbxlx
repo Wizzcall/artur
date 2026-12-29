@@ -899,7 +899,7 @@
           <string name="Name">Config</string>
           <string name="Source"><![CDATA[-- Tous les réglages du jeu sont ici : change une valeur, relance, teste.
 return {
-	Version = "2.6", -- affichée dans le diagnostic
+	Version = "2.6.1", -- affichée dans le diagnostic
 	Blood = true, -- un peu de sang sombre quand il arrache la tête ; faux : la même scène, sans une goutte
 	-- TEST DANS STUDIO UNIQUEMENT : "DOUBLE", "KILLER", "TARGET" (le vrai copié), "WITNESS", "DETECTIVE", "MEDIUM", "GUARD" ou nil (hasard)
 	ForceRole = nil :: string?,
@@ -915,7 +915,7 @@ return {
 	FusesHard = 7.6, -- en mode difficile : plus à réparer, et l'on meurt davantage
 	DoubleMasks = 2, -- il faut démasquer le Double ce nombre de fois pour le bannir
 	BigGroup = 11, -- à partir de ce nombre de participants, deux victimes possibles par nuit
-	FusesPerParticipant = 7.1, -- fusibles à poser pour s'échapper = ce nombre x participants
+	FusesPerParticipant = 6.6, -- fusibles à poser pour s'échapper = ce nombre x participants
 
 	FusesExtra = 4, -- fusibles en plus par participant au-delà de MinParticipants
 
@@ -3185,7 +3185,8 @@ Texts.all = {
 	["btn.beastLeap"] = { "🐾 LEAP (G)", "🐾 BONDIR (G)" },
 	["btn.beastEcho"] = { "📢 HOWL (T)", "📢 HURLER (T)" },
 	["btn.beastClimb"] = { "🕷 CEILING (V)", "🕷 PLAFOND (V)" },
-	["toast.beast.on"] = { "You are the monster. F: rip a head off. In red: whoever makes noise, even behind walls. R: human again.", "Tu es le monstre. F : arracher une tête. En rouge : ceux qui font du bruit, même derrière un mur. R : redevenir humain." },
+	["toast.beast.on"] = { "You are the monster. F: rip a head off. In red: whoever makes noise, even behind walls. In blue: your ally. R: human again.", "Tu es le monstre. F : arracher une tête. En rouge : ceux qui font du bruit, même derrière un mur. En bleu : ton allié. R : redevenir humain." },
+	["toast.ally"] = { "🤝 That is your ally. You cannot hurt each other.", "🤝 C'est ton allié. Vous ne pouvez pas vous blesser." },
 	["toast.beast.copy"] = { "That one was copied. You need them alive for the trial.", "Celui-là a été copié. Il te le faut vivant pour le procès." },
 	["toast.mauled"] = { "🩸 The Beast tore into you. You dropped everything, and your light is dead.", "🩸 La Bête t'a lacéré. Tu as tout lâché, et ta lampe est morte." },
 	["toast.keep"] = { "Too few left: keep them for the trial.", "Il en reste trop peu : garde-les pour le procès." },
@@ -3823,7 +3824,8 @@ function Beast.install(Round)
 		self:updateTorches()
 		self.world:voice(p, false) -- on reconnaîtrait sa voix
 		self.world:beast(p, true)
-		self.world:send(p, "beast", { on = true })
+		local ally = self:allyOf(p)
+		self.world:send(p, "beast", { on = true, ally = ally and { model = self.world:body(ally), id = ally.id } or nil })
 		return true
 	end
 
@@ -3876,7 +3878,7 @@ function Beast.install(Round)
 		end
 		local models = {}
 		for _, other in self:living() do
-			if other ~= p and not other.hidden and self.world:distance(p, other) <= c.EchoRange and self.world:pace(other) > self.config.Stalker.Quiet then
+			if not self:isEvil(other) and not other.hidden and self.world:distance(p, other) <= c.EchoRange and self.world:pace(other) > self.config.Stalker.Quiet then
 				table.insert(models, self.world:body(other))
 			end
 		end
@@ -3957,6 +3959,8 @@ function Beast.install(Round)
 			self.world:send(p, "beast", { miss = true })
 			if copy then
 				self.world:send(p, "toast", { text = "toast.beast.copy", seconds = 4 })
+			elseif self:allyNear(p, reach) then
+				self.world:send(p, "toast", { text = "toast.ally", seconds = 3 })
 			end
 			return false
 		end
@@ -9708,6 +9712,17 @@ function Round:strike(p, victim)
 	return true
 end
 
+-- Le Double et son complice ne peuvent jamais se blesser : chacun sait qui est l'autre
+function Round:allyOf(p)
+	local ally = if p == self.double then self.killer elseif p == self.killer then self.double else nil
+	return if ally and ally.alive then ally else nil
+end
+
+function Round:allyNear(p, reach)
+	local ally = self:allyOf(p)
+	return ally ~= nil and not ally.hidden and self.world:distance(p, ally) <= reach
+end
+
 function Round:attack(p)
 	if p.beast or self:isBeast(p) then
 		return self:beastGrab(p)
@@ -9726,7 +9741,7 @@ function Round:attack(p)
 		end
 	end
 	if not victim then
-		self.world:send(p, "toast", { text = "toast.nobody" })
+		self.world:send(p, "toast", { text = if self:allyNear(p, self.config.AttackRange) then "toast.ally" else "toast.nobody" })
 		return false
 	end
 	return self:strike(p, victim)
@@ -9920,9 +9935,9 @@ function Round:humans()
 	end)
 end
 
--- Ce que peut encore prendre celui que personne ne joue : il laisse toujours une proie aux monstres joués, et ne mange pas les siens
+-- Ce que peut encore prendre celui que personne ne joue : il laisse toujours une proie aux monstres joués, et ne touche ni le Double ni son complice
 function Round:edible(p)
-	return not self:spared(p) and not self:canTurn(p) and self:hunger() > (if self:played() then 1 else 0)
+	return not self:spared(p) and not self:isEvil(p) and self:hunger() > (if self:played() then 1 else 0)
 end
 
 -- Le monstre t'a eu : il t'arrache la tête.
@@ -14715,6 +14730,7 @@ local GLOW = Color3.fromRGB(255, 40, 24)
 local on, up = false, false
 local pieces, connection = {}, nil
 local heard = {} -- personnage -> { jusqu'à quand, halo }
+local ally = nil -- l'autre méchant : { model, id, halo }, en bleu, jamais en rouge
 local intro = nil -- fin de la transformation : on se voit de face, puis on joue
 
 function Beast.on()
@@ -14763,9 +14779,18 @@ local function listen()
 	for _, model in others() do
 		local root = model:FindFirstChild("HumanoidRootPart")
 		local pace = (root.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude
-		if mine and not root.Anchored and pace > LOUD and (root.Position - mine.Position).Magnitude < Config.Stalker.Hear * 2 then
+		if mine and not (ally and ally.model == model) and not root.Anchored and pace > LOUD and (root.Position - mine.Position).Magnitude < Config.Stalker.Hear * 2 then
 			hear(model, FADE)
 		end
+	end
+	if ally then -- transformé, son corps humain est invisible : le bleu passe sur le monstre
+		local shape = ally.model
+		for _, object in workspace.CurrentCamera:GetChildren() do
+			if object.Name == "ProwlerBody" and object:GetAttribute("Rider") == ally.id then
+				shape = object
+			end
+		end
+		ally.halo.Adornee = shape
 	end
 	for model, entry in heard do
 		local left = entry[1] - now
@@ -14793,6 +14818,10 @@ local function stop()
 		entry[2]:Destroy()
 	end
 	heard = {}
+	if ally then
+		ally.halo:Destroy()
+		ally = nil
+	end
 	if intro then
 		intro = nil
 		workspace.CurrentCamera.CameraType = Enum.CameraType.Custom
@@ -14838,9 +14867,18 @@ local function watch()
 	camera.CFrame = CFrame.lookAt(eyes + best * math.max(room, 4), eyes + Vector3.new(0, 1.6, 0))
 end
 
-local function start()
+local function start(friend)
 	stop()
 	on = true
+	if friend and friend.model then
+		local halo = Instance.new("Highlight")
+		halo.FillColor, halo.OutlineColor = Color3.fromRGB(60, 130, 255), Color3.fromRGB(150, 200, 255)
+		halo.FillTransparency = 0.75
+		halo.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+		halo.Adornee = friend.model
+		halo.Parent = workspace.CurrentCamera
+		ally = { model = friend.model, id = friend.id, halo = halo }
+	end
 	intro = os.clock() + Config.Beast.Turn
 	local root, humanoid = body()
 	if humanoid then
@@ -14884,7 +14922,7 @@ end
 function Beast.update(data)
 	if data.on ~= nil then
 		if data.on then
-			start()
+			start(data.ally)
 		else
 			stop()
 		end
@@ -22382,6 +22420,7 @@ end
 local function build(point, look, own)
 	local rig = Creature.build(look)
 	rig.model.Name = "ProwlerBody"
+	rig.model:SetAttribute("Rider", point:GetAttribute("Rider")) -- Beast y retrouve son allié
 	Creature.scale(rig, if look == "fiend" then 1.16 elseif look == "beast" then 1.04 else 0.92)
 	local heart = Instance.new("Part")
 	heart.Name = "ProwlerHeart"

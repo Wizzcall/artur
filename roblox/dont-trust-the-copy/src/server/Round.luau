@@ -627,6 +627,17 @@ function Round:strike(p, victim)
 	return true
 end
 
+-- Le Double et son complice ne peuvent jamais se blesser : chacun sait qui est l'autre
+function Round:allyOf(p)
+	local ally = if p == self.double then self.killer elseif p == self.killer then self.double else nil
+	return if ally and ally.alive then ally else nil
+end
+
+function Round:allyNear(p, reach)
+	local ally = self:allyOf(p)
+	return ally ~= nil and not ally.hidden and self.world:distance(p, ally) <= reach
+end
+
 function Round:attack(p)
 	if p.beast or self:isBeast(p) then
 		return self:beastGrab(p)
@@ -645,7 +656,7 @@ function Round:attack(p)
 		end
 	end
 	if not victim then
-		self.world:send(p, "toast", { text = "toast.nobody" })
+		self.world:send(p, "toast", { text = if self:allyNear(p, self.config.AttackRange) then "toast.ally" else "toast.nobody" })
 		return false
 	end
 	return self:strike(p, victim)
@@ -839,9 +850,9 @@ function Round:humans()
 	end)
 end
 
--- Ce que peut encore prendre celui que personne ne joue : il laisse toujours une proie aux monstres joués, et ne mange pas les siens
+-- Ce que peut encore prendre celui que personne ne joue : il laisse toujours une proie aux monstres joués, et ne touche ni le Double ni son complice
 function Round:edible(p)
-	return not self:spared(p) and not self:canTurn(p) and self:hunger() > (if self:played() then 1 else 0)
+	return not self:spared(p) and not self:isEvil(p) and self:hunger() > (if self:played() then 1 else 0)
 end
 
 -- Le monstre t'a eu : il t'arrache la tête.

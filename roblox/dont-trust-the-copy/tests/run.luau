@@ -97,7 +97,7 @@ local scenes, prints, flat, packs = 0, 0, 0, 0
 local Levels = require("../src/shared/Levels")
 local spooks, awarded = 0, 0
 local reasons = {}
-local tally = { duoDone = 0, duoWrong = 0, back = 0, sniffed = 0, held = 0, eaten = 0, scareKill = 0, full = 0, mirror = 0, crawl = 0, heavy = 0, event = 0, brushed = 0, flaw = 0, saved = 0, photo = 0, proof = 0, haunt = 0, say = 0, muted = 0, blind = 0, turned = 0, heads = 0, beastHit = 0, beastKill = 0, leap = 0, echo = 0, climb = 0, death_head = 0, death_ceiling = 0, death_floor = 0, death_closet = 0, death_twist = 0, death_rush = 0, cross = 0, sentence = 0, memory = 0, needle = 0, breath = 0, smelled = 0, gasp = 0, mauled = 0, doubleTurned = 0 }
+local tally = { duoDone = 0, duoWrong = 0, back = 0, sniffed = 0, held = 0, eaten = 0, scareKill = 0, full = 0, mirror = 0, crawl = 0, heavy = 0, event = 0, brushed = 0, flaw = 0, saved = 0, photo = 0, proof = 0, haunt = 0, say = 0, muted = 0, blind = 0, turned = 0, heads = 0, beastHit = 0, beastKill = 0, leap = 0, echo = 0, climb = 0, death_head = 0, death_ceiling = 0, death_floor = 0, death_closet = 0, death_twist = 0, death_rush = 0, cross = 0, sentence = 0, memory = 0, needle = 0, breath = 0, smelled = 0, gasp = 0, mauled = 0, ally = 0, doubleTurned = 0 }
 local function simulate(playerCount, forced, leaver, size, hard)
 	size = size or 8
 	local time, rng = 0, rngNew()
@@ -305,6 +305,9 @@ local function simulate(playerCount, forced, leaver, size, hard)
 		if payload.isKiller then assert(p == round.killer, "Tueur divulgué") end
 		if payload.isBeast then assert(round.hard and p == round.killer and not p.isBot, "Bête divulguée") end
 		if kind == "beast" then assert(round:canTurn(p), "Bête divulguée") end
+		if kind == "beast" and payload.ally then assert(round:isEvil(p) and people[tonumber(payload.ally.id)] == round:allyOf(p), "allié divulgué") end
+		if kind == "beast" and payload.echo then for _, m in payload.echo do assert(not round:isEvil(m), "allié repéré comme une proie") end end
+		if kind == "toast" and payload.text == "toast.ally" then assert(round:isEvil(p)); tally.ally += 1 end
 		if kind == "powers" and payload.power == "attack" then assert(round:canTurn(p)) end
 		if payload.card then known("card." .. payload.card); known("card." .. payload.card .. ".sub") end
 		if kind == "dead" and payload.death then tally["death_" .. payload.death] += 1; if p.scaredNight == round.night then tally.scareKill += 1 end end
@@ -407,7 +410,8 @@ local function simulate(playerCount, forced, leaver, size, hard)
 		return { seen = list, room = "hall" }
 	end
 	function world:showPhoto(s) assert(round.phase == "PHOTO" and s.A and s.B); tally.photo += 1; if round.photo.proof then tally.proof += 1 end end
-	function world:kill(p) assert(not p.alive) end
+	-- Pendant la chasse, ni le Double ni son complice ne meurent (sauf départ d'un joueur)
+	function world:kill(p) assert(not p.alive); assert(leaver or round.phase ~= "HUNT" or not round:isEvil(p), "allié tué") end
 	function world:court(n) assert(n == round.night) end
 	function world:trialBeast() assert(round.night == 3 and round.phase == "FINAL") end
 	function world:sentence(p, kind) assert(p.alive and kind == Config.Trials[round.night].sentence); tally.sentence += 1 end
@@ -467,7 +471,9 @@ do
 	for _ = 1, share(60) do simulate(1, "KILLER", nil, 8, true) end
 	for _ = 1, share(100) do simulate(3, nil, "RANDOM", 8, true) end
 end
-assert(scenes > 340 / PARTS, "la scène n'arrive presque jamais")
+-- Un Double joué en mode difficile n'a plus de scène : il se transforme (Beast.luau)
+print("SOMME scènes (100 % = 100)\t" .. scenes .. "\t25")
+assert(scenes > 200 / PARTS, "la scène n'arrive presque jamais")
 assert(prints > 1000 / PARTS and flat > 0 and packs > 100 / PARTS, "traces ou piles jamais utilisées")
 local n = 0 for k, c in askedKinds do n += 1; assert(c > 15 / PARTS, "question trop rare : " .. k) end
 assert(n == 17, "questions : " .. n)

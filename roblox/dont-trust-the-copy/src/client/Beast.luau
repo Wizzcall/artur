@@ -21,6 +21,7 @@ local GLOW = Color3.fromRGB(255, 40, 24)
 local on, up = false, false
 local pieces, connection = {}, nil
 local heard = {} -- personnage -> { jusqu'à quand, halo }
+local ally = nil -- l'autre méchant : { model, id, halo }, en bleu, jamais en rouge
 local intro = nil -- fin de la transformation : on se voit de face, puis on joue
 
 function Beast.on()
@@ -69,9 +70,18 @@ local function listen()
 	for _, model in others() do
 		local root = model:FindFirstChild("HumanoidRootPart")
 		local pace = (root.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude
-		if mine and not root.Anchored and pace > LOUD and (root.Position - mine.Position).Magnitude < Config.Stalker.Hear * 2 then
+		if mine and not (ally and ally.model == model) and not root.Anchored and pace > LOUD and (root.Position - mine.Position).Magnitude < Config.Stalker.Hear * 2 then
 			hear(model, FADE)
 		end
+	end
+	if ally then -- transformé, son corps humain est invisible : le bleu passe sur le monstre
+		local shape = ally.model
+		for _, object in workspace.CurrentCamera:GetChildren() do
+			if object.Name == "ProwlerBody" and object:GetAttribute("Rider") == ally.id then
+				shape = object
+			end
+		end
+		ally.halo.Adornee = shape
 	end
 	for model, entry in heard do
 		local left = entry[1] - now
@@ -99,6 +109,10 @@ local function stop()
 		entry[2]:Destroy()
 	end
 	heard = {}
+	if ally then
+		ally.halo:Destroy()
+		ally = nil
+	end
 	if intro then
 		intro = nil
 		workspace.CurrentCamera.CameraType = Enum.CameraType.Custom
@@ -144,9 +158,18 @@ local function watch()
 	camera.CFrame = CFrame.lookAt(eyes + best * math.max(room, 4), eyes + Vector3.new(0, 1.6, 0))
 end
 
-local function start()
+local function start(friend)
 	stop()
 	on = true
+	if friend and friend.model then
+		local halo = Instance.new("Highlight")
+		halo.FillColor, halo.OutlineColor = Color3.fromRGB(60, 130, 255), Color3.fromRGB(150, 200, 255)
+		halo.FillTransparency = 0.75
+		halo.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+		halo.Adornee = friend.model
+		halo.Parent = workspace.CurrentCamera
+		ally = { model = friend.model, id = friend.id, halo = halo }
+	end
 	intro = os.clock() + Config.Beast.Turn
 	local root, humanoid = body()
 	if humanoid then
@@ -190,7 +213,7 @@ end
 function Beast.update(data)
 	if data.on ~= nil then
 		if data.on then
-			start()
+			start(data.ally)
 		else
 			stop()
 		end

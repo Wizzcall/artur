@@ -42,6 +42,7 @@ Reconstruire : `rojo build -o DontTrustTheCopy.rbxlx` · Tests : `sh tests/run.s
 - **Corrigé** : le complice perdait ses boutons de monstre dès la nuit 2 ; l'attaque du Double éteignait aussi celle de la Bête.
 - **Morts** : une de plus par nuit (`Beast.More`), mais il reste toujours `Beast.Reserve` humains avant la dernière nuit. Repue, la Bête blesse (`Round:maul`) : la victime lâche tout et perd sa lampe.
 - **Plus dur** : `FusesHard`, `HardStalker`. En simulation, les humains gagnent environ 25 % des parties difficiles.
+- **Alliés** : le Double et son complice ne peuvent jamais se blesser, et le monstre automatique les ignore. Quand on est la Bête, l'allié est en bleu.
 - **Écran de fin** : il dit pourquoi la partie s'arrête (`end.why.*`).
 
 ## Version 2.5 : un procès par nuit
