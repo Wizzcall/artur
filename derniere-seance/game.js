@@ -186,7 +186,7 @@ const H = 3.1, F = { bobines: [], armoires: [], ampoules: [], gens: [] };
   const pl = add(sc, new T.PlaneGeometry(39, 39), lam({ color: 0x3a332c }), V(0, H, 0)); pl.rotation.x = Math.PI / 2;
   F.verre = new T.MeshBasicMaterial({ color: 0xffe9c0 });
   const im = new T.InstancedMesh(ball(.075, 10, 8), F.verre, F.ampoules.length), m4 = new T.Matrix4(); F.ampoules.forEach((p, n) => im.setMatrixAt(n, m4.makeTranslation(p.x, p.y, p.z))); im.frustumCulled = false; sc.add(im);
-  const rg = reelGeo(), rm = new T.MeshPhongMaterial({ vertexColors: true, shininess: 70, emissive: 0x4a4238 });
+  const rg = reelGeo(), rm = new T.MeshPhongMaterial({ vertexColors: true, shininess: 60, emissive: 0x15120f });
   for (let j = 0; j < film.h; j++) for (let i = 0; i < film.w; i++) if ('123'.includes(film.at(i, j))) {
     const p = film.pos(i, j); add(sc, cyl(.17, .24, .95, 20), lam({ color: 0x4b2d1a }), p.clone().setY(.475)); const o = add(sc, rg, rm, p.clone().setY(1.3)); F.bobines.push({ o, p, pris: false });
     film.boxes.push([p.x - .2, p.z - .2, p.x + .2, p.z + .2]);
