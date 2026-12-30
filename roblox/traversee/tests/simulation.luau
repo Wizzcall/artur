@@ -409,6 +409,7 @@ local fini, erreurTest = xpcall(function()
 			vraiTask.wait(0.03)
 			gb.Fenetre.Grille[({ Exclusifs = "Solaris", Epees = "Eclipse", Objets = "Soin", Ailes = "AilesMinuit", Chapeaux = "Couronne2027", Trainees = "Arc" })[r]].Activated:Fire()
 			vraiTask.wait(0.03)
+			gui.Boutique.Visible, gui.Menu.Visible, gui.Equipement.Visible = true, false, false
 			ecran("rayon_" .. r)
 		end
 		gb.Visible = false
