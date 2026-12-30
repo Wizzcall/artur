@@ -91,11 +91,11 @@ function Decor.nouveau(parent, origine)
 		end
 		local cime = y + h * (0.26 + (etages - 1) / etages * 0.68)
 		for q = 0, 1 do
-			k.pointe(h * 0.085, h * 0.17, h * 0.03, CFrame.new(x, cime, z) * A(0, tour + q * PI / 2, 0), C.neige, M.Snow)
+			k.pointe(h * 0.12, h * 0.15, h * 0.05, CFrame.new(x, cime - h * 0.015, z) * A(0, tour + q * PI / 2, 0), C.neige, M.Snow)
 		end
 		if lampes then -- étoile
 			for q = 0, 3 do
-				piece(V(h * 0.01, h * (0.12 - q % 2 * 0.04), h * 0.01), CFrame.new(x, cime + h * 0.2, z) * A(0, 0, q * PI / 4), rgb(255, 222, 120), M.Neon)
+				piece(V(h * 0.01, h * (0.075 - q % 2 * 0.03), h * 0.01), CFrame.new(x, cime + h * 0.15, z) * A(0, 0, q * PI / 4), rgb(255, 222, 120), M.Neon)
 			end
 		end
 	end
@@ -354,14 +354,17 @@ function Decor.nouveau(parent, origine)
 	function k.drapeau(cf, h, couleur)
 		k.cyl(h, 0.8, cf * CFrame.new(0, h / 2, 0), C.sombre, M.Wood, LIBRE)
 		piece(V(1.7, 1.7, 1.7), cf * CFrame.new(0, h + 0.6, 0), C.dore, M.Metal, { Shape = BOULE, CanCollide = false })
-		local bout = V(0.4, h * 0.8, 0)
-		for q = 0, 2 do
-			local suite = bout + V(2.4, -0.7 - q * 0.3, if q == 1 then -0.9 else 0.7)
-			piece(V(0.2, h * 0.36 - q * 0.7, (suite - bout).Magnitude + 0.12), cf * CFrame.lookAt((bout + suite) / 2, suite) , couleur:Lerp(C.fer, if q == 1 then 0.18 else 0), M.Fabric, LIBRE)
+		-- Étoffe d'un seul tenant : quatre plis à la même hauteur, sans jour entre eux
+		local haut = h * 0.3
+		local bout = V(0.3, h * 0.82, 0)
+		for q = 0, 3 do
+			local suite = bout + V(1.9, 0, if q % 2 == 0 then 0.75 else -0.75)
+			local pli = cf * CFrame.lookAt((bout + suite) / 2, suite)
+			piece(V(0.22, haut, (suite - bout).Magnitude + 0.2), pli, couleur:Lerp(C.fer, if q % 2 == 0 then 0 else 0.22), M.Fabric, LIBRE)
+			piece(V(0.3, haut * 0.07, (suite - bout).Magnitude + 0.2), pli * CFrame.new(0, -haut * 0.4, 0), C.dore, M.Fabric, LEGER)
 			bout = suite
 		end
 	end
-	-- Clôture de rondins enneigée, de `a` à `b`
 	function k.cloture(a, b, n)
 		local cf = CFrame.lookAt(a, b)
 		local long = (b - a).Magnitude

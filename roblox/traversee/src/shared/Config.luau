@@ -27,12 +27,12 @@ Config.Etourdi = 2.5 -- un nouvel attrapeur reste immobile le temps que les autr
 
 Config.Gains = { Heros = 30, Traversee = 10, Victoire = 50, Capture = 15, VictoireChasseur = 20 }
 Config.Trainees = {
-	{ id = "Lune", depart = 5, rarete = 1, prix = 100, couleurs = { Color3.fromRGB(190, 210, 255), Color3.fromRGB(80, 110, 220) } },
-	{ id = "Carotte", depart = 10, rarete = 1, prix = 200, couleurs = { Color3.fromRGB(255, 150, 40), Color3.fromRGB(80, 190, 70) } },
-	{ id = "Fraise", depart = 15, rarete = 2, prix = 350, couleurs = { Color3.fromRGB(255, 40, 30), Color3.fromRGB(90, 0, 0) } },
-	{ id = "Toxique", depart = 20, rarete = 2, prix = 600, couleurs = { Color3.fromRGB(150, 255, 60), Color3.fromRGB(20, 120, 60) } },
+	{ id = "Lune", depart = 5, rarete = 1, prix = 100, couleurs = { Color3.fromRGB(206, 226, 246), Color3.fromRGB(64, 104, 164) } },
+	{ id = "Carotte", depart = 10, rarete = 1, prix = 200, couleurs = { Color3.fromRGB(255, 150, 60), Color3.fromRGB(120, 26, 10) } },
+	{ id = "Fraise", depart = 15, rarete = 2, prix = 350, couleurs = { Color3.fromRGB(222, 44, 62), Color3.fromRGB(74, 6, 24) } },
+	{ id = "Toxique", depart = 20, rarete = 2, prix = 600, couleurs = { Color3.fromRGB(84, 214, 160), Color3.fromRGB(8, 70, 62) } },
 	{ id = "Or", depart = 28, rarete = 3, prix = 1200, couleurs = { Color3.fromRGB(255, 226, 120), Color3.fromRGB(214, 140, 20) } },
-	{ id = "Arc", depart = 35, rarete = 4, prix = 2500, couleurs = { Color3.fromRGB(255, 80, 120), Color3.fromRGB(255, 220, 80), Color3.fromRGB(80, 200, 255), Color3.fromRGB(190, 100, 255) } },
+	{ id = "Arc", depart = 35, rarete = 4, prix = 2500, couleurs = { Color3.fromRGB(120, 240, 200), Color3.fromRGB(72, 160, 240), Color3.fromRGB(150, 92, 230) } },
 }
 -- Accessoires créés par Roblox (numéros du catalogue) ; `place` : emplacement sur le personnage
 local DOS, TETE, VISAGE, OUTIL = "BackAccessory", "HatAccessory", "FaceAccessory", "Outil"
@@ -86,14 +86,14 @@ Config.Repit = 4 -- un attrapeur étourdi ne peut pas l'être de nouveau pendant
 -- La roue : `chance` sur 100 000. Les tours se paient en pièces gagnées en jouant, jamais en Robux.
 Config.PrixTour, Config.AttenteTour = 150, 20 * 3600 -- un tour offert toutes les 20 heures
 Config.Roue = {
-	{ id = "Infini", chance = 1, couleur = Color3.fromRGB(250, 250, 255), neon = true },
-	{ pieces = 50, chance = 40000, couleur = Color3.fromRGB(62, 68, 88) },
-	{ pieces = 200, chance = 15000, couleur = Color3.fromRGB(40, 110, 214) },
-	{ tour = true, chance = 4999, couleur = Color3.fromRGB(34, 150, 96) },
-	{ pieces = 100, chance = 27000, couleur = Color3.fromRGB(120, 128, 152) },
-	{ pieces = 1000, chance = 2000, couleur = Color3.fromRGB(240, 176, 50) },
-	{ id = "Voltage", chance = 3000, couleur = Color3.fromRGB(210, 48, 60) },
-	{ pieces = 400, chance = 8000, couleur = Color3.fromRGB(134, 72, 206) },
+	{ id = "Infini", chance = 1, couleur = Color3.fromRGB(226, 230, 238), neon = true },
+	{ pieces = 50, chance = 40000, couleur = Color3.fromRGB(34, 39, 50) },
+	{ pieces = 200, chance = 15000, couleur = Color3.fromRGB(58, 86, 124) },
+	{ tour = true, chance = 4999, couleur = Color3.fromRGB(44, 88, 80) },
+	{ pieces = 100, chance = 27000, couleur = Color3.fromRGB(52, 59, 74) },
+	{ pieces = 1000, chance = 2000, couleur = Color3.fromRGB(196, 150, 72) },
+	{ id = "Voltage", chance = 3000, couleur = Color3.fromRGB(134, 42, 48) },
+	{ pieces = 400, chance = 8000, couleur = Color3.fromRGB(74, 68, 108) },
 }
 Config.Doublon = { Infini = 5000, Voltage = 300 } -- pièces reçues si on a déjà l'arme
 Config.FinExclusifs = 1799276400 -- 7 janvier 2027, minuit (Paris) : après, plus de vente

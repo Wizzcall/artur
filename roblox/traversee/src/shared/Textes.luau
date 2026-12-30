@@ -173,12 +173,12 @@ local Mots = {
 	Couronne2027 = { "Couronne 2027", "2027 crown", "Krone 2027", "Corona 2027" },
 	Esquive = { "ESQUIVE", "DODGE", "AUSWEICHEN", "ESQUIVA" },
 	Bond = { "BOND", "LEAP", "SPRUNG", "SALTO" },
-	Lune = { "Traînée de lune", "Moon trail", "Mondspur", "Estela lunar" },
-	Carotte = { "Traînée carotte", "Carrot trail", "Karottenspur", "Estela zanahoria" },
-	Fraise = { "Traînée fraise", "Strawberry trail", "Erdbeerspur", "Estela fresa" },
-	Toxique = { "Traînée toxique", "Toxic trail", "Giftspur", "Estela tóxica" },
-	Or = { "Traînée en or", "Gold trail", "Goldspur", "Estela dorada" },
-	Arc = { "Traînée arc-en-ciel", "Rainbow trail", "Regenbogenspur", "Estela arcoíris" },
+	Lune = { "Givre", "Frost", "Frost", "Escarcha" },
+	Carotte = { "Braise", "Ember", "Glut", "Brasa" },
+	Fraise = { "Rubis", "Ruby", "Rubin", "Rubí" },
+	Toxique = { "Émeraude", "Emerald", "Smaragd", "Esmeralda" },
+	Or = { "Or pur", "Pure gold", "Reines Gold", "Oro puro" },
+	Arc = { "Aurore", "Aurora", "Polarlicht", "Aurora" },
 }
 local Textes = { Mots = Mots, Langue = 1 }
 local ORDRE = { fr = 1, en = 2, de = 3, es = 4 }

@@ -18,6 +18,7 @@ local hub = Instance.new("Model")
 hub.Name = "Hub"
 local k = Decor.nouveau(hub, CFrame.new(O))
 local piece = k.piece
+local TITRE, GRAS = Font.new("rbxasset://fonts/families/Oswald.json", Enum.FontWeight.SemiBold), Font.new("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.Medium)
 -- Enseigne lisible de loin ; les textes se traduisent chez chaque joueur (Textes.lire)
 local function enseigne(pos, lignes, largeur)
 	local a = piece(V(0.2, 0.2, 0.2), CFrame.new(pos), ENCRE, nil, { Transparency = 1, CanCollide = false, Name = "Enseigne" })
@@ -25,12 +26,12 @@ local function enseigne(pos, lignes, largeur)
 	b.Size, b.MaxDistance, b.LightInfluence = UDim2.fromScale(largeur, #lignes * largeur * 0.17), 190, 0
 	for i, l in lignes do
 		local t = Instance.new("TextLabel")
-		t.Name, t.BackgroundTransparency, t.TextScaled, t.Font = l[1], 1, true, Enum.Font.FredokaOne
+		t.Name, t.BackgroundTransparency, t.TextScaled, t.FontFace = l[1], 1, true, TITRE
 		t.Size, t.Position, t.TextColor3, t.Text = UDim2.fromScale(1, l[3] / #lignes), UDim2.fromScale(0, (i - 1) / #lignes), l[2], ""
 		t:SetAttribute("Cle", l[1])
 		t:SetAttribute("Valeur", l[4])
 		local c = Instance.new("UIStroke")
-		c.Color, c.Thickness = rgb(14, 10, 30), 3
+		c.Color, c.Thickness, c.Transparency = rgb(12, 14, 19), 1.5, 0.35
 		c.Parent = t
 		t.Parent = b
 	end
@@ -40,8 +41,8 @@ end
 -- Dalle ronde : on marche dessus et l'écran s'ouvre
 local function dalle(nom, x, z, couleur, d)
 	k.cyl(0.7, d + 2.4, CFrame.new(x, 0.35, z), T.pierre, M.Slate, LEGER)
-	k.cyl(0.8, d + 0.6, CFrame.new(x, 0.38, z), couleur, M.Neon)
-	local p = k.cyl(0.9, d - 0.6, CFrame.new(x, 0.4, z), couleur:Lerp(ENCRE, 0.62), M.Metal, { CanCollide = false })
+	k.cyl(0.8, d, CFrame.new(x, 0.38, z), couleur, M.Neon)
+	local p = k.cyl(0.9, d - 0.5, CFrame.new(x, 0.4, z), ENCRE, M.Metal, { CanCollide = false })
 	p.Name = "Dalle" .. nom
 	for q = 0, 1 do
 		k.pointe(3 - q, 1.4, 0.2, CFrame.new(x, 0.9, z) * A(PI / 2, 0, 0) * CFrame.new(0, -1.6 + q * 1.8, 0), couleur:Lerp(T.neige, 0.5), M.Neon)
@@ -65,7 +66,7 @@ for i = 0, 23 do
 	k.glacons(mur * CFrame.new(0, h - 1.6, -4.7), 22, 7, 5.6)
 	k.masse(26, 6 + i % 3, 13, cf * CFrame.new(0, -0.4, R - 1))
 	piece(V(23, 80, 1), cf * CFrame.new(0, 38, R - 1), T.neige, nil, { Transparency = 1, Name = "Limite" })
-	k.drapeau(cf * CFrame.new(-6, h - 3, R + 6), 25 + i % 3 * 3, ({ ROUGE, BLEU, rgb(206, 156, 62), VERT, rgb(92, 58, 138) })[i % 5 + 1])
+	k.drapeau(cf * CFrame.new(-6, h - 3, R + 6), 25 + i % 3 * 3, if i % 2 == 0 then rgb(124, 30, 38) else rgb(30, 48, 84))
 	-- guirlande qui court en haut du mur
 	local a = PI / 12 * i - PI / 24
 	local r = R - 2.4
@@ -142,7 +143,7 @@ local w = CFrame.new(-54, 0, 24) * A(0, math.atan2(-54, 54), 0)
 for q, d in { 30, 26, 22 } do
 	k.cyl(1, d, w * CFrame.new(0, q - 0.5, 0), if q == 2 then ACIER else ENCRE, M.Slate)
 end
-k.cyl(0.3, 26.8, w * CFrame.new(0, 1.9, 0), OR, M.Neon)
+k.cyl(0.25, 26.2, w * CFrame.new(0, 1.5, 0), OR, M.Neon)
 for s = -1, 1, 2 do
 	k.trait2(w, V(s * 9.6, 3, 5), V(s * 1.4, 17, 2.6), 2, T.sombre)
 	k.trait2(w, V(s * 9.6, 3, 1), V(s * 1.4, 17, 2.6), 2, T.sombre)
@@ -161,11 +162,12 @@ local function socle(id, x, z, couleur, t)
 	for q, d in { 15, 12.4, 9.8 } do
 		k.cyl(1.2, d * t, CFrame.new(x, q * 1.2 - 0.6, z), if q == 2 then ACIER else ENCRE, M.Slate)
 	end
-	k.cyl(0.3, 12.8 * t, CFrame.new(x, 2.3, z), couleur, M.Neon)
-	local halo = k.cyl(0.3, 5.4 * t, CFrame.new(x, 3.7, z), couleur, M.Neon, { Name = "Halo" })
-	for q = 0, 4 do -- éclats de glace et neige au pied
-		local g = CFrame.new(x, 0, z) * A(0, q * 1.26 + 0.6, 0) * CFrame.new(0, 0, 7.6 * t)
-		k.cristal(g * A(0.3, 0, 0.12 * (q % 3 - 1)), 3.4 + q % 3 * 1.3, couleur:Lerp(T.glace, 0.6))
+	k.cyl(0.2, 12.6 * t, CFrame.new(x, 1.9, z), couleur, M.Neon) -- un fil de lumière dans la pierre
+	local halo = k.cyl(0.2, 8 * t, CFrame.new(x, 3.6, z), couleur, M.Neon, { Name = "Halo" })
+	k.cyl(0.3, 7.6 * t, CFrame.new(x, 3.66, z), ENCRE, M.Metal, LEGER)
+	for q = 0, 3 do -- éclats de glace et neige au pied, derrière pour ne pas cacher l'arme
+		local g = CFrame.new(x, 0, z) * A(0, ({ -1.35, -0.55, 0.5, 1.3 })[q + 1], 0) * CFrame.new(0, 0, 7.6 * t)
+		k.cristal(g * A(0.3, 0, 0.12 * (q % 3 - 1)), 3.4 + q % 3 * 1.3, T.glace)
 		k.masse(6, 1.8, 4, g)
 	end
 	local m = Inventions.batir(id, CFrame.new(O) * CFrame.new(x, 3.9 + 5.2 * t, z), 2.35 * t)
@@ -195,7 +197,7 @@ for s = -1, 1, 2 do
 	for q = 0, 4 do
 		local bloc = f * CFrame.new(s * (13 - q * 0.4), 5.4 + q * 5, 0) * A(0, q * 0.16 * s, s * 0.03)
 		piece(V(6.4 - q * 0.3, 5.2, 6.4 - q * 0.3), bloc, T.roche:Lerp(T.pierre, q % 2 * 0.6), M.Slate)
-		piece(V(1.8, 1.8, 0.5), bloc * CFrame.new(0, 0, -3.1) * A(0, 0, PI / 4), rgb(130, 220, 255), M.Neon)
+		piece(V(0.3, 3.4, 0.3), bloc * CFrame.new(-s * 1.6, 0, -3.1), rgb(150, 214, 255), M.Neon)
 	end
 	k.masse(10, 3, 9, f * CFrame.new(s * 13, 3, 0))
 	k.cristal(f * CFrame.new(s * 17, 0, -2) * A(0, 0, -s * 0.24), 17, T.glace)
@@ -206,17 +208,42 @@ end
 piece(V(32, 5, 7), f * CFrame.new(0, 31, 0), T.roche, M.Slate)
 k.masse(34, 4, 8.4, f * CFrame.new(0, 33.6, 0))
 k.glacons(f * CFrame.new(0, 28.6, -3.4), 30, 11, 4.4)
-piece(V(21, 26, 0.6), f * CFrame.new(0, 15.8, 0.5), rgb(60, 130, 235), M.Neon, { Transparency = 0.2, Name = "Voile" })
-for q = 0, 4 do -- tourbillon de lumière
-	for i = 0, 9 do
-		local a, r = q * 2 * PI / 5 + i * 0.32, 1 + i * 1.02
-		piece(V(1.5 - i * 0.09, 1.9, 0.3), f * CFrame.new(math.cos(a) * r, 15.8 + math.sin(a) * r * 1.14, 0) * A(0, 0, a), rgb(190, 236, 255):Lerp(rgb(255, 255, 255), 1 - i / 9), M.Neon)
-	end
+-- Le voile : bleu profond, éclairci vers le cœur, avec de fins rideaux de lumière
+piece(V(21, 26, 0.6), f * CFrame.new(0, 15.8, 0.5), rgb(16, 40, 92), M.Neon, { Transparency = 0.08, Name = "Voile" })
+for q = 1, 4 do
+	piece(V(21 - q * 4.4, 26 - q * 1.6, 0.1), f * CFrame.new(0, 15.8 - q * 0.8, 0.2 - q * 0.14), rgb(70, 150, 240):Lerp(rgb(190, 232, 255), q / 4), M.Neon, { Transparency = 0.8 })
+end
+for i = 0, 15 do
+	local h = k.hasard(8, 23)
+	piece(V(0.1 + i % 3 * 0.08, h, 0.1), f * CFrame.new(-9.4 + i * 1.25, 3.4 + h / 2, -0.6), rgb(176, 224, 255), M.Neon, { Transparency = 0.35 + i % 4 * 0.12 })
 end
 enseigne(V(0, 48, 62), { { "Jouer", rgb(190, 240, 255), 1 }, { "EtatPartie", rgb(255, 255, 255), 0.6 } }, 24)
 dalle("Jouer", 0, 47, rgb(100, 200, 255), 10)
-Chiffres.ecrire(hub, CFrame.new(O) * CFrame.new(0, 26, R + 10), Chiffres.annee, 5.4, T.dore, M.Metal)
-Chiffres.ecrire(hub, CFrame.new(O) * CFrame.new(0, 26, R + 8.2), Chiffres.annee, 5.4, rgb(255, 226, 160), M.Neon, 0.4)
+Chiffres.ecrire(hub, CFrame.new(O) * CFrame.new(0, 29.1, 58.2), Chiffres.annee, 0.76, T.dore, M.Metal) -- l'année, gravée au fronton
+for s = -1, 1, 2 do -- deux tours de garde derrière la porte
+	k.tour(CFrame.new(s * 34, 0, R + 24), 19, 46, true)
+end
+piece(V(60, 34, 8), CFrame.new(0, 17, R + 24), T.pierre, M.Brick)
+for q = 0, 7 do
+	piece(V(4.6, 4.4, 8.4), CFrame.new(-26.6 + q * 7.6, 36, R + 24), T.pierre, M.Brick)
+	k.masse(5.4, 2, 9, CFrame.new(-26.6 + q * 7.6, 38.4, R + 24))
+end
+
+------------------------------------------------ l'allée de dalles, de l'arrivée jusqu'à la porte
+for i = 0, 13 do
+	for q = -1, 1 do
+		local ton = k.hasard(0, 0.5)
+		piece(V(5.6 + k.hasard(-0.5, 0.3), 0.5, 5.7), CFrame.new(q * 6.1 + (i % 2 - 0.5) * 1.6, 0.06 + k.hasard(0, 0.08), -42 + i * 6.2) * A(0, k.hasard(-0.04, 0.04), 0), T.pierre:Lerp(T.roche, ton), M.Slate, { CastShadow = false })
+	end
+	for s = -1, 1, 2 do
+		k.masse(4 + k.hasard(0, 3), 1.1, 6.6, CFrame.new(s * (11 + k.hasard(0, 1)), 0, -42 + i * 6.2))
+	end
+end
+for i = 0, 1 do
+	for s = -1, 1, 2 do
+		k.lanterne(CFrame.new(s * 20, 0, -22 + i * 20) * A(0, s * PI / 2, 0), 11, i == 1)
+	end
+end
 ------------------------------------------------ les tableaux de classement
 local METAUX = { rgb(255, 204, 82), rgb(208, 216, 232), rgb(222, 146, 92) }
 local function tableau(cle, x, z, couleur)
@@ -239,36 +266,37 @@ local function tableau(cle, x, z, couleur)
 		local o = Instance.new("Frame")
 		o.Name, o.Position, o.Size, o.BackgroundColor3, o.BorderSizePixel = nom, UDim2.fromOffset(12, y), UDim2.fromOffset(536, h), c, 0
 		local u = Instance.new("UICorner")
-		u.CornerRadius = UDim.new(0, 10)
+		u.CornerRadius = UDim.new(0, 4)
 		u.Parent = o
 		o.Parent = g
 		return o
 	end
 	local function mot(parent, nom, px, l, h, taille, c, cote, valeur)
 		local t = Instance.new("TextLabel")
-		t.Name, t.BackgroundTransparency, t.Font, t.TextSize, t.TextColor3, t.Text = nom, 1, Enum.Font.GothamBlack, taille, c, valeur
+		t.Name, t.BackgroundTransparency, t.FontFace, t.TextSize, t.TextColor3, t.Text = nom, 1, if nom == "Nom" then GRAS else TITRE, taille, c, valeur
 		t.Position, t.Size, t.TextXAlignment, t.TextTruncate = UDim2.fromOffset(px, 0), UDim2.fromOffset(l, h), cote, Enum.TextTruncate.AtEnd
 		t.Parent = parent
 		return t
 	end
 	local G, D, C = Enum.TextXAlignment.Left, Enum.TextXAlignment.Right, Enum.TextXAlignment.Center
 	local BLANC = rgb(255, 255, 255)
-	mot(cadre("Tete", 12, 66, couleur), "Titre", 0, 536, 66, 32, BLANC, C, ""):SetAttribute("Cle", "Tableau" .. cle)
+	cadre("Filet", 74, 3, couleur)
+	mot(cadre("Tete", 10, 62, rgb(18, 20, 28)), "Titre", 8, 520, 62, 44, BLANC, G, ""):SetAttribute("Cle", "Tableau" .. cle)
 	for i = 1, 10 do
-		local l = cadre("Ligne" .. i, 86 + (i - 1) * 53, 48, if i <= 3 then METAUX[i]:Lerp(rgb(24, 26, 36), 0.72) else rgb(38, 42, 56))
-		mot(l, "Rang", 6, 44, 48, 26, METAUX[i] or rgb(168, 176, 196), C, tostring(i))
+		local l = cadre("Ligne" .. i, 86 + (i - 1) * 53, 48, rgb(29, 33, 42))
+		mot(l, "Rang", 6, 44, 48, 30, METAUX[i] or rgb(168, 176, 196), C, tostring(i))
 		local p = Instance.new("ImageLabel")
 		p.Name, p.Position, p.Size, p.BackgroundColor3, p.BorderSizePixel, p.Image = "Photo", UDim2.fromOffset(54, 4), UDim2.fromOffset(40, 40), rgb(66, 72, 92), 0, ""
 		local u = Instance.new("UICorner")
-		u.CornerRadius = UDim.new(1, 0)
+		u.CornerRadius = UDim.new(0, 4)
 		u.Parent = p
 		p.Parent = l
 		mot(l, "Nom", 106, 268, 48, 23, BLANC, G, "—")
-		mot(l, "Valeur", 376, 146, 48, 24, METAUX[i] or rgb(214, 220, 234), D, "")
+		mot(l, "Valeur", 376, 146, 48, 29, METAUX[i] or rgb(214, 220, 234), D, "")
 	end
-	local moi = cadre("Toi", 624, 64, couleur:Lerp(rgb(14, 16, 22), 0.45))
+	local moi = cadre("Toi", 624, 64, couleur:Lerp(rgb(18, 20, 28), 0.72))
 	mot(moi, "Nom", 20, 300, 64, 26, BLANC, G, ""):SetAttribute("Cle", "Toi")
-	mot(moi, "Valeur", 320, 196, 64, 28, BLANC, D, "0"):SetAttribute("Score", cle)
+	mot(moi, "Valeur", 320, 196, 64, 34, BLANC, D, "0"):SetAttribute("Score", cle)
 	g.Parent = ecran
 end
 tableau("Temps", 37, 57, rgb(40, 110, 200))

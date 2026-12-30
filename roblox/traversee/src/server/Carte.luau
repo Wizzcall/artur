@@ -46,7 +46,7 @@ local function abords(o)
 			k.congere(-60 + i * 20, SOL, (P + C + 9.5) * s, 27, 2.4 + i * 3 % 5 * 0.4, 15, 0)
 		end
 		for i = 0, 8 do -- drapeaux tout le long
-			k.drapeau(face((L + 21) * s, -P - C + 12 + i * 33.5) * A(0, PI / 2, 0), 23, ({ rgb(142, 34, 40), rgb(34, 62, 112), rgb(206, 156, 62), rgb(38, 90, 74) })[i % 4 + 1])
+			k.drapeau(face((L + 21) * s, -P - C + 12 + i * 33.5) * A(0, PI / 2, 0), 23, if i % 2 == 0 then rgb(124, 30, 38) else rgb(30, 48, 84))
 		end
 		for _, z in { -P, P } do
 			k.banniere(face((L + 4) * s, z), 21, o.banniere or T.rouge, true)

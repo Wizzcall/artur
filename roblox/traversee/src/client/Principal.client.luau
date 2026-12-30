@@ -47,45 +47,31 @@ end)
 local EcranRoue = require(script.Parent:WaitForChild("EcranRoue"))
 local Lobby = require(script.Parent:WaitForChild("Lobby"))
 local versServeur = ReplicatedStorage:WaitForChild("Lobby")
-local menu = creer("Frame", { Name = "Menu", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 16, 0.46, 0), Size = UDim2.fromOffset(152, 176), BackgroundTransparency = 1 }, gui)
+local menu = creer("Frame", { Name = "Menu", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 16, 0.48, 0), Size = UDim2.fromOffset(144, 204), BackgroundTransparency = 1 }, gui)
 local function ouvrirRoue()
 	jouer("Clic", 0.6)
 	Boutique.ouvrir(false)
 	EcranRoue.ouvrir(true)
 end
 Boutique.versRoue = ouvrirRoue
-local tuileBoutique = Style.tuile(menu, "OuvrirBoutique", 0, 0, string.upper(T("Boutique")), function()
+local tuileBoutique = Style.tuile(menu, "OuvrirBoutique", 0, string.upper(T("Boutique")), function()
 	jouer("Clic", 0.6)
 	Boutique.ouvrir(not panneau.Visible)
 end)
-Style.sac(tuileBoutique, 34, UDim2.new(0.5, 0, 0, 24))
 local pastille = Style.alerte(tuileBoutique)
-local tuileRoue = Style.tuile(menu, "OuvrirRoue", 80, 0, T("MotRoue"), ouvrirRoue)
-do
-	local v = creer("ViewportFrame", { Name = "Vue", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, 24), Size = UDim2.fromOffset(40, 40), BackgroundTransparency = 1, Ambient = Color3.fromRGB(220, 220, 226) }, tuileRoue)
-	v:SetAttribute("Objet", "Roue")
-	local c = creer("Camera", { FieldOfView = 30, CFrame = CFrame.lookAt(Vector3.new(0, 0, -42.5), Vector3.zero) }, v)
-	v.CurrentCamera = c
-	require(Shared:WaitForChild("Roue")).batir(CFrame.new(), 10).Parent = v
-end
+local tuileRoue = Style.tuile(menu, "OuvrirRoue", 43, T("MotRoue"), ouvrirRoue)
 local pastilleRoue = Style.alerte(tuileRoue)
-local tuileRegarder = Style.tuile(menu, "Regarder", 0, 72, T("MotRegarder"), function()
+Style.tuile(menu, "Regarder", 86, T("MotRegarder"), function()
 	jouer("Clic", 0.6)
 	if not Lobby.regarder(true) and (workspace:GetAttribute("Traversee") or 0) == 0 then
 		annoncer(T("RienAVoir"), nil, nil, 1.6)
 	end
 end)
-for _, d in { { 38, 22, Style.Ivoire }, { 20, 20, Color3.fromRGB(70, 160, 240) }, { 9, 9, Style.Encre } } do -- un œil
-	Style.arrondir(creer("Frame", { Name = "Oeil", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, 25), Size = UDim2.fromOffset(d[1], d[2]), BackgroundColor3 = d[3], BorderSizePixel = 0 }, tuileRegarder), "rond")
-end
-local tuilePause, motPause = Style.tuile(menu, "Pause", 80, 72, T("MotPause"), function()
+local _, motPause = Style.tuile(menu, "Pause", 129, T("MotPause"), function()
 	jouer("Clic", 0.6)
 	versServeur:FireServer("Pause")
 end)
-for x = -1, 1, 2 do
-	Style.arrondir(creer("Frame", { Name = "Barre", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, x * 8, 0, 25), Size = UDim2.fromOffset(9, 28), BackgroundColor3 = Style.Or, BorderSizePixel = 0 }, tuilePause), 3)
-end
-local solde = Style.porteMonnaie(menu, "Solde", { Position = UDim2.fromOffset(2, 145), Size = UDim2.fromOffset(148, 30) })
+local solde = Style.porteMonnaie(menu, "Solde", { Position = UDim2.fromOffset(0, 172), Size = UDim2.fromOffset(144, 32) })
 -- Grand bouton pour entrer dans la partie déjà lancée
 local function entrer()
 	if (workspace:GetAttribute("Traversee") or 0) > 0 then
@@ -97,12 +83,12 @@ local function entrer()
 		annoncer(T("Patience"), nil, nil, 1.6)
 	end
 end
-local rejoindre = Style.bouton(gui, { Name = "Rejoindre", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -98), Size = UDim2.fromOffset(250, 54), BackgroundColor3 = Color3.fromRGB(44, 150, 226), Visible = false }, true, function()
+local rejoindre = Style.bouton(gui, { Name = "Rejoindre", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -92), Size = UDim2.fromOffset(270, 50), Visible = false }, true, function()
 	jouer("Clic", 0.6)
 	entrer()
 end)
-Style.lisere(texte(rejoindre, { Name = "Mot", Position = UDim2.fromOffset(0, 5), Size = UDim2.new(1, 0, 0, 26), TextSize = 23, Font = Style.Titre, Text = T("Jouer") }), 2.5)
-texte(rejoindre, { Name = "Aide", Position = UDim2.fromOffset(4, 30), Size = UDim2.new(1, -8, 0, 15), TextSize = 11, Text = T("EnCours") })
+texte(rejoindre, { Name = "Mot", Position = UDim2.fromOffset(0, 3), Size = UDim2.new(1, 0, 0, 28), TextSize = 24, FontFace = Style.Titre, TextColor3 = Style.Encre, Text = T("Jouer") })
+texte(rejoindre, { Name = "Aide", Position = UDim2.fromOffset(4, 30), Size = UDim2.new(1, -8, 0, 14), TextSize = 10, TextColor3 = Color3.fromRGB(84, 92, 108), Text = T("EnCours") })
 Lobby.actions = {
 	Boutique = function()
 		Boutique.ouvrir(true)
@@ -115,35 +101,35 @@ Lobby.actions = {
 	Jouer = entrer,
 }
 -- Barre d'équipement : ce qu'on emporte, à changer d'un doigt avant la course
-local equipement = creer("Frame", { Name = "Equipement", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.fromOffset(486, 74), BackgroundTransparency = 1 }, gui)
-Style.lisere(texte(equipement, { Name = "Titre", Size = UDim2.new(1, 0, 0, 14), TextSize = 13, Font = Style.Titre, Text = string.upper(T("Equipement")), TextXAlignment = Enum.TextXAlignment.Left }), 2)
+local equipement = creer("Frame", { Name = "Equipement", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.fromOffset(486, 56), BackgroundTransparency = 1 }, gui)
 local cases = {}
-for i, c in { { "Arme", "Epees", "SlotArme", Color3.fromRGB(255, 72, 100) }, { "Objet", "Objets", "SlotObjet", Color3.fromRGB(70, 235, 140) }, { "Ailes", "Ailes", "SlotAiles", Color3.fromRGB(255, 196, 60) } } do
-	local b = creer("TextButton", { Name = c[1], Position = UDim2.fromOffset((i - 1) * 165, 18), Size = UDim2.fromOffset(156, 56), Text = "", AutoButtonColor = true, BackgroundColor3 = c[4], BorderSizePixel = 0 }, equipement)
-	Style.arrondir(b, 10)
-	Style.degrade(b, Color3.fromRGB(46, 46, 52), Color3.fromRGB(80, 80, 88))
-	Style.contour(b, c[4], 2.5, 0)
-	local cadre = creer("Frame", { Name = "Cadre", Position = UDim2.fromOffset(6, 6), Size = UDim2.fromOffset(44, 44), BackgroundColor3 = c[4]:Lerp(Color3.new(0, 0, 0), 0.62), BorderSizePixel = 0, ClipsDescendants = true }, b)
-	Style.arrondir(cadre, 8)
-	local vue = creer("ViewportFrame", { Name = "Vue", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1.1, 1.1), BackgroundTransparency = 1, Ambient = Color3.fromRGB(200, 196, 214), LightColor = Color3.fromRGB(255, 250, 238), LightDirection = Vector3.new(0.5, -1, 1) }, cadre)
+for i, c in { { "Arme", "Epees", "SlotArme" }, { "Objet", "Objets", "SlotObjet" }, { "Ailes", "Ailes", "SlotAiles" } } do
+	local b = creer("TextButton", { Name = c[1], Position = UDim2.fromOffset((i - 1) * 164, 0), Size = UDim2.fromOffset(158, 56), Text = "", AutoButtonColor = true, BackgroundColor3 = Style.Fond, BackgroundTransparency = 0.25, BorderSizePixel = 0 }, equipement)
+	Style.arrondir(b, 4)
+	Style.contour(b)
+	local cadre = creer("Frame", { Name = "Cadre", Position = UDim2.fromOffset(6, 6), Size = UDim2.fromOffset(44, 44), BackgroundColor3 = Color3.fromRGB(44, 50, 63), BorderSizePixel = 0, ClipsDescendants = true }, b)
+	Style.arrondir(cadre, 3)
+	local plus = texte(cadre, { Name = "Plus", Size = UDim2.fromScale(1, 1), TextSize = 26, FontFace = Style.Titre, TextColor3 = Style.Gris, Text = "+" })
+	local vue = creer("ViewportFrame", { Name = "Vue", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1.1, 1.1), BackgroundTransparency = 1, Ambient = Color3.fromRGB(190, 194, 204), LightColor = Color3.fromRGB(255, 250, 238), LightDirection = Vector3.new(0.5, -1, 1) }, cadre)
 	local cam = creer("Camera", { FieldOfView = 30 }, vue)
 	vue.CurrentCamera = cam
 	local image = creer("ImageLabel", { Name = "Image", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Fit }, cadre)
 	local gauche = Enum.TextXAlignment.Left
-	texte(b, { Name = "Genre", Position = UDim2.fromOffset(57, 5), Size = UDim2.new(1, -60, 0, 13), TextSize = 11, Font = Style.Titre, TextColor3 = c[4], TextXAlignment = gauche, Text = T(c[3]) })
-	local nom = texte(b, { Name = "Nom", Position = UDim2.fromOffset(57, 19), Size = UDim2.new(1, -60, 0, 17), TextSize = 13, Font = Style.Titre, TextXAlignment = gauche })
-	local changer = texte(b, { Name = "Changer", Position = UDim2.fromOffset(57, 37), Size = UDim2.new(1, -60, 0, 13), TextSize = 11, TextColor3 = Color3.fromRGB(176, 172, 196), TextXAlignment = gauche })
+	texte(b, { Name = "Genre", Position = UDim2.fromOffset(57, 5), Size = UDim2.new(1, -60, 0, 13), TextSize = 9, FontFace = Style.Gras, TextColor3 = Style.Gris, TextXAlignment = gauche, Text = T(c[3]) })
+	local nom = texte(b, { Name = "Nom", Position = UDim2.fromOffset(57, 17), Size = UDim2.new(1, -60, 0, 21), TextSize = 17, FontFace = Style.Titre, TextXAlignment = gauche })
+	local changer = texte(b, { Name = "Changer", Position = UDim2.fromOffset(57, 38), Size = UDim2.new(1, -60, 0, 12), TextSize = 10, TextColor3 = Style.Or, TextXAlignment = gauche })
 	b.Activated:Connect(function()
 		jouer("Clic", 0.6)
 		Boutique.ouvrir(true)
 		Boutique.rayon(c[2])
 	end)
-	cases[c[1]] = { vue = vue, cam = cam, image = image, nom = nom, changer = changer }
+	cases[c[1]] = { vue = vue, cam = cam, image = image, nom = nom, changer = changer, plus = plus }
 end
 local function actualiserEquipement()
 	for attribut, c in cases do
 		local a = Config.porte(moi, attribut)
 		c.nom.Text, c.changer.Text = if a then T(a.id) else "—", T(if a then "Changer" else "Choisir")
+		c.plus.Visible = a == nil
 		c.vue.Visible = a ~= nil and a.invention == true
 		c.image.Image = if a and a.image then "rbxthumb://type=Asset&id=" .. a.image .. "&w=150&h=150" else ""
 		if c.vue.Visible then
@@ -177,14 +163,17 @@ moi.AttributeChanged:Connect(actualiserSolde)
 actualiserSolde()
 
 ------------------------------------------------ course : élan et esquive
-local boutonEsquive = creer("TextButton", { Name = "Esquive", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -116, 1, -34), Size = UDim2.fromOffset(104, 104), BackgroundColor3 = Style.Ivoire, Text = "", AutoButtonColor = false, Visible = false }, gui)
-Style.arrondir(boutonEsquive, "rond")
-Style.contour(boutonEsquive, Style.Ivoire, 4, 0)
--- Le bouton se remplit de bas en haut pendant la recharge
-local GRIS = Color3.fromRGB(96, 104, 128)
-local jauge = creer("UIGradient", { Rotation = 90, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, GRIS), ColorSequenceKeypoint.new(0.499, GRIS), ColorSequenceKeypoint.new(0.5, Color3.fromRGB(86, 190, 250)), ColorSequenceKeypoint.new(1, Color3.fromRGB(24, 92, 176)) }) }, boutonEsquive)
-local motEsquive = texte(boutonEsquive, { Name = "Mot", Size = UDim2.fromScale(1, 1), TextSize = 19, Font = Style.Titre })
-Style.lisere(motEsquive, 2.5)
+-- Boutons d'action : verre sombre cerclé ; le fond s'éclaire de bas en haut pendant la recharge
+local VIDE, PLEIN = Color3.fromRGB(16, 18, 24), Color3.fromRGB(62, 70, 88)
+local function cercle(nom, taille, position, couleur)
+	local b = creer("TextButton", { Name = nom, AnchorPoint = Vector2.new(1, 1), Position = position, Size = UDim2.fromOffset(taille, taille), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.2, Text = "", AutoButtonColor = false, Visible = false }, gui)
+	Style.arrondir(b, "rond")
+	Style.contour(b, couleur, 1.5, 0.25)
+	local g = creer("UIGradient", { Rotation = 90, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, VIDE), ColorSequenceKeypoint.new(0.499, VIDE), ColorSequenceKeypoint.new(0.5, PLEIN), ColorSequenceKeypoint.new(1, PLEIN) }) }, b)
+	return b, g
+end
+local boutonEsquive, jauge = cercle("Esquive", 100, UDim2.new(1, -116, 1, -34), Style.Ivoire)
+local motEsquive = texte(boutonEsquive, { Name = "Mot", Size = UDim2.fromScale(1, 1), TextSize = 21, FontFace = Style.Titre })
 local elan, derniereDir, finEsquive, pret, dirEsquive = 0, Vector3.zero, 0, 0, Vector3.zero
 local plat = Vector3.new(1, 0, 1)
 local function role()
@@ -236,22 +225,19 @@ local Pouvoir = ReplicatedStorage:WaitForChild("Pouvoir")
 pcall(function() -- pas de barre d'objets : l'épée est toujours en main
 	game:GetService("StarterGui"):SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
 end)
-local function rond(nom, taille, position, haut, bas)
-	local b = creer("TextButton", { Name = nom, AnchorPoint = Vector2.new(1, 1), Position = position, Size = UDim2.fromOffset(taille, taille), BackgroundColor3 = Style.Ivoire, Text = "", AutoButtonColor = false, Visible = false }, gui)
-	Style.arrondir(b, "rond")
-	Style.contour(b, Style.Ivoire, 3.5, 0)
-	local g = creer("UIGradient", { Rotation = 90, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, GRIS), ColorSequenceKeypoint.new(0.499, GRIS), ColorSequenceKeypoint.new(0.5, haut), ColorSequenceKeypoint.new(1, bas) }) }, b)
+local function rond(nom, taille, position, couleur)
+	local b, g = cercle(nom, taille, position, couleur)
 	local image = creer("ImageLabel", { Name = "Image", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromScale(0.74, 0.74), BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Fit }, b)
-	local vue = creer("ViewportFrame", { Name = "Vue", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromScale(0.86, 0.86), BackgroundTransparency = 1, Ambient = Color3.fromRGB(200, 196, 214), LightColor = Color3.fromRGB(255, 250, 238), LightDirection = Vector3.new(0.5, -1, 1) }, b)
+	local vue = creer("ViewportFrame", { Name = "Vue", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromScale(0.86, 0.86), BackgroundTransparency = 1, Ambient = Color3.fromRGB(190, 194, 204), LightColor = Color3.fromRGB(255, 250, 238), LightDirection = Vector3.new(0.5, -1, 1) }, b)
 	local cam = creer("Camera", { FieldOfView = 30 }, vue)
 	vue.CurrentCamera = cam
-	local mot = texte(b, { Name = "Mot", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -8), Size = UDim2.new(1, 0, 0, 18), TextSize = 14, Font = Style.Titre, Text = T(nom), ZIndex = 2 })
-	Style.lisere(mot, 2.5)
+	local mot = texte(b, { Name = "Mot", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -9), Size = UDim2.new(1, 0, 0, 16), TextSize = 14, FontFace = Style.Titre, Text = T(nom), ZIndex = 2 })
+	creer("UIStroke", { Color = Style.Encre, Thickness = 1, Transparency = 0.4 }, mot)
 	return b, g, image, vue, mot, cam
 end
-local boutonCoup, jaugeCoup, _, vueCoup, _, camCoup = rond("Frapper", 88, UDim2.new(1, -20, 1, -112), Color3.fromRGB(255, 200, 70), Color3.fromRGB(236, 130, 20))
-local boutonAiles, jaugeAiles, imageAiles = rond("Voler", 76, UDim2.new(1, -128, 1, -150), Color3.fromRGB(110, 210, 255), Color3.fromRGB(30, 110, 230))
-local boutonObjet, jaugeObjet, _, vueObjet, motObjet, camObjet = rond("Objet", 84, UDim2.new(1, -234, 1, -44), Color3.fromRGB(110, 235, 150), Color3.fromRGB(24, 160, 92))
+local boutonCoup, jaugeCoup, _, vueCoup, _, camCoup = rond("Frapper", 88, UDim2.new(1, -20, 1, -112), Style.Or)
+local boutonAiles, jaugeAiles, imageAiles = rond("Voler", 76, UDim2.new(1, -128, 1, -150), Style.Ciel)
+local boutonObjet, jaugeObjet, _, vueObjet, motObjet, camObjet = rond("Objet", 84, UDim2.new(1, -234, 1, -44), Style.Vert)
 local pretAiles = 0
 local function resteCoup()
 	return math.max(0, (moi:GetAttribute("Recharge") or 0) - workspace:GetServerTimeNow())
@@ -333,7 +319,7 @@ local function montrerPouvoirs()
 end
 
 ------------------------------------------------ annonces du serveur
-local CORAIL, VERT = Style.Corail, Color3.fromRGB(150, 245, 140)
+local CORAIL, VERT = Style.Corail, Style.Vert
 local piecesAvant = 0
 local RECUS = {
 	Lieu = function(nom)

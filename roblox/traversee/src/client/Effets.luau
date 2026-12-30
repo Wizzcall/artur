@@ -167,12 +167,12 @@ function Effets.arrivee(visible, sens, t)
 	zone.CFrame = CFrame.new(0, 0.18, (P + C / 2) * sens)
 end
 
-local PAPIERS = { Color3.fromRGB(240, 44, 128), Color3.fromRGB(255, 210, 74), Color3.fromRGB(255, 255, 255), Color3.fromRGB(60, 140, 255) }
+local PAPIERS = { Color3.fromRGB(226, 188, 112), Color3.fromRGB(240, 242, 246), Color3.fromRGB(176, 140, 74), Color3.fromRGB(150, 160, 180) }
 function Effets.confettis(gui)
 	local nappe = creer("Frame", { Name = "Confettis", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 8 }, gui)
 	for i = 1, 54 do
 		local x, duree = math.random(), 1.8 + math.random() * 1.8
-		local f = creer("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(x, -0.05 - math.random() * 0.25), Size = UDim2.fromOffset(math.random(7, 12), math.random(12, 20)), Rotation = math.random(0, 360), BackgroundColor3 = PAPIERS[i % #PAPIERS + 1], BorderSizePixel = 0, ZIndex = 8 }, nappe)
+		local f = creer("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(x, -0.05 - math.random() * 0.25), Size = UDim2.fromOffset(math.random(3, 6), math.random(8, 14)), Rotation = math.random(0, 360), BackgroundColor3 = PAPIERS[i % #PAPIERS + 1], BorderSizePixel = 0, ZIndex = 8 }, nappe)
 		animer(f, duree, { Position = UDim2.fromScale(x + (math.random() - 0.5) * 0.25, 1.1), Rotation = math.random(-700, 700) }, Enum.EasingStyle.Linear)
 	end
 	task.delay(4, function()

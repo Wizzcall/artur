@@ -2,9 +2,9 @@
 local Players = game:GetService("Players")
 local Config = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config"))
 local Robots = {}
-local NOMS = { "Paille", "Biscotte", "Navet", "Flocon", "Pissenlit", "Moustache", "Caramel", "Betterave", "Noisette", "Radis", "Chaussette", "Praline" }
+local NOMS = { "Orion", "Vega", "Kaze", "Atlas", "Nyx", "Onyx", "Boreal", "Sirius", "Zenith", "Raven", "Echo", "Titan" }
 local TEINTS = { Color3.fromRGB(240, 200, 160), Color3.fromRGB(150, 100, 70), Color3.fromRGB(220, 170, 120), Color3.fromRGB(110, 74, 54) }
-local HABITS = { Color3.fromRGB(60, 120, 210), Color3.fromRGB(230, 120, 40), Color3.fromRGB(70, 170, 90), Color3.fromRGB(210, 70, 120), Color3.fromRGB(240, 200, 60), Color3.fromRGB(140, 90, 210) }
+local HABITS = { Color3.fromRGB(46, 70, 112), Color3.fromRGB(128, 62, 38), Color3.fromRGB(48, 84, 66), Color3.fromRGB(112, 38, 50), Color3.fromRGB(150, 122, 70), Color3.fromRGB(66, 60, 92) }
 
 -- Coiffures et vêtements gratuits créés par Roblox
 local CHEVEUX = { 62234425, 376548738, 7193419595, 9244010432, 9244060144, 9244097555, 9244150641, 9244033194, 7193451306, 376527350, 7193448258, 9243976603 }

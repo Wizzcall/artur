@@ -221,7 +221,7 @@ local function executer(script)
 			return cacheModules[cle]
 		end,
 	}
-	for _, nom in { "Vector2", "Vector3", "CFrame", "Color3", "UDim", "UDim2", "Enum", "NumberSequence", "NumberSequenceKeypoint", "ColorSequence", "ColorSequenceKeypoint", "NumberRange", "Region3" } do
+	for _, nom in { "Vector2", "Vector3", "CFrame", "Color3", "UDim", "UDim2", "Font", "Enum", "NumberSequence", "NumberSequenceKeypoint", "ColorSequence", "ColorSequenceKeypoint", "NumberRange", "Region3" } do
 		env[nom] = (roblox :: any)[nom]
 	end
 	env.Instance = { new = function(classe)
@@ -349,7 +349,7 @@ local fini, erreurTest = xpcall(function()
 			e.c = { o.BackgroundColor3.R, o.BackgroundColor3.G, o.BackgroundColor3.B, o.BackgroundTransparency }
 			e.v, e.z, e.r = o.Visible, o.ZIndex, o.Rotation
 			if o:IsA("TextLabel") or o:IsA("TextButton") then
-				e.x = { t = o.Text, s = o.TextSize, f = tostring(o.FontFace.Family), c = { o.TextColor3.R, o.TextColor3.G, o.TextColor3.B, o.TextTransparency }, h = o.TextXAlignment.Name, v = o.TextYAlignment.Name, w = o.TextWrapped }
+				e.x = { t = o.Text, s = o.TextSize, f = o.FontFace.Family, g = o.FontFace.Weight.Name, c = { o.TextColor3.R, o.TextColor3.G, o.TextColor3.B, o.TextTransparency }, h = o.TextXAlignment.Name, v = o.TextYAlignment.Name, w = o.TextWrapped }
 			end
 			if o:IsA("ViewportFrame") then e.inv = o:GetAttribute("Objet") end
 			if o:IsA("ImageLabel") then e.img = o.Image end
@@ -422,6 +422,7 @@ local fini, erreurTest = xpcall(function()
 		cacheModules[jeu:GetService("ReplicatedStorage").Shared.Config:GetFullName()].PoidsJoueur = 1000
 		attendre(function() return gui.Question.Visible end, 60)
 		vraiTask.wait(0.05)
+		gui.Question.Visible, gui.Equipement.Visible, gui.Vote.Visible, gui.Menu.Visible = true, false, false, false
 		ecran("question")
 		jeu:GetService("ReplicatedStorage").Decision.OnServerEvent:Fire(a, "Heros")
 		a:SetAttribute("Ailes", "AilesDragon")
@@ -528,7 +529,7 @@ local fini, erreurTest = xpcall(function()
 	verifier("victoire payée", attendre(function() return a:GetAttribute("Victoires") == 1 and a:GetAttribute("Pieces") == 80 end, 3))
 	print("  attrapés : " .. ws:GetAttribute("Chasseurs") - 1)
 	print("  bilan manche 1 : " .. ws:GetAttribute("Coureurs") .. " survivants")
-	verifier("robots retirés après la manche", attendre(function() return ws:GetAttribute("Phase") == "Vote" and not ws:FindFirstChild("Biscotte") end, 20))
+	verifier("robots retirés après la manche", attendre(function() return ws:GetAttribute("Phase") == "Vote" and not ws:FindFirstChild("Orion") and not ws:FindFirstChild("Vega") end, 20))
 	verifier("ambiance remise", ws:GetAttribute("Traversee") == 0)
 
 	-- Boutique

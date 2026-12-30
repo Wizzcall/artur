@@ -1,4 +1,4 @@
--- La grande roue : huit parts de couleur, un anneau d'ampoules et un axe. Sert au lobby et à l'écran de la roue.
+-- La grande roue : huit parts de couleur, un cerclage doré et un axe. Sert au lobby et à l'écran de la roue.
 local Config = require(script.Parent:WaitForChild("Config"))
 local Roue = {}
 local V, A, PI = Vector3.new, CFrame.Angles, math.pi
@@ -19,8 +19,8 @@ function Roue.batir(cf, r)
 	end
 	local face = A(0, PI / 2, 0)
 	local cyl = Enum.PartType.Cylinder
-	piece("Part", cyl, V(r * 0.05, r * 2.12, r * 2.12), CFrame.new(0, 0, r * 0.06) * face, Color3.fromRGB(28, 24, 44))
-	m.PrimaryPart = piece("Part", cyl, V(r * 0.09, r * 2.02, r * 2.02), CFrame.new(0, 0, r * 0.06) * face, Color3.fromRGB(70, 62, 100))
+	piece("Part", cyl, V(r * 0.05, r * 2.12, r * 2.12), CFrame.new(0, 0, r * 0.06) * face, Color3.fromRGB(20, 23, 30))
+	m.PrimaryPart = piece("Part", cyl, V(r * 0.09, r * 2.02, r * 2.02), CFrame.new(0, 0, r * 0.06) * face, Color3.fromRGB(170, 134, 72))
 	local n = #Config.Roue
 	local pas = 2 * PI / n / 3 -- chaque part : trois triangles, pour arrondir le bord
 	for i, lot in Config.Roue do
@@ -31,14 +31,14 @@ function Roue.batir(cf, r)
 				piece("WedgePart", nil, V(r * 0.08, h, l / 2), A(0, 0, a) * CFrame.new(s * l / 4, h / 2, 0) * A(0, 0, PI) * A(0, s * PI / 2, 0), lot.couleur, lot.neon)
 			end
 		end
-		piece("Part", nil, V(r * 0.025, r * 0.96, r * 0.1), A(0, 0, (i - 0.5) * 2 * PI / n) * CFrame.new(0, r * 0.49, -0.01 * r), Color3.fromRGB(20, 18, 34))
+		piece("Part", nil, V(r * 0.025, r * 0.96, r * 0.1), A(0, 0, (i - 0.5) * 2 * PI / n) * CFrame.new(0, r * 0.49, -0.01 * r), Color3.fromRGB(14, 16, 21))
 	end
-	for k = 0, 23 do
-		piece("Part", Enum.PartType.Ball, V(r, r, r) * 0.085, A(0, 0, k * PI / 12) * CFrame.new(0, r * 1.01, -r * 0.03), if k % 2 == 0 then Color3.fromRGB(255, 214, 90) else Color3.fromRGB(255, 255, 255), true)
+	for k = 0, 15 do
+		piece("Part", Enum.PartType.Ball, V(r, r, r) * 0.04, A(0, 0, k * PI / 8 + PI / 16) * CFrame.new(0, r * 1.01, -r * 0.03), Color3.fromRGB(236, 206, 140), true)
 	end
-	piece("Part", cyl, V(r * 0.2, r * 0.42, r * 0.42), face, Color3.fromRGB(28, 24, 44))
-	piece("Part", cyl, V(r * 0.24, r * 0.32, r * 0.32), face, Color3.fromRGB(255, 200, 74))
-	piece("Part", cyl, V(r * 0.28, r * 0.2, r * 0.2), face, Color3.fromRGB(28, 24, 44))
+	piece("Part", cyl, V(r * 0.2, r * 0.42, r * 0.42), face, Color3.fromRGB(20, 23, 30))
+	piece("Part", cyl, V(r * 0.24, r * 0.32, r * 0.32), face, Color3.fromRGB(214, 174, 98))
+	piece("Part", cyl, V(r * 0.28, r * 0.2, r * 0.2), face, Color3.fromRGB(20, 23, 30))
 	return m
 end
 return Roue
