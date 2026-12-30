@@ -18,3 +18,4 @@ Avant chaque traversée, un coureur tiré au sort choisit : **héros** (il trave
 - Lobby (`src/server/Hub.luau`) : place enneigée avec boutique, roue, armes exclusives, portail et trois classements mondiaux (`Classement.luau` : temps de jeu, manches gagnées, coureurs attrapés ; relus toutes les 2 minutes)
 - Roue (`Config.Roue`) : un tour offert toutes les 20 h, puis 150 pièces gagnées en jouant, jamais de Robux. Infini : 0,001 %.
 - Armes à 99 Robux (`Config.Rayons`, dernier rayon) : créer trois passes dans l'expérience, puis mettre leurs numéros dans `pass`. Tant que `pass = 0`, le jeu affiche « Bientôt ».
+- Publié sur l'expérience 10797488903, place 100979580051719 (Mamie est la place 9331314315 : ne jamais publier ce jeu dessus).
