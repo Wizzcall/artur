@@ -3,7 +3,6 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
-local Lighting = game:GetService("Lighting")
 local SoundService = game:GetService("SoundService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -45,9 +44,44 @@ local nbChasseurs = texte(barre, { Position = UDim2.new(1, -104, 0, 24), Size = 
 local grand = texte(gui, { Name = "Grand", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.3), Size = UDim2.new(0.92, 0, 0, 70), TextSize = 54, Font = Style.Titre, TextTransparency = 1, TextStrokeTransparency = 1, TextScaled = true })
 creer("UITextSizeConstraint", { MaxTextSize = 58 }, grand)
 local sous = texte(gui, { Name = "Sous", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.3, 50), Size = UDim2.new(0.86, 0, 0, 44), TextSize = 20, TextWrapped = true, TextTransparency = 1, TextStrokeTransparency = 1 })
--- Neige : un nuage de flocons suit la caméra, seulement en montagne
+-- Neige : un nuage de flocons suit la caméra, seulement sur la banquise
 local nuage = creer("Part", { Name = "Neige", Anchored = true, CanCollide = false, CanTouch = false, CanQuery = false, Transparency = 1, Size = Vector3.new(110, 1, 110) }, workspace)
 local flocons = creer("ParticleEmitter", { Enabled = false, Rate = 260, Lifetime = NumberRange.new(5, 7), Speed = NumberRange.new(7, 11), EmissionDirection = Enum.NormalId.Bottom, SpreadAngle = Vector2.new(14, 14), Size = NumberSequence.new(0.16), Color = ColorSequence.new(Color3.new(1, 1, 1)), LightInfluence = 1, WindAffectsDrag = true, Drag = 0.4 }, nuage)
+-- Vote : trois grandes cartes à toucher
+local bulletin = creer("Frame", { Name = "Vote", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.56), Size = UDim2.fromOffset(500, 170), BackgroundTransparency = 1, Visible = false }, gui)
+texte(bulletin, { Name = "Titre", Size = UDim2.new(1, 0, 0, 28), TextSize = 24, Font = Style.Titre, Text = T("Vote"), TextStrokeTransparency = 0.3 })
+local vignettes, monVote = {}, nil
+for i = 1, 3 do
+	local b = creer("TextButton", { Name = "Carte" .. i, Position = UDim2.fromOffset((i - 1) * 170, 38), Size = UDim2.fromOffset(160, 128), Text = "", AutoButtonColor = true, BackgroundColor3 = Style.Ivoire, BorderSizePixel = 0 }, bulletin)
+	Style.arrondir(b, 16)
+	local trait = Style.contour(b, Style.Ivoire, 3, 0)
+	local degrade = creer("UIGradient", { Rotation = 90 }, b)
+	local image = texte(b, { Name = "Image", Position = UDim2.fromOffset(0, 8), Size = UDim2.new(1, 0, 0, 54), TextSize = 46 })
+	local nom = texte(b, { Name = "Nom", Position = UDim2.fromOffset(4, 64), Size = UDim2.new(1, -8, 0, 26), TextSize = 17, Font = Style.Titre, TextStrokeTransparency = 0.3 })
+	local compte = texte(b, { Name = "Voix", Position = UDim2.fromOffset(0, 92), Size = UDim2.new(1, 0, 0, 30), TextSize = 20, Font = Style.Titre, TextStrokeTransparency = 0.3 })
+	b.Activated:Connect(function()
+		monVote = i
+		jouer("Clic", 0.6)
+		ReplicatedStorage.Vote:FireServer(i)
+	end)
+	vignettes[i] = { trait = trait, degrade = degrade, image = image, nom = nom, compte = compte }
+end
+local function afficherVote(phase)
+	bulletin.Visible = phase == "Vote" and not gui.Boutique.Visible
+	if phase ~= "Vote" then
+		monVote = nil
+		return
+	end
+	local noms, voix = string.split(workspace:GetAttribute("Choix") or "", ","), string.split(workspace:GetAttribute("Voix") or "", ",")
+	for i, v in vignettes do
+		local c = Config.Vignettes[noms[i]]
+		if c then
+			v.degrade.Color = ColorSequence.new(c[2], c[3])
+			v.image.Text, v.nom.Text, v.compte.Text = c[1], T(noms[i]), "👍 " .. (voix[i] or 0)
+			v.trait.Color, v.trait.Thickness = if monVote == i then Style.Or else Style.Ivoire, if monVote == i then 6 else 3
+		end
+	end
+end
 local fil = 0
 local function annoncer(titre, detail, couleur, duree)
 	fil += 1
@@ -158,6 +192,10 @@ end)
 ------------------------------------------------ annonces du serveur
 local CORAIL, VERT = Color3.fromRGB(255, 140, 90), Color3.fromRGB(150, 245, 140)
 local RECUS = {
+	Lieu = function(nom)
+		annoncer(T(nom), nil, Style.Or, 3)
+		jouer("Foule", 0.4)
+	end,
 	-- Les noms défilent de plus en plus lentement, puis s'arrêtent sur la personne tirée au sort
 	Tirage = function(t)
 		panneau.Visible = false
@@ -217,7 +255,7 @@ end)
 
 ------------------------------------------------ chaque image
 jouer("Oiseaux", 0.3, 1, true)
-local ambiance, phaseVue = 0, nil
+local phaseVue
 RunService.RenderStepped:Connect(function(dt)
 	local h, r = perso()
 	local phase, monRole = workspace:GetAttribute("Phase"), role()
@@ -227,12 +265,13 @@ RunService.RenderStepped:Connect(function(dt)
 	chrono.Text = string.format("%d:%02d", math.floor(math.ceil(reste) / 60), math.ceil(reste) % 60)
 	chrono.TextColor3 = if phase == "Course" and reste < 10 then CORAIL else Style.Ivoire
 	local lieu = workspace:GetAttribute("Lieu")
-	flocons.Enabled = lieu == "Montagne"
+	afficherVote(phase)
+	flocons.Enabled = lieu == "Banquise"
 	nuage.CFrame = CFrame.new(camera.CFrame.Position + Vector3.new(0, 26, 0))
-	etape.Text = if n > 0 then T("Traversee", n .. " / " .. Config.Traversees) else T("Attente") .. (if lieu then " · " .. T(lieu) else "")
+	etape.Text = if n > 0 then T("Traversee", n .. " / " .. Config.Traversees) elseif phase == "Vote" then T("Vote") else T("Attente") .. (if lieu then " · " .. T(lieu) else "")
 	nbCoureurs.Text = if n > 0 then "🏃 " .. (workspace:GetAttribute("Coureurs") or 0) else ""
 	nbChasseurs.Text = if n > 0 then (workspace:GetAttribute("Chasseurs") or 0) .. " ✋" else ""
-	boutonBoutique.Visible = phase == "Attente" or phase == "Resultats" or monRole == "Attente"
+	boutonBoutique.Visible = phase == "Attente" or phase == "Vote" or phase == "Resultats" or monRole == "Attente"
 	solde.Visible = boutonBoutique.Visible
 	ajuste.Scale = math.clamp((camera.ViewportSize.Y - 90) / 330, 0.6, 1.2)
 	if phase ~= phaseVue then
@@ -242,17 +281,11 @@ RunService.RenderStepped:Connect(function(dt)
 		elseif sons.Course then
 			sons.Course:Stop()
 		end
-		if phase == "Attente" then
+		if phase == "Attente" or phase == "Vote" then
 			jouer("Attente", 0.35, 1, true)
 		elseif sons.Attente then
 			sons.Attente:Stop()
 		end
-	end
-	-- Le soleil descend d'une traversée à l'autre
-	local a = math.max(1, n)
-	if a ~= ambiance then
-		ambiance = a
-		animer(Lighting, 3, Config.Ambiances[a])
 	end
 	-- Élan : on accélère en ligne droite, on casse sa vitesse en changeant brusquement de direction
 	local v = Config.Vitesse[monRole]

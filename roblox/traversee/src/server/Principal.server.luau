@@ -14,7 +14,7 @@ local function evenement(nom)
 	e.Parent = ReplicatedStorage
 	return e
 end
-local Annonce, Action = evenement("Annonce"), evenement("Action")
+local Annonce, Action, Vote = evenement("Annonce"), evenement("Action"), evenement("Vote")
 local P, C, L = Config.DemiLongueur, Config.ProfondeurCamp, Config.DemiLargeur
 local plat = Vector3.new(1, 0, 1)
 
@@ -240,7 +240,50 @@ local function nettoyer()
 	participants = {}
 end
 
-local manches = 0
+-- Vote : trois cartes au choix, une voix par joueur (on peut changer d'avis), jamais deux fois la même d'affilée
+local choix, voix = {}, {}
+local function depouiller()
+	local n = { 0, 0, 0 }
+	for _, i in voix do
+		n[i] += 1
+	end
+	workspace:SetAttribute("Voix", table.concat(n, ","))
+	return n
+end
+Vote.OnServerEvent:Connect(function(joueur, i)
+	if workspace:GetAttribute("Phase") == "Vote" and (i == 1 or i == 2 or i == 3) then
+		voix[joueur] = i
+		depouiller()
+	end
+end)
+local function voter()
+	local reste = {}
+	for _, nom in Config.Lieux do
+		if nom ~= workspace:GetAttribute("Lieu") then
+			table.insert(reste, nom)
+		end
+	end
+	choix, voix = {}, {}
+	for i = 1, 3 do
+		choix[i] = table.remove(reste, math.random(#reste))
+	end
+	depouiller()
+	workspace:SetAttribute("Choix", table.concat(choix, ","))
+	phase("Vote", Config.Vote)
+	task.wait(Config.Vote)
+	-- Égalité : tirage au sort entre les premières
+	local n = depouiller()
+	local haut, gagnants = math.max(n[1], n[2], n[3]), {}
+	for i = 1, 3 do
+		if n[i] == haut then
+			table.insert(gagnants, choix[i])
+		end
+	end
+	local elue = gagnants[math.random(#gagnants)]
+	Carte.charger(elue)
+	Annonce:FireAllClients("Lieu", elue)
+end
+
 local function jouerManche()
 	if not composer() then
 		return
@@ -329,8 +372,7 @@ local function jouerManche()
 	manche = false
 	nettoyer()
 	workspace:SetAttribute("Traversee", 0)
-	manches += 1
-	Carte.charger(Config.Lieux[manches % #Config.Lieux + 1])
+	Carte.disposer(1)
 end
 
 ------------------------------------------------ joueurs
@@ -379,6 +421,7 @@ Players.PlayerRemoving:Connect(function(joueur)
 		end
 	end
 	dernierChasseur[joueur] = nil
+	voix[joueur] = nil
 	Donnees.liberer(joueur)
 end)
 game:BindToClose(Donnees.sauverTous)
@@ -411,6 +454,7 @@ end)
 workspace:SetAttribute("Traversee", 0)
 Carte.charger(Config.Lieux[1])
 while true do
+	voter()
 	phase("Attente", Config.Attente)
 	task.wait(Config.Attente)
 	local ok, erreur = pcall(jouerManche)

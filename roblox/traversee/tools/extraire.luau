@@ -1,20 +1,10 @@
--- Prépare les modèles réalistes des packs gratuits officiels de Roblox.
--- lune run tools/extraire <dossier contenant foret.rbxm, moderne.rbxm, ville.rbxm>
+-- Prépare les immeubles du pack gratuit officiel « Modular Building Kit - Modern City » de Roblox.
+-- lune run tools/extraire <dossier contenant moderne.rbxm>
 -- Aucun script n'est gardé : seulement les pièces visibles. Base centrée à l'origine, façade (portes) vers -Z.
 local fs, process, roblox = require("@lune/fs"), require("@lune/process"), require("@lune/roblox")
 local Instance, CFrame, Vector3 = roblox.Instance, roblox.CFrame :: any, roblox.Vector3 :: any
 local LISTE = {
-	foret = {
-		"BeechwoodSapling_Var01", "BeechwoodTreeLarge_Var01", "BeechwoodTree_Var01", "BeechwoodTree_Var03", "BroadLeafTree_Var01", "DogwoodTree_Var01", "MapleLeafTreeVar01",
-		"RedwoodTree-Var01", "Redwood_Snowy01", "FallenTree", "FallenTreeMossyVar01", "TreeStump", "FernTallVar01", "Fern_Var01", "DenseLeafPatch", "CloverPatch", "BranchVar01",
-		"LargeBoulder_Var01", "LargeBoulder_Var02", "MediumBoulderVar01", "MediumMossBoulder01", "SmallRockGroupVar02", "SmallRockGroupVar03", "MountainLaurelBush_Var01",
-		"RhododendronVar01", "RhododendronVar02", "WildFlower01", "Wildflower02", "WildFlower03", "WildFlower04",
-	},
-	moderne = { "A", "B", "C", "E", "F", "G", "J", "K" },
-	ville = {
-		"Bus_Stop_01_A", "FireHydrant_01_B", "Garbage_Bin_01", "Kiosk_01_A", "Mailbox_01_A", "MetalBench_01_A", "Newspaper_Stand_01_A", "Planter_Rectangle_01_A",
-		"Planter_Round_01_A", "Planter_Square_01_A", "Railing_01_A", "StreeBarrel_01_A", "StreetLightPole_01_A", "Traffic_Light_02",
-	},
+	moderne = { "A", "B", "F", "G", "K" },
 }
 local function etendue(parties, repere)
 	local mn, mx = { 1e9, 1e9, 1e9 }, { -1e9, -1e9, -1e9 }

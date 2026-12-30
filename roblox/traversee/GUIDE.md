@@ -4,5 +4,5 @@ Une personne est tirée au sort pour attraper ; les autres traversent trois fois
 
 - Construire : `rojo build -o Traversee.rbxlx`
 - Tester : `lune run tests/simulation` (ajouter `apercu <dossier>` pour exporter les cartes)
-- Cartes (`src/server/Carte.luau`) : forêt, montagne, centre-ville, une par manche (`Config.Lieux`)
-- `assets/Modeles.rbxm` vient des packs gratuits officiels de Roblox : « Forest Pack » 6432306802, « Modular Building Kit - Modern City » 13168370735 et le mobilier urbain du pack de ville. Aucun script n'en est conservé. Pour refaire l'extraction : `lune run tools/extraire <dossier>`.
+- Cartes (`src/server/Carte.luau`) : six lieux (`Config.Lieux`), les joueurs votent entre trois avant chaque partie
+- `assets/Modeles.rbxm` : cinq immeubles du pack gratuit officiel Roblox « Modular Building Kit - Modern City » (13168370735), sans aucun script. Pour refaire l'extraction : `lune run tools/extraire <dossier>`.

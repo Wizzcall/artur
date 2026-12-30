@@ -1,7 +1,8 @@
 -- Tous les réglages du jeu. Unités : studs et secondes.
 local Config = {}
 Config.Traversees = 3
-Config.Attente = 15 -- entre deux manches
+Config.Vote = 12 -- choix de la carte par les joueurs
+Config.Attente = 4 -- le temps de découvrir la carte élue
 Config.Decompte = 5
 Config.Duree = { 45, 45, 50 }
 Config.Resultats = 8
@@ -30,12 +31,14 @@ Config.Trainees = {
 	{ id = "Or", prix = 1200, couleurs = { Color3.fromRGB(255, 226, 120), Color3.fromRGB(214, 140, 20) } },
 	{ id = "Arc", prix = 2500, couleurs = { Color3.fromRGB(255, 80, 120), Color3.fromRGB(255, 220, 80), Color3.fromRGB(80, 200, 255), Color3.fromRGB(190, 100, 255) } },
 }
-Config.Lieux = { "Foret", "Montagne", "Ville" } -- une carte différente à chaque manche
--- La journée avance d'une traversée à l'autre : plein soleil, après-midi dorée, coucher de soleil
-Config.Ambiances = {
-	{ ClockTime = 14, Brightness = 2.8, OutdoorAmbient = Color3.fromRGB(112, 118, 128) },
-	{ ClockTime = 16.3, Brightness = 2.6, OutdoorAmbient = Color3.fromRGB(118, 112, 110) },
-	{ ClockTime = 17.4, Brightness = 2.3, OutdoorAmbient = Color3.fromRGB(116, 104, 112) },
+Config.Lieux = { "Plage", "Banquise", "Canyon", "Bonbons", "Volcan", "Toits" }
+Config.Vignettes = { -- cartes à voter : emoji et couleurs du dégradé
+	Plage = { "🏝️", Color3.fromRGB(60, 200, 255), Color3.fromRGB(255, 206, 100) },
+	Banquise = { "🧊", Color3.fromRGB(190, 236, 255), Color3.fromRGB(40, 130, 240) },
+	Canyon = { "🌵", Color3.fromRGB(255, 196, 90), Color3.fromRGB(226, 92, 44) },
+	Bonbons = { "🍭", Color3.fromRGB(255, 160, 210), Color3.fromRGB(160, 100, 255) },
+	Volcan = { "🌋", Color3.fromRGB(255, 140, 40), Color3.fromRGB(110, 40, 90) },
+	Toits = { "🏙️", Color3.fromRGB(120, 200, 255), Color3.fromRGB(60, 80, 170) },
 }
 -- Musiques APM et bruitages Pro Sound Effects / Roblox, libres dans Roblox
 Config.Sons = {
