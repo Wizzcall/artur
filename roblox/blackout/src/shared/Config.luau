@@ -55,6 +55,7 @@ Config.BruitMarche = 13 -- marcher ; s'accroupir ne fait aucun bruit
 Config.VitesseAccroupi = 5
 Config.Inspection = 4.5 -- secondes à retenir son souffle quand elle regarde dans l'armoire
 Config.RepitInspection = 40
+Config.DureeBave = 180 -- secondes pendant lesquelles sa bave reste au sol
 
 -- 6. SONS : catalogues Pro Sound Effects et APM Music, fournis par Roblox à tous les créateurs
 Config.Sons = {
@@ -98,6 +99,10 @@ Config.Sons = {
 	MusiqueHall = 1838645732,
 	CriMonstre = 9113980319,
 	CriFond = 9043345728,
+	-- Sa voix quand elle te tient : rugissement immédiat, râle de gorge très grave, stridence
+	Rugit = 9043346336,
+	VoixGrave = 9043346123,
+	Strident = 9043346574,
 	Fin = 1840490743,
 	Placard = 9113817164,
 	Tissu = 9113384209,
@@ -148,5 +153,8 @@ Config.ParolesChasse = {
 	"Reviens te coucher !",
 	"Donne-moi ta peau !",
 }
+
+-- Ce qu'elle te dit au moment où elle t'attrape
+Config.ParolesCapture = { "Je t'ai trouvé.", "Tu es à moi.", "Ouvre la bouche.", "Mamie a faim." }
 
 return Config

@@ -4,6 +4,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Monstre = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Monstre"))
 local Sons = require(script.Parent:WaitForChild("Sons"))
+local Voix = require(script.Parent:WaitForChild("Voix"))
+local TweenService = game:GetService("TweenService")
 
 local Screamer = {}
 Screamer.actif = false
@@ -11,12 +13,13 @@ Screamer.actif = false
 local SCENE = CFrame.new(0, 3000, 0) -- loin de tout : seul son visage est éclairé
 local rgb = Color3.fromRGB
 local modele, corps, basse, face, vibration
+local filets, crachats = {}, {} -- bave : entre les mâchoires, sous le menton, et projetée vers la caméra
 
 -- Ce que cache la mascotte : le masque s'ouvre sur des yeux humains et une gueule pleine d'aiguilles
 local function defigurer()
 	local alea = Random.new(3)
 	local tete, machoire = modele:FindFirstChild("Tete"), modele:FindFirstChild("Machoire")
-	local CACHES = { Babine = true, Moustache = true, Dent = true, Pupille = true, Orbite = true, Nez = true, Langue = true, Coulure = true, Museau = true, Palais = true, Menton = true, Bouton = true, Sang = true, Touffe = false }
+	local CACHES = { Babine = true, Moustache = true, Dent = true, Pupille = true, Orbite = true, Nez = true, Langue = true, Coulure = true, Museau = true, Palais = true, Menton = true, Bouton = true, Sang = true, Touffe = false, Filet1 = true, Filet2 = true, Filet3 = true }
 	for _, p in modele:GetChildren() do
 		if CACHES[p.Name] then
 			p.Transparency = 1
@@ -81,8 +84,28 @@ local function defigurer()
 			boule(machoire, r * math.sin(a), bas - 0.02, -0.52 - r * 0.95 * math.cos(a), 0.025, bas, 0.025, teinte, CFrame.Angles(alea:NextNumber(-0.1, 0.2), 0, alea:NextNumber(-0.16, 0.16)), true)
 		end
 	end
-	for i = 1, 5 do -- filets de bave
-		boule(tete, alea:NextNumber(-0.26, 0.26), 0, -0.76, 0.006, alea:NextNumber(0.3, 0.55), 0.006, rgb(150, 120, 110), nil, true)
+	local function bave(taille)
+		local p = Instance.new("Part")
+		p.Name = "Salive"
+		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+		p.Material, p.Color, p.Transparency, p.Reflectance = Enum.Material.Glass, rgb(158, 164, 122), 0.38, 0.08
+		p.Size = taille
+		p.CFrame = SCENE + Vector3.new(0, 0, 400)
+		local m = Instance.new("SpecialMesh")
+		m.MeshType = Enum.MeshType.Sphere
+		m.Parent = p
+		p.Parent = modele
+		return p
+	end
+	for i = 1, 9 do -- cordes gluantes tendues d'une mâchoire à l'autre
+		filets[i] = { bave(Vector3.new(0.05, 1, 0.05)), Vector3.new(-0.32 + i * 0.064, 0.3, -0.78 + math.abs(i - 5) * 0.05), Vector3.new(-0.3 + i * 0.06 + alea:NextNumber(-0.06, 0.06), 0.12, -0.86 + math.abs(i - 5) * 0.05), alea:NextNumber(0.7, 1.3) }
+	end
+	for i = 10, 15 do -- filets qui pendent du menton
+		filets[i] = { bave(Vector3.new(0.05, 1, 0.05)), Vector3.new(-0.62 + (i - 9) * 0.177, -0.1, -0.86), nil, alea:NextNumber(0.7, 1.3) }
+	end
+	for i = 1, 14 do
+		local r = alea:NextNumber(0.014, 0.036)
+		crachats[i] = { bave(Vector3.new(r, r, r * 4.5)), alea:NextNumber(-1, 1), alea:NextNumber(-0.7, 0.9), i / 14 }
 	end
 end
 
@@ -130,6 +153,28 @@ function Screamer.poser(camera, p, ouverture, t, secousse, renverse)
 		joint("Bras" .. nom, CFrame.new(0.98 * x, 1.98, -0.13) * CFrame.Angles(0.75, 0, 0.62 * x))
 		joint("AvantBras" .. nom, CFrame.new(0, -1.92, 0) * CFrame.Angles(1.95 + 0.1 * p + math.sin(t * 43 + x) * 0.05 * secousse, 0, 0.1 * x))
 	end
+	-- La bave s'étire entre les mâchoires, pend du menton et gicle vers toi
+	local cfTete = corps.CFrame * modele.Tete.Joint.C0
+	local cfMachoire = cfTete * modele.Machoire.Joint.C0
+	for i, f in filets do
+		local haut, bas
+		if f[3] then
+			haut, bas = cfTete * f[2], cfMachoire * f[3]
+			bas += Vector3.new(math.sin(t * 9 + i) * 0.03, 0, 0)
+		else
+			haut = cfMachoire * f[2]
+			bas = haut + Vector3.new(math.sin(t * 6 + i) * 0.1, -(0.25 + 0.55 * ouverture) * f[4] * (1 + 0.25 * math.sin(t * 5 + i * 2)), 0)
+		end
+		local long = math.max(0.05, (bas - haut).Magnitude)
+		local fin = math.clamp(0.026 * f[4] / math.sqrt(long), 0.011, 0.045) -- plus elle s'étire, plus elle s'amincit
+		f[1].Size = Vector3.new(fin, long * 1.12, fin)
+		f[1].CFrame = CFrame.lookAt((haut + bas) / 2, bas, Vector3.new(0, 0, 1)) * CFrame.Angles(math.pi / 2, 0, 0)
+	end
+	for _, c in crachats do
+		local k = (t * 1.7 + c[4]) % 1
+		local ici = SCENE.Position + Vector3.new(c[2] * (0.12 + 0.5 * k), -0.25 + c[3] * 0.45 * k - 0.35 * k * k, -(1 - k) * math.max(0.7, distance - 0.6) - 0.35)
+		c[1].CFrame = if ouverture > 0.5 then CFrame.lookAt(ici, SCENE.Position) else SCENE + Vector3.new(0, 0, 400)
+	end
 	local function bruit()
 		return (math.random() - 0.5) * secousse
 	end
@@ -140,6 +185,9 @@ end
 
 -- Immobile dans le noir, tête cassée sur le côté : on distingue juste assez pour comprendre qu'elle regarde
 function Screamer.guetter(camera, distance, cote)
+	for _, c in crachats do
+		c[1].CFrame = SCENE + Vector3.new(0, 0, 400)
+	end
 	corps.CFrame = SCENE * CFrame.new(0.5 * cote, -3.3, -distance) * CFrame.Angles(0, math.pi, 0)
 	joint("Tete", CFrame.new(0, 2.6, -0.35) * CFrame.Angles(0.1, 0, 0.62 * cote))
 	joint("Machoire", CFrame.new(0, 0.2, -0.12) * CFrame.Angles(-0.12, 0, 0))
@@ -147,16 +195,59 @@ function Screamer.guetter(camera, distance, cote)
 		joint("Bras" .. nom, CFrame.new(0.98 * x, 1.98, -0.13) * CFrame.Angles(0.06, 0, 0.1 * x))
 		joint("AvantBras" .. nom, CFrame.new(0, -1.92, 0) * CFrame.Angles(0.15, 0, -0.04 * x))
 	end
+	-- Immobile, mais elle bave : les filets s'allongent lentement
+	local cfTete = corps.CFrame * modele.Tete.Joint.C0
+	local cfMachoire = cfTete * modele.Machoire.Joint.C0
+	for i, f in filets do
+		local haut = if f[3] then cfTete * f[2] else cfMachoire * f[2]
+		local long = if f[3] then 0.3 else (0.5 + i % 3 * 0.3) * f[4]
+		f[1].Size = Vector3.new(0.022, long, 0.022)
+		f[1].CFrame = CFrame.new(haut - Vector3.new(0, long / 2, 0))
+	end
 	camera.CFrame, camera.FieldOfView, camera.Focus = SCENE, 58, SCENE
+end
+
+-- Sa bave t'éclabousse les yeux, puis coule le long de l'écran
+local function eclabousser(noir)
+	for _ = 1, 11 do
+		local d = math.random(14, 58)
+		local g = Instance.new("Frame")
+		g.Name = "Eclaboussure"
+		g.AnchorPoint = Vector2.new(0.5, 0.5)
+		g.Size = UDim2.fromOffset(d, d * (1 + math.random() * 0.7))
+		local x, y = 0.06 + math.random() * 0.88, 0.05 + math.random() * 0.7
+		g.Position = UDim2.fromScale(x, y)
+		g.BackgroundColor3 = Color3.fromRGB(202, 210, 164)
+		g.BackgroundTransparency = 0.55
+		g.BorderSizePixel = 0
+		g.ZIndex = 7 -- sous le fondu au noir
+		local c = Instance.new("UICorner")
+		c.CornerRadius = UDim.new(0.5, 0)
+		c.Parent = g
+		local bord = Instance.new("UIStroke")
+		bord.Color, bord.Thickness, bord.Transparency = Color3.fromRGB(236, 240, 214), 2, 0.6
+		bord.Parent = g
+		g.Parent = noir.Parent
+		local duree = 3.5 + math.random() * 2
+		TweenService:Create(g, TweenInfo.new(duree, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = UDim2.fromScale(x, y + 0.18 + math.random() * 0.3), Size = UDim2.fromOffset(d * 0.8, d * 2.6), BackgroundTransparency = 1 }):Play()
+		TweenService:Create(bord, TweenInfo.new(duree), { Transparency = 1 }):Play()
+		task.delay(duree + 0.1, function()
+			g:Destroy()
+		end)
+	end
 end
 
 -- Un assaut : bond en 0,1 s, la gueule se déchire. `avale` : elle finit par engloutir la caméra.
 local function assaut(noir, camera, duree, elan, renverse, avale)
-	Sons.jouer("Hurlement", 2.8)
-	Sons.jouer("Crissement", 1.7, 0.92)
-	Sons.jouer("Cri", 2.8, 0.94)
-	Sons.jouer("CriMonstre", 3.4, 0.8)
-	Sons.jouer("Sursaut", 1.8)
+	-- Trois gorges à la fois : le rugissement frappe, le râle grave fait trembler, la stridence perce
+	Sons.jouer("Rugit", 2.6, 0.82)
+	Sons.jouer("VoixGrave", 2.4, 0.78).TimePosition = 0.35
+	Sons.jouer("Strident", 1.5, 0.9)
+	Sons.jouer("Hurlement", 1.3, 0.85)
+	Sons.jouer("Crissement", 0.8, 0.92)
+	Sons.jouer("Cri", 1, 0.7)
+	Sons.jouer("Sursaut", 1.6)
+	eclabousser(noir)
 	Sons.jouer("Chute", 2.2, 0.6)
 	pcall(function()
 		vibration:Play()
@@ -219,7 +310,9 @@ function SCENES.Bond(noir, camera)
 	task.wait(0.14)
 	assaut(noir, camera, 1.15, 0, false, false)
 	Sons.silence()
-	task.wait(0.75 + math.random() * 0.7) -- on croit que c'est fini
+	task.wait(0.5)
+	Voix.menacer()
+	task.wait(0.8 + math.random() * 0.6) -- on croit que c'est fini
 	assaut(noir, camera, 1.5, 0.45, true, true)
 end
 -- Ses pas tournent autour de toi dans le noir. Ils s'arrêtent. Juste devant.
@@ -232,7 +325,9 @@ function SCENES.Pas(noir, camera)
 		task.wait(0.62 - i * 0.07)
 	end
 	Sons.silence()
-	task.wait(0.7 + math.random() * 0.5)
+	task.wait(0.5)
+	Voix.menacer() -- dans le noir, tout contre ton oreille
+	task.wait(1.1 + math.random() * 0.4)
 	Screamer.guetter(camera, 3.6, 1)
 	basse.Range, face.Range = 24, 20
 	basse.Brightness, face.Brightness = 0.6, 0.45
@@ -257,6 +352,7 @@ function Screamer.jouer(noir)
 		Sons.silence()
 		noir.BackgroundTransparency = 0
 		Sons.jouer("Chute", 1.8, 0.8)
+		Sons.jouer("Rugit", 1.8, 0.7) -- elle te saisit : un rugissement, coupé net
 		camera.CameraType = Enum.CameraType.Scriptable
 		Lighting.Ambient = Color3.new(0, 0, 0)
 		local choix = {}

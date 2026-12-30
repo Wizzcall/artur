@@ -152,6 +152,12 @@ function Monstre.construire()
 		return ny < 0.1
 	end)
 
+	-- Filets de bave pendus à la mâchoire ; ils se balancent quand elle bouge
+	for i, x in { -0.2, 0.03, 0.22 } do
+		local f = boule(machoire, "Filet" .. i, x, -0.4, -0.95, 0.018 + i % 2 * 0.008, 0.26 + i * 0.05, 0.018, rgb(164, 170, 128), nil, Enum.Material.Glass)
+		f.Transparency = 0.35
+	end
+
 	-- Oreilles : l'une dressée et déchirée, l'autre cassée
 	for nom, long in { OreilleG = 2.5, OreilleD = 2.1 } do
 		local o = pivot(tete, nom)
@@ -236,6 +242,10 @@ function Monstre.poser(modele, t: number, mode: string, allure: number?, phase: 
 	-- La gueule pend ; elle s'ouvre en grand pendant la chasse
 	local ouvre = if chasse then 0.62 + math.sin(t * 13) * 0.12 else 0.16 + math.max(0, math.sin(t * 1.4)) * 0.1
 	joint("Machoire", a(0, 0.25, -0.2) * CFrame.Angles(-ouvre, 0, 0))
+	for i, x in { -0.2, 0.03, 0.22 } do
+		local b = math.sin(t * (2.1 + i * 0.4) + i) * 0.1 + (if chasse then math.sin(pas + i) * 0.35 else 0)
+		joint("Filet" .. i, a(x, -0.14, -0.95) * CFrame.Angles(ouvre + (if chasse then 0.4 else 0), 0, b) * a(0, -0.24 - i * 0.05, 0))
+	end
 	joint("OreilleG", a(-0.4, 1.9, 0.1) * CFrame.Angles(0.24 + s * 0.08 * v, 0.35, -0.45 + math.sin(t * 1.3) * 0.03))
 	joint("OreilleD", a(0.36, 1.85, 0.12) * CFrame.Angles(0.42 - s * 0.1 * v, 0, -2.93 - tic * 0.25))
 	for nom, x in { G = -1, D = 1 } do

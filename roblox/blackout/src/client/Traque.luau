@@ -10,8 +10,8 @@ local emis, etouffes, corpsActuel = {}, {}, nil -- sons attachés à son corps :
 local prochainGrogne, dernierSursaut, enChasse, pied = 0, -math.huge, false, 1
 local prochaineEcoute, mur = 0, 0 -- mur : 0 elle est dans la pièce, 1 un mur ou un plancher vous sépare
 local filtre
-local PORTEE = { Pas = 56, Pas2 = 56, Bois = 60, Bois2 = 60, Rale = 44, Grogne = 80, Grogne2 = 80, Siffle = 60 }
-local SOURCE = { Pas = "Chute", Pas2 = "Chute", Bois = "Pas", Bois2 = "Pas", Rale = "Souffle", Grogne = "Grogne", Grogne2 = "Grogne2", Siffle = "Siffle" }
+local PORTEE = { Pas = 56, Pas2 = 56, Bois = 60, Bois2 = 60, Rale = 44, Grogne = 80, Grogne2 = 80, Siffle = 60, Bave = 40 }
+local SOURCE = { Pas = "Chute", Pas2 = "Chute", Bois = "Pas", Bois2 = "Pas", Rale = "Souffle", Grogne = "Grogne", Grogne2 = "Grogne2", Siffle = "Siffle", Bave = "Goutte" }
 local PORTEE_CHASSE = 95 -- quand elle court, toute la maison l'entend
 
 local function preparer(corps)
@@ -36,7 +36,7 @@ local function emettre(nom, volume, vitesse)
 	local s = emis[nom]
 	s.Volume = Sons.niveau(SOURCE[nom], volume)
 	s.PlaybackSpeed = vitesse
-	s.TimePosition = if SOURCE[nom] == "Chute" then 0.07 elseif nom == "Siffle" then 0.35 else 0 -- saute le blanc du début
+	s.TimePosition = if SOURCE[nom] == "Chute" then 0.07 elseif nom == "Bave" then 0.28 elseif nom == "Siffle" then 0.35 else 0 -- saute le blanc du début
 	s:Play()
 end
 
@@ -59,6 +59,13 @@ local function ecouterMurs(corps, t, dt)
 	for _, e in etouffes do
 		e.HighGain += (-22 * mur - e.HighGain) * math.min(1, dt * 9)
 		e.MidGain += (-5 * mur - e.MidGain) * math.min(1, dt * 9)
+	end
+end
+
+-- Sa bave s'écrase au sol
+function Traque.eclabousser()
+	if emis.Bave then
+		emettre("Bave", 1.6, 0.6 + math.random() * 0.25)
 	end
 end
 

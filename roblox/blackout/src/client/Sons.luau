@@ -8,6 +8,7 @@ local cache = {}
 -- Téléphones : les haut-parleurs avalent les graves, on remonte donc ce qui s'entend
 local EFFETS = {
 	Poursuite = { "EqualizerSoundEffect", { LowGain = -7, MidGain = 4, HighGain = 4 } },
+	VoixGrave = { "DistortionSoundEffect", { Level = 0.35 } },
 	Coeur = { "DistortionSoundEffect", { Level = 0.3 } },
 }
 function Sons.niveau(nom, volume)

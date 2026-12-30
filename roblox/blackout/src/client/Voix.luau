@@ -75,6 +75,50 @@ local function choisir(liste)
 	return derniere
 end
 
+-- Au moment où elle t'attrape : sa voix, énorme, dans ta tête (pas dans la pièce). Silencieuse si la synthèse est indisponible.
+local menace -- { voix = { [texte] = lecteur } }
+local function preparerMenace()
+	if menace then
+		return
+	end
+	local m = { voix = {} }
+	menace = m
+	local grave = creer("AudioPitchShifter", { Pitch = 0.58 }, SoundService)
+	local sature = creer("AudioDistortion", { Level = 0.45 }, SoundService)
+	local sortie = creer("AudioDeviceOutput", {}, SoundService)
+	relier(grave, sature)
+	relier(sature, sortie)
+	for _, contenu in Config.ParolesCapture do
+		local v = creer("AudioTextToSpeech", { Text = contenu, VoiceId = Config.VoixMonstre, Volume = 3, PlaybackSpeed = 0.85 }, SoundService)
+		relier(v, grave)
+		if v:LoadAsync() == Enum.AssetFetchStatus.Success then
+			m.voix[contenu] = v
+		end
+	end
+end
+-- Chargée d'avance, dès la première poursuite : aucun retard le moment venu
+function Voix.precharger()
+	if not menace then
+		task.spawn(pcall, preparerMenace)
+	end
+end
+function Voix.menacer()
+	if not menace then
+		return
+	end
+	local prets = {}
+	for _, v in menace.voix do
+		table.insert(prets, v)
+	end
+	if #prets > 0 then
+		local v = prets[math.random(#prets)]
+		pcall(function()
+			v.TimePosition = 0
+			v:Play()
+		end)
+	end
+end
+
 -- Silence immédiat (le screamer a besoin d'un vrai blanc)
 function Voix.taire()
 	if murmure then
@@ -106,6 +150,9 @@ function Voix.actualiser(monstre, t, peur, chasse, muet)
 		murmure:Stop()
 	end
 	local debutChasse = chasse and not enChasse
+	if debutChasse then
+		Voix.precharger()
+	end
 	enChasse = chasse
 	if muet or peur <= 0.3 or (t < prochaine and not debutChasse) then
 		return

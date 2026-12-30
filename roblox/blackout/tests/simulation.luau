@@ -1052,6 +1052,10 @@ for i = 1, #trajet do
 	if rattrape then break end
 end
 verifier("fuite réalisable en courant", not rattrape)
+local nBave = ws:FindFirstChild("Bave") and #ws.Bave:GetChildren() or 0
+verifier("elle bave en courant (" .. nBave .. " flaques), sans excès", nBave >= 5 and nBave <= 330)
+local temoin
+for _, f in ws.Bave:GetChildren() do if f.Size.Y < 0.2 then temoin = f end end
 print("  (écart final avec elle : " .. math.floor((corps.AlignPosition.Position - ra.CFrame.Position).Magnitude) .. " studs)")
 utiliser(porte(0, 0, 24))
 verifier("fin de l'histoire", attendre(function() return a:GetAttribute("Statut") == "Fin" end, 5))
@@ -1161,6 +1165,31 @@ local nDeparts = #departs
 agir(seul, "Lancer")
 verifier("partie lancée sur un autre serveur", attendre(function() return #departs == nDeparts + 1 end, 8) and departs[#departs].reserve == true and ws:GetAttribute("Chapitre") == 0 and seul:GetAttribute("Statut") == "Voyage")
 verifier("si Roblox ne répond pas, la partie démarre sur place", attendre(function() return seul:GetAttribute("Statut") == "EnJeu" and ws:GetAttribute("Chapitre") == 1 end, 45))
+-- La bave reste trois minutes, puis sèche
+do
+	local Monstre = executer(jeu:GetService("ReplicatedStorage").Shared.Monstre)
+	local Bave = executer(jeu:GetService("StarterPlayer").StarterPlayerScripts.Client.Bave)
+	local m, c = Monstre.construire()
+	c.CFrame = CFrame.new(-20, Monstre.Hauteur, 12)
+	local avant = #ws:GetChildren()
+	for _ = 1, 40 do
+		Bave.actualiser(m, c, ((os.clock() - t0) * VITESSE + 1000), 1, true)
+	end
+	vraiTask.wait(1 / VITESSE)
+	local mien
+	for _, d in ws:GetChildren() do
+		if d.Name == "Bave" then mien = d end
+	end
+	local n = #mien:GetChildren()
+	vraiTask.wait(150 / VITESSE)
+	Bave.actualiser(m, c, ((os.clock() - t0) * VITESSE + 1000), 0, false)
+	vraiTask.wait(1 / VITESSE)
+	local apres150 = #mien:GetChildren()
+	vraiTask.wait(40 / VITESSE)
+	Bave.actualiser(m, c, ((os.clock() - t0) * VITESSE + 1000), 0, false)
+	vraiTask.wait(8 / VITESSE)
+	verifier("bave : " .. n .. " flaques, intactes à 2 min 30, sèches après 3 min", n >= 8 and apres150 == n and #mien:GetChildren() == 0 and #ws:GetChildren() >= avant)
+end
 -- Bande-son : portes et traque audibles
 for _, nom in { "Loquet", "GrincementCourt", "Claque", "Fermeture", "Pas", "Pas2", "Rale", "Grogne", "Sursaut", "Poursuite", "Approche", "MusiqueHall", "Hurlement", "Crissement" } do
 	verifier("son entendu : " .. nom, sonsJoues[nom] ~= nil)

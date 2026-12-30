@@ -142,7 +142,7 @@ local function regarder(t, cibles)
 	end
 	if meilleur then
 		if not cible then
-			Carte.jouer(corps, "CriMonstre", 1.6)
+			Carte.jouer(corps, "VoixGrave", 1.5, { PlaybackSpeed = 0.9, RollOffMaxDistance = 120 })
 		end
 		cible, vuA = meilleur, t
 		if distance <= Config.Portee then

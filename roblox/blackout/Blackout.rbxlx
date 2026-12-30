@@ -659,6 +659,7 @@ Config.BruitMarche = 13 -- marcher ; s'accroupir ne fait aucun bruit
 Config.VitesseAccroupi = 5
 Config.Inspection = 4.5 -- secondes à retenir son souffle quand elle regarde dans l'armoire
 Config.RepitInspection = 40
+Config.DureeBave = 180 -- secondes pendant lesquelles sa bave reste au sol
 
 -- 6. SONS : catalogues Pro Sound Effects et APM Music, fournis par Roblox à tous les créateurs
 Config.Sons = {
@@ -702,6 +703,10 @@ Config.Sons = {
 	MusiqueHall = 1838645732,
 	CriMonstre = 9113980319,
 	CriFond = 9043345728,
+	-- Sa voix quand elle te tient : rugissement immédiat, râle de gorge très grave, stridence
+	Rugit = 9043346336,
+	VoixGrave = 9043346123,
+	Strident = 9043346574,
 	Fin = 1840490743,
 	Placard = 9113817164,
 	Tissu = 9113384209,
@@ -752,6 +757,9 @@ Config.ParolesChasse = {
 	"Reviens te coucher !",
 	"Donne-moi ta peau !",
 }
+
+-- Ce qu'elle te dit au moment où elle t'attrape
+Config.ParolesCapture = { "Je t'ai trouvé.", "Tu es à moi.", "Ouvre la bouche.", "Mamie a faim." }
 
 return Config
 ]]></string>
@@ -914,6 +922,12 @@ function Monstre.construire()
 		return ny < 0.1
 	end)
 
+	-- Filets de bave pendus à la mâchoire ; ils se balancent quand elle bouge
+	for i, x in { -0.2, 0.03, 0.22 } do
+		local f = boule(machoire, "Filet" .. i, x, -0.4, -0.95, 0.018 + i % 2 * 0.008, 0.26 + i * 0.05, 0.018, rgb(164, 170, 128), nil, Enum.Material.Glass)
+		f.Transparency = 0.35
+	end
+
 	-- Oreilles : l'une dressée et déchirée, l'autre cassée
 	for nom, long in { OreilleG = 2.5, OreilleD = 2.1 } do
 		local o = pivot(tete, nom)
@@ -998,6 +1012,10 @@ function Monstre.poser(modele, t: number, mode: string, allure: number?, phase: 
 	-- La gueule pend ; elle s'ouvre en grand pendant la chasse
 	local ouvre = if chasse then 0.62 + math.sin(t * 13) * 0.12 else 0.16 + math.max(0, math.sin(t * 1.4)) * 0.1
 	joint("Machoire", a(0, 0.25, -0.2) * CFrame.Angles(-ouvre, 0, 0))
+	for i, x in { -0.2, 0.03, 0.22 } do
+		local b = math.sin(t * (2.1 + i * 0.4) + i) * 0.1 + (if chasse then math.sin(pas + i) * 0.35 else 0)
+		joint("Filet" .. i, a(x, -0.14, -0.95) * CFrame.Angles(ouvre + (if chasse then 0.4 else 0), 0, b) * a(0, -0.24 - i * 0.05, 0))
+	end
 	joint("OreilleG", a(-0.4, 1.9, 0.1) * CFrame.Angles(0.24 + s * 0.08 * v, 0.35, -0.45 + math.sin(t * 1.3) * 0.03))
 	joint("OreilleD", a(0.36, 1.85, 0.12) * CFrame.Angles(0.42 - s * 0.1 * v, 0, -2.93 - tic * 0.25))
 	for nom, x in { G = -1, D = 1 } do
@@ -5293,7 +5311,7 @@ local function regarder(t, cibles)
 	end
 	if meilleur then
 		if not cible then
-			Carte.jouer(corps, "CriMonstre", 1.6)
+			Carte.jouer(corps, "VoixGrave", 1.5, { PlaybackSpeed = 0.9, RollOffMaxDistance = 120 })
 		end
 		cible, vuA = meilleur, t
 		if distance <= Config.Portee then
@@ -92458,6 +92476,138 @@ return Vestibule
         </Properties>
         <Item class="ModuleScript" referent="1250">
           <Properties>
+            <string name="Name">Bave</string>
+            <string name="Source"><![CDATA[-- La bave : elle goutte de sa gueule quand elle court, et les flaques restent trois minutes au sol.
+local TweenService = game:GetService("TweenService")
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local Plan = require(Shared:WaitForChild("Plan"))
+local Monstre = require(Shared:WaitForChild("Monstre"))
+
+local Bave = {}
+local MAX = 320 -- au-delà, les plus vieilles flaques disparaissent : le jeu reste fluide sur téléphone
+local flaques, premiere = {}, 1 -- file : { part, fin }
+local dossier, filtre
+local parcours, prochaine = 0, 2.5
+
+local function goutte(taille, cf)
+	local p = Instance.new("Part")
+	p.Name = "Bave"
+	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+	p.Color = Color3.fromRGB(178, 186, 138)
+	p.Material = Enum.Material.Glass
+	p.Reflectance = 0.12
+	p.Transparency = 0.28
+	p.Size = taille
+	p.CFrame = cf
+	local m = Instance.new("SpecialMesh")
+	m.MeshType = Enum.MeshType.Sphere
+	m.Parent = p
+	p.Parent = dossier
+	return p
+end
+local function animer(p, duree, props, style)
+	TweenService:Create(p, TweenInfo.new(duree, style or Enum.EasingStyle.Quad, Enum.EasingDirection.In), props):Play()
+end
+
+-- Le vrai sol sous la gueule (marches comprises) ; à défaut, celui du plan
+local function sol(bouche, pieds, monstre)
+	if not filtre then
+		filtre = RaycastParams.new()
+		filtre.FilterType = Enum.RaycastFilterType.Exclude
+		filtre.RespectCanCollide = true
+	end
+	local ignores = { monstre, dossier }
+	for _, j in game:GetService("Players"):GetPlayers() do
+		if j.Character then
+			table.insert(ignores, j.Character)
+		end
+	end
+	filtre.FilterDescendantsInstances = ignores
+	local touche = workspace:Raycast(bouche, Vector3.new(0, -12, 0), filtre)
+	if touche and touche.Position then
+		return touche.Position.Y, touche.Normal
+	end
+	local zone = Plan.zoneDe(bouche.X, pieds, bouche.Z)
+	return if zone then Plan.sol(zone, bouche.Z) else pieds, Vector3.new(0, 1, 0)
+end
+
+local function flaque(position, normale, cap)
+	-- Couchée sur la pente, étirée dans le sens de sa course
+	local droite = cap:Cross(normale)
+	local cf = CFrame.fromMatrix(position, droite.Unit, normale)
+	local large = 0.45 + math.random() * 0.75
+	local finale = Vector3.new(large, 0.09, large * (1.1 + math.random() * 0.9))
+	local p = goutte(Vector3.new(0.12, 0.05, 0.12), cf)
+	animer(p, 0.35, { Size = finale })
+	table.insert(flaques, { p, os.clock() + Config.DureeBave })
+end
+
+-- À appeler à chaque image. `avance` : distance parcourue ; `chasse` : elle poursuit quelqu'un, où qu'il soit
+function Bave.actualiser(monstre, corps, t, avance, chasse)
+	-- Les plus anciennes sèchent
+	local f = flaques[premiere]
+	while f and (t > f[2] or #flaques - premiere >= MAX) do
+		local p = f[1]
+		if t > f[2] then
+			animer(p, 6, { Transparency = 1 })
+			task.delay(6.2, function()
+				p:Destroy()
+			end)
+		else
+			p:Destroy()
+		end
+		flaques[premiere] = false
+		premiere += 1
+		f = flaques[premiere]
+	end
+	if premiere > 200 then -- on compacte la file de temps en temps
+		flaques = table.move(flaques, premiere, #flaques, 1, {})
+		premiere = 1
+	end
+	if not chasse or not corps or avance > 5 then
+		return false
+	end
+	parcours += avance
+	if parcours < prochaine then
+		return false
+	end
+	parcours, prochaine = 0, 2.6 + math.random() * 2.8
+	if not dossier then
+		dossier = Instance.new("Folder")
+		dossier.Name = "Bave"
+		dossier.Parent = workspace
+	end
+	local devant = corps.CFrame.LookVector * Vector3.new(1, 0, 1)
+	if devant.Magnitude < 0.01 then
+		return false
+	end
+	devant = devant.Unit
+	local bouche = corps.CFrame.Position + Vector3.new(0, 2.4, 0) + devant * 1.9 + devant:Cross(Vector3.new(0, 1, 0)) * (math.random() - 0.5) * 0.7
+	local y, normale = sol(bouche, corps.CFrame.Position.Y - Monstre.Hauteur, monstre)
+	local impact = Vector3.new(bouche.X, y + 0.03, bouche.Z)
+	-- Le filet tombe, s'étire, puis s'écrase
+	local chute = goutte(Vector3.new(0.13, 0.5, 0.13), CFrame.new(bouche))
+	animer(chute, 0.32, { CFrame = CFrame.new(impact), Size = Vector3.new(0.09, 0.95, 0.09) })
+	task.delay(0.32, function()
+		chute:Destroy()
+		flaque(impact, normale, devant)
+		if math.random() < 0.6 then -- éclaboussure
+			local a = math.random() * math.pi * 2
+			local e = impact + Vector3.new(math.cos(a), 0, math.sin(a)) * (0.5 + math.random() * 0.5)
+			local p = goutte(Vector3.new(0.2, 0.06, 0.24) * (0.7 + math.random() * 0.8), CFrame.fromMatrix(e, devant:Cross(normale).Unit, normale))
+			table.insert(flaques, { p, os.clock() + Config.DureeBave })
+		end
+	end)
+	return true
+end
+
+return Bave
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="1251">
+          <Properties>
             <string name="Name">Commandes</string>
             <string name="Source"><![CDATA[-- Boutons tactiles, sprint et invites d'interaction.
 local Players = game:GetService("Players")
@@ -92701,7 +92851,7 @@ return Commandes
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="1251">
+        <Item class="ModuleScript" referent="1252">
           <Properties>
             <string name="Name">Filles</string>
             <string name="Source"><![CDATA[-- Emma et Maissan : deux petites silhouettes, toujours main dans la main. Jamais l'une sans l'autre.
@@ -92812,7 +92962,7 @@ return Filles
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="1252">
+        <Item class="LocalScript" referent="1253">
           <Properties>
             <string name="Name">Principal</string>
             <string name="Source"><![CDATA[-- Côté joueur : menu, sous-titres, notes, coffre, mort, fins, lampe et ambiance.
@@ -92835,6 +92985,7 @@ local Sons = require(Dossier:WaitForChild("Sons"))
 local Voix = require(Dossier:WaitForChild("Voix"))
 local Traque = require(Dossier:WaitForChild("Traque"))
 local Screamer = require(Dossier:WaitForChild("Screamer"))
+local Bave = require(Dossier:WaitForChild("Bave"))
 local Filles = require(Dossier:WaitForChild("Filles"))
 local Commandes = require(Dossier:WaitForChild("Commandes"))
 local Notifier, Dialogue = ReplicatedStorage:WaitForChild("Notifier"), ReplicatedStorage:WaitForChild("Dialogue")
@@ -93871,6 +94022,9 @@ RunService.RenderStepped:Connect(function(dt)
 		positionMonstre = pm
 		allureMonstre += ((if avance > 5 then 0 else avance / math.max(dt, 0.001)) - allureMonstre) * math.min(1, dt * 8)
 		Monstre.poser(monstre, t, mode, allureMonstre, Traque.phase)
+		if Bave.actualiser(monstre, corps, t, avance, mode == "Poursuite") then
+			Traque.eclabousser()
+		end
 		if joue then
 			peur = math.clamp(1 - (corps.CFrame.Position - r.CFrame.Position).Magnitude / 48, 0, 1)
 			poursuite = mode == "Poursuite" and peur > 0.02
@@ -93960,7 +94114,7 @@ end)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="1253">
+        <Item class="ModuleScript" referent="1254">
           <Properties>
             <string name="Name">Screamer</string>
             <string name="Source"><![CDATA[-- Le screamer : elle te saisit, puis l'une des trois mises en scène (guet, bond, pas) avant que sa gueule se déchire.
@@ -93969,6 +94123,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Monstre = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Monstre"))
 local Sons = require(script.Parent:WaitForChild("Sons"))
+local Voix = require(script.Parent:WaitForChild("Voix"))
+local TweenService = game:GetService("TweenService")
 
 local Screamer = {}
 Screamer.actif = false
@@ -93976,12 +94132,13 @@ Screamer.actif = false
 local SCENE = CFrame.new(0, 3000, 0) -- loin de tout : seul son visage est éclairé
 local rgb = Color3.fromRGB
 local modele, corps, basse, face, vibration
+local filets, crachats = {}, {} -- bave : entre les mâchoires, sous le menton, et projetée vers la caméra
 
 -- Ce que cache la mascotte : le masque s'ouvre sur des yeux humains et une gueule pleine d'aiguilles
 local function defigurer()
 	local alea = Random.new(3)
 	local tete, machoire = modele:FindFirstChild("Tete"), modele:FindFirstChild("Machoire")
-	local CACHES = { Babine = true, Moustache = true, Dent = true, Pupille = true, Orbite = true, Nez = true, Langue = true, Coulure = true, Museau = true, Palais = true, Menton = true, Bouton = true, Sang = true, Touffe = false }
+	local CACHES = { Babine = true, Moustache = true, Dent = true, Pupille = true, Orbite = true, Nez = true, Langue = true, Coulure = true, Museau = true, Palais = true, Menton = true, Bouton = true, Sang = true, Touffe = false, Filet1 = true, Filet2 = true, Filet3 = true }
 	for _, p in modele:GetChildren() do
 		if CACHES[p.Name] then
 			p.Transparency = 1
@@ -94046,8 +94203,28 @@ local function defigurer()
 			boule(machoire, r * math.sin(a), bas - 0.02, -0.52 - r * 0.95 * math.cos(a), 0.025, bas, 0.025, teinte, CFrame.Angles(alea:NextNumber(-0.1, 0.2), 0, alea:NextNumber(-0.16, 0.16)), true)
 		end
 	end
-	for i = 1, 5 do -- filets de bave
-		boule(tete, alea:NextNumber(-0.26, 0.26), 0, -0.76, 0.006, alea:NextNumber(0.3, 0.55), 0.006, rgb(150, 120, 110), nil, true)
+	local function bave(taille)
+		local p = Instance.new("Part")
+		p.Name = "Salive"
+		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+		p.Material, p.Color, p.Transparency, p.Reflectance = Enum.Material.Glass, rgb(158, 164, 122), 0.38, 0.08
+		p.Size = taille
+		p.CFrame = SCENE + Vector3.new(0, 0, 400)
+		local m = Instance.new("SpecialMesh")
+		m.MeshType = Enum.MeshType.Sphere
+		m.Parent = p
+		p.Parent = modele
+		return p
+	end
+	for i = 1, 9 do -- cordes gluantes tendues d'une mâchoire à l'autre
+		filets[i] = { bave(Vector3.new(0.05, 1, 0.05)), Vector3.new(-0.32 + i * 0.064, 0.3, -0.78 + math.abs(i - 5) * 0.05), Vector3.new(-0.3 + i * 0.06 + alea:NextNumber(-0.06, 0.06), 0.12, -0.86 + math.abs(i - 5) * 0.05), alea:NextNumber(0.7, 1.3) }
+	end
+	for i = 10, 15 do -- filets qui pendent du menton
+		filets[i] = { bave(Vector3.new(0.05, 1, 0.05)), Vector3.new(-0.62 + (i - 9) * 0.177, -0.1, -0.86), nil, alea:NextNumber(0.7, 1.3) }
+	end
+	for i = 1, 14 do
+		local r = alea:NextNumber(0.014, 0.036)
+		crachats[i] = { bave(Vector3.new(r, r, r * 4.5)), alea:NextNumber(-1, 1), alea:NextNumber(-0.7, 0.9), i / 14 }
 	end
 end
 
@@ -94095,6 +94272,28 @@ function Screamer.poser(camera, p, ouverture, t, secousse, renverse)
 		joint("Bras" .. nom, CFrame.new(0.98 * x, 1.98, -0.13) * CFrame.Angles(0.75, 0, 0.62 * x))
 		joint("AvantBras" .. nom, CFrame.new(0, -1.92, 0) * CFrame.Angles(1.95 + 0.1 * p + math.sin(t * 43 + x) * 0.05 * secousse, 0, 0.1 * x))
 	end
+	-- La bave s'étire entre les mâchoires, pend du menton et gicle vers toi
+	local cfTete = corps.CFrame * modele.Tete.Joint.C0
+	local cfMachoire = cfTete * modele.Machoire.Joint.C0
+	for i, f in filets do
+		local haut, bas
+		if f[3] then
+			haut, bas = cfTete * f[2], cfMachoire * f[3]
+			bas += Vector3.new(math.sin(t * 9 + i) * 0.03, 0, 0)
+		else
+			haut = cfMachoire * f[2]
+			bas = haut + Vector3.new(math.sin(t * 6 + i) * 0.1, -(0.25 + 0.55 * ouverture) * f[4] * (1 + 0.25 * math.sin(t * 5 + i * 2)), 0)
+		end
+		local long = math.max(0.05, (bas - haut).Magnitude)
+		local fin = math.clamp(0.026 * f[4] / math.sqrt(long), 0.011, 0.045) -- plus elle s'étire, plus elle s'amincit
+		f[1].Size = Vector3.new(fin, long * 1.12, fin)
+		f[1].CFrame = CFrame.lookAt((haut + bas) / 2, bas, Vector3.new(0, 0, 1)) * CFrame.Angles(math.pi / 2, 0, 0)
+	end
+	for _, c in crachats do
+		local k = (t * 1.7 + c[4]) % 1
+		local ici = SCENE.Position + Vector3.new(c[2] * (0.12 + 0.5 * k), -0.25 + c[3] * 0.45 * k - 0.35 * k * k, -(1 - k) * math.max(0.7, distance - 0.6) - 0.35)
+		c[1].CFrame = if ouverture > 0.5 then CFrame.lookAt(ici, SCENE.Position) else SCENE + Vector3.new(0, 0, 400)
+	end
 	local function bruit()
 		return (math.random() - 0.5) * secousse
 	end
@@ -94105,6 +94304,9 @@ end
 
 -- Immobile dans le noir, tête cassée sur le côté : on distingue juste assez pour comprendre qu'elle regarde
 function Screamer.guetter(camera, distance, cote)
+	for _, c in crachats do
+		c[1].CFrame = SCENE + Vector3.new(0, 0, 400)
+	end
 	corps.CFrame = SCENE * CFrame.new(0.5 * cote, -3.3, -distance) * CFrame.Angles(0, math.pi, 0)
 	joint("Tete", CFrame.new(0, 2.6, -0.35) * CFrame.Angles(0.1, 0, 0.62 * cote))
 	joint("Machoire", CFrame.new(0, 0.2, -0.12) * CFrame.Angles(-0.12, 0, 0))
@@ -94112,16 +94314,59 @@ function Screamer.guetter(camera, distance, cote)
 		joint("Bras" .. nom, CFrame.new(0.98 * x, 1.98, -0.13) * CFrame.Angles(0.06, 0, 0.1 * x))
 		joint("AvantBras" .. nom, CFrame.new(0, -1.92, 0) * CFrame.Angles(0.15, 0, -0.04 * x))
 	end
+	-- Immobile, mais elle bave : les filets s'allongent lentement
+	local cfTete = corps.CFrame * modele.Tete.Joint.C0
+	local cfMachoire = cfTete * modele.Machoire.Joint.C0
+	for i, f in filets do
+		local haut = if f[3] then cfTete * f[2] else cfMachoire * f[2]
+		local long = if f[3] then 0.3 else (0.5 + i % 3 * 0.3) * f[4]
+		f[1].Size = Vector3.new(0.022, long, 0.022)
+		f[1].CFrame = CFrame.new(haut - Vector3.new(0, long / 2, 0))
+	end
 	camera.CFrame, camera.FieldOfView, camera.Focus = SCENE, 58, SCENE
+end
+
+-- Sa bave t'éclabousse les yeux, puis coule le long de l'écran
+local function eclabousser(noir)
+	for _ = 1, 11 do
+		local d = math.random(14, 58)
+		local g = Instance.new("Frame")
+		g.Name = "Eclaboussure"
+		g.AnchorPoint = Vector2.new(0.5, 0.5)
+		g.Size = UDim2.fromOffset(d, d * (1 + math.random() * 0.7))
+		local x, y = 0.06 + math.random() * 0.88, 0.05 + math.random() * 0.7
+		g.Position = UDim2.fromScale(x, y)
+		g.BackgroundColor3 = Color3.fromRGB(202, 210, 164)
+		g.BackgroundTransparency = 0.55
+		g.BorderSizePixel = 0
+		g.ZIndex = 7 -- sous le fondu au noir
+		local c = Instance.new("UICorner")
+		c.CornerRadius = UDim.new(0.5, 0)
+		c.Parent = g
+		local bord = Instance.new("UIStroke")
+		bord.Color, bord.Thickness, bord.Transparency = Color3.fromRGB(236, 240, 214), 2, 0.6
+		bord.Parent = g
+		g.Parent = noir.Parent
+		local duree = 3.5 + math.random() * 2
+		TweenService:Create(g, TweenInfo.new(duree, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = UDim2.fromScale(x, y + 0.18 + math.random() * 0.3), Size = UDim2.fromOffset(d * 0.8, d * 2.6), BackgroundTransparency = 1 }):Play()
+		TweenService:Create(bord, TweenInfo.new(duree), { Transparency = 1 }):Play()
+		task.delay(duree + 0.1, function()
+			g:Destroy()
+		end)
+	end
 end
 
 -- Un assaut : bond en 0,1 s, la gueule se déchire. `avale` : elle finit par engloutir la caméra.
 local function assaut(noir, camera, duree, elan, renverse, avale)
-	Sons.jouer("Hurlement", 2.8)
-	Sons.jouer("Crissement", 1.7, 0.92)
-	Sons.jouer("Cri", 2.8, 0.94)
-	Sons.jouer("CriMonstre", 3.4, 0.8)
-	Sons.jouer("Sursaut", 1.8)
+	-- Trois gorges à la fois : le rugissement frappe, le râle grave fait trembler, la stridence perce
+	Sons.jouer("Rugit", 2.6, 0.82)
+	Sons.jouer("VoixGrave", 2.4, 0.78).TimePosition = 0.35
+	Sons.jouer("Strident", 1.5, 0.9)
+	Sons.jouer("Hurlement", 1.3, 0.85)
+	Sons.jouer("Crissement", 0.8, 0.92)
+	Sons.jouer("Cri", 1, 0.7)
+	Sons.jouer("Sursaut", 1.6)
+	eclabousser(noir)
 	Sons.jouer("Chute", 2.2, 0.6)
 	pcall(function()
 		vibration:Play()
@@ -94184,7 +94429,9 @@ function SCENES.Bond(noir, camera)
 	task.wait(0.14)
 	assaut(noir, camera, 1.15, 0, false, false)
 	Sons.silence()
-	task.wait(0.75 + math.random() * 0.7) -- on croit que c'est fini
+	task.wait(0.5)
+	Voix.menacer()
+	task.wait(0.8 + math.random() * 0.6) -- on croit que c'est fini
 	assaut(noir, camera, 1.5, 0.45, true, true)
 end
 -- Ses pas tournent autour de toi dans le noir. Ils s'arrêtent. Juste devant.
@@ -94197,7 +94444,9 @@ function SCENES.Pas(noir, camera)
 		task.wait(0.62 - i * 0.07)
 	end
 	Sons.silence()
-	task.wait(0.7 + math.random() * 0.5)
+	task.wait(0.5)
+	Voix.menacer() -- dans le noir, tout contre ton oreille
+	task.wait(1.1 + math.random() * 0.4)
 	Screamer.guetter(camera, 3.6, 1)
 	basse.Range, face.Range = 24, 20
 	basse.Brightness, face.Brightness = 0.6, 0.45
@@ -94222,6 +94471,7 @@ function Screamer.jouer(noir)
 		Sons.silence()
 		noir.BackgroundTransparency = 0
 		Sons.jouer("Chute", 1.8, 0.8)
+		Sons.jouer("Rugit", 1.8, 0.7) -- elle te saisit : un rugissement, coupé net
 		camera.CameraType = Enum.CameraType.Scriptable
 		Lighting.Ambient = Color3.new(0, 0, 0)
 		local choix = {}
@@ -94254,7 +94504,7 @@ return Screamer
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="1254">
+        <Item class="ModuleScript" referent="1255">
           <Properties>
             <string name="Name">Sons</string>
             <string name="Source"><![CDATA[local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
@@ -94267,6 +94517,7 @@ local cache = {}
 -- Téléphones : les haut-parleurs avalent les graves, on remonte donc ce qui s'entend
 local EFFETS = {
 	Poursuite = { "EqualizerSoundEffect", { LowGain = -7, MidGain = 4, HighGain = 4 } },
+	VoixGrave = { "DistortionSoundEffect", { Level = 0.35 } },
 	Coeur = { "DistortionSoundEffect", { Level = 0.3 } },
 }
 function Sons.niveau(nom, volume)
@@ -94326,7 +94577,7 @@ return Sons
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="1255">
+        <Item class="ModuleScript" referent="1256">
           <Properties>
             <string name="Name">Style</string>
             <string name="Source"><![CDATA[-- Identité visuelle : ivoire, sang et verre fumé.
@@ -94403,7 +94654,7 @@ return Style
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="1256">
+        <Item class="ModuleScript" referent="1257">
           <Properties>
             <string name="Name">Traque</string>
             <string name="Source"><![CDATA[-- Tout ce qu'on entend d'elle : pas, râle, grognements, et la musique qui monte quand elle te poursuit.
@@ -94418,8 +94669,8 @@ local emis, etouffes, corpsActuel = {}, {}, nil -- sons attachés à son corps :
 local prochainGrogne, dernierSursaut, enChasse, pied = 0, -math.huge, false, 1
 local prochaineEcoute, mur = 0, 0 -- mur : 0 elle est dans la pièce, 1 un mur ou un plancher vous sépare
 local filtre
-local PORTEE = { Pas = 56, Pas2 = 56, Bois = 60, Bois2 = 60, Rale = 44, Grogne = 80, Grogne2 = 80, Siffle = 60 }
-local SOURCE = { Pas = "Chute", Pas2 = "Chute", Bois = "Pas", Bois2 = "Pas", Rale = "Souffle", Grogne = "Grogne", Grogne2 = "Grogne2", Siffle = "Siffle" }
+local PORTEE = { Pas = 56, Pas2 = 56, Bois = 60, Bois2 = 60, Rale = 44, Grogne = 80, Grogne2 = 80, Siffle = 60, Bave = 40 }
+local SOURCE = { Pas = "Chute", Pas2 = "Chute", Bois = "Pas", Bois2 = "Pas", Rale = "Souffle", Grogne = "Grogne", Grogne2 = "Grogne2", Siffle = "Siffle", Bave = "Goutte" }
 local PORTEE_CHASSE = 95 -- quand elle court, toute la maison l'entend
 
 local function preparer(corps)
@@ -94444,7 +94695,7 @@ local function emettre(nom, volume, vitesse)
 	local s = emis[nom]
 	s.Volume = Sons.niveau(SOURCE[nom], volume)
 	s.PlaybackSpeed = vitesse
-	s.TimePosition = if SOURCE[nom] == "Chute" then 0.07 elseif nom == "Siffle" then 0.35 else 0 -- saute le blanc du début
+	s.TimePosition = if SOURCE[nom] == "Chute" then 0.07 elseif nom == "Bave" then 0.28 elseif nom == "Siffle" then 0.35 else 0 -- saute le blanc du début
 	s:Play()
 end
 
@@ -94467,6 +94718,13 @@ local function ecouterMurs(corps, t, dt)
 	for _, e in etouffes do
 		e.HighGain += (-22 * mur - e.HighGain) * math.min(1, dt * 9)
 		e.MidGain += (-5 * mur - e.MidGain) * math.min(1, dt * 9)
+	end
+end
+
+-- Sa bave s'écrase au sol
+function Traque.eclabousser()
+	if emis.Bave then
+		emettre("Bave", 1.6, 0.6 + math.random() * 0.25)
 	end
 end
 
@@ -94545,7 +94803,7 @@ return Traque
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="1257">
+        <Item class="ModuleScript" referent="1258">
           <Properties>
             <string name="Name">Voix</string>
             <string name="Source"><![CDATA[-- La voix de la Veilleuse : paroles étranges, spatialisées sur sa tête, seulement quand elle est proche.
@@ -94625,6 +94883,50 @@ local function choisir(liste)
 	return derniere
 end
 
+-- Au moment où elle t'attrape : sa voix, énorme, dans ta tête (pas dans la pièce). Silencieuse si la synthèse est indisponible.
+local menace -- { voix = { [texte] = lecteur } }
+local function preparerMenace()
+	if menace then
+		return
+	end
+	local m = { voix = {} }
+	menace = m
+	local grave = creer("AudioPitchShifter", { Pitch = 0.58 }, SoundService)
+	local sature = creer("AudioDistortion", { Level = 0.45 }, SoundService)
+	local sortie = creer("AudioDeviceOutput", {}, SoundService)
+	relier(grave, sature)
+	relier(sature, sortie)
+	for _, contenu in Config.ParolesCapture do
+		local v = creer("AudioTextToSpeech", { Text = contenu, VoiceId = Config.VoixMonstre, Volume = 3, PlaybackSpeed = 0.85 }, SoundService)
+		relier(v, grave)
+		if v:LoadAsync() == Enum.AssetFetchStatus.Success then
+			m.voix[contenu] = v
+		end
+	end
+end
+-- Chargée d'avance, dès la première poursuite : aucun retard le moment venu
+function Voix.precharger()
+	if not menace then
+		task.spawn(pcall, preparerMenace)
+	end
+end
+function Voix.menacer()
+	if not menace then
+		return
+	end
+	local prets = {}
+	for _, v in menace.voix do
+		table.insert(prets, v)
+	end
+	if #prets > 0 then
+		local v = prets[math.random(#prets)]
+		pcall(function()
+			v.TimePosition = 0
+			v:Play()
+		end)
+	end
+end
+
 -- Silence immédiat (le screamer a besoin d'un vrai blanc)
 function Voix.taire()
 	if murmure then
@@ -94656,6 +94958,9 @@ function Voix.actualiser(monstre, t, peur, chasse, muet)
 		murmure:Stop()
 	end
 	local debutChasse = chasse and not enChasse
+	if debutChasse then
+		Voix.precharger()
+	end
 	enChasse = chasse
 	if muet or peur <= 0.3 or (t < prochaine and not debutChasse) then
 		return
@@ -94673,14 +94978,14 @@ return Voix
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="1258">
+  <Item class="Workspace" referent="1259">
     <Properties>
       <string name="Name">Workspace</string>
       <float name="FallenPartsDestroyHeight">-900</float>
       <bool name="NeedsPivotMigration">false</bool>
       <bool name="StreamingEnabled">false</bool>
     </Properties>
-    <Item class="Terrain" referent="1259">
+    <Item class="Terrain" referent="1260">
       <Properties>
         <string name="Name">Terrain</string>
         <bool name="Decoration">true</bool>

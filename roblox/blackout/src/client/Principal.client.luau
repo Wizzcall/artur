@@ -18,6 +18,7 @@ local Sons = require(Dossier:WaitForChild("Sons"))
 local Voix = require(Dossier:WaitForChild("Voix"))
 local Traque = require(Dossier:WaitForChild("Traque"))
 local Screamer = require(Dossier:WaitForChild("Screamer"))
+local Bave = require(Dossier:WaitForChild("Bave"))
 local Filles = require(Dossier:WaitForChild("Filles"))
 local Commandes = require(Dossier:WaitForChild("Commandes"))
 local Notifier, Dialogue = ReplicatedStorage:WaitForChild("Notifier"), ReplicatedStorage:WaitForChild("Dialogue")
@@ -1054,6 +1055,9 @@ RunService.RenderStepped:Connect(function(dt)
 		positionMonstre = pm
 		allureMonstre += ((if avance > 5 then 0 else avance / math.max(dt, 0.001)) - allureMonstre) * math.min(1, dt * 8)
 		Monstre.poser(monstre, t, mode, allureMonstre, Traque.phase)
+		if Bave.actualiser(monstre, corps, t, avance, mode == "Poursuite") then
+			Traque.eclabousser()
+		end
 		if joue then
 			peur = math.clamp(1 - (corps.CFrame.Position - r.CFrame.Position).Magnitude / 48, 0, 1)
 			poursuite = mode == "Poursuite" and peur > 0.02
