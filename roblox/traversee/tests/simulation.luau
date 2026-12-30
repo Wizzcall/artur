@@ -256,7 +256,7 @@ local fini, erreurTest = xpcall(function()
 	for cle, t in Textes.Mots do
 		if #t ~= 4 then verifier("quatre langues : " .. cle, false) end
 	end
-	for _, t in Config.Trainees do verifier("nom de " .. t.id, Textes.Mots[t.id] ~= nil) end
+	for _, t in { table.unpack(Config.Trainees), table.unpack(Config.Chapeaux) } do verifier("nom de " .. t.id, Textes.Mots[t.id] ~= nil) end
 	verifier("langues", Textes.depuisLocale("fr-fr") == 1 and Textes.depuisLocale("de-de") == 3 and Textes.depuisLocale("pt-br") == 2)
 	ws.CurrentCamera.ViewportSize = roblox.Vector2.new(844, 390)
 	Players.LocalPlayer = nil
@@ -334,9 +334,21 @@ local fini, erreurTest = xpcall(function()
 		jeu:GetService("ReplicatedStorage").Vote.OnServerEvent:Fire(a, 2)
 		vraiTask.wait(0.05)
 		ecran("cartes")
-		gui.Boutique.Visible = true
+		cacheModules[jeu:GetService("ServerScriptService").Server.Donnees:GetFullName()].gagner(a, 430)
+		jeu:GetService("ReplicatedStorage").Action.OnServerEvent:Fire(a, "Lune")
+		vraiTask.wait(0.05)
+		local gb = gui.Boutique
+		gb.Visible = true
 		ecran("boutique")
-		gui.Boutique.Visible = false
+		local vues = {}
+		local function retenir(nom, vue) local m = vue:Clone() vues[nom] = m end
+		retenir("vitrine1", gb.Fenetre.Vitrine.Vue)
+		gb.Fenetre.Entete.Chapeaux.Activated:Fire()
+		vraiTask.wait(0.05)
+		ecran("chapeaux")
+		retenir("vitrine2", gb.Fenetre.Vitrine.Vue)
+		for _, c in gb.Fenetre.Grille:GetChildren() do retenir("hat" .. c.Name, c.Vue) end
+		gb.Visible = false
 		cacheModules[jeu:GetService("ReplicatedStorage").Shared.Config:GetFullName()].PoidsJoueur = 1000
 		attendre(function() return ws:GetAttribute("Phase") == "Pret" end, 25)
 		vraiTask.wait(0.05)
@@ -368,6 +380,7 @@ local fini, erreurTest = xpcall(function()
 			end end
 			fs.writeFile(sortie .. "/mini_" .. nom .. ".json", require("@lune/serde").encode("json", { parts = l }))
 		end
+		for nom, v in vues do sauver(nom, v) end
 		for _, c in { "Heros", "Poulet" } do sauver("fig" .. c, gui.Question[c].Vue) end
 		for _, c in { "Heros", "Poulet", "Chasseur" } do
 			local m = roblox.Instance.new("Model")
@@ -441,8 +454,9 @@ local fini, erreurTest = xpcall(function()
 		print("  coureurs " .. ws:GetAttribute("Coureurs") .. ", chasseurs " .. ws:GetAttribute("Chasseurs"))
 	end
 	verifier("résultats", attendre(function() return ws:GetAttribute("Phase") == "Resultats" end, 60))
-	verifier("écran de fin", attendre(function() return gui.Bilan.Visible and gui.Bilan.OntPasse.Text ~= "" end, 3))
-	print("  bilan affiché : " .. gui.Bilan.Tete.Titre.Text .. " / " .. gui.Bilan.OntPasse.Text:gsub("\n", ", ") .. " / " .. gui.Bilan.Meilleurs.Text:gsub("\n", ", ") .. " / " .. gui.Bilan.Gains.Mot.Text)
+	verifier("écran de fin", attendre(function() return gui.Bilan.Visible and #gui.Bilan.OntPasse:GetChildren() > 0 and #gui.Bilan.Meilleurs:GetChildren() > 0 end, 3))
+	verifier("gains affichés", attendre(function() return gui.Bilan.Gains.Mot.Text == "+ 80 pièces" end, 3))
+	print("  bilan affiché : " .. gui.Bilan.Tete.Titre.Text .. " / " .. #gui.Bilan.OntPasse:GetChildren() .. " arrivés / " .. #gui.Bilan.Meilleurs:GetChildren() .. " au podium / " .. gui.Bilan.Gains.Mot.Text)
 	verifier("victoire payée", attendre(function() return a:GetAttribute("Victoires") == 1 and a:GetAttribute("Pieces") == 80 end, 3))
 	print("  attrapés : " .. ws:GetAttribute("Chasseurs") - 1)
 	print("  bilan manche 1 : " .. ws:GetAttribute("Coureurs") .. " survivants")
@@ -459,6 +473,22 @@ local fini, erreurTest = xpcall(function()
 	verifier("traînée achetée et portée", a:GetAttribute("Trainee") == "Lune" and a:GetAttribute("Pieces") == 80 and ra:FindFirstChild("Trainee") ~= nil)
 	Action.OnServerEvent:Fire(a, "Lune")
 	verifier("traînée retirée sans repayer", a:GetAttribute("Trainee") == "" and a:GetAttribute("Pieces") == 80 and ra:FindFirstChild("Trainee") == nil)
+	local Donnees = cacheModules[jeu:GetService("ServerScriptService").Server.Donnees:GetFullName()]
+	Donnees.gagner(a, 3000)
+	gui.Boutique.Visible = true
+	Action.OnServerEvent:Fire(a, "Couronne")
+	verifier("confettis à l'achat", attendre(function() return gui.Boutique:FindFirstChild("Confettis") ~= nil end, 2))
+	gui.Boutique.Visible = false
+	verifier("chapeau acheté et porté", a:GetAttribute("Chapeau") == "Couronne" and a:GetAttribute("Pieces") == 80 and a:GetAttribute("Trainee") == "")
+	local Costume = cacheModules[jeu:GetService("ServerScriptService").Server.Costume:GetFullName()]
+	Costume.enlever(a.Character)
+	verifier("la couronne est sur la tête", a.Character:FindFirstChild("Chapeau") ~= nil)
+	Costume.chasseur(a.Character)
+	verifier("chapeau pointu à la place", a.Character:FindFirstChild("Chapeau") == nil and a.Character:FindFirstChild("Tenue") ~= nil)
+	Costume.enlever(a.Character)
+	verifier("la couronne revient ensuite", a.Character:FindFirstChild("Chapeau") ~= nil)
+	verifier("vitrine et cartes", gui.Boutique.Fenetre.Vitrine.Vue:FindFirstChild("Essai") ~= nil and #gui.Boutique.Fenetre.Grille:GetChildren() == #Config.Trainees)
+	Action.OnServerEvent:Fire(a, "Couronne")
 
 	-- Manche 2 : Alice se fait toucher, Bruno arrive en cours de route
 	-- Vote : Alice change d'avis, une voix absurde est ignorée, la carte la plus demandée gagne
@@ -544,7 +574,7 @@ local fini, erreurTest = xpcall(function()
 	verifier("bouquet final", attendre(function() local n = 0 for _, p in ws:GetChildren() do if p.Name == "Fusee" then n += 1 end end return n >= 5 end, 6))
 	Players.PlayerRemoving:Fire(a)
 	table.remove(joueurs, 1)
-	verifier("progression sauvegardée", stockage.j_1 and stockage.j_1.Possede == "Lune" and stockage.j_1.Victoires >= 1)
+	verifier("progression sauvegardée", stockage.j_1 and stockage.j_1.Possede == "Lune,Couronne" and stockage.j_1.Victoires >= 1)
 	verifier("aucun robot perdu hors du terrain (" .. sorties .. ")", sorties == 0)
 	verifier("aucune alerte", #alertes == 0)
 	verifier("aucune erreur de script", #erreurs == 0)

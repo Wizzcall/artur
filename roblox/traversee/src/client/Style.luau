@@ -50,6 +50,49 @@ function Style.ampoules(o, largeur, z, k)
 	end
 end
 
+-- Dégradé vertical, multiplié par la couleur du cadre
+function Style.degrade(o, haut, bas)
+	return Style.creer("UIGradient", { Rotation = 90, Color = ColorSequence.new(haut, bas) }, o)
+end
+-- Bouton en relief : dessus clair, tranche sombre en bas
+function Style.relief(o)
+	local B, F, S = Color3.new(1, 1, 1), Color3.fromRGB(222, 218, 236), Color3.fromRGB(150, 140, 180)
+	return Style.creer("UIGradient", { Rotation = 90, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, B), ColorSequenceKeypoint.new(0.87, F), ColorSequenceKeypoint.new(0.871, S), ColorSequenceKeypoint.new(1, S) }) }, o)
+end
+-- Pièce d'or dessinée, sans image
+function Style.piece(parent, t, position)
+	local p = Style.creer("Frame", { Name = "Piece", AnchorPoint = Vector2.new(0.5, 0.5), Position = position, Size = UDim2.fromOffset(t, t), BackgroundColor3 = Color3.fromRGB(226, 140, 20), BorderSizePixel = 0, ZIndex = 3 }, parent)
+	Style.arrondir(p, "rond")
+	local d = Style.creer("Frame", { Name = "Dessus", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.46), Size = UDim2.fromScale(0.86, 0.86), BackgroundColor3 = Style.Or, BorderSizePixel = 0 }, p)
+	Style.arrondir(d, "rond")
+	Style.texte(d, { Name = "Etoile", Size = UDim2.fromScale(1, 1), TextSize = t * 0.62, Text = "★", TextColor3 = Color3.fromRGB(232, 146, 20) })
+	return p
+end
+-- Sac de courses dessiné
+function Style.sac(parent, t, position)
+	local s = Style.creer("Frame", { Name = "Sac", AnchorPoint = Vector2.new(0.5, 0.5), Position = position, Size = UDim2.fromOffset(t, t), BackgroundTransparency = 1 }, parent)
+	local anse = Style.creer("Frame", { Name = "Anse", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.04), Size = UDim2.fromScale(0.44, 0.6), BackgroundTransparency = 1 }, s)
+	Style.arrondir(anse, "rond")
+	Style.contour(anse, Style.Ivoire, t * 0.08, 0)
+	local corps = Style.creer("Frame", { Name = "Corps", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 0.98), Size = UDim2.fromScale(0.84, 0.66), BackgroundColor3 = Style.Or, BorderSizePixel = 0, ZIndex = 2 }, s)
+	Style.arrondir(corps, math.floor(t * 0.16))
+	Style.texte(corps, { Name = "Etoile", Size = UDim2.fromScale(1, 1), TextSize = t * 0.5, Text = "★", TextColor3 = Style.Sang })
+	return s
+end
+-- Pastille « pièce + nombre » ; renvoie le texte du nombre
+function Style.porteMonnaie(parent, nom, props)
+	local base = { Name = nom, BackgroundColor3 = Style.Encre, BorderSizePixel = 0 }
+	for cle, v in props do
+		base[cle] = v
+	end
+	local f = Style.creer("Frame", base, parent)
+	Style.arrondir(f, "rond")
+	Style.contour(f, Style.Or, 2, 0)
+	local h = base.Size.Y.Offset
+	Style.piece(f, h - 8, UDim2.new(0, h / 2, 0.5, 0))
+	return Style.texte(f, { Name = "Nombre", Position = UDim2.fromOffset(h, 0), Size = UDim2.new(1, -h - 8, 1, 0), TextSize = h * 0.56, Font = Style.Titre, Text = "0" })
+end
+
 function Style.texte(parent, props)
 	local base = {
 		BackgroundTransparency = 1,
@@ -82,7 +125,8 @@ function Style.bouton(parent, props, plein, clic)
 	end
 	local b = Style.creer("TextButton", base, parent)
 	Style.arrondir(b, 14)
-	Style.contour(b, if plein then Color3.fromRGB(255, 200, 150) else Style.Ivoire, 2.5, 0)
+	Style.relief(b)
+	Style.contour(b, Style.Ivoire, 2.5, 0)
 	b.Activated:Connect(clic)
 	return b
 end

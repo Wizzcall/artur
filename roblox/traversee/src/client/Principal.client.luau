@@ -38,50 +38,39 @@ end)
 local nuage = creer("Part", { Name = "Paillettes", Anchored = true, CanCollide = false, CanTouch = false, CanQuery = false, Transparency = 1, Size = Vector3.new(100, 1, 100) }, workspace)
 creer("ParticleEmitter", { Rate = 45, Texture = "rbxasset://textures/particles/sparkles_main.dds", Lifetime = NumberRange.new(5, 7), Speed = NumberRange.new(4, 7), EmissionDirection = Enum.NormalId.Bottom, SpreadAngle = Vector2.new(20, 20), Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-90, 90), Size = NumberSequence.new(0.35), Color = ColorSequence.new(Color3.fromRGB(255, 222, 130), Color3.fromRGB(255, 150, 210)), LightEmission = 0.7, LightInfluence = 0 }, nuage)
 ------------------------------------------------ boutique
-local panneau = creer("Frame", { Name = "Boutique", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52), Size = UDim2.fromOffset(440, 330), BackgroundColor3 = Style.Encre, BackgroundTransparency = 0.06, BorderSizePixel = 0, Visible = false, ZIndex = 5 }, gui)
-Style.arrondir(panneau, 14)
-Style.contour(panneau, Style.Or, 3, 0)
-Style.ampoules(panneau, 440, 7)
-local ajuste = creer("UIScale", {}, panneau)
-texte(panneau, { Position = UDim2.fromOffset(20, 12), Size = UDim2.fromOffset(200, 34), TextSize = 28, Font = Style.Titre, Text = T("Boutique"), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 6 })
-local bourse = texte(panneau, { Position = UDim2.new(1, -230, 0, 14), Size = UDim2.fromOffset(160, 30), TextSize = 17, TextColor3 = Style.Or, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 6 })
-Style.bouton(panneau, { Position = UDim2.new(1, -58, 0, 10), Size = UDim2.fromOffset(44, 38), Text = "×", ZIndex = 6 }, false, function()
-	panneau.Visible = false
+local Boutique = require(script.Parent:WaitForChild("Boutique"))
+local panneau = Boutique.panneau
+Boutique.auClic(function()
+	jouer("Clic", 0.6)
 end)
-local lignes = {}
-for i, t in Config.Trainees do
-	local y = 56 + (i - 1) * 44
-	local pastille = creer("Frame", { Position = UDim2.fromOffset(20, y + 8), Size = UDim2.fromOffset(40, 22), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, ZIndex = 6 }, panneau)
-	Style.arrondir(pastille, "rond")
-	local points = {}
-	for k, c in t.couleurs do
-		table.insert(points, ColorSequenceKeypoint.new((k - 1) / (#t.couleurs - 1), c))
-	end
-	creer("UIGradient", { Color = ColorSequence.new(points) }, pastille)
-	texte(panneau, { Position = UDim2.fromOffset(74, y), Size = UDim2.fromOffset(200, 38), TextSize = 18, Text = T(t.id), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 6 })
-	lignes[t.id] = Style.bouton(panneau, { Name = t.id, Position = UDim2.new(1, -164, 0, y), Size = UDim2.fromOffset(144, 38), TextSize = 18, ZIndex = 6 }, false, function()
-		jouer("Clic", 0.6)
-		Action:FireServer(t.id)
-	end)
-end
-local boutonBoutique = Style.bouton(gui, { Name = "OuvrirBoutique", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 14, 0.42, 0), Size = UDim2.fromOffset(118, 44), TextSize = 20, Text = T("Boutique") }, false, function()
-	panneau.Visible = not panneau.Visible
+local menu = creer("Frame", { Name = "Menu", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 16, 0.44, 0), Size = UDim2.fromOffset(104, 128), BackgroundTransparency = 1 }, gui)
+local boutonBoutique = Style.bouton(menu, { Name = "OuvrirBoutique", Position = UDim2.fromOffset(12, 0), Size = UDim2.fromOffset(80, 76) }, true, function()
+	jouer("Clic", 0.6)
+	Boutique.ouvrir(not panneau.Visible)
 end)
-local solde = texte(gui, { Name = "Solde", Position = UDim2.new(0, 14, 0.42, 26), Size = UDim2.fromOffset(118, 24), TextSize = 16, TextColor3 = Style.Or, TextStrokeTransparency = 0.5 })
-local function actualiserBoutique()
-	local pieces = moi:GetAttribute("Pieces") or 0
-	solde.Text = T("Pieces", pieces)
-	bourse.Text = solde.Text
-	local possede, portee = "," .. (moi:GetAttribute("Possede") or "") .. ",", moi:GetAttribute("Trainee")
-	for _, t in Config.Trainees do
-		local b, aMoi = lignes[t.id], string.find(possede, "," .. t.id .. ",", 1, true) ~= nil
-		b.Text = if portee == t.id then T("Equipee") elseif aMoi then T("Equiper") else T("Pieces", t.prix)
-		b.TextTransparency = if aMoi or pieces >= t.prix then 0 else 0.55
-		b.BackgroundColor3 = if portee == t.id then Style.Sang else Style.Nuit
+Style.sac(boutonBoutique, 46, UDim2.new(0.5, 0, 0.5, -8))
+Style.lisere(texte(boutonBoutique, { Name = "Mot", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -7), Size = UDim2.new(1, 20, 0, 18), TextSize = 16, Font = Style.Titre, Text = T("Boutique"), ZIndex = 3 }), 2.5)
+local pastille = creer("Frame", { Name = "Nouveau", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -4, 0, 5), Size = UDim2.fromOffset(24, 24), BackgroundColor3 = Color3.fromRGB(40, 200, 100), BorderSizePixel = 0, ZIndex = 4 }, boutonBoutique)
+Style.arrondir(pastille, "rond")
+Style.contour(pastille, Style.Ivoire, 2, 0)
+texte(pastille, { Size = UDim2.fromScale(1, 1), TextSize = 17, Font = Style.Titre, Text = "!" })
+local solde = Style.porteMonnaie(menu, "Solde", { Position = UDim2.fromOffset(2, 88), Size = UDim2.fromOffset(100, 30) })
+local possedes = moi:GetAttribute("Possede")
+local function actualiserSolde()
+	local p = moi:GetAttribute("Possede")
+	if p ~= possedes then
+		possedes = p
+		if panneau.Visible then -- un nouvel article !
+			Effets.confettis(panneau)
+			jouer("Trompette", 0.5)
+		end
 	end
+	solde.Text = tostring(moi:GetAttribute("Pieces") or 0)
+	Boutique.actualiser()
+	pastille.Visible = Boutique.nouveaute
 end
-moi.AttributeChanged:Connect(actualiserBoutique)
-actualiserBoutique()
+moi.AttributeChanged:Connect(actualiserSolde)
+actualiserSolde()
 
 ------------------------------------------------ course : élan et esquive
 local boutonEsquive = creer("TextButton", { Name = "Esquive", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -116, 1, -34), Size = UDim2.fromOffset(104, 104), BackgroundColor3 = Style.Ivoire, Text = "", AutoButtonColor = false, Visible = false }, gui)
@@ -279,9 +268,8 @@ RunService.RenderStepped:Connect(function(dt)
 	Interface.clignoter(t)
 	Interface.question(phase == "Decision" and workspace:GetAttribute("Choisi") == moi.Name, camera.ViewportSize)
 	nuage.CFrame = CFrame.new(camera.CFrame.Position + Vector3.new(0, 26, 0))
-	boutonBoutique.Visible = phase == "Attente" or phase == "Vote" or phase == "Resultats" or monRole == "Attente"
-	solde.Visible = boutonBoutique.Visible
-	ajuste.Scale = math.clamp((camera.ViewportSize.Y - 90) / 330, 0.6, 1.2)
+	menu.Visible = phase == "Attente" or phase == "Vote" or phase == "Resultats" or monRole == "Attente"
+	Boutique.image(t)
 	if phase ~= phaseVue then
 		phaseVue = phase
 		if phase ~= "Resultats" then

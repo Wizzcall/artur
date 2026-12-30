@@ -500,6 +500,7 @@ end
 local function personnage(joueur, perso)
 	perso:WaitForChild("HumanoidRootPart", 10)
 	Costume.trainee(perso, joueur:GetAttribute("Trainee"))
+	Costume.chapeau(perso, joueur:GetAttribute("Chapeau"))
 	if not manche then
 		return
 	end
@@ -547,26 +548,28 @@ Players.PlayerRemoving:Connect(function(joueur)
 end)
 game:BindToClose(Donnees.sauverTous)
 
--- Boutique : acheter puis porter une traînée
+-- Boutique : acheter puis porter une traînée ou un chapeau
 Action.OnServerEvent:Connect(function(joueur, id)
 	if type(id) ~= "string" or not Donnees.lire(joueur) then
 		return
 	end
-	for _, t in Config.Trainees do
-		if t.id == id then
-			Donnees.modifier(joueur, function(d)
-				local possede = string.find("," .. d.Possede .. ",", "," .. id .. ",", 1, true) ~= nil
-				if not possede and d.Pieces >= t.prix then
-					d.Pieces -= t.prix
-					d.Possede = if d.Possede == "" then id else d.Possede .. "," .. id
-					possede = true
+	for attribut, articles in { Trainee = Config.Trainees, Chapeau = Config.Chapeaux } do
+		for _, t in articles do
+			if t.id == id then
+				Donnees.modifier(joueur, function(d)
+					local possede = string.find("," .. d.Possede .. ",", "," .. id .. ",", 1, true) ~= nil
+					if not possede and d.Pieces >= t.prix then
+						d.Pieces -= t.prix
+						d.Possede = if d.Possede == "" then id else d.Possede .. "," .. id
+						possede = true
+					end
+					if possede then
+						d[attribut] = if d[attribut] == id then "" else id
+					end
+				end)
+				if joueur.Character then
+					Costume[string.lower(attribut)](joueur.Character, joueur:GetAttribute(attribut))
 				end
-				if possede then
-					d.Trainee = if d.Trainee == id then "" else id
-				end
-			end)
-			if joueur.Character then
-				Costume.trainee(joueur.Character, joueur:GetAttribute("Trainee"))
 			end
 		end
 	end

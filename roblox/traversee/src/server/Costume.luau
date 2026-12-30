@@ -1,5 +1,6 @@
 -- La tenue de celui qui attrape (chapeau pointu, main au-dessus de la tête), le déguisement de héros ou de poulet, et les traînées.
 local Config = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config"))
+local Chapeaux = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Chapeaux"))
 local Costume = {}
 local rgb = Color3.fromRGB
 local ROSE = rgb(240, 44, 128)
@@ -10,6 +11,35 @@ function Costume.enlever(perso)
 		if m then
 			m:Destroy()
 		end
+	end
+	Costume.chapeau(perso, perso:GetAttribute("Chapeau"))
+end
+-- Chapeau acheté : il cède la place au chapeau pointu et à la crête, puis revient
+function Costume.chapeau(perso, id)
+	local ancien = perso:FindFirstChild("Chapeau")
+	if ancien then
+		ancien:Destroy()
+	end
+	perso:SetAttribute("Chapeau", id or "")
+	local tete = perso:FindFirstChild("Head")
+	if not tete or perso:FindFirstChild("Tenue") or perso:FindFirstChild("Deguisement") then
+		return
+	end
+	local m = Instance.new("Model")
+	m.Name = "Chapeau"
+	if Chapeaux.batir(id, tete.CFrame, m) > 0 then
+		for _, p in m:GetChildren() do
+			local w = Instance.new("WeldConstraint")
+			w.Part0, w.Part1 = tete, p
+			w.Parent = p
+		end
+		m.Parent = perso
+	end
+end
+local function sansChapeau(perso)
+	local c = perso:FindFirstChild("Chapeau")
+	if c then
+		c:Destroy()
 	end
 end
 
@@ -46,6 +76,7 @@ function Costume.chasseur(perso)
 	t.Parent = affiche
 	affiche.Parent = tenue
 	tenue.Parent = perso
+	sansChapeau(perso)
 	local c = Instance.new("Highlight")
 	c.Name = "Contour"
 	c.FillColor, c.FillTransparency = ROSE, 0.65
@@ -86,6 +117,7 @@ function Costume.deguiser(perso, choix)
 			piece(tete, Vector3.new(0.5, 0.5, 0.5), CFrame.new(0, 0.8 - math.abs(k) * 0.08, k * 0.36), rgb(230, 40, 44), boule)
 			piece(corps, Vector3.new(0.3, 1.5, 0.5), CFrame.new(k * 0.35, 0, 0.9) * CFrame.Angles(0.7, 0, -k * 0.4), rgb(255, 255, 255))
 		end
+		sansChapeau(perso)
 		piece(tete, Vector3.new(0.5, 0.25, 0.6), CFrame.new(0, -0.05, -0.75), rgb(255, 150, 30))
 		piece(tete, Vector3.new(0.3, 0.45, 0.2), CFrame.new(0, -0.35, -0.66), rgb(230, 40, 44), boule)
 	end

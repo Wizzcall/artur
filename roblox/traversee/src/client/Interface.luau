@@ -20,7 +20,7 @@ local function animer(o, duree, props, style)
 	TweenService:Create(o, TweenInfo.new(duree, style or Enum.EasingStyle.Quad, Enum.EasingDirection.Out), props):Play()
 end
 Interface.animer = animer
-local gui = creer("ScreenGui", { Name = "Traversee", ResetOnSpawn = false, IgnoreGuiInset = true }, moi:WaitForChild("PlayerGui"))
+local gui = creer("ScreenGui", { Name = "Traversee", ResetOnSpawn = false, IgnoreGuiInset = true, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, moi:WaitForChild("PlayerGui"))
 Interface.gui = gui
 
 ------------------------------------------------ guirlande en haut de l'écran
@@ -44,6 +44,7 @@ local function capsule(nom, x, couleur, mot)
 	local f = creer("Frame", { Name = nom, Position = UDim2.fromOffset(x, 8), Size = UDim2.fromOffset(122, 46), BackgroundColor3 = couleur, BorderSizePixel = 0 }, barre)
 	Style.arrondir(f, 12)
 	Style.contour(f, Style.Ivoire, 2.5, 0)
+	Style.relief(f)
 	Style.ampoules(f, 122, 2, 0.7)
 	local n = texte(f, { Name = "Nombre", Position = UDim2.fromOffset(0, 5), Size = UDim2.new(1, 0, 0, 26), ZIndex = 5, TextSize = 25, Font = Style.Titre })
 	texte(f, { Name = "Mot", Position = UDim2.fromOffset(0, 30), Size = UDim2.new(1, 0, 0, 13), TextSize = 11, Text = T(mot) })
@@ -205,45 +206,91 @@ function Interface.vote(visible, ecran, t)
 	end
 end
 
------------------------------------------------- écran de fin
-local bilan = creer("Frame", { Name = "Bilan", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.55), Size = UDim2.fromOffset(460, 252), BackgroundColor3 = ENCRE, BackgroundTransparency = 0.06, BorderSizePixel = 0, Visible = false, ZIndex = 4 }, gui)
-Style.arrondir(bilan, 18)
-Style.contour(bilan, Style.Ivoire, 3, 0)
-Style.ampoules(bilan, 460, 7)
+------------------------------------------------ écran de fin : les coureurs arrivés, le podium de ceux qui attrapent, les gains
+local bilan = creer("Frame", { Name = "Bilan", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.57), Size = UDim2.fromOffset(600, 284), BackgroundColor3 = ENCRE, BorderSizePixel = 0, Visible = false, ZIndex = 4 }, gui)
+Style.arrondir(bilan, 22)
+Style.contour(bilan, Style.Or, 4, 0)
+Style.degrade(bilan, Color3.new(1, 1, 1), Color3.fromRGB(170, 160, 220))
 local tailleBilan = creer("UIScale", {}, bilan)
-local tete = creer("Frame", { Name = "Tete", Size = UDim2.new(1, 0, 0, 56), BackgroundColor3 = CIEL, BorderSizePixel = 0, ZIndex = 5 }, bilan)
-Style.arrondir(tete, 18)
-local titre = texte(tete, { Name = "Titre", Position = UDim2.fromOffset(0, 5), Size = UDim2.fromScale(1, 1), TextSize = 27, Font = Style.Titre, ZIndex = 8 })
-Style.lisere(titre, 2.5)
+local tete = creer("Frame", { Name = "Tete", Size = UDim2.new(1, 0, 0, 56), BackgroundColor3 = CIEL, BorderSizePixel = 0 }, bilan)
+Style.arrondir(tete, 22)
+Style.relief(tete)
+Style.ampoules(bilan, 600, 7)
+local titre = texte(tete, { Name = "Titre", Position = UDim2.fromOffset(0, 3), Size = UDim2.new(1, 0, 1, -6), TextSize = 29, Font = Style.Titre })
+Style.lisere(titre, 3)
 local function colonne(x, cle)
-	texte(bilan, { Position = UDim2.fromOffset(x, 66), Size = UDim2.fromOffset(200, 20), TextSize = 13, TextColor3 = Style.Gris, Text = T(cle), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 5 })
-	return texte(bilan, { Name = cle, Position = UDim2.fromOffset(x, 88), Size = UDim2.fromOffset(200, 104), TextSize = 19, Font = Style.Titre, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, ZIndex = 5 })
+	texte(bilan, { Position = UDim2.fromOffset(x, 64), Size = UDim2.fromOffset(276, 20), TextSize = 13, TextColor3 = Style.Gris, Text = T(cle), TextXAlignment = Enum.TextXAlignment.Left })
+	return creer("Frame", { Name = cle, Position = UDim2.fromOffset(x, 86), Size = UDim2.fromOffset(276, 134), BackgroundTransparency = 1 }, bilan)
 end
-local passes, meilleurs = colonne(24, "OntPasse"), colonne(244, "Meilleurs")
-local gains = creer("Frame", { Name = "Gains", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.fromOffset(260, 40), BackgroundColor3 = Style.Or, BorderSizePixel = 0, ZIndex = 5 }, bilan)
-Style.arrondir(gains, "rond")
-local motGains = texte(gains, { Name = "Mot", Size = UDim2.fromScale(1, 1), TextSize = 21, Font = Style.Titre, TextColor3 = ENCRE, ZIndex = 6 })
+local passes, meilleurs = colonne(18, "OntPasse"), colonne(306, "Meilleurs")
+-- Portrait rond : la photo Roblox du joueur, ou son initiale pour un robot
+local FONDS = { Color3.fromRGB(240, 90, 150), Color3.fromRGB(70, 140, 255), Color3.fromRGB(150, 100, 245), Color3.fromRGB(250, 160, 50), Color3.fromRGB(50, 190, 150) }
+local function portrait(parent, nom, x, t)
+	local f = creer("Frame", { Name = "Portrait", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, x, 0.5, 0), Size = UDim2.fromOffset(t, t), BackgroundColor3 = FONDS[(#nom + string.byte(nom)) % #FONDS + 1], BorderSizePixel = 0 }, parent)
+	Style.arrondir(f, "rond")
+	Style.contour(f, Style.Ivoire, 2, 0)
+	texte(f, { Size = UDim2.fromScale(1, 1), TextSize = t * 0.6, Font = Style.Titre, Text = string.upper(string.sub(nom, 1, 1)) })
+	local j = Players:FindFirstChild(nom)
+	if j then
+		local photo = creer("ImageLabel", { Name = "Photo", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Image = "rbxthumb://type=AvatarHeadShot&id=" .. j.UserId .. "&w=150&h=150", ZIndex = 2 }, f)
+		Style.arrondir(photo, "rond")
+	end
+end
+local function ligne(parent, nom, x, y, l, h)
+	local f = creer("Frame", { Name = nom, Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(l, h), BackgroundColor3 = Color3.fromRGB(64, 54, 130), BorderSizePixel = 0 }, parent)
+	Style.arrondir(f, "rond")
+	if nom == moi.Name then
+		Style.contour(f, Style.Or, 2, 0)
+	end
+	return f
+end
+local MEDAILLES = { Style.Or, Color3.fromRGB(206, 214, 236), Color3.fromRGB(226, 146, 90) }
+local gains = creer("Frame", { Name = "Gains", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -12), Size = UDim2.fromOffset(240, 46), BackgroundColor3 = Color3.fromRGB(40, 190, 100), BorderSizePixel = 0 }, bilan)
+Style.arrondir(gains, 14)
+Style.relief(gains)
+Style.contour(gains, Style.Ivoire, 2.5, 0)
+Style.piece(gains, 32, UDim2.new(0, 32, 0.5, -2))
+local motGains = texte(gains, { Name = "Mot", Position = UDim2.fromOffset(44, 0), Size = UDim2.new(1, -52, 1, -4), TextSize = 25, Font = Style.Titre })
+Style.lisere(motGains, 2.5)
 function Interface.bilan(b, gagnes, ecran)
 	local victoire = #b.survivants > 0
 	tete.BackgroundColor3 = if victoire then CIEL else ORANGE
 	titre.Text = T(if victoire then "GagneCoureurs" else "GagneChasseurs")
-	local liste = {}
-	for i = 1, math.min(#b.survivants, 4) do
-		liste[i] = b.survivants[i]
+	passes:ClearAllChildren()
+	meilleurs:ClearAllChildren()
+	for i = 1, math.min(#b.survivants, 6) do
+		local n = b.survivants[i]
+		local f = ligne(passes, n, (i - 1) % 2 * 139, math.floor((i - 1) / 2) * 45, 133, 38)
+		if i == 6 and #b.survivants > 6 then
+			texte(f, { Name = "Nom", Size = UDim2.fromScale(1, 1), TextSize = 17, Font = Style.Titre, Text = "+ " .. #b.survivants - 5 })
+		else
+			portrait(f, n, 4, 30)
+			texte(f, { Name = "Nom", Position = UDim2.fromOffset(40, 0), Size = UDim2.new(1, -48, 1, 0), TextSize = 15, Font = Style.Titre, Text = n, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd })
+		end
 	end
-	if #b.survivants > 4 then
-		table.insert(liste, "+ " .. #b.survivants - 4)
-	end
-	passes.Text = if victoire then table.concat(liste, "\n") else "—"
-	local prises = {}
 	for i, p in b.prises do
-		prises[i] = i .. ".  " .. p.nom .. "  ×" .. p.n
+		local f = ligne(meilleurs, p.nom, 0, (i - 1) * 45, 276, 38)
+		local m = creer("Frame", { Name = "Rang", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 4, 0.5, 0), Size = UDim2.fromOffset(30, 30), BackgroundColor3 = MEDAILLES[i], BorderSizePixel = 0 }, f)
+		Style.arrondir(m, "rond")
+		texte(m, { Size = UDim2.fromScale(1, 1), TextSize = 19, Font = Style.Titre, Text = tostring(i), TextColor3 = ENCRE })
+		portrait(f, p.nom, 42, 30)
+		texte(f, { Name = "Nom", Position = UDim2.fromOffset(82, 0), Size = UDim2.new(1, -140, 1, 0), TextSize = 17, Font = Style.Titre, Text = p.nom, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd })
+		texte(f, { Name = "Prises", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 0), Size = UDim2.new(0, 50, 1, 0), TextSize = 21, Font = Style.Titre, TextColor3 = Style.Or, Text = "×" .. p.n, TextXAlignment = Enum.TextXAlignment.Right })
 	end
-	meilleurs.Text = if #prises > 0 then table.concat(prises, "\n") else "—"
-	motGains.Text = T("TuGagnes", gagnes)
+	for _, c in { { passes, #b.survivants }, { meilleurs, #b.prises } } do
+		if c[2] == 0 then
+			texte(c[1], { Name = "Vide", Size = UDim2.new(1, 0, 0, 60), TextSize = 18, TextColor3 = Style.Gris, Text = T("Personne") })
+		end
+	end
 	bilan.Visible = true
 	tailleBilan.Scale = 0.4
-	animer(tailleBilan, 0.35, { Scale = math.clamp((ecran.Y - 110) / 260, 0.8, 1.3) }, Enum.EasingStyle.Back)
+	animer(tailleBilan, 0.35, { Scale = math.clamp((ecran.Y - 96) / 296, 0.7, 1.3) }, Enum.EasingStyle.Back)
+	task.spawn(function() -- les pièces défilent
+		for k = 1, 12 do
+			motGains.Text = T("TuGagnes", math.floor(gagnes * k / 12))
+			task.wait(0.06)
+		end
+	end)
 end
 ------------------------------------------------ héros ou poulet : deux grands boutons avec un petit personnage 3D
 local question = creer("Frame", { Name = "Question", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.59), Size = UDim2.fromOffset(500, 246), BackgroundTransparency = 1, Visible = false, ZIndex = 6 }, gui)
@@ -285,6 +332,7 @@ end
 for i, choix in { "Heros", "Poulet" } do
 	local b = creer("TextButton", { Name = choix, Position = UDim2.fromOffset((i - 1) * 256, 46), Size = UDim2.fromOffset(244, 200), Text = "", AutoButtonColor = false, Modal = true, BackgroundColor3 = if i == 1 then Style.Sang else Style.Ciel, BorderSizePixel = 0, ZIndex = 6 }, question)
 	Style.arrondir(b, 18)
+	Style.degrade(b, Color3.new(1, 1, 1), Color3.fromRGB(150, 130, 190))
 	Style.contour(b, Style.Or, 4, 0)
 	Style.ampoules(b, 244, 8)
 	local vue = creer("ViewportFrame", { Name = "Vue", Position = UDim2.fromOffset(6, 8), Size = UDim2.new(1, -12, 0, 102), BackgroundTransparency = 1, Ambient = Color3.fromRGB(180, 180, 185), LightColor = Color3.fromRGB(255, 250, 235), LightDirection = Vector3.new(-0.5, -1, 0.8), ZIndex = 7 }, b)
