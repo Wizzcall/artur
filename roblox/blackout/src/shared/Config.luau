@@ -151,7 +151,6 @@ Config.Paroles = {
 	"Rodod... tnafne'l... odod...",
 }
 Config.ParolesChasse = {
-	"TROUVÉ !",
 	"Ne cours pas dans la maison !",
 	"Donne-moi ta peau !",
 }
@@ -166,7 +165,7 @@ Config.ParolesNom = { -- avec ton nom ; à défaut, sans
 Config.PiecesSemee = 10 -- bonus de fin par poursuite semée (10 au maximum)
 Config.LenteurBave = 0.65 -- marcher dans sa bave ralentit
 -- Ce qu'elle te dit au moment où elle t'attrape
-Config.ParolesCapture = { "Je t'ai trouvé.", "Je sens ta peur, mon petit.", "Mamie a faim." }
+Config.ParolesCapture = { "Je sens ta peur, mon petit.", "Mamie a faim." }
 
 -- Cartons lus à voix haute : { texte, durée minimale, voix }
 Config.Intro = {

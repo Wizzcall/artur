@@ -72,10 +72,8 @@ La Veilleuse|Mamie a faim.|Granny is hungry.|Oma hat Hunger.|La abuela tiene ham
 La Veilleuse|Je me suis cousue une peau toute neuve.|I sewed myself a brand new skin.|Ich habe mir eine ganz neue Haut genäht.|Me he cosido una piel nueva.
 La Veilleuse|Emma aussi se cachait là.|Emma used to hide there too.|Emma hat sich auch dort versteckt.|Emma también se escondía ahí.
 La Veilleuse|Rodod... tnafne'l... odod...|Ybab... elttil... hsuh...|Nielednik... falhcs...|Oñin... etemréud...
-La Veilleuse|TROUVÉ !|FOUND YOU!|GEFUNDEN!|¡TE ENCONTRÉ!
 La Veilleuse|Ne cours pas dans la maison !|No running in the house!|Im Haus wird nicht gerannt!|¡No corras por la casa!
 La Veilleuse|Donne-moi ta peau !|Give me your skin!|Gib mir deine Haut!|¡Dame tu piel!
-La Veilleuse|Je t'ai trouvé.|I found you.|Ich habe dich gefunden.|Te he encontrado.
 La Veilleuse|Je sais que tu es là.|I know you're there.|Ich weiß, dass du da bist.|Sé que estás ahí.
 La Veilleuse|Viens voir Mamie.|Come to Granny.|Komm zu Oma.|Ven con la abuela.
 La Veilleuse|Sors de ta cachette.|Come out of hiding.|Komm raus aus deinem Versteck.|Sal de tu escondite.
