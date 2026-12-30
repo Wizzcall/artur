@@ -483,6 +483,19 @@ if process.args[1] == "apercu" then
 		appliquer(m.Corps)
 		exporterScene({ m }, mode .. ".json")
 	end
+	-- Emma et Maissan, de dos puis tête tournée
+	local filles = executer(jeu:GetService("StarterPlayer").StarterPlayerScripts.Client.Filles)
+	local mf = filles.placer(Vector3.zero, Vector3.new(0, 0, -9))
+	for i, k in { 0, 1 } do
+		filles.regarder(k)
+		for _, passe in { 1, 2, 3 } do
+			for _, q in mf:GetChildren() do
+				local w = q:FindFirstChild("Joint")
+				if w then q.CFrame = w.Part0.CFrame * w.C0 end
+			end
+		end
+		exporterScene({ mf }, "filles" .. i .. ".json")
+	end
 	-- Le screamer, à quatre instants
 	ws.CurrentCamera = roblox.Instance.new("Camera")
 	ws.CurrentCamera.FieldOfView = 70
@@ -1059,7 +1072,7 @@ local ensemble = true
 for i = 2, 4 do ensemble = ensemble and amis[i][1]:GetAttribute("Statut") == "EnJeu" end
 verifier("les quatre jouent, difficulté Difficile, 2 vies", ensemble and ws:GetAttribute("Difficulte") == "Difficile" and ws:GetAttribute("Vies") == 2 and amis[5][1]:GetAttribute("Statut") == "Hall")
 -- Effrayer un ami : offert en mode test, une fois par cible et par répit
-verifier("bouton visible à plusieurs", attendre(function() for _, f in gui.Hud:GetChildren() do if f.ClassName == "TextButton" and f.Text == "Effrayer un ami" then return f.Visible end end return false end, 5))
+verifier("bouton visible à plusieurs", attendre(function() for _, f in gui.Hud:GetChildren() do if f.Name == "Effrayer" then return f.Visible end end return false end, 5))
 agir(a, "Effrayer", "1")
 agir(a, "Effrayer", "5")
 agir(a, "Produit", "Frayeur")

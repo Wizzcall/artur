@@ -577,6 +577,7 @@ Config.Difficultes = {
 Config.PiecesChapitre = { 40, 80, 100, 100, 80, 120, 120, 0 }
 Config.PiecesFin = { Mauvaise = 150, Bonne = 300 }
 Config.PiecesQuotidien = 50 -- multiplié par la série de jours (7 max)
+Config.ImageFrayeur = 121184103216706 -- icône du produit : la tête du monstre
 Config.RepitFrayeur = 30 -- secondes minimum entre deux frayeurs sur la même personne
 Config.ProtectionRetour = 8 -- secondes d'invisibilité après un retour
 
@@ -2841,6 +2842,10 @@ function DESSINS.Enfant(cf, e)
 	end
 	trait(cf, -1 * e, -1.7 * e, 1 * e, -1.7 * e, 0.1 * e, rgb(150, 74, 96))
 end
+function DESSINS.Amies(cf, e) -- Emma et Maissan, main dans la main
+	DESSINS.Enfant(cf * CFrame.new(-1.4 * e, 0, 0), e)
+	DESSINS.Enfant(cf * CFrame.new(1.4 * e, 0, 0), e)
+end
 function DESSINS.Maison(cf, e)
 	trait(cf, -2 * e, -2 * e, -2 * e, 1 * e, 0.12 * e, ENCRE)
 	trait(cf, 2 * e, -2 * e, 2 * e, 1 * e, 0.12 * e, ENCRE)
@@ -3028,8 +3033,8 @@ local function paysDePapier()
 	end
 	-- Dessins géants dressés comme des murs : ils cachent la vue
 	for _, d in {
-		{ -438, 122, 20, 16, 0.4, "Dame", 1.25 }, { -384, 116, 17, 13, -0.5, "Maison", 2 }, { -406, 142, 18, 14, 0, "Enfant", 2.1 },
-		{ -442, 172, 17, 14, 1.3, "Enfant", 2 }, { -376, 156, 20, 16, -1.2, "Dame", 1.25 }, { -404, 178, 22, 17, 3, "Dame", 1.35 }, { -424, 152, 14, 11, 1.9, "Maison", 1.6 }, { -390, 192, 16, 12, 2.7, "Maison", 1.8 },
+		{ -438, 122, 20, 16, 0.4, "Dame", 1.25 }, { -384, 116, 17, 13, -0.5, "Maison", 2 }, { -406, 142, 18, 14, 0, "Amies", 1.8 },
+		{ -442, 172, 17, 14, 1.3, "Amies", 1.75 }, { -376, 156, 20, 16, -1.2, "Dame", 1.25 }, { -404, 178, 22, 17, 3, "Dame", 1.35 }, { -424, 152, 14, 11, 1.9, "Maison", 1.6 }, { -390, 192, 16, 12, 2.7, "Maison", 1.8 },
 	} do
 		feuille(CFrame.new(d[1], d[4] / 2 - 0.3, d[2]) * CFrame.Angles(math.rad(-3), d[5], math.rad(2)), d[3], d[4], d[6], d[7], true)
 	end
@@ -3372,7 +3377,8 @@ function Histoire.coin(c)
 		return entre
 	end)
 	c.objectif("")
-	c.parler("Emma", "Tu as trouvé ma cachette. Entre. Ici, c'est moi qui dessine.")
+	c.parler("Emma", "Tu as trouvé notre cachette. Entre.")
+	c.parler("Maissan", "Ici, c'est nous qui dessinons.", 2.6)
 	c.noir(1.2)
 	c.effet("Son", "Papier", 1.6)
 	c.tousVers(K.entree)
@@ -3406,12 +3412,12 @@ function Histoire.coin(c)
 		workspace:SetAttribute("Signe", signe) -- repris par le journal et les essais
 		if tour < 3 then
 			c.objectif((if tour == 1 then "" else "Le même couloir. Encore.  ") .. "« " .. COMPTINES[signe][1] .. " »", fin)
-			c.parler("Emma", COMPTINES[signe][1])
+			c.parler(if tour == 1 then "Emma" else "Maissan", COMPTINES[signe][1])
 		else
-			-- Au troisième tour, la voix ment. Emma, elle, écrit.
+			-- Au troisième tour, la voix ment. Emma et Maissan, elles, écrivent.
 			local faux = Envers.SIGNES[bon % 3 + 1]
 			c.objectif("Quelque chose est écrit par terre, au milieu du couloir", Vector3.new(-404, 1, 1.6), fin)
-			feuille = c.note(-404, 0.1, 1.6, "Écrit au crayon", "Ce n'est pas moi qui chante.\n\nElle a pris ma voix.\n\nMoi, il me reste mes crayons.\n\n« " .. COMPTINES[signe][1] .. " »")
+			feuille = c.note(-404, 0.1, 1.6, "Écrit au crayon", "Ce n'est pas nous qui chantons.\n\nElle a pris nos voix.\n\nNous, il nous reste nos crayons.\nEmma et Maissan\n\n« " .. COMPTINES[signe][1] .. " »")
 			c.parler("Emma", "Cette fois, c'est facile. C'est " .. COMPTINES[faux][2] .. ". Dépêche-toi.")
 		end
 		-- Les lampes meurent derrière celui qui avance ; ce qui le suit n'a pas besoin de lumière
@@ -3499,8 +3505,9 @@ function Histoire.papier(c)
 	c.tousVers(P.entree)
 	local n, assemble, restantes = 0, false, {}
 	task.wait(1.5)
-	c.parler("Toi", "Des arbres en papier... C'est le dessin d'Emma. Je suis dedans.")
-	c.parler("Emma", "J'ai déchiré mon histoire en cinq. Retrouve les pages, avant qu'il ne les mange.")
+	c.effet("Filles", Vector3.new(-406, 0, 126), Vector3.new(-406, 0, 160), 5)
+	c.parler("Toi", "Des arbres en papier... C'est leur dessin. Je suis dedans.")
+	c.parler("Maissan", "On a déchiré notre histoire en cinq. Retrouve les pages, avant qu'il ne les mange.")
 	local function maj()
 		if n == #P.pages then
 			c.objectif("Recolle l'histoire sur le lit d'Emma, au milieu des bougies", P.lit)
@@ -3530,8 +3537,8 @@ function Histoire.papier(c)
 			elseif n == 3 then
 				task.wait(6)
 				c.effet("Clignoter", 2)
-				c.parler("Emma", "Viens, je suis là. Juste derrière l'arbre.", 3)
-				c.parler("Toi", "...Emma n'a plus de voix.", 2.2)
+				c.parler("Emma", "Viens, on est là. Juste derrière l'arbre.", 3)
+				c.parler("Toi", "...Elles n'ont plus de voix.", 2.2)
 			end
 		end)
 	end
@@ -3552,7 +3559,7 @@ function Histoire.papier(c)
 	task.wait(1.5)
 	c.parler("Toi", "Ce n'était pas Mamie. Ça n'a jamais été Mamie.")
 	if c.ours() then
-		c.parler("Toi", "Nono bouge dans ma main. Il montre la sortie.")
+		c.parler("Toi", "Nono bouge dans ma main. Il montre la sortie. Tenez bon, toutes les deux.")
 	end
 	c.effet("Note", "Au dos des pages", "Il a organisé une fête pour toi, dans la grande pièce noire.\n\nIl y a des bougies, et des invités très sages.\n\nIls ne bougent que si tu ne les regardes PAS.\n\nAllume tout. Et regarde qui est dans la boîte.")
 	task.wait(6)
@@ -3876,9 +3883,9 @@ local function note(x, y, z, titre, texte, rappel)
 end
 -- Souvenirs : photos cachées, payées une seule fois par histoire
 local SOUVENIRS = {
-	{ -13.6, 0.12, 22, "Été, dix ans plus tôt", "Emma souffle ses huit bougies.\n\nAu fond, dans l'encadrement de la porte, quelqu'un de trop grand applaudit." },
-	{ 5.6, 0.12, -11.4, "Le débarras", "Emma joue à cache-cache.\n\nAu dos : « Mamie me trouve toujours. Même quand je ne respire plus. »" },
-	{ 5.8, 13.12, 3.4, "Photo de famille", "Toi, Emma, Mamie Odette.\n\nLe visage de Mamie a été gratté avec un ongle." },
+	{ -13.6, 0.12, 22, "Été, dix ans plus tôt", "Emma souffle ses huit bougies. Maissan lui tient la main, comme toujours.\n\nAu fond, dans l'encadrement de la porte, quelqu'un de trop grand applaudit." },
+	{ 5.6, 0.12, -11.4, "Le débarras", "Emma et Maissan jouent à cache-cache, serrées dans la même cachette.\n\nAu dos : « Mamie nous trouve toujours. Même quand on ne respire plus. »" },
+	{ 5.8, 13.12, 3.4, "Photo de famille", "Toi, Mamie Odette, Emma. Et Maissan, bien sûr : jamais l'une sans l'autre.\n\nLe visage de Mamie a été gratté avec un ongle." },
 	{ 20.6, 0.12, -13.4, "Jour d'enterrement", "Tout le monde est en noir autour du cercueil.\n\nÀ la fenêtre de l'étage, une silhouette regarde la cérémonie." },
 	{ -9, -12.88, -24.6, "Dernière photo", "La photo est toute noire.\n\nEn la penchant vers la lampe, tu distingues deux petits points blancs.\n\nElle est datée d'aujourd'hui." },
 }
@@ -3980,7 +3987,7 @@ local function chapitre1()
 	parler("Toi", "Cette odeur... On vient de faire à manger ?")
 	objectif("Va voir dans la cuisine", Vector3.new(18.6, 3.6, 13))
 	local table_ = false
-	note(18.6, 3.05, 13, "Sous une assiette encore chaude", "La table est mise pour trois.\n\nUne assiette pour Emma.\nUne pour Mamie.\nLa troisième porte ton prénom.\n\n« Mange avant que ça refroidisse.\nJ'ai laissé le téléphone décroché pour toi. »", function()
+	note(18.6, 3.05, 13, "Sous une assiette encore chaude", "La table est mise pour quatre.\n\nUne assiette pour Emma.\nUne pour Maissan, collée à la sienne.\nUne pour Mamie.\nLa quatrième porte ton prénom.\n\n« Mange avant que ça refroidisse.\nJ'ai laissé le téléphone décroché pour toi. »", function()
 		table_ = true
 	end)
 	attendre(function()
@@ -4013,11 +4020,12 @@ local function chapitre1()
 	Carte.jouer(tel, "Interrupteur", 1)
 	task.wait(0.8)
 	parler("Emma", "...Tu es là. Je savais que tu reviendrais.")
-	parler("Toi", "Emma ?! C'est impossible... Tu as disparu il y a dix ans !")
-	parler("Emma", "Je suis dans ma chambre. Monte. Vite.")
+	parler("Toi", "Emma ?! C'est impossible... Maissan et toi, vous avez disparu il y a dix ans !")
+	parler("Maissan", "Je suis avec elle. Je ne l'ai jamais lâchée.")
+	parler("Emma", "On est dans ma chambre. Monte. Vite.")
 	Carte.jouer(tel, "Chuchotement", 1.6)
 	parler("Emma", "Et surtout... ne fais pas de bruit. Elle dort.")
-	objectif("Monte à l'étage et trouve la chambre d'Emma", Vector3.new(20, 17, -8))
+	objectif("Monte à l'étage : Emma et Maissan sont dans la chambre d'Emma", Vector3.new(20, 17, -8))
 
 	local frappe = false
 	Carte.portes.Emma.siVerrou = function(joueur)
@@ -4028,11 +4036,11 @@ local function chapitre1()
 		return frappe
 	end)
 	Carte.portes.Emma.siVerrou = nil
-	parler("Toi", "Emma ? Ouvre, c'est moi !", 2)
+	parler("Toi", "Emma ? Maissan ? Ouvrez, c'est moi !", 2)
 	Carte.jouer(Carte.portes.Emma.part, "Coups", 2.5)
 	task.wait(2.2)
 	parler("Emma", "Elle a pris la clé. Elle ferme toujours à clé.")
-	parler("Emma", "Chut... Elle est juste derrière toi.", 2.6)
+	parler("Maissan", "Chut... Elle est juste derrière toi.", 2.6)
 
 	-- Première apparition, au bout du couloir
 	effet("Clignoter", 3.4)
@@ -4110,7 +4118,7 @@ local function chapitre2()
 		end)
 	end
 	maj()
-	note(-19, 1.85, 12.4, "Lettre jamais envoyée", "Docteur,\n\nMa petite Emma ne dort plus. Elle dit que je viens la regarder la nuit.\n\nMais moi, la nuit, je dors.\n\nQui la regarde, alors ?\n\n— Odette")
+	note(-19, 1.85, 12.4, "Lettre jamais envoyée", "Docteur,\n\nMa petite Emma ne dort plus, et son amie Maissan non plus. Elles disent que je viens les regarder la nuit.\n\nMais moi, la nuit, je dors.\n\nQui les regarde, alors ?\n\n— Odette")
 	note(3, 16.25, 19.7, "Avis de recherche", "EMMA, 8 ANS\n\nVue pour la dernière fois dans la maison de sa grand-mère.\n\nPortes et fenêtres étaient fermées de l'intérieur.")
 
 	souvenirs(1, 3)
@@ -4216,10 +4224,10 @@ local function chapitre3()
 	local textes = {
 		"Quelqu'un a écrit avec le doigt, de l'intérieur du miroir :\n\n« Le PREMIER, c'est " .. chiffres[1] .. ".\nElle les compte quand elle croit que je dors. »",
 		"Toutes les dates sont barrées. Une seule est entourée, d'une écriture d'enfant :\n\n« Le DEUXIÈME, c'est " .. chiffres[2] .. ". »",
-		"« ... la grand-mère, Odette, a été retrouvée sans vie dans son lit, TROIS JOURS AVANT la disparition de l'enfant. »\n\nDans la marge :\n« Le TROISIÈME, c'est " .. chiffres[3] .. ". »",
+		"« ... la grand-mère, Odette, a été retrouvée sans vie dans son lit, TROIS JOURS AVANT la disparition d'Emma et de Maissan. »\n\nDans la marge :\n« Le TROISIÈME, c'est " .. chiffres[3] .. ". »",
 	}
 	parler("Emma", "Le coffre de la bibliothèque. Elle y cache ma clé.")
-	parler("Emma", "J'ai laissé les chiffres pour toi. Salle de bain, cuisine, bureau.")
+	parler("Maissan", "On a laissé les chiffres pour toi. Salle de bain, cuisine, bureau.")
 	maj()
 	for i, d in INDICES do
 		note(d[3], d[4], d[5], d[2], textes[i], function()
@@ -4230,12 +4238,13 @@ local function chapitre3()
 			end
 		end)
 	end
-	note(-12.4, -10.85, -6.5, "Dessin d'enfant", "Un dessin au crayon. Une petite fille tient un OURS par la patte.\n\nDerrière elle, une très grande dame.\n\n« Avec Nono, elle ne peut pas m'attraper. Il est tombé dans le noir, sous la maison. »")
+	note(-12.4, -10.85, -6.5, "Dessin d'enfant", "Un dessin au crayon. Deux petites filles se tiennent par la main. L'une serre un OURS.\n\nDerrière elles, une très grande dame.\n\n« Avec Nono, elle ne peut pas nous attraper. Il est tombé dans le noir, sous la maison. »")
 	souvenirs(1, 5)
 	poser("Ours", 21.5, -13, -22, "Prendre", "Ours en peluche", true, function()
 		ours = true
 		effet("Son", "BoiteMusique", 0.7)
 		parler("Emma", "Nono ! Tu l'as trouvé... Garde-le. Ne le lâche pas.")
+		parler("Maissan", "Tant que tu l'as, elle ne peut pas nous séparer.")
 	end)
 
 	local _, coffre = Carte.objet("Coffre", -25.5, 0, -10.2)
@@ -4282,17 +4291,20 @@ local function chapitre3()
 		return ouverte
 	end)
 	Veilleuse.cacher()
-	objectif("Trouve Emma", Vector3.new(20, 16, -18))
+	objectif("Trouve Emma et Maissan", Vector3.new(20, 16, -18))
 	attendre(function()
 		return quelquunDans("ChambreEmma")
 	end)
 	effet("Son", "BoiteMusique", 0.8)
-	task.wait(2)
-	parler("Toi", "Emma ?... Il n'y a personne. Tout est couvert de poussière.")
+	effet("Filles", Vector3.new(19.4, 13.12, -23.6), Vector3.new(19.4, 13.12, -40), 3.4) -- de dos, devant la fenêtre
+	task.wait(1)
+	parler("Toi", "Emma... Maissan...", 2.6)
+	task.wait(1.4)
+	parler("Toi", "Il n'y a plus personne. Tout est couvert de poussière.")
 	local lu = false
 	objectif("Lis le journal, sur le bureau d'Emma", Vector3.new(12, 16.3, -26))
 	poser("Journal", 12, 15.8, -26, "Lire", "Journal d'Emma", false, function(joueur)
-		Effet:FireClient(joueur, "Note", "Journal d'Emma", "Mamie est morte lundi. Tout le monde a pleuré.\n\nMardi, elle est revenue me border.\n\nMercredi, le téléphone a sonné. C'était MA voix. Elle disait de monter.\n\nN'écoute pas ma voix. Ce n'est pas moi.\n\nElle imite ceux qu'on aime.")
+		Effet:FireClient(joueur, "Note", "Journal d'Emma", "Mamie est morte lundi. Tout le monde a pleuré.\n\nMardi, elle est revenue nous border, Maissan et moi.\n\nMercredi, le téléphone a sonné. C'étaient NOS voix. Elles disaient de monter.\n\nN'écoute pas nos voix. Ce n'est pas nous.\n\nElle imite ceux qu'on aime.")
 		lu = true
 	end)
 	attendre(function()
@@ -4352,7 +4364,7 @@ local function chapitreFinal()
 	task.spawn(function()
 		task.wait(3.5)
 		if n == session and not dehors then
-			parler("Emma", "Attends-moi ! Tu m'abandonnes encore ?", 2.6)
+			parler("Emma", "Attends-nous ! Tu nous abandonnes encore ?", 2.6)
 		end
 	end)
 	attendre(function()
@@ -92617,7 +92629,118 @@ return Commandes
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="1248">
+        <Item class="ModuleScript" referent="1248">
+          <Properties>
+            <string name="Name">Filles</string>
+            <string name="Source"><![CDATA[-- Emma et Maissan : deux petites silhouettes, toujours main dans la main. Jamais l'une sans l'autre.
+local Filles = {}
+local rgb = Color3.fromRGB
+local modele, racine, tetes
+
+local function construire()
+	modele = Instance.new("Model")
+	modele.Name = "Filles"
+	racine = Instance.new("Part")
+	racine.Name, racine.Transparency, racine.Size = "Base", 1, Vector3.one
+	racine.Anchored, racine.CanCollide, racine.CanQuery, racine.CanTouch = true, false, false, false
+	racine.CFrame = CFrame.new(0, -650, 0)
+	racine.Parent = modele
+	tetes = {}
+	local function boule(parent, x, y, z, rx, ry, rz, couleur, r, tissu)
+		local p = Instance.new("Part")
+		p.Name = "Fille"
+		p.Size = Vector3.new(rx, ry, rz) * 2
+		p.Color, p.Material = couleur, if tissu then Enum.Material.Fabric else Enum.Material.SmoothPlastic
+		p.CanCollide, p.CanQuery, p.CanTouch, p.Massless = false, false, false, true
+		local m = Instance.new("SpecialMesh")
+		m.MeshType = Enum.MeshType.Sphere
+		m.Parent = p
+		local w = Instance.new("Weld")
+		w.Name = "Joint"
+		w.Part0, w.Part1, w.C0 = parent, p, CFrame.new(x, y, z) * (r or CFrame.new())
+		w.Parent = p
+		p.CFrame = parent.CFrame * w.C0
+		p.Parent = modele
+		return p
+	end
+	local PEAU, CHAUSSETTE, CUIR = rgb(172, 146, 128), rgb(178, 174, 164), rgb(30, 20, 18)
+	for i, f in {
+		{ x = -0.72, robe = rgb(142, 74, 92), col = rgb(186, 172, 164), cheveux = rgb(70, 42, 26), nom = "Emma" },
+		{ x = 0.72, robe = rgb(62, 84, 128), col = rgb(180, 182, 190), cheveux = rgb(16, 12, 12), nom = "Maissan" },
+	} do
+		local x, cote = f.x, if i == 1 then 1 else -1 -- `cote` : vers l'autre
+		for _, s in { -1, 1 } do
+			boule(racine, x + s * 0.17, 0.62, 0, 0.1, 0.5, 0.1, CHAUSSETTE)
+			boule(racine, x + s * 0.17, 0.12, -0.08, 0.13, 0.12, 0.22, CUIR)
+		end
+		-- Robe évasée, col, manches
+		boule(racine, x, 1.2, 0, 0.52, 0.34, 0.44, f.robe, nil, true)
+		boule(racine, x, 1.5, 0, 0.42, 0.42, 0.34, f.robe, nil, true)
+		boule(racine, x, 1.95, 0, 0.31, 0.46, 0.23, f.robe, nil, true)
+		boule(racine, x, 2.34, -0.01, 0.23, 0.08, 0.2, f.col, nil, true)
+		boule(racine, x + cote * 0.3, 2.14, 0, 0.14, 0.19, 0.14, f.robe, CFrame.Angles(0, 0, cote * 0.5), true)
+		boule(racine, x - cote * 0.3, 2.14, 0, 0.14, 0.19, 0.14, f.robe, CFrame.Angles(0, 0, -cote * 0.3), true)
+		-- Un bras le long du corps, l'autre tendu vers la main de l'amie
+		boule(racine, x - cote * 0.4, 1.72, 0, 0.075, 0.44, 0.075, PEAU, CFrame.Angles(0, 0, -cote * 0.16))
+		boule(racine, x + cote * 0.52, 1.73, -0.02, 0.075, 0.47, 0.075, PEAU, CFrame.Angles(0, 0, cote * 0.52))
+		boule(racine, x + cote * 0.7, 1.34, -0.03, 0.1, 0.12, 0.09, PEAU)
+		boule(racine, x, 2.44, 0, 0.1, 0.14, 0.1, PEAU)
+		-- Tête (pivot au cou)
+		local t = boule(racine, x, 2.86, 0, 0.36, 0.41, 0.36, PEAU)
+		t.Name = f.nom
+		tetes[f.nom] = { t, CFrame.new(x, 2.86, 0) }
+		for _, s in { -1, 1 } do
+			boule(t, s * 0.13, 0.02, -0.325, 0.045, 0.06, 0.03, rgb(8, 7, 8))
+		end
+		boule(t, 0, 0.12, 0.07, 0.4, 0.38, 0.37, f.cheveux, nil, true)
+		boule(t, 0, 0.27, -0.16, 0.33, 0.13, 0.22, f.cheveux, nil, true)
+		if i == 1 then -- Emma : longs cheveux lisses et ruban
+			boule(t, 0, -0.32, 0.22, 0.33, 0.6, 0.16, f.cheveux, nil, true)
+			boule(t, 0, 0.34, 0.3, 0.2, 0.09, 0.07, rgb(150, 40, 44), nil, true)
+		else -- Maissan : deux couettes bouclées
+			for _, s in { -1, 1 } do
+				for b = 0, 3 do
+					boule(t, s * (0.42 + (b % 2) * 0.06), 0.14 - b * 0.19, 0.12, 0.16 - b * 0.015, 0.15, 0.16 - b * 0.015, f.cheveux, nil, true)
+				end
+				boule(t, s * 0.38, 0.27, 0.12, 0.07, 0.07, 0.09, rgb(176, 176, 190), nil, true)
+			end
+		end
+	end
+	local l = Instance.new("PointLight")
+	l.Color, l.Range, l.Brightness = rgb(150, 170, 214), 9, 0.55
+	local a = Instance.new("Attachment")
+	a.Position = Vector3.new(0, 3.4, -2)
+	a.Parent = racine
+	l.Parent = a
+	modele.Parent = workspace
+end
+
+-- Tête : 0 = droit devant, 1 = tournée par-dessus l'épaule
+function Filles.regarder(k)
+	for nom, t in tetes do
+		t[1].Joint.C0 = t[2] * CFrame.Angles(0, (if nom == "Emma" then -1 else 1) * 2.3 * k, 0.12 * k * (if nom == "Emma" then 1 else -1))
+	end
+end
+-- `sol` : à leurs pieds ; `vers` : ce qu'elles regardent
+function Filles.placer(sol, vers)
+	if not modele then
+		construire()
+	end
+	Filles.regarder(0)
+	racine.CFrame = CFrame.lookAt(sol, Vector3.new(vers.X, sol.Y, vers.Z))
+	return modele
+end
+function Filles.cacher()
+	if racine then
+		racine.CFrame = CFrame.new(0, -650, 0)
+	end
+end
+
+return Filles
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="LocalScript" referent="1249">
           <Properties>
             <string name="Name">Principal</string>
             <string name="Source"><![CDATA[-- Côté joueur : menu, sous-titres, notes, coffre, mort, fins, lampe et ambiance.
@@ -92640,6 +92763,7 @@ local Sons = require(Dossier:WaitForChild("Sons"))
 local Voix = require(Dossier:WaitForChild("Voix"))
 local Traque = require(Dossier:WaitForChild("Traque"))
 local Screamer = require(Dossier:WaitForChild("Screamer"))
+local Filles = require(Dossier:WaitForChild("Filles"))
 local Commandes = require(Dossier:WaitForChild("Commandes"))
 local Notifier, Dialogue = ReplicatedStorage:WaitForChild("Notifier"), ReplicatedStorage:WaitForChild("Dialogue")
 local Effet, Capture = ReplicatedStorage:WaitForChild("Effet"), ReplicatedStorage:WaitForChild("Capture")
@@ -92766,7 +92890,7 @@ local parole = texte(sousTitre, { Position = UDim2.fromOffset(0, 26), Size = UDi
 local info = texte(recit, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.24), Size = UDim2.fromOffset(680, 36), Font = Style.Titre, TextSize = 25, TextTransparency = 1, TextStrokeTransparency = 1 })
 
 local numeroParole, numeroInfo = 0, 0
-local COULEURS = { Toi = Style.Gris, Emma = Color3.fromRGB(196, 142, 158), ["La Veilleuse"] = Color3.fromRGB(214, 48, 40), Mamie = Color3.fromRGB(150, 170, 206) }
+local COULEURS = { Toi = Style.Gris, Emma = Color3.fromRGB(196, 142, 158), Maissan = Color3.fromRGB(128, 158, 206), ["La Veilleuse"] = Color3.fromRGB(214, 48, 40), Mamie = Color3.fromRGB(150, 170, 206) }
 local finParole = 0
 local function sousTitrer(qui, contenu, duree)
 	finParole = os.clock() + duree
@@ -93090,11 +93214,19 @@ local function actualiserSalon()
 end
 
 ------------------------------------------------ effrayer un ami
-local boutonPeur = bouton(hud, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -34, 0, 134), Size = UDim2.fromOffset(188, 48), Text = "Effrayer un ami", TextSize = 20, Modal = false, Visible = false }, false, function() end)
-local peur = creer("Frame", { Name = "Peur", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -34, 0, 190), Size = UDim2.fromOffset(300, 60), BackgroundColor3 = Style.Nuit, BackgroundTransparency = 0.08, BorderSizePixel = 0, Visible = false }, hud)
+-- Carte à droite de l'écran : la tête du monstre, le nom, le prix
+local boutonPeur = bouton(hud, { Name = "Effrayer", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -34, 0, 138), Size = UDim2.fromOffset(136, 176), Text = "", Modal = false, Visible = false }, false, function() end)
+boutonPeur.ClipsDescendants = true
+Style.contour(boutonPeur, Style.Sang, 2.4, 0)
+local tetePeur = creer("ImageLabel", { Position = UDim2.fromOffset(6, 6), Size = UDim2.new(1, -12, 0, 112), BackgroundColor3 = Color3.fromRGB(40, 4, 5), BorderSizePixel = 0, Image = "rbxassetid://" .. Config.ImageFrayeur, ScaleType = Enum.ScaleType.Crop }, boutonPeur)
+Style.arrondir(tetePeur, 5)
+texte(boutonPeur, { Position = UDim2.new(0, 0, 0, 120), Size = UDim2.new(1, 0, 0, 26), Text = "EFFRAYER", Font = Style.Titre, TextSize = 23 })
+local prixBouton = texte(boutonPeur, { Position = UDim2.new(0, 0, 0, 146), Size = UDim2.new(1, 0, 0, 22), TextSize = 17, TextColor3 = Style.Or })
+suivreProduit(prixBouton, "Frayeur")
+local peur = creer("Frame", { Name = "Peur", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -182, 0, 138), Size = UDim2.fromOffset(300, 60), BackgroundColor3 = Style.Nuit, BackgroundTransparency = 0.08, BorderSizePixel = 0, Visible = false }, hud)
 Style.arrondir(peur, 6)
 Style.contour(peur, Style.Sang, 1.4, 0.2)
-texte(peur, { Position = UDim2.fromOffset(16, 8), Size = UDim2.new(1, -32, 0, 24), Text = "Qui veux-tu terrifier ?", Font = Style.Titre, TextSize = 22, TextXAlignment = Enum.TextXAlignment.Left })
+texte(peur, { Position = UDim2.fromOffset(16, 8), Size = UDim2.new(1, -32, 0, 24), Name = "Question", Text = "Qui veux-tu terrifier ?", Font = Style.Titre, TextSize = 22, TextXAlignment = Enum.TextXAlignment.Left })
 local prixPeur = texte(peur, { Position = UDim2.fromOffset(16, 32), Size = UDim2.new(1, -32, 0, 18), TextSize = 13, TextColor3 = Style.Or, TextXAlignment = Enum.TextXAlignment.Left })
 suivreProduit(prixPeur, "Frayeur")
 local lignesPeur = {}
@@ -93122,10 +93254,8 @@ local function actualiserPeur()
 		b.Visible = i <= n
 	end
 	peur.Size = UDim2.fromOffset(300, 64 + n * 56)
-	boutonPeur.Visible = n > 0
-	if n == 0 then
-		peur.Visible = false
-	end
+	boutonPeur.Visible = true
+	peur.Question.Text = if n > 0 then "Qui veux-tu terrifier ?" else "Invite un ami pour l'effrayer"
 end
 
 ------------------------------------------------ mort
@@ -93160,7 +93290,7 @@ function EFFETS.Intro()
 	enCinematique = true
 	noir.BackgroundTransparency = 0
 	afficherCarton("23 h 47.\nTon téléphone a sonné. Un numéro que tu connais par cœur :\ncelui de la maison de Mamie.", 4.4)
-	afficherCarton("La ligne est coupée depuis dix ans.\nDepuis la nuit où ta petite sœur Emma a disparu.", 4.2)
+	afficherCarton("La ligne est coupée depuis dix ans.\nDepuis la nuit où ta petite sœur Emma et Maissan,\nson inséparable amie, ont disparu ensemble.", 4.2)
 	afficherCarton("Tu as pris la voiture.", 1.9)
 	enCinematique = false
 	animer(noir, 2.2, { BackgroundTransparency = 1 })
@@ -93251,6 +93381,25 @@ function EFFETS.Noir(duree)
 		animer(noir, 1.1, { BackgroundTransparency = 1 })
 	end
 end
+-- Emma et Maissan apparaissent, tournent la tête ensemble, et s'effacent
+local passageFilles = 0
+function EFFETS.Filles(sol, vers, duree)
+	passageFilles += 1
+	local n = passageFilles
+	Filles.placer(sol, vers)
+	task.wait(duree * 0.6)
+	local debut = os.clock()
+	while os.clock() - debut < duree * 0.4 and n == passageFilles do
+		Filles.regarder(math.min(1, (os.clock() - debut) / 0.7))
+		RunService.RenderStepped:Wait()
+	end
+	if n == passageFilles then
+		clignoteJusqua = os.clock() + 0.6
+		Sons.jouer("Chuchotement2", 0.9)
+		task.wait(0.2)
+		Filles.cacher()
+	end
+end
 -- Un ami a payé pour ça
 function EFFETS.Frayeur(auteur)
 	if Screamer.actif or statut() ~= "EnJeu" then
@@ -93313,14 +93462,14 @@ function EFFETS.Fin(bonne, gain)
 	task.wait(1.4)
 	if bonne then
 		afficherCarton("Tu cours sous la pluie, l'ours serré contre toi.\nDerrière, la maison s'éteint. Pièce après pièce.", 5)
-		afficherCarton("Dans l'herbe, une petite fille te sourit.\nPuis il n'y a plus que la pluie.", 5)
-		afficherCarton("EMMA EST LIBRE", 4.2, Style.Titre, 70)
+		afficherCarton("Dans l'herbe, deux petites filles te sourient, main dans la main.\nPuis il n'y a plus que la pluie.", 5)
+		afficherCarton("EMMA ET MAISSAN SONT LIBRES", 4.2, Style.Titre, 58)
 	else
 		afficherCarton("Tu cours jusqu'à la voiture. Tu roules jusqu'à l'aube.\nC'est fini.", 5)
 		afficherCarton("À 23 h 47, ton téléphone sonne.\n« Tu as oublié Nono... »", 5.2)
 		afficherCarton("ELLE VEILLE ENCORE", 4.2, Style.Titre, 70)
 	end
-	afficherCarton("+" .. gain .. " pièces\n\n" .. (if bonne then "Bonne fin. Merci d'avoir joué." else "Il existe une autre fin.\nQu'a perdu Emma, sous la maison ?"), 4.6)
+	afficherCarton("+" .. gain .. " pièces\n\n" .. (if bonne then "Bonne fin. Merci d'avoir joué." else "Il existe une autre fin.\nQu'ont perdu Emma et Maissan, sous la maison ?"), 4.6)
 	enCinematique = false
 end
 Effet.OnClientEvent:Connect(function(nom, ...)
@@ -93691,7 +93840,7 @@ titreMenu.TextStrokeTransparency = 0.8
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="1249">
+        <Item class="ModuleScript" referent="1250">
           <Properties>
             <string name="Name">Screamer</string>
             <string name="Source"><![CDATA[-- Le screamer : elle te saisit, silence, elle t'observe dans le noir, de plus en plus près… puis sa gueule se déchire.
@@ -93926,7 +94075,7 @@ return Screamer
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="1250">
+        <Item class="ModuleScript" referent="1251">
           <Properties>
             <string name="Name">Sons</string>
             <string name="Source"><![CDATA[local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
@@ -93998,7 +94147,7 @@ return Sons
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="1251">
+        <Item class="ModuleScript" referent="1252">
           <Properties>
             <string name="Name">Style</string>
             <string name="Source"><![CDATA[-- Identité visuelle : ivoire, sang et verre fumé.
@@ -94075,7 +94224,7 @@ return Style
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="1252">
+        <Item class="ModuleScript" referent="1253">
           <Properties>
             <string name="Name">Traque</string>
             <string name="Source"><![CDATA[-- Tout ce qu'on entend d'elle : pas, râle, grognements, et la musique qui monte quand elle te poursuit.
@@ -94171,7 +94320,7 @@ return Traque
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="1253">
+        <Item class="ModuleScript" referent="1254">
           <Properties>
             <string name="Name">Voix</string>
             <string name="Source"><![CDATA[-- La voix de la Veilleuse : paroles étranges, spatialisées sur sa tête, seulement quand elle est proche.
@@ -94299,14 +94448,14 @@ return Voix
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="1254">
+  <Item class="Workspace" referent="1255">
     <Properties>
       <string name="Name">Workspace</string>
       <float name="FallenPartsDestroyHeight">-900</float>
       <bool name="NeedsPivotMigration">false</bool>
       <bool name="StreamingEnabled">false</bool>
     </Properties>
-    <Item class="Terrain" referent="1255">
+    <Item class="Terrain" referent="1256">
       <Properties>
         <string name="Name">Terrain</string>
         <bool name="Decoration">true</bool>

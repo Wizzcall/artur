@@ -18,6 +18,7 @@ local Sons = require(Dossier:WaitForChild("Sons"))
 local Voix = require(Dossier:WaitForChild("Voix"))
 local Traque = require(Dossier:WaitForChild("Traque"))
 local Screamer = require(Dossier:WaitForChild("Screamer"))
+local Filles = require(Dossier:WaitForChild("Filles"))
 local Commandes = require(Dossier:WaitForChild("Commandes"))
 local Notifier, Dialogue = ReplicatedStorage:WaitForChild("Notifier"), ReplicatedStorage:WaitForChild("Dialogue")
 local Effet, Capture = ReplicatedStorage:WaitForChild("Effet"), ReplicatedStorage:WaitForChild("Capture")
@@ -144,7 +145,7 @@ local parole = texte(sousTitre, { Position = UDim2.fromOffset(0, 26), Size = UDi
 local info = texte(recit, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.24), Size = UDim2.fromOffset(680, 36), Font = Style.Titre, TextSize = 25, TextTransparency = 1, TextStrokeTransparency = 1 })
 
 local numeroParole, numeroInfo = 0, 0
-local COULEURS = { Toi = Style.Gris, Emma = Color3.fromRGB(196, 142, 158), ["La Veilleuse"] = Color3.fromRGB(214, 48, 40), Mamie = Color3.fromRGB(150, 170, 206) }
+local COULEURS = { Toi = Style.Gris, Emma = Color3.fromRGB(196, 142, 158), Maissan = Color3.fromRGB(128, 158, 206), ["La Veilleuse"] = Color3.fromRGB(214, 48, 40), Mamie = Color3.fromRGB(150, 170, 206) }
 local finParole = 0
 local function sousTitrer(qui, contenu, duree)
 	finParole = os.clock() + duree
@@ -468,11 +469,19 @@ local function actualiserSalon()
 end
 
 ------------------------------------------------ effrayer un ami
-local boutonPeur = bouton(hud, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -34, 0, 134), Size = UDim2.fromOffset(188, 48), Text = "Effrayer un ami", TextSize = 20, Modal = false, Visible = false }, false, function() end)
-local peur = creer("Frame", { Name = "Peur", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -34, 0, 190), Size = UDim2.fromOffset(300, 60), BackgroundColor3 = Style.Nuit, BackgroundTransparency = 0.08, BorderSizePixel = 0, Visible = false }, hud)
+-- Carte à droite de l'écran : la tête du monstre, le nom, le prix
+local boutonPeur = bouton(hud, { Name = "Effrayer", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -34, 0, 138), Size = UDim2.fromOffset(136, 176), Text = "", Modal = false, Visible = false }, false, function() end)
+boutonPeur.ClipsDescendants = true
+Style.contour(boutonPeur, Style.Sang, 2.4, 0)
+local tetePeur = creer("ImageLabel", { Position = UDim2.fromOffset(6, 6), Size = UDim2.new(1, -12, 0, 112), BackgroundColor3 = Color3.fromRGB(40, 4, 5), BorderSizePixel = 0, Image = "rbxassetid://" .. Config.ImageFrayeur, ScaleType = Enum.ScaleType.Crop }, boutonPeur)
+Style.arrondir(tetePeur, 5)
+texte(boutonPeur, { Position = UDim2.new(0, 0, 0, 120), Size = UDim2.new(1, 0, 0, 26), Text = "EFFRAYER", Font = Style.Titre, TextSize = 23 })
+local prixBouton = texte(boutonPeur, { Position = UDim2.new(0, 0, 0, 146), Size = UDim2.new(1, 0, 0, 22), TextSize = 17, TextColor3 = Style.Or })
+suivreProduit(prixBouton, "Frayeur")
+local peur = creer("Frame", { Name = "Peur", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -182, 0, 138), Size = UDim2.fromOffset(300, 60), BackgroundColor3 = Style.Nuit, BackgroundTransparency = 0.08, BorderSizePixel = 0, Visible = false }, hud)
 Style.arrondir(peur, 6)
 Style.contour(peur, Style.Sang, 1.4, 0.2)
-texte(peur, { Position = UDim2.fromOffset(16, 8), Size = UDim2.new(1, -32, 0, 24), Text = "Qui veux-tu terrifier ?", Font = Style.Titre, TextSize = 22, TextXAlignment = Enum.TextXAlignment.Left })
+texte(peur, { Position = UDim2.fromOffset(16, 8), Size = UDim2.new(1, -32, 0, 24), Name = "Question", Text = "Qui veux-tu terrifier ?", Font = Style.Titre, TextSize = 22, TextXAlignment = Enum.TextXAlignment.Left })
 local prixPeur = texte(peur, { Position = UDim2.fromOffset(16, 32), Size = UDim2.new(1, -32, 0, 18), TextSize = 13, TextColor3 = Style.Or, TextXAlignment = Enum.TextXAlignment.Left })
 suivreProduit(prixPeur, "Frayeur")
 local lignesPeur = {}
@@ -500,10 +509,8 @@ local function actualiserPeur()
 		b.Visible = i <= n
 	end
 	peur.Size = UDim2.fromOffset(300, 64 + n * 56)
-	boutonPeur.Visible = n > 0
-	if n == 0 then
-		peur.Visible = false
-	end
+	boutonPeur.Visible = true
+	peur.Question.Text = if n > 0 then "Qui veux-tu terrifier ?" else "Invite un ami pour l'effrayer"
 end
 
 ------------------------------------------------ mort
@@ -538,7 +545,7 @@ function EFFETS.Intro()
 	enCinematique = true
 	noir.BackgroundTransparency = 0
 	afficherCarton("23 h 47.\nTon téléphone a sonné. Un numéro que tu connais par cœur :\ncelui de la maison de Mamie.", 4.4)
-	afficherCarton("La ligne est coupée depuis dix ans.\nDepuis la nuit où ta petite sœur Emma a disparu.", 4.2)
+	afficherCarton("La ligne est coupée depuis dix ans.\nDepuis la nuit où ta petite sœur Emma et Maissan,\nson inséparable amie, ont disparu ensemble.", 4.2)
 	afficherCarton("Tu as pris la voiture.", 1.9)
 	enCinematique = false
 	animer(noir, 2.2, { BackgroundTransparency = 1 })
@@ -629,6 +636,25 @@ function EFFETS.Noir(duree)
 		animer(noir, 1.1, { BackgroundTransparency = 1 })
 	end
 end
+-- Emma et Maissan apparaissent, tournent la tête ensemble, et s'effacent
+local passageFilles = 0
+function EFFETS.Filles(sol, vers, duree)
+	passageFilles += 1
+	local n = passageFilles
+	Filles.placer(sol, vers)
+	task.wait(duree * 0.6)
+	local debut = os.clock()
+	while os.clock() - debut < duree * 0.4 and n == passageFilles do
+		Filles.regarder(math.min(1, (os.clock() - debut) / 0.7))
+		RunService.RenderStepped:Wait()
+	end
+	if n == passageFilles then
+		clignoteJusqua = os.clock() + 0.6
+		Sons.jouer("Chuchotement2", 0.9)
+		task.wait(0.2)
+		Filles.cacher()
+	end
+end
 -- Un ami a payé pour ça
 function EFFETS.Frayeur(auteur)
 	if Screamer.actif or statut() ~= "EnJeu" then
@@ -691,14 +717,14 @@ function EFFETS.Fin(bonne, gain)
 	task.wait(1.4)
 	if bonne then
 		afficherCarton("Tu cours sous la pluie, l'ours serré contre toi.\nDerrière, la maison s'éteint. Pièce après pièce.", 5)
-		afficherCarton("Dans l'herbe, une petite fille te sourit.\nPuis il n'y a plus que la pluie.", 5)
-		afficherCarton("EMMA EST LIBRE", 4.2, Style.Titre, 70)
+		afficherCarton("Dans l'herbe, deux petites filles te sourient, main dans la main.\nPuis il n'y a plus que la pluie.", 5)
+		afficherCarton("EMMA ET MAISSAN SONT LIBRES", 4.2, Style.Titre, 58)
 	else
 		afficherCarton("Tu cours jusqu'à la voiture. Tu roules jusqu'à l'aube.\nC'est fini.", 5)
 		afficherCarton("À 23 h 47, ton téléphone sonne.\n« Tu as oublié Nono... »", 5.2)
 		afficherCarton("ELLE VEILLE ENCORE", 4.2, Style.Titre, 70)
 	end
-	afficherCarton("+" .. gain .. " pièces\n\n" .. (if bonne then "Bonne fin. Merci d'avoir joué." else "Il existe une autre fin.\nQu'a perdu Emma, sous la maison ?"), 4.6)
+	afficherCarton("+" .. gain .. " pièces\n\n" .. (if bonne then "Bonne fin. Merci d'avoir joué." else "Il existe une autre fin.\nQu'ont perdu Emma et Maissan, sous la maison ?"), 4.6)
 	enCinematique = false
 end
 Effet.OnClientEvent:Connect(function(nom, ...)

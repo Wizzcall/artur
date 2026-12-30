@@ -186,9 +186,9 @@ local function note(x, y, z, titre, texte, rappel)
 end
 -- Souvenirs : photos cachées, payées une seule fois par histoire
 local SOUVENIRS = {
-	{ -13.6, 0.12, 22, "Été, dix ans plus tôt", "Emma souffle ses huit bougies.\n\nAu fond, dans l'encadrement de la porte, quelqu'un de trop grand applaudit." },
-	{ 5.6, 0.12, -11.4, "Le débarras", "Emma joue à cache-cache.\n\nAu dos : « Mamie me trouve toujours. Même quand je ne respire plus. »" },
-	{ 5.8, 13.12, 3.4, "Photo de famille", "Toi, Emma, Mamie Odette.\n\nLe visage de Mamie a été gratté avec un ongle." },
+	{ -13.6, 0.12, 22, "Été, dix ans plus tôt", "Emma souffle ses huit bougies. Maissan lui tient la main, comme toujours.\n\nAu fond, dans l'encadrement de la porte, quelqu'un de trop grand applaudit." },
+	{ 5.6, 0.12, -11.4, "Le débarras", "Emma et Maissan jouent à cache-cache, serrées dans la même cachette.\n\nAu dos : « Mamie nous trouve toujours. Même quand on ne respire plus. »" },
+	{ 5.8, 13.12, 3.4, "Photo de famille", "Toi, Mamie Odette, Emma. Et Maissan, bien sûr : jamais l'une sans l'autre.\n\nLe visage de Mamie a été gratté avec un ongle." },
 	{ 20.6, 0.12, -13.4, "Jour d'enterrement", "Tout le monde est en noir autour du cercueil.\n\nÀ la fenêtre de l'étage, une silhouette regarde la cérémonie." },
 	{ -9, -12.88, -24.6, "Dernière photo", "La photo est toute noire.\n\nEn la penchant vers la lampe, tu distingues deux petits points blancs.\n\nElle est datée d'aujourd'hui." },
 }
@@ -290,7 +290,7 @@ local function chapitre1()
 	parler("Toi", "Cette odeur... On vient de faire à manger ?")
 	objectif("Va voir dans la cuisine", Vector3.new(18.6, 3.6, 13))
 	local table_ = false
-	note(18.6, 3.05, 13, "Sous une assiette encore chaude", "La table est mise pour trois.\n\nUne assiette pour Emma.\nUne pour Mamie.\nLa troisième porte ton prénom.\n\n« Mange avant que ça refroidisse.\nJ'ai laissé le téléphone décroché pour toi. »", function()
+	note(18.6, 3.05, 13, "Sous une assiette encore chaude", "La table est mise pour quatre.\n\nUne assiette pour Emma.\nUne pour Maissan, collée à la sienne.\nUne pour Mamie.\nLa quatrième porte ton prénom.\n\n« Mange avant que ça refroidisse.\nJ'ai laissé le téléphone décroché pour toi. »", function()
 		table_ = true
 	end)
 	attendre(function()
@@ -323,11 +323,12 @@ local function chapitre1()
 	Carte.jouer(tel, "Interrupteur", 1)
 	task.wait(0.8)
 	parler("Emma", "...Tu es là. Je savais que tu reviendrais.")
-	parler("Toi", "Emma ?! C'est impossible... Tu as disparu il y a dix ans !")
-	parler("Emma", "Je suis dans ma chambre. Monte. Vite.")
+	parler("Toi", "Emma ?! C'est impossible... Maissan et toi, vous avez disparu il y a dix ans !")
+	parler("Maissan", "Je suis avec elle. Je ne l'ai jamais lâchée.")
+	parler("Emma", "On est dans ma chambre. Monte. Vite.")
 	Carte.jouer(tel, "Chuchotement", 1.6)
 	parler("Emma", "Et surtout... ne fais pas de bruit. Elle dort.")
-	objectif("Monte à l'étage et trouve la chambre d'Emma", Vector3.new(20, 17, -8))
+	objectif("Monte à l'étage : Emma et Maissan sont dans la chambre d'Emma", Vector3.new(20, 17, -8))
 
 	local frappe = false
 	Carte.portes.Emma.siVerrou = function(joueur)
@@ -338,11 +339,11 @@ local function chapitre1()
 		return frappe
 	end)
 	Carte.portes.Emma.siVerrou = nil
-	parler("Toi", "Emma ? Ouvre, c'est moi !", 2)
+	parler("Toi", "Emma ? Maissan ? Ouvrez, c'est moi !", 2)
 	Carte.jouer(Carte.portes.Emma.part, "Coups", 2.5)
 	task.wait(2.2)
 	parler("Emma", "Elle a pris la clé. Elle ferme toujours à clé.")
-	parler("Emma", "Chut... Elle est juste derrière toi.", 2.6)
+	parler("Maissan", "Chut... Elle est juste derrière toi.", 2.6)
 
 	-- Première apparition, au bout du couloir
 	effet("Clignoter", 3.4)
@@ -420,7 +421,7 @@ local function chapitre2()
 		end)
 	end
 	maj()
-	note(-19, 1.85, 12.4, "Lettre jamais envoyée", "Docteur,\n\nMa petite Emma ne dort plus. Elle dit que je viens la regarder la nuit.\n\nMais moi, la nuit, je dors.\n\nQui la regarde, alors ?\n\n— Odette")
+	note(-19, 1.85, 12.4, "Lettre jamais envoyée", "Docteur,\n\nMa petite Emma ne dort plus, et son amie Maissan non plus. Elles disent que je viens les regarder la nuit.\n\nMais moi, la nuit, je dors.\n\nQui les regarde, alors ?\n\n— Odette")
 	note(3, 16.25, 19.7, "Avis de recherche", "EMMA, 8 ANS\n\nVue pour la dernière fois dans la maison de sa grand-mère.\n\nPortes et fenêtres étaient fermées de l'intérieur.")
 
 	souvenirs(1, 3)
@@ -526,10 +527,10 @@ local function chapitre3()
 	local textes = {
 		"Quelqu'un a écrit avec le doigt, de l'intérieur du miroir :\n\n« Le PREMIER, c'est " .. chiffres[1] .. ".\nElle les compte quand elle croit que je dors. »",
 		"Toutes les dates sont barrées. Une seule est entourée, d'une écriture d'enfant :\n\n« Le DEUXIÈME, c'est " .. chiffres[2] .. ". »",
-		"« ... la grand-mère, Odette, a été retrouvée sans vie dans son lit, TROIS JOURS AVANT la disparition de l'enfant. »\n\nDans la marge :\n« Le TROISIÈME, c'est " .. chiffres[3] .. ". »",
+		"« ... la grand-mère, Odette, a été retrouvée sans vie dans son lit, TROIS JOURS AVANT la disparition d'Emma et de Maissan. »\n\nDans la marge :\n« Le TROISIÈME, c'est " .. chiffres[3] .. ". »",
 	}
 	parler("Emma", "Le coffre de la bibliothèque. Elle y cache ma clé.")
-	parler("Emma", "J'ai laissé les chiffres pour toi. Salle de bain, cuisine, bureau.")
+	parler("Maissan", "On a laissé les chiffres pour toi. Salle de bain, cuisine, bureau.")
 	maj()
 	for i, d in INDICES do
 		note(d[3], d[4], d[5], d[2], textes[i], function()
@@ -540,12 +541,13 @@ local function chapitre3()
 			end
 		end)
 	end
-	note(-12.4, -10.85, -6.5, "Dessin d'enfant", "Un dessin au crayon. Une petite fille tient un OURS par la patte.\n\nDerrière elle, une très grande dame.\n\n« Avec Nono, elle ne peut pas m'attraper. Il est tombé dans le noir, sous la maison. »")
+	note(-12.4, -10.85, -6.5, "Dessin d'enfant", "Un dessin au crayon. Deux petites filles se tiennent par la main. L'une serre un OURS.\n\nDerrière elles, une très grande dame.\n\n« Avec Nono, elle ne peut pas nous attraper. Il est tombé dans le noir, sous la maison. »")
 	souvenirs(1, 5)
 	poser("Ours", 21.5, -13, -22, "Prendre", "Ours en peluche", true, function()
 		ours = true
 		effet("Son", "BoiteMusique", 0.7)
 		parler("Emma", "Nono ! Tu l'as trouvé... Garde-le. Ne le lâche pas.")
+		parler("Maissan", "Tant que tu l'as, elle ne peut pas nous séparer.")
 	end)
 
 	local _, coffre = Carte.objet("Coffre", -25.5, 0, -10.2)
@@ -592,17 +594,20 @@ local function chapitre3()
 		return ouverte
 	end)
 	Veilleuse.cacher()
-	objectif("Trouve Emma", Vector3.new(20, 16, -18))
+	objectif("Trouve Emma et Maissan", Vector3.new(20, 16, -18))
 	attendre(function()
 		return quelquunDans("ChambreEmma")
 	end)
 	effet("Son", "BoiteMusique", 0.8)
-	task.wait(2)
-	parler("Toi", "Emma ?... Il n'y a personne. Tout est couvert de poussière.")
+	effet("Filles", Vector3.new(19.4, 13.12, -23.6), Vector3.new(19.4, 13.12, -40), 3.4) -- de dos, devant la fenêtre
+	task.wait(1)
+	parler("Toi", "Emma... Maissan...", 2.6)
+	task.wait(1.4)
+	parler("Toi", "Il n'y a plus personne. Tout est couvert de poussière.")
 	local lu = false
 	objectif("Lis le journal, sur le bureau d'Emma", Vector3.new(12, 16.3, -26))
 	poser("Journal", 12, 15.8, -26, "Lire", "Journal d'Emma", false, function(joueur)
-		Effet:FireClient(joueur, "Note", "Journal d'Emma", "Mamie est morte lundi. Tout le monde a pleuré.\n\nMardi, elle est revenue me border.\n\nMercredi, le téléphone a sonné. C'était MA voix. Elle disait de monter.\n\nN'écoute pas ma voix. Ce n'est pas moi.\n\nElle imite ceux qu'on aime.")
+		Effet:FireClient(joueur, "Note", "Journal d'Emma", "Mamie est morte lundi. Tout le monde a pleuré.\n\nMardi, elle est revenue nous border, Maissan et moi.\n\nMercredi, le téléphone a sonné. C'étaient NOS voix. Elles disaient de monter.\n\nN'écoute pas nos voix. Ce n'est pas nous.\n\nElle imite ceux qu'on aime.")
 		lu = true
 	end)
 	attendre(function()
@@ -662,7 +667,7 @@ local function chapitreFinal()
 	task.spawn(function()
 		task.wait(3.5)
 		if n == session and not dehors then
-			parler("Emma", "Attends-moi ! Tu m'abandonnes encore ?", 2.6)
+			parler("Emma", "Attends-nous ! Tu nous abandonnes encore ?", 2.6)
 		end
 	end)
 	attendre(function()

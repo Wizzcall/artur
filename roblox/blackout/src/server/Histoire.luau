@@ -164,7 +164,8 @@ function Histoire.coin(c)
 		return entre
 	end)
 	c.objectif("")
-	c.parler("Emma", "Tu as trouvé ma cachette. Entre. Ici, c'est moi qui dessine.")
+	c.parler("Emma", "Tu as trouvé notre cachette. Entre.")
+	c.parler("Maissan", "Ici, c'est nous qui dessinons.", 2.6)
 	c.noir(1.2)
 	c.effet("Son", "Papier", 1.6)
 	c.tousVers(K.entree)
@@ -198,12 +199,12 @@ function Histoire.coin(c)
 		workspace:SetAttribute("Signe", signe) -- repris par le journal et les essais
 		if tour < 3 then
 			c.objectif((if tour == 1 then "" else "Le même couloir. Encore.  ") .. "« " .. COMPTINES[signe][1] .. " »", fin)
-			c.parler("Emma", COMPTINES[signe][1])
+			c.parler(if tour == 1 then "Emma" else "Maissan", COMPTINES[signe][1])
 		else
-			-- Au troisième tour, la voix ment. Emma, elle, écrit.
+			-- Au troisième tour, la voix ment. Emma et Maissan, elles, écrivent.
 			local faux = Envers.SIGNES[bon % 3 + 1]
 			c.objectif("Quelque chose est écrit par terre, au milieu du couloir", Vector3.new(-404, 1, 1.6), fin)
-			feuille = c.note(-404, 0.1, 1.6, "Écrit au crayon", "Ce n'est pas moi qui chante.\n\nElle a pris ma voix.\n\nMoi, il me reste mes crayons.\n\n« " .. COMPTINES[signe][1] .. " »")
+			feuille = c.note(-404, 0.1, 1.6, "Écrit au crayon", "Ce n'est pas nous qui chantons.\n\nElle a pris nos voix.\n\nNous, il nous reste nos crayons.\nEmma et Maissan\n\n« " .. COMPTINES[signe][1] .. " »")
 			c.parler("Emma", "Cette fois, c'est facile. C'est " .. COMPTINES[faux][2] .. ". Dépêche-toi.")
 		end
 		-- Les lampes meurent derrière celui qui avance ; ce qui le suit n'a pas besoin de lumière
@@ -291,8 +292,9 @@ function Histoire.papier(c)
 	c.tousVers(P.entree)
 	local n, assemble, restantes = 0, false, {}
 	task.wait(1.5)
-	c.parler("Toi", "Des arbres en papier... C'est le dessin d'Emma. Je suis dedans.")
-	c.parler("Emma", "J'ai déchiré mon histoire en cinq. Retrouve les pages, avant qu'il ne les mange.")
+	c.effet("Filles", Vector3.new(-406, 0, 126), Vector3.new(-406, 0, 160), 5)
+	c.parler("Toi", "Des arbres en papier... C'est leur dessin. Je suis dedans.")
+	c.parler("Maissan", "On a déchiré notre histoire en cinq. Retrouve les pages, avant qu'il ne les mange.")
 	local function maj()
 		if n == #P.pages then
 			c.objectif("Recolle l'histoire sur le lit d'Emma, au milieu des bougies", P.lit)
@@ -322,8 +324,8 @@ function Histoire.papier(c)
 			elseif n == 3 then
 				task.wait(6)
 				c.effet("Clignoter", 2)
-				c.parler("Emma", "Viens, je suis là. Juste derrière l'arbre.", 3)
-				c.parler("Toi", "...Emma n'a plus de voix.", 2.2)
+				c.parler("Emma", "Viens, on est là. Juste derrière l'arbre.", 3)
+				c.parler("Toi", "...Elles n'ont plus de voix.", 2.2)
 			end
 		end)
 	end
@@ -344,7 +346,7 @@ function Histoire.papier(c)
 	task.wait(1.5)
 	c.parler("Toi", "Ce n'était pas Mamie. Ça n'a jamais été Mamie.")
 	if c.ours() then
-		c.parler("Toi", "Nono bouge dans ma main. Il montre la sortie.")
+		c.parler("Toi", "Nono bouge dans ma main. Il montre la sortie. Tenez bon, toutes les deux.")
 	end
 	c.effet("Note", "Au dos des pages", "Il a organisé une fête pour toi, dans la grande pièce noire.\n\nIl y a des bougies, et des invités très sages.\n\nIls ne bougent que si tu ne les regardes PAS.\n\nAllume tout. Et regarde qui est dans la boîte.")
 	task.wait(6)

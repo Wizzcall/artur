@@ -66,6 +66,10 @@ function DESSINS.Enfant(cf, e)
 	end
 	trait(cf, -1 * e, -1.7 * e, 1 * e, -1.7 * e, 0.1 * e, rgb(150, 74, 96))
 end
+function DESSINS.Amies(cf, e) -- Emma et Maissan, main dans la main
+	DESSINS.Enfant(cf * CFrame.new(-1.4 * e, 0, 0), e)
+	DESSINS.Enfant(cf * CFrame.new(1.4 * e, 0, 0), e)
+end
 function DESSINS.Maison(cf, e)
 	trait(cf, -2 * e, -2 * e, -2 * e, 1 * e, 0.12 * e, ENCRE)
 	trait(cf, 2 * e, -2 * e, 2 * e, 1 * e, 0.12 * e, ENCRE)
@@ -253,8 +257,8 @@ local function paysDePapier()
 	end
 	-- Dessins géants dressés comme des murs : ils cachent la vue
 	for _, d in {
-		{ -438, 122, 20, 16, 0.4, "Dame", 1.25 }, { -384, 116, 17, 13, -0.5, "Maison", 2 }, { -406, 142, 18, 14, 0, "Enfant", 2.1 },
-		{ -442, 172, 17, 14, 1.3, "Enfant", 2 }, { -376, 156, 20, 16, -1.2, "Dame", 1.25 }, { -404, 178, 22, 17, 3, "Dame", 1.35 }, { -424, 152, 14, 11, 1.9, "Maison", 1.6 }, { -390, 192, 16, 12, 2.7, "Maison", 1.8 },
+		{ -438, 122, 20, 16, 0.4, "Dame", 1.25 }, { -384, 116, 17, 13, -0.5, "Maison", 2 }, { -406, 142, 18, 14, 0, "Amies", 1.8 },
+		{ -442, 172, 17, 14, 1.3, "Amies", 1.75 }, { -376, 156, 20, 16, -1.2, "Dame", 1.25 }, { -404, 178, 22, 17, 3, "Dame", 1.35 }, { -424, 152, 14, 11, 1.9, "Maison", 1.6 }, { -390, 192, 16, 12, 2.7, "Maison", 1.8 },
 	} do
 		feuille(CFrame.new(d[1], d[4] / 2 - 0.3, d[2]) * CFrame.Angles(math.rad(-3), d[5], math.rad(2)), d[3], d[4], d[6], d[7], true)
 	end
