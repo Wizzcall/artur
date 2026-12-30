@@ -16,6 +16,6 @@ Les joueurs sont des bonshommes en blocs qui marchent, courent et s'accroupissen
 - `game.js` : rendu, joueur, comportement du monstre, scènes, sursauts, fins.
 - `lieu.js` : plan et décor du cinéma. `parvis.js` : les quatre entrées. `extrait.js` : la bande-annonce.
 - `monstre.js` : habillage et animations de Zip. `monstre-data.js` : sa forme, produite par `node atelier/sculpte.js`.
-- `reseau.js` : multijoueur et micro. `audio.js` : tous les sons, fabriqués par le code. `models.js` : objets et textures.
+- `reseau.js` : multijoueur et micro. `audio.js` : sons et écho ; `sons/` : bruitages du domaine public assemblés par `atelier/sons.py`. `models.js` : objets et textures.
 
 Ajouter `#essai` à l'adresse permet de tester le multijoueur entre deux onglets du même navigateur.
