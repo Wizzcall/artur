@@ -263,26 +263,23 @@ local fini, erreurTest = xpcall(function()
 	lancer(jeu:GetService("ServerScriptService").Server.Principal)
 	verifier("champ construit", attendre(function() return ws:FindFirstChild("Piste") ~= nil and ws:GetAttribute("Phase") == "Vote" end, 10))
 	local champ = ws.Piste
-	-- Chaque lieu : poids, piste plate, obstacles bien placés
+	-- Chaque lieu : poids, piste plate, aucun obstacle
 	local Carte = cacheModules[jeu:GetService("ServerScriptService").Server.Carte:GetFullName()]
 	for _, nom in Config.Lieux do
 		verifier("nom du lieu " .. nom, Textes.Mots[nom] ~= nil)
 		Carte.charger(nom)
 		local n = 0
 		for _, p in champ:GetDescendants() do if p:IsA("BasePart") then n += 1 end end
-		print("  " .. nom .. " : " .. n .. " pièces, " .. #Carte.Obstacles .. " obstacles")
+		print("  " .. nom .. " : " .. n .. " pièces")
 		verifier("décor léger, lieu annoncé, vignette", n < 2000 and ws:GetAttribute("Lieu") == nom and Config.Vignettes[nom] ~= nil)
-		local ok = #Carte.Obstacles >= 1 and #Carte.Obstacles <= 18
-		for _, o in Carte.Obstacles do if math.abs(o[1]) > 62 or math.abs(o[2]) > 112 then ok = false end end
 		local gene = 0 -- rien du décor lointain ne doit empiéter sur la piste
-		for _, p in champ[nom]:GetDescendants() do
-			if p:IsA("BasePart") then
+		for _, p in champ:GetDescendants() do
+			if p:IsA("BasePart") and p.Parent.Name ~= "Flotte" then -- le traîneau vole bien au-dessus
 				local c, r = p.CFrame.Position, math.min(p.Size.X, p.Size.Z) / 2
-				if math.abs(c.X) - r < 60 and math.abs(c.Z) - r < 146 and c.Y + p.Size.Y / 2 > 0.1 and p.Size.X < 1000 then gene += 1 end
+				if math.abs(c.X) - r < 60 and math.abs(c.Z) - r < 146 and c.Y + p.Size.Y / 2 > 0.1 and p.Size.X < 1000 and p.Transparency < 0.95 and p.Name ~= "Ligne" and c.Y + p.Size.Y / 2 > 0.2 then gene += 1 end
 			end
 		end
 		verifier("rien ne déborde sur la piste (" .. gene .. ")", gene == 0)
-		verifier("obstacles sur la piste, camps dégagés", ok)
 		if process.args[1] == "apercu" then
 			local l, sol = {}, {}
 			for _, p in champ:GetDescendants() do
@@ -293,7 +290,7 @@ local fini, erreurTest = xpcall(function()
 			fs.writeFile(process.args[2] .. "/" .. nom .. ".json", require("@lune/serde").encode("json", { parts = l, sol = sol }))
 		end
 	end
-	Carte.charger("Plage")
+	Carte.charger("Village")
 	local a, ra = ajouter("Alice", 1, "fr-fr")
 	Players.LocalPlayer = a
 	lancer(jeu:GetService("StarterPlayer").StarterPlayerScripts.Client.Principal)
@@ -339,10 +336,16 @@ local fini, erreurTest = xpcall(function()
 		gui.Boutique.Visible = true
 		ecran("boutique")
 		gui.Boutique.Visible = false
-		attendre(function() return ws:GetAttribute("Phase") == "Depart" end, 25)
+		cacheModules[jeu:GetService("ReplicatedStorage").Shared.Config:GetFullName()].PoidsJoueur = 1000
+		attendre(function() return ws:GetAttribute("Phase") == "Pret" end, 25)
 		vraiTask.wait(0.05)
 		ecran("menu")
-		attendre(function() return ws:GetAttribute("Phase") == "Course" end, 25)
+		cacheModules[jeu:GetService("ReplicatedStorage").Shared.Config:GetFullName()].PoidsJoueur = 1000
+		attendre(function() return gui.Question.Visible end, 60)
+		vraiTask.wait(0.05)
+		ecran("question")
+		jeu:GetService("ReplicatedStorage").Decision.OnServerEvent:Fire(a, "Heros")
+		attendre(function() return ws:GetAttribute("Phase") == "Heros" end, 25)
 		vraiTask.wait(0.05)
 		ecran("jeu")
 		attendre(function() return gui.Bilan.Visible end, 200)
@@ -355,11 +358,64 @@ local fini, erreurTest = xpcall(function()
 			end end
 			fs.writeFile(sortie .. "/mini_" .. m.Name .. ".json", require("@lune/serde").encode("json", { parts = l }))
 		end
+		-- figurines du choix et déguisements sur un mannequin
+		local Costume = executer(jeu:GetService("ServerScriptService"):FindFirstChild("Costume", true))
+		local function sauver(nom, m)
+			local l = {}
+			for _, p in m:GetDescendants() do if p:IsA("BasePart") then
+				table.insert(l, { sh = p.Shape.Name, n = p.Name, k = p.ClassName, c = { p.Color.R, p.Color.G, p.Color.B }, m = p.Material.Name, t = p.Transparency, s = { p.Size.X, p.Size.Y, p.Size.Z }, cf = { p.CFrame:GetComponents() } })
+			end end
+			fs.writeFile(sortie .. "/mini_" .. nom .. ".json", require("@lune/serde").encode("json", { parts = l }))
+		end
+		for _, c in { "Heros", "Poulet" } do sauver("fig" .. c, gui.Question[c].Vue) end
+		for _, c in { "Heros", "Poulet", "Chasseur" } do
+			local m = roblox.Instance.new("Model")
+			for nom, d in { UpperTorso = { 2, 1.6, 1, 0, 3.2 }, LowerTorso = { 2, 0.4, 1, 0, 2.2 }, Head = { 1.2, 1.2, 1.2, 0, 4.6 }, LG = { 0.95, 2, 0.95, -0.5, 1 }, LD = { 0.95, 2, 0.95, 0.5, 1 }, BG = { 0.95, 2, 0.95, -1.5, 3 }, BD = { 0.95, 2, 0.95, 1.5, 3 } } do
+				local p = roblox.Instance.new("Part")
+				p.Name, p.Size, p.CFrame, p.Color, p.Parent = nom, roblox.Vector3.new(d[1], d[2], d[3]), roblox.CFrame.new(d[4], d[5], 0), if nom == "Head" then roblox.Color3.fromRGB(255, 206, 160) else roblox.Color3.fromRGB(80, 140, 220), m
+			end
+			if c == "Chasseur" then Costume.chasseur(m) else Costume.deguiser(m, c) end
+			sauver("cos" .. c, m)
+		end
 		process.exit(0)
 	end
 	verifier("la manche démarre seul avec des robots", attendre(function() return ws:GetAttribute("Phase") == "Tirage" end, 25))
-	attendre(function() return ws:GetAttribute("Phase") == "Depart" end, 25)
+	attendre(function() return ws:GetAttribute("Phase") == "Pret" end, 25)
 	verifier("dix participants", ws:GetAttribute("Coureurs") + ws:GetAttribute("Chasseurs") == Config.Participants)
+	-- Alice répond quand on la choisit : poulet d'abord, héroïne plus tard
+	local bravoure, choisie, heroique, faux = false, 0, 0, 0
+	vraiTask.spawn(function()
+		local Decision = jeu:GetService("ReplicatedStorage").Decision
+		while true do
+			vraiTask.wait()
+			if ws:GetAttribute("Phase") == "Decision" and ws:GetAttribute("Choisi") == "Alice" then
+				choisie += 1
+				if not attendre(function() return gui.Question.Visible end, 3) then faux += 1 end
+				Decision.OnServerEvent:Fire(a, "Pirate")
+				Decision.OnServerEvent:Fire(a, if bravoure then "Heros" else "Poulet")
+				attendre(function() return ws:GetAttribute("Phase") ~= "Decision" end, 12)
+				if gui.Question.Visible then faux += 1 end
+				if bravoure and attendre(function() return ws:GetAttribute("Phase") == "Heros" end, 8) then
+					local s, avant = if ws:GetAttribute("Traversee") % 2 == 1 then 1 else -1, a:GetAttribute("Pieces")
+					local z = -117 * s
+					local devant = 0
+					while ws:GetAttribute("Phase") == "Heros" and not a:GetAttribute("Arrive") do
+						z += s * 2.5
+						ra.CFrame = CFrame.new(50, 30, z)
+						for _, m in ws:GetChildren() do -- personne d'autre ne part
+							local r = m ~= a.Character and m:FindFirstChildOfClass("Humanoid") and not m:FindFirstChild("Tenue") and m:FindFirstChild("HumanoidRootPart")
+							if r and math.abs(r.CFrame.Position.Z) < 119 then devant += 1 end
+						end
+						vraiTask.wait(0.1 / VITESSE)
+					end
+					vraiTask.wait(0.5 / VITESSE)
+					if a:GetAttribute("Pieces") == avant + 40 and devant == 0 then heroique += 1 else faux += 1 print("  héros :", a:GetAttribute("Pieces"), avant, devant) end
+				end
+			elseif ws:GetAttribute("Phase") == "Decision" and gui.Question.Visible then
+				faux += 1
+			end
+		end
+	end)
 	verifier("première manche : coureur", a:GetAttribute("Role") == "Coureur")
 	local mesh = 0
 	for _, m in ws:GetChildren() do if m:FindFirstChild("Tenue") then mesh += 1 end end
@@ -367,7 +423,7 @@ local fini, erreurTest = xpcall(function()
 	verifier("barrières fermées", champ:FindFirstChild("Barriere").CanCollide)
 	-- Alice traverse trois fois sans se faire toucher : on la fait passer en hauteur, à vitesse normale
 	for n = 1, 3 do
-		verifier("traversée " .. n, attendre(function() return ws:GetAttribute("Phase") == "Course" and ws:GetAttribute("Traversee") == n end, 70) or ws:GetAttribute("Phase") == "Resultats")
+		verifier("traversée " .. n, attendre(function() return ws:GetAttribute("Phase") == "Course" and ws:GetAttribute("Traversee") == n end, 110) or ws:GetAttribute("Phase") == "Resultats")
 		if ws:GetAttribute("Phase") ~= "Course" then break end
 		verifier("barrières ouvertes", not champ:FindFirstChild("Barriere").CanCollide)
 		verifier("zone d'arrivée illuminée", attendre(function() return ws.Arrivee.Transparency < 1 end, 1))
@@ -407,6 +463,7 @@ local fini, erreurTest = xpcall(function()
 	-- Vote : Alice change d'avis, une voix absurde est ignorée, la carte la plus demandée gagne
 	local Vote = jeu:GetService("ReplicatedStorage").Vote
 	verifier("bulletin affiché", attendre(function() return ws:GetAttribute("Phase") == "Vote" and gui.Vote.Visible end, 30))
+	verifier("tout est rangé pour le vote", ws:GetAttribute("Choisi") == "" and not gui.Question.Visible)
 	verifier("maquettes 3D affichées", attendre(function() return gui.Vote.Carte1.Vue:FindFirstChildOfClass("Model") ~= nil and gui.Vote.Carte3.Vue:FindFirstChildOfClass("Model") ~= nil end, 2))
 	verifier("écran de fin refermé", not gui.Bilan.Visible)
 	Vote.OnServerEvent:Fire(a, 1) Vote.OnServerEvent:Fire(a, 9) Vote.OnServerEvent:Fire(a, "2") Vote.OnServerEvent:Fire(a, 3)
@@ -417,7 +474,7 @@ local fini, erreurTest = xpcall(function()
 	Vote.OnServerEvent:Fire(a, 1)
 	verifier("vote fermé ensuite", ws:GetAttribute("Voix") == "0,0,1" and attendre(function() return not gui.Vote.Visible end, 2))
 	local cartes = { voulu }
-	verifier("deuxième manche", attendre(function() return ws:GetAttribute("Phase") == "Course" end, 40))
+	verifier("deuxième manche", attendre(function() return ws:GetAttribute("Phase") == "Course" end, 90))
 	ra.CFrame = CFrame.new(0, 3, -130)
 	vraiTask.wait(0.2 / VITESSE)
 	local chasseur
@@ -451,8 +508,9 @@ local fini, erreurTest = xpcall(function()
 	table.remove(joueurs, 2)
 	-- Manches 3 à 6 : le jeu tourne tout seul, et Alice finit par commencer en chasseur
 	local debutChasseur, coureursGagnent = false, 0
+	bravoure, Config.PoidsJoueur = true, 1000
 	for _ = 1, 4 do
-		if not attendre(function() return ws:GetAttribute("Phase") == "Depart" end, 60) then break end
+		if not attendre(function() return ws:GetAttribute("Phase") == "Depart" end, 80) then break end
 		if cartes[#cartes] == ws:GetAttribute("Lieu") then verifier("jamais deux fois la même carte de suite", false) end
 		table.insert(cartes, ws:GetAttribute("Lieu"))
 		vraiTask.wait(0.3 / VITESSE)
@@ -465,12 +523,14 @@ local fini, erreurTest = xpcall(function()
 				table.insert(suite, ws:GetAttribute("Coureurs"))
 			end
 			return ws:GetAttribute("Phase") == "Resultats"
-		end, 220) then break end
+		end, 320) then break end
 		print("  coureurs au départ de chaque traversée : " .. table.concat(suite, " > ") .. ", Alice " .. a:GetAttribute("Role"))
 		print("  survivants : " .. ws:GetAttribute("Coureurs"))
 		coureursGagnent += if ws:GetAttribute("Coureurs") > 0 then 1 else 0
 	end
 	print("  Alice a commencé en chasseur : " .. tostring(debutChasseur) .. " ; coureurs gagnants " .. coureursGagnent .. "/4")
+	print("  Alice choisie " .. choisie .. " fois, héroïne " .. heroique .. " fois")
+	verifier("héros : seule à courir, prime payée", heroique >= 1 and faux == 0)
 	verifier("un effet à chaque capture", impacts > 6)
 	verifier("les cartes changent (" .. table.concat(cartes, ", ") .. ")", #cartes >= 5)
 	verifier("les manches s'enchaînent", ws:GetAttribute("Phase") == "Resultats")

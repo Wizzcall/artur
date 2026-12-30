@@ -1,13 +1,13 @@
--- Identité visuelle : bleu ciel, blanc et orange, tout en rondeur.
+-- Identité visuelle : Noël : rouge, vert sapin, or et neige, tout en rondeur.
 local Style = {}
 
 Style.Ivoire = Color3.fromRGB(255, 255, 255)
-Style.Gris = Color3.fromRGB(200, 220, 240)
-Style.Sang = Color3.fromRGB(255, 112, 40)
-Style.Or = Color3.fromRGB(255, 220, 90)
-Style.Nuit = Color3.fromRGB(24, 78, 140)
-Style.Encre = Color3.fromRGB(18, 30, 62)
-Style.Ciel = Color3.fromRGB(40, 150, 255)
+Style.Gris = Color3.fromRGB(206, 232, 214)
+Style.Sang = Color3.fromRGB(214, 34, 48)
+Style.Or = Color3.fromRGB(255, 210, 74)
+Style.Nuit = Color3.fromRGB(20, 112, 62)
+Style.Encre = Color3.fromRGB(12, 52, 40)
+Style.Ciel = Color3.fromRGB(28, 150, 78)
 Style.Corail = Color3.fromRGB(255, 120, 80)
 Style.Titre = Enum.Font.FredokaOne
 Style.Machine = Enum.Font.FredokaOne
@@ -38,6 +38,16 @@ end
 -- Liseré sombre autour des lettres : lisible sur tous les décors
 function Style.lisere(o, epaisseur)
 	return Style.creer("UIStroke", { Color = Style.Encre, Thickness = epaisseur, LineJoinMode = Enum.LineJoinMode.Round }, o)
+end
+
+-- Neige posée sur le bord supérieur d'un cadre large de `largeur`
+function Style.neige(o, largeur, z, k)
+	k = k or 1
+	local n = math.floor(largeur / (15 * k))
+	for i = 0, n do
+		local t = (14 + (i * 7) % 9) * k
+		Style.arrondir(Style.creer("Frame", { Name = "Neige", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, 8 + i * (largeur - 16) / n, 0, (i * 5) % 3 - 1), Size = UDim2.fromOffset(t * 1.35, t), BackgroundColor3 = Style.Ivoire, BorderSizePixel = 0, ZIndex = z or 4 }, o), "rond")
+	end
 end
 
 function Style.texte(parent, props)

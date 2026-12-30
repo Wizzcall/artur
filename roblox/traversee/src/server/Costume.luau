@@ -1,11 +1,11 @@
--- La tenue de celui qui attrape (casquette, bandeau de couleur, main au-dessus de la tête) et les traînées.
+-- La tenue de celui qui attrape (bonnet de Noël, main au-dessus de la tête), le déguisement de héros ou de poulet, et les traînées.
 local Config = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config"))
 local Costume = {}
 local rgb = Color3.fromRGB
-local ORANGE = rgb(255, 112, 40)
+local ROUGE = rgb(235, 40, 50)
 
 function Costume.enlever(perso)
-	for _, nom in { "Tenue", "Contour" } do
+	for _, nom in { "Tenue", "Contour", "Deguisement" } do
 		local m = perso:FindFirstChild(nom)
 		if m then
 			m:Destroy()
@@ -31,11 +31,14 @@ function Costume.chasseur(perso)
 		w.Parent = p
 		p.Parent = tenue
 	end
+	-- Bonnet de Noël
 	local debout = CFrame.Angles(0, 0, math.pi / 2)
-	piece(Vector3.new(0.55, 1.5, 1.5), CFrame.new(0, 0.62, 0) * debout, ORANGE, Enum.PartType.Cylinder)
-	piece(Vector3.new(0.14, 1.56, 1.56), CFrame.new(0, 0.42, 0) * debout, rgb(255, 255, 255), Enum.PartType.Cylinder)
-	piece(Vector3.new(1.3, 0.12, 0.9), CFrame.new(0, 0.42, -0.95) * CFrame.Angles(-0.12, 0, 0), ORANGE)
-	piece(Vector3.new(0.3, 0.3, 0.3), CFrame.new(0, 0.95, 0), rgb(255, 255, 255), Enum.PartType.Ball)
+	local rouge, blanc = rgb(222, 36, 48), rgb(255, 255, 255)
+	piece(Vector3.new(0.4, 1.7, 1.7), CFrame.new(0, 0.42, 0) * debout, blanc, Enum.PartType.Cylinder)
+	piece(Vector3.new(0.5, 1.45, 1.45), CFrame.new(0, 0.8, 0) * debout, rouge, Enum.PartType.Cylinder)
+	piece(Vector3.new(0.5, 1.1, 1.1), CFrame.new(0.08, 1.2, 0) * CFrame.Angles(0, 0, -0.2) * debout, rouge, Enum.PartType.Cylinder)
+	piece(Vector3.new(0.6, 0.7, 0.7), CFrame.new(0.3, 1.6, 0) * CFrame.Angles(0, 0, -0.6) * debout, rouge, Enum.PartType.Cylinder)
+	piece(Vector3.new(0.55, 0.55, 0.55), CFrame.new(0.68, 1.75, 0), blanc, Enum.PartType.Ball)
 	local affiche = Instance.new("BillboardGui")
 	affiche.Name = "Main"
 	affiche.Size, affiche.StudsOffsetWorldSpace, affiche.AlwaysOnTop, affiche.MaxDistance = UDim2.fromScale(2.6, 2.6), Vector3.new(0, 3.4, 0), true, 220
@@ -47,10 +50,48 @@ function Costume.chasseur(perso)
 	tenue.Parent = perso
 	local c = Instance.new("Highlight")
 	c.Name = "Contour"
-	c.FillColor, c.FillTransparency = ORANGE, 0.65
+	c.FillColor, c.FillTransparency = ROUGE, 0.65
 	c.OutlineColor, c.OutlineTransparency = rgb(255, 255, 255), 0
 	c.DepthMode = Enum.HighlightDepthMode.Occluded
 	c.Parent = perso
+end
+
+-- "Heros" : cape et contour doré ; "Poulet" : crête, bec et queue de plumes
+function Costume.deguiser(perso, choix)
+	Costume.enlever(perso)
+	local tete, corps = perso:FindFirstChild("Head"), perso:FindFirstChild("UpperTorso") or perso:FindFirstChild("HumanoidRootPart")
+	if not tete or not corps then
+		return
+	end
+	local m = Instance.new("Model")
+	m.Name = "Deguisement"
+	local function piece(sur, taille, cf, couleur, forme)
+		local p = Instance.new("Part")
+		p.Size, p.Color, p.Material, p.Shape = taille, couleur, Enum.Material.SmoothPlastic, forme or Enum.PartType.Block
+		p.CanCollide, p.CanTouch, p.CanQuery, p.Massless = false, false, false, true
+		p.CFrame = sur.CFrame * cf
+		local w = Instance.new("WeldConstraint")
+		w.Part0, w.Part1 = sur, p
+		w.Parent = p
+		p.Parent = m
+	end
+	local boule = Enum.PartType.Ball
+	if choix == "Heros" then
+		piece(corps, Vector3.new(2, 0.4, 1.3), CFrame.new(0, 0.75, 0.1), rgb(255, 206, 70))
+		piece(corps, Vector3.new(2, 3.2, 0.12), CFrame.new(0, -0.75, 0.95) * CFrame.Angles(-0.2, 0, 0), rgb(222, 36, 48))
+		local c = Instance.new("Highlight")
+		c.Name = "Contour"
+		c.FillTransparency, c.OutlineColor, c.DepthMode = 1, rgb(255, 214, 60), Enum.HighlightDepthMode.Occluded
+		c.Parent = perso
+	else
+		for k = -1, 1 do
+			piece(tete, Vector3.new(0.5, 0.5, 0.5), CFrame.new(0, 0.8 - math.abs(k) * 0.08, k * 0.36), rgb(230, 40, 44), boule)
+			piece(corps, Vector3.new(0.3, 1.5, 0.5), CFrame.new(k * 0.35, 0, 0.9) * CFrame.Angles(0.7, 0, -k * 0.4), rgb(255, 255, 255))
+		end
+		piece(tete, Vector3.new(0.5, 0.25, 0.6), CFrame.new(0, -0.05, -0.75), rgb(255, 150, 30))
+		piece(tete, Vector3.new(0.3, 0.45, 0.2), CFrame.new(0, -0.35, -0.66), rgb(230, 40, 44), boule)
+	end
+	m.Parent = perso
 end
 
 function Costume.trainee(perso, id)

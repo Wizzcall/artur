@@ -23,21 +23,37 @@ Interface.animer = animer
 local gui = creer("ScreenGui", { Name = "Traversee", ResetOnSpawn = false, IgnoreGuiInset = true }, moi:WaitForChild("PlayerGui"))
 Interface.gui = gui
 
+------------------------------------------------ guirlande en haut de l'écran
+local AMPOULES = { Color3.fromRGB(255, 70, 70), Color3.fromRGB(255, 214, 70), Color3.fromRGB(80, 220, 120), Color3.fromRGB(90, 170, 255) }
+local ampoules = {}
+for i = 0, 27 do
+	local u = (i % 7) / 7
+	local a = creer("Frame", { Name = "Ampoule", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new((i + 0.5) / 28, 0, 0, 2 + 44 * u * (1 - u)), Size = UDim2.fromOffset(9, 12), BackgroundColor3 = AMPOULES[i % 4 + 1], BorderSizePixel = 0, ZIndex = 0 }, gui)
+	Style.arrondir(a, "rond")
+	ampoules[i + 1] = a
+end
+function Interface.clignoter(t)
+	for i, a in ampoules do
+		a.BackgroundTransparency = 0.25 + 0.25 * math.sin(t * 2.5 + (i % 4) * 1.57)
+	end
+end
+
 ------------------------------------------------ barre de score
 local barre = creer("Frame", { Name = "Barre", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 10), Size = UDim2.fromOffset(380, 62), BackgroundTransparency = 1 }, gui)
 local function capsule(nom, x, couleur, mot)
 	local f = creer("Frame", { Name = nom, Position = UDim2.fromOffset(x, 8), Size = UDim2.fromOffset(122, 46), BackgroundColor3 = couleur, BorderSizePixel = 0 }, barre)
 	Style.arrondir(f, 12)
 	Style.contour(f, Style.Ivoire, 2.5, 0)
-	local n = texte(f, { Name = "Nombre", Position = UDim2.fromOffset(0, 1), Size = UDim2.new(1, 0, 0, 28), TextSize = 25, Font = Style.Titre })
-	texte(f, { Name = "Mot", Position = UDim2.fromOffset(0, 28), Size = UDim2.new(1, 0, 0, 13), TextSize = 11, Text = T(mot) })
+	Style.neige(f, 122, 2, 0.55)
+	local n = texte(f, { Name = "Nombre", Position = UDim2.fromOffset(0, 5), Size = UDim2.new(1, 0, 0, 26), ZIndex = 5, TextSize = 25, Font = Style.Titre })
+	texte(f, { Name = "Mot", Position = UDim2.fromOffset(0, 30), Size = UDim2.new(1, 0, 0, 13), TextSize = 11, Text = T(mot) })
 	return f, n
 end
 local capCoureurs, nbCoureurs = capsule("CapsuleCoureurs", 0, CIEL, "MotCoureurs")
 local capChasseurs, nbChasseurs = capsule("CapsuleChasseurs", 258, ORANGE, "MotChasseurs")
 local centre = creer("Frame", { Name = "Centre", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromOffset(128, 62), BackgroundColor3 = ENCRE, BorderSizePixel = 0, ZIndex = 2 }, barre)
 Style.arrondir(centre, 14)
-Style.contour(centre, Style.Ivoire, 2.5, 0)
+Style.contour(centre, Style.Or, 2.5, 0)
 local chrono = texte(centre, { Name = "Chrono", Position = UDim2.fromOffset(0, 4), Size = UDim2.new(1, 0, 0, 36), TextSize = 33, Font = Style.Titre, ZIndex = 3 })
 local points = {}
 for i = 1, Config.Traversees do -- une pastille par traversée
@@ -110,6 +126,7 @@ local vignettes, monVote, choixVu = {}, nil, nil
 for i = 1, 3 do
 	local b = creer("TextButton", { Name = "Carte" .. i, Position = UDim2.fromOffset((i - 1) * 190, 42), Size = UDim2.fromOffset(180, 160), Text = "", AutoButtonColor = false, BackgroundColor3 = Style.Ivoire, BorderSizePixel = 0 }, bulletin)
 	Style.arrondir(b, 16)
+	Style.neige(b, 180, 4)
 	local trait = Style.contour(b, Style.Ivoire, 3, 0)
 	local degrade = creer("UIGradient", { Rotation = 90 }, b)
 	local vue = creer("ViewportFrame", { Name = "Vue", Position = UDim2.fromOffset(4, 4), Size = UDim2.new(1, -8, 0, 112), BackgroundTransparency = 1, Ambient = Color3.fromRGB(170, 175, 185), LightColor = Color3.fromRGB(255, 250, 235), LightDirection = Vector3.new(-0.6, -1, -0.4) }, b)
@@ -176,10 +193,11 @@ end
 local bilan = creer("Frame", { Name = "Bilan", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.55), Size = UDim2.fromOffset(460, 252), BackgroundColor3 = ENCRE, BackgroundTransparency = 0.06, BorderSizePixel = 0, Visible = false, ZIndex = 4 }, gui)
 Style.arrondir(bilan, 18)
 Style.contour(bilan, Style.Ivoire, 3, 0)
+Style.neige(bilan, 460, 7)
 local tailleBilan = creer("UIScale", {}, bilan)
 local tete = creer("Frame", { Name = "Tete", Size = UDim2.new(1, 0, 0, 56), BackgroundColor3 = CIEL, BorderSizePixel = 0, ZIndex = 5 }, bilan)
 Style.arrondir(tete, 18)
-local titre = texte(tete, { Name = "Titre", Size = UDim2.fromScale(1, 1), TextSize = 28, Font = Style.Titre, ZIndex = 6 })
+local titre = texte(tete, { Name = "Titre", Position = UDim2.fromOffset(0, 5), Size = UDim2.fromScale(1, 1), TextSize = 27, Font = Style.Titre, ZIndex = 8 })
 Style.lisere(titre, 2.5)
 local function colonne(x, cle)
 	texte(bilan, { Position = UDim2.fromOffset(x, 66), Size = UDim2.fromOffset(200, 20), TextSize = 13, TextColor3 = Style.Gris, Text = T(cle), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 5 })
@@ -210,6 +228,70 @@ function Interface.bilan(b, gagnes, ecran)
 	bilan.Visible = true
 	tailleBilan.Scale = 0.4
 	animer(tailleBilan, 0.35, { Scale = math.clamp((ecran.Y - 110) / 260, 0.8, 1.3) }, Enum.EasingStyle.Back)
+end
+------------------------------------------------ héros ou poulet : deux grands boutons avec un petit personnage 3D
+local question = creer("Frame", { Name = "Question", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.59), Size = UDim2.fromOffset(500, 246), BackgroundTransparency = 1, Visible = false, ZIndex = 6 }, gui)
+local tailleQuestion = creer("UIScale", {}, question)
+Style.lisere(texte(question, { Name = "Titre", Size = UDim2.new(1, 0, 0, 36), TextSize = 32, Font = Style.Titre, TextColor3 = Style.Or, Text = T("ATonTour"), ZIndex = 6 }), 3.5)
+local rgb = Color3.fromRGB
+local function figurine(vue, choix)
+	local m = Instance.new("Model")
+	local function p(sx, sy, sz, x, y, z, c, rond, ax, az)
+		creer("Part", { Anchored = true, Shape = if rond then Enum.PartType.Ball else Enum.PartType.Block, Size = Vector3.new(sx, sy, sz), CFrame = CFrame.new(x, y, z) * CFrame.Angles(ax or 0, 0, az or 0), Color = c, Material = Enum.Material.SmoothPlastic }, m)
+	end
+	if choix == "Heros" then
+		local bleu, peau, rouge, orr = rgb(40, 110, 230), rgb(255, 206, 160), rgb(222, 36, 48), rgb(255, 206, 70)
+		p(2, 2, 1, 0, 3, 0, bleu)
+		p(0.9, 2, 0.95, -0.52, 1, 0, rgb(24, 60, 150)) p(0.9, 2, 0.95, 0.52, 1, 0, rgb(24, 60, 150))
+		p(1, 0.6, 1.05, -0.52, 0.3, 0, rouge) p(1, 0.6, 1.05, 0.52, 0.3, 0, rouge)
+		p(0.9, 2, 0.9, 1.5, 4.6, 0, bleu, false, 0, -0.25) p(0.9, 0.7, 0.9, 1.78, 5.7, 0, rouge, false, 0, -0.25)
+		p(0.9, 1.9, 0.9, -1.55, 3, -0.1, bleu, false, 0, -0.35) p(1.3, 1.3, 1.3, 0, 4.7, 0, peau)
+		p(1.4, 0.4, 1.4, 0, 5.4, 0, rgb(90, 50, 30)) p(1.36, 0.36, 0.2, 0, 4.85, -0.62, rouge)
+		p(0.2, 0.2, 0.1, -0.3, 4.86, -0.73, rgb(255, 255, 255)) p(0.2, 0.2, 0.1, 0.3, 4.86, -0.73, rgb(255, 255, 255))
+		p(0.8, 0.8, 0.1, 0, 3.3, -0.52, orr, false, 0, 0.785) p(2.04, 0.3, 1.04, 0, 2.1, 0, orr)
+		p(2.5, 3.6, 0.15, -0.25, 2.5, 1.1, rouge, false, -0.3, -0.1)
+	else
+		local blanc, rouge, jaune = rgb(255, 255, 255), rgb(230, 40, 44), rgb(255, 160, 30)
+		p(3.4, 3.4, 3.4, 0, 2.5, 0.2, blanc, true) p(2.1, 2.1, 2.1, 0, 4.5, -0.8, blanc, true)
+		p(1.5, 1.5, 1.5, -1.5, 2.6, 0.3, rgb(236, 238, 244), true) p(1.5, 1.5, 1.5, 1.5, 2.6, 0.3, rgb(236, 238, 244), true)
+		for k = -1, 1 do
+			p(0.7, 0.7, 0.7, 0, 5.6 - math.abs(k) * 0.15, -0.8 + k * 0.5, rouge, true)
+			p(0.5, 2, 0.7, k * 0.5, 3.6, 1.9, blanc, false, 0.6, -k * 0.35)
+		end
+		p(0.6, 0.4, 0.8, 0, 4.4, -2, jaune) p(0.4, 0.7, 0.4, 0, 3.8, -1.75, rouge, true)
+		for _, c in { -1, 1 } do
+			p(0.34, 0.42, 0.2, c * 0.45, 4.8, -1.72, rgb(20, 24, 34), true)
+			p(0.25, 1.2, 0.25, c * 0.7, 0.6, 0.1, jaune) p(0.8, 0.2, 1.1, c * 0.7, 0.1, -0.2, jaune)
+		end
+	end
+	m.Parent = vue
+end
+for i, choix in { "Heros", "Poulet" } do
+	local b = creer("TextButton", { Name = choix, Position = UDim2.fromOffset((i - 1) * 256, 46), Size = UDim2.fromOffset(244, 200), Text = "", AutoButtonColor = false, Modal = true, BackgroundColor3 = if i == 1 then Style.Sang else Style.Ciel, BorderSizePixel = 0, ZIndex = 6 }, question)
+	Style.arrondir(b, 18)
+	Style.contour(b, Style.Or, 4, 0)
+	Style.neige(b, 244, 8)
+	local vue = creer("ViewportFrame", { Name = "Vue", Position = UDim2.fromOffset(6, 8), Size = UDim2.new(1, -12, 0, 102), BackgroundTransparency = 1, Ambient = Color3.fromRGB(180, 180, 185), LightColor = Color3.fromRGB(255, 250, 235), LightDirection = Vector3.new(-0.5, -1, 0.8), ZIndex = 7 }, b)
+	vue.CurrentCamera = creer("Camera", { FieldOfView = 30, CFrame = CFrame.lookAt(Vector3.new(-3.4, 4.8, -12), Vector3.new(0, 3.1, 0)) }, vue)
+	figurine(vue, choix)
+	Style.lisere(texte(b, { Name = "Nom", Position = UDim2.fromOffset(0, 108), Size = UDim2.new(1, 0, 0, 36), TextSize = 32, Font = Style.Titre, Text = T(choix), ZIndex = 8 }), 3)
+	texte(b, { Name = "Aide", Position = UDim2.fromOffset(8, 146), Size = UDim2.new(1, -16, 0, 46), TextSize = 15, Text = T("Aide" .. choix), TextWrapped = true, ZIndex = 8 })
+	b.Activated:Connect(function()
+		clic()
+		question.Visible = false
+		ReplicatedStorage.Decision:FireServer(choix)
+	end)
+end
+local aRepondre = false
+function Interface.question(visible, ecran)
+	if visible ~= aRepondre then
+		aRepondre = visible
+		question.Visible = visible
+		tailleQuestion.Scale = 0.4
+		if visible then
+			animer(tailleQuestion, 0.35, { Scale = math.clamp((ecran.Y - 90) / 290, 0.8, 1.3) }, Enum.EasingStyle.Back)
+		end
+	end
 end
 function Interface.fermerBilan()
 	bilan.Visible = false

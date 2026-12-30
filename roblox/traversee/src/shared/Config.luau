@@ -3,7 +3,10 @@ local Config = {}
 Config.Traversees = 3
 Config.Vote = 12 -- choix de la carte par les joueurs
 Config.Attente = 4 -- le temps de découvrir la carte élue
-Config.Decompte = 5
+Config.Decompte = 4
+Config.Decision = 9 -- pour choisir héros ou poulet
+Config.DureeHeros = 25
+Config.PoidsJoueur = 3 -- un vrai joueur a plus de chances qu'un robot d'être choisi
 Config.Duree = { 45, 45, 50 }
 Config.Resultats = 8
 Config.Participants = 10 -- complété par des robots
@@ -22,7 +25,7 @@ Config.Vitesse = {
 Config.Portee = 4.6 -- distance à laquelle on se fait attraper
 Config.Etourdi = 2.5 -- un nouvel attrapeur reste immobile le temps que les autres s'éloignent
 
-Config.Gains = { Traversee = 10, Victoire = 50, Capture = 15, VictoireChasseur = 20 }
+Config.Gains = { Heros = 30, Traversee = 10, Victoire = 50, Capture = 15, VictoireChasseur = 20 }
 Config.Trainees = {
 	{ id = "Lune", prix = 100, couleurs = { Color3.fromRGB(190, 210, 255), Color3.fromRGB(80, 110, 220) } },
 	{ id = "Carotte", prix = 200, couleurs = { Color3.fromRGB(255, 150, 40), Color3.fromRGB(80, 190, 70) } },
@@ -31,18 +34,18 @@ Config.Trainees = {
 	{ id = "Or", prix = 1200, couleurs = { Color3.fromRGB(255, 226, 120), Color3.fromRGB(214, 140, 20) } },
 	{ id = "Arc", prix = 2500, couleurs = { Color3.fromRGB(255, 80, 120), Color3.fromRGB(255, 220, 80), Color3.fromRGB(80, 200, 255), Color3.fromRGB(190, 100, 255) } },
 }
-Config.Lieux = { "Plage", "Banquise", "Canyon", "Bonbons", "Volcan", "Toits" }
+Config.Lieux = { "Village", "PoleNord", "Cadeaux", "SucreOrge", "Sapins", "Toits" }
 Config.Vignettes = { -- cartes à voter : couleurs du ciel derrière la maquette
-	Plage = { Color3.fromRGB(60, 200, 255), Color3.fromRGB(255, 206, 100) },
-	Banquise = { Color3.fromRGB(190, 236, 255), Color3.fromRGB(40, 130, 240) },
-	Canyon = { Color3.fromRGB(255, 196, 90), Color3.fromRGB(226, 92, 44) },
-	Bonbons = { Color3.fromRGB(255, 160, 210), Color3.fromRGB(160, 100, 255) },
-	Volcan = { Color3.fromRGB(255, 140, 40), Color3.fromRGB(110, 40, 90) },
-	Toits = { Color3.fromRGB(120, 200, 255), Color3.fromRGB(60, 80, 170) },
+	Village = { Color3.fromRGB(120, 200, 255), Color3.fromRGB(255, 190, 150) },
+	PoleNord = { Color3.fromRGB(190, 236, 255), Color3.fromRGB(40, 130, 240) },
+	Cadeaux = { Color3.fromRGB(255, 224, 120), Color3.fromRGB(20, 116, 66) },
+	SucreOrge = { Color3.fromRGB(255, 214, 230), Color3.fromRGB(255, 110, 160) },
+	Sapins = { Color3.fromRGB(40, 60, 150), Color3.fromRGB(150, 110, 200) },
+	Toits = { Color3.fromRGB(255, 170, 120), Color3.fromRGB(90, 80, 160) },
 }
 -- Musiques APM et bruitages Pro Sound Effects / Roblox, libres dans Roblox
 Config.Sons = {
-	Attente = 1839595507, Course = 1837768143, Tambour = 1840444182, Sifflet = 9118113825, Touche = 6586979979, Elan = 15674975792,
-	Clic = 15675028888, Oiseaux = 9118752861, Victoire = 1836473422, Foule = 9112766176,
+	Attente = 1839945406, Course = 1842909673, Grelots = 9114826043, Heros = 1836860398, Tambour = 1840444182, Sifflet = 9118113825, Touche = 6586979979, Elan = 15674975792,
+	Clic = 15675028888, Victoire = 1836473422, Foule = 9112766176,
 }
 return Config

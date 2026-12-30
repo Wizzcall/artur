@@ -34,13 +34,14 @@ Interface.auClic(function()
 	jouer("Clic", 0.6)
 end)
 
--- Neige : un nuage de flocons suit la caméra, seulement sur la banquise
+-- Neige : un nuage de flocons suit la caméra
 local nuage = creer("Part", { Name = "Neige", Anchored = true, CanCollide = false, CanTouch = false, CanQuery = false, Transparency = 1, Size = Vector3.new(110, 1, 110) }, workspace)
-local flocons = creer("ParticleEmitter", { Enabled = false, Rate = 260, Lifetime = NumberRange.new(5, 7), Speed = NumberRange.new(7, 11), EmissionDirection = Enum.NormalId.Bottom, SpreadAngle = Vector2.new(14, 14), Size = NumberSequence.new(0.16), Color = ColorSequence.new(Color3.new(1, 1, 1)), LightInfluence = 1, WindAffectsDrag = true, Drag = 0.4 }, nuage)
+local flocons = creer("ParticleEmitter", { Enabled = false, Rate = 170, Lifetime = NumberRange.new(5, 7), Speed = NumberRange.new(7, 11), EmissionDirection = Enum.NormalId.Bottom, SpreadAngle = Vector2.new(14, 14), Size = NumberSequence.new(0.16), Color = ColorSequence.new(Color3.new(1, 1, 1)), LightInfluence = 1, WindAffectsDrag = true, Drag = 0.4 }, nuage)
 ------------------------------------------------ boutique
 local panneau = creer("Frame", { Name = "Boutique", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52), Size = UDim2.fromOffset(440, 330), BackgroundColor3 = Style.Encre, BackgroundTransparency = 0.06, BorderSizePixel = 0, Visible = false, ZIndex = 5 }, gui)
 Style.arrondir(panneau, 14)
-Style.contour(panneau, Style.Ivoire, 3, 0)
+Style.contour(panneau, Style.Or, 3, 0)
+Style.neige(panneau, 440, 7)
 local ajuste = creer("UIScale", {}, panneau)
 texte(panneau, { Position = UDim2.fromOffset(20, 12), Size = UDim2.fromOffset(200, 34), TextSize = 28, Font = Style.Titre, Text = T("Boutique"), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 6 })
 local bourse = texte(panneau, { Position = UDim2.new(1, -230, 0, 14), Size = UDim2.fromOffset(160, 30), TextSize = 17, TextColor3 = Style.Or, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 6 })
@@ -88,7 +89,7 @@ Style.arrondir(boutonEsquive, "rond")
 Style.contour(boutonEsquive, Style.Ivoire, 4, 0)
 -- Le bouton se remplit de bas en haut pendant la recharge
 local GRIS = Color3.fromRGB(96, 104, 128)
-local jauge = creer("UIGradient", { Rotation = 90, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, GRIS), ColorSequenceKeypoint.new(0.499, GRIS), ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 140, 40)), ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 84, 40)) }) }, boutonEsquive)
+local jauge = creer("UIGradient", { Rotation = 90, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, GRIS), ColorSequenceKeypoint.new(0.499, GRIS), ColorSequenceKeypoint.new(0.5, Color3.fromRGB(240, 60, 66)), ColorSequenceKeypoint.new(1, Color3.fromRGB(200, 20, 40)) }) }, boutonEsquive)
 local motEsquive = texte(boutonEsquive, { Name = "Mot", Size = UDim2.fromScale(1, 1), TextSize = 19, Font = Style.Titre })
 Style.lisere(motEsquive, 2.5)
 local elan, derniereDir, finEsquive, pret, dirEsquive = 0, Vector3.zero, 0, 0, Vector3.zero
@@ -103,10 +104,15 @@ end
 local function etourdi()
 	return (moi:GetAttribute("Etourdi") or 0) > workspace:GetServerTimeNow()
 end
+-- Quand un héros court, les autres coureurs attendent leur tour
+local function enCourse()
+	local phase = workspace:GetAttribute("Phase")
+	return phase == "Course" or (phase == "Heros" and (role() == "Chasseur" or moi:GetAttribute("Heros") == true))
+end
 local function esquiver()
 	local h, r = perso()
 	local v = Config.Vitesse[role()]
-	if not h or not r or not v or os.clock() < pret or etourdi() or workspace:GetAttribute("Phase") ~= "Course" then
+	if not h or not r or not v or os.clock() < pret or etourdi() or not enCourse() then
 		return
 	end
 	local avant = camera.CFrame.LookVector * plat
@@ -138,7 +144,7 @@ local piecesAvant = 0
 local RECUS = {
 	Lieu = function(nom)
 		annoncer(T(nom), nil, Style.Or, 3)
-		jouer("Foule", 0.4)
+		jouer("Grelots", 0.6)
 	end,
 	-- Les noms défilent de plus en plus lentement, puis s'arrêtent sur la personne tirée au sort
 	Tirage = function(t)
@@ -158,17 +164,40 @@ local RECUS = {
 		jouer("Sifflet", 0.6)
 	end,
 	Role = function(r)
-		annoncer(T("TonRole" .. r), T("Aide" .. r), if r == "Chasseur" then CORAIL else Style.Ivoire, 4)
+		annoncer(T("TonRole" .. r), T("Aide" .. r), if r == "Chasseur" then CORAIL else Style.Ivoire, 2.6)
 	end,
 	Courez = function()
 		annoncer(T("Courez"), nil, Style.Or, 1.3)
 		jouer("Sifflet", 0.8)
 	end,
+	Choisi = function(nom)
+		if nom == moi.Name then
+			panneau.Visible = false
+		else
+			annoncer(T("Choix", nom), T("ATonTour"), Style.Or, 3)
+		end
+		jouer("Tambour", 0.45)
+	end,
+	Decision = function(d)
+		if sons.Tambour then
+			sons.Tambour:Stop()
+		end
+		local heros = d.choix == "Heros"
+		annoncer(T(if heros then "EstHeros" else "EstPoulet", d.nom), T(if heros then "SeulFace" else "EnMemeTemps"), if heros then Style.Or else Style.Ivoire, 2.8)
+		jouer(if heros then "Heros" else "Touche", 0.6, if heros then 1 else 1.7)
+	end,
+	HerosPasse = function(nom)
+		annoncer(T("HerosPasse"), if moi.Name == nom then "+" .. T("Pieces", Config.Gains.Traversee + Config.Gains.Heros) else T("AVous"), VERT, 2.6)
+		jouer("Foule", 0.6)
+	end,
+	HerosPris = function()
+		annoncer(T("HerosPris"), T("AVous"), CORAIL, 2.6)
+	end,
 	Demi = function()
-		annoncer(T("Traversee", 2), T("Demi"), nil, 3.6)
+		annoncer(T("Traversee", 2), T("Demi"), nil, 2.4)
 	end,
 	Derniere = function()
-		annoncer(T("Traversee", 3), T("Derniere"), nil, 3.6)
+		annoncer(T("Traversee", 3), T("Derniere"), nil, 2.4)
 	end,
 	Sauve = function()
 		annoncer(T("Sauve"), "+" .. T("Pieces", Config.Gains.Traversee), VERT, 1.8)
@@ -208,7 +237,6 @@ Annonce.OnClientEvent:Connect(function(cle, valeur)
 end)
 
 ------------------------------------------------ chaque image
-jouer("Oiseaux", 0.3, 1, true)
 local phaseVue, secondeVue
 RunService.RenderStepped:Connect(function(dt)
 	local h, r = perso()
@@ -218,7 +246,7 @@ RunService.RenderStepped:Connect(function(dt)
 	local lieu, t = workspace:GetAttribute("Lieu"), os.clock()
 	Interface.score(n, phase, reste, workspace:GetAttribute("Coureurs") or 0, workspace:GetAttribute("Chasseurs") or 0, if n > 0 then T("Traversee", n .. " / " .. Config.Traversees) elseif phase == "Vote" then "" else (if lieu then T(lieu) else ""))
 	Interface.vote(phase == "Vote" and not panneau.Visible, camera.ViewportSize, t)
-	Effets.arrivee(phase == "Course" and monRole == "Coureur" and not moi:GetAttribute("Arrive"), if n % 2 == 1 then 1 else -1, t)
+	Effets.arrivee(enCourse() and monRole == "Coureur" and not moi:GetAttribute("Arrive"), if n % 2 == 1 then 1 else -1, t)
 	Effets.poussiere(t)
 	Effets.flotter(lieu, t)
 	local seconde = if phase == "Depart" then math.ceil(reste) else 0
@@ -229,7 +257,9 @@ RunService.RenderStepped:Connect(function(dt)
 			jouer("Clic", 0.8, 1.5 - seconde * 0.15)
 		end
 	end
-	flocons.Enabled = lieu == "Banquise"
+	flocons.Enabled = true
+	Interface.clignoter(t)
+	Interface.question(phase == "Decision" and workspace:GetAttribute("Choisi") == moi.Name, camera.ViewportSize)
 	nuage.CFrame = CFrame.new(camera.CFrame.Position + Vector3.new(0, 26, 0))
 	boutonBoutique.Visible = phase == "Attente" or phase == "Vote" or phase == "Resultats" or monRole == "Attente"
 	solde.Visible = boutonBoutique.Visible
@@ -239,7 +269,7 @@ RunService.RenderStepped:Connect(function(dt)
 		if phase ~= "Resultats" then
 			Interface.fermerBilan()
 		end
-		if phase == "Course" then
+		if phase == "Course" or phase == "Heros" then
 			jouer("Course", 0.4, 1, true)
 		elseif sons.Course then
 			sons.Course:Stop()
@@ -252,7 +282,7 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 	-- Élan : on accélère en ligne droite, on casse sa vitesse en changeant brusquement de direction
 	local v = Config.Vitesse[monRole]
-	boutonEsquive.Visible = v ~= nil and phase == "Course"
+	boutonEsquive.Visible = v ~= nil and enCourse()
 	motEsquive.Text = T(if monRole == "Chasseur" then "Bond" else "Esquive")
 	jauge.Offset = Vector2.new(0, if v and t < pret then (pret - t) / v.recharge - 0.5 else -0.5)
 	if not h or not r then
@@ -271,7 +301,7 @@ RunService.RenderStepped:Connect(function(dt)
 			elan = math.max(0, elan - dt * 3)
 		end
 		vitesse = v.depart + (v.max - v.depart) * elan
-		if etourdi() or ((phase == "Depart" or phase == "Tirage") and monRole == "Chasseur") then
+		if etourdi() or (phase ~= "Course" and phase ~= "Heros" and monRole == "Chasseur") then
 			vitesse, elan = 0, 0
 		elseif os.clock() < finEsquive then
 			r.AssemblyLinearVelocity = dirEsquive * v.esquive + Vector3.new(0, if monRole == "Chasseur" then 10 else 2, 0)

@@ -1,7 +1,6 @@
 -- Joueurs-robots : ils remplissent la partie quand il manque du monde.
 local Players = game:GetService("Players")
 local Config = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config"))
-local Carte = require(script.Parent:WaitForChild("Carte"))
 local Robots = {}
 local NOMS = { "Paille", "Biscotte", "Navet", "Flocon", "Pissenlit", "Moustache", "Caramel", "Betterave", "Noisette", "Radis", "Chaussette", "Praline" }
 local TEINTS = { Color3.fromRGB(240, 200, 160), Color3.fromRGB(150, 100, 70), Color3.fromRGB(220, 170, 120), Color3.fromRGB(110, 74, 54) }
@@ -66,17 +65,9 @@ function Robots.arreter(p)
 end
 
 local plat = Vector3.new(1, 0, 1)
--- Contourne les obstacles et les bords : poussée sur le côté du plus proche
-local function eviter(pos, dir)
+-- Reste à distance des bords
+local function eviter(pos)
 	local force = Vector3.zero
-	for _, o in Carte.Obstacles do
-		local vers = Vector3.new(o[1] - pos.X, 0, o[2] - pos.Z)
-		local d = vers.Magnitude
-		if d < o[3] + 7 and d > 0.1 and vers:Dot(dir) > 0 then
-			local cote = Vector3.new(-dir.Z, 0, dir.X)
-			force += cote * (if vers:Dot(cote) > 0 then -1 else 1) * 1.6 * (1 - (d - o[3]) / 7)
-		end
-	end
 	local bord = Config.DemiLargeur - 7
 	if math.abs(pos.X) > bord then
 		force += Vector3.new(-math.sign(pos.X) * 1.4, 0, 0)
@@ -144,7 +135,7 @@ function Robots.penser(p, tous, sens, t, dt)
 	if dir.Magnitude > 0.05 then
 		dir = dir.Unit
 		if not p.arrive then
-			dir += eviter(pos, dir)
+			dir += eviter(pos)
 		end
 		dir = dir.Unit
 		cerveau.elan = math.min(1, cerveau.elan + dt / Config.Vitesse[p.role].elan)

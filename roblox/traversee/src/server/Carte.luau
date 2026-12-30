@@ -1,5 +1,5 @@
--- Six cartes : une grande plateforme plate et ouverte au-dessus de la mer, couleurs vives, lignes blanches.
--- La piste est identique partout ; chaque lieu a son sol, son horizon, sa lumière et quelques obstacles.
+-- Six cartes de Noël : une grande plateforme plate, sans aucun obstacle, lignes blanches, décor tout autour.
+-- La piste est identique partout ; chaque lieu a son sol, son horizon et sa lumière.
 local Config = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config"))
 local Lighting = game:GetService("Lighting")
 local MODELES = game:GetService("ServerStorage"):WaitForChild("Modeles")
@@ -8,13 +8,13 @@ local rgb, M, PI = Color3.fromRGB, Enum.Material, math.pi
 local BOULE, CYL = Enum.PartType.Ball, Enum.PartType.Cylinder
 local DEBOUT = CFrame.Angles(0, 0, PI / 2)
 local BLANC = rgb(255, 255, 255)
-local Carte = { Obstacles = {}, Barrieres = {} }
+local Carte = { Barrieres = {} }
 local alea = Random.new()
 local terrain = workspace.Terrain
 
 local monde = Instance.new("Model")
 monde.Name = "Piste"
-local decor, dispositions, dalles = nil, {}, {}
+local decor, dalles = nil, {}
 
 local function piece(parent, taille, cf, couleur, matiere, props)
 	local p = Instance.new("Part")
@@ -73,285 +73,330 @@ local function autour(d, largeur)
 		end
 	end
 end
-local function palmier(parent, x, y, z, h, solide)
-	local a, px, py = hasard(0, 6.28), 0, 0
-	local penche = CFrame.new(x, y, z) * CFrame.Angles(0, a, 0)
-	for k = 1, 5 do
-		local i = 0.02 + k * 0.035
-		piece(parent, V(h / 5 + 0.3, 1.7 - k * 0.12, 1.7 - k * 0.12), penche * CFrame.new(px + math.sin(i) * h / 10, py + h / 10, 0) * CFrame.Angles(0, 0, PI / 2 - i), if k % 2 == 0 then rgb(176, 122, 74) else rgb(158, 106, 62), nil, { Shape = CYL, CanCollide = solide or false })
-		px += math.sin(i) * h / 5
-		py += h / 5
+local ROUGE, VERT, OR = rgb(222, 36, 48), rgb(24, 140, 72), rgb(255, 206, 70)
+local AMPOULES = { rgb(255, 60, 60), rgb(255, 214, 70), rgb(70, 220, 110), rgb(80, 170, 255), rgb(255, 120, 220) }
+-- Sapin : étages en disques, bordés de neige, boules lumineuses et étoile
+local function sapin(parent, x, y, z, h, allume)
+	cylindre(parent, h * 0.16, h * 0.1, x, y + h * 0.07, z, rgb(110, 70, 44), nil, false)
+	local n = 0
+	for etage = 0, 2 do
+		for k = 0, 2 do
+			local d = h * (0.62 - etage * 0.16) * (1 - k * 0.27)
+			local base = y + h * (0.15 + etage * 0.25 + k * 0.085)
+			cylindre(parent, h * 0.087, d, x, base + h * 0.043, z, if k == 0 then rgb(20, 118, 62) else rgb(26, 138, 72), nil, false)
+			if k > 0 then
+				cylindre(parent, h * 0.014, d * 1.05, x, base + h * 0.004, z, BLANC, nil, false)
+			end
+		end
+		if allume then
+			local d = h * (0.62 - etage * 0.16) / 2
+			for a = 0, 6 - etage do
+				n += 1
+				local t = (a + etage * 0.4) * 2 * PI / (7 - etage)
+				boule(parent, h * 0.045, x + math.cos(t) * d, y + h * (0.17 + etage * 0.25), z + math.sin(t) * d, AMPOULES[n % 5 + 1], M.Neon, { Shape = BOULE, CanCollide = false, CastShadow = false })
+			end
+		end
 	end
-	local sommet = penche * CFrame.new(px, py, 0)
-	for k = 0, 6 do
-		local f = sommet * CFrame.Angles(0, k * 2 * PI / 7, 0)
-		local vert = if k % 2 == 0 then rgb(48, 190, 74) else rgb(34, 164, 66)
-		piece(parent, V(2.4, 0.25, 5), f * CFrame.Angles(-0.05, 0, 0) * CFrame.new(0, 0.3, -2.4), vert, nil, LEGER)
-		piece(parent, V(1.8, 0.25, 4.4), f * CFrame.new(0, -0.6, -6.4) * CFrame.Angles(-0.5, 0, 0), vert, nil, LEGER)
-	end
-	for k = 0, 2 do
-		local q = sommet * CFrame.Angles(0, k * 2.1, 0) * CFrame.new(0, -0.7, -0.9)
-		piece(parent, V(1.1, 1.1, 1.1), q, rgb(110, 70, 40), nil, { Shape = BOULE, CanCollide = false })
+	if allume then
+		for k = 0, 2 do
+			piece(parent, V(h * 0.09, h * 0.09, h * 0.03), CFrame.new(x, y + h * 0.94, z) * CFrame.Angles(0, 0, k * PI / 6), OR, M.Neon, LEGER)
+		end
 	end
 end
-local function marquer(d, x, z, rayon)
-	table.insert(d.obstacles, { x, z, rayon })
+local function cadeau(parent, x, y, z, t, papier, ruban, angle)
+	local b = CFrame.new(x, y, z) * CFrame.Angles(0, angle or 0, 0)
+	piece(parent, V(t, t * 0.8, t), b * CFrame.new(0, t * 0.4, 0), papier)
+	piece(parent, V(t * 1.08, t * 0.18, t * 1.08), b * CFrame.new(0, t * 0.82, 0), papier)
+	piece(parent, V(t * 0.2, t * 0.93, t * 1.1), b * CFrame.new(0, t * 0.46, 0), ruban)
+	piece(parent, V(t * 1.1, t * 0.93, t * 0.2), b * CFrame.new(0, t * 0.46, 0), ruban)
+	for _, c in { -1, 1 } do
+		piece(parent, V(t * 0.42, t * 0.1, t * 0.24), b * CFrame.new(c * t * 0.2, t * 1.03, 0) * CFrame.Angles(0, 0, c * 0.5), ruban, nil, LEGER)
+	end
+	boule(parent, t * 0.18, x, y + t * 0.96, z, ruban)
 end
-local function cristal(parent, x, y, z, t, couleur, matiere)
-	for k = -1, 1 do
-		piece(parent, V(t * 0.42, t * (1 - math.abs(k) * 0.35), t * 0.42), CFrame.new(x + k * t * 0.3, y + t * 0.36, z) * CFrame.Angles(hasard(-0.12, 0.12), hasard(0, 3), -k * 0.32), couleur, matiere)
+local function canne(parent, x, y, z, h, angle)
+	local b, d = CFrame.new(x, y, z) * CFrame.Angles(0, angle or 0, 0), h * 0.11
+	for k = 0, 8 do
+		piece(parent, V(h * 0.085, d, d), b * CFrame.new(0, h * (0.04 + k * 0.083), 0) * DEBOUT, if k % 2 == 0 then ROUGE else BLANC, nil, { Shape = CYL, CanCollide = false })
+	end
+	for k = 0, 8 do
+		local a = k * PI / 8
+		piece(parent, V(d, d, d) * 1.02, b * CFrame.new(h * 0.17 - math.cos(a) * h * 0.17, h * 0.75 + math.sin(a) * h * 0.17, 0), if k % 2 == 1 then ROUGE else BLANC, nil, { Shape = BOULE, CanCollide = false })
+	end
+end
+local function bonhomme(parent, x, y, z, h, vers)
+	local b = CFrame.new(x, y, z) * CFrame.Angles(0, vers or 0, 0)
+	local function b3(t, px, py, pz, c)
+		piece(parent, V(t, t, t) * h, b * CFrame.new(px * h, py * h, pz * h), c, nil, { Shape = BOULE, CanCollide = false })
+	end
+	b3(0.52, 0, 0.22, 0, BLANC) b3(0.38, 0, 0.56, 0, BLANC) b3(0.28, 0, 0.82, 0, BLANC)
+	b3(0.04, -0.06, 0.86, -0.125, rgb(20, 24, 34)) b3(0.04, 0.06, 0.86, -0.125, rgb(20, 24, 34))
+	b3(0.045, 0, 0.58, -0.18, ROUGE) b3(0.045, 0, 0.48, -0.18, ROUGE)
+	piece(parent, V(0.04, 0.04, 0.16) * h, b * CFrame.new(0, 0.81 * h, -0.2 * h), rgb(255, 130, 30), nil, LEGER)
+	piece(parent, V(0.07, 0.32, 0.32) * h, b * CFrame.new(0, 0.7 * h, 0) * DEBOUT, ROUGE, nil, { Shape = CYL, CanCollide = false })
+	piece(parent, V(0.03, 0.36, 0.36) * h, b * CFrame.new(0, 0.94 * h, 0) * DEBOUT, rgb(30, 34, 46), nil, { Shape = CYL, CanCollide = false })
+	piece(parent, V(0.18, 0.23, 0.23) * h, b * CFrame.new(0, 1.03 * h, 0) * DEBOUT, rgb(30, 34, 46), nil, { Shape = CYL, CanCollide = false })
+end
+-- Chalet : toit enneigé, fenêtres éclairées, porte et cheminée ; la façade regarde vers -Z local
+local function chalet(parent, base, t, mur)
+	local function p(sx, sy, sz, x, y, z, c, m, a)
+		return piece(parent, V(sx, sy, sz) * t, base * CFrame.new(x * t, y * t, z * t) * CFrame.Angles(0, 0, a or 0), c, m, { CanCollide = false })
+	end
+	p(1, 0.62, 0.9, 0, 0.31, 0, mur, M.WoodPlanks)
+	for _, c in { -1, 1 } do
+		p(0.78, 0.07, 1.08, c * 0.3, 0.83, 0, rgb(120, 60, 44), M.WoodPlanks, -c * 0.76)
+		p(0.8, 0.09, 1.12, c * 0.32, 0.9, 0, BLANC, nil, -c * 0.76)
+		p(0.2, 0.2, 0.03, c * 0.3, 0.36, -0.455, OR, M.Neon)
+		p(0.25, 0.035, 0.05, c * 0.3, 0.25, -0.46, BLANC)
+		for k = 0, 4 do -- guirlande le long du toit
+			local q = p(0.045, 0.045, 0.045, c * (0.08 + k * 0.12), 1.04 - k * 0.114, -0.575, AMPOULES[(k + c) % 5 + 1], M.Neon)
+			q.Shape, q.CastShadow = BOULE, false
+		end
+	end
+	for k = 0, 3 do -- pignon
+		p(0.86 - k * 0.22, 0.115, 0.88, 0, 0.67 + k * 0.11, 0, mur, M.WoodPlanks)
+	end
+	p(0.22, 0.4, 0.04, 0, 0.2, -0.46, rgb(150, 34, 40), M.WoodPlanks)
+	p(0.16, 0.36, 0.16, 0.28, 1.04, 0.18, rgb(166, 78, 64), M.Brick)
+	p(0.2, 0.06, 0.2, 0.28, 1.24, 0.18, BLANC)
+end
+-- Regarde la piste depuis (x, z)
+local function versPiste(x, y, z)
+	return CFrame.lookAt(V(x, y, z), V(math.clamp(x, -20, 20), y, math.clamp(z, -90, 90)))
+end
+local function ilot(x, z, d)
+	cylindre(decor, 6, d * 1.06, x, MER + 1, z, rgb(170, 214, 244), nil, false)
+	cylindre(decor, 5, d, x, MER + 5, z, BLANC, M.Snow, false)
+	return MER + 7.5
+end
+local function traineau(x, y, z, angle)
+	local m = Instance.new("Model")
+	m.Name = "Flotte"
+	m.Parent = decor
+	local b = CFrame.new(x, y, z) * CFrame.Angles(0, angle, 0)
+	m.PrimaryPart = piece(m, V(7, 4, 12), b, ROUGE)
+	piece(m, V(7.4, 6, 2), b * CFrame.new(0, 2, 6), ROUGE)
+	piece(m, V(7.8, 0.7, 12.4), b * CFrame.new(0, 2.2, 0), OR)
+	for _, c in { -1, 1 } do
+		piece(m, V(0.5, 0.5, 17), b * CFrame.new(c * 3.2, -3.4, -1), OR)
+	end
+	boule(m, 7, x, y + 4, z, rgb(150, 92, 54))
+	for k = 0, 3 do -- quatre rennes
+		local q = b * CFrame.new((k % 2 * 2 - 1) * 3, -0.5, -14 - math.floor(k / 2) * 9)
+		piece(m, V(2.2, 2.6, 5), q, rgb(160, 104, 66))
+		piece(m, V(1.6, 3, 1.6), q * CFrame.new(0, 2, -2.6), rgb(160, 104, 66))
+		piece(m, V(1.8, 1.7, 2.8), q * CFrame.new(0, 3.8, -3.4), rgb(176, 118, 76))
+		piece(m, V(0.8, 0.8, 0.8), q * CFrame.new(0, 3.8, -5), if k == 3 then rgb(255, 40, 40) else rgb(50, 34, 28), if k == 3 then M.Neon else nil, { Shape = BOULE })
+		for _, c in { -1, 1 } do
+			piece(m, V(0.35, 2.4, 0.35), q * CFrame.new(c * 0.8, 5.6, -2.8) * CFrame.Angles(0, 0, -c * 0.5), rgb(228, 200, 160))
+			for _, d in { -1.6, 1.6 } do
+				piece(m, V(0.6, 2.8, 0.6), q * CFrame.new(c * 0.7, -2.4, d), rgb(130, 82, 52))
+			end
+		end
+	end
+end
+-- Guirlandes lumineuses tout le long de la piste, sur chaque carte
+local function guirlandes()
+	for _, s in { -1, 1 } do
+		local x = (L + 3) * s
+		for i = 0, 6 do
+			local z = -P - C + 4 + i * 47.3
+			for k = 0, 5 do
+				cylindre(decor, 2, 1.2, x, 1 + k * 2, z, if k % 2 == 0 then ROUGE else BLANC, nil, false)
+			end
+			boule(decor, 2.4, x, 13, z, OR)
+			if i < 6 then
+				for k = 1, 9 do
+					local u = k / 10
+					boule(decor, 0.95, x, 12.6 - 16 * u * (1 - u), z + 47.3 * u, AMPOULES[(k + i) % 5 + 1], M.Neon, { Shape = BOULE, CanCollide = false, CastShadow = false })
+				end
+			end
+		end
 	end
 end
 
 ------------------------------------------------ les lieux
+local PAPIERS = { { ROUGE, OR }, { VERT, BLANC }, { rgb(50, 130, 240), BLANC }, { BLANC, ROUGE }, { rgb(160, 80, 220), OR } }
 local LIEUX = {}
-LIEUX.Plage = {
-	matiere = M.Sand, eau = 0.35, sol = rgb(255, 222, 138), dalle = rgb(255, 214, 122), bord = rgb(232, 180, 96), mer = rgb(20, 190, 226), heure = 14, voile = rgb(70, 200, 255),
+LIEUX.Village = {
+	matiere = M.Snow, eau = 0.25, sol = rgb(238, 246, 255), dalle = rgb(222, 236, 252), bord = rgb(150, 200, 240), mer = rgb(40, 140, 220), heure = 15.5, voile = ROUGE,
 	batir = function()
-		for _ = 1, 9 do -- îlots
-			local x, z = autour(50, 260)
-			local d = hasard(34, 74)
-			cylindre(decor, 6, d, x, MER + 1, z, rgb(255, 224, 148))
-			cylindre(decor, 5, d * 0.62, x, MER + 5, z, rgb(92, 214, 92))
-			for _ = 1, 2 do
-				palmier(decor, x + hasard(-d, d) * 0.2, MER + 7, z + hasard(-d, d) * 0.2, hasard(16, 24))
+		for _, s in { -1, 1 } do
+			for k = 0, 5 do
+				local x, z = (L + 46 + (k % 2) * 16) * s, -145 + k * 58
+				local y = ilot(x, z, 52)
+				chalet(decor, versPiste(x, y, z), 22, ({ rgb(196, 110, 66), rgb(206, 62, 58), rgb(70, 130, 90) })[k % 3 + 1])
+				sapin(decor, x + 4 * s, y, z + 20, 22, k % 2 == 0)
 			end
 		end
-		for k = 0, 4 do -- voiliers
-			local x, z = autour(40, 150)
-			local b = CFrame.new(x, MER, z) * CFrame.Angles(0, k * 1.3, 0)
-			local bateau = Instance.new("Model")
-			bateau.Name = "Flotte"
-			bateau.Parent = decor
-			bateau.PrimaryPart = piece(bateau, V(6, 3, 12), b * CFrame.new(0, 1, 0), BLANC)
-			piece(bateau, V(4.3, 3, 4.3), b * CFrame.new(0, 1, -6) * CFrame.Angles(0, PI / 4, 0), BLANC)
-			piece(bateau, V(6.4, 0.6, 12), b * CFrame.new(0, 2.3, 0), rgb(196, 134, 80), M.WoodPlanks)
-			piece(bateau, V(0.6, 22, 0.6), b * CFrame.new(0, 12, 0), rgb(150, 100, 60))
-			local voile = Instance.new("WedgePart")
-			voile.Anchored, voile.Size, voile.Color, voile.Material = true, V(0.3, 17, 8), ({ rgb(255, 70, 80), rgb(255, 196, 40), rgb(60, 130, 255) })[k % 3 + 1], M.SmoothPlastic
-			voile.CFrame = b * CFrame.new(0, 13, -4.4)
-			voile.Parent = bateau
+		local y = ilot(0, P + C + 80, 110)
+		sapin(decor, 0, y, P + C + 80, 88, true)
+		for k = 0, 7 do
+			local a = k * PI / 4
+			cadeau(decor, math.cos(a) * 32, y, P + C + 80 + math.sin(a) * 32, 8, PAPIERS[k % 5 + 1][1], PAPIERS[k % 5 + 1][2], a)
 		end
+		ilot(0, -P - C - 60, 70)
+		bonhomme(decor, 0, MER + 7.5, -P - C - 60, 34, PI)
 	end,
-	obstacle = function(x, z, t, d)
-		if t < 0.4 then
-			palmier(d.dossier, x, 0, z, hasard(15, 19), true)
-			marquer(d, x, z, 2.6)
-		elseif t < 0.72 then -- parasol et serviette
-			local c = ({ rgb(255, 66, 84), rgb(40, 150, 255), rgb(255, 170, 30) })[math.floor(t * 100) % 3 + 1]
-			cylindre(d.dossier, 9, 0.6, x, 4.5, z, BLANC)
-			cylindre(d.dossier, 0.6, 11, x, 9, z, c, nil, false)
-			cylindre(d.dossier, 0.8, 6, x, 9.6, z, BLANC, nil, false)
-			piece(d.dossier, V(4, 0.1, 8), CFrame.new(x + 4, 0.16, z), c, nil, LEGER)
-			marquer(d, x, z, 1.6)
-		else -- château de sable
-			for _, q in { { -2.6, -2.6 }, { 2.6, -2.6 }, { -2.6, 2.6 }, { 2.6, 2.6 } } do
-				cylindre(d.dossier, 5, 2.6, x + q[1], 2.5, z + q[2], rgb(240, 190, 98))
-			end
-			piece(d.dossier, V(5.4, 3.4, 5.4), CFrame.new(x, 1.7, z), rgb(248, 202, 112))
-			marquer(d, x, z, 5)
-		end
+	mini = function(m)
+		chalet(m, CFrame.new(-8, 0, -4) * CFrame.Angles(0, PI, 0), 13, rgb(206, 62, 58))
+		sapin(m, 11, 0, -6, 19, true)
 	end,
 }
-LIEUX.Banquise = {
-	matiere = M.Snow, eau = 0.2, sol = rgb(214, 240, 255), dalle = rgb(196, 231, 255), bord = rgb(120, 196, 244), mer = rgb(18, 110, 216), heure = 12.5, voile = rgb(90, 160, 255),
+LIEUX.PoleNord = {
+	matiere = M.Ice, eau = 0.2, sol = rgb(196, 232, 255), dalle = rgb(176, 222, 255), bord = rgb(110, 184, 240), mer = rgb(16, 96, 196), heure = 12.5, voile = rgb(90, 160, 255),
 	batir = function()
-		for k = 1, 20 do -- icebergs
-			local x, z = autour(36, 240)
-			local t = hasard(16, 58)
+		for k = 1, 20 do
+			local x, z = autour(66, 230)
+			local t = hasard(16, 54)
 			piece(decor, V(t, t * 0.9, t * 0.8), CFrame.new(x, MER + t * 0.12, z) * CFrame.Angles(hasard(-0.3, 0.3), hasard(0, 3), hasard(-0.35, 0.35)), if k % 3 == 0 then rgb(150, 214, 255) else rgb(240, 250, 255))
 			piece(decor, V(t * 1.7, 2.4, t * 1.5), CFrame.new(x, MER + 0.6, z) * CFrame.Angles(0, hasard(0, 3), 0), rgb(228, 246, 255))
 		end
-	end,
-	obstacle = function(x, z, t, d)
-		if t < 0.45 then
-			cristal(d.dossier, x, 0, z, hasard(8, 12), rgb(110, 206, 255), M.SmoothPlastic)
-			marquer(d, x, z, 4.4)
-		elseif t < 0.72 then -- bonhomme de neige
-			for _, q in { { 5, 2.1 }, { 3.7, 5.6 }, { 2.7, 8.3 } } do
-				boule(d.dossier, q[1], x, q[2], z, BLANC)
-			end
-			for _, e in { -0.5, 0.5 } do
-				boule(d.dossier, 0.4, x + e, 8.7, z - 1.2, rgb(20, 24, 34))
-			end
-			piece(d.dossier, V(0.4, 0.4, 1.4), CFrame.new(x, 8.3, z - 1.8), rgb(255, 130, 30), nil, LEGER)
-			cylindre(d.dossier, 0.7, 3.4, x, 6.9, z, rgb(255, 56, 70), nil, false)
-			marquer(d, x, z, 3)
-		else -- igloo
-			boule(d.dossier, 13, x, 0, z, rgb(238, 248, 255))
-			marquer(d, x, z, 7)
-		end
-	end,
-}
-LIEUX.Canyon = {
-	matiere = M.Sandstone, eau = 0.3, sol = rgb(255, 158, 84), dalle = rgb(255, 147, 70), bord = rgb(206, 88, 44), mer = rgb(38, 196, 196), heure = 15.4, voile = rgb(255, 210, 90),
-	batir = function()
-		for _ = 1, 17 do -- mesas à étages
-			local x, z = autour(46, 250)
-			local d, h = hasard(34, 84), hasard(26, 90)
-			for k, c in { rgb(214, 92, 46), rgb(240, 126, 62), rgb(198, 78, 42), rgb(250, 150, 80) } do
-				cylindre(decor, h / 4 + 0.2, d * (1.12 - k * 0.09), x, MER + h / 4 * (k - 0.5), z, c)
-			end
-		end
-	end,
-	obstacle = function(x, z, t, d)
-		if t < 0.55 then -- cactus
-			local v, h = rgb(38, 170, 84), hasard(9, 13)
-			cylindre(d.dossier, h, 2, x, h / 2, z, v)
-			boule(d.dossier, 2, x, h, z, v)
-			for _, s in { -1, 1 } do
-				local y = h * (0.45 + 0.1 * s)
-				piece(d.dossier, V(3, 1.3, 1.3), CFrame.new(x + 1.6 * s, y, z), v, nil, { Shape = CYL })
-				cylindre(d.dossier, 3.4, 1.3, x + 3 * s, y + 1.5, z, v)
-				boule(d.dossier, 1.3, x + 3 * s, y + 3.2, z, v)
-			end
-			boule(d.dossier, 1.3, x, h + 1.1, z, rgb(255, 90, 160))
-			marquer(d, x, z, 3.6)
-		else -- rochers empilés
-			for k, q in { { 8, 3 }, { 6, 2.6 }, { 4, 2.2 } } do
-				cylindre(d.dossier, q[2], q[1], x + hasard(-0.6, 0.6), ({ 1.5, 4.3, 6.7 })[k], z, if k == 2 then rgb(248, 142, 74) else rgb(208, 88, 46))
-			end
-			marquer(d, x, z, 4.6)
-		end
-	end,
-}
-local BONBONS = { rgb(255, 84, 150), rgb(80, 200, 255), rgb(255, 214, 60), rgb(130, 230, 110), rgb(176, 110, 255) }
-local function sucette(parent, x, y, z, h, c)
-	cylindre(parent, h, h * 0.06, x, y + h / 2, z, BLANC)
-	for k = 0, 2 do -- spirale en disques
-		piece(parent, V(h * (0.07 + k * 0.012), h * (0.62 - k * 0.2), h * (0.62 - k * 0.2)), CFrame.new(x, y + h * 1.1, z) * CFrame.Angles(0, PI / 2, 0), if k == 1 then BLANC else c, nil, { Shape = CYL, CanCollide = false })
-	end
-end
-LIEUX.Bonbons = {
-	eau = 0.1, sol = rgb(255, 176, 214), dalle = rgb(255, 164, 206), bord = rgb(150, 90, 62), mer = rgb(150, 110, 240), heure = 13.5, voile = rgb(255, 120, 200),
-	batir = function()
-		for k = 1, 12 do -- collines de glace à la vanille, à la fraise…
-			local x, z = autour(60, 240)
-			local d = hasard(50, 110)
-			boule(decor, d, x, MER - d * 0.1, z, BONBONS[k % 5 + 1])
-			boule(decor, d * 0.5, x, MER + d * 0.32, z, BLANC)
-			boule(decor, d * 0.13, x, MER + d * 0.6, z, rgb(240, 30, 60))
-		end
-		for k = 1, 14 do
-			local x, z = autour(16, 90)
-			sucette(decor, x, MER, z, hasard(34, 60), BONBONS[k % 5 + 1])
-		end
-	end,
-	obstacle = function(x, z, t, d)
-		local c = BONBONS[math.floor(t * 100) % 5 + 1]
-		if t < 0.45 then
-			sucette(d.dossier, x, 0, z, hasard(9, 12), c)
-			marquer(d, x, z, 1.8)
-		elseif t < 0.75 then -- sucre d'orge
-			for k = 0, 6 do
-				cylindre(d.dossier, 1.6, 1.7, x, 0.8 + k * 1.6, z, if k % 2 == 0 then rgb(255, 50, 70) else BLANC)
-			end
-			for k = 0, 4 do
-				local a = k * PI / 4
-				boule(d.dossier, 1.8, x + 2 - math.cos(a) * 2, 11.2 + math.sin(a) * 2, z, if k % 2 == 1 then rgb(255, 50, 70) else BLANC)
-			end
-			marquer(d, x, z, 2)
-		else -- donut couché
-			for k = 0, 11 do
-				local a = k * PI / 6
-				boule(d.dossier, 3.2, x + math.cos(a) * 3.4, 1.4, z + math.sin(a) * 3.4, c)
-			end
-			marquer(d, x, z, 5.4)
-		end
-	end,
-}
-LIEUX.Volcan = {
-	matiere = M.Basalt, sol = rgb(74, 66, 96), dalle = rgb(84, 75, 108), bord = rgb(46, 40, 62), mer = rgb(255, 104, 20), merNeon = true, heure = 17.3, voile = rgb(255, 130, 40),
-	batir = function()
-		for _, q in { { -10, 330, 250 }, { -250, 60, 130 }, { 260, -90, 160 } } do -- volcans
-			for k = 0, 29 do -- pente fine, légèrement creusée
-				cylindre(decor, q[3] * 0.026, q[3] * (0.24 + 0.95 * (1 - k / 30) ^ 1.25), q[1], MER + q[3] * 0.0235 * (k + 0.5), q[2], rgb(62 + k, 52 + math.floor(k * 0.5), 80 + k), M.Basalt)
-			end
-			cylindre(decor, 2, q[3] * 0.24, q[1], MER + q[3] * 0.715, q[2], rgb(255, 170, 40), M.Neon)
-			for a = 0, 3 do -- coulées de lave qui épousent la pente
-				local angle = a * 1.7 + 0.4
-				for k = 0, 27 do
-					local rayon = q[3] * (0.24 + 0.95 * (1 - k / 30) ^ 1.25) / 2
-					piece(decor, V(q[3] * (0.045 + 0.012 * math.sin(k * 0.9 + a)), q[3] * 0.028, q[3] * 0.05), CFrame.new(q[1], MER + q[3] * 0.0235 * (k + 0.55), q[2]) * CFrame.Angles(0, angle + math.sin(k * 0.35 + a) * 0.09, 0) * CFrame.new(0, 0, -rayon), rgb(255, 120 + k, 30), M.Neon, LEGER)
+		for _, s in { -1, 1 } do
+			for k = 0, 2 do
+				local x, z = (L + 40) * s, -95 + k * 95
+				local y = ilot(x, z, 44)
+				if (k + s) % 2 == 0 then
+					bonhomme(decor, x, y, z, 26, -PI / 2 * s)
+				else -- igloo
+					boule(decor, 32, x, y - 1, z, rgb(238, 248, 255))
+					piece(decor, V(12, 12, 12), CFrame.new(x - 14 * s, y + 1, z) * CFrame.Angles(0, 0, 0), rgb(222, 240, 255), nil, { Shape = CYL })
+					piece(decor, V(12.6, 8, 8), CFrame.new(x - 14 * s, y + 1, z), rgb(40, 70, 120), nil, { Shape = CYL })
 				end
 			end
 		end
-		for _ = 1, 16 do
-			local x, z = autour(20, 200)
-			local t = hasard(10, 32)
-			cristal(decor, x, MER, z, t, rgb(58, 48, 76))
+		local y = ilot(0, P + C + 60, 60) -- le poteau du pôle
+		for k = 0, 9 do
+			cylindre(decor, 5, 5, 0, y + 2.5 + k * 5, P + C + 60, if k % 2 == 0 then ROUGE else BLANC, nil, false)
+		end
+		boule(decor, 13, 0, y + 55, P + C + 60, OR)
+		traineau(-30, 58, 150, 0.9)
+	end,
+	mini = function(m)
+		bonhomme(m, -9, 0, -3, 15, PI)
+		for k = 0, 5 do
+			cylindre(m, 2.4, 2.2, 10, 1.2 + k * 2.4, -5, if k % 2 == 0 then ROUGE else BLANC)
+		end
+		boule(m, 4.5, 10, 16, -5, OR)
+	end,
+}
+LIEUX.Cadeaux = {
+	sol = rgb(204, 38, 52), dalle = rgb(188, 28, 44), bord = OR, mer = rgb(20, 116, 66), heure = 14, voile = OR,
+	batir = function()
+		for k = 1, 26 do
+			local x, z = autour(24, 170)
+			local t, c = hasard(22, 60), PAPIERS[k % 5 + 1]
+			cadeau(decor, x + math.sign(x) * t * 0.5, MER, z + (if math.abs(x) < L + 24 then math.sign(z) * t * 0.5 else 0), t, c[1], c[2], hasard(0, 1.5))
+		end
+		for _, s in { -1, 1 } do
+			for k = 0, 3 do
+				canne(decor, (L + 26) * s, MER, -120 + k * 80, 48, if s > 0 then PI else 0)
+			end
 		end
 	end,
-	obstacle = function(x, z, t, d)
-		if t < 0.6 then
-			cristal(d.dossier, x, 0, z, hasard(8, 12), rgb(255, 92, 40), M.SmoothPlastic)
-			marquer(d, x, z, 4.4)
-		else -- rocher fendu de lave
-			for k = 1, 3 do
-				piece(d.dossier, V(5, 5 - k * 0.6, 4), CFrame.new(x + (k - 2) * 2.8, 1.8, z) * CFrame.Angles(0.2 * k, k, 0.1), rgb(48, 40, 64))
+	mini = function(m)
+		cadeau(m, -9, 0, -5, 11, VERT, BLANC, 0.3)
+		cadeau(m, 9, 0, -6, 9, rgb(50, 130, 240), OR, -0.4)
+		cadeau(m, 1, 0, 4, 6, BLANC, ROUGE, 0.7)
+	end,
+}
+LIEUX.SucreOrge = {
+	eau = 0.1, sol = rgb(255, 206, 222), dalle = rgb(255, 238, 244), bord = rgb(150, 86, 52), mer = rgb(255, 130, 176), heure = 13.5, voile = rgb(255, 120, 170),
+	batir = function()
+		for _, s in { -1, 1 } do
+			for k = 0, 6 do
+				canne(decor, (L + 28) * s, MER, -138 + k * 46, 56, if s > 0 then PI else 0)
 			end
-			boule(d.dossier, 4.4, x, 2.4, z, rgb(255, 150, 40), M.Neon)
-			marquer(d, x, z, 5)
+			for k = 0, 2 do -- maisons en pain d'épices
+				local x, z = (L + 82) * s, -100 + k * 100
+				local y = ilot(x, z, 60)
+				chalet(decor, versPiste(x, y, z), 34, rgb(184, 110, 60))
+			end
 		end
+		for k = 1, 9 do -- cupcakes de Noël
+			local x, z = autour(95, 190)
+			local d = hasard(46, 84)
+			boule(decor, d, x, MER, z, ({ ROUGE, VERT, rgb(176, 110, 66) })[k % 3 + 1])
+			boule(decor, d * 0.62, x, MER + d * 0.34, z, BLANC)
+			boule(decor, d * 0.16, x, MER + d * 0.7, z, ROUGE)
+		end
+	end,
+	mini = function(m)
+		canne(m, -13, 0, -4, 18)
+		chalet(m, CFrame.new(8, 0, -5) * CFrame.Angles(0, PI, 0), 12, rgb(184, 110, 60))
+	end,
+}
+LIEUX.Sapins = {
+	matiere = M.Snow, eau = 0.15, sol = rgb(206, 222, 250), dalle = rgb(190, 210, 244), bord = rgb(84, 110, 170), mer = rgb(28, 50, 120), heure = 18.2, voile = VERT,
+	batir = function()
+		for _, s in { -1, 1 } do
+			for k = 0, 4 do
+				ilot((L + 52) * s, -130 + k * 65, 74)
+			end
+			for k = 0, 9 do
+				sapin(decor, (L + 30 + (k % 3) * 18) * s, MER + 7.5, -144 + k * 32, 34 + (k * 7) % 20, k % 2 == 0)
+			end
+			ilot(0, (P + C + 60) * s, 90)
+			sapin(decor, 0, MER + 7.5, (P + C + 60) * s, 70, true)
+			sapin(decor, -26, MER + 7.5, (P + C + 56) * s, 40, false)
+			sapin(decor, 26, MER + 7.5, (P + C + 56) * s, 44, false)
+		end
+		boule(decor, 46, -150, 190, 330, rgb(255, 250, 226), M.Neon, { Shape = BOULE, CanCollide = false, CastShadow = false }) -- la lune
+		traineau(60, 84, 170, 1.1)
+	end,
+	mini = function(m)
+		sapin(m, -11, 0, -5, 17, true)
+		sapin(m, 1, 0, -9, 22, true)
+		sapin(m, 12, 0, -3, 15, false)
 	end,
 }
 LIEUX.Toits = {
-	matiere = M.Concrete, sol = rgb(92, 122, 176), dalle = rgb(100, 132, 188), bord = rgb(220, 226, 238), mer = rgb(108, 124, 150), heure = 16.6, voile = rgb(120, 220, 255), bas = -100,
+	matiere = M.Snow, sol = rgb(232, 240, 252), dalle = rgb(214, 228, 248), bord = rgb(150, 60, 58), mer = rgb(108, 124, 160), heure = 17.2, voile = rgb(120, 220, 255), bas = -100,
 	batir = function()
-		-- Le terrain est le toit d'une tour ; les immeubles officiels Roblox l'entourent en contrebas
-		piece(decor, V(2 * L + 4, 96, 2 * (P + C) + 4), CFrame.new(0, -54, 0), rgb(72, 146, 214), M.Glass, { Reflectance = 0.15 })
+		-- La piste est le toit d'une tour ; les immeubles officiels Roblox l'entourent, couverts de neige
+		piece(decor, V(2 * L + 4, 96, 2 * (P + C) + 4), CFrame.new(0, -54, 0), rgb(166, 74, 66), M.Brick)
 		for y = -14, -96, -12 do
-			piece(decor, V(2 * L + 6, 1.4, 2 * (P + C) + 6), CFrame.new(0, y, 0), rgb(232, 238, 246))
+			piece(decor, V(2 * L + 6, 1.4, 2 * (P + C) + 6), CFrame.new(0, y, 0), BLANC)
 		end
 		local n = 0
 		for _, s in { -1, 1 } do
 			for k = 0, 3 do
 				n += 1
-				local nom = ({ "K", "B", "F", "G", "A" })[n % 5 + 1]
-				local source = MODELES[nom]
-				local base = CFrame.new((L + 62) * s, hasard(-24, 22) - source:GetAttribute("Taille").Y, -130 + k * 88) * CFrame.Angles(0, PI / 2 * s, 0)
+				local source = MODELES[({ "K", "B", "F", "G", "A" })[n % 5 + 1]]
+				local t = source:GetAttribute("Taille")
+				local haut = hasard(-24, 14)
+				local base = CFrame.new((L + 62) * s, haut - t.Y, -130 + k * 88) * CFrame.Angles(0, PI / 2 * s, 0)
 				for _, p in source:GetChildren() do
 					local q = p:Clone()
 					q.CFrame = base * p.CFrame
 					q.Parent = decor
 				end
+				piece(decor, V(t.X, 2, t.Z), base * CFrame.new(0, t.Y + 0.8, 0), BLANC, M.Snow)
+				sapin(decor, (L + 62) * s, haut + 1.6, -130 + k * 88, 24, true)
 			end
 		end
-		for k = 1, 46 do -- tours au loin
+		for k = 1, 40 do -- la ville au loin, fenêtres allumées
 			local x, z = autour(150, 260)
-			local h, c = hasard(60, 210), ({ rgb(66, 134, 216), rgb(110, 172, 236), rgb(236, 240, 248), rgb(255, 178, 96), rgb(86, 104, 168) })[k % 5 + 1]
+			local h, c = hasard(60, 210), ({ rgb(66, 104, 176), rgb(186, 84, 76), rgb(110, 126, 176), rgb(214, 150, 96), rgb(86, 84, 148) })[k % 5 + 1]
 			local l = hasard(22, 44)
 			piece(decor, V(l, h, l), CFrame.new(x, -100 + h / 2, z), c)
-			piece(decor, V(l * 0.6, 6, l * 0.6), CFrame.new(x, -97 + h, z), BLANC)
-		end
-	end,
-	obstacle = function(x, z, t, d)
-		if t < 0.4 then -- climatisation
-			piece(d.dossier, V(8, 5, 6), CFrame.new(x, 2.5, z), rgb(226, 232, 240))
-			cylindre(d.dossier, 0.5, 4.4, x, 5.2, z, rgb(60, 70, 92))
-			marquer(d, x, z, 5)
-		elseif t < 0.7 then -- château d'eau
-			for _, q in { { -2, -2 }, { 2, -2 }, { -2, 2 }, { 2, 2 } } do
-				piece(d.dossier, V(0.6, 6, 0.6), CFrame.new(x + q[1], 3, z + q[2]), rgb(70, 78, 98))
+			piece(decor, V(l * 1.05, 4, l * 1.05), CFrame.new(x, -98 + h, z), BLANC)
+			for e = 1, 3 do
+				piece(decor, V(l * 1.02, 2.4, l * 1.02), CFrame.new(x, -100 + h * (1 - e * 0.13), z), rgb(255, 214, 120), M.Neon, LEGER)
 			end
-			cylindre(d.dossier, 7, 7, x, 9.4, z, rgb(255, 128, 60))
-			cylindre(d.dossier, 1, 7.8, x, 13.2, z, rgb(255, 226, 90))
-			marquer(d, x, z, 4)
-		else -- verrière
-			piece(d.dossier, V(9, 3, 5), CFrame.new(x, 1.5, z), rgb(90, 230, 255), M.Neon)
-			piece(d.dossier, V(10, 1, 6), CFrame.new(x, 0.5, z), BLANC)
-			marquer(d, x, z, 5.4)
 		end
+		traineau(0, 66, 175, 1.3)
+	end,
+	mini = function(m)
+		for k, x in { -11, 9 } do -- cheminées
+			piece(m, V(6, 9, 6), CFrame.new(x, 4.5, -5), rgb(166, 74, 66), M.Brick)
+			piece(m, V(7.4, 1.6, 7.4), CFrame.new(x, 9.6, -5), BLANC)
+		end
+		cadeau(m, 0, 0, 3, 6, ROUGE, OR, 0.4)
 	end,
 }
 
 ------------------------------------------------ service
-function Carte.disposer(n)
-	for i, d in dispositions do
-		d.dossier.Parent = if i == n then monde else nil
-	end
-	Carte.Obstacles = dispositions[n].obstacles
-end
 function Carte.barriere(i, fermee)
 	Carte.Barrieres[i].CanCollide, Carte.Barrieres[i].Transparency = fermee, if fermee then 0.72 else 1
 end
@@ -360,10 +405,6 @@ function Carte.charger(nom)
 	if decor then
 		decor:Destroy()
 	end
-	for _, d in dispositions do
-		d.dossier:Destroy()
-	end
-	dispositions = {}
 	decor = Instance.new("Folder")
 	decor.Name = nom
 	local matiere = lieu.matiere or M.SmoothPlastic
@@ -390,21 +431,8 @@ function Carte.charger(nom)
 		terrain:FillBlock(CFrame.new(0, MER - 4, 0), V(1400, 8, 1400), M.Water)
 	end
 	lieu.batir()
-	for n = 1, Config.Traversees do
-		local d = { dossier = Instance.new("Folder"), obstacles = {} }
-		d.dossier.Name = "Disposition" .. n
-		-- Terrain ouvert : quelques obstacles seulement, un peu plus à chaque traversée
-		for rang = -3, 3 do
-			for colonne = -1, 1 do
-				if hasard(0, 1) < 0.36 + n * 0.08 then
-					lieu.obstacle(colonne * 34 + (rang % 2) * 10 + hasard(-7, 7), rang * 30 + hasard(-7, 7), hasard(0, 1), d)
-				end
-			end
-		end
-		dispositions[n] = d
-	end
+	guirlandes()
 	decor.Parent = monde
-	Carte.disposer(1)
 	Lighting.ClockTime = lieu.heure
 	workspace:SetAttribute("Lieu", nom)
 end
@@ -422,9 +450,7 @@ for nom, lieu in LIEUX do
 		piece(m, V(20, 0.1, 16), CFrame.new(-10 + k * 20, 0.05, -8 + k * 16), lieu.dalle, matiere)
 	end
 	piece(m, V(40, 0.1, 1.4), CFrame.new(0, 0.12, 12), BLANC)
-	for k, t in { 0.12, 0.62, 0.9 } do
-		lieu.obstacle(({ -11, 11, 0 })[k], ({ -4, -8, 5 })[k], t, { dossier = m, obstacles = {} })
-	end
+	lieu.mini(m)
 	m.Parent = miniatures
 end
 miniatures.Parent = game:GetService("ReplicatedStorage")

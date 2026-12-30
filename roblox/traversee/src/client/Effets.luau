@@ -64,7 +64,7 @@ function Effets.arrivee(visible, sens, t)
 	zone.CFrame = CFrame.new(0, 0.18, (P + C / 2) * sens)
 end
 
--- Bateaux et bouées : léger roulis
+-- Traîneau du père Noël : il flotte dans le ciel
 local flotte, lieuVu = {}, nil
 function Effets.flotter(lieu, t)
 	if lieu ~= lieuVu then
@@ -87,7 +87,7 @@ function Effets.flotter(lieu, t)
 	end
 end
 
-local PAPIERS = { Color3.fromRGB(255, 90, 110), Color3.fromRGB(255, 214, 70), Color3.fromRGB(90, 200, 255), Color3.fromRGB(130, 235, 120), Color3.fromRGB(190, 120, 255) }
+local PAPIERS = { Color3.fromRGB(222, 36, 48), Color3.fromRGB(255, 210, 74), Color3.fromRGB(255, 255, 255), Color3.fromRGB(28, 150, 78) }
 function Effets.confettis(gui)
 	local nappe = creer("Frame", { Name = "Confettis", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 8 }, gui)
 	for i = 1, 54 do

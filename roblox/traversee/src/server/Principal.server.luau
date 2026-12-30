@@ -15,6 +15,7 @@ local function evenement(nom)
 	return e
 end
 local Annonce, Action, Vote = evenement("Annonce"), evenement("Action"), evenement("Vote")
+local Decision = evenement("Decision")
 local P, C, L = Config.DemiLongueur, Config.ProfondeurCamp, Config.DemiLargeur
 local plat = Vector3.new(1, 0, 1)
 
@@ -40,6 +41,7 @@ local function publier(p)
 	if p.joueur then
 		p.joueur:SetAttribute("Role", p.role)
 		p.joueur:SetAttribute("Arrive", p.arrive or false)
+		p.joueur:SetAttribute("Heros", p.heros or false)
 	end
 end
 local function compter()
@@ -65,7 +67,7 @@ local function phase(nom, duree)
 end
 
 local function devenirChasseur(p, chasseur)
-	p.role, p.arrive = "Chasseur", false
+	p.role, p.arrive, p.heros, p.attend = "Chasseur", false, false, false
 	p.etourdi = os.clock() + Config.Etourdi
 	if p.joueur then
 		p.joueur:SetAttribute("Etourdi", workspace:GetServerTimeNow() + Config.Etourdi)
@@ -106,6 +108,10 @@ local function arbitrer(t)
 				elseif t > (p.etourdi or 0) then
 					table.insert(chasseurs, p)
 				end
+			elseif p.attend then -- un héros court : les autres attendent derrière la ligne
+				if p.joueur and r.Position.Z * sens > -P + 1 then
+					placer(p, r.Position.X, -(P + 8) * sens, sens)
+				end
 			elseif not p.arrive and p.joueur then
 				-- Un saut impossible (triche) ramène au dernier point sûr
 				if p.dernier and t - p.instant >= 0.5 then
@@ -123,7 +129,7 @@ local function arbitrer(t)
 	end
 	for _, p in participants do
 		local r = racine(p)
-		if r and p.role == "Coureur" and not p.arrive then
+		if r and p.role == "Coureur" and not p.arrive and not p.attend then
 			if r.Position.Z * sens > P + 1 then
 				p.arrive = true
 				publier(p)
@@ -162,7 +168,7 @@ RunService.Heartbeat:Connect(function(dt)
 	end
 	for _, p in participants do
 		if p.cerveau then
-			if course then
+			if course and not p.attend then
 				Robots.penser(p, participants, sens, t, pas)
 			else
 				Robots.arreter(p)
@@ -218,9 +224,13 @@ local function composer()
 	end
 	return true
 end
-local function aligner()
+-- `reste` : ceux qui sont déjà arrivés restent où ils sont
+local function aligner(reste)
 	local i, n = 0, 0
 	for _, p in participants do
+		if reste and p.arrive then
+			continue
+		end
 		if p.role == "Coureur" then
 			p.arrive = false
 			placer(p, -48 + (i * 11) % 98, -(P + 8 + math.floor(i / 9) * 5) * sens, sens)
@@ -291,6 +301,92 @@ local function voter()
 	Annonce:FireAllClients("Lieu", elue)
 end
 
+-- Avant chaque traversée, une personne tirée au sort parmi les coureurs choisit : héros ou poulet
+local attendu, decision, dernierChoisi = nil, nil, nil
+Decision.OnServerEvent:Connect(function(joueur, choisi)
+	if attendu and attendu.joueur == joueur and (choisi == "Heros" or choisi == "Poulet") then
+		decision = decision or choisi
+	end
+end)
+local function demander()
+	local urne, coureurs = {}, 0
+	for _, p in participants do
+		if p.role == "Coureur" then
+			coureurs += 1
+			if p.joueur or p.modele ~= dernierChoisi then
+				for _ = 1, if p.joueur and p.modele ~= dernierChoisi then Config.PoidsJoueur else 1 do
+					table.insert(urne, p)
+				end
+			end
+		end
+	end
+	if coureurs < 2 then -- le dernier coureur est déjà seul
+		return nil
+	end
+	local p = urne[math.random(#urne)]
+	dernierChoisi, attendu, decision = p.modele, p, nil
+	local nom = p.modele.Name
+	workspace:SetAttribute("Choisi", nom)
+	phase("Decision", Config.Decision)
+	Annonce:FireAllClients("Choisi", nom)
+	local fin = os.clock() + (if p.joueur then Config.Decision else 1.8 + math.random())
+	while os.clock() < fin and not decision and table.find(participants, p) do
+		task.wait(0.1)
+	end
+	attendu = nil
+	workspace:SetAttribute("Choisi", "")
+	if not table.find(participants, p) then
+		return nil
+	end
+	local choisi = decision or (if p.joueur or math.random() < 0.5 then "Poulet" else "Heros") -- sans réponse : poulet
+	Costume.deguiser(p.modele, choisi)
+	Annonce:FireAllClients("Decision", { nom = nom, choix = choisi })
+	return p, choisi
+end
+-- Le héros traverse seul face à tous ceux qui attrapent
+local function courseHeros(p)
+	for _, q in participants do
+		q.attend = q ~= p and q.role == "Coureur"
+	end
+	p.heros = true
+	placer(p, 0, -(P + 5) * sens, sens)
+	publier(p)
+	phase("Depart", 3.5)
+	task.wait(3.5)
+	if table.find(participants, p) then
+		placer(p, 0, -(P - 3) * sens, sens)
+	end
+	Carte.barriere(if sens > 0 then 2 else 1, false)
+	phase("Heros", Config.DureeHeros)
+	course = true
+	Annonce:FireAllClients("Courez")
+	local fin = os.clock() + Config.DureeHeros
+	while os.clock() < fin and not p.arrive and p.role == "Coureur" and table.find(participants, p) do
+		task.wait(0.1)
+	end
+	if not p.arrive and p.role == "Coureur" and table.find(participants, p) then
+		devenirChasseur(p)
+	end
+	course = false
+	p.heros = false
+	if p.arrive then
+		publier(p)
+		if p.joueur then
+			Donnees.gagner(p.joueur, Config.Gains.Heros)
+		end
+	end
+	Annonce:FireAllClients(if p.arrive then "HerosPasse" else "HerosPris", p.modele and p.modele.Name or "")
+	task.wait(2.2)
+	for _, q in participants do
+		q.attend = false
+	end
+	Carte.barriere(1, true)
+	Carte.barriere(2, true)
+	aligner(true)
+	local _, actifs = compter()
+	return actifs > 0
+end
+
 local function jouerManche()
 	if not composer() then
 		return
@@ -316,7 +412,6 @@ local function jouerManche()
 	for n = 1, Config.Traversees do
 		sens = if n % 2 == 1 then 1 else -1
 		workspace:SetAttribute("Traversee", n)
-		Carte.disposer(n)
 		Carte.barriere(1, true)
 		Carte.barriere(2, true)
 		aligner()
@@ -327,19 +422,25 @@ local function jouerManche()
 		else
 			Annonce:FireAllClients(if n == 2 then "Demi" else "Derniere")
 		end
-		phase("Depart", Config.Decompte)
-		task.wait(Config.Decompte)
-		Carte.barriere(1, false)
-		Carte.barriere(2, false)
-		phase("Course", Config.Duree[n])
-		course = true
-		Annonce:FireAllClients("Courez")
-		local fin = os.clock() + Config.Duree[n]
-		while os.clock() < fin do
-			task.wait(0.1)
-			local _, actifs = compter()
-			if actifs == 0 then
-				break
+		phase("Pret", 2.6)
+		task.wait(2.6)
+		local choisi, choix = demander()
+		task.wait(if choisi then 1.6 else 0)
+		if choix ~= "Heros" or courseHeros(choisi) then
+			phase("Depart", Config.Decompte)
+			task.wait(Config.Decompte)
+			Carte.barriere(1, false)
+			Carte.barriere(2, false)
+			phase("Course", Config.Duree[n])
+			course = true
+			Annonce:FireAllClients("Courez")
+			local fin = os.clock() + Config.Duree[n]
+			while os.clock() < fin do
+				task.wait(0.1)
+				local _, actifs = compter()
+				if actifs == 0 then
+					break
+				end
 			end
 		end
 		-- Trop lent : les retardataires passent du côté de ceux qui attrapent
@@ -349,6 +450,11 @@ local function jouerManche()
 			end
 		end
 		course = false
+		for _, p in participants do -- on range les déguisements
+			if p.role == "Coureur" and p.modele then
+				Costume.enlever(p.modele)
+			end
+		end
 		if compter() == 0 then
 			break
 		end
@@ -388,7 +494,6 @@ local function jouerManche()
 	manche = false
 	nettoyer()
 	workspace:SetAttribute("Traversee", 0)
-	Carte.disposer(1)
 end
 
 ------------------------------------------------ joueurs
