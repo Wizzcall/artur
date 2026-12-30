@@ -32,17 +32,17 @@ Config.Trainees = {
 	{ id = "Arc", prix = 2500, couleurs = { Color3.fromRGB(255, 80, 120), Color3.fromRGB(255, 220, 80), Color3.fromRGB(80, 200, 255), Color3.fromRGB(190, 100, 255) } },
 }
 Config.Lieux = { "Plage", "Banquise", "Canyon", "Bonbons", "Volcan", "Toits" }
-Config.Vignettes = { -- cartes à voter : emoji et couleurs du dégradé
-	Plage = { "🏝️", Color3.fromRGB(60, 200, 255), Color3.fromRGB(255, 206, 100) },
-	Banquise = { "🧊", Color3.fromRGB(190, 236, 255), Color3.fromRGB(40, 130, 240) },
-	Canyon = { "🌵", Color3.fromRGB(255, 196, 90), Color3.fromRGB(226, 92, 44) },
-	Bonbons = { "🍭", Color3.fromRGB(255, 160, 210), Color3.fromRGB(160, 100, 255) },
-	Volcan = { "🌋", Color3.fromRGB(255, 140, 40), Color3.fromRGB(110, 40, 90) },
-	Toits = { "🏙️", Color3.fromRGB(120, 200, 255), Color3.fromRGB(60, 80, 170) },
+Config.Vignettes = { -- cartes à voter : couleurs du ciel derrière la maquette
+	Plage = { Color3.fromRGB(60, 200, 255), Color3.fromRGB(255, 206, 100) },
+	Banquise = { Color3.fromRGB(190, 236, 255), Color3.fromRGB(40, 130, 240) },
+	Canyon = { Color3.fromRGB(255, 196, 90), Color3.fromRGB(226, 92, 44) },
+	Bonbons = { Color3.fromRGB(255, 160, 210), Color3.fromRGB(160, 100, 255) },
+	Volcan = { Color3.fromRGB(255, 140, 40), Color3.fromRGB(110, 40, 90) },
+	Toits = { Color3.fromRGB(120, 200, 255), Color3.fromRGB(60, 80, 170) },
 }
 -- Musiques APM et bruitages Pro Sound Effects / Roblox, libres dans Roblox
 Config.Sons = {
-	Attente = 1839595507, Course = 1839886691, Sifflet = 9118113825, Touche = 9117261163, Elan = 15674975792,
+	Attente = 1839595507, Course = 1837768143, Tambour = 1840444182, Sifflet = 9118113825, Touche = 6586979979, Elan = 15674975792,
 	Clic = 15675028888, Oiseaux = 9118752861, Victoire = 1836473422, Foule = 9112766176,
 }
 return Config

@@ -6,6 +6,9 @@ Style.Gris = Color3.fromRGB(200, 220, 240)
 Style.Sang = Color3.fromRGB(255, 112, 40)
 Style.Or = Color3.fromRGB(255, 220, 90)
 Style.Nuit = Color3.fromRGB(24, 78, 140)
+Style.Encre = Color3.fromRGB(18, 30, 62)
+Style.Ciel = Color3.fromRGB(40, 150, 255)
+Style.Corail = Color3.fromRGB(255, 120, 80)
 Style.Titre = Enum.Font.FredokaOne
 Style.Machine = Enum.Font.FredokaOne
 Style.Texte = Enum.Font.GothamBold
@@ -32,6 +35,11 @@ function Style.contour(o, couleur, epaisseur, transparence)
 	}, o)
 end
 
+-- Liseré sombre autour des lettres : lisible sur tous les décors
+function Style.lisere(o, epaisseur)
+	return Style.creer("UIStroke", { Color = Style.Encre, Thickness = epaisseur, LineJoinMode = Enum.LineJoinMode.Round }, o)
+end
+
 function Style.texte(parent, props)
 	local base = {
 		BackgroundTransparency = 1,
@@ -54,7 +62,7 @@ function Style.bouton(parent, props, plein, clic)
 		TextSize = 28,
 		Text = "",
 		BackgroundColor3 = if plein then Style.Sang else Style.Nuit,
-		BackgroundTransparency = if plein then 0.05 else 0.25,
+		BackgroundTransparency = 0,
 		BorderSizePixel = 0,
 		AutoButtonColor = true,
 		Modal = true, -- libère la souris sur PC quand le bouton est visible
@@ -64,7 +72,7 @@ function Style.bouton(parent, props, plein, clic)
 	end
 	local b = Style.creer("TextButton", base, parent)
 	Style.arrondir(b, 14)
-	Style.contour(b, if plein then Color3.fromRGB(255, 200, 150) else Style.Ivoire, 1.4, if plein then 0.35 else 0.6)
+	Style.contour(b, if plein then Color3.fromRGB(255, 200, 150) else Style.Ivoire, 2.5, 0)
 	b.Activated:Connect(clic)
 	return b
 end

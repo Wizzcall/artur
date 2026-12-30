@@ -10,6 +10,7 @@ local DEBOUT = CFrame.Angles(0, 0, PI / 2)
 local BLANC = rgb(255, 255, 255)
 local Carte = { Obstacles = {}, Barrieres = {} }
 local alea = Random.new()
+local terrain = workspace.Terrain
 
 local monde = Instance.new("Model")
 monde.Name = "Piste"
@@ -105,7 +106,7 @@ end
 ------------------------------------------------ les lieux
 local LIEUX = {}
 LIEUX.Plage = {
-	sol = rgb(255, 222, 138), dalle = rgb(255, 214, 122), bord = rgb(232, 180, 96), mer = rgb(20, 190, 226), heure = 14, voile = rgb(70, 200, 255),
+	matiere = M.Sand, eau = 0.35, sol = rgb(255, 222, 138), dalle = rgb(255, 214, 122), bord = rgb(232, 180, 96), mer = rgb(20, 190, 226), heure = 14, voile = rgb(70, 200, 255),
 	batir = function()
 		for _ = 1, 9 do -- îlots
 			local x, z = autour(50, 260)
@@ -119,12 +120,17 @@ LIEUX.Plage = {
 		for k = 0, 4 do -- voiliers
 			local x, z = autour(40, 150)
 			local b = CFrame.new(x, MER, z) * CFrame.Angles(0, k * 1.3, 0)
-			piece(decor, V(6, 3, 16), b * CFrame.new(0, 1, 0), BLANC)
-			piece(decor, V(0.6, 22, 0.6), b * CFrame.new(0, 12, 0), rgb(150, 100, 60))
+			local bateau = Instance.new("Model")
+			bateau.Name = "Flotte"
+			bateau.Parent = decor
+			bateau.PrimaryPart = piece(bateau, V(6, 3, 12), b * CFrame.new(0, 1, 0), BLANC)
+			piece(bateau, V(4.3, 3, 4.3), b * CFrame.new(0, 1, -6) * CFrame.Angles(0, PI / 4, 0), BLANC)
+			piece(bateau, V(6.4, 0.6, 12), b * CFrame.new(0, 2.3, 0), rgb(196, 134, 80), M.WoodPlanks)
+			piece(bateau, V(0.6, 22, 0.6), b * CFrame.new(0, 12, 0), rgb(150, 100, 60))
 			local voile = Instance.new("WedgePart")
 			voile.Anchored, voile.Size, voile.Color, voile.Material = true, V(0.3, 17, 8), ({ rgb(255, 70, 80), rgb(255, 196, 40), rgb(60, 130, 255) })[k % 3 + 1], M.SmoothPlastic
 			voile.CFrame = b * CFrame.new(0, 13, -4.4)
-			voile.Parent = decor
+			voile.Parent = bateau
 		end
 	end,
 	obstacle = function(x, z, t, d)
@@ -148,7 +154,7 @@ LIEUX.Plage = {
 	end,
 }
 LIEUX.Banquise = {
-	sol = rgb(214, 240, 255), dalle = rgb(196, 231, 255), bord = rgb(120, 196, 244), mer = rgb(18, 110, 216), heure = 12.5, voile = rgb(90, 160, 255),
+	matiere = M.Snow, eau = 0.2, sol = rgb(214, 240, 255), dalle = rgb(196, 231, 255), bord = rgb(120, 196, 244), mer = rgb(18, 110, 216), heure = 12.5, voile = rgb(90, 160, 255),
 	batir = function()
 		for k = 1, 20 do -- icebergs
 			local x, z = autour(36, 240)
@@ -178,7 +184,7 @@ LIEUX.Banquise = {
 	end,
 }
 LIEUX.Canyon = {
-	sol = rgb(255, 158, 84), dalle = rgb(255, 147, 70), bord = rgb(206, 88, 44), mer = rgb(38, 196, 196), heure = 15.4, voile = rgb(255, 210, 90),
+	matiere = M.Sandstone, eau = 0.3, sol = rgb(255, 158, 84), dalle = rgb(255, 147, 70), bord = rgb(206, 88, 44), mer = rgb(38, 196, 196), heure = 15.4, voile = rgb(255, 210, 90),
 	batir = function()
 		for _ = 1, 17 do -- mesas à étages
 			local x, z = autour(46, 250)
@@ -217,7 +223,7 @@ local function sucette(parent, x, y, z, h, c)
 	end
 end
 LIEUX.Bonbons = {
-	sol = rgb(255, 176, 214), dalle = rgb(255, 164, 206), bord = rgb(150, 90, 62), mer = rgb(150, 110, 240), heure = 13.5, voile = rgb(255, 120, 200),
+	eau = 0.1, sol = rgb(255, 176, 214), dalle = rgb(255, 164, 206), bord = rgb(150, 90, 62), mer = rgb(150, 110, 240), heure = 13.5, voile = rgb(255, 120, 200),
 	batir = function()
 		for k = 1, 12 do -- collines de glace à la vanille, à la fraise…
 			local x, z = autour(60, 240)
@@ -255,16 +261,19 @@ LIEUX.Bonbons = {
 	end,
 }
 LIEUX.Volcan = {
-	sol = rgb(74, 66, 96), dalle = rgb(84, 75, 108), bord = rgb(46, 40, 62), mer = rgb(255, 104, 20), merNeon = true, heure = 17.3, voile = rgb(255, 130, 40),
+	matiere = M.Basalt, sol = rgb(74, 66, 96), dalle = rgb(84, 75, 108), bord = rgb(46, 40, 62), mer = rgb(255, 104, 20), merNeon = true, heure = 17.3, voile = rgb(255, 130, 40),
 	batir = function()
 		for _, q in { { -10, 330, 250 }, { -250, 60, 130 }, { 260, -90, 160 } } do -- volcans
-			for k = 0, 9 do
-				cylindre(decor, q[3] * 0.075, q[3] * (1.15 - k * 0.095), q[1], MER + q[3] * 0.07 * (k + 0.5), q[2], if k % 2 == 0 then rgb(66, 54, 84) else rgb(80, 64, 98))
+			for k = 0, 29 do -- pente fine, légèrement creusée
+				cylindre(decor, q[3] * 0.026, q[3] * (0.24 + 0.95 * (1 - k / 30) ^ 1.25), q[1], MER + q[3] * 0.0235 * (k + 0.5), q[2], rgb(62 + k, 52 + math.floor(k * 0.5), 80 + k), M.Basalt)
 			end
 			cylindre(decor, 2, q[3] * 0.24, q[1], MER + q[3] * 0.715, q[2], rgb(255, 170, 40), M.Neon)
-			for a = 0, 3 do -- coulées
-				local cf = CFrame.new(q[1], MER + q[3] * 0.36, q[2]) * CFrame.Angles(0, a * 1.7 + 0.4, 0) * CFrame.new(0, 0, -q[3] * 0.36) * CFrame.Angles(0.545, 0, 0)
-				piece(decor, V(q[3] * 0.05, q[3] * 0.84, q[3] * 0.03), cf, rgb(255, 120, 24), M.Neon, LEGER)
+			for a = 0, 3 do -- coulées de lave qui épousent la pente
+				local angle = a * 1.7 + 0.4
+				for k = 0, 27 do
+					local rayon = q[3] * (0.24 + 0.95 * (1 - k / 30) ^ 1.25) / 2
+					piece(decor, V(q[3] * (0.045 + 0.012 * math.sin(k * 0.9 + a)), q[3] * 0.028, q[3] * 0.05), CFrame.new(q[1], MER + q[3] * 0.0235 * (k + 0.55), q[2]) * CFrame.Angles(0, angle + math.sin(k * 0.35 + a) * 0.09, 0) * CFrame.new(0, 0, -rayon), rgb(255, 120 + k, 30), M.Neon, LEGER)
+				end
 			end
 		end
 		for _ = 1, 16 do
@@ -287,7 +296,7 @@ LIEUX.Volcan = {
 	end,
 }
 LIEUX.Toits = {
-	sol = rgb(92, 122, 176), dalle = rgb(100, 132, 188), bord = rgb(220, 226, 238), mer = rgb(108, 124, 150), heure = 16.6, voile = rgb(120, 220, 255), bas = -100,
+	matiere = M.Concrete, sol = rgb(92, 122, 176), dalle = rgb(100, 132, 188), bord = rgb(220, 226, 238), mer = rgb(108, 124, 150), heure = 16.6, voile = rgb(120, 220, 255), bas = -100,
 	batir = function()
 		-- Le terrain est le toit d'une tour ; les immeubles officiels Roblox l'entourent en contrebas
 		piece(decor, V(2 * L + 4, 96, 2 * (P + C) + 4), CFrame.new(0, -54, 0), rgb(72, 146, 214), M.Glass, { Reflectance = 0.15 })
@@ -357,9 +366,10 @@ function Carte.charger(nom)
 	dispositions = {}
 	decor = Instance.new("Folder")
 	decor.Name = nom
-	socle.Color = lieu.sol
+	local matiere = lieu.matiere or M.SmoothPlastic
+	socle.Color, socle.Material = lieu.sol, matiere
 	for _, p in dalles do
-		p.Color = lieu.dalle
+		p.Color, p.Material = lieu.dalle, matiere
 	end
 	for _, b in Carte.Barrieres do
 		b.Color = lieu.voile
@@ -370,8 +380,14 @@ function Carte.charger(nom)
 	end
 	for _, x in { -1, 1 } do
 		for _, z in { -1, 1 } do
-			piece(decor, V(2048, 2, 2048), CFrame.new(1024 * x, (lieu.bas or MER) - 1, 1024 * z), lieu.mer, if lieu.merNeon then M.Neon else M.SmoothPlastic, { Name = "Mer", CastShadow = false })
+			piece(decor, V(2048, 2, 2048), CFrame.new(1024 * x, (lieu.bas or MER) - (if lieu.eau then 3 else 1), 1024 * z), lieu.mer, if lieu.merNeon then M.Neon else M.SmoothPlastic, { Name = "Mer", CastShadow = false })
 		end
+	end
+	-- Vraie eau animée près de la piste ; plus loin, un simple plan de la même couleur suffit
+	terrain:Clear()
+	if lieu.eau then
+		terrain.WaterColor, terrain.WaterTransparency = lieu.mer, lieu.eau
+		terrain:FillBlock(CFrame.new(0, MER - 4, 0), V(1400, 8, 1400), M.Water)
 	end
 	lieu.batir()
 	for n = 1, Config.Traversees do
@@ -392,5 +408,25 @@ function Carte.charger(nom)
 	Lighting.ClockTime = lieu.heure
 	workspace:SetAttribute("Lieu", nom)
 end
+-- Une petite maquette de chaque lieu, montrée sur les cartes à voter
+local miniatures = Instance.new("Folder")
+miniatures.Name = "Miniatures"
+for nom, lieu in LIEUX do
+	local m = Instance.new("Model")
+	m.Name = nom
+	local matiere = lieu.matiere or M.SmoothPlastic
+	piece(m, V(74, 1, 66), CFrame.new(0, -5, 0), lieu.mer, if lieu.merNeon then M.Neon else M.SmoothPlastic)
+	piece(m, V(42, 4, 34), CFrame.new(0, -2.6, 0), lieu.bord)
+	piece(m, V(40, 1, 32), CFrame.new(0, -0.5, 0), lieu.sol, matiere)
+	for k = 0, 1 do
+		piece(m, V(20, 0.1, 16), CFrame.new(-10 + k * 20, 0.05, -8 + k * 16), lieu.dalle, matiere)
+	end
+	piece(m, V(40, 0.1, 1.4), CFrame.new(0, 0.12, 12), BLANC)
+	for k, t in { 0.12, 0.62, 0.9 } do
+		lieu.obstacle(({ -11, 11, 0 })[k], ({ -4, -8, 5 })[k], t, { dossier = m, obstacles = {} })
+	end
+	m.Parent = miniatures
+end
+miniatures.Parent = game:GetService("ReplicatedStorage")
 monde.Parent = workspace
 return Carte

@@ -1,6 +1,11 @@
 -- { français, anglais, allemand, espagnol }
 local Mots = {
 	Attente = { "La manche commence bientôt", "Round starting soon", "Runde beginnt bald", "La ronda empieza pronto" },
+	MotCoureurs = { "COUREURS", "RUNNERS", "LÄUFER", "CORREDORES" },
+	MotChasseurs = { "ATTRAPEURS", "CATCHERS", "FÄNGER", "ATRAPAN" },
+	OntPasse = { "ONT PASSÉ LA LIGNE", "MADE IT ACROSS", "HABEN ES GESCHAFFT", "CRUZARON LA LÍNEA" },
+	Meilleurs = { "MEILLEURS ATTRAPEURS", "TOP CATCHERS", "BESTE FÄNGER", "MEJORES ATRAPANDO" },
+	TuGagnes = { "+ %s pièces", "+ %s coins", "+ %s Münzen", "+ %s monedas" },
 	Vote = { "Vote pour la prochaine carte", "Vote for the next map", "Stimme für die nächste Karte", "Vota el próximo mapa" },
 	Plage = { "Îles du soleil", "Sunny isles", "Sonneninseln", "Islas del sol" },
 	Banquise = { "Banquise", "Ice floe", "Eisscholle", "Banquisa" },

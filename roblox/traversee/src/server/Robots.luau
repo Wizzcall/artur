@@ -7,14 +7,25 @@ local NOMS = { "Paille", "Biscotte", "Navet", "Flocon", "Pissenlit", "Moustache"
 local TEINTS = { Color3.fromRGB(240, 200, 160), Color3.fromRGB(150, 100, 70), Color3.fromRGB(220, 170, 120), Color3.fromRGB(110, 74, 54) }
 local HABITS = { Color3.fromRGB(60, 120, 210), Color3.fromRGB(230, 120, 40), Color3.fromRGB(70, 170, 90), Color3.fromRGB(210, 70, 120), Color3.fromRGB(240, 200, 60), Color3.fromRGB(140, 90, 210) }
 
+-- Coiffures et vêtements gratuits créés par Roblox
+local CHEVEUX = { 62234425, 376548738, 7193419595, 9244010432, 9244060144, 9244097555, 9244150641, 9244033194, 7193451306, 376527350, 7193448258, 9243976603 }
+local CHEMISES = { 607785314, 398633584, 398635081, 398634295, 144076358, 382538059, 4047886060, 382537702, 144076436, 4047884046 }
+local PANTALONS = { 398633812, 398635338, 382538503, 382537569, 144076760, 398634487 }
 function Robots.creer(i)
 	local d = Instance.new("HumanoidDescription")
 	local teint, haut, bas = TEINTS[i % #TEINTS + 1], HABITS[i % #HABITS + 1], HABITS[(i + 2) % #HABITS + 1]
 	d.HeadColor, d.LeftArmColor, d.RightArmColor = teint, teint, teint
 	d.TorsoColor, d.LeftLegColor, d.RightLegColor = haut, bas, bas
+	d.HairAccessory, d.Shirt, d.Pants = tostring(CHEVEUX[(i - 1) % #CHEVEUX + 1]), CHEMISES[(i - 1) % #CHEMISES + 1], PANTALONS[(i - 1) % #PANTALONS + 1]
 	local ok, m = pcall(function()
 		return Players:CreateHumanoidModelFromDescription(d, Enum.HumanoidRigType.R15)
 	end)
+	if not ok or not m then -- vêtements indisponibles : tenue unie
+		d.HairAccessory, d.Shirt, d.Pants = "", 0, 0
+		ok, m = pcall(function()
+			return Players:CreateHumanoidModelFromDescription(d, Enum.HumanoidRigType.R15)
+		end)
+	end
 	if not ok or not m then
 		warn("[Traversee] Robot impossible :", m)
 		return nil

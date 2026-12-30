@@ -13,7 +13,7 @@
       "$properties": { "StreamingEnabled": false, "GlobalWind": [6, 0, 3] },
       "Terrain": {
         "$className": "Terrain",
-        "$properties": { "Decoration": false },
+        "$properties": { "Decoration": false, "WaterReflectance": 0.35, "WaterWaveSize": 0.12, "WaterWaveSpeed": 9 },
         "Clouds": { "$className": "Clouds", "$properties": { "Cover": 0.46, "Density": 0.7, "Color": [1, 1, 1] } }
       }
     },

@@ -129,7 +129,13 @@ end)
 roblox.implementMethod("Workspace", "GetServerTimeNow", horloge)
 roblox.implementMethod("DataModel", "BindToClose", function() end)
 roblox.implementMethod("RunService", "IsStudio", function() return true end)
-roblox.implementMethod("PVInstance", "PivotTo", function(m, cf) m:FindFirstChild("HumanoidRootPart").CFrame = cf end)
+roblox.implementMethod("PVInstance", "PivotTo", function(m, cf) local r = m:FindFirstChild("HumanoidRootPart") if r then r.CFrame = cf end end)
+roblox.implementMethod("PVInstance", "GetPivot", function(m) return m.PrimaryPart.CFrame end)
+local eau = 0
+roblox.implementMethod("Terrain", "Clear", function() eau = 0 end)
+roblox.implementMethod("Terrain", "FillBlock", function() eau += 1 end)
+local impacts = 0
+roblox.implementMethod("ParticleEmitter", "Emit", function() impacts += 1 end)
 local mouvements = {}
 roblox.implementMethod("Humanoid", "Move", function(h, d) mouvements[h] = d end)
 local joueurs, stockage = {}, {}
@@ -308,7 +314,11 @@ local fini, erreurTest = xpcall(function()
 		elseif o:IsA("UICorner") then
 			e.u = { o.CornerRadius.Scale, o.CornerRadius.Offset }
 		elseif o:IsA("UIStroke") then
-			e.st = { o.Color.R, o.Color.G, o.Color.B, o.Transparency, o.Thickness }
+			e.st = { o.Color.R, o.Color.G, o.Color.B, o.Transparency, o.Thickness, o.ApplyStrokeMode.Name }
+		elseif o:IsA("UIGradient") then
+			local k = {}
+			for _, q in o.Color.Keypoints do table.insert(k, { q.Time, q.Value.R, q.Value.G, q.Value.B }) end
+			e.g = { k, o.Offset.Y, o.Rotation }
 		elseif o:IsA("UIScale") then
 			e.sc = o.Scale
 		end
@@ -322,7 +332,7 @@ local fini, erreurTest = xpcall(function()
 			fs.writeFile(sortie .. "/ui_" .. nom .. ".json", require("@lune/serde").encode("json", noeud(gui)))
 		end
 		vraiTask.wait(0.1)
-		attendre(function() return gui.Vote.Visible and gui.Vote.Carte1.Nom.Text ~= "" end, 5)
+		attendre(function() return gui.Vote.Visible and gui.Vote.Carte1.Bas.Nom.Text ~= "" end, 5)
 		jeu:GetService("ReplicatedStorage").Vote.OnServerEvent:Fire(a, 2)
 		vraiTask.wait(0.05)
 		ecran("cartes")
@@ -335,6 +345,16 @@ local fini, erreurTest = xpcall(function()
 		attendre(function() return ws:GetAttribute("Phase") == "Course" end, 25)
 		vraiTask.wait(0.05)
 		ecran("jeu")
+		attendre(function() return gui.Bilan.Visible end, 200)
+		ecran("note")
+		local mini = {}
+		for _, m in jeu:GetService("ReplicatedStorage").Miniatures:GetChildren() do
+			local l = {}
+			for _, p in m:GetDescendants() do if p:IsA("BasePart") then
+				table.insert(l, { sh = if p:IsA("Part") then p.Shape.Name else nil, n = p.Name, k = p.ClassName, c = { p.Color.R, p.Color.G, p.Color.B }, m = p.Material.Name, t = p.Transparency, s = { p.Size.X, p.Size.Y, p.Size.Z }, cf = { p.CFrame:GetComponents() } })
+			end end
+			fs.writeFile(sortie .. "/mini_" .. m.Name .. ".json", require("@lune/serde").encode("json", { parts = l }))
+		end
 		process.exit(0)
 	end
 	verifier("la manche démarre seul avec des robots", attendre(function() return ws:GetAttribute("Phase") == "Tirage" end, 25))
@@ -350,6 +370,7 @@ local fini, erreurTest = xpcall(function()
 		verifier("traversée " .. n, attendre(function() return ws:GetAttribute("Phase") == "Course" and ws:GetAttribute("Traversee") == n end, 70) or ws:GetAttribute("Phase") == "Resultats")
 		if ws:GetAttribute("Phase") ~= "Course" then break end
 		verifier("barrières ouvertes", not champ:FindFirstChild("Barriere").CanCollide)
+		verifier("zone d'arrivée illuminée", attendre(function() return ws.Arrivee.Transparency < 1 end, 1))
 		verifier("bouton d'esquive visible", attendre(function() return gui.Esquive.Visible end, 1))
 		local s = if n % 2 == 1 then 1 else -1
 		local z = -128 * s
@@ -363,6 +384,8 @@ local fini, erreurTest = xpcall(function()
 		print("  coureurs " .. ws:GetAttribute("Coureurs") .. ", chasseurs " .. ws:GetAttribute("Chasseurs"))
 	end
 	verifier("résultats", attendre(function() return ws:GetAttribute("Phase") == "Resultats" end, 60))
+	verifier("écran de fin", attendre(function() return gui.Bilan.Visible and gui.Bilan.OntPasse.Text ~= "" end, 3))
+	print("  bilan affiché : " .. gui.Bilan.Tete.Titre.Text .. " / " .. gui.Bilan.OntPasse.Text:gsub("\n", ", ") .. " / " .. gui.Bilan.Meilleurs.Text:gsub("\n", ", ") .. " / " .. gui.Bilan.Gains.Mot.Text)
 	verifier("victoire payée", attendre(function() return a:GetAttribute("Victoires") == 1 and a:GetAttribute("Pieces") == 80 end, 3))
 	print("  attrapés : " .. ws:GetAttribute("Chasseurs") - 1)
 	print("  bilan manche 1 : " .. ws:GetAttribute("Coureurs") .. " survivants")
@@ -384,6 +407,8 @@ local fini, erreurTest = xpcall(function()
 	-- Vote : Alice change d'avis, une voix absurde est ignorée, la carte la plus demandée gagne
 	local Vote = jeu:GetService("ReplicatedStorage").Vote
 	verifier("bulletin affiché", attendre(function() return ws:GetAttribute("Phase") == "Vote" and gui.Vote.Visible end, 30))
+	verifier("maquettes 3D affichées", attendre(function() return gui.Vote.Carte1.Vue:FindFirstChildOfClass("Model") ~= nil and gui.Vote.Carte3.Vue:FindFirstChildOfClass("Model") ~= nil end, 2))
+	verifier("écran de fin refermé", not gui.Bilan.Visible)
 	Vote.OnServerEvent:Fire(a, 1) Vote.OnServerEvent:Fire(a, 9) Vote.OnServerEvent:Fire(a, "2") Vote.OnServerEvent:Fire(a, 3)
 	verifier("une seule voix par joueur", ws:GetAttribute("Voix") == "0,0,1")
 	local voulu, avantVote = string.split(ws:GetAttribute("Choix"), ",")[3], ws:GetAttribute("Lieu")
@@ -446,6 +471,7 @@ local fini, erreurTest = xpcall(function()
 		coureursGagnent += if ws:GetAttribute("Coureurs") > 0 then 1 else 0
 	end
 	print("  Alice a commencé en chasseur : " .. tostring(debutChasseur) .. " ; coureurs gagnants " .. coureursGagnent .. "/4")
+	verifier("un effet à chaque capture", impacts > 6)
 	verifier("les cartes changent (" .. table.concat(cartes, ", ") .. ")", #cartes >= 5)
 	verifier("les manches s'enchaînent", ws:GetAttribute("Phase") == "Resultats")
 	Players.PlayerRemoving:Fire(a)

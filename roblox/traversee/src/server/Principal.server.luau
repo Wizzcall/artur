@@ -77,6 +77,13 @@ local function devenirChasseur(p, chasseur)
 	if course then
 		dire(p, "Attrape")
 	end
+	if chasseur then
+		chasseur.prises = (chasseur.prises or 0) + 1
+		local r = racine(p)
+		if r then
+			Annonce:FireAllClients("Impact", r.Position)
+		end
+	end
 	if chasseur and chasseur.joueur then
 		Donnees.gagner(chasseur.joueur, Config.Gains.Capture)
 		dire(chasseur, "Touche", p.modele.Name)
@@ -367,7 +374,16 @@ local function jouerManche()
 		end
 	end
 	phase("Resultats", Config.Resultats)
-	Annonce:FireAllClients(if survivants > 0 then "GagneCoureurs" else "GagneChasseurs", table.concat(noms, ", "))
+	local prises = {}
+	for _, p in participants do
+		if p.prises then
+			table.insert(prises, { nom = p.modele.Name, n = p.prises })
+		end
+	end
+	table.sort(prises, function(a, b)
+		return a.n > b.n
+	end)
+	Annonce:FireAllClients("Bilan", { survivants = noms, prises = table.move(prises, 1, math.min(3, #prises), 1, {}) })
 	task.wait(Config.Resultats)
 	manche = false
 	nettoyer()
