@@ -128,6 +128,8 @@ roblox.implementMethod("TweenService", "Create", function(_, inst, _, props)
 end)
 roblox.implementMethod("Workspace", "GetServerTimeNow", horloge)
 roblox.implementMethod("DataModel", "BindToClose", function() end)
+local geants = 0
+roblox.implementMethod("Model", "ScaleTo", function(_, k) if k > 1 then geants += 1 end end)
 roblox.implementMethod("RunService", "BindToRenderStep", function(rs, _, _, f) rs.RenderStepped:Connect(f) end)
 roblox.implementMethod("RunService", "IsStudio", function() return true end)
 roblox.implementMethod("PVInstance", "PivotTo", function(m, cf) local r = m:FindFirstChild("HumanoidRootPart") if r then r.CFrame = cf end end)
@@ -181,6 +183,7 @@ local function corpsDe(nom)
 	m.Name = nom
 	local h = roblox.Instance.new("Humanoid")
 	h.MoveDirection = Vector3.new(0, 0, 1)
+	h.HipHeight = 2
 	h.Parent = m
 	for _, n in { "HumanoidRootPart", "Head" } do
 		local p = roblox.Instance.new("Part")
@@ -285,7 +288,7 @@ vraiTask.spawn(function()
 		end
 		jeu:GetService("RunService").Heartbeat:Fire(dt)
 		jeu:GetService("RunService").RenderStepped:Fire(dt)
-		for _, j in joueurs do j.AttributeChanged:Fire("Pieces") end
+		for _, j in joueurs do j.AttributeChanged:Fire("Pieces") j.AttributeChanged:Fire("Missions") end
 	end
 end)
 
@@ -394,6 +397,11 @@ local fini, erreurTest = xpcall(function()
 		vraiTask.wait(0.05)
 		attendre(function() return ws:GetAttribute("Phase") == "Attente" and gui.Menu.Visible and gui.Equipement.Visible end, 30)
 		verifier("menu du lobby", gui.Menu.Visible and gui.Equipement.Visible)
+		do
+			local D = cacheModules[jeu:GetService("ServerScriptService").Server.Donnees:GetFullName()]
+			for _, x in { { "Manches", 3 }, { "Lignes", 6 }, { "Butin", 11 }, { "Parfaites", 2 }, { "Captures", 1 } } do D.mission(a, x[1], x[2]) end
+			vraiTask.wait(0.05)
+		end
 		ecran("lobby")
 		-- Tableaux remplis avec des joueurs inventés, pour l'aperçu
 		for cle, base in { Temps = 171000, Victoires = 214, Prises = 655 } do
@@ -448,6 +456,8 @@ local fini, erreurTest = xpcall(function()
 			a:SetAttribute("Arrive", false)
 			ws:SetAttribute("Phase", "Course")
 			ws:SetAttribute("Fin", horloge() + 32)
+			ws:SetAttribute("Evenement", "Blizzard")
+			for _, v in { { "Onyx", "Vega" }, { "Onyx", "Alice" } } do jeu:GetService("ReplicatedStorage").Annonce.OnClientEvent:Fire("Prise", v) end
 			vraiTask.wait(0.03)
 			ecran(if i == 1 then "jeu" else "jeu2")
 		end
@@ -485,6 +495,18 @@ local fini, erreurTest = xpcall(function()
 	verifier("la manche démarre seul avec des robots", attendre(function() return ws:GetAttribute("Phase") == "Tirage" end, 25))
 	attendre(function() return ws:GetAttribute("Phase") == "Pret" end, 25)
 	verifier("dix participants", ws:GetAttribute("Coureurs") + ws:GetAttribute("Chasseurs") == Config.Participants)
+	local vuesSurprises, surprisesTot, elansVus, dejaS = 0, 0, 0, {}
+	vraiTask.spawn(function()
+		while true do
+			vraiTask.wait()
+			local e = ws:GetAttribute("Evenement") or ""
+			if e ~= "" then
+				if not dejaS[e] then dejaS[e] = true vuesSurprises += 1 end
+				if ws:GetAttribute("Traversee") == 1 then surprisesTot += 1 end
+			end
+			if ws:GetAttribute("Phase") == "Course" then elansVus = #ws.Elans:GetChildren() end
+		end
+	end)
 	-- Alice répond quand on la choisit : poulet d'abord, héroïne plus tard
 	local bravoure, choisie, heroique, faux = false, 0, 0, 0
 	vraiTask.spawn(function()
@@ -831,7 +853,7 @@ local fini, erreurTest = xpcall(function()
 	Config.Butin.pieces, Config.Butin.chance = 16, 1
 	local ramasse, vusButin = 0, 0
 	vraiTask.spawn(function()
-		if not attendre(function() return ws:GetAttribute("Phase") == "Course" and a:GetAttribute("Role") == "Coureur" and not a:GetAttribute("Arrive") and #ws.Butin:GetChildren() == 17 end, 300) then return end
+		if not attendre(function() return ws:GetAttribute("Phase") == "Course" and a:GetAttribute("Role") == "Coureur" and not a:GetAttribute("Arrive") and #ws.Butin:GetChildren() >= 17 end, 300) then return end
 		vusButin = #ws.Butin:GetChildren()
 		local n, f = recu("Butin"), a:GetAttribute("Fragments")
 		for _, m in ws.Butin:GetChildren() do
@@ -890,10 +912,32 @@ local fini, erreurTest = xpcall(function()
 	print("  Alice choisie " .. choisie .. " fois, héroïne " .. heroique .. " fois")
 	verifier("héros : seule à courir, prime payée", heroique >= 1 and faux == 0)
 	verifier("objets utilisés en course (" .. reussis .. "/" .. essayes .. ")", essayes >= 2 and reussis == essayes)
-	verifier("butin : 16 pièces et un fragment semés, fragment ramassé (" .. vusButin .. ", " .. ramasse .. ")", vusButin == 17 and ramasse >= 1)
+	verifier("butin : 16 pièces et un fragment semés, fragment ramassé (" .. vusButin .. ", " .. ramasse .. ")", (vusButin == 17 or vusButin == 49) and ramasse >= 1)
 	verifier("un effet à chaque capture", impacts > 6)
 	verifier("les cartes changent (" .. table.concat(cartes, ", ") .. ")", #cartes >= 5)
 	verifier("les manches s'enchaînent", ws:GetAttribute("Phase") == "Resultats")
+	-- Surprises et missions
+	verifier("surprises : jamais à la première traversée, variées (" .. vuesSurprises .. "), géant " .. geants, surprisesTot == 0 and vuesSurprises >= 4 and geants >= 1)
+	verifier("six bandes d'élan", elansVus == Config.Elans.nombre)
+	do
+		local Lob = jeu:GetService("ReplicatedStorage").Lobby
+		local liste = string.split(a:GetAttribute("Missions"), ",")
+		for i = 1, 3 do
+			local id = string.split(liste[i], ":")[1]
+			local but, prix for _, m in Config.Missions do if m.id == id then but, prix = m.but, m.prix end end
+			Donnees.mission(a, id, but - 1 - tonumber(string.split(liste[i], ":")[2]))
+			local avant = a:GetAttribute("Pieces")
+			Lob.OnServerEvent:Fire(a, "Mission", i)
+			verifier("mission " .. id .. " : pas de prime avant la fin", a:GetAttribute("Pieces") == avant)
+			Donnees.mission(a, id)
+			local f = a:GetAttribute("Fragments")
+			Lob.OnServerEvent:Fire(a, "Mission", i)
+			Lob.OnServerEvent:Fire(a, "Mission", i)
+			verifier("mission " .. id .. " : payée une seule fois", a:GetAttribute("Pieces") == avant + prix and a:GetAttribute("Fragments") == f + (if i == 3 then Config.PrimeMissions else 0))
+		end
+		Lob.OnServerEvent:Fire(a, "Mission", "9")
+		verifier("missions : cochées à l'écran", attendre(function() return gui.Missions.Mission1.Prix.Text == "✓" and gui.Missions.Mission3.Prix.Text == "✓" end, 3))
+	end
 	-- Minuit chez le joueur
 	verifier("compte à rebours", attendre(function() return gui.Etape.Text == "NOUVEL AN DANS 5:17:53" end, 90))
 	dateFictive = { year = 2026, month = 12, day = 31, hour = 23, min = 59, sec = 57 }

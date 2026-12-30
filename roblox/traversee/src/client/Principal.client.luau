@@ -42,6 +42,7 @@ end)
 local nuage = creer("Part", { Name = "Neige", Anchored = true, CanCollide = false, CanTouch = false, CanQuery = false, Transparency = 1, Size = Vector3.new(100, 1, 100) }, workspace)
 creer("ParticleEmitter", { Rate = 60, Texture = "rbxasset://textures/particles/sparkles_main.dds", Lifetime = NumberRange.new(5, 7), Speed = NumberRange.new(4, 7), EmissionDirection = Enum.NormalId.Bottom, SpreadAngle = Vector2.new(20, 20), Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-90, 90), Size = NumberSequence.new(0.35), Color = ColorSequence.new(Color3.fromRGB(250, 252, 255)), LightEmission = 0.3, LightInfluence = 0.6 }, nuage)
 ------------------------------------------------ boutique
+local Missions = require(script.Parent:WaitForChild("Missions"))
 local Boutique = require(script.Parent:WaitForChild("Boutique"))
 local panneau = Boutique.panneau
 Boutique.auClic(function()
@@ -113,6 +114,13 @@ Lobby.actions = {
 	Roue = ouvrirRoue,
 	Jouer = entrer,
 }
+Missions.creer(gui, function(i)
+	jouer("Clic", 0.6)
+	versServeur:FireServer("Mission", i)
+end, function()
+	annoncer(T("Mission"), T("AideMission"), Style.Or, 2)
+	jouer("Trompette", 0.4)
+end)
 -- Barre d'équipement : ce qu'on emporte, à changer d'un doigt avant la course
 local equipement = creer("Frame", { Name = "Equipement", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.fromOffset(486, 74), BackgroundTransparency = 1 }, gui)
 Style.lisere(texte(equipement, { Name = "Titre", Size = UDim2.new(1, 0, 0, 14), TextSize = 13, FontFace = Style.Titre, Text = string.upper(T("Equipement")), TextXAlignment = Enum.TextXAlignment.Left }), 2)
@@ -462,6 +470,14 @@ local RECUS = {
 		annoncer(T("Trebuche"), nil, CORAIL, 1)
 		jouer("Touche", 0.5, 0.8)
 	end,
+	Prise = function(v)
+		Interface.prise(v[1], v[2])
+	end,
+	Mission = function(v)
+		annoncer("+" .. T("Pieces", v[1]), if v[2] > 0 then "+" .. v[2] .. " " .. T("Fragment") else nil, Style.Or, 2)
+		jouer("Trompette", 0.5)
+		Effets.confettis(gui)
+	end,
 	Freine = function()
 		annoncer(T("Freine"), nil, CORAIL, 1.4)
 		jouer("Touche", 0.6, 0.8)
@@ -573,14 +589,16 @@ RunService:BindToRenderStep("Roulis", Enum.RenderPriority.Camera.Value + 1, func
 	end
 end)
 local Lighting = game:GetService("Lighting")
-local phaseVue, secondeVue, avantMinuit, ambiance
+local phaseVue, secondeVue, avantMinuit, ambiance, debitNeige
 local prochainFeu, derniereMinute = 0, 0
+local surpriseVue, finSol = 0, 0 -- dernière surprise annoncée ; fin de l'élan donné par une bande au sol
 RunService.RenderStepped:Connect(function(dt)
 	local h, r = perso()
 	local phase, monRole = workspace:GetAttribute("Phase"), role()
 	local reste = math.max(0, (workspace:GetAttribute("Fin") or 0) - workspace:GetServerTimeNow())
 	local n = workspace:GetAttribute("Traversee") or 0
 	local lieu, t = workspace:GetAttribute("Lieu"), os.clock()
+	local surprise = workspace:GetAttribute("Evenement") or ""
 	Interface.score(n, phase, reste, workspace:GetAttribute("Coureurs") or 0, workspace:GetAttribute("Chasseurs") or 0, if Lobby.spectateur() then T("Regarde", Lobby.spectateur()) elseif n > 0 then T("Traversee", n .. " / " .. Config.Traversees) elseif phase == "Vote" or phase == "Attente" then Interface.rebours(os.date("*t")) else (if lieu then T(lieu) else ""))
 	Interface.vote(phase == "Vote" and not panneau.Visible and not EcranRoue.panneau.Visible, camera.ViewportSize, t)
 	Effets.arrivee(enCourse() and monRole == "Coureur" and not moi:GetAttribute("Arrive"), if n % 2 == 1 then 1 else -1, t)
@@ -661,11 +679,20 @@ RunService.RenderStepped:Connect(function(dt)
 		Lobby.image(r.Position, t)
 	end
 	local ou = if auLobby and not Lobby.spectateur() then "Hub" else lieu
-	if ou ~= ambiance and Config.Ambiances[ou] then
-		ambiance = ou
+	local tempete = surprise == "Blizzard" and ou ~= "Hub"
+	if ou .. tostring(tempete) ~= ambiance and Config.Ambiances[ou] then
+		ambiance = ou .. tostring(tempete)
 		local a = Config.Ambiances[ou]
 		Lighting.ClockTime, Lighting.Brightness, Lighting.Ambient, Lighting.OutdoorAmbient = a[1], a[2], a[3], a[4]
 		Lighting.Air.Density, Lighting.Air.Haze, Lighting.Air.Color = a[5], a[6], Config.Vignettes[ou][2]
+		if tempete then
+			Lighting.Air.Density, Lighting.Air.Haze, Lighting.Air.Color = 0.62, 3, Color3.fromRGB(206, 214, 228)
+		end
+		local flocons = nuage:FindFirstChildOfClass("ParticleEmitter")
+		if flocons then
+			debitNeige = debitNeige or flocons.Rate
+			flocons.Rate = debitNeige * (if tempete then 3 else 1)
+		end
 	end
 	if t - derniereMinute > 1 then
 		derniereMinute = t
@@ -679,6 +706,7 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 	local ferme = not panneau.Visible and not EcranRoue.panneau.Visible
 	menu.Visible = auLobby and ferme
+	Missions.panneau.Visible = menu.Visible and phase ~= "Vote" and not Lobby.spectateur()
 	local danse = Config.porte(moi, "Danse")
 	boutonDanse.Visible = menu.Visible and danse ~= nil and phase ~= "Vote"
 	imageDanse.Image = if danse then "rbxthumb://type=Asset&id=" .. danse.image .. "&w=150&h=150" else ""
@@ -688,6 +716,13 @@ RunService.RenderStepped:Connect(function(dt)
 	petiteRoue.Rotation = t * 24 % 360
 	if phase ~= phaseVue then
 		phaseVue = phase
+		if phase == "Depart" and surprise ~= "" and n ~= surpriseVue and not auLobby then -- la surprise de cette traversée
+			surpriseVue = n
+			annoncer(T("Ev" .. surprise), T("AideEv" .. surprise), Style.Or, 2.6)
+			jouer("Trompette", 0.4)
+		elseif n == 0 then
+			surpriseVue = 0
+		end
 		if phase ~= "Resultats" then
 			Interface.fermerFinal()
 			Final.arreter(h)
@@ -713,7 +748,7 @@ RunService.RenderStepped:Connect(function(dt)
 	for k, b in barres do
 		b.Size = UDim2.fromScale(math.clamp(reserve - k + 1, 0, 1), 1)
 	end
-	reserve = if enCourse() then math.min(Config.Esquive.reserve, reserve + dt / Config.Esquive.recharge) else Config.Esquive.reserve
+	reserve = if enCourse() then math.min(Config.Esquive.reserve, reserve + dt / Config.Esquive.recharge * (if surprise == "Esquives" then 3 else 1)) else Config.Esquive.reserve
 	if not h or not r then
 		return
 	end
@@ -743,10 +778,24 @@ RunService.RenderStepped:Connect(function(dt)
 	elseif monRole == "Coureur" and (moi:GetAttribute("Ralenti") or 0) > workspace:GetServerTimeNow() then
 		vitesse *= Config.Lenteur
 	end
+	if monRole == "Coureur" and enCourse() then -- les bandes d'élan
+		local dossier = workspace:FindFirstChild("Elans")
+		for _, b in if dossier then dossier:GetChildren() else {} do
+			local c = b:GetAttribute("Centre")
+			if c and ((c - r.Position) * plat).Magnitude < Config.Elans.rayon and r.Position.Y < 9 and t > finSol - Config.Elans.duree * 0.5 then
+				if t > finSol then
+					jouer("Elan", 0.7, 1.3)
+				end
+				finSol, elan = t + Config.Elans.duree, 1
+			end
+		end
+	end
+	vitesse *= if t < finSol and monRole == "Coureur" then Config.Elans.force else 1
+	vitesse *= if surprise == "Vitesse" and v then Config.VitesseFolle else 1
 	h.WalkSpeed = if Final.actif then 0 else vitesse
 	Effets.secouer(h, dt)
 	if Final.actif then
 		return -- Final.image tient la caméra
 	end
-	camera.FieldOfView += (70 + (if v then elan * 12 else 0) + (if os.clock() < finEsquive then 8 else 0) - camera.FieldOfView) * math.min(1, dt * 6)
+	camera.FieldOfView += (70 + (if v then elan * 12 else 0) + (if os.clock() < finEsquive or os.clock() < finSol then 8 else 0) - camera.FieldOfView) * math.min(1, dt * 6)
 end)

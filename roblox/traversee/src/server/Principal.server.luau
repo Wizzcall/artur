@@ -33,9 +33,25 @@ end
 local function placer(p, x, z, vers)
 	local r = racine(p)
 	if r then
-		p.modele:PivotTo(CFrame.new(x, 3.6, z) * CFrame.Angles(0, if vers > 0 then math.pi else 0, 0))
+		p.modele:PivotTo(CFrame.new(x, 3.6 * (p.modele:GetAttribute("Taille") or 1), z) * CFrame.Angles(0, if vers > 0 then math.pi else 0, 0))
 		p.dernier = nil
 	end
+end
+-- Grandit ou rend sa taille à un personnage
+local function grandir(p, k)
+	local m = p.modele
+	local h = m and m.Parent and m:FindFirstChildOfClass("Humanoid")
+	if not h or (m:GetAttribute("Taille") or 1) == k then
+		return
+	end
+	local hanche = m:GetAttribute("Hanche") or h.HipHeight
+	m:SetAttribute("Hanche", hanche)
+	m:SetAttribute("Taille", k)
+	m:ScaleTo(k)
+	h.HipHeight = hanche * k
+end
+local function portee(p, base)
+	return if p.modele and (p.modele:GetAttribute("Taille") or 1) > 1 then base * 1.5 else base
 end
 local function versLobby(perso)
 	perso:PivotTo(CFrame.new(Config.Hub + Vector3.new(math.random(-10, 10), 3.6, -36 + math.random(-4, 4))) * CFrame.Angles(0, math.pi, 0))
@@ -102,10 +118,14 @@ local function devenirChasseur(p, chasseur)
 			Donnees.modifier(chasseur.joueur, function(d)
 				d.Prises += 1
 			end)
+			Donnees.mission(chasseur.joueur, "Captures")
 		end
 		local r = racine(p)
 		if r then
 			Annonce:FireAllClients("Impact", r.Position)
+		end
+		if chasseur.modele and p.modele then
+			Annonce:FireAllClients("Prise", { chasseur.modele.Name, p.modele.Name })
 		end
 	end
 	if course then
@@ -183,7 +203,7 @@ local function frapper(p)
 	Annonce:FireAllClients("Coup", { pos = r.Position, portee = arme.portee, couleur = arme.couleur, tir = if arme.tir then devant * arme.tir else nil, onde = souffle, arme = arme.id, qui = p.modele.Name })
 	-- Il se jette en avant : le coup balaie au départ, puis à l'arrivée de l'élan
 	local function balayer()
-		local ici, proche, dMin, autour = racine(p), nil, arme.portee, {}
+		local ici, proche, dMin, autour = racine(p), nil, portee(p, arme.portee), {}
 		if not ici then
 			return nil, autour
 		end
@@ -233,7 +253,7 @@ local function esquiver(p, cote)
 		return
 	end
 	-- La réserve est recomptée ici : un tricheur n'esquive pas plus souvent que les autres
-	p.reserve = math.min(E.reserve, (p.reserve or E.reserve) + (t - (p.derniereEsquive or t)) / E.recharge)
+	p.reserve = math.min(E.reserve, (p.reserve or E.reserve) + (t - (p.derniereEsquive or t)) / E.recharge * (if workspace:GetAttribute("Evenement") == "Esquives" then 3 else 1))
 	p.derniereEsquive = t
 	if p.reserve < 0.8 then
 		return
@@ -266,6 +286,7 @@ local function esquiver(p, cote)
 		end
 		if p.joueur then
 			payer(p.joueur, E.gain * p.serie)
+			Donnees.mission(p.joueur, "Parfaites")
 			dire(p, "Parfaite", { n = p.serie, pieces = gain(p.joueur, E.gain * p.serie) })
 		end
 	end)
@@ -302,7 +323,7 @@ local function deposer(genre, x, z)
 end
 local function semer()
 	rangerButin()
-	local n = Config.Butin.pieces
+	local n = Config.Butin.pieces * (if workspace:GetAttribute("Evenement") == "PluieOr" then 3 else 1)
 	for i = 1, n do -- une par tranche de piste : bien éparpillées
 		deposer("PieceOr", math.random(-L + 10, L - 10), -P + 14 + math.floor((i - 0.5) * (2 * P - 28) / n) + math.random(-4, 4))
 	end
@@ -321,11 +342,43 @@ local function ramasser(p, r, t)
 				end)
 			else
 				payer(p.joueur, Config.Butin.valeur)
+				Donnees.mission(p.joueur, "Butin")
 			end
 			dire(p, "Butin", { pos = b.pos, n = if b.fragment then 1 else gain(p.joueur, Config.Butin.valeur), fragment = b.fragment })
 			b.modele:Destroy()
 			table.remove(butin, i)
 		end
+	end
+end
+
+------------------------------------------------ bandes d'élan : deux chevrons de lumière au sol, dans le sens de la course
+local dossierElans = Instance.new("Folder")
+dossierElans.Name = "Elans"
+dossierElans.Parent = workspace
+local elans = {}
+local function peindre()
+	dossierElans:ClearAllChildren()
+	elans = {}
+	local n = Config.Elans.nombre
+	for i = 1, n do
+		local x, z = math.random(-L + 9, L - 9), -P + 30 + (i - 0.5) * (2 * P - 60) / n
+		local bande = Instance.new("Model")
+		bande.Name = "Elan"
+		bande:SetAttribute("Centre", Vector3.new(x, 0, z))
+		local function piece(taille, cf, couleur, matiere, transparence)
+			local q = Instance.new("Part")
+			q.Size, q.CFrame, q.Color, q.Material, q.Transparency = taille, cf, couleur, matiere, transparence
+			q.Anchored, q.CanCollide, q.CanTouch, q.CanQuery, q.CastShadow = true, false, false, false, false
+			q.Parent = bande
+		end
+		piece(Vector3.new(9, 0.06, 8), CFrame.new(x, 0.2, z), Color3.fromRGB(16, 34, 60), Enum.Material.SmoothPlastic, 0.25)
+		for k = -1, 1 do
+			for cote = -1, 1, 2 do
+				piece(Vector3.new(4.4, 0.06, 0.7), CFrame.new(x + cote * 1.75, 0.25, z + (k * 2.3 - 0.4) * sens) * CFrame.Angles(0, cote * sens * 0.62, 0), Color3.fromRGB(70, 200, 255), Enum.Material.Neon, 0.1 + (1 - k) * 0.15)
+			end
+		end
+		bande.Parent = dossierElans
+		table.insert(elans, Vector3.new(x, 0, z))
 	end
 end
 
@@ -344,6 +397,7 @@ local function revenir(p, t)
 		p.joueur:SetAttribute("Etourdi", 0)
 		p.joueur:SetAttribute("Soignable", 0)
 	end
+	grandir(p, 1)
 	Costume.enlever(p.modele)
 	Costume.bulle(p.modele, 2.5)
 	publier(p)
@@ -511,6 +565,12 @@ local function arbitrer(t)
 		if r and p.role == "Coureur" and not p.arrive and not p.attend then
 			if p.joueur then
 				ramasser(p, r, t)
+			else
+				for _, e in elans do
+					if ((e - r.Position) * plat).Magnitude < Config.Elans.rayon then
+						p.turboSol = t + Config.Elans.duree
+					end
+				end
 			end
 			if r.Position.Z * sens > P + 1 then
 				p.arrive = true
@@ -518,11 +578,12 @@ local function arbitrer(t)
 				dire(p, "Sauve")
 				if p.joueur then
 					payer(p.joueur, Config.Gains.Traversee)
+					Donnees.mission(p.joueur, "Lignes")
 				end
 			elseif r.Position.Z * sens > -P then
 				for _, l in chasseurs do
 					local s = racine(l)
-					if s and t > (l.etourdi or 0) and ((s.Position - r.Position) * plat).Magnitude < Config.Portee and math.abs(s.Position.Y - r.Position.Y) < 7 then
+					if s and t > (l.etourdi or 0) and ((s.Position - r.Position) * plat).Magnitude < portee(l, Config.Portee) and math.abs(s.Position.Y - r.Position.Y) < 7 then
 						toucher(p, l, t)
 						break
 					end
@@ -628,6 +689,7 @@ end
 local function aligner(reste)
 	rangerPieges()
 	if not reste then
+		peindre()
 		semer()
 	end
 	local i, n = 0, 0
@@ -648,9 +710,18 @@ local function aligner(reste)
 	end
 	compter()
 end
+local function calmer() -- fin de la surprise
+	workspace:SetAttribute("Evenement", "")
+	for _, p in participants do
+		grandir(p, 1)
+	end
+end
 local function nettoyer()
 	rangerPieges()
 	rangerButin()
+	dossierElans:ClearAllChildren()
+	elans = {}
+	calmer()
 	for _, p in participants do
 		if p.cerveau then
 			p.modele:Destroy()
@@ -819,11 +890,27 @@ local function jouerManche()
 	publier(elu)
 	compter()
 	task.wait(1.6)
+	local surprises = table.clone(Config.Evenements)
 	for n = 1, Config.Traversees do
 		sens = if n % 2 == 1 then 1 else -1
 		workspace:SetAttribute("Traversee", n)
 		Carte.barriere(1, true)
 		Carte.barriere(2, true)
+		if n > 1 and #surprises > 0 then
+			local surprise = table.remove(surprises, math.random(#surprises))
+			workspace:SetAttribute("Evenement", surprise)
+			if surprise == "Geant" then
+				local geant = elu
+				for _, p in participants do
+					if geant.role ~= "Chasseur" or not table.find(participants, geant) then
+						geant = p
+					end
+				end
+				if geant.role == "Chasseur" then
+					grandir(geant, Config.Geant)
+				end
+			end
+		end
 		aligner()
 		if n == 1 then
 			for _, p in participants do
@@ -872,6 +959,7 @@ local function jouerManche()
 			end
 		end
 		course = false
+		calmer()
 		for _, p in participants do -- on range les déguisements
 			if p.role == "Coureur" and p.modele then
 				Costume.enlever(p.modele)
@@ -891,7 +979,9 @@ local function jouerManche()
 	end
 	for _, p in participants do
 		if p.joueur then
+			Donnees.mission(p.joueur, "Manches")
 			if p.role == "Coureur" then
+				Donnees.mission(p.joueur, "Survies")
 				Donnees.modifier(p.joueur, function(d)
 					d.Pieces += gain(p.joueur, Config.Gains.Victoire)
 					d.Victoires += 1
@@ -984,7 +1074,14 @@ local function personnage(joueur, perso)
 	end
 end
 local derniereDanse = {}
-Lobby.OnServerEvent:Connect(function(joueur, quoi)
+Lobby.OnServerEvent:Connect(function(joueur, quoi, i)
+	if quoi == "Mission" then
+		local pieces, fragments = Donnees.reclamer(joueur, i)
+		if pieces then
+			Annonce:FireClient(joueur, "Mission", { pieces, fragments })
+		end
+		return
+	end
 	if quoi == "Tour" then
 		Commerce.tourner(joueur)
 	elseif quoi == "Danser" then

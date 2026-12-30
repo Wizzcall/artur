@@ -96,7 +96,38 @@ function Interface.piste(liste, reste)
 		jetons[k].Visible = false
 	end
 	parcouru.Visible, parcouru.Size = reste ~= nil, UDim2.fromScale(math.clamp(mien or 0, 0, 1), 1)
-	metres.Text = if reste then math.max(0, math.ceil(reste * 0.28)) .. " m" else ""
+	local surprise = workspace:GetAttribute("Evenement") or ""
+	local mots = {}
+	if reste then
+		table.insert(mots, math.max(0, math.ceil(reste * 0.28)) .. " m")
+	end
+	if surprise ~= "" then
+		table.insert(mots, T("Ev" .. surprise))
+	end
+	metres.Text = table.concat(mots, "  ·  ")
+end
+
+-- Le fil des prises, à gauche sous la bourse : qui a attrapé qui
+local filPrises = creer("Frame", { Name = "Prises", Position = UDim2.new(0, 16, 0.17, 26), Size = UDim2.fromOffset(230, 80), BackgroundTransparency = 1 }, gui)
+creer("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, filPrises)
+local numeroPrise, lignes = 0, {}
+function Interface.prise(a, b)
+	numeroPrise += 1
+	local moiDedans = a == moi.Name or b == moi.Name
+	local f = creer("Frame", { Name = "Prise", LayoutOrder = -numeroPrise, Size = UDim2.fromOffset(220, 22), BackgroundColor3 = if moiDedans then rgb(110, 26, 30) else ENCRE, BackgroundTransparency = 0.3, BorderSizePixel = 0 }, filPrises)
+	Style.arrondir(f, 6)
+	creer("Frame", { Name = "Trait", Size = UDim2.new(0, 3, 1, 0), BackgroundColor3 = Style.Rouge, BorderSizePixel = 0 }, f)
+	texte(f, { Name = "Mot", Position = UDim2.fromOffset(10, 0), Size = UDim2.new(1, -14, 1, 0), TextSize = 12, TextXAlignment = GAUCHE, TextTruncate = Enum.TextTruncate.AtEnd, Text = T("Prise", a, b) })
+	table.insert(lignes, f)
+	if #lignes > 3 then
+		table.remove(lignes, 1):Destroy()
+	end
+	task.delay(4.5, function()
+		local k = table.find(lignes, f)
+		if k then
+			table.remove(lignes, k):Destroy()
+		end
+	end)
 end
 
 -- Danger : les bords de l'écran rougissent quand un attrapeur approche

@@ -269,6 +269,22 @@ Config.Roue = {
 Config.Doublon = { Infini = 5000, Voltage = 300 } -- pièces reçues si on a déjà l'arme
 Config.FinExclusifs = 1799276400 -- 7 janvier 2027, minuit (Paris) : après, plus de vente
 Config.Hub = Vector3.new(0, 500, -1300) -- le lobby flotte loin de la piste
+-- Une surprise à la deuxième et à la troisième traversée, jamais deux fois la même dans une manche
+Config.Evenements = { "PluieOr", "Blizzard", "Vitesse", "Esquives", "Geant" }
+Config.Geant = 1.7 -- taille de l'attrapeur géant
+Config.VitesseFolle = 1.25
+-- Bandes d'élan peintes au sol : les coureurs qui passent dessus accélèrent
+Config.Elans = { nombre = 6, rayon = 5.5, duree = 1.1, force = 1.4 }
+-- Trois missions par jour, les mêmes pour tout le monde ; les trois réclamées : des fragments en plus
+Config.Missions = {
+	{ id = "Lignes", but = 6, prix = 80 },
+	{ id = "Parfaites", but = 4, prix = 100 },
+	{ id = "Captures", but = 3, prix = 90 },
+	{ id = "Butin", but = 25, prix = 60 },
+	{ id = "Survies", but = 1, prix = 100 },
+	{ id = "Manches", but = 3, prix = 70 },
+}
+Config.PrimeMissions = 2
 Config.DelaiSoin = 3 -- secondes pour se soigner après avoir été touché
 Config.Lenteur = 0.6 -- vitesse des coureurs ralentis par une arme
 Config.Turbo = 1.4
@@ -1097,6 +1113,28 @@ local Mots = {
 	Parfaite = { "ESQUIVE PARFAITE !", "PERFECT DODGE!", "PERFEKT AUSGEWICHEN!", "¡ESQUIVA PERFECTA!" },
 	Serie = { "x%1 de suite · +%2 pièces", "x%1 in a row · +%2 coins", "x%1 in Folge · +%2 Münzen", "x%1 seguidas · +%2 monedas" },
 	Trebuche = { "FEINTÉ !", "FAKED OUT!", "AUSGETRICKST!", "¡TE ENGAÑARON!" },
+	EvPluieOr = { "PLUIE D'OR", "GOLD RAIN", "GOLDREGEN", "LLUVIA DE ORO" },
+	AideEvPluieOr = { "Des pièces partout : sers-toi !", "Coins everywhere: grab them!", "Überall Münzen: greif zu!", "Monedas por todas partes: ¡cógelas!" },
+	EvBlizzard = { "BLIZZARD", "BLIZZARD", "SCHNEESTURM", "VENTISCA" },
+	AideEvBlizzard = { "On n'y voit presque rien… tends l'oreille", "You can barely see… listen closely", "Man sieht kaum etwas… hör genau hin", "Casi no se ve nada… escucha bien" },
+	EvVitesse = { "VITESSE FOLLE", "CRAZY SPEED", "VOLLGAS", "VELOCIDAD LOCA" },
+	AideEvVitesse = { "Tout le monde court plus vite", "Everyone runs faster", "Alle laufen schneller", "Todos corren más rápido" },
+	EvEsquives = { "ESQUIVES À GOGO", "ENDLESS DODGES", "AUSWEICHEN OHNE ENDE", "ESQUIVAS SIN PARAR" },
+	AideEvEsquives = { "Tes esquives se rechargent trois fois plus vite", "Your dodges recharge three times faster", "Ausweichen lädt dreimal schneller auf", "Tus esquivas se recargan tres veces más rápido" },
+	EvGeant = { "ATTRAPEUR GÉANT", "GIANT CATCHER", "RIESEN-FÄNGER", "ATRAPADOR GIGANTE" },
+	AideEvGeant = { "Il est énorme, et son bras est long", "It is huge, with a long reach", "Er ist riesig und hat lange Arme", "Es enorme y llega lejos" },
+	Prise = { "%1 a attrapé %2", "%1 caught %2", "%1 hat %2 gefangen", "%1 atrapó a %2" },
+	Missions = { "MISSIONS DU JOUR", "DAILY MISSIONS", "TAGESMISSIONEN", "MISIONES DEL DÍA" },
+	Reclamer = { "RÉCLAMER", "CLAIM", "ABHOLEN", "RECLAMAR" },
+	Mission = { "MISSION RÉUSSIE !", "MISSION COMPLETE!", "MISSION GESCHAFFT!", "¡MISIÓN CUMPLIDA!" },
+	AideMission = { "Ta récompense t'attend au lobby", "Your reward is waiting in the lobby", "Deine Belohnung wartet in der Lobby", "Tu recompensa te espera en el lobby" },
+	PrimeMissions = { "Les trois : +%s fragments", "All three: +%s shards", "Alle drei: +%s Splitter", "Las tres: +%s fragmentos" },
+	MLignes = { "Passe la ligne", "Cross the line", "Über die Linie kommen", "Cruza la línea" },
+	MParfaites = { "Esquives parfaites", "Perfect dodges", "Perfekt ausweichen", "Esquivas perfectas" },
+	MCaptures = { "Attrape des coureurs", "Catch runners", "Läufer fangen", "Atrapa corredores" },
+	MButin = { "Ramasse des pièces", "Pick up coins", "Münzen sammeln", "Recoge monedas" },
+	MSurvies = { "Gagne en coureur", "Win as a runner", "Als Läufer gewinnen", "Gana como corredor" },
+	MManches = { "Termine des manches", "Finish rounds", "Runden beenden", "Termina rondas" },
 }
 local Textes = { Mots = Mots, Langue = 1 }
 local ORDRE = { fr = 1, en = 2, de = 3, es = 4 }
@@ -2909,6 +2947,7 @@ return Decor
 local DataStoreService = game:GetService("DataStoreService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local Config = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config"))
 
 
 local Donnees = {}
@@ -2925,8 +2964,26 @@ local function defaut()
 	return { Pieces = 0, Victoires = 0, Prises = 0, Temps = 0, Fragments = 0, Trainee = "", Chapeau = "", Arme = "Nocturne", Objet = "Soin", Ailes = "", Danse = "", Possede = "Nocturne", Stock = { Soin = 3, Turbo = 1 }, Tour = 0, Tours = 0 }
 end
 
+-- Les trois missions du jour ; à minuit (heure universelle), trois autres
+local function missions(d)
+	local jour = os.time() // 86400
+	if type(d.Missions) ~= "table" or d.Missions.Jour ~= jour then
+		d.Missions = { Jour = jour, Faits = { 0, 0, 0 }, Pris = { false, false, false } }
+	end
+	local liste = {}
+	for i = 1, 3 do
+		liste[i] = Config.Missions[(jour + i * 2) % #Config.Missions + 1]
+	end
+	return liste, d.Missions
+end
 local function publier(joueur)
 	local d = profils[joueur].data
+	local liste, suivi = missions(d)
+	local mots = {}
+	for i, m in liste do
+		mots[i] = table.concat({ m.id, math.min(suivi.Faits[i], m.but), if suivi.Pris[i] then 1 else 0 }, ":")
+	end
+	joueur:SetAttribute("Missions", table.concat(mots, ","))
 	for _, cle in { "Pieces", "Fragments", "Danse", "Victoires", "Prises", "Temps", "Trainee", "Chapeau", "Arme", "Objet", "Ailes", "Possede", "Tour", "Tours" } do
 		joueur:SetAttribute(cle, d[cle])
 	end
@@ -3013,6 +3070,37 @@ function Donnees.gagner(joueur, pieces: number)
 	Donnees.modifier(joueur, function(d)
 		d.Pieces += pieces
 	end)
+end
+
+-- Avance la mission `id` si elle est au programme du jour
+function Donnees.mission(joueur, id, n: number?)
+	Donnees.modifier(joueur, function(d)
+		local liste, suivi = missions(d)
+		for i, m in liste do
+			if m.id == id then
+				suivi.Faits[i] = math.min(m.but, suivi.Faits[i] + (n or 1))
+			end
+		end
+	end)
+end
+-- Verse la récompense, une seule fois. Renvoie les pièces et les fragments gagnés.
+function Donnees.reclamer(joueur, i)
+	local p, pieces, fragments = profils[joueur], 0, 0
+	if not p or (i ~= 1 and i ~= 2 and i ~= 3) then
+		return nil
+	end
+	Donnees.modifier(joueur, function(d)
+		local liste, suivi = missions(d)
+		if suivi.Pris[i] or suivi.Faits[i] < liste[i].but then
+			return
+		end
+		suivi.Pris[i] = true
+		pieces = liste[i].prix
+		fragments = if suivi.Pris[1] and suivi.Pris[2] and suivi.Pris[3] then Config.PrimeMissions else 0
+		d.Pieces += pieces
+		d.Fragments += fragments
+	end)
+	return if pieces > 0 then pieces else nil, fragments
 end
 
 function Donnees.liberer(joueur)
@@ -3395,9 +3483,25 @@ end
 local function placer(p, x, z, vers)
 	local r = racine(p)
 	if r then
-		p.modele:PivotTo(CFrame.new(x, 3.6, z) * CFrame.Angles(0, if vers > 0 then math.pi else 0, 0))
+		p.modele:PivotTo(CFrame.new(x, 3.6 * (p.modele:GetAttribute("Taille") or 1), z) * CFrame.Angles(0, if vers > 0 then math.pi else 0, 0))
 		p.dernier = nil
 	end
+end
+-- Grandit ou rend sa taille à un personnage
+local function grandir(p, k)
+	local m = p.modele
+	local h = m and m.Parent and m:FindFirstChildOfClass("Humanoid")
+	if not h or (m:GetAttribute("Taille") or 1) == k then
+		return
+	end
+	local hanche = m:GetAttribute("Hanche") or h.HipHeight
+	m:SetAttribute("Hanche", hanche)
+	m:SetAttribute("Taille", k)
+	m:ScaleTo(k)
+	h.HipHeight = hanche * k
+end
+local function portee(p, base)
+	return if p.modele and (p.modele:GetAttribute("Taille") or 1) > 1 then base * 1.5 else base
 end
 local function versLobby(perso)
 	perso:PivotTo(CFrame.new(Config.Hub + Vector3.new(math.random(-10, 10), 3.6, -36 + math.random(-4, 4))) * CFrame.Angles(0, math.pi, 0))
@@ -3464,10 +3568,14 @@ local function devenirChasseur(p, chasseur)
 			Donnees.modifier(chasseur.joueur, function(d)
 				d.Prises += 1
 			end)
+			Donnees.mission(chasseur.joueur, "Captures")
 		end
 		local r = racine(p)
 		if r then
 			Annonce:FireAllClients("Impact", r.Position)
+		end
+		if chasseur.modele and p.modele then
+			Annonce:FireAllClients("Prise", { chasseur.modele.Name, p.modele.Name })
 		end
 	end
 	if course then
@@ -3545,7 +3653,7 @@ local function frapper(p)
 	Annonce:FireAllClients("Coup", { pos = r.Position, portee = arme.portee, couleur = arme.couleur, tir = if arme.tir then devant * arme.tir else nil, onde = souffle, arme = arme.id, qui = p.modele.Name })
 	-- Il se jette en avant : le coup balaie au départ, puis à l'arrivée de l'élan
 	local function balayer()
-		local ici, proche, dMin, autour = racine(p), nil, arme.portee, {}
+		local ici, proche, dMin, autour = racine(p), nil, portee(p, arme.portee), {}
 		if not ici then
 			return nil, autour
 		end
@@ -3595,7 +3703,7 @@ local function esquiver(p, cote)
 		return
 	end
 	-- La réserve est recomptée ici : un tricheur n'esquive pas plus souvent que les autres
-	p.reserve = math.min(E.reserve, (p.reserve or E.reserve) + (t - (p.derniereEsquive or t)) / E.recharge)
+	p.reserve = math.min(E.reserve, (p.reserve or E.reserve) + (t - (p.derniereEsquive or t)) / E.recharge * (if workspace:GetAttribute("Evenement") == "Esquives" then 3 else 1))
 	p.derniereEsquive = t
 	if p.reserve < 0.8 then
 		return
@@ -3628,6 +3736,7 @@ local function esquiver(p, cote)
 		end
 		if p.joueur then
 			payer(p.joueur, E.gain * p.serie)
+			Donnees.mission(p.joueur, "Parfaites")
 			dire(p, "Parfaite", { n = p.serie, pieces = gain(p.joueur, E.gain * p.serie) })
 		end
 	end)
@@ -3664,7 +3773,7 @@ local function deposer(genre, x, z)
 end
 local function semer()
 	rangerButin()
-	local n = Config.Butin.pieces
+	local n = Config.Butin.pieces * (if workspace:GetAttribute("Evenement") == "PluieOr" then 3 else 1)
 	for i = 1, n do -- une par tranche de piste : bien éparpillées
 		deposer("PieceOr", math.random(-L + 10, L - 10), -P + 14 + math.floor((i - 0.5) * (2 * P - 28) / n) + math.random(-4, 4))
 	end
@@ -3683,11 +3792,43 @@ local function ramasser(p, r, t)
 				end)
 			else
 				payer(p.joueur, Config.Butin.valeur)
+				Donnees.mission(p.joueur, "Butin")
 			end
 			dire(p, "Butin", { pos = b.pos, n = if b.fragment then 1 else gain(p.joueur, Config.Butin.valeur), fragment = b.fragment })
 			b.modele:Destroy()
 			table.remove(butin, i)
 		end
+	end
+end
+
+------------------------------------------------ bandes d'élan : deux chevrons de lumière au sol, dans le sens de la course
+local dossierElans = Instance.new("Folder")
+dossierElans.Name = "Elans"
+dossierElans.Parent = workspace
+local elans = {}
+local function peindre()
+	dossierElans:ClearAllChildren()
+	elans = {}
+	local n = Config.Elans.nombre
+	for i = 1, n do
+		local x, z = math.random(-L + 9, L - 9), -P + 30 + (i - 0.5) * (2 * P - 60) / n
+		local bande = Instance.new("Model")
+		bande.Name = "Elan"
+		bande:SetAttribute("Centre", Vector3.new(x, 0, z))
+		local function piece(taille, cf, couleur, matiere, transparence)
+			local q = Instance.new("Part")
+			q.Size, q.CFrame, q.Color, q.Material, q.Transparency = taille, cf, couleur, matiere, transparence
+			q.Anchored, q.CanCollide, q.CanTouch, q.CanQuery, q.CastShadow = true, false, false, false, false
+			q.Parent = bande
+		end
+		piece(Vector3.new(9, 0.06, 8), CFrame.new(x, 0.2, z), Color3.fromRGB(16, 34, 60), Enum.Material.SmoothPlastic, 0.25)
+		for k = -1, 1 do
+			for cote = -1, 1, 2 do
+				piece(Vector3.new(4.4, 0.06, 0.7), CFrame.new(x + cote * 1.75, 0.25, z + (k * 2.3 - 0.4) * sens) * CFrame.Angles(0, cote * sens * 0.62, 0), Color3.fromRGB(70, 200, 255), Enum.Material.Neon, 0.1 + (1 - k) * 0.15)
+			end
+		end
+		bande.Parent = dossierElans
+		table.insert(elans, Vector3.new(x, 0, z))
 	end
 end
 
@@ -3706,6 +3847,7 @@ local function revenir(p, t)
 		p.joueur:SetAttribute("Etourdi", 0)
 		p.joueur:SetAttribute("Soignable", 0)
 	end
+	grandir(p, 1)
 	Costume.enlever(p.modele)
 	Costume.bulle(p.modele, 2.5)
 	publier(p)
@@ -3873,6 +4015,12 @@ local function arbitrer(t)
 		if r and p.role == "Coureur" and not p.arrive and not p.attend then
 			if p.joueur then
 				ramasser(p, r, t)
+			else
+				for _, e in elans do
+					if ((e - r.Position) * plat).Magnitude < Config.Elans.rayon then
+						p.turboSol = t + Config.Elans.duree
+					end
+				end
 			end
 			if r.Position.Z * sens > P + 1 then
 				p.arrive = true
@@ -3880,11 +4028,12 @@ local function arbitrer(t)
 				dire(p, "Sauve")
 				if p.joueur then
 					payer(p.joueur, Config.Gains.Traversee)
+					Donnees.mission(p.joueur, "Lignes")
 				end
 			elseif r.Position.Z * sens > -P then
 				for _, l in chasseurs do
 					local s = racine(l)
-					if s and t > (l.etourdi or 0) and ((s.Position - r.Position) * plat).Magnitude < Config.Portee and math.abs(s.Position.Y - r.Position.Y) < 7 then
+					if s and t > (l.etourdi or 0) and ((s.Position - r.Position) * plat).Magnitude < portee(l, Config.Portee) and math.abs(s.Position.Y - r.Position.Y) < 7 then
 						toucher(p, l, t)
 						break
 					end
@@ -3990,6 +4139,7 @@ end
 local function aligner(reste)
 	rangerPieges()
 	if not reste then
+		peindre()
 		semer()
 	end
 	local i, n = 0, 0
@@ -4010,9 +4160,18 @@ local function aligner(reste)
 	end
 	compter()
 end
+local function calmer() -- fin de la surprise
+	workspace:SetAttribute("Evenement", "")
+	for _, p in participants do
+		grandir(p, 1)
+	end
+end
 local function nettoyer()
 	rangerPieges()
 	rangerButin()
+	dossierElans:ClearAllChildren()
+	elans = {}
+	calmer()
 	for _, p in participants do
 		if p.cerveau then
 			p.modele:Destroy()
@@ -4181,11 +4340,27 @@ local function jouerManche()
 	publier(elu)
 	compter()
 	task.wait(1.6)
+	local surprises = table.clone(Config.Evenements)
 	for n = 1, Config.Traversees do
 		sens = if n % 2 == 1 then 1 else -1
 		workspace:SetAttribute("Traversee", n)
 		Carte.barriere(1, true)
 		Carte.barriere(2, true)
+		if n > 1 and #surprises > 0 then
+			local surprise = table.remove(surprises, math.random(#surprises))
+			workspace:SetAttribute("Evenement", surprise)
+			if surprise == "Geant" then
+				local geant = elu
+				for _, p in participants do
+					if geant.role ~= "Chasseur" or not table.find(participants, geant) then
+						geant = p
+					end
+				end
+				if geant.role == "Chasseur" then
+					grandir(geant, Config.Geant)
+				end
+			end
+		end
 		aligner()
 		if n == 1 then
 			for _, p in participants do
@@ -4234,6 +4409,7 @@ local function jouerManche()
 			end
 		end
 		course = false
+		calmer()
 		for _, p in participants do -- on range les déguisements
 			if p.role == "Coureur" and p.modele then
 				Costume.enlever(p.modele)
@@ -4253,7 +4429,9 @@ local function jouerManche()
 	end
 	for _, p in participants do
 		if p.joueur then
+			Donnees.mission(p.joueur, "Manches")
 			if p.role == "Coureur" then
+				Donnees.mission(p.joueur, "Survies")
 				Donnees.modifier(p.joueur, function(d)
 					d.Pieces += gain(p.joueur, Config.Gains.Victoire)
 					d.Victoires += 1
@@ -4346,7 +4524,14 @@ local function personnage(joueur, perso)
 	end
 end
 local derniereDanse = {}
-Lobby.OnServerEvent:Connect(function(joueur, quoi)
+Lobby.OnServerEvent:Connect(function(joueur, quoi, i)
+	if quoi == "Mission" then
+		local pieces, fragments = Donnees.reclamer(joueur, i)
+		if pieces then
+			Annonce:FireClient(joueur, "Mission", { pieces, fragments })
+		end
+		return
+	end
 	if quoi == "Tour" then
 		Commerce.tourner(joueur)
 	elseif quoi == "Danser" then
@@ -4634,7 +4819,7 @@ function Robots.penser(p, tous, sens, t, dt)
 		cerveau.elan = 0
 	end
 	local v = Config.Vitesse[p.role]
-	h.WalkSpeed = (v.depart + (v.max - v.depart) * cerveau.elan) * cerveau.adresse * (if t < (p.ralenti or 0) then Config.Lenteur else 1) + (if t < (cerveau.finBond or 0) then 26 else 0)
+	h.WalkSpeed = (v.depart + (v.max - v.depart) * cerveau.elan) * cerveau.adresse * (if t < (p.ralenti or 0) then Config.Lenteur else 1) * (if t < (p.turboSol or 0) then Config.Elans.force else 1) * (if workspace:GetAttribute("Evenement") == "Vitesse" then Config.VitesseFolle else 1) + (if t < (cerveau.finBond or 0) then 26 else 0)
 	h:Move(dir, false)
 end
 return Robots
@@ -5520,7 +5705,7 @@ function Effets.pencher(dt)
 		if j and (r.Position - oeil).Magnitude < 160 then
 			local h = hanches[j]
 			if not h then
-				h = { j.C0, 0, 0 }
+				h = { j.C0, 0, 0, m:GetAttribute("Taille") or 1 }
 				hanches[j] = h
 			end
 			local v = r.CFrame:VectorToObjectSpace(r.AssemblyLinearVelocity)
@@ -5532,7 +5717,9 @@ function Effets.pencher(dt)
 			local k = math.min(1, dt * 14)
 			h[2] += (roule - h[2]) * k
 			h[3] += (pique - h[3]) * k
-			j.C0 = h[1] * CFrame.Angles(h[3], 0, h[2])
+			local k2 = (m:GetAttribute("Taille") or 1) / h[4] -- un géant garde ses proportions
+			j.C0 = h[1] + h[1].Position * (k2 - 1)
+			j.C0 *= CFrame.Angles(h[3], 0, h[2])
 		end
 	end
 end
@@ -5684,7 +5871,38 @@ function Interface.piste(liste, reste)
 		jetons[k].Visible = false
 	end
 	parcouru.Visible, parcouru.Size = reste ~= nil, UDim2.fromScale(math.clamp(mien or 0, 0, 1), 1)
-	metres.Text = if reste then math.max(0, math.ceil(reste * 0.28)) .. " m" else ""
+	local surprise = workspace:GetAttribute("Evenement") or ""
+	local mots = {}
+	if reste then
+		table.insert(mots, math.max(0, math.ceil(reste * 0.28)) .. " m")
+	end
+	if surprise ~= "" then
+		table.insert(mots, T("Ev" .. surprise))
+	end
+	metres.Text = table.concat(mots, "  ·  ")
+end
+
+-- Le fil des prises, à gauche sous la bourse : qui a attrapé qui
+local filPrises = creer("Frame", { Name = "Prises", Position = UDim2.new(0, 16, 0.17, 26), Size = UDim2.fromOffset(230, 80), BackgroundTransparency = 1 }, gui)
+creer("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, filPrises)
+local numeroPrise, lignes = 0, {}
+function Interface.prise(a, b)
+	numeroPrise += 1
+	local moiDedans = a == moi.Name or b == moi.Name
+	local f = creer("Frame", { Name = "Prise", LayoutOrder = -numeroPrise, Size = UDim2.fromOffset(220, 22), BackgroundColor3 = if moiDedans then rgb(110, 26, 30) else ENCRE, BackgroundTransparency = 0.3, BorderSizePixel = 0 }, filPrises)
+	Style.arrondir(f, 6)
+	creer("Frame", { Name = "Trait", Size = UDim2.new(0, 3, 1, 0), BackgroundColor3 = Style.Rouge, BorderSizePixel = 0 }, f)
+	texte(f, { Name = "Mot", Position = UDim2.fromOffset(10, 0), Size = UDim2.new(1, -14, 1, 0), TextSize = 12, TextXAlignment = GAUCHE, TextTruncate = Enum.TextTruncate.AtEnd, Text = T("Prise", a, b) })
+	table.insert(lignes, f)
+	if #lignes > 3 then
+		table.remove(lignes, 1):Destroy()
+	end
+	task.delay(4.5, function()
+		local k = table.find(lignes, f)
+		if k then
+			table.remove(lignes, k):Destroy()
+		end
+	end)
 end
 
 -- Danger : les bords de l'écran rougissent quand un attrapeur approche
@@ -6214,7 +6432,83 @@ return Mannequin
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="37">
+        <Item class="ModuleScript" referent="37">
+          <Properties>
+            <string name="Name">Missions</string>
+            <string name="Source"><![CDATA[-- Panneau des missions du jour, au lobby : on touche une mission réussie pour prendre sa récompense.
+local Players = game:GetService("Players")
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local Textes = require(Shared:WaitForChild("Textes"))
+local Style = require(script.Parent:WaitForChild("Style"))
+local moi = Players.LocalPlayer
+local T, creer, texte = Textes.lire, Style.creer, Style.texte
+local GAUCHE = Enum.TextXAlignment.Left
+local VERT = Color3.fromRGB(64, 176, 96)
+local Missions = {}
+
+local parId = {}
+for _, m in Config.Missions do
+	parId[m.id] = m
+end
+
+-- `demander(i)` : réclame la mission i ; `reussie()` : une mission vient d'être terminée
+function Missions.creer(gui, demander, reussie)
+	local f = creer("Frame", { Name = "Missions", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -16, 0, 14), Size = UDim2.fromOffset(226, 158), BackgroundColor3 = Style.Encre, BorderSizePixel = 0, Visible = false }, gui)
+	Style.arrondir(f, 12)
+	Style.matiere(f, "Panneau", nil, 0.18)
+	Style.metal(texte(f, { Name = "Titre", Position = UDim2.fromOffset(14, 7), Size = UDim2.new(1, -28, 0, 18), TextSize = 14, FontFace = Style.Titre, TextXAlignment = GAUCHE, Text = T("Missions") }))
+	local rangs, avant = {}, {}
+	for i = 1, 3 do
+		local b = creer("TextButton", { Name = "Mission" .. i, Position = UDim2.fromOffset(10, 28 + (i - 1) * 36), Size = UDim2.new(1, -20, 0, 32), Text = "", AutoButtonColor = true, BackgroundColor3 = Color3.fromRGB(34, 38, 50), BorderSizePixel = 0 }, f)
+		Style.arrondir(b, 7)
+		local nom = texte(b, { Name = "Nom", Position = UDim2.fromOffset(9, 3), Size = UDim2.new(1, -74, 0, 14), TextSize = 11, FontFace = Style.Titre, TextXAlignment = GAUCHE, TextTruncate = Enum.TextTruncate.AtEnd })
+		local rail = creer("Frame", { Name = "Rail", Position = UDim2.fromOffset(9, 20), Size = UDim2.new(1, -110, 0, 7), BackgroundColor3 = Color3.fromRGB(12, 14, 22), BorderSizePixel = 0 }, b)
+		Style.arrondir(rail, "rond")
+		local plein = creer("Frame", { Name = "Plein", Size = UDim2.fromScale(0, 1), BackgroundColor3 = Style.Or, BorderSizePixel = 0 }, rail)
+		Style.arrondir(plein, "rond")
+		local compte = texte(b, { Name = "Compte", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -64, 0, 17), Size = UDim2.fromOffset(34, 13), TextSize = 10, TextColor3 = Style.Gris })
+		local prix = texte(b, { Name = "Prix", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), Size = UDim2.fromOffset(54, 24), TextSize = 13, FontFace = Style.Titre, TextColor3 = Style.Or, TextScaled = false })
+		b.Activated:Connect(function()
+			demander(i)
+		end)
+		rangs[i] = { b = b, nom = nom, plein = plein, compte = compte, prix = prix }
+	end
+	texte(f, { Name = "Prime", Position = UDim2.fromOffset(14, 137), Size = UDim2.new(1, -28, 0, 13), TextSize = 10, TextColor3 = Color3.fromRGB(214, 160, 255), Text = T("PrimeMissions", Config.PrimeMissions) })
+	local function actualiser()
+		for i, mot in string.split(moi:GetAttribute("Missions") or "", ",") do
+			local id, faits, pris = table.unpack(string.split(mot, ":"))
+			local m, r = parId[id], rangs[i]
+			if m and r then
+				local n = tonumber(faits) or 0
+				local prete = n >= m.but and pris == "0"
+				r.nom.Text, r.compte.Text = T("M" .. id), n .. "/" .. m.but
+				r.plein.Size = UDim2.fromScale(n / m.but, 1)
+				r.plein.BackgroundColor3 = if n >= m.but then VERT else Style.Or
+				r.prix.Text = if pris == "1" then "✓" elseif prete then T("Reclamer") else "+" .. m.prix
+				r.prix.TextSize = if prete then 9 else 13
+				r.prix.TextColor3 = if pris == "1" then VERT elseif prete then Style.Ivoire else Style.Or
+				r.b.BackgroundColor3 = if prete then Color3.fromRGB(30, 120, 62) else Color3.fromRGB(34, 38, 50)
+				if prete and avant[i] == id .. "0" then
+					reussie()
+				end
+				avant[i] = id .. (if n >= m.but then 1 else 0)
+			end
+		end
+	end
+	moi.AttributeChanged:Connect(function(nom)
+		if nom == nil or nom == "Missions" then
+			actualiser()
+		end
+	end)
+	actualiser()
+	Missions.panneau = f
+end
+return Missions
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="LocalScript" referent="38">
           <Properties>
             <string name="Name">Principal</string>
             <string name="Source"><![CDATA[-- Course (élan, esquive), affichage, ambiance et boutique.
@@ -6261,6 +6555,7 @@ end)
 local nuage = creer("Part", { Name = "Neige", Anchored = true, CanCollide = false, CanTouch = false, CanQuery = false, Transparency = 1, Size = Vector3.new(100, 1, 100) }, workspace)
 creer("ParticleEmitter", { Rate = 60, Texture = "rbxasset://textures/particles/sparkles_main.dds", Lifetime = NumberRange.new(5, 7), Speed = NumberRange.new(4, 7), EmissionDirection = Enum.NormalId.Bottom, SpreadAngle = Vector2.new(20, 20), Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-90, 90), Size = NumberSequence.new(0.35), Color = ColorSequence.new(Color3.fromRGB(250, 252, 255)), LightEmission = 0.3, LightInfluence = 0.6 }, nuage)
 ------------------------------------------------ boutique
+local Missions = require(script.Parent:WaitForChild("Missions"))
 local Boutique = require(script.Parent:WaitForChild("Boutique"))
 local panneau = Boutique.panneau
 Boutique.auClic(function()
@@ -6332,6 +6627,13 @@ Lobby.actions = {
 	Roue = ouvrirRoue,
 	Jouer = entrer,
 }
+Missions.creer(gui, function(i)
+	jouer("Clic", 0.6)
+	versServeur:FireServer("Mission", i)
+end, function()
+	annoncer(T("Mission"), T("AideMission"), Style.Or, 2)
+	jouer("Trompette", 0.4)
+end)
 -- Barre d'équipement : ce qu'on emporte, à changer d'un doigt avant la course
 local equipement = creer("Frame", { Name = "Equipement", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.fromOffset(486, 74), BackgroundTransparency = 1 }, gui)
 Style.lisere(texte(equipement, { Name = "Titre", Size = UDim2.new(1, 0, 0, 14), TextSize = 13, FontFace = Style.Titre, Text = string.upper(T("Equipement")), TextXAlignment = Enum.TextXAlignment.Left }), 2)
@@ -6681,6 +6983,14 @@ local RECUS = {
 		annoncer(T("Trebuche"), nil, CORAIL, 1)
 		jouer("Touche", 0.5, 0.8)
 	end,
+	Prise = function(v)
+		Interface.prise(v[1], v[2])
+	end,
+	Mission = function(v)
+		annoncer("+" .. T("Pieces", v[1]), if v[2] > 0 then "+" .. v[2] .. " " .. T("Fragment") else nil, Style.Or, 2)
+		jouer("Trompette", 0.5)
+		Effets.confettis(gui)
+	end,
 	Freine = function()
 		annoncer(T("Freine"), nil, CORAIL, 1.4)
 		jouer("Touche", 0.6, 0.8)
@@ -6792,14 +7102,16 @@ RunService:BindToRenderStep("Roulis", Enum.RenderPriority.Camera.Value + 1, func
 	end
 end)
 local Lighting = game:GetService("Lighting")
-local phaseVue, secondeVue, avantMinuit, ambiance
+local phaseVue, secondeVue, avantMinuit, ambiance, debitNeige
 local prochainFeu, derniereMinute = 0, 0
+local surpriseVue, finSol = 0, 0 -- dernière surprise annoncée ; fin de l'élan donné par une bande au sol
 RunService.RenderStepped:Connect(function(dt)
 	local h, r = perso()
 	local phase, monRole = workspace:GetAttribute("Phase"), role()
 	local reste = math.max(0, (workspace:GetAttribute("Fin") or 0) - workspace:GetServerTimeNow())
 	local n = workspace:GetAttribute("Traversee") or 0
 	local lieu, t = workspace:GetAttribute("Lieu"), os.clock()
+	local surprise = workspace:GetAttribute("Evenement") or ""
 	Interface.score(n, phase, reste, workspace:GetAttribute("Coureurs") or 0, workspace:GetAttribute("Chasseurs") or 0, if Lobby.spectateur() then T("Regarde", Lobby.spectateur()) elseif n > 0 then T("Traversee", n .. " / " .. Config.Traversees) elseif phase == "Vote" or phase == "Attente" then Interface.rebours(os.date("*t")) else (if lieu then T(lieu) else ""))
 	Interface.vote(phase == "Vote" and not panneau.Visible and not EcranRoue.panneau.Visible, camera.ViewportSize, t)
 	Effets.arrivee(enCourse() and monRole == "Coureur" and not moi:GetAttribute("Arrive"), if n % 2 == 1 then 1 else -1, t)
@@ -6880,11 +7192,20 @@ RunService.RenderStepped:Connect(function(dt)
 		Lobby.image(r.Position, t)
 	end
 	local ou = if auLobby and not Lobby.spectateur() then "Hub" else lieu
-	if ou ~= ambiance and Config.Ambiances[ou] then
-		ambiance = ou
+	local tempete = surprise == "Blizzard" and ou ~= "Hub"
+	if ou .. tostring(tempete) ~= ambiance and Config.Ambiances[ou] then
+		ambiance = ou .. tostring(tempete)
 		local a = Config.Ambiances[ou]
 		Lighting.ClockTime, Lighting.Brightness, Lighting.Ambient, Lighting.OutdoorAmbient = a[1], a[2], a[3], a[4]
 		Lighting.Air.Density, Lighting.Air.Haze, Lighting.Air.Color = a[5], a[6], Config.Vignettes[ou][2]
+		if tempete then
+			Lighting.Air.Density, Lighting.Air.Haze, Lighting.Air.Color = 0.62, 3, Color3.fromRGB(206, 214, 228)
+		end
+		local flocons = nuage:FindFirstChildOfClass("ParticleEmitter")
+		if flocons then
+			debitNeige = debitNeige or flocons.Rate
+			flocons.Rate = debitNeige * (if tempete then 3 else 1)
+		end
 	end
 	if t - derniereMinute > 1 then
 		derniereMinute = t
@@ -6898,6 +7219,7 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 	local ferme = not panneau.Visible and not EcranRoue.panneau.Visible
 	menu.Visible = auLobby and ferme
+	Missions.panneau.Visible = menu.Visible and phase ~= "Vote" and not Lobby.spectateur()
 	local danse = Config.porte(moi, "Danse")
 	boutonDanse.Visible = menu.Visible and danse ~= nil and phase ~= "Vote"
 	imageDanse.Image = if danse then "rbxthumb://type=Asset&id=" .. danse.image .. "&w=150&h=150" else ""
@@ -6907,6 +7229,13 @@ RunService.RenderStepped:Connect(function(dt)
 	petiteRoue.Rotation = t * 24 % 360
 	if phase ~= phaseVue then
 		phaseVue = phase
+		if phase == "Depart" and surprise ~= "" and n ~= surpriseVue and not auLobby then -- la surprise de cette traversée
+			surpriseVue = n
+			annoncer(T("Ev" .. surprise), T("AideEv" .. surprise), Style.Or, 2.6)
+			jouer("Trompette", 0.4)
+		elseif n == 0 then
+			surpriseVue = 0
+		end
 		if phase ~= "Resultats" then
 			Interface.fermerFinal()
 			Final.arreter(h)
@@ -6932,7 +7261,7 @@ RunService.RenderStepped:Connect(function(dt)
 	for k, b in barres do
 		b.Size = UDim2.fromScale(math.clamp(reserve - k + 1, 0, 1), 1)
 	end
-	reserve = if enCourse() then math.min(Config.Esquive.reserve, reserve + dt / Config.Esquive.recharge) else Config.Esquive.reserve
+	reserve = if enCourse() then math.min(Config.Esquive.reserve, reserve + dt / Config.Esquive.recharge * (if surprise == "Esquives" then 3 else 1)) else Config.Esquive.reserve
 	if not h or not r then
 		return
 	end
@@ -6962,17 +7291,31 @@ RunService.RenderStepped:Connect(function(dt)
 	elseif monRole == "Coureur" and (moi:GetAttribute("Ralenti") or 0) > workspace:GetServerTimeNow() then
 		vitesse *= Config.Lenteur
 	end
+	if monRole == "Coureur" and enCourse() then -- les bandes d'élan
+		local dossier = workspace:FindFirstChild("Elans")
+		for _, b in if dossier then dossier:GetChildren() else {} do
+			local c = b:GetAttribute("Centre")
+			if c and ((c - r.Position) * plat).Magnitude < Config.Elans.rayon and r.Position.Y < 9 and t > finSol - Config.Elans.duree * 0.5 then
+				if t > finSol then
+					jouer("Elan", 0.7, 1.3)
+				end
+				finSol, elan = t + Config.Elans.duree, 1
+			end
+		end
+	end
+	vitesse *= if t < finSol and monRole == "Coureur" then Config.Elans.force else 1
+	vitesse *= if surprise == "Vitesse" and v then Config.VitesseFolle else 1
 	h.WalkSpeed = if Final.actif then 0 else vitesse
 	Effets.secouer(h, dt)
 	if Final.actif then
 		return -- Final.image tient la caméra
 	end
-	camera.FieldOfView += (70 + (if v then elan * 12 else 0) + (if os.clock() < finEsquive then 8 else 0) - camera.FieldOfView) * math.min(1, dt * 6)
+	camera.FieldOfView += (70 + (if v then elan * 12 else 0) + (if os.clock() < finEsquive or os.clock() < finSol then 8 else 0) - camera.FieldOfView) * math.min(1, dt * 6)
 end)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="38">
+        <Item class="ModuleScript" referent="39">
           <Properties>
             <string name="Name">SonsArmes</string>
             <string name="Source"><![CDATA[-- Chaque arme a son propre son, entendu à l'endroit du coup. Tous sont dans un seul fichier, un toutes les deux secondes.
@@ -7025,7 +7368,7 @@ return SonsArmes
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="39">
+        <Item class="ModuleScript" referent="40">
           <Properties>
             <string name="Name">Style</string>
             <string name="Source"><![CDATA[-- Identité visuelle : métal brossé, or et émail (images rendues en 3D), lettres épaisses.
@@ -7233,7 +7576,7 @@ return Style
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="40">
+  <Item class="Workspace" referent="41">
     <Properties>
       <string name="Name">Workspace</string>
       <Vector3 name="GlobalWind">
@@ -7244,7 +7587,7 @@ return Style
       <bool name="NeedsPivotMigration">false</bool>
       <bool name="StreamingEnabled">false</bool>
     </Properties>
-    <Item class="Terrain" referent="41">
+    <Item class="Terrain" referent="42">
       <Properties>
         <string name="Name">Terrain</string>
         <bool name="Decoration">false</bool>
@@ -7252,7 +7595,7 @@ return Style
         <float name="WaterWaveSize">0.12</float>
         <float name="WaterWaveSpeed">9</float>
       </Properties>
-      <Item class="Clouds" referent="42">
+      <Item class="Clouds" referent="43">
         <Properties>
           <string name="Name">Clouds</string>
           <Color3 name="Color">

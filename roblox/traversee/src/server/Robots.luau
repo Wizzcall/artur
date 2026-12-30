@@ -145,7 +145,7 @@ function Robots.penser(p, tous, sens, t, dt)
 		cerveau.elan = 0
 	end
 	local v = Config.Vitesse[p.role]
-	h.WalkSpeed = (v.depart + (v.max - v.depart) * cerveau.elan) * cerveau.adresse * (if t < (p.ralenti or 0) then Config.Lenteur else 1) + (if t < (cerveau.finBond or 0) then 26 else 0)
+	h.WalkSpeed = (v.depart + (v.max - v.depart) * cerveau.elan) * cerveau.adresse * (if t < (p.ralenti or 0) then Config.Lenteur else 1) * (if t < (p.turboSol or 0) then Config.Elans.force else 1) * (if workspace:GetAttribute("Evenement") == "Vitesse" then Config.VitesseFolle else 1) + (if t < (cerveau.finBond or 0) then 26 else 0)
 	h:Move(dir, false)
 end
 return Robots

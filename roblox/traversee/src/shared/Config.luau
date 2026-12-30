@@ -117,6 +117,22 @@ Config.Roue = {
 Config.Doublon = { Infini = 5000, Voltage = 300 } -- pièces reçues si on a déjà l'arme
 Config.FinExclusifs = 1799276400 -- 7 janvier 2027, minuit (Paris) : après, plus de vente
 Config.Hub = Vector3.new(0, 500, -1300) -- le lobby flotte loin de la piste
+-- Une surprise à la deuxième et à la troisième traversée, jamais deux fois la même dans une manche
+Config.Evenements = { "PluieOr", "Blizzard", "Vitesse", "Esquives", "Geant" }
+Config.Geant = 1.7 -- taille de l'attrapeur géant
+Config.VitesseFolle = 1.25
+-- Bandes d'élan peintes au sol : les coureurs qui passent dessus accélèrent
+Config.Elans = { nombre = 6, rayon = 5.5, duree = 1.1, force = 1.4 }
+-- Trois missions par jour, les mêmes pour tout le monde ; les trois réclamées : des fragments en plus
+Config.Missions = {
+	{ id = "Lignes", but = 6, prix = 80 },
+	{ id = "Parfaites", but = 4, prix = 100 },
+	{ id = "Captures", but = 3, prix = 90 },
+	{ id = "Butin", but = 25, prix = 60 },
+	{ id = "Survies", but = 1, prix = 100 },
+	{ id = "Manches", but = 3, prix = 70 },
+}
+Config.PrimeMissions = 2
 Config.DelaiSoin = 3 -- secondes pour se soigner après avoir été touché
 Config.Lenteur = 0.6 -- vitesse des coureurs ralentis par une arme
 Config.Turbo = 1.4

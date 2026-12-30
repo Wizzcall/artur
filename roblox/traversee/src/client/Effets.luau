@@ -318,7 +318,7 @@ function Effets.pencher(dt)
 		if j and (r.Position - oeil).Magnitude < 160 then
 			local h = hanches[j]
 			if not h then
-				h = { j.C0, 0, 0 }
+				h = { j.C0, 0, 0, m:GetAttribute("Taille") or 1 }
 				hanches[j] = h
 			end
 			local v = r.CFrame:VectorToObjectSpace(r.AssemblyLinearVelocity)
@@ -330,7 +330,9 @@ function Effets.pencher(dt)
 			local k = math.min(1, dt * 14)
 			h[2] += (roule - h[2]) * k
 			h[3] += (pique - h[3]) * k
-			j.C0 = h[1] * CFrame.Angles(h[3], 0, h[2])
+			local k2 = (m:GetAttribute("Taille") or 1) / h[4] -- un géant garde ses proportions
+			j.C0 = h[1] + h[1].Position * (k2 - 1)
+			j.C0 *= CFrame.Angles(h[3], 0, h[2])
 		end
 	end
 end
