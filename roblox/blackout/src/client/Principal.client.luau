@@ -311,8 +311,8 @@ boutique.Size = UDim2.fromOffset(640, 88 + rang * 78)
 ------------------------------------------------ menu
 creer("Frame", { Position = UDim2.fromScale(-0.2, -0.1), Size = UDim2.fromScale(0.82, 1.2), BackgroundColor3 = Color3.new(), BorderSizePixel = 0 }, menu)
 creer("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.12), NumberSequenceKeypoint.new(0.25, 0.12), NumberSequenceKeypoint.new(1, 1) }) }, menu:FindFirstChildOfClass("Frame"))
-local titreMenu = texte(menu, { Position = UDim2.new(0, 70, 0.5, -196), Size = UDim2.fromOffset(620, 110), Text = "BLACKOUT", Font = Style.Titre, TextSize = 108, TextXAlignment = Enum.TextXAlignment.Left })
-texte(menu, { Position = UDim2.new(0, 74, 0.5, -86), Size = UDim2.fromOffset(600, 30), Text = "Mamie veille toujours.", Font = Style.Machine, TextSize = 24, TextColor3 = Color3.fromRGB(200, 60, 50), TextXAlignment = Enum.TextXAlignment.Left })
+local titreMenu = texte(menu, { Position = UDim2.new(0, 72, 0.5, -224), Size = UDim2.fromOffset(700, 136), Text = "Ne réveille pas\nMamie", Font = Style.Titre, TextSize = 74, TextXAlignment = Enum.TextXAlignment.Left })
+texte(menu, { Position = UDim2.new(0, 74, 0.5, -86), Size = UDim2.fromOffset(600, 30), Text = "Trop tard. Elle ne dort plus.", Font = Style.Machine, TextSize = 24, TextColor3 = Color3.fromRGB(200, 60, 50), TextXAlignment = Enum.TextXAlignment.Left })
 bouton(menu, { Position = UDim2.new(0, 74, 0.5, -20), Size = UDim2.fromOffset(330, 76), Text = "Jouer", TextSize = 36 }, true, function()
 	Action:FireServer("Jouer")
 end)
@@ -408,6 +408,7 @@ local lancer = bouton(groupe, { AnchorPoint = Vector2.new(1, 0), Position = UDim
 	Action:FireServer("Lancer")
 end)
 local groupeAttente = texte(groupe, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -28, 0, 104), Size = UDim2.fromOffset(230, 60), TextSize = 16, TextWrapped = true, TextColor3 = Style.Gris })
+local groupeEntendu, compteEntendu = nil, 0
 local function actualiserSalon()
 	local s = statut()
 	salon.Visible = s == "Hall"
@@ -434,6 +435,21 @@ local function actualiserSalon()
 		animer(jauge, 0.3, { Size = UDim2.fromScale(math.clamp(reste / Config.AttenteSalon, 0, 1), 1) })
 		lancer.Visible, groupeAttente.Visible = chef, not chef
 		groupeAttente.Text = "Le premier arrivé peut lancer la partie"
+	end
+	-- On monte sur une plateforme : elle l'a senti. Les cinq dernières secondes s'égrènent.
+	if nom ~= groupeEntendu then
+		groupeEntendu = nom
+		if nom and nom ~= "Complet" then
+			Sons.jouer("Coups", 1.4, 0.7)
+			Sons.jouer("Chuchotement", 1.6, 0.8)
+		end
+	end
+	local compte = if nom and nom ~= "Complet" then attribut("GroupeReste", 0) else 0
+	if compte ~= compteEntendu then
+		compteEntendu = compte
+		if compte > 0 and compte <= 5 then
+			Sons.jouer("Chute", 1.2, 0.7 + (5 - compte) * 0.08)
+		end
 	end
 	local ids = string.split(attribut("GroupeMembres", ""), ",")
 	for i, p in places do
@@ -739,6 +755,7 @@ moi.AttributeChanged:Connect(function()
 			end
 		elseif s == "Voyage" then
 			noir.BackgroundTransparency = 0
+			Sons.jouer("Sursaut", 0.8) -- la partie est lancée : départ vers l'autre serveur
 		elseif s == "Hall" or s == "Menu" then
 			camera.CameraType = Enum.CameraType.Custom
 			noir.BackgroundTransparency = 0
@@ -947,7 +964,9 @@ RunService.RenderStepped:Connect(function(dt)
 	local muet = noir.BackgroundTransparency < 0.5 and not enCinematique and s ~= "Menu"
 	Sons.boucle("Pluie", if muet then 0 elseif ailleurs then 0 elseif dehors then 0.75 else 0.2, dt)
 	Sons.boucle("Vent", if muet then 0 elseif papier then 0.5 elseif oeil.Y > 13 then 0.28 else 0.08, dt)
-	Sons.boucle("Ambiance", if muet or s == "Fin" then 0 else 0.4, dt)
+	local attente = s == "Menu" or s == "Hall" or s == "Voyage"
+	Sons.boucle("Ambiance", if muet or attente or s == "Fin" then 0 else 0.4, dt)
+	Sons.boucle("MusiqueHall", if attente then 0.6 else 0, dt)
 	air.CFrame = if dehors then CFrame.new(0, -300, 0) else CFrame.new(oeil)
 	for _, g in gouttes do
 		g.y -= dt * 62
@@ -1000,8 +1019,8 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 
 	-- La maison vit : bruits aléatoires et orage
-	if joue and t > prochainFrisson and peur < 0.2 and workspace:GetAttribute("LampeTrouvee") then
-		prochainFrisson = t + math.random(13, 30)
+	if t > prochainFrisson and (s == "Hall" or joue and peur < 0.2 and workspace:GetAttribute("LampeTrouvee")) then
+		prochainFrisson = t + (if s == "Hall" then math.random(7, 15) else math.random(13, 30))
 		-- Quelque part autour de toi, jamais au même endroit
 		local choix = ({ "Grincement", "Chuchotement2", "Coups", "GrincementCourt", "Rire", "Goutte", "Friture", "Pas", "Poignee", "Chute", "Placard" })[math.random(11)]
 		local a = math.random() * math.pi * 2

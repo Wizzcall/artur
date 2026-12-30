@@ -657,7 +657,7 @@ local function chapitreFinal()
 	effet("Clignoter", 1.6)
 	objectif("FUIS PAR LA PORTE D'ENTRÉE !", Vector3.new(0, 4, 24))
 	workspace:SetAttribute("Fuite", true)
-	Veilleuse.reveiller("SalleDeBain", true, 4) -- quatre secondes pour comprendre et courir
+	Veilleuse.reveiller("SalleDeBain", true, 5) -- cinq secondes pour comprendre et courir
 	local n = session
 	task.spawn(function()
 		task.wait(3.5)
@@ -907,7 +907,7 @@ local function effrayer(joueur)
 		data.Frayeurs -= 1
 	end)
 	derniereFrayeur[cible] = os.clock()
-	protege[cible] = math.max(protege[cible] or 0, os.clock() + 7) -- elle ne l'attrape pas pendant ce temps
+	protege[cible] = math.max(protege[cible] or 0, os.clock() + 11) -- elle ne l'attrape pas pendant ce temps
 	Effet:FireClient(cible, "Frayeur", joueur.DisplayName)
 	dire(joueur, "Tu viens de terrifier " .. cible.DisplayName .. " !")
 end

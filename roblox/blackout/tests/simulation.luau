@@ -483,7 +483,7 @@ if process.args[1] == "apercu" then
 		appliquer(m.Corps)
 		exporterScene({ m }, mode .. ".json")
 	end
-	-- Le screamer, à trois instants
+	-- Le screamer, à quatre instants
 	ws.CurrentCamera = roblox.Instance.new("Camera")
 	ws.CurrentCamera.FieldOfView = 70
 	ws.CurrentCamera.CFrame = CFrame.new(0, 0, 0)
@@ -495,8 +495,8 @@ if process.args[1] == "apercu" then
 	for _, i in ws:GetChildren() do
 		if i.Name == "Veilleuse" and i.Corps.CFrame.Position.Y > 2000 then m = i end
 	end
-	for i, e in { { 0.15, 0.1 }, { 0.8, 0.7 }, { 1, 1 } } do
-		scr.poser(ws.CurrentCamera, e[1], e[2], 0.5, 1)
+	for i, e in { { -1 }, { 0.84, 0.95 }, { 1, 1 }, { 1.45, 1 } } do
+		if e[1] < 0 then scr.guetter(ws.CurrentCamera, 7, 1) else scr.poser(ws.CurrentCamera, e[1], e[2], 0.5, 0.3) end
 		local function appliquer(parent)
 			for _, p in m:GetChildren() do
 				local w = p:FindFirstChild("Joint")
@@ -1110,7 +1110,7 @@ agir(seul, "Lancer")
 verifier("partie lancée sur un autre serveur", attendre(function() return #departs == nDeparts + 1 end, 8) and departs[#departs].reserve == true and ws:GetAttribute("Chapitre") == 0 and seul:GetAttribute("Statut") == "Voyage")
 verifier("si Roblox ne répond pas, la partie démarre sur place", attendre(function() return seul:GetAttribute("Statut") == "EnJeu" and ws:GetAttribute("Chapitre") == 1 end, 45))
 -- Bande-son : portes et traque audibles
-for _, nom in { "Loquet", "GrincementCourt", "Claque", "Fermeture", "Pas", "Pas2", "Rale", "Grogne", "Sursaut", "Poursuite", "Approche" } do
+for _, nom in { "Loquet", "GrincementCourt", "Claque", "Fermeture", "Pas", "Pas2", "Rale", "Grogne", "Sursaut", "Poursuite", "Approche", "MusiqueHall", "Hurlement", "Crissement" } do
 	verifier("son entendu : " .. nom, sonsJoues[nom] ~= nil)
 end
 verifier("aucune erreur de script", #erreurs == 0)
