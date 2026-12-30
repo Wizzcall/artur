@@ -553,7 +553,7 @@ Config.Passes = {
 	SuperLampe = { Id = 0, Nom = "Super Lampe", Description = "Faisceau plus large et plus puissant" },
 }
 Config.Produits = {
-	Frayeur = { Id = 0, Nom = "Effrayer un joueur", Description = "Le lapin surgit au visage de ton ami" }, -- 9 Robux
+	Frayeur = { Id = 3755749278, Nom = "Effrayer un joueur", Description = "Le lapin surgit au visage de ton ami" }, -- 9 Robux
 	Reanimation = { Id = 0, Nom = "Seconde chance", Description = "Reviens sur place sans perdre de vie" },
 	Pieces500 = { Id = 0, Nom = "500 pièces", Description = "Un coup de pouce", Pieces = 500 },
 	Pieces3000 = { Id = 0, Nom = "3000 pièces", Description = "Le meilleur prix par pièce", Pieces = 3000 },
