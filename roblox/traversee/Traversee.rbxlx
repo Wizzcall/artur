@@ -1,0 +1,1489 @@
+<roblox version="4">
+  <Item class="Lighting" referent="0">
+    <Properties>
+      <string name="Name">Lighting</string>
+      <Color3 name="Ambient">
+        <R>0.16</R>
+        <G>0.18</G>
+        <B>0.28</B>
+      </Color3>
+      <float name="Brightness">2</float>
+      <float name="ClockTime">0</float>
+      <Color3 name="FogColor">
+        <R>0.09</R>
+        <G>0.11</G>
+        <B>0.19</B>
+      </Color3>
+      <float name="FogEnd">420</float>
+      <float name="FogStart">40</float>
+      <bool name="GlobalShadows">true</bool>
+      <Color3 name="OutdoorAmbient">
+        <R>0.24</R>
+        <G>0.28</G>
+        <B>0.42</B>
+      </Color3>
+      <token name="Technology">4</token>
+    </Properties>
+  </Item>
+  <Item class="ReplicatedStorage" referent="1">
+    <Properties>
+      <string name="Name">ReplicatedStorage</string>
+    </Properties>
+    <Item class="Folder" referent="2">
+      <Properties>
+        <string name="Name">Shared</string>
+      </Properties>
+      <Item class="ModuleScript" referent="3">
+        <Properties>
+          <string name="Name">Config</string>
+          <string name="Source"><![CDATA[-- Tous les réglages du jeu. Unités : studs et secondes.
+local Config = {}
+Config.Traversees = 3
+Config.Attente = 15 -- entre deux manches
+Config.Decompte = 5
+Config.Duree = { 45, 45, 50 }
+Config.Resultats = 8
+Config.Participants = 10 -- complété par des robots
+Config.CoureursParLapin = 7
+
+-- Le champ : les coureurs vont d'un camp à l'autre le long de Z
+Config.DemiLargeur = 60
+Config.DemiLongueur = 120 -- au-delà : camp, à l'abri
+Config.ProfondeurCamp = 26
+
+-- Course : on prend de l'élan, on le perd dans les virages serrés
+Config.Vitesse = {
+	Coureur = { depart = 13, max = 25, elan = 2.4, esquive = 62, duree = 0.2, recharge = 2.6 },
+	Lapin = { depart = 13, max = 26, elan = 2.8, esquive = 66, duree = 0.26, recharge = 4 },
+}
+Config.Portee = 4.6 -- distance à laquelle un lapin attrape
+Config.Etourdi = 2.5 -- un nouveau lapin reste immobile le temps que les autres s'éloignent
+
+Config.Gains = { Traversee = 10, Victoire = 50, Capture = 15, VictoireLapin = 20 }
+Config.Trainees = {
+	{ id = "Lune", prix = 100, couleurs = { Color3.fromRGB(190, 210, 255), Color3.fromRGB(80, 110, 220) } },
+	{ id = "Carotte", prix = 200, couleurs = { Color3.fromRGB(255, 150, 40), Color3.fromRGB(80, 190, 70) } },
+	{ id = "Sang", prix = 350, couleurs = { Color3.fromRGB(255, 40, 30), Color3.fromRGB(90, 0, 0) } },
+	{ id = "Toxique", prix = 600, couleurs = { Color3.fromRGB(150, 255, 60), Color3.fromRGB(20, 120, 60) } },
+	{ id = "Or", prix = 1200, couleurs = { Color3.fromRGB(255, 226, 120), Color3.fromRGB(214, 140, 20) } },
+	{ id = "Arc", prix = 2500, couleurs = { Color3.fromRGB(255, 80, 120), Color3.fromRGB(255, 220, 80), Color3.fromRGB(80, 200, 255), Color3.fromRGB(190, 100, 255) } },
+}
+-- À chaque traversée, la nuit se referme
+Config.Ambiances = {
+	{ FogEnd = 420, FogStart = 40, Brightness = 2, OutdoorAmbient = Color3.fromRGB(62, 72, 108) },
+	{ FogEnd = 105, FogStart = 10, Brightness = 1.4, OutdoorAmbient = Color3.fromRGB(54, 62, 88) },
+	{ FogEnd = 78, FogStart = 6, Brightness = 0.35, OutdoorAmbient = Color3.fromRGB(26, 26, 42) },
+}
+Config.Sons = {
+	Cri = 9114397739, Sursaut = 1845448821, Chute = 9113481839, Vent = 9113286969, Coeur = 9043365727,
+	Grogne = 9113980512, Poursuite = 1837126063, Attente = 1838645732, Clic = 9120484192, Fin = 1840490743,
+}
+return Config
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="4">
+        <Properties>
+          <string name="Name">Textes</string>
+          <string name="Source"><![CDATA[-- { français, anglais, allemand, espagnol }
+local Mots = {
+	Attente = { "La manche commence bientôt", "Round starting soon", "Runde beginnt bald", "La ronda empieza pronto" },
+	TonRoleCoureur = { "TU ES COUREUR", "YOU ARE A RUNNER", "DU BIST LÄUFER", "ERES CORREDOR" },
+	TonRoleLapin = { "TU ES LE LAPIN", "YOU ARE THE RABBIT", "DU BIST DER HASE", "ERES EL CONEJO" },
+	AideCoureur = { "Traverse le champ. Ne te fais pas toucher.", "Cross the field. Don't get touched.", "Überquere das Feld. Lass dich nicht berühren.", "Cruza el campo. Que no te toquen." },
+	AideLapin = { "Touche les coureurs avant qu'ils traversent.", "Touch the runners before they cross.", "Berühre die Läufer, bevor sie drüben sind.", "Toca a los corredores antes de que crucen." },
+	Courez = { "COUREZ !", "RUN!", "LAUFT!", "¡CORRED!" },
+	Traversee = { "TRAVERSÉE %s", "CROSSING %s", "ÜBERQUERUNG %s", "CRUCE %s" },
+	Brume = { "Le brouillard se lève...", "The fog is rising...", "Der Nebel steigt auf...", "La niebla se levanta..." },
+	Noir = { "Mamie a éteint la lumière.", "Granny turned off the light.", "Oma hat das Licht gelöscht.", "La abuela apagó la luz." },
+	Sauve = { "À L'ABRI !", "SAFE!", "IN SICHERHEIT!", "¡A SALVO!" },
+	Attrape = { "TU DEVIENS UN LAPIN", "YOU TURN INTO A RABBIT", "DU WIRST ZUM HASEN", "TE CONVIERTES EN CONEJO" },
+	Touche = { "%s attrapé !", "Caught %s!", "%s gefangen!", "¡%s atrapado!" },
+	Dernier = { "DERNIER SURVIVANT", "LAST SURVIVOR", "LETZTER ÜBERLEBENDER", "ÚLTIMO SUPERVIVIENTE" },
+	GagneCoureurs = { "LES COUREURS ONT SURVÉCU", "THE RUNNERS SURVIVED", "DIE LÄUFER HABEN ÜBERLEBT", "LOS CORREDORES SOBREVIVEN" },
+	GagneLapins = { "LES LAPINS ONT EU TOUT LE MONDE", "THE RABBITS GOT EVERYONE", "DIE HASEN HABEN ALLE ERWISCHT", "LOS CONEJOS ATRAPARON A TODOS" },
+	Survivants = { "Survivants : %s", "Survivors: %s", "Überlebende: %s", "Supervivientes: %s" },
+	Boutique = { "Boutique", "Shop", "Shop", "Tienda" },
+	Pieces = { "%s pièces", "%s coins", "%s Münzen", "%s monedas" },
+	Equiper = { "Porter", "Wear", "Tragen", "Usar" },
+	Equipee = { "Portée", "Worn", "Getragen", "En uso" },
+	Esquive = { "ESQUIVE", "DODGE", "AUSWEICHEN", "ESQUIVA" },
+	Bond = { "BOND", "LEAP", "SPRUNG", "SALTO" },
+	Lune = { "Traînée de lune", "Moon trail", "Mondspur", "Estela lunar" },
+	Carotte = { "Traînée carotte", "Carrot trail", "Karottenspur", "Estela zanahoria" },
+	Sang = { "Traînée rouge", "Red trail", "Rote Spur", "Estela roja" },
+	Toxique = { "Traînée toxique", "Toxic trail", "Giftspur", "Estela tóxica" },
+	Or = { "Traînée en or", "Gold trail", "Goldspur", "Estela dorada" },
+	Arc = { "Traînée arc-en-ciel", "Rainbow trail", "Regenbogenspur", "Estela arcoíris" },
+}
+local Textes = { Mots = Mots, Langue = 1 }
+local ORDRE = { fr = 1, en = 2, de = 3, es = 4 }
+function Textes.depuisLocale(locale)
+	return ORDRE[string.sub(string.lower(locale or "en"), 1, 2)] or 2
+end
+function Textes.lire(cle, valeur)
+	local t = Mots[cle][Textes.Langue]
+	return if valeur ~= nil then (string.gsub(t, "%%s", function() return tostring(valeur) end)) else t
+end
+return Textes
+]]></string>
+        </Properties>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="ServerScriptService" referent="5">
+    <Properties>
+      <string name="Name">ServerScriptService</string>
+    </Properties>
+    <Item class="Folder" referent="6">
+      <Properties>
+        <string name="Name">Server</string>
+      </Properties>
+      <Item class="ModuleScript" referent="7">
+        <Properties>
+          <string name="Name">Carte</string>
+          <string name="Source"><![CDATA[-- Le champ de Mamie : maïs, bottes de paille, épouvantails, deux camps et la maison au fond.
+local Config = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config"))
+local L, P, C = Config.DemiLargeur, Config.DemiLongueur, Config.ProfondeurCamp
+local rgb, M = Color3.fromRGB, Enum.Material
+local Carte = { Obstacles = {}, Barrieres = {} }
+local monde = Instance.new("Model")
+monde.Name = "Champ"
+local alea = Random.new(47)
+
+local function piece(props, parent)
+	local p = Instance.new("Part")
+	p.Anchored, p.TopSurface, p.BottomSurface = true, Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+	for cle, v in props do
+		p[cle] = v
+	end
+	p.Parent = parent or monde
+	return p
+end
+local function lumiere(p, couleur, portee, force)
+	local l = Instance.new("PointLight")
+	l.Color, l.Range, l.Brightness = couleur, portee, force
+	l.Parent = p
+end
+local BOIS, PAILLE = rgb(94, 68, 46), rgb(206, 168, 84)
+
+-- Sol, chemin de terre usé par les courses, lisière
+piece({ Name = "Sol", Size = Vector3.new(440, 4, 520), CFrame = CFrame.new(0, -2, 0), Color = rgb(58, 82, 48), Material = M.Grass })
+piece({ Size = Vector3.new(16, 0.1, 2 * P), CFrame = CFrame.new(0, 0.05, 0), Color = rgb(88, 70, 50), Material = M.Ground, CanCollide = false })
+for _, x in { -1, 1 } do
+	piece({ Name = "Limite", Size = Vector3.new(2, 60, 2 * (P + C)), CFrame = CFrame.new((L + 1) * x, 30, 0), Transparency = 1 })
+	for z = -P - C, P + C - 10, 10 do
+		piece({ Size = Vector3.new(0.7, 4.6, 0.7), CFrame = CFrame.new(L * x, 2.3, z) * CFrame.Angles(alea:NextNumber(-0.07, 0.07), 0, alea:NextNumber(-0.07, 0.07)), Color = BOIS, Material = M.Wood })
+		for _, y in { 1.6, 3.4 } do
+			piece({ Size = Vector3.new(0.25, 0.6, 10.2), CFrame = CFrame.new(L * x, y, z + 5) * CFrame.Angles(alea:NextNumber(-0.03, 0.03), 0, 0), Color = BOIS, Material = M.WoodPlanks })
+		end
+	end
+end
+for _, z in { -1, 1 } do
+	piece({ Name = "Limite", Size = Vector3.new(2 * L + 4, 60, 2), CFrame = CFrame.new(0, 30, (P + C + 1) * z), Transparency = 1 })
+end
+local function arbre(x, z, h)
+	piece({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(h, 2.2, 2.2), CFrame = CFrame.new(x, h / 2, z) * CFrame.Angles(0, 0, math.pi / 2), Color = rgb(48, 38, 34), Material = M.Wood })
+	for i = 1, 4 do
+		local a = alea:NextNumber(0, 6.28)
+		piece({ Shape = Enum.PartType.Ball, Size = Vector3.new(1, 1, 1) * alea:NextNumber(9, 15), CFrame = CFrame.new(x + math.cos(a) * 4, h + i * 1.6 - 3, z + math.sin(a) * 4), Color = rgb(28, 44 + i * 3, 34), Material = M.Grass, CanCollide = false })
+	end
+end
+for _, x in { -1, 1 } do
+	for z = -150, 150, 15 do
+		arbre(x * alea:NextNumber(72, 82), z + alea:NextNumber(-5, 5), alea:NextNumber(15, 24))
+		arbre(x * alea:NextNumber(92, 112), z + alea:NextNumber(-5, 5), alea:NextNumber(20, 32))
+	end
+end
+
+-- Les camps : plancher, lanternes, barrière lumineuse
+for i, z in { -1, 1 } do
+	local milieu = (P + C / 2) * z
+	piece({ Size = Vector3.new(2 * L, 0.3, C), CFrame = CFrame.new(0, 0.15, milieu), Color = rgb(112, 82, 56), Material = M.WoodPlanks })
+	for x = -L + 8, L - 8, 26 do
+		piece({ Size = Vector3.new(0.8, 9, 0.8), CFrame = CFrame.new(x, 4.5, (P + 1) * z), Color = BOIS, Material = M.Wood })
+		local lampe = piece({ Shape = Enum.PartType.Ball, Size = Vector3.new(1.5, 1.5, 1.5), CFrame = CFrame.new(x, 9.4, (P + 1) * z), Color = rgb(255, 196, 110), Material = M.Neon })
+		lumiere(lampe, rgb(255, 180, 96), 30, 1.6)
+	end
+	piece({ Size = Vector3.new(2 * L, 0.12, 0.9), CFrame = CFrame.new(0, 0.32, P * z), Color = rgb(255, 214, 120), Material = M.Neon, CanCollide = false })
+	Carte.Barrieres[i] = piece({ Name = "Barriere", Size = Vector3.new(2 * L, 30, 1), CFrame = CFrame.new(0, 15, P * z), Color = rgb(255, 214, 120), Material = M.ForceField, Transparency = 1, CanCollide = false })
+end
+local depart = Instance.new("SpawnLocation")
+depart.Anchored, depart.Neutral, depart.Size, depart.Transparency = true, true, Vector3.new(40, 0.2, 14), 1
+depart.CFrame, depart.CanCollide = CFrame.new(0, 0.3, -(P + C / 2)) * CFrame.Angles(0, math.pi, 0), false
+depart.Duration = 0
+depart.Parent = monde
+
+-- La maison de Mamie, une seule fenêtre allumée. Elle regarde.
+local maison = CFrame.new(0, 0, P + C + 34) 
+piece({ Size = Vector3.new(46, 26, 24), CFrame = maison * CFrame.new(0, 13, 0), Color = rgb(70, 66, 74), Material = M.WoodPlanks })
+for _, x in { -1, 1 } do
+	piece({ Size = Vector3.new(31, 1.4, 28), CFrame = maison * CFrame.new(12 * x, 34, 0) * CFrame.Angles(0, 0, -0.72 * x), Color = rgb(38, 34, 42), Material = M.Slate })
+end
+for _, f in { { -14, 9, false }, { 14, 9, false }, { -9, 20, false }, { 9, 20, true } } do
+	local v = piece({ Size = Vector3.new(5, 6.5, 0.4), CFrame = maison * CFrame.new(f[1], f[2], -12.1), Color = if f[3] then rgb(255, 186, 92) else rgb(18, 20, 30), Material = if f[3] then M.Neon else M.Glass })
+	if f[3] then
+		lumiere(v, rgb(255, 170, 80), 40, 2)
+		piece({ Size = Vector3.new(1.7, 3, 0.2), CFrame = maison * CFrame.new(9, 18.4, -12.4), Color = rgb(12, 10, 12) })
+		piece({ Shape = Enum.PartType.Ball, Size = Vector3.new(1.7, 1.7, 1.7), CFrame = maison * CFrame.new(9, 20.6, -12.4), Color = rgb(12, 10, 12) })
+		for _, x in { -0.5, 0.5 } do
+			piece({ Size = Vector3.new(0.45, 2.2, 0.2), CFrame = maison * CFrame.new(9 + x, 22.2, -12.4), Color = rgb(12, 10, 12) })
+		end
+	end
+end
+piece({ Size = Vector3.new(6, 10, 0.5), CFrame = maison * CFrame.new(0, 5, -12.1), Color = rgb(74, 30, 28), Material = M.Wood })
+piece({ Name = "Lune", Shape = Enum.PartType.Ball, Size = Vector3.new(34, 34, 34), CFrame = CFrame.new(90, 150, 330), Color = rgb(236, 232, 214), Material = M.Neon, CanCollide = false, CastShadow = false })
+
+-- Obstacles : une disposition par traversée, sans jamais boucher le passage
+local dispositions = {}
+local function botte(x, z, d)
+	piece({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(7, 6, 6), CFrame = CFrame.new(x, 3, z) * CFrame.Angles(0, alea:NextNumber(0, 3), 0), Color = PAILLE, Material = M.Fabric }, d.dossier)
+	table.insert(d.obstacles, { x, z, 5.5 })
+end
+local function mais(x, z, d)
+	for i = -2, 2 do
+		for j = -2, 2 do
+			local cx, cz, h = x + i * 2.6 + alea:NextNumber(-0.6, 0.6), z + j * 2.6 + alea:NextNumber(-0.6, 0.6), alea:NextNumber(6, 8.5)
+			local pied = CFrame.new(cx, h / 2, cz) * CFrame.Angles(alea:NextNumber(-0.08, 0.08), alea:NextNumber(0, 3), alea:NextNumber(-0.08, 0.08))
+			piece({ Size = Vector3.new(0.3, h, 0.3), CFrame = pied, Color = rgb(116, 128, 58), Material = M.Grass, CanCollide = false, CanQuery = false }, d.dossier)
+			piece({ Size = Vector3.new(2.6, 0.5, 0.15), CFrame = pied * CFrame.new(0, h * 0.2, 0) * CFrame.Angles(0, 0, 0.5), Color = rgb(138, 142, 66), Material = M.Grass, CanCollide = false, CanQuery = false, CastShadow = false }, d.dossier)
+		end
+	end
+end
+local function epouvantail(x, z, d)
+	local base = CFrame.new(x, 0, z) * CFrame.Angles(0, alea:NextNumber(-0.6, 0.6), 0)
+	piece({ Size = Vector3.new(0.6, 9, 0.6), CFrame = base * CFrame.new(0, 4.5, 0), Color = BOIS, Material = M.Wood }, d.dossier)
+	piece({ Size = Vector3.new(7, 0.5, 0.5), CFrame = base * CFrame.new(0, 6.6, 0) * CFrame.Angles(0, 0, 0.08), Color = BOIS, Material = M.Wood }, d.dossier)
+	piece({ Size = Vector3.new(2.6, 3.4, 1.3), CFrame = base * CFrame.new(0, 5.4, 0), Color = rgb(110, 44, 38), Material = M.Fabric }, d.dossier)
+	piece({ Shape = Enum.PartType.Ball, Size = Vector3.new(2, 2, 2), CFrame = base * CFrame.new(0, 8.4, 0), Color = PAILLE, Material = M.Fabric }, d.dossier)
+	piece({ Size = Vector3.new(3.4, 0.3, 3.4), CFrame = base * CFrame.new(0, 9.2, 0) * CFrame.Angles(0.12, 0, 0.1), Color = rgb(44, 34, 30), Material = M.Fabric }, d.dossier)
+	table.insert(d.obstacles, { x, z, 2.5 })
+end
+for n = 1, Config.Traversees do
+	local d = { dossier = Instance.new("Folder"), obstacles = {} }
+	d.dossier.Name = "Disposition" .. n
+	-- Une grille décalée : un objet par case, tiré au sort
+	for rang = -4, 4 do
+		for colonne = -2, 2 do
+			local x = colonne * 22 + (rang % 2) * 9 + alea:NextNumber(-4, 4)
+			local z = rang * 23 + alea:NextNumber(-5, 5)
+			if math.abs(x) < L - 8 then
+				local t = alea:NextNumber(0, 1)
+				if t < 0.36 then
+					botte(x, z, d)
+				elseif t < 0.56 + n * 0.05 then
+					mais(x, z, d)
+				elseif t < 0.68 + n * 0.05 then
+					epouvantail(x, z, d)
+				end
+			end
+		end
+	end
+	dispositions[n] = d
+end
+function Carte.disposer(n)
+	for i, d in dispositions do
+		d.dossier.Parent = if i == n then monde else nil
+	end
+	Carte.Obstacles = dispositions[n].obstacles
+end
+function Carte.barriere(i, fermee)
+	local b = Carte.Barrieres[i]
+	b.CanCollide, b.Transparency = fermee, if fermee then 0.2 else 1
+end
+Carte.disposer(1)
+monde.Parent = workspace
+return Carte
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="8">
+        <Properties>
+          <string name="Name">Costume</string>
+          <string name="Source"><![CDATA[-- La transformation en lapin : masque cousu, oreilles, dents, silhouette rouge ; et les traînées.
+local Config = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config"))
+local Costume = {}
+local rgb = Color3.fromRGB
+local POIL, CUIR = rgb(74, 68, 66), rgb(112, 92, 82)
+
+local function piece(masque, tete, taille, cf, couleur, matiere, forme)
+	local p = Instance.new("Part")
+	p.Size, p.Color, p.Material = taille, couleur, matiere or Enum.Material.Fabric
+	p.Shape = forme or Enum.PartType.Block
+	p.CanCollide, p.CanTouch, p.CanQuery, p.Massless = false, false, false, true
+	p.CFrame = tete.CFrame * cf
+	local w = Instance.new("WeldConstraint")
+	w.Part0, w.Part1 = tete, p
+	w.Parent = p
+	p.Parent = masque
+	return p
+end
+
+function Costume.enlever(perso)
+	for _, nom in { "Masque", "Contour" } do
+		local m = perso:FindFirstChild(nom)
+		if m then
+			m:Destroy()
+		end
+	end
+end
+
+function Costume.lapin(perso)
+	Costume.enlever(perso)
+	local tete = perso:FindFirstChild("Head")
+	if not tete then
+		return
+	end
+	local masque = Instance.new("Model")
+	masque.Name = "Masque"
+	local boule = Enum.PartType.Ball
+	piece(masque, tete, Vector3.new(2.1, 2.1, 2.1), CFrame.new(0, 0.1, 0), POIL, nil, boule)
+	piece(masque, tete, Vector3.new(1.2, 1.2, 1.2), CFrame.new(0, -0.25, -0.75), CUIR, nil, boule)
+	piece(masque, tete, Vector3.new(0.3, 0.3, 0.3), CFrame.new(0, 0.12, -1.3), rgb(40, 20, 22), nil, boule)
+	piece(masque, tete, Vector3.new(0.95, 0.5, 0.2), CFrame.new(0, -0.55, -1.15), rgb(26, 6, 8))
+	for i = -2, 2 do -- dents de travers
+		piece(masque, tete, Vector3.new(0.14, 0.34 + (i % 2) * 0.12, 0.1), CFrame.new(i * 0.18, -0.46, -1.28) * CFrame.Angles(0, 0, i * 0.09), rgb(226, 206, 150), Enum.Material.SmoothPlastic)
+	end
+	for _, x in { -1, 1 } do
+		piece(masque, tete, Vector3.new(0.52, 0.52, 0.52), CFrame.new(0.46 * x, 0.42, -0.78), rgb(14, 12, 14), Enum.Material.SmoothPlastic, boule)
+		piece(masque, tete, Vector3.new(0.2, 0.2, 0.2), CFrame.new(0.46 * x, 0.42, -1), rgb(255, 40, 24), Enum.Material.Neon, boule)
+		-- Une oreille droite, l'autre cassée
+		local base = CFrame.new(0.5 * x, 0.95, 0.1) * CFrame.Angles(0.1, 0, -0.16 * x)
+		piece(masque, tete, Vector3.new(0.55, 1.5, 0.28), base * CFrame.new(0, 0.7, 0), POIL)
+		piece(masque, tete, Vector3.new(0.3, 1.1, 0.1), base * CFrame.new(0, 0.7, -0.13), rgb(120, 62, 62))
+		piece(masque, tete, Vector3.new(0.5, 1.2, 0.26), base * CFrame.new(0, 1.4, 0) * CFrame.Angles(0, 0, if x > 0 then -1.5 else 0.05) * CFrame.new(0, 0.55, 0), POIL)
+	end
+	for i = 0, 3 do -- couture sur le front
+		piece(masque, tete, Vector3.new(0.34, 0.06, 0.08), CFrame.new(0, 0.55 + i * 0.14, -0.96 + i * 0.09), rgb(20, 14, 14))
+	end
+	masque.Parent = perso
+	local c = Instance.new("Highlight")
+	c.Name = "Contour"
+	c.FillColor, c.FillTransparency = rgb(60, 10, 10), 0.55
+	c.OutlineColor, c.OutlineTransparency = rgb(255, 50, 36), 0.1
+	c.DepthMode = Enum.HighlightDepthMode.Occluded
+	c.Parent = perso
+end
+
+function Costume.trainee(perso, id)
+	local r = perso:FindFirstChild("HumanoidRootPart")
+	if not r then
+		return
+	end
+	for _, nom in { "Trainee", "TraineeHaut", "TraineeBas" } do
+		local o = r:FindFirstChild(nom)
+		if o then
+			o:Destroy()
+		end
+	end
+	for _, t in Config.Trainees do
+		if t.id == id then
+			local function attache(nom, y)
+				local a = Instance.new("Attachment")
+				a.Name, a.CFrame = nom, CFrame.new(0, y, 0.4)
+				a.Parent = r
+				return a
+			end
+			local points = {}
+			for i, c in t.couleurs do
+				table.insert(points, ColorSequenceKeypoint.new((i - 1) / (#t.couleurs - 1), c))
+			end
+			local tr = Instance.new("Trail")
+			tr.Name = "Trainee"
+			tr.Attachment0, tr.Attachment1 = attache("TraineeHaut", 1), attache("TraineeBas", -1.4)
+			tr.Color = ColorSequence.new(points)
+			tr.Transparency = NumberSequence.new(0.15, 1)
+			tr.Lifetime, tr.LightEmission = 0.7, 0.8
+			tr.Parent = r
+		end
+	end
+end
+return Costume
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="9">
+        <Properties>
+          <string name="Name">Donnees</string>
+          <string name="Source"><![CDATA[-- Sauvegarde des joueurs (pièces, victoires, traînées).
+local DataStoreService = game:GetService("DataStoreService")
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+
+
+local Donnees = {}
+local profils = {} -- [Player] = { data = {...}, sauvegardable = bool }
+
+local ok, magasin = pcall(function()
+	return DataStoreService:GetDataStore("Traversee_v1")
+end)
+if not ok then
+	magasin = nil
+end
+
+local function defaut()
+	return { Pieces = 0, Victoires = 0, Trainee = "", Possede = "" }
+end
+
+local function publier(joueur)
+	local d = profils[joueur].data
+	for _, cle in { "Pieces", "Victoires", "Trainee", "Possede" } do
+		joueur:SetAttribute(cle, d[cle])
+	end
+	local stats = joueur:FindFirstChild("leaderstats")
+	if stats then
+		stats["Pièces"].Value = d.Pieces
+		stats["Victoires"].Value = d.Victoires
+	end
+end
+
+function Donnees.charger(joueur)
+	local data, charge = defaut(), false
+	if magasin then
+		for essai = 1, if RunService:IsStudio() then 1 else 4 do
+			local succes, resultat = pcall(function()
+				return magasin:GetAsync("j_" .. joueur.UserId)
+			end)
+			if succes then
+				charge = true
+				for cle, valeur in resultat or {} do
+					data[cle] = valeur
+				end
+				break
+			end
+			task.wait(essai)
+		end
+	end
+	if joueur.Parent ~= Players then
+		return false
+	end
+	-- Lecture ratée : on joue sans sauvegarder, pour ne jamais écraser une vraie progression par zéro
+	profils[joueur] = { data = data, sauvegardable = charge }
+	local stats = Instance.new("Folder")
+	stats.Name = "leaderstats"
+	for _, nom in { "Pièces", "Victoires" } do
+		local v = Instance.new("IntValue")
+		v.Name = nom
+		v.Parent = stats
+	end
+	stats.Parent = joueur
+	publier(joueur)
+	joueur:SetAttribute("Pret", true)
+	return true, charge
+end
+
+function Donnees.sauver(joueur): boolean
+	local p = profils[joueur]
+	if not p or not p.sauvegardable then
+		return false
+	end
+	for essai = 1, 3 do
+		local succes = pcall(function()
+			magasin:SetAsync("j_" .. joueur.UserId, p.data, { joueur.UserId })
+		end)
+		if succes then
+			return true
+		end
+		task.wait(essai)
+	end
+	warn("[Traversee] Sauvegarde impossible pour", joueur.Name)
+	return false
+end
+
+function Donnees.lire(joueur)
+	return profils[joueur] and profils[joueur].data
+end
+
+function Donnees.sauvegardable(joueur): boolean
+	return profils[joueur] ~= nil and profils[joueur].sauvegardable
+end
+
+function Donnees.modifier(joueur, fonction)
+	local p = profils[joueur]
+	if p then
+		fonction(p.data)
+		publier(joueur)
+	end
+end
+
+function Donnees.gagner(joueur, pieces: number)
+	Donnees.modifier(joueur, function(d)
+		d.Pieces += pieces
+	end)
+end
+
+function Donnees.liberer(joueur)
+	Donnees.sauver(joueur)
+	profils[joueur] = nil
+end
+
+function Donnees.sauverTous()
+	local restants = 0
+	for joueur in profils do
+		restants += 1
+		task.spawn(function()
+			Donnees.sauver(joueur)
+			restants -= 1
+		end)
+	end
+	while restants > 0 do
+		task.wait(0.1)
+	end
+end
+
+return Donnees
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="Script" referent="10">
+        <Properties>
+          <string name="Name">Principal</string>
+          <token name="RunContext">0</token>
+          <string name="Source"><![CDATA[-- Déroulement : attente, trois traversées, résultats. Le serveur décide seul de qui est attrapé.
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local Carte = require(script.Parent:WaitForChild("Carte"))
+local Donnees = require(script.Parent:WaitForChild("Donnees"))
+local Costume = require(script.Parent:WaitForChild("Costume"))
+local Robots = require(script.Parent:WaitForChild("Robots"))
+
+local function evenement(nom)
+	local e = Instance.new("RemoteEvent")
+	e.Name = nom
+	e.Parent = ReplicatedStorage
+	return e
+end
+local Annonce, Action = evenement("Annonce"), evenement("Action")
+local P, C, L = Config.DemiLongueur, Config.ProfondeurCamp, Config.DemiLargeur
+local plat = Vector3.new(1, 0, 1)
+
+local participants = {} -- { joueur?, modele, role, arrive, etourdi, cerveau? }
+local sens, course, manche = 1, false, false
+
+local function racine(p)
+	return p.modele and p.modele.Parent and p.modele:FindFirstChild("HumanoidRootPart")
+end
+local function placer(p, x, z, vers)
+	local r = racine(p)
+	if r then
+		p.modele:PivotTo(CFrame.new(x, 3.6, z) * CFrame.Angles(0, if vers > 0 then math.pi else 0, 0))
+		p.dernier = nil
+	end
+end
+local function dire(p, cle, valeur)
+	if p.joueur then
+		Annonce:FireClient(p.joueur, cle, valeur)
+	end
+end
+local function publier(p)
+	if p.joueur then
+		p.joueur:SetAttribute("Role", p.role)
+		p.joueur:SetAttribute("Arrive", p.arrive or false)
+	end
+end
+local function compter()
+	local coureurs, actifs, lapins, dernier = 0, 0, 0, nil
+	for _, p in participants do
+		if p.role == "Lapin" then
+			lapins += 1
+		else
+			coureurs += 1
+			dernier = p
+			if not p.arrive then
+				actifs += 1
+			end
+		end
+	end
+	workspace:SetAttribute("Coureurs", coureurs)
+	workspace:SetAttribute("Lapins", lapins)
+	return coureurs, actifs, lapins, dernier
+end
+local function phase(nom, duree)
+	workspace:SetAttribute("Fin", workspace:GetServerTimeNow() + (duree or 0))
+	workspace:SetAttribute("Phase", nom)
+end
+
+local function devenirLapin(p, chasseur)
+	p.role, p.arrive = "Lapin", false
+	p.etourdi = os.clock() + Config.Etourdi
+	if p.joueur then
+		p.joueur:SetAttribute("Etourdi", workspace:GetServerTimeNow() + Config.Etourdi)
+	end
+	if p.modele then
+		Costume.lapin(p.modele)
+	end
+	publier(p)
+	if course then
+		dire(p, "Attrape")
+	end
+	if chasseur and chasseur.joueur then
+		Donnees.gagner(chasseur.joueur, Config.Gains.Capture)
+		dire(chasseur, "Touche", p.modele.Name)
+	end
+	local coureurs, _, _, dernier = compter()
+	if coureurs == 1 and course then
+		dire(dernier, "Dernier")
+	end
+end
+
+------------------------------------------------ arbitre : dix fois par seconde pendant la course
+local function arbitrer(t)
+	local lapins = {}
+	for _, p in participants do
+		local r = racine(p)
+		if r then
+			if p.role == "Lapin" then
+				if math.abs(r.Position.Z) > P - 2 then -- les camps leur sont interdits
+					placer(p, r.Position.X, (P - 5) * math.sign(r.Position.Z), -math.sign(r.Position.Z))
+				elseif t > (p.etourdi or 0) then
+					table.insert(lapins, p)
+				end
+			elseif not p.arrive and p.joueur then
+				-- Un saut impossible (triche) ramène au dernier point sûr
+				if p.dernier and t - p.instant >= 0.5 then
+					if ((r.Position - p.dernier) * plat).Magnitude > 60 * (t - p.instant) + 14 then
+						local d = p.dernier
+						placer(p, d.X, d.Z, sens)
+						r = racine(p)
+					end
+					p.dernier, p.instant = r.Position, t
+				elseif not p.dernier then
+					p.dernier, p.instant = r.Position, t
+				end
+			end
+		end
+	end
+	for _, p in participants do
+		local r = racine(p)
+		if r and p.role == "Coureur" and not p.arrive then
+			if r.Position.Z * sens > P + 1 then
+				p.arrive = true
+				publier(p)
+				dire(p, "Sauve")
+				if p.joueur then
+					Donnees.gagner(p.joueur, Config.Gains.Traversee)
+				end
+			elseif r.Position.Z * sens > -P then
+				for _, l in lapins do
+					local s = racine(l)
+					if s and ((s.Position - r.Position) * plat).Magnitude < Config.Portee and math.abs(s.Position.Y - r.Position.Y) < 7 then
+						devenirLapin(p, l)
+						break
+					end
+				end
+			end
+		end
+	end
+end
+
+local cumul = 0
+RunService.Heartbeat:Connect(function(dt)
+	cumul += dt
+	if cumul < 0.1 then
+		return
+	end
+	local pas = cumul
+	cumul = 0
+	if not manche then
+		return
+	end
+	local t = os.clock()
+	if course then
+		arbitrer(t)
+		compter()
+	end
+	for _, p in participants do
+		if p.cerveau then
+			if course then
+				Robots.penser(p, participants, sens, t, pas)
+			else
+				Robots.arreter(p)
+			end
+		end
+	end
+end)
+
+------------------------------------------------ manche
+local dernierLapin = {} -- [joueur] = numéro de la dernière manche passée à commencer en lapin
+local numero = 0
+local function composer()
+	participants = {}
+	for _, j in Players:GetPlayers() do
+		if j.Character and j.Character:FindFirstChild("HumanoidRootPart") and j:GetAttribute("Pret") then
+			Costume.enlever(j.Character)
+			table.insert(participants, { joueur = j, modele = j.Character, role = "Coureur" })
+		end
+	end
+	if #participants == 0 then
+		return false
+	end
+	for i = #participants + 1, Config.Participants do
+		local m, cerveau = Robots.creer(i)
+		if m then
+			table.insert(participants, { modele = m, cerveau = cerveau, role = "Coureur" })
+		end
+	end
+	-- Premiers lapins : jamais un joueur à sa première manche, ni deux fois de suite tant qu'il y a quelqu'un d'autre
+	numero += 1
+	local urne = {}
+	for _, p in participants do
+		if not p.joueur or dernierLapin[p.joueur] and numero - dernierLapin[p.joueur] > 2 then
+			table.insert(urne, p)
+		end
+	end
+	if #urne == 0 then
+		urne = table.clone(participants)
+	end
+	for _, p in participants do
+		if p.joueur and not dernierLapin[p.joueur] then
+			dernierLapin[p.joueur] = numero
+		end
+	end
+	for _ = 1, math.max(1, math.floor(#participants / Config.CoureursParLapin)) do
+		local p = table.remove(urne, math.random(#urne))
+		if p then
+			p.role = "Lapin"
+			Costume.lapin(p.modele)
+			if p.joueur then
+				dernierLapin[p.joueur] = numero
+			end
+		end
+	end
+	return true
+end
+local function aligner()
+	local i, n = 0, 0
+	for _, p in participants do
+		if p.role == "Coureur" then
+			p.arrive = false
+			placer(p, -48 + (i * 11) % 98, -(P + 8 + math.floor(i / 9) * 5) * sens, sens)
+			i += 1
+		else
+			placer(p, ((n % 2) * 2 - 1) * (6 + n * 5) % 46, 0, -sens)
+			n += 1
+		end
+		publier(p)
+	end
+	compter()
+end
+local function nettoyer()
+	for _, p in participants do
+		if p.cerveau then
+			p.modele:Destroy()
+		elseif p.joueur.Parent == Players and p.modele then
+			Costume.enlever(p.modele)
+			p.role, p.arrive = "Attente", false
+			publier(p)
+			placer(p, math.random(-30, 30), -(P + C / 2), 1)
+		end
+	end
+	participants = {}
+end
+
+local function jouerManche()
+	if not composer() then
+		return
+	end
+	manche = true
+	for n = 1, Config.Traversees do
+		sens = if n % 2 == 1 then 1 else -1
+		workspace:SetAttribute("Traversee", n)
+		Carte.disposer(n)
+		Carte.barriere(1, true)
+		Carte.barriere(2, true)
+		aligner()
+		if n == 1 then
+			for _, p in participants do
+				dire(p, "Role", p.role)
+			end
+		else
+			Annonce:FireAllClients(if n == 2 then "Brume" else "Noir")
+		end
+		phase("Depart", Config.Decompte)
+		task.wait(Config.Decompte)
+		Carte.barriere(1, false)
+		Carte.barriere(2, false)
+		phase("Course", Config.Duree[n])
+		course = true
+		Annonce:FireAllClients("Courez")
+		local fin = os.clock() + Config.Duree[n]
+		while os.clock() < fin do
+			task.wait(0.1)
+			local _, actifs = compter()
+			if actifs == 0 then
+				break
+			end
+		end
+		-- Trop lent : le champ garde les retardataires
+		for _, p in participants do
+			if p.role == "Coureur" and not p.arrive then
+				devenirLapin(p)
+			end
+		end
+		course = false
+		if compter() == 0 then
+			break
+		end
+		task.wait(2)
+	end
+	local survivants, noms = 0, {}
+	for _, p in participants do
+		if p.role == "Coureur" then
+			survivants += 1
+			table.insert(noms, p.modele.Name)
+		end
+	end
+	for _, p in participants do
+		if p.joueur then
+			if p.role == "Coureur" then
+				Donnees.modifier(p.joueur, function(d)
+					d.Pieces += Config.Gains.Victoire
+					d.Victoires += 1
+				end)
+			elseif survivants == 0 then
+				Donnees.gagner(p.joueur, Config.Gains.VictoireLapin)
+			end
+		end
+	end
+	phase("Resultats", Config.Resultats)
+	Annonce:FireAllClients(if survivants > 0 then "GagneCoureurs" else "GagneLapins", table.concat(noms, ", "))
+	task.wait(Config.Resultats)
+	manche = false
+	nettoyer()
+	workspace:SetAttribute("Traversee", 0)
+	Carte.disposer(1)
+end
+
+------------------------------------------------ joueurs
+local function personnage(joueur, perso)
+	perso:WaitForChild("HumanoidRootPart", 10)
+	Costume.trainee(perso, joueur:GetAttribute("Trainee"))
+	if not manche then
+		return
+	end
+	-- Arrivé ou réapparu en pleine manche : il rejoint les lapins, personne n'attend
+	local moi
+	for _, p in participants do
+		if p.joueur == joueur then
+			moi = p
+		end
+	end
+	if not moi then
+		moi = { joueur = joueur }
+		table.insert(participants, moi)
+	end
+	moi.modele = perso
+	devenirLapin(moi)
+	task.wait(0.2)
+	placer(moi, math.random(-40, 40), 0, -sens)
+end
+local function arrivee(joueur)
+	joueur:SetAttribute("Role", "Attente")
+	if not Donnees.charger(joueur) then
+		return
+	end
+	joueur.CharacterAdded:Connect(function(perso)
+		personnage(joueur, perso)
+	end)
+	if joueur.Character then
+		personnage(joueur, joueur.Character)
+	end
+end
+Players.PlayerAdded:Connect(arrivee)
+for _, j in Players:GetPlayers() do
+	task.spawn(arrivee, j)
+end
+Players.PlayerRemoving:Connect(function(joueur)
+	for i = #participants, 1, -1 do
+		if participants[i].joueur == joueur then
+			table.remove(participants, i)
+		end
+	end
+	dernierLapin[joueur] = nil
+	Donnees.liberer(joueur)
+end)
+game:BindToClose(Donnees.sauverTous)
+
+-- Boutique : acheter puis porter une traînée
+Action.OnServerEvent:Connect(function(joueur, id)
+	if type(id) ~= "string" or not Donnees.lire(joueur) then
+		return
+	end
+	for _, t in Config.Trainees do
+		if t.id == id then
+			Donnees.modifier(joueur, function(d)
+				local possede = string.find("," .. d.Possede .. ",", "," .. id .. ",", 1, true) ~= nil
+				if not possede and d.Pieces >= t.prix then
+					d.Pieces -= t.prix
+					d.Possede = if d.Possede == "" then id else d.Possede .. "," .. id
+					possede = true
+				end
+				if possede then
+					d.Trainee = if d.Trainee == id then "" else id
+				end
+			end)
+			if joueur.Character then
+				Costume.trainee(joueur.Character, joueur:GetAttribute("Trainee"))
+			end
+		end
+	end
+end)
+
+workspace:SetAttribute("Traversee", 0)
+while true do
+	phase("Attente", Config.Attente)
+	task.wait(Config.Attente)
+	local ok, erreur = pcall(jouerManche)
+	if not ok then -- une manche ratée ne doit jamais bloquer le serveur
+		warn("[Traversee] Manche interrompue :", erreur)
+		course, manche = false, false
+		pcall(nettoyer)
+	end
+	for _, j in Players:GetPlayers() do
+		task.spawn(Donnees.sauver, j)
+	end
+end
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="11">
+        <Properties>
+          <string name="Name">Robots</string>
+          <string name="Source"><![CDATA[-- Joueurs-robots : ils remplissent la partie quand il manque du monde.
+local Players = game:GetService("Players")
+local Config = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config"))
+local Carte = require(script.Parent:WaitForChild("Carte"))
+local Robots = {}
+local NOMS = { "Paille", "Biscotte", "Navet", "Flocon", "Pissenlit", "Moustache", "Caramel", "Betterave", "Noisette", "Radis", "Chaussette", "Praline" }
+local TEINTS = { Color3.fromRGB(240, 200, 160), Color3.fromRGB(150, 100, 70), Color3.fromRGB(220, 170, 120), Color3.fromRGB(110, 74, 54) }
+local HABITS = { Color3.fromRGB(60, 120, 210), Color3.fromRGB(230, 120, 40), Color3.fromRGB(70, 170, 90), Color3.fromRGB(210, 70, 120), Color3.fromRGB(240, 200, 60), Color3.fromRGB(140, 90, 210) }
+
+function Robots.creer(i)
+	local d = Instance.new("HumanoidDescription")
+	local teint, haut, bas = TEINTS[i % #TEINTS + 1], HABITS[i % #HABITS + 1], HABITS[(i + 2) % #HABITS + 1]
+	d.HeadColor, d.LeftArmColor, d.RightArmColor = teint, teint, teint
+	d.TorsoColor, d.LeftLegColor, d.RightLegColor = haut, bas, bas
+	local ok, m = pcall(function()
+		return Players:CreateHumanoidModelFromDescription(d, Enum.HumanoidRigType.R15)
+	end)
+	if not ok or not m then
+		warn("[Traversee] Robot impossible :", m)
+		return nil
+	end
+	m.Name = NOMS[(i - 1) % #NOMS + 1]
+	local h = m:FindFirstChildOfClass("Humanoid")
+	h.DisplayName = m.Name
+	m.Parent = workspace
+	pcall(function() -- course et repos : animations standard de Roblox
+		local a = h:FindFirstChildOfClass("Animator") or Instance.new("Animator")
+		a.Parent = h
+		local function piste(id)
+			local anim = Instance.new("Animation")
+			anim.AnimationId = "rbxassetid://" .. id
+			return a:LoadAnimation(anim)
+		end
+		local course, repos = piste(913376220), piste(507766388)
+		repos:Play()
+		h.Running:Connect(function(v)
+			if v > 1 and not course.IsPlaying then
+				course:Play()
+			elseif v <= 1 then
+				course:Stop()
+			end
+			course:AdjustSpeed(math.max(0.6, v / 18))
+		end)
+	end)
+	return m, { adresse = 0.84 + math.random() * 0.14, derive = math.random() * 6, elan = 0, bond = 0 }
+end
+
+-- Un ordre de marche reste actif jusqu'au suivant : sans cela ils continueraient d'avancer entre deux traversées
+function Robots.arreter(p)
+	local h = p.modele:FindFirstChildOfClass("Humanoid")
+	if h then
+		p.cerveau.elan = 0
+		h:Move(Vector3.zero, false)
+	end
+end
+
+local plat = Vector3.new(1, 0, 1)
+-- Contourne les obstacles et les bords : poussée sur le côté du plus proche
+local function eviter(pos, dir)
+	local force = Vector3.zero
+	for _, o in Carte.Obstacles do
+		local vers = Vector3.new(o[1] - pos.X, 0, o[2] - pos.Z)
+		local d = vers.Magnitude
+		if d < o[3] + 7 and d > 0.1 and vers:Dot(dir) > 0 then
+			local cote = Vector3.new(-dir.Z, 0, dir.X)
+			force += cote * (if vers:Dot(cote) > 0 then -1 else 1) * 1.6 * (1 - (d - o[3]) / 7)
+		end
+	end
+	local bord = Config.DemiLargeur - 7
+	if math.abs(pos.X) > bord then
+		force += Vector3.new(-math.sign(pos.X) * 1.4, 0, 0)
+	end
+	return force
+end
+
+-- `p` : participant robot ; `tous` : les participants ; `sens` : +1 ou -1 le long de Z
+function Robots.penser(p, tous, sens, t, dt)
+	local h, r = p.modele:FindFirstChildOfClass("Humanoid"), p.modele:FindFirstChild("HumanoidRootPart")
+	if not h or not r then
+		return
+	end
+	local cerveau, pos = p.cerveau, r.Position
+	local dir = Vector3.zero
+	if t < (p.etourdi or 0) then
+		dir = Vector3.zero
+	elseif p.role == "Coureur" then
+		local but = (Config.DemiLongueur + 9) * sens
+		if p.arrive then
+			dir = if math.abs(pos.Z - but) > 5 then Vector3.new(0, 0, math.sign(but - pos.Z)) else Vector3.zero
+		else
+			dir = Vector3.new(math.sin(t * 0.7 + cerveau.derive) * 0.35, 0, sens)
+			for _, q in tous do
+				local s = q.role == "Lapin" and q.modele and q.modele:FindFirstChild("HumanoidRootPart")
+				if s then
+					local ecart = (pos - s.Position) * plat
+					local d = ecart.Magnitude
+					if d < 10 and t > cerveau.bond and t > (q.etourdi or 0) then -- esquive au dernier moment
+						cerveau.bond = t + 3.5 + math.random() * 2
+						cerveau.finBond = t + 0.35
+					end
+					if d < 34 and d > 0.1 then
+						dir += Vector3.new(math.sign(if math.abs(ecart.X) < 1 then math.sin(cerveau.derive) else ecart.X) * 1.7, 0, ecart.Unit.Z * 0.5) * (1 - d / 34) * cerveau.adresse
+					end
+				end
+			end
+		end
+	else
+		local cible, dMin = nil, math.huge
+		for _, q in tous do
+			local s = q.role == "Coureur" and not q.arrive and q.modele and q.modele:FindFirstChild("HumanoidRootPart")
+			if s and math.abs(s.Position.Z) < Config.DemiLongueur then
+				local d = ((s.Position - pos) * plat).Magnitude
+				if d < dMin then
+					cible, dMin = s, d
+				end
+			end
+		end
+		if cible then
+			local vise = cible.Position + Vector3.new(0, 0, sens * math.min(dMin * 0.45, 20)) -- il coupe la route
+			dir = (vise - pos) * plat
+			dir = if dir.Magnitude > 0.1 then dir.Unit else Vector3.zero
+			if dMin < 13 and t > cerveau.bond then
+				cerveau.bond = t + 4.5 + math.random() * 2
+				cerveau.finBond = t + 0.3
+			end
+		else
+			dir = Vector3.new(math.sin(t * 0.5 + cerveau.derive), 0, math.cos(t * 0.4 + cerveau.derive)) * 0.6
+			if math.abs(pos.Z) > 60 then
+				dir = Vector3.new(0, 0, -math.sign(pos.Z))
+			end
+		end
+	end
+	if dir.Magnitude > 0.05 then
+		dir = dir.Unit
+		if not p.arrive then
+			dir += eviter(pos, dir)
+		end
+		dir = dir.Unit
+		cerveau.elan = math.min(1, cerveau.elan + dt / Config.Vitesse[p.role].elan)
+	else
+		cerveau.elan = 0
+	end
+	local v = Config.Vitesse[p.role]
+	h.WalkSpeed = (v.depart + (v.max - v.depart) * cerveau.elan) * cerveau.adresse * (if p.role == "Lapin" then 0.93 else 1) + (if t < (cerveau.finBond or 0) then 18 else 0)
+	h:Move(dir, false)
+end
+return Robots
+]]></string>
+        </Properties>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="StarterPlayer" referent="12">
+    <Properties>
+      <string name="Name">StarterPlayer</string>
+      <float name="CharacterWalkSpeed">14</float>
+      <bool name="EnableMouseLockOption">true</bool>
+    </Properties>
+    <Item class="StarterPlayerScripts" referent="13">
+      <Properties>
+        <string name="Name">StarterPlayerScripts</string>
+      </Properties>
+      <Item class="Folder" referent="14">
+        <Properties>
+          <string name="Name">Client</string>
+        </Properties>
+        <Item class="LocalScript" referent="15">
+          <Properties>
+            <string name="Name">Principal</string>
+            <string name="Source"><![CDATA[-- Course (élan, esquive), affichage, ambiance et boutique.
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+local Lighting = game:GetService("Lighting")
+local SoundService = game:GetService("SoundService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local Textes = require(Shared:WaitForChild("Textes"))
+local Style = require(script.Parent:WaitForChild("Style"))
+local Annonce, Action = ReplicatedStorage:WaitForChild("Annonce"), ReplicatedStorage:WaitForChild("Action")
+local moi = Players.LocalPlayer
+Textes.Langue = Textes.depuisLocale(moi.LocaleId)
+local T, creer, texte = Textes.lire, Style.creer, Style.texte
+local camera = workspace.CurrentCamera
+
+local function animer(o, duree, props)
+	TweenService:Create(o, TweenInfo.new(duree, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), props):Play()
+end
+local sons = {}
+local function jouer(nom, volume, vitesse, boucle)
+	local s = sons[nom]
+	if not s then
+		s = creer("Sound", { Name = nom, SoundId = "rbxassetid://" .. Config.Sons[nom], Looped = boucle or false }, SoundService)
+		sons[nom] = s
+	end
+	s.Volume, s.PlaybackSpeed = volume, vitesse or 1
+	if not (boucle and s.IsPlaying) then
+		s:Play()
+	end
+	return s
+end
+
+------------------------------------------------ affichage
+local gui = creer("ScreenGui", { Name = "Traversee", ResetOnSpawn = false, IgnoreGuiInset = true }, moi:WaitForChild("PlayerGui"))
+local voile = creer("Frame", { Name = "Voile", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Style.Sang, BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 0 }, gui)
+local barre = creer("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 14), Size = UDim2.fromOffset(330, 58), BackgroundColor3 = Style.Nuit, BackgroundTransparency = 0.25, BorderSizePixel = 0 }, gui)
+Style.arrondir(barre, 12)
+Style.contour(barre, Style.Or, 1.4, 0.5)
+local etape = texte(barre, { Name = "Etape", Position = UDim2.fromOffset(0, 5), Size = UDim2.new(1, 0, 0, 18), TextSize = 14, TextColor3 = Style.Or })
+local chrono = texte(barre, { Name = "Chrono", Position = UDim2.fromOffset(110, 22), Size = UDim2.new(1, -220, 0, 32), TextSize = 30, Font = Style.Titre })
+local nbCoureurs = texte(barre, { Position = UDim2.fromOffset(14, 24), Size = UDim2.fromOffset(90, 26), TextSize = 20, TextXAlignment = Enum.TextXAlignment.Left })
+local nbLapins = texte(barre, { Position = UDim2.new(1, -104, 0, 24), Size = UDim2.fromOffset(90, 26), TextSize = 20, TextXAlignment = Enum.TextXAlignment.Right })
+local grand = texte(gui, { Name = "Grand", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.3), Size = UDim2.new(0.92, 0, 0, 70), TextSize = 54, Font = Style.Titre, TextTransparency = 1, TextStrokeTransparency = 1, TextScaled = true })
+creer("UITextSizeConstraint", { MaxTextSize = 58 }, grand)
+local sous = texte(gui, { Name = "Sous", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.3, 50), Size = UDim2.new(0.86, 0, 0, 44), TextSize = 20, TextWrapped = true, TextTransparency = 1, TextStrokeTransparency = 1 })
+local fil = 0
+local function annoncer(titre, detail, couleur, duree)
+	fil += 1
+	local n = fil
+	grand.Text, sous.Text, grand.TextColor3 = titre, detail or "", couleur or Style.Ivoire
+	for _, o in { grand, sous } do
+		o.TextTransparency, o.TextStrokeTransparency = 0, 0.4
+	end
+	task.delay(duree or 2.4, function()
+		if n == fil then
+			animer(grand, 0.5, { TextTransparency = 1, TextStrokeTransparency = 1 })
+			animer(sous, 0.5, { TextTransparency = 1, TextStrokeTransparency = 1 })
+		end
+	end)
+end
+
+------------------------------------------------ boutique
+local panneau = creer("Frame", { Name = "Boutique", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52), Size = UDim2.fromOffset(440, 330), BackgroundColor3 = Style.Nuit, BackgroundTransparency = 0.05, BorderSizePixel = 0, Visible = false, ZIndex = 5 }, gui)
+Style.arrondir(panneau, 14)
+Style.contour(panneau, Style.Or, 1.4, 0.5)
+local ajuste = creer("UIScale", {}, panneau)
+texte(panneau, { Position = UDim2.fromOffset(20, 12), Size = UDim2.fromOffset(200, 34), TextSize = 28, Font = Style.Titre, Text = T("Boutique"), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 6 })
+local bourse = texte(panneau, { Position = UDim2.new(1, -230, 0, 14), Size = UDim2.fromOffset(160, 30), TextSize = 17, TextColor3 = Style.Or, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 6 })
+Style.bouton(panneau, { Position = UDim2.new(1, -58, 0, 10), Size = UDim2.fromOffset(44, 38), Text = "×", ZIndex = 6 }, false, function()
+	panneau.Visible = false
+end)
+local lignes = {}
+for i, t in Config.Trainees do
+	local y = 56 + (i - 1) * 44
+	local pastille = creer("Frame", { Position = UDim2.fromOffset(20, y + 8), Size = UDim2.fromOffset(40, 22), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, ZIndex = 6 }, panneau)
+	Style.arrondir(pastille, "rond")
+	local points = {}
+	for k, c in t.couleurs do
+		table.insert(points, ColorSequenceKeypoint.new((k - 1) / (#t.couleurs - 1), c))
+	end
+	creer("UIGradient", { Color = ColorSequence.new(points) }, pastille)
+	texte(panneau, { Position = UDim2.fromOffset(74, y), Size = UDim2.fromOffset(200, 38), TextSize = 18, Text = T(t.id), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 6 })
+	lignes[t.id] = Style.bouton(panneau, { Name = t.id, Position = UDim2.new(1, -164, 0, y), Size = UDim2.fromOffset(144, 38), TextSize = 18, ZIndex = 6 }, false, function()
+		jouer("Clic", 0.6)
+		Action:FireServer(t.id)
+	end)
+end
+local boutonBoutique = Style.bouton(gui, { Name = "OuvrirBoutique", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 14, 0.42, 0), Size = UDim2.fromOffset(118, 44), TextSize = 20, Text = T("Boutique") }, false, function()
+	panneau.Visible = not panneau.Visible
+end)
+local solde = texte(gui, { Name = "Solde", Position = UDim2.new(0, 14, 0.42, 26), Size = UDim2.fromOffset(118, 24), TextSize = 16, TextColor3 = Style.Or, TextStrokeTransparency = 0.5 })
+local function actualiserBoutique()
+	local pieces = moi:GetAttribute("Pieces") or 0
+	solde.Text = T("Pieces", pieces)
+	bourse.Text = solde.Text
+	local possede, portee = "," .. (moi:GetAttribute("Possede") or "") .. ",", moi:GetAttribute("Trainee")
+	for _, t in Config.Trainees do
+		local b, aMoi = lignes[t.id], string.find(possede, "," .. t.id .. ",", 1, true) ~= nil
+		b.Text = if portee == t.id then T("Equipee") elseif aMoi then T("Equiper") else T("Pieces", t.prix)
+		b.TextTransparency = if aMoi or pieces >= t.prix then 0 else 0.55
+		b.BackgroundColor3 = if portee == t.id then Style.Sang else Style.Nuit
+	end
+end
+moi.AttributeChanged:Connect(actualiserBoutique)
+actualiserBoutique()
+
+------------------------------------------------ course : élan et esquive
+local boutonEsquive = creer("TextButton", { Name = "Esquive", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -116, 1, -34), Size = UDim2.fromOffset(104, 104), BackgroundColor3 = Style.Sang, BackgroundTransparency = 0.12, Text = "", AutoButtonColor = false, Visible = false }, gui)
+Style.arrondir(boutonEsquive, "rond")
+Style.contour(boutonEsquive, Style.Ivoire, 3, 0.1)
+local motEsquive = texte(boutonEsquive, { Size = UDim2.fromScale(1, 1), TextSize = 15 })
+local elan, derniereDir, finEsquive, pret, dirEsquive = 0, Vector3.zero, 0, 0, Vector3.zero
+local plat = Vector3.new(1, 0, 1)
+local function role()
+	return moi:GetAttribute("Role") or "Attente"
+end
+local function perso()
+	local c = moi.Character
+	return c and c:FindFirstChildOfClass("Humanoid"), c and c:FindFirstChild("HumanoidRootPart")
+end
+local function etourdi()
+	return (moi:GetAttribute("Etourdi") or 0) > workspace:GetServerTimeNow()
+end
+local function esquiver()
+	local h, r = perso()
+	local v = Config.Vitesse[role()]
+	if not h or not r or not v or os.clock() < pret or etourdi() or workspace:GetAttribute("Phase") ~= "Course" then
+		return
+	end
+	local avant = camera.CFrame.LookVector * plat
+	avant = if avant.Magnitude > 0.01 then avant.Unit else Vector3.new(0, 0, -1)
+	local droite = Vector3.new(-avant.Z, 0, avant.X)
+	if role() == "Lapin" then -- bond vers l'avant
+		dirEsquive = if h.MoveDirection.Magnitude > 0.1 then h.MoveDirection.Unit else avant
+	else -- pas de côté, du côté où l'on penche
+		local penche = h.MoveDirection:Dot(droite)
+		dirEsquive = droite * (if math.abs(penche) > 0.15 then math.sign(penche) elseif math.random() < 0.5 then -1 else 1)
+	end
+	pret, finEsquive = os.clock() + v.recharge, os.clock() + v.duree
+	jouer("Chute", 0.5, 1.7)
+end
+boutonEsquive.InputBegan:Connect(function(e)
+	if e.UserInputType == Enum.UserInputType.Touch or e.UserInputType == Enum.UserInputType.MouseButton1 then
+		esquiver()
+	end
+end)
+UserInputService.InputBegan:Connect(function(e, pris)
+	if not pris and (e.KeyCode == Enum.KeyCode.Q or e.KeyCode == Enum.KeyCode.LeftShift or e.KeyCode == Enum.KeyCode.ButtonX) then
+		esquiver()
+	end
+end)
+
+------------------------------------------------ annonces du serveur
+local ROUGE, VERT = Color3.fromRGB(255, 74, 58), Color3.fromRGB(130, 230, 140)
+local RECUS = {
+	Role = function(r)
+		panneau.Visible = false
+		annoncer(T("TonRole" .. r), T("Aide" .. r), if r == "Lapin" then ROUGE else Style.Ivoire, 4)
+	end,
+	Courez = function()
+		annoncer(T("Courez"), nil, Style.Or, 1.3)
+		jouer("Sursaut", 0.7, 1.25)
+		jouer("Poursuite", 0.4, 1.05, true)
+	end,
+	Brume = function()
+		annoncer(T("Traversee", 2), T("Brume"), nil, 3.6)
+	end,
+	Noir = function()
+		annoncer(T("Traversee", 3), T("Noir"), nil, 3.6)
+		jouer("Grogne", 1.4, 0.7)
+	end,
+	Sauve = function()
+		annoncer(T("Sauve"), "+" .. T("Pieces", Config.Gains.Traversee), VERT, 1.8)
+		jouer("Clic", 1, 0.8)
+	end,
+	Attrape = function()
+		annoncer(T("Attrape"), T("AideLapin"), ROUGE, 3)
+		jouer("Cri", 1.6, 0.85)
+		voile.BackgroundTransparency = 0.25
+		animer(voile, 0.9, { BackgroundTransparency = 1 })
+	end,
+	Touche = function(nom)
+		annoncer(T("Touche", nom), "+" .. T("Pieces", Config.Gains.Capture), ROUGE, 1.5)
+		jouer("Grogne", 1.2, 1.1)
+	end,
+	Dernier = function()
+		annoncer(T("Dernier"), nil, Style.Or, 2.4)
+		jouer("Coeur", 1.5, 1.3)
+	end,
+	GagneCoureurs = function(noms)
+		annoncer(T("GagneCoureurs"), T("Survivants", noms), VERT, 6)
+		jouer("Fin", 0.7)
+	end,
+	GagneLapins = function()
+		annoncer(T("GagneLapins"), nil, ROUGE, 6)
+		jouer("Cri", 0.9, 0.7)
+	end,
+}
+Annonce.OnClientEvent:Connect(function(cle, valeur)
+	if RECUS[cle] then
+		RECUS[cle](valeur)
+	end
+end)
+
+------------------------------------------------ chaque image
+jouer("Vent", 0.35, 1, true)
+local ambiance, phaseVue = 0, nil
+local lanterne = creer("Part", { Name = "Lanterne", Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, Transparency = 1, Size = Vector3.new(0.2, 0.2, 0.2) }, camera)
+local lueur = creer("PointLight", { Color = Color3.fromRGB(255, 206, 140), Range = 34, Brightness = 0 }, lanterne)
+RunService.RenderStepped:Connect(function(dt)
+	local h, r = perso()
+	local phase, monRole = workspace:GetAttribute("Phase"), role()
+	local reste = math.max(0, (workspace:GetAttribute("Fin") or 0) - workspace:GetServerTimeNow())
+	local n = workspace:GetAttribute("Traversee") or 0
+	-- Barre du haut
+	chrono.Text = string.format("%d:%02d", math.floor(math.ceil(reste) / 60), math.ceil(reste) % 60)
+	chrono.TextColor3 = if phase == "Course" and reste < 10 then ROUGE else Style.Ivoire
+	etape.Text = if n > 0 then T("Traversee", n .. " / " .. Config.Traversees) else T("Attente")
+	nbCoureurs.Text = if n > 0 then "🏃 " .. (workspace:GetAttribute("Coureurs") or 0) else ""
+	nbLapins.Text = if n > 0 then (workspace:GetAttribute("Lapins") or 0) .. " 🐰" else ""
+	boutonBoutique.Visible = phase == "Attente" or phase == "Resultats" or monRole == "Attente"
+	solde.Visible = boutonBoutique.Visible
+	ajuste.Scale = math.clamp((camera.ViewportSize.Y - 90) / 330, 0.6, 1.2)
+	if phase ~= phaseVue then
+		phaseVue = phase
+		if phase ~= "Course" and sons.Poursuite then
+			sons.Poursuite:Stop()
+		end
+		if phase == "Attente" then
+			jouer("Attente", 0.35, 1, true)
+		elseif sons.Attente then
+			sons.Attente:Stop()
+		end
+	end
+	-- La nuit se referme d'une traversée à l'autre
+	local a = math.max(1, n)
+	if a ~= ambiance then
+		ambiance = a
+		animer(Lighting, 3, Config.Ambiances[a])
+		animer(lueur, 3, { Brightness = if a == 3 then 1.4 elseif a == 2 then 0.5 else 0 })
+	end
+	-- Élan : on accélère en ligne droite, on casse sa vitesse en changeant brusquement de direction
+	local v = Config.Vitesse[monRole]
+	boutonEsquive.Visible = v ~= nil and phase == "Course"
+	motEsquive.Text = if os.clock() < pret then string.format("%.1f", pret - os.clock()) else T(if monRole == "Lapin" then "Bond" else "Esquive")
+	boutonEsquive.BackgroundTransparency = if os.clock() < pret then 0.6 else 0.12
+	if not h or not r then
+		return
+	end
+	lanterne.CFrame = CFrame.new(r.Position + Vector3.new(0, 3, 0))
+	local vitesse = 16
+	if v then
+		local dir = h.MoveDirection
+		if dir.Magnitude > 0.1 then
+			if derniereDir:Dot(dir.Unit) < 0.4 then
+				elan *= 0.4
+			end
+			elan = math.min(1, elan + dt / v.elan)
+			derniereDir = dir.Unit
+		else
+			elan = math.max(0, elan - dt * 3)
+		end
+		vitesse = v.depart + (v.max - v.depart) * elan
+		if etourdi() or (phase == "Depart" and monRole == "Lapin") then
+			vitesse, elan = 0, 0
+		elseif os.clock() < finEsquive then
+			r.AssemblyLinearVelocity = dirEsquive * v.esquive + Vector3.new(0, if monRole == "Lapin" then 10 else 2, 0)
+		end
+	end
+	h.WalkSpeed = vitesse
+	camera.FieldOfView += (70 + (if v then elan * 12 else 0) + (if os.clock() < finEsquive then 8 else 0) - camera.FieldOfView) * math.min(1, dt * 6)
+end)
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="16">
+          <Properties>
+            <string name="Name">Style</string>
+            <string name="Source"><![CDATA[-- Identité visuelle : ivoire, sang et verre fumé.
+local Style = {}
+
+Style.Ivoire = Color3.fromRGB(234, 226, 208)
+Style.Gris = Color3.fromRGB(158, 150, 138)
+Style.Sang = Color3.fromRGB(168, 24, 22)
+Style.Or = Color3.fromRGB(206, 170, 98)
+Style.Nuit = Color3.fromRGB(12, 11, 13)
+Style.Titre = Enum.Font.Garamond
+Style.Machine = Enum.Font.SpecialElite
+Style.Texte = Enum.Font.GothamMedium
+
+function Style.creer(classe, props, parent)
+	local o = Instance.new(classe)
+	for cle, valeur in props do
+		o[cle] = valeur
+	end
+	o.Parent = parent
+	return o
+end
+
+function Style.arrondir(o, rayon)
+	return Style.creer("UICorner", { CornerRadius = if rayon == "rond" then UDim.new(1, 0) else UDim.new(0, rayon or 10) }, o)
+end
+
+function Style.contour(o, couleur, epaisseur, transparence)
+	return Style.creer("UIStroke", {
+		Color = couleur,
+		Thickness = epaisseur or 1,
+		Transparency = transparence or 0,
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+	}, o)
+end
+
+function Style.texte(parent, props)
+	local base = {
+		BackgroundTransparency = 1,
+		Font = Style.Texte,
+		TextColor3 = Style.Ivoire,
+		TextSize = 20,
+		Text = "",
+	}
+	for cle, valeur in props do
+		base[cle] = valeur
+	end
+	return Style.creer("TextLabel", base, parent)
+end
+
+-- Bouton large : verre sombre, filet ivoire ; `plein` pour l'action principale
+function Style.bouton(parent, props, plein, clic)
+	local base = {
+		Font = Style.Titre,
+		TextColor3 = Style.Ivoire,
+		TextSize = 28,
+		Text = "",
+		BackgroundColor3 = if plein then Style.Sang else Style.Nuit,
+		BackgroundTransparency = if plein then 0.05 else 0.25,
+		BorderSizePixel = 0,
+		AutoButtonColor = true,
+		Modal = true, -- libère la souris sur PC quand le bouton est visible
+	}
+	for cle, valeur in props do
+		base[cle] = valeur
+	end
+	local b = Style.creer("TextButton", base, parent)
+	Style.arrondir(b, 8)
+	Style.contour(b, if plein then Color3.fromRGB(226, 92, 80) else Style.Ivoire, 1.4, if plein then 0.35 else 0.6)
+	b.Activated:Connect(clic)
+	return b
+end
+
+return Style
+]]></string>
+          </Properties>
+        </Item>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="Workspace" referent="17">
+    <Properties>
+      <string name="Name">Workspace</string>
+      <bool name="NeedsPivotMigration">false</bool>
+      <bool name="StreamingEnabled">false</bool>
+    </Properties>
+  </Item>
+</roblox>

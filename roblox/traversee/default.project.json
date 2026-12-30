@@ -1,0 +1,20 @@
+{
+  "name": "Traversee",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": { "Shared": { "$path": "src/shared" } },
+    "ServerScriptService": { "Server": { "$path": "src/server" } },
+    "StarterPlayer": {
+      "$properties": { "CharacterWalkSpeed": 14, "EnableMouseLockOption": true },
+      "StarterPlayerScripts": { "Client": { "$path": "src/client" } }
+    },
+    "Workspace": { "$properties": { "StreamingEnabled": false } },
+    "Lighting": {
+      "$properties": {
+        "Technology": "Future", "ClockTime": 0, "Brightness": 2, "GlobalShadows": true,
+        "Ambient": [0.16, 0.18, 0.28], "OutdoorAmbient": [0.24, 0.28, 0.42],
+        "FogColor": [0.09, 0.11, 0.19], "FogStart": 40, "FogEnd": 420
+      }
+    }
+  }
+}

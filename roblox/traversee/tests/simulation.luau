@@ -1,0 +1,423 @@
+-- Charge Traversee.rbxlx et fait tourner les vrais scripts dans un faux moteur Roblox accéléré.
+-- Lancer : rojo build -o Traversee.rbxlx && lune run tests/simulation
+-- Ne couvre PAS : rendu, physique, sons, tactile. Cela se vérifie dans Studio.
+local fs = require("@lune/fs")
+local luau = require("@lune/luau")
+local process = require("@lune/process")
+local roblox = require("@lune/roblox")
+local vraiTask = require("@lune/task")
+local stdio = require("@lune/stdio")
+
+local function print(...)
+	local t = {}
+	for _, v in { ... } do
+		table.insert(t, tostring(v))
+	end
+	stdio.write(table.concat(t, " ") .. "\n")
+end
+-- Garde-fou : une erreur du test ne doit pas laisser tourner les boucles du jeu
+vraiTask.delay(80, function()
+	print("ÉCHEC : délai dépassé")
+	process.exit(1)
+end)
+
+local VITESSE = 20
+local jeu = roblox.deserializePlace(fs.readFile("Traversee.rbxlx"))
+local Vector3, CFrame, Enum = roblox.Vector3 :: any, roblox.CFrame :: any, roblox.Enum :: any
+local echecs = 0
+local erreurs, dejaVu = {}, {}
+local function proteger(f, ...)
+	local ok, err = xpcall(f, function(e)
+		return tostring(e) .. "\n" .. debug.traceback()
+	end, ...)
+	if not ok and not dejaVu[err] then
+		dejaVu[err] = true
+		table.insert(erreurs, err)
+		stdio.write("ERREUR " .. err .. "\n")
+	end
+end
+local function verifier(nom, condition)
+	print((if condition then "  ok     " else "  ÉCHEC  ") .. nom)
+	if not condition then
+		echecs += 1
+	end
+end
+
+------------------------------------------------ faux moteur
+local t0 = os.clock()
+local function horloge()
+	return (os.clock() - t0) * VITESSE + 1000
+end
+local tache = {
+	wait = function(s)
+		local a = horloge()
+		vraiTask.wait((s or 0) / VITESSE)
+		return horloge() - a
+	end,
+	spawn = vraiTask.spawn,
+	cancel = vraiTask.cancel,
+	defer = vraiTask.defer,
+	delay = function(s, f, ...)
+		return vraiTask.delay(s / VITESSE, f, ...)
+	end,
+}
+local function signal()
+	local s = { liste = {} }
+	function s:Connect(f)
+		table.insert(self.liste, f)
+		return {
+			Disconnect = function()
+				local i = table.find(self.liste, f)
+				if i then
+					table.remove(self.liste, i)
+				end
+			end,
+		}
+	end
+	function s:Fire(...)
+		for _, f in table.clone(self.liste) do
+			vraiTask.spawn(proteger, f, ...)
+		end
+	end
+	function s:Once(f)
+		return self:Connect(f)
+	end
+	function s:Wait()
+		vraiTask.wait()
+	end
+	return s
+end
+-- Un signal par instance et par événement
+local signaux = {}
+local function signalDe(inst, nom)
+	local liste = signaux[nom] or {}
+	signaux[nom] = liste
+	for _, e in liste do
+		if e.inst == inst then
+			return e.s
+		end
+	end
+	local e = { inst = inst, s = signal() }
+	table.insert(liste, e)
+	return e.s
+end
+jeu:GetService("UserInputService").KeyboardEnabled = false
+jeu:GetService("UserInputService").GamepadEnabled = false
+for _, paire in {
+	{ "Instance", "AttributeChanged" }, { "Players", "PlayerAdded" }, { "Players", "PlayerRemoving" }, { "Player", "CharacterAdded" },
+	{ "RemoteEvent", "OnServerEvent" }, { "RemoteEvent", "OnClientEvent" }, { "RunService", "Heartbeat" }, { "RunService", "RenderStepped" },
+	{ "GuiButton", "Activated" }, { "GuiObject", "InputBegan" }, { "UserInputService", "InputBegan" }, { "Humanoid", "Running" },
+} do
+	roblox.implementProperty(paire[1], paire[2], function(inst)
+		return signalDe(inst, paire[2])
+	end)
+end
+roblox.implementMethod("Instance", "WaitForChild", function(inst, nom)
+	for _ = 1, 200 do
+		local e = inst:FindFirstChild(nom)
+		if e then return e end
+		vraiTask.wait()
+	end
+	error("WaitForChild infini : " .. nom)
+end)
+local sonsJoues = {}
+roblox.implementMethod("Sound", "Play", function(son) sonsJoues[son.Name] = (sonsJoues[son.Name] or 0) + 1 son.IsPlaying = true end)
+roblox.implementMethod("Sound", "Stop", function(son) son.IsPlaying = false end)
+roblox.implementMethod("TweenService", "Create", function(_, inst, _, props)
+	return { Play = function() for cle, v in props do inst[cle] = v end end }
+end)
+roblox.implementMethod("Workspace", "GetServerTimeNow", horloge)
+roblox.implementMethod("DataModel", "BindToClose", function() end)
+roblox.implementMethod("RunService", "IsStudio", function() return true end)
+roblox.implementMethod("PVInstance", "PivotTo", function(m, cf) m:FindFirstChild("HumanoidRootPart").CFrame = cf end)
+local mouvements = {}
+roblox.implementMethod("Humanoid", "Move", function(h, d) mouvements[h] = d end)
+local joueurs, stockage = {}, {}
+local Players = jeu:GetService("Players")
+local ws = jeu:GetService("Workspace")
+roblox.implementMethod("Players", "GetPlayers", function() return table.clone(joueurs) end)
+local magasin = {}
+function magasin:GetAsync(cle) return stockage[cle] end
+function magasin:SetAsync(cle, v) stockage[cle] = table.clone(v) end
+roblox.implementMethod("DataStoreService", "GetDataStore", function() return magasin end)
+local recues = {}
+roblox.implementMethod("RemoteEvent", "FireClient", function(r, j, cle, v)
+	table.insert(recues, { j.Name, cle, v })
+	if j == joueurs[1] then r.OnClientEvent:Fire(cle, v) end
+end)
+roblox.implementMethod("RemoteEvent", "FireAllClients", function(r, cle, v)
+	table.insert(recues, { "tous", cle, v })
+	r.OnClientEvent:Fire(cle, v)
+end)
+local function corpsDe(nom)
+	local m = roblox.Instance.new("Model")
+	m.Name = nom
+	local h = roblox.Instance.new("Humanoid")
+	h.MoveDirection = Vector3.new(0, 0, 1)
+	h.Parent = m
+	for _, n in { "HumanoidRootPart", "Head" } do
+		local p = roblox.Instance.new("Part")
+		p.Name = n
+		p.Parent = m
+	end
+	return m
+end
+roblox.implementMethod("Players", "CreateHumanoidModelFromDescription", function() return corpsDe("Robot") end)
+local faussOs = setmetatable({ clock = horloge }, { __index = os })
+local cacheModules, alertes = {}, {}
+local function executer(script)
+	local env = {}
+	env = {
+		game = jeu, workspace = ws, script = script, task = tache, os = faussOs,
+		warn = function(...) local t = { ... } for i, v in t do t[i] = tostring(v) end table.insert(alertes, table.concat(t, " ")) print("ALERTE", ...) end,
+		require = function(m)
+			local cle = m:GetFullName()
+			cacheModules[cle] = cacheModules[cle] or executer(m)
+			return cacheModules[cle]
+		end,
+	}
+	for _, nom in { "Vector2", "Vector3", "CFrame", "Color3", "UDim", "UDim2", "Enum", "NumberSequence", "NumberSequenceKeypoint", "ColorSequence", "ColorSequenceKeypoint", "NumberRange" } do
+		env[nom] = (roblox :: any)[nom]
+	end
+	env.Instance = { new = function(classe)
+		local i = roblox.Instance.new(classe)
+		if classe == "Sound" then i.IsPlaying = false end
+		return i
+	end }
+	env.TweenInfo = { new = function(...) return { ... } end }
+	env.Random = { new = function() return { NextNumber = function(_, a, b) return a + math.random() * (b - a) end } end }
+	-- Lune ne déduit pas Position de CFrame
+	local source = script.Source
+	for _, nom in { "r", "s", "cible" } do
+		source = source:gsub("%f[%w]" .. nom .. "%.Position", nom .. ".CFrame.Position")
+	end
+	source = source:gsub("racine%(p%)%.Position", "racine(p).CFrame.Position")
+	return luau.load(luau.compile(source), { debugName = script.Name, environment = env })()
+end
+local function ajouter(nom, id, locale)
+	local j = roblox.Instance.new("Player" :: any)
+	j.Name, j.UserId, j.DisplayName, j.LocaleId = nom, id, nom, locale
+	j.Character = corpsDe(nom)
+	j.Character:FindFirstChild("HumanoidRootPart").CFrame = CFrame.new(0, 3, -130)
+	j.Character.Parent = ws
+	local pg = roblox.Instance.new("Folder")
+	pg.Name = "PlayerGui"
+	pg.Parent = j
+	j.Parent = Players
+	table.insert(joueurs, j)
+	Players.PlayerAdded:Fire(j)
+	return j, j.Character:FindFirstChild("HumanoidRootPart")
+end
+local function attendre(cond, s)
+	local fin = horloge() + s
+	while horloge() < fin do
+		if cond() then return true end
+		vraiTask.wait()
+	end
+	return cond()
+end
+-- Déplace les robots comme le ferait le moteur, et vérifie qu'ils ne traversent pas les murs invisibles
+local sorties, bloques = 0, 0
+vraiTask.spawn(function()
+	local avant = horloge()
+	while true do
+		vraiTask.wait()
+		local t = horloge()
+		local dt = math.min(t - avant, 0.5)
+		avant = t
+		for h, d in mouvements do
+			local m = h.Parent
+			local r = m and m.Parent and m:FindFirstChild("HumanoidRootPart")
+			if not r then mouvements[h] = nil continue end
+			local p = r.CFrame.Position + d * h.WalkSpeed * dt
+			if p ~= p then sorties += 1 end
+			if math.abs(p.X) > 60 then p = Vector3.new(math.sign(p.X) * 60, p.Y, p.Z) end
+			r.CFrame = CFrame.new(p)
+			if math.abs(p.Z) > 147 then sorties += 1 end
+		end
+		jeu:GetService("RunService").Heartbeat:Fire(dt)
+		jeu:GetService("RunService").RenderStepped:Fire(dt)
+		for _, j in joueurs do j.AttributeChanged:Fire("Pieces") end
+	end
+end)
+
+local fini, erreurTest = xpcall(function()
+	local Shared = jeu:GetService("ReplicatedStorage").Shared
+	local Config = executer(Shared.Config)
+	local Textes = executer(Shared.Textes)
+	cacheModules[Shared.Config:GetFullName()], cacheModules[Shared.Textes:GetFullName()] = Config, Textes
+	for cle, t in Textes.Mots do
+		if #t ~= 4 then verifier("quatre langues : " .. cle, false) end
+	end
+	for _, t in Config.Trainees do verifier("nom de " .. t.id, Textes.Mots[t.id] ~= nil) end
+	verifier("langues", Textes.depuisLocale("fr-fr") == 1 and Textes.depuisLocale("de-de") == 3 and Textes.depuisLocale("pt-br") == 2)
+	ws.CurrentCamera.ViewportSize = roblox.Vector2.new(844, 390)
+	Players.LocalPlayer = nil
+	local lancer = function(s) vraiTask.spawn(proteger, executer, s) end
+	lancer(jeu:GetService("ServerScriptService").Server.Principal)
+	verifier("champ construit", attendre(function() return ws:FindFirstChild("Champ") ~= nil and ws:GetAttribute("Phase") == "Attente" end, 10))
+	local champ = ws.Champ
+	print("  pièces du décor : " .. #champ:GetDescendants())
+	verifier("décor léger pour téléphone", #champ:GetDescendants() < 2500)
+	local a, ra = ajouter("Alice", 1, "fr-fr")
+	Players.LocalPlayer = a
+	lancer(jeu:GetService("StarterPlayer").StarterPlayerScripts.Client.Principal)
+	verifier("interface créée", attendre(function() return a.PlayerGui:FindFirstChild("Traversee") ~= nil end, 5))
+	local gui = a.PlayerGui.Traversee
+	if process.args[1] == "apercu" then -- exporte la scène et l'interface pour les regarder
+	local function noeud(o)
+		local e = { k = o.ClassName, n = o.Name, e = {} }
+		if o:IsA("GuiObject") then
+			local p, t = o.Position, o.Size
+			e.p, e.t = { p.X.Scale, p.X.Offset, p.Y.Scale, p.Y.Offset }, { t.X.Scale, t.X.Offset, t.Y.Scale, t.Y.Offset }
+			e.a = { o.AnchorPoint.X, o.AnchorPoint.Y }
+			e.c = { o.BackgroundColor3.R, o.BackgroundColor3.G, o.BackgroundColor3.B, o.BackgroundTransparency }
+			e.v, e.z, e.r = o.Visible, o.ZIndex, o.Rotation
+			if o:IsA("TextLabel") or o:IsA("TextButton") then
+				e.x = { t = o.Text, s = o.TextSize, f = tostring(o.FontFace.Family), c = { o.TextColor3.R, o.TextColor3.G, o.TextColor3.B, o.TextTransparency }, h = o.TextXAlignment.Name, v = o.TextYAlignment.Name, w = o.TextWrapped }
+			end
+		elseif o:IsA("UICorner") then
+			e.u = { o.CornerRadius.Scale, o.CornerRadius.Offset }
+		elseif o:IsA("UIStroke") then
+			e.st = { o.Color.R, o.Color.G, o.Color.B, o.Transparency, o.Thickness }
+		elseif o:IsA("UIScale") then
+			e.sc = o.Scale
+		end
+		for _, f in o:GetChildren() do
+			table.insert(e.e, noeud(f))
+		end
+		return e
+	end
+		local sortie = process.args[2]
+		local function scene(nom)
+			local l = {}
+			for _, p in ws:GetDescendants() do
+				if p:IsA("BasePart") and p.Transparency < 0.95 and p.ClassName ~= "Terrain" then
+					local e = { c = { p.Color.R, p.Color.G, p.Color.B }, m = p.Material.Name, t = p.Transparency, r = p:IsA("Part") and p.Shape.Name == "Ball", s = { p.Size.X, p.Size.Y, p.Size.Z }, cf = { p.CFrame:GetComponents() } }
+					local i = p:FindFirstChildOfClass("PointLight")
+					if i then e.l = { i.Color.R, i.Color.G, i.Color.B, i.Range, i.Brightness } end
+					table.insert(l, e)
+				end
+			end
+			fs.writeFile(sortie .. "/" .. nom .. ".json", require("@lune/serde").encode("json", { parts = l }))
+		end
+		local function ecran(nom)
+			fs.writeFile(sortie .. "/ui_" .. nom .. ".json", require("@lune/serde").encode("json", noeud(gui)))
+		end
+		vraiTask.wait(0.1)
+		gui.Boutique.Visible = true
+		ecran("boutique")
+		gui.Boutique.Visible = false
+		attendre(function() return ws:GetAttribute("Phase") == "Depart" end, 25)
+		vraiTask.wait(0.05)
+		ecran("menu")
+		attendre(function() return ws:GetAttribute("Phase") == "Course" end, 25)
+		vraiTask.wait(0.05)
+		ecran("jeu")
+		-- un corps simple pour voir le masque
+		local m = corpsDe("Modele")
+		m.Head.Size, m.HumanoidRootPart.Size = Vector3.new(1.2, 1.2, 1.2), Vector3.new(2, 4, 1)
+		m.HumanoidRootPart.Color = roblox.Color3.fromRGB(60, 120, 210)
+		m.Parent = ws
+		m.HumanoidRootPart.CFrame, m.Head.CFrame = CFrame.new(0, 2.6, -40), CFrame.new(0, 5.2, -40)
+		cacheModules[jeu:GetService("ServerScriptService").Server.Costume:GetFullName()].lapin(m)
+		scene("champ")
+		process.exit(0)
+	end
+	verifier("la manche démarre seul avec des robots", attendre(function() return ws:GetAttribute("Phase") == "Depart" end, 25))
+	verifier("dix participants", ws:GetAttribute("Coureurs") + ws:GetAttribute("Lapins") == Config.Participants)
+	verifier("première manche : coureur", a:GetAttribute("Role") == "Coureur")
+	local mesh = 0
+	for _, m in ws:GetChildren() do if m:FindFirstChild("Masque") then mesh += 1 end end
+	verifier("un seul lapin masqué au départ", mesh == 1 and ws:GetAttribute("Lapins") == 1)
+	verifier("barrières fermées", champ:FindFirstChild("Barriere").CanCollide)
+	-- Alice traverse trois fois sans se faire toucher : on la fait passer en hauteur, à vitesse normale
+	for n = 1, 3 do
+		verifier("traversée " .. n, attendre(function() return ws:GetAttribute("Phase") == "Course" and ws:GetAttribute("Traversee") == n end, 70) or ws:GetAttribute("Phase") == "Resultats")
+		if ws:GetAttribute("Phase") ~= "Course" then break end
+		verifier("barrières ouvertes", not champ:FindFirstChild("Barriere").CanCollide)
+		verifier("bouton d'esquive visible", attendre(function() return gui.Esquive.Visible end, 1))
+		local s = if n % 2 == 1 then 1 else -1
+		local z = -128 * s
+		while a:GetAttribute("Role") == "Coureur" and not a:GetAttribute("Arrive") and ws:GetAttribute("Phase") == "Course" do
+			z += s * 25 * 0.1
+			ra.CFrame = CFrame.new(55, 30, z)
+			vraiTask.wait(0.1 / VITESSE)
+			if math.abs(z) > 140 then vraiTask.wait(0.5 / VITESSE) end
+		end
+		verifier("arrivée à l'abri, pièces gagnées", a:GetAttribute("Arrive") == true and a:GetAttribute("Pieces") == 10 * n)
+		print("  coureurs " .. ws:GetAttribute("Coureurs") .. ", lapins " .. ws:GetAttribute("Lapins"))
+	end
+	verifier("résultats", attendre(function() return ws:GetAttribute("Phase") == "Resultats" end, 60))
+	verifier("victoire payée", attendre(function() return a:GetAttribute("Victoires") == 1 and a:GetAttribute("Pieces") == 80 end, 3))
+	verifier("des robots ont été attrapés", ws:GetAttribute("Lapins") > 1)
+	print("  bilan manche 1 : " .. ws:GetAttribute("Coureurs") .. " survivants")
+	verifier("robots retirés après la manche", attendre(function() return ws:GetAttribute("Phase") == "Attente" and not ws:FindFirstChild("Biscotte") end, 20))
+	verifier("ambiance remise", ws:GetAttribute("Traversee") == 0)
+
+	-- Boutique
+	local Action = jeu:GetService("ReplicatedStorage").Action
+	Action.OnServerEvent:Fire(a, "Lune")
+	verifier("achat refusé sans pièces", a:GetAttribute("Trainee") == "" and a:GetAttribute("Pieces") == 80)
+	Action.OnServerEvent:Fire(a, 12) Action.OnServerEvent:Fire(a, "Pirate")
+	cacheModules[jeu:GetService("ServerScriptService").Server.Donnees:GetFullName()].gagner(a, 100)
+	Action.OnServerEvent:Fire(a, "Lune")
+	verifier("traînée achetée et portée", a:GetAttribute("Trainee") == "Lune" and a:GetAttribute("Pieces") == 80 and ra:FindFirstChild("Trainee") ~= nil)
+	Action.OnServerEvent:Fire(a, "Lune")
+	verifier("traînée retirée sans repayer", a:GetAttribute("Trainee") == "" and a:GetAttribute("Pieces") == 80 and ra:FindFirstChild("Trainee") == nil)
+
+	-- Manche 2 : Alice se fait toucher, Bruno arrive en cours de route
+	verifier("deuxième manche", attendre(function() return ws:GetAttribute("Phase") == "Course" end, 40))
+	ra.CFrame = CFrame.new(0, 3, -130)
+	vraiTask.wait(0.2 / VITESSE)
+	local lapin
+	for _, m in ws:GetChildren() do if m:FindFirstChild("Masque") and m ~= a.Character then lapin = m end end
+	if a:GetAttribute("Role") == "Coureur" and lapin then
+		attendre(function()
+			if lapin.Parent then ra.CFrame = lapin.HumanoidRootPart.CFrame end
+			return a:GetAttribute("Role") == "Lapin"
+		end, 6)
+	end
+	verifier("touchée : elle devient lapin", a:GetAttribute("Role") == "Lapin" and a.Character:FindFirstChild("Masque") ~= nil)
+	verifier("et reste étourdie un instant", (a:GetAttribute("Etourdi") or 0) > horloge() - 1)
+	local b = ajouter("Bruno", 2, "de-de")
+	verifier("arrivée en pleine manche : rejoint les lapins", attendre(function() return b:GetAttribute("Role") == "Lapin" end, 5))
+	-- Alice chasse : elle attrape un robot
+	attendre(function() return horloge() > (a:GetAttribute("Etourdi") or 0) + 0.3 end, 5)
+	local avant, prises = a:GetAttribute("Pieces"), false
+	prises = attendre(function()
+		for _, m in ws:GetChildren() do
+			local r = m:FindFirstChild("HumanoidRootPart")
+			if r and m:FindFirstChildOfClass("Humanoid") and not m:FindFirstChild("Masque") and math.abs(r.CFrame.Position.Z) < 110 then
+				ra.CFrame = r.CFrame
+				break
+			end
+		end
+		return a:GetAttribute("Pieces") >= avant + 15
+	end, 100)
+	verifier("lapin : capture payée", prises)
+	verifier("la manche se termine", attendre(function() return ws:GetAttribute("Phase") == "Resultats" end, 200))
+	Players.PlayerRemoving:Fire(b)
+	table.remove(joueurs, 2)
+	-- Manches 3 à 6 : le jeu tourne tout seul, et Alice finit par commencer en lapin
+	local debutLapin, coureursGagnent = false, 0
+	for _ = 1, 4 do
+		if not attendre(function() return ws:GetAttribute("Phase") == "Depart" end, 60) then break end
+		vraiTask.wait(0.3 / VITESSE)
+		debutLapin = debutLapin or a:GetAttribute("Role") == "Lapin"
+		if not attendre(function() return ws:GetAttribute("Phase") == "Resultats" end, 220) then break end
+		print("  survivants : " .. ws:GetAttribute("Coureurs"))
+		coureursGagnent += if ws:GetAttribute("Coureurs") > 0 then 1 else 0
+	end
+	print("  Alice a commencé en lapin : " .. tostring(debutLapin) .. " ; coureurs gagnants " .. coureursGagnent .. "/4")
+	verifier("les manches s'enchaînent", ws:GetAttribute("Phase") == "Resultats")
+	Players.PlayerRemoving:Fire(a)
+	table.remove(joueurs, 1)
+	verifier("progression sauvegardée", stockage.j_1 and stockage.j_1.Possede == "Lune" and stockage.j_1.Victoires >= 1)
+	verifier("aucun robot perdu hors du terrain (" .. sorties .. ")", sorties == 0)
+	verifier("aucune alerte", #alertes == 0)
+	verifier("aucune erreur de script", #erreurs == 0)
+end, function(e) return tostring(e) .. "\n" .. debug.traceback() end)
+if not fini then print("TEST INTERROMPU " .. tostring(erreurTest)) echecs += 1 end
+print(if echecs == 0 then "TOUT EST BON" else echecs .. " ÉCHEC(S)")
+process.exit(if echecs == 0 then 0 else 1)
