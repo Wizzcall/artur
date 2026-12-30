@@ -52,6 +52,7 @@ function Style.bouton(parent, props, plein, clic)
 		Font = Style.Titre,
 		TextColor3 = Style.Ivoire,
 		TextSize = 28,
+		Text = "",
 		BackgroundColor3 = if plein then Style.Sang else Style.Nuit,
 		BackgroundTransparency = if plein then 0.05 else 0.25,
 		BorderSizePixel = 0,

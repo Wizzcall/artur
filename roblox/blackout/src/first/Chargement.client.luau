@@ -18,7 +18,7 @@ local gui = creer("ScreenGui", { Name = "Chargement", ScreenInsets = Enum.Screen
 local noir = creer("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(), BorderSizePixel = 0 }, gui)
 local fond = creer("ImageLabel", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Image = FOND, ScaleType = Enum.ScaleType.Crop }, noir)
 local titre = creer("ImageLabel", { Position = UDim2.fromScale(0.07, 0.07), Size = UDim2.fromScale(0.42, 0.42), BackgroundTransparency = 1, Image = TITRE, ScaleType = Enum.ScaleType.Fit }, noir)
-local message = creer("TextLabel", { AnchorPoint = Vector2.new(1, 1), Position = UDim2.fromScale(0.94, 0.94), Size = UDim2.fromScale(0.4, 0.06), BackgroundTransparency = 1, Text = "Elle se réveille...", Font = Enum.Font.SpecialElite, TextScaled = true, TextColor3 = Color3.fromRGB(226, 218, 200), TextStrokeTransparency = 0.4, TextXAlignment = Enum.TextXAlignment.Right }, noir)
+local message = creer("TextLabel", { AnchorPoint = Vector2.new(1, 1), Position = UDim2.fromScale(0.94, 0.94), Size = UDim2.fromScale(0.4, 0.06), BackgroundTransparency = 1, Text = ({ fr = "Elle se réveille...", de = "Sie wacht auf ...", es = "Se está despertando..." })[string.sub(Players.LocalPlayer.LocaleId, 1, 2)] or "She is waking up...", Font = Enum.Font.SpecialElite, TextScaled = true, TextColor3 = Color3.fromRGB(226, 218, 200), TextStrokeTransparency = 0.4, TextXAlignment = Enum.TextXAlignment.Right }, noir)
 ReplicatedFirst:RemoveDefaultLoadingScreen()
 task.spawn(function()
 	pcall(function()

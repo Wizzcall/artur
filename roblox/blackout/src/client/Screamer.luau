@@ -311,8 +311,7 @@ function SCENES.Bond(noir, camera)
 	assaut(noir, camera, 1.15, 0, false, false)
 	Sons.silence()
 	task.wait(0.5)
-	Voix.menacer()
-	task.wait(0.8 + math.random() * 0.6) -- on croit que c'est fini
+	task.wait(math.clamp(Voix.menacer(), 0.8, 2.6) + math.random() * 0.4) -- on croit que c'est fini
 	assaut(noir, camera, 1.5, 0.45, true, true)
 end
 -- Ses pas tournent autour de toi dans le noir. Ils s'arrêtent. Juste devant.
@@ -326,8 +325,8 @@ function SCENES.Pas(noir, camera)
 	end
 	Sons.silence()
 	task.wait(0.5)
-	Voix.menacer() -- dans le noir, tout contre ton oreille
-	task.wait(1.1 + math.random() * 0.4)
+	-- dans le noir, tout contre ton oreille
+	task.wait(math.clamp(Voix.menacer(), 1, 2.6) + math.random() * 0.3)
 	Screamer.guetter(camera, 3.6, 1)
 	basse.Range, face.Range = 24, 20
 	basse.Brightness, face.Brightness = 0.6, 0.45

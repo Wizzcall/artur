@@ -14,6 +14,9 @@ local TACTILE = UserInputService.TouchEnabled
 local bouton, jauge, contour, libelle, icone
 local bas, basContour, basTexte
 local souffle, souffleContour, consigne
+local action, actionContour, actionTexte, actionObjet
+local affichees = {} -- [invite] = { marque, contour, étiquette } : ce qui est à portée de main
+local visee -- l'invite devant soi, celle que le bouton déclenche
 local function retenir(v)
 	if Commandes.retient ~= v then
 		Commandes.retient = v
@@ -90,6 +93,28 @@ function Commandes.creer(hud)
 		Commandes.sprint = false
 	end)
 
+	-- ACTION : ouvre, prend ou lit ce qu'on a devant soi. Plus besoin de toucher la porte.
+	action = rond(hud, 132, { Name = "Agir", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -37, 1, -196), BackgroundColor3 = Style.Sang, BackgroundTransparency = 0.1, Visible = false })
+	actionContour = Style.contour(action, Style.Ivoire, 4, 0)
+	actionTexte = Style.texte(action, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.82, 0.56), Font = Style.Titre, TextScaled = true, TextWrapped = true, ZIndex = 3 })
+	Style.creer("UITextSizeConstraint", { MaxTextSize = 30, MinTextSize = 12 }, actionTexte)
+	actionObjet = Style.texte(hud, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -182, 1, -250), Size = UDim2.fromOffset(300, 26), TextSize = 17, TextColor3 = Style.Or, TextStrokeTransparency = 0.35, TextXAlignment = Enum.TextXAlignment.Right, Visible = false })
+	local tenue
+	action.InputBegan:Connect(function(entree)
+		if visee and (entree.UserInputType == Enum.UserInputType.Touch or entree.UserInputType == Enum.UserInputType.MouseButton1) then
+			tenue = visee
+			actionContour.Thickness = 8
+			tenue:InputHoldBegin()
+		end
+	end)
+	action.InputEnded:Connect(function(entree)
+		if tenue and (entree.UserInputType == Enum.UserInputType.Touch or entree.UserInputType == Enum.UserInputType.MouseButton1) then
+			tenue:InputHoldEnd()
+			tenue = nil
+			actionContour.Thickness = 4
+		end
+	end)
+
 	-- RETENIR SON SOUFFLE : à maintenir quand elle écoute à la porte de l'armoire
 	souffle = rond(hud, 172, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -34, 1, -40), BackgroundColor3 = Style.Sang, BackgroundTransparency = 0.15, Visible = false })
 	souffleContour = Style.contour(souffle, Style.Ivoire, 5, 0)
@@ -160,9 +185,87 @@ function Commandes.actualiser(visible, ratio, court, epuise, inspecte)
 end
 
 ------------------------------------------------ invites d'interaction
+-- Choisit, parmi ce qui est à portée, ce que le joueur regarde (appelé à chaque image)
+function Commandes.viser(oeil, visible, cache)
+	local meilleure, note = nil, -math.huge
+	if visible and TACTILE then
+		for invite in affichees do
+			local part = invite.Parent
+			if part and invite.Enabled then
+				local vers = part.CFrame.Position - oeil.Position
+				local d = vers.Magnitude
+				local face = if d < 0.5 then 1 else vers.Unit:Dot(oeil.LookVector)
+				-- Collé à l'objet (ou dans l'armoire), l'angle ne veut plus rien dire
+				if face > 0.3 or d < 3.5 or cache then
+					local n = face * 10 - d * 0.5
+					if n > note then
+						meilleure, note = invite, n
+					end
+				end
+			end
+		end
+	end
+	if visee ~= meilleure then
+		for _, i in { visee, meilleure } do
+			local a = i and affichees[i]
+			if a then
+				a.marque.Size = UDim2.fromOffset(if i == meilleure then 26 else 14, if i == meilleure then 26 else 14)
+				a.marque.BackgroundColor3 = if i == meilleure then Style.Or else Style.Ivoire
+			end
+		end
+		visee = meilleure
+	end
+	action.Visible, actionObjet.Visible = visee ~= nil, visee ~= nil
+	if visee then
+		if actionTexte:GetAttribute("Source") ~= visee.ActionText then
+			actionTexte:SetAttribute("Source", visee.ActionText)
+			actionTexte.Text = visee.ActionText
+		end
+		if actionObjet:GetAttribute("Source") ~= visee.ObjectText then
+			actionObjet:SetAttribute("Source", visee.ObjectText)
+			actionObjet.Text = visee.ObjectText
+		end
+	end
+end
+function Commandes.visee()
+	return visee
+end
+
+-- Sur téléphone, tout ce qui est à portée est signalé d'un point : c'est le regard qui choisit
+local function toutMontrer(o)
+	if TACTILE and not UserInputService.KeyboardEnabled and not UserInputService.GamepadEnabled and o:IsA("ProximityPrompt") then
+		o.Exclusivity = Enum.ProximityPromptExclusivity.AlwaysShow
+	end
+end
 function Commandes.invites(gui)
+	workspace.DescendantAdded:Connect(toutMontrer)
+	for _, o in workspace:GetDescendants() do
+		toutMontrer(o)
+	end
+	ProximityPromptService.PromptHidden:Connect(function(invite)
+		local a = affichees[invite]
+		affichees[invite] = nil
+		if a then
+			a.panneau:Destroy()
+		end
+	end)
 	ProximityPromptService.PromptShown:Connect(function(invite)
 		if invite.Style ~= Enum.ProximityPromptStyle.Custom then
+			return
+		end
+		if TACTILE then
+			local ancienne = affichees[invite]
+			if ancienne then
+				ancienne.panneau:Destroy()
+			end
+			local p = Style.creer("BillboardGui", { Name = "Point", Adornee = invite.Parent, AlwaysOnTop = true, LightInfluence = 0, ResetOnSpawn = false, Size = UDim2.fromOffset(40, 40) }, gui)
+			local marque = Style.creer("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(14, 14), BackgroundColor3 = Style.Ivoire, BackgroundTransparency = 0.15, BorderSizePixel = 0 }, p)
+			Style.arrondir(marque, "rond")
+			Style.contour(marque, Style.Nuit, 2, 0.3)
+			affichees[invite] = { panneau = p, marque = marque }
+			if visee == invite then
+				visee = nil -- redessinée à la prochaine image
+			end
 			return
 		end
 		local panneau = Style.creer("BillboardGui", {
@@ -181,21 +284,11 @@ function Commandes.invites(gui)
 			TextColor3 = Style.Ivoire,
 			TextSize = 38,
 			Active = true,
-			Text = if TACTILE then "" else "E",
+			Text = "E",
 		})
 		Style.contour(b, Style.Ivoire, 2.5, 0.1)
 		local echelle = Style.creer("UIScale", { Scale = 0.5 }, b)
 		TweenService:Create(echelle, TweenInfo.new(0.18, Enum.EasingStyle.Back), { Scale = 1 }):Play()
-		if TACTILE then
-			local point = Style.creer("Frame", {
-				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.fromScale(0.5, 0.5),
-				Size = UDim2.fromOffset(30, 30),
-				BackgroundColor3 = Style.Ivoire,
-				BorderSizePixel = 0,
-			}, b)
-			Style.arrondir(point, "rond")
-		end
 		local titre = Style.texte(panneau, {
 			Position = UDim2.fromOffset(0, 88),
 			Size = UDim2.new(1, 0, 0, 28),

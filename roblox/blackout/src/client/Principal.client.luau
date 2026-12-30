@@ -12,10 +12,12 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Monstre = require(Shared:WaitForChild("Monstre"))
 local Plan = require(Shared:WaitForChild("Plan"))
+local Langue = require(Shared:WaitForChild("Langue"))
 local Dossier = script.Parent
 local Style = require(Dossier:WaitForChild("Style"))
 local Sons = require(Dossier:WaitForChild("Sons"))
 local Voix = require(Dossier:WaitForChild("Voix"))
+local Traduction = require(Dossier:WaitForChild("Traduction"))
 local Traque = require(Dossier:WaitForChild("Traque"))
 local Screamer = require(Dossier:WaitForChild("Screamer"))
 local Bave = require(Dossier:WaitForChild("Bave"))
@@ -140,15 +142,16 @@ Commandes.creer(hud)
 Commandes.invites(gui)
 
 -- Sous-titres et messages : visibles aussi sur fond noir
-local sousTitre = creer("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -48), Size = UDim2.fromOffset(620, 92), BackgroundTransparency = 1 }, recit)
+local sousTitre = creer("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -48), Size = UDim2.fromOffset(740, 116), BackgroundTransparency = 1 }, recit)
 local quiParle = texte(sousTitre, { Size = UDim2.new(1, 0, 0, 24), TextSize = 17, TextStrokeTransparency = 0.5 })
-local parole = texte(sousTitre, { Position = UDim2.fromOffset(0, 26), Size = UDim2.new(1, 0, 0, 66), Font = Style.Titre, TextSize = 28, TextWrapped = true, TextStrokeTransparency = 0.3, TextYAlignment = Enum.TextYAlignment.Top })
+local parole = texte(sousTitre, { Position = UDim2.fromOffset(0, 26), Size = UDim2.new(1, 0, 0, 90), Font = Style.Titre, TextSize = 28, TextWrapped = true, TextStrokeTransparency = 0.3, TextYAlignment = Enum.TextYAlignment.Top })
 local info = texte(recit, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.24), Size = UDim2.fromOffset(680, 36), Font = Style.Titre, TextSize = 25, TextTransparency = 1, TextStrokeTransparency = 1 })
 
 local numeroParole, numeroInfo = 0, 0
 local COULEURS = { Toi = Style.Gris, Emma = Color3.fromRGB(196, 142, 158), Maissan = Color3.fromRGB(128, 158, 206), ["La Veilleuse"] = Color3.fromRGB(214, 48, 40), Mamie = Color3.fromRGB(150, 170, 206) }
 local finParole = 0
 local function sousTitrer(qui, contenu, duree)
+	contenu = Langue.traduire(contenu)
 	finParole = os.clock() + duree
 	numeroParole += 1
 	local n = numeroParole
@@ -166,12 +169,19 @@ local function sousTitrer(qui, contenu, duree)
 		quiParle.Text, parole.Text = "", ""
 	end
 end
-Dialogue.OnClientEvent:Connect(sousTitrer)
+Dialogue.OnClientEvent:Connect(function(qui, contenu, duree)
+	if not Screamer.actif then -- pendant un screamer, il n'y a que lui
+		Voix.dire(qui, contenu)
+	end
+	sousTitrer(qui, contenu, duree)
+end)
 -- Ses marmonnements ne coupent jamais un dialogue de l'histoire
 Voix.parler = function(contenu, duree)
-	if os.clock() > finParole then
+	local libre = os.clock() > finParole and not Screamer.actif
+	if libre then
 		task.spawn(sousTitrer, "La Veilleuse", contenu, duree)
 	end
+	return libre
 end
 Notifier.OnClientEvent:Connect(function(contenu)
 	numeroInfo += 1
@@ -333,6 +343,29 @@ boutonLumiere = bouton(menu, { AnchorPoint = Vector2.new(1, 1), Position = UDim2
 	Lighting.ExposureCompensation = exposition
 end)
 texte(menu, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 64, 1, -36), Size = UDim2.fromOffset(400, 44), Text = "Mets un casque. Joue dans le noir.\nContient des screamers.", TextSize = 16, TextColor3 = Style.Gris, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top })
+texte(menu, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 64, 1, -12), Size = UDim2.fromOffset(400, 16), Text = "Voix : Kokoro (SIWIS, CC-BY)", TextSize = 11, TextColor3 = Style.Gris, TextTransparency = 0.35, TextXAlignment = Enum.TextXAlignment.Left })
+
+-- La langue : celle du compte Roblox au départ, modifiable ici
+local boutonsLangue = {}
+for i, l in Langue.Ordre do
+	boutonsLangue[l] = bouton(menu, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -60 - (4 - i) * 117, 1, -206), Size = UDim2.fromOffset(109, 46), Text = Langue.Noms[l], TextSize = 20 }, false, function()
+		Action:FireServer("Langue", l)
+	end)
+end
+local langueEntendue
+local function actualiserLangue()
+	local l = attribut("Langue", nil) or Langue.depuisLocale(moi.LocaleId)
+	if l == langueEntendue then
+		return
+	end
+	langueEntendue = l
+	Traduction.choisir(l)
+	Voix.precharger()
+	for nom, b in boutonsLangue do
+		b.BackgroundColor3 = if nom == l then Style.Sang else Style.Nuit
+		b.BackgroundTransparency = if nom == l then 0.05 else 0.25
+	end
+end
 
 ------------------------------------------------ vestibule : choix de la nuit
 local TEINTES = { Facile = Color3.fromRGB(104, 190, 126), Moyen = Color3.fromRGB(232, 162, 70), Difficile = Color3.fromRGB(214, 48, 40) }
@@ -547,15 +580,21 @@ local function afficherCarton(contenu, duree, police, taille)
 	task.wait(0.7)
 end
 
+-- Carton lu à voix haute, dans la langue du joueur
+local function raconter(c)
+	Voix.dire(c[3] or "Toi", c[1])
+	afficherCarton(c[1], Langue.dureeCarte(c))
+end
+
 local EFFETS = {}
 local enCinematique = false
 function EFFETS.Intro()
 	numeroCarton += 1
 	enCinematique = true
 	noir.BackgroundTransparency = 0
-	afficherCarton("23 h 47.\nTon téléphone a sonné. Un numéro que tu connais par cœur :\ncelui de la maison de Mamie.", 4.4)
-	afficherCarton("La ligne est coupée depuis dix ans.\nDepuis la nuit où ta petite sœur Emma et Maissan,\nson inséparable amie, ont disparu ensemble.", 4.2)
-	afficherCarton("Tu as pris la voiture.", 1.9)
+	for _, c in Config.Intro do
+		raconter(c)
+	end
 	enCinematique = false
 	animer(noir, 2.2, { BackgroundTransparency = 1 })
 end
@@ -755,13 +794,12 @@ function EFFETS.Fin(bonne, gain, captures, semees)
 	noir.BackgroundTransparency = 0
 	Sons.jouer("Fin", 1.2)
 	task.wait(1.4)
+	for _, c in if bonne then Config.CartonsFin.Bonne else Config.CartonsFin.Mauvaise do
+		raconter(c)
+	end
 	if bonne then
-		afficherCarton("Tu cours sous la pluie, l'ours serré contre toi.\nDerrière, la maison s'éteint. Pièce après pièce.", 5)
-		afficherCarton("Dans l'herbe, deux petites filles te sourient, main dans la main.\nPuis il n'y a plus que la pluie.", 5)
 		afficherCarton("EMMA ET MAISSAN SONT LIBRES", 4.2, Style.Titre, 58)
 	else
-		afficherCarton("Tu cours jusqu'à la voiture. Tu roules jusqu'à l'aube.\nC'est fini.", 5)
-		afficherCarton("À 23 h 47, ton téléphone sonne.\n« Tu as oublié Nono... »", 5.2)
 		afficherCarton("ELLE VEILLE ENCORE", 4.2, Style.Titre, 70)
 	end
 	-- Le bilan de la nuit : de quoi se comparer entre amis
@@ -779,6 +817,7 @@ end)
 ------------------------------------------------ états
 local endurance, epuise = Config.EnduranceBase, false
 function actualiser()
+	actualiserLangue()
 	local s = statut()
 	local joue = s == "EnJeu"
 	moi.CameraMode = if joue then Enum.CameraMode.LockFirstPerson else Enum.CameraMode.Classic
@@ -847,6 +886,7 @@ Capture.OnClientEvent:Connect(function()
 	apresScreamer()
 end)
 actualiser()
+Traduction.demarrer()
 task.delay(1, function()
 	if statut() == "Menu" or statut() == "Hall" then
 		animer(noir, 2.5, { BackgroundTransparency = 1 })
@@ -990,6 +1030,7 @@ RunService.RenderStepped:Connect(function(dt)
 			epuise = false
 		end
 	end
+	Commandes.viser(camera.CFrame, joue and not inspecte and not note.Visible and not coffre.Visible, cache)
 	Commandes.actualiser(joue and not cache, endurance / maximum, court, epuise, joue and inspecte)
 	local bloque = note.Visible or coffre.Visible or enCinematique or not joue
 	if h and s == "Hall" then

@@ -3,6 +3,7 @@ local DataStoreService = game:GetService("DataStoreService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
+local Langue = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Langue"))
 local Donnees = {}
 local profils = {} -- [Player] = { data = {...}, sauvegardable = bool }
 
@@ -22,6 +23,7 @@ local function publier(joueur)
 	for _, cle in { "Pieces", "Fins", "Lampe", "Endurance", "Jetons", "Frayeurs" } do
 		joueur:SetAttribute(cle, d[cle])
 	end
+	joueur:SetAttribute("Langue", d.Langue or Langue.depuisLocale(joueur.LocaleId))
 	local stats = joueur:FindFirstChild("leaderstats")
 	if stats then
 		stats["Pièces"].Value = d.Pieces

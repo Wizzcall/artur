@@ -6,6 +6,7 @@ local TeleportService = game:GetService("TeleportService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Plan = require(Shared:WaitForChild("Plan"))
+local Langue = require(Shared:WaitForChild("Langue"))
 local Dossier = script.Parent
 local Carte = require(Dossier:WaitForChild("Carte"))
 local Veilleuse = require(Dossier:WaitForChild("Veilleuse"))
@@ -121,8 +122,29 @@ local function gains()
 end
 
 ------------------------------------------------ outils de narration
+-- À plusieurs, chacun entend sa langue : on attend la plus longue
+local function plusLongue(calcul)
+	local d = 0
+	for _, j in Players:GetPlayers() do
+		if participe(j) then
+			d = math.max(d, calcul(j:GetAttribute("Langue") or "fr"))
+		end
+	end
+	return d
+end
+local function cartons(liste) -- temps ajouté par la lecture à voix haute
+	return plusLongue(function(l)
+		local d = 0
+		for _, c in liste do
+			d += Langue.dureeCarte(c, l) - c[2]
+		end
+		return d
+	end)
+end
 local function parler(qui, texte, duree)
-	local d = duree or 1.6 + #texte * 0.055
+	local d = math.max(duree or 1.6 + #texte * 0.045, plusLongue(function(l)
+		return Langue.duree(qui, texte, l) + 0.2
+	end))
 	for _, j in Players:GetPlayers() do
 		if participe(j) then
 			Dialogue:FireClient(j, qui, texte, d)
@@ -255,7 +277,8 @@ local function chapitre1()
 	ours = false
 	table.clear(photos)
 	objectif("")
-	task.wait(17) -- texte d'introduction côté client
+	task.wait(1) -- le temps que chacun entre dans la partie
+	task.wait(16 + cartons(Config.Intro)) -- texte d'introduction côté client
 	objectif("Entre dans la maison", Vector3.new(0, 4.5, 24))
 	parler("Toi", "Dix ans... Rien n'a changé.")
 	attendre(function()
@@ -776,7 +799,7 @@ local function finir()
 			Effet:FireClient(j, "Fin", bonne, gain, captures, semees)
 		end
 	end
-	task.wait(32)
+	task.wait(32 + cartons(if bonne then Config.CartonsFin.Bonne else Config.CartonsFin.Mauvaise))
 	for _, j in Players:GetPlayers() do
 		if j:GetAttribute("Statut") == "Fin" then
 			j:SetAttribute("Statut", "Menu")
@@ -1085,6 +1108,10 @@ Action.OnServerEvent:Connect(function(joueur, action, cle)
 				Boutique.acheterProduit(joueur, "Reanimation")
 			end
 		end
+	elseif action == "Langue" and type(cle) == "string" and table.find(Langue.Ordre, cle) then
+		Donnees.modifier(joueur, function(d)
+			d.Langue = cle
+		end)
 	elseif type(cle) == "string" then
 		if action == "Code" and coffreOuvert then
 			coffreOuvert(joueur, cle)

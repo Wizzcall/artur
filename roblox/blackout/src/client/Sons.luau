@@ -63,9 +63,19 @@ function Sons.jouer(nom, volume, vitesse)
 	return s
 end
 
+-- Pendant qu'une voix parle, la pluie, le vent et la musique s'effacent
+local FOND = { Pluie = true, Vent = true, Ambiance = true, MusiqueHall = true }
+local finVoix = 0
+function Sons.discret(duree)
+	finVoix = math.max(finVoix, os.clock() + duree)
+end
+
 -- Boucle dont le volume glisse doucement vers la valeur demandée (à appeler à chaque image)
 function Sons.boucle(nom, volume, dt)
 	local s = Sons.obtenir(nom, true)
+	if FOND[nom] and os.clock() < finVoix then
+		volume *= 0.4
+	end
 	s.Volume += (Sons.niveau(nom, volume) - s.Volume) * math.min(1, dt * 1.6)
 	if s.Volume > 0.01 and not s.IsPlaying then
 		s:Play()

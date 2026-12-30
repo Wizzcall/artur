@@ -133,8 +133,11 @@ Config.Gains = {
 	Bris = 1.4,
 }
 
--- Ce qu'elle marmonne quand elle rôde tout près (voix de synthèse française de Roblox)
-Config.VoixMonstre = "402"
+-- Ce qu'elle marmonne quand elle rôde tout près (répliques enregistrées : voir outils/voix.py)
+-- Synthèse de Roblox : pour dire ton nom, et pour les langues sans enregistrement
+Config.VoixMonstre = { fr = "402", en = "2", de = "202", es = "102" }
+Config.VoixToi = { fr = "401", en = "1", de = "201", es = "101" }
+Config.Timbres = { Toi = { 0, 0.95 }, Emma = { 5, 0.95 }, Maissan = { 3, 0.9 }, Mamie = { -2, 0.8 }, ["La Veilleuse"] = { -7, 0.8 } } -- demi-tons, débit
 Config.Paroles = {
 	"Dodo... l'enfant do...",
 	"Je sens ta peur, mon petit.",
@@ -150,15 +153,36 @@ Config.Paroles = {
 Config.ParolesChasse = {
 	"TROUVÉ !",
 	"Ne cours pas dans la maison !",
-	"Reviens te coucher !",
 	"Donne-moi ta peau !",
 }
 
 -- Elle connaît ton nom : quand elle perd ta trace, et parfois quand elle rôde
-Config.ParolesNom = { "{nom}... je sais que tu es là.", "Viens voir Mamie, {nom}.", "{nom}... sors de ta cachette.", "Je sens ton odeur, {nom}." }
+Config.ParolesNom = { -- avec ton nom ; à défaut, sans
+	{ "{nom}... je sais que tu es là.", "Je sais que tu es là." },
+	{ "Viens voir Mamie, {nom}.", "Viens voir Mamie." },
+	{ "{nom}... sors de ta cachette.", "Sors de ta cachette." },
+	{ "Je sens ton odeur, {nom}.", "Je sens ton odeur." },
+}
 Config.PiecesSemee = 10 -- bonus de fin par poursuite semée (10 au maximum)
 Config.LenteurBave = 0.65 -- marcher dans sa bave ralentit
 -- Ce qu'elle te dit au moment où elle t'attrape
-Config.ParolesCapture = { "Je t'ai trouvé.", "Tu es à moi.", "Ouvre la bouche.", "Mamie a faim." }
+Config.ParolesCapture = { "Je t'ai trouvé.", "Je sens ta peur, mon petit.", "Mamie a faim." }
+
+-- Cartons lus à voix haute : { texte, durée minimale, voix }
+Config.Intro = {
+	{ "23 h 47.\nTon téléphone a sonné. Un numéro que tu connais par cœur :\ncelui de la maison de Mamie.", 4.4 },
+	{ "La ligne est coupée depuis dix ans.\nDepuis la nuit où ta petite sœur Emma et Maissan,\nson inséparable amie, ont disparu ensemble.", 4.2 },
+	{ "Tu as pris la voiture.", 1.9 },
+}
+Config.CartonsFin = {
+	Bonne = {
+		{ "Tu cours sous la pluie, l'ours serré contre toi.\nDerrière, la maison s'éteint. Pièce après pièce.", 5 },
+		{ "Dans l'herbe, deux petites filles te sourient, main dans la main.\nPuis il n'y a plus que la pluie.", 5 },
+	},
+	Mauvaise = {
+		{ "Tu cours jusqu'à la voiture. Tu roules jusqu'à l'aube.\nC'est fini.", 5 },
+		{ "À 23 h 47, ton téléphone sonne.\n« Tu as oublié Nono... »", 5.2, "Emma" },
+	},
+}
 
 return Config

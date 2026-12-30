@@ -90,22 +90,26 @@ end
 -- Un signal par instance et par événement
 local signaux = {}
 local function signalDe(inst, nom)
-	for _, e in signaux do
-		if e.inst == inst and e.nom == nom then
+	local liste = signaux[nom] or {}
+	signaux[nom] = liste
+	for _, e in liste do
+		if e.inst == inst then
 			return e.s
 		end
 	end
-	local e = { inst = inst, nom = nom, s = signal() }
-	table.insert(signaux, e)
+	local e = { inst = inst, s = signal() }
+	table.insert(liste, e)
 	return e.s
 end
+jeu:GetService("UserInputService").KeyboardEnabled = false
+jeu:GetService("UserInputService").GamepadEnabled = false
 for _, paire in {
 	{ "Instance", "AttributeChanged" }, { "ProximityPrompt", "Triggered" }, { "Humanoid", "Died" },
 	{ "Players", "PlayerAdded" }, { "Players", "PlayerRemoving" }, { "Player", "CharacterAdded" },
 	{ "RemoteEvent", "OnServerEvent" }, { "RemoteEvent", "OnClientEvent" },
 	{ "RunService", "Heartbeat" }, { "RunService", "RenderStepped" }, { "GuiButton", "Activated" },
 	{ "MarketplaceService", "PromptGamePassPurchaseFinished" },
-	{ "ProximityPromptService", "PromptShown" }, { "ProximityPrompt", "PromptHidden" }, { "GuiObject", "InputBegan" }, { "GuiObject", "InputEnded" },
+	{ "ProximityPromptService", "PromptShown" }, { "ProximityPromptService", "PromptHidden" }, { "Instance", "Destroying" }, { "Instance", "DescendantAdded" }, { "ProximityPrompt", "PromptHidden" }, { "GuiObject", "InputBegan" }, { "GuiObject", "InputEnded" },
 	{ "UserInputService", "InputBegan" }, { "UserInputService", "InputEnded" },
 } do
 	roblox.implementProperty(paire[1], paire[2], function(inst)
@@ -125,6 +129,9 @@ roblox.implementMethod("Instance", "WaitForChild", function(inst, nom)
 	end
 	error("WaitForChild infini : " .. nom)
 end)
+local pressions = {}
+roblox.implementMethod("ProximityPrompt", "InputHoldBegin", function(p) table.insert(pressions, p) end)
+roblox.implementMethod("ProximityPrompt", "InputHoldEnd", function() end)
 roblox.implementMethod("BasePart", "SetNetworkOwner", function() end)
 local sonsJoues = {}
 roblox.implementMethod("Sound", "Play", function(son)
@@ -133,6 +140,17 @@ roblox.implementMethod("Sound", "Play", function(son)
 end)
 roblox.implementMethod("Sound", "Stop", function(son) son.IsPlaying = false end)
 jeu:GetService("UserInputService").TouchEnabled = true
+-- Synthèse vocale : refuse au-delà de la limite de Roblox (1 + 6 par minute), texte trop long ou resté en français
+local synthese = { demandes = 0, jouees = {}, fautes = {} }
+roblox.implementMethod("AudioTextToSpeech", "LoadAsync", function(v)
+	synthese.demandes += 1
+	if #v.Text > 300 or v.Text:find("\n") or v.VoiceId == "" or v.AutoLocalize then table.insert(synthese.fautes, v.Text) end
+	v.IsLoaded, v.TimeLength = true, 2
+	return Enum.AssetFetchStatus.Success
+end)
+roblox.implementMethod("AudioTextToSpeech", "Play", function(v) table.insert(synthese.jouees, v.VoiceId .. " " .. v.Text) end)
+roblox.implementMethod("AudioTextToSpeech", "Pause", function() end)
+local LANGUE_ALICE = if process.args[1] == "francais" then "fr" else "de"
 roblox.implementMethod("StarterGui", "SetCoreGuiEnabled", function() end)
 roblox.implementMethod("TweenService", "Create", function(_, inst, _, props)
 	return { Play = function()
@@ -254,7 +272,27 @@ jeu.CreatorId = 999
 roblox.implementMethod("MarketplaceService", "PromptProductPurchase", function(_, j, id)
 	table.insert(achatsDemandes, { j, id })
 end)
+-- Tout ce que le jeu dit ou affiche doit exister dans les quatre langues, et chaque réplique être enregistrée
+local LangueTest
+local vus, oublies = {}, {}
+local function traduit(texte)
+	if type(texte) ~= "string" or vus[texte] or not LangueTest or not texte:find("%a%a") then return end
+	vus[texte] = true
+	local t = LangueTest.traduire(texte, "de")
+	if t == texte and not ({ Emma = 1, EMMA = 1, Maissan = 1, MAISSAN = 1, Maximum = 1, Robux = 1, Test = 1, VIP = 1, Shop = 1 })[texte] and not texte:find("Robux$") and not texte:find("^Voix : Kokoro") and not LangueTest.connus[texte] then
+		table.insert(oublies, texte)
+	end
+end
 roblox.implementMethod("RemoteEvent", "FireClient", function(r, j, ...)
+	local args = { ... }
+	if r.Name == "Notifier" or r.Name == "Effet" and (args[1] == "Note" or args[1] == "Titre" or args[1] == "Aide") then
+		for i = if r.Name == "Notifier" then 1 else 2, #args do traduit(if args[1] == "Titre" and i == 2 then string.upper(args[i]) else args[i]) end
+	elseif r.Name == "Dialogue" then
+		traduit(args[2])
+		for _, l in { "fr", "en", "de", "es" } do
+			if LangueTest and not LangueTest.clip(args[1], args[2], l) then table.insert(oublies, "VOIX " .. l .. " " .. args[1] .. " " .. args[2]) end
+		end
+	end
 	if ... == "Frayeur" then
 		frayeurs += 1
 	end
@@ -288,8 +326,12 @@ local function executer(script)
 	end
 	env.Instance = { new = function(classe)
 		local i = roblox.Instance.new(classe)
+		if classe == "TextLabel" or classe == "TextButton" then
+			i.TextFits = true
+		end
 		if classe == "Sound" then
 			i.IsPlaying = false
+			i.IsLoaded = true
 			i.TimePosition = 0
 		end
 		return i
@@ -326,6 +368,7 @@ local function ajouter(nom, id)
 	j.Name = nom
 	j.UserId = id
 	j.DisplayName = nom
+	j.LocaleId = if nom == "Alice" then LANGUE_ALICE .. "-" .. LANGUE_ALICE else "fr-fr"
 	local perso = roblox.Instance.new("Model")
 	local h = roblox.Instance.new("Humanoid")
 	h.Health = 100
@@ -387,6 +430,11 @@ local Shared = jeu:GetService("ReplicatedStorage").Shared
 local Plan = executer(Shared.Plan)
 local Config = executer(Shared.Config)
 cacheModules[Shared.Config:GetFullName()] = Config
+local Textes = executer(Shared.Textes)
+cacheModules[Shared.Textes:GetFullName()] = Textes
+LangueTest = executer(Shared.Langue)
+LangueTest.connus = { ["Français"] = true, English = true, Deutsch = true, ["Español"] = true }
+for _, v in Textes.Mots do LangueTest.connus[v[2]] = true end
 
 -- La maison et le pays de papier sont deux mondes : elle circule partout dans chacun
 local function monde(nom)
@@ -618,6 +666,17 @@ vraiTask.spawn(proteger, function() executer(jeu:GetService("ReplicatedFirst").F
 verifier("affiche de chargement", attendre(function() return a.PlayerGui:FindFirstChild("Chargement") ~= nil end, 2))
 verifier("affiche retirée, menu dessous", attendre(function() return a.PlayerGui:FindFirstChild("Chargement") == nil end, 12))
 verifier("menu affiché", gui.Menu.Visible and not gui.Hud.Visible)
+-- Le faux moteur ne signale pas les changements de texte : on le fait pour lui
+local function signalerTextes()
+	for _ = 1, 2 do
+		for _, o in a.PlayerGui:GetDescendants() do
+			if o:IsA("TextLabel") or o:IsA("TextButton") then signalDe(o, "propText"):Fire() end
+		end
+		for _, o in ws:GetDescendants() do
+			if o:IsA("TextLabel") then signalDe(o, "propText"):Fire() end
+		end
+	end
+end
 if process.args[1] == "apercu" then
 	local function noeud(o)
 		local e = { k = o.ClassName, n = o.Name, e = {} }
@@ -644,6 +703,7 @@ if process.args[1] == "apercu" then
 	end
 	local function sauver(nom)
 		vraiTask.wait(0.05)
+		signalerTextes()
 		fs.writeFile(process.args[2] .. "/ui_" .. nom .. ".json", json.encode("json", (function()
 			local n = noeud(gui)
 			for _, c in noeud(a.PlayerGui.BlackoutRecit).e do table.insert(n.e, c) end
@@ -669,8 +729,16 @@ if process.args[1] == "apercu" then
 	ws:SetAttribute("Cibles", "-10.4,4,20;18.6,3.4,13;-3,7,22")
 	ws:SetAttribute("Objectif", "Cherche dans la maison :  Fusibles 1/3   ·   Clé de la cave 0/1")
 	ws:SetAttribute("Vies", 2)
+	do -- une porte juste devant, pour voir le bouton d'action
+		local p, i = roblox.Instance.new("Part"), roblox.Instance.new("ProximityPrompt")
+		p.CFrame = cam.CFrame * CFrame.new(0, 0, -5)
+		i.Style, i.ActionText, i.ObjectText, i.Enabled = Enum.ProximityPromptStyle.Custom, "Se glisser dans le mur", "Journal d'Emma", true
+		i.Parent = p
+		p.Parent = ws
+		jeu:GetService("ProximityPromptService").PromptShown:Fire(i)
+	end
 	local rs = jeu:GetService("ReplicatedStorage")
-	rs.Dialogue.OnClientEvent:Fire("Emma", "Elle est réveillée. Si tu la vois, cours. Ou cache-toi dans une armoire.", 0.4)
+	rs.Dialogue.OnClientEvent:Fire("Emma", "Elle est réveillée. Si tu la vois, cache-toi dans une armoire. Et retiens ton souffle.", 0.4)
 	vraiTask.wait(0.3)
 	sauver("jeu")
 	a:SetAttribute("Cache", true)
@@ -679,7 +747,7 @@ if process.args[1] == "apercu" then
 	sauver("souffle")
 	a:SetAttribute("Cache", nil)
 	a:SetAttribute("Inspecte", nil)
-	rs.Effet.OnClientEvent:Fire("Note", "Journal d'Emma", "Mamie est morte lundi. Tout le monde a pleuré.\n\nMardi, elle est revenue me border.\n\nMercredi, le téléphone a sonné. C'était MA voix. Elle disait de monter.\n\nN'écoute pas ma voix. Ce n'est pas moi.\n\nElle imite ceux qu'on aime.")
+	rs.Effet.OnClientEvent:Fire("Note", "Sous une assiette encore chaude", (function() local k for f in Textes.Mots do if f:find("^La table est mise") then k = f end end return k end)())
 	sauver("note")
 	rs.Effet.OnClientEvent:Fire("Coffre")
 	sauver("coffre")
@@ -854,6 +922,84 @@ verifier("souffle remis à zéro en rentrant", not a:GetAttribute("Retient"))
 verifier("elle finit par attraper le joueur", attendre(function() return a:GetAttribute("Statut") == "Mort" end, 600) and not a:GetAttribute("Cache"))
 verifier("une vie perdue", ws:GetAttribute("Vies") == 4)
 verifier("écran de mort après le screamer", attendre(function() return a.PlayerGui.BlackoutRecit.Recit.Mort.Visible end, 15))
+-- Les langues : Alice joue en allemand, Bruno en français
+verifier("langue du compte reconnue", a:GetAttribute("Langue") == LANGUE_ALICE)
+agir(a, "Langue", "de")
+vraiTask.wait(1 / VITESSE)
+do
+	local function parcourir(lieu)
+		for _, o in lieu:GetDescendants() do
+			if o:IsA("TextLabel") or o:IsA("TextButton") then traduit(o.Text) end
+			if o:IsA("ProximityPrompt") then traduit(o.ActionText) traduit(o.ObjectText) end
+		end
+	end
+	parcourir(a.PlayerGui)
+	parcourir(ws)
+	local menu = a.PlayerGui.Blackout.Menu
+	local jouer
+	for _, o in menu:GetChildren() do
+		if o:IsA("TextButton") and o.Text == "Spielen" then jouer = o end
+	end
+	verifier("menu affiché en allemand", jouer ~= nil)
+	signalerTextes()
+	local restes = {}
+	for _, o in a.PlayerGui:GetDescendants() do
+		if (o:IsA("TextLabel") or o:IsA("TextButton")) and LangueTest.traduire(o.Text, "de") ~= o.Text and not LangueTest.connus[o.Text] then table.insert(restes, o.Text) end
+	end
+	verifier("aucun texte resté en français à l'écran " .. table.concat(restes, " | "), #restes == 0)
+	for _, l in { "es", "fr", "en", "de" } do
+		agir(a, "Langue", l)
+		vraiTask.wait(1 / VITESSE)
+		verifier("changement de langue : " .. l, a:GetAttribute("Langue") == l and jouer.Text == ({ es = "Jugar", fr = "Jouer", en = "Play", de = "Spielen" })[l])
+	end
+	agir(a, "Langue", "xx")
+	verifier("langue inconnue refusée", a:GetAttribute("Langue") == "de")
+	verifier("phrase à trous", LangueTest.traduire("Cherche dans la maison :  Fusibles 2/3   ·   Clé de la cave 0/1", "en") == "Search the house:  Fuses 2/3   ·   Basement key 0/1" and LangueTest.traduire("Viens voir Mamie, Zo%é.", "es") == "Ven con la abuela, Zo%é.")
+	agir(a, "Langue", LANGUE_ALICE)
+	vraiTask.wait(1 / VITESSE)
+	if LANGUE_ALICE == "fr" then
+		verifier("voix enregistrées jouées : histoire et monstre (" .. (sonsJoues.Voix_recit or 0) .. ", " .. (sonsJoues.Voix_monstre or 0) .. ")", (sonsJoues.Voix_recit or 0) >= 15)
+	else
+		local allemandes = 0
+		for _, t in synthese.jouees do if t:find("^20[12] ") then allemandes += 1 end end
+		verifier("voix de synthèse jouées en allemand (" .. allemandes .. ", " .. synthese.demandes .. " demandes)", allemandes >= 15)
+	end
+	verifier("synthèse : demandes conformes " .. table.concat(synthese.fautes, " | "), #synthese.fautes == 0)
+end
+-- Le bouton d'action : il déclenche ce qu'on regarde, pas ce qui est derrière
+do
+	local C
+	for nom, m in cacheModules do if nom:find("Commandes") then C = m end end
+	local service = jeu:GetService("ProximityPromptService")
+	local function objet(z)
+		local p = roblox.Instance.new("Part")
+		p.CFrame = CFrame.new(500, 4, z)
+		local i = roblox.Instance.new("ProximityPrompt")
+		i.Style, i.ActionText, i.ObjectText, i.Enabled = Enum.ProximityPromptStyle.Custom, "Ouvrir", "", true
+		i.Parent = p
+		p.Parent = ws
+		service.PromptShown:Fire(i)
+		return i
+	end
+	local devant, derriere = objet(-6), objet(4)
+	local oeil = CFrame.lookAt(Vector3.new(500, 4, 0), Vector3.new(500, 4, -10))
+	C.viser(oeil, true, false)
+	verifier("bouton : vise la porte devant soi", C.visee() == devant)
+	C.viser(CFrame.lookAt(Vector3.new(500, 4, 0), Vector3.new(500, 4, 10)), true, false)
+	verifier("bouton : se retourner change la cible", C.visee() == derriere)
+	local b = a.PlayerGui.Blackout.Hud.Agir
+	C.viser(CFrame.lookAt(Vector3.new(500, 4, 0), Vector3.new(500, 4, 10)), true, false) -- la boucle du jeu a pu passer entre-temps
+	verifier("bouton visible", b.Visible)
+	C.viser(CFrame.lookAt(Vector3.new(500, 4, 0), Vector3.new(500, 4, 10)), true, false)
+	b.InputBegan:Fire({ UserInputType = Enum.UserInputType.Touch })
+	verifier("bouton : l'appui déclenche", pressions[#pressions] == derriere)
+	b.InputEnded:Fire({ UserInputType = Enum.UserInputType.Touch })
+	service.PromptHidden:Fire(derriere)
+	C.viser(CFrame.lookAt(Vector3.new(500, 4, 0), Vector3.new(500, 4, 10)), true, false)
+	verifier("bouton : disparaît quand il n'y a rien", C.visee() == nil and not b.Visible)
+	service.PromptHidden:Fire(devant)
+	devant.Parent:Destroy() derriere.Parent:Destroy()
+end
 verifier("cri joué", (sonsJoues.Cri or 0) >= 1)
 agir(a, "Continuer")
 verifier("réveil dans la chambre", a:GetAttribute("Statut") == "EnJeu" and Plan.zoneDe(ra.CFrame.Position.X, ra.CFrame.Position.Y - 3, ra.CFrame.Position.Z) == "MaChambre")
@@ -885,15 +1031,11 @@ utiliser(porte(24, 0, -10.5))
 verifier("cave ouverte avec la clé", not porte(24, 0, -10.5).CanCollide)
 -- Lui échapper : elle court après le joueur, il disparaît, elle finit par renoncer
 local semee = false
-for _ = 1, 8 do
+for essai = 1, 8 do
 	placer("Couloir")
 	if attendre(function() return ws.Veilleuse:GetAttribute("Mode") == "Poursuite" or a:GetAttribute("Statut") == "Mort" end, 120) and a:GetAttribute("Statut") == "EnJeu" then
-		-- La pièce la plus éloignée d'elle : hors de vue pendant les cinq secondes où elle suit encore la piste
-		local loin, d = "SalleDeBain", 0
-		for _, nom in { "SalleDeBain", "MaChambre", "Cave", "Bibliotheque", "Salon" } do
-			local e = (Plan.centre(nom) - corps.AlignPosition.Position) * Vector3.new(1, 3, 1)
-			if e.Magnitude > d then loin, d = nom, e.Magnitude end
-		end
+		-- Une cachette différente à chaque essai : certaines sont trop près d'elle pour lui échapper
+		local loin = ({ "MaChambre", "SalleDeBain", "Bibliotheque", "Cave" })[(essai - 1) % 4 + 1]
 		placer(loin)
 		semee = attendre(function() return (a:GetAttribute("Semees") or 0) >= 1 end, 20)
 	end
@@ -1221,6 +1363,8 @@ end
 for _, nom in { "Loquet", "GrincementCourt", "Claque", "Fermeture", "Pas", "Pas2", "Rale", "Grogne", "Sursaut", "Poursuite", "Approche", "MusiqueHall", "Hurlement", "Crissement" } do
 	verifier("son entendu : " .. nom, sonsJoues[nom] ~= nil)
 end
+for _, o in oublies do print("    sans traduction : " .. o:gsub("\n", " / ")) end
+verifier("tout est traduit et enregistré (" .. #oublies .. " oublis)", #oublies == 0)
 verifier("aucune erreur de script", #erreurs == 0)
 end, function(e)
 	return tostring(e) .. "\n" .. debug.traceback()
