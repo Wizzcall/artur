@@ -1,0 +1,114 @@
+{
+  "name": "Football",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "Shared": {
+        "$path": "src/shared"
+      }
+    },
+    "ReplicatedFirst": {
+      "First": {
+        "$path": "src/first"
+      }
+    },
+    "ServerScriptService": {
+      "Server": {
+        "$path": "src/server"
+      }
+    },
+    "StarterPlayer": {
+      "$properties": {
+        "CharacterWalkSpeed": 19,
+        "EnableMouseLockOption": false
+      },
+      "StarterPlayerScripts": {
+        "Client": {
+          "$path": "src/client"
+        }
+      }
+    },
+    "Workspace": {
+      "$properties": {
+        "StreamingEnabled": false,
+        "GlobalWind": [
+          6,
+          0,
+          3
+        ]
+      },
+      "Terrain": {
+        "$className": "Terrain",
+        "$properties": {
+          "Decoration": false,
+          "WaterReflectance": 0.35,
+          "WaterWaveSize": 0.12,
+          "WaterWaveSpeed": 9
+        }
+      }
+    },
+    "Lighting": {
+      "$properties": {
+        "Technology": "Future",
+        "ClockTime": 13.4,
+        "Brightness": 2.5,
+        "GlobalShadows": true,
+        "GeographicLatitude": 24,
+        "ExposureCompensation": 0.05,
+        "EnvironmentDiffuseScale": 1,
+        "EnvironmentSpecularScale": 1,
+        "ShadowSoftness": 0.12,
+        "Ambient": [
+          0.46,
+          0.48,
+          0.54
+        ],
+        "OutdoorAmbient": [
+          0.6,
+          0.62,
+          0.7
+        ]
+      },
+      "Air": {
+        "$className": "Atmosphere",
+        "$properties": {
+          "Density": 0.08,
+          "Offset": 0.2,
+          "Haze": 0,
+          "Glare": 0,
+          "Color": [
+            0.5,
+            0.56,
+            0.72
+          ],
+          "Decay": [
+            0.2,
+            0.24,
+            0.36
+          ]
+        }
+      },
+      "Eclat": {
+        "$className": "BloomEffect",
+        "$properties": {
+          "Intensity": 0.35,
+          "Size": 24,
+          "Threshold": 1.5
+        }
+      },
+      "Teinte": {
+        "$className": "ColorCorrectionEffect",
+        "$properties": {
+          "Brightness": 0,
+          "Contrast": 0.1,
+          "Saturation": 0.06,
+          "TintColor": [
+            1,
+            1,
+            1
+          ]
+        }
+      }
+    }
+  }
+}

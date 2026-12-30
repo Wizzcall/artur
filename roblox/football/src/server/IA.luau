@@ -1,0 +1,320 @@
+-- Le cerveau des robots : placement, appels, pressing, passes, tirs, gardien.
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local Balle = require(Shared:WaitForChild("Balle"))
+local L, W = Config.DemiLongueur, Config.DemiLargeur
+local V = Vector3.new
+local plat = V(1, 0, 1)
+local IA = {}
+local M -- l'état du match, fourni par Principal
+function IA.brancher(m)
+	M = m
+end
+local function dist(a, b)
+	return ((a - b) * plat).Magnitude
+end
+IA.dist = dist
+-- Coordonnées de poste (droite, avant) vers le terrain, selon le sens d'attaque
+local function lieu(eq, droite, avant)
+	local s = M.sens(eq)
+	return V(-droite * s * W, 0, avant * s * L)
+end
+IA.lieu = lieu
+
+-- L'adversaire le plus proche d'un point
+local function gene(eq, pos)
+	local mieux, qui = 99, nil
+	for _, q in M.joueurs do
+		if q.eq ~= eq and q.pos and M.t > (q.sol or 0) then
+			local d = dist(q.pos, pos)
+			if d < mieux then
+				mieux, qui = d, q
+			end
+		end
+	end
+	return mieux, qui
+end
+IA.gene = gene
+-- Le couloir entre a et b est-il libre ? distance du plus proche adversaire au segment
+local function couloir(eq, a, b)
+	local ab = (b - a) * plat
+	local n = math.max(1, ab.Magnitude)
+	local u, mieux = ab / n, 99
+	for _, q in M.joueurs do
+		if q.eq ~= eq and q.pos then
+			local k = ((q.pos - a) * plat):Dot(u)
+			if k > 3 and k < n + 2 then
+				mieux = math.min(mieux, dist(q.pos, a + u * k) + k * 0.02)
+			end
+		end
+	end
+	return mieux
+end
+IA.couloir = couloir
+
+-- Meilleur coéquipier à servir ; `dir` : direction voulue (facultative)
+function IA.receveur(p, dir)
+	local s, mieux, qui = M.sens(p.eq), -math.huge, nil
+	for _, q in M.joueurs do
+		if q.eq == p.eq and q ~= p and q.pos and M.t > (q.sol or 0) then
+			local d = (q.pos - p.pos) * plat
+			local n = d.Magnitude
+			local note
+			if dir then
+				local a = d.Unit:Dot(dir)
+				note = if a < 0.25 then -1000 else a * 90 - n * 0.22 + math.min(12, (gene(p.eq, q.pos))) * 1.2
+			else
+				note = d.Z * s * 0.5 + math.min(18, (gene(p.eq, q.pos))) * 1.7 - math.max(0, n - 70) * 0.8 - (if n < 14 then 30 else 0)
+				local libre = couloir(p.eq, p.pos, q.pos)
+				note -= if libre < 5 then (5 - libre) * 12 else 0
+				note -= if q.poste == 1 then 45 else 0
+				note += if M.t < (q.appel or 0) then 70 else 0
+			end
+			if note > mieux then
+				mieux, qui = note, q
+			end
+		end
+	end
+	return qui, mieux
+end
+
+-- Qui va chercher la balle libre ? Premier point de la trajectoire atteignable à temps
+local function interception(p)
+	local v = Config.Vitesse.robot
+	for i, q in M.trace do
+		local t = i * 0.1 - (M.t - M.debutTrace)
+		if t > 0 and q.Y < 6 and dist(q, p.pos) < v * t + 2.5 then
+			return q, t
+		end
+	end
+	local fin = M.trace[#M.trace] or M.balle.p
+	return fin, 3 + dist(fin, p.pos) / v
+end
+
+------------------------------------------------ gardien
+local function gardien(p)
+	local s = M.sens(p.eq)
+	local ligne = -s * L
+	local b = M.balle
+	if b.o == p then
+		p.but, p.sprint = p.pos, false
+		if M.phase == "Jeu" and M.t > p.depuis + 1.6 then
+			local q, note = IA.receveur(p)
+			if q and note > -8 and math.random() < 0.75 then
+				M.passer(p, q, dist(q.pos, p.pos) > 45)
+			else
+				M.degager(p)
+			end
+		end
+		return
+	end
+	local a = b.p
+	local versNous = b.v.Z * s < -14
+	if not b.o and versNous then -- tir ou balle qui arrive
+		if p.vu ~= M.numero then
+			p.vu = M.numero
+			p.arrivee, p.quand = Balle.franchir(b, ligne + s * 3)
+			p.quand = p.quand and p.quand + M.t
+			p.reflexe = M.t + 0.12 + math.random() * 0.14
+		end
+		local ici = p.arrivee
+		if ici and math.abs(ici.X) < Config.But.demi + 4 and ici.Y < Config.But.hauteur + 3 and M.t > p.reflexe then
+			local reste = p.quand - M.t
+			p.but, p.sprint = V(math.clamp(ici.X, -13, 13), 0, ligne + s * 3), true
+			local ecart = ici.X - p.pos.X
+			if reste < 0.5 and reste > 0 and (math.abs(ecart) > 3.2 or ici.Y > 6.5) and M.t > (p.plonge or 0) then
+				M.plonger(p, math.sign(ecart), ici.Y > 6)
+			end
+			return
+		end
+	end
+	-- Sort sur une balle libre toute proche
+	if not b.o and math.abs(a.X) < 34 and math.abs(a.Z - ligne) < 30 and (gene(p.eq, a)) > dist(p.pos, a) + 3 then
+		p.but, p.sprint = a, true
+		return
+	end
+	-- Se place entre la balle et le but, plus avancé quand la balle est loin
+	local centre = V(0, 0, ligne)
+	local d = (a - centre) * plat
+	local avance = math.clamp(d.Magnitude * 0.13, 3.5, 17)
+	if b.o and b.o.eq ~= p.eq and d.Magnitude < 34 then
+		avance = math.min(d.Magnitude * 0.42, 14) -- ferme l'angle
+	end
+	local c = centre + (if d.Magnitude > 1 then d.Unit else V(0, 0, s)) * avance
+	p.but, p.sprint = V(math.clamp(c.X, -15, 15), 0, c.Z), dist(p.pos, c) > 9
+end
+
+------------------------------------------------ avec la balle
+local function porteur(p)
+	local s = M.sens(p.eq)
+	local cage = V(0, 0, s * L)
+	local d = dist(p.pos, cage)
+	local menace, qui = gene(p.eq, p.pos)
+	local tenu = M.t - p.depuis
+	local axe = math.abs(p.pos.X) / math.max(10, math.abs(p.pos.Z - cage.Z)) -- angle fermé si grand
+	-- Tirer
+	if d < 82 and axe < 1.25 and tenu > 0.25 then
+		local libre = couloir(p.eq, p.pos, cage)
+		local envie = if d < 36 then 0.6 elseif d < 60 then 0.3 else 0.08
+		if libre < 3.5 then
+			envie *= 0.4
+		end
+		if math.random() < envie then
+			local g = M.gardien(3 - p.eq)
+			local coin = if g and g.pos.X > 0.5 then -1 elseif g and g.pos.X < -0.5 then 1 else math.random(0, 1) * 2 - 1
+			M.tirer(p, coin * (0.45 + math.random() * 0.5), 0.05 + math.random() ^ 1.6 * 0.8, 0.35 + math.random() * 0.5, coin * (math.random() - 0.35) * 0.5)
+			return
+		end
+	end
+	-- Passer : sous pression, balle gardée trop longtemps, ou coéquipier qui appelle
+	local appel = false
+	for _, q in M.joueurs do
+		appel = appel or (q.eq == p.eq and q ~= p and M.t < (q.appel or 0))
+	end
+	if tenu > 0.35 and ((menace < 9 and math.random() < 0.3) or tenu > p.patience or (appel and tenu > 0.5)) then
+		local q, note = IA.receveur(p)
+		if q and note > (if menace < 7 then -6 else 8) then
+			local n = dist(q.pos, p.pos)
+			local aile = math.abs(p.pos.X) > 40 and d < 70 and dist(q.pos, cage) < 45
+			M.passer(p, q, aile or (n > 48 and couloir(p.eq, p.pos, q.pos) < 5))
+			return
+		end
+		p.patience = tenu + 0.6
+	end
+	-- Avancer en évitant
+	local vers = (cage - p.pos) * plat
+	if math.abs(p.pos.X) > 40 and d > 55 then
+		vers = V(0, 0, s) + V(-math.sign(p.pos.X) * 0.12, 0, 0) -- déborde le long de la ligne
+	end
+	vers = vers.Unit
+	if qui and menace < 17 then
+		local e = ((p.pos - qui.pos) * plat)
+		e = if e.Magnitude > 0.1 then e.Unit else V(1, 0, 0)
+		local cote = V(-vers.Z, 0, vers.X)
+		cote *= if e:Dot(cote) >= 0 then 1 else -1
+		if math.abs(p.pos.X + cote.X * 12) > W - 6 then
+			cote *= -1
+		end
+		vers = (vers + cote * (1 - menace / 17) * 1.5).Unit
+		if menace < 7.5 and M.t > (p.crochet or 0) and math.random() < 0.045 then
+			M.crocheter(p, cote)
+		end
+	end
+	local c = p.pos + vers * 14
+	p.but, p.sprint = V(math.clamp(c.X, -W + 4, W - 4), 0, math.clamp(c.Z, -L + 4, L - 4)), menace > 6 or d < 60
+end
+
+------------------------------------------------ chacun son travail ; appelé environ dix fois par seconde
+function IA.penser(p)
+	local b = M.balle
+	if p.poste == 1 then
+		return gardien(p)
+	end
+	if b.o == p then
+		return porteur(p)
+	end
+	local s = M.sens(p.eq)
+	local base = Config.Postes[p.poste]
+	local progres = math.clamp(b.p.Z * s / L, -1, 1) -- où en est la balle, de notre point de vue
+	local cote = -b.p.X * s / W
+	local attaque = (b.o and b.o.eq == p.eq) or (not b.o and M.dernier and M.dernier.eq == p.eq)
+	p.sprint = false
+	if not b.o then
+		if M.cible == p then
+			p.but, p.sprint = interception(p)
+			p.sprint = true
+			return
+		end
+		if M.phase == "Jeu" and M.chasseurs[p.eq] == p then
+			p.but, p.sprint = (interception(p)), true
+			return
+		end
+	end
+	if attaque then
+		local z = math.clamp(base.z + 0.28 + progres * 0.62, -0.78, 0.9)
+		local x = base.x + cote * 0.12
+		if base.id == "BU" then
+			z = math.clamp(progres + 0.26 + 0.08 * math.sin(M.t * 0.6 + p.id), 0, 0.88)
+			x = math.sin(M.t * 0.35 + p.id) * 0.24 - cote * 0.1
+		elseif base.id == "AG" or base.id == "AD" then
+			z = math.clamp(progres + 0.2 + 0.1 * math.sin(M.t * 0.5 + p.id), -0.2, 0.88)
+			x = base.x * (if progres > 0.55 and cote * base.x < 0 then 0.35 else 1.06) -- au second poteau
+		elseif base.id == "MC" then
+			z = math.clamp(progres - 0.12, -0.6, 0.62)
+			x = cote * 0.45
+		end
+		local c = lieu(p.eq, x, z)
+		-- Se démarque : s'écarte de l'adversaire le plus proche
+		local d, qui = gene(p.eq, c)
+		if qui and d < 9 then
+			local e = (c - qui.pos) * plat
+			c += (if e.Magnitude > 0.1 then e.Unit else V(1, 0, 0)) * (9 - d)
+		end
+		p.but = V(math.clamp(c.X, -W + 5, W - 5), 0, math.clamp(c.Z, -L + 6, L - 6))
+		p.sprint = dist(p.but, p.pos) > 18
+		return
+	end
+	-- Défendre
+	local rang = M.rang[p]
+	if b.o and rang == 1 then
+		local o = b.o
+		p.but, p.sprint = o.pos + o.vit * 0.22 + V(0, 0, -s * 1.5), true
+		local d = dist(o.pos, p.pos)
+		if d < Config.Tacle.rayon - 0.6 and math.random() < 0.1 then
+			M.tacler(p)
+		elseif d < 9 and d > 4.5 and o.vit.Magnitude > 20 and math.random() < 0.012 then
+			M.glisser(p, ((o.pos + o.vit * 0.25 - p.pos) * plat))
+		end
+		return
+	elseif rang == 2 then
+		local but = V(0, 0, -s * L)
+		p.but = b.p:Lerp(but, math.clamp(15 / math.max(16, dist(b.p, but)), 0, 0.6)) * plat
+		p.sprint = dist(p.but, p.pos) > 12
+		return
+	end
+	local z = math.clamp(base.z * 0.55 - 0.2 + progres * 0.5, -0.86, 0.35)
+	local c = lieu(p.eq, base.x * 0.72 + cote * 0.24, z)
+	-- Marque l'attaquant le plus proche de sa zone, côté but
+	local d, qui = gene(p.eq, c)
+	if qui and d < 24 and qui.poste ~= 1 then
+		c = c:Lerp(qui.pos + V(0, 0, -s * 5), 0.7)
+	end
+	p.but = V(math.clamp(c.X, -W + 5, W - 5), 0, math.clamp(c.Z, -L + 8, L - 8))
+	p.sprint = dist(p.but, p.pos) > 14
+end
+
+-- Rôles communs, recalculés dix fois par seconde
+function IA.repartir()
+	M.chasseurs, M.rang = {}, {}
+	local b = M.balle
+	for eq = 1, 2 do
+		local l = {}
+		for _, p in M.joueurs do
+			if p.eq == eq and p.pos and p.poste ~= 1 and M.t > (p.sol or 0) then
+				local note
+				if b.o then
+					note = dist(p.pos, b.p) + (if (p.pos.Z - b.p.Z) * M.sens(eq) > 3 then 9 else 0) -- déjà dépassé
+				else
+					local _, t = interception(p)
+					note = t
+				end
+				table.insert(l, { p = p, note = note })
+			end
+		end
+		table.sort(l, function(x, y)
+			return x.note < y.note
+		end)
+		-- Une vraie personne garde le choix : un robot vient toujours presser à côté d'elle
+		local n = 0
+		for _, x in l do
+			if not x.p.joueur then
+				n += 1
+				M.rang[x.p] = n
+				if n == 1 then
+					M.chasseurs[eq] = x.p
+				end
+			end
+		end
+	end
+end
+return IA

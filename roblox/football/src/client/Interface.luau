@@ -1,0 +1,342 @@
+-- Pendant le match : tableau d'affichage, radar, boutons, jauges, annonces.
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local T = require(Shared:WaitForChild("Textes"))
+local Style = require(script.Parent:WaitForChild("Style"))
+local moi = game:GetService("Players").LocalPlayer
+local creer, cadre, texte = Style.creer, Style.cadre, Style.texte
+local U, O = UDim2.new, UDim2.fromOffset
+local I = {}
+local gui = creer("ScreenGui", { Name = "Football", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 5, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, moi:WaitForChild("PlayerGui"))
+I.gui = gui
+-- Tout grandit avec l'écran : dessiné pour un téléphone de 844 x 390
+local echelle = creer("UIScale", { Scale = 1 }, nil)
+local toile = cadre(gui, { Name = "Match", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false })
+echelle.Parent = toile
+function I.ajuster(vue)
+	local k = math.clamp(vue.Y / 390, 0.85, 2.1)
+	echelle.Scale = k
+	toile.Size = UDim2.fromScale(1 / k, 1 / k)
+	return k
+end
+I.toile = toile
+
+------------------------------------------------ tableau d'affichage
+local tableau = cadre(toile, { Name = "Tableau", AnchorPoint = Vector2.new(0.5, 0), Position = U(0.5, 0, 0, 10), Size = O(316, 38), BackgroundTransparency = 1 })
+local equipes = {}
+local corps = cadre(tableau, { Name = "Corps", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Style.Nuit, BackgroundTransparency = 0.08 })
+Style.arrondir(corps, 5)
+for eq = 1, 2 do
+	local g = eq == 1
+	local bande = cadre(corps, { Name = "Couleur" .. eq, Position = if g then O(0, 0) else U(1, -5, 0, 0), Size = U(0, 5, 1, 0) })
+	Style.arrondir(bande, 3)
+	local bl = Style.blason(corps, { Name = "Blason" .. eq, Position = if g then O(9, 3) else U(1, -41, 0, 3), Size = O(32, 32) })
+	local sigle = texte(corps, { Name = "Sigle" .. eq, Position = if g then O(42, 0) else U(1, -92, 0, 0), Size = U(0, 50, 1, 0), FontFace = Style.Titre, TextSize = 21, TextXAlignment = if g then Enum.TextXAlignment.Left else Enum.TextXAlignment.Right })
+	equipes[eq] = { bande = bande, blason = bl, sigle = sigle }
+end
+local centre = cadre(corps, { Name = "Centre", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = U(0, 124, 1, 0), BackgroundColor3 = Style.Vif })
+local score = texte(centre, { Name = "Score", Size = U(0, 70, 1, 0), FontFace = Style.Titre, TextSize = 25, TextColor3 = Style.Nuit, Text = "0 - 0" })
+local fondTemps = cadre(centre, { Position = O(70, 0), Size = U(1, -70, 1, 0), BackgroundColor3 = Style.Bleu })
+local temps = texte(fondTemps, { Name = "Temps", Size = UDim2.fromScale(1, 1), FontFace = Style.Titre, TextSize = 18, Text = "0'" })
+function I.tableau()
+	for eq = 1, 2 do
+		local c = Style.club(workspace:GetAttribute("Club" .. eq))
+		equipes[eq].bande.BackgroundColor3, equipes[eq].sigle.Text = c.c1, c.sigle
+		Style.mettreBlason(equipes[eq].blason, c.id)
+	end
+	score.Text = (workspace:GetAttribute("Score1") or 0) .. " - " .. (workspace:GetAttribute("Score2") or 0)
+	local s = workspace:GetAttribute("Temps") or 0
+	temps.Text = string.format("%d:%02d", s // 60, s % 60)
+end
+
+------------------------------------------------ radar
+local radar = cadre(toile, { Name = "Radar", AnchorPoint = Vector2.new(1, 0), Position = U(1, -14, 0, 46), Size = O(136, 72), BackgroundColor3 = Color3.fromRGB(20, 60, 34), BackgroundTransparency = 0.35 })
+Style.arrondir(radar, 5)
+Style.contour(radar, Style.Blanc, 1, 0.55)
+cadre(radar, { Position = UDim2.fromScale(0.5, 0), Size = U(0, 1, 1, 0), BackgroundColor3 = Style.Blanc, BackgroundTransparency = 0.6 })
+for _, x in { 0, 1 } do
+	cadre(radar, { AnchorPoint = Vector2.new(x, 0.5), Position = UDim2.fromScale(x, 0.5), Size = U(0.15, 0, 0.5, 0), BackgroundTransparency = 1 })
+	Style.contour(radar:GetChildren()[#radar:GetChildren()], Style.Blanc, 1, 0.6)
+end
+local points = {}
+for id = 0, 14 do
+	local p = cadre(radar, { Name = "P" .. id, AnchorPoint = Vector2.new(0.5, 0.5), Size = if id == 0 then O(5, 5) else O(7, 7), BackgroundColor3 = Style.Blanc, ZIndex = if id == 0 then 4 else 3 })
+	Style.arrondir(p, "rond")
+	points[id] = p
+end
+local repereMoi = Style.contour(points[1], Style.Blanc, 2)
+-- `avant` : je joue toujours de gauche à droite
+function I.radar(corpsDe, balle, avant, monId)
+	local function mettre(p, v)
+		p.Visible = true
+		p.Position = UDim2.fromScale(0.5 + math.clamp(v.Z * avant / Config.DemiLongueur, -1, 1) * 0.5, 0.5 - math.clamp(v.X * avant / Config.DemiLargeur, -1, 1) * 0.5)
+	end
+	mettre(points[0], balle)
+	for id = 1, 14 do
+		local m = corpsDe(id)
+		local r = m and m:FindFirstChild("HumanoidRootPart")
+		points[id].Visible = r ~= nil
+		if r then
+			mettre(points[id], r.CFrame.Position)
+			local c = Style.club(workspace:GetAttribute("Club" .. (if id <= 7 then 1 else 2)))
+			points[id].BackgroundColor3 = if c.c1.R + c.c1.G + c.c1.B < 0.8 then c.c2 else c.c1 -- lisible même pour un maillot sombre
+		end
+	end
+	if points[monId] then
+		repereMoi.Parent = points[monId]
+	end
+end
+
+------------------------------------------------ boutons d'action
+I.boutons = {}
+local function rond(nom, t, position, touche)
+	local b = creer("ImageButton", { Name = nom, AnchorPoint = Vector2.new(0.5, 0.5), Position = position, Size = O(t, t), BackgroundColor3 = Style.Nuit, BackgroundTransparency = 0.3, BorderSizePixel = 0, AutoButtonColor = false, Image = "" }, toile)
+	Style.arrondir(b, "rond")
+	local bord = Style.contour(b, Style.Blanc, 2, 0.25)
+	local ic = Style.icone(b, "Tir", { Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromScale(0.5, 0.5) })
+	local mot = texte(b, { Name = "Mot", AnchorPoint = Vector2.new(0.5, 1), Position = U(0.5, 0, 1, -t * 0.12), Size = U(1.4, 0, 0, 12), FontFace = Style.Titre, TextSize = math.max(10, t * 0.145) })
+	local aide = texte(b, { Name = "Touche", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.85, 0.12), Size = O(24, 18), BackgroundTransparency = 0, BackgroundColor3 = Style.Blanc, TextColor3 = Style.Nuit, FontFace = Style.Titre, TextSize = 12, Text = touche, Visible = false })
+	Style.arrondir(aide, 4)
+	local r = { b = b, bord = bord, icone = ic, mot = mot, aide = aide, t = t }
+	I.boutons[nom] = r
+	return r
+end
+rond("A1", 96, U(1, -66, 1, -66), "CLIC")
+rond("A2", 74, U(1, -156, 1, -48), "E")
+rond("A3", 66, U(1, -146, 1, -128), "A")
+rond("A4", 66, U(1, -62, 1, -156), "F")
+rond("Sprint", 58, U(1, -226, 1, -38), "MAJ")
+local ACTES = {
+	Tir = { "TIR", "Tir", Style.Vif }, Passe = { "PASSE", "Passe", Style.Cyan }, Centre = { "CENTRE", "Centre", Style.Cyan }, Crochet = { "DRIBBLE", "Dribble", Style.Or },
+	Tacle = { "TACLE", "Tacle", Style.Rouge }, Glissade = { "GLISSADE", "Glissade", Style.Rouge }, Appel = { "APPEL", "Maillot", Style.Cyan }, Reprise = { "REPRISE", "Tir", Style.Vif }, Plongeon = { "PLONGEON", "Gant", Style.Or }, Degage = { "DÉGAGE", "Centre", Style.Vif },
+}
+-- Donne un rôle à chaque bouton ; nil le cache
+function I.roles(liste)
+	for i = 1, 4 do
+		local r, acte = I.boutons["A" .. i], liste[i]
+		if r.acte ~= acte or r.b.Visible ~= (acte ~= nil) then
+			r.acte, r.b.Visible = acte, acte ~= nil
+			if acte then
+				local a = ACTES[acte]
+				r.mot.Text, r.bord.Color, r.icone.ImageColor3 = T(a[1]), a[3], a[3]
+				Style.changerIcone(r.icone, a[2])
+			end
+		end
+	end
+end
+I.boutons.Sprint.mot.Text = "SPRINT"
+Style.changerIcone(I.boutons.Sprint.icone, "Sprint")
+function I.sprint(oui, reste)
+	local r = I.boutons.Sprint
+	r.b.BackgroundColor3 = if oui then Style.Vif else Style.Nuit
+	r.b.BackgroundTransparency = if oui then 0.05 else 0.3
+	r.icone.ImageColor3, r.mot.TextColor3 = if oui then Style.Nuit else Style.Blanc, if oui then Style.Nuit else Style.Blanc
+	I.endurance.Size = UDim2.fromScale(math.clamp(reste, 0, 1), 1)
+	I.endurance.BackgroundColor3 = if reste < 0.25 then Style.Rouge else Style.Vif
+end
+function I.presser(nom, oui)
+	local r = I.boutons[nom]
+	Style.animer(r.b, 0.08, { Size = if oui then O(r.t * 0.9, r.t * 0.9) else O(r.t, r.t) })
+end
+function I.clavier(oui)
+	for _, r in I.boutons do
+		r.aide.Visible = oui
+	end
+end
+-- Jauges : endurance toujours, puissance pendant un tir
+local rail = cadre(toile, { Name = "Endurance", AnchorPoint = Vector2.new(0.5, 1), Position = U(0.5, 0, 1, -14), Size = O(150, 5), BackgroundTransparency = 0.35 })
+Style.arrondir(rail, "rond")
+I.endurance = cadre(rail, { Name = "Reste", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Style.Vif })
+Style.arrondir(I.endurance, "rond")
+local jauge = cadre(toile, { Name = "Puissance", AnchorPoint = Vector2.new(0.5, 1), Position = U(0.5, 0, 1, -26), Size = O(210, 14), BackgroundTransparency = 0.15, Visible = false })
+Style.arrondir(jauge, 4)
+Style.contour(jauge, Style.Blanc, 1.5, 0.3)
+local plein = cadre(jauge, { Name = "Plein", Size = UDim2.fromScale(0, 1), ClipsDescendants = true, BackgroundTransparency = 1 })
+local degrade = cadre(plein, { Size = O(210, 14), BackgroundColor3 = Style.Blanc })
+Style.arrondir(degrade, 4)
+creer("UIGradient", { Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Style.Cyan), ColorSequenceKeypoint.new(0.6, Style.Vif), ColorSequenceKeypoint.new(0.86, Style.Or), ColorSequenceKeypoint.new(1, Style.Rouge) }) }, degrade)
+cadre(jauge, { Position = UDim2.fromScale(0.86, 0), Size = U(0, 2, 1, 0), BackgroundColor3 = Style.Blanc, ZIndex = 3 })
+function I.puissance(f)
+	jauge.Visible = f ~= nil
+	plein.Size = UDim2.fromScale(f or 0, 1)
+end
+
+------------------------------------------------ petits boutons du haut
+local function petit(nom, icone, position)
+	local b = creer("ImageButton", { Name = nom, Position = position, Size = O(38, 38), BackgroundColor3 = Style.Nuit, BackgroundTransparency = 0.2, BorderSizePixel = 0, Image = "" }, toile)
+	Style.arrondir(b, 6)
+	Style.icone(b, icone, { Size = UDim2.fromScale(0.62, 0.62) })
+	return b
+end
+I.menu, I.camera = petit("OuvrirMenu", "Maillot", O(58, 10)), petit("Vue", "Camera", O(102, 10))
+local bourse = cadre(toile, { Name = "Bourse", AnchorPoint = Vector2.new(1, 0), Position = U(1, -14, 0, 10), Size = O(98, 30), BackgroundTransparency = 0.2 })
+Style.arrondir(bourse, 6)
+Style.icone(bourse, "Piece", { Position = U(0, 17, 0.5, 0), Size = O(22, 22), ImageColor3 = Style.Or })
+I.pieces = texte(bourse, { Name = "Nombre", Position = O(32, 0), Size = U(1, -40, 1, 0), FontFace = Style.Titre, TextSize = 18, TextXAlignment = Enum.TextXAlignment.Right })
+
+------------------------------------------------ annonces
+-- Bandeau télé : barre qui se déplie, puis se replie
+local bandeau = cadre(gui, { Name = "Bandeau", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.27), Size = O(0, 58), BackgroundColor3 = Style.Nuit, BackgroundTransparency = 0.08, ClipsDescendants = true, Visible = false, ZIndex = 10 })
+Style.arrondir(bandeau, 5)
+local filet = cadre(bandeau, { Name = "Filet", Size = U(0, 7, 1, 0), ZIndex = 11 })
+local grand = texte(bandeau, { Name = "Grand", AnchorPoint = Vector2.new(0.5, 0), Position = U(0.5, 0, 0, 4), Size = O(480, 34), FontFace = Style.Titre, TextSize = 30, ZIndex = 11 })
+local menu = texte(bandeau, { Name = "Petit", AnchorPoint = Vector2.new(0.5, 0), Position = U(0.5, 0, 0, 35), Size = O(480, 18), TextSize = 13, TextColor3 = Style.Gris, ZIndex = 11 })
+local numero = 0
+function I.annoncer(titre, sous, couleur, duree)
+	numero += 1
+	local n = numero
+	grand.Text, menu.Text, filet.BackgroundColor3 = titre, sous or "", couleur or Style.Vif
+	local h = if sous then 58 else 42
+	bandeau.Visible, bandeau.Size = true, O(40, h)
+	Style.animer(bandeau, 0.28, { Size = O(math.clamp(math.max(#titre * 19, #(sous or "") * 8.5) + 60, 230, 520), h) }, Enum.EasingStyle.Back)
+	task.delay(duree or 2, function()
+		if n == numero then
+			Style.animer(bandeau, 0.2, { Size = O(0, h) })
+			task.wait(0.22)
+			if n == numero then
+				bandeau.Visible = false
+			end
+		end
+	end)
+end
+-- Grand écran de but, aux couleurs du club
+local but = cadre(gui, { Name = "But", AnchorPoint = Vector2.new(0.5, 1), Position = U(0.5, 0, 1, 170), Size = O(520, 104), BackgroundColor3 = Style.Nuit, ZIndex = 12, Visible = false })
+Style.arrondir(but, 6)
+local butCouleur = cadre(but, { Name = "Couleur", Size = U(0, 122, 1, 0), ZIndex = 13 })
+Style.arrondir(butCouleur, 6)
+local butBlason = Style.blason(butCouleur, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = O(92, 92), ZIndex = 14 })
+local butMot = texte(but, { Name = "Mot", Position = O(140, 4), Size = O(240, 50), FontFace = Style.Titre, TextSize = 46, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Style.Vif, ZIndex = 14 })
+local butNom = texte(but, { Name = "Nom", Position = O(140, 50), Size = O(260, 26), FontFace = Style.Titre, TextSize = 22, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 14 })
+local butPasse = texte(but, { Name = "Passeur", Position = O(140, 76), Size = O(260, 18), TextSize = 12, TextColor3 = Style.Gris, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 14 })
+local butScore = texte(but, { Name = "Score", AnchorPoint = Vector2.new(1, 0), Position = U(1, -18, 0, 0), Size = O(120, 104), FontFace = Style.Titre, TextSize = 50, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 14 })
+function I.but(b, duree)
+	local c = Style.club(workspace:GetAttribute("Club" .. b.eq))
+	butCouleur.BackgroundColor3 = c.c1
+	Style.mettreBlason(butBlason, c.id)
+	butMot.Text, butNom.Text = T("BUT !"), if b.nom then string.upper(b.nom) else T("CONTRE SON CAMP")
+	butPasse.Text = if b.passe then T("PASSE DÉCISIVE") .. " : " .. b.passe else c.nom
+	butScore.Text = (workspace:GetAttribute("Score1") or 0) .. "-" .. (workspace:GetAttribute("Score2") or 0)
+	but.Visible, but.Position = true, U(0.5, 0, 1, 170)
+	Style.animer(but, 0.45, { Position = U(0.5, 0, 1, -34) }, Enum.EasingStyle.Back)
+	task.delay(duree, function()
+		Style.animer(but, 0.3, { Position = U(0.5, 0, 1, 170) })
+		task.wait(0.32)
+		but.Visible = false
+	end)
+end
+local coin = texte(gui, { Name = "Ralenti", Position = O(24, 20), Size = O(120, 30), BackgroundTransparency = 0, BackgroundColor3 = Style.Rouge, FontFace = Style.Titre, TextSize = 18, Text = T("RALENTI"), Visible = false, ZIndex = 12 })
+Style.arrondir(coin, 4)
+I.coin = coin
+local rideau = cadre(gui, { Name = "Rideau", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Style.Nuit, BackgroundTransparency = 1, ZIndex = 20, Active = false })
+-- Fondu rapide au changement de plan
+function I.fondu()
+	rideau.BackgroundTransparency = 0
+	Style.animer(rideau, 0.45, { BackgroundTransparency = 1 })
+end
+-- Pièces gagnées : « +60 » qui monte
+function I.gain(n)
+	local t = texte(gui, { Name = "Gain", AnchorPoint = Vector2.new(1, 0), Position = U(1, -20, 0, 62), Size = O(120, 28), FontFace = Style.Titre, TextSize = 26, TextColor3 = Style.Or, TextXAlignment = Enum.TextXAlignment.Right, Text = "+" .. n, ZIndex = 11 })
+	Style.animer(t, 1.3, { Position = U(1, -20, 0, 34), TextTransparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	task.delay(1.35, function()
+		t:Destroy()
+	end)
+end
+
+------------------------------------------------ fiche avant-match et bilan
+local affiche = cadre(gui, { Name = "Affiche", AnchorPoint = Vector2.new(0.5, 1), Position = U(0.5, 0, 1, -26), Size = O(560, 112), BackgroundTransparency = 1, Visible = false, ZIndex = 9 })
+local cotes = {}
+for eq = 1, 2 do
+	local g = eq == 1
+	local c = cadre(affiche, { Name = "Cote" .. eq, Position = UDim2.fromScale(if g then 0 else 0.5, 0), Size = UDim2.fromScale(0.5, 1), ZIndex = 9 })
+	Style.arrondir(c, 6)
+	local bl = Style.blason(c, { Position = if g then O(14, 8) else U(1, -110, 0, 8), Size = O(96, 96), ZIndex = 10 })
+	local n = texte(c, { Name = "Club", Position = if g then O(118, 26) else O(34, 26), Size = O(130, 60), TextWrapped = true, FontFace = Style.Titre, TextSize = 26, TextXAlignment = if g then Enum.TextXAlignment.Left else Enum.TextXAlignment.Right, ZIndex = 10 })
+	cotes[eq] = { c = c, b = bl, n = n }
+end
+local vs = texte(affiche, { Name = "Contre", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = O(48, 48), BackgroundTransparency = 0, BackgroundColor3 = Style.Vif, TextColor3 = Style.Nuit, FontFace = Style.Titre, TextSize = 24, Text = "VS", ZIndex = 11 })
+Style.arrondir(vs, "rond")
+function I.affiche(oui)
+	affiche.Visible = oui
+	if oui then
+		for eq = 1, 2 do
+			local c = Style.club(workspace:GetAttribute("Club" .. eq))
+			cotes[eq].c.BackgroundColor3, cotes[eq].n.Text, cotes[eq].n.TextColor3 = c.c1, c.nom, c.c2
+			Style.mettreBlason(cotes[eq].b, c.id)
+		end
+	end
+end
+local bilan = cadre(gui, { Name = "Bilan", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52), Size = O(620, 330), BackgroundTransparency = 0.06, Visible = false, ZIndex = 9 })
+Style.arrondir(bilan, 8)
+local bilanTitre = texte(bilan, { Name = "Titre", Position = O(20, 6), Size = O(300, 44), FontFace = Style.Titre, TextSize = 34, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 10 })
+local bilanHomme = texte(bilan, { Name = "Homme", AnchorPoint = Vector2.new(1, 0), Position = U(1, -20, 0, 8), Size = O(280, 40), TextSize = 14, TextColor3 = Style.Or, FontFace = Style.Gras, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 10 })
+local lignes = {}
+for eq = 1, 2 do
+	local col = cadre(bilan, { Name = "Equipe" .. eq, Position = U(if eq == 1 then 0 else 0.5, if eq == 1 then 14 else 5, 0, 56), Size = U(0.5, -19, 0, 238), BackgroundTransparency = 1, ZIndex = 10 })
+	local tete = cadre(col, { Name = "Tete", Size = U(1, 0, 0, 30), ZIndex = 10 })
+	Style.arrondir(tete, 4)
+	local bl = Style.blason(tete, { Position = O(4, 1), Size = O(28, 28), ZIndex = 11 })
+	local nom = texte(tete, { Name = "Nom", Position = O(38, 0), Size = U(1, -90, 1, 0), FontFace = Style.Titre, TextSize = 17, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 11 })
+	local pts = texte(tete, { Name = "Points", AnchorPoint = Vector2.new(1, 0), Position = U(1, -10, 0, 0), Size = O(40, 30), FontFace = Style.Titre, TextSize = 22, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 11 })
+	lignes[eq] = { tete = tete, blason = bl, nom = nom, pts = pts, l = {} }
+	for i = 1, 7 do
+		local l = cadre(col, { Name = "L" .. i, Position = O(0, 32 + (i - 1) * 29), Size = U(1, 0, 0, 27), BackgroundColor3 = Style.Bleu, BackgroundTransparency = 0.25, ZIndex = 10 })
+		Style.arrondir(l, 3)
+		lignes[eq].l[i] = {
+			fond = l,
+			poste = texte(l, { Position = O(6, 0), Size = U(0, 26, 1, 0), FontFace = Style.Titre, TextSize = 13, TextColor3 = Style.Cyan, ZIndex = 11 }),
+			nom = texte(l, { Name = "Nom", Position = O(38, 0), Size = U(1, -160, 1, 0), TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 11 }),
+			detail = texte(l, { Name = "Detail", AnchorPoint = Vector2.new(1, 0), Position = U(1, -44, 0, 0), Size = U(0, 90, 1, 0), TextSize = 11, TextColor3 = Style.Gris, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 11 }),
+			note = texte(l, { Name = "Note", AnchorPoint = Vector2.new(1, 0.5), Position = U(1, -5, 0.5, 0), Size = O(32, 20), BackgroundTransparency = 0, TextColor3 = Style.Nuit, FontFace = Style.Titre, TextSize = 14, ZIndex = 11 }),
+		}
+		Style.arrondir(lignes[eq].l[i].note, 3)
+	end
+end
+texte(bilan, { Name = "Suite", AnchorPoint = Vector2.new(0.5, 1), Position = U(0.5, 0, 1, -6), Size = O(400, 20), TextSize = 12, TextColor3 = Style.Gris, Text = T("Prochain match dans un instant"), ZIndex = 10 })
+function I.bilan(f, monEq)
+	bilan.Visible = f ~= nil
+	if not f then
+		return
+	end
+	local a, z = f.scores[1], f.scores[2]
+	if monEq == 1 or monEq == 2 then
+		local g = f.scores[monEq] - f.scores[3 - monEq]
+		bilanTitre.Text = T(if g > 0 then "VICTOIRE" elseif g < 0 then "DÉFAITE" else "MATCH NUL")
+		bilanTitre.TextColor3 = if g > 0 then Style.Vif elseif g < 0 then Style.Rouge else Style.Blanc
+	else
+		bilanTitre.Text, bilanTitre.TextColor3 = a .. " - " .. z, Style.Blanc
+	end
+	bilanHomme.Text = T("HOMME DU MATCH") .. "\n" .. string.upper(f.homme or "")
+	for eq = 1, 2 do
+		local c = Style.club(workspace:GetAttribute("Club" .. eq))
+		local x = lignes[eq]
+		x.tete.BackgroundColor3, x.nom.Text, x.nom.TextColor3, x.pts.Text, x.pts.TextColor3 = c.c1, c.nom, c.c2, tostring(f.scores[eq]), c.c2
+		Style.mettreBlason(x.blason, c.id)
+		for i = 1, 7 do
+			local d, l = f.tableau[(eq - 1) * 7 + i], x.l[i]
+			l.poste.Text, l.nom.Text = d.poste, d.nom
+			local t = {}
+			if d.b > 0 then
+				table.insert(t, d.b .. " B")
+			end
+			if d.p > 0 then
+				table.insert(t, d.p .. " P")
+			end
+			if d.a > 0 then
+				table.insert(t, d.a .. " A")
+			end
+			l.detail.Text, l.note.Text = table.concat(t, "  "), string.format("%.1f", d.note)
+			l.note.BackgroundColor3 = if d.note >= 8 then Style.Vif elseif d.note >= 6.5 then Style.Or else Style.Gris
+			l.fond.BackgroundColor3 = if d.nom == moi.DisplayName then Style.Acier else Style.Bleu
+		end
+	end
+end
+-- Les panneaux du milieu grandissent aussi
+for _, f in { bandeau, but, affiche, bilan, coin } do
+	creer("UIScale", { Name = "Echelle" }, f)
+end
+function I.ajusterPanneaux(k)
+	for _, f in { bandeau, but, affiche, bilan, coin } do
+		f.Echelle.Scale = k
+	end
+end
+return I

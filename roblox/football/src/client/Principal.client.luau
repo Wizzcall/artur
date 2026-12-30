@@ -1,0 +1,742 @@
+-- Le téléphone du joueur : déplacements, tirs visés, caméra, sons, annonces.
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local T = require(Shared:WaitForChild("Textes"))
+local moi = Players.LocalPlayer
+local Jeu, Action = ReplicatedStorage:WaitForChild("Jeu"), ReplicatedStorage:WaitForChild("Action")
+local Style = require(script.Parent:WaitForChild("Style"))
+local I = require(script.Parent:WaitForChild("Interface"))
+local Menu = require(script.Parent:WaitForChild("Menu"))
+local Ballon = require(script.Parent:WaitForChild("Ballon"))
+local Camera = require(script.Parent:WaitForChild("Camera"))
+local Gestes = require(script.Parent:WaitForChild("Gestes"))
+local Ralenti = require(script.Parent:WaitForChild("Ralenti"))
+local cam = workspace.CurrentCamera
+local V = Vector3.new
+local plat = V(1, 0, 1)
+local L, W, CAGE = Config.DemiLongueur, Config.DemiLargeur, Config.But
+local creer, jouer = Style.creer, Style.jouer
+
+task.spawn(function()
+	for _, g in { Enum.CoreGuiType.PlayerList, Enum.CoreGuiType.Health, Enum.CoreGuiType.Backpack, Enum.CoreGuiType.EmotesMenu } do
+		pcall(function()
+			game:GetService("StarterGui"):SetCoreGuiEnabled(g, false)
+		end)
+	end
+	pcall(function()
+		UserInputService.MouseIconEnabled = true
+	end)
+end)
+
+------------------------------------------------ qui est où
+local connus, prochain = {}, 0
+local function recenser()
+	connus = {}
+	for _, m in workspace:GetChildren() do
+		local n = m:GetAttribute("Num")
+		if n and m:IsA("Model") then
+			connus[n] = m
+		end
+	end
+end
+local function corps(id)
+	local m = connus[id]
+	return if m and m.Parent == workspace then m else nil
+end
+local function maPlace()
+	return moi:GetAttribute("Place") or 0
+end
+local function monEquipe()
+	return if maPlace() > 7 then 2 else 1
+end
+local function sensDe(eq)
+	return (if eq == 1 then 1 else -1) * (workspace:GetAttribute("Camp") or 1)
+end
+local function perso()
+	local c = moi.Character
+	local r = c and c.Parent and c:FindFirstChild("HumanoidRootPart")
+	return c, r, c and c:FindFirstChildOfClass("Humanoid")
+end
+local function phase()
+	return workspace:GetAttribute("Phase") or ""
+end
+local function enJeu()
+	return phase() == "Jeu" or phase() == "Arret"
+end
+local function gardien()
+	return maPlace() % 7 == 1
+end
+
+------------------------------------------------ commandes
+local commandes
+task.spawn(function()
+	pcall(function()
+		commandes = require(moi:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule", 10)):GetControls()
+	end)
+end)
+-- Direction du joystick, à plat, vue par la caméra
+local function demande()
+	local v = commandes and commandes:GetMoveVector() or Vector3.zero
+	if v.Magnitude < 0.08 then
+		return Vector3.zero
+	end
+	local avant = cam.CFrame.LookVector * plat
+	avant = if avant.Magnitude > 0.01 then avant.Unit else V(0, 0, -1)
+	local d = V(-avant.Z, 0, avant.X) * v.X - avant * v.Z
+	return if d.Magnitude > 1 then d.Unit else d
+end
+local elan, endurance, sprint, essouffle = Vector3.zero, 1, false, false
+local ruee = nil -- { dir, vitesse, fin } : crochet, glissade, plongeon
+local sol = 0 -- à terre jusque-là
+local attente = {} -- recharges
+local function pret(nom, duree)
+	if os.clock() < (attente[nom] or 0) then
+		return false
+	end
+	attente[nom] = os.clock() + duree
+	return true
+end
+local faits = {}
+local function geste(nom, sens)
+	local c = moi.Character
+	if c then
+		faits[nom] = os.clock()
+		Gestes.jouer(c, nom, sens)
+	end
+end
+local function jaiLaBalle()
+	return maPlace() > 0 and Ballon.porteur == maPlace()
+end
+local function regard()
+	local _, r = perso()
+	local d = demande()
+	if d.Magnitude > 0.1 then
+		return d.Unit
+	end
+	return if r then (r.CFrame.LookVector * plat).Unit else V(0, 0, 1)
+end
+
+------------------------------------------------ tir : on charge, on vise en glissant le doigt, on lâche
+local charge = nil -- { debut, depart = position du doigt, vise = Vector2 }
+local cible = creer("Part", { Name = "Mire", Anchored = true, CanCollide = false, CanTouch = false, CanQuery = false, Transparency = 1, Size = V(3.6, 3.6, 0.1) }, workspace)
+local mireGui = creer("BillboardGui", { Name = "Mire", Size = UDim2.fromScale(3.4, 3.4), AlwaysOnTop = true, LightInfluence = 0, Enabled = false }, cible)
+local anneau = Style.cadre(mireGui, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.82, 0.82), BackgroundTransparency = 1 })
+Style.arrondir(anneau, "rond")
+local anneauBord = Style.contour(anneau, Style.Vif, 3)
+local pointMire = Style.cadre(mireGui, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.16, 0.16), BackgroundColor3 = Style.Vif })
+Style.arrondir(pointMire, "rond")
+local function force()
+	local u = (os.clock() - charge.debut) / Config.Tir.charge
+	return if u <= 1 then math.max(0.08, u) else math.max(0.7, 1 - (u - 1) * 0.25)
+end
+-- x : -1 à 1 vu par le tireur, y : 0 à 1, courbe
+local function visee()
+	local s = sensDe(monEquipe())
+	local d = demande()
+	local lateral = -d.X * s -- joystick vers la droite du but
+	local x, y, c = lateral * 0.8, 0.12 + force() * 0.5, lateral * 0.35
+	if charge.vise then
+		x, y, c = charge.vise.X, y + charge.vise.Y, charge.vise.X * 0.5
+	end
+	return math.clamp(x, -1.05, 1.05), math.clamp(y, 0, 1.05), math.clamp(c, -1, 1)
+end
+local function commencerTir(depart)
+	if not charge and maPlace() > 0 and enJeu() then
+		charge = { debut = os.clock(), depart = depart, vise = nil }
+	end
+end
+local function lacherTir()
+	if not charge then
+		return
+	end
+	local x, y, c = visee()
+	local f = force()
+	charge = nil
+	if jaiLaBalle() or Ballon.libre then
+		Action:FireServer("Tir", { x = x, y = y, f = f, c = c })
+		if jaiLaBalle() and pret("GesteTir", 0.4) then
+			geste("Tir")
+		end
+	end
+end
+
+------------------------------------------------ les actes de chaque bouton
+local function passer(haut)
+	if jaiLaBalle() and pret("Passe", 0.25) then
+		geste(if phase() == "Arret" and Ballon.hautes then "Touche" else "Passe")
+		Action:FireServer("Passe", { d = regard(), h = haut })
+	end
+end
+local ACTES = {
+	Passe = function()
+		passer(false)
+	end,
+	Centre = function()
+		passer(true)
+	end,
+	Degage = function()
+		passer(true)
+	end,
+	Crochet = function()
+		if jaiLaBalle() and phase() == "Jeu" and pret("Crochet", Config.Crochet.recharge) then
+			local _, r = perso()
+			local d = regard()
+			local cote = if r and r.CFrame.RightVector:Dot(d) < 0 then -1 else 1
+			ruee = { dir = d, v = Config.Crochet.vitesse, fin = os.clock() + Config.Crochet.duree }
+			geste("Crochet", cote)
+			Action:FireServer("Crochet", { d = d })
+		end
+	end,
+	Tacle = function()
+		if pret("Tacle", Config.Tacle.recharge) then
+			geste("Tacle")
+			Action:FireServer("Tacle", {})
+		end
+	end,
+	Glissade = function()
+		if phase() == "Jeu" and pret("Glissade", Config.Glissade.recharge) then
+			local d = regard()
+			ruee = { dir = d, v = Config.Glissade.vitesse, fin = os.clock() + Config.Glissade.duree }
+			sol = os.clock() + Config.Glissade.duree + Config.Glissade.sol
+			geste("Glissade")
+			Action:FireServer("Glissade", { d = d })
+		end
+	end,
+	Plongeon = function()
+		if phase() == "Jeu" and pret("Plongeon", Config.Plongeon.recharge) then
+			local _, r = perso()
+			if not r then
+				return
+			end
+			local d = demande()
+			local x = if math.abs(d.X) > 0.25 then math.sign(d.X) else math.sign(Ballon.p.X - r.CFrame.Position.X + 0.01)
+			ruee = { dir = V(x, 0, 0), v = Config.Plongeon.vitesse, fin = os.clock() + 0.34 }
+			sol = os.clock() + Config.Plongeon.duree + 0.3
+			geste("Plongeon", if r.CFrame.RightVector.X * x >= 0 then 1 else -1)
+			Action:FireServer("Plongeon", { d = V(x, 0, 0), h = Ballon.p.Y > 5 })
+		end
+	end,
+	Appel = function()
+		if pret("Appel", 2) then
+			geste("Appel")
+			Action:FireServer("Appel", {})
+		end
+	end,
+}
+local function presser(nom, depart)
+	if Menu.ouvert or Ralenti.actif or maPlace() == 0 then
+		return
+	end
+	if nom == "Sprint" then
+		sprint = not sprint
+		return
+	end
+	local r = I.boutons[nom]
+	local acte = r and r.b.Visible and r.acte
+	if not acte then
+		return
+	end
+	I.presser(nom, true)
+	if acte == "Tir" or acte == "Reprise" then
+		commencerTir(depart)
+	else
+		ACTES[acte]()
+	end
+end
+local function relacher(nom)
+	if I.boutons[nom] then
+		I.presser(nom, false)
+	end
+	if charge and charge.par == nom then
+		lacherTir()
+	end
+end
+local doigts = {}
+for nom, r in I.boutons do
+	r.b.InputBegan:Connect(function(e)
+		if e.UserInputType == Enum.UserInputType.Touch or e.UserInputType == Enum.UserInputType.MouseButton1 then
+			presser(nom, V(e.Position.X, e.Position.Y, 0))
+			doigts[e] = nom
+			if charge and not charge.par then
+				charge.par, charge.doigt = nom, e
+			end
+		end
+	end)
+end
+UserInputService.InputChanged:Connect(function(e)
+	if charge and charge.doigt and charge.depart and (e == charge.doigt or (charge.doigt.UserInputType == Enum.UserInputType.MouseButton1 and e.UserInputType == Enum.UserInputType.MouseMovement)) then
+		local d = V(e.Position.X, e.Position.Y, 0) - charge.depart
+		if d.Magnitude > 10 then
+			local k = I.echelle or 1
+			charge.vise = Vector2.new(math.clamp(d.X / (70 * k), -1.05, 1.05), math.clamp(-d.Y / (110 * k), -0.5, 0.7))
+		end
+	end
+end)
+UserInputService.InputEnded:Connect(function(e)
+	local nom = doigts[e]
+	if nom then
+		doigts[e] = nil
+		relacher(nom)
+	end
+end)
+local TOUCHES = {
+	[Enum.KeyCode.Space] = "A1", [Enum.KeyCode.E] = "A2", [Enum.KeyCode.Q] = "A3", [Enum.KeyCode.F] = "A4", [Enum.KeyCode.LeftShift] = "Sprint",
+	[Enum.KeyCode.ButtonR2] = "A1", [Enum.KeyCode.ButtonX] = "A2", [Enum.KeyCode.ButtonY] = "A3", [Enum.KeyCode.ButtonB] = "A4", [Enum.KeyCode.ButtonL2] = "Sprint",
+}
+UserInputService.InputBegan:Connect(function(e, pris)
+	if pris then
+		return
+	end
+	local nom = TOUCHES[e.KeyCode] or (e.UserInputType == Enum.UserInputType.MouseButton1 and "A1")
+	if nom then
+		presser(nom, nil)
+		if charge and not charge.par then
+			charge.par = nom
+		end
+	elseif e.KeyCode == Enum.KeyCode.V then
+		I.annoncer(T(Camera.suivante()), nil, Style.Cyan, 1.2)
+	elseif e.KeyCode == Enum.KeyCode.M then
+		Menu.ouvrir(not Menu.ouvert)
+	end
+end)
+UserInputService.InputEnded:Connect(function(e)
+	local nom = TOUCHES[e.KeyCode] or (e.UserInputType == Enum.UserInputType.MouseButton1 and not doigts[e] and "A1")
+	if nom and charge and charge.par == nom and not charge.doigt then
+		relacher(nom)
+	elseif nom and nom ~= "Sprint" and I.boutons[nom] then
+		I.presser(nom, false)
+	end
+end)
+I.menu.Activated:Connect(function()
+	Menu.ouvrir(true)
+end)
+I.camera.Activated:Connect(function()
+	jouer("Clic", 0.4)
+	I.annoncer(T(Camera.suivante()), nil, Style.Cyan, 1.2)
+end)
+I.clavier(UserInputService.KeyboardEnabled and not UserInputService.TouchEnabled)
+
+------------------------------------------------ repères au sol et au-dessus des têtes
+local fleche = creer("BillboardGui", { Name = "Moi", Size = UDim2.fromOffset(24, 18), StudsOffsetWorldSpace = V(0, 4.6, 0), AlwaysOnTop = true, LightInfluence = 0, Enabled = false }, workspace)
+local flecheMot = Style.texte(fleche, { Size = UDim2.fromScale(1, 1), TextSize = 22, TextColor3 = Style.Vif, Text = "▼" })
+creer("UIStroke", { Color = Style.Nuit, Thickness = 1.5 }, flecheMot)
+local receveur = creer("BillboardGui", { Name = "Receveur", Size = UDim2.fromOffset(96, 34), StudsOffsetWorldSpace = V(0, 4.8, 0), AlwaysOnTop = true, LightInfluence = 0, Enabled = false }, workspace)
+local receveurNom = Style.texte(receveur, { Size = UDim2.new(1, 0, 0, 16), TextSize = 12, TextColor3 = Style.Cyan, FontFace = Style.Gras })
+creer("UIStroke", { Color = Style.Nuit, Thickness = 1.5 }, receveurNom)
+local receveurFleche = Style.texte(receveur, { Position = UDim2.fromOffset(0, 15), Size = UDim2.new(1, 0, 0, 16), TextSize = 18, TextColor3 = Style.Cyan, Text = "▼" })
+creer("UIStroke", { Color = Style.Nuit, Thickness = 1.5 }, receveurFleche)
+-- Le coéquipier que la passe va trouver : même choix que l'arbitre
+local function prevu(dir, ici)
+	local mieux, qui, eq = 0, nil, monEquipe()
+	for i = 1, 7 do
+		local id = (eq - 1) * 7 + i
+		local m = id ~= maPlace() and corps(id)
+		local r = m and m:FindFirstChild("HumanoidRootPart")
+		if r then
+			local d = (r.CFrame.Position - ici) * plat
+			local n = math.max(0.1, d.Magnitude)
+			local a = (d / n):Dot(dir)
+			local note = a * 90 - n * 0.22
+			if a >= 0.25 and note > mieux then
+				mieux, qui = note, m
+			end
+		end
+	end
+	return qui
+end
+
+------------------------------------------------ ambiance : foule, panneaux, écrans, filets
+local public, panneaux, ecrans, filets = {}, {}, {}, {}
+local ferveur, saut = 0, 0
+task.spawn(function()
+	local stade = workspace:WaitForChild("Stade", 30)
+	if not stade then
+		return
+	end
+	for _, p in stade:GetDescendants() do
+		if p.Name == "Public" then
+			table.insert(public, { p = p, cf = p.CFrame, d = #public * 2.39996 })
+		elseif p.Name == "Pub" and p:IsA("BasePart") then
+			table.insert(panneaux, { i = p.SurfaceGui.Image, k = p:GetAttribute("Rang") })
+		elseif p.Name == "Filet" then
+			table.insert(filets, { p = p, cf = p.CFrame })
+		elseif p.Name == "Ecran" then
+			local g = creer("SurfaceGui", { Name = "Affichage", Face = Enum.NormalId.Front, CanvasSize = Vector2.new(1240, 460), LightInfluence = 0, Brightness = 1.3 }, p)
+			local e = { b = {}, s = {} }
+			Style.cadre(g, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Style.Nuit })
+			for eq = 1, 2 do
+				e.b[eq] = Style.blason(g, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(if eq == 1 then 0.17 else 0.83, 0.45), Size = UDim2.fromOffset(330, 330) })
+			end
+			e.score = Style.texte(g, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromOffset(520, 260), FontFace = Style.Titre, TextSize = 230 })
+			e.temps = Style.texte(g, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.82), Size = UDim2.fromOffset(400, 90), FontFace = Style.Titre, TextSize = 90, TextColor3 = Style.Vif })
+			table.insert(ecrans, e)
+		end
+	end
+end)
+local fondSonore = creer("Sound", { Name = "Ambiance", SoundId = "rbxassetid://" .. require(Shared.Images).Sons.Ambiance, Looped = true, Volume = 0.22 }, workspace)
+fondSonore:Play()
+local tourPub, tranche = 0, 0
+local function ambiance(t, dt)
+	ferveur = math.max(0, ferveur - dt * 0.16)
+	fondSonore.Volume += ((if Menu.ouvert then 0.1 else 0.2) + ferveur * 0.35 - fondSonore.Volume) * math.min(1, dt * 3)
+	-- Une rangée sur quatre bouge à chaque image : fluide même sur un petit téléphone
+	if ferveur > 0.05 or saut > 0 then
+		tranche = (tranche + 1) % 4
+		saut = if ferveur > 0.05 then 1 else 0
+		for i = 1 + tranche, #public, 4 do
+			local x = public[i]
+			x.p.CFrame = x.cf * CFrame.new(0, if ferveur > 0.05 then math.abs(math.sin(t * 6.5 + x.d)) * 1.3 * math.min(1, ferveur * 2) else 0, 0)
+		end
+	end
+	local n = math.floor(t / 9)
+	if n ~= tourPub then
+		tourPub = n
+		for _, p in panneaux do
+			p.i.ImageRectOffset = Vector2.new(0, (p.k + n * 3) % 8 * 128)
+		end
+	end
+end
+local function secouerFilet(p)
+	for _, f in filets do
+		if (f.cf.Position - p).Magnitude < 24 then
+			local pousse = Vector3.new(0, 0, math.sign(p.Z) * 1.1)
+			f.p.CFrame = f.cf + pousse
+			Style.animer(f.p, 0.9, { CFrame = f.cf }, Enum.EasingStyle.Elastic)
+		end
+	end
+end
+Ballon.contact = function(e, etat)
+	local v = etat.v.Magnitude
+	if e == "Poteau" then
+		jouer("Poteau", 0.9, 0.95 + math.random() * 0.1)
+		jouer("Oh", 0.8)
+		Camera.secousse = 0.5
+		ferveur = math.max(ferveur, 0.5)
+	elseif e == "Filet" then
+		jouer("Filet", 0.8)
+		secouerFilet(etat.p)
+	elseif v > 12 then
+		jouer("Rebond", math.clamp(v / 90, 0.1, 0.5), 0.9 + math.random() * 0.2)
+	end
+end
+
+------------------------------------------------ messages de l'arbitre
+local arretFilm = 0
+local dansLeBut = nil
+local REMISES = { Engagement = "COUP D'ENVOI", Touche = "TOUCHE", Corner = "CORNER", SixMetres = "SIX MÈTRES", CoupFranc = "COUP FRANC", Penalty = "PENALTY" }
+local function confettis(centre, c1, c2)
+	for i = 1, 3 do
+		local a = creer("Attachment", { WorldPosition = centre + V((i - 2) * 9, 16, 0) }, workspace.Terrain)
+		local p = creer("ParticleEmitter", { Enabled = false, Texture = "rbxasset://textures/particles/sparkles_main.dds", Lifetime = NumberRange.new(2, 3.4), Speed = NumberRange.new(8, 26), SpreadAngle = Vector2.new(180, 180), Acceleration = V(0, -9, 0), Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-200, 200), Size = NumberSequence.new(0.7), Color = ColorSequence.new(if i % 2 == 0 then c1 else c2), LightEmission = 0.3 }, a)
+		p:Emit(60)
+		task.delay(4, function()
+			a:Destroy()
+		end)
+	end
+end
+local RECUS = {
+	Balle = function(m)
+		Ballon.recevoir(m)
+		Ballon.hautes = m.h == true
+		if m.g == "Tir" then
+			jouer("Frappe", 0.8, 0.94 + math.random() * 0.12)
+			ferveur = math.max(ferveur, 0.3)
+		elseif m.g == "Passe" or m.g == "Tacle" or m.g == "Contre" then
+			jouer("Passe", 0.55, 0.94 + math.random() * 0.14)
+		elseif m.g == "Parade" then
+			jouer("Passe", 0.8, 0.7)
+		end
+	end,
+	Geste = function(g)
+		local m = corps(g.n)
+		if not m then
+			return
+		end
+		local sens = 1
+		if g.d then
+			local r = m:FindFirstChild("HumanoidRootPart")
+			sens = if r and r.CFrame.RightVector:Dot(g.d) < 0 then -1 else 1
+		end
+		Ralenti.geste(g.n, g.g, sens)
+		if m == moi.Character then
+			if g.g == "Chute" then
+				sol, ruee = os.clock() + 0.9, nil
+			elseif os.clock() - (faits[g.g] or 0) < 0.6 then
+				return -- déjà joué au toucher du bouton
+			end
+		end
+		Gestes.jouer(m, g.g, sens)
+	end,
+	Remise = function(r)
+		if r.genre ~= "Engagement" then
+			jouer("Sifflet", 0.35)
+			local c = Style.club(workspace:GetAttribute("Club" .. r.eq))
+			I.annoncer(T(REMISES[r.genre]), c.nom, c.c1, 1.7)
+		end
+	end,
+	ATonTour = function()
+		I.annoncer(T("À TOI DE JOUER"), nil, Style.Vif, 1.6)
+	end,
+	Faute = function(f)
+		jouer("Sifflet", 0.6)
+		jouer("Oh", 0.5)
+		ferveur = math.max(ferveur, 0.35)
+	end,
+	Arret = function(a)
+		jouer("Oh", 0.7, 1.1)
+		ferveur = math.max(ferveur, 0.45)
+		if a.n == maPlace() then
+			I.annoncer(T("ARRÊT !"), nil, Style.Or, 1.4)
+		end
+	end,
+	Tacle = function(x)
+		if x.n == maPlace() then
+			jouer("Clic", 0.5, 1.3)
+		end
+	end,
+	Gain = function(g)
+		I.gain(g.n)
+	end,
+	Achat = function(a)
+		Menu.achat(a.rep)
+	end,
+	MiTemps = function(s)
+		jouer("Sifflet", 0.6)
+		I.annoncer(T("MI-TEMPS"), s[1] .. " - " .. s[2], Style.Cyan, 4)
+	end,
+	Prolongation = function()
+		I.annoncer(T("BUT EN OR"), T("Le prochain but gagne"), Style.Or, 4)
+	end,
+	But = function(b)
+		charge = nil
+		local quand, ou = os.clock(), Ballon.p
+		dansLeBut = b
+		jouer("Clameur", 1)
+		jouer("Sifflet", 0.4)
+		ferveur, Camera.secousse = 2.2, 0.8
+		local c = Style.club(workspace:GetAttribute("Club" .. b.eq))
+		confettis(V(0, 0, ou.Z - math.sign(ou.Z) * 8), c.c1, c.c2)
+		I.but(b, 3.4)
+		-- Le buteur fête, ses partenaires aussi, les autres baissent la tête
+		task.delay(0.9, function()
+			for id = 1, 14 do
+				local m = corps(id)
+				if m then
+					local ami = (if id <= 7 then 1 else 2) == b.eq
+					task.delay(math.random() * 0.5, function()
+						local g = if id == b.n then b.joie elseif ami then "Bras" elseif math.random() < 0.6 then "Deception" else nil
+						if g and phase() == "But" then
+							Gestes.jouer(m, g, 1)
+							Ralenti.geste(id, g, 1)
+						end
+					end)
+				end
+			end
+		end)
+		task.delay(3.7, function()
+			if phase() == "But" and dansLeBut == b and not Menu.ouvert then
+				I.fondu()
+				I.coin.Visible = true
+				Ralenti.jouer(quand, corps, function()
+					return phase() == "But" and not Menu.ouvert
+				end, ou)
+				I.coin.Visible = false
+				I.fondu()
+			end
+		end)
+	end,
+	Fin = function(f)
+		jouer("Sifflet", 0.6)
+		jouer("Clameur", 0.8)
+		ferveur = 2
+		arretFilm = f.n or 0
+		task.delay(1.5, function()
+			if phase() == "Fin" and not Menu.ouvert then
+				I.bilan(f, if maPlace() > 0 then monEquipe() else 0)
+			end
+		end)
+	end,
+}
+Jeu.OnClientEvent:Connect(function(cle, v)
+	local f = RECUS[cle]
+	if f then
+		f(v)
+	end
+end)
+
+------------------------------------------------ déplacement : on lance et on freine, avec du poids
+RunService:BindToRenderStep("Courir", Enum.RenderPriority.Input.Value + 1, function(dt)
+	local c, r, h = perso()
+	if not h or not r or maPlace() == 0 then
+		return
+	end
+	local t = os.clock()
+	if c:GetAttribute("Fige") or phase() == "Presentation" or phase() == "Fin" then
+		elan = Vector3.zero
+		h.WalkSpeed = 0
+		h:Move(Vector3.zero, false)
+		local d = demande() -- il peut quand même s'orienter avant de jouer la balle
+		if jaiLaBalle() and d.Magnitude > 0.2 then
+			r.CFrame = r.CFrame:Lerp(CFrame.lookAt(r.CFrame.Position, r.CFrame.Position + d), math.min(1, dt * 7))
+		end
+		return
+	end
+	if ruee and t < ruee.fin then
+		elan = ruee.dir * ruee.v
+	elseif t < sol then
+		ruee = nil
+		elan *= math.max(0, 1 - dt * 9)
+	else
+		ruee = nil
+		local d = demande()
+		local veut = sprint and d.Magnitude > 0.5 and not essouffle and not charge
+		local duree = Config.Endurance.duree * (1 + Config.talent(moi, "Endurance"))
+		endurance = math.clamp(endurance + (if veut then -dt / duree else dt / Config.Endurance.retour), 0, 1)
+		if endurance <= 0 then
+			essouffle = true
+		elseif endurance > 0.22 then
+			essouffle = false
+		end
+		local v = (if veut then Config.Vitesse.course else Config.Vitesse.marche) * (1 + Config.talent(moi, "Vitesse")) * (if jaiLaBalle() then Config.Vitesse.balle else 1) * (if charge then 0.72 else 1)
+		local but = d * v
+		elan += (but - elan) * math.min(1, dt * (if d.Magnitude < 0.05 then 9 else 7.5))
+		if elan.Magnitude < 0.6 and d.Magnitude < 0.05 then
+			elan = Vector3.zero
+		end
+	end
+	h.WalkSpeed = elan.Magnitude
+	h:Move(if elan.Magnitude > 0.5 then elan.Unit else Vector3.zero, false)
+end)
+
+------------------------------------------------ chaque image
+local vue = Vector2.zero
+local derniereSeconde, derniereRadar = 0, 0
+RunService.RenderStepped:Connect(function(dt)
+	local t = os.clock()
+	if cam.ViewportSize ~= vue then
+		vue = cam.ViewportSize
+		I.echelle = I.ajuster(vue)
+		I.ajusterPanneaux(math.clamp(math.min(vue.X / 844, vue.Y / 390), 0.7, 2.1))
+		Menu.ajuster(vue)
+	end
+	if t > prochain then
+		prochain = t + 0.3
+		recenser()
+	end
+	if not Ralenti.actif then
+		Ballon.image(dt, corps)
+		Ralenti.enregistrer(corps)
+	end
+	Gestes.image()
+	ambiance(t, dt)
+	local c, r = perso()
+	local place, ph = maPlace(), phase()
+	local surTerrain = place > 0 and r ~= nil and not Menu.ouvert
+	I.toile.Visible = surTerrain and enJeu()
+	I.affiche(ph == "Presentation" and not Menu.ouvert)
+	if ph ~= "Fin" then
+		I.bilan(nil)
+	end
+	-- Caméra
+	if Ralenti.actif then
+		-- le ralenti la dirige
+	elseif Menu.ouvert or place == 0 or not r then
+		Camera.survol(t, dt, V(0, 0, 0), 118, 46, 0.05)
+	elseif ph == "Presentation" then
+		Camera.fixe(V(-46, 7, math.sin(t * 0.35) * 46), V(0, 4, math.sin(t * 0.35) * 30), dt, 52, 4)
+	elseif ph == "But" then
+		local m = dansLeBut and corps(dansLeBut.n)
+		local q = m and m:FindFirstChild("HumanoidRootPart")
+		local ici = if q then q.CFrame.Position else Ballon.p
+		Camera.fixe(V(ici.X * 0.62, 6.5, ici.Z - math.sign(ici.Z + 0.01) * 21), ici + V(0, 1.5, 0), dt, 50, 4)
+	elseif ph == "Fin" or ph == "MiTemps" then
+		local m = ph == "Fin" and corps(arretFilm)
+		local q = m and m:FindFirstChild("HumanoidRootPart")
+		Camera.survol(t, dt, if q then q.CFrame.Position * plat else V(0, 0, 0), if q then 15 else 90, if q then 6 else 34, 0.18)
+	else
+		Camera.jeu(dt, r, sensDe(monEquipe()), Ballon.p, jaiLaBalle(), sprint and elan.Magnitude > 22, gardien())
+	end
+	-- Boutons selon la situation
+	if I.toile.Visible then
+		local mien = jaiLaBalle()
+		local amie = Ballon.porteur > 0 and (if Ballon.porteur > 7 then 2 else 1) == monEquipe()
+		local proche = Ballon.libre and (Ballon.p - r.CFrame.Position).Magnitude < 16
+		if mien and gardien() and ph == "Jeu" then
+			I.roles({ "Degage", "Passe", nil, nil })
+		elseif mien and ph == "Arret" then
+			I.roles({ "Tir", "Passe", "Centre", nil })
+		elseif mien then
+			I.roles({ "Tir", "Passe", "Centre", "Crochet" })
+		elseif gardien() then
+			I.roles({ "Plongeon", "Appel", nil, nil })
+		elseif proche then
+			I.roles({ "Reprise", "Appel", "Glissade", nil })
+		elseif amie then
+			I.roles({ "Appel", nil, nil, nil })
+		else
+			I.roles({ "Tacle", "Appel", "Glissade", nil })
+		end
+		I.sprint(sprint, endurance)
+		if t > derniereRadar + 0.1 then
+			derniereRadar = t
+			I.radar(corps, Ballon.p, sensDe(monEquipe()), place)
+		end
+	elseif charge then
+		charge = nil
+	end
+	-- Mire et puissance
+	if charge and not jaiLaBalle() and not Ballon.libre then
+		charge = nil
+	end
+	mireGui.Enabled = charge ~= nil
+	I.puissance(if charge then force() else nil)
+	if charge then
+		local x, y = visee()
+		local s = sensDe(monEquipe())
+		cible.CFrame = CFrame.new(-x * s * (CAGE.demi - 1.4), 1 + y * (CAGE.hauteur - 1.6), s * L)
+		local couleur = if force() > 0.88 then Style.Rouge else Style.Vif
+		anneauBord.Color, pointMire.BackgroundColor3 = couleur, couleur
+	end
+	-- Flèches
+	fleche.Enabled, fleche.Adornee = surTerrain and enJeu() and Camera.mode ~= 0, r
+	local q = if surTerrain and jaiLaBalle() and not charge then prevu(regard(), r.CFrame.Position) else nil
+	receveur.Enabled = q ~= nil
+	if q then
+		receveur.Adornee, receveurNom.Text = q:FindFirstChild("HumanoidRootPart"), q:GetAttribute("Affiche") or ""
+	end
+	if t > derniereSeconde + 0.25 then
+		derniereSeconde = t
+		I.tableau()
+		I.pieces.Text = Menu.milliers(moi:GetAttribute("Pieces") or 0)
+		for _, e in ecrans do
+			for eq = 1, 2 do
+				Style.mettreBlason(e.b[eq], workspace:GetAttribute("Club" .. eq))
+			end
+			local s = workspace:GetAttribute("Temps") or 0
+			e.score.Text, e.temps.Text = (workspace:GetAttribute("Score1") or 0) .. "-" .. (workspace:GetAttribute("Score2") or 0), string.format("%d:%02d", s // 60, s % 60)
+		end
+		if Menu.ouvert then
+			Menu.actualiser()
+			Menu.match()
+		end
+	end
+end)
+
+------------------------------------------------ entrée et sortie du terrain
+local function suivrePlace()
+	if maPlace() > 0 then
+		Menu.ouvrir(false)
+		I.fondu()
+		Camera.couper()
+		elan, endurance, sprint, ruee, sol = Vector3.zero, 1, false, nil, 0
+	else
+		Menu.ouvrir(true)
+	end
+end
+moi:GetAttributeChangedSignal("Place"):Connect(suivrePlace)
+suivrePlace()
+moi:SetAttribute("InterfacePrete", true)
