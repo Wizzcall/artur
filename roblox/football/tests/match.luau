@@ -17,12 +17,12 @@ T.suivre = function()
 		local l = { math.floor(balle.p.X * 10) / 10, math.floor(balle.p.Z * 10) / 10, balle.o, ws:GetAttribute("Phase") }
 		for _, m in ws:GetChildren() do
 			local id = m:GetAttribute("Num")
-			if id then local p = m.HumanoidRootPart.CFrame.Position l[4 + id] = { math.floor(p.X * 10) / 10, math.floor(p.Z * 10) / 10 } if p.X ~= p.X or math.abs(p.X) > 95 or math.abs(p.Z) > 148 then sorties += 1 end end
+			if id then local p = m.HumanoidRootPart.CFrame.Position l[4 + id] = { math.floor(p.X * 10) / 10, math.floor(p.Z * 10) / 10 } if p.X ~= p.X or math.abs(p.X) > 122 or math.abs(p.Z) > 187 then sorties += 1 end end
 		end
 		table.insert(film, l)
 	end
 end
-local fini = T.avancer(700, function() return ws:GetAttribute("Phase") == "Fin" or T.duree() > 80 end)
+local fini = T.avancer(1100, function() return ws:GetAttribute("Phase") == "Fin" or T.duree() > 80 end)
 T.verifier("match terminé", ws:GetAttribute("Phase") == "Fin")
 for _, r in T.recus do
 	local cle = if r[2] == "Remise" then r[3].genre elseif r[2] == "Geste" then "g:" .. r[3].g else r[2]

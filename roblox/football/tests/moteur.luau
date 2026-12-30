@@ -17,6 +17,7 @@ function T.ecrire(...)
 	end
 	stdio.write(table.concat(t, " ") .. "\n")
 end
+local L0, W0 = 168, 108
 local maintenant, file = 1000, {}
 function T.horloge()
 	return maintenant
@@ -220,7 +221,7 @@ function T.image(dt)
 		if not r then mouvements[h] = nil continue end
 		if d.Magnitude > 0.05 then
 			local p = r.CFrame.Position + d.Unit * h.WalkSpeed * dt
-			p = Vector3.new(math.clamp(p.X, -92, 92), p.Y, math.clamp(p.Z, -146, 146))
+			p = Vector3.new(math.clamp(p.X, -W0 - 12, W0 + 12), p.Y, math.clamp(p.Z, -L0 - 17, L0 + 17))
 			r.CFrame = CFrame.lookAt(p, p + d.Unit)
 		end
 	end

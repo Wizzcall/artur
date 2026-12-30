@@ -4,6 +4,7 @@ local Gestes = require(script.Parent:WaitForChild("Gestes"))
 local Ballon = require(script.Parent:WaitForChild("Ballon"))
 local Camera = require(script.Parent:WaitForChild("Camera"))
 local V = Vector3.new
+local Config = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config"))
 local Ralenti = { actif = false }
 local DUREE, PAS = 5, 1 / 30
 local images, gestes = {}, {}
@@ -21,7 +22,7 @@ function Ralenti.enregistrer(corps)
 	end
 	dernier = t
 	local i = { t = t, b = Ballon.p, c = {} }
-	for id = 1, 14 do
+	for id = 1, 2 * Config.Joueurs do
 		local m = corps(id)
 		local r = m and m:FindFirstChild("HumanoidRootPart")
 		if r then
@@ -74,7 +75,7 @@ function Ralenti.jouer(but, corps, encore, but3d)
 	Ralenti.actif = true
 	local doubles, caches = {}, {}
 	local ok, err = pcall(function()
-		for id = 1, 14 do
+		for id = 1, 2 * Config.Joueurs do
 			local m = corps(id)
 			if m and m:FindFirstChild("HumanoidRootPart") then
 				doubles[id] = doubler(m)

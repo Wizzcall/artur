@@ -52,7 +52,7 @@ local function maPlace()
 	return moi:GetAttribute("Place") or 0
 end
 local function monEquipe()
-	return if maPlace() > 7 then 2 else 1
+	return if maPlace() > Config.Joueurs then 2 else 1
 end
 local function sensDe(eq)
 	return (if eq == 1 then 1 else -1) * (workspace:GetAttribute("Camp") or 1)
@@ -69,7 +69,7 @@ local function enJeu()
 	return phase() == "Jeu" or phase() == "Arret"
 end
 local function gardien()
-	return maPlace() % 7 == 1
+	return maPlace() % Config.Joueurs == 1
 end
 
 ------------------------------------------------ commandes
@@ -338,6 +338,25 @@ I.camera.Activated:Connect(function()
 	jouer("Clic", 0.4)
 	I.annoncer(T(Camera.suivante()), nil, Style.Cyan, 1.2)
 end)
+-- Glisser sur la pelouse (ou clic droit) tourne la caméra
+local vueDoigt = nil
+UserInputService.InputBegan:Connect(function(e, pris)
+	local touche = e.UserInputType == Enum.UserInputType.Touch and e.Position.X > cam.ViewportSize.X * 0.42
+	if not pris and (touche or e.UserInputType == Enum.UserInputType.MouseButton2) then
+		vueDoigt = { e = e, x = e.Position.X, souris = not touche }
+	end
+end)
+UserInputService.InputChanged:Connect(function(e)
+	if vueDoigt and (e == vueDoigt.e or vueDoigt.souris and e.UserInputType == Enum.UserInputType.MouseMovement) then
+		Camera.glisser((e.Position.X - vueDoigt.x) * 844 / math.max(844, cam.ViewportSize.X))
+		vueDoigt.x = e.Position.X
+	end
+end)
+UserInputService.InputEnded:Connect(function(e)
+	if vueDoigt and e == vueDoigt.e then
+		vueDoigt = nil
+	end
+end)
 I.clavier(UserInputService.KeyboardEnabled and not UserInputService.TouchEnabled)
 
 ------------------------------------------------ repères au sol et au-dessus des têtes
@@ -349,11 +368,22 @@ local receveurNom = Style.texte(receveur, { Size = UDim2.new(1, 0, 0, 16), TextS
 creer("UIStroke", { Color = Style.Nuit, Thickness = 1.5 }, receveurNom)
 local receveurFleche = Style.texte(receveur, { Position = UDim2.fromOffset(0, 15), Size = UDim2.new(1, 0, 0, 16), TextSize = 18, TextColor3 = Style.Cyan, Text = "▼" })
 creer("UIStroke", { Color = Style.Nuit, Thickness = 1.5 }, receveurFleche)
+-- Le but à attaquer et le nôtre, visibles de partout
+local buts = {}
+for i, x in { { "Tir", Style.Or }, { "Gant", Style.Cyan } } do
+	local p = creer("Part", { Name = "RepereBut", Anchored = true, CanCollide = false, CanTouch = false, CanQuery = false, Transparency = 1, Size = V(1, 1, 1) }, workspace)
+	local g = creer("BillboardGui", { Name = "Repere", Size = UDim2.fromOffset(22, 22), AlwaysOnTop = true, LightInfluence = 0, Enabled = false }, p)
+	local f = Style.cadre(g, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Style.Nuit, BackgroundTransparency = 0.45 })
+	Style.arrondir(f, "rond")
+	Style.contour(f, x[2], 1.5)
+	Style.icone(f, x[1], { Size = UDim2.fromScale(0.7, 0.7), ImageColor3 = x[2] })
+	buts[i] = { p = p, g = g }
+end
 -- Le coéquipier que la passe va trouver : même choix que l'arbitre
 local function prevu(dir, ici)
 	local mieux, qui, eq = 0, nil, monEquipe()
-	for i = 1, 7 do
-		local id = (eq - 1) * 7 + i
+	for i = 1, Config.Joueurs do
+		local id = (eq - 1) * Config.Joueurs + i
 		local m = id ~= maPlace() and corps(id)
 		local r = m and m:FindFirstChild("HumanoidRootPart")
 		if r then
@@ -529,6 +559,14 @@ local RECUS = {
 			Gestes.jouer(m, a.g, 1)
 		end
 	end,
+	HorsJeu = function(h)
+		jouer("Sifflet", 0.6)
+		ferveur = math.max(ferveur, 0.3)
+		I.annoncer(T("HORS-JEU"), h.nom, Style.Or, 2)
+		if not jaiLaBalle() then
+			plan = os.clock() + 1.7
+		end
+	end,
 	Avantage = function(a)
 		local c = Style.club(workspace:GetAttribute("Club" .. a.eq))
 		I.annoncer(T("AVANTAGE"), T("Jouez ! L'arbitre laisse continuer"), c.c1, 1.8)
@@ -603,10 +641,10 @@ local RECUS = {
 		I.but(b, 3.4)
 		-- Le buteur fête, ses partenaires aussi, les autres baissent la tête
 		task.delay(0.9, function()
-			for id = 1, 14 do
+			for id = 1, 2 * Config.Joueurs do
 				local m = corps(id)
 				if m then
-					local ami = (if id <= 7 then 1 else 2) == b.eq
+					local ami = (if id <= Config.Joueurs then 1 else 2) == b.eq
 					task.delay(math.random() * 0.5, function()
 						local g = if id == b.n then b.joie elseif ami then "Bras" elseif math.random() < 0.6 then "Deception" else nil
 						if g and phase() == "But" then
@@ -683,7 +721,7 @@ RunService:BindToRenderStep("Courir", Enum.RenderPriority.Input.Value + 1, funct
 		end
 		local v = (if veut then Config.Vitesse.course else Config.Vitesse.marche) * (1 + Config.talent(moi, "Vitesse")) * (if jaiLaBalle() then Config.Vitesse.balle else 1) * (if charge then 0.72 else 1)
 		local but = d * v
-		elan += (but - elan) * math.min(1, dt * (if d.Magnitude < 0.05 then 9 else 7.5))
+		elan += (but - elan) * math.min(1, dt * (if d.Magnitude < 0.05 then 6.5 else 4.6))
 		if elan.Magnitude < 0.6 and d.Magnitude < 0.05 then
 			elan = Vector3.zero
 		end
@@ -694,6 +732,7 @@ end)
 
 ------------------------------------------------ chaque image
 local vue = Vector2.zero
+local debutPresentation = nil
 local derniereSeconde, derniereRadar = 0, 0
 RunService.RenderStepped:Connect(function(dt)
 	local t = os.clock()
@@ -718,6 +757,9 @@ RunService.RenderStepped:Connect(function(dt)
 	local surTerrain = place > 0 and r ~= nil and not Menu.ouvert
 	I.toile.Visible = surTerrain and enJeu()
 	I.affiche(ph == "Presentation" and not Menu.ouvert)
+	if ph ~= "Presentation" then
+		debutPresentation = nil
+	end
 	if ph ~= "Fin" then
 		I.bilan(nil)
 	end
@@ -726,9 +768,27 @@ RunService.RenderStepped:Connect(function(dt)
 		-- le ralenti la dirige
 	elseif Menu.ouvert or place == 0 or not r then
 		Menu.image(t)
-		Camera.survol(t, dt, V(0, 0, 0), 118, 46, 0.05)
+		local o, vise, angle = Menu.vuePoste()
+		if o then -- choix du poste : on voit tout le terrain depuis notre but
+			Camera.fixe(o, vise, dt, angle, 30)
+		else
+		Camera.survol(t, dt, V(0, 0, 0), 112, 44, 0.035)
+		end
 	elseif ph == "Presentation" then
-		Camera.fixe(V(-46, 7, math.sin(t * 0.35) * 46), V(0, 4, math.sin(t * 0.35) * 30), dt, 52, 4)
+		-- On sort du tunnel, puis on passe devant les joueurs
+		debutPresentation = debutPresentation or t
+		local u = t - debutPresentation
+		if u < 0.1 then
+			Camera.couper()
+		end
+		if u < 3.6 then
+			local k = u / 3.6
+			k = k * k * (3 - 2 * k)
+			Camera.fixe(V(-Config.DemiLargeur - 44 + k * 52, 6.4, 0), V(0, 12 - k * 6, 0), dt, 66, 30)
+		else
+			local z = math.sin((u - 3.6) * 0.5) * 44 - 20
+			Camera.fixe(V(-50, 8, z), V(0, 4, z * 0.7), dt, 54, 3)
+		end
 	elseif t < plan and workspace:FindFirstChild("Arbitre") and workspace.Arbitre:FindFirstChild("HumanoidRootPart") then
 		local q = workspace.Arbitre.HumanoidRootPart.CFrame
 		Camera.fixe(q * V(4.6, 2.2, -9.5), q * V(-0.6, 1.6, 0), dt, 42, 9)
@@ -740,14 +800,14 @@ RunService.RenderStepped:Connect(function(dt)
 	elseif ph == "Fin" or ph == "MiTemps" then
 		local m = ph == "Fin" and corps(arretFilm)
 		local q = m and m:FindFirstChild("HumanoidRootPart")
-		Camera.survol(t, dt, if q then q.CFrame.Position * plat else V(0, 0, 0), if q then 15 else 90, if q then 6 else 34, 0.18)
+		Camera.survol(t, dt, if q then q.CFrame.Position * plat else V(0, 0, 0), if q then 15 else 104, if q then 6 else 38, 0.18)
 	else
-		Camera.jeu(dt, r, sensDe(monEquipe()), Ballon.p, jaiLaBalle(), sprint and elan.Magnitude > 22, gardien())
+		Camera.jeu(dt, r, sensDe(monEquipe()), Ballon.p, jaiLaBalle(), sprint and elan.Magnitude > 17, gardien())
 	end
 	-- Boutons selon la situation
 	if I.toile.Visible then
 		local mien = jaiLaBalle()
-		local amie = Ballon.porteur > 0 and (if Ballon.porteur > 7 then 2 else 1) == monEquipe()
+		local amie = Ballon.porteur > 0 and (if Ballon.porteur > Config.Joueurs then 2 else 1) == monEquipe()
 		local proche = Ballon.libre and (Ballon.p - r.CFrame.Position).Magnitude < 16
 		if mien and gardien() and ph == "Jeu" then
 			I.roles({ "Degage", "Passe", nil, nil })
@@ -790,6 +850,10 @@ RunService.RenderStepped:Connect(function(dt)
 		local couleur = if force() > 0.88 then Style.Rouge else Style.Vif
 		anneauBord.Color, pointMire.BackgroundColor3 = couleur, couleur
 	end
+	for i, x in buts do
+		x.g.Enabled = I.toile.Visible
+		x.p.CFrame = CFrame.new(0, CAGE.hauteur + 7, (if i == 1 then L else -L) * sensDe(monEquipe()))
+	end
 	-- Flèches
 	fleche.Enabled, fleche.Adornee = surTerrain and enJeu() and Camera.mode ~= 0, r
 	local q = if surTerrain and jaiLaBalle() and not charge then prevu(regard(), r.CFrame.Position) else nil
@@ -820,6 +884,7 @@ local function suivrePlace()
 	if maPlace() > 0 then
 		Menu.ouvrir(false)
 		I.fondu()
+		Camera.versBut(sensDe(monEquipe()))
 		Camera.couper()
 		elan, endurance, sprint, ruee, sol = Vector3.zero, 1, false, nil, 0
 	else

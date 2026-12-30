@@ -1,33 +1,38 @@
 -- Réglages du jeu de football. Le terrain est centré en (0, 0, 0), les buts sont en Z = ± DemiLongueur.
 local Config = {}
 Config.Nom = "NOVA FOOTBALL"
-Config.DemiLongueur, Config.DemiLargeur = 130, 82
-Config.But = { demi = 13, hauteur = 10, fond = 9 }
-Config.Surface = { demi = 42, profondeur = 40 } -- surface de réparation
-Config.Penalty = 30
-Config.MiTemps = 150 -- secondes de jeu réel par mi-temps (affichées comme 45 minutes)
-Config.Prolongation = 60 -- but en or
+-- Taille réelle : un joueur fait 5,8 studs, le terrain 105 m sur 68 m
+Config.DemiLongueur, Config.DemiLargeur = 168, 108
+Config.But = { demi = 12, hauteur = 8.4, fond = 8 }
+Config.Surface = { demi = 60, profondeur = 50, petite = 28, petiteProf = 17, rond = 29 } -- surface de réparation
+Config.Penalty = 35
+Config.MiTemps = 240 -- le chrono avance en vraies secondes
+Config.Prolongation = 90 -- but en or
 Config.Pauses = { Presentation = 7, But = 11, MiTemps = 7, Fin = 13, Remise = 1.1, Delai = 7 }
 
 -- x : -1 à gauche, 1 à droite ; z : -1 son propre but, 1 le but adverse
 Config.Postes = {
 	{ id = "GB", nom = "Gardien", x = 0, z = -0.97, numero = 1 },
-	{ id = "DG", nom = "Défenseur gauche", x = -0.45, z = -0.62, numero = 3 },
-	{ id = "DD", nom = "Défenseur droit", x = 0.45, z = -0.62, numero = 4 },
-	{ id = "MC", nom = "Milieu", x = 0, z = -0.3, numero = 8 },
-	{ id = "AG", nom = "Ailier gauche", x = -0.66, z = 0.02, numero = 11 },
-	{ id = "AD", nom = "Ailier droit", x = 0.66, z = 0.02, numero = 7 },
-	{ id = "BU", nom = "Buteur", x = 0, z = 0.22, numero = 9 },
+	{ id = "DG", nom = "Arrière gauche", x = -0.72, z = -0.58, numero = 3 },
+	{ id = "DCG", nom = "Défenseur central", x = -0.25, z = -0.68, numero = 5 },
+	{ id = "DCD", nom = "Défenseur central", x = 0.25, z = -0.68, numero = 4 },
+	{ id = "DD", nom = "Arrière droit", x = 0.72, z = -0.58, numero = 2 },
+	{ id = "MDC", nom = "Milieu défensif", x = 0, z = -0.42, numero = 6 },
+	{ id = "MCG", nom = "Milieu gauche", x = -0.36, z = -0.2, numero = 8 },
+	{ id = "MCD", nom = "Milieu droit", x = 0.36, z = -0.2, numero = 10 },
+	{ id = "AG", nom = "Ailier gauche", x = -0.7, z = 0.08, numero = 11 },
+	{ id = "AD", nom = "Ailier droit", x = 0.7, z = 0.08, numero = 7 },
+	{ id = "BU", nom = "Buteur", x = 0, z = 0.2, numero = 9 },
 }
 Config.Joueurs = #Config.Postes
 
-Config.Vitesse = { marche = 19, course = 27, balle = 0.93, robot = 25 }
-Config.Endurance = { duree = 7, retour = 9 } -- secondes de sprint, secondes pour récupérer
-Config.Controle = { rayon = 3.7, hauteur = 5.6, tete = 9.5 }
+Config.Vitesse = { marche = 13.5, course = 21, balle = 0.92, robot = 19.5 }
+Config.Endurance = { duree = 10, retour = 11 } -- secondes de sprint, secondes pour récupérer
+Config.Controle = { rayon = 3.6, hauteur = 5.4, tete = 9 }
 Config.Tacle = { rayon = 5.6, recharge = 0.9, reussite = 0.72 }
-Config.Glissade = { rayon = 6, duree = 0.55, vitesse = 44, sol = 0.75, recharge = 2.4 }
-Config.Plongeon = { portee = 11, debout = 4.4, duree = 0.6, recharge = 1.5, vitesse = 40 }
-Config.Tir = { mini = 66, maxi = 138, charge = 0.85 } -- secondes pour remplir la jauge
+Config.Glissade = { rayon = 6, duree = 0.6, vitesse = 31, sol = 0.8, recharge = 2.4 }
+Config.Plongeon = { portee = 11, debout = 4.4, duree = 0.6, recharge = 1.5, vitesse = 31 }
+Config.Tir = { mini = 48, maxi = 108, charge = 1 } -- secondes pour remplir la jauge
 
 -- L'arbitre : cartons et loi de l'avantage
 Config.Arbitre = { avantage = 3, exclusion = 40, jaune = 0.4, rouge = 0.05, carton = 2.6, video = 0.35 }

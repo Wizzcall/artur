@@ -26,9 +26,11 @@ local barre = cadre(gui, { Name = "Barre", Size = U(1, 0, 0, 46), BackgroundTran
 cadre(gui, { Name = "Lisere", Size = U(1, 0, 0, 1), BackgroundColor3 = Style.Blanc, BackgroundTransparency = 0.86 })
 local toile = cadre(gui, { Name = "Toile", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = O(844, 390), BackgroundTransparency = 1 })
 local ech = creer("UIScale", {}, toile)
+function Menu.vue() end
 function Menu.ajuster(vue)
 	local k = math.min(vue.X / 844, vue.Y / 390)
 	ech.Scale = k
+	Menu.vue(vue)
 	toile.Size = O(844, math.clamp(vue.Y / k, 390, 640))
 	local haut = (vue.Y - toile.Size.Y.Offset * k) / 2
 	barre.Size = U(1, 0, 0, haut + 46 * k)
@@ -173,7 +175,7 @@ for _, x in liguesB do
 end
 
 ------------------------------------------------ MATCH, étape 2 : le poste
-local compo = cadre(P, { Name = "Compo", Size = U(1, -216, 1, 0), BackgroundTransparency = 1, Visible = false })
+local compo = cadre(P, { Name = "Compo", Size = U(1, 0, 1, 0), BackgroundTransparency = 1, Visible = false })
 local retour = Style.bouton(compo, { Name = "Retour", Size = O(132, 34) }, "‹  " .. T("CHANGER DE CLUB"), 14, Style.Bleu, Style.Blanc)
 local camps = {}
 local campVu = 1
@@ -188,34 +190,60 @@ for eq = 1, 2 do
 		q = texte(b, { Name = "Nombre", AnchorPoint = Vector2.new(1, 0), Position = U(1, -8, 0, 0), Size = U(0, 46, 1, 0), TextSize = 10, TextColor3 = Style.Gris, TextXAlignment = D }),
 	}
 end
-local seulMot = texte(compo, { Name = "Seul", Position = O(144, 0), Size = U(1, -144, 0, 34), TextSize = 11, TextColor3 = Style.Gris, TextXAlignment = G, TextWrapped = true, Text = T("Choisis ton poste. Ton adversaire sera tiré au sort dans la même ligue.") })
-local terrain = cadre(compo, { Name = "Terrain", Position = O(0, 42), Size = U(1, 0, 1, -42), BackgroundColor3 = Color3.fromRGB(30, 74, 42), ClipsDescendants = true })
-Style.arrondir(terrain)
-for i = 0, 11, 2 do
-	cadre(terrain, { Position = UDim2.fromScale(i / 12, 0), Size = UDim2.fromScale(1 / 12, 1), BackgroundColor3 = Color3.fromRGB(35, 83, 48) })
-end
-local lignes = cadre(terrain, { Position = O(10, 10), Size = U(1, -20, 1, -20), BackgroundTransparency = 1 })
-Style.contour(lignes, Style.Blanc, 1.5, 0.55)
-cadre(lignes, { Position = UDim2.fromScale(0.5, 0), Size = U(0, 1.5, 1, 0), BackgroundTransparency = 0.55, BackgroundColor3 = Style.Blanc })
-local rond = cadre(lignes, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = O(88, 88), BackgroundTransparency = 1 })
-Style.arrondir(rond, "rond")
-Style.contour(rond, Style.Blanc, 1.5, 0.55)
-for _, x in { 0, 1 } do
-	Style.contour(cadre(lignes, { AnchorPoint = Vector2.new(x, 0.5), Position = UDim2.fromScale(x, 0.5), Size = U(0.15, 0, 0.6, 0), BackgroundTransparency = 1 }), Style.Blanc, 1.5, 0.55)
-end
+local seulMot = texte(compo, { Name = "Seul", AnchorPoint = Vector2.new(0, 1), Position = U(0, 0, 1, 0), Size = O(250, 34), TextSize = 11, TextColor3 = Style.Blanc, TextXAlignment = G, TextWrapped = true, Text = T("Choisis ton poste. Ton adversaire sera tiré au sort dans la même ligue.") })
+-- Le vrai stade sert de tableau : chaque maillot est posé sur la pelouse, à sa place
+local terrain = cadre(compo, { Name = "Terrain", Position = O(0, 42), Size = U(1, 0, 1, -42), BackgroundTransparency = 1 })
 local places = {}
-local posteVu = 7
-for id = 1, 14 do
-	local p = Config.Postes[(id - 1) % 7 + 1]
-	local b = creer("TextButton", { Name = "Place" .. id, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale((p.z + 1) / 1.22 * 0.8 + 0.07, 0.46 + p.x * 0.52), Size = O(46, 46), BackgroundColor3 = Style.Blanc, BorderSizePixel = 0, Text = "", ZIndex = 4 }, terrain)
-	Style.arrondir(b, "rond")
-	local bord = Style.contour(b, Style.Blanc, 2)
-	local m = texte(b, { Name = "Poste", Size = UDim2.fromScale(1, 1), FontFace = Style.Titre, TextSize = 20, Text = tostring(p.numero), ZIndex = 5 })
-	local n = texte(b, { Name = "Nom", AnchorPoint = Vector2.new(0.5, 0), Position = U(0.5, 0, 1, 3), Size = O(98, 14), TextSize = 10, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 5 })
-	creer("UIStroke", { Color = Style.Nuit, Thickness = 1 }, n)
-	places[id] = { b = b, bord = bord, m = m, n = n }
+local NB = Config.Joueurs
+local posteVu = NB
+local vueEcran = Vector2.new(844, 390)
+local ANGLE = 52
+function Menu.vue(v)
+	vueEcran = v
+end
+local function campDe(eq)
+	return (if eq == 1 then 1 else -1) * (workspace:GetAttribute("Camp") or 1)
+end
+function Menu.vuePoste() -- d'où regarder le terrain pendant le choix du poste
+	if Menu.ouvert and actuelle == "MATCH" and compo.Visible then
+		local s = campDe(campVu)
+		return V(0, 84, -(Config.DemiLongueur + 60) * s), V(0, 0, -(Config.DemiLongueur - 85) * s), ANGLE
+	end
+	return nil
+end
+local function poserPlaces()
+	local o, vise = Menu.vuePoste()
+	if not o then
+		return
+	end
+	local cf, k, s = CFrame.lookAt(o, vise), ech.Scale, campDe(campVu)
+	local tan = math.tan(math.rad(ANGLE / 2))
+	for id, p in places do
+		local x = Config.Postes[(id - 1) % NB + 1]
+		local q = cf:PointToObjectSpace(V(-x.x * Config.DemiLargeur * s, 0, (x.z * 0.78 - 0.17) * Config.DemiLongueur * s))
+		local e = vueEcran.Y / 2 / tan / -q.Z -- pixels par stud à cette distance
+		local px, py = q.X * e / k + 422, -q.Y * e / k + toile.Size.Y.Offset / 2
+		p.b.Position = O(px - 14, py - 98)
+	end
+end
+for id = 1, 2 * NB do
+	local p = Config.Postes[(id - 1) % NB + 1]
+	local b = creer("TextButton", { Name = "Place" .. id, AnchorPoint = Vector2.new(0.5, 1), Size = O(92, 58), BackgroundTransparency = 1, BorderSizePixel = 0, Text = "", ZIndex = 4 + math.floor((1 - p.z) * 10) }, terrain)
+	local bord = cadre(b, { Name = "Rond", AnchorPoint = Vector2.new(0.5, 0.5), Position = U(0.5, 0, 1, 0), Size = O(40, 13), BackgroundColor3 = Style.Blanc, BackgroundTransparency = 0.55 })
+	Style.arrondir(bord, "rond")
+	local ombre = Style.icone(b, "Maillot", { Name = "Ombre", Position = U(0.5, 1, 0, 23), Size = O(48, 48), ImageColor3 = Style.Nuit, ImageTransparency = 0.45 })
+	ombre.ZIndex = b.ZIndex
+	local m = Style.icone(b, "Maillot", { Name = "Maillot", Position = U(0.5, 0, 0, 21), Size = O(44, 44) })
+	m.ZIndex = b.ZIndex + 1
+	local dos = cadre(b, { Name = "Dos", AnchorPoint = Vector2.new(0.5, 0.5), Position = U(0.5, 0, 0, 23), Size = O(21, 21), ZIndex = b.ZIndex + 1 })
+	local num = texte(b, { Name = "Numero", AnchorPoint = Vector2.new(0.5, 0.5), Position = U(0.5, 0, 0, 23), Size = O(40, 24), FontFace = Style.Titre, TextSize = 17, Text = tostring(p.numero), ZIndex = b.ZIndex + 2 })
+	local tete = creer("ImageLabel", { Name = "Portrait", AnchorPoint = Vector2.new(0.5, 1), Position = U(0.5, 0, 0, 44), Size = O(48, 48), BackgroundTransparency = 1, Visible = false, ZIndex = b.ZIndex + 2 }, b)
+	local fn = cadre(b, { Name = "Plaque", AnchorPoint = Vector2.new(0.5, 1), Position = U(0.5, 0, 1, -1), Size = O(90, 14), BackgroundColor3 = Style.Nuit, BackgroundTransparency = 0.2, ZIndex = b.ZIndex + 2 })
+	Style.arrondir(fn, 4)
+	local n = texte(fn, { Name = "Nom", Position = O(3, 0), Size = U(1, -6, 1, 0), TextSize = 8.5, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = b.ZIndex + 3 })
+	places[id] = { b = b, bord = bord, m = m, num = num, dos = dos, n = n, fn = fn, tete = tete }
 	clic(b, function()
-		posteVu = (id - 1) % 7 + 1
+		posteVu = (id - 1) % NB + 1
 		Menu.match()
 	end)
 end
@@ -226,16 +254,16 @@ local function autres()
 	local n = { 0, 0 }
 	for id, qui in occupants() do
 		if qui ~= "" and qui ~= moi.Name then
-			n[if id <= 7 then 1 else 2] += 1
+			n[if id <= NB then 1 else 2] += 1
 		end
 	end
 	return n
 end
 local function entrer()
 	local l = occupants()
-	local base = (campVu - 1) * 7
+	local base = (campVu - 1) * NB
 	if (l[base + posteVu] or "") ~= "" and l[base + posteVu] ~= moi.Name then -- pris : le premier poste libre
-		for _, poste in { 7, 4, 5, 6, 2, 3, 1 } do
+		for _, poste in { 11, 9, 10, 7, 8, 6, 3, 4, 2, 5, 1 } do
 			if (l[base + poste] or "") == "" then
 				posteVu = poste
 				break
@@ -250,7 +278,8 @@ local function entrer()
 	end
 end
 local function etape(n)
-	choix.Visible, compo.Visible = n == 1, n == 2
+	choix.Visible, compo.Visible, fiche.Visible = n == 1, n == 2, n == 1
+	poserPlaces()
 	validerMot.Text = T(if n == 1 then "CHOISIR CE CLUB" else "JOUER")
 	if n == 2 then
 		local a = autres()
@@ -275,7 +304,9 @@ for eq, x in camps do
 		Menu.match()
 	end)
 end
-valider.Activated:Connect(function()
+local jouer = Style.bouton(compo, { Name = "Jouer", AnchorPoint = Vector2.new(1, 1), Position = U(1, 0, 1, 0), Size = O(150, 44), ZIndex = 40 }, T("JOUER"), 22, Style.Vif, Style.Nuit)
+jouer.Mot.ZIndex = 41
+local function suite()
 	Style.jouer("Valider", 0.55)
 	if choix.Visible then
 		Action:FireServer("Club", clubVu.id)
@@ -283,9 +314,11 @@ valider.Activated:Connect(function()
 	else
 		entrer()
 	end
-end)
-local quitter = Style.bouton(terrain, { Name = "Quitter", AnchorPoint = Vector2.new(1, 1), Position = U(1, -8, 1, -8), Size = O(136, 28), Visible = false, ZIndex = 6 }, T("QUITTER LE TERRAIN"), 13, Style.Rouge, Style.Blanc)
-quitter.Mot.ZIndex = 7
+end
+valider.Activated:Connect(suite)
+jouer.Activated:Connect(suite)
+local quitter = Style.bouton(terrain, { Name = "Quitter", AnchorPoint = Vector2.new(0, 1), Position = U(0, 0, 1, 0), Size = O(136, 30), Visible = false, ZIndex = 40 }, T("QUITTER LE TERRAIN"), 13, Style.Rouge, Style.Blanc)
+quitter.Mot.ZIndex = 41
 clic(quitter, function()
 	Action:FireServer("Sortir")
 end)
@@ -550,10 +583,11 @@ for i, x in {
 	{ "Passe", "PASSE", if clavier then "E : passe vers le coéquipier visé. A : ballon en l'air." else "Pousse le joystick vers un coéquipier, puis PASSE. CENTRE l'envoie en l'air." },
 	{ "Dribble", "DRIBBLE", if clavier then "Touches 1, 2, 3 : tes trois gestes. Change-les dans la BOUTIQUE, rayon DRIBBLES." else "Trois boutons, trois gestes. Change-les dans la BOUTIQUE, rayon DRIBBLES." },
 	{ "Tacle", "TACLE", "TACLE de face, GLISSADE de loin. Par derrière : faute, carton, et 40 s dehors si c'est rouge." },
-	{ "Maillot", "APPEL", "APPEL : tes coéquipiers te passent la balle." },
+	{ "Maillot", "APPEL", "APPEL : tes coéquipiers te passent la balle. Reste derrière le dernier défenseur, sinon hors-jeu !" },
+	{ "Camera", "CAMÉRA", if clavier then "Clic droit et souris pour tourner la vue. V : change de caméra." else "Glisse le doigt sur la pelouse pour tourner la vue. Le bouton caméra change de plan." },
 	{ "Piece", "PROGRESSER", "Marque, passe, défends : tout rapporte des pièces pour progresser." },
 } do
-	local c = cadre(pages["AIDE"], { Position = UDim2.fromScale(0, (i - 1) / 6), Size = U(1, 0, 1 / 6, -6), BackgroundColor3 = Style.Bleu })
+	local c = cadre(pages["AIDE"], { Position = UDim2.fromScale(0, (i - 1) / 7), Size = U(1, 0, 1 / 7, -5), BackgroundColor3 = Style.Bleu })
 	Style.arrondir(c)
 	Style.icone(c, x[1], { Position = U(0, 34, 0.5, 0), Size = O(32, 32), ImageColor3 = Style.Vif })
 	texte(c, { Position = O(68, 0), Size = U(0, 140, 1, 0), FontFace = Style.Titre, TextSize = 20, TextXAlignment = G, Text = T(x[2]) })
@@ -658,24 +692,34 @@ function Menu.match()
 		x.b.Visible = not seul
 		local c = Style.club(workspace:GetAttribute("Club" .. eq))
 		x.n.Text, x.trait.Visible, x.b.BackgroundColor3 = c.nom, eq == campVu, if eq == campVu then Style.Acier else Style.Bleu
-		x.q.Text = a[eq] .. "/7"
+		x.q.Text = a[eq] .. "/" .. NB
 		Style.mettreBlason(x.e, c.id)
 		local c1, c2 = Style.couleurs(eq)
 		if seul then
 			c1, c2 = clubVu.c1, clubVu.c2
 		end
-		for i = 1, 7 do
-			local id = (eq - 1) * 7 + i
+		for i = 1, NB do
+			local id = (eq - 1) * NB + i
 			local p, qui = places[id], l[id] or ""
 			local pris, choisi = qui ~= "" and qui ~= moi.Name, i == posteVu
 			p.b.Visible = eq == campVu
-			p.b.BackgroundColor3, p.m.TextColor3 = c1, if Clubs.ecart(c1, c2) > 0.5 then c2 else Style.encre(c1)
-			p.n.Text = if pris then qui elseif choisi then Style.majuscules(moi.DisplayName) else Style.majuscules(T(Config.Postes[i].nom))
-			p.n.TextColor3 = if pris then Style.Or elseif choisi then Style.Vif else Style.Blanc
-			p.bord.Color, p.bord.Thickness = if choisi and not pris then Style.Vif elseif pris then Style.Or else c2, if choisi and not pris then 4 else 2
+			local actif = choisi and not pris
+			p.m.ImageColor3, p.dos.BackgroundColor3, p.num.TextColor3 = c1, c1, if Clubs.ecart(c1, c2) > 0.5 then c2 else Style.encre(c1)
+			p.n.Text = if pris then qui elseif choisi then Style.majuscules(moi.DisplayName) else "+ " .. Style.majuscules(T(Config.Postes[i].nom))
+			p.n.TextColor3, p.fn.BackgroundColor3 = if actif then Style.Nuit else Style.Blanc, if actif then Style.Vif elseif pris then Style.Acier else Style.Nuit
+			p.bord.BackgroundColor3, p.bord.BackgroundTransparency = if actif then Style.Vif else Style.Blanc, if actif then 0.1 else 0.6
+			p.m.Size = if actif then O(52, 52) else O(44, 44)
+			-- Une vraie personne : son avatar à la place du maillot
+			local autre = pris and Players:FindFirstChild(qui)
+			local qui2 = if autre then autre.UserId else 0
+			p.tete.Visible, p.m.Visible, p.num.Visible, p.dos.Visible = qui2 > 0, qui2 <= 0, qui2 <= 0, qui2 <= 0
+			if qui2 > 0 and p.qui ~= qui2 then
+				p.qui, p.tete.Image = qui2, "rbxthumb://type=AvatarBust&id=" .. qui2 .. "&w=150&h=150"
+			end
 		end
 	end
 	quitter.Visible = mien > 0
+	poserPlaces()
 end
 function Menu.fini() -- profil arrivé : retrouve le club habituel
 	local c = Clubs.parId[moi:GetAttribute("Club")]
@@ -686,6 +730,7 @@ function Menu.fini() -- profil arrivé : retrouve le club habituel
 	end
 end
 function Menu.image(t) -- les modèles 3D tournent doucement
+	fond.Visible = Menu.vuePoste() == nil -- le stade en clair derrière les postes
 	if not Menu.ouvert then
 		return
 	end

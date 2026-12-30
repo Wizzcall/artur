@@ -1771,6 +1771,22 @@
    "className": "Folder",
    "children": [
     {
+     "name": "10b",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://78144717964937",
+      "AlphaMode": "Transparency"
+     }
+    },
+    {
+     "name": "10n",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://128664273367836",
+      "AlphaMode": "Transparency"
+     }
+    },
+    {
      "name": "11b",
      "className": "SurfaceAppearance",
      "properties": {
@@ -1803,6 +1819,22 @@
      }
     },
     {
+     "name": "2b",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://138666655899533",
+      "AlphaMode": "Transparency"
+     }
+    },
+    {
+     "name": "2n",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://88279432844960",
+      "AlphaMode": "Transparency"
+     }
+    },
+    {
      "name": "3b",
      "className": "SurfaceAppearance",
      "properties": {
@@ -1831,6 +1863,38 @@
      "className": "SurfaceAppearance",
      "properties": {
       "ColorMap": "rbxassetid://106128638621960",
+      "AlphaMode": "Transparency"
+     }
+    },
+    {
+     "name": "5b",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://93151156168877",
+      "AlphaMode": "Transparency"
+     }
+    },
+    {
+     "name": "5n",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://127627239063755",
+      "AlphaMode": "Transparency"
+     }
+    },
+    {
+     "name": "6b",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://115250038498151",
+      "AlphaMode": "Transparency"
+     }
+    },
+    {
+     "name": "6n",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://131874619337733",
       "AlphaMode": "Transparency"
      }
     },

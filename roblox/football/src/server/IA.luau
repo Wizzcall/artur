@@ -65,11 +65,12 @@ function IA.receveur(p, dir)
 				local a = d.Unit:Dot(dir)
 				note = if a < 0.25 then -1000 else a * 90 - n * 0.22 + math.min(12, (gene(p.eq, q.pos))) * 1.2
 			else
-				note = d.Z * s * 0.5 + math.min(18, (gene(p.eq, q.pos))) * 1.7 - math.max(0, n - 70) * 0.8 - (if n < 14 then 30 else 0)
+				note = d.Z * s * 0.85 + math.min(18, (gene(p.eq, q.pos))) * 1.7 - math.max(0, n - 85) * 0.7 - (if n < 16 then 30 else 0)
 				local libre = couloir(p.eq, p.pos, q.pos)
-				note -= if libre < 5 then (5 - libre) * 12 else 0
+				note -= if libre < 8 then (8 - libre) * 11 else 0
 				note -= if q.poste == 1 then 45 else 0
-				note += if M.t < (q.appel or 0) then 70 else 0
+				note += if M.t < (q.appel or 0) then 70 elseif q.joueur then 16 else 0 -- la vraie personne touche souvent la balle
+				note -= if M.horsJeu(q) then 60 else 0
 			end
 			if note > mieux then
 				mieux, qui = note, q
@@ -102,7 +103,7 @@ local function gardien(p)
 		if M.phase == "Jeu" and M.t > p.depuis + 1.6 then
 			local q, note = IA.receveur(p)
 			if q and note > -8 and math.random() < 0.75 then
-				M.passer(p, q, dist(q.pos, p.pos) > 45)
+				M.passer(p, q, dist(q.pos, p.pos) > 60)
 			else
 				M.degager(p)
 			end
@@ -110,7 +111,7 @@ local function gardien(p)
 		return
 	end
 	local a = b.p
-	local versNous = b.v.Z * s < -14
+	local versNous = b.v.Z * s < -11
 	if not b.o and versNous then -- tir ou balle qui arrive
 		if p.vu ~= M.numero then
 			p.vu = M.numero
@@ -121,25 +122,25 @@ local function gardien(p)
 		local ici = p.arrivee
 		if ici and math.abs(ici.X) < Config.But.demi + 4 and ici.Y < Config.But.hauteur + 3 and M.t > p.reflexe then
 			local reste = p.quand - M.t
-			p.but, p.sprint = V(math.clamp(ici.X, -13, 13), 0, ligne + s * 3), true
+			p.but, p.sprint = V(math.clamp(ici.X, -12, 12), 0, ligne + s * 3), true
 			local ecart = ici.X - p.pos.X
-			if reste < 0.5 and reste > 0 and (math.abs(ecart) > 3.2 or ici.Y > 6.5) and M.t > (p.plonge or 0) then
+			if reste < 0.5 and reste > 0 and (math.abs(ecart) > 3.2 or ici.Y > 6) and M.t > (p.plonge or 0) then
 				M.plonger(p, math.sign(ecart), ici.Y > 6)
 			end
 			return
 		end
 	end
 	-- Sort sur une balle libre toute proche
-	if not b.o and math.abs(a.X) < 34 and math.abs(a.Z - ligne) < 30 and (gene(p.eq, a)) > dist(p.pos, a) + 3 then
+	if not b.o and math.abs(a.X) < 44 and math.abs(a.Z - ligne) < 38 and (gene(p.eq, a)) > dist(p.pos, a) + 3 then
 		p.but, p.sprint = a, true
 		return
 	end
 	-- Se place entre la balle et le but, plus avancé quand la balle est loin
 	local centre = V(0, 0, ligne)
 	local d = (a - centre) * plat
-	local avance = math.clamp(d.Magnitude * 0.13, 3.5, 17)
-	if b.o and b.o.eq ~= p.eq and d.Magnitude < 34 then
-		avance = math.min(d.Magnitude * 0.42, 14) -- ferme l'angle
+	local avance = math.clamp(d.Magnitude * 0.13, 3.5, 26)
+	if b.o and b.o.eq ~= p.eq and d.Magnitude < 46 then
+		avance = math.min(d.Magnitude * 0.4, 17) -- ferme l'angle
 	end
 	local c = centre + (if d.Magnitude > 1 then d.Unit else V(0, 0, s)) * avance
 	p.but, p.sprint = V(math.clamp(c.X, -15, 15), 0, c.Z), dist(p.pos, c) > 9
@@ -154,11 +155,11 @@ local function porteur(p)
 	local tenu = M.t - p.depuis
 	local axe = math.abs(p.pos.X) / math.max(10, math.abs(p.pos.Z - cage.Z)) -- angle fermé si grand
 	-- Tirer
-	if d < 82 and axe < 1.25 and tenu > 0.25 then
+	if d < 84 and axe < 1.2 and tenu > 0.25 then
 		local libre = couloir(p.eq, p.pos, cage)
-		local envie = if d < 36 then 0.6 elseif d < 60 then 0.3 else 0.08
+		local envie = if d < 34 then 0.6 elseif d < 58 then 0.4 else 0.13
 		if libre < 3.5 then
-			envie *= 0.4
+			envie *= 0.6
 		end
 		if math.random() < envie then
 			local g = M.gardien(3 - p.eq)
@@ -172,19 +173,19 @@ local function porteur(p)
 	for _, q in M.joueurs do
 		appel = appel or (q.eq == p.eq and q ~= p and M.t < (q.appel or 0))
 	end
-	if tenu > 0.35 and ((menace < 9 and math.random() < 0.3) or tenu > p.patience or (appel and tenu > 0.5)) then
+	if tenu > 0.35 and ((menace < 8 and math.random() < 0.22) or (tenu > p.patience and menace < 24) or (appel and tenu > 0.5)) then
 		local q, note = IA.receveur(p)
-		if q and note > (if menace < 7 then -6 else 8) then
+		if q and note > (if menace < 7 then -12 else 10) then
 			local n = dist(q.pos, p.pos)
-			local aile = math.abs(p.pos.X) > 40 and d < 70 and dist(q.pos, cage) < 45
-			M.passer(p, q, aile or (n > 48 and couloir(p.eq, p.pos, q.pos) < 5))
+			local aile = math.abs(p.pos.X) > 52 and d < 100 and dist(q.pos, cage) < 56
+			M.passer(p, q, aile or (n > 62 and couloir(p.eq, p.pos, q.pos) < 6))
 			return
 		end
 		p.patience = tenu + 0.6
 	end
 	-- Avancer en évitant
 	local vers = (cage - p.pos) * plat
-	if math.abs(p.pos.X) > 40 and d > 55 then
+	if math.abs(p.pos.X) > 52 and d > 74 then
 		vers = V(0, 0, s) + V(-math.sign(p.pos.X) * 0.12, 0, 0) -- déborde le long de la ligne
 	end
 	vers = vers.Unit
@@ -202,7 +203,7 @@ local function porteur(p)
 		end
 	end
 	local c = p.pos + vers * 14
-	p.but, p.sprint = V(math.clamp(c.X, -W + 4, W - 4), 0, math.clamp(c.Z, -L + 4, L - 4)), menace > 6 or d < 60
+	p.but, p.sprint = V(math.clamp(c.X, -W + 4, W - 4), 0, math.clamp(c.Z, -L + 4, L - 4)), (menace > 6 and menace < 26) or d < 70
 end
 
 ------------------------------------------------ chacun son travail ; appelé environ dix fois par seconde
@@ -232,56 +233,69 @@ function IA.penser(p)
 		end
 	end
 	if attaque then
-		local z = math.clamp(base.z + 0.28 + progres * 0.62, -0.78, 0.9)
-		local x = base.x + cote * 0.12
+		local vague = math.sin(M.t * 0.4 + p.id * 2)
+		local z = math.clamp(base.z * 0.5 + 0.12 + progres * 0.6, -0.8, 0.5)
+		local x = base.x + cote * 0.14
 		if base.id == "BU" then
-			z = math.clamp(progres + 0.26 + 0.08 * math.sin(M.t * 0.6 + p.id), 0, 0.88)
-			x = math.sin(M.t * 0.35 + p.id) * 0.24 - cote * 0.1
+			z, x = progres + 0.26 + 0.06 * vague, vague * 0.18 + cote * 0.12
 		elseif base.id == "AG" or base.id == "AD" then
-			z = math.clamp(progres + 0.2 + 0.1 * math.sin(M.t * 0.5 + p.id), -0.2, 0.88)
+			z = progres + 0.22 + 0.08 * vague
 			x = base.x * (if progres > 0.55 and cote * base.x < 0 then 0.35 else 1.06) -- au second poteau
-		elseif base.id == "MC" then
-			z = math.clamp(progres - 0.12, -0.6, 0.62)
-			x = cote * 0.45
+		elseif base.id == "MCG" or base.id == "MCD" then
+			z, x = math.clamp(progres - 0.04 + 0.05 * vague, -0.6, 0.72), base.x * 0.85 + cote * 0.2
+		elseif base.id == "MDC" then
+			z, x = math.clamp(progres - 0.2, -0.62, 0.4), cote * 0.35
+		elseif (base.id == "DG" or base.id == "DD") and cote * base.x > 0.1 then
+			z = math.clamp(progres - 0.08, -0.7, 0.6) -- le latéral monte de son côté
 		end
+		-- Les attaquants surveillent la ligne du hors-jeu
+		z = math.min(math.clamp(z, -0.85, 0.9), math.max(0, progres, M.ligneHorsJeu(p.eq) * s / L) - 0.012)
 		local c = lieu(p.eq, x, z)
 		-- Se démarque : s'écarte de l'adversaire le plus proche
 		local d, qui = gene(p.eq, c)
-		if qui and d < 9 then
+		if qui and d < 12 then
 			local e = (c - qui.pos) * plat
-			c += (if e.Magnitude > 0.1 then e.Unit else V(1, 0, 0)) * (9 - d)
+			c += (if e.Magnitude > 0.1 then e.Unit else V(1, 0, 0)) * (12 - d)
 		end
 		p.but = V(math.clamp(c.X, -W + 5, W - 5), 0, math.clamp(c.Z, -L + 6, L - 6))
-		p.sprint = dist(p.but, p.pos) > 18
+		p.sprint = dist(p.but, p.pos) > 34
 		return
 	end
 	-- Défendre
 	local rang = M.rang[p]
 	if b.o and rang == 1 then
 		local o = b.o
+		if progres > 0.12 and o.poste ~= 1 then -- loin de notre but : il temporise, sans se jeter
+			p.but, p.sprint = o.pos + V(0, 0, -s * 9), dist(o.pos, p.pos) > 30
+			return
+		elseif o.poste == 1 then
+			p.but, p.sprint = lieu(p.eq, 0, 0.45), false
+			return
+		end
 		p.but, p.sprint = o.pos + o.vit * 0.22 + V(0, 0, -s * 1.5), true
 		local d = dist(o.pos, p.pos)
-		if d < Config.Tacle.rayon - 0.6 and math.random() < 0.1 then
+		if d < Config.Tacle.rayon - 0.6 and math.random() < 0.05 then
 			M.tacler(p)
-		elseif d < 9 and d > 4.5 and o.vit.Magnitude > 20 and math.random() < 0.012 then
+		elseif d < 9 and d > 4.5 and o.vit.Magnitude > 15 and math.random() < 0.012 then
 			M.glisser(p, ((o.pos + o.vit * 0.25 - p.pos) * plat))
 		end
 		return
 	elseif rang == 2 then
 		local but = V(0, 0, -s * L)
 		p.but = b.p:Lerp(but, math.clamp(15 / math.max(16, dist(b.p, but)), 0, 0.6)) * plat
-		p.sprint = dist(p.but, p.pos) > 12
+		p.sprint = dist(p.but, p.pos) > 20
 		return
 	end
-	local z = math.clamp(base.z * 0.55 - 0.2 + progres * 0.5, -0.86, 0.35)
-	local c = lieu(p.eq, base.x * 0.72 + cote * 0.24, z)
-	-- Marque l'attaquant le plus proche de sa zone, côté but
+	-- Le bloc garde ses lignes et coulisse avec la balle
+	local z = math.clamp(base.z * 0.5 - 0.17 + progres * 0.5, -0.86, 0.3)
+	local c = lieu(p.eq, base.x * 0.72 + cote * 0.22, z)
+	-- Marque l'attaquant qui entre dans sa zone, côté but
 	local d, qui = gene(p.eq, c)
-	if qui and d < 24 and qui.poste ~= 1 then
-		c = c:Lerp(qui.pos + V(0, 0, -s * 5), 0.7)
+	if qui and d < 17 and qui.poste ~= 1 then
+		c = c:Lerp(qui.pos + V(0, 0, -s * 5), if progres < -0.35 then 0.7 else 0.4)
 	end
 	p.but = V(math.clamp(c.X, -W + 5, W - 5), 0, math.clamp(c.Z, -L + 8, L - 8))
-	p.sprint = dist(p.but, p.pos) > 14
+	p.sprint = dist(p.but, p.pos) > 30
 end
 
 -- Rôles communs, recalculés dix fois par seconde

@@ -22,7 +22,7 @@ end
 I.toile = toile
 
 ------------------------------------------------ tableau d'affichage
-local tableau = cadre(toile, { Name = "Tableau", AnchorPoint = Vector2.new(0.5, 0), Position = U(0.5, 0, 0, 10), Size = O(316, 38), BackgroundTransparency = 1 })
+local tableau = cadre(toile, { Name = "Tableau", AnchorPoint = Vector2.new(0.5, 0), Position = U(0.5, 0, 0, 8), Size = O(264, 30), BackgroundTransparency = 1 })
 local equipes = {}
 local corps = cadre(tableau, { Name = "Corps", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Style.Nuit, BackgroundTransparency = 0.08 })
 Style.arrondir(corps, 5)
@@ -30,14 +30,14 @@ for eq = 1, 2 do
 	local g = eq == 1
 	local bande = cadre(corps, { Name = "Couleur" .. eq, Position = if g then O(0, 0) else U(1, -5, 0, 0), Size = U(0, 5, 1, 0) })
 	Style.arrondir(bande, 3)
-	local bl = Style.blason(corps, { Name = "Blason" .. eq, Position = if g then O(9, 3) else U(1, -41, 0, 3), Size = O(32, 32) })
-	local sigle = texte(corps, { Name = "Sigle" .. eq, Position = if g then O(42, 0) else U(1, -92, 0, 0), Size = U(0, 50, 1, 0), FontFace = Style.Titre, TextSize = 21, TextXAlignment = if g then Enum.TextXAlignment.Left else Enum.TextXAlignment.Right })
+	local bl = Style.blason(corps, { Name = "Blason" .. eq, Position = if g then O(8, 2) else U(1, -34, 0, 2), Size = O(26, 26) })
+	local sigle = texte(corps, { Name = "Sigle" .. eq, Position = if g then O(36, 0) else U(1, -80, 0, 0), Size = U(0, 44, 1, 0), FontFace = Style.Titre, TextSize = 18, TextXAlignment = if g then Enum.TextXAlignment.Left else Enum.TextXAlignment.Right })
 	equipes[eq] = { bande = bande, blason = bl, sigle = sigle }
 end
-local centre = cadre(corps, { Name = "Centre", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = U(0, 124, 1, 0), BackgroundColor3 = Style.Blanc })
-local score = texte(centre, { Name = "Score", Size = U(0, 70, 1, 0), FontFace = Style.Titre, TextSize = 25, TextColor3 = Style.Nuit, Text = "0 - 0" })
-local fondTemps = cadre(centre, { Position = O(70, 0), Size = U(1, -70, 1, 0), BackgroundColor3 = Style.Bleu })
-local temps = texte(fondTemps, { Name = "Temps", Size = UDim2.fromScale(1, 1), FontFace = Style.Titre, TextSize = 18, Text = "0'" })
+local centre = cadre(corps, { Name = "Centre", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = U(0, 104, 1, 0), BackgroundColor3 = Style.Blanc })
+local score = texte(centre, { Name = "Score", Size = U(0, 58, 1, 0), FontFace = Style.Titre, TextSize = 21, TextColor3 = Style.Nuit, Text = "0 - 0" })
+local fondTemps = cadre(centre, { Position = O(58, 0), Size = U(1, -58, 1, 0), BackgroundColor3 = Style.Bleu })
+local temps = texte(fondTemps, { Name = "Temps", Size = UDim2.fromScale(1, 1), FontFace = Style.Titre, TextSize = 16, Text = "0:00" })
 function I.tableau()
 	for eq = 1, 2 do
 		local c = Style.club(workspace:GetAttribute("Club" .. eq))
@@ -50,7 +50,7 @@ function I.tableau()
 end
 
 ------------------------------------------------ radar
-local radar = cadre(toile, { Name = "Radar", AnchorPoint = Vector2.new(1, 0), Position = U(1, -14, 0, 46), Size = O(136, 72), BackgroundColor3 = Color3.fromRGB(20, 60, 34), BackgroundTransparency = 0.35 })
+local radar = cadre(toile, { Name = "Radar", AnchorPoint = Vector2.new(0.5, 1), Position = U(0.5, 0, 1, -26), Size = O(116, 66), BackgroundColor3 = Color3.fromRGB(10, 22, 16), BackgroundTransparency = 0.55 })
 Style.arrondir(radar, 5)
 Style.contour(radar, Style.Blanc, 1, 0.55)
 cadre(radar, { Position = UDim2.fromScale(0.5, 0), Size = U(0, 1, 1, 0), BackgroundColor3 = Style.Blanc, BackgroundTransparency = 0.6 })
@@ -59,8 +59,8 @@ for _, x in { 0, 1 } do
 	Style.contour(radar:GetChildren()[#radar:GetChildren()], Style.Blanc, 1, 0.6)
 end
 local points = {}
-for id = 0, 14 do
-	local p = cadre(radar, { Name = "P" .. id, AnchorPoint = Vector2.new(0.5, 0.5), Size = if id == 0 then O(5, 5) else O(7, 7), BackgroundColor3 = Style.Blanc, ZIndex = if id == 0 then 4 else 3 })
+for id = 0, 2 * Config.Joueurs do
+	local p = cadre(radar, { Name = "P" .. id, AnchorPoint = Vector2.new(0.5, 0.5), Size = if id == 0 then O(5, 5) else O(6, 6), BackgroundColor3 = Style.Blanc, ZIndex = if id == 0 then 4 else 3 })
 	Style.arrondir(p, "rond")
 	points[id] = p
 end
@@ -72,14 +72,14 @@ function I.radar(corpsDe, balle, avant, monId)
 		p.Position = UDim2.fromScale(0.5 + math.clamp(v.Z * avant / Config.DemiLongueur, -1, 1) * 0.5, 0.5 - math.clamp(v.X * avant / Config.DemiLargeur, -1, 1) * 0.5)
 	end
 	mettre(points[0], balle)
-	for id = 1, 14 do
+	for id = 1, 2 * Config.Joueurs do
 		local m = corpsDe(id)
 		local r = m and m:FindFirstChild("HumanoidRootPart")
 		points[id].Visible = r ~= nil
 		if r then
 			mettre(points[id], r.CFrame.Position)
-			local c1, c2 = Style.couleurs(if id <= 7 then 1 else 2)
-			points[id].BackgroundColor3 = if c1.R + c1.G + c1.B < 0.8 then c2 else c1 -- lisible même pour un maillot sombre
+			-- Nous en bleu clair, eux en orange : lisible quels que soient les maillots
+			points[id].BackgroundColor3 = if (id <= Config.Joueurs) == (monId <= Config.Joueurs) then Style.Cyan else Color3.fromRGB(255, 122, 40)
 		end
 	end
 	if points[monId] then
@@ -90,9 +90,9 @@ end
 ------------------------------------------------ boutons d'action
 I.boutons = {}
 local function rond(nom, t, position, touche)
-	local b = creer("ImageButton", { Name = nom, AnchorPoint = Vector2.new(0.5, 0.5), Position = position, Size = O(t, t), BackgroundColor3 = Style.Nuit, BackgroundTransparency = 0.3, BorderSizePixel = 0, AutoButtonColor = false, Image = "" }, toile)
+	local b = creer("ImageButton", { Name = nom, AnchorPoint = Vector2.new(0.5, 0.5), Position = position, Size = O(t, t), BackgroundColor3 = Style.Nuit, BackgroundTransparency = 0.55, BorderSizePixel = 0, AutoButtonColor = false, Image = "" }, toile)
 	Style.arrondir(b, "rond")
-	local bord = Style.contour(b, Style.Blanc, 2, 0.25)
+	local bord = Style.contour(b, Style.Blanc, 1.5, 0.35)
 	local ic = Style.icone(b, "Tir", { Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromScale(0.5, 0.5) })
 	local mot = texte(b, { Name = "Mot", AnchorPoint = Vector2.new(0.5, 1), Position = U(0.5, 0, 1, -t * 0.12), Size = U(1.4, 0, 0, 12), FontFace = Style.Titre, TextSize = math.max(10, t * 0.145) })
 	local aide = texte(b, { Name = "Touche", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.85, 0.12), Size = O(24, 18), BackgroundTransparency = 0, BackgroundColor3 = Style.Blanc, TextColor3 = Style.Nuit, FontFace = Style.Titre, TextSize = 12, Text = touche, Visible = false })
@@ -101,13 +101,13 @@ local function rond(nom, t, position, touche)
 	I.boutons[nom] = r
 	return r
 end
-rond("A1", 96, U(1, -66, 1, -66), "CLIC")
-rond("A2", 74, U(1, -156, 1, -48), "E")
-rond("A3", 66, U(1, -146, 1, -128), "A")
-rond("A4", 66, U(1, -62, 1, -156), "F")
-rond("A5", 54, U(1, -128, 1, -196), "2")
-rond("A6", 54, U(1, -40, 1, -222), "3")
-rond("Sprint", 58, U(1, -226, 1, -38), "MAJ")
+rond("A1", 80, U(1, -60, 1, -60), "CLIC")
+rond("A2", 64, U(1, -140, 1, -46), "E")
+rond("A3", 54, U(1, -122, 1, -112), "A")
+rond("A4", 54, U(1, -54, 1, -136), "F")
+rond("A5", 46, U(1, -110, 1, -170), "2")
+rond("A6", 46, U(1, -44, 1, -196), "3")
+rond("Sprint", 52, U(1, -206, 1, -36), "MAJ")
 local ACTES = {
 	Dribble2 = { "DRIBBLE", "Dribble", Style.Or }, Dribble3 = { "DRIBBLE", "Dribble", Style.Or },
 	Tir = { "TIR", "Tir", Style.Vif }, Passe = { "PASSE", "Passe", Style.Cyan }, Centre = { "CENTRE", "Centre", Style.Cyan }, Crochet = { "DRIBBLE", "Dribble", Style.Or },
@@ -127,7 +127,7 @@ function I.roles(liste)
 			r.acte, r.b.Visible = acte, acte ~= nil
 			if acte then
 				local a = ACTES[acte]
-				r.mot.Text, r.bord.Color, r.icone.ImageColor3 = T(a[1]), a[3], a[3]
+				r.mot.Text, r.icone.ImageColor3 = T(a[1]), a[3]
 				Style.changerIcone(r.icone, a[2])
 			end
 		end
@@ -148,7 +148,7 @@ Style.changerIcone(I.boutons.Sprint.icone, "Sprint")
 function I.sprint(oui, reste)
 	local r = I.boutons.Sprint
 	r.b.BackgroundColor3 = if oui then Style.Vif else Style.Nuit
-	r.b.BackgroundTransparency = if oui then 0.05 else 0.3
+	r.b.BackgroundTransparency = if oui then 0.05 else 0.55
 	r.icone.ImageColor3, r.mot.TextColor3 = if oui then Style.Nuit else Style.Blanc, if oui then Style.Nuit else Style.Blanc
 	I.endurance.Size = UDim2.fromScale(math.clamp(reste, 0, 1), 1)
 	I.endurance.BackgroundColor3 = if reste < 0.25 then Style.Rouge else Style.Vif
@@ -163,11 +163,11 @@ function I.clavier(oui)
 	end
 end
 -- Jauges : endurance toujours, puissance pendant un tir
-local rail = cadre(toile, { Name = "Endurance", AnchorPoint = Vector2.new(0.5, 1), Position = U(0.5, 0, 1, -14), Size = O(150, 5), BackgroundTransparency = 0.35 })
+local rail = cadre(toile, { Name = "Endurance", AnchorPoint = Vector2.new(0.5, 1), Position = U(0.5, 0, 1, -14), Size = O(116, 5), BackgroundTransparency = 0.35 })
 Style.arrondir(rail, "rond")
 I.endurance = cadre(rail, { Name = "Reste", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Style.Vif })
 Style.arrondir(I.endurance, "rond")
-local jauge = cadre(toile, { Name = "Puissance", AnchorPoint = Vector2.new(0.5, 1), Position = U(0.5, 0, 1, -26), Size = O(210, 14), BackgroundTransparency = 0.15, Visible = false })
+local jauge = cadre(toile, { Name = "Puissance", AnchorPoint = Vector2.new(0.5, 1), Position = U(0.5, 0, 1, -100), Size = O(210, 12), BackgroundTransparency = 0.15, Visible = false })
 Style.arrondir(jauge, 4)
 Style.contour(jauge, Style.Blanc, 1.5, 0.3)
 local plein = cadre(jauge, { Name = "Plein", Size = UDim2.fromScale(0, 1), ClipsDescendants = true, BackgroundTransparency = 1 })
@@ -315,28 +315,28 @@ function I.affiche(oui)
 		end
 	end
 end
-local bilan = cadre(gui, { Name = "Bilan", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52), Size = O(620, 330), BackgroundTransparency = 0.06, Visible = false, ZIndex = 9 })
+local bilan = cadre(gui, { Name = "Bilan", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52), Size = O(620, 342), BackgroundTransparency = 0.06, Visible = false, ZIndex = 9 })
 Style.arrondir(bilan, 8)
 local bilanTitre = texte(bilan, { Name = "Titre", Position = O(20, 6), Size = O(300, 44), FontFace = Style.Titre, TextSize = 34, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 10 })
 local bilanHomme = texte(bilan, { Name = "Homme", AnchorPoint = Vector2.new(1, 0), Position = U(1, -20, 0, 8), Size = O(280, 40), TextSize = 14, TextColor3 = Style.Or, FontFace = Style.Gras, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 10 })
 local lignes = {}
 for eq = 1, 2 do
-	local col = cadre(bilan, { Name = "Equipe" .. eq, Position = U(if eq == 1 then 0 else 0.5, if eq == 1 then 14 else 5, 0, 56), Size = U(0.5, -19, 0, 238), BackgroundTransparency = 1, ZIndex = 10 })
+	local col = cadre(bilan, { Name = "Equipe" .. eq, Position = U(if eq == 1 then 0 else 0.5, if eq == 1 then 14 else 5, 0, 56), Size = U(0.5, -19, 0, 254), BackgroundTransparency = 1, ZIndex = 10 })
 	local tete = cadre(col, { Name = "Tete", Size = U(1, 0, 0, 30), ZIndex = 10 })
 	Style.arrondir(tete, 4)
 	local bl = Style.blason(tete, { Position = O(4, 1), Size = O(28, 28), ZIndex = 11 })
 	local nom = texte(tete, { Name = "Nom", Position = O(38, 0), Size = U(1, -90, 1, 0), FontFace = Style.Titre, TextSize = 17, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 11 })
 	local pts = texte(tete, { Name = "Points", AnchorPoint = Vector2.new(1, 0), Position = U(1, -10, 0, 0), Size = O(40, 30), FontFace = Style.Titre, TextSize = 22, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 11 })
 	lignes[eq] = { tete = tete, blason = bl, nom = nom, pts = pts, l = {} }
-	for i = 1, 7 do
-		local l = cadre(col, { Name = "L" .. i, Position = O(0, 32 + (i - 1) * 29), Size = U(1, 0, 0, 27), BackgroundColor3 = Style.Bleu, BackgroundTransparency = 0.25, ZIndex = 10 })
+	for i = 1, Config.Joueurs do
+		local l = cadre(col, { Name = "L" .. i, Position = O(0, 32 + (i - 1) * 20), Size = U(1, 0, 0, 18.5), BackgroundColor3 = Style.Bleu, BackgroundTransparency = 0.25, ZIndex = 10 })
 		Style.arrondir(l, 3)
 		lignes[eq].l[i] = {
 			fond = l,
-			poste = texte(l, { Position = O(6, 0), Size = U(0, 26, 1, 0), FontFace = Style.Titre, TextSize = 13, TextColor3 = Style.Cyan, ZIndex = 11 }),
+			poste = texte(l, { Position = O(6, 0), Size = U(0, 30, 1, 0), FontFace = Style.Titre, TextSize = 12, TextColor3 = Style.Cyan, ZIndex = 11 }),
 			nom = texte(l, { Name = "Nom", Position = O(38, 0), Size = U(1, -160, 1, 0), TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 11 }),
 			detail = texte(l, { Name = "Detail", AnchorPoint = Vector2.new(1, 0), Position = U(1, -44, 0, 0), Size = U(0, 90, 1, 0), TextSize = 11, TextColor3 = Style.Gris, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 11 }),
-			note = texte(l, { Name = "Note", AnchorPoint = Vector2.new(1, 0.5), Position = U(1, -5, 0.5, 0), Size = O(32, 20), BackgroundTransparency = 0, TextColor3 = Style.Nuit, FontFace = Style.Titre, TextSize = 14, ZIndex = 11 }),
+			note = texte(l, { Name = "Note", AnchorPoint = Vector2.new(1, 0.5), Position = U(1, -5, 0.5, 0), Size = O(32, 15), BackgroundTransparency = 0, TextColor3 = Style.Nuit, FontFace = Style.Titre, TextSize = 12, ZIndex = 11 }),
 		}
 		Style.arrondir(lignes[eq].l[i].note, 3)
 	end
@@ -361,8 +361,8 @@ function I.bilan(f, monEq)
 		local x = lignes[eq]
 		x.tete.BackgroundColor3, x.nom.Text, x.nom.TextColor3, x.pts.Text, x.pts.TextColor3 = c.c1, c.nom, Style.encre(c.c1), tostring(f.scores[eq]), Style.encre(c.c1)
 		Style.mettreBlason(x.blason, c.id)
-		for i = 1, 7 do
-			local d, l = f.tableau[(eq - 1) * 7 + i], x.l[i]
+		for i = 1, Config.Joueurs do
+			local d, l = f.tableau[(eq - 1) * Config.Joueurs + i], x.l[i]
 			l.poste.Text, l.nom.Text = d.poste, d.nom
 			local t = {}
 			if d.b > 0 then

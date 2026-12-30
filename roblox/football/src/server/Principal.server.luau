@@ -70,6 +70,25 @@ end
 local function geste(p, nom, dir)
 	dire("Geste", { n = p.id, g = nom, d = dir })
 end
+-- Hors-jeu : la ligne est l'avant-dernier adversaire, ou la balle si elle est plus loin
+function M.ligneHorsJeu(eq)
+	local s, a, z = M.sens(eq), -L, -L
+	for _, q in M.joueurs do
+		if q.eq ~= eq and q.pos then
+			local v = q.pos.Z * s
+			if v > a then
+				a, z = v, a
+			elseif v > z then
+				z = v
+			end
+		end
+	end
+	return z * s
+end
+function M.horsJeu(q)
+	local s = M.sens(q.eq)
+	return q.pos.Z * s > math.max(0, b.p.Z * s, M.ligneHorsJeu(q.eq) * s) + 1.5
+end
 function M.gardien(eq)
 	return M.joueurs[(eq - 1) * Config.Joueurs + 1]
 end
@@ -93,8 +112,15 @@ local function retracer()
 	M.numero += 1
 	M.trace, M.debutTrace = Balle.tracer(b, 3.2, 0.1), M.t
 end
+local signaler -- définie plus bas
 local function donner(p, mains)
 	local avant = M.dernier
+	if M.illicites and M.phase == "Jeu" and avant and avant ~= p and avant.eq == p.eq and M.illicites[p] then
+		M.illicites = nil
+		signaler(p)
+		return
+	end
+	M.illicites = nil
 	if avant and avant ~= p and avant.eq == p.eq and b.genre == "Passe" then
 		p.offerte = avant
 	elseif avant and avant.eq ~= p.eq then
@@ -115,6 +141,16 @@ local function lancer(p, v, s, genre, depart)
 	b.effet = if genre == "Tir" and p.joueur then p.joueur:GetAttribute("Effet") else nil
 	p.bloque = M.t + 0.4
 	M.dernier, M.cible = p, nil
+	-- Qui est hors-jeu au départ de la balle ? (jamais sur touche, corner ou six mètres)
+	M.illicites = nil
+	if M.phase == "Jeu" or M.genre == "CoupFranc" then
+		for _, q in M.joueurs do
+			if q ~= p and q.eq == p.eq and q.pos and M.horsJeu(q) then
+				M.illicites = M.illicites or {}
+				M.illicites[q] = true
+			end
+		end
+	end
 	if genre == "Tir" then
 		M.frappeur = p
 	end
@@ -157,12 +193,12 @@ function M.tirer(p, x, y, force, courbe)
 		return M.degager(p)
 	end
 	local d = dist(depart, cage)
-	if d > 150 or (depart.Z - cage.Z) * s > -1 then
+	if d > 170 or (depart.Z - cage.Z) * s > -1 then
 		return M.degager(p)
 	end
 	local talent = Config.talent(p.joueur, "Tir")
 	local gene = IA.gene(p.eq, p.pos)
-	local sigma = (0.5 + d * 0.021 + (if gene < 6 then 1.1 else 0) + math.max(0, force - 0.85) * 9) * (1 - talent) * (if p.joueur then 0.8 else 1.45)
+	local sigma = (0.5 + d * 0.019 + (if gene < 6 then 1.1 else 0) + math.max(0, force - 0.85) * 9) * (1 - talent) * (if p.joueur then 0.8 else 1.45)
 	local cible = V(x * (CAGE.demi - 1.4) + hasard(sigma), math.max(Balle.R + 0.2, y * (CAGE.hauteur - 1.6) + 1 + hasard(sigma * 0.55) + math.max(0, force - 0.88) * d * 0.09), cage.Z)
 	local vitesse = (Config.Tir.mini + (Config.Tir.maxi - Config.Tir.mini) * force) * (1 + talent * 0.4) * (if reprise then 0.78 else 1)
 	local spin = math.clamp(courbe, -1, 1) * 0.5 * s
@@ -177,9 +213,9 @@ function M.degager(p, dir)
 		return false
 	end
 	local u = dir or (if p.joueur then regard(p) else V(hasard(0.5), 0, M.sens(p.eq)).Unit)
-	local n = if p.poste == 1 then 95 else 70
+	local n = if p.poste == 1 then 125 else 85
 	local c = p.pos + u * n
-	lancer(p, Balle.lober(b.p, V(math.clamp(c.X, -W + 6, W - 6), 1, math.clamp(c.Z, -L + 6, L - 6)), 1.75), 0, "Passe")
+	lancer(p, Balle.lober(b.p, V(math.clamp(c.X, -W + 6, W - 6), 1, math.clamp(c.Z, -L + 6, L - 6)), 2.3), 0, "Passe")
 	geste(p, "Tir")
 	return true
 end
@@ -191,18 +227,18 @@ function M.passer(p, q, haut, dir)
 	local c, d
 	if q then
 		d = dist(q.pos, depart)
-		c = q.pos + q.vit * (if haut then 0.8 + d * 0.011 else d / (30 + d * 0.55)) * 0.85
+		c = q.pos + q.vit * (if haut then 0.9 + d * 0.012 else d / (30 + d * 0.42)) * 0.85 + (if q.poste >= 7 and M.sens(p.eq) * (q.pos.Z - p.pos.Z) > 12 then V(0, 0, M.sens(p.eq) * 9) else Vector3.zero)
 	else
-		c = p.pos + dir * 42
+		c = p.pos + dir * 50
 	end
 	c = V(math.clamp(c.X, -W + 3, W - 3), Balle.R, math.clamp(c.Z, -L + 3, L - 3))
 	d = math.max(6, dist(c, depart))
 	local sigma = d * 0.032 * (1 - Config.talent(p.joueur, "Passe")) * (if p.joueur then 0.7 else 1)
 	c += V(hasard(sigma), 0, hasard(sigma))
 	if haut then
-		lancer(p, Balle.lober(depart, c, 0.8 + d * 0.011), 0, "Passe")
+		lancer(p, Balle.lober(depart, c, 0.9 + d * 0.012), 0, "Passe")
 	else
-		lancer(p, ((c - depart) * plat).Unit * math.min(104, 32 + d * 0.6), 0, "Passe")
+		lancer(p, ((c - depart) * plat).Unit * math.min(92, 33 + d * 0.52), 0, "Passe")
 	end
 	M.cible = q
 	geste(p, if b.haut then "Touche" else "Passe")
@@ -263,7 +299,7 @@ function M.tacler(p)
 		return
 	end
 	local face = regard(o):Dot(((p.pos - o.pos) * plat + V(0.01, 0, 0)).Unit) -- 1 : on arrive de face
-	local chance = (if p.joueur then Config.Tacle.reussite else 0.4) + Config.talent(p.joueur, "Defense") - Config.talent(o.joueur, "Dribble") + (if face > 0.2 then 0.12 elseif face < -0.4 then -0.3 else 0)
+	local chance = (if p.joueur then Config.Tacle.reussite else 0.32) + Config.talent(p.joueur, "Defense") - Config.talent(o.joueur, "Dribble") + (if face > 0.2 then 0.12 elseif face < -0.4 then -0.3 else 0)
 	if M.t > (o.abri or 0) and math.random() < chance then
 		o.bloque = M.t + 0.8
 		donner(p)
@@ -295,7 +331,7 @@ local function direArbitre(g, quoi, vers)
 end
 -- Sur le banc, le temps d'une exclusion
 local function banc(p)
-	placer(p, V(-W - 8.5, 0, (if p.eq == 1 then 1 else -1) * (18 + p.poste * 2.5)), V(0, 0, 0))
+	placer(p, V(-W - 9, 0, (if p.eq == 1 then 1 else -1) * (26 + p.poste * 2.5)), V(0, 0, 0))
 	figer(p, true)
 	p.pos = nil
 end
@@ -333,6 +369,11 @@ local function montrerCarton(p, c)
 		p.sort = M.t + Config.Arbitre.carton - 0.2
 	end
 end
+function signaler(p)
+	dire("HorsJeu", { n = p.id, nom = p.nom, eq = p.eq })
+	direArbitre("HorsJeu", 2, nil)
+	remise("CoupFranc", 3 - p.eq, V(math.clamp(p.pos.X, -W + 3, W - 3), 0, p.pos.Z), 2)
+end
 local function siffler(p, o, lieu, surface, carton)
 	local cage = V(0, 0, -M.sens(p.eq) * L)
 	local point = V(0, 0, cage.Z + M.sens(p.eq) * Config.Penalty)
@@ -341,7 +382,7 @@ local function siffler(p, o, lieu, surface, carton)
 		local oui = math.random() < 0.65
 		dire("Video")
 		direArbitre("Video", 3, nil)
-		remise(if oui then "Penalty" else "SixMetres", if oui then o.eq else p.eq, if oui then point else V(9, 0, cage.Z + M.sens(p.eq) * 14), 4.6, function()
+		remise(if oui then "Penalty" else "SixMetres", if oui then o.eq else p.eq, if oui then point else V(9, 0, cage.Z + M.sens(p.eq) * Config.Surface.petiteProf), 4.6, function()
 			dire("Verdict", oui)
 			direArbitre(if oui then "MontrePoint" else "Montre", 1.6, cage)
 		end)
@@ -372,7 +413,7 @@ function faute(p, o, dur)
 			M.avantage = { p = p, o = o, lieu = lieu, carton = carton, fin = M.t + Config.Arbitre.avantage }
 			dire("Avantage", { eq = o.eq })
 			direArbitre("Avantage", 1.8, V(0, 0, M.sens(o.eq) * L))
-			lancer(o, ((q.pos - b.p) * plat).Unit * math.min(70, 26 + d * 1.2), 0, "Passe")
+			lancer(o, ((q.pos - b.p) * plat).Unit * math.min(54, 20 + d), 0, "Passe")
 			M.cible = q
 			return
 		end
@@ -413,7 +454,7 @@ local function bougerArbitre()
 	end
 	-- Il suit le jeu en diagonale, sans gêner l'action
 	local c = b.p * plat
-	local cible = V(math.clamp(c.X + (if c.X > 0 then -17 else 17), -W + 12, W - 12), 0, math.clamp(c.Z * 0.88 - math.sign(c.Z + 0.01) * 9, -L + 26, L - 26))
+	local cible = V(math.clamp(c.X + (if c.X > 0 then -24 else 24), -W + 12, W - 12), 0, math.clamp(c.Z * 0.88 - math.sign(c.Z + 0.01) * 14, -L + 26, L - 26))
 	local d = cible - ici
 	if d.Magnitude < 5 then
 		h:Move(Vector3.zero, false)
@@ -422,7 +463,7 @@ local function bougerArbitre()
 			r.CFrame = r.CFrame:Lerp(CFrame.lookAt(r.CFrame.Position, r.CFrame.Position + v), 0.15)
 		end
 	else
-		h.WalkSpeed = math.clamp(d.Magnitude * 1.1, 9, 25)
+		h.WalkSpeed = math.clamp(d.Magnitude * 0.7, 7, 20)
 		h:Move(d.Unit, false)
 	end
 end
@@ -444,7 +485,7 @@ local function glissades()
 					end
 					p.bilan.Recup = (p.bilan.Recup or 0) + 1
 				end
-				lancer(p, g.dir * 40 + V(0, 8, 0), 0, "Tacle")
+				lancer(p, g.dir * 30 + V(0, 6, 0), 0, "Tacle")
 				p.bloque = g.fin
 			end
 		end
@@ -455,7 +496,7 @@ end
 local function arreter(p, vitesse, ecart)
 	local vole = M.t < (p.vole or 0)
 	local tir = b.genre == "Tir"
-	local chance = 1.1 - math.max(0, vitesse - 70) * 0.0055 - math.max(0, ecart - 2) * 0.07 + Config.talent(p.joueur, "Defense") + (if p.joueur then 0.12 else 0)
+	local chance = 1.1 - math.max(0, vitesse - 52) * 0.0072 - math.max(0, ecart - 2) * 0.07 + Config.talent(p.joueur, "Defense") + (if p.joueur then 0.12 else 0)
 	if math.random() > math.clamp(chance, 0.12, 0.97) then
 		p.rate = M.numero -- battu
 		return
@@ -464,12 +505,12 @@ local function arreter(p, vitesse, ecart)
 		gagner(p, "Arret")
 		dire("Arret", { n = p.id })
 	end
-	if vitesse < 88 or math.random() < 0.45 then
+	if vitesse < 66 or math.random() < 0.45 then
 		donner(p, true)
 	else -- repousse sur le côté
 		local s = M.sens(p.eq)
 		local x = if math.abs(b.p.X - p.pos.X) > 0.4 then math.sign(b.p.X - p.pos.X) else math.random(0, 1) * 2 - 1
-		lancer(p, V(x * (26 + math.random() * 14), 10 + math.random() * 10, s * (8 + math.random() * 22)), 0, "Parade")
+		lancer(p, V(x * (20 + math.random() * 12), 8 + math.random() * 8, s * (7 + math.random() * 16)), 0, "Parade")
 	end
 	if not vole then
 		geste(p, "Prise")
@@ -496,15 +537,15 @@ local function contacts(avant)
 			end
 			if d < rayon and pt.Y < haut and d < mieux then
 				if not gb then
-					if vitesse > 74 and d > 2 then
+					if vitesse > 60 and d > 2 then
 						continue -- trop rapide pour la contrôler
 					end
-					if M.dernier and M.dernier.eq ~= p.eq and vitesse > 34 then
+					if M.dernier and M.dernier.eq ~= p.eq and vitesse > 24 then
 						if p.essai == M.numero then
 							continue
 						end
 						p.essai = M.numero
-						if math.random() > 0.62 then
+						if math.random() > 0.36 then
 							continue
 						end
 					end
@@ -522,7 +563,7 @@ local function contacts(avant)
 		else
 			arreter(qui, vitesse, ecartQui)
 		end
-	elseif vitesse > 74 then -- contre
+	elseif vitesse > 60 then -- contre
 		b.p = V(b.p.X, b.p.Y, b.p.Z)
 		local v = b.v
 		lancer(qui, V(v.X * -0.2 + hasard(22), math.abs(v.Y) * 0.4 + 8 + math.random() * 10, v.Z * -0.22), 0, "Contre")
@@ -604,17 +645,17 @@ function remise(genre, eq, pos, pause, verdict)
 			return
 		end
 		local s = M.sens(eq)
-		local vise = if genre == "Touche" then V(0, 0, pos.Z + s * 14) elseif genre == "Corner" then V(0, 0, s * (L - 22)) else V(0, 0, s * L)
+		local vise = if genre == "Touche" then V(0, 0, pos.Z + s * 14) elseif genre == "Corner" then V(0, 0, s * (L - 26)) else V(0, 0, s * L)
 		local u = ((vise - pos) * plat).Unit
 		if genre == "Penalty" then
 			for _, q in M.joueurs do
 				if q ~= tireur and q.poste ~= 1 and q.pos then
-					placer(q, V((q.id % 7 - 3) * 9, 0, s * (L - Config.Surface.profondeur - 6 - q.eq * 3)), pos)
+					placer(q, V((q.poste - 6) * 8, 0, s * (L - Config.Surface.profondeur - 6 - q.eq * 3)), pos)
 				end
 			end
-			placer(M.gardien(3 - eq), V(0, 0, s * (L - 1.5)), pos)
+			placer(M.gardien(3 - eq), V(0, 0, s * (L - 1.2)), pos)
 		else
-			eloigner(pos, eq, if genre == "Touche" then 10 else 22)
+			eloigner(pos, eq, if genre == "Touche" then 10 else 29)
 		end
 		placer(tireur, pos - u * 2.1, pos + u * 10)
 		figer(tireur, true)
@@ -639,14 +680,14 @@ local function executerRemise()
 	local s = M.sens(p.eq)
 	if M.genre == "Penalty" then
 		M.tirer(p, (math.random(0, 1) * 2 - 1) * (0.5 + math.random() * 0.45), math.random() * 0.7, 0.45 + math.random() * 0.35, 0)
-	elseif M.genre == "CoupFranc" and dist(p.pos, V(0, 0, s * L)) < 75 then
+	elseif M.genre == "CoupFranc" and dist(p.pos, V(0, 0, s * L)) < 80 then
 		local c = math.random(0, 1) * 2 - 1
 		M.tirer(p, c * 0.8, 0.75, 0.45, c * 0.9)
 	elseif M.genre == "Corner" then
 		local mieux, qui = math.huge, nil
 		for _, q in M.joueurs do
 			if q.eq == p.eq and q ~= p and q.pos then
-				local d = dist(q.pos, V(0, 0, s * (L - 20)))
+				local d = dist(q.pos, V(0, 0, s * (L - 26)))
 				if d < mieux then
 					mieux, qui = d, q
 				end
@@ -655,7 +696,7 @@ local function executerRemise()
 		M.passer(p, qui, true)
 	else
 		local q = IA.receveur(p)
-		M.passer(p, q, q ~= nil and (dist(q.pos, p.pos) > 46 or M.genre == "SixMetres" and dist(q.pos, p.pos) > 30))
+		M.passer(p, q, q ~= nil and (dist(q.pos, p.pos) > 60 or M.genre == "SixMetres" and dist(q.pos, p.pos) > 40))
 	end
 end
 local function engagement(eq)
@@ -666,7 +707,7 @@ local function engagement(eq)
 			local z = poste.z * 0.62 - 0.12
 			local c = V(-poste.x * s * W, 0, (if p.poste == 1 then poste.z else math.min(-0.09, z)) * s * L)
 			if poste.id == "BU" then
-				c = V(0, 0, if p.eq == eq then 0 else -24 * s)
+				c = V(0, 0, if p.eq == eq then 0 else -31 * s)
 			end
 			p.sol, p.glisse, p.elanFin, p.bloque = nil, nil, nil, nil
 			placer(p, c, V(0, 0, 0) + V(c.X, 0, c.Z + 10 * s))
@@ -731,7 +772,7 @@ local function sorties()
 		elseif dernier == defend then
 			remise("Corner", 3 - defend, V(math.sign(p.X + 0.01) * (W - 1), 0, bout * (L - 1)))
 		else
-			remise("SixMetres", defend, V(math.sign(p.X + 0.01) * 9, 0, bout * (L - 14)))
+			remise("SixMetres", defend, V(math.sign(p.X + 0.01) * 9, 0, bout * (L - Config.Surface.petiteProf)))
 		end
 		return true
 	elseif x > W + Balle.R then
@@ -759,9 +800,9 @@ local function bouger(p, dt)
 		return
 	end
 	local but = p.but or p.pos
-	if M.phase == "Arret" and b.o and b.o.eq ~= p.eq and p.poste ~= 1 and dist(but, b.p) < 22 then
+	if M.phase == "Arret" and b.o and b.o.eq ~= p.eq and p.poste ~= 1 and dist(but, b.p) < 29 then
 		local e = (but - b.p) * plat
-		but = b.p + (if e.Magnitude > 0.5 then e.Unit else V(0, 0, -M.sens(p.eq))) * 23
+		but = b.p + (if e.Magnitude > 0.5 then e.Unit else V(0, 0, -M.sens(p.eq))) * 30
 	end
 	local d = (but - p.pos) * plat
 	if d.Magnitude < (if p.poste == 1 then 0.7 else 1.6) then
@@ -866,7 +907,7 @@ RunService.Heartbeat:Connect(function()
 			diffuser()
 		end
 		local total = Config.MiTemps
-		workspace:SetAttribute("Temps", math.floor(if M.periode == 3 then 5400 + temps / Config.Prolongation * 900 else ((M.periode or 1) - 1) * 2700 + math.min(1.06, temps / total) * 2700))
+		workspace:SetAttribute("Temps", math.floor(((M.periode or 1) - 1) * total + math.min(temps, if M.periode == 3 then Config.Prolongation else total + 9)))
 	end
 end)
 
@@ -1125,7 +1166,7 @@ local function periode(n, duree, premier, enOr)
 			return true
 		end
 		-- L'arbitre laisse finir l'action
-		local danger = math.abs(b.p.Z) > L - 48 and temps < duree + 9
+		local danger = math.abs(b.p.Z) > L - 62 and temps < duree + 9
 		return temps >= duree and M.phase == "Jeu" and not danger
 	end)
 	if enOr and pretBut then
@@ -1184,7 +1225,7 @@ local function match()
 	habillerTous()
 	if arbitre.m then
 		Equipes.tenueArbitre(arbitre.m, { tenues[1].c1, tenues[2].c1 })
-		arbitre.m:PivotTo(CFrame.lookAt(V(0, arbitre.haut, 0), V(-60, arbitre.haut, 0)))
+		arbitre.m:PivotTo(CFrame.lookAt(V(0, arbitre.haut, 0), V(-W, arbitre.haut, 0)))
 	end
 	phase("Presentation")
 	diffuser("Pose")
@@ -1192,7 +1233,7 @@ local function match()
 		p.bilan, p.jaunes, p.offerte, p.fautes, p.exclu, p.sort = {}, 0, nil, 0, nil, nil
 		if p.modele then -- les deux équipes alignées face à la tribune
 
-			placer(p, V(0, 0, (if p.eq == 1 then -1 else 1) * (6 + (p.poste - 1) * 4.6)), V(-60, 0, (if p.eq == 1 then -1 else 1) * (6 + (p.poste - 1) * 4.6)))
+			placer(p, V(0, 0, (if p.eq == 1 then -1 else 1) * (6 + (p.poste - 1) * 3.4)), V(-W - 40, 0, (if p.eq == 1 then -1 else 1) * (6 + (p.poste - 1) * 3.4)))
 			figer(p, true)
 		end
 	end

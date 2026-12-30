@@ -74,7 +74,7 @@ function Equipes.robot(i)
 				if not course.IsPlaying then
 					course:Play(0.15)
 				end
-				course:AdjustSpeed(math.max(0.5, v / 21))
+				course:AdjustSpeed(math.max(0.55, v / 19))
 			else
 				course:Stop(0.2)
 			end
@@ -88,7 +88,7 @@ end
 
 -- L'arbitre : même corps que les joueurs, tenue à part, carton à la main quand il faut
 function Equipes.arbitre(couleurs)
-	local m = if Corps.pret() then Equipes.robot(17) else nil
+	local m = if Corps.pret() then Equipes.robot(25) else nil
 	if not m then
 		return nil
 	end

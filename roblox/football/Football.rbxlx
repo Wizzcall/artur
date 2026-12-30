@@ -3,62 +3,62 @@
     <Properties>
       <string name="Name">Lighting</string>
       <Color3 name="Ambient">
-        <R>0.46</R>
-        <G>0.48</G>
-        <B>0.54</B>
+        <R>0.42</R>
+        <G>0.45</G>
+        <B>0.5</B>
       </Color3>
-      <float name="Brightness">2.5</float>
-      <float name="ClockTime">13.4</float>
+      <float name="Brightness">2.6</float>
+      <float name="ClockTime">14.6</float>
       <float name="EnvironmentDiffuseScale">1</float>
       <float name="EnvironmentSpecularScale">1</float>
-      <float name="ExposureCompensation">0.05</float>
-      <float name="GeographicLatitude">24</float>
+      <float name="ExposureCompensation">0</float>
+      <float name="GeographicLatitude">38</float>
       <bool name="GlobalShadows">true</bool>
       <Color3 name="OutdoorAmbient">
-        <R>0.6</R>
-        <G>0.62</G>
-        <B>0.7</B>
+        <R>0.62</R>
+        <G>0.66</G>
+        <B>0.72</B>
       </Color3>
-      <float name="ShadowSoftness">0.12</float>
+      <float name="ShadowSoftness">0.2</float>
       <token name="Technology">4</token>
     </Properties>
     <Item class="Atmosphere" referent="1">
       <Properties>
         <string name="Name">Air</string>
         <Color3 name="Color">
-          <R>0.5</R>
-          <G>0.56</G>
-          <B>0.72</B>
+          <R>0.78</R>
+          <G>0.86</G>
+          <B>0.95</B>
         </Color3>
         <Color3 name="Decay">
-          <R>0.2</R>
-          <G>0.24</G>
-          <B>0.36</B>
+          <R>0.55</R>
+          <G>0.66</G>
+          <B>0.8</B>
         </Color3>
-        <float name="Density">0.08</float>
-        <float name="Glare">0</float>
-        <float name="Haze">0</float>
-        <float name="Offset">0.2</float>
+        <float name="Density">0.22</float>
+        <float name="Glare">0.1</float>
+        <float name="Haze">0.6</float>
+        <float name="Offset">0.1</float>
       </Properties>
     </Item>
     <Item class="BloomEffect" referent="2">
       <Properties>
         <string name="Name">Eclat</string>
-        <float name="Intensity">0.35</float>
+        <float name="Intensity">0.18</float>
         <float name="Size">24</float>
-        <float name="Threshold">1.5</float>
+        <float name="Threshold">1.8</float>
       </Properties>
     </Item>
     <Item class="ColorCorrectionEffect" referent="3">
       <Properties>
         <string name="Name">Teinte</string>
         <float name="Brightness">0</float>
-        <float name="Contrast">0.1</float>
-        <float name="Saturation">0.06</float>
+        <float name="Contrast">0.08</float>
+        <float name="Saturation">-0.1</float>
         <Color3 name="TintColor">
           <R>1</R>
-          <G>1</G>
-          <B>1</B>
+          <G>0.99</G>
+          <B>0.97</B>
         </Color3>
       </Properties>
     </Item>
@@ -2473,6 +2473,24 @@ gui:Destroy()
         </Properties>
         <Item class="SurfaceAppearance" referent="214">
           <Properties>
+            <string name="Name">10b</string>
+            <token name="AlphaMode">1</token>
+            <Content name="ColorMapContent">
+              <uri>rbxassetid://78144717964937</uri>
+            </Content>
+          </Properties>
+        </Item>
+        <Item class="SurfaceAppearance" referent="215">
+          <Properties>
+            <string name="Name">10n</string>
+            <token name="AlphaMode">1</token>
+            <Content name="ColorMapContent">
+              <uri>rbxassetid://128664273367836</uri>
+            </Content>
+          </Properties>
+        </Item>
+        <Item class="SurfaceAppearance" referent="216">
+          <Properties>
             <string name="Name">11b</string>
             <token name="AlphaMode">1</token>
             <Content name="ColorMapContent">
@@ -2480,7 +2498,7 @@ gui:Destroy()
             </Content>
           </Properties>
         </Item>
-        <Item class="SurfaceAppearance" referent="215">
+        <Item class="SurfaceAppearance" referent="217">
           <Properties>
             <string name="Name">11n</string>
             <token name="AlphaMode">1</token>
@@ -2489,7 +2507,7 @@ gui:Destroy()
             </Content>
           </Properties>
         </Item>
-        <Item class="SurfaceAppearance" referent="216">
+        <Item class="SurfaceAppearance" referent="218">
           <Properties>
             <string name="Name">1b</string>
             <token name="AlphaMode">1</token>
@@ -2498,7 +2516,7 @@ gui:Destroy()
             </Content>
           </Properties>
         </Item>
-        <Item class="SurfaceAppearance" referent="217">
+        <Item class="SurfaceAppearance" referent="219">
           <Properties>
             <string name="Name">1n</string>
             <token name="AlphaMode">1</token>
@@ -2507,7 +2525,25 @@ gui:Destroy()
             </Content>
           </Properties>
         </Item>
-        <Item class="SurfaceAppearance" referent="218">
+        <Item class="SurfaceAppearance" referent="220">
+          <Properties>
+            <string name="Name">2b</string>
+            <token name="AlphaMode">1</token>
+            <Content name="ColorMapContent">
+              <uri>rbxassetid://138666655899533</uri>
+            </Content>
+          </Properties>
+        </Item>
+        <Item class="SurfaceAppearance" referent="221">
+          <Properties>
+            <string name="Name">2n</string>
+            <token name="AlphaMode">1</token>
+            <Content name="ColorMapContent">
+              <uri>rbxassetid://88279432844960</uri>
+            </Content>
+          </Properties>
+        </Item>
+        <Item class="SurfaceAppearance" referent="222">
           <Properties>
             <string name="Name">3b</string>
             <token name="AlphaMode">1</token>
@@ -2516,7 +2552,7 @@ gui:Destroy()
             </Content>
           </Properties>
         </Item>
-        <Item class="SurfaceAppearance" referent="219">
+        <Item class="SurfaceAppearance" referent="223">
           <Properties>
             <string name="Name">3n</string>
             <token name="AlphaMode">1</token>
@@ -2525,7 +2561,7 @@ gui:Destroy()
             </Content>
           </Properties>
         </Item>
-        <Item class="SurfaceAppearance" referent="220">
+        <Item class="SurfaceAppearance" referent="224">
           <Properties>
             <string name="Name">4b</string>
             <token name="AlphaMode">1</token>
@@ -2534,7 +2570,7 @@ gui:Destroy()
             </Content>
           </Properties>
         </Item>
-        <Item class="SurfaceAppearance" referent="221">
+        <Item class="SurfaceAppearance" referent="225">
           <Properties>
             <string name="Name">4n</string>
             <token name="AlphaMode">1</token>
@@ -2543,7 +2579,43 @@ gui:Destroy()
             </Content>
           </Properties>
         </Item>
-        <Item class="SurfaceAppearance" referent="222">
+        <Item class="SurfaceAppearance" referent="226">
+          <Properties>
+            <string name="Name">5b</string>
+            <token name="AlphaMode">1</token>
+            <Content name="ColorMapContent">
+              <uri>rbxassetid://93151156168877</uri>
+            </Content>
+          </Properties>
+        </Item>
+        <Item class="SurfaceAppearance" referent="227">
+          <Properties>
+            <string name="Name">5n</string>
+            <token name="AlphaMode">1</token>
+            <Content name="ColorMapContent">
+              <uri>rbxassetid://127627239063755</uri>
+            </Content>
+          </Properties>
+        </Item>
+        <Item class="SurfaceAppearance" referent="228">
+          <Properties>
+            <string name="Name">6b</string>
+            <token name="AlphaMode">1</token>
+            <Content name="ColorMapContent">
+              <uri>rbxassetid://115250038498151</uri>
+            </Content>
+          </Properties>
+        </Item>
+        <Item class="SurfaceAppearance" referent="229">
+          <Properties>
+            <string name="Name">6n</string>
+            <token name="AlphaMode">1</token>
+            <Content name="ColorMapContent">
+              <uri>rbxassetid://131874619337733</uri>
+            </Content>
+          </Properties>
+        </Item>
+        <Item class="SurfaceAppearance" referent="230">
           <Properties>
             <string name="Name">7b</string>
             <token name="AlphaMode">1</token>
@@ -2552,7 +2624,7 @@ gui:Destroy()
             </Content>
           </Properties>
         </Item>
-        <Item class="SurfaceAppearance" referent="223">
+        <Item class="SurfaceAppearance" referent="231">
           <Properties>
             <string name="Name">7n</string>
             <token name="AlphaMode">1</token>
@@ -2561,7 +2633,7 @@ gui:Destroy()
             </Content>
           </Properties>
         </Item>
-        <Item class="SurfaceAppearance" referent="224">
+        <Item class="SurfaceAppearance" referent="232">
           <Properties>
             <string name="Name">8b</string>
             <token name="AlphaMode">1</token>
@@ -2570,7 +2642,7 @@ gui:Destroy()
             </Content>
           </Properties>
         </Item>
-        <Item class="SurfaceAppearance" referent="225">
+        <Item class="SurfaceAppearance" referent="233">
           <Properties>
             <string name="Name">8n</string>
             <token name="AlphaMode">1</token>
@@ -2579,7 +2651,7 @@ gui:Destroy()
             </Content>
           </Properties>
         </Item>
-        <Item class="SurfaceAppearance" referent="226">
+        <Item class="SurfaceAppearance" referent="234">
           <Properties>
             <string name="Name">9b</string>
             <token name="AlphaMode">1</token>
@@ -2588,7 +2660,7 @@ gui:Destroy()
             </Content>
           </Properties>
         </Item>
-        <Item class="SurfaceAppearance" referent="227">
+        <Item class="SurfaceAppearance" referent="235">
           <Properties>
             <string name="Name">9n</string>
             <token name="AlphaMode">1</token>
@@ -2599,11 +2671,11 @@ gui:Destroy()
         </Item>
       </Item>
     </Item>
-    <Item class="Folder" referent="228">
+    <Item class="Folder" referent="236">
       <Properties>
         <string name="Name">Shared</string>
       </Properties>
-      <Item class="ModuleScript" referent="229">
+      <Item class="ModuleScript" referent="237">
         <Properties>
           <string name="Name">Balle</string>
           <string name="Source"><![CDATA[-- Le ballon : une physique calculée ici, la même sur le serveur et sur chaque téléphone.
@@ -2611,7 +2683,7 @@ gui:Destroy()
 local Config = require(script.Parent:WaitForChild("Config"))
 local L, W, B = Config.DemiLongueur, Config.DemiLargeur, Config.But
 local V = Vector3.new
-local Balle = { R = 0.5, G = 74, PAS = 1 / 120 }
+local Balle = { R = 0.5, G = 54, PAS = 1 / 120 }
 local R, G = Balle.R, Balle.G
 local POTEAU = 0.4
 Balle.BordX, Balle.BordZ = W + 11, L + 17 -- panneaux publicitaires
@@ -2785,7 +2857,7 @@ return Balle
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="230">
+      <Item class="ModuleScript" referent="238">
         <Properties>
           <string name="Name">Clubs</string>
           <string name="Source"><![CDATA[-- Ligues et clubs : villes et couleurs, écussons originaux (généré par images/clubs). Aucun nom ni logo officiel.
@@ -2995,39 +3067,44 @@ return Clubs
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="231">
+      <Item class="ModuleScript" referent="239">
         <Properties>
           <string name="Name">Config</string>
           <string name="Source"><![CDATA[-- Réglages du jeu de football. Le terrain est centré en (0, 0, 0), les buts sont en Z = ± DemiLongueur.
 local Config = {}
 Config.Nom = "NOVA FOOTBALL"
-Config.DemiLongueur, Config.DemiLargeur = 130, 82
-Config.But = { demi = 13, hauteur = 10, fond = 9 }
-Config.Surface = { demi = 42, profondeur = 40 } -- surface de réparation
-Config.Penalty = 30
-Config.MiTemps = 150 -- secondes de jeu réel par mi-temps (affichées comme 45 minutes)
-Config.Prolongation = 60 -- but en or
+-- Taille réelle : un joueur fait 5,8 studs, le terrain 105 m sur 68 m
+Config.DemiLongueur, Config.DemiLargeur = 168, 108
+Config.But = { demi = 12, hauteur = 8.4, fond = 8 }
+Config.Surface = { demi = 60, profondeur = 50, petite = 28, petiteProf = 17, rond = 29 } -- surface de réparation
+Config.Penalty = 35
+Config.MiTemps = 240 -- le chrono avance en vraies secondes
+Config.Prolongation = 90 -- but en or
 Config.Pauses = { Presentation = 7, But = 11, MiTemps = 7, Fin = 13, Remise = 1.1, Delai = 7 }
 
 -- x : -1 à gauche, 1 à droite ; z : -1 son propre but, 1 le but adverse
 Config.Postes = {
 	{ id = "GB", nom = "Gardien", x = 0, z = -0.97, numero = 1 },
-	{ id = "DG", nom = "Défenseur gauche", x = -0.45, z = -0.62, numero = 3 },
-	{ id = "DD", nom = "Défenseur droit", x = 0.45, z = -0.62, numero = 4 },
-	{ id = "MC", nom = "Milieu", x = 0, z = -0.3, numero = 8 },
-	{ id = "AG", nom = "Ailier gauche", x = -0.66, z = 0.02, numero = 11 },
-	{ id = "AD", nom = "Ailier droit", x = 0.66, z = 0.02, numero = 7 },
-	{ id = "BU", nom = "Buteur", x = 0, z = 0.22, numero = 9 },
+	{ id = "DG", nom = "Arrière gauche", x = -0.72, z = -0.58, numero = 3 },
+	{ id = "DCG", nom = "Défenseur central", x = -0.25, z = -0.68, numero = 5 },
+	{ id = "DCD", nom = "Défenseur central", x = 0.25, z = -0.68, numero = 4 },
+	{ id = "DD", nom = "Arrière droit", x = 0.72, z = -0.58, numero = 2 },
+	{ id = "MDC", nom = "Milieu défensif", x = 0, z = -0.42, numero = 6 },
+	{ id = "MCG", nom = "Milieu gauche", x = -0.36, z = -0.2, numero = 8 },
+	{ id = "MCD", nom = "Milieu droit", x = 0.36, z = -0.2, numero = 10 },
+	{ id = "AG", nom = "Ailier gauche", x = -0.7, z = 0.08, numero = 11 },
+	{ id = "AD", nom = "Ailier droit", x = 0.7, z = 0.08, numero = 7 },
+	{ id = "BU", nom = "Buteur", x = 0, z = 0.2, numero = 9 },
 }
 Config.Joueurs = #Config.Postes
 
-Config.Vitesse = { marche = 19, course = 27, balle = 0.93, robot = 25 }
-Config.Endurance = { duree = 7, retour = 9 } -- secondes de sprint, secondes pour récupérer
-Config.Controle = { rayon = 3.7, hauteur = 5.6, tete = 9.5 }
+Config.Vitesse = { marche = 13.5, course = 21, balle = 0.92, robot = 19.5 }
+Config.Endurance = { duree = 10, retour = 11 } -- secondes de sprint, secondes pour récupérer
+Config.Controle = { rayon = 3.6, hauteur = 5.4, tete = 9 }
 Config.Tacle = { rayon = 5.6, recharge = 0.9, reussite = 0.72 }
-Config.Glissade = { rayon = 6, duree = 0.55, vitesse = 44, sol = 0.75, recharge = 2.4 }
-Config.Plongeon = { portee = 11, debout = 4.4, duree = 0.6, recharge = 1.5, vitesse = 40 }
-Config.Tir = { mini = 66, maxi = 138, charge = 0.85 } -- secondes pour remplir la jauge
+Config.Glissade = { rayon = 6, duree = 0.6, vitesse = 31, sol = 0.8, recharge = 2.4 }
+Config.Plongeon = { portee = 11, debout = 4.4, duree = 0.6, recharge = 1.5, vitesse = 31 }
+Config.Tir = { mini = 48, maxi = 108, charge = 1 } -- secondes pour remplir la jauge
 
 -- L'arbitre : cartons et loi de l'avantage
 Config.Arbitre = { avantage = 3, exclusion = 40, jaune = 0.4, rouge = 0.05, carton = 2.6, video = 0.35 }
@@ -3162,7 +3239,7 @@ return Config
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="232">
+      <Item class="ModuleScript" referent="240">
         <Properties>
           <string name="Name">Corps</string>
           <string name="Source"><![CDATA[-- Les corps des footballeurs : modèles 3D soudés sur le squelette R15, tenues et mannequins de présentation.
@@ -3455,24 +3532,24 @@ return Corps
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="233">
+      <Item class="ModuleScript" referent="241">
         <Properties>
           <string name="Name">Dribbles</string>
           <string name="Source"><![CDATA[-- Les gestes techniques. mode : où part le joueur ; piege : chance de mettre l'adversaire dans le vent ;
 -- abri : secondes sans pouvoir être taclé ; saut : la balle passe au-dessus.
 local L = {
-	{ id = "Roulette", court = "Roulette", nom = "Roulette", quoi = "Un tour complet, balle protégée", prix = 0, mode = "avant", v = 34, duree = 0.42, abri = 0.75, piege = 0.25, portee = 8, recharge = 1.4 },
-	{ id = "Crochet", court = "Crochet", nom = "Crochet court", quoi = "Coupe net sur le côté", prix = 0, mode = "cote", v = 40, duree = 0.28, abri = 0.5, piege = 0.35, portee = 8, recharge = 1.1 },
-	{ id = "Passement", court = "Passement", nom = "Passement de jambes", quoi = "Le défenseur hésite", prix = 0, mode = "avant", v = 24, duree = 0.4, abri = 0.45, piege = 0.6, portee = 11, recharge = 1.5 },
-	{ id = "Croqueta", court = "Contact", nom = "Double contact", quoi = "D'un pied à l'autre, très rapide", prix = 500, mode = "cote", v = 46, duree = 0.24, abri = 0.55, piege = 0.45, portee = 8, recharge = 1 },
-	{ id = "Rateau", court = "Râteau", nom = "Râteau", quoi = "Ramène la balle en arrière", prix = 500, mode = "arriere", v = 32, duree = 0.34, abri = 0.8, piege = 0.5, portee = 9, recharge = 1.3 },
-	{ id = "FeinteFrappe", court = "Feinte", nom = "Feinte de frappe", quoi = "Tout le monde croit au tir", prix = 700, mode = "cote", v = 26, duree = 0.45, abri = 0.5, piege = 0.75, portee = 15, recharge = 2 },
-	{ id = "PetitPont", court = "Petit pont", nom = "Petit pont", quoi = "Entre les jambes !", prix = 900, mode = "avant", v = 44, duree = 0.36, abri = 0.7, piege = 0.6, portee = 9, recharge = 1.7 },
-	{ id = "Virgule", court = "Virgule", nom = "Virgule", quoi = "Extérieur puis intérieur du pied", prix = 1100, mode = "cote", v = 48, duree = 0.3, abri = 0.6, piege = 0.6, portee = 10, recharge = 1.4 },
-	{ id = "GrandPont", court = "Grand pont", nom = "Grand pont", quoi = "Pousse la balle et sprinte", prix = 1200, mode = "avant", v = 54, duree = 0.46, abri = 0.55, piege = 0.35, portee = 10, recharge = 2.2 },
-	{ id = "Sombrero", court = "Sombrero", nom = "Sombrero", quoi = "La balle passe par-dessus la tête", prix = 1600, mode = "avant", v = 38, duree = 0.55, abri = 0.9, piege = 0.7, portee = 10, recharge = 2.2, saut = 8 },
-	{ id = "Toupie", court = "Double tour", nom = "Double roulette", quoi = "Deux tours, intouchable", prix = 2000, mode = "avant", v = 32, duree = 0.72, abri = 1.1, piege = 0.45, portee = 9, recharge = 2.3 },
-	{ id = "ArcEnCiel", court = "Arc-en-ciel", nom = "Arc-en-ciel", quoi = "Le geste le plus fou du football", prix = 3000, mode = "avant", v = 42, duree = 0.62, abri = 1, piege = 0.8, portee = 12, recharge = 2.6, saut = 10 },
+	{ id = "Roulette", court = "Roulette", nom = "Roulette", quoi = "Un tour complet, balle protégée", prix = 0, mode = "avant", v = 23, duree = 0.42, abri = 0.75, piege = 0.25, portee = 8, recharge = 1.4 },
+	{ id = "Crochet", court = "Crochet", nom = "Crochet court", quoi = "Coupe net sur le côté", prix = 0, mode = "cote", v = 27, duree = 0.28, abri = 0.5, piege = 0.35, portee = 8, recharge = 1.1 },
+	{ id = "Passement", court = "Passement", nom = "Passement de jambes", quoi = "Le défenseur hésite", prix = 0, mode = "avant", v = 16, duree = 0.4, abri = 0.45, piege = 0.6, portee = 11, recharge = 1.5 },
+	{ id = "Croqueta", court = "Contact", nom = "Double contact", quoi = "D'un pied à l'autre, très rapide", prix = 500, mode = "cote", v = 31, duree = 0.24, abri = 0.55, piege = 0.45, portee = 8, recharge = 1 },
+	{ id = "Rateau", court = "Râteau", nom = "Râteau", quoi = "Ramène la balle en arrière", prix = 500, mode = "arriere", v = 22, duree = 0.34, abri = 0.8, piege = 0.5, portee = 9, recharge = 1.3 },
+	{ id = "FeinteFrappe", court = "Feinte", nom = "Feinte de frappe", quoi = "Tout le monde croit au tir", prix = 700, mode = "cote", v = 18, duree = 0.45, abri = 0.5, piege = 0.75, portee = 15, recharge = 2 },
+	{ id = "PetitPont", court = "Petit pont", nom = "Petit pont", quoi = "Entre les jambes !", prix = 900, mode = "avant", v = 30, duree = 0.36, abri = 0.7, piege = 0.6, portee = 9, recharge = 1.7 },
+	{ id = "Virgule", court = "Virgule", nom = "Virgule", quoi = "Extérieur puis intérieur du pied", prix = 1100, mode = "cote", v = 33, duree = 0.3, abri = 0.6, piege = 0.6, portee = 10, recharge = 1.4 },
+	{ id = "GrandPont", court = "Grand pont", nom = "Grand pont", quoi = "Pousse la balle et sprinte", prix = 1200, mode = "avant", v = 37, duree = 0.46, abri = 0.55, piege = 0.35, portee = 10, recharge = 2.2 },
+	{ id = "Sombrero", court = "Sombrero", nom = "Sombrero", quoi = "La balle passe par-dessus la tête", prix = 1600, mode = "avant", v = 26, duree = 0.55, abri = 0.9, piege = 0.7, portee = 10, recharge = 2.2, saut = 8 },
+	{ id = "Toupie", court = "Double tour", nom = "Double roulette", quoi = "Deux tours, intouchable", prix = 2000, mode = "avant", v = 22, duree = 0.72, abri = 1.1, piege = 0.45, portee = 9, recharge = 2.3 },
+	{ id = "ArcEnCiel", court = "Arc-en-ciel", nom = "Arc-en-ciel", quoi = "Le geste le plus fou du football", prix = 3000, mode = "avant", v = 29, duree = 0.62, abri = 1, piege = 0.8, portee = 12, recharge = 2.6, saut = 10 },
 }
 local parId = {}
 for _, d in L do
@@ -3493,7 +3570,7 @@ return { Liste = L, parId = parId, direction = direction }
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="234">
+      <Item class="ModuleScript" referent="242">
         <Properties>
           <string name="Name">Images</string>
           <string name="Source"><![CDATA[-- Identifiants des images et des sons du jeu (fabriqués par images/ et sons/)
@@ -3515,7 +3592,7 @@ return {
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="235">
+      <Item class="ModuleScript" referent="243">
         <Properties>
           <string name="Name">Modele</string>
           <string name="Source"><![CDATA[-- Mesures des modèles 3D (généré par modeles/export.py) : centre, taille, partie du corps
@@ -3577,11 +3654,12 @@ return {
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="236">
+      <Item class="ModuleScript" referent="244">
         <Properties>
           <string name="Name">Textes</string>
           <string name="Source"><![CDATA[-- Français par défaut ; anglais pour les autres langues.
 local EN = {
+	["HORS-JEU"] = "OFFSIDE", ["APPEL : tes coéquipiers te passent la balle. Reste derrière le dernier défenseur, sinon hors-jeu !"] = "CALL: your teammates pass to you. Stay behind the last defender or you're offside!", ["CAMÉRA"] = "CAMERA", ["Glisse le doigt sur la pelouse pour tourner la vue. Le bouton caméra change de plan."] = "Drag on the grass to turn the view. The camera button switches angle.", ["Clic droit et souris pour tourner la vue. V : change de caméra."] = "Right-click and drag to turn the view. V: switch camera.", ["Arrière gauche"] = "Left back", ["Arrière droit"] = "Right back", ["Défenseur central"] = "Centre back", ["Milieu défensif"] = "Holding midfielder", ["Milieu gauche"] = "Left midfielder", ["Milieu droit"] = "Right midfielder",
 	["TIR"] = "SHOOT", ["PASSE"] = "PASS", ["CENTRE"] = "LOB", ["DRIBBLE"] = "SKILL", ["TACLE"] = "TACKLE", ["APPEL"] = "CALL", ["GLISSADE"] = "SLIDE", ["REPRISE"] = "VOLLEY", ["PLONGEON"] = "DIVE", ["SPRINT"] = "SPRINT", ["DÉGAGE"] = "CLEAR",
 	["JOUER"] = "PLAY", ["PROGRESSER"] = "UPGRADE", ["BOUTIQUE"] = "SHOP", ["AIDE"] = "HELP", ["JOUER MAINTENANT"] = "PLAY NOW", ["REPRENDRE"] = "RESUME", ["QUITTER LE TERRAIN"] = "LEAVE THE PITCH", ["Choisis ton poste"] = "Pick your position", ["LIBRE"] = "FREE",
 	["BUT !"] = "GOAL!", ["RALENTI"] = "REPLAY", ["PASSE DÉCISIVE"] = "ASSIST", ["CONTRE SON CAMP"] = "OWN GOAL", ["MI-TEMPS"] = "HALF TIME", ["BUT EN OR"] = "GOLDEN GOAL", ["Le prochain but gagne"] = "Next goal wins", ["FAUTE"] = "FOUL", ["PENALTY"] = "PENALTY", ["COUP FRANC"] = "FREE KICK", ["CORNER"] = "CORNER", ["TOUCHE"] = "THROW-IN", ["SIX MÈTRES"] = "GOAL KICK", ["COUP D'ENVOI"] = "KICK-OFF", ["ARRÊT !"] = "SAVE!", ["À TOI DE JOUER"] = "YOUR BALL", ["VICTOIRE"] = "VICTORY", ["DÉFAITE"] = "DEFEAT", ["MATCH NUL"] = "DRAW", ["HOMME DU MATCH"] = "PLAYER OF THE MATCH", ["Prochain match dans un instant"] = "Next match in a moment",
@@ -3606,15 +3684,15 @@ end
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="237">
+  <Item class="ServerScriptService" referent="245">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Folder" referent="238">
+    <Item class="Folder" referent="246">
       <Properties>
         <string name="Name">Server</string>
       </Properties>
-      <Item class="ModuleScript" referent="239">
+      <Item class="ModuleScript" referent="247">
         <Properties>
           <string name="Name">Donnees</string>
           <string name="Source"><![CDATA[-- Sauvegarde : pièces, niveaux, statistiques, articles.
@@ -3851,7 +3929,7 @@ return Donnees
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="240">
+      <Item class="ModuleScript" referent="248">
         <Properties>
           <string name="Name">Equipes</string>
           <string name="Source"><![CDATA[-- Les joueurs : corps, maillots, numéros. Les robots complètent les équipes.
@@ -3930,7 +4008,7 @@ function Equipes.robot(i)
 				if not course.IsPlaying then
 					course:Play(0.15)
 				end
-				course:AdjustSpeed(math.max(0.5, v / 21))
+				course:AdjustSpeed(math.max(0.55, v / 19))
 			else
 				course:Stop(0.2)
 			end
@@ -3944,7 +4022,7 @@ end
 
 -- L'arbitre : même corps que les joueurs, tenue à part, carton à la main quand il faut
 function Equipes.arbitre(couleurs)
-	local m = if Corps.pret() then Equipes.robot(17) else nil
+	local m = if Corps.pret() then Equipes.robot(25) else nil
 	if not m then
 		return nil
 	end
@@ -4128,7 +4206,7 @@ return Equipes
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="241">
+      <Item class="ModuleScript" referent="249">
         <Properties>
           <string name="Name">IA</string>
           <string name="Source"><![CDATA[-- Le cerveau des robots : placement, appels, pressing, passes, tirs, gardien.
@@ -4198,11 +4276,12 @@ function IA.receveur(p, dir)
 				local a = d.Unit:Dot(dir)
 				note = if a < 0.25 then -1000 else a * 90 - n * 0.22 + math.min(12, (gene(p.eq, q.pos))) * 1.2
 			else
-				note = d.Z * s * 0.5 + math.min(18, (gene(p.eq, q.pos))) * 1.7 - math.max(0, n - 70) * 0.8 - (if n < 14 then 30 else 0)
+				note = d.Z * s * 0.85 + math.min(18, (gene(p.eq, q.pos))) * 1.7 - math.max(0, n - 85) * 0.7 - (if n < 16 then 30 else 0)
 				local libre = couloir(p.eq, p.pos, q.pos)
-				note -= if libre < 5 then (5 - libre) * 12 else 0
+				note -= if libre < 8 then (8 - libre) * 11 else 0
 				note -= if q.poste == 1 then 45 else 0
-				note += if M.t < (q.appel or 0) then 70 else 0
+				note += if M.t < (q.appel or 0) then 70 elseif q.joueur then 16 else 0 -- la vraie personne touche souvent la balle
+				note -= if M.horsJeu(q) then 60 else 0
 			end
 			if note > mieux then
 				mieux, qui = note, q
@@ -4235,7 +4314,7 @@ local function gardien(p)
 		if M.phase == "Jeu" and M.t > p.depuis + 1.6 then
 			local q, note = IA.receveur(p)
 			if q and note > -8 and math.random() < 0.75 then
-				M.passer(p, q, dist(q.pos, p.pos) > 45)
+				M.passer(p, q, dist(q.pos, p.pos) > 60)
 			else
 				M.degager(p)
 			end
@@ -4243,7 +4322,7 @@ local function gardien(p)
 		return
 	end
 	local a = b.p
-	local versNous = b.v.Z * s < -14
+	local versNous = b.v.Z * s < -11
 	if not b.o and versNous then -- tir ou balle qui arrive
 		if p.vu ~= M.numero then
 			p.vu = M.numero
@@ -4254,25 +4333,25 @@ local function gardien(p)
 		local ici = p.arrivee
 		if ici and math.abs(ici.X) < Config.But.demi + 4 and ici.Y < Config.But.hauteur + 3 and M.t > p.reflexe then
 			local reste = p.quand - M.t
-			p.but, p.sprint = V(math.clamp(ici.X, -13, 13), 0, ligne + s * 3), true
+			p.but, p.sprint = V(math.clamp(ici.X, -12, 12), 0, ligne + s * 3), true
 			local ecart = ici.X - p.pos.X
-			if reste < 0.5 and reste > 0 and (math.abs(ecart) > 3.2 or ici.Y > 6.5) and M.t > (p.plonge or 0) then
+			if reste < 0.5 and reste > 0 and (math.abs(ecart) > 3.2 or ici.Y > 6) and M.t > (p.plonge or 0) then
 				M.plonger(p, math.sign(ecart), ici.Y > 6)
 			end
 			return
 		end
 	end
 	-- Sort sur une balle libre toute proche
-	if not b.o and math.abs(a.X) < 34 and math.abs(a.Z - ligne) < 30 and (gene(p.eq, a)) > dist(p.pos, a) + 3 then
+	if not b.o and math.abs(a.X) < 44 and math.abs(a.Z - ligne) < 38 and (gene(p.eq, a)) > dist(p.pos, a) + 3 then
 		p.but, p.sprint = a, true
 		return
 	end
 	-- Se place entre la balle et le but, plus avancé quand la balle est loin
 	local centre = V(0, 0, ligne)
 	local d = (a - centre) * plat
-	local avance = math.clamp(d.Magnitude * 0.13, 3.5, 17)
-	if b.o and b.o.eq ~= p.eq and d.Magnitude < 34 then
-		avance = math.min(d.Magnitude * 0.42, 14) -- ferme l'angle
+	local avance = math.clamp(d.Magnitude * 0.13, 3.5, 26)
+	if b.o and b.o.eq ~= p.eq and d.Magnitude < 46 then
+		avance = math.min(d.Magnitude * 0.4, 17) -- ferme l'angle
 	end
 	local c = centre + (if d.Magnitude > 1 then d.Unit else V(0, 0, s)) * avance
 	p.but, p.sprint = V(math.clamp(c.X, -15, 15), 0, c.Z), dist(p.pos, c) > 9
@@ -4287,11 +4366,11 @@ local function porteur(p)
 	local tenu = M.t - p.depuis
 	local axe = math.abs(p.pos.X) / math.max(10, math.abs(p.pos.Z - cage.Z)) -- angle fermé si grand
 	-- Tirer
-	if d < 82 and axe < 1.25 and tenu > 0.25 then
+	if d < 84 and axe < 1.2 and tenu > 0.25 then
 		local libre = couloir(p.eq, p.pos, cage)
-		local envie = if d < 36 then 0.6 elseif d < 60 then 0.3 else 0.08
+		local envie = if d < 34 then 0.6 elseif d < 58 then 0.4 else 0.13
 		if libre < 3.5 then
-			envie *= 0.4
+			envie *= 0.6
 		end
 		if math.random() < envie then
 			local g = M.gardien(3 - p.eq)
@@ -4305,19 +4384,19 @@ local function porteur(p)
 	for _, q in M.joueurs do
 		appel = appel or (q.eq == p.eq and q ~= p and M.t < (q.appel or 0))
 	end
-	if tenu > 0.35 and ((menace < 9 and math.random() < 0.3) or tenu > p.patience or (appel and tenu > 0.5)) then
+	if tenu > 0.35 and ((menace < 8 and math.random() < 0.22) or (tenu > p.patience and menace < 24) or (appel and tenu > 0.5)) then
 		local q, note = IA.receveur(p)
-		if q and note > (if menace < 7 then -6 else 8) then
+		if q and note > (if menace < 7 then -12 else 10) then
 			local n = dist(q.pos, p.pos)
-			local aile = math.abs(p.pos.X) > 40 and d < 70 and dist(q.pos, cage) < 45
-			M.passer(p, q, aile or (n > 48 and couloir(p.eq, p.pos, q.pos) < 5))
+			local aile = math.abs(p.pos.X) > 52 and d < 100 and dist(q.pos, cage) < 56
+			M.passer(p, q, aile or (n > 62 and couloir(p.eq, p.pos, q.pos) < 6))
 			return
 		end
 		p.patience = tenu + 0.6
 	end
 	-- Avancer en évitant
 	local vers = (cage - p.pos) * plat
-	if math.abs(p.pos.X) > 40 and d > 55 then
+	if math.abs(p.pos.X) > 52 and d > 74 then
 		vers = V(0, 0, s) + V(-math.sign(p.pos.X) * 0.12, 0, 0) -- déborde le long de la ligne
 	end
 	vers = vers.Unit
@@ -4335,7 +4414,7 @@ local function porteur(p)
 		end
 	end
 	local c = p.pos + vers * 14
-	p.but, p.sprint = V(math.clamp(c.X, -W + 4, W - 4), 0, math.clamp(c.Z, -L + 4, L - 4)), menace > 6 or d < 60
+	p.but, p.sprint = V(math.clamp(c.X, -W + 4, W - 4), 0, math.clamp(c.Z, -L + 4, L - 4)), (menace > 6 and menace < 26) or d < 70
 end
 
 ------------------------------------------------ chacun son travail ; appelé environ dix fois par seconde
@@ -4365,56 +4444,69 @@ function IA.penser(p)
 		end
 	end
 	if attaque then
-		local z = math.clamp(base.z + 0.28 + progres * 0.62, -0.78, 0.9)
-		local x = base.x + cote * 0.12
+		local vague = math.sin(M.t * 0.4 + p.id * 2)
+		local z = math.clamp(base.z * 0.5 + 0.12 + progres * 0.6, -0.8, 0.5)
+		local x = base.x + cote * 0.14
 		if base.id == "BU" then
-			z = math.clamp(progres + 0.26 + 0.08 * math.sin(M.t * 0.6 + p.id), 0, 0.88)
-			x = math.sin(M.t * 0.35 + p.id) * 0.24 - cote * 0.1
+			z, x = progres + 0.26 + 0.06 * vague, vague * 0.18 + cote * 0.12
 		elseif base.id == "AG" or base.id == "AD" then
-			z = math.clamp(progres + 0.2 + 0.1 * math.sin(M.t * 0.5 + p.id), -0.2, 0.88)
+			z = progres + 0.22 + 0.08 * vague
 			x = base.x * (if progres > 0.55 and cote * base.x < 0 then 0.35 else 1.06) -- au second poteau
-		elseif base.id == "MC" then
-			z = math.clamp(progres - 0.12, -0.6, 0.62)
-			x = cote * 0.45
+		elseif base.id == "MCG" or base.id == "MCD" then
+			z, x = math.clamp(progres - 0.04 + 0.05 * vague, -0.6, 0.72), base.x * 0.85 + cote * 0.2
+		elseif base.id == "MDC" then
+			z, x = math.clamp(progres - 0.2, -0.62, 0.4), cote * 0.35
+		elseif (base.id == "DG" or base.id == "DD") and cote * base.x > 0.1 then
+			z = math.clamp(progres - 0.08, -0.7, 0.6) -- le latéral monte de son côté
 		end
+		-- Les attaquants surveillent la ligne du hors-jeu
+		z = math.min(math.clamp(z, -0.85, 0.9), math.max(0, progres, M.ligneHorsJeu(p.eq) * s / L) - 0.012)
 		local c = lieu(p.eq, x, z)
 		-- Se démarque : s'écarte de l'adversaire le plus proche
 		local d, qui = gene(p.eq, c)
-		if qui and d < 9 then
+		if qui and d < 12 then
 			local e = (c - qui.pos) * plat
-			c += (if e.Magnitude > 0.1 then e.Unit else V(1, 0, 0)) * (9 - d)
+			c += (if e.Magnitude > 0.1 then e.Unit else V(1, 0, 0)) * (12 - d)
 		end
 		p.but = V(math.clamp(c.X, -W + 5, W - 5), 0, math.clamp(c.Z, -L + 6, L - 6))
-		p.sprint = dist(p.but, p.pos) > 18
+		p.sprint = dist(p.but, p.pos) > 34
 		return
 	end
 	-- Défendre
 	local rang = M.rang[p]
 	if b.o and rang == 1 then
 		local o = b.o
+		if progres > 0.12 and o.poste ~= 1 then -- loin de notre but : il temporise, sans se jeter
+			p.but, p.sprint = o.pos + V(0, 0, -s * 9), dist(o.pos, p.pos) > 30
+			return
+		elseif o.poste == 1 then
+			p.but, p.sprint = lieu(p.eq, 0, 0.45), false
+			return
+		end
 		p.but, p.sprint = o.pos + o.vit * 0.22 + V(0, 0, -s * 1.5), true
 		local d = dist(o.pos, p.pos)
-		if d < Config.Tacle.rayon - 0.6 and math.random() < 0.1 then
+		if d < Config.Tacle.rayon - 0.6 and math.random() < 0.05 then
 			M.tacler(p)
-		elseif d < 9 and d > 4.5 and o.vit.Magnitude > 20 and math.random() < 0.012 then
+		elseif d < 9 and d > 4.5 and o.vit.Magnitude > 15 and math.random() < 0.012 then
 			M.glisser(p, ((o.pos + o.vit * 0.25 - p.pos) * plat))
 		end
 		return
 	elseif rang == 2 then
 		local but = V(0, 0, -s * L)
 		p.but = b.p:Lerp(but, math.clamp(15 / math.max(16, dist(b.p, but)), 0, 0.6)) * plat
-		p.sprint = dist(p.but, p.pos) > 12
+		p.sprint = dist(p.but, p.pos) > 20
 		return
 	end
-	local z = math.clamp(base.z * 0.55 - 0.2 + progres * 0.5, -0.86, 0.35)
-	local c = lieu(p.eq, base.x * 0.72 + cote * 0.24, z)
-	-- Marque l'attaquant le plus proche de sa zone, côté but
+	-- Le bloc garde ses lignes et coulisse avec la balle
+	local z = math.clamp(base.z * 0.5 - 0.17 + progres * 0.5, -0.86, 0.3)
+	local c = lieu(p.eq, base.x * 0.72 + cote * 0.22, z)
+	-- Marque l'attaquant qui entre dans sa zone, côté but
 	local d, qui = gene(p.eq, c)
-	if qui and d < 24 and qui.poste ~= 1 then
-		c = c:Lerp(qui.pos + V(0, 0, -s * 5), 0.7)
+	if qui and d < 17 and qui.poste ~= 1 then
+		c = c:Lerp(qui.pos + V(0, 0, -s * 5), if progres < -0.35 then 0.7 else 0.4)
 	end
 	p.but = V(math.clamp(c.X, -W + 5, W - 5), 0, math.clamp(c.Z, -L + 8, L - 8))
-	p.sprint = dist(p.but, p.pos) > 14
+	p.sprint = dist(p.but, p.pos) > 30
 end
 
 -- Rôles communs, recalculés dix fois par seconde
@@ -4455,7 +4547,7 @@ return IA
 ]]></string>
         </Properties>
       </Item>
-      <Item class="Script" referent="242">
+      <Item class="Script" referent="250">
         <Properties>
           <string name="Name">Principal</string>
           <token name="RunContext">0</token>
@@ -4531,6 +4623,25 @@ end
 local function geste(p, nom, dir)
 	dire("Geste", { n = p.id, g = nom, d = dir })
 end
+-- Hors-jeu : la ligne est l'avant-dernier adversaire, ou la balle si elle est plus loin
+function M.ligneHorsJeu(eq)
+	local s, a, z = M.sens(eq), -L, -L
+	for _, q in M.joueurs do
+		if q.eq ~= eq and q.pos then
+			local v = q.pos.Z * s
+			if v > a then
+				a, z = v, a
+			elseif v > z then
+				z = v
+			end
+		end
+	end
+	return z * s
+end
+function M.horsJeu(q)
+	local s = M.sens(q.eq)
+	return q.pos.Z * s > math.max(0, b.p.Z * s, M.ligneHorsJeu(q.eq) * s) + 1.5
+end
 function M.gardien(eq)
 	return M.joueurs[(eq - 1) * Config.Joueurs + 1]
 end
@@ -4554,8 +4665,15 @@ local function retracer()
 	M.numero += 1
 	M.trace, M.debutTrace = Balle.tracer(b, 3.2, 0.1), M.t
 end
+local signaler -- définie plus bas
 local function donner(p, mains)
 	local avant = M.dernier
+	if M.illicites and M.phase == "Jeu" and avant and avant ~= p and avant.eq == p.eq and M.illicites[p] then
+		M.illicites = nil
+		signaler(p)
+		return
+	end
+	M.illicites = nil
 	if avant and avant ~= p and avant.eq == p.eq and b.genre == "Passe" then
 		p.offerte = avant
 	elseif avant and avant.eq ~= p.eq then
@@ -4576,6 +4694,16 @@ local function lancer(p, v, s, genre, depart)
 	b.effet = if genre == "Tir" and p.joueur then p.joueur:GetAttribute("Effet") else nil
 	p.bloque = M.t + 0.4
 	M.dernier, M.cible = p, nil
+	-- Qui est hors-jeu au départ de la balle ? (jamais sur touche, corner ou six mètres)
+	M.illicites = nil
+	if M.phase == "Jeu" or M.genre == "CoupFranc" then
+		for _, q in M.joueurs do
+			if q ~= p and q.eq == p.eq and q.pos and M.horsJeu(q) then
+				M.illicites = M.illicites or {}
+				M.illicites[q] = true
+			end
+		end
+	end
 	if genre == "Tir" then
 		M.frappeur = p
 	end
@@ -4618,12 +4746,12 @@ function M.tirer(p, x, y, force, courbe)
 		return M.degager(p)
 	end
 	local d = dist(depart, cage)
-	if d > 150 or (depart.Z - cage.Z) * s > -1 then
+	if d > 170 or (depart.Z - cage.Z) * s > -1 then
 		return M.degager(p)
 	end
 	local talent = Config.talent(p.joueur, "Tir")
 	local gene = IA.gene(p.eq, p.pos)
-	local sigma = (0.5 + d * 0.021 + (if gene < 6 then 1.1 else 0) + math.max(0, force - 0.85) * 9) * (1 - talent) * (if p.joueur then 0.8 else 1.45)
+	local sigma = (0.5 + d * 0.019 + (if gene < 6 then 1.1 else 0) + math.max(0, force - 0.85) * 9) * (1 - talent) * (if p.joueur then 0.8 else 1.45)
 	local cible = V(x * (CAGE.demi - 1.4) + hasard(sigma), math.max(Balle.R + 0.2, y * (CAGE.hauteur - 1.6) + 1 + hasard(sigma * 0.55) + math.max(0, force - 0.88) * d * 0.09), cage.Z)
 	local vitesse = (Config.Tir.mini + (Config.Tir.maxi - Config.Tir.mini) * force) * (1 + talent * 0.4) * (if reprise then 0.78 else 1)
 	local spin = math.clamp(courbe, -1, 1) * 0.5 * s
@@ -4638,9 +4766,9 @@ function M.degager(p, dir)
 		return false
 	end
 	local u = dir or (if p.joueur then regard(p) else V(hasard(0.5), 0, M.sens(p.eq)).Unit)
-	local n = if p.poste == 1 then 95 else 70
+	local n = if p.poste == 1 then 125 else 85
 	local c = p.pos + u * n
-	lancer(p, Balle.lober(b.p, V(math.clamp(c.X, -W + 6, W - 6), 1, math.clamp(c.Z, -L + 6, L - 6)), 1.75), 0, "Passe")
+	lancer(p, Balle.lober(b.p, V(math.clamp(c.X, -W + 6, W - 6), 1, math.clamp(c.Z, -L + 6, L - 6)), 2.3), 0, "Passe")
 	geste(p, "Tir")
 	return true
 end
@@ -4652,18 +4780,18 @@ function M.passer(p, q, haut, dir)
 	local c, d
 	if q then
 		d = dist(q.pos, depart)
-		c = q.pos + q.vit * (if haut then 0.8 + d * 0.011 else d / (30 + d * 0.55)) * 0.85
+		c = q.pos + q.vit * (if haut then 0.9 + d * 0.012 else d / (30 + d * 0.42)) * 0.85 + (if q.poste >= 7 and M.sens(p.eq) * (q.pos.Z - p.pos.Z) > 12 then V(0, 0, M.sens(p.eq) * 9) else Vector3.zero)
 	else
-		c = p.pos + dir * 42
+		c = p.pos + dir * 50
 	end
 	c = V(math.clamp(c.X, -W + 3, W - 3), Balle.R, math.clamp(c.Z, -L + 3, L - 3))
 	d = math.max(6, dist(c, depart))
 	local sigma = d * 0.032 * (1 - Config.talent(p.joueur, "Passe")) * (if p.joueur then 0.7 else 1)
 	c += V(hasard(sigma), 0, hasard(sigma))
 	if haut then
-		lancer(p, Balle.lober(depart, c, 0.8 + d * 0.011), 0, "Passe")
+		lancer(p, Balle.lober(depart, c, 0.9 + d * 0.012), 0, "Passe")
 	else
-		lancer(p, ((c - depart) * plat).Unit * math.min(104, 32 + d * 0.6), 0, "Passe")
+		lancer(p, ((c - depart) * plat).Unit * math.min(92, 33 + d * 0.52), 0, "Passe")
 	end
 	M.cible = q
 	geste(p, if b.haut then "Touche" else "Passe")
@@ -4724,7 +4852,7 @@ function M.tacler(p)
 		return
 	end
 	local face = regard(o):Dot(((p.pos - o.pos) * plat + V(0.01, 0, 0)).Unit) -- 1 : on arrive de face
-	local chance = (if p.joueur then Config.Tacle.reussite else 0.4) + Config.talent(p.joueur, "Defense") - Config.talent(o.joueur, "Dribble") + (if face > 0.2 then 0.12 elseif face < -0.4 then -0.3 else 0)
+	local chance = (if p.joueur then Config.Tacle.reussite else 0.32) + Config.talent(p.joueur, "Defense") - Config.talent(o.joueur, "Dribble") + (if face > 0.2 then 0.12 elseif face < -0.4 then -0.3 else 0)
 	if M.t > (o.abri or 0) and math.random() < chance then
 		o.bloque = M.t + 0.8
 		donner(p)
@@ -4756,7 +4884,7 @@ local function direArbitre(g, quoi, vers)
 end
 -- Sur le banc, le temps d'une exclusion
 local function banc(p)
-	placer(p, V(-W - 8.5, 0, (if p.eq == 1 then 1 else -1) * (18 + p.poste * 2.5)), V(0, 0, 0))
+	placer(p, V(-W - 9, 0, (if p.eq == 1 then 1 else -1) * (26 + p.poste * 2.5)), V(0, 0, 0))
 	figer(p, true)
 	p.pos = nil
 end
@@ -4794,6 +4922,11 @@ local function montrerCarton(p, c)
 		p.sort = M.t + Config.Arbitre.carton - 0.2
 	end
 end
+function signaler(p)
+	dire("HorsJeu", { n = p.id, nom = p.nom, eq = p.eq })
+	direArbitre("HorsJeu", 2, nil)
+	remise("CoupFranc", 3 - p.eq, V(math.clamp(p.pos.X, -W + 3, W - 3), 0, p.pos.Z), 2)
+end
 local function siffler(p, o, lieu, surface, carton)
 	local cage = V(0, 0, -M.sens(p.eq) * L)
 	local point = V(0, 0, cage.Z + M.sens(p.eq) * Config.Penalty)
@@ -4802,7 +4935,7 @@ local function siffler(p, o, lieu, surface, carton)
 		local oui = math.random() < 0.65
 		dire("Video")
 		direArbitre("Video", 3, nil)
-		remise(if oui then "Penalty" else "SixMetres", if oui then o.eq else p.eq, if oui then point else V(9, 0, cage.Z + M.sens(p.eq) * 14), 4.6, function()
+		remise(if oui then "Penalty" else "SixMetres", if oui then o.eq else p.eq, if oui then point else V(9, 0, cage.Z + M.sens(p.eq) * Config.Surface.petiteProf), 4.6, function()
 			dire("Verdict", oui)
 			direArbitre(if oui then "MontrePoint" else "Montre", 1.6, cage)
 		end)
@@ -4833,7 +4966,7 @@ function faute(p, o, dur)
 			M.avantage = { p = p, o = o, lieu = lieu, carton = carton, fin = M.t + Config.Arbitre.avantage }
 			dire("Avantage", { eq = o.eq })
 			direArbitre("Avantage", 1.8, V(0, 0, M.sens(o.eq) * L))
-			lancer(o, ((q.pos - b.p) * plat).Unit * math.min(70, 26 + d * 1.2), 0, "Passe")
+			lancer(o, ((q.pos - b.p) * plat).Unit * math.min(54, 20 + d), 0, "Passe")
 			M.cible = q
 			return
 		end
@@ -4874,7 +5007,7 @@ local function bougerArbitre()
 	end
 	-- Il suit le jeu en diagonale, sans gêner l'action
 	local c = b.p * plat
-	local cible = V(math.clamp(c.X + (if c.X > 0 then -17 else 17), -W + 12, W - 12), 0, math.clamp(c.Z * 0.88 - math.sign(c.Z + 0.01) * 9, -L + 26, L - 26))
+	local cible = V(math.clamp(c.X + (if c.X > 0 then -24 else 24), -W + 12, W - 12), 0, math.clamp(c.Z * 0.88 - math.sign(c.Z + 0.01) * 14, -L + 26, L - 26))
 	local d = cible - ici
 	if d.Magnitude < 5 then
 		h:Move(Vector3.zero, false)
@@ -4883,7 +5016,7 @@ local function bougerArbitre()
 			r.CFrame = r.CFrame:Lerp(CFrame.lookAt(r.CFrame.Position, r.CFrame.Position + v), 0.15)
 		end
 	else
-		h.WalkSpeed = math.clamp(d.Magnitude * 1.1, 9, 25)
+		h.WalkSpeed = math.clamp(d.Magnitude * 0.7, 7, 20)
 		h:Move(d.Unit, false)
 	end
 end
@@ -4905,7 +5038,7 @@ local function glissades()
 					end
 					p.bilan.Recup = (p.bilan.Recup or 0) + 1
 				end
-				lancer(p, g.dir * 40 + V(0, 8, 0), 0, "Tacle")
+				lancer(p, g.dir * 30 + V(0, 6, 0), 0, "Tacle")
 				p.bloque = g.fin
 			end
 		end
@@ -4916,7 +5049,7 @@ end
 local function arreter(p, vitesse, ecart)
 	local vole = M.t < (p.vole or 0)
 	local tir = b.genre == "Tir"
-	local chance = 1.1 - math.max(0, vitesse - 70) * 0.0055 - math.max(0, ecart - 2) * 0.07 + Config.talent(p.joueur, "Defense") + (if p.joueur then 0.12 else 0)
+	local chance = 1.1 - math.max(0, vitesse - 52) * 0.0072 - math.max(0, ecart - 2) * 0.07 + Config.talent(p.joueur, "Defense") + (if p.joueur then 0.12 else 0)
 	if math.random() > math.clamp(chance, 0.12, 0.97) then
 		p.rate = M.numero -- battu
 		return
@@ -4925,12 +5058,12 @@ local function arreter(p, vitesse, ecart)
 		gagner(p, "Arret")
 		dire("Arret", { n = p.id })
 	end
-	if vitesse < 88 or math.random() < 0.45 then
+	if vitesse < 66 or math.random() < 0.45 then
 		donner(p, true)
 	else -- repousse sur le côté
 		local s = M.sens(p.eq)
 		local x = if math.abs(b.p.X - p.pos.X) > 0.4 then math.sign(b.p.X - p.pos.X) else math.random(0, 1) * 2 - 1
-		lancer(p, V(x * (26 + math.random() * 14), 10 + math.random() * 10, s * (8 + math.random() * 22)), 0, "Parade")
+		lancer(p, V(x * (20 + math.random() * 12), 8 + math.random() * 8, s * (7 + math.random() * 16)), 0, "Parade")
 	end
 	if not vole then
 		geste(p, "Prise")
@@ -4957,15 +5090,15 @@ local function contacts(avant)
 			end
 			if d < rayon and pt.Y < haut and d < mieux then
 				if not gb then
-					if vitesse > 74 and d > 2 then
+					if vitesse > 60 and d > 2 then
 						continue -- trop rapide pour la contrôler
 					end
-					if M.dernier and M.dernier.eq ~= p.eq and vitesse > 34 then
+					if M.dernier and M.dernier.eq ~= p.eq and vitesse > 24 then
 						if p.essai == M.numero then
 							continue
 						end
 						p.essai = M.numero
-						if math.random() > 0.62 then
+						if math.random() > 0.36 then
 							continue
 						end
 					end
@@ -4983,7 +5116,7 @@ local function contacts(avant)
 		else
 			arreter(qui, vitesse, ecartQui)
 		end
-	elseif vitesse > 74 then -- contre
+	elseif vitesse > 60 then -- contre
 		b.p = V(b.p.X, b.p.Y, b.p.Z)
 		local v = b.v
 		lancer(qui, V(v.X * -0.2 + hasard(22), math.abs(v.Y) * 0.4 + 8 + math.random() * 10, v.Z * -0.22), 0, "Contre")
@@ -5065,17 +5198,17 @@ function remise(genre, eq, pos, pause, verdict)
 			return
 		end
 		local s = M.sens(eq)
-		local vise = if genre == "Touche" then V(0, 0, pos.Z + s * 14) elseif genre == "Corner" then V(0, 0, s * (L - 22)) else V(0, 0, s * L)
+		local vise = if genre == "Touche" then V(0, 0, pos.Z + s * 14) elseif genre == "Corner" then V(0, 0, s * (L - 26)) else V(0, 0, s * L)
 		local u = ((vise - pos) * plat).Unit
 		if genre == "Penalty" then
 			for _, q in M.joueurs do
 				if q ~= tireur and q.poste ~= 1 and q.pos then
-					placer(q, V((q.id % 7 - 3) * 9, 0, s * (L - Config.Surface.profondeur - 6 - q.eq * 3)), pos)
+					placer(q, V((q.poste - 6) * 8, 0, s * (L - Config.Surface.profondeur - 6 - q.eq * 3)), pos)
 				end
 			end
-			placer(M.gardien(3 - eq), V(0, 0, s * (L - 1.5)), pos)
+			placer(M.gardien(3 - eq), V(0, 0, s * (L - 1.2)), pos)
 		else
-			eloigner(pos, eq, if genre == "Touche" then 10 else 22)
+			eloigner(pos, eq, if genre == "Touche" then 10 else 29)
 		end
 		placer(tireur, pos - u * 2.1, pos + u * 10)
 		figer(tireur, true)
@@ -5100,14 +5233,14 @@ local function executerRemise()
 	local s = M.sens(p.eq)
 	if M.genre == "Penalty" then
 		M.tirer(p, (math.random(0, 1) * 2 - 1) * (0.5 + math.random() * 0.45), math.random() * 0.7, 0.45 + math.random() * 0.35, 0)
-	elseif M.genre == "CoupFranc" and dist(p.pos, V(0, 0, s * L)) < 75 then
+	elseif M.genre == "CoupFranc" and dist(p.pos, V(0, 0, s * L)) < 80 then
 		local c = math.random(0, 1) * 2 - 1
 		M.tirer(p, c * 0.8, 0.75, 0.45, c * 0.9)
 	elseif M.genre == "Corner" then
 		local mieux, qui = math.huge, nil
 		for _, q in M.joueurs do
 			if q.eq == p.eq and q ~= p and q.pos then
-				local d = dist(q.pos, V(0, 0, s * (L - 20)))
+				local d = dist(q.pos, V(0, 0, s * (L - 26)))
 				if d < mieux then
 					mieux, qui = d, q
 				end
@@ -5116,7 +5249,7 @@ local function executerRemise()
 		M.passer(p, qui, true)
 	else
 		local q = IA.receveur(p)
-		M.passer(p, q, q ~= nil and (dist(q.pos, p.pos) > 46 or M.genre == "SixMetres" and dist(q.pos, p.pos) > 30))
+		M.passer(p, q, q ~= nil and (dist(q.pos, p.pos) > 60 or M.genre == "SixMetres" and dist(q.pos, p.pos) > 40))
 	end
 end
 local function engagement(eq)
@@ -5127,7 +5260,7 @@ local function engagement(eq)
 			local z = poste.z * 0.62 - 0.12
 			local c = V(-poste.x * s * W, 0, (if p.poste == 1 then poste.z else math.min(-0.09, z)) * s * L)
 			if poste.id == "BU" then
-				c = V(0, 0, if p.eq == eq then 0 else -24 * s)
+				c = V(0, 0, if p.eq == eq then 0 else -31 * s)
 			end
 			p.sol, p.glisse, p.elanFin, p.bloque = nil, nil, nil, nil
 			placer(p, c, V(0, 0, 0) + V(c.X, 0, c.Z + 10 * s))
@@ -5192,7 +5325,7 @@ local function sorties()
 		elseif dernier == defend then
 			remise("Corner", 3 - defend, V(math.sign(p.X + 0.01) * (W - 1), 0, bout * (L - 1)))
 		else
-			remise("SixMetres", defend, V(math.sign(p.X + 0.01) * 9, 0, bout * (L - 14)))
+			remise("SixMetres", defend, V(math.sign(p.X + 0.01) * 9, 0, bout * (L - Config.Surface.petiteProf)))
 		end
 		return true
 	elseif x > W + Balle.R then
@@ -5220,9 +5353,9 @@ local function bouger(p, dt)
 		return
 	end
 	local but = p.but or p.pos
-	if M.phase == "Arret" and b.o and b.o.eq ~= p.eq and p.poste ~= 1 and dist(but, b.p) < 22 then
+	if M.phase == "Arret" and b.o and b.o.eq ~= p.eq and p.poste ~= 1 and dist(but, b.p) < 29 then
 		local e = (but - b.p) * plat
-		but = b.p + (if e.Magnitude > 0.5 then e.Unit else V(0, 0, -M.sens(p.eq))) * 23
+		but = b.p + (if e.Magnitude > 0.5 then e.Unit else V(0, 0, -M.sens(p.eq))) * 30
 	end
 	local d = (but - p.pos) * plat
 	if d.Magnitude < (if p.poste == 1 then 0.7 else 1.6) then
@@ -5327,7 +5460,7 @@ RunService.Heartbeat:Connect(function()
 			diffuser()
 		end
 		local total = Config.MiTemps
-		workspace:SetAttribute("Temps", math.floor(if M.periode == 3 then 5400 + temps / Config.Prolongation * 900 else ((M.periode or 1) - 1) * 2700 + math.min(1.06, temps / total) * 2700))
+		workspace:SetAttribute("Temps", math.floor(((M.periode or 1) - 1) * total + math.min(temps, if M.periode == 3 then Config.Prolongation else total + 9)))
 	end
 end)
 
@@ -5586,7 +5719,7 @@ local function periode(n, duree, premier, enOr)
 			return true
 		end
 		-- L'arbitre laisse finir l'action
-		local danger = math.abs(b.p.Z) > L - 48 and temps < duree + 9
+		local danger = math.abs(b.p.Z) > L - 62 and temps < duree + 9
 		return temps >= duree and M.phase == "Jeu" and not danger
 	end)
 	if enOr and pretBut then
@@ -5645,7 +5778,7 @@ local function match()
 	habillerTous()
 	if arbitre.m then
 		Equipes.tenueArbitre(arbitre.m, { tenues[1].c1, tenues[2].c1 })
-		arbitre.m:PivotTo(CFrame.lookAt(V(0, arbitre.haut, 0), V(-60, arbitre.haut, 0)))
+		arbitre.m:PivotTo(CFrame.lookAt(V(0, arbitre.haut, 0), V(-W, arbitre.haut, 0)))
 	end
 	phase("Presentation")
 	diffuser("Pose")
@@ -5653,7 +5786,7 @@ local function match()
 		p.bilan, p.jaunes, p.offerte, p.fautes, p.exclu, p.sort = {}, 0, nil, 0, nil, nil
 		if p.modele then -- les deux équipes alignées face à la tribune
 
-			placer(p, V(0, 0, (if p.eq == 1 then -1 else 1) * (6 + (p.poste - 1) * 4.6)), V(-60, 0, (if p.eq == 1 then -1 else 1) * (6 + (p.poste - 1) * 4.6)))
+			placer(p, V(0, 0, (if p.eq == 1 then -1 else 1) * (6 + (p.poste - 1) * 3.4)), V(-W - 40, 0, (if p.eq == 1 then -1 else 1) * (6 + (p.poste - 1) * 3.4)))
 			figer(p, true)
 		end
 	end
@@ -5732,7 +5865,7 @@ lancer()
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="243">
+      <Item class="ModuleScript" referent="251">
         <Properties>
           <string name="Name">Stade</string>
           <string name="Source"><![CDATA[-- Le stade : pelouse tondue, buts, bancs, deux anneaux de tribunes pleines, toit, écrans géants.
@@ -5768,16 +5901,16 @@ end
 ------------------------------------------------ pelouse et lignes
 local function pelouse()
 	piece(V(2 * W + 60, 4, 2 * L + 70), CFrame.new(0, -2.06, 0), rgb(38, 44, 52), M.Asphalt, { CanCollide = true, Name = "Sol" })
-	local n = 14
+	local n = 20
 	local pas = 2 * L / n
 	for i = -1, n do -- bandes de tonte
 		local clair = i % 2 == 0
-		piece(V(2 * W + 18, 0.1, pas), CFrame.new(0, -0.05, -L + (i + 0.5) * pas), rgb(208, 210, 202), M.Grass, { CanCollide = true, Name = "Pelouse", MaterialVariant = if clair then "PelouseClaire" else "PelouseSombre" })
+		piece(V(2 * W + 18, 0.1, pas), CFrame.new(0, -0.05, -L + (i + 0.5) * pas), if clair then rgb(164, 172, 160) else rgb(186, 192, 184), M.Grass, { CanCollide = true, Name = "Pelouse", MaterialVariant = if clair then "PelouseClaire" else "PelouseSombre" })
 	end
 	local function ligne(x, z, l, p)
 		piece(V(l, 0.04, p), CFrame.new(x, 0.02, z), BLANC, nil, { CastShadow = false, Name = "Ligne" })
 	end
-	local e = 0.55
+	local e = 0.45
 	ligne(0, 0, 2 * W, e)
 	for s = -1, 1, 2 do
 		ligne(W * s, 0, e, 2 * L)
@@ -5788,7 +5921,7 @@ local function pelouse()
 			ligne(-demi, (L - prof / 2) * s, e, prof)
 		end
 		boite(S.demi, S.profondeur)
-		boite(21, 14)
+		boite(S.petite, S.petiteProf)
 	end
 	local function arc(cx, cz, r, a1, a2, pts)
 		for i = 0, pts - 1 do
@@ -5797,14 +5930,14 @@ local function pelouse()
 			piece(V(long, 0.04, e), CFrame.new(cx + math.cos(a) * r, 0.02, cz + math.sin(a) * r) * A(0, -a + math.pi / 2, 0), BLANC, nil, { CastShadow = false, Name = "Ligne" })
 		end
 	end
-	arc(0, 0, 22, 0, math.pi * 2, 56)
+	arc(0, 0, S.rond, 0, math.pi * 2, 64)
 	local function point(z)
 		piece(V(0.04, 1.5, 1.5), CFrame.new(0, 0.03, z) * A(0, 0, math.pi / 2), BLANC, nil, { Shape = Enum.PartType.Cylinder, CastShadow = false, Name = "Ligne" })
 	end
 	point(0)
 	for s = -1, 1, 2 do
 		point((L - Config.Penalty) * s)
-		local r = 20
+		local r = S.rond
 		local a = math.asin((S.profondeur - Config.Penalty) / r)
 		arc(0, (L - Config.Penalty) * s, r, if s > 0 then -math.pi + a else a, if s > 0 then -a else math.pi - a, 18)
 		for x = -1, 1, 2 do
@@ -5865,7 +5998,7 @@ local function anneau(i, y, recul, prof, haut, couleur, public)
 		piece(V(long, haut, prof + 0.4), cf * CFrame.new(0, y - haut / 2, prof / 2), couleur, M.Concrete, { CastShadow = false, Name = "Gradin" })
 		if public then
 			local q = piece(V(long, 4.3, 0.1), cf * CFrame.new(0, y + 2.1, prof * 0.45), BLANC, nil, { Transparency = 1, CastShadow = false, Name = "Public" })
-			texture(q, Enum.NormalId.Front, Images.Foule[(i + math.floor(long)) % 3 + 1], 17.2, 4.3, { OffsetStudsU = (i * 6.3 + long) % 17, Color3 = rgb(146, 148, 158) })
+			texture(q, Enum.NormalId.Front, Images.Foule[(i + math.floor(long)) % 3 + 1], 17.2, 4.3, { OffsetStudsU = (i * 6.3 + long) % 17, Color3 = rgb(196, 198, 206) })
 		end
 	end
 	-- Repère local : -Z vers le terrain
@@ -5882,68 +6015,116 @@ local function anneau(i, y, recul, prof, haut, couleur, public)
 			piece(V(long + 2.4, haut, prof * 1.6), CFrame.lookAt(c, c + n) * CFrame.new(0, y - haut / 2 - 0.02, prof * 0.8), couleur, M.Concrete, { CastShadow = false, Name = "Gradin" })
 			if public then
 				local q = piece(V(long, 4.3, 0.1), CFrame.lookAt(c, c + n) * CFrame.new(0, y + 2.1, prof * 0.45), BLANC, nil, { Transparency = 1, CastShadow = false, Name = "Public" })
-				texture(q, Enum.NormalId.Front, Images.Foule[i % 3 + 1], 17.2, 4.3, { OffsetStudsU = (i * 9.1) % 17, Color3 = rgb(146, 148, 158) })
+				texture(q, Enum.NormalId.Front, Images.Foule[i % 3 + 1], 17.2, 4.3, { OffsetStudsU = (i * 9.1) % 17, Color3 = rgb(196, 198, 206) })
 			end
 		end
 	end
 end
+-- Où tombe un tronçon du tour : côtés droits et coins coupés. `f(cf, long)` ; cf regarde le terrain.
+local function tour(recul, f)
+	local x, z, dx, dz = X0 + recul, Z0 + recul, X0 - 14, Z0 - 14
+	for s = -1, 1, 2 do
+		f(CFrame.lookAt(V(x * s, 0, 0), V(0, 0, 0)), 2 * dz, "long")
+		f(CFrame.lookAt(V(0, 0, z * s), V(0, 0, 0)), 2 * dx, "court")
+		for t = -1, 1, 2 do
+			local p, q = V(x * s, 0, dz * t), V(dx * s, 0, z * t)
+			local u = (q - p).Unit
+			local n = V(-u.Z, 0, u.X)
+			n *= if n:Dot(V(s, 0, t)) > 0 then -1 else 1
+			f(CFrame.lookAt((p + q) / 2, (p + q) / 2 + n), (q - p).Magnitude, "coin")
+		end
+	end
+end
+local function barre(a, b, d, c)
+	piece(V(d, d, (b - a).Magnitude), CFrame.lookAt((a + b) / 2, b), c or rgb(236, 240, 246), M.Metal, { CastShadow = false, Name = "Charpente" })
+end
 local function tribunes()
-	local beton, sombre = rgb(92, 98, 112), rgb(36, 42, 58)
-	anneau(0, 4.6, -1.4, 1.6, 6, rgb(24, 30, 46), false) -- mur de bord de terrain
-	for i = 1, 12 do
-		anneau(i, 3.4 + i * 1.75, i * 3.1 - 2.6, 3.1, 2.4, beton, true)
-	end
-	anneau(0, 33, 37, 3, 9, sombre, false) -- balcon
+	local beton, sombre = rgb(58, 64, 78), rgb(34, 40, 54)
+	anneau(0, 4.2, -1.4, 1.6, 5.6, rgb(24, 30, 46), false) -- mur de bord de terrain
 	for i = 1, 14 do
-		anneau(i, 33 + i * 2.3, 37.5 + i * 3, 3, 3, beton, true)
+		anneau(i, 3 + i * 1.75, i * 3.1 - 2.6, 3.1, 2.4, beton, true)
 	end
-	anneau(0, 100, 83, 3, 74, sombre, false) -- mur du fond
-	-- Bandeau lumineux du balcon
-	local function bandeau(y, recul, h, couleur)
-		local x, z = X0 + recul, Z0 + recul
-		local dx, dz = X0 - 14, Z0 - 14
-		for s = -1, 1, 2 do
-			piece(V(0.3, h, 2 * dz), CFrame.new(x * s, y, 0), couleur, M.Neon, { CastShadow = false, Name = "Ruban" })
-			piece(V(2 * dx, h, 0.3), CFrame.new(0, y, z * s), couleur, M.Neon, { CastShadow = false, Name = "Ruban" })
-			for t = -1, 1, 2 do
-				local a, b = V(x * s, y, dz * t), V(dx * s, y, z * t)
-				piece(V((b - a).Magnitude, h, 0.3), CFrame.lookAt((a + b) / 2, b) * A(0, math.pi / 2, 0), couleur, M.Neon, { CastShadow = false, Name = "Ruban" })
+	anneau(0, 34, 43, 3, 7, sombre, false) -- balcon
+	for i = 1, 17 do
+		anneau(i, 33 + i * 2.35, 43.5 + i * 3, 3, 3, beton, true)
+	end
+	anneau(0, 92, 98, 3, 60, rgb(196, 204, 216), false) -- mur du fond, clair
+	-- Bandeau publicitaire fin du balcon
+	tour(42.8, function(cf, long)
+		piece(V(long, 1.5, 0.3), cf * CFrame.new(0, 32.4, 0), rgb(24, 150, 214), M.Neon, { CastShadow = false, Name = "Ruban" })
+	end)
+	-- Escaliers clairs dans les gradins
+	for _, x in { { 0, 14, 3, 1.75, 3.1, -2.6 }, { 0, 17, 33, 2.35, 3, 43.5 } } do
+		local n, y, dy, dr, r0 = x[2], x[3], x[4], x[5], x[6]
+		tour(0, function(cf, long, genre)
+			if genre ~= "coin" then
+				for k = -3, 3 do
+					local p = k * long / 7.4
+					local a, z = V(p, y + dy + 0.35, r0 + dr + 1), V(p, y + n * dy + 0.35, r0 + n * dr + 1)
+					local bas, haut = cf * a, cf * z
+					piece(V(3.4, 0.5, (haut - bas).Magnitude + 2), CFrame.lookAt((bas + haut) / 2, haut), rgb(150, 158, 172), M.Concrete, { CastShadow = false, Name = "Escalier" })
+				end
+			end
+		end)
+	end
+	-- Toit blanc en arches, porté par une charpente
+	local function arche(cf, long, h1, h2)
+		local n = math.max(6, math.floor(long / 24))
+		local function haut(k)
+			return h1 + (h2 - h1) * math.sin(math.clamp(k / n, 0, 1) * math.pi)
+		end
+		for k = 0, n - 1 do
+			local x1, x2 = -long / 2 + long * k / n, -long / 2 + long * (k + 1) / n
+			local y1, y2 = haut(k), haut(k + 1)
+			-- trois rangées de voiles tendues, du bord vers le fond
+			for i, r in { { 26, 0 }, { 52, 5 }, { 78, 3 }, { 104, -8 } } do
+				local suivant = ({ { 52, 5 }, { 78, 3 }, { 104, -8 } })[i]
+				if suivant then
+					local a, b2 = V((x1 + x2) / 2, (y1 + y2) / 2 + r[2], r[1]), V((x1 + x2) / 2, (y1 + y2) / 2 + suivant[2], suivant[1])
+					local pente = CFrame.lookAt((a + b2) / 2, b2)
+					piece(V(math.sqrt((x2 - x1) ^ 2 + (y2 - y1) ^ 2) + 0.6, 0.5, (b2 - a).Magnitude + 0.4), cf * pente * A(0, 0, -math.atan2(y2 - y1, x2 - x1)), if (k + i) % 2 == 0 then rgb(236, 240, 246) else rgb(222, 228, 238), M.SmoothPlastic, { CastShadow = false, Name = "Toit", Transparency = 0.08 })
+				end
+			end
+			-- la poutre en treillis du bord
+			local p1, p2 = cf * V(x1, y1, 26), cf * V(x2, y2, 26)
+			local q1, q2 = cf * V(x1, y1 + 6, 27), cf * V(x2, y2 + 6, 27)
+			barre(p1, p2, 0.9)
+			barre(q1, q2, 0.9)
+			barre(p1, q2, 0.4)
+			barre(q1, p2, 0.4)
+			barre(cf * V(x1, y1 + 4.6, 52), cf * V(x1, y1, 26), 0.5)
+			if k % 2 == 0 then
+				piece(V(6, 1.8, 0.7), cf * CFrame.new((x1 + x2) / 2, (y1 + y2) / 2 - 1.8, 26) * A(0.7, 0, 0), rgb(250, 252, 255), M.Neon, { CastShadow = false, Name = "Projecteur" })
 			end
 		end
 	end
-	bandeau(30.5, 36.7, 0.7, rgb(226, 232, 240))
-	-- Toit : dalles sombres, bord blanc, projecteurs
-	local function toit(cf, long)
-		piece(V(long, 1.6, 74), cf * CFrame.new(0, 98, 50), rgb(26, 30, 42), M.Metal, { CastShadow = false, Name = "Toit" })
-		piece(V(long, 2.4, 0.8), cf * CFrame.new(0, 98, 12.6), rgb(206, 214, 228), M.Metal, { CastShadow = false, Name = "Toit" })
-		for k = 1, math.floor(long / 12) do
-			piece(V(7, 2.2, 0.6), cf * CFrame.new(-long / 2 + (k - 0.5) * 12, 95.4, 13.6) * A(0.7, 0, 0), rgb(250, 252, 255), M.Neon, { CastShadow = false, Name = "Projecteur" })
+	tour(0, function(cf, long, genre)
+		if genre == "long" then
+			arche(cf, long + 92, 92, 132)
+		elseif genre == "court" then
+			arche(cf, long + 92, 92, 122)
 		end
-	end
-	for s = -1, 1, 2 do
-		toit(CFrame.lookAt(V(X0 * s, 0, 0), V(0, 0, 0)), 2 * Z0 - 28)
-		toit(CFrame.lookAt(V(0, 0, Z0 * s), V(0, 0, 0)), 2 * X0 - 28)
-		for t = -1, 1, 2 do
-			local c = V((X0 + 34) * s, 0, (Z0 + 34) * t)
-			piece(V(96, 1.6, 74), CFrame.lookAt(c, c - V(s, 0, t)) * CFrame.new(0, 98.2, 8), rgb(26, 30, 42), M.Metal, { CastShadow = false, Name = "Toit" })
-		end
-	end
+	end)
 	-- Écrans géants derrière chaque but
 	for s = -1, 1, 2 do
-		local cf = CFrame.lookAt(V(0, 78, (Z0 + 42) * s), V(0, 40, 0))
+		local cf = CFrame.lookAt(V(0, 86, (Z0 + 58) * s), V(0, 40, 0))
 		piece(V(66, 27, 1.6), cf * CFrame.new(0, 0, 0.9), rgb(14, 16, 24), M.Metal, { CastShadow = false })
 		piece(V(62, 23, 0.2), cf, rgb(8, 12, 26), nil, { CastShadow = false, Name = "Ecran" })
 	end
 end
 local function abords()
-	-- Panneaux publicitaires : l'image défile sur chaque téléphone
-	local function panneaux(cf, long)
-		local n = math.floor(long / 27.2)
+	-- Panneaux publicitaires bas : l'image défile sur chaque téléphone
+	local function panneaux(cf, long, trou)
+		local n = math.floor(long / 24.2)
 		for k = 1, n do
-			local p = piece(V(27, 3.4, 0.5), cf * CFrame.new((k - (n + 1) / 2) * 27.2, 1.7, 0), rgb(10, 12, 20), nil, { Name = "Pub" })
+			local x = (k - (n + 1) / 2) * 24.2
+			if trou and math.abs(x) < trou then
+				continue
+			end
+			local p = piece(V(24, 3, 0.5), cf * CFrame.new(x, 1.5, 0), rgb(10, 12, 20), nil, { Name = "Pub" })
 			p:SetAttribute("Rang", k)
 			local g = Instance.new("SurfaceGui")
-			g.Face, g.CanvasSize, g.LightInfluence, g.Brightness, g.MaxDistance = Enum.NormalId.Front, Vector2.new(1024, 128), 0, 1.4, 600
+			g.Face, g.CanvasSize, g.LightInfluence, g.Brightness, g.MaxDistance = Enum.NormalId.Front, Vector2.new(1024, 128), 0.25, 1.1, 700
 			g.Parent = p
 			local i = Instance.new("ImageLabel")
 			i.Name, i.Size, i.BackgroundTransparency, i.Image = "Image", UDim2.fromScale(1, 1), 1, "rbxassetid://" .. Images.Pub
@@ -5951,24 +6132,50 @@ local function abords()
 			i.Parent = g
 		end
 	end
+	panneaux(CFrame.lookAt(V(W + 12.6, 0, 0), V(0, 0, 0)), 2 * L + 34)
+	panneaux(CFrame.lookAt(V(-W - 12.6, 0, 0), V(0, 0, 0)), 2 * L + 34, 78)
 	for s = -1, 1, 2 do
-		panneaux(CFrame.lookAt(V((W + 12.6) * s, 0, 0), V(0, 0, 0)), 2 * L + 34)
 		panneaux(CFrame.lookAt(V(0, 0, (L + 18.6) * s), V(0, 0, 0)), 2 * W + 26)
 	end
-	-- Bancs de touche, côté tribune principale
+	-- Bancs de touche : coque arrondie, sièges, zone technique, entraîneur
 	for s = -1, 1, 2 do
-		local cf = CFrame.lookAt(V(-W - 17.5, 0, 34 * s), V(0, 0, 34 * s))
-		piece(V(26, 0.5, 5), cf * CFrame.new(0, 0.3, 0), rgb(50, 56, 72), M.Concrete)
-		piece(V(26, 6, 0.3), cf * CFrame.new(0, 3.2, 2.3), rgb(28, 34, 50), M.Metal)
-		piece(V(26, 0.25, 5.4), cf * CFrame.new(0, 6.3, 0) * A(-0.12, 0, 0), rgb(150, 200, 235), M.Glass, { Transparency = 0.45 })
-		for k = -4, 4 do
-			piece(V(2.2, 0.7, 2), cf * CFrame.new(k * 2.7, 1.7, 0.8), rgb(30, 90, 200), M.Leather)
-			piece(V(2.2, 2.6, 0.5), cf * CFrame.new(k * 2.7, 3, 1.9), rgb(30, 90, 200), M.Leather)
+		local cf = CFrame.lookAt(V(-W - 15, 0, 46 * s), V(0, 0, 46 * s))
+		local siege = if s == 1 then rgb(226, 230, 238) else rgb(232, 186, 40)
+		piece(V(34, 0.5, 6), cf * CFrame.new(0, 0.25, 0), rgb(44, 50, 64), M.Concrete, { Name = "Banc" })
+		for k = 0, 4 do -- toit courbe en cinq plaques
+			local a = math.rad(8 + k * 22)
+			piece(V(34, 0.2, 2.2), cf * CFrame.new(0, 2.6 + math.sin(a) * 3.9, 2.9 - (1 - math.cos(a)) * 4.6) * A(a - math.pi / 2, 0, 0), rgb(170, 206, 232), M.Glass, { Transparency = 0.5, Name = "Banc" })
+		end
+		for _, x in { -17, 17 } do
+			piece(V(0.3, 6.4, 5.4), cf * CFrame.new(x, 3.4, 0.6), rgb(30, 36, 52), M.Metal, { Name = "Banc" })
+		end
+		for k = -5, 5 do
+			piece(V(2.4, 0.7, 2), cf * CFrame.new(k * 2.9, 1.7, 0.9), siege, M.Leather, { Name = "Banc" })
+			piece(V(2.4, 3.2, 0.6), cf * CFrame.new(k * 2.9, 3.2, 2) * A(0.14, 0, 0), siege, M.Leather, { Name = "Banc" })
+		end
+		for k = -7, 7 do -- pointillés de la zone technique
+			piece(V(1.6, 0.04, 0.4), cf * CFrame.new(k * 2.8, 0.03, -9.4), BLANC, nil, { CastShadow = false, Name = "Ligne" })
+		end
+		for _, x in { -20.4, 20.4 } do
+			for k = 0, 2 do
+				piece(V(0.4, 0.04, 1.6), cf * CFrame.new(x, 0.03, -8 + k * 2.8), BLANC, nil, { CastShadow = false, Name = "Ligne" })
+			end
 		end
 	end
-	piece(V(3, 9, 14), CFrame.new(-W - 21, 4.5, 0), rgb(8, 10, 16), M.SmoothPlastic, { Name = "Tunnel" })
-	piece(V(0.6, 10, 16), CFrame.new(-W - 19.8, 5, 0), rgb(200, 208, 224), M.Metal, { Name = "Tunnel" })
-	piece(V(0.7, 8.4, 13.4), CFrame.new(-W - 19.6, 4.2, 0), rgb(6, 8, 14), nil, { Name = "Tunnel" })
+	-- Tunnel des joueurs, au milieu
+	local cf = CFrame.lookAt(V(-W - 13, 0, 0), V(0, 0, 0))
+	for _, x in { -7.5, 7.5 } do
+		piece(V(0.7, 9, 34), cf * CFrame.new(x, 4.5, 17), rgb(226, 230, 238), M.SmoothPlastic, { Name = "Tunnel" })
+		for k = 0, 9 do
+			piece(V(0.3, 7.4, 0.5), cf * CFrame.new(x * 0.945, 4.6, 1.5 + k * 3.4), rgb(176, 136, 92), M.Wood, { Name = "Tunnel" })
+		end
+	end
+	piece(V(15.7, 0.7, 34), cf * CFrame.new(0, 9.2, 17), rgb(28, 34, 58), M.Metal, { Name = "Tunnel" })
+	piece(V(15.7, 9, 0.6), cf * CFrame.new(0, 4.5, 34), rgb(20, 24, 40), nil, { Name = "Tunnel" })
+	piece(V(15, 0.12, 40), cf * CFrame.new(0, 0.04, 14), rgb(196, 200, 208), M.Marble, { CastShadow = false, Name = "Tunnel" })
+	for k = 0, 3 do
+		piece(V(9, 0.12, 0.7), cf * CFrame.new(0, 8.75, 4 + k * 8), rgb(246, 250, 255), M.Neon, { CastShadow = false, Name = "Tunnel" })
+	end
 end
 
 function Stade.construire()
@@ -5979,12 +6186,15 @@ function Stade.construire()
 	tribunes()
 	abords()
 	monde.Parent = workspace
+	-- Plein jour : le ciel bleu de Roblox et quelques nuages
 	local ciel = Instance.new("Sky")
-	for _, f in { "Bk", "Dn", "Ft", "Lf", "Rt", "Up" } do
-		ciel["Skybox" .. f] = "rbxassetid://" .. Images.Ciel
-	end
 	ciel.CelestialBodiesShown, ciel.StarCount = false, 0
 	ciel.Parent = game:GetService("Lighting")
+	pcall(function()
+		local n = Instance.new("Clouds")
+		n.Cover, n.Density, n.Color = 0.46, 0.35, rgb(255, 255, 255)
+		n.Parent = workspace.Terrain
+	end)
 	return monde
 end
 return Stade
@@ -5993,27 +6203,27 @@ return Stade
       </Item>
     </Item>
   </Item>
-  <Item class="StarterGui" referent="244">
+  <Item class="StarterGui" referent="252">
     <Properties>
       <string name="Name">StarterGui</string>
       <token name="ScreenOrientation">2</token>
     </Properties>
   </Item>
-  <Item class="StarterPlayer" referent="245">
+  <Item class="StarterPlayer" referent="253">
     <Properties>
       <string name="Name">StarterPlayer</string>
       <float name="CharacterWalkSpeed">19</float>
       <bool name="EnableMouseLockOption">false</bool>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="246">
+    <Item class="StarterPlayerScripts" referent="254">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="Folder" referent="247">
+      <Item class="Folder" referent="255">
         <Properties>
           <string name="Name">Client</string>
         </Properties>
-        <Item class="ModuleScript" referent="248">
+        <Item class="ModuleScript" referent="256">
           <Properties>
             <string name="Name">Ballon</string>
             <string name="Source"><![CDATA[-- Le ballon à l'écran : chaque téléphone le calcule lui-même entre deux frappes, donc jamais de saccade.
@@ -6141,10 +6351,10 @@ return Ballon
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="249">
+        <Item class="ModuleScript" referent="257">
           <Properties>
             <string name="Name">Camera</string>
-            <string name="Source"><![CDATA[-- Caméra : derrière le joueur et tournée vers l'action ; vue télé ; tour du stade pour le menu et les buts.
+            <string name="Source"><![CDATA[-- Caméra : loin derrière le joueur, posée ; le doigt la tourne ; vue télé ; tour du stade pour le menu et les buts.
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local V = Vector3.new
@@ -6154,6 +6364,8 @@ local Camera = { mode = 1, secousse = 0, zoom = 0 }
 Camera.Modes = { "CAMÉRA : JOUEUR", "CAMÉRA : TÉLÉ", "CAMÉRA : LIBRE" }
 local cam = workspace.CurrentCamera
 local sens = V(0, 0, 1)
+local allure, suivi = 0, nil
+Camera.tourne, Camera.repos = 0, 0
 local cf, champ = CFrame.lookAt(V(-90, 60, -60), V(0, 0, 0)), 62
 function Camera.suivante()
 	Camera.mode = Camera.mode % 3 + 1
@@ -6166,6 +6378,9 @@ local function aller(cible, vitesse, dt)
 	cam.CameraType = Enum.CameraType.Scriptable
 	cam.CFrame = cf * CFrame.new((math.random() - 0.5) * h, (math.random() - 0.5) * h, 0)
 	cam.FieldOfView = champ
+end
+function Camera.versBut(avant)
+	sens, allure, Camera.repos = V(0, 0, avant), 0, 0
 end
 function Camera.couper() -- coupe franche, comme à la télé
 	Camera.net = true
@@ -6202,38 +6417,47 @@ function Camera.jeu(dt, r, avant, balle, mienne, course, gardien)
 	local ici = r.CFrame.Position * plat
 	if Camera.mode == 2 then
 		local vise = ici:Lerp(balle * plat, 0.45)
-		champ += (40 - champ) * math.min(1, dt * 5)
-		aller(CFrame.lookAt(V(-math.clamp(ici.X * -0.2, -12, 12) + 98, 60, math.clamp(vise.Z, -L + 20, L - 20)), vise + V(-4, 0, 0)), vitesse(5), dt)
+		champ += (44 - champ) * math.min(1, dt * 5)
+		aller(CFrame.lookAt(V(Config.DemiLargeur + 6 + ici.X * 0.2, 52, math.clamp(vise.Z, -L + 30, L - 30)), vise + V(-4, 0, 0)), vitesse(5), dt)
 		return
 	end
-	local cage = V(0, 0, L * avant)
-	local versBut = (cage - ici) * plat
-	versBut = if versBut.Magnitude > 12 then versBut.Unit else V(0, 0, avant)
-	local versBalle = (balle - ici) * plat
-	local d = versBalle.Magnitude
-	local voulu
-	if mienne then
-		voulu = (versBut + V(0, 0, avant) * 0.5).Unit
-	elseif d > 7 then
-		local m = versBalle.Unit + (if gardien then V(0, 0, avant) * 0.8 else versBut * 0.3)
-		voulu = if m.Magnitude > 0.15 then m.Unit else versBalle.Unit
+	-- Derrière le joueur, loin et posée : elle tourne lentement, et seulement quand l'action sort du cadre
+	Camera.repos = math.max(0, (Camera.repos or 0) - dt)
+	if Camera.tourne ~= 0 then
+		sens = CFrame.Angles(0, Camera.tourne, 0) * sens
+		Camera.tourne, Camera.repos = 0, 3
+		allure = 0
+	elseif Camera.repos <= 0 then
+		local versBalle = (balle - ici) * plat
+		local versBut = (V(0, 0, L * avant) - ici) * plat
+		local voulu = if mienne or versBalle.Magnitude < 9 then (V(0, 0, avant) + versBut.Unit * 0.6) else versBalle.Unit + V(0, 0, avant) * (if gardien then 0.5 else 0.35)
+		if voulu.Magnitude > 0.15 then
+			voulu = voulu.Unit
+			local a = math.atan2(voulu.X, voulu.Z) - math.atan2(sens.X, sens.Z)
+			a = (a + math.pi) % (2 * math.pi) - math.pi
+			local marge = if mienne then 0.3 else 0.42
+			local trop = if math.abs(a) > marge then a - math.sign(a) * marge * 0.6 else 0
+			local v = math.clamp(trop * 1.3, -1.15, 1.15)
+			allure += (v - allure) * math.min(1, dt * 2.5)
+			sens = CFrame.Angles(0, allure * dt, 0) * sens
+		end
 	end
-	if voulu then -- tourne à vitesse limitée : le joystick reste prévisible
-		local a = math.atan2(voulu.X, voulu.Z) - math.atan2(sens.X, sens.Z)
-		a = (a + math.pi) % (2 * math.pi) - math.pi
-		local pas = math.clamp(a * dt * (if mienne then 1.9 else 2.6), -dt * 2.6, dt * 2.6)
-		sens = CFrame.Angles(0, pas, 0) * sens
-	end
-	local loin = if gardien then 14 else 21 + math.clamp(d * 0.07, 0, 6) -- le gardien voit par-dessus la barre
-	local vise = ici + V(0, 4.5, 0) + sens * (14 + math.clamp(d * 0.12, 0, 9))
-	champ += ((if course then 74 else 68) + Camera.zoom - champ) * math.min(1, dt * 5)
-	aller(CFrame.lookAt(ici - sens * loin + V(0, if gardien then 15 else 11.5, 0), vise), vitesse(11), dt)
+	local loin, haut = if gardien then 19 else 25, if gardien then 13 else 11
+	local vise = ici + V(0, 4, 0) + sens * 20
+	champ += ((if course then 65 else 61) + Camera.zoom - champ) * math.min(1, dt * 2)
+	suivi = if Camera.net or not suivi then ici else suivi:Lerp(ici, 1 - math.exp(-dt * 7))
+	local ecart = suivi - ici
+	aller(CFrame.lookAt(suivi - sens * loin + V(0, haut, 0), vise + ecart), vitesse(14), dt)
+end
+-- Glisser le doigt sur la pelouse tourne la vue
+function Camera.glisser(dx)
+	Camera.tourne -= dx * 0.0055
 end
 return Camera
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="250">
+        <Item class="ModuleScript" referent="258">
           <Properties>
             <string name="Name">Gestes</string>
             <string name="Source"><![CDATA[-- Les gestes des footballeurs : articulations animées par-dessus la course.
@@ -6273,6 +6497,7 @@ Gestes.Liste = {
 	Avantage = { 1.9, { 0.25, { RightShoulder = { 48, 0, 16 }, LeftShoulder = { 48, 0, -16 } } }, { 0.7, { RightShoulder = { 102, 0, 14 }, LeftShoulder = { 102, 0, -14 }, Waist = { 6, 0, 0 } } }, { 1.1, { RightShoulder = { 60, 0, 16 }, LeftShoulder = { 60, 0, -16 } } }, { 1.6, { RightShoulder = { 104, 0, 14 }, LeftShoulder = { 104, 0, -14 }, Waist = { 6, 0, 0 } } } },
 	Carton = { 2.6, { 0.3, { RightShoulder = { 20, 0, 20 }, RightElbow = { 95, 0, 0 }, Waist = { -8, -8, 0 } } }, { 0.6, { RightShoulder = { 172, 0, 8 }, RightElbow = { 6, 0, 0 }, Neck = { 4, 0, 0 } } }, { 2.2, { RightShoulder = { 172, 0, 8 }, RightElbow = { 6, 0, 0 }, Neck = { 4, 0, 0 } } } },
 	Video = { 3, { 0.3, { RightShoulder = { 100, 0, 30 }, LeftShoulder = { 100, 0, -30 } } }, { 0.7, { RightShoulder = { 70, 0, 34 }, LeftShoulder = { 70, 0, -34 } } }, { 1, { RightShoulder = { 72, 0, -6 }, LeftShoulder = { 72, 0, 6 } } }, { 1.4, { RightShoulder = { 78, 0, 20 }, RightElbow = { 112, 0, 0 } } }, { 2.7, { RightShoulder = { 78, 0, 20 }, RightElbow = { 112, 0, 0 } } } },
+	HorsJeu = { 2.2, { 0.25, { RightShoulder = { 60, 0, 10 } } }, { 0.6, { RightShoulder = { 174, 0, 4 }, LeftShoulder = { 78, 0, 28 }, LeftElbow = { 112, 0, 0 } } }, { 1.8, { RightShoulder = { 174, 0, 4 } } } },
 	-- Célébrations
 	Bras = { 5, { 0.3, { RightShoulder = { 168, 0, 24 }, LeftShoulder = { 168, 0, -24 }, Neck = { 16, 0, 0 }, haut = 0.6 } }, { 1.2, { RightShoulder = { 150, 0, 44 }, LeftShoulder = { 150, 0, -44 }, haut = 0 } }, { 1.6, { RightShoulder = { 172, 0, 20 }, LeftShoulder = { 172, 0, -20 }, haut = 1 } }, { 2.4, { RightShoulder = { 150, 0, 44 }, LeftShoulder = { 150, 0, -44 }, haut = 0 } }, { 2.8, { RightShoulder = { 172, 0, 20 }, LeftShoulder = { 172, 0, -20 }, haut = 1 } }, { 4.4, { RightShoulder = { 150, 0, 44 }, LeftShoulder = { 150, 0, -44 } } } },
 	Genoux = { 4.6, { 0.35, { Root = { 20, 0, 0 }, RightHip = { 18, 0, 0 }, LeftHip = { 18, 0, 0 }, RightKnee = { -112, 0, 0 }, LeftKnee = { -112, 0, 0 }, RightShoulder = { 60, 0, 75 }, LeftShoulder = { 60, 0, -75 }, Waist = { 14, 0, 0 }, Neck = { 12, 0, 0 }, haut = -1.15 } }, { 3.9, { Root = { 20, 0, 0 }, RightHip = { 18, 0, 0 }, LeftHip = { 18, 0, 0 }, RightKnee = { -112, 0, 0 }, LeftKnee = { -112, 0, 0 }, RightShoulder = { 150, 0, 50 }, LeftShoulder = { 150, 0, -50 }, Waist = { 18, 0, 0 }, Neck = { 16, 0, 0 }, haut = -1.15 } } },
@@ -6407,7 +6632,7 @@ return Gestes
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="251">
+        <Item class="ModuleScript" referent="259">
           <Properties>
             <string name="Name">Interface</string>
             <string name="Source"><![CDATA[-- Pendant le match : tableau d'affichage, radar, boutons, jauges, annonces.
@@ -6434,7 +6659,7 @@ end
 I.toile = toile
 
 ------------------------------------------------ tableau d'affichage
-local tableau = cadre(toile, { Name = "Tableau", AnchorPoint = Vector2.new(0.5, 0), Position = U(0.5, 0, 0, 10), Size = O(316, 38), BackgroundTransparency = 1 })
+local tableau = cadre(toile, { Name = "Tableau", AnchorPoint = Vector2.new(0.5, 0), Position = U(0.5, 0, 0, 8), Size = O(264, 30), BackgroundTransparency = 1 })
 local equipes = {}
 local corps = cadre(tableau, { Name = "Corps", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Style.Nuit, BackgroundTransparency = 0.08 })
 Style.arrondir(corps, 5)
@@ -6442,14 +6667,14 @@ for eq = 1, 2 do
 	local g = eq == 1
 	local bande = cadre(corps, { Name = "Couleur" .. eq, Position = if g then O(0, 0) else U(1, -5, 0, 0), Size = U(0, 5, 1, 0) })
 	Style.arrondir(bande, 3)
-	local bl = Style.blason(corps, { Name = "Blason" .. eq, Position = if g then O(9, 3) else U(1, -41, 0, 3), Size = O(32, 32) })
-	local sigle = texte(corps, { Name = "Sigle" .. eq, Position = if g then O(42, 0) else U(1, -92, 0, 0), Size = U(0, 50, 1, 0), FontFace = Style.Titre, TextSize = 21, TextXAlignment = if g then Enum.TextXAlignment.Left else Enum.TextXAlignment.Right })
+	local bl = Style.blason(corps, { Name = "Blason" .. eq, Position = if g then O(8, 2) else U(1, -34, 0, 2), Size = O(26, 26) })
+	local sigle = texte(corps, { Name = "Sigle" .. eq, Position = if g then O(36, 0) else U(1, -80, 0, 0), Size = U(0, 44, 1, 0), FontFace = Style.Titre, TextSize = 18, TextXAlignment = if g then Enum.TextXAlignment.Left else Enum.TextXAlignment.Right })
 	equipes[eq] = { bande = bande, blason = bl, sigle = sigle }
 end
-local centre = cadre(corps, { Name = "Centre", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = U(0, 124, 1, 0), BackgroundColor3 = Style.Blanc })
-local score = texte(centre, { Name = "Score", Size = U(0, 70, 1, 0), FontFace = Style.Titre, TextSize = 25, TextColor3 = Style.Nuit, Text = "0 - 0" })
-local fondTemps = cadre(centre, { Position = O(70, 0), Size = U(1, -70, 1, 0), BackgroundColor3 = Style.Bleu })
-local temps = texte(fondTemps, { Name = "Temps", Size = UDim2.fromScale(1, 1), FontFace = Style.Titre, TextSize = 18, Text = "0'" })
+local centre = cadre(corps, { Name = "Centre", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = U(0, 104, 1, 0), BackgroundColor3 = Style.Blanc })
+local score = texte(centre, { Name = "Score", Size = U(0, 58, 1, 0), FontFace = Style.Titre, TextSize = 21, TextColor3 = Style.Nuit, Text = "0 - 0" })
+local fondTemps = cadre(centre, { Position = O(58, 0), Size = U(1, -58, 1, 0), BackgroundColor3 = Style.Bleu })
+local temps = texte(fondTemps, { Name = "Temps", Size = UDim2.fromScale(1, 1), FontFace = Style.Titre, TextSize = 16, Text = "0:00" })
 function I.tableau()
 	for eq = 1, 2 do
 		local c = Style.club(workspace:GetAttribute("Club" .. eq))
@@ -6462,7 +6687,7 @@ function I.tableau()
 end
 
 ------------------------------------------------ radar
-local radar = cadre(toile, { Name = "Radar", AnchorPoint = Vector2.new(1, 0), Position = U(1, -14, 0, 46), Size = O(136, 72), BackgroundColor3 = Color3.fromRGB(20, 60, 34), BackgroundTransparency = 0.35 })
+local radar = cadre(toile, { Name = "Radar", AnchorPoint = Vector2.new(0.5, 1), Position = U(0.5, 0, 1, -26), Size = O(116, 66), BackgroundColor3 = Color3.fromRGB(10, 22, 16), BackgroundTransparency = 0.55 })
 Style.arrondir(radar, 5)
 Style.contour(radar, Style.Blanc, 1, 0.55)
 cadre(radar, { Position = UDim2.fromScale(0.5, 0), Size = U(0, 1, 1, 0), BackgroundColor3 = Style.Blanc, BackgroundTransparency = 0.6 })
@@ -6471,8 +6696,8 @@ for _, x in { 0, 1 } do
 	Style.contour(radar:GetChildren()[#radar:GetChildren()], Style.Blanc, 1, 0.6)
 end
 local points = {}
-for id = 0, 14 do
-	local p = cadre(radar, { Name = "P" .. id, AnchorPoint = Vector2.new(0.5, 0.5), Size = if id == 0 then O(5, 5) else O(7, 7), BackgroundColor3 = Style.Blanc, ZIndex = if id == 0 then 4 else 3 })
+for id = 0, 2 * Config.Joueurs do
+	local p = cadre(radar, { Name = "P" .. id, AnchorPoint = Vector2.new(0.5, 0.5), Size = if id == 0 then O(5, 5) else O(6, 6), BackgroundColor3 = Style.Blanc, ZIndex = if id == 0 then 4 else 3 })
 	Style.arrondir(p, "rond")
 	points[id] = p
 end
@@ -6484,14 +6709,14 @@ function I.radar(corpsDe, balle, avant, monId)
 		p.Position = UDim2.fromScale(0.5 + math.clamp(v.Z * avant / Config.DemiLongueur, -1, 1) * 0.5, 0.5 - math.clamp(v.X * avant / Config.DemiLargeur, -1, 1) * 0.5)
 	end
 	mettre(points[0], balle)
-	for id = 1, 14 do
+	for id = 1, 2 * Config.Joueurs do
 		local m = corpsDe(id)
 		local r = m and m:FindFirstChild("HumanoidRootPart")
 		points[id].Visible = r ~= nil
 		if r then
 			mettre(points[id], r.CFrame.Position)
-			local c1, c2 = Style.couleurs(if id <= 7 then 1 else 2)
-			points[id].BackgroundColor3 = if c1.R + c1.G + c1.B < 0.8 then c2 else c1 -- lisible même pour un maillot sombre
+			-- Nous en bleu clair, eux en orange : lisible quels que soient les maillots
+			points[id].BackgroundColor3 = if (id <= Config.Joueurs) == (monId <= Config.Joueurs) then Style.Cyan else Color3.fromRGB(255, 122, 40)
 		end
 	end
 	if points[monId] then
@@ -6502,9 +6727,9 @@ end
 ------------------------------------------------ boutons d'action
 I.boutons = {}
 local function rond(nom, t, position, touche)
-	local b = creer("ImageButton", { Name = nom, AnchorPoint = Vector2.new(0.5, 0.5), Position = position, Size = O(t, t), BackgroundColor3 = Style.Nuit, BackgroundTransparency = 0.3, BorderSizePixel = 0, AutoButtonColor = false, Image = "" }, toile)
+	local b = creer("ImageButton", { Name = nom, AnchorPoint = Vector2.new(0.5, 0.5), Position = position, Size = O(t, t), BackgroundColor3 = Style.Nuit, BackgroundTransparency = 0.55, BorderSizePixel = 0, AutoButtonColor = false, Image = "" }, toile)
 	Style.arrondir(b, "rond")
-	local bord = Style.contour(b, Style.Blanc, 2, 0.25)
+	local bord = Style.contour(b, Style.Blanc, 1.5, 0.35)
 	local ic = Style.icone(b, "Tir", { Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromScale(0.5, 0.5) })
 	local mot = texte(b, { Name = "Mot", AnchorPoint = Vector2.new(0.5, 1), Position = U(0.5, 0, 1, -t * 0.12), Size = U(1.4, 0, 0, 12), FontFace = Style.Titre, TextSize = math.max(10, t * 0.145) })
 	local aide = texte(b, { Name = "Touche", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.85, 0.12), Size = O(24, 18), BackgroundTransparency = 0, BackgroundColor3 = Style.Blanc, TextColor3 = Style.Nuit, FontFace = Style.Titre, TextSize = 12, Text = touche, Visible = false })
@@ -6513,13 +6738,13 @@ local function rond(nom, t, position, touche)
 	I.boutons[nom] = r
 	return r
 end
-rond("A1", 96, U(1, -66, 1, -66), "CLIC")
-rond("A2", 74, U(1, -156, 1, -48), "E")
-rond("A3", 66, U(1, -146, 1, -128), "A")
-rond("A4", 66, U(1, -62, 1, -156), "F")
-rond("A5", 54, U(1, -128, 1, -196), "2")
-rond("A6", 54, U(1, -40, 1, -222), "3")
-rond("Sprint", 58, U(1, -226, 1, -38), "MAJ")
+rond("A1", 80, U(1, -60, 1, -60), "CLIC")
+rond("A2", 64, U(1, -140, 1, -46), "E")
+rond("A3", 54, U(1, -122, 1, -112), "A")
+rond("A4", 54, U(1, -54, 1, -136), "F")
+rond("A5", 46, U(1, -110, 1, -170), "2")
+rond("A6", 46, U(1, -44, 1, -196), "3")
+rond("Sprint", 52, U(1, -206, 1, -36), "MAJ")
 local ACTES = {
 	Dribble2 = { "DRIBBLE", "Dribble", Style.Or }, Dribble3 = { "DRIBBLE", "Dribble", Style.Or },
 	Tir = { "TIR", "Tir", Style.Vif }, Passe = { "PASSE", "Passe", Style.Cyan }, Centre = { "CENTRE", "Centre", Style.Cyan }, Crochet = { "DRIBBLE", "Dribble", Style.Or },
@@ -6539,7 +6764,7 @@ function I.roles(liste)
 			r.acte, r.b.Visible = acte, acte ~= nil
 			if acte then
 				local a = ACTES[acte]
-				r.mot.Text, r.bord.Color, r.icone.ImageColor3 = T(a[1]), a[3], a[3]
+				r.mot.Text, r.icone.ImageColor3 = T(a[1]), a[3]
 				Style.changerIcone(r.icone, a[2])
 			end
 		end
@@ -6560,7 +6785,7 @@ Style.changerIcone(I.boutons.Sprint.icone, "Sprint")
 function I.sprint(oui, reste)
 	local r = I.boutons.Sprint
 	r.b.BackgroundColor3 = if oui then Style.Vif else Style.Nuit
-	r.b.BackgroundTransparency = if oui then 0.05 else 0.3
+	r.b.BackgroundTransparency = if oui then 0.05 else 0.55
 	r.icone.ImageColor3, r.mot.TextColor3 = if oui then Style.Nuit else Style.Blanc, if oui then Style.Nuit else Style.Blanc
 	I.endurance.Size = UDim2.fromScale(math.clamp(reste, 0, 1), 1)
 	I.endurance.BackgroundColor3 = if reste < 0.25 then Style.Rouge else Style.Vif
@@ -6575,11 +6800,11 @@ function I.clavier(oui)
 	end
 end
 -- Jauges : endurance toujours, puissance pendant un tir
-local rail = cadre(toile, { Name = "Endurance", AnchorPoint = Vector2.new(0.5, 1), Position = U(0.5, 0, 1, -14), Size = O(150, 5), BackgroundTransparency = 0.35 })
+local rail = cadre(toile, { Name = "Endurance", AnchorPoint = Vector2.new(0.5, 1), Position = U(0.5, 0, 1, -14), Size = O(116, 5), BackgroundTransparency = 0.35 })
 Style.arrondir(rail, "rond")
 I.endurance = cadre(rail, { Name = "Reste", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Style.Vif })
 Style.arrondir(I.endurance, "rond")
-local jauge = cadre(toile, { Name = "Puissance", AnchorPoint = Vector2.new(0.5, 1), Position = U(0.5, 0, 1, -26), Size = O(210, 14), BackgroundTransparency = 0.15, Visible = false })
+local jauge = cadre(toile, { Name = "Puissance", AnchorPoint = Vector2.new(0.5, 1), Position = U(0.5, 0, 1, -100), Size = O(210, 12), BackgroundTransparency = 0.15, Visible = false })
 Style.arrondir(jauge, 4)
 Style.contour(jauge, Style.Blanc, 1.5, 0.3)
 local plein = cadre(jauge, { Name = "Plein", Size = UDim2.fromScale(0, 1), ClipsDescendants = true, BackgroundTransparency = 1 })
@@ -6727,28 +6952,28 @@ function I.affiche(oui)
 		end
 	end
 end
-local bilan = cadre(gui, { Name = "Bilan", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52), Size = O(620, 330), BackgroundTransparency = 0.06, Visible = false, ZIndex = 9 })
+local bilan = cadre(gui, { Name = "Bilan", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52), Size = O(620, 342), BackgroundTransparency = 0.06, Visible = false, ZIndex = 9 })
 Style.arrondir(bilan, 8)
 local bilanTitre = texte(bilan, { Name = "Titre", Position = O(20, 6), Size = O(300, 44), FontFace = Style.Titre, TextSize = 34, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 10 })
 local bilanHomme = texte(bilan, { Name = "Homme", AnchorPoint = Vector2.new(1, 0), Position = U(1, -20, 0, 8), Size = O(280, 40), TextSize = 14, TextColor3 = Style.Or, FontFace = Style.Gras, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 10 })
 local lignes = {}
 for eq = 1, 2 do
-	local col = cadre(bilan, { Name = "Equipe" .. eq, Position = U(if eq == 1 then 0 else 0.5, if eq == 1 then 14 else 5, 0, 56), Size = U(0.5, -19, 0, 238), BackgroundTransparency = 1, ZIndex = 10 })
+	local col = cadre(bilan, { Name = "Equipe" .. eq, Position = U(if eq == 1 then 0 else 0.5, if eq == 1 then 14 else 5, 0, 56), Size = U(0.5, -19, 0, 254), BackgroundTransparency = 1, ZIndex = 10 })
 	local tete = cadre(col, { Name = "Tete", Size = U(1, 0, 0, 30), ZIndex = 10 })
 	Style.arrondir(tete, 4)
 	local bl = Style.blason(tete, { Position = O(4, 1), Size = O(28, 28), ZIndex = 11 })
 	local nom = texte(tete, { Name = "Nom", Position = O(38, 0), Size = U(1, -90, 1, 0), FontFace = Style.Titre, TextSize = 17, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 11 })
 	local pts = texte(tete, { Name = "Points", AnchorPoint = Vector2.new(1, 0), Position = U(1, -10, 0, 0), Size = O(40, 30), FontFace = Style.Titre, TextSize = 22, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 11 })
 	lignes[eq] = { tete = tete, blason = bl, nom = nom, pts = pts, l = {} }
-	for i = 1, 7 do
-		local l = cadre(col, { Name = "L" .. i, Position = O(0, 32 + (i - 1) * 29), Size = U(1, 0, 0, 27), BackgroundColor3 = Style.Bleu, BackgroundTransparency = 0.25, ZIndex = 10 })
+	for i = 1, Config.Joueurs do
+		local l = cadre(col, { Name = "L" .. i, Position = O(0, 32 + (i - 1) * 20), Size = U(1, 0, 0, 18.5), BackgroundColor3 = Style.Bleu, BackgroundTransparency = 0.25, ZIndex = 10 })
 		Style.arrondir(l, 3)
 		lignes[eq].l[i] = {
 			fond = l,
-			poste = texte(l, { Position = O(6, 0), Size = U(0, 26, 1, 0), FontFace = Style.Titre, TextSize = 13, TextColor3 = Style.Cyan, ZIndex = 11 }),
+			poste = texte(l, { Position = O(6, 0), Size = U(0, 30, 1, 0), FontFace = Style.Titre, TextSize = 12, TextColor3 = Style.Cyan, ZIndex = 11 }),
 			nom = texte(l, { Name = "Nom", Position = O(38, 0), Size = U(1, -160, 1, 0), TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 11 }),
 			detail = texte(l, { Name = "Detail", AnchorPoint = Vector2.new(1, 0), Position = U(1, -44, 0, 0), Size = U(0, 90, 1, 0), TextSize = 11, TextColor3 = Style.Gris, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 11 }),
-			note = texte(l, { Name = "Note", AnchorPoint = Vector2.new(1, 0.5), Position = U(1, -5, 0.5, 0), Size = O(32, 20), BackgroundTransparency = 0, TextColor3 = Style.Nuit, FontFace = Style.Titre, TextSize = 14, ZIndex = 11 }),
+			note = texte(l, { Name = "Note", AnchorPoint = Vector2.new(1, 0.5), Position = U(1, -5, 0.5, 0), Size = O(32, 15), BackgroundTransparency = 0, TextColor3 = Style.Nuit, FontFace = Style.Titre, TextSize = 12, ZIndex = 11 }),
 		}
 		Style.arrondir(lignes[eq].l[i].note, 3)
 	end
@@ -6773,8 +6998,8 @@ function I.bilan(f, monEq)
 		local x = lignes[eq]
 		x.tete.BackgroundColor3, x.nom.Text, x.nom.TextColor3, x.pts.Text, x.pts.TextColor3 = c.c1, c.nom, Style.encre(c.c1), tostring(f.scores[eq]), Style.encre(c.c1)
 		Style.mettreBlason(x.blason, c.id)
-		for i = 1, 7 do
-			local d, l = f.tableau[(eq - 1) * 7 + i], x.l[i]
+		for i = 1, Config.Joueurs do
+			local d, l = f.tableau[(eq - 1) * Config.Joueurs + i], x.l[i]
 			l.poste.Text, l.nom.Text = d.poste, d.nom
 			local t = {}
 			if d.b > 0 then
@@ -6805,7 +7030,7 @@ return I
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="252">
+        <Item class="ModuleScript" referent="260">
           <Properties>
             <string name="Name">Menu</string>
             <string name="Source"><![CDATA[-- Menu d'avant-match : ligue, club, poste ; entraînement, boutique, progression, aide.
@@ -6836,9 +7061,11 @@ local barre = cadre(gui, { Name = "Barre", Size = U(1, 0, 0, 46), BackgroundTran
 cadre(gui, { Name = "Lisere", Size = U(1, 0, 0, 1), BackgroundColor3 = Style.Blanc, BackgroundTransparency = 0.86 })
 local toile = cadre(gui, { Name = "Toile", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = O(844, 390), BackgroundTransparency = 1 })
 local ech = creer("UIScale", {}, toile)
+function Menu.vue() end
 function Menu.ajuster(vue)
 	local k = math.min(vue.X / 844, vue.Y / 390)
 	ech.Scale = k
+	Menu.vue(vue)
 	toile.Size = O(844, math.clamp(vue.Y / k, 390, 640))
 	local haut = (vue.Y - toile.Size.Y.Offset * k) / 2
 	barre.Size = U(1, 0, 0, haut + 46 * k)
@@ -6983,7 +7210,7 @@ for _, x in liguesB do
 end
 
 ------------------------------------------------ MATCH, étape 2 : le poste
-local compo = cadre(P, { Name = "Compo", Size = U(1, -216, 1, 0), BackgroundTransparency = 1, Visible = false })
+local compo = cadre(P, { Name = "Compo", Size = U(1, 0, 1, 0), BackgroundTransparency = 1, Visible = false })
 local retour = Style.bouton(compo, { Name = "Retour", Size = O(132, 34) }, "‹  " .. T("CHANGER DE CLUB"), 14, Style.Bleu, Style.Blanc)
 local camps = {}
 local campVu = 1
@@ -6998,34 +7225,60 @@ for eq = 1, 2 do
 		q = texte(b, { Name = "Nombre", AnchorPoint = Vector2.new(1, 0), Position = U(1, -8, 0, 0), Size = U(0, 46, 1, 0), TextSize = 10, TextColor3 = Style.Gris, TextXAlignment = D }),
 	}
 end
-local seulMot = texte(compo, { Name = "Seul", Position = O(144, 0), Size = U(1, -144, 0, 34), TextSize = 11, TextColor3 = Style.Gris, TextXAlignment = G, TextWrapped = true, Text = T("Choisis ton poste. Ton adversaire sera tiré au sort dans la même ligue.") })
-local terrain = cadre(compo, { Name = "Terrain", Position = O(0, 42), Size = U(1, 0, 1, -42), BackgroundColor3 = Color3.fromRGB(30, 74, 42), ClipsDescendants = true })
-Style.arrondir(terrain)
-for i = 0, 11, 2 do
-	cadre(terrain, { Position = UDim2.fromScale(i / 12, 0), Size = UDim2.fromScale(1 / 12, 1), BackgroundColor3 = Color3.fromRGB(35, 83, 48) })
-end
-local lignes = cadre(terrain, { Position = O(10, 10), Size = U(1, -20, 1, -20), BackgroundTransparency = 1 })
-Style.contour(lignes, Style.Blanc, 1.5, 0.55)
-cadre(lignes, { Position = UDim2.fromScale(0.5, 0), Size = U(0, 1.5, 1, 0), BackgroundTransparency = 0.55, BackgroundColor3 = Style.Blanc })
-local rond = cadre(lignes, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = O(88, 88), BackgroundTransparency = 1 })
-Style.arrondir(rond, "rond")
-Style.contour(rond, Style.Blanc, 1.5, 0.55)
-for _, x in { 0, 1 } do
-	Style.contour(cadre(lignes, { AnchorPoint = Vector2.new(x, 0.5), Position = UDim2.fromScale(x, 0.5), Size = U(0.15, 0, 0.6, 0), BackgroundTransparency = 1 }), Style.Blanc, 1.5, 0.55)
-end
+local seulMot = texte(compo, { Name = "Seul", AnchorPoint = Vector2.new(0, 1), Position = U(0, 0, 1, 0), Size = O(250, 34), TextSize = 11, TextColor3 = Style.Blanc, TextXAlignment = G, TextWrapped = true, Text = T("Choisis ton poste. Ton adversaire sera tiré au sort dans la même ligue.") })
+-- Le vrai stade sert de tableau : chaque maillot est posé sur la pelouse, à sa place
+local terrain = cadre(compo, { Name = "Terrain", Position = O(0, 42), Size = U(1, 0, 1, -42), BackgroundTransparency = 1 })
 local places = {}
-local posteVu = 7
-for id = 1, 14 do
-	local p = Config.Postes[(id - 1) % 7 + 1]
-	local b = creer("TextButton", { Name = "Place" .. id, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale((p.z + 1) / 1.22 * 0.8 + 0.07, 0.46 + p.x * 0.52), Size = O(46, 46), BackgroundColor3 = Style.Blanc, BorderSizePixel = 0, Text = "", ZIndex = 4 }, terrain)
-	Style.arrondir(b, "rond")
-	local bord = Style.contour(b, Style.Blanc, 2)
-	local m = texte(b, { Name = "Poste", Size = UDim2.fromScale(1, 1), FontFace = Style.Titre, TextSize = 20, Text = tostring(p.numero), ZIndex = 5 })
-	local n = texte(b, { Name = "Nom", AnchorPoint = Vector2.new(0.5, 0), Position = U(0.5, 0, 1, 3), Size = O(98, 14), TextSize = 10, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 5 })
-	creer("UIStroke", { Color = Style.Nuit, Thickness = 1 }, n)
-	places[id] = { b = b, bord = bord, m = m, n = n }
+local NB = Config.Joueurs
+local posteVu = NB
+local vueEcran = Vector2.new(844, 390)
+local ANGLE = 52
+function Menu.vue(v)
+	vueEcran = v
+end
+local function campDe(eq)
+	return (if eq == 1 then 1 else -1) * (workspace:GetAttribute("Camp") or 1)
+end
+function Menu.vuePoste() -- d'où regarder le terrain pendant le choix du poste
+	if Menu.ouvert and actuelle == "MATCH" and compo.Visible then
+		local s = campDe(campVu)
+		return V(0, 84, -(Config.DemiLongueur + 60) * s), V(0, 0, -(Config.DemiLongueur - 85) * s), ANGLE
+	end
+	return nil
+end
+local function poserPlaces()
+	local o, vise = Menu.vuePoste()
+	if not o then
+		return
+	end
+	local cf, k, s = CFrame.lookAt(o, vise), ech.Scale, campDe(campVu)
+	local tan = math.tan(math.rad(ANGLE / 2))
+	for id, p in places do
+		local x = Config.Postes[(id - 1) % NB + 1]
+		local q = cf:PointToObjectSpace(V(-x.x * Config.DemiLargeur * s, 0, (x.z * 0.78 - 0.17) * Config.DemiLongueur * s))
+		local e = vueEcran.Y / 2 / tan / -q.Z -- pixels par stud à cette distance
+		local px, py = q.X * e / k + 422, -q.Y * e / k + toile.Size.Y.Offset / 2
+		p.b.Position = O(px - 14, py - 98)
+	end
+end
+for id = 1, 2 * NB do
+	local p = Config.Postes[(id - 1) % NB + 1]
+	local b = creer("TextButton", { Name = "Place" .. id, AnchorPoint = Vector2.new(0.5, 1), Size = O(92, 58), BackgroundTransparency = 1, BorderSizePixel = 0, Text = "", ZIndex = 4 + math.floor((1 - p.z) * 10) }, terrain)
+	local bord = cadre(b, { Name = "Rond", AnchorPoint = Vector2.new(0.5, 0.5), Position = U(0.5, 0, 1, 0), Size = O(40, 13), BackgroundColor3 = Style.Blanc, BackgroundTransparency = 0.55 })
+	Style.arrondir(bord, "rond")
+	local ombre = Style.icone(b, "Maillot", { Name = "Ombre", Position = U(0.5, 1, 0, 23), Size = O(48, 48), ImageColor3 = Style.Nuit, ImageTransparency = 0.45 })
+	ombre.ZIndex = b.ZIndex
+	local m = Style.icone(b, "Maillot", { Name = "Maillot", Position = U(0.5, 0, 0, 21), Size = O(44, 44) })
+	m.ZIndex = b.ZIndex + 1
+	local dos = cadre(b, { Name = "Dos", AnchorPoint = Vector2.new(0.5, 0.5), Position = U(0.5, 0, 0, 23), Size = O(21, 21), ZIndex = b.ZIndex + 1 })
+	local num = texte(b, { Name = "Numero", AnchorPoint = Vector2.new(0.5, 0.5), Position = U(0.5, 0, 0, 23), Size = O(40, 24), FontFace = Style.Titre, TextSize = 17, Text = tostring(p.numero), ZIndex = b.ZIndex + 2 })
+	local tete = creer("ImageLabel", { Name = "Portrait", AnchorPoint = Vector2.new(0.5, 1), Position = U(0.5, 0, 0, 44), Size = O(48, 48), BackgroundTransparency = 1, Visible = false, ZIndex = b.ZIndex + 2 }, b)
+	local fn = cadre(b, { Name = "Plaque", AnchorPoint = Vector2.new(0.5, 1), Position = U(0.5, 0, 1, -1), Size = O(90, 14), BackgroundColor3 = Style.Nuit, BackgroundTransparency = 0.2, ZIndex = b.ZIndex + 2 })
+	Style.arrondir(fn, 4)
+	local n = texte(fn, { Name = "Nom", Position = O(3, 0), Size = U(1, -6, 1, 0), TextSize = 8.5, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = b.ZIndex + 3 })
+	places[id] = { b = b, bord = bord, m = m, num = num, dos = dos, n = n, fn = fn, tete = tete }
 	clic(b, function()
-		posteVu = (id - 1) % 7 + 1
+		posteVu = (id - 1) % NB + 1
 		Menu.match()
 	end)
 end
@@ -7036,16 +7289,16 @@ local function autres()
 	local n = { 0, 0 }
 	for id, qui in occupants() do
 		if qui ~= "" and qui ~= moi.Name then
-			n[if id <= 7 then 1 else 2] += 1
+			n[if id <= NB then 1 else 2] += 1
 		end
 	end
 	return n
 end
 local function entrer()
 	local l = occupants()
-	local base = (campVu - 1) * 7
+	local base = (campVu - 1) * NB
 	if (l[base + posteVu] or "") ~= "" and l[base + posteVu] ~= moi.Name then -- pris : le premier poste libre
-		for _, poste in { 7, 4, 5, 6, 2, 3, 1 } do
+		for _, poste in { 11, 9, 10, 7, 8, 6, 3, 4, 2, 5, 1 } do
 			if (l[base + poste] or "") == "" then
 				posteVu = poste
 				break
@@ -7060,7 +7313,8 @@ local function entrer()
 	end
 end
 local function etape(n)
-	choix.Visible, compo.Visible = n == 1, n == 2
+	choix.Visible, compo.Visible, fiche.Visible = n == 1, n == 2, n == 1
+	poserPlaces()
 	validerMot.Text = T(if n == 1 then "CHOISIR CE CLUB" else "JOUER")
 	if n == 2 then
 		local a = autres()
@@ -7085,7 +7339,9 @@ for eq, x in camps do
 		Menu.match()
 	end)
 end
-valider.Activated:Connect(function()
+local jouer = Style.bouton(compo, { Name = "Jouer", AnchorPoint = Vector2.new(1, 1), Position = U(1, 0, 1, 0), Size = O(150, 44), ZIndex = 40 }, T("JOUER"), 22, Style.Vif, Style.Nuit)
+jouer.Mot.ZIndex = 41
+local function suite()
 	Style.jouer("Valider", 0.55)
 	if choix.Visible then
 		Action:FireServer("Club", clubVu.id)
@@ -7093,9 +7349,11 @@ valider.Activated:Connect(function()
 	else
 		entrer()
 	end
-end)
-local quitter = Style.bouton(terrain, { Name = "Quitter", AnchorPoint = Vector2.new(1, 1), Position = U(1, -8, 1, -8), Size = O(136, 28), Visible = false, ZIndex = 6 }, T("QUITTER LE TERRAIN"), 13, Style.Rouge, Style.Blanc)
-quitter.Mot.ZIndex = 7
+end
+valider.Activated:Connect(suite)
+jouer.Activated:Connect(suite)
+local quitter = Style.bouton(terrain, { Name = "Quitter", AnchorPoint = Vector2.new(0, 1), Position = U(0, 0, 1, 0), Size = O(136, 30), Visible = false, ZIndex = 40 }, T("QUITTER LE TERRAIN"), 13, Style.Rouge, Style.Blanc)
+quitter.Mot.ZIndex = 41
 clic(quitter, function()
 	Action:FireServer("Sortir")
 end)
@@ -7360,10 +7618,11 @@ for i, x in {
 	{ "Passe", "PASSE", if clavier then "E : passe vers le coéquipier visé. A : ballon en l'air." else "Pousse le joystick vers un coéquipier, puis PASSE. CENTRE l'envoie en l'air." },
 	{ "Dribble", "DRIBBLE", if clavier then "Touches 1, 2, 3 : tes trois gestes. Change-les dans la BOUTIQUE, rayon DRIBBLES." else "Trois boutons, trois gestes. Change-les dans la BOUTIQUE, rayon DRIBBLES." },
 	{ "Tacle", "TACLE", "TACLE de face, GLISSADE de loin. Par derrière : faute, carton, et 40 s dehors si c'est rouge." },
-	{ "Maillot", "APPEL", "APPEL : tes coéquipiers te passent la balle." },
+	{ "Maillot", "APPEL", "APPEL : tes coéquipiers te passent la balle. Reste derrière le dernier défenseur, sinon hors-jeu !" },
+	{ "Camera", "CAMÉRA", if clavier then "Clic droit et souris pour tourner la vue. V : change de caméra." else "Glisse le doigt sur la pelouse pour tourner la vue. Le bouton caméra change de plan." },
 	{ "Piece", "PROGRESSER", "Marque, passe, défends : tout rapporte des pièces pour progresser." },
 } do
-	local c = cadre(pages["AIDE"], { Position = UDim2.fromScale(0, (i - 1) / 6), Size = U(1, 0, 1 / 6, -6), BackgroundColor3 = Style.Bleu })
+	local c = cadre(pages["AIDE"], { Position = UDim2.fromScale(0, (i - 1) / 7), Size = U(1, 0, 1 / 7, -5), BackgroundColor3 = Style.Bleu })
 	Style.arrondir(c)
 	Style.icone(c, x[1], { Position = U(0, 34, 0.5, 0), Size = O(32, 32), ImageColor3 = Style.Vif })
 	texte(c, { Position = O(68, 0), Size = U(0, 140, 1, 0), FontFace = Style.Titre, TextSize = 20, TextXAlignment = G, Text = T(x[2]) })
@@ -7468,24 +7727,34 @@ function Menu.match()
 		x.b.Visible = not seul
 		local c = Style.club(workspace:GetAttribute("Club" .. eq))
 		x.n.Text, x.trait.Visible, x.b.BackgroundColor3 = c.nom, eq == campVu, if eq == campVu then Style.Acier else Style.Bleu
-		x.q.Text = a[eq] .. "/7"
+		x.q.Text = a[eq] .. "/" .. NB
 		Style.mettreBlason(x.e, c.id)
 		local c1, c2 = Style.couleurs(eq)
 		if seul then
 			c1, c2 = clubVu.c1, clubVu.c2
 		end
-		for i = 1, 7 do
-			local id = (eq - 1) * 7 + i
+		for i = 1, NB do
+			local id = (eq - 1) * NB + i
 			local p, qui = places[id], l[id] or ""
 			local pris, choisi = qui ~= "" and qui ~= moi.Name, i == posteVu
 			p.b.Visible = eq == campVu
-			p.b.BackgroundColor3, p.m.TextColor3 = c1, if Clubs.ecart(c1, c2) > 0.5 then c2 else Style.encre(c1)
-			p.n.Text = if pris then qui elseif choisi then Style.majuscules(moi.DisplayName) else Style.majuscules(T(Config.Postes[i].nom))
-			p.n.TextColor3 = if pris then Style.Or elseif choisi then Style.Vif else Style.Blanc
-			p.bord.Color, p.bord.Thickness = if choisi and not pris then Style.Vif elseif pris then Style.Or else c2, if choisi and not pris then 4 else 2
+			local actif = choisi and not pris
+			p.m.ImageColor3, p.dos.BackgroundColor3, p.num.TextColor3 = c1, c1, if Clubs.ecart(c1, c2) > 0.5 then c2 else Style.encre(c1)
+			p.n.Text = if pris then qui elseif choisi then Style.majuscules(moi.DisplayName) else "+ " .. Style.majuscules(T(Config.Postes[i].nom))
+			p.n.TextColor3, p.fn.BackgroundColor3 = if actif then Style.Nuit else Style.Blanc, if actif then Style.Vif elseif pris then Style.Acier else Style.Nuit
+			p.bord.BackgroundColor3, p.bord.BackgroundTransparency = if actif then Style.Vif else Style.Blanc, if actif then 0.1 else 0.6
+			p.m.Size = if actif then O(52, 52) else O(44, 44)
+			-- Une vraie personne : son avatar à la place du maillot
+			local autre = pris and Players:FindFirstChild(qui)
+			local qui2 = if autre then autre.UserId else 0
+			p.tete.Visible, p.m.Visible, p.num.Visible, p.dos.Visible = qui2 > 0, qui2 <= 0, qui2 <= 0, qui2 <= 0
+			if qui2 > 0 and p.qui ~= qui2 then
+				p.qui, p.tete.Image = qui2, "rbxthumb://type=AvatarBust&id=" .. qui2 .. "&w=150&h=150"
+			end
 		end
 	end
 	quitter.Visible = mien > 0
+	poserPlaces()
 end
 function Menu.fini() -- profil arrivé : retrouve le club habituel
 	local c = Clubs.parId[moi:GetAttribute("Club")]
@@ -7496,6 +7765,7 @@ function Menu.fini() -- profil arrivé : retrouve le club habituel
 	end
 end
 function Menu.image(t) -- les modèles 3D tournent doucement
+	fond.Visible = Menu.vuePoste() == nil -- le stade en clair derrière les postes
 	if not Menu.ouvert then
 		return
 	end
@@ -7544,7 +7814,7 @@ return Menu
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="253">
+        <Item class="LocalScript" referent="261">
           <Properties>
             <string name="Name">Principal</string>
             <string name="Source"><![CDATA[-- Le téléphone du joueur : déplacements, tirs visés, caméra, sons, annonces.
@@ -7601,7 +7871,7 @@ local function maPlace()
 	return moi:GetAttribute("Place") or 0
 end
 local function monEquipe()
-	return if maPlace() > 7 then 2 else 1
+	return if maPlace() > Config.Joueurs then 2 else 1
 end
 local function sensDe(eq)
 	return (if eq == 1 then 1 else -1) * (workspace:GetAttribute("Camp") or 1)
@@ -7618,7 +7888,7 @@ local function enJeu()
 	return phase() == "Jeu" or phase() == "Arret"
 end
 local function gardien()
-	return maPlace() % 7 == 1
+	return maPlace() % Config.Joueurs == 1
 end
 
 ------------------------------------------------ commandes
@@ -7887,6 +8157,25 @@ I.camera.Activated:Connect(function()
 	jouer("Clic", 0.4)
 	I.annoncer(T(Camera.suivante()), nil, Style.Cyan, 1.2)
 end)
+-- Glisser sur la pelouse (ou clic droit) tourne la caméra
+local vueDoigt = nil
+UserInputService.InputBegan:Connect(function(e, pris)
+	local touche = e.UserInputType == Enum.UserInputType.Touch and e.Position.X > cam.ViewportSize.X * 0.42
+	if not pris and (touche or e.UserInputType == Enum.UserInputType.MouseButton2) then
+		vueDoigt = { e = e, x = e.Position.X, souris = not touche }
+	end
+end)
+UserInputService.InputChanged:Connect(function(e)
+	if vueDoigt and (e == vueDoigt.e or vueDoigt.souris and e.UserInputType == Enum.UserInputType.MouseMovement) then
+		Camera.glisser((e.Position.X - vueDoigt.x) * 844 / math.max(844, cam.ViewportSize.X))
+		vueDoigt.x = e.Position.X
+	end
+end)
+UserInputService.InputEnded:Connect(function(e)
+	if vueDoigt and e == vueDoigt.e then
+		vueDoigt = nil
+	end
+end)
 I.clavier(UserInputService.KeyboardEnabled and not UserInputService.TouchEnabled)
 
 ------------------------------------------------ repères au sol et au-dessus des têtes
@@ -7898,11 +8187,22 @@ local receveurNom = Style.texte(receveur, { Size = UDim2.new(1, 0, 0, 16), TextS
 creer("UIStroke", { Color = Style.Nuit, Thickness = 1.5 }, receveurNom)
 local receveurFleche = Style.texte(receveur, { Position = UDim2.fromOffset(0, 15), Size = UDim2.new(1, 0, 0, 16), TextSize = 18, TextColor3 = Style.Cyan, Text = "▼" })
 creer("UIStroke", { Color = Style.Nuit, Thickness = 1.5 }, receveurFleche)
+-- Le but à attaquer et le nôtre, visibles de partout
+local buts = {}
+for i, x in { { "Tir", Style.Or }, { "Gant", Style.Cyan } } do
+	local p = creer("Part", { Name = "RepereBut", Anchored = true, CanCollide = false, CanTouch = false, CanQuery = false, Transparency = 1, Size = V(1, 1, 1) }, workspace)
+	local g = creer("BillboardGui", { Name = "Repere", Size = UDim2.fromOffset(22, 22), AlwaysOnTop = true, LightInfluence = 0, Enabled = false }, p)
+	local f = Style.cadre(g, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Style.Nuit, BackgroundTransparency = 0.45 })
+	Style.arrondir(f, "rond")
+	Style.contour(f, x[2], 1.5)
+	Style.icone(f, x[1], { Size = UDim2.fromScale(0.7, 0.7), ImageColor3 = x[2] })
+	buts[i] = { p = p, g = g }
+end
 -- Le coéquipier que la passe va trouver : même choix que l'arbitre
 local function prevu(dir, ici)
 	local mieux, qui, eq = 0, nil, monEquipe()
-	for i = 1, 7 do
-		local id = (eq - 1) * 7 + i
+	for i = 1, Config.Joueurs do
+		local id = (eq - 1) * Config.Joueurs + i
 		local m = id ~= maPlace() and corps(id)
 		local r = m and m:FindFirstChild("HumanoidRootPart")
 		if r then
@@ -8078,6 +8378,14 @@ local RECUS = {
 			Gestes.jouer(m, a.g, 1)
 		end
 	end,
+	HorsJeu = function(h)
+		jouer("Sifflet", 0.6)
+		ferveur = math.max(ferveur, 0.3)
+		I.annoncer(T("HORS-JEU"), h.nom, Style.Or, 2)
+		if not jaiLaBalle() then
+			plan = os.clock() + 1.7
+		end
+	end,
 	Avantage = function(a)
 		local c = Style.club(workspace:GetAttribute("Club" .. a.eq))
 		I.annoncer(T("AVANTAGE"), T("Jouez ! L'arbitre laisse continuer"), c.c1, 1.8)
@@ -8152,10 +8460,10 @@ local RECUS = {
 		I.but(b, 3.4)
 		-- Le buteur fête, ses partenaires aussi, les autres baissent la tête
 		task.delay(0.9, function()
-			for id = 1, 14 do
+			for id = 1, 2 * Config.Joueurs do
 				local m = corps(id)
 				if m then
-					local ami = (if id <= 7 then 1 else 2) == b.eq
+					local ami = (if id <= Config.Joueurs then 1 else 2) == b.eq
 					task.delay(math.random() * 0.5, function()
 						local g = if id == b.n then b.joie elseif ami then "Bras" elseif math.random() < 0.6 then "Deception" else nil
 						if g and phase() == "But" then
@@ -8232,7 +8540,7 @@ RunService:BindToRenderStep("Courir", Enum.RenderPriority.Input.Value + 1, funct
 		end
 		local v = (if veut then Config.Vitesse.course else Config.Vitesse.marche) * (1 + Config.talent(moi, "Vitesse")) * (if jaiLaBalle() then Config.Vitesse.balle else 1) * (if charge then 0.72 else 1)
 		local but = d * v
-		elan += (but - elan) * math.min(1, dt * (if d.Magnitude < 0.05 then 9 else 7.5))
+		elan += (but - elan) * math.min(1, dt * (if d.Magnitude < 0.05 then 6.5 else 4.6))
 		if elan.Magnitude < 0.6 and d.Magnitude < 0.05 then
 			elan = Vector3.zero
 		end
@@ -8243,6 +8551,7 @@ end)
 
 ------------------------------------------------ chaque image
 local vue = Vector2.zero
+local debutPresentation = nil
 local derniereSeconde, derniereRadar = 0, 0
 RunService.RenderStepped:Connect(function(dt)
 	local t = os.clock()
@@ -8267,6 +8576,9 @@ RunService.RenderStepped:Connect(function(dt)
 	local surTerrain = place > 0 and r ~= nil and not Menu.ouvert
 	I.toile.Visible = surTerrain and enJeu()
 	I.affiche(ph == "Presentation" and not Menu.ouvert)
+	if ph ~= "Presentation" then
+		debutPresentation = nil
+	end
 	if ph ~= "Fin" then
 		I.bilan(nil)
 	end
@@ -8275,9 +8587,27 @@ RunService.RenderStepped:Connect(function(dt)
 		-- le ralenti la dirige
 	elseif Menu.ouvert or place == 0 or not r then
 		Menu.image(t)
-		Camera.survol(t, dt, V(0, 0, 0), 118, 46, 0.05)
+		local o, vise, angle = Menu.vuePoste()
+		if o then -- choix du poste : on voit tout le terrain depuis notre but
+			Camera.fixe(o, vise, dt, angle, 30)
+		else
+		Camera.survol(t, dt, V(0, 0, 0), 112, 44, 0.035)
+		end
 	elseif ph == "Presentation" then
-		Camera.fixe(V(-46, 7, math.sin(t * 0.35) * 46), V(0, 4, math.sin(t * 0.35) * 30), dt, 52, 4)
+		-- On sort du tunnel, puis on passe devant les joueurs
+		debutPresentation = debutPresentation or t
+		local u = t - debutPresentation
+		if u < 0.1 then
+			Camera.couper()
+		end
+		if u < 3.6 then
+			local k = u / 3.6
+			k = k * k * (3 - 2 * k)
+			Camera.fixe(V(-Config.DemiLargeur - 44 + k * 52, 6.4, 0), V(0, 12 - k * 6, 0), dt, 66, 30)
+		else
+			local z = math.sin((u - 3.6) * 0.5) * 44 - 20
+			Camera.fixe(V(-50, 8, z), V(0, 4, z * 0.7), dt, 54, 3)
+		end
 	elseif t < plan and workspace:FindFirstChild("Arbitre") and workspace.Arbitre:FindFirstChild("HumanoidRootPart") then
 		local q = workspace.Arbitre.HumanoidRootPart.CFrame
 		Camera.fixe(q * V(4.6, 2.2, -9.5), q * V(-0.6, 1.6, 0), dt, 42, 9)
@@ -8289,14 +8619,14 @@ RunService.RenderStepped:Connect(function(dt)
 	elseif ph == "Fin" or ph == "MiTemps" then
 		local m = ph == "Fin" and corps(arretFilm)
 		local q = m and m:FindFirstChild("HumanoidRootPart")
-		Camera.survol(t, dt, if q then q.CFrame.Position * plat else V(0, 0, 0), if q then 15 else 90, if q then 6 else 34, 0.18)
+		Camera.survol(t, dt, if q then q.CFrame.Position * plat else V(0, 0, 0), if q then 15 else 104, if q then 6 else 38, 0.18)
 	else
-		Camera.jeu(dt, r, sensDe(monEquipe()), Ballon.p, jaiLaBalle(), sprint and elan.Magnitude > 22, gardien())
+		Camera.jeu(dt, r, sensDe(monEquipe()), Ballon.p, jaiLaBalle(), sprint and elan.Magnitude > 17, gardien())
 	end
 	-- Boutons selon la situation
 	if I.toile.Visible then
 		local mien = jaiLaBalle()
-		local amie = Ballon.porteur > 0 and (if Ballon.porteur > 7 then 2 else 1) == monEquipe()
+		local amie = Ballon.porteur > 0 and (if Ballon.porteur > Config.Joueurs then 2 else 1) == monEquipe()
 		local proche = Ballon.libre and (Ballon.p - r.CFrame.Position).Magnitude < 16
 		if mien and gardien() and ph == "Jeu" then
 			I.roles({ "Degage", "Passe", nil, nil })
@@ -8339,6 +8669,10 @@ RunService.RenderStepped:Connect(function(dt)
 		local couleur = if force() > 0.88 then Style.Rouge else Style.Vif
 		anneauBord.Color, pointMire.BackgroundColor3 = couleur, couleur
 	end
+	for i, x in buts do
+		x.g.Enabled = I.toile.Visible
+		x.p.CFrame = CFrame.new(0, CAGE.hauteur + 7, (if i == 1 then L else -L) * sensDe(monEquipe()))
+	end
 	-- Flèches
 	fleche.Enabled, fleche.Adornee = surTerrain and enJeu() and Camera.mode ~= 0, r
 	local q = if surTerrain and jaiLaBalle() and not charge then prevu(regard(), r.CFrame.Position) else nil
@@ -8369,6 +8703,7 @@ local function suivrePlace()
 	if maPlace() > 0 then
 		Menu.ouvrir(false)
 		I.fondu()
+		Camera.versBut(sensDe(monEquipe()))
 		Camera.couper()
 		elan, endurance, sprint, ruee, sol = Vector3.zero, 1, false, nil, 0
 	else
@@ -8383,7 +8718,7 @@ moi:SetAttribute("InterfacePrete", true)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="254">
+        <Item class="ModuleScript" referent="262">
           <Properties>
             <string name="Name">Ralenti</string>
             <string name="Source"><![CDATA[-- Le ralenti des buts : les cinq dernières secondes, rejouées avec des doubles des joueurs.
@@ -8392,6 +8727,7 @@ local Gestes = require(script.Parent:WaitForChild("Gestes"))
 local Ballon = require(script.Parent:WaitForChild("Ballon"))
 local Camera = require(script.Parent:WaitForChild("Camera"))
 local V = Vector3.new
+local Config = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config"))
 local Ralenti = { actif = false }
 local DUREE, PAS = 5, 1 / 30
 local images, gestes = {}, {}
@@ -8409,7 +8745,7 @@ function Ralenti.enregistrer(corps)
 	end
 	dernier = t
 	local i = { t = t, b = Ballon.p, c = {} }
-	for id = 1, 14 do
+	for id = 1, 2 * Config.Joueurs do
 		local m = corps(id)
 		local r = m and m:FindFirstChild("HumanoidRootPart")
 		if r then
@@ -8462,7 +8798,7 @@ function Ralenti.jouer(but, corps, encore, but3d)
 	Ralenti.actif = true
 	local doubles, caches = {}, {}
 	local ok, err = pcall(function()
-		for id = 1, 14 do
+		for id = 1, 2 * Config.Joueurs do
 			local m = corps(id)
 			if m and m:FindFirstChild("HumanoidRootPart") then
 				doubles[id] = doubler(m)
@@ -8535,7 +8871,7 @@ return Ralenti
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="255">
+        <Item class="ModuleScript" referent="263">
           <Properties>
             <string name="Name">Style</string>
             <string name="Source"><![CDATA[-- Identité visuelle : habillage d'une chaîne sportive. Noir encre, blanc, un seul vert ; lettres hautes, angles nets.
@@ -8658,7 +8994,7 @@ return Style
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="256">
+  <Item class="Workspace" referent="264">
     <Properties>
       <string name="Name">Workspace</string>
       <Vector3 name="GlobalWind">
@@ -8669,7 +9005,7 @@ return Style
       <bool name="NeedsPivotMigration">false</bool>
       <bool name="StreamingEnabled">false</bool>
     </Properties>
-    <Item class="Terrain" referent="257">
+    <Item class="Terrain" referent="265">
       <Properties>
         <string name="Name">Terrain</string>
         <bool name="Decoration">false</bool>
