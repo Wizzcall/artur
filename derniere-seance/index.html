@@ -5,73 +5,80 @@
 <title>Dernière Séance</title>
 <meta name="claude:search" content="Jeu d'horreur 3D à la première personne pour téléphone, en français, de 1 à 4 joueurs. Dans un cinéma vide, Zip, un hérisson de dessin animé devenu monstrueux, sort de l'écran et disparaît. Il faut trouver cinq fusibles et fuir, avec un micro qui trahit la voix et trois fins au hasard.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@400;600&family=Limelight&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Limelight&family=Montserrat:wght@600;800&display=swap">
 <style>
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;margin:0;overflow:hidden;background:#050304;touch-action:none;overscroll-behavior:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-body{color-scheme:dark;color:#efe6d3;font:17px/1.45 "Josefin Sans",system-ui,sans-serif}
+html,body{height:100%;margin:0;overflow:hidden;background:#0b0c10;touch-action:none;overscroll-behavior:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+body{color-scheme:dark;color:#fff;font:600 16px/1.35 Montserrat,system-ui,sans-serif}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 [hidden]{display:none!important}
-.full{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:14px;padding:24px 24px max(28px,6vh);text-align:center}
-h1,h2{font:400 clamp(44px,13vw,84px)/.95 Limelight,Georgia,serif;margin:0;text-wrap:balance}
-h2{font-size:clamp(34px,10vw,60px)}
-#title{background:linear-gradient(#0500,#050304d9 72%)}
-p{margin:0;max-width:34ch}
-button{font:600 18px/1 "Josefin Sans",system-ui,sans-serif;color:#fff6e4;background:#a30d14;border:0;border-radius:4px;min-height:52px;padding:6px 26px 2px;cursor:pointer;touch-action:manipulation}
-button.alt{background:#2b2321}
-button:focus-visible{outline:3px solid #f0c96a;outline-offset:3px}
-small{font-size:14px;color:#c0b29c}
+h1,h2{font-weight:800;font-size:clamp(34px,10vw,60px);line-height:1;margin:0;letter-spacing:-.02em;text-wrap:balance}h2{font-size:30px}
+p{margin:0;max-width:36ch}small{font-size:13px;color:#d3d7e0;max-width:44ch}
+button{font:800 17px/1.1 Montserrat,system-ui,sans-serif;color:#fff;background:#0b7a3b;border:0;border-radius:10px;min-height:50px;padding:8px 20px;cursor:pointer;touch-action:manipulation}
+button.alt{background:#3a3f4b}button:disabled{opacity:.45;cursor:default}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.full{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center;overflow:auto;touch-action:pan-y}
+#title{justify-content:space-between;padding-block:max(28px,6vh) max(20px,4vh)}
+#title h1{text-shadow:0 3px 0 #0009,0 0 24px #000b}
+.bas{display:flex;flex-direction:column;gap:10px;align-items:center;width:min(380px,100%);background:#14161ce6;border-radius:16px;padding:16px}
+.bas #go{width:100%;min-height:60px;font-size:22px}
 .ligne{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center}
-input[type=text]{width:180px;height:52px;padding:4px 14px 0;font:600 18px "Josefin Sans",system-ui,sans-serif;color:#fff6e4;background:#15100fe0;border:1px solid #8a6a3a;border-radius:4px;user-select:text;-webkit-user-select:text}
-#vies{position:absolute;top:21px;right:66px;color:#ff3b3f;letter-spacing:3px}
-#chrono{position:absolute;top:98px;left:0;right:0;text-align:center;font:400 40px Limelight,Georgia,serif;color:#ff5a4a;text-shadow:0 0 8px #000}
-#passer{position:absolute;right:14px;bottom:18px;pointer-events:auto}
-#mic{position:absolute;left:50%;bottom:34px;width:130px;height:6px;margin-left:-65px;background:#fff2}#mic i{display:block;height:100%;width:0;background:#ff5a4a}#mic span{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:13px}
-#hud.parvis>#reels{display:none}
-#hud.cine>:not(#sub,#passer){display:none!important}
-#end{background:#050304}
-#hud{position:fixed;inset:0;pointer-events:none}
-#reels{position:absolute;top:16px;left:16px;display:flex;gap:2px}
-#reels svg{width:24px;height:24px;opacity:.28}#reels svg.on{opacity:1;color:#ff3b3f}
-#nav{position:absolute;top:14px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;font-weight:600}
-#arrow{width:26px;height:26px}
-#goal{position:absolute;top:60px;left:16px;right:16px;text-align:center;text-shadow:0 1px 6px #000,0 0 2px #000;transition:opacity .6s}
-#sub{position:absolute;left:20px;right:20px;bottom:30vh;text-align:center;font-size:21px;text-shadow:0 1px 8px #000,0 0 3px #000;transition:opacity .3s}
-#pause{position:absolute;top:8px;right:10px;width:48px;min-height:48px;padding:0;background:#0006;pointer-events:auto}
-#act{position:absolute;right:22px;bottom:15vh;min-width:104px;height:104px;border-radius:52px;padding:4px 18px 0;pointer-events:auto;border:2px solid #f0c96a}
-#stam{position:absolute;left:50%;bottom:22px;width:130px;height:4px;margin-left:-65px;background:#fff2;transition:opacity .4s}
-#stam i{display:block;height:100%;background:#efe6d3}
-#stick{position:absolute;width:120px;height:120px;margin:-60px;border-radius:50%;border:2px solid #fff4}
-#stick i{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:#fff5}
+input[type=text]{width:100%;height:48px;padding:0 14px;font:600 17px Montserrat,system-ui,sans-serif;color:#fff;background:#262a33;border:1px solid #6d7484;border-radius:10px;text-align:center;user-select:text;-webkit-user-select:text}
+input[type=range]{width:100%;height:40px;accent-color:#19b25a}label{display:grid;gap:4px;width:min(300px,80vw);text-align:left}
+#menu,#shop,#end{background:#14161cf2}
+#solde{background:#262a33;border-radius:20px;padding:6px 16px}
+#cartes{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;width:min(760px,100%)}
+.carte{flex:1 1 210px;display:flex;flex-direction:column;gap:8px;background:#262a33;border-radius:14px;padding:14px;text-align:left;border-top:5px solid #2f86e0}.carte.peur{border-color:#f0a92e}.carte.zip{border-color:#e2453c}
+.carte span{font-size:14px;color:#d3d7e0;flex:1}.carte button{min-height:46px;font-size:15px}
+#hud{position:fixed;inset:0;pointer-events:none}#hud button{pointer-events:auto}
+.pill{background:#14161cc7;border-radius:20px;padding:0 14px;height:38px;display:flex;align-items:center;gap:8px;font-weight:800}
+#gauche{position:absolute;top:10px;left:10px;display:flex;gap:6px}#gauche svg{width:18px;height:18px;color:#f5cd30}
+#vies{color:#ff6259;letter-spacing:2px}#vies:empty{display:none}
+#droite{position:absolute;top:8px;right:10px;display:flex;gap:6px}#droite button{min-height:44px;min-width:44px;padding:0 12px;background:#14161cc7;font-size:14px}
+#goal{position:absolute;top:60px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 20px);height:auto;min-height:38px;padding-block:6px;font-size:15px;text-align:left}
+#nav{display:flex;align-items:center;gap:5px;white-space:nowrap;color:#f5cd30}#arrow{width:20px;height:20px}
+#chrono{position:absolute;top:112px;left:0;right:0;text-align:center;font-weight:800;font-size:38px;color:#ff6259;text-shadow:0 2px 6px #000}
+#sub{position:absolute;left:50%;transform:translateX(-50%);width:max-content;max-width:min(88vw,520px);bottom:36vh;text-align:center;font-size:17px;background:#14161cc7;border-radius:12px;padding:8px 14px;transition:opacity .25s}
+#pad{position:absolute;right:12px;bottom:max(18px,3vh);display:grid;grid-template-columns:repeat(2,78px);gap:8px;justify-items:stretch;direction:rtl}
+#pad button{height:64px;border-radius:32px;padding:0 4px;font-size:13px;background:#14161cc7;border:2px solid #fff6;direction:ltr}#pad button.on{background:#0b7a3b;border-color:#fff}
+#pad #act{grid-column:1/-1;background:#0b7a3b;border-color:#fff;font-size:16px}#pad #bEsq{background:#1c5fa8}#pad #bPeur{background:#8f5a00}#pad #bBoule,#pad #bDisp{background:#a82c25}
+#stam{position:absolute;left:50%;bottom:14px;width:130px;height:8px;margin-left:-65px;background:#0008;border-radius:4px;overflow:hidden;transition:opacity .4s}#stam i{display:block;height:100%;background:#3fd07a}
+#mic{position:absolute;left:12px;top:110px;width:92px;height:8px;background:#0008;border-radius:4px}#mic i{display:block;height:100%;width:0;background:#ff6259;border-radius:4px}#mic span{position:absolute;left:0;top:11px;font-size:12px}
+#stick{position:absolute;width:120px;height:120px;margin:-60px;border-radius:50%;background:#14161c80;border:2px solid #fff5}#stick i{position:absolute;left:33px;top:33px;width:50px;height:50px;border-radius:50%;background:#fffb}
+#passer{position:absolute;right:14px;bottom:18px}
+#hud.parvis #gauche{display:none}#hud.cine>:not(#sub,#passer){display:none!important}#hud.cine #sub{background:none}
 #slats{position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(#0a0402 0 4.4vh,#0a040200 5vh 10.4vh,#0a0402 11vh)}
-#menu,#end{justify-content:center}#menu{background:#050304e8}
-label{display:grid;gap:8px;width:min(300px,80vw);text-align:left}
-input{width:100%;height:44px;accent-color:#d2232a}
-@media(max-height:480px){#title h1{font-size:38px}#title small:last-child{display:none}#chrono{top:74px;font-size:30px}.full{gap:8px;padding-block:12px}h1{font-size:44px}h2{font-size:34px}.full p{max-width:70ch}button{min-height:44px}#act{width:92px;height:92px;bottom:9vh}#sub{bottom:16vh}#goal{top:52px}}
+@media(max-height:480px){.full{gap:8px;padding:10px;justify-content:safe center}#title{flex-direction:row;justify-content:space-between}#title h1{font-size:34px;align-self:flex-start;text-align:left}.bas{padding:10px;gap:7px;width:320px}.bas #go{min-height:46px}.bas small:last-child{display:none}button{min-height:44px}label{gap:0}#goal{top:10px;max-width:46%}#chrono{top:56px;font-size:28px}#sub{bottom:16vh}#pad button{height:56px}#mic{top:62px}}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 <div id="slats" hidden></div>
 <div id="hud" hidden>
-  <div id="reels"></div><div id="vies" aria-label="Vies"></div>
-  <div id="nav" hidden><svg id="arrow" viewBox="0 0 24 24" fill="#ff3b3f"><path d="M12 2 20 21 12 16.5 4 21Z"/></svg><span id="dist"></span></div>
-  <div id="goal"></div><div id="chrono" hidden></div><div id="sub" aria-live="polite"></div>
-  <button id="pause" aria-label="Pause">II</button><button id="passer" class="alt" hidden>Passer</button>
-  <div id="stick" hidden><i></i></div>
-  <button id="act" hidden></button>
+  <div id="gauche"><div class="pill"><svg viewBox="0 0 24 24" fill="currentColor" aria-label="Fusibles"><path d="M7 2h10v4H7zM8 7h8v10H8zM7 18h10v4H7z"/></svg><span id="fus">0 / 5</span></div><div id="vies" class="pill" aria-label="Vies"></div></div>
+  <div id="droite"><button id="bShop" hidden>Boutique</button><button id="bVue" hidden>Vue</button><button id="pause" aria-label="Pause">II</button></div>
+  <div id="goal" class="pill" hidden><div id="nav"><svg id="arrow" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 20 21 12 16.5 4 21Z"/></svg><span id="dist"></span></div><span id="goalT"></span></div>
+  <div id="chrono" hidden></div><div id="sub" aria-live="polite" style="opacity:0"></div>
+  <button id="passer" class="alt" hidden>Passer</button><div id="stick" hidden><i></i></div>
+  <div id="pad"><button id="act" hidden></button><button id="bCourir" hidden></button><button id="bAcc" hidden></button><button id="bEsq" hidden></button><button id="bPeur" hidden></button><button id="bBoule" hidden></button><button id="bDisp" hidden></button></div>
   <div id="stam"><i></i></div><div id="mic" hidden><i></i><span>Micro</span></div>
 </div>
 <section id="title" class="full">
   <h1>Dernière Séance</h1>
-  <p>Ce soir, Zip sort de l’écran.</p>
-  <div class="ligne"><input id="nom" type="text" maxlength="14" placeholder="Ton pseudo" aria-label="Ton pseudo" autocomplete="off"><button id="go" disabled>Chargement…</button></div>
-  <div class="ligne"><button id="micro" class="alt">Activer le micro</button><claude-share></claude-share></div>
-  <small id="microT">Avec le micro, il entend ta vraie voix. Courir ne fait pas de bruit.</small>
-  <small>Horreur, sursauts et flashs lumineux. Casque conseillé.</small>
+  <div class="bas">
+    <input id="nom" type="text" maxlength="14" placeholder="Ton pseudo" aria-label="Ton pseudo" autocomplete="off">
+    <button id="go" disabled>Chargement…</button>
+    <div class="ligne"><button id="shopT" class="alt">Boutique</button><button id="micro" class="alt">Activer le micro</button><claude-share></claude-share></div>
+    <small id="microT">Avec le micro, Zip entend ta vraie voix. Courir ne fait pas de bruit.</small>
+    <small>Horreur, sursauts et flashs lumineux.</small>
+  </div>
+</section>
+<section id="shop" class="full" hidden>
+  <h2>Boutique</h2><div id="solde"></div><div id="cartes"></div>
+  <small>Les tickets se gagnent en jouant. Il n’y a pas d’argent réel ici.</small><button id="fermer">Fermer</button>
 </section>
 <section id="menu" class="full" hidden>
-  <h2>Entracte</h2>
+  <h2>Pause</h2>
   <label>Sensibilité du regard<input id="sens" type="range" min="0.4" max="2.2" step="0.1" value="1"></label>
   <label>Volume<input id="vol" type="range" min="0" max="1" step="0.05" value="0.9"></label>
   <label>Sensibilité du micro<input id="msens" type="range" min="0.5" max="2" step="0.1" value="1"></label>
@@ -79,7 +86,7 @@ input{width:100%;height:44px;accent-color:#d2232a}
 </section>
 <section id="end" class="full" hidden>
   <h2 id="endT"></h2><p id="endP"></p><p id="score"></p>
-  <button id="again">Retour devant le cinéma</button>
+  <div class="ligne"><button id="again">Rejouer</button><button id="shopE" class="alt">Boutique</button></div>
 </section>
 <script src="vendor/three.min.js"></script>
 <script src="audio.js"></script>

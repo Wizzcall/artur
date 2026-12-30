@@ -134,28 +134,22 @@ const faisceauMat = (c, o, h) => new T.ShaderMaterial({ uniforms: { c: { value: 
   vertexShader: `varying float k,f;void main(){k=clamp(position.y/${h.toFixed(1)}+.5,0.,1.);vec4 p=modelViewMatrix*vec4(position,1.);f=abs(dot(normalize(normalMatrix*normal),normalize(-p.xyz)));gl_Position=projectionMatrix*p;}`,
   fragmentShader: 'varying float k,f;uniform vec3 c;uniform float o;void main(){gl_FragColor=vec4(c*o*k*k*smoothstep(0.,.7,f),1.);}' });
 
-// Un joueur : blouson de couleur, lampe à la main
-const COULEURS = ['#c43a2c', '#2f78c4', '#3f9a56', '#c79a2a'];
+// Un joueur : bonhomme en blocs, lampe à la main
+const COULEURS = ['#e2453c', '#2f86e0', '#3fb35c', '#f0a92e'], PEAU = '#f5cd30';
+const visageBloc = () => canvasTex(512, 256, (x, w, h) => { x.fillStyle = PEAU; x.fillRect(0, 0, w, h); x.fillStyle = '#15151a'; for (const s of [-1, 1]) { x.beginPath(); x.ellipse(w / 4 + s * 26, 104, 9, 17, 0, 0, 7); x.fill(); } x.strokeStyle = '#15151a'; x.lineWidth = 9; x.lineCap = 'round'; x.beginPath(); x.arc(w / 4, 128, 44, .45, Math.PI - .45); x.stroke(); });
 function makeJoueur(slot) {
-  const root = new T.Group(), body = new T.Group(); root.add(body); const veste = COULEURS[slot % 4], noir = '#1d212b', peau = '#c99f86', L = .29;
-  const node = (parent, x, y, z, parts) => { const g = new T.Group(); g.position.set(x, y, z); parent.add(g); const m = new T.Mesh(fuse(parts), matVC); m.castShadow = true; g.add(m); return g; };
-  const prof = [[.001, -.12], [.18, -.12], [.185, .06], [.18, .3], [.2, .48], [.2, .57], [.13, .66], [.07, .69]].map(a => new T.Vector2(...a));
-  const torso = node(body, 0, .92, 0, [[new T.LatheGeometry(prof, 24), veste, [0, 0, 0], [0, 0, 0], [1, 1, .68]], [cyl(.186, .186, .05, 24), noir, [0, -.09, 0], [0, 0, 0], [1, 1, .68]], [new T.TorusGeometry(.085, .035, 8, 20), veste, [0, .66, -.01], [Math.PI / 2, 0, 0]], [cyl(.05, .055, .14), peau, [0, .7, 0]], [box(.012, .5, .02), '#d8d8d8', [0, .28, .125]]]);
-  const head = new T.Mesh(headGeo(), lam0({ map: Tex.face() })); head.position.set(0, .87, .01); torso.add(head); head.castShadow = true;
-  const hair = new T.Mesh(ball(.148, 20, 14), lam0({ color: ['#17110d', '#5a3a1c', '#2a1a12', '#8a6a3a'][slot % 4] })); hair.scale.set(.96, .98, 1); hair.position.set(0, .065, -.035); head.add(hair);
-  const arms = [], legs = [];
-  for (const s of [-1, 1]) {
-    const up = node(torso, s * .215, .54, 0, [[cyl(.058, .05, L), veste, [0, -L / 2, 0]], [ball(.064), veste]]), lo = node(up, 0, -L, 0, [[ball(.05), veste], [cyl(.05, .042, L), veste, [0, -L / 2, 0]], [ball(.042), peau, [0, -L - .03, 0], [0, 0, 0], [.8, 1.3, .6]]]); arms.push({ up, lo });
-    const th = node(body, s * .09, .84, 0, [[cyl(.082, .062, .42), noir, [0, -.21, 0]]]), sh = node(th, 0, -.42, 0, [[ball(.062), noir], [cyl(.062, .05, .38), noir, [0, -.19, 0]], [box(.09, .075, .25), '#d8d4cc', [0, -.38, .05]]]); legs.push({ th, sh });
-  }
-  const lampe = new T.Mesh(fuse([[cyl(.022, .022, .16), '#222', [0, 0, 0], [Math.PI / 2, 0, 0]], [cyl(.036, .024, .05), '#555', [0, 0, .09], [Math.PI / 2, 0, 0]]]), matVC); lampe.position.set(0, -L - .05, .04); lampe.rotation.x = Math.PI / 2 - .1; arms[0].lo.add(lampe);
-  const cone = new T.Mesh(new T.ConeGeometry(1.1, 5, 24, 1, true), faisceauMat(0xfff0d6, .16, 5)); cone.rotation.x = -Math.PI / 2; cone.position.z = 2.6; lampe.add(cone);
+  const root = new T.Group(), body = new T.Group(); root.add(body); const c = COULEURS[slot % 4], U = .34, mat = o => new T.MeshPhongMaterial({ shininess: 22, specular: 0x222222, emissive: o.map ? 0xffffff : o.color, emissiveMap: o.map || null, emissiveIntensity: .13, ...o });
+  const bloc = (p, w, h, d, col, x, y, z) => { const g = new T.Group(); g.position.set(x, y, z); p.add(g); const m = new T.Mesh(box(w - .012, h - .008, d - .012), mat({ color: col })); m.position.y = -h / 2; m.castShadow = true; g.add(m); return g; };
+  const torso = bloc(body, U * 2, U * 2, U, c, 0, U * 4, 0); const head = new T.Group(); head.position.y = 0; torso.add(head); const hm = new T.Mesh(new T.CylinderGeometry(.2, .2, .38, 28, 1), [mat({ map: visageBloc() }), mat({ color: PEAU }), mat({ color: PEAU })]); hm.position.y = .2; hm.rotation.y = -Math.PI / 2; hm.castShadow = true; head.add(hm);
+  const bord = new T.Mesh(new T.CylinderGeometry(.13, .13, .05, 20), mat({ color: PEAU })); bord.position.y = .41; head.add(bord);
+  const arms = [], legs = []; for (const s of [-1, 1]) { const up = bloc(torso, U, U * 2, U, PEAU, s * U * 1.5, 0, 0), lo = new T.Group(); lo.position.y = -U * 2; up.add(lo); arms.push({ up, lo }); const th = bloc(body, U, U * 2, U, '#2b3a55', s * U * .5, U * 2, 0), sh = new T.Group(); th.add(sh); legs.push({ th, sh }); }
+  const lampe = new T.Mesh(fuse([[cyl(.035, .035, .26), '#222', [0, 0, .06], [Math.PI / 2, 0, 0]], [cyl(.06, .04, .08), '#666', [0, 0, .22], [Math.PI / 2, 0, 0]]]), matVC); lampe.rotation.x = Math.PI / 2; lampe.position.y = .02; arms[0].lo.add(lampe);
+  const cone = new T.Mesh(new T.ConeGeometry(1.1, 5, 24, 1, true), faisceauMat(0xfff0d6, .12, 5)); cone.rotation.x = -Math.PI / 2; cone.position.z = 2.7; lampe.add(cone);
   return { root, body, torso, head, arms, legs, cone, ph: 0 };
 }
-function marcheJoueur(f, d, dt, tangage) { // d : distance parcourue
-  f.ph += d * 3.4; const k = f.k = (f.k || 0) + (Math.min(1, d / dt / 2) - (f.k || 0)) * Math.min(1, dt * 9), s = Math.sin(f.ph), [R, L] = f.arms;
-  f.legs.forEach((l, i) => { const a = Math.sin(f.ph + i * Math.PI); l.th.rotation.x = -a * .55 * k; l.sh.rotation.x = Math.max(0, Math.cos(f.ph + i * Math.PI)) * .8 * k; }); f.body.position.y = -Math.abs(s) * .03 * k;
-  R.up.rotation.x = -.75; R.lo.rotation.x = -.75; L.up.rotation.x = s * .5 * k; L.lo.rotation.x = -.25 - k * .4; f.head.rotation.x = -(tangage || 0) * .6; f.body.rotation.x = k * .06;
+function marcheJoueur(f, d, dt, acc) { // d : distance parcourue, acc : accroupi
+  f.ph += d * 3; const k = f.k = (f.k || 0) + (Math.min(1, d / dt / 2) - (f.k || 0)) * Math.min(1, dt * 9), s = Math.sin(f.ph), [R, L] = f.arms, a = f.a = (f.a || 0) + ((acc ? 1 : 0) - (f.a || 0)) * Math.min(1, dt * 12);
+  f.legs.forEach((l, i) => { l.th.scale.y = 1 - a * .5; l.th.position.y = .68 - a * .34; l.th.rotation.x = (i ? 1 : -1) * s * .75 * k; }); f.torso.position.y = 1.36 - a * .34; f.torso.rotation.x = a * .3; R.up.rotation.x = -Math.PI / 2 - a * .3; L.up.rotation.x = -s * .75 * k; f.head.rotation.x = -a * .3;
 }
 // Il frappe contre la toile
 function frappe(f, ph) { const s = Math.sin(ph), b = Math.max(0, s), [R, L] = f.arms; R.up.rotation.x = -2.1 - b * .3; R.lo.rotation.x = -.7 + b * .5; L.up.rotation.x = -2.1 - (.9 - b) * .3; L.lo.rotation.x = -.7 + (1 - b) * .5; f.cone.visible = false; }

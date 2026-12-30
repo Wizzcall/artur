@@ -17,7 +17,7 @@ const Lieu = (() => {
     const [ci, cj] = L.cell(p), push = (x0, z0, x1, z1) => { const nx = Math.min(x1, Math.max(x0, p.x)), nz = Math.min(z1, Math.max(z0, p.z)), dx = p.x - nx, dz = p.z - nz, d = Math.hypot(dx, dz); if (d < r && d > 1e-5) { p.x = nx + dx / d * r; p.z = nz + dz / d * r; } };
     for (let j = cj - 1; j <= cj + 1; j++) for (let i = ci - 1; i <= ci + 1; i++) if (!L.ouvert(i, j)) { const x = (i - AX) * CASE, z = (j - AZ) * CASE; push(x, z, x + CASE, z + CASE); }
   };
-  L.voit = (a, b) => { const n = Math.ceil(Math.hypot(a.x - b.x, a.z - b.z) / .2); for (let k = 1; k < n; k++) { const t = k / n; if (!L.vide(...L.cell({ x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t }))) return false; } return true; };
+  L.voit = (a, b, test = L.vide) => { const n = Math.ceil(Math.hypot(a.x - b.x, a.z - b.z) / .2); for (let k = 1; k < n; k++) { const t = k / n; if (!test(...L.cell({ x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t }))) return false; } return true; };
   L.chemin = (a, b) => {
     const s = L.cell(a), e = L.cell(b), K = (i, j) => j * W + i, from = new Int32Array(W * H).fill(-2), q = [K(...s)]; from[q[0]] = -1; const but = K(...e);
     for (let n = 0; n < q.length; n++) { const k = q[n]; if (k === but) { const o = []; for (let c = k; from[c] !== -1; c = from[c]) o.push([c % W, c / W | 0]); return o.reverse(); } const i = k % W, j = k / W | 0; for (const [x, y] of [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]]) if (L.ouvert(x, y) && from[K(x, y)] === -2) { from[K(x, y)] = k; q.push(K(x, y)); } } return [];

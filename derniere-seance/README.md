@@ -10,6 +10,8 @@ Jeu d'horreur 3D à la première personne, pour téléphone et ordinateur, de 1 
 
 Zip voit très bien et entend la vraie voix du joueur si le micro est activé. Courir ne fait pas de bruit. Le son est mesuré sur l'appareil ; seul un niveau de 0 à 1 est partagé avec les coéquipiers.
 
+Les joueurs sont des bonshommes en blocs qui marchent, courent et s'accroupissent (accroupi, on est caché par les fauteuils et les meubles). Trois options s'achètent avec des tickets gagnés en jouant, sans argent réel : l'esquive, effrayer tout le monde et devenir Zip (les deux dernières à partir de 2 joueurs).
+
 ## Fichiers
 - `game.js` : rendu, joueur, comportement du monstre, scènes, sursauts, fins.
 - `lieu.js` : plan et décor du cinéma. `parvis.js` : les quatre entrées. `extrait.js` : la bande-annonce.
