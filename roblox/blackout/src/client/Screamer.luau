@@ -36,26 +36,23 @@ end
 
 -- Pose du visage. p : 0 loin -> 1 collé à la caméra ; ouverture : 0 -> 1
 function Screamer.poser(camera, p, ouverture, t, secousse, renverse)
-	local tete = modele:FindFirstChild("Tete")
-	local machoire, bouche = modele:FindFirstChild("Machoire"), modele:FindFirstChild("Bouche")
-	local distance = 7 - 4.75 * p
-	-- La tête est à (0 ; 4,1 ; -1,2) du corps ; le corps fait face à la caméra (+Z)
-	corps.CFrame = SCENE * CFrame.new(0, -4.0 - 0.1 * p, -distance - 1.2) * CFrame.Angles(0, math.pi, 0)
-	local penche = 0.19 + math.sin(t * 47) * 0.13 * secousse - 0.25 * p
-	tete.Joint.C0 = CFrame.new(0, 4.1, -1.2) * CFrame.Angles(math.sin(t * 61) * 0.05 * secousse, math.sin(t * 53) * 0.09 * secousse, penche)
-	machoire.Joint.C0 = CFrame.new(0, -1.2 - 0.7 * ouverture, -0.38 - 0.05 * ouverture) * CFrame.Angles(-0.22 * ouverture, 0, 0.12 * ouverture)
-	bouche.Size = Vector3.new(0.54 + 0.1 * ouverture, 0.82 + 0.95 * ouverture, 0.3)
-	bouche.Joint.C0 = CFrame.new(0, -0.74 - 0.33 * ouverture, -0.58)
-	for nom, x in { G = -1, D = 1 } do -- les mains entrent dans le cadre
-		local bras, avant = modele:FindFirstChild("Bras" .. nom), modele:FindFirstChild("AvantBras" .. nom)
-		-- Coudes écartés, doigts qui se referment de chaque côté du visage
-		bras.Joint.C0 = CFrame.new(1.2 * x, 2.6, -0.2) * CFrame.Angles(1.15, 0, 0.75 * x) * CFrame.new(0, -1.5, 0)
-		avant.Joint.C0 = CFrame.new(0, -1.45, 0) * CFrame.Angles(1.35 - 0.2 * p, 0, -0.75 * x) * CFrame.new(0, -1.55, 0)
+	local distance = 7.4 - 5.1 * p
+	-- Le centre du visage est à (0 ; 3,45 ; -0,9) du corps ; le corps fait face à la caméra (+Z)
+	corps.CFrame = SCENE * CFrame.new(0, -3.45 + 0.4 * p, -distance - 0.9) * CFrame.Angles(0, math.pi, 0)
+	local function joint(nom, cf)
+		modele:FindFirstChild(nom).Joint.C0 = cf
+	end
+	local penche = 0.22 + math.sin(t * 47) * 0.13 * secousse - 0.25 * p
+	joint("Tete", CFrame.new(0, 2.6, -0.35) * CFrame.Angles(0.16 * ouverture + math.sin(t * 61) * 0.05 * secousse, math.sin(t * 53) * 0.09 * secousse, penche))
+	joint("Machoire", CFrame.new(0, 0.25 - 0.12 * ouverture, -0.2) * CFrame.Angles(-0.15 - 0.72 * ouverture, 0, 0.1 * ouverture))
+	for nom, x in { G = -1, D = 1 } do -- les gants se referment de chaque côté du cadre
+		joint("Bras" .. nom, CFrame.new(0.98 * x, 1.98, -0.13) * CFrame.Angles(1.5, 0, 0.5 * x))
+		joint("AvantBras" .. nom, CFrame.new(0, -1.92, 0) * CFrame.Angles(0.9 - 0.35 * p, 0, -0.35 * x))
 	end
 	local function bruit()
 		return (math.random() - 0.5) * secousse
 	end
-	camera.CFrame = SCENE * CFrame.new(bruit() * 0.09, bruit() * 0.09 - 0.62 * p, 0) * CFrame.Angles(bruit() * 0.05, bruit() * 0.05, bruit() * 0.12 + (if renverse then math.pi * math.min(1, 0.72 + p * 0.28) else 0))
+	camera.CFrame = SCENE * CFrame.new(bruit() * 0.09, bruit() * 0.09 - 0.1 * p, 0) * CFrame.Angles(bruit() * 0.05, bruit() * 0.05, bruit() * 0.12 + (if renverse then math.pi * math.min(1, 0.72 + p * 0.28) else 0))
 	camera.FieldOfView = 62 + 16 * p
 	camera.Focus = SCENE
 end

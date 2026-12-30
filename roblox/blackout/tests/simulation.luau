@@ -16,7 +16,7 @@ local function print(...)
 	stdio.write(table.concat(t, " ") .. "\n")
 end
 -- Garde-fou : une erreur du test ne doit pas laisser tourner les boucles du jeu
-vraiTask.delay(90, function()
+vraiTask.delay(110, function()
 	print("ÉCHEC : délai dépassé")
 	process.exit(1)
 end)
@@ -366,10 +366,18 @@ local Plan = executer(Shared.Plan)
 local Config = executer(Shared.Config)
 cacheModules[Shared.Config:GetFullName()] = Config
 
+-- La maison et le pays de papier sont deux mondes : elle circule partout dans chacun
+local function monde(nom)
+	return if nom:find("^Papier") then "papier" elseif nom == "EnversCouloir" or nom == "Veillee" then nom else "maison"
+end
 print("Plan")
 local ok = true
 for nom in Plan.Zones do
 	for autre in Plan.Zones do
+		if monde(nom) ~= monde(autre) then
+			ok = ok and Plan.prochain(nom, autre, {}) == nil
+			continue
+		end
 		local zone, pas = nom, 0
 		while zone ~= autre and pas < 20 do
 			local passage, suivante = Plan.prochain(zone, autre, {})
@@ -413,7 +421,7 @@ end
 if process.args[1] == "apercu" then
 	local deb = ws.Veilleuse
 	local function souder(parent)
-		for _, q in deb:GetChildren() do
+		for _, q in parent.Parent:GetChildren() do
 			local w = q:FindFirstChild("Joint")
 			if w and w.Part0 == parent then
 				q.CFrame = parent.CFrame * w.C0
@@ -422,6 +430,14 @@ if process.args[1] == "apercu" then
 		end
 	end
 	souder(deb.Corps)
+	for _, m in ws.Maison:GetChildren() do
+		if m.Name == "Statue" then
+			souder(m.Corps)
+		end
+	end
+	for nom, m in cacheModules do
+		if nom:find("Envers") then m.ouvrirCoin(true) end
+	end
 	exporterScene({ ws.Maison, deb }, "maison.json")
 	local require_monstre = executer(Shared.Monstre)
 	deb.Corps.CFrame = CFrame.new(-15.2, 0, 3) * CFrame.Angles(0, -math.pi / 2, 0) + Vector3.new(0, require_monstre.Hauteur, 0)
@@ -597,6 +613,10 @@ if process.args[1] == "apercu" then
 	attendre(function() return a:GetAttribute("GroupeChef") end, 3)
 	vraiTask.wait(0.05)
 	sauver("salon")
+	ra.CFrame = CFrame.new(400, 3.4, 12)
+	attendre(function() return a:GetAttribute("Groupe") == nil end, 3)
+	vraiTask.wait(0.05)
+	sauver("cartes")
 	a:SetAttribute("Statut", "EnJeu")
 	cam.CFrame = CFrame.lookAt(Vector3.new(0, 5, 8), Vector3.new(-6, 4, 20))
 	ws:SetAttribute("Cibles", "-10.4,4,20;18.6,3.4,13;-3,7,22")
@@ -714,6 +734,8 @@ local function monter(r, i, dx)
 end
 vraiTask.wait(0.1)
 verifier("personne sur les plateformes : rien ne part", a:GetAttribute("Groupe") == nil)
+agir(a, "Choisir", "Facile")
+verifier("la carte mène à la plateforme", (ra.CFrame.Position - Vector3.new(378, 4, -10)).Magnitude < 6)
 monter(ra, 1)
 verifier("groupe Facile 1/4", attendre(function() return a:GetAttribute("Groupe") == "Facile" and a:GetAttribute("GroupeNombre") == 1 and a:GetAttribute("GroupeChef") == true end, 3))
 vraiTask.wait(0.05)
@@ -728,6 +750,9 @@ verifier("partie lancée", a:GetAttribute("Statut") == "EnJeu" and ws:GetAttribu
 verifier("objectif : entrer", objectif("Entre"))
 utiliser(porte(0, 0, 24))
 placer("Entree")
+verifier("la table est mise", objectif("cuisine"))
+for _, n in objets("Note") do utiliser(n.Papier) end
+for _, f in gui.Panneaux:GetChildren() do if f:IsA("GuiObject") then f.Visible = false end end -- le joueur referme la feuille
 verifier("le téléphone sonne", objectif("téléphone") and sonsJoues.Telephone == 1)
 verifier("porte d'entrée claquée derrière le joueur", not porte(0, 0, 24).CanCollide == false)
 verifier("repère sur le téléphone", (ws:GetAttribute("Cibles") or ""):find("^%-10%.4,") ~= nil)
@@ -850,16 +875,117 @@ vraiTask.wait(0.05)
 prendre("Journal")
 
 print("Chapitre 4")
-verifier("chapitre 4", attendre(function() return ws:GetAttribute("Chapitre") == 4 end, 60))
+verifier("chapitre 4", attendre(function() return ws:GetAttribute("Chapitre") == 4 end, 60) and objectif("affaires de Mamie : 0/3", 40))
+local function invisible(x, y, z)
+	for _, o in objets("Invisible") do
+		if (o.Zone.CFrame.Position - Vector3.new(x, y, z)).Magnitude < 3 then
+			return o.Zone
+		end
+	end
+	error("zone introuvable")
+end
+utiliser(invisible(-20, 16, -20.5))
+verifier("rien à poser : le lit attend", ws:GetAttribute("Objectif"):find("0/3") ~= nil)
+for _, nom in { "Lunettes", "Alliance", "Photo" } do
+	vivant()
+	prendre(nom)
+end
+verifier("trois affaires réunies", objectif("Pose ses affaires", 3))
+vivant()
+utiliser(invisible(-20, 16, -20.5))
+
+print("Chapitre 5")
+verifier("chapitre 5", attendre(function() return ws:GetAttribute("Chapitre") == 5 end, 90) and objectif("frappe dans un coin", 60))
+verifier("le coin est ouvert", maison:FindFirstChild("Coin") ~= nil)
+utiliser(invisible(12.2, 14.6, -9.9))
+verifier("passé de l'autre côté", attendre(function() return ra.CFrame.Position.X < -400 end, 40))
+local SIGNES = { "Soleil", "Lune", "Étoile" }
+local function battants()
+	local l = {}
+	for _, p in maison.Decor:GetChildren() do
+		if p.Name == "Battant" and p:FindFirstChildOfClass("ProximityPrompt") then
+			table.insert(l, p)
+		end
+	end
+	table.sort(l, function(u, v) return u.CFrame.Position.Z < v.CFrame.Position.Z end)
+	return l
+end
+attendre(function() return #battants() == 3 end, 40)
+verifier("trois portes au bout", #battants() == 3)
+objectif("«", 30)
+local viesAvant = ws:GetAttribute("Vies")
+utiliser(battants()[table.find(SIGNES, ws:GetAttribute("Signe")) % 3 + 1])
+verifier("mauvaise porte : elle attrape", attendre(function() return a:GetAttribute("Statut") == "Mort" end, 10) and ws:GetAttribute("Vies") == viesAvant - 1)
+vraiTask.wait(0.3)
+agir(a, "Continuer")
+verifier("réveil au début du couloir", a:GetAttribute("Statut") == "EnJeu" and ra.CFrame.Position.X < -440)
+for tour = 1, 3 do
+	vraiTask.wait(0.15)
+	verifier("tour " .. tour, tour == 1 and objectif("^«", 30) or tour == 2 and objectif("Encore", 30) or tour == 3 and objectif("écrit par terre", 30))
+	if tour == 3 then
+		verifier("Emma a écrit la vérité", attendre(function() return #objets("Note") == 1 end, 5))
+	end
+	for x = -440, -356, 12 do -- on marche : les lampes meurent derrière
+		ra.CFrame = CFrame.new(x, 3, 0)
+		vraiTask.wait(0.02)
+	end
+	if tour == 3 then
+		verifier("elle suit dans le noir", corps.CFrame.Position.X < -350 and corps.CFrame.Position.Y > 0)
+	end
+	utiliser(battants()[table.find(SIGNES, ws:GetAttribute("Signe"))])
+end
+
+print("Chapitre 6")
+verifier("chapitre 6", attendre(function() return ws:GetAttribute("Chapitre") == 6 end, 60) and objectif("pages déchirées : 0/5", 40))
+verifier("dans le pays de papier", Plan.zoneDe(ra.CFrame.Position.X, 0, ra.CFrame.Position.Z):find("^Papier") ~= nil)
+prendre("Dessin")
+verifier("le lapin entre dans le dessin", attendre(function() local z = corps.AlignPosition.Position return z.X < -350 and z.Y > 0 and z.Z > 95 end, 20))
+for _ = 1, 4 do
+	vivant()
+	prendre("Dessin")
+end
+verifier("cinq pages", objectif("Recolle", 3))
+vivant()
+utiliser(invisible(-406, 2.9, 151))
+
+print("Chapitre 7")
+verifier("chapitre 7", attendre(function() return ws:GetAttribute("Chapitre") == 7 end, 60) and objectif("cierges : 0/4", 60))
+local invites = {}
+for _, p in maison.Decor:GetChildren() do
+	if p.CFrame.Position.X < -370 and p.CFrame.Position.Z < -90 and p:GetAttribute("Invite") then
+		table.insert(invites, p)
+	end
+end
+verifier("huit invités (" .. #invites .. " pièces)", #invites >= 8)
+ra.CFrame = CFrame.lookAt(Vector3.new(-379, 3, -112), Vector3.new(-420, 3, -112))
+vraiTask.wait(0.6)
+local avant = invites[1].CFrame
+vraiTask.wait(0.3)
+verifier("regardés, ils ne bougent pas", invites[1].CFrame == avant)
+ra.CFrame = CFrame.lookAt(Vector3.new(-379, 3, -112), Vector3.new(-340, 3, -112))
+verifier("dos tourné, ils approchent et attrapent", attendre(function() return a:GetAttribute("Statut") == "Mort" end, 60))
+vivant()
+for _, k in objets("Cierge") do
+	vivant()
+	utiliser(k.Cierge)
+end
+verifier("quatre cierges", objectif("Ouvre le cercueil", 3))
+vivant()
+utiliser(invisible(-415, 3.4, -112))
+
+print("Chapitre 8")
+verifier("chapitre 8", attendre(function() return ws:GetAttribute("Chapitre") == 8 end, 60) and objectif("Prends la clé", 60))
+verifier("retour dans la maison", ra.CFrame.Position.X > 0)
 vraiTask.wait(0.05)
 utiliser(porte(0, 0, 24))
-verifier("sortie impossible sans la clé", ws:GetAttribute("Chapitre") == 4 and a:GetAttribute("Statut") == "EnJeu")
+verifier("sortie impossible sans la clé", ws:GetAttribute("Chapitre") == 8 and a:GetAttribute("Statut") == "EnJeu")
 prendre("Cle")
 verifier("la fuite commence", objectif("FUIS", 20) and ws:GetAttribute("Fuite") == true)
 -- Le trajet réel, à la vitesse de sprint puis de marche : est-ce jouable sans se faire prendre ?
 local trajet = { "ChambreMamie", "Palier", "Galerie", "Escalier", "Couloir", "Entree" }
 local p, fatigue = Plan.centre("ChambreMamie"), Config.EnduranceBase * 2
 local rattrape = false
+tache.wait(2.5)
 for i = 1, #trajet do
 	local but = if i < #trajet then Plan.prochain(trajet[i], trajet[i + 1], {}) else { x = 0, z = 23 }
 	while true do

@@ -19,7 +19,8 @@ local function sur(joueur, p)
 	return math.abs(d.Y) < 9 and Vector3.new(d.X, 0, d.Z).Magnitude < p.rayon
 end
 
-local function informer(joueur, nom, nombre, reste, chef)
+local function informer(joueur, nom, nombre, reste, chef, membres)
+	joueur:SetAttribute("GroupeMembres", membres)
 	joueur:SetAttribute("Groupe", nom)
 	joueur:SetAttribute("GroupeNombre", nombre)
 	joueur:SetAttribute("GroupeReste", reste)
@@ -56,9 +57,14 @@ local function actualiser()
 			end
 		end
 		local reste = if g.fin then math.max(0, math.ceil(g.fin - t)) else nil
+		workspace:SetAttribute("Attente" .. nom, n) -- affiché sur les cartes de tous
+		local ids = {}
+		for i, j in g.membres do
+			ids[i] = tostring(j.UserId)
+		end
 		for i, j in g.membres do
 			places[j] = true
-			informer(j, nom, n, reste, i == 1)
+			informer(j, nom, n, reste, i == 1, table.concat(ids, ","))
 		end
 		p.compteur.Text = n .. " / " .. Config.JoueursMax .. " joueurs" .. (if reste then "   ·   départ dans " .. reste .. " s" else "")
 		if g.fin and t >= g.fin then

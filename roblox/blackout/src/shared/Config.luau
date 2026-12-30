@@ -27,7 +27,7 @@ Config.Difficultes = {
 	Moyen = { Vies = 3, Vitesse = 1, Vue = 1, Gains = 1.5, Repere = 1000, Description = "3 vies · pièces ×1,5" },
 	Difficile = { Vies = 2, Vitesse = 1.12, Vue = 1.2, Gains = 2, Repere = 30, Description = "2 vies · rapide · pièces ×2" },
 }
-Config.PiecesChapitre = { 40, 80, 120, 0 }
+Config.PiecesChapitre = { 40, 80, 100, 100, 80, 120, 120, 0 }
 Config.PiecesFin = { Mauvaise = 150, Bonne = 300 }
 Config.PiecesQuotidien = 50 -- multiplié par la série de jours (7 max)
 Config.ProtectionRetour = 8 -- secondes d'invisibilité après un retour
@@ -104,7 +104,7 @@ Config.Paroles = {
 	"Pourquoi tu ne dors pas ?",
 	"J'entends ton petit cœur. Boum. Boum. Boum.",
 	"Mamie a faim.",
-	"Viens dans mes bras. J'en ai quatre.",
+	"Je me suis cousue une peau toute neuve.",
 	"Emma aussi se cachait là.",
 	"Rodod... tnafne'l... odod...",
 }

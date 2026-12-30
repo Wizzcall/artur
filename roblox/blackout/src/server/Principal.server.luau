@@ -1,4 +1,4 @@
--- L'histoire : quatre chapitres, les morts, les retours et les fins.
+-- L'histoire : huit chapitres, les morts, les retours et les fins.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -11,6 +11,9 @@ local Carte = require(Dossier:WaitForChild("Carte"))
 local Veilleuse = require(Dossier:WaitForChild("Veilleuse"))
 local Donnees = require(Dossier:WaitForChild("Donnees"))
 local Salon = require(Dossier:WaitForChild("Salon"))
+local Vestibule = require(Dossier:WaitForChild("Vestibule"))
+local Envers = require(Dossier:WaitForChild("Envers"))
+local Histoire = require(Dossier:WaitForChild("Histoire"))
 local Boutique = require(Dossier:WaitForChild("Boutique"))
 
 local function evenement(nom)
@@ -43,7 +46,7 @@ local protege = {}
 local dernierAppel = {}
 local codeCoffre, coffreOuvert = "", nil
 local session = 0 -- change à chaque retour au menu
-local lancerChapitre, demarrerIci
+local lancerChapitre, demarrerIci, sortir
 -- Serveur réservé : ouvert pour un seul groupe quand la maison du serveur public est déjà occupée
 local RESERVE = game.PrivateServerId ~= nil and game.PrivateServerId ~= "" and game.PrivateServerOwnerId == 0
 local reserveUtilisee = false
@@ -235,6 +238,13 @@ local function sonIci(nom, x, y, z, volume)
 	end)
 end
 
+-- Fond au noir chez tous les joueurs ; rend la main une fois l'écran noir
+local function fondu(duree)
+	effet("Noir", duree)
+	task.wait(0.35)
+end
+local boite -- outils confiés aux chapitres de Histoire.luau
+
 ------------------------------------------------ chapitre 1 : le retour
 local function chapitre1()
 	depart = CFrame.new(0, 4, 74)
@@ -276,7 +286,25 @@ local function chapitre1()
 	effet("Secousse", 0.6)
 	task.wait(1)
 	parler("Toi", "La porte ! ...Elle est bloquée.")
-	task.wait(1.5)
+	task.wait(1)
+	parler("Toi", "Cette odeur... On vient de faire à manger ?")
+	objectif("Va voir dans la cuisine", Vector3.new(18.6, 3.6, 13))
+	local table_ = false
+	note(18.6, 3.05, 13, "Sous une assiette encore chaude", "La table est mise pour trois.\n\nUne assiette pour Emma.\nUne pour Mamie.\nLa troisième porte ton prénom.\n\n« Mange avant que ça refroidisse.\nJ'ai laissé le téléphone décroché pour toi. »", function()
+		table_ = true
+	end)
+	attendre(function()
+		return table_
+	end)
+	task.wait(3)
+	-- Des pas, au-dessus, qui s'arrêtent pile à l'aplomb du joueur
+	for i = 0, 4 do
+		sonIci("Chute", -14 + i * 8, 14, 12, 1.6)
+		task.wait(0.75)
+	end
+	effet("Clignoter", 1.6)
+	parler("Toi", "Il y a quelqu'un là-haut.", 2.2)
+	task.wait(1)
 
 	local _, tel = Carte.objet("Telephone", -10.4, 3.2, 20)
 	table.insert(objets, tel.Parent)
@@ -588,8 +616,8 @@ local function chapitre3()
 	task.wait(1.4)
 end
 
------------------------------------------------- chapitre 4 : ne te retourne pas
-local function chapitre4()
+------------------------------------------------ chapitre 8 : ne te retourne pas
+local function chapitreFinal()
 	depart = point("ChambreEmma", 0, 2)
 	portes({ "Entree" })
 	Carte.lumieres("secours")
@@ -597,6 +625,13 @@ local function chapitre4()
 	Veilleuse.cacher()
 	Carte.bouger("Mamie", true)
 	Carte.bouger("Emma", true)
+	for _, j in enJeu() do
+		sortir(j)
+		deplacer(j, depart)
+	end
+	task.wait(1)
+	parler("Toi", "La maison... Je suis revenu.", 2.2)
+	parler("Mamie", "La clé est dans ma table de nuit. Prends-la et cours. Quoi que tu entendes, ne te retourne pas.")
 	objectif("Prends la clé de l'entrée dans la chambre de Mamie, au bout du couloir", Vector3.new(-15.4, 16, -26))
 	local cle, dehors = false, false
 	poser("Cle", -15.4, 15.65, -26, "Prendre", "Clé de l'entrée", true, function()
@@ -622,7 +657,14 @@ local function chapitre4()
 	effet("Clignoter", 1.6)
 	objectif("FUIS PAR LA PORTE D'ENTRÉE !", Vector3.new(0, 4, 24))
 	workspace:SetAttribute("Fuite", true)
-	Veilleuse.reveiller("ChambreEmma", true)
+	Veilleuse.reveiller("SalleDeBain", true, 4) -- quatre secondes pour comprendre et courir
+	local n = session
+	task.spawn(function()
+		task.wait(3.5)
+		if n == session and not dehors then
+			parler("Emma", "Attends-moi ! Tu m'abandonnes encore ?", 2.6)
+		end
+	end)
 	attendre(function()
 		return dehors
 	end)
@@ -635,8 +677,45 @@ local function chapitre4()
 end
 
 ------------------------------------------------ enchaînement
-local CHAPITRES = { chapitre1, chapitre2, chapitre3, chapitre4 }
-local TITRES = { "Le retour", "Le noir", "La chambre d'Emma", "Ne te retourne pas" }
+boite = {
+	depart = function(cf)
+		depart = cf
+	end,
+	point = point, portes = portes, souvenirs = souvenirs, objectif = objectif, parler = parler, effet = effet, poser = poser, note = note,
+	dire = dire, attendre = attendre, sonIci = sonIci, noir = fondu, objets = objets, actif = actif, enJeu = enJeu, racine = racine,
+	deplacer = deplacer, regles = regles,
+	recompenser = function(joueur, n)
+		Donnees.recompenser(joueur, n)
+	end,
+	ours = function()
+		return ours
+	end,
+	protege = function(j)
+		return (protege[j] or 0) > os.clock()
+	end,
+	-- Tout le groupe change de lieu ; les réveils se font désormais là-bas
+	tousVers = function(cf)
+		depart = cf
+		for i, j in enJeu() do
+			sortir(j)
+			deplacer(j, cf * CFrame.new((i - 1) % 2 * 2.4 - (if #enJeu() > 1 then 1.2 else 0), 0, (i - 1) // 2 * 2.4))
+			protege[j] = os.clock() + 4
+		end
+	end,
+	zoneLoin = function(p, noms)
+		table.sort(noms, function(a, b)
+			return (Plan.centre(a) - p).Magnitude > (Plan.centre(b) - p).Magnitude
+		end)
+		return noms[1]
+	end,
+}
+local function avec(f)
+	return function()
+		f(boite)
+	end
+end
+local CHAPITRES = { chapitre1, chapitre2, chapitre3, avec(Histoire.affaires), avec(Histoire.coin), avec(Histoire.papier), avec(Histoire.invites), chapitreFinal }
+local TITRES = { "Le retour", "Le noir", "La chambre d'Emma", "Ce qui lui appartient", "Le coin", "Le pays de papier", "Les invités", "Ne te retourne pas" }
 
 local function versMenu()
 	if filChapitre then
@@ -650,6 +729,7 @@ local function versMenu()
 	workspace:SetAttribute("LampeTrouvee", false)
 	objectif("")
 	nettoyer()
+	Histoire.ranger()
 	Veilleuse.cacher()
 	-- Sur l'écran du menu, elle regarde le joueur depuis la fenêtre de l'étage
 	Veilleuse.montrer(Vector3.new(-18.6, 10.9, 21.6), Vector3.new(-15, 13, 64))
@@ -670,6 +750,10 @@ local function sortirCasier(joueur, replacer)
 			end
 		end
 	end
+end
+
+function sortir(joueur)
+	sortirCasier(joueur, false)
 end
 
 local function finir()
@@ -704,6 +788,7 @@ function lancerChapitre(n)
 		task.cancel(filChapitre)
 	end
 	nettoyer()
+	Histoire.ranger()
 	chapitre = n
 	workspace:SetAttribute("Fuite", false)
 	workspace:SetAttribute("Vies", regles().Vies)
@@ -875,6 +960,15 @@ Action.OnServerEvent:Connect(function(joueur, action, cle)
 			joueur:SetAttribute("Statut", "Menu")
 			deplacer(joueur, CFrame.new(0, 4, 74))
 		end
+	elseif action == "Choisir" and type(cle) == "string" then
+		local p = Carte.hall.plateformes[cle]
+		if p and joueur:GetAttribute("Statut") == "Hall" then
+			deplacer(joueur, CFrame.new(p.centre + Vector3.new(math.random(-3, 3), 1, math.random(-3, 3))))
+		end
+	elseif action == "Descendre" then
+		if joueur:GetAttribute("Statut") == "Hall" then
+			deplacer(joueur, Carte.hall.depart)
+		end
 	elseif action == "Lancer" then
 		Salon.demander(joueur)
 	elseif action == "Continuer" then
@@ -1020,6 +1114,8 @@ end
 
 ------------------------------------------------ démarrage
 Carte.construire()
+Vestibule.construire()
+Envers.construire()
 Veilleuse.creer()
 Boutique.demarrer()
 Salon.demarrer()
@@ -1056,7 +1152,7 @@ task.spawn(function()
 	while true do
 		task.wait(math.random(26, 48))
 		local joueurs = enJeu()
-		if (chapitre == 2 or chapitre == 3) and #joueurs > 0 and Veilleuse.calme() then
+		if chapitre >= 2 and chapitre <= 4 and #joueurs > 0 and Veilleuse.calme() then
 			local j = joueurs[math.random(#joueurs)]
 			local p = racine(j).CFrame.Position
 			local tirage = math.random(4)

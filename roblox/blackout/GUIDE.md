@@ -3,17 +3,21 @@
 Lien du jeu : https://www.roblox.com/games/9331314315 (privé)
 
 ## L'histoire (attention, tout est dévoilé)
-1. **Le retour** : entrer dans la maison, répondre au téléphone, monter à la chambre d'Emma, trouver la lampe.
+1. **Le retour** : entrer dans la maison, trouver la table mise, répondre au téléphone, monter à la chambre d'Emma, trouver la lampe.
 2. **Le noir** : clé de la cave (cuisine), 3 fusibles (places au hasard), tableau électrique à la cave.
 3. **La chambre d'Emma** : 3 chiffres (salle de bain, cuisine, bureau), coffre de la bibliothèque, journal.
-4. **Ne te retourne pas** : clé de l'entrée (chambre de Mamie), puis fuite.
+4. **Ce qui lui appartient** : lunettes (bibliothèque), alliance (cuisine), photo de mariage (cave), à poser sur le lit de Mamie.
+5. **Le coin** : un trou s'ouvre dans un coin de la chambre d'Emma. Couloir sans fin, trois portes, trois tours. Au troisième, la voix ment : seule la feuille par terre dit vrai. Une mauvaise porte coûte une vie.
+6. **Le pays de papier** : monde imaginaire dessiné par Emma, 5 pages à retrouver, à recoller sur son lit.
+7. **Les invités** : 4 cierges à allumer. Les mannequins avancent quand personne ne les regarde.
+8. **Ne te retourne pas** : clé de l'entrée (chambre de Mamie), puis fuite.
 
 Fin secrète : ramasser l'ours en peluche à la cave pendant le chapitre 3.
 
 5 vieilles photos sont cachées dans la maison : 15 pièces chacune, 100 pour la dernière.
 
-## Salle d'attente et difficultés
-**Jouer** envoie dans une salle à trois plateformes. 4 joueurs maximum par plateforme ; départ après 20 s, 5 s si elle est pleine, ou quand le premier arrivé appuie sur « Lancer la partie ».
+## Vestibule et difficultés
+**Jouer** envoie dans un grand vestibule : trois arches, trois plateformes. On touche une carte ou on monte sur une plateforme. 4 joueurs maximum par plateforme ; départ après 20 s, 5 s si elle est pleine, ou quand le premier arrivé appuie sur « Commencer ».
 
 | | Vies | Monstre | Pièces |
 |---|---|---|---|
@@ -48,5 +52,8 @@ Tout près, le cœur s'emballe et elle marmonne (phrases dans `Config.Paroles`, 
 ## Meubles et matières
 `assets/` contient les modèles 3D et matières des packs gratuits officiels de Roblox (« Duvall Drive » : meubles 10847897579, objets 10840642581, jardin 10840661513, matières 10841357434 ; arbres 6432306802, boîte aux lettres 6370681139). Aucun script n'en est conservé. Pour refaire l'extraction : `lune run tools/extraire <dossier>`.
 
-## La mascotte (nouveau monstre, en cours)
-`tools/mascotte/sculpte.py` sculpte et texture les 13 pièces (`.glb`), `rendu.js` en fait un aperçu. Elles doivent être envoyées à Roblox comme modèles avant d'être branchées dans `Monstre.luau`.
+## Fichiers de l'histoire
+`Principal.server.luau` : chapitres 1 à 3 et 8. `Histoire.luau` : chapitres 4 à 7. `Envers.luau` : couloir, pays de papier, veillée. `Vestibule.luau` : choix de la difficulté.
+
+## La mascotte
+Le lapin est construit en pièces simples dans `Monstre.luau`. `tools/mascotte/sculpte.py` en sculpte une version détaillée (13 pièces `.glb`, mêmes articulations), à envoyer à Roblox comme modèles avant de la brancher.

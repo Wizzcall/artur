@@ -302,13 +302,13 @@ function Veilleuse.cacher()
 	teleporter(CACHETTE)
 end
 
-function Veilleuse.reveiller(dans, enRage)
+function Veilleuse.reveiller(dans, enRage, pause)
 	finInspection()
 	prochaineInspection = os.clock() + 15
 	zone, cible, objectif, alerte = dans, nil, nil, false
 	teleporter(Plan.centre(dans))
 	rage = enRage or false
-	pauseJusqua = os.clock() + (if enRage then 1.5 else 4)
+	pauseJusqua = os.clock() + (pause or 4)
 	modele:SetAttribute("Mode", "Patrouille")
 	actif = true
 end
@@ -325,10 +325,10 @@ end
 
 -- Après une capture : elle repart au plus loin et laisse souffler
 function Veilleuse.eloigner(secondes)
-	local loin, max = "ChambreMamie", -1
+	local loin, max = zone, -1 -- dans le même monde qu'elle
 	for nom in Plan.Zones do
 		local d = (Plan.centre(nom) - pos).Magnitude
-		if d > max and Plan.prochain("Couloir", nom, Carte.verrous) then
+		if d > max and Plan.prochain(zone, nom, Carte.verrous) then
 			loin, max = nom, d
 		end
 	end

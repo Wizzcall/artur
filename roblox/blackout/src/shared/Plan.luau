@@ -26,12 +26,19 @@ Plan.Zones = {
 	MaChambre = { -32, -8, 0, 24, 13 },
 	SalleDeBain = { 8, 32, 0, 24, 13 },
 	Bureau = { -8, 8, 0, 24, 13 },
+	-- De l'autre côté du coin : le monde imaginaire d'Emma
+	EnversCouloir = { -452, -348, -6, 6, 0 },
+	PapierNO = { -456, -406, 100, 150, 0 },
+	PapierNE = { -406, -356, 100, 150, 0 },
+	PapierSO = { -456, -406, 150, 200, 0 },
+	PapierSE = { -406, -356, 150, 200, 0 },
+	Veillee = { -424, -376, -130, -94, 0 },
 }
 
 -- axe : direction du mur traversé. porte : vrai s'il y a un battant.
 Plan.Passages = {
 	{ id = "EntreeCouloir", a = "Entree", b = "Couloir", x = 0, z = 0, y = 0, axe = "x" },
-	{ id = "EntreeSalon", a = "Entree", b = "Salon", x = -8, z = 12, y = 0, axe = "z", porte = true },
+	{ id = "EntreeSalon", a = "Entree", b = "Salon", x = -8, z = 12, y = 0, axe = "z", porte = true, retourne = true },
 	{ id = "EntreeCuisine", a = "Entree", b = "Cuisine", x = 8, z = 12, y = 0, axe = "z", porte = true },
 	{ id = "SalonCouloir", a = "Salon", b = "Couloir", x = -20, z = 0, y = 0, axe = "x", porte = true },
 	{ id = "CuisineCouloir", a = "Cuisine", b = "Couloir", x = 20, z = 0, y = 0, axe = "x", porte = true },
@@ -39,15 +46,19 @@ Plan.Passages = {
 	{ id = "BasEscalier", a = "Couloir", b = "Escalier", x = -4, z = -8, y = 0, axe = "x" },
 	{ id = "Debarras", a = "Couloir", b = "Debarras", x = 4, z = -8, y = 0, axe = "x", porte = true },
 	{ id = "Buanderie", a = "Couloir", b = "Buanderie", x = 16, z = -8, y = 0, axe = "x", porte = true },
-	{ id = "Cave", a = "Buanderie", b = "RampeCave", x = 24, z = -10.5, y = 0, axe = "z", porte = true, largeur = 4 },
+	{ id = "Cave", a = "Buanderie", b = "RampeCave", x = 24, z = -10.5, y = 0, axe = "z", porte = true, largeur = 4, angle = 86 },
 	{ id = "BasCave", a = "RampeCave", b = "Cave", x = 24, z = -26.2, y = -13, axe = "z" },
-	{ id = "HautEscalier", a = "Escalier", b = "Galerie", x = 0, z = -25.5, y = 13, axe = "z" },
+	{ id = "HautEscalier", a = "Escalier", b = "Galerie", x = 0, z = -25.5, y = 13, axe = "z", libre = true },
 	{ id = "GaleriePalier", a = "Galerie", b = "Palier", x = 4, z = -8, y = 13, axe = "x" },
 	{ id = "Mamie", a = "Palier", b = "ChambreMamie", x = -20, z = -8, y = 13, axe = "x", porte = true },
 	{ id = "Emma", a = "Palier", b = "ChambreEmma", x = 20, z = -8, y = 13, axe = "x", porte = true },
 	{ id = "MaChambre", a = "Palier", b = "MaChambre", x = -20, z = 0, y = 13, axe = "x", porte = true },
 	{ id = "SalleDeBain", a = "Palier", b = "SalleDeBain", x = 20, z = 0, y = 13, axe = "x", porte = true },
 	{ id = "Bureau", a = "Palier", b = "Bureau", x = 0, z = 0, y = 13, axe = "x", porte = true },
+	{ id = "PapierN", a = "PapierNO", b = "PapierNE", x = -406, z = 125, y = 0, axe = "z", libre = true },
+	{ id = "PapierS", a = "PapierSO", b = "PapierSE", x = -406, z = 175, y = 0, axe = "z", libre = true },
+	{ id = "PapierO", a = "PapierNO", b = "PapierSO", x = -431, z = 150, y = 0, axe = "x", libre = true },
+	{ id = "PapierE", a = "PapierNE", b = "PapierSE", x = -381, z = 150, y = 0, axe = "x", libre = true },
 }
 
 function Plan.sol(zone: string, z: number): number
