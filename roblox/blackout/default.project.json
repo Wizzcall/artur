@@ -41,27 +41,27 @@
       "$properties": {
         "Technology": "Future",
         "ClockTime": 0,
-        "Brightness": 0.12,
+        "Brightness": 0.07,
         "Ambient": [
-          0.018,
-          0.016,
-          0.017
+          0.008,
+          0.007,
+          0.008
         ],
         "OutdoorAmbient": [
-          0.022,
-          0.026,
-          0.045
+          0.012,
+          0.015,
+          0.028
         ],
         "EnvironmentDiffuseScale": 0,
-        "EnvironmentSpecularScale": 0.2,
+        "EnvironmentSpecularScale": 0.12,
         "GlobalShadows": true,
         "FogColor": [
-          0.012,
-          0.014,
-          0.022
+          0.005,
+          0.006,
+          0.01
         ],
-        "FogStart": 14,
-        "FogEnd": 130
+        "FogStart": 8,
+        "FogEnd": 100
       }
     },
     "ServerStorage": {

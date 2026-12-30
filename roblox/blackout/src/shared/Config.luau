@@ -1,12 +1,13 @@
 -- TOUS LES RÉGLAGES DU JEU SONT ICI.
 local Config = {}
 
--- 1. ROBUX : identifiants créés sur create.roblox.com (0 = pas encore en vente).
+-- 1. ROBUX. Id = 0 : le jeu cherche tout seul, au démarrage, un produit développeur portant exactement ce Nom.
 Config.Passes = {
 	VIP = { Id = 0, Nom = "VIP", Description = "Pièces x2 sur toutes les récompenses" },
 	SuperLampe = { Id = 0, Nom = "Super Lampe", Description = "Faisceau plus large et plus puissant" },
 }
 Config.Produits = {
+	Frayeur = { Id = 0, Nom = "Effrayer un joueur", Description = "Le lapin surgit au visage de ton ami" }, -- 9 Robux
 	Reanimation = { Id = 0, Nom = "Seconde chance", Description = "Reviens sur place sans perdre de vie" },
 	Pieces500 = { Id = 0, Nom = "500 pièces", Description = "Un coup de pouce", Pieces = 500 },
 	Pieces3000 = { Id = 0, Nom = "3000 pièces", Description = "Le meilleur prix par pièce", Pieces = 3000 },
@@ -30,6 +31,7 @@ Config.Difficultes = {
 Config.PiecesChapitre = { 40, 80, 100, 100, 80, 120, 120, 0 }
 Config.PiecesFin = { Mauvaise = 150, Bonne = 300 }
 Config.PiecesQuotidien = 50 -- multiplié par la série de jours (7 max)
+Config.RepitFrayeur = 30 -- secondes minimum entre deux frayeurs sur la même personne
 Config.ProtectionRetour = 8 -- secondes d'invisibilité après un retour
 
 -- 4. JOUEUR

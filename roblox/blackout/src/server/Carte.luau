@@ -268,7 +268,7 @@ local function mur(axe, fixe, debut, fin, y, h, couleur, materiau, ouvertures, b
 				source.Transparency = 1
 				local l = Instance.new("SpotLight")
 				l.Face = Enum.NormalId.Front
-				l.Color, l.Range, l.Angle, l.Brightness, l.Shadows = rgb(110, 136, 196), 20, 46, 0.55, false
+				l.Color, l.Range, l.Angle, l.Brightness, l.Shadows = rgb(110, 136, 196), 18, 46, 0.32, false
 				l.Parent = source
 			end
 		end
@@ -400,62 +400,45 @@ local function grosOeuvre()
 end
 
 ------------------------------------------------ portes
--- Tout est taillé sur mesure dans l'ouverture : tableau, chambranles des deux côtés, feuillure et battant.
--- Aucun jour possible entre la porte et le mur.
-local JOUE, SAILLIE = 0.18, 0.98 -- épaisseur du tableau ; débord de part et d'autre du mur (lambris compris)
-local BOIS_PORTE, BOIS_CADRE = rgb(92, 58, 38), rgb(70, 44, 30)
+-- Porte et encadrement 3D officiels (« Door_Interior_A »), mis ensemble à l'échelle de l'ouverture :
+-- battant et cadre gardent donc leur ajustement d'origine. Derrière, une feuillure bouche le moindre jour.
+local JOUE = 0.18
+local MODELE = Vector3.new(5.7152863, 8.861191, 1.4534302) -- modèle entier ; passage libre de 4 × 8
+local PROF = 1.45 -- étire l'épaisseur pour couvrir le mur et ses lambris
+local DECALAGE = 0.348 * PROF -- le battant n'est pas au milieu du cadre
+local BOIS_CADRE = rgb(62, 38, 27)
 local function encadrer(cadre, l, h, battant)
-	local function piece(nom, x, y, z, sx, sy, sz, couleur)
-		local q = fantome(bloc(nom, 0, 0, 0, sx, sy, sz, couleur or BOIS_CADRE, M.Wood, nil, nil, "Wood Floor MV"))
-		q.CFrame = cadre * CFrame.new(x, y, z)
-		return q
+	local ex, ey = (l - JOUE * 2) / 4, (h - JOUE) / 8
+	placer("Door_Interior_A", cadre, MODELE.X * ex, MODELE.Y * ey, MODELE.Z * PROF, decor, function(p)
+		return p.Name == "Door_Interior_Frame_A"
+	end)
+	local function piece(x, y, z, sx, sy, sz) -- couchée puis redressée : les veines du bois suivent la longueur
+		local q = fantome(bloc("Feuillure", 0, 0, 0, math.max(sx, sy), math.min(sx, sy), sz, BOIS_CADRE, M.Wood))
+		q.CFrame = cadre * CFrame.new(x, y, z) * CFrame.Angles(0, 0, if sy > sx then math.pi / 2 else 0)
+		q.CastShadow = false
 	end
 	for _, s in { -1, 1 } do
-		piece("Tableau_", s * (l / 2 - JOUE / 2 + 0.02), h / 2, 0, JOUE + 0.04, h, SAILLIE * 2)
-		for _, f in { -1, 1 } do -- chambranle mouluré, à cheval sur le mur et le tableau
-			piece("Chambranle", s * (l / 2 + 0.26), h / 2 + 0.05, f * (SAILLIE + 0.05), 0.9, h + 0.1, 0.18)
-			piece("Moulure", s * (l / 2 + 0.6), h / 2 + 0.05, f * (SAILLIE + 0.12), 0.16, h + 0.1, 0.16)
-			piece("Moulure", s * (l / 2 - 0.1), h / 2 - 0.05, f * (SAILLIE + 0.1), 0.1, h - 0.1, 0.14)
-			piece("Socle_", s * (l / 2 + 0.26), 0.4, f * (SAILLIE + 0.08), 1, 0.8, 0.26)
+		piece(s * (l / 2 - 0.06), h / 2, 0, 0.16, h, 1.02)
+		if battant then
+			piece(s * (l / 2 - JOUE - 0.04), h / 2, 0.14, 0.2, h, 0.2)
 		end
 	end
-	piece("Tableau_", 0, h - JOUE / 2 + 0.02, 0, l, JOUE + 0.04, SAILLIE * 2)
-	for _, f in { -1, 1 } do
-		piece("Chambranle", 0, h + 0.3, f * (SAILLIE + 0.06), l + 1.6, 0.9, 0.2)
-		piece("Corniche_", 0, h + 0.84, f * (SAILLIE + 0.12), l + 1.9, 0.2, 0.36)
-	end
-	if battant then -- feuillure : le battant vient s'appuyer dessus, elle masque les bords
-		for _, s in { -1, 1 } do
-			piece("Feuillure", s * (l / 2 - JOUE - 0.09), h / 2, 0.36, 0.22, h, 0.18)
-		end
-		piece("Feuillure", 0, h - JOUE - 0.09, 0.36, l, 0.22, 0.18)
-		piece("Seuil", 0, 0.03, 0, l, 0.08, SAILLIE * 2)
+	piece(0, h - 0.06, 0, l, 0.16, 1.02)
+	if battant then
+		piece(0, h - JOUE - 0.04, 0.14, l, 0.2, 0.2)
+		piece(0, 0.02, 0, l, 0.08, 1.9)
 	end
 end
 
--- Battant plein à six panneaux. `ajouter(sx, sy, sz, cf, couleur, matière)` crée une pièce dans son repère.
-local function dessinerBattant(l, h, ajouter)
-	local e = 0.3
-	for _, f in { -1, 1 } do
-		local function relief_(x, y, sx, sy, prof, couleur)
-			ajouter(sx, sy, prof, CFrame.new(x, y, f * (e / 2 + prof / 2 - 0.01)), couleur)
-		end
-		local lp = (l - 1.35) / 2
-		for _, r in { { -h / 2 + 1.75, 2.3 }, { 0.75, 2.6 }, { h / 2 - 1.15, 1.35 } } do
-			for _, s in { -1, 1 } do
-				local x = s * (lp / 2 + 0.19)
-				relief_(x, r[1], lp + 0.16, r[2] + 0.16, 0.05, rgb(62, 38, 26))
-				relief_(x, r[1], lp - 0.06, r[2] - 0.06, 0.1)
-				relief_(x, r[1], lp - 0.42, r[2] - 0.42, 0.15, rgb(100, 64, 42))
-			end
-		end
-		-- Plaque de propreté et bouton de laiton
-		local laiton = rgb(150, 118, 62)
-		ajouter(0.32, 1.1, 0.05, CFrame.new(l / 2 - 0.36, -0.55, f * (e / 2 + 0.02)), laiton, M.Metal)
-		ajouter(0.13, 0.13, 0.3, CFrame.new(l / 2 - 0.36, -0.4, f * (e / 2 + 0.15)), laiton, M.Metal)
-		boule(ajouter(0.36, 0.36, 0.3, CFrame.new(l / 2 - 0.36, -0.4, f * (e / 2 + 0.34)), laiton, M.Metal))
-		ajouter(0.07, 0.17, 0.03, CFrame.new(l / 2 - 0.36, -0.82, f * (e / 2 + 0.05)), NOIR)
-	end
+-- Battant centré sur `cf` : panneau mouluré, poignée et plaque des deux côtés, âme pleine à l'intérieur
+local function poserBattant(cf, l, h, parent)
+	local m = placer("Door_Interior_A", cf * CFrame.new(0, -h / 2, -DECALAGE), MODELE.X * l / 4, MODELE.Y * h / 8, MODELE.Z * PROF, parent, function(p)
+		return p.Name ~= "Door_Interior_Frame_A"
+	end)
+	local ame = fantome(bloc("Ame", 0, 0, 0, l - 0.2, h - 0.2, 0.06, BOIS_CADRE, M.Wood, parent))
+	ame.CFrame = cf
+	table.insert(m.pieces, ame)
+	return m.pieces
 end
 
 -- `retourne` : s'ouvre de l'autre côté ; `angle` : ouverture maximale
@@ -466,24 +449,23 @@ local function creerPorte(id, x, y, z, axe, largeur, retourne, angle)
 		cadre *= CFrame.Angles(0, math.pi, 0)
 	end
 	encadrer(cadre, l, HP, true)
-	local lb, hb = l - JOUE * 2 - 0.02, HP - JOUE - 0.08
-	local p = bloc("Porte", 0, 0, 0, lb, hb, 0.3, BOIS_PORTE, M.Wood, murs, nil, "Wood Floor MV")
-	local fermee = cadre * CFrame.new(0, hb / 2 + 0.07, 0.6)
-	-- Gonds sur le bord gauche, au nu du chambranle : ouverte, elle dégage tout le passage
-	local gond = CFrame.new(-lb / 2, 0, 0.15)
-	local ouverte = fermee * gond * CFrame.Angles(0, math.rad(-(angle or 96)), 0) * gond:Inverse()
+	local lb, hb = l - JOUE * 2, HP - JOUE - 0.05
+	local p = bloc("Porte", 0, 0, 0, lb, hb, 0.3, BOIS_CADRE, M.Wood, murs) -- volume invisible : collision et invite
+	p.Transparency = 1
+	p.CastShadow = false
+	local fermee = cadre * CFrame.new(0, hb / 2 + 0.05, DECALAGE)
+	-- Gonds sur le bord gauche, au nu du battant : ouverte, elle dégage tout le passage
+	local gond = CFrame.new(-lb / 2, 0, 0.21)
+	local ouverte = fermee * gond * CFrame.Angles(0, math.rad(-(angle or 93)), 0) * gond:Inverse()
 	p.CFrame = fermee
-	dessinerBattant(lb, hb, function(sx, sy, sz, cf, couleur, materiau)
-		local q = fantome(bloc("Battant", 0, 0, 0, sx, sy, sz, couleur or BOIS_PORTE, materiau or M.Wood, p, nil, if materiau then nil else "Wood Floor MV"))
-		q.CFrame = fermee * cf
-		q.CastShadow = false
+	for _, q in poserBattant(fermee, lb, hb, p) do
 		q.Massless = true
-		q.Anchored = false
+		q.CanCollide = false
 		local w = Instance.new("Weld")
-		w.Part0, w.Part1, w.C0 = p, q, cf
+		w.Part0, w.Part1, w.C0 = p, q, fermee:ToObjectSpace(q.CFrame)
 		w.Parent = q
-		return q
-	end)
+		q.Anchored = false
+	end
 
 	local porte = { id = id, part = p, ouverte = false, cfFermee = fermee, cfOuverte = ouverte, siVerrou = nil }
 	porte.invite = Carte.invite(p, "Ouvrir", "", function(joueur)
@@ -564,7 +546,7 @@ local function lampe(x, y, z, portee, lustre)
 	local ampoule = boule(fantome(bloc("Lustre", x, y - haut + (if lustre then 0.9 else 0.35), z, 0.42, 0.42, 0.42, rgb(255, 214, 150), M.Neon)))
 	ampoule.CastShadow = false
 	table.insert(ampoules, { ampoule, rgb(255, 214, 150), M.Glass, rgb(70, 64, 56), true })
-	table.insert(lumieresFixes, source(ampoule, rgb(255, 164, 92), (portee or 26) * 0.82, 0.42))
+	table.insert(lumieresFixes, source(ampoule, rgb(255, 178, 116), (portee or 26) * 0.72, 0.24))
 end
 -- Lampe à abat-jour : la vraie source d'ambiance. `y` : dessus du meuble.
 local function abatJour(x, y, z, echelle, nom)
@@ -573,7 +555,7 @@ local function abatJour(x, y, z, echelle, nom)
 	for _, p in m.pieces do
 		p.CastShadow = false
 		if p.Material == M.Neon then
-			local allumee = rgb(255, 188, 104)
+			local allumee = rgb(150, 98, 52) -- tissu éclairé de l'intérieur, pas un néon
 			p.Color = allumee
 			table.insert(ampoules, { p, allumee, M.Fabric, rgb(120, 100, 76), false })
 		end
@@ -581,7 +563,7 @@ local function abatJour(x, y, z, echelle, nom)
 	local coeur = fantome(boule(bloc("Ampoule", x, y + 2 * e, z, 0.3, 0.3, 0.3, rgb(255, 220, 160), M.Neon)))
 	coeur.CastShadow = false
 	table.insert(ampoules, { coeur, rgb(255, 220, 160), M.Glass, rgb(120, 110, 90), false })
-	table.insert(lumieresPetites, source(coeur, rgb(255, 146, 66), 15, 0.95))
+	table.insert(lumieresPetites, source(coeur, rgb(255, 166, 98), 12, 0.5))
 end
 -- Bougie : ne s'éteint jamais, même pendant la coupure
 local function bougie(x, y, z, h)
@@ -590,7 +572,7 @@ local function bougie(x, y, z, h)
 	local flamme = fantome(boule(bloc("Flamme", x, y + haut * 0.92, z, 0.11, 0.3, 0.11, rgb(255, 186, 86), M.Neon)))
 	flamme.CastShadow = false
 	local l = Instance.new("PointLight")
-	l.Color, l.Range, l.Brightness = rgb(255, 132, 48), 10, 0.6
+	l.Color, l.Range, l.Brightness = rgb(255, 140, 64), 9, 0.4
 	l.Parent = flamme
 	flamme:AddTag("Bougie")
 end
@@ -711,7 +693,7 @@ end
 Carte.outils = {
 	bloc = bloc, fantome = fantome, boule = boule, cylindre = cylindre, placer = placer, modele = modele, coque = coque, meuble = meuble,
 	source = source, lampe = lampe, abatJour = abatJour, bougie = bougie, armoire = armoire, tapis = tapis, tableau = tableau,
-	encadrer = encadrer, dessinerBattant = dessinerBattant, decor = decor, murs = murs, maison = maison, JOUE = JOUE,
+	encadrer = encadrer, poserBattant = poserBattant, decor = decor, murs = murs, maison = maison, JOUE = JOUE, DECALAGE = DECALAGE,
 }
 
 local function meubler()
@@ -753,7 +735,7 @@ local function meubler()
 	feu.Size, feu.Heat, feu.Color, feu.SecondaryColor = 3, 4, rgb(255, 150, 60), rgb(190, 50, 20)
 	feu.Parent = braise
 	local lueur = Instance.new("PointLight")
-	lueur.Color, lueur.Range, lueur.Brightness = rgb(255, 118, 44), 20, 1.4
+	lueur.Color, lueur.Range, lueur.Brightness = rgb(255, 126, 56), 16, 0.6
 	lueur.Parent = braise
 	braise:AddTag("Bougie")
 	modele("Fireplace_Tools", -28.6, 0.35, 7.6, -90, 1.4, 2.7, 0.7)

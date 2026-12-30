@@ -45,8 +45,16 @@ local gui = creer("ScreenGui", {
 	ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 }, moi:WaitForChild("PlayerGui"))
 local PLEIN = UDim2.fromScale(1, 1)
+gui.ClipToDeviceSafeArea = false
+-- Plein écran véritable, encoche et coins compris : voile, repères et fondus au noir.
+-- Le reste (boutons, textes) demeure dans la zone sûre du téléphone.
+local function ecranEntier(nom, ordre)
+	return creer("ScreenGui", { Name = nom, ResetOnSpawn = false, ScreenInsets = Enum.ScreenInsets.None, DisplayOrder = ordre, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, moi.PlayerGui)
+end
+local guiFond, guiNoir = ecranEntier("BlackoutFond", 4), ecranEntier("BlackoutNoir", 6)
+local guiRecit = creer("ScreenGui", { Name = "BlackoutRecit", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 7, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, moi.PlayerGui)
 
-local vignette = creer("Frame", { Name = "Vignette", Size = PLEIN, BackgroundTransparency = 1, ZIndex = 0 }, gui)
+local vignette = creer("Frame", { Name = "Vignette", Size = PLEIN, BackgroundTransparency = 1, ZIndex = 0 }, guiFond)
 local bordures = {}
 for _, b in {
 	{ UDim2.fromScale(1, 0.34), UDim2.fromScale(0, 0), 90 }, { UDim2.fromScale(1, 0.34), UDim2.fromScale(0, 0.66), 270 },
@@ -64,16 +72,16 @@ end
 creer("ImageLabel", { Size = PLEIN, BackgroundTransparency = 1, Image = image(4576475453), ImageTransparency = 0.12 }, vignette)
 local grain = creer("ImageLabel", { Size = UDim2.new(1, 420, 1, 420), BackgroundTransparency = 1, Image = image(9392437747), ImageTransparency = 0.93, ScaleType = Enum.ScaleType.Tile, TileSize = UDim2.fromOffset(300, 300) }, vignette)
 
-local function calque(nom, z)
-	return creer("Frame", { Name = nom, BackgroundTransparency = 1, Size = PLEIN, ZIndex = z }, gui)
+local function calque(nom, z, ou)
+	return creer("Frame", { Name = nom, BackgroundTransparency = 1, Size = PLEIN, ZIndex = z }, ou or gui)
 end
-local reperes = calque("Reperes", 1)
+local reperes = calque("Reperes", 1, guiFond)
 local hud = calque("Hud", 1)
 local menu = calque("Menu", 4)
 local panneaux = calque("Panneaux", 6)
 -- Le noir passe sous l'écran de mort et le récit, mais au-dessus du reste
-local noir = creer("Frame", { Name = "Noir", Size = PLEIN, BackgroundColor3 = Color3.new(), BackgroundTransparency = 0, BorderSizePixel = 0, ZIndex = 8 }, gui)
-local recit = calque("Recit", 9)
+local noir = creer("Frame", { Name = "Noir", Size = PLEIN, BackgroundColor3 = Color3.new(), BackgroundTransparency = 0, BorderSizePixel = 0, ZIndex = 8 }, guiNoir)
+local recit = calque("Recit", 9, guiRecit)
 
 local echelles = {}
 local salon = calque("Salon", 4)
@@ -100,7 +108,7 @@ end)
 
 ------------------------------------------------ HUD
 local objectif = creer("Frame", {
-	Position = UDim2.new(0, 34, 0, 76),
+	Position = UDim2.new(0, 34, 0, 94),
 	Size = UDim2.fromOffset(640, 62),
 	BackgroundTransparency = 1,
 }, hud)
@@ -116,7 +124,7 @@ local objectifTexte = texte(objectif, {
 	TextXAlignment = Enum.TextXAlignment.Left,
 	TextYAlignment = Enum.TextYAlignment.Top,
 })
-local vies = creer("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -34, 0, 76), Size = UDim2.fromOffset(120, 26), BackgroundTransparency = 1 }, hud)
+local vies = creer("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -34, 0, 94), Size = UDim2.fromOffset(120, 26), BackgroundTransparency = 1 }, hud)
 local bougies = {}
 for i = 1, Config.Difficultes.Facile.Vies do
 	local b = creer("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -(i - 1) * 30, 0, 0), Size = UDim2.fromOffset(20, 20), Rotation = 45, BackgroundColor3 = Style.Sang, BorderSizePixel = 0 }, vies)
@@ -266,6 +274,18 @@ local function afficherPrix(b, id, typeInfo)
 		end)
 	end
 end
+-- L'identifiant arrive du serveur dès que le produit existe sur Roblox
+local function suivreProduit(b, cle)
+	local function maj()
+		afficherPrix(b, workspace:GetAttribute("Produit" .. cle) or Config.Produits[cle].Id, Enum.InfoType.Product)
+	end
+	workspace.AttributeChanged:Connect(function(nom)
+		if nom == "Produit" .. cle then
+			maj()
+		end
+	end)
+	maj()
+end
 for _, cle in { "VIP", "SuperLampe" } do
 	local p = Config.Passes[cle]
 	local _, b = ligne(p.Nom, p.Description, function()
@@ -283,13 +303,13 @@ for _, cle in { "Pieces500", "Pieces3000" } do
 	local _, b = ligne(p.Nom, p.Description, function()
 		Action:FireServer("Produit", cle)
 	end)
-	afficherPrix(b, p.Id, Enum.InfoType.Product)
+	suivreProduit(b, cle)
 end
 boutique.Size = UDim2.fromOffset(640, 88 + rang * 78)
 
 ------------------------------------------------ menu
-creer("Frame", { Size = UDim2.fromScale(0.62, 1), BackgroundColor3 = Color3.new(), BorderSizePixel = 0 }, menu)
-creer("UIGradient", { Transparency = NumberSequence.new(0.12, 1) }, menu:FindFirstChildOfClass("Frame"))
+creer("Frame", { Position = UDim2.fromScale(-0.2, -0.1), Size = UDim2.fromScale(0.82, 1.2), BackgroundColor3 = Color3.new(), BorderSizePixel = 0 }, menu)
+creer("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.12), NumberSequenceKeypoint.new(0.25, 0.12), NumberSequenceKeypoint.new(1, 1) }) }, menu:FindFirstChildOfClass("Frame"))
 local titreMenu = texte(menu, { Position = UDim2.new(0, 70, 0.5, -196), Size = UDim2.fromOffset(620, 110), Text = "BLACKOUT", Font = Style.Titre, TextSize = 108, TextXAlignment = Enum.TextXAlignment.Left })
 texte(menu, { Position = UDim2.new(0, 74, 0.5, -86), Size = UDim2.fromOffset(600, 30), Text = "Mamie veille toujours.", Font = Style.Machine, TextSize = 24, TextColor3 = Color3.fromRGB(200, 60, 50), TextXAlignment = Enum.TextXAlignment.Left })
 bouton(menu, { Position = UDim2.new(0, 74, 0.5, -20), Size = UDim2.fromOffset(330, 76), Text = "Jouer", TextSize = 36 }, true, function()
@@ -299,7 +319,7 @@ bouton(menu, { Position = UDim2.new(0, 74, 0.5, 72), Size = UDim2.fromOffset(330
 	boutique.Visible = true
 end)
 -- Luminosité au choix : chaque téléphone affiche le noir différemment
-local LUMINOSITES = { { "réaliste", 0 }, { "claire", 0.4 }, { "très claire", 0.8 } }
+local LUMINOSITES = { { "réaliste", 0 }, { "claire", 0.7 }, { "très claire", 1.4 } }
 local niveauLumiere, exposition = 1, LUMINOSITES[1][2]
 local boutonLumiere
 boutonLumiere = bouton(menu, { Position = UDim2.new(0, 74, 0.5, 148), Size = UDim2.fromOffset(330, 58), Text = "Luminosité : réaliste", TextSize = 25 }, false, function()
@@ -335,7 +355,7 @@ local entete = creer("Frame", { Name = "Entete", AnchorPoint = Vector2.new(0.5, 
 texte(entete, { Size = UDim2.new(1, 0, 0, 54), Text = "Choisis ta nuit", Font = Style.Titre, TextSize = 50, TextStrokeTransparency = 0.6 })
 filet(entete, 58, 420, Style.Or, 0.1)
 texte(entete, { Position = UDim2.fromOffset(0, 66), Size = UDim2.new(1, 0, 0, 24), Text = "Seul ou jusqu'à 4. Touche une carte, ou monte sur une plateforme.", TextSize = 16, TextColor3 = Style.Or, TextStrokeTransparency = 0.6 })
-bouton(salon, { Position = UDim2.new(0, 34, 0, 64), Size = UDim2.fromOffset(140, 50), Text = "Retour", TextSize = 23, Modal = false }, false, function()
+bouton(salon, { Position = UDim2.new(0, 34, 0, 94), Size = UDim2.fromOffset(140, 50), Text = "Retour", TextSize = 23, Modal = false }, false, function()
 	Action:FireServer("QuitterHall")
 end)
 
@@ -430,6 +450,45 @@ local function actualiserSalon()
 	descendre.Visible = nom ~= nil
 end
 
+------------------------------------------------ effrayer un ami
+local boutonPeur = bouton(hud, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -34, 0, 134), Size = UDim2.fromOffset(188, 48), Text = "Effrayer un ami", TextSize = 20, Modal = false, Visible = false }, false, function() end)
+local peur = creer("Frame", { Name = "Peur", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -34, 0, 190), Size = UDim2.fromOffset(300, 60), BackgroundColor3 = Style.Nuit, BackgroundTransparency = 0.08, BorderSizePixel = 0, Visible = false }, hud)
+Style.arrondir(peur, 6)
+Style.contour(peur, Style.Sang, 1.4, 0.2)
+texte(peur, { Position = UDim2.fromOffset(16, 8), Size = UDim2.new(1, -32, 0, 24), Text = "Qui veux-tu terrifier ?", Font = Style.Titre, TextSize = 22, TextXAlignment = Enum.TextXAlignment.Left })
+local prixPeur = texte(peur, { Position = UDim2.fromOffset(16, 32), Size = UDim2.new(1, -32, 0, 18), TextSize = 13, TextColor3 = Style.Or, TextXAlignment = Enum.TextXAlignment.Left })
+suivreProduit(prixPeur, "Frayeur")
+local lignesPeur = {}
+for i = 1, Config.JoueursMax - 1 do
+	local b
+	b = bouton(peur, { Position = UDim2.fromOffset(12, 58 + (i - 1) * 56), Size = UDim2.new(1, -24, 0, 50), TextSize = 20, Modal = false, Visible = false }, true, function()
+		peur.Visible = false
+		Action:FireServer("Effrayer", tostring(b:GetAttribute("Joueur")))
+	end)
+	lignesPeur[i] = b
+end
+boutonPeur.Activated:Connect(function()
+	peur.Visible = not peur.Visible
+end)
+local function actualiserPeur()
+	local n = 0
+	for _, j in Players:GetPlayers() do
+		if j ~= moi and j:GetAttribute("Statut") == "EnJeu" and n < #lignesPeur then
+			n += 1
+			lignesPeur[n].Text = j.DisplayName
+			lignesPeur[n]:SetAttribute("Joueur", j.UserId)
+		end
+	end
+	for i, b in lignesPeur do
+		b.Visible = i <= n
+	end
+	peur.Size = UDim2.fromOffset(300, 64 + n * 56)
+	boutonPeur.Visible = n > 0
+	if n == 0 then
+		peur.Visible = false
+	end
+end
+
 ------------------------------------------------ mort
 local mort = creer("Frame", { Name = "Mort", Size = PLEIN, BackgroundTransparency = 1, Visible = false }, recit)
 texte(mort, { Position = UDim2.new(0, 0, 0.5, -170), Size = UDim2.new(1, 0, 0, 80), Text = "Elle veille sur toi.", Font = Style.Titre, TextSize = 68, TextColor3 = Color3.fromRGB(190, 36, 30) })
@@ -438,7 +497,7 @@ local continuer = bouton(mort, { AnchorPoint = Vector2.new(0.5, 0), Position = U
 	Action:FireServer("Continuer")
 end)
 local prixReanimation = creer("TextLabel", { Visible = false }, mort)
-afficherPrix(prixReanimation, Config.Produits.Reanimation.Id, Enum.InfoType.Product)
+suivreProduit(prixReanimation, "Reanimation")
 local reanimer = bouton(mort, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.5, 60), Size = UDim2.fromOffset(400, 60), TextSize = 25 }, false, function()
 	Action:FireServer("Reanimer")
 end)
@@ -551,6 +610,24 @@ function EFFETS.Noir(duree)
 	task.wait(0.3 + duree)
 	if statut() == "EnJeu" and not Screamer.actif then
 		animer(noir, 1.1, { BackgroundTransparency = 1 })
+	end
+end
+-- Un ami a payé pour ça
+function EFFETS.Frayeur(auteur)
+	if Screamer.actif or statut() ~= "EnJeu" then
+		return
+	end
+	Voix.taire()
+	Screamer.jouer(noir)
+	if statut() == "EnJeu" then
+		animer(noir, 0.8, { BackgroundTransparency = 1 })
+	end
+	numeroInfo += 1
+	local n = numeroInfo
+	info.Text, info.TextTransparency, info.TextStrokeTransparency = auteur .. " t'a envoyé le lapin.", 0, 0.4
+	task.wait(3)
+	if n == numeroInfo then
+		animer(info, 0.5, { TextTransparency = 1, TextStrokeTransparency = 1 })
 	end
 end
 function EFFETS.Secousse(force)
@@ -672,6 +749,9 @@ workspace.AttributeChanged:Connect(actualiser)
 Capture.OnClientEvent:Connect(function()
 	quiParle.Text, parole.Text = "", ""
 	Voix.taire()
+	while Screamer.actif do -- déjà en plein screamer offert par un ami
+		task.wait()
+	end
 	Screamer.jouer(noir)
 	if statut() == "Mort" then
 		ecranMort = true
@@ -686,7 +766,7 @@ task.delay(1, function()
 end)
 
 ------------------------------------------------ lampe torche, pluie, étalonnage
-creer("ColorCorrectionEffect", { Saturation = -0.14, Contrast = 0.16, TintColor = Color3.fromRGB(246, 232, 214) }, Lighting)
+creer("ColorCorrectionEffect", { Saturation = -0.24, Contrast = 0.16, TintColor = Color3.fromRGB(238, 234, 228) }, Lighting)
 creer("BloomEffect", { Intensity = 0.4, Size = 30, Threshold = 1.5 }, Lighting)
 creer("DepthOfFieldEffect", { FarIntensity = 0.22, NearIntensity = 0, FocusDistance = 12, InFocusRadius = 22 }, Lighting)
 local flou = creer("BlurEffect", { Size = 0 }, Lighting)
@@ -700,7 +780,7 @@ local function fantome(props)
 end
 local support = fantome({ Transparency = 1, Size = Vector3.new(0.2, 0.2, 0.2) })
 local faisceau = creer("SpotLight", { Face = Enum.NormalId.Front, Shadows = true, Color = Color3.fromRGB(255, 240, 214) }, support)
-local halo = creer("PointLight", { Range = 7, Brightness = 0.1, Color = Color3.fromRGB(255, 240, 214) }, support)
+local halo = creer("PointLight", { Range = 6, Brightness = 0.06, Color = Color3.fromRGB(255, 240, 214) }, support)
 
 -- Poussière en suspension, visible dans le faisceau de la lampe
 local air = fantome({ Transparency = 1, Size = Vector3.new(26, 12, 26) })
@@ -938,6 +1018,9 @@ RunService.RenderStepped:Connect(function(dt)
 
 	if t >= prochainLent then
 		prochainLent = t + 0.09
+		if joue then
+			actualiserPeur()
+		end
 		for _, lustre in CollectionService:GetTagged("Lustre") do
 			local l = lustre:FindFirstChildOfClass("PointLight")
 			if l and l.Enabled then
@@ -949,7 +1032,7 @@ RunService.RenderStepped:Connect(function(dt)
 		for _, flamme in CollectionService:GetTagged("Bougie") do
 			local l = flamme:FindFirstChildOfClass("PointLight")
 			if l then
-				l.Brightness = 0.45 + math.random() * 0.25
+				l.Brightness = 0.28 + math.random() * 0.17
 			end
 		end
 		-- Lampes des autres joueurs

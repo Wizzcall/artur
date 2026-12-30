@@ -3,26 +3,26 @@
     <Properties>
       <string name="Name">Lighting</string>
       <Color3 name="Ambient">
-        <R>0.018</R>
-        <G>0.016</G>
-        <B>0.017</B>
+        <R>0.008</R>
+        <G>0.007</G>
+        <B>0.008</B>
       </Color3>
-      <float name="Brightness">0.12</float>
+      <float name="Brightness">0.07</float>
       <float name="ClockTime">0</float>
       <float name="EnvironmentDiffuseScale">0</float>
-      <float name="EnvironmentSpecularScale">0.2</float>
+      <float name="EnvironmentSpecularScale">0.12</float>
       <Color3 name="FogColor">
-        <R>0.012</R>
-        <G>0.014</G>
-        <B>0.022</B>
+        <R>0.005</R>
+        <G>0.006</G>
+        <B>0.01</B>
       </Color3>
-      <float name="FogEnd">130</float>
-      <float name="FogStart">14</float>
+      <float name="FogEnd">100</float>
+      <float name="FogStart">8</float>
       <bool name="GlobalShadows">true</bool>
       <Color3 name="OutdoorAmbient">
-        <R>0.022</R>
-        <G>0.026</G>
-        <B>0.045</B>
+        <R>0.012</R>
+        <G>0.015</G>
+        <B>0.028</B>
       </Color3>
       <token name="Technology">4</token>
     </Properties>
@@ -547,12 +547,13 @@
           <string name="Source"><![CDATA[-- TOUS LES RÉGLAGES DU JEU SONT ICI.
 local Config = {}
 
--- 1. ROBUX : identifiants créés sur create.roblox.com (0 = pas encore en vente).
+-- 1. ROBUX. Id = 0 : le jeu cherche tout seul, au démarrage, un produit développeur portant exactement ce Nom.
 Config.Passes = {
 	VIP = { Id = 0, Nom = "VIP", Description = "Pièces x2 sur toutes les récompenses" },
 	SuperLampe = { Id = 0, Nom = "Super Lampe", Description = "Faisceau plus large et plus puissant" },
 }
 Config.Produits = {
+	Frayeur = { Id = 0, Nom = "Effrayer un joueur", Description = "Le lapin surgit au visage de ton ami" }, -- 9 Robux
 	Reanimation = { Id = 0, Nom = "Seconde chance", Description = "Reviens sur place sans perdre de vie" },
 	Pieces500 = { Id = 0, Nom = "500 pièces", Description = "Un coup de pouce", Pieces = 500 },
 	Pieces3000 = { Id = 0, Nom = "3000 pièces", Description = "Le meilleur prix par pièce", Pieces = 3000 },
@@ -576,6 +577,7 @@ Config.Difficultes = {
 Config.PiecesChapitre = { 40, 80, 100, 100, 80, 120, 120, 0 }
 Config.PiecesFin = { Mauvaise = 150, Bonne = 300 }
 Config.PiecesQuotidien = 50 -- multiplié par la série de jours (7 max)
+Config.RepitFrayeur = 30 -- secondes minimum entre deux frayeurs sur la même personne
 Config.ProtectionRetour = 8 -- secondes d'invisibilité après un retour
 
 -- 4. JOUEUR
@@ -1062,12 +1064,15 @@ local Donnees = require(script.Parent:WaitForChild("Donnees"))
 local Boutique = {}
 Boutique.notifier = function(_joueur, _texte) end
 Boutique.reanimationRecue = function(_joueur) end
+Boutique.frayeurRecue = function(_joueur) end
 
 local function donnerProduit(joueur, cle, idRecu: string?)
 	local produit = Config.Produits[cle]
 	Donnees.modifier(joueur, function(d)
 		if produit.Pieces then
 			d.Pieces += produit.Pieces
+		elseif cle == "Frayeur" then
+			d.Frayeurs += 1
 		else
 			d.Jetons += 1
 		end
@@ -1078,8 +1083,12 @@ local function donnerProduit(joueur, cle, idRecu: string?)
 			end
 		end
 	end)
-	Boutique.notifier(joueur, "Merci ! " .. produit.Nom .. " reçu.")
-	if not produit.Pieces then
+	if cle ~= "Frayeur" then
+		Boutique.notifier(joueur, "Merci ! " .. produit.Nom .. " reçu.")
+	end
+	if cle == "Frayeur" then
+		Boutique.frayeurRecue(joueur)
+	elseif not produit.Pieces then
 		Boutique.reanimationRecue(joueur)
 	end
 end
@@ -1150,7 +1159,43 @@ function Boutique.verifierPasses(joueur)
 	end
 end
 
+-- Retrouve les produits par leur nom : aucun identifiant à recopier après leur création
+local function chercherProduits()
+	local ok, pages = pcall(function()
+		return MarketplaceService:GetDeveloperProductsAsync()
+	end)
+	while ok and pages do
+		for _, trouve in pages:GetCurrentPage() do
+			for cle, produit in Config.Produits do
+				if produit.Id == 0 and trouve.Name == produit.Nom then
+					-- Le champ qui sert à l'achat est vérifié avant usage
+					for _, id in { trouve.ProductId or 0, trouve.DeveloperProductId or 0 } do
+						local bon, fiche = pcall(function()
+							return MarketplaceService:GetProductInfo(id, Enum.InfoType.Product)
+						end)
+						if id > 0 and bon and fiche.Name == produit.Nom then
+							produit.Id = id
+							workspace:SetAttribute("Produit" .. cle, id)
+							break
+						end
+					end
+				end
+			end
+		end
+		if pages.IsFinished then
+			break
+		end
+		ok = pcall(function()
+			pages:AdvanceToNextPageAsync()
+		end)
+	end
+end
+
 function Boutique.demarrer()
+	for cle, produit in Config.Produits do
+		workspace:SetAttribute("Produit" .. cle, produit.Id)
+	end
+	task.spawn(chercherProduits)
 	MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(joueur, id, achete)
 		for cle, passe in Config.Passes do
 			if achete and passe.Id == id then
@@ -1465,7 +1510,7 @@ local function mur(axe, fixe, debut, fin, y, h, couleur, materiau, ouvertures, b
 				source.Transparency = 1
 				local l = Instance.new("SpotLight")
 				l.Face = Enum.NormalId.Front
-				l.Color, l.Range, l.Angle, l.Brightness, l.Shadows = rgb(110, 136, 196), 20, 46, 0.55, false
+				l.Color, l.Range, l.Angle, l.Brightness, l.Shadows = rgb(110, 136, 196), 18, 46, 0.32, false
 				l.Parent = source
 			end
 		end
@@ -1597,62 +1642,45 @@ local function grosOeuvre()
 end
 
 ------------------------------------------------ portes
--- Tout est taillé sur mesure dans l'ouverture : tableau, chambranles des deux côtés, feuillure et battant.
--- Aucun jour possible entre la porte et le mur.
-local JOUE, SAILLIE = 0.18, 0.98 -- épaisseur du tableau ; débord de part et d'autre du mur (lambris compris)
-local BOIS_PORTE, BOIS_CADRE = rgb(92, 58, 38), rgb(70, 44, 30)
+-- Porte et encadrement 3D officiels (« Door_Interior_A »), mis ensemble à l'échelle de l'ouverture :
+-- battant et cadre gardent donc leur ajustement d'origine. Derrière, une feuillure bouche le moindre jour.
+local JOUE = 0.18
+local MODELE = Vector3.new(5.7152863, 8.861191, 1.4534302) -- modèle entier ; passage libre de 4 × 8
+local PROF = 1.45 -- étire l'épaisseur pour couvrir le mur et ses lambris
+local DECALAGE = 0.348 * PROF -- le battant n'est pas au milieu du cadre
+local BOIS_CADRE = rgb(62, 38, 27)
 local function encadrer(cadre, l, h, battant)
-	local function piece(nom, x, y, z, sx, sy, sz, couleur)
-		local q = fantome(bloc(nom, 0, 0, 0, sx, sy, sz, couleur or BOIS_CADRE, M.Wood, nil, nil, "Wood Floor MV"))
-		q.CFrame = cadre * CFrame.new(x, y, z)
-		return q
+	local ex, ey = (l - JOUE * 2) / 4, (h - JOUE) / 8
+	placer("Door_Interior_A", cadre, MODELE.X * ex, MODELE.Y * ey, MODELE.Z * PROF, decor, function(p)
+		return p.Name == "Door_Interior_Frame_A"
+	end)
+	local function piece(x, y, z, sx, sy, sz) -- couchée puis redressée : les veines du bois suivent la longueur
+		local q = fantome(bloc("Feuillure", 0, 0, 0, math.max(sx, sy), math.min(sx, sy), sz, BOIS_CADRE, M.Wood))
+		q.CFrame = cadre * CFrame.new(x, y, z) * CFrame.Angles(0, 0, if sy > sx then math.pi / 2 else 0)
+		q.CastShadow = false
 	end
 	for _, s in { -1, 1 } do
-		piece("Tableau_", s * (l / 2 - JOUE / 2 + 0.02), h / 2, 0, JOUE + 0.04, h, SAILLIE * 2)
-		for _, f in { -1, 1 } do -- chambranle mouluré, à cheval sur le mur et le tableau
-			piece("Chambranle", s * (l / 2 + 0.26), h / 2 + 0.05, f * (SAILLIE + 0.05), 0.9, h + 0.1, 0.18)
-			piece("Moulure", s * (l / 2 + 0.6), h / 2 + 0.05, f * (SAILLIE + 0.12), 0.16, h + 0.1, 0.16)
-			piece("Moulure", s * (l / 2 - 0.1), h / 2 - 0.05, f * (SAILLIE + 0.1), 0.1, h - 0.1, 0.14)
-			piece("Socle_", s * (l / 2 + 0.26), 0.4, f * (SAILLIE + 0.08), 1, 0.8, 0.26)
+		piece(s * (l / 2 - 0.06), h / 2, 0, 0.16, h, 1.02)
+		if battant then
+			piece(s * (l / 2 - JOUE - 0.04), h / 2, 0.14, 0.2, h, 0.2)
 		end
 	end
-	piece("Tableau_", 0, h - JOUE / 2 + 0.02, 0, l, JOUE + 0.04, SAILLIE * 2)
-	for _, f in { -1, 1 } do
-		piece("Chambranle", 0, h + 0.3, f * (SAILLIE + 0.06), l + 1.6, 0.9, 0.2)
-		piece("Corniche_", 0, h + 0.84, f * (SAILLIE + 0.12), l + 1.9, 0.2, 0.36)
-	end
-	if battant then -- feuillure : le battant vient s'appuyer dessus, elle masque les bords
-		for _, s in { -1, 1 } do
-			piece("Feuillure", s * (l / 2 - JOUE - 0.09), h / 2, 0.36, 0.22, h, 0.18)
-		end
-		piece("Feuillure", 0, h - JOUE - 0.09, 0.36, l, 0.22, 0.18)
-		piece("Seuil", 0, 0.03, 0, l, 0.08, SAILLIE * 2)
+	piece(0, h - 0.06, 0, l, 0.16, 1.02)
+	if battant then
+		piece(0, h - JOUE - 0.04, 0.14, l, 0.2, 0.2)
+		piece(0, 0.02, 0, l, 0.08, 1.9)
 	end
 end
 
--- Battant plein à six panneaux. `ajouter(sx, sy, sz, cf, couleur, matière)` crée une pièce dans son repère.
-local function dessinerBattant(l, h, ajouter)
-	local e = 0.3
-	for _, f in { -1, 1 } do
-		local function relief_(x, y, sx, sy, prof, couleur)
-			ajouter(sx, sy, prof, CFrame.new(x, y, f * (e / 2 + prof / 2 - 0.01)), couleur)
-		end
-		local lp = (l - 1.35) / 2
-		for _, r in { { -h / 2 + 1.75, 2.3 }, { 0.75, 2.6 }, { h / 2 - 1.15, 1.35 } } do
-			for _, s in { -1, 1 } do
-				local x = s * (lp / 2 + 0.19)
-				relief_(x, r[1], lp + 0.16, r[2] + 0.16, 0.05, rgb(62, 38, 26))
-				relief_(x, r[1], lp - 0.06, r[2] - 0.06, 0.1)
-				relief_(x, r[1], lp - 0.42, r[2] - 0.42, 0.15, rgb(100, 64, 42))
-			end
-		end
-		-- Plaque de propreté et bouton de laiton
-		local laiton = rgb(150, 118, 62)
-		ajouter(0.32, 1.1, 0.05, CFrame.new(l / 2 - 0.36, -0.55, f * (e / 2 + 0.02)), laiton, M.Metal)
-		ajouter(0.13, 0.13, 0.3, CFrame.new(l / 2 - 0.36, -0.4, f * (e / 2 + 0.15)), laiton, M.Metal)
-		boule(ajouter(0.36, 0.36, 0.3, CFrame.new(l / 2 - 0.36, -0.4, f * (e / 2 + 0.34)), laiton, M.Metal))
-		ajouter(0.07, 0.17, 0.03, CFrame.new(l / 2 - 0.36, -0.82, f * (e / 2 + 0.05)), NOIR)
-	end
+-- Battant centré sur `cf` : panneau mouluré, poignée et plaque des deux côtés, âme pleine à l'intérieur
+local function poserBattant(cf, l, h, parent)
+	local m = placer("Door_Interior_A", cf * CFrame.new(0, -h / 2, -DECALAGE), MODELE.X * l / 4, MODELE.Y * h / 8, MODELE.Z * PROF, parent, function(p)
+		return p.Name ~= "Door_Interior_Frame_A"
+	end)
+	local ame = fantome(bloc("Ame", 0, 0, 0, l - 0.2, h - 0.2, 0.06, BOIS_CADRE, M.Wood, parent))
+	ame.CFrame = cf
+	table.insert(m.pieces, ame)
+	return m.pieces
 end
 
 -- `retourne` : s'ouvre de l'autre côté ; `angle` : ouverture maximale
@@ -1663,24 +1691,23 @@ local function creerPorte(id, x, y, z, axe, largeur, retourne, angle)
 		cadre *= CFrame.Angles(0, math.pi, 0)
 	end
 	encadrer(cadre, l, HP, true)
-	local lb, hb = l - JOUE * 2 - 0.02, HP - JOUE - 0.08
-	local p = bloc("Porte", 0, 0, 0, lb, hb, 0.3, BOIS_PORTE, M.Wood, murs, nil, "Wood Floor MV")
-	local fermee = cadre * CFrame.new(0, hb / 2 + 0.07, 0.6)
-	-- Gonds sur le bord gauche, au nu du chambranle : ouverte, elle dégage tout le passage
-	local gond = CFrame.new(-lb / 2, 0, 0.15)
-	local ouverte = fermee * gond * CFrame.Angles(0, math.rad(-(angle or 96)), 0) * gond:Inverse()
+	local lb, hb = l - JOUE * 2, HP - JOUE - 0.05
+	local p = bloc("Porte", 0, 0, 0, lb, hb, 0.3, BOIS_CADRE, M.Wood, murs) -- volume invisible : collision et invite
+	p.Transparency = 1
+	p.CastShadow = false
+	local fermee = cadre * CFrame.new(0, hb / 2 + 0.05, DECALAGE)
+	-- Gonds sur le bord gauche, au nu du battant : ouverte, elle dégage tout le passage
+	local gond = CFrame.new(-lb / 2, 0, 0.21)
+	local ouverte = fermee * gond * CFrame.Angles(0, math.rad(-(angle or 93)), 0) * gond:Inverse()
 	p.CFrame = fermee
-	dessinerBattant(lb, hb, function(sx, sy, sz, cf, couleur, materiau)
-		local q = fantome(bloc("Battant", 0, 0, 0, sx, sy, sz, couleur or BOIS_PORTE, materiau or M.Wood, p, nil, if materiau then nil else "Wood Floor MV"))
-		q.CFrame = fermee * cf
-		q.CastShadow = false
+	for _, q in poserBattant(fermee, lb, hb, p) do
 		q.Massless = true
-		q.Anchored = false
+		q.CanCollide = false
 		local w = Instance.new("Weld")
-		w.Part0, w.Part1, w.C0 = p, q, cf
+		w.Part0, w.Part1, w.C0 = p, q, fermee:ToObjectSpace(q.CFrame)
 		w.Parent = q
-		return q
-	end)
+		q.Anchored = false
+	end
 
 	local porte = { id = id, part = p, ouverte = false, cfFermee = fermee, cfOuverte = ouverte, siVerrou = nil }
 	porte.invite = Carte.invite(p, "Ouvrir", "", function(joueur)
@@ -1761,7 +1788,7 @@ local function lampe(x, y, z, portee, lustre)
 	local ampoule = boule(fantome(bloc("Lustre", x, y - haut + (if lustre then 0.9 else 0.35), z, 0.42, 0.42, 0.42, rgb(255, 214, 150), M.Neon)))
 	ampoule.CastShadow = false
 	table.insert(ampoules, { ampoule, rgb(255, 214, 150), M.Glass, rgb(70, 64, 56), true })
-	table.insert(lumieresFixes, source(ampoule, rgb(255, 164, 92), (portee or 26) * 0.82, 0.42))
+	table.insert(lumieresFixes, source(ampoule, rgb(255, 178, 116), (portee or 26) * 0.72, 0.24))
 end
 -- Lampe à abat-jour : la vraie source d'ambiance. `y` : dessus du meuble.
 local function abatJour(x, y, z, echelle, nom)
@@ -1770,7 +1797,7 @@ local function abatJour(x, y, z, echelle, nom)
 	for _, p in m.pieces do
 		p.CastShadow = false
 		if p.Material == M.Neon then
-			local allumee = rgb(255, 188, 104)
+			local allumee = rgb(150, 98, 52) -- tissu éclairé de l'intérieur, pas un néon
 			p.Color = allumee
 			table.insert(ampoules, { p, allumee, M.Fabric, rgb(120, 100, 76), false })
 		end
@@ -1778,7 +1805,7 @@ local function abatJour(x, y, z, echelle, nom)
 	local coeur = fantome(boule(bloc("Ampoule", x, y + 2 * e, z, 0.3, 0.3, 0.3, rgb(255, 220, 160), M.Neon)))
 	coeur.CastShadow = false
 	table.insert(ampoules, { coeur, rgb(255, 220, 160), M.Glass, rgb(120, 110, 90), false })
-	table.insert(lumieresPetites, source(coeur, rgb(255, 146, 66), 15, 0.95))
+	table.insert(lumieresPetites, source(coeur, rgb(255, 166, 98), 12, 0.5))
 end
 -- Bougie : ne s'éteint jamais, même pendant la coupure
 local function bougie(x, y, z, h)
@@ -1787,7 +1814,7 @@ local function bougie(x, y, z, h)
 	local flamme = fantome(boule(bloc("Flamme", x, y + haut * 0.92, z, 0.11, 0.3, 0.11, rgb(255, 186, 86), M.Neon)))
 	flamme.CastShadow = false
 	local l = Instance.new("PointLight")
-	l.Color, l.Range, l.Brightness = rgb(255, 132, 48), 10, 0.6
+	l.Color, l.Range, l.Brightness = rgb(255, 140, 64), 9, 0.4
 	l.Parent = flamme
 	flamme:AddTag("Bougie")
 end
@@ -1908,7 +1935,7 @@ end
 Carte.outils = {
 	bloc = bloc, fantome = fantome, boule = boule, cylindre = cylindre, placer = placer, modele = modele, coque = coque, meuble = meuble,
 	source = source, lampe = lampe, abatJour = abatJour, bougie = bougie, armoire = armoire, tapis = tapis, tableau = tableau,
-	encadrer = encadrer, dessinerBattant = dessinerBattant, decor = decor, murs = murs, maison = maison, JOUE = JOUE,
+	encadrer = encadrer, poserBattant = poserBattant, decor = decor, murs = murs, maison = maison, JOUE = JOUE, DECALAGE = DECALAGE,
 }
 
 local function meubler()
@@ -1950,7 +1977,7 @@ local function meubler()
 	feu.Size, feu.Heat, feu.Color, feu.SecondaryColor = 3, 4, rgb(255, 150, 60), rgb(190, 50, 20)
 	feu.Parent = braise
 	local lueur = Instance.new("PointLight")
-	lueur.Color, lueur.Range, lueur.Brightness = rgb(255, 118, 44), 20, 1.4
+	lueur.Color, lueur.Range, lueur.Brightness = rgb(255, 126, 56), 16, 0.6
 	lueur.Parent = braise
 	braise:AddTag("Bougie")
 	modele("Fireplace_Tools", -28.6, 0.35, 7.6, -90, 1.4, 2.7, 0.7)
@@ -2584,12 +2611,12 @@ if not ok then
 end
 
 local function defaut()
-	return { Pieces = 0, Fins = 0, Lampe = 0, Endurance = 0, Jetons = 0, Jour = 0, Serie = 0, Recus = {} }
+	return { Pieces = 0, Fins = 0, Lampe = 0, Endurance = 0, Jetons = 0, Frayeurs = 0, Jour = 0, Serie = 0, Recus = {} }
 end
 
 local function publier(joueur)
 	local d = profils[joueur].data
-	for _, cle in { "Pieces", "Fins", "Lampe", "Endurance", "Jetons" } do
+	for _, cle in { "Pieces", "Fins", "Lampe", "Endurance", "Jetons", "Frayeurs" } do
 		joueur:SetAttribute(cle, d[cle])
 	end
 	local stats = joueur:FindFirstChild("leaderstats")
@@ -2819,17 +2846,12 @@ Envers.feuille = feuille
 ------------------------------------------------ 1. le couloir sans fin
 local function porteFixe(cadre, l, h)
 	o.encadrer(cadre, l, h, false)
-	local lb, hb = l - o.JOUE * 2 - 0.02, h - o.JOUE - 0.08
-	local cf = cadre * CFrame.new(0, hb / 2 + 0.07, 0.4)
-	local function piece(sx, sy, sz, c, couleur, materiau)
-		local q = fantome(bloc("Battant", 0, 0, 0, sx, sy, sz, couleur or rgb(70, 40, 28), materiau or M.Wood, nil, nil, if materiau then nil else "Wood Floor MV"))
-		q.CFrame = cf * c
-		q.CastShadow = false
-		return q
-	end
-	local fond = piece(lb, hb, 0.3, CFrame.new())
-	fond.CanCollide = true
-	o.dessinerBattant(lb, hb, piece)
+	local lb, hb = l - o.JOUE * 2, h - o.JOUE - 0.05
+	local cf = cadre * CFrame.new(0, hb / 2 + 0.05, o.DECALAGE)
+	o.poserBattant(cf, lb, hb)
+	local fond = bloc("Battant", 0, 0, 0, lb, hb, 0.3, NOIR) -- invisible : collision et invite
+	fond.CFrame, fond.Transparency = cf, 1
+	fond.CastShadow = false
 	return fond
 end
 
@@ -2870,7 +2892,7 @@ local function couloir()
 		cylindre("Applique", x, H - 0.35, 0, 1.5, 0.35, rgb(110, 88, 60), M.Metal)
 		local a = fantome(boule(bloc("Ampoule", x, H - 0.75, 0, 0.6, 0.5, 0.6, rgb(255, 190, 120), M.Neon)))
 		a.CastShadow = false
-		local l = o.source(a, rgb(255, 150, 82), 17, 0.6)
+		local l = o.source(a, rgb(255, 160, 96), 15, 0.36)
 		lampes[i + 1] = { a, l }
 	end
 	-- Au bout : trois portes, trois signes
@@ -4508,6 +4530,58 @@ local function reanimer(joueur)
 end
 Boutique.reanimationRecue = reanimer
 
+-- « Effrayer un joueur » : un vrai screamer chez un ami, sans lui coûter de vie
+local visee, derniereFrayeur = {}, {}
+local function peutEffrayer(joueur, cible)
+	if not cible or cible == joueur or cible.Parent ~= Players or cible:GetAttribute("Statut") ~= "EnJeu" or not participe(joueur) then
+		return false, "Ce joueur n'est pas disponible."
+	elseif os.clock() - (derniereFrayeur[cible] or -math.huge) < Config.RepitFrayeur then
+		return false, cible.DisplayName .. " tremble encore. Attends un peu."
+	end
+	return true
+end
+local function effrayer(joueur)
+	local d = Donnees.lire(joueur)
+	local cible = visee[joueur]
+	if not d or d.Frayeurs < 1 then
+		return
+	end
+	local ok = peutEffrayer(joueur, cible)
+	if not ok then -- payé mais plus personne à viser : l'achat reste en réserve
+		dire(joueur, "Frayeur gardée en réserve : choisis quelqu'un quand tu veux.")
+		return
+	end
+	visee[joueur] = nil
+	Donnees.modifier(joueur, function(data)
+		data.Frayeurs -= 1
+	end)
+	derniereFrayeur[cible] = os.clock()
+	protege[cible] = math.max(protege[cible] or 0, os.clock() + 7) -- elle ne l'attrape pas pendant ce temps
+	Effet:FireClient(cible, "Frayeur", joueur.DisplayName)
+	dire(joueur, "Tu viens de terrifier " .. cible.DisplayName .. " !")
+end
+Boutique.frayeurRecue = effrayer
+local function demanderFrayeur(joueur, id)
+	local cible
+	for _, j in Players:GetPlayers() do
+		if tostring(j.UserId) == id then
+			cible = j
+		end
+	end
+	local ok, raison = peutEffrayer(joueur, cible)
+	if not ok then
+		dire(joueur, raison)
+		return
+	end
+	visee[joueur] = cible
+	local d = Donnees.lire(joueur)
+	if d and d.Frayeurs > 0 then
+		effrayer(joueur)
+	else
+		Boutique.acheterProduit(joueur, "Frayeur")
+	end
+end
+
 local function allerHall(joueur)
 	if joueur:GetAttribute("Statut") ~= "Menu" or not joueur:GetAttribute("Pret") or not racine(joueur) then
 		return
@@ -4539,9 +4613,12 @@ local function retourHall(joueur)
 		dire(joueur, "Impossible d'ouvrir une partie. Remonte sur une plateforme.")
 	end
 end
--- La maison est libre : on joue ici, sans chargement. Sinon, le groupe part sur son propre serveur.
+local function maisonLibre()
+	return chapitre == 0 and not filChapitre
+end
+-- Chaque groupe part sur son propre serveur privé. (Studio ne sait pas téléporter : on y joue sur place.)
 Salon.lancer = function(joueurs, difficulte)
-	if chapitre == 0 and not filChapitre then
+	if RunService:IsStudio() and maisonLibre() then
 		demarrerIci(joueurs, difficulte)
 		return
 	end
@@ -4558,9 +4635,26 @@ Salon.lancer = function(joueurs, difficulte)
 	if not ok then
 		warn("[Blackout] Téléportation impossible :", err)
 	end
-	task.wait(if ok then 30 else 0)
-	for _, j in joueurs do
-		retourHall(j)
+	local function restants()
+		local liste = {}
+		for _, j in joueurs do
+			if j.Parent == Players and j:GetAttribute("Statut") == "Voyage" then
+				table.insert(liste, j)
+			end
+		end
+		return liste
+	end
+	local limite = os.clock() + (if ok then 30 else 0)
+	attendre(function()
+		return #restants() == 0 or os.clock() > limite
+	end)
+	local liste = restants()
+	if #liste > 0 and #liste == #joueurs and maisonLibre() then
+		demarrerIci(liste, difficulte) -- Roblox n'a pas pu ouvrir de serveur : on joue ici plutôt que de rester bloqué
+	else
+		for _, j in liste do
+			retourHall(j)
+		end
 	end
 end
 
@@ -4614,9 +4708,11 @@ Action.OnServerEvent:Connect(function(joueur, action, cle)
 			coffreOuvert(joueur, cle)
 		elseif action == "Amelioration" then
 			Boutique.ameliorer(joueur, cle)
+		elseif action == "Effrayer" then
+			demanderFrayeur(joueur, cle)
 		elseif action == "Passe" then
 			Boutique.acheterPasse(joueur, cle)
-		elseif action == "Produit" and cle ~= "Reanimation" then
+		elseif action == "Produit" and cle ~= "Reanimation" and cle ~= "Frayeur" then
 			Boutique.acheterProduit(joueur, cle)
 		end
 	end
@@ -4761,6 +4857,7 @@ end
 Players.PlayerRemoving:Connect(function(joueur)
 	sortirCasier(joueur, false)
 	dernierAppel[joueur], protege[joueur] = nil, nil
+	visee[joueur], derniereFrayeur[joueur] = nil, nil
 	Donnees.liberer(joueur)
 	-- Plus personne dans l'histoire : on la remet à zéro
 	for _, j in Players:GetPlayers() do
@@ -5529,14 +5626,7 @@ local function mobilier()
 	local cadre = CFrame.new(HX, 0, P / 2 - 0.1)
 	o.encadrer(cadre, 9, 13, false)
 	for _, s in { -1, 1 } do
-		local cf = cadre * CFrame.new(s * 2.18, 6.4, -0.2)
-		local function piece(sx, sy, sz, c, couleur, materiau)
-			local q = fantome(bloc("GrandePorte", 0, 0, 0, sx, sy, sz, couleur or rgb(70, 40, 27), materiau or M.Wood, nil, nil, if materiau then nil else "Wood Floor MV"))
-			q.CFrame = cf * CFrame.new(c.Position * Vector3.new(-s, 1, 1)) * c.Rotation
-			return q
-		end
-		piece(4.3, 12.7, 0.3, CFrame.new())
-		o.dessinerBattant(4.3, 12.7, piece)
+		o.poserBattant(cadre * CFrame.new(s * 2.16, 6.42, -0.45) * CFrame.Angles(0, if s > 0 then math.pi else 0, 0), 4.31, 12.8)
 	end
 end
 
@@ -92537,8 +92627,16 @@ local gui = creer("ScreenGui", {
 	ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 }, moi:WaitForChild("PlayerGui"))
 local PLEIN = UDim2.fromScale(1, 1)
+gui.ClipToDeviceSafeArea = false
+-- Plein écran véritable, encoche et coins compris : voile, repères et fondus au noir.
+-- Le reste (boutons, textes) demeure dans la zone sûre du téléphone.
+local function ecranEntier(nom, ordre)
+	return creer("ScreenGui", { Name = nom, ResetOnSpawn = false, ScreenInsets = Enum.ScreenInsets.None, DisplayOrder = ordre, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, moi.PlayerGui)
+end
+local guiFond, guiNoir = ecranEntier("BlackoutFond", 4), ecranEntier("BlackoutNoir", 6)
+local guiRecit = creer("ScreenGui", { Name = "BlackoutRecit", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 7, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, moi.PlayerGui)
 
-local vignette = creer("Frame", { Name = "Vignette", Size = PLEIN, BackgroundTransparency = 1, ZIndex = 0 }, gui)
+local vignette = creer("Frame", { Name = "Vignette", Size = PLEIN, BackgroundTransparency = 1, ZIndex = 0 }, guiFond)
 local bordures = {}
 for _, b in {
 	{ UDim2.fromScale(1, 0.34), UDim2.fromScale(0, 0), 90 }, { UDim2.fromScale(1, 0.34), UDim2.fromScale(0, 0.66), 270 },
@@ -92556,16 +92654,16 @@ end
 creer("ImageLabel", { Size = PLEIN, BackgroundTransparency = 1, Image = image(4576475453), ImageTransparency = 0.12 }, vignette)
 local grain = creer("ImageLabel", { Size = UDim2.new(1, 420, 1, 420), BackgroundTransparency = 1, Image = image(9392437747), ImageTransparency = 0.93, ScaleType = Enum.ScaleType.Tile, TileSize = UDim2.fromOffset(300, 300) }, vignette)
 
-local function calque(nom, z)
-	return creer("Frame", { Name = nom, BackgroundTransparency = 1, Size = PLEIN, ZIndex = z }, gui)
+local function calque(nom, z, ou)
+	return creer("Frame", { Name = nom, BackgroundTransparency = 1, Size = PLEIN, ZIndex = z }, ou or gui)
 end
-local reperes = calque("Reperes", 1)
+local reperes = calque("Reperes", 1, guiFond)
 local hud = calque("Hud", 1)
 local menu = calque("Menu", 4)
 local panneaux = calque("Panneaux", 6)
 -- Le noir passe sous l'écran de mort et le récit, mais au-dessus du reste
-local noir = creer("Frame", { Name = "Noir", Size = PLEIN, BackgroundColor3 = Color3.new(), BackgroundTransparency = 0, BorderSizePixel = 0, ZIndex = 8 }, gui)
-local recit = calque("Recit", 9)
+local noir = creer("Frame", { Name = "Noir", Size = PLEIN, BackgroundColor3 = Color3.new(), BackgroundTransparency = 0, BorderSizePixel = 0, ZIndex = 8 }, guiNoir)
+local recit = calque("Recit", 9, guiRecit)
 
 local echelles = {}
 local salon = calque("Salon", 4)
@@ -92592,7 +92690,7 @@ end)
 
 ------------------------------------------------ HUD
 local objectif = creer("Frame", {
-	Position = UDim2.new(0, 34, 0, 76),
+	Position = UDim2.new(0, 34, 0, 94),
 	Size = UDim2.fromOffset(640, 62),
 	BackgroundTransparency = 1,
 }, hud)
@@ -92608,7 +92706,7 @@ local objectifTexte = texte(objectif, {
 	TextXAlignment = Enum.TextXAlignment.Left,
 	TextYAlignment = Enum.TextYAlignment.Top,
 })
-local vies = creer("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -34, 0, 76), Size = UDim2.fromOffset(120, 26), BackgroundTransparency = 1 }, hud)
+local vies = creer("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -34, 0, 94), Size = UDim2.fromOffset(120, 26), BackgroundTransparency = 1 }, hud)
 local bougies = {}
 for i = 1, Config.Difficultes.Facile.Vies do
 	local b = creer("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -(i - 1) * 30, 0, 0), Size = UDim2.fromOffset(20, 20), Rotation = 45, BackgroundColor3 = Style.Sang, BorderSizePixel = 0 }, vies)
@@ -92758,6 +92856,18 @@ local function afficherPrix(b, id, typeInfo)
 		end)
 	end
 end
+-- L'identifiant arrive du serveur dès que le produit existe sur Roblox
+local function suivreProduit(b, cle)
+	local function maj()
+		afficherPrix(b, workspace:GetAttribute("Produit" .. cle) or Config.Produits[cle].Id, Enum.InfoType.Product)
+	end
+	workspace.AttributeChanged:Connect(function(nom)
+		if nom == "Produit" .. cle then
+			maj()
+		end
+	end)
+	maj()
+end
 for _, cle in { "VIP", "SuperLampe" } do
 	local p = Config.Passes[cle]
 	local _, b = ligne(p.Nom, p.Description, function()
@@ -92775,13 +92885,13 @@ for _, cle in { "Pieces500", "Pieces3000" } do
 	local _, b = ligne(p.Nom, p.Description, function()
 		Action:FireServer("Produit", cle)
 	end)
-	afficherPrix(b, p.Id, Enum.InfoType.Product)
+	suivreProduit(b, cle)
 end
 boutique.Size = UDim2.fromOffset(640, 88 + rang * 78)
 
 ------------------------------------------------ menu
-creer("Frame", { Size = UDim2.fromScale(0.62, 1), BackgroundColor3 = Color3.new(), BorderSizePixel = 0 }, menu)
-creer("UIGradient", { Transparency = NumberSequence.new(0.12, 1) }, menu:FindFirstChildOfClass("Frame"))
+creer("Frame", { Position = UDim2.fromScale(-0.2, -0.1), Size = UDim2.fromScale(0.82, 1.2), BackgroundColor3 = Color3.new(), BorderSizePixel = 0 }, menu)
+creer("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.12), NumberSequenceKeypoint.new(0.25, 0.12), NumberSequenceKeypoint.new(1, 1) }) }, menu:FindFirstChildOfClass("Frame"))
 local titreMenu = texte(menu, { Position = UDim2.new(0, 70, 0.5, -196), Size = UDim2.fromOffset(620, 110), Text = "BLACKOUT", Font = Style.Titre, TextSize = 108, TextXAlignment = Enum.TextXAlignment.Left })
 texte(menu, { Position = UDim2.new(0, 74, 0.5, -86), Size = UDim2.fromOffset(600, 30), Text = "Mamie veille toujours.", Font = Style.Machine, TextSize = 24, TextColor3 = Color3.fromRGB(200, 60, 50), TextXAlignment = Enum.TextXAlignment.Left })
 bouton(menu, { Position = UDim2.new(0, 74, 0.5, -20), Size = UDim2.fromOffset(330, 76), Text = "Jouer", TextSize = 36 }, true, function()
@@ -92791,7 +92901,7 @@ bouton(menu, { Position = UDim2.new(0, 74, 0.5, 72), Size = UDim2.fromOffset(330
 	boutique.Visible = true
 end)
 -- Luminosité au choix : chaque téléphone affiche le noir différemment
-local LUMINOSITES = { { "réaliste", 0 }, { "claire", 0.4 }, { "très claire", 0.8 } }
+local LUMINOSITES = { { "réaliste", 0 }, { "claire", 0.7 }, { "très claire", 1.4 } }
 local niveauLumiere, exposition = 1, LUMINOSITES[1][2]
 local boutonLumiere
 boutonLumiere = bouton(menu, { Position = UDim2.new(0, 74, 0.5, 148), Size = UDim2.fromOffset(330, 58), Text = "Luminosité : réaliste", TextSize = 25 }, false, function()
@@ -92827,7 +92937,7 @@ local entete = creer("Frame", { Name = "Entete", AnchorPoint = Vector2.new(0.5, 
 texte(entete, { Size = UDim2.new(1, 0, 0, 54), Text = "Choisis ta nuit", Font = Style.Titre, TextSize = 50, TextStrokeTransparency = 0.6 })
 filet(entete, 58, 420, Style.Or, 0.1)
 texte(entete, { Position = UDim2.fromOffset(0, 66), Size = UDim2.new(1, 0, 0, 24), Text = "Seul ou jusqu'à 4. Touche une carte, ou monte sur une plateforme.", TextSize = 16, TextColor3 = Style.Or, TextStrokeTransparency = 0.6 })
-bouton(salon, { Position = UDim2.new(0, 34, 0, 64), Size = UDim2.fromOffset(140, 50), Text = "Retour", TextSize = 23, Modal = false }, false, function()
+bouton(salon, { Position = UDim2.new(0, 34, 0, 94), Size = UDim2.fromOffset(140, 50), Text = "Retour", TextSize = 23, Modal = false }, false, function()
 	Action:FireServer("QuitterHall")
 end)
 
@@ -92922,6 +93032,45 @@ local function actualiserSalon()
 	descendre.Visible = nom ~= nil
 end
 
+------------------------------------------------ effrayer un ami
+local boutonPeur = bouton(hud, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -34, 0, 134), Size = UDim2.fromOffset(188, 48), Text = "Effrayer un ami", TextSize = 20, Modal = false, Visible = false }, false, function() end)
+local peur = creer("Frame", { Name = "Peur", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -34, 0, 190), Size = UDim2.fromOffset(300, 60), BackgroundColor3 = Style.Nuit, BackgroundTransparency = 0.08, BorderSizePixel = 0, Visible = false }, hud)
+Style.arrondir(peur, 6)
+Style.contour(peur, Style.Sang, 1.4, 0.2)
+texte(peur, { Position = UDim2.fromOffset(16, 8), Size = UDim2.new(1, -32, 0, 24), Text = "Qui veux-tu terrifier ?", Font = Style.Titre, TextSize = 22, TextXAlignment = Enum.TextXAlignment.Left })
+local prixPeur = texte(peur, { Position = UDim2.fromOffset(16, 32), Size = UDim2.new(1, -32, 0, 18), TextSize = 13, TextColor3 = Style.Or, TextXAlignment = Enum.TextXAlignment.Left })
+suivreProduit(prixPeur, "Frayeur")
+local lignesPeur = {}
+for i = 1, Config.JoueursMax - 1 do
+	local b
+	b = bouton(peur, { Position = UDim2.fromOffset(12, 58 + (i - 1) * 56), Size = UDim2.new(1, -24, 0, 50), TextSize = 20, Modal = false, Visible = false }, true, function()
+		peur.Visible = false
+		Action:FireServer("Effrayer", tostring(b:GetAttribute("Joueur")))
+	end)
+	lignesPeur[i] = b
+end
+boutonPeur.Activated:Connect(function()
+	peur.Visible = not peur.Visible
+end)
+local function actualiserPeur()
+	local n = 0
+	for _, j in Players:GetPlayers() do
+		if j ~= moi and j:GetAttribute("Statut") == "EnJeu" and n < #lignesPeur then
+			n += 1
+			lignesPeur[n].Text = j.DisplayName
+			lignesPeur[n]:SetAttribute("Joueur", j.UserId)
+		end
+	end
+	for i, b in lignesPeur do
+		b.Visible = i <= n
+	end
+	peur.Size = UDim2.fromOffset(300, 64 + n * 56)
+	boutonPeur.Visible = n > 0
+	if n == 0 then
+		peur.Visible = false
+	end
+end
+
 ------------------------------------------------ mort
 local mort = creer("Frame", { Name = "Mort", Size = PLEIN, BackgroundTransparency = 1, Visible = false }, recit)
 texte(mort, { Position = UDim2.new(0, 0, 0.5, -170), Size = UDim2.new(1, 0, 0, 80), Text = "Elle veille sur toi.", Font = Style.Titre, TextSize = 68, TextColor3 = Color3.fromRGB(190, 36, 30) })
@@ -92930,7 +93079,7 @@ local continuer = bouton(mort, { AnchorPoint = Vector2.new(0.5, 0), Position = U
 	Action:FireServer("Continuer")
 end)
 local prixReanimation = creer("TextLabel", { Visible = false }, mort)
-afficherPrix(prixReanimation, Config.Produits.Reanimation.Id, Enum.InfoType.Product)
+suivreProduit(prixReanimation, "Reanimation")
 local reanimer = bouton(mort, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.5, 60), Size = UDim2.fromOffset(400, 60), TextSize = 25 }, false, function()
 	Action:FireServer("Reanimer")
 end)
@@ -93043,6 +93192,24 @@ function EFFETS.Noir(duree)
 	task.wait(0.3 + duree)
 	if statut() == "EnJeu" and not Screamer.actif then
 		animer(noir, 1.1, { BackgroundTransparency = 1 })
+	end
+end
+-- Un ami a payé pour ça
+function EFFETS.Frayeur(auteur)
+	if Screamer.actif or statut() ~= "EnJeu" then
+		return
+	end
+	Voix.taire()
+	Screamer.jouer(noir)
+	if statut() == "EnJeu" then
+		animer(noir, 0.8, { BackgroundTransparency = 1 })
+	end
+	numeroInfo += 1
+	local n = numeroInfo
+	info.Text, info.TextTransparency, info.TextStrokeTransparency = auteur .. " t'a envoyé le lapin.", 0, 0.4
+	task.wait(3)
+	if n == numeroInfo then
+		animer(info, 0.5, { TextTransparency = 1, TextStrokeTransparency = 1 })
 	end
 end
 function EFFETS.Secousse(force)
@@ -93164,6 +93331,9 @@ workspace.AttributeChanged:Connect(actualiser)
 Capture.OnClientEvent:Connect(function()
 	quiParle.Text, parole.Text = "", ""
 	Voix.taire()
+	while Screamer.actif do -- déjà en plein screamer offert par un ami
+		task.wait()
+	end
 	Screamer.jouer(noir)
 	if statut() == "Mort" then
 		ecranMort = true
@@ -93178,7 +93348,7 @@ task.delay(1, function()
 end)
 
 ------------------------------------------------ lampe torche, pluie, étalonnage
-creer("ColorCorrectionEffect", { Saturation = -0.14, Contrast = 0.16, TintColor = Color3.fromRGB(246, 232, 214) }, Lighting)
+creer("ColorCorrectionEffect", { Saturation = -0.24, Contrast = 0.16, TintColor = Color3.fromRGB(238, 234, 228) }, Lighting)
 creer("BloomEffect", { Intensity = 0.4, Size = 30, Threshold = 1.5 }, Lighting)
 creer("DepthOfFieldEffect", { FarIntensity = 0.22, NearIntensity = 0, FocusDistance = 12, InFocusRadius = 22 }, Lighting)
 local flou = creer("BlurEffect", { Size = 0 }, Lighting)
@@ -93192,7 +93362,7 @@ local function fantome(props)
 end
 local support = fantome({ Transparency = 1, Size = Vector3.new(0.2, 0.2, 0.2) })
 local faisceau = creer("SpotLight", { Face = Enum.NormalId.Front, Shadows = true, Color = Color3.fromRGB(255, 240, 214) }, support)
-local halo = creer("PointLight", { Range = 7, Brightness = 0.1, Color = Color3.fromRGB(255, 240, 214) }, support)
+local halo = creer("PointLight", { Range = 6, Brightness = 0.06, Color = Color3.fromRGB(255, 240, 214) }, support)
 
 -- Poussière en suspension, visible dans le faisceau de la lampe
 local air = fantome({ Transparency = 1, Size = Vector3.new(26, 12, 26) })
@@ -93430,6 +93600,9 @@ RunService.RenderStepped:Connect(function(dt)
 
 	if t >= prochainLent then
 		prochainLent = t + 0.09
+		if joue then
+			actualiserPeur()
+		end
 		for _, lustre in CollectionService:GetTagged("Lustre") do
 			local l = lustre:FindFirstChildOfClass("PointLight")
 			if l and l.Enabled then
@@ -93441,7 +93614,7 @@ RunService.RenderStepped:Connect(function(dt)
 		for _, flamme in CollectionService:GetTagged("Bougie") do
 			local l = flamme:FindFirstChildOfClass("PointLight")
 			if l then
-				l.Brightness = 0.45 + math.random() * 0.25
+				l.Brightness = 0.28 + math.random() * 0.17
 			end
 		end
 		-- Lampes des autres joueurs

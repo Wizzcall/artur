@@ -112,17 +112,12 @@ Envers.feuille = feuille
 ------------------------------------------------ 1. le couloir sans fin
 local function porteFixe(cadre, l, h)
 	o.encadrer(cadre, l, h, false)
-	local lb, hb = l - o.JOUE * 2 - 0.02, h - o.JOUE - 0.08
-	local cf = cadre * CFrame.new(0, hb / 2 + 0.07, 0.4)
-	local function piece(sx, sy, sz, c, couleur, materiau)
-		local q = fantome(bloc("Battant", 0, 0, 0, sx, sy, sz, couleur or rgb(70, 40, 28), materiau or M.Wood, nil, nil, if materiau then nil else "Wood Floor MV"))
-		q.CFrame = cf * c
-		q.CastShadow = false
-		return q
-	end
-	local fond = piece(lb, hb, 0.3, CFrame.new())
-	fond.CanCollide = true
-	o.dessinerBattant(lb, hb, piece)
+	local lb, hb = l - o.JOUE * 2, h - o.JOUE - 0.05
+	local cf = cadre * CFrame.new(0, hb / 2 + 0.05, o.DECALAGE)
+	o.poserBattant(cf, lb, hb)
+	local fond = bloc("Battant", 0, 0, 0, lb, hb, 0.3, NOIR) -- invisible : collision et invite
+	fond.CFrame, fond.Transparency = cf, 1
+	fond.CastShadow = false
 	return fond
 end
 
@@ -163,7 +158,7 @@ local function couloir()
 		cylindre("Applique", x, H - 0.35, 0, 1.5, 0.35, rgb(110, 88, 60), M.Metal)
 		local a = fantome(boule(bloc("Ampoule", x, H - 0.75, 0, 0.6, 0.5, 0.6, rgb(255, 190, 120), M.Neon)))
 		a.CastShadow = false
-		local l = o.source(a, rgb(255, 150, 82), 17, 0.6)
+		local l = o.source(a, rgb(255, 160, 96), 15, 0.36)
 		lampes[i + 1] = { a, l }
 	end
 	-- Au bout : trois portes, trois signes

@@ -25,7 +25,10 @@ Fin secrète : ramasser l'ours en peluche à la cave pendant le chapitre 3.
 | Moyen | 3 | normal | ×1,5 |
 | Difficile | 2 | plus rapide, repères visibles seulement de près | ×2 |
 
-Si la maison du serveur est déjà occupée, le groupe est téléporté sur un serveur réservé, puis ramené au serveur public à la fin.
+Chaque partie part sur son propre serveur réservé ; le groupe revient au serveur public à la fin. Si Roblox n'ouvre pas de serveur en 30 s, la partie démarre sur place.
+
+## Effrayer un ami (9 Robux)
+Pendant une partie à plusieurs, bouton « Effrayer un ami » : screamer chez la personne choisie, sans perte de vie, une fois toutes les 30 s. Le jeu trouve seul le produit développeur nommé exactement `Effrayer un joueur` (idem pour `Seconde chance`, `500 pièces`, `3000 pièces`).
 
 ## Le monstre
 Elle voit, et elle entend : courir s'entend de loin, marcher de près, s'accroupir jamais. Si elle vient écouter à l'armoire, il faut retenir son souffle jusqu'à ce qu'elle reparte.

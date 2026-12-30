@@ -241,7 +241,22 @@ end, function(_, f)
 	traiterRecu = f
 end)
 local messages = {}
+local frayeurs = 0
+-- Le produit existe sur Roblox, avec un premier champ trompeur : le jeu doit retenir le bon identifiant
+roblox.implementMethod("MarketplaceService", "GetDeveloperProductsAsync", function()
+	return { IsFinished = true, GetCurrentPage = function() return { { Name = "Effrayer un joueur", ProductId = 11, DeveloperProductId = 4242 }, { Name = "Autre", ProductId = 5 } } end }
+end)
+roblox.implementMethod("MarketplaceService", "GetProductInfo", function(_, id)
+	return { Name = if id == 4242 then "Effrayer un joueur" else "Rien", PriceInRobux = 9 }
+end)
+local achatsDemandes = {}
+roblox.implementMethod("MarketplaceService", "PromptProductPurchase", function(_, j, id)
+	table.insert(achatsDemandes, { j, id })
+end)
 roblox.implementMethod("RemoteEvent", "FireClient", function(r, j, ...)
+	if ... == "Frayeur" then
+		frayeurs += 1
+	end
 	if r.Name == "Notifier" then
 		table.insert(messages, (...))
 	end
@@ -601,9 +616,13 @@ if process.args[1] == "apercu" then
 	end
 	local function sauver(nom)
 		vraiTask.wait(0.05)
-		fs.writeFile(process.args[2] .. "/ui_" .. nom .. ".json", json.encode("json", noeud(gui)))
+		fs.writeFile(process.args[2] .. "/ui_" .. nom .. ".json", json.encode("json", (function()
+			local n = noeud(gui)
+			for _, c in noeud(a.PlayerGui.BlackoutRecit).e do table.insert(n.e, c) end
+			return n
+		end)()))
 	end
-	gui.Noir.BackgroundTransparency = 1
+	a.PlayerGui.BlackoutNoir.Noir.BackgroundTransparency = 1
 	sauver("menu")
 	gui.Panneaux:GetChildren()[4].Visible = true
 	sauver("boutique")
@@ -639,7 +658,7 @@ if process.args[1] == "apercu" then
 	a:SetAttribute("Statut", "Mort")
 	a:SetAttribute("PeutReanimer", true)
 	rs.Capture.OnClientEvent:Fire()
-	attendre(function() return gui.Recit.Mort.Visible end, 20)
+	attendre(function() return a.PlayerGui.BlackoutRecit.Recit.Mort.Visible end, 20)
 	sauver("mort")
 	print("interface exportée", #erreurs)
 	process.exit(0)
@@ -760,7 +779,7 @@ ra.CFrame = CFrame.new(-10, 3, 8)
 cam.CFrame = CFrame.lookAt(Vector3.new(-10, 5, 8), Vector3.new(-10.4, 4, 20))
 local function losangesVisibles()
 	local n = 0
-	for _, f in gui.Reperes:GetChildren() do
+	for _, f in a.PlayerGui.BlackoutFond.Reperes:GetChildren() do
 		if f.ClassName == "Frame" and f.Visible then n += 1 end
 	end
 	return n
@@ -806,7 +825,7 @@ utiliser(armoire)
 verifier("souffle remis à zéro en rentrant", not a:GetAttribute("Retient"))
 verifier("elle finit par attraper le joueur", attendre(function() return a:GetAttribute("Statut") == "Mort" end, 600) and not a:GetAttribute("Cache"))
 verifier("une vie perdue", ws:GetAttribute("Vies") == 4)
-verifier("écran de mort après le screamer", attendre(function() return gui.Recit.Mort.Visible end, 15))
+verifier("écran de mort après le screamer", attendre(function() return a.PlayerGui.BlackoutRecit.Recit.Mort.Visible end, 15))
 verifier("cri joué", sonsJoues.Cri == 1)
 agir(a, "Continuer")
 verifier("réveil dans la chambre", a:GetAttribute("Statut") == "EnJeu" and Plan.zoneDe(ra.CFrame.Position.X, ra.CFrame.Position.Y - 3, ra.CFrame.Position.Z) == "MaChambre")
@@ -1033,6 +1052,20 @@ verifier("départ automatique à quatre", attendre(function() return a:GetAttrib
 local ensemble = true
 for i = 2, 4 do ensemble = ensemble and amis[i][1]:GetAttribute("Statut") == "EnJeu" end
 verifier("les quatre jouent, difficulté Difficile, 2 vies", ensemble and ws:GetAttribute("Difficulte") == "Difficile" and ws:GetAttribute("Vies") == 2 and amis[5][1]:GetAttribute("Statut") == "Hall")
+-- Effrayer un ami : offert en mode test, une fois par cible et par répit
+verifier("bouton visible à plusieurs", attendre(function() for _, f in gui.Hud:GetChildren() do if f.ClassName == "TextButton" and f.Text == "Effrayer un ami" then return f.Visible end end return false end, 5))
+agir(a, "Effrayer", "1")
+agir(a, "Effrayer", "5")
+agir(a, "Produit", "Frayeur")
+verifier("impossible de se viser ou de viser un absent", a:GetAttribute("Frayeurs") == 0)
+local viesPeur = ws:GetAttribute("Vies")
+agir(a, "Effrayer", "2")
+verifier("fenêtre d'achat ouverte avec le bon produit, rien avant paiement", #achatsDemandes == 1 and achatsDemandes[1][2] == 4242 and frayeurs == 0)
+traiterRecu({ PlayerId = 1, ProductId = 4242, PurchaseId = "peur1" })
+traiterRecu({ PlayerId = 1, ProductId = 4242, PurchaseId = "peur1" })
+verifier("payé : ami effrayé une fois, aucune vie perdue", a:GetAttribute("Frayeurs") == 0 and frayeurs == 1 and ws:GetAttribute("Vies") == viesPeur)
+agir(a, "Effrayer", "2")
+verifier("répit : pas de second achat aussitôt", #achatsDemandes == 1 and frayeurs == 1)
 -- La maison est prise : le cinquième part sur un serveur réservé
 monter(amis[5][2], 2)
 attendre(function() return amis[5][1]:GetAttribute("GroupeChef") end, 5)
@@ -1058,6 +1091,18 @@ table.remove(joueurs, 1)
 Players.PlayerRemoving:Fire(a)
 vraiTask.wait(0.1)
 verifier("départ : sauvegarde et remise à zéro", stockage.j_1.Fins == 1 and ws:GetAttribute("Chapitre") == 0)
+-- Hors Studio, un groupe part toujours sur son propre serveur, même maison libre
+panneTeleport = false
+enStudio = false
+local seul, rSeul = ajouter("Solo", 9)
+attendre(function() return seul:GetAttribute("Pret") end, 5)
+agir(seul, "Jouer")
+agir(seul, "Choisir", "Moyen")
+attendre(function() return seul:GetAttribute("GroupeChef") end, 5)
+local nDeparts = #departs
+agir(seul, "Lancer")
+verifier("partie lancée sur un autre serveur", attendre(function() return #departs == nDeparts + 1 end, 8) and departs[#departs].reserve == true and ws:GetAttribute("Chapitre") == 0 and seul:GetAttribute("Statut") == "Voyage")
+verifier("si Roblox ne répond pas, la partie démarre sur place", attendre(function() return seul:GetAttribute("Statut") == "EnJeu" and ws:GetAttribute("Chapitre") == 1 end, 45))
 verifier("aucune erreur de script", #erreurs == 0)
 end, function(e)
 	return tostring(e) .. "\n" .. debug.traceback()

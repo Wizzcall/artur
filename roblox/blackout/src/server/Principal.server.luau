@@ -881,6 +881,58 @@ local function reanimer(joueur)
 end
 Boutique.reanimationRecue = reanimer
 
+-- « Effrayer un joueur » : un vrai screamer chez un ami, sans lui coûter de vie
+local visee, derniereFrayeur = {}, {}
+local function peutEffrayer(joueur, cible)
+	if not cible or cible == joueur or cible.Parent ~= Players or cible:GetAttribute("Statut") ~= "EnJeu" or not participe(joueur) then
+		return false, "Ce joueur n'est pas disponible."
+	elseif os.clock() - (derniereFrayeur[cible] or -math.huge) < Config.RepitFrayeur then
+		return false, cible.DisplayName .. " tremble encore. Attends un peu."
+	end
+	return true
+end
+local function effrayer(joueur)
+	local d = Donnees.lire(joueur)
+	local cible = visee[joueur]
+	if not d or d.Frayeurs < 1 then
+		return
+	end
+	local ok = peutEffrayer(joueur, cible)
+	if not ok then -- payé mais plus personne à viser : l'achat reste en réserve
+		dire(joueur, "Frayeur gardée en réserve : choisis quelqu'un quand tu veux.")
+		return
+	end
+	visee[joueur] = nil
+	Donnees.modifier(joueur, function(data)
+		data.Frayeurs -= 1
+	end)
+	derniereFrayeur[cible] = os.clock()
+	protege[cible] = math.max(protege[cible] or 0, os.clock() + 7) -- elle ne l'attrape pas pendant ce temps
+	Effet:FireClient(cible, "Frayeur", joueur.DisplayName)
+	dire(joueur, "Tu viens de terrifier " .. cible.DisplayName .. " !")
+end
+Boutique.frayeurRecue = effrayer
+local function demanderFrayeur(joueur, id)
+	local cible
+	for _, j in Players:GetPlayers() do
+		if tostring(j.UserId) == id then
+			cible = j
+		end
+	end
+	local ok, raison = peutEffrayer(joueur, cible)
+	if not ok then
+		dire(joueur, raison)
+		return
+	end
+	visee[joueur] = cible
+	local d = Donnees.lire(joueur)
+	if d and d.Frayeurs > 0 then
+		effrayer(joueur)
+	else
+		Boutique.acheterProduit(joueur, "Frayeur")
+	end
+end
+
 local function allerHall(joueur)
 	if joueur:GetAttribute("Statut") ~= "Menu" or not joueur:GetAttribute("Pret") or not racine(joueur) then
 		return
@@ -912,9 +964,12 @@ local function retourHall(joueur)
 		dire(joueur, "Impossible d'ouvrir une partie. Remonte sur une plateforme.")
 	end
 end
--- La maison est libre : on joue ici, sans chargement. Sinon, le groupe part sur son propre serveur.
+local function maisonLibre()
+	return chapitre == 0 and not filChapitre
+end
+-- Chaque groupe part sur son propre serveur privé. (Studio ne sait pas téléporter : on y joue sur place.)
 Salon.lancer = function(joueurs, difficulte)
-	if chapitre == 0 and not filChapitre then
+	if RunService:IsStudio() and maisonLibre() then
 		demarrerIci(joueurs, difficulte)
 		return
 	end
@@ -931,9 +986,26 @@ Salon.lancer = function(joueurs, difficulte)
 	if not ok then
 		warn("[Blackout] Téléportation impossible :", err)
 	end
-	task.wait(if ok then 30 else 0)
-	for _, j in joueurs do
-		retourHall(j)
+	local function restants()
+		local liste = {}
+		for _, j in joueurs do
+			if j.Parent == Players and j:GetAttribute("Statut") == "Voyage" then
+				table.insert(liste, j)
+			end
+		end
+		return liste
+	end
+	local limite = os.clock() + (if ok then 30 else 0)
+	attendre(function()
+		return #restants() == 0 or os.clock() > limite
+	end)
+	local liste = restants()
+	if #liste > 0 and #liste == #joueurs and maisonLibre() then
+		demarrerIci(liste, difficulte) -- Roblox n'a pas pu ouvrir de serveur : on joue ici plutôt que de rester bloqué
+	else
+		for _, j in liste do
+			retourHall(j)
+		end
 	end
 end
 
@@ -987,9 +1059,11 @@ Action.OnServerEvent:Connect(function(joueur, action, cle)
 			coffreOuvert(joueur, cle)
 		elseif action == "Amelioration" then
 			Boutique.ameliorer(joueur, cle)
+		elseif action == "Effrayer" then
+			demanderFrayeur(joueur, cle)
 		elseif action == "Passe" then
 			Boutique.acheterPasse(joueur, cle)
-		elseif action == "Produit" and cle ~= "Reanimation" then
+		elseif action == "Produit" and cle ~= "Reanimation" and cle ~= "Frayeur" then
 			Boutique.acheterProduit(joueur, cle)
 		end
 	end
@@ -1134,6 +1208,7 @@ end
 Players.PlayerRemoving:Connect(function(joueur)
 	sortirCasier(joueur, false)
 	dernierAppel[joueur], protege[joueur] = nil, nil
+	visee[joueur], derniereFrayeur[joueur] = nil, nil
 	Donnees.liberer(joueur)
 	-- Plus personne dans l'histoire : on la remet à zéro
 	for _, j in Players:GetPlayers() do

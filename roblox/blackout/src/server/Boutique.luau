@@ -8,12 +8,15 @@ local Donnees = require(script.Parent:WaitForChild("Donnees"))
 local Boutique = {}
 Boutique.notifier = function(_joueur, _texte) end
 Boutique.reanimationRecue = function(_joueur) end
+Boutique.frayeurRecue = function(_joueur) end
 
 local function donnerProduit(joueur, cle, idRecu: string?)
 	local produit = Config.Produits[cle]
 	Donnees.modifier(joueur, function(d)
 		if produit.Pieces then
 			d.Pieces += produit.Pieces
+		elseif cle == "Frayeur" then
+			d.Frayeurs += 1
 		else
 			d.Jetons += 1
 		end
@@ -24,8 +27,12 @@ local function donnerProduit(joueur, cle, idRecu: string?)
 			end
 		end
 	end)
-	Boutique.notifier(joueur, "Merci ! " .. produit.Nom .. " reçu.")
-	if not produit.Pieces then
+	if cle ~= "Frayeur" then
+		Boutique.notifier(joueur, "Merci ! " .. produit.Nom .. " reçu.")
+	end
+	if cle == "Frayeur" then
+		Boutique.frayeurRecue(joueur)
+	elseif not produit.Pieces then
 		Boutique.reanimationRecue(joueur)
 	end
 end
@@ -96,7 +103,43 @@ function Boutique.verifierPasses(joueur)
 	end
 end
 
+-- Retrouve les produits par leur nom : aucun identifiant à recopier après leur création
+local function chercherProduits()
+	local ok, pages = pcall(function()
+		return MarketplaceService:GetDeveloperProductsAsync()
+	end)
+	while ok and pages do
+		for _, trouve in pages:GetCurrentPage() do
+			for cle, produit in Config.Produits do
+				if produit.Id == 0 and trouve.Name == produit.Nom then
+					-- Le champ qui sert à l'achat est vérifié avant usage
+					for _, id in { trouve.ProductId or 0, trouve.DeveloperProductId or 0 } do
+						local bon, fiche = pcall(function()
+							return MarketplaceService:GetProductInfo(id, Enum.InfoType.Product)
+						end)
+						if id > 0 and bon and fiche.Name == produit.Nom then
+							produit.Id = id
+							workspace:SetAttribute("Produit" .. cle, id)
+							break
+						end
+					end
+				end
+			end
+		end
+		if pages.IsFinished then
+			break
+		end
+		ok = pcall(function()
+			pages:AdvanceToNextPageAsync()
+		end)
+	end
+end
+
 function Boutique.demarrer()
+	for cle, produit in Config.Produits do
+		workspace:SetAttribute("Produit" .. cle, produit.Id)
+	end
+	task.spawn(chercherProduits)
 	MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(joueur, id, achete)
 		for cle, passe in Config.Passes do
 			if achete and passe.Id == id then

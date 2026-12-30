@@ -240,14 +240,7 @@ local function mobilier()
 	local cadre = CFrame.new(HX, 0, P / 2 - 0.1)
 	o.encadrer(cadre, 9, 13, false)
 	for _, s in { -1, 1 } do
-		local cf = cadre * CFrame.new(s * 2.18, 6.4, -0.2)
-		local function piece(sx, sy, sz, c, couleur, materiau)
-			local q = fantome(bloc("GrandePorte", 0, 0, 0, sx, sy, sz, couleur or rgb(70, 40, 27), materiau or M.Wood, nil, nil, if materiau then nil else "Wood Floor MV"))
-			q.CFrame = cf * CFrame.new(c.Position * Vector3.new(-s, 1, 1)) * c.Rotation
-			return q
-		end
-		piece(4.3, 12.7, 0.3, CFrame.new())
-		o.dessinerBattant(4.3, 12.7, piece)
+		o.poserBattant(cadre * CFrame.new(s * 2.16, 6.42, -0.45) * CFrame.Angles(0, if s > 0 then math.pi else 0, 0), 4.31, 12.8)
 	end
 end
 

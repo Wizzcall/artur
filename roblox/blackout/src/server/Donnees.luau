@@ -14,12 +14,12 @@ if not ok then
 end
 
 local function defaut()
-	return { Pieces = 0, Fins = 0, Lampe = 0, Endurance = 0, Jetons = 0, Jour = 0, Serie = 0, Recus = {} }
+	return { Pieces = 0, Fins = 0, Lampe = 0, Endurance = 0, Jetons = 0, Frayeurs = 0, Jour = 0, Serie = 0, Recus = {} }
 end
 
 local function publier(joueur)
 	local d = profils[joueur].data
-	for _, cle in { "Pieces", "Fins", "Lampe", "Endurance", "Jetons" } do
+	for _, cle in { "Pieces", "Fins", "Lampe", "Endurance", "Jetons", "Frayeurs" } do
 		joueur:SetAttribute(cle, d[cle])
 	end
 	local stats = joueur:FindFirstChild("leaderstats")
