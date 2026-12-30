@@ -15,7 +15,7 @@ if not ok then
 end
 
 local function defaut()
-	return { Pieces = 0, Victoires = 0, Trainee = "", Chapeau = "", Arme = "", Ailes = "", Possede = "" }
+	return { Pieces = 0, Victoires = 0, Trainee = "", Chapeau = "", Arme = "KatanaAcier", Ailes = "", Possede = "KatanaAcier" }
 end
 
 local function publier(joueur)

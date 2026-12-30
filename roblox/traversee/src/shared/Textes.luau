@@ -60,14 +60,28 @@ local Mots = {
 	Retirer = { "RETIRER", "TAKE OFF", "ABLEGEN", "QUITAR" },
 	Manque = { "Il te manque %s", "You need %s more", "Dir fehlen %s", "Te faltan %s" },
 	Personne = { "Personne !", "Nobody!", "Niemand!", "¡Nadie!" },
-	Katanas = { "Katanas", "Katanas", "Katanas", "Katanas" },
+	Epees = { "Épées", "Swords", "Schwerter", "Espadas" },
 	Ailes = { "Ailes", "Wings", "Flügel", "Alas" },
-	KatanaNoir = { "Katana noir", "Black katana", "Schwarzes Katana", "Katana negra" },
-	KatanaRouge = { "Katana du ninja", "Ninja katana", "Ninja-Katana", "Katana ninja" },
-	SabreNeige = { "Sabre des neiges", "Snow sabre", "Schneesäbel", "Sable de nieve" },
-	Jumelles = { "Épées feu et glace", "Fire & ice swords", "Feuer & Eis", "Fuego y hielo" },
-	LameAstrale = { "Lame astrale", "Astral blade", "Astralklinge", "Hoja astral" },
-	KatanaFlammes = { "Katana de flammes", "Flame katana", "Flammen-Katana", "Katana de llamas" },
+	KatanaAcier = { "Katana d'acier", "Steel katana", "Stahl-Katana", "Katana de acero" },
+	KatanaRouge = { "Katana écarlate", "Crimson katana", "Scharlach-Katana", "Katana carmesí" },
+	KatanaNeon = { "Katana néon", "Neon katana", "Neon-Katana", "Katana neón" },
+	KatanaArc = { "Katana arc-en-ciel", "Rainbow katana", "Regenbogen-Katana", "Katana arcoíris" },
+	LameGivre = { "Lame de givre", "Frost blade", "Frostklinge", "Hoja de escarcha" },
+	LameDragon = { "Lame du dragon", "Dragon's blaze", "Drachenklinge", "Hoja del dragón" },
+	EffetEpee = { "Étourdit %s s\nPortée %s · toutes les %s s", "Stuns for %s s\nRange %s · every %s s", "Betäubt %s s\nReichweite %s · alle %s s", "Aturde %s s\nAlcance %s · cada %s s" },
+	EffetElan = { "Fonce et étourdit %s s\nPortée %s · toutes les %s s", "Dash and stun for %s s\nRange %s · every %s s", "Sprint, betäubt %s s\nReichweite %s · alle %s s", "Embiste y aturde %s s\nAlcance %s · cada %s s" },
+	EffetAiles = { "S'envole au-dessus des attrapeurs\nPuissance %s · toutes les %s s", "Fly over the catchers\nPower %s · every %s s", "Flieg über die Fänger\nKraft %s · alle %s s", "Vuela sobre los demás\nPotencia %s · cada %s s" },
+	EffetBonus = { "+%s % de pièces", "+%s% coins", "+%s % Münzen", "+%s % de monedas" },
+	EffetBouclier = { "Bouclier : pare %s touche(s) par manche", "Shield: blocks %s tag(s) per round", "Schild: blockt %s Berührung(en)", "Escudo: bloquea %s toque(s)" },
+	EffetTrainee = { "Accélère %s % plus vite", "Speeds up %s% faster", "Beschleunigt %s % schneller", "Acelera un %s % más rápido" },
+	Offert = { "Offert", "Free", "Gratis", "Gratis" },
+	Frapper = { "FRAPPER", "STRIKE", "SCHLAG", "GOLPE" },
+	Voler = { "VOLER", "FLY", "FLIEGEN", "VOLAR" },
+	Bloque = { "ÉTOURDI !", "STUNNED!", "BETÄUBT!", "¡ATURDIDO!" },
+	CoupReussi = { "%s étourdi(s) !", "%s stunned!", "%s betäubt!", "¡%s aturdido(s)!" },
+	Bouclier = { "BOUCLIER !", "SHIELD!", "SCHILD!", "¡ESCUDO!" },
+	AideBouclier = { "Ton chapeau t'a sauvé. File !", "Your hat saved you. Run!", "Dein Hut hat dich gerettet. Lauf!", "Tu sombrero te salvó. ¡Corre!" },
+	Pare = { "Paré !", "Blocked!", "Geblockt!", "¡Bloqueado!" },
 	AilesEmeraude = { "Ailes d'émeraude", "Emerald wings", "Smaragdflügel", "Alas esmeralda" },
 	AilesEau = { "Dragon d'eau", "Water dragon", "Wasserdrache", "Dragón de agua" },
 	AilesOr = { "Poussière d'or", "Gold dust", "Goldstaub", "Polvo de oro" },
@@ -94,8 +108,12 @@ local ORDRE = { fr = 1, en = 2, de = 3, es = 4 }
 function Textes.depuisLocale(locale)
 	return ORDRE[string.sub(string.lower(locale or "en"), 1, 2)] or 2
 end
-function Textes.lire(cle, valeur)
-	local t = Mots[cle][Textes.Langue]
-	return if valeur ~= nil then (string.gsub(t, "%%s", function() return tostring(valeur) end)) else t
+-- Chaque %s reçoit la valeur suivante
+function Textes.lire(cle, ...)
+	local t, valeurs, i = Mots[cle][Textes.Langue], { ... }, 0
+	return (string.gsub(t, "%%s", function()
+		i += 1
+		return if valeurs[i] ~= nil then tostring(valeurs[i]) else "%s"
+	end))
 end
 return Textes

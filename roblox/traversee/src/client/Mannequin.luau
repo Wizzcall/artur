@@ -50,6 +50,28 @@ function Mannequin.mettre(m, id)
 	local dossier = ReplicatedStorage:FindFirstChild("Articles")
 	local modele = dossier and dossier:FindFirstChild(tostring(id))
 	local poignee = modele and modele:FindFirstChild("Handle")
+	local main = m:FindFirstChild("RightHand")
+	local prise = main and main:FindFirstChild("RightGripAttachment")
+	if poignee and modele:IsA("Tool") then -- une épée se tient dans la main droite, bras levé
+		if not prise then
+			return nil
+		end
+		local h = poignee:Clone()
+		h.Name = "Epee"
+		h.CFrame = main.CFrame * prise.CFrame * modele.Grip:Inverse()
+		local w = Instance.new("Weld")
+		w.Part0, w.Part1, w.C0, w.C1 = main, h, prise.CFrame, modele.Grip
+		w.Parent = h
+		h.Parent = m
+		pcall(function()
+			local a = Instance.new("Animation")
+			a.AnimationId = "rbxassetid://507768375"
+			local piste = m:FindFirstChildOfClass("Humanoid"):FindFirstChildOfClass("Animator"):LoadAnimation(a)
+			piste.Priority, piste.Looped = Enum.AnimationPriority.Action, true
+			piste:Play()
+		end)
+		return h
+	end
 	local attache = poignee and poignee:FindFirstChildOfClass("Attachment")
 	if not attache then
 		return nil

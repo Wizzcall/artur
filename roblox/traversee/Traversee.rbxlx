@@ -110,42 +110,58 @@ Config.Etourdi = 2.5 -- un nouvel attrapeur reste immobile le temps que les autr
 
 Config.Gains = { Heros = 30, Traversee = 10, Victoire = 50, Capture = 15, VictoireChasseur = 20 }
 Config.Trainees = {
-	{ id = "Lune", rarete = 1, prix = 100, couleurs = { Color3.fromRGB(190, 210, 255), Color3.fromRGB(80, 110, 220) } },
-	{ id = "Carotte", rarete = 1, prix = 200, couleurs = { Color3.fromRGB(255, 150, 40), Color3.fromRGB(80, 190, 70) } },
-	{ id = "Fraise", rarete = 2, prix = 350, couleurs = { Color3.fromRGB(255, 40, 30), Color3.fromRGB(90, 0, 0) } },
-	{ id = "Toxique", rarete = 2, prix = 600, couleurs = { Color3.fromRGB(150, 255, 60), Color3.fromRGB(20, 120, 60) } },
-	{ id = "Or", rarete = 3, prix = 1200, couleurs = { Color3.fromRGB(255, 226, 120), Color3.fromRGB(214, 140, 20) } },
-	{ id = "Arc", rarete = 4, prix = 2500, couleurs = { Color3.fromRGB(255, 80, 120), Color3.fromRGB(255, 220, 80), Color3.fromRGB(80, 200, 255), Color3.fromRGB(190, 100, 255) } },
+	{ id = "Lune", depart = 5, rarete = 1, prix = 100, couleurs = { Color3.fromRGB(190, 210, 255), Color3.fromRGB(80, 110, 220) } },
+	{ id = "Carotte", depart = 10, rarete = 1, prix = 200, couleurs = { Color3.fromRGB(255, 150, 40), Color3.fromRGB(80, 190, 70) } },
+	{ id = "Fraise", depart = 15, rarete = 2, prix = 350, couleurs = { Color3.fromRGB(255, 40, 30), Color3.fromRGB(90, 0, 0) } },
+	{ id = "Toxique", depart = 20, rarete = 2, prix = 600, couleurs = { Color3.fromRGB(150, 255, 60), Color3.fromRGB(20, 120, 60) } },
+	{ id = "Or", depart = 28, rarete = 3, prix = 1200, couleurs = { Color3.fromRGB(255, 226, 120), Color3.fromRGB(214, 140, 20) } },
+	{ id = "Arc", depart = 35, rarete = 4, prix = 2500, couleurs = { Color3.fromRGB(255, 80, 120), Color3.fromRGB(255, 220, 80), Color3.fromRGB(80, 200, 255), Color3.fromRGB(190, 100, 255) } },
 }
 -- Accessoires créés par Roblox (numéros du catalogue) ; `place` : emplacement sur le personnage
-local DOS, TETE, VISAGE = "BackAccessory", "HatAccessory", "FaceAccessory"
+local DOS, TETE, VISAGE, OUTIL = "BackAccessory", "HatAccessory", "FaceAccessory", "Outil"
 Config.Rayons = {
-	{ cle = "Katanas", attribut = "Arme", articles = {
-		{ id = "KatanaNoir", rarete = 1, prix = 150, image = 4247287310, place = DOS },
-		{ id = "KatanaRouge", rarete = 1, prix = 300, image = 6703972957, place = DOS },
-		{ id = "SabreNeige", rarete = 2, prix = 500, image = 4464990363, place = DOS },
-		{ id = "Jumelles", rarete = 2, prix = 800, image = 833771729, place = DOS },
-		{ id = "LameAstrale", rarete = 3, prix = 1800, image = 118478951959343, place = DOS },
-		{ id = "KatanaFlammes", rarete = 4, prix = 3500, image = 4790788200, place = DOS },
+	-- Épées : `portee` du coup, `gel` (secondes d'étourdissement), `recharge`, `elan` (secondes de charge vers l'avant)
+	{ cle = "Epees", attribut = "Arme", articles = {
+		{ id = "KatanaAcier", rarete = 1, prix = 0, image = 11453385, place = OUTIL, portee = 9, gel = 1.5, recharge = 12, couleur = Color3.fromRGB(225, 232, 245) },
+		{ id = "KatanaRouge", rarete = 1, prix = 300, image = 18017365, place = OUTIL, portee = 12, gel = 1.5, recharge = 12, couleur = Color3.fromRGB(255, 60, 60) },
+		{ id = "KatanaNeon", rarete = 2, prix = 700, image = 535104095, place = OUTIL, portee = 10, gel = 1.6, recharge = 11, elan = 0.28, couleur = Color3.fromRGB(60, 230, 235) },
+		{ id = "KatanaArc", rarete = 2, prix = 900, image = 158069071, place = OUTIL, portee = 11, gel = 1.6, recharge = 7, couleur = Color3.fromRGB(255, 120, 220) },
+		{ id = "LameGivre", rarete = 3, prix = 1800, image = 99199463, place = OUTIL, portee = 13, gel = 3.2, recharge = 12, couleur = Color3.fromRGB(150, 225, 255) },
+		{ id = "LameDragon", rarete = 4, prix = 3500, image = 105351545, place = OUTIL, portee = 17, gel = 2.6, recharge = 10, couleur = Color3.fromRGB(255, 140, 40) },
 	} },
 	{ cle = "Ailes", attribut = "Ailes", articles = {
-		{ id = "AilesEmeraude", rarete = 1, prix = 350, image = 1033116801, place = DOS },
-		{ id = "AilesEau", rarete = 2, prix = 700, image = 1320950054, place = DOS },
-		{ id = "AilesOr", rarete = 2, prix = 900, image = 968192196, place = DOS },
-		{ id = "AilesDragon", rarete = 3, prix = 1700, image = 107758660402174, place = DOS },
-		{ id = "AilesMinuit", rarete = 3, prix = 2027, image = 133475251347339, place = DOS },
-		{ id = "AilesGivre", rarete = 4, prix = 4000, image = 73974892231117, place = DOS },
+		{ id = "AilesEmeraude", rarete = 1, prix = 350, image = 1033116801, place = DOS, force = 66, recharge = 14 },
+		{ id = "AilesEau", rarete = 2, prix = 700, image = 1320950054, place = DOS, force = 72, recharge = 13 },
+		{ id = "AilesOr", rarete = 2, prix = 900, image = 968192196, place = DOS, force = 76, recharge = 12 },
+		{ id = "AilesDragon", rarete = 3, prix = 1700, image = 107758660402174, place = DOS, force = 84, recharge = 11 },
+		{ id = "AilesMinuit", rarete = 3, prix = 2027, image = 133475251347339, place = DOS, force = 88, recharge = 10 },
+		{ id = "AilesGivre", rarete = 4, prix = 4000, image = 73974892231117, place = DOS, force = 96, recharge = 8 },
 	} },
 	{ cle = "Chapeaux", attribut = "Chapeau", articles = {
-		{ id = "CasqueChat", rarete = 1, prix = 200, image = 244159564, place = TETE },
-		{ id = "HautDeForme", rarete = 1, prix = 300, image = 163538941, place = TETE },
-		{ id = "Samourai", rarete = 2, prix = 600, image = 8569514, place = TETE },
-		{ id = "Kitsune", rarete = 2, prix = 850, image = 3756446030, place = VISAGE },
-		{ id = "CouronneFeu", rarete = 3, prix = 1600, image = 169285139, place = TETE },
-		{ id = "Couronne2027", rarete = 4, prix = 3000, image = 98274162219743, place = TETE },
+		{ id = "CasqueChat", rarete = 1, prix = 200, image = 244159564, place = TETE, bonus = 10, boucliers = 0 },
+		{ id = "HautDeForme", rarete = 1, prix = 300, image = 163538941, place = TETE, bonus = 20, boucliers = 0 },
+		{ id = "Samourai", rarete = 2, prix = 600, image = 8569514, place = TETE, bonus = 10, boucliers = 1 },
+		{ id = "Kitsune", rarete = 2, prix = 850, image = 3756446030, place = VISAGE, bonus = 25, boucliers = 1 },
+		{ id = "CouronneFeu", rarete = 3, prix = 1600, image = 169285139, place = TETE, bonus = 40, boucliers = 1 },
+		{ id = "Couronne2027", rarete = 4, prix = 3000, image = 98274162219743, place = TETE, bonus = 50, boucliers = 2 },
 	} },
 	{ cle = "Trainees", attribut = "Trainee", articles = Config.Trainees },
 }
+Config.Repit = 4 -- un attrapeur étourdi ne peut pas l'être de nouveau pendant ce temps
+-- L'article porté par un joueur dans un rayon ("Arme", "Ailes", "Chapeau", "Trainee")
+function Config.porte(joueur, attribut)
+	local id = joueur:GetAttribute(attribut)
+	for _, r in Config.Rayons do
+		if r.attribut == attribut then
+			for _, a in r.articles do
+				if a.id == id then
+					return a
+				end
+			end
+		end
+	end
+	return nil
+end
 Config.Deguisements = {
 	Heros = { { image = 501959589, place = DOS }, { image = 13844618, place = VISAGE } },
 	Poulet = { { image = 121390996, place = TETE } },
@@ -233,14 +249,28 @@ local Mots = {
 	Retirer = { "RETIRER", "TAKE OFF", "ABLEGEN", "QUITAR" },
 	Manque = { "Il te manque %s", "You need %s more", "Dir fehlen %s", "Te faltan %s" },
 	Personne = { "Personne !", "Nobody!", "Niemand!", "¡Nadie!" },
-	Katanas = { "Katanas", "Katanas", "Katanas", "Katanas" },
+	Epees = { "Épées", "Swords", "Schwerter", "Espadas" },
 	Ailes = { "Ailes", "Wings", "Flügel", "Alas" },
-	KatanaNoir = { "Katana noir", "Black katana", "Schwarzes Katana", "Katana negra" },
-	KatanaRouge = { "Katana du ninja", "Ninja katana", "Ninja-Katana", "Katana ninja" },
-	SabreNeige = { "Sabre des neiges", "Snow sabre", "Schneesäbel", "Sable de nieve" },
-	Jumelles = { "Épées feu et glace", "Fire & ice swords", "Feuer & Eis", "Fuego y hielo" },
-	LameAstrale = { "Lame astrale", "Astral blade", "Astralklinge", "Hoja astral" },
-	KatanaFlammes = { "Katana de flammes", "Flame katana", "Flammen-Katana", "Katana de llamas" },
+	KatanaAcier = { "Katana d'acier", "Steel katana", "Stahl-Katana", "Katana de acero" },
+	KatanaRouge = { "Katana écarlate", "Crimson katana", "Scharlach-Katana", "Katana carmesí" },
+	KatanaNeon = { "Katana néon", "Neon katana", "Neon-Katana", "Katana neón" },
+	KatanaArc = { "Katana arc-en-ciel", "Rainbow katana", "Regenbogen-Katana", "Katana arcoíris" },
+	LameGivre = { "Lame de givre", "Frost blade", "Frostklinge", "Hoja de escarcha" },
+	LameDragon = { "Lame du dragon", "Dragon's blaze", "Drachenklinge", "Hoja del dragón" },
+	EffetEpee = { "Étourdit %s s\nPortée %s · toutes les %s s", "Stuns for %s s\nRange %s · every %s s", "Betäubt %s s\nReichweite %s · alle %s s", "Aturde %s s\nAlcance %s · cada %s s" },
+	EffetElan = { "Fonce et étourdit %s s\nPortée %s · toutes les %s s", "Dash and stun for %s s\nRange %s · every %s s", "Sprint, betäubt %s s\nReichweite %s · alle %s s", "Embiste y aturde %s s\nAlcance %s · cada %s s" },
+	EffetAiles = { "S'envole au-dessus des attrapeurs\nPuissance %s · toutes les %s s", "Fly over the catchers\nPower %s · every %s s", "Flieg über die Fänger\nKraft %s · alle %s s", "Vuela sobre los demás\nPotencia %s · cada %s s" },
+	EffetBonus = { "+%s % de pièces", "+%s% coins", "+%s % Münzen", "+%s % de monedas" },
+	EffetBouclier = { "Bouclier : pare %s touche(s) par manche", "Shield: blocks %s tag(s) per round", "Schild: blockt %s Berührung(en)", "Escudo: bloquea %s toque(s)" },
+	EffetTrainee = { "Accélère %s % plus vite", "Speeds up %s% faster", "Beschleunigt %s % schneller", "Acelera un %s % más rápido" },
+	Offert = { "Offert", "Free", "Gratis", "Gratis" },
+	Frapper = { "FRAPPER", "STRIKE", "SCHLAG", "GOLPE" },
+	Voler = { "VOLER", "FLY", "FLIEGEN", "VOLAR" },
+	Bloque = { "ÉTOURDI !", "STUNNED!", "BETÄUBT!", "¡ATURDIDO!" },
+	CoupReussi = { "%s étourdi(s) !", "%s stunned!", "%s betäubt!", "¡%s aturdido(s)!" },
+	Bouclier = { "BOUCLIER !", "SHIELD!", "SCHILD!", "¡ESCUDO!" },
+	AideBouclier = { "Ton chapeau t'a sauvé. File !", "Your hat saved you. Run!", "Dein Hut hat dich gerettet. Lauf!", "Tu sombrero te salvó. ¡Corre!" },
+	Pare = { "Paré !", "Blocked!", "Geblockt!", "¡Bloqueado!" },
 	AilesEmeraude = { "Ailes d'émeraude", "Emerald wings", "Smaragdflügel", "Alas esmeralda" },
 	AilesEau = { "Dragon d'eau", "Water dragon", "Wasserdrache", "Dragón de agua" },
 	AilesOr = { "Poussière d'or", "Gold dust", "Goldstaub", "Polvo de oro" },
@@ -267,9 +297,13 @@ local ORDRE = { fr = 1, en = 2, de = 3, es = 4 }
 function Textes.depuisLocale(locale)
 	return ORDRE[string.sub(string.lower(locale or "en"), 1, 2)] or 2
 end
-function Textes.lire(cle, valeur)
-	local t = Mots[cle][Textes.Langue]
-	return if valeur ~= nil then (string.gsub(t, "%%s", function() return tostring(valeur) end)) else t
+-- Chaque %s reçoit la valeur suivante
+function Textes.lire(cle, ...)
+	local t, valeurs, i = Mots[cle][Textes.Langue], { ... }, 0
+	return (string.gsub(t, "%%s", function()
+		i += 1
+		return if valeurs[i] ~= nil then tostring(valeurs[i]) else "%s"
+	end))
 end
 return Textes
 ]]></string>
@@ -288,14 +322,62 @@ return Textes
       <Item class="ModuleScript" referent="11">
         <Properties>
           <string name="Name">Articles</string>
-          <string name="Source"><![CDATA[-- Accessoires officiels du catalogue Roblox : chargés une fois au démarrage, puis copiés sur les personnages.
+          <string name="Source"><![CDATA[-- Épées et accessoires officiels du catalogue Roblox : chargés une fois au démarrage, puis copiés sur les personnages.
 local Players = game:GetService("Players")
+local InsertService = game:GetService("InsertService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local Articles = {}
 local dossier = Instance.new("Folder")
 dossier.Name = "Articles"
 dossier.Parent = ReplicatedStorage
+
+-- Les épées sont de vrais objets à tenir en main. On n'en garde que l'apparence : aucun script, aucun dégât.
+local APPARENCE = { "DataModelMesh", "ParticleEmitter", "Fire", "Sparkles", "PointLight", "Attachment" }
+local function preparerEpee(outil, id)
+	local h = outil:FindFirstChild("Handle")
+	for _, o in outil:GetChildren() do
+		if o ~= h then
+			o:Destroy()
+		end
+	end
+	for _, o in h:GetDescendants() do
+		local garder = false
+		for _, classe in APPARENCE do
+			garder = garder or o:IsA(classe)
+		end
+		if not garder then
+			o:Destroy()
+		end
+	end
+	h.Anchored, h.CanCollide, h.CanTouch, h.CanQuery, h.Massless = false, false, false, false, true
+	outil.Name, outil.CanBeDropped, outil.Enabled = tostring(id), false, false
+	outil.Parent = dossier
+end
+-- Si le catalogue ne répond pas : une épée simple, pour que le pouvoir garde toujours une arme
+local function forger(article)
+	local outil, h = Instance.new("Tool"), Instance.new("Part")
+	h.Name, h.Size, h.Color, h.Material = "Handle", Vector3.new(0.22, 4.4, 0.4), article.couleur, Enum.Material.Neon
+	h.Parent = outil
+	outil.Grip = CFrame.new(0, -1.7, 0)
+	return outil
+end
+local function chargerEpee(article)
+	for essai = 1, 3 do
+		local ok, m = pcall(function()
+			return InsertService:LoadAsset(article.image)
+		end)
+		local outil = ok and m and m:FindFirstChildWhichIsA("Tool", true)
+		if outil and outil:FindFirstChild("Handle") then
+			preparerEpee(outil, article.image)
+			m:Destroy()
+			return
+		end
+		task.wait(essai)
+	end
+	warn("[Traversee] Épée indisponible :", article.image)
+	preparerEpee(forger(article), article.image)
+end
 
 local function charger(id, emplacement)
 	local d = Instance.new("HumanoidDescription")
@@ -346,7 +428,11 @@ function Articles.toutCharger(pret)
 	for i = 1, 4 do -- quatre chargements à la fois
 		task.spawn(function()
 			for k = i, #liste, 4 do
-				charger(liste[k].image, liste[k].place)
+				if liste[k].place == "Outil" then
+					chargerEpee(liste[k])
+				else
+					charger(liste[k].image, liste[k].place)
+				end
 			end
 			pret()
 		end)
@@ -359,7 +445,11 @@ function Articles.poser(perso, id, nom)
 	end
 	local a = modele:Clone()
 	a.Name = nom
-	h:AddAccessory(a)
+	if a:IsA("Tool") then
+		h:EquipTool(a)
+	else
+		h:AddAccessory(a)
+	end
 	return true
 end
 return Articles
@@ -894,14 +984,14 @@ function Costume.enlever(perso)
 	retirer(perso, "Deguise_")
 	Costume.equiper(perso)
 end
--- Pose les articles achetés. Ils laissent la place au déguisement ; celui qui attrape garde tout sauf le chapeau.
+-- Pose les articles achetés. L'épée reste toujours en main ; le reste laisse la place au déguisement, et le chapeau à celui de l'attrapeur.
 function Costume.equiper(perso, joueur)
 	retirer(perso, "Boutique_")
 	for _, r in Config.Rayons do
 		if joueur then
 			perso:SetAttribute(r.attribut, joueur:GetAttribute(r.attribut))
 		end
-		if perso:FindFirstChild("Deguisement") or (r.attribut == "Chapeau" and perso:FindFirstChild("Tenue")) then
+		if (r.attribut ~= "Arme" and perso:FindFirstChild("Deguisement")) or (r.attribut == "Chapeau" and perso:FindFirstChild("Tenue")) then
 			continue
 		end
 		for _, a in r.articles do
@@ -910,6 +1000,43 @@ function Costume.equiper(perso, joueur)
 			end
 		end
 	end
+end
+
+-- Le geste du coup d'épée (animation standard de Roblox)
+function Costume.frapper(perso)
+	pcall(function()
+		local h = perso:FindFirstChildOfClass("Humanoid")
+		local anim = Instance.new("Animation")
+		anim.AnimationId = "rbxassetid://522635514"
+		local piste = h:FindFirstChildOfClass("Animator"):LoadAnimation(anim)
+		piste.Priority = Enum.AnimationPriority.Action2
+		piste:Play(0.05)
+	end)
+end
+-- Des étoiles au-dessus de la tête tant qu'on est étourdi
+function Costume.etoiles(perso, duree)
+	local tete = perso:FindFirstChild("Head")
+	if not tete then
+		return
+	end
+	local b, t = Instance.new("BillboardGui"), Instance.new("TextLabel")
+	b.Name, b.Size, b.StudsOffsetWorldSpace, b.AlwaysOnTop, b.MaxDistance = "Etoiles", UDim2.fromScale(2.4, 2.4), Vector3.new(0, 1.8, 0), true, 160
+	t.Size, t.BackgroundTransparency, t.TextScaled, t.Text = UDim2.fromScale(1, 1), 1, true, "💫"
+	t.Parent = b
+	b.Adornee = tete
+	b.Parent = perso
+	task.delay(duree, function()
+		b:Destroy()
+	end)
+end
+-- Une bulle bleue pendant que le bouclier protège
+function Costume.bulle(perso, duree)
+	local f = Instance.new("ForceField")
+	f.Name = "Bulle"
+	f.Parent = perso
+	task.delay(duree, function()
+		f:Destroy()
+	end)
 end
 
 function Costume.chasseur(perso)
@@ -1058,7 +1185,7 @@ if not ok then
 end
 
 local function defaut()
-	return { Pieces = 0, Victoires = 0, Trainee = "", Chapeau = "", Arme = "", Ailes = "", Possede = "" }
+	return { Pieces = 0, Victoires = 0, Trainee = "", Chapeau = "", Arme = "KatanaAcier", Ailes = "", Possede = "KatanaAcier" }
 end
 
 local function publier(joueur)
@@ -1192,7 +1319,7 @@ local function evenement(nom)
 	return e
 end
 local Annonce, Action, Vote = evenement("Annonce"), evenement("Action"), evenement("Vote")
-local Decision = evenement("Decision")
+local Decision, Pouvoir = evenement("Decision"), evenement("Pouvoir")
 local P, C, L = Config.DemiLongueur, Config.ProfondeurCamp, Config.DemiLargeur
 local plat = Vector3.new(1, 0, 1)
 
@@ -1213,6 +1340,14 @@ local function dire(p, cle, valeur)
 	if p.joueur then
 		Annonce:FireClient(p.joueur, cle, valeur)
 	end
+end
+-- Les gains de la partie, avec le bonus du chapeau
+local function gain(joueur, pieces)
+	local chapeau = Config.porte(joueur, "Chapeau")
+	return math.floor(pieces * (1 + (chapeau and chapeau.bonus or 0) / 100) + 0.5)
+end
+local function payer(joueur, pieces)
+	Donnees.gagner(joueur, gain(joueur, pieces))
 end
 local function publier(p)
 	if p.joueur then
@@ -1264,14 +1399,88 @@ local function devenirChasseur(p, chasseur)
 		end
 	end
 	if chasseur and chasseur.joueur then
-		Donnees.gagner(chasseur.joueur, Config.Gains.Capture)
-		dire(chasseur, "Touche", p.modele.Name)
+		payer(chasseur.joueur, Config.Gains.Capture)
+		dire(chasseur, "Touche", { p.modele.Name, gain(chasseur.joueur, Config.Gains.Capture) })
 	end
 	local coureurs, _, _, dernier = compter()
 	if coureurs == 1 and course then
 		dire(dernier, "Dernier")
 	end
 end
+
+-- Touché par `l`. Un chapeau à bouclier pare le coup : court répit, et l'attrapeur reste sonné un instant.
+local function toucher(p, l, t)
+	if t < (p.protege or 0) then
+		return
+	end
+	if (p.boucliers or 0) > 0 then
+		p.boucliers -= 1
+		p.protege, l.etourdi = t + 2, t + 1.2
+		Costume.bulle(p.modele, 2)
+		dire(p, "Bouclier")
+		if l.joueur then
+			l.joueur:SetAttribute("Etourdi", workspace:GetServerTimeNow() + 1.2)
+			dire(l, "Pare")
+		end
+		return
+	end
+	devenirChasseur(p, l)
+end
+
+------------------------------------------------ épées
+local FER = Config.Rayons[1].articles[1]
+-- Un coureur étourdit les attrapeurs proches ; un attrapeur touche de plus loin
+local function frapper(p)
+	local arme, r, t = if p.joueur then Config.porte(p.joueur, "Arme") else FER, racine(p), os.clock()
+	if not arme or not r or not course or p.arrive or p.attend or t < (p.prochain or 0) or t < (p.etourdi or 0) then
+		return
+	end
+	if p.role ~= "Coureur" and p.role ~= "Chasseur" then
+		return
+	end
+	p.prochain = t + arme.recharge
+	if p.joueur then
+		p.joueur:SetAttribute("Recharge", workspace:GetServerTimeNow() + arme.recharge)
+	end
+	Costume.frapper(p.modele)
+	local chasse = p.role == "Chasseur"
+	local portee = if chasse then arme.portee * 0.75 else arme.portee
+	Annonce:FireAllClients("Coup", { r.Position, portee, arme.couleur })
+	local touches, proche, dMin = 0, nil, portee
+	for _, q in participants do
+		local s = racine(q)
+		local d = s and ((s.Position - r.Position) * plat).Magnitude or math.huge
+		if q == p or d > portee or math.abs(s.Position.Y - r.Position.Y) > 9 then
+			continue
+		end
+		if chasse then
+			if q.role == "Coureur" and not q.arrive and not q.attend and s.Position.Z * sens > -P and d <= dMin then
+				proche, dMin = q, d
+			end
+		elseif q.role == "Chasseur" and t > (q.repit or 0) and t > (q.etourdi or 0) then
+			q.etourdi, q.repit = t + arme.gel, t + arme.gel + Config.Repit
+			touches += 1
+			Costume.etoiles(q.modele, arme.gel)
+			if q.joueur then
+				q.joueur:SetAttribute("Etourdi", workspace:GetServerTimeNow() + arme.gel)
+				dire(q, "Bloque")
+			end
+		end
+	end
+	if proche then
+		toucher(proche, p, t)
+	elseif touches > 0 then
+		dire(p, "CoupReussi", touches)
+	end
+end
+Pouvoir.OnServerEvent:Connect(function(joueur)
+	for _, p in participants do
+		if p.joueur == joueur then
+			frapper(p)
+			return
+		end
+	end
+end)
 
 ------------------------------------------------ arbitre : dix fois par seconde pendant la course
 local function arbitrer(t)
@@ -1312,13 +1521,13 @@ local function arbitrer(t)
 				publier(p)
 				dire(p, "Sauve")
 				if p.joueur then
-					Donnees.gagner(p.joueur, Config.Gains.Traversee)
+					payer(p.joueur, Config.Gains.Traversee)
 				end
 			elseif r.Position.Z * sens > -P then
 				for _, l in chasseurs do
 					local s = racine(l)
 					if s and ((s.Position - r.Position) * plat).Magnitude < Config.Portee and math.abs(s.Position.Y - r.Position.Y) < 7 then
-						devenirChasseur(p, l)
+						toucher(p, l, t)
 						break
 					end
 				end
@@ -1347,6 +1556,9 @@ RunService.Heartbeat:Connect(function(dt)
 		if p.cerveau then
 			if course and not p.attend then
 				Robots.penser(p, participants, sens, t, pas)
+				if p.role == "Coureur" and p.cerveau.menace and math.random() < 0.12 then -- les robots se défendent aussi
+					frapper(p)
+				end
 			else
 				Robots.arreter(p)
 			end
@@ -1363,7 +1575,9 @@ local function composer()
 	for _, j in Players:GetPlayers() do
 		if j.Character and j.Character:FindFirstChild("HumanoidRootPart") and j:GetAttribute("Pret") then
 			Costume.enlever(j.Character)
-			table.insert(participants, { joueur = j, modele = j.Character, role = "Coureur" })
+			local chapeau = Config.porte(j, "Chapeau")
+			j:SetAttribute("Recharge", 0)
+			table.insert(participants, { joueur = j, modele = j.Character, role = "Coureur", boucliers = chapeau and chapeau.boucliers or 0 })
 		end
 	end
 	if #participants == 0 then
@@ -1372,6 +1586,8 @@ local function composer()
 	for i = #participants + 1, Config.Participants do
 		local m, cerveau = Robots.creer(i)
 		if m then
+			m:SetAttribute("Arme", FER.id)
+			Costume.equiper(m)
 			table.insert(participants, { modele = m, cerveau = cerveau, role = "Coureur" })
 		end
 	end
@@ -1549,7 +1765,7 @@ local function courseHeros(p)
 	if p.arrive then
 		publier(p)
 		if p.joueur then
-			Donnees.gagner(p.joueur, Config.Gains.Heros)
+			payer(p.joueur, Config.Gains.Heros)
 		end
 	end
 	Annonce:FireAllClients(if p.arrive then "HerosPasse" else "HerosPris", p.modele and p.modele.Name or "")
@@ -1648,11 +1864,11 @@ local function jouerManche()
 		if p.joueur then
 			if p.role == "Coureur" then
 				Donnees.modifier(p.joueur, function(d)
-					d.Pieces += Config.Gains.Victoire
+					d.Pieces += gain(p.joueur, Config.Gains.Victoire)
 					d.Victoires += 1
 				end)
 			elseif survivants == 0 then
-				Donnees.gagner(p.joueur, Config.Gains.VictoireChasseur)
+				payer(p.joueur, Config.Gains.VictoireChasseur)
 			end
 		end
 	end
@@ -1876,11 +2092,15 @@ function Robots.penser(p, tous, sens, t, dt)
 			dir = if math.abs(pos.Z - but) > 5 then Vector3.new(0, 0, math.sign(but - pos.Z)) else Vector3.zero
 		else
 			dir = Vector3.new(math.sin(t * 0.7 + cerveau.derive) * 0.35, 0, sens)
+			cerveau.menace = false
 			for _, q in tous do
 				local s = q.role == "Chasseur" and q.modele and q.modele:FindFirstChild("HumanoidRootPart")
 				if s then
 					local ecart = (pos - s.Position) * plat
 					local d = ecart.Magnitude
+					if d < 9 and t > (q.repit or 0) then
+						cerveau.menace = true
+					end
 					if d < 10 and t > cerveau.bond and t > (q.etourdi or 0) then -- esquive au dernier moment
 						cerveau.bond = t + 3.5 + math.random() * 2
 						cerveau.finBond = t + 0.35
@@ -78956,13 +79176,14 @@ local vitrine = creer("Frame", { Name = "Vitrine", Position = UDim2.fromOffset(1
 Style.arrondir(vitrine, 16)
 local fondVitrine = Style.degrade(vitrine, rgb(255, 255, 255), rgb(70, 60, 130))
 Style.contour(vitrine, Style.Ivoire, 2.5, 0.2)
-local vue = creer("ViewportFrame", { Name = "Vue", Position = UDim2.fromOffset(4, 4), Size = UDim2.new(1, -8, 0, 158), BackgroundTransparency = 1, Ambient = rgb(185, 180, 200), LightColor = rgb(255, 246, 230), LightDirection = Vector3.new(0.5, -1, 0.8) }, vitrine)
+local vue = creer("ViewportFrame", { Name = "Vue", Position = UDim2.fromOffset(4, 4), Size = UDim2.new(1, -8, 0, 134), BackgroundTransparency = 1, Ambient = rgb(185, 180, 200), LightColor = rgb(255, 246, 230), LightDirection = Vector3.new(0.5, -1, 0.8) }, vitrine)
 local cam = creer("Camera", { FieldOfView = 32 }, vue)
 vue.CurrentCamera = cam
 local badge = creer("Frame", { Name = "Badge", Position = UDim2.fromOffset(10, 10), Size = UDim2.fromOffset(98, 22), BackgroundColor3 = Style.Encre, BackgroundTransparency = 0.2, BorderSizePixel = 0, ZIndex = 2 }, vitrine)
 Style.arrondir(badge, "rond")
 local motBadge = texte(badge, { Name = "Mot", Size = UDim2.fromScale(1, 1), TextSize = 12, Font = Style.Titre })
-local nom = texte(vitrine, { Name = "Nom", Position = UDim2.fromOffset(8, 164), Size = UDim2.new(1, -16, 0, 26), TextSize = 21, Font = Style.Titre })
+local nom = texte(vitrine, { Name = "Nom", Position = UDim2.fromOffset(8, 136), Size = UDim2.new(1, -16, 0, 26), TextSize = 21, Font = Style.Titre })
+local effet = texte(vitrine, { Name = "Effet", Position = UDim2.fromOffset(6, 161), Size = UDim2.new(1, -12, 0, 32), TextSize = 13, Font = Style.Titre, TextColor3 = rgb(255, 236, 170) })
 Style.lisere(nom, 2.5)
 -- Jauge : ce qu'il reste à gagner avant de pouvoir l'acheter
 local jauge = creer("Frame", { Name = "Jauge", Position = UDim2.fromOffset(16, 194), Size = UDim2.new(1, -32, 0, 14), BackgroundColor3 = Style.Encre, BorderSizePixel = 0 }, vitrine)
@@ -79038,7 +79259,7 @@ local function essayer(rayon, article)
 	vue.Visible = avatar ~= nil
 	if not avatar or (article.image and not pose) then -- avatar ou article pas encore chargé : on montre le grand dessin
 		vue.Visible = false
-		dessin = dessiner(vitrine, article, 146, UDim2.fromOffset(125, 86))
+		dessin = dessiner(vitrine, article, 126, UDim2.fromOffset(125, 74))
 	end
 end
 
@@ -79067,7 +79288,7 @@ function Boutique.actualiser()
 		local aMoi, sel = possede(c.article.id), c.article == choisi
 		c.trait.Color, c.trait.Thickness = if sel then Style.Or else Style.Ivoire, if sel then 5 else 2
 		c.trait.Transparency = if sel then 0 else 0.45
-		c.prix.Text = if porte == c.article.id then T("Equipee") elseif aMoi then T("AToi") else tostring(c.article.prix)
+		c.prix.Text = if porte == c.article.id then T("Equipee") elseif aMoi then T("AToi") elseif c.article.prix == 0 then T("Offert") else tostring(c.article.prix)
 		c.piece.Visible = not aMoi
 		c.prix.TextColor3 = if porte == c.article.id then rgb(130, 255, 160) elseif aMoi or pieces >= c.article.prix then Style.Ivoire else rgb(255, 150, 160)
 	end
@@ -79076,14 +79297,26 @@ function Boutique.actualiser()
 	nom.Text, motBadge.Text, motBadge.TextColor3 = T(choisi.id), T(rarete[1]), rarete[2]:Lerp(Style.Ivoire, 0.45)
 	vitrine.BackgroundColor3 = rarete[2]
 	jauge.Visible = not aMoi
-	plein.Size = UDim2.fromScale(math.clamp(pieces / choisi.prix, 0.06, 1), 1)
+	plein.Size = UDim2.fromScale(math.clamp(pieces / math.max(1, choisi.prix), 0.06, 1), 1)
 	motJauge.Text = math.min(pieces, choisi.prix) .. " / " .. choisi.prix
 	piece.Visible = not aMoi and manque <= 0
 	motAcheter.Text = if porte == choisi.id then T("Retirer") elseif aMoi then T("Equiper") elseif manque > 0 then T("Manque", manque) else "      " .. choisi.prix
 	motAcheter.TextSize = if not aMoi and manque > 0 then 18 else 23
 	acheter.BackgroundColor3 = if porte == choisi.id then Style.Sang elseif aMoi then Style.Ciel elseif manque > 0 then rgb(96, 92, 140) else rgb(40, 190, 100)
 end
+-- À quoi sert l'article
+local function utilite(a)
+	if a.gel then
+		return T(if a.elan then "EffetElan" else "EffetEpee", a.gel, a.portee, a.recharge)
+	elseif a.force then
+		return T("EffetAiles", a.force, a.recharge)
+	elseif a.bonus then
+		return T("EffetBonus", a.bonus) .. (if a.boucliers > 0 then "\n" .. T("EffetBouclier", a.boucliers) else "")
+	end
+	return T("EffetTrainee", a.depart)
+end
 local function choisir(article)
+	effet.Text = utilite(article)
 	choisi = article
 	essayer(rayonActif, article)
 	Boutique.actualiser()
@@ -79149,7 +79382,7 @@ function Boutique.ouvrir(oui)
 		animer(echelle, 0.3, { Scale = s }, Enum.EasingStyle.Back)
 	end
 end
--- Chapeau : plan serré de face ; traînée : de profil ; katana et ailes : on tourne autour, surtout côté dos
+-- Chapeau et épée : de face ; traînée : de profil ; ailes : on tourne autour, surtout côté dos
 function Boutique.image(t)
 	if not voile.Visible then
 		return
@@ -79157,6 +79390,9 @@ function Boutique.image(t)
 	if rayonActif.cle == "Chapeaux" then
 		local a = math.sin(t * 0.7) * 0.7
 		cam.CFrame = CFrame.lookAt(Vector3.new(math.sin(a) * 9, 5.6, -math.cos(a) * 9), Vector3.new(0, 4.6, 0))
+	elseif rayonActif.cle == "Epees" then
+		local a = 0.35 + math.sin(t * 0.7) * 0.6
+		cam.CFrame = CFrame.lookAt(Vector3.new(math.sin(a) * 14, 4.6, -math.cos(a) * 14), Vector3.new(0, 3.3, -0.6))
 	elseif rayonActif.cle == "Trainees" then
 		local a = 1.15 + math.sin(t * 0.6) * 0.35
 		cam.CFrame = CFrame.lookAt(Vector3.new(-math.sin(a) * 17, 6.4, 2 - math.cos(a) * 17), Vector3.new(0, 2.9, 2.4))
@@ -79200,6 +79436,19 @@ function Effets.impact(pos, force)
 	animer(onde, 0.45, { Size = Vector3.new(0.12, 20, 20), Transparency = 1 })
 	Effets.secousse = math.max(Effets.secousse, force)
 	task.delay(1, function()
+		p:Destroy()
+		onde:Destroy()
+	end)
+end
+
+-- Coup d'épée : un disque de lumière qui s'ouvre jusqu'à la portée réelle du coup
+function Effets.coup(pos, portee, couleur)
+	local onde = creer("Part", { Name = "Onde", Shape = Enum.PartType.Cylinder, Anchored = true, CanCollide = false, CanTouch = false, CanQuery = false, CastShadow = false, Material = Enum.Material.Neon, Color = couleur, Transparency = 0.45, Size = Vector3.new(0.1, 3, 3), CFrame = CFrame.new(pos.X, 0.35, pos.Z) * CFrame.Angles(0, 0, math.pi / 2) }, workspace)
+	animer(onde, 0.35, { Size = Vector3.new(0.1, portee * 2, portee * 2), Transparency = 1 })
+	local p = invisible("Impact", CFrame.new(pos))
+	local traits = creer("ParticleEmitter", { Enabled = false, Texture = ETINCELLE, Lifetime = NumberRange.new(0.2, 0.4), Speed = NumberRange.new(portee * 2, portee * 3), SpreadAngle = Vector2.new(180, 10), Drag = 3, Rate = 0, LightEmission = 1, Size = NumberSequence.new(1.1, 0), Color = ColorSequence.new(couleur) }, p)
+	traits:Emit(18)
+	task.delay(0.6, function()
 		p:Destroy()
 		onde:Destroy()
 	end)
@@ -79756,6 +80005,28 @@ function Mannequin.mettre(m, id)
 	local dossier = ReplicatedStorage:FindFirstChild("Articles")
 	local modele = dossier and dossier:FindFirstChild(tostring(id))
 	local poignee = modele and modele:FindFirstChild("Handle")
+	local main = m:FindFirstChild("RightHand")
+	local prise = main and main:FindFirstChild("RightGripAttachment")
+	if poignee and modele:IsA("Tool") then -- une épée se tient dans la main droite, bras levé
+		if not prise then
+			return nil
+		end
+		local h = poignee:Clone()
+		h.Name = "Epee"
+		h.CFrame = main.CFrame * prise.CFrame * modele.Grip:Inverse()
+		local w = Instance.new("Weld")
+		w.Part0, w.Part1, w.C0, w.C1 = main, h, prise.CFrame, modele.Grip
+		w.Parent = h
+		h.Parent = m
+		pcall(function()
+			local a = Instance.new("Animation")
+			a.AnimationId = "rbxassetid://507768375"
+			local piste = m:FindFirstChildOfClass("Humanoid"):FindFirstChildOfClass("Animator"):LoadAnimation(a)
+			piste.Priority, piste.Looped = Enum.AnimationPriority.Action, true
+			piste:Play()
+		end)
+		return h
+	end
 	local attache = poignee and poignee:FindFirstChildOfClass("Attachment")
 	if not attache then
 		return nil
@@ -79912,6 +80183,78 @@ UserInputService.InputBegan:Connect(function(e, pris)
 	end
 end)
 
+------------------------------------------------ pouvoirs : l'épée frappe, les ailes s'envolent
+local Pouvoir = ReplicatedStorage:WaitForChild("Pouvoir")
+pcall(function() -- pas de barre d'objets : l'épée est toujours en main
+	game:GetService("StarterGui"):SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
+end)
+local function rond(nom, taille, position, haut, bas)
+	local b = creer("TextButton", { Name = nom, AnchorPoint = Vector2.new(1, 1), Position = position, Size = UDim2.fromOffset(taille, taille), BackgroundColor3 = Style.Ivoire, Text = "", AutoButtonColor = false, Visible = false }, gui)
+	Style.arrondir(b, "rond")
+	Style.contour(b, Style.Ivoire, 3.5, 0)
+	local g = creer("UIGradient", { Rotation = 90, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, GRIS), ColorSequenceKeypoint.new(0.499, GRIS), ColorSequenceKeypoint.new(0.5, haut), ColorSequenceKeypoint.new(1, bas) }) }, b)
+	local image = creer("ImageLabel", { Name = "Image", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromScale(0.74, 0.74), BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Fit }, b)
+	Style.lisere(texte(b, { Name = "Mot", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -8), Size = UDim2.new(1, 0, 0, 18), TextSize = 14, Font = Style.Titre, Text = T(nom), ZIndex = 2 }), 2.5)
+	return b, g, image
+end
+local boutonCoup, jaugeCoup, imageCoup = rond("Frapper", 88, UDim2.new(1, -20, 1, -112), Color3.fromRGB(255, 200, 70), Color3.fromRGB(236, 130, 20))
+local boutonAiles, jaugeAiles, imageAiles = rond("Voler", 76, UDim2.new(1, -128, 1, -150), Color3.fromRGB(110, 210, 255), Color3.fromRGB(30, 110, 230))
+local pretAiles = 0
+local function resteCoup()
+	return math.max(0, (moi:GetAttribute("Recharge") or 0) - workspace:GetServerTimeNow())
+end
+local function frapper()
+	local h, r = perso()
+	local arme = Config.porte(moi, "Arme")
+	if not h or not r or not arme or resteCoup() > 0 or etourdi() or not enCourse() or moi:GetAttribute("Arrive") then
+		return
+	end
+	Pouvoir:FireServer()
+	jouer("Elan", 0.8, 1.5)
+	if arme.elan then -- la charge du katana néon
+		dirEsquive = if h.MoveDirection.Magnitude > 0.1 then h.MoveDirection.Unit else (r.CFrame.LookVector * plat).Unit
+		finEsquive = math.max(finEsquive, os.clock() + arme.elan)
+	end
+end
+local function voler()
+	local h, r = perso()
+	local ailes = Config.porte(moi, "Ailes")
+	if not h or not r or not ailes or os.clock() < pretAiles or etourdi() or not enCourse() then
+		return
+	end
+	pretAiles = os.clock() + ailes.recharge
+	h:ChangeState(Enum.HumanoidStateType.Freefall)
+	r.AssemblyLinearVelocity = r.AssemblyLinearVelocity * plat + Vector3.new(0, ailes.force, 0)
+	jouer("Elan", 0.7, 0.7)
+end
+for b, action in { [boutonCoup] = frapper, [boutonAiles] = voler } do
+	b.InputBegan:Connect(function(e)
+		if e.UserInputType == Enum.UserInputType.Touch or e.UserInputType == Enum.UserInputType.MouseButton1 then
+			action()
+		end
+	end)
+end
+UserInputService.InputBegan:Connect(function(e, pris)
+	if pris then
+		return
+	end
+	if e.UserInputType == Enum.UserInputType.MouseButton1 or e.KeyCode == Enum.KeyCode.E or e.KeyCode == Enum.KeyCode.ButtonR2 then
+		frapper()
+	elseif e.KeyCode == Enum.KeyCode.F or e.KeyCode == Enum.KeyCode.ButtonY then
+		voler()
+	end
+end)
+local function montrerPouvoirs()
+	for _, v in { { boutonCoup, imageCoup, "Arme" }, { boutonAiles, imageAiles, "Ailes" } } do
+		local a = Config.porte(moi, v[3])
+		v[1].Visible = a ~= nil and enCourse() and not moi:GetAttribute("Arrive")
+		v[2].Image = if a then "rbxthumb://type=Asset&id=" .. a.image .. "&w=150&h=150" else ""
+	end
+	local arme, ailes = Config.porte(moi, "Arme"), Config.porte(moi, "Ailes")
+	jaugeCoup.Offset = Vector2.new(0, if arme then math.min(1, resteCoup() / arme.recharge) - 0.5 else -0.5)
+	jaugeAiles.Offset = Vector2.new(0, if ailes then math.max(0, pretAiles - os.clock()) / ailes.recharge - 0.5 else -0.5)
+end
+
 ------------------------------------------------ annonces du serveur
 local CORAIL, VERT = Style.Corail, Color3.fromRGB(150, 245, 140)
 local piecesAvant = 0
@@ -79982,12 +80325,30 @@ local RECUS = {
 		annoncer(T("Attrape"), T("AideAttrape"), CORAIL, 3)
 		jouer("Touche", 0.7)
 	end,
-	Touche = function(nom)
-		annoncer(T("Touche", nom), "+" .. T("Pieces", Config.Gains.Capture), VERT, 1.5)
+	Touche = function(v)
+		annoncer(T("Touche", v[1]), "+" .. T("Pieces", v[2]), VERT, 1.5)
 		jouer("Touche", 0.6, 1.15)
 	end,
 	Dernier = function()
 		annoncer(T("Dernier"), nil, Style.Or, 2.4)
+	end,
+	Bloque = function()
+		annoncer(T("Bloque"), nil, CORAIL, 1.4)
+		jouer("Touche", 0.6, 0.8)
+	end,
+	CoupReussi = function(n)
+		annoncer(T("CoupReussi", n), nil, VERT, 1.2)
+		jouer("Touche", 0.6, 1.3)
+	end,
+	Bouclier = function()
+		annoncer(T("Bouclier"), T("AideBouclier"), Style.Or, 1.8)
+		jouer("Touche", 0.7, 1.5)
+	end,
+	Pare = function()
+		annoncer(T("Pare"), nil, CORAIL, 1.2)
+	end,
+	Coup = function(c)
+		Effets.coup(c[1], c[2], c[3])
 	end,
 	Impact = function(pos)
 		local _, r = perso()
@@ -80074,19 +80435,20 @@ RunService.RenderStepped:Connect(function(dt)
 	-- Élan : on accélère en ligne droite, on casse sa vitesse en changeant brusquement de direction
 	local v = Config.Vitesse[monRole]
 	boutonEsquive.Visible = v ~= nil and enCourse()
+	montrerPouvoirs()
 	motEsquive.Text = T(if monRole == "Chasseur" then "Bond" else "Esquive")
 	jauge.Offset = Vector2.new(0, if v and t < pret then (pret - t) / v.recharge - 0.5 else -0.5)
 	if not h or not r then
 		return
 	end
-	local vitesse = 16
+	local vitesse, trainee = 16, Config.porte(moi, "Trainee")
 	if v then
 		local dir = h.MoveDirection
 		if dir.Magnitude > 0.1 then
 			if derniereDir:Dot(dir.Unit) < 0.4 then
 				elan *= 0.4
 			end
-			elan = math.min(1, elan + dt / v.elan)
+			elan = math.min(1, elan + dt / v.elan * (1 + (trainee and trainee.depart or 0) / 100))
 			derniereDir = dir.Unit
 		else
 			elan = math.max(0, elan - dt * 3)

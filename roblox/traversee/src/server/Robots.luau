@@ -91,11 +91,15 @@ function Robots.penser(p, tous, sens, t, dt)
 			dir = if math.abs(pos.Z - but) > 5 then Vector3.new(0, 0, math.sign(but - pos.Z)) else Vector3.zero
 		else
 			dir = Vector3.new(math.sin(t * 0.7 + cerveau.derive) * 0.35, 0, sens)
+			cerveau.menace = false
 			for _, q in tous do
 				local s = q.role == "Chasseur" and q.modele and q.modele:FindFirstChild("HumanoidRootPart")
 				if s then
 					local ecart = (pos - s.Position) * plat
 					local d = ecart.Magnitude
+					if d < 9 and t > (q.repit or 0) then
+						cerveau.menace = true
+					end
 					if d < 10 and t > cerveau.bond and t > (q.etourdi or 0) then -- esquive au dernier moment
 						cerveau.bond = t + 3.5 + math.random() * 2
 						cerveau.finBond = t + 0.35

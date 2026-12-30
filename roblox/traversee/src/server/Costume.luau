@@ -22,14 +22,14 @@ function Costume.enlever(perso)
 	retirer(perso, "Deguise_")
 	Costume.equiper(perso)
 end
--- Pose les articles achetés. Ils laissent la place au déguisement ; celui qui attrape garde tout sauf le chapeau.
+-- Pose les articles achetés. L'épée reste toujours en main ; le reste laisse la place au déguisement, et le chapeau à celui de l'attrapeur.
 function Costume.equiper(perso, joueur)
 	retirer(perso, "Boutique_")
 	for _, r in Config.Rayons do
 		if joueur then
 			perso:SetAttribute(r.attribut, joueur:GetAttribute(r.attribut))
 		end
-		if perso:FindFirstChild("Deguisement") or (r.attribut == "Chapeau" and perso:FindFirstChild("Tenue")) then
+		if (r.attribut ~= "Arme" and perso:FindFirstChild("Deguisement")) or (r.attribut == "Chapeau" and perso:FindFirstChild("Tenue")) then
 			continue
 		end
 		for _, a in r.articles do
@@ -38,6 +38,43 @@ function Costume.equiper(perso, joueur)
 			end
 		end
 	end
+end
+
+-- Le geste du coup d'épée (animation standard de Roblox)
+function Costume.frapper(perso)
+	pcall(function()
+		local h = perso:FindFirstChildOfClass("Humanoid")
+		local anim = Instance.new("Animation")
+		anim.AnimationId = "rbxassetid://522635514"
+		local piste = h:FindFirstChildOfClass("Animator"):LoadAnimation(anim)
+		piste.Priority = Enum.AnimationPriority.Action2
+		piste:Play(0.05)
+	end)
+end
+-- Des étoiles au-dessus de la tête tant qu'on est étourdi
+function Costume.etoiles(perso, duree)
+	local tete = perso:FindFirstChild("Head")
+	if not tete then
+		return
+	end
+	local b, t = Instance.new("BillboardGui"), Instance.new("TextLabel")
+	b.Name, b.Size, b.StudsOffsetWorldSpace, b.AlwaysOnTop, b.MaxDistance = "Etoiles", UDim2.fromScale(2.4, 2.4), Vector3.new(0, 1.8, 0), true, 160
+	t.Size, t.BackgroundTransparency, t.TextScaled, t.Text = UDim2.fromScale(1, 1), 1, true, "💫"
+	t.Parent = b
+	b.Adornee = tete
+	b.Parent = perso
+	task.delay(duree, function()
+		b:Destroy()
+	end)
+end
+-- Une bulle bleue pendant que le bouclier protège
+function Costume.bulle(perso, duree)
+	local f = Instance.new("ForceField")
+	f.Name = "Bulle"
+	f.Parent = perso
+	task.delay(duree, function()
+		f:Destroy()
+	end)
 end
 
 function Costume.chasseur(perso)

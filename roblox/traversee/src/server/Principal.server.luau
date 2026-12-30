@@ -15,7 +15,7 @@ local function evenement(nom)
 	return e
 end
 local Annonce, Action, Vote = evenement("Annonce"), evenement("Action"), evenement("Vote")
-local Decision = evenement("Decision")
+local Decision, Pouvoir = evenement("Decision"), evenement("Pouvoir")
 local P, C, L = Config.DemiLongueur, Config.ProfondeurCamp, Config.DemiLargeur
 local plat = Vector3.new(1, 0, 1)
 
@@ -36,6 +36,14 @@ local function dire(p, cle, valeur)
 	if p.joueur then
 		Annonce:FireClient(p.joueur, cle, valeur)
 	end
+end
+-- Les gains de la partie, avec le bonus du chapeau
+local function gain(joueur, pieces)
+	local chapeau = Config.porte(joueur, "Chapeau")
+	return math.floor(pieces * (1 + (chapeau and chapeau.bonus or 0) / 100) + 0.5)
+end
+local function payer(joueur, pieces)
+	Donnees.gagner(joueur, gain(joueur, pieces))
 end
 local function publier(p)
 	if p.joueur then
@@ -87,14 +95,88 @@ local function devenirChasseur(p, chasseur)
 		end
 	end
 	if chasseur and chasseur.joueur then
-		Donnees.gagner(chasseur.joueur, Config.Gains.Capture)
-		dire(chasseur, "Touche", p.modele.Name)
+		payer(chasseur.joueur, Config.Gains.Capture)
+		dire(chasseur, "Touche", { p.modele.Name, gain(chasseur.joueur, Config.Gains.Capture) })
 	end
 	local coureurs, _, _, dernier = compter()
 	if coureurs == 1 and course then
 		dire(dernier, "Dernier")
 	end
 end
+
+-- Touché par `l`. Un chapeau à bouclier pare le coup : court répit, et l'attrapeur reste sonné un instant.
+local function toucher(p, l, t)
+	if t < (p.protege or 0) then
+		return
+	end
+	if (p.boucliers or 0) > 0 then
+		p.boucliers -= 1
+		p.protege, l.etourdi = t + 2, t + 1.2
+		Costume.bulle(p.modele, 2)
+		dire(p, "Bouclier")
+		if l.joueur then
+			l.joueur:SetAttribute("Etourdi", workspace:GetServerTimeNow() + 1.2)
+			dire(l, "Pare")
+		end
+		return
+	end
+	devenirChasseur(p, l)
+end
+
+------------------------------------------------ épées
+local FER = Config.Rayons[1].articles[1]
+-- Un coureur étourdit les attrapeurs proches ; un attrapeur touche de plus loin
+local function frapper(p)
+	local arme, r, t = if p.joueur then Config.porte(p.joueur, "Arme") else FER, racine(p), os.clock()
+	if not arme or not r or not course or p.arrive or p.attend or t < (p.prochain or 0) or t < (p.etourdi or 0) then
+		return
+	end
+	if p.role ~= "Coureur" and p.role ~= "Chasseur" then
+		return
+	end
+	p.prochain = t + arme.recharge
+	if p.joueur then
+		p.joueur:SetAttribute("Recharge", workspace:GetServerTimeNow() + arme.recharge)
+	end
+	Costume.frapper(p.modele)
+	local chasse = p.role == "Chasseur"
+	local portee = if chasse then arme.portee * 0.75 else arme.portee
+	Annonce:FireAllClients("Coup", { r.Position, portee, arme.couleur })
+	local touches, proche, dMin = 0, nil, portee
+	for _, q in participants do
+		local s = racine(q)
+		local d = s and ((s.Position - r.Position) * plat).Magnitude or math.huge
+		if q == p or d > portee or math.abs(s.Position.Y - r.Position.Y) > 9 then
+			continue
+		end
+		if chasse then
+			if q.role == "Coureur" and not q.arrive and not q.attend and s.Position.Z * sens > -P and d <= dMin then
+				proche, dMin = q, d
+			end
+		elseif q.role == "Chasseur" and t > (q.repit or 0) and t > (q.etourdi or 0) then
+			q.etourdi, q.repit = t + arme.gel, t + arme.gel + Config.Repit
+			touches += 1
+			Costume.etoiles(q.modele, arme.gel)
+			if q.joueur then
+				q.joueur:SetAttribute("Etourdi", workspace:GetServerTimeNow() + arme.gel)
+				dire(q, "Bloque")
+			end
+		end
+	end
+	if proche then
+		toucher(proche, p, t)
+	elseif touches > 0 then
+		dire(p, "CoupReussi", touches)
+	end
+end
+Pouvoir.OnServerEvent:Connect(function(joueur)
+	for _, p in participants do
+		if p.joueur == joueur then
+			frapper(p)
+			return
+		end
+	end
+end)
 
 ------------------------------------------------ arbitre : dix fois par seconde pendant la course
 local function arbitrer(t)
@@ -135,13 +217,13 @@ local function arbitrer(t)
 				publier(p)
 				dire(p, "Sauve")
 				if p.joueur then
-					Donnees.gagner(p.joueur, Config.Gains.Traversee)
+					payer(p.joueur, Config.Gains.Traversee)
 				end
 			elseif r.Position.Z * sens > -P then
 				for _, l in chasseurs do
 					local s = racine(l)
 					if s and ((s.Position - r.Position) * plat).Magnitude < Config.Portee and math.abs(s.Position.Y - r.Position.Y) < 7 then
-						devenirChasseur(p, l)
+						toucher(p, l, t)
 						break
 					end
 				end
@@ -170,6 +252,9 @@ RunService.Heartbeat:Connect(function(dt)
 		if p.cerveau then
 			if course and not p.attend then
 				Robots.penser(p, participants, sens, t, pas)
+				if p.role == "Coureur" and p.cerveau.menace and math.random() < 0.12 then -- les robots se défendent aussi
+					frapper(p)
+				end
 			else
 				Robots.arreter(p)
 			end
@@ -186,7 +271,9 @@ local function composer()
 	for _, j in Players:GetPlayers() do
 		if j.Character and j.Character:FindFirstChild("HumanoidRootPart") and j:GetAttribute("Pret") then
 			Costume.enlever(j.Character)
-			table.insert(participants, { joueur = j, modele = j.Character, role = "Coureur" })
+			local chapeau = Config.porte(j, "Chapeau")
+			j:SetAttribute("Recharge", 0)
+			table.insert(participants, { joueur = j, modele = j.Character, role = "Coureur", boucliers = chapeau and chapeau.boucliers or 0 })
 		end
 	end
 	if #participants == 0 then
@@ -195,6 +282,8 @@ local function composer()
 	for i = #participants + 1, Config.Participants do
 		local m, cerveau = Robots.creer(i)
 		if m then
+			m:SetAttribute("Arme", FER.id)
+			Costume.equiper(m)
 			table.insert(participants, { modele = m, cerveau = cerveau, role = "Coureur" })
 		end
 	end
@@ -372,7 +461,7 @@ local function courseHeros(p)
 	if p.arrive then
 		publier(p)
 		if p.joueur then
-			Donnees.gagner(p.joueur, Config.Gains.Heros)
+			payer(p.joueur, Config.Gains.Heros)
 		end
 	end
 	Annonce:FireAllClients(if p.arrive then "HerosPasse" else "HerosPris", p.modele and p.modele.Name or "")
@@ -471,11 +560,11 @@ local function jouerManche()
 		if p.joueur then
 			if p.role == "Coureur" then
 				Donnees.modifier(p.joueur, function(d)
-					d.Pieces += Config.Gains.Victoire
+					d.Pieces += gain(p.joueur, Config.Gains.Victoire)
 					d.Victoires += 1
 				end)
 			elseif survivants == 0 then
-				Donnees.gagner(p.joueur, Config.Gains.VictoireChasseur)
+				payer(p.joueur, Config.Gains.VictoireChasseur)
 			end
 		end
 	end

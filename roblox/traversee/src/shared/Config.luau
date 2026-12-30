@@ -27,42 +27,58 @@ Config.Etourdi = 2.5 -- un nouvel attrapeur reste immobile le temps que les autr
 
 Config.Gains = { Heros = 30, Traversee = 10, Victoire = 50, Capture = 15, VictoireChasseur = 20 }
 Config.Trainees = {
-	{ id = "Lune", rarete = 1, prix = 100, couleurs = { Color3.fromRGB(190, 210, 255), Color3.fromRGB(80, 110, 220) } },
-	{ id = "Carotte", rarete = 1, prix = 200, couleurs = { Color3.fromRGB(255, 150, 40), Color3.fromRGB(80, 190, 70) } },
-	{ id = "Fraise", rarete = 2, prix = 350, couleurs = { Color3.fromRGB(255, 40, 30), Color3.fromRGB(90, 0, 0) } },
-	{ id = "Toxique", rarete = 2, prix = 600, couleurs = { Color3.fromRGB(150, 255, 60), Color3.fromRGB(20, 120, 60) } },
-	{ id = "Or", rarete = 3, prix = 1200, couleurs = { Color3.fromRGB(255, 226, 120), Color3.fromRGB(214, 140, 20) } },
-	{ id = "Arc", rarete = 4, prix = 2500, couleurs = { Color3.fromRGB(255, 80, 120), Color3.fromRGB(255, 220, 80), Color3.fromRGB(80, 200, 255), Color3.fromRGB(190, 100, 255) } },
+	{ id = "Lune", depart = 5, rarete = 1, prix = 100, couleurs = { Color3.fromRGB(190, 210, 255), Color3.fromRGB(80, 110, 220) } },
+	{ id = "Carotte", depart = 10, rarete = 1, prix = 200, couleurs = { Color3.fromRGB(255, 150, 40), Color3.fromRGB(80, 190, 70) } },
+	{ id = "Fraise", depart = 15, rarete = 2, prix = 350, couleurs = { Color3.fromRGB(255, 40, 30), Color3.fromRGB(90, 0, 0) } },
+	{ id = "Toxique", depart = 20, rarete = 2, prix = 600, couleurs = { Color3.fromRGB(150, 255, 60), Color3.fromRGB(20, 120, 60) } },
+	{ id = "Or", depart = 28, rarete = 3, prix = 1200, couleurs = { Color3.fromRGB(255, 226, 120), Color3.fromRGB(214, 140, 20) } },
+	{ id = "Arc", depart = 35, rarete = 4, prix = 2500, couleurs = { Color3.fromRGB(255, 80, 120), Color3.fromRGB(255, 220, 80), Color3.fromRGB(80, 200, 255), Color3.fromRGB(190, 100, 255) } },
 }
 -- Accessoires créés par Roblox (numéros du catalogue) ; `place` : emplacement sur le personnage
-local DOS, TETE, VISAGE = "BackAccessory", "HatAccessory", "FaceAccessory"
+local DOS, TETE, VISAGE, OUTIL = "BackAccessory", "HatAccessory", "FaceAccessory", "Outil"
 Config.Rayons = {
-	{ cle = "Katanas", attribut = "Arme", articles = {
-		{ id = "KatanaNoir", rarete = 1, prix = 150, image = 4247287310, place = DOS },
-		{ id = "KatanaRouge", rarete = 1, prix = 300, image = 6703972957, place = DOS },
-		{ id = "SabreNeige", rarete = 2, prix = 500, image = 4464990363, place = DOS },
-		{ id = "Jumelles", rarete = 2, prix = 800, image = 833771729, place = DOS },
-		{ id = "LameAstrale", rarete = 3, prix = 1800, image = 118478951959343, place = DOS },
-		{ id = "KatanaFlammes", rarete = 4, prix = 3500, image = 4790788200, place = DOS },
+	-- Épées : `portee` du coup, `gel` (secondes d'étourdissement), `recharge`, `elan` (secondes de charge vers l'avant)
+	{ cle = "Epees", attribut = "Arme", articles = {
+		{ id = "KatanaAcier", rarete = 1, prix = 0, image = 11453385, place = OUTIL, portee = 9, gel = 1.5, recharge = 12, couleur = Color3.fromRGB(225, 232, 245) },
+		{ id = "KatanaRouge", rarete = 1, prix = 300, image = 18017365, place = OUTIL, portee = 12, gel = 1.5, recharge = 12, couleur = Color3.fromRGB(255, 60, 60) },
+		{ id = "KatanaNeon", rarete = 2, prix = 700, image = 535104095, place = OUTIL, portee = 10, gel = 1.6, recharge = 11, elan = 0.28, couleur = Color3.fromRGB(60, 230, 235) },
+		{ id = "KatanaArc", rarete = 2, prix = 900, image = 158069071, place = OUTIL, portee = 11, gel = 1.6, recharge = 7, couleur = Color3.fromRGB(255, 120, 220) },
+		{ id = "LameGivre", rarete = 3, prix = 1800, image = 99199463, place = OUTIL, portee = 13, gel = 3.2, recharge = 12, couleur = Color3.fromRGB(150, 225, 255) },
+		{ id = "LameDragon", rarete = 4, prix = 3500, image = 105351545, place = OUTIL, portee = 17, gel = 2.6, recharge = 10, couleur = Color3.fromRGB(255, 140, 40) },
 	} },
 	{ cle = "Ailes", attribut = "Ailes", articles = {
-		{ id = "AilesEmeraude", rarete = 1, prix = 350, image = 1033116801, place = DOS },
-		{ id = "AilesEau", rarete = 2, prix = 700, image = 1320950054, place = DOS },
-		{ id = "AilesOr", rarete = 2, prix = 900, image = 968192196, place = DOS },
-		{ id = "AilesDragon", rarete = 3, prix = 1700, image = 107758660402174, place = DOS },
-		{ id = "AilesMinuit", rarete = 3, prix = 2027, image = 133475251347339, place = DOS },
-		{ id = "AilesGivre", rarete = 4, prix = 4000, image = 73974892231117, place = DOS },
+		{ id = "AilesEmeraude", rarete = 1, prix = 350, image = 1033116801, place = DOS, force = 66, recharge = 14 },
+		{ id = "AilesEau", rarete = 2, prix = 700, image = 1320950054, place = DOS, force = 72, recharge = 13 },
+		{ id = "AilesOr", rarete = 2, prix = 900, image = 968192196, place = DOS, force = 76, recharge = 12 },
+		{ id = "AilesDragon", rarete = 3, prix = 1700, image = 107758660402174, place = DOS, force = 84, recharge = 11 },
+		{ id = "AilesMinuit", rarete = 3, prix = 2027, image = 133475251347339, place = DOS, force = 88, recharge = 10 },
+		{ id = "AilesGivre", rarete = 4, prix = 4000, image = 73974892231117, place = DOS, force = 96, recharge = 8 },
 	} },
 	{ cle = "Chapeaux", attribut = "Chapeau", articles = {
-		{ id = "CasqueChat", rarete = 1, prix = 200, image = 244159564, place = TETE },
-		{ id = "HautDeForme", rarete = 1, prix = 300, image = 163538941, place = TETE },
-		{ id = "Samourai", rarete = 2, prix = 600, image = 8569514, place = TETE },
-		{ id = "Kitsune", rarete = 2, prix = 850, image = 3756446030, place = VISAGE },
-		{ id = "CouronneFeu", rarete = 3, prix = 1600, image = 169285139, place = TETE },
-		{ id = "Couronne2027", rarete = 4, prix = 3000, image = 98274162219743, place = TETE },
+		{ id = "CasqueChat", rarete = 1, prix = 200, image = 244159564, place = TETE, bonus = 10, boucliers = 0 },
+		{ id = "HautDeForme", rarete = 1, prix = 300, image = 163538941, place = TETE, bonus = 20, boucliers = 0 },
+		{ id = "Samourai", rarete = 2, prix = 600, image = 8569514, place = TETE, bonus = 10, boucliers = 1 },
+		{ id = "Kitsune", rarete = 2, prix = 850, image = 3756446030, place = VISAGE, bonus = 25, boucliers = 1 },
+		{ id = "CouronneFeu", rarete = 3, prix = 1600, image = 169285139, place = TETE, bonus = 40, boucliers = 1 },
+		{ id = "Couronne2027", rarete = 4, prix = 3000, image = 98274162219743, place = TETE, bonus = 50, boucliers = 2 },
 	} },
 	{ cle = "Trainees", attribut = "Trainee", articles = Config.Trainees },
 }
+Config.Repit = 4 -- un attrapeur étourdi ne peut pas l'être de nouveau pendant ce temps
+-- L'article porté par un joueur dans un rayon ("Arme", "Ailes", "Chapeau", "Trainee")
+function Config.porte(joueur, attribut)
+	local id = joueur:GetAttribute(attribut)
+	for _, r in Config.Rayons do
+		if r.attribut == attribut then
+			for _, a in r.articles do
+				if a.id == id then
+					return a
+				end
+			end
+		end
+	end
+	return nil
+end
 Config.Deguisements = {
 	Heros = { { image = 501959589, place = DOS }, { image = 13844618, place = VISAGE } },
 	Poulet = { { image = 121390996, place = TETE } },

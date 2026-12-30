@@ -127,6 +127,78 @@ UserInputService.InputBegan:Connect(function(e, pris)
 	end
 end)
 
+------------------------------------------------ pouvoirs : l'épée frappe, les ailes s'envolent
+local Pouvoir = ReplicatedStorage:WaitForChild("Pouvoir")
+pcall(function() -- pas de barre d'objets : l'épée est toujours en main
+	game:GetService("StarterGui"):SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
+end)
+local function rond(nom, taille, position, haut, bas)
+	local b = creer("TextButton", { Name = nom, AnchorPoint = Vector2.new(1, 1), Position = position, Size = UDim2.fromOffset(taille, taille), BackgroundColor3 = Style.Ivoire, Text = "", AutoButtonColor = false, Visible = false }, gui)
+	Style.arrondir(b, "rond")
+	Style.contour(b, Style.Ivoire, 3.5, 0)
+	local g = creer("UIGradient", { Rotation = 90, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, GRIS), ColorSequenceKeypoint.new(0.499, GRIS), ColorSequenceKeypoint.new(0.5, haut), ColorSequenceKeypoint.new(1, bas) }) }, b)
+	local image = creer("ImageLabel", { Name = "Image", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromScale(0.74, 0.74), BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Fit }, b)
+	Style.lisere(texte(b, { Name = "Mot", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -8), Size = UDim2.new(1, 0, 0, 18), TextSize = 14, Font = Style.Titre, Text = T(nom), ZIndex = 2 }), 2.5)
+	return b, g, image
+end
+local boutonCoup, jaugeCoup, imageCoup = rond("Frapper", 88, UDim2.new(1, -20, 1, -112), Color3.fromRGB(255, 200, 70), Color3.fromRGB(236, 130, 20))
+local boutonAiles, jaugeAiles, imageAiles = rond("Voler", 76, UDim2.new(1, -128, 1, -150), Color3.fromRGB(110, 210, 255), Color3.fromRGB(30, 110, 230))
+local pretAiles = 0
+local function resteCoup()
+	return math.max(0, (moi:GetAttribute("Recharge") or 0) - workspace:GetServerTimeNow())
+end
+local function frapper()
+	local h, r = perso()
+	local arme = Config.porte(moi, "Arme")
+	if not h or not r or not arme or resteCoup() > 0 or etourdi() or not enCourse() or moi:GetAttribute("Arrive") then
+		return
+	end
+	Pouvoir:FireServer()
+	jouer("Elan", 0.8, 1.5)
+	if arme.elan then -- la charge du katana néon
+		dirEsquive = if h.MoveDirection.Magnitude > 0.1 then h.MoveDirection.Unit else (r.CFrame.LookVector * plat).Unit
+		finEsquive = math.max(finEsquive, os.clock() + arme.elan)
+	end
+end
+local function voler()
+	local h, r = perso()
+	local ailes = Config.porte(moi, "Ailes")
+	if not h or not r or not ailes or os.clock() < pretAiles or etourdi() or not enCourse() then
+		return
+	end
+	pretAiles = os.clock() + ailes.recharge
+	h:ChangeState(Enum.HumanoidStateType.Freefall)
+	r.AssemblyLinearVelocity = r.AssemblyLinearVelocity * plat + Vector3.new(0, ailes.force, 0)
+	jouer("Elan", 0.7, 0.7)
+end
+for b, action in { [boutonCoup] = frapper, [boutonAiles] = voler } do
+	b.InputBegan:Connect(function(e)
+		if e.UserInputType == Enum.UserInputType.Touch or e.UserInputType == Enum.UserInputType.MouseButton1 then
+			action()
+		end
+	end)
+end
+UserInputService.InputBegan:Connect(function(e, pris)
+	if pris then
+		return
+	end
+	if e.UserInputType == Enum.UserInputType.MouseButton1 or e.KeyCode == Enum.KeyCode.E or e.KeyCode == Enum.KeyCode.ButtonR2 then
+		frapper()
+	elseif e.KeyCode == Enum.KeyCode.F or e.KeyCode == Enum.KeyCode.ButtonY then
+		voler()
+	end
+end)
+local function montrerPouvoirs()
+	for _, v in { { boutonCoup, imageCoup, "Arme" }, { boutonAiles, imageAiles, "Ailes" } } do
+		local a = Config.porte(moi, v[3])
+		v[1].Visible = a ~= nil and enCourse() and not moi:GetAttribute("Arrive")
+		v[2].Image = if a then "rbxthumb://type=Asset&id=" .. a.image .. "&w=150&h=150" else ""
+	end
+	local arme, ailes = Config.porte(moi, "Arme"), Config.porte(moi, "Ailes")
+	jaugeCoup.Offset = Vector2.new(0, if arme then math.min(1, resteCoup() / arme.recharge) - 0.5 else -0.5)
+	jaugeAiles.Offset = Vector2.new(0, if ailes then math.max(0, pretAiles - os.clock()) / ailes.recharge - 0.5 else -0.5)
+end
+
 ------------------------------------------------ annonces du serveur
 local CORAIL, VERT = Style.Corail, Color3.fromRGB(150, 245, 140)
 local piecesAvant = 0
@@ -197,12 +269,30 @@ local RECUS = {
 		annoncer(T("Attrape"), T("AideAttrape"), CORAIL, 3)
 		jouer("Touche", 0.7)
 	end,
-	Touche = function(nom)
-		annoncer(T("Touche", nom), "+" .. T("Pieces", Config.Gains.Capture), VERT, 1.5)
+	Touche = function(v)
+		annoncer(T("Touche", v[1]), "+" .. T("Pieces", v[2]), VERT, 1.5)
 		jouer("Touche", 0.6, 1.15)
 	end,
 	Dernier = function()
 		annoncer(T("Dernier"), nil, Style.Or, 2.4)
+	end,
+	Bloque = function()
+		annoncer(T("Bloque"), nil, CORAIL, 1.4)
+		jouer("Touche", 0.6, 0.8)
+	end,
+	CoupReussi = function(n)
+		annoncer(T("CoupReussi", n), nil, VERT, 1.2)
+		jouer("Touche", 0.6, 1.3)
+	end,
+	Bouclier = function()
+		annoncer(T("Bouclier"), T("AideBouclier"), Style.Or, 1.8)
+		jouer("Touche", 0.7, 1.5)
+	end,
+	Pare = function()
+		annoncer(T("Pare"), nil, CORAIL, 1.2)
+	end,
+	Coup = function(c)
+		Effets.coup(c[1], c[2], c[3])
 	end,
 	Impact = function(pos)
 		local _, r = perso()
@@ -289,19 +379,20 @@ RunService.RenderStepped:Connect(function(dt)
 	-- Élan : on accélère en ligne droite, on casse sa vitesse en changeant brusquement de direction
 	local v = Config.Vitesse[monRole]
 	boutonEsquive.Visible = v ~= nil and enCourse()
+	montrerPouvoirs()
 	motEsquive.Text = T(if monRole == "Chasseur" then "Bond" else "Esquive")
 	jauge.Offset = Vector2.new(0, if v and t < pret then (pret - t) / v.recharge - 0.5 else -0.5)
 	if not h or not r then
 		return
 	end
-	local vitesse = 16
+	local vitesse, trainee = 16, Config.porte(moi, "Trainee")
 	if v then
 		local dir = h.MoveDirection
 		if dir.Magnitude > 0.1 then
 			if derniereDir:Dot(dir.Unit) < 0.4 then
 				elan *= 0.4
 			end
-			elan = math.min(1, elan + dt / v.elan)
+			elan = math.min(1, elan + dt / v.elan * (1 + (trainee and trainee.depart or 0) / 100))
 			derniereDir = dir.Unit
 		else
 			elan = math.max(0, elan - dt * 3)

@@ -48,13 +48,14 @@ local vitrine = creer("Frame", { Name = "Vitrine", Position = UDim2.fromOffset(1
 Style.arrondir(vitrine, 16)
 local fondVitrine = Style.degrade(vitrine, rgb(255, 255, 255), rgb(70, 60, 130))
 Style.contour(vitrine, Style.Ivoire, 2.5, 0.2)
-local vue = creer("ViewportFrame", { Name = "Vue", Position = UDim2.fromOffset(4, 4), Size = UDim2.new(1, -8, 0, 158), BackgroundTransparency = 1, Ambient = rgb(185, 180, 200), LightColor = rgb(255, 246, 230), LightDirection = Vector3.new(0.5, -1, 0.8) }, vitrine)
+local vue = creer("ViewportFrame", { Name = "Vue", Position = UDim2.fromOffset(4, 4), Size = UDim2.new(1, -8, 0, 134), BackgroundTransparency = 1, Ambient = rgb(185, 180, 200), LightColor = rgb(255, 246, 230), LightDirection = Vector3.new(0.5, -1, 0.8) }, vitrine)
 local cam = creer("Camera", { FieldOfView = 32 }, vue)
 vue.CurrentCamera = cam
 local badge = creer("Frame", { Name = "Badge", Position = UDim2.fromOffset(10, 10), Size = UDim2.fromOffset(98, 22), BackgroundColor3 = Style.Encre, BackgroundTransparency = 0.2, BorderSizePixel = 0, ZIndex = 2 }, vitrine)
 Style.arrondir(badge, "rond")
 local motBadge = texte(badge, { Name = "Mot", Size = UDim2.fromScale(1, 1), TextSize = 12, Font = Style.Titre })
-local nom = texte(vitrine, { Name = "Nom", Position = UDim2.fromOffset(8, 164), Size = UDim2.new(1, -16, 0, 26), TextSize = 21, Font = Style.Titre })
+local nom = texte(vitrine, { Name = "Nom", Position = UDim2.fromOffset(8, 136), Size = UDim2.new(1, -16, 0, 26), TextSize = 21, Font = Style.Titre })
+local effet = texte(vitrine, { Name = "Effet", Position = UDim2.fromOffset(6, 161), Size = UDim2.new(1, -12, 0, 32), TextSize = 13, Font = Style.Titre, TextColor3 = rgb(255, 236, 170) })
 Style.lisere(nom, 2.5)
 -- Jauge : ce qu'il reste à gagner avant de pouvoir l'acheter
 local jauge = creer("Frame", { Name = "Jauge", Position = UDim2.fromOffset(16, 194), Size = UDim2.new(1, -32, 0, 14), BackgroundColor3 = Style.Encre, BorderSizePixel = 0 }, vitrine)
@@ -130,7 +131,7 @@ local function essayer(rayon, article)
 	vue.Visible = avatar ~= nil
 	if not avatar or (article.image and not pose) then -- avatar ou article pas encore chargé : on montre le grand dessin
 		vue.Visible = false
-		dessin = dessiner(vitrine, article, 146, UDim2.fromOffset(125, 86))
+		dessin = dessiner(vitrine, article, 126, UDim2.fromOffset(125, 74))
 	end
 end
 
@@ -159,7 +160,7 @@ function Boutique.actualiser()
 		local aMoi, sel = possede(c.article.id), c.article == choisi
 		c.trait.Color, c.trait.Thickness = if sel then Style.Or else Style.Ivoire, if sel then 5 else 2
 		c.trait.Transparency = if sel then 0 else 0.45
-		c.prix.Text = if porte == c.article.id then T("Equipee") elseif aMoi then T("AToi") else tostring(c.article.prix)
+		c.prix.Text = if porte == c.article.id then T("Equipee") elseif aMoi then T("AToi") elseif c.article.prix == 0 then T("Offert") else tostring(c.article.prix)
 		c.piece.Visible = not aMoi
 		c.prix.TextColor3 = if porte == c.article.id then rgb(130, 255, 160) elseif aMoi or pieces >= c.article.prix then Style.Ivoire else rgb(255, 150, 160)
 	end
@@ -168,14 +169,26 @@ function Boutique.actualiser()
 	nom.Text, motBadge.Text, motBadge.TextColor3 = T(choisi.id), T(rarete[1]), rarete[2]:Lerp(Style.Ivoire, 0.45)
 	vitrine.BackgroundColor3 = rarete[2]
 	jauge.Visible = not aMoi
-	plein.Size = UDim2.fromScale(math.clamp(pieces / choisi.prix, 0.06, 1), 1)
+	plein.Size = UDim2.fromScale(math.clamp(pieces / math.max(1, choisi.prix), 0.06, 1), 1)
 	motJauge.Text = math.min(pieces, choisi.prix) .. " / " .. choisi.prix
 	piece.Visible = not aMoi and manque <= 0
 	motAcheter.Text = if porte == choisi.id then T("Retirer") elseif aMoi then T("Equiper") elseif manque > 0 then T("Manque", manque) else "      " .. choisi.prix
 	motAcheter.TextSize = if not aMoi and manque > 0 then 18 else 23
 	acheter.BackgroundColor3 = if porte == choisi.id then Style.Sang elseif aMoi then Style.Ciel elseif manque > 0 then rgb(96, 92, 140) else rgb(40, 190, 100)
 end
+-- À quoi sert l'article
+local function utilite(a)
+	if a.gel then
+		return T(if a.elan then "EffetElan" else "EffetEpee", a.gel, a.portee, a.recharge)
+	elseif a.force then
+		return T("EffetAiles", a.force, a.recharge)
+	elseif a.bonus then
+		return T("EffetBonus", a.bonus) .. (if a.boucliers > 0 then "\n" .. T("EffetBouclier", a.boucliers) else "")
+	end
+	return T("EffetTrainee", a.depart)
+end
 local function choisir(article)
+	effet.Text = utilite(article)
 	choisi = article
 	essayer(rayonActif, article)
 	Boutique.actualiser()
@@ -241,7 +254,7 @@ function Boutique.ouvrir(oui)
 		animer(echelle, 0.3, { Scale = s }, Enum.EasingStyle.Back)
 	end
 end
--- Chapeau : plan serré de face ; traînée : de profil ; katana et ailes : on tourne autour, surtout côté dos
+-- Chapeau et épée : de face ; traînée : de profil ; ailes : on tourne autour, surtout côté dos
 function Boutique.image(t)
 	if not voile.Visible then
 		return
@@ -249,6 +262,9 @@ function Boutique.image(t)
 	if rayonActif.cle == "Chapeaux" then
 		local a = math.sin(t * 0.7) * 0.7
 		cam.CFrame = CFrame.lookAt(Vector3.new(math.sin(a) * 9, 5.6, -math.cos(a) * 9), Vector3.new(0, 4.6, 0))
+	elseif rayonActif.cle == "Epees" then
+		local a = 0.35 + math.sin(t * 0.7) * 0.6
+		cam.CFrame = CFrame.lookAt(Vector3.new(math.sin(a) * 14, 4.6, -math.cos(a) * 14), Vector3.new(0, 3.3, -0.6))
 	elseif rayonActif.cle == "Trainees" then
 		local a = 1.15 + math.sin(t * 0.6) * 0.35
 		cam.CFrame = CFrame.lookAt(Vector3.new(-math.sin(a) * 17, 6.4, 2 - math.cos(a) * 17), Vector3.new(0, 2.9, 2.4))

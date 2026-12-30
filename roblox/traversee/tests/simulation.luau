@@ -185,6 +185,15 @@ roblox.implementMethod("Players", "CreateHumanoidModelFromDescription", function
 	return m
 end)
 roblox.implementMethod("Humanoid", "AddAccessory", function(h, a) a.Parent = h.Parent end)
+roblox.implementMethod("Humanoid", "EquipTool", function(h, a) a.Parent = h.Parent end)
+roblox.implementMethod("Humanoid", "ChangeState", function() end)
+roblox.implementMethod("StarterGui", "SetCoreGuiEnabled", function() end)
+roblox.implementMethod("InsertService", "LoadAsset", function(_, id)
+	if id == 158069071 then error("indisponible") end -- une épée refusée : la forge prend le relais
+	local m, t, h, sc = roblox.Instance.new("Model"), roblox.Instance.new("Tool"), roblox.Instance.new("Part"), roblox.Instance.new("Script")
+	h.Name, h.Parent, sc.Parent, t.Parent = "Handle", t, t, m
+	return m
+end)
 local dateFictive = { year = 2026, month = 12, day = 31, hour = 18, min = 42, sec = 7 }
 local faussOs = setmetatable({ clock = horloge, date = function() return dateFictive end }, { __index = os })
 local cacheModules, alertes = {}, {}
@@ -273,6 +282,10 @@ local fini, erreurTest = xpcall(function()
 		if #t ~= 4 then verifier("quatre langues : " .. cle, false) end
 	end
 	for _, r in Config.Rayons do for _, t in r.articles do if not Textes.Mots[t.id] then verifier("nom de " .. t.id, false) end end end
+	local langue = Textes.Langue
+	Textes.Langue = 1
+	verifier("textes à plusieurs valeurs", Textes.lire("EffetEpee", 2.6, 17, 10) == "Étourdit 2.6 s\nPortée 17 · toutes les 10 s" and Textes.lire("EffetBonus", 50) == "+50 % de pièces")
+	Textes.Langue = langue
 	verifier("langues", Textes.depuisLocale("fr-fr") == 1 and Textes.depuisLocale("de-de") == 3 and Textes.depuisLocale("pt-br") == 2)
 	ws.CurrentCamera.ViewportSize = roblox.Vector2.new(844, 390)
 	Players.LocalPlayer = nil
@@ -358,10 +371,10 @@ local fini, erreurTest = xpcall(function()
 		vraiTask.wait(0.05)
 		local gb = gui.Boutique
 		gb.Visible = true
-		for _, r in { "Katanas", "Ailes", "Chapeaux", "Trainees" } do
+		for _, r in { "Epees", "Ailes", "Chapeaux", "Trainees" } do
 			gb.Fenetre.Entete[r].Activated:Fire()
 			vraiTask.wait(0.03)
-			gb.Fenetre.Grille[({ Katanas = "KatanaFlammes", Ailes = "AilesMinuit", Chapeaux = "Couronne2027", Trainees = "Arc" })[r]].Activated:Fire()
+			gb.Fenetre.Grille[({ Epees = "LameDragon", Ailes = "AilesMinuit", Chapeaux = "Couronne2027", Trainees = "Arc" })[r]].Activated:Fire()
 			vraiTask.wait(0.03)
 			ecran("rayon_" .. r)
 		end
@@ -375,6 +388,8 @@ local fini, erreurTest = xpcall(function()
 		vraiTask.wait(0.05)
 		ecran("question")
 		jeu:GetService("ReplicatedStorage").Decision.OnServerEvent:Fire(a, "Heros")
+		a:SetAttribute("Ailes", "AilesDragon")
+		a:SetAttribute("Arme", "LameDragon")
 		attendre(function() return ws:GetAttribute("Phase") == "Heros" end, 25)
 		vraiTask.wait(0.05)
 		ecran("jeu")
@@ -504,7 +519,7 @@ local fini, erreurTest = xpcall(function()
 	Costume.chasseur(a.Character)
 	verifier("attrapeur : chapeau pointu, katana gardé", not porte("Boutique_Couronne2027") and porte("Boutique_KatanaRouge") and porte("Tenue"))
 	Costume.deguiser(a.Character, "Poulet")
-	verifier("poulet : seulement le costume", porte("Deguise_121390996") and not porte("Boutique_KatanaRouge") and not porte("Tenue"))
+	verifier("poulet : costume, épée gardée", porte("Deguise_121390996") and porte("Boutique_KatanaRouge") and not porte("Boutique_Couronne2027") and not porte("Tenue"))
 	Costume.deguiser(a.Character, "Heros")
 	verifier("héros : cape et masque", porte("Deguise_501959589") and porte("Deguise_13844618") and not porte("Deguise_121390996") and porte("Contour"))
 	Costume.enlever(a.Character)
@@ -514,19 +529,23 @@ local fini, erreurTest = xpcall(function()
 	verifier("vitrine et cartes", bq.Vitrine:FindFirstChild("Dessin") ~= nil and #bq.Grille:GetChildren() == 6)
 	local buste = roblox.Instance.new("Part")
 	buste.Name, buste.Parent = "UpperTorso", a.Character
+	local paume = roblox.Instance.new("Part")
+	paume.Name, paume.Parent = "RightHand", a.Character
+	attache(paume, "RightGripAttachment")
 	attache(buste, "BodyBackAttachment") attache(a.Character.Head, "HatAttachment")
-	for _, r in { "Ailes", "Chapeaux", "Trainees", "Katanas" } do
+	for _, r in { "Ailes", "Chapeaux", "Trainees", "Epees" } do
 		bq.Entete[r].Activated:Fire()
 		vraiTask.wait(0.02)
 		local monde = bq.Vitrine.Vue:FindFirstChildOfClass("WorldModel")
 		local m = monde and monde:FindFirstChildOfClass("Model")
 		local n = 0
-		for _, o in if m then m:GetChildren() else {} do if o:IsA("Accessory") then n += 1 end end
+		for _, o in if m then m:GetChildren() else {} do if o:IsA("Accessory") or o.Name == "Epee" then n += 1 end end
 		verifier("essayage " .. r, m ~= nil and #monde:GetChildren() == 1 and bq.Vitrine.Vue.Visible and bq.Vitrine:FindFirstChild("Dessin") == nil and (if r == "Trainees" then n == 0 and bq.Vitrine.Vue:FindFirstChild("Essai") ~= nil else n == 1))
 	end
-	buste:Destroy()
-	Action.OnServerEvent:Fire(a, "KatanaRouge")
-	Action.OnServerEvent:Fire(a, "Couronne2027")
+	buste:Destroy() paume:Destroy()
+	local art = jeu:GetService("ReplicatedStorage").Articles
+	verifier("épées sans script, une forgée", art["11453385"]:FindFirstChildWhichIsA("Script") == nil and art["11453385"].Handle.CanTouch == false and art["158069071"].Handle.Material == roblox.Enum.Material.Neon)
+	Action.OnServerEvent:Fire(a, "KatanaAcier")
 
 	-- Manche 2 : Alice se fait toucher, Bruno arrive en cours de route
 	-- Vote : Alice change d'avis, une voix absurde est ignorée, la carte la plus demandée gagne
@@ -548,11 +567,32 @@ local fini, erreurTest = xpcall(function()
 	vraiTask.wait(0.2 / VITESSE)
 	local chasseur
 	for _, m in ws:GetChildren() do if m:FindFirstChild("Tenue") and m ~= a.Character then chasseur = m end end
+	local Pouvoir = jeu:GetService("ReplicatedStorage").Pouvoir
+	local function recu(cle)
+		local n = 0
+		for _, x in recues do if x[1] == "Alice" and x[2] == cle then n += 1 end end
+		return n
+	end
 	if a:GetAttribute("Role") == "Coureur" and chasseur then
+		-- Épée : à 7 pas (hors de portée de la main), le coup étourdit ; le second est refusé pendant la recharge
+		verifier("bouton FRAPPER visible", attendre(function() return gui.Frapper.Visible and not gui.Voler.Visible end, 2))
+		local frappe = attendre(function()
+			if chasseur.Parent then ra.CFrame = chasseur.HumanoidRootPart.CFrame * CFrame.new(7, 0, 0) end
+			Pouvoir.OnServerEvent:Fire(a)
+			return recu("CoupReussi") == 1 or (a:GetAttribute("Recharge") or 0) > horloge() + 1
+		end, 3)
+		vraiTask.wait()
+		verifier("coup d'épée : attrapeur étourdi", frappe and recu("CoupReussi") == 1 and chasseur:FindFirstChild("Etoiles") ~= nil)
+		local fin = a:GetAttribute("Recharge")
+		Pouvoir.OnServerEvent:Fire(a)
+		verifier("recharge respectée", a:GetAttribute("Recharge") == fin and fin > horloge())
+		ra.CFrame = CFrame.new(0, 3, -130)
 		attendre(function()
 			if chasseur.Parent then ra.CFrame = chasseur.HumanoidRootPart.CFrame end
 			return a:GetAttribute("Role") == "Chasseur"
-		end, 6)
+		end, 20)
+		verifier("la couronne a paré deux touches", recu("Bouclier") == 2)
+		Action.OnServerEvent:Fire(a, "Couronne2027")
 	end
 	verifier("touchée : elle devient chasseur", a:GetAttribute("Role") == "Chasseur" and a.Character:FindFirstChild("Tenue") ~= nil)
 	verifier("et reste étourdie un instant", (a:GetAttribute("Etourdi") or 0) > horloge() - 1)
@@ -572,6 +612,27 @@ local fini, erreurTest = xpcall(function()
 		return a:GetAttribute("Pieces") >= avant + 15
 	end, 100)
 	verifier("chasseur : capture payée", prises)
+	-- Attrapeur armé : il touche à 6 pas
+	attendre(function() return horloge() > (a:GetAttribute("Recharge") or 0) end, 20)
+	local loin = false
+	if ws:GetAttribute("Phase") == "Course" then
+		local av = a:GetAttribute("Pieces")
+		for _, m in ws:GetChildren() do
+			local r = m:FindFirstChild("HumanoidRootPart")
+			if r and m:FindFirstChildOfClass("Humanoid") and not m:FindFirstChild("Tenue") and math.abs(r.CFrame.Position.Z) < 110 then
+				ra.CFrame = r.CFrame * CFrame.new(6, 0, 0)
+				Pouvoir.OnServerEvent:Fire(a)
+				loin = true
+				verifier("attrapeur : touche à l'épée de loin", a:GetAttribute("Pieces") >= av + 15)
+				break
+			end
+		end
+	end
+	if not loin then print("  (coup de l'attrapeur : personne à portée cette fois)") end
+	local couronne = Config.Rayons[3].articles[6]
+	a:SetAttribute("Chapeau", couronne.id)
+	verifier("bonus lu sur le chapeau", Config.porte(a, "Chapeau") == couronne and Config.porte(a, "Ailes") == nil)
+	a:SetAttribute("Chapeau", "")
 	verifier("la manche se termine", attendre(function() return ws:GetAttribute("Phase") == "Resultats" end, 200))
 	Players.PlayerRemoving:Fire(b)
 	table.remove(joueurs, 2)
@@ -612,9 +673,11 @@ local fini, erreurTest = xpcall(function()
 	verifier("bouquet final", attendre(function() local n = 0 for _, p in ws:GetChildren() do if p.Name == "Fusee" then n += 1 end end return n >= 5 end, 6))
 	Players.PlayerRemoving:Fire(a)
 	table.remove(joueurs, 1)
-	verifier("progression sauvegardée", stockage.j_1 and stockage.j_1.Possede == "Lune,Couronne2027,KatanaRouge" and stockage.j_1.Victoires >= 1)
+	verifier("progression sauvegardée", stockage.j_1 and stockage.j_1.Possede == "KatanaAcier,Lune,Couronne2027,KatanaRouge" and stockage.j_1.Victoires >= 1)
 	verifier("aucun robot perdu hors du terrain (" .. sorties .. ")", sorties == 0)
-	verifier("aucune alerte", #alertes == 0)
+	local graves = 0
+	for _, x in alertes do if not x:find("158069071") then graves += 1 end end
+	verifier("aucune alerte (hors épée refusée exprès)", graves == 0 and #alertes == 1)
 	verifier("aucune erreur de script", #erreurs == 0)
 end, function(e) return tostring(e) .. "\n" .. debug.traceback() end)
 if not fini then print("TEST INTERROMPU " .. tostring(erreurTest)) echecs += 1 end

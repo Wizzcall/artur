@@ -31,6 +31,19 @@ function Effets.impact(pos, force)
 	end)
 end
 
+-- Coup d'épée : un disque de lumière qui s'ouvre jusqu'à la portée réelle du coup
+function Effets.coup(pos, portee, couleur)
+	local onde = creer("Part", { Name = "Onde", Shape = Enum.PartType.Cylinder, Anchored = true, CanCollide = false, CanTouch = false, CanQuery = false, CastShadow = false, Material = Enum.Material.Neon, Color = couleur, Transparency = 0.45, Size = Vector3.new(0.1, 3, 3), CFrame = CFrame.new(pos.X, 0.35, pos.Z) * CFrame.Angles(0, 0, math.pi / 2) }, workspace)
+	animer(onde, 0.35, { Size = Vector3.new(0.1, portee * 2, portee * 2), Transparency = 1 })
+	local p = invisible("Impact", CFrame.new(pos))
+	local traits = creer("ParticleEmitter", { Enabled = false, Texture = ETINCELLE, Lifetime = NumberRange.new(0.2, 0.4), Speed = NumberRange.new(portee * 2, portee * 3), SpreadAngle = Vector2.new(180, 10), Drag = 3, Rate = 0, LightEmission = 1, Size = NumberSequence.new(1.1, 0), Color = ColorSequence.new(couleur) }, p)
+	traits:Emit(18)
+	task.delay(0.6, function()
+		p:Destroy()
+		onde:Destroy()
+	end)
+end
+
 -- Poussière sous les pieds de tous ceux qui courent vite
 local suivis, dernierTour = {}, 0
 function Effets.poussiere(t)
