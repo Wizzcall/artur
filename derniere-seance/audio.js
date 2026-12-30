@@ -13,16 +13,8 @@ const Son = (() => {
     noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
     const d = noise.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    // Nappe grave dissonante
-    drone = ac.createGain(); drone.gain.value = 0;
-    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 260;
-    [41.2, 43.65, 61.9, 82.9, 87.1].forEach((f, i) => {
-      const o = ac.createOscillator(), g = ac.createGain(), l = ac.createOscillator(), lg = ac.createGain();
-      o.type = i < 2 ? 'sawtooth' : 'triangle'; o.frequency.value = f; g.gain.value = 0.16;
-      l.frequency.value = 0.05 + i * 0.037; lg.gain.value = 0.09;
-      l.connect(lg); lg.connect(g.gain); o.connect(g); g.connect(lp); o.start(); l.start();
-    });
-    lp.connect(drone); drone.connect(out); drone.lp = lp;
+    // Souffle de la ventilation : une ambiance, pas une musique
+    drone = ac.createGain(); drone.gain.value = 0; const vs = ac.createBufferSource(), vf = ac.createBiquadFilter(); vs.buffer = noise; vs.loop = true; vs.playbackRate.value = .5; vf.type = 'lowpass'; vf.frequency.value = 190; vs.connect(vf); vf.connect(drone); drone.connect(out); vs.start();
     // Cliquetis du projecteur, en boucle
     const n = Math.floor(ac.sampleRate / 12), rb = ac.createBuffer(1, n * 12, ac.sampleRate), r = rb.getChannelData(0);
     for (let k = 0; k < 12; k++) for (let i = 0; i < n; i++) {
@@ -57,25 +49,43 @@ const Son = (() => {
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(1, t + attack); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(g); g.connect(chain(vol, pan)); o.start(t); o.stop(t + dur + 0.05);
   }
-  const boite = [659.3, 784, 740, 587.3, 659.3, 493.9, 523.3, 466.2];
   return {
     start,
     pause(p) { if (ac) p ? ac.suspend() : ac.resume(); },
     volume(v) { volume = v; if (ac) to(out.gain, v, 0.05); },
-    drone(v, cut = 260) { if (ac) { to(drone.gain, v, 0.8); to(drone.lp.frequency, cut, 0.8); } },
+    air(v) { if (ac) to(drone.gain, v, .8); },
+    get ac() { return ac; },
     rattle(v, rate = 1, pan = 0) { if (ac) { to(rattle.gain, v, 0.12); to(rattle.src.playbackRate, rate, 0.2); if (rattle.p.pan) to(rattle.p.pan, pan, 0.1); } },
     step(run, carpet) { hit(carpet ? 260 : 420, 0.11, run ? 0.34 : 0.18, { end: 90 }); },
-    hisStep(v, pan) { tone(74, 0.2, 0.75 * v, { end: 38, pan }); hit(900, 0.06, 0.28 * v, { end: 300, pan }); },
     heart(v) { tone(58, 0.16, v, { end: 36 }); tone(50, 0.18, v * 0.7, { end: 32, delay: 0.2 }); },
     whoosh(v = 0.6) { hit(200, 1.1, v, { type: 'bandpass', end: 3200, attack: 0.7 }); },
     impact(v = 1) { tone(90, 1.6, v, { end: 24 }); hit(1400, 0.9, v * 0.5, { end: 60 }); },
     creak() { for (let i = 0; i < 9; i++) tone(170 + Math.random() * 90, 0.07, 0.09, { type: 'sawtooth', delay: i * 0.075 + Math.random() * 0.03 }); },
     glitch() { for (let i = 0; i < 7; i++) hit(600 + Math.random() * 4000, 0.05, 0.3, { type: 'bandpass', q: 4, delay: i * 0.06 }); },
     locked() { [0, 0.16, 0.27].forEach(d => { hit(700, 0.12, 0.6, { end: 160, delay: d }); tone(120, 0.1, 0.3, { end: 60, delay: d }); }); },
-    pick() { [523.3, 622.3, 932.3].forEach((f, i) => tone(f, 1.3, 0.15, { type: 'triangle', delay: i * 0.09 })); hit(3000, 0.12, 0.2, { type: 'highpass' }); },
-    spotted() { [233, 247, 349, 370].forEach(f => tone(f, 1.1, 0.13, { type: 'sawtooth', end: f * 1.04 })); tone(70, 0.8, 0.7, { end: 30 }); },
-    scream() { [311, 330, 467, 622, 659, 932, 988].forEach(f => tone(f, 1.25, 0.17, { type: 'sawtooth', end: f * 1.35 })); hit(2600, 1.1, 0.7, { type: 'bandpass', end: 700, q: 0.6 }); tone(60, 1.3, 1, { end: 25 }); },
-    musicBox(v = 0.09, slow = 1) { boite.forEach((f, i) => { tone(f, 1.5, v, { delay: i * 0.34 * slow }); tone(f * 2.76, 0.4, v * 0.25, { delay: i * 0.34 * slow }); }); },
+    pick() { hit(2600, .06, .5, { type: 'bandpass', q: 3 }); hit(900, .12, .4, { type: 'bandpass', delay: .06 }); },
+// Cri construit comme une voix : cordes vocales, formants, saturation. n change le timbre.
+    scream(n = 0, v = 1) {
+      if (!ac) return; const t = now(), D = [1.5, 1.2, 1.9, 1.4, 2.2, 1.1][n % 6], f0 = [310, 520, 150, 420, 95, 680][n % 6], g = ac.createGain(), sh = ac.createWaveShaper(), cv = new Float32Array(512); for (let i = 0; i < 512; i++) cv[i] = Math.tanh((i / 256 - 1) * 5); sh.curve = cv;
+      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.6 * v, t + .025); g.gain.setValueAtTime(.6 * v, t + D * .7); g.gain.exponentialRampToValueAtTime(.0001, t + D); g.connect(out);
+      for (const [F, q, a] of [[700 + n * 90, 5, 1], [1250 + n * 160, 7, .8], [2900, 6, .55], [4100, 5, .3]]) { const b = ac.createBiquadFilter(), bg = ac.createGain(); b.type = 'bandpass'; b.Q.value = q; b.frequency.setValueAtTime(F * .7, t); b.frequency.linearRampToValueAtTime(F * 1.15, t + D * .3); b.frequency.linearRampToValueAtTime(F * .8, t + D); bg.gain.value = a; sh.connect(b); b.connect(bg); bg.connect(g); }
+      for (const k of [1, 1.007, 1.498, .5]) { const o = ac.createOscillator(), l = ac.createOscillator(), lg = ac.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f0 * k * .6, t); o.frequency.exponentialRampToValueAtTime(f0 * k * 1.5, t + .12); o.frequency.exponentialRampToValueAtTime(f0 * k * .75, t + D); l.frequency.value = 27 + n * 6; lg.gain.value = f0 * .12; l.connect(lg); lg.connect(o.frequency); const og = ac.createGain(); og.gain.value = .3; o.connect(og); og.connect(sh); o.start(t); l.start(t); o.stop(t + D); l.stop(t + D); }
+      const s = ac.createBufferSource(), sg = ac.createGain(); s.buffer = noise; s.loop = true; sg.gain.value = .45; s.connect(sg); sg.connect(sh); s.start(t); s.stop(t + D);
+      tone(78, 1.5, 1 * v, { end: 24 }); hit(n & 1 ? 5200 : 1800, .5, .7 * v, { type: 'bandpass', end: 300 });
+    },
+    moteur(v, pan) { for (let i = 0; i < 16; i++) hit(300 + i * 60, .05, .5 * v, { type: 'bandpass', q: 2, pan, delay: .75 * Math.sqrt(i / 16) }); },
+    fuse(v, pan) { hit(500, .7, 1 * v, { type: 'bandpass', end: 5200, attack: .22, pan }); tone(60, .5, .6 * v, { end: 30, pan }); },
+    roule(v, pan) { hit(240, .16, .9 * v, { end: 120, pan }); hit(2600, .05, .25 * v, { type: 'highpass', pan }); },
+    gresil() { for (let i = 0; i < 5; i++) hit(3000 + Math.random() * 3000, .04, .1, { type: 'bandpass', q: 6, delay: i * .07 + Math.random() * .05 }); },
+    grille() { for (let i = 0; i < 26; i++) hit(700 + Math.random() * 900, .07, .5, { type: 'bandpass', q: 2, delay: i * .11 }); tone(50, 3, .5, { end: 44 }); },
+    verre() { for (let i = 0; i < 24; i++) tone(2000 + Math.random() * 5000, .12 + Math.random() * .3, .06, { delay: Math.random() * .4 }); hit(5000, .4, .8, { type: 'highpass' }); tone(80, .7, 1, { end: 28 }); },
+    patte(v, pan, vite) { hit(vite ? 520 : 340, .1, .55 * v, { end: 90, pan }); tone(vite ? 96 : 66, .14, .6 * v, { end: 40, pan }); hit(3800, .035, .12 * v, { type: 'highpass', pan, delay: .02 }); },
+    souffle(v, pan) { hit(420, 1.5, .32 * v, { type: 'bandpass', q: 3, end: 900, attack: .7, pan }); hit(1100, 1, .1 * v, { type: 'bandpass', q: 9, end: 500, attack: .3, pan, delay: 1.2 }); },
+    clics(v, pan) { for (let i = 0; i < 9; i++) hit(1500 + Math.random() * 900, .02, .4 * v, { type: 'bandpass', q: 7, pan, delay: i * .055 + Math.random() * .03 }); },
+    rideau(v, pan) { hit(5200, .55, .3 * v, { type: 'bandpass', q: 1.4, end: 2600, attack: .12, pan }); for (let i = 0; i < 12; i++) tone(2300 + Math.random() * 1500, .05, .05 * v, { type: 'square', pan, delay: i * .035 }); hit(600, .5, .35 * v, { type: 'bandpass', end: 180, pan }); },
+    hurle(v, pan) { [146, 155, 219, 415, 440, 831].forEach((f, i) => tone(f, 1.7, .15 * v, { type: 'sawtooth', end: f * (i & 1 ? .7 : 1.5), attack: .12, pan })); hit(1500, 1.6, .7 * v, { type: 'bandpass', q: 1.2, end: 480, attack: .1, pan }); for (let i = 0; i < 20; i++) hit(1900, .03, .3 * v, { type: 'bandpass', q: 3, delay: i * .07, pan }); },
+    poincon() { hit(2600, .05, .8, { type: 'bandpass', q: 2 }); tone(900, .05, .3, { end: 300, delay: .07 }); },
+    feu() { hit(700, 4, .7, { end: 260, attack: .8 }); for (let i = 0; i < 40; i++) hit(1500 + Math.random() * 3000, .03, .3, { type: 'bandpass', q: 3, delay: Math.random() * 4 }); },
     clap() { hit(1500, 0.08, 0.55, { type: 'bandpass', q: 1.2, end: 900 }); },
     glass() { tone(120, 0.18, 0.6, { end: 70 }); hit(2400, 0.08, 0.15, { type: 'bandpass' }); },
   };

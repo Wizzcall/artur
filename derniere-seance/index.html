@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Dernière Séance</title>
-<meta name="claude:search" content="Jeu d'horreur 3D à la première personne pour téléphone, en français. Seul dans un vieux cinéma, le joueur voit un placeur en veste rouge sortir de l'écran, puis le fuit dans un film en noir et blanc pour retrouver trois bobines. Survival horror, jeu de cache-cache et de labyrinthe.">
+<meta name="claude:search" content="Jeu d'horreur 3D à la première personne pour téléphone, en français, de 1 à 4 joueurs. Dans un cinéma vide, Zip, un hérisson de dessin animé devenu monstrueux, sort de l'écran et disparaît. Il faut trouver cinq fusibles et fuir, avec un micro qui trahit la voix et trois fins au hasard.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@400;600&family=Limelight&display=swap">
 <style>
@@ -21,14 +21,22 @@ button{font:600 18px/1 "Josefin Sans",system-ui,sans-serif;color:#fff6e4;backgro
 button.alt{background:#2b2321}
 button:focus-visible{outline:3px solid #f0c96a;outline-offset:3px}
 small{font-size:14px;color:#c0b29c}
-#ticket{background:#e6d3a6;color:#2a1510;padding:12px 22px 8px;border-radius:3px;font-weight:600;transform:rotate(-1.5deg);-webkit-mask:radial-gradient(circle 7px at 0 50%,#0000 98%,#000) 0/51% 100% no-repeat,radial-gradient(circle 7px at 100% 50%,#0000 98%,#000) 100%/51% 100% no-repeat}
+.ligne{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center}
+input[type=text]{width:180px;height:52px;padding:4px 14px 0;font:600 18px "Josefin Sans",system-ui,sans-serif;color:#fff6e4;background:#15100fe0;border:1px solid #8a6a3a;border-radius:4px;user-select:text;-webkit-user-select:text}
+#vies{position:absolute;top:21px;right:66px;color:#ff3b3f;letter-spacing:3px}
+#chrono{position:absolute;top:98px;left:0;right:0;text-align:center;font:400 40px Limelight,Georgia,serif;color:#ff5a4a;text-shadow:0 0 8px #000}
+#passer{position:absolute;right:14px;bottom:18px;pointer-events:auto}
+#mic{position:absolute;left:50%;bottom:34px;width:130px;height:6px;margin-left:-65px;background:#fff2}#mic i{display:block;height:100%;width:0;background:#ff5a4a}#mic span{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:13px}
+#hud.parvis>#reels{display:none}
+#hud.cine>:not(#sub,#passer){display:none!important}
+#end{background:#050304}
 #hud{position:fixed;inset:0;pointer-events:none}
-#reels{position:absolute;top:16px;left:16px;display:flex;gap:7px}
-#reels svg{width:32px;height:32px;opacity:.28}#reels svg.on{opacity:1;color:#ff3b3f}
+#reels{position:absolute;top:16px;left:16px;display:flex;gap:2px}
+#reels svg{width:24px;height:24px;opacity:.28}#reels svg.on{opacity:1;color:#ff3b3f}
 #nav{position:absolute;top:14px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;font-weight:600}
 #arrow{width:26px;height:26px}
 #goal{position:absolute;top:60px;left:16px;right:16px;text-align:center;text-shadow:0 1px 6px #000,0 0 2px #000;transition:opacity .6s}
-#sub{position:absolute;left:20px;right:20px;bottom:27vh;text-align:center;font-size:21px;text-shadow:0 1px 8px #000,0 0 3px #000;transition:opacity .3s}
+#sub{position:absolute;left:20px;right:20px;bottom:30vh;text-align:center;font-size:21px;text-shadow:0 1px 8px #000,0 0 3px #000;transition:opacity .3s}
 #pause{position:absolute;top:8px;right:10px;width:48px;min-height:48px;padding:0;background:#0006;pointer-events:auto}
 #act{position:absolute;right:22px;bottom:15vh;min-width:104px;height:104px;border-radius:52px;padding:4px 18px 0;pointer-events:auto;border:2px solid #f0c96a}
 #stam{position:absolute;left:50%;bottom:22px;width:130px;height:4px;margin-left:-65px;background:#fff2;transition:opacity .4s}
@@ -39,43 +47,49 @@ small{font-size:14px;color:#c0b29c}
 #menu,#end{justify-content:center}#menu{background:#050304e8}
 label{display:grid;gap:8px;width:min(300px,80vw);text-align:left}
 input{width:100%;height:44px;accent-color:#d2232a}
-@media(max-height:480px){.full{gap:8px;padding-block:12px}h1{font-size:44px}h2{font-size:34px}.full p{max-width:70ch}button{min-height:44px}#act{width:92px;height:92px;bottom:9vh}#sub{bottom:16vh}#goal{top:52px}}
+@media(max-height:480px){#title h1{font-size:38px}#title small:last-child{display:none}#chrono{top:74px;font-size:30px}.full{gap:8px;padding-block:12px}h1{font-size:44px}h2{font-size:34px}.full p{max-width:70ch}button{min-height:44px}#act{width:92px;height:92px;bottom:9vh}#sub{bottom:16vh}#goal{top:52px}}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 <div id="slats" hidden></div>
 <div id="hud" hidden>
-  <div id="reels"></div>
+  <div id="reels"></div><div id="vies" aria-label="Vies"></div>
   <div id="nav" hidden><svg id="arrow" viewBox="0 0 24 24" fill="#ff3b3f"><path d="M12 2 20 21 12 16.5 4 21Z"/></svg><span id="dist"></span></div>
-  <div id="goal"></div><div id="sub" aria-live="polite"></div>
-  <button id="pause" aria-label="Pause">II</button>
+  <div id="goal"></div><div id="chrono" hidden></div><div id="sub" aria-live="polite"></div>
+  <button id="pause" aria-label="Pause">II</button><button id="passer" class="alt" hidden>Passer</button>
   <div id="stick" hidden><i></i></div>
   <button id="act" hidden></button>
-  <div id="stam"><i></i></div>
+  <div id="stam"><i></i></div><div id="mic" hidden><i></i><span>Micro</span></div>
 </div>
 <section id="title" class="full">
   <h1>Dernière Séance</h1>
-  <div id="ticket">Minuit, salle 1. Rang E, place 7.</div>
-  <p id="how">À gauche tu marches, pousse à fond pour courir. À droite tu regardes.</p>
-  <button id="go" disabled>Chargement…</button>
-  <button id="resume" class="alt" hidden>Reprendre dans le film</button>
-  <small>Casque conseillé. Horreur, sursauts et flashs lumineux.</small>
+  <p>Ce soir, Zip sort de l’écran.</p>
+  <div class="ligne"><input id="nom" type="text" maxlength="14" placeholder="Ton pseudo" aria-label="Ton pseudo" autocomplete="off"><button id="go" disabled>Chargement…</button></div>
+  <div class="ligne"><button id="micro" class="alt">Activer le micro</button><claude-share></claude-share></div>
+  <small id="microT">Avec le micro, il entend ta vraie voix. Courir ne fait pas de bruit.</small>
+  <small>Horreur, sursauts et flashs lumineux. Casque conseillé.</small>
 </section>
 <section id="menu" class="full" hidden>
   <h2>Entracte</h2>
   <label>Sensibilité du regard<input id="sens" type="range" min="0.4" max="2.2" step="0.1" value="1"></label>
   <label>Volume<input id="vol" type="range" min="0" max="1" step="0.05" value="0.9"></label>
-  <button id="back">Continuer</button><button id="restart" class="alt">Revenir au début</button>
+  <label>Sensibilité du micro<input id="msens" type="range" min="0.5" max="2" step="0.1" value="1"></label>
+  <div class="ligne"><button id="back">Continuer</button><button id="micro2" class="alt">Activer le micro</button><button id="restart" class="alt">Quitter la séance</button></div>
 </section>
 <section id="end" class="full" hidden>
-  <h2>Place occupée</h2>
-  <p>Tu as terminé le film. Il lui manquait juste un acteur.</p><p id="score"></p>
-  <button id="again">Nouvelle séance</button>
+  <h2 id="endT"></h2><p id="endP"></p><p id="score"></p>
+  <button id="again">Retour devant le cinéma</button>
 </section>
 <script src="vendor/three.min.js"></script>
 <script src="audio.js"></script>
 <script src="models.js"></script>
+<script src="monstre-data.js"></script>
+<script src="monstre.js"></script>
+<script src="lieu.js"></script>
+<script src="parvis.js"></script>
+<script src="extrait.js"></script>
+<script src="reseau.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

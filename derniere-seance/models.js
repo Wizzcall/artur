@@ -8,10 +8,10 @@ function fuse(parts) {
   for (const [g, color, p = [0, 0, 0], r = [0, 0, 0], s = [1, 1, 1]] of parts) {
     const geo = g.clone();
     m.compose(new T.Vector3(...p), q.setFromEuler(e.set(...r)), new T.Vector3(...s));
-    geo.applyMatrix4(m); col.set(color);
+    geo.applyMatrix4(m); if (color) col.set(color); const gc = geo.attributes.color; // sans couleur : garde celles de la forme
     const base = P.length / 3, a = geo.attributes, n = a.position.count;
-    P.push(...a.position.array); N.push(...a.normal.array); U.push(...a.uv.array);
-    for (let i = 0; i < n; i++) C.push(col.r, col.g, col.b);
+    for (const [to, from] of [[P, a.position], [N, a.normal], [U, a.uv]]) for (const x of from.array) to.push(x);
+    if (color || !gc) for (let i = 0; i < n; i++) C.push(col.r, col.g, col.b); else C.push(...gc.array);
     const idx = geo.index ? geo.index.array : [...Array(n).keys()];
     for (const i of idx) I.push(i + base);
   }
@@ -41,7 +41,32 @@ function stains(x, w, h, n, a) {
     x.fillStyle = g; x.fillRect(0, 0, w, h);
   }
 }
+// Le héros mignon des affiches
+function petitZip2D(x, cx, cy, r) {
+  x.fillStyle = '#2b3f86'; for (let i = 0; i < 9; i++) { const a = -2.9 + i * .33; x.beginPath(); x.moveTo(cx + Math.cos(a - .22) * r * .8, cy + Math.sin(a - .22) * r * .8); x.lineTo(cx + Math.cos(a) * r * 1.5, cy + Math.sin(a) * r * 1.5); x.lineTo(cx + Math.cos(a + .22) * r * .8, cy + Math.sin(a + .22) * r * .8); x.fill(); }
+  x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill(); x.fillStyle = '#e8c9a4'; x.beginPath(); x.ellipse(cx, cy + r * .28, r * .72, r * .62, 0, 0, 7); x.fill();
+  for (const s of [-1, 1]) { x.fillStyle = '#fff'; x.beginPath(); x.ellipse(cx + s * r * .34, cy - r * .12, r * .24, r * .32, 0, 0, 7); x.fill(); x.fillStyle = '#20321f'; x.beginPath(); x.arc(cx + s * r * .3, cy - r * .06, r * .11, 0, 7); x.fill(); }
+  x.fillStyle = '#1a1414'; x.beginPath(); x.ellipse(cx, cy + r * .24, r * .13, r * .1, 0, 0, 7); x.fill(); x.strokeStyle = '#5a2320'; x.lineWidth = r * .05; x.beginPath(); x.arc(cx, cy + r * .3, r * .36, .4, 2.74); x.stroke(); x.fillStyle = '#e0a020'; x.fillRect(cx - r * .7, cy + r * .82, r * 1.4, r * .24);
+}
 const Tex = {
+  drap: () => canvasTex(256, 512, (x, w, h) => {
+    x.fillStyle = '#3b0b10'; x.fillRect(0, 0, w, h);
+    for (let i = 0; i < 8; i++) { const g = x.createLinearGradient(i * 32, 0, i * 32 + 32, 0); g.addColorStop(0, '#22060a'); g.addColorStop(.5, '#6a1720'); g.addColorStop(1, '#22060a'); x.fillStyle = g; x.fillRect(i * 32, 0, 32, 380); }
+    x.fillStyle = '#8a6a2e'; x.fillRect(0, 376, w, 10); x.fillStyle = '#24130b'; x.fillRect(0, 386, w, 126); stains(x, w, h, 5, .6);
+  }, [1, 1]),
+  hall: () => canvasTex(512, 512, (x, w, h) => {
+    x.fillStyle = '#7b6a55'; x.fillRect(0, 0, w, h); x.fillStyle = '#6b1a1c'; x.fillRect(0, 60, w, 230);
+    for (let i = 0; i < 4; i++) { x.strokeStyle = '#b98f42'; x.lineWidth = 5; for (let k = 0; k < 4; k++) { x.beginPath(); x.arc(64 + i * 128, 290, 56 - k * 14, Math.PI, 0); x.stroke(); } x.beginPath(); x.moveTo(i * 128, 60); x.lineTo(i * 128, 290); x.stroke(); }
+    x.fillStyle = '#b98f42'; x.fillRect(0, 54, w, 8); x.fillRect(0, 288, w, 10); x.fillStyle = '#2b2420'; x.fillRect(0, 298, w, 214); x.fillStyle = '#3d332c'; for (let i = 0; i < 4; i++) x.fillRect(i * 128 + 10, 316, 108, 170); stains(x, w, h, 10, .7);
+  }, [1, 1]),
+  carreau: () => canvasTex(512, 512, (x, w, h) => { x.fillStyle = '#5b5a52'; x.fillRect(0, 0, w, h); for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) { const v = 165 + rnd() * 35; x.fillStyle = j === 4 ? '#5a2a26' : `rgb(${v},${v - 2},${v - 16})`; x.fillRect(i * 64 + 2, j * 64 + 2, 60, 60); } stains(x, w, h, 16, .75); x.fillStyle = 'rgba(70,30,14,.35)'; for (let i = 0; i < 6; i++) x.fillRect(rnd() * w, rnd() * 200, 5, 90 + rnd() * 200); }, [1, 1]),
+  beton: () => canvasTex(512, 512, (x, w, h) => { x.fillStyle = '#5d5a55'; x.fillRect(0, 0, w, h); for (let i = 0; i < 5000; i++) { const v = 60 + rnd() * 70; x.fillStyle = `rgba(${v},${v},${v - 6},.25)`; x.fillRect(rnd() * w, rnd() * h, 3, 3); } x.strokeStyle = 'rgba(15,14,12,.7)'; x.lineWidth = 2; for (let i = 0; i < 6; i++) { let a = rnd() * w, b = rnd() * h; x.beginPath(); x.moveTo(a, b); for (let k = 0; k < 9; k++) x.lineTo(a += rnd() * 50 - 25, b += rnd() * 40); x.stroke(); } stains(x, w, h, 14, .7); }, [1, 1]),
+  damier: () => canvasTex(512, 512, (x, w, h) => { for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { x.fillStyle = (i + j) & 1 ? '#1d1a1a' : '#a59c8a'; x.fillRect(i * 128, j * 128, 128, 128); x.strokeStyle = 'rgba(120,110,95,.25)'; for (let k = 0; k < 5; k++) { let a = i * 128 + rnd() * 128, b = j * 128 + rnd() * 128; x.beginPath(); x.moveTo(a, b); x.bezierCurveTo(a + 30, b + 10, a + 10, b + 40, a + 50, b + 30); x.stroke(); } } stains(x, w, h, 14, .6); }, [1, 1]),
+  affiche: n => canvasTex(384, 540, (x, w, h) => {
+    const d = [['ZIP !', 'Plus vite que la peur', '#e7a93c', '#234a7a'], ['L’HORLOGE', 'Il te reste une minute', '#b8c4c0', '#26302e'], ['MARÉE', 'Rien ne remonte', '#7fb0bf', '#0c2230'], ['DEMAIN', 'La suite arrive', '#d9583c', '#2a0f12']][n % 4]; const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, d[2]); g.addColorStop(1, d[3]); x.fillStyle = g; x.fillRect(0, 0, w, h);
+    x.fillStyle = d[3]; if (n % 4 === 0) { petitZip2D(x, w / 2, 300, 105); } else if (n % 4 === 1) { x.beginPath(); x.arc(w / 2, 250, 120, 0, 7); x.fill(); x.strokeStyle = d[2]; x.lineWidth = 9; x.beginPath(); x.moveTo(w / 2, 250); x.lineTo(w / 2 - 8, 150); x.moveTo(w / 2, 250); x.lineTo(w / 2 - 34, 170); x.stroke(); } else if (n % 4 === 2) { for (let i = 0; i < 6; i++) { x.fillStyle = `rgba(6,20,30,${.25 + i * .12})`; x.beginPath(); x.moveTo(0, 220 + i * 40); x.bezierCurveTo(120, 180 + i * 40, 250, 270 + i * 40, w, 220 + i * 40); x.lineTo(w, h); x.lineTo(0, h); x.fill(); } } else { x.beginPath(); x.moveTo(60, 400); x.lineTo(150, 130); x.lineTo(234, 130); x.lineTo(324, 400); x.fill(); x.fillStyle = d[2]; x.fillRect(172, 190, 40, 210); }
+    x.fillStyle = '#f5ead2'; x.textAlign = 'center'; x.font = '400 66px Limelight, Georgia, serif'; x.fillText(d[0], w / 2, 462); x.font = '600 22px system-ui, sans-serif'; x.fillText(d[1], w / 2, 502); stains(x, w, h, 4, .5);
+  }),
   carpet: (rep, gris) => canvasTex(256, 256, (x, w, h) => {
     const [fond, a, b, d] = gris ? ['#3b3936', '#191817', '#77716a', '#2a2826'] : ['#5a0f14', '#2a0709', '#8a5a22', '#470b10'];
     x.fillStyle = fond; x.fillRect(0, 0, w, h);
@@ -78,23 +103,14 @@ const Tex = {
     const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(0,0,0,.65)'); g.addColorStop(.3, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.4)');
     x.fillStyle = g; x.fillRect(0, 0, w, h);
   }),
-  face: hollow => canvasTex(1024, 512, (x, w, h) => {
-    x.fillStyle = hollow ? '#8f8478' : '#a89f90'; x.fillRect(0, 0, w, h);
-    if (!hollow) { const g = x.createRadialGradient(256, 250, 60, 256, 260, 190); g.addColorStop(0, 'rgba(40,26,22,0)'); g.addColorStop(1, 'rgba(24,12,10,.85)'); x.fillStyle = g; x.fillRect(0, 0, w, h); }
-    x.strokeStyle = 'rgba(70,55,45,.35)';
-    for (let i = 0; i < 70; i++) { let a = rnd() * w, b = rnd() * h; x.lineWidth = .5 + rnd(); x.beginPath(); x.moveTo(a, b); for (let k = 0; k < 5; k++) x.lineTo(a += rnd() * 26 - 13, b += rnd() * 26 - 6); x.stroke(); }
-    const c = 256;
+  face: () => canvasTex(1024, 512, (x, w, h) => {
+    x.fillStyle = '#c99f86'; x.fillRect(0, 0, w, h); const c = 256;
     for (const s of [-1, 1]) {
-      const g = x.createRadialGradient(c + s * 36, 236, 4, c + s * 36, 236, 42);
-      g.addColorStop(0, '#000'); g.addColorStop(.52, '#050202'); g.addColorStop(1, 'rgba(40,14,12,0)');
-      x.fillStyle = g; x.fillRect(c - 100, 180, 200, 110);
-      if (!hollow) { x.strokeStyle = 'rgba(10,3,3,.8)'; x.lineWidth = 3; x.beginPath(); x.moveTo(c + s * 34, 262); x.quadraticCurveTo(c + s * 40, 300, c + s * 33, 334); x.stroke(); }
+      const g = x.createRadialGradient(c + s * 38, 240, 4, c + s * 38, 240, 44); g.addColorStop(0, 'rgba(70,40,34,.8)'); g.addColorStop(1, 'rgba(70,40,34,0)'); x.fillStyle = g; x.fillRect(c - 90, 190, 180, 100);
+      x.fillStyle = '#efe9e0'; x.beginPath(); x.ellipse(c + s * 38, 240, 18, 11, 0, 0, 7); x.fill(); x.fillStyle = '#2a1a12'; x.beginPath(); x.arc(c + s * 38, 240, 8, 0, 7); x.fill();
+      x.strokeStyle = '#2a1c14'; x.lineWidth = 7; x.beginPath(); x.moveTo(c + s * 16, 216); x.quadraticCurveTo(c + s * 38, 203, c + s * 62, 214); x.stroke();
     }
-    if (hollow) return; // les spectateurs n'ont pas de bouche
-    x.fillStyle = '#0d0202'; x.beginPath(); x.moveTo(c - 92, 272); x.quadraticCurveTo(c, 350, c + 92, 272); x.quadraticCurveTo(c, 440, c - 92, 272); x.fill();
-    x.fillStyle = '#cbbd95';
-    for (let i = -7; i <= 7; i++) { const u = i / 8, y = 309 - u * u * 34; x.fillRect(c + i * 9.4 - 3.7, y, 7.4, 17 - u * u * 6); x.fillRect(c + i * 9.4 - 3.7, y + 22 + 12 * (1 - u * u), 7.4, 12 * (1 - u * u)); }
-    x.strokeStyle = '#3a0b0b'; x.lineWidth = 3; x.beginPath(); x.moveTo(c - 108, 254); x.quadraticCurveTo(c - 90, 275, c - 70, 292); x.moveTo(c + 108, 254); x.quadraticCurveTo(c + 90, 275, c + 70, 292); x.stroke();
+    x.fillStyle = '#5a2320'; x.beginPath(); x.ellipse(c, 338, 24, 11, 0, 0, 7); x.fill(); x.strokeStyle = '#8d5a4c'; x.lineWidth = 5; x.beginPath(); x.ellipse(c, 338, 30, 15, 0, 0, 7); x.stroke();
   }),
 };
 
@@ -110,6 +126,7 @@ function headGeo() {
   }
   g.computeVertexNormals(); return g;
 }
+const lam0 = o => new T.MeshLambertMaterial(o);
 const matVC = new T.MeshPhongMaterial({ vertexColors: true, shininess: 14, specular: 0x221a14 });
 
 // Faisceau de lumière : s'efface au loin et sur les bords
@@ -117,95 +134,36 @@ const faisceauMat = (c, o, h) => new T.ShaderMaterial({ uniforms: { c: { value: 
   vertexShader: `varying float k,f;void main(){k=clamp(position.y/${h.toFixed(1)}+.5,0.,1.);vec4 p=modelViewMatrix*vec4(position,1.);f=abs(dot(normalize(normalMatrix*normal),normalize(-p.xyz)));gl_Position=projectionMatrix*p;}`,
   fragmentShader: 'varying float k,f;uniform vec3 c;uniform float o;void main(){gl_FragColor=vec4(c*o*k*k*smoothstep(0.,.7,f),1.);}' });
 
-// Personnage articulé. style : 'placeur' ou 'toi'
-function makeFigure(style) {
-  const P = style === 'placeur', coat = P ? '#a30d14' : '#3d4a5c', dark = P ? '#0c0b0f' : '#20242c', gold = '#c89a3e', glove = P ? '#e2ddd2' : '#b98f78';
-  const root = new T.Group(), body = new T.Group(); root.add(body);
-  const node = (parent, x, y, z, parts) => {
-    const g = new T.Group(); g.position.set(x, y, z); parent.add(g);
-    if (parts) { const m = new T.Mesh(fuse(parts), matVC); m.castShadow = true; m.frustumCulled = false; g.add(m); }
-    return g;
-  };
-  const prof = [[.001, -.12], [.19, -.12], [.165, .06], [.135, .22], [.17, .45], [.205, .6], [.15, .7], [.06, .74]].map(a => new T.Vector2(...a));
-  const torsoParts = [[new T.LatheGeometry(prof, 22), coat, [0, 0, 0], [0, 0, 0], [1, 1, .66]], [cyl(.045, .05, .24), P ? '#cfc7b6' : glove, [0, .78, 0]]];
-  if (P) {
-    for (const s of [-1, 1]) {
-      for (let i = 0; i < 5; i++) torsoParts.push([ball(.016, 8, 6), gold, [s * (.055 + i * .009), .1 + i * .11, .1 + i * .009]]);
-      torsoParts.push([box(.15, .025, .15), gold, [s * .185, .665, 0], [0, 0, s * -.35]]);
-    }
-    torsoParts.push([cyl(.075, .08, .06), coat, [0, .73, 0]], [cyl(.078, .078, .012), gold, [0, .765, 0]], [cyl(.168, .172, .04, 22), dark, [0, .05, 0], [0, 0, 0], [1, 1, .68]]);
-  }
-  const torso = node(body, 0, 1.15, 0, torsoParts);
-  const head = new T.Group(); head.position.set(0, .98, .01); torso.add(head);
-  const hm = new T.Mesh(headGeo(), new T.MeshPhongMaterial({ map: Tex.face(!P), shininess: 18, specular: 0x1c1c1c })); hm.castShadow = true; hm.frustumCulled = false; head.add(hm);
-  if (P) {
-    const cap = new T.Mesh(fuse([[cyl(.118, .108, .1, 22), coat, [0, .17, -.02], [-.12, 0, .1]], [cyl(.111, .111, .022, 22), gold, [0, .13, -.016], [-.12, 0, .1]], [ball(.014, 8, 6), gold, [-.012, .23, -.026]]]), matVC);
-    cap.castShadow = true; head.add(cap);
-    for (const s of [-1, 1]) { const e = new T.Mesh(ball(.0045, 8, 6), new T.MeshBasicMaterial({ color: 0xffffff })); e.position.set(s * .029, .02, .139); head.add(e); }
-  } else {
-    const hair = new T.Mesh(ball(.15, 20, 14), new T.MeshLambertMaterial({ color: '#17110d' })); hair.scale.set(.95, 1, 1); hair.position.set(0, .06, -.035); head.add(hair);
-  }
-  const arms = [], legs = [], L = P ? .43 : .32;
+// Un joueur : blouson de couleur, lampe à la main
+const COULEURS = ['#c43a2c', '#2f78c4', '#3f9a56', '#c79a2a'];
+function makeJoueur(slot) {
+  const root = new T.Group(), body = new T.Group(); root.add(body); const veste = COULEURS[slot % 4], noir = '#1d212b', peau = '#c99f86', L = .29;
+  const node = (parent, x, y, z, parts) => { const g = new T.Group(); g.position.set(x, y, z); parent.add(g); const m = new T.Mesh(fuse(parts), matVC); m.castShadow = true; g.add(m); return g; };
+  const prof = [[.001, -.12], [.18, -.12], [.185, .06], [.18, .3], [.2, .48], [.2, .57], [.13, .66], [.07, .69]].map(a => new T.Vector2(...a));
+  const torso = node(body, 0, .92, 0, [[new T.LatheGeometry(prof, 24), veste, [0, 0, 0], [0, 0, 0], [1, 1, .68]], [cyl(.186, .186, .05, 24), noir, [0, -.09, 0], [0, 0, 0], [1, 1, .68]], [new T.TorusGeometry(.085, .035, 8, 20), veste, [0, .66, -.01], [Math.PI / 2, 0, 0]], [cyl(.05, .055, .14), peau, [0, .7, 0]], [box(.012, .5, .02), '#d8d8d8', [0, .28, .125]]]);
+  const head = new T.Mesh(headGeo(), lam0({ map: Tex.face() })); head.position.set(0, .87, .01); torso.add(head); head.castShadow = true;
+  const hair = new T.Mesh(ball(.148, 20, 14), lam0({ color: ['#17110d', '#5a3a1c', '#2a1a12', '#8a6a3a'][slot % 4] })); hair.scale.set(.96, .98, 1); hair.position.set(0, .065, -.035); head.add(hair);
+  const arms = [], legs = [];
   for (const s of [-1, 1]) {
-    const up = node(torso, s * .21, .63, 0, [[cyl(.05, .042, L), coat, [0, -L / 2, 0]], [ball(.058), coat]]);
-    const lo = node(up, 0, -L, 0, [[ball(.043), coat], [cyl(.042, .034, L), coat, [0, -L / 2, 0]], [cyl(.041, .041, .035), P ? gold : coat, [0, -L + .03, 0]]]);
-    const f = [[box(.072, .1, .03), glove, [0, -.05, 0]]], len = P ? .15 : .085;
-    for (let i = 0; i < 4; i++) f.push([cyl(.0095, .006, len, 7), glove, [-.027 + i * .018, -.1 - len / 2, .006], [-.18, 0, (i - 1.5) * .09]]);
-    f.push([cyl(.01, .007, .09, 7), glove, [s * -.05, -.07, .01], [0, 0, s * -.7]]);
-    const hand = node(lo, 0, -L, 0, f);
-    arms.push({ up, lo, hand });
-    const th = node(body, s * .085, 1.08, 0, [[cyl(.075, .056, .54), dark, [0, -.27, 0]]]);
-    const sh = node(th, 0, -.54, 0, [[ball(.056), dark], [cyl(.055, .04, .52), dark, [0, -.26, 0]], [box(.085, .06, .24), '#050505', [0, -.51, .05]]]);
-    legs.push({ th, sh });
+    const up = node(torso, s * .215, .54, 0, [[cyl(.058, .05, L), veste, [0, -L / 2, 0]], [ball(.064), veste]]), lo = node(up, 0, -L, 0, [[ball(.05), veste], [cyl(.05, .042, L), veste, [0, -L / 2, 0]], [ball(.042), peau, [0, -L - .03, 0], [0, 0, 0], [.8, 1.3, .6]]]); arms.push({ up, lo });
+    const th = node(body, s * .09, .84, 0, [[cyl(.082, .062, .42), noir, [0, -.21, 0]]]), sh = node(th, 0, -.42, 0, [[ball(.062), noir], [cyl(.062, .05, .38), noir, [0, -.19, 0]], [box(.09, .075, .25), '#d8d4cc', [0, -.38, .05]]]); legs.push({ th, sh });
   }
-  const fig = { root, body, torso, head, arms, legs };
-  if (P) {
-    const lampe = new T.Mesh(fuse([[cyl(.024, .024, .2), '#2b2b2e', [0, 0, -.02], [Math.PI / 2, 0, 0]], [cyl(.042, .028, .06), gold, [0, 0, .1], [Math.PI / 2, 0, 0]]]), matVC);
-    const verre = new T.Mesh(new T.CircleGeometry(.038, 18), new T.MeshBasicMaterial({ color: 0xfff2cc })); verre.position.z = .132; lampe.add(verre);
-    lampe.position.set(.2, 1.42, .32); body.add(lampe);
-    const light = new T.SpotLight(0xffdf9e, 60, 17, .5, .55, 1.6);
-    light.position.set(.2, 1.46, .5); light.target.position.set(.05, .9, 6); body.add(light, light.target);
-    light.castShadow = true; light.shadow.mapSize.set(512, 512); light.shadow.bias = -.004; light.shadow.camera.near = .2;
-    const visage = new T.PointLight(0xffd9a8, .55, 1.6, 1.4); visage.position.set(.03, 1.78, .42); body.add(visage); fig.visage = visage;
-    fig.light = light; fig.lampe = lampe;
-    const cone = new T.Mesh(new T.ConeGeometry(1.5, 4.6, 32, 1, true), faisceauMat(0xffdf9e, .16, 4.6));
-    cone.rotation.x = -Math.PI / 2 + .09; cone.position.set(.2, 1.25, 2.75); body.add(cone); fig.cone = cone;
-  }
-  return fig;
+  const lampe = new T.Mesh(fuse([[cyl(.022, .022, .16), '#222', [0, 0, 0], [Math.PI / 2, 0, 0]], [cyl(.036, .024, .05), '#555', [0, 0, .09], [Math.PI / 2, 0, 0]]]), matVC); lampe.position.set(0, -L - .05, .04); lampe.rotation.x = Math.PI / 2 - .1; arms[0].lo.add(lampe);
+  const cone = new T.Mesh(new T.ConeGeometry(1.1, 5, 24, 1, true), faisceauMat(0xfff0d6, .16, 5)); cone.rotation.x = -Math.PI / 2; cone.position.z = 2.6; lampe.add(cone);
+  return { root, body, torso, head, arms, legs, cone, ph: 0 };
 }
-// Poses. ph = avancée du pas, k = intensité de la course
-function pose(f, mode, ph = 0, k = 0) {
-  const [R, L] = f.arms, s = Math.sin(ph), set = (o, x, y = 0, z = 0) => o.rotation.set(x, y, z);
-  f.body.position.set(0, 0, 0); set(f.body, 0); set(f.torso, .05 + k * .2, s * .07);
-  f.legs.forEach((l, i) => { const a = Math.sin(ph + i * Math.PI); set(l.th, -a * (.42 + k * .25)); set(l.sh, Math.max(0, Math.cos(ph + i * Math.PI)) * (.6 + k * .5)); });
-  set(L.up, -.75, 0, -.05); set(L.lo, -1.05); set(L.hand, .2);
-  set(R.up, s * .35, 0, -.09); set(R.lo, -.12); set(R.hand, 0);
-  if (mode === 'walk') f.body.position.y = -Math.abs(s) * .035;
-  if (mode === 'idle') { f.legs.forEach(l => { set(l.th, 0); set(l.sh, 0); }); set(R.up, 0, 0, -.06); set(f.torso, .03); }
-  if (mode === 'chase') { set(R.up, -1.45 + s * .12, 0, -.05); set(R.lo, -.2); set(R.hand, -.4); }
-  if (mode === 'grab') { set(R.up, -1.6, 0, .28); set(R.lo, -.35); set(L.up, -1.6, 0, -.28); set(L.lo, -.35); set(f.torso, .18); }
-  if (mode === 'crawl') {
-    set(f.torso, 1.0 - k * .95); f.head.rotation.x = -.75 * (1 - k);
-    set(R.up, -1.9 + k * 1.8 + s * .2, 0, -.15); set(R.lo, -.4 * (1 - k)); set(L.up, -1.9 + k * 1.15 - s * .2, 0, .15); set(L.lo, -.4 - k * .65);
-  }
-  if (mode === 'sit' || mode === 'clap') {
-    f.body.position.y = -.58; f.legs.forEach((l, i) => { set(l.th, -1.5, 0, i ? .08 : -.08); set(l.sh, 1.5); });
-    const c = mode === 'clap' ? .13 + .2 * Math.abs(s) : .1; set(f.torso, .04);
-    set(R.up, -.95, 0, c * .4); set(R.lo, -.85, 0, .62 - c * 1.4); set(L.up, -.95, 0, -c * .4); set(L.lo, -.85, 0, -.62 + c * 1.4);
-  }
-  if (mode === 'bang') { f.legs.forEach(l => { set(l.th, 0); set(l.sh, 0); }); const b = Math.max(0, s); set(R.up, -2.1 - b * .3); set(R.lo, -.7 + b * .5); set(L.up, -2.1 - (.9 - b) * .3); set(L.lo, -.7 + (1 - b) * .5); }
+function marcheJoueur(f, d, dt, tangage) { // d : distance parcourue
+  f.ph += d * 3.4; const k = f.k = (f.k || 0) + (Math.min(1, d / dt / 2) - (f.k || 0)) * Math.min(1, dt * 9), s = Math.sin(f.ph), [R, L] = f.arms;
+  f.legs.forEach((l, i) => { const a = Math.sin(f.ph + i * Math.PI); l.th.rotation.x = -a * .55 * k; l.sh.rotation.x = Math.max(0, Math.cos(f.ph + i * Math.PI)) * .8 * k; }); f.body.position.y = -Math.abs(s) * .03 * k;
+  R.up.rotation.x = -.75; R.lo.rotation.x = -.75; L.up.rotation.x = s * .5 * k; L.lo.rotation.x = -.25 - k * .4; f.head.rotation.x = -(tangage || 0) * .6; f.body.rotation.x = k * .06;
 }
+// Il frappe contre la toile
+function frappe(f, ph) { const s = Math.sin(ph), b = Math.max(0, s), [R, L] = f.arms; R.up.rotation.x = -2.1 - b * .3; R.lo.rotation.x = -.7 + b * .5; L.up.rotation.x = -2.1 - (.9 - b) * .3; L.lo.rotation.x = -.7 + (1 - b) * .5; f.cone.visible = false; }
 
 const seatGeo = (r = '#7d1218', r2 = '#8c161c') => fuse([
   [box(.6, .62, .11), r, [0, .78, .24], [.16, 0, 0]], [cyl(.3, .3, .11, 20), r, [0, 1.06, .285], [Math.PI / 2 + .16, 0, 0], [1, 1, .55]],
   [box(.56, .13, .5), r2, [0, .43, -.03]], [box(.07, .5, .5), '#2a1710', [-.35, .4, .02]], [box(.07, .5, .5), '#2a1710', [.35, .4, .02]],
   [box(.09, .04, .5), '#63381d', [-.35, .66, 0]], [box(.09, .04, .5), '#63381d', [.35, .66, 0]], [box(.6, .3, .05), '#1a0c08', [0, .25, .2]],
-]);
-const spectatorGeo = () => fuse([
-  [cyl(.13, .2, .62), '#26231f', [0, .82, .05]], [ball(.17), '#26231f', [0, 1.06, .05], [0, 0, 0], [1.25, .5, .8]], [cyl(.045, .05, .16), '#8f8478', [0, 1.18, .04]],
-  [cyl(.075, .06, .5), '#171512', [-.1, .56, -.2], [1.5, 0, 0]], [cyl(.075, .06, .5), '#171512', [.1, .56, -.2], [1.5, 0, 0]],
-  [cyl(.055, .045, .5), '#171512', [-.1, .28, -.44]], [cyl(.055, .045, .5), '#171512', [.1, .28, -.44]],
-  [cyl(.045, .035, .48), '#26231f', [-.2, .8, -.1], [.75, 0, .1]], [cyl(.045, .035, .48), '#26231f', [.2, .8, -.1], [.75, 0, -.1]],
 ]);
 const wardrobeGeo = () => fuse([
   [box(1.15, 2.2, .62), '#3a1d0e', [0, 1.1, 0]], [box(1.25, .1, .72), '#5a3018', [0, 2.23, 0]], [box(1.25, .1, .72), '#22100a', [0, .05, 0]],
@@ -222,3 +180,6 @@ const projectorGeo = () => fuse([
   [cyl(.27, .27, .045, 26), '#77777a', [0, 1.88, -.17], [0, 0, Math.PI / 2]], [cyl(.27, .27, .045, 26), '#77777a', [0, 1.78, .35], [0, 0, Math.PI / 2]],
   [box(.5, .05, .7), '#4b2d1a', [0, 1.08, 0]], ...[-1, 1].flatMap(a => [-1, 1].map(b => [cyl(.022, .03, 1.1, 8), '#1c1c1f', [a * .24, .53, b * .28], [b * .1, 0, a * -.1]])),
 ]);
+const fusibleGeo = () => fuse([[cyl(.045, .045, .2, 16), '#c9a37a', [0, 0, 0]], [cyl(.05, .05, .05, 16), '#b9bcc4', [0, .11, 0]], [cyl(.05, .05, .05, 16), '#b9bcc4', [0, -.11, 0]], [cyl(.047, .047, .03, 16), '#a30d14', [0, 0, 0]]]);
+const briquetGeo = () => fuse([[box(.13, .19, .05), '#c9a85a', [0, 0, 0]], [box(.13, .07, .05), '#a08440', [-.09, .14, 0], [0, 0, 1.1]], [box(.07, .07, .035), '#8c8c90', [.01, .13, 0]], [cyl(.022, .022, .03, 14), '#444', [.045, .15, 0], [Math.PI / 2, 0, 0]]]);
+const cleGeo = () => fuse([[new T.TorusGeometry(.07, .017, 10, 24), '#c9a85a', [0, .13, 0]], [cyl(.015, .015, .26, 10), '#c9a85a', [0, -.06, 0]], [box(.07, .026, .018), '#c9a85a', [.035, -.17, 0]], [box(.05, .026, .018), '#c9a85a', [.027, -.12, 0]]]);

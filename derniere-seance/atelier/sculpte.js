@@ -1,17 +1,17 @@
-// Sculpte le corps du Chaperon et l'enregistre dans monstre-data.js
+// Sculpte le corps de Zip et l'enregistre dans monstre-data.js
 // Lancer : node atelier/sculpte.js
 const fs = require('fs'), path = require('path');
 const RES = +process.env.RES || .0122;
 // ---------- Squelette : nom, parent, position ----------
 const B = [], id = {}; const os = (n, p, x, y, z) => { id[n] = B.length; B.push({ n, p: p ? id[p] : -1, x: [x, y, z] }); };
 os('bassin', null, 0, 1.25, 0); os('dos1', 'bassin', 0, 1.42, -.015); os('dos2', 'dos1', 0, 1.64, -.035); os('torse', 'dos2', 0, 1.86, -.035);
-os('cou1', 'torse', 0, 2.08, .02); os('cou2', 'cou1', 0, 2.2, .075); os('tete', 'cou2', 0, 2.32, .13);
+os('cou1', 'torse', 0, 2.08, .02); os('cou2', 'cou1', 0, 2.2, .075); os('tete', 'cou2', 0, 2.32, .13); os('machoire', 'tete', 0, 2.345, .13);
 for (const [c, s] of [['G', 1], ['D', -1]]) {
   os('cuisse' + c, 'bassin', s * .105, 1.2, .0); os('tibia' + c, 'cuisse' + c, s * .125, .66, .05); os('pied' + c, 'tibia' + c, s * .125, .1, -.03); os('orteil' + c, 'pied' + c, s * .13, .03, .1);
   os('clav' + c, 'torse', s * .06, 1.99, .02); os('bras' + c, 'clav' + c, s * .205, 1.98, -.03); os('avant' + c, 'bras' + c, s * .4, 1.45, -.06); os('main' + c, 'avant' + c, s * .56, .92, .02);
   for (let f = 0; f < 4; f++) { const z = .062 - f * .037, x = s * (.585 + (f === 1 || f === 2 ? .012 : 0)), l = [.115, .15, .145, .11][f]; os(`d${f}a` + c, 'main' + c, x, .8, z); os(`d${f}b` + c, `d${f}a` + c, x + s * .018, .8 - l, z + .004); os(`d${f}c` + c, `d${f}b` + c, x + s * .012, .8 - l * 1.95, z + .02); }
   os('pouceA' + c, 'main' + c, s * .54, .875, .07); os('pouceB' + c, 'pouceA' + c, s * .535, .79, .125);
-  os('petitA' + c, 'cou2', s * .075, 2.05, .075); os('petitB' + c, 'petitA' + c, s * .25, 2.06, .2); os('petitM' + c, 'petitB' + c, s * .15, 2.29, .345);
+  
 }
 const P = n => B[id[n]].x, V = (a, b, k = 1) => a.map((v, i) => v + (b[i] - v) * k), add = (a, x, y, z) => [a[0] + x, a[1] + y, a[2] + z];
 // ---------- Formes ----------
@@ -23,39 +23,40 @@ cap('bassin', [-.07, 1.24, 0], [.07, 1.24, 0], .075, .075, .06); cap('dos1', [0,
 cap('torse', [-.05, 1.76, -.02], [-.07, 1.93, -.03], .098, .085, .07); cap('torse', [.05, 1.76, -.02], [.07, 1.93, -.03], .098, .085, .07);
 cap('torse', [0, 1.7, .035], [0, 1.97, .035], .045, .035, .04);
 for (const s of [-1, 1]) { cap('bassin', [s * .1, 1.33, .035], [s * .135, 1.27, -.04], .022, .026, .02); cap('bassin', [s * .1, 1.33, .035], [s * .03, 1.2, .06], .02, .014, .025); boule('bassin', [s * .07, 1.2, -.07], .06, .05); }
+cap('dos1', [0, 1.36, .045], [0, 1.56, .05], .15, .165, .08); cap('dos2', [0, 1.6, .03], [0, 1.82, .01], .165, .15, .08); cap('bassin', [-.05, 1.26, 0], [.05, 1.26, 0], .125, .125, .08); cap('torse', [-.07, 1.88, -.01], [.07, 1.88, -.01], .115, .115, .07);
 // colonne vertébrale saillante
 for (let i = 0; i < 22; i++) { const y = 1.2 + i * .042, bn = y < 1.4 ? 'bassin' : y < 1.62 ? 'dos1' : y < 1.84 ? 'dos2' : 'torse', z = y < 1.5 ? -.075 : y < 1.75 ? -.075 - (y - 1.5) * .15 : -.118 + Math.max(0, y - 1.92) * .5; cap(bn, [0, y, z], [0, y - .008, z - .024], .0165, .009, .012, 1); }
 // côtes : arcs autour du thorax
-for (let r = 0; r < 8; r++) for (const s of [-1, 1]) { const y0 = 1.97 - r * .043, w = .125 + Math.sin((r + 1) / 9 * Math.PI) * .042, n = 9; let pr = null; for (let i = 0; i <= n; i++) { const t = i / n, a = Math.PI * (.93 - t * (.84 - r * .035)), q = [s * Math.sin(a) * w, y0 - t * (.075 + r * .008) + (t > .8 ? (t - .8) * .1 : 0), Math.cos(a) * .108 - .012]; if (pr) cap(r < 6 ? 'torse' : 'dos2', pr, q, .0125, .0125, .011, 1); pr = q; } }
+for (let r = 1; r < 7; r++) for (const s of [1]) { const y0 = 1.97 - r * .043, w = .158 + Math.sin((r + 1) / 9 * Math.PI) * .02, n = 9; let pr = null; for (let i = 0; i <= n; i++) { const t = i / n, a = Math.PI * (.93 - t * (.84 - r * .035)), q = [s * Math.sin(a) * w, y0 - t * (.075 + r * .008) + (t > .8 ? (t - .8) * .1 : 0), Math.cos(a) * .15 + .02]; if (pr) cap(r < 6 ? 'torse' : 'dos2', pr, q, .0125, .0125, .011, 1); pr = q; } }
 // cou long et tendons
 cap('cou1', [0, 1.98, -.015], P('cou2'), .06, .043, .05); cap('cou2', P('cou2'), P('tete'), .043, .055, .04);
 for (const s of [-1, 1]) { cap('cou1', [s * .03, 1.99, .045], [s * .036, 2.2, .1], .011, .011, .014, 1); cap('cou1', [s * .05, 1.99, -.01], [s * .045, 2.22, .05], .013, .011, .014, 1); }
 for (let i = 0; i < 6; i++) cap(i < 3 ? 'cou1' : 'cou2', [0, 2.02 + i * .042, -.05 + i * .022], [0, 2.02 + i * .042, -.075 + i * .02], .014, .009, .012, 1);
-// crâne : longue coque creuse, le visage est le rideau
-const T0 = P('tete');
-cap('tete', [0, 2.36, .1], [0, 2.53, .09], .11, .135, .06, 2); cap('tete', [0, 2.52, .05], [0, 2.56, -.07], .13, .095, .08, 2); cap('tete', [0, 2.42, .03], [0, 2.56, -.1], .1, .06, .06, 2);
-for (const s of [-1, 1]) { let pr = null; for (let i = 0; i <= 10; i++) { const a = -1.35 + i / 10 * 2.8, q = [s * (.118 + Math.cos(a) * .022), 2.44 + Math.sin(a) * .2, .165 + Math.cos(a) * .02]; if (pr) cap('tete', pr, q, .017, .017, .016, 2); pr = q; } }
-cap('tete', [-.09, 2.635, .16], [.09, 2.635, .16], .02, .02, .02, 2);
-const creux = [{ c: [0, 2.43, .23], r: [.112, .185, .155] }]; // la cavité
+// crâne de hérisson : museau étroit, arcades, pommettes ; la mâchoire est un os à part
+cap('tete', [0, 2.44, .1], [0, 2.47, .03], .118, .12, .06, 2); cap('tete', [0, 2.42, .16], [0, 2.38, .27], .092, .06, .05, 2); cap('tete', [0, 2.375, .28], [0, 2.355, .355], .056, .036, .03, 2); boule('tete', [0, 2.372, .385], .031, .01, 5);
+for (const s of [-1, 1]) {
+  cap('tete', [s * .025, 2.475, .222], [s * .1, 2.485, .17], .017, .02, .02, 2); cap('tete', [s * .05, 2.385, .24], [s * .115, 2.405, .13], .02, .024, .02, 2);
+  cap('tete', [s * .105, 2.52, .08], [s * .15, 2.585, .06], .04, .032, .02, 2); cap('tete', [s * .03, 2.39, .3], [s * .02, 2.37, .35], .012, .01, .01, 2);
+  cap('machoire', [s * .082, 2.35, .14], [s * .05, 2.292, .27], .022, .02, .02, 2); cap('machoire', [s * .05, 2.292, .27], [s * .01, 2.284, .33], .022, .017, .02, 2);
+}
+cap('machoire', [0, 2.29, .2], [0, 2.276, .3], .028, .018, .04, 2);
+const creux = [-1, 1].map(s => ({ c: [s * .064, 2.436, .226], r: [.046, .044, .05] })).concat([-1, 1].map(s => ({ c: [s * .135, 2.565, .1], r: [.022, .032, .03] })), [{ c: [0, 2.325, .27], r: [.055, .022, .13] }]);
 // membres
 for (const [c, s] of [['G', 1], ['D', -1]]) {
   const h = P('cuisse' + c), kn = P('tibia' + c), an = P('pied' + c), to = P('orteil' + c), sh = P('bras' + c), el = P('avant' + c), wr = P('main' + c);
-  cap('cuisse' + c, h, V(h, kn, .45), .072, .058, .04); cap('cuisse' + c, V(h, kn, .4), kn, .055, .036, .04); cap('cuisse' + c, add(V(h, kn, .12), 0, 0, .035), add(V(h, kn, .8), 0, 0, .018), .034, .02, .02, 1);
-  boule('tibia' + c, add(kn, 0, 0, .012), .043, .02, 1); cap('tibia' + c, kn, an, .036, .024, .03); cap('tibia' + c, add(V(kn, an, .1), 0, 0, -.03), add(V(kn, an, .5), 0, 0, -.022), .036, .016, .03); cap('tibia' + c, add(kn, 0, 0, .028), add(an, 0, .04, .026), .012, .011, .014, 1);
+  cap('cuisse' + c, h, V(h, kn, .45), .095, .078, .04); cap('cuisse' + c, V(h, kn, .4), kn, .076, .056, .04); cap('cuisse' + c, add(V(h, kn, .12), 0, 0, .035), add(V(h, kn, .8), 0, 0, .018), .034, .02, .02, 1);
+  boule('tibia' + c, add(kn, 0, 0, .012), .043, .02, 1); cap('tibia' + c, kn, an, .054, .04, .03); cap('tibia' + c, add(V(kn, an, .1), 0, 0, -.03), add(V(kn, an, .5), 0, 0, -.022), .036, .016, .03); cap('tibia' + c, add(kn, 0, 0, .028), add(an, 0, .04, .026), .012, .011, .014, 1);
   cap('pied' + c, an, add(an, 0, -.05, -.03), .032, .03, .02); cap('pied' + c, an, to, .03, .024, .025);
   for (let f = -2; f <= 2; f++) { const a = add(to, f * .017, 0, .0), b = add(a, f * .009, -.004, .075 - Math.abs(f) * .008); cap('orteil' + c, a, b, .0145, .0115, .009, 3); cap('orteil' + c, b, add(b, 0, -.012, .035), .0095, .004, .004, 4); }
+  cap('pied' + c, add(an, 0, .0, -.01), add(an, 0, -.045, -.03), .06, .056, .02, 7); cap('pied' + c, add(an, 0, -.045, -.03), add(to, 0, .012, -.02), .056, .05, .025, 7); cap('orteil' + c, add(to, 0, .012, -.02), add(to, 0, .006, .035), .05, .046, .02, 7);
   // épaule, bras interminables
   cap('clav' + c, [s * .02, 1.985, .055], add(sh, 0, .015, .02), .015, .017, .014, 1); cap('clav' + c, [s * .05, 1.96, -.085], [s * .13, 1.8, -.1], .03, .016, .02, 1); cap('clav' + c, [s * .08, 1.95, -.02], sh, .05, .044, .05);
-  boule('bras' + c, sh, .055, .035); cap('bras' + c, sh, el, .042, .029, .035); cap('bras' + c, V(sh, el, .2), V(sh, el, .65), .046, .032, .03); cap('bras' + c, add(V(sh, el, .15), 0, 0, .03), add(V(sh, el, .95), 0, 0, .012), .014, .012, .014, 1);
-  boule('avant' + c, add(el, 0, 0, -.01), .037, .02, 1); cap('avant' + c, el, V(el, wr, .4), .033, .035, .03); cap('avant' + c, V(el, wr, .4), wr, .033, .021, .03); for (const q of [-.014, .014]) cap('avant' + c, add(V(el, wr, .3), 0, 0, q), add(wr, 0, 0, q), .011, .009, .01, 1);
+  boule('bras' + c, sh, .055, .035); cap('bras' + c, sh, el, .056, .042, .035); cap('bras' + c, V(sh, el, .2), V(sh, el, .65), .046, .032, .03); cap('bras' + c, add(V(sh, el, .15), 0, 0, .03), add(V(sh, el, .95), 0, 0, .012), .014, .012, .014, 1);
+  boule('avant' + c, add(el, 0, 0, -.01), .037, .02, 1); cap('avant' + c, el, V(el, wr, .4), .042, .042, .03); cap('avant' + c, V(el, wr, .4), wr, .04, .031, .03); for (const q of [-.014, .014]) cap('avant' + c, add(V(el, wr, .3), 0, 0, q), add(wr, 0, 0, q), .011, .009, .01, 1);
   // mains
-  boule('main' + c, wr, .027, .02);
-  for (let f = 0; f < 4; f++) { const a = P(`d${f}a` + c), b = P(`d${f}b` + c), e = P(`d${f}c` + c); cap('main' + c, wr, a, .02, .0155, .013, 3); boule(`d${f}a` + c, a, .0185, .008, 3); cap(`d${f}a` + c, a, b, .0135, .0125, .008, 3); boule(`d${f}b` + c, b, .0165, .007, 3); cap(`d${f}b` + c, b, e, .0125, .0105, .008, 3); cap(`d${f}c` + c, e, add(e, 0, -.085, .03), .011, .003, .005, 4); }
+  cap('main' + c, add(wr, 0, .035, 0), add(wr, 0, .015, 0), .046, .05, .01, 6); cap('main' + c, wr, add(wr, s * .02, -.09, .01), .042, .046, .02, 6);
+  for (let f = 0; f < 4; f++) { const a = P(`d${f}a` + c), b = P(`d${f}b` + c), e = P(`d${f}c` + c); cap('main' + c, wr, a, .02, .0155, .013, 3); boule(`d${f}a` + c, a, .022, .008, 6); cap(`d${f}a` + c, a, b, .021, .019, .008, 6); boule(`d${f}b` + c, b, .02, .007, 6); cap(`d${f}b` + c, b, e, .0185, .0165, .008, 6); cap(`d${f}c` + c, e, add(e, 0, -.085, .03), .011, .003, .005, 4); }
   { const a = P('pouceA' + c), b = P('pouceB' + c); cap('main' + c, wr, a, .02, .017, .012, 3); cap('pouceA' + c, a, b, .0145, .0125, .01, 3); cap('pouceB' + c, b, add(b, 0, -.075, .045), .0115, .003, .005, 4); }
-  // les deux petits bras du cou qui tiennent le rideau
-  const pa = P('petitA' + c), pb = P('petitB' + c), pm = P('petitM' + c);
-  cap('petitA' + c, pa, pb, .026, .017, .02); boule('petitB' + c, pb, .02, .012, 1); cap('petitB' + c, pb, pm, .018, .012, .014); boule('petitM' + c, pm, .018, .012, 3);
-  for (let f = 0; f < 4; f++) { const a = add(pm, 0, .012 + f * .014 - .012, .004), b = add(a, -s * .05, .018 + f * .01, .008); cap('petitM' + c, pm, a, .012, .01, .008, 3); cap('petitM' + c, a, b, .0095, .0085, .005, 3); cap('petitM' + c, b, add(b, -s * .035, .004, -.022), .0085, .004, .004, 4); }
 }
 // ---------- Champ de distance ----------
 for (const p of prims) { p.d = [p.b[0] - p.a[0], p.b[1] - p.a[1], p.b[2] - p.a[2]]; p.l2 = p.d[0] ** 2 + p.d[1] ** 2 + p.d[2] ** 2; p.c = V(p.a, p.b, .5); p.R = Math.sqrt(p.l2) / 2 + Math.max(p.ra, p.rb); }
@@ -95,13 +96,15 @@ pos.forEach((p, i) => {
   let ao = 0; for (const [h, w] of [[.012, 1], [.03, .8], [.07, .5], [.13, .3]]) ao += w * Math.max(0, h - sdf(x + n[0] * h, y + n[1] * h, z + n[2] * h)) / h; ao = Math.max(.08, 1 - ao * .75);
   const w = new Map(); let main = null, md = 9; for (const q of actifs) { const d = dp(q, x, y, z); if (d < md) { md = d; main = q; } const v = Math.exp(-Math.max(0, d) / .02); if (v > .01) w.set(q.bone, Math.max(w.get(q.bone) || 0, v)); }
   const t = [...w].sort((a, b) => b[1] - a[1]).slice(0, 4), sum = t.reduce((a, b) => a + b[1], 0); let rest = 255; t.forEach(([b, v], k) => { const q = k === t.length - 1 ? rest : Math.min(rest, Math.round(v / sum * 255)); rest -= q; oI[i * 4 + k] = b; oW[i * 4 + k] = q; });
-  let c = [168, 158, 152]; if (main.tag === 1) c = mix(c, [205, 194, 178], .55);
-  const loin = y < 1.4 && Math.abs(x) > .3 ? (1.45 - y) / .55 : y < .5 && Math.abs(x) < .3 ? (.5 - y) / .5 : 0; c = mix(c, [44, 34, 38], loin * .85); if (main.tag === 4) c = [16, 12, 13];
-  const visage = Math.hypot(x, (y - 2.42) * .7, z - .2); if (y > 2.2) c = mix(c, [112, 26, 28], (.19 - visage) / .07); if (y > 2 && y <= 2.25 && Math.abs(x) < .09) c = mix(c, [120, 48, 46], (y - 2.02) * 2.2);
-  const cc = ((x / .112) ** 2 + ((y - 2.43) / .185) ** 2 + ((z - .23) / .155) ** 2); if (y > 2.2 && Math.abs(x) < .125 && cc < 1.12) c = [96, 12, 16];
+  // pelage nuit, museau pelé, ventre à vif, pieds usés jusqu'à la chair
+  const plaie = Math.hypot((x - .16) * .9, (y - 1.77) * .75, (z - .06) * .7);
+  const dos = Math.min(1, Math.max(0, .5 - n[2] * .8)); let c = mix([196, 150, 118], [26, 58, 150], y > 1.2 ? Math.max(dos * 1.5 - .1, (Math.abs(x) - .1) * 14) : 1); if (main.tag === 1) c = mix(c, [186, 164, 142], .5);
+  if (y > 2.2) { c = mix([26, 58, 150], [206, 160, 128], (z - .17) / .1); if (y < 2.345 && Math.abs(n[1]) > .3 && z > .13) c = mix(c, [110, 18, 24], .75); }
+  if (y > 1.4 && y < 2.05 && plaie < .16) c = main.tag === 1 ? [208, 190, 158] : mix(c, [104, 12, 16], (.16 - plaie) / .03); if (main.tag === 6) c = mix([206, 200, 188], [96, 26, 24], Math.max(0, (.9 - y) * 3)); if (main.tag === 7) c = y < .035 ? [196, 190, 176] : Math.abs(z - .03) < .016 ? [190, 184, 170] : z > .125 ? [120, 20, 22] : [148, 74, 20]; if (main.tag === 4) c = [22, 17, 16]; if (main.tag === 5) c = [14, 9, 10];
+  for (const q of creux.slice(0, 2)) { const D = Math.hypot(x - q.c[0], y - q.c[1], (z - q.c[2]) * .8); if (D < .068) c = mix(c, [58, 8, 12], (.068 - D) / .02); }
   for (let a = 0; a < 3; a++) { oP[i * 3 + a] = Math.round(p[a] * S); oN[i * 3 + a] = Math.round(n[a] * 127); oC[i * 3 + a] = Math.round(c[a] * ao); }
 });
 if (nV > 65535) throw Error('trop de points ' + nV);
 const b64 = a => Buffer.from(a.buffer, a.byteOffset, a.byteLength).toString('base64');
-fs.writeFileSync(path.join(__dirname, 'monstre-data.js'), `// Fichier produit par outils/sculpte.js, ne pas modifier à la main\nconst CORPS = ${JSON.stringify({ os: B.map(b => [b.n, b.p, b.x]), p: b64(oP), n: b64(oN), c: b64(oC), i: b64(oI), w: b64(oW), t: b64(new Uint16Array(tri)) })};\n`);
+fs.writeFileSync(path.join(__dirname, '../monstre-data.js'), `// Fichier produit par atelier/sculpte.js, ne pas modifier à la main\nconst CORPS = ${JSON.stringify({ os: B.map(b => [b.n, b.p, b.x]), p: b64(oP), n: b64(oN), c: b64(oC), i: b64(oI), w: b64(oW), t: b64(new Uint16Array(tri)) })};\n`);
 console.log('points', nV, 'triangles', tri.length / 3, 'os', B.length);

@@ -1,11 +1,19 @@
 # Dernière Séance
 
-Jeu d'horreur 3D à la première personne, jouable dans le navigateur (téléphone et ordinateur).
-Ouvrir `index.html`, sans installation ni compilation.
+Jeu d'horreur 3D à la première personne, pour téléphone et ordinateur, de 1 à 4 joueurs. Aucune étape de construction : il suffit de servir ce dossier.
 
-- `game.js` : salle, film, poursuivant, mise en scène, commandes
-- `models.js` : personnages, textures et accessoires, fabriqués par le code
-- `audio.js` : tous les sons, synthétisés par le code
-- `vendor/` : moteur 3D three.js r160 (licence MIT)
+## Déroulé
+1. Devant le cinéma, on choisit une entrée (1, 2, 3 ou 4 joueurs). Le départ a lieu après 10 secondes.
+2. La bande-annonce de « ZIP ! » se dérègle, le monstre sort de l'écran puis disparaît.
+3. Il faut trouver 5 fusibles, remettre le courant et sortir par la grille en 75 secondes.
+4. L'histoire est unique, avec trois fins au hasard, et une mauvaise fin si tout le monde est pris.
 
-Commandes au clavier : ZQSD ou flèches, Maj pour courir, E pour agir, Échap pour la pause.
+Zip voit très bien et entend la vraie voix du joueur si le micro est activé. Courir ne fait pas de bruit. Le son est mesuré sur l'appareil ; seul un niveau de 0 à 1 est partagé avec les coéquipiers.
+
+## Fichiers
+- `game.js` : rendu, joueur, comportement du monstre, scènes, sursauts, fins.
+- `lieu.js` : plan et décor du cinéma. `parvis.js` : les quatre entrées. `extrait.js` : la bande-annonce.
+- `monstre.js` : habillage et animations de Zip. `monstre-data.js` : sa forme, produite par `node atelier/sculpte.js`.
+- `reseau.js` : multijoueur et micro. `audio.js` : tous les sons, fabriqués par le code. `models.js` : objets et textures.
+
+Ajouter `#essai` à l'adresse permet de tester le multijoueur entre deux onglets du même navigateur.
