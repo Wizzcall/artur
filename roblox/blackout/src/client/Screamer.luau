@@ -280,64 +280,36 @@ local function assaut(noir, camera, duree, elan, renverse, avale)
 	noir.BackgroundTransparency = 0
 end
 
--- Trois mises en scène, jamais deux fois la même de suite : impossible de s'y habituer.
+-- Trois attaques, jamais deux fois la même de suite. Toujours immédiates : elle te touche, elle est sur toi.
 local SCENES = {}
--- Elle est là, immobile. Noir. Plus près. Le nombre d'apparitions change à chaque fois.
-function SCENES.Guet(noir, camera)
-	Sons.jouer("Os", 0.9)
-	task.wait(0.5)
-	Sons.silence()
-	task.wait(0.35 + math.random() * 0.4)
-	local cote = if math.random() < 0.5 then -1 else 1
-	for i = 1, math.random(1, 3) do
-		cote = -cote
-		Screamer.guetter(camera, 13 - i * 2.9, cote)
-		basse.Range, face.Range = 24, 20
-		basse.Brightness, face.Brightness = 0.55 + i * 0.12, 0.5
-		noir.BackgroundTransparency = 0.12
-		Sons.jouer("Souffle", 0.7 + i * 0.3, 0.8)
-		task.wait(0.55 + math.random() * 0.4)
-		noir.BackgroundTransparency = 0
-		Sons.obtenir("Souffle"):Stop() -- elle retient son souffle
-		task.wait(0.4 + math.random() * 0.35)
-	end
-	assaut(noir, camera, 2.3, 0, math.random() < 0.25, true)
-end
--- Pas le temps de comprendre : un battement de silence, et elle est sur toi. Puis le calme... et elle revient.
+-- De face, jusqu'à t'avaler
 function SCENES.Bond(noir, camera)
-	task.wait(0.16)
-	Sons.silence()
-	task.wait(0.14)
-	assaut(noir, camera, 1.15, 0, false, false)
-	Sons.silence()
-	task.wait(0.5)
-	task.wait(math.clamp(Voix.menacer(), 0.8, 2.6) + math.random() * 0.4) -- on croit que c'est fini
-	assaut(noir, camera, 1.5, 0.45, true, true)
+	assaut(noir, camera, 2, 0.35, false, true)
 end
--- Ses pas tournent autour de toi dans le noir. Ils s'arrêtent. Juste devant.
-function SCENES.Pas(noir, camera)
-	task.wait(0.45)
+-- Elle t'a retourné la tête en bas
+function SCENES.Renverse(noir, camera)
+	assaut(noir, camera, 2, 0.35, true, true)
+end
+-- Un coup, un battement de noir... et elle revient de plus près
+function SCENES.Double(noir, camera)
+	assaut(noir, camera, 0.95, 0.35, false, false)
 	Sons.silence()
-	task.wait(0.5)
-	for i = 1, 4 do
-		Sons.jouer("Chute", 0.5 + i * 0.45, 0.72 + i * 0.03)
-		task.wait(0.62 - i * 0.07)
-	end
-	Sons.silence()
-	task.wait(0.5)
-	-- dans le noir, tout contre ton oreille
-	task.wait(math.clamp(Voix.menacer(), 1, 2.6) + math.random() * 0.3)
-	Screamer.guetter(camera, 3.6, 1)
-	basse.Range, face.Range = 24, 20
-	basse.Brightness, face.Brightness = 0.6, 0.45
-	Sons.jouer("Souffle", 1.4, 0.75)
-	noir.BackgroundTransparency = 0.1
-	task.wait(0.45)
-	noir.BackgroundTransparency = 0
-	task.wait(0.12)
-	assaut(noir, camera, 2.1, 0.5, false, true)
+	task.wait(0.35)
+	assaut(noir, camera, 1.3, 0.5, true, true)
 end
 local derniere = nil
+
+-- Le modèle est construit pendant le menu : rien à fabriquer au moment où elle attrape
+function Screamer.precharger()
+	if not modele then
+		preparer()
+	end
+	local sons = {}
+	for _, nom in { "Rugit", "VoixGrave", "Strident", "Hurlement", "Crissement", "Cri", "Sursaut", "Chute" } do
+		table.insert(sons, Sons.obtenir(nom))
+	end
+	game:GetService("ContentProvider"):PreloadAsync(sons)
+end
 
 function Screamer.jouer(noir)
 	Screamer.actif = true
@@ -350,8 +322,6 @@ function Screamer.jouer(noir)
 		end
 		Sons.silence()
 		noir.BackgroundTransparency = 0
-		Sons.jouer("Chute", 1.8, 0.8)
-		Sons.jouer("Rugit", 4, 0.7) -- elle te saisit : un rugissement, coupé net
 		camera.CameraType = Enum.CameraType.Scriptable
 		Lighting.Ambient = Color3.new(0, 0, 0)
 		local choix = {}
@@ -376,7 +346,8 @@ function Screamer.jouer(noir)
 	if corps then
 		corps.CFrame = SCENE + Vector3.new(0, 0, 400)
 	end
-	task.wait(0.9)
+	Voix.menacer() -- sa voix dans le noir, sans rien retarder
+	task.wait(0.3)
 	Screamer.actif = false
 end
 

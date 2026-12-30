@@ -887,6 +887,7 @@ Capture.OnClientEvent:Connect(function()
 end)
 actualiser()
 Traduction.demarrer()
+task.spawn(pcall, Screamer.precharger)
 task.delay(1, function()
 	if statut() == "Menu" or statut() == "Hall" then
 		animer(noir, 2.5, { BackgroundTransparency = 1 })

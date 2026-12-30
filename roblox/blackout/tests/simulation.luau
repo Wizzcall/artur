@@ -1312,6 +1312,19 @@ for n = 1, 6 do
 	attendre(function() return ecranNoir.BackgroundTransparency > 0.95 end, 20)
 	vraiTask.wait(1.5 / VITESSE)
 	local cris = sonsJoues.Cri or 0
+	do -- capture : le cri part à l'image même, jamais après une attente
+		local avant = sonsJoues.Cri or 0
+		local scr
+		for nom, m in cacheModules do if nom:find("Screamer") then scr = m end end
+		local fini = false
+		vraiTask.spawn(function() scr.jouer(ecranNoir) fini = true end)
+		verifier("capture " .. n .. " : cri immédiat, image visible", (sonsJoues.Cri or 0) > avant and ecranNoir.BackgroundTransparency == 1)
+		local t0 = os.clock()
+		attendre(function() return fini end, 20)
+		verifier(string.format("capture %d : terminée vite (%.1f s)", n, (os.clock() - t0) * VITESSE), fini)
+		ecranNoir.BackgroundTransparency = 1
+		cris = sonsJoues.Cri or 0
+	end
 	jeu:GetService("ReplicatedStorage").Effet:FireClient(a, "Frayeur", "Test")
 	verifier("screamer " .. n .. " : cri, puis écran rendu", attendre(function() return (sonsJoues.Cri or 0) > cris end, 15) and attendre(function() return ecranNoir.BackgroundTransparency > 0.95 and ws.CurrentCamera.CameraType == Enum.CameraType.Custom end, 20))
 end
