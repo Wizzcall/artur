@@ -78,7 +78,15 @@ Config.Sons = {
 	Chuchotement2 = 9126214616,
 	Os = 9119560554,
 	Ambiance = 1837172508,
-	Poursuite = 9046799798,
+	Poursuite = 1837126063,
+	Approche = 9046799798,
+	Sursaut = 1845448821,
+	Grogne = 9113980512,
+	Grogne2 = 9116292585,
+	Siffle = 9113983657,
+	Loquet = 9114142431,
+	Fermeture = 9120839581,
+	Bris = 9120805470,
 	Frisson = 9043338954,
 	BoiteMusique = 9043209939,
 	Rire = 9125368273,
@@ -94,6 +102,25 @@ Config.Sons = {
 	Goutte = 9112893331,
 	Vent = 9113286969,
 	Chute = 9113481839,
+}
+-- Beaucoup d'enregistrements sont très faibles : gain mesuré sur chaque fichier pour qu'ils s'entendent vraiment
+Config.Gains = {
+	GrincementCourt = 7,
+	Grincement = 7,
+	Loquet = 7,
+	Fermeture = 5,
+	Chute = 4,
+	Pas = 7,
+	Placard = 8,
+	Tissu = 6,
+	Cles = 3.5,
+	Goutte = 6,
+	Souffle = 5,
+	Poignee = 1.5,
+	Serrure = 1.3,
+	Vent = 2.5,
+	Haletement = 1.4,
+	Bris = 1.4,
 }
 
 -- Ce qu'elle marmonne quand elle rôde tout près (voix de synthèse française de Roblox)

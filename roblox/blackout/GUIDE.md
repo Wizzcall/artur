@@ -60,3 +60,6 @@ Tout près, le cœur s'emballe et elle marmonne (phrases dans `Config.Paroles`, 
 
 ## La mascotte
 Le lapin est construit en pièces simples dans `Monstre.luau`. `tools/mascotte/sculpte.py` en sculpte une version détaillée (13 pièces `.glb`, mêmes articulations), à envoyer à Roblox comme modèles avant de la brancher.
+
+## Bruitages
+Les identifiants sont dans `Config.Sons`, le volume propre à chaque fichier dans `Config.Gains`. Les sons du monstre et la musique de poursuite sont réglés dans `src/client/Traque.luau`, ceux des portes dans `Carte.bouger`.

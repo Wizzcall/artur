@@ -5,6 +5,15 @@ local SoundService = game:GetService("SoundService")
 local Sons = {}
 local cache = {}
 
+-- Téléphones : les haut-parleurs avalent les graves, on remonte donc ce qui s'entend
+local EFFETS = {
+	Poursuite = { "EqualizerSoundEffect", { LowGain = -7, MidGain = 4, HighGain = 4 } },
+	Coeur = { "DistortionSoundEffect", { Level = 0.3 } },
+}
+function Sons.niveau(nom, volume)
+	return math.min(10, volume * (Config.Gains[nom] or 1))
+end
+
 function Sons.obtenir(nom, boucle)
 	local s = cache[nom]
 	if not s then
@@ -13,6 +22,13 @@ function Sons.obtenir(nom, boucle)
 		s.SoundId = "rbxassetid://" .. Config.Sons[nom]
 		s.Looped = boucle or false
 		s.Volume = 0
+		if EFFETS[nom] then
+			local e = Instance.new(EFFETS[nom][1])
+			for cle, valeur in EFFETS[nom][2] do
+				e[cle] = valeur
+			end
+			e.Parent = s
+		end
 		s.Parent = SoundService
 		cache[nom] = s
 	end
@@ -21,7 +37,7 @@ end
 
 function Sons.jouer(nom, volume, vitesse)
 	local s = Sons.obtenir(nom)
-	s.Volume = volume or 1
+	s.Volume = Sons.niveau(nom, volume or 1)
 	s.PlaybackSpeed = vitesse or 1
 	s.TimePosition = 0
 	s:Play()
@@ -31,7 +47,7 @@ end
 -- Boucle dont le volume glisse doucement vers la valeur demandée (à appeler à chaque image)
 function Sons.boucle(nom, volume, dt)
 	local s = Sons.obtenir(nom, true)
-	s.Volume += (volume - s.Volume) * math.min(1, dt * 1.6)
+	s.Volume += (Sons.niveau(nom, volume) - s.Volume) * math.min(1, dt * 1.6)
 	if s.Volume > 0.01 and not s.IsPlaying then
 		s:Play()
 	elseif s.Volume <= 0.01 and volume == 0 and s.IsPlaying then

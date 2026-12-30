@@ -16,6 +16,7 @@ local Dossier = script.Parent
 local Style = require(Dossier:WaitForChild("Style"))
 local Sons = require(Dossier:WaitForChild("Sons"))
 local Voix = require(Dossier:WaitForChild("Voix"))
+local Traque = require(Dossier:WaitForChild("Traque"))
 local Screamer = require(Dossier:WaitForChild("Screamer"))
 local Commandes = require(Dossier:WaitForChild("Commandes"))
 local Notifier, Dialogue = ReplicatedStorage:WaitForChild("Notifier"), ReplicatedStorage:WaitForChild("Dialogue")
@@ -618,6 +619,7 @@ function EFFETS.Frayeur(auteur)
 		return
 	end
 	Voix.taire()
+	Traque.taire()
 	Screamer.jouer(noir)
 	if statut() == "EnJeu" then
 		animer(noir, 0.8, { BackgroundTransparency = 1 })
@@ -749,6 +751,7 @@ workspace.AttributeChanged:Connect(actualiser)
 Capture.OnClientEvent:Connect(function()
 	quiParle.Text, parole.Text = "", ""
 	Voix.taire()
+	Traque.taire()
 	while Screamer.actif do -- déjà en plein screamer offert par un ami
 		task.wait()
 	end
@@ -853,7 +856,7 @@ local MENU_CAMERA = CFrame.lookAt(Vector3.new(-15, 6.5, 64), Vector3.new(-5, 12.
 local prochainLent, prochainFrisson, prochainEclair = 0, os.clock() + 25, os.clock() + 9
 local oscillation, inertie = 0, camera.CFrame.Rotation
 local dernierPas, baisse, etaitCache = 0, 0, false
-local pasMonstre, positionMonstre, foulee, allureMonstre = nil, nil, 0, 0
+local positionMonstre, allureMonstre = nil, 0
 Commandes.surSouffle = function(v)
 	Action:FireServer("Souffle", v)
 	Sons.jouer("Haletement", if v then 0 else 0.7)
@@ -892,6 +895,7 @@ RunService.RenderStepped:Connect(function(dt)
 		endurance = math.max(0, endurance - dt * (if workspace:GetAttribute("Fuite") then 0.5 else 1))
 		if endurance == 0 then
 			epuise, Commandes.sprint = true, false
+			Sons.jouer("Haletement", 0.8)
 		end
 	else
 		endurance = math.min(maximum, endurance + dt * 0.85)
@@ -911,8 +915,8 @@ RunService.RenderStepped:Connect(function(dt)
 			-- Le vieux plancher craque de temps en temps sous tes pas
 			if oscillation - dernierPas > math.pi * 2 then
 				dernierPas = oscillation
-				if not Commandes.accroupi and math.random() < 0.3 then
-					Sons.jouer("Pas", 0.28, 0.9 + math.random() * 0.25)
+				if not Commandes.accroupi and math.random() < (if court then 0.6 else 0.35) then
+					Sons.jouer("Pas", if court then 0.6 else 0.4, 0.85 + math.random() * 0.3)
 				end
 			end
 		end
@@ -958,24 +962,14 @@ RunService.RenderStepped:Connect(function(dt)
 	-- La Veilleuse : animation, cœur, musique, vision qui se trouble
 	local monstre = workspace:FindFirstChild("Veilleuse")
 	local corps = monstre and monstre:FindFirstChild("Corps")
-	local peur, poursuite = 0, false
+	local peur, poursuite, avance = 0, false, 0
 	if corps and r then
 		local mode = monstre:GetAttribute("Mode")
-		-- Ses pas lourds : on l'entend approcher avant de la voir
-		if not pasMonstre then
-			pasMonstre = creer("Sound", { SoundId = "rbxassetid://" .. Config.Sons.Chute, Volume = 0.55, RollOffMode = Enum.RollOffMode.InverseTapered, RollOffMinDistance = 6, RollOffMaxDistance = 48, PlaybackSpeed = 0.8 }, corps)
-		end
 		local pm = corps.CFrame.Position
-		local avance = if positionMonstre then (pm - positionMonstre).Magnitude else 0
+		avance = if positionMonstre then (pm - positionMonstre).Magnitude else 0
 		positionMonstre = pm
 		allureMonstre += ((if avance > 5 then 0 else avance / math.max(dt, 0.001)) - allureMonstre) * math.min(1, dt * 8)
 		Monstre.poser(monstre, t, mode, allureMonstre)
-		foulee = if avance > 5 then 0 else foulee + avance
-		if foulee > 4.6 then
-			foulee = 0
-			pasMonstre.PlaybackSpeed = 0.72 + math.random() * 0.16
-			pasMonstre:Play()
-		end
 		if joue then
 			peur = math.clamp(1 - (corps.CFrame.Position - r.CFrame.Position).Magnitude / 48, 0, 1)
 			poursuite = mode == "Poursuite" and peur > 0.02
@@ -986,7 +980,7 @@ RunService.RenderStepped:Connect(function(dt)
 	coeur.PlaybackSpeed = 0.85 + peur * 0.85
 	Voix.actualiser(monstre, t, peur, poursuite, muet)
 	actualiserReperes(joue and not bloque and not cache, oeil)
-	Sons.boucle("Poursuite", if poursuite then 0.9 else 0, dt * 2)
+	Traque.actualiser(corps, dt, t, avance, peur, poursuite, muet or not joue)
 	if inspecte then
 		coeur.PlaybackSpeed = 1.7
 	end
@@ -1007,9 +1001,16 @@ RunService.RenderStepped:Connect(function(dt)
 
 	-- La maison vit : bruits aléatoires et orage
 	if joue and t > prochainFrisson and peur < 0.2 and workspace:GetAttribute("LampeTrouvee") then
-		prochainFrisson = t + math.random(22, 48)
-		local choix = ({ "Grincement", "Chuchotement2", "Coups", "GrincementCourt", "Rire", "Goutte", "Friture" })[math.random(7)]
-		Sons.jouer(choix, if choix == "Rire" then 0.22 else 0.45, if choix == "Rire" then 0.8 else 1)
+		prochainFrisson = t + math.random(13, 30)
+		-- Quelque part autour de toi, jamais au même endroit
+		local choix = ({ "Grincement", "Chuchotement2", "Coups", "GrincementCourt", "Rire", "Goutte", "Friture", "Pas", "Poignee", "Chute", "Placard" })[math.random(11)]
+		local a = math.random() * math.pi * 2
+		local lieu = creer("Part", { Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, Transparency = 1, Size = Vector3.one, CFrame = CFrame.new(oeil + Vector3.new(math.cos(a) * 15, math.random(-2, 7), math.sin(a) * 15)) }, workspace)
+		local bruit = creer("Sound", { SoundId = "rbxassetid://" .. Config.Sons[choix], Volume = Sons.niveau(choix, if choix == "Rire" then 0.5 else 0.9), PlaybackSpeed = if choix == "Rire" then 0.8 else 0.85 + math.random() * 0.25, RollOffMinDistance = 9, RollOffMaxDistance = 60 }, lieu)
+		bruit:Play()
+		task.delay(20, function()
+			lieu:Destroy()
+		end)
 	end
 	if t > prochainEclair and not muet and not ailleurs then
 		prochainEclair = t + math.random(18, 40)

@@ -99,7 +99,7 @@ function Carte.son(parent, nom, volume, options)
 	local s = Instance.new("Sound")
 	s.Name = nom
 	s.SoundId = "rbxassetid://" .. Config.Sons[nom]
-	s.Volume = volume or 1
+	s.Volume = math.min(10, (volume or 1) * (Config.Gains[nom] or 1))
 	s.RollOffMaxDistance = 90
 	s.RollOffMinDistance = 8
 	for cle, valeur in options or {} do
@@ -492,7 +492,18 @@ function Carte.bouger(id, ouvrir, claquer)
 	porte.ouverte = ouvrir
 	porte.invite.ActionText = if ouvrir then "Fermer" else "Ouvrir"
 	porte.part.CanCollide = false
-	Carte.jouer(porte.part, if claquer then "Claque" else "GrincementCourt", if claquer then 3 else 0.7)
+	local ton = { PlaybackSpeed = 0.88 + math.random() * 0.24 } -- jamais deux fois le même bruit
+	if claquer then
+		Carte.jouer(porte.part, "Claque", 3, { PlaybackSpeed = 1.3 })
+		Carte.jouer(porte.part, if ouvrir then "Bris" else "Loquet", 1)
+	elseif ouvrir then -- la poignée, puis les gonds qui grincent
+		Carte.jouer(porte.part, "Loquet", 0.9, ton)
+		Carte.jouer(porte.part, "GrincementCourt", 0.9, ton)
+	else -- grincement, puis le battant qui tape dans le cadre
+		Carte.jouer(porte.part, "GrincementCourt", 0.7, ton)
+		Carte.jouer(porte.part, "Claque", 1, { PlaybackSpeed = 0.8 })
+		Carte.jouer(porte.part, "Fermeture", 0.8)
+	end
 	local duree = if claquer then 0.15 else 0.7
 	TweenService:Create(porte.part, TweenInfo.new(duree, Enum.EasingStyle.Quad), { CFrame = if ouvrir then porte.cfOuverte else porte.cfFermee }):Play()
 	task.delay(duree, function()

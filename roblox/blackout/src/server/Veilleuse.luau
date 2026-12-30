@@ -242,7 +242,7 @@ local function pas(dt)
 	local reste = ((point - pos) * PLAT).Magnitude
 	if passage then
 		if passage.porte and reste < 5 and not Carte.portes[passage.id].ouverte then
-			Carte.bouger(passage.id, true)
+			Carte.bouger(passage.id, true, cible ~= nil) -- en chasse, elle enfonce les portes
 			pauseJusqua = t + (if cible then 0.35 else 1)
 		end
 		if reste < 0.3 then
@@ -279,7 +279,6 @@ function Veilleuse.creer()
 	ao.MaxTorque = math.huge
 	ao.Responsiveness = 12
 	ao.Parent = corps
-	Carte.son(corps, "Souffle", 0.9, { Looped = true, RollOffMaxDistance = 45 }):Play()
 	modele:SetAttribute("Mode", "Immobile")
 	modele.Parent = workspace
 	corps:SetNetworkOwner(nil)

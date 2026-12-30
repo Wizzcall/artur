@@ -366,6 +366,12 @@ vraiTask.spawn(function()
 		local dt = math.min(t - avant, 0.5)
 		avant = t
 		jeu:GetService("RunService").Heartbeat:Fire(dt)
+		-- Pas de moteur physique ici : son corps suit la position demandée, sinon ni pas ni distance ne sont testés
+		local lapin = ws:FindFirstChild("Veilleuse")
+		local suivi = lapin and lapin:FindFirstChild("Corps")
+		if suivi and suivi:FindFirstChild("AlignPosition") then
+			suivi.CFrame = suivi.CFrame.Rotation + suivi.AlignPosition.Position
+		end
 		jeu:GetService("RunService").RenderStepped:Fire(dt)
 		ws.AttributeChanged:Fire("Temps")
 		for _, j in joueurs do
@@ -1103,6 +1109,10 @@ local nDeparts = #departs
 agir(seul, "Lancer")
 verifier("partie lancée sur un autre serveur", attendre(function() return #departs == nDeparts + 1 end, 8) and departs[#departs].reserve == true and ws:GetAttribute("Chapitre") == 0 and seul:GetAttribute("Statut") == "Voyage")
 verifier("si Roblox ne répond pas, la partie démarre sur place", attendre(function() return seul:GetAttribute("Statut") == "EnJeu" and ws:GetAttribute("Chapitre") == 1 end, 45))
+-- Bande-son : portes et traque audibles
+for _, nom in { "Loquet", "GrincementCourt", "Claque", "Fermeture", "Pas", "Pas2", "Rale", "Grogne", "Sursaut", "Poursuite", "Approche" } do
+	verifier("son entendu : " .. nom, sonsJoues[nom] ~= nil)
+end
 verifier("aucune erreur de script", #erreurs == 0)
 end, function(e)
 	return tostring(e) .. "\n" .. debug.traceback()
