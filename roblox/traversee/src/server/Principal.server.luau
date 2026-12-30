@@ -240,6 +240,7 @@ local function nettoyer()
 	participants = {}
 end
 
+local manches = 0
 local function jouerManche()
 	if not composer() then
 		return
@@ -328,7 +329,8 @@ local function jouerManche()
 	manche = false
 	nettoyer()
 	workspace:SetAttribute("Traversee", 0)
-	Carte.disposer(1)
+	manches += 1
+	Carte.charger(Config.Lieux[manches % #Config.Lieux + 1])
 end
 
 ------------------------------------------------ joueurs
@@ -407,6 +409,7 @@ Action.OnServerEvent:Connect(function(joueur, id)
 end)
 
 workspace:SetAttribute("Traversee", 0)
+Carte.charger(Config.Lieux[1])
 while true do
 	phase("Attente", Config.Attente)
 	task.wait(Config.Attente)

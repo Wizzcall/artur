@@ -30,11 +30,12 @@ Config.Trainees = {
 	{ id = "Or", prix = 1200, couleurs = { Color3.fromRGB(255, 226, 120), Color3.fromRGB(214, 140, 20) } },
 	{ id = "Arc", prix = 2500, couleurs = { Color3.fromRGB(255, 80, 120), Color3.fromRGB(255, 220, 80), Color3.fromRGB(80, 200, 255), Color3.fromRGB(190, 100, 255) } },
 }
+Config.Lieux = { "Foret", "Montagne", "Ville" } -- une carte différente à chaque manche
 -- La journée avance d'une traversée à l'autre : plein soleil, après-midi dorée, coucher de soleil
 Config.Ambiances = {
-	{ ClockTime = 13.5, Brightness = 3, OutdoorAmbient = Color3.fromRGB(150, 165, 185), FogColor = Color3.fromRGB(190, 224, 250) },
-	{ ClockTime = 16.4, Brightness = 2.7, OutdoorAmbient = Color3.fromRGB(165, 150, 140), FogColor = Color3.fromRGB(252, 226, 180) },
-	{ ClockTime = 17.7, Brightness = 2.2, OutdoorAmbient = Color3.fromRGB(160, 128, 140), FogColor = Color3.fromRGB(255, 186, 150) },
+	{ ClockTime = 14, Brightness = 2.8, OutdoorAmbient = Color3.fromRGB(112, 118, 128) },
+	{ ClockTime = 16.3, Brightness = 2.6, OutdoorAmbient = Color3.fromRGB(118, 112, 110) },
+	{ ClockTime = 17.4, Brightness = 2.3, OutdoorAmbient = Color3.fromRGB(116, 104, 112) },
 }
 -- Musiques APM et bruitages Pro Sound Effects / Roblox, libres dans Roblox
 Config.Sons = {

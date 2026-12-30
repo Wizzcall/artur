@@ -130,6 +130,27 @@ roblox.implementMethod("Workspace", "GetServerTimeNow", horloge)
 roblox.implementMethod("DataModel", "BindToClose", function() end)
 roblox.implementMethod("RunService", "IsStudio", function() return true end)
 roblox.implementMethod("PVInstance", "PivotTo", function(m, cf) m:FindFirstChild("HumanoidRootPart").CFrame = cf end)
+-- Terrain : on garde la surface pour vérifier le relief et l'afficher
+local relief, ecritures = {}, 0
+roblox.implementMethod("Terrain", "Clear", function() relief = {} end)
+roblox.implementMethod("Terrain", "SetMaterialColor", function() end)
+roblox.implementMethod("Terrain", "WriteVoxels", function(_, region, res, mats, pleins)
+	ecritures += 1
+	local t = region.Size
+	assert(res == 4 and #mats == t.X / 4 and #mats[1] == t.Y / 4 and #mats[1][1] == t.Z / 4 and #pleins == #mats, "taille des voxels")
+	local o = region.CFrame.Position - t / 2
+	for x, col in mats do
+		for z = 1, #col[1] do
+			local h, m, eau = -99, nil, false
+			for y = 1, #col do
+				local p = pleins[x][y][z]
+				if p > 0 and col[y][z].Name == "Water" then eau = true
+				elseif p > 0 and p == p then h, m = o.Y + (y - 1 + p) * 4, col[y][z].Name end
+			end
+			relief[(o.X + x * 4 - 2) .. "," .. (o.Z + z * 4 - 2)] = { o.X + x * 4 - 2, h, o.Z + z * 4 - 2, m, eau }
+		end
+	end
+end)
 local mouvements = {}
 roblox.implementMethod("Humanoid", "Move", function(h, d) mouvements[h] = d end)
 local joueurs, stockage = {}, {}
@@ -176,7 +197,7 @@ local function executer(script)
 			return cacheModules[cle]
 		end,
 	}
-	for _, nom in { "Vector2", "Vector3", "CFrame", "Color3", "UDim", "UDim2", "Enum", "NumberSequence", "NumberSequenceKeypoint", "ColorSequence", "ColorSequenceKeypoint", "NumberRange" } do
+	for _, nom in { "Vector2", "Vector3", "CFrame", "Color3", "UDim", "UDim2", "Enum", "NumberSequence", "NumberSequenceKeypoint", "ColorSequence", "ColorSequenceKeypoint", "NumberRange", "Region3" } do
 		env[nom] = (roblox :: any)[nom]
 	end
 	env.Instance = { new = function(classe)
@@ -255,10 +276,47 @@ local fini, erreurTest = xpcall(function()
 	Players.LocalPlayer = nil
 	local lancer = function(s) vraiTask.spawn(proteger, executer, s) end
 	lancer(jeu:GetService("ServerScriptService").Server.Principal)
-	verifier("champ construit", attendre(function() return ws:FindFirstChild("Vallee") ~= nil and ws:GetAttribute("Phase") == "Attente" end, 10))
-	local champ = ws.Vallee
-	print("  pièces du décor : " .. #champ:GetDescendants())
-	verifier("décor léger pour téléphone", #champ:GetDescendants() < 2500)
+	verifier("champ construit", attendre(function() return ws:FindFirstChild("Piste") ~= nil and ws:GetAttribute("Phase") == "Attente" end, 10))
+	local champ = ws.Piste
+	-- Chaque lieu : poids, piste plate, obstacles bien placés
+	local Carte = cacheModules[jeu:GetService("ServerScriptService").Server.Carte:GetFullName()]
+	for _, nom in Config.Lieux do
+		verifier("nom du lieu " .. nom, Textes.Mots[nom] ~= nil)
+		Carte.charger(nom)
+		local n = 0
+		for _, p in champ:GetDescendants() do if p:IsA("BasePart") then n += 1 end end
+		local plate, colonnes, hMax = true, 0, 0
+		for _, c in relief do
+			colonnes += 1
+			hMax = math.max(hMax, c[2])
+			if math.abs(c[1]) < 60 and math.abs(c[3]) < 146 and (math.abs(c[2]) > 0.01 or c[5]) then plate = false end
+		end
+		print("  " .. nom .. " : " .. n .. " pièces, " .. #Carte.Obstacles .. " obstacles, relief jusqu'à " .. math.floor(hMax))
+		verifier("piste plate, décor léger", plate and n < 2500 and (nom == "Ville" or colonnes == 144 * 172))
+		local ok = #Carte.Obstacles >= 12
+		for _, o in Carte.Obstacles do if math.abs(o[1]) > 62 or math.abs(o[2]) > 112 then ok = false end end
+		local gene = 0 -- rien de massif ne doit déborder du décor sur la piste (feuillages en hauteur permis)
+		for _, p in champ[nom]:GetDescendants() do
+			if p:IsA("BasePart") and (string.find(p.Name, "Boulder") or string.find(p.Name, "Fallen") or string.find(p.Name, "Bldg")) then
+				local c, r = p.CFrame.Position, math.max(p.Size.X, p.Size.Z) / 2
+				if math.abs(c.X) - r < 60 and math.abs(c.Z) - r < 146 and not string.find(p.Name, "Bldg") then gene += 1 end
+				if string.find(p.Name, "Bldg") and math.abs(c.X) < 62 and math.abs(c.Z) < 147 then gene += 1 end
+			end
+		end
+		verifier("rien ne déborde sur la piste (" .. gene .. ")", gene == 0)
+		verifier("obstacles sur la piste, camps dégagés", ok)
+		if process.args[1] == "apercu" then
+			local l, sol = {}, {}
+			for _, p in champ:GetDescendants() do
+				if p:IsA("BasePart") and p.Transparency < 0.95 then
+					table.insert(l, { n = p.Name, k = p.ClassName, c = { p.Color.R, p.Color.G, p.Color.B }, m = p.Material.Name, t = p.Transparency, s = { p.Size.X, p.Size.Y, p.Size.Z }, cf = { p.CFrame:GetComponents() } })
+				end
+			end
+			for _, c in relief do table.insert(sol, { c[1], c[2], c[3], c[4], c[5] }) end
+			fs.writeFile(process.args[2] .. "/" .. nom .. ".json", require("@lune/serde").encode("json", { parts = l, sol = sol }))
+		end
+	end
+	Carte.charger("Foret")
 	local a, ra = ajouter("Alice", 1, "fr-fr")
 	Players.LocalPlayer = a
 	lancer(jeu:GetService("StarterPlayer").StarterPlayerScripts.Client.Principal)
@@ -289,18 +347,6 @@ local fini, erreurTest = xpcall(function()
 		return e
 	end
 		local sortie = process.args[2]
-		local function scene(nom)
-			local l = {}
-			for _, p in ws:GetDescendants() do
-				if p:IsA("BasePart") and p.Transparency < 0.95 and p.ClassName ~= "Terrain" then
-					local e = { c = { p.Color.R, p.Color.G, p.Color.B }, m = p.Material.Name, t = p.Transparency, r = p:IsA("Part") and p.Shape.Name == "Ball", s = { p.Size.X, p.Size.Y, p.Size.Z }, cf = { p.CFrame:GetComponents() } }
-					local i = p:FindFirstChildOfClass("PointLight")
-					if i then e.l = { i.Color.R, i.Color.G, i.Color.B, i.Range, i.Brightness } end
-					table.insert(l, e)
-				end
-			end
-			fs.writeFile(sortie .. "/" .. nom .. ".json", require("@lune/serde").encode("json", { parts = l }))
-		end
 		local function ecran(nom)
 			fs.writeFile(sortie .. "/ui_" .. nom .. ".json", require("@lune/serde").encode("json", noeud(gui)))
 		end
@@ -314,14 +360,6 @@ local fini, erreurTest = xpcall(function()
 		attendre(function() return ws:GetAttribute("Phase") == "Course" end, 25)
 		vraiTask.wait(0.05)
 		ecran("jeu")
-		-- un corps simple pour voir le masque
-		local m = corpsDe("Modele")
-		m.Head.Size, m.HumanoidRootPart.Size = Vector3.new(1.2, 1.2, 1.2), Vector3.new(2, 4, 1)
-		m.HumanoidRootPart.Color = roblox.Color3.fromRGB(60, 120, 210)
-		m.Parent = ws
-		m.HumanoidRootPart.CFrame, m.Head.CFrame = CFrame.new(0, 2.6, -40), CFrame.new(0, 5.2, -40)
-		cacheModules[jeu:GetService("ServerScriptService").Server.Costume:GetFullName()].chasseur(m)
-		scene("champ")
 		process.exit(0)
 	end
 	verifier("la manche démarre seul avec des robots", attendre(function() return ws:GetAttribute("Phase") == "Tirage" end, 25))
@@ -411,6 +449,7 @@ local fini, erreurTest = xpcall(function()
 		coureursGagnent += if ws:GetAttribute("Coureurs") > 0 then 1 else 0
 	end
 	print("  Alice a commencé en chasseur : " .. tostring(debutChasseur) .. " ; coureurs gagnants " .. coureursGagnent .. "/4")
+	verifier("les cartes changent", ecritures > 60)
 	verifier("les manches s'enchaînent", ws:GetAttribute("Phase") == "Resultats")
 	Players.PlayerRemoving:Fire(a)
 	table.remove(joueurs, 1)

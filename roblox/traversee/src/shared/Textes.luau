@@ -1,6 +1,9 @@
 -- { français, anglais, allemand, espagnol }
 local Mots = {
 	Attente = { "La manche commence bientôt", "Round starting soon", "Runde beginnt bald", "La ronda empieza pronto" },
+	Foret = { "La forêt du lac", "Lake forest", "Wald am See", "El bosque del lago" },
+	Montagne = { "La montagne enneigée", "Snowy mountain", "Verschneiter Berg", "La montaña nevada" },
+	Ville = { "Le centre-ville", "Downtown", "Innenstadt", "El centro" },
 	Tirage = { "Qui va attraper ?", "Who will be the catcher?", "Wer wird Fänger?", "¿Quién atrapa?" },
 	Designe = { "%s attrape !", "%s is the catcher!", "%s ist der Fänger!", "¡%s atrapa!" },
 	TonRoleCoureur = { "COURS JUSQU'À LA LIGNE !", "RUN TO THE LINE!", "LAUF ZUR LINIE!", "¡CORRE HASTA LA LÍNEA!" },

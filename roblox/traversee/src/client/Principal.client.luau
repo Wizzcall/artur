@@ -45,6 +45,9 @@ local nbChasseurs = texte(barre, { Position = UDim2.new(1, -104, 0, 24), Size = 
 local grand = texte(gui, { Name = "Grand", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.3), Size = UDim2.new(0.92, 0, 0, 70), TextSize = 54, Font = Style.Titre, TextTransparency = 1, TextStrokeTransparency = 1, TextScaled = true })
 creer("UITextSizeConstraint", { MaxTextSize = 58 }, grand)
 local sous = texte(gui, { Name = "Sous", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.3, 50), Size = UDim2.new(0.86, 0, 0, 44), TextSize = 20, TextWrapped = true, TextTransparency = 1, TextStrokeTransparency = 1 })
+-- Neige : un nuage de flocons suit la caméra, seulement en montagne
+local nuage = creer("Part", { Name = "Neige", Anchored = true, CanCollide = false, CanTouch = false, CanQuery = false, Transparency = 1, Size = Vector3.new(110, 1, 110) }, workspace)
+local flocons = creer("ParticleEmitter", { Enabled = false, Rate = 260, Lifetime = NumberRange.new(5, 7), Speed = NumberRange.new(7, 11), EmissionDirection = Enum.NormalId.Bottom, SpreadAngle = Vector2.new(14, 14), Size = NumberSequence.new(0.16), Color = ColorSequence.new(Color3.new(1, 1, 1)), LightInfluence = 1, WindAffectsDrag = true, Drag = 0.4 }, nuage)
 local fil = 0
 local function annoncer(titre, detail, couleur, duree)
 	fil += 1
@@ -223,7 +226,10 @@ RunService.RenderStepped:Connect(function(dt)
 	-- Barre du haut
 	chrono.Text = string.format("%d:%02d", math.floor(math.ceil(reste) / 60), math.ceil(reste) % 60)
 	chrono.TextColor3 = if phase == "Course" and reste < 10 then CORAIL else Style.Ivoire
-	etape.Text = if n > 0 then T("Traversee", n .. " / " .. Config.Traversees) else T("Attente")
+	local lieu = workspace:GetAttribute("Lieu")
+	flocons.Enabled = lieu == "Montagne"
+	nuage.CFrame = CFrame.new(camera.CFrame.Position + Vector3.new(0, 26, 0))
+	etape.Text = if n > 0 then T("Traversee", n .. " / " .. Config.Traversees) else T("Attente") .. (if lieu then " · " .. T(lieu) else "")
 	nbCoureurs.Text = if n > 0 then "🏃 " .. (workspace:GetAttribute("Coureurs") or 0) else ""
 	nbChasseurs.Text = if n > 0 then (workspace:GetAttribute("Chasseurs") or 0) .. " ✋" else ""
 	boutonBoutique.Visible = phase == "Attente" or phase == "Resultats" or monRole == "Attente"
