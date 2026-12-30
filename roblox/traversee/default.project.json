@@ -12,11 +12,6 @@
         "$path": "src/server"
       }
     },
-    "ServerStorage": {
-      "Modeles": {
-        "$path": "assets/Modeles.rbxm"
-      }
-    },
     "StarterPlayer": {
       "$properties": {
         "CharacterWalkSpeed": 14,

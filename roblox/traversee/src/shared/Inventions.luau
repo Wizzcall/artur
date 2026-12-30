@@ -4,14 +4,14 @@ local V, A, rgb, pi = Vector3.new, CFrame.Angles, Color3.fromRGB, math.pi
 local BLANC, OR = rgb(255, 250, 242), rgb(255, 200, 74)
 local DEBOUT, FACE = A(0, 0, pi / 2), A(0, pi / 2, 0) -- cylindre vertical ; disque tourné vers l'avant
 
-local origine, modele
+local origine, modele, echelle
 local function poser(classe, forme, taille, cf, couleur, neon, transparence)
 	local p = Instance.new(classe)
 	if forme then
 		p.Shape = forme
 	end
 	p.Name = if modele:FindFirstChild("Handle") then "Piece" else "Handle"
-	p.Size, p.CFrame, p.Color, p.Transparency = taille, origine * cf, couleur, transparence or 0
+	p.Size, p.CFrame, p.Color, p.Transparency = taille * echelle, origine * (cf + cf.Position * (echelle - 1)), couleur, transparence or 0
 	p.Material = if neon then Enum.Material.Neon else Enum.Material.SmoothPlastic
 	p.CanCollide, p.CanTouch, p.CanQuery, p.Massless, p.Anchored, p.CastShadow = false, false, false, true, true, false
 	p.Parent = modele
@@ -226,6 +226,118 @@ local DESSINS = {
 		end
 	end,
 
+	------------------------------------------------ armes exclusives
+	-- Solaris : la lame du soleil levant
+	Solaris = function()
+		local FEU, CLAIR, CREME = rgb(255, 176, 30), rgb(255, 240, 150), rgb(250, 244, 230)
+		poignee(rgb(90, 50, 20), OR, CLAIR, 2)
+		disque(0.24, 1.5, CFrame.new(0, 1.6, 0), OR)
+		disque(0.34, 1.14, CFrame.new(0, 1.6, 0), CLAIR, true)
+		disque(0.42, 0.6, CFrame.new(0, 1.6, 0), OR)
+		for k = 0, 11 do
+			if k ~= 0 and k ~= 6 then
+				pique(math.sin(-k * pi / 6) * -0.7, 1.6 + math.cos(k * pi / 6) * 0.7, 0.32, if k % 2 == 0 then 1.05 else 0.6, 0.18, -k * pi / 6, if k % 2 == 0 then OR else FEU, k % 2 == 1)
+			end
+		end
+		for s = -1, 1, 2 do -- deux croissants dressés
+			for k = 0, 5 do
+				local a, b = k * 0.24, (k + 1) * 0.24
+				trait(s * (0.35 + math.sin(a) * 0.62), 2.25 + k * 0.34, s * (0.35 + math.sin(b) * 0.62), 2.25 + (k + 1) * 0.34, 0.34 - k * 0.035, 0.16, CREME)
+				trait(s * (0.52 + math.sin(a) * 0.62), 2.25 + k * 0.34, s * (0.5 + math.sin(b) * 0.6), 2.25 + (k + 1) * 0.34, 0.1, 0.1, FEU, true)
+			end
+			pique(s * 0.95, 4.25, 0.2, 0.6, 0.14, -s * 0.05, FEU, true)
+		end
+		lame(2.2, 2.5, 0.62, CREME, OR, FEU)
+		for k = 0, 2 do
+			bloc(0.26, 0.26, 0.32, CFrame.new(0, 2.7 + k * 0.72, 0) * A(0, 0, pi / 4), CLAIR, true)
+		end
+	end,
+	-- Abysse : le trident des grands fonds
+	Abysse = function()
+		local EAU, CLAIR, FOND = rgb(20, 220, 200), rgb(150, 255, 236), rgb(10, 52, 74)
+		tube(5, 0.24, CFrame.new(0, 1.1, 0), FOND)
+		for k = 0, 9 do -- la spirale lumineuse
+			bloc(0.3, 0.07, 0.3, CFrame.new(0, -1 + k * 0.42, 0) * A(0, k, 0.55), if k % 2 == 0 then EAU else FERCLAIR, k % 2 == 0)
+		end
+		pointe(0.4, 0.8, 0.28, CFrame.new(0, -1.35, 0) * A(0, 0, pi), FERCLAIR)
+		bloc(0.7, 0.7, 0.5, CFrame.new(0, 3.5, 0) * A(0, 0, pi / 4), FOND)
+		boule(0.62, CFrame.new(0, 3.5, 0), CLAIR, true)
+		for s = -1, 1, 2 do
+			trait(0, 3.4, s * 0.62, 3.55, 0.34, 0.26, FOND)
+			trait(s * 0.6, 3.5, s * 0.98, 4.1, 0.32, 0.24, FOND)
+			trait(s * 0.98, 4.05, s * 0.9, 4.7, 0.28, 0.22, FOND)
+			trait(s * 0.8, 3.85, s * 0.8, 4.6, 0.09, 0.28, EAU, true)
+			pique(s * 0.9, 4.65, 0.44, 1.15, 0.18, s * 0.08, EAU, true)
+			pique(s * 0.9, 4.65, 0.26, 0.8, 0.26, s * 0.08, FOND)
+			pique(s * 1.02, 4.4, 0.3, 0.6, 0.18, -s * 1.9, FERCLAIR)
+			pique(s * 0.6, 3.4, 0.34, 0.85, 0.2, -s * 2, FOND) -- nageoires
+			pique(s * 0.45, 3.2, 0.26, 0.6, 0.16, -s * 2.3, EAU, true)
+		end
+		lame(3.8, 1.2, 0.5, FOND, EAU, CLAIR)
+	end,
+	-- Ronce : la rapière et sa rose
+	Ronce = function()
+		local ROSE, SOMBRE, TIGE, SEVE = rgb(255, 60, 120), rgb(150, 10, 60), rgb(24, 70, 48), rgb(120, 255, 140)
+		poignee(TIGE, OR, ROSE)
+		for r = 0, 2 do -- les pétales, de plus en plus serrés
+			for k = 0, 6 - r do
+				local a = k * 2 * pi / (7 - r) + r * 0.4
+				local d = 0.72 - r * 0.22
+				local petale = CFrame.new(math.cos(a) * d, 1.2 + math.sin(a) * d, -r * 0.14) * A(0, 0, a) * A(0, 0.5 + r * 0.25, 0)
+				disque(0.12, 0.86 - r * 0.14, petale, if (k + r) % 2 == 0 then ROSE:Lerp(SOMBRE, 0.3) else SOMBRE:Lerp(ROSE, 0.12))
+				disque(0.09, 0.94 - r * 0.14, petale * CFrame.new(0, 0, 0.03), ROSE, true)
+			end
+		end
+		boule(0.44, CFrame.new(0, 1.2, -0.34), ROSE, true)
+		for s = -1, 1, 2 do
+			pique(s * 0.7, 0.95, 0.55, 1.1, 0.12, -s * 1.9, TIGE)
+			pique(s * 0.7, 0.95, 0.14, 0.9, 0.18, -s * 1.9, SEVE, true)
+		end
+		lame(1.7, 3.3, 0.4, rgb(60, 14, 40), rgb(230, 200, 214), ROSE)
+		for k = 0, 11 do -- la tige épineuse s'enroule
+			local a, y = k * 0.95, 1.9 + k * 0.26
+			bloc(0.13, 0.44, 0.13, CFrame.new(math.cos(a) * 0.3, y, math.sin(a) * 0.22) * A(0, 0, math.sin(a) * 0.75), TIGE)
+			if k % 2 == 0 then
+				pique(math.cos(a) * 0.34, y, 0.17, 0.4, 0.12, if math.cos(a) > 0 then -1.2 else 1.2, SEVE, true)
+			end
+		end
+	end,
+	-- Infini : la lame de la roue, une chance sur cent mille
+	Infini = function()
+		local function arc(u)
+			return Color3.fromHSV(u % 1, 0.62, 1)
+		end
+		poignee(rgb(18, 16, 28), BLANC, rgb(255, 120, 240), 2)
+		for k = 0, 23 do -- le signe de l'infini
+			local function p(t)
+				local d = 1 + math.sin(t) ^ 2
+				return 1.25 * math.cos(t) / d, 1.5 + 1.5 * math.sin(t) * math.cos(t) / d
+			end
+			local x1, y1 = p(k * pi / 12)
+			local x2, y2 = p((k + 1) * pi / 12)
+			trait(x1, y1, x2, y2, 0.26, 0.24, BLANC)
+			trait(x1, y1, x2, y2, 0.13, 0.34, arc(k / 24), true)
+		end
+		boule(0.5, CFrame.new(0, 1.5, 0), BLANC, true)
+		for k = 0, 9 do
+			local l, y = 0.98 - k * 0.045, 2.15 + k * 0.33
+			bloc(l, 0.35, 0.12, CFrame.new(0, y, 0), arc(k / 11), true)
+			bloc(l * 0.74, 0.35, 0.26, CFrame.new(0, y, 0), rgb(16, 14, 26))
+			bloc(0.1, 0.35, 0.32, CFrame.new(0, y, 0), BLANC, true)
+			if k % 2 == 1 then
+				for s = -1, 1, 2 do
+					pique(s * l * 0.42, y - 0.1, 0.32, 0.75, 0.16, -s * 0.75, arc(k / 11 + 0.08), true)
+				end
+			end
+		end
+		pointe(0.54, 1.3, 0.12, CFrame.new(0, 5.28, 0), arc(0.92), true)
+		pointe(0.34, 0.95, 0.26, CFrame.new(0, 5.28, 0), rgb(16, 14, 26))
+		for k = 0, 7 do -- éclats en orbite
+			local a = k * pi / 4
+			bloc(0.16, 0.16, 0.16, CFrame.new(math.cos(a) * 1.25, 3.5 + math.sin(a) * 1.1, 0) * A(a, a, pi / 4), arc(k / 8), true)
+		end
+	end,
+
 	------------------------------------------------ objets : métal sombre et lumière
 	Soin = function()
 		local VIE = rgb(80, 255, 150)
@@ -322,10 +434,10 @@ local DESSINS = {
 	end,
 }
 
-local EPEES = { Nocturne = true, Voltage = true, Comete = true, Glaciale = true, Faucheuse = true, Eclipse = true }
--- Construit l'objet autour de `cf` ; la première pièce s'appelle Handle
-function Inventions.batir(id, cf)
-	origine, modele = cf or CFrame.new(), Instance.new("Model")
+local EPEES = { Nocturne = true, Voltage = true, Comete = true, Glaciale = true, Faucheuse = true, Eclipse = true, Solaris = true, Abysse = true, Ronce = true, Infini = true }
+-- Construit l'objet autour de `cf`, agrandi `taille` fois ; la première pièce s'appelle Handle
+function Inventions.batir(id, cf, taille)
+	origine, modele, echelle = cf or CFrame.new(), Instance.new("Model"), taille or 1
 	modele.Name = id
 	DESSINS[id]()
 	return modele

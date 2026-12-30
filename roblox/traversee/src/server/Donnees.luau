@@ -15,12 +15,12 @@ if not ok then
 end
 
 local function defaut()
-	return { Pieces = 0, Victoires = 0, Trainee = "", Chapeau = "", Arme = "Nocturne", Objet = "Soin", Ailes = "", Possede = "Nocturne,Soin" }
+	return { Pieces = 0, Victoires = 0, Prises = 0, Temps = 0, Trainee = "", Chapeau = "", Arme = "Nocturne", Objet = "Soin", Ailes = "", Possede = "Nocturne,Soin", Tour = 0, Tours = 0 }
 end
 
 local function publier(joueur)
 	local d = profils[joueur].data
-	for _, cle in { "Pieces", "Victoires", "Trainee", "Chapeau", "Arme", "Objet", "Ailes", "Possede" } do
+	for _, cle in { "Pieces", "Victoires", "Prises", "Temps", "Trainee", "Chapeau", "Arme", "Objet", "Ailes", "Possede", "Tour", "Tours" } do
 		joueur:SetAttribute(cle, d[cle])
 	end
 	local stats = joueur:FindFirstChild("leaderstats")

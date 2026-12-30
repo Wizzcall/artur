@@ -1,16 +1,16 @@
--- Identité visuelle : Nouvel An : bleu nuit, rose, or et ampoules, tout en rondeur.
+-- Identité visuelle : ardoise sombre, liserés de couleur, lettres épaisses.
 local Style = {}
 
 Style.Ivoire = Color3.fromRGB(255, 255, 255)
-Style.Gris = Color3.fromRGB(214, 212, 250)
-Style.Sang = Color3.fromRGB(232, 36, 118)
+Style.Gris = Color3.fromRGB(186, 194, 212)
+Style.Sang = Color3.fromRGB(214, 48, 60)
 Style.Or = Color3.fromRGB(255, 210, 74)
-Style.Nuit = Color3.fromRGB(92, 60, 200)
-Style.Encre = Color3.fromRGB(20, 16, 58)
-Style.Ciel = Color3.fromRGB(36, 116, 250)
+Style.Nuit = Color3.fromRGB(44, 48, 62)
+Style.Encre = Color3.fromRGB(22, 24, 32)
+Style.Ciel = Color3.fromRGB(56, 140, 236)
 Style.Corail = Color3.fromRGB(255, 120, 80)
-Style.Titre = Enum.Font.FredokaOne
-Style.Machine = Enum.Font.FredokaOne
+Style.Titre = Enum.Font.GothamBlack
+Style.Machine = Enum.Font.GothamBlack
 Style.Texte = Enum.Font.GothamBold
 
 function Style.creer(classe, props, parent)
@@ -40,23 +40,13 @@ function Style.lisere(o, epaisseur)
 	return Style.creer("UIStroke", { Color = Style.Encre, Thickness = epaisseur, LineJoinMode = Enum.LineJoinMode.Round }, o)
 end
 
--- Rangée d'ampoules dorées sur le bord supérieur d'un cadre large de `largeur`
-function Style.ampoules(o, largeur, z, k)
-	k = k or 1
-	local n = math.floor(largeur / (22 * k))
-	for i = 0, n do
-		local a = Style.creer("Frame", { Name = "Lampe", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(12 + i * (largeur - 24) / n, 0), Size = UDim2.fromOffset(10 * k, 10 * k), BackgroundColor3 = if i % 2 == 0 then Style.Or else Style.Ivoire, BorderSizePixel = 0, ZIndex = z or 4 }, o)
-		Style.arrondir(a, "rond")
-	end
-end
-
 -- Dégradé vertical, multiplié par la couleur du cadre
 function Style.degrade(o, haut, bas)
 	return Style.creer("UIGradient", { Rotation = 90, Color = ColorSequence.new(haut, bas) }, o)
 end
 -- Bouton en relief : dessus clair, tranche sombre en bas
 function Style.relief(o)
-	local B, F, S = Color3.new(1, 1, 1), Color3.fromRGB(222, 218, 236), Color3.fromRGB(150, 140, 180)
+	local B, F, S = Color3.new(1, 1, 1), Color3.fromRGB(206, 210, 220), Color3.fromRGB(130, 134, 148)
 	return Style.creer("UIGradient", { Rotation = 90, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, B), ColorSequenceKeypoint.new(0.87, F), ColorSequenceKeypoint.new(0.871, S), ColorSequenceKeypoint.new(1, S) }) }, o)
 end
 -- Pièce d'or dessinée, sans image
@@ -93,6 +83,26 @@ function Style.porteMonnaie(parent, nom, props)
 	return Style.texte(f, { Name = "Nombre", Position = UDim2.fromOffset(h, 0), Size = UDim2.new(1, -h - 8, 1, 0), TextSize = h * 0.56, Font = Style.Titre, Text = "0" })
 end
 
+-- Tuile sombre du menu : dégradé d'ardoise, liseré noir, mot en bas ; l'icône se dessine dedans
+function Style.tuile(parent, nom, x, y, mot, clic)
+	local b = Style.creer("TextButton", { Name = nom, Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(72, 64), Text = "", AutoButtonColor = true, Modal = true, BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0 }, parent)
+	Style.arrondir(b, 10)
+	Style.degrade(b, Color3.fromRGB(62, 67, 84), Color3.fromRGB(26, 28, 38))
+	Style.contour(b, Color3.fromRGB(10, 11, 16), 2.5, 0)
+	local t = Style.texte(b, { Name = "Mot", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -5), Size = UDim2.new(1, 0, 0, 14), TextSize = 11, Font = Style.Titre, Text = mot, ZIndex = 3 })
+	Style.lisere(t, 1.5)
+	b.Activated:Connect(clic)
+	return b, t
+end
+-- Pastille rouge « ! »
+function Style.alerte(b)
+	local p = Style.creer("Frame", { Name = "Nouveau", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -5, 0, 5), Size = UDim2.fromOffset(21, 21), BackgroundColor3 = Color3.fromRGB(226, 52, 56), BorderSizePixel = 0, ZIndex = 4 }, b)
+	Style.arrondir(p, "rond")
+	Style.contour(p, Style.Ivoire, 2, 0)
+	Style.texte(p, { Size = UDim2.fromScale(1, 1), TextSize = 14, Font = Style.Titre, Text = "!" })
+	return p
+end
+
 function Style.texte(parent, props)
 	local base = {
 		BackgroundTransparency = 1,
@@ -126,7 +136,7 @@ function Style.bouton(parent, props, plein, clic)
 	local b = Style.creer("TextButton", base, parent)
 	Style.arrondir(b, 14)
 	Style.relief(b)
-	Style.contour(b, Style.Ivoire, 2.5, 0)
+	Style.contour(b, Color3.fromRGB(10, 11, 16), 2.5, 0)
 	b.Activated:Connect(clic)
 	return b
 end

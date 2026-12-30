@@ -44,7 +44,87 @@ function Effets.coup(pos, portee, couleur)
 	end)
 end
 
--- La fusée du Grand Bouquet : elle file droit devant et éclate au bout
+------------------------------------------------ chaque arme frappe à sa façon ; une seule lueur douce, jamais de clignotement
+local function eclat(forme, taille, cf, couleur, tr)
+	return creer("Part", { Name = "Eclat", Shape = forme or Enum.PartType.Block, Anchored = true, CanCollide = false, CanTouch = false, CanQuery = false, CastShadow = false, Material = Enum.Material.Neon, Color = couleur, Transparency = tr or 0, Size = taille, CFrame = cf }, workspace)
+end
+local V, A, PI = Vector3.new, CFrame.Angles, math.pi
+local FRAPPES = {}
+function FRAPPES.eclairs(sol, r, couleur, p)
+	for k = 0, 6 do -- des arcs électriques partent en étoile
+		local a, prec = k * 2 * PI / 7 + math.random() * 0.5, sol + V(0, 2.5, 0)
+		for q = 1, 4 do
+			local d = r * q / 4
+			local b = a + (math.random() - 0.5) * 0.7
+			local pt = sol + V(math.cos(b) * d, 0.4 + math.random() * 3 * (1 - q / 5), math.sin(b) * d)
+			local e = eclat(nil, V(0.22, 0.22, (pt - prec).Magnitude), CFrame.lookAt((pt + prec) / 2, pt), if q % 2 == 0 then couleur else couleur:Lerp(BLANC, 0.6))
+			animer(e, 0.4, { Transparency = 1, Size = V(0.02, 0.02, e.Size.Z) })
+			table.insert(p, e)
+			prec = pt
+		end
+	end
+end
+function FRAPPES.piques(sol, r, couleur, p)
+	for k = 0, 17 do -- des lames jaillissent du sol
+		local a, d = k * 2.4, r * (0.35 + 0.65 * k / 17)
+		local h = 2.6 + math.random() * 2.4
+		local cf = CFrame.new(sol + V(math.cos(a) * d, 0, math.sin(a) * d)) * A(math.sin(a) * 0.35, a, -math.cos(a) * 0.35)
+		local e = eclat(nil, V(0.7, 0.2, 0.7), cf * CFrame.new(0, -0.6, 0) * A(0, PI / 4, 0), if k % 3 == 0 then couleur:Lerp(BLANC, 0.55) else couleur)
+		animer(e, 0.16, { Size = V(0.55, h, 0.55), CFrame = cf * CFrame.new(0, h / 2 - 0.3, 0) * A(0, PI / 4, 0) })
+		task.delay(0.42, function()
+			animer(e, 0.25, { Size = V(0.05, h, 0.05), Transparency = 1 })
+		end)
+		table.insert(p, e)
+	end
+end
+function FRAPPES.croissants(sol, r, couleur, p)
+	for s = -1, 1, 2 do -- deux lames d'énergie balaient tout autour
+		for k = 0, 10 do
+			local a = k / 10 * 2.5 + (if s == 1 then 0 else PI)
+			local l = math.sin(k / 10 * PI)
+			local function cf(d)
+				return CFrame.new(sol + V(0, 2.4 + s * 0.5, 0)) * A(s * 0.16, a, 0) * CFrame.new(0, 0, d)
+			end
+			local e = eclat(nil, V(r * 0.09, 0.16, 0.3 + l * 1.5), cf(r * 0.25), couleur:Lerp(BLANC, l * 0.4), 0.05)
+			animer(e, 0.45, { CFrame = cf(r * 0.95), Size = V(r * 0.26, 0.05, 0.2 + l * 0.9), Transparency = 1 })
+			table.insert(p, e)
+		end
+	end
+end
+function FRAPPES.astre(sol, r, couleur, p)
+	local c = sol + V(0, 2.6, 0)
+	local boule = eclat(Enum.PartType.Ball, V(2, 2, 2), CFrame.new(c), couleur, 0.35)
+	animer(boule, 0.45, { Size = V(r, r, r) * 1.7, Transparency = 1 })
+	table.insert(p, boule)
+	for k = 0, 11 do -- une couronne de rayons
+		local cf = CFrame.new(c) * A(0, k * PI / 6, 0) * A(if k % 2 == 0 then 0.25 else -0.1, 0, 0)
+		local e = eclat(nil, V(0.5, 0.5, 1), cf * CFrame.new(0, 0, 1), if k % 2 == 0 then couleur else couleur:Lerp(BLANC, 0.6))
+		animer(e, 0.4, { Size = V(0.06, 0.06, r * 0.9), CFrame = cf * CFrame.new(0, 0, r * 0.75), Transparency = 1 })
+		table.insert(p, e)
+	end
+end
+local STYLES = { Nocturne = "croissants", Voltage = "eclairs", Comete = "piques", Glaciale = "piques", Faucheuse = "croissants", Eclipse = "astre", Solaris = "astre", Abysse = "croissants", Ronce = "piques", Infini = "astre", Piege = "eclairs" }
+function Effets.frappe(pos, portee, couleur, arme)
+	Effets.coup(pos, portee, couleur)
+	local style = STYLES[arme]
+	if not style then
+		return
+	end
+	local p, sol = {}, Vector3.new(pos.X, math.max(0.2, pos.Y - 2.8), pos.Z)
+	FRAPPES[style](sol, portee, couleur, p)
+	if arme == "Infini" then
+		FRAPPES.eclairs(sol, portee, Color3.fromRGB(120, 230, 255), p)
+	end
+	local lueur = creer("PointLight", { Color = couleur, Range = portee * 1.6, Brightness = 3 }, p[1])
+	animer(lueur, 0.45, { Brightness = 0 })
+	task.delay(0.9, function()
+		for _, o in p do
+			o:Destroy()
+		end
+	end)
+end
+
+-- Le rayon des armes qui tirent : il file droit devant et éclate au bout
 function Effets.tir(pos, trajet, couleur)
 	local boule = creer("Part", { Name = "Tir", Shape = Enum.PartType.Ball, Anchored = true, CanCollide = false, CanTouch = false, CanQuery = false, CastShadow = false, Material = Enum.Material.Neon, Color = couleur, Size = Vector3.new(1.6, 1.6, 1.6), CFrame = CFrame.new(pos) }, workspace)
 	animer(boule, 0.45, { CFrame = CFrame.new(pos + trajet) })
@@ -87,29 +167,6 @@ function Effets.arrivee(visible, sens, t)
 	zone.CFrame = CFrame.new(0, 0.18, (P + C / 2) * sens)
 end
 
--- Bateaux : léger roulis
-local flotte, lieuVu = {}, nil
-function Effets.flotter(lieu, t)
-	if lieu ~= lieuVu then
-		local piste = workspace:FindFirstChild("Piste")
-		local decor = piste and lieu and piste:FindFirstChild(lieu)
-		if not decor then
-			return
-		end
-		lieuVu, flotte = lieu, {}
-		for _, m in decor:GetChildren() do
-			if m.Name == "Flotte" then
-				table.insert(flotte, { m, m:GetPivot() })
-			end
-		end
-	end
-	for i, f in flotte do
-		if f[1].Parent then
-			f[1]:PivotTo(f[2] * CFrame.new(0, math.sin(t * 1.1 + i) * 0.7, 0) * CFrame.Angles(math.sin(t * 0.8 + i) * 0.05, 0, math.sin(t * 0.9 + i * 2) * 0.07))
-		end
-	end
-end
-
 local PAPIERS = { Color3.fromRGB(240, 44, 128), Color3.fromRGB(255, 210, 74), Color3.fromRGB(255, 255, 255), Color3.fromRGB(60, 140, 255) }
 function Effets.confettis(gui)
 	local nappe = creer("Frame", { Name = "Confettis", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 8 }, gui)
@@ -125,6 +182,7 @@ end
 
 -- Feux d'artifice autour de la piste : une fusée monte, puis une gerbe retombe doucement (jamais de flash)
 local TEINTES = { Color3.fromRGB(255, 80, 150), Color3.fromRGB(255, 214, 80), Color3.fromRGB(90, 220, 255), Color3.fromRGB(150, 255, 140), Color3.fromRGB(200, 130, 255), Color3.fromRGB(255, 150, 70) }
+Effets.centre = Vector3.zero -- là où est le joueur : la piste ou le lobby
 local prochain, vol = 0, 0
 local function feu()
 	if vol >= 7 then -- reste fluide sur téléphone
@@ -139,13 +197,13 @@ local function feu()
 		x, z = (L + math.random(110, 190)) * cote, math.random(-160, 160)
 	end
 	local haut = math.random(85, 165)
-	local p = creer("Part", { Name = "Fusee", Shape = Enum.PartType.Ball, Anchored = true, CanCollide = false, CanTouch = false, CanQuery = false, CastShadow = false, Material = Enum.Material.Neon, Color = Color3.fromRGB(255, 226, 150), Size = Vector3.new(1.6, 1.6, 1.6), CFrame = CFrame.new(x, -20, z) }, workspace)
+	local p = creer("Part", { Name = "Fusee", Shape = Enum.PartType.Ball, Anchored = true, CanCollide = false, CanTouch = false, CanQuery = false, CastShadow = false, Material = Enum.Material.Neon, Color = Color3.fromRGB(255, 226, 150), Size = Vector3.new(1.6, 1.6, 1.6), CFrame = CFrame.new(Effets.centre + Vector3.new(x, -20, z)) }, workspace)
 	local a, b = math.random(#TEINTES), math.random(#TEINTES)
 	local function gerbe(couleur, vitesse, taille)
 		return creer("ParticleEmitter", { Enabled = false, Rate = 0, Texture = ETINCELLE, LightEmission = 1, LightInfluence = 0, Lifetime = NumberRange.new(1.3, 2.1), Speed = NumberRange.new(vitesse * 0.85, vitesse), SpreadAngle = Vector2.new(180, 180), Drag = 1.6, Acceleration = Vector3.new(0, -14, 0), Size = NumberSequence.new(taille, taille * 0.3), Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(0.6, 0.2), NumberSequenceKeypoint.new(1, 1) }), Color = ColorSequence.new(couleur) }, p)
 	end
 	local grande, coeur = gerbe(TEINTES[a], 78, 6), gerbe(TEINTES[b], 40, 5)
-	animer(p, 1.1, { CFrame = CFrame.new(x, haut, z) })
+	animer(p, 1.1, { CFrame = CFrame.new(Effets.centre + Vector3.new(x, haut, z)) })
 	task.delay(1.1, function()
 		p.Transparency = 1
 		grande:Emit(64)

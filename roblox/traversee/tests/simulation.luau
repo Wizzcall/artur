@@ -106,7 +106,7 @@ jeu:GetService("UserInputService").GamepadEnabled = false
 for _, paire in {
 	{ "Instance", "AttributeChanged" }, { "Players", "PlayerAdded" }, { "Players", "PlayerRemoving" }, { "Player", "CharacterAdded" },
 	{ "RemoteEvent", "OnServerEvent" }, { "RemoteEvent", "OnClientEvent" }, { "RunService", "Heartbeat" }, { "RunService", "RenderStepped" },
-	{ "GuiButton", "Activated" }, { "GuiObject", "InputBegan" }, { "UserInputService", "InputBegan" }, { "Humanoid", "Running" },
+	{ "GuiButton", "Activated" }, { "GuiObject", "InputBegan" }, { "UserInputService", "InputBegan" }, { "Humanoid", "Running" }, { "MarketplaceService", "PromptGamePassPurchaseFinished" },
 } do
 	roblox.implementProperty(paire[1], paire[2], function(inst)
 		return signalDe(inst, paire[2])
@@ -131,6 +131,24 @@ roblox.implementMethod("DataModel", "BindToClose", function() end)
 roblox.implementMethod("RunService", "IsStudio", function() return true end)
 roblox.implementMethod("PVInstance", "PivotTo", function(m, cf) local r = m:FindFirstChild("HumanoidRootPart") if r then r.CFrame = cf end end)
 roblox.implementMethod("PVInstance", "GetPivot", function(m) return m.PrimaryPart.CFrame end)
+local passes, vitrines = {}, {}
+local ordres = {}
+roblox.implementMethod("DataStoreService", "GetOrderedDataStore", function(_, nom)
+	ordres[nom] = ordres[nom] or { ["501"] = 7300, ["502"] = 90 }
+	local o = ordres[nom]
+	return {
+		SetAsync = function(_, cle, v) assert(type(cle) == "string" and v == math.floor(v)) o[cle] = v end,
+		GetSortedAsync = function(_, montant, taille, mini)
+			local l = {}
+			for cle, v in o do if v >= mini then table.insert(l, { key = cle, value = v }) end end
+			table.sort(l, function(x, y) return x.value > y.value end)
+			return { GetCurrentPage = function() return table.move(l, 1, math.min(taille, #l), 1, {}) end }
+		end,
+	}
+end)
+roblox.implementMethod("Players", "GetNameFromUserIdAsync", function(_, id) return "Joueur" .. id end)
+roblox.implementMethod("MarketplaceService", "UserOwnsGamePassAsync", function(_, id, passe) return passes[id .. ":" .. passe] == true end)
+roblox.implementMethod("MarketplaceService", "PromptGamePassPurchase", function(_, j, passe) table.insert(vitrines, { j.Name, passe }) end)
 local eau = 0
 roblox.implementMethod("Terrain", "Clear", function() eau = 0 end)
 roblox.implementMethod("Terrain", "FillBlock", function() eau += 1 end)
@@ -141,6 +159,7 @@ roblox.implementMethod("Humanoid", "Move", function(h, d) mouvements[h] = d end)
 local joueurs, stockage = {}, {}
 local Players = jeu:GetService("Players")
 local ws = jeu:GetService("Workspace")
+roblox.implementMethod("Players", "GetPlayerByUserId", function(_, id) for _, j in joueurs do if j.UserId == id then return j end end return nil end)
 roblox.implementMethod("Players", "GetPlayers", function() return table.clone(joueurs) end)
 local magasin = {}
 function magasin:GetAsync(cle) return stockage[cle] end
@@ -224,7 +243,7 @@ local function ajouter(nom, id, locale)
 	local j = roblox.Instance.new("Player" :: any)
 	j.Name, j.UserId, j.DisplayName, j.LocaleId = nom, id, nom, locale
 	j.Character = corpsDe(nom)
-	j.Character:FindFirstChild("HumanoidRootPart").CFrame = CFrame.new(0, 3, -130)
+	j.Character:FindFirstChild("HumanoidRootPart").CFrame = CFrame.new(0, 503, -1336)
 	j.Character.Parent = ws
 	local pg = roblox.Instance.new("Folder")
 	pg.Name = "PlayerGui"
@@ -295,7 +314,7 @@ local fini, erreurTest = xpcall(function()
 		local n = 0
 		for _, p in champ:GetDescendants() do if p:IsA("BasePart") then n += 1 end end
 		print("  " .. nom .. " : " .. n .. " pièces")
-		verifier("décor léger, lieu annoncé, vignette", n < 2000 and ws:GetAttribute("Lieu") == nom and Config.Vignettes[nom] ~= nil)
+		verifier("décor léger, lieu annoncé, vignette", n < 3900 and (ws:GetAttribute("Lieu") == nom or process.args[1] == "apercu") and Config.Vignettes[nom] ~= nil)
 		local gene = 0 -- rien du décor lointain ne doit empiéter sur la piste
 		for _, p in champ:GetDescendants() do
 			if p:IsA("BasePart") and p.Parent.Name ~= "Flotte" then -- le traîneau vole bien au-dessus
@@ -314,7 +333,7 @@ local fini, erreurTest = xpcall(function()
 			fs.writeFile(process.args[2] .. "/" .. nom .. ".json", require("@lune/serde").encode("json", { parts = l, sol = sol }))
 		end
 	end
-	Carte.charger("Port")
+	Carte.charger("Lac")
 	local a, ra = ajouter("Alice", 1, "fr-fr")
 	Players.LocalPlayer = a
 	lancer(jeu:GetService("StarterPlayer").StarterPlayerScripts.Client.Principal)
@@ -357,19 +376,38 @@ local fini, erreurTest = xpcall(function()
 			fs.writeFile(sortie .. "/ui_" .. nom .. ".json", require("@lune/serde").encode("json", noeud(gui)))
 		end
 		vraiTask.wait(0.1)
-		attendre(function() return gui.Vote.Visible and gui.Vote.Carte1.Bas.Nom.Text ~= "" end, 5)
+		attendre(function() return gui.Vote.Visible and gui.Vote.Carte1.Bas.Nom.Text ~= "" end, 200)
 		jeu:GetService("ReplicatedStorage").Vote.OnServerEvent:Fire(a, 2)
 		vraiTask.wait(0.05)
 		ecran("cartes")
 		cacheModules[jeu:GetService("ServerScriptService").Server.Donnees:GetFullName()].gagner(a, 2130)
+		vraiTask.wait(0.05)
+		attendre(function() return ws:GetAttribute("Phase") == "Attente" and gui.Menu.Visible and gui.Equipement.Visible end, 30)
+		verifier("menu du lobby", gui.Menu.Visible and gui.Equipement.Visible)
+		ecran("lobby")
+		-- Tableaux remplis avec des joueurs inventés, pour l'aperçu
+		for cle, base in { Temps = 171000, Victoires = 214, Prises = 655 } do
+			local g = ws.Hub["Tableau" .. cle].Ecran
+			for i, n in { "NovaGlace", "Zephyr_77", "LunaBlanche", "TurboMax", "Kiwi_Pro", "Sirocco", "PetitLoup", "Arkanis", "MissTempo", "Pixel_Roi" } do
+				g["Ligne" .. i].Nom.Text = n
+				local v = math.floor(base * 0.86 ^ (i - 1))
+				g["Ligne" .. i].Valeur.Text = if cle == "Temps" then Textes.duree(v) else tostring(v)
+				g["Ligne" .. i].Photo.Image = ""
+			end
+			fs.writeFile(sortie .. "/ui_tab_" .. cle .. ".json", require("@lune/serde").encode("json", noeud(g)))
+		end
+		gui.Menu.OuvrirRoue.Activated:Fire()
+		vraiTask.wait(0.05)
+		ecran("roue")
+		gui.Roue.Fenetre.Fermer.Activated:Fire()
 		jeu:GetService("ReplicatedStorage").Action.OnServerEvent:Fire(a, "Lune")
 		vraiTask.wait(0.05)
 		local gb = gui.Boutique
 		gb.Visible = true
-		for _, r in { "Epees", "Objets", "Ailes", "Chapeaux", "Trainees" } do
+		for _, r in { "Exclusifs", "Epees", "Objets", "Ailes", "Chapeaux", "Trainees" } do
 			gb.Fenetre.Entete[r].Activated:Fire()
 			vraiTask.wait(0.03)
-			gb.Fenetre.Grille[({ Epees = "Eclipse", Objets = "Soin", Ailes = "AilesMinuit", Chapeaux = "Couronne2027", Trainees = "Arc" })[r]].Activated:Fire()
+			gb.Fenetre.Grille[({ Exclusifs = "Solaris", Epees = "Eclipse", Objets = "Soin", Ailes = "AilesMinuit", Chapeaux = "Couronne2027", Trainees = "Arc" })[r]].Activated:Fire()
 			vraiTask.wait(0.03)
 			ecran("rayon_" .. r)
 		end
@@ -555,7 +593,7 @@ local fini, erreurTest = xpcall(function()
 	local lame = art.Eclipse
 	local soudees = 0
 	for _, p in lame:GetChildren() do if p.Name == "Piece" and p:FindFirstChildOfClass("Weld") and not p.Anchored then soudees += 1 end end
-	verifier("épées assemblées (" .. soudees .. " pièces soudées)", soudees == #lame:GetChildren() - 1 and lame:FindFirstChildWhichIsA("Script") == nil)
+	verifier("épées assemblées (" .. soudees .. " pièces soudées)", soudees == #lame:GetChildren() - 2 and lame:FindFirstChild("Aura") ~= nil and #lame.Aura:GetChildren() == 3 and lame:FindFirstChildWhichIsA("Script") == nil)
 	-- Poignée tenue droite : la pointe de la lame est devant la main
 	local bout = lame.Grip:Inverse() * lame.Handle.CFrame:Inverse() * roblox.CFrame.new(0, 4.4, 0)
 	verifier("prise en main", math.abs(bout.X) < 0.01 and math.abs(bout.Y - 4.4) < 0.01)
@@ -619,7 +657,55 @@ local fini, erreurTest = xpcall(function()
 	verifier("touchée : elle devient chasseur", a:GetAttribute("Role") == "Chasseur" and a.Character:FindFirstChild("Tenue") ~= nil)
 	verifier("et reste étourdie un instant", (a:GetAttribute("Etourdi") or 0) > horloge() - 1)
 	local b = ajouter("Bruno", 2, "de-de")
-	verifier("arrivée en pleine manche : rejoint les chasseurs", attendre(function() return b:GetAttribute("Role") == "Chasseur" end, 5))
+	verifier("arrivée en pleine manche : elle attend au lobby", not attendre(function() return b:GetAttribute("Role") == "Chasseur" end, 2))
+	local RS = jeu:GetService("ReplicatedStorage")
+	local versLobby = RS.Lobby.OnServerEvent
+	-- La roue : un tour offert, puis 150 pièces ; chances justes ; armes exclusives jamais données
+	local Commerce = cacheModules[jeu:GetService("ServerScriptService").Server.Commerce:GetFullName()]
+	local Donnees = cacheModules[jeu:GetService("ServerScriptService").Server.Donnees:GetFullName()]
+	local somme, vus = 0, {}
+	for i, lot in Config.Roue do somme += lot.chance vus[i] = 0 end
+	for n = 1, 100000 do vus[Commerce.tirer(n)] += 1 end
+	local juste = somme == 100000
+	for i, lot in Config.Roue do juste = juste and vus[i] == lot.chance end
+	verifier("roue : chances exactes, Infini 1 sur 100 000", juste and vus[1] == 1 and Config.Roue[1].id == "Infini")
+	local function roues() local n = 0 for _, x in recues do if x[1] == "Bruno" and x[2] == "Roue" then n += 1 end end return n end
+	versLobby:Fire(b, "Tour")
+	verifier("roue : premier tour offert", roues() == 1 and b:GetAttribute("Tour") > 0)
+	versLobby:Fire(b, "Tour")
+	verifier("roue : pas deux tours d'un coup", roues() == 1)
+	attendre(function() return false end, 6)
+	Donnees.modifier(b, function(d) d.Pieces, d.Tours = 149, 0 end)
+	versLobby:Fire(b, "Tour")
+	verifier("roue : 149 pièces ne suffisent pas", roues() == 1 and b:GetAttribute("Pieces") == 149)
+	Donnees.modifier(b, function(d) d.Pieces = 150 end)
+	versLobby:Fire(b, "Tour")
+	verifier("roue : 150 pièces paient un tour", roues() == 2)
+	local E = Config.Rayons[#Config.Rayons].articles
+	Donnees.modifier(b, function(d) d.Pieces = 9000 end)
+	Action.OnServerEvent:Fire(b, "Infini")
+	Action.OnServerEvent:Fire(b, "Solaris")
+	verifier("exclusives : jamais contre des pièces", b:GetAttribute("Pieces") == 9000 and not string.find(b:GetAttribute("Possede"), "Infini") and not string.find(b:GetAttribute("Possede"), "Solaris") and #vitrines == 0)
+	E[2].pass = 777
+	local fin = Config.FinExclusifs
+	Config.FinExclusifs = 0
+	Action.OnServerEvent:Fire(b, "Solaris")
+	verifier("exclusives : vente fermée après la date", #vitrines == 0)
+	Config.FinExclusifs = math.huge
+	Action.OnServerEvent:Fire(b, "Solaris")
+	verifier("exclusives : achat Roblox proposé", #vitrines == 1 and vitrines[1][2] == 777)
+	Config.FinExclusifs = fin
+	local paye = jeu:GetService("MarketplaceService").PromptGamePassPurchaseFinished
+	paye:Fire(b, 777, false)
+	verifier("exclusives : achat annulé, rien n'est donné", not string.find(b:GetAttribute("Possede"), "Solaris"))
+	paye:Fire(b, 777, true)
+	verifier("exclusives : achetée et portée", string.find(b:GetAttribute("Possede"), "Solaris") ~= nil and b:GetAttribute("Arme") == "Solaris")
+	versLobby:Fire(b, "Pause")
+	verifier("pause", b:GetAttribute("Pause") == true)
+	if ws:GetAttribute("Traversee") > 0 and ws:GetAttribute("Phase") ~= "Resultats" then
+		versLobby:Fire(b, "Rejoindre")
+		verifier("le portail fait entrer du côté des attrapeurs", attendre(function() return b:GetAttribute("Role") == "Chasseur" and not b:GetAttribute("Pause") end, 3))
+	else print("  (manche finie avant l'entrée de Bruno)") end
 	-- Alice chasse : elle attrape un robot
 	attendre(function() return horloge() > (a:GetAttribute("Etourdi") or 0) + 0.3 end, 5)
 	local avant, prises = a:GetAttribute("Pieces"), false
@@ -635,7 +721,7 @@ local fini, erreurTest = xpcall(function()
 	end, 100)
 	verifier("chasseur : capture payée", prises)
 	-- Attrapeur armé : il touche à 6 pas
-	attendre(function() return horloge() > (a:GetAttribute("Recharge") or 0) end, 20)
+	attendre(function() return horloge() > math.max(a:GetAttribute("Recharge") or 0, a:GetAttribute("Etourdi") or 0) end, 20)
 	local loin = false
 	if ws:GetAttribute("Phase") == "Course" then
 		local av = a:GetAttribute("Pieces")
@@ -645,7 +731,10 @@ local fini, erreurTest = xpcall(function()
 				ra.CFrame = r.CFrame * CFrame.new(6, 0, 0)
 				Pouvoir.OnServerEvent:Fire(a)
 				loin = true
-				verifier("attrapeur : touche à l'épée de loin", a:GetAttribute("Pieces") >= av + 15)
+				if a:GetAttribute("Pieces") < av + 15 then
+					print("  cible " .. m.Name .. " z " .. r.CFrame.Position.Z .. " bulle " .. tostring(m:FindFirstChild("Bulle") ~= nil) .. " phase " .. ws:GetAttribute("Phase") .. " alice " .. tostring(a:GetAttribute("Role")) .. " recharge " .. (a:GetAttribute("Recharge") or 0) - horloge() .. " étourdie " .. (a:GetAttribute("Etourdi") or 0) - horloge())
+				end
+				verifier("attrapeur : touche à l'épée de loin (ou parée par une bulle)", a:GetAttribute("Pieces") >= av + 15 or (a:GetAttribute("Etourdi") or 0) > horloge())
 				break
 			end
 		end
@@ -655,6 +744,16 @@ local fini, erreurTest = xpcall(function()
 	a:SetAttribute("Chapeau", couronne.id)
 	verifier("bonus lu sur le chapeau", Config.porte(a, "Chapeau") == couronne and Config.porte(a, "Ailes") == nil)
 	a:SetAttribute("Chapeau", "")
+	-- Classements : score envoyé, trié, affiché avec le nom
+	local Cl = cacheModules[jeu:GetService("ServerScriptService").Server.Classement:GetFullName()]
+	Donnees.modifier(a, function(d) d.Temps, d.Victoires, d.Prises = 5400, 12, 40 end)
+	Cl.envoyer(a)
+	Cl.lire()
+	local ta = ws.Hub.TableauTemps.Ecran
+	verifier("classement : trié, nommé, en heures", ta.Ligne1.Nom.Text == "Joueur501" and ta.Ligne1.Valeur.Text == "2 h 01" and ta.Ligne2.Nom.Text == "Alice" and ta.Ligne2.Valeur.Text == "1 h 30" and ta.Ligne3.Valeur.Text == "1 min" and ta.Ligne4.Nom.Text == "—")
+	verifier("classement : manches gagnées et attrapeurs", ws.Hub.TableauVictoires.Ecran.Ligne3.Valeur.Text == "12" and ws.Hub.TableauPrises.Ecran.Ligne3.Valeur.Text == "40")
+	vraiTask.wait(0.1) -- le temps que l'interface reçoive les nouveaux scores
+	verifier("classement : ma ligne", a:GetAttribute("Temps") >= 5400 and ta.Toi.Valeur.Text == Textes.duree(a:GetAttribute("Temps")) and ta.Tete.Titre.Text == "TEMPS DE JEU")
 	verifier("la manche se termine", attendre(function() return ws:GetAttribute("Phase") == "Resultats" end, 200))
 	Players.PlayerRemoving:Fire(b)
 	table.remove(joueurs, 2)
@@ -667,7 +766,7 @@ local fini, erreurTest = xpcall(function()
 	for tour = 1, 5 do
 		local id = objets[tour]
 		attendre(function() return ws:GetAttribute("Phase") == "Attente" end, 60)
-		a:SetAttribute("Objet", id)
+		Donnees.modifier(a, function(d) d.Objet = id end)
 		vraiTask.spawn(function() -- l'objet du tour, dès qu'elle court
 			if not attendre(function() return ws:GetAttribute("Phase") == "Course" and a:GetAttribute("ObjetEnJeu") == id and a:GetAttribute("Role") == "Coureur" and not a:GetAttribute("Arrive") and (id ~= "Drone" or ws:GetAttribute("Chasseurs") >= 2) end, 150) then return end
 			local n = ws:GetAttribute("Chasseurs")

@@ -14,27 +14,27 @@ local T, creer, texte, animer = Textes.lire, Style.creer, Style.texte, Interface
 local rgb = Color3.fromRGB
 local Boutique = {}
 local clic = function() end
+function Boutique.versRoue() end
 function Boutique.auClic(f)
 	clic = f
 end
-local RARETES = { { "Commun", rgb(70, 130, 230) }, { "Rare", rgb(140, 80, 240) }, { "Epique", rgb(232, 50, 130) }, { "Legendaire", rgb(240, 150, 30) } }
+local RARETES = { { "Commun", rgb(70, 130, 230) }, { "Rare", rgb(140, 80, 240) }, { "Epique", rgb(232, 50, 130) }, { "Legendaire", rgb(240, 150, 30) }, { "RareExclusif", rgb(40, 196, 220) } }
 local RAYONS = Config.Rayons
 local GAUCHE = Enum.TextXAlignment.Left
 
 -- Voile plein écran + fenêtre
-local voile = creer("Frame", { Name = "Boutique", Size = UDim2.fromScale(1, 1), BackgroundColor3 = rgb(8, 6, 30), BackgroundTransparency = 0.35, BorderSizePixel = 0, Active = true, Visible = false, ZIndex = 10 }, Interface.gui)
+local voile = creer("Frame", { Name = "Boutique", Size = UDim2.fromScale(1, 1), BackgroundColor3 = rgb(8, 9, 14), BackgroundTransparency = 0.35, BorderSizePixel = 0, Active = true, Visible = false, ZIndex = 10 }, Interface.gui)
 Boutique.panneau = voile
 local fenetre = creer("Frame", { Name = "Fenetre", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.53), Size = UDim2.fromOffset(740, 350), BackgroundColor3 = Style.Encre, BorderSizePixel = 0 }, voile)
 local echelle = creer("UIScale", {}, fenetre)
 Style.arrondir(fenetre, 22)
-Style.contour(fenetre, Style.Or, 4, 0)
-Style.degrade(fenetre, rgb(255, 255, 255), rgb(170, 160, 220))
+Style.contour(fenetre, rgb(10, 11, 16), 4, 0)
+Style.degrade(fenetre, rgb(255, 255, 255), rgb(170, 176, 196))
 
 -- En-tête
 local entete = creer("Frame", { Name = "Entete", Size = UDim2.new(1, 0, 0, 56), BackgroundColor3 = Style.Nuit, BorderSizePixel = 0 }, fenetre)
 Style.arrondir(entete, 22)
 Style.relief(entete)
-Style.ampoules(fenetre, 740, 5)
 Style.sac(entete, 34, UDim2.fromOffset(38, 28))
 Style.lisere(texte(entete, { Name = "Titre", Position = UDim2.fromOffset(62, 6), Size = UDim2.fromOffset(140, 44), TextSize = 26, Font = Style.Titre, Text = string.upper(T("Boutique")), TextXAlignment = GAUCHE }), 3)
 local onglets = {}
@@ -47,7 +47,7 @@ end)
 -- Vitrine : le personnage, le nom, la rareté, le grand bouton
 local vitrine = creer("Frame", { Name = "Vitrine", Position = UDim2.fromOffset(14, 68), Size = UDim2.fromOffset(250, 268), BackgroundColor3 = Style.Nuit, BorderSizePixel = 0 }, fenetre)
 Style.arrondir(vitrine, 16)
-local fondVitrine = Style.degrade(vitrine, rgb(255, 255, 255), rgb(70, 60, 130))
+local fondVitrine = Style.degrade(vitrine, rgb(255, 255, 255), rgb(58, 62, 78))
 Style.contour(vitrine, Style.Ivoire, 2.5, 0.2)
 local vue = creer("ViewportFrame", { Name = "Vue", Position = UDim2.fromOffset(4, 4), Size = UDim2.new(1, -8, 0, 134), BackgroundTransparency = 1, Ambient = rgb(185, 180, 200), LightColor = rgb(255, 246, 230), LightDirection = Vector3.new(0.5, -1, 0.8) }, vitrine)
 local cam = creer("Camera", { FieldOfView = 32 }, vue)
@@ -167,7 +167,7 @@ function Boutique.actualiser()
 	local abordable = false
 	for _, r in RAYONS do
 		for _, a in r.articles do
-			abordable = abordable or (pieces >= a.prix and not possede(a.id))
+			abordable = abordable or (not a.robux and not a.roue and pieces >= a.prix and not possede(a.id))
 		end
 	end
 	Boutique.nouveaute = abordable -- petite pastille sur le bouton du menu
@@ -179,19 +179,20 @@ function Boutique.actualiser()
 		local aMoi, sel = possede(c.article.id), c.article == choisi
 		c.trait.Color, c.trait.Thickness = if sel then Style.Or else Style.Ivoire, if sel then 5 else 2
 		c.trait.Transparency = if sel then 0 else 0.45
-		c.prix.Text = if porte == c.article.id then T("Equipee") elseif aMoi then T("AToi") elseif c.article.prix == 0 then T("Offert") else tostring(c.article.prix)
-		c.piece.Visible = not aMoi
+		c.prix.Text = if porte == c.article.id then T("Equipee") elseif aMoi then T("AToi") elseif c.article.robux then T("PrixRobux", c.article.robux) elseif c.article.roue then "0,001 %" elseif c.article.prix == 0 then T("Offert") else tostring(c.article.prix)
+		c.piece.Visible = not aMoi and c.article.prix > 0
 		c.prix.TextColor3 = if porte == c.article.id then rgb(130, 255, 160) elseif aMoi or pieces >= c.article.prix then Style.Ivoire else rgb(255, 150, 160)
 	end
 	local aMoi, manque = possede(choisi.id), choisi.prix - pieces
 	local rarete = RARETES[choisi.rarete]
 	nom.Text, motBadge.Text, motBadge.TextColor3 = T(choisi.id), T(rarete[1]), rarete[2]:Lerp(Style.Ivoire, 0.45)
 	vitrine.BackgroundColor3 = rarete[2]
-	jauge.Visible = not aMoi
+	local special = not aMoi and (choisi.robux or choisi.roue)
+	jauge.Visible = not aMoi and not special
 	plein.Size = UDim2.fromScale(math.clamp(pieces / math.max(1, choisi.prix), 0.06, 1), 1)
 	motJauge.Text = math.min(pieces, choisi.prix) .. " / " .. choisi.prix
-	piece.Visible = not aMoi and manque <= 0
-	motAcheter.Text = if porte == choisi.id then T("Retirer") elseif aMoi then T("Equiper") elseif manque > 0 then T("Manque", manque) else "      " .. choisi.prix
+	piece.Visible = not aMoi and not special and manque <= 0
+	motAcheter.Text = if porte == choisi.id then T("Retirer") elseif aMoi then T("Equiper") elseif choisi.robux then T("PrixRobux", choisi.robux) elseif choisi.roue then T("AllerRoue") elseif manque > 0 then T("Manque", manque) else "      " .. choisi.prix
 	motAcheter.TextSize = if not aMoi and manque > 0 then 18 else 23
 	acheter.BackgroundColor3 = if porte == choisi.id then Style.Sang elseif aMoi then Style.Ciel elseif manque > 0 then rgb(96, 92, 140) else rgb(40, 190, 100)
 end
@@ -248,8 +249,11 @@ local function garnir(rayon)
 	choisir(rayon.articles[1])
 end
 Boutique.garnir = garnir
-for i, r in RAYONS do
-	onglets[r.cle] = Style.bouton(entete, { Name = r.cle, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 190 + (i - 1) * 76, 0.5, 0), Size = UDim2.fromOffset(71, 36), Text = T(r.cle), TextSize = 13 }, false, function()
+local ordre = table.clone(RAYONS)
+table.insert(ordre, 1, table.remove(ordre)) -- les exclusivités d'abord
+for i, r in ordre do
+	local etoile = r.cle == "Exclusifs"
+	onglets[r.cle] = Style.bouton(entete, { Name = r.cle, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, if etoile then 190 else 232 + (i - 2) * 68, 0.5, 0), Size = UDim2.fromOffset(if etoile then 38 else 64, 36), Text = if etoile then "★" else T(r.cle), TextSize = if etoile then 21 else 12, TextColor3 = if etoile then Style.Or else Style.Ivoire }, false, function()
 		clic()
 		garnir(r)
 	end)
@@ -258,6 +262,11 @@ acheter.Activated:Connect(function()
 	clic()
 	tailleAcheter.Scale = 0.92
 	animer(tailleAcheter, 0.3, { Scale = 1 }, Enum.EasingStyle.Back)
+	if choisi.roue and not possede(choisi.id) then
+		Boutique.ouvrir(false)
+		Boutique.versRoue()
+		return
+	end
 	if possede(choisi.id) or (moi:GetAttribute("Pieces") or 0) >= choisi.prix then
 		Action:FireServer(choisi.id)
 	end

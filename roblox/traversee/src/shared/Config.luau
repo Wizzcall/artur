@@ -73,8 +73,31 @@ Config.Rayons = {
 		{ id = "Couronne2027", rarete = 4, prix = 3000, image = 98274162219743, place = TETE, bonus = 50, boucliers = 2 },
 	} },
 	{ cle = "Trainees", attribut = "Trainee", articles = Config.Trainees },
+	-- Armes exclusives : passes à 99 Robux en vente jusqu'à `Config.FinExclusifs`, sauf Infini qui ne se gagne qu'à la roue.
+	-- Elles ne sont pas plus fortes qu'une arme légendaire. `pass` : numéro du passe Roblox (0 = pas encore en vente)
+	{ cle = "Exclusifs", attribut = "Arme", articles = {
+		{ id = "Abysse", invention = true, rarete = 5, prix = 0, robux = 99, pass = 0, place = OUTIL, portee = 13, gel = 2.4, recharge = 11, couleur = Color3.fromRGB(20, 220, 200) },
+		{ id = "Solaris", invention = true, rarete = 5, prix = 0, robux = 99, pass = 0, place = OUTIL, portee = 14, gel = 2.2, recharge = 11, couleur = Color3.fromRGB(255, 190, 50) },
+		{ id = "Ronce", invention = true, rarete = 5, prix = 0, robux = 99, pass = 0, place = OUTIL, portee = 11, gel = 2.2, recharge = 9, couleur = Color3.fromRGB(255, 60, 120) },
+		{ id = "Infini", invention = true, rarete = 5, prix = 0, roue = true, place = OUTIL, portee = 14, gel = 2.6, recharge = 10, tir = 45, couleur = Color3.fromRGB(255, 140, 240) },
+	} },
 }
 Config.Repit = 4 -- un attrapeur étourdi ne peut pas l'être de nouveau pendant ce temps
+-- La roue : `chance` sur 100 000. Les tours se paient en pièces gagnées en jouant, jamais en Robux.
+Config.PrixTour, Config.AttenteTour = 150, 20 * 3600 -- un tour offert toutes les 20 heures
+Config.Roue = {
+	{ id = "Infini", chance = 1, couleur = Color3.fromRGB(250, 250, 255), neon = true },
+	{ pieces = 50, chance = 40000, couleur = Color3.fromRGB(62, 68, 88) },
+	{ pieces = 200, chance = 15000, couleur = Color3.fromRGB(40, 110, 214) },
+	{ tour = true, chance = 4999, couleur = Color3.fromRGB(34, 150, 96) },
+	{ pieces = 100, chance = 27000, couleur = Color3.fromRGB(120, 128, 152) },
+	{ pieces = 1000, chance = 2000, couleur = Color3.fromRGB(240, 176, 50) },
+	{ id = "Voltage", chance = 3000, couleur = Color3.fromRGB(210, 48, 60) },
+	{ pieces = 400, chance = 8000, couleur = Color3.fromRGB(134, 72, 206) },
+}
+Config.Doublon = { Infini = 5000, Voltage = 300 } -- pièces reçues si on a déjà l'arme
+Config.FinExclusifs = 1799276400 -- 7 janvier 2027, minuit (Paris) : après, plus de vente
+Config.Hub = Vector3.new(0, 500, -1300) -- le lobby flotte loin de la piste
 Config.DelaiSoin = 3 -- secondes pour se soigner après avoir été touché
 Config.Lenteur = 0.45 -- vitesse des attrapeurs ralentis par la Faucheuse
 Config.Turbo = 1.4
@@ -96,14 +119,25 @@ Config.Deguisements = {
 	Heros = { { image = 501959589, place = DOS }, { image = 13844618, place = VISAGE } },
 	Poulet = { { image = 121390996, place = TETE } },
 }
-Config.Lieux = { "GrandePlace", "Port", "Disco", "Ballons", "Toits", "Gateau" }
-Config.Vignettes = { -- cartes à voter : couleurs du ciel derrière la maquette
-	GrandePlace = { Color3.fromRGB(40, 50, 130), Color3.fromRGB(240, 150, 90) },
-	Port = { Color3.fromRGB(20, 30, 100), Color3.fromRGB(70, 130, 255) },
-	Disco = { Color3.fromRGB(60, 30, 140), Color3.fromRGB(240, 60, 150) },
-	Ballons = { Color3.fromRGB(150, 110, 230), Color3.fromRGB(255, 170, 200) },
-	Toits = { Color3.fromRGB(30, 30, 90), Color3.fromRGB(130, 80, 200) },
-	Gateau = { Color3.fromRGB(100, 50, 160), Color3.fromRGB(255, 120, 170) },
+Config.Lieux = { "Village", "Lac", "Foret", "Forteresse", "Gare", "Faille" }
+Config.Vignettes = { -- cartes à voter : haut et bas du ciel derrière la maquette
+	Village = { Color3.fromRGB(66, 96, 156), Color3.fromRGB(226, 178, 160) },
+	Lac = { Color3.fromRGB(20, 38, 78), Color3.fromRGB(74, 126, 160) },
+	Foret = { Color3.fromRGB(94, 130, 176), Color3.fromRGB(202, 216, 232) },
+	Forteresse = { Color3.fromRGB(56, 66, 100), Color3.fromRGB(176, 150, 148) },
+	Gare = { Color3.fromRGB(22, 32, 62), Color3.fromRGB(86, 98, 134) },
+	Faille = { Color3.fromRGB(18, 26, 60), Color3.fromRGB(66, 84, 142) },
+	Hub = { Color3.fromRGB(84, 122, 196), Color3.fromRGB(176, 202, 236) },
+}
+-- Lumière de chaque lieu, appliquée chez le joueur : { heure, force du soleil, ambiance, ambiance dehors, densité de l'air, brume }
+Config.Ambiances = {
+	Village = { 17.2, 2.4, Color3.fromRGB(104, 104, 128), Color3.fromRGB(140, 146, 176), 0.3, 1.2 },
+	Lac = { 20.5, 2, Color3.fromRGB(84, 100, 128), Color3.fromRGB(116, 142, 180), 0.26, 0.6 },
+	Foret = { 10.5, 2.6, Color3.fromRGB(112, 118, 134), Color3.fromRGB(150, 162, 184), 0.34, 1.6 },
+	Forteresse = { 17.7, 2.2, Color3.fromRGB(96, 94, 112), Color3.fromRGB(128, 128, 154), 0.34, 1.8 },
+	Gare = { 21, 2, Color3.fromRGB(92, 94, 116), Color3.fromRGB(118, 128, 162), 0.3, 1 },
+	Faille = { 22, 2, Color3.fromRGB(84, 94, 134), Color3.fromRGB(112, 128, 182), 0.32, 0.8 },
+	Hub = { 14.2, 2.4, Color3.fromRGB(122, 128, 150), Color3.fromRGB(154, 168, 200), 0.3, 1 },
 }
 -- Musiques APM et bruitages Pro Sound Effects / Roblox, libres dans Roblox
 Config.Sons = {

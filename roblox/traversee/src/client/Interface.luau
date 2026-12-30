@@ -24,30 +24,14 @@ Interface.animer = animer
 local gui = creer("ScreenGui", { Name = "Traversee", ResetOnSpawn = false, IgnoreGuiInset = true, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, moi:WaitForChild("PlayerGui"))
 Interface.gui = gui
 
------------------------------------------------- guirlande en haut de l'écran
-local AMPOULES = { Color3.fromRGB(255, 70, 70), Color3.fromRGB(255, 214, 70), Color3.fromRGB(80, 220, 120), Color3.fromRGB(90, 170, 255) }
-local ampoules = {}
-for i = 0, 27 do
-	local u = (i % 7) / 7
-	local a = creer("Frame", { Name = "Ampoule", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new((i + 0.5) / 28, 0, 0, 2 + 44 * u * (1 - u)), Size = UDim2.fromOffset(9, 12), BackgroundColor3 = AMPOULES[i % 4 + 1], BorderSizePixel = 0, ZIndex = 0 }, gui)
-	Style.arrondir(a, "rond")
-	ampoules[i + 1] = a
-end
-function Interface.clignoter(t)
-	for i, a in ampoules do
-		a.BackgroundTransparency = 0.25 + 0.25 * math.sin(t * 2.5 + (i % 4) * 1.57)
-	end
-end
-
 ------------------------------------------------ barre de score
 local barre = creer("Frame", { Name = "Barre", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 10), Size = UDim2.fromOffset(380, 62), BackgroundTransparency = 1 }, gui)
 local function capsule(nom, x, couleur, mot)
 	local f = creer("Frame", { Name = nom, Position = UDim2.fromOffset(x, 8), Size = UDim2.fromOffset(122, 46), BackgroundColor3 = couleur, BorderSizePixel = 0 }, barre)
-	Style.arrondir(f, 12)
-	Style.contour(f, Style.Ivoire, 2.5, 0)
-	Style.relief(f)
-	Style.ampoules(f, 122, 2, 0.7)
-	local n = texte(f, { Name = "Nombre", Position = UDim2.fromOffset(0, 5), Size = UDim2.new(1, 0, 0, 26), ZIndex = 5, TextSize = 25, Font = Style.Titre })
+	Style.arrondir(f, 10)
+	Style.contour(f, couleur, 2.5, 0)
+	Style.degrade(f, Color3.fromRGB(92, 92, 100), Color3.fromRGB(40, 40, 48))
+	local n = texte(f, { Name = "Nombre", Position = UDim2.fromOffset(0, 5), Size = UDim2.new(1, 0, 0, 26), ZIndex = 5, TextSize = 24, Font = Style.Titre, TextColor3 = couleur:Lerp(Style.Ivoire, 0.55) })
 	texte(f, { Name = "Mot", Position = UDim2.fromOffset(0, 30), Size = UDim2.new(1, 0, 0, 13), TextSize = 11, Text = T(mot) })
 	return f, n
 end
@@ -55,7 +39,7 @@ local capCoureurs, nbCoureurs = capsule("CapsuleCoureurs", 0, CIEL, "MotCoureurs
 local capChasseurs, nbChasseurs = capsule("CapsuleChasseurs", 258, ORANGE, "MotChasseurs")
 local centre = creer("Frame", { Name = "Centre", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromOffset(128, 62), BackgroundColor3 = ENCRE, BorderSizePixel = 0, ZIndex = 2 }, barre)
 Style.arrondir(centre, 14)
-Style.contour(centre, Style.Or, 2.5, 0)
+Style.contour(centre, Color3.fromRGB(10, 11, 16), 2.5, 0)
 local chrono = texte(centre, { Name = "Chrono", Position = UDim2.fromOffset(0, 4), Size = UDim2.new(1, 0, 0, 36), TextSize = 33, Font = Style.Titre, ZIndex = 3 })
 local points = {}
 for i = 1, Config.Traversees do -- une pastille par traversée
@@ -144,7 +128,6 @@ local vignettes, monVote, choixVu = {}, nil, nil
 for i = 1, 3 do
 	local b = creer("TextButton", { Name = "Carte" .. i, Position = UDim2.fromOffset((i - 1) * 190, 42), Size = UDim2.fromOffset(180, 160), Text = "", AutoButtonColor = false, BackgroundColor3 = Style.Ivoire, BorderSizePixel = 0 }, bulletin)
 	Style.arrondir(b, 16)
-	Style.ampoules(b, 180, 4)
 	local trait = Style.contour(b, Style.Ivoire, 3, 0)
 	local degrade = creer("UIGradient", { Rotation = 90 }, b)
 	local vue = creer("ViewportFrame", { Name = "Vue", Position = UDim2.fromOffset(4, 4), Size = UDim2.new(1, -8, 0, 112), BackgroundTransparency = 1, Ambient = Color3.fromRGB(170, 175, 185), LightColor = Color3.fromRGB(255, 250, 235), LightDirection = Vector3.new(-0.6, -1, -0.4) }, b)
@@ -211,12 +194,11 @@ end
 local bilan = creer("Frame", { Name = "Bilan", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.57), Size = UDim2.fromOffset(600, 284), BackgroundColor3 = ENCRE, BorderSizePixel = 0, Visible = false, ZIndex = 4 }, gui)
 Style.arrondir(bilan, 22)
 Style.contour(bilan, Style.Or, 4, 0)
-Style.degrade(bilan, Color3.new(1, 1, 1), Color3.fromRGB(170, 160, 220))
+Style.degrade(bilan, Color3.new(1, 1, 1), Color3.fromRGB(170, 176, 196))
 local tailleBilan = creer("UIScale", {}, bilan)
 local tete = creer("Frame", { Name = "Tete", Size = UDim2.new(1, 0, 0, 56), BackgroundColor3 = CIEL, BorderSizePixel = 0 }, bilan)
 Style.arrondir(tete, 22)
 Style.relief(tete)
-Style.ampoules(bilan, 600, 7)
 local titre = texte(tete, { Name = "Titre", Position = UDim2.fromOffset(0, 3), Size = UDim2.new(1, 0, 1, -6), TextSize = 29, Font = Style.Titre })
 Style.lisere(titre, 3)
 local function colonne(x, cle)
@@ -238,7 +220,7 @@ local function portrait(parent, nom, x, t)
 	end
 end
 local function ligne(parent, nom, x, y, l, h)
-	local f = creer("Frame", { Name = nom, Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(l, h), BackgroundColor3 = Color3.fromRGB(64, 54, 130), BorderSizePixel = 0 }, parent)
+	local f = creer("Frame", { Name = nom, Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(l, h), BackgroundColor3 = Color3.fromRGB(48, 53, 70), BorderSizePixel = 0 }, parent)
 	Style.arrondir(f, "rond")
 	if nom == moi.Name then
 		Style.contour(f, Style.Or, 2, 0)
@@ -303,7 +285,6 @@ for i, choix in { "Heros", "Poulet" } do
 	Style.arrondir(b, 18)
 	Style.degrade(b, Color3.new(1, 1, 1), Color3.fromRGB(150, 130, 190))
 	Style.contour(b, Style.Or, 4, 0)
-	Style.ampoules(b, 244, 8)
 	local vue = creer("ViewportFrame", { Name = "Vue", Position = UDim2.fromOffset(6, 4), Size = UDim2.new(1, -12, 0, 110), BackgroundTransparency = 1, Ambient = Color3.fromRGB(190, 186, 200), LightColor = Color3.fromRGB(255, 250, 235), LightDirection = Vector3.new(0.5, -1, 0.8), ZIndex = 7 }, b)
 	local cam = creer("Camera", { FieldOfView = 30 }, vue)
 	vue.CurrentCamera = cam

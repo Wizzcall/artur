@@ -35,27 +35,85 @@ Interface.auClic(function()
 	jouer("Clic", 0.6)
 end)
 
--- Paillettes dorées qui tombent doucement autour de la caméra
-local nuage = creer("Part", { Name = "Paillettes", Anchored = true, CanCollide = false, CanTouch = false, CanQuery = false, Transparency = 1, Size = Vector3.new(100, 1, 100) }, workspace)
-creer("ParticleEmitter", { Rate = 45, Texture = "rbxasset://textures/particles/sparkles_main.dds", Lifetime = NumberRange.new(5, 7), Speed = NumberRange.new(4, 7), EmissionDirection = Enum.NormalId.Bottom, SpreadAngle = Vector2.new(20, 20), Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-90, 90), Size = NumberSequence.new(0.35), Color = ColorSequence.new(Color3.fromRGB(255, 222, 130), Color3.fromRGB(255, 150, 210)), LightEmission = 0.7, LightInfluence = 0 }, nuage)
+-- Flocons qui tombent doucement autour de la caméra
+local nuage = creer("Part", { Name = "Neige", Anchored = true, CanCollide = false, CanTouch = false, CanQuery = false, Transparency = 1, Size = Vector3.new(100, 1, 100) }, workspace)
+creer("ParticleEmitter", { Rate = 60, Texture = "rbxasset://textures/particles/sparkles_main.dds", Lifetime = NumberRange.new(5, 7), Speed = NumberRange.new(4, 7), EmissionDirection = Enum.NormalId.Bottom, SpreadAngle = Vector2.new(20, 20), Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-90, 90), Size = NumberSequence.new(0.35), Color = ColorSequence.new(Color3.fromRGB(250, 252, 255)), LightEmission = 0.3, LightInfluence = 0.6 }, nuage)
 ------------------------------------------------ boutique
 local Boutique = require(script.Parent:WaitForChild("Boutique"))
 local panneau = Boutique.panneau
 Boutique.auClic(function()
 	jouer("Clic", 0.6)
 end)
-local menu = creer("Frame", { Name = "Menu", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 16, 0.44, 0), Size = UDim2.fromOffset(104, 128), BackgroundTransparency = 1 }, gui)
-local boutonBoutique = Style.bouton(menu, { Name = "OuvrirBoutique", Position = UDim2.fromOffset(12, 0), Size = UDim2.fromOffset(80, 76) }, true, function()
+local EcranRoue = require(script.Parent:WaitForChild("EcranRoue"))
+local Lobby = require(script.Parent:WaitForChild("Lobby"))
+local versServeur = ReplicatedStorage:WaitForChild("Lobby")
+local menu = creer("Frame", { Name = "Menu", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 16, 0.46, 0), Size = UDim2.fromOffset(152, 176), BackgroundTransparency = 1 }, gui)
+local function ouvrirRoue()
+	jouer("Clic", 0.6)
+	Boutique.ouvrir(false)
+	EcranRoue.ouvrir(true)
+end
+Boutique.versRoue = ouvrirRoue
+local tuileBoutique = Style.tuile(menu, "OuvrirBoutique", 0, 0, string.upper(T("Boutique")), function()
 	jouer("Clic", 0.6)
 	Boutique.ouvrir(not panneau.Visible)
 end)
-Style.sac(boutonBoutique, 46, UDim2.new(0.5, 0, 0.5, -8))
-Style.lisere(texte(boutonBoutique, { Name = "Mot", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -7), Size = UDim2.new(1, 20, 0, 18), TextSize = 16, Font = Style.Titre, Text = T("Boutique"), ZIndex = 3 }), 2.5)
-local pastille = creer("Frame", { Name = "Nouveau", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -4, 0, 5), Size = UDim2.fromOffset(24, 24), BackgroundColor3 = Color3.fromRGB(40, 200, 100), BorderSizePixel = 0, ZIndex = 4 }, boutonBoutique)
-Style.arrondir(pastille, "rond")
-Style.contour(pastille, Style.Ivoire, 2, 0)
-texte(pastille, { Size = UDim2.fromScale(1, 1), TextSize = 17, Font = Style.Titre, Text = "!" })
-local solde = Style.porteMonnaie(menu, "Solde", { Position = UDim2.fromOffset(2, 88), Size = UDim2.fromOffset(100, 30) })
+Style.sac(tuileBoutique, 34, UDim2.new(0.5, 0, 0, 24))
+local pastille = Style.alerte(tuileBoutique)
+local tuileRoue = Style.tuile(menu, "OuvrirRoue", 80, 0, T("MotRoue"), ouvrirRoue)
+do
+	local v = creer("ViewportFrame", { Name = "Vue", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, 24), Size = UDim2.fromOffset(40, 40), BackgroundTransparency = 1, Ambient = Color3.fromRGB(220, 220, 226) }, tuileRoue)
+	v:SetAttribute("Objet", "Roue")
+	local c = creer("Camera", { FieldOfView = 30, CFrame = CFrame.lookAt(Vector3.new(0, 0, -42.5), Vector3.zero) }, v)
+	v.CurrentCamera = c
+	require(Shared:WaitForChild("Roue")).batir(CFrame.new(), 10).Parent = v
+end
+local pastilleRoue = Style.alerte(tuileRoue)
+local tuileRegarder = Style.tuile(menu, "Regarder", 0, 72, T("MotRegarder"), function()
+	jouer("Clic", 0.6)
+	if not Lobby.regarder(true) and (workspace:GetAttribute("Traversee") or 0) == 0 then
+		annoncer(T("RienAVoir"), nil, nil, 1.6)
+	end
+end)
+for _, d in { { 38, 22, Style.Ivoire }, { 20, 20, Color3.fromRGB(70, 160, 240) }, { 9, 9, Style.Encre } } do -- un œil
+	Style.arrondir(creer("Frame", { Name = "Oeil", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, 25), Size = UDim2.fromOffset(d[1], d[2]), BackgroundColor3 = d[3], BorderSizePixel = 0 }, tuileRegarder), "rond")
+end
+local tuilePause, motPause = Style.tuile(menu, "Pause", 80, 72, T("MotPause"), function()
+	jouer("Clic", 0.6)
+	versServeur:FireServer("Pause")
+end)
+for x = -1, 1, 2 do
+	Style.arrondir(creer("Frame", { Name = "Barre", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, x * 8, 0, 25), Size = UDim2.fromOffset(9, 28), BackgroundColor3 = Style.Or, BorderSizePixel = 0 }, tuilePause), 3)
+end
+local solde = Style.porteMonnaie(menu, "Solde", { Position = UDim2.fromOffset(2, 145), Size = UDim2.fromOffset(148, 30) })
+-- Grand bouton pour entrer dans la partie déjà lancée
+local function entrer()
+	if (workspace:GetAttribute("Traversee") or 0) > 0 then
+		Lobby.regarder(false)
+		versServeur:FireServer("Rejoindre")
+	elseif moi:GetAttribute("Pause") then
+		versServeur:FireServer("Pause")
+	else
+		annoncer(T("Patience"), nil, nil, 1.6)
+	end
+end
+local rejoindre = Style.bouton(gui, { Name = "Rejoindre", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -98), Size = UDim2.fromOffset(250, 54), BackgroundColor3 = Color3.fromRGB(44, 150, 226), Visible = false }, true, function()
+	jouer("Clic", 0.6)
+	entrer()
+end)
+Style.lisere(texte(rejoindre, { Name = "Mot", Position = UDim2.fromOffset(0, 5), Size = UDim2.new(1, 0, 0, 26), TextSize = 23, Font = Style.Titre, Text = T("Jouer") }), 2.5)
+texte(rejoindre, { Name = "Aide", Position = UDim2.fromOffset(4, 30), Size = UDim2.new(1, -8, 0, 15), TextSize = 11, Text = T("EnCours") })
+Lobby.actions = {
+	Boutique = function()
+		Boutique.ouvrir(true)
+	end,
+	Exclusifs = function()
+		Boutique.ouvrir(true)
+		Boutique.rayon("Exclusifs")
+	end,
+	Roue = ouvrirRoue,
+	Jouer = entrer,
+}
 -- Barre d'équipement : ce qu'on emporte, à changer d'un doigt avant la course
 local equipement = creer("Frame", { Name = "Equipement", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.fromOffset(486, 74), BackgroundTransparency = 1 }, gui)
 Style.lisere(texte(equipement, { Name = "Titre", Size = UDim2.new(1, 0, 0, 14), TextSize = 13, Font = Style.Titre, Text = string.upper(T("Equipement")), TextXAlignment = Enum.TextXAlignment.Left }), 2)
@@ -63,7 +121,7 @@ local cases = {}
 for i, c in { { "Arme", "Epees", "SlotArme", Color3.fromRGB(255, 72, 100) }, { "Objet", "Objets", "SlotObjet", Color3.fromRGB(70, 235, 140) }, { "Ailes", "Ailes", "SlotAiles", Color3.fromRGB(255, 196, 60) } } do
 	local b = creer("TextButton", { Name = c[1], Position = UDim2.fromOffset((i - 1) * 165, 18), Size = UDim2.fromOffset(156, 56), Text = "", AutoButtonColor = true, BackgroundColor3 = c[4], BorderSizePixel = 0 }, equipement)
 	Style.arrondir(b, 10)
-	Style.degrade(b, Color3.fromRGB(52, 48, 60), Color3.fromRGB(84, 78, 96))
+	Style.degrade(b, Color3.fromRGB(46, 46, 52), Color3.fromRGB(80, 80, 88))
 	Style.contour(b, c[4], 2.5, 0)
 	local cadre = creer("Frame", { Name = "Cadre", Position = UDim2.fromOffset(6, 6), Size = UDim2.fromOffset(44, 44), BackgroundColor3 = c[4]:Lerp(Color3.new(0, 0, 0), 0.62), BorderSizePixel = 0, ClipsDescendants = true }, b)
 	Style.arrondir(cadre, 8)
@@ -95,6 +153,9 @@ local function actualiserEquipement()
 end
 local possedes = moi:GetAttribute("Possede")
 local function actualiserSolde()
+	if EcranRoue.tourne then -- la surprise d'abord
+		return
+	end
 	local p = moi:GetAttribute("Possede")
 	if p ~= possedes then
 		possedes = p
@@ -107,6 +168,10 @@ local function actualiserSolde()
 	solde.Text = tostring(moi:GetAttribute("Pieces") or 0)
 	Boutique.actualiser()
 	pastille.Visible = Boutique.nouveaute
+	pastilleRoue.Visible = EcranRoue.offert()
+	EcranRoue.actualiser()
+	Lobby.scores()
+	motPause.Text = T(if moi:GetAttribute("Pause") then "MotReprendre" else "MotPause")
 end
 moi.AttributeChanged:Connect(actualiserSolde)
 actualiserSolde()
@@ -117,7 +182,7 @@ Style.arrondir(boutonEsquive, "rond")
 Style.contour(boutonEsquive, Style.Ivoire, 4, 0)
 -- Le bouton se remplit de bas en haut pendant la recharge
 local GRIS = Color3.fromRGB(96, 104, 128)
-local jauge = creer("UIGradient", { Rotation = 90, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, GRIS), ColorSequenceKeypoint.new(0.499, GRIS), ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 80, 150)), ColorSequenceKeypoint.new(1, Color3.fromRGB(210, 24, 110)) }) }, boutonEsquive)
+local jauge = creer("UIGradient", { Rotation = 90, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, GRIS), ColorSequenceKeypoint.new(0.499, GRIS), ColorSequenceKeypoint.new(0.5, Color3.fromRGB(86, 190, 250)), ColorSequenceKeypoint.new(1, Color3.fromRGB(24, 92, 176)) }) }, boutonEsquive)
 local motEsquive = texte(boutonEsquive, { Name = "Mot", Size = UDim2.fromScale(1, 1), TextSize = 19, Font = Style.Titre })
 Style.lisere(motEsquive, 2.5)
 local elan, derniereDir, finEsquive, pret, dirEsquive = 0, Vector3.zero, 0, 0, Vector3.zero
@@ -361,13 +426,37 @@ local RECUS = {
 		annoncer(T("Pare"), nil, CORAIL, 1.2)
 	end,
 	Coup = function(c)
-		Effets.coup(c[1], c[2], c[3])
-		if c[4] then
-			Effets.tir(c[1], c[4], c[3])
+		Effets.frappe(c.pos, c.portee, c.couleur, c.arme)
+		if c.tir then
+			Effets.tir(c.pos, c.tir, c.couleur)
 		end
-		if c[5] then
-			Effets.coup(c[1], c[5], c[3])
+		if c.onde then
+			Effets.coup(c.pos, c.onde, c.couleur)
 		end
+	end,
+	Roue = function(v)
+		jouer("Elan", 0.6, 0.7)
+		EcranRoue.lancer(v[1], v[2], function(lot, doublon)
+			actualiserSolde()
+			jouer("Trompette", if lot.id then 0.6 else 0.35)
+			if lot.id and not doublon then
+				Effets.confettis(gui)
+			end
+		end)
+	end,
+	InfiniGagne = function(nom)
+		annoncer(T("InfiniGagne", nom), nil, Style.Or, 5)
+		jouer("Trompette", 0.6)
+	end,
+	Bientot = function()
+		annoncer(T("Bientot"), nil, Style.Or, 1.8)
+	end,
+	VenteFinie = function()
+		annoncer(T("VenteFinie"), nil, CORAIL, 1.8)
+	end,
+	Merci = function(id)
+		annoncer(T("Merci"), T("AideMerci", T(id)), Style.Or, 3)
+		Effets.confettis(gui)
 	end,
 	Revenu = function()
 		annoncer(T("Revenu"), T("AideRevenu"), VERT, 2)
@@ -405,19 +494,24 @@ Annonce.OnClientEvent:Connect(function(cle, valeur)
 end)
 
 ------------------------------------------------ chaque image
-local phaseVue, secondeVue, avantMinuit
+local Lighting = game:GetService("Lighting")
+local phaseVue, secondeVue, avantMinuit, ambiance
+local auLobby, prochainFeu, derniereMinute = true, 0, 0
 RunService.RenderStepped:Connect(function(dt)
 	local h, r = perso()
 	local phase, monRole = workspace:GetAttribute("Phase"), role()
 	local reste = math.max(0, (workspace:GetAttribute("Fin") or 0) - workspace:GetServerTimeNow())
 	local n = workspace:GetAttribute("Traversee") or 0
 	local lieu, t = workspace:GetAttribute("Lieu"), os.clock()
-	Interface.score(n, phase, reste, workspace:GetAttribute("Coureurs") or 0, workspace:GetAttribute("Chasseurs") or 0, if n > 0 then T("Traversee", n .. " / " .. Config.Traversees) elseif phase == "Vote" or phase == "Attente" then Interface.rebours(os.date("*t")) else (if lieu then T(lieu) else ""))
-	Interface.vote(phase == "Vote" and not panneau.Visible, camera.ViewportSize, t)
+	Interface.score(n, phase, reste, workspace:GetAttribute("Coureurs") or 0, workspace:GetAttribute("Chasseurs") or 0, if Lobby.spectateur() then T("Regarde", Lobby.spectateur()) elseif n > 0 then T("Traversee", n .. " / " .. Config.Traversees) elseif phase == "Vote" or phase == "Attente" then Interface.rebours(os.date("*t")) else (if lieu then T(lieu) else ""))
+	Interface.vote(phase == "Vote" and not panneau.Visible and not EcranRoue.panneau.Visible, camera.ViewportSize, t)
 	Effets.arrivee(enCourse() and monRole == "Coureur" and not moi:GetAttribute("Arrive"), if n % 2 == 1 then 1 else -1, t)
 	Effets.poussiere(t)
-	Effets.flotter(lieu, t)
-	Effets.artifice(t)
+	if auLobby or (Config.Ambiances[lieu] or {})[1] ~= nil and Config.Ambiances[lieu][1] < 19 then
+		prochainFeu = t + 2
+	elseif t > prochainFeu then
+		Effets.artifice(t) -- feux d'artifice sur les cartes de nuit
+	end
 	-- Minuit chez le joueur : dix, neuf, huit… puis le bouquet, même en pleine course
 	local s, annee = Interface.minuit(os.date("*t"))
 	if s ~= avantMinuit then
@@ -441,10 +535,37 @@ RunService.RenderStepped:Connect(function(dt)
 			jouer("Clic", 0.8, 1.5 - seconde * 0.15)
 		end
 	end
-	Interface.clignoter(t)
 	Interface.question(phase == "Decision" and workspace:GetAttribute("Choisi") == moi.Name, camera.ViewportSize)
 	nuage.CFrame = CFrame.new(camera.CFrame.Position + Vector3.new(0, 26, 0))
-	menu.Visible = phase == "Attente" or phase == "Vote" or phase == "Resultats" or monRole == "Attente"
+	-- Au lobby ou sur la piste : chacun sa lumière et ses boutons
+	if r then
+		local la = Lobby.dedans(r.Position)
+		if auLobby and not la then
+			EcranRoue.ouvrir(false)
+			Boutique.ouvrir(false)
+			Lobby.regarder(false)
+		end
+		auLobby = la
+		Effets.centre = if la then Config.Hub else Vector3.zero
+		Lobby.image(r.Position, t)
+	end
+	local ou = if auLobby and not Lobby.spectateur() then "Hub" else lieu
+	if ou ~= ambiance and Config.Ambiances[ou] then
+		ambiance = ou
+		local a = Config.Ambiances[ou]
+		Lighting.ClockTime, Lighting.Brightness, Lighting.Ambient, Lighting.OutdoorAmbient = a[1], a[2], a[3], a[4]
+		Lighting.Air.Density, Lighting.Air.Haze, Lighting.Air.Color = a[5], a[6], Config.Vignettes[ou][2]
+	end
+	if t - derniereMinute > 1 then
+		derniereMinute = t
+		pastilleRoue.Visible = EcranRoue.offert() and not EcranRoue.tourne
+		if EcranRoue.panneau.Visible then
+			EcranRoue.actualiser()
+		end
+	end
+	local ferme = not panneau.Visible and not EcranRoue.panneau.Visible
+	menu.Visible = auLobby and ferme
+	rejoindre.Visible = auLobby and ferme and n > 0 and phase ~= "Resultats"
 	Boutique.image(t)
 	if phase ~= phaseVue then
 		phaseVue = phase
@@ -466,13 +587,13 @@ RunService.RenderStepped:Connect(function(dt)
 	local v = Config.Vitesse[monRole]
 	boutonEsquive.Visible = v ~= nil and enCourse()
 	montrerPouvoirs()
-	equipement.Visible = not panneau.Visible and (phase == "Attente" or phase == "Tirage" or phase == "Pret" or phase == "Depart")
+	equipement.Visible = ferme and (auLobby and phase ~= "Vote" and phase ~= "Resultats" or phase == "Tirage" or phase == "Pret" or phase == "Depart")
 	motEsquive.Text = T(if monRole == "Chasseur" then "Bond" else "Esquive")
 	jauge.Offset = Vector2.new(0, if v and t < pret then (pret - t) / v.recharge - 0.5 else -0.5)
 	if not h or not r then
 		return
 	end
-	local vitesse, trainee = 16, Config.porte(moi, "Trainee")
+	local vitesse, trainee = if auLobby then 20 else 16, Config.porte(moi, "Trainee")
 	if v then
 		local dir = h.MoveDirection
 		if dir.Magnitude > 0.1 then

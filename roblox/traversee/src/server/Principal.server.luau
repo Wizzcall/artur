@@ -7,6 +7,9 @@ local Inventions = require(ReplicatedStorage.Shared:WaitForChild("Inventions"))
 local Carte = require(script.Parent:WaitForChild("Carte"))
 local Donnees = require(script.Parent:WaitForChild("Donnees"))
 local Costume = require(script.Parent:WaitForChild("Costume"))
+local hub = require(script.Parent:WaitForChild("Hub"))
+local Classement = require(script.Parent:WaitForChild("Classement"))
+local Commerce = require(script.Parent:WaitForChild("Commerce"))
 local Robots = require(script.Parent:WaitForChild("Robots"))
 
 local function evenement(nom)
@@ -16,6 +19,7 @@ local function evenement(nom)
 	return e
 end
 local Annonce, Action, Vote = evenement("Annonce"), evenement("Action"), evenement("Vote")
+local Lobby = evenement("Lobby")
 local Decision, Pouvoir = evenement("Decision"), evenement("Pouvoir")
 local P, C, L = Config.DemiLongueur, Config.ProfondeurCamp, Config.DemiLargeur
 local plat = Vector3.new(1, 0, 1)
@@ -32,6 +36,9 @@ local function placer(p, x, z, vers)
 		p.modele:PivotTo(CFrame.new(x, 3.6, z) * CFrame.Angles(0, if vers > 0 then math.pi else 0, 0))
 		p.dernier = nil
 	end
+end
+local function versLobby(perso)
+	perso:PivotTo(CFrame.new(Config.Hub + Vector3.new(math.random(-10, 10), 3.6, -36 + math.random(-4, 4))) * CFrame.Angles(0, math.pi, 0))
 end
 local function dire(p, cle, valeur)
 	if p.joueur then
@@ -91,6 +98,11 @@ local function devenirChasseur(p, chasseur)
 			p.joueur:SetAttribute("Soignable", workspace:GetServerTimeNow() + Config.DelaiSoin)
 		end
 		chasseur.prises = (chasseur.prises or 0) + 1
+		if chasseur.joueur then
+			Donnees.modifier(chasseur.joueur, function(d)
+				d.Prises += 1
+			end)
+		end
 		local r = racine(p)
 		if r then
 			Annonce:FireAllClients("Impact", r.Position)
@@ -161,7 +173,7 @@ local function frapper(p)
 	local portee = if chasse then arme.portee * 0.75 else arme.portee
 	local devant = r.CFrame.LookVector * plat
 	devant = if devant.Magnitude > 0.01 then devant.Unit else Vector3.new(0, 0, sens)
-	Annonce:FireAllClients("Coup", { r.Position, portee, arme.couleur, if arme.tir and not chasse then devant * arme.tir else nil, if arme.ralenti and not chasse then 40 else nil })
+	Annonce:FireAllClients("Coup", { pos = r.Position, portee = portee, couleur = arme.couleur, tir = if arme.tir and not chasse then devant * arme.tir else nil, onde = if arme.ralenti and not chasse then 40 else nil, arme = arme.id })
 	local touches, proche, dMin = 0, nil, portee
 	for _, q in participants do
 		local s = racine(q)
@@ -280,7 +292,7 @@ local function utiliser(p)
 		p.prochainObjet = t + 1
 		p.joueur:SetAttribute("Usages", o.usages - p.utilises)
 		if o.id ~= "Piege" then
-			Annonce:FireAllClients("Coup", { r.Position, 6, o.couleur })
+			Annonce:FireAllClients("Coup", { pos = r.Position, portee = 6, couleur = o.couleur })
 		end
 	end
 end
@@ -343,7 +355,7 @@ local function arbitrer(t)
 					n += 1
 				end
 			end
-			Annonce:FireAllClients("Coup", { g.pos, 10, Color3.fromRGB(255, 72, 60) })
+			Annonce:FireAllClients("Coup", { pos = g.pos, portee = 10, couleur = Color3.fromRGB(255, 72, 60), arme = "Piege" })
 			if n > 0 then
 				dire(g.a, "CoupReussi", n)
 			end
@@ -411,7 +423,7 @@ local elu -- celui qui attrape au départ
 local function composer()
 	participants = {}
 	for _, j in Players:GetPlayers() do
-		if j.Character and j.Character:FindFirstChild("HumanoidRootPart") and j:GetAttribute("Pret") then
+		if j.Character and j.Character:FindFirstChild("HumanoidRootPart") and j:GetAttribute("Pret") and not j:GetAttribute("Pause") then
 			Costume.enlever(j.Character)
 			local chapeau = Config.porte(j, "Chapeau")
 			local objet = Config.porte(j, "Objet")
@@ -488,7 +500,7 @@ local function nettoyer()
 			Costume.enlever(p.modele)
 			p.role, p.arrive = "Attente", false
 			publier(p)
-			placer(p, math.random(-30, 30), -(P + C / 2), 1)
+			versLobby(p.modele)
 		end
 	end
 	participants = {}
@@ -718,6 +730,11 @@ local function jouerManche()
 				end)
 			elseif survivants == 0 then
 				payer(p.joueur, Config.Gains.VictoireChasseur)
+				if p.prises then -- tout le monde est pris : gagné pour ceux qui ont touché quelqu'un
+					Donnees.modifier(p.joueur, function(d)
+						d.Victoires += 1
+					end)
+				end
 			end
 		end
 	end
@@ -739,20 +756,17 @@ local function jouerManche()
 end
 
 ------------------------------------------------ joueurs
-local function personnage(joueur, perso)
-	perso:WaitForChild("HumanoidRootPart", 10)
-	Costume.trainee(perso, joueur:GetAttribute("Trainee"))
-	Costume.equiper(perso, joueur)
-	if not manche then
-		return
-	end
-	-- Arrivé ou réapparu en pleine manche : il aide à attraper, personne n'attend
-	local moi
+local function inscrit(joueur)
 	for _, p in participants do
 		if p.joueur == joueur then
-			moi = p
+			return p
 		end
 	end
+	return nil
+end
+-- Entre dans la manche en cours, du côté de ceux qui attrapent
+local function rejoindre(joueur, perso)
+	local moi = inscrit(joueur)
 	if not moi then
 		moi = { joueur = joueur, utilises = 0 }
 		joueur:SetAttribute("ObjetEnJeu", "")
@@ -763,11 +777,33 @@ local function personnage(joueur, perso)
 	task.wait(0.2)
 	placer(moi, math.random(-40, 40), 0, -sens)
 end
+-- On apparaît au lobby ; celui qui réapparaît en pleine partie y retourne
+local function personnage(joueur, perso)
+	perso:WaitForChild("HumanoidRootPart", 10)
+	Costume.trainee(perso, joueur:GetAttribute("Trainee"))
+	Costume.equiper(perso, joueur)
+	if manche and inscrit(joueur) then
+		rejoindre(joueur, perso)
+	end
+end
+Lobby.OnServerEvent:Connect(function(joueur, quoi)
+	if quoi == "Tour" then
+		Commerce.tourner(joueur)
+	elseif quoi == "Pause" then
+		joueur:SetAttribute("Pause", not joueur:GetAttribute("Pause"))
+	elseif quoi == "Rejoindre" and manche and (workspace:GetAttribute("Traversee") or 0) > 0 and workspace:GetAttribute("Phase") ~= "Resultats" and joueur:GetAttribute("Pret") and not inscrit(joueur) then
+		if joueur.Character and joueur.Character:FindFirstChild("HumanoidRootPart") then
+			joueur:SetAttribute("Pause", false)
+			rejoindre(joueur, joueur.Character)
+		end
+	end
+end)
 local function arrivee(joueur)
 	joueur:SetAttribute("Role", "Attente")
 	if not Donnees.charger(joueur) then
 		return
 	end
+	task.spawn(Commerce.verifier, joueur)
 	joueur.CharacterAdded:Connect(function(perso)
 		personnage(joueur, perso)
 	end)
@@ -787,6 +823,8 @@ Players.PlayerRemoving:Connect(function(joueur)
 	end
 	dernierChasseur[joueur] = nil
 	voix[joueur] = nil
+	Classement.envoyer(joueur)
+	Classement.oublier(joueur)
 	Donnees.liberer(joueur)
 end)
 game:BindToClose(Donnees.sauverTous)
@@ -800,9 +838,14 @@ Action.OnServerEvent:Connect(function(joueur, id)
 		for _, t in rayon.articles do
 			if t.id == id then
 				local attribut = rayon.attribut
+				local special = t.robux or t.roue -- jamais contre des pièces
+				if t.robux and not string.find("," .. Donnees.lire(joueur).Possede .. ",", "," .. id .. ",", 1, true) then
+					Commerce.acheter(joueur, t)
+					return
+				end
 				Donnees.modifier(joueur, function(d)
 					local possede = string.find("," .. d.Possede .. ",", "," .. id .. ",", 1, true) ~= nil
-					if not possede and d.Pieces >= t.prix then
+					if not possede and not special and d.Pieces >= t.prix then
 						d.Pieces -= t.prix
 						d.Possede = if d.Possede == "" then id else d.Possede .. "," .. id
 						possede = true
@@ -827,6 +870,12 @@ require(script.Parent:WaitForChild("Articles")).toutCharger(function()
 	end
 end)
 
+Classement.demarrer(hub)
+Commerce.demarrer(Annonce, function(joueur)
+	if joueur.Character then
+		Costume.equiper(joueur.Character, joueur)
+	end
+end)
 workspace:SetAttribute("Traversee", 0)
 Carte.charger(Config.Lieux[1])
 while true do
@@ -841,5 +890,6 @@ while true do
 	end
 	for _, j in Players:GetPlayers() do
 		task.spawn(Donnees.sauver, j)
+		task.spawn(Classement.envoyer, j)
 	end
 end
