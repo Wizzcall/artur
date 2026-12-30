@@ -1,6 +1,6 @@
 // Tout le son est fabriqué ici par le code : aucune musique ni aucun bruitage externe.
 const Son = (() => {
-  let ac, out, noise, drone, rattle, volume = 0.9;
+  let ac, echo, out, noise, drone, rattle, volume = 0.9;
   const now = () => ac.currentTime;
   function start() {
     if (ac) { ac.resume(); return; }
@@ -10,6 +10,9 @@ const Son = (() => {
     const comp = ac.createDynamicsCompressor();
     out = ac.createGain(); out.gain.value = volume;
     out.connect(comp); comp.connect(ac.destination);
+    // Écho d'une grande salle vide, volontairement partiel
+    const ir = ac.createBuffer(2, ac.sampleRate * 2.4, ac.sampleRate); for (let c = 0; c < 2; c++) { const b = ir.getChannelData(c); let l = 0; for (let i = 0; i < b.length; i++) { const t = i / ac.sampleRate; l += (Math.random() * 2 - 1 - l) * Math.max(.08, .6 - t * .3); b[i] = l * Math.exp(-t * 2.6) * (t < .02 ? .2 : 1); } for (const [d, k] of [[.045, .5], [.083, .4], [.14, .3]]) b[(d + c * .009) * ac.sampleRate | 0] += k; }
+    echo = ac.createConvolver(); echo.buffer = ir; const eg = ac.createGain(); eg.gain.value = .34; echo.connect(eg); eg.connect(out);
     noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
     const d = noise.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -32,6 +35,7 @@ const Son = (() => {
     const g = ac.createGain(); g.gain.value = vol;
     if (pan && ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); g.connect(p); p.connect(out); }
     else g.connect(out);
+    g.connect(echo);
     return g;
   }
   function hit(freq, dur, vol, { type = 'lowpass', q = 1, end = freq, pan = 0, attack = 0.004, delay = 0 } = {}) {
@@ -56,7 +60,9 @@ const Son = (() => {
     air(v) { if (ac) to(drone.gain, v, .8); },
     get ac() { return ac; },
     rattle(v, rate = 1, pan = 0) { if (ac) { to(rattle.gain, v, 0.12); to(rattle.src.playbackRate, rate, 0.2); if (rattle.p.pan) to(rattle.p.pan, pan, 0.1); } },
-    step(run, carpet) { hit(carpet ? 260 : 420, 0.11, run ? 0.34 : 0.18, { end: 90 }); },
+    step(run, carpet) { const v = run ? .42 : .24; hit(carpet ? 300 : 900, .07, v, { end: 110 }); tone(carpet ? 74 : 96, .09, v * .8, { end: 45 }); if (!carpet) hit(2600, .03, v * .35, { type: 'bandpass', q: 1.5, delay: .012 }); hit(500, .09, v * .35, { type: 'bandpass', delay: .085 }); },
+    // Bruits lointains, au hasard : jamais de musique
+    loin(n) { const p = Math.random() * 1.6 - .8; [() => { for (let i = 0; i < 7; i++) hit(380, .08, .11, { end: 90, pan: p + i * .1, delay: i * .19 }); }, () => { for (let i = 0; i < 6; i++) tone(620 - i * 34 + Math.random() * 90, .1, .035, { type: 'triangle', end: 480 - i * 30, pan: p, delay: i * .15 + Math.random() * .03, attack: .02 }); }, () => { hit(300, .7, .5, { end: 60, pan: p }); tone(88, .9, .35, { end: 40, pan: p }); }, () => { for (let i = 0; i < 14; i++) tone(230 + Math.sin(i * .5) * 60 + Math.random() * 20, .08, .05, { type: 'sawtooth', pan: p, delay: i * .085 }); }, () => { for (let i = 0; i < 9; i++) hit(1700 + Math.random() * 1600, .09 + Math.random() * .1, .07, { type: 'bandpass', q: 5, pan: p, delay: i * .14 + Math.random() * .06, attack: .03 }); }, () => { hit(700, 2.2, .16, { type: 'bandpass', q: 4, end: 330, attack: .9, pan: p }); }, () => { for (const d of [0, .32, .64]) { hit(210, .16, .55, { end: 80, pan: p, delay: d }); tone(110, .15, .4, { end: 60, pan: p, delay: d }); } }][n % 7](); },
     heart(v) { tone(58, 0.16, v, { end: 36 }); tone(50, 0.18, v * 0.7, { end: 32, delay: 0.2 }); },
     whoosh(v = 0.6) { hit(200, 1.1, v, { type: 'bandpass', end: 3200, attack: 0.7 }); },
     impact(v = 1) { tone(90, 1.6, v, { end: 24 }); hit(1400, 0.9, v * 0.5, { end: 60 }); },
@@ -67,7 +73,7 @@ const Son = (() => {
 // Cri construit comme une voix : cordes vocales, formants, saturation. n change le timbre.
     scream(n = 0, v = 1) {
       if (!ac) return; const t = now(), D = [1.5, 1.2, 1.9, 1.4, 2.2, 1.1][n % 6], f0 = [310, 520, 150, 420, 95, 680][n % 6], g = ac.createGain(), sh = ac.createWaveShaper(), cv = new Float32Array(512); for (let i = 0; i < 512; i++) cv[i] = Math.tanh((i / 256 - 1) * 5); sh.curve = cv;
-      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.6 * v, t + .025); g.gain.setValueAtTime(.6 * v, t + D * .7); g.gain.exponentialRampToValueAtTime(.0001, t + D); g.connect(out);
+      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.6 * v, t + .025); g.gain.setValueAtTime(.6 * v, t + D * .7); g.gain.exponentialRampToValueAtTime(.0001, t + D); g.connect(out); g.connect(echo);
       for (const [F, q, a] of [[700 + n * 90, 5, 1], [1250 + n * 160, 7, .8], [2900, 6, .55], [4100, 5, .3]]) { const b = ac.createBiquadFilter(), bg = ac.createGain(); b.type = 'bandpass'; b.Q.value = q; b.frequency.setValueAtTime(F * .7, t); b.frequency.linearRampToValueAtTime(F * 1.15, t + D * .3); b.frequency.linearRampToValueAtTime(F * .8, t + D); bg.gain.value = a; sh.connect(b); b.connect(bg); bg.connect(g); }
       for (const k of [1, 1.007, 1.498, .5]) { const o = ac.createOscillator(), l = ac.createOscillator(), lg = ac.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f0 * k * .6, t); o.frequency.exponentialRampToValueAtTime(f0 * k * 1.5, t + .12); o.frequency.exponentialRampToValueAtTime(f0 * k * .75, t + D); l.frequency.value = 27 + n * 6; lg.gain.value = f0 * .12; l.connect(lg); lg.connect(o.frequency); const og = ac.createGain(); og.gain.value = .3; o.connect(og); og.connect(sh); o.start(t); l.start(t); o.stop(t + D); l.stop(t + D); }
       const s = ac.createBufferSource(), sg = ac.createGain(); s.buffer = noise; s.loop = true; sg.gain.value = .45; s.connect(sg); sg.connect(sh); s.start(t); s.stop(t + D);

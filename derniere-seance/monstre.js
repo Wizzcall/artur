@@ -18,7 +18,7 @@ class Zip {
     this.ph = 0; this.t = Math.random() * 9; this.mode = 'marche'; this.k = 0; this.herisse = 0; this.gueule = 0; this.regard = [0, 0]; this.ouvert = 0; this.cri = 0; this.q = null; this.vite = 7; this.oeil = [0, 0];
   }
   static matPeau() {
-    const m = new T.MeshPhongMaterial({ vertexColors: true, shininess: 46, specular: 0x5a5250 });
+    const m = new T.MeshPhongMaterial({ vertexColors: true, color: 0xb4a8a0, shininess: 30, specular: 0x3a3230 });
     m.onBeforeCompile = s => {
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vR;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvR=position;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
@@ -27,7 +27,7 @@ class Zip {
         float veine;`)
         .replace('#include <color_fragment>', `#include <color_fragment>
         vec3 w=vR*vec3(1.,.55,1.)+.03*vec3(vn(vR*21.),vn(vR*19.+5.),vn(vR*23.+9.));veine=smoothstep(.085,.0,abs(vn(w*24.)-.5))*smoothstep(.35,.7,vn(vR*7.+3.));
-        float tache=vn(vR*11.)*.6+vn(vR*37.)*.4;diffuseColor.rgb*=mix(.62,1.22,tache);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.42,.32,.5),veine*.75);`)
+        float tache=vn(vR*11.)*.6+vn(vR*37.)*.4;diffuseColor.rgb*=mix(.4,1.15,tache);float gr=dot(diffuseColor.rgb,vec3(.3,.5,.2));diffuseColor.rgb=mix(vec3(gr)*vec3(1.05,1.,.95),diffuseColor.rgb,.5);float sang=smoothstep(.56,.74,vn(vR*5.3+2.));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.032,.004,.003),sang*.75);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.42,.32,.5),veine*.75);`)
         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         {float h=veine*.0016+vn(vR*vec3(120.,50.,120.))*.0008+vn(vR*vec3(46.,95.,46.))*.0030;vec3 X=dFdx(-vViewPosition),Y=dFdy(-vViewPosition);vec3 a=cross(Y,normal),b=cross(normal,X);float D=dot(X,a);
         normal=normalize(abs(D)*normal-sign(D)*(dFdx(h)*a+dFdy(h)*b));}`)
@@ -66,7 +66,7 @@ class Zip {
     const pt = []; for (const [x, y, z, rx, rz, L, R, casse] of [[0, .2, .0, -1.05, 0, .5, .085], [.055, .17, -.04, -1.35, -.4, .56, .08], [-.055, .17, -.04, -1.35, .4, .34, .08, 1], [.07, .1, -.05, -1.62, -.55, .52, .075], [-.07, .1, -.05, -1.62, .55, .54, .075], [.07, .04, -.06, -1.95, -.35, .42, .065], [-.07, .04, -.06, -1.95, .35, .24, .065, 1], [0, .13, -.1, -1.6, 0, .6, .085]]) {
       const c = new T.CylinderGeometry(casse ? R * .5 : .003, R, L, 12, 10); c.translate(0, L / 2, 0); const p = c.attributes.position, col = []; for (let i = 0; i < p.count; i++) { const h = p.getY(i) / L; const f = casse ? 1 : Math.min(1, .55 + h * 3); p.setX(i, p.getX(i) * f); p.setZ(i, p.getZ(i) * f - h * h * .16 * L / .5); p.setX(i, p.getX(i) + Math.sin(h * 9 + x * 30) * .006); const b = casse && h > .97 ? [.3, .02, .02] : [.012 + h * .02, .035 + h * .05, .22 + h * .2]; col.push(...b); } c.setAttribute('color', new T.Float32BufferAttribute(col, 3)); c.computeVertexNormals(); pt.push([c, null, [x, y, z], [rx, 0, rz]]); }
     const gp = new T.Mesh(fuse(pt), Zip.matPeau()); gp.castShadow = true; tete.add(gp); tete.scale.setScalar(1.42);
-    const mp = new T.MeshPhongMaterial({ vertexColors: true, shininess: 70, specular: 0x4a4a55 }); this.piquants = new T.SkinnedMesh(Zip.piq, mp); this.piquants.morphTargetInfluences = [0]; this.piquants.frustumCulled = false; this.piquants.castShadow = false; this.root.add(this.piquants); this.piquants.bind(this.peau.skeleton, new T.Matrix4());
+    const mp = new T.MeshPhongMaterial({ vertexColors: true, color: 0x8a8078, shininess: 40, specular: 0x2a2a2e }); this.piquants = new T.SkinnedMesh(Zip.piq, mp); this.piquants.morphTargetInfluences = [0]; this.piquants.frustumCulled = false; this.piquants.castShadow = false; this.root.add(this.piquants); this.piquants.bind(this.peau.skeleton, new T.Matrix4());
     this.boule = new T.Mesh(Zip.bouleG, mp); this.boule.position.y = .5; this.boule.castShadow = true; this.boule.visible = false; this.root.add(this.boule);
     // De vrais yeux humains, grands ouverts
     const mo = new T.MeshPhongMaterial({ map: Zip.texOeil(), emissive: 0xffffff, emissiveMap: Zip.to, emissiveIntensity: .32, shininess: 160, specular: 0xffffff });
