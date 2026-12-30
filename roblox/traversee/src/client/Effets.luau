@@ -174,8 +174,53 @@ function Effets.tir(pos, trajet, couleur)
 end
 
 -- Poussière sous les pieds de tous ceux qui courent vite
+-- Couleurs d'équipe : contour bleu et sillages bleus pour ceux qui courent, rouge pour ceux qui attrapent, or pour le héros
+local BLEU, ROUGE, DORE = Color3.fromRGB(60, 190, 255), Color3.fromRGB(255, 50, 60), Color3.fromRGB(255, 212, 70)
+local equipes = {} -- [modèle] = { contour, sillages, couleur }
+local function habiller(m, r, vitesse, enCourse)
+	local e = equipes[m]
+	if not enCourse then
+		if e then
+			e.contour:Destroy()
+			for _, s in e.sillages do
+				s:Destroy()
+			end
+			equipes[m] = nil
+		end
+		return
+	end
+	local heros = m:FindFirstChild("Contour") ~= nil and m:FindFirstChild("Tenue") == nil
+	local couleur = if m:FindFirstChild("Tenue") then ROUGE elseif heros then DORE else BLEU
+	if not e then
+		e = { contour = creer("Highlight", { Name = "Equipe", FillTransparency = 1, OutlineTransparency = 0.1, DepthMode = Enum.HighlightDepthMode.Occluded }, m), sillages = {} }
+		for _, x in { -1.15, 1.15 } do
+			local haut = creer("Attachment", { Name = "SillageHaut", CFrame = CFrame.new(x, 0.25, 0.5) }, r)
+			local bas = creer("Attachment", { Name = "SillageBas", CFrame = CFrame.new(x, -0.25, 0.5) }, r)
+			local sillage = creer("Trail", { Name = "Sillage", Lifetime = 0.32, LightEmission = 1, Enabled = false, Transparency = NumberSequence.new(0.25, 1), WidthScale = NumberSequence.new(1, 0.1) }, r)
+			sillage.Attachment0, sillage.Attachment1 = haut, bas
+			table.insert(e.sillages, sillage)
+			table.insert(e.sillages, haut)
+			table.insert(e.sillages, bas)
+		end
+		equipes[m] = e
+	end
+	if e.couleur ~= couleur then
+		e.couleur = couleur
+		e.contour.OutlineColor = couleur
+		for _, s in e.sillages do
+			if s:IsA("Trail") then
+				s.Color = ColorSequence.new(couleur)
+			end
+		end
+	end
+	for _, s in e.sillages do
+		if s:IsA("Trail") then
+			s.Enabled = vitesse > 19
+		end
+	end
+end
 local suivis, dernierTour = {}, 0
-function Effets.poussiere(t)
+function Effets.poussiere(t, enCourse)
 	if t - dernierTour < 0.2 then
 		return
 	end
@@ -192,11 +237,17 @@ function Effets.poussiere(t)
 			end
 			local d = (r.Position - e.pos) * Vector3.new(1, 0, 1)
 			e.emetteur.Enabled = d.Magnitude / dt > 17
+			habiller(m, r, d.Magnitude / dt, enCourse and r.Position.Y < 100)
 			e.pos = r.Position
 			vus[r] = e
 		end
 	end
 	suivis = vus
+	for m in equipes do
+		if not m.Parent then
+			equipes[m] = nil
+		end
+	end
 end
 
 -- La zone à atteindre s'illumine devant ceux qui courent

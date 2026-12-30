@@ -227,6 +227,24 @@ local function enCourse()
 	local phase = workspace:GetAttribute("Phase")
 	return phase == "Course" or (phase == "Heros" and (role() == "Chasseur" or moi:GetAttribute("Heros") == true))
 end
+-- La commande brute du joueur (manche tactile, clavier, manette), pour glisser et esquiver juste
+local commandes
+task.spawn(function()
+	pcall(function()
+		commandes = require(moi:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule", 10)):GetControls()
+	end)
+end)
+-- Direction demandée par le joueur, à plat, selon la caméra
+local function demande()
+	local v = commandes:GetMoveVector()
+	if v.Magnitude < 0.05 then
+		return Vector3.zero
+	end
+	local avant = camera.CFrame.LookVector * plat
+	avant = if avant.Magnitude > 0.01 then avant.Unit else Vector3.new(0, 0, -1)
+	local d = Vector3.new(-avant.Z, 0, avant.X) * v.X - avant * v.Z
+	return if d.Magnitude > 1 then d.Unit else d
+end
 local function esquiver()
 	local h, r = perso()
 	local v = Config.Vitesse[role()]
@@ -237,7 +255,8 @@ local function esquiver()
 	local avant = camera.CFrame.LookVector * plat
 	avant = if avant.Magnitude > 0.01 then avant.Unit else Vector3.new(0, 0, -1)
 	local droite = Vector3.new(-avant.Z, 0, avant.X)
-	local penche, devant = h.MoveDirection:Dot(droite), h.MoveDirection:Dot(avant)
+	local tenu = if commandes then demande() else h.MoveDirection
+	local penche, devant = tenu:Dot(droite), tenu:Dot(avant)
 	cote = if math.abs(penche) > 0.15 then math.sign(penche) else -cote -- tout droit : une fois à gauche, une fois à droite
 	dirEsquive = (droite * cote + avant * math.clamp(devant, -0.6, 0.6)).Unit
 	reserve -= 1
@@ -277,6 +296,16 @@ end
 local boutonCoup, jaugeCoup, _, vueCoup, _, camCoup = rond("Frapper", 104, UDim2.new(1, -116, 1, -34), Color3.fromRGB(176, 52, 44), Color3.fromRGB(82, 14, 18))
 local boutonAiles, jaugeAiles, imageAiles = rond("Voler", 80, UDim2.new(1, -24, 1, -118), Color3.fromRGB(70, 128, 190), Color3.fromRGB(18, 48, 100))
 local boutonObjet, jaugeObjet, _, vueObjet, motObjet, camObjet = rond("Objet", 84, UDim2.new(1, -234, 1, -44), Color3.fromRGB(48, 150, 96), Color3.fromRGB(10, 66, 40))
+local boutonCri, jaugeCri, imageCri = rond("Rugir", 84, UDim2.new(1, -234, 1, -44), Color3.fromRGB(196, 92, 30), Color3.fromRGB(92, 26, 8))
+imageCri.Visible = false
+Style.objet(boutonCri, "Couronne", 62, UDim2.fromScale(0.5, 0.42), 2)
+local pretCri = 0
+local function rugir()
+	if role() == "Chasseur" and enCourse() and not etourdi() and os.clock() > pretCri then
+		pretCri = os.clock() + Config.Cri.recharge
+		Pouvoir:FireServer("Cri")
+	end
+end
 local boutonDanse, _, imageDanse = rond("Danser", 92, UDim2.new(1, -24, 1, -118), Color3.fromRGB(150, 60, 170), Color3.fromRGB(64, 18, 92))
 local pretAiles = 0
 local function danser()
@@ -328,12 +357,19 @@ for b, action in { [boutonCoup] = frapper, [boutonAiles] = voler, [boutonObjet] 
 		end
 	end)
 end
+boutonCri.InputBegan:Connect(function(e)
+	if e.UserInputType == Enum.UserInputType.Touch or e.UserInputType == Enum.UserInputType.MouseButton1 then
+		rugir()
+	end
+end)
 UserInputService.InputBegan:Connect(function(e, pris)
 	if pris then
 		return
 	end
 	if e.UserInputType == Enum.UserInputType.MouseButton1 or e.KeyCode == Enum.KeyCode.E or e.KeyCode == Enum.KeyCode.ButtonR2 then
 		frapper()
+	elseif e.KeyCode == Enum.KeyCode.Q or e.KeyCode == Enum.KeyCode.ButtonX then
+		rugir()
 	elseif e.KeyCode == Enum.KeyCode.F or e.KeyCode == Enum.KeyCode.ButtonY then
 		voler()
 	elseif e.KeyCode == Enum.KeyCode.R or e.KeyCode == Enum.KeyCode.ButtonL1 then
@@ -350,8 +386,11 @@ local function montrerPouvoirs()
 	if arme then
 		Inventions.exposer(arme.id, vueCoup, camCoup, 0)
 	end
+	boutonCri.Visible = libre and role() == "Chasseur"
+	jaugeCri.Offset = Vector2.new(0, math.max(0, pretCri - os.clock()) / Config.Cri.recharge - 0.5)
 	-- Le kit de soin s'allume quand on se fait toucher ; les autres objets servent en courant
 	local soin = soignable()
+	boutonCri.Visible = boutonCri.Visible and not soin -- le kit de soin prend sa place
 	boutonObjet.Visible = libre and objet ~= nil and (soin or role() == "Coureur")
 	if objet then
 		local restent = moi:GetAttribute("Usages") or 0
@@ -457,6 +496,15 @@ local RECUS = {
 		local m = workspace:FindFirstChild(e.qui)
 		if m then
 			Effets.silhouettes(m, if e.qui == moi.Name then Color3.fromRGB(255, 214, 120) else Color3.fromRGB(150, 200, 255))
+		end
+	end,
+	Cri = function(c)
+		local _, r = perso()
+		local d = if r then (r.Position - c.pos).Magnitude else 999
+		Effets.coup(c.pos, Config.Cri.rayon, Color3.fromRGB(255, 70, 50))
+		if d < 120 then
+			jouer("Cri", 0.9 * (1 - d / 130), 0.9)
+			Effets.impact(c.pos, if d < 40 then 0.8 else 0)
 		end
 	end,
 	Chute = function(c)
@@ -584,6 +632,29 @@ Annonce.OnClientEvent:Connect(function(cle, valeur)
 	end
 end)
 
+------------------------------------------------ glisse : on lit la commande brute et on la donne au personnage avec de l'inertie
+local glisse, voulue, glisser = Vector3.zero, 0, false -- élan actuel, vitesse visée, en course ?
+RunService:BindToRenderStep("Glisse", Enum.RenderPriority.Input.Value + 1, function(dt)
+	local h = perso()
+	if not h or not commandes or not glisser then
+		glisse = Vector3.zero
+		return
+	end
+	if os.clock() < finEsquive then
+		glisse = dirEsquive * voulue -- on sort de l'esquive lancé dans sa direction
+	else
+		local d = demande()
+		if d.Magnitude > 0 then
+			glisse += (d * voulue - glisse) * math.min(1, dt * Config.Glisse.reprise)
+		else
+			local reste = math.max(0, glisse.Magnitude - dt * Config.Glisse.freinage)
+			glisse = if reste > 0.5 then glisse.Unit * reste else Vector3.zero
+		end
+	end
+	h.WalkSpeed = glisse.Magnitude
+	h:Move(if glisse.Magnitude > 0.5 then glisse.Unit else Vector3.zero, false)
+end)
+
 ------------------------------------------------ chaque image
 RunService:BindToRenderStep("Roulis", Enum.RenderPriority.Camera.Value + 1, function(dt) -- la caméra penche avec l'esquive
 	roulis *= math.max(0, 1 - dt * 7)
@@ -605,7 +676,7 @@ RunService.RenderStepped:Connect(function(dt)
 	Interface.score(n, phase, reste, workspace:GetAttribute("Coureurs") or 0, workspace:GetAttribute("Chasseurs") or 0, if Lobby.spectateur() then T("Regarde", Lobby.spectateur()) elseif n > 0 then T("Traversee", n .. " / " .. Config.Traversees) elseif phase == "Vote" or phase == "Attente" then Interface.rebours(os.date("*t")) else (if lieu then T(lieu) else ""))
 	Interface.vote(phase == "Vote" and not panneau.Visible and not EcranRoue.panneau.Visible, camera.ViewportSize, t)
 	Effets.arrivee(enCourse() and monRole == "Coureur" and not moi:GetAttribute("Arrive"), if n % 2 == 1 then 1 else -1, t)
-	Effets.poussiere(t)
+	Effets.poussiere(t, phase == "Course" or phase == "Heros" or phase == "Depart")
 	Effets.butin(t)
 	Effets.pencher(dt)
 	-- La petite piste et le danger
@@ -762,7 +833,7 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 	local vitesse, trainee = if auLobby then 20 else 16, Config.porte(moi, "Trainee")
 	if v then
-		local dir = h.MoveDirection
+		local dir = if commandes then demande() else h.MoveDirection
 		if dir.Magnitude > 0.1 then
 			if derniereDir:Dot(dir.Unit) < 0.4 then
 				elan *= 0.7
@@ -800,7 +871,13 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 	vitesse *= if t < finSol and monRole == "Coureur" then Config.Elans.force else 1
 	vitesse *= if surprise == "Vitesse" and v then Config.VitesseFolle else 1
-	h.WalkSpeed = if Final.actif then 0 else vitesse
+	voulue = if Final.actif then 0 else vitesse
+	glisser = v ~= nil and commandes ~= nil and enCourse() and not auLobby and not Final.actif and not moi:GetAttribute("Arrive")
+	if not glisser then
+		h.WalkSpeed = voulue
+	elseif voulue == 0 then
+		glisse = Vector3.zero -- étourdi : plus d'élan
+	end
 	Effets.secouer(h, dt)
 	if Final.actif then
 		return -- Final.image tient la caméra

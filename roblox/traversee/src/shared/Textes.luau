@@ -153,6 +153,7 @@ local Mots = {
 	EffetTrainee = { "Accélère %s % plus vite", "Speeds up %s% faster", "Beschleunigt %s % schneller", "Acelera un %s % más rápido" },
 	Offert = { "Offert", "Free", "Gratis", "Gratis" },
 	Frapper = { "FRAPPER", "STRIKE", "SCHLAG", "GOLPE" },
+	Rugir = { "RUGIR", "ROAR", "BRÜLLEN", "RUGIR" },
 	Voler = { "VOLER", "FLY", "FLIEGEN", "VOLAR" },
 	Bloque = { "ÉTOURDI !", "STUNNED!", "BETÄUBT!", "¡ATURDIDO!" },
 	CoupReussi = { "%s étourdi(s) !", "%s stunned!", "%s betäubt!", "¡%s aturdido(s)!" },

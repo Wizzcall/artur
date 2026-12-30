@@ -2,7 +2,7 @@
 local Players = game:GetService("Players")
 local Config = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config"))
 local Robots = {}
-local NOMS = { "Orion", "Vega", "Kaze", "Atlas", "Nyx", "Onyx", "Boreal", "Sirius", "Zenith", "Raven", "Echo", "Titan" }
+local NOMS = { "Orion", "Vega", "Kaze", "Atlas", "Nyx", "Onyx", "Boreal", "Sirius", "Zenith", "Raven", "Echo", "Titan", "Lynx", "Falco", "Ivory", "Zeph", "Koda", "Mistral", "Pixel", "Astra" }
 local TEINTS = { Color3.fromRGB(240, 200, 160), Color3.fromRGB(150, 100, 70), Color3.fromRGB(220, 170, 120), Color3.fromRGB(110, 74, 54) }
 local HABITS = { Color3.fromRGB(46, 70, 112), Color3.fromRGB(128, 62, 38), Color3.fromRGB(48, 84, 66), Color3.fromRGB(112, 38, 50), Color3.fromRGB(150, 122, 70), Color3.fromRGB(66, 60, 92) }
 

@@ -10,7 +10,7 @@ Config.DureeHeros = 18
 Config.PoidsJoueur = 3 -- un vrai joueur a plus de chances qu'un robot d'être choisi
 Config.Duree = { 32, 32, 36 }
 Config.Resultats = 7
-Config.Participants = 10 -- complété par des robots
+Config.Participants = 16 -- complété par des robots
 Config.Tirage = 2.6 -- suspense avant de savoir qui attrape
 
 -- Le champ : les coureurs vont d'un camp à l'autre le long de Z
@@ -136,6 +136,10 @@ Config.Missions = {
 Config.PrimeMissions = 2
 -- Façons de courir (animations créées par Roblox) : ninja, loup-garou, super-héros, dessin animé
 Config.Allures = { Coureur = 656118852, Chasseur = 1083216690, Heros = 616117076, Poulet = 742638842 }
+-- Cri de l'attrapeur : tous les coureurs autour ralentissent un instant
+Config.Cri = { rayon = 26, gel = 1.4, recharge = 12 }
+-- On glisse : la vitesse suit la direction avec un léger retard, et on dérape quand on lâche tout
+Config.Glisse = { reprise = 6.5, freinage = 40 }
 Config.DelaiSoin = 3 -- secondes pour se soigner après avoir été touché
 Config.Lenteur = 0.6 -- vitesse des coureurs ralentis par une arme
 Config.Turbo = 1.4
@@ -180,7 +184,7 @@ Config.Ambiances = {
 -- Musiques APM et bruitages Pro Sound Effects / Roblox, libres dans Roblox
 Config.Sons = {
 	Armes = 82153503383760, -- un seul fichier, un son par arme toutes les deux secondes : voir SonsArmes.luau
-	Coeur = 9043365727, Attente = 1844837042, Course = 1835908376, Trompette = 9117240797, Feu = 9114447104, Minuit = 9044909356, Heros = 1836860398, Tambour = 1840444182, Sifflet = 9118113825, Touche = 6586979979, Elan = 15674975792,
+	Cri = 97326525387777, Coeur = 9043365727, Attente = 1844837042, Course = 1835908376, Trompette = 9117240797, Feu = 9114447104, Minuit = 9044909356, Heros = 1836860398, Tambour = 1840444182, Sifflet = 9118113825, Touche = 6586979979, Elan = 15674975792,
 	Clic = 15675028888, Victoire = 1836473422, Foule = 9112766176,
 }
 return Config

@@ -250,6 +250,25 @@ local function frapper(p)
 		end
 	end)
 end
+-- Le cri de l'attrapeur
+local function rugir(p)
+	local r, t = racine(p), os.clock()
+	if not r or not course or p.role ~= "Chasseur" or t < (p.cri or 0) or t < (p.etourdi or 0) then
+		return
+	end
+	p.cri = t + Config.Cri.recharge
+	Annonce:FireAllClients("Cri", { pos = r.Position, qui = p.modele.Name })
+	local n = 0
+	for _, q in participants do
+		local s = q.role == "Coureur" and not q.arrive and not q.attend and racine(q)
+		if s and ((s.Position - r.Position) * plat).Magnitude < Config.Cri.rayon and t > (q.insaisissable or 0) and freiner(q, Config.Cri.gel, t) then
+			n += 1
+		end
+	end
+	if n > 0 then
+		dire(p, "Freines", n)
+	end
+end
 -- Esquive d'un coureur : insaisissable un court instant. Réussie sous le nez d'un attrapeur, elle le fait trébucher.
 local function esquiver(p, cote)
 	local E, r, t = Config.Esquive, racine(p), os.clock()
@@ -503,6 +522,8 @@ Pouvoir.OnServerEvent:Connect(function(joueur, quoi)
 		if p.joueur == joueur then
 			if quoi == "Objet" then
 				utiliser(p)
+			elseif quoi == "Cri" then
+				rugir(p)
 			elseif quoi == "Gauche" or quoi == "Droite" then
 				esquiver(p, if quoi == "Gauche" then -1 else 1)
 			else
@@ -626,6 +647,8 @@ RunService.Heartbeat:Connect(function(dt)
 				end
 				if p.role == "Chasseur" and (p.cerveau.proche or 99) < p.arme.portee and math.random() < 0.12 then -- les robots frappent aussi
 					frapper(p)
+				elseif p.role == "Chasseur" and (p.cerveau.proche or 99) < 20 and math.random() < 0.012 then
+					rugir(p)
 				end
 			else
 				Robots.arreter(p)

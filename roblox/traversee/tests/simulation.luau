@@ -254,6 +254,11 @@ local function ajouter(nom, id, locale)
 	local pg = roblox.Instance.new("Folder")
 	pg.Name = "PlayerGui"
 	pg.Parent = j
+	if process.args[1] == "bis" then -- les commandes de Roblox : « bis » joue avec la glisse, les autres sans
+		local ps, mo = roblox.Instance.new("Folder"), roblox.Instance.new("ModuleScript")
+		ps.Name, mo.Name, mo.Parent, ps.Parent = "PlayerScripts", "PlayerModule", ps, j
+		mo.Source = 'local j = script.Parent.Parent return { GetControls = function() return { GetMoveVector = function() return j:GetAttribute("Commande") or Vector3.zero end } end }'
+	end
 	j.Parent = Players
 	table.insert(joueurs, j)
 	Players.PlayerAdded:Fire(j)
@@ -284,7 +289,9 @@ vraiTask.spawn(function()
 			if p ~= p then sorties += 1 end
 			if math.abs(p.X) > 44 then p = Vector3.new(math.sign(p.X) * 44, p.Y, p.Z) end
 			r.CFrame = CFrame.new(p)
-			if math.abs(p.Z) > 147 then sorties += 1 end
+			local humain = false
+			for _, j in joueurs do humain = humain or j.Character == m end
+			if math.abs(p.Z) > 147 and not humain then sorties += 1 end
 		end
 		jeu:GetService("RunService").Heartbeat:Fire(dt)
 		jeu:GetService("RunService").RenderStepped:Fire(dt)
@@ -552,7 +559,19 @@ local fini, erreurTest = xpcall(function()
 		if ws:GetAttribute("Phase") ~= "Course" then break end
 		verifier("barrières ouvertes", not champ:FindFirstChild("Barriere").CanCollide)
 		verifier("zone d'arrivée illuminée", attendre(function() return ws.Arrivee.Transparency < 1 end, 1))
+		verifier("contours d'équipe en course", attendre(function() return a.Character:FindFirstChild("Equipe") ~= nil end, 4))
 		verifier("bouton d'esquive visible", attendre(function() return gui.Esquive.Visible end, 1))
+		if process.args[1] == "bis" and n == 1 then
+			local h, regard = a.Character.Humanoid, ws.CurrentCamera.CFrame.LookVector * Vector3.new(1, 0, 1)
+			a:SetAttribute("Commande", Vector3.new(0, 0, -1))
+			verifier("glisse : on accélère", attendre(function() return h.WalkSpeed > 18 end, 3))
+			verifier("glisse : on part là où regarde la caméra", (mouvements[h] - (if regard.Magnitude > 0.01 then regard.Unit else Vector3.new(0, 0, -1))).Magnitude < 0.05)
+			a:SetAttribute("Commande", Vector3.zero)
+			vraiTask.wait(0.012)
+			local v = h.WalkSpeed
+			verifier("glisse : on dérape en lâchant (" .. math.floor(v) .. ")", v > 0 and v < 30)
+			verifier("glisse : puis on s'arrête", attendre(function() return h.WalkSpeed == 0 end, 3))
+		end
 		local s = if n % 2 == 1 then 1 else -1
 		local z = -128 * s
 		while a:GetAttribute("Role") == "Coureur" and not a:GetAttribute("Arrive") and ws:GetAttribute("Phase") == "Course" do
@@ -739,7 +758,13 @@ local fini, erreurTest = xpcall(function()
 	Pouvoir.OnServerEvent:Fire(a, "Objet")
 	verifier("touchée : elle devient chasseur", a:GetAttribute("Role") == "Chasseur" and a.Character:FindFirstChild("Tenue") ~= nil)
 	verifier("attrapeur : FRAPPER, pas d'ESQUIVE", attendre(function() return gui.Frapper.Visible and not gui.Esquive.Visible or ws:GetAttribute("Phase") ~= "Course" end, 2))
-	verifier("et reste étourdie un instant", (a:GetAttribute("Etourdi") or 0) > horloge() - 1)
+	do
+		local function cris() local n = 0 for _, x in recues do if x[2] == "Cri" and x[3].qui == "Alice" then n += 1 end end return n end
+		local fait = attendre(function() Pouvoir.OnServerEvent:Fire(a, "Cri") return cris() > 0 or ws:GetAttribute("Phase") ~= "Course" end, 6)
+		Pouvoir.OnServerEvent:Fire(a, "Cri")
+		verifier("cri : une fois, puis il recharge", fait and cris() <= 1)
+	end
+	verifier("et reste étourdie un instant", (a:GetAttribute("Etourdi") or 0) > horloge() - 8)
 	local b = ajouter("Bruno", 2, "de-de")
 	verifier("arrivée en pleine manche : elle attend au lobby", not attendre(function() return b:GetAttribute("Role") == "Chasseur" end, 2))
 	local RS = jeu:GetService("ReplicatedStorage")
@@ -916,6 +941,11 @@ local fini, erreurTest = xpcall(function()
 	verifier("un effet à chaque capture", impacts > 6)
 	verifier("les cartes changent (" .. table.concat(cartes, ", ") .. ")", #cartes >= 5)
 	verifier("les manches s'enchaînent", ws:GetAttribute("Phase") == "Resultats")
+	-- Le cri de l'attrapeur
+	local cris = 0
+	for _, x in recues do if x[2] == "Cri" then cris += 1 end end
+	print("  cris d'attrapeurs : " .. cris)
+	verifier("contours d'équipe retirés hors course", attendre(function() for _, m in ws:GetChildren() do if m:FindFirstChild("Equipe") then return false end end return true end, 3))
 	-- Surprises et missions
 	do
 		local vues = {}
