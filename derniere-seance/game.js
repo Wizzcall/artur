@@ -66,9 +66,10 @@ const perduZ = k => partie?.zip >= 0 && k >= 3;
 const jeSuisZip = () => !!partie?.ids && partie.zip === moi.slot && (phase === 'jeu'), seulHumain = () => !partie?.ids || (partie.zip >= 0 && partie.ids.length === 2);
 let tickets = +(store.get('tickets') ?? 200), obj = { esq: 0, peur: 0, zip: 0 }, veutZip = store.get('veutzip') !== '0'; try { const o = JSON.parse(store.get('objets')); for (const k in obj) obj[k] = Math.max(0, o[k] | 0); } catch {}
 const OPTIONS = [['esq', 'Réflexes', 'Pendant une partie, ton esquive se recharge en 1 seconde au lieu de 4.', 40], ['peur', 'Effrayer tout le monde', 'Un sursaut sur l’écran de tous les autres joueurs. À 2, 3 ou 4 joueurs.', 60], ['zip', 'Devenir Zip', 'C’est toi le monstre pendant toute la partie. Attrape chacun trois fois. À 2, 3 ou 4 joueurs.', 100]];
+let patron = false; const cout = prix => patron ? 0 : prix; // le propriétaire du jeu ne paie rien
 const garde = () => { store.set('tickets', tickets); store.set('objets', JSON.stringify(obj)); }, gagne = n => { tickets += n; garde(); };
 function boutique() {
-  $('solde').textContent = tickets + ' tickets'; $('cartes').replaceChildren(...OPTIONS.map(([k, n, d, prix]) => { const c = document.createElement('div'), h = document.createElement('b'), p = document.createElement('span'), b = document.createElement('button'); c.className = 'carte ' + k; h.textContent = n + (obj[k] ? ` (${obj[k]})` : ''); p.textContent = d; b.textContent = prix + ' tickets'; b.disabled = tickets < prix; b.setAttribute('aria-label', `Prendre ${n} pour ${prix} tickets`); b.onclick = () => { tickets -= prix; obj[k]++; garde(); Son.pick(); boutique(); }; c.append(h, p, b);
+  $('solde').textContent = patron ? 'Tout est gratuit pour toi.' : tickets + ' tickets'; $('cartes').replaceChildren(...OPTIONS.map(([k, n, d, prix]) => { const c = document.createElement('div'), h = document.createElement('b'), p = document.createElement('span'), b = document.createElement('button'); c.className = 'carte ' + k; h.textContent = n + (obj[k] ? ` (${obj[k]})` : ''); p.textContent = d; b.textContent = patron ? 'Gratuit' : prix + ' tickets'; b.disabled = tickets < cout(prix); b.setAttribute('aria-label', patron ? `Prendre ${n}, gratuit` : `Prendre ${n} pour ${prix} tickets`); b.onclick = () => { tickets -= cout(prix); obj[k]++; garde(); Son.pick(); boutique(); }; c.append(h, p, b);
     if (k === 'zip' && obj.zip) { const t = document.createElement('button'); t.className = 'alt'; t.textContent = veutZip ? 'Prêt pour la prochaine partie' : 'Gardé pour plus tard'; t.onclick = () => { veutZip = !veutZip; store.set('veutzip', veutZip ? 1 : 0); boutique(); }; c.append(t); } return c; }));
 }
 const amis = new Map(); // id -> { slot, nom, p, but, yaw, fig, k, b, cache }
@@ -78,7 +79,7 @@ const ZONES = { S: 'dans la salle', C: 'dans un couloir', R: 'dans la réserve',
 // ---------- Interface ----------
 let subT = 0; const dit = (t, s = 3.4) => { $('sub').textContent = t; $('sub').style.opacity = t ? 1 : 0; subT = s; }; let butT = ''; const but = t => { if (t !== butT) { butT = t; $('goalT').textContent = t; $('goal').hidden = !t; } };
 const NB = 5, casesF = n => [...$('fus').children].forEach((c, i) => c.classList.toggle('on', i < n)); 
-const ecranPlein = n => { for (const k of ['title', 'menu', 'end', 'shop']) $(k).hidden = k !== n; $('hud').hidden = !!n; cmd.bord = 0; if (n && document.pointerLockElement) document.exitPointerLock(); };
+const ecranPlein = n => { for (const k of ['title', 'menu', 'end', 'shop', 'prive']) $(k).hidden = k !== n; $('hud').hidden = !!n; cmd.bord = 0; if (n && document.pointerLockElement) document.exitPointerLock(); };
 function action() {
   if (phase !== 'jeu' || moi.k || gen) return null; const p = moi.p;
   if (jeSuisZip()) { if (Z.t > 0 && Z.etat !== 'chasse' && Z.etat !== 'guette') return null; for (const c of L.cachettes) if (plat(p, c.front) < 1.1) return { t: 'Fouiller', f: () => { const j = tous().find(a => a.c && plat(a.p, c.front) < 1.1); Son.rideau(.8); if (j) attrapeJ(j); else { passe2('sonne', 1.4); dit('Personne.', 1.2); } } }; return null; }
@@ -132,12 +133,15 @@ function recoit(dt) {
 const videAmis = () => { for (const a of amis.values()) a.fig.root.removeFromParent(); amis.clear(); };
 
 // ---------- Devant le cinéma : les quatre entrées ----------
-function majParvis(dt) {
+function majParvis(dt) { enLigne = Reseau.etat();
   const d = Parvis.porteDe(moi.p), liste = n => [...amis.entries()].filter(([, a]) => a.d === n).map(([i]) => i);
-  for (const q of Parvis.portes) { const n = liste(q.n).length + (d === q ? 1 : 0); Parvis.ecrit(q, q.n === 1 ? '1 JOUEUR' : q.n + ' JOUEURS', compte && d === q ? `Départ dans ${Math.ceil(compte.t)} s` : `${Math.min(n, q.n)} / ${q.n}`); q.halo.material.opacity = d === q ? .34 : .13 + .04 * Math.sin(temps * 2 + q.x); }
+  for (const q of Parvis.portes) { const n = liste(q.n).length + (d === q ? 1 : 0); Parvis.ecrit(q, q.n === 1 ? '1 JOUEUR' : q.n + ' JOUEURS', compte && !compte.seul && d === q ? `Départ dans ${Math.ceil(compte.t)} s` : `${Math.min(n, q.n)} / ${q.n}`); q.halo.material.opacity = d === q ? .34 : .13 + .04 * Math.sin(temps * 2 + q.x); }
   if (d && liste(d.n).length >= d.n && !compte) { but('Cette entrée est pleine. Prends-en une autre.'); return; }
-  if (!d) { compte = null; but(enLigne === null ? 'Avance vers une entrée : 1, 2, 3 ou 4 joueurs.' : enLigne ? 'Choisis ton entrée. Tes amis prennent la même.' : 'Le multijoueur n’est pas disponible ici. L’entrée 1 joueur marche.'); return; }
-  const n = liste(d.n).length + 1; if (!compte || compte.n !== d.n) { compte = { n: d.n, t: 10, avec: n }; Son.poincon(); } if (n > compte.avec) { compte.t = Math.max(compte.t, 10); Son.poincon(); } compte.avec = n;
+  if (!d) { compte = null; but(enLigne === null ? 'Avance vers une entrée : 1, 2, 3 ou 4 joueurs.' : enLigne ? (Reseau.code ? `Serveur privé ${Reseau.code}. ` : '') + (amis.size ? `${[...amis.values()].map(a => a.nom).slice(0, 3).join(', ')} ${amis.size > 1 ? 'sont là' : 'est là'}. Prenez la même entrée.` : 'Choisis ton entrée. Tes amis prennent la même.') : 'Tu n’es pas relié aux autres. L’entrée 1 joueur marche.'); return; }
+  if (d.n > 1 && !enLigne) { compte = null; but(enLigne === null ? 'Connexion aux autres joueurs…' : 'Pour jouer à plusieurs, connecte-toi à Claude et fais-toi inviter sur le jeu avec ton e-mail. L’entrée 1 joueur marche.'); return; }
+  const n = liste(d.n).length + 1; if (!compte || compte.n !== d.n) { compte = { n: d.n, t: 10, avec: n }; Son.poincon(); } if (n > compte.avec) { compte.t = Math.max(compte.t, 10); Son.poincon(); } compte.avec = n; compte.seul = d.n > 1 && n < 2;
+  // À plusieurs, on attend au moins un ami avant de lancer les 10 secondes
+  if (compte.seul) { compte.t = 10; but(`1 / ${d.n} joueurs. On attend ton ami${Reseau.code ? `, code ${Reseau.code}` : ''} : il doit prendre la même entrée.`); return; }
   const av = Math.ceil(compte.t); compte.t -= dt; if (Math.ceil(compte.t) !== av && compte.t > 0) Son.glass(); but(`${n} / ${d.n} joueur${d.n > 1 ? 's' : ''}. La séance commence dans ${Math.max(0, Math.ceil(compte.t))} s`);
   const ids = [Reseau.moi(), ...liste(d.n)].sort().slice(0, d.n), chef = ids[0];
   for (const { peer: id, presence: { go: g } } of Reseau.gens()) { if (g && typeof g === 'object' && Array.isArray(g.i) && g.i.length <= 4 && g.i[0] === id && g.i.includes(Reseau.moi()) && g.g !== allezT) { allezT = g.g; return entre({ code: court(g.c, 20), ids: g.i.map(String), graine: num(g.g, 1, 0, 1e9) | 0, fin: num(g.f, 0, 0, 2) | 0, zip: num(g.z, -1, -1, g.i.length - 1) | 0 }); } }
@@ -413,7 +417,15 @@ function parvis() { gen = null; pause = false; if (partie?.ids) Reseau.quitte();
 $('go').onclick = () => { Son.start(); Son.volume(+$('vol').value); if (touch && !matchMedia('(display-mode:standalone)').matches) document.documentElement.requestFullscreen?.().catch(() => {}); parvis(); verrouille(); };
 $('restart').onclick = $('again').onclick = () => { parvis(); verrouille(); };
 async function micro() { Son.start(); const b = [$('micro'), $('micro2')]; b.forEach(x => x.disabled = true); const ok = await Micro.demande(); b.forEach(x => { x.disabled = ok; x.textContent = ok ? 'Micro branché : il t’entend' : 'Activer le micro'; }); $('microT').textContent = ok ? 'Le son reste sur ton appareil. Il n’est ni enregistré ni envoyé.' : 'Micro refusé ou indisponible ici. Ouvre la page dans Safari ou Chrome, ou joue sans.'; } $('micro').onclick = $('micro2').onclick = micro;
-Reseau.init().then(ok => enLigne = ok);
+Reseau.init();
+window.claude?.use?.('user').then(u => u?.isOwner()).then(v => { patron = v === true; if (!$('shop').hidden) boutique(); }).catch(() => {});
+// Serveur privé
+const NON_RELIE = 'Tu n’es pas relié aux autres. Il faut être connecté à Claude et invité sur le jeu avec ton e-mail.';
+function salonVu(t) { const c = Reseau.code; $('privC').textContent = c; $('privC').hidden = $('privOut').hidden = $('go2').hidden = !c; $('privNew').hidden = $('privIn').hidden = !!c; $('privT').textContent = t || (c ? 'Donne ce code à ton ami. Il le tape ici, puis vous prenez la même entrée.' : 'Crée un serveur, ou tape le code de ton ami.'); $('serveur').textContent = c ? 'Serveur ' + c : 'Serveur privé'; }
+async function salon(code) { const b = [$('privNew'), $('privGo'), $('go2')]; b.forEach(x => x.disabled = true); salonVu('Connexion…'); for (let i = 0; Reseau.etat() === null && i < 40; i++) await new Promise(r => setTimeout(r, 250)); const ok = Reseau.etat() && await Reseau.prive(code); b.forEach(x => x.disabled = false); salonVu(ok ? '' : Reseau.etat() ? 'Le serveur ne répond pas. Réessaie.' : NON_RELIE); }
+$('serveur').onclick = () => { salonVu(); ecranPlein('prive'); }; $('privBack').onclick = () => ecranPlein('title'); $('go2').onclick = () => $('go').click();
+$('privNew').onclick = () => salon(Array.from(crypto.getRandomValues(new Uint8Array(5)), v => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[v % 31]).join('')); $('privOut').onclick = async () => { await Reseau.public(); salonVu(); };
+$('privIn').onsubmit = e => { e.preventDefault(); const c = $('privCode').value.toUpperCase().replace(/[^A-Z0-9]/g, ''); $('privCode').blur(); c.length === 5 ? salon(c) : salonVu('Le code fait 5 lettres ou chiffres.'); };
 taille(); $('go').disabled = false; $('go').textContent = 'Jouer'; ecranPlein('title'); requestAnimationFrame(boucle); document.fonts?.load('40px Limelight').then(() => Parvis.neons.forEach(f => f())).catch(() => {}); document.fonts?.ready.then(() => Parvis.portes.forEach(p => p.etat = ''));
 window.DS = { photo(a, b) { vueCam = cs; cs.aspect = innerWidth / innerHeight; cs.fov = 45; cs.updateProjectionMatrix(); cs.position.set(...a); cs.lookAt(...b); U.noir.value = 0; vueSc = L.scene; }, manuel(v) { manuel = v; }, avance(s, dt = 1 / 30) { for (let t = 0; t < s; t += dt) pas(dt); }, rendu, moi, Z, L, zip, U, cs, cmd, faits: () => faits, objets: () => objets, action, agir, get phase() { return phase; }, get gen() { return !!gen; }, get partie() { return partie; }, get courant() { return courant; }, get chrono() { return chrono; }, get fin() { return finVue; }, amis, obj, tous, esquive, saute, grimpe, coupure, film: E, effraie, foncer, disparais, jeSuisZip, maitre, get tickets() { return tickets; }, joue, sursaut, prepare, debutJeu, fait, lanceFin, cineFilm, hote, passe: passe2, parvis };
 }

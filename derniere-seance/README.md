@@ -3,7 +3,7 @@
 Jeu d'horreur 3D à la première personne, pour téléphone et ordinateur, de 1 à 4 joueurs. Aucune étape de construction : il suffit de servir ce dossier.
 
 ## Déroulé
-1. Devant le cinéma, on choisit une entrée (1, 2, 3 ou 4 joueurs). Le départ a lieu après 10 secondes.
+1. Devant le cinéma, on choisit une entrée (1, 2, 3 ou 4 joueurs). Le départ a lieu après 10 secondes. À plusieurs, le compte à rebours attend qu'un deuxième joueur soit là. Un visiteur venu par le lien public seul n'est pas relié aux autres : il doit être invité et connecté. « Serveur privé » donne un code à 5 caractères : seuls ceux qui l'ont tapé se voient. Dans la boutique, tout est gratuit pour le propriétaire de la page (`isOwner`).
 2. La bande-annonce de « ZIP ! » se dérègle, le monstre sort de l'écran puis disparaît.
 3. Il faut trouver 5 fusibles, remettre le courant et sortir par la grille en 75 secondes.
 4. L'histoire est unique, avec trois fins au hasard, et une mauvaise fin si tout le monde est pris.

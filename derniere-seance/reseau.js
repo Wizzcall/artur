@@ -22,12 +22,18 @@ const Reseau = (() => {
       return { presence: async o => { if (!vivant) return; const m = pairs.get(moi), d = { ...m.presence, ...o }; for (const k in d) if (d[k] === null) delete d[k]; m.presence = d; env(); }, peers: () => [...pairs].filter(([, v]) => v.vu > Date.now() - 4000).map(([peer, v]) => ({ peer, presence: v.presence, sameTab: peer === moi, kind: 'viewer' })), connected: () => true, leave: async () => { vivant = false; clearInterval(it); c.postMessage({ p: moi, fin: 1 }); c.close(); } };
     }; return { ...salle('parvis'), join: async n => salle(n) };
   };
-  const R = { base: null, partie: null, async init() { try { R.base = location.hash === '#essai' ? essai() : await window.claude?.use?.('room') || null; } catch { R.base = null; } return !!R.base; } };
+  let pret = false, vu = 0, deja = false;
+  const R = { base: null, salon: null, code: '', partie: null, async init() { try { R.base = location.hash === '#essai' ? essai() : await window.claude?.use?.('room') || null; } catch { R.base = null; } pret = true; vu = performance.now(); return !!R.base; },
+    // null : connexion en cours, true : relié aux autres, false : impossible ici (lien public sans invitation, pas de compte)
+    etat() { if (!pret) return null; if (!R.base) return false; const t = performance.now(); let c = false; try { c = R.base.connected(); } catch {} if (c) { vu = t; deja = true; return true; } return t - vu > 8000 ? false : deja || null; } };
   const lire = s => { try { return s ? s.peers().filter(p => p.kind === 'viewer' && p.presence && p.presence.n !== undefined) : []; } catch { return []; } };
   const moi = s => { try { return s?.peers().find(p => p.sameTab)?.peer || 'moi'; } catch { return 'moi'; } };
-  R.gens = () => lire(R.partie || R.base).filter(p => !p.sameTab); R.moi = () => moi(R.base);
-  R.dis = o => { (R.partie || R.base)?.presence(o).catch(() => {}); };
-  R.rejoint = async nom => { if (!R.base) return false; try { R.partie = await R.base.join(nom); R.base.presence({ j: 1, d: 0 }).catch(() => {}); return true; } catch { return false; } };
+  R.gens = () => lire(R.partie || R.salon || R.base).filter(p => !p.sameTab); R.moi = () => moi(R.base);
+  R.dis = o => { (R.partie || R.salon || R.base)?.presence(o).catch(() => {}); };
+  R.rejoint = async nom => { if (!R.base) return false; try { R.partie = await R.base.join(nom); (R.salon || R.base).presence({ j: 1, d: 0 }).catch(() => {}); return true; } catch { return false; } };
+  // Serveur privé : un parvis à part, que seuls voient ceux qui ont tapé le même code
+  R.prive = async code => { if (!R.base) return false; try { const s = await R.base.join('prive-' + code.toLowerCase()); if (R.salon && R.salon !== s) R.salon.leave().catch(() => {}); R.salon = s; R.code = code; R.base.presence({ j: 1, d: 0, go: null }).catch(() => {}); return true; } catch { return false; } };
+  R.public = async () => { const s = R.salon; R.salon = null; R.code = ''; try { await s?.leave(); } catch {} };
   R.quitte = async () => { const p = R.partie; R.partie = null; try { await p?.leave(); } catch {} };
   return R;
 })();

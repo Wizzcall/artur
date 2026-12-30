@@ -23,7 +23,7 @@ button:focus-visible{outline:3px solid #ffd27a;outline-offset:2px}
 .ligne{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center}.bas .ligne{justify-content:flex-start}.bas .ligne button{flex:1;padding-inline:10px;font-size:14px}
 input[type=text]{width:100%;height:46px;padding:0 14px;font:600 16px Montserrat,system-ui,sans-serif;color:#fff;background:#000a;border:1px solid #fff8;border-radius:8px;user-select:text;-webkit-user-select:text}
 input[type=range]{width:100%;height:40px;accent-color:#fff}label{display:grid;gap:2px;width:min(300px,80vw);text-align:left}
-#menu,#shop,#end{background:#0c0a0af0}
+#menu,#shop,#prive,#end{background:#0c0a0af0}
 #cartes{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;width:min(760px,100%)}
 .carte{flex:1 1 210px;display:flex;flex-direction:column;gap:8px;background:#ffffff14;border-radius:10px;padding:14px;text-align:left}
 .carte span{font-size:14px;color:#cfcfd4;flex:1}.carte button{min-height:44px;font-size:15px}
@@ -51,6 +51,7 @@ input[type=range]{width:100%;height:40px;accent-color:#fff}label{display:grid;ga
 #hud.parvis :is(#gauche,#point){display:none}#hud.cine>:not(#sub,#passer){display:none!important}
 #slats{position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(#0a0402 0 4.4vh,#0a040200 5vh 10.4vh,#0a0402 11vh)}
 @media(max-height:480px){.full{gap:8px;padding:10px;justify-content:safe center}#title{justify-content:center;padding:14px 26px;background:linear-gradient(90deg,#000d,#0000 62%)}#title h1{font-size:38px}.bas{gap:7px}.bas #go{min-height:46px}button{min-height:44px}label{gap:0}#chrono{top:8px;font-size:34px}#sub{bottom:20vh}#tourne{display:none}#gauche{bottom:10px}}
+#privC{font-size:44px;font-weight:800;letter-spacing:.14em;color:#ffd27a;user-select:text;-webkit-user-select:text}#privIn input{width:190px}
 </style>
 </head>
 <body>
@@ -72,10 +73,16 @@ input[type=range]{width:100%;height:40px;accent-color:#fff}label{display:grid;ga
   <div class="bas">
     <button id="go" disabled>Chargement…</button>
     <input id="nom" type="text" maxlength="14" placeholder="Ton pseudo" aria-label="Ton pseudo" autocomplete="off">
-    <div class="ligne"><button id="shopT" class="alt">Boutique</button><button id="micro" class="alt">Activer le micro</button><claude-share></claude-share></div>
+    <div class="ligne"><button id="serveur" class="alt">Serveur privé</button><button id="shopT" class="alt">Boutique</button><button id="micro" class="alt">Activer le micro</button><claude-share></claude-share></div>
     <small id="microT">Horreur et sursauts. Avec le micro, Zip entend ta voix.</small>
     <small id="tourne">Tourne ton téléphone : on voit mieux en largeur.</small>
   </div>
+</section>
+<section id="prive" class="full" hidden>
+  <h2>Serveur privé</h2><div id="privC" hidden></div><p id="privT" aria-live="polite"></p>
+  <button id="privNew">Créer un serveur</button>
+  <form id="privIn" class="ligne"><input id="privCode" type="text" maxlength="5" placeholder="Code de ton ami" aria-label="Code de ton ami" autocomplete="off" autocapitalize="characters"><button id="privGo" class="alt">Rejoindre</button></form>
+  <div class="ligne"><button id="go2">Jouer</button><button id="privOut" class="alt" hidden>Quitter ce serveur</button><button id="privBack" class="alt">Retour</button></div>
 </section>
 <section id="shop" class="full" hidden>
   <h2>Boutique</h2><div id="solde"></div><div id="cartes"></div>
