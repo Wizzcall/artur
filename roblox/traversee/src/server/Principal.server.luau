@@ -738,17 +738,46 @@ local function jouerManche()
 			end
 		end
 	end
-	phase("Resultats", Config.Resultats)
 	local prises = {}
 	for _, p in participants do
 		if p.prises then
-			table.insert(prises, { nom = p.modele.Name, n = p.prises })
+			table.insert(prises, { nom = p.modele.Name, n = p.prises, p = p })
 		end
 	end
 	table.sort(prises, function(a, b)
 		return a.n > b.n
 	end)
-	Annonce:FireAllClients("Bilan", { survivants = noms, prises = table.move(prises, 1, math.min(3, #prises), 1, {}) })
+	-- Mise en scène : les gagnants en pointe au milieu de la piste, les autres hors champ, derrière la caméra
+	local gagnants, scene = {}, {}
+	for _, p in participants do
+		if p.role == "Coureur" then
+			table.insert(gagnants, p)
+		end
+	end
+	if survivants == 0 then
+		for i = 1, math.min(3, #prises) do
+			table.insert(gagnants, prises[i].p)
+		end
+	end
+	for i, p in gagnants do
+		scene[p] = true
+		local rang = math.floor(i / 2)
+		placer(p, rang * 5.4 * (if i % 2 == 0 then -1 else 1), rang * 3, -1)
+		Costume.feter(p.modele, i)
+	end
+	local x = -45
+	for _, p in participants do
+		if not scene[p] then
+			placer(p, x, -70, 1)
+			x += 10
+		end
+	end
+	local podium = {}
+	for i = 1, math.min(3, #prises) do
+		podium[i] = { nom = prises[i].nom, n = prises[i].n }
+	end
+	phase("Resultats", Config.Resultats)
+	Annonce:FireAllClients("Bilan", { survivants = noms, prises = podium })
 	task.wait(Config.Resultats)
 	manche = false
 	nettoyer()

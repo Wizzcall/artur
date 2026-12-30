@@ -754,8 +754,11 @@ local Mots = {
 	Attente = { "La manche commence bientôt", "Round starting soon", "Runde beginnt bald", "La ronda empieza pronto" },
 	MotCoureurs = { "COUREURS", "RUNNERS", "LÄUFER", "CORREDORES" },
 	MotChasseurs = { "ATTRAPEURS", "CATCHERS", "FÄNGER", "ATRAPAN" },
-	OntPasse = { "ONT PASSÉ LA LIGNE", "MADE IT ACROSS", "HABEN ES GESCHAFFT", "CRUZARON LA LÍNEA" },
-	Meilleurs = { "MEILLEURS ATTRAPEURS", "TOP CATCHERS", "BESTE FÄNGER", "MEJORES ATRAPANDO" },
+	VictoireCoureurs = { "VICTOIRE DES COUREURS", "RUNNERS WIN", "SIEG DER LÄUFER", "VICTORIA DE LOS CORREDORES" },
+	VictoireChasseurs = { "VICTOIRE DES ATTRAPEURS", "CATCHERS WIN", "SIEG DER FÄNGER", "VICTORIA DE LOS CAZADORES" },
+	OntSurvecu = { "%s survivants", "%s survivors", "%s Überlebende", "%s supervivientes" },
+	SeulSurvivant = { "Seul survivant de la manche", "Last one standing", "Einziger Überlebender der Runde", "Único superviviente de la ronda" },
+	MeilleurAttrapeur = { "Meilleur attrapeur · prises : %s", "Top catcher · catches: %s", "Bester Fänger · Fänge: %s", "Mejor cazador · capturas: %s" },
 	TuGagnes = { "+ %s pièces", "+ %s coins", "+ %s Münzen", "+ %s monedas" },
 	Vote = { "Vote pour la prochaine carte", "Vote for the next map", "Stimme für die nächste Karte", "Vota el próximo mapa" },
 	Village = { "Village enneigé", "Snowy village", "Schneedorf", "Pueblo nevado" },
@@ -794,8 +797,6 @@ local Mots = {
 	AideAttrape = { "Maintenant, aide à attraper les autres.", "Now help catch the others.", "Hilf jetzt, die anderen zu fangen.", "Ahora ayuda a atrapar a los demás." },
 	Touche = { "%s touché !", "You tagged %s!", "%s gefangen!", "¡Tocaste a %s!" },
 	Dernier = { "PLUS QUE TOI !", "ONLY YOU LEFT!", "NUR NOCH DU!", "¡SOLO QUEDAS TÚ!" },
-	GagneCoureurs = { "LES COUREURS GAGNENT !", "RUNNERS WIN!", "DIE LÄUFER GEWINNEN!", "¡GANAN LOS CORREDORES!" },
-	GagneChasseurs = { "TOUT LE MONDE EST ATTRAPÉ !", "EVERYONE GOT TAGGED!", "ALLE SIND GEFANGEN!", "¡TODOS ATRAPADOS!" },
 	Survivants = { "Bravo à %s", "Well done %s", "Bravo, %s", "Bien hecho, %s" },
 	Boutique = { "Boutique", "Shop", "Shop", "Tienda" },
 	Pieces = { "%s pièces", "%s coins", "%s Münzen", "%s monedas" },
@@ -810,7 +811,6 @@ local Mots = {
 	AToi = { "À toi", "Owned", "Gekauft", "Tuyo" },
 	Retirer = { "RETIRER", "TAKE OFF", "ABLEGEN", "QUITAR" },
 	Manque = { "Il te manque %s", "You need %s more", "Dir fehlen %s", "Te faltan %s" },
-	Personne = { "Personne !", "Nobody!", "Niemand!", "¡Nadie!" },
 	Epees = { "Armes", "Weapons", "Waffen", "Armas" },
 	Ailes = { "Ailes", "Wings", "Flügel", "Alas" },
 	Objets = { "Objets", "Items", "Items", "Objetos" },
@@ -1999,12 +1999,12 @@ return Commerce
       <Item class="ModuleScript" referent="18">
         <Properties>
           <string name="Name">Costume</string>
-          <string name="Source"><![CDATA[-- La tenue de celui qui attrape (chapeau pointu, main au-dessus de la tête), le déguisement de héros ou de poulet, et les traînées.
+          <string name="Source"><![CDATA[-- La tenue de celui qui attrape (couronne à cornes, repère rouge), le déguisement de héros ou de poulet, et les traînées.
 local Config = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config"))
 local Articles = require(script.Parent:WaitForChild("Articles"))
 local Costume = {}
 local rgb = Color3.fromRGB
-local ROSE = rgb(240, 44, 128)
+local ROSE = rgb(214, 48, 44)
 
 local function retirer(perso, prefixe)
 	for _, o in perso:GetChildren() do
@@ -2052,6 +2052,20 @@ function Costume.frapper(perso)
 		piste:Play(0.05)
 	end)
 end
+-- La joie des vainqueurs : acclamation ou danse (animations standard de Roblox)
+local FETES = { 507770677, 507771019, 507776043, 507777268 }
+function Costume.feter(perso, i)
+	pcall(function()
+		local anim = Instance.new("Animation")
+		anim.AnimationId = "rbxassetid://" .. FETES[(i - 1) % #FETES + 1]
+		local piste = perso:FindFirstChildOfClass("Humanoid"):FindFirstChildOfClass("Animator"):LoadAnimation(anim)
+		piste.Priority, piste.Looped = Enum.AnimationPriority.Action, true
+		piste:Play(0.2)
+		task.delay(Config.Resultats, function()
+			piste:Stop()
+		end)
+	end)
+end
 -- Des étoiles au-dessus de la tête tant qu'on est étourdi
 function Costume.etoiles(perso, duree)
 	local tete = perso:FindFirstChild("Head")
@@ -2060,7 +2074,8 @@ function Costume.etoiles(perso, duree)
 	end
 	local b, t = Instance.new("BillboardGui"), Instance.new("TextLabel")
 	b.Name, b.Size, b.StudsOffsetWorldSpace, b.AlwaysOnTop, b.MaxDistance = "Etoiles", UDim2.fromScale(2.4, 2.4), Vector3.new(0, 1.8, 0), true, 160
-	t.Size, t.BackgroundTransparency, t.TextScaled, t.Text = UDim2.fromScale(1, 1), 1, true, "💫"
+	t.Size, t.BackgroundTransparency, t.TextScaled, t.Text = UDim2.fromScale(1, 1), 1, true, "✦"
+	t.TextColor3 = rgb(255, 226, 160)
 	t.Parent = b
 	b.Adornee = tete
 	b.Parent = perso
@@ -2111,26 +2126,39 @@ function Costume.chasseur(perso)
 		w.Parent = p
 		p.Parent = tenue
 	end
-	-- Chapeau pointu de fête
-	local rose, dore = rgb(240, 44, 128), rgb(255, 206, 70)
-	for k = 0, 6 do
-		piece(Vector3.new(0.3, 1.35 - k * 0.18, 1.35 - k * 0.18), CFrame.new(0, 0.7 + k * 0.29, 0) * CFrame.Angles(0, 0, math.pi / 2), if k % 2 == 0 then rose else dore, Enum.PartType.Cylinder)
+	-- Couronne de fer noir à cornes, braises rouges aux pointes
+	local fer, acier, braise = rgb(28, 30, 38), rgb(58, 62, 76), rgb(255, 64, 48)
+	local tour = CFrame.Angles(0, 0, math.pi / 2)
+	piece(Vector3.new(0.34, 1.52, 1.52), CFrame.new(0, 0.36, 0) * tour, fer, Enum.PartType.Cylinder)
+	piece(Vector3.new(0.1, 1.6, 1.6), CFrame.new(0, 0.5, 0) * tour, acier, Enum.PartType.Cylinder)
+	piece(Vector3.new(0.26, 0.26, 0.12), CFrame.new(0, 0.38, -0.78) * CFrame.Angles(0, 0, math.pi / 4), braise)
+	for k = 0, 6 do -- pointes de la couronne
+		local a = k * 2 * math.pi / 7
+		piece(Vector3.new(0.2, 0.5 + (if k == 0 then 0.24 else 0), 0.12), CFrame.Angles(0, a, 0) * CFrame.new(0, 0.78, -0.68) * CFrame.Angles(0.16, 0, 0), acier)
 	end
-	piece(Vector3.new(0.5, 0.5, 0.5), CFrame.new(0, 2.8, 0), rgb(255, 255, 255), Enum.PartType.Ball)
+	for s = -1, 1, 2 do -- deux cornes qui s'écartent puis remontent
+		local bout = CFrame.new(s * 0.66, 0.42, 0) * CFrame.Angles(0, 0, -s * 1.35)
+		for q = 0, 5 do
+			local l, e = 0.42 - q * 0.02, 0.36 - q * 0.055
+			piece(Vector3.new(e, l + 0.08, e), bout * CFrame.new(0, l / 2, 0), if q == 5 then braise else fer:Lerp(acier, q / 5))
+			bout *= CFrame.new(0, l, 0) * CFrame.Angles(0, 0, s * 0.27)
+		end
+	end
 	local affiche = Instance.new("BillboardGui")
 	affiche.Name = "Main"
-	affiche.Size, affiche.StudsOffsetWorldSpace, affiche.AlwaysOnTop, affiche.MaxDistance = UDim2.fromScale(2.6, 2.6), Vector3.new(0, 3.4, 0), true, 220
+	affiche.Size, affiche.StudsOffsetWorldSpace, affiche.AlwaysOnTop, affiche.MaxDistance = UDim2.fromScale(1.5, 1.5), Vector3.new(0, 3.4, 0), true, 220
 	affiche.Adornee = tete
 	local t = Instance.new("TextLabel")
-	t.Size, t.BackgroundTransparency, t.TextScaled, t.Text = UDim2.fromScale(1, 1), 1, true, "✋"
+	t.Size, t.BackgroundTransparency, t.TextScaled, t.Text = UDim2.fromScale(1, 1), 1, true, "▼"
+	t.TextColor3 = braise
 	t.Parent = affiche
 	affiche.Parent = tenue
 	tenue.Parent = perso
 	Costume.equiper(perso)
 	local c = Instance.new("Highlight")
 	c.Name = "Contour"
-	c.FillColor, c.FillTransparency = ROSE, 0.65
-	c.OutlineColor, c.OutlineTransparency = rgb(255, 255, 255), 0
+	c.FillColor, c.FillTransparency = ROSE, 0.82
+	c.OutlineColor, c.OutlineTransparency = rgb(255, 84, 64), 0.1
 	c.DepthMode = Enum.HighlightDepthMode.Occluded
 	c.Parent = perso
 end
@@ -3843,17 +3871,46 @@ local function jouerManche()
 			end
 		end
 	end
-	phase("Resultats", Config.Resultats)
 	local prises = {}
 	for _, p in participants do
 		if p.prises then
-			table.insert(prises, { nom = p.modele.Name, n = p.prises })
+			table.insert(prises, { nom = p.modele.Name, n = p.prises, p = p })
 		end
 	end
 	table.sort(prises, function(a, b)
 		return a.n > b.n
 	end)
-	Annonce:FireAllClients("Bilan", { survivants = noms, prises = table.move(prises, 1, math.min(3, #prises), 1, {}) })
+	-- Mise en scène : les gagnants en pointe au milieu de la piste, les autres hors champ, derrière la caméra
+	local gagnants, scene = {}, {}
+	for _, p in participants do
+		if p.role == "Coureur" then
+			table.insert(gagnants, p)
+		end
+	end
+	if survivants == 0 then
+		for i = 1, math.min(3, #prises) do
+			table.insert(gagnants, prises[i].p)
+		end
+	end
+	for i, p in gagnants do
+		scene[p] = true
+		local rang = math.floor(i / 2)
+		placer(p, rang * 5.4 * (if i % 2 == 0 then -1 else 1), rang * 3, -1)
+		Costume.feter(p.modele, i)
+	end
+	local x = -45
+	for _, p in participants do
+		if not scene[p] then
+			placer(p, x, -70, 1)
+			x += 10
+		end
+	end
+	local podium = {}
+	for i = 1, math.min(3, #prises) do
+		podium[i] = { nom = prises[i].nom, n = prises[i].n }
+	end
+	phase("Resultats", Config.Resultats)
+	Annonce:FireAllClients("Bilan", { survivants = noms, prises = podium })
 	task.wait(Config.Resultats)
 	manche = false
 	nettoyer()
@@ -4855,6 +4912,40 @@ return Effets
         </Item>
         <Item class="ModuleScript" referent="30">
           <Properties>
+            <string name="Name">Final</string>
+            <string name="Source"><![CDATA[-- La fin de manche, filmée : les gagnants devant le décor, la caméra glisse vers eux.
+local Final = { actif = false }
+local camera = workspace.CurrentCamera
+local debut, duree = 0, 8
+-- Trajet : large et bas, puis on se rapproche du vainqueur
+local DE, VERS = Vector3.new(-13, 3, -21), Vector3.new(3.4, 4.2, -14)
+local VISE_DE, VISE_VERS = Vector3.new(4, 6.5, 6), Vector3.new(3.2, 4.4, 1)
+
+function Final.commencer(secondes)
+	Final.actif, debut, duree = true, os.clock(), secondes
+	camera.CameraType = Enum.CameraType.Scriptable
+end
+function Final.image()
+	local u = math.clamp((os.clock() - debut) / duree, 0, 1)
+	u = 1 - (1 - u) ^ 3
+	camera.CFrame = CFrame.lookAt(DE:Lerp(VERS, u), VISE_DE:Lerp(VISE_VERS, u))
+	camera.FieldOfView = 58 - 14 * u
+end
+function Final.arreter(humanoide)
+	if Final.actif then
+		Final.actif = false
+		camera.CameraType = Enum.CameraType.Custom
+		if humanoide then
+			camera.CameraSubject = humanoide
+		end
+	end
+end
+return Final
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="31">
+          <Properties>
             <string name="Name">Interface</string>
             <string name="Source"><![CDATA[-- Barre de score, annonces, décompte, vote avec maquettes 3D et écran de fin.
 local Players = game:GetService("Players")
@@ -5037,78 +5128,48 @@ function Interface.vote(visible, ecran, t)
 	end
 end
 
------------------------------------------------- écran de fin : les coureurs arrivés, le podium de ceux qui attrapent, les gains
-local bilan = Style.fenetre(gui, { Name = "Bilan", Position = UDim2.fromScale(0.5, 0.57), Size = UDim2.fromOffset(600, 268), Visible = false, ZIndex = 4 })
-local tailleBilan = creer("UIScale", {}, bilan)
-local tete = creer("Frame", { Name = "Tete", Size = UDim2.new(1, 0, 0, 56), BackgroundTransparency = 1 }, bilan)
-local filet = Style.bloc(tete, "Filet", 20, 16, 3, 28, CIEL)
-local titre = texte(tete, { Name = "Titre", Position = UDim2.fromOffset(34, 10), Size = UDim2.new(1, -230, 0, 40), TextSize = 29, FontFace = Style.Titre, TextXAlignment = GAUCHE })
-local gains = creer("Frame", { Name = "Gains", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -20, 0, 10), Size = UDim2.fromOffset(170, 40), BackgroundTransparency = 1, ZIndex = 2 }, bilan)
-local motGains = texte(gains, { Name = "Mot", Size = UDim2.fromScale(1, 1), TextSize = 24, FontFace = Style.Titre, TextColor3 = Style.Or, TextXAlignment = Enum.TextXAlignment.Right })
-Style.bloc(bilan, "Ligne", 20, 58, 560, 1, Style.Ivoire, 0.88)
-local function colonne(x, cle)
-	texte(bilan, { Position = UDim2.fromOffset(x, 70), Size = UDim2.fromOffset(272, 16), TextSize = 10, FontFace = Style.Gras, TextColor3 = Style.Gris, Text = T(cle), TextXAlignment = GAUCHE })
-	return creer("Frame", { Name = cle, Position = UDim2.fromOffset(x, 94), Size = UDim2.fromOffset(272, 154), BackgroundTransparency = 1 }, bilan)
+------------------------------------------------ fin de manche : bandes de cinéma, un nom, les pièces gagnées ; le reste se passe à l'image
+local fin = creer("Frame", { Name = "Final", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false, ZIndex = 4 }, gui)
+local bandes = {}
+for i = 0, 1 do
+	bandes[i] = creer("Frame", { Name = "Bande", AnchorPoint = Vector2.new(0, i), Position = UDim2.fromScale(0, i), Size = UDim2.fromScale(1, 0), BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0 }, fin)
 end
-local passes, meilleurs = colonne(20, "OntPasse"), colonne(308, "Meilleurs")
--- Portrait carré : la photo Roblox du joueur, ou son initiale pour un robot
-local function portrait(parent, nom, x, t)
-	local f = creer("Frame", { Name = "Portrait", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, x, 0.5, 0), Size = UDim2.fromOffset(t, t), BackgroundColor3 = rgb(52, 59, 74), BorderSizePixel = 0 }, parent)
-	Style.arrondir(f, 3)
-	texte(f, { Size = UDim2.fromScale(1, 1), TextSize = t * 0.62, FontFace = Style.Titre, TextColor3 = rgb(190, 197, 210), Text = string.upper(string.sub(nom, 1, 1)) })
-	local j = Players:FindFirstChild(nom)
-	if j then
-		local photo = creer("ImageLabel", { Name = "Photo", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Image = "rbxthumb://type=AvatarHeadShot&id=" .. j.UserId .. "&w=150&h=150", ZIndex = 2 }, f)
-		Style.arrondir(photo, 3)
+local ombreFin = creer("Frame", { Name = "Ombre", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.fromScale(1, 0.5), BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0 }, fin)
+creer("UIGradient", { Rotation = 90, Transparency = NumberSequence.new(1, 0.25) }, ombreFin)
+local bloc = creer("Frame", { Name = "Titre", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 60, 0.9, -14), Size = UDim2.new(1, -120, 0, 104), BackgroundTransparency = 1, ZIndex = 3 }, fin)
+local camp = texte(bloc, { Name = "Camp", Size = UDim2.new(1, 0, 0, 18), TextSize = 13, FontFace = Style.Gras, TextXAlignment = GAUCHE })
+local vainqueur = texte(bloc, { Name = "Nom", Position = UDim2.fromOffset(0, 16), Size = UDim2.new(0.72, 0, 0, 62), TextSize = 58, FontFace = Style.Titre, TextXAlignment = GAUCHE, TextTruncate = Enum.TextTruncate.AtEnd })
+local exploit = texte(bloc, { Name = "Exploit", Position = UDim2.fromOffset(0, 80), Size = UDim2.new(0.72, 0, 0, 20), TextSize = 15, TextColor3 = rgb(206, 211, 221), TextXAlignment = GAUCHE, TextTruncate = Enum.TextTruncate.AtEnd })
+local motGains = texte(bloc, { Name = "Gains", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 62), Size = UDim2.new(0.28, 0, 0, 38), TextSize = 32, FontFace = Style.Titre, TextColor3 = Style.Or, TextXAlignment = Enum.TextXAlignment.Right })
+function Interface.final(b, gagnes)
+	local coureurs = #b.survivants > 0
+	camp.Text, camp.TextColor3 = T(if coureurs then "VictoireCoureurs" else "VictoireChasseurs"), if coureurs then CIEL else ROUGE
+	if coureurs then
+		local seul = #b.survivants == 1
+		vainqueur.Text = if seul then b.survivants[1] else T("OntSurvecu", #b.survivants)
+		local noms = table.concat(b.survivants, "   ", 1, math.min(4, #b.survivants))
+		exploit.Text = if seul then T("SeulSurvivant") else noms .. (if #b.survivants > 4 then "   +" .. #b.survivants - 4 else "")
+	else
+		local p = b.prises[1]
+		vainqueur.Text = if p then p.nom else ""
+		exploit.Text = if p then T("MeilleurAttrapeur", p.n) else ""
 	end
-end
-local function ligne(parent, nom, x, y, l, h)
-	local f = Style.bloc(parent, nom, x, y, l, h, Style.Carte)
-	Style.arrondir(f, 4)
-	if nom == moi.Name then
-		Style.contour(f, Style.Or, 1, 0.2)
+	motGains.Text = if gagnes > 0 then T("TuGagnes", 0) else ""
+	fin.Visible = true
+	for i = 0, 1 do
+		bandes[i].Size = UDim2.fromScale(1, 0)
+		animer(bandes[i], 0.6, { Size = UDim2.fromScale(1, 0.1) })
 	end
-	return f
-end
-local MEDAILLES = { Style.Or, rgb(190, 198, 212), rgb(196, 138, 98) }
-function Interface.bilan(b, gagnes, ecran)
-	local victoire = #b.survivants > 0
-	filet.BackgroundColor3 = if victoire then CIEL else ROUGE
-	titre.Text = T(if victoire then "GagneCoureurs" else "GagneChasseurs")
-	passes:ClearAllChildren()
-	meilleurs:ClearAllChildren()
-	for i = 1, math.min(#b.survivants, 6) do
-		local n = b.survivants[i]
-		local f = ligne(passes, n, (i - 1) % 2 * 139, math.floor((i - 1) / 2) * 48, 133, 40)
-		if i == 6 and #b.survivants > 6 then
-			texte(f, { Name = "Nom", Size = UDim2.fromScale(1, 1), TextSize = 17, FontFace = Style.Titre, Text = "+ " .. #b.survivants - 5 })
-		else
-			portrait(f, n, 6, 28)
-			texte(f, { Name = "Nom", Position = UDim2.fromOffset(42, 0), Size = UDim2.new(1, -48, 1, 0), TextSize = 12, FontFace = Style.Gras, Text = n, TextXAlignment = GAUCHE, TextTruncate = Enum.TextTruncate.AtEnd })
-		end
+	bloc.Position = UDim2.new(0, 30, 0.9, -14)
+	animer(bloc, 0.8, { Position = UDim2.new(0, 60, 0.9, -14) })
+	if gagnes > 0 then
+		task.spawn(function() -- les pièces défilent
+			for k = 1, 12 do
+				motGains.Text = T("TuGagnes", math.floor(gagnes * k / 12))
+				task.wait(0.06)
+			end
+		end)
 	end
-	for i, p in b.prises do
-		local f = ligne(meilleurs, p.nom, 0, (i - 1) * 48, 272, 40)
-		texte(f, { Name = "Rang", Size = UDim2.fromOffset(34, 40), TextSize = 21, FontFace = Style.Titre, Text = tostring(i), TextColor3 = MEDAILLES[i] })
-		portrait(f, p.nom, 36, 28)
-		texte(f, { Name = "Nom", Position = UDim2.fromOffset(74, 0), Size = UDim2.new(1, -130, 1, 0), TextSize = 13, FontFace = Style.Gras, Text = p.nom, TextXAlignment = GAUCHE, TextTruncate = Enum.TextTruncate.AtEnd })
-		texte(f, { Name = "Prises", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 0), Size = UDim2.new(0, 50, 1, 0), TextSize = 21, FontFace = Style.Titre, Text = tostring(p.n), TextXAlignment = Enum.TextXAlignment.Right })
-	end
-	for _, c in { { passes, #b.survivants }, { meilleurs, #b.prises } } do
-		if c[2] == 0 then
-			texte(c[1], { Name = "Vide", Size = UDim2.new(1, 0, 0, 40), TextSize = 13, TextColor3 = Style.Gris, Text = T("Personne"), TextXAlignment = GAUCHE })
-		end
-	end
-	bilan.Visible = true
-	local e = math.clamp((ecran.Y - 96) / 280, 0.7, 1.3)
-	tailleBilan.Scale = e * 0.95
-	animer(tailleBilan, 0.35, { Scale = e })
-	task.spawn(function() -- les pièces défilent
-		for k = 1, 12 do
-			motGains.Text = T("TuGagnes", math.floor(gagnes * k / 12))
-			task.wait(0.06)
-		end
-	end)
 end
 ------------------------------------------------ héros ou poulet : deux grands boutons, avec son avatar en costume
 local question = Style.fenetre(gui, { Name = "Question", Position = UDim2.fromScale(0.5, 0.58), Size = UDim2.fromOffset(520, 262), BackgroundTransparency = 0.12, Visible = false, ZIndex = 6 })
@@ -5171,14 +5232,18 @@ function Interface.question(visible, ecran)
 		end
 	end
 end
-function Interface.fermerBilan()
-	bilan.Visible = false
+function Interface.fermerFinal()
+	fin.Visible = false
+end
+-- Pendant la scène de fin, le bandeau de score s'efface
+function Interface.scoreVisible(oui)
+	barre.Visible, etape.Visible = oui, oui
 end
 return Interface
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="31">
+        <Item class="ModuleScript" referent="32">
           <Properties>
             <string name="Name">Lobby</string>
             <string name="Source"><![CDATA[-- Le lobby vu par le joueur : dalles qui ouvrent les écrans, armes qui tournent, enseignes traduites, mode spectateur.
@@ -5297,7 +5362,7 @@ return Lobby
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="32">
+        <Item class="ModuleScript" referent="33">
           <Properties>
             <string name="Name">Mannequin</string>
             <string name="Source"><![CDATA[-- Son propre avatar, animé, dans une petite scène 3D de l'interface.
@@ -5408,7 +5473,7 @@ return Mannequin
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="33">
+        <Item class="LocalScript" referent="34">
           <Properties>
             <string name="Name">Principal</string>
             <string name="Source"><![CDATA[-- Course (élan, esquive), affichage, ambiance et boutique.
@@ -5427,9 +5492,11 @@ local Inventions = require(Shared:WaitForChild("Inventions"))
 local Interface = require(script.Parent:WaitForChild("Interface"))
 local Effets = require(script.Parent:WaitForChild("Effets"))
 local T, creer, texte = Textes.lire, Style.creer, Style.texte
+local Final = require(script.Parent:WaitForChild("Final"))
 local gui, annoncer = Interface.gui, Interface.annoncer
 local camera = workspace.CurrentCamera
 
+local auLobby = true
 local sons = {}
 local function jouer(nom, volume, vitesse, boucle)
 	local s = sons[nom]
@@ -5877,7 +5944,11 @@ local RECUS = {
 		end
 	end,
 	Bilan = function(b)
-		Interface.bilan(b, math.max(0, (moi:GetAttribute("Pieces") or 0) - piecesAvant), camera.ViewportSize)
+		if auLobby and not Lobby.spectateur() then -- resté au lobby : on ne lui coupe pas la boutique
+			return
+		end
+		Interface.final(b, math.max(0, (moi:GetAttribute("Pieces") or 0) - piecesAvant))
+		Final.commencer(Config.Resultats)
 		jouer("Victoire", 0.7)
 		if #b.survivants > 0 then
 			Effets.confettis(gui)
@@ -5895,7 +5966,7 @@ end)
 ------------------------------------------------ chaque image
 local Lighting = game:GetService("Lighting")
 local phaseVue, secondeVue, avantMinuit, ambiance
-local auLobby, prochainFeu, derniereMinute = true, 0, 0
+local prochainFeu, derniereMinute = 0, 0
 RunService.RenderStepped:Connect(function(dt)
 	local h, r = perso()
 	local phase, monRole = workspace:GetAttribute("Phase"), role()
@@ -5926,6 +5997,10 @@ RunService.RenderStepped:Connect(function(dt)
 		end
 		avantMinuit = s
 	end
+	if Final.actif then
+		Final.image()
+	end
+	Interface.scoreVisible(not Final.actif)
 	local seconde = if phase == "Depart" then math.ceil(reste) else 0
 	if seconde ~= secondeVue then
 		secondeVue = seconde
@@ -5969,7 +6044,8 @@ RunService.RenderStepped:Connect(function(dt)
 	if phase ~= phaseVue then
 		phaseVue = phase
 		if phase ~= "Resultats" then
-			Interface.fermerBilan()
+			Interface.fermerFinal()
+			Final.arreter(h)
 		end
 		if phase == "Course" or phase == "Heros" then
 			jouer("Course", 0.4, 1, true)
@@ -6016,14 +6092,17 @@ RunService.RenderStepped:Connect(function(dt)
 	elseif monRole == "Chasseur" and (moi:GetAttribute("Ralenti") or 0) > workspace:GetServerTimeNow() then
 		vitesse *= Config.Lenteur
 	end
-	h.WalkSpeed = vitesse
+	h.WalkSpeed = if Final.actif then 0 else vitesse
 	Effets.secouer(h, dt)
+	if Final.actif then
+		return -- Final.image tient la caméra
+	end
 	camera.FieldOfView += (70 + (if v then elan * 12 else 0) + (if os.clock() < finEsquive then 8 else 0) - camera.FieldOfView) * math.min(1, dt * 6)
 end)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="34">
+        <Item class="ModuleScript" referent="35">
           <Properties>
             <string name="Name">Style</string>
             <string name="Source"><![CDATA[-- Identité visuelle : verre sombre, traits fins, lettres condensées, une seule couleur d'accent.
@@ -6208,7 +6287,7 @@ return Style
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="35">
+  <Item class="Workspace" referent="36">
     <Properties>
       <string name="Name">Workspace</string>
       <Vector3 name="GlobalWind">
@@ -6219,7 +6298,7 @@ return Style
       <bool name="NeedsPivotMigration">false</bool>
       <bool name="StreamingEnabled">false</bool>
     </Properties>
-    <Item class="Terrain" referent="36">
+    <Item class="Terrain" referent="37">
       <Properties>
         <string name="Name">Terrain</string>
         <bool name="Decoration">false</bool>
@@ -6227,7 +6306,7 @@ return Style
         <float name="WaterWaveSize">0.12</float>
         <float name="WaterWaveSpeed">9</float>
       </Properties>
-      <Item class="Clouds" referent="37">
+      <Item class="Clouds" referent="38">
         <Properties>
           <string name="Name">Clouds</string>
           <Color3 name="Color">

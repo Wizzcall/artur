@@ -1,9 +1,9 @@
--- La tenue de celui qui attrape (chapeau pointu, main au-dessus de la tête), le déguisement de héros ou de poulet, et les traînées.
+-- La tenue de celui qui attrape (couronne à cornes, repère rouge), le déguisement de héros ou de poulet, et les traînées.
 local Config = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config"))
 local Articles = require(script.Parent:WaitForChild("Articles"))
 local Costume = {}
 local rgb = Color3.fromRGB
-local ROSE = rgb(240, 44, 128)
+local ROSE = rgb(214, 48, 44)
 
 local function retirer(perso, prefixe)
 	for _, o in perso:GetChildren() do
@@ -51,6 +51,20 @@ function Costume.frapper(perso)
 		piste:Play(0.05)
 	end)
 end
+-- La joie des vainqueurs : acclamation ou danse (animations standard de Roblox)
+local FETES = { 507770677, 507771019, 507776043, 507777268 }
+function Costume.feter(perso, i)
+	pcall(function()
+		local anim = Instance.new("Animation")
+		anim.AnimationId = "rbxassetid://" .. FETES[(i - 1) % #FETES + 1]
+		local piste = perso:FindFirstChildOfClass("Humanoid"):FindFirstChildOfClass("Animator"):LoadAnimation(anim)
+		piste.Priority, piste.Looped = Enum.AnimationPriority.Action, true
+		piste:Play(0.2)
+		task.delay(Config.Resultats, function()
+			piste:Stop()
+		end)
+	end)
+end
 -- Des étoiles au-dessus de la tête tant qu'on est étourdi
 function Costume.etoiles(perso, duree)
 	local tete = perso:FindFirstChild("Head")
@@ -59,7 +73,8 @@ function Costume.etoiles(perso, duree)
 	end
 	local b, t = Instance.new("BillboardGui"), Instance.new("TextLabel")
 	b.Name, b.Size, b.StudsOffsetWorldSpace, b.AlwaysOnTop, b.MaxDistance = "Etoiles", UDim2.fromScale(2.4, 2.4), Vector3.new(0, 1.8, 0), true, 160
-	t.Size, t.BackgroundTransparency, t.TextScaled, t.Text = UDim2.fromScale(1, 1), 1, true, "💫"
+	t.Size, t.BackgroundTransparency, t.TextScaled, t.Text = UDim2.fromScale(1, 1), 1, true, "✦"
+	t.TextColor3 = rgb(255, 226, 160)
 	t.Parent = b
 	b.Adornee = tete
 	b.Parent = perso
@@ -110,26 +125,39 @@ function Costume.chasseur(perso)
 		w.Parent = p
 		p.Parent = tenue
 	end
-	-- Chapeau pointu de fête
-	local rose, dore = rgb(240, 44, 128), rgb(255, 206, 70)
-	for k = 0, 6 do
-		piece(Vector3.new(0.3, 1.35 - k * 0.18, 1.35 - k * 0.18), CFrame.new(0, 0.7 + k * 0.29, 0) * CFrame.Angles(0, 0, math.pi / 2), if k % 2 == 0 then rose else dore, Enum.PartType.Cylinder)
+	-- Couronne de fer noir à cornes, braises rouges aux pointes
+	local fer, acier, braise = rgb(28, 30, 38), rgb(58, 62, 76), rgb(255, 64, 48)
+	local tour = CFrame.Angles(0, 0, math.pi / 2)
+	piece(Vector3.new(0.34, 1.52, 1.52), CFrame.new(0, 0.36, 0) * tour, fer, Enum.PartType.Cylinder)
+	piece(Vector3.new(0.1, 1.6, 1.6), CFrame.new(0, 0.5, 0) * tour, acier, Enum.PartType.Cylinder)
+	piece(Vector3.new(0.26, 0.26, 0.12), CFrame.new(0, 0.38, -0.78) * CFrame.Angles(0, 0, math.pi / 4), braise)
+	for k = 0, 6 do -- pointes de la couronne
+		local a = k * 2 * math.pi / 7
+		piece(Vector3.new(0.2, 0.5 + (if k == 0 then 0.24 else 0), 0.12), CFrame.Angles(0, a, 0) * CFrame.new(0, 0.78, -0.68) * CFrame.Angles(0.16, 0, 0), acier)
 	end
-	piece(Vector3.new(0.5, 0.5, 0.5), CFrame.new(0, 2.8, 0), rgb(255, 255, 255), Enum.PartType.Ball)
+	for s = -1, 1, 2 do -- deux cornes qui s'écartent puis remontent
+		local bout = CFrame.new(s * 0.66, 0.42, 0) * CFrame.Angles(0, 0, -s * 1.35)
+		for q = 0, 5 do
+			local l, e = 0.42 - q * 0.02, 0.36 - q * 0.055
+			piece(Vector3.new(e, l + 0.08, e), bout * CFrame.new(0, l / 2, 0), if q == 5 then braise else fer:Lerp(acier, q / 5))
+			bout *= CFrame.new(0, l, 0) * CFrame.Angles(0, 0, s * 0.27)
+		end
+	end
 	local affiche = Instance.new("BillboardGui")
 	affiche.Name = "Main"
-	affiche.Size, affiche.StudsOffsetWorldSpace, affiche.AlwaysOnTop, affiche.MaxDistance = UDim2.fromScale(2.6, 2.6), Vector3.new(0, 3.4, 0), true, 220
+	affiche.Size, affiche.StudsOffsetWorldSpace, affiche.AlwaysOnTop, affiche.MaxDistance = UDim2.fromScale(1.5, 1.5), Vector3.new(0, 3.4, 0), true, 220
 	affiche.Adornee = tete
 	local t = Instance.new("TextLabel")
-	t.Size, t.BackgroundTransparency, t.TextScaled, t.Text = UDim2.fromScale(1, 1), 1, true, "✋"
+	t.Size, t.BackgroundTransparency, t.TextScaled, t.Text = UDim2.fromScale(1, 1), 1, true, "▼"
+	t.TextColor3 = braise
 	t.Parent = affiche
 	affiche.Parent = tenue
 	tenue.Parent = perso
 	Costume.equiper(perso)
 	local c = Instance.new("Highlight")
 	c.Name = "Contour"
-	c.FillColor, c.FillTransparency = ROSE, 0.65
-	c.OutlineColor, c.OutlineTransparency = rgb(255, 255, 255), 0
+	c.FillColor, c.FillTransparency = ROSE, 0.82
+	c.OutlineColor, c.OutlineTransparency = rgb(255, 84, 64), 0.1
 	c.DepthMode = Enum.HighlightDepthMode.Occluded
 	c.Parent = perso
 end

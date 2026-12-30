@@ -14,9 +14,11 @@ local Inventions = require(Shared:WaitForChild("Inventions"))
 local Interface = require(script.Parent:WaitForChild("Interface"))
 local Effets = require(script.Parent:WaitForChild("Effets"))
 local T, creer, texte = Textes.lire, Style.creer, Style.texte
+local Final = require(script.Parent:WaitForChild("Final"))
 local gui, annoncer = Interface.gui, Interface.annoncer
 local camera = workspace.CurrentCamera
 
+local auLobby = true
 local sons = {}
 local function jouer(nom, volume, vitesse, boucle)
 	local s = sons[nom]
@@ -464,7 +466,11 @@ local RECUS = {
 		end
 	end,
 	Bilan = function(b)
-		Interface.bilan(b, math.max(0, (moi:GetAttribute("Pieces") or 0) - piecesAvant), camera.ViewportSize)
+		if auLobby and not Lobby.spectateur() then -- resté au lobby : on ne lui coupe pas la boutique
+			return
+		end
+		Interface.final(b, math.max(0, (moi:GetAttribute("Pieces") or 0) - piecesAvant))
+		Final.commencer(Config.Resultats)
 		jouer("Victoire", 0.7)
 		if #b.survivants > 0 then
 			Effets.confettis(gui)
@@ -482,7 +488,7 @@ end)
 ------------------------------------------------ chaque image
 local Lighting = game:GetService("Lighting")
 local phaseVue, secondeVue, avantMinuit, ambiance
-local auLobby, prochainFeu, derniereMinute = true, 0, 0
+local prochainFeu, derniereMinute = 0, 0
 RunService.RenderStepped:Connect(function(dt)
 	local h, r = perso()
 	local phase, monRole = workspace:GetAttribute("Phase"), role()
@@ -513,6 +519,10 @@ RunService.RenderStepped:Connect(function(dt)
 		end
 		avantMinuit = s
 	end
+	if Final.actif then
+		Final.image()
+	end
+	Interface.scoreVisible(not Final.actif)
 	local seconde = if phase == "Depart" then math.ceil(reste) else 0
 	if seconde ~= secondeVue then
 		secondeVue = seconde
@@ -556,7 +566,8 @@ RunService.RenderStepped:Connect(function(dt)
 	if phase ~= phaseVue then
 		phaseVue = phase
 		if phase ~= "Resultats" then
-			Interface.fermerBilan()
+			Interface.fermerFinal()
+			Final.arreter(h)
 		end
 		if phase == "Course" or phase == "Heros" then
 			jouer("Course", 0.4, 1, true)
@@ -603,7 +614,10 @@ RunService.RenderStepped:Connect(function(dt)
 	elseif monRole == "Chasseur" and (moi:GetAttribute("Ralenti") or 0) > workspace:GetServerTimeNow() then
 		vitesse *= Config.Lenteur
 	end
-	h.WalkSpeed = vitesse
+	h.WalkSpeed = if Final.actif then 0 else vitesse
 	Effets.secouer(h, dt)
+	if Final.actif then
+		return -- Final.image tient la caméra
+	end
 	camera.FieldOfView += (70 + (if v then elan * 12 else 0) + (if os.clock() < finEsquive then 8 else 0) - camera.FieldOfView) * math.min(1, dt * 6)
 end)
