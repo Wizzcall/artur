@@ -34,9 +34,38 @@ Config.Trainees = {
 	{ id = "Or", rarete = 3, prix = 1200, couleurs = { Color3.fromRGB(255, 226, 120), Color3.fromRGB(214, 140, 20) } },
 	{ id = "Arc", rarete = 4, prix = 2500, couleurs = { Color3.fromRGB(255, 80, 120), Color3.fromRGB(255, 220, 80), Color3.fromRGB(80, 200, 255), Color3.fromRGB(190, 100, 255) } },
 }
-Config.Chapeaux = {
-	{ id = "Antennes", rarete = 1, prix = 150 }, { id = "Lunettes", rarete = 1, prix = 250 }, { id = "HautDeForme", rarete = 2, prix = 400 },
-	{ id = "Chat", rarete = 2, prix = 700 }, { id = "Aureole", rarete = 3, prix = 1500 }, { id = "Couronne", rarete = 4, prix = 3000 },
+-- Accessoires créés par Roblox (numéros du catalogue) ; `place` : emplacement sur le personnage
+local DOS, TETE, VISAGE = "BackAccessory", "HatAccessory", "FaceAccessory"
+Config.Rayons = {
+	{ cle = "Katanas", attribut = "Arme", articles = {
+		{ id = "KatanaNoir", rarete = 1, prix = 150, image = 4247287310, place = DOS },
+		{ id = "KatanaRouge", rarete = 1, prix = 300, image = 6703972957, place = DOS },
+		{ id = "SabreNeige", rarete = 2, prix = 500, image = 4464990363, place = DOS },
+		{ id = "Jumelles", rarete = 2, prix = 800, image = 833771729, place = DOS },
+		{ id = "LameAstrale", rarete = 3, prix = 1800, image = 118478951959343, place = DOS },
+		{ id = "KatanaFlammes", rarete = 4, prix = 3500, image = 4790788200, place = DOS },
+	} },
+	{ cle = "Ailes", attribut = "Ailes", articles = {
+		{ id = "AilesEmeraude", rarete = 1, prix = 350, image = 1033116801, place = DOS },
+		{ id = "AilesEau", rarete = 2, prix = 700, image = 1320950054, place = DOS },
+		{ id = "AilesOr", rarete = 2, prix = 900, image = 968192196, place = DOS },
+		{ id = "AilesDragon", rarete = 3, prix = 1700, image = 107758660402174, place = DOS },
+		{ id = "AilesMinuit", rarete = 3, prix = 2027, image = 133475251347339, place = DOS },
+		{ id = "AilesGivre", rarete = 4, prix = 4000, image = 73974892231117, place = DOS },
+	} },
+	{ cle = "Chapeaux", attribut = "Chapeau", articles = {
+		{ id = "CasqueChat", rarete = 1, prix = 200, image = 244159564, place = TETE },
+		{ id = "HautDeForme", rarete = 1, prix = 300, image = 163538941, place = TETE },
+		{ id = "Samourai", rarete = 2, prix = 600, image = 8569514, place = TETE },
+		{ id = "Kitsune", rarete = 2, prix = 850, image = 3756446030, place = VISAGE },
+		{ id = "CouronneFeu", rarete = 3, prix = 1600, image = 169285139, place = TETE },
+		{ id = "Couronne2027", rarete = 4, prix = 3000, image = 98274162219743, place = TETE },
+	} },
+	{ cle = "Trainees", attribut = "Trainee", articles = Config.Trainees },
+}
+Config.Deguisements = {
+	Heros = { { image = 501959589, place = DOS }, { image = 13844618, place = VISAGE } },
+	Poulet = { { image = 121390996, place = TETE } },
 }
 Config.Lieux = { "GrandePlace", "Port", "Disco", "Ballons", "Toits", "Gateau" }
 Config.Vignettes = { -- cartes à voter : couleurs du ciel derrière la maquette

@@ -6,6 +6,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Textes = require(Shared:WaitForChild("Textes"))
 local Style = require(script.Parent:WaitForChild("Style"))
+local Mannequin = require(script.Parent:WaitForChild("Mannequin"))
 local moi = Players.LocalPlayer
 Textes.Langue = Textes.depuisLocale(moi.LocaleId)
 local T, creer, texte = Textes.lire, Style.creer, Style.texte
@@ -292,52 +293,26 @@ function Interface.bilan(b, gagnes, ecran)
 		end
 	end)
 end
------------------------------------------------- héros ou poulet : deux grands boutons avec un petit personnage 3D
+------------------------------------------------ héros ou poulet : deux grands boutons, avec son avatar en costume
 local question = creer("Frame", { Name = "Question", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.59), Size = UDim2.fromOffset(500, 246), BackgroundTransparency = 1, Visible = false, ZIndex = 6 }, gui)
 local tailleQuestion = creer("UIScale", {}, question)
 Style.lisere(texte(question, { Name = "Titre", Size = UDim2.new(1, 0, 0, 36), TextSize = 32, Font = Style.Titre, TextColor3 = Style.Or, Text = T("ATonTour"), ZIndex = 6 }), 3.5)
-local rgb = Color3.fromRGB
-local function figurine(vue, choix)
-	local m = Instance.new("Model")
-	local function p(sx, sy, sz, x, y, z, c, rond, ax, az)
-		creer("Part", { Anchored = true, Shape = if rond then Enum.PartType.Ball else Enum.PartType.Block, Size = Vector3.new(sx, sy, sz), CFrame = CFrame.new(x, y, z) * CFrame.Angles(ax or 0, 0, az or 0), Color = c, Material = Enum.Material.SmoothPlastic }, m)
-	end
-	if choix == "Heros" then
-		local bleu, peau, rouge, orr = rgb(40, 110, 230), rgb(255, 206, 160), rgb(222, 36, 48), rgb(255, 206, 70)
-		p(2, 2, 1, 0, 3, 0, bleu)
-		p(0.9, 2, 0.95, -0.52, 1, 0, rgb(24, 60, 150)) p(0.9, 2, 0.95, 0.52, 1, 0, rgb(24, 60, 150))
-		p(1, 0.6, 1.05, -0.52, 0.3, 0, rouge) p(1, 0.6, 1.05, 0.52, 0.3, 0, rouge)
-		p(0.9, 2, 0.9, 1.5, 4.6, 0, bleu, false, 0, -0.25) p(0.9, 0.7, 0.9, 1.78, 5.7, 0, rouge, false, 0, -0.25)
-		p(0.9, 1.9, 0.9, -1.55, 3, -0.1, bleu, false, 0, -0.35) p(1.3, 1.3, 1.3, 0, 4.7, 0, peau)
-		p(1.4, 0.4, 1.4, 0, 5.4, 0, rgb(90, 50, 30)) p(1.36, 0.36, 0.2, 0, 4.85, -0.62, rouge)
-		p(0.2, 0.2, 0.1, -0.3, 4.86, -0.73, rgb(255, 255, 255)) p(0.2, 0.2, 0.1, 0.3, 4.86, -0.73, rgb(255, 255, 255))
-		p(0.8, 0.8, 0.1, 0, 3.3, -0.52, orr, false, 0, 0.785) p(2.04, 0.3, 1.04, 0, 2.1, 0, orr)
-		p(2.5, 3.6, 0.15, -0.25, 2.5, 1.1, rouge, false, -0.3, -0.1)
-	else
-		local blanc, rouge, jaune = rgb(255, 255, 255), rgb(230, 40, 44), rgb(255, 160, 30)
-		p(3.4, 3.4, 3.4, 0, 2.5, 0.2, blanc, true) p(2.1, 2.1, 2.1, 0, 4.5, -0.8, blanc, true)
-		p(1.5, 1.5, 1.5, -1.5, 2.6, 0.3, rgb(236, 238, 244), true) p(1.5, 1.5, 1.5, 1.5, 2.6, 0.3, rgb(236, 238, 244), true)
-		for k = -1, 1 do
-			p(0.7, 0.7, 0.7, 0, 5.6 - math.abs(k) * 0.15, -0.8 + k * 0.5, rouge, true)
-			p(0.5, 2, 0.7, k * 0.5, 3.6, 1.9, blanc, false, 0.6, -k * 0.35)
-		end
-		p(0.6, 0.4, 0.8, 0, 4.4, -2, jaune) p(0.4, 0.7, 0.4, 0, 3.8, -1.75, rouge, true)
-		for _, c in { -1, 1 } do
-			p(0.34, 0.42, 0.2, c * 0.45, 4.8, -1.72, rgb(20, 24, 34), true)
-			p(0.25, 1.2, 0.25, c * 0.7, 0.6, 0.1, jaune) p(0.8, 0.2, 1.1, c * 0.7, 0.1, -0.2, jaune)
-		end
-	end
-	m.Parent = vue
-end
+local tenues = {}
 for i, choix in { "Heros", "Poulet" } do
 	local b = creer("TextButton", { Name = choix, Position = UDim2.fromOffset((i - 1) * 256, 46), Size = UDim2.fromOffset(244, 200), Text = "", AutoButtonColor = false, Modal = true, BackgroundColor3 = if i == 1 then Style.Sang else Style.Ciel, BorderSizePixel = 0, ZIndex = 6 }, question)
 	Style.arrondir(b, 18)
 	Style.degrade(b, Color3.new(1, 1, 1), Color3.fromRGB(150, 130, 190))
 	Style.contour(b, Style.Or, 4, 0)
 	Style.ampoules(b, 244, 8)
-	local vue = creer("ViewportFrame", { Name = "Vue", Position = UDim2.fromOffset(6, 8), Size = UDim2.new(1, -12, 0, 102), BackgroundTransparency = 1, Ambient = Color3.fromRGB(180, 180, 185), LightColor = Color3.fromRGB(255, 250, 235), LightDirection = Vector3.new(-0.5, -1, 0.8), ZIndex = 7 }, b)
-	vue.CurrentCamera = creer("Camera", { FieldOfView = 30, CFrame = CFrame.lookAt(Vector3.new(-3.4, 4.8, -12), Vector3.new(0, 3.1, 0)) }, vue)
-	figurine(vue, choix)
+	local vue = creer("ViewportFrame", { Name = "Vue", Position = UDim2.fromOffset(6, 4), Size = UDim2.new(1, -12, 0, 110), BackgroundTransparency = 1, Ambient = Color3.fromRGB(190, 186, 200), LightColor = Color3.fromRGB(255, 250, 235), LightDirection = Vector3.new(0.5, -1, 0.8), ZIndex = 7 }, b)
+	local cam = creer("Camera", { FieldOfView = 30 }, vue)
+	vue.CurrentCamera = cam
+	local dessins = creer("Frame", { Name = "Dessins", Position = UDim2.fromOffset(0, 4), Size = UDim2.new(1, 0, 0, 110), BackgroundTransparency = 1, ZIndex = 7 }, b)
+	for k, a in Config.Deguisements[choix] do -- en attendant l'avatar : le costume seul
+		local seul = #Config.Deguisements[choix] == 1
+		creer("ImageLabel", { Name = "Image" .. k, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, if k == 2 then -30 else 4), Size = if seul then UDim2.fromOffset(136, 136) elseif k == 1 then UDim2.fromOffset(120, 120) else UDim2.fromOffset(70, 70), BackgroundTransparency = 1, Image = "rbxthumb://type=Asset&id=" .. a.image .. "&w=420&h=420", ZIndex = k }, dessins)
+	end
+	tenues[choix] = { vue = vue, cam = cam, dessins = dessins }
 	Style.lisere(texte(b, { Name = "Nom", Position = UDim2.fromOffset(0, 108), Size = UDim2.new(1, 0, 0, 36), TextSize = 32, Font = Style.Titre, Text = T(choix), ZIndex = 8 }), 3)
 	texte(b, { Name = "Aide", Position = UDim2.fromOffset(8, 146), Size = UDim2.new(1, -16, 0, 46), TextSize = 15, Text = T("Aide" .. choix), TextWrapped = true, ZIndex = 8 })
 	b.Activated:Connect(function()
@@ -348,10 +323,31 @@ for i, choix in { "Heros", "Poulet" } do
 end
 local aRepondre = false
 function Interface.question(visible, ecran)
+	if visible then
+		local t = os.clock()
+		local h = 0.5 + math.sin(t * 0.8) * 0.35 -- balancement de trois quarts face
+		tenues.Heros.cam.CFrame = CFrame.lookAt(Vector3.new(math.sin(math.pi - h) * -10, 4.6, math.cos(math.pi - h) * 10), Vector3.new(0, 3.4, 0))
+		local p = math.sin(t * 0.8) * 0.4
+		tenues.Poulet.cam.CFrame = CFrame.lookAt(Vector3.new(math.sin(p) * 8, 5, -math.cos(p) * 8), Vector3.new(0, 4.2, 0))
+	end
 	if visible ~= aRepondre then
 		aRepondre = visible
 		question.Visible = visible
 		tailleQuestion.Scale = 0.4
+		for choix, v in tenues do -- son avatar, déjà en costume
+			if v.avatar then
+				v.avatar:Destroy()
+				v.avatar = nil
+			end
+			if visible then
+				v.avatar = Mannequin.creer(v.vue, 507766388)
+				local complet = v.avatar ~= nil
+				for _, a in Config.Deguisements[choix] do
+					complet = complet and Mannequin.mettre(v.avatar, a.image) ~= nil
+				end
+				v.vue.Visible, v.dessins.Visible = complet, not complet
+			end
+		end
 		if visible then
 			animer(tailleQuestion, 0.35, { Scale = math.clamp((ecran.Y - 90) / 290, 0.8, 1.3) }, Enum.EasingStyle.Back)
 		end

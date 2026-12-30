@@ -1,11 +1,11 @@
--- La boutique : deux rayons, des cartes par rareté, et son propre personnage en 3D qui essaie l'article choisi.
+-- La boutique : quatre rayons, des cartes par rareté, et son propre avatar animé qui essaie l'article choisi.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Textes = require(Shared:WaitForChild("Textes"))
-local Chapeaux = require(Shared:WaitForChild("Chapeaux"))
 local Style = require(script.Parent:WaitForChild("Style"))
+local Mannequin = require(script.Parent:WaitForChild("Mannequin"))
 local Interface = require(script.Parent:WaitForChild("Interface"))
 local Action = ReplicatedStorage:WaitForChild("Action")
 local moi = Players.LocalPlayer
@@ -17,7 +17,7 @@ function Boutique.auClic(f)
 	clic = f
 end
 local RARETES = { { "Commun", rgb(70, 130, 230) }, { "Rare", rgb(140, 80, 240) }, { "Epique", rgb(232, 50, 130) }, { "Legendaire", rgb(240, 150, 30) } }
-local RAYONS = { { cle = "Trainees", attribut = "Trainee", articles = Config.Trainees }, { cle = "Chapeaux", attribut = "Chapeau", articles = Config.Chapeaux } }
+local RAYONS = Config.Rayons
 local GAUCHE = Enum.TextXAlignment.Left
 
 -- Voile plein écran + fenêtre
@@ -35,9 +35,9 @@ Style.arrondir(entete, 22)
 Style.relief(entete)
 Style.ampoules(fenetre, 740, 5)
 Style.sac(entete, 34, UDim2.fromOffset(38, 28))
-Style.lisere(texte(entete, { Name = "Titre", Position = UDim2.fromOffset(64, 6), Size = UDim2.fromOffset(170, 44), TextSize = 30, Font = Style.Titre, Text = string.upper(T("Boutique")), TextXAlignment = GAUCHE }), 3)
+Style.lisere(texte(entete, { Name = "Titre", Position = UDim2.fromOffset(62, 6), Size = UDim2.fromOffset(140, 44), TextSize = 26, Font = Style.Titre, Text = string.upper(T("Boutique")), TextXAlignment = GAUCHE }), 3)
 local onglets = {}
-local bourse = Style.porteMonnaie(entete, "Bourse", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -66, 0.5, 0), Size = UDim2.fromOffset(112, 34) })
+local bourse = Style.porteMonnaie(entete, "Bourse", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -64, 0.5, 0), Size = UDim2.fromOffset(104, 34) })
 Style.bouton(entete, { Name = "Fermer", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0), Size = UDim2.fromOffset(44, 42), Text = "X", TextSize = 24 }, true, function()
 	clic()
 	Boutique.ouvrir(false)
@@ -72,43 +72,35 @@ local motAcheter = texte(acheter, { Name = "Mot", Size = UDim2.new(1, 0, 1, -4),
 Style.lisere(motAcheter, 2.5)
 local tailleAcheter = creer("UIScale", {}, acheter)
 
--- Le mannequin : son avatar si possible, sinon une petite silhouette
-local mannequin, tete
-local function habiller()
-	if mannequin then
-		mannequin:Destroy()
+-- Dessin d'un article : l'image officielle du catalogue, ou une comète pour une traînée
+local function dessiner(parent, a, t, position)
+	local lueur = creer("Frame", { Name = "Lueur", AnchorPoint = Vector2.new(0.5, 0.5), Position = position, Size = UDim2.fromOffset(t * 0.86, t * 0.86), BackgroundColor3 = Style.Ivoire, BackgroundTransparency = 0.45, BorderSizePixel = 0 }, parent)
+	Style.arrondir(lueur, "rond")
+	Style.degrade(lueur, Color3.new(1, 1, 1), rgb(190, 180, 235))
+	local cadre = creer("Frame", { Name = "Dessin", AnchorPoint = Vector2.new(0.5, 0.5), Position = position, Size = UDim2.fromOffset(t, t), BackgroundTransparency = 1 }, parent)
+	if a.image then
+		creer("ImageLabel", { Name = "Image", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Fit, Image = "rbxthumb://type=Asset&id=" .. a.image .. "&w=420&h=420" }, cadre)
+		return cadre
 	end
-	mannequin, tete = nil, nil
-	local c = moi.Character
-	if c and c:FindFirstChild("UpperTorso") then
-		c.Archivable = true
-		local copie = c:Clone()
-		for _, n in { "Tenue", "Deguisement", "Contour", "Chapeau" } do
-			local o = copie:FindFirstChild(n)
-			if o then
-				o:Destroy()
-			end
-		end
-		copie:PivotTo(CFrame.new(0, 3, 0))
-		mannequin, tete = copie, copie:FindFirstChild("Head")
+	local points = {}
+	for q, c in a.couleurs do
+		table.insert(points, ColorSequenceKeypoint.new((q - 1) / (#a.couleurs - 1), c))
 	end
-	if not tete then
-		mannequin = Instance.new("Model")
-		local function p(n, sx, sy, sz, x, y, z, c3, ax)
-			return creer("Part", { Name = n, Anchored = true, Size = Vector3.new(sx, sy, sz), CFrame = CFrame.new(x, y, z) * CFrame.Angles(ax or 0, 0, 0), Color = c3, Material = Enum.Material.SmoothPlastic }, mannequin)
-		end
-		local peau, haut, bas = rgb(255, 206, 160), rgb(60, 140, 255), rgb(40, 50, 120)
-		tete = p("Head", 1.2, 1.2, 1.2, 0, 4.7, 0, peau)
-		p("Torse", 2, 2, 1, 0, 3, 0, haut)
-		p("BrasG", 0.95, 2, 0.95, -1.5, 3, -0.5, haut, 0.6)
-		p("BrasD", 0.95, 2, 0.95, 1.5, 3, 0.5, haut, -0.6)
-		p("JambeG", 0.95, 2, 0.95, -0.5, 1, 0.45, bas, -0.5)
-		p("JambeD", 0.95, 2, 0.95, 0.5, 1, -0.45, bas, 0.5)
-		for _, x in { -0.28, 0.28 } do
-			p("Oeil", 0.16, 0.24, 0.05, x, 4.8, -0.61, rgb(30, 26, 60))
-		end
+	for k, f in { { 0.36, 0.3, 0.62 }, { 0.5, 0.5, 0.98 }, { 0.66, 0.2, 0.7 }, { 0.22, 0.1, 0.4 }, { 0.8, 0.12, 0.44 } } do -- { hauteur, épaisseur, longueur }
+		local ruban = creer("Frame", { Name = "Ruban", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0.06, f[1]), Size = UDim2.fromScale(f[3], f[2] * 0.5), BackgroundColor3 = Style.Ivoire, BorderSizePixel = 0 }, cadre)
+		Style.arrondir(ruban, "rond")
+		creer("UIGradient", { Color = ColorSequence.new(points), Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.5, 0.15), NumberSequenceKeypoint.new(1, 1) }) }, ruban)
 	end
-	mannequin.Parent = vue
+	Style.lisere(texte(cadre, { Name = "Etoile", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.2, 0.48), Size = UDim2.fromScale(0.6, 0.6), TextSize = t * 0.56, Text = "★", TextColor3 = a.couleurs[1]:Lerp(Style.Ivoire, 0.55), ZIndex = 2 }), t * 0.025)
+	return cadre
+end
+
+local avatar, pose, dessin
+local function habiller(rayon)
+	if avatar then
+		avatar:Destroy()
+	end
+	avatar = Mannequin.creer(vue, if rayon.cle == "Trainees" then 913376220 else 507766388)
 end
 local essai
 local function couleurA(couleurs, u)
@@ -116,17 +108,29 @@ local function couleurA(couleurs, u)
 	return couleurs[k + 1]:Lerp(couleurs[k + 2], u * (#couleurs - 1) - k)
 end
 local function essayer(rayon, article)
-	if essai then
-		essai:Destroy()
-	end
-	essai = creer("Model", { Name = "Essai" }, vue)
-	if rayon.cle == "Chapeaux" then
-		Chapeaux.batir(article.id, tete.CFrame, essai)
-	else -- le ruban ondule derrière le personnage
-		for k = 0, 15 do
-			local u = k / 15
-			creer("Part", { Anchored = true, Size = Vector3.new(0.14, 2.5 - u * 1.4, 0.62), CFrame = CFrame.new(math.sin(u * 6) * 0.45, 2.9 + math.sin(u * 4) * 0.25, 1 + k * 0.56), Color = couleurA(article.couleurs, u), Material = Enum.Material.Neon, Transparency = u * 0.75 }, essai)
+	for _, o in { essai or false, pose or false, dessin or false } do
+		if o then
+			o:Destroy()
 		end
+	end
+	essai, pose, dessin = nil, nil, nil
+	local lueur = vitrine:FindFirstChild("Lueur")
+	if lueur then
+		lueur:Destroy()
+	end
+	if avatar and article.image then
+		pose = Mannequin.mettre(avatar, article.image)
+	elseif avatar then -- le ruban ondule derrière le personnage
+		essai = creer("Model", { Name = "Essai" }, vue)
+		for k = 0, 29 do
+			local u = k / 29
+			creer("Part", { Anchored = true, Size = Vector3.new(0.12, 2.5 - u * 1.5, 0.32), CFrame = CFrame.new(math.sin(u * 6) * 0.45, 2.9 + math.sin(u * 4) * 0.25, 1 + k * 0.29), Color = couleurA(article.couleurs, u), Material = Enum.Material.Neon, Transparency = u * 0.8 }, essai)
+		end
+	end
+	vue.Visible = avatar ~= nil
+	if not avatar or (article.image and not pose) then -- avatar ou article pas encore chargé : on montre le grand dessin
+		vue.Visible = false
+		dessin = dessiner(vitrine, article, 146, UDim2.fromOffset(125, 86))
 	end
 end
 
@@ -191,22 +195,7 @@ local function garnir(rayon)
 		Style.arrondir(b, 16)
 		Style.degrade(b, rgb(255, 255, 255), rgb(80, 70, 140))
 		local trait = Style.contour(b, Style.Ivoire, 2, 0.45)
-		if rayon.cle == "Trainees" then
-			for k = 0, 2 do -- trois rubans qui filent
-				local ruban = creer("Frame", { Name = "Ruban", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(72 + (k - 1) * 6, 28 + k * 17), Size = UDim2.fromOffset(104 - math.abs(k - 1) * 26, 13), Rotation = -12, BackgroundColor3 = Style.Ivoire, BorderSizePixel = 0 }, b)
-				Style.arrondir(ruban, "rond")
-				local points = {}
-				for q, c in a.couleurs do
-					table.insert(points, ColorSequenceKeypoint.new((q - 1) / (#a.couleurs - 1), c))
-				end
-				creer("UIGradient", { Color = ColorSequence.new(points) }, ruban)
-			end
-		else
-			local v = creer("ViewportFrame", { Name = "Vue", Position = UDim2.fromOffset(4, 4), Size = UDim2.new(1, -8, 0, 76), BackgroundTransparency = 1, Ambient = rgb(190, 186, 205), LightColor = rgb(255, 246, 230), LightDirection = Vector3.new(0.5, -1, 0.8) }, b)
-			v.CurrentCamera = creer("Camera", { FieldOfView = 30, CFrame = CFrame.lookAt(Vector3.new(-2.6, 2, -5), Vector3.new(0, 0.55, 0)) }, v)
-			creer("Part", { Anchored = true, Size = Vector3.new(1.2, 1.2, 1.2), CFrame = CFrame.new(), Color = rgb(150, 140, 190), Material = Enum.Material.SmoothPlastic }, v)
-			Chapeaux.batir(a.id, CFrame.new(), v)
-		end
+		dessiner(b, a, 78, UDim2.new(0.5, 0, 0, 41))
 		texte(b, { Name = "Nom", Position = UDim2.fromOffset(4, 78), Size = UDim2.new(1, -8, 0, 18), TextSize = 13, Font = Style.Titre, Text = T(a.id) })
 		local pied = creer("Frame", { Name = "Pied", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -7), Size = UDim2.new(1, -20, 0, 24), BackgroundColor3 = Style.Encre, BackgroundTransparency = 0.15, BorderSizePixel = 0 }, b)
 		Style.arrondir(pied, "rond")
@@ -221,10 +210,11 @@ local function garnir(rayon)
 		end)
 		cartes[i] = { bouton = b, article = a, trait = trait, prix = prix, piece = p }
 	end
+	habiller(rayon)
 	choisir(rayon.articles[1])
 end
 for i, r in RAYONS do
-	onglets[r.cle] = Style.bouton(entete, { Name = r.cle, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 278 + (i - 1) * 130, 0.5, 0), Size = UDim2.fromOffset(122, 36), Text = T(r.cle), TextSize = 18 }, false, function()
+	onglets[r.cle] = Style.bouton(entete, { Name = r.cle, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 200 + (i - 1) * 92, 0.5, 0), Size = UDim2.fromOffset(86, 36), Text = T(r.cle), TextSize = 15 }, false, function()
 		clic()
 		garnir(r)
 	end)
@@ -237,14 +227,13 @@ acheter.Activated:Connect(function()
 		Action:FireServer(choisi.id)
 	end
 end)
-habiller()
 garnir(RAYONS[1])
 moi.AttributeChanged:Connect(Boutique.actualiser)
 
 function Boutique.ouvrir(oui)
 	voile.Visible = oui
 	if oui then
-		habiller()
+		habiller(rayonActif)
 		choisir(choisi)
 		local e = workspace.CurrentCamera.ViewportSize
 		local s = math.clamp(math.min((e.Y - 24) / 364, (e.X - 40) / 750), 0.55, 1.35)
@@ -252,17 +241,20 @@ function Boutique.ouvrir(oui)
 		animer(echelle, 0.3, { Scale = s }, Enum.EasingStyle.Back)
 	end
 end
--- Le personnage tourne doucement ; plan serré pour un chapeau, large pour une traînée
+-- Chapeau : plan serré de face ; traînée : de profil ; katana et ailes : on tourne autour, surtout côté dos
 function Boutique.image(t)
 	if not voile.Visible then
 		return
 	end
 	if rayonActif.cle == "Chapeaux" then
 		local a = math.sin(t * 0.7) * 0.7
-		cam.CFrame = CFrame.lookAt(Vector3.new(math.sin(a) * 9, 5.8, -math.cos(a) * 9), Vector3.new(0, 4.7, 0))
-	else
+		cam.CFrame = CFrame.lookAt(Vector3.new(math.sin(a) * 9, 5.6, -math.cos(a) * 9), Vector3.new(0, 4.6, 0))
+	elseif rayonActif.cle == "Trainees" then
 		local a = 1.15 + math.sin(t * 0.6) * 0.35
 		cam.CFrame = CFrame.lookAt(Vector3.new(-math.sin(a) * 17, 6.4, 2 - math.cos(a) * 17), Vector3.new(0, 2.9, 2.4))
+	else
+		local a = math.sin(t * 0.55) * 1.3
+		cam.CFrame = CFrame.lookAt(Vector3.new(math.sin(a) * 13, 5, math.cos(a) * 13), Vector3.new(0, 3.1, 0))
 	end
 end
 return Boutique

@@ -80,87 +80,6 @@
       </Properties>
       <Item class="ModuleScript" referent="7">
         <Properties>
-          <string name="Name">Chapeaux</string>
-          <string name="Source"><![CDATA[-- Formes des chapeaux, partagées entre le jeu et l'aperçu de la boutique. Repère : centre de la tête, -Z devant.
-local rgb, V, C = Color3.fromRGB, Vector3.new, CFrame.new
-local DEBOUT = CFrame.Angles(0, 0, math.pi / 2)
-local BOULE, CYL = Enum.PartType.Ball, Enum.PartType.Cylinder
-local NEON = Enum.Material.Neon
-local OR = rgb(255, 206, 70)
-local Chapeaux = {}
-local function etoile(l, x, y, z, t, couleur)
-	for k = 0, 4 do -- cinq branches qui s'affinent
-		local b = C(x, y, z) * CFrame.Angles(0, 0, k * math.pi * 0.4)
-		table.insert(l, { V(t * 0.5, t * 0.4, t * 0.3), b * C(0, t * 0.2, 0), couleur, nil, NEON })
-		table.insert(l, { V(t * 0.24, t * 0.3, t * 0.3), b * C(0, t * 0.5, 0), couleur, nil, NEON })
-	end
-end
-local FORMES = {
-	Antennes = function(l)
-		table.insert(l, { V(1.36, 0.16, 0.4), C(0, 0.62, 0), rgb(240, 44, 128) })
-		for _, c in { -1, 1 } do
-			table.insert(l, { V(0.1, 0.8, 0.1), C(c * 0.42, 1, 0) * CFrame.Angles(0, 0, -c * 0.3), rgb(255, 255, 255) })
-			etoile(l, c * 0.56, 1.5, 0, 0.42, OR)
-		end
-	end,
-	Lunettes = function(l)
-		for _, c in { -1, 1 } do
-			etoile(l, c * 0.34, 0.1, -0.68, 0.46, rgb(240, 44, 128))
-			table.insert(l, { V(0.12, 0.34, 0.34), C(c * 0.34, 0.1, -0.78) * CFrame.Angles(0, math.pi / 2, 0), rgb(30, 26, 60), CYL })
-			table.insert(l, { V(0.08, 0.1, 1), C(c * 0.66, 0.1, -0.2), rgb(240, 44, 128) })
-		end
-	end,
-	HautDeForme = function(l)
-		table.insert(l, { V(0.12, 1.9, 1.9), C(0, 0.6, 0) * DEBOUT, rgb(34, 30, 70), CYL })
-		table.insert(l, { V(1.1, 1.25, 1.25), C(0, 1.15, 0) * DEBOUT, rgb(34, 30, 70), CYL })
-		table.insert(l, { V(0.24, 1.3, 1.3), C(0, 0.8, 0) * DEBOUT, OR, CYL })
-	end,
-	Chat = function(l)
-		table.insert(l, { V(1.36, 0.14, 0.3), C(0, 0.62, 0), rgb(60, 50, 90) })
-		for _, c in { -1, 1 } do
-			for k = 0, 3 do
-				table.insert(l, { V(0.5 - k * 0.12, 0.15, 0.24), C(c * (0.4 + k * 0.03), 0.72 + k * 0.14, 0), rgb(60, 50, 90) })
-				table.insert(l, { V(0.3 - k * 0.09, 0.13, 0.06), C(c * (0.4 + k * 0.03), 0.71 + k * 0.14, -0.13), rgb(255, 130, 190), nil, NEON })
-			end
-		end
-	end,
-	Aureole = function(l)
-		for k = 0, 15 do
-			local a = k * math.pi / 8
-			table.insert(l, { V(0.36, 0.14, 0.14), C(math.sin(a) * 0.8, 1.3, math.cos(a) * 0.8) * CFrame.Angles(0, a, 0), rgb(255, 232, 130), nil, NEON })
-		end
-	end,
-	Couronne = function(l)
-		table.insert(l, { V(0.36, 1.4, 1.4), C(0, 0.74, 0) * DEBOUT, OR, CYL })
-		for k = 0, 7 do
-			local a = k * math.pi / 4
-			local b = CFrame.Angles(0, a, 0)
-			table.insert(l, { V(0.34, 0.5, 0.12), b * C(0, 1.05, -0.62), OR })
-			table.insert(l, { V(0.2, 0.2, 0.2), b * C(0, 1.38, -0.62), OR, BOULE })
-			table.insert(l, { V(0.2, 0.2, 0.2), b * C(0, 0.74, -0.7), if k % 2 == 0 then rgb(255, 50, 110) else rgb(70, 160, 255), BOULE, NEON })
-		end
-	end,
-}
--- Crée les pièces dans `parent`, posées sur la tête ; le jeu les soude ensuite
-function Chapeaux.batir(id, tete, parent)
-	local l = {}
-	if FORMES[id] then
-		FORMES[id](l)
-	end
-	for _, f in l do
-		local p = Instance.new("Part")
-		p.Size, p.CFrame, p.Color, p.Shape, p.Material = f[1], tete * f[2], f[3], f[4] or Enum.PartType.Block, f[5] or Enum.Material.SmoothPlastic
-		p.CanCollide, p.CanTouch, p.CanQuery, p.Massless, p.CastShadow = false, false, false, true, false
-		p.Parent = parent
-	end
-	return #l
-end
-return Chapeaux
-]]></string>
-        </Properties>
-      </Item>
-      <Item class="ModuleScript" referent="8">
-        <Properties>
           <string name="Name">Config</string>
           <string name="Source"><![CDATA[-- Tous les réglages du jeu. Unités : studs et secondes.
 local Config = {}
@@ -198,9 +117,38 @@ Config.Trainees = {
 	{ id = "Or", rarete = 3, prix = 1200, couleurs = { Color3.fromRGB(255, 226, 120), Color3.fromRGB(214, 140, 20) } },
 	{ id = "Arc", rarete = 4, prix = 2500, couleurs = { Color3.fromRGB(255, 80, 120), Color3.fromRGB(255, 220, 80), Color3.fromRGB(80, 200, 255), Color3.fromRGB(190, 100, 255) } },
 }
-Config.Chapeaux = {
-	{ id = "Antennes", rarete = 1, prix = 150 }, { id = "Lunettes", rarete = 1, prix = 250 }, { id = "HautDeForme", rarete = 2, prix = 400 },
-	{ id = "Chat", rarete = 2, prix = 700 }, { id = "Aureole", rarete = 3, prix = 1500 }, { id = "Couronne", rarete = 4, prix = 3000 },
+-- Accessoires créés par Roblox (numéros du catalogue) ; `place` : emplacement sur le personnage
+local DOS, TETE, VISAGE = "BackAccessory", "HatAccessory", "FaceAccessory"
+Config.Rayons = {
+	{ cle = "Katanas", attribut = "Arme", articles = {
+		{ id = "KatanaNoir", rarete = 1, prix = 150, image = 4247287310, place = DOS },
+		{ id = "KatanaRouge", rarete = 1, prix = 300, image = 6703972957, place = DOS },
+		{ id = "SabreNeige", rarete = 2, prix = 500, image = 4464990363, place = DOS },
+		{ id = "Jumelles", rarete = 2, prix = 800, image = 833771729, place = DOS },
+		{ id = "LameAstrale", rarete = 3, prix = 1800, image = 118478951959343, place = DOS },
+		{ id = "KatanaFlammes", rarete = 4, prix = 3500, image = 4790788200, place = DOS },
+	} },
+	{ cle = "Ailes", attribut = "Ailes", articles = {
+		{ id = "AilesEmeraude", rarete = 1, prix = 350, image = 1033116801, place = DOS },
+		{ id = "AilesEau", rarete = 2, prix = 700, image = 1320950054, place = DOS },
+		{ id = "AilesOr", rarete = 2, prix = 900, image = 968192196, place = DOS },
+		{ id = "AilesDragon", rarete = 3, prix = 1700, image = 107758660402174, place = DOS },
+		{ id = "AilesMinuit", rarete = 3, prix = 2027, image = 133475251347339, place = DOS },
+		{ id = "AilesGivre", rarete = 4, prix = 4000, image = 73974892231117, place = DOS },
+	} },
+	{ cle = "Chapeaux", attribut = "Chapeau", articles = {
+		{ id = "CasqueChat", rarete = 1, prix = 200, image = 244159564, place = TETE },
+		{ id = "HautDeForme", rarete = 1, prix = 300, image = 163538941, place = TETE },
+		{ id = "Samourai", rarete = 2, prix = 600, image = 8569514, place = TETE },
+		{ id = "Kitsune", rarete = 2, prix = 850, image = 3756446030, place = VISAGE },
+		{ id = "CouronneFeu", rarete = 3, prix = 1600, image = 169285139, place = TETE },
+		{ id = "Couronne2027", rarete = 4, prix = 3000, image = 98274162219743, place = TETE },
+	} },
+	{ cle = "Trainees", attribut = "Trainee", articles = Config.Trainees },
+}
+Config.Deguisements = {
+	Heros = { { image = 501959589, place = DOS }, { image = 13844618, place = VISAGE } },
+	Poulet = { { image = 121390996, place = TETE } },
 }
 Config.Lieux = { "GrandePlace", "Port", "Disco", "Ballons", "Toits", "Gateau" }
 Config.Vignettes = { -- cartes à voter : couleurs du ciel derrière la maquette
@@ -220,7 +168,7 @@ return Config
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="9">
+      <Item class="ModuleScript" referent="8">
         <Properties>
           <string name="Name">Textes</string>
           <string name="Source"><![CDATA[-- { français, anglais, allemand, espagnol }
@@ -285,12 +233,26 @@ local Mots = {
 	Retirer = { "RETIRER", "TAKE OFF", "ABLEGEN", "QUITAR" },
 	Manque = { "Il te manque %s", "You need %s more", "Dir fehlen %s", "Te faltan %s" },
 	Personne = { "Personne !", "Nobody!", "Niemand!", "¡Nadie!" },
-	Antennes = { "Antennes étoiles", "Star antennae", "Sternenfühler", "Antenas estrella" },
-	Lunettes = { "Lunettes étoiles", "Star glasses", "Sternenbrille", "Gafas estrella" },
+	Katanas = { "Katanas", "Katanas", "Katanas", "Katanas" },
+	Ailes = { "Ailes", "Wings", "Flügel", "Alas" },
+	KatanaNoir = { "Katana noir", "Black katana", "Schwarzes Katana", "Katana negra" },
+	KatanaRouge = { "Katana du ninja", "Ninja katana", "Ninja-Katana", "Katana ninja" },
+	SabreNeige = { "Sabre des neiges", "Snow sabre", "Schneesäbel", "Sable de nieve" },
+	Jumelles = { "Épées feu et glace", "Fire & ice swords", "Feuer & Eis", "Fuego y hielo" },
+	LameAstrale = { "Lame astrale", "Astral blade", "Astralklinge", "Hoja astral" },
+	KatanaFlammes = { "Katana de flammes", "Flame katana", "Flammen-Katana", "Katana de llamas" },
+	AilesEmeraude = { "Ailes d'émeraude", "Emerald wings", "Smaragdflügel", "Alas esmeralda" },
+	AilesEau = { "Dragon d'eau", "Water dragon", "Wasserdrache", "Dragón de agua" },
+	AilesOr = { "Poussière d'or", "Gold dust", "Goldstaub", "Polvo de oro" },
+	AilesDragon = { "Dragon de feu", "Fire dragon", "Feuerdrache", "Dragón de fuego" },
+	AilesMinuit = { "Minuit 2027", "Midnight 2027", "Mitternacht 2027", "Medianoche 2027" },
+	AilesGivre = { "Givre et flammes", "Frost & flame", "Frost & Flamme", "Escarcha y fuego" },
+	CasqueChat = { "Casque chat", "Cat headphones", "Katzenkopfhörer", "Cascos de gato" },
 	HautDeForme = { "Haut-de-forme", "Top hat", "Zylinder", "Sombrero de copa" },
-	Chat = { "Oreilles de chat", "Cat ears", "Katzenohren", "Orejas de gato" },
-	Aureole = { "Auréole", "Halo", "Heiligenschein", "Aureola" },
-	Couronne = { "Couronne", "Crown", "Krone", "Corona" },
+	Samourai = { "Casque samouraï", "Samurai helmet", "Samuraihelm", "Casco samurái" },
+	Kitsune = { "Masque renard", "Kitsune mask", "Fuchsmaske", "Máscara de zorro" },
+	CouronneFeu = { "Couronne de feu", "Crown of fire", "Feuerkrone", "Corona de fuego" },
+	Couronne2027 = { "Couronne 2027", "2027 crown", "Krone 2027", "Corona 2027" },
 	Esquive = { "ESQUIVE", "DODGE", "AUSWEICHEN", "ESQUIVA" },
 	Bond = { "BOND", "LEAP", "SPRUNG", "SALTO" },
 	Lune = { "Traînée de lune", "Moon trail", "Mondspur", "Estela lunar" },
@@ -315,14 +277,95 @@ return Textes
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="10">
+  <Item class="ServerScriptService" referent="9">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Folder" referent="11">
+    <Item class="Folder" referent="10">
       <Properties>
         <string name="Name">Server</string>
       </Properties>
+      <Item class="ModuleScript" referent="11">
+        <Properties>
+          <string name="Name">Articles</string>
+          <string name="Source"><![CDATA[-- Accessoires officiels du catalogue Roblox : chargés une fois au démarrage, puis copiés sur les personnages.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local Articles = {}
+local dossier = Instance.new("Folder")
+dossier.Name = "Articles"
+dossier.Parent = ReplicatedStorage
+
+local function charger(id, emplacement)
+	local d = Instance.new("HumanoidDescription")
+	d[emplacement] = tostring(id)
+	for essai = 1, 3 do
+		local ok, m = pcall(function()
+			return Players:CreateHumanoidModelFromDescription(d, Enum.HumanoidRigType.R15)
+		end)
+		if ok and m then
+			local a = m:FindFirstChildWhichIsA("Accessory")
+			if a then
+				a.Name = tostring(id)
+				local poignee = a:FindFirstChild("Handle")
+				if poignee then
+					for _, o in poignee:GetChildren() do -- l'attache vers l'ancien corps
+						if o:IsA("JointInstance") or o:IsA("WeldConstraint") then
+							o:Destroy()
+						end
+					end
+					a.Parent = dossier
+				end
+			end
+			m:Destroy()
+			if a then
+				return true
+			end
+		end
+		task.wait(essai)
+	end
+	warn("[Traversee] Article indisponible :", id)
+	return false
+end
+-- `pret` est appelé à la fin, pour habiller ceux qui sont déjà là
+function Articles.toutCharger(pret)
+	local liste = {}
+	for _, d in Config.Deguisements do
+		for _, a in d do
+			table.insert(liste, a)
+		end
+	end
+	for _, r in Config.Rayons do
+		for _, a in r.articles do
+			if a.image then
+				table.insert(liste, a)
+			end
+		end
+	end
+	for i = 1, 4 do -- quatre chargements à la fois
+		task.spawn(function()
+			for k = i, #liste, 4 do
+				charger(liste[k].image, liste[k].place)
+			end
+			pret()
+		end)
+	end
+end
+function Articles.poser(perso, id, nom)
+	local modele, h = dossier:FindFirstChild(tostring(id)), perso:FindFirstChildOfClass("Humanoid")
+	if not modele or not h then
+		return false
+	end
+	local a = modele:Clone()
+	a.Name = nom
+	h:AddAccessory(a)
+	return true
+end
+return Articles
+]]></string>
+        </Properties>
+      </Item>
       <Item class="ModuleScript" referent="12">
         <Properties>
           <string name="Name">Carte</string>
@@ -829,11 +872,18 @@ return Carte
           <string name="Name">Costume</string>
           <string name="Source"><![CDATA[-- La tenue de celui qui attrape (chapeau pointu, main au-dessus de la tête), le déguisement de héros ou de poulet, et les traînées.
 local Config = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config"))
-local Chapeaux = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Chapeaux"))
+local Articles = require(script.Parent:WaitForChild("Articles"))
 local Costume = {}
 local rgb = Color3.fromRGB
 local ROSE = rgb(240, 44, 128)
 
+local function retirer(perso, prefixe)
+	for _, o in perso:GetChildren() do
+		if string.find(o.Name, "^" .. prefixe) then
+			o:Destroy()
+		end
+	end
+end
 function Costume.enlever(perso)
 	for _, nom in { "Tenue", "Contour", "Deguisement" } do
 		local m = perso:FindFirstChild(nom)
@@ -841,34 +891,24 @@ function Costume.enlever(perso)
 			m:Destroy()
 		end
 	end
-	Costume.chapeau(perso, perso:GetAttribute("Chapeau"))
+	retirer(perso, "Deguise_")
+	Costume.equiper(perso)
 end
--- Chapeau acheté : il cède la place au chapeau pointu et à la crête, puis revient
-function Costume.chapeau(perso, id)
-	local ancien = perso:FindFirstChild("Chapeau")
-	if ancien then
-		ancien:Destroy()
-	end
-	perso:SetAttribute("Chapeau", id or "")
-	local tete = perso:FindFirstChild("Head")
-	if not tete or perso:FindFirstChild("Tenue") or perso:FindFirstChild("Deguisement") then
-		return
-	end
-	local m = Instance.new("Model")
-	m.Name = "Chapeau"
-	if Chapeaux.batir(id, tete.CFrame, m) > 0 then
-		for _, p in m:GetChildren() do
-			local w = Instance.new("WeldConstraint")
-			w.Part0, w.Part1 = tete, p
-			w.Parent = p
+-- Pose les articles achetés. Ils laissent la place au déguisement ; celui qui attrape garde tout sauf le chapeau.
+function Costume.equiper(perso, joueur)
+	retirer(perso, "Boutique_")
+	for _, r in Config.Rayons do
+		if joueur then
+			perso:SetAttribute(r.attribut, joueur:GetAttribute(r.attribut))
 		end
-		m.Parent = perso
-	end
-end
-local function sansChapeau(perso)
-	local c = perso:FindFirstChild("Chapeau")
-	if c then
-		c:Destroy()
+		if perso:FindFirstChild("Deguisement") or (r.attribut == "Chapeau" and perso:FindFirstChild("Tenue")) then
+			continue
+		end
+		for _, a in r.articles do
+			if a.image and a.id == perso:GetAttribute(r.attribut) then
+				Articles.poser(perso, a.image, "Boutique_" .. a.id)
+			end
+		end
 	end
 end
 
@@ -905,7 +945,7 @@ function Costume.chasseur(perso)
 	t.Parent = affiche
 	affiche.Parent = tenue
 	tenue.Parent = perso
-	sansChapeau(perso)
+	Costume.equiper(perso)
 	local c = Instance.new("Highlight")
 	c.Name = "Contour"
 	c.FillColor, c.FillTransparency = ROSE, 0.65
@@ -934,23 +974,31 @@ function Costume.deguiser(perso, choix)
 		p.Parent = m
 	end
 	local boule = Enum.PartType.Ball
-	if choix == "Heros" then
+	local pose = true -- le vrai costume du catalogue ; à défaut, quelques pièces simples
+	for _, a in Config.Deguisements[choix] do
+		pose = Articles.poser(perso, a.image, "Deguise_" .. a.image) and pose
+	end
+	if pose then
+		m.Name = "Deguisement"
+	elseif choix == "Heros" then
 		piece(corps, Vector3.new(2, 0.4, 1.3), CFrame.new(0, 0.75, 0.1), rgb(255, 206, 70))
 		piece(corps, Vector3.new(2, 3.2, 0.12), CFrame.new(0, -0.75, 0.95) * CFrame.Angles(-0.2, 0, 0), rgb(222, 36, 48))
-		local c = Instance.new("Highlight")
-		c.Name = "Contour"
-		c.FillTransparency, c.OutlineColor, c.DepthMode = 1, rgb(255, 214, 60), Enum.HighlightDepthMode.Occluded
-		c.Parent = perso
 	else
 		for k = -1, 1 do
 			piece(tete, Vector3.new(0.5, 0.5, 0.5), CFrame.new(0, 0.8 - math.abs(k) * 0.08, k * 0.36), rgb(230, 40, 44), boule)
 			piece(corps, Vector3.new(0.3, 1.5, 0.5), CFrame.new(k * 0.35, 0, 0.9) * CFrame.Angles(0.7, 0, -k * 0.4), rgb(255, 255, 255))
 		end
-		sansChapeau(perso)
 		piece(tete, Vector3.new(0.5, 0.25, 0.6), CFrame.new(0, -0.05, -0.75), rgb(255, 150, 30))
 		piece(tete, Vector3.new(0.3, 0.45, 0.2), CFrame.new(0, -0.35, -0.66), rgb(230, 40, 44), boule)
 	end
+	if choix == "Heros" then
+		local c = Instance.new("Highlight")
+		c.Name = "Contour"
+		c.FillTransparency, c.OutlineColor, c.DepthMode = 1, rgb(255, 214, 60), Enum.HighlightDepthMode.Occluded
+		c.Parent = perso
+	end
 	m.Parent = perso
+	Costume.equiper(perso)
 end
 
 function Costume.trainee(perso, id)
@@ -993,7 +1041,7 @@ return Costume
       <Item class="ModuleScript" referent="14">
         <Properties>
           <string name="Name">Donnees</string>
-          <string name="Source"><![CDATA[-- Sauvegarde des joueurs (pièces, victoires, traînées, chapeaux).
+          <string name="Source"><![CDATA[-- Sauvegarde des joueurs (pièces, victoires, articles).
 local DataStoreService = game:GetService("DataStoreService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -1010,12 +1058,12 @@ if not ok then
 end
 
 local function defaut()
-	return { Pieces = 0, Victoires = 0, Trainee = "", Chapeau = "", Possede = "" }
+	return { Pieces = 0, Victoires = 0, Trainee = "", Chapeau = "", Arme = "", Ailes = "", Possede = "" }
 end
 
 local function publier(joueur)
 	local d = profils[joueur].data
-	for _, cle in { "Pieces", "Victoires", "Trainee", "Chapeau", "Possede" } do
+	for _, cle in { "Pieces", "Victoires", "Trainee", "Chapeau", "Arme", "Ailes", "Possede" } do
 		joueur:SetAttribute(cle, d[cle])
 	end
 	local stats = joueur:FindFirstChild("leaderstats")
@@ -1629,7 +1677,7 @@ end
 local function personnage(joueur, perso)
 	perso:WaitForChild("HumanoidRootPart", 10)
 	Costume.trainee(perso, joueur:GetAttribute("Trainee"))
-	Costume.chapeau(perso, joueur:GetAttribute("Chapeau"))
+	Costume.equiper(perso, joueur)
 	if not manche then
 		return
 	end
@@ -1677,14 +1725,15 @@ Players.PlayerRemoving:Connect(function(joueur)
 end)
 game:BindToClose(Donnees.sauverTous)
 
--- Boutique : acheter puis porter une traînée ou un chapeau
+-- Boutique : acheter, puis porter ou retirer
 Action.OnServerEvent:Connect(function(joueur, id)
 	if type(id) ~= "string" or not Donnees.lire(joueur) then
 		return
 	end
-	for attribut, articles in { Trainee = Config.Trainees, Chapeau = Config.Chapeaux } do
-		for _, t in articles do
+	for _, rayon in Config.Rayons do
+		for _, t in rayon.articles do
 			if t.id == id then
+				local attribut = rayon.attribut
 				Donnees.modifier(joueur, function(d)
 					local possede = string.find("," .. d.Possede .. ",", "," .. id .. ",", 1, true) ~= nil
 					if not possede and d.Pieces >= t.prix then
@@ -1697,9 +1746,17 @@ Action.OnServerEvent:Connect(function(joueur, id)
 					end
 				end)
 				if joueur.Character then
-					Costume[string.lower(attribut)](joueur.Character, joueur:GetAttribute(attribut))
+					Costume.trainee(joueur.Character, joueur:GetAttribute("Trainee"))
+					Costume.equiper(joueur.Character, joueur)
 				end
 			end
+		end
+	end
+end)
+require(script.Parent:WaitForChild("Articles")).toutCharger(function()
+	for _, j in Players:GetPlayers() do
+		if j.Character then
+			Costume.equiper(j.Character, j)
 		end
 	end
 end)
@@ -78849,14 +78906,14 @@ return Robots
         <Item class="ModuleScript" referent="1100">
           <Properties>
             <string name="Name">Boutique</string>
-            <string name="Source"><![CDATA[-- La boutique : deux rayons, des cartes par rareté, et son propre personnage en 3D qui essaie l'article choisi.
+            <string name="Source"><![CDATA[-- La boutique : quatre rayons, des cartes par rareté, et son propre avatar animé qui essaie l'article choisi.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Textes = require(Shared:WaitForChild("Textes"))
-local Chapeaux = require(Shared:WaitForChild("Chapeaux"))
 local Style = require(script.Parent:WaitForChild("Style"))
+local Mannequin = require(script.Parent:WaitForChild("Mannequin"))
 local Interface = require(script.Parent:WaitForChild("Interface"))
 local Action = ReplicatedStorage:WaitForChild("Action")
 local moi = Players.LocalPlayer
@@ -78868,7 +78925,7 @@ function Boutique.auClic(f)
 	clic = f
 end
 local RARETES = { { "Commun", rgb(70, 130, 230) }, { "Rare", rgb(140, 80, 240) }, { "Epique", rgb(232, 50, 130) }, { "Legendaire", rgb(240, 150, 30) } }
-local RAYONS = { { cle = "Trainees", attribut = "Trainee", articles = Config.Trainees }, { cle = "Chapeaux", attribut = "Chapeau", articles = Config.Chapeaux } }
+local RAYONS = Config.Rayons
 local GAUCHE = Enum.TextXAlignment.Left
 
 -- Voile plein écran + fenêtre
@@ -78886,9 +78943,9 @@ Style.arrondir(entete, 22)
 Style.relief(entete)
 Style.ampoules(fenetre, 740, 5)
 Style.sac(entete, 34, UDim2.fromOffset(38, 28))
-Style.lisere(texte(entete, { Name = "Titre", Position = UDim2.fromOffset(64, 6), Size = UDim2.fromOffset(170, 44), TextSize = 30, Font = Style.Titre, Text = string.upper(T("Boutique")), TextXAlignment = GAUCHE }), 3)
+Style.lisere(texte(entete, { Name = "Titre", Position = UDim2.fromOffset(62, 6), Size = UDim2.fromOffset(140, 44), TextSize = 26, Font = Style.Titre, Text = string.upper(T("Boutique")), TextXAlignment = GAUCHE }), 3)
 local onglets = {}
-local bourse = Style.porteMonnaie(entete, "Bourse", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -66, 0.5, 0), Size = UDim2.fromOffset(112, 34) })
+local bourse = Style.porteMonnaie(entete, "Bourse", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -64, 0.5, 0), Size = UDim2.fromOffset(104, 34) })
 Style.bouton(entete, { Name = "Fermer", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0), Size = UDim2.fromOffset(44, 42), Text = "X", TextSize = 24 }, true, function()
 	clic()
 	Boutique.ouvrir(false)
@@ -78923,43 +78980,35 @@ local motAcheter = texte(acheter, { Name = "Mot", Size = UDim2.new(1, 0, 1, -4),
 Style.lisere(motAcheter, 2.5)
 local tailleAcheter = creer("UIScale", {}, acheter)
 
--- Le mannequin : son avatar si possible, sinon une petite silhouette
-local mannequin, tete
-local function habiller()
-	if mannequin then
-		mannequin:Destroy()
+-- Dessin d'un article : l'image officielle du catalogue, ou une comète pour une traînée
+local function dessiner(parent, a, t, position)
+	local lueur = creer("Frame", { Name = "Lueur", AnchorPoint = Vector2.new(0.5, 0.5), Position = position, Size = UDim2.fromOffset(t * 0.86, t * 0.86), BackgroundColor3 = Style.Ivoire, BackgroundTransparency = 0.45, BorderSizePixel = 0 }, parent)
+	Style.arrondir(lueur, "rond")
+	Style.degrade(lueur, Color3.new(1, 1, 1), rgb(190, 180, 235))
+	local cadre = creer("Frame", { Name = "Dessin", AnchorPoint = Vector2.new(0.5, 0.5), Position = position, Size = UDim2.fromOffset(t, t), BackgroundTransparency = 1 }, parent)
+	if a.image then
+		creer("ImageLabel", { Name = "Image", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Fit, Image = "rbxthumb://type=Asset&id=" .. a.image .. "&w=420&h=420" }, cadre)
+		return cadre
 	end
-	mannequin, tete = nil, nil
-	local c = moi.Character
-	if c and c:FindFirstChild("UpperTorso") then
-		c.Archivable = true
-		local copie = c:Clone()
-		for _, n in { "Tenue", "Deguisement", "Contour", "Chapeau" } do
-			local o = copie:FindFirstChild(n)
-			if o then
-				o:Destroy()
-			end
-		end
-		copie:PivotTo(CFrame.new(0, 3, 0))
-		mannequin, tete = copie, copie:FindFirstChild("Head")
+	local points = {}
+	for q, c in a.couleurs do
+		table.insert(points, ColorSequenceKeypoint.new((q - 1) / (#a.couleurs - 1), c))
 	end
-	if not tete then
-		mannequin = Instance.new("Model")
-		local function p(n, sx, sy, sz, x, y, z, c3, ax)
-			return creer("Part", { Name = n, Anchored = true, Size = Vector3.new(sx, sy, sz), CFrame = CFrame.new(x, y, z) * CFrame.Angles(ax or 0, 0, 0), Color = c3, Material = Enum.Material.SmoothPlastic }, mannequin)
-		end
-		local peau, haut, bas = rgb(255, 206, 160), rgb(60, 140, 255), rgb(40, 50, 120)
-		tete = p("Head", 1.2, 1.2, 1.2, 0, 4.7, 0, peau)
-		p("Torse", 2, 2, 1, 0, 3, 0, haut)
-		p("BrasG", 0.95, 2, 0.95, -1.5, 3, -0.5, haut, 0.6)
-		p("BrasD", 0.95, 2, 0.95, 1.5, 3, 0.5, haut, -0.6)
-		p("JambeG", 0.95, 2, 0.95, -0.5, 1, 0.45, bas, -0.5)
-		p("JambeD", 0.95, 2, 0.95, 0.5, 1, -0.45, bas, 0.5)
-		for _, x in { -0.28, 0.28 } do
-			p("Oeil", 0.16, 0.24, 0.05, x, 4.8, -0.61, rgb(30, 26, 60))
-		end
+	for k, f in { { 0.36, 0.3, 0.62 }, { 0.5, 0.5, 0.98 }, { 0.66, 0.2, 0.7 }, { 0.22, 0.1, 0.4 }, { 0.8, 0.12, 0.44 } } do -- { hauteur, épaisseur, longueur }
+		local ruban = creer("Frame", { Name = "Ruban", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0.06, f[1]), Size = UDim2.fromScale(f[3], f[2] * 0.5), BackgroundColor3 = Style.Ivoire, BorderSizePixel = 0 }, cadre)
+		Style.arrondir(ruban, "rond")
+		creer("UIGradient", { Color = ColorSequence.new(points), Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.5, 0.15), NumberSequenceKeypoint.new(1, 1) }) }, ruban)
 	end
-	mannequin.Parent = vue
+	Style.lisere(texte(cadre, { Name = "Etoile", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.2, 0.48), Size = UDim2.fromScale(0.6, 0.6), TextSize = t * 0.56, Text = "★", TextColor3 = a.couleurs[1]:Lerp(Style.Ivoire, 0.55), ZIndex = 2 }), t * 0.025)
+	return cadre
+end
+
+local avatar, pose, dessin
+local function habiller(rayon)
+	if avatar then
+		avatar:Destroy()
+	end
+	avatar = Mannequin.creer(vue, if rayon.cle == "Trainees" then 913376220 else 507766388)
 end
 local essai
 local function couleurA(couleurs, u)
@@ -78967,17 +79016,29 @@ local function couleurA(couleurs, u)
 	return couleurs[k + 1]:Lerp(couleurs[k + 2], u * (#couleurs - 1) - k)
 end
 local function essayer(rayon, article)
-	if essai then
-		essai:Destroy()
-	end
-	essai = creer("Model", { Name = "Essai" }, vue)
-	if rayon.cle == "Chapeaux" then
-		Chapeaux.batir(article.id, tete.CFrame, essai)
-	else -- le ruban ondule derrière le personnage
-		for k = 0, 15 do
-			local u = k / 15
-			creer("Part", { Anchored = true, Size = Vector3.new(0.14, 2.5 - u * 1.4, 0.62), CFrame = CFrame.new(math.sin(u * 6) * 0.45, 2.9 + math.sin(u * 4) * 0.25, 1 + k * 0.56), Color = couleurA(article.couleurs, u), Material = Enum.Material.Neon, Transparency = u * 0.75 }, essai)
+	for _, o in { essai or false, pose or false, dessin or false } do
+		if o then
+			o:Destroy()
 		end
+	end
+	essai, pose, dessin = nil, nil, nil
+	local lueur = vitrine:FindFirstChild("Lueur")
+	if lueur then
+		lueur:Destroy()
+	end
+	if avatar and article.image then
+		pose = Mannequin.mettre(avatar, article.image)
+	elseif avatar then -- le ruban ondule derrière le personnage
+		essai = creer("Model", { Name = "Essai" }, vue)
+		for k = 0, 29 do
+			local u = k / 29
+			creer("Part", { Anchored = true, Size = Vector3.new(0.12, 2.5 - u * 1.5, 0.32), CFrame = CFrame.new(math.sin(u * 6) * 0.45, 2.9 + math.sin(u * 4) * 0.25, 1 + k * 0.29), Color = couleurA(article.couleurs, u), Material = Enum.Material.Neon, Transparency = u * 0.8 }, essai)
+		end
+	end
+	vue.Visible = avatar ~= nil
+	if not avatar or (article.image and not pose) then -- avatar ou article pas encore chargé : on montre le grand dessin
+		vue.Visible = false
+		dessin = dessiner(vitrine, article, 146, UDim2.fromOffset(125, 86))
 	end
 end
 
@@ -79042,22 +79103,7 @@ local function garnir(rayon)
 		Style.arrondir(b, 16)
 		Style.degrade(b, rgb(255, 255, 255), rgb(80, 70, 140))
 		local trait = Style.contour(b, Style.Ivoire, 2, 0.45)
-		if rayon.cle == "Trainees" then
-			for k = 0, 2 do -- trois rubans qui filent
-				local ruban = creer("Frame", { Name = "Ruban", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(72 + (k - 1) * 6, 28 + k * 17), Size = UDim2.fromOffset(104 - math.abs(k - 1) * 26, 13), Rotation = -12, BackgroundColor3 = Style.Ivoire, BorderSizePixel = 0 }, b)
-				Style.arrondir(ruban, "rond")
-				local points = {}
-				for q, c in a.couleurs do
-					table.insert(points, ColorSequenceKeypoint.new((q - 1) / (#a.couleurs - 1), c))
-				end
-				creer("UIGradient", { Color = ColorSequence.new(points) }, ruban)
-			end
-		else
-			local v = creer("ViewportFrame", { Name = "Vue", Position = UDim2.fromOffset(4, 4), Size = UDim2.new(1, -8, 0, 76), BackgroundTransparency = 1, Ambient = rgb(190, 186, 205), LightColor = rgb(255, 246, 230), LightDirection = Vector3.new(0.5, -1, 0.8) }, b)
-			v.CurrentCamera = creer("Camera", { FieldOfView = 30, CFrame = CFrame.lookAt(Vector3.new(-2.6, 2, -5), Vector3.new(0, 0.55, 0)) }, v)
-			creer("Part", { Anchored = true, Size = Vector3.new(1.2, 1.2, 1.2), CFrame = CFrame.new(), Color = rgb(150, 140, 190), Material = Enum.Material.SmoothPlastic }, v)
-			Chapeaux.batir(a.id, CFrame.new(), v)
-		end
+		dessiner(b, a, 78, UDim2.new(0.5, 0, 0, 41))
 		texte(b, { Name = "Nom", Position = UDim2.fromOffset(4, 78), Size = UDim2.new(1, -8, 0, 18), TextSize = 13, Font = Style.Titre, Text = T(a.id) })
 		local pied = creer("Frame", { Name = "Pied", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -7), Size = UDim2.new(1, -20, 0, 24), BackgroundColor3 = Style.Encre, BackgroundTransparency = 0.15, BorderSizePixel = 0 }, b)
 		Style.arrondir(pied, "rond")
@@ -79072,10 +79118,11 @@ local function garnir(rayon)
 		end)
 		cartes[i] = { bouton = b, article = a, trait = trait, prix = prix, piece = p }
 	end
+	habiller(rayon)
 	choisir(rayon.articles[1])
 end
 for i, r in RAYONS do
-	onglets[r.cle] = Style.bouton(entete, { Name = r.cle, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 278 + (i - 1) * 130, 0.5, 0), Size = UDim2.fromOffset(122, 36), Text = T(r.cle), TextSize = 18 }, false, function()
+	onglets[r.cle] = Style.bouton(entete, { Name = r.cle, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 200 + (i - 1) * 92, 0.5, 0), Size = UDim2.fromOffset(86, 36), Text = T(r.cle), TextSize = 15 }, false, function()
 		clic()
 		garnir(r)
 	end)
@@ -79088,14 +79135,13 @@ acheter.Activated:Connect(function()
 		Action:FireServer(choisi.id)
 	end
 end)
-habiller()
 garnir(RAYONS[1])
 moi.AttributeChanged:Connect(Boutique.actualiser)
 
 function Boutique.ouvrir(oui)
 	voile.Visible = oui
 	if oui then
-		habiller()
+		habiller(rayonActif)
 		choisir(choisi)
 		local e = workspace.CurrentCamera.ViewportSize
 		local s = math.clamp(math.min((e.Y - 24) / 364, (e.X - 40) / 750), 0.55, 1.35)
@@ -79103,17 +79149,20 @@ function Boutique.ouvrir(oui)
 		animer(echelle, 0.3, { Scale = s }, Enum.EasingStyle.Back)
 	end
 end
--- Le personnage tourne doucement ; plan serré pour un chapeau, large pour une traînée
+-- Chapeau : plan serré de face ; traînée : de profil ; katana et ailes : on tourne autour, surtout côté dos
 function Boutique.image(t)
 	if not voile.Visible then
 		return
 	end
 	if rayonActif.cle == "Chapeaux" then
 		local a = math.sin(t * 0.7) * 0.7
-		cam.CFrame = CFrame.lookAt(Vector3.new(math.sin(a) * 9, 5.8, -math.cos(a) * 9), Vector3.new(0, 4.7, 0))
-	else
+		cam.CFrame = CFrame.lookAt(Vector3.new(math.sin(a) * 9, 5.6, -math.cos(a) * 9), Vector3.new(0, 4.6, 0))
+	elseif rayonActif.cle == "Trainees" then
 		local a = 1.15 + math.sin(t * 0.6) * 0.35
 		cam.CFrame = CFrame.lookAt(Vector3.new(-math.sin(a) * 17, 6.4, 2 - math.cos(a) * 17), Vector3.new(0, 2.9, 2.4))
+	else
+		local a = math.sin(t * 0.55) * 1.3
+		cam.CFrame = CFrame.lookAt(Vector3.new(math.sin(a) * 13, 5, math.cos(a) * 13), Vector3.new(0, 3.1, 0))
 	end
 end
 return Boutique
@@ -79298,6 +79347,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Textes = require(Shared:WaitForChild("Textes"))
 local Style = require(script.Parent:WaitForChild("Style"))
+local Mannequin = require(script.Parent:WaitForChild("Mannequin"))
 local moi = Players.LocalPlayer
 Textes.Langue = Textes.depuisLocale(moi.LocaleId)
 local T, creer, texte = Textes.lire, Style.creer, Style.texte
@@ -79584,52 +79634,26 @@ function Interface.bilan(b, gagnes, ecran)
 		end
 	end)
 end
------------------------------------------------- héros ou poulet : deux grands boutons avec un petit personnage 3D
+------------------------------------------------ héros ou poulet : deux grands boutons, avec son avatar en costume
 local question = creer("Frame", { Name = "Question", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.59), Size = UDim2.fromOffset(500, 246), BackgroundTransparency = 1, Visible = false, ZIndex = 6 }, gui)
 local tailleQuestion = creer("UIScale", {}, question)
 Style.lisere(texte(question, { Name = "Titre", Size = UDim2.new(1, 0, 0, 36), TextSize = 32, Font = Style.Titre, TextColor3 = Style.Or, Text = T("ATonTour"), ZIndex = 6 }), 3.5)
-local rgb = Color3.fromRGB
-local function figurine(vue, choix)
-	local m = Instance.new("Model")
-	local function p(sx, sy, sz, x, y, z, c, rond, ax, az)
-		creer("Part", { Anchored = true, Shape = if rond then Enum.PartType.Ball else Enum.PartType.Block, Size = Vector3.new(sx, sy, sz), CFrame = CFrame.new(x, y, z) * CFrame.Angles(ax or 0, 0, az or 0), Color = c, Material = Enum.Material.SmoothPlastic }, m)
-	end
-	if choix == "Heros" then
-		local bleu, peau, rouge, orr = rgb(40, 110, 230), rgb(255, 206, 160), rgb(222, 36, 48), rgb(255, 206, 70)
-		p(2, 2, 1, 0, 3, 0, bleu)
-		p(0.9, 2, 0.95, -0.52, 1, 0, rgb(24, 60, 150)) p(0.9, 2, 0.95, 0.52, 1, 0, rgb(24, 60, 150))
-		p(1, 0.6, 1.05, -0.52, 0.3, 0, rouge) p(1, 0.6, 1.05, 0.52, 0.3, 0, rouge)
-		p(0.9, 2, 0.9, 1.5, 4.6, 0, bleu, false, 0, -0.25) p(0.9, 0.7, 0.9, 1.78, 5.7, 0, rouge, false, 0, -0.25)
-		p(0.9, 1.9, 0.9, -1.55, 3, -0.1, bleu, false, 0, -0.35) p(1.3, 1.3, 1.3, 0, 4.7, 0, peau)
-		p(1.4, 0.4, 1.4, 0, 5.4, 0, rgb(90, 50, 30)) p(1.36, 0.36, 0.2, 0, 4.85, -0.62, rouge)
-		p(0.2, 0.2, 0.1, -0.3, 4.86, -0.73, rgb(255, 255, 255)) p(0.2, 0.2, 0.1, 0.3, 4.86, -0.73, rgb(255, 255, 255))
-		p(0.8, 0.8, 0.1, 0, 3.3, -0.52, orr, false, 0, 0.785) p(2.04, 0.3, 1.04, 0, 2.1, 0, orr)
-		p(2.5, 3.6, 0.15, -0.25, 2.5, 1.1, rouge, false, -0.3, -0.1)
-	else
-		local blanc, rouge, jaune = rgb(255, 255, 255), rgb(230, 40, 44), rgb(255, 160, 30)
-		p(3.4, 3.4, 3.4, 0, 2.5, 0.2, blanc, true) p(2.1, 2.1, 2.1, 0, 4.5, -0.8, blanc, true)
-		p(1.5, 1.5, 1.5, -1.5, 2.6, 0.3, rgb(236, 238, 244), true) p(1.5, 1.5, 1.5, 1.5, 2.6, 0.3, rgb(236, 238, 244), true)
-		for k = -1, 1 do
-			p(0.7, 0.7, 0.7, 0, 5.6 - math.abs(k) * 0.15, -0.8 + k * 0.5, rouge, true)
-			p(0.5, 2, 0.7, k * 0.5, 3.6, 1.9, blanc, false, 0.6, -k * 0.35)
-		end
-		p(0.6, 0.4, 0.8, 0, 4.4, -2, jaune) p(0.4, 0.7, 0.4, 0, 3.8, -1.75, rouge, true)
-		for _, c in { -1, 1 } do
-			p(0.34, 0.42, 0.2, c * 0.45, 4.8, -1.72, rgb(20, 24, 34), true)
-			p(0.25, 1.2, 0.25, c * 0.7, 0.6, 0.1, jaune) p(0.8, 0.2, 1.1, c * 0.7, 0.1, -0.2, jaune)
-		end
-	end
-	m.Parent = vue
-end
+local tenues = {}
 for i, choix in { "Heros", "Poulet" } do
 	local b = creer("TextButton", { Name = choix, Position = UDim2.fromOffset((i - 1) * 256, 46), Size = UDim2.fromOffset(244, 200), Text = "", AutoButtonColor = false, Modal = true, BackgroundColor3 = if i == 1 then Style.Sang else Style.Ciel, BorderSizePixel = 0, ZIndex = 6 }, question)
 	Style.arrondir(b, 18)
 	Style.degrade(b, Color3.new(1, 1, 1), Color3.fromRGB(150, 130, 190))
 	Style.contour(b, Style.Or, 4, 0)
 	Style.ampoules(b, 244, 8)
-	local vue = creer("ViewportFrame", { Name = "Vue", Position = UDim2.fromOffset(6, 8), Size = UDim2.new(1, -12, 0, 102), BackgroundTransparency = 1, Ambient = Color3.fromRGB(180, 180, 185), LightColor = Color3.fromRGB(255, 250, 235), LightDirection = Vector3.new(-0.5, -1, 0.8), ZIndex = 7 }, b)
-	vue.CurrentCamera = creer("Camera", { FieldOfView = 30, CFrame = CFrame.lookAt(Vector3.new(-3.4, 4.8, -12), Vector3.new(0, 3.1, 0)) }, vue)
-	figurine(vue, choix)
+	local vue = creer("ViewportFrame", { Name = "Vue", Position = UDim2.fromOffset(6, 4), Size = UDim2.new(1, -12, 0, 110), BackgroundTransparency = 1, Ambient = Color3.fromRGB(190, 186, 200), LightColor = Color3.fromRGB(255, 250, 235), LightDirection = Vector3.new(0.5, -1, 0.8), ZIndex = 7 }, b)
+	local cam = creer("Camera", { FieldOfView = 30 }, vue)
+	vue.CurrentCamera = cam
+	local dessins = creer("Frame", { Name = "Dessins", Position = UDim2.fromOffset(0, 4), Size = UDim2.new(1, 0, 0, 110), BackgroundTransparency = 1, ZIndex = 7 }, b)
+	for k, a in Config.Deguisements[choix] do -- en attendant l'avatar : le costume seul
+		local seul = #Config.Deguisements[choix] == 1
+		creer("ImageLabel", { Name = "Image" .. k, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, if k == 2 then -30 else 4), Size = if seul then UDim2.fromOffset(136, 136) elseif k == 1 then UDim2.fromOffset(120, 120) else UDim2.fromOffset(70, 70), BackgroundTransparency = 1, Image = "rbxthumb://type=Asset&id=" .. a.image .. "&w=420&h=420", ZIndex = k }, dessins)
+	end
+	tenues[choix] = { vue = vue, cam = cam, dessins = dessins }
 	Style.lisere(texte(b, { Name = "Nom", Position = UDim2.fromOffset(0, 108), Size = UDim2.new(1, 0, 0, 36), TextSize = 32, Font = Style.Titre, Text = T(choix), ZIndex = 8 }), 3)
 	texte(b, { Name = "Aide", Position = UDim2.fromOffset(8, 146), Size = UDim2.new(1, -16, 0, 46), TextSize = 15, Text = T("Aide" .. choix), TextWrapped = true, ZIndex = 8 })
 	b.Activated:Connect(function()
@@ -79640,10 +79664,31 @@ for i, choix in { "Heros", "Poulet" } do
 end
 local aRepondre = false
 function Interface.question(visible, ecran)
+	if visible then
+		local t = os.clock()
+		local h = 0.5 + math.sin(t * 0.8) * 0.35 -- balancement de trois quarts face
+		tenues.Heros.cam.CFrame = CFrame.lookAt(Vector3.new(math.sin(math.pi - h) * -10, 4.6, math.cos(math.pi - h) * 10), Vector3.new(0, 3.4, 0))
+		local p = math.sin(t * 0.8) * 0.4
+		tenues.Poulet.cam.CFrame = CFrame.lookAt(Vector3.new(math.sin(p) * 8, 5, -math.cos(p) * 8), Vector3.new(0, 4.2, 0))
+	end
 	if visible ~= aRepondre then
 		aRepondre = visible
 		question.Visible = visible
 		tailleQuestion.Scale = 0.4
+		for choix, v in tenues do -- son avatar, déjà en costume
+			if v.avatar then
+				v.avatar:Destroy()
+				v.avatar = nil
+			end
+			if visible then
+				v.avatar = Mannequin.creer(v.vue, 507766388)
+				local complet = v.avatar ~= nil
+				for _, a in Config.Deguisements[choix] do
+					complet = complet and Mannequin.mettre(v.avatar, a.image) ~= nil
+				end
+				v.vue.Visible, v.dessins.Visible = complet, not complet
+			end
+		end
 		if visible then
 			animer(tailleQuestion, 0.35, { Scale = math.clamp((ecran.Y - 90) / 290, 0.8, 1.3) }, Enum.EasingStyle.Back)
 		end
@@ -79656,7 +79701,86 @@ return Interface
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="1103">
+        <Item class="ModuleScript" referent="1103">
+          <Properties>
+            <string name="Name">Mannequin</string>
+            <string name="Source"><![CDATA[-- Son propre avatar, animé, dans une petite scène 3D de l'interface.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local moi = game:GetService("Players").LocalPlayer
+local Mannequin = {}
+local GARDES = { "BasePart", "Accessory", "Shirt", "Pants", "ShirtGraphic", "BodyColors", "Humanoid", "CharacterMesh" }
+
+-- Renvoie le personnage, ou nil tant que l'avatar n'est pas chargé
+function Mannequin.creer(vue, animation)
+	local c = moi.Character
+	if not c or not c:FindFirstChild("UpperTorso") or not c:FindFirstChild("Head") then
+		return nil
+	end
+	c.Archivable = true
+	local m = c:Clone()
+	for _, o in m:GetChildren() do
+		local garder = false
+		for _, classe in GARDES do
+			garder = garder or o:IsA(classe)
+		end
+		if not garder or string.find(o.Name, "^Boutique_") or string.find(o.Name, "^Deguise_") then
+			o:Destroy()
+		end
+	end
+	for _, o in m:GetDescendants() do
+		if o:IsA("LuaSourceContainer") or o:IsA("Trail") or o:IsA("ParticleEmitter") or o:IsA("Sound") then
+			o:Destroy()
+		end
+	end
+	local h, r = m:FindFirstChildOfClass("Humanoid"), m:FindFirstChild("HumanoidRootPart")
+	h.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+	r.Anchored = true
+	local monde = vue:FindFirstChildOfClass("WorldModel")
+	if not monde then
+		monde = Instance.new("WorldModel")
+		monde.Parent = vue
+	end
+	m.Parent = monde
+	m:PivotTo(CFrame.new(0, 3, 0))
+	pcall(function()
+		local a = Instance.new("Animation")
+		a.AnimationId = "rbxassetid://" .. animation
+		local piste = (h:FindFirstChildOfClass("Animator") or h):LoadAnimation(a)
+		piste.Looped = true
+		piste:Play()
+	end)
+	return m
+end
+-- Accroche un article du catalogue ; renvoie l'accessoire posé
+function Mannequin.mettre(m, id)
+	local dossier = ReplicatedStorage:FindFirstChild("Articles")
+	local modele = dossier and dossier:FindFirstChild(tostring(id))
+	local poignee = modele and modele:FindFirstChild("Handle")
+	local attache = poignee and poignee:FindFirstChildOfClass("Attachment")
+	if not attache then
+		return nil
+	end
+	for _, p in m:GetChildren() do
+		local cible = p:IsA("BasePart") and p:FindFirstChild(attache.Name)
+		if cible then
+			local a = modele:Clone()
+			local h = a.Handle
+			h.Anchored = false
+			h.CFrame = p.CFrame * cible.CFrame * attache.CFrame:Inverse()
+			local w = Instance.new("Weld")
+			w.Part0, w.Part1, w.C0, w.C1 = h, p, attache.CFrame, cible.CFrame
+			w.Parent = h
+			a.Parent = m
+			return a
+		end
+	end
+	return nil
+end
+return Mannequin
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="LocalScript" referent="1104">
           <Properties>
             <string name="Name">Principal</string>
             <string name="Source"><![CDATA[-- Course (élan, esquive), affichage, ambiance et boutique.
@@ -79981,7 +80105,7 @@ end)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="1104">
+        <Item class="ModuleScript" referent="1105">
           <Properties>
             <string name="Name">Style</string>
             <string name="Source"><![CDATA[-- Identité visuelle : Nouvel An : bleu nuit, rose, or et ampoules, tout en rondeur.
@@ -80124,7 +80248,7 @@ return Style
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="1105">
+  <Item class="Workspace" referent="1106">
     <Properties>
       <string name="Name">Workspace</string>
       <Vector3 name="GlobalWind">
@@ -80135,7 +80259,7 @@ return Style
       <bool name="NeedsPivotMigration">false</bool>
       <bool name="StreamingEnabled">false</bool>
     </Properties>
-    <Item class="Terrain" referent="1106">
+    <Item class="Terrain" referent="1107">
       <Properties>
         <string name="Name">Terrain</string>
         <bool name="Decoration">false</bool>
@@ -80143,7 +80267,7 @@ return Style
         <float name="WaterWaveSize">0.12</float>
         <float name="WaterWaveSpeed">9</float>
       </Properties>
-      <Item class="Clouds" referent="1107">
+      <Item class="Clouds" referent="1108">
         <Properties>
           <string name="Name">Clouds</string>
           <Color3 name="Color">

@@ -1,4 +1,4 @@
--- Sauvegarde des joueurs (pièces, victoires, traînées, chapeaux).
+-- Sauvegarde des joueurs (pièces, victoires, articles).
 local DataStoreService = game:GetService("DataStoreService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -15,12 +15,12 @@ if not ok then
 end
 
 local function defaut()
-	return { Pieces = 0, Victoires = 0, Trainee = "", Chapeau = "", Possede = "" }
+	return { Pieces = 0, Victoires = 0, Trainee = "", Chapeau = "", Arme = "", Ailes = "", Possede = "" }
 end
 
 local function publier(joueur)
 	local d = profils[joueur].data
-	for _, cle in { "Pieces", "Victoires", "Trainee", "Chapeau", "Possede" } do
+	for _, cle in { "Pieces", "Victoires", "Trainee", "Chapeau", "Arme", "Ailes", "Possede" } do
 		joueur:SetAttribute(cle, d[cle])
 	end
 	local stats = joueur:FindFirstChild("leaderstats")

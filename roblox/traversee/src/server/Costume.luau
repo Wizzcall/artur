@@ -1,10 +1,17 @@
 -- La tenue de celui qui attrape (chapeau pointu, main au-dessus de la tête), le déguisement de héros ou de poulet, et les traînées.
 local Config = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config"))
-local Chapeaux = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Chapeaux"))
+local Articles = require(script.Parent:WaitForChild("Articles"))
 local Costume = {}
 local rgb = Color3.fromRGB
 local ROSE = rgb(240, 44, 128)
 
+local function retirer(perso, prefixe)
+	for _, o in perso:GetChildren() do
+		if string.find(o.Name, "^" .. prefixe) then
+			o:Destroy()
+		end
+	end
+end
 function Costume.enlever(perso)
 	for _, nom in { "Tenue", "Contour", "Deguisement" } do
 		local m = perso:FindFirstChild(nom)
@@ -12,34 +19,24 @@ function Costume.enlever(perso)
 			m:Destroy()
 		end
 	end
-	Costume.chapeau(perso, perso:GetAttribute("Chapeau"))
+	retirer(perso, "Deguise_")
+	Costume.equiper(perso)
 end
--- Chapeau acheté : il cède la place au chapeau pointu et à la crête, puis revient
-function Costume.chapeau(perso, id)
-	local ancien = perso:FindFirstChild("Chapeau")
-	if ancien then
-		ancien:Destroy()
-	end
-	perso:SetAttribute("Chapeau", id or "")
-	local tete = perso:FindFirstChild("Head")
-	if not tete or perso:FindFirstChild("Tenue") or perso:FindFirstChild("Deguisement") then
-		return
-	end
-	local m = Instance.new("Model")
-	m.Name = "Chapeau"
-	if Chapeaux.batir(id, tete.CFrame, m) > 0 then
-		for _, p in m:GetChildren() do
-			local w = Instance.new("WeldConstraint")
-			w.Part0, w.Part1 = tete, p
-			w.Parent = p
+-- Pose les articles achetés. Ils laissent la place au déguisement ; celui qui attrape garde tout sauf le chapeau.
+function Costume.equiper(perso, joueur)
+	retirer(perso, "Boutique_")
+	for _, r in Config.Rayons do
+		if joueur then
+			perso:SetAttribute(r.attribut, joueur:GetAttribute(r.attribut))
 		end
-		m.Parent = perso
-	end
-end
-local function sansChapeau(perso)
-	local c = perso:FindFirstChild("Chapeau")
-	if c then
-		c:Destroy()
+		if perso:FindFirstChild("Deguisement") or (r.attribut == "Chapeau" and perso:FindFirstChild("Tenue")) then
+			continue
+		end
+		for _, a in r.articles do
+			if a.image and a.id == perso:GetAttribute(r.attribut) then
+				Articles.poser(perso, a.image, "Boutique_" .. a.id)
+			end
+		end
 	end
 end
 
@@ -76,7 +73,7 @@ function Costume.chasseur(perso)
 	t.Parent = affiche
 	affiche.Parent = tenue
 	tenue.Parent = perso
-	sansChapeau(perso)
+	Costume.equiper(perso)
 	local c = Instance.new("Highlight")
 	c.Name = "Contour"
 	c.FillColor, c.FillTransparency = ROSE, 0.65
@@ -105,23 +102,31 @@ function Costume.deguiser(perso, choix)
 		p.Parent = m
 	end
 	local boule = Enum.PartType.Ball
-	if choix == "Heros" then
+	local pose = true -- le vrai costume du catalogue ; à défaut, quelques pièces simples
+	for _, a in Config.Deguisements[choix] do
+		pose = Articles.poser(perso, a.image, "Deguise_" .. a.image) and pose
+	end
+	if pose then
+		m.Name = "Deguisement"
+	elseif choix == "Heros" then
 		piece(corps, Vector3.new(2, 0.4, 1.3), CFrame.new(0, 0.75, 0.1), rgb(255, 206, 70))
 		piece(corps, Vector3.new(2, 3.2, 0.12), CFrame.new(0, -0.75, 0.95) * CFrame.Angles(-0.2, 0, 0), rgb(222, 36, 48))
-		local c = Instance.new("Highlight")
-		c.Name = "Contour"
-		c.FillTransparency, c.OutlineColor, c.DepthMode = 1, rgb(255, 214, 60), Enum.HighlightDepthMode.Occluded
-		c.Parent = perso
 	else
 		for k = -1, 1 do
 			piece(tete, Vector3.new(0.5, 0.5, 0.5), CFrame.new(0, 0.8 - math.abs(k) * 0.08, k * 0.36), rgb(230, 40, 44), boule)
 			piece(corps, Vector3.new(0.3, 1.5, 0.5), CFrame.new(k * 0.35, 0, 0.9) * CFrame.Angles(0.7, 0, -k * 0.4), rgb(255, 255, 255))
 		end
-		sansChapeau(perso)
 		piece(tete, Vector3.new(0.5, 0.25, 0.6), CFrame.new(0, -0.05, -0.75), rgb(255, 150, 30))
 		piece(tete, Vector3.new(0.3, 0.45, 0.2), CFrame.new(0, -0.35, -0.66), rgb(230, 40, 44), boule)
 	end
+	if choix == "Heros" then
+		local c = Instance.new("Highlight")
+		c.Name = "Contour"
+		c.FillTransparency, c.OutlineColor, c.DepthMode = 1, rgb(255, 214, 60), Enum.HighlightDepthMode.Occluded
+		c.Parent = perso
+	end
 	m.Parent = perso
+	Costume.equiper(perso)
 end
 
 function Costume.trainee(perso, id)

@@ -168,7 +168,23 @@ local function corpsDe(nom)
 	end
 	return m
 end
-roblox.implementMethod("Players", "CreateHumanoidModelFromDescription", function() return corpsDe("Robot") end)
+local function attache(parent, nom)
+	local a = roblox.Instance.new("Attachment")
+	a.Name, a.Parent = nom, parent
+end
+roblox.implementMethod("Players", "CreateHumanoidModelFromDescription", function(_, d)
+	local m = corpsDe("Robot")
+	for _, p in { "BackAccessory", "HatAccessory", "FaceAccessory" } do
+		local lu, v = pcall(function() return d[p] end)
+		if lu and v ~= "" then
+			local a, h = roblox.Instance.new("Accessory"), roblox.Instance.new("Part")
+			h.Name, h.Parent, a.Parent = "Handle", a, m
+			attache(h, if p == "BackAccessory" then "BodyBackAttachment" else "HatAttachment")
+		end
+	end
+	return m
+end)
+roblox.implementMethod("Humanoid", "AddAccessory", function(h, a) a.Parent = h.Parent end)
 local dateFictive = { year = 2026, month = 12, day = 31, hour = 18, min = 42, sec = 7 }
 local faussOs = setmetatable({ clock = horloge, date = function() return dateFictive end }, { __index = os })
 local cacheModules, alertes = {}, {}
@@ -256,7 +272,7 @@ local fini, erreurTest = xpcall(function()
 	for cle, t in Textes.Mots do
 		if #t ~= 4 then verifier("quatre langues : " .. cle, false) end
 	end
-	for _, t in { table.unpack(Config.Trainees), table.unpack(Config.Chapeaux) } do verifier("nom de " .. t.id, Textes.Mots[t.id] ~= nil) end
+	for _, r in Config.Rayons do for _, t in r.articles do if not Textes.Mots[t.id] then verifier("nom de " .. t.id, false) end end end
 	verifier("langues", Textes.depuisLocale("fr-fr") == 1 and Textes.depuisLocale("de-de") == 3 and Textes.depuisLocale("pt-br") == 2)
 	ws.CurrentCamera.ViewportSize = roblox.Vector2.new(844, 390)
 	Players.LocalPlayer = nil
@@ -309,6 +325,7 @@ local fini, erreurTest = xpcall(function()
 			if o:IsA("TextLabel") or o:IsA("TextButton") then
 				e.x = { t = o.Text, s = o.TextSize, f = tostring(o.FontFace.Family), c = { o.TextColor3.R, o.TextColor3.G, o.TextColor3.B, o.TextTransparency }, h = o.TextXAlignment.Name, v = o.TextYAlignment.Name, w = o.TextWrapped }
 			end
+			if o:IsA("ImageLabel") then e.img = o.Image end
 		elseif o:IsA("UICorner") then
 			e.u = { o.CornerRadius.Scale, o.CornerRadius.Offset }
 		elseif o:IsA("UIStroke") then
@@ -316,7 +333,9 @@ local fini, erreurTest = xpcall(function()
 		elseif o:IsA("UIGradient") then
 			local k = {}
 			for _, q in o.Color.Keypoints do table.insert(k, { q.Time, q.Value.R, q.Value.G, q.Value.B }) end
-			e.g = { k, o.Offset.Y, o.Rotation }
+			local ks = {}
+			for _, q in o.Transparency.Keypoints do table.insert(ks, { q.Time, q.Value }) end
+			e.g = { k, o.Offset.Y, o.Rotation, ks }
 		elseif o:IsA("UIScale") then
 			e.sc = o.Scale
 		end
@@ -334,20 +353,18 @@ local fini, erreurTest = xpcall(function()
 		jeu:GetService("ReplicatedStorage").Vote.OnServerEvent:Fire(a, 2)
 		vraiTask.wait(0.05)
 		ecran("cartes")
-		cacheModules[jeu:GetService("ServerScriptService").Server.Donnees:GetFullName()].gagner(a, 430)
+		cacheModules[jeu:GetService("ServerScriptService").Server.Donnees:GetFullName()].gagner(a, 2130)
 		jeu:GetService("ReplicatedStorage").Action.OnServerEvent:Fire(a, "Lune")
 		vraiTask.wait(0.05)
 		local gb = gui.Boutique
 		gb.Visible = true
-		ecran("boutique")
-		local vues = {}
-		local function retenir(nom, vue) local m = vue:Clone() vues[nom] = m end
-		retenir("vitrine1", gb.Fenetre.Vitrine.Vue)
-		gb.Fenetre.Entete.Chapeaux.Activated:Fire()
-		vraiTask.wait(0.05)
-		ecran("chapeaux")
-		retenir("vitrine2", gb.Fenetre.Vitrine.Vue)
-		for _, c in gb.Fenetre.Grille:GetChildren() do retenir("hat" .. c.Name, c.Vue) end
+		for _, r in { "Katanas", "Ailes", "Chapeaux", "Trainees" } do
+			gb.Fenetre.Entete[r].Activated:Fire()
+			vraiTask.wait(0.03)
+			gb.Fenetre.Grille[({ Katanas = "KatanaFlammes", Ailes = "AilesMinuit", Chapeaux = "Couronne2027", Trainees = "Arc" })[r]].Activated:Fire()
+			vraiTask.wait(0.03)
+			ecran("rayon_" .. r)
+		end
 		gb.Visible = false
 		cacheModules[jeu:GetService("ReplicatedStorage").Shared.Config:GetFullName()].PoidsJoueur = 1000
 		attendre(function() return ws:GetAttribute("Phase") == "Pret" end, 25)
@@ -380,8 +397,6 @@ local fini, erreurTest = xpcall(function()
 			end end
 			fs.writeFile(sortie .. "/mini_" .. nom .. ".json", require("@lune/serde").encode("json", { parts = l }))
 		end
-		for nom, v in vues do sauver(nom, v) end
-		for _, c in { "Heros", "Poulet" } do sauver("fig" .. c, gui.Question[c].Vue) end
 		for _, c in { "Heros", "Poulet", "Chasseur" } do
 			local m = roblox.Instance.new("Model")
 			for nom, d in { UpperTorso = { 2, 1.6, 1, 0, 3.2 }, LowerTorso = { 2, 0.4, 1, 0, 2.2 }, Head = { 1.2, 1.2, 1.2, 0, 4.6 }, LG = { 0.95, 2, 0.95, -0.5, 1 }, LD = { 0.95, 2, 0.95, 0.5, 1 }, BG = { 0.95, 2, 0.95, -1.5, 3 }, BD = { 0.95, 2, 0.95, 1.5, 3 } } do
@@ -476,19 +491,42 @@ local fini, erreurTest = xpcall(function()
 	local Donnees = cacheModules[jeu:GetService("ServerScriptService").Server.Donnees:GetFullName()]
 	Donnees.gagner(a, 3000)
 	gui.Boutique.Visible = true
-	Action.OnServerEvent:Fire(a, "Couronne")
+	Action.OnServerEvent:Fire(a, "Couronne2027")
 	verifier("confettis à l'achat", attendre(function() return gui.Boutique:FindFirstChild("Confettis") ~= nil end, 2))
 	gui.Boutique.Visible = false
-	verifier("chapeau acheté et porté", a:GetAttribute("Chapeau") == "Couronne" and a:GetAttribute("Pieces") == 80 and a:GetAttribute("Trainee") == "")
+	verifier("chapeau acheté et porté", a:GetAttribute("Chapeau") == "Couronne2027" and a:GetAttribute("Pieces") == 80 and a:GetAttribute("Trainee") == "")
 	local Costume = cacheModules[jeu:GetService("ServerScriptService").Server.Costume:GetFullName()]
 	Costume.enlever(a.Character)
-	verifier("la couronne est sur la tête", a.Character:FindFirstChild("Chapeau") ~= nil)
+	local function porte(nom) return a.Character:FindFirstChild(nom) ~= nil end
+	Donnees.gagner(a, 300)
+	Action.OnServerEvent:Fire(a, "KatanaRouge")
+	verifier("couronne et katana portés", porte("Boutique_Couronne2027") and porte("Boutique_KatanaRouge") and a:GetAttribute("Arme") == "KatanaRouge")
 	Costume.chasseur(a.Character)
-	verifier("chapeau pointu à la place", a.Character:FindFirstChild("Chapeau") == nil and a.Character:FindFirstChild("Tenue") ~= nil)
+	verifier("attrapeur : chapeau pointu, katana gardé", not porte("Boutique_Couronne2027") and porte("Boutique_KatanaRouge") and porte("Tenue"))
+	Costume.deguiser(a.Character, "Poulet")
+	verifier("poulet : seulement le costume", porte("Deguise_121390996") and not porte("Boutique_KatanaRouge") and not porte("Tenue"))
+	Costume.deguiser(a.Character, "Heros")
+	verifier("héros : cape et masque", porte("Deguise_501959589") and porte("Deguise_13844618") and not porte("Deguise_121390996") and porte("Contour"))
 	Costume.enlever(a.Character)
-	verifier("la couronne revient ensuite", a.Character:FindFirstChild("Chapeau") ~= nil)
-	verifier("vitrine et cartes", gui.Boutique.Fenetre.Vitrine.Vue:FindFirstChild("Essai") ~= nil and #gui.Boutique.Fenetre.Grille:GetChildren() == #Config.Trainees)
-	Action.OnServerEvent:Fire(a, "Couronne")
+	verifier("les articles reviennent", porte("Boutique_Couronne2027") and porte("Boutique_KatanaRouge") and not porte("Deguise_501959589") and not porte("Contour"))
+	-- Vitrine : sans avatar, le dessin ; avec, l'avatar porte l'article
+	local bq = gui.Boutique.Fenetre
+	verifier("vitrine et cartes", bq.Vitrine:FindFirstChild("Dessin") ~= nil and #bq.Grille:GetChildren() == 6)
+	local buste = roblox.Instance.new("Part")
+	buste.Name, buste.Parent = "UpperTorso", a.Character
+	attache(buste, "BodyBackAttachment") attache(a.Character.Head, "HatAttachment")
+	for _, r in { "Ailes", "Chapeaux", "Trainees", "Katanas" } do
+		bq.Entete[r].Activated:Fire()
+		vraiTask.wait(0.02)
+		local monde = bq.Vitrine.Vue:FindFirstChildOfClass("WorldModel")
+		local m = monde and monde:FindFirstChildOfClass("Model")
+		local n = 0
+		for _, o in if m then m:GetChildren() else {} do if o:IsA("Accessory") then n += 1 end end
+		verifier("essayage " .. r, m ~= nil and #monde:GetChildren() == 1 and bq.Vitrine.Vue.Visible and bq.Vitrine:FindFirstChild("Dessin") == nil and (if r == "Trainees" then n == 0 and bq.Vitrine.Vue:FindFirstChild("Essai") ~= nil else n == 1))
+	end
+	buste:Destroy()
+	Action.OnServerEvent:Fire(a, "KatanaRouge")
+	Action.OnServerEvent:Fire(a, "Couronne2027")
 
 	-- Manche 2 : Alice se fait toucher, Bruno arrive en cours de route
 	-- Vote : Alice change d'avis, une voix absurde est ignorée, la carte la plus demandée gagne
@@ -574,7 +612,7 @@ local fini, erreurTest = xpcall(function()
 	verifier("bouquet final", attendre(function() local n = 0 for _, p in ws:GetChildren() do if p.Name == "Fusee" then n += 1 end end return n >= 5 end, 6))
 	Players.PlayerRemoving:Fire(a)
 	table.remove(joueurs, 1)
-	verifier("progression sauvegardée", stockage.j_1 and stockage.j_1.Possede == "Lune,Couronne" and stockage.j_1.Victoires >= 1)
+	verifier("progression sauvegardée", stockage.j_1 and stockage.j_1.Possede == "Lune,Couronne2027,KatanaRouge" and stockage.j_1.Victoires >= 1)
 	verifier("aucun robot perdu hors du terrain (" .. sorties .. ")", sorties == 0)
 	verifier("aucune alerte", #alertes == 0)
 	verifier("aucune erreur de script", #erreurs == 0)

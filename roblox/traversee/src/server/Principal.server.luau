@@ -500,7 +500,7 @@ end
 local function personnage(joueur, perso)
 	perso:WaitForChild("HumanoidRootPart", 10)
 	Costume.trainee(perso, joueur:GetAttribute("Trainee"))
-	Costume.chapeau(perso, joueur:GetAttribute("Chapeau"))
+	Costume.equiper(perso, joueur)
 	if not manche then
 		return
 	end
@@ -548,14 +548,15 @@ Players.PlayerRemoving:Connect(function(joueur)
 end)
 game:BindToClose(Donnees.sauverTous)
 
--- Boutique : acheter puis porter une traînée ou un chapeau
+-- Boutique : acheter, puis porter ou retirer
 Action.OnServerEvent:Connect(function(joueur, id)
 	if type(id) ~= "string" or not Donnees.lire(joueur) then
 		return
 	end
-	for attribut, articles in { Trainee = Config.Trainees, Chapeau = Config.Chapeaux } do
-		for _, t in articles do
+	for _, rayon in Config.Rayons do
+		for _, t in rayon.articles do
 			if t.id == id then
+				local attribut = rayon.attribut
 				Donnees.modifier(joueur, function(d)
 					local possede = string.find("," .. d.Possede .. ",", "," .. id .. ",", 1, true) ~= nil
 					if not possede and d.Pieces >= t.prix then
@@ -568,9 +569,17 @@ Action.OnServerEvent:Connect(function(joueur, id)
 					end
 				end)
 				if joueur.Character then
-					Costume[string.lower(attribut)](joueur.Character, joueur:GetAttribute(attribut))
+					Costume.trainee(joueur.Character, joueur:GetAttribute("Trainee"))
+					Costume.equiper(joueur.Character, joueur)
 				end
 			end
+		end
+	end
+end)
+require(script.Parent:WaitForChild("Articles")).toutCharger(function()
+	for _, j in Players:GetPlayers() do
+		if j.Character then
+			Costume.equiper(j.Character, j)
 		end
 	end
 end)
