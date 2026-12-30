@@ -34,7 +34,7 @@ function canvasTex(w, h, draw, repeat) {
   if (repeat) { t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(...repeat); }
   return t;
 }
-function stains(x, w, h, n, a) {
+function stains(x, w, h, n, a) { a *= .25;
   for (let i = 0; i < n; i++) {
     const px = rnd() * w, py = rnd() * h, r = 20 + rnd() * 90, g = x.createRadialGradient(px, py, 0, px, py, r);
     g.addColorStop(0, `rgba(8,4,2,${a * rnd()})`); g.addColorStop(1, 'rgba(8,4,2,0)');
