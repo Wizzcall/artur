@@ -4,7 +4,7 @@ local SoundService = game:GetService("SoundService")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local creer = require(script.Parent:WaitForChild("Style")).creer
 local SonsArmes = { joues = 0 }
-local ORDRE = { "Nocturne", "Voltage", "Comete", "Glaciale", "Faucheuse", "Eclipse", "Abysse", "Solaris", "Ronce", "Infini", "Impact" }
+local ORDRE = { "Nocturne", "Voltage", "Comete", "Glaciale", "Faucheuse", "Eclipse", "Abysse", "Solaris", "Ronce", "Infini", "Impact", "Piece", "Fragment", "Portail" }
 local DUREE = 1.9
 -- Gardé prêt dès l'arrivée : le premier coup sonne sans attendre le chargement
 local modele = creer("Sound", { Name = "Armes", SoundId = "rbxassetid://" .. Config.Sons.Armes, PlaybackRegionsEnabled = true, RollOffMode = Enum.RollOffMode.InverseTapered, RollOffMinDistance = 16, RollOffMaxDistance = 130 }, SoundService)
@@ -33,10 +33,13 @@ end
 function SonsArmes.impact()
 	return lire("Impact", 0.8, 0.95 + math.random() * 0.1)
 end
+function SonsArmes.ramasser(nom)
+	return lire(nom, 0.7, if nom == "Piece" then 0.97 + math.random() * 0.1 else 1)
+end
 -- Dans la boutique : on entend l'arme qu'on regarde
 local apercu
 function SonsArmes.essayer(nom)
-	if apercu then
+	if apercu and apercu.Parent then
 		apercu:Stop()
 	end
 	apercu = lire(nom, 0.55, 1)

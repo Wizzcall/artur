@@ -78,7 +78,13 @@ local tuilePause, motPause = Style.tuile(menu, "Pause", 88, 80, T("MotPause"), f
 	versServeur:FireServer("Pause")
 end)
 Style.anime(tuilePause, "Sablier", 62, UDim2.new(0.5, 0, 0, 22), 5)
-local solde = Style.porteMonnaie(menu, "Solde", { Position = UDim2.fromOffset(0, 160), Size = UDim2.fromOffset(168, 36) })
+local solde = Style.porteMonnaie(menu, "Solde", { Position = UDim2.fromOffset(0, 160), Size = UDim2.fromOffset(98, 34) })
+local fragments = Style.porteMonnaie(menu, "Fragments", { Position = UDim2.fromOffset(102, 160), Size = UDim2.fromOffset(66, 34) }, true)
+-- Pendant la course, la même bourse en haut à gauche : elle bat à chaque pièce ramassée
+local enPiste = creer("Frame", { Name = "Bourses", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 16, 0.17, 0), Size = UDim2.fromOffset(170, 34), BackgroundTransparency = 1, Visible = false }, gui)
+local soldePiste = Style.porteMonnaie(enPiste, "Solde", { Size = UDim2.fromOffset(98, 34) })
+local fragmentsPiste = Style.porteMonnaie(enPiste, "Fragments", { Position = UDim2.fromOffset(102, 0), Size = UDim2.fromOffset(66, 34) }, true)
+local battement = creer("UIScale", {}, enPiste)
 -- Grand bouton pour entrer dans la partie déjà lancée
 local function entrer()
 	if (workspace:GetAttribute("Traversee") or 0) > 0 then
@@ -137,6 +143,11 @@ local function actualiserEquipement()
 	for attribut, c in cases do
 		local a = Config.porte(moi, attribut)
 		c.nom.Text, c.changer.Text = if a then T(a.id) else "—", T(if a then "Changer" else "Choisir")
+		if a and a.usages then
+			local n = moi:GetAttribute("Stock" .. a.id) or 0
+			c.changer.Text = "x" .. n .. "  ·  " .. T(if n > 0 then "Changer" else "Racheter")
+			c.changer.TextColor3 = if n > 0 then Color3.fromRGB(214, 216, 226) else Style.Corail
+		end
 		c.vue.Visible = a ~= nil and a.invention == true
 		c.image.Image = if a and a.image then "rbxthumb://type=Asset&id=" .. a.image .. "&w=150&h=150" else ""
 		if c.vue.Visible then
@@ -158,7 +169,8 @@ local function actualiserSolde()
 		end
 	end
 	actualiserEquipement()
-	solde.Text = tostring(moi:GetAttribute("Pieces") or 0)
+	solde.Text, fragments.Text = tostring(moi:GetAttribute("Pieces") or 0), tostring(moi:GetAttribute("Fragments") or 0)
+	soldePiste.Text, fragmentsPiste.Text = solde.Text, fragments.Text
 	Boutique.actualiser()
 	pastille.Visible = Boutique.nouveaute
 	pastilleRoue.Visible = EcranRoue.offert()
@@ -176,7 +188,7 @@ Style.image(boutonEsquive, "Anneau", { AnchorPoint = Vector2.new(0.5, 0.5), Posi
 -- Le bouton se remplit de bas en haut pendant la recharge
 local GRIS = Color3.fromRGB(44, 48, 60)
 local jauge = creer("UIGradient", { Rotation = 90, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, GRIS), ColorSequenceKeypoint.new(0.499, GRIS), ColorSequenceKeypoint.new(0.5, Color3.fromRGB(52, 128, 214)), ColorSequenceKeypoint.new(1, Color3.fromRGB(14, 48, 104)) }) }, boutonEsquive)
-local motEsquive = texte(boutonEsquive, { Name = "Mot", Size = UDim2.fromScale(1, 1), TextSize = 19, FontFace = Style.Titre })
+local motEsquive = texte(boutonEsquive, { Name = "Mot", Size = UDim2.fromScale(1, 1), TextSize = 19, FontFace = Style.Titre, Text = T("Esquive") })
 Style.lisere(motEsquive, 2.5)
 local elan, derniereDir, finEsquive, pret, dirEsquive = 0, Vector3.zero, 0, 0, Vector3.zero
 local plat = Vector3.new(1, 0, 1)
@@ -198,18 +210,15 @@ end
 local function esquiver()
 	local h, r = perso()
 	local v = Config.Vitesse[role()]
-	if not h or not r or not v or os.clock() < pret or etourdi() or not enCourse() then
+	if not h or not r or not v or role() ~= "Coureur" or os.clock() < pret or etourdi() or not enCourse() then
 		return
 	end
 	local avant = camera.CFrame.LookVector * plat
 	avant = if avant.Magnitude > 0.01 then avant.Unit else Vector3.new(0, 0, -1)
 	local droite = Vector3.new(-avant.Z, 0, avant.X)
-	if role() == "Chasseur" then -- bond vers l'avant
-		dirEsquive = if h.MoveDirection.Magnitude > 0.1 then h.MoveDirection.Unit else avant
-	else -- pas de côté, du côté où l'on penche
-		local penche = h.MoveDirection:Dot(droite)
-		dirEsquive = droite * (if math.abs(penche) > 0.15 then math.sign(penche) elseif math.random() < 0.5 then -1 else 1)
-	end
+	-- Un pas de côté, du côté où l'on penche
+	local penche = h.MoveDirection:Dot(droite)
+	dirEsquive = droite * (if math.abs(penche) > 0.15 then math.sign(penche) elseif math.random() < 0.5 then -1 else 1)
 	pret, finEsquive = os.clock() + v.recharge, os.clock() + v.duree
 	jouer("Elan", 0.7)
 end
@@ -242,17 +251,23 @@ local function rond(nom, taille, position, haut, bas)
 	Style.lisere(mot, 2.5)
 	return b, g, image, vue, mot, cam
 end
-local boutonCoup, jaugeCoup, _, vueCoup, _, camCoup = rond("Frapper", 88, UDim2.new(1, -20, 1, -112), Color3.fromRGB(176, 52, 44), Color3.fromRGB(82, 14, 18))
-local boutonAiles, jaugeAiles, imageAiles = rond("Voler", 76, UDim2.new(1, -128, 1, -150), Color3.fromRGB(70, 128, 190), Color3.fromRGB(18, 48, 100))
+local boutonCoup, jaugeCoup, _, vueCoup, _, camCoup = rond("Frapper", 104, UDim2.new(1, -116, 1, -34), Color3.fromRGB(176, 52, 44), Color3.fromRGB(82, 14, 18))
+local boutonAiles, jaugeAiles, imageAiles = rond("Voler", 80, UDim2.new(1, -24, 1, -118), Color3.fromRGB(70, 128, 190), Color3.fromRGB(18, 48, 100))
 local boutonObjet, jaugeObjet, _, vueObjet, motObjet, camObjet = rond("Objet", 84, UDim2.new(1, -234, 1, -44), Color3.fromRGB(48, 150, 96), Color3.fromRGB(10, 66, 40))
+local boutonDanse, _, imageDanse = rond("Danser", 92, UDim2.new(1, -24, 1, -118), Color3.fromRGB(150, 60, 170), Color3.fromRGB(64, 18, 92))
 local pretAiles = 0
+local function danser()
+	if auLobby and boutonDanse.Visible then
+		versServeur:FireServer("Danser")
+	end
+end
 local function resteCoup()
 	return math.max(0, (moi:GetAttribute("Recharge") or 0) - workspace:GetServerTimeNow())
 end
 local function frapper()
 	local h, r = perso()
 	local arme = Config.porte(moi, "Arme")
-	if not h or not r or not arme or resteCoup() > 0 or etourdi() or not enCourse() or moi:GetAttribute("Arrive") then
+	if not h or not r or not arme or role() ~= "Chasseur" or resteCoup() > 0 or etourdi() or not enCourse() then
 		return
 	end
 	Pouvoir:FireServer()
@@ -283,7 +298,7 @@ local function utiliser()
 		jouer("Elan", 0.7, 1.2)
 	end
 end
-for b, action in { [boutonCoup] = frapper, [boutonAiles] = voler, [boutonObjet] = utiliser } do
+for b, action in { [boutonCoup] = frapper, [boutonAiles] = voler, [boutonObjet] = utiliser, [boutonDanse] = danser } do
 	b.InputBegan:Connect(function(e)
 		if e.UserInputType == Enum.UserInputType.Touch or e.UserInputType == Enum.UserInputType.MouseButton1 then
 			action()
@@ -300,12 +315,14 @@ UserInputService.InputBegan:Connect(function(e, pris)
 		voler()
 	elseif e.KeyCode == Enum.KeyCode.R or e.KeyCode == Enum.KeyCode.ButtonL1 then
 		utiliser()
+	elseif e.KeyCode == Enum.KeyCode.G or e.KeyCode == Enum.KeyCode.ButtonB then
+		danser()
 	end
 end)
 local function montrerPouvoirs()
 	local arme, ailes, objet = Config.porte(moi, "Arme"), Config.porte(moi, "Ailes"), Config.porte(moi, "Objet", "ObjetEnJeu")
 	local libre = enCourse() and not moi:GetAttribute("Arrive")
-	boutonCoup.Visible, boutonAiles.Visible = libre and arme ~= nil, libre and ailes ~= nil
+	boutonCoup.Visible, boutonAiles.Visible = libre and arme ~= nil and role() == "Chasseur", libre and ailes ~= nil
 	imageAiles.Image = if ailes then "rbxthumb://type=Asset&id=" .. ailes.image .. "&w=150&h=150" else ""
 	if arme then
 		Inventions.exposer(arme.id, vueCoup, camCoup, 0)
@@ -326,7 +343,7 @@ local function montrerPouvoirs()
 end
 
 ------------------------------------------------ annonces du serveur
-local CORAIL, VERT = Style.Corail, Color3.fromRGB(150, 245, 140)
+local CORAIL, VERT, VIOLET = Style.Corail, Color3.fromRGB(150, 245, 140), Color3.fromRGB(222, 160, 255)
 local piecesAvant = 0
 local RECUS = {
 	Lieu = function(nom)
@@ -374,7 +391,7 @@ local RECUS = {
 		jouer(if heros then "Heros" else "Touche", 0.6, if heros then 1 else 1.7)
 	end,
 	HerosPasse = function(nom)
-		annoncer(T("HerosPasse"), if moi.Name == nom then "+" .. T("Pieces", Config.Gains.Traversee + Config.Gains.Heros) else T("AVous"), VERT, 2.6)
+		annoncer(T("HerosPasse"), if moi.Name == nom then "+" .. T("Pieces", Config.Gains.Traversee + Config.Gains.Heros) .. "  +1 " .. T("Fragment") else T("AVous"), VERT, 2.6)
 		jouer("Foule", 0.6)
 		Effets.bouquet(3)
 	end,
@@ -411,6 +428,27 @@ local RECUS = {
 		annoncer(T("CoupReussi", n), nil, VERT, 1.2)
 		SonsArmes.impact()
 		jouer("Touche", 0.6, 1.3)
+	end,
+	Freine = function()
+		annoncer(T("Freine"), nil, CORAIL, 1.4)
+		jouer("Touche", 0.6, 0.8)
+	end,
+	Freines = function(n)
+		annoncer(T("Freines", n), nil, VERT, 1.2)
+		SonsArmes.impact()
+	end,
+	Butin = function(b)
+		SonsArmes.ramasser(if b.fragment then "Fragment" else "Piece")
+		Effets.gain(b.pos, "+" .. b.n, if b.fragment then VIOLET else Style.Or)
+		battement.Scale = 1.18
+		Interface.animer(battement, 0.3, { Scale = 1 }, Enum.EasingStyle.Quint)
+		if b.fragment then
+			annoncer(T("FragmentPris"), T("AideFragmentPris"), VIOLET, 2.4)
+		end
+	end,
+	FragmentLa = function()
+		annoncer(T("FragmentLa"), T("AideFragment"), VIOLET, 2.4)
+		SonsArmes.ramasser("Fragment")
 	end,
 	Bouclier = function()
 		annoncer(T("Bouclier"), T("AideBouclier"), Style.Or, 1.8)
@@ -508,6 +546,7 @@ RunService.RenderStepped:Connect(function(dt)
 	Interface.vote(phase == "Vote" and not panneau.Visible and not EcranRoue.panneau.Visible, camera.ViewportSize, t)
 	Effets.arrivee(enCourse() and monRole == "Coureur" and not moi:GetAttribute("Arrive"), if n % 2 == 1 then 1 else -1, t)
 	Effets.poussiere(t)
+	Effets.butin(t)
 	if auLobby or (Config.Ambiances[lieu] or {})[1] ~= nil and Config.Ambiances[lieu][1] < 19 then
 		prochainFeu = t + 2
 	elseif t > prochainFeu then
@@ -563,6 +602,9 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 	if t - derniereMinute > 1 then
 		derniereMinute = t
+		if sons.Attente then -- une danse en musique à côté, ou à l'essai dans la boutique : la musique du lobby s'efface
+			sons.Attente.Volume = if Boutique.ecoute() or (r and Lobby.musiqueProche(r.Position)) then 0.04 else 0.35
+		end
 		pastilleRoue.Visible = EcranRoue.offert() and not EcranRoue.tourne
 		if EcranRoue.panneau.Visible then
 			EcranRoue.actualiser()
@@ -570,6 +612,9 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 	local ferme = not panneau.Visible and not EcranRoue.panneau.Visible
 	menu.Visible = auLobby and ferme
+	local danse = Config.porte(moi, "Danse")
+	boutonDanse.Visible = menu.Visible and danse ~= nil and phase ~= "Vote"
+	imageDanse.Image = if danse then "rbxthumb://type=Asset&id=" .. danse.image .. "&w=150&h=150" else ""
 	rejoindre.Visible = auLobby and ferme and n > 0 and phase ~= "Resultats"
 	Boutique.image(t)
 	Style.tourner(t)
@@ -593,11 +638,11 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 	-- Élan : on accélère en ligne droite, on casse sa vitesse en changeant brusquement de direction
 	local v = Config.Vitesse[monRole]
-	boutonEsquive.Visible = v ~= nil and enCourse()
+	boutonEsquive.Visible = monRole == "Coureur" and enCourse()
+	enPiste.Visible = v ~= nil and not auLobby and not Final.actif
 	montrerPouvoirs()
 	equipement.Visible = ferme and (auLobby and phase ~= "Vote" and phase ~= "Resultats" or phase == "Tirage" or phase == "Pret" or phase == "Depart")
-	motEsquive.Text = T(if monRole == "Chasseur" then "Bond" else "Esquive")
-	jauge.Offset = Vector2.new(0, if v and t < pret then (pret - t) / v.recharge - 0.5 else -0.5)
+	jauge.Offset = Vector2.new(0, if v and v.recharge and t < pret then (pret - t) / v.recharge - 0.5 else -0.5)
 	if not h or not r then
 		return
 	end
@@ -622,7 +667,7 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 	if monRole == "Coureur" and (moi:GetAttribute("Turbo") or 0) > workspace:GetServerTimeNow() then
 		vitesse *= Config.Turbo
-	elseif monRole == "Chasseur" and (moi:GetAttribute("Ralenti") or 0) > workspace:GetServerTimeNow() then
+	elseif monRole == "Coureur" and (moi:GetAttribute("Ralenti") or 0) > workspace:GetServerTimeNow() then
 		vitesse *= Config.Lenteur
 	end
 	h.WalkSpeed = if Final.actif then 0 else vitesse

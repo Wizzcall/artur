@@ -128,7 +128,7 @@ function Articles.toutCharger(pret)
 		for _, a in r.articles do
 			if a.place == "Outil" then
 				assembler(a)
-			elseif a.image then
+			elseif a.image and a.place then
 				table.insert(liste, a)
 			end
 		end

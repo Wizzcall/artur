@@ -60,6 +60,7 @@ local IMAGES = {
 	Anneau = "134443450179181", -- cerclage des boutons ronds
 	Roue = "128686294749882",
 	Divers = "83338259504920",
+	Fragment = "81442178883908",
 	Piece = "128464756455975", -- planches de 16 vues : l'objet tourne
 	Coffre = "100004337719982",
 	LongueVue = "124538295550171",
@@ -111,7 +112,10 @@ function Style.piece(parent, t, position)
 	return Style.anime(parent, "Piece", t * 1.12, position, 11)
 end
 -- Pastille « pièce + nombre » ; renvoie le texte du nombre
-function Style.porteMonnaie(parent, nom, props)
+function Style.fragment(parent, t, position)
+	return Style.anime(parent, "Fragment", t * 1.12, position, 9)
+end
+function Style.porteMonnaie(parent, nom, props, fragments)
 	local base = { Name = nom, BackgroundColor3 = Style.Encre, BorderSizePixel = 0 }
 	for cle, v in props do
 		base[cle] = v
@@ -120,7 +124,8 @@ function Style.porteMonnaie(parent, nom, props)
 	Style.arrondir(f, 9)
 	Style.matiere(f, "Panneau", nil, 0.13)
 	local h = base.Size.Y.Offset
-	Style.piece(f, h, UDim2.new(0, h / 2 + 2, 0.5, 0))
+	local icone = if fragments then Style.fragment else Style.piece
+	icone(f, h, UDim2.new(0, h / 2 + 2, 0.5, 0))
 	return Style.texte(f, { Name = "Nombre", Position = UDim2.fromOffset(h + 4, 0), Size = UDim2.new(1, -h - 12, 1, 0), TextSize = h * 0.54, FontFace = Style.Titre, Text = "0" })
 end
 

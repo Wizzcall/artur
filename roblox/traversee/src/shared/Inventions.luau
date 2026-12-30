@@ -415,6 +415,55 @@ local DESSINS = {
 		end
 		bloc(0.26, 0.26, 0.6, CFrame.new(0, 0.82, 0) * A(0, 0, pi / 4), AME, true)
 	end,
+	Teleporteur = function() -- un anneau d'arrivée au-dessus de son socle, la faille au milieu
+		local FAILLE, CLAIR = rgb(90, 120, 255), rgb(196, 210, 255)
+		tube(0.5, 1.7, CFrame.new(0, -1.35, 0), FER)
+		tube(0.14, 1.78, CFrame.new(0, -1.2, 0), FAILLE, true)
+		for k = 0, 11 do
+			local cf = A(0, 0, k * pi / 6) * CFrame.new(0, 1.3, 0)
+			bloc(0.74, 0.3, 0.42, cf, if k % 3 == 0 then FERCLAIR else NUIT)
+			bloc(0.4, 0.08, 0.46, cf * CFrame.new(0, 0.05, 0), FAILLE, true)
+		end
+		disque(0.06, 2.3, CFrame.new(), FAILLE, true, 0.45)
+		disque(0.1, 1.5, CFrame.new(), rgb(150, 110, 255), true, 0.35)
+		disque(0.14, 0.7, CFrame.new(), CLAIR, true)
+		for s = -1, 1, 2 do
+			pointe(0.4, 0.9, 0.3, CFrame.new(s * 1.55, 0, 0) * A(0, 0, -s * pi / 2), FERCLAIR)
+		end
+	end,
+	Aimant = function() -- fer à cheval et ses lignes de force
+		local ROUGE = rgb(176, 26, 34)
+		for k = 0, 8 do
+			local u = k * pi / 8
+			bloc(0.62, 0.56, 0.6, CFrame.new(math.cos(u) * 0.95, -math.sin(u) * 0.95 - 0.1, 0) * A(0, 0, -u), ROUGE)
+		end
+		for s = -1, 1, 2 do
+			bloc(0.62, 0.8, 0.6, CFrame.new(s * 0.95, 0.25, 0), ROUGE)
+			bloc(0.66, 0.55, 0.64, CFrame.new(s * 0.95, 0.9, 0), FERCLAIR)
+			for k = 0, 1 do
+				trait(s * (0.55 + k * 0.45), 1.35 + k * 0.05, s * (0.25 + k * 0.2), 1.62 + k * 0.32, 0.09, 0.09, rgb(255, 210, 90), true)
+			end
+		end
+		disque(0.2, 0.62, CFrame.new(0, 1.05, 0), OR)
+	end,
+	PieceOr = function() -- sur la piste : grande pièce d'or, l'année gravée d'un losange
+		disque(0.34, 2.3, CFrame.new(), rgb(214, 150, 36))
+		disque(0.4, 1.86, CFrame.new(), rgb(255, 206, 84))
+		for s = -1, 1, 2 do
+			bloc(0.72, 0.72, 0.06, CFrame.new(0, 0, s * 0.22) * A(0, 0, pi / 4), rgb(255, 236, 160), true)
+		end
+	end,
+	Fragment = function() -- cristal violet
+		local VIF, PALE = rgb(172, 70, 255), rgb(226, 170, 255)
+		for k, c in { { 0, 0, 1.5, 3, 0 }, { 0.62, -0.5, 0.8, 1.7, -0.5 }, { -0.62, -0.5, 0.8, 1.9, 0.5 } } do
+			local cf = CFrame.new(c[1], c[2], 0) * A(0, 0, c[5])
+			for q = 0, 1 do
+				local tourne = cf * A(0, q * pi / 2, 0)
+				pointe(c[3], c[4] * 0.6, 0.34, tourne, if q == 0 then VIF else PALE, q == 1, 0.1)
+				pointe(c[3], c[4] * 0.4, 0.34, tourne * A(0, 0, pi), VIF, false, 0.1)
+			end
+		end
+	end,
 	Drone = function()
 		local VIE = rgb(80, 255, 150)
 		boule(1.55, CFrame.new(), FER)

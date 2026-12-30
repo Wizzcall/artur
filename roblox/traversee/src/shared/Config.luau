@@ -20,7 +20,7 @@ Config.ProfondeurCamp = 26
 -- Course : on prend de l'élan, on le perd dans les virages serrés
 Config.Vitesse = {
 	Coureur = { depart = 13, max = 25, elan = 2.4, esquive = 62, duree = 0.2, recharge = 2.6 },
-	Chasseur = { depart = 13, max = 26, elan = 2.8, esquive = 66, duree = 0.26, recharge = 4 },
+	Chasseur = { depart = 13, max = 26, elan = 2.8, esquive = 66 },
 }
 Config.Portee = 4.6 -- distance à laquelle on se fait attraper
 Config.Etourdi = 2.5 -- un nouvel attrapeur reste immobile le temps que les autres s'éloignent
@@ -32,29 +32,31 @@ Config.Trainees = {
 	{ id = "Fraise", depart = 15, rarete = 2, prix = 350, couleurs = { Color3.fromRGB(222, 44, 62), Color3.fromRGB(74, 6, 24) } },
 	{ id = "Toxique", depart = 20, rarete = 2, prix = 600, couleurs = { Color3.fromRGB(84, 214, 160), Color3.fromRGB(8, 70, 62) } },
 	{ id = "Or", depart = 28, rarete = 3, prix = 1200, couleurs = { Color3.fromRGB(255, 226, 120), Color3.fromRGB(214, 140, 20) } },
-	{ id = "Arc", depart = 35, rarete = 4, prix = 2500, couleurs = { Color3.fromRGB(120, 240, 200), Color3.fromRGB(72, 160, 240), Color3.fromRGB(150, 92, 230) } },
+	{ id = "Arc", depart = 35, rarete = 4, prix = 0, fragments = 5, couleurs = { Color3.fromRGB(120, 240, 200), Color3.fromRGB(72, 160, 240), Color3.fromRGB(150, 92, 230) } },
 }
 -- Accessoires créés par Roblox (numéros du catalogue) ; `place` : emplacement sur le personnage
 local DOS, TETE, VISAGE, OUTIL = "BackAccessory", "HatAccessory", "FaceAccessory", "Outil"
 Config.Rayons = {
-	-- Épées inventées pour le jeu (dessinées dans Inventions) : `portee` du coup, `gel` (secondes d'étourdissement), `recharge`.
-	-- En plus : `elan` (charge), `ralenti` (secondes, autour de soi), `tir` (fusée droit devant)
+	-- Armes inventées pour le jeu (dessinées dans Inventions). Elles ne servent qu'à celui qui attrape : le coup touche à `portee` pas,
+	-- et ralentit `gel` secondes les coureurs deux fois plus loin. En plus : `elan` (charge), `souffle` (rayon du ralenti), `tir` (rayon droit devant)
 	{ cle = "Epees", attribut = "Arme", articles = {
-		{ id = "Nocturne", invention = true, rarete = 1, prix = 0, place = OUTIL, portee = 9, gel = 1.5, recharge = 12, couleur = Color3.fromRGB(70, 170, 255) },
-		{ id = "Voltage", invention = true, rarete = 1, prix = 300, place = OUTIL, portee = 11, gel = 1.6, recharge = 7, couleur = Color3.fromRGB(255, 226, 70) },
-		{ id = "Comete", invention = true, rarete = 2, prix = 700, place = OUTIL, portee = 10, gel = 1.6, recharge = 10, elan = 0.32, couleur = Color3.fromRGB(255, 110, 40) },
-		{ id = "Glaciale", invention = true, rarete = 2, prix = 1000, place = OUTIL, portee = 12, gel = 3, recharge = 12, couleur = Color3.fromRGB(150, 228, 255) },
-		{ id = "Faucheuse", invention = true, rarete = 3, prix = 2027, place = OUTIL, portee = 11, gel = 1.6, recharge = 13, ralenti = 4, couleur = Color3.fromRGB(255, 40, 84) },
-		{ id = "Eclipse", invention = true, rarete = 4, prix = 3500, place = OUTIL, portee = 12, gel = 2.6, recharge = 11, tir = 45, couleur = Color3.fromRGB(190, 96, 255) },
+		{ id = "Nocturne", invention = true, rarete = 1, prix = 0, place = OUTIL, portee = 7, gel = 2, recharge = 12, couleur = Color3.fromRGB(70, 170, 255) },
+		{ id = "Voltage", invention = true, rarete = 1, prix = 300, place = OUTIL, portee = 8, gel = 2, recharge = 7, couleur = Color3.fromRGB(255, 226, 70) },
+		{ id = "Comete", invention = true, rarete = 2, prix = 700, place = OUTIL, portee = 8, gel = 2, recharge = 10, elan = 0.32, couleur = Color3.fromRGB(255, 110, 40) },
+		{ id = "Glaciale", invention = true, rarete = 2, prix = 1000, place = OUTIL, portee = 9, gel = 3.5, recharge = 12, couleur = Color3.fromRGB(150, 228, 255) },
+		{ id = "Faucheuse", invention = true, rarete = 3, prix = 2027, place = OUTIL, portee = 8, gel = 3, recharge = 13, souffle = 40, couleur = Color3.fromRGB(255, 40, 84) },
+		{ id = "Eclipse", invention = true, rarete = 4, prix = 0, fragments = 8, place = OUTIL, portee = 9, gel = 3, recharge = 11, tir = 45, couleur = Color3.fromRGB(190, 96, 255) },
 	} },
-	-- Objets de coureur, à utiliser `usages` fois par manche
+	-- Objets de coureur : chacun ne sert qu'une fois, on les rachète. `usages` : combien on peut en utiliser par manche
 	{ cle = "Objets", attribut = "Objet", articles = {
-		{ id = "Soin", invention = true, rarete = 1, prix = 0, usages = 1, couleur = Color3.fromRGB(80, 255, 150) },
-		{ id = "Turbo", invention = true, rarete = 1, prix = 250, usages = 2, duree = 4, couleur = Color3.fromRGB(80, 200, 255) },
-		{ id = "Bulle", invention = true, rarete = 2, prix = 600, usages = 1, duree = 4, couleur = Color3.fromRGB(120, 220, 255) },
-		{ id = "Piege", invention = true, rarete = 2, prix = 800, usages = 2, duree = 3, couleur = Color3.fromRGB(255, 72, 60) },
-		{ id = "Fantome", invention = true, rarete = 3, prix = 1500, usages = 1, duree = 5, couleur = Color3.fromRGB(190, 120, 255) },
-		{ id = "Drone", invention = true, rarete = 4, prix = 2800, usages = 2, duree = 30, couleur = Color3.fromRGB(80, 255, 150) },
+		{ id = "Soin", invention = true, rarete = 1, prix = 40, usages = 1, couleur = Color3.fromRGB(80, 255, 150) },
+		{ id = "Turbo", invention = true, rarete = 1, prix = 30, usages = 2, duree = 4, couleur = Color3.fromRGB(80, 200, 255) },
+		{ id = "Aimant", invention = true, rarete = 1, prix = 35, usages = 1, duree = 12, couleur = Color3.fromRGB(255, 196, 70) },
+		{ id = "Piege", invention = true, rarete = 2, prix = 50, usages = 2, duree = 3, couleur = Color3.fromRGB(255, 72, 60) },
+		{ id = "Bulle", invention = true, rarete = 2, prix = 60, usages = 1, duree = 4, couleur = Color3.fromRGB(120, 220, 255) },
+		{ id = "Fantome", invention = true, rarete = 3, prix = 70, usages = 1, duree = 5, couleur = Color3.fromRGB(190, 120, 255) },
+		{ id = "Teleporteur", invention = true, rarete = 3, prix = 90, usages = 1, duree = 32, couleur = Color3.fromRGB(90, 120, 255) },
+		{ id = "Drone", invention = true, rarete = 4, prix = 120, usages = 1, duree = 30, couleur = Color3.fromRGB(80, 255, 150) },
 	} },
 	{ cle = "Ailes", attribut = "Ailes", articles = {
 		{ id = "AilesEmeraude", rarete = 1, prix = 350, image = 1033116801, place = DOS, force = 66, recharge = 14 },
@@ -62,7 +64,7 @@ Config.Rayons = {
 		{ id = "AilesOr", rarete = 2, prix = 900, image = 968192196, place = DOS, force = 76, recharge = 12 },
 		{ id = "AilesDragon", rarete = 3, prix = 1700, image = 107758660402174, place = DOS, force = 84, recharge = 11 },
 		{ id = "AilesMinuit", rarete = 3, prix = 2027, image = 133475251347339, place = DOS, force = 88, recharge = 10 },
-		{ id = "AilesGivre", rarete = 4, prix = 4000, image = 73974892231117, place = DOS, force = 96, recharge = 8 },
+		{ id = "AilesGivre", rarete = 4, prix = 0, fragments = 10, image = 73974892231117, place = DOS, force = 96, recharge = 8 },
 	} },
 	{ cle = "Chapeaux", attribut = "Chapeau", articles = {
 		{ id = "CasqueChat", rarete = 1, prix = 200, image = 244159564, place = TETE, bonus = 10, boucliers = 0 },
@@ -70,19 +72,33 @@ Config.Rayons = {
 		{ id = "Samourai", rarete = 2, prix = 600, image = 8569514, place = TETE, bonus = 10, boucliers = 1 },
 		{ id = "Kitsune", rarete = 2, prix = 850, image = 3756446030, place = VISAGE, bonus = 25, boucliers = 1 },
 		{ id = "CouronneFeu", rarete = 3, prix = 1600, image = 169285139, place = TETE, bonus = 40, boucliers = 1 },
-		{ id = "Couronne2027", rarete = 4, prix = 3000, image = 98274162219743, place = TETE, bonus = 50, boucliers = 2 },
+		{ id = "Couronne2027", rarete = 4, prix = 0, fragments = 7, image = 98274162219743, place = TETE, bonus = 50, boucliers = 2 },
 	} },
 	{ cle = "Trainees", attribut = "Trainee", articles = Config.Trainees },
+	-- Danses créées par Roblox (`danse` : l'animation, `image` : la vignette). `musique` : morceaux APM fournis par Roblox pour ses jeux,
+	-- entendus par tous ceux qui sont autour ; `volume` met les morceaux au même niveau
+	{ cle = "Danses", attribut = "Danse", articles = {
+		{ id = "DanseRigolote", rarete = 1, prix = 150, image = 4212499637, danse = 10714069471 },
+		{ id = "DanseLigne", rarete = 1, prix = 300, image = 4049646104, danse = 10714383856 },
+		{ id = "DanseFloss", rarete = 2, prix = 700, image = 5917570207, danse = 10714340543, musique = 1843468325, volume = 0.8 },
+		{ id = "DanseDauphin", rarete = 2, prix = 1000, image = 5938365243, danse = 10714068222, musique = 1839281828, volume = 0.8, debut = 2 },
+		{ id = "DanseBreak", rarete = 3, prix = 2027, image = 5915773992, danse = 10714003221, musique = 1837663594, volume = 0.42 },
+		{ id = "DanseCygne", rarete = 4, prix = 0, fragments = 5, image = 7466048475, danse = 10714352930, musique = 9043489098, volume = 2 },
+	} },
 	-- Armes exclusives : passes à 99 Robux en vente jusqu'à `Config.FinExclusifs`, sauf Infini qui ne se gagne qu'à la roue.
 	-- Elles ne sont pas plus fortes qu'une arme légendaire. `pass` : numéro du passe Roblox (0 = pas encore en vente)
 	{ cle = "Exclusifs", attribut = "Arme", articles = {
-		{ id = "Abysse", invention = true, rarete = 5, prix = 0, robux = 99, pass = 0, place = OUTIL, portee = 13, gel = 2.4, recharge = 11, couleur = Color3.fromRGB(20, 220, 200) },
-		{ id = "Solaris", invention = true, rarete = 5, prix = 0, robux = 99, pass = 0, place = OUTIL, portee = 14, gel = 2.2, recharge = 11, couleur = Color3.fromRGB(255, 190, 50) },
-		{ id = "Ronce", invention = true, rarete = 5, prix = 0, robux = 99, pass = 0, place = OUTIL, portee = 11, gel = 2.2, recharge = 9, couleur = Color3.fromRGB(255, 60, 120) },
-		{ id = "Infini", invention = true, rarete = 5, prix = 0, roue = true, place = OUTIL, portee = 14, gel = 2.6, recharge = 10, tir = 45, couleur = Color3.fromRGB(255, 140, 240) },
+		{ id = "Abysse", invention = true, rarete = 5, prix = 0, robux = 99, pass = 0, place = OUTIL, portee = 10, gel = 3, recharge = 11, couleur = Color3.fromRGB(20, 220, 200) },
+		{ id = "Solaris", invention = true, rarete = 5, prix = 0, robux = 99, pass = 0, place = OUTIL, portee = 10, gel = 3, recharge = 11, couleur = Color3.fromRGB(255, 190, 50) },
+		{ id = "Ronce", invention = true, rarete = 5, prix = 0, robux = 99, pass = 0, place = OUTIL, portee = 9, gel = 3.5, recharge = 9, couleur = Color3.fromRGB(255, 60, 120) },
+		{ id = "Infini", invention = true, rarete = 5, prix = 0, roue = true, place = OUTIL, portee = 10, gel = 3, recharge = 10, tir = 45, couleur = Color3.fromRGB(255, 140, 240) },
 	} },
 }
-Config.Repit = 4 -- un attrapeur étourdi ne peut pas l'être de nouveau pendant ce temps
+Config.Repit = 4 -- après un étourdissement ou un ralentissement, tranquille pendant ce temps
+Config.StockMax = 9 -- de chaque objet
+-- Sur la piste, à ramasser en courant : des pièces, et rarement un fragment, posé au milieu, là où c'est dangereux.
+-- `chance` : par traversée, pour tout le serveur. Un héros qui passe gagne aussi un fragment.
+Config.Butin = { pieces = 16, valeur = 5, chance = 0.2, rayon = 4.5, aimant = 20 }
 -- La roue : `chance` sur 100 000. Les tours se paient en pièces gagnées en jouant, jamais en Robux.
 Config.PrixTour, Config.AttenteTour = 150, 20 * 3600 -- un tour offert toutes les 20 heures
 Config.Roue = {
@@ -99,7 +115,7 @@ Config.Doublon = { Infini = 5000, Voltage = 300 } -- pièces reçues si on a dé
 Config.FinExclusifs = 1799276400 -- 7 janvier 2027, minuit (Paris) : après, plus de vente
 Config.Hub = Vector3.new(0, 500, -1300) -- le lobby flotte loin de la piste
 Config.DelaiSoin = 3 -- secondes pour se soigner après avoir été touché
-Config.Lenteur = 0.45 -- vitesse des attrapeurs ralentis par la Faucheuse
+Config.Lenteur = 0.6 -- vitesse des coureurs ralentis par une arme
 Config.Turbo = 1.4
 -- L'article porté par un joueur dans un rayon ("Arme", "Objet", "Ailes", "Chapeau", "Trainee")
 function Config.porte(joueur, attribut, lu)
@@ -141,7 +157,7 @@ Config.Ambiances = {
 }
 -- Musiques APM et bruitages Pro Sound Effects / Roblox, libres dans Roblox
 Config.Sons = {
-	Armes = 76259384589106, -- un seul fichier, un son par arme toutes les deux secondes : voir SonsArmes.luau
+	Armes = 82153503383760, -- un seul fichier, un son par arme toutes les deux secondes : voir SonsArmes.luau
 	Attente = 1844837042, Course = 1835908376, Trompette = 9117240797, Feu = 9114447104, Minuit = 9044909356, Heros = 1836860398, Tambour = 1840444182, Sifflet = 9118113825, Touche = 6586979979, Elan = 15674975792,
 	Clic = 15675028888, Victoire = 1836473422, Foule = 9112766176,
 }

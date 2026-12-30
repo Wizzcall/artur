@@ -53,16 +53,75 @@ function Costume.frapper(perso)
 end
 -- La joie des vainqueurs : acclamation ou danse (animations standard de Roblox)
 local FETES = { 507770677, 507771019, 507776043, 507777268 }
-function Costume.feter(perso, i)
+function Costume.feter(perso, i, danse)
 	pcall(function()
 		local anim = Instance.new("Animation")
-		anim.AnimationId = "rbxassetid://" .. FETES[(i - 1) % #FETES + 1]
+		anim.AnimationId = "rbxassetid://" .. (if danse then danse.danse else FETES[(i - 1) % #FETES + 1])
 		local piste = perso:FindFirstChildOfClass("Humanoid"):FindFirstChildOfClass("Animator"):LoadAnimation(anim)
 		piste.Priority, piste.Looped = Enum.AnimationPriority.Action, true
 		piste:Play(0.2)
 		task.delay(Config.Resultats, function()
 			piste:Stop()
 		end)
+	end)
+end
+-- Danser au lobby, jusqu'à ce qu'on bouge ou qu'on rappuie. La musique s'entend tout autour ; à côté de quelqu'un, on danse sur la sienne.
+local danseurs = {} -- [personnage] = fonction qui arrête
+local function musiqueProche(pos)
+	for autre in danseurs do
+		local r = autre:FindFirstChild("HumanoidRootPart")
+		if r and r:FindFirstChild("MusiqueDanse") and (r.Position - pos).Magnitude < 35 then
+			return true
+		end
+	end
+	return false
+end
+function Costume.danser(perso, danse)
+	if danseurs[perso] then
+		danseurs[perso]()
+		return
+	end
+	local h, r = perso:FindFirstChildOfClass("Humanoid"), perso:FindFirstChild("HumanoidRootPart")
+	if not h or not r then
+		return
+	end
+	local piste, son
+	pcall(function()
+		local anim = Instance.new("Animation")
+		anim.AnimationId = "rbxassetid://" .. danse.danse
+		piste = h:FindFirstChildOfClass("Animator"):LoadAnimation(anim)
+		piste.Priority, piste.Looped = Enum.AnimationPriority.Action3, true
+		piste:Play(0.2)
+	end)
+	if danse.musique and not musiqueProche(r.Position) then
+		son = Instance.new("Sound")
+		son.Name, son.SoundId, son.Volume, son.Looped = "MusiqueDanse", "rbxassetid://" .. danse.musique, danse.volume, true
+		son.RollOffMode, son.RollOffMinDistance, son.RollOffMaxDistance = Enum.RollOffMode.InverseTapered, 18, 80
+		son.TimePosition = danse.debut or 0
+		son.Parent = r
+		son:Play()
+	end
+	local fini = false
+	local function arreter()
+		if fini then
+			return
+		end
+		fini = true
+		danseurs[perso] = nil
+		if piste then
+			piste:Stop(0.2)
+		end
+		if son then
+			son:Destroy()
+		end
+	end
+	danseurs[perso] = arreter
+	local depart = r.Position
+	task.spawn(function()
+		while not fini and perso.Parent and r.Parent and (r.Position - depart).Magnitude < 2.5 do
+			task.wait(0.15)
+		end
+		arreter()
 	end)
 end
 -- Des étoiles au-dessus de la tête tant qu'on est étourdi

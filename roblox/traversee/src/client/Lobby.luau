@@ -110,4 +110,14 @@ function Lobby.spectateur()
 	end
 	return vu and vu.Name
 end
+-- Quelqu'un danse en musique tout près
+function Lobby.musiqueProche(pos)
+	for _, j in game:GetService("Players"):GetPlayers() do
+		local r = j.Character and j.Character:FindFirstChild("HumanoidRootPart")
+		if r and r:FindFirstChild("MusiqueDanse") and (r.Position - pos).Magnitude < 60 then
+			return true
+		end
+	end
+	return false
+end
 return Lobby

@@ -32,6 +32,45 @@ function Effets.impact(pos, force)
 end
 
 -- Coup d'épée : un disque de lumière qui s'ouvre jusqu'à la portée réelle du coup
+-- « +5 » qui s'envole de la pièce ramassée
+function Effets.gain(pos, mot, couleur)
+	local p = invisible("Gain", CFrame.new(pos))
+	local b = creer("BillboardGui", { Name = "Gain", Size = UDim2.fromOffset(120, 40), StudsOffsetWorldSpace = Vector3.new(0, 1.5, 0), AlwaysOnTop = true }, p)
+	local t = Style.texte(b, { Size = UDim2.fromScale(1, 1), Text = mot, TextSize = 26, FontFace = Style.Titre, TextColor3 = couleur })
+	Style.lisere(t, 2.5)
+	animer(b, 0.7, { StudsOffsetWorldSpace = Vector3.new(0, 5, 0) })
+	animer(t, 0.7, { TextTransparency = 1 })
+	task.delay(0.75, function()
+		p:Destroy()
+	end)
+end
+-- Les pièces et les fragments de la piste tournent sur eux-mêmes
+local tournants = {} -- [modèle] = { centre, pièces }
+function Effets.butin(t)
+	local dossier = workspace:FindFirstChild("Butin")
+	for m in tournants do
+		if not m.Parent then
+			tournants[m] = nil
+		end
+	end
+	for _, m in if dossier then dossier:GetChildren() else {} do
+		local v = tournants[m]
+		if not v then
+			local centre = m:GetAttribute("Centre")
+			v = { centre = centre, pieces = {} }
+			for _, p in m:GetChildren() do
+				if p:IsA("BasePart") and p.Name ~= "Rayon" then
+					table.insert(v.pieces, { p, CFrame.new(centre):Inverse() * p.CFrame })
+				end
+			end
+			tournants[m] = v
+		end
+		local cf = CFrame.new(v.centre + Vector3.new(0, math.sin(t * 2 + v.centre.X) * 0.3, 0)) * CFrame.Angles(0, t * 2.2 + v.centre.Z, 0)
+		for _, c in v.pieces do
+			c[1].CFrame = cf * c[2]
+		end
+	end
+end
 function Effets.coup(pos, portee, couleur)
 	local onde = creer("Part", { Name = "Onde", Shape = Enum.PartType.Cylinder, Anchored = true, CanCollide = false, CanTouch = false, CanQuery = false, CastShadow = false, Material = Enum.Material.Neon, Color = couleur, Transparency = 0.45, Size = Vector3.new(0.1, 3, 3), CFrame = CFrame.new(pos.X, 0.35, pos.Z) * CFrame.Angles(0, 0, math.pi / 2) }, workspace)
 	animer(onde, 0.35, { Size = Vector3.new(0.1, portee * 2, portee * 2), Transparency = 1 })

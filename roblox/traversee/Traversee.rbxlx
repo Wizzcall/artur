@@ -103,7 +103,7 @@ Config.ProfondeurCamp = 26
 -- Course : on prend de l'élan, on le perd dans les virages serrés
 Config.Vitesse = {
 	Coureur = { depart = 13, max = 25, elan = 2.4, esquive = 62, duree = 0.2, recharge = 2.6 },
-	Chasseur = { depart = 13, max = 26, elan = 2.8, esquive = 66, duree = 0.26, recharge = 4 },
+	Chasseur = { depart = 13, max = 26, elan = 2.8, esquive = 66 },
 }
 Config.Portee = 4.6 -- distance à laquelle on se fait attraper
 Config.Etourdi = 2.5 -- un nouvel attrapeur reste immobile le temps que les autres s'éloignent
@@ -115,29 +115,31 @@ Config.Trainees = {
 	{ id = "Fraise", depart = 15, rarete = 2, prix = 350, couleurs = { Color3.fromRGB(222, 44, 62), Color3.fromRGB(74, 6, 24) } },
 	{ id = "Toxique", depart = 20, rarete = 2, prix = 600, couleurs = { Color3.fromRGB(84, 214, 160), Color3.fromRGB(8, 70, 62) } },
 	{ id = "Or", depart = 28, rarete = 3, prix = 1200, couleurs = { Color3.fromRGB(255, 226, 120), Color3.fromRGB(214, 140, 20) } },
-	{ id = "Arc", depart = 35, rarete = 4, prix = 2500, couleurs = { Color3.fromRGB(120, 240, 200), Color3.fromRGB(72, 160, 240), Color3.fromRGB(150, 92, 230) } },
+	{ id = "Arc", depart = 35, rarete = 4, prix = 0, fragments = 5, couleurs = { Color3.fromRGB(120, 240, 200), Color3.fromRGB(72, 160, 240), Color3.fromRGB(150, 92, 230) } },
 }
 -- Accessoires créés par Roblox (numéros du catalogue) ; `place` : emplacement sur le personnage
 local DOS, TETE, VISAGE, OUTIL = "BackAccessory", "HatAccessory", "FaceAccessory", "Outil"
 Config.Rayons = {
-	-- Épées inventées pour le jeu (dessinées dans Inventions) : `portee` du coup, `gel` (secondes d'étourdissement), `recharge`.
-	-- En plus : `elan` (charge), `ralenti` (secondes, autour de soi), `tir` (fusée droit devant)
+	-- Armes inventées pour le jeu (dessinées dans Inventions). Elles ne servent qu'à celui qui attrape : le coup touche à `portee` pas,
+	-- et ralentit `gel` secondes les coureurs deux fois plus loin. En plus : `elan` (charge), `souffle` (rayon du ralenti), `tir` (rayon droit devant)
 	{ cle = "Epees", attribut = "Arme", articles = {
-		{ id = "Nocturne", invention = true, rarete = 1, prix = 0, place = OUTIL, portee = 9, gel = 1.5, recharge = 12, couleur = Color3.fromRGB(70, 170, 255) },
-		{ id = "Voltage", invention = true, rarete = 1, prix = 300, place = OUTIL, portee = 11, gel = 1.6, recharge = 7, couleur = Color3.fromRGB(255, 226, 70) },
-		{ id = "Comete", invention = true, rarete = 2, prix = 700, place = OUTIL, portee = 10, gel = 1.6, recharge = 10, elan = 0.32, couleur = Color3.fromRGB(255, 110, 40) },
-		{ id = "Glaciale", invention = true, rarete = 2, prix = 1000, place = OUTIL, portee = 12, gel = 3, recharge = 12, couleur = Color3.fromRGB(150, 228, 255) },
-		{ id = "Faucheuse", invention = true, rarete = 3, prix = 2027, place = OUTIL, portee = 11, gel = 1.6, recharge = 13, ralenti = 4, couleur = Color3.fromRGB(255, 40, 84) },
-		{ id = "Eclipse", invention = true, rarete = 4, prix = 3500, place = OUTIL, portee = 12, gel = 2.6, recharge = 11, tir = 45, couleur = Color3.fromRGB(190, 96, 255) },
+		{ id = "Nocturne", invention = true, rarete = 1, prix = 0, place = OUTIL, portee = 7, gel = 2, recharge = 12, couleur = Color3.fromRGB(70, 170, 255) },
+		{ id = "Voltage", invention = true, rarete = 1, prix = 300, place = OUTIL, portee = 8, gel = 2, recharge = 7, couleur = Color3.fromRGB(255, 226, 70) },
+		{ id = "Comete", invention = true, rarete = 2, prix = 700, place = OUTIL, portee = 8, gel = 2, recharge = 10, elan = 0.32, couleur = Color3.fromRGB(255, 110, 40) },
+		{ id = "Glaciale", invention = true, rarete = 2, prix = 1000, place = OUTIL, portee = 9, gel = 3.5, recharge = 12, couleur = Color3.fromRGB(150, 228, 255) },
+		{ id = "Faucheuse", invention = true, rarete = 3, prix = 2027, place = OUTIL, portee = 8, gel = 3, recharge = 13, souffle = 40, couleur = Color3.fromRGB(255, 40, 84) },
+		{ id = "Eclipse", invention = true, rarete = 4, prix = 0, fragments = 8, place = OUTIL, portee = 9, gel = 3, recharge = 11, tir = 45, couleur = Color3.fromRGB(190, 96, 255) },
 	} },
-	-- Objets de coureur, à utiliser `usages` fois par manche
+	-- Objets de coureur : chacun ne sert qu'une fois, on les rachète. `usages` : combien on peut en utiliser par manche
 	{ cle = "Objets", attribut = "Objet", articles = {
-		{ id = "Soin", invention = true, rarete = 1, prix = 0, usages = 1, couleur = Color3.fromRGB(80, 255, 150) },
-		{ id = "Turbo", invention = true, rarete = 1, prix = 250, usages = 2, duree = 4, couleur = Color3.fromRGB(80, 200, 255) },
-		{ id = "Bulle", invention = true, rarete = 2, prix = 600, usages = 1, duree = 4, couleur = Color3.fromRGB(120, 220, 255) },
-		{ id = "Piege", invention = true, rarete = 2, prix = 800, usages = 2, duree = 3, couleur = Color3.fromRGB(255, 72, 60) },
-		{ id = "Fantome", invention = true, rarete = 3, prix = 1500, usages = 1, duree = 5, couleur = Color3.fromRGB(190, 120, 255) },
-		{ id = "Drone", invention = true, rarete = 4, prix = 2800, usages = 2, duree = 30, couleur = Color3.fromRGB(80, 255, 150) },
+		{ id = "Soin", invention = true, rarete = 1, prix = 40, usages = 1, couleur = Color3.fromRGB(80, 255, 150) },
+		{ id = "Turbo", invention = true, rarete = 1, prix = 30, usages = 2, duree = 4, couleur = Color3.fromRGB(80, 200, 255) },
+		{ id = "Aimant", invention = true, rarete = 1, prix = 35, usages = 1, duree = 12, couleur = Color3.fromRGB(255, 196, 70) },
+		{ id = "Piege", invention = true, rarete = 2, prix = 50, usages = 2, duree = 3, couleur = Color3.fromRGB(255, 72, 60) },
+		{ id = "Bulle", invention = true, rarete = 2, prix = 60, usages = 1, duree = 4, couleur = Color3.fromRGB(120, 220, 255) },
+		{ id = "Fantome", invention = true, rarete = 3, prix = 70, usages = 1, duree = 5, couleur = Color3.fromRGB(190, 120, 255) },
+		{ id = "Teleporteur", invention = true, rarete = 3, prix = 90, usages = 1, duree = 32, couleur = Color3.fromRGB(90, 120, 255) },
+		{ id = "Drone", invention = true, rarete = 4, prix = 120, usages = 1, duree = 30, couleur = Color3.fromRGB(80, 255, 150) },
 	} },
 	{ cle = "Ailes", attribut = "Ailes", articles = {
 		{ id = "AilesEmeraude", rarete = 1, prix = 350, image = 1033116801, place = DOS, force = 66, recharge = 14 },
@@ -145,7 +147,7 @@ Config.Rayons = {
 		{ id = "AilesOr", rarete = 2, prix = 900, image = 968192196, place = DOS, force = 76, recharge = 12 },
 		{ id = "AilesDragon", rarete = 3, prix = 1700, image = 107758660402174, place = DOS, force = 84, recharge = 11 },
 		{ id = "AilesMinuit", rarete = 3, prix = 2027, image = 133475251347339, place = DOS, force = 88, recharge = 10 },
-		{ id = "AilesGivre", rarete = 4, prix = 4000, image = 73974892231117, place = DOS, force = 96, recharge = 8 },
+		{ id = "AilesGivre", rarete = 4, prix = 0, fragments = 10, image = 73974892231117, place = DOS, force = 96, recharge = 8 },
 	} },
 	{ cle = "Chapeaux", attribut = "Chapeau", articles = {
 		{ id = "CasqueChat", rarete = 1, prix = 200, image = 244159564, place = TETE, bonus = 10, boucliers = 0 },
@@ -153,19 +155,33 @@ Config.Rayons = {
 		{ id = "Samourai", rarete = 2, prix = 600, image = 8569514, place = TETE, bonus = 10, boucliers = 1 },
 		{ id = "Kitsune", rarete = 2, prix = 850, image = 3756446030, place = VISAGE, bonus = 25, boucliers = 1 },
 		{ id = "CouronneFeu", rarete = 3, prix = 1600, image = 169285139, place = TETE, bonus = 40, boucliers = 1 },
-		{ id = "Couronne2027", rarete = 4, prix = 3000, image = 98274162219743, place = TETE, bonus = 50, boucliers = 2 },
+		{ id = "Couronne2027", rarete = 4, prix = 0, fragments = 7, image = 98274162219743, place = TETE, bonus = 50, boucliers = 2 },
 	} },
 	{ cle = "Trainees", attribut = "Trainee", articles = Config.Trainees },
+	-- Danses créées par Roblox (`danse` : l'animation, `image` : la vignette). `musique` : morceaux APM fournis par Roblox pour ses jeux,
+	-- entendus par tous ceux qui sont autour ; `volume` met les morceaux au même niveau
+	{ cle = "Danses", attribut = "Danse", articles = {
+		{ id = "DanseRigolote", rarete = 1, prix = 150, image = 4212499637, danse = 10714069471 },
+		{ id = "DanseLigne", rarete = 1, prix = 300, image = 4049646104, danse = 10714383856 },
+		{ id = "DanseFloss", rarete = 2, prix = 700, image = 5917570207, danse = 10714340543, musique = 1843468325, volume = 0.8 },
+		{ id = "DanseDauphin", rarete = 2, prix = 1000, image = 5938365243, danse = 10714068222, musique = 1839281828, volume = 0.8, debut = 2 },
+		{ id = "DanseBreak", rarete = 3, prix = 2027, image = 5915773992, danse = 10714003221, musique = 1837663594, volume = 0.42 },
+		{ id = "DanseCygne", rarete = 4, prix = 0, fragments = 5, image = 7466048475, danse = 10714352930, musique = 9043489098, volume = 2 },
+	} },
 	-- Armes exclusives : passes à 99 Robux en vente jusqu'à `Config.FinExclusifs`, sauf Infini qui ne se gagne qu'à la roue.
 	-- Elles ne sont pas plus fortes qu'une arme légendaire. `pass` : numéro du passe Roblox (0 = pas encore en vente)
 	{ cle = "Exclusifs", attribut = "Arme", articles = {
-		{ id = "Abysse", invention = true, rarete = 5, prix = 0, robux = 99, pass = 0, place = OUTIL, portee = 13, gel = 2.4, recharge = 11, couleur = Color3.fromRGB(20, 220, 200) },
-		{ id = "Solaris", invention = true, rarete = 5, prix = 0, robux = 99, pass = 0, place = OUTIL, portee = 14, gel = 2.2, recharge = 11, couleur = Color3.fromRGB(255, 190, 50) },
-		{ id = "Ronce", invention = true, rarete = 5, prix = 0, robux = 99, pass = 0, place = OUTIL, portee = 11, gel = 2.2, recharge = 9, couleur = Color3.fromRGB(255, 60, 120) },
-		{ id = "Infini", invention = true, rarete = 5, prix = 0, roue = true, place = OUTIL, portee = 14, gel = 2.6, recharge = 10, tir = 45, couleur = Color3.fromRGB(255, 140, 240) },
+		{ id = "Abysse", invention = true, rarete = 5, prix = 0, robux = 99, pass = 0, place = OUTIL, portee = 10, gel = 3, recharge = 11, couleur = Color3.fromRGB(20, 220, 200) },
+		{ id = "Solaris", invention = true, rarete = 5, prix = 0, robux = 99, pass = 0, place = OUTIL, portee = 10, gel = 3, recharge = 11, couleur = Color3.fromRGB(255, 190, 50) },
+		{ id = "Ronce", invention = true, rarete = 5, prix = 0, robux = 99, pass = 0, place = OUTIL, portee = 9, gel = 3.5, recharge = 9, couleur = Color3.fromRGB(255, 60, 120) },
+		{ id = "Infini", invention = true, rarete = 5, prix = 0, roue = true, place = OUTIL, portee = 10, gel = 3, recharge = 10, tir = 45, couleur = Color3.fromRGB(255, 140, 240) },
 	} },
 }
-Config.Repit = 4 -- un attrapeur étourdi ne peut pas l'être de nouveau pendant ce temps
+Config.Repit = 4 -- après un étourdissement ou un ralentissement, tranquille pendant ce temps
+Config.StockMax = 9 -- de chaque objet
+-- Sur la piste, à ramasser en courant : des pièces, et rarement un fragment, posé au milieu, là où c'est dangereux.
+-- `chance` : par traversée, pour tout le serveur. Un héros qui passe gagne aussi un fragment.
+Config.Butin = { pieces = 16, valeur = 5, chance = 0.2, rayon = 4.5, aimant = 20 }
 -- La roue : `chance` sur 100 000. Les tours se paient en pièces gagnées en jouant, jamais en Robux.
 Config.PrixTour, Config.AttenteTour = 150, 20 * 3600 -- un tour offert toutes les 20 heures
 Config.Roue = {
@@ -182,7 +198,7 @@ Config.Doublon = { Infini = 5000, Voltage = 300 } -- pièces reçues si on a dé
 Config.FinExclusifs = 1799276400 -- 7 janvier 2027, minuit (Paris) : après, plus de vente
 Config.Hub = Vector3.new(0, 500, -1300) -- le lobby flotte loin de la piste
 Config.DelaiSoin = 3 -- secondes pour se soigner après avoir été touché
-Config.Lenteur = 0.45 -- vitesse des attrapeurs ralentis par la Faucheuse
+Config.Lenteur = 0.6 -- vitesse des coureurs ralentis par une arme
 Config.Turbo = 1.4
 -- L'article porté par un joueur dans un rayon ("Arme", "Objet", "Ailes", "Chapeau", "Trainee")
 function Config.porte(joueur, attribut, lu)
@@ -224,7 +240,7 @@ Config.Ambiances = {
 }
 -- Musiques APM et bruitages Pro Sound Effects / Roblox, libres dans Roblox
 Config.Sons = {
-	Armes = 76259384589106, -- un seul fichier, un son par arme toutes les deux secondes : voir SonsArmes.luau
+	Armes = 82153503383760, -- un seul fichier, un son par arme toutes les deux secondes : voir SonsArmes.luau
 	Attente = 1844837042, Course = 1835908376, Trompette = 9117240797, Feu = 9114447104, Minuit = 9044909356, Heros = 1836860398, Tambour = 1840444182, Sifflet = 9118113825, Touche = 6586979979, Elan = 15674975792,
 	Clic = 15675028888, Victoire = 1836473422, Foule = 9112766176,
 }
@@ -652,6 +668,55 @@ local DESSINS = {
 		end
 		bloc(0.26, 0.26, 0.6, CFrame.new(0, 0.82, 0) * A(0, 0, pi / 4), AME, true)
 	end,
+	Teleporteur = function() -- un anneau d'arrivée au-dessus de son socle, la faille au milieu
+		local FAILLE, CLAIR = rgb(90, 120, 255), rgb(196, 210, 255)
+		tube(0.5, 1.7, CFrame.new(0, -1.35, 0), FER)
+		tube(0.14, 1.78, CFrame.new(0, -1.2, 0), FAILLE, true)
+		for k = 0, 11 do
+			local cf = A(0, 0, k * pi / 6) * CFrame.new(0, 1.3, 0)
+			bloc(0.74, 0.3, 0.42, cf, if k % 3 == 0 then FERCLAIR else NUIT)
+			bloc(0.4, 0.08, 0.46, cf * CFrame.new(0, 0.05, 0), FAILLE, true)
+		end
+		disque(0.06, 2.3, CFrame.new(), FAILLE, true, 0.45)
+		disque(0.1, 1.5, CFrame.new(), rgb(150, 110, 255), true, 0.35)
+		disque(0.14, 0.7, CFrame.new(), CLAIR, true)
+		for s = -1, 1, 2 do
+			pointe(0.4, 0.9, 0.3, CFrame.new(s * 1.55, 0, 0) * A(0, 0, -s * pi / 2), FERCLAIR)
+		end
+	end,
+	Aimant = function() -- fer à cheval et ses lignes de force
+		local ROUGE = rgb(176, 26, 34)
+		for k = 0, 8 do
+			local u = k * pi / 8
+			bloc(0.62, 0.56, 0.6, CFrame.new(math.cos(u) * 0.95, -math.sin(u) * 0.95 - 0.1, 0) * A(0, 0, -u), ROUGE)
+		end
+		for s = -1, 1, 2 do
+			bloc(0.62, 0.8, 0.6, CFrame.new(s * 0.95, 0.25, 0), ROUGE)
+			bloc(0.66, 0.55, 0.64, CFrame.new(s * 0.95, 0.9, 0), FERCLAIR)
+			for k = 0, 1 do
+				trait(s * (0.55 + k * 0.45), 1.35 + k * 0.05, s * (0.25 + k * 0.2), 1.62 + k * 0.32, 0.09, 0.09, rgb(255, 210, 90), true)
+			end
+		end
+		disque(0.2, 0.62, CFrame.new(0, 1.05, 0), OR)
+	end,
+	PieceOr = function() -- sur la piste : grande pièce d'or, l'année gravée d'un losange
+		disque(0.34, 2.3, CFrame.new(), rgb(214, 150, 36))
+		disque(0.4, 1.86, CFrame.new(), rgb(255, 206, 84))
+		for s = -1, 1, 2 do
+			bloc(0.72, 0.72, 0.06, CFrame.new(0, 0, s * 0.22) * A(0, 0, pi / 4), rgb(255, 236, 160), true)
+		end
+	end,
+	Fragment = function() -- cristal violet
+		local VIF, PALE = rgb(172, 70, 255), rgb(226, 170, 255)
+		for k, c in { { 0, 0, 1.5, 3, 0 }, { 0.62, -0.5, 0.8, 1.7, -0.5 }, { -0.62, -0.5, 0.8, 1.9, 0.5 } } do
+			local cf = CFrame.new(c[1], c[2], 0) * A(0, 0, c[5])
+			for q = 0, 1 do
+				local tourne = cf * A(0, q * pi / 2, 0)
+				pointe(c[3], c[4] * 0.6, 0.34, tourne, if q == 0 then VIF else PALE, q == 1, 0.1)
+				pointe(c[3], c[4] * 0.4, 0.34, tourne * A(0, 0, pi), VIF, false, 0.1)
+			end
+		end
+	end,
 	Drone = function()
 		local VIE = rgb(80, 255, 150)
 		boule(1.55, CFrame.new(), FER)
@@ -774,7 +839,7 @@ local Mots = {
 	ATonTour = { "HÉROS OU POULET ?", "HERO OR CHICKEN?", "HELD ODER HUHN?", "¿HÉROE O GALLINA?" },
 	Heros = { "HÉROS", "HERO", "HELD", "HÉROE" },
 	Poulet = { "POULET", "CHICKEN", "HUHN", "GALLINA" },
-	AideHeros = { "Tu traverses seul.\n+30 pièces si tu passes !", "You cross alone.\n+30 coins if you make it!", "Du läufst allein.\n+30 Münzen bei Erfolg!", "Cruzas solo.\n¡+30 monedas si pasas!" },
+	AideHeros = { "Tu traverses seul.\n+30 pièces et 1 fragment !", "You cross alone.\n+30 coins and 1 shard!", "Du läufst allein.\n+30 Münzen und 1 Splitter!", "Cruzas solo.\n¡+30 monedas y 1 fragmento!" },
 	AidePoulet = { "Tout le monde part\nen même temps.", "Everyone goes\nat the same time.", "Alle laufen\ngleichzeitig.", "Todos salen\na la vez." },
 	EstHeros = { "%s EST UN HÉROS !", "%s IS A HERO!", "%s IST EIN HELD!", "¡%s ES UN HÉROE!" },
 	EstPoulet = { "%s EST UN POULET !", "%s IS A CHICKEN!", "%s IST EIN HUHN!", "¡%s ES UNA GALLINA!" },
@@ -827,18 +892,18 @@ local Mots = {
 	Piege = { "Mine à choc", "Shock mine", "Schockmine", "Mina de choque" },
 	Fantome = { "Voile d'ombre", "Shadow veil", "Schattenschleier", "Velo de sombra" },
 	Drone = { "Drone sauveteur", "Rescue drone", "Rettungsdrohne", "Dron de rescate" },
-	EffetNocturne = { "Étourdit autour de toi %s s\nPortée %s · toutes les %s s", "Stuns around you for %s s\nRange %s · every %s s", "Betäubt ringsum %s s\nReichweite %s · alle %s s", "Aturde a tu alrededor %s s\nAlcance %s · cada %s s" },
-	EffetVoltage = { "Décharge : étourdit %s s\nPortée %s · toutes les %s s", "Shock: stuns %s s\nRange %s · every %s s", "Schock: betäubt %s s\nReichweite %s · alle %s s", "Descarga: aturde %s s\nAlcance %s · cada %s s" },
-	EffetComete = { "Te propulse et étourdit %s s\nPortée %s · toutes les %s s", "Launches you and stuns %s s\nRange %s · every %s s", "Schub nach vorn, betäubt %s s\nReichweite %s · alle %s s", "Te impulsa y aturde %s s\nAlcance %s · cada %s s" },
-	EffetGlaciale = { "Gèle les attrapeurs %s s\nPortée %s · toutes les %s s", "Freezes catchers for %s s\nRange %s · every %s s", "Friert Fänger %s s ein\nReichweite %s · alle %s s", "Congela %s s\nAlcance %s · cada %s s" },
-	EffetFaucheuse = { "Ralentit le temps et étourdit %s s\nPortée %s · toutes les %s s", "Slows time and stuns %s s\nRange %s · every %s s", "Bremst die Zeit, betäubt %s s\nReichweite %s · alle %s s", "Frena el tiempo y aturde %s s\nAlcance %s · cada %s s" },
-	EffetEclipse = { "Tire un rayon : étourdit %s s\nPortée %s · toutes les %s s", "Fires a beam: stuns %s s\nRange %s · every %s s", "Schießt einen Strahl: %s s\nReichweite %s · alle %s s", "Lanza un rayo: aturde %s s\nAlcance %s · cada %s s" },
-	EffetSoin = { "Touché ? Soigne-toi vite et repars !\n%s fois par manche", "Tagged? Heal fast and run again!\n%s time(s) per round", "Gefangen? Heile dich und lauf weiter!\n%s-mal pro Runde", "¿Te tocaron? ¡Cúrate y sigue!\n%s vez por ronda" },
-	EffetTurbo = { "Beaucoup plus rapide pendant %2 s\n%1 fois par manche", "Much faster for %2 s\n%1 time(s) per round", "Viel schneller für %2 s\n%1-mal pro Runde", "Mucho más rápido durante %2 s\n%1 veces por ronda" },
-	EffetBulle = { "Intouchable pendant %2 s\n%1 fois par manche", "Untouchable for %2 s\n%1 time(s) per round", "Unantastbar für %2 s\n%1-mal pro Runde", "Intocable durante %2 s\n%1 vez por ronda" },
-	EffetPiege = { "Pose un piège : étourdit %2 s\n%1 fois par manche", "Drop a trap: stuns %2 s\n%1 time(s) per round", "Stell eine Falle: %2 s betäubt\n%1-mal pro Runde", "Pon una trampa: aturde %2 s\n%1 veces por ronda" },
-	EffetFantome = { "Presque invisible pendant %2 s\n%1 fois par manche", "Almost invisible for %2 s\n%1 time(s) per round", "Fast unsichtbar für %2 s\n%1-mal pro Runde", "Casi invisible durante %2 s\n%1 vez por ronda" },
-	EffetDrone = { "Libère un ami attrapé près de toi\n%1 fois par manche", "Frees a caught friend near you\n%1 time(s) per round", "Befreit einen Freund in der Nähe\n%1-mal pro Runde", "Libera a un amigo cercano\n%1 veces por ronda" },
+	EffetNocturne = { "Ralentit les coureurs autour %s s\nPortée %s · toutes les %s s", "Slows runners around for %s s\nRange %s · every %s s", "Bremst Läufer ringsum %s s\nReichweite %s · alle %s s", "Frena a los de alrededor %s s\nAlcance %s · cada %s s" },
+	EffetVoltage = { "Décharge rapide : ralentit %s s\nPortée %s · toutes les %s s", "Fast shock: slows %s s\nRange %s · every %s s", "Schneller Schock: bremst %s s\nReichweite %s · alle %s s", "Descarga rápida: frena %s s\nAlcance %s · cada %s s" },
+	EffetComete = { "Te propulse et ralentit %s s\nPortée %s · toutes les %s s", "Launches you, slows %s s\nRange %s · every %s s", "Schub nach vorn, bremst %s s\nReichweite %s · alle %s s", "Te impulsa y frena %s s\nAlcance %s · cada %s s" },
+	EffetGlaciale = { "Gèle les jambes %s s\nPortée %s · toutes les %s s", "Freezes legs for %s s\nRange %s · every %s s", "Friert Beine %s s ein\nReichweite %s · alle %s s", "Congela las piernas %s s\nAlcance %s · cada %s s" },
+	EffetFaucheuse = { "Ralentit tout à la ronde %s s\nPortée %s · toutes les %s s", "Slows everyone far around %s s\nRange %s · every %s s", "Bremst weit ringsum %s s\nReichweite %s · alle %s s", "Frena a todos a lo lejos %s s\nAlcance %s · cada %s s" },
+	EffetEclipse = { "Tire un rayon : ralentit %s s\nPortée %s · toutes les %s s", "Fires a beam: slows %s s\nRange %s · every %s s", "Schießt einen Strahl: bremst %s s\nReichweite %s · alle %s s", "Lanza un rayo: frena %s s\nAlcance %s · cada %s s" },
+	EffetSoin = { "Touché ? Soigne-toi vite et repars !\n%1 max par manche · se consomme", "Tagged? Heal fast and run again!\n%1 max per round · single use", "Gefangen? Heile dich und lauf weiter!\nmax. %1 pro Runde · Einmalgebrauch", "¿Te tocaron? ¡Cúrate y sigue!\n%1 máx. por ronda · un solo uso" },
+	EffetTurbo = { "Beaucoup plus rapide pendant %2 s\n%1 max par manche · se consomme", "Much faster for %2 s\n%1 max per round · single use", "Viel schneller für %2 s\nmax. %1 pro Runde · Einmalgebrauch", "Mucho más rápido durante %2 s\n%1 máx. por ronda · un solo uso" },
+	EffetBulle = { "Intouchable pendant %2 s\n%1 max par manche · se consomme", "Untouchable for %2 s\n%1 max per round · single use", "Unantastbar für %2 s\nmax. %1 pro Runde · Einmalgebrauch", "Intocable durante %2 s\n%1 máx. por ronda · un solo uso" },
+	EffetPiege = { "Pose un piège : étourdit %2 s\n%1 max par manche · se consomme", "Drop a trap: stuns %2 s\n%1 max per round · single use", "Stell eine Falle: %2 s betäubt\nmax. %1 pro Runde · Einmalgebrauch", "Pon una trampa: aturde %2 s\n%1 máx. por ronda · un solo uso" },
+	EffetFantome = { "Presque invisible pendant %2 s\n%1 max par manche · se consomme", "Almost invisible for %2 s\n%1 max per round · single use", "Fast unsichtbar für %2 s\nmax. %1 pro Runde · Einmalgebrauch", "Casi invisible durante %2 s\n%1 máx. por ronda · un solo uso" },
+	EffetDrone = { "Libère un ami attrapé près de toi\n%1 max par manche · se consomme", "Frees a caught friend near you\n%1 max per round · single use", "Befreit einen Freund in der Nähe\nmax. %1 pro Runde · Einmalgebrauch", "Libera a un amigo cercano\n%1 máx. por ronda · un solo uso" },
 	Exclusifs = { "ARMES EXCLUSIVES", "EXCLUSIVE WEAPONS", "EXKLUSIVE WAFFEN", "ARMAS EXCLUSIVAS" },
 	Limite = { "Jusqu'au 6 janvier", "Until January 6", "Bis 6. Januar", "Hasta el 6 de enero" },
 	PrixRobux = { "%s Robux", "%s Robux", "%s Robux", "%s Robux" },
@@ -846,10 +911,10 @@ local Mots = {
 	Abysse = { "Abysse", "Abyss", "Abgrund", "Abismo" },
 	Ronce = { "Ronce", "Thornrose", "Dornrose", "Zarza" },
 	Infini = { "Infini", "Infinity", "Unendlich", "Infinito" },
-	EffetSolaris = { "Éblouit les attrapeurs %s s\nPortée %s · toutes les %s s", "Dazzles catchers for %s s\nRange %s · every %s s", "Blendet Fänger %s s\nReichweite %s · alle %s s", "Deslumbra %s s\nAlcance %s · cada %s s" },
-	EffetAbysse = { "Une vague qui étourdit %s s\nPortée %s · toutes les %s s", "A wave that stuns %s s\nRange %s · every %s s", "Eine Welle betäubt %s s\nReichweite %s · alle %s s", "Una ola que aturde %s s\nAlcance %s · cada %s s" },
-	EffetRonce = { "Des épines qui bloquent %s s\nPortée %s · toutes les %s s", "Thorns that hold for %s s\nRange %s · every %s s", "Dornen halten %s s fest\nReichweite %s · alle %s s", "Espinas que frenan %s s\nAlcance %s · cada %s s" },
-	EffetInfini = { "Rayon arc-en-ciel : étourdit %s s\nPortée %s · toutes les %s s", "Rainbow beam: stuns %s s\nRange %s · every %s s", "Regenbogenstrahl: %s s\nReichweite %s · alle %s s", "Rayo arcoíris: aturde %s s\nAlcance %s · cada %s s" },
+	EffetSolaris = { "Éblouit et ralentit %s s\nPortée %s · toutes les %s s", "Dazzles and slows %s s\nRange %s · every %s s", "Blendet und bremst %s s\nReichweite %s · alle %s s", "Deslumbra y frena %s s\nAlcance %s · cada %s s" },
+	EffetAbysse = { "Une vague qui ralentit %s s\nPortée %s · toutes les %s s", "A wave that slows %s s\nRange %s · every %s s", "Eine Welle bremst %s s\nReichweite %s · alle %s s", "Una ola que frena %s s\nAlcance %s · cada %s s" },
+	EffetRonce = { "Des épines qui retiennent %s s\nPortée %s · toutes les %s s", "Thorns that hold for %s s\nRange %s · every %s s", "Dornen halten %s s fest\nReichweite %s · alle %s s", "Espinas que retienen %s s\nAlcance %s · cada %s s" },
+	EffetInfini = { "Rayon arc-en-ciel : ralentit %s s\nPortée %s · toutes les %s s", "Rainbow beam: slows %s s\nRange %s · every %s s", "Regenbogenstrahl: bremst %s s\nReichweite %s · alle %s s", "Rayo arcoíris: frena %s s\nAlcance %s · cada %s s" },
 	ChanceInfini = { "0,001 % de chance à la roue", "0.001% chance on the wheel", "0,001 % Chance am Rad", "0,001 % en la ruleta" },
 	Roue = { "La grande roue", "Lucky wheel", "Glücksrad", "La gran ruleta" },
 	MotRoue = { "ROUE", "WHEEL", "RAD", "RULETA" },
@@ -924,13 +989,39 @@ local Mots = {
 	CouronneFeu = { "Couronne de feu", "Crown of fire", "Feuerkrone", "Corona de fuego" },
 	Couronne2027 = { "Couronne 2027", "2027 crown", "Krone 2027", "Corona 2027" },
 	Esquive = { "ESQUIVE", "DODGE", "AUSWEICHEN", "ESQUIVA" },
-	Bond = { "BOND", "LEAP", "SPRUNG", "SALTO" },
 	Lune = { "Givre", "Frost", "Frost", "Escarcha" },
 	Carotte = { "Braise", "Ember", "Glut", "Brasa" },
 	Fraise = { "Rubis", "Ruby", "Rubin", "Rubí" },
 	Toxique = { "Émeraude", "Emerald", "Smaragd", "Esmeralda" },
 	Or = { "Or pur", "Pure gold", "Reines Gold", "Oro puro" },
 	Arc = { "Aurore", "Aurora", "Polarlicht", "Aurora" },
+	EffetTeleporteur = { "Te téléporte %2 pas plus loin\n%1 max par manche · se consomme", "Teleports you %2 steps ahead\n%1 max per round · single use", "Teleportiert dich %2 Schritte vor\nmax. %1 pro Runde · Einmalgebrauch", "Te teletransporta %2 pasos\n%1 máx. por ronda · un solo uso" },
+	EffetAimant = { "Attire les pièces pendant %2 s\n%1 max par manche · se consomme", "Attracts coins for %2 s\n%1 max per round · single use", "Zieht Münzen an: %2 s\nmax. %1 pro Runde · Einmalgebrauch", "Atrae monedas durante %2 s\n%1 máx. por ronda · un solo uso" },
+	Teleporteur = { "Téléporteur", "Teleporter", "Teleporter", "Teletransporte" },
+	Aimant = { "Aimant à pièces", "Coin magnet", "Münzmagnet", "Imán de monedas" },
+	Stock = { "En stock : %s / %s", "In stock: %s / %s", "Vorrat: %s / %s", "Reserva: %s / %s" },
+	Complet = { "STOCK PLEIN", "STOCK FULL", "VORRAT VOLL", "RESERVA LLENA" },
+	ManqueFragments = { "Il te manque %s fragments", "You need %s more shards", "Dir fehlen %s Splitter", "Te faltan %s fragmentos" },
+	Fragments = { "Fragments", "Shards", "Splitter", "Fragmentos" },
+	FragmentLa = { "UN FRAGMENT EST APPARU !", "A SHARD HAS APPEARED!", "EIN SPLITTER IST ERSCHIENEN!", "¡APARECIÓ UN FRAGMENTO!" },
+	AideFragment = { "Il est au milieu de la piste.", "It's in the middle of the track.", "Er liegt mitten auf der Strecke.", "Está en medio de la pista." },
+	FragmentPris = { "FRAGMENT RÉCUPÉRÉ !", "SHARD COLLECTED!", "SPLITTER GESAMMELT!", "¡FRAGMENTO RECOGIDO!" },
+	AideFragmentPris = { "Garde-les pour les articles rares.", "Save them for rare items.", "Spare sie für seltene Artikel.", "Guárdalos para lo más raro." },
+	Freine = { "RALENTI !", "SLOWED!", "GEBREMST!", "¡FRENADO!" },
+	Freines = { "%s ralenti(s) !", "%s slowed!", "%s gebremst!", "¡%s frenado(s)!" },
+	Danses = { "Danses", "Dances", "Tänze", "Bailes" },
+	Danser = { "DANSER", "DANCE", "TANZEN", "BAILAR" },
+	DanseRigolote = { "La rigolote", "Dorky dance", "Der Alberne", "El payaso" },
+	DanseLigne = { "En ligne", "Line dance", "Line Dance", "En línea" },
+	DanseFloss = { "Floss", "Floss", "Floss", "Floss" },
+	DanseDauphin = { "Le dauphin", "The dolphin", "Der Delfin", "El delfín" },
+	DanseBreak = { "Breakdance", "Breakdance", "Breakdance", "Breakdance" },
+	DanseCygne = { "Lac des cygnes", "Swan lake", "Schwanensee", "Lago de los cisnes" },
+	EffetDanse = { "À faire au lobby et si tu gagnes", "For the lobby and when you win", "In der Lobby und beim Sieg", "En el lobby y al ganar" },
+	AvecMusique = { "Avec sa musique, entendue par tous", "With its own music, heard by all", "Mit eigener Musik für alle", "Con música que todos oyen" },
+	SansMusique = { "Sans musique", "No music", "Ohne Musik", "Sin música" },
+	Racheter = { "Racheter", "Buy more", "Nachkaufen", "Comprar más" },
+	Fragment = { "fragment", "shard", "Splitter", "fragmento" },
 }
 local Textes = { Mots = Mots, Langue = 1 }
 local ORDRE = { fr = 1, en = 2, de = 3, es = 4 }
@@ -1102,7 +1193,7 @@ function Articles.toutCharger(pret)
 		for _, a in r.articles do
 			if a.place == "Outil" then
 				assembler(a)
-			elseif a.image then
+			elseif a.image and a.place then
 				table.insert(liste, a)
 			end
 		end
@@ -2055,16 +2146,75 @@ function Costume.frapper(perso)
 end
 -- La joie des vainqueurs : acclamation ou danse (animations standard de Roblox)
 local FETES = { 507770677, 507771019, 507776043, 507777268 }
-function Costume.feter(perso, i)
+function Costume.feter(perso, i, danse)
 	pcall(function()
 		local anim = Instance.new("Animation")
-		anim.AnimationId = "rbxassetid://" .. FETES[(i - 1) % #FETES + 1]
+		anim.AnimationId = "rbxassetid://" .. (if danse then danse.danse else FETES[(i - 1) % #FETES + 1])
 		local piste = perso:FindFirstChildOfClass("Humanoid"):FindFirstChildOfClass("Animator"):LoadAnimation(anim)
 		piste.Priority, piste.Looped = Enum.AnimationPriority.Action, true
 		piste:Play(0.2)
 		task.delay(Config.Resultats, function()
 			piste:Stop()
 		end)
+	end)
+end
+-- Danser au lobby, jusqu'à ce qu'on bouge ou qu'on rappuie. La musique s'entend tout autour ; à côté de quelqu'un, on danse sur la sienne.
+local danseurs = {} -- [personnage] = fonction qui arrête
+local function musiqueProche(pos)
+	for autre in danseurs do
+		local r = autre:FindFirstChild("HumanoidRootPart")
+		if r and r:FindFirstChild("MusiqueDanse") and (r.Position - pos).Magnitude < 35 then
+			return true
+		end
+	end
+	return false
+end
+function Costume.danser(perso, danse)
+	if danseurs[perso] then
+		danseurs[perso]()
+		return
+	end
+	local h, r = perso:FindFirstChildOfClass("Humanoid"), perso:FindFirstChild("HumanoidRootPart")
+	if not h or not r then
+		return
+	end
+	local piste, son
+	pcall(function()
+		local anim = Instance.new("Animation")
+		anim.AnimationId = "rbxassetid://" .. danse.danse
+		piste = h:FindFirstChildOfClass("Animator"):LoadAnimation(anim)
+		piste.Priority, piste.Looped = Enum.AnimationPriority.Action3, true
+		piste:Play(0.2)
+	end)
+	if danse.musique and not musiqueProche(r.Position) then
+		son = Instance.new("Sound")
+		son.Name, son.SoundId, son.Volume, son.Looped = "MusiqueDanse", "rbxassetid://" .. danse.musique, danse.volume, true
+		son.RollOffMode, son.RollOffMinDistance, son.RollOffMaxDistance = Enum.RollOffMode.InverseTapered, 18, 80
+		son.TimePosition = danse.debut or 0
+		son.Parent = r
+		son:Play()
+	end
+	local fini = false
+	local function arreter()
+		if fini then
+			return
+		end
+		fini = true
+		danseurs[perso] = nil
+		if piste then
+			piste:Stop(0.2)
+		end
+		if son then
+			son:Destroy()
+		end
+	end
+	danseurs[perso] = arreter
+	local depart = r.Position
+	task.spawn(function()
+		while not fini and perso.Parent and r.Parent and (r.Position - depart).Magnitude < 2.5 do
+			task.wait(0.15)
+		end
+		arreter()
 	end)
 end
 -- Des étoiles au-dessus de la tête tant qu'on est étourdi
@@ -2697,13 +2847,16 @@ if not ok then
 end
 
 local function defaut()
-	return { Pieces = 0, Victoires = 0, Prises = 0, Temps = 0, Trainee = "", Chapeau = "", Arme = "Nocturne", Objet = "Soin", Ailes = "", Possede = "Nocturne,Soin", Tour = 0, Tours = 0 }
+	return { Pieces = 0, Victoires = 0, Prises = 0, Temps = 0, Fragments = 0, Trainee = "", Chapeau = "", Arme = "Nocturne", Objet = "Soin", Ailes = "", Danse = "", Possede = "Nocturne", Stock = { Soin = 3, Turbo = 1 }, Tour = 0, Tours = 0 }
 end
 
 local function publier(joueur)
 	local d = profils[joueur].data
-	for _, cle in { "Pieces", "Victoires", "Prises", "Temps", "Trainee", "Chapeau", "Arme", "Objet", "Ailes", "Possede", "Tour", "Tours" } do
+	for _, cle in { "Pieces", "Fragments", "Danse", "Victoires", "Prises", "Temps", "Trainee", "Chapeau", "Arme", "Objet", "Ailes", "Possede", "Tour", "Tours" } do
 		joueur:SetAttribute(cle, d[cle])
+	end
+	for id, n in d.Stock do
+		joueur:SetAttribute("Stock" .. id, n)
 	end
 	local stats = joueur:FindFirstChild("leaderstats")
 	if stats then
@@ -3289,13 +3442,21 @@ local function sonner(q, gel, t)
 	end
 	return true
 end
--- Un coureur étourdit les attrapeurs proches ; un attrapeur touche de plus loin
+-- Seul celui qui attrape peut frapper : le coup touche le coureur le plus proche à portée, et ralentit les autres autour
+local function freiner(q, gel, t)
+	if t < (q.repit or 0) or t < (q.protege or 0) then
+		return false
+	end
+	q.ralenti, q.repit = t + gel, t + gel + Config.Repit
+	if q.joueur then
+		q.joueur:SetAttribute("Ralenti", workspace:GetServerTimeNow() + gel)
+		dire(q, "Freine")
+	end
+	return true
+end
 local function frapper(p)
 	local arme, r, t = p.arme or (p.joueur and Config.porte(p.joueur, "Arme")), racine(p), os.clock()
-	if not arme or not r or not course or p.arrive or p.attend or t < (p.prochain or 0) or t < (p.etourdi or 0) then
-		return
-	end
-	if p.role ~= "Coureur" and p.role ~= "Chasseur" then
+	if not arme or not r or not course or p.role ~= "Chasseur" or t < (p.prochain or 0) or t < (p.etourdi or 0) then
 		return
 	end
 	p.prochain = t + arme.recharge
@@ -3303,41 +3464,93 @@ local function frapper(p)
 		p.joueur:SetAttribute("Recharge", workspace:GetServerTimeNow() + arme.recharge)
 	end
 	Costume.frapper(p.modele)
-	local chasse = p.role == "Chasseur"
-	local portee = if chasse then arme.portee * 0.75 else arme.portee
+	local souffle = arme.souffle or arme.portee * 2
 	local devant = r.CFrame.LookVector * plat
-	devant = if devant.Magnitude > 0.01 then devant.Unit else Vector3.new(0, 0, sens)
-	Annonce:FireAllClients("Coup", { pos = r.Position, portee = portee, couleur = arme.couleur, tir = if arme.tir and not chasse then devant * arme.tir else nil, onde = if arme.ralenti and not chasse then 40 else nil, arme = arme.id, qui = p.modele.Name })
-	local touches, proche, dMin = 0, nil, portee
+	devant = if devant.Magnitude > 0.01 then devant.Unit else Vector3.new(0, 0, -sens)
+	Annonce:FireAllClients("Coup", { pos = r.Position, portee = arme.portee, couleur = arme.couleur, tir = if arme.tir then devant * arme.tir else nil, onde = souffle, arme = arme.id, qui = p.modele.Name })
+	local proche, dMin, autour = nil, arme.portee, {}
 	for _, q in participants do
 		local s = racine(q)
-		if q == p or not s or math.abs(s.Position.Y - r.Position.Y) > 9 then
+		if not s or q.role ~= "Coureur" or q.arrive or q.attend or s.Position.Z * sens <= -P or math.abs(s.Position.Y - r.Position.Y) > 9 then
 			continue
 		end
 		local ecart = (s.Position - r.Position) * plat
-		local d = ecart.Magnitude
-		if chasse then
-			if q.role == "Coureur" and not q.arrive and not q.attend and s.Position.Z * sens > -P and d <= dMin then
-				proche, dMin = q, d
-			end
-		elseif q.role == "Chasseur" then
-			if arme.ralenti and d < 40 then -- le temps ralentit autour de la Faucheuse
-				q.ralenti = t + arme.ralenti
-				if q.joueur then
-					q.joueur:SetAttribute("Ralenti", workspace:GetServerTimeNow() + arme.ralenti)
-				end
-			end
-			local long = ecart:Dot(devant)
-			local vise = arme.tir and long > 0 and long < arme.tir and (ecart - devant * long).Magnitude < 6
-			if (d <= portee or vise) and sonner(q, arme.gel, t) then
-				touches += 1
-			end
+		local d, long = ecart.Magnitude, ecart:Dot(devant)
+		if d <= dMin then
+			proche, dMin = q, d
+		end
+		if d <= souffle or arme.tir and long > 0 and long < arme.tir and (ecart - devant * long).Magnitude < 6 then
+			table.insert(autour, q)
+		end
+	end
+	local freines = 0
+	for _, q in autour do
+		if q ~= proche and freiner(q, arme.gel, t) then
+			freines += 1
 		end
 	end
 	if proche then
 		toucher(proche, p, t)
-	elseif touches > 0 then
-		dire(p, "CoupReussi", touches)
+	elseif freines > 0 then
+		dire(p, "Freines", freines)
+	end
+end
+
+------------------------------------------------ butin : pièces éparpillées, et parfois un fragment
+local dossierButin = Instance.new("Folder")
+dossierButin.Name = "Butin"
+dossierButin.Parent = workspace
+local butin = {} -- { modele, pos, fragment }
+local function rangerButin()
+	for _, b in butin do
+		b.modele:Destroy()
+	end
+	butin = {}
+end
+local function deposer(genre, x, z)
+	local pos = Vector3.new(x, 3, z)
+	local m = Inventions.batir(genre, CFrame.new(pos))
+	m:SetAttribute("Centre", pos)
+	if genre == "Fragment" then -- une colonne de lumière : on le voit de loin
+		local h = m:FindFirstChild("Handle")
+		local lueur = Instance.new("PointLight")
+		lueur.Color, lueur.Range, lueur.Brightness = Color3.fromRGB(190, 90, 255), 18, 3
+		lueur.Parent = h
+		local rayon = Instance.new("Part")
+		rayon.Name, rayon.Shape, rayon.Size, rayon.CFrame = "Rayon", Enum.PartType.Cylinder, Vector3.new(60, 1.4, 1.4), CFrame.new(x, 30, z) * CFrame.Angles(0, 0, math.pi / 2)
+		rayon.Material, rayon.Color, rayon.Transparency = Enum.Material.Neon, Color3.fromRGB(190, 90, 255), 0.8
+		rayon.Anchored, rayon.CanCollide, rayon.CanTouch, rayon.CanQuery, rayon.CastShadow = true, false, false, false, false
+		rayon.Parent = m
+	end
+	m.Parent = dossierButin
+	table.insert(butin, { modele = m, pos = pos, fragment = genre == "Fragment" })
+end
+local function semer()
+	rangerButin()
+	local n = Config.Butin.pieces
+	for i = 1, n do -- une par tranche de piste : bien éparpillées
+		deposer("PieceOr", math.random(-L + 10, L - 10), -P + 14 + math.floor((i - 0.5) * (2 * P - 28) / n) + math.random(-4, 4))
+	end
+	if math.random() < Config.Butin.chance then
+		deposer("Fragment", math.random(-30, 30), math.random(-18, 18))
+	end
+end
+local function ramasser(p, r, t)
+	local rayon = if t < (p.aimant or 0) then Config.Butin.aimant else Config.Butin.rayon
+	for i = #butin, 1, -1 do
+		local b = butin[i]
+		if ((b.pos - r.Position) * plat).Magnitude < (if b.fragment then Config.Butin.rayon else rayon) and math.abs(r.Position.Y - b.pos.Y) < 7 then
+			if b.fragment then
+				Donnees.modifier(p.joueur, function(d)
+					d.Fragments += 1
+				end)
+			else
+				payer(p.joueur, Config.Butin.valeur)
+			end
+			dire(p, "Butin", { pos = b.pos, n = if b.fragment then 1 else gain(p.joueur, Config.Butin.valeur), fragment = b.fragment })
+			b.modele:Destroy()
+			table.remove(butin, i)
+		end
 	end
 end
 
@@ -3363,7 +3576,7 @@ local function revenir(p, t)
 	dire(p, "Revenu")
 end
 local function peutSoigner(p, t)
-	return p.objet ~= nil and p.objet.id == "Soin" and p.utilises < p.objet.usages and t < (p.soignable or 0)
+	return p.objet ~= nil and p.objet.id == "Soin" and p.reste > 0 and t < (p.soignable or 0)
 end
 local USAGES = {
 	Soin = function(p, _, _, t)
@@ -3394,6 +3607,22 @@ local USAGES = {
 		Costume.fantome(p.modele, o.duree)
 		return true
 	end,
+	Aimant = function(p, o, _, t)
+		p.aimant = t + o.duree
+		return true
+	end,
+	-- Droit vers la ligne, mais jamais jusqu'au camp : il reste toujours quelques pas à courir
+	Teleporteur = function(p, o, r)
+		local z = r.Position.Z * sens
+		local but = math.min(z + o.duree, P - 8)
+		if z < -P or but < z + 5 then
+			return false
+		end
+		Annonce:FireAllClients("Coup", { pos = r.Position, portee = 8, couleur = o.couleur, arme = "Portail" })
+		p.modele:PivotTo(CFrame.new(r.Position.X, r.Position.Y, but * sens) * CFrame.Angles(0, if sens > 0 then math.pi else 0, 0))
+		p.dernier = nil -- ce saut-là est permis
+		return true
+	end,
 	Drone = function(p, o, r, t)
 		local ami, dMin = nil, o.duree
 		for _, q in participants do
@@ -3415,16 +3644,19 @@ local USAGES = {
 }
 local function utiliser(p)
 	local r, t, o = racine(p), os.clock(), p.objet
-	if not course or not r or not o or p.utilises >= o.usages or p.arrive or p.attend then
+	if not course or not r or not o or p.reste < 1 or p.arrive or p.attend then
 		return
 	end
 	if (p.role ~= "Coureur" and o.id ~= "Soin") or t < (p.prochainObjet or 0) then
 		return
 	end
 	if USAGES[o.id](p, o, r, t) then
-		p.utilises += 1
+		p.reste -= 1
 		p.prochainObjet = t + 1
-		p.joueur:SetAttribute("Usages", o.usages - p.utilises)
+		p.joueur:SetAttribute("Usages", p.reste)
+		Donnees.modifier(p.joueur, function(d) -- utilisé, donc consommé
+			d.Stock[o.id] = math.max(0, (d.Stock[o.id] or 0) - 1)
+		end)
 		if o.id ~= "Piege" then
 			Annonce:FireAllClients("Coup", { pos = r.Position, portee = 6, couleur = o.couleur })
 		end
@@ -3500,6 +3732,9 @@ local function arbitrer(t)
 	for _, p in participants do
 		local r = racine(p)
 		if r and p.role == "Coureur" and not p.arrive and not p.attend then
+			if p.joueur then
+				ramasser(p, r, t)
+			end
 			if r.Position.Z * sens > P + 1 then
 				p.arrive = true
 				publier(p)
@@ -3540,7 +3775,7 @@ RunService.Heartbeat:Connect(function(dt)
 		if p.cerveau then
 			if course and not p.attend then
 				Robots.penser(p, participants, sens, t, pas)
-				if p.role == "Coureur" and p.cerveau.menace and math.random() < 0.12 then -- les robots se défendent aussi
+				if p.role == "Chasseur" and (p.cerveau.proche or 99) < p.arme.portee and math.random() < 0.08 then -- les robots frappent aussi
 					frapper(p)
 				end
 			else
@@ -3561,10 +3796,13 @@ local function composer()
 			Costume.enlever(j.Character)
 			local chapeau = Config.porte(j, "Chapeau")
 			local objet = Config.porte(j, "Objet")
+			local stock = objet and j:GetAttribute("Stock" .. objet.id) or 0
+			local reste = if objet then math.min(stock, objet.usages) else 0
+			objet = if reste > 0 then objet else nil
 			j:SetAttribute("Recharge", 0)
 			j:SetAttribute("ObjetEnJeu", objet and objet.id or "") -- l'objet choisi vaut pour toute la manche
-			j:SetAttribute("Usages", objet and objet.usages or 0)
-			table.insert(participants, { joueur = j, modele = j.Character, role = "Coureur", boucliers = chapeau and chapeau.boucliers or 0, objet = objet, utilises = 0 })
+			j:SetAttribute("Usages", reste)
+			table.insert(participants, { joueur = j, modele = j.Character, role = "Coureur", boucliers = chapeau and chapeau.boucliers or 0, objet = objet, reste = reste })
 		end
 	end
 	if #participants == 0 then
@@ -3608,6 +3846,9 @@ end
 -- `reste` : ceux qui sont déjà arrivés restent où ils sont
 local function aligner(reste)
 	rangerPieges()
+	if not reste then
+		semer()
+	end
 	local i, n = 0, 0
 	for _, p in participants do
 		if reste and p.arrive then
@@ -3627,6 +3868,7 @@ local function aligner(reste)
 end
 local function nettoyer()
 	rangerPieges()
+	rangerButin()
 	for _, p in participants do
 		if p.cerveau then
 			p.modele:Destroy()
@@ -3756,6 +3998,9 @@ local function courseHeros(p)
 		publier(p)
 		if p.joueur then
 			payer(p.joueur, Config.Gains.Heros)
+			Donnees.modifier(p.joueur, function(d)
+				d.Fragments += 1
+			end)
 		end
 	end
 	Annonce:FireAllClients(if p.arrive then "HerosPasse" else "HerosPris", p.modele and p.modele.Name or "")
@@ -3817,6 +4062,13 @@ local function jouerManche()
 			phase("Course", Config.Duree[n])
 			course = true
 			Annonce:FireAllClients("Courez")
+			for _, b in butin do
+				if b.fragment then
+					task.delay(1.6, function()
+						Annonce:FireAllClients("FragmentLa")
+					end)
+				end
+			end
 			local fin = os.clock() + Config.Duree[n]
 			while os.clock() < fin do
 				task.wait(0.1)
@@ -3897,7 +4149,7 @@ local function jouerManche()
 		scene[p] = true
 		local rang = math.floor(i / 2)
 		placer(p, rang * 5.4 * (if i % 2 == 0 then -1 else 1), rang * 3, -1)
-		Costume.feter(p.modele, i)
+		Costume.feter(p.modele, i, p.joueur and Config.porte(p.joueur, "Danse"))
 	end
 	local x = -45
 	for _, p in participants do
@@ -3931,7 +4183,7 @@ end
 local function rejoindre(joueur, perso)
 	local moi = inscrit(joueur)
 	if not moi then
-		moi = { joueur = joueur, utilises = 0 }
+		moi = { joueur = joueur, reste = 0 }
 		joueur:SetAttribute("ObjetEnJeu", "")
 		table.insert(participants, moi)
 	end
@@ -3949,9 +4201,16 @@ local function personnage(joueur, perso)
 		rejoindre(joueur, perso)
 	end
 end
+local derniereDanse = {}
 Lobby.OnServerEvent:Connect(function(joueur, quoi)
 	if quoi == "Tour" then
 		Commerce.tourner(joueur)
+	elseif quoi == "Danser" then
+		local danse, perso = Config.porte(joueur, "Danse"), joueur.Character
+		if danse and perso and not inscrit(joueur) and os.clock() - (derniereDanse[joueur] or -1) > 0.4 then
+			derniereDanse[joueur] = os.clock()
+			Costume.danser(perso, danse)
+		end
 	elseif quoi == "Pause" then
 		joueur:SetAttribute("Pause", not joueur:GetAttribute("Pause"))
 	elseif quoi == "Rejoindre" and manche and (workspace:GetAttribute("Traversee") or 0) > 0 and workspace:GetAttribute("Phase") ~= "Resultats" and joueur:GetAttribute("Pret") and not inscrit(joueur) then
@@ -3984,7 +4243,7 @@ Players.PlayerRemoving:Connect(function(joueur)
 			table.remove(participants, i)
 		end
 	end
-	dernierChasseur[joueur] = nil
+	dernierChasseur[joueur], derniereDanse[joueur] = nil, nil
 	voix[joueur] = nil
 	Classement.envoyer(joueur)
 	Classement.oublier(joueur)
@@ -3993,14 +4252,36 @@ end)
 game:BindToClose(Donnees.sauverTous)
 
 -- Boutique : acheter, puis porter ou retirer
-Action.OnServerEvent:Connect(function(joueur, id)
+-- Un objet s'achète à l'unité ; "Porter" le choisit sans en racheter
+local function acheterObjet(joueur, t, porter)
+	Donnees.modifier(joueur, function(d)
+		local n = d.Stock[t.id] or 0
+		if porter then
+			if n > 0 then
+				d.Objet = if d.Objet == t.id then "" else t.id
+			end
+		elseif n < Config.StockMax and d.Pieces >= t.prix then
+			d.Pieces -= t.prix
+			d.Stock[t.id] = n + 1
+			if d.Objet == "" or (d.Stock[d.Objet] or 0) < 1 then
+				d.Objet = t.id
+			end
+		end
+	end)
+end
+Action.OnServerEvent:Connect(function(joueur, id, quoi)
 	if type(id) ~= "string" or not Donnees.lire(joueur) then
 		return
 	end
 	for _, rayon in Config.Rayons do
 		for _, t in rayon.articles do
 			if t.id == id then
+				if t.usages then
+					acheterObjet(joueur, t, quoi == "Porter")
+					return
+				end
 				local attribut = rayon.attribut
+				local monnaie, cout = if t.fragments then "Fragments" else "Pieces", t.fragments or t.prix
 				local special = t.robux or t.roue -- jamais contre des pièces
 				if t.robux and not string.find("," .. Donnees.lire(joueur).Possede .. ",", "," .. id .. ",", 1, true) then
 					Commerce.acheter(joueur, t)
@@ -4008,8 +4289,8 @@ Action.OnServerEvent:Connect(function(joueur, id)
 				end
 				Donnees.modifier(joueur, function(d)
 					local possede = string.find("," .. d.Possede .. ",", "," .. id .. ",", 1, true) ~= nil
-					if not possede and not special and d.Pieces >= t.prix then
-						d.Pieces -= t.prix
+					if not possede and not special and d[monnaie] >= cout then
+						d[monnaie] -= cout
 						d.Possede = if d.Possede == "" then id else d.Possede .. "," .. id
 						possede = true
 					end
@@ -4155,15 +4436,11 @@ function Robots.penser(p, tous, sens, t, dt)
 			dir = if math.abs(pos.Z - but) > 5 then Vector3.new(0, 0, math.sign(but - pos.Z)) else Vector3.zero
 		else
 			dir = Vector3.new(math.sin(t * 0.7 + cerveau.derive) * 0.35, 0, sens)
-			cerveau.menace = false
 			for _, q in tous do
 				local s = q.role == "Chasseur" and q.modele and q.modele:FindFirstChild("HumanoidRootPart")
 				if s then
 					local ecart = (pos - s.Position) * plat
 					local d = ecart.Magnitude
-					if d < 9 and t > (q.repit or 0) then
-						cerveau.menace = true
-					end
 					if d < 10 and t > cerveau.bond and t > (q.etourdi or 0) then -- esquive au dernier moment
 						cerveau.bond = t + 3.5 + math.random() * 2
 						cerveau.finBond = t + 0.35
@@ -4185,14 +4462,11 @@ function Robots.penser(p, tous, sens, t, dt)
 				end
 			end
 		end
+		cerveau.proche = dMin
 		if cible then
 			local vise = cible.Position + Vector3.new(0, 0, sens * math.min(dMin * 0.45, 20)) -- il coupe la route
 			dir = (vise - pos) * plat
 			dir = if dir.Magnitude > 0.1 then dir.Unit else Vector3.zero
-			if dMin < 13 and t > cerveau.bond then
-				cerveau.bond = t + 4.5 + math.random() * 2
-				cerveau.finBond = t + 0.3
-			end
 		else
 			dir = Vector3.new(math.sin(t * 0.5 + cerveau.derive), 0, math.cos(t * 0.4 + cerveau.derive)) * 0.6
 			if math.abs(pos.Z) > 60 then
@@ -4249,6 +4523,7 @@ local Mannequin = require(script.Parent:WaitForChild("Mannequin"))
 local Interface = require(script.Parent:WaitForChild("Interface"))
 local SonsArmes = require(script.Parent:WaitForChild("SonsArmes"))
 local Action = ReplicatedStorage:WaitForChild("Action")
+local SoundService = game:GetService("SoundService")
 local moi = Players.LocalPlayer
 local T, creer, texte, animer = Textes.lire, Style.creer, Style.texte, Interface.animer
 local rgb = Color3.fromRGB
@@ -4265,26 +4540,27 @@ local GAUCHE = Enum.TextXAlignment.Left
 -- Voile plein écran + fenêtre
 local voile = creer("Frame", { Name = "Boutique", Size = UDim2.fromScale(1, 1), BackgroundColor3 = rgb(8, 9, 14), BackgroundTransparency = 0.35, BorderSizePixel = 0, Active = true, Visible = false, ZIndex = 10 }, Interface.gui)
 Boutique.panneau = voile
-local fenetre = creer("Frame", { Name = "Fenetre", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.53), Size = UDim2.fromOffset(740, 350), BackgroundColor3 = Style.Encre, BorderSizePixel = 0 }, voile)
+local fenetre = creer("Frame", { Name = "Fenetre", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.53), Size = UDim2.fromOffset(740, 392), BackgroundColor3 = Style.Encre, BorderSizePixel = 0 }, voile)
 local echelle = creer("UIScale", {}, fenetre)
 Style.arrondir(fenetre, 13)
 Style.matiere(fenetre, "Panneau", nil, 0.27)
 
 -- En-tête
-local entete = creer("Frame", { Name = "Entete", Size = UDim2.new(1, 0, 0, 56), BackgroundTransparency = 1, ZIndex = 2 }, fenetre)
+local entete = creer("Frame", { Name = "Entete", Size = UDim2.new(1, 0, 0, 98), BackgroundTransparency = 1, ZIndex = 2 }, fenetre)
 Style.anime(entete, "Coffre", 78, UDim2.fromOffset(40, 24), 5)
-local titre = texte(entete, { Name = "Titre", Position = UDim2.fromOffset(74, 7), Size = UDim2.fromOffset(126, 44), TextColor3 = Style.Or, TextSize = 21, FontFace = Style.Titre, Text = string.upper(T("Boutique")), TextXAlignment = GAUCHE })
+local titre = texte(entete, { Name = "Titre", Position = UDim2.fromOffset(74, 7), Size = UDim2.fromOffset(240, 44), TextColor3 = Style.Or, TextSize = 25, FontFace = Style.Titre, Text = string.upper(T("Boutique")), TextXAlignment = GAUCHE })
 Style.metal(titre)
 Style.lisere(titre, 3)
 local onglets = {}
-local bourse = Style.porteMonnaie(entete, "Bourse", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -62, 0.5, 3), Size = UDim2.fromOffset(104, 34) })
-Style.bouton(entete, { Name = "Fermer", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 3), Size = UDim2.fromOffset(44, 40), Text = "X", TextSize = 20 }, true, function()
+local bourse = Style.porteMonnaie(entete, "Bourse", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -146, 0, 31), Size = UDim2.fromOffset(116, 34) })
+local bourseFragments = Style.porteMonnaie(entete, "BourseFragments", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -66, 0, 31), Size = UDim2.fromOffset(74, 34) }, true)
+Style.bouton(entete, { Name = "Fermer", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0, 31), Size = UDim2.fromOffset(44, 40), Text = "X", TextSize = 20 }, true, function()
 	clic()
 	Boutique.ouvrir(false)
 end)
 
 -- Vitrine : le personnage, le nom, la rareté, le grand bouton
-local vitrine = creer("Frame", { Name = "Vitrine", Position = UDim2.fromOffset(14, 68), Size = UDim2.fromOffset(250, 268), BackgroundColor3 = Style.Nuit, BorderSizePixel = 0 }, fenetre)
+local vitrine = creer("Frame", { Name = "Vitrine", Position = UDim2.fromOffset(14, 108), Size = UDim2.fromOffset(250, 270), BackgroundColor3 = Style.Nuit, BorderSizePixel = 0 }, fenetre)
 Style.arrondir(vitrine, 12)
 local plaque = Style.matiere(vitrine, "Carte", nil, 0.24)
 creer("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), rgb(92, 96, 112)) }, plaque)
@@ -4312,9 +4588,17 @@ Style.arrondir(acheter, 10)
 Style.matiere(acheter, "Bouton", nil, 0.17)
 Style.matiere(acheter, "CadreOr", nil, 0.17)
 local piece = Style.piece(acheter, 26, UDim2.new(0.5, -44, 0.5, -2))
+local eclat = Style.fragment(acheter, 28, UDim2.new(0.5, -34, 0.5, -2))
 local motAcheter = texte(acheter, { Name = "Mot", Size = UDim2.new(1, 0, 1, -4), TextSize = 23, FontFace = Style.Titre, ZIndex = 2 })
 Style.lisere(motAcheter, 2.5)
 local tailleAcheter = creer("UIScale", {}, acheter)
+-- Pour les objets en stock : choisir celui qu'on emporte
+local porter = Style.bouton(vitrine, { Name = "Porter", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -14, 1, -12), Size = UDim2.fromOffset(108, 42), Visible = false }, false, function()
+	clic()
+	Boutique.porter()
+end)
+local motPorter = texte(porter, { Name = "Mot", Size = UDim2.new(1, 0, 1, -4), TextSize = 15, FontFace = Style.Titre, ZIndex = 3 })
+Style.lisere(motPorter, 2.2)
 
 -- Dessin d'un article : l'image officielle du catalogue, ou une comète pour une traînée
 local function dessiner(parent, a, t, position)
@@ -4348,6 +4632,16 @@ local function dessiner(parent, a, t, position)
 end
 
 local avatar, pose, dessin, tourner
+local morceau -- la musique d'une danse à l'essai
+local function taire()
+	if morceau then
+		morceau:Destroy()
+		morceau = nil
+	end
+end
+function Boutique.ecoute()
+	return morceau ~= nil
+end
 local function habiller(rayon)
 	if avatar then
 		avatar:Destroy()
@@ -4366,8 +4660,20 @@ local function essayer(rayon, article)
 		end
 	end
 	essai, pose, dessin, tourner = nil, nil, nil, nil
-	local modele = article.image or (article.place and article.id)
-	if avatar and modele then
+	local modele = article.place and (article.image or article.id)
+	taire()
+	if article.danse then -- l'avatar fait la danse, en musique si elle en a une
+		if avatar then
+			avatar:Destroy()
+		end
+		avatar = Mannequin.creer(vue, article.danse)
+		pose = nil
+		if article.musique and voile.Visible then
+			morceau = creer("Sound", { Name = "EssaiDanse", SoundId = "rbxassetid://" .. article.musique, Volume = article.volume * 0.7, Looped = true }, SoundService)
+			morceau.TimePosition = article.debut or 0
+			morceau:Play()
+		end
+	elseif avatar and modele then
 		pose = Mannequin.mettre(avatar, modele)
 	elseif avatar and article.couleurs then -- le ruban ondule derrière le personnage
 		essai = creer("Model", { Name = "Essai" }, vue)
@@ -4377,7 +4683,7 @@ local function essayer(rayon, article)
 		end
 	end
 	vue.Visible = avatar ~= nil
-	if not avatar or (not article.couleurs and not pose) then -- objet, ou avatar pas encore chargé : on montre le grand dessin
+	if not avatar or (not article.couleurs and not article.danse and not pose) then -- objet, ou avatar pas encore chargé : on montre le grand dessin
 		vue.Visible = false
 		dessin, tourner = dessiner(vitrine, article, 104, UDim2.fromOffset(133, 64))
 		dessin.ZIndex = 2
@@ -4385,7 +4691,7 @@ local function essayer(rayon, article)
 end
 
 -- Les cartes
-local grille = creer("Frame", { Name = "Grille", Position = UDim2.fromOffset(278, 68), Size = UDim2.fromOffset(448, 268), BackgroundTransparency = 1 }, fenetre)
+local grille = creer("Frame", { Name = "Grille", Position = UDim2.fromOffset(278, 108), Size = UDim2.fromOffset(448, 270), BackgroundTransparency = 1 }, fenetre)
 local cartes = {}
 local rayonActif, choisi = RAYONS[1], nil
 local function possede(id)
@@ -4400,12 +4706,17 @@ function Boutique.rayon(cle)
 	end
 end
 function Boutique.actualiser()
-	local pieces = moi:GetAttribute("Pieces") or 0
-	bourse.Text = tostring(pieces)
+	local pieces, fragments = moi:GetAttribute("Pieces") or 0, moi:GetAttribute("Fragments") or 0
+	bourse.Text, bourseFragments.Text = tostring(pieces), tostring(fragments)
+	-- Ce que coûte un article, et ce qu'on a dans cette monnaie
+	local function cout(a)
+		return a.fragments or a.prix, if a.fragments then fragments else pieces
+	end
 	local abordable = false
 	for _, r in RAYONS do
 		for _, a in r.articles do
-			abordable = abordable or (not a.robux and not a.roue and pieces >= a.prix and not possede(a.id))
+			local prix, bourseA = cout(a)
+			abordable = abordable or (not a.robux and not a.roue and not a.usages and bourseA >= prix and not possede(a.id))
 		end
 	end
 	Boutique.nouveaute = abordable -- petite pastille sur le bouton du menu
@@ -4413,25 +4724,47 @@ function Boutique.actualiser()
 		return
 	end
 	local porte = moi:GetAttribute(rayonActif.attribut)
+	local VERTCLAIR = rgb(130, 255, 160)
 	for _, c in cartes do
-		local aMoi, sel = possede(c.article.id), c.article == choisi
-		c.dore.Visible = sel
-		c.prix.Text = if porte == c.article.id then T("Equipee") elseif aMoi then T("AToi") elseif c.article.robux then T("PrixRobux", c.article.robux) elseif c.article.roue then "0,001 %" elseif c.article.prix == 0 then T("Offert") else tostring(c.article.prix)
-		c.piece.Visible = not aMoi and c.article.prix > 0
-		c.prix.TextColor3 = if porte == c.article.id then rgb(130, 255, 160) elseif aMoi or c.article.robux or c.article.roue or pieces >= c.article.prix then Style.Ivoire else rgb(255, 150, 160)
+		local a = c.article
+		local prix, bourseA = cout(a)
+		local aMoi = possede(a.id)
+		c.dore.Visible = a == choisi
+		c.prix.Text = if porte == a.id and not a.usages then T("Equipee") elseif aMoi then T("AToi") elseif a.robux then T("PrixRobux", a.robux) elseif a.roue then "0,001 %" elseif prix == 0 then T("Offert") else tostring(prix)
+		c.piece.Visible = not aMoi and prix > 0
+		c.prix.TextColor3 = if porte == a.id and not a.usages then VERTCLAIR elseif aMoi or a.robux or a.roue or bourseA >= prix then Style.Ivoire else rgb(255, 150, 160)
+		if c.stock then
+			local n = moi:GetAttribute("Stock" .. a.id) or 0
+			c.stock.Text, c.stock.TextColor3 = "x" .. n, if n == 0 then rgb(170, 174, 188) elseif porte == a.id then VERTCLAIR else Style.Or
+		end
 	end
-	local aMoi, manque = possede(choisi.id), choisi.prix - pieces
 	local rarete = RARETES[choisi.rarete]
 	nom.Text, motBadge.Text, motBadge.TextColor3 = T(choisi.id), T(rarete[1]), rarete[2]:Lerp(Style.Ivoire, 0.45)
 	vitrine.BackgroundColor3, plaque.ImageColor3 = rarete[2]:Lerp(Style.Encre, 0.6), rarete[2]
+	local prix, bourseA = cout(choisi)
+	local aMoi, manque = possede(choisi.id), prix - bourseA
 	local special = not aMoi and (choisi.robux or choisi.roue)
+	local stock = choisi.usages and (moi:GetAttribute("Stock" .. choisi.id) or 0)
+	local complet = stock and stock >= Config.StockMax
 	jauge.Visible = not aMoi and not special
-	plein.Size = UDim2.fromScale(math.clamp(pieces / math.max(1, choisi.prix), 0.06, 1), 1)
-	motJauge.Text = math.min(pieces, choisi.prix) .. " / " .. choisi.prix
-	piece.Visible = not aMoi and not special and manque <= 0
-	motAcheter.Text = if porte == choisi.id then T("Retirer") elseif aMoi then T("Equiper") elseif choisi.robux then T("PrixRobux", choisi.robux) elseif choisi.roue then T("AllerRoue") elseif manque > 0 then T("Manque", manque) else "      " .. choisi.prix
-	motAcheter.TextSize = if not aMoi and not special and manque > 0 then 16 else 20
-	Style.teindre(acheter, if porte == choisi.id then Style.Rouge elseif aMoi then Style.Bleu elseif manque > 0 and not special then Style.Eteint else Style.Vert)
+	plein.Size = UDim2.fromScale(math.clamp(if stock then stock / Config.StockMax else bourseA / math.max(1, prix), 0.06, 1), 1)
+	plein.BackgroundColor3 = if stock then Style.Vert elseif choisi.fragments then rgb(196, 110, 255) else Style.Or
+	motJauge.Text = if stock then T("Stock", stock, Config.StockMax) else math.min(bourseA, prix) .. " / " .. prix
+	-- Objet en stock : deux boutons, racheter à gauche et porter à droite
+	porter.Visible = stock ~= nil and stock > 0
+	motPorter.Text = T(if porte == choisi.id then "Retirer" else "Equiper")
+	Style.teindre(porter, if porte == choisi.id then Style.Rouge else Style.Bleu)
+	acheter.Position = if porter.Visible then UDim2.new(0, 68, 1, -12) else UDim2.new(0.5, 0, 1, -12)
+	acheter.Size = if porter.Visible then UDim2.fromOffset(108, 42) else UDim2.new(1, -28, 0, 42)
+	local payable = not aMoi and not special and manque <= 0 and not complet
+	piece.Visible, eclat.Visible = payable and not choisi.fragments, payable and choisi.fragments ~= nil
+	piece.Position = UDim2.new(0.5, if porter.Visible then -30 else -44, 0.5, -2)
+	motAcheter.Text = if complet then T("Complet") elseif porte == choisi.id and not stock then T("Retirer") elseif aMoi then T("Equiper") elseif choisi.robux then T("PrixRobux", choisi.robux) elseif choisi.roue then T("AllerRoue") elseif manque > 0 then T(if choisi.fragments then "ManqueFragments" else "Manque", manque) else "      " .. prix
+	motAcheter.TextSize = if complet or not aMoi and not special and manque > 0 then (if porter.Visible then 11 else 16) else 20
+	Style.teindre(acheter, if porte == choisi.id and not stock then Style.Rouge elseif aMoi then Style.Bleu elseif complet or manque > 0 and not special then Style.Eteint else Style.Vert)
+end
+function Boutique.porter()
+	Action:FireServer(choisi.id, "Porter")
 end
 -- À quoi sert l'article
 local function utilite(a)
@@ -4444,11 +4777,14 @@ local function utilite(a)
 	elseif a.bonus then
 		return T("EffetBonus", a.bonus) .. (if a.boucliers > 0 then "\n" .. T("EffetBouclier", a.boucliers) else "")
 	end
+	if a.danse then
+		return T("EffetDanse") .. "\n" .. T(if a.musique then "AvecMusique" else "SansMusique")
+	end
 	return T("EffetTrainee", a.depart)
 end
 local function choisir(article)
 	effet.Text = utilite(article)
-	if article ~= choisi and article.place == "Outil" and voile.Visible then
+	if article ~= choisi and article.usages == nil and article.place == "Outil" and voile.Visible then
 		SonsArmes.essayer(article.id)
 	end
 	choisi = article
@@ -4465,7 +4801,8 @@ local function garnir(rayon)
 		Style.teindre(o, if cle == rayon.cle then Style.Rouge else rgb(52, 58, 74))
 	end
 	local grand = #rayon.articles <= 4 -- peu d'articles : de grandes cartes, deux par ligne
-	local colonnes, pas = if grand then 2 else 3, if grand then 228 else 152
+	local serre = #rayon.articles > 6
+	local colonnes, pas = if grand then 2 elseif serre then 4 else 3, if grand then 228 elseif serre then 114 else 152
 	for i, a in rayon.articles do
 		local rarete = RARETES[a.rarete]
 		local b = creer("TextButton", { Name = a.id, Position = UDim2.fromOffset((i - 1) % colonnes * pas, math.floor((i - 1) / colonnes) * 138), Size = UDim2.fromOffset(pas - 8, 130), Text = "", AutoButtonColor = false, BackgroundColor3 = rarete[2]:Lerp(Style.Encre, 0.6), BorderSizePixel = 0 }, grille)
@@ -4474,10 +4811,14 @@ local function garnir(rayon)
 		local dore = Style.matiere(b, "CadreOr", nil, 0.2, 4)
 		Style.objet(b, "Socle", if grand then 112 else 88, UDim2.new(0.5, 0, 0, 61), 1)
 		dessiner(b, a, if grand then 70 else 60, UDim2.new(0.5, 4, 0, if grand then 41 else 39)).ZIndex = 2
-		texte(b, { Name = "Nom", Position = UDim2.fromOffset(4, 83), Size = UDim2.new(1, -8, 0, 16), ZIndex = 3, TextSize = 12, FontFace = Style.Titre, Text = T(a.id) })
+		texte(b, { Name = "Nom", Position = UDim2.fromOffset(4, 83), Size = UDim2.new(1, -8, 0, 16), ZIndex = 3, TextSize = if serre then 11 else 12, FontFace = Style.Titre, Text = T(a.id) })
+		local stock = a.usages and texte(b, { Name = "Stock", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -9, 0, 7), Size = UDim2.fromOffset(34, 20), TextSize = 16, FontFace = Style.Titre, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 4 })
+		if stock then
+			Style.lisere(stock, 2.2)
+		end
 		local pied = creer("Frame", { Name = "Pied", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -8), Size = UDim2.new(1, -20, 0, 22), ZIndex = 3, BackgroundColor3 = Style.Encre, BackgroundTransparency = 0.25, BorderSizePixel = 0 }, b)
 		Style.arrondir(pied, 5)
-		local p = Style.piece(pied, 18, UDim2.new(0, 16, 0.5, 0))
+		local p = (if a.fragments then Style.fragment else Style.piece)(pied, 18, UDim2.new(0, 16, 0.5, 0))
 		local prix = texte(pied, { Name = "Prix", Size = UDim2.fromScale(1, 1), TextSize = 13, FontFace = Style.Titre })
 		local taille = creer("UIScale", {}, b)
 		b.Activated:Connect(function()
@@ -4486,17 +4827,25 @@ local function garnir(rayon)
 			animer(taille, 0.25, { Scale = 1 }, Enum.EasingStyle.Quint)
 			choisir(a)
 		end)
-		cartes[i] = { bouton = b, article = a, dore = dore, prix = prix, piece = p }
+		cartes[i] = { bouton = b, article = a, dore = dore, prix = prix, piece = p, stock = stock }
 	end
 	habiller(rayon)
 	choisir(rayon.articles[1])
 end
 Boutique.garnir = garnir
+-- string.upper ne connaît pas les accents
+local ACCENTS = { ["é"] = "É", ["î"] = "Î", ["ü"] = "Ü", ["ä"] = "Ä" }
+local function majuscules(mot)
+	for petit, grand in ACCENTS do
+		mot = string.gsub(mot, petit, grand)
+	end
+	return string.upper(mot)
+end
 local ordre = table.clone(RAYONS)
 table.insert(ordre, 1, table.remove(ordre)) -- les exclusivités d'abord
 for i, r in ordre do
 	local etoile = r.cle == "Exclusifs"
-	onglets[r.cle] = Style.bouton(entete, { Name = r.cle, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, if etoile then 198 else 240 + (i - 2) * 66, 0.5, 3), Size = UDim2.fromOffset(if etoile then 40 else 64, 34), Text = if etoile then "★" else T(r.cle), TextSize = if etoile then 19 else 11, TextColor3 = if etoile then Style.Or else Style.Ivoire }, false, function()
+	onglets[r.cle] = Style.bouton(entete, { Name = r.cle, Position = UDim2.fromOffset(if etoile then 14 else 68 + (i - 2) * 110, 60), Size = UDim2.fromOffset(if etoile then 48 else 104, 38), Text = if etoile then "★" else majuscules(T(r.cle)), TextSize = if etoile then 21 else 13, TextColor3 = if etoile then Style.Or else Style.Ivoire }, false, function()
 		clic()
 		garnir(r)
 	end)
@@ -4510,7 +4859,11 @@ acheter.Activated:Connect(function()
 		Boutique.versRoue()
 		return
 	end
-	if possede(choisi.id) or (moi:GetAttribute("Pieces") or 0) >= choisi.prix then
+	local assez = (moi:GetAttribute(if choisi.fragments then "Fragments" else "Pieces") or 0) >= (choisi.fragments or choisi.prix)
+	if choisi.usages and assez and (moi:GetAttribute("Stock" .. choisi.id) or 0) < Config.StockMax then
+		SonsArmes.ramasser("Piece")
+	end
+	if possede(choisi.id) or assez then
 		Action:FireServer(choisi.id)
 	end
 end)
@@ -4519,11 +4872,12 @@ moi.AttributeChanged:Connect(Boutique.actualiser)
 
 function Boutique.ouvrir(oui)
 	voile.Visible = oui
+	taire()
 	if oui then
 		habiller(rayonActif)
 		choisir(choisi)
 		local e = workspace.CurrentCamera.ViewportSize
-		local s = math.clamp(math.min((e.Y - 24) / 364, (e.X - 40) / 750), 0.55, 1.35)
+		local s = math.clamp(math.min((e.Y - 14) / 428, (e.X - 40) / 750), 0.55, 1.35)
 		echelle.Scale = s * 0.9
 		animer(echelle, 0.3, { Scale = s }, Enum.EasingStyle.Quint)
 	end
@@ -4542,6 +4896,8 @@ function Boutique.image(t)
 	elseif rayonActif.cle == "Epees" then
 		local a = 0.35 + math.sin(t * 0.7) * 0.6
 		cam.CFrame = CFrame.lookAt(Vector3.new(math.sin(a) * 14, 4.6, -math.cos(a) * 14), Vector3.new(0, 3.3, -0.6))
+	elseif rayonActif.cle == "Danses" then
+		cam.CFrame = CFrame.lookAt(Vector3.new(math.sin(t * 0.4) * 5, 4.4, -13.5), Vector3.new(0, 2.8, 0))
 	elseif rayonActif.cle == "Trainees" then
 		local a = 1.15 + math.sin(t * 0.6) * 0.35
 		cam.CFrame = CFrame.lookAt(Vector3.new(-math.sin(a) * 17, 6.4, 2 - math.cos(a) * 17), Vector3.new(0, 2.9, 2.4))
@@ -4729,6 +5085,45 @@ function Effets.impact(pos, force)
 end
 
 -- Coup d'épée : un disque de lumière qui s'ouvre jusqu'à la portée réelle du coup
+-- « +5 » qui s'envole de la pièce ramassée
+function Effets.gain(pos, mot, couleur)
+	local p = invisible("Gain", CFrame.new(pos))
+	local b = creer("BillboardGui", { Name = "Gain", Size = UDim2.fromOffset(120, 40), StudsOffsetWorldSpace = Vector3.new(0, 1.5, 0), AlwaysOnTop = true }, p)
+	local t = Style.texte(b, { Size = UDim2.fromScale(1, 1), Text = mot, TextSize = 26, FontFace = Style.Titre, TextColor3 = couleur })
+	Style.lisere(t, 2.5)
+	animer(b, 0.7, { StudsOffsetWorldSpace = Vector3.new(0, 5, 0) })
+	animer(t, 0.7, { TextTransparency = 1 })
+	task.delay(0.75, function()
+		p:Destroy()
+	end)
+end
+-- Les pièces et les fragments de la piste tournent sur eux-mêmes
+local tournants = {} -- [modèle] = { centre, pièces }
+function Effets.butin(t)
+	local dossier = workspace:FindFirstChild("Butin")
+	for m in tournants do
+		if not m.Parent then
+			tournants[m] = nil
+		end
+	end
+	for _, m in if dossier then dossier:GetChildren() else {} do
+		local v = tournants[m]
+		if not v then
+			local centre = m:GetAttribute("Centre")
+			v = { centre = centre, pieces = {} }
+			for _, p in m:GetChildren() do
+				if p:IsA("BasePart") and p.Name ~= "Rayon" then
+					table.insert(v.pieces, { p, CFrame.new(centre):Inverse() * p.CFrame })
+				end
+			end
+			tournants[m] = v
+		end
+		local cf = CFrame.new(v.centre + Vector3.new(0, math.sin(t * 2 + v.centre.X) * 0.3, 0)) * CFrame.Angles(0, t * 2.2 + v.centre.Z, 0)
+		for _, c in v.pieces do
+			c[1].CFrame = cf * c[2]
+		end
+	end
+end
 function Effets.coup(pos, portee, couleur)
 	local onde = creer("Part", { Name = "Onde", Shape = Enum.PartType.Cylinder, Anchored = true, CanCollide = false, CanTouch = false, CanQuery = false, CastShadow = false, Material = Enum.Material.Neon, Color = couleur, Transparency = 0.45, Size = Vector3.new(0.1, 3, 3), CFrame = CFrame.new(pos.X, 0.35, pos.Z) * CFrame.Angles(0, 0, math.pi / 2) }, workspace)
 	animer(onde, 0.35, { Size = Vector3.new(0.1, portee * 2, portee * 2), Transparency = 1 })
@@ -5417,6 +5812,16 @@ function Lobby.spectateur()
 	end
 	return vu and vu.Name
 end
+-- Quelqu'un danse en musique tout près
+function Lobby.musiqueProche(pos)
+	for _, j in game:GetService("Players"):GetPlayers() do
+		local r = j.Character and j.Character:FindFirstChild("HumanoidRootPart")
+		if r and r:FindFirstChild("MusiqueDanse") and (r.Position - pos).Magnitude < 60 then
+			return true
+		end
+	end
+	return false
+end
 return Lobby
 ]]></string>
           </Properties>
@@ -5615,7 +6020,13 @@ local tuilePause, motPause = Style.tuile(menu, "Pause", 88, 80, T("MotPause"), f
 	versServeur:FireServer("Pause")
 end)
 Style.anime(tuilePause, "Sablier", 62, UDim2.new(0.5, 0, 0, 22), 5)
-local solde = Style.porteMonnaie(menu, "Solde", { Position = UDim2.fromOffset(0, 160), Size = UDim2.fromOffset(168, 36) })
+local solde = Style.porteMonnaie(menu, "Solde", { Position = UDim2.fromOffset(0, 160), Size = UDim2.fromOffset(98, 34) })
+local fragments = Style.porteMonnaie(menu, "Fragments", { Position = UDim2.fromOffset(102, 160), Size = UDim2.fromOffset(66, 34) }, true)
+-- Pendant la course, la même bourse en haut à gauche : elle bat à chaque pièce ramassée
+local enPiste = creer("Frame", { Name = "Bourses", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 16, 0.17, 0), Size = UDim2.fromOffset(170, 34), BackgroundTransparency = 1, Visible = false }, gui)
+local soldePiste = Style.porteMonnaie(enPiste, "Solde", { Size = UDim2.fromOffset(98, 34) })
+local fragmentsPiste = Style.porteMonnaie(enPiste, "Fragments", { Position = UDim2.fromOffset(102, 0), Size = UDim2.fromOffset(66, 34) }, true)
+local battement = creer("UIScale", {}, enPiste)
 -- Grand bouton pour entrer dans la partie déjà lancée
 local function entrer()
 	if (workspace:GetAttribute("Traversee") or 0) > 0 then
@@ -5674,6 +6085,11 @@ local function actualiserEquipement()
 	for attribut, c in cases do
 		local a = Config.porte(moi, attribut)
 		c.nom.Text, c.changer.Text = if a then T(a.id) else "—", T(if a then "Changer" else "Choisir")
+		if a and a.usages then
+			local n = moi:GetAttribute("Stock" .. a.id) or 0
+			c.changer.Text = "x" .. n .. "  ·  " .. T(if n > 0 then "Changer" else "Racheter")
+			c.changer.TextColor3 = if n > 0 then Color3.fromRGB(214, 216, 226) else Style.Corail
+		end
 		c.vue.Visible = a ~= nil and a.invention == true
 		c.image.Image = if a and a.image then "rbxthumb://type=Asset&id=" .. a.image .. "&w=150&h=150" else ""
 		if c.vue.Visible then
@@ -5695,7 +6111,8 @@ local function actualiserSolde()
 		end
 	end
 	actualiserEquipement()
-	solde.Text = tostring(moi:GetAttribute("Pieces") or 0)
+	solde.Text, fragments.Text = tostring(moi:GetAttribute("Pieces") or 0), tostring(moi:GetAttribute("Fragments") or 0)
+	soldePiste.Text, fragmentsPiste.Text = solde.Text, fragments.Text
 	Boutique.actualiser()
 	pastille.Visible = Boutique.nouveaute
 	pastilleRoue.Visible = EcranRoue.offert()
@@ -5713,7 +6130,7 @@ Style.image(boutonEsquive, "Anneau", { AnchorPoint = Vector2.new(0.5, 0.5), Posi
 -- Le bouton se remplit de bas en haut pendant la recharge
 local GRIS = Color3.fromRGB(44, 48, 60)
 local jauge = creer("UIGradient", { Rotation = 90, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, GRIS), ColorSequenceKeypoint.new(0.499, GRIS), ColorSequenceKeypoint.new(0.5, Color3.fromRGB(52, 128, 214)), ColorSequenceKeypoint.new(1, Color3.fromRGB(14, 48, 104)) }) }, boutonEsquive)
-local motEsquive = texte(boutonEsquive, { Name = "Mot", Size = UDim2.fromScale(1, 1), TextSize = 19, FontFace = Style.Titre })
+local motEsquive = texte(boutonEsquive, { Name = "Mot", Size = UDim2.fromScale(1, 1), TextSize = 19, FontFace = Style.Titre, Text = T("Esquive") })
 Style.lisere(motEsquive, 2.5)
 local elan, derniereDir, finEsquive, pret, dirEsquive = 0, Vector3.zero, 0, 0, Vector3.zero
 local plat = Vector3.new(1, 0, 1)
@@ -5735,18 +6152,15 @@ end
 local function esquiver()
 	local h, r = perso()
 	local v = Config.Vitesse[role()]
-	if not h or not r or not v or os.clock() < pret or etourdi() or not enCourse() then
+	if not h or not r or not v or role() ~= "Coureur" or os.clock() < pret or etourdi() or not enCourse() then
 		return
 	end
 	local avant = camera.CFrame.LookVector * plat
 	avant = if avant.Magnitude > 0.01 then avant.Unit else Vector3.new(0, 0, -1)
 	local droite = Vector3.new(-avant.Z, 0, avant.X)
-	if role() == "Chasseur" then -- bond vers l'avant
-		dirEsquive = if h.MoveDirection.Magnitude > 0.1 then h.MoveDirection.Unit else avant
-	else -- pas de côté, du côté où l'on penche
-		local penche = h.MoveDirection:Dot(droite)
-		dirEsquive = droite * (if math.abs(penche) > 0.15 then math.sign(penche) elseif math.random() < 0.5 then -1 else 1)
-	end
+	-- Un pas de côté, du côté où l'on penche
+	local penche = h.MoveDirection:Dot(droite)
+	dirEsquive = droite * (if math.abs(penche) > 0.15 then math.sign(penche) elseif math.random() < 0.5 then -1 else 1)
 	pret, finEsquive = os.clock() + v.recharge, os.clock() + v.duree
 	jouer("Elan", 0.7)
 end
@@ -5779,17 +6193,23 @@ local function rond(nom, taille, position, haut, bas)
 	Style.lisere(mot, 2.5)
 	return b, g, image, vue, mot, cam
 end
-local boutonCoup, jaugeCoup, _, vueCoup, _, camCoup = rond("Frapper", 88, UDim2.new(1, -20, 1, -112), Color3.fromRGB(176, 52, 44), Color3.fromRGB(82, 14, 18))
-local boutonAiles, jaugeAiles, imageAiles = rond("Voler", 76, UDim2.new(1, -128, 1, -150), Color3.fromRGB(70, 128, 190), Color3.fromRGB(18, 48, 100))
+local boutonCoup, jaugeCoup, _, vueCoup, _, camCoup = rond("Frapper", 104, UDim2.new(1, -116, 1, -34), Color3.fromRGB(176, 52, 44), Color3.fromRGB(82, 14, 18))
+local boutonAiles, jaugeAiles, imageAiles = rond("Voler", 80, UDim2.new(1, -24, 1, -118), Color3.fromRGB(70, 128, 190), Color3.fromRGB(18, 48, 100))
 local boutonObjet, jaugeObjet, _, vueObjet, motObjet, camObjet = rond("Objet", 84, UDim2.new(1, -234, 1, -44), Color3.fromRGB(48, 150, 96), Color3.fromRGB(10, 66, 40))
+local boutonDanse, _, imageDanse = rond("Danser", 92, UDim2.new(1, -24, 1, -118), Color3.fromRGB(150, 60, 170), Color3.fromRGB(64, 18, 92))
 local pretAiles = 0
+local function danser()
+	if auLobby and boutonDanse.Visible then
+		versServeur:FireServer("Danser")
+	end
+end
 local function resteCoup()
 	return math.max(0, (moi:GetAttribute("Recharge") or 0) - workspace:GetServerTimeNow())
 end
 local function frapper()
 	local h, r = perso()
 	local arme = Config.porte(moi, "Arme")
-	if not h or not r or not arme or resteCoup() > 0 or etourdi() or not enCourse() or moi:GetAttribute("Arrive") then
+	if not h or not r or not arme or role() ~= "Chasseur" or resteCoup() > 0 or etourdi() or not enCourse() then
 		return
 	end
 	Pouvoir:FireServer()
@@ -5820,7 +6240,7 @@ local function utiliser()
 		jouer("Elan", 0.7, 1.2)
 	end
 end
-for b, action in { [boutonCoup] = frapper, [boutonAiles] = voler, [boutonObjet] = utiliser } do
+for b, action in { [boutonCoup] = frapper, [boutonAiles] = voler, [boutonObjet] = utiliser, [boutonDanse] = danser } do
 	b.InputBegan:Connect(function(e)
 		if e.UserInputType == Enum.UserInputType.Touch or e.UserInputType == Enum.UserInputType.MouseButton1 then
 			action()
@@ -5837,12 +6257,14 @@ UserInputService.InputBegan:Connect(function(e, pris)
 		voler()
 	elseif e.KeyCode == Enum.KeyCode.R or e.KeyCode == Enum.KeyCode.ButtonL1 then
 		utiliser()
+	elseif e.KeyCode == Enum.KeyCode.G or e.KeyCode == Enum.KeyCode.ButtonB then
+		danser()
 	end
 end)
 local function montrerPouvoirs()
 	local arme, ailes, objet = Config.porte(moi, "Arme"), Config.porte(moi, "Ailes"), Config.porte(moi, "Objet", "ObjetEnJeu")
 	local libre = enCourse() and not moi:GetAttribute("Arrive")
-	boutonCoup.Visible, boutonAiles.Visible = libre and arme ~= nil, libre and ailes ~= nil
+	boutonCoup.Visible, boutonAiles.Visible = libre and arme ~= nil and role() == "Chasseur", libre and ailes ~= nil
 	imageAiles.Image = if ailes then "rbxthumb://type=Asset&id=" .. ailes.image .. "&w=150&h=150" else ""
 	if arme then
 		Inventions.exposer(arme.id, vueCoup, camCoup, 0)
@@ -5863,7 +6285,7 @@ local function montrerPouvoirs()
 end
 
 ------------------------------------------------ annonces du serveur
-local CORAIL, VERT = Style.Corail, Color3.fromRGB(150, 245, 140)
+local CORAIL, VERT, VIOLET = Style.Corail, Color3.fromRGB(150, 245, 140), Color3.fromRGB(222, 160, 255)
 local piecesAvant = 0
 local RECUS = {
 	Lieu = function(nom)
@@ -5911,7 +6333,7 @@ local RECUS = {
 		jouer(if heros then "Heros" else "Touche", 0.6, if heros then 1 else 1.7)
 	end,
 	HerosPasse = function(nom)
-		annoncer(T("HerosPasse"), if moi.Name == nom then "+" .. T("Pieces", Config.Gains.Traversee + Config.Gains.Heros) else T("AVous"), VERT, 2.6)
+		annoncer(T("HerosPasse"), if moi.Name == nom then "+" .. T("Pieces", Config.Gains.Traversee + Config.Gains.Heros) .. "  +1 " .. T("Fragment") else T("AVous"), VERT, 2.6)
 		jouer("Foule", 0.6)
 		Effets.bouquet(3)
 	end,
@@ -5948,6 +6370,27 @@ local RECUS = {
 		annoncer(T("CoupReussi", n), nil, VERT, 1.2)
 		SonsArmes.impact()
 		jouer("Touche", 0.6, 1.3)
+	end,
+	Freine = function()
+		annoncer(T("Freine"), nil, CORAIL, 1.4)
+		jouer("Touche", 0.6, 0.8)
+	end,
+	Freines = function(n)
+		annoncer(T("Freines", n), nil, VERT, 1.2)
+		SonsArmes.impact()
+	end,
+	Butin = function(b)
+		SonsArmes.ramasser(if b.fragment then "Fragment" else "Piece")
+		Effets.gain(b.pos, "+" .. b.n, if b.fragment then VIOLET else Style.Or)
+		battement.Scale = 1.18
+		Interface.animer(battement, 0.3, { Scale = 1 }, Enum.EasingStyle.Quint)
+		if b.fragment then
+			annoncer(T("FragmentPris"), T("AideFragmentPris"), VIOLET, 2.4)
+		end
+	end,
+	FragmentLa = function()
+		annoncer(T("FragmentLa"), T("AideFragment"), VIOLET, 2.4)
+		SonsArmes.ramasser("Fragment")
 	end,
 	Bouclier = function()
 		annoncer(T("Bouclier"), T("AideBouclier"), Style.Or, 1.8)
@@ -6045,6 +6488,7 @@ RunService.RenderStepped:Connect(function(dt)
 	Interface.vote(phase == "Vote" and not panneau.Visible and not EcranRoue.panneau.Visible, camera.ViewportSize, t)
 	Effets.arrivee(enCourse() and monRole == "Coureur" and not moi:GetAttribute("Arrive"), if n % 2 == 1 then 1 else -1, t)
 	Effets.poussiere(t)
+	Effets.butin(t)
 	if auLobby or (Config.Ambiances[lieu] or {})[1] ~= nil and Config.Ambiances[lieu][1] < 19 then
 		prochainFeu = t + 2
 	elseif t > prochainFeu then
@@ -6100,6 +6544,9 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 	if t - derniereMinute > 1 then
 		derniereMinute = t
+		if sons.Attente then -- une danse en musique à côté, ou à l'essai dans la boutique : la musique du lobby s'efface
+			sons.Attente.Volume = if Boutique.ecoute() or (r and Lobby.musiqueProche(r.Position)) then 0.04 else 0.35
+		end
 		pastilleRoue.Visible = EcranRoue.offert() and not EcranRoue.tourne
 		if EcranRoue.panneau.Visible then
 			EcranRoue.actualiser()
@@ -6107,6 +6554,9 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 	local ferme = not panneau.Visible and not EcranRoue.panneau.Visible
 	menu.Visible = auLobby and ferme
+	local danse = Config.porte(moi, "Danse")
+	boutonDanse.Visible = menu.Visible and danse ~= nil and phase ~= "Vote"
+	imageDanse.Image = if danse then "rbxthumb://type=Asset&id=" .. danse.image .. "&w=150&h=150" else ""
 	rejoindre.Visible = auLobby and ferme and n > 0 and phase ~= "Resultats"
 	Boutique.image(t)
 	Style.tourner(t)
@@ -6130,11 +6580,11 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 	-- Élan : on accélère en ligne droite, on casse sa vitesse en changeant brusquement de direction
 	local v = Config.Vitesse[monRole]
-	boutonEsquive.Visible = v ~= nil and enCourse()
+	boutonEsquive.Visible = monRole == "Coureur" and enCourse()
+	enPiste.Visible = v ~= nil and not auLobby and not Final.actif
 	montrerPouvoirs()
 	equipement.Visible = ferme and (auLobby and phase ~= "Vote" and phase ~= "Resultats" or phase == "Tirage" or phase == "Pret" or phase == "Depart")
-	motEsquive.Text = T(if monRole == "Chasseur" then "Bond" else "Esquive")
-	jauge.Offset = Vector2.new(0, if v and t < pret then (pret - t) / v.recharge - 0.5 else -0.5)
+	jauge.Offset = Vector2.new(0, if v and v.recharge and t < pret then (pret - t) / v.recharge - 0.5 else -0.5)
 	if not h or not r then
 		return
 	end
@@ -6159,7 +6609,7 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 	if monRole == "Coureur" and (moi:GetAttribute("Turbo") or 0) > workspace:GetServerTimeNow() then
 		vitesse *= Config.Turbo
-	elseif monRole == "Chasseur" and (moi:GetAttribute("Ralenti") or 0) > workspace:GetServerTimeNow() then
+	elseif monRole == "Coureur" and (moi:GetAttribute("Ralenti") or 0) > workspace:GetServerTimeNow() then
 		vitesse *= Config.Lenteur
 	end
 	h.WalkSpeed = if Final.actif then 0 else vitesse
@@ -6181,7 +6631,7 @@ local SoundService = game:GetService("SoundService")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local creer = require(script.Parent:WaitForChild("Style")).creer
 local SonsArmes = { joues = 0 }
-local ORDRE = { "Nocturne", "Voltage", "Comete", "Glaciale", "Faucheuse", "Eclipse", "Abysse", "Solaris", "Ronce", "Infini", "Impact" }
+local ORDRE = { "Nocturne", "Voltage", "Comete", "Glaciale", "Faucheuse", "Eclipse", "Abysse", "Solaris", "Ronce", "Infini", "Impact", "Piece", "Fragment", "Portail" }
 local DUREE = 1.9
 -- Gardé prêt dès l'arrivée : le premier coup sonne sans attendre le chargement
 local modele = creer("Sound", { Name = "Armes", SoundId = "rbxassetid://" .. Config.Sons.Armes, PlaybackRegionsEnabled = true, RollOffMode = Enum.RollOffMode.InverseTapered, RollOffMinDistance = 16, RollOffMaxDistance = 130 }, SoundService)
@@ -6210,10 +6660,13 @@ end
 function SonsArmes.impact()
 	return lire("Impact", 0.8, 0.95 + math.random() * 0.1)
 end
+function SonsArmes.ramasser(nom)
+	return lire(nom, 0.7, if nom == "Piece" then 0.97 + math.random() * 0.1 else 1)
+end
 -- Dans la boutique : on entend l'arme qu'on regarde
 local apercu
 function SonsArmes.essayer(nom)
-	if apercu then
+	if apercu and apercu.Parent then
 		apercu:Stop()
 	end
 	apercu = lire(nom, 0.55, 1)
@@ -6287,6 +6740,7 @@ local IMAGES = {
 	Anneau = "134443450179181", -- cerclage des boutons ronds
 	Roue = "128686294749882",
 	Divers = "83338259504920",
+	Fragment = "81442178883908",
 	Piece = "128464756455975", -- planches de 16 vues : l'objet tourne
 	Coffre = "100004337719982",
 	LongueVue = "124538295550171",
@@ -6338,7 +6792,10 @@ function Style.piece(parent, t, position)
 	return Style.anime(parent, "Piece", t * 1.12, position, 11)
 end
 -- Pastille « pièce + nombre » ; renvoie le texte du nombre
-function Style.porteMonnaie(parent, nom, props)
+function Style.fragment(parent, t, position)
+	return Style.anime(parent, "Fragment", t * 1.12, position, 9)
+end
+function Style.porteMonnaie(parent, nom, props, fragments)
 	local base = { Name = nom, BackgroundColor3 = Style.Encre, BorderSizePixel = 0 }
 	for cle, v in props do
 		base[cle] = v
@@ -6347,7 +6804,8 @@ function Style.porteMonnaie(parent, nom, props)
 	Style.arrondir(f, 9)
 	Style.matiere(f, "Panneau", nil, 0.13)
 	local h = base.Size.Y.Offset
-	Style.piece(f, h, UDim2.new(0, h / 2 + 2, 0.5, 0))
+	local icone = if fragments then Style.fragment else Style.piece
+	icone(f, h, UDim2.new(0, h / 2 + 2, 0.5, 0))
 	return Style.texte(f, { Name = "Nombre", Position = UDim2.fromOffset(h + 4, 0), Size = UDim2.new(1, -h - 12, 1, 0), TextSize = h * 0.54, FontFace = Style.Titre, Text = "0" })
 end
 

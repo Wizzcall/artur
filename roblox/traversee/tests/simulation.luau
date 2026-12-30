@@ -290,6 +290,7 @@ end)
 local fini, erreurTest = xpcall(function()
 	local Shared = jeu:GetService("ReplicatedStorage").Shared
 	local Config = executer(Shared.Config)
+	if process.args[1] ~= "apercu" then Config.Butin.pieces, Config.Butin.chance = 0, 0 end -- semé plus tard, pour des comptes exacts
 	local Textes = executer(Shared.Textes)
 	cacheModules[Shared.Config:GetFullName()], cacheModules[Shared.Textes:GetFullName()] = Config, Textes
 	for cle, t in Textes.Mots do
@@ -298,7 +299,7 @@ local fini, erreurTest = xpcall(function()
 	for _, r in Config.Rayons do for _, t in r.articles do if not Textes.Mots[t.id] or (t.invention and not Textes.Mots["Effet" .. t.id]) then verifier("nom de " .. t.id, false) end end end
 	local langue = Textes.Langue
 	Textes.Langue = 1
-	verifier("textes à plusieurs valeurs", Textes.lire("EffetNocturne", 2.6, 17, 10) == "Étourdit autour de toi 2.6 s\nPortée 17 · toutes les 10 s" and Textes.lire("EffetPiege", 2, 3) == "Pose un piège : étourdit 3 s\n2 fois par manche" and Textes.lire("EffetBonus", 50) == "+50 % de pièces")
+	verifier("textes à plusieurs valeurs", Textes.lire("EffetNocturne", 2.6, 17, 10) == "Ralentit les coureurs autour 2.6 s\nPortée 17 · toutes les 10 s" and Textes.lire("EffetPiege", 2, 3) == "Pose un piège : étourdit 3 s\n2 max par manche · se consomme" and Textes.lire("EffetBonus", 50) == "+50 % de pièces")
 	Textes.Langue = langue
 	verifier("langues", Textes.depuisLocale("fr-fr") == 1 and Textes.depuisLocale("de-de") == 3 and Textes.depuisLocale("pt-br") == 2)
 	ws.CurrentCamera.ViewportSize = roblox.Vector2.new(844, 390)
@@ -312,10 +313,11 @@ local fini, erreurTest = xpcall(function()
 	for _, nom in Config.Lieux do
 		verifier("nom du lieu " .. nom, Textes.Mots[nom] ~= nil)
 		Carte.charger(nom)
+		local annonce = ws:GetAttribute("Lieu") -- tout de suite : le vote peut finir pendant le comptage
 		local n = 0
 		for _, p in champ:GetDescendants() do if p:IsA("BasePart") then n += 1 end end
 		print("  " .. nom .. " : " .. n .. " pièces")
-		verifier("décor léger, lieu annoncé, vignette", n < 3900 and (ws:GetAttribute("Lieu") == nom or process.args[1] == "apercu") and Config.Vignettes[nom] ~= nil)
+		verifier("décor léger, lieu annoncé, vignette", n < 3900 and (annonce == nom or process.args[1] == "apercu") and Config.Vignettes[nom] ~= nil)
 		local gene = 0 -- rien du décor lointain ne doit empiéter sur la piste
 		for _, p in champ:GetDescendants() do
 			if p:IsA("BasePart") and p.Parent.Name ~= "Flotte" then -- le traîneau vole bien au-dessus
@@ -410,10 +412,11 @@ local fini, erreurTest = xpcall(function()
 		vraiTask.wait(0.05)
 		local gb = gui.Boutique
 		gb.Visible = true
-		for _, r in { "Exclusifs", "Epees", "Objets", "Ailes", "Chapeaux", "Trainees" } do
+		gb.Fenetre:FindFirstChildOfClass("UIScale").Scale = (390 - 14) / 428
+		for _, r in { "Exclusifs", "Epees", "Objets", "Ailes", "Chapeaux", "Trainees", "Danses" } do
 			gb.Fenetre.Entete[r].Activated:Fire()
 			vraiTask.wait(0.03)
-			gb.Fenetre.Grille[({ Exclusifs = "Solaris", Epees = "Eclipse", Objets = "Soin", Ailes = "AilesMinuit", Chapeaux = "Couronne2027", Trainees = "Arc" })[r]].Activated:Fire()
+			gb.Fenetre.Grille[({ Exclusifs = "Solaris", Epees = "Eclipse", Danses = "DanseFloss", Objets = "Soin", Ailes = "AilesMinuit", Chapeaux = "Couronne2027", Trainees = "Arc" })[r]].Activated:Fire()
 			vraiTask.wait(0.03)
 			gui.Boutique.Visible, gui.Menu.Visible, gui.Equipement.Visible = true, false, false
 			ecran("rayon_" .. r)
@@ -429,7 +432,7 @@ local fini, erreurTest = xpcall(function()
 		attendre(function() return gui.Question.Visible end, 60)
 		vraiTask.wait(0.05)
 		gui.Question.Visible, gui.Equipement.Visible, gui.Vote.Visible, gui.Menu.Visible = true, false, false, false
-		gui.Esquive.Visible, gui.Frapper.Visible, gui.Voler.Visible, gui.Objet.Visible = false, false, false, false
+		gui.Esquive.Visible, gui.Frapper.Visible, gui.Voler.Visible, gui.Objet.Visible, gui.Danser.Visible = false, false, false, false, false
 		ecran("question")
 		gui.Question.Visible = false
 		jeu:GetService("ReplicatedStorage").Decision.OnServerEvent:Fire(a, "Heros")
@@ -437,9 +440,15 @@ local fini, erreurTest = xpcall(function()
 		a:SetAttribute("Arme", "Eclipse")
 		a:SetAttribute("ObjetEnJeu", "Piege")
 		a:SetAttribute("Usages", 2)
-		attendre(function() return ws:GetAttribute("Phase") == "Heros" end, 25)
-		vraiTask.wait(0.05)
-		ecran("jeu")
+		for i, role in { "Coureur", "Chasseur" } do
+			gui.Question.Visible = false
+			a:SetAttribute("Role", role)
+			a:SetAttribute("Arrive", false)
+			ws:SetAttribute("Phase", "Course")
+			ws:SetAttribute("Fin", horloge() + 32)
+			vraiTask.wait(0.03)
+			ecran(if i == 1 then "jeu" else "jeu2")
+		end
 		attendre(function() return gui.Final.Visible end, 200)
 		vraiTask.wait(0.12)
 		ecran("note")
@@ -501,7 +510,7 @@ local fini, erreurTest = xpcall(function()
 						vraiTask.wait(0.1 / VITESSE)
 					end
 					vraiTask.wait(0.5 / VITESSE)
-					if a:GetAttribute("Pieces") == avant + 40 and devant == 0 then heroique += 1 else faux += 1 print("  héros :", a:GetAttribute("Pieces"), avant, devant) end
+					if a:GetAttribute("Pieces") == avant + 40 and a:GetAttribute("Fragments") > 0 and devant == 0 then heroique += 1 else faux += 1 print("  héros :", a:GetAttribute("Pieces"), avant, devant) end
 				end
 			elseif ws:GetAttribute("Phase") == "Decision" and gui.Question.Visible then
 				faux += 1
@@ -555,12 +564,41 @@ local fini, erreurTest = xpcall(function()
 	Action.OnServerEvent:Fire(a, "Lune")
 	verifier("traînée retirée sans repayer", a:GetAttribute("Trainee") == "" and a:GetAttribute("Pieces") == 80 and ra:FindFirstChild("Trainee") == nil)
 	local Donnees = cacheModules[jeu:GetService("ServerScriptService").Server.Donnees:GetFullName()]
-	Donnees.gagner(a, 3000)
+	-- Danse : achetée, faite au lobby en musique, arrêtée quand on bouge
+	Donnees.gagner(a, 700)
+	Action.OnServerEvent:Fire(a, "DanseFloss")
+	verifier("bouton DANSER", a:GetAttribute("Danse") == "DanseFloss" and a:GetAttribute("Pieces") == 80 and attendre(function() return gui.Danser.Visible or ws:GetAttribute("Phase") == "Vote" end, 2))
+	local versDanse = jeu:GetService("ReplicatedStorage").Lobby.OnServerEvent
+	versDanse:Fire(a, "Danser")
+	local sonDanse = ra:FindFirstChild("MusiqueDanse")
+	verifier("danse en musique", sonDanse ~= nil and sonDanse.IsPlaying and string.find(sonDanse.SoundId, "1843468325") ~= nil)
+	ra.CFrame = ra.CFrame + Vector3.new(6, 0, 0)
+	verifier("bouger arrête la danse", attendre(function() return ra:FindFirstChild("MusiqueDanse") == nil end, 2))
+	-- Objets : à l'unité, neuf au plus ; les choisir ne coûte rien
+	verifier("trois kits offerts", a:GetAttribute("StockSoin") == 3)
+	Donnees.gagner(a, 40 * 7)
+	for _ = 1, 8 do Action.OnServerEvent:Fire(a, "Soin") end
+	verifier("objets : neuf au plus", a:GetAttribute("StockSoin") == 9 and a:GetAttribute("Pieces") == 80 + 40)
+	Action.OnServerEvent:Fire(a, "Teleporteur")
+	Action.OnServerEvent:Fire(a, "Teleporteur")
+	verifier("objets : une pièce de moins, rien de plus", a:GetAttribute("StockTeleporteur") == 1 and a:GetAttribute("Pieces") == 30 and a:GetAttribute("Objet") == "Soin")
+	Action.OnServerEvent:Fire(a, "Bulle", "Porter")
+	verifier("objets : on ne porte pas ce qu'on n'a pas", a:GetAttribute("Objet") == "Soin")
+	Action.OnServerEvent:Fire(a, "Teleporteur", "Porter")
+	verifier("objets : porter", a:GetAttribute("Objet") == "Teleporteur" and a:GetAttribute("Pieces") == 30)
+	Action.OnServerEvent:Fire(a, "Soin", "Porter")
+	Donnees.gagner(a, 50)
+	-- Article rare : seulement contre des fragments
+	Donnees.gagner(a, 9000)
+	Donnees.modifier(a, function(d) d.Fragments = 6 end)
+	Action.OnServerEvent:Fire(a, "Couronne2027")
+	verifier("rare : refusé avec six fragments et 9000 pièces", a:GetAttribute("Chapeau") == "" and a:GetAttribute("Pieces") == 9080)
+	Donnees.modifier(a, function(d) d.Fragments, d.Pieces = 7, 80 end)
 	gui.Boutique.Visible = true
 	Action.OnServerEvent:Fire(a, "Couronne2027")
 	verifier("confettis à l'achat", attendre(function() return gui.Boutique:FindFirstChild("Confettis") ~= nil end, 2))
 	gui.Boutique.Visible = false
-	verifier("chapeau acheté et porté", a:GetAttribute("Chapeau") == "Couronne2027" and a:GetAttribute("Pieces") == 80 and a:GetAttribute("Trainee") == "")
+	verifier("chapeau acheté et porté", a:GetAttribute("Chapeau") == "Couronne2027" and a:GetAttribute("Fragments") == 0 and a:GetAttribute("Pieces") == 80 and a:GetAttribute("Trainee") == "")
 	local Costume = cacheModules[jeu:GetService("ServerScriptService").Server.Costume:GetFullName()]
 	Costume.enlever(a.Character)
 	local function porte(nom) return a.Character:FindFirstChild(nom) ~= nil end
@@ -593,14 +631,14 @@ local fini, erreurTest = xpcall(function()
 	bq.Entete.Objets.Activated:Fire()
 	vraiTask.wait(0.02)
 	verifier("vitrine des objets", bq.Vitrine:FindFirstChild("Dessin") ~= nil and bq.Vitrine.Dessin.Invention:GetAttribute("Objet") == "Soin" and not bq.Vitrine.Vue.Visible)
-	for _, r in { "Ailes", "Chapeaux", "Trainees", "Epees" } do
+	for _, r in { "Ailes", "Chapeaux", "Trainees", "Danses", "Epees" } do
 		bq.Entete[r].Activated:Fire()
 		vraiTask.wait(0.02)
 		local monde = bq.Vitrine.Vue:FindFirstChildOfClass("WorldModel")
 		local m = monde and monde:FindFirstChildOfClass("Model")
 		local n = 0
 		for _, o in if m then m:GetChildren() else {} do if o:IsA("Accessory") or o.Name == "Epee" then n += 1 end end
-		verifier("essayage " .. r, m ~= nil and #monde:GetChildren() == 1 and bq.Vitrine.Vue.Visible and bq.Vitrine:FindFirstChild("Dessin") == nil and (if r == "Trainees" then n == 0 and bq.Vitrine.Vue:FindFirstChild("Essai") ~= nil else n == 1))
+		verifier("essayage " .. r, m ~= nil and #monde:GetChildren() == 1 and bq.Vitrine.Vue.Visible and bq.Vitrine:FindFirstChild("Dessin") == nil and (if r == "Trainees" then n == 0 and bq.Vitrine.Vue:FindFirstChild("Essai") ~= nil elseif r == "Danses" then n == 0 else n == 1))
 	end
 	buste:Destroy() paume:Destroy()
 	local art = jeu:GetService("ReplicatedStorage").Articles
@@ -654,18 +692,11 @@ local fini, erreurTest = xpcall(function()
 		return n
 	end
 	if a:GetAttribute("Role") == "Coureur" and chasseur then
-		-- Épée : à 7 pas (hors de portée de la main), le coup étourdit ; le second est refusé pendant la recharge
-		verifier("bouton FRAPPER visible", attendre(function() return gui.Frapper.Visible and not gui.Voler.Visible end, 2))
-		local frappe = attendre(function()
-			if chasseur.Parent then ra.CFrame = chasseur.HumanoidRootPart.CFrame * CFrame.new(7, 0, 0) end
-			Pouvoir.OnServerEvent:Fire(a)
-			return recu("CoupReussi") == 1 or (a:GetAttribute("Recharge") or 0) > horloge() + 1
-		end, 3)
-		vraiTask.wait()
-		verifier("coup d'épée : attrapeur étourdi", frappe and recu("CoupReussi") == 1 and chasseur:FindFirstChild("Etoiles") ~= nil)
-		local fin = a:GetAttribute("Recharge")
+		-- Coureuse : elle esquive mais ne frappe pas
+		verifier("coureur : ESQUIVE, pas de FRAPPER", attendre(function() return gui.Esquive.Visible and not gui.Frapper.Visible and not gui.Voler.Visible end, 2))
+		if chasseur.Parent then ra.CFrame = chasseur.HumanoidRootPart.CFrame * CFrame.new(7, 0, 0) end
 		Pouvoir.OnServerEvent:Fire(a)
-		verifier("recharge respectée", a:GetAttribute("Recharge") == fin and fin > horloge())
+		verifier("coureur : son coup est refusé", (a:GetAttribute("Recharge") or 0) == 0 and chasseur:FindFirstChild("Etoiles") == nil)
 		ra.CFrame = CFrame.new(0, 3, -130)
 		attendre(function()
 			if chasseur.Parent then ra.CFrame = chasseur.HumanoidRootPart.CFrame end
@@ -676,13 +707,14 @@ local fini, erreurTest = xpcall(function()
 	end
 	-- Kit de soin : touchée, elle repart ; une seule fois par manche
 	Pouvoir.OnServerEvent:Fire(a, "Objet")
-	verifier("kit de soin : elle court à nouveau", a:GetAttribute("Role") == "Coureur" and not a.Character:FindFirstChild("Tenue") and recu("Revenu") == 1 and a:GetAttribute("Usages") == 0 and a.Character:FindFirstChild("Bulle") ~= nil)
+	verifier("kit de soin : elle court à nouveau", a:GetAttribute("Role") == "Coureur" and not a.Character:FindFirstChild("Tenue") and recu("Revenu") == 1 and a:GetAttribute("Usages") == 0 and a:GetAttribute("StockSoin") == 8 and a.Character:FindFirstChild("Bulle") ~= nil)
 	attendre(function()
 		for _, m in ws:GetChildren() do if m:FindFirstChild("Tenue") and m ~= a.Character then ra.CFrame = m.HumanoidRootPart.CFrame end end
 		return a:GetAttribute("Role") == "Chasseur"
 	end, 20)
 	Pouvoir.OnServerEvent:Fire(a, "Objet")
 	verifier("touchée : elle devient chasseur", a:GetAttribute("Role") == "Chasseur" and a.Character:FindFirstChild("Tenue") ~= nil)
+	verifier("attrapeur : FRAPPER, pas d'ESQUIVE", attendre(function() return gui.Frapper.Visible and not gui.Esquive.Visible or ws:GetAttribute("Phase") ~= "Course" end, 2))
 	verifier("et reste étourdie un instant", (a:GetAttribute("Etourdi") or 0) > horloge() - 1)
 	local b = ajouter("Bruno", 2, "de-de")
 	verifier("arrivée en pleine manche : elle attend au lobby", not attendre(function() return b:GetAttribute("Role") == "Chasseur" end, 2))
@@ -734,6 +766,7 @@ local fini, erreurTest = xpcall(function()
 		versLobby:Fire(b, "Rejoindre")
 		verifier("le portail fait entrer du côté des attrapeurs", attendre(function() return b:GetAttribute("Role") == "Chasseur" and not b:GetAttribute("Pause") end, 3))
 	else print("  (manche finie avant l'entrée de Bruno)") end
+	-- Pièces et fragment sur la piste (semés à la manche suivante, ramassés en courant)
 	-- Alice chasse : elle attrape un robot
 	attendre(function() return horloge() > (a:GetAttribute("Etourdi") or 0) + 0.3 end, 5)
 	local avant, prises = a:GetAttribute("Pieces"), false
@@ -756,12 +789,15 @@ local fini, erreurTest = xpcall(function()
 		for _, m in ws:GetChildren() do
 			local r = m:FindFirstChild("HumanoidRootPart")
 			if r and m:FindFirstChildOfClass("Humanoid") and not m:FindFirstChild("Tenue") and math.abs(r.CFrame.Position.Z) < 110 then
-				ra.CFrame = r.CFrame * CFrame.new(6, 0, 0)
+				ra.CFrame = r.CFrame * CFrame.new(5.5, 0, 0)
 				Pouvoir.OnServerEvent:Fire(a)
 				loin = true
 				if a:GetAttribute("Pieces") < av + 15 then
 					print("  cible " .. m.Name .. " z " .. r.CFrame.Position.Z .. " bulle " .. tostring(m:FindFirstChild("Bulle") ~= nil) .. " phase " .. ws:GetAttribute("Phase") .. " alice " .. tostring(a:GetAttribute("Role")) .. " recharge " .. (a:GetAttribute("Recharge") or 0) - horloge() .. " étourdie " .. (a:GetAttribute("Etourdi") or 0) - horloge())
 				end
+				local fin = a:GetAttribute("Recharge")
+				Pouvoir.OnServerEvent:Fire(a)
+				verifier("recharge respectée", a:GetAttribute("Recharge") == fin and fin > horloge())
 				verifier("attrapeur : touche à l'épée de loin (ou parée par une bulle)", a:GetAttribute("Pieces") >= av + 15 or (a:GetAttribute("Etourdi") or 0) > horloge())
 				break
 			end
@@ -790,15 +826,33 @@ local fini, erreurTest = xpcall(function()
 	bravoure, Config.PoidsJoueur = true, 1000
 	local essayes, reussis = 0, 0
 	-- Alice attrape aux tours 1 et 4 : « simulation bis » essaie les deux autres objets
-	local objets = if process.args[1] == "bis" then { "Piege", "Bulle", "Turbo", "Fantome", "Drone" } else { "Bulle", "Piege", "Fantome", "Turbo", "Drone" }
+	Config.Butin.pieces, Config.Butin.chance = 16, 1
+	local ramasse, vusButin = 0, 0
+	vraiTask.spawn(function()
+		if not attendre(function() return ws:GetAttribute("Phase") == "Course" and a:GetAttribute("Role") == "Coureur" and not a:GetAttribute("Arrive") and #ws.Butin:GetChildren() == 17 end, 300) then return end
+		vusButin = #ws.Butin:GetChildren()
+		local n, f = recu("Butin"), a:GetAttribute("Fragments")
+		for _, m in ws.Butin:GetChildren() do
+			local c = m:GetAttribute("Centre")
+			if m.Name == "Fragment" and c then
+				attendre(function() ra.CFrame = CFrame.new(c.X, 9, c.Z) return a:GetAttribute("Fragments") > f end, 2)
+			end
+		end
+		ramasse = recu("Butin") - n
+		if a:GetAttribute("Fragments") <= f then ramasse = -1 end
+	end)
+	local objets = if process.args[1] == "bis" then { "Piege", "Teleporteur", "Turbo", "Fantome", "Drone" } else { "Teleporteur", "Bulle", "Aimant", "Turbo", "Drone" }
 	for tour = 1, 5 do
 		local id = objets[tour]
 		attendre(function() return ws:GetAttribute("Phase") == "Attente" end, 60)
-		Donnees.modifier(a, function(d) d.Objet = id end)
+		Donnees.modifier(a, function(d) d.Objet, d.Stock[id] = id, 5 end)
 		vraiTask.spawn(function() -- l'objet du tour, dès qu'elle court
 			if not attendre(function() return ws:GetAttribute("Phase") == "Course" and a:GetAttribute("ObjetEnJeu") == id and a:GetAttribute("Role") == "Coureur" and not a:GetAttribute("Arrive") and (id ~= "Drone" or ws:GetAttribute("Chasseurs") >= 2) end, 150) then return end
 			local n = ws:GetAttribute("Chasseurs")
-			ra.CFrame = CFrame.new(50, 30, if ws:GetAttribute("Traversee") % 2 == 1 then -100 else 100)
+			local sens = if ws:GetAttribute("Traversee") % 2 == 1 then 1 else -1
+			local butin = ws.Butin
+			ra.CFrame = CFrame.new(50, 30, -100 * sens)
+			if id == "Aimant" then Config.Butin.pieces = 16 end
 			if id == "Drone" then
 				attendre(function()
 					for _, m in ws:GetChildren() do if m:FindFirstChild("Tenue") and m ~= a.Character then ra.CFrame = m.HumanoidRootPart.CFrame * CFrame.new(9, 20, 0) n = ws:GetAttribute("Chasseurs") Pouvoir.OnServerEvent:Fire(a, "Objet") if recu("Sauvetage") > 0 then return true end end end
@@ -808,7 +862,7 @@ local fini, erreurTest = xpcall(function()
 				Pouvoir.OnServerEvent:Fire(a, "Objet")
 			end
 			essayes += 1
-			local bon = if id == "Bulle" then a.Character:FindFirstChild("Bulle") ~= nil elseif id == "Piege" then ws:FindFirstChild("Piege") ~= nil elseif id == "Fantome" then a.Character.Head.Transparency > 0.8 elseif id == "Turbo" then (a:GetAttribute("Turbo") or 0) > horloge() else recu("Sauvetage") > 0
+			local bon = if id == "Bulle" then a.Character:FindFirstChild("Bulle") ~= nil elseif id == "Piege" then ws:FindFirstChild("Piege") ~= nil elseif id == "Fantome" then a.Character.Head.Transparency > 0.8 elseif id == "Teleporteur" then ra.CFrame.Position.Z * sens > -75 and a:GetAttribute("StockTeleporteur") == 4 elseif id == "Aimant" then a:GetAttribute("StockAimant") == 4 elseif id == "Turbo" then (a:GetAttribute("Turbo") or 0) > horloge() else recu("Sauvetage") > 0
 			print("  objet " .. id .. " : " .. tostring(bon))
 			if bon then reussis += 1 end
 		end)
@@ -834,6 +888,7 @@ local fini, erreurTest = xpcall(function()
 	print("  Alice choisie " .. choisie .. " fois, héroïne " .. heroique .. " fois")
 	verifier("héros : seule à courir, prime payée", heroique >= 1 and faux == 0)
 	verifier("objets utilisés en course (" .. reussis .. "/" .. essayes .. ")", essayes >= 2 and reussis == essayes)
+	verifier("butin : 16 pièces et un fragment semés, fragment ramassé (" .. vusButin .. ", " .. ramasse .. ")", vusButin == 17 and ramasse >= 1)
 	verifier("un effet à chaque capture", impacts > 6)
 	verifier("les cartes changent (" .. table.concat(cartes, ", ") .. ")", #cartes >= 5)
 	verifier("les manches s'enchaînent", ws:GetAttribute("Phase") == "Resultats")
@@ -846,7 +901,7 @@ local fini, erreurTest = xpcall(function()
 	verifier("bouquet final", attendre(function() local n = 0 for _, p in ws:GetChildren() do if p.Name == "Fusee" then n += 1 end end return n >= 5 end, 6))
 	Players.PlayerRemoving:Fire(a)
 	table.remove(joueurs, 1)
-	verifier("progression sauvegardée", stockage.j_1 and stockage.j_1.Possede == "Nocturne,Soin,Lune,Couronne2027,Comete" and stockage.j_1.Victoires >= 1)
+	verifier("progression sauvegardée", stockage.j_1 and stockage.j_1.Possede == "Nocturne,Lune,DanseFloss,Couronne2027,Comete" and stockage.j_1.Stock.Turbo ~= nil and stockage.j_1.Victoires >= 1)
 	verifier("aucun robot perdu hors du terrain (" .. sorties .. ")", sorties == 0)
 	verifier("aucune alerte", #alertes == 0)
 	verifier("aucune erreur de script", #erreurs == 0)
