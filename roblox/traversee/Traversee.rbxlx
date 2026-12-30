@@ -84,27 +84,30 @@
           <string name="Source"><![CDATA[-- Tous les réglages du jeu. Unités : studs et secondes.
 local Config = {}
 Config.Traversees = 3
-Config.Vote = 12 -- choix de la carte par les joueurs
+Config.Vote = 10 -- choix de la carte par les joueurs
 Config.Attente = 4 -- le temps de découvrir la carte élue
-Config.Decompte = 4
-Config.Decision = 9 -- pour choisir héros ou poulet
-Config.DureeHeros = 25
+Config.Decompte = 3
+Config.Decision = 7 -- pour choisir héros ou poulet
+Config.DureeHeros = 18
 Config.PoidsJoueur = 3 -- un vrai joueur a plus de chances qu'un robot d'être choisi
-Config.Duree = { 45, 45, 50 }
+Config.Duree = { 32, 32, 36 }
 Config.Resultats = 8
 Config.Participants = 10 -- complété par des robots
 Config.Tirage = 3.6 -- suspense avant de savoir qui attrape
 
 -- Le champ : les coureurs vont d'un camp à l'autre le long de Z
-Config.DemiLargeur = 60
+Config.DemiLargeur = 44
 Config.DemiLongueur = 120 -- au-delà : camp, à l'abri
 Config.ProfondeurCamp = 26
 
 -- Course : on prend de l'élan, on le perd dans les virages serrés
 Config.Vitesse = {
-	Coureur = { depart = 13, max = 25, elan = 2.4, esquive = 62, duree = 0.2, recharge = 2.6 },
-	Chasseur = { depart = 13, max = 26, elan = 2.8, esquive = 66 },
+	Coureur = { depart = 17, max = 30, elan = 1.5, esquive = 84, duree = 0.3 },
+	Chasseur = { depart = 17, max = 31, elan = 1.7, esquive = 78 },
 }
+-- Esquives : trois en réserve, qui se rechargent une à une. Pendant `invisible` secondes, rien ne peut toucher le coureur.
+-- Esquiver avec un attrapeur à moins de `pres` pas : il trébuche, et on gagne des pièces, de plus en plus si on enchaîne.
+Config.Esquive = { reserve = 3, recharge = 2, invisible = 0.32, pres = 11, trebuche = 0.9, gain = 3 }
 Config.Portee = 4.6 -- distance à laquelle on se fait attraper
 Config.Etourdi = 2.5 -- un nouvel attrapeur reste immobile le temps que les autres s'éloignent
 
@@ -123,12 +126,12 @@ Config.Rayons = {
 	-- Armes inventées pour le jeu (dessinées dans Inventions). Elles ne servent qu'à celui qui attrape : le coup touche à `portee` pas,
 	-- et ralentit `gel` secondes les coureurs deux fois plus loin. En plus : `elan` (charge), `souffle` (rayon du ralenti), `tir` (rayon droit devant)
 	{ cle = "Epees", attribut = "Arme", articles = {
-		{ id = "Nocturne", invention = true, rarete = 1, prix = 0, place = OUTIL, portee = 7, gel = 2, recharge = 12, couleur = Color3.fromRGB(70, 170, 255) },
-		{ id = "Voltage", invention = true, rarete = 1, prix = 300, place = OUTIL, portee = 8, gel = 2, recharge = 7, couleur = Color3.fromRGB(255, 226, 70) },
-		{ id = "Comete", invention = true, rarete = 2, prix = 700, place = OUTIL, portee = 8, gel = 2, recharge = 10, elan = 0.32, couleur = Color3.fromRGB(255, 110, 40) },
-		{ id = "Glaciale", invention = true, rarete = 2, prix = 1000, place = OUTIL, portee = 9, gel = 3.5, recharge = 12, couleur = Color3.fromRGB(150, 228, 255) },
-		{ id = "Faucheuse", invention = true, rarete = 3, prix = 2027, place = OUTIL, portee = 8, gel = 3, recharge = 13, souffle = 40, couleur = Color3.fromRGB(255, 40, 84) },
-		{ id = "Eclipse", invention = true, rarete = 4, prix = 0, fragments = 8, place = OUTIL, portee = 9, gel = 3, recharge = 11, tir = 45, couleur = Color3.fromRGB(190, 96, 255) },
+		{ id = "Nocturne", invention = true, rarete = 1, prix = 0, place = OUTIL, portee = 7, gel = 2, recharge = 4.5, couleur = Color3.fromRGB(70, 170, 255) },
+		{ id = "Voltage", invention = true, rarete = 1, prix = 300, place = OUTIL, portee = 8, gel = 2, recharge = 3, couleur = Color3.fromRGB(255, 226, 70) },
+		{ id = "Comete", invention = true, rarete = 2, prix = 700, place = OUTIL, portee = 8, gel = 2, recharge = 4, elan = 0.34, couleur = Color3.fromRGB(255, 110, 40) },
+		{ id = "Glaciale", invention = true, rarete = 2, prix = 1000, place = OUTIL, portee = 9, gel = 3.5, recharge = 4.5, couleur = Color3.fromRGB(150, 228, 255) },
+		{ id = "Faucheuse", invention = true, rarete = 3, prix = 2027, place = OUTIL, portee = 8, gel = 3, recharge = 5, souffle = 40, couleur = Color3.fromRGB(255, 40, 84) },
+		{ id = "Eclipse", invention = true, rarete = 4, prix = 0, fragments = 8, place = OUTIL, portee = 9, gel = 3, recharge = 4.4, tir = 45, couleur = Color3.fromRGB(190, 96, 255) },
 	} },
 	-- Objets de coureur : chacun ne sert qu'une fois, on les rachète. `usages` : combien on peut en utiliser par manche
 	{ cle = "Objets", attribut = "Objet", articles = {
@@ -171,10 +174,10 @@ Config.Rayons = {
 	-- Armes exclusives : passes à 99 Robux en vente jusqu'à `Config.FinExclusifs`, sauf Infini qui ne se gagne qu'à la roue.
 	-- Elles ne sont pas plus fortes qu'une arme légendaire. `pass` : numéro du passe Roblox (0 = pas encore en vente)
 	{ cle = "Exclusifs", attribut = "Arme", articles = {
-		{ id = "Abysse", invention = true, rarete = 5, prix = 0, robux = 99, pass = 0, place = OUTIL, portee = 10, gel = 3, recharge = 11, couleur = Color3.fromRGB(20, 220, 200) },
-		{ id = "Solaris", invention = true, rarete = 5, prix = 0, robux = 99, pass = 0, place = OUTIL, portee = 10, gel = 3, recharge = 11, couleur = Color3.fromRGB(255, 190, 50) },
-		{ id = "Ronce", invention = true, rarete = 5, prix = 0, robux = 99, pass = 0, place = OUTIL, portee = 9, gel = 3.5, recharge = 9, couleur = Color3.fromRGB(255, 60, 120) },
-		{ id = "Infini", invention = true, rarete = 5, prix = 0, roue = true, place = OUTIL, portee = 10, gel = 3, recharge = 10, tir = 45, couleur = Color3.fromRGB(255, 140, 240) },
+		{ id = "Abysse", invention = true, rarete = 5, prix = 0, robux = 99, pass = 0, place = OUTIL, portee = 10, gel = 3, recharge = 4.2, couleur = Color3.fromRGB(20, 220, 200) },
+		{ id = "Solaris", invention = true, rarete = 5, prix = 0, robux = 99, pass = 0, place = OUTIL, portee = 10, gel = 3, recharge = 4.2, couleur = Color3.fromRGB(255, 190, 50) },
+		{ id = "Ronce", invention = true, rarete = 5, prix = 0, robux = 99, pass = 0, place = OUTIL, portee = 9, gel = 3.5, recharge = 3.6, couleur = Color3.fromRGB(255, 60, 120) },
+		{ id = "Infini", invention = true, rarete = 5, prix = 0, roue = true, place = OUTIL, portee = 10, gel = 3, recharge = 3.8, tir = 45, couleur = Color3.fromRGB(255, 140, 240) },
 	} },
 }
 Config.Repit = 4 -- après un étourdissement ou un ralentissement, tranquille pendant ce temps
@@ -241,7 +244,7 @@ Config.Ambiances = {
 -- Musiques APM et bruitages Pro Sound Effects / Roblox, libres dans Roblox
 Config.Sons = {
 	Armes = 82153503383760, -- un seul fichier, un son par arme toutes les deux secondes : voir SonsArmes.luau
-	Attente = 1844837042, Course = 1835908376, Trompette = 9117240797, Feu = 9114447104, Minuit = 9044909356, Heros = 1836860398, Tambour = 1840444182, Sifflet = 9118113825, Touche = 6586979979, Elan = 15674975792,
+	Coeur = 9043365727, Attente = 1844837042, Course = 1835908376, Trompette = 9117240797, Feu = 9114447104, Minuit = 9044909356, Heros = 1836860398, Tambour = 1840444182, Sifflet = 9118113825, Touche = 6586979979, Elan = 15674975792,
 	Clic = 15675028888, Victoire = 1836473422, Foule = 9112766176,
 }
 return Config
@@ -1022,6 +1025,9 @@ local Mots = {
 	SansMusique = { "Sans musique", "No music", "Ohne Musik", "Sin música" },
 	Racheter = { "Racheter", "Buy more", "Nachkaufen", "Comprar más" },
 	Fragment = { "fragment", "shard", "Splitter", "fragmento" },
+	Parfaite = { "ESQUIVE PARFAITE !", "PERFECT DODGE!", "PERFEKT AUSGEWICHEN!", "¡ESQUIVA PERFECTA!" },
+	Serie = { "x%1 de suite · +%2 pièces", "x%1 in a row · +%2 coins", "x%1 in Folge · +%2 Münzen", "x%1 seguidas · +%2 monedas" },
+	Trebuche = { "FEINTÉ !", "FAKED OUT!", "AUSGETRICKST!", "¡TE ENGAÑARON!" },
 }
 local Textes = { Mots = Mots, Langue = 1 }
 local ORDRE = { fr = 1, en = 2, de = 3, es = 4 }
@@ -3410,7 +3416,7 @@ end
 
 -- Touché par `l`. Un chapeau à bouclier pare le coup : court répit, et l'attrapeur reste sonné un instant.
 local function toucher(p, l, t)
-	if t < (p.protege or 0) then
+	if t < (p.protege or 0) or t < (p.insaisissable or 0) then
 		return
 	end
 	if (p.boucliers or 0) > 0 then
@@ -3468,32 +3474,94 @@ local function frapper(p)
 	local devant = r.CFrame.LookVector * plat
 	devant = if devant.Magnitude > 0.01 then devant.Unit else Vector3.new(0, 0, -sens)
 	Annonce:FireAllClients("Coup", { pos = r.Position, portee = arme.portee, couleur = arme.couleur, tir = if arme.tir then devant * arme.tir else nil, onde = souffle, arme = arme.id, qui = p.modele.Name })
-	local proche, dMin, autour = nil, arme.portee, {}
-	for _, q in participants do
-		local s = racine(q)
-		if not s or q.role ~= "Coureur" or q.arrive or q.attend or s.Position.Z * sens <= -P or math.abs(s.Position.Y - r.Position.Y) > 9 then
-			continue
+	-- Il se jette en avant : le coup balaie au départ, puis à l'arrivée de l'élan
+	local function balayer()
+		local ici, proche, dMin, autour = racine(p), nil, arme.portee, {}
+		if not ici then
+			return nil, autour
 		end
-		local ecart = (s.Position - r.Position) * plat
-		local d, long = ecart.Magnitude, ecart:Dot(devant)
-		if d <= dMin then
-			proche, dMin = q, d
+		for _, q in participants do
+			local s = racine(q)
+			if not s or q.role ~= "Coureur" or q.arrive or q.attend or os.clock() < (q.insaisissable or 0) or s.Position.Z * sens <= -P or math.abs(s.Position.Y - ici.Position.Y) > 9 then
+				continue
+			end
+			local ecart = (s.Position - ici.Position) * plat
+			local d, long = ecart.Magnitude, ecart:Dot(devant)
+			if d <= dMin then
+				proche, dMin = q, d
+			end
+			if d <= souffle or arme.tir and long > 0 and long < arme.tir and (ecart - devant * long).Magnitude < 6 then
+				table.insert(autour, q)
+			end
 		end
-		if d <= souffle or arme.tir and long > 0 and long < arme.tir and (ecart - devant * long).Magnitude < 6 then
-			table.insert(autour, q)
-		end
+		return proche, autour
 	end
-	local freines = 0
-	for _, q in autour do
-		if q ~= proche and freiner(q, arme.gel, t) then
-			freines += 1
-		end
-	end
+	local proche = balayer()
 	if proche then
 		toucher(proche, p, t)
-	elseif freines > 0 then
-		dire(p, "Freines", freines)
 	end
+	task.delay(0.22, function()
+		if not course or p.role ~= "Chasseur" or not table.find(participants, p) then
+			return
+		end
+		local instant, second, autour = os.clock(), balayer()
+		if not proche and second then
+			toucher(second, p, instant)
+		end
+		local freines = 0
+		for _, q in autour do
+			if q ~= second and q.role == "Coureur" and freiner(q, arme.gel, instant) then
+				freines += 1
+			end
+		end
+		if freines > 0 and not proche and not second then
+			dire(p, "Freines", freines)
+		end
+	end)
+end
+-- Esquive d'un coureur : insaisissable un court instant. Réussie sous le nez d'un attrapeur, elle le fait trébucher.
+local function esquiver(p, cote)
+	local E, r, t = Config.Esquive, racine(p), os.clock()
+	if not course or not r or p.role ~= "Coureur" or p.arrive or p.attend then
+		return
+	end
+	-- La réserve est recomptée ici : un tricheur n'esquive pas plus souvent que les autres
+	p.reserve = math.min(E.reserve, (p.reserve or E.reserve) + (t - (p.derniereEsquive or t)) / E.recharge)
+	p.derniereEsquive = t
+	if p.reserve < 0.8 then
+		return
+	end
+	p.reserve -= 1
+	p.insaisissable = t + E.invisible
+	Annonce:FireAllClients("Esquive", { qui = p.modele.Name, cote = cote })
+	local menace, dMin = nil, E.pres
+	for _, q in participants do
+		local s = q.role == "Chasseur" and t > (q.etourdi or 0) and racine(q)
+		local d = s and ((s.Position - r.Position) * plat).Magnitude or math.huge
+		if d < dMin then
+			menace, dMin = q, d
+		end
+	end
+	if not menace then
+		return
+	end
+	task.delay(E.invisible + 0.12, function()
+		if not course or p.role ~= "Coureur" or menace.role ~= "Chasseur" or not table.find(participants, p) then
+			return
+		end
+		p.serie = math.min(5, (p.serie or 0) + 1)
+		if os.clock() > (menace.repit or 0) then
+			menace.etourdi, menace.repit = os.clock() + E.trebuche, os.clock() + E.trebuche + 2.5
+			if menace.joueur then
+				menace.joueur:SetAttribute("Etourdi", workspace:GetServerTimeNow() + E.trebuche)
+				dire(menace, "Trebuche")
+			end
+		end
+		if p.joueur then
+			payer(p.joueur, E.gain * p.serie)
+			dire(p, "Parfaite", { n = p.serie, pieces = gain(p.joueur, E.gain * p.serie) })
+		end
+	end)
 end
 
 ------------------------------------------------ butin : pièces éparpillées, et parfois un fragment
@@ -3667,6 +3735,8 @@ Pouvoir.OnServerEvent:Connect(function(joueur, quoi)
 		if p.joueur == joueur then
 			if quoi == "Objet" then
 				utiliser(p)
+			elseif quoi == "Gauche" or quoi == "Droite" then
+				esquiver(p, if quoi == "Gauche" then -1 else 1)
 			else
 				frapper(p)
 			end
@@ -3694,7 +3764,7 @@ local function arbitrer(t)
 			elseif not p.arrive and p.joueur then
 				-- Un saut impossible (triche) ramène au dernier point sûr
 				if p.dernier and t - p.instant >= 0.5 then
-					if ((r.Position - p.dernier) * plat).Magnitude > 60 * (t - p.instant) + 14 then
+					if ((r.Position - p.dernier) * plat).Magnitude > 75 * (t - p.instant) + 16 then
 						local d = p.dernier
 						placer(p, d.X, d.Z, sens)
 						r = racine(p)
@@ -3775,7 +3845,11 @@ RunService.Heartbeat:Connect(function(dt)
 		if p.cerveau then
 			if course and not p.attend then
 				Robots.penser(p, participants, sens, t, pas)
-				if p.role == "Chasseur" and (p.cerveau.proche or 99) < p.arme.portee and math.random() < 0.08 then -- les robots frappent aussi
+				if p.cerveau.esquive then
+					p.cerveau.esquive = false
+					esquiver(p, p.cerveau.cote or 1)
+				end
+				if p.role == "Chasseur" and (p.cerveau.proche or 99) < p.arme.portee and math.random() < 0.12 then -- les robots frappent aussi
 					frapper(p)
 				end
 			else
@@ -3856,10 +3930,11 @@ local function aligner(reste)
 		end
 		if p.role == "Coureur" then
 			p.arrive = false
-			placer(p, -48 + (i * 11) % 98, -(P + 8 + math.floor(i / 9) * 5) * sens, sens)
+			p.serie, p.reserve = 0, nil
+			placer(p, -36 + (i * 17) % 73, -(P + 8 + math.floor(i / 9) * 5) * sens, sens)
 			i += 1
 		else
-			placer(p, ((n % 2) * 2 - 1) * (6 + n * 5) % 46, 0, -sens)
+			placer(p, ((n % 2) * 2 - 1) * (6 + n * 5) % 36, 0, -sens)
 			n += 1
 		end
 		publier(p)
@@ -3976,8 +4051,8 @@ local function courseHeros(p)
 	p.heros = true
 	placer(p, 0, -(P + 5) * sens, sens)
 	publier(p)
-	phase("Depart", 3.5)
-	task.wait(3.5)
+	phase("Depart", 3)
+	task.wait(3)
 	if table.find(participants, p) then
 		placer(p, 0, -(P - 3) * sens, sens)
 	end
@@ -4050,8 +4125,8 @@ local function jouerManche()
 		else
 			Annonce:FireAllClients(if n == 2 then "Demi" else "Derniere")
 		end
-		phase("Pret", 2.6)
-		task.wait(2.6)
+		phase("Pret", 1.8)
+		task.wait(1.8)
 		local choisi, choix = demander()
 		task.wait(if choisi then 1.6 else 0)
 		if choix ~= "Heros" or courseHeros(choisi) then
@@ -4441,9 +4516,9 @@ function Robots.penser(p, tous, sens, t, dt)
 				if s then
 					local ecart = (pos - s.Position) * plat
 					local d = ecart.Magnitude
-					if d < 10 and t > cerveau.bond and t > (q.etourdi or 0) then -- esquive au dernier moment
-						cerveau.bond = t + 3.5 + math.random() * 2
-						cerveau.finBond = t + 0.35
+					if d < 9 and t > cerveau.bond and t > (q.etourdi or 0) then -- esquive au dernier moment
+						cerveau.bond = t + 2.2 + math.random() * 2.6
+						cerveau.finBond, cerveau.esquive = t + 0.3, math.random() < 0.7 -- parfois trop tard
 					end
 					if d < 34 and d > 0.1 then
 						dir += Vector3.new(math.sign(if math.abs(ecart.X) < 1 then math.sin(cerveau.derive) else ecart.X) * 1.7, 0, ecart.Unit.Z * 0.5) * (1 - d / 34) * cerveau.adresse
@@ -4474,6 +4549,11 @@ function Robots.penser(p, tous, sens, t, dt)
 			end
 		end
 	end
+	if p.role == "Coureur" and t < (cerveau.finBond or 0) then -- le crochet part franchement de côté
+		local x = if dir.X < 0 then -1 else 1
+		cerveau.cote = -x * sens
+		dir = Vector3.new(x * 2.4, 0, sens)
+	end
 	if dir.Magnitude > 0.05 then
 		dir = dir.Unit
 		if not p.arrive then
@@ -4485,7 +4565,7 @@ function Robots.penser(p, tous, sens, t, dt)
 		cerveau.elan = 0
 	end
 	local v = Config.Vitesse[p.role]
-	h.WalkSpeed = (v.depart + (v.max - v.depart) * cerveau.elan) * cerveau.adresse * (if t < (p.ralenti or 0) then Config.Lenteur else 1) + (if t < (cerveau.finBond or 0) then 18 else 0)
+	h.WalkSpeed = (v.depart + (v.max - v.depart) * cerveau.elan) * cerveau.adresse * (if t < (p.ralenti or 0) then Config.Lenteur else 1) + (if t < (cerveau.finBond or 0) then 26 else 0)
 	h:Move(dir, false)
 end
 return Robots
@@ -5322,6 +5402,71 @@ function Effets.bouquet(n)
 	end)
 end
 
+-- Une esquive : trois silhouettes de lumière restent en arrière, et la neige gicle
+function Effets.silhouettes(perso, couleur)
+	local r = perso:FindFirstChild("HumanoidRootPart")
+	if not r then
+		return
+	end
+	local neige = invisible("Neige", CFrame.new(r.Position - Vector3.new(0, 2.6, 0)))
+	creer("ParticleEmitter", { Enabled = false, Texture = FUMEE, Lifetime = NumberRange.new(0.3, 0.6), Speed = NumberRange.new(8, 16), SpreadAngle = Vector2.new(60, 60), Acceleration = Vector3.new(0, -20, 0), Drag = 2, Rate = 0, Size = NumberSequence.new(1, 2.6), Transparency = NumberSequence.new(0.3, 1), Color = ColorSequence.new(BLANC) }, neige):Emit(14)
+	task.delay(0.8, function()
+		neige:Destroy()
+	end)
+	for k = 0, 2 do
+		task.delay(k * 0.07, function()
+			if not perso.Parent then
+				return
+			end
+			local ombre = creer("Model", { Name = "Silhouette" }, workspace)
+			for _, p in perso:GetChildren() do
+				if p:IsA("BasePart") and p.Name ~= "HumanoidRootPart" and p.Transparency < 1 then
+					local c = creer("Part", { Anchored = true, CanCollide = false, CanTouch = false, CanQuery = false, CastShadow = false, Material = Enum.Material.Neon, Color = couleur, Transparency = 0.62 + k * 0.08, Size = p.Size * 0.96, CFrame = p.CFrame }, ombre)
+					animer(c, 0.32, { Transparency = 1 })
+				end
+			end
+			task.delay(0.36, function()
+				ombre:Destroy()
+			end)
+		end)
+	end
+end
+-- Tout le monde se penche : dans les virages, à pleine vitesse, et très fort pendant une esquive
+local hanches = {} -- [articulation] = { position d'origine, penché, incliné }
+local plongeons = {} -- [nom] = { côté, fin }
+function Effets.plonger(nom, cote)
+	plongeons[nom] = { cote, os.clock() + 0.34 }
+end
+function Effets.pencher(dt)
+	local oeil, t = workspace.CurrentCamera.CFrame.Position, os.clock()
+	for j in hanches do
+		if not j.Parent then
+			hanches[j] = nil
+		end
+	end
+	for _, m in workspace:GetChildren() do
+		local r = m:IsA("Model") and m:FindFirstChild("HumanoidRootPart")
+		local bas = r and m:FindFirstChild("LowerTorso")
+		local j = bas and bas:FindFirstChild("Root")
+		if j and (r.Position - oeil).Magnitude < 160 then
+			local h = hanches[j]
+			if not h then
+				h = { j.C0, 0, 0 }
+				hanches[j] = h
+			end
+			local v = r.CFrame:VectorToObjectSpace(r.AssemblyLinearVelocity)
+			local roule, pique = math.clamp(-v.X / 60, -0.3, 0.3), -math.clamp(-v.Z / 30, 0, 1) * 0.16
+			local p = plongeons[m.Name]
+			if p and t < p[2] then
+				roule, pique = -p[1] * 0.95, -0.3
+			end
+			local k = math.min(1, dt * 14)
+			h[2] += (roule - h[2]) * k
+			h[3] += (pique - h[3]) * k
+			j.C0 = h[1] * CFrame.Angles(h[3], 0, h[2])
+		end
+	end
+end
 -- Secousse douce de la caméra, vite amortie
 function Effets.secouer(h, dt)
 	if Effets.secousse > 0.01 then
@@ -5427,6 +5572,64 @@ for i = 1, Config.Traversees do -- une pastille par traversée
 end
 local etape = texte(gui, { Name = "Etape", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 80), Size = UDim2.fromOffset(420, 20), TextSize = 14, FontFace = Style.Titre })
 Style.lisere(etape, 2)
+-- Pendant la course : la piste vue de côté, du départ à la ligne. Moi en or, les attrapeurs en rouge, les autres en blanc.
+local piste = creer("Frame", { Name = "PisteMini", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 84), Size = UDim2.fromOffset(330, 12), BackgroundColor3 = ENCRE, BackgroundTransparency = 0.25, BorderSizePixel = 0, Visible = false }, gui)
+Style.arrondir(piste, "rond")
+Style.contour(piste, rgb(170, 178, 196), 1.5, 0.35)
+local parcouru = creer("Frame", { Name = "Parcouru", Size = UDim2.fromScale(0, 1), BackgroundColor3 = Style.Or, BorderSizePixel = 0 }, piste)
+Style.arrondir(parcouru, "rond")
+Style.degrade(parcouru, rgb(150, 110, 40), Color3.new(1, 1, 1), 0)
+Style.objet(piste, "Drapeau", 40, UDim2.new(1, 14, 0.5, -10), 6)
+local metres = texte(piste, { Name = "Metres", Position = UDim2.fromOffset(0, 15), Size = UDim2.new(1, 0, 0, 18), TextSize = 14, FontFace = Style.Titre })
+Style.lisere(metres, 2)
+local jetons = {}
+local function jeton(k)
+	local j = jetons[k]
+	if not j then
+		j = creer("Frame", { Name = "Jeton", AnchorPoint = Vector2.new(0.5, 0.5), BorderSizePixel = 0 }, piste)
+		Style.arrondir(j, "rond")
+		Style.contour(j, ENCRE, 1.5, 0)
+		jetons[k] = j
+	end
+	return j
+end
+-- `liste` : { { avance de 0 à 1, "moi" | "chasseur" | "coureur" } }, ou nil hors course
+function Interface.piste(liste, reste)
+	piste.Visible = liste ~= nil
+	if liste then
+		etape.Text = ""
+	end
+	if not liste then
+		return
+	end
+	local mien
+	for k, v in liste do
+		local j, moiMeme = jeton(k), v[2] == "moi"
+		local t = if moiMeme then 17 elseif v[2] == "chasseur" then 13 else 8
+		j.Visible, j.Size, j.Position = true, UDim2.fromOffset(t, t), UDim2.fromScale(math.clamp(v[1], 0, 1), 0.5)
+		j.BackgroundColor3 = if moiMeme then Style.Or elseif v[2] == "chasseur" then Style.Rouge else Style.Ivoire
+		j.ZIndex = if moiMeme then 5 elseif v[2] == "chasseur" then 4 else 3
+		mien = if moiMeme then v[1] else mien
+	end
+	for k = #liste + 1, #jetons do
+		jetons[k].Visible = false
+	end
+	parcouru.Visible, parcouru.Size = reste ~= nil, UDim2.fromScale(math.clamp(mien or 0, 0, 1), 1)
+	metres.Text = if reste then math.max(0, math.ceil(reste * 0.28)) .. " m" else ""
+end
+
+-- Danger : les bords de l'écran rougissent quand un attrapeur approche
+local bords = {}
+for cote = 0, 1 do
+	local f = creer("Frame", { Name = "Danger", AnchorPoint = Vector2.new(cote, 0), Position = UDim2.fromScale(cote, 0), Size = UDim2.fromScale(0.2, 1), BackgroundColor3 = rgb(200, 16, 24), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 0 }, gui)
+	creer("UIGradient", { Transparency = if cote == 0 then NumberSequence.new(0, 1) else NumberSequence.new(1, 0) }, f)
+	bords[cote] = f
+end
+function Interface.danger(force)
+	for _, f in bords do
+		f.BackgroundTransparency = 1 - force * 0.6
+	end
+end
 function Interface.score(n, phase, reste, coureurs, chasseurs, mot)
 	local s = math.ceil(reste)
 	chrono.Text = string.format("%d:%02d", math.floor(s / 60), s % 60)
@@ -5437,7 +5640,7 @@ function Interface.score(n, phase, reste, coureurs, chasseurs, mot)
 		p.BackgroundColor3 = if i <= n then Style.Or else Style.Ivoire
 		p.BackgroundTransparency = if i <= n then 0 else 0.7
 	end
-	etape.Text = mot
+	etape.Text = if piste.Visible then "" else mot
 end
 
 ------------------------------------------------ minuit, à l'heure du joueur
@@ -5464,6 +5667,7 @@ creer("UITextSizeConstraint", { MaxTextSize = 54 }, grand)
 Style.metal(grand)
 local traitGrand = Style.lisere(grand, 4)
 local echelle = creer("UIScale", {}, grand)
+Interface.compact = false -- en course, les annonces sont petites et en haut : elles ne cachent pas la piste
 local sous = texte(gui, { Name = "Sous", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.4, 32), Size = UDim2.new(0.86, 0, 0, 30), TextSize = 19, TextWrapped = true, TextTransparency = 1 })
 local traitSous = Style.lisere(sous, 2)
 traitGrand.Transparency, traitSous.Transparency = 1, 1
@@ -5471,6 +5675,10 @@ local fil = 0
 function Interface.annoncer(titre, detail, couleur, duree)
 	fil += 1
 	local n = fil
+	local petit = Interface.compact
+	local y = if petit then 0.33 else 0.4
+	grand.Position, sous.Position, bandeau.Position = UDim2.new(0.5, 0, y, if petit then -8 else -12), UDim2.new(0.5, 0, y, if petit then 18 else 32), UDim2.fromScale(0.5, y)
+	grand.Size, bandeau.Size, sous.TextSize = UDim2.new(if petit then 0.5 else 0.92, 0, 0, if petit then 34 else 62), UDim2.new(if petit then 0.6 else 0.9, 0, 0, if petit then 62 else 104), if petit then 15 else 19
 	grand.Text, sous.Text, grand.TextColor3 = titre, detail or "", couleur or Style.Ivoire
 	grand.TextTransparency, sous.TextTransparency, traitGrand.Transparency, traitSous.Transparency = 0, 0, 0, 0
 	bandeau.BackgroundTransparency = 0.45
@@ -6130,9 +6338,21 @@ Style.image(boutonEsquive, "Anneau", { AnchorPoint = Vector2.new(0.5, 0.5), Posi
 -- Le bouton se remplit de bas en haut pendant la recharge
 local GRIS = Color3.fromRGB(44, 48, 60)
 local jauge = creer("UIGradient", { Rotation = 90, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, GRIS), ColorSequenceKeypoint.new(0.499, GRIS), ColorSequenceKeypoint.new(0.5, Color3.fromRGB(52, 128, 214)), ColorSequenceKeypoint.new(1, Color3.fromRGB(14, 48, 104)) }) }, boutonEsquive)
-local motEsquive = texte(boutonEsquive, { Name = "Mot", Size = UDim2.fromScale(1, 1), TextSize = 19, FontFace = Style.Titre, Text = T("Esquive") })
+local motEsquive = texte(boutonEsquive, { Name = "Mot", Position = UDim2.fromScale(0, 0.44), Size = UDim2.fromScale(1, 0.24), TextSize = 17, FontFace = Style.Titre, Text = T("Esquive"), ZIndex = 3 })
 Style.lisere(motEsquive, 2.5)
-local elan, derniereDir, finEsquive, pret, dirEsquive = 0, Vector3.zero, 0, 0, Vector3.zero
+local elan, derniereDir, finEsquive, dirEsquive = 0, Vector3.zero, 0, Vector3.zero
+local Pouvoir = ReplicatedStorage:WaitForChild("Pouvoir")
+local reserve, cote, roulis = Config.Esquive.reserve, 1, 0 -- esquives en réserve ; dernier côté ; caméra penchée
+-- Trois barres d'or autour du mot : les esquives prêtes
+local barres = {}
+for k = 1, Config.Esquive.reserve do
+	local fond = creer("Frame", { Name = "Reserve" .. k, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, (k - 2) * 24, 0.74, 0), Size = UDim2.fromOffset(20, 7), BackgroundColor3 = Color3.fromRGB(16, 20, 32), BorderSizePixel = 0, ZIndex = 2 }, boutonEsquive)
+	Style.arrondir(fond, "rond")
+	local plein = creer("Frame", { Name = "Plein", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Style.Or, BorderSizePixel = 0 }, fond)
+	Style.arrondir(plein, "rond")
+	barres[k] = plein
+end
+Style.image(boutonEsquive, "Fleches", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.32), Size = UDim2.fromScale(0.62, 0.62), ZIndex = 2 })
 local plat = Vector3.new(1, 0, 1)
 local function role()
 	return moi:GetAttribute("Role") or "Attente"
@@ -6152,17 +6372,21 @@ end
 local function esquiver()
 	local h, r = perso()
 	local v = Config.Vitesse[role()]
-	if not h or not r or not v or role() ~= "Coureur" or os.clock() < pret or etourdi() or not enCourse() then
+	if not h or not r or not v or role() ~= "Coureur" or reserve < 1 or os.clock() < finEsquive or etourdi() or not enCourse() or moi:GetAttribute("Arrive") then
 		return
 	end
+	-- Un crochet franc du côté où l'on penche, sans perdre l'avance : on glisse en diagonale
 	local avant = camera.CFrame.LookVector * plat
 	avant = if avant.Magnitude > 0.01 then avant.Unit else Vector3.new(0, 0, -1)
 	local droite = Vector3.new(-avant.Z, 0, avant.X)
-	-- Un pas de côté, du côté où l'on penche
-	local penche = h.MoveDirection:Dot(droite)
-	dirEsquive = droite * (if math.abs(penche) > 0.15 then math.sign(penche) elseif math.random() < 0.5 then -1 else 1)
-	pret, finEsquive = os.clock() + v.recharge, os.clock() + v.duree
-	jouer("Elan", 0.7)
+	local penche, devant = h.MoveDirection:Dot(droite), h.MoveDirection:Dot(avant)
+	cote = if math.abs(penche) > 0.15 then math.sign(penche) else -cote -- tout droit : une fois à gauche, une fois à droite
+	dirEsquive = (droite * cote + avant * math.clamp(devant, -0.6, 0.6)).Unit
+	reserve -= 1
+	finEsquive = os.clock() + v.duree
+	Pouvoir:FireServer(if cote < 0 then "Gauche" else "Droite")
+	roulis = -cote * 0.09
+	jouer("Elan", 0.8, 1.15 + math.random() * 0.1)
 end
 boutonEsquive.InputBegan:Connect(function(e)
 	if e.UserInputType == Enum.UserInputType.Touch or e.UserInputType == Enum.UserInputType.MouseButton1 then
@@ -6176,7 +6400,6 @@ UserInputService.InputBegan:Connect(function(e, pris)
 end)
 
 ------------------------------------------------ pouvoirs : l'épée frappe, les ailes s'envolent
-local Pouvoir = ReplicatedStorage:WaitForChild("Pouvoir")
 pcall(function() -- pas de barre d'objets : l'épée est toujours en main
 	game:GetService("StarterGui"):SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
 end)
@@ -6214,10 +6437,10 @@ local function frapper()
 	end
 	Pouvoir:FireServer()
 	SonsArmes.frapper(arme.id, r.Position)
-	if arme.elan then -- la charge de l'épée-fusée
-		dirEsquive = if h.MoveDirection.Magnitude > 0.1 then h.MoveDirection.Unit else (r.CFrame.LookVector * plat).Unit
-		finEsquive = math.max(finEsquive, os.clock() + arme.elan)
-	end
+	-- Frapper, c'est se jeter en avant ; la Comète va plus loin
+	dirEsquive = if h.MoveDirection.Magnitude > 0.1 then h.MoveDirection.Unit else (r.CFrame.LookVector * plat).Unit
+	finEsquive = os.clock() + (arme.elan or 0.2)
+	jouer("Elan", 0.6, 0.85)
 end
 local function voler()
 	local h, r = perso()
@@ -6371,6 +6594,24 @@ local RECUS = {
 		SonsArmes.impact()
 		jouer("Touche", 0.6, 1.3)
 	end,
+	Esquive = function(e)
+		Effets.plonger(e.qui, e.cote)
+		local m = workspace:FindFirstChild(e.qui)
+		if m then
+			Effets.silhouettes(m, if e.qui == moi.Name then Color3.fromRGB(255, 214, 120) else Color3.fromRGB(150, 200, 255))
+		end
+	end,
+	Parfaite = function(v)
+		annoncer(T("Parfaite"), T("Serie", v.n, v.pieces), Style.Or, 1.1)
+		SonsArmes.ramasser("Piece", 1 + v.n * 0.08)
+		battement.Scale = 1.18
+		Interface.animer(battement, 0.3, { Scale = 1 }, Enum.EasingStyle.Quint)
+		elan = 1 -- récompense : on repart à pleine vitesse
+	end,
+	Trebuche = function()
+		annoncer(T("Trebuche"), nil, CORAIL, 1)
+		jouer("Touche", 0.5, 0.8)
+	end,
 	Freine = function()
 		annoncer(T("Freine"), nil, CORAIL, 1.4)
 		jouer("Touche", 0.6, 0.8)
@@ -6475,6 +6716,12 @@ Annonce.OnClientEvent:Connect(function(cle, valeur)
 end)
 
 ------------------------------------------------ chaque image
+RunService:BindToRenderStep("Roulis", Enum.RenderPriority.Camera.Value + 1, function(dt) -- la caméra penche avec l'esquive
+	roulis *= math.max(0, 1 - dt * 7)
+	if math.abs(roulis) > 0.001 and not Final.actif then
+		camera.CFrame *= CFrame.Angles(0, 0, roulis)
+	end
+end)
 local Lighting = game:GetService("Lighting")
 local phaseVue, secondeVue, avantMinuit, ambiance
 local prochainFeu, derniereMinute = 0, 0
@@ -6489,6 +6736,34 @@ RunService.RenderStepped:Connect(function(dt)
 	Effets.arrivee(enCourse() and monRole == "Coureur" and not moi:GetAttribute("Arrive"), if n % 2 == 1 then 1 else -1, t)
 	Effets.poussiere(t)
 	Effets.butin(t)
+	Effets.pencher(dt)
+	-- La petite piste et le danger
+	local enJeu = r and enCourse() and not auLobby and not Final.actif
+	Interface.compact = enJeu == true
+	local liste, menace = nil, math.huge
+	if enJeu then
+		liste = {}
+		local s = if n % 2 == 1 then 1 else -1
+		for _, m in workspace:GetChildren() do
+			local q = m:IsA("Model") and m:FindFirstChildOfClass("Humanoid") and m:FindFirstChild("HumanoidRootPart")
+			if q and math.abs(q.Position.Y - r.Position.Y) < 200 then
+				local chasse = m:FindFirstChild("Tenue") ~= nil
+				table.insert(liste, { (q.Position.Z * s + Config.DemiLongueur) / (2 * Config.DemiLongueur), if m == moi.Character then "moi" elseif chasse then "chasseur" else "coureur" })
+				if chasse and m ~= moi.Character then
+					menace = math.min(menace, (q.Position - r.Position).Magnitude)
+				end
+			end
+		end
+	end
+	local coureur = enJeu and monRole == "Coureur" and not moi:GetAttribute("Arrive")
+	Interface.piste(liste, if coureur then Config.DemiLongueur - r.Position.Z * (if n % 2 == 1 then 1 else -1) else nil)
+	local peur = if coureur then math.clamp(1 - (menace - 8) / 24, 0, 1) else 0
+	Interface.danger(peur)
+	if peur > 0.05 then
+		jouer("Coeur", peur * 0.9, 1 + peur * 0.35, true)
+	elseif sons.Coeur and sons.Coeur.IsPlaying then
+		sons.Coeur:Stop()
+	end
 	if auLobby or (Config.Ambiances[lieu] or {})[1] ~= nil and Config.Ambiances[lieu][1] < 19 then
 		prochainFeu = t + 2
 	elseif t > prochainFeu then
@@ -6584,7 +6859,11 @@ RunService.RenderStepped:Connect(function(dt)
 	enPiste.Visible = v ~= nil and not auLobby and not Final.actif
 	montrerPouvoirs()
 	equipement.Visible = ferme and (auLobby and phase ~= "Vote" and phase ~= "Resultats" or phase == "Tirage" or phase == "Pret" or phase == "Depart")
-	jauge.Offset = Vector2.new(0, if v and v.recharge and t < pret then (pret - t) / v.recharge - 0.5 else -0.5)
+	jauge.Offset = Vector2.new(0, if reserve < 1 then 0.5 - reserve % 1 else -0.5)
+	for k, b in barres do
+		b.Size = UDim2.fromScale(math.clamp(reserve - k + 1, 0, 1), 1)
+	end
+	reserve = if enCourse() then math.min(Config.Esquive.reserve, reserve + dt / Config.Esquive.recharge) else Config.Esquive.reserve
 	if not h or not r then
 		return
 	end
@@ -6593,18 +6872,20 @@ RunService.RenderStepped:Connect(function(dt)
 		local dir = h.MoveDirection
 		if dir.Magnitude > 0.1 then
 			if derniereDir:Dot(dir.Unit) < 0.4 then
-				elan *= 0.4
+				elan *= 0.7
 			end
 			elan = math.min(1, elan + dt / v.elan * (1 + (trainee and trainee.depart or 0) / 100))
 			derniereDir = dir.Unit
 		else
-			elan = math.max(0, elan - dt * 3)
+			elan = math.max(0, elan - dt * 7) -- arrêt net : la meilleure feinte
 		end
 		vitesse = v.depart + (v.max - v.depart) * elan
 		if etourdi() or (phase ~= "Course" and phase ~= "Heros" and monRole == "Chasseur") then
 			vitesse, elan = 0, 0
 		elseif os.clock() < finEsquive then
-			r.AssemblyLinearVelocity = dirEsquive * v.esquive + Vector3.new(0, if monRole == "Chasseur" then 10 else 2, 0)
+			-- Départ très vif, puis l'élan retombe
+			local u = math.clamp((finEsquive - os.clock()) / (v.duree or 0.2), 0, 1)
+			r.AssemblyLinearVelocity = dirEsquive * (v.max + (v.esquive - v.max) * u) + Vector3.new(0, math.min(0, r.AssemblyLinearVelocity.Y), 0)
 		end
 	end
 	if monRole == "Coureur" and (moi:GetAttribute("Turbo") or 0) > workspace:GetServerTimeNow() then
@@ -6660,8 +6941,8 @@ end
 function SonsArmes.impact()
 	return lire("Impact", 0.8, 0.95 + math.random() * 0.1)
 end
-function SonsArmes.ramasser(nom)
-	return lire(nom, 0.7, if nom == "Piece" then 0.97 + math.random() * 0.1 else 1)
+function SonsArmes.ramasser(nom, hauteur)
+	return lire(nom, 0.7, if hauteur then hauteur elseif nom == "Piece" then 0.97 + math.random() * 0.1 else 1)
 end
 -- Dans la boutique : on entend l'arme qu'on regarde
 local apercu
@@ -6739,6 +7020,7 @@ local IMAGES = {
 	Bouton = "82666798157206", -- émail, à teinter
 	Anneau = "134443450179181", -- cerclage des boutons ronds
 	Roue = "128686294749882",
+	Fleches = "112812295248578", -- double chevron de l'esquive
 	Divers = "83338259504920",
 	Fragment = "81442178883908",
 	Piece = "128464756455975", -- planches de 16 vues : l'objet tourne

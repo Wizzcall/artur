@@ -59,6 +59,7 @@ local IMAGES = {
 	Bouton = "82666798157206", -- émail, à teinter
 	Anneau = "134443450179181", -- cerclage des boutons ronds
 	Roue = "128686294749882",
+	Fleches = "112812295248578", -- double chevron de l'esquive
 	Divers = "83338259504920",
 	Fragment = "81442178883908",
 	Piece = "128464756455975", -- planches de 16 vues : l'objet tourne

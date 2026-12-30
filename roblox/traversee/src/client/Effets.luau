@@ -269,6 +269,71 @@ function Effets.bouquet(n)
 	end)
 end
 
+-- Une esquive : trois silhouettes de lumière restent en arrière, et la neige gicle
+function Effets.silhouettes(perso, couleur)
+	local r = perso:FindFirstChild("HumanoidRootPart")
+	if not r then
+		return
+	end
+	local neige = invisible("Neige", CFrame.new(r.Position - Vector3.new(0, 2.6, 0)))
+	creer("ParticleEmitter", { Enabled = false, Texture = FUMEE, Lifetime = NumberRange.new(0.3, 0.6), Speed = NumberRange.new(8, 16), SpreadAngle = Vector2.new(60, 60), Acceleration = Vector3.new(0, -20, 0), Drag = 2, Rate = 0, Size = NumberSequence.new(1, 2.6), Transparency = NumberSequence.new(0.3, 1), Color = ColorSequence.new(BLANC) }, neige):Emit(14)
+	task.delay(0.8, function()
+		neige:Destroy()
+	end)
+	for k = 0, 2 do
+		task.delay(k * 0.07, function()
+			if not perso.Parent then
+				return
+			end
+			local ombre = creer("Model", { Name = "Silhouette" }, workspace)
+			for _, p in perso:GetChildren() do
+				if p:IsA("BasePart") and p.Name ~= "HumanoidRootPart" and p.Transparency < 1 then
+					local c = creer("Part", { Anchored = true, CanCollide = false, CanTouch = false, CanQuery = false, CastShadow = false, Material = Enum.Material.Neon, Color = couleur, Transparency = 0.62 + k * 0.08, Size = p.Size * 0.96, CFrame = p.CFrame }, ombre)
+					animer(c, 0.32, { Transparency = 1 })
+				end
+			end
+			task.delay(0.36, function()
+				ombre:Destroy()
+			end)
+		end)
+	end
+end
+-- Tout le monde se penche : dans les virages, à pleine vitesse, et très fort pendant une esquive
+local hanches = {} -- [articulation] = { position d'origine, penché, incliné }
+local plongeons = {} -- [nom] = { côté, fin }
+function Effets.plonger(nom, cote)
+	plongeons[nom] = { cote, os.clock() + 0.34 }
+end
+function Effets.pencher(dt)
+	local oeil, t = workspace.CurrentCamera.CFrame.Position, os.clock()
+	for j in hanches do
+		if not j.Parent then
+			hanches[j] = nil
+		end
+	end
+	for _, m in workspace:GetChildren() do
+		local r = m:IsA("Model") and m:FindFirstChild("HumanoidRootPart")
+		local bas = r and m:FindFirstChild("LowerTorso")
+		local j = bas and bas:FindFirstChild("Root")
+		if j and (r.Position - oeil).Magnitude < 160 then
+			local h = hanches[j]
+			if not h then
+				h = { j.C0, 0, 0 }
+				hanches[j] = h
+			end
+			local v = r.CFrame:VectorToObjectSpace(r.AssemblyLinearVelocity)
+			local roule, pique = math.clamp(-v.X / 60, -0.3, 0.3), -math.clamp(-v.Z / 30, 0, 1) * 0.16
+			local p = plongeons[m.Name]
+			if p and t < p[2] then
+				roule, pique = -p[1] * 0.95, -0.3
+			end
+			local k = math.min(1, dt * 14)
+			h[2] += (roule - h[2]) * k
+			h[3] += (pique - h[3]) * k
+			j.C0 = h[1] * CFrame.Angles(h[3], 0, h[2])
+		end
+	end
+end
 -- Secousse douce de la caméra, vite amortie
 function Effets.secouer(h, dt)
 	if Effets.secousse > 0.01 then

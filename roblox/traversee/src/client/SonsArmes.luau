@@ -33,8 +33,8 @@ end
 function SonsArmes.impact()
 	return lire("Impact", 0.8, 0.95 + math.random() * 0.1)
 end
-function SonsArmes.ramasser(nom)
-	return lire(nom, 0.7, if nom == "Piece" then 0.97 + math.random() * 0.1 else 1)
+function SonsArmes.ramasser(nom, hauteur)
+	return lire(nom, 0.7, if hauteur then hauteur elseif nom == "Piece" then 0.97 + math.random() * 0.1 else 1)
 end
 -- Dans la boutique : on entend l'arme qu'on regarde
 local apercu

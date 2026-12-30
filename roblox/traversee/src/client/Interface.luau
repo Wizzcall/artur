@@ -53,6 +53,64 @@ for i = 1, Config.Traversees do -- une pastille par traversée
 end
 local etape = texte(gui, { Name = "Etape", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 80), Size = UDim2.fromOffset(420, 20), TextSize = 14, FontFace = Style.Titre })
 Style.lisere(etape, 2)
+-- Pendant la course : la piste vue de côté, du départ à la ligne. Moi en or, les attrapeurs en rouge, les autres en blanc.
+local piste = creer("Frame", { Name = "PisteMini", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 84), Size = UDim2.fromOffset(330, 12), BackgroundColor3 = ENCRE, BackgroundTransparency = 0.25, BorderSizePixel = 0, Visible = false }, gui)
+Style.arrondir(piste, "rond")
+Style.contour(piste, rgb(170, 178, 196), 1.5, 0.35)
+local parcouru = creer("Frame", { Name = "Parcouru", Size = UDim2.fromScale(0, 1), BackgroundColor3 = Style.Or, BorderSizePixel = 0 }, piste)
+Style.arrondir(parcouru, "rond")
+Style.degrade(parcouru, rgb(150, 110, 40), Color3.new(1, 1, 1), 0)
+Style.objet(piste, "Drapeau", 40, UDim2.new(1, 14, 0.5, -10), 6)
+local metres = texte(piste, { Name = "Metres", Position = UDim2.fromOffset(0, 15), Size = UDim2.new(1, 0, 0, 18), TextSize = 14, FontFace = Style.Titre })
+Style.lisere(metres, 2)
+local jetons = {}
+local function jeton(k)
+	local j = jetons[k]
+	if not j then
+		j = creer("Frame", { Name = "Jeton", AnchorPoint = Vector2.new(0.5, 0.5), BorderSizePixel = 0 }, piste)
+		Style.arrondir(j, "rond")
+		Style.contour(j, ENCRE, 1.5, 0)
+		jetons[k] = j
+	end
+	return j
+end
+-- `liste` : { { avance de 0 à 1, "moi" | "chasseur" | "coureur" } }, ou nil hors course
+function Interface.piste(liste, reste)
+	piste.Visible = liste ~= nil
+	if liste then
+		etape.Text = ""
+	end
+	if not liste then
+		return
+	end
+	local mien
+	for k, v in liste do
+		local j, moiMeme = jeton(k), v[2] == "moi"
+		local t = if moiMeme then 17 elseif v[2] == "chasseur" then 13 else 8
+		j.Visible, j.Size, j.Position = true, UDim2.fromOffset(t, t), UDim2.fromScale(math.clamp(v[1], 0, 1), 0.5)
+		j.BackgroundColor3 = if moiMeme then Style.Or elseif v[2] == "chasseur" then Style.Rouge else Style.Ivoire
+		j.ZIndex = if moiMeme then 5 elseif v[2] == "chasseur" then 4 else 3
+		mien = if moiMeme then v[1] else mien
+	end
+	for k = #liste + 1, #jetons do
+		jetons[k].Visible = false
+	end
+	parcouru.Visible, parcouru.Size = reste ~= nil, UDim2.fromScale(math.clamp(mien or 0, 0, 1), 1)
+	metres.Text = if reste then math.max(0, math.ceil(reste * 0.28)) .. " m" else ""
+end
+
+-- Danger : les bords de l'écran rougissent quand un attrapeur approche
+local bords = {}
+for cote = 0, 1 do
+	local f = creer("Frame", { Name = "Danger", AnchorPoint = Vector2.new(cote, 0), Position = UDim2.fromScale(cote, 0), Size = UDim2.fromScale(0.2, 1), BackgroundColor3 = rgb(200, 16, 24), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 0 }, gui)
+	creer("UIGradient", { Transparency = if cote == 0 then NumberSequence.new(0, 1) else NumberSequence.new(1, 0) }, f)
+	bords[cote] = f
+end
+function Interface.danger(force)
+	for _, f in bords do
+		f.BackgroundTransparency = 1 - force * 0.6
+	end
+end
 function Interface.score(n, phase, reste, coureurs, chasseurs, mot)
 	local s = math.ceil(reste)
 	chrono.Text = string.format("%d:%02d", math.floor(s / 60), s % 60)
@@ -63,7 +121,7 @@ function Interface.score(n, phase, reste, coureurs, chasseurs, mot)
 		p.BackgroundColor3 = if i <= n then Style.Or else Style.Ivoire
 		p.BackgroundTransparency = if i <= n then 0 else 0.7
 	end
-	etape.Text = mot
+	etape.Text = if piste.Visible then "" else mot
 end
 
 ------------------------------------------------ minuit, à l'heure du joueur
@@ -90,6 +148,7 @@ creer("UITextSizeConstraint", { MaxTextSize = 54 }, grand)
 Style.metal(grand)
 local traitGrand = Style.lisere(grand, 4)
 local echelle = creer("UIScale", {}, grand)
+Interface.compact = false -- en course, les annonces sont petites et en haut : elles ne cachent pas la piste
 local sous = texte(gui, { Name = "Sous", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.4, 32), Size = UDim2.new(0.86, 0, 0, 30), TextSize = 19, TextWrapped = true, TextTransparency = 1 })
 local traitSous = Style.lisere(sous, 2)
 traitGrand.Transparency, traitSous.Transparency = 1, 1
@@ -97,6 +156,10 @@ local fil = 0
 function Interface.annoncer(titre, detail, couleur, duree)
 	fil += 1
 	local n = fil
+	local petit = Interface.compact
+	local y = if petit then 0.33 else 0.4
+	grand.Position, sous.Position, bandeau.Position = UDim2.new(0.5, 0, y, if petit then -8 else -12), UDim2.new(0.5, 0, y, if petit then 18 else 32), UDim2.fromScale(0.5, y)
+	grand.Size, bandeau.Size, sous.TextSize = UDim2.new(if petit then 0.5 else 0.92, 0, 0, if petit then 34 else 62), UDim2.new(if petit then 0.6 else 0.9, 0, 0, if petit then 62 else 104), if petit then 15 else 19
 	grand.Text, sous.Text, grand.TextColor3 = titre, detail or "", couleur or Style.Ivoire
 	grand.TextTransparency, sous.TextTransparency, traitGrand.Transparency, traitSous.Transparency = 0, 0, 0, 0
 	bandeau.BackgroundTransparency = 0.45

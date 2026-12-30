@@ -188,9 +188,21 @@ Style.image(boutonEsquive, "Anneau", { AnchorPoint = Vector2.new(0.5, 0.5), Posi
 -- Le bouton se remplit de bas en haut pendant la recharge
 local GRIS = Color3.fromRGB(44, 48, 60)
 local jauge = creer("UIGradient", { Rotation = 90, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, GRIS), ColorSequenceKeypoint.new(0.499, GRIS), ColorSequenceKeypoint.new(0.5, Color3.fromRGB(52, 128, 214)), ColorSequenceKeypoint.new(1, Color3.fromRGB(14, 48, 104)) }) }, boutonEsquive)
-local motEsquive = texte(boutonEsquive, { Name = "Mot", Size = UDim2.fromScale(1, 1), TextSize = 19, FontFace = Style.Titre, Text = T("Esquive") })
+local motEsquive = texte(boutonEsquive, { Name = "Mot", Position = UDim2.fromScale(0, 0.44), Size = UDim2.fromScale(1, 0.24), TextSize = 17, FontFace = Style.Titre, Text = T("Esquive"), ZIndex = 3 })
 Style.lisere(motEsquive, 2.5)
-local elan, derniereDir, finEsquive, pret, dirEsquive = 0, Vector3.zero, 0, 0, Vector3.zero
+local elan, derniereDir, finEsquive, dirEsquive = 0, Vector3.zero, 0, Vector3.zero
+local Pouvoir = ReplicatedStorage:WaitForChild("Pouvoir")
+local reserve, cote, roulis = Config.Esquive.reserve, 1, 0 -- esquives en réserve ; dernier côté ; caméra penchée
+-- Trois barres d'or autour du mot : les esquives prêtes
+local barres = {}
+for k = 1, Config.Esquive.reserve do
+	local fond = creer("Frame", { Name = "Reserve" .. k, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, (k - 2) * 24, 0.74, 0), Size = UDim2.fromOffset(20, 7), BackgroundColor3 = Color3.fromRGB(16, 20, 32), BorderSizePixel = 0, ZIndex = 2 }, boutonEsquive)
+	Style.arrondir(fond, "rond")
+	local plein = creer("Frame", { Name = "Plein", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Style.Or, BorderSizePixel = 0 }, fond)
+	Style.arrondir(plein, "rond")
+	barres[k] = plein
+end
+Style.image(boutonEsquive, "Fleches", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.32), Size = UDim2.fromScale(0.62, 0.62), ZIndex = 2 })
 local plat = Vector3.new(1, 0, 1)
 local function role()
 	return moi:GetAttribute("Role") or "Attente"
@@ -210,17 +222,21 @@ end
 local function esquiver()
 	local h, r = perso()
 	local v = Config.Vitesse[role()]
-	if not h or not r or not v or role() ~= "Coureur" or os.clock() < pret or etourdi() or not enCourse() then
+	if not h or not r or not v or role() ~= "Coureur" or reserve < 1 or os.clock() < finEsquive or etourdi() or not enCourse() or moi:GetAttribute("Arrive") then
 		return
 	end
+	-- Un crochet franc du côté où l'on penche, sans perdre l'avance : on glisse en diagonale
 	local avant = camera.CFrame.LookVector * plat
 	avant = if avant.Magnitude > 0.01 then avant.Unit else Vector3.new(0, 0, -1)
 	local droite = Vector3.new(-avant.Z, 0, avant.X)
-	-- Un pas de côté, du côté où l'on penche
-	local penche = h.MoveDirection:Dot(droite)
-	dirEsquive = droite * (if math.abs(penche) > 0.15 then math.sign(penche) elseif math.random() < 0.5 then -1 else 1)
-	pret, finEsquive = os.clock() + v.recharge, os.clock() + v.duree
-	jouer("Elan", 0.7)
+	local penche, devant = h.MoveDirection:Dot(droite), h.MoveDirection:Dot(avant)
+	cote = if math.abs(penche) > 0.15 then math.sign(penche) else -cote -- tout droit : une fois à gauche, une fois à droite
+	dirEsquive = (droite * cote + avant * math.clamp(devant, -0.6, 0.6)).Unit
+	reserve -= 1
+	finEsquive = os.clock() + v.duree
+	Pouvoir:FireServer(if cote < 0 then "Gauche" else "Droite")
+	roulis = -cote * 0.09
+	jouer("Elan", 0.8, 1.15 + math.random() * 0.1)
 end
 boutonEsquive.InputBegan:Connect(function(e)
 	if e.UserInputType == Enum.UserInputType.Touch or e.UserInputType == Enum.UserInputType.MouseButton1 then
@@ -234,7 +250,6 @@ UserInputService.InputBegan:Connect(function(e, pris)
 end)
 
 ------------------------------------------------ pouvoirs : l'épée frappe, les ailes s'envolent
-local Pouvoir = ReplicatedStorage:WaitForChild("Pouvoir")
 pcall(function() -- pas de barre d'objets : l'épée est toujours en main
 	game:GetService("StarterGui"):SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
 end)
@@ -272,10 +287,10 @@ local function frapper()
 	end
 	Pouvoir:FireServer()
 	SonsArmes.frapper(arme.id, r.Position)
-	if arme.elan then -- la charge de l'épée-fusée
-		dirEsquive = if h.MoveDirection.Magnitude > 0.1 then h.MoveDirection.Unit else (r.CFrame.LookVector * plat).Unit
-		finEsquive = math.max(finEsquive, os.clock() + arme.elan)
-	end
+	-- Frapper, c'est se jeter en avant ; la Comète va plus loin
+	dirEsquive = if h.MoveDirection.Magnitude > 0.1 then h.MoveDirection.Unit else (r.CFrame.LookVector * plat).Unit
+	finEsquive = os.clock() + (arme.elan or 0.2)
+	jouer("Elan", 0.6, 0.85)
 end
 local function voler()
 	local h, r = perso()
@@ -429,6 +444,24 @@ local RECUS = {
 		SonsArmes.impact()
 		jouer("Touche", 0.6, 1.3)
 	end,
+	Esquive = function(e)
+		Effets.plonger(e.qui, e.cote)
+		local m = workspace:FindFirstChild(e.qui)
+		if m then
+			Effets.silhouettes(m, if e.qui == moi.Name then Color3.fromRGB(255, 214, 120) else Color3.fromRGB(150, 200, 255))
+		end
+	end,
+	Parfaite = function(v)
+		annoncer(T("Parfaite"), T("Serie", v.n, v.pieces), Style.Or, 1.1)
+		SonsArmes.ramasser("Piece", 1 + v.n * 0.08)
+		battement.Scale = 1.18
+		Interface.animer(battement, 0.3, { Scale = 1 }, Enum.EasingStyle.Quint)
+		elan = 1 -- récompense : on repart à pleine vitesse
+	end,
+	Trebuche = function()
+		annoncer(T("Trebuche"), nil, CORAIL, 1)
+		jouer("Touche", 0.5, 0.8)
+	end,
 	Freine = function()
 		annoncer(T("Freine"), nil, CORAIL, 1.4)
 		jouer("Touche", 0.6, 0.8)
@@ -533,6 +566,12 @@ Annonce.OnClientEvent:Connect(function(cle, valeur)
 end)
 
 ------------------------------------------------ chaque image
+RunService:BindToRenderStep("Roulis", Enum.RenderPriority.Camera.Value + 1, function(dt) -- la caméra penche avec l'esquive
+	roulis *= math.max(0, 1 - dt * 7)
+	if math.abs(roulis) > 0.001 and not Final.actif then
+		camera.CFrame *= CFrame.Angles(0, 0, roulis)
+	end
+end)
 local Lighting = game:GetService("Lighting")
 local phaseVue, secondeVue, avantMinuit, ambiance
 local prochainFeu, derniereMinute = 0, 0
@@ -547,6 +586,34 @@ RunService.RenderStepped:Connect(function(dt)
 	Effets.arrivee(enCourse() and monRole == "Coureur" and not moi:GetAttribute("Arrive"), if n % 2 == 1 then 1 else -1, t)
 	Effets.poussiere(t)
 	Effets.butin(t)
+	Effets.pencher(dt)
+	-- La petite piste et le danger
+	local enJeu = r and enCourse() and not auLobby and not Final.actif
+	Interface.compact = enJeu == true
+	local liste, menace = nil, math.huge
+	if enJeu then
+		liste = {}
+		local s = if n % 2 == 1 then 1 else -1
+		for _, m in workspace:GetChildren() do
+			local q = m:IsA("Model") and m:FindFirstChildOfClass("Humanoid") and m:FindFirstChild("HumanoidRootPart")
+			if q and math.abs(q.Position.Y - r.Position.Y) < 200 then
+				local chasse = m:FindFirstChild("Tenue") ~= nil
+				table.insert(liste, { (q.Position.Z * s + Config.DemiLongueur) / (2 * Config.DemiLongueur), if m == moi.Character then "moi" elseif chasse then "chasseur" else "coureur" })
+				if chasse and m ~= moi.Character then
+					menace = math.min(menace, (q.Position - r.Position).Magnitude)
+				end
+			end
+		end
+	end
+	local coureur = enJeu and monRole == "Coureur" and not moi:GetAttribute("Arrive")
+	Interface.piste(liste, if coureur then Config.DemiLongueur - r.Position.Z * (if n % 2 == 1 then 1 else -1) else nil)
+	local peur = if coureur then math.clamp(1 - (menace - 8) / 24, 0, 1) else 0
+	Interface.danger(peur)
+	if peur > 0.05 then
+		jouer("Coeur", peur * 0.9, 1 + peur * 0.35, true)
+	elseif sons.Coeur and sons.Coeur.IsPlaying then
+		sons.Coeur:Stop()
+	end
 	if auLobby or (Config.Ambiances[lieu] or {})[1] ~= nil and Config.Ambiances[lieu][1] < 19 then
 		prochainFeu = t + 2
 	elseif t > prochainFeu then
@@ -642,7 +709,11 @@ RunService.RenderStepped:Connect(function(dt)
 	enPiste.Visible = v ~= nil and not auLobby and not Final.actif
 	montrerPouvoirs()
 	equipement.Visible = ferme and (auLobby and phase ~= "Vote" and phase ~= "Resultats" or phase == "Tirage" or phase == "Pret" or phase == "Depart")
-	jauge.Offset = Vector2.new(0, if v and v.recharge and t < pret then (pret - t) / v.recharge - 0.5 else -0.5)
+	jauge.Offset = Vector2.new(0, if reserve < 1 then 0.5 - reserve % 1 else -0.5)
+	for k, b in barres do
+		b.Size = UDim2.fromScale(math.clamp(reserve - k + 1, 0, 1), 1)
+	end
+	reserve = if enCourse() then math.min(Config.Esquive.reserve, reserve + dt / Config.Esquive.recharge) else Config.Esquive.reserve
 	if not h or not r then
 		return
 	end
@@ -651,18 +722,20 @@ RunService.RenderStepped:Connect(function(dt)
 		local dir = h.MoveDirection
 		if dir.Magnitude > 0.1 then
 			if derniereDir:Dot(dir.Unit) < 0.4 then
-				elan *= 0.4
+				elan *= 0.7
 			end
 			elan = math.min(1, elan + dt / v.elan * (1 + (trainee and trainee.depart or 0) / 100))
 			derniereDir = dir.Unit
 		else
-			elan = math.max(0, elan - dt * 3)
+			elan = math.max(0, elan - dt * 7) -- arrêt net : la meilleure feinte
 		end
 		vitesse = v.depart + (v.max - v.depart) * elan
 		if etourdi() or (phase ~= "Course" and phase ~= "Heros" and monRole == "Chasseur") then
 			vitesse, elan = 0, 0
 		elseif os.clock() < finEsquive then
-			r.AssemblyLinearVelocity = dirEsquive * v.esquive + Vector3.new(0, if monRole == "Chasseur" then 10 else 2, 0)
+			-- Départ très vif, puis l'élan retombe
+			local u = math.clamp((finEsquive - os.clock()) / (v.duree or 0.2), 0, 1)
+			r.AssemblyLinearVelocity = dirEsquive * (v.max + (v.esquive - v.max) * u) + Vector3.new(0, math.min(0, r.AssemblyLinearVelocity.Y), 0)
 		end
 	end
 	if monRole == "Coureur" and (moi:GetAttribute("Turbo") or 0) > workspace:GetServerTimeNow() then

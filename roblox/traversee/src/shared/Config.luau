@@ -1,27 +1,30 @@
 -- Tous les réglages du jeu. Unités : studs et secondes.
 local Config = {}
 Config.Traversees = 3
-Config.Vote = 12 -- choix de la carte par les joueurs
+Config.Vote = 10 -- choix de la carte par les joueurs
 Config.Attente = 4 -- le temps de découvrir la carte élue
-Config.Decompte = 4
-Config.Decision = 9 -- pour choisir héros ou poulet
-Config.DureeHeros = 25
+Config.Decompte = 3
+Config.Decision = 7 -- pour choisir héros ou poulet
+Config.DureeHeros = 18
 Config.PoidsJoueur = 3 -- un vrai joueur a plus de chances qu'un robot d'être choisi
-Config.Duree = { 45, 45, 50 }
+Config.Duree = { 32, 32, 36 }
 Config.Resultats = 8
 Config.Participants = 10 -- complété par des robots
 Config.Tirage = 3.6 -- suspense avant de savoir qui attrape
 
 -- Le champ : les coureurs vont d'un camp à l'autre le long de Z
-Config.DemiLargeur = 60
+Config.DemiLargeur = 44
 Config.DemiLongueur = 120 -- au-delà : camp, à l'abri
 Config.ProfondeurCamp = 26
 
 -- Course : on prend de l'élan, on le perd dans les virages serrés
 Config.Vitesse = {
-	Coureur = { depart = 13, max = 25, elan = 2.4, esquive = 62, duree = 0.2, recharge = 2.6 },
-	Chasseur = { depart = 13, max = 26, elan = 2.8, esquive = 66 },
+	Coureur = { depart = 17, max = 30, elan = 1.5, esquive = 84, duree = 0.3 },
+	Chasseur = { depart = 17, max = 31, elan = 1.7, esquive = 78 },
 }
+-- Esquives : trois en réserve, qui se rechargent une à une. Pendant `invisible` secondes, rien ne peut toucher le coureur.
+-- Esquiver avec un attrapeur à moins de `pres` pas : il trébuche, et on gagne des pièces, de plus en plus si on enchaîne.
+Config.Esquive = { reserve = 3, recharge = 2, invisible = 0.32, pres = 11, trebuche = 0.9, gain = 3 }
 Config.Portee = 4.6 -- distance à laquelle on se fait attraper
 Config.Etourdi = 2.5 -- un nouvel attrapeur reste immobile le temps que les autres s'éloignent
 
@@ -40,12 +43,12 @@ Config.Rayons = {
 	-- Armes inventées pour le jeu (dessinées dans Inventions). Elles ne servent qu'à celui qui attrape : le coup touche à `portee` pas,
 	-- et ralentit `gel` secondes les coureurs deux fois plus loin. En plus : `elan` (charge), `souffle` (rayon du ralenti), `tir` (rayon droit devant)
 	{ cle = "Epees", attribut = "Arme", articles = {
-		{ id = "Nocturne", invention = true, rarete = 1, prix = 0, place = OUTIL, portee = 7, gel = 2, recharge = 12, couleur = Color3.fromRGB(70, 170, 255) },
-		{ id = "Voltage", invention = true, rarete = 1, prix = 300, place = OUTIL, portee = 8, gel = 2, recharge = 7, couleur = Color3.fromRGB(255, 226, 70) },
-		{ id = "Comete", invention = true, rarete = 2, prix = 700, place = OUTIL, portee = 8, gel = 2, recharge = 10, elan = 0.32, couleur = Color3.fromRGB(255, 110, 40) },
-		{ id = "Glaciale", invention = true, rarete = 2, prix = 1000, place = OUTIL, portee = 9, gel = 3.5, recharge = 12, couleur = Color3.fromRGB(150, 228, 255) },
-		{ id = "Faucheuse", invention = true, rarete = 3, prix = 2027, place = OUTIL, portee = 8, gel = 3, recharge = 13, souffle = 40, couleur = Color3.fromRGB(255, 40, 84) },
-		{ id = "Eclipse", invention = true, rarete = 4, prix = 0, fragments = 8, place = OUTIL, portee = 9, gel = 3, recharge = 11, tir = 45, couleur = Color3.fromRGB(190, 96, 255) },
+		{ id = "Nocturne", invention = true, rarete = 1, prix = 0, place = OUTIL, portee = 7, gel = 2, recharge = 4.5, couleur = Color3.fromRGB(70, 170, 255) },
+		{ id = "Voltage", invention = true, rarete = 1, prix = 300, place = OUTIL, portee = 8, gel = 2, recharge = 3, couleur = Color3.fromRGB(255, 226, 70) },
+		{ id = "Comete", invention = true, rarete = 2, prix = 700, place = OUTIL, portee = 8, gel = 2, recharge = 4, elan = 0.34, couleur = Color3.fromRGB(255, 110, 40) },
+		{ id = "Glaciale", invention = true, rarete = 2, prix = 1000, place = OUTIL, portee = 9, gel = 3.5, recharge = 4.5, couleur = Color3.fromRGB(150, 228, 255) },
+		{ id = "Faucheuse", invention = true, rarete = 3, prix = 2027, place = OUTIL, portee = 8, gel = 3, recharge = 5, souffle = 40, couleur = Color3.fromRGB(255, 40, 84) },
+		{ id = "Eclipse", invention = true, rarete = 4, prix = 0, fragments = 8, place = OUTIL, portee = 9, gel = 3, recharge = 4.4, tir = 45, couleur = Color3.fromRGB(190, 96, 255) },
 	} },
 	-- Objets de coureur : chacun ne sert qu'une fois, on les rachète. `usages` : combien on peut en utiliser par manche
 	{ cle = "Objets", attribut = "Objet", articles = {
@@ -88,10 +91,10 @@ Config.Rayons = {
 	-- Armes exclusives : passes à 99 Robux en vente jusqu'à `Config.FinExclusifs`, sauf Infini qui ne se gagne qu'à la roue.
 	-- Elles ne sont pas plus fortes qu'une arme légendaire. `pass` : numéro du passe Roblox (0 = pas encore en vente)
 	{ cle = "Exclusifs", attribut = "Arme", articles = {
-		{ id = "Abysse", invention = true, rarete = 5, prix = 0, robux = 99, pass = 0, place = OUTIL, portee = 10, gel = 3, recharge = 11, couleur = Color3.fromRGB(20, 220, 200) },
-		{ id = "Solaris", invention = true, rarete = 5, prix = 0, robux = 99, pass = 0, place = OUTIL, portee = 10, gel = 3, recharge = 11, couleur = Color3.fromRGB(255, 190, 50) },
-		{ id = "Ronce", invention = true, rarete = 5, prix = 0, robux = 99, pass = 0, place = OUTIL, portee = 9, gel = 3.5, recharge = 9, couleur = Color3.fromRGB(255, 60, 120) },
-		{ id = "Infini", invention = true, rarete = 5, prix = 0, roue = true, place = OUTIL, portee = 10, gel = 3, recharge = 10, tir = 45, couleur = Color3.fromRGB(255, 140, 240) },
+		{ id = "Abysse", invention = true, rarete = 5, prix = 0, robux = 99, pass = 0, place = OUTIL, portee = 10, gel = 3, recharge = 4.2, couleur = Color3.fromRGB(20, 220, 200) },
+		{ id = "Solaris", invention = true, rarete = 5, prix = 0, robux = 99, pass = 0, place = OUTIL, portee = 10, gel = 3, recharge = 4.2, couleur = Color3.fromRGB(255, 190, 50) },
+		{ id = "Ronce", invention = true, rarete = 5, prix = 0, robux = 99, pass = 0, place = OUTIL, portee = 9, gel = 3.5, recharge = 3.6, couleur = Color3.fromRGB(255, 60, 120) },
+		{ id = "Infini", invention = true, rarete = 5, prix = 0, roue = true, place = OUTIL, portee = 10, gel = 3, recharge = 3.8, tir = 45, couleur = Color3.fromRGB(255, 140, 240) },
 	} },
 }
 Config.Repit = 4 -- après un étourdissement ou un ralentissement, tranquille pendant ce temps
@@ -158,7 +161,7 @@ Config.Ambiances = {
 -- Musiques APM et bruitages Pro Sound Effects / Roblox, libres dans Roblox
 Config.Sons = {
 	Armes = 82153503383760, -- un seul fichier, un son par arme toutes les deux secondes : voir SonsArmes.luau
-	Attente = 1844837042, Course = 1835908376, Trompette = 9117240797, Feu = 9114447104, Minuit = 9044909356, Heros = 1836860398, Tambour = 1840444182, Sifflet = 9118113825, Touche = 6586979979, Elan = 15674975792,
+	Coeur = 9043365727, Attente = 1844837042, Course = 1835908376, Trompette = 9117240797, Feu = 9114447104, Minuit = 9044909356, Heros = 1836860398, Tambour = 1840444182, Sifflet = 9118113825, Touche = 6586979979, Elan = 15674975792,
 	Clic = 15675028888, Victoire = 1836473422, Foule = 9112766176,
 }
 return Config

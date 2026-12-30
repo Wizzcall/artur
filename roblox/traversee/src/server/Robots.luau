@@ -96,9 +96,9 @@ function Robots.penser(p, tous, sens, t, dt)
 				if s then
 					local ecart = (pos - s.Position) * plat
 					local d = ecart.Magnitude
-					if d < 10 and t > cerveau.bond and t > (q.etourdi or 0) then -- esquive au dernier moment
-						cerveau.bond = t + 3.5 + math.random() * 2
-						cerveau.finBond = t + 0.35
+					if d < 9 and t > cerveau.bond and t > (q.etourdi or 0) then -- esquive au dernier moment
+						cerveau.bond = t + 2.2 + math.random() * 2.6
+						cerveau.finBond, cerveau.esquive = t + 0.3, math.random() < 0.7 -- parfois trop tard
 					end
 					if d < 34 and d > 0.1 then
 						dir += Vector3.new(math.sign(if math.abs(ecart.X) < 1 then math.sin(cerveau.derive) else ecart.X) * 1.7, 0, ecart.Unit.Z * 0.5) * (1 - d / 34) * cerveau.adresse
@@ -129,6 +129,11 @@ function Robots.penser(p, tous, sens, t, dt)
 			end
 		end
 	end
+	if p.role == "Coureur" and t < (cerveau.finBond or 0) then -- le crochet part franchement de côté
+		local x = if dir.X < 0 then -1 else 1
+		cerveau.cote = -x * sens
+		dir = Vector3.new(x * 2.4, 0, sens)
+	end
 	if dir.Magnitude > 0.05 then
 		dir = dir.Unit
 		if not p.arrive then
@@ -140,7 +145,7 @@ function Robots.penser(p, tous, sens, t, dt)
 		cerveau.elan = 0
 	end
 	local v = Config.Vitesse[p.role]
-	h.WalkSpeed = (v.depart + (v.max - v.depart) * cerveau.elan) * cerveau.adresse * (if t < (p.ralenti or 0) then Config.Lenteur else 1) + (if t < (cerveau.finBond or 0) then 18 else 0)
+	h.WalkSpeed = (v.depart + (v.max - v.depart) * cerveau.elan) * cerveau.adresse * (if t < (p.ralenti or 0) then Config.Lenteur else 1) + (if t < (cerveau.finBond or 0) then 26 else 0)
 	h:Move(dir, false)
 end
 return Robots

@@ -205,6 +205,9 @@ local Mots = {
 	SansMusique = { "Sans musique", "No music", "Ohne Musik", "Sin música" },
 	Racheter = { "Racheter", "Buy more", "Nachkaufen", "Comprar más" },
 	Fragment = { "fragment", "shard", "Splitter", "fragmento" },
+	Parfaite = { "ESQUIVE PARFAITE !", "PERFECT DODGE!", "PERFEKT AUSGEWICHEN!", "¡ESQUIVA PERFECTA!" },
+	Serie = { "x%1 de suite · +%2 pièces", "x%1 in a row · +%2 coins", "x%1 in Folge · +%2 Münzen", "x%1 seguidas · +%2 monedas" },
+	Trebuche = { "FEINTÉ !", "FAKED OUT!", "AUSGETRICKST!", "¡TE ENGAÑARON!" },
 }
 local Textes = { Mots = Mots, Langue = 1 }
 local ORDRE = { fr = 1, en = 2, de = 3, es = 4 }

@@ -123,7 +123,7 @@ end
 
 -- Touché par `l`. Un chapeau à bouclier pare le coup : court répit, et l'attrapeur reste sonné un instant.
 local function toucher(p, l, t)
-	if t < (p.protege or 0) then
+	if t < (p.protege or 0) or t < (p.insaisissable or 0) then
 		return
 	end
 	if (p.boucliers or 0) > 0 then
@@ -181,32 +181,94 @@ local function frapper(p)
 	local devant = r.CFrame.LookVector * plat
 	devant = if devant.Magnitude > 0.01 then devant.Unit else Vector3.new(0, 0, -sens)
 	Annonce:FireAllClients("Coup", { pos = r.Position, portee = arme.portee, couleur = arme.couleur, tir = if arme.tir then devant * arme.tir else nil, onde = souffle, arme = arme.id, qui = p.modele.Name })
-	local proche, dMin, autour = nil, arme.portee, {}
-	for _, q in participants do
-		local s = racine(q)
-		if not s or q.role ~= "Coureur" or q.arrive or q.attend or s.Position.Z * sens <= -P or math.abs(s.Position.Y - r.Position.Y) > 9 then
-			continue
+	-- Il se jette en avant : le coup balaie au départ, puis à l'arrivée de l'élan
+	local function balayer()
+		local ici, proche, dMin, autour = racine(p), nil, arme.portee, {}
+		if not ici then
+			return nil, autour
 		end
-		local ecart = (s.Position - r.Position) * plat
-		local d, long = ecart.Magnitude, ecart:Dot(devant)
-		if d <= dMin then
-			proche, dMin = q, d
+		for _, q in participants do
+			local s = racine(q)
+			if not s or q.role ~= "Coureur" or q.arrive or q.attend or os.clock() < (q.insaisissable or 0) or s.Position.Z * sens <= -P or math.abs(s.Position.Y - ici.Position.Y) > 9 then
+				continue
+			end
+			local ecart = (s.Position - ici.Position) * plat
+			local d, long = ecart.Magnitude, ecart:Dot(devant)
+			if d <= dMin then
+				proche, dMin = q, d
+			end
+			if d <= souffle or arme.tir and long > 0 and long < arme.tir and (ecart - devant * long).Magnitude < 6 then
+				table.insert(autour, q)
+			end
 		end
-		if d <= souffle or arme.tir and long > 0 and long < arme.tir and (ecart - devant * long).Magnitude < 6 then
-			table.insert(autour, q)
-		end
+		return proche, autour
 	end
-	local freines = 0
-	for _, q in autour do
-		if q ~= proche and freiner(q, arme.gel, t) then
-			freines += 1
-		end
-	end
+	local proche = balayer()
 	if proche then
 		toucher(proche, p, t)
-	elseif freines > 0 then
-		dire(p, "Freines", freines)
 	end
+	task.delay(0.22, function()
+		if not course or p.role ~= "Chasseur" or not table.find(participants, p) then
+			return
+		end
+		local instant, second, autour = os.clock(), balayer()
+		if not proche and second then
+			toucher(second, p, instant)
+		end
+		local freines = 0
+		for _, q in autour do
+			if q ~= second and q.role == "Coureur" and freiner(q, arme.gel, instant) then
+				freines += 1
+			end
+		end
+		if freines > 0 and not proche and not second then
+			dire(p, "Freines", freines)
+		end
+	end)
+end
+-- Esquive d'un coureur : insaisissable un court instant. Réussie sous le nez d'un attrapeur, elle le fait trébucher.
+local function esquiver(p, cote)
+	local E, r, t = Config.Esquive, racine(p), os.clock()
+	if not course or not r or p.role ~= "Coureur" or p.arrive or p.attend then
+		return
+	end
+	-- La réserve est recomptée ici : un tricheur n'esquive pas plus souvent que les autres
+	p.reserve = math.min(E.reserve, (p.reserve or E.reserve) + (t - (p.derniereEsquive or t)) / E.recharge)
+	p.derniereEsquive = t
+	if p.reserve < 0.8 then
+		return
+	end
+	p.reserve -= 1
+	p.insaisissable = t + E.invisible
+	Annonce:FireAllClients("Esquive", { qui = p.modele.Name, cote = cote })
+	local menace, dMin = nil, E.pres
+	for _, q in participants do
+		local s = q.role == "Chasseur" and t > (q.etourdi or 0) and racine(q)
+		local d = s and ((s.Position - r.Position) * plat).Magnitude or math.huge
+		if d < dMin then
+			menace, dMin = q, d
+		end
+	end
+	if not menace then
+		return
+	end
+	task.delay(E.invisible + 0.12, function()
+		if not course or p.role ~= "Coureur" or menace.role ~= "Chasseur" or not table.find(participants, p) then
+			return
+		end
+		p.serie = math.min(5, (p.serie or 0) + 1)
+		if os.clock() > (menace.repit or 0) then
+			menace.etourdi, menace.repit = os.clock() + E.trebuche, os.clock() + E.trebuche + 2.5
+			if menace.joueur then
+				menace.joueur:SetAttribute("Etourdi", workspace:GetServerTimeNow() + E.trebuche)
+				dire(menace, "Trebuche")
+			end
+		end
+		if p.joueur then
+			payer(p.joueur, E.gain * p.serie)
+			dire(p, "Parfaite", { n = p.serie, pieces = gain(p.joueur, E.gain * p.serie) })
+		end
+	end)
 end
 
 ------------------------------------------------ butin : pièces éparpillées, et parfois un fragment
@@ -380,6 +442,8 @@ Pouvoir.OnServerEvent:Connect(function(joueur, quoi)
 		if p.joueur == joueur then
 			if quoi == "Objet" then
 				utiliser(p)
+			elseif quoi == "Gauche" or quoi == "Droite" then
+				esquiver(p, if quoi == "Gauche" then -1 else 1)
 			else
 				frapper(p)
 			end
@@ -407,7 +471,7 @@ local function arbitrer(t)
 			elseif not p.arrive and p.joueur then
 				-- Un saut impossible (triche) ramène au dernier point sûr
 				if p.dernier and t - p.instant >= 0.5 then
-					if ((r.Position - p.dernier) * plat).Magnitude > 60 * (t - p.instant) + 14 then
+					if ((r.Position - p.dernier) * plat).Magnitude > 75 * (t - p.instant) + 16 then
 						local d = p.dernier
 						placer(p, d.X, d.Z, sens)
 						r = racine(p)
@@ -488,7 +552,11 @@ RunService.Heartbeat:Connect(function(dt)
 		if p.cerveau then
 			if course and not p.attend then
 				Robots.penser(p, participants, sens, t, pas)
-				if p.role == "Chasseur" and (p.cerveau.proche or 99) < p.arme.portee and math.random() < 0.08 then -- les robots frappent aussi
+				if p.cerveau.esquive then
+					p.cerveau.esquive = false
+					esquiver(p, p.cerveau.cote or 1)
+				end
+				if p.role == "Chasseur" and (p.cerveau.proche or 99) < p.arme.portee and math.random() < 0.12 then -- les robots frappent aussi
 					frapper(p)
 				end
 			else
@@ -569,10 +637,11 @@ local function aligner(reste)
 		end
 		if p.role == "Coureur" then
 			p.arrive = false
-			placer(p, -48 + (i * 11) % 98, -(P + 8 + math.floor(i / 9) * 5) * sens, sens)
+			p.serie, p.reserve = 0, nil
+			placer(p, -36 + (i * 17) % 73, -(P + 8 + math.floor(i / 9) * 5) * sens, sens)
 			i += 1
 		else
-			placer(p, ((n % 2) * 2 - 1) * (6 + n * 5) % 46, 0, -sens)
+			placer(p, ((n % 2) * 2 - 1) * (6 + n * 5) % 36, 0, -sens)
 			n += 1
 		end
 		publier(p)
@@ -689,8 +758,8 @@ local function courseHeros(p)
 	p.heros = true
 	placer(p, 0, -(P + 5) * sens, sens)
 	publier(p)
-	phase("Depart", 3.5)
-	task.wait(3.5)
+	phase("Depart", 3)
+	task.wait(3)
 	if table.find(participants, p) then
 		placer(p, 0, -(P - 3) * sens, sens)
 	end
@@ -763,8 +832,8 @@ local function jouerManche()
 		else
 			Annonce:FireAllClients(if n == 2 then "Demi" else "Derniere")
 		end
-		phase("Pret", 2.6)
-		task.wait(2.6)
+		phase("Pret", 1.8)
+		task.wait(1.8)
 		local choisi, choix = demander()
 		task.wait(if choisi then 1.6 else 0)
 		if choix ~= "Heros" or courseHeros(choisi) then

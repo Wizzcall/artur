@@ -128,6 +128,7 @@ roblox.implementMethod("TweenService", "Create", function(_, inst, _, props)
 end)
 roblox.implementMethod("Workspace", "GetServerTimeNow", horloge)
 roblox.implementMethod("DataModel", "BindToClose", function() end)
+roblox.implementMethod("RunService", "BindToRenderStep", function(rs, _, _, f) rs.RenderStepped:Connect(f) end)
 roblox.implementMethod("RunService", "IsStudio", function() return true end)
 roblox.implementMethod("PVInstance", "PivotTo", function(m, cf) local r = m:FindFirstChild("HumanoidRootPart") if r then r.CFrame = cf end end)
 roblox.implementMethod("PVInstance", "GetPivot", function(m) return m.PrimaryPart.CFrame end)
@@ -184,6 +185,7 @@ local function corpsDe(nom)
 	for _, n in { "HumanoidRootPart", "Head" } do
 		local p = roblox.Instance.new("Part")
 		p.Name = n
+		p.CFrame = CFrame.new()
 		p.Parent = m
 	end
 	return m
@@ -234,7 +236,7 @@ local function executer(script)
 	env.Random = { new = function() return { NextNumber = function(_, a, b) return a + math.random() * (b - a) end } end }
 	-- Lune ne déduit pas Position de CFrame
 	local source = script.Source
-	for _, nom in { "r", "s", "cible" } do
+	for _, nom in { "r", "s", "q", "ici", "cible" } do
 		source = source:gsub("%f[%w]" .. nom .. "%.Position", nom .. ".CFrame.Position")
 	end
 	source = source:gsub("racine%(p%)%.Position", "racine(p).CFrame.Position")
@@ -277,7 +279,7 @@ vraiTask.spawn(function()
 			if not r then mouvements[h] = nil continue end
 			local p = r.CFrame.Position + d * h.WalkSpeed * dt
 			if p ~= p then sorties += 1 end
-			if math.abs(p.X) > 60 then p = Vector3.new(math.sign(p.X) * 60, p.Y, p.Z) end
+			if math.abs(p.X) > 44 then p = Vector3.new(math.sign(p.X) * 44, p.Y, p.Z) end
 			r.CFrame = CFrame.new(p)
 			if math.abs(p.Z) > 147 then sorties += 1 end
 		end
@@ -322,7 +324,7 @@ local fini, erreurTest = xpcall(function()
 		for _, p in champ:GetDescendants() do
 			if p:IsA("BasePart") and p.Parent.Name ~= "Flotte" then -- le traîneau vole bien au-dessus
 				local c, r = p.CFrame.Position, math.min(p.Size.X, p.Size.Z) / 2
-				if math.abs(c.X) - r < 60 and math.abs(c.Z) - r < 146 and c.Y + p.Size.Y / 2 > 0.1 and p.Size.X < 1000 and p.Transparency < 0.95 and p.Name ~= "Ligne" and c.Y + p.Size.Y / 2 > 0.2 then gene += 1 end
+				if math.abs(c.X) - r < Config.DemiLargeur and math.abs(c.Z) - r < 146 and c.Y + p.Size.Y / 2 > 0.1 and p.Size.X < 1000 and p.Transparency < 0.95 and p.Name ~= "Ligne" and c.Y + p.Size.Y / 2 > 0.2 then gene += 1 end
 			end
 		end
 		verifier("rien ne déborde sur la piste (" .. gene .. ")", gene == 0)
@@ -502,7 +504,7 @@ local fini, erreurTest = xpcall(function()
 					local devant = 0
 					while ws:GetAttribute("Phase") == "Heros" and not a:GetAttribute("Arrive") do
 						z += s * 2.5
-						ra.CFrame = CFrame.new(50, 30, z)
+						ra.CFrame = CFrame.new(38, 30, z)
 						for _, m in ws:GetChildren() do -- personne d'autre ne part
 							local r = m ~= a.Character and m:FindFirstChildOfClass("Humanoid") and not m:FindFirstChild("Tenue") and m:FindFirstChild("HumanoidRootPart")
 							if r and math.abs(r.CFrame.Position.Z) < 119 then devant += 1 end
@@ -533,7 +535,7 @@ local fini, erreurTest = xpcall(function()
 		local z = -128 * s
 		while a:GetAttribute("Role") == "Coureur" and not a:GetAttribute("Arrive") and ws:GetAttribute("Phase") == "Course" do
 			z += s * 25 * 0.1
-			ra.CFrame = CFrame.new(55, 30, z)
+			ra.CFrame = CFrame.new(41, 30, z)
 			vraiTask.wait(0.1 / VITESSE)
 			if math.abs(z) > 140 then vraiTask.wait(0.5 / VITESSE) end
 		end
@@ -851,7 +853,7 @@ local fini, erreurTest = xpcall(function()
 			local n = ws:GetAttribute("Chasseurs")
 			local sens = if ws:GetAttribute("Traversee") % 2 == 1 then 1 else -1
 			local butin = ws.Butin
-			ra.CFrame = CFrame.new(50, 30, -100 * sens)
+			ra.CFrame = CFrame.new(38, 30, -100 * sens)
 			if id == "Aimant" then Config.Butin.pieces = 16 end
 			if id == "Drone" then
 				attendre(function()
