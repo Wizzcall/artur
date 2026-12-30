@@ -3,7 +3,7 @@ local ReplicatedFirst = game:GetService("ReplicatedFirst")
 local ContentProvider = game:GetService("ContentProvider")
 local TweenService = game:GetService("TweenService")
 local moi = game:GetService("Players").LocalPlayer
-local AFFICHE = "rbxassetid://105648654324545"
+local AFFICHE = "rbxassetid://100717034809993"
 local PATIENCE = 20 -- jamais bloqué plus longtemps, même si une image ne vient pas
 
 local function creer(classe, props, parent)

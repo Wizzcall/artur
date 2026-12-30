@@ -1,0 +1,1888 @@
+{
+ "className": "Folder",
+ "children": [
+  {
+   "name": "Kit",
+   "className": "Folder",
+   "children": [
+    {
+     "name": "ALLAUG",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://82632248992208",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "ALLBEB",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://134026321926667",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "ALLBEF",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://129926340584414",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "ALLBRM",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://114328401117935",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "ALLCOL",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://87356563139026",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "ALLDOR",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://136753392167219",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "ALLFRA",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://112654130518463",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "ALLFRI",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://84149190619139",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "ALLGEL",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://79301473471904",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "ALLHAM",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://137798062427217",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "ALLHBR",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://77118328998668",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "ALLLEV",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://87651590650504",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "ALLLPZ",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://70462904372197",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "ALLMAY",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://127859418110194",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "ALLMGB",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://97086098912163",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "ALLMUR",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://118655229476071",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "ALLSTU",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://87366019883034",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "ALLWOB",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://70703650229895",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "ANGBIR",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://105330625492284",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "ANGBMO",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://128510594588500",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "ANGBRF",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://135164766201270",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "ANGBRI",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://100032703485114",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "ANGLBC",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://81934661421376",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "ANGLBL",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://70387761832624",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "ANGLBU",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://83771940875260",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "ANGLEE",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://116850532682397",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "ANGLEI",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://121270555298181",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "ANGLES",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://119715929933922",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "ANGLNO",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://82183749928595",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "ANGLOU",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://131177863508752",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "ANGLRO",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://127713665632599",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "ANGLSU",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://86110457679893",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "ANGMCI",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://108285240130563",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "ANGMRO",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://119791178795240",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "ANGNEW",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://123002055373207",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "ANGNOT",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://81968407879943",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "ANGSOU",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://86718434470131",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "ANGWOL",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://88879758350095",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "ARB1",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://102003180312471",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "ARB2",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://135149067883148",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "ESPBAR",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://130607483548306",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "ESPBBL",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://94014487053075",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "ESPBIL",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://108634696969547",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "ESPGET",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://116056709240836",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "ESPGIR",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://106541068595895",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "ESPGRA",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://121760355855124",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "ESPLPA",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://97288594827957",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "ESPMAJ",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://125227344487951",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "ESPMBL",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://89125883027681",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "ESPMRG",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://130715989760269",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "ESPMVA",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://104193012114716",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "ESPPAM",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://104803837448634",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "ESPSRO",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://100506870473908",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "ESPSSE",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://94797998758675",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "ESPSVE",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://79777078197818",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "ESPVAD",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://71699405132539",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "ESPVAL",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://131185081899405",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "ESPVIG",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://98017089848672",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "ESPVIL",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://91466289130151",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "ESPVIT",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://73478283875366",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "EURAMS",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://85219073713923",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "EURATH",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://113418109026515",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "EURBEL",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://90011720029964",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "EURBRU",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://105573055726764",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "EURBXL",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://103227193378626",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "EURDON",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://115679828047974",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "EUREIN",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://101895738436946",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "EURGLB",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://97655173948451",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "EURGLV",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://85364126814594",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "EURICA",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://128881236006435",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "EURILI",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://113615465826262",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "EURINO",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://87031175484423",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "EURLIR",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://79948836061615",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "EURLIV",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://116029804470957",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "EURPIR",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://140288093218619",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "EURPOR",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://77948867653628",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "EURROT",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://124386738721662",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "EURSAL",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://122071833810622",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "EXT1",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://85559973700980",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "EXT2",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://79099470944945",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "EXT3",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://108338292521565",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "FR1ANG",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://139263238041088",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "FR1AUX",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://122126406799450",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "FR1BRE",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://97923287884877",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "FR1HAV",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://120780234920359",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "FR1LEN",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://114801022435961",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "FR1LIL",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://87883525699948",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "FR1LOR",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://109077787490262",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "FR1LYO",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://137711608996118",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "FR1MAR",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://119082340043768",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "FR1MCO",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://126958523354729",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "FR1MET",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://75112966381019",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "FR1NAN",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://118264008050021",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "FR1NIC",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://76835161989498",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "FR1PAR",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://133727025523669",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "FR1PSU",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://95362645110461",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "FR1REN",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://132732396214358",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "FR1STR",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://131282864161594",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "FR1TOU",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://79307363906165",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "FR2AMI",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://115137710975487",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "FR2ANN",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://118681680806557",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "FR2BAS",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://82823481013520",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "FR2BOR",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://82267344518179",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "FR2BOU",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://115557083344239",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "FR2CAE",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://131909432794924",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "FR2CLE",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://106089066294246",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "FR2DUN",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://126052618217183",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "FR2GRE",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://93088530433688",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "FR2GUI",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://106433040885893",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "FR2LAV",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://73496224217284",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "FR2LMA",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://77952791007038",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "FR2MTP",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://80384958784104",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "FR2NCY",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://82319045364830",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "FR2PAU",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://86874639719771",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "FR2REI",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://107945757942383",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "FR2ROD",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://123408409495909",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "FR2SOR",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://99168085366664",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "FR2STE",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://137099282450249",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "FR2TRO",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://74620838802542",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "GAR1",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://98978141869891",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "GAR2",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://83577404466294",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "GAR3",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://85562654706940",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "ITABGA",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://117027635153872",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "ITABOL",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://134878626779184",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "ITACAG",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://92851355704399",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "ITACOM",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://122700134718155",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "ITAFLO",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://110782345369447",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "ITAGBL",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://106437203283675",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "ITAGRO",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://76912821117618",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "ITALEC",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://97891503866875",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "ITAMIB",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://123710198034218",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "ITAMIR",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://95587526053770",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "ITANAP",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://74906723788870",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "ITAPAL",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://120109714181984",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "ITAPRM",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://96859203146005",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "ITARCI",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://95450817966208",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "ITARRO",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://108769830680186",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "ITATBN",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://82642227893626",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "ITATGR",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://110020820658667",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "ITAUDI",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://88673888090191",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "ITAVEN",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://117091273122065",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "ITAVER",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://100783510247434",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "MONALR",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://103628675478075",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "MONALV",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://113805690209885",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "MONBAB",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://130439083071211",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "MONBAR",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://116288568900637",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "MONCAB",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://102096920456505",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "MONCAI",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://83633495814449",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "MONCRO",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://85281941741713",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "MONCVE",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://96018745606684",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "MONDJE",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://133104847296301",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "MONKAB",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://96932657920878",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "MONLAN",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://94349400208280",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "MONMIA",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://93680525344061",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "MONRAB",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://71261392630271",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "MONRIB",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://140256071061476",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "MONRIJ",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://105227502309681",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "MONRIR",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://82435175213044",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "MONSAN",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://89666567563169",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "MONSPV",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://85102167436549",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "MONTRB",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://74609390117460",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    },
+    {
+     "name": "MONTRO",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://93780266798378",
+      "AlphaMode": "Overlay",
+      "NormalMap": "rbxassetid://127417597900559"
+     }
+    }
+   ]
+  },
+  {
+   "name": "Crampon",
+   "className": "Folder",
+   "children": [
+    {
+     "name": "Aurore",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://116710066750857",
+      "AlphaMode": "Overlay"
+     }
+    },
+    {
+     "name": "Carbone",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://71570447405017",
+      "AlphaMode": "Overlay"
+     }
+    },
+    {
+     "name": "Chrome",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://130044993826663",
+      "AlphaMode": "Overlay"
+     }
+    },
+    {
+     "name": "Dragon",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://96694329258239",
+      "AlphaMode": "Overlay"
+     }
+    },
+    {
+     "name": "Eclair",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://91560729080257",
+      "AlphaMode": "Overlay"
+     }
+    },
+    {
+     "name": "Galaxie",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://103788598443260",
+      "AlphaMode": "Overlay"
+     }
+    },
+    {
+     "name": "Jungle",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://131789698994539",
+      "AlphaMode": "Overlay"
+     }
+    },
+    {
+     "name": "Lave",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://108518600901582",
+      "AlphaMode": "Overlay"
+     }
+    },
+    {
+     "name": "Marbre",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://104150346802684",
+      "AlphaMode": "Overlay"
+     }
+    },
+    {
+     "name": "Menthe",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://81637384996236",
+      "AlphaMode": "Overlay"
+     }
+    },
+    {
+     "name": "Ocean",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://76717942194053",
+      "AlphaMode": "Overlay"
+     }
+    },
+    {
+     "name": "Origine",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://89283937209591",
+      "AlphaMode": "Overlay"
+     }
+    },
+    {
+     "name": "Phenix",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://119021869883661",
+      "AlphaMode": "Overlay"
+     }
+    },
+    {
+     "name": "Rayon",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://102800968067734",
+      "AlphaMode": "Overlay"
+     }
+    },
+    {
+     "name": "Rose",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://89035001853878",
+      "AlphaMode": "Overlay"
+     }
+    },
+    {
+     "name": "Rubis",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://121950918580524",
+      "AlphaMode": "Overlay"
+     }
+    },
+    {
+     "name": "Sable",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://119279305274533",
+      "AlphaMode": "Overlay"
+     }
+    },
+    {
+     "name": "Spectre",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://117556775608669",
+      "AlphaMode": "Overlay"
+     }
+    },
+    {
+     "name": "TitanOr",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://85093762742470",
+      "AlphaMode": "Overlay"
+     }
+    }
+   ]
+  },
+  {
+   "name": "Tete",
+   "className": "Folder",
+   "children": [
+    {
+     "name": "Tete0",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://82529039642083",
+      "AlphaMode": "Overlay"
+     }
+    },
+    {
+     "name": "Tete1",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://120861079488201",
+      "AlphaMode": "Overlay"
+     }
+    },
+    {
+     "name": "Tete2",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://86309351746404",
+      "AlphaMode": "Overlay"
+     }
+    },
+    {
+     "name": "Tete3",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://114134236778788",
+      "AlphaMode": "Overlay"
+     }
+    },
+    {
+     "name": "Tete4",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://99757412524464",
+      "AlphaMode": "Overlay"
+     }
+    }
+   ]
+  },
+  {
+   "name": "Peau",
+   "className": "Folder",
+   "children": [
+    {
+     "name": "Peau0",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://92299734129151",
+      "AlphaMode": "Overlay"
+     }
+    },
+    {
+     "name": "Peau1",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://135738989740286",
+      "AlphaMode": "Overlay"
+     }
+    },
+    {
+     "name": "Peau2",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://136192504227767",
+      "AlphaMode": "Overlay"
+     }
+    },
+    {
+     "name": "Peau3",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://134356723531567",
+      "AlphaMode": "Overlay"
+     }
+    },
+    {
+     "name": "Peau4",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://111012739067278",
+      "AlphaMode": "Overlay"
+     }
+    }
+   ]
+  },
+  {
+   "name": "Cheveux",
+   "className": "Folder",
+   "children": [
+    {
+     "name": "Cheveux0",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://72047619203840",
+      "AlphaMode": "Transparency",
+      "NormalMap": "rbxassetid://120324881879193"
+     }
+    },
+    {
+     "name": "Cheveux1",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://92960126545059",
+      "AlphaMode": "Transparency",
+      "NormalMap": "rbxassetid://139246177226766"
+     }
+    },
+    {
+     "name": "Cheveux2",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://126839282775567",
+      "AlphaMode": "Transparency",
+      "NormalMap": "rbxassetid://95464042372092"
+     }
+    },
+    {
+     "name": "Cheveux3",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://79622228575905",
+      "AlphaMode": "Transparency",
+      "NormalMap": "rbxassetid://97647508608827"
+     }
+    },
+    {
+     "name": "Cheveux4",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://122508178219311",
+      "AlphaMode": "Transparency",
+      "NormalMap": "rbxassetid://101937769603510"
+     }
+    }
+   ]
+  },
+  {
+   "name": "Numero",
+   "className": "Folder",
+   "children": [
+    {
+     "name": "11b",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://92280020790159",
+      "AlphaMode": "Transparency"
+     }
+    },
+    {
+     "name": "11n",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://76075387848785",
+      "AlphaMode": "Transparency"
+     }
+    },
+    {
+     "name": "1b",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://79909104708255",
+      "AlphaMode": "Transparency"
+     }
+    },
+    {
+     "name": "1n",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://74769889307410",
+      "AlphaMode": "Transparency"
+     }
+    },
+    {
+     "name": "3b",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://92136143170856",
+      "AlphaMode": "Transparency"
+     }
+    },
+    {
+     "name": "3n",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://138486837727501",
+      "AlphaMode": "Transparency"
+     }
+    },
+    {
+     "name": "4b",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://140154035381439",
+      "AlphaMode": "Transparency"
+     }
+    },
+    {
+     "name": "4n",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://106128638621960",
+      "AlphaMode": "Transparency"
+     }
+    },
+    {
+     "name": "7b",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://93482862652406",
+      "AlphaMode": "Transparency"
+     }
+    },
+    {
+     "name": "7n",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://75957594406313",
+      "AlphaMode": "Transparency"
+     }
+    },
+    {
+     "name": "8b",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://73485159601088",
+      "AlphaMode": "Transparency"
+     }
+    },
+    {
+     "name": "8n",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://114462653721587",
+      "AlphaMode": "Transparency"
+     }
+    },
+    {
+     "name": "9b",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://139143242286307",
+      "AlphaMode": "Transparency"
+     }
+    },
+    {
+     "name": "9n",
+     "className": "SurfaceAppearance",
+     "properties": {
+      "ColorMap": "rbxassetid://105297995058559",
+      "AlphaMode": "Transparency"
+     }
+    }
+   ]
+  }
+ ]
+}

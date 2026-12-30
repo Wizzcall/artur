@@ -8,11 +8,11 @@ local OS = { { "Bassin", nil, "Root", { 0, -1, 0 }, { 0, -0.2, 0 }, { 2, 0.4, 1 
 	{ "CG", "Bassin", "LeftHip", { -0.5, -0.2, 0 }, { 0, 0.42, 0 }, { 0.95, 1.2, 1 } }, { "JG", "CG", "LeftKnee", { 0, -0.4, 0 }, { 0, 0.38, 0 }, { 0.9, 1.2, 0.95 } }, { "PG", "JG", "LeftAnkle", { 0, -0.55, 0 }, { 0, 0.1, 0 }, { 1, 0.3, 1.2 } },
 	{ "BD", "Torse", "RightShoulder", { 1, 0.56, 0 }, { -0.5, 0.39, 0 }, { 0.95, 1.2, 1 } }, { "AD", "BD", "RightElbow", { 0, -0.33, 0 }, { 0, 0.26, 0 }, { 0.9, 1.1, 0.95 } }, { "BG", "Torse", "LeftShoulder", { -1, 0.56, 0 }, { 0.5, 0.39, 0 }, { 0.95, 1.2, 1 } }, { "AG", "BG", "LeftElbow", { 0, -0.33, 0 }, { 0, 0.26, 0 }, { 0.9, 1.1, 0.95 } } }
 local sortie = {}
-local noms = { "Crochet", "Plongeon" }
+local noms = { "Plongeon" }
 for n in G.Liste do table.insert(noms, n) end
 table.sort(noms)
 for _, nom in noms do
-	local duree = if nom == "Crochet" then 0.42 elseif nom == "Plongeon" then 1.35 else G.Liste[nom][1]
+	local duree = if nom == "Plongeon" then 1.35 else G.Liste[nom][1]
 	local suite = {}
 	for i = 0, 7 do
 		local p = G.pose(nom, duree * i / 7.01, 1) or {}

@@ -3,7 +3,7 @@
 local Config = require(script.Parent:WaitForChild("Config"))
 local L, W, B = Config.DemiLongueur, Config.DemiLargeur, Config.But
 local V = Vector3.new
-local Balle = { R = 0.95, G = 74, PAS = 1 / 120 }
+local Balle = { R = 0.5, G = 74, PAS = 1 / 120 }
 local R, G = Balle.R, Balle.G
 local POTEAU = 0.4
 Balle.BordX, Balle.BordZ = W + 11, L + 17 -- panneaux publicitaires

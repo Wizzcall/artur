@@ -94,6 +94,15 @@ function Ballon.image(dt, corps)
 	Ballon.suivi = Ballon.porteur
 	ecart *= math.exp(-dt * 13)
 	local p = cible + ecart
+	local s = Ballon.saut -- sombrero, arc-en-ciel : la balle passe au-dessus
+	if s then
+		local u = (os.clock() - s.t) / s.d
+		if u >= 1 or Ballon.porteur ~= s.n then
+			Ballon.saut = nil
+		else
+			p += V(0, math.sin(u * math.pi) * s.h, 0)
+		end
+	end
 	Ballon.p, Ballon.v = p, (p - dernier) / math.max(dt, 0.001)
 	local d = p - dernier
 	dernier = p

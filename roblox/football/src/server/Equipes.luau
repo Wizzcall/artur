@@ -4,6 +4,8 @@ local PhysicsService = game:GetService("PhysicsService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Images = require(Shared:WaitForChild("Images"))
+local Corps = require(Shared:WaitForChild("Corps"))
+local Clubs = require(Shared:WaitForChild("Clubs"))
 local Equipes = {}
 local rgb = Color3.fromRGB
 
@@ -30,6 +32,9 @@ function Equipes.robot(i)
 	local teint = TEINTS[i * 3 % #TEINTS + 1]
 	d.HeadColor, d.LeftArmColor, d.RightArmColor, d.TorsoColor, d.LeftLegColor, d.RightLegColor = teint, teint, teint, teint, teint, teint
 	d.HairAccessory = tostring(CHEVEUX[(i - 1) % #CHEVEUX + 1])
+	if Corps.pret() then
+		d.HairAccessory = ""
+	end
 	local ok, m
 	for essai = 1, 2 do
 		ok, m = pcall(function()
@@ -81,6 +86,48 @@ function Equipes.robot(i)
 	return m
 end
 
+-- L'arbitre : même corps que les joueurs, tenue à part, carton à la main quand il faut
+function Equipes.arbitre(couleurs)
+	local m = if Corps.pret() then Equipes.robot(17) else nil
+	if not m then
+		return nil
+	end
+	m.Name = "Arbitre"
+	Equipes.tenueArbitre(m, couleurs)
+	local h = m:FindFirstChildOfClass("Humanoid")
+	h.DisplayName = ""
+	for _, o in m:GetDescendants() do
+		if o:IsA("BasePart") then
+			pcall(function()
+				o.CollisionGroup = "Joueurs"
+			end)
+		end
+	end
+	return m
+end
+function Equipes.tenueArbitre(m, couleurs)
+	if Corps.pret() then
+		Corps.vetir(m, { kit = Clubs.contraste(Clubs.Arbitres, couleurs), tete = 3, crampon = "Origine" })
+	end
+end
+function Equipes.carton(m, couleur)
+	local main = m:FindFirstChild("RightHand")
+	local avant = m:FindFirstChild("Carton")
+	if avant then
+		avant:Destroy()
+	end
+	if not main or not couleur then
+		return
+	end
+	local c = Instance.new("Part")
+	c.Name, c.Size, c.Color, c.Material = "Carton", Vector3.new(0.34, 0.5, 0.03), if couleur == "Rouge" then rgb(214, 20, 32) else rgb(250, 210, 10), Enum.Material.SmoothPlastic
+	c.CanCollide, c.CanTouch, c.CanQuery, c.Massless = false, false, false, true
+	c.CFrame = main.CFrame * CFrame.new(0, -0.45, -0.1)
+	local w = Instance.new("Weld")
+	w.Part0, w.Part1, w.C0, w.Parent = main, c, CFrame.new(0, -0.45, -0.1), c
+	c.Parent = m
+end
+
 -- Met l'avatar d'une vraie personne en tenue : sa tête et ses cheveux, le corps de tout le monde
 function Equipes.normaliser(perso)
 	local h = perso:FindFirstChildOfClass("Humanoid")
@@ -88,6 +135,9 @@ function Equipes.normaliser(perso)
 		return
 	end
 	perso:SetAttribute("Normal", true)
+	if Corps.pret() then
+		return -- le corps 3D remplace tout
+	end
 	local ok, err = pcall(function()
 		local d = h:GetAppliedDescription()
 		athlete(d)
@@ -128,9 +178,51 @@ local function peindrePieds(perso, couleur)
 end
 
 -- Maillot, short, numéro dans le dos
-function Equipes.habiller(p, club)
+local SECOURS = { { "Azur", rgb(28, 98, 232) }, { "Lava", rgb(222, 34, 40) }, { "Orion", rgb(244, 246, 250) }, { "Jade", rgb(16, 158, 92) }, { "Volt", rgb(252, 212, 24) }, { "Nuit", rgb(34, 26, 58) } }
+local function marquer(p, perso)
+	for _, o in perso:GetDescendants() do
+		if o:IsA("BasePart") then
+			pcall(function()
+				o.CollisionGroup = "Joueurs"
+			end)
+		end
+	end
+	local h = perso:FindFirstChildOfClass("Humanoid")
+	if h then
+		h.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+		h.UseJumpPower, h.JumpPower = true, 0
+	end
+	perso:SetAttribute("Num", p.id)
+	perso:SetAttribute("Eq", p.eq)
+	perso:SetAttribute("Poste", p.poste)
+	perso:SetAttribute("Affiche", p.nom)
+end
+local PAIRES = { "Origine", "Eclair", "Rayon", "Rose", "Menthe", "Carbone", "Ocean", "Origine", "Rubis" }
+-- tenues : { nom de la tenue, sa couleur, tenue du gardien }
+function Equipes.habiller(p, club, tenues)
 	local perso = p.modele
-	local tenue = if p.poste == 1 then "Gardien" else club.id
+	if Corps.pret() then
+		local kit, couleur = if p.poste == 1 then tenues.gardien else tenues.kit, if p.poste == 1 then Clubs.Gardiens[tenues.gardien] else tenues.c1
+		local clair = couleur.R * 0.3 + couleur.G * 0.59 + couleur.B * 0.11 > 0.56
+		if Corps.vetir(perso, {
+			kit = kit,
+			tete = if p.joueur then p.joueur.UserId % Corps.Tetes else (p.id * 3 + p.id // 6) % Corps.Tetes,
+			crampon = if p.joueur then Config.article("Crampons", p.joueur:GetAttribute("Crampons")).id else PAIRES[p.id % #PAIRES + 1],
+			numero = Config.Postes[p.poste].numero,
+			encre = if clair then "n" else "b",
+		}) then
+			return marquer(p, perso)
+		end
+	end
+	local tenue = if p.poste == 1 then "Gardien" else "Azur"
+	if p.poste ~= 1 then
+		local e = 9
+		for _, x in SECOURS do
+			if Clubs.ecart(x[2], club.c1) < e then
+				tenue, e = x[1], Clubs.ecart(x[2], club.c1)
+			end
+		end
+	end
 	for _, classe in { "Shirt", "Pants", "ShirtGraphic" } do
 		local v = perso:FindFirstChildOfClass(classe)
 		if v then
@@ -146,7 +238,7 @@ function Equipes.habiller(p, club)
 			t.Color = if p.poste == 1 then rgb(182, 240, 44) else club.c1
 		end
 	end
-	peindrePieds(perso, if p.joueur then Config.article("Crampons", p.joueur:GetAttribute("Crampons")).c[1] else rgb(24, 24, 28))
+	peindrePieds(perso, rgb(24, 24, 28))
 	local torse = perso:FindFirstChild("UpperTorso")
 	if torse then
 		local ancien = torse:FindFirstChild("Numero")
@@ -174,21 +266,6 @@ function Equipes.habiller(p, club)
 		texte(tostring(Config.Postes[p.poste].numero), 0.2, 0.74)
 		dos.Parent = torse
 	end
-	for _, o in perso:GetDescendants() do
-		if o:IsA("BasePart") then
-			pcall(function()
-				o.CollisionGroup = "Joueurs"
-			end)
-		end
-	end
-	local h = perso:FindFirstChildOfClass("Humanoid")
-	if h then
-		h.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
-		h.UseJumpPower, h.JumpPower = true, 0
-	end
-	perso:SetAttribute("Num", p.id)
-	perso:SetAttribute("Eq", p.eq)
-	perso:SetAttribute("Poste", p.poste)
-	perso:SetAttribute("Affiche", p.nom)
+	marquer(p, perso)
 end
 return Equipes

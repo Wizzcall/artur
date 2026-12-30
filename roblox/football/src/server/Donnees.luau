@@ -1,6 +1,7 @@
 -- Sauvegarde : pièces, niveaux, statistiques, articles.
 local DataStoreService = game:GetService("DataStoreService")
 local Players = game:GetService("Players")
+local MarketplaceService = game:GetService("MarketplaceService")
 local RunService = game:GetService("RunService")
 local Config = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config"))
 local Donnees = {}
@@ -11,9 +12,9 @@ end)
 if not ok then
 	magasin = nil
 end
-local CLES = { "Pieces", "Buts", "Passes", "Arrets", "Victoires", "Matchs", "Possede", "Effet", "Joie", "Crampons" }
+local CLES = { "Pieces", "Buts", "Passes", "Arrets", "Victoires", "Matchs", "Possede", "Effet", "Joie", "Crampons", "Club", "Drib1", "Drib2", "Drib3", "DefiJour", "Defi1", "Defi2", "Defi3" }
 local function defaut()
-	local d = { Pieces = 250, Buts = 0, Passes = 0, Arrets = 0, Victoires = 0, Matchs = 0, Possede = "", Effet = "Blanc", Joie = "Bras", Crampons = "Noir" }
+	local d = { Pieces = 250, Buts = 0, Passes = 0, Arrets = 0, Victoires = 0, Matchs = 0, Possede = "", Effet = "Blanc", Joie = "Bras", Crampons = "Origine", Club = "", Drib1 = "Roulette", Drib2 = "Crochet", Drib3 = "Passement", DefiJour = 0, Defi1 = 0, Defi2 = 0, Defi3 = 0 }
 	for _, t in Config.Talents do
 		d["T" .. t.id] = 0
 	end
@@ -24,6 +25,7 @@ local function publier(j)
 	for _, cle in CLES do
 		j:SetAttribute(cle, d[cle])
 	end
+	j:SetAttribute("Passes3D", table.concat(profils[j].passes, ","))
 	for _, t in Config.Talents do
 		j:SetAttribute("T" .. t.id, d["T" .. t.id])
 	end
@@ -53,7 +55,29 @@ function Donnees.charger(j)
 		return
 	end
 	-- Lecture ratée : on joue sans sauvegarder, pour ne jamais écraser une vraie progression
-	profils[j] = { data = data, sauvegardable = charge }
+	local ANCIENS = { Noir = "Origine", Rouge = "Rubis", Neon = "Menthe", Dore = "Rayon" } -- anciens modèles de la première boutique
+	data.Crampons = ANCIENS[data.Crampons] or data.Crampons
+	local l = string.split(data.Possede, ",")
+	for i, id in l do
+		l[i] = ANCIENS[id] or id
+	end
+	data.Possede = table.concat(l, ",")
+	local passes = {}
+	for _, a in Config.vitrine(os.time()).Exclusif do
+		if a.passe > 0 then
+			local su, eu = pcall(MarketplaceService.UserOwnsGamePassAsync, MarketplaceService, j.UserId, a.passe)
+			if su and eu then
+				table.insert(passes, a.id)
+			end
+		end
+	end
+	if data.Crampons ~= "Origine" and not table.find(l, data.Crampons) and not table.find(passes, data.Crampons) then
+		data.Crampons = "Origine"
+	end
+	if j.Parent ~= Players then
+		return
+	end
+	profils[j] = { data = data, sauvegardable = charge, passes = passes }
 	local s = Instance.new("Folder")
 	s.Name = "leaderstats"
 	for _, n in { "Buts", "Victoires" } do
@@ -84,6 +108,51 @@ function Donnees.ajouter(j, cle, n)
 		publier(j)
 	end
 end
+-- Avance les défis du jour ; rend les pièces gagnées si l'un d'eux vient d'être rempli
+function Donnees.defi(j, quoi)
+	local d = profils[j] and profils[j].data
+	if not d then
+		return 0
+	end
+	local jour, gain = os.time() // 86400, 0
+	if d.DefiJour ~= jour then
+		d.DefiJour, d.Defi1, d.Defi2, d.Defi3 = jour, 0, 0, 0
+	end
+	for i, x in Config.defisDuJour(os.time()) do
+		local cle = "Defi" .. i
+		if x.id == quoi and d[cle] < x.n then
+			d[cle] += 1
+			if d[cle] == x.n then
+				gain += x.gain
+			end
+		end
+	end
+	d.Pieces += gain
+	publier(j)
+	return gain
+end
+function Donnees.club(j, id)
+	if profils[j] then
+		profils[j].data.Club = id
+		publier(j)
+	end
+end
+-- Pass acheté pendant la partie
+MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(j, passe, achete)
+	local p = profils[j]
+	if not achete or not p then
+		return
+	end
+	for _, a in Config.vitrine(os.time()).Exclusif do
+		if a.passe == passe and passe > 0 and not table.find(p.passes, a.id) then
+			table.insert(p.passes, a.id)
+			p.data.Crampons = a.id
+			publier(j)
+			Donnees.nouveau(j)
+		end
+	end
+end)
+function Donnees.nouveau() end -- branché par le match : rhabille le joueur
 local function possede(d, id)
 	return table.find(string.split(d.Possede, ","), id) ~= nil
 end
@@ -91,6 +160,9 @@ end
 function Donnees.acheter(j, rayon, id)
 	local d = profils[j] and profils[j].data
 	if not d or type(rayon) ~= "string" or type(id) ~= "string" then
+		return "Non"
+	end
+	if rayon ~= "Talent" and not table.find({ "Effet", "Joie", "Crampons", "Drib1", "Drib2", "Drib3" }, rayon) then
 		return "Non"
 	end
 	if rayon == "Talent" then
@@ -112,12 +184,28 @@ function Donnees.acheter(j, rayon, id)
 	if not a or a.id ~= id then
 		return "Non"
 	end
-	if a.prix > 0 and not possede(d, id) then
+	if a.rang == "Exclusif" then
+		if not table.find(profils[j].passes, id) then
+			return "Non"
+		end
+	elseif a.prix > 0 and not possede(d, id) then
+		if rayon == "Crampons" and not Config.enVitrine(a, os.time()) then
+			return "Non"
+		end
 		if d.Pieces < a.prix then
 			return "Non"
 		end
 		d.Pieces -= a.prix
 		d.Possede ..= (if d.Possede == "" then "" else ",") .. id
+	end
+	if string.match(rayon, "^Drib[123]$") then -- déjà sur un autre bouton : on échange
+		for i = 1, 3 do
+			if d["Drib" .. i] == id then
+				d["Drib" .. i] = d[rayon]
+			end
+		end
+	elseif rayon == "Drib" then
+		return "Non"
 	end
 	d[rayon] = id
 	publier(j)

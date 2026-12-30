@@ -16,6 +16,7 @@ T.Players.LocalPlayer = a
 local avant = {}
 T.suivre = function()
 	local p = a:GetAttribute("Place")
+	if a:GetAttribute("Club") ~= avant.c then avant.c = a:GetAttribute("Club") T.signalDe(a, "attrClub"):Fire() end
 	if p ~= avant.p then avant.p = p T.signalDe(a, "attrPlace"):Fire() end
 end
 T.lancer(T.jeu:GetService("StarterPlayer").StarterPlayerScripts.Client.Principal)
@@ -61,7 +62,7 @@ end
 local function vus(cle, cond) local n = 0 for _, r in T.recus do if r[2] == cle and (not cond or cond(r[3])) then n += 1 end end return n end
 
 verifier("menu ouvert à l'arrivée", menu.Enabled and not jeu.Match.Visible)
-for _, o in { "PROGRESSER", "BOUTIQUE", "AIDE", "JOUER" } do
+for _, o in { "ENTRAÎNEMENT", "PROGRESSER", "BOUTIQUE", "DÉFIS", "AIDE", "MATCH" } do
 	menu.Toile["Onglet" .. o].Activated:Fire() T.avancer(0.4)
 	verifier("onglet " .. o, menu.Toile.Pages[o].Visible)
 	ecran("menu_" .. o)
@@ -69,10 +70,77 @@ end
 local prix = a:GetAttribute("Pieces")
 menu.Toile.Pages.PROGRESSER.Tir.Monter.Activated:Fire()
 verifier("talent acheté", a:GetAttribute("TTir") == 1 and a:GetAttribute("Pieces") == prix - 80)
-menu.Toile.Pages.BOUTIQUE.Or.Activated:Fire()
-verifier("trop cher : refusé", a:GetAttribute("Effet") == "Blanc")
-menu.Toile.Pages.JOUER:FindFirstChild("Terrain").Place7.Activated:Fire()
+-- Boutique : vitrine du jour, achat, refus, exclusif
+local BQ = menu.Toile.Pages.BOUTIQUE
+local Action0, CFG = T.jeu:GetService("ReplicatedStorage").Action, T.require(T.jeu:GetService("ReplicatedStorage").Shared.Config)
+menu.Toile.OngletBOUTIQUE.Activated:Fire()
+local v = CFG.vitrine(os.time())
+verifier("vitrine : 4 du jour, 2 de la semaine, 3 exclusifs", #v.Jour == 4 and #v.Semaine == 2 and #v.Exclusif == 3 and v.finJour > 0 and v.finSemaine > 0 and v.finSemaine <= 7 * 86400)
+local vus3 = {}
+for j = 0, 13 do for _, x in CFG.vitrine(os.time() + j * 86400).Jour do vus3[x.id] = true end end
+local nb = 0 for _ in vus3 do nb += 1 end
+verifier("toutes les paires du jour passent en deux semaines (" .. nb .. ")", nb == 11)
+BQ.Liste:FindFirstChild(v.Jour[1].id).Activated:Fire()
+BQ.Vitrine.Acheter.Activated:Fire()
+verifier("trop cher : refusé", a:GetAttribute("Crampons") == "Origine")
+local DON = T.require(T.jeu:GetService("ServerScriptService").Server.Donnees)
+DON.ajouter(a, "Pieces", 3000)
+BQ.Vitrine.Acheter.Activated:Fire()
+verifier("paire du jour achetée et portée", a:GetAttribute("Crampons") == v.Jour[1].id)
+local tal = nil for k in v.Jour[1].bonus do tal = k end
+verifier("les crampons donnent un bonus", CFG.talent(a, tal) > 0)
+Action0:FireServer("Acheter", "Crampons", "Phenix")
+verifier("exclusif jamais donné sans pass", a:GetAttribute("Crampons") ~= "Phenix")
+for _, x in CFG.Rayons[3].articles do if x.rang == "Jour" and not table.find(v.Jour, x) then Action0:FireServer("Acheter", "Crampons", x.id) verifier("hors vitrine : refusé", a:GetAttribute("Crampons") == v.Jour[1].id) break end end
+BQ.Liste.Phenix.Activated:Fire() T.avancer(0.3)
+ecran("menu_BOUTIQUE")
+for _, r in { "Collection", "Effet", "Joie" } do BQ.Rayons[r].Activated:Fire() T.avancer(0.3) end
+ecran("menu_BOUTIQUE2")
+-- Dribbles : achat, trois boutons, échange, triche
+BQ.Rayons.Drib.Activated:Fire() T.avancer(0.3)
+DON.ajouter(a, "Pieces", 3000)
+BQ.Liste.Sombrero.Activated:Fire()
+BQ.Vitrine.Boutons.Case2.Activated:Fire()
+BQ.Vitrine.Acheter.Activated:Fire() T.avancer(0.3)
+verifier("sombrero acheté et mis sur le bouton 2", a:GetAttribute("Drib2") == "Sombrero")
+Action0:FireServer("Acheter", "Drib1", "Sombrero")
+verifier("échange de boutons", a:GetAttribute("Drib1") == "Sombrero" and a:GetAttribute("Drib2") == "Roulette")
+for _, x in { "Drib", "Drib4", "Pieces", "Club" } do Action0:FireServer("Acheter", x, "Crochet") end
+verifier("rayons inventés refusés", a:GetAttribute("Drib") == nil and a:GetAttribute("Drib4") == nil and type(a:GetAttribute("Pieces")) == "number" and T.erreurs == 0)
+verifier("le mannequin montre le geste", BQ.Vitrine.Geste3D.Visible and BQ.Vitrine.Geste3D:FindFirstChild("Mannequin") ~= nil)
+ecran("menu_DRIBBLES")
+-- Ligue, club, poste
+menu.Toile.OngletMATCH.Activated:Fire()
+local M = menu.Toile.Pages.MATCH
+M.Choix.Ligues.FR2.Activated:Fire()
+M.Choix.Clubs.Club2.Activated:Fire() T.avancer(0.3)
+verifier("Saint-Ouen choisi en deuxième division", M.Fiche.Club.Text == "SAINT-OUEN ROUGE")
+ecran("menu_CLUBS")
+-- Tablette et ordinateur : tout tient dans l'écran
+for nom, t in { tablette = { 1180, 820 }, ordi = { 1920, 1080 }, petit = { 667, 375 } } do
+	ws.CurrentCamera.ViewportSize = (T.roblox :: any).Vector2.new(t[1], t[2]) T.avancer(0.2)
+	local to = menu.Toile
+	local k = to:FindFirstChildOfClass("UIScale").Scale
+	verifier(nom .. " : le menu remplit l'écran sans déborder", to.Size.X.Offset * k <= t[1] + 0.5 and to.Size.Y.Offset * k <= t[2] + 0.5 and to.Size.Y.Offset * k > t[2] * 0.9)
+	ecran("menu_" .. nom)
+end
+ws.CurrentCamera.ViewportSize = (T.roblox :: any).Vector2.new(844, 390) T.avancer(0.2)
+M.Fiche.Go.Activated:Fire() T.avancer(0.3)
+verifier("étape du poste", M.Compo.Visible and a:GetAttribute("Club") == "FR2SOR")
+ecran("menu_POSTE")
+M.Compo:FindFirstChild("Terrain").Place7.Activated:Fire()
+M.Fiche.Go.Activated:Fire()
 T.avancer(0.5)
+verifier("le match recommence avec mon club, contre la même ligue", ws:GetAttribute("Club1") == "FR2SOR" and string.sub(ws:GetAttribute("Club2"), 1, 3) == "FR2" and ws:GetAttribute("Phase") == "Presentation")
+local function complet(m) local t, n = m:FindFirstChild("Tenue"), 0 if not t then return false end for _, p in t:GetChildren() do if p:FindFirstChildOfClass("SurfaceAppearance") then n += 1 end end return n == 21 end
+local tous = 0 for _, m in ws:GetChildren() do if m:GetAttribute("Num") and complet(m) then tous += 1 end end
+verifier("quatorze corps 3D complets (" .. tous .. ")", tous == 14)
+verifier("mes crampons aux pieds", a.Character.Tenue.CramponLeft:FindFirstChild(v.Jour[1].id) ~= nil)
+do -- la calibration remet chaque pièce à sa place exacte
+	local MO, pire = T.require(T.jeu:GetService("ReplicatedStorage").Shared.Modele), 0
+	for _, p in T.jeu:GetService("ReplicatedStorage").Corps:GetChildren() do local x = MO.pieces[p.Name] pire = math.max(pire, (p.Size - x.t).Magnitude, (p.CFrame.Position - x.c).Magnitude, (p.CFrame.UpVector - V.new(0, 1, 0)).Magnitude) end
+	verifier("import tourné et agrandi : remis d'aplomb (écart " .. string.format("%.4f", pire) .. ")", pire < 0.002)
+end
 verifier("poste de buteur pris", a:GetAttribute("Place") == 7 and a.Character:GetAttribute("Num") == 7 and not menu.Enabled)
 ecran("presentation")
 T.avancer(12, function() return ws:GetAttribute("Phase") == "Jeu" end)
@@ -85,7 +153,7 @@ ecran("jeu_sans")
 -- Courir
 a:SetAttribute("Commande", V.new(0, 0, -1))
 taper(A.Sprint)
-T.avancer(1)
+T.avancer(6, function() return a.Character.Humanoid.WalkSpeed > 24 end)
 verifier("on sprinte (" .. math.floor(a.Character.Humanoid.WalkSpeed) .. ")", a.Character.Humanoid.WalkSpeed > 24)
 a:SetAttribute("Commande", V.zero)
 T.avancer(1)
@@ -107,6 +175,13 @@ verifier("je récupère la balle", coller(60, function() return balle.o == 7 end
 T.avancer(0.1)
 ecran("jeu_avec")
 verifier("boutons du porteur", A.A1.Mot.Text == "TIR" and A.A2.Mot.Text == "PASSE" or ws:GetAttribute("Phase") ~= "Jeu")
+local function dribbles() return vus("Geste", function(g) return g.n == 7 and CFG.article("Drib", g.g) ~= nil end) end
+for _, x in { "A4", "A5", "A6" } do
+	local n = dribbles()
+	for _ = 1, 8 do if dribbles() > n then break end coller(20, function() return balle.o == 7 and ws:GetAttribute("Phase") == "Jeu" and A[x].Visible end) taper(A[x]) T.avancer(0.3) end
+	verifier("dribble " .. x .. " (" .. A[x].Mot.Text .. ")", dribbles() > n)
+	T.avancer(1.8)
+end
 local function passes() return vus("Geste", function(g) return g.n == 7 and (g.g == "Passe" or g.g == "Touche") end) end
 a:SetAttribute("Commande", V.new(0, 0, 1))
 local p0 = passes()
@@ -150,6 +225,16 @@ for _ = 1, 8 do
 	taper(A.A1) T.avancer(1)
 end
 verifier("plongeon", plongeons() == 1)
+-- Cartons, vidéo, avantage : ce que voit le joueur
+local J = T.jeu:GetService("ReplicatedStorage").Jeu
+J:FireAllClients("Avantage", { eq = 1 }) T.avancer(0.5) verifier("avantage annoncé", jeu.Bandeau.Visible and jeu.Bandeau.Grand.Text == "AVANTAGE")
+J:FireAllClients("Carton", { n = 9, nom = "Moretti", eq = 2, c = "Rouge", deux = true, dehors = 40 }) T.avancer(0.8)
+verifier("carton affiché", jeu.Carton.Visible and jeu.Carton.Mot.Text == "DEUXIÈME JAUNE" and jeu.Carton.Premier.Visible)
+ecran("carton") T.avancer(3)
+J:FireAllClients("Video") T.avancer(1) J:FireAllClients("Verdict", true) J:FireAllClients("Defi", 200) J:FireAllClients("Attente", "PARIS") T.avancer(0.5)
+verifier("aucune erreur d'arbitrage", T.erreurs == 0)
+local arb = ws:FindFirstChild("Arbitre")
+verifier("l'arbitre court sur le terrain, en tenue", arb ~= nil and arb:FindFirstChild("Tenue") ~= nil and math.abs(arb.HumanoidRootPart.CFrame.Position.X) < 95)
 -- Triche : messages absurdes
 local Act = T.jeu:GetService("ReplicatedStorage").Action
 for _, x in { { "Tir", "x" }, { "Tir", { x = 0 / 0, y = "a" } }, { "Entrer", "y" }, { "Entrer", 99 }, { "Passe", { d = V.new(0 / 0, 0, 0) } }, { "Acheter", 3, {} }, { "Inconnu" }, { 5 } } do Act:FireServer(table.unpack(x)) T.avancer(0.1) end
@@ -169,7 +254,7 @@ if dossier then
 		if p:IsA("BasePart") then
 			local x = {}
 			for _, t in p:GetChildren() do if t:IsA("Texture") then table.insert(x, { f = t.Face.Name, i = t.Texture, u = t.StudsPerTileU, v = t.StudsPerTileV, ou = t.OffsetStudsU, c = { t.Color3.R, t.Color3.G, t.Color3.B }, t = t.Transparency }) elseif t:IsA("SurfaceGui") and t:FindFirstChild("Image") then table.insert(x, { f = "Front", pub = t.Image.ImageRectOffset.Y / 128 }) end end
-			table.insert(l, { n = p.Name, sh = p:IsA("Part") and p.Shape.Name or nil, c = { p.Color.R, p.Color.G, p.Color.B }, m = p.Material.Name, t = p.Transparency, s = { p.Size.X, p.Size.Y, p.Size.Z }, cf = { p.CFrame:GetComponents() }, x = x })
+			table.insert(l, { n = p.Name, sh = p:IsA("Part") and p.Shape.Name or nil, c = { p.Color.R, p.Color.G, p.Color.B }, m = p.Material.Name, v = p.MaterialVariant, t = p.Transparency, s = { p.Size.X, p.Size.Y, p.Size.Z }, cf = { p.CFrame:GetComponents() }, x = x })
 		end
 	end
 	T.ecrire("morceaux du stade", #l)

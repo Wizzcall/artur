@@ -26,21 +26,29 @@ Config.Endurance = { duree = 7, retour = 9 } -- secondes de sprint, secondes pou
 Config.Controle = { rayon = 3.7, hauteur = 5.6, tete = 9.5 }
 Config.Tacle = { rayon = 5.6, recharge = 0.9, reussite = 0.72 }
 Config.Glissade = { rayon = 6, duree = 0.55, vitesse = 44, sol = 0.75, recharge = 2.4 }
-Config.Crochet = { duree = 0.32, vitesse = 40, abri = 0.6, recharge = 1.3 }
 Config.Plongeon = { portee = 11, debout = 4.4, duree = 0.6, recharge = 1.5, vitesse = 40 }
 Config.Tir = { mini = 66, maxi = 138, charge = 0.85 } -- secondes pour remplir la jauge
 
--- Clubs inventés. haut / bas : images des maillots (voir images/fabrique.py)
-Config.Clubs = {
-	{ id = "Azur", nom = "AZUR ROYAL", sigle = "AZR", c1 = Color3.fromRGB(28, 98, 232), c2 = Color3.fromRGB(255, 255, 255) },
-	{ id = "Lava", nom = "FC LAVA", sigle = "LAV", c1 = Color3.fromRGB(222, 34, 40), c2 = Color3.fromRGB(20, 20, 26) },
-	{ id = "Orion", nom = "ORION CITY", sigle = "ORI", c1 = Color3.fromRGB(244, 246, 250), c2 = Color3.fromRGB(212, 168, 70) },
-	{ id = "Jade", nom = "JADE UNITED", sigle = "JAD", c1 = Color3.fromRGB(16, 158, 92), c2 = Color3.fromRGB(255, 255, 255) },
-	{ id = "Volt", nom = "VOLT SPORT", sigle = "VOL", c1 = Color3.fromRGB(252, 212, 24), c2 = Color3.fromRGB(16, 28, 66) },
-	{ id = "Nuit", nom = "NUIT NOIRE", sigle = "NUI", c1 = Color3.fromRGB(34, 26, 58), c2 = Color3.fromRGB(196, 84, 255) },
+-- L'arbitre : cartons et loi de l'avantage
+Config.Arbitre = { avantage = 3, exclusion = 40, jaune = 0.4, rouge = 0.05, carton = 2.6, video = 0.35 }
+-- Trois défis par jour, les mêmes pour tout le monde
+Config.Defis = {
+	{ id = "But", nom = "Marque 3 buts", n = 3, gain = 200 },
+	{ id = "Passe", nom = "Fais 2 passes décisives", n = 2, gain = 180 },
+	{ id = "Recup", nom = "Récupère 10 ballons", n = 10, gain = 150 },
+	{ id = "Dribble", nom = "Réussis 12 dribbles", n = 12, gain = 200 },
+	{ id = "Victoire", nom = "Gagne 2 matchs", n = 2, gain = 250 },
+	{ id = "Arret", nom = "Fais 4 arrêts", n = 4, gain = 180 },
+	{ id = "Match", nom = "Joue 3 matchs", n = 3, gain = 150 },
 }
-
-Config.Gains = { But = 60, Passe = 35, Arret = 25, Recup = 8, Victoire = 120, Nul = 60, Defaite = 40 }
+function Config.defisDuJour(t)
+	local k, l = t // 86400, {}
+	for i = 0, 2 do
+		table.insert(l, Config.Defis[(k * 3 + i) % #Config.Defis + 1])
+	end
+	return l
+end
+Config.Gains = { Dribble = 5, But = 60, Passe = 35, Arret = 25, Recup = 8, Victoire = 120, Nul = 60, Defaite = 40 }
 -- Points forts à améliorer : +effet par niveau
 Config.Talents = {
 	{ id = "Vitesse", nom = "VITESSE", quoi = "Tu cours plus vite", effet = 0.012 },
@@ -63,8 +71,9 @@ function Config.note(joueur)
 end
 function Config.talent(joueur, id)
 	for _, t in Config.Talents do
-		if t.id == id then
-			return (joueur and joueur:GetAttribute("T" .. id) or 0) * t.effet
+		if t.id == id and joueur then
+			local a = Config.article("Crampons", joueur:GetAttribute("Crampons"))
+			return ((joueur:GetAttribute("T" .. id) or 0) + (a.bonus[id] or 0)) * t.effet
 		end
 	end
 	return 0
@@ -87,13 +96,56 @@ Config.Rayons = {
 		{ id = "Roi", nom = "Le roi", prix = 1500 },
 	} },
 	{ id = "Crampons", nom = "CRAMPONS", articles = {
-		{ id = "Noir", nom = "Noir cuir", prix = 0, c = { rgb(24, 24, 28), rgb(24, 24, 28) } },
-		{ id = "Rouge", nom = "Rouge vif", prix = 200, c = { rgb(230, 30, 50), rgb(230, 30, 50) } },
-		{ id = "Neon", nom = "Vert électrique", prix = 350, c = { rgb(170, 255, 40), rgb(170, 255, 40) } },
-		{ id = "Dore", nom = "Dorés", prix = 1200, c = { rgb(255, 200, 70), rgb(255, 200, 70) } },
+		{ id = "Origine", nom = "ORIGINE", rang = "Base", prix = 0, bonus = {}, n = 0 },
+		{ id = "Eclair", nom = "ÉCLAIR", rang = "Jour", prix = 450, bonus = { Vitesse = 1 }, n = 1 },
+		{ id = "Lave", nom = "COULÉE DE LAVE", rang = "Jour", prix = 600, bonus = { Tir = 1 }, n = 2 },
+		{ id = "Ocean", nom = "GRAND LARGE", rang = "Jour", prix = 400, bonus = { Endurance = 1 }, n = 3 },
+		{ id = "Marbre", nom = "MARBRE BLANC", rang = "Jour", prix = 750, bonus = { Passe = 1 }, n = 4 },
+		{ id = "Carbone", nom = "CARBONE", rang = "Jour", prix = 500, bonus = { Defense = 1 }, n = 5 },
+		{ id = "Jungle", nom = "JUNGLE", rang = "Jour", prix = 450, bonus = { Defense = 1 }, n = 6 },
+		{ id = "Rose", nom = "ROSE FLUO", rang = "Jour", prix = 550, bonus = { Dribble = 1 }, n = 7 },
+		{ id = "Rayon", nom = "RAYON", rang = "Jour", prix = 400, bonus = { Passe = 1 }, n = 8 },
+		{ id = "Menthe", nom = "MENTHE GLACÉE", rang = "Jour", prix = 500, bonus = { Vitesse = 1 }, n = 9 },
+		{ id = "Rubis", nom = "RUBIS", rang = "Jour", prix = 650, bonus = { Tir = 1 }, n = 10 },
+		{ id = "Sable", nom = "DÉSERT", rang = "Jour", prix = 400, bonus = { Endurance = 1 }, n = 11 },
+		{ id = "Galaxie", nom = "GALAXIE", rang = "Semaine", prix = 2400, bonus = { Dribble = 2, Vitesse = 1 }, n = 12 },
+		{ id = "Dragon", nom = "ÉCAILLES DE DRAGON", rang = "Semaine", prix = 2200, bonus = { Tir = 2, Defense = 1 }, n = 13 },
+		{ id = "Chrome", nom = "CHROME LIQUIDE", rang = "Semaine", prix = 2600, bonus = { Passe = 2, Vitesse = 1 }, n = 14 },
+		{ id = "Aurore", nom = "AURORE", rang = "Semaine", prix = 2500, bonus = { Vitesse = 2, Dribble = 1 }, n = 15 },
+		{ id = "Phenix", nom = "PHÉNIX", rang = "Exclusif", prix = 200, bonus = { Tir = 2, Vitesse = 1 }, n = 16, passe = 0 },
+		{ id = "TitanOr", nom = "TITAN D'OR", rang = "Exclusif", prix = 250, bonus = { Defense = 2, Tir = 1 }, n = 17, passe = 0 },
+		{ id = "Spectre", nom = "SPECTRE", rang = "Exclusif", prix = 300, bonus = { Vitesse = 2, Dribble = 1 }, n = 18, passe = 0 },
 	} },
 }
+-- Exclusifs : prix en Robux. `passe` = numéro du pass créé sur le site ; 0 = pas encore en vente.
+-- La vitrine tourne toute seule : quatre paires par jour, deux par semaine (heure universelle).
+function Config.vitrine(t)
+	local jour = t // 86400
+	local semaine = (jour + 3) // 7 -- change le lundi
+	local r = { Jour = {}, Semaine = {}, Exclusif = {}, finJour = (jour + 1) * 86400 - t, finSemaine = (semaine * 7 + 4) * 86400 - t }
+	local rangs = { Jour = {}, Semaine = {} }
+	for _, a in Config.Rayons[3].articles do
+		if a.rang == "Exclusif" then
+			table.insert(r.Exclusif, a)
+		elseif rangs[a.rang] then
+			table.insert(rangs[a.rang], a)
+		end
+	end
+	for i = 0, 3 do
+		table.insert(r.Jour, rangs.Jour[(jour * 4 + i) % #rangs.Jour + 1])
+	end
+	for i = 0, 1 do
+		table.insert(r.Semaine, rangs.Semaine[(semaine * 2 + i) % #rangs.Semaine + 1])
+	end
+	return r
+end
+function Config.enVitrine(a, t)
+	local v = Config.vitrine(t)
+	return table.find(v.Jour, a) ~= nil or table.find(v.Semaine, a) ~= nil
+end
+table.insert(Config.Rayons, { id = "Drib", nom = "DRIBBLES", articles = require(script.Parent:WaitForChild("Dribbles")).Liste })
 function Config.article(rayon, id)
+	rayon = string.gsub(rayon, "%d$", "") -- Drib1, Drib2, Drib3 : les trois boutons
 	for _, r in Config.Rayons do
 		if r.id == rayon then
 			for _, a in r.articles do

@@ -5,6 +5,7 @@ local Balle = require(Shared:WaitForChild("Balle"))
 local L, W = Config.DemiLongueur, Config.DemiLargeur
 local V = Vector3.new
 local plat = V(1, 0, 1)
+local Dribbles = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Dribbles"))
 local IA = {}
 local M -- l'état du match, fourni par Principal
 function IA.brancher(m)
@@ -197,7 +198,7 @@ local function porteur(p)
 		end
 		vers = (vers + cote * (1 - menace / 17) * 1.5).Unit
 		if menace < 7.5 and M.t > (p.crochet or 0) and math.random() < 0.045 then
-			M.crocheter(p, cote)
+			M.crocheter(p, cote, math.random(#Dribbles.Liste))
 		end
 	end
 	local c = p.pos + vers * 14

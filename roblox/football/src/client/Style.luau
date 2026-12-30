@@ -1,11 +1,11 @@
--- Identité visuelle : habillage télé, bleu nuit, vert électrique, lettres hautes.
+-- Identité visuelle : habillage d'une chaîne sportive. Noir encre, blanc, un seul vert ; lettres hautes, angles nets.
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Images = require(Shared:WaitForChild("Images"))
-local Config = require(Shared:WaitForChild("Config"))
+local Clubs = require(Shared:WaitForChild("Clubs"))
 local TweenService = game:GetService("TweenService")
 local Style = {}
 local rgb = Color3.fromRGB
-Style.Nuit, Style.Bleu, Style.Acier, Style.Blanc, Style.Gris, Style.Vif, Style.Cyan, Style.Rouge, Style.Or = rgb(9, 14, 30), rgb(18, 28, 56), rgb(38, 52, 92), rgb(255, 255, 255), rgb(164, 178, 208), rgb(196, 255, 58), rgb(64, 196, 255), rgb(255, 66, 72), rgb(255, 206, 84)
+Style.Nuit, Style.Bleu, Style.Acier, Style.Blanc, Style.Gris, Style.Vif, Style.Cyan, Style.Rouge, Style.Or = rgb(10, 12, 17), rgb(23, 27, 36), rgb(48, 54, 68), rgb(255, 255, 255), rgb(158, 166, 182), rgb(38, 214, 122), rgb(126, 178, 232), rgb(226, 58, 62), rgb(224, 184, 98)
 Style.Titre = Font.new("rbxasset://fonts/families/Oswald.json", Enum.FontWeight.Bold)
 Style.Texte = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Bold)
 Style.Gras = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.ExtraBold)
@@ -26,7 +26,7 @@ function Style.cadre(parent, props)
 	return creer("Frame", p, parent)
 end
 function Style.arrondir(o, r)
-	return creer("UICorner", { CornerRadius = if r == "rond" then UDim.new(1, 0) else UDim.new(0, r or 8) }, o)
+	return creer("UICorner", { CornerRadius = if r == "rond" then UDim.new(1, 0) else UDim.new(0, math.min(r or 4, 4)) }, o)
 end
 function Style.contour(o, couleur, e, t)
 	return creer("UIStroke", { Color = couleur, Thickness = e or 1, Transparency = t or 0, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, o)
@@ -55,15 +55,26 @@ function Style.changerIcone(i, nom)
 	i.ImageRectOffset = Vector2.new(n % 4 * 256, math.floor(n / 4) * 256)
 end
 function Style.club(id)
-	for i, c in Config.Clubs do
-		if c.id == id then
-			return c, i
-		end
-	end
-	return Config.Clubs[1], 1
+	local c = Clubs.parId[id] or Clubs.Tous[1]
+	return c, c.n
+end
+-- Couleurs portées ce soir par une équipe (la tenue extérieure peut changer)
+function Style.couleurs(eq)
+	local c = Style.club(workspace:GetAttribute("Club" .. eq))
+	local e = Clubs.Exterieurs[workspace:GetAttribute("Kit" .. eq)]
+	return if e then e[1] else c.c1, if e then e[2] else c.c2
+end
+-- string.upper oublie les accents
+local ACCENTS = { ["é"] = "É", ["è"] = "È", ["ê"] = "Ê", ["à"] = "À", ["â"] = "Â", ["î"] = "Î", ["ô"] = "Ô", ["û"] = "Û", ["ç"] = "Ç", ["ï"] = "Ï", ["ë"] = "Ë" }
+function Style.majuscules(t)
+	return (string.gsub(string.upper(t), "[\195][\128-\191]", ACCENTS))
+end
+-- Encre lisible sur un fond
+function Style.encre(c)
+	return if c.R * 0.3 + c.G * 0.59 + c.B * 0.11 > 0.55 then Style.Nuit else Style.Blanc
 end
 function Style.blason(parent, props)
-	local p = { Name = "Blason", BackgroundTransparency = 1, Image = "rbxassetid://" .. Images.Blasons, ImageRectSize = Vector2.new(340, 340) }
+	local p = { Name = "Blason", BackgroundTransparency = 1, Image = "rbxassetid://" .. Images.Ecus[1], ImageRectSize = Vector2.new(170, 170) }
 	for cle, v in props do
 		p[cle] = v
 	end
@@ -71,7 +82,8 @@ function Style.blason(parent, props)
 end
 function Style.mettreBlason(i, id)
 	local _, n = Style.club(id)
-	i.ImageRectOffset = Vector2.new((n - 1) % 3 * 340, math.floor((n - 1) / 3) * 340)
+	local k = (n - 1) % 36
+	i.Image, i.ImageRectOffset = "rbxassetid://" .. Images.Ecus[(n - 1) // 36 + 1], Vector2.new(k % 6 * 170, k // 6 * 170)
 end
 function Style.bouton(parent, props, texte, taille, couleur, encre)
 	local p = { BackgroundColor3 = couleur or Style.Vif, BorderSizePixel = 0, Text = "", AutoButtonColor = true }

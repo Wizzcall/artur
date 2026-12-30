@@ -5,6 +5,9 @@
     "ReplicatedStorage": {
       "Shared": {
         "$path": "src/shared"
+      },
+      "Apparences": {
+        "$path": "src/Apparences.model.json"
       }
     },
     "ReplicatedFirst": {
@@ -107,6 +110,33 @@
             1,
             1
           ]
+        }
+      }
+    },
+    "StarterGui": {
+      "$properties": {
+        "ScreenOrientation": "LandscapeSensor"
+      }
+    },
+    "MaterialService": {
+      "PelouseClaire": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Grass",
+          "ColorMap": "rbxassetid://103924283977458",
+          "NormalMap": "rbxassetid://112002780863768",
+          "RoughnessMap": "rbxassetid://77187783950252",
+          "StudsPerTile": 9
+        }
+      },
+      "PelouseSombre": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Grass",
+          "ColorMap": "rbxassetid://85850235288996",
+          "NormalMap": "rbxassetid://112002780863768",
+          "RoughnessMap": "rbxassetid://77187783950252",
+          "StudsPerTile": 9.7
         }
       }
     }

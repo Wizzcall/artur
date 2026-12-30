@@ -21,8 +21,10 @@ local maintenant, file = 1000, {}
 function T.horloge()
 	return maintenant
 end
+local annules = {}
 local vues = {}
 local function reprendre(co, ...)
+	if annules[co] then return end
 	local ok, err = coroutine.resume(co, ...)
 	if not ok and not vues[err] then
 		vues[err] = true
@@ -51,7 +53,7 @@ function tache.wait(s)
 	return coroutine.yield()
 end
 function tache.cancel(e)
-	if type(e) == "table" then e.f = function() end end
+	if type(e) == "table" then e.f = function() end elseif type(e) == "thread" then annules[e] = true end
 end
 local function signal()
 	local s = { liste = {} }
@@ -74,7 +76,7 @@ local function signalDe(inst, nom)
 	return e.s
 end
 T.signalDe = signalDe
-for _, x in { { "Instance", "AttributeChanged" }, { "Players", "PlayerAdded" }, { "Players", "PlayerRemoving" }, { "Player", "CharacterAdded" }, { "RemoteEvent", "OnServerEvent" }, { "RemoteEvent", "OnClientEvent" }, { "RunService", "Heartbeat" }, { "RunService", "RenderStepped" }, { "RunService", "PreSimulation" }, { "GuiButton", "Activated" }, { "GuiObject", "InputBegan" }, { "GuiObject", "InputChanged" }, { "GuiObject", "InputEnded" }, { "UserInputService", "InputBegan" }, { "UserInputService", "InputEnded" }, { "UserInputService", "InputChanged" }, { "Humanoid", "Running" }, { "Humanoid", "Died" }, { "DataModel", "Loaded" }, { "Instance", "AncestryChanged" } } do
+for _, x in { { "Instance", "AttributeChanged" }, { "Players", "PlayerAdded" }, { "Players", "PlayerRemoving" }, { "Player", "CharacterAdded" }, { "RemoteEvent", "OnServerEvent" }, { "RemoteEvent", "OnClientEvent" }, { "RunService", "Heartbeat" }, { "RunService", "RenderStepped" }, { "RunService", "PreSimulation" }, { "GuiButton", "Activated" }, { "GuiObject", "InputBegan" }, { "GuiObject", "InputChanged" }, { "GuiObject", "InputEnded" }, { "UserInputService", "InputBegan" }, { "UserInputService", "InputEnded" }, { "UserInputService", "InputChanged" }, { "Humanoid", "Running" }, { "Humanoid", "Died" }, { "DataModel", "Loaded" }, { "Instance", "AncestryChanged" }, { "MarketplaceService", "PromptGamePassPurchaseFinished" } } do
 	roblox.implementProperty(x[1], x[2], function(inst) return signalDe(inst, x[2]) end)
 end
 local function m(classe, nom, f) roblox.implementMethod(classe, nom, f) end
@@ -85,6 +87,7 @@ m("Instance", "WaitForChild", function(i, nom)
 	return e
 end)
 m("Sound", "Play", function(s) T.sons[s.Name] = (T.sons[s.Name] or 0) + 1 end)
+m("Sound", "Pause", function() end)
 m("Sound", "Stop", function() end)
 m("SoundService", "PlayLocalSound", function(_, s) T.sons[s.Name] = (T.sons[s.Name] or 0) + 1 end)
 m("TweenService", "Create", function(_, i, _, props) return { Play = function() for c, v in props do i[c] = v end end, Cancel = function() end } end)
@@ -103,6 +106,20 @@ m("PVInstance", "PivotTo", function(o, cf) local r = o:FindFirstChild("HumanoidR
 m("PVInstance", "GetPivot", function(o) return (o:FindFirstChild("HumanoidRootPart") or o).CFrame end)
 m("ParticleEmitter", "Emit", function() T.sons.particules = (T.sons.particules or 0) + 1 end)
 m("BasePart", "SetNetworkOwner", function() end)
+m("MarketplaceService", "PromptGamePassPurchase", function() T.sons.Passe3D = (T.sons.Passe3D or 0) + 1 end)
+m("MarketplaceService", "UserOwnsGamePassAsync", function() return false end)
+T.faussesPieces = true -- false : simule un chargement raté
+-- Import 3D volontairement tourné et à la mauvaise échelle : le jeu doit s'en remettre
+local Modele = luau.load(luau.compile(fs.readFile("src/shared/Modele.luau")), { environment = { Vector3 = Vector3 } })()
+m("InsertService", "LoadAsset", function()
+	if not T.faussesPieces then error("asset refusé") end
+	local a, g = Instance.new("Model"), CFrame.new(4, 5, 6) * CFrame.Angles(0, math.pi / 2, 0) * CFrame.Angles(math.pi / 2, 0, 0)
+	for nom, x in Modele.pieces do
+		local p = Instance.new("MeshPart")
+		p.Name, p.Size, p.CFrame, p.Parent = nom, x.t * 2.5, g * CFrame.new(x.c * 2.5), a
+	end
+	return a
+end)
 m("Player", "GetNetworkPing", function() return 0.05 end)
 local mouvements = {}
 m("Humanoid", "Move", function(h, d) mouvements[h] = d end)
@@ -159,11 +176,17 @@ function T.executer(script)
 		end,
 		TweenInfo = { new = function(...) return { ... } end },
 	}
+	env.Color3 = nil
 	for _, nom in { "Vector2", "Vector3", "CFrame", "Color3", "UDim", "UDim2", "Font", "Rect", "Enum", "NumberSequence", "NumberSequenceKeypoint", "ColorSequence", "ColorSequenceKeypoint", "NumberRange", "Instance", "PhysicalProperties" } do
 		env[nom] = (roblox :: any)[nom]
 	end
 	env.typeof = roblox.typeof or typeof
 	return luau.load(luau.compile(script.Source, { optimizationLevel = 2 }), { debugName = script.Name, environment = env })()
+end
+function T.require(x)
+	local cle = x:GetFullName()
+	if cache[cle] == nil then cache[cle] = T.executer(x) end
+	return cache[cle]
 end
 function T.lancer(script) tache.spawn(function() T.executer(script) end) end
 function T.ajouter(nom, id)

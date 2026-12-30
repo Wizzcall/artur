@@ -4,7 +4,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local Images = require(Shared:WaitForChild("Images"))
 local L, W, B, S = Config.DemiLongueur, Config.DemiLargeur, Config.But, Config.Surface
 local V, A, M, rgb = Vector3.new, CFrame.Angles, Enum.Material, Color3.fromRGB
-local BLANC = rgb(246, 248, 252)
+local BLANC = rgb(236, 238, 240)
 local Stade = {}
 local monde
 local function piece(taille, cf, couleur, matiere, props, parent)
@@ -35,8 +35,7 @@ local function pelouse()
 	local pas = 2 * L / n
 	for i = -1, n do -- bandes de tonte
 		local clair = i % 2 == 0
-		local p = piece(V(2 * W + 18, 0.1, pas), CFrame.new(0, -0.05, -L + (i + 0.5) * pas), if clair then rgb(74, 142, 58) else rgb(56, 118, 48), M.Grass, { CanCollide = true, Name = "Pelouse" })
-		texture(p, Enum.NormalId.Top, Images.Gazon, 26, 26, { Color3 = if clair then rgb(214, 214, 214) else rgb(170, 180, 172), Transparency = 0.12 })
+		piece(V(2 * W + 18, 0.1, pas), CFrame.new(0, -0.05, -L + (i + 0.5) * pas), rgb(208, 210, 202), M.Grass, { CanCollide = true, Name = "Pelouse", MaterialVariant = if clair then "PelouseClaire" else "PelouseSombre" })
 	end
 	local function ligne(x, z, l, p)
 		piece(V(l, 0.04, p), CFrame.new(x, 0.02, z), BLANC, nil, { CastShadow = false, Name = "Ligne" })
@@ -129,7 +128,7 @@ local function anneau(i, y, recul, prof, haut, couleur, public)
 		piece(V(long, haut, prof + 0.4), cf * CFrame.new(0, y - haut / 2, prof / 2), couleur, M.Concrete, { CastShadow = false, Name = "Gradin" })
 		if public then
 			local q = piece(V(long, 4.3, 0.1), cf * CFrame.new(0, y + 2.1, prof * 0.45), BLANC, nil, { Transparency = 1, CastShadow = false, Name = "Public" })
-			texture(q, Enum.NormalId.Front, if (i + math.floor(long)) % 2 == 0 then Images.Foule1 else Images.Foule2, 34.4, 4.3, { OffsetStudsU = (i * 13.7 + long) % 34 })
+			texture(q, Enum.NormalId.Front, Images.Foule[(i + math.floor(long)) % 3 + 1], 17.2, 4.3, { OffsetStudsU = (i * 6.3 + long) % 17, Color3 = rgb(146, 148, 158) })
 		end
 	end
 	-- Repère local : -Z vers le terrain
@@ -146,7 +145,7 @@ local function anneau(i, y, recul, prof, haut, couleur, public)
 			piece(V(long + 2.4, haut, prof * 1.6), CFrame.lookAt(c, c + n) * CFrame.new(0, y - haut / 2 - 0.02, prof * 0.8), couleur, M.Concrete, { CastShadow = false, Name = "Gradin" })
 			if public then
 				local q = piece(V(long, 4.3, 0.1), CFrame.lookAt(c, c + n) * CFrame.new(0, y + 2.1, prof * 0.45), BLANC, nil, { Transparency = 1, CastShadow = false, Name = "Public" })
-				texture(q, Enum.NormalId.Front, if i % 2 == 0 then Images.Foule1 else Images.Foule2, 34.4, 4.3, { OffsetStudsU = (i * 9.1) % 34 })
+				texture(q, Enum.NormalId.Front, Images.Foule[i % 3 + 1], 17.2, 4.3, { OffsetStudsU = (i * 9.1) % 17, Color3 = rgb(146, 148, 158) })
 			end
 		end
 	end
@@ -175,7 +174,7 @@ local function tribunes()
 			end
 		end
 	end
-	bandeau(30.5, 36.7, 1.1, rgb(60, 190, 255))
+	bandeau(30.5, 36.7, 0.7, rgb(226, 232, 240))
 	-- Toit : dalles sombres, bord blanc, projecteurs
 	local function toit(cf, long)
 		piece(V(long, 1.6, 74), cf * CFrame.new(0, 98, 50), rgb(26, 30, 42), M.Metal, { CastShadow = false, Name = "Toit" })

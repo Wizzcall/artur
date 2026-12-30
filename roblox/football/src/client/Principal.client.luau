@@ -4,6 +4,7 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Dribbles = require(Shared:WaitForChild("Dribbles"))
 local Config = require(Shared:WaitForChild("Config"))
 local T = require(Shared:WaitForChild("Textes"))
 local moi = Players.LocalPlayer
@@ -171,6 +172,26 @@ local function passer(haut)
 		Action:FireServer("Passe", { d = regard(), h = haut })
 	end
 end
+local function sauter(n, g)
+	if g.saut then
+		Ballon.saut = { n = n, t = os.clock(), d = g.duree + 0.1, h = g.saut }
+	end
+end
+local function dribbler(k)
+	local g = Dribbles.parId[moi:GetAttribute("Drib" .. k)] or Dribbles.Liste[k]
+	if not (jaiLaBalle() and phase() == "Jeu") or not pret("Crochet", g.recharge) then
+		return
+	end
+	local _, r = perso()
+	local avant = if r then (r.CFrame.LookVector * plat).Unit else V(0, 0, 1)
+	local d = Dribbles.direction(g, avant, regard())
+	local cote = if r and r.CFrame.RightVector:Dot(d) < 0 then -1 else 1
+	ruee = { dir = d, v = g.v, fin = os.clock() + g.duree, dos = g.mode == "arriere" }
+	geste(g.id, cote)
+	sauter(maPlace(), g)
+	jouer("Passe", 0.35, 1.25)
+	Action:FireServer("Crochet", { d = d, k = k })
+end
 local ACTES = {
 	Passe = function()
 		passer(false)
@@ -182,14 +203,13 @@ local ACTES = {
 		passer(true)
 	end,
 	Crochet = function()
-		if jaiLaBalle() and phase() == "Jeu" and pret("Crochet", Config.Crochet.recharge) then
-			local _, r = perso()
-			local d = regard()
-			local cote = if r and r.CFrame.RightVector:Dot(d) < 0 then -1 else 1
-			ruee = { dir = d, v = Config.Crochet.vitesse, fin = os.clock() + Config.Crochet.duree }
-			geste("Crochet", cote)
-			Action:FireServer("Crochet", { d = d })
-		end
+		dribbler(1)
+	end,
+	Dribble2 = function()
+		dribbler(2)
+	end,
+	Dribble3 = function()
+		dribbler(3)
 	end,
 	Tacle = function()
 		if pret("Tacle", Config.Tacle.recharge) then
@@ -284,7 +304,7 @@ UserInputService.InputEnded:Connect(function(e)
 	end
 end)
 local TOUCHES = {
-	[Enum.KeyCode.Space] = "A1", [Enum.KeyCode.E] = "A2", [Enum.KeyCode.Q] = "A3", [Enum.KeyCode.F] = "A4", [Enum.KeyCode.LeftShift] = "Sprint",
+	[Enum.KeyCode.Space] = "A1", [Enum.KeyCode.E] = "A2", [Enum.KeyCode.Q] = "A3", [Enum.KeyCode.F] = "A4", [Enum.KeyCode.One] = "A4", [Enum.KeyCode.Two] = "A5", [Enum.KeyCode.Three] = "A6", [Enum.KeyCode.ButtonR1] = "A5", [Enum.KeyCode.ButtonL1] = "A6", [Enum.KeyCode.LeftShift] = "Sprint",
 	[Enum.KeyCode.ButtonR2] = "A1", [Enum.KeyCode.ButtonX] = "A2", [Enum.KeyCode.ButtonY] = "A3", [Enum.KeyCode.ButtonB] = "A4", [Enum.KeyCode.ButtonL2] = "Sprint",
 }
 UserInputService.InputBegan:Connect(function(e, pris)
@@ -379,9 +399,16 @@ task.spawn(function()
 end)
 local fondSonore = creer("Sound", { Name = "Ambiance", SoundId = "rbxassetid://" .. require(Shared.Images).Sons.Ambiance, Looped = true, Volume = 0.22 }, workspace)
 fondSonore:Play()
+local musique = creer("Sound", { Name = "Lobby", SoundId = "rbxassetid://" .. require(Shared.Images).Sons.Lobby, Looped = true, Volume = 0 }, workspace)
 local tourPub, tranche = 0, 0
 local function ambiance(t, dt)
 	ferveur = math.max(0, ferveur - dt * 0.16)
+	musique.Volume += ((if Menu.ouvert and Menu.musique then 0.42 else 0) - musique.Volume) * math.min(1, dt * 1.8)
+	if Menu.ouvert and not musique.Playing then
+		musique:Play()
+	elseif not Menu.ouvert and musique.Volume < 0.01 and musique.Playing then
+		musique:Pause()
+	end
 	fondSonore.Volume += ((if Menu.ouvert then 0.1 else 0.2) + ferveur * 0.35 - fondSonore.Volume) * math.min(1, dt * 3)
 	-- Une rangée sur quatre bouge à chaque image : fluide même sur un petit téléphone
 	if ferveur > 0.05 or saut > 0 then
@@ -427,6 +454,8 @@ end
 ------------------------------------------------ messages de l'arbitre
 local arretFilm = 0
 local dansLeBut = nil
+local derniereFaute = nil
+local plan = 0 -- gros plan sur l'arbitre jusque-là
 local REMISES = { Engagement = "COUP D'ENVOI", Touche = "TOUCHE", Corner = "CORNER", SixMetres = "SIX MÈTRES", CoupFranc = "COUP FRANC", Penalty = "PENALTY" }
 local function confettis(centre, c1, c2)
 	for i = 1, 3 do
@@ -461,6 +490,10 @@ local RECUS = {
 			local r = m:FindFirstChild("HumanoidRootPart")
 			sens = if r and r.CFrame.RightVector:Dot(g.d) < 0 then -1 else 1
 		end
+		local dr = Dribbles.parId[g.g]
+		if dr and g.n ~= maPlace() then
+			sauter(g.n, dr)
+		end
 		Ralenti.geste(g.n, g.g, sens)
 		if m == moi.Character then
 			if g.g == "Chute" then
@@ -475,16 +508,63 @@ local RECUS = {
 		if r.genre ~= "Engagement" then
 			jouer("Sifflet", 0.35)
 			local c = Style.club(workspace:GetAttribute("Club" .. r.eq))
-			I.annoncer(T(REMISES[r.genre]), c.nom, c.c1, 1.7)
+			local f = derniereFaute
+			derniereFaute = nil
+			I.annoncer(T(REMISES[r.genre]), if f and (r.genre == "CoupFranc" or r.genre == "Penalty") then T("Faute de") .. " " .. f.nom else c.nom, c.c1, 1.9)
 		end
 	end,
 	ATonTour = function()
 		I.annoncer(T("À TOI DE JOUER"), nil, Style.Vif, 1.6)
 	end,
 	Faute = function(f)
+		derniereFaute = f
 		jouer("Sifflet", 0.6)
 		jouer("Oh", 0.5)
 		ferveur = math.max(ferveur, 0.35)
+	end,
+	-- L'arbitre s'exprime
+	Arbitre = function(a)
+		local m = workspace:FindFirstChild("Arbitre")
+		if m then
+			Gestes.jouer(m, a.g, 1)
+		end
+	end,
+	Avantage = function(a)
+		local c = Style.club(workspace:GetAttribute("Club" .. a.eq))
+		I.annoncer(T("AVANTAGE"), T("Jouez ! L'arbitre laisse continuer"), c.c1, 1.8)
+	end,
+	Carton = function(f)
+		jouer("Sifflet", 0.6, 0.92)
+		jouer("Oh", 0.8, if f.c == "Rouge" then 0.85 else 1)
+		ferveur = math.max(ferveur, 0.6)
+		I.carton(f, 2.7)
+		plan = os.clock() + 2.4
+	end,
+	Video = function()
+		jouer("Sifflet", 0.4)
+		I.annoncer(T("ARBITRAGE VIDÉO"), T("Penalty ou pas ? L'arbitre vérifie"), Style.Cyan, 2.9)
+		plan = os.clock() + 2.8
+	end,
+	Verdict = function(ok)
+		jouer("Oh", 0.8)
+		I.bref(T(if ok then "PENALTY CONFIRMÉ" else "PAS DE PENALTY"), if ok then Style.Rouge else Style.Vif)
+	end,
+	Retour = function(f)
+		I.bref(f.nom .. " " .. T("revient en jeu"), Style.Cyan)
+	end,
+	Dribble = function(d)
+		jouer("Oh", 0.35, 1.2)
+		ferveur = math.max(ferveur, 0.25)
+		if d.n == maPlace() then
+			I.bref(Style.majuscules(T(d.nom)) .. (if d.eus > 1 then "  x" .. d.eus else " !"))
+		end
+	end,
+	Defi = function(n)
+		jouer("Achat", 0.6)
+		I.bref(T("DÉFI RÉUSSI") .. "  +" .. n, Style.Vif)
+	end,
+	Attente = function(nom)
+		I.annoncer(nom, T("Ton club jouera au prochain match"), Style.Cyan, 3)
 	end,
 	Arret = function(a)
 		jouer("Oh", 0.7, 1.1)
@@ -645,9 +725,13 @@ RunService.RenderStepped:Connect(function(dt)
 	if Ralenti.actif then
 		-- le ralenti la dirige
 	elseif Menu.ouvert or place == 0 or not r then
+		Menu.image(t)
 		Camera.survol(t, dt, V(0, 0, 0), 118, 46, 0.05)
 	elseif ph == "Presentation" then
 		Camera.fixe(V(-46, 7, math.sin(t * 0.35) * 46), V(0, 4, math.sin(t * 0.35) * 30), dt, 52, 4)
+	elseif t < plan and workspace:FindFirstChild("Arbitre") and workspace.Arbitre:FindFirstChild("HumanoidRootPart") then
+		local q = workspace.Arbitre.HumanoidRootPart.CFrame
+		Camera.fixe(q * V(4.6, 2.2, -9.5), q * V(-0.6, 1.6, 0), dt, 42, 9)
 	elseif ph == "But" then
 		local m = dansLeBut and corps(dansLeBut.n)
 		local q = m and m:FindFirstChild("HumanoidRootPart")
@@ -670,8 +754,13 @@ RunService.RenderStepped:Connect(function(dt)
 		elseif mien and ph == "Arret" then
 			I.roles({ "Tir", "Passe", "Centre", nil })
 		elseif mien then
-			I.roles({ "Tir", "Passe", "Centre", "Crochet" })
+			I.roles({ "Tir", "Passe", "Centre", "Crochet", "Dribble2", "Dribble3" })
+			local vide = os.clock() < (attente.Crochet or 0)
+			for _, n in { "A4", "A5", "A6" } do
+				I.recharge(n, vide)
+			end
 		elseif gardien() then
+			I.recharge("A4", false)
 			I.roles({ "Plongeon", "Appel", nil, nil })
 		elseif proche then
 			I.roles({ "Reprise", "Appel", "Glissade", nil })
@@ -738,5 +827,7 @@ local function suivrePlace()
 	end
 end
 moi:GetAttributeChangedSignal("Place"):Connect(suivrePlace)
+moi:GetAttributeChangedSignal("Club"):Connect(Menu.fini)
+Menu.fini()
 suivrePlace()
 moi:SetAttribute("InterfacePrete", true)

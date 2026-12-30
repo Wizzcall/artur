@@ -6,6 +6,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Balle = require(Shared:WaitForChild("Balle"))
 local Equipes = require(script.Parent:WaitForChild("Equipes"))
+local Dribbles = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Dribbles"))
 local IA = require(script.Parent:WaitForChild("IA"))
 local Donnees = require(script.Parent:WaitForChild("Donnees"))
 Players.CharacterAutoLoads = false
@@ -25,7 +26,9 @@ local Jeu, Action = distant("Jeu"), distant("Action")
 local b = { p = V(0, Balle.R, 0), v = Vector3.zero, s = 0 } -- o : porteur, mains : tenue à la main
 local M = { joueurs = {}, balle = b, phase = "Presentation", t = os.clock(), trace = {}, debutTrace = 0, numero = 0, chasseurs = {}, rang = {} }
 local camp = 1 -- s'inverse à la mi-temps
-local scores, clubs = { 0, 0 }, { Config.Clubs[1], Config.Clubs[2] }
+local Clubs = require(Shared:WaitForChild("Clubs"))
+local Corps = require(Shared:WaitForChild("Corps"))
+local scores, clubs, tenues = { 0, 0 }, { Clubs.Tous[1], Clubs.Tous[2] }, {}
 local jeton, temps = 0, 0
 function M.sens(eq)
 	return (if eq == 1 then 1 else -1) * camp
@@ -74,6 +77,10 @@ local function gagner(p, cle, n)
 	p.bilan[cle] = (p.bilan[cle] or 0) + 1
 	if p.joueur then
 		Donnees.ajouter(p.joueur, "Pieces", Config.Gains[n or cle])
+		local prime = Donnees.defi(p.joueur, cle)
+		if prime > 0 then
+			Jeu:FireClient(p.joueur, "Defi", prime)
+		end
 		Jeu:FireClient(p.joueur, "Gain", { quoi = cle, n = Config.Gains[n or cle] })
 	end
 end
@@ -115,7 +122,9 @@ local function lancer(p, v, s, genre, depart)
 		figer(M.tireur, false)
 		M.tireur = nil
 		for _, q in M.joueurs do
-			figer(q, false)
+			if not q.exclu then
+				figer(q, false)
+			end
 		end
 		phase("Jeu")
 	end
@@ -202,13 +211,34 @@ end
 local function pousser(p, dir, vitesse, duree)
 	p.elan, p.elanV, p.elanFin = dir, vitesse, M.t + duree
 end
-function M.crocheter(p, dir)
+-- `k` : bouton 1 à 3 pour une vraie personne, numéro du geste pour un robot
+function M.crocheter(p, dir, k)
 	if b.o ~= p or b.mains or M.phase ~= "Jeu" or M.t < (p.crochet or 0) or M.t < (p.sol or 0) then
 		return
 	end
-	p.crochet, p.abri = M.t + Config.Crochet.recharge, M.t + Config.Crochet.abri
-	pousser(p, dir, Config.Crochet.vitesse * 0.9, Config.Crochet.duree)
-	geste(p, "Crochet", dir)
+	local g = if p.joueur then Dribbles.parId[p.joueur:GetAttribute("Drib" .. k)] else Dribbles.Liste[k]
+	g = g or Dribbles.Liste[1]
+	p.crochet, p.abri = M.t + g.recharge - (if p.joueur then 0.1 else -0.6), M.t + g.abri
+	pousser(p, dir, g.v * (if p.joueur then 1 else 0.85), g.duree)
+	geste(p, g.id, dir)
+	-- Les défenseurs proches peuvent mordre à la feinte
+	local eus = 0
+	for _, q in M.joueurs do
+		if q.pos and q.eq ~= p.eq and q.poste ~= 1 and M.t > (q.sol or 0) and dist(q.pos, p.pos) < g.portee and regard(p):Dot(((q.pos - p.pos) * plat + V(0.01, 0, 0)).Unit) > -0.3 then
+			if math.random() < g.piege * (if p.joueur then 1 else 0.45) + Config.talent(p.joueur, "Dribble") * 0.3 then
+				eus += 1
+				q.tacle = math.max(q.tacle or 0, M.t + 0.9)
+				if not q.joueur then
+					q.sol = M.t + 0.55 + math.random() * 0.35
+					geste(q, "Trompe", dir)
+				end
+			end
+		end
+	end
+	if eus > 0 and p.joueur then
+		gagner(p, "Dribble")
+		dire("Dribble", { n = p.id, nom = g.nom, eus = eus })
+	end
 end
 function M.plonger(p, sensX, haut)
 	if M.t < (p.plonge or 0) or p.poste ~= 1 or b.o == p or M.t < (p.sol or 0) then
@@ -221,7 +251,7 @@ function M.plonger(p, sensX, haut)
 	p.apres = M.t + Config.Plongeon.duree
 	geste(p, "Plongeon", V(sensX, if haut then 1 else 0, 0))
 end
-local remise -- définie plus bas
+local remise, faute -- définies plus bas
 function M.tacler(p)
 	if M.phase ~= "Jeu" or M.t < (p.tacle or 0) or M.t < (p.sol or 0) then
 		return
@@ -240,6 +270,11 @@ function M.tacler(p)
 		dire("Tacle", { n = p.id, o = o.id, ok = true })
 	else
 		p.sol = M.t + 0.35
+		if face < -0.4 and M.t > (o.abri or 0) and math.random() < 0.22 then -- accroché par derrière
+			o.sol = M.t + 0.9
+			geste(o, "Chute", regard(p))
+			faute(p, o, false)
+		end
 	end
 end
 function M.glisser(p, dir)
@@ -251,12 +286,145 @@ function M.glisser(p, dir)
 	pousser(p, dir, Config.Glissade.vitesse, Config.Glissade.duree)
 	geste(p, "Glissade", dir)
 end
-local function faute(p, o)
+------------------------------------------------ l'arbitre
+local arbitre = { but = V(12, 0, 0), occupe = 0 }
+local function direArbitre(g, quoi, vers)
+	arbitre.occupe = M.t + (quoi or 1.6)
+	arbitre.vers = vers
+	dire("Arbitre", { g = g })
+end
+-- Sur le banc, le temps d'une exclusion
+local function banc(p)
+	placer(p, V(-W - 8.5, 0, (if p.eq == 1 then 1 else -1) * (18 + p.poste * 2.5)), V(0, 0, 0))
+	figer(p, true)
+	p.pos = nil
+end
+local function sanctionner(p, dur)
+	local r, c = math.random(), nil
+	if r < Config.Arbitre.rouge * (if dur then 2 else 0.4) then
+		c = "Rouge"
+	elseif r < Config.Arbitre.jaune * (if dur then 1.4 else 0.7) or (p.fautes or 0) >= 3 then
+		p.jaunes = (p.jaunes or 0) + 1
+		c = if p.jaunes >= 2 then "Rouge" else "Jaune"
+	end
+	if c == "Rouge" and p.poste == 1 then
+		c = "Jaune" -- jamais de but vide
+	end
+	return c
+end
+local function montrerCarton(p, c)
+	local deux = c == "Rouge" and (p.jaunes or 0) >= 2
+	dire("Carton", { n = p.id, nom = p.nom, eq = p.eq, c = c, deux = deux, dehors = Config.Arbitre.exclusion })
+	direArbitre("Carton", Config.Arbitre.carton, p.pos)
+	if arbitre.m then
+		if p.pos then -- il est tout près du fautif
+			local d = (V(0, 0, 0) - p.pos) * plat
+			d = if d.Magnitude > 1 then d.Unit else V(1, 0, 0)
+			arbitre.m:PivotTo(CFrame.lookAt(p.pos + d * 5.5 + V(0, arbitre.haut, 0), p.pos + V(0, arbitre.haut, 0)))
+		end
+		Equipes.carton(arbitre.m, c)
+		task.delay(Config.Arbitre.carton, function()
+			Equipes.carton(arbitre.m, nil)
+		end)
+	end
+	geste(p, "Proteste")
+	if c == "Rouge" then
+		p.exclu, p.jaunes = M.t + Config.Arbitre.carton + Config.Arbitre.exclusion, 0
+		p.sort = M.t + Config.Arbitre.carton - 0.2
+	end
+end
+local function siffler(p, o, lieu, surface, carton)
 	local cage = V(0, 0, -M.sens(p.eq) * L)
-	local surface = math.abs(o.pos.X) < Config.Surface.demi and math.abs(o.pos.Z - cage.Z) < Config.Surface.profondeur
-	p.jaunes = (p.jaunes or 0) + 1
-	dire("Faute", { n = p.id, o = o.id, penalty = surface })
-	remise(if surface then "Penalty" else "CoupFranc", o.eq, if surface then V(0, 0, cage.Z + M.sens(p.eq) * Config.Penalty) else o.pos)
+	local point = V(0, 0, cage.Z + M.sens(p.eq) * Config.Penalty)
+	dire("Faute", { n = p.id, o = o.id, nom = p.nom, penalty = surface })
+	if surface and math.random() < Config.Arbitre.video then -- l'arbitre va revoir l'action
+		local oui = math.random() < 0.65
+		dire("Video")
+		direArbitre("Video", 3, nil)
+		remise(if oui then "Penalty" else "SixMetres", if oui then o.eq else p.eq, if oui then point else V(9, 0, cage.Z + M.sens(p.eq) * 14), 4.6, function()
+			dire("Verdict", oui)
+			direArbitre(if oui then "MontrePoint" else "Montre", 1.6, cage)
+		end)
+		return
+	end
+	if carton and p.pos then
+		montrerCarton(p, carton)
+	else
+		direArbitre(if surface then "MontrePoint" else "Montre", 2, lieu)
+	end
+	remise(if surface then "Penalty" else "CoupFranc", o.eq, if surface then point else lieu, if carton then Config.Arbitre.carton + 0.3 else 1.9)
+end
+function faute(p, o, dur)
+	local cage = V(0, 0, -M.sens(p.eq) * L)
+	local lieu = o.pos
+	local surface = math.abs(lieu.X) < Config.Surface.demi and math.abs(lieu.Z - cage.Z) < Config.Surface.profondeur
+	p.fautes = (p.fautes or 0) + 1
+	local carton = sanctionner(p, dur)
+	-- Loi de l'avantage : un partenaire libre tout près du ballon ? On laisse jouer.
+	if not surface and carton ~= "Rouge" then
+		local q, d = nil, 26
+		for _, x in M.joueurs do
+			if x.pos and x ~= o and x.eq == o.eq and x.poste ~= 1 and M.t > (x.sol or 0) and dist(x.pos, b.p) < d and IA.gene(x.eq, x.pos) > 9 then
+				q, d = x, dist(x.pos, b.p)
+			end
+		end
+		if q then
+			M.avantage = { p = p, o = o, lieu = lieu, carton = carton, fin = M.t + Config.Arbitre.avantage }
+			dire("Avantage", { eq = o.eq })
+			direArbitre("Avantage", 1.8, V(0, 0, M.sens(o.eq) * L))
+			lancer(o, ((q.pos - b.p) * plat).Unit * math.min(70, 26 + d * 1.2), 0, "Passe")
+			M.cible = q
+			return
+		end
+	end
+	siffler(p, o, lieu, surface, carton)
+end
+-- L'équipe avantagée perd la balle trop vite : on revient à la faute. Sinon le carton attend l'arrêt de jeu.
+local function suivreAvantage()
+	local a = M.avantage
+	if not a then
+		return
+	end
+	if (b.o and b.o.eq ~= a.o.eq) and M.t < a.fin then
+		M.avantage = nil
+		siffler(a.p, a.o, a.lieu, false, a.carton)
+	elseif M.t >= a.fin then
+		M.avantage = nil
+		if a.carton then
+			M.enAttente = a
+		end
+	end
+end
+local function bougerArbitre()
+	local m = arbitre.m
+	local r = m and m:FindFirstChild("HumanoidRootPart")
+	local h = m and m:FindFirstChildOfClass("Humanoid")
+	if not r or not h then
+		return
+	end
+	local ici = r.CFrame.Position * plat
+	if M.t < arbitre.occupe or M.phase == "Presentation" then
+		h:Move(Vector3.zero, false)
+		local v = if arbitre.vers then (arbitre.vers - ici) * plat else Vector3.zero
+		if v.Magnitude > 2 then
+			r.CFrame = r.CFrame:Lerp(CFrame.lookAt(r.CFrame.Position, r.CFrame.Position + v), 0.2)
+		end
+		return
+	end
+	-- Il suit le jeu en diagonale, sans gêner l'action
+	local c = b.p * plat
+	local cible = V(math.clamp(c.X + (if c.X > 0 then -17 else 17), -W + 12, W - 12), 0, math.clamp(c.Z * 0.88 - math.sign(c.Z + 0.01) * 9, -L + 26, L - 26))
+	local d = cible - ici
+	if d.Magnitude < 5 then
+		h:Move(Vector3.zero, false)
+		local v = c - ici
+		if v.Magnitude > 2 then
+			r.CFrame = r.CFrame:Lerp(CFrame.lookAt(r.CFrame.Position, r.CFrame.Position + v), 0.15)
+		end
+	else
+		h.WalkSpeed = math.clamp(d.Magnitude * 1.1, 9, 25)
+		h:Move(d.Unit, false)
+	end
 end
 local function glissades()
 	for _, p in M.joueurs do
@@ -271,7 +439,7 @@ local function glissades()
 					o.sol, o.bloque = M.t + 0.9, M.t + 1
 					geste(o, "Chute", g.dir)
 					if regard(o):Dot(g.dir) > 0.45 and math.random() < 0.62 then
-						faute(p, o)
+						faute(p, o, true)
 						return
 					end
 					p.bilan.Recup = (p.bilan.Recup or 0) + 1
@@ -377,7 +545,15 @@ local function eloigner(centre, eq, rayon)
 		end
 	end
 end
-function remise(genre, eq, pos)
+function remise(genre, eq, pos, pause, verdict)
+	local a = M.enAttente
+	M.avantage, M.enAttente = nil, nil
+	if a and genre ~= "Engagement" and genre ~= "Penalty" and not pause and a.p.pos then -- le carton gardé en attente
+		montrerCarton(a.p, a.carton)
+		pause = Config.Arbitre.carton + 0.3
+	elseif not pause and (genre == "Corner" or genre == "Touche" or genre == "SixMetres") then
+		direArbitre("Montre", 1.2, pos)
+	end
 	jeton += 1
 	local mien = jeton
 	phase("Arret")
@@ -387,10 +563,19 @@ function remise(genre, eq, pos)
 	end
 	b.o, b.v, b.s, M.cible, b.genre = nil, b.v * 0.3, 0, nil, nil
 	diffuser("Arret")
-	dire("Remise", { genre = genre, eq = eq, pos = pos })
+	if verdict then
+		task.delay(3, function()
+			if mien == jeton then
+				verdict()
+				dire("Remise", { genre = genre, eq = eq, pos = pos })
+			end
+		end)
+	else
+		dire("Remise", { genre = genre, eq = eq, pos = pos })
+	end
 	task.spawn(function()
 		if genre ~= "Engagement" then
-			task.wait(Config.Pauses.Remise)
+			task.wait(pause or Config.Pauses.Remise)
 			if mien ~= jeton then
 				return
 			end
@@ -475,7 +660,7 @@ local function executerRemise()
 end
 local function engagement(eq)
 	for _, p in M.joueurs do
-		if p.modele then
+		if p.modele and not p.exclu then
 			local poste = Config.Postes[p.poste]
 			local s = M.sens(p.eq)
 			local z = poste.z * 0.62 - 0.12
@@ -524,6 +709,8 @@ local function but(eq)
 		end
 	end
 	pretBut = true
+	M.avantage, M.enAttente = nil, nil
+	direArbitre("Montre", 2.5, V(0, 0, 0))
 	task.delay(Config.Pauses.But, function()
 		pretBut = false
 		if mien == jeton then
@@ -596,7 +783,23 @@ RunService.Heartbeat:Connect(function()
 	dernierTick, M.t = t, t
 	for _, p in M.joueurs do
 		local r = racine(p)
-		if r then
+		if p.exclu then
+			if p.sort and t > p.sort then
+				p.sort = nil
+				if b.o == p then
+					b.o, b.mains, b.haut = nil, false, false
+					retracer()
+					diffuser("Libre")
+				end
+				banc(p)
+			elseif t > p.exclu then
+				p.exclu = nil
+				placer(p, V(-W + 3, 0, (if p.eq == 1 then 1 else -1) * 20), V(0, 0, 0))
+				figer(p, false)
+				dire("Retour", { n = p.id, nom = p.nom })
+			end
+		end
+		if r and (not p.exclu or p.sort) then
 			local ici = r.CFrame.Position * plat
 			local v = if p.pos then (ici - p.pos) / math.max(dt, 0.001) else Vector3.zero
 			p.vit = if v.Magnitude > 70 then Vector3.zero else (p.vit or Vector3.zero):Lerp(v, math.min(1, dt * 10))
@@ -632,9 +835,11 @@ RunService.Heartbeat:Connect(function()
 			contacts(avant)
 		end
 		glissades()
+		suivreAvantage()
 	elseif M.phase == "Arret" then
 		executerRemise()
 	end
+	bougerArbitre()
 	if M.phase == "Jeu" or M.phase == "Arret" then
 		temps += dt
 		if t > repartition then
@@ -689,7 +894,7 @@ end
 local function habillerTous()
 	for _, p in M.joueurs do
 		if p.modele then
-			Equipes.habiller(p, clubs[p.eq])
+			Equipes.habiller(p, clubs[p.eq], tenues[p.eq])
 		end
 	end
 end
@@ -720,9 +925,13 @@ local function quitter(j)
 	p.joueur, p.modele, p.nom = nil, p.robot, p.nomRobot
 	if p.robot then
 		p.robot.Parent = workspace
-		Equipes.habiller(p, clubs[p.eq])
+		Equipes.habiller(p, clubs[p.eq], tenues[p.eq])
 		placer(p, ici or IA.lieu(p.eq, Config.Postes[p.poste].x, Config.Postes[p.poste].z), b.p)
-		figer(p, p.fige == true)
+		if p.exclu then
+			banc(p)
+		else
+			figer(p, p.fige == true)
+		end
 	end
 	j:SetAttribute("Place", 0)
 	afficherPlaces()
@@ -741,24 +950,41 @@ local function incarner(p, j)
 	if placeDe(j) ~= p or j.Character ~= perso then
 		return
 	end
-	Equipes.habiller(p, clubs[p.eq])
-	placer(p, ici, b.p)
-	figer(p, p.fige == true)
+	Equipes.habiller(p, clubs[p.eq], tenues[p.eq])
+	if p.exclu then -- changer de place n'efface pas un carton rouge
+		banc(p)
+	else
+		placer(p, ici, b.p)
+		figer(p, p.fige == true)
+	end
 end
 local entrees = {}
+local relancer
 local function entrer(j, id)
 	if type(id) ~= "number" or id ~= math.floor(id) then
 		return
 	end
 	local p = M.joueurs[id]
-	if not p or p.joueur or os.clock() < (entrees[j] or 0) then
+	if not p or (p.joueur and p.joueur ~= j) or os.clock() < (entrees[j] or 0) then
 		return
 	end
 	entrees[j] = os.clock() + 1.5
 	quitter(j)
+	local seul = true
+	for _, q in M.joueurs do
+		seul = seul and q.joueur == nil
+	end
 	p.joueur, p.bilan = j, {}
 	j:SetAttribute("Place", id)
 	afficherPlaces()
+	local voulu = Clubs.parId[j:GetAttribute("Club")]
+	if voulu and voulu ~= clubs[p.eq] then
+		if seul then
+			relancer() -- personne d'autre sur le terrain : le match recommence avec son club
+		else
+			dire("Attente", voulu.nom)
+		end
+	end
 	j:LoadCharacter() -- CharacterAdded termine le travail
 end
 
@@ -799,7 +1025,7 @@ local ACTES = {
 		M.glisser(p, direction(a.d) or regard(p))
 	end,
 	Crochet = function(p, a)
-		M.crocheter(p, direction(a.d) or regard(p))
+		M.crocheter(p, direction(a.d) or regard(p), if a.k == 2 or a.k == 3 then a.k else 1)
 	end,
 	Plongeon = function(p, a)
 		local d = direction(a.d)
@@ -821,11 +1047,15 @@ Action.OnServerEvent:Connect(function(j, quoi, a, c)
 		if j.Character then
 			j.Character:Destroy()
 		end
+	elseif quoi == "Club" then
+		if type(a) == "string" and Clubs.parId[a] then
+			Donnees.club(j, a)
+		end
 	elseif quoi == "Acheter" then
 		Jeu:FireClient(j, "Achat", { rep = Donnees.acheter(j, a, c), id = c })
 		local p = placeDe(j)
 		if p and p.modele == j.Character and p.modele and a == "Crampons" then
-			Equipes.habiller(p, clubs[p.eq])
+			Equipes.habiller(p, clubs[p.eq], tenues[p.eq])
 		end
 	elseif type(quoi) == "string" and ACTES[quoi] and type(a) == "table" then
 		local p = placeDe(j)
@@ -839,6 +1069,7 @@ end)
 ------------------------------------------------ arrivées et départs
 local function arriver(j)
 	j:SetAttribute("Place", 0)
+	j.CanLoadCharacterAppearance = not Corps.pret()
 	j.CharacterAdded:Connect(function(perso)
 		local p = placeDe(j)
 		if not p then
@@ -856,6 +1087,12 @@ local function arriver(j)
 		incarner(p, j)
 	end)
 	Donnees.charger(j)
+end
+function Donnees.nouveau(j)
+	local p = placeDe(j)
+	if p and p.modele == j.Character and p.modele then
+		Equipes.habiller(p, clubs[p.eq], tenues[p.eq])
+	end
 end
 Players.PlayerAdded:Connect(arriver)
 Players.PlayerRemoving:Connect(function(j)
@@ -901,10 +1138,40 @@ local function bilanDe(p)
 	local x = p.bilan
 	return (x.But or 0) * 3 + (x.Passe or 0) * 2 + (x.Arret or 0) * 1.1 + (x.Recup or 0) * 0.25 + (x.Tirs or 0) * 0.2
 end
+-- Chaque camp prend le club de sa première personne ; l'adversaire vient de la même ligue
+local function choisirClubs()
+	local v = {}
+	for _, p in M.joueurs do
+		if p.joueur and not v[p.eq] then
+			v[p.eq] = Clubs.parId[p.joueur:GetAttribute("Club")]
+		end
+	end
+	if v[1] and v[1] == v[2] then
+		v[2] = nil
+	end
+	for eq = 1, 2 do
+		if not v[eq] then
+			local autre = v[3 - eq]
+			local l = if autre then autre.ligue.clubs else Clubs.Ligues[math.random(#Clubs.Ligues)].clubs
+			repeat
+				v[eq] = l[math.random(#l)]
+			until v[eq] ~= autre
+		end
+	end
+	clubs = v
+	tenues = { { kit = v[1].id, c1 = v[1].c1 }, { kit = v[2].id, c1 = v[2].c1 } }
+	if Clubs.ecart(v[1].c1, v[2].c1) < 0.42 then -- maillots trop proches : l'extérieur change de tenue
+		local k = Clubs.contraste(Clubs.Exterieurs, { v[1].c1 })
+		tenues[2] = { kit = k, c1 = Clubs.Exterieurs[k][1] }
+	end
+	for eq = 1, 2 do
+		tenues[eq].gardien = Clubs.contraste(Clubs.Gardiens, { tenues[1].c1, tenues[2].c1 })
+		workspace:SetAttribute("Kit" .. eq, tenues[eq].kit)
+	end
+end
 local function match()
-	local i = math.random(#Config.Clubs)
-	local k = (i + math.random(#Config.Clubs - 1) - 1) % #Config.Clubs + 1
-	clubs, scores, camp = { Config.Clubs[i], Config.Clubs[k] }, { 0, 0 }, 1
+	choisirClubs()
+	scores, camp = { 0, 0 }, 1
 	M.periode, temps, M.dernier, M.frappeur, M.tireur = 1, 0, nil, nil, nil
 	b.o, b.mains, b.haut, b.v, b.p = nil, false, false, Vector3.zero, V(0, Balle.R, 0)
 	for eq = 1, 2 do
@@ -913,11 +1180,16 @@ local function match()
 	end
 	workspace:SetAttribute("Temps", 0)
 	workspace:SetAttribute("Camp", camp)
+	M.avantage, M.enAttente = nil, nil
 	habillerTous()
+	if arbitre.m then
+		Equipes.tenueArbitre(arbitre.m, { tenues[1].c1, tenues[2].c1 })
+		arbitre.m:PivotTo(CFrame.lookAt(V(0, arbitre.haut, 0), V(-60, arbitre.haut, 0)))
+	end
 	phase("Presentation")
 	diffuser("Pose")
 	for _, p in M.joueurs do
-		p.bilan, p.jaunes, p.offerte = {}, 0, nil
+		p.bilan, p.jaunes, p.offerte, p.fautes, p.exclu, p.sort = {}, 0, nil, 0, nil, nil
 		if p.modele then -- les deux équipes alignées face à la tribune
 
 			placer(p, V(0, 0, (if p.eq == 1 then -1 else 1) * (6 + (p.poste - 1) * 4.6)), V(-60, 0, (if p.eq == 1 then -1 else 1) * (6 + (p.poste - 1) * 4.6)))
@@ -952,6 +1224,10 @@ local function match()
 		if p.joueur then
 			local gagne, perdu = scores[p.eq] > scores[3 - p.eq], scores[p.eq] < scores[3 - p.eq]
 			Donnees.ajouter(p.joueur, "Matchs", 1)
+			local prime = Donnees.defi(p.joueur, "Match")
+			if prime > 0 then
+				Jeu:FireClient(p.joueur, "Defi", prime)
+			end
 			Donnees.ajouter(p.joueur, "Arrets", x.Arret or 0)
 			if gagne then
 				Donnees.ajouter(p.joueur, "Victoires", 1)
@@ -966,12 +1242,29 @@ local function match()
 end
 
 require(script.Parent:WaitForChild("Stade")).construire()
+Corps.installer() -- en cas d'échec, on garde les avatars Roblox
 creerPlaces()
+arbitre.m = Equipes.arbitre({ Clubs.Tous[1].c1, Clubs.Tous[2].c1 })
+if arbitre.m then
+	arbitre.haut = arbitre.m:FindFirstChildOfClass("Humanoid").HipHeight + arbitre.m.HumanoidRootPart.Size.Y / 2 + 0.05
+end
 afficherPlaces()
 for _, j in Players:GetPlayers() do
 	task.spawn(arriver, j)
 end
 workspace:SetAttribute("Pret", true)
-while true do
-	match()
+local fil
+local function lancer()
+	fil = task.spawn(function()
+		while true do
+			match()
+		end
+	end)
 end
+function relancer()
+	task.cancel(fil)
+	jeton += 1
+	M.tireur = nil
+	lancer()
+end
+lancer()
