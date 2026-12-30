@@ -793,6 +793,14 @@ local function jouerManche()
 		Carte.disposer(n)
 		Carte.barriere(1, true)
 		Carte.barriere(2, true)
+		-- Au moins n lapins à la traversée n : la pression monte même si la chasse a raté. Seuls des robots sont désignés.
+		local _, _, lapins = compter()
+		for _, p in participants do
+			if lapins < n and p.cerveau and p.role == "Coureur" then
+				devenirLapin(p)
+				lapins += 1
+			end
+		end
 		aligner()
 		if n == 1 then
 			for _, p in participants do

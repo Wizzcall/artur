@@ -345,6 +345,7 @@ local fini, erreurTest = xpcall(function()
 			vraiTask.wait(0.1 / VITESSE)
 			if math.abs(z) > 140 then vraiTask.wait(0.5 / VITESSE) end
 		end
+		verifier("au moins " .. n .. " lapin(s)", ws:GetAttribute("Lapins") >= n)
 		verifier("arrivée à l'abri, pièces gagnées", a:GetAttribute("Arrive") == true and a:GetAttribute("Pieces") == 10 * n)
 		print("  coureurs " .. ws:GetAttribute("Coureurs") .. ", lapins " .. ws:GetAttribute("Lapins"))
 	end
