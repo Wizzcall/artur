@@ -70,15 +70,84 @@
       </Properties>
     </Item>
   </Item>
-  <Item class="ReplicatedStorage" referent="5">
+  <Item class="ReplicatedFirst" referent="5">
     <Properties>
-      <string name="Name">ReplicatedStorage</string>
+      <string name="Name">ReplicatedFirst</string>
     </Properties>
     <Item class="Folder" referent="6">
       <Properties>
+        <string name="Name">First</string>
+      </Properties>
+      <Item class="LocalScript" referent="7">
+        <Properties>
+          <string name="Name">Chargement</string>
+          <string name="Source"><![CDATA[-- Écran de chargement : l'affiche du jeu, une barre, puis un fondu dès que la partie est prête.
+local ReplicatedFirst = game:GetService("ReplicatedFirst")
+local ContentProvider = game:GetService("ContentProvider")
+local TweenService = game:GetService("TweenService")
+local moi = game:GetService("Players").LocalPlayer
+local AFFICHE = "rbxassetid://134198431119287"
+local PATIENCE = 20 -- jamais bloqué plus longtemps, même si une image ne vient pas
+
+local function creer(classe, props, parent)
+	local o = Instance.new(classe)
+	for cle, v in props do
+		o[cle] = v
+	end
+	o.Parent = parent
+	return o
+end
+local gui = creer("ScreenGui", { Name = "Chargement", IgnoreGuiInset = true, DisplayOrder = 100, ResetOnSpawn = false }, moi:WaitForChild("PlayerGui"))
+local fond = creer("CanvasGroup", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(24, 26, 52), BorderSizePixel = 0 }, gui)
+local affiche = creer("ImageLabel", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1.04, 1.04), BackgroundTransparency = 1, Image = AFFICHE, ScaleType = Enum.ScaleType.Crop }, fond)
+local ombre = creer("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.fromScale(1, 0.3), BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0 }, fond)
+creer("UIGradient", { Rotation = 90, Transparency = NumberSequence.new(1, 0.15) }, ombre)
+local rail = creer("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -34), Size = UDim2.new(0.5, 0, 0, 10), BackgroundColor3 = Color3.fromRGB(14, 18, 34), BorderSizePixel = 0 }, fond)
+creer("UICorner", { CornerRadius = UDim.new(1, 0) }, rail)
+creer("UIStroke", { Color = Color3.fromRGB(255, 206, 104), Thickness = 1.5 }, rail)
+local barre = creer("Frame", { Size = UDim2.fromScale(0.04, 1), BackgroundColor3 = Color3.fromRGB(255, 206, 104), BorderSizePixel = 0 }, rail)
+creer("UICorner", { CornerRadius = UDim.new(1, 0) }, barre)
+ReplicatedFirst:RemoveDefaultLoadingScreen()
+
+local function avancer(part, duree)
+	TweenService:Create(barre, TweenInfo.new(duree, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = UDim2.fromScale(part, 1) }):Play()
+end
+TweenService:Create(affiche, TweenInfo.new(PATIENCE, Enum.EasingStyle.Linear), { Size = UDim2.fromScale(1.16, 1.16) }):Play() -- lent zoom
+avancer(0.7, 5)
+local debut = os.clock()
+task.spawn(function()
+	ContentProvider:PreloadAsync({ affiche })
+end)
+local function attendre(pret)
+	while not pret() and os.clock() - debut < PATIENCE do
+		task.wait(0.1)
+	end
+end
+attendre(function()
+	return game:IsLoaded()
+end)
+attendre(function()
+	return gui.Parent:FindFirstChild("Traversee") ~= nil and os.clock() - debut > 2.5
+end)
+avancer(1, 0.35)
+task.wait(0.4)
+TweenService:Create(fond, TweenInfo.new(0.6), { GroupTransparency = 1 }):Play()
+task.wait(0.65)
+gui:Destroy()
+]]></string>
+        </Properties>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="ReplicatedStorage" referent="8">
+    <Properties>
+      <string name="Name">ReplicatedStorage</string>
+    </Properties>
+    <Item class="Folder" referent="9">
+      <Properties>
         <string name="Name">Shared</string>
       </Properties>
-      <Item class="ModuleScript" referent="7">
+      <Item class="ModuleScript" referent="10">
         <Properties>
           <string name="Name">Config</string>
           <string name="Source"><![CDATA[-- Tous les réglages du jeu. Unités : studs et secondes.
@@ -251,7 +320,7 @@ return Config
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="8">
+      <Item class="ModuleScript" referent="11">
         <Properties>
           <string name="Name">Inventions</string>
           <string name="Source"><![CDATA[-- Les épées et les objets inventés pour ce jeu, dessinés pièce par pièce. Une épée pointe vers +Y, la poignée est à l'origine.
@@ -765,7 +834,7 @@ return Inventions
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="9">
+      <Item class="ModuleScript" referent="12">
         <Properties>
           <string name="Name">Roue</string>
           <string name="Source"><![CDATA[-- La grande roue : huit parts de couleur, un cerclage doré et un axe. Sert au lobby et à l'écran de la roue.
@@ -815,7 +884,7 @@ return Roue
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="10">
+      <Item class="ModuleScript" referent="13">
         <Properties>
           <string name="Name">Textes</string>
           <string name="Source"><![CDATA[-- { français, anglais, allemand, espagnol }
@@ -1058,15 +1127,15 @@ return Textes
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="11">
+  <Item class="ServerScriptService" referent="14">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Folder" referent="12">
+    <Item class="Folder" referent="15">
       <Properties>
         <string name="Name">Server</string>
       </Properties>
-      <Item class="ModuleScript" referent="13">
+      <Item class="ModuleScript" referent="16">
         <Properties>
           <string name="Name">Articles</string>
           <string name="Source"><![CDATA[-- Nos épées, et les accessoires du catalogue Roblox (ailes, chapeaux, costumes) : préparés une fois au démarrage, puis copiés sur les personnages.
@@ -1231,7 +1300,7 @@ return Articles
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="14">
+      <Item class="ModuleScript" referent="17">
         <Properties>
           <string name="Name">Carte</string>
           <string name="Source"><![CDATA[-- Six cartes d'hiver très détaillées autour d'une piste plate, sans aucun obstacle.
@@ -1829,7 +1898,7 @@ return Carte
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="15">
+      <Item class="ModuleScript" referent="18">
         <Properties>
           <string name="Name">Chiffres</string>
           <string name="Source"><![CDATA[-- L'année en grands chiffres lumineux.
@@ -1861,7 +1930,7 @@ return { annee = ANNEE, ecrire = ecrire }
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="16">
+      <Item class="ModuleScript" referent="19">
         <Properties>
           <string name="Name">Classement</string>
           <string name="Source"><![CDATA[-- Classements mondiaux du lobby : temps de jeu, manches gagnées, coureurs attrapés.
@@ -1962,7 +2031,7 @@ return Classement
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="17">
+      <Item class="ModuleScript" referent="20">
         <Properties>
           <string name="Name">Commerce</string>
           <string name="Source"><![CDATA[-- La roue du lobby et les armes exclusives (passes à 99 Robux).
@@ -2094,7 +2163,7 @@ return Commerce
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="18">
+      <Item class="ModuleScript" referent="21">
         <Properties>
           <string name="Name">Costume</string>
           <string name="Source"><![CDATA[-- La tenue de celui qui attrape (couronne à cornes, repère rouge), le déguisement de héros ou de poulet, et les traînées.
@@ -2404,7 +2473,7 @@ return Costume
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="19">
+      <Item class="ModuleScript" referent="22">
         <Properties>
           <string name="Name">Decor</string>
           <string name="Source"><![CDATA[-- La boîte à outils des décors d'hiver : sapins enneigés, chalets, montagnes, pierre, glace, feux.
@@ -2833,7 +2902,7 @@ return Decor
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="20">
+      <Item class="ModuleScript" referent="23">
         <Properties>
           <string name="Name">Donnees</string>
           <string name="Source"><![CDATA[-- Sauvegarde des joueurs (pièces, victoires, articles).
@@ -2969,7 +3038,7 @@ return Donnees
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="21">
+      <Item class="ModuleScript" referent="24">
         <Properties>
           <string name="Name">Hub</string>
           <string name="Source"><![CDATA[-- Le lobby : une grande place enneigée, entourée de hauts murs de neige, de drapeaux et de sapins. Boutique, roue, armes exclusives et portail vers la partie.
@@ -3287,7 +3356,7 @@ return hub
 ]]></string>
         </Properties>
       </Item>
-      <Item class="Script" referent="22">
+      <Item class="Script" referent="25">
         <Properties>
           <string name="Name">Principal</string>
           <token name="RunContext">0</token>
@@ -4415,7 +4484,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="23">
+      <Item class="ModuleScript" referent="26">
         <Properties>
           <string name="Name">Robots</string>
           <string name="Source"><![CDATA[-- Joueurs-robots : ils remplissent la partie quand il manque du monde.
@@ -4574,21 +4643,21 @@ return Robots
       </Item>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="24">
+  <Item class="StarterPlayer" referent="27">
     <Properties>
       <string name="Name">StarterPlayer</string>
       <float name="CharacterWalkSpeed">14</float>
       <bool name="EnableMouseLockOption">true</bool>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="25">
+    <Item class="StarterPlayerScripts" referent="28">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="Folder" referent="26">
+      <Item class="Folder" referent="29">
         <Properties>
           <string name="Name">Client</string>
         </Properties>
-        <Item class="ModuleScript" referent="27">
+        <Item class="ModuleScript" referent="30">
           <Properties>
             <string name="Name">Boutique</string>
             <string name="Source"><![CDATA[-- La boutique : quatre rayons, des cartes par rareté, et son propre avatar animé qui essaie l'article choisi.
@@ -4990,7 +5059,7 @@ return Boutique
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="28">
+        <Item class="ModuleScript" referent="31">
           <Properties>
             <string name="Name">EcranRoue</string>
             <string name="Source"><![CDATA[-- L'écran de la roue : la roue en 3D, les lots avec leurs vraies chances, et le bouton pour tourner.
@@ -5128,7 +5197,7 @@ return EcranRoue
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="29">
+        <Item class="ModuleScript" referent="32">
           <Properties>
             <string name="Name">Effets</string>
             <string name="Source"><![CDATA[-- Ce qui donne du punch : impacts, poussière, confettis, secousses, zone d'arrivée, bateaux, feux d'artifice.
@@ -5480,7 +5549,7 @@ return Effets
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="30">
+        <Item class="ModuleScript" referent="33">
           <Properties>
             <string name="Name">Final</string>
             <string name="Source"><![CDATA[-- La fin de manche, filmée : les gagnants devant le décor, la caméra glisse vers eux.
@@ -5514,7 +5583,7 @@ return Final
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="31">
+        <Item class="ModuleScript" referent="34">
           <Properties>
             <string name="Name">Interface</string>
             <string name="Source"><![CDATA[-- Barre de score, annonces, décompte, vote avec maquettes 3D et écran de fin.
@@ -5905,7 +5974,7 @@ return Interface
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="32">
+        <Item class="ModuleScript" referent="35">
           <Properties>
             <string name="Name">Lobby</string>
             <string name="Source"><![CDATA[-- Le lobby vu par le joueur : dalles qui ouvrent les écrans, armes qui tournent, enseignes traduites, mode spectateur.
@@ -6034,7 +6103,7 @@ return Lobby
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="33">
+        <Item class="ModuleScript" referent="36">
           <Properties>
             <string name="Name">Mannequin</string>
             <string name="Source"><![CDATA[-- Son propre avatar, animé, dans une petite scène 3D de l'interface.
@@ -6145,7 +6214,7 @@ return Mannequin
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="34">
+        <Item class="LocalScript" referent="37">
           <Properties>
             <string name="Name">Principal</string>
             <string name="Source"><![CDATA[-- Course (élan, esquive), affichage, ambiance et boutique.
@@ -6903,7 +6972,7 @@ end)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="35">
+        <Item class="ModuleScript" referent="38">
           <Properties>
             <string name="Name">SonsArmes</string>
             <string name="Source"><![CDATA[-- Chaque arme a son propre son, entendu à l'endroit du coup. Tous sont dans un seul fichier, un toutes les deux secondes.
@@ -6956,7 +7025,7 @@ return SonsArmes
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="36">
+        <Item class="ModuleScript" referent="39">
           <Properties>
             <string name="Name">Style</string>
             <string name="Source"><![CDATA[-- Identité visuelle : métal brossé, or et émail (images rendues en 3D), lettres épaisses.
@@ -7164,7 +7233,7 @@ return Style
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="37">
+  <Item class="Workspace" referent="40">
     <Properties>
       <string name="Name">Workspace</string>
       <Vector3 name="GlobalWind">
@@ -7175,7 +7244,7 @@ return Style
       <bool name="NeedsPivotMigration">false</bool>
       <bool name="StreamingEnabled">false</bool>
     </Properties>
-    <Item class="Terrain" referent="38">
+    <Item class="Terrain" referent="41">
       <Properties>
         <string name="Name">Terrain</string>
         <bool name="Decoration">false</bool>
@@ -7183,7 +7252,7 @@ return Style
         <float name="WaterWaveSize">0.12</float>
         <float name="WaterWaveSpeed">9</float>
       </Properties>
-      <Item class="Clouds" referent="39">
+      <Item class="Clouds" referent="42">
         <Properties>
           <string name="Name">Clouds</string>
           <Color3 name="Color">
