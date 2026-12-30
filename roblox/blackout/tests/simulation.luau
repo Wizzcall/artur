@@ -250,6 +250,7 @@ roblox.implementMethod("MarketplaceService", "GetProductInfo", function(_, id)
 	return { Name = if id == 4242 then "Effrayer un joueur" else "Rien", PriceInRobux = 9 }
 end)
 local achatsDemandes = {}
+jeu.CreatorId = 999
 roblox.implementMethod("MarketplaceService", "PromptProductPurchase", function(_, j, id)
 	table.insert(achatsDemandes, { j, id })
 end)
@@ -1078,13 +1079,30 @@ agir(a, "Effrayer", "5")
 agir(a, "Produit", "Frayeur")
 verifier("impossible de se viser ou de viser un absent", a:GetAttribute("Frayeurs") == 0)
 local viesPeur = ws:GetAttribute("Vies")
-agir(a, "Effrayer", "2")
+-- Le vrai chemin du joueur : toucher le médaillon, puis le nom de l'ami
+attendre(function() return gui.Hud.Peur:FindFirstChild("Question").Text == "Qui veux-tu terrifier ?" end, 3)
+roblox.implementMethod("RemoteEvent", "FireServer", function(r, ...) -- seul Alice a un écran dans cette simulation
+	r.OnServerEvent:Fire(a, ...)
+end)
+gui.Hud.Effrayer.Activated:Fire()
+verifier("le médaillon ouvre la liste", gui.Hud.Peur.Visible)
+local touche
+for _, b in gui.Hud.Peur:GetChildren() do
+	if b.ClassName == "TextButton" and b.Visible and b:GetAttribute("Joueur") == 2 then touche = b end
+end
+vraiTask.wait(0.05)
+touche.Activated:Fire()
+attendre(function() return #achatsDemandes == 1 end, 3)
 verifier("fenêtre d'achat ouverte avec le bon produit, rien avant paiement", #achatsDemandes == 1 and achatsDemandes[1][2] == 3755749278 and frayeurs == 0)
 traiterRecu({ PlayerId = 1, ProductId = 3755749278, PurchaseId = "peur1" })
 traiterRecu({ PlayerId = 1, ProductId = 3755749278, PurchaseId = "peur1" })
 verifier("payé : ami effrayé une fois, aucune vie perdue", a:GetAttribute("Frayeurs") == 0 and frayeurs == 1 and ws:GetAttribute("Vies") == viesPeur)
 agir(a, "Effrayer", "2")
 verifier("répit : pas de second achat aussitôt", #achatsDemandes == 1 and frayeurs == 1)
+jeu.CreatorId = 1
+agir(a, "Effrayer", "1")
+verifier("le créateur s'essaie sur lui-même sans payer", #achatsDemandes == 1 and frayeurs == 2)
+jeu.CreatorId = 999
 -- La maison est prise : le cinquième part sur un serveur réservé
 monter(amis[5][2], 2)
 attendre(function() return amis[5][1]:GetAttribute("GroupeChef") end, 5)

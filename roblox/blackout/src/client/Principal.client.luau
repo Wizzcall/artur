@@ -469,23 +469,23 @@ local function actualiserSalon()
 end
 
 ------------------------------------------------ effrayer un ami
--- Carte à droite de l'écran : la tête du monstre, le nom, le prix
-local boutonPeur = bouton(hud, { Name = "Effrayer", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -34, 0, 138), Size = UDim2.fromOffset(136, 176), Text = "", Modal = false, Visible = false }, false, function() end)
-boutonPeur.ClipsDescendants = true
-Style.contour(boutonPeur, Style.Sang, 2.4, 0)
-local tetePeur = creer("ImageLabel", { Position = UDim2.fromOffset(6, 6), Size = UDim2.new(1, -12, 0, 112), BackgroundColor3 = Color3.fromRGB(40, 4, 5), BorderSizePixel = 0, Image = "rbxassetid://" .. Config.ImageFrayeur, ScaleType = Enum.ScaleType.Crop }, boutonPeur)
-Style.arrondir(tetePeur, 5)
-texte(boutonPeur, { Position = UDim2.new(0, 0, 0, 120), Size = UDim2.new(1, 0, 0, 26), Text = "EFFRAYER", Font = Style.Titre, TextSize = 23 })
-local prixBouton = texte(boutonPeur, { Position = UDim2.new(0, 0, 0, 146), Size = UDim2.new(1, 0, 0, 22), TextSize = 17, TextColor3 = Style.Or })
+-- Petit médaillon à droite de l'écran : la tête du monstre, et le prix dessous
+local boutonPeur = bouton(hud, { Name = "Effrayer", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -36, 0, 140), Size = UDim2.fromOffset(88, 88), Text = "", BackgroundColor3 = Color3.fromRGB(40, 4, 5), BackgroundTransparency = 0, Modal = false, Visible = false, ZIndex = 5 }, false, function() end)
+boutonPeur:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(0.5, 0)
+local contourPeur = boutonPeur:FindFirstChildOfClass("UIStroke")
+contourPeur.Color, contourPeur.Thickness, contourPeur.Transparency = Style.Sang, 3, 0
+Style.arrondir(creer("ImageLabel", { Size = PLEIN, BackgroundTransparency = 1, Image = "rbxassetid://" .. Config.ImageFrayeur, ScaleType = Enum.ScaleType.Crop }, boutonPeur), "rond")
+local prixBouton = texte(boutonPeur, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 1, 2), Size = UDim2.fromOffset(84, 24), BackgroundTransparency = 0, BackgroundColor3 = Style.Nuit, TextSize = 15, TextColor3 = Style.Or, ZIndex = 2 })
+Style.arrondir(prixBouton, 12)
 suivreProduit(prixBouton, "Frayeur")
-local peur = creer("Frame", { Name = "Peur", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -182, 0, 138), Size = UDim2.fromOffset(300, 60), BackgroundColor3 = Style.Nuit, BackgroundTransparency = 0.08, BorderSizePixel = 0, Visible = false }, hud)
+local peur = creer("Frame", { Name = "Peur", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -140, 0, 138), Size = UDim2.fromOffset(320, 60), BackgroundColor3 = Style.Nuit, BackgroundTransparency = 0.08, BorderSizePixel = 0, Visible = false, ZIndex = 5 }, hud)
 Style.arrondir(peur, 6)
 Style.contour(peur, Style.Sang, 1.4, 0.2)
 texte(peur, { Position = UDim2.fromOffset(16, 8), Size = UDim2.new(1, -32, 0, 24), Name = "Question", Text = "Qui veux-tu terrifier ?", Font = Style.Titre, TextSize = 22, TextXAlignment = Enum.TextXAlignment.Left })
 local prixPeur = texte(peur, { Position = UDim2.fromOffset(16, 32), Size = UDim2.new(1, -32, 0, 18), TextSize = 13, TextColor3 = Style.Or, TextXAlignment = Enum.TextXAlignment.Left })
 suivreProduit(prixPeur, "Frayeur")
 local lignesPeur = {}
-for i = 1, Config.JoueursMax - 1 do
+for i = 1, Config.JoueursMax do
 	local b
 	b = bouton(peur, { Position = UDim2.fromOffset(12, 58 + (i - 1) * 56), Size = UDim2.new(1, -24, 0, 50), TextSize = 20, Modal = false, Visible = false }, true, function()
 		peur.Visible = false
@@ -495,6 +495,7 @@ for i = 1, Config.JoueursMax - 1 do
 end
 boutonPeur.Activated:Connect(function()
 	peur.Visible = not peur.Visible
+	Sons.jouer("Interrupteur", 0.7) -- le toucher se sent toujours
 end)
 local function actualiserPeur()
 	local n = 0
@@ -505,12 +506,18 @@ local function actualiserPeur()
 			lignesPeur[n]:SetAttribute("Joueur", j.UserId)
 		end
 	end
+	local amis = n
+	if moi.UserId == game.CreatorId then -- le créateur peut essayer sur lui-même, sans payer
+		n += 1
+		lignesPeur[n].Text = "Moi (essai gratuit)"
+		lignesPeur[n]:SetAttribute("Joueur", moi.UserId)
+	end
 	for i, b in lignesPeur do
 		b.Visible = i <= n
 	end
-	peur.Size = UDim2.fromOffset(300, 64 + n * 56)
+	peur.Size = UDim2.fromOffset(320, 64 + n * 56)
 	boutonPeur.Visible = true
-	peur.Question.Text = if n > 0 then "Qui veux-tu terrifier ?" else "Invite un ami pour l'effrayer"
+	peur.Question.Text = if amis > 0 then "Qui veux-tu terrifier ?" else "Tu es seul : joue avec un ami"
 end
 
 ------------------------------------------------ mort

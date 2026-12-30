@@ -924,6 +924,11 @@ local function demanderFrayeur(joueur, id)
 			cible = j
 		end
 	end
+	if cible == joueur and joueur.UserId == game.CreatorId and joueur:GetAttribute("Statut") == "EnJeu" then
+		protege[joueur] = math.max(protege[joueur] or 0, os.clock() + 11) -- essai du créateur, gratuit et sur lui seul
+		Effet:FireClient(joueur, "Frayeur", joueur.DisplayName)
+		return
+	end
 	local ok, raison = peutEffrayer(joueur, cible)
 	if not ok then
 		dire(joueur, raison)
