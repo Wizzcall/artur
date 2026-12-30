@@ -173,7 +173,7 @@ local function frapper(p)
 	local portee = if chasse then arme.portee * 0.75 else arme.portee
 	local devant = r.CFrame.LookVector * plat
 	devant = if devant.Magnitude > 0.01 then devant.Unit else Vector3.new(0, 0, sens)
-	Annonce:FireAllClients("Coup", { pos = r.Position, portee = portee, couleur = arme.couleur, tir = if arme.tir and not chasse then devant * arme.tir else nil, onde = if arme.ralenti and not chasse then 40 else nil, arme = arme.id })
+	Annonce:FireAllClients("Coup", { pos = r.Position, portee = portee, couleur = arme.couleur, tir = if arme.tir and not chasse then devant * arme.tir else nil, onde = if arme.ralenti and not chasse then 40 else nil, arme = arme.id, qui = p.modele.Name })
 	local touches, proche, dMin = 0, nil, portee
 	for _, q in participants do
 		local s = racine(q)

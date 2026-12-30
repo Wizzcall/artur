@@ -222,7 +222,7 @@ local function executer(script)
 			return cacheModules[cle]
 		end,
 	}
-	for _, nom in { "Vector2", "Vector3", "CFrame", "Color3", "UDim", "UDim2", "Font", "Enum", "NumberSequence", "NumberSequenceKeypoint", "ColorSequence", "ColorSequenceKeypoint", "NumberRange", "Region3" } do
+	for _, nom in { "Vector2", "Vector3", "CFrame", "Color3", "UDim", "UDim2", "Font", "Rect", "Enum", "NumberSequence", "NumberSequenceKeypoint", "ColorSequence", "ColorSequenceKeypoint", "NumberRange", "Region3" } do
 		env[nom] = (roblox :: any)[nom]
 	end
 	env.Instance = { new = function(classe)
@@ -353,7 +353,12 @@ local fini, erreurTest = xpcall(function()
 				e.x = { t = o.Text, s = o.TextSize, f = o.FontFace.Family, g = o.FontFace.Weight.Name, c = { o.TextColor3.R, o.TextColor3.G, o.TextColor3.B, o.TextTransparency }, h = o.TextXAlignment.Name, v = o.TextYAlignment.Name, w = o.TextWrapped }
 			end
 			if o:IsA("ViewportFrame") then e.inv = o:GetAttribute("Objet") end
-			if o:IsA("ImageLabel") then e.img = o.Image end
+			if o:IsA("ImageLabel") then
+				e.img = o.Image
+				e.ic = { o.ImageColor3.R, o.ImageColor3.G, o.ImageColor3.B }
+				e.ir = { o.ImageRectOffset.X, o.ImageRectOffset.Y, o.ImageRectSize.X }
+				if o.ScaleType == Enum.ScaleType.Slice then e.is = { o.SliceCenter.Min.X, o.SliceCenter.Min.Y, o.SliceCenter.Max.X, o.SliceCenter.Max.Y, o.SliceScale } end
+			end
 		elseif o:IsA("UICorner") then
 			e.u = { o.CornerRadius.Scale, o.CornerRadius.Offset }
 		elseif o:IsA("UIStroke") then
@@ -424,6 +429,7 @@ local fini, erreurTest = xpcall(function()
 		attendre(function() return gui.Question.Visible end, 60)
 		vraiTask.wait(0.05)
 		gui.Question.Visible, gui.Equipement.Visible, gui.Vote.Visible, gui.Menu.Visible = true, false, false, false
+		gui.Esquive.Visible, gui.Frapper.Visible, gui.Voler.Visible, gui.Objet.Visible = false, false, false, false
 		ecran("question")
 		gui.Question.Visible = false
 		jeu:GetService("ReplicatedStorage").Decision.OnServerEvent:Fire(a, "Heros")
@@ -610,6 +616,20 @@ local fini, erreurTest = xpcall(function()
 	-- Manche 2 : Alice se fait toucher, Bruno arrive en cours de route
 	-- Vote : Alice change d'avis, une voix absurde est ignorée, la carte la plus demandée gagne
 	local Vote = jeu:GetService("ReplicatedStorage").Vote
+	do
+		local Sons, sans = cacheModules[jeu:GetService("StarterPlayer").StarterPlayerScripts.Client.SonsArmes:GetFullName()], {}
+		for _, r in Config.Rayons do
+			for _, arme in r.articles do
+				if arme.place == "Outil" then
+					local avant = sonsJoues[arme.id] or 0
+					Sons.frapper(arme.id, Vector3.zero)
+					if (sonsJoues[arme.id] or 0) ~= avant + 1 then table.insert(sans, arme.id) end
+				end
+			end
+		end
+		verifier("chaque arme a son propre son " .. table.concat(sans, ","), #sans == 0 and (sonsJoues.Eclipse or 0) > 0)
+		verifier("les coups des robots s'entendent", Sons.joues > 0)
+	end
 	verifier("bulletin affiché", attendre(function() return ws:GetAttribute("Phase") == "Vote" and gui.Vote.Visible end, 30))
 	verifier("tout est rangé pour le vote", ws:GetAttribute("Choisi") == "" and not gui.Question.Visible)
 	verifier("maquettes 3D affichées", attendre(function() return gui.Vote.Carte1.Vue:FindFirstChildOfClass("Model") ~= nil and gui.Vote.Carte3.Vue:FindFirstChildOfClass("Model") ~= nil end, 2))

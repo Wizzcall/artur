@@ -87,13 +87,13 @@ Config.Repit = 4 -- un attrapeur étourdi ne peut pas l'être de nouveau pendant
 Config.PrixTour, Config.AttenteTour = 150, 20 * 3600 -- un tour offert toutes les 20 heures
 Config.Roue = {
 	{ id = "Infini", chance = 1, couleur = Color3.fromRGB(226, 230, 238), neon = true },
-	{ pieces = 50, chance = 40000, couleur = Color3.fromRGB(34, 39, 50) },
-	{ pieces = 200, chance = 15000, couleur = Color3.fromRGB(58, 86, 124) },
-	{ tour = true, chance = 4999, couleur = Color3.fromRGB(44, 88, 80) },
-	{ pieces = 100, chance = 27000, couleur = Color3.fromRGB(52, 59, 74) },
-	{ pieces = 1000, chance = 2000, couleur = Color3.fromRGB(196, 150, 72) },
-	{ id = "Voltage", chance = 3000, couleur = Color3.fromRGB(134, 42, 48) },
-	{ pieces = 400, chance = 8000, couleur = Color3.fromRGB(74, 68, 108) },
+	{ pieces = 50, chance = 40000, couleur = Color3.fromRGB(24, 26, 32) },
+	{ pieces = 200, chance = 15000, couleur = Color3.fromRGB(14, 52, 160) },
+	{ tour = true, chance = 4999, couleur = Color3.fromRGB(8, 110, 66) },
+	{ pieces = 100, chance = 27000, couleur = Color3.fromRGB(62, 68, 82) },
+	{ pieces = 1000, chance = 2000, couleur = Color3.fromRGB(222, 150, 50) },
+	{ id = "Voltage", chance = 3000, couleur = Color3.fromRGB(168, 18, 34) },
+	{ pieces = 400, chance = 8000, couleur = Color3.fromRGB(70, 32, 150) },
 }
 Config.Doublon = { Infini = 5000, Voltage = 300 } -- pièces reçues si on a déjà l'arme
 Config.FinExclusifs = 1799276400 -- 7 janvier 2027, minuit (Paris) : après, plus de vente
@@ -141,6 +141,7 @@ Config.Ambiances = {
 }
 -- Musiques APM et bruitages Pro Sound Effects / Roblox, libres dans Roblox
 Config.Sons = {
+	Armes = 76259384589106, -- un seul fichier, un son par arme toutes les deux secondes : voir SonsArmes.luau
 	Attente = 1844837042, Course = 1835908376, Trompette = 9117240797, Feu = 9114447104, Minuit = 9044909356, Heros = 1836860398, Tambour = 1840444182, Sifflet = 9118113825, Touche = 6586979979, Elan = 15674975792,
 	Clic = 15675028888, Victoire = 1836473422, Foule = 9112766176,
 }

@@ -1,21 +1,18 @@
--- Identité visuelle : verre sombre, traits fins, lettres condensées, une seule couleur d'accent.
+-- Identité visuelle : métal brossé, or et émail (images rendues en 3D), lettres épaisses.
 local Style = {}
-local rgb = Color3.fromRGB
 
-Style.Ivoire = rgb(240, 242, 246)
-Style.Gris = rgb(146, 154, 170)
-Style.Or = rgb(226, 188, 112)
-Style.Sang = rgb(214, 74, 70)
-Style.Ciel = rgb(104, 168, 226)
-Style.Corail = rgb(236, 112, 88)
-Style.Vert = rgb(126, 200, 150)
-Style.Fond = rgb(12, 14, 19) -- fenêtres
-Style.Carte = rgb(25, 29, 37) -- cases posées sur une fenêtre
-Style.Encre = rgb(14, 16, 21)
-local OSWALD, GOTHAM = "rbxasset://fonts/families/Oswald.json", "rbxasset://fonts/families/GothamSSm.json"
-Style.Titre = Font.new(OSWALD, Enum.FontWeight.SemiBold)
-Style.Texte = Font.new(GOTHAM, Enum.FontWeight.Medium)
-Style.Gras = Font.new(GOTHAM, Enum.FontWeight.Bold)
+Style.Ivoire = Color3.fromRGB(255, 255, 255)
+Style.Gris = Color3.fromRGB(186, 194, 212)
+Style.Sang = Color3.fromRGB(230, 62, 62)
+Style.Or = Color3.fromRGB(255, 206, 104)
+Style.Nuit = Color3.fromRGB(44, 48, 62)
+Style.Encre = Color3.fromRGB(22, 24, 32)
+Style.Ciel = Color3.fromRGB(56, 140, 236)
+Style.Corail = Color3.fromRGB(255, 120, 80)
+local GOTHAM = "rbxasset://fonts/families/GothamSSm.json"
+Style.Titre = Font.new(GOTHAM, Enum.FontWeight.Heavy)
+Style.Texte = Font.new(GOTHAM, Enum.FontWeight.Bold)
+Style.Rouge, Style.Vert, Style.Bleu, Style.Eteint = Color3.fromRGB(206, 34, 40), Color3.fromRGB(28, 168, 84), Color3.fromRGB(34, 110, 226), Color3.fromRGB(92, 98, 116)
 
 function Style.creer(classe, props, parent)
 	local o = Instance.new(classe)
@@ -25,134 +22,154 @@ function Style.creer(classe, props, parent)
 	o.Parent = parent
 	return o
 end
-local creer = Style.creer
 
 function Style.arrondir(o, rayon)
-	return creer("UICorner", { CornerRadius = if rayon == "rond" then UDim.new(1, 0) else UDim.new(0, rayon or 4) }, o)
+	return Style.creer("UICorner", { CornerRadius = if rayon == "rond" then UDim.new(1, 0) else UDim.new(0, rayon or 10) }, o)
 end
 
--- Trait fin autour d'un cadre
 function Style.contour(o, couleur, epaisseur, transparence)
-	return creer("UIStroke", { Color = couleur or Style.Ivoire, Thickness = epaisseur or 1, Transparency = transparence or 0.86, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, o)
-end
--- Rectangle plein, sans bordure
-function Style.bloc(parent, nom, x, y, l, h, couleur, transparence)
-	return creer("Frame", { Name = nom, Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(l, h), BackgroundColor3 = couleur, BackgroundTransparency = transparence or 0, BorderSizePixel = 0 }, parent)
-end
--- Fenêtre : verre sombre et filet clair
-function Style.fenetre(parent, props)
-	local base = { AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = Style.Fond, BackgroundTransparency = 0.04, BorderSizePixel = 0 }
-	for cle, v in props do
-		base[cle] = v
-	end
-	local f = creer("Frame", base, parent)
-	Style.arrondir(f, 6)
-	Style.contour(f)
-	return f
+	return Style.creer("UIStroke", {
+		Color = couleur,
+		Thickness = epaisseur or 1,
+		Transparency = transparence or 0,
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+	}, o)
 end
 
+-- Liseré sombre autour des lettres : lisible sur tous les décors
+function Style.lisere(o, epaisseur)
+	return Style.creer("UIStroke", { Color = Style.Encre, Thickness = epaisseur * 0.6, LineJoinMode = Enum.LineJoinMode.Round }, o)
+end
+
+-- Dégradé vertical, multiplié par la couleur du cadre
 function Style.degrade(o, haut, bas)
-	return creer("UIGradient", { Rotation = 90, Color = ColorSequence.new(haut, bas) }, o)
+	return Style.creer("UIGradient", { Rotation = 90, Color = ColorSequence.new(haut, bas) }, o)
+end
+-- Titre en métal : clair en haut, une arête, puis plus sombre
+function Style.metal(o)
+	return Style.creer("UIGradient", { Rotation = 90, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)), ColorSequenceKeypoint.new(0.48, Color3.fromRGB(236, 232, 222)), ColorSequenceKeypoint.new(0.56, Color3.fromRGB(176, 164, 144)), ColorSequenceKeypoint.new(1, Color3.fromRGB(240, 230, 208)) }) }, o)
 end
 
-function Style.texte(parent, props)
-	local base = { BackgroundTransparency = 1, FontFace = Style.Texte, TextColor3 = Style.Ivoire, TextSize = 14, Text = "" }
-	for cle, valeur in props do
-		base[cle] = valeur
-	end
-	return creer("TextLabel", base, parent)
+------------------------------------------------ images du jeu
+local IMAGES = {
+	Panneau = "133204100947950", -- fenêtre : acier noir, filet d'or, rivets
+	Carte = "113188709488352", -- plaque d'acier brossé, à teinter
+	CadreOr = "118196510042895",
+	CadreAcier = "122168207184749",
+	Bouton = "82666798157206", -- émail, à teinter
+	Anneau = "134443450179181", -- cerclage des boutons ronds
+	Roue = "128686294749882",
+	Divers = "83338259504920",
+	Piece = "128464756455975", -- planches de 16 vues : l'objet tourne
+	Coffre = "100004337719982",
+	LongueVue = "124538295550171",
+	Sablier = "76418462368318",
+}
+local function image(nom)
+	return "rbxassetid://" .. IMAGES[nom]
 end
-
--- Pièce : un simple disque doré cerclé
-function Style.piece(parent, t, position)
-	local p = creer("Frame", { Name = "Piece", AnchorPoint = Vector2.new(0.5, 0.5), Position = position, Size = UDim2.fromOffset(t, t), BackgroundColor3 = Style.Or, BorderSizePixel = 0, ZIndex = 3 }, parent)
-	Style.arrondir(p, "rond")
-	local d = creer("Frame", { Name = "Creux", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.62, 0.62), BackgroundColor3 = rgb(150, 116, 56), BorderSizePixel = 0 }, p)
-	Style.arrondir(d, "rond")
-	return p
+local TRANCHE = { Bouton = Rect.new(90, 100, 422, 156) }
+-- Habille un cadre d'une matière étirable, sous son contenu (`dessus` : par-dessus). Renvoie l'image, à teinter par ImageColor3.
+function Style.matiere(o, nom, couleur, echelle, dessus)
+	return Style.creer("ImageLabel", { Name = nom, Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Image = image(nom), ImageColor3 = couleur or Color3.new(1, 1, 1), ScaleType = Enum.ScaleType.Slice, SliceCenter = TRANCHE[nom] or Rect.new(90, 90, 422, 422), SliceScale = echelle or 0.24, ZIndex = if dessus then dessus else 0 }, o)
 end
--- « pièce + nombre » ; renvoie le texte du nombre
-function Style.porteMonnaie(parent, nom, props)
-	local base = { Name = nom, BackgroundColor3 = Style.Fond, BackgroundTransparency = 0.25, BorderSizePixel = 0 }
+-- Une grande image entière (roue, anneau)
+function Style.image(parent, nom, props)
+	local base = { Name = nom, BackgroundTransparency = 1, Image = image(nom), ScaleType = Enum.ScaleType.Fit, Size = UDim2.fromScale(1, 1) }
 	for cle, v in props do
 		base[cle] = v
 	end
-	local f = creer("Frame", base, parent)
-	Style.arrondir(f, 4)
-	Style.contour(f)
-	local h = base.Size.Y.Offset
-	Style.piece(f, 12, UDim2.new(0, 16, 0.5, 0))
-	return Style.texte(f, { Name = "Nombre", Position = UDim2.fromOffset(30, 0), Size = UDim2.new(1, -40, 1, 0), TextSize = h * 0.64, FontFace = Style.Titre, Text = "0", TextXAlignment = Enum.TextXAlignment.Right })
+	return Style.creer("ImageLabel", base, parent)
 end
-
--- Icônes au trait, toutes du même gris clair
-local function trait(parent, x, y, l, h, rotation)
-	local f = creer("Frame", { Name = "Trait", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, x, 0.5, y), Size = UDim2.fromOffset(l, h), Rotation = rotation or 0, BackgroundColor3 = Style.Ivoire, BorderSizePixel = 0 }, parent)
-	return f
+local PLACES = { Couronne = Vector2.new(0, 0), Drapeau = Vector2.new(512, 0), Repere = Vector2.new(0, 512), Socle = Vector2.new(512, 512) }
+function Style.objet(parent, nom, t, position, z)
+	return Style.creer("ImageLabel", { Name = nom, AnchorPoint = Vector2.new(0.5, 0.5), Position = position, Size = UDim2.fromOffset(t, t), BackgroundTransparency = 1, Image = image("Divers"), ImageRectOffset = PLACES[nom], ImageRectSize = Vector2.new(512, 512), ZIndex = z or 2 }, parent)
 end
-local function anneau(parent, y, l, h, rayon)
-	local f = creer("Frame", { Name = "Anneau", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, y), Size = UDim2.fromOffset(l, h), BackgroundTransparency = 1 }, parent)
-	Style.arrondir(f, rayon or "rond")
-	Style.contour(f, Style.Ivoire, 1.5, 0)
-	return f
+-- Objet 3D qui tourne : une planche de 16 vues, `vitesse` en vues par seconde
+local animes = {}
+function Style.anime(parent, nom, t, position, vitesse, z)
+	local i = Style.creer("ImageLabel", { Name = nom, AnchorPoint = Vector2.new(0.5, 0.5), Position = position, Size = UDim2.fromOffset(t, t), BackgroundTransparency = 1, Image = image(nom), ImageRectSize = Vector2.new(256, 256), ZIndex = z or 3 }, parent)
+	table.insert(animes, { image = i, vitesse = vitesse, vue = 0 })
+	return i
 end
-local ICONES = {
-	Boutique = function(p)
-		anneau(p, 3, 17, 13, 2)
-		trait(p, -4.5, -6, 1.5, 5)
-		trait(p, 4.5, -6, 1.5, 5)
-		trait(p, 0, -8.5, 10.5, 1.5)
-	end,
-	Roue = function(p)
-		anneau(p, 0, 20, 20)
-		for a = 0, 2 do
-			trait(p, 0, 0, 1.5, 20, a * 60)
+function Style.tourner(t)
+	for k = #animes, 1, -1 do
+		local a = animes[k]
+		if not a.image.Parent then
+			table.remove(animes, k)
+		else
+			local v = math.floor(t * a.vitesse) % 16
+			if v ~= a.vue then
+				a.vue = v
+				a.image.ImageRectOffset = Vector2.new(v % 4 * 256, math.floor(v / 4) * 256)
+			end
 		end
-	end,
-	Regarder = function(p)
-		anneau(p, 0, 22, 13)
-		Style.arrondir(trait(p, 0, 0, 7, 7), "rond")
-	end,
-	Pause = function(p)
-		trait(p, -4, 0, 3, 16)
-		trait(p, 4, 0, 3, 16)
-	end,
-	Fermer = function(p)
-		trait(p, 0, 0, 18, 1.5, 45)
-		trait(p, 0, 0, 18, 1.5, -45)
-	end,
-}
-function Style.icone(parent, nom, position)
-	local p = creer("Frame", { Name = "Icone", AnchorPoint = Vector2.new(0.5, 0.5), Position = position, Size = UDim2.fromOffset(24, 24), BackgroundTransparency = 1, ZIndex = 2 }, parent)
-	ICONES[nom](p)
-	return p
+	end
+end
+-- Pièce d'or qui tourne
+function Style.piece(parent, t, position)
+	return Style.anime(parent, "Piece", t * 1.12, position, 11)
+end
+-- Pastille « pièce + nombre » ; renvoie le texte du nombre
+function Style.porteMonnaie(parent, nom, props)
+	local base = { Name = nom, BackgroundColor3 = Style.Encre, BorderSizePixel = 0 }
+	for cle, v in props do
+		base[cle] = v
+	end
+	local f = Style.creer("Frame", base, parent)
+	Style.arrondir(f, 9)
+	Style.matiere(f, "Panneau", nil, 0.13)
+	local h = base.Size.Y.Offset
+	Style.piece(f, h, UDim2.new(0, h / 2 + 2, 0.5, 0))
+	return Style.texte(f, { Name = "Nombre", Position = UDim2.fromOffset(h + 4, 0), Size = UDim2.new(1, -h - 12, 1, 0), TextSize = h * 0.54, FontFace = Style.Titre, Text = "0" })
 end
 
--- Ligne du menu : icône, mot, et un filet doré quand il y a du nouveau
-function Style.tuile(parent, nom, y, mot, clic)
-	local b = creer("TextButton", { Name = nom, Position = UDim2.fromOffset(0, y), Size = UDim2.fromOffset(144, 38), Text = "", AutoButtonColor = true, Modal = true, BackgroundColor3 = Style.Fond, BackgroundTransparency = 0.25, BorderSizePixel = 0 }, parent)
-	Style.arrondir(b, 4)
-	Style.contour(b)
-	Style.icone(b, nom:gsub("^Ouvrir", ""), UDim2.new(0, 22, 0.5, 0))
-	local t = Style.texte(b, { Name = "Mot", Position = UDim2.fromOffset(44, 0), Size = UDim2.new(1, -52, 1, 0), TextSize = 19, FontFace = Style.Titre, Text = mot, TextXAlignment = Enum.TextXAlignment.Left })
+-- Tuile du menu : plaque d'acier sombre ; l'objet 3D dépasse en haut, le mot est gravé en bas
+function Style.tuile(parent, nom, x, y, mot, clic)
+	local b = Style.creer("TextButton", { Name = nom, Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(80, 72), Text = "", AutoButtonColor = true, Modal = true, BackgroundColor3 = Color3.fromRGB(34, 38, 50), BorderSizePixel = 0 }, parent)
+	Style.arrondir(b, 10)
+	Style.matiere(b, "Carte", Color3.fromRGB(84, 94, 122), 0.19)
+	local t = Style.texte(b, { Name = "Mot", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -7), Size = UDim2.new(1, 0, 0, 14), TextSize = 11, FontFace = Style.Titre, Text = mot, ZIndex = 5 })
+	Style.lisere(t, 2.4)
 	b.Activated:Connect(clic)
 	return b, t
 end
--- Point doré : du nouveau ici
+-- Pastille rouge « ! »
 function Style.alerte(b)
-	local p = creer("Frame", { Name = "Nouveau", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -14, 0.5, 0), Size = UDim2.fromOffset(8, 8), BackgroundColor3 = Style.Or, BorderSizePixel = 0, ZIndex = 4 }, b)
+	local p = Style.creer("Frame", { Name = "Nouveau", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -5, 0, 5), Size = UDim2.fromOffset(21, 21), BackgroundColor3 = Style.Rouge, BorderSizePixel = 0, ZIndex = 6 }, b)
 	Style.arrondir(p, "rond")
+	Style.degrade(p, Color3.new(1, 1, 1), Color3.fromRGB(150, 130, 130))
+	Style.contour(p, Style.Or, 1.5, 0)
+	Style.texte(p, { Size = UDim2.fromScale(1, 1), TextSize = 14, FontFace = Style.Titre, Text = "!" })
 	return p
 end
 
--- `plein` : bouton clair, pour l'action principale ; sinon, bouton discret au trait
+function Style.texte(parent, props)
+	local base = {
+		BackgroundTransparency = 1,
+		FontFace = Style.Texte,
+		TextColor3 = Style.Ivoire,
+		TextSize = 20,
+		Text = "",
+	}
+	for cle, valeur in props do
+		base[cle] = valeur
+	end
+	return Style.creer("TextLabel", base, parent)
+end
+
+-- Bouton : émail coloré cerclé d'or (`plein`, action principale) ou d'acier. Se reteinte avec Style.teindre.
+function Style.teindre(b, couleur)
+	b.BackgroundColor3, b.Bouton.ImageColor3 = couleur, couleur
+end
 function Style.bouton(parent, props, plein, clic)
 	local base = {
 		FontFace = Style.Titre,
-		TextColor3 = if plein then Style.Encre else Style.Ivoire,
-		TextSize = 22,
+		TextColor3 = Style.Ivoire,
+		TextSize = 28,
 		Text = "",
-		BackgroundColor3 = if plein then Style.Ivoire else Style.Carte,
+		BackgroundColor3 = if plein then Style.Rouge else Style.Nuit,
+		BackgroundTransparency = 0,
 		BorderSizePixel = 0,
 		AutoButtonColor = true,
 		Modal = true, -- libère la souris sur PC quand le bouton est visible
@@ -160,15 +177,15 @@ function Style.bouton(parent, props, plein, clic)
 	for cle, valeur in props do
 		base[cle] = valeur
 	end
-	local b = creer("TextButton", base, parent)
-	Style.arrondir(b, 4)
-	b.Activated:Connect(clic)
-	return b
-end
--- Croix de fermeture
-function Style.fermer(parent, clic)
-	local b = creer("TextButton", { Name = "Fermer", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -4, 0, 4), Size = UDim2.fromOffset(46, 44), Text = "", BackgroundTransparency = 1, Modal = true }, parent)
-	Style.icone(b, "Fermer", UDim2.fromScale(0.5, 0.5))
+	local mot = base.Text -- écrit dans une étiquette, au-dessus de la matière
+	base.Text = ""
+	local b = Style.creer("TextButton", base, parent)
+	if mot ~= "" then
+		Style.lisere(Style.texte(b, { Name = "Titre", Size = UDim2.new(1, 0, 1, -2), Text = mot, TextSize = base.TextSize, TextColor3 = base.TextColor3, FontFace = base.FontFace, ZIndex = 3 }), 2)
+	end
+	Style.arrondir(b, 10)
+	Style.matiere(b, "Bouton", base.BackgroundColor3, 0.17)
+	Style.matiere(b, if plein then "CadreOr" else "CadreAcier", nil, 0.17)
 	b.Activated:Connect(clic)
 	return b
 end
