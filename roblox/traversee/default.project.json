@@ -11,9 +11,9 @@
     "Workspace": { "$properties": { "StreamingEnabled": false } },
     "Lighting": {
       "$properties": {
-        "Technology": "Future", "ClockTime": 0, "Brightness": 2, "GlobalShadows": true,
-        "Ambient": [0.16, 0.18, 0.28], "OutdoorAmbient": [0.24, 0.28, 0.42],
-        "FogColor": [0.09, 0.11, 0.19], "FogStart": 40, "FogEnd": 420
+        "Technology": "Future", "ClockTime": 13.5, "Brightness": 3, "GlobalShadows": true, "GeographicLatitude": 40,
+        "Ambient": [0.38, 0.4, 0.45], "OutdoorAmbient": [0.59, 0.65, 0.73],
+        "FogColor": [0.75, 0.88, 0.98], "FogStart": 260, "FogEnd": 1500
       }
     }
   }

@@ -43,10 +43,10 @@ local function publier(p)
 	end
 end
 local function compter()
-	local coureurs, actifs, lapins, dernier = 0, 0, 0, nil
+	local coureurs, actifs, chasseurs, dernier = 0, 0, 0, nil
 	for _, p in participants do
-		if p.role == "Lapin" then
-			lapins += 1
+		if p.role == "Chasseur" then
+			chasseurs += 1
 		else
 			coureurs += 1
 			dernier = p
@@ -56,22 +56,22 @@ local function compter()
 		end
 	end
 	workspace:SetAttribute("Coureurs", coureurs)
-	workspace:SetAttribute("Lapins", lapins)
-	return coureurs, actifs, lapins, dernier
+	workspace:SetAttribute("Chasseurs", chasseurs)
+	return coureurs, actifs, chasseurs, dernier
 end
 local function phase(nom, duree)
 	workspace:SetAttribute("Fin", workspace:GetServerTimeNow() + (duree or 0))
 	workspace:SetAttribute("Phase", nom)
 end
 
-local function devenirLapin(p, chasseur)
-	p.role, p.arrive = "Lapin", false
+local function devenirChasseur(p, chasseur)
+	p.role, p.arrive = "Chasseur", false
 	p.etourdi = os.clock() + Config.Etourdi
 	if p.joueur then
 		p.joueur:SetAttribute("Etourdi", workspace:GetServerTimeNow() + Config.Etourdi)
 	end
 	if p.modele then
-		Costume.lapin(p.modele)
+		Costume.chasseur(p.modele)
 	end
 	publier(p)
 	if course then
@@ -89,15 +89,15 @@ end
 
 ------------------------------------------------ arbitre : dix fois par seconde pendant la course
 local function arbitrer(t)
-	local lapins = {}
+	local chasseurs = {}
 	for _, p in participants do
 		local r = racine(p)
 		if r then
-			if p.role == "Lapin" then
+			if p.role == "Chasseur" then
 				if math.abs(r.Position.Z) > P - 2 then -- les camps leur sont interdits
 					placer(p, r.Position.X, (P - 5) * math.sign(r.Position.Z), -math.sign(r.Position.Z))
 				elseif t > (p.etourdi or 0) then
-					table.insert(lapins, p)
+					table.insert(chasseurs, p)
 				end
 			elseif not p.arrive and p.joueur then
 				-- Un saut impossible (triche) ramène au dernier point sûr
@@ -125,10 +125,10 @@ local function arbitrer(t)
 					Donnees.gagner(p.joueur, Config.Gains.Traversee)
 				end
 			elseif r.Position.Z * sens > -P then
-				for _, l in lapins do
+				for _, l in chasseurs do
 					local s = racine(l)
 					if s and ((s.Position - r.Position) * plat).Magnitude < Config.Portee and math.abs(s.Position.Y - r.Position.Y) < 7 then
-						devenirLapin(p, l)
+						devenirChasseur(p, l)
 						break
 					end
 				end
@@ -165,8 +165,9 @@ RunService.Heartbeat:Connect(function(dt)
 end)
 
 ------------------------------------------------ manche
-local dernierLapin = {} -- [joueur] = numéro de la dernière manche passée à commencer en lapin
+local dernierChasseur = {} -- [joueur] = numéro de la dernière manche passée à commencer en chasseur
 local numero = 0
+local elu -- celui qui attrape au départ
 local function composer()
 	participants = {}
 	for _, j in Players:GetPlayers() do
@@ -184,31 +185,29 @@ local function composer()
 			table.insert(participants, { modele = m, cerveau = cerveau, role = "Coureur" })
 		end
 	end
-	-- Premiers lapins : jamais un joueur à sa première manche, ni deux fois de suite tant qu'il y a quelqu'un d'autre
+	-- Une seule personne est tirée au sort : un vrai joueur dès qu'ils sont deux, et pas deux fois de suite.
+	-- Seul sur le serveur, on court d'abord ; on attrape une manche sur trois.
 	numero += 1
-	local urne = {}
+	local urne, humains = {}, 0
 	for _, p in participants do
-		if not p.joueur or dernierLapin[p.joueur] and numero - dernierLapin[p.joueur] > 2 then
+		humains += if p.joueur then 1 else 0
+	end
+	for _, p in participants do
+		local derniere = p.joueur and dernierChasseur[p.joueur]
+		if humains >= 2 then
+			if p.joueur and (not derniere or numero - derniere > 1) then
+				table.insert(urne, p)
+			end
+		elseif (p.joueur ~= nil) == (numero % 3 == 0) then
 			table.insert(urne, p)
 		end
 	end
 	if #urne == 0 then
 		urne = table.clone(participants)
 	end
-	for _, p in participants do
-		if p.joueur and not dernierLapin[p.joueur] then
-			dernierLapin[p.joueur] = numero
-		end
-	end
-	for _ = 1, math.max(1, math.floor(#participants / Config.CoureursParLapin)) do
-		local p = table.remove(urne, math.random(#urne))
-		if p then
-			p.role = "Lapin"
-			Costume.lapin(p.modele)
-			if p.joueur then
-				dernierLapin[p.joueur] = numero
-			end
-		end
+	elu = urne[math.random(#urne)]
+	if elu.joueur then
+		dernierChasseur[elu.joueur] = numero
 	end
 	return true
 end
@@ -246,27 +245,36 @@ local function jouerManche()
 		return
 	end
 	manche = true
+	-- Tirage au sort devant tout le monde : les noms défilent, puis s'arrêtent
+	local tous = {}
+	for _, p in participants do
+		table.insert(tous, p.modele.Name)
+	end
+	aligner()
+	phase("Tirage", Config.Tirage + 1.6)
+	Annonce:FireAllClients("Tirage", { noms = tous, elu = elu.modele.Name })
+	task.wait(Config.Tirage)
+	if not table.find(participants, elu) then -- il vient de quitter le serveur
+		elu = participants[math.random(#participants)]
+	end
+	elu.role = "Chasseur"
+	Costume.chasseur(elu.modele)
+	publier(elu)
+	compter()
+	task.wait(1.6)
 	for n = 1, Config.Traversees do
 		sens = if n % 2 == 1 then 1 else -1
 		workspace:SetAttribute("Traversee", n)
 		Carte.disposer(n)
 		Carte.barriere(1, true)
 		Carte.barriere(2, true)
-		-- Au moins n lapins à la traversée n : la pression monte même si la chasse a raté. Seuls des robots sont désignés.
-		local _, _, lapins = compter()
-		for _, p in participants do
-			if lapins < n and p.cerveau and p.role == "Coureur" then
-				devenirLapin(p)
-				lapins += 1
-			end
-		end
 		aligner()
 		if n == 1 then
 			for _, p in participants do
 				dire(p, "Role", p.role)
 			end
 		else
-			Annonce:FireAllClients(if n == 2 then "Brume" else "Noir")
+			Annonce:FireAllClients(if n == 2 then "Demi" else "Derniere")
 		end
 		phase("Depart", Config.Decompte)
 		task.wait(Config.Decompte)
@@ -283,10 +291,10 @@ local function jouerManche()
 				break
 			end
 		end
-		-- Trop lent : le champ garde les retardataires
+		-- Trop lent : les retardataires passent du côté de ceux qui attrapent
 		for _, p in participants do
 			if p.role == "Coureur" and not p.arrive then
-				devenirLapin(p)
+				devenirChasseur(p)
 			end
 		end
 		course = false
@@ -310,12 +318,12 @@ local function jouerManche()
 					d.Victoires += 1
 				end)
 			elseif survivants == 0 then
-				Donnees.gagner(p.joueur, Config.Gains.VictoireLapin)
+				Donnees.gagner(p.joueur, Config.Gains.VictoireChasseur)
 			end
 		end
 	end
 	phase("Resultats", Config.Resultats)
-	Annonce:FireAllClients(if survivants > 0 then "GagneCoureurs" else "GagneLapins", table.concat(noms, ", "))
+	Annonce:FireAllClients(if survivants > 0 then "GagneCoureurs" else "GagneChasseurs", table.concat(noms, ", "))
 	task.wait(Config.Resultats)
 	manche = false
 	nettoyer()
@@ -330,7 +338,7 @@ local function personnage(joueur, perso)
 	if not manche then
 		return
 	end
-	-- Arrivé ou réapparu en pleine manche : il rejoint les lapins, personne n'attend
+	-- Arrivé ou réapparu en pleine manche : il aide à attraper, personne n'attend
 	local moi
 	for _, p in participants do
 		if p.joueur == joueur then
@@ -342,7 +350,7 @@ local function personnage(joueur, perso)
 		table.insert(participants, moi)
 	end
 	moi.modele = perso
-	devenirLapin(moi)
+	devenirChasseur(moi)
 	task.wait(0.2)
 	placer(moi, math.random(-40, 40), 0, -sens)
 end
@@ -368,7 +376,7 @@ Players.PlayerRemoving:Connect(function(joueur)
 			table.remove(participants, i)
 		end
 	end
-	dernierLapin[joueur] = nil
+	dernierChasseur[joueur] = nil
 	Donnees.liberer(joueur)
 end)
 game:BindToClose(Donnees.sauverTous)

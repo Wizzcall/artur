@@ -35,14 +35,13 @@ end
 
 ------------------------------------------------ affichage
 local gui = creer("ScreenGui", { Name = "Traversee", ResetOnSpawn = false, IgnoreGuiInset = true }, moi:WaitForChild("PlayerGui"))
-local voile = creer("Frame", { Name = "Voile", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Style.Sang, BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 0 }, gui)
 local barre = creer("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 14), Size = UDim2.fromOffset(330, 58), BackgroundColor3 = Style.Nuit, BackgroundTransparency = 0.25, BorderSizePixel = 0 }, gui)
 Style.arrondir(barre, 12)
 Style.contour(barre, Style.Or, 1.4, 0.5)
 local etape = texte(barre, { Name = "Etape", Position = UDim2.fromOffset(0, 5), Size = UDim2.new(1, 0, 0, 18), TextSize = 14, TextColor3 = Style.Or })
 local chrono = texte(barre, { Name = "Chrono", Position = UDim2.fromOffset(110, 22), Size = UDim2.new(1, -220, 0, 32), TextSize = 30, Font = Style.Titre })
 local nbCoureurs = texte(barre, { Position = UDim2.fromOffset(14, 24), Size = UDim2.fromOffset(90, 26), TextSize = 20, TextXAlignment = Enum.TextXAlignment.Left })
-local nbLapins = texte(barre, { Position = UDim2.new(1, -104, 0, 24), Size = UDim2.fromOffset(90, 26), TextSize = 20, TextXAlignment = Enum.TextXAlignment.Right })
+local nbChasseurs = texte(barre, { Position = UDim2.new(1, -104, 0, 24), Size = UDim2.fromOffset(90, 26), TextSize = 20, TextXAlignment = Enum.TextXAlignment.Right })
 local grand = texte(gui, { Name = "Grand", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.3), Size = UDim2.new(0.92, 0, 0, 70), TextSize = 54, Font = Style.Titre, TextTransparency = 1, TextStrokeTransparency = 1, TextScaled = true })
 creer("UITextSizeConstraint", { MaxTextSize = 58 }, grand)
 local sous = texte(gui, { Name = "Sous", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.3, 50), Size = UDim2.new(0.86, 0, 0, 44), TextSize = 20, TextWrapped = true, TextTransparency = 1, TextStrokeTransparency = 1 })
@@ -133,14 +132,14 @@ local function esquiver()
 	local avant = camera.CFrame.LookVector * plat
 	avant = if avant.Magnitude > 0.01 then avant.Unit else Vector3.new(0, 0, -1)
 	local droite = Vector3.new(-avant.Z, 0, avant.X)
-	if role() == "Lapin" then -- bond vers l'avant
+	if role() == "Chasseur" then -- bond vers l'avant
 		dirEsquive = if h.MoveDirection.Magnitude > 0.1 then h.MoveDirection.Unit else avant
 	else -- pas de côté, du côté où l'on penche
 		local penche = h.MoveDirection:Dot(droite)
 		dirEsquive = droite * (if math.abs(penche) > 0.15 then math.sign(penche) elseif math.random() < 0.5 then -1 else 1)
 	end
 	pret, finEsquive = os.clock() + v.recharge, os.clock() + v.duree
-	jouer("Chute", 0.5, 1.7)
+	jouer("Elan", 0.7)
 end
 boutonEsquive.InputBegan:Connect(function(e)
 	if e.UserInputType == Enum.UserInputType.Touch or e.UserInputType == Enum.UserInputType.MouseButton1 then
@@ -154,49 +153,57 @@ UserInputService.InputBegan:Connect(function(e, pris)
 end)
 
 ------------------------------------------------ annonces du serveur
-local ROUGE, VERT = Color3.fromRGB(255, 74, 58), Color3.fromRGB(130, 230, 140)
+local CORAIL, VERT = Color3.fromRGB(255, 140, 90), Color3.fromRGB(150, 245, 140)
 local RECUS = {
-	Role = function(r)
+	-- Les noms défilent de plus en plus lentement, puis s'arrêtent sur la personne tirée au sort
+	Tirage = function(t)
 		panneau.Visible = false
-		annoncer(T("TonRole" .. r), T("Aide" .. r), if r == "Lapin" then ROUGE else Style.Ivoire, 4)
+		local debut, i = os.clock(), math.random(#t.noms)
+		local duree = Config.Tirage - 0.3
+		while os.clock() - debut < duree do
+			i = i % #t.noms + 1
+			annoncer(t.noms[i], T("Tirage"), Style.Ivoire, 2)
+			jouer("Clic", 0.35, 1.3)
+			task.wait(0.07 + 0.3 * ((os.clock() - debut) / duree) ^ 2)
+		end
+		annoncer(T("Designe", t.elu), nil, Style.Or, 2)
+		jouer("Sifflet", 0.6)
+	end,
+	Role = function(r)
+		annoncer(T("TonRole" .. r), T("Aide" .. r), if r == "Chasseur" then CORAIL else Style.Ivoire, 4)
 	end,
 	Courez = function()
 		annoncer(T("Courez"), nil, Style.Or, 1.3)
-		jouer("Sursaut", 0.7, 1.25)
-		jouer("Poursuite", 0.4, 1.05, true)
+		jouer("Sifflet", 0.8)
 	end,
-	Brume = function()
-		annoncer(T("Traversee", 2), T("Brume"), nil, 3.6)
+	Demi = function()
+		annoncer(T("Traversee", 2), T("Demi"), nil, 3.6)
 	end,
-	Noir = function()
-		annoncer(T("Traversee", 3), T("Noir"), nil, 3.6)
-		jouer("Grogne", 1.4, 0.7)
+	Derniere = function()
+		annoncer(T("Traversee", 3), T("Derniere"), nil, 3.6)
 	end,
 	Sauve = function()
 		annoncer(T("Sauve"), "+" .. T("Pieces", Config.Gains.Traversee), VERT, 1.8)
-		jouer("Clic", 1, 0.8)
+		jouer("Foule", 0.5)
 	end,
 	Attrape = function()
-		annoncer(T("Attrape"), T("AideLapin"), ROUGE, 3)
-		jouer("Cri", 1.6, 0.85)
-		voile.BackgroundTransparency = 0.25
-		animer(voile, 0.9, { BackgroundTransparency = 1 })
+		annoncer(T("Attrape"), T("AideAttrape"), CORAIL, 3)
+		jouer("Touche", 0.7)
 	end,
 	Touche = function(nom)
-		annoncer(T("Touche", nom), "+" .. T("Pieces", Config.Gains.Capture), ROUGE, 1.5)
-		jouer("Grogne", 1.2, 1.1)
+		annoncer(T("Touche", nom), "+" .. T("Pieces", Config.Gains.Capture), VERT, 1.5)
+		jouer("Touche", 0.6, 1.15)
 	end,
 	Dernier = function()
 		annoncer(T("Dernier"), nil, Style.Or, 2.4)
-		jouer("Coeur", 1.5, 1.3)
 	end,
 	GagneCoureurs = function(noms)
 		annoncer(T("GagneCoureurs"), T("Survivants", noms), VERT, 6)
-		jouer("Fin", 0.7)
+		jouer("Victoire", 0.7)
 	end,
-	GagneLapins = function()
-		annoncer(T("GagneLapins"), nil, ROUGE, 6)
-		jouer("Cri", 0.9, 0.7)
+	GagneChasseurs = function()
+		annoncer(T("GagneChasseurs"), nil, CORAIL, 6)
+		jouer("Victoire", 0.7)
 	end,
 }
 Annonce.OnClientEvent:Connect(function(cle, valeur)
@@ -206,10 +213,8 @@ Annonce.OnClientEvent:Connect(function(cle, valeur)
 end)
 
 ------------------------------------------------ chaque image
-jouer("Vent", 0.35, 1, true)
+jouer("Oiseaux", 0.3, 1, true)
 local ambiance, phaseVue = 0, nil
-local lanterne = creer("Part", { Name = "Lanterne", Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, Transparency = 1, Size = Vector3.new(0.2, 0.2, 0.2) }, camera)
-local lueur = creer("PointLight", { Color = Color3.fromRGB(255, 206, 140), Range = 34, Brightness = 0 }, lanterne)
 RunService.RenderStepped:Connect(function(dt)
 	local h, r = perso()
 	local phase, monRole = workspace:GetAttribute("Phase"), role()
@@ -217,17 +222,19 @@ RunService.RenderStepped:Connect(function(dt)
 	local n = workspace:GetAttribute("Traversee") or 0
 	-- Barre du haut
 	chrono.Text = string.format("%d:%02d", math.floor(math.ceil(reste) / 60), math.ceil(reste) % 60)
-	chrono.TextColor3 = if phase == "Course" and reste < 10 then ROUGE else Style.Ivoire
+	chrono.TextColor3 = if phase == "Course" and reste < 10 then CORAIL else Style.Ivoire
 	etape.Text = if n > 0 then T("Traversee", n .. " / " .. Config.Traversees) else T("Attente")
 	nbCoureurs.Text = if n > 0 then "🏃 " .. (workspace:GetAttribute("Coureurs") or 0) else ""
-	nbLapins.Text = if n > 0 then (workspace:GetAttribute("Lapins") or 0) .. " 🐰" else ""
+	nbChasseurs.Text = if n > 0 then (workspace:GetAttribute("Chasseurs") or 0) .. " ✋" else ""
 	boutonBoutique.Visible = phase == "Attente" or phase == "Resultats" or monRole == "Attente"
 	solde.Visible = boutonBoutique.Visible
 	ajuste.Scale = math.clamp((camera.ViewportSize.Y - 90) / 330, 0.6, 1.2)
 	if phase ~= phaseVue then
 		phaseVue = phase
-		if phase ~= "Course" and sons.Poursuite then
-			sons.Poursuite:Stop()
+		if phase == "Course" then
+			jouer("Course", 0.4, 1, true)
+		elseif sons.Course then
+			sons.Course:Stop()
 		end
 		if phase == "Attente" then
 			jouer("Attente", 0.35, 1, true)
@@ -235,22 +242,20 @@ RunService.RenderStepped:Connect(function(dt)
 			sons.Attente:Stop()
 		end
 	end
-	-- La nuit se referme d'une traversée à l'autre
+	-- Le soleil descend d'une traversée à l'autre
 	local a = math.max(1, n)
 	if a ~= ambiance then
 		ambiance = a
 		animer(Lighting, 3, Config.Ambiances[a])
-		animer(lueur, 3, { Brightness = if a == 3 then 1.4 elseif a == 2 then 0.5 else 0 })
 	end
 	-- Élan : on accélère en ligne droite, on casse sa vitesse en changeant brusquement de direction
 	local v = Config.Vitesse[monRole]
 	boutonEsquive.Visible = v ~= nil and phase == "Course"
-	motEsquive.Text = if os.clock() < pret then string.format("%.1f", pret - os.clock()) else T(if monRole == "Lapin" then "Bond" else "Esquive")
+	motEsquive.Text = if os.clock() < pret then string.format("%.1f", pret - os.clock()) else T(if monRole == "Chasseur" then "Bond" else "Esquive")
 	boutonEsquive.BackgroundTransparency = if os.clock() < pret then 0.6 else 0.12
 	if not h or not r then
 		return
 	end
-	lanterne.CFrame = CFrame.new(r.Position + Vector3.new(0, 3, 0))
 	local vitesse = 16
 	if v then
 		local dir = h.MoveDirection
@@ -264,10 +269,10 @@ RunService.RenderStepped:Connect(function(dt)
 			elan = math.max(0, elan - dt * 3)
 		end
 		vitesse = v.depart + (v.max - v.depart) * elan
-		if etourdi() or (phase == "Depart" and monRole == "Lapin") then
+		if etourdi() or ((phase == "Depart" or phase == "Tirage") and monRole == "Chasseur") then
 			vitesse, elan = 0, 0
 		elseif os.clock() < finEsquive then
-			r.AssemblyLinearVelocity = dirEsquive * v.esquive + Vector3.new(0, if monRole == "Lapin" then 10 else 2, 0)
+			r.AssemblyLinearVelocity = dirEsquive * v.esquive + Vector3.new(0, if monRole == "Chasseur" then 10 else 2, 0)
 		end
 	end
 	h.WalkSpeed = vitesse

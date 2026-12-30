@@ -90,7 +90,7 @@ function Robots.penser(p, tous, sens, t, dt)
 		else
 			dir = Vector3.new(math.sin(t * 0.7 + cerveau.derive) * 0.35, 0, sens)
 			for _, q in tous do
-				local s = q.role == "Lapin" and q.modele and q.modele:FindFirstChild("HumanoidRootPart")
+				local s = q.role == "Chasseur" and q.modele and q.modele:FindFirstChild("HumanoidRootPart")
 				if s then
 					local ecart = (pos - s.Position) * plat
 					local d = ecart.Magnitude
@@ -141,7 +141,7 @@ function Robots.penser(p, tous, sens, t, dt)
 		cerveau.elan = 0
 	end
 	local v = Config.Vitesse[p.role]
-	h.WalkSpeed = (v.depart + (v.max - v.depart) * cerveau.elan) * cerveau.adresse * (if p.role == "Lapin" then 0.93 else 1) + (if t < (cerveau.finBond or 0) then 18 else 0)
+	h.WalkSpeed = (v.depart + (v.max - v.depart) * cerveau.elan) * cerveau.adresse + (if t < (cerveau.finBond or 0) then 18 else 0)
 	h:Move(dir, false)
 end
 return Robots

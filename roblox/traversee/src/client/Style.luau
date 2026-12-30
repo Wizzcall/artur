@@ -1,14 +1,14 @@
--- Identité visuelle : ivoire, sang et verre fumé.
+-- Identité visuelle : bleu ciel, blanc et orange, tout en rondeur.
 local Style = {}
 
-Style.Ivoire = Color3.fromRGB(234, 226, 208)
-Style.Gris = Color3.fromRGB(158, 150, 138)
-Style.Sang = Color3.fromRGB(168, 24, 22)
-Style.Or = Color3.fromRGB(206, 170, 98)
-Style.Nuit = Color3.fromRGB(12, 11, 13)
-Style.Titre = Enum.Font.Garamond
-Style.Machine = Enum.Font.SpecialElite
-Style.Texte = Enum.Font.GothamMedium
+Style.Ivoire = Color3.fromRGB(255, 255, 255)
+Style.Gris = Color3.fromRGB(200, 220, 240)
+Style.Sang = Color3.fromRGB(255, 112, 40)
+Style.Or = Color3.fromRGB(255, 220, 90)
+Style.Nuit = Color3.fromRGB(24, 78, 140)
+Style.Titre = Enum.Font.FredokaOne
+Style.Machine = Enum.Font.FredokaOne
+Style.Texte = Enum.Font.GothamBold
 
 function Style.creer(classe, props, parent)
 	local o = Instance.new(classe)
@@ -46,7 +46,7 @@ function Style.texte(parent, props)
 	return Style.creer("TextLabel", base, parent)
 end
 
--- Bouton large : verre sombre, filet ivoire ; `plein` pour l'action principale
+-- Bouton large : fond bleu, filet blanc ; `plein` pour l'action principale
 function Style.bouton(parent, props, plein, clic)
 	local base = {
 		Font = Style.Titre,
@@ -63,8 +63,8 @@ function Style.bouton(parent, props, plein, clic)
 		base[cle] = valeur
 	end
 	local b = Style.creer("TextButton", base, parent)
-	Style.arrondir(b, 8)
-	Style.contour(b, if plein then Color3.fromRGB(226, 92, 80) else Style.Ivoire, 1.4, if plein then 0.35 else 0.6)
+	Style.arrondir(b, 14)
+	Style.contour(b, if plein then Color3.fromRGB(255, 200, 150) else Style.Ivoire, 1.4, if plein then 0.35 else 0.6)
 	b.Activated:Connect(clic)
 	return b
 end

@@ -1,24 +1,11 @@
--- La transformation en lapin : masque cousu, oreilles, dents, silhouette rouge ; et les traînées.
+-- La tenue de celui qui attrape (casquette, bandeau de couleur, main au-dessus de la tête) et les traînées.
 local Config = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config"))
 local Costume = {}
 local rgb = Color3.fromRGB
-local POIL, CUIR = rgb(74, 68, 66), rgb(112, 92, 82)
-
-local function piece(masque, tete, taille, cf, couleur, matiere, forme)
-	local p = Instance.new("Part")
-	p.Size, p.Color, p.Material = taille, couleur, matiere or Enum.Material.Fabric
-	p.Shape = forme or Enum.PartType.Block
-	p.CanCollide, p.CanTouch, p.CanQuery, p.Massless = false, false, false, true
-	p.CFrame = tete.CFrame * cf
-	local w = Instance.new("WeldConstraint")
-	w.Part0, w.Part1 = tete, p
-	w.Parent = p
-	p.Parent = masque
-	return p
-end
+local ORANGE = rgb(255, 112, 40)
 
 function Costume.enlever(perso)
-	for _, nom in { "Masque", "Contour" } do
+	for _, nom in { "Tenue", "Contour" } do
 		local m = perso:FindFirstChild(nom)
 		if m then
 			m:Destroy()
@@ -26,39 +13,42 @@ function Costume.enlever(perso)
 	end
 end
 
-function Costume.lapin(perso)
+function Costume.chasseur(perso)
 	Costume.enlever(perso)
 	local tete = perso:FindFirstChild("Head")
 	if not tete then
 		return
 	end
-	local masque = Instance.new("Model")
-	masque.Name = "Masque"
-	local boule = Enum.PartType.Ball
-	piece(masque, tete, Vector3.new(2.1, 2.1, 2.1), CFrame.new(0, 0.1, 0), POIL, nil, boule)
-	piece(masque, tete, Vector3.new(1.2, 1.2, 1.2), CFrame.new(0, -0.25, -0.75), CUIR, nil, boule)
-	piece(masque, tete, Vector3.new(0.3, 0.3, 0.3), CFrame.new(0, 0.12, -1.3), rgb(40, 20, 22), nil, boule)
-	piece(masque, tete, Vector3.new(0.95, 0.5, 0.2), CFrame.new(0, -0.55, -1.15), rgb(26, 6, 8))
-	for i = -2, 2 do -- dents de travers
-		piece(masque, tete, Vector3.new(0.14, 0.34 + (i % 2) * 0.12, 0.1), CFrame.new(i * 0.18, -0.46, -1.28) * CFrame.Angles(0, 0, i * 0.09), rgb(226, 206, 150), Enum.Material.SmoothPlastic)
+	local tenue = Instance.new("Model")
+	tenue.Name = "Tenue"
+	local function piece(taille, cf, couleur, forme)
+		local p = Instance.new("Part")
+		p.Size, p.Color, p.Material, p.Shape = taille, couleur, Enum.Material.SmoothPlastic, forme or Enum.PartType.Block
+		p.CanCollide, p.CanTouch, p.CanQuery, p.Massless = false, false, false, true
+		p.CFrame = tete.CFrame * cf
+		local w = Instance.new("WeldConstraint")
+		w.Part0, w.Part1 = tete, p
+		w.Parent = p
+		p.Parent = tenue
 	end
-	for _, x in { -1, 1 } do
-		piece(masque, tete, Vector3.new(0.52, 0.52, 0.52), CFrame.new(0.46 * x, 0.42, -0.78), rgb(14, 12, 14), Enum.Material.SmoothPlastic, boule)
-		piece(masque, tete, Vector3.new(0.2, 0.2, 0.2), CFrame.new(0.46 * x, 0.42, -1), rgb(255, 40, 24), Enum.Material.Neon, boule)
-		-- Une oreille droite, l'autre cassée
-		local base = CFrame.new(0.5 * x, 0.95, 0.1) * CFrame.Angles(0.1, 0, -0.16 * x)
-		piece(masque, tete, Vector3.new(0.55, 1.5, 0.28), base * CFrame.new(0, 0.7, 0), POIL)
-		piece(masque, tete, Vector3.new(0.3, 1.1, 0.1), base * CFrame.new(0, 0.7, -0.13), rgb(120, 62, 62))
-		piece(masque, tete, Vector3.new(0.5, 1.2, 0.26), base * CFrame.new(0, 1.4, 0) * CFrame.Angles(0, 0, if x > 0 then -1.5 else 0.05) * CFrame.new(0, 0.55, 0), POIL)
-	end
-	for i = 0, 3 do -- couture sur le front
-		piece(masque, tete, Vector3.new(0.34, 0.06, 0.08), CFrame.new(0, 0.55 + i * 0.14, -0.96 + i * 0.09), rgb(20, 14, 14))
-	end
-	masque.Parent = perso
+	local debout = CFrame.Angles(0, 0, math.pi / 2)
+	piece(Vector3.new(0.55, 1.5, 1.5), CFrame.new(0, 0.62, 0) * debout, ORANGE, Enum.PartType.Cylinder)
+	piece(Vector3.new(0.14, 1.56, 1.56), CFrame.new(0, 0.42, 0) * debout, rgb(255, 255, 255), Enum.PartType.Cylinder)
+	piece(Vector3.new(1.3, 0.12, 0.9), CFrame.new(0, 0.42, -0.95) * CFrame.Angles(-0.12, 0, 0), ORANGE)
+	piece(Vector3.new(0.3, 0.3, 0.3), CFrame.new(0, 0.95, 0), rgb(255, 255, 255), Enum.PartType.Ball)
+	local affiche = Instance.new("BillboardGui")
+	affiche.Name = "Main"
+	affiche.Size, affiche.StudsOffsetWorldSpace, affiche.AlwaysOnTop, affiche.MaxDistance = UDim2.fromScale(2.6, 2.6), Vector3.new(0, 3.4, 0), true, 220
+	affiche.Adornee = tete
+	local t = Instance.new("TextLabel")
+	t.Size, t.BackgroundTransparency, t.TextScaled, t.Text = UDim2.fromScale(1, 1), 1, true, "✋"
+	t.Parent = affiche
+	affiche.Parent = tenue
+	tenue.Parent = perso
 	local c = Instance.new("Highlight")
 	c.Name = "Contour"
-	c.FillColor, c.FillTransparency = rgb(60, 10, 10), 0.55
-	c.OutlineColor, c.OutlineTransparency = rgb(255, 50, 36), 0.1
+	c.FillColor, c.FillTransparency = ORANGE, 0.65
+	c.OutlineColor, c.OutlineTransparency = rgb(255, 255, 255), 0
 	c.DepthMode = Enum.HighlightDepthMode.Occluded
 	c.Parent = perso
 end

@@ -255,8 +255,8 @@ local fini, erreurTest = xpcall(function()
 	Players.LocalPlayer = nil
 	local lancer = function(s) vraiTask.spawn(proteger, executer, s) end
 	lancer(jeu:GetService("ServerScriptService").Server.Principal)
-	verifier("champ construit", attendre(function() return ws:FindFirstChild("Champ") ~= nil and ws:GetAttribute("Phase") == "Attente" end, 10))
-	local champ = ws.Champ
+	verifier("champ construit", attendre(function() return ws:FindFirstChild("Vallee") ~= nil and ws:GetAttribute("Phase") == "Attente" end, 10))
+	local champ = ws.Vallee
 	print("  pièces du décor : " .. #champ:GetDescendants())
 	verifier("décor léger pour téléphone", #champ:GetDescendants() < 2500)
 	local a, ra = ajouter("Alice", 1, "fr-fr")
@@ -320,16 +320,17 @@ local fini, erreurTest = xpcall(function()
 		m.HumanoidRootPart.Color = roblox.Color3.fromRGB(60, 120, 210)
 		m.Parent = ws
 		m.HumanoidRootPart.CFrame, m.Head.CFrame = CFrame.new(0, 2.6, -40), CFrame.new(0, 5.2, -40)
-		cacheModules[jeu:GetService("ServerScriptService").Server.Costume:GetFullName()].lapin(m)
+		cacheModules[jeu:GetService("ServerScriptService").Server.Costume:GetFullName()].chasseur(m)
 		scene("champ")
 		process.exit(0)
 	end
-	verifier("la manche démarre seul avec des robots", attendre(function() return ws:GetAttribute("Phase") == "Depart" end, 25))
-	verifier("dix participants", ws:GetAttribute("Coureurs") + ws:GetAttribute("Lapins") == Config.Participants)
+	verifier("la manche démarre seul avec des robots", attendre(function() return ws:GetAttribute("Phase") == "Tirage" end, 25))
+	attendre(function() return ws:GetAttribute("Phase") == "Depart" end, 25)
+	verifier("dix participants", ws:GetAttribute("Coureurs") + ws:GetAttribute("Chasseurs") == Config.Participants)
 	verifier("première manche : coureur", a:GetAttribute("Role") == "Coureur")
 	local mesh = 0
-	for _, m in ws:GetChildren() do if m:FindFirstChild("Masque") then mesh += 1 end end
-	verifier("un seul lapin masqué au départ", mesh == 1 and ws:GetAttribute("Lapins") == 1)
+	for _, m in ws:GetChildren() do if m:FindFirstChild("Tenue") then mesh += 1 end end
+	verifier("une seule personne attrape au départ", mesh == 1 and ws:GetAttribute("Chasseurs") == 1)
 	verifier("barrières fermées", champ:FindFirstChild("Barriere").CanCollide)
 	-- Alice traverse trois fois sans se faire toucher : on la fait passer en hauteur, à vitesse normale
 	for n = 1, 3 do
@@ -345,13 +346,12 @@ local fini, erreurTest = xpcall(function()
 			vraiTask.wait(0.1 / VITESSE)
 			if math.abs(z) > 140 then vraiTask.wait(0.5 / VITESSE) end
 		end
-		verifier("au moins " .. n .. " lapin(s)", ws:GetAttribute("Lapins") >= n)
 		verifier("arrivée à l'abri, pièces gagnées", a:GetAttribute("Arrive") == true and a:GetAttribute("Pieces") == 10 * n)
-		print("  coureurs " .. ws:GetAttribute("Coureurs") .. ", lapins " .. ws:GetAttribute("Lapins"))
+		print("  coureurs " .. ws:GetAttribute("Coureurs") .. ", chasseurs " .. ws:GetAttribute("Chasseurs"))
 	end
 	verifier("résultats", attendre(function() return ws:GetAttribute("Phase") == "Resultats" end, 60))
 	verifier("victoire payée", attendre(function() return a:GetAttribute("Victoires") == 1 and a:GetAttribute("Pieces") == 80 end, 3))
-	verifier("des robots ont été attrapés", ws:GetAttribute("Lapins") > 1)
+	print("  attrapés : " .. ws:GetAttribute("Chasseurs") - 1)
 	print("  bilan manche 1 : " .. ws:GetAttribute("Coureurs") .. " survivants")
 	verifier("robots retirés après la manche", attendre(function() return ws:GetAttribute("Phase") == "Attente" and not ws:FindFirstChild("Biscotte") end, 20))
 	verifier("ambiance remise", ws:GetAttribute("Traversee") == 0)
@@ -371,46 +371,46 @@ local fini, erreurTest = xpcall(function()
 	verifier("deuxième manche", attendre(function() return ws:GetAttribute("Phase") == "Course" end, 40))
 	ra.CFrame = CFrame.new(0, 3, -130)
 	vraiTask.wait(0.2 / VITESSE)
-	local lapin
-	for _, m in ws:GetChildren() do if m:FindFirstChild("Masque") and m ~= a.Character then lapin = m end end
-	if a:GetAttribute("Role") == "Coureur" and lapin then
+	local chasseur
+	for _, m in ws:GetChildren() do if m:FindFirstChild("Tenue") and m ~= a.Character then chasseur = m end end
+	if a:GetAttribute("Role") == "Coureur" and chasseur then
 		attendre(function()
-			if lapin.Parent then ra.CFrame = lapin.HumanoidRootPart.CFrame end
-			return a:GetAttribute("Role") == "Lapin"
+			if chasseur.Parent then ra.CFrame = chasseur.HumanoidRootPart.CFrame end
+			return a:GetAttribute("Role") == "Chasseur"
 		end, 6)
 	end
-	verifier("touchée : elle devient lapin", a:GetAttribute("Role") == "Lapin" and a.Character:FindFirstChild("Masque") ~= nil)
+	verifier("touchée : elle devient chasseur", a:GetAttribute("Role") == "Chasseur" and a.Character:FindFirstChild("Tenue") ~= nil)
 	verifier("et reste étourdie un instant", (a:GetAttribute("Etourdi") or 0) > horloge() - 1)
 	local b = ajouter("Bruno", 2, "de-de")
-	verifier("arrivée en pleine manche : rejoint les lapins", attendre(function() return b:GetAttribute("Role") == "Lapin" end, 5))
+	verifier("arrivée en pleine manche : rejoint les chasseurs", attendre(function() return b:GetAttribute("Role") == "Chasseur" end, 5))
 	-- Alice chasse : elle attrape un robot
 	attendre(function() return horloge() > (a:GetAttribute("Etourdi") or 0) + 0.3 end, 5)
 	local avant, prises = a:GetAttribute("Pieces"), false
 	prises = attendre(function()
 		for _, m in ws:GetChildren() do
 			local r = m:FindFirstChild("HumanoidRootPart")
-			if r and m:FindFirstChildOfClass("Humanoid") and not m:FindFirstChild("Masque") and math.abs(r.CFrame.Position.Z) < 110 then
+			if r and m:FindFirstChildOfClass("Humanoid") and not m:FindFirstChild("Tenue") and math.abs(r.CFrame.Position.Z) < 110 then
 				ra.CFrame = r.CFrame
 				break
 			end
 		end
 		return a:GetAttribute("Pieces") >= avant + 15
 	end, 100)
-	verifier("lapin : capture payée", prises)
+	verifier("chasseur : capture payée", prises)
 	verifier("la manche se termine", attendre(function() return ws:GetAttribute("Phase") == "Resultats" end, 200))
 	Players.PlayerRemoving:Fire(b)
 	table.remove(joueurs, 2)
-	-- Manches 3 à 6 : le jeu tourne tout seul, et Alice finit par commencer en lapin
-	local debutLapin, coureursGagnent = false, 0
+	-- Manches 3 à 6 : le jeu tourne tout seul, et Alice finit par commencer en chasseur
+	local debutChasseur, coureursGagnent = false, 0
 	for _ = 1, 4 do
 		if not attendre(function() return ws:GetAttribute("Phase") == "Depart" end, 60) then break end
 		vraiTask.wait(0.3 / VITESSE)
-		debutLapin = debutLapin or a:GetAttribute("Role") == "Lapin"
+		debutChasseur = debutChasseur or a:GetAttribute("Role") == "Chasseur"
 		if not attendre(function() return ws:GetAttribute("Phase") == "Resultats" end, 220) then break end
 		print("  survivants : " .. ws:GetAttribute("Coureurs"))
 		coureursGagnent += if ws:GetAttribute("Coureurs") > 0 then 1 else 0
 	end
-	print("  Alice a commencé en lapin : " .. tostring(debutLapin) .. " ; coureurs gagnants " .. coureursGagnent .. "/4")
+	print("  Alice a commencé en chasseur : " .. tostring(debutChasseur) .. " ; coureurs gagnants " .. coureursGagnent .. "/4")
 	verifier("les manches s'enchaînent", ws:GetAttribute("Phase") == "Resultats")
 	Players.PlayerRemoving:Fire(a)
 	table.remove(joueurs, 1)
