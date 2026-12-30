@@ -10,6 +10,7 @@ local Textes = require(Shared:WaitForChild("Textes"))
 local Style = require(script.Parent:WaitForChild("Style"))
 local Annonce, Action = ReplicatedStorage:WaitForChild("Annonce"), ReplicatedStorage:WaitForChild("Action")
 local moi = Players.LocalPlayer
+local Inventions = require(Shared:WaitForChild("Inventions"))
 local Interface = require(script.Parent:WaitForChild("Interface"))
 local Effets = require(script.Parent:WaitForChild("Effets"))
 local T, creer, texte = Textes.lire, Style.creer, Style.texte
@@ -55,6 +56,43 @@ Style.arrondir(pastille, "rond")
 Style.contour(pastille, Style.Ivoire, 2, 0)
 texte(pastille, { Size = UDim2.fromScale(1, 1), TextSize = 17, Font = Style.Titre, Text = "!" })
 local solde = Style.porteMonnaie(menu, "Solde", { Position = UDim2.fromOffset(2, 88), Size = UDim2.fromOffset(100, 30) })
+-- Barre d'équipement : ce qu'on emporte, à changer d'un doigt avant la course
+local equipement = creer("Frame", { Name = "Equipement", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.fromOffset(486, 74), BackgroundTransparency = 1 }, gui)
+Style.lisere(texte(equipement, { Name = "Titre", Size = UDim2.new(1, 0, 0, 14), TextSize = 13, Font = Style.Titre, Text = string.upper(T("Equipement")), TextXAlignment = Enum.TextXAlignment.Left }), 2)
+local cases = {}
+for i, c in { { "Arme", "Epees", "SlotArme", Color3.fromRGB(255, 72, 100) }, { "Objet", "Objets", "SlotObjet", Color3.fromRGB(70, 235, 140) }, { "Ailes", "Ailes", "SlotAiles", Color3.fromRGB(255, 196, 60) } } do
+	local b = creer("TextButton", { Name = c[1], Position = UDim2.fromOffset((i - 1) * 165, 18), Size = UDim2.fromOffset(156, 56), Text = "", AutoButtonColor = true, BackgroundColor3 = c[4], BorderSizePixel = 0 }, equipement)
+	Style.arrondir(b, 10)
+	Style.degrade(b, Color3.fromRGB(52, 48, 60), Color3.fromRGB(84, 78, 96))
+	Style.contour(b, c[4], 2.5, 0)
+	local cadre = creer("Frame", { Name = "Cadre", Position = UDim2.fromOffset(6, 6), Size = UDim2.fromOffset(44, 44), BackgroundColor3 = c[4]:Lerp(Color3.new(0, 0, 0), 0.62), BorderSizePixel = 0, ClipsDescendants = true }, b)
+	Style.arrondir(cadre, 8)
+	local vue = creer("ViewportFrame", { Name = "Vue", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1.1, 1.1), BackgroundTransparency = 1, Ambient = Color3.fromRGB(200, 196, 214), LightColor = Color3.fromRGB(255, 250, 238), LightDirection = Vector3.new(0.5, -1, 1) }, cadre)
+	local cam = creer("Camera", { FieldOfView = 30 }, vue)
+	vue.CurrentCamera = cam
+	local image = creer("ImageLabel", { Name = "Image", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Fit }, cadre)
+	local gauche = Enum.TextXAlignment.Left
+	texte(b, { Name = "Genre", Position = UDim2.fromOffset(57, 5), Size = UDim2.new(1, -60, 0, 13), TextSize = 11, Font = Style.Titre, TextColor3 = c[4], TextXAlignment = gauche, Text = T(c[3]) })
+	local nom = texte(b, { Name = "Nom", Position = UDim2.fromOffset(57, 19), Size = UDim2.new(1, -60, 0, 17), TextSize = 13, Font = Style.Titre, TextXAlignment = gauche })
+	local changer = texte(b, { Name = "Changer", Position = UDim2.fromOffset(57, 37), Size = UDim2.new(1, -60, 0, 13), TextSize = 11, TextColor3 = Color3.fromRGB(176, 172, 196), TextXAlignment = gauche })
+	b.Activated:Connect(function()
+		jouer("Clic", 0.6)
+		Boutique.ouvrir(true)
+		Boutique.rayon(c[2])
+	end)
+	cases[c[1]] = { vue = vue, cam = cam, image = image, nom = nom, changer = changer }
+end
+local function actualiserEquipement()
+	for attribut, c in cases do
+		local a = Config.porte(moi, attribut)
+		c.nom.Text, c.changer.Text = if a then T(a.id) else "—", T(if a then "Changer" else "Choisir")
+		c.vue.Visible = a ~= nil and a.invention == true
+		c.image.Image = if a and a.image then "rbxthumb://type=Asset&id=" .. a.image .. "&w=150&h=150" else ""
+		if c.vue.Visible then
+			Inventions.exposer(a.id, c.vue, c.cam, 0)
+		end
+	end
+end
 local possedes = moi:GetAttribute("Possede")
 local function actualiserSolde()
 	local p = moi:GetAttribute("Possede")
@@ -65,6 +103,7 @@ local function actualiserSolde()
 			jouer("Trompette", 0.5)
 		end
 	end
+	actualiserEquipement()
 	solde.Text = tostring(moi:GetAttribute("Pieces") or 0)
 	Boutique.actualiser()
 	pastille.Visible = Boutique.nouveaute
@@ -138,11 +177,16 @@ local function rond(nom, taille, position, haut, bas)
 	Style.contour(b, Style.Ivoire, 3.5, 0)
 	local g = creer("UIGradient", { Rotation = 90, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, GRIS), ColorSequenceKeypoint.new(0.499, GRIS), ColorSequenceKeypoint.new(0.5, haut), ColorSequenceKeypoint.new(1, bas) }) }, b)
 	local image = creer("ImageLabel", { Name = "Image", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromScale(0.74, 0.74), BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Fit }, b)
-	Style.lisere(texte(b, { Name = "Mot", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -8), Size = UDim2.new(1, 0, 0, 18), TextSize = 14, Font = Style.Titre, Text = T(nom), ZIndex = 2 }), 2.5)
-	return b, g, image
+	local vue = creer("ViewportFrame", { Name = "Vue", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromScale(0.86, 0.86), BackgroundTransparency = 1, Ambient = Color3.fromRGB(200, 196, 214), LightColor = Color3.fromRGB(255, 250, 238), LightDirection = Vector3.new(0.5, -1, 1) }, b)
+	local cam = creer("Camera", { FieldOfView = 30 }, vue)
+	vue.CurrentCamera = cam
+	local mot = texte(b, { Name = "Mot", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -8), Size = UDim2.new(1, 0, 0, 18), TextSize = 14, Font = Style.Titre, Text = T(nom), ZIndex = 2 })
+	Style.lisere(mot, 2.5)
+	return b, g, image, vue, mot, cam
 end
-local boutonCoup, jaugeCoup, imageCoup = rond("Frapper", 88, UDim2.new(1, -20, 1, -112), Color3.fromRGB(255, 200, 70), Color3.fromRGB(236, 130, 20))
+local boutonCoup, jaugeCoup, _, vueCoup, _, camCoup = rond("Frapper", 88, UDim2.new(1, -20, 1, -112), Color3.fromRGB(255, 200, 70), Color3.fromRGB(236, 130, 20))
 local boutonAiles, jaugeAiles, imageAiles = rond("Voler", 76, UDim2.new(1, -128, 1, -150), Color3.fromRGB(110, 210, 255), Color3.fromRGB(30, 110, 230))
+local boutonObjet, jaugeObjet, _, vueObjet, motObjet, camObjet = rond("Objet", 84, UDim2.new(1, -234, 1, -44), Color3.fromRGB(110, 235, 150), Color3.fromRGB(24, 160, 92))
 local pretAiles = 0
 local function resteCoup()
 	return math.max(0, (moi:GetAttribute("Recharge") or 0) - workspace:GetServerTimeNow())
@@ -155,7 +199,7 @@ local function frapper()
 	end
 	Pouvoir:FireServer()
 	jouer("Elan", 0.8, 1.5)
-	if arme.elan then -- la charge du katana néon
+	if arme.elan then -- la charge de l'épée-fusée
 		dirEsquive = if h.MoveDirection.Magnitude > 0.1 then h.MoveDirection.Unit else (r.CFrame.LookVector * plat).Unit
 		finEsquive = math.max(finEsquive, os.clock() + arme.elan)
 	end
@@ -171,7 +215,17 @@ local function voler()
 	r.AssemblyLinearVelocity = r.AssemblyLinearVelocity * plat + Vector3.new(0, ailes.force, 0)
 	jouer("Elan", 0.7, 0.7)
 end
-for b, action in { [boutonCoup] = frapper, [boutonAiles] = voler } do
+-- Attrapé avec un kit de soin en poche : quelques secondes pour s'en servir
+local function soignable()
+	return role() == "Chasseur" and moi:GetAttribute("ObjetEnJeu") == "Soin" and (moi:GetAttribute("Usages") or 0) > 0 and (moi:GetAttribute("Soignable") or 0) > workspace:GetServerTimeNow()
+end
+local function utiliser()
+	if enCourse() and (soignable() or (role() == "Coureur" and not moi:GetAttribute("Arrive") and moi:GetAttribute("ObjetEnJeu") ~= "Soin" and (moi:GetAttribute("Usages") or 0) > 0)) then
+		Pouvoir:FireServer("Objet")
+		jouer("Elan", 0.7, 1.2)
+	end
+end
+for b, action in { [boutonCoup] = frapper, [boutonAiles] = voler, [boutonObjet] = utiliser } do
 	b.InputBegan:Connect(function(e)
 		if e.UserInputType == Enum.UserInputType.Touch or e.UserInputType == Enum.UserInputType.MouseButton1 then
 			action()
@@ -186,15 +240,29 @@ UserInputService.InputBegan:Connect(function(e, pris)
 		frapper()
 	elseif e.KeyCode == Enum.KeyCode.F or e.KeyCode == Enum.KeyCode.ButtonY then
 		voler()
+	elseif e.KeyCode == Enum.KeyCode.R or e.KeyCode == Enum.KeyCode.ButtonL1 then
+		utiliser()
 	end
 end)
 local function montrerPouvoirs()
-	for _, v in { { boutonCoup, imageCoup, "Arme" }, { boutonAiles, imageAiles, "Ailes" } } do
-		local a = Config.porte(moi, v[3])
-		v[1].Visible = a ~= nil and enCourse() and not moi:GetAttribute("Arrive")
-		v[2].Image = if a then "rbxthumb://type=Asset&id=" .. a.image .. "&w=150&h=150" else ""
+	local arme, ailes, objet = Config.porte(moi, "Arme"), Config.porte(moi, "Ailes"), Config.porte(moi, "Objet", "ObjetEnJeu")
+	local libre = enCourse() and not moi:GetAttribute("Arrive")
+	boutonCoup.Visible, boutonAiles.Visible = libre and arme ~= nil, libre and ailes ~= nil
+	imageAiles.Image = if ailes then "rbxthumb://type=Asset&id=" .. ailes.image .. "&w=150&h=150" else ""
+	if arme then
+		Inventions.exposer(arme.id, vueCoup, camCoup, 0)
 	end
-	local arme, ailes = Config.porte(moi, "Arme"), Config.porte(moi, "Ailes")
+	-- Le kit de soin s'allume quand on se fait toucher ; les autres objets servent en courant
+	local soin = soignable()
+	boutonObjet.Visible = libre and objet ~= nil and (soin or role() == "Coureur")
+	if objet then
+		local restent = moi:GetAttribute("Usages") or 0
+		Inventions.exposer(objet.id, vueObjet, camObjet, 0)
+		motObjet.Text = if soin then T("Soigner") elseif objet.id == "Soin" then "" else T("Objet") .. " x" .. restent
+		jaugeObjet.Offset = Vector2.new(0, if soin or (objet.id ~= "Soin" and restent > 0) then -0.5 else 0.5)
+		local t = if soin then 104 + math.sin(os.clock() * 9) * 8 else 84
+		boutonObjet.Size = UDim2.fromOffset(t, t)
+	end
 	jaugeCoup.Offset = Vector2.new(0, if arme then math.min(1, resteCoup() / arme.recharge) - 0.5 else -0.5)
 	jaugeAiles.Offset = Vector2.new(0, if ailes then math.max(0, pretAiles - os.clock()) / ailes.recharge - 0.5 else -0.5)
 end
@@ -266,7 +334,8 @@ local RECUS = {
 		jouer("Foule", 0.5)
 	end,
 	Attrape = function()
-		annoncer(T("Attrape"), T("AideAttrape"), CORAIL, 3)
+		local kit = moi:GetAttribute("ObjetEnJeu") == "Soin" and (moi:GetAttribute("Usages") or 0) > 0 and (moi:GetAttribute("Soignable") or 0) > workspace:GetServerTimeNow()
+		annoncer(T("Attrape"), T(if kit then "AideSoigner" else "AideAttrape"), CORAIL, 3)
 		jouer("Touche", 0.7)
 	end,
 	Touche = function(v)
@@ -293,6 +362,23 @@ local RECUS = {
 	end,
 	Coup = function(c)
 		Effets.coup(c[1], c[2], c[3])
+		if c[4] then
+			Effets.tir(c[1], c[4], c[3])
+		end
+		if c[5] then
+			Effets.coup(c[1], c[5], c[3])
+		end
+	end,
+	Revenu = function()
+		annoncer(T("Revenu"), T("AideRevenu"), VERT, 2)
+		jouer("Victoire", 0.4, 1.3)
+	end,
+	Sauvetage = function(nom)
+		annoncer(T("Sauvetage", nom), nil, VERT, 1.8)
+		jouer("Touche", 0.6, 1.4)
+	end,
+	PersonneIci = function()
+		annoncer(T("PersonneIci"), nil, CORAIL, 1.2)
 	end,
 	Impact = function(pos)
 		local _, r = perso()
@@ -380,6 +466,7 @@ RunService.RenderStepped:Connect(function(dt)
 	local v = Config.Vitesse[monRole]
 	boutonEsquive.Visible = v ~= nil and enCourse()
 	montrerPouvoirs()
+	equipement.Visible = not panneau.Visible and (phase == "Attente" or phase == "Tirage" or phase == "Pret" or phase == "Depart")
 	motEsquive.Text = T(if monRole == "Chasseur" then "Bond" else "Esquive")
 	jauge.Offset = Vector2.new(0, if v and t < pret then (pret - t) / v.recharge - 0.5 else -0.5)
 	if not h or not r then
@@ -403,6 +490,11 @@ RunService.RenderStepped:Connect(function(dt)
 		elseif os.clock() < finEsquive then
 			r.AssemblyLinearVelocity = dirEsquive * v.esquive + Vector3.new(0, if monRole == "Chasseur" then 10 else 2, 0)
 		end
+	end
+	if monRole == "Coureur" and (moi:GetAttribute("Turbo") or 0) > workspace:GetServerTimeNow() then
+		vitesse *= Config.Turbo
+	elseif monRole == "Chasseur" and (moi:GetAttribute("Ralenti") or 0) > workspace:GetServerTimeNow() then
+		vitesse *= Config.Lenteur
 	end
 	h.WalkSpeed = vitesse
 	Effets.secouer(h, dt)

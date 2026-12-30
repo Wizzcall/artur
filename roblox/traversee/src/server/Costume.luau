@@ -33,8 +33,8 @@ function Costume.equiper(perso, joueur)
 			continue
 		end
 		for _, a in r.articles do
-			if a.image and a.id == perso:GetAttribute(r.attribut) then
-				Articles.poser(perso, a.image, "Boutique_" .. a.id)
+			if a.place and a.id == perso:GetAttribute(r.attribut) then
+				Articles.poser(perso, a.image or a.id, "Boutique_" .. a.id)
 			end
 		end
 	end
@@ -65,6 +65,21 @@ function Costume.etoiles(perso, duree)
 	b.Parent = perso
 	task.delay(duree, function()
 		b:Destroy()
+	end)
+end
+-- Le voile d'ombre : presque transparent, puis tout redevient comme avant
+function Costume.fantome(perso, duree)
+	local avant = {}
+	for _, o in perso:GetDescendants() do
+		if (o:IsA("BasePart") or o:IsA("Decal")) and o.Transparency < 0.88 then
+			avant[o] = o.Transparency
+			o.Transparency = 0.88
+		end
+	end
+	task.delay(duree, function()
+		for o, v in avant do
+			o.Transparency = v
+		end
 	end)
 end
 -- Une bulle bleue pendant que le bouclier protège

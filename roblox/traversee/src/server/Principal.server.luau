@@ -3,6 +3,7 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local Inventions = require(ReplicatedStorage.Shared:WaitForChild("Inventions"))
 local Carte = require(script.Parent:WaitForChild("Carte"))
 local Donnees = require(script.Parent:WaitForChild("Donnees"))
 local Costume = require(script.Parent:WaitForChild("Costume"))
@@ -84,15 +85,19 @@ local function devenirChasseur(p, chasseur)
 		Costume.chasseur(p.modele)
 	end
 	publier(p)
-	if course then
-		dire(p, "Attrape")
-	end
 	if chasseur then
+		p.pris, p.soignable = true, os.clock() + Config.DelaiSoin
+		if p.joueur then
+			p.joueur:SetAttribute("Soignable", workspace:GetServerTimeNow() + Config.DelaiSoin)
+		end
 		chasseur.prises = (chasseur.prises or 0) + 1
 		local r = racine(p)
 		if r then
 			Annonce:FireAllClients("Impact", r.Position)
 		end
+	end
+	if course then
+		dire(p, "Attrape")
 	end
 	if chasseur and chasseur.joueur then
 		payer(chasseur.joueur, Config.Gains.Capture)
@@ -124,10 +129,23 @@ local function toucher(p, l, t)
 end
 
 ------------------------------------------------ épées
-local FER = Config.Rayons[1].articles[1]
+local LAMES = Config.Rayons[1].articles
+-- Étourdit un attrapeur ; faux s'il vient déjà de l'être
+local function sonner(q, gel, t)
+	if t < (q.repit or 0) or t < (q.etourdi or 0) then
+		return false
+	end
+	q.etourdi, q.repit = t + gel, t + gel + Config.Repit
+	Costume.etoiles(q.modele, gel)
+	if q.joueur then
+		q.joueur:SetAttribute("Etourdi", workspace:GetServerTimeNow() + gel)
+		dire(q, "Bloque")
+	end
+	return true
+end
 -- Un coureur étourdit les attrapeurs proches ; un attrapeur touche de plus loin
 local function frapper(p)
-	local arme, r, t = if p.joueur then Config.porte(p.joueur, "Arme") else FER, racine(p), os.clock()
+	local arme, r, t = p.arme or (p.joueur and Config.porte(p.joueur, "Arme")), racine(p), os.clock()
 	if not arme or not r or not course or p.arrive or p.attend or t < (p.prochain or 0) or t < (p.etourdi or 0) then
 		return
 	end
@@ -141,25 +159,32 @@ local function frapper(p)
 	Costume.frapper(p.modele)
 	local chasse = p.role == "Chasseur"
 	local portee = if chasse then arme.portee * 0.75 else arme.portee
-	Annonce:FireAllClients("Coup", { r.Position, portee, arme.couleur })
+	local devant = r.CFrame.LookVector * plat
+	devant = if devant.Magnitude > 0.01 then devant.Unit else Vector3.new(0, 0, sens)
+	Annonce:FireAllClients("Coup", { r.Position, portee, arme.couleur, if arme.tir and not chasse then devant * arme.tir else nil, if arme.ralenti and not chasse then 40 else nil })
 	local touches, proche, dMin = 0, nil, portee
 	for _, q in participants do
 		local s = racine(q)
-		local d = s and ((s.Position - r.Position) * plat).Magnitude or math.huge
-		if q == p or d > portee or math.abs(s.Position.Y - r.Position.Y) > 9 then
+		if q == p or not s or math.abs(s.Position.Y - r.Position.Y) > 9 then
 			continue
 		end
+		local ecart = (s.Position - r.Position) * plat
+		local d = ecart.Magnitude
 		if chasse then
 			if q.role == "Coureur" and not q.arrive and not q.attend and s.Position.Z * sens > -P and d <= dMin then
 				proche, dMin = q, d
 			end
-		elseif q.role == "Chasseur" and t > (q.repit or 0) and t > (q.etourdi or 0) then
-			q.etourdi, q.repit = t + arme.gel, t + arme.gel + Config.Repit
-			touches += 1
-			Costume.etoiles(q.modele, arme.gel)
-			if q.joueur then
-				q.joueur:SetAttribute("Etourdi", workspace:GetServerTimeNow() + arme.gel)
-				dire(q, "Bloque")
+		elseif q.role == "Chasseur" then
+			if arme.ralenti and d < 40 then -- le temps ralentit autour de la Faucheuse
+				q.ralenti = t + arme.ralenti
+				if q.joueur then
+					q.joueur:SetAttribute("Ralenti", workspace:GetServerTimeNow() + arme.ralenti)
+				end
+			end
+			local long = ecart:Dot(devant)
+			local vise = arme.tir and long > 0 and long < arme.tir and (ecart - devant * long).Magnitude < 6
+			if (d <= portee or vise) and sonner(q, arme.gel, t) then
+				touches += 1
 			end
 		end
 	end
@@ -169,10 +194,104 @@ local function frapper(p)
 		dire(p, "CoupReussi", touches)
 	end
 end
-Pouvoir.OnServerEvent:Connect(function(joueur)
+
+------------------------------------------------ objets des coureurs
+local pieges = {} -- { modele, pos, duree, a }
+local function rangerPieges()
+	for _, g in pieges do
+		g.modele:Destroy()
+	end
+	pieges = {}
+end
+-- Un attrapé redevient coureur, protégé un court instant
+local function revenir(p, t)
+	p.role, p.arrive, p.etourdi, p.soignable, p.protege, p.dernier = "Coureur", false, 0, 0, t + 2.5, nil
+	if p.joueur then
+		p.joueur:SetAttribute("Etourdi", 0)
+		p.joueur:SetAttribute("Soignable", 0)
+	end
+	Costume.enlever(p.modele)
+	Costume.bulle(p.modele, 2.5)
+	publier(p)
+	compter()
+	dire(p, "Revenu")
+end
+local function peutSoigner(p, t)
+	return p.objet ~= nil and p.objet.id == "Soin" and p.utilises < p.objet.usages and t < (p.soignable or 0)
+end
+local USAGES = {
+	Soin = function(p, _, _, t)
+		if not peutSoigner(p, t) then
+			return false
+		end
+		revenir(p, t)
+		return true
+	end,
+	Turbo = function(p, o)
+		p.joueur:SetAttribute("Turbo", workspace:GetServerTimeNow() + o.duree)
+		return true
+	end,
+	Bulle = function(p, o, _, t)
+		p.protege = t + o.duree
+		Costume.bulle(p.modele, o.duree)
+		return true
+	end,
+	Piege = function(p, o, r)
+		local pos = Vector3.new(r.Position.X, 1.1, r.Position.Z)
+		local m = Inventions.batir("Piege", CFrame.new(pos))
+		m.Parent = workspace
+		table.insert(pieges, { modele = m, pos = pos, duree = o.duree, a = p })
+		return true
+	end,
+	Fantome = function(p, o, _, t)
+		p.cache = t + o.duree
+		Costume.fantome(p.modele, o.duree)
+		return true
+	end,
+	Drone = function(p, o, r, t)
+		local ami, dMin = nil, o.duree
+		for _, q in participants do
+			local s = q.role == "Chasseur" and q.pris and racine(q)
+			local d = s and ((s.Position - r.Position) * plat).Magnitude or math.huge
+			if d < dMin then
+				ami, dMin = q, d
+			end
+		end
+		if not ami then
+			dire(p, "PersonneIci")
+			return false
+		end
+		revenir(ami, t)
+		payer(p.joueur, Config.Gains.Traversee)
+		dire(p, "Sauvetage", ami.modele.Name)
+		return true
+	end,
+}
+local function utiliser(p)
+	local r, t, o = racine(p), os.clock(), p.objet
+	if not course or not r or not o or p.utilises >= o.usages or p.arrive or p.attend then
+		return
+	end
+	if (p.role ~= "Coureur" and o.id ~= "Soin") or t < (p.prochainObjet or 0) then
+		return
+	end
+	if USAGES[o.id](p, o, r, t) then
+		p.utilises += 1
+		p.prochainObjet = t + 1
+		p.joueur:SetAttribute("Usages", o.usages - p.utilises)
+		if o.id ~= "Piege" then
+			Annonce:FireAllClients("Coup", { r.Position, 6, o.couleur })
+		end
+	end
+end
+Pouvoir.OnServerEvent:Connect(function(joueur, quoi)
 	for _, p in participants do
 		if p.joueur == joueur then
-			frapper(p)
+			if quoi == "Objet" then
+				utiliser(p)
+			else
+				frapper(p)
+			end
 			return
 		end
 	end
@@ -209,6 +328,29 @@ local function arbitrer(t)
 			end
 		end
 	end
+	-- La mine éclate au passage du premier attrapeur
+	for i = #pieges, 1, -1 do
+		local g, saute = pieges[i], false
+		for _, l in chasseurs do
+			local s = racine(l)
+			saute = saute or (s ~= nil and ((s.Position - g.pos) * plat).Magnitude < 5)
+		end
+		if saute then
+			local n = 0
+			for _, l in chasseurs do
+				local s = racine(l)
+				if s and ((s.Position - g.pos) * plat).Magnitude < 10 and sonner(l, g.duree, t) then
+					n += 1
+				end
+			end
+			Annonce:FireAllClients("Coup", { g.pos, 10, Color3.fromRGB(255, 72, 60) })
+			if n > 0 then
+				dire(g.a, "CoupReussi", n)
+			end
+			g.modele:Destroy()
+			table.remove(pieges, i)
+		end
+	end
 	for _, p in participants do
 		local r = racine(p)
 		if r and p.role == "Coureur" and not p.arrive and not p.attend then
@@ -222,7 +364,7 @@ local function arbitrer(t)
 			elseif r.Position.Z * sens > -P then
 				for _, l in chasseurs do
 					local s = racine(l)
-					if s and ((s.Position - r.Position) * plat).Magnitude < Config.Portee and math.abs(s.Position.Y - r.Position.Y) < 7 then
+					if s and t > (l.etourdi or 0) and ((s.Position - r.Position) * plat).Magnitude < Config.Portee and math.abs(s.Position.Y - r.Position.Y) < 7 then
 						toucher(p, l, t)
 						break
 					end
@@ -272,8 +414,11 @@ local function composer()
 		if j.Character and j.Character:FindFirstChild("HumanoidRootPart") and j:GetAttribute("Pret") then
 			Costume.enlever(j.Character)
 			local chapeau = Config.porte(j, "Chapeau")
+			local objet = Config.porte(j, "Objet")
 			j:SetAttribute("Recharge", 0)
-			table.insert(participants, { joueur = j, modele = j.Character, role = "Coureur", boucliers = chapeau and chapeau.boucliers or 0 })
+			j:SetAttribute("ObjetEnJeu", objet and objet.id or "") -- l'objet choisi vaut pour toute la manche
+			j:SetAttribute("Usages", objet and objet.usages or 0)
+			table.insert(participants, { joueur = j, modele = j.Character, role = "Coureur", boucliers = chapeau and chapeau.boucliers or 0, objet = objet, utilises = 0 })
 		end
 	end
 	if #participants == 0 then
@@ -282,9 +427,10 @@ local function composer()
 	for i = #participants + 1, Config.Participants do
 		local m, cerveau = Robots.creer(i)
 		if m then
-			m:SetAttribute("Arme", FER.id)
+			local lame = LAMES[i % 3 + 1]
+			m:SetAttribute("Arme", lame.id)
 			Costume.equiper(m)
-			table.insert(participants, { modele = m, cerveau = cerveau, role = "Coureur" })
+			table.insert(participants, { arme = lame, modele = m, cerveau = cerveau, role = "Coureur" })
 		end
 	end
 	-- Une seule personne est tirée au sort : un vrai joueur dès qu'ils sont deux, et pas deux fois de suite.
@@ -315,6 +461,7 @@ local function composer()
 end
 -- `reste` : ceux qui sont déjà arrivés restent où ils sont
 local function aligner(reste)
+	rangerPieges()
 	local i, n = 0, 0
 	for _, p in participants do
 		if reste and p.arrive then
@@ -333,6 +480,7 @@ local function aligner(reste)
 	compter()
 end
 local function nettoyer()
+	rangerPieges()
 	for _, p in participants do
 		if p.cerveau then
 			p.modele:Destroy()
@@ -527,6 +675,11 @@ local function jouerManche()
 			while os.clock() < fin do
 				task.wait(0.1)
 				local _, actifs = compter()
+				for _, p in participants do -- quelqu'un peut encore se soigner
+					if peutSoigner(p, os.clock()) then
+						actifs += 1
+					end
+				end
 				if actifs == 0 then
 					break
 				end
@@ -601,7 +754,8 @@ local function personnage(joueur, perso)
 		end
 	end
 	if not moi then
-		moi = { joueur = joueur }
+		moi = { joueur = joueur, utilises = 0 }
+		joueur:SetAttribute("ObjetEnJeu", "")
 		table.insert(participants, moi)
 	end
 	moi.modele = perso

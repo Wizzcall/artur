@@ -1,58 +1,50 @@
--- Épées et accessoires officiels du catalogue Roblox : chargés une fois au démarrage, puis copiés sur les personnages.
+-- Nos épées, et les accessoires du catalogue Roblox (ailes, chapeaux, costumes) : préparés une fois au démarrage, puis copiés sur les personnages.
 local Players = game:GetService("Players")
-local InsertService = game:GetService("InsertService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local Inventions = require(ReplicatedStorage.Shared:WaitForChild("Inventions"))
 local Articles = {}
 local dossier = Instance.new("Folder")
 dossier.Name = "Articles"
 dossier.Parent = ReplicatedStorage
 
--- Les épées sont de vrais objets à tenir en main. On n'en garde que l'apparence : aucun script, aucun dégât.
-local APPARENCE = { "DataModelMesh", "ParticleEmitter", "Fire", "Sparkles", "PointLight", "Attachment" }
-local function preparerEpee(outil, id)
-	local h = outil:FindFirstChild("Handle")
-	for _, o in outil:GetChildren() do
-		if o ~= h then
-			o:Destroy()
+-- Nos épées : de vrais outils à tenir en main, sans script ni dégât
+local function assembler(article)
+	local modele, outil = Inventions.batir(article.id), Instance.new("Tool")
+	local h = modele:FindFirstChild("Handle")
+	for _, p in modele:GetChildren() do
+		if p ~= h then
+			local w = Instance.new("Weld")
+			w.Part0, w.Part1, w.C0 = h, p, h.CFrame:ToObjectSpace(p.CFrame)
+			w.Parent = p
 		end
+		p.Anchored = false
+		p.Parent = outil
 	end
-	for _, o in h:GetDescendants() do
-		local garder = false
-		for _, classe in APPARENCE do
-			garder = garder or o:IsA(classe)
-		end
-		if not garder then
-			o:Destroy()
-		end
+	modele:Destroy()
+	-- La poignée est un cylindre couché : on redresse la prise
+	outil.Grip = h.CFrame:Inverse()
+	-- Énergie qui s'échappe de la lame, et lueur sur les armes rares
+	local base = h.CFrame:Inverse()
+	local bas, haut = Instance.new("Attachment"), Instance.new("Attachment")
+	bas.Name, haut.Name = "LameBas", "LameHaut"
+	bas.CFrame, haut.CFrame = base * CFrame.new(0, 1.6, 0), base * CFrame.new(0, 5.2, 0)
+	bas.Parent, haut.Parent = h, h
+	local filet = Instance.new("Trail") -- le sillage du coup
+	filet.Attachment0, filet.Attachment1, filet.Lifetime, filet.LightEmission = bas, haut, 0.18, 1
+	filet.Color, filet.Transparency = ColorSequence.new(article.couleur), NumberSequence.new(0.35, 1)
+	filet.Parent = h
+	if article.rarete >= 2 then
+		local e = Instance.new("ParticleEmitter")
+		e.Texture, e.Rate, e.LightEmission, e.Color = "rbxasset://textures/particles/sparkles_main.dds", 5 * article.rarete, 1, ColorSequence.new(article.couleur)
+		e.Lifetime, e.Speed, e.SpreadAngle, e.Size = NumberRange.new(0.4, 0.8), NumberRange.new(0.5, 2), Vector2.new(180, 180), NumberSequence.new(0.32, 0)
+		e.Parent = haut
+		local l = Instance.new("PointLight")
+		l.Color, l.Range, l.Brightness = article.couleur, 7, 1.2
+		l.Parent = haut
 	end
-	h.Anchored, h.CanCollide, h.CanTouch, h.CanQuery, h.Massless = false, false, false, false, true
-	outil.Name, outil.CanBeDropped, outil.Enabled = tostring(id), false, false
+	outil.Name, outil.CanBeDropped, outil.Enabled = article.id, false, false
 	outil.Parent = dossier
-end
--- Si le catalogue ne répond pas : une épée simple, pour que le pouvoir garde toujours une arme
-local function forger(article)
-	local outil, h = Instance.new("Tool"), Instance.new("Part")
-	h.Name, h.Size, h.Color, h.Material = "Handle", Vector3.new(0.22, 4.4, 0.4), article.couleur, Enum.Material.Neon
-	h.Parent = outil
-	outil.Grip = CFrame.new(0, -1.7, 0)
-	return outil
-end
-local function chargerEpee(article)
-	for essai = 1, 3 do
-		local ok, m = pcall(function()
-			return InsertService:LoadAsset(article.image)
-		end)
-		local outil = ok and m and m:FindFirstChildWhichIsA("Tool", true)
-		if outil and outil:FindFirstChild("Handle") then
-			preparerEpee(outil, article.image)
-			m:Destroy()
-			return
-		end
-		task.wait(essai)
-	end
-	warn("[Traversee] Épée indisponible :", article.image)
-	preparerEpee(forger(article), article.image)
 end
 
 local function charger(id, emplacement)
@@ -96,7 +88,9 @@ function Articles.toutCharger(pret)
 	end
 	for _, r in Config.Rayons do
 		for _, a in r.articles do
-			if a.image then
+			if a.place == "Outil" then
+				assembler(a)
+			elseif a.image then
 				table.insert(liste, a)
 			end
 		end
@@ -104,11 +98,7 @@ function Articles.toutCharger(pret)
 	for i = 1, 4 do -- quatre chargements à la fois
 		task.spawn(function()
 			for k = i, #liste, 4 do
-				if liste[k].place == "Outil" then
-					chargerEpee(liste[k])
-				else
-					charger(liste[k].image, liste[k].place)
-				end
+				charger(liste[k].image, liste[k].place)
 			end
 			pret()
 		end)

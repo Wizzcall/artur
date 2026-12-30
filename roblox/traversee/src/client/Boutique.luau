@@ -5,6 +5,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Textes = require(Shared:WaitForChild("Textes"))
 local Style = require(script.Parent:WaitForChild("Style"))
+local Inventions = require(Shared:WaitForChild("Inventions"))
 local Mannequin = require(script.Parent:WaitForChild("Mannequin"))
 local Interface = require(script.Parent:WaitForChild("Interface"))
 local Action = ReplicatedStorage:WaitForChild("Action")
@@ -75,13 +76,22 @@ local tailleAcheter = creer("UIScale", {}, acheter)
 
 -- Dessin d'un article : l'image officielle du catalogue, ou une comète pour une traînée
 local function dessiner(parent, a, t, position)
-	local lueur = creer("Frame", { Name = "Lueur", AnchorPoint = Vector2.new(0.5, 0.5), Position = position, Size = UDim2.fromOffset(t * 0.86, t * 0.86), BackgroundColor3 = Style.Ivoire, BackgroundTransparency = 0.45, BorderSizePixel = 0 }, parent)
+	local lueur = creer("Frame", { Name = "Lueur", AnchorPoint = Vector2.new(0.5, 0.5), Position = position, Size = UDim2.fromOffset(t * 0.86, t * 0.86), BackgroundColor3 = (a.couleur or Style.Ivoire):Lerp(Style.Ivoire, 0.35), BackgroundTransparency = 0.35, BorderSizePixel = 0 }, parent)
 	Style.arrondir(lueur, "rond")
-	Style.degrade(lueur, Color3.new(1, 1, 1), rgb(190, 180, 235))
+	Style.degrade(lueur, Color3.new(1, 1, 1), rgb(120, 110, 170))
 	local cadre = creer("Frame", { Name = "Dessin", AnchorPoint = Vector2.new(0.5, 0.5), Position = position, Size = UDim2.fromOffset(t, t), BackgroundTransparency = 1 }, parent)
 	if a.image then
 		creer("ImageLabel", { Name = "Image", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Fit, Image = "rbxthumb://type=Asset&id=" .. a.image .. "&w=420&h=420" }, cadre)
 		return cadre
+	end
+	if a.invention then
+		local v = creer("ViewportFrame", { Name = "Invention", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1.24, 1.24), BackgroundTransparency = 1, Ambient = rgb(200, 196, 214), LightColor = rgb(255, 250, 238), LightDirection = Vector3.new(0.5, -1, 1) }, cadre)
+		local c = creer("Camera", { FieldOfView = 30 }, v)
+		v.CurrentCamera = c
+		Inventions.exposer(a.id, v, c, 0)
+		return cadre, function(angle)
+			Inventions.exposer(a.id, v, c, angle)
+		end
 	end
 	local points = {}
 	for q, c in a.couleurs do
@@ -96,7 +106,7 @@ local function dessiner(parent, a, t, position)
 	return cadre
 end
 
-local avatar, pose, dessin
+local avatar, pose, dessin, tourner
 local function habiller(rayon)
 	if avatar then
 		avatar:Destroy()
@@ -114,14 +124,15 @@ local function essayer(rayon, article)
 			o:Destroy()
 		end
 	end
-	essai, pose, dessin = nil, nil, nil
+	essai, pose, dessin, tourner = nil, nil, nil, nil
+	local modele = article.image or (article.place and article.id)
 	local lueur = vitrine:FindFirstChild("Lueur")
 	if lueur then
 		lueur:Destroy()
 	end
-	if avatar and article.image then
-		pose = Mannequin.mettre(avatar, article.image)
-	elseif avatar then -- le ruban ondule derrière le personnage
+	if avatar and modele then
+		pose = Mannequin.mettre(avatar, modele)
+	elseif avatar and article.couleurs then -- le ruban ondule derrière le personnage
 		essai = creer("Model", { Name = "Essai" }, vue)
 		for k = 0, 29 do
 			local u = k / 29
@@ -129,9 +140,9 @@ local function essayer(rayon, article)
 		end
 	end
 	vue.Visible = avatar ~= nil
-	if not avatar or (article.image and not pose) then -- avatar ou article pas encore chargé : on montre le grand dessin
+	if not avatar or (not article.couleurs and not pose) then -- objet, ou avatar pas encore chargé : on montre le grand dessin
 		vue.Visible = false
-		dessin = dessiner(vitrine, article, 126, UDim2.fromOffset(125, 74))
+		dessin, tourner = dessiner(vitrine, article, 126, UDim2.fromOffset(125, 74))
 	end
 end
 
@@ -141,6 +152,14 @@ local cartes = {}
 local rayonActif, choisi = RAYONS[1], nil
 local function possede(id)
 	return string.find("," .. (moi:GetAttribute("Possede") or "") .. ",", "," .. id .. ",", 1, true) ~= nil
+end
+-- Ouvre directement un rayon (barre d'équipement)
+function Boutique.rayon(cle)
+	for _, r in RAYONS do
+		if r.cle == cle then
+			Boutique.garnir(r)
+		end
+	end
 end
 function Boutique.actualiser()
 	local pieces = moi:GetAttribute("Pieces") or 0
@@ -179,7 +198,9 @@ end
 -- À quoi sert l'article
 local function utilite(a)
 	if a.gel then
-		return T(if a.elan then "EffetElan" else "EffetEpee", a.gel, a.portee, a.recharge)
+		return T("Effet" .. a.id, a.gel, a.portee, a.recharge)
+	elseif a.usages then
+		return T("Effet" .. a.id, a.usages, a.duree)
 	elseif a.force then
 		return T("EffetAiles", a.force, a.recharge)
 	elseif a.bonus then
@@ -206,7 +227,7 @@ local function garnir(rayon)
 		local rarete = RARETES[a.rarete]
 		local b = creer("TextButton", { Name = a.id, Position = UDim2.fromOffset((i - 1) % 3 * 152, math.floor((i - 1) / 3) * 138), Size = UDim2.fromOffset(144, 130), Text = "", AutoButtonColor = false, BackgroundColor3 = rarete[2], BorderSizePixel = 0 }, grille)
 		Style.arrondir(b, 16)
-		Style.degrade(b, rgb(255, 255, 255), rgb(80, 70, 140))
+		Style.degrade(b, rgb(205, 200, 225), rgb(52, 46, 84))
 		local trait = Style.contour(b, Style.Ivoire, 2, 0.45)
 		dessiner(b, a, 78, UDim2.new(0.5, 0, 0, 41))
 		texte(b, { Name = "Nom", Position = UDim2.fromOffset(4, 78), Size = UDim2.new(1, -8, 0, 18), TextSize = 13, Font = Style.Titre, Text = T(a.id) })
@@ -226,8 +247,9 @@ local function garnir(rayon)
 	habiller(rayon)
 	choisir(rayon.articles[1])
 end
+Boutique.garnir = garnir
 for i, r in RAYONS do
-	onglets[r.cle] = Style.bouton(entete, { Name = r.cle, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 200 + (i - 1) * 92, 0.5, 0), Size = UDim2.fromOffset(86, 36), Text = T(r.cle), TextSize = 15 }, false, function()
+	onglets[r.cle] = Style.bouton(entete, { Name = r.cle, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 190 + (i - 1) * 76, 0.5, 0), Size = UDim2.fromOffset(71, 36), Text = T(r.cle), TextSize = 13 }, false, function()
 		clic()
 		garnir(r)
 	end)
@@ -258,6 +280,9 @@ end
 function Boutique.image(t)
 	if not voile.Visible then
 		return
+	end
+	if tourner then
+		tourner(math.sin(t * 0.9) * 0.6)
 	end
 	if rayonActif.cle == "Chapeaux" then
 		local a = math.sin(t * 0.7) * 0.7

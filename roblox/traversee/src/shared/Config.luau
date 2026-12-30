@@ -37,14 +37,24 @@ Config.Trainees = {
 -- Accessoires créés par Roblox (numéros du catalogue) ; `place` : emplacement sur le personnage
 local DOS, TETE, VISAGE, OUTIL = "BackAccessory", "HatAccessory", "FaceAccessory", "Outil"
 Config.Rayons = {
-	-- Épées : `portee` du coup, `gel` (secondes d'étourdissement), `recharge`, `elan` (secondes de charge vers l'avant)
+	-- Épées inventées pour le jeu (dessinées dans Inventions) : `portee` du coup, `gel` (secondes d'étourdissement), `recharge`.
+	-- En plus : `elan` (charge), `ralenti` (secondes, autour de soi), `tir` (fusée droit devant)
 	{ cle = "Epees", attribut = "Arme", articles = {
-		{ id = "KatanaAcier", rarete = 1, prix = 0, image = 11453385, place = OUTIL, portee = 9, gel = 1.5, recharge = 12, couleur = Color3.fromRGB(225, 232, 245) },
-		{ id = "KatanaRouge", rarete = 1, prix = 300, image = 18017365, place = OUTIL, portee = 12, gel = 1.5, recharge = 12, couleur = Color3.fromRGB(255, 60, 60) },
-		{ id = "KatanaNeon", rarete = 2, prix = 700, image = 535104095, place = OUTIL, portee = 10, gel = 1.6, recharge = 11, elan = 0.28, couleur = Color3.fromRGB(60, 230, 235) },
-		{ id = "KatanaArc", rarete = 2, prix = 900, image = 158069071, place = OUTIL, portee = 11, gel = 1.6, recharge = 7, couleur = Color3.fromRGB(255, 120, 220) },
-		{ id = "LameGivre", rarete = 3, prix = 1800, image = 99199463, place = OUTIL, portee = 13, gel = 3.2, recharge = 12, couleur = Color3.fromRGB(150, 225, 255) },
-		{ id = "LameDragon", rarete = 4, prix = 3500, image = 105351545, place = OUTIL, portee = 17, gel = 2.6, recharge = 10, couleur = Color3.fromRGB(255, 140, 40) },
+		{ id = "Nocturne", invention = true, rarete = 1, prix = 0, place = OUTIL, portee = 9, gel = 1.5, recharge = 12, couleur = Color3.fromRGB(70, 170, 255) },
+		{ id = "Voltage", invention = true, rarete = 1, prix = 300, place = OUTIL, portee = 11, gel = 1.6, recharge = 7, couleur = Color3.fromRGB(255, 226, 70) },
+		{ id = "Comete", invention = true, rarete = 2, prix = 700, place = OUTIL, portee = 10, gel = 1.6, recharge = 10, elan = 0.32, couleur = Color3.fromRGB(255, 110, 40) },
+		{ id = "Glaciale", invention = true, rarete = 2, prix = 1000, place = OUTIL, portee = 12, gel = 3, recharge = 12, couleur = Color3.fromRGB(150, 228, 255) },
+		{ id = "Faucheuse", invention = true, rarete = 3, prix = 2027, place = OUTIL, portee = 11, gel = 1.6, recharge = 13, ralenti = 4, couleur = Color3.fromRGB(255, 40, 84) },
+		{ id = "Eclipse", invention = true, rarete = 4, prix = 3500, place = OUTIL, portee = 12, gel = 2.6, recharge = 11, tir = 45, couleur = Color3.fromRGB(190, 96, 255) },
+	} },
+	-- Objets de coureur, à utiliser `usages` fois par manche
+	{ cle = "Objets", attribut = "Objet", articles = {
+		{ id = "Soin", invention = true, rarete = 1, prix = 0, usages = 1, couleur = Color3.fromRGB(80, 255, 150) },
+		{ id = "Turbo", invention = true, rarete = 1, prix = 250, usages = 2, duree = 4, couleur = Color3.fromRGB(80, 200, 255) },
+		{ id = "Bulle", invention = true, rarete = 2, prix = 600, usages = 1, duree = 4, couleur = Color3.fromRGB(120, 220, 255) },
+		{ id = "Piege", invention = true, rarete = 2, prix = 800, usages = 2, duree = 3, couleur = Color3.fromRGB(255, 72, 60) },
+		{ id = "Fantome", invention = true, rarete = 3, prix = 1500, usages = 1, duree = 5, couleur = Color3.fromRGB(190, 120, 255) },
+		{ id = "Drone", invention = true, rarete = 4, prix = 2800, usages = 2, duree = 30, couleur = Color3.fromRGB(80, 255, 150) },
 	} },
 	{ cle = "Ailes", attribut = "Ailes", articles = {
 		{ id = "AilesEmeraude", rarete = 1, prix = 350, image = 1033116801, place = DOS, force = 66, recharge = 14 },
@@ -65,9 +75,12 @@ Config.Rayons = {
 	{ cle = "Trainees", attribut = "Trainee", articles = Config.Trainees },
 }
 Config.Repit = 4 -- un attrapeur étourdi ne peut pas l'être de nouveau pendant ce temps
--- L'article porté par un joueur dans un rayon ("Arme", "Ailes", "Chapeau", "Trainee")
-function Config.porte(joueur, attribut)
-	local id = joueur:GetAttribute(attribut)
+Config.DelaiSoin = 3 -- secondes pour se soigner après avoir été touché
+Config.Lenteur = 0.45 -- vitesse des attrapeurs ralentis par la Faucheuse
+Config.Turbo = 1.4
+-- L'article porté par un joueur dans un rayon ("Arme", "Objet", "Ailes", "Chapeau", "Trainee")
+function Config.porte(joueur, attribut, lu)
+	local id = joueur:GetAttribute(lu or attribut)
 	for _, r in Config.Rayons do
 		if r.attribut == attribut then
 			for _, a in r.articles do

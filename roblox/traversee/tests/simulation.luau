@@ -188,12 +188,6 @@ roblox.implementMethod("Humanoid", "AddAccessory", function(h, a) a.Parent = h.P
 roblox.implementMethod("Humanoid", "EquipTool", function(h, a) a.Parent = h.Parent end)
 roblox.implementMethod("Humanoid", "ChangeState", function() end)
 roblox.implementMethod("StarterGui", "SetCoreGuiEnabled", function() end)
-roblox.implementMethod("InsertService", "LoadAsset", function(_, id)
-	if id == 158069071 then error("indisponible") end -- une épée refusée : la forge prend le relais
-	local m, t, h, sc = roblox.Instance.new("Model"), roblox.Instance.new("Tool"), roblox.Instance.new("Part"), roblox.Instance.new("Script")
-	h.Name, h.Parent, sc.Parent, t.Parent = "Handle", t, t, m
-	return m
-end)
 local dateFictive = { year = 2026, month = 12, day = 31, hour = 18, min = 42, sec = 7 }
 local faussOs = setmetatable({ clock = horloge, date = function() return dateFictive end }, { __index = os })
 local cacheModules, alertes = {}, {}
@@ -281,10 +275,10 @@ local fini, erreurTest = xpcall(function()
 	for cle, t in Textes.Mots do
 		if #t ~= 4 then verifier("quatre langues : " .. cle, false) end
 	end
-	for _, r in Config.Rayons do for _, t in r.articles do if not Textes.Mots[t.id] then verifier("nom de " .. t.id, false) end end end
+	for _, r in Config.Rayons do for _, t in r.articles do if not Textes.Mots[t.id] or (t.invention and not Textes.Mots["Effet" .. t.id]) then verifier("nom de " .. t.id, false) end end end
 	local langue = Textes.Langue
 	Textes.Langue = 1
-	verifier("textes à plusieurs valeurs", Textes.lire("EffetEpee", 2.6, 17, 10) == "Étourdit 2.6 s\nPortée 17 · toutes les 10 s" and Textes.lire("EffetBonus", 50) == "+50 % de pièces")
+	verifier("textes à plusieurs valeurs", Textes.lire("EffetNocturne", 2.6, 17, 10) == "Étourdit autour de toi 2.6 s\nPortée 17 · toutes les 10 s" and Textes.lire("EffetPiege", 2, 3) == "Pose un piège : étourdit 3 s\n2 fois par manche" and Textes.lire("EffetBonus", 50) == "+50 % de pièces")
 	Textes.Langue = langue
 	verifier("langues", Textes.depuisLocale("fr-fr") == 1 and Textes.depuisLocale("de-de") == 3 and Textes.depuisLocale("pt-br") == 2)
 	ws.CurrentCamera.ViewportSize = roblox.Vector2.new(844, 390)
@@ -338,6 +332,7 @@ local fini, erreurTest = xpcall(function()
 			if o:IsA("TextLabel") or o:IsA("TextButton") then
 				e.x = { t = o.Text, s = o.TextSize, f = tostring(o.FontFace.Family), c = { o.TextColor3.R, o.TextColor3.G, o.TextColor3.B, o.TextTransparency }, h = o.TextXAlignment.Name, v = o.TextYAlignment.Name, w = o.TextWrapped }
 			end
+			if o:IsA("ViewportFrame") then e.inv = o:GetAttribute("Objet") end
 			if o:IsA("ImageLabel") then e.img = o.Image end
 		elseif o:IsA("UICorner") then
 			e.u = { o.CornerRadius.Scale, o.CornerRadius.Offset }
@@ -371,16 +366,18 @@ local fini, erreurTest = xpcall(function()
 		vraiTask.wait(0.05)
 		local gb = gui.Boutique
 		gb.Visible = true
-		for _, r in { "Epees", "Ailes", "Chapeaux", "Trainees" } do
+		for _, r in { "Epees", "Objets", "Ailes", "Chapeaux", "Trainees" } do
 			gb.Fenetre.Entete[r].Activated:Fire()
 			vraiTask.wait(0.03)
-			gb.Fenetre.Grille[({ Epees = "LameDragon", Ailes = "AilesMinuit", Chapeaux = "Couronne2027", Trainees = "Arc" })[r]].Activated:Fire()
+			gb.Fenetre.Grille[({ Epees = "Eclipse", Objets = "Soin", Ailes = "AilesMinuit", Chapeaux = "Couronne2027", Trainees = "Arc" })[r]].Activated:Fire()
 			vraiTask.wait(0.03)
 			ecran("rayon_" .. r)
 		end
 		gb.Visible = false
 		cacheModules[jeu:GetService("ReplicatedStorage").Shared.Config:GetFullName()].PoidsJoueur = 1000
 		attendre(function() return ws:GetAttribute("Phase") == "Pret" end, 25)
+		vraiTask.wait(0.05)
+		a:SetAttribute("Ailes", "AilesDragon")
 		vraiTask.wait(0.05)
 		ecran("menu")
 		cacheModules[jeu:GetService("ReplicatedStorage").Shared.Config:GetFullName()].PoidsJoueur = 1000
@@ -389,7 +386,9 @@ local fini, erreurTest = xpcall(function()
 		ecran("question")
 		jeu:GetService("ReplicatedStorage").Decision.OnServerEvent:Fire(a, "Heros")
 		a:SetAttribute("Ailes", "AilesDragon")
-		a:SetAttribute("Arme", "LameDragon")
+		a:SetAttribute("Arme", "Eclipse")
+		a:SetAttribute("ObjetEnJeu", "Piege")
+		a:SetAttribute("Usages", 2)
 		attendre(function() return ws:GetAttribute("Phase") == "Heros" end, 25)
 		vraiTask.wait(0.05)
 		ecran("jeu")
@@ -513,17 +512,17 @@ local fini, erreurTest = xpcall(function()
 	local Costume = cacheModules[jeu:GetService("ServerScriptService").Server.Costume:GetFullName()]
 	Costume.enlever(a.Character)
 	local function porte(nom) return a.Character:FindFirstChild(nom) ~= nil end
-	Donnees.gagner(a, 300)
-	Action.OnServerEvent:Fire(a, "KatanaRouge")
-	verifier("couronne et katana portés", porte("Boutique_Couronne2027") and porte("Boutique_KatanaRouge") and a:GetAttribute("Arme") == "KatanaRouge")
+	Donnees.gagner(a, 700)
+	Action.OnServerEvent:Fire(a, "Comete")
+	verifier("couronne et katana portés", porte("Boutique_Couronne2027") and porte("Boutique_Comete") and a:GetAttribute("Arme") == "Comete")
 	Costume.chasseur(a.Character)
-	verifier("attrapeur : chapeau pointu, katana gardé", not porte("Boutique_Couronne2027") and porte("Boutique_KatanaRouge") and porte("Tenue"))
+	verifier("attrapeur : chapeau pointu, katana gardé", not porte("Boutique_Couronne2027") and porte("Boutique_Comete") and porte("Tenue"))
 	Costume.deguiser(a.Character, "Poulet")
-	verifier("poulet : costume, épée gardée", porte("Deguise_121390996") and porte("Boutique_KatanaRouge") and not porte("Boutique_Couronne2027") and not porte("Tenue"))
+	verifier("poulet : costume, épée gardée", porte("Deguise_121390996") and porte("Boutique_Comete") and not porte("Boutique_Couronne2027") and not porte("Tenue"))
 	Costume.deguiser(a.Character, "Heros")
 	verifier("héros : cape et masque", porte("Deguise_501959589") and porte("Deguise_13844618") and not porte("Deguise_121390996") and porte("Contour"))
 	Costume.enlever(a.Character)
-	verifier("les articles reviennent", porte("Boutique_Couronne2027") and porte("Boutique_KatanaRouge") and not porte("Deguise_501959589") and not porte("Contour"))
+	verifier("les articles reviennent", porte("Boutique_Couronne2027") and porte("Boutique_Comete") and not porte("Deguise_501959589") and not porte("Contour"))
 	-- Vitrine : sans avatar, le dessin ; avec, l'avatar porte l'article
 	local bq = gui.Boutique.Fenetre
 	verifier("vitrine et cartes", bq.Vitrine:FindFirstChild("Dessin") ~= nil and #bq.Grille:GetChildren() == 6)
@@ -533,6 +532,15 @@ local fini, erreurTest = xpcall(function()
 	paume.Name, paume.Parent = "RightHand", a.Character
 	attache(paume, "RightGripAttachment")
 	attache(buste, "BodyBackAttachment") attache(a.Character.Head, "HatAttachment")
+	bq.Entete.Objets.Activated:Fire()
+	vraiTask.wait(0.02)
+	verifier("barre d'équipement", gui.Equipement.Arme.Nom.Text == Textes.lire("Comete") and gui.Equipement.Objet.Nom.Text == Textes.lire("Soin"))
+	gui.Equipement.Ailes.Activated:Fire()
+	verifier("CHANGER ouvre le bon rayon", gui.Boutique.Visible and bq.Grille:FindFirstChild("AilesEau") ~= nil)
+	gui.Boutique.Visible = false
+	bq.Entete.Objets.Activated:Fire()
+	vraiTask.wait(0.02)
+	verifier("vitrine des objets", bq.Vitrine:FindFirstChild("Dessin") ~= nil and bq.Vitrine.Dessin.Invention:GetAttribute("Objet") == "Soin" and not bq.Vitrine.Vue.Visible)
 	for _, r in { "Ailes", "Chapeaux", "Trainees", "Epees" } do
 		bq.Entete[r].Activated:Fire()
 		vraiTask.wait(0.02)
@@ -544,8 +552,14 @@ local fini, erreurTest = xpcall(function()
 	end
 	buste:Destroy() paume:Destroy()
 	local art = jeu:GetService("ReplicatedStorage").Articles
-	verifier("épées sans script, une forgée", art["11453385"]:FindFirstChildWhichIsA("Script") == nil and art["11453385"].Handle.CanTouch == false and art["158069071"].Handle.Material == roblox.Enum.Material.Neon)
-	Action.OnServerEvent:Fire(a, "KatanaAcier")
+	local lame = art.Eclipse
+	local soudees = 0
+	for _, p in lame:GetChildren() do if p.Name == "Piece" and p:FindFirstChildOfClass("Weld") and not p.Anchored then soudees += 1 end end
+	verifier("épées assemblées (" .. soudees .. " pièces soudées)", soudees == #lame:GetChildren() - 1 and lame:FindFirstChildWhichIsA("Script") == nil)
+	-- Poignée tenue droite : la pointe de la lame est devant la main
+	local bout = lame.Grip:Inverse() * lame.Handle.CFrame:Inverse() * roblox.CFrame.new(0, 4.4, 0)
+	verifier("prise en main", math.abs(bout.X) < 0.01 and math.abs(bout.Y - 4.4) < 0.01)
+	Action.OnServerEvent:Fire(a, "Nocturne")
 
 	-- Manche 2 : Alice se fait toucher, Bruno arrive en cours de route
 	-- Vote : Alice change d'avis, une voix absurde est ignorée, la carte la plus demandée gagne
@@ -594,6 +608,14 @@ local fini, erreurTest = xpcall(function()
 		verifier("la couronne a paré deux touches", recu("Bouclier") == 2)
 		Action.OnServerEvent:Fire(a, "Couronne2027")
 	end
+	-- Kit de soin : touchée, elle repart ; une seule fois par manche
+	Pouvoir.OnServerEvent:Fire(a, "Objet")
+	verifier("kit de soin : elle court à nouveau", a:GetAttribute("Role") == "Coureur" and not a.Character:FindFirstChild("Tenue") and recu("Revenu") == 1 and a:GetAttribute("Usages") == 0 and a.Character:FindFirstChild("Bulle") ~= nil)
+	attendre(function()
+		for _, m in ws:GetChildren() do if m:FindFirstChild("Tenue") and m ~= a.Character then ra.CFrame = m.HumanoidRootPart.CFrame end end
+		return a:GetAttribute("Role") == "Chasseur"
+	end, 20)
+	Pouvoir.OnServerEvent:Fire(a, "Objet")
 	verifier("touchée : elle devient chasseur", a:GetAttribute("Role") == "Chasseur" and a.Character:FindFirstChild("Tenue") ~= nil)
 	verifier("et reste étourdie un instant", (a:GetAttribute("Etourdi") or 0) > horloge() - 1)
 	local b = ajouter("Bruno", 2, "de-de")
@@ -629,7 +651,7 @@ local fini, erreurTest = xpcall(function()
 		end
 	end
 	if not loin then print("  (coup de l'attrapeur : personne à portée cette fois)") end
-	local couronne = Config.Rayons[3].articles[6]
+	local couronne = Config.Rayons[4].articles[6]
 	a:SetAttribute("Chapeau", couronne.id)
 	verifier("bonus lu sur le chapeau", Config.porte(a, "Chapeau") == couronne and Config.porte(a, "Ailes") == nil)
 	a:SetAttribute("Chapeau", "")
@@ -639,7 +661,30 @@ local fini, erreurTest = xpcall(function()
 	-- Manches 3 à 6 : le jeu tourne tout seul, et Alice finit par commencer en chasseur
 	local debutChasseur, coureursGagnent = false, 0
 	bravoure, Config.PoidsJoueur = true, 1000
-	for _ = 1, 4 do
+	local essayes, reussis = 0, 0
+	-- Alice attrape aux tours 1 et 4 : « simulation bis » essaie les deux autres objets
+	local objets = if process.args[1] == "bis" then { "Piege", "Bulle", "Turbo", "Fantome", "Drone" } else { "Bulle", "Piege", "Fantome", "Turbo", "Drone" }
+	for tour = 1, 5 do
+		local id = objets[tour]
+		attendre(function() return ws:GetAttribute("Phase") == "Attente" end, 60)
+		a:SetAttribute("Objet", id)
+		vraiTask.spawn(function() -- l'objet du tour, dès qu'elle court
+			if not attendre(function() return ws:GetAttribute("Phase") == "Course" and a:GetAttribute("ObjetEnJeu") == id and a:GetAttribute("Role") == "Coureur" and not a:GetAttribute("Arrive") and (id ~= "Drone" or ws:GetAttribute("Chasseurs") >= 2) end, 150) then return end
+			local n = ws:GetAttribute("Chasseurs")
+			ra.CFrame = CFrame.new(50, 30, if ws:GetAttribute("Traversee") % 2 == 1 then -100 else 100)
+			if id == "Drone" then
+				attendre(function()
+					for _, m in ws:GetChildren() do if m:FindFirstChild("Tenue") and m ~= a.Character then ra.CFrame = m.HumanoidRootPart.CFrame * CFrame.new(9, 20, 0) n = ws:GetAttribute("Chasseurs") Pouvoir.OnServerEvent:Fire(a, "Objet") if recu("Sauvetage") > 0 then return true end end end
+					return ws:GetAttribute("Phase") ~= "Course"
+				end, 15)
+			else
+				Pouvoir.OnServerEvent:Fire(a, "Objet")
+			end
+			essayes += 1
+			local bon = if id == "Bulle" then a.Character:FindFirstChild("Bulle") ~= nil elseif id == "Piege" then ws:FindFirstChild("Piege") ~= nil elseif id == "Fantome" then a.Character.Head.Transparency > 0.8 elseif id == "Turbo" then (a:GetAttribute("Turbo") or 0) > horloge() else recu("Sauvetage") > 0
+			print("  objet " .. id .. " : " .. tostring(bon))
+			if bon then reussis += 1 end
+		end)
 		if not attendre(function() return ws:GetAttribute("Phase") == "Depart" end, 80) then break end
 		if cartes[#cartes] == ws:GetAttribute("Lieu") then verifier("jamais deux fois la même carte de suite", false) end
 		table.insert(cartes, ws:GetAttribute("Lieu"))
@@ -658,9 +703,10 @@ local fini, erreurTest = xpcall(function()
 		print("  survivants : " .. ws:GetAttribute("Coureurs"))
 		coureursGagnent += if ws:GetAttribute("Coureurs") > 0 then 1 else 0
 	end
-	print("  Alice a commencé en chasseur : " .. tostring(debutChasseur) .. " ; coureurs gagnants " .. coureursGagnent .. "/4")
+	print("  Alice a commencé en chasseur : " .. tostring(debutChasseur) .. " ; coureurs gagnants " .. coureursGagnent .. "/5")
 	print("  Alice choisie " .. choisie .. " fois, héroïne " .. heroique .. " fois")
 	verifier("héros : seule à courir, prime payée", heroique >= 1 and faux == 0)
+	verifier("objets utilisés en course (" .. reussis .. "/" .. essayes .. ")", essayes >= 2 and reussis == essayes)
 	verifier("un effet à chaque capture", impacts > 6)
 	verifier("les cartes changent (" .. table.concat(cartes, ", ") .. ")", #cartes >= 5)
 	verifier("les manches s'enchaînent", ws:GetAttribute("Phase") == "Resultats")
@@ -673,11 +719,9 @@ local fini, erreurTest = xpcall(function()
 	verifier("bouquet final", attendre(function() local n = 0 for _, p in ws:GetChildren() do if p.Name == "Fusee" then n += 1 end end return n >= 5 end, 6))
 	Players.PlayerRemoving:Fire(a)
 	table.remove(joueurs, 1)
-	verifier("progression sauvegardée", stockage.j_1 and stockage.j_1.Possede == "KatanaAcier,Lune,Couronne2027,KatanaRouge" and stockage.j_1.Victoires >= 1)
+	verifier("progression sauvegardée", stockage.j_1 and stockage.j_1.Possede == "Nocturne,Soin,Lune,Couronne2027,Comete" and stockage.j_1.Victoires >= 1)
 	verifier("aucun robot perdu hors du terrain (" .. sorties .. ")", sorties == 0)
-	local graves = 0
-	for _, x in alertes do if not x:find("158069071") then graves += 1 end end
-	verifier("aucune alerte (hors épée refusée exprès)", graves == 0 and #alertes == 1)
+	verifier("aucune alerte", #alertes == 0)
 	verifier("aucune erreur de script", #erreurs == 0)
 end, function(e) return tostring(e) .. "\n" .. debug.traceback() end)
 if not fini then print("TEST INTERROMPU " .. tostring(erreurTest)) echecs += 1 end

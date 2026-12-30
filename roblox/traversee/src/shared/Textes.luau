@@ -60,16 +60,46 @@ local Mots = {
 	Retirer = { "RETIRER", "TAKE OFF", "ABLEGEN", "QUITAR" },
 	Manque = { "Il te manque %s", "You need %s more", "Dir fehlen %s", "Te faltan %s" },
 	Personne = { "Personne !", "Nobody!", "Niemand!", "¡Nadie!" },
-	Epees = { "Épées", "Swords", "Schwerter", "Espadas" },
+	Epees = { "Armes", "Weapons", "Waffen", "Armas" },
 	Ailes = { "Ailes", "Wings", "Flügel", "Alas" },
-	KatanaAcier = { "Katana d'acier", "Steel katana", "Stahl-Katana", "Katana de acero" },
-	KatanaRouge = { "Katana écarlate", "Crimson katana", "Scharlach-Katana", "Katana carmesí" },
-	KatanaNeon = { "Katana néon", "Neon katana", "Neon-Katana", "Katana neón" },
-	KatanaArc = { "Katana arc-en-ciel", "Rainbow katana", "Regenbogen-Katana", "Katana arcoíris" },
-	LameGivre = { "Lame de givre", "Frost blade", "Frostklinge", "Hoja de escarcha" },
-	LameDragon = { "Lame du dragon", "Dragon's blaze", "Drachenklinge", "Hoja del dragón" },
-	EffetEpee = { "Étourdit %s s\nPortée %s · toutes les %s s", "Stuns for %s s\nRange %s · every %s s", "Betäubt %s s\nReichweite %s · alle %s s", "Aturde %s s\nAlcance %s · cada %s s" },
-	EffetElan = { "Fonce et étourdit %s s\nPortée %s · toutes les %s s", "Dash and stun for %s s\nRange %s · every %s s", "Sprint, betäubt %s s\nReichweite %s · alle %s s", "Embiste y aturde %s s\nAlcance %s · cada %s s" },
+	Objets = { "Objets", "Items", "Items", "Objetos" },
+	Nocturne = { "Nocturne", "Nocturne", "Nocturne", "Nocturna" },
+	Voltage = { "Voltage", "Voltage", "Voltage", "Voltaje" },
+	Comete = { "Comète", "Comet", "Komet", "Cometa" },
+	Glaciale = { "Glaciale", "Glacial", "Gletscher", "Glacial" },
+	Faucheuse = { "Faucheuse", "Reaper", "Sensenmann", "Segadora" },
+	Eclipse = { "Éclipse", "Eclipse", "Eklipse", "Eclipse" },
+	Soin = { "Kit de soin", "Care kit", "Erste-Hilfe-Kit", "Kit de cura" },
+	Turbo = { "Adrénaline +", "Rush serum", "Turbo-Serum", "Suero turbo" },
+	Bulle = { "Sphère d'énergie", "Energy sphere", "Energiekugel", "Esfera de energía" },
+	Piege = { "Mine à choc", "Shock mine", "Schockmine", "Mina de choque" },
+	Fantome = { "Voile d'ombre", "Shadow veil", "Schattenschleier", "Velo de sombra" },
+	Drone = { "Drone sauveteur", "Rescue drone", "Rettungsdrohne", "Dron de rescate" },
+	EffetNocturne = { "Étourdit autour de toi %s s\nPortée %s · toutes les %s s", "Stuns around you for %s s\nRange %s · every %s s", "Betäubt ringsum %s s\nReichweite %s · alle %s s", "Aturde a tu alrededor %s s\nAlcance %s · cada %s s" },
+	EffetVoltage = { "Décharge : étourdit %s s\nPortée %s · toutes les %s s", "Shock: stuns %s s\nRange %s · every %s s", "Schock: betäubt %s s\nReichweite %s · alle %s s", "Descarga: aturde %s s\nAlcance %s · cada %s s" },
+	EffetComete = { "Te propulse et étourdit %s s\nPortée %s · toutes les %s s", "Launches you and stuns %s s\nRange %s · every %s s", "Schub nach vorn, betäubt %s s\nReichweite %s · alle %s s", "Te impulsa y aturde %s s\nAlcance %s · cada %s s" },
+	EffetGlaciale = { "Gèle les attrapeurs %s s\nPortée %s · toutes les %s s", "Freezes catchers for %s s\nRange %s · every %s s", "Friert Fänger %s s ein\nReichweite %s · alle %s s", "Congela %s s\nAlcance %s · cada %s s" },
+	EffetFaucheuse = { "Ralentit le temps et étourdit %s s\nPortée %s · toutes les %s s", "Slows time and stuns %s s\nRange %s · every %s s", "Bremst die Zeit, betäubt %s s\nReichweite %s · alle %s s", "Frena el tiempo y aturde %s s\nAlcance %s · cada %s s" },
+	EffetEclipse = { "Tire un rayon : étourdit %s s\nPortée %s · toutes les %s s", "Fires a beam: stuns %s s\nRange %s · every %s s", "Schießt einen Strahl: %s s\nReichweite %s · alle %s s", "Lanza un rayo: aturde %s s\nAlcance %s · cada %s s" },
+	EffetSoin = { "Touché ? Soigne-toi vite et repars !\n%s fois par manche", "Tagged? Heal fast and run again!\n%s time(s) per round", "Gefangen? Heile dich und lauf weiter!\n%s-mal pro Runde", "¿Te tocaron? ¡Cúrate y sigue!\n%s vez por ronda" },
+	EffetTurbo = { "Beaucoup plus rapide pendant %2 s\n%1 fois par manche", "Much faster for %2 s\n%1 time(s) per round", "Viel schneller für %2 s\n%1-mal pro Runde", "Mucho más rápido durante %2 s\n%1 veces por ronda" },
+	EffetBulle = { "Intouchable pendant %2 s\n%1 fois par manche", "Untouchable for %2 s\n%1 time(s) per round", "Unantastbar für %2 s\n%1-mal pro Runde", "Intocable durante %2 s\n%1 vez por ronda" },
+	EffetPiege = { "Pose un piège : étourdit %2 s\n%1 fois par manche", "Drop a trap: stuns %2 s\n%1 time(s) per round", "Stell eine Falle: %2 s betäubt\n%1-mal pro Runde", "Pon una trampa: aturde %2 s\n%1 veces por ronda" },
+	EffetFantome = { "Presque invisible pendant %2 s\n%1 fois par manche", "Almost invisible for %2 s\n%1 time(s) per round", "Fast unsichtbar für %2 s\n%1-mal pro Runde", "Casi invisible durante %2 s\n%1 vez por ronda" },
+	EffetDrone = { "Libère un ami attrapé près de toi\n%1 fois par manche", "Frees a caught friend near you\n%1 time(s) per round", "Befreit einen Freund in der Nähe\n%1-mal pro Runde", "Libera a un amigo cercano\n%1 veces por ronda" },
+	Equipement = { "Équipement", "Loadout", "Ausrüstung", "Equipamiento" },
+	Changer = { "Changer", "Change", "Ändern", "Cambiar" },
+	Choisir = { "Choisir", "Choose", "Wählen", "Elegir" },
+	SlotArme = { "ARME", "WEAPON", "WAFFE", "ARMA" },
+	SlotObjet = { "OBJET", "ITEM", "ITEM", "OBJETO" },
+	SlotAiles = { "AILES", "WINGS", "FLÜGEL", "ALAS" },
+	Objet = { "OBJET", "ITEM", "ITEM", "OBJETO" },
+	Soigner = { "SOIN !", "HEAL!", "HEILEN!", "¡CURAR!" },
+	AideSoigner = { "Vite, appuie sur SOIN !", "Quick, press HEAL!", "Schnell, drück HEILEN!", "¡Rápido, pulsa CURAR!" },
+	Revenu = { "DE RETOUR !", "BACK IN!", "WIEDER DA!", "¡DE VUELTA!" },
+	AideRevenu = { "Tu cours à nouveau. File !", "You're running again. Go!", "Du läufst wieder. Los!", "Vuelves a correr. ¡Vamos!" },
+	Sauvetage = { "Tu as libéré %s !", "You freed %s!", "Du hast %s befreit!", "¡Liberaste a %s!" },
+	PersonneIci = { "Personne à libérer ici", "Nobody to free here", "Hier ist niemand zu befreien", "Nadie a quien liberar aquí" },
 	EffetAiles = { "S'envole au-dessus des attrapeurs\nPuissance %s · toutes les %s s", "Fly over the catchers\nPower %s · every %s s", "Flieg über die Fänger\nKraft %s · alle %s s", "Vuela sobre los demás\nPotencia %s · cada %s s" },
 	EffetBonus = { "+%s % de pièces", "+%s% coins", "+%s % Münzen", "+%s % de monedas" },
 	EffetBouclier = { "Bouclier : pare %s touche(s) par manche", "Shield: blocks %s tag(s) per round", "Schild: blockt %s Berührung(en)", "Escudo: bloquea %s toque(s)" },
@@ -108,9 +138,14 @@ local ORDRE = { fr = 1, en = 2, de = 3, es = 4 }
 function Textes.depuisLocale(locale)
 	return ORDRE[string.sub(string.lower(locale or "en"), 1, 2)] or 2
 end
--- Chaque %s reçoit la valeur suivante
+-- Chaque %s reçoit la valeur suivante ; %1 et %2 désignent la première et la deuxième
 function Textes.lire(cle, ...)
 	local t, valeurs, i = Mots[cle][Textes.Langue], { ... }, 0
+	if #valeurs > 0 then
+		t = string.gsub(t, "%%([12])", function(k)
+			return tostring(valeurs[tonumber(k)])
+		end)
+	end
 	return (string.gsub(t, "%%s", function()
 		i += 1
 		return if valeurs[i] ~= nil then tostring(valeurs[i]) else "%s"

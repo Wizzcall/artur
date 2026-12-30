@@ -44,6 +44,16 @@ function Effets.coup(pos, portee, couleur)
 	end)
 end
 
+-- La fusée du Grand Bouquet : elle file droit devant et éclate au bout
+function Effets.tir(pos, trajet, couleur)
+	local boule = creer("Part", { Name = "Tir", Shape = Enum.PartType.Ball, Anchored = true, CanCollide = false, CanTouch = false, CanQuery = false, CastShadow = false, Material = Enum.Material.Neon, Color = couleur, Size = Vector3.new(1.6, 1.6, 1.6), CFrame = CFrame.new(pos) }, workspace)
+	animer(boule, 0.45, { CFrame = CFrame.new(pos + trajet) })
+	task.delay(0.45, function()
+		boule:Destroy()
+		Effets.coup(pos + trajet, 9, couleur)
+	end)
+end
+
 -- Poussière sous les pieds de tous ceux qui courent vite
 local suivis, dernierTour = {}, 0
 function Effets.poussiere(t)

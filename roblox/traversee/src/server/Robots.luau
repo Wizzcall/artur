@@ -113,7 +113,7 @@ function Robots.penser(p, tous, sens, t, dt)
 	else
 		local cible, dMin = nil, math.huge
 		for _, q in tous do
-			local s = q.role == "Coureur" and not q.arrive and q.modele and q.modele:FindFirstChild("HumanoidRootPart")
+			local s = q.role == "Coureur" and not q.arrive and t > (q.cache or 0) and q.modele and q.modele:FindFirstChild("HumanoidRootPart")
 			if s and math.abs(s.Position.Z) < Config.DemiLongueur then
 				local d = ((s.Position - pos) * plat).Magnitude
 				if d < dMin then
@@ -147,7 +147,7 @@ function Robots.penser(p, tous, sens, t, dt)
 		cerveau.elan = 0
 	end
 	local v = Config.Vitesse[p.role]
-	h.WalkSpeed = (v.depart + (v.max - v.depart) * cerveau.elan) * cerveau.adresse + (if t < (cerveau.finBond or 0) then 18 else 0)
+	h.WalkSpeed = (v.depart + (v.max - v.depart) * cerveau.elan) * cerveau.adresse * (if t < (p.ralenti or 0) then Config.Lenteur else 1) + (if t < (cerveau.finBond or 0) then 18 else 0)
 	h:Move(dir, false)
 end
 return Robots

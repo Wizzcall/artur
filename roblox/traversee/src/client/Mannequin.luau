@@ -56,13 +56,23 @@ function Mannequin.mettre(m, id)
 		if not prise then
 			return nil
 		end
-		local h = poignee:Clone()
-		h.Name = "Epee"
+		local e = Instance.new("Model")
+		e.Name = "Epee"
+		local copie = modele:Clone()
+		local h = copie.Handle
 		h.CFrame = main.CFrame * prise.CFrame * modele.Grip:Inverse()
+		for _, p in copie:GetChildren() do
+			local w = p:FindFirstChildOfClass("Weld")
+			if w then
+				p.CFrame = h.CFrame * w.C0
+			end
+			p.Parent = e
+		end
+		copie:Destroy()
 		local w = Instance.new("Weld")
 		w.Part0, w.Part1, w.C0, w.C1 = main, h, prise.CFrame, modele.Grip
-		w.Parent = h
-		h.Parent = m
+		w.Parent = main
+		e.Parent = m
 		pcall(function()
 			local a = Instance.new("Animation")
 			a.AnimationId = "rbxassetid://507768375"
@@ -70,7 +80,7 @@ function Mannequin.mettre(m, id)
 			piste.Priority, piste.Looped = Enum.AnimationPriority.Action, true
 			piste:Play()
 		end)
-		return h
+		return e
 	end
 	local attache = poignee and poignee:FindFirstChildOfClass("Attachment")
 	if not attache then
