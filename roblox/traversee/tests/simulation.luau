@@ -424,6 +424,7 @@ local fini, erreurTest = xpcall(function()
 		vraiTask.wait(0.05)
 		gui.Question.Visible, gui.Equipement.Visible, gui.Vote.Visible, gui.Menu.Visible = true, false, false, false
 		ecran("question")
+		gui.Question.Visible = false
 		jeu:GetService("ReplicatedStorage").Decision.OnServerEvent:Fire(a, "Heros")
 		a:SetAttribute("Ailes", "AilesDragon")
 		a:SetAttribute("Arme", "Eclipse")
