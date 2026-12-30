@@ -310,27 +310,28 @@ end
 boutique.Size = UDim2.fromOffset(640, 88 + rang * 78)
 
 ------------------------------------------------ menu
-creer("Frame", { Position = UDim2.fromScale(-0.2, -0.1), Size = UDim2.fromScale(0.82, 1.2), BackgroundColor3 = Color3.new(), BorderSizePixel = 0 }, menu)
-creer("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.12), NumberSequenceKeypoint.new(0.25, 0.12), NumberSequenceKeypoint.new(1, 1) }) }, menu:FindFirstChildOfClass("Frame"))
-local titreMenu = texte(menu, { Position = UDim2.new(0, 72, 0.5, -224), Size = UDim2.fromOffset(700, 136), Text = "Ne réveille pas\nMamie", Font = Style.Titre, TextSize = 74, TextXAlignment = Enum.TextXAlignment.Left })
-texte(menu, { Position = UDim2.new(0, 74, 0.5, -86), Size = UDim2.fromOffset(600, 30), Text = "Trop tard. Elle ne dort plus.", Font = Style.Machine, TextSize = 24, TextColor3 = Color3.fromRGB(200, 60, 50), TextXAlignment = Enum.TextXAlignment.Left })
-bouton(menu, { Position = UDim2.new(0, 74, 0.5, -20), Size = UDim2.fromOffset(330, 76), Text = "Jouer", TextSize = 36 }, true, function()
+-- L'affiche du jeu, plein écran ; le titre est à part pour n'être jamais rogné
+local affiche = creer("ImageLabel", { Name = "Affiche", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = PLEIN, BackgroundColor3 = Color3.fromRGB(8, 2, 3), BorderSizePixel = 0, Image = "rbxassetid://" .. Config.Affiche.Fond, ScaleType = Enum.ScaleType.Crop, ZIndex = 6, Visible = false }, guiFond)
+local ombre = creer("Frame", { Position = UDim2.fromScale(0, 0.55), Size = UDim2.fromScale(1, 0.45), BackgroundColor3 = Color3.new(), BorderSizePixel = 0 }, affiche)
+creer("UIGradient", { Rotation = 90, Transparency = NumberSequence.new(1, 0.25) }, ombre)
+local titreMenu = creer("ImageLabel", { Name = "Titre", Position = UDim2.fromOffset(64, 74), Size = UDim2.fromOffset(530, 274), BackgroundTransparency = 1, Image = "rbxassetid://" .. Config.Affiche.Titre, ScaleType = Enum.ScaleType.Fit }, menu)
+bouton(menu, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -60, 1, -108), Size = UDim2.fromOffset(460, 84), Text = "Jouer", TextSize = 42 }, true, function()
 	Action:FireServer("Jouer")
 end)
-bouton(menu, { Position = UDim2.new(0, 74, 0.5, 72), Size = UDim2.fromOffset(330, 62), Text = "Boutique", TextSize = 29 }, false, function()
+bouton(menu, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -298, 1, -36), Size = UDim2.fromOffset(222, 60), Text = "Boutique", TextSize = 26 }, false, function()
 	boutique.Visible = true
 end)
 -- Luminosité au choix : chaque téléphone affiche le noir différemment
 local LUMINOSITES = { { "réaliste", 0 }, { "claire", 0.7 }, { "très claire", 1.4 } }
 local niveauLumiere, exposition = 1, LUMINOSITES[1][2]
 local boutonLumiere
-boutonLumiere = bouton(menu, { Position = UDim2.new(0, 74, 0.5, 148), Size = UDim2.fromOffset(330, 58), Text = "Luminosité : réaliste", TextSize = 25 }, false, function()
+boutonLumiere = bouton(menu, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -60, 1, -36), Size = UDim2.fromOffset(226, 60), Text = "Luminosité : réaliste", TextSize = 20 }, false, function()
 	niveauLumiere = niveauLumiere % #LUMINOSITES + 1
 	exposition = LUMINOSITES[niveauLumiere][2]
 	boutonLumiere.Text = "Luminosité : " .. LUMINOSITES[niveauLumiere][1]
 	Lighting.ExposureCompensation = exposition
 end)
-texte(menu, { Position = UDim2.new(0, 74, 0.5, 220), Size = UDim2.fromOffset(560, 44), Text = "Mets un casque. Joue dans le noir.\nContient des screamers.", TextSize = 16, TextColor3 = Style.Gris, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top })
+texte(menu, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 64, 1, -36), Size = UDim2.fromOffset(400, 44), Text = "Mets un casque. Joue dans le noir.\nContient des screamers.", TextSize = 16, TextColor3 = Style.Gris, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top })
 
 ------------------------------------------------ vestibule : choix de la nuit
 local TEINTES = { Facile = Color3.fromRGB(104, 190, 126), Moyen = Color3.fromRGB(232, 162, 70), Difficile = Color3.fromRGB(214, 48, 40) }
@@ -748,6 +749,7 @@ local function actualiser()
 	local joue = s == "EnJeu"
 	moi.CameraMode = if joue then Enum.CameraMode.LockFirstPerson else Enum.CameraMode.Classic
 	menu.Visible = s == "Menu" and workspace:GetAttribute("Pret") == true
+	affiche.Visible = menu.Visible
 	hud.Visible = joue
 	mort.Visible = s == "Mort" and ecranMort
 	if s ~= "Menu" then
@@ -1098,4 +1100,3 @@ RunService.RenderStepped:Connect(function(dt)
 		end
 	end
 end)
-titreMenu.TextStrokeTransparency = 0.8

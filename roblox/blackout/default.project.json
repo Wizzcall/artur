@@ -121,6 +121,11 @@
       "Wood Floor Rough MV": {
         "$path": "assets/materiaux/Wood Floor Rough MV.rbxm"
       }
+    },
+    "ReplicatedFirst": {
+      "First": {
+        "$path": "src/first"
+      }
     }
   }
 }

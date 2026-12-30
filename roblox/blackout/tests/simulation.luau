@@ -609,6 +609,13 @@ attendre(function() return a:GetAttribute("Pret") end, 5)
 vraiTask.wait(0.3)
 local gui = a.PlayerGui:FindFirstChild("Blackout")
 verifier("interface créée", gui ~= nil and #gui:GetDescendants() > 120)
+-- Affiche de chargement : montrée d'abord, retirée toute seule
+roblox.implementMethod("ReplicatedFirst", "RemoveDefaultLoadingScreen", function() end)
+roblox.implementMethod("DataModel", "IsLoaded", function() return true end)
+roblox.implementMethod("ContentProvider", "PreloadAsync", function() end)
+vraiTask.spawn(proteger, function() executer(jeu:GetService("ReplicatedFirst").First.Chargement) end)
+verifier("affiche de chargement", attendre(function() return a.PlayerGui:FindFirstChild("Chargement") ~= nil end, 2))
+verifier("affiche retirée, menu dessous", attendre(function() return a.PlayerGui:FindFirstChild("Chargement") == nil end, 12))
 verifier("menu affiché", gui.Menu.Visible and not gui.Hud.Visible)
 if process.args[1] == "apercu" then
 	local function noeud(o)

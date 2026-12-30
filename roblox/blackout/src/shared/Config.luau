@@ -32,6 +32,7 @@ Config.PiecesChapitre = { 40, 80, 100, 100, 80, 120, 120, 0 }
 Config.PiecesFin = { Mauvaise = 150, Bonne = 300 }
 Config.PiecesQuotidien = 50 -- multiplié par la série de jours (7 max)
 Config.ImageFrayeur = 103427382033675 -- icône du produit : la tête du monstre
+Config.Affiche = { Fond = 111415975876011, Titre = 70553912284238 }
 Config.RepitFrayeur = 30 -- secondes minimum entre deux frayeurs sur la même personne
 Config.ProtectionRetour = 8 -- secondes d'invisibilité après un retour
 
