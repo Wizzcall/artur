@@ -504,7 +504,7 @@ local function lampe(x, y, z, portee, lustre)
 	local ampoule = boule(fantome(bloc("Lustre", x, y - haut + (if lustre then 0.9 else 0.35), z, 0.42, 0.42, 0.42, rgb(255, 214, 150), M.Neon)))
 	ampoule.CastShadow = false
 	table.insert(ampoules, { ampoule, rgb(255, 214, 150), M.Glass, rgb(70, 64, 56), true })
-	table.insert(lumieresFixes, source(ampoule, rgb(255, 200, 142), (portee or 26) + 8, 1.35))
+	table.insert(lumieresFixes, source(ampoule, rgb(255, 186, 118), portee or 26, 0.75))
 end
 -- Lampe à abat-jour : la vraie source d'ambiance. `y` : dessus du meuble.
 local function abatJour(x, y, z, echelle, nom)
@@ -521,7 +521,7 @@ local function abatJour(x, y, z, echelle, nom)
 	local coeur = fantome(boule(bloc("Ampoule", x, y + 2 * e, z, 0.3, 0.3, 0.3, rgb(255, 220, 160), M.Neon)))
 	coeur.CastShadow = false
 	table.insert(ampoules, { coeur, rgb(255, 220, 160), M.Glass, rgb(120, 110, 90), false })
-	table.insert(lumieresPetites, source(coeur, rgb(255, 176, 104), 26, 2.1))
+	table.insert(lumieresPetites, source(coeur, rgb(255, 158, 78), 20, 1.6))
 end
 -- Bougie : ne s'éteint jamais, même pendant la coupure
 local function bougie(x, y, z, h)
@@ -530,7 +530,7 @@ local function bougie(x, y, z, h)
 	local flamme = fantome(boule(bloc("Flamme", x, y + haut * 0.92, z, 0.11, 0.3, 0.11, rgb(255, 186, 86), M.Neon)))
 	flamme.CastShadow = false
 	local l = Instance.new("PointLight")
-	l.Color, l.Range, l.Brightness = rgb(255, 152, 72), 16, 1.2
+	l.Color, l.Range, l.Brightness = rgb(255, 140, 56), 12, 0.9
 	l.Parent = flamme
 	flamme:AddTag("Bougie")
 end
@@ -962,20 +962,63 @@ local function finitions()
 	radiateur(-19.6, 13, 22.9, 0)
 end
 
-local function jardin()
-	local herbe, terre = rgb(46, 56, 38), rgb(120, 112, 102)
-	for _, r in { { -110, 110, 24.5, 130 }, { -110, 110, -90, -28.5 }, { -110, -32.5, -28.5, 24.5 }, { 32.5, 110, -28.5, 24.5 } } do
-		dalle(r[1], r[2], r[3], r[4], -0.2, herbe, M.Grass, 2)
+-- Hauteur du terrain : plat et boueux près de l'allée, vallonné au loin
+local function relief(x, z)
+	local ondule = math.noise(x / 14, z / 14, 3.7)
+	local allee = math.clamp((math.abs(x) - 6) / 5, 0, 1)
+	local bord = math.max(math.abs(x) - 26, z - 98, -34 - z, 0)
+	return -0.65 + allee * (0.85 + ondule * 0.55) + math.min(bord, 60) * (0.09 + ondule * 0.07)
+end
+
+-- Vrai terrain Roblox : son herbe 3D ondule au vent. On laisse un vide autour de la maison et de la cave.
+local function terrain()
+	local T = workspace.Terrain
+	local HERBE, FEUILLES, BOUE = M.Grass, M.LeafyGrass, M.Mud
+	T:SetMaterialColor(HERBE, rgb(62, 68, 44))
+	T:SetMaterialColor(FEUILLES, rgb(72, 62, 42))
+	T:SetMaterialColor(BOUE, rgb(58, 46, 36))
+	local x0, y0, z0, nx, ny, nz = -124, -12, -104, 62, 7, 64
+	local mat, occ = table.create(nx), table.create(nx)
+	for i = 1, nx do
+		local x = x0 + i * 4 - 2
+		mat[i], occ[i] = table.create(ny), table.create(ny)
+		for j = 1, ny do
+			mat[i][j], occ[i][j] = table.create(nz), table.create(nz)
+			for k = 1, nz do
+				local z = z0 + k * 4 - 2
+				local maison_ = math.abs(x) < 39 and z > -35 and z < 33
+				local o = if maison_ then 0 else math.clamp((relief(x, z) - (y0 + (j - 1) * 4)) / 4, 0, 1)
+				local tache = math.noise(x / 9, z / 9, 8.1)
+				occ[i][j][k] = o
+				mat[i][j][k] = if o <= 0 then M.Air elseif math.abs(x) < 8 and z > 24 or tache > 0.42 then BOUE elseif tache < -0.12 then FEUILLES else HERBE
+			end
+		end
 	end
-	bloc("Allee", 0, -0.25, 58, 7, 0.2, 66, terre, M.Asphalt, nil, nil, "Gravel MV")
+	T:WriteVoxels(Region3.new(Vector3.new(x0, y0, z0), Vector3.new(x0 + nx * 4, y0 + ny * 4, z0 + nz * 4)), 4, mat, occ)
+end
+
+local function jardin()
+	terrain()
+	local herbe, terre = rgb(74, 62, 50), rgb(112, 104, 96)
+	for _, r in { { -110, 110, 24.5, 130 }, { -110, 110, -90, -28.5 }, { -110, -32.5, -28.5, 24.5 }, { 32.5, 110, -28.5, 24.5 } } do
+		dalle(r[1], r[2], r[3], r[4], -0.2, herbe, M.Mud, 2, "Mud MV")
+	end
+	bloc("Allee", 0, -0.25, 58, 7, 0.2, 66, terre, M.Asphalt, nil, nil, "Gravel Puddle MV")
 	bloc("Perron", 0, -0.4, 28, 14, 0.4, 7, rgb(112, 84, 62), M.Wood, nil, nil, "Wood Floor Rough MV")
 	bloc("Auvent", 0, 10.5, 28, 15, 0.5, 8, rgb(44, 40, 42), M.RoofShingles)
 	for _, s in { -1, 1 } do
 		bloc("Poteau", 6.4 * s, 0, 31, 0.7, 10.5, 0.7, BOIS_SOMBRE)
 		for i = 0, 11 do
+			-- Vieille clôture : piquets de travers, une lisse tombée ici et là
 			local z = 32 + i * 5
-			fantome(bloc("Piquet", 5.4 * s, -0.2, z, 0.35, 2.4, 0.35, BOIS_SOMBRE))
-			fantome(bloc("Lisse", 5.4 * s, 1.4, z + 2.5, 0.2, 0.25, 5, BOIS_SOMBRE))
+			local piquet = fantome(bloc("Piquet", 5.4 * s, -0.8, z, 0.34, 2.9 + (i * 7 % 4) * 0.12, 0.34, BOIS_SOMBRE, M.Wood, nil, nil, "Wood Floor Rough MV"))
+			piquet.CFrame *= CFrame.Angles(math.rad((i * 37 + s * 11) % 13 - 6), 0, math.rad((i * 53) % 15 - 7))
+			for n, h in { 0.55, 1.35 } do
+				local lisse = fantome(bloc("Lisse", 5.4 * s, h, z + 2.5, 0.16, 0.3, 5.1, BOIS_SOMBRE, M.Wood, nil, nil, "Wood Floor Rough MV"))
+				if (i * 5 + n * 3 + s) % 7 == 0 then
+					lisse.CFrame = CFrame.new(5.4 * s, 0.55, z + 2.4) * CFrame.Angles(math.rad(13), 0, 0)
+				end
+			end
 		end
 	end
 	-- Limites invisibles
@@ -983,12 +1026,68 @@ local function jardin()
 		bloc("Limite", l[1], -1, l[2], l[3], 30, l[4], NOIR, nil, decor).Transparency = 1
 	end
 	local alea = Random.new(3)
-	for i = 1, 46 do -- arbres morts
-		local x, z = alea:NextNumber(-85, 85), alea:NextNumber(-70, 118)
-		if math.abs(x) > 14 and not (math.abs(x) < 46 and z < 34 and z > -40) then
-			local h = alea:NextNumber(16, 30)
-			modele("Meshes/Dogwood Trees 01_Trunk", x, -0.8, z, i * 47, h * 0.8, h, h * 0.8)
+	local function libre(x, z)
+		return not (math.abs(x) < 46 and z < 36 and z > -40)
+	end
+	for i = 1, 78 do -- forêt morte, plus dense au fond
+		local x, z = alea:NextNumber(-100, 100), alea:NextNumber(-78, 134)
+		if (math.abs(x) > 14 or z > 104) and libre(x, z) then
+			local h = alea:NextNumber(17, 34)
+			modele("Meshes/Dogwood Trees 01_Trunk", x, relief(x, z) - 0.8, z, i * 47, h * alea:NextNumber(0.6, 0.9), h, h * alea:NextNumber(0.6, 0.9))
 		end
+	end
+	for i = 1, 74 do -- sous-bois
+		local x, z = alea:NextNumber(-46, 46), alea:NextNumber(34, 112)
+		if (math.abs(x) > 8.5 or z > 98) and libre(x, z) then
+			local y, t, genre = relief(x, z) - 0.25, alea:NextNumber(0.7, 1.25), i % 7
+			if genre == 0 then
+				modele("BranchVar01", x, y, z, i * 61, 7 * t, 1 * t, 3.4 * t)
+			elseif genre <= 2 then
+				modele("RhododendronVar01_Wet", x, y, z, i * 83, 5 * t, 3.4 * t, 5.4 * t)
+			else
+				modele("Fern_Var01_Wet", x, y, z, i * 71, 6 * t, 2.7 * t, 6.2 * t)
+			end
+		end
+	end
+	for _, c in { { -14, 44 }, { 14, 52 }, { -14, 66 }, { 14, 78 }, { 0, 100 }, { -28, 40 }, { 28, 40 } } do -- brume au ras du sol
+		local nappe = fantome(bloc("Brume", c[1], 0, c[2], 26, 0.2, 14, NOIR))
+		nappe.Transparency = 1
+		local e = Instance.new("ParticleEmitter")
+		e.Texture = "rbxasset://textures/particles/smoke_main.dds"
+		e.Color = ColorSequence.new(rgb(150, 156, 172))
+		e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.4, 0.93), NumberSequenceKeypoint.new(1, 1) })
+		e.Size = NumberSequence.new(9)
+		e.Lifetime, e.Rate = NumberRange.new(9, 14), 1.3
+		e.Speed, e.RotSpeed, e.Rotation = NumberRange.new(0.2, 0.6), NumberRange.new(-5, 5), NumberRange.new(0, 360)
+		e.LightInfluence = 1
+		e.Parent = nappe
+	end
+	-- Façade : volets à lamelles, soubassement de pierre, planches d'angle, gouttières
+	local volet = rgb(44, 52, 50)
+	for i, f in { { -20, 0 }, { 20, 0 }, { -20, 13 }, { 0, 13 }, { 20, 13 } } do
+		for _, s in { -1, 1 } do
+			local penche = if (i * 3 + s) % 5 == 0 then 6 * s else 0 -- un volet sur cinq pend de travers
+			local pivot = CFrame.new(f[1] + 4.95 * s, f[2] + 6, 24.68) * CFrame.Angles(0, 0, math.rad(penche))
+			local function piece(x, y, sx, sy, sz, incline)
+				local p = fantome(bloc("Volet", 0, 0, 0, sx, sy, sz, volet, M.Wood, nil, nil, "Wood Floor Rough MV"))
+				p.CFrame = pivot * CFrame.new(x, y, 0) * CFrame.Angles(math.rad(incline or 0), 0, 0)
+			end
+			piece(-0.9, 0, 0.24, 7, 0.22)
+			piece(0.9, 0, 0.24, 7, 0.22)
+			for _, y in { -3.38, 0, 3.38 } do
+				piece(0, y, 1.6, 0.28, 0.22)
+			end
+			for n = 0, 13 do
+				if (n * 5 + i * 3 + s) % 11 ~= 0 then -- lamelles manquantes
+					piece(0, -2.9 + n * 0.45, 1.6, 0.4, 0.06, 32)
+				end
+			end
+		end
+	end
+	for _, s in { -1, 1 } do
+		fantome(bloc("Soubassement", 19.75 * s, -0.5, 24.6, 25.5, 1.9, 0.5, rgb(92, 88, 84), M.Cobblestone))
+		fantome(bloc("Angle", 32.2 * s, 0, 24.6, 0.9, 25, 0.4, rgb(70, 68, 66), M.Wood))
+		fantome(bloc("Descente", 31.2 * s, 0, 24.85, 0.35, 25, 0.35, rgb(52, 50, 50), M.CorrodedMetal))
 	end
 	-- Végétation autour de la maison
 	for i, x in { -29, -11.5, 11.5, 29 } do

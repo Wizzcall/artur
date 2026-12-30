@@ -47,3 +47,6 @@ Tout près, le cœur s'emballe et elle marmonne (phrases dans `Config.Paroles`, 
 
 ## Meubles et matières
 `assets/` contient les modèles 3D et matières des packs gratuits officiels de Roblox (« Duvall Drive » : meubles 10847897579, objets 10840642581, jardin 10840661513, matières 10841357434 ; arbres 6432306802, boîte aux lettres 6370681139). Aucun script n'en est conservé. Pour refaire l'extraction : `lune run tools/extraire <dossier>`.
+
+## La mascotte (nouveau monstre, en cours)
+`tools/mascotte/sculpte.py` sculpte et texture les 13 pièces (`.glb`), `rendu.js` en fait un aperçu. Elles doivent être envoyées à Roblox comme modèles avant d'être branchées dans `Monstre.luau`.

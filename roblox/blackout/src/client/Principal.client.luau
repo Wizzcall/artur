@@ -299,7 +299,7 @@ bouton(menu, { Position = UDim2.new(0, 74, 0.5, 72), Size = UDim2.fromOffset(330
 	boutique.Visible = true
 end)
 -- Luminosité au choix : chaque téléphone affiche le noir différemment
-local LUMINOSITES = { { "normale", 0.45 }, { "claire", 0.95 }, { "très claire", 1.45 } }
+local LUMINOSITES = { { "normale", 0 }, { "claire", 0.4 }, { "très claire", 0.8 } }
 local niveauLumiere, exposition = 1, LUMINOSITES[1][2]
 local boutonLumiere
 boutonLumiere = bouton(menu, { Position = UDim2.new(0, 74, 0.5, 148), Size = UDim2.fromOffset(330, 58), Text = "Luminosité : normale", TextSize = 25 }, false, function()
@@ -608,7 +608,7 @@ local function fantome(props)
 end
 local support = fantome({ Transparency = 1, Size = Vector3.new(0.2, 0.2, 0.2) })
 local faisceau = creer("SpotLight", { Face = Enum.NormalId.Front, Shadows = true, Color = Color3.fromRGB(255, 240, 214) }, support)
-local halo = creer("PointLight", { Range = 18, Brightness = 0.7, Color = Color3.fromRGB(255, 240, 214) }, support)
+local halo = creer("PointLight", { Range = 9, Brightness = 0.25, Color = Color3.fromRGB(255, 240, 214) }, support)
 
 -- Poussière en suspension, visible dans le faisceau de la lampe
 local air = fantome({ Transparency = 1, Size = Vector3.new(26, 12, 26) })
@@ -756,9 +756,9 @@ RunService.RenderStepped:Connect(function(dt)
 	local clignote = t < clignoteJusqua
 	local allumee = joue and workspace:GetAttribute("LampeTrouvee") == true and not (clignote and math.sin(t * 19) > 0.2)
 	faisceau.Enabled, halo.Enabled = allumee, allumee
-	faisceau.Range = 50 + attribut("Lampe", 0) * 6
+	faisceau.Range = 40 + attribut("Lampe", 0) * 6
 	faisceau.Angle = if super then 88 else 60
-	faisceau.Brightness = (if super then 6 else 4) * (if cache then 0.3 else 1)
+	faisceau.Brightness = (if super then 4.6 else 3) * (if cache then 0.3 else 1)
 
 	-- Dedans ou dehors ?
 	local oeil = camera.CFrame.Position
@@ -821,7 +821,7 @@ RunService.RenderStepped:Connect(function(dt)
 	local rouge = Color3.new(peur * 0.32, 0, 0)
 	for _, b in bordures do
 		b.BackgroundColor3 = rouge
-		b.BackgroundTransparency = if cache then 0.12 else 0.55 - peur * 0.5
+		b.BackgroundTransparency = if cache then 0.12 else 0.3 - peur * 0.3
 	end
 
 	secousse = math.max(0, secousse - dt)

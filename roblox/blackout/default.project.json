@@ -29,22 +29,28 @@
       "$properties": {
         "StreamingEnabled": false,
         "FallenPartsDestroyHeight": -900
+      },
+      "Terrain": {
+        "$className": "Terrain",
+        "$properties": {
+          "Decoration": true
+        }
       }
     },
     "Lighting": {
       "$properties": {
         "Technology": "Future",
         "ClockTime": 0,
-        "Brightness": 0.8,
+        "Brightness": 0.35,
         "Ambient": [
-          0.17,
-          0.15,
-          0.135
+          0.055,
+          0.046,
+          0.042
         ],
         "OutdoorAmbient": [
-          0.15,
-          0.165,
-          0.23
+          0.06,
+          0.068,
+          0.11
         ],
         "EnvironmentDiffuseScale": 0,
         "EnvironmentSpecularScale": 0.35,
@@ -54,9 +60,8 @@
           0.025,
           0.04
         ],
-        "FogStart": 40,
-        "FogEnd": 230,
-        "ExposureCompensation": 0.45
+        "FogStart": 25,
+        "FogEnd": 170
       }
     },
     "ServerStorage": {

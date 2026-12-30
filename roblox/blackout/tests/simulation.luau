@@ -191,6 +191,12 @@ local RESERVE = process.args[1] == "reserve"
 roblox.implementMethod("Player", "GetJoinData", function()
 	return if RESERVE then { TeleportData = { Difficulte = "Difficile", Nombre = 2 } } else {}
 end)
+local voxels = 0
+roblox.implementMethod("Terrain", "SetMaterialColor", function() end)
+roblox.implementMethod("Terrain", "WriteVoxels", function(_, region, res, mat, occ)
+	assert(res == 4 and #mat * 4 == region.Size.X and #mat[1] * 4 == region.Size.Y and #mat[1][1] * 4 == region.Size.Z, "dimensions du terrain")
+	voxels = #mat * #mat[1] * #mat[1][1]
+end)
 local departs = {} -- téléportations demandées
 local panneTeleport = false
 roblox.implementMethod("TeleportOptions", "SetTeleportData", function(o, d) departs.donnees = d end)
@@ -274,6 +280,7 @@ local function executer(script)
 	end }
 	env.TweenInfo = { new = function(...) return { ... } end }
 	env.RaycastParams = { new = function() return {} end }
+	env.Region3 = roblox.Region3
 	env.Random = { new = function()
 		return {
 			NextNumber = function(_, a, b) return a + math.random() * (b - a) end,
@@ -699,6 +706,7 @@ print("Chapitre 1")
 agir(a, "Lancer")
 verifier("impossible de lancer depuis le menu", a:GetAttribute("Statut") == "Menu")
 agir(a, "Jouer")
+verifier("terrain extérieur écrit", voxels > 1000)
 verifier("salle d'attente", a:GetAttribute("Statut") == "Hall" and ra.CFrame.Position.X > 350 and ws:GetAttribute("Chapitre") == 0)
 local function monter(r, i, dx)
 	r.Anchored = false

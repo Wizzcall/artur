@@ -3,27 +3,26 @@
     <Properties>
       <string name="Name">Lighting</string>
       <Color3 name="Ambient">
-        <R>0.17</R>
-        <G>0.15</G>
-        <B>0.135</B>
+        <R>0.055</R>
+        <G>0.046</G>
+        <B>0.042</B>
       </Color3>
-      <float name="Brightness">0.8</float>
+      <float name="Brightness">0.35</float>
       <float name="ClockTime">0</float>
       <float name="EnvironmentDiffuseScale">0</float>
       <float name="EnvironmentSpecularScale">0.35</float>
-      <float name="ExposureCompensation">0.45</float>
       <Color3 name="FogColor">
         <R>0.02</R>
         <G>0.025</G>
         <B>0.04</B>
       </Color3>
-      <float name="FogEnd">230</float>
-      <float name="FogStart">40</float>
+      <float name="FogEnd">170</float>
+      <float name="FogStart">25</float>
       <bool name="GlobalShadows">true</bool>
       <Color3 name="OutdoorAmbient">
-        <R>0.15</R>
-        <G>0.165</G>
-        <B>0.23</B>
+        <R>0.06</R>
+        <G>0.068</G>
+        <B>0.11</B>
       </Color3>
       <token name="Technology">4</token>
     </Properties>
@@ -1661,7 +1660,7 @@ local function lampe(x, y, z, portee, lustre)
 	local ampoule = boule(fantome(bloc("Lustre", x, y - haut + (if lustre then 0.9 else 0.35), z, 0.42, 0.42, 0.42, rgb(255, 214, 150), M.Neon)))
 	ampoule.CastShadow = false
 	table.insert(ampoules, { ampoule, rgb(255, 214, 150), M.Glass, rgb(70, 64, 56), true })
-	table.insert(lumieresFixes, source(ampoule, rgb(255, 200, 142), (portee or 26) + 8, 1.35))
+	table.insert(lumieresFixes, source(ampoule, rgb(255, 186, 118), portee or 26, 0.75))
 end
 -- Lampe à abat-jour : la vraie source d'ambiance. `y` : dessus du meuble.
 local function abatJour(x, y, z, echelle, nom)
@@ -1678,7 +1677,7 @@ local function abatJour(x, y, z, echelle, nom)
 	local coeur = fantome(boule(bloc("Ampoule", x, y + 2 * e, z, 0.3, 0.3, 0.3, rgb(255, 220, 160), M.Neon)))
 	coeur.CastShadow = false
 	table.insert(ampoules, { coeur, rgb(255, 220, 160), M.Glass, rgb(120, 110, 90), false })
-	table.insert(lumieresPetites, source(coeur, rgb(255, 176, 104), 26, 2.1))
+	table.insert(lumieresPetites, source(coeur, rgb(255, 158, 78), 20, 1.6))
 end
 -- Bougie : ne s'éteint jamais, même pendant la coupure
 local function bougie(x, y, z, h)
@@ -1687,7 +1686,7 @@ local function bougie(x, y, z, h)
 	local flamme = fantome(boule(bloc("Flamme", x, y + haut * 0.92, z, 0.11, 0.3, 0.11, rgb(255, 186, 86), M.Neon)))
 	flamme.CastShadow = false
 	local l = Instance.new("PointLight")
-	l.Color, l.Range, l.Brightness = rgb(255, 152, 72), 16, 1.2
+	l.Color, l.Range, l.Brightness = rgb(255, 140, 56), 12, 0.9
 	l.Parent = flamme
 	flamme:AddTag("Bougie")
 end
@@ -2119,20 +2118,63 @@ local function finitions()
 	radiateur(-19.6, 13, 22.9, 0)
 end
 
-local function jardin()
-	local herbe, terre = rgb(46, 56, 38), rgb(120, 112, 102)
-	for _, r in { { -110, 110, 24.5, 130 }, { -110, 110, -90, -28.5 }, { -110, -32.5, -28.5, 24.5 }, { 32.5, 110, -28.5, 24.5 } } do
-		dalle(r[1], r[2], r[3], r[4], -0.2, herbe, M.Grass, 2)
+-- Hauteur du terrain : plat et boueux près de l'allée, vallonné au loin
+local function relief(x, z)
+	local ondule = math.noise(x / 14, z / 14, 3.7)
+	local allee = math.clamp((math.abs(x) - 6) / 5, 0, 1)
+	local bord = math.max(math.abs(x) - 26, z - 98, -34 - z, 0)
+	return -0.65 + allee * (0.85 + ondule * 0.55) + math.min(bord, 60) * (0.09 + ondule * 0.07)
+end
+
+-- Vrai terrain Roblox : son herbe 3D ondule au vent. On laisse un vide autour de la maison et de la cave.
+local function terrain()
+	local T = workspace.Terrain
+	local HERBE, FEUILLES, BOUE = M.Grass, M.LeafyGrass, M.Mud
+	T:SetMaterialColor(HERBE, rgb(62, 68, 44))
+	T:SetMaterialColor(FEUILLES, rgb(72, 62, 42))
+	T:SetMaterialColor(BOUE, rgb(58, 46, 36))
+	local x0, y0, z0, nx, ny, nz = -124, -12, -104, 62, 7, 64
+	local mat, occ = table.create(nx), table.create(nx)
+	for i = 1, nx do
+		local x = x0 + i * 4 - 2
+		mat[i], occ[i] = table.create(ny), table.create(ny)
+		for j = 1, ny do
+			mat[i][j], occ[i][j] = table.create(nz), table.create(nz)
+			for k = 1, nz do
+				local z = z0 + k * 4 - 2
+				local maison_ = math.abs(x) < 39 and z > -35 and z < 33
+				local o = if maison_ then 0 else math.clamp((relief(x, z) - (y0 + (j - 1) * 4)) / 4, 0, 1)
+				local tache = math.noise(x / 9, z / 9, 8.1)
+				occ[i][j][k] = o
+				mat[i][j][k] = if o <= 0 then M.Air elseif math.abs(x) < 8 and z > 24 or tache > 0.42 then BOUE elseif tache < -0.12 then FEUILLES else HERBE
+			end
+		end
 	end
-	bloc("Allee", 0, -0.25, 58, 7, 0.2, 66, terre, M.Asphalt, nil, nil, "Gravel MV")
+	T:WriteVoxels(Region3.new(Vector3.new(x0, y0, z0), Vector3.new(x0 + nx * 4, y0 + ny * 4, z0 + nz * 4)), 4, mat, occ)
+end
+
+local function jardin()
+	terrain()
+	local herbe, terre = rgb(74, 62, 50), rgb(112, 104, 96)
+	for _, r in { { -110, 110, 24.5, 130 }, { -110, 110, -90, -28.5 }, { -110, -32.5, -28.5, 24.5 }, { 32.5, 110, -28.5, 24.5 } } do
+		dalle(r[1], r[2], r[3], r[4], -0.2, herbe, M.Mud, 2, "Mud MV")
+	end
+	bloc("Allee", 0, -0.25, 58, 7, 0.2, 66, terre, M.Asphalt, nil, nil, "Gravel Puddle MV")
 	bloc("Perron", 0, -0.4, 28, 14, 0.4, 7, rgb(112, 84, 62), M.Wood, nil, nil, "Wood Floor Rough MV")
 	bloc("Auvent", 0, 10.5, 28, 15, 0.5, 8, rgb(44, 40, 42), M.RoofShingles)
 	for _, s in { -1, 1 } do
 		bloc("Poteau", 6.4 * s, 0, 31, 0.7, 10.5, 0.7, BOIS_SOMBRE)
 		for i = 0, 11 do
+			-- Vieille clôture : piquets de travers, une lisse tombée ici et là
 			local z = 32 + i * 5
-			fantome(bloc("Piquet", 5.4 * s, -0.2, z, 0.35, 2.4, 0.35, BOIS_SOMBRE))
-			fantome(bloc("Lisse", 5.4 * s, 1.4, z + 2.5, 0.2, 0.25, 5, BOIS_SOMBRE))
+			local piquet = fantome(bloc("Piquet", 5.4 * s, -0.8, z, 0.34, 2.9 + (i * 7 % 4) * 0.12, 0.34, BOIS_SOMBRE, M.Wood, nil, nil, "Wood Floor Rough MV"))
+			piquet.CFrame *= CFrame.Angles(math.rad((i * 37 + s * 11) % 13 - 6), 0, math.rad((i * 53) % 15 - 7))
+			for n, h in { 0.55, 1.35 } do
+				local lisse = fantome(bloc("Lisse", 5.4 * s, h, z + 2.5, 0.16, 0.3, 5.1, BOIS_SOMBRE, M.Wood, nil, nil, "Wood Floor Rough MV"))
+				if (i * 5 + n * 3 + s) % 7 == 0 then
+					lisse.CFrame = CFrame.new(5.4 * s, 0.55, z + 2.4) * CFrame.Angles(math.rad(13), 0, 0)
+				end
+			end
 		end
 	end
 	-- Limites invisibles
@@ -2140,12 +2182,68 @@ local function jardin()
 		bloc("Limite", l[1], -1, l[2], l[3], 30, l[4], NOIR, nil, decor).Transparency = 1
 	end
 	local alea = Random.new(3)
-	for i = 1, 46 do -- arbres morts
-		local x, z = alea:NextNumber(-85, 85), alea:NextNumber(-70, 118)
-		if math.abs(x) > 14 and not (math.abs(x) < 46 and z < 34 and z > -40) then
-			local h = alea:NextNumber(16, 30)
-			modele("Meshes/Dogwood Trees 01_Trunk", x, -0.8, z, i * 47, h * 0.8, h, h * 0.8)
+	local function libre(x, z)
+		return not (math.abs(x) < 46 and z < 36 and z > -40)
+	end
+	for i = 1, 78 do -- forêt morte, plus dense au fond
+		local x, z = alea:NextNumber(-100, 100), alea:NextNumber(-78, 134)
+		if (math.abs(x) > 14 or z > 104) and libre(x, z) then
+			local h = alea:NextNumber(17, 34)
+			modele("Meshes/Dogwood Trees 01_Trunk", x, relief(x, z) - 0.8, z, i * 47, h * alea:NextNumber(0.6, 0.9), h, h * alea:NextNumber(0.6, 0.9))
 		end
+	end
+	for i = 1, 74 do -- sous-bois
+		local x, z = alea:NextNumber(-46, 46), alea:NextNumber(34, 112)
+		if (math.abs(x) > 8.5 or z > 98) and libre(x, z) then
+			local y, t, genre = relief(x, z) - 0.25, alea:NextNumber(0.7, 1.25), i % 7
+			if genre == 0 then
+				modele("BranchVar01", x, y, z, i * 61, 7 * t, 1 * t, 3.4 * t)
+			elseif genre <= 2 then
+				modele("RhododendronVar01_Wet", x, y, z, i * 83, 5 * t, 3.4 * t, 5.4 * t)
+			else
+				modele("Fern_Var01_Wet", x, y, z, i * 71, 6 * t, 2.7 * t, 6.2 * t)
+			end
+		end
+	end
+	for _, c in { { -14, 44 }, { 14, 52 }, { -14, 66 }, { 14, 78 }, { 0, 100 }, { -28, 40 }, { 28, 40 } } do -- brume au ras du sol
+		local nappe = fantome(bloc("Brume", c[1], 0, c[2], 26, 0.2, 14, NOIR))
+		nappe.Transparency = 1
+		local e = Instance.new("ParticleEmitter")
+		e.Texture = "rbxasset://textures/particles/smoke_main.dds"
+		e.Color = ColorSequence.new(rgb(150, 156, 172))
+		e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.4, 0.93), NumberSequenceKeypoint.new(1, 1) })
+		e.Size = NumberSequence.new(9)
+		e.Lifetime, e.Rate = NumberRange.new(9, 14), 1.3
+		e.Speed, e.RotSpeed, e.Rotation = NumberRange.new(0.2, 0.6), NumberRange.new(-5, 5), NumberRange.new(0, 360)
+		e.LightInfluence = 1
+		e.Parent = nappe
+	end
+	-- Façade : volets à lamelles, soubassement de pierre, planches d'angle, gouttières
+	local volet = rgb(44, 52, 50)
+	for i, f in { { -20, 0 }, { 20, 0 }, { -20, 13 }, { 0, 13 }, { 20, 13 } } do
+		for _, s in { -1, 1 } do
+			local penche = if (i * 3 + s) % 5 == 0 then 6 * s else 0 -- un volet sur cinq pend de travers
+			local pivot = CFrame.new(f[1] + 4.95 * s, f[2] + 6, 24.68) * CFrame.Angles(0, 0, math.rad(penche))
+			local function piece(x, y, sx, sy, sz, incline)
+				local p = fantome(bloc("Volet", 0, 0, 0, sx, sy, sz, volet, M.Wood, nil, nil, "Wood Floor Rough MV"))
+				p.CFrame = pivot * CFrame.new(x, y, 0) * CFrame.Angles(math.rad(incline or 0), 0, 0)
+			end
+			piece(-0.9, 0, 0.24, 7, 0.22)
+			piece(0.9, 0, 0.24, 7, 0.22)
+			for _, y in { -3.38, 0, 3.38 } do
+				piece(0, y, 1.6, 0.28, 0.22)
+			end
+			for n = 0, 13 do
+				if (n * 5 + i * 3 + s) % 11 ~= 0 then -- lamelles manquantes
+					piece(0, -2.9 + n * 0.45, 1.6, 0.4, 0.06, 32)
+				end
+			end
+		end
+	end
+	for _, s in { -1, 1 } do
+		fantome(bloc("Soubassement", 19.75 * s, -0.5, 24.6, 25.5, 1.9, 0.5, rgb(92, 88, 84), M.Cobblestone))
+		fantome(bloc("Angle", 32.2 * s, 0, 24.6, 0.9, 25, 0.4, rgb(70, 68, 66), M.Wood))
+		fantome(bloc("Descente", 31.2 * s, 0, 24.85, 0.35, 25, 0.35, rgb(52, 50, 50), M.CorrodedMetal))
 	end
 	-- Végétation autour de la maison
 	for i, x in { -29, -11.5, 11.5, 29 } do
@@ -91326,7 +91424,7 @@ bouton(menu, { Position = UDim2.new(0, 74, 0.5, 72), Size = UDim2.fromOffset(330
 	boutique.Visible = true
 end)
 -- Luminosité au choix : chaque téléphone affiche le noir différemment
-local LUMINOSITES = { { "normale", 0.45 }, { "claire", 0.95 }, { "très claire", 1.45 } }
+local LUMINOSITES = { { "normale", 0 }, { "claire", 0.4 }, { "très claire", 0.8 } }
 local niveauLumiere, exposition = 1, LUMINOSITES[1][2]
 local boutonLumiere
 boutonLumiere = bouton(menu, { Position = UDim2.new(0, 74, 0.5, 148), Size = UDim2.fromOffset(330, 58), Text = "Luminosité : normale", TextSize = 25 }, false, function()
@@ -91635,7 +91733,7 @@ local function fantome(props)
 end
 local support = fantome({ Transparency = 1, Size = Vector3.new(0.2, 0.2, 0.2) })
 local faisceau = creer("SpotLight", { Face = Enum.NormalId.Front, Shadows = true, Color = Color3.fromRGB(255, 240, 214) }, support)
-local halo = creer("PointLight", { Range = 18, Brightness = 0.7, Color = Color3.fromRGB(255, 240, 214) }, support)
+local halo = creer("PointLight", { Range = 9, Brightness = 0.25, Color = Color3.fromRGB(255, 240, 214) }, support)
 
 -- Poussière en suspension, visible dans le faisceau de la lampe
 local air = fantome({ Transparency = 1, Size = Vector3.new(26, 12, 26) })
@@ -91783,9 +91881,9 @@ RunService.RenderStepped:Connect(function(dt)
 	local clignote = t < clignoteJusqua
 	local allumee = joue and workspace:GetAttribute("LampeTrouvee") == true and not (clignote and math.sin(t * 19) > 0.2)
 	faisceau.Enabled, halo.Enabled = allumee, allumee
-	faisceau.Range = 50 + attribut("Lampe", 0) * 6
+	faisceau.Range = 40 + attribut("Lampe", 0) * 6
 	faisceau.Angle = if super then 88 else 60
-	faisceau.Brightness = (if super then 6 else 4) * (if cache then 0.3 else 1)
+	faisceau.Brightness = (if super then 4.6 else 3) * (if cache then 0.3 else 1)
 
 	-- Dedans ou dehors ?
 	local oeil = camera.CFrame.Position
@@ -91848,7 +91946,7 @@ RunService.RenderStepped:Connect(function(dt)
 	local rouge = Color3.new(peur * 0.32, 0, 0)
 	for _, b in bordures do
 		b.BackgroundColor3 = rouge
-		b.BackgroundTransparency = if cache then 0.12 else 0.55 - peur * 0.5
+		b.BackgroundTransparency = if cache then 0.12 else 0.3 - peur * 0.3
 	end
 
 	secousse = math.max(0, secousse - dt)
@@ -92289,6 +92387,12 @@ return Voix
       <bool name="NeedsPivotMigration">false</bool>
       <bool name="StreamingEnabled">false</bool>
     </Properties>
+    <Item class="Terrain" referent="1251">
+      <Properties>
+        <string name="Name">Terrain</string>
+        <bool name="Decoration">true</bool>
+      </Properties>
+    </Item>
   </Item>
   <SharedStrings>
     <SharedString md5="AUY7pRAJQkHDu6cuu+V+7g==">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AAAAHwAAAB8AAAA6AAAAIAAAACAAAAA5AAAAIQAAACAAAAA6AAAAOwAAACAAAAA7AAAAOQAAACIAAAA3AAAAPAAAACIAAAA8AAAAIwAAACMAAAA8AAAAPQAAACMAAAA9AAAAPgAAACMAAAA+AAAAJAAAACQAAAA+AAAAJQAAACUAAAA/AAAAQAAAACUAAABAAAAAQQAAACUAAABBAAAAJgAAACUAAAA+AAAAPwAAACYAAABBAAAAQAAAACYAAABAAAAAJwAAACcAAABAAAAAKAAAACgAAABAAAAAKQAAACkAAABAAAAAQgAAACkAAABCAAAAQwAAACkAAABDAAAAKgAAACoAAABDAAAAKwAAACsAAABDAAAARAAAACsAAABEAAAARQAAACsAAABFAAAALAAAACwAAABFAAAALQAAAC0AAABFAAAALgAAAC4AAABFAAAALwAAAC8AAABFAAAARgAAAC8AAABGAAAARwAAAC8AAABHAAAAMAAAADAAAABHAAAAMQAAADEAAABHAAAASAAAADEAAABIAAAASQAAADEAAABJAAAAMgAAADIAAABJAAAAOgAAADMAAABKAAAASwAAADMAAABLAAAANAAAADMAAAA4AAAATAAAADMAAABMAAAASgAAADQAAABLAAAANQAAADUAAABNAAAATgAAADUAAABOAAAATwAAADUAAABPAAAAUAAAADUAAABQAAAANgAAADUAAABLAAAAUQAAADUAAABRAAAAUgAAADUAAABSAAAATQAAADYAAABQAAAANwAAADcAAABQAAAAUwAAADcAAABTAAAAVAAAADcAAABUAAAAPQAAADcAAAA9AAAAPAAAADgAAAA5AAAATAAAADkAAAA7AAAAVQAAADkAAABVAAAAVgAAADkAAABWAAAAVwAAADkAAABXAAAAWAAAADkAAABYAAAAWQAAADkAAABZAAAAWgAAADkAAABaAAAATAAAADoAAABJAAAASAAAADoAAABIAAAAWwAAADoAAABbAAAAXAAAADoAAABcAAAAVQAAADoAAABVAAAAOwAAAD0AAABUAAAAPgAAAD4AAABdAAAAXgAAAD4AAABeAAAAXwAAAD4AAABfAAAAPwAAAD4AAABUAAAAYAAAAD4AAABgAAAAYQAAAD4AAABhAAAAYgAAAD4AAABiAAAAXQAAAD8AAABfAAAAYwAAAD8AAABjAAAAQAAAAEAAAABkAAAAQgAAAEAAAABjAAAAZQAAAEAAAABlAAAAZAAAAEIAAABkAAAAQwAAAEMAAABkAAAAZgAAAEMAAABmAAAAZwAAAEMAAABnAAAAaAAAAEMAAABoAAAAaQAAAEMAAABpAAAAagAAAEMAAABqAAAAawAAAEMAAABrAAAARAAAAEQAAABrAAAARQAAAEUAAABsAAAAbQAAAEUAAABtAAAARgAAAEUAAABrAAAAbAAAAEYAAABtAAAAbgAAAEYAAABuAAAARwAAAEcAAABuAAAAbwAAAEcAAABvAAAAcAAAAEcAAABwAAAAcQAAAEcAAABxAAAAcgAAAEcAAAByAAAAcwAAAEcAAABzAAAAWwAAAEcAAABbAAAASAAAAEoAAAB0AAAAdQAAAEoAAAB1AAAASwAAAEoAAABMAAAAdgAAAEoAAAB2AAAAdAAAAEsAAAB1AAAAUQAAAEwAAABaAAAAdgAAAE0AAABSAAAAdwAAAE0AAAB3AAAAeAAAAE0AAAB4AAAATgAAAE4AAAB4AAAAeQAAAE4AAAB5AAAAegAAAE4AAAB6AAAATwAAAE8AAAB6AAAAUAAAAFAAAAB6AAAAUwAAAFEAAAB3AAAAUgAAAFEAAAB1AAAAdAAAAFEAAAB0AAAAdwAAAFMAAAB6AAAAewAAAFMAAAB7AAAAVAAAAFQAAAB7AAAAYAAAAFUAAABcAAAAfAAAAFUAAAB8AAAAVgAAAFYAAAB8AAAAfQAAAFYAAAB9AAAAVwAAAFcAAAB9AAAAfgAAAFcAAAB+AAAAfwAAAFcAAAB/AAAAWAAAAFgAAAB/AAAAgAAAAFgAAACAAAAAWQAAAFkAAACAAAAAWgAAAFoAAACAAAAAdAAAAFoAAAB0AAAAdgAAAFsAAABzAAAAfAAAAFsAAAB8AAAAXAAAAF0AAABiAAAAgQAAAF0AAACBAAAAggAAAF0AAACCAAAAgwAAAF0AAACDAAAAXgAAAF4AAACDAAAAYwAAAF4AAABjAAAAXwAAAGAAAAB7AAAAegAAAGAAAAB6AAAAYQAAAGEAAACEAAAAgQAAAGEAAACBAAAAYgAAAGEAAAB6AAAAhAAAAGMAAACDAAAAZQAAAGQAAABlAAAAhQAAAGQAAACFAAAAZgAAAGUAAACDAAAAhQAAAGYAAACFAAAAgwAAAGYAAACDAAAAhgAAAGYAAACGAAAAZwAAAGcAAACGAAAAaAAAAGgAAACHAAAAaQAAAGgAAACGAAAAiAAAAGgAAACIAAAAhwAAAGkAAACHAAAAagAAAGoAAACJAAAAawAAAGoAAACHAAAAigAAAGoAAACKAAAAiQAAAGsAAACJAAAAbAAAAGwAAACJAAAAigAAAGwAAACKAAAAbQAAAG0AAACKAAAAbwAAAG0AAABvAAAAbgAAAG8AAACKAAAAcAAAAHAAAACKAAAAiwAAAHAAAACLAAAAjAAAAHAAAACMAAAAcQAAAHEAAACMAAAAcgAAAHIAAACMAAAAjQAAAHIAAACNAAAAfAAAAHIAAAB8AAAAcwAAAHQAAACAAAAAjgAAAHQAAACOAAAAjwAAAHQAAACPAAAAkAAAAHQAAACQAAAAkQAAAHQAAACRAAAAkgAAAHQAAACSAAAAdwAAAHcAAACSAAAAeAAAAHgAAACSAAAAkQAAAHgAAACRAAAAkwAAAHgAAACTAAAAlAAAAHgAAACUAAAAlQAAAHgAAACVAAAAlgAAAHgAAACWAAAAlwAAAHgAAACXAAAAeQAAAHkAAACXAAAAegAAAHoAAACXAAAAmAAAAHoAAACYAAAAmQAAAHoAAACZAAAAhAAAAHwAAACNAAAAmgAAAHwAAACaAAAAmwAAAHwAAACbAAAAnAAAAHwAAACcAAAAfgAAAHwAAAB+AAAAfQAAAH4AAACcAAAAfwAAAH8AAACcAAAAnQAAAH8AAACdAAAAngAAAH8AAACeAAAAnwAAAH8AAACfAAAAjwAAAH8AAACPAAAAjgAAAH8AAACOAAAAgAAAAIEAAACgAAAAoQAAAIEAAAChAAAAogAAAIEAAACiAAAAowAAAIEAAACjAAAApAAAAIEAAACkAAAAggAAAIEAAACEAAAAoAAAAIIAAACkAAAAgwAAAIMAAACkAAAApQAAAIMAAAClAAAApgAAAIMAAACmAAAApwAAAIMAAACnAAAAhgAAAIQAAACZAAAAoAAAAIYAAACnAAAAiAAAAIcAAACIAAAAqAAAAIcAAACoAAAAigAAAIgAAACnAAAApgAAAIgAAACmAAAAqQAAAIgAAACpAAAAqgAAAIgAAACqAAAAqwAAAIgAAACrAAAArAAAAIgAAACsAAAAqAAAAIoAAACtAAAAiwAAAIoAAACoAAAArAAAAIoAAACsAAAArgAAAIoAAACuAAAArQAAAIsAAACtAAAAjAAAAIwAAACtAAAArwAAAIwAAACvAAAAsAAAAIwAAACwAAAAsQAAAIwAAACxAAAAsgAAAIwAAACyAAAAjQAAAI0AAACyAAAAmgAAAI8AAACfAAAAswAAAI8AAACzAAAAkAAAAJAAAACzAAAAkQAAAJEAAACzAAAAkwAAAJMAAACzAAAAlAAAAJQAAACzAAAAtAAAAJQAAAC0AAAAtQAAAJQAAAC1AAAAlQAAAJUAAAC1AAAAlwAAAJUAAACXAAAAlgAAAJcAAAC1AAAAmAAAAJgAAAC1AAAAmQAAAJkAAAC1AAAAoQAAAJkAAAChAAAAoAAAAJoAAACyAAAAsQAAAJoAAACxAAAAtgAAAJoAAAC2AAAAmwAAAJsAAAC2AAAAnAAAAJwAAAC2AAAAnQAAAJ0AAAC2AAAAngAAAJ4AAAC3AAAAswAAAJ4AAACzAAAAnwAAAJ4AAAC2AAAAtwAAAKEAAAC1AAAAogAAAKIAAAC1AAAAuAAAAKIAAAC4AAAAuQAAAKIAAAC5AAAAowAAAKMAAAC5AAAApAAAAKQAAAC5AAAApQAAAKUAAAC5AAAApgAAAKYAAAC5AAAAqQAAAKkAAAC5AAAAqgAAAKoAAAC5AAAAugAAAKoAAAC6AAAAuwAAAKoAAAC7AAAAqwAAAKsAAAC7AAAArAAAAKwAAAC7AAAArgAAAK0AAACuAAAAuwAAAK0AAAC7AAAArwAAAK8AAAC7AAAAsAAAALAAAAC2AAAAsQAAALAAAAC7AAAAvAAAALAAAAC8AAAAtgAAALMAAAC3AAAAvQAAALMAAAC9AAAAvgAAALMAAAC+AAAAvwAAALMAAAC/AAAAtAAAALQAAAC/AAAAtQAAALUAAAC/AAAAwAAAALUAAADAAAAAwQAAALUAAADBAAAAuAAAALYAAAC8AAAAwgAAALYAAADCAAAAwwAAALYAAADDAAAAvQAAALYAAAC9AAAAtwAAALgAAADBAAAAxAAAALgAAADEAAAAuQAAALkAAADEAAAAxQAAALkAAADFAAAAxgAAALkAAADGAAAAugAAALoAAADGAAAAuwAAALsAAADHAAAAvAAAALsAAADGAAAAyAAAALsAAADIAAAAxwAAALwAAADHAAAAwgAAAL0AAADDAAAAyQAAAL0AAADJAAAAvgAAAL4AAADJAAAAvwAAAL8AAADJAAAAwAAAAMAAAADJAAAAygAAAMAAAADKAAAAxAAAAMAAAADEAAAAwQAAAMIAAADHAAAAywAAAMIAAADLAAAAwwAAAMMAAADLAAAAyQAAAMQAAADKAAAAyQAAAMQAAADJAAAAxQAAAMUAAADJAAAAxgAAAMYAAADJAAAAyAAAAMcAAADIAAAAyQAAAMcAAADJAAAAywAAAA==</SharedString>
