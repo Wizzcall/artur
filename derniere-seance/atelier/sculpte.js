@@ -32,15 +32,19 @@ for (let r = 1; r < 7; r++) for (const s of [1]) { const y0 = 1.97 - r * .043, w
 cap('cou1', [0, 1.98, -.015], P('cou2'), .06, .043, .05); cap('cou2', P('cou2'), P('tete'), .043, .055, .04);
 for (const s of [-1, 1]) { cap('cou1', [s * .03, 1.99, .045], [s * .036, 2.2, .1], .011, .011, .014, 1); cap('cou1', [s * .05, 1.99, -.01], [s * .045, 2.22, .05], .013, .011, .014, 1); }
 for (let i = 0; i < 6; i++) cap(i < 3 ? 'cou1' : 'cou2', [0, 2.02 + i * .042, -.05 + i * .022], [0, 2.02 + i * .042, -.075 + i * .02], .014, .009, .012, 1);
-// crâne de hérisson : museau étroit, arcades, pommettes ; la mâchoire est un os à part
-cap('tete', [0, 2.44, .1], [0, 2.47, .03], .118, .12, .06, 2); cap('tete', [0, 2.42, .16], [0, 2.38, .27], .092, .06, .05, 2); cap('tete', [0, 2.375, .28], [0, 2.355, .355], .056, .036, .03, 2); boule('tete', [0, 2.372, .385], .031, .01, 5);
+// Tête de mascotte : grosse, ronde, museau court, longues pointes vers l'arrière
+cap('tete', [-.035, 2.475, .05], [.035, 2.475, .05], .158, .158, .06, 2); cap('tete', [0, 2.4, .15], [0, 2.392, .245], .088, .07, .05, 2); boule('tete', [0, 2.428, .322], .021, .008, 5);
 for (const s of [-1, 1]) {
-  cap('tete', [s * .025, 2.475, .222], [s * .1, 2.485, .17], .017, .02, .02, 2); cap('tete', [s * .05, 2.385, .24], [s * .115, 2.405, .13], .02, .024, .02, 2);
-  cap('tete', [s * .105, 2.52, .08], [s * .15, 2.585, .06], .04, .032, .02, 2); cap('tete', [s * .03, 2.39, .3], [s * .02, 2.37, .35], .012, .01, .01, 2);
-  cap('machoire', [s * .082, 2.35, .14], [s * .05, 2.292, .27], .022, .02, .02, 2); cap('machoire', [s * .05, 2.292, .27], [s * .01, 2.284, .33], .022, .017, .02, 2);
+  cap('tete', [s * .06, 2.385, .19], [s * .12, 2.41, .08], .052, .05, .045, 2); cap('tete', [s * .02, 2.545, .2], [s * .125, 2.555, .135], .024, .026, .03, 2);
+  cap('tete', [s * .1, 2.59, .06], [s * .15, 2.715, .035], .05, .012, .03, 2);
+  cap('machoire', [s * .118, 2.34, .09], [s * .078, 2.29, .21], .026, .024, .03, 2); cap('machoire', [s * .078, 2.29, .21], [s * .012, 2.278, .285], .025, .022, .03, 2);
 }
-cap('machoire', [0, 2.29, .2], [0, 2.276, .3], .028, .018, .04, 2);
-const creux = [-1, 1].map(s => ({ c: [s * .064, 2.436, .226], r: [.046, .044, .05] })).concat([-1, 1].map(s => ({ c: [s * .135, 2.565, .1], r: [.022, .032, .03] })), [{ c: [0, 2.325, .27], r: [.055, .022, .13] }]);
+cap('machoire', [0, 2.292, .12], [0, 2.276, .25], .045, .026, .05, 2);
+const pointe = (bn, a, m, b, r0, r1, k = .05) => { let q = null, n = 7; for (let i = 0; i <= n; i++) { const t = i / n, c = a.map((v, x) => (1 - t) ** 2 * v + 2 * t * (1 - t) * m[x] + t * t * b[x]), R = r0 * (1 - t) ** .8 + .004; if (q) cap(bn, q[0], c, q[1], R, i < 3 ? k : .02, 8); q = [c, R]; } };
+pointe('tete', [0, 2.55, -.03], [0, 2.68, -.26], [0, 2.52, -.5], .115); pointe('tete', [0, 2.4, -.04], [0, 2.36, -.27], [0, 2.17, -.39], .1);
+for (const s of [-1, 1]) { pointe('tete', [s * .08, 2.5, -.03], [s * .19, 2.56, -.26], [s * .24, 2.36, -.46], .1); pointe('tete', [s * .09, 2.41, 0], [s * .2, 2.36, -.18], [s * .23, 2.17, -.29], .078); }
+pointe('torse', [0, 1.95, -.08], [0, 1.99, -.26], [0, 1.84, -.4], .062); pointe('dos2', [0, 1.72, -.07], [0, 1.74, -.24], [0, 1.6, -.34], .055);
+const creux = [-1, 1].map(s => ({ c: [s * .071, 2.468, .2], r: [.064, .066, .07] })).concat([-1, 1].map(s => ({ c: [s * .13, 2.65, .085], r: [.024, .05, .034] })), [{ c: [0, 2.325, .2], r: [.115, .02, .14] }]);
 // membres
 for (const [c, s] of [['G', 1], ['D', -1]]) {
   const h = P('cuisse' + c), kn = P('tibia' + c), an = P('pied' + c), to = P('orteil' + c), sh = P('bras' + c), el = P('avant' + c), wr = P('main' + c);
@@ -48,13 +52,13 @@ for (const [c, s] of [['G', 1], ['D', -1]]) {
   boule('tibia' + c, add(kn, 0, 0, .012), .043, .02, 1); cap('tibia' + c, kn, an, .054, .04, .03); cap('tibia' + c, add(V(kn, an, .1), 0, 0, -.03), add(V(kn, an, .5), 0, 0, -.022), .036, .016, .03); cap('tibia' + c, add(kn, 0, 0, .028), add(an, 0, .04, .026), .012, .011, .014, 1);
   cap('pied' + c, an, add(an, 0, -.05, -.03), .032, .03, .02); cap('pied' + c, an, to, .03, .024, .025);
   for (let f = -2; f <= 2; f++) { const a = add(to, f * .017, 0, .0), b = add(a, f * .009, -.004, .075 - Math.abs(f) * .008); cap('orteil' + c, a, b, .0145, .0115, .009, 3); cap('orteil' + c, b, add(b, 0, -.012, .035), .0095, .004, .004, 4); }
-  cap('pied' + c, add(an, 0, .0, -.01), add(an, 0, -.045, -.03), .06, .056, .02, 7); cap('pied' + c, add(an, 0, -.045, -.03), add(to, 0, .012, -.02), .056, .05, .025, 7); cap('orteil' + c, add(to, 0, .012, -.02), add(to, 0, .006, .035), .05, .046, .02, 7);
+  cap('pied' + c, add(an, 0, .0, -.01), add(an, 0, -.04, -.03), .072, .07, .02, 7); cap('pied' + c, add(an, 0, -.045, -.03), add(to, 0, .02, -.02), .068, .07, .03, 7); cap('orteil' + c, add(to, 0, .02, -.02), add(to, 0, .022, .07), .07, .068, .03, 7);
   // épaule, bras interminables
   cap('clav' + c, [s * .02, 1.985, .055], add(sh, 0, .015, .02), .015, .017, .014, 1); cap('clav' + c, [s * .05, 1.96, -.085], [s * .13, 1.8, -.1], .03, .016, .02, 1); cap('clav' + c, [s * .08, 1.95, -.02], sh, .05, .044, .05);
   boule('bras' + c, sh, .055, .035); cap('bras' + c, sh, el, .056, .042, .035); cap('bras' + c, V(sh, el, .2), V(sh, el, .65), .046, .032, .03); cap('bras' + c, add(V(sh, el, .15), 0, 0, .03), add(V(sh, el, .95), 0, 0, .012), .014, .012, .014, 1);
   boule('avant' + c, add(el, 0, 0, -.01), .037, .02, 1); cap('avant' + c, el, V(el, wr, .4), .042, .042, .03); cap('avant' + c, V(el, wr, .4), wr, .04, .031, .03); for (const q of [-.014, .014]) cap('avant' + c, add(V(el, wr, .3), 0, 0, q), add(wr, 0, 0, q), .011, .009, .01, 1);
   // mains
-  cap('main' + c, add(wr, 0, .035, 0), add(wr, 0, .015, 0), .046, .05, .01, 6); cap('main' + c, wr, add(wr, s * .02, -.09, .01), .042, .046, .02, 6);
+  for (let q = 0; q < 9; q++) { const a = q / 9 * Math.PI * 2; boule('main' + c, add(wr, Math.cos(a) * .04, .035, Math.sin(a) * .04), .022, .008, 6); } cap('main' + c, wr, add(wr, s * .02, -.09, .01), .042, .046, .02, 6);
   for (let f = 0; f < 4; f++) { const a = P(`d${f}a` + c), b = P(`d${f}b` + c), e = P(`d${f}c` + c); cap('main' + c, wr, a, .02, .0155, .013, 3); boule(`d${f}a` + c, a, .022, .008, 6); cap(`d${f}a` + c, a, b, .021, .019, .008, 6); boule(`d${f}b` + c, b, .02, .007, 6); cap(`d${f}b` + c, b, e, .0185, .0165, .008, 6); cap(`d${f}c` + c, e, add(e, 0, -.085, .03), .011, .003, .005, 4); }
   { const a = P('pouceA' + c), b = P('pouceB' + c); cap('main' + c, wr, a, .02, .017, .012, 3); cap('pouceA' + c, a, b, .0145, .0125, .01, 3); cap('pouceB' + c, b, add(b, 0, -.075, .045), .0115, .003, .005, 4); }
 }
@@ -68,7 +72,7 @@ function sdf(x, y, z) {
   return d;
 }
 // ---------- Surface nets ----------
-const mn = [-.72, -.02, -.24], mx = [.72, 2.74, .5], N = mn.map((a, i) => Math.ceil((mx[i] - a) / RES) + 1), F = new Float32Array(N[0] * N[1] * N[2]).fill(1), I = (i, j, k) => i + N[0] * (j + N[1] * k), BL = 10;
+const mn = [-.72, -.02, -.54], mx = [.72, 2.74, .5], N = mn.map((a, i) => Math.ceil((mx[i] - a) / RES) + 1), F = new Float32Array(N[0] * N[1] * N[2]).fill(1), I = (i, j, k) => i + N[0] * (j + N[1] * k), BL = 10;
 for (let kk = 0; kk < N[2]; kk += BL) for (let jj = 0; jj < N[1]; jj += BL) for (let ii = 0; ii < N[0]; ii += BL) {
   const c = [ii, jj, kk].map((v, a) => mn[a] + (v + BL / 2) * RES), rad = BL * RES * .87;
   actifs = prims.filter(p => Math.hypot(c[0] - p.c[0], c[1] - p.c[1], c[2] - p.c[2]) - p.R - rad - .07 < 0 && dp(p, ...c) < rad + .07); if (!actifs.length) continue;
@@ -98,10 +102,14 @@ pos.forEach((p, i) => {
   const t = [...w].sort((a, b) => b[1] - a[1]).slice(0, 4), sum = t.reduce((a, b) => a + b[1], 0); let rest = 255; t.forEach(([b, v], k) => { const q = k === t.length - 1 ? rest : Math.min(rest, Math.round(v / sum * 255)); rest -= q; oI[i * 4 + k] = b; oW[i * 4 + k] = q; });
   // pelage nuit, museau pelé, ventre à vif, pieds usés jusqu'à la chair
   const plaie = Math.hypot((x - .16) * .9, (y - 1.77) * .75, (z - .06) * .7);
-  const dos = Math.min(1, Math.max(0, .5 - n[2] * .8)); let c = mix([196, 150, 118], [26, 58, 150], y > 1.2 ? Math.max(dos * 1.5 - .1, (Math.abs(x) - .1) * 14) : 1); if (main.tag === 1) c = mix(c, [186, 164, 142], .5);
-  if (y > 2.2) { c = mix([26, 58, 150], [206, 160, 128], (z - .17) / .1); if (y < 2.345 && Math.abs(n[1]) > .3 && z > .13) c = mix(c, [110, 18, 24], .75); }
-  if (y > 1.4 && y < 2.05 && plaie < .16) c = main.tag === 1 ? [208, 190, 158] : mix(c, [104, 12, 16], (.16 - plaie) / .03); if (main.tag === 6) c = mix([206, 200, 188], [96, 26, 24], Math.max(0, (.9 - y) * 3)); if (main.tag === 7) c = y < .035 ? [196, 190, 176] : Math.abs(z - .03) < .016 ? [190, 184, 170] : z > .125 ? [120, 20, 22] : [148, 74, 20]; if (main.tag === 4) c = [22, 17, 16]; if (main.tag === 5) c = [14, 9, 10];
-  for (const q of creux.slice(0, 2)) { const D = Math.hypot(x - q.c[0], y - q.c[1], (z - q.c[2]) * .8); if (D < .068) c = mix(c, [58, 8, 12], (.068 - D) / .02); }
+  const dos = Math.min(1, Math.max(0, .5 - n[2] * .8)), bleu = [16, 48, 146], chair = [148, 122, 102]; let c = mix(chair, bleu, y > 1.2 ? Math.max(dos * 2 - .3, (Math.abs(x) - .1) * 14) : 1); if (main.tag === 1) c = mix(c, [186, 164, 142], .5);
+  if (Math.abs(x) > .2 && y < 2.05 && main.tag !== 8) c = y > 1.5 ? bleu : mix(bleu, chair, (1.5 - y) / .05);
+  if (y > 2.08 && main.tag !== 8) { const mu = Math.hypot(x * .82, (y - 2.375) * 1.15) < .108 && z > .1; c = mu || (y < 2.33 && z > .02) ? chair : bleu; const o = Math.hypot((Math.abs(x) - .13) * 1.4, (y - 2.65) * .8); if (y > 2.58 && n[2] > .45 && o < .045) c = [150, 92, 84];
+    const L = 2.327 + (Math.abs(x) / .12) ** 2 * .035, f = Math.abs(y - L); if (z > .03 && f < .016) c = mix(c, [74, 6, 9], (.016 - f) / .008); if (z > .02) { const ax = Math.abs(x), N = Math.sin(x * 95) * .5 + Math.sin(x * 211 + y * 9) * .3; if (ax > .025 && ax < .125 && y < 2.44 && y > 2.27 + N * .05) c = mix(c, [12, 4, 5], Math.max(0, .55 + N * .9)); if (y < 2.4) c = mix(c, [70, 8, 9], Math.max(0, .75 - Math.abs(y - L) / .055 + N * .25)); }
+    if (y < 2.345 && Math.abs(n[1]) > .45 && z > .06 && Math.abs(x) < .12) c = [92, 12, 18]; }
+  if (main.tag === 8) c = bleu;
+  if (y > 1.4 && y < 2.05 && plaie < .16) c = main.tag === 1 ? [208, 190, 158] : mix(c, [104, 12, 16], (.16 - plaie) / .03); if (main.tag === 6) c = mix([222, 214, 198], [84, 16, 14], Math.max(0, (.8 - y) * 3)); if (main.tag === 7) c = y < .034 ? [188, 182, 168] : Math.abs(z - .04) < .024 ? [200, 194, 180] : [158, 16, 18]; if (main.tag === 4) c = [22, 17, 16]; if (main.tag === 5) c = [14, 9, 10];
+  for (const q of creux.slice(0, 2)) { const D = Math.hypot(x - q.c[0], y - q.c[1], (z - q.c[2]) * .8); if (D < .09) c = mix(c, [44, 8, 14], (.09 - D) / .022); }
   for (let a = 0; a < 3; a++) { oP[i * 3 + a] = Math.round(p[a] * S); oN[i * 3 + a] = Math.round(n[a] * 127); oC[i * 3 + a] = Math.round(c[a] * ao); }
 });
 if (nV > 65535) throw Error('trop de points ' + nV);

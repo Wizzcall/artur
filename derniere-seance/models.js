@@ -128,36 +128,97 @@ function headGeo() {
   g.computeVertexNormals(); return g;
 }
 const lam0 = o => new T.MeshLambertMaterial(o);
-const matVC = new T.MeshPhongMaterial({ vertexColors: true, shininess: 14, specular: 0x221a14 });
+const matVC = new T.MeshPhongMaterial({ vertexColors: true, shininess: 34, specular: 0x322b26 }), matNet = new T.MeshPhongMaterial({ vertexColors: true, shininess: 14, specular: 0x221a14 }); matVC.onBeforeCompile = s => Mat.use(s, true); matVC.customProgramCacheKey = () => 'vieilli';
+// Coussin rembourré : une boîte aux bords bien ronds
+const coussin = (w, h, d, e = 4, n = 8) => { const g = new T.BoxGeometry(2, 2, 2, n, n, 4), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = (Math.abs(x) ** e + Math.abs(y) ** e + Math.abs(z) ** e) ** (-1 / e); p.setXYZ(i, x * k * w / 2, y * k * h / 2, z * k * d / 2); } g.computeVertexNormals(); return g; };
 
 // Faisceau de lumière : s'efface au loin et sur les bords
 const faisceauMat = (c, o, h) => new T.ShaderMaterial({ uniforms: { c: { value: new T.Color(c) }, o: { value: o } }, transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending,
   vertexShader: `varying float k,f;void main(){k=clamp(position.y/${h.toFixed(1)}+.5,0.,1.);vec4 p=modelViewMatrix*vec4(position,1.);f=abs(dot(normalize(normalMatrix*normal),normalize(-p.xyz)));gl_Position=projectionMatrix*p;}`,
   fragmentShader: 'varying float k,f;uniform vec3 c;uniform float o;void main(){gl_FragColor=vec4(c*o*k*k*smoothstep(0.,.7,f),1.);}' });
 
-// Un joueur : bonhomme en blocs, lampe à la main
-const COULEURS = ['#e2453c', '#2f86e0', '#3fb35c', '#f0a92e'], PEAU = '#f5cd30';
-const visageBloc = () => canvasTex(512, 256, (x, w, h) => { x.fillStyle = PEAU; x.fillRect(0, 0, w, h); x.fillStyle = '#15151a'; for (const s of [-1, 1]) { x.beginPath(); x.ellipse(w / 4 + s * 26, 104, 9, 17, 0, 0, 7); x.fill(); } x.strokeStyle = '#15151a'; x.lineWidth = 9; x.lineCap = 'round'; x.beginPath(); x.arc(w / 4, 128, 44, .45, Math.PI - .45); x.stroke(); });
+// Un joueur : silhouette humaine en sweat à capuche et jean, lampe à la main
+const COULEURS = ['#e2453c', '#2f86e0', '#3fb35c', '#f0a92e'], SWEATS = ['#9a332d', '#2d5f96', '#386f45', '#a87428'], PEAUX = ['#c98f6e', '#8a5a3c', '#d9a585', '#a87350'], CHEVEUX = ['#2a1a10', '#0e0b0a', '#6a4322', '#1c1512'];
+// Volume lisse passant par des sections ovales [y, rayon x, rayon z, décalage z], de bas en haut
+function tube(S, n = 22, k = 4) {
+  const R = [], P = [], U = [], I = [], at = i => S[Math.max(0, Math.min(S.length - 1, i))];
+  for (let i = 0; i < S.length - 1; i++) for (let q = 0; q < k + (i === S.length - 2 ? 1 : 0); q++) { const t = q / k; R.push([0, 1, 2, 3].map(c => { const [a, b, d, e] = [at(i - 1), at(i), at(i + 1), at(i + 2)].map(v => v[c] || 0); return .5 * (2 * b + (d - a) * t + (2 * a - 5 * b + 4 * d - e) * t * t + (3 * b - a - 3 * d + e) * t * t * t); })); }
+  R.forEach(([y, rx, rz, z], j) => { for (let i = 0; i <= n; i++) { const a = i / n * Math.PI * 2; P.push(Math.cos(a) * rx, y, Math.sin(a) * rz + z); U.push(i / n * 2, y * 4); if (j < R.length - 1 && i < n) { const b = j * (n + 1) + i, h = b + n + 1; I.push(b, h, h + 1, b, h + 1, b + 1); } } });
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals();
+  const N = g.attributes.normal, v = new T.Vector3(), w = new T.Vector3(); for (let j = 0; j < R.length; j++) { const a = j * (n + 1), b = a + n; v.fromBufferAttribute(N, a).add(w.fromBufferAttribute(N, b)).normalize(); N.setXYZ(a, v.x, v.y, v.z); N.setXYZ(b, v.x, v.y, v.z); }
+  return g;
+}
+// Tête : orbites, arcades, nez, lèvres, menton. cheveux : même crâne, gonflé là où ils poussent
+function teteGeo(cheveux) {
+  const g = ball(1, 72, 54), p = g.attributes.position, b = (dx, dy, wx, wy) => Math.exp(-(dx * dx / wx + dy * dy / wy)), pas = (a, c, v) => { const t = Math.min(1, Math.max(0, (v - a) / (c - a))); return t * t * (3 - 2 * t); };
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i), f = Math.max(0, z); let X = x * (1 - .27 * pas(0, 1, -y)), Z = z * (z < 0 ? 1.07 - .22 * pas(.1, .9, -y) : 1);
+    if (cheveux) { const l = z > 0 ? -.12 + .66 * pas(.05, .75, z) : -.12 - .42 * pas(0, .7, -z), m = pas(l - .04, l + .12, y), k = .93 + m * (.15 + .012 * Math.sin(x * 31 + y * 9) + .01 * Math.sin(z * 37 + x * 13)); p.setXYZ(i, X * k * .082, y * k * .118, Z * k * .1); continue; }
+    Z += f * (.2 * b(x, y + .26, .009, .008) + .1 * b(x, y + .08, .005, .03) + .05 * b(x, y - .2, .14, .006) + .045 * b(x, y + .52, .03, .005) + .07 * b(x, y + .82, .04, .02)); for (const s of [-1, 1]) Z += f * (.035 * b(x - s * .42, y + .2, .03, .03) - .085 * b(x - s * .33, y - .05, .016, .009) + .06 * b(x - s * .1, y + .3, .003, .003));
+    p.setXYZ(i, X * .082, y * .118, Z * .1);
+  }
+  g.computeVertexNormals(); return g;
+}
+const visageHumain = (peau, poil) => canvasTex(1024, 512, (x, w, h) => {
+  const c = 256, ombre = (X, Y, rx, ry, col) => { x.save(); x.translate(X, Y); x.scale(rx, ry); const g = x.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, `rgba(${col})`); g.addColorStop(1, `rgba(${col.replace(/[^,]+$/, '0')})`); x.fillStyle = g; x.fillRect(-1, -1, 2, 2); x.restore(); };
+  x.fillStyle = peau; x.fillRect(0, 0, w, h); ombre(c, 372, 120, 60, '30,18,14,.22');
+  for (const s of [-1, 1]) {
+    const X = c + s * 57; ombre(X, 250, 40, 24, '50,22,16,.5'); ombre(c + s * 80, 300, 46, 34, '170,60,44,.2');
+    x.save(); x.beginPath(); x.moveTo(X - 20, 251); x.quadraticCurveTo(X, 236, X + 20, 250); x.quadraticCurveTo(X, 260, X - 20, 251); x.clip(); x.fillStyle = '#ddd5cb'; x.fillRect(X - 22, 234, 44, 30); x.fillStyle = '#4a2f1c'; x.beginPath(); x.arc(X, 248, 7.5, 0, 7); x.fill(); x.fillStyle = '#080605'; x.beginPath(); x.arc(X, 248, 3.4, 0, 7); x.fill(); x.fillStyle = 'rgba(0,0,0,.35)'; x.fillRect(X - 22, 234, 44, 8); x.fillStyle = '#fff'; x.fillRect(X + 2, 244, 2, 2); x.restore();
+    x.strokeStyle = 'rgba(24,12,8,.9)'; x.lineWidth = 2.4; x.beginPath(); x.moveTo(X - 20, 251); x.quadraticCurveTo(X, 236, X + 20, 250); x.stroke();
+    x.strokeStyle = poil; x.lineWidth = 1.5; for (let i = 0; i < 26; i++) { const t = i / 25, a = c + s * (32 + t * 54), y = 228 - Math.sin(t * 2.4) * 8; x.beginPath(); x.moveTo(a, y + 3); x.lineTo(a + s * 6, y - 3 + t * 3); x.stroke(); }
+    ombre(c + s * 13, 310, 8, 5, '40,14,10,.75');
+  }
+  x.fillStyle = 'rgba(140,58,50,.6)'; x.beginPath(); x.moveTo(c - 40, 346); x.quadraticCurveTo(c - 12, 334, c, 339); x.quadraticCurveTo(c + 12, 334, c + 40, 346); x.quadraticCurveTo(c, 363, c - 40, 346); x.fill(); x.strokeStyle = 'rgba(50,18,14,.85)'; x.lineWidth = 2; x.beginPath(); x.moveTo(c - 40, 346); x.quadraticCurveTo(c, 350, c + 40, 346); x.stroke();
+  x.globalCompositeOperation = 'overlay'; x.globalAlpha = .22; x.drawImage(Mat.n2, 0, 0); x.drawImage(Mat.n2, 512, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
+});
+let texTissu;
+const tissu = () => texTissu ||= canvasTex(512, 512, (x, w, h) => { x.fillStyle = '#e6e6e6'; x.fillRect(0, 0, w, h); x.globalCompositeOperation = 'multiply'; x.globalAlpha = .45; x.drawImage(Mat.n1, 0, 0); x.globalCompositeOperation = 'overlay'; x.globalAlpha = .6; x.drawImage(Mat.n2, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; x.fillStyle = 'rgba(0,0,0,.07)'; for (let i = 0; i < 128; i++) x.fillRect(i * 4, 0, 1, h); }, [1, 1]);
 function makeJoueur(slot) {
-  const root = new T.Group(), body = new T.Group(); root.add(body); const c = COULEURS[slot % 4], U = .34, mat = o => new T.MeshPhongMaterial({ shininess: 22, specular: 0x222222, emissive: o.map ? 0xffffff : o.color, emissiveMap: o.map || null, emissiveIntensity: .13, ...o });
-  const bloc = (p, w, h, d, col, x, y, z) => { const g = new T.Group(); g.position.set(x, y, z); p.add(g); const m = new T.Mesh(box(w - .012, h - .008, d - .012), mat({ color: col })); m.position.y = -h / 2; m.castShadow = true; g.add(m); return g; };
-  const torso = bloc(body, U * 2, U * 2, U, c, 0, U * 4, 0); const head = new T.Group(); head.position.y = 0; torso.add(head); const hm = new T.Mesh(new T.CylinderGeometry(.2, .2, .38, 28, 1), [mat({ map: visageBloc() }), mat({ color: PEAU }), mat({ color: PEAU })]); hm.position.y = .2; hm.rotation.y = -Math.PI / 2; hm.castShadow = true; head.add(hm);
-  const bord = new T.Mesh(new T.CylinderGeometry(.13, .13, .05, 20), mat({ color: PEAU })); bord.position.y = .41; head.add(bord);
-  const arms = [], legs = []; for (const s of [-1, 1]) { const up = bloc(torso, U, U * 2, U, PEAU, s * U * 1.5, 0, 0), lo = new T.Group(); lo.position.y = -U * 2; up.add(lo); arms.push({ up, lo }); const th = bloc(body, U, U * 2, U, '#2b3a55', s * U * .5, U * 2, 0), sh = new T.Group(); th.add(sh); legs.push({ th, sh }); }
-  const lampe = new T.Mesh(fuse([[cyl(.035, .035, .26), '#222', [0, 0, .06], [Math.PI / 2, 0, 0]], [cyl(.06, .04, .08), '#666', [0, 0, .22], [Math.PI / 2, 0, 0]]]), matVC); lampe.rotation.x = Math.PI / 2; lampe.position.y = .02; arms[0].lo.add(lampe);
+  const root = new T.Group(), body = new T.Group(); root.add(body); const n = slot % 4, c = SWEATS[n], fonce = '#' + new T.Color(c).multiplyScalar(.55).getHexString(), jean = '#2c3850', peau = PEAUX[n];
+  const mT = new T.MeshPhongMaterial({ vertexColors: true, map: tissu(), bumpMap: tissu(), bumpScale: 1.5, shininess: 6, specular: 0x101010, emissive: 0x08080a, side: T.DoubleSide }), mP = new T.MeshPhongMaterial({ vertexColors: true, shininess: 24, specular: 0x2a201c, emissive: 0x0c0806 }), tex = visageHumain(peau, CHEVEUX[n]);
+  const pivot = (p, x, y, z = 0) => { const g = new T.Group(); g.position.set(x, y, z); p.add(g); return g; }, pose = (p, geo, m) => { const o = new T.Mesh(geo, m); o.castShadow = o.receiveShadow = true; p.add(o); return o; };
+  // Buste, articulé aux hanches
+  const torso = pivot(body, 0, .94); pose(torso, fuse([
+    [tube([[-.14, .08, .08], [-.09, .15, .11], [0, .168, .122], [.06, .15, .11]]), jean],
+    [tube([[-.05, .166, .124], [-.02, .172, .13], [.02, .176, .134], [.14, .166, .126], [.28, .182, .13, .004], [.39, .188, .124], [.46, .168, .106], [.51, .112, .086, -.004], [.55, .07, .07, -.006]], 32), c],
+    [tube([[-.075, .162, .12], [-.065, .17, .128], [-.03, .172, .13], [-.02, .166, .124]], 32), fonce],
+    [ball(1, 20, 14), c, [0, .05, .098], [0, 0, 0], [.115, .075, .042]],
+    [new T.TorusGeometry(.082, .032, 12, 28), c, [0, .54, -.012], [Math.PI / 2 - .3, 0, 0], [1.1, 1, 1.2]], [ball(1, 22, 16), c, [0, .45, -.105], [.15, 0, 0], [.12, .115, .055]],
+    ...[-1, 1].map(s => [cyl(.0035, .0035, .15, 6), '#d8d2c6', [s * .035, .42, .125], [-.08, 0, s * .04]]),
+  ]), mT); pose(torso, fuse([[tube([[.46, .066, .066], [.54, .054, .056], [.6, .052, .056, .002], [.68, .056, .062, .006]]), peau]]), mP);
+  // Tête
+  const head = pivot(torso, 0, .6, .012), crane = pose(head, teteGeo(), new T.MeshPhongMaterial({ map: tex, shininess: 26, specular: 0x2a201c, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: .04 })); crane.position.y = .118;
+  const chev = pose(head, teteGeo(true), new T.MeshPhongMaterial({ color: CHEVEUX[n], shininess: 38, specular: 0x2c241e })); chev.position.y = .12; pose(head, fuse([-1, 1].map(s => [ball(1, 14, 12), peau, [s * .081, .112, -.006], [.15, s * .35, 0], [.011, .031, .019]])), mP);
+  const arms = [], legs = []; for (const s of [-1, 1]) {
+    const up = pivot(torso, s * .178, .435), lo = pivot(up, 0, -.29); up.rotation.z = s * .1; arms.push({ up, lo });
+    pose(up, fuse([[tube([[-.32, .043, .045], [-.27, .049, .051], [-.12, .056, .06], [-.02, .062, .068], [.035, .048, .054], [.06, .002, .002]]), c]]), mT);
+    pose(lo, fuse([[tube([[-.215, .04, .041], [-.17, .047, .048], [-.08, .048, .05], [0, .046, .048], [.035, .03, .032]]), c], [tube([[-.245, .032, .033], [-.235, .037, .038], [-.21, .038, .039], [-.2, .034, .035]]), fonce]]), mT);
+    const doigt = new T.CapsuleGeometry(.0088, .042, 4, 8); pose(lo, fuse([[ball(1, 16, 12), peau, [0, -.28, 0], [0, 0, 0], [.02, .048, .038]], ...[0, 1, 2, 3].flatMap(i => s < 0 ? [[doigt, peau, [.014, -.262 - i * .019, .034], [0, .5, Math.PI / 2]]] : [[doigt, peau, [-.003, -.335 + Math.abs(i - 1.4) * .006, -.026 + i * .0175], [0, 0, -.12]], [doigt, peau, [-.014, -.372 + Math.abs(i - 1.4) * .008, -.026 + i * .0175], [0, 0, -.42], [.92, .7, .92]]]), [doigt, peau, [-s * .014, -.285, .04], [-.55, 0, 0], [1.15, 1, 1.15]]]), mP);
+    const th = pivot(body, s * .09, .94), sh = pivot(th, 0, -.44), pied = pivot(sh, 0, -.42); legs.push({ th, sh, pied });
+    pose(th, fuse([[tube([[-.47, .052, .056], [-.42, .062, .067, .003], [-.3, .068, .074, .003], [-.12, .082, .092], [0, .088, .102], [.07, .06, .07]]), jean]]), mT);
+    pose(sh, fuse([[tube([[-.41, .058, .068], [-.37, .056, .064], [-.22, .056, .064, -.01], [-.1, .06, .067, -.008], [0, .06, .064], [.045, .04, .044]]), jean]]), mT);
+    pose(pied, fuse([[ball(1, 20, 14), '#24242a', [0, -.035, .07], [.1, 0, 0], [.047, .042, .115]], [ball(1, 18, 14), '#24242a', [0, -.015, -.012], [0, 0, 0], [.044, .06, .056]], [cyl(1, 1, .022, 28), '#d8d4ca', [0, -.069, .045], [0, 0, 0], [.05, 1, .138]], ...[0, 1, 2].map(i => [box(.042, .005, .007), '#d8d4ca', [0, .012 - i * .009, .062 + i * .023], [.3, 0, 0]])]), mP);
+  }
+  const lampe = new T.Mesh(fuse([[cyl(.035, .035, .26), '#222', [0, 0, .06], [Math.PI / 2, 0, 0]], [cyl(.06, .04, .08), '#666', [0, 0, .22], [Math.PI / 2, 0, 0]]]), matVC); lampe.rotation.x = Math.PI / 2; lampe.position.set(.012, -.3, .012); lampe.scale.setScalar(.75); arms[0].lo.add(lampe);
   const cone = new T.Mesh(new T.ConeGeometry(1.1, 5, 24, 1, true), faisceauMat(0xfff0d6, .12, 5)); cone.rotation.x = -Math.PI / 2; cone.position.z = 2.7; lampe.add(cone);
   return { root, body, torso, head, arms, legs, cone, ph: 0 };
 }
 function marcheJoueur(f, d, dt, acc) { // d : distance parcourue, acc : accroupi
-  f.ph += d * 3; const k = f.k = (f.k || 0) + (Math.min(1, d / dt / 2) - (f.k || 0)) * Math.min(1, dt * 9), s = Math.sin(f.ph), [R, L] = f.arms, a = f.a = (f.a || 0) + ((acc ? 1 : 0) - (f.a || 0)) * Math.min(1, dt * 12);
-  f.legs.forEach((l, i) => { l.th.scale.y = 1 - a * .5; l.th.position.y = .68 - a * .34; l.th.rotation.x = (i ? 1 : -1) * s * .75 * k; }); f.torso.position.y = 1.36 - a * .34; f.torso.rotation.x = a * .3; R.up.rotation.x = -Math.PI / 2 - a * .3; L.up.rotation.x = -s * .75 * k; f.head.rotation.x = -a * .3;
+  const doux = (n, but, v) => f[n] = (f[n] || 0) + (but - (f[n] || 0)) * Math.min(1, dt * v), k = doux('k', Math.min(1, d / dt / 2), 9), c = doux('c', Math.min(1, Math.max(0, (d / dt - 2.8) / 1.3)), 6), a = doux('a', acc ? 1 : 0, 12); f.ph += d * (3.8 - 1.35 * c); f.t = (f.t || 0) + dt;
+  const s = Math.sin(f.ph), [R, L] = f.arms, souffle = Math.sin(f.t * 1.8) * .012; let hanche = 0;
+  // Course : genou haut devant, talon vers la fesse derrière, appui bref genou fléchi
+  const mix = (u, v) => u + (v - u) * c; f.legs.forEach((l, i) => { const m = i ? -1 : 1, t = mix(-a * 1.35 - m * s * .44 * k * (1 - a * .45), -.22 - .74 * m * s), g = mix(.05 + a * 2.05 + Math.max(0, m * Math.cos(f.ph)) * .75 * k * (1 - a * .6), .3 + 1.75 * Math.max(0, m * Math.cos(f.ph - .25)) + .35 * Math.max(0, -m * Math.cos(f.ph))); l.th.rotation.x = t; l.sh.rotation.x = g; l.pied.rotation.x = -(t + g) * (.85 - .5 * c); hanche = Math.max(hanche, .44 * Math.cos(t) + .42 * Math.cos(t + g) + .08); });
+  hanche = mix(hanche, .885 + .05 * s * s); f.legs.forEach(l => l.th.position.y = hanche); f.torso.position.y = hanche; const p = a * .5 + c * .23 + k * .04 + souffle, vr = s * (.09 + c * .16) * k; f.torso.rotation.set(p, -vr, Math.cos(f.ph) * .035 * k); f.head.rotation.set(-p * .85, vr, 0);
+  // Chaque bras part avec la jambe opposée ; en courant, coudes à angle droit
+  R.up.rotation.x = mix(-.4 - p * .5 + s * .05 * k, .05 + s * .8); R.lo.rotation.x = mix(-1.17 - p * .5, -1.6 + s * .25); L.up.rotation.x = mix(-s * .5 * k - a * .5, .05 - s * .9); L.lo.rotation.x = mix(-.18 - k * .15 - a * .5, -1.6 - s * .25);
 }
 // Il frappe contre la toile
 function frappe(f, ph) { const s = Math.sin(ph), b = Math.max(0, s), [R, L] = f.arms; R.up.rotation.x = -2.1 - b * .3; R.lo.rotation.x = -.7 + b * .5; L.up.rotation.x = -2.1 - (.9 - b) * .3; L.lo.rotation.x = -.7 + (1 - b) * .5; f.cone.visible = false; }
 
 const seatGeo = (r = '#7d1218', r2 = '#8c161c') => fuse([
-  [box(.6, .62, .11), r, [0, .78, .24], [.16, 0, 0]], [cyl(.3, .3, .11, 20), r, [0, 1.06, .285], [Math.PI / 2 + .16, 0, 0], [1, 1, .55]],
-  [box(.56, .13, .5), r2, [0, .43, -.03]], [box(.07, .5, .5), '#2a1710', [-.35, .4, .02]], [box(.07, .5, .5), '#2a1710', [.35, .4, .02]],
+  [coussin(.63, .78, .08, 8), '#2a1710', [0, .82, .3], [.16, 0, 0]], [coussin(.6, .5, .13), r, [0, .69, .2], [.16, 0, 0]], [coussin(.58, .27, .14), r, [0, 1.05, .25], [.16, 0, 0]],
+  [coussin(.57, .19, .56), r2, [0, .43, -.03]], [box(.07, .5, .5), '#2a1710', [-.35, .4, .02]], [box(.07, .5, .5), '#2a1710', [.35, .4, .02]],
   [box(.09, .04, .5), '#63381d', [-.35, .66, 0]], [box(.09, .04, .5), '#63381d', [.35, .66, 0]], [box(.6, .3, .05), '#1a0c08', [0, .25, .2]],
 ]);
 const wardrobeGeo = () => fuse([

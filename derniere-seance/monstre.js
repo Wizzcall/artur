@@ -18,7 +18,7 @@ class Zip {
     this.ph = 0; this.t = Math.random() * 9; this.mode = 'marche'; this.k = 0; this.herisse = 0; this.gueule = 0; this.regard = [0, 0]; this.ouvert = 0; this.cri = 0; this.q = null; this.vite = 7; this.oeil = [0, 0];
   }
   static matPeau() {
-    const m = new T.MeshPhongMaterial({ vertexColors: true, color: 0xb4a8a0, shininess: 30, specular: 0x3a3230 });
+    const m = new T.MeshPhongMaterial({ vertexColors: true, color: 0xffffff, shininess: 22, specular: 0x2a2220 });
     m.onBeforeCompile = s => {
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vR;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvR=position;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
@@ -27,9 +27,9 @@ class Zip {
         float veine;`)
         .replace('#include <color_fragment>', `#include <color_fragment>
         vec3 w=vR*vec3(1.,.55,1.)+.03*vec3(vn(vR*21.),vn(vR*19.+5.),vn(vR*23.+9.));veine=smoothstep(.085,.0,abs(vn(w*24.)-.5))*smoothstep(.35,.7,vn(vR*7.+3.));
-        float tache=vn(vR*11.)*.6+vn(vR*37.)*.4;diffuseColor.rgb*=mix(.4,1.15,tache);float gr=dot(diffuseColor.rgb,vec3(.3,.5,.2));diffuseColor.rgb=mix(vec3(gr)*vec3(1.05,1.,.95),diffuseColor.rgb,.5);float sang=smoothstep(.56,.74,vn(vR*5.3+2.));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.032,.004,.003),sang*.75);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.42,.32,.5),veine*.75);`)
+        float tache=vn(vR*11.)*.6+vn(vR*37.)*.4;diffuseColor.rgb*=mix(.4,1.15,tache);float gr=dot(diffuseColor.rgb,vec3(.3,.5,.2));diffuseColor.rgb=mix(vec3(gr)*vec3(1.05,1.,.95),diffuseColor.rgb,.8);float sang=smoothstep(.56,.74,vn(vR*5.3+2.));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.032,.004,.003),sang*.75);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.42,.32,.5),veine*.3);`)
         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-        {float h=veine*.0016+vn(vR*vec3(120.,50.,120.))*.0008+vn(vR*vec3(46.,95.,46.))*.0030;vec3 X=dFdx(-vViewPosition),Y=dFdy(-vViewPosition);vec3 a=cross(Y,normal),b=cross(normal,X);float D=dot(X,a);
+        {float h=veine*.0005+vn(vR*vec3(210.,90.,210.))*.0005+vn(vR*vec3(38.,70.,38.))*.0010;vec3 X=dFdx(-vViewPosition),Y=dFdy(-vViewPosition);vec3 a=cross(Y,normal),b=cross(normal,X);float D=dot(X,a);
         normal=normalize(abs(D)*normal-sign(D)*(dFdx(h)*a+dFdy(h)*b));}`)
         .replace('#include <opaque_fragment>', `float bord=pow(1.-saturate(dot(normal,normalize(vViewPosition))),3.);outgoingLight+=bord*.05*diffuseColor.rgb+bord*specularStrength*.004;
         #include <opaque_fragment>`);
@@ -41,14 +41,14 @@ class Zip {
     // Piquants plantés dans la peau : couchés au repos, dressés quand il attaque
     if (!Zip.piq) {
       const p1 = [], p2 = [], c = [], si = [], sw = [], id = [], nm = [], pts = []; let essais = 0;
-      while (pts.length < 850 && essais++ < 60000) {
+      while (pts.length < 260 && essais++ < 60000) {
         const i = rnd() * P.count | 0, x = P.getX(i), y = P.getY(i), z = P.getZ(i), nz = N.getZ(i), ny = N.getY(i), tete = y > 2.36, haut = y > 1.35 && Math.abs(x) < .2, epaule = y > 1.6 && Math.abs(x) >= .2;
-        if ((y > 2.08 && y < 2.4 && z > .05) || (tete ? z > .15 || ny < -.15 || nz > .35 || (Math.abs(x) > .11 && y > 2.5) : !(haut || epaule) || nz > -.15)) continue; if (!tete && epaule && rnd() < .5) continue; pts.push([i, tete ? .1 + rnd() * .13 : haut ? .1 + rnd() * .16 * Math.min(1, (y - 1.2) / .5) : .07 + rnd() * .1]);
+        if (y > 2.02 || !(haut || epaule) || nz > -.15) continue; if (!tete && epaule && rnd() < .5) continue; pts.push([i, tete ? .1 + rnd() * .13 : haut ? .1 + rnd() * .16 * Math.min(1, (y - 1.2) / .5) : .07 + rnd() * .1]);
       }
       for (const [i, L] of pts) {
         const b = new T.Vector3().fromBufferAttribute(P, i), n = new T.Vector3().fromBufferAttribute(N, i).normalize(), bas = new T.Vector3((rnd() - .5) * .5, -.62 + (rnd() - .5) * .3, -.75), base = p1.length / 3;
         for (const [arr, k, l] of [[p1, .5, 1], [p2, .12, 1.18]]) {
-          const d = n.clone().multiplyScalar(1 - k).addScaledVector(bas, k).normalize(), u = new T.Vector3(1, .1, 0).cross(d).normalize(), w = u.clone().cross(d), r = .0062;
+          const d = n.clone().multiplyScalar(1 - k).addScaledVector(bas, k).normalize(), u = new T.Vector3(1, .1, 0).cross(d).normalize(), w = u.clone().cross(d), r = .0095;
           for (const [h, e] of [[-.01, 1], [L * l * .55, .72]]) for (let a = 0; a < 3; a++) { const A = a * 2.0944, v = b.clone().addScaledVector(d, h).addScaledVector(u, Math.cos(A) * r * e).addScaledVector(w, Math.sin(A) * r * e); arr.push(v.x, v.y, v.z); }
           const v = b.clone().addScaledVector(d, L * l); arr.push(v.x, v.y, v.z);
         }
@@ -62,30 +62,46 @@ class Zip {
       for (let i = 0; i < 420; i++) { const y = 1 - 2 * (i + .5) / 420, a = i * 2.39996, r = Math.sqrt(1 - y * y), d = new T.Vector3(Math.cos(a) * r, y, Math.sin(a) * r), v = d.clone().multiplyScalar(.33); Q.setFromUnitVectors(up, d.add(new T.Vector3(-d.z, 0, d.x).multiplyScalar(.0)).add(new T.Vector3(0, -.5 * d.z, .5 * d.y)).normalize()); e.setFromQuaternion(Q); q.push([cone, i % 4 ? '#1c3a96' : '#b9ad90', v.toArray(), [e.x, e.y, e.z], [1, .2 + rnd() * .2, 1]]); }
       q.push([ball(.38, 26, 20), '#12245e']); Zip.bouleG = fuse(q);
     }
-    // Les grandes pointes de héros, recourbées vers l'arrière ; deux sont cassées
-    const pt = []; for (const [x, y, z, rx, rz, L, R, casse] of [[0, .2, .0, -1.05, 0, .5, .085], [.055, .17, -.04, -1.35, -.4, .56, .08], [-.055, .17, -.04, -1.35, .4, .34, .08, 1], [.07, .1, -.05, -1.62, -.55, .52, .075], [-.07, .1, -.05, -1.62, .55, .54, .075], [.07, .04, -.06, -1.95, -.35, .42, .065], [-.07, .04, -.06, -1.95, .35, .24, .065, 1], [0, .13, -.1, -1.6, 0, .6, .085]]) {
-      const c = new T.CylinderGeometry(casse ? R * .5 : .003, R, L, 12, 10); c.translate(0, L / 2, 0); const p = c.attributes.position, col = []; for (let i = 0; i < p.count; i++) { const h = p.getY(i) / L; const f = casse ? 1 : Math.min(1, .55 + h * 3); p.setX(i, p.getX(i) * f); p.setZ(i, p.getZ(i) * f - h * h * .16 * L / .5); p.setX(i, p.getX(i) + Math.sin(h * 9 + x * 30) * .006); const b = casse && h > .97 ? [.3, .02, .02] : [.012 + h * .02, .035 + h * .05, .22 + h * .2]; col.push(...b); } c.setAttribute('color', new T.Float32BufferAttribute(col, 3)); c.computeVertexNormals(); pt.push([c, null, [x, y, z], [rx, 0, rz]]); }
-    const gp = new T.Mesh(fuse(pt), Zip.matPeau()); gp.castShadow = true; tete.add(gp); tete.scale.setScalar(1.42);
+    tete.scale.setScalar(1.42);
     const mp = new T.MeshPhongMaterial({ vertexColors: true, color: 0x8a8078, shininess: 40, specular: 0x2a2a2e }); this.piquants = new T.SkinnedMesh(Zip.piq, mp); this.piquants.morphTargetInfluences = [0]; this.piquants.frustumCulled = false; this.piquants.castShadow = false; this.root.add(this.piquants); this.piquants.bind(this.peau.skeleton, new T.Matrix4());
     this.boule = new T.Mesh(Zip.bouleG, mp); this.boule.position.y = .5; this.boule.castShadow = true; this.boule.visible = false; this.root.add(this.boule);
-    // De vrais yeux humains, grands ouverts
-    const mo = new T.MeshPhongMaterial({ map: Zip.texOeil(), emissive: 0xffffff, emissiveMap: Zip.to, emissiveIntensity: .32, shininess: 160, specular: 0xffffff });
-    this.yeux = [-1, 1].map(s => { const m = new T.Mesh(ball(.042, 26, 20), mo); m.position.set(s * .064, .114, .088); tete.add(m); const p = new T.Mesh(new T.TorusGeometry(.0415, .007, 8, 24), new T.MeshPhongMaterial({ color: 0x4a1216, shininess: 90, specular: 0x664444 })); p.position.set(s * .064, .114, .106); p.rotation.y = s * .2; tete.add(p); return m; });
-    // Dents humaines devant, crocs derrière, langue
-    const h = [], b = [], cap = new T.CapsuleGeometry(1, 1.3, 4, 9), croc = new T.ConeGeometry(1, 1, 8), iv = ['#d6c69c', '#c2ae7e', '#b59a68'];
-    for (let i = 0; i < 26; i++) for (const [t, y0, sens] of [[h, 0, -1], [b, 0, 1]]) { const u = i / 25 * 2 - 1, z = .235 * (1 - Math.pow(Math.abs(u), 1.5)), x = .062 * Math.sin(u * 1.5) * (1 - z * 1.7), long = Math.abs(u) > .25 && i % 4 === 1; t.push([long ? croc : cap, iv[i % 3], [x, sens < 0 ? -.002 - z * .02 : -.048 - z * .03, z + (sens < 0 ? .02 : .005)], [sens < 0 ? Math.PI : 0, 0, (rnd() - .5) * .35], long ? [.0065, .05 + rnd() * .02, .0065] : [.0056, .0085 + rnd() * .003, .004]]); }
+    // De vrais yeux humains, trop grands, entre des paupières abîmées
+    const mo = new T.MeshPhongMaterial({ map: Zip.texOeil(), emissive: 0xffffff, emissiveMap: Zip.to, emissiveIntensity: 1.1, shininess: 160, specular: 0x3c3430 }), pm = new T.MeshPhongMaterial({ color: 0x1d090c, shininess: 50, specular: 0x3a2424, side: T.DoubleSide });
+    this.yeux = [-1, 1].map(s => { const m = new T.Mesh(ball(.056, 30, 24), mo); m.position.set(s * .07, .148, .066); tete.add(m); for (const [h, a] of [[1, .62], [-1, .5]]) { const g = new T.SphereGeometry(.0605, 26, 10, 0, Math.PI * 2, 0, a * 1.35), p = new T.Mesh(g, pm); p.position.copy(m.position); p.rotation.set(h > 0 ? -.12 : Math.PI + .1, 0, h > 0 ? -s * .3 : 0); tete.add(p); } return m; });
+    // Un sourire d'une oreille à l'autre : dents humaines, crocs, langue
+    const h = [], b = [], cap = new T.CapsuleGeometry(1, 1.3, 4, 9), croc = new T.ConeGeometry(1, 1, 8), iv = ['#a8966a', '#93804f', '#775c34', '#9c8858'];
+    for (const [rang, n, dz] of [[0, 30, 0], [1, 22, -.035]]) for (let i = 0; i < n; i++) for (const [t, y0, sens] of [[h, 0, -1], [b, 0, 1]]) { const u = i / (n - 1) * 2 - 1, A = u * 1.62, x = (.118 - rang * .022) * Math.sin(A), z = .045 + (.15 + dz) * Math.cos(A), haut = Math.abs(u) ** 2 * .03, long = rang || (i * 7 + (sens > 0 ? 3 : 0)) % 6 === 1; if (rnd() < .06) continue; t.push([long ? croc : cap, iv[rnd() * 4 | 0], [x, sens < 0 ? .002 + haut : -.05 + haut * .6, z], [(sens < 0 ? Math.PI : 0) + (rnd() - .5) * .25, A, (rnd() - .5) * .3], long ? [.0062, .034 + rnd() * .022, .0062] : [.0068 + rnd() * .0015, .0098 + rnd() * .004, .0045]]); }
+    // Gencives et plancher de la gueule
+    const arc = (y, dy, R) => { const p = []; for (let i = 0; i <= 24; i++) { const A = (i / 12 - 1) * 1.68; p.push(new T.Vector3(R * .118 / .15 * Math.sin(A), y + (i / 12 - 1) ** 2 * dy, .045 + R * Math.cos(A))); } return new T.TubeGeometry(new T.CatmullRomCurve3(p), 40, .0075, 9); }, mg = new T.MeshPhongMaterial({ color: 0x2c0709, shininess: 90, specular: 0x4a3030 });
+    tete.add(new T.Mesh(arc(.012, .03, .143), mg)); o.machoire.add(new T.Mesh(arc(-.062, .018, .143), mg)); { const f = new T.Mesh(ball(1, 22, 14), new T.MeshPhongMaterial({ color: 0x3a090d, shininess: 110, specular: 0x664040 })); f.scale.set(.112, .022, .15); f.position.set(0, -.078, .045); o.machoire.add(f); }
     const md = new T.MeshPhongMaterial({ vertexColors: true, shininess: 110, specular: 0x88806a }); const dh = new T.Mesh(fuse(h), md), db = new T.Mesh(fuse(b), md); tete.add(dh); o.machoire.add(db);
-    const lg = new T.Mesh(ball(1, 16, 12), new T.MeshPhongMaterial({ color: 0x7a1420, shininess: 120, specular: 0x886060 })); lg.scale.set(.032, .011, .11); lg.position.set(0, -.052, .11); o.machoire.add(lg);
+    const lg = new T.Mesh(ball(1, 16, 12), new T.MeshPhongMaterial({ color: 0x7a1420, shininess: 120, specular: 0x886060 })); lg.scale.set(.05, .013, .12); lg.position.set(0, -.05, .07); o.machoire.add(lg);
     this.gorge = new T.PointLight(0xff3018, 0, .9, 1.3); this.gorge.position.set(0, -.02, .2); tete.add(this.gorge);
-    // Son écharpe de héros, en lambeaux
-    const e = [], jaune = ['#b88a1c', '#9c7212']; for (let i = 0; i < 20; i++) { const a = i / 20 * Math.PI * 2; e.push([ball(.045, 9, 7), jaune[i & 1], [Math.cos(a) * .085, -.02 + Math.sin(a * 3) * .012, Math.sin(a) * .085], [0, -a, 0], [.7, 1, 1.1]]); }
-    o.cou1.add(new T.Mesh(fuse(e), matVC)); this.pans = [-1, 1].map(s => { const g = new T.PlaneGeometry(.12, .75, 4, 14), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i) - .375; p.setXYZ(i, p.getX(i) * (1 + y * .35) + Math.sin(y * 14) * .012, y - (y < -.7 ? Math.abs(Math.sin(p.getX(i) * 70)) * .09 : 0), Math.sin(p.getX(i) * 50) * .012); } g.computeVertexNormals(); const m = new T.Mesh(g, new T.MeshPhongMaterial({ color: 0x9a7010, side: T.DoubleSide, shininess: 5 })); m.position.set(s * .05, 0, -.1); m.castShadow = true; o.cou1.add(m); return m; });
+    this.pans = []; this.fourrure();
   }
+  // Vraie fourrure : des coques superposées où seuls les poils sont gardés, avec des plaques arrachées
+  fourrure() {
+    if (!Zip.gf) { const g = Zip.geo, c = g.attributes.color, ix = g.index.array, k = []; const bleu = i => c.getZ(i) > c.getX(i) * 1.5; for (let i = 0; i < ix.length; i += 3) if (bleu(ix[i]) && bleu(ix[i + 1]) && bleu(ix[i + 2])) k.push(ix[i], ix[i + 1], ix[i + 2]); const f = Zip.gf = new T.BufferGeometry(); for (const n in g.attributes) f.setAttribute(n, g.attributes[n]); f.setIndex(k); }
+    const tel = matchMedia('(pointer:coarse)').matches, N = tel ? 6 : 14; this.poils = [];
+    for (let n = 1; n <= N; n++) { const h = n / N, m = new T.MeshPhongMaterial({ vertexColors: true, shininess: 12, specular: 0x1c2030 }); m.customProgramCacheKey = () => 'poil'; m.onBeforeCompile = s => { s.uniforms.pH = { value: h };
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float pH;varying vec3 vR,vK;').replace('#include <begin_vertex>', `#include <begin_vertex>
+        vR=position;vK=normal;float lg=position.y>2.05?.034:.026;vec3 sens=normalize(vec3(sin(position.y*31.+position.x*17.)*.35,-1.,-.75));sens-=normal*dot(sens,normal);transformed+=(normal*pH*(1.-.35*pH)+sens*pH*pH*.95)*lg;`);
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+        uniform float pH;varying vec3 vR,vK;float hh(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+        float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(hh(i),hh(i+vec3(1,0,0)),f.x),mix(hh(i+vec3(0,1,0)),hh(i+vec3(1,1,0)),f.x),f.y),mix(mix(hh(i+vec3(0,0,1)),hh(i+vec3(1,0,1)),f.x),mix(hh(i+vec3(0,1,1)),hh(i+vec3(1,1,1)),f.x),f.y),f.z);}`)
+        .replace('#include <color_fragment>', `#include <color_fragment>
+        vec3 q=vR*230.,ce=floor(q),lo=fract(q)-.5,nn=normalize(vK);float al=hh(ce),pel=smoothstep(.17,.28,vn(vR*6.+4.)),touffe=vn(vR*58.),len=(.35+.65*al)*(.45+.75*touffe)*pel;
+        lo-=nn*dot(lo,nn);if(pH>len||length(lo)>.62*(1.-pH/len*.75))discard;
+        float sg=smoothstep(.56,.72,vn(vR*5.3+2.));diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.3,.5,.4)))*vec3(.8,.95,1.25),diffuseColor.rgb,.62)*mix(.12,1.15,pH)*(.65+.7*al)*(.6+.7*vn(vR*13.));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.05,.005,.004)*(1.+pH),sg*.85);`); };
+      const o = new T.SkinnedMesh(Zip.gf, m); o.frustumCulled = false; o.receiveShadow = true; o.castShadow = false; this.root.add(o); o.bind(this.peau.skeleton, new T.Matrix4()); this.poils.push(o); }
+  }
+  // Œil noir et mouillé, veines rouges, un seul point pâle qui te fixe
   static texOeil() {
-    return Zip.to ||= canvasTex(512, 256, (x, w, h) => {
-      x.fillStyle = '#e2d8c8'; x.fillRect(0, 0, w, h); for (let i = 0; i < 70; i++) { let a = rnd() * w, b = rnd() < .5 ? 0 : h; const s = b ? -1 : 1; x.strokeStyle = `rgba(${150 + rnd() * 50},20,20,${.3 + rnd() * .5})`; x.lineWidth = .7 + rnd() * 1.3; x.beginPath(); x.moveTo(a, b); for (let k = 0; k < 9; k++) x.lineTo(a += rnd() * 14 - 7, b += s * (6 + rnd() * 9)); x.stroke(); }
-      const g = x.createRadialGradient(128, 128, 3, 128, 128, 25); g.addColorStop(0, '#0b1a10'); g.addColorStop(.5, '#4f8f5a'); g.addColorStop(.9, '#254a30'); g.addColorStop(1, '#0a140c'); x.fillStyle = g; x.beginPath(); x.arc(128, 128, 25, 0, 7); x.fill(); x.fillStyle = '#000'; x.beginPath(); x.arc(128, 128, 7, 0, 7); x.fill();
-    });
+    if (Zip.te) return Zip.te; const fait = lueur => { const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const x = c.getContext('2d'); x.fillStyle = lueur ? '#000' : '#0a0304'; x.fillRect(0, 0, 1024, 512); const cx = 256, cy = 256;
+      if (!lueur) { const g = x.createRadialGradient(cx, cy, 30, cx, cy, 250); g.addColorStop(0, '#160506'); g.addColorStop(.5, '#2a0609'); g.addColorStop(1, '#5a0d10'); x.fillStyle = g; x.fillRect(0, 0, 512, 512); x.lineCap = 'round'; for (let i = 0; i < 110; i++) { let a = Math.random() * 7, r = 250, px = cx + Math.cos(a) * r, py = cy + Math.sin(a) * r; x.strokeStyle = `rgba(${120 + Math.random() * 90},${10 + Math.random() * 20},14,${.25 + Math.random() * .5})`; x.lineWidth = .8 + Math.random() * 2.4; x.beginPath(); x.moveTo(px, py); while (r > 60 + Math.random() * 90) { r -= 14; a += (Math.random() - .5) * .2; x.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); } x.stroke(); } }
+      const k = lueur ? .9 : 1, g = x.createRadialGradient(cx, cy, 5, cx, cy, 30); g.addColorStop(0, `rgba(255,226,190,${k})`); g.addColorStop(.5, `rgba(232,150,84,${k})`); g.addColorStop(.85, `rgba(120,26,12,${k})`); g.addColorStop(1, 'rgba(60,4,4,0)'); x.fillStyle = g; x.beginPath(); x.arc(cx, cy, 30, 0, 7); x.fill();
+      x.strokeStyle = lueur ? 'rgba(0,0,0,.5)' : 'rgba(40,6,4,.7)'; for (let i = 0; i < 46; i++) { const a = i / 46 * 6.283; x.lineWidth = 1; x.beginPath(); x.moveTo(cx + Math.cos(a) * 9, cy + Math.sin(a) * 9); x.lineTo(cx + Math.cos(a) * 27, cy + Math.sin(a) * 27); x.stroke(); } x.fillStyle = '#000'; x.beginPath(); x.arc(cx, cy, 6.5, 0, 7); x.fill();
+      const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t; }; Zip.to = fait(true); return Zip.te = fait(false);
   }
   // Position voulue pour chaque attitude, dans le repère de la créature
   voulu() {
@@ -113,7 +129,7 @@ class Zip {
   }
   anime(dt) {
     this.t += dt; const v = this.voulu(), a = 1 - Math.exp(-dt * this.vite), o = this.o;
-    if (!this.q) this.q = v; const q = this.q, T1 = this.t, enBoule = this.mode === 'boule'; this.boule.visible = enBoule; this.peau.visible = this.piquants.visible = !enBoule; o.bassin.visible = !enBoule;
+    if (!this.q) this.q = v; const q = this.q, T1 = this.t, enBoule = this.mode === 'boule'; this.boule.visible = enBoule; this.peau.visible = this.piquants.visible = !enBoule; this.poils.forEach(p => p.visible = !enBoule); o.bassin.visible = !enBoule;
     if (enBoule) { this.boule.rotation.x += dt * 24; return; }
     for (const n in v) if (typeof v[n] === 'number') q[n] += (v[n] - q[n]) * a; else v[n].forEach((x, i) => q[n][i].lerp(x, Math.min(1, a * (n === 'p' ? 2.2 : 1.6))));
     const [rx, ry] = this.regard;
