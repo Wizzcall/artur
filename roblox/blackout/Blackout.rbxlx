@@ -758,6 +758,10 @@ Config.ParolesChasse = {
 	"Donne-moi ta peau !",
 }
 
+-- Elle connaît ton nom : quand elle perd ta trace, et parfois quand elle rôde
+Config.ParolesNom = { "{nom}... je sais que tu es là.", "Viens voir Mamie, {nom}.", "{nom}... sors de ta cachette.", "Je sens ton odeur, {nom}." }
+Config.PiecesSemee = 10 -- bonus de fin par poursuite semée (10 au maximum)
+Config.LenteurBave = 0.65 -- marcher dans sa bave ralentit
 -- Ce qu'elle te dit au moment où elle t'attrape
 Config.ParolesCapture = { "Je t'ai trouvé.", "Tu es à moi.", "Ouvre la bouche.", "Mamie a faim." }
 
@@ -4542,15 +4546,17 @@ local function finir()
 	for _, j in Players:GetPlayers() do
 		if participe(j) then
 			sortirCasier(j, false)
-			local gain = Donnees.recompenser(j, math.floor((if bonne then Config.PiecesFin.Bonne else Config.PiecesFin.Mauvaise) * gains()))
+			local captures, semees = j:GetAttribute("Captures") or 0, j:GetAttribute("Semees") or 0
+			local prime = (if bonne then Config.PiecesFin.Bonne else Config.PiecesFin.Mauvaise) + math.min(semees, 10) * Config.PiecesSemee
+			local gain = Donnees.recompenser(j, math.floor(prime * gains()))
 			Donnees.modifier(j, function(d)
 				d.Fins += 1
 			end)
 			j:SetAttribute("Statut", "Fin")
-			Effet:FireClient(j, "Fin", bonne, gain)
+			Effet:FireClient(j, "Fin", bonne, gain, captures, semees)
 		end
 	end
-	task.wait(27)
+	task.wait(32)
 	for _, j in Players:GetPlayers() do
 		if j:GetAttribute("Statut") == "Fin" then
 			j:SetAttribute("Statut", "Menu")
@@ -4608,6 +4614,7 @@ local function mourir(joueur)
 	end
 	sortirCasier(joueur, false)
 	joueur:SetAttribute("Statut", "Mort")
+	joueur:SetAttribute("Captures", (joueur:GetAttribute("Captures") or 0) + 1)
 	joueur:SetAttribute("PeutReanimer", Config.Produits.Reanimation.Id > 0 or RunService:IsStudio() or (joueur:GetAttribute("Jetons") or 0) > 0)
 	workspace:SetAttribute("Vies", workspace:GetAttribute("Vies") - 1)
 	local r = racine(joueur)
@@ -4622,6 +4629,16 @@ local function mourir(joueur)
 	end
 end
 Veilleuse.attraper = mourir
+-- Poursuite semée : compté pour le bilan de fin (pas deux fois en vingt secondes)
+local derniereSemee = {}
+Veilleuse.semee = function(joueur)
+	local t = os.clock()
+	if joueur:GetAttribute("Statut") == "EnJeu" and t - (derniereSemee[joueur] or -math.huge) > 20 then
+		derniereSemee[joueur] = t
+		joueur:SetAttribute("Semees", (joueur:GetAttribute("Semees") or 0) + 1)
+		dire(joueur, "Tu l'as semée... pour l'instant.")
+	end
+end
 
 local function revenir(joueur, cf)
 	if not deplacer(joueur, cf) then
@@ -4744,6 +4761,8 @@ function demarrerIci(joueurs, difficulte)
 			Effet:FireClient(j, "Intro")
 			deplacer(j, depart * CFrame.new((i - 1) * 2.6 - (#joueurs - 1) * 1.3, 0, 0))
 			protege[j] = os.clock() + Config.ProtectionRetour
+			j:SetAttribute("Captures", 0)
+			j:SetAttribute("Semees", 0)
 			j:SetAttribute("Statut", "EnJeu")
 		end
 	end
@@ -5000,7 +5019,7 @@ end
 Players.PlayerRemoving:Connect(function(joueur)
 	sortirCasier(joueur, false)
 	dernierAppel[joueur], protege[joueur] = nil, nil
-	visee[joueur], derniereFrayeur[joueur] = nil, nil
+	visee[joueur], derniereFrayeur[joueur], derniereSemee[joueur] = nil, nil, nil
 	Donnees.liberer(joueur)
 	-- Plus personne dans l'histoire : on la remet à zéro
 	for _, j in Players:GetPlayers() do
@@ -5184,6 +5203,7 @@ Veilleuse.caches = function()
 	return {}
 end
 Veilleuse.attraper = function(_joueur) end
+Veilleuse.semee = function(_joueur) end -- le joueur vient de lui échapper
 
 local HAUT = Vector3.new(0, Monstre.Hauteur, 0)
 local PLAT = Vector3.new(1, 0, 1)
@@ -5320,6 +5340,7 @@ local function regarder(t, cibles)
 			return true
 		end
 	elseif cible and not rage and (t - vuA > Config.Memoire or not table.find(cibles, cible)) then
+		Veilleuse.semee(cible)
 		cible, objectif = nil, nil
 	elseif cible and not table.find(cibles, cible) then
 		cible, objectif = nil, nil
@@ -92495,9 +92516,9 @@ local function goutte(taille, cf)
 	p.Name = "Bave"
 	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
 	p.Color = Color3.fromRGB(178, 186, 138)
-	p.Material = Enum.Material.Glass
-	p.Reflectance = 0.12
-	p.Transparency = 0.28
+	p.Material = Enum.Material.SmoothPlastic
+	p.Reflectance = 0.22 -- brille dans le faisceau de la lampe
+	p.Transparency = 0.15
 	p.Size = taille
 	p.CFrame = cf
 	local m = Instance.new("SpecialMesh")
@@ -92536,11 +92557,23 @@ local function flaque(position, normale, cap)
 	-- Couchée sur la pente, étirée dans le sens de sa course
 	local droite = cap:Cross(normale)
 	local cf = CFrame.fromMatrix(position, droite.Unit, normale)
-	local large = 0.45 + math.random() * 0.75
+	local large = 0.8 + math.random() * 1.1
 	local finale = Vector3.new(large, 0.09, large * (1.1 + math.random() * 0.9))
 	local p = goutte(Vector3.new(0.12, 0.05, 0.12), cf)
 	animer(p, 0.35, { Size = finale })
 	table.insert(flaques, { p, os.clock() + Config.DureeBave })
+end
+
+-- Un pied dans la bave ? (`pieds` : position au sol)
+function Bave.colle(pieds)
+	for i = premiere, #flaques do
+		local p = flaques[i][1]
+		local v = p.CFrame.Position - pieds
+		if math.abs(v.Y) < 1.6 and v.X * v.X + v.Z * v.Z < (p.Size.Z * 0.5 + 0.3) ^ 2 then
+			return true
+		end
+	end
+	return false
 end
 
 -- À appeler à chaque image. `avance` : distance parcourue ; `chasse` : elle poursuit quelqu'un, où qu'il soit
@@ -92572,7 +92605,7 @@ function Bave.actualiser(monstre, corps, t, avance, chasse)
 	if parcours < prochaine then
 		return false
 	end
-	parcours, prochaine = 0, 2.6 + math.random() * 2.8
+	parcours, prochaine = 0, 1.9 + math.random() * 2
 	if not dossier then
 		dossier = Instance.new("Folder")
 		dossier.Name = "Bave"
@@ -92587,15 +92620,15 @@ function Bave.actualiser(monstre, corps, t, avance, chasse)
 	local y, normale = sol(bouche, corps.CFrame.Position.Y - Monstre.Hauteur, monstre)
 	local impact = Vector3.new(bouche.X, y + 0.03, bouche.Z)
 	-- Le filet tombe, s'étire, puis s'écrase
-	local chute = goutte(Vector3.new(0.13, 0.5, 0.13), CFrame.new(bouche))
-	animer(chute, 0.32, { CFrame = CFrame.new(impact), Size = Vector3.new(0.09, 0.95, 0.09) })
+	local chute = goutte(Vector3.new(0.2, 0.7, 0.2), CFrame.new(bouche))
+	animer(chute, 0.32, { CFrame = CFrame.new(impact), Size = Vector3.new(0.14, 1.3, 0.14) })
 	task.delay(0.32, function()
 		chute:Destroy()
 		flaque(impact, normale, devant)
 		if math.random() < 0.6 then -- éclaboussure
 			local a = math.random() * math.pi * 2
 			local e = impact + Vector3.new(math.cos(a), 0, math.sin(a)) * (0.5 + math.random() * 0.5)
-			local p = goutte(Vector3.new(0.2, 0.06, 0.24) * (0.7 + math.random() * 0.8), CFrame.fromMatrix(e, devant:Cross(normale).Unit, normale))
+			local p = goutte(Vector3.new(0.34, 0.07, 0.4) * (0.7 + math.random() * 0.8), CFrame.fromMatrix(e, devant:Cross(normale).Unit, normale))
 			table.insert(flaques, { p, os.clock() + Config.DureeBave })
 		end
 	end)
@@ -93716,7 +93749,7 @@ function EFFETS.Regarder(cible, duree)
 	end
 	enCinematique = false
 end
-function EFFETS.Fin(bonne, gain)
+function EFFETS.Fin(bonne, gain, captures, semees)
 	enCinematique = true
 	Sons.silence()
 	noir.BackgroundTransparency = 0
@@ -93731,6 +93764,9 @@ function EFFETS.Fin(bonne, gain)
 		afficherCarton("À 23 h 47, ton téléphone sonne.\n« Tu as oublié Nono... »", 5.2)
 		afficherCarton("ELLE VEILLE ENCORE", 4.2, Style.Titre, 70)
 	end
+	-- Le bilan de la nuit : de quoi se comparer entre amis
+	local rang = if captures == 0 then "FANTÔME" elseif captures <= 2 then "SURVIVANT" elseif captures <= 5 then "PROIE" else "JOUET DE MAMIE"
+	afficherCarton(rang .. "\n\nAttrapé " .. captures .. " fois   ·   Semée " .. semees .. " fois", 4, Style.Titre, 40)
 	afficherCarton("+" .. gain .. " pièces\n\n" .. (if bonne then "Bonne fin. Merci d'avoir joué." else "Il existe une autre fin.\nQu'ont perdu Emma et Maissan, sous la maison ?"), 4.6)
 	enCinematique = false
 end
@@ -93907,6 +93943,7 @@ local oscillation, inertie = 0, camera.CFrame.Rotation
 local dernierPas, baisse, etaitCache = 0, 0, false
 local positionMonstre, allureMonstre = nil, 0
 local prochainVacille = 0
+local prochainPied, englue = 0, false
 Commandes.surSouffle = function(v)
 	Action:FireServer("Souffle", v)
 	Sons.jouer("Haletement", if v then 0 else 0.7)
@@ -93959,6 +93996,17 @@ RunService.RenderStepped:Connect(function(dt)
 		h.WalkSpeed, h.CameraOffset = 16, Vector3.zero
 	elseif h then
 		h.WalkSpeed = if bloque then 0 elseif court then Config.VitesseSprint elseif Commandes.accroupi then Config.VitesseAccroupi else Config.VitesseMarche
+		if t > prochainPied and r then
+			prochainPied = t + 0.1
+			local colle = joue and not cache and Bave.colle(r.CFrame.Position - Vector3.new(0, 3, 0))
+			if colle and not englue then
+				Sons.jouer("Goutte", 2, 0.5).TimePosition = 0.28 -- ton pied s'enfonce dedans
+			end
+			englue = colle
+		end
+		if englue then
+			h.WalkSpeed *= Config.LenteurBave
+		end
 		-- Balancement de la tête en marchant
 		if bouge and not bloque then
 			oscillation += dt * (if court then 13 elseif Commandes.accroupi then 4 else 7.5)
@@ -94359,15 +94407,15 @@ end
 -- Un assaut : bond en 0,1 s, la gueule se déchire. `avale` : elle finit par engloutir la caméra.
 local function assaut(noir, camera, duree, elan, renverse, avale)
 	-- Trois gorges à la fois : le rugissement frappe, le râle grave fait trembler, la stridence perce
-	Sons.jouer("Rugit", 2.6, 0.82)
-	Sons.jouer("VoixGrave", 2.4, 0.78).TimePosition = 0.35
-	Sons.jouer("Strident", 1.5, 0.9)
-	Sons.jouer("Hurlement", 1.3, 0.85)
+	Sons.jouer("Rugit", 6, 0.82)
+	Sons.jouer("VoixGrave", 5, 0.78).TimePosition = 0.35
+	Sons.jouer("Strident", 4, 0.9)
+	Sons.jouer("Hurlement", 2.5, 0.85)
 	Sons.jouer("Crissement", 0.8, 0.92)
 	Sons.jouer("Cri", 1, 0.7)
 	Sons.jouer("Sursaut", 1.6)
 	eclabousser(noir)
-	Sons.jouer("Chute", 2.2, 0.6)
+	Sons.jouer("Chute", 2.5, 0.6)
 	pcall(function()
 		vibration:Play()
 	end)
@@ -94471,7 +94519,7 @@ function Screamer.jouer(noir)
 		Sons.silence()
 		noir.BackgroundTransparency = 0
 		Sons.jouer("Chute", 1.8, 0.8)
-		Sons.jouer("Rugit", 1.8, 0.7) -- elle te saisit : un rugissement, coupé net
+		Sons.jouer("Rugit", 4, 0.7) -- elle te saisit : un rugissement, coupé net
 		camera.CameraType = Enum.CameraType.Scriptable
 		Lighting.Ambient = Color3.new(0, 0, 0)
 		local choix = {}
@@ -94520,6 +94568,21 @@ local EFFETS = {
 	VoixGrave = { "DistortionSoundEffect", { Level = 0.35 } },
 	Coeur = { "DistortionSoundEffect", { Level = 0.3 } },
 }
+-- Les cris du screamer passent par un compresseur : tout est ramené au plafond, donc bien plus fort à l'oreille
+local CRIS = { Rugit = true, VoixGrave = true, Strident = true, Hurlement = true, Cri = true, Crissement = true, Sursaut = true }
+local groupe
+local function groupeCris()
+	if not groupe then
+		groupe = Instance.new("SoundGroup")
+		groupe.Name = "Cris"
+		groupe.Volume = 2
+		local c = Instance.new("CompressorSoundEffect")
+		c.Threshold, c.Ratio, c.Attack, c.Release, c.GainMakeup = -18, 8, 0.005, 0.12, 18
+		c.Parent = groupe
+		groupe.Parent = SoundService
+	end
+	return groupe
+end
 function Sons.niveau(nom, volume)
 	return math.min(10, volume * (Config.Gains[nom] or 1))
 end
@@ -94538,6 +94601,9 @@ function Sons.obtenir(nom, boucle)
 				e[cle] = valeur
 			end
 			e.Parent = s
+		end
+		if CRIS[nom] then
+			s.SoundGroup = groupeCris()
 		end
 		s.Parent = SoundService
 		cache[nom] = s
@@ -94961,14 +95027,32 @@ function Voix.actualiser(monstre, t, peur, chasse, muet)
 	if debutChasse then
 		Voix.precharger()
 	end
+	local perdu = enChasse and not chasse and peur > 0.1 and not muet
 	enChasse = chasse
+	local function dire(contenu)
+		Voix.parler(contenu, 3.2)
+		task.spawn(prononcer, tete, contenu, chasse)
+	end
+	local function appeler()
+		local nom = game:GetService("Players").LocalPlayer.DisplayName
+		dire((string.gsub(choisir(Config.ParolesNom), "{nom}", function()
+			return nom
+		end)))
+	end
+	if perdu then -- elle vient de perdre ta trace : elle t'appelle par ton nom
+		prochaine = t + math.random(8, 12)
+		appeler()
+		return
+	end
 	if muet or peur <= 0.3 or (t < prochaine and not debutChasse) then
 		return
 	end
 	prochaine = t + (if chasse then math.random(5, 8) else math.random(9, 16))
-	local contenu = choisir(if chasse then Config.ParolesChasse else Config.Paroles)
-	Voix.parler(contenu, 3.2)
-	task.spawn(prononcer, tete, contenu, chasse)
+	if not chasse and math.random() < 0.3 then
+		appeler()
+	else
+		dire(choisir(if chasse then Config.ParolesChasse else Config.Paroles))
+	end
 end
 
 return Voix

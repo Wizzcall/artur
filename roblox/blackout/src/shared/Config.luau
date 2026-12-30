@@ -154,6 +154,10 @@ Config.ParolesChasse = {
 	"Donne-moi ta peau !",
 }
 
+-- Elle connaît ton nom : quand elle perd ta trace, et parfois quand elle rôde
+Config.ParolesNom = { "{nom}... je sais que tu es là.", "Viens voir Mamie, {nom}.", "{nom}... sors de ta cachette.", "Je sens ton odeur, {nom}." }
+Config.PiecesSemee = 10 -- bonus de fin par poursuite semée (10 au maximum)
+Config.LenteurBave = 0.65 -- marcher dans sa bave ralentit
 -- Ce qu'elle te dit au moment où elle t'attrape
 Config.ParolesCapture = { "Je t'ai trouvé.", "Tu es à moi.", "Ouvre la bouche.", "Mamie a faim." }
 

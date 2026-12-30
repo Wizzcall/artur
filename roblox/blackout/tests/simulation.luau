@@ -883,6 +883,29 @@ end
 verifier("fusibles comptés", objectif("Descends", 3))
 utiliser(porte(24, 0, -10.5))
 verifier("cave ouverte avec la clé", not porte(24, 0, -10.5).CanCollide)
+-- Lui échapper : elle court après le joueur, il disparaît, elle finit par renoncer
+local semee = false
+for _ = 1, 8 do
+	placer("Couloir")
+	if attendre(function() return ws.Veilleuse:GetAttribute("Mode") == "Poursuite" or a:GetAttribute("Statut") == "Mort" end, 120) and a:GetAttribute("Statut") == "EnJeu" then
+		-- La pièce la plus éloignée d'elle : hors de vue pendant les cinq secondes où elle suit encore la piste
+		local loin, d = "SalleDeBain", 0
+		for _, nom in { "SalleDeBain", "MaChambre", "Cave", "Bibliotheque", "Salon" } do
+			local e = (Plan.centre(nom) - corps.AlignPosition.Position) * Vector3.new(1, 3, 1)
+			if e.Magnitude > d then loin, d = nom, e.Magnitude end
+		end
+		placer(loin)
+		semee = attendre(function() return (a:GetAttribute("Semees") or 0) >= 1 end, 20)
+	end
+	if a:GetAttribute("Statut") == "Mort" then
+		attendre(function() return a.PlayerGui.BlackoutRecit.Recit.Mort.Visible end, 20)
+		ws:SetAttribute("Vies", 9)
+		agir(a, "Continuer")
+	end
+	if semee then break end
+end
+verifier("poursuite semée : comptée", semee)
+ws:SetAttribute("Vies", 9)
 if a:GetAttribute("Statut") == "Mort" then agir(a, "Continuer") end
 utiliser(objet("Tableau").Boitier)
 
@@ -1060,6 +1083,7 @@ print("  (écart final avec elle : " .. math.floor((corps.AlignPosition.Position
 utiliser(porte(0, 0, 24))
 verifier("fin de l'histoire", attendre(function() return a:GetAttribute("Statut") == "Fin" end, 5))
 verifier("bonne fin payée (300)", (sonsJoues.Fin or 0) == 1 or attendre(function() return sonsJoues.Fin == 1 end, 5))
+verifier("bilan : captures et poursuites semées comptées (" .. tostring(a:GetAttribute("Captures")) .. ", " .. tostring(a:GetAttribute("Semees")) .. ")", a:GetAttribute("Captures") >= 4 and a:GetAttribute("Semees") ~= nil)
 verifier("fin sauvegardée avant de quitter le serveur", attendre(function() return stockage.j_1 and stockage.j_1.Fins == 1 end, 40))
 verifier("retour au menu", attendre(function() return a:GetAttribute("Statut") == "Menu" and ws:GetAttribute("Chapitre") == 0 end, 40))
 vraiTask.wait(0.1)
@@ -1181,6 +1205,9 @@ do
 		if d.Name == "Bave" then mien = d end
 	end
 	local n = #mien:GetChildren()
+	local flaqueTest
+	for _, f in mien:GetChildren() do if f.Size.Y < 0.2 then flaqueTest = f end end
+	verifier("la bave colle aux pieds, pas ailleurs", Bave.colle(flaqueTest.CFrame.Position) and not Bave.colle(flaqueTest.CFrame.Position + Vector3.new(9, 0, 0)))
 	vraiTask.wait(150 / VITESSE)
 	Bave.actualiser(m, c, ((os.clock() - t0) * VITESSE + 1000), 0, false)
 	vraiTask.wait(1 / VITESSE)

@@ -16,9 +16,9 @@ local function goutte(taille, cf)
 	p.Name = "Bave"
 	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
 	p.Color = Color3.fromRGB(178, 186, 138)
-	p.Material = Enum.Material.Glass
-	p.Reflectance = 0.12
-	p.Transparency = 0.28
+	p.Material = Enum.Material.SmoothPlastic
+	p.Reflectance = 0.22 -- brille dans le faisceau de la lampe
+	p.Transparency = 0.15
 	p.Size = taille
 	p.CFrame = cf
 	local m = Instance.new("SpecialMesh")
@@ -57,11 +57,23 @@ local function flaque(position, normale, cap)
 	-- Couchée sur la pente, étirée dans le sens de sa course
 	local droite = cap:Cross(normale)
 	local cf = CFrame.fromMatrix(position, droite.Unit, normale)
-	local large = 0.45 + math.random() * 0.75
+	local large = 0.8 + math.random() * 1.1
 	local finale = Vector3.new(large, 0.09, large * (1.1 + math.random() * 0.9))
 	local p = goutte(Vector3.new(0.12, 0.05, 0.12), cf)
 	animer(p, 0.35, { Size = finale })
 	table.insert(flaques, { p, os.clock() + Config.DureeBave })
+end
+
+-- Un pied dans la bave ? (`pieds` : position au sol)
+function Bave.colle(pieds)
+	for i = premiere, #flaques do
+		local p = flaques[i][1]
+		local v = p.CFrame.Position - pieds
+		if math.abs(v.Y) < 1.6 and v.X * v.X + v.Z * v.Z < (p.Size.Z * 0.5 + 0.3) ^ 2 then
+			return true
+		end
+	end
+	return false
 end
 
 -- À appeler à chaque image. `avance` : distance parcourue ; `chasse` : elle poursuit quelqu'un, où qu'il soit
@@ -93,7 +105,7 @@ function Bave.actualiser(monstre, corps, t, avance, chasse)
 	if parcours < prochaine then
 		return false
 	end
-	parcours, prochaine = 0, 2.6 + math.random() * 2.8
+	parcours, prochaine = 0, 1.9 + math.random() * 2
 	if not dossier then
 		dossier = Instance.new("Folder")
 		dossier.Name = "Bave"
@@ -108,15 +120,15 @@ function Bave.actualiser(monstre, corps, t, avance, chasse)
 	local y, normale = sol(bouche, corps.CFrame.Position.Y - Monstre.Hauteur, monstre)
 	local impact = Vector3.new(bouche.X, y + 0.03, bouche.Z)
 	-- Le filet tombe, s'étire, puis s'écrase
-	local chute = goutte(Vector3.new(0.13, 0.5, 0.13), CFrame.new(bouche))
-	animer(chute, 0.32, { CFrame = CFrame.new(impact), Size = Vector3.new(0.09, 0.95, 0.09) })
+	local chute = goutte(Vector3.new(0.2, 0.7, 0.2), CFrame.new(bouche))
+	animer(chute, 0.32, { CFrame = CFrame.new(impact), Size = Vector3.new(0.14, 1.3, 0.14) })
 	task.delay(0.32, function()
 		chute:Destroy()
 		flaque(impact, normale, devant)
 		if math.random() < 0.6 then -- éclaboussure
 			local a = math.random() * math.pi * 2
 			local e = impact + Vector3.new(math.cos(a), 0, math.sin(a)) * (0.5 + math.random() * 0.5)
-			local p = goutte(Vector3.new(0.2, 0.06, 0.24) * (0.7 + math.random() * 0.8), CFrame.fromMatrix(e, devant:Cross(normale).Unit, normale))
+			local p = goutte(Vector3.new(0.34, 0.07, 0.4) * (0.7 + math.random() * 0.8), CFrame.fromMatrix(e, devant:Cross(normale).Unit, normale))
 			table.insert(flaques, { p, os.clock() + Config.DureeBave })
 		end
 	end)

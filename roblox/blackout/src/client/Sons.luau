@@ -11,6 +11,21 @@ local EFFETS = {
 	VoixGrave = { "DistortionSoundEffect", { Level = 0.35 } },
 	Coeur = { "DistortionSoundEffect", { Level = 0.3 } },
 }
+-- Les cris du screamer passent par un compresseur : tout est ramené au plafond, donc bien plus fort à l'oreille
+local CRIS = { Rugit = true, VoixGrave = true, Strident = true, Hurlement = true, Cri = true, Crissement = true, Sursaut = true }
+local groupe
+local function groupeCris()
+	if not groupe then
+		groupe = Instance.new("SoundGroup")
+		groupe.Name = "Cris"
+		groupe.Volume = 2
+		local c = Instance.new("CompressorSoundEffect")
+		c.Threshold, c.Ratio, c.Attack, c.Release, c.GainMakeup = -18, 8, 0.005, 0.12, 18
+		c.Parent = groupe
+		groupe.Parent = SoundService
+	end
+	return groupe
+end
 function Sons.niveau(nom, volume)
 	return math.min(10, volume * (Config.Gains[nom] or 1))
 end
@@ -29,6 +44,9 @@ function Sons.obtenir(nom, boucle)
 				e[cle] = valeur
 			end
 			e.Parent = s
+		end
+		if CRIS[nom] then
+			s.SoundGroup = groupeCris()
 		end
 		s.Parent = SoundService
 		cache[nom] = s

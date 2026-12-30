@@ -749,7 +749,7 @@ function EFFETS.Regarder(cible, duree)
 	end
 	enCinematique = false
 end
-function EFFETS.Fin(bonne, gain)
+function EFFETS.Fin(bonne, gain, captures, semees)
 	enCinematique = true
 	Sons.silence()
 	noir.BackgroundTransparency = 0
@@ -764,6 +764,9 @@ function EFFETS.Fin(bonne, gain)
 		afficherCarton("À 23 h 47, ton téléphone sonne.\n« Tu as oublié Nono... »", 5.2)
 		afficherCarton("ELLE VEILLE ENCORE", 4.2, Style.Titre, 70)
 	end
+	-- Le bilan de la nuit : de quoi se comparer entre amis
+	local rang = if captures == 0 then "FANTÔME" elseif captures <= 2 then "SURVIVANT" elseif captures <= 5 then "PROIE" else "JOUET DE MAMIE"
+	afficherCarton(rang .. "\n\nAttrapé " .. captures .. " fois   ·   Semée " .. semees .. " fois", 4, Style.Titre, 40)
 	afficherCarton("+" .. gain .. " pièces\n\n" .. (if bonne then "Bonne fin. Merci d'avoir joué." else "Il existe une autre fin.\nQu'ont perdu Emma et Maissan, sous la maison ?"), 4.6)
 	enCinematique = false
 end
@@ -940,6 +943,7 @@ local oscillation, inertie = 0, camera.CFrame.Rotation
 local dernierPas, baisse, etaitCache = 0, 0, false
 local positionMonstre, allureMonstre = nil, 0
 local prochainVacille = 0
+local prochainPied, englue = 0, false
 Commandes.surSouffle = function(v)
 	Action:FireServer("Souffle", v)
 	Sons.jouer("Haletement", if v then 0 else 0.7)
@@ -992,6 +996,17 @@ RunService.RenderStepped:Connect(function(dt)
 		h.WalkSpeed, h.CameraOffset = 16, Vector3.zero
 	elseif h then
 		h.WalkSpeed = if bloque then 0 elseif court then Config.VitesseSprint elseif Commandes.accroupi then Config.VitesseAccroupi else Config.VitesseMarche
+		if t > prochainPied and r then
+			prochainPied = t + 0.1
+			local colle = joue and not cache and Bave.colle(r.CFrame.Position - Vector3.new(0, 3, 0))
+			if colle and not englue then
+				Sons.jouer("Goutte", 2, 0.5).TimePosition = 0.28 -- ton pied s'enfonce dedans
+			end
+			englue = colle
+		end
+		if englue then
+			h.WalkSpeed *= Config.LenteurBave
+		end
 		-- Balancement de la tête en marchant
 		if bouge and not bloque then
 			oscillation += dt * (if court then 13 elseif Commandes.accroupi then 4 else 7.5)

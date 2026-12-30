@@ -15,6 +15,7 @@ Veilleuse.caches = function()
 	return {}
 end
 Veilleuse.attraper = function(_joueur) end
+Veilleuse.semee = function(_joueur) end -- le joueur vient de lui échapper
 
 local HAUT = Vector3.new(0, Monstre.Hauteur, 0)
 local PLAT = Vector3.new(1, 0, 1)
@@ -151,6 +152,7 @@ local function regarder(t, cibles)
 			return true
 		end
 	elseif cible and not rage and (t - vuA > Config.Memoire or not table.find(cibles, cible)) then
+		Veilleuse.semee(cible)
 		cible, objectif = nil, nil
 	elseif cible and not table.find(cibles, cible) then
 		cible, objectif = nil, nil

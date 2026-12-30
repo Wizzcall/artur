@@ -766,15 +766,17 @@ local function finir()
 	for _, j in Players:GetPlayers() do
 		if participe(j) then
 			sortirCasier(j, false)
-			local gain = Donnees.recompenser(j, math.floor((if bonne then Config.PiecesFin.Bonne else Config.PiecesFin.Mauvaise) * gains()))
+			local captures, semees = j:GetAttribute("Captures") or 0, j:GetAttribute("Semees") or 0
+			local prime = (if bonne then Config.PiecesFin.Bonne else Config.PiecesFin.Mauvaise) + math.min(semees, 10) * Config.PiecesSemee
+			local gain = Donnees.recompenser(j, math.floor(prime * gains()))
 			Donnees.modifier(j, function(d)
 				d.Fins += 1
 			end)
 			j:SetAttribute("Statut", "Fin")
-			Effet:FireClient(j, "Fin", bonne, gain)
+			Effet:FireClient(j, "Fin", bonne, gain, captures, semees)
 		end
 	end
-	task.wait(27)
+	task.wait(32)
 	for _, j in Players:GetPlayers() do
 		if j:GetAttribute("Statut") == "Fin" then
 			j:SetAttribute("Statut", "Menu")
@@ -832,6 +834,7 @@ local function mourir(joueur)
 	end
 	sortirCasier(joueur, false)
 	joueur:SetAttribute("Statut", "Mort")
+	joueur:SetAttribute("Captures", (joueur:GetAttribute("Captures") or 0) + 1)
 	joueur:SetAttribute("PeutReanimer", Config.Produits.Reanimation.Id > 0 or RunService:IsStudio() or (joueur:GetAttribute("Jetons") or 0) > 0)
 	workspace:SetAttribute("Vies", workspace:GetAttribute("Vies") - 1)
 	local r = racine(joueur)
@@ -846,6 +849,16 @@ local function mourir(joueur)
 	end
 end
 Veilleuse.attraper = mourir
+-- Poursuite semée : compté pour le bilan de fin (pas deux fois en vingt secondes)
+local derniereSemee = {}
+Veilleuse.semee = function(joueur)
+	local t = os.clock()
+	if joueur:GetAttribute("Statut") == "EnJeu" and t - (derniereSemee[joueur] or -math.huge) > 20 then
+		derniereSemee[joueur] = t
+		joueur:SetAttribute("Semees", (joueur:GetAttribute("Semees") or 0) + 1)
+		dire(joueur, "Tu l'as semée... pour l'instant.")
+	end
+end
 
 local function revenir(joueur, cf)
 	if not deplacer(joueur, cf) then
@@ -968,6 +981,8 @@ function demarrerIci(joueurs, difficulte)
 			Effet:FireClient(j, "Intro")
 			deplacer(j, depart * CFrame.new((i - 1) * 2.6 - (#joueurs - 1) * 1.3, 0, 0))
 			protege[j] = os.clock() + Config.ProtectionRetour
+			j:SetAttribute("Captures", 0)
+			j:SetAttribute("Semees", 0)
 			j:SetAttribute("Statut", "EnJeu")
 		end
 	end
@@ -1224,7 +1239,7 @@ end
 Players.PlayerRemoving:Connect(function(joueur)
 	sortirCasier(joueur, false)
 	dernierAppel[joueur], protege[joueur] = nil, nil
-	visee[joueur], derniereFrayeur[joueur] = nil, nil
+	visee[joueur], derniereFrayeur[joueur], derniereSemee[joueur] = nil, nil, nil
 	Donnees.liberer(joueur)
 	-- Plus personne dans l'histoire : on la remet à zéro
 	for _, j in Players:GetPlayers() do

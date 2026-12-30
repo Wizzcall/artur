@@ -153,14 +153,32 @@ function Voix.actualiser(monstre, t, peur, chasse, muet)
 	if debutChasse then
 		Voix.precharger()
 	end
+	local perdu = enChasse and not chasse and peur > 0.1 and not muet
 	enChasse = chasse
+	local function dire(contenu)
+		Voix.parler(contenu, 3.2)
+		task.spawn(prononcer, tete, contenu, chasse)
+	end
+	local function appeler()
+		local nom = game:GetService("Players").LocalPlayer.DisplayName
+		dire((string.gsub(choisir(Config.ParolesNom), "{nom}", function()
+			return nom
+		end)))
+	end
+	if perdu then -- elle vient de perdre ta trace : elle t'appelle par ton nom
+		prochaine = t + math.random(8, 12)
+		appeler()
+		return
+	end
 	if muet or peur <= 0.3 or (t < prochaine and not debutChasse) then
 		return
 	end
 	prochaine = t + (if chasse then math.random(5, 8) else math.random(9, 16))
-	local contenu = choisir(if chasse then Config.ParolesChasse else Config.Paroles)
-	Voix.parler(contenu, 3.2)
-	task.spawn(prononcer, tete, contenu, chasse)
+	if not chasse and math.random() < 0.3 then
+		appeler()
+	else
+		dire(choisir(if chasse then Config.ParolesChasse else Config.Paroles))
+	end
 end
 
 return Voix

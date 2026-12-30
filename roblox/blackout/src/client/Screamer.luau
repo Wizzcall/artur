@@ -240,15 +240,15 @@ end
 -- Un assaut : bond en 0,1 s, la gueule se déchire. `avale` : elle finit par engloutir la caméra.
 local function assaut(noir, camera, duree, elan, renverse, avale)
 	-- Trois gorges à la fois : le rugissement frappe, le râle grave fait trembler, la stridence perce
-	Sons.jouer("Rugit", 2.6, 0.82)
-	Sons.jouer("VoixGrave", 2.4, 0.78).TimePosition = 0.35
-	Sons.jouer("Strident", 1.5, 0.9)
-	Sons.jouer("Hurlement", 1.3, 0.85)
+	Sons.jouer("Rugit", 6, 0.82)
+	Sons.jouer("VoixGrave", 5, 0.78).TimePosition = 0.35
+	Sons.jouer("Strident", 4, 0.9)
+	Sons.jouer("Hurlement", 2.5, 0.85)
 	Sons.jouer("Crissement", 0.8, 0.92)
 	Sons.jouer("Cri", 1, 0.7)
 	Sons.jouer("Sursaut", 1.6)
 	eclabousser(noir)
-	Sons.jouer("Chute", 2.2, 0.6)
+	Sons.jouer("Chute", 2.5, 0.6)
 	pcall(function()
 		vibration:Play()
 	end)
@@ -352,7 +352,7 @@ function Screamer.jouer(noir)
 		Sons.silence()
 		noir.BackgroundTransparency = 0
 		Sons.jouer("Chute", 1.8, 0.8)
-		Sons.jouer("Rugit", 1.8, 0.7) -- elle te saisit : un rugissement, coupé net
+		Sons.jouer("Rugit", 4, 0.7) -- elle te saisit : un rugissement, coupé net
 		camera.CameraType = Enum.CameraType.Scriptable
 		Lighting.Ambient = Color3.new(0, 0, 0)
 		local choix = {}
