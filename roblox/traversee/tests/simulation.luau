@@ -169,7 +169,8 @@ local function corpsDe(nom)
 	return m
 end
 roblox.implementMethod("Players", "CreateHumanoidModelFromDescription", function() return corpsDe("Robot") end)
-local faussOs = setmetatable({ clock = horloge }, { __index = os })
+local dateFictive = { year = 2026, month = 12, day = 31, hour = 18, min = 42, sec = 7 }
+local faussOs = setmetatable({ clock = horloge, date = function() return dateFictive end }, { __index = os })
 local cacheModules, alertes = {}, {}
 local function executer(script)
 	local env = {}
@@ -290,7 +291,7 @@ local fini, erreurTest = xpcall(function()
 			fs.writeFile(process.args[2] .. "/" .. nom .. ".json", require("@lune/serde").encode("json", { parts = l, sol = sol }))
 		end
 	end
-	Carte.charger("Village")
+	Carte.charger("Port")
 	local a, ra = ajouter("Alice", 1, "fr-fr")
 	Players.LocalPlayer = a
 	lancer(jeu:GetService("StarterPlayer").StarterPlayerScripts.Client.Principal)
@@ -534,6 +535,13 @@ local fini, erreurTest = xpcall(function()
 	verifier("un effet à chaque capture", impacts > 6)
 	verifier("les cartes changent (" .. table.concat(cartes, ", ") .. ")", #cartes >= 5)
 	verifier("les manches s'enchaînent", ws:GetAttribute("Phase") == "Resultats")
+	-- Minuit chez le joueur
+	verifier("compte à rebours", attendre(function() return gui.Etape.Text == "NOUVEL AN DANS 5:17:53" end, 90))
+	dateFictive = { year = 2026, month = 12, day = 31, hour = 23, min = 59, sec = 57 }
+	verifier("trois… avant minuit", attendre(function() return gui.Chiffre.Text == "3" and gui.Chiffre.TextTransparency < 1 end, 2))
+	dateFictive = { year = 2027, month = 1, day = 1, hour = 0, min = 0, sec = 0 }
+	verifier("BONNE ANNÉE à minuit", attendre(function() return gui.Grand.Text == "BONNE ANNÉE 2027 !" end, 1))
+	verifier("bouquet final", attendre(function() local n = 0 for _, p in ws:GetChildren() do if p.Name == "Fusee" then n += 1 end end return n >= 5 end, 6))
 	Players.PlayerRemoving:Fire(a)
 	table.remove(joueurs, 1)
 	verifier("progression sauvegardée", stockage.j_1 and stockage.j_1.Possede == "Lune" and stockage.j_1.Victoires >= 1)

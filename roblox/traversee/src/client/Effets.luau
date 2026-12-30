@@ -1,4 +1,4 @@
--- Ce qui donne du punch : impacts, poussière, confettis, secousses, zone d'arrivée, bateaux qui flottent.
+-- Ce qui donne du punch : impacts, poussière, confettis, secousses, zone d'arrivée, bateaux, feux d'artifice.
 local TweenService = game:GetService("TweenService")
 local Config = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config"))
 local Style = require(script.Parent:WaitForChild("Style"))
@@ -64,7 +64,7 @@ function Effets.arrivee(visible, sens, t)
 	zone.CFrame = CFrame.new(0, 0.18, (P + C / 2) * sens)
 end
 
--- Traîneau du père Noël : il flotte dans le ciel
+-- Bateaux : léger roulis
 local flotte, lieuVu = {}, nil
 function Effets.flotter(lieu, t)
 	if lieu ~= lieuVu then
@@ -87,7 +87,7 @@ function Effets.flotter(lieu, t)
 	end
 end
 
-local PAPIERS = { Color3.fromRGB(222, 36, 48), Color3.fromRGB(255, 210, 74), Color3.fromRGB(255, 255, 255), Color3.fromRGB(28, 150, 78) }
+local PAPIERS = { Color3.fromRGB(240, 44, 128), Color3.fromRGB(255, 210, 74), Color3.fromRGB(255, 255, 255), Color3.fromRGB(60, 140, 255) }
 function Effets.confettis(gui)
 	local nappe = creer("Frame", { Name = "Confettis", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 8 }, gui)
 	for i = 1, 54 do
@@ -97,6 +97,55 @@ function Effets.confettis(gui)
 	end
 	task.delay(4, function()
 		nappe:Destroy()
+	end)
+end
+
+-- Feux d'artifice autour de la piste : une fusée monte, puis une gerbe retombe doucement (jamais de flash)
+local TEINTES = { Color3.fromRGB(255, 80, 150), Color3.fromRGB(255, 214, 80), Color3.fromRGB(90, 220, 255), Color3.fromRGB(150, 255, 140), Color3.fromRGB(200, 130, 255), Color3.fromRGB(255, 150, 70) }
+local prochain, vol = 0, 0
+local function feu()
+	if vol >= 7 then -- reste fluide sur téléphone
+		return
+	end
+	vol += 1
+	local cote = if math.random() < 0.5 then -1 else 1
+	local x, z
+	if math.random() < 0.6 then -- droit devant, dans l'axe de la course
+		x, z = math.random(-150, 150), (P + C + math.random(110, 190)) * cote
+	else
+		x, z = (L + math.random(110, 190)) * cote, math.random(-160, 160)
+	end
+	local haut = math.random(85, 165)
+	local p = creer("Part", { Name = "Fusee", Shape = Enum.PartType.Ball, Anchored = true, CanCollide = false, CanTouch = false, CanQuery = false, CastShadow = false, Material = Enum.Material.Neon, Color = Color3.fromRGB(255, 226, 150), Size = Vector3.new(1.6, 1.6, 1.6), CFrame = CFrame.new(x, -20, z) }, workspace)
+	local a, b = math.random(#TEINTES), math.random(#TEINTES)
+	local function gerbe(couleur, vitesse, taille)
+		return creer("ParticleEmitter", { Enabled = false, Rate = 0, Texture = ETINCELLE, LightEmission = 1, LightInfluence = 0, Lifetime = NumberRange.new(1.3, 2.1), Speed = NumberRange.new(vitesse * 0.85, vitesse), SpreadAngle = Vector2.new(180, 180), Drag = 1.6, Acceleration = Vector3.new(0, -14, 0), Size = NumberSequence.new(taille, taille * 0.3), Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(0.6, 0.2), NumberSequenceKeypoint.new(1, 1) }), Color = ColorSequence.new(couleur) }, p)
+	end
+	local grande, coeur = gerbe(TEINTES[a], 78, 6), gerbe(TEINTES[b], 40, 5)
+	animer(p, 1.1, { CFrame = CFrame.new(x, haut, z) })
+	task.delay(1.1, function()
+		p.Transparency = 1
+		grande:Emit(64)
+		coeur:Emit(26)
+	end)
+	task.delay(3.4, function()
+		vol -= 1
+		p:Destroy()
+	end)
+end
+function Effets.artifice(t)
+	if t > prochain then
+		prochain = t + 1 + math.random() * 1.6
+		feu()
+	end
+end
+-- Bouquet : `n` fusées à la suite
+function Effets.bouquet(n)
+	task.spawn(function()
+		for _ = 1, n do
+			feu()
+			task.wait(0.35)
+		end
 	end)
 end
 

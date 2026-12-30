@@ -2,31 +2,132 @@
   "name": "Traversee",
   "tree": {
     "$className": "DataModel",
-    "ReplicatedStorage": { "Shared": { "$path": "src/shared" } },
-    "ServerScriptService": { "Server": { "$path": "src/server" } },
-    "ServerStorage": { "Modeles": { "$path": "assets/Modeles.rbxm" } },
+    "ReplicatedStorage": {
+      "Shared": {
+        "$path": "src/shared"
+      }
+    },
+    "ServerScriptService": {
+      "Server": {
+        "$path": "src/server"
+      }
+    },
+    "ServerStorage": {
+      "Modeles": {
+        "$path": "assets/Modeles.rbxm"
+      }
+    },
     "StarterPlayer": {
-      "$properties": { "CharacterWalkSpeed": 14, "EnableMouseLockOption": true },
-      "StarterPlayerScripts": { "Client": { "$path": "src/client" } }
+      "$properties": {
+        "CharacterWalkSpeed": 14,
+        "EnableMouseLockOption": true
+      },
+      "StarterPlayerScripts": {
+        "Client": {
+          "$path": "src/client"
+        }
+      }
     },
     "Workspace": {
-      "$properties": { "StreamingEnabled": false, "GlobalWind": [6, 0, 3] },
+      "$properties": {
+        "StreamingEnabled": false,
+        "GlobalWind": [
+          6,
+          0,
+          3
+        ]
+      },
       "Terrain": {
         "$className": "Terrain",
-        "$properties": { "Decoration": false, "WaterReflectance": 0.35, "WaterWaveSize": 0.12, "WaterWaveSpeed": 9 },
-        "Clouds": { "$className": "Clouds", "$properties": { "Cover": 0.46, "Density": 0.7, "Color": [1, 1, 1] } }
+        "$properties": {
+          "Decoration": false,
+          "WaterReflectance": 0.35,
+          "WaterWaveSize": 0.12,
+          "WaterWaveSpeed": 9
+        },
+        "Clouds": {
+          "$className": "Clouds",
+          "$properties": {
+            "Cover": 0.3,
+            "Density": 0.4,
+            "Color": [
+              0.55,
+              0.5,
+              0.8
+            ]
+          }
+        }
       }
     },
     "Lighting": {
       "$properties": {
-        "Technology": "Future", "ClockTime": 14, "Brightness": 3, "GlobalShadows": true, "GeographicLatitude": 38, "ExposureCompensation": 0.1,
-        "EnvironmentDiffuseScale": 1, "EnvironmentSpecularScale": 1, "ShadowSoftness": 0.15,
-        "Ambient": [0.16, 0.17, 0.19], "OutdoorAmbient": [0.52, 0.56, 0.62]
+        "Technology": "Future",
+        "ClockTime": 20,
+        "Brightness": 2.6,
+        "GlobalShadows": true,
+        "GeographicLatitude": 38,
+        "ExposureCompensation": 0.35,
+        "EnvironmentDiffuseScale": 1,
+        "EnvironmentSpecularScale": 1,
+        "ShadowSoftness": 0.15,
+        "Ambient": [
+          0.34,
+          0.33,
+          0.46
+        ],
+        "OutdoorAmbient": [
+          0.62,
+          0.6,
+          0.82
+        ]
       },
-      "Air": { "$className": "Atmosphere", "$properties": { "Density": 0.2, "Offset": 0.35, "Haze": 0, "Glare": 0, "Color": [0.78, 0.9, 1], "Decay": [0.45, 0.68, 0.95] } },
-      "Eclat": { "$className": "BloomEffect", "$properties": { "Intensity": 0.35, "Size": 24, "Threshold": 1.6 } },
-      "Rayons": { "$className": "SunRaysEffect", "$properties": { "Intensity": 0.06, "Spread": 0.7 } },
-      "Teinte": { "$className": "ColorCorrectionEffect", "$properties": { "Brightness": 0.01, "Contrast": 0.12, "Saturation": 0.22, "TintColor": [1, 1, 1] } }
+      "Air": {
+        "$className": "Atmosphere",
+        "$properties": {
+          "Density": 0.16,
+          "Offset": 0.35,
+          "Haze": 0,
+          "Glare": 0,
+          "Color": [
+            0.55,
+            0.5,
+            0.85
+          ],
+          "Decay": [
+            0.3,
+            0.26,
+            0.6
+          ]
+        }
+      },
+      "Eclat": {
+        "$className": "BloomEffect",
+        "$properties": {
+          "Intensity": 0.5,
+          "Size": 24,
+          "Threshold": 1.3
+        }
+      },
+      "Rayons": {
+        "$className": "SunRaysEffect",
+        "$properties": {
+          "Intensity": 0.06,
+          "Spread": 0.7
+        }
+      },
+      "Teinte": {
+        "$className": "ColorCorrectionEffect",
+        "$properties": {
+          "Brightness": 0.01,
+          "Contrast": 0.12,
+          "Saturation": 0.22,
+          "TintColor": [
+            1,
+            1,
+            1
+          ]
+        }
+      }
     }
   }
 }

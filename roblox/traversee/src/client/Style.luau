@@ -1,13 +1,13 @@
--- Identité visuelle : Noël : rouge, vert sapin, or et neige, tout en rondeur.
+-- Identité visuelle : Nouvel An : bleu nuit, rose, or et ampoules, tout en rondeur.
 local Style = {}
 
 Style.Ivoire = Color3.fromRGB(255, 255, 255)
-Style.Gris = Color3.fromRGB(206, 232, 214)
-Style.Sang = Color3.fromRGB(214, 34, 48)
+Style.Gris = Color3.fromRGB(214, 212, 250)
+Style.Sang = Color3.fromRGB(232, 36, 118)
 Style.Or = Color3.fromRGB(255, 210, 74)
-Style.Nuit = Color3.fromRGB(20, 112, 62)
-Style.Encre = Color3.fromRGB(12, 52, 40)
-Style.Ciel = Color3.fromRGB(28, 150, 78)
+Style.Nuit = Color3.fromRGB(92, 60, 200)
+Style.Encre = Color3.fromRGB(20, 16, 58)
+Style.Ciel = Color3.fromRGB(36, 116, 250)
 Style.Corail = Color3.fromRGB(255, 120, 80)
 Style.Titre = Enum.Font.FredokaOne
 Style.Machine = Enum.Font.FredokaOne
@@ -40,13 +40,13 @@ function Style.lisere(o, epaisseur)
 	return Style.creer("UIStroke", { Color = Style.Encre, Thickness = epaisseur, LineJoinMode = Enum.LineJoinMode.Round }, o)
 end
 
--- Neige posée sur le bord supérieur d'un cadre large de `largeur`
-function Style.neige(o, largeur, z, k)
+-- Rangée d'ampoules dorées sur le bord supérieur d'un cadre large de `largeur`
+function Style.ampoules(o, largeur, z, k)
 	k = k or 1
-	local n = math.floor(largeur / (15 * k))
+	local n = math.floor(largeur / (22 * k))
 	for i = 0, n do
-		local t = (14 + (i * 7) % 9) * k
-		Style.arrondir(Style.creer("Frame", { Name = "Neige", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, 8 + i * (largeur - 16) / n, 0, (i * 5) % 3 - 1), Size = UDim2.fromOffset(t * 1.35, t), BackgroundColor3 = Style.Ivoire, BorderSizePixel = 0, ZIndex = z or 4 }, o), "rond")
+		local a = Style.creer("Frame", { Name = "Lampe", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(12 + i * (largeur - 24) / n, 0), Size = UDim2.fromOffset(10 * k, 10 * k), BackgroundColor3 = if i % 2 == 0 then Style.Or else Style.Ivoire, BorderSizePixel = 0, ZIndex = z or 4 }, o)
+		Style.arrondir(a, "rond")
 	end
 end
 

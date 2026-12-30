@@ -34,14 +34,14 @@ Interface.auClic(function()
 	jouer("Clic", 0.6)
 end)
 
--- Neige : un nuage de flocons suit la caméra
-local nuage = creer("Part", { Name = "Neige", Anchored = true, CanCollide = false, CanTouch = false, CanQuery = false, Transparency = 1, Size = Vector3.new(110, 1, 110) }, workspace)
-local flocons = creer("ParticleEmitter", { Enabled = false, Rate = 170, Lifetime = NumberRange.new(5, 7), Speed = NumberRange.new(7, 11), EmissionDirection = Enum.NormalId.Bottom, SpreadAngle = Vector2.new(14, 14), Size = NumberSequence.new(0.16), Color = ColorSequence.new(Color3.new(1, 1, 1)), LightInfluence = 1, WindAffectsDrag = true, Drag = 0.4 }, nuage)
+-- Paillettes dorées qui tombent doucement autour de la caméra
+local nuage = creer("Part", { Name = "Paillettes", Anchored = true, CanCollide = false, CanTouch = false, CanQuery = false, Transparency = 1, Size = Vector3.new(100, 1, 100) }, workspace)
+creer("ParticleEmitter", { Rate = 45, Texture = "rbxasset://textures/particles/sparkles_main.dds", Lifetime = NumberRange.new(5, 7), Speed = NumberRange.new(4, 7), EmissionDirection = Enum.NormalId.Bottom, SpreadAngle = Vector2.new(20, 20), Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-90, 90), Size = NumberSequence.new(0.35), Color = ColorSequence.new(Color3.fromRGB(255, 222, 130), Color3.fromRGB(255, 150, 210)), LightEmission = 0.7, LightInfluence = 0 }, nuage)
 ------------------------------------------------ boutique
 local panneau = creer("Frame", { Name = "Boutique", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52), Size = UDim2.fromOffset(440, 330), BackgroundColor3 = Style.Encre, BackgroundTransparency = 0.06, BorderSizePixel = 0, Visible = false, ZIndex = 5 }, gui)
 Style.arrondir(panneau, 14)
 Style.contour(panneau, Style.Or, 3, 0)
-Style.neige(panneau, 440, 7)
+Style.ampoules(panneau, 440, 7)
 local ajuste = creer("UIScale", {}, panneau)
 texte(panneau, { Position = UDim2.fromOffset(20, 12), Size = UDim2.fromOffset(200, 34), TextSize = 28, Font = Style.Titre, Text = T("Boutique"), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 6 })
 local bourse = texte(panneau, { Position = UDim2.new(1, -230, 0, 14), Size = UDim2.fromOffset(160, 30), TextSize = 17, TextColor3 = Style.Or, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 6 })
@@ -89,7 +89,7 @@ Style.arrondir(boutonEsquive, "rond")
 Style.contour(boutonEsquive, Style.Ivoire, 4, 0)
 -- Le bouton se remplit de bas en haut pendant la recharge
 local GRIS = Color3.fromRGB(96, 104, 128)
-local jauge = creer("UIGradient", { Rotation = 90, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, GRIS), ColorSequenceKeypoint.new(0.499, GRIS), ColorSequenceKeypoint.new(0.5, Color3.fromRGB(240, 60, 66)), ColorSequenceKeypoint.new(1, Color3.fromRGB(200, 20, 40)) }) }, boutonEsquive)
+local jauge = creer("UIGradient", { Rotation = 90, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, GRIS), ColorSequenceKeypoint.new(0.499, GRIS), ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 80, 150)), ColorSequenceKeypoint.new(1, Color3.fromRGB(210, 24, 110)) }) }, boutonEsquive)
 local motEsquive = texte(boutonEsquive, { Name = "Mot", Size = UDim2.fromScale(1, 1), TextSize = 19, Font = Style.Titre })
 Style.lisere(motEsquive, 2.5)
 local elan, derniereDir, finEsquive, pret, dirEsquive = 0, Vector3.zero, 0, 0, Vector3.zero
@@ -144,7 +144,7 @@ local piecesAvant = 0
 local RECUS = {
 	Lieu = function(nom)
 		annoncer(T(nom), nil, Style.Or, 3)
-		jouer("Grelots", 0.6)
+		jouer("Trompette", 0.5)
 	end,
 	-- Les noms défilent de plus en plus lentement, puis s'arrêtent sur la personne tirée au sort
 	Tirage = function(t)
@@ -189,6 +189,7 @@ local RECUS = {
 	HerosPasse = function(nom)
 		annoncer(T("HerosPasse"), if moi.Name == nom then "+" .. T("Pieces", Config.Gains.Traversee + Config.Gains.Heros) else T("AVous"), VERT, 2.6)
 		jouer("Foule", 0.6)
+		Effets.bouquet(3)
 	end,
 	HerosPris = function()
 		annoncer(T("HerosPris"), T("AVous"), CORAIL, 2.6)
@@ -227,6 +228,8 @@ local RECUS = {
 		jouer("Victoire", 0.7)
 		if #b.survivants > 0 then
 			Effets.confettis(gui)
+			Effets.bouquet(6)
+			jouer("Feu", 0.5)
 		end
 	end,
 }
@@ -237,18 +240,34 @@ Annonce.OnClientEvent:Connect(function(cle, valeur)
 end)
 
 ------------------------------------------------ chaque image
-local phaseVue, secondeVue
+local phaseVue, secondeVue, avantMinuit
 RunService.RenderStepped:Connect(function(dt)
 	local h, r = perso()
 	local phase, monRole = workspace:GetAttribute("Phase"), role()
 	local reste = math.max(0, (workspace:GetAttribute("Fin") or 0) - workspace:GetServerTimeNow())
 	local n = workspace:GetAttribute("Traversee") or 0
 	local lieu, t = workspace:GetAttribute("Lieu"), os.clock()
-	Interface.score(n, phase, reste, workspace:GetAttribute("Coureurs") or 0, workspace:GetAttribute("Chasseurs") or 0, if n > 0 then T("Traversee", n .. " / " .. Config.Traversees) elseif phase == "Vote" then "" else (if lieu then T(lieu) else ""))
+	Interface.score(n, phase, reste, workspace:GetAttribute("Coureurs") or 0, workspace:GetAttribute("Chasseurs") or 0, if n > 0 then T("Traversee", n .. " / " .. Config.Traversees) elseif phase == "Vote" or phase == "Attente" then Interface.rebours(os.date("*t")) else (if lieu then T(lieu) else ""))
 	Interface.vote(phase == "Vote" and not panneau.Visible, camera.ViewportSize, t)
 	Effets.arrivee(enCourse() and monRole == "Coureur" and not moi:GetAttribute("Arrive"), if n % 2 == 1 then 1 else -1, t)
 	Effets.poussiere(t)
 	Effets.flotter(lieu, t)
+	Effets.artifice(t)
+	-- Minuit chez le joueur : dix, neuf, huit… puis le bouquet, même en pleine course
+	local s, annee = Interface.minuit(os.date("*t"))
+	if s ~= avantMinuit then
+		if s >= 1 and s <= 10 then
+			Interface.decompte(s)
+			jouer("Clic", 0.8, 0.9)
+		elseif s == 0 and avantMinuit then
+			annoncer(T("BonneAnnee", annee), nil, Style.Or, 6)
+			Effets.confettis(gui)
+			Effets.bouquet(16)
+			jouer("Minuit", 0.8)
+			jouer("Feu", 0.6)
+		end
+		avantMinuit = s
+	end
 	local seconde = if phase == "Depart" then math.ceil(reste) else 0
 	if seconde ~= secondeVue then
 		secondeVue = seconde
@@ -257,7 +276,6 @@ RunService.RenderStepped:Connect(function(dt)
 			jouer("Clic", 0.8, 1.5 - seconde * 0.15)
 		end
 	end
-	flocons.Enabled = true
 	Interface.clignoter(t)
 	Interface.question(phase == "Decision" and workspace:GetAttribute("Choisi") == moi.Name, camera.ViewportSize)
 	nuage.CFrame = CFrame.new(camera.CFrame.Position + Vector3.new(0, 26, 0))

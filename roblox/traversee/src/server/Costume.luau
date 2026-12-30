@@ -1,8 +1,8 @@
--- La tenue de celui qui attrape (bonnet de Noël, main au-dessus de la tête), le déguisement de héros ou de poulet, et les traînées.
+-- La tenue de celui qui attrape (chapeau pointu, main au-dessus de la tête), le déguisement de héros ou de poulet, et les traînées.
 local Config = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config"))
 local Costume = {}
 local rgb = Color3.fromRGB
-local ROUGE = rgb(235, 40, 50)
+local ROSE = rgb(240, 44, 128)
 
 function Costume.enlever(perso)
 	for _, nom in { "Tenue", "Contour", "Deguisement" } do
@@ -31,14 +31,12 @@ function Costume.chasseur(perso)
 		w.Parent = p
 		p.Parent = tenue
 	end
-	-- Bonnet de Noël
-	local debout = CFrame.Angles(0, 0, math.pi / 2)
-	local rouge, blanc = rgb(222, 36, 48), rgb(255, 255, 255)
-	piece(Vector3.new(0.4, 1.7, 1.7), CFrame.new(0, 0.42, 0) * debout, blanc, Enum.PartType.Cylinder)
-	piece(Vector3.new(0.5, 1.45, 1.45), CFrame.new(0, 0.8, 0) * debout, rouge, Enum.PartType.Cylinder)
-	piece(Vector3.new(0.5, 1.1, 1.1), CFrame.new(0.08, 1.2, 0) * CFrame.Angles(0, 0, -0.2) * debout, rouge, Enum.PartType.Cylinder)
-	piece(Vector3.new(0.6, 0.7, 0.7), CFrame.new(0.3, 1.6, 0) * CFrame.Angles(0, 0, -0.6) * debout, rouge, Enum.PartType.Cylinder)
-	piece(Vector3.new(0.55, 0.55, 0.55), CFrame.new(0.68, 1.75, 0), blanc, Enum.PartType.Ball)
+	-- Chapeau pointu de fête
+	local rose, dore = rgb(240, 44, 128), rgb(255, 206, 70)
+	for k = 0, 6 do
+		piece(Vector3.new(0.3, 1.35 - k * 0.18, 1.35 - k * 0.18), CFrame.new(0, 0.7 + k * 0.29, 0) * CFrame.Angles(0, 0, math.pi / 2), if k % 2 == 0 then rose else dore, Enum.PartType.Cylinder)
+	end
+	piece(Vector3.new(0.5, 0.5, 0.5), CFrame.new(0, 2.8, 0), rgb(255, 255, 255), Enum.PartType.Ball)
 	local affiche = Instance.new("BillboardGui")
 	affiche.Name = "Main"
 	affiche.Size, affiche.StudsOffsetWorldSpace, affiche.AlwaysOnTop, affiche.MaxDistance = UDim2.fromScale(2.6, 2.6), Vector3.new(0, 3.4, 0), true, 220
@@ -50,7 +48,7 @@ function Costume.chasseur(perso)
 	tenue.Parent = perso
 	local c = Instance.new("Highlight")
 	c.Name = "Contour"
-	c.FillColor, c.FillTransparency = ROUGE, 0.65
+	c.FillColor, c.FillTransparency = ROSE, 0.65
 	c.OutlineColor, c.OutlineTransparency = rgb(255, 255, 255), 0
 	c.DepthMode = Enum.HighlightDepthMode.Occluded
 	c.Parent = perso

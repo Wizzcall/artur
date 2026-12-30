@@ -44,7 +44,7 @@ local function capsule(nom, x, couleur, mot)
 	local f = creer("Frame", { Name = nom, Position = UDim2.fromOffset(x, 8), Size = UDim2.fromOffset(122, 46), BackgroundColor3 = couleur, BorderSizePixel = 0 }, barre)
 	Style.arrondir(f, 12)
 	Style.contour(f, Style.Ivoire, 2.5, 0)
-	Style.neige(f, 122, 2, 0.55)
+	Style.ampoules(f, 122, 2, 0.7)
 	local n = texte(f, { Name = "Nombre", Position = UDim2.fromOffset(0, 5), Size = UDim2.new(1, 0, 0, 26), ZIndex = 5, TextSize = 25, Font = Style.Titre })
 	texte(f, { Name = "Mot", Position = UDim2.fromOffset(0, 30), Size = UDim2.new(1, 0, 0, 13), TextSize = 11, Text = T(mot) })
 	return f, n
@@ -73,6 +73,22 @@ function Interface.score(n, phase, reste, coureurs, chasseurs, mot)
 		p.BackgroundTransparency = if i <= n then 0 else 0.7
 	end
 	etape.Text = mot
+end
+
+------------------------------------------------ minuit, à l'heure du joueur
+-- `d` : date locale (os.date). Donne les secondes restantes avant la nouvelle année et l'année fêtée.
+function Interface.minuit(d)
+	if d.month == 12 then
+		return (31 - d.day) * 86400 + 86400 - d.hour * 3600 - d.min * 60 - d.sec, d.year + 1
+	end
+	return 0, d.year
+end
+function Interface.rebours(d)
+	local s, annee = Interface.minuit(d)
+	if s > 0 then
+		return T("NouvelAn", string.format("%d:%02d:%02d", s // 3600, s // 60 % 60, s % 60))
+	end
+	return T("BonneAnnee", annee)
 end
 
 ------------------------------------------------ annonces
@@ -126,7 +142,7 @@ local vignettes, monVote, choixVu = {}, nil, nil
 for i = 1, 3 do
 	local b = creer("TextButton", { Name = "Carte" .. i, Position = UDim2.fromOffset((i - 1) * 190, 42), Size = UDim2.fromOffset(180, 160), Text = "", AutoButtonColor = false, BackgroundColor3 = Style.Ivoire, BorderSizePixel = 0 }, bulletin)
 	Style.arrondir(b, 16)
-	Style.neige(b, 180, 4)
+	Style.ampoules(b, 180, 4)
 	local trait = Style.contour(b, Style.Ivoire, 3, 0)
 	local degrade = creer("UIGradient", { Rotation = 90 }, b)
 	local vue = creer("ViewportFrame", { Name = "Vue", Position = UDim2.fromOffset(4, 4), Size = UDim2.new(1, -8, 0, 112), BackgroundTransparency = 1, Ambient = Color3.fromRGB(170, 175, 185), LightColor = Color3.fromRGB(255, 250, 235), LightDirection = Vector3.new(-0.6, -1, -0.4) }, b)
@@ -193,7 +209,7 @@ end
 local bilan = creer("Frame", { Name = "Bilan", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.55), Size = UDim2.fromOffset(460, 252), BackgroundColor3 = ENCRE, BackgroundTransparency = 0.06, BorderSizePixel = 0, Visible = false, ZIndex = 4 }, gui)
 Style.arrondir(bilan, 18)
 Style.contour(bilan, Style.Ivoire, 3, 0)
-Style.neige(bilan, 460, 7)
+Style.ampoules(bilan, 460, 7)
 local tailleBilan = creer("UIScale", {}, bilan)
 local tete = creer("Frame", { Name = "Tete", Size = UDim2.new(1, 0, 0, 56), BackgroundColor3 = CIEL, BorderSizePixel = 0, ZIndex = 5 }, bilan)
 Style.arrondir(tete, 18)
@@ -270,7 +286,7 @@ for i, choix in { "Heros", "Poulet" } do
 	local b = creer("TextButton", { Name = choix, Position = UDim2.fromOffset((i - 1) * 256, 46), Size = UDim2.fromOffset(244, 200), Text = "", AutoButtonColor = false, Modal = true, BackgroundColor3 = if i == 1 then Style.Sang else Style.Ciel, BorderSizePixel = 0, ZIndex = 6 }, question)
 	Style.arrondir(b, 18)
 	Style.contour(b, Style.Or, 4, 0)
-	Style.neige(b, 244, 8)
+	Style.ampoules(b, 244, 8)
 	local vue = creer("ViewportFrame", { Name = "Vue", Position = UDim2.fromOffset(6, 8), Size = UDim2.new(1, -12, 0, 102), BackgroundTransparency = 1, Ambient = Color3.fromRGB(180, 180, 185), LightColor = Color3.fromRGB(255, 250, 235), LightDirection = Vector3.new(-0.5, -1, 0.8), ZIndex = 7 }, b)
 	vue.CurrentCamera = creer("Camera", { FieldOfView = 30, CFrame = CFrame.lookAt(Vector3.new(-3.4, 4.8, -12), Vector3.new(0, 3.1, 0)) }, vue)
 	figurine(vue, choix)

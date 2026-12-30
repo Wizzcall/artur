@@ -34,18 +34,18 @@ Config.Trainees = {
 	{ id = "Or", prix = 1200, couleurs = { Color3.fromRGB(255, 226, 120), Color3.fromRGB(214, 140, 20) } },
 	{ id = "Arc", prix = 2500, couleurs = { Color3.fromRGB(255, 80, 120), Color3.fromRGB(255, 220, 80), Color3.fromRGB(80, 200, 255), Color3.fromRGB(190, 100, 255) } },
 }
-Config.Lieux = { "Village", "PoleNord", "Cadeaux", "SucreOrge", "Sapins", "Toits" }
+Config.Lieux = { "GrandePlace", "Port", "Disco", "Ballons", "Toits", "Gateau" }
 Config.Vignettes = { -- cartes à voter : couleurs du ciel derrière la maquette
-	Village = { Color3.fromRGB(120, 200, 255), Color3.fromRGB(255, 190, 150) },
-	PoleNord = { Color3.fromRGB(190, 236, 255), Color3.fromRGB(40, 130, 240) },
-	Cadeaux = { Color3.fromRGB(255, 224, 120), Color3.fromRGB(20, 116, 66) },
-	SucreOrge = { Color3.fromRGB(255, 214, 230), Color3.fromRGB(255, 110, 160) },
-	Sapins = { Color3.fromRGB(40, 60, 150), Color3.fromRGB(150, 110, 200) },
-	Toits = { Color3.fromRGB(255, 170, 120), Color3.fromRGB(90, 80, 160) },
+	GrandePlace = { Color3.fromRGB(40, 50, 130), Color3.fromRGB(240, 150, 90) },
+	Port = { Color3.fromRGB(20, 30, 100), Color3.fromRGB(70, 130, 255) },
+	Disco = { Color3.fromRGB(60, 30, 140), Color3.fromRGB(240, 60, 150) },
+	Ballons = { Color3.fromRGB(150, 110, 230), Color3.fromRGB(255, 170, 200) },
+	Toits = { Color3.fromRGB(30, 30, 90), Color3.fromRGB(130, 80, 200) },
+	Gateau = { Color3.fromRGB(100, 50, 160), Color3.fromRGB(255, 120, 170) },
 }
 -- Musiques APM et bruitages Pro Sound Effects / Roblox, libres dans Roblox
 Config.Sons = {
-	Attente = 1839945406, Course = 1842909673, Grelots = 9114826043, Heros = 1836860398, Tambour = 1840444182, Sifflet = 9118113825, Touche = 6586979979, Elan = 15674975792,
+	Attente = 1844837042, Course = 1835908376, Trompette = 9117240797, Feu = 9114447104, Minuit = 9044909356, Heros = 1836860398, Tambour = 1840444182, Sifflet = 9118113825, Touche = 6586979979, Elan = 15674975792,
 	Clic = 15675028888, Victoire = 1836473422, Foule = 9112766176,
 }
 return Config
