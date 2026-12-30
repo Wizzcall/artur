@@ -41,9 +41,16 @@ function Robots.creer(i)
 			anim.AnimationId = "rbxassetid://" .. id
 			return a:LoadAnimation(anim)
 		end
-		local course, repos = piste(913376220), piste(507766388)
+		local courses, course, repos = {}, piste(Config.Allures.Coureur), piste(507766388)
+		courses.Coureur = course
 		repos:Play()
 		h.Running:Connect(function(v)
+			local allure = m:GetAttribute("Allure") or "Coureur"
+			courses[allure] = courses[allure] or piste(Config.Allures[allure])
+			if courses[allure] ~= course then
+				course:Stop()
+				course = courses[allure]
+			end
 			if v > 1 and not course.IsPlaying then
 				course:Play()
 			elseif v <= 1 then

@@ -459,6 +459,9 @@ local RECUS = {
 			Effets.silhouettes(m, if e.qui == moi.Name then Color3.fromRGB(255, 214, 120) else Color3.fromRGB(150, 200, 255))
 		end
 	end,
+	Chute = function(c)
+		Effets.tomber(c.qui, c.duree, c.sens)
+	end,
 	Parfaite = function(v)
 		annoncer(T("Parfaite"), T("Serie", v.n, v.pieces), Style.Or, 1.1)
 		SonsArmes.ramasser("Piece", 1 + v.n * 0.08)
@@ -607,6 +610,11 @@ RunService.RenderStepped:Connect(function(dt)
 	Effets.pencher(dt)
 	-- La petite piste et le danger
 	local enJeu = r and enCourse() and not auLobby and not Final.actif
+	if (enJeu == true) ~= Interface.compact then -- en course, la caméra se cale derrière soi
+		moi.CameraMinZoomDistance = 0.5
+		moi.CameraMaxZoomDistance = if enJeu then 14 else 40
+		moi.CameraMinZoomDistance = if enJeu then 14 else 0.5
+	end
 	Interface.compact = enJeu == true
 	local liste, menace = nil, math.huge
 	if enJeu then

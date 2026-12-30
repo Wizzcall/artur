@@ -22,6 +22,23 @@ function Costume.enlever(perso)
 	retirer(perso, "Deguise_")
 	Costume.equiper(perso)
 end
+-- Change la façon de courir ; sans allure, le joueur retrouve la sienne. Les robots lisent l'attribut eux-mêmes.
+function Costume.allure(perso, nom)
+	if perso:GetAttribute("Allure") == nom then
+		return
+	end
+	perso:SetAttribute("Allure", nom)
+	local animer = perso:FindFirstChild("Animate")
+	for _, genre in { "run", "walk" } do
+		local v = animer and animer:FindFirstChild(genre)
+		local anim = v and v:FindFirstChildOfClass("Animation")
+		if anim then
+			local origine = anim:GetAttribute("Origine") or anim.AnimationId
+			anim:SetAttribute("Origine", origine)
+			anim.AnimationId = if nom then "rbxassetid://" .. Config.Allures[nom] else origine
+		end
+	end
+end
 -- Pose les articles achetés. L'épée reste toujours en main ; le reste laisse la place au déguisement, et le chapeau à celui de l'attrapeur.
 function Costume.equiper(perso, joueur)
 	retirer(perso, "Boutique_")
@@ -45,7 +62,7 @@ function Costume.frapper(perso)
 	pcall(function()
 		local h = perso:FindFirstChildOfClass("Humanoid")
 		local anim = Instance.new("Animation")
-		anim.AnimationId = "rbxassetid://522635514"
+		anim.AnimationId = "rbxassetid://" .. (if math.random() < 0.6 then 522638767 else 522635514) -- fente ou taille
 		local piste = h:FindFirstChildOfClass("Animator"):LoadAnimation(anim)
 		piste.Priority = Enum.AnimationPriority.Action2
 		piste:Play(0.05)
@@ -223,6 +240,7 @@ end
 
 -- "Heros" : cape et contour doré ; "Poulet" : crête, bec et queue de plumes
 function Costume.deguiser(perso, choix)
+	Costume.allure(perso, choix)
 	Costume.enlever(perso)
 	local tete, corps = perso:FindFirstChild("Head"), perso:FindFirstChild("UpperTorso") or perso:FindFirstChild("HumanoidRootPart")
 	if not tete or not corps then

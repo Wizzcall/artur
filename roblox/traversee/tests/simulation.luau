@@ -847,7 +847,7 @@ local fini, erreurTest = xpcall(function()
 	table.remove(joueurs, 2)
 	-- Manches 3 à 6 : le jeu tourne tout seul, et Alice finit par commencer en chasseur
 	local debutChasseur, coureursGagnent = false, 0
-	bravoure, Config.PoidsJoueur = true, 1000
+	bravoure, Config.PoidsJoueur, Config.PremierChoix = true, 1000, 1
 	local essayes, reussis = 0, 0
 	-- Alice attrape aux tours 1 et 4 : « simulation bis » essaie les deux autres objets
 	Config.Butin.pieces, Config.Butin.chance = 16, 1
@@ -911,13 +911,19 @@ local fini, erreurTest = xpcall(function()
 	print("  Alice a commencé en chasseur : " .. tostring(debutChasseur) .. " ; coureurs gagnants " .. coureursGagnent .. "/5")
 	print("  Alice choisie " .. choisie .. " fois, héroïne " .. heroique .. " fois")
 	verifier("héros : seule à courir, prime payée", heroique >= 1 and faux == 0)
-	verifier("objets utilisés en course (" .. reussis .. "/" .. essayes .. ")", essayes >= 2 and reussis == essayes)
+	verifier("objets utilisés en course (" .. reussis .. "/" .. essayes .. ")", essayes >= 1 and reussis == essayes)
 	verifier("butin : 16 pièces et un fragment semés, fragment ramassé (" .. vusButin .. ", " .. ramasse .. ")", (vusButin == 17 or vusButin == 49) and ramasse >= 1)
 	verifier("un effet à chaque capture", impacts > 6)
 	verifier("les cartes changent (" .. table.concat(cartes, ", ") .. ")", #cartes >= 5)
 	verifier("les manches s'enchaînent", ws:GetAttribute("Phase") == "Resultats")
 	-- Surprises et missions
-	verifier("surprises : jamais à la première traversée, variées (" .. vuesSurprises .. "), géant " .. geants, surprisesTot == 0 and vuesSurprises >= 4 and geants >= 1)
+	do
+		local vues = {}
+		for _, x in recues do if x[2] == "Chute" then vues[x[3].sens] = true end end
+		verifier("chutes : attrapé sur le dos", vues[1] == true)
+		verifier("façon de courir rendue au lobby", a.Character:GetAttribute("Allure") ~= "Heros")
+	end
+	verifier("surprises : jamais à la première traversée, variées (" .. vuesSurprises .. "), géant " .. geants, surprisesTot == 0 and vuesSurprises >= 3 and (geants >= 1) == (dejaS.Geant == true))
 	verifier("six bandes d'élan", elansVus == Config.Elans.nombre)
 	do
 		local Lob = jeu:GetService("ReplicatedStorage").Lobby

@@ -300,9 +300,19 @@ function Effets.silhouettes(perso, couleur)
 end
 -- Tout le monde se penche : dans les virages, à pleine vitesse, et très fort pendant une esquive
 local hanches = {} -- [articulation] = { position d'origine, penché, incliné }
-local plongeons = {} -- [nom] = { côté, fin }
+local plongeons = {} -- [nom] = { côté, début }
+local chutes = {} -- [nom] = { début, durée, sens }
+local ROULADE = 0.44
 function Effets.plonger(nom, cote)
-	plongeons[nom] = { cote, os.clock() + 0.34 }
+	plongeons[nom] = { cote, os.clock() }
+end
+-- `sens` : 1, projeté sur le dos ; -1, il trébuche et s'étale en avant
+function Effets.tomber(nom, duree, sens)
+	chutes[nom] = { os.clock(), duree, sens }
+end
+local function doux(x)
+	x = math.clamp(x, 0, 1)
+	return x * x * (3 - 2 * x)
 end
 function Effets.pencher(dt)
 	local oeil, t = workspace.CurrentCamera.CFrame.Position, os.clock()
@@ -323,16 +333,22 @@ function Effets.pencher(dt)
 			end
 			local v = r.CFrame:VectorToObjectSpace(r.AssemblyLinearVelocity)
 			local roule, pique = math.clamp(-v.X / 60, -0.3, 0.3), -math.clamp(-v.Z / 30, 0, 1) * 0.16
-			local p = plongeons[m.Name]
-			if p and t < p[2] then
-				roule, pique = -p[1] * 0.95, -0.3
+			local p, c, haut = plongeons[m.Name], chutes[m.Name], 0
+			local figure -- roulade ou chute : elle remplace le balancement
+			if c and t < c[1] + c[2] then
+				local x = t - c[1]
+				local couche = doux(x / 0.28) * (1 - doux((x - c[2] + 0.45) / 0.45)) -- tombe vite, se relève à la fin
+				local vol = math.sin(math.clamp(x / 0.32, 0, 1) * math.pi) * (if c[3] > 0 then 1.6 else 0.4)
+				figure, haut = CFrame.Angles(couche * c[3] * 1.5, 0, 0), vol - couche * 1.45
+			elseif p and t < p[2] + ROULADE then
+				local u = (t - p[2]) / ROULADE
+				figure, haut = CFrame.Angles(-0.25, 0, -p[1] * doux(u) * math.pi * 2), math.sin(u * math.pi) * 1.3 -- tour complet sur le côté
 			end
 			local k = math.min(1, dt * 14)
 			h[2] += (roule - h[2]) * k
 			h[3] += (pique - h[3]) * k
 			local k2 = (m:GetAttribute("Taille") or 1) / h[4] -- un géant garde ses proportions
-			j.C0 = h[1] + h[1].Position * (k2 - 1)
-			j.C0 *= CFrame.Angles(h[3], 0, h[2])
+			j.C0 = (h[1] + h[1].Position * (k2 - 1) + Vector3.new(0, haut * k2, 0)) * (figure or CFrame.Angles(h[3], 0, h[2]))
 		end
 	end
 end

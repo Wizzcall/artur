@@ -70,6 +70,9 @@ local function payer(joueur, pieces)
 	Donnees.gagner(joueur, gain(joueur, pieces))
 end
 local function publier(p)
+	if p.modele and p.modele.Parent and not p.modele:FindFirstChild("Deguisement") then
+		Costume.allure(p.modele, if p.role == "Attente" then nil else p.role)
+	end
 	if p.joueur then
 		p.joueur:SetAttribute("Role", p.role)
 		p.joueur:SetAttribute("Arrive", p.arrive or false)
@@ -125,6 +128,7 @@ local function devenirChasseur(p, chasseur)
 			Annonce:FireAllClients("Impact", r.Position)
 		end
 		if chasseur.modele and p.modele then
+			Annonce:FireAllClients("Chute", { qui = p.modele.Name, duree = Config.Etourdi, sens = 1 })
 			Annonce:FireAllClients("Prise", { chasseur.modele.Name, p.modele.Name })
 		end
 	end
@@ -278,6 +282,9 @@ local function esquiver(p, cote)
 		end
 		p.serie = math.min(5, (p.serie or 0) + 1)
 		if os.clock() > (menace.repit or 0) then
+			if menace.modele then
+				Annonce:FireAllClients("Chute", { qui = menace.modele.Name, duree = E.trebuche, sens = -1 })
+			end
 			menace.etourdi, menace.repit = os.clock() + E.trebuche, os.clock() + E.trebuche + 2.5
 			if menace.joueur then
 				menace.joueur:SetAttribute("Etourdi", workspace:GetServerTimeNow() + E.trebuche)
@@ -921,7 +928,10 @@ local function jouerManche()
 		end
 		phase("Pret", 1.8)
 		task.wait(1.8)
-		local choisi, choix = demander()
+		local choisi, choix
+		if n >= Config.PremierChoix then
+			choisi, choix = demander()
+		end
 		task.wait(if choisi then 1.6 else 0)
 		if choix ~= "Heros" or courseHeros(choisi) then
 			phase("Depart", Config.Decompte)

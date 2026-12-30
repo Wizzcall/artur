@@ -1,16 +1,17 @@
 -- Tous les réglages du jeu. Unités : studs et secondes.
 local Config = {}
 Config.Traversees = 3
-Config.Vote = 10 -- choix de la carte par les joueurs
+Config.Vote = 8 -- choix de la carte par les joueurs
 Config.Attente = 4 -- le temps de découvrir la carte élue
 Config.Decompte = 3
-Config.Decision = 7 -- pour choisir héros ou poulet
+Config.PremierChoix = 2 -- la première traversée part tout de suite, sans héros ni poulet
+Config.Decision = 5 -- pour choisir héros ou poulet
 Config.DureeHeros = 18
 Config.PoidsJoueur = 3 -- un vrai joueur a plus de chances qu'un robot d'être choisi
 Config.Duree = { 32, 32, 36 }
-Config.Resultats = 8
+Config.Resultats = 7
 Config.Participants = 10 -- complété par des robots
-Config.Tirage = 3.6 -- suspense avant de savoir qui attrape
+Config.Tirage = 2.6 -- suspense avant de savoir qui attrape
 
 -- Le champ : les coureurs vont d'un camp à l'autre le long de Z
 Config.DemiLargeur = 44
@@ -133,6 +134,8 @@ Config.Missions = {
 	{ id = "Manches", but = 3, prix = 70 },
 }
 Config.PrimeMissions = 2
+-- Façons de courir (animations créées par Roblox) : ninja, loup-garou, super-héros, dessin animé
+Config.Allures = { Coureur = 656118852, Chasseur = 1083216690, Heros = 616117076, Poulet = 742638842 }
 Config.DelaiSoin = 3 -- secondes pour se soigner après avoir été touché
 Config.Lenteur = 0.6 -- vitesse des coureurs ralentis par une arme
 Config.Turbo = 1.4

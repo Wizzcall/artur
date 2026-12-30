@@ -153,16 +153,17 @@ gui:Destroy()
           <string name="Source"><![CDATA[-- Tous les réglages du jeu. Unités : studs et secondes.
 local Config = {}
 Config.Traversees = 3
-Config.Vote = 10 -- choix de la carte par les joueurs
+Config.Vote = 8 -- choix de la carte par les joueurs
 Config.Attente = 4 -- le temps de découvrir la carte élue
 Config.Decompte = 3
-Config.Decision = 7 -- pour choisir héros ou poulet
+Config.PremierChoix = 2 -- la première traversée part tout de suite, sans héros ni poulet
+Config.Decision = 5 -- pour choisir héros ou poulet
 Config.DureeHeros = 18
 Config.PoidsJoueur = 3 -- un vrai joueur a plus de chances qu'un robot d'être choisi
 Config.Duree = { 32, 32, 36 }
-Config.Resultats = 8
+Config.Resultats = 7
 Config.Participants = 10 -- complété par des robots
-Config.Tirage = 3.6 -- suspense avant de savoir qui attrape
+Config.Tirage = 2.6 -- suspense avant de savoir qui attrape
 
 -- Le champ : les coureurs vont d'un camp à l'autre le long de Z
 Config.DemiLargeur = 44
@@ -285,6 +286,8 @@ Config.Missions = {
 	{ id = "Manches", but = 3, prix = 70 },
 }
 Config.PrimeMissions = 2
+-- Façons de courir (animations créées par Roblox) : ninja, loup-garou, super-héros, dessin animé
+Config.Allures = { Coureur = 656118852, Chasseur = 1083216690, Heros = 616117076, Poulet = 742638842 }
 Config.DelaiSoin = 3 -- secondes pour se soigner après avoir été touché
 Config.Lenteur = 0.6 -- vitesse des coureurs ralentis par une arme
 Config.Turbo = 1.4
@@ -2228,6 +2231,23 @@ function Costume.enlever(perso)
 	retirer(perso, "Deguise_")
 	Costume.equiper(perso)
 end
+-- Change la façon de courir ; sans allure, le joueur retrouve la sienne. Les robots lisent l'attribut eux-mêmes.
+function Costume.allure(perso, nom)
+	if perso:GetAttribute("Allure") == nom then
+		return
+	end
+	perso:SetAttribute("Allure", nom)
+	local animer = perso:FindFirstChild("Animate")
+	for _, genre in { "run", "walk" } do
+		local v = animer and animer:FindFirstChild(genre)
+		local anim = v and v:FindFirstChildOfClass("Animation")
+		if anim then
+			local origine = anim:GetAttribute("Origine") or anim.AnimationId
+			anim:SetAttribute("Origine", origine)
+			anim.AnimationId = if nom then "rbxassetid://" .. Config.Allures[nom] else origine
+		end
+	end
+end
 -- Pose les articles achetés. L'épée reste toujours en main ; le reste laisse la place au déguisement, et le chapeau à celui de l'attrapeur.
 function Costume.equiper(perso, joueur)
 	retirer(perso, "Boutique_")
@@ -2251,7 +2271,7 @@ function Costume.frapper(perso)
 	pcall(function()
 		local h = perso:FindFirstChildOfClass("Humanoid")
 		local anim = Instance.new("Animation")
-		anim.AnimationId = "rbxassetid://522635514"
+		anim.AnimationId = "rbxassetid://" .. (if math.random() < 0.6 then 522638767 else 522635514) -- fente ou taille
 		local piste = h:FindFirstChildOfClass("Animator"):LoadAnimation(anim)
 		piste.Priority = Enum.AnimationPriority.Action2
 		piste:Play(0.05)
@@ -2429,6 +2449,7 @@ end
 
 -- "Heros" : cape et contour doré ; "Poulet" : crête, bec et queue de plumes
 function Costume.deguiser(perso, choix)
+	Costume.allure(perso, choix)
 	Costume.enlever(perso)
 	local tete, corps = perso:FindFirstChild("Head"), perso:FindFirstChild("UpperTorso") or perso:FindFirstChild("HumanoidRootPart")
 	if not tete or not corps then
@@ -3520,6 +3541,9 @@ local function payer(joueur, pieces)
 	Donnees.gagner(joueur, gain(joueur, pieces))
 end
 local function publier(p)
+	if p.modele and p.modele.Parent and not p.modele:FindFirstChild("Deguisement") then
+		Costume.allure(p.modele, if p.role == "Attente" then nil else p.role)
+	end
 	if p.joueur then
 		p.joueur:SetAttribute("Role", p.role)
 		p.joueur:SetAttribute("Arrive", p.arrive or false)
@@ -3575,6 +3599,7 @@ local function devenirChasseur(p, chasseur)
 			Annonce:FireAllClients("Impact", r.Position)
 		end
 		if chasseur.modele and p.modele then
+			Annonce:FireAllClients("Chute", { qui = p.modele.Name, duree = Config.Etourdi, sens = 1 })
 			Annonce:FireAllClients("Prise", { chasseur.modele.Name, p.modele.Name })
 		end
 	end
@@ -3728,6 +3753,9 @@ local function esquiver(p, cote)
 		end
 		p.serie = math.min(5, (p.serie or 0) + 1)
 		if os.clock() > (menace.repit or 0) then
+			if menace.modele then
+				Annonce:FireAllClients("Chute", { qui = menace.modele.Name, duree = E.trebuche, sens = -1 })
+			end
 			menace.etourdi, menace.repit = os.clock() + E.trebuche, os.clock() + E.trebuche + 2.5
 			if menace.joueur then
 				menace.joueur:SetAttribute("Etourdi", workspace:GetServerTimeNow() + E.trebuche)
@@ -4371,7 +4399,10 @@ local function jouerManche()
 		end
 		phase("Pret", 1.8)
 		task.wait(1.8)
-		local choisi, choix = demander()
+		local choisi, choix
+		if n >= Config.PremierChoix then
+			choisi, choix = demander()
+		end
 		task.wait(if choisi then 1.6 else 0)
 		if choix ~= "Heros" or courseHeros(choisi) then
 			phase("Depart", Config.Decompte)
@@ -4715,9 +4746,16 @@ function Robots.creer(i)
 			anim.AnimationId = "rbxassetid://" .. id
 			return a:LoadAnimation(anim)
 		end
-		local course, repos = piste(913376220), piste(507766388)
+		local courses, course, repos = {}, piste(Config.Allures.Coureur), piste(507766388)
+		courses.Coureur = course
 		repos:Play()
 		h.Running:Connect(function(v)
+			local allure = m:GetAttribute("Allure") or "Coureur"
+			courses[allure] = courses[allure] or piste(Config.Allures[allure])
+			if courses[allure] ~= course then
+				course:Stop()
+				course = courses[allure]
+			end
 			if v > 1 and not course.IsPlaying then
 				course:Play()
 			elseif v <= 1 then
@@ -5687,9 +5725,19 @@ function Effets.silhouettes(perso, couleur)
 end
 -- Tout le monde se penche : dans les virages, à pleine vitesse, et très fort pendant une esquive
 local hanches = {} -- [articulation] = { position d'origine, penché, incliné }
-local plongeons = {} -- [nom] = { côté, fin }
+local plongeons = {} -- [nom] = { côté, début }
+local chutes = {} -- [nom] = { début, durée, sens }
+local ROULADE = 0.44
 function Effets.plonger(nom, cote)
-	plongeons[nom] = { cote, os.clock() + 0.34 }
+	plongeons[nom] = { cote, os.clock() }
+end
+-- `sens` : 1, projeté sur le dos ; -1, il trébuche et s'étale en avant
+function Effets.tomber(nom, duree, sens)
+	chutes[nom] = { os.clock(), duree, sens }
+end
+local function doux(x)
+	x = math.clamp(x, 0, 1)
+	return x * x * (3 - 2 * x)
 end
 function Effets.pencher(dt)
 	local oeil, t = workspace.CurrentCamera.CFrame.Position, os.clock()
@@ -5710,16 +5758,22 @@ function Effets.pencher(dt)
 			end
 			local v = r.CFrame:VectorToObjectSpace(r.AssemblyLinearVelocity)
 			local roule, pique = math.clamp(-v.X / 60, -0.3, 0.3), -math.clamp(-v.Z / 30, 0, 1) * 0.16
-			local p = plongeons[m.Name]
-			if p and t < p[2] then
-				roule, pique = -p[1] * 0.95, -0.3
+			local p, c, haut = plongeons[m.Name], chutes[m.Name], 0
+			local figure -- roulade ou chute : elle remplace le balancement
+			if c and t < c[1] + c[2] then
+				local x = t - c[1]
+				local couche = doux(x / 0.28) * (1 - doux((x - c[2] + 0.45) / 0.45)) -- tombe vite, se relève à la fin
+				local vol = math.sin(math.clamp(x / 0.32, 0, 1) * math.pi) * (if c[3] > 0 then 1.6 else 0.4)
+				figure, haut = CFrame.Angles(couche * c[3] * 1.5, 0, 0), vol - couche * 1.45
+			elseif p and t < p[2] + ROULADE then
+				local u = (t - p[2]) / ROULADE
+				figure, haut = CFrame.Angles(-0.25, 0, -p[1] * doux(u) * math.pi * 2), math.sin(u * math.pi) * 1.3 -- tour complet sur le côté
 			end
 			local k = math.min(1, dt * 14)
 			h[2] += (roule - h[2]) * k
 			h[3] += (pique - h[3]) * k
 			local k2 = (m:GetAttribute("Taille") or 1) / h[4] -- un géant garde ses proportions
-			j.C0 = h[1] + h[1].Position * (k2 - 1)
-			j.C0 *= CFrame.Angles(h[3], 0, h[2])
+			j.C0 = (h[1] + h[1].Position * (k2 - 1) + Vector3.new(0, haut * k2, 0)) * (figure or CFrame.Angles(h[3], 0, h[2]))
 		end
 	end
 end
@@ -6972,6 +7026,9 @@ local RECUS = {
 			Effets.silhouettes(m, if e.qui == moi.Name then Color3.fromRGB(255, 214, 120) else Color3.fromRGB(150, 200, 255))
 		end
 	end,
+	Chute = function(c)
+		Effets.tomber(c.qui, c.duree, c.sens)
+	end,
 	Parfaite = function(v)
 		annoncer(T("Parfaite"), T("Serie", v.n, v.pieces), Style.Or, 1.1)
 		SonsArmes.ramasser("Piece", 1 + v.n * 0.08)
@@ -7120,6 +7177,11 @@ RunService.RenderStepped:Connect(function(dt)
 	Effets.pencher(dt)
 	-- La petite piste et le danger
 	local enJeu = r and enCourse() and not auLobby and not Final.actif
+	if (enJeu == true) ~= Interface.compact then -- en course, la caméra se cale derrière soi
+		moi.CameraMinZoomDistance = 0.5
+		moi.CameraMaxZoomDistance = if enJeu then 14 else 40
+		moi.CameraMinZoomDistance = if enJeu then 14 else 0.5
+	end
 	Interface.compact = enJeu == true
 	local liste, menace = nil, math.huge
 	if enJeu then
