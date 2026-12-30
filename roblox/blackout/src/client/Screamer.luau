@@ -1,4 +1,4 @@
--- Le screamer : elle te saisit, silence, elle t'observe dans le noir, de plus en plus près… puis sa gueule se déchire.
+-- Le screamer : elle te saisit, puis l'une des trois mises en scène (guet, bond, pas) avant que sa gueule se déchire.
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -150,29 +150,55 @@ function Screamer.guetter(camera, distance, cote)
 	camera.CFrame, camera.FieldOfView, camera.Focus = SCENE, 58, SCENE
 end
 
-function Screamer.jouer(noir)
-	if not modele then
-		preparer()
+-- Un assaut : bond en 0,1 s, la gueule se déchire. `avale` : elle finit par engloutir la caméra.
+local function assaut(noir, camera, duree, elan, renverse, avale)
+	Sons.jouer("Hurlement", 2.8)
+	Sons.jouer("Crissement", 1.7, 0.92)
+	Sons.jouer("Cri", 2.8, 0.94)
+	Sons.jouer("CriMonstre", 3.4, 0.8)
+	Sons.jouer("Sursaut", 1.8)
+	Sons.jouer("Chute", 2.2, 0.6)
+	pcall(function()
+		vibration:Play()
+	end)
+	basse.Range, face.Range = 9, 7
+	noir.BackgroundTransparency = 1
+	local debut = os.clock()
+	while true do
+		local t = os.clock() - debut
+		if t >= duree then
+			break
+		end
+		local reste = duree - t
+		local p = if t < 0.1 then elan + (0.86 - elan) * t / 0.1 else 0.86 + 0.14 * (t - 0.1) / duree
+		if avale and reste < 0.4 then
+			p = 1 + (0.4 - reste) / 0.4
+		end
+		-- Elle mord dans le vide, de plus en plus près
+		local ouverture = math.clamp((t - 0.06) / 0.16, 0, 1) * (0.86 + math.sin(t * 27) * 0.14)
+		-- La secousse frappe au bond, retombe, puis remonte jusqu'à la fin
+		local secousse = 0.75 + 1.1 * math.exp(-t * 7) + 0.5 * t / duree
+		Screamer.poser(camera, p, ouverture, t, secousse, renverse)
+		camera.FieldOfView += 16 * math.exp(-t * 9)
+		basse.Brightness = 2.3 + math.sin(t * 31) * 0.4
+		face.Brightness = 1.9
+		-- Une seule coupure brève (pas de stroboscope, pour les joueurs photosensibles)
+		noir.BackgroundTransparency = if avale and t > duree * 0.5 and t < duree * 0.5 + 0.1 then 0 else 1
+		RunService.RenderStepped:Wait()
 	end
-	Screamer.actif = true
-	local camera = workspace.CurrentCamera
-	Sons.silence()
-	local ambiante, fin, champ = Lighting.Ambient, Lighting.FogEnd, camera.FieldOfView
-
-	-- 1. Le choc, le noir, puis plus rien
 	noir.BackgroundTransparency = 0
-	Sons.jouer("Chute", 1.6, 0.8)
+end
+
+-- Trois mises en scène, jamais deux fois la même de suite : impossible de s'y habituer.
+local SCENES = {}
+-- Elle est là, immobile. Noir. Plus près. Le nombre d'apparitions change à chaque fois.
+function SCENES.Guet(noir, camera)
 	Sons.jouer("Os", 0.9)
 	task.wait(0.5)
 	Sons.silence()
 	task.wait(0.35 + math.random() * 0.4)
-	camera.CameraType = Enum.CameraType.Scriptable
-	Lighting.Ambient = Color3.new(0, 0, 0)
-
-	-- 2. Elle est là, immobile. Noir. Plus près. Le nombre d'apparitions change : impossible de deviner la dernière.
 	local cote = if math.random() < 0.5 then -1 else 1
-	local passages = math.random(1, 3)
-	for i = 1, passages do
+	for i = 1, math.random(1, 3) do
 		cote = -cote
 		Screamer.guetter(camera, 13 - i * 2.9, cote)
 		basse.Range, face.Range = 24, 20
@@ -184,44 +210,77 @@ function Screamer.jouer(noir)
 		Sons.obtenir("Souffle"):Stop() -- elle retient son souffle
 		task.wait(0.4 + math.random() * 0.35)
 	end
-
-	-- 3. Elle surgit
-	Sons.jouer("Hurlement", 2.4)
-	Sons.jouer("Crissement", 1.5, 0.92)
-	Sons.jouer("Cri", 2.4, 0.94)
-	Sons.jouer("CriMonstre", 3, 0.8)
-	pcall(function()
-		vibration:Play()
-	end)
-	basse.Range, face.Range = 9, 7
-	noir.BackgroundTransparency = 1
-	local debut = os.clock()
-	local DUREE = 2.3
-	local renverse = math.random() < 0.25
-	while true do
-		local t = os.clock() - debut
-		if t >= DUREE then
-			break
-		end
-		-- Bond en 0,13 s, la gueule se déchire, puis elle t'avale
-		local p = if t < 0.13 then (t / 0.13) * 0.82 elseif t < 1.9 then 0.82 + 0.18 * (t - 0.13) / 1.77 else 1 + (t - 1.9) / 0.4
-		local ouverture = math.clamp((t - 0.1) / 0.22, 0, 1) * (0.92 + math.sin(t * 38) * 0.08)
-		Screamer.poser(camera, p, ouverture, t, 1, renverse)
-		basse.Brightness = 2.2 + math.sin(t * 31) * 0.4
-		face.Brightness = 1.8
-		-- Deux coupures brèves seulement (pas de stroboscope, pour les joueurs photosensibles)
-		local coupure = (t > 0.7 and t < 0.8) or (t > 1.35 and t < 1.46)
-		noir.BackgroundTransparency = if coupure then 0 else 1
-		RunService.RenderStepped:Wait()
+	assaut(noir, camera, 2.3, 0, math.random() < 0.25, true)
+end
+-- Pas le temps de comprendre : un battement de silence, et elle est sur toi. Puis le calme... et elle revient.
+function SCENES.Bond(noir, camera)
+	task.wait(0.16)
+	Sons.silence()
+	task.wait(0.14)
+	assaut(noir, camera, 1.15, 0, false, false)
+	Sons.silence()
+	task.wait(0.75 + math.random() * 0.7) -- on croit que c'est fini
+	assaut(noir, camera, 1.5, 0.45, true, true)
+end
+-- Ses pas tournent autour de toi dans le noir. Ils s'arrêtent. Juste devant.
+function SCENES.Pas(noir, camera)
+	task.wait(0.45)
+	Sons.silence()
+	task.wait(0.5)
+	for i = 1, 4 do
+		Sons.jouer("Chute", 0.5 + i * 0.45, 0.72 + i * 0.03)
+		task.wait(0.62 - i * 0.07)
 	end
+	Sons.silence()
+	task.wait(0.7 + math.random() * 0.5)
+	Screamer.guetter(camera, 3.6, 1)
+	basse.Range, face.Range = 24, 20
+	basse.Brightness, face.Brightness = 0.6, 0.45
+	Sons.jouer("Souffle", 1.4, 0.75)
+	noir.BackgroundTransparency = 0.1
+	task.wait(0.45)
+	noir.BackgroundTransparency = 0
+	task.wait(0.12)
+	assaut(noir, camera, 2.1, 0.5, false, true)
+end
+local derniere = nil
 
-	-- 4. Coupure nette
+function Screamer.jouer(noir)
+	Screamer.actif = true
+	local camera = workspace.CurrentCamera
+	local ambiante, champ = Lighting.Ambient, camera.FieldOfView
+	-- Quoi qu'il arrive, l'écran et la caméra sont rendus au joueur à la fin
+	local ok, erreur = pcall(function()
+		if not modele then
+			preparer()
+		end
+		Sons.silence()
+		noir.BackgroundTransparency = 0
+		Sons.jouer("Chute", 1.8, 0.8)
+		camera.CameraType = Enum.CameraType.Scriptable
+		Lighting.Ambient = Color3.new(0, 0, 0)
+		local choix = {}
+		for nom in SCENES do
+			if nom ~= derniere then
+				table.insert(choix, nom)
+			end
+		end
+		derniere = choix[math.random(#choix)]
+		SCENES[derniere](noir, camera)
+	end)
+	if not ok then
+		warn("[Blackout] Screamer interrompu :", erreur)
+	end
 	noir.BackgroundTransparency = 0
 	Sons.silence()
-	Lighting.Ambient, Lighting.FogEnd = ambiante, fin
+	if Lighting.Ambient == Color3.new(0, 0, 0) then -- sinon la maison a changé d'éclairage entre-temps : on garde le nouveau
+		Lighting.Ambient = ambiante
+	end
 	camera.FieldOfView = champ
 	camera.CameraType = Enum.CameraType.Custom
-	corps.CFrame = SCENE + Vector3.new(0, 0, 400)
+	if corps then
+		corps.CFrame = SCENE + Vector3.new(0, 0, 400)
+	end
 	task.wait(0.9)
 	Screamer.actif = false
 end

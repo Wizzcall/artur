@@ -781,6 +781,7 @@ local function finir()
 			deplacer(j, depart)
 		end
 	end
+	Donnees.sauverTous() -- écrit avant le départ : le serveur d'arrivée relit la sauvegarde aussitôt
 	if RESERVE then -- retour au serveur public, avec la salle d'attente
 		pcall(function()
 			TeleportService:TeleportAsync(game.PlaceId, Players:GetPlayers())
@@ -838,6 +839,11 @@ local function mourir(joueur)
 		r.Anchored = true
 	end
 	Capture:FireClient(joueur)
+	for _, j in Players:GetPlayers() do
+		if j ~= joueur and j:GetAttribute("Statut") == "EnJeu" then
+			Effet:FireClient(j, "AmiPris", joueur.DisplayName)
+		end
+	end
 end
 Veilleuse.attraper = mourir
 
@@ -912,7 +918,7 @@ local function effrayer(joueur)
 		data.Frayeurs -= 1
 	end)
 	derniereFrayeur[cible] = os.clock()
-	protege[cible] = math.max(protege[cible] or 0, os.clock() + 11) -- elle ne l'attrape pas pendant ce temps
+	protege[cible] = math.max(protege[cible] or 0, os.clock() + 14) -- elle ne l'attrape pas pendant ce temps
 	Effet:FireClient(cible, "Frayeur", joueur.DisplayName)
 	dire(joueur, "Tu viens de terrifier " .. cible.DisplayName .. " !")
 end
@@ -925,7 +931,7 @@ local function demanderFrayeur(joueur, id)
 		end
 	end
 	if cible == joueur and joueur.UserId == game.CreatorId and joueur:GetAttribute("Statut") == "EnJeu" then
-		protege[joueur] = math.max(protege[joueur] or 0, os.clock() + 11) -- essai du créateur, gratuit et sur lui seul
+		protege[joueur] = math.max(protege[joueur] or 0, os.clock() + 14) -- essai du créateur, gratuit et sur lui seul
 		Effet:FireClient(joueur, "Frayeur", joueur.DisplayName)
 		return
 	end
@@ -1136,7 +1142,7 @@ local function donneesVoyage(joueur)
 	local ok, d = pcall(function()
 		return joueur:GetJoinData().TeleportData
 	end)
-	if RESERVE and not reserveUtilisee and ok and type(d) == "table" and Config.Difficultes[d.Difficulte] and type(d.Nombre) == "number" then
+	if RESERVE and (not reserveUtilisee or chapitre > 0) and ok and type(d) == "table" and Config.Difficultes[d.Difficulte] and type(d.Nombre) == "number" then
 		return d
 	end
 	return nil

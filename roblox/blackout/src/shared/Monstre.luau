@@ -208,10 +208,12 @@ function Monstre.construire()
 end
 
 -- Décalage du corps quand elle se penche contre une armoire : visage à hauteur du joueur
+Monstre.Chasse = CFrame.Angles(-0.2, 0, 0) -- en chasse, elle court penchée en avant, la gueule la première
 Monstre.Penchee = CFrame.new(0, -1.2, 0) * CFrame.Angles(-0.3, 0, 0)
 
 -- `allure` : vitesse réelle en studs/s (les jambes ne bougent que si elle avance)
-function Monstre.poser(modele, t: number, mode: string, allure: number?)
+-- `phase` : position dans la foulée, calée sur le bruit des pas (sinon, le temps qui passe)
+function Monstre.poser(modele, t: number, mode: string, allure: number?, phase: number?)
 	local function joint(nom, cf)
 		local p = modele:FindFirstChild(nom)
 		local w = p and p:FindFirstChild("Joint")
@@ -221,7 +223,7 @@ function Monstre.poser(modele, t: number, mode: string, allure: number?)
 	end
 	local chasse, ecoute = mode == "Poursuite", mode == "Ecoute"
 	local v = math.clamp((allure or 0) / 6, 0, 1)
-	local pas = t * (if chasse then 10.5 else 5.2)
+	local pas = phase or t * (if chasse then 10.5 else 5.2)
 	local s = math.sin(pas)
 	-- Spasmes : la tête claque d'un côté puis se fige
 	local tic = if math.sin(t * 1.7) > 0.93 then math.sin(t * 60) * 0.22 elseif math.sin(t * 0.63) > 0.55 then 0.34 else 0
@@ -229,10 +231,10 @@ function Monstre.poser(modele, t: number, mode: string, allure: number?)
 	if ecoute then
 		joint("Tete", a(0, 2.55, -0.45) * CFrame.Angles(0.22, tic * 0.3, 0.4 + math.sin(t * 0.8) * 0.25))
 	else
-		joint("Tete", a(0, 2.6 - boite, -0.35) * CFrame.Angles(if chasse then 0.1 else -0.08, tic * 0.5 + math.sin(t * 0.5) * 0.12, 0.2 + tic + math.sin(t * 0.9) * 0.05))
+		joint("Tete", a(0, 2.6 - boite, -0.35) * CFrame.Angles(if chasse then 0.3 + math.sin(t * 23) * 0.03 else -0.08, tic * 0.5 + math.sin(t * 0.5) * 0.12, 0.2 + tic + math.sin(t * 0.9) * 0.05))
 	end
 	-- La gueule pend ; elle s'ouvre en grand pendant la chasse
-	local ouvre = if chasse then 0.5 + math.sin(t * 13) * 0.1 else 0.16 + math.max(0, math.sin(t * 1.4)) * 0.1
+	local ouvre = if chasse then 0.62 + math.sin(t * 13) * 0.12 else 0.16 + math.max(0, math.sin(t * 1.4)) * 0.1
 	joint("Machoire", a(0, 0.25, -0.2) * CFrame.Angles(-ouvre, 0, 0))
 	joint("OreilleG", a(-0.4, 1.9, 0.1) * CFrame.Angles(0.24 + s * 0.08 * v, 0.35, -0.45 + math.sin(t * 1.3) * 0.03))
 	joint("OreilleD", a(0.36, 1.85, 0.12) * CFrame.Angles(0.42 - s * 0.1 * v, 0, -2.93 - tic * 0.25))

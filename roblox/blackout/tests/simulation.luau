@@ -592,6 +592,7 @@ if RESERVE then
 	verifier("bonne difficulté", ws:GetAttribute("Difficulte") == "Difficile" and ws:GetAttribute("Vies") == 2 and ws:GetAttribute("Chapitre") == 1)
 	local c = ajouter("Chloe", 3)
 	attendre(function() return c:GetAttribute("Pret") end, 5)
+	verifier("ami arrivé en retard : il rejoint la partie", attendre(function() return c:GetAttribute("Statut") == "EnJeu" end, 10))
 	verifier("aucune erreur de script", #erreurs == 0)
 	print(if echecs == 0 then "TOUT EST BON" else echecs .. " ÉCHEC(S)")
 	process.exit(if echecs == 0 then 0 else 1)
@@ -853,7 +854,7 @@ verifier("souffle remis à zéro en rentrant", not a:GetAttribute("Retient"))
 verifier("elle finit par attraper le joueur", attendre(function() return a:GetAttribute("Statut") == "Mort" end, 600) and not a:GetAttribute("Cache"))
 verifier("une vie perdue", ws:GetAttribute("Vies") == 4)
 verifier("écran de mort après le screamer", attendre(function() return a.PlayerGui.BlackoutRecit.Recit.Mort.Visible end, 15))
-verifier("cri joué", sonsJoues.Cri == 1)
+verifier("cri joué", (sonsJoues.Cri or 0) >= 1)
 agir(a, "Continuer")
 verifier("réveil dans la chambre", a:GetAttribute("Statut") == "EnJeu" and Plan.zoneDe(ra.CFrame.Position.X, ra.CFrame.Position.Y - 3, ra.CFrame.Position.Z) == "MaChambre")
 for n = 1, 2 do
@@ -866,10 +867,13 @@ for n = 1, 2 do
 	end
 end
 verifier("plus de vies", ws:GetAttribute("Vies") == 0 and a:GetAttribute("Statut") == "Mort")
-vraiTask.wait(5 / VITESSE)
+vraiTask.wait(0.5 / VITESSE) -- en plein screamer : à plusieurs, un ami peut relancer le chapitre à ce moment-là
 agir(a, "Continuer")
 attendre(function() return #objets("Fusible") == 3 end, 20)
 verifier("le chapitre recommence proprement", a:GetAttribute("Statut") == "EnJeu" and ws:GetAttribute("Vies") == 5 and #objets("Fusible") == 3 and #objets("Cle") == 1)
+local ecranNoir = a.PlayerGui.BlackoutNoir.Noir
+vraiTask.wait(16 / VITESSE)
+verifier("chapitre relancé en plein cri : l'écran ne reste pas noir", a:GetAttribute("Statut") ~= "EnJeu" or attendre(function() return ecranNoir.BackgroundTransparency > 0.95 end, 20))
 objectif("Fusibles 0/3")
 ws:SetAttribute("Vies", 9)
 prendre("Cle")
@@ -1052,6 +1056,7 @@ print("  (écart final avec elle : " .. math.floor((corps.AlignPosition.Position
 utiliser(porte(0, 0, 24))
 verifier("fin de l'histoire", attendre(function() return a:GetAttribute("Statut") == "Fin" end, 5))
 verifier("bonne fin payée (300)", (sonsJoues.Fin or 0) == 1 or attendre(function() return sonsJoues.Fin == 1 end, 5))
+verifier("fin sauvegardée avant de quitter le serveur", attendre(function() return stockage.j_1 and stockage.j_1.Fins == 1 end, 40))
 verifier("retour au menu", attendre(function() return a:GetAttribute("Statut") == "Menu" and ws:GetAttribute("Chapitre") == 0 end, 40))
 vraiTask.wait(0.1)
 -- Cinq joueurs dans la salle : quatre partent ensemble, le cinquième attend
@@ -1131,6 +1136,15 @@ for i = 5, 2, -1 do
 	Players.PlayerRemoving:Fire(amis[i][1])
 end
 verifier("le groupe continue sans eux", ws:GetAttribute("Chapitre") == 1)
+-- Les mises en scène du screamer, à la suite : chacune rend l'écran et la caméra
+vraiTask.wait(15 / VITESSE) -- laisse finir ceux des essais précédents
+for n = 1, 6 do
+	attendre(function() return ecranNoir.BackgroundTransparency > 0.95 end, 20)
+	vraiTask.wait(1.5 / VITESSE)
+	local cris = sonsJoues.Cri or 0
+	jeu:GetService("ReplicatedStorage").Effet:FireClient(a, "Frayeur", "Test")
+	verifier("screamer " .. n .. " : cri, puis écran rendu", attendre(function() return (sonsJoues.Cri or 0) > cris end, 15) and attendre(function() return ecranNoir.BackgroundTransparency > 0.95 and ws.CurrentCamera.CameraType == Enum.CameraType.Custom end, 20))
+end
 table.remove(joueurs, 1)
 Players.PlayerRemoving:Fire(a)
 vraiTask.wait(0.1)

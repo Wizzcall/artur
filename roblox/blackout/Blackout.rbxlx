@@ -970,10 +970,12 @@ function Monstre.construire()
 end
 
 -- Décalage du corps quand elle se penche contre une armoire : visage à hauteur du joueur
+Monstre.Chasse = CFrame.Angles(-0.2, 0, 0) -- en chasse, elle court penchée en avant, la gueule la première
 Monstre.Penchee = CFrame.new(0, -1.2, 0) * CFrame.Angles(-0.3, 0, 0)
 
 -- `allure` : vitesse réelle en studs/s (les jambes ne bougent que si elle avance)
-function Monstre.poser(modele, t: number, mode: string, allure: number?)
+-- `phase` : position dans la foulée, calée sur le bruit des pas (sinon, le temps qui passe)
+function Monstre.poser(modele, t: number, mode: string, allure: number?, phase: number?)
 	local function joint(nom, cf)
 		local p = modele:FindFirstChild(nom)
 		local w = p and p:FindFirstChild("Joint")
@@ -983,7 +985,7 @@ function Monstre.poser(modele, t: number, mode: string, allure: number?)
 	end
 	local chasse, ecoute = mode == "Poursuite", mode == "Ecoute"
 	local v = math.clamp((allure or 0) / 6, 0, 1)
-	local pas = t * (if chasse then 10.5 else 5.2)
+	local pas = phase or t * (if chasse then 10.5 else 5.2)
 	local s = math.sin(pas)
 	-- Spasmes : la tête claque d'un côté puis se fige
 	local tic = if math.sin(t * 1.7) > 0.93 then math.sin(t * 60) * 0.22 elseif math.sin(t * 0.63) > 0.55 then 0.34 else 0
@@ -991,10 +993,10 @@ function Monstre.poser(modele, t: number, mode: string, allure: number?)
 	if ecoute then
 		joint("Tete", a(0, 2.55, -0.45) * CFrame.Angles(0.22, tic * 0.3, 0.4 + math.sin(t * 0.8) * 0.25))
 	else
-		joint("Tete", a(0, 2.6 - boite, -0.35) * CFrame.Angles(if chasse then 0.1 else -0.08, tic * 0.5 + math.sin(t * 0.5) * 0.12, 0.2 + tic + math.sin(t * 0.9) * 0.05))
+		joint("Tete", a(0, 2.6 - boite, -0.35) * CFrame.Angles(if chasse then 0.3 + math.sin(t * 23) * 0.03 else -0.08, tic * 0.5 + math.sin(t * 0.5) * 0.12, 0.2 + tic + math.sin(t * 0.9) * 0.05))
 	end
 	-- La gueule pend ; elle s'ouvre en grand pendant la chasse
-	local ouvre = if chasse then 0.5 + math.sin(t * 13) * 0.1 else 0.16 + math.max(0, math.sin(t * 1.4)) * 0.1
+	local ouvre = if chasse then 0.62 + math.sin(t * 13) * 0.12 else 0.16 + math.max(0, math.sin(t * 1.4)) * 0.1
 	joint("Machoire", a(0, 0.25, -0.2) * CFrame.Angles(-ouvre, 0, 0))
 	joint("OreilleG", a(-0.4, 1.9, 0.1) * CFrame.Angles(0.24 + s * 0.08 * v, 0.35, -0.45 + math.sin(t * 1.3) * 0.03))
 	joint("OreilleD", a(0.36, 1.85, 0.12) * CFrame.Angles(0.42 - s * 0.1 * v, 0, -2.93 - tic * 0.25))
@@ -4537,6 +4539,7 @@ local function finir()
 			deplacer(j, depart)
 		end
 	end
+	Donnees.sauverTous() -- écrit avant le départ : le serveur d'arrivée relit la sauvegarde aussitôt
 	if RESERVE then -- retour au serveur public, avec la salle d'attente
 		pcall(function()
 			TeleportService:TeleportAsync(game.PlaceId, Players:GetPlayers())
@@ -4594,6 +4597,11 @@ local function mourir(joueur)
 		r.Anchored = true
 	end
 	Capture:FireClient(joueur)
+	for _, j in Players:GetPlayers() do
+		if j ~= joueur and j:GetAttribute("Statut") == "EnJeu" then
+			Effet:FireClient(j, "AmiPris", joueur.DisplayName)
+		end
+	end
 end
 Veilleuse.attraper = mourir
 
@@ -4668,7 +4676,7 @@ local function effrayer(joueur)
 		data.Frayeurs -= 1
 	end)
 	derniereFrayeur[cible] = os.clock()
-	protege[cible] = math.max(protege[cible] or 0, os.clock() + 11) -- elle ne l'attrape pas pendant ce temps
+	protege[cible] = math.max(protege[cible] or 0, os.clock() + 14) -- elle ne l'attrape pas pendant ce temps
 	Effet:FireClient(cible, "Frayeur", joueur.DisplayName)
 	dire(joueur, "Tu viens de terrifier " .. cible.DisplayName .. " !")
 end
@@ -4681,7 +4689,7 @@ local function demanderFrayeur(joueur, id)
 		end
 	end
 	if cible == joueur and joueur.UserId == game.CreatorId and joueur:GetAttribute("Statut") == "EnJeu" then
-		protege[joueur] = math.max(protege[joueur] or 0, os.clock() + 11) -- essai du créateur, gratuit et sur lui seul
+		protege[joueur] = math.max(protege[joueur] or 0, os.clock() + 14) -- essai du créateur, gratuit et sur lui seul
 		Effet:FireClient(joueur, "Frayeur", joueur.DisplayName)
 		return
 	end
@@ -4892,7 +4900,7 @@ local function donneesVoyage(joueur)
 	local ok, d = pcall(function()
 		return joueur:GetJoinData().TeleportData
 	end)
-	if RESERVE and not reserveUtilisee and ok and type(d) == "table" and Config.Difficultes[d.Difficulte] and type(d.Nombre) == "number" then
+	if RESERVE and (not reserveUtilisee or chapitre > 0) and ok and type(d) == "table" and Config.Difficultes[d.Difficulte] and type(d.Nombre) == "number" then
 		return d
 	end
 	return nil
@@ -5380,7 +5388,7 @@ local function pas(dt)
 		local p = pos + vers.Unit * math.min(vitesse * dt, vers.Magnitude)
 		pos = Vector3.new(p.X, Plan.sol(zone, p.Z), p.Z)
 		ap.Position = pos + HAUT
-		ao.CFrame = CFrame.lookAt(Vector3.zero, vers)
+		ao.CFrame = CFrame.lookAt(Vector3.zero, vers) * (if cible then Monstre.Chasse else CFrame.identity)
 	end
 	local reste = ((point - pos) * PLAT).Magnitude
 	if passage then
@@ -93447,6 +93455,9 @@ function EFFETS.Apparition()
 end
 -- Fondu au noir, le temps de changer de monde
 function EFFETS.Noir(duree)
+	if Screamer.actif then -- l'écran lui appartient
+		return
+	end
 	animer(noir, 0.28, { BackgroundTransparency = 0 })
 	task.wait(0.3 + duree)
 	if statut() == "EnJeu" and not Screamer.actif then
@@ -93472,6 +93483,36 @@ function EFFETS.Filles(sol, vers, duree)
 		Filles.cacher()
 	end
 end
+-- Après un screamer : rendre l'image, quel que soit l'état du joueur à ce moment-là
+local ecranMort = false
+local actualiser
+local function apresScreamer()
+	local s = statut()
+	if s == "Mort" then
+		ecranMort = true
+		actualiser()
+	elseif s ~= "Fin" and s ~= "Voyage" then -- le groupe a pu recommencer le chapitre pendant le cri
+		animer(noir, 0.8, { BackgroundTransparency = 1 })
+	end
+end
+-- Un ami vient de se faire prendre, quelque part dans la maison
+function EFFETS.AmiPris(nom)
+	if Screamer.actif or statut() ~= "EnJeu" then
+		return
+	end
+	Sons.jouer("CriFond", 1.3, 0.9)
+	clignoteJusqua = os.clock() + 1
+	secousse = math.max(secousse, 0.5)
+	task.wait(1.2)
+	Sons.jouer("Os", 0.8, 0.8)
+	numeroInfo += 1
+	local n = numeroInfo
+	info.Text, info.TextTransparency, info.TextStrokeTransparency = "Elle a eu " .. nom .. ".", 0, 0.4
+	task.wait(3)
+	if n == numeroInfo then
+		animer(info, 0.5, { TextTransparency = 1, TextStrokeTransparency = 1 })
+	end
+end
 -- Un ami a payé pour ça
 function EFFETS.Frayeur(auteur)
 	if Screamer.actif or statut() ~= "EnJeu" then
@@ -93480,9 +93521,7 @@ function EFFETS.Frayeur(auteur)
 	Voix.taire()
 	Traque.taire()
 	Screamer.jouer(noir)
-	if statut() == "EnJeu" then
-		animer(noir, 0.8, { BackgroundTransparency = 1 })
-	end
+	apresScreamer()
 	numeroInfo += 1
 	local n = numeroInfo
 	info.Text, info.TextTransparency, info.TextStrokeTransparency = auteur .. " t'a envoyé le lapin.", 0, 0.4
@@ -93516,7 +93555,7 @@ function EFFETS.Regarder(cible, duree)
 	local depuis = camera.CFrame
 	local vers = CFrame.lookAt(depuis.Position, cible)
 	local debut = os.clock()
-	while os.clock() - debut < duree do
+	while os.clock() - debut < duree and not Screamer.actif do
 		local t = math.min(1, (os.clock() - debut) / 0.28)
 		camera.CFrame = depuis:Lerp(vers, t * t * (3 - 2 * t))
 		RunService.RenderStepped:Wait()
@@ -93552,8 +93591,7 @@ end)
 
 ------------------------------------------------ états
 local endurance, epuise = Config.EnduranceBase, false
-local ecranMort = false
-local function actualiser()
+function actualiser()
 	local s = statut()
 	local joue = s == "EnJeu"
 	moi.CameraMode = if joue then Enum.CameraMode.LockFirstPerson else Enum.CameraMode.Classic
@@ -93616,11 +93654,10 @@ Capture.OnClientEvent:Connect(function()
 	while Screamer.actif do -- déjà en plein screamer offert par un ami
 		task.wait()
 	end
-	Screamer.jouer(noir)
 	if statut() == "Mort" then
-		ecranMort = true
-		actualiser()
+		Screamer.jouer(noir)
 	end
+	apresScreamer()
 end)
 actualiser()
 task.delay(1, function()
@@ -93718,6 +93755,7 @@ local prochainLent, prochainFrisson, prochainEclair = 0, os.clock() + 25, os.clo
 local oscillation, inertie = 0, camera.CFrame.Rotation
 local dernierPas, baisse, etaitCache = 0, 0, false
 local positionMonstre, allureMonstre = nil, 0
+local prochainVacille = 0
 Commandes.surSouffle = function(v)
 	Action:FireServer("Souffle", v)
 	Sons.jouer("Haletement", if v then 0 else 0.7)
@@ -93832,7 +93870,7 @@ RunService.RenderStepped:Connect(function(dt)
 		avance = if positionMonstre then (pm - positionMonstre).Magnitude else 0
 		positionMonstre = pm
 		allureMonstre += ((if avance > 5 then 0 else avance / math.max(dt, 0.001)) - allureMonstre) * math.min(1, dt * 8)
-		Monstre.poser(monstre, t, mode, allureMonstre)
+		Monstre.poser(monstre, t, mode, allureMonstre, Traque.phase)
 		if joue then
 			peur = math.clamp(1 - (corps.CFrame.Position - r.CFrame.Position).Magnitude / 48, 0, 1)
 			poursuite = mode == "Poursuite" and peur > 0.02
@@ -93847,6 +93885,13 @@ RunService.RenderStepped:Connect(function(dt)
 	if inspecte then
 		coeur.PlaybackSpeed = 1.7
 	end
+	if poursuite and peur > 0.3 and (note.Visible or coffre.Visible) then
+		note.Visible, coffre.Visible = false, false -- on ne lit pas pendant qu'elle arrive : le joueur peut fuir
+	end
+	if poursuite and peur > 0.55 and t > prochainVacille then -- la lampe faiblit quand elle est sur tes talons
+		prochainVacille = t + 2 + math.random() * 2.5
+		clignoteJusqua = math.max(clignoteJusqua, t + 0.4)
+	end
 	grain.Position = UDim2.fromOffset(-math.random(0, 400), -math.random(0, 400))
 	grain.ImageTransparency = 0.93 - peur * 0.08
 	flou.Size = if peur > 0.6 and not cache then (peur - 0.6) * 14 else 0
@@ -93858,6 +93903,9 @@ RunService.RenderStepped:Connect(function(dt)
 
 	secousse = math.max(0, secousse - dt)
 	local force = secousse * 0.05 + (if poursuite then peur * 0.012 else 0)
+	if Traque.choc > 0.02 and joue and not enCinematique then -- le sol tremble à chacun de ses pas
+		camera.CFrame *= CFrame.Angles(-Traque.choc * 0.016, 0, (if math.sin(Traque.phase) > 0 then 1 else -1) * Traque.choc * 0.011)
+	end
 	if force > 0 and joue and not enCinematique then
 		camera.CFrame *= CFrame.Angles((math.random() - 0.5) * force, (math.random() - 0.5) * force, (math.random() - 0.5) * force)
 	end
@@ -93915,7 +93963,7 @@ end)
         <Item class="ModuleScript" referent="1253">
           <Properties>
             <string name="Name">Screamer</string>
-            <string name="Source"><![CDATA[-- Le screamer : elle te saisit, silence, elle t'observe dans le noir, de plus en plus près… puis sa gueule se déchire.
+            <string name="Source"><![CDATA[-- Le screamer : elle te saisit, puis l'une des trois mises en scène (guet, bond, pas) avant que sa gueule se déchire.
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -94067,29 +94115,55 @@ function Screamer.guetter(camera, distance, cote)
 	camera.CFrame, camera.FieldOfView, camera.Focus = SCENE, 58, SCENE
 end
 
-function Screamer.jouer(noir)
-	if not modele then
-		preparer()
+-- Un assaut : bond en 0,1 s, la gueule se déchire. `avale` : elle finit par engloutir la caméra.
+local function assaut(noir, camera, duree, elan, renverse, avale)
+	Sons.jouer("Hurlement", 2.8)
+	Sons.jouer("Crissement", 1.7, 0.92)
+	Sons.jouer("Cri", 2.8, 0.94)
+	Sons.jouer("CriMonstre", 3.4, 0.8)
+	Sons.jouer("Sursaut", 1.8)
+	Sons.jouer("Chute", 2.2, 0.6)
+	pcall(function()
+		vibration:Play()
+	end)
+	basse.Range, face.Range = 9, 7
+	noir.BackgroundTransparency = 1
+	local debut = os.clock()
+	while true do
+		local t = os.clock() - debut
+		if t >= duree then
+			break
+		end
+		local reste = duree - t
+		local p = if t < 0.1 then elan + (0.86 - elan) * t / 0.1 else 0.86 + 0.14 * (t - 0.1) / duree
+		if avale and reste < 0.4 then
+			p = 1 + (0.4 - reste) / 0.4
+		end
+		-- Elle mord dans le vide, de plus en plus près
+		local ouverture = math.clamp((t - 0.06) / 0.16, 0, 1) * (0.86 + math.sin(t * 27) * 0.14)
+		-- La secousse frappe au bond, retombe, puis remonte jusqu'à la fin
+		local secousse = 0.75 + 1.1 * math.exp(-t * 7) + 0.5 * t / duree
+		Screamer.poser(camera, p, ouverture, t, secousse, renverse)
+		camera.FieldOfView += 16 * math.exp(-t * 9)
+		basse.Brightness = 2.3 + math.sin(t * 31) * 0.4
+		face.Brightness = 1.9
+		-- Une seule coupure brève (pas de stroboscope, pour les joueurs photosensibles)
+		noir.BackgroundTransparency = if avale and t > duree * 0.5 and t < duree * 0.5 + 0.1 then 0 else 1
+		RunService.RenderStepped:Wait()
 	end
-	Screamer.actif = true
-	local camera = workspace.CurrentCamera
-	Sons.silence()
-	local ambiante, fin, champ = Lighting.Ambient, Lighting.FogEnd, camera.FieldOfView
-
-	-- 1. Le choc, le noir, puis plus rien
 	noir.BackgroundTransparency = 0
-	Sons.jouer("Chute", 1.6, 0.8)
+end
+
+-- Trois mises en scène, jamais deux fois la même de suite : impossible de s'y habituer.
+local SCENES = {}
+-- Elle est là, immobile. Noir. Plus près. Le nombre d'apparitions change à chaque fois.
+function SCENES.Guet(noir, camera)
 	Sons.jouer("Os", 0.9)
 	task.wait(0.5)
 	Sons.silence()
 	task.wait(0.35 + math.random() * 0.4)
-	camera.CameraType = Enum.CameraType.Scriptable
-	Lighting.Ambient = Color3.new(0, 0, 0)
-
-	-- 2. Elle est là, immobile. Noir. Plus près. Le nombre d'apparitions change : impossible de deviner la dernière.
 	local cote = if math.random() < 0.5 then -1 else 1
-	local passages = math.random(1, 3)
-	for i = 1, passages do
+	for i = 1, math.random(1, 3) do
 		cote = -cote
 		Screamer.guetter(camera, 13 - i * 2.9, cote)
 		basse.Range, face.Range = 24, 20
@@ -94101,44 +94175,77 @@ function Screamer.jouer(noir)
 		Sons.obtenir("Souffle"):Stop() -- elle retient son souffle
 		task.wait(0.4 + math.random() * 0.35)
 	end
-
-	-- 3. Elle surgit
-	Sons.jouer("Hurlement", 2.4)
-	Sons.jouer("Crissement", 1.5, 0.92)
-	Sons.jouer("Cri", 2.4, 0.94)
-	Sons.jouer("CriMonstre", 3, 0.8)
-	pcall(function()
-		vibration:Play()
-	end)
-	basse.Range, face.Range = 9, 7
-	noir.BackgroundTransparency = 1
-	local debut = os.clock()
-	local DUREE = 2.3
-	local renverse = math.random() < 0.25
-	while true do
-		local t = os.clock() - debut
-		if t >= DUREE then
-			break
-		end
-		-- Bond en 0,13 s, la gueule se déchire, puis elle t'avale
-		local p = if t < 0.13 then (t / 0.13) * 0.82 elseif t < 1.9 then 0.82 + 0.18 * (t - 0.13) / 1.77 else 1 + (t - 1.9) / 0.4
-		local ouverture = math.clamp((t - 0.1) / 0.22, 0, 1) * (0.92 + math.sin(t * 38) * 0.08)
-		Screamer.poser(camera, p, ouverture, t, 1, renverse)
-		basse.Brightness = 2.2 + math.sin(t * 31) * 0.4
-		face.Brightness = 1.8
-		-- Deux coupures brèves seulement (pas de stroboscope, pour les joueurs photosensibles)
-		local coupure = (t > 0.7 and t < 0.8) or (t > 1.35 and t < 1.46)
-		noir.BackgroundTransparency = if coupure then 0 else 1
-		RunService.RenderStepped:Wait()
+	assaut(noir, camera, 2.3, 0, math.random() < 0.25, true)
+end
+-- Pas le temps de comprendre : un battement de silence, et elle est sur toi. Puis le calme... et elle revient.
+function SCENES.Bond(noir, camera)
+	task.wait(0.16)
+	Sons.silence()
+	task.wait(0.14)
+	assaut(noir, camera, 1.15, 0, false, false)
+	Sons.silence()
+	task.wait(0.75 + math.random() * 0.7) -- on croit que c'est fini
+	assaut(noir, camera, 1.5, 0.45, true, true)
+end
+-- Ses pas tournent autour de toi dans le noir. Ils s'arrêtent. Juste devant.
+function SCENES.Pas(noir, camera)
+	task.wait(0.45)
+	Sons.silence()
+	task.wait(0.5)
+	for i = 1, 4 do
+		Sons.jouer("Chute", 0.5 + i * 0.45, 0.72 + i * 0.03)
+		task.wait(0.62 - i * 0.07)
 	end
+	Sons.silence()
+	task.wait(0.7 + math.random() * 0.5)
+	Screamer.guetter(camera, 3.6, 1)
+	basse.Range, face.Range = 24, 20
+	basse.Brightness, face.Brightness = 0.6, 0.45
+	Sons.jouer("Souffle", 1.4, 0.75)
+	noir.BackgroundTransparency = 0.1
+	task.wait(0.45)
+	noir.BackgroundTransparency = 0
+	task.wait(0.12)
+	assaut(noir, camera, 2.1, 0.5, false, true)
+end
+local derniere = nil
 
-	-- 4. Coupure nette
+function Screamer.jouer(noir)
+	Screamer.actif = true
+	local camera = workspace.CurrentCamera
+	local ambiante, champ = Lighting.Ambient, camera.FieldOfView
+	-- Quoi qu'il arrive, l'écran et la caméra sont rendus au joueur à la fin
+	local ok, erreur = pcall(function()
+		if not modele then
+			preparer()
+		end
+		Sons.silence()
+		noir.BackgroundTransparency = 0
+		Sons.jouer("Chute", 1.8, 0.8)
+		camera.CameraType = Enum.CameraType.Scriptable
+		Lighting.Ambient = Color3.new(0, 0, 0)
+		local choix = {}
+		for nom in SCENES do
+			if nom ~= derniere then
+				table.insert(choix, nom)
+			end
+		end
+		derniere = choix[math.random(#choix)]
+		SCENES[derniere](noir, camera)
+	end)
+	if not ok then
+		warn("[Blackout] Screamer interrompu :", erreur)
+	end
 	noir.BackgroundTransparency = 0
 	Sons.silence()
-	Lighting.Ambient, Lighting.FogEnd = ambiante, fin
+	if Lighting.Ambient == Color3.new(0, 0, 0) then -- sinon la maison a changé d'éclairage entre-temps : on garde le nouveau
+		Lighting.Ambient = ambiante
+	end
 	camera.FieldOfView = champ
 	camera.CameraType = Enum.CameraType.Custom
-	corps.CFrame = SCENE + Vector3.new(0, 0, 400)
+	if corps then
+		corps.CFrame = SCENE + Vector3.new(0, 0, 400)
+	end
 	task.wait(0.9)
 	Screamer.actif = false
 end
@@ -94305,13 +94412,18 @@ local Config = require(Shared:WaitForChild("Config"))
 local Sons = require(script.Parent:WaitForChild("Sons"))
 
 local Traque = {}
-local emis, corpsActuel = {}, nil -- sons attachés à son corps : on sait d'où elle vient
-local foulee, prochainGrogne, dernierSursaut, enChasse, pied = 0, 0, -math.huge, false, 1
-local PORTEE = { Pas = 52, Pas2 = 52, Rale = 44, Grogne = 80, Grogne2 = 80, Siffle = 60 }
-local SOURCE = { Pas = "Chute", Pas2 = "Chute", Rale = "Souffle", Grogne = "Grogne", Grogne2 = "Grogne2", Siffle = "Siffle" }
+Traque.phase = 0 -- avance des jambes : chaque pied touche le sol pile quand on l'entend
+Traque.choc = 0 -- secousse du dernier pas (0 à 1), lue par la caméra
+local emis, etouffes, corpsActuel = {}, {}, nil -- sons attachés à son corps : on sait d'où elle vient
+local prochainGrogne, dernierSursaut, enChasse, pied = 0, -math.huge, false, 1
+local prochaineEcoute, mur = 0, 0 -- mur : 0 elle est dans la pièce, 1 un mur ou un plancher vous sépare
+local filtre
+local PORTEE = { Pas = 56, Pas2 = 56, Bois = 60, Bois2 = 60, Rale = 44, Grogne = 80, Grogne2 = 80, Siffle = 60 }
+local SOURCE = { Pas = "Chute", Pas2 = "Chute", Bois = "Pas", Bois2 = "Pas", Rale = "Souffle", Grogne = "Grogne", Grogne2 = "Grogne2", Siffle = "Siffle" }
+local PORTEE_CHASSE = 95 -- quand elle court, toute la maison l'entend
 
 local function preparer(corps)
-	corpsActuel, emis = corps, {}
+	corpsActuel, emis, etouffes = corps, {}, {}
 	for nom, source in SOURCE do
 		local s = Instance.new("Sound")
 		s.Name = nom
@@ -94321,8 +94433,11 @@ local function preparer(corps)
 		s.RollOffMaxDistance = PORTEE[nom]
 		s.Looped = nom == "Rale"
 		s.Volume = 0
+		local e = Instance.new("EqualizerSoundEffect")
+		e.LowGain, e.MidGain, e.HighGain = 0, 0, 0
+		e.Parent = s
 		s.Parent = corps
-		emis[nom] = s
+		emis[nom], etouffes[nom] = s, e
 	end
 end
 local function emettre(nom, volume, vitesse)
@@ -94333,13 +94448,35 @@ local function emettre(nom, volume, vitesse)
 	s:Play()
 end
 
+-- Derrière un mur, ses pas deviennent sourds ; dès qu'elle entre dans ta pièce, ils claquent
+local function ecouterMurs(corps, t, dt)
+	if t >= prochaineEcoute then
+		prochaineEcoute = t + 0.2
+		local maison = workspace:FindFirstChild("Maison")
+		local murs = maison and maison:FindFirstChild("Murs")
+		if murs then
+			if not filtre then
+				filtre = RaycastParams.new()
+				filtre.FilterType = Enum.RaycastFilterType.Include
+				filtre.FilterDescendantsInstances = { murs }
+			end
+			local oeil = workspace.CurrentCamera.CFrame.Position
+			mur = if workspace:Raycast(oeil, corps.CFrame.Position + Vector3.new(0, 2, 0) - oeil, filtre) then 1 else 0
+		end
+	end
+	for _, e in etouffes do
+		e.HighGain += (-22 * mur - e.HighGain) * math.min(1, dt * 9)
+		e.MidGain += (-5 * mur - e.MidGain) * math.min(1, dt * 9)
+	end
+end
+
 -- Coupe net (le screamer a besoin d'un vrai silence)
 function Traque.taire()
 	for _, s in emis do
 		s.Volume = 0
 		s:Stop()
 	end
-	enChasse = false
+	enChasse, Traque.choc = false, 0
 end
 
 -- `avance` : distance parcourue depuis la dernière image ; `peur` : 0 (loin) à 1 (contre toi)
@@ -94349,16 +94486,30 @@ function Traque.actualiser(corps, dt, t, avance, peur, chasse, muet)
 	end
 	local actif = corps ~= nil and not muet
 	if actif then
-		foulee = if avance > 5 then 0 else foulee + avance
-		if foulee > (if chasse then 3.9 else 4.6) then -- en chasse, les pas se resserrent et martèlent le plancher
-			foulee = 0
+		ecouterMurs(corps, t, dt)
+		-- Un pas tous les 3,9 studs en chasse : plus elle va vite, plus ils se resserrent
+		local avant = math.floor(Traque.phase / math.pi + 0.5)
+		if avance < 5 then
+			Traque.phase += avance / (if chasse then 3.9 else 4.6) * math.pi
+		end
+		if math.floor(Traque.phase / math.pi + 0.5) > avant then
 			pied = 3 - pied
-			emettre(if pied == 1 then "Pas" else "Pas2", if chasse then 1.7 else 0.9, (if chasse then 0.9 else 0.72) + math.random() * 0.14)
+			local suffixe = if pied == 1 then "" else "2"
+			for _, nom in { "Pas", "Pas2", "Bois", "Bois2" } do
+				emis[nom].RollOffMaxDistance = if chasse then PORTEE_CHASSE else PORTEE[nom]
+			end
+			-- Un pied plus lourd que l'autre : elle boite, on la reconnaît dans le noir
+			local lourd = if pied == 1 then 1 else 0.8
+			emettre("Pas" .. suffixe, (if chasse then 2.6 else 0.9) * lourd, (if chasse then 0.86 else 0.7) + (1 - lourd) * 0.5 + math.random() * 0.08)
+			if chasse or math.random() < 0.4 then -- le plancher souffre sous son poids
+				emettre("Bois" .. suffixe, if chasse then 0.75 else 0.4, (if chasse then 1.15 else 0.75) + math.random() * 0.25)
+			end
+			Traque.choc = math.max(Traque.choc, peur * peur * (if chasse then 1 else 0.35) * lourd)
 		end
 		local rale = emis.Rale
-		local voulu = if peur > 0.15 then Sons.niveau("Souffle", if chasse then 1.5 else 0.8) else 0
+		local voulu = if peur > 0.15 then Sons.niveau("Souffle", if chasse then 1.5 + peur else 0.8) else 0
 		rale.Volume += (voulu - rale.Volume) * math.min(1, dt * 3)
-		rale.PlaybackSpeed = if chasse then 1.35 else 0.85
+		rale.PlaybackSpeed = if chasse then 1.3 + peur * 0.35 else 0.85
 		if voulu > 0 and not rale.IsPlaying then
 			rale:Play()
 		elseif voulu == 0 and rale.Volume < 0.02 and rale.IsPlaying then
@@ -94366,11 +94517,12 @@ function Traque.actualiser(corps, dt, t, avance, peur, chasse, muet)
 		end
 
 		if chasse and not enChasse then
-			emettre("Grogne", 1.3, 0.8)
+			emettre("Grogne", 1.8, 0.72)
 			prochainGrogne = t + 3
 			if t - dernierSursaut > 14 then -- pas à chaque fois qu'elle te perd une seconde de vue
 				dernierSursaut = t
-				Sons.jouer("Sursaut", 0.9)
+				Sons.jouer("Sursaut", 1.5)
+				Sons.jouer("CriFond", 0.7, 1.15)
 			end
 		elseif t > prochainGrogne and peur > 0.12 then
 			prochainGrogne = t + (if chasse then 2.6 + math.random() * 2 else 8 + math.random() * 8)
@@ -94381,6 +94533,7 @@ function Traque.actualiser(corps, dt, t, avance, peur, chasse, muet)
 		Traque.taire()
 	end
 	enChasse = actif and chasse
+	Traque.choc = math.max(0, Traque.choc - dt * 5)
 
 	-- Elle rôde : nappe sourde. Elle te course : percussions, plus fortes et plus rapides à chaque mètre perdu.
 	Sons.boucle("Approche", if enChasse or not actif or peur < 0.25 then 0 else 0.25 + peur * 0.7, dt)

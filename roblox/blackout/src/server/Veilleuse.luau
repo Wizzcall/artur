@@ -237,7 +237,7 @@ local function pas(dt)
 		local p = pos + vers.Unit * math.min(vitesse * dt, vers.Magnitude)
 		pos = Vector3.new(p.X, Plan.sol(zone, p.Z), p.Z)
 		ap.Position = pos + HAUT
-		ao.CFrame = CFrame.lookAt(Vector3.zero, vers)
+		ao.CFrame = CFrame.lookAt(Vector3.zero, vers) * (if cible then Monstre.Chasse else CFrame.identity)
 	end
 	local reste = ((point - pos) * PLAT).Magnitude
 	if passage then

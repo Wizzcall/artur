@@ -638,6 +638,9 @@ function EFFETS.Apparition()
 end
 -- Fondu au noir, le temps de changer de monde
 function EFFETS.Noir(duree)
+	if Screamer.actif then -- l'écran lui appartient
+		return
+	end
 	animer(noir, 0.28, { BackgroundTransparency = 0 })
 	task.wait(0.3 + duree)
 	if statut() == "EnJeu" and not Screamer.actif then
@@ -663,6 +666,36 @@ function EFFETS.Filles(sol, vers, duree)
 		Filles.cacher()
 	end
 end
+-- Après un screamer : rendre l'image, quel que soit l'état du joueur à ce moment-là
+local ecranMort = false
+local actualiser
+local function apresScreamer()
+	local s = statut()
+	if s == "Mort" then
+		ecranMort = true
+		actualiser()
+	elseif s ~= "Fin" and s ~= "Voyage" then -- le groupe a pu recommencer le chapitre pendant le cri
+		animer(noir, 0.8, { BackgroundTransparency = 1 })
+	end
+end
+-- Un ami vient de se faire prendre, quelque part dans la maison
+function EFFETS.AmiPris(nom)
+	if Screamer.actif or statut() ~= "EnJeu" then
+		return
+	end
+	Sons.jouer("CriFond", 1.3, 0.9)
+	clignoteJusqua = os.clock() + 1
+	secousse = math.max(secousse, 0.5)
+	task.wait(1.2)
+	Sons.jouer("Os", 0.8, 0.8)
+	numeroInfo += 1
+	local n = numeroInfo
+	info.Text, info.TextTransparency, info.TextStrokeTransparency = "Elle a eu " .. nom .. ".", 0, 0.4
+	task.wait(3)
+	if n == numeroInfo then
+		animer(info, 0.5, { TextTransparency = 1, TextStrokeTransparency = 1 })
+	end
+end
 -- Un ami a payé pour ça
 function EFFETS.Frayeur(auteur)
 	if Screamer.actif or statut() ~= "EnJeu" then
@@ -671,9 +704,7 @@ function EFFETS.Frayeur(auteur)
 	Voix.taire()
 	Traque.taire()
 	Screamer.jouer(noir)
-	if statut() == "EnJeu" then
-		animer(noir, 0.8, { BackgroundTransparency = 1 })
-	end
+	apresScreamer()
 	numeroInfo += 1
 	local n = numeroInfo
 	info.Text, info.TextTransparency, info.TextStrokeTransparency = auteur .. " t'a envoyé le lapin.", 0, 0.4
@@ -707,7 +738,7 @@ function EFFETS.Regarder(cible, duree)
 	local depuis = camera.CFrame
 	local vers = CFrame.lookAt(depuis.Position, cible)
 	local debut = os.clock()
-	while os.clock() - debut < duree do
+	while os.clock() - debut < duree and not Screamer.actif do
 		local t = math.min(1, (os.clock() - debut) / 0.28)
 		camera.CFrame = depuis:Lerp(vers, t * t * (3 - 2 * t))
 		RunService.RenderStepped:Wait()
@@ -743,8 +774,7 @@ end)
 
 ------------------------------------------------ états
 local endurance, epuise = Config.EnduranceBase, false
-local ecranMort = false
-local function actualiser()
+function actualiser()
 	local s = statut()
 	local joue = s == "EnJeu"
 	moi.CameraMode = if joue then Enum.CameraMode.LockFirstPerson else Enum.CameraMode.Classic
@@ -807,11 +837,10 @@ Capture.OnClientEvent:Connect(function()
 	while Screamer.actif do -- déjà en plein screamer offert par un ami
 		task.wait()
 	end
-	Screamer.jouer(noir)
 	if statut() == "Mort" then
-		ecranMort = true
-		actualiser()
+		Screamer.jouer(noir)
 	end
+	apresScreamer()
 end)
 actualiser()
 task.delay(1, function()
@@ -909,6 +938,7 @@ local prochainLent, prochainFrisson, prochainEclair = 0, os.clock() + 25, os.clo
 local oscillation, inertie = 0, camera.CFrame.Rotation
 local dernierPas, baisse, etaitCache = 0, 0, false
 local positionMonstre, allureMonstre = nil, 0
+local prochainVacille = 0
 Commandes.surSouffle = function(v)
 	Action:FireServer("Souffle", v)
 	Sons.jouer("Haletement", if v then 0 else 0.7)
@@ -1023,7 +1053,7 @@ RunService.RenderStepped:Connect(function(dt)
 		avance = if positionMonstre then (pm - positionMonstre).Magnitude else 0
 		positionMonstre = pm
 		allureMonstre += ((if avance > 5 then 0 else avance / math.max(dt, 0.001)) - allureMonstre) * math.min(1, dt * 8)
-		Monstre.poser(monstre, t, mode, allureMonstre)
+		Monstre.poser(monstre, t, mode, allureMonstre, Traque.phase)
 		if joue then
 			peur = math.clamp(1 - (corps.CFrame.Position - r.CFrame.Position).Magnitude / 48, 0, 1)
 			poursuite = mode == "Poursuite" and peur > 0.02
@@ -1038,6 +1068,13 @@ RunService.RenderStepped:Connect(function(dt)
 	if inspecte then
 		coeur.PlaybackSpeed = 1.7
 	end
+	if poursuite and peur > 0.3 and (note.Visible or coffre.Visible) then
+		note.Visible, coffre.Visible = false, false -- on ne lit pas pendant qu'elle arrive : le joueur peut fuir
+	end
+	if poursuite and peur > 0.55 and t > prochainVacille then -- la lampe faiblit quand elle est sur tes talons
+		prochainVacille = t + 2 + math.random() * 2.5
+		clignoteJusqua = math.max(clignoteJusqua, t + 0.4)
+	end
 	grain.Position = UDim2.fromOffset(-math.random(0, 400), -math.random(0, 400))
 	grain.ImageTransparency = 0.93 - peur * 0.08
 	flou.Size = if peur > 0.6 and not cache then (peur - 0.6) * 14 else 0
@@ -1049,6 +1086,9 @@ RunService.RenderStepped:Connect(function(dt)
 
 	secousse = math.max(0, secousse - dt)
 	local force = secousse * 0.05 + (if poursuite then peur * 0.012 else 0)
+	if Traque.choc > 0.02 and joue and not enCinematique then -- le sol tremble à chacun de ses pas
+		camera.CFrame *= CFrame.Angles(-Traque.choc * 0.016, 0, (if math.sin(Traque.phase) > 0 then 1 else -1) * Traque.choc * 0.011)
+	end
 	if force > 0 and joue and not enCinematique then
 		camera.CFrame *= CFrame.Angles((math.random() - 0.5) * force, (math.random() - 0.5) * force, (math.random() - 0.5) * force)
 	end
