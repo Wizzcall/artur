@@ -26,3 +26,9 @@ Le décor est découpé en blocs et `L.cadre` ne garde que ceux visibles depuis 
 - `reseau.js` : multijoueur et micro. `audio.js` : sons et écho ; `sons/` : bruitages du domaine public assemblés par `atelier/sons.py`. `models.js` : objets et textures.
 
 Ajouter `#essai` à l'adresse permet de tester le multijoueur entre deux onglets du même navigateur.
+
+## Le site
+
+`python3 site.py <dossier>` prépare la version à mettre sur GitHub Pages (dossier `derniere-seance/` de la branche `gh-pages`).
+Sur le site, `direct.js` relie les joueurs directement entre eux avec le code ou le lien d'invitation (`#serveur=CODE`), sans compte. L'annuaire public de PeerJS sert seulement à se trouver.
+Il n'y a pas de devant de cinéma commun : on ne voit que les joueurs de son serveur privé. Le propriétaire est reconnu par une clé (`#cle=…`) dont seule l'empreinte est dans `game.js` ; c'est un confort, pas une protection, car tout le code tourne chez le joueur.
