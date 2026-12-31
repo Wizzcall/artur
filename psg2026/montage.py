@@ -144,12 +144,13 @@ def reverse(f, dur, out, deb=None):
 def T_(p, s): return p.with_name(p.stem+s)
 def main():
     a = argparse.ArgumentParser(); a.add_argument('--musique'); a.add_argument('--debut-musique', type=float, default=0)
-    a.add_argument('--ambiance', type=float, default=.35, help='volume du son des vidéos (0 à 1)'); a.add_argument('--plans', help='ne monter que ces numéros, ex. 10,12 (essai rapide)'); a.add_argument('--sans-reverse', action='store_true', help='désactive l\'effet smooth reverse sur les trophées'); a.add_argument('--sortie', default=str(ICI/'PSG_2026_LE_FILM.mp4')); a.add_argument('--sans-stock', action='store_true'); a = a.parse_args(); sel = json.loads((ICI/'selection.json').read_text())
-    T = Path(tempfile.mkdtemp()); segs = []; manque = []; frise(T)
+    a.add_argument('--ambiance', type=float, default=.35, help='volume du son des vidéos (0 à 1)'); a.add_argument('--plans', help='ne monter que ces numéros, ex. 10,12 (essai rapide)'); a.add_argument('--sans-reverse', action='store_true', help='désactive l\'effet smooth reverse sur les trophées'); a.add_argument('--sortie', default=str(ICI/'PSG_2026_LE_FILM.mp4')); a.add_argument('--sans-stock', action='store_true'); a.add_argument('--cache', help='dossier où garder les parties déjà rendues'); a = a.parse_args(); sel = json.loads((ICI/'selection.json').read_text())
+    T = Path(a.cache or tempfile.mkdtemp()); T.mkdir(parents=True, exist_ok=True); segs = []; manque = []; frise(T)
     fichiers = sorted(f for f in (ICI/'clips').glob('*') if f.suffix.lower() in ('.mp4', '.mov', '.mkv', '.webm', '.m4v'))
     def plan(ip):
         i, p = ip
         n, tr = p[0], p[6]; _j = sum(q[1] for q in PLANS[:i]); dur = round((round((_j+p[1])*MESURE*FPS)-round(_j*MESURE*FPS))/FPS+XF, 4); fs = [f for f in fichiers if re.match(n+r'(?!\d)', f.stem)]; brut = T/f'{n}_b.mov'
+        if a.cache and (T/f'{n}.mov').exists(): return T/f'{n}.mov', dur
         j0 = sum(q[1] for q in PLANS[:i]); fr = lambda m: round(m*MESURE*FPS)/FPS
         if not fs and n in sel and not a.sans_stock and all(any((ICI/'bibliotheque').glob(f'*/{x.split("@")[0]}_*.mp4')) for x in sel[n].split()):
             m = j0
@@ -186,13 +187,13 @@ def main():
     for i, (_, d) in enumerate(L[1:], 1):
         q = [p for p in PLANS if not a.plans or p[0] in a.plans.split(',')][i-1]
         # transitions variées ; fondu par le blanc quand un trophée est soulevé
-        tr = 'fadewhite' if q[6] else ('zoomin', 'smoothleft', 'fade', 'smoothup', 'fadegrays', 'smoothright')[i % 6] if i > 1 else 'fade'
+        tr = 'fadewhite' if q[6] else ('smoothdown', 'smoothleft', 'fade', 'smoothup', 'circleopen', 'smoothright')[i % 6] if i > 1 else 'fade'
         g.append(f'[{i}:a]anull[b{i}]'); g.append(f'{v}[{i}:v]xfade=transition={tr}:duration={XF}:offset={t-XF:.3f}[v{i}]'); g.append(f'{s}[b{i}]acrossfade=d={XF}[s{i}]'); v, s = f'[v{i}]', f'[s{i}]'; t += d-XF
     g.append(f'{v}fade=out:st={t-1.6:.3f}:d=1.5,format=yuv420p[V]')
     if a.musique:
         cmd += ['-ss', a.debut_musique, '-i', a.musique]
         g.append(f'[{len(L)}:a]aresample=48000,aformat=channel_layouts=stereo,loudnorm=I=-15:TP=-1.5,aresample=48000,adelay={int((di-.6)*1000)}:all=1,afade=in:st={di-.6:.3f}:d=0.5,afade=out:st={t-3:.3f}:d=2.9[m];{s}[m]amix=inputs=2:duration=first:normalize=0,alimiter=limit=.95[A]')
     else: g.append(f'{s}afade=out:st={t-2:.3f}:d=1.9[A]')
-    sh(*cmd, '-filter_complex', ';'.join(g), '-map', '[V]', '-map', '[A]', '-c:v', 'libx264', '-crf', 19, '-preset', 'veryfast', '-c:a', 'aac', '-b:a', '256k', '-movflags', '+faststart', '-t', f'{t:.3f}', a.sortie)
+    sh(*cmd, '-filter_complex', ';'.join(g), '-map', '[V]', '-map', '[A]', '-c:v', 'libx264', '-crf', 21, '-preset', 'veryfast', '-c:a', 'aac', '-b:a', '256k', '-movflags', '+faststart', '-t', f'{t:.3f}', a.sortie)
     print(f'{a.sortie} — {t:.1f} s — emplacements sans vidéo : {", ".join(manque) or "aucun"}')
 if __name__ == '__main__': main()
