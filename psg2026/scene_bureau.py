@@ -1,10 +1,11 @@
 """Scène 3D (Blender/Cycles) : ordinateur portable sur un bureau, la nuit du 31 décembre.
 Rend des passes séparées (ambiance, lumière d'écran, lumière de feu d'artifice, masques)
 que intro.py recompose ensuite avec l'interface animée.
-  python scene_bureau.py <dossier_sortie> <large|close> <largeur_px> <samples>"""
+  python scene_bureau.py <dossier_sortie> <large|close> <largeur_px> <samples> [amb,feu,ecran,m_ecran,m_fen,fond]"""
 import bpy, sys, math, random, json
 from mathutils import Vector
 out, shot, RW, SPP = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4])
+PASSES = (sys.argv[5] if len(sys.argv) > 5 else 'amb,feu,ecran,m_ecran,m_fen,fond').split(',')
 random.seed(4)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 S = bpy.context.scene; D = bpy.data; col = S.collection
@@ -176,8 +177,23 @@ st = box('stylo', (1.35, .085, .085), (-2.85, -.15, .245), mat('stylo', (.02, .0
 LM = mat('lampe', (.02, .02, .022), .35, .7)
 lathe('pied', [(0, .1), (.55, .1), (.6, .06), (.6, 0)], (-4.3, 2.6, 0), LM)
 lathe('tige', [(.04, 0), (.04, 3.3)], (-4.3, 2.6, 0), LM, 24)
-ABJ = mat('abj', (.75, .6, .42), .8, emit=(1, .55, .22), es=1.6)
-lathe('abj', [(.95, 2.75), (.62, 4.0)], (-4.3, 2.6, 0), ABJ)
+ABJ = mat('abj', (.62, .47, .32), .9, emit=(1, .50, .19), es=1.0)
+_n, _l = ABJ.node_tree.nodes, ABJ.node_tree.links            # tissu : plus lumineux au niveau de l'ampoule
+_tc = _n.new('ShaderNodeTexCoord'); _s = _n.new('ShaderNodeSeparateXYZ'); _l.new(_tc.outputs['Object'], _s.inputs[0])
+_r = _n.new('ShaderNodeValToRGB'); _m = _n.new('ShaderNodeMapRange'); _m.inputs['From Min'].default_value = 2.75; _m.inputs['From Max'].default_value = 4
+_l.new(_s.outputs['Z'], _m.inputs['Value']); _l.new(_m.outputs[0], _r.inputs[0]); _e = _r.color_ramp.elements
+_e[0].position = 0; _e[0].color = (.42, .17, .05, 1); _e[1].position = 1; _e[1].color = (.16, .05, .012, 1); _k = _e.new(.36); _k.color = (.78, .38, .14, 1)
+_w = _n.new('ShaderNodeTexNoise'); _w.inputs['Scale'].default_value = 26; _w.inputs['Detail'].default_value = 6; _mp = _n.new('ShaderNodeMapping'); _mp.inputs['Scale'].default_value = (1, 1, 9)
+_l.new(_tc.outputs['Object'], _mp.inputs[0]); _l.new(_mp.outputs[0], _w.inputs['Vector']); _x = _n.new('ShaderNodeMixRGB'); _x.blend_type = 'MULTIPLY'; _x.inputs[0].default_value = .45
+_l.new(_r.outputs[0], _x.inputs[1]); _l.new(_w.outputs['Fac'], _x.inputs[2]); _l.new(_x.outputs[0], _n['Principled BSDF'].inputs['Emission Color'])
+lathe('abj', [(.95, 2.75), (.955, 2.79), (.62, 3.96), (.615, 4.0)], (-4.3, 2.6, 0), ABJ)
+# câble d'alimentation et post-it
+_c = D.curves.new('cable', 'CURVE'); _c.dimensions = '3D'; _c.bevel_depth = .032; _c.bevel_resolution = 6; _sp = _c.splines.new('BEZIER'); _P = [(-1.72, .75, .09), (-2.25, 1.0, .035), (-2.75, 1.9, .034), (-2.2, 2.9, .034), (-3.1, 4.2, .034), (-3.0, 5.6, .034)]
+_sp.bezier_points.add(len(_P)-1)
+for _b, _q in zip(_sp.bezier_points, _P): _b.co = _q; _b.handle_left_type = _b.handle_right_type = 'AUTO'
+_o = D.objects.new('cable', _c); col.objects.link(_o); _c.materials.append(mat('cable', (.55, .55, .56), .5)); box('prise', (.2, .11, .07), (-1.78, .75, .09), mat('prise', (.6, .6, .61), .4), .03)
+_v = [(-.33+.66*i/8, y, .012+(.10*(i/8)**3 if y < 0 else 0)) for y in (-.33, .33) for i in range(9)]; _me = D.meshes.new('postit'); _me.from_pydata(_v, [], [(i, i+1, i+10, i+9) for i in range(8)])
+_o = D.objects.new('postit', _me); col.objects.link(_o); _o.location = (2.05, -.62, 0) if False else (1.98, 1.55, .0); _o.rotation_euler = (0, 0, .25); _me.materials.append(mat('postit', (.80, .62, .10), .85))
 # ballon posé à droite, au fond (pentagones noirs)
 bpy.ops.mesh.primitive_uv_sphere_add(radius=1.1, segments=640, ring_count=400, location=(4.7, 3.3, 1.1), rotation=(.5, .3, .4)); ball = bpy.context.object
 bw, bb = mat('blanc', (.72, .72, .74), .38, coat=.2), mat('pent', (.012, .02, .07), .35, coat=.2)
@@ -213,8 +229,14 @@ for v in (3, 2, 1, 0):      # HG, HD, BD, BG
     p = w2c(S, cam, scr.matrix_world @ me.vertices[v].co) if False else w2c(S, cam, scr.matrix_world @ scr.data.vertices[v].co); q.append((p.x, 1-p.y))
 json.dump(q, open(f'{out}/{shot}_quad.json', 'w'))
 def go(n, spp, dn=True):
+    if n not in PASSES: return
     C.samples = spp; C.use_denoising = dn; R.filepath = f'{out}/{shot}_{n}.exr'; bpy.ops.render.render(write_still=True); print('OK', n, flush=True)
 EM = mat('emi', (0, 0, 0), 1, emit=(1, 1, 1), es=1)
+if 'fond' in PASSES:          # ville et fenêtre seules, pour le décalage de parallaxe
+    keep = ('p', 'b', 'ciel'); hid = [o for o in col.objects if o.type in ('MESH', 'FONT', 'CURVE') and o.name.split('.')[0] not in keep and not o.hide_render]
+    for o in hid: o.hide_render = True
+    fw.hide_render = True; go('fond', SPP)
+    for o in hid: o.hide_render = False
 fw.hide_render = True; go('amb', SPP)
 for l in amb: l.hide_render = True
 bg.inputs[1].default_value = 0; ABJ.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value = 0
@@ -227,7 +249,7 @@ fw.hide_render = True; scr.data.materials[0] = EM; go('ecran', SPP)
 K = mat('k', (0, 0, 0), 1, spec=0)
 S.view_layers[0].material_override = None
 for o in col.objects:
-    if o.type in ('MESH', 'FONT') and o is not scr:
+    if o.type in ('MESH', 'FONT', 'CURVE') and o is not scr:
         for i in range(max(1, len(o.data.materials))):
             if len(o.data.materials): o.data.materials[i] = K
 C.max_bounces = 0; go('m_ecran', 64, False)

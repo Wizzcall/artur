@@ -17,11 +17,27 @@ def init():
         d['ecran'] = d['ecran']*(1-d['m_ecran'])           # lumière indirecte seulement
         h, w = d['amb'].shape[:2]; d['wh'] = (w, h)
         d['q'] = np.float32(json.load(open(f'{P}/{v}_quad.json')))*[w, h]
+        f = exr(f'{v}_fond'); f = cv2.resize(f, (w, h)) if f.shape[:2] != (h, w) else f; d['fond'] = f
+        d['amb'] = np.where(d['m_fen'] > .97, 0, np.maximum(d['amb']-f*d['m_fen'], 0)).astype('f4')      # premier plan détaché de la ville
         d['pack'] = np.dstack([d.pop('amb'), d.pop('ecran')]), np.dstack([d.pop('feu'), d.pop('m_ecran'), d.pop('m_fen')]); V[v] = d
 ease = lambda x: (lambda x: x*x*(3-2*x))(min(1, max(0, x)))
 def shake(s, a):
     f = lambda k, p: math.sin(s*k+p)*.6+math.sin(s*k*2.3+p*2)*.3+math.sin(s*k*4.9+p*3)*.1
     return a*f(1.1, .3), a*.8*f(1.35, 2), .0016*f(.9, 4)
+# traces de doigts et poussière sur la dalle (visibles seulement là où elle reflète)
+_r = np.random.default_rng(5); SMU = np.zeros((625, 1000), 'f4')
+for _ in range(26):
+    _x, _y = _r.uniform(0, 1000), _r.uniform(150, 625); cv2.ellipse(SMU, (int(_x), int(_y)), (int(_r.uniform(12, 20)), int(_r.uniform(18, 70))), _r.uniform(-50, 50), 0, 360, float(_r.uniform(.2, .6)), -1, cv2.LINE_AA)
+SMU = cv2.GaussianBlur(SMU, (0, 0), 6)*(.6+.4*cv2.GaussianBlur(_r.normal(0, 1, SMU.shape).astype('f4'), (0, 0), 1.2)*2)
+for _ in range(240): cv2.circle(SMU, (int(_r.uniform(0, 1000)), int(_r.uniform(0, 625))), 1, float(_r.uniform(.4, 1.3)), -1, cv2.LINE_AA)
+SMU = np.clip(SMU, 0, 1.4)
+_n = [cv2.GaussianBlur(_r.normal(0, 1, (2200, 300)).astype('f4'), (0, 0), k) for k in (9, 22)]; _n = [x/x.std() for x in _n]
+def vapeur(s):
+    """Volutes au-dessus de la tasse (300x360), qui montent et se tordent."""
+    h, w = 360, 300; y, x = np.mgrid[0:h, 0:w].astype('f4'); up = 1-y/h
+    dx = 26*up*np.sin(y*.021+s*1.1)+15*up*np.sin(y*.043+s*1.9+1)
+    a = cv2.remap(_n[0], (x+dx) % 299, (y*1.0+s*62+200) % 2199, cv2.INTER_LINEAR); b = cv2.remap(_n[1], (x+dx*.6) % 299, (y+s*40+500) % 2199, cv2.INTER_LINEAR)
+    lar = 24+58*up; return cv2.GaussianBlur((np.clip(.35+.5*a+.45*b, 0, 2)*np.exp(-((x-w/2-dx*.5)/lar)**2)*np.clip(up*9, 0, 1)*np.clip((1-up)*1.5, 0, 1)**1.4).astype('f4'), (0, 0), 2.5)
 rng = np.random.default_rng(11); BUR = []
 COL = np.float32([[.35, .45, 1], [.25, .3, 1], [1, .75, .3], [.45, .6, 1], [1, .95, .9], [1, .4, .25]])[:, ::1]  # RVB
 for i in range(26):
@@ -60,16 +76,30 @@ def frame(i, small=False):
     uh, uw = ui.shape[:2]; ui = (ui.astype('f4')/255)**2.2; avg = ui.reshape(-1, 3).mean(0)+.004
     Hq = A @ cv2.getPerspectiveTransform(np.float32([[0, 0], [uw, 0], [uw, uh], [0, uh]]), q.astype('f4'))
     scr = cv2.warpPerspective(ui, Hq.astype('f8'), (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)+.0035
-    img = A3*.92+E3*avg*3.4
+    # parallaxe : la ville, loin derrière, glisse moins vite que le bureau
+    par = A.copy() if e == 0 else A; 
+    if e == 0: par[0, 2] -= 1.9*sx-(k-.5)*(16 if v == 'large' else 24); par[1, 2] -= 1.9*sy
+    vil = cv2.warpPerspective(d['fond'], par, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+    img = (A3+vil*mf)*.92*(1+.012*math.sin(s*31)*math.sin(s*7.3))+E3*avg*3.4
     if s > 0:
         b_, l_ = fw(s, v); img += b_[..., ::-1]*mf*(1-me)*1.1+F3*np.minimum(l_[::-1], 3)*.42
+    sm = cv2.warpPerspective(SMU, (A @ cv2.getPerspectiveTransform(np.float32([[0, 0], [1000, 0], [1000, 625], [0, 625]]), q.astype('f4'))).astype('f8'), (W, H))[..., None]
+    img = img*(1+sm*me*(1.5 if v == 'close' else .8)*(1-ease(e)))+sm*me*.0022*(1-ease(e))
+    if v == 'large':
+        X, Y = cv2.perspectiveTransform(np.float32([[[.853*w, .675*h]]]), A)[0, 0]; vs = 1.05*z; st = vapeur(s+20); st = cv2.resize(st, None, fx=vs, fy=vs); hh, ww = st.shape
+        x0, y0 = int(X-ww/2), int(Y-hh); xa, ya, xb, yb = max(0, x0), max(0, y0), min(W, x0+ww), min(H, y0+hh)
+        if xb > xa and yb > ya: img[ya:yb, xa:xb] += st[ya-y0:yb-y0, xa-x0:xb-x0, None]*np.float32([.028, .036, .052])*(1+.6*float(ease(s*2)))
     img = img*(1-me*.35*ease(e))+scr*me*1.05
+    fo = {(-4,): 7.5}.get((a,), 5 if a == 2.5 else 0)*max(0, 1-(s-a)/.42)**2+(1.3*math.sin((s-a-.42)*14)*math.exp(-(s-a-.42)*9) if v == 'close' and s-a > .42 else 0)
+    if abs(fo) > .35: img = cv2.GaussianBlur(img, (0, 0), abs(fo))            # l'autofocus cherche puis accroche
     g = cv2.resize(cv2.GaussianBlur(cv2.resize(np.minimum(img, 4), (480, 270), interpolation=cv2.INTER_AREA), (0, 0), 9), (W, H))
     img = img*.93+g*.10
     if e < 1:
         yy, xx = np.mgrid[-1:1:H*1j, -1:1:W*1j].astype('f4'); img *= (1-.30*(1-ease(e))*np.clip((xx**2+yy**2*.8)-.25, 0, 2)/1.5)[..., None]
     x = img*1.55; x = (x*(2.51*x+.03))/(x*(2.43*x+.59)+.14)      # courbe filmique
     x = np.clip(x, 0, 1)**(1/2.2)
+    if e < .3:                                                                  # légère aberration chromatique sur les bords
+        for ch, kz in ((0, 1.0009), (2, .9991)): x[..., ch] = cv2.warpAffine(x[..., ch].copy(), np.float32([[kz, 0, W/2*(1-kz)], [0, kz, H/2*(1-kz)]]), (W, H), borderMode=cv2.BORDER_REPLICATE)
     r = np.random.default_rng(i); n = cv2.GaussianBlur(r.normal(0, 1, (H, W, 1)).astype('f4'), (0, 0), .7)[..., None]
     x = x+n*.017*(1-x*.6)*(1-.8*ease(e))
     if s < -8.2: x = x*ease((s+9)/.8)

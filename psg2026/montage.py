@@ -6,7 +6,7 @@
 Mets tes vidéos dans clips/ : le nom commence par le numéro de l'emplacement
 (09.mp4, 09_marquinhos.mp4...). Plusieurs vidéos pour un même numéro = coupées à la suite.
 Pour partir d'un instant précis : 09_marquinhos@42.5.mp4 démarre à 42,5 s.
-Les trophées (02, 07, 09, 11, 14, 15) reçoivent l'effet « smooth reverse ».
+Les moments listés dans REVERSE reçoivent l'effet « smooth reverse » (un cycle sur deux).
 Emplacement sans vidéo = fond animé provisoire."""
 import argparse, re, subprocess, tempfile
 from concurrent.futures import ThreadPoolExecutor
@@ -15,24 +15,27 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 ICI = Path(__file__).resolve().parent; FPS, W, H, XF = 30, 1920, 1080, .6
-# numéro, durée, date, titre, sous-titre, trophée ?
+# numéro, durée, jour de l'année 2026, date affichée, titre, sous-titre, étoile gagnée (0 = aucune)
 PLANS = [
-    ("01", 3.8, "8 JANVIER",   "PSG – OM",                 "Ramos égalise à la 90e+4", 0),
-    ("02", 5.2, "TROPHÉE N°1", "TROPHÉE DES CHAMPIONS",    "2-2 · 4-1 aux tirs au but", 1),
-    ("03", 5.0, "8 FÉVRIER",   "PSG 5-0 OM",               "Le Classique à sens unique", 0),
-    ("04", 3.8, "MARS",        "CHELSEA BALAYÉ",           "5-2 · 3-0", 0),
-    ("05", 4.2, "14 AVRIL",    "ANFIELD SE TAIT",          "Liverpool 0-2 PSG · doublé de Dembélé", 0),
-    ("06", 5.0, "28 AVRIL",    "PSG 5-4 BAYERN",           "Demi-finale de folie", 0),
-    ("07", 5.8, "TROPHÉE N°2", "CHAMPIONS DE FRANCE",      "13 mai · 14e titre", 1),
-    ("08", 5.6, "30 MAI · BUDAPEST", "PSG – ARSENAL",      "1-1 · 4-3 aux tirs au but", 0),
-    ("09", 8.5, "TROPHÉE N°3", "CHAMPIONS D'EUROPE",       "Deux fois de suite", 1),
-    ("10", 5.0, "",            "PARIS EN FÊTE",            "", 0),
-    ("11", 6.0, "TROPHÉE N°4", "SUPERCOUPE D'EUROPE",      "12 août · PSG 2-1 Aston Villa", 1),
-    ("12", 4.0, "OCTOBRE",     "MAN CITY 2-4 PSG",         "", 0),
-    ("13", 4.4, "20 OCTOBRE",  "PSG 4-2 BARÇA",            "", 0),
-    ("14", 6.2, "TROPHÉE N°5", "COUPE INTERCONTINENTALE",  "16 décembre · PSG 2-0 Sundowns", 1),
-    ("15", 6.5, "",            "5 TROPHÉES. UNE ANNÉE.",   "2027, à nous.", 2),
+    ("01",  6.0,   8, "8 JANVIER",         "PSG – OM",                "Ramos égalise à la 90e+4", 0),
+    ("02", 11.0,   8, "TROPHÉE N°1",       "TROPHÉE DES CHAMPIONS",   "2-2 · 4-1 aux tirs au but", 1),
+    ("03",  8.0,  39, "8 FÉVRIER",         "PSG 5-0 OM",              "Le Classique à sens unique", 0),
+    ("04",  8.0,  72, "MARS",              "CHELSEA BALAYÉ",          "5-2 · 3-0", 0),
+    ("05",  8.0, 104, "14 AVRIL",          "ANFIELD SE TAIT",         "Liverpool 0-2 PSG · doublé de Dembélé", 0),
+    ("06", 10.0, 118, "28 AVRIL",          "PSG 5-4 BAYERN",          "Demi-finale de folie", 0),
+    ("07",  6.0, 126, "6 MAI · MUNICH",    "EN FINALE",               "Bayern 1-1 PSG", 0),
+    ("08", 13.0, 133, "TROPHÉE N°2",       "CHAMPIONS DE FRANCE",     "13 mai · 14e titre", 2),
+    ("09", 11.0, 150, "30 MAI · BUDAPEST", "PSG – ARSENAL",           "1-1 · 4-3 aux tirs au but", 0),
+    ("10", 19.0, 150, "TROPHÉE N°3",       "CHAMPIONS D’EUROPE",      "Deux fois de suite", 3),
+    ("11", 12.0, 151, "",                  "PARIS EN FÊTE",           "", 0),
+    ("12", 11.0, 224, "TROPHÉE N°4",       "SUPERCOUPE D’EUROPE",     "12 août · PSG 2-1 Aston Villa", 4),
+    ("13",  7.0, 287, "OCTOBRE",           "MAN CITY 2-4 PSG",        "", 0),
+    ("14",  7.0, 293, "20 OCTOBRE",        "PSG 4-2 BARÇA",           "", 0),
+    ("15", 12.0, 350, "TROPHÉE N°5",       "COUPE INTERCONTINENTALE", "16 décembre · PSG 2-0 Sundowns", 5),
+    ("16", 15.0, 358, "",                  "TOUS ENSEMBLE",           "", 0),
+    ("17", 12.2, 365, "",                  "5 TROPHÉES. UNE ANNÉE.",  "2027, à nous.", 0),
 ]
+REVERSE = {"02", "06", "08", "10", "12", "15", "16"}      # moments montés en « smooth reverse »
 def sh(*a): subprocess.run(['ffmpeg', '-v', 'error', '-y', *map(str, a)], check=True)
 def probe(f, e, *a): return subprocess.run(['ffprobe', '-v', 'error', *a, '-show_entries', e, '-of', 'csv=p=0', str(f)], capture_output=True, text=True).stdout.strip()
 def police(t, poids):
@@ -41,21 +44,43 @@ def police(t, poids):
     try: f.set_variation_by_name(poids)
     except Exception: pass
     return f
-def texte(p, out):
-    _, _, date, titre, sous, tr = p; im = Image.new('RGBA', (W, H)); d = ImageDraw.Draw(im)
-    lignes = [(date, 34, 'SemiBold', (240, 196, 92) if tr else (222, 230, 248), 7), (titre, 132 if tr == 2 else 116 if tr else 100, 'Black', (255, 255, 255), -2), (sous, 40, 'Medium', (232, 237, 248), 0)]
-    y = 480 if tr == 2 else 905
-    if tr != 2: y -= sum(int(t*1.18) for s, t, *_ in lignes if s)-60
-    for s, t, w, c, sp in lignes:
-        if not s: continue
-        f = police(t, w); L = sum(f.getlength(k)+sp for k in s)
-        x = (W-L)/2 if tr == 2 else 110
-        for k in s: d.text((x, y), k, font=f, fill=c); x += f.getlength(k)+sp
-        y += int(t*1.24)
-    o = im.split()[3].filter(ImageFilter.GaussianBlur(16)).point(lambda v: min(255, int(v*1.1)))
-    bas = np.zeros((H, W, 4), 'u1')
-    bas[..., 3] = (np.clip((np.linspace(0, 1, H)-.5)/.5, 0, 1)**1.4*165)[:, None] if tr != 2 else 90
-    b = Image.fromarray(bas); b.alpha_composite(Image.merge('RGBA', [Image.new('L', (W, H))]*3+[o])); b.alpha_composite(im); b.save(out)
+OR, BLANC = (246, 200, 96), (255, 255, 255)
+def xj(j): return round(60+1800*(j-1)/364)       # jour de l'année -> position sur la frise
+def ecrire(d, x, y, t, f, c, esp=0):
+    for k in t: d.text((x, y), k, font=f, fill=c); x += f.getlength(k)+esp
+    return x
+def ombre(im, r, k):
+    o = im.split()[3].filter(ImageFilter.GaussianBlur(r)).point(lambda v: min(255, int(v*k)))
+    b = Image.merge('RGBA', [Image.new('L', im.size)]*3+[o]); b.alpha_composite(im); return b
+def titre(p, T, final):
+    """Trois calques animés séparément : date, titre, sous-titre."""
+    n, _, _, date, tit, sous, tr = p; out = []
+    for s, t, w, c, sp, y in ((date, 32, 'Bold', OR if tr else (214, 224, 246), 8, 742), (tit, 150 if final else 132, 'Black', BLANC, -4, 430 if final else 782), (sous, 40, 'Medium', (228, 234, 247), 0, 620 if final else 934)):
+        im = Image.new('RGBA', (W, H)); d = ImageDraw.Draw(im)
+        if s:
+            f = police(t, w)
+            while sum(f.getlength(k)+sp for k in s) > W-150: t -= 4; f = police(t, w)
+            x = (W-sum(f.getlength(k)+sp for k in s))/2 if final else 60
+            if s == date and not final:
+                d.rounded_rectangle((60, y+3, 66, y+35), 3, fill=OR if tr else (218, 24, 48)); x = 86
+            ecrire(d, x, y, s, f, c, sp)
+        q = T/f'{n}_t{len(out)}.png'; ombre(im, 14, 1.0).save(q); out.append(q)
+    return out
+def frise(T):
+    """Frise de l'année : ligne + mois (fixe), traînée lumineuse (glisse), étoiles (une image par total)."""
+    im = Image.new('RGBA', (W, H)); g = np.zeros((H, W, 4), 'u1'); y = np.linspace(0, 1, H); g[..., 3] = (np.clip((y-.55)/.45, 0, 1)**1.3*190+np.clip((.12-y)/.12, 0, 1)*70)[:, None]; im = Image.fromarray(g)
+    c = Image.new('RGBA', (W, H)); d = ImageDraw.Draw(c); d.line((60, 1020, 1860, 1020), fill=(255, 255, 255, 80), width=3); f = police(19, 'SemiBold'); deb = [1, 32, 60, 91, 121, 152, 182, 213, 244, 274, 305, 335]
+    for m, j in zip(('JAN', 'FÉV', 'MAR', 'AVR', 'MAI', 'JUIN', 'JUIL', 'AOÛT', 'SEPT', 'OCT', 'NOV', 'DÉC'), deb):
+        x = xj(j); d.line((x, 1013, x, 1027), fill=(255, 255, 255, 130), width=2); ecrire(d, x+8, 1033, m, f, (235, 240, 250, 165), 2)
+    im.alpha_composite(c); im.save(T/'frise.png')
+    t = Image.new('RGBA', (W+80, 80)); d = ImageDraw.Draw(t); d.line((0, 40, W, 40), fill=(226, 28, 52, 255), width=5); d.ellipse((W-9, 31, W+9, 49), fill=BLANC)
+    h = t.filter(ImageFilter.GaussianBlur(9)); h.alpha_composite(t); h.save(T/'trait.png')
+    for k in range(6):
+        e = Image.new('RGBA', (W*2, H*2)); d = ImageDraw.Draw(e)
+        for i in range(5):
+            cx, cy = (1660+i*46)*2, 72*2; P = [(cx+r*np.sin(a), cy-r*np.cos(a)) for q in range(10) for r, a in [((36, 15)[q % 2], q*np.pi/5)]]
+            d.polygon(P, fill=OR+(255,)) if i < k else d.line(P+P[:2], fill=(255, 255, 255, 120), width=3)
+        e = e.resize((W, H), Image.LANCZOS); h = e.filter(ImageFilter.GaussianBlur(12)) if k else e; h.alpha_composite(e); h.save(T/f'et{k}.png')
 def fond(out, dur, tr, graine):
     """Fond provisoire : lumières de stade floues, confettis dorés sur les trophées."""
     import cv2
@@ -89,6 +114,7 @@ def clip(f, dur, out):
     son = bool(probe(f, 'stream=index', '-select_streams', 'a:0')); e = [] if son else ['-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo']
     v += f',fps={FPS},setsar=1,tpad=stop_mode=clone:stop_duration={dur},trim=0:{dur},setpts=PTS-STARTPTS,format=yuv420p[v];[{0 if son else 1}:a]aresample=48000,aformat=channel_layouts=stereo,apad,atrim=0:{dur},asetpts=PTS-STARTPTS[a]'
     sh('-ss', deb, '-i', f, *e, '-filter_complex', v, '-map', '[v]', '-map', '[a]', '-c:v', 'libx264', '-crf', 15, '-preset', 'veryfast', '-c:a', 'pcm_s16le', '-t', dur, out)
+def ease(x): return x*x*(3-2*x)
 def reverse(f, dur, out):
     """« Smooth reverse » : élan 5x qui se fige au ralenti 0,1x + zoom ease-out, puis retour arrière éclair avec flou de mouvement."""
     import cv2
@@ -103,6 +129,7 @@ def reverse(f, dur, out):
         return cv2.addWeighted(fr[i], 1-a, fr[i+1], a, 0) if a > .02 else fr[i]
     def etat(t):                                  # temps de sortie -> (instant source, zoom)
         t = min(max(t, 0), dur-1e-4); k = int(t/cyc); u = (t-k*cyc)/cyc; A = .80
+        if k % 2: e = ease(u); return k*L+L*u, 1.0+.07*u          # un cycle sur deux : lecture fluide, pour respirer
         if u < A: v = u/A; e = 1-(1-v)**3; return k*L+L*(.92*e+.08*v), 1+.20*e
         v = (u-A)/(1-A); e = v**3; return k*L+L*(1-.85*e), 1.20-.20*e+.35*e*v
     ff = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-', '-i', str(plat), '-map', '0:v', '-map', '1:a', '-af', f'apad,atrim=0:{dur}', '-c:v', 'libx264', '-crf', '15', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', '-c:a', 'pcm_s16le', '-t', str(dur), str(out)], stdin=subprocess.PIPE)
@@ -115,21 +142,28 @@ def reverse(f, dur, out):
 def T_(p, s): return p.with_name(p.stem+s)
 def main():
     a = argparse.ArgumentParser(); a.add_argument('--musique'); a.add_argument('--debut-musique', type=float, default=0)
-    a.add_argument('--ambiance', type=float, default=.35, help='volume du son des vidéos (0 à 1)'); a.add_argument('--sans-reverse', action='store_true', help='désactive l\'effet smooth reverse sur les trophées'); a.add_argument('--sortie', default=str(ICI/'PSG_2026_LE_FILM.mp4')); a = a.parse_args()
-    T = Path(tempfile.mkdtemp()); segs = []; manque = []
+    a.add_argument('--ambiance', type=float, default=.35, help='volume du son des vidéos (0 à 1)'); a.add_argument('--plans', help='ne monter que ces numéros, ex. 10,12 (essai rapide)'); a.add_argument('--sans-reverse', action='store_true', help='désactive l\'effet smooth reverse sur les trophées'); a.add_argument('--sortie', default=str(ICI/'PSG_2026_LE_FILM.mp4')); a = a.parse_args()
+    T = Path(tempfile.mkdtemp()); segs = []; manque = []; frise(T)
     fichiers = sorted(f for f in (ICI/'clips').glob('*') if f.suffix.lower() in ('.mp4', '.mov', '.mkv', '.webm', '.m4v'))
     def plan(ip):
         i, p = ip
-        n, dur, tr = p[0], p[1], p[5]; fs = [f for f in fichiers if re.match(n+r'(?!\d)', f.stem)]; brut = T/f'{n}_b.mov'
+        n, dur, tr = p[0], p[1], p[6]; fs = [f for f in fichiers if re.match(n+r'(?!\d)', f.stem)]; brut = T/f'{n}_b.mov'
         if fs:
-            for j, f in enumerate(fs): (reverse if tr and not a.sans_reverse else clip)(f, round(dur/len(fs), 3), T/f'{n}_{j}.mov')
+            for j, f in enumerate(fs): (reverse if n in REVERSE and not a.sans_reverse else clip)(f, round(dur/len(fs), 3), T/f'{n}_{j}.mov')
             (T/f'{n}.txt').write_text(''.join(f"file '{T}/{n}_{j}.mov'\n" for j in range(len(fs)))); sh('-f', 'concat', '-safe', 0, '-i', T/f'{n}.txt', '-c', 'copy', brut)
         else:
-            manque.append(n); fond(T/f'{n}_f.mp4', dur, tr, i); sh('-i', T/f'{n}_f.mp4', '-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo', '-c:v', 'copy', '-c:a', 'pcm_s16le', '-t', dur, brut)
-        texte(p, T/f'{n}.png'); o = T/f'{n}.mov'; fin = dur-XF-.35
-        sh('-i', brut, '-loop', 1, '-framerate', FPS, '-t', dur, '-i', T/f'{n}.png', '-filter_complex', f"[1:v]format=rgba,fade=in:st={XF*.7:.3f}:d=0.45:alpha=1,fade=out:st={fin:.3f}:d=0.4:alpha=1[t];[0:v][t]overlay=0:0:shortest=0,fps={FPS},settb=1/{FPS},format=yuv420p[v]", '-map', '[v]', '-map', '0:a', '-c:v', 'libx264', '-crf', 14, '-preset', 'veryfast', '-c:a', 'copy', '-t', dur, o)
-        print(n, p[3], '->', ', '.join(f.name for f in fs) or 'fond provisoire', flush=True); return o, dur
-    with ThreadPoolExecutor(3) as ex: segs = list(ex.map(plan, enumerate(PLANS)))
+            manque.append(n); fond(T/f'{n}_f.mp4', dur, tr or i > 14, i); sh('-i', T/f'{n}_f.mp4', '-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo', '-c:v', 'copy', '-c:a', 'pcm_s16le', '-t', dur, brut)
+        o = T/f'{n}.mov'; final = n == PLANS[-1][0]; c = titre(p, T, final); x0 = xj(PLANS[i-1][2]) if i else 60; x1 = xj(p[2])
+        k0 = max([q[6] for q in PLANS[:i]]+[0]); k1 = max(k0, tr); fin = dur-1.3 if final else min(dur-1.2, 6.2)
+        E = lambda t0, d: f'pow(1-min(1,max(0,(t-{t0})/{d})),4)'          # décélération
+        im = lambda q: ['-loop', 1, '-framerate', FPS, '-t', dur, '-i', q]
+        fl = lambda k, t0: f"[{k}:v]format=rgba,fade=in:st={t0}:d=0.35:alpha=1,fade=out:st={fin:.3f}:d=0.6:alpha=1[l{k}]"
+        g = ';'.join([fl(2, .45), fl(3, .55), fl(4, .8), f'[6:v]format=rgba,fade=out:st=1.1:d=0.25:alpha=1[e0]', '[7:v]format=rgba,fade=in:st=1.0:d=0.3:alpha=1[e1]',
+            f"[0:v][1:v]overlay=0:0[a0]", f"[a0][5:v]overlay=x='{x1-W}-{x1-x0}*{E(.3, 1.6)}':y=980:eval=frame[a1]", '[a1][e0]overlay=0:0[a2]', '[a2][e1]overlay=0:0[a3]',
+            f"[a3][l2]overlay=x='-70*{E(.45, .8)}':y=0:eval=frame[a4]", f"[a4][l3]overlay=x='-160*{E(.55, .9)}':y=0:eval=frame[a5]", f"[a5][l4]overlay=x='-90*{E(.8, .9)}':y=0:eval=frame,fps={FPS},settb=1/{FPS},format=yuv420p[v]"])
+        sh('-i', brut, *im(T/'frise.png'), *im(c[0]), *im(c[1]), *im(c[2]), *im(T/'trait.png'), *im(T/f'et{k0}.png'), *im(T/f'et{k1}.png'), '-filter_complex', g, '-map', '[v]', '-map', '0:a', '-c:v', 'libx264', '-crf', 15, '-preset', 'veryfast', '-c:a', 'copy', '-t', dur, o)
+        print(n, p[4], '->', ', '.join(f.name for f in fs) or 'fond provisoire', flush=True); return o, dur
+    with ThreadPoolExecutor(3) as ex: segs = list(ex.map(plan, [(i, p) for i, p in enumerate(PLANS) if not a.plans or p[0] in a.plans.split(',')]))
     manque.sort()
     intro = ICI/'intro.mp4'; di = float(probe(intro, 'format=duration')); L = [(intro, di)]+segs
     cmd, g = [], []; 
@@ -138,7 +172,7 @@ def main():
     g.append(f'[0:a]aresample=48000,aformat=channel_layouts=stereo[s0]'); s = '[s0]'
     for i, (_, d) in enumerate(L[1:], 1):
         # fondu enchaîné partout ; fondu par le blanc quand un trophée est soulevé
-        tr = 'fadewhite' if PLANS[i-1][5] == 1 else 'fade'
+        tr = 'fadewhite' if PLANS[i-1][6] else 'fade'
         g.append(f'[{i}:a]volume={a.ambiance}[b{i}]'); g.append(f'{v}[{i}:v]xfade=transition={tr}:duration={XF}:offset={t-XF:.3f}[v{i}]'); g.append(f'{s}[b{i}]acrossfade=d={XF}[s{i}]'); v, s = f'[v{i}]', f'[s{i}]'; t += d-XF
     g.append(f'{v}fade=out:st={t-1.6:.3f}:d=1.5,format=yuv420p[V]')
     if a.musique:

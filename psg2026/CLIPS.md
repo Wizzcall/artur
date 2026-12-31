@@ -1,23 +1,26 @@
-# Vidéos à placer dans `clips/`
+# Vidéos à placer dans `clips/` (film de 3 min)
 
-Nom du fichier = numéro d'emplacement (`09.mp4`). Pour partir d'un instant précis : `09@42.5.mp4`.
-Plusieurs vidéos par numéro possibles : `09_a@12.mp4`, `09_b@95.mp4`.
-Les instants exacts ne sont pas indiqués : ces vidéos ont été repérées par leur titre, pas visionnées.
+- Nom du fichier = numéro : `10.mp4`. Départ à un instant précis : `10@372.mp4` (372 s).
+- Plusieurs vidéos par moment, c'est mieux : `10_a@372.mp4`, `10_b@410.mp4`. La durée est partagée entre elles.
+- « Repère » : instant **approximatif**, déduit des vignettes publiques de YouTube (prises vers 25, 50 et 75 % de la vidéo). À ajuster à l'œil.
+- ↺ = monté en « smooth reverse ».
 
-| N° | Durée | Moment | Vidéo repérée |
-|---|---|---|---|
-| 01 | 3,8 s | PSG–OM, égalisation de Ramos | https://youtu.be/f_tcfxeWas0 (Ligue 1) |
-| **02** | 5,2 s | **Trophée des Champions** | https://youtu.be/Pb5ZQSM62Sw (PSG) |
-| 03 | 5 s | PSG 5-0 OM | https://youtu.be/0cq8ncLayCg (PSG) |
-| 04 | 3,8 s | Chelsea 5-2 / 3-0 | à chercher |
-| 05 | 4,2 s | Liverpool 0-2 PSG | à chercher |
-| 06 | 5 s | PSG 5-4 Bayern | https://youtu.be/AvAuHdq0JHY (PSG) |
-| **07** | 5,8 s | **Champions de France** | https://youtu.be/LJE1KqVG-O0 (PSG) |
-| 08 | 5,6 s | Finale, tirs au but | https://youtu.be/bIqf8kF2Kvw (PSG) |
-| **09** | 8,5 s | **Levée de la Ligue des Champions** | https://youtu.be/p5jV_72aZPk (Stan Sport) |
-| 10 | 5 s | Tous ensemble, fête à Paris | https://youtu.be/ObAqX3fKyZY (PSG) |
-| **11** | 6 s | **Supercoupe d'Europe** | https://youtu.be/pjFSf1SDzTk (PSG) |
-| 12 | 4 s | Man City 2-4 PSG | https://youtu.be/GiK8cwvu9BE (Man City) |
-| 13 | 4,4 s | PSG 4-2 Barça | https://youtu.be/n3yZSGT-2Cc (PSG) |
-| **14** | 6,2 s | **Coupe Intercontinentale** | https://youtu.be/faegSeUdMbo (PSG) |
-| **15** | 6,5 s | **Final : tous ensemble** | https://youtu.be/46vl_25iKDg (beIN, Champ-de-Mars) |
+| N° | Durée | Moment | Vidéo | Repère |
+|---|---|---|---|---|
+| 01 | 6 s | PSG–OM, Ramos 90e+4 | https://youtu.be/f_tcfxeWas0 (Ligue 1) | |
+| **02** ↺ | 11 s | **Trophée des Champions** | https://youtu.be/VMsSwI2uLFU (PSG, Inside) | plutôt vers la fin |
+| 03 | 8 s | PSG 5-0 OM | https://youtu.be/0cq8ncLayCg (PSG) | |
+| 04 | 8 s | Chelsea 5-2 puis 3-0 | https://youtu.be/wHh23Ez4AwI et https://youtu.be/dZIYeXy94W4 (PSG) | |
+| 05 | 8 s | Liverpool 0-2 PSG | https://youtu.be/ga2KdaLkI8k (Liverpool FC) | |
+| 06 ↺ | 10 s | PSG 5-4 Bayern | https://youtu.be/AvAuHdq0JHY (PSG) | |
+| 07 | 6 s | Bayern 1-1, en finale | https://youtu.be/6g2eTtSt690 (PSG) | |
+| **08** ↺ | 13 s | **Champions de France** | https://youtu.be/LJE1KqVG-O0 (PSG) | médailles et sourires vers 3:00 |
+| 09 | 11 s | Finale, tirs au but | https://youtu.be/bIqf8kF2Kvw (PSG, The Movie) | joie vers 29:00 |
+| **10** ↺ | 19 s | **Levée de la Ligue des Champions** | https://youtu.be/p5jV_72aZPk (Stan Sport) | médailles vers 6:10, levée après |
+| 11 | 12 s | Paris en fête | https://youtu.be/ObAqX3fKyZY (PSG) | trophée levé vers 41:00 |
+| **12** ↺ | 11 s | **Supercoupe d'Europe** | https://youtu.be/pjFSf1SDzTk (PSG, The Movie) | plutôt vers la fin |
+| 13 | 7 s | Man City 2-4 PSG | https://youtu.be/GiK8cwvu9BE (Man City) | |
+| 14 | 7 s | PSG 4-2 Barça | https://youtu.be/n3yZSGT-2Cc (PSG) | |
+| **15** ↺ | 12 s | **Coupe Intercontinentale** | https://youtu.be/Wz3MCbKWu7Y (beIN Sports) | groupe avec la coupe vers 13:00 |
+| **16** ↺ | 15 s | **Tous ensemble** | https://youtu.be/46vl_25iKDg (beIN Sports) | trophée levé vers 16:45 et 25:10 |
+| **17** | 12 s | **Final** | https://youtu.be/ObAqX3fKyZY (PSG) | vers 41:00 |
