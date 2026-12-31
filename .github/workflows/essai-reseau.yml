@@ -2,7 +2,7 @@ name: Essai du multijoueur entre deux machines
 on:
   push:
     branches: [claude/stoic-bohr-xd4cc5]
-    paths: ['derniere-seance/relais.js', 'derniere-seance/reseau.js', 'derniere-seance/atelier/essai-reseau.js', '.github/workflows/essai-reseau.yml']
+    paths: ['derniere-seance/relais.js', 'derniere-seance/reseau.js', 'derniere-seance/game.js', 'derniere-seance/atelier/essai-reseau.js', '.github/workflows/essai-reseau.yml']
 permissions:
   contents: read
 jobs:
@@ -12,12 +12,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        version: [nouvelle, en-ligne]
+        version: [nouvelle]
+        tour: [1, 2, 3, 4]
         rang: [0, 1]
     steps:
       - uses: actions/checkout@v5
       - run: npm i --no-save playwright-core@1.56.1
       - run: |
-          CODE=$(node -e "const a='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let n=${{ github.run_id }}%28629151,s='';for(let i=0;i<5;i++){s+=a[n%31];n=Math.floor(n/31)}console.log(s)")
+          CODE=$(node -e "const a='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let n=(${{ github.run_id }}+${{ matrix.tour }}*7919)%28629151,s='';for(let i=0;i<5;i++){s+=a[n%31];n=Math.floor(n/31)}console.log(s)")
           if [ "${{ matrix.version }}" = nouvelle ]; then python3 -m http.server 8123 -d derniere-seance >/dev/null 2>&1 & URL=http://localhost:8123/index.html; else URL=https://wizzcall.github.io/artur/derniere-seance/; fi
           sleep 1; node derniere-seance/atelier/essai-reseau.js $URL $CODE ${{ matrix.rang }}

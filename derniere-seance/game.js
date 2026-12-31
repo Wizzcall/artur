@@ -137,6 +137,8 @@ const videAmis = () => { for (const a of amis.values()) a.fig.root.removeFromPar
 
 // ---------- Devant le cinéma : les quatre entrées ----------
 function majParvis(dt) { enLigne = Reseau.etat();
+  // Le signal de départ d'un ami passe avant tout : avec un réseau lent, il a pu quitter le parvis avant qu'on le reçoive
+  for (const { peer: id, presence: { go: g } } of Reseau.tous()) { if (g && typeof g === 'object' && Array.isArray(g.i) && g.i.length <= 4 && g.i[0] === id && g.i.includes(Reseau.moi()) && g.g !== allezT) { allezT = g.g; return entre({ code: court(g.c, 20), ids: g.i.map(String), graine: num(g.g, 1, 0, 1e9) | 0, fin: num(g.f, 0, 0, 2) | 0, zip: num(g.z, -1, -1, g.i.length - 1) | 0 }); } }
   const d = Parvis.porteDe(moi.p), liste = n => [...amis.entries()].filter(([, a]) => a.d === n).map(([i]) => i);
   for (const q of Parvis.portes) { const n = liste(q.n).length + (d === q ? 1 : 0); Parvis.ecrit(q, q.n === 1 ? '1 JOUEUR' : q.n + ' JOUEURS', compte && !compte.seul && d === q ? `Départ dans ${Math.ceil(compte.t)} s` : `${Math.min(n, q.n)} / ${q.n}`); q.halo.material.opacity = d === q ? .34 : .13 + .04 * Math.sin(temps * 2 + q.x); }
   if (d && liste(d.n).length >= d.n && !compte) { but('Cette entrée est pleine. Prends-en une autre.'); return; }
@@ -147,9 +149,8 @@ function majParvis(dt) { enLigne = Reseau.etat();
   if (compte.seul) { compte.t = 10; but(`1 / ${d.n} joueurs. On attend ton ami${Reseau.code ? `, code ${Reseau.code}` : ''} : il doit prendre la même entrée.`); return; }
   const av = Math.ceil(compte.t); compte.t -= dt; if (Math.ceil(compte.t) !== av && compte.t > 0) Son.glass(); but(`${n} / ${d.n} joueur${d.n > 1 ? 's' : ''}. La séance commence dans ${Math.max(0, Math.ceil(compte.t))} s`);
   const ids = [Reseau.moi(), ...liste(d.n)].sort().slice(0, d.n), chef = ids[0];
-  for (const { peer: id, presence: { go: g } } of Reseau.tous()) { if (g && typeof g === 'object' && Array.isArray(g.i) && g.i.length <= 4 && g.i[0] === id && g.i.includes(Reseau.moi()) && g.g !== allezT) { allezT = g.g; return entre({ code: court(g.c, 20), ids: g.i.map(String), graine: num(g.g, 1, 0, 1e9) | 0, fin: num(g.f, 0, 0, 2) | 0, zip: num(g.z, -1, -1, g.i.length - 1) | 0 }); } }
-  if (compte.t <= 0 && (chef === Reseau.moi() || compte.t < -4)) {
-    const seul = ids.length < 2 || compte.t < -4, vol = ids.map((id, i) => (id === Reseau.moi() ? obj.zip && veutZip : amis.get(id)?.v) ? i : -1).filter(i => i >= 0), z = seul || !vol.length ? -1 : vol[Math.random() * vol.length | 0], graine = Math.random() * 1e9 | 0, der = +(store.get('fin') ?? -1); let fin = Math.random() * 3 | 0; if (fin === der) fin = (fin + 1 + (Math.random() * 2 | 0)) % 3; const code = 'seance' + graine.toString(36);
+  if (compte.t <= 0 && (chef === Reseau.moi() || compte.t < -8)) {
+    const seul = ids.length < 2 || compte.t < -8, vol = ids.map((id, i) => (id === Reseau.moi() ? obj.zip && veutZip : amis.get(id)?.v) ? i : -1).filter(i => i >= 0), z = seul || !vol.length ? -1 : vol[Math.random() * vol.length | 0], graine = Math.random() * 1e9 | 0, der = +(store.get('fin') ?? -1); let fin = Math.random() * 3 | 0; if (fin === der) fin = (fin + 1 + (Math.random() * 2 | 0)) % 3; const code = 'seance' + graine.toString(36);
     if (!seul) allezT = graine, Reseau.dis({ go: { c: code, i: ids, g: graine, f: fin, z } }); entre({ code, ids: seul ? null : ids, graine, fin, zip: z });
   }
 }
