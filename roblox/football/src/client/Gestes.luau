@@ -295,6 +295,11 @@ function Gestes.montrer(nom, u, t)
 	pose.haut = if g then meler(pose, 0, g, doux(u / 0.08) * doux((Gestes.Liste[nom][1] - u) / 0.12)) else Allure.sol(pose)
 	return pose
 end
+-- Pose un geste par-dessus une pose de course (`w` : 0 à 1) ; la hauteur du bassin est recalculée
+function Gestes.superposer(pose, g, w)
+	pose.haut = if g then meler(pose, 0, g, w or 1) else Allure.sol(pose)
+	return pose
+end
 -- Les animations toutes faites de Roblox ne doivent pas s'ajouter aux nôtres
 function Gestes.taire(m)
 	local h = m:FindFirstChildOfClass("Humanoid")

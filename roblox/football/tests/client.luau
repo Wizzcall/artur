@@ -64,6 +64,8 @@ end
 local function vus(cle, cond) local n = 0 for _, r in T.recus do if r[2] == cle and (not cond or cond(r[3])) then n += 1 end end return n end
 
 verifier("menu ouvert à l'arrivée", menu.Enabled and not jeu.Match.Visible)
+verifier("accueil d'abord", menu.Toile.Pages.ACCUEIL.Visible and ws:FindFirstChild("Coulisses") ~= nil)
+ecran("menu_ACCUEIL")
 for _, o in { "ENTRAÎNEMENT", "PROGRESSER", "BOUTIQUE", "DÉFIS", "AIDE", "MATCH" } do
 	menu.Toile["Onglet" .. o].Activated:Fire() T.avancer(0.4)
 	verifier("onglet " .. o, menu.Toile.Pages[o].Visible)

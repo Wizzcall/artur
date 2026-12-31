@@ -22,7 +22,10 @@ local Menu = {}
 local gui = creer("ScreenGui", { Name = "Menu", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 8, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, moi:WaitForChild("PlayerGui"))
 Menu.gui = gui
 local fond = cadre(gui, { Name = "Fond", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Style.Nuit, Active = true })
-creer("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.05), NumberSequenceKeypoint.new(0.45, 0.22), NumberSequenceKeypoint.new(1, 0.08) }) }, fond)
+creer("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.08), NumberSequenceKeypoint.new(0.45, 0.28), NumberSequenceKeypoint.new(1, 0.12) }) }, fond)
+local ombre = cadre(gui, { Name = "Ombre", Size = UDim2.fromScale(0.62, 1), BackgroundColor3 = Style.Nuit }) -- l'accueil : la scène reste en clair à droite
+creer("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.12), NumberSequenceKeypoint.new(0.5, 0.42), NumberSequenceKeypoint.new(1, 1) }) }, ombre)
+local voile = cadre(gui, { Name = "Voile", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 1 })
 local barre = cadre(gui, { Name = "Barre", Size = U(1, 0, 0, 46), BackgroundTransparency = 0.1 })
 cadre(gui, { Name = "Lisere", Size = U(1, 0, 0, 1), BackgroundColor3 = Style.Blanc, BackgroundTransparency = 0.86 })
 local toile = cadre(gui, { Name = "Toile", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = O(844, 390), BackgroundTransparency = 1 })
@@ -48,7 +51,7 @@ end
 texte(toile, { Name = "Titre1", Position = O(112, 0), Size = O(60, 46), FontFace = Style.Titre, TextSize = 21, TextXAlignment = G, Text = "NOVA" })
 texte(toile, { Name = "Titre2", Position = O(157, 0), Size = O(80, 46), FontFace = Style.Titre, TextSize = 21, TextXAlignment = G, TextColor3 = Style.Vif, Text = "FOOTBALL" })
 local pages, onglets = {}, {}
-local actuelle = "MATCH"
+local actuelle = "ACCUEIL"
 local pageDe = cadre(toile, { Name = "Pages", Position = O(14, 56), Size = U(1, -28, 1, -68), BackgroundTransparency = 1 })
 local x0 = 227
 for _, x in { { "MATCH", 48 }, { "CARRIÈRE", 66 }, { "STADES", 52 }, { "ENTRAÎNEMENT", 90 }, { "BOUTIQUE", 64 }, { "DÉFIS", 42 }, { "PROGRESSER", 78 }, { "AIDE", 34 } } do
@@ -61,6 +64,16 @@ for _, x in { { "MATCH", 48 }, { "CARRIÈRE", 66 }, { "STADES", 52 }, { "ENTRAÎ
 	b.Activated:Connect(function()
 		Style.jouer("Onglet", 0.5)
 		Menu.aller(x[1])
+	end)
+end
+do -- le logo ramène à l'accueil
+	pages["ACCUEIL"] = cadre(pageDe, { Name = "ACCUEIL", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false })
+	local b = creer("TextButton", { Name = "OngletACCUEIL", Position = O(104, 0), Size = O(120, 46), BackgroundTransparency = 1, BorderSizePixel = 0, Text = "" }, toile)
+	local s = cadre(b, { Name = "Trait", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), Size = U(1, -14, 0, 3), BackgroundColor3 = Style.Vif, Visible = false })
+	onglets["ACCUEIL"] = { t = toile.Titre1, s = s, fixe = true }
+	b.Activated:Connect(function()
+		Style.jouer("Onglet", 0.5)
+		Menu.aller("ACCUEIL")
 	end)
 end
 local son = creer("ImageButton", { Name = "Musique", Position = O(696, 9), Size = O(28, 28), BackgroundTransparency = 1, Image = "" }, toile)
@@ -81,7 +94,7 @@ function Menu.aller(nom)
 	actuelle = nom
 	for n, p in pages do
 		p.Visible = n == nom
-		onglets[n].t.TextColor3, onglets[n].s.Visible = if n == nom then Style.Blanc else Style.Gris, n == nom
+		onglets[n].t.TextColor3, onglets[n].s.Visible = if n == nom or onglets[n].fixe then Style.Blanc else Style.Gris, n == nom
 	end
 end
 
@@ -652,6 +665,92 @@ function Menu.carriere(c, x)
 	end
 end
 
+------------------------------------------------ ACCUEIL : la vie du club derrière, l'essentiel devant
+local Coulisses = require(script.Parent:WaitForChild("Coulisses"))
+local Carriere = require(Shared:WaitForChild("Carriere"))
+local A = {}
+do
+	local page = pages["ACCUEIL"]
+	local col = cadre(page, { Name = "Colonne", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = O(272, 322), BackgroundTransparency = 1 })
+	A.blason = Style.blason(col, { Position = O(0, 2), Size = O(66, 66) })
+	A.club = texte(col, { Name = "Club", Position = O(78, 2), Size = O(260, 38), FontFace = Style.Titre, TextSize = 32, TextXAlignment = G })
+	A.infos = texte(col, { Name = "Infos", Position = O(78, 42), Size = O(260, 18), TextSize = 12, TextColor3 = Style.Gris, TextXAlignment = G })
+	local jouer, mot = Style.bouton(col, { Name = "Jouer", Position = O(0, 84), Size = O(272, 74) }, T("JOUER"), 34, Style.Vif)
+	mot.Position, mot.Size, mot.TextXAlignment = O(20, 0), U(1, -20, 1, 0), G
+	Style.icone(jouer, "Jouer", { Position = U(1, -40, 0.5, 0), Size = O(38, 38), ImageColor3 = Style.Nuit })
+	clic(jouer, function()
+		Menu.aller("MATCH")
+	end)
+	local function carte(nom, y, x, l, h, icone, titre)
+		local b = creer("TextButton", { Name = nom, Position = O(x, y), Size = O(l, h), BackgroundColor3 = Style.Bleu, BackgroundTransparency = 0.12, BorderSizePixel = 0, Text = "" }, col)
+		Style.arrondir(b)
+		Style.icone(b, icone, { Position = U(0, 26, 0.5, 0), Size = O(28, 28), ImageColor3 = Style.Vif })
+		local t = texte(b, { Name = "Mot", Position = O(50, 0), Size = U(1, -54, 1, 0), FontFace = Style.Titre, TextSize = 18, TextXAlignment = G, Text = T(titre) })
+		return b, t
+	end
+	local c, ct = carte("Carriere", 168, 0, 272, 72, "Coupe", "MODE CARRIÈRE")
+	ct.Position, ct.Size, ct.TextSize = O(50, 10), U(1, -54, 0, 28), 21
+	A.saison = texte(c, { Name = "Saison", Position = O(50, 38), Size = U(1, -110, 0, 20), TextSize = 12, TextColor3 = Style.Gris, TextXAlignment = G, TextTruncate = Enum.TextTruncate.AtEnd })
+	A.adv = Style.blason(c, { Name = "Adversaire", AnchorPoint = Vector2.new(1, 0.5), Position = U(1, -10, 0.5, 0), Size = O(52, 52), Visible = false })
+	clic(c, function()
+		Menu.aller("CARRIÈRE")
+	end)
+	local b = carte("Boutique", 250, 0, 131, 72, "Maillot", "BOUTIQUE")
+	clic(b, function()
+		Menu.aller("BOUTIQUE")
+	end)
+	local d = carte("Defis", 250, 141, 131, 72, "Niveaux", "DÉFIS")
+	clic(d, function()
+		Menu.aller("DÉFIS")
+	end)
+	-- Où l'on est, et passer à l'endroit suivant
+	local lieu = cadre(page, { Name = "Lieu", AnchorPoint = Vector2.new(1, 1), Position = UDim2.fromScale(1, 1), Size = O(276, 38), BackgroundTransparency = 0.2 })
+	Style.arrondir(lieu)
+	A.lieu = texte(lieu, { Name = "Mot", Position = O(42, 0), Size = U(1, -84, 1, 0), FontFace = Style.Titre, TextSize = 15 })
+	for i, x in { { "Avant", "‹", 0 }, { "Apres", "›", 1 } } do
+		local f = creer("TextButton", { Name = x[1], AnchorPoint = Vector2.new(x[3], 0), Position = UDim2.fromScale(x[3], 0), Size = O(44, 38), BackgroundTransparency = 1, Text = x[2], TextColor3 = Style.Blanc, FontFace = Style.Titre, TextSize = 24 }, lieu)
+		clic(f, function()
+			Coulisses.suivante(if i == 1 then -1 else 1)
+		end)
+	end
+end
+local function accueil()
+	Style.mettreBlason(A.blason, clubVu.id)
+	A.club.Text = clubVu.nom
+	A.infos.Text = Style.majuscules(moi.DisplayName) .. "   ·   " .. T(clubVu.ligue.nom) .. "   ·   " .. T("FORCE") .. " " .. Carriere.force(clubVu.id)
+	local c = carriere.c
+	local p = c and Carriere.prochain(c)
+	A.adv.Visible = p ~= nil and p.adv ~= nil
+	if p and p.adv then
+		Style.mettreBlason(A.adv, p.adv)
+		A.saison.Text = T(p.nom) .. "  ·  " .. Style.club(p.adv).nom
+	else
+		A.saison.Text = T(if c then "Fin de saison : choisis ton club" else "Championnat, coupes, transferts")
+	end
+end
+-- La scène derrière le menu : rend la caméra, ou nil si rien n'est prêt
+function Menu.scene(t)
+	local autre = nil
+	for eq = 1, 2 do
+		local id = workspace:GetAttribute("Club" .. eq)
+		if id ~= clubVu.id then
+			autre = id
+		end
+	end
+	if autre and Clubs.ecart(Clubs.parId[autre].c1, clubVu.c1) < 0.35 then
+		autre = nil
+	end
+	local cf, angle = Coulisses.image(t, clubVu.id, autre)
+	voile.BackgroundTransparency = 1 - (if cf then Coulisses.voile else 0)
+	A.lieu.Text = T(Coulisses.nom)
+	pages["ACCUEIL"].Lieu.Visible = cf ~= nil
+	return cf, angle
+end
+function Menu.horsScene()
+	voile.BackgroundTransparency = 1
+	Coulisses.fermer()
+end
+
 ------------------------------------------------ message bref
 local avis = texte(toile, { Name = "Avis", AnchorPoint = Vector2.new(0.5, 1), Position = U(0.5, 0, 1, -18), Size = O(300, 36), BackgroundTransparency = 0, FontFace = Style.Titre, TextSize = 18, TextColor3 = Style.Nuit, Visible = false, ZIndex = 20 })
 Style.arrondir(avis)
@@ -677,6 +776,7 @@ local function duree(s)
 	return if j > 0 then string.format("%d %s %02d h", j, T("j"), h) else string.format("%02d:%02d:%02d", h, m, s % 60)
 end
 function Menu.actualiser()
+	accueil()
 	local function att(c, d)
 		local v = moi:GetAttribute(c)
 		return if v == nil then d else v
@@ -797,7 +897,8 @@ function Menu.fini() -- profil arrivé : retrouve le club habituel
 	end
 end
 function Menu.image(t) -- les modèles 3D tournent doucement
-	fond.Visible = Menu.vuePoste() == nil and not Menu.stades() -- le stade en clair derrière les postes
+	fond.Visible = Menu.vuePoste() == nil and not Menu.stades() and actuelle ~= "ACCUEIL" -- le stade en clair derrière les postes
+	ombre.Visible = actuelle == "ACCUEIL"
 	if not Menu.ouvert then
 		return
 	end
@@ -830,7 +931,7 @@ montrerLigue()
 montrerClub()
 rayonner("Crampons")
 etape(1)
-Menu.aller("MATCH")
+Menu.aller("ACCUEIL")
 function Menu.ouvrir(oui)
 	gui.Enabled = oui
 	Menu.ouvert = oui

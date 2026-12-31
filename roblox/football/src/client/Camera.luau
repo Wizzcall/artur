@@ -55,6 +55,11 @@ function Camera.fixe(oeil, vise, dt, angle, v)
 		aller(CFrame.lookAt(oeil, vise), vitesse(v or 7), dt)
 	end
 end
+-- Plan entièrement réglé par une mise en scène
+function Camera.poser(cible, angle)
+	cf, champ = cible, angle
+	aller(cible, 1000, 1)
+end
 -- `r` : ma racine ; `avant` : +1 ou -1, sens d'attaque ; `balle` : position ; `mienne` : j'ai la balle
 function Camera.jeu(dt, r, avant, balle, mienne, course, gardien)
 	serre += (Camera.serre - serre) * math.min(1, dt * (if Camera.serre > serre then 5 else 3.2))

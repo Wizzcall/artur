@@ -284,6 +284,68 @@ function Corps.rhabiller(m, t)
 		image(p, matiere(p.Name), t)
 	end
 end
+-- Tenue d'avant-match : maillot d'échauffement, ou veste à manches longues quand il pleut
+local SOMBRE = Color3.fromRGB(26, 29, 38)
+local function avantMatch(p, tete, couleur, veste)
+	local genre = matiere(p.Name)
+	if genre == "Kit" then
+		local haut = p.Name == "Maillot" or string.find(p.Name, "^Manche") ~= nil
+		p.TextureID, p.Color = "rbxassetid://" .. (if veste then Images.Veste else Images.Echauf), if haut then couleur else SOMBRE
+	elseif veste and genre == "Peau" and (string.find(p.Name, "^Bras") or string.find(p.Name, "^Avant")) then
+		p.TextureID, p.Color = "rbxassetid://" .. Images.Manches[tete + 1], couleur
+	end
+end
+function Corps.echauffer(m, t, couleur, veste)
+	Corps.rhabiller(m, t)
+	for _, p in m:GetChildren() do
+		avantMatch(p, t.tete, couleur, veste)
+	end
+end
+-- Un vrai joueur enfile (ou retire) sa veste, sur ce téléphone seulement
+local vestes = {}
+function Corps.veste(perso, couleur)
+	for d in vestes do
+		if not d.Parent then
+			vestes[d] = nil
+		end
+	end
+	local d = perso:FindFirstChild("Tenue")
+	if couleur and d and not vestes[d] then
+		local l = {}
+		vestes[d] = l
+		for _, p in d:GetChildren() do
+			local genre = matiere(p.Name)
+			if genre == "Numero" then
+				l[p] = { t = p.Transparency }
+				p.Transparency = 1
+			elseif genre == "Kit" or genre == "Peau" then
+				local a = p:FindFirstChildOfClass("SurfaceAppearance")
+				local avant, teinte = p.TextureID, p.Color
+				avantMatch(p, d:GetAttribute("Tete") or 0, couleur, true)
+				if p.TextureID ~= avant then
+					l[p] = { a = a, i = avant, c = teinte }
+					if a then
+						a.Parent = nil
+					end
+				end
+			end
+		end
+	elseif not couleur and d and vestes[d] then
+		for p, x in vestes[d] do
+			if p.Parent then
+				if x.t then
+					p.Transparency = x.t
+				else
+					p.TextureID, p.Color = x.i, x.c
+					if x.a and not p:FindFirstChildOfClass("SurfaceAppearance") then
+						x.a.Parent = p
+					end
+				end
+			end
+		end
+		vestes[d] = nil
+	end
+end
 function Corps.chaussure(id)
 	local s = RS:FindFirstChild("Corps") and RS.Corps:FindFirstChild("CramponRight")
 	if not s then

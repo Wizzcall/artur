@@ -1601,6 +1601,7 @@ local function match()
 	for _, m in bord.coachs do
 		Equipes.tenueArbitre(m, { tenues[1].c1, tenues[2].c1, Color3.new(1, 0.9, 0.1) })
 	end
+	workspace:SetAttribute("Pluie", math.random() < 0.25) -- un match sur quatre sous la pluie
 	phase("Presentation")
 	diffuser("Pose")
 	for _, p in M.joueurs do

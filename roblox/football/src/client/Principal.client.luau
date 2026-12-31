@@ -18,6 +18,9 @@ local Camera = require(script.Parent:WaitForChild("Camera"))
 local Tribunes = require(script.Parent:WaitForChild("Tribunes"))
 local Gestes = require(script.Parent:WaitForChild("Gestes"))
 local Ralenti = require(script.Parent:WaitForChild("Ralenti"))
+local Coulisses = require(script.Parent:WaitForChild("Coulisses"))
+local Pluie = require(script.Parent:WaitForChild("Pluie"))
+local Corps = require(Shared:WaitForChild("Corps"))
 local cam = workspace.CurrentCamera
 local V = Vector3.new
 local plat = V(1, 0, 1)
@@ -1130,6 +1133,21 @@ end
 ------------------------------------------------ chaque image
 local vue = Vector2.zero
 local debutPresentation, finBut = nil, nil
+local enCoulisses, enVeste = false, false
+-- Entrée des joueurs sous la pluie : tout le monde garde sa veste jusqu'au coup d'envoi
+local function vestes(oui)
+	if oui == enVeste and not oui then
+		return
+	end
+	enVeste = oui
+	for _, m in connus do
+		local n = m:GetAttribute("Num")
+		if type(n) == "number" and n > 0 and m:FindFirstChild("Tenue") then
+			local c1 = Style.couleurs(if n > Config.Joueurs then 2 else 1)
+			Corps.veste(m, if oui then c1 else nil)
+		end
+	end
+end
 local dernierePhase = nil
 local derniereSeconde, derniereRadar = 0, 0
 RunService.RenderStepped:Connect(function(dt)
@@ -1169,6 +1187,8 @@ RunService.RenderStepped:Connect(function(dt)
 		I.bilan(nil)
 	end
 	-- Caméra
+	local avantCoulisses = enCoulisses
+	enCoulisses = false
 	if Ralenti.actif then
 		-- le ralenti la dirige
 	elseif Menu.ouvert or place == 0 or not r then
@@ -1180,7 +1200,13 @@ RunService.RenderStepped:Connect(function(dt)
 		if Menu.stades() then
 			Camera.survol(t, dt, V(0, 22, 0), 96, 20, 0.12)
 		else
-			Camera.survol(t, dt, V(0, 0, 0), 112, 44, 0.035)
+			local scene, angleScene = Menu.scene(t)
+			enCoulisses = scene ~= nil
+			if scene then
+				Camera.poser(scene, angleScene)
+			else
+				Camera.survol(t, dt, V(0, 0, 0), 112, 44, 0.035)
+			end
 		end
 		end
 	elseif ph == "Presentation" then
@@ -1229,6 +1255,14 @@ RunService.RenderStepped:Connect(function(dt)
 	else
 		Camera.jeu(dt, r, sensDe(monEquipe()), Ballon.p, jaiLaBalle(), sprint and elan.Magnitude > 17, gardien())
 	end
+	if avantCoulisses and not enCoulisses then
+		Menu.horsScene()
+		Camera.couper()
+	end
+	-- La pluie : sur l'échauffement de l'accueil, ou sur le match si la météo s'en mêle
+	local mouille = workspace:GetAttribute("Pluie") == true
+	Pluie.image(if enCoulisses then Coulisses.pluie else mouille and not (Menu.ouvert and Menu.stades()), cam.CFrame, dt, if Menu.ouvert then 0.16 else 0.3)
+	vestes(mouille and ph == "Presentation")
 	-- Boutons selon la situation
 	contient = contient and I.toile.Visible and not jaiLaBalle()
 	if I.toile.Visible then
