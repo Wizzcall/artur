@@ -497,7 +497,11 @@ local function rangee(y, rayon, l)
 		if rayon == "Crampons" then
 			creer("ImageLabel", { Name = "Photo", AnchorPoint = Vector2.new(0.5, 0), Position = U(0.5, 0, 0, 2), Size = O(92, 72), BackgroundTransparency = 1, Image = "rbxassetid://" .. Images.CrampAtlas, ImageRectSize = Vector2.new(256, 200), ImageRectOffset = Vector2.new(a.n % 4 * 256, a.n // 4 * 200) }, b)
 		else
-			Style.icone(b, if rayon == "Effet" then "Tir" elseif rayon == "Drib" then "Dribble" else "Coupe", { Position = U(0.5, 0, 0, 38), Size = O(44, 44), ImageColor3 = if a.c then a.c[2] else Style.Blanc })
+			local ic = Style.icone(b, if rayon == "Effet" then "Tir" elseif rayon == "Drib" then "Dribble" else "Coupe", { Position = U(0.5, 0, 0, 38), Size = O(44, 44), ImageColor3 = if a.c then a.c[2] else Style.Blanc })
+			if rayon == "Drib" then
+				Style.changerGeste(ic, a.id)
+				ic.Size, ic.ImageColor3 = O(62, 62), Style.Blanc
+			end
 		end
 		texte(b, { Name = "Nom", Position = O(4, 71), Size = U(1, -8, 0, 15), TextSize = 10, TextTruncate = Enum.TextTruncate.AtEnd, Text = T(a.nom) })
 		local prix = texte(b, { Name = "Prix", Position = O(4, 86), Size = U(1, -8, 0, 20), FontFace = Style.Titre, TextSize = 15 })
@@ -580,12 +584,12 @@ end)
 local clavier = UserInputService.KeyboardEnabled and not UserInputService.TouchEnabled
 for i, x in {
 	{ "Tir", "TIR", if clavier then "Garde le clic gauche pour charger, déplace la souris pour viser, relâche pour frapper." else "Garde le doigt sur TIR pour charger, glisse-le pour viser, lâche pour frapper." },
-	{ "Passe", "PASSE", if clavier then "E : passe vers le coéquipier visé. A : ballon en l'air." else "Pousse le joystick vers un coéquipier, puis PASSE. CENTRE l'envoie en l'air." },
-	{ "Dribble", "DRIBBLE", if clavier then "Touches 1, 2, 3 : tes trois gestes. Change-les dans la BOUTIQUE, rayon DRIBBLES." else "Trois boutons, trois gestes. Change-les dans la BOUTIQUE, rayon DRIBBLES." },
-	{ "Tacle", "TACLE", "TACLE de face, GLISSADE de loin. Par derrière : faute, carton, et 40 s dehors si c'est rouge." },
+	{ "Passe", "PASSE", if clavier then "E : passe vers le coéquipier visé. R change de famille : TIR, PASSE, DRIBBLE." else "Pousse le joystick vers un coéquipier, puis PASSE. L'onglet PASSE en propose huit : profondeur, centre, talonnade..." },
+	{ "Dribble", "DRIBBLE", if clavier then "Seize gestes, touches 1 à 7. R sur DRIBBLE : page suivante. La BOUTIQUE choisit tes trois premiers." else "Seize gestes. Retouche l'onglet DRIBBLE pour la page 2. La BOUTIQUE choisit tes trois premiers." },
+	{ "Tacle", "DÉFENSE", "TACLE de face, GLISSADE de loin. Par derrière : faute, carton, et 40 s dehors si c'est rouge." },
 	{ "Maillot", "APPEL", "APPEL : tes coéquipiers te passent la balle. Reste derrière le dernier défenseur, sinon hors-jeu !" },
 	{ "Camera", "CAMÉRA", if clavier then "Clic droit et souris pour tourner la vue. V : change de caméra." else "Glisse le doigt sur la pelouse pour tourner la vue. Le bouton caméra change de plan." },
-	{ "Piece", "PROGRESSER", "Marque, passe, défends : tout rapporte des pièces pour progresser." },
+	{ "Niveaux", "POWER SHOT", "Garde le doigt dessus : la caméra zoome, puis la balle part en feu. Six secondes de recharge." },
 } do
 	local c = cadre(pages["AIDE"], { Position = UDim2.fromScale(0, (i - 1) / 7), Size = U(1, 0, 1 / 7, -5), BackgroundColor3 = Style.Bleu })
 	Style.arrondir(c)

@@ -14,7 +14,7 @@ local echelle = creer("UIScale", { Scale = 1 }, nil)
 local toile = cadre(gui, { Name = "Match", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false })
 echelle.Parent = toile
 function I.ajuster(vue)
-	local k = math.clamp(vue.Y / 390, 0.85, 2.1)
+	local k = math.clamp(math.min(vue.Y / 390, vue.X / 760), 0.8, 2.1)
 	echelle.Scale = k
 	toile.Size = UDim2.fromScale(1 / k, 1 / k)
 	return k
@@ -50,7 +50,7 @@ function I.tableau()
 end
 
 ------------------------------------------------ radar
-local radar = cadre(toile, { Name = "Radar", AnchorPoint = Vector2.new(0.5, 1), Position = U(0.5, 0, 1, -26), Size = O(116, 66), BackgroundColor3 = Color3.fromRGB(10, 22, 16), BackgroundTransparency = 0.55 })
+local radar = cadre(toile, { Name = "Radar", AnchorPoint = Vector2.new(1, 0), Position = U(1, -14, 0, 48), Size = O(130, 74), BackgroundColor3 = Color3.fromRGB(10, 22, 16), BackgroundTransparency = 0.55 })
 Style.arrondir(radar, 5)
 Style.contour(radar, Style.Blanc, 1, 0.55)
 cadre(radar, { Position = UDim2.fromScale(0.5, 0), Size = U(0, 1, 1, 0), BackgroundColor3 = Style.Blanc, BackgroundTransparency = 0.6 })
@@ -90,57 +90,93 @@ end
 ------------------------------------------------ boutons d'action
 I.boutons = {}
 local function rond(nom, t, position, touche)
-	local b = creer("ImageButton", { Name = nom, AnchorPoint = Vector2.new(0.5, 0.5), Position = position, Size = O(t, t), BackgroundColor3 = Style.Nuit, BackgroundTransparency = 0.55, BorderSizePixel = 0, AutoButtonColor = false, Image = "" }, toile)
+	local b = creer("ImageButton", { Name = nom, AnchorPoint = Vector2.new(0.5, 0.5), Position = position, Size = O(t, t), BackgroundColor3 = Style.Nuit, BackgroundTransparency = 0.42, BorderSizePixel = 0, AutoButtonColor = false, Image = "" }, toile)
 	Style.arrondir(b, "rond")
 	local bord = Style.contour(b, Style.Blanc, 1.5, 0.35)
-	local ic = Style.icone(b, "Tir", { Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromScale(0.5, 0.5) })
-	local mot = texte(b, { Name = "Mot", AnchorPoint = Vector2.new(0.5, 1), Position = U(0.5, 0, 1, -t * 0.12), Size = U(1.4, 0, 0, 12), FontFace = Style.Titre, TextSize = math.max(10, t * 0.145) })
+	local ic = Style.icone(b, "Tir", { Position = UDim2.fromScale(0.5, 0.42), Size = if nom == "Sprint" then UDim2.fromScale(0.5, 0.5) else UDim2.fromScale(0.64, 0.64) })
+	local mot = texte(b, { Name = "Mot", AnchorPoint = Vector2.new(0.5, 1), Position = U(0.5, 0, 1, if nom == "Sprint" then -t * 0.12 else -3), Size = U(1.4, 0, 0, 12), FontFace = Style.Titre, TextSize = math.max(10, t * 0.15), TextStrokeTransparency = 0.35, TextStrokeColor3 = Style.Nuit, ZIndex = 3 })
+	local compte = texte(b, { Name = "Compte", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = O(40, 26), FontFace = Style.Titre, TextSize = 22, Visible = false, ZIndex = 4 })
 	local aide = texte(b, { Name = "Touche", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.85, 0.12), Size = O(24, 18), BackgroundTransparency = 0, BackgroundColor3 = Style.Blanc, TextColor3 = Style.Nuit, FontFace = Style.Titre, TextSize = 12, Text = touche, Visible = false })
 	Style.arrondir(aide, 4)
-	local r = { b = b, bord = bord, icone = ic, mot = mot, aide = aide, t = t }
+	local r = { b = b, bord = bord, icone = ic, mot = mot, aide = aide, compte = compte, t = t }
 	I.boutons[nom] = r
 	return r
 end
-rond("A1", 80, U(1, -60, 1, -60), "CLIC")
-rond("A2", 64, U(1, -140, 1, -46), "E")
-rond("A3", 54, U(1, -122, 1, -112), "A")
-rond("A4", 54, U(1, -54, 1, -136), "F")
-rond("A5", 46, U(1, -110, 1, -170), "2")
-rond("A6", 46, U(1, -44, 1, -196), "3")
-rond("Sprint", 52, U(1, -206, 1, -36), "MAJ")
-local ACTES = {
-	Dribble2 = { "DRIBBLE", "Dribble", Style.Or }, Dribble3 = { "DRIBBLE", "Dribble", Style.Or },
-	Tir = { "TIR", "Tir", Style.Vif }, Passe = { "PASSE", "Passe", Style.Cyan }, Centre = { "CENTRE", "Centre", Style.Cyan }, Crochet = { "DRIBBLE", "Dribble", Style.Or },
-	Tacle = { "TACLE", "Tacle", Style.Rouge }, Glissade = { "GLISSADE", "Glissade", Style.Rouge }, Appel = { "APPEL", "Maillot", Style.Cyan }, Reprise = { "REPRISE", "Tir", Style.Vif }, Plongeon = { "PLONGEON", "Gant", Style.Or }, Degage = { "DÉGAGE", "Centre", Style.Vif },
-}
+rond("A1", 82, U(1, -58, 1, -58), "CLIC")
+rond("A2", 60, U(1, -138, 1, -42), "E")
+rond("A3", 56, U(1, -124, 1, -112), "1")
+rond("A4", 56, U(1, -52, 1, -139), "2")
+rond("A5", 50, U(1, -202, 1, -38), "3")
+rond("A6", 50, U(1, -190, 1, -100), "4")
+rond("A7", 50, U(1, -128, 1, -177), "5")
+rond("A8", 50, U(1, -54, 1, -204), "6")
+rond("A9", 50, U(1, -190, 1, -164), "7")
+rond("Sprint", 50, U(1, -262, 1, -34), "MAJ")
+local Actions = require(Shared:WaitForChild("Actions"))
 local Dribbles = require(Shared:WaitForChild("Dribbles"))
-local DRIB = { Crochet = 1, Dribble2 = 2, Dribble3 = 3 }
--- Recharge : le bouton se voile
-function I.recharge(nom, oui)
-	I.boutons[nom].icone.ImageTransparency = if oui then 0.6 else 0
+-- Les familles : un onglet choisit la grille de boutons
+I.Familles = { "TIR", "PASSE", "DRIBBLE", "DEFENSE" }
+local FAMILLES = { TIR = { "TIR", "Tir", Style.Vif }, PASSE = { "PASSE", "Passe", Style.Cyan }, DRIBBLE = { "DRIBBLE", "Dribble", Style.Or }, DEFENSE = { "DÉFENSE", "Tacle", Style.Rouge } }
+I.onglets = {}
+for i, id in I.Familles do
+	local f = FAMILLES[id]
+	local b = creer("TextButton", { Name = "Famille" .. id, AnchorPoint = Vector2.new(0.5, 1), Position = U(0.5, (i - 2.5) * 66 - 47, 1, -12), Size = O(62, 30), BackgroundColor3 = Style.Nuit, BackgroundTransparency = 0.35, BorderSizePixel = 0, AutoButtonColor = false, Text = "" }, toile)
+	Style.arrondir(b, 6)
+	local ic = Style.icone(b, f[2], { Position = U(0, 11, 0.5, 0), Size = O(15, 15), ImageColor3 = f[3] })
+	local m = texte(b, { Name = "Mot", Position = O(19, 0), Size = U(1, -21, 1, 0), FontFace = Style.Titre, TextSize = 12, Text = T(f[1]) })
+	local page = texte(b, { Name = "Page", AnchorPoint = Vector2.new(1, 0), Position = U(1, -3, 0, 1), Size = O(20, 9), TextSize = 8, TextXAlignment = Enum.TextXAlignment.Right, Visible = false })
+	I.onglets[id] = { b = b, icone = ic, mot = m, page = page, bord = Style.contour(b, f[3], 1.5, 0.2), couleur = f[3] }
 end
--- Donne un rôle à chaque bouton ; nil le cache
-function I.roles(liste)
-	for i = 1, 6 do
-		local r, acte = I.boutons["A" .. i], liste[i]
-		if r.acte ~= acte or r.b.Visible ~= (acte ~= nil) then
-			r.acte, r.b.Visible = acte, acte ~= nil
+function I.famille(choisie, dispo, page)
+	for id, o in I.onglets do
+		local oui, la = id == choisie, dispo[id] == true
+		o.libre = la
+		o.b.BackgroundColor3, o.b.BackgroundTransparency = if oui then o.couleur else Style.Nuit, if oui then 0.05 elseif la then 0.35 else 0.65
+		o.mot.TextColor3, o.icone.ImageColor3 = if oui then Style.Nuit else Style.Blanc, if oui then Style.Nuit else o.couleur
+		o.mot.TextTransparency, o.icone.ImageTransparency = if la then 0 else 0.6, if la then 0 else 0.6
+		o.bord.Enabled = la and not oui
+		o.page.Visible = oui and page ~= nil
+		if page then
+			o.page.Text, o.page.TextColor3 = page, Style.Nuit
+		end
+	end
+end
+-- `id` : T:tir, P:passe, D:dribble, F:défense. Rend mot, couleur, dessin
+local SOURCES = { T = { Actions.Tirs, Style.Vif }, P = { Actions.Passes, Style.Cyan }, F = { Actions.Defenses, Style.Rouge } }
+local function decrire(id)
+	local genre, nom = string.sub(id, 1, 1), string.sub(id, 3)
+	if genre == "D" then
+		local d = Dribbles.parId[nom]
+		return Style.majuscules(T(d.court)), Style.Or, nom
+	end
+	local s = SOURCES[genre]
+	return T(s[1][nom].mot), if nom == "Appel" or nom == "AppelLoin" then Style.Cyan elseif nom == "Puissant" then Style.Or else s[2], nom
+end
+-- Remplit les neuf boutons ; false en cache un. `ferme[id]` : geste pas encore acheté
+function I.grille(liste, ferme)
+	for i = 1, 9 do
+		local r, acte = I.boutons["A" .. i], liste[i] or nil
+		local clos = acte ~= nil and ferme ~= nil and ferme[acte] == true
+		if r.acte ~= acte or r.clos ~= clos or r.b.Visible ~= (acte ~= nil) then
+			r.acte, r.clos, r.b.Visible = acte, clos, acte ~= nil
 			if acte then
-				local a = ACTES[acte]
-				r.mot.Text, r.icone.ImageColor3 = T(a[1]), a[3]
-				Style.changerIcone(r.icone, a[2])
+				local mot, couleur, dessin = decrire(acte)
+				r.mot.Text, r.mot.TextColor3 = mot, if clos then Style.Gris else Style.Blanc
+				r.bord.Color, r.icone.ImageColor3 = if clos then Style.Gris else couleur, if clos then Style.Gris else Style.Blanc
+				Style.changerGeste(r.icone, if clos then "Cadenas" else dessin)
+				I.recharge("A" .. i, 0)
 			end
 		end
-		local k = DRIB[acte or ""]
-		if k then -- le nom du geste équipé
-			local d = Dribbles.parId[moi:GetAttribute("Drib" .. k)] or Dribbles.Liste[k]
-			local mot = Style.majuscules(T(d.court))
-			if r.mot.Text ~= mot then
-				r.mot.Text, r.mot.TextSize = mot, 10
-			end
-		else
-			r.mot.TextSize = math.max(10, r.t * 0.145)
-		end
+	end
+end
+-- Recharge : le dessin se voile, et les secondes s'affichent si c'est long
+function I.recharge(nom, reste)
+	local r = I.boutons[nom]
+	local n = if reste > 1.05 then math.ceil(reste) else 0
+	if r.voile ~= (reste > 0) or r.n ~= n then
+		r.voile, r.n = reste > 0, n
+		r.icone.ImageTransparency = if reste > 0 then 0.65 else 0
+		r.compte.Visible, r.compte.Text = n > 0, tostring(n)
 	end
 end
 I.boutons.Sprint.mot.Text = "SPRINT"
@@ -163,11 +199,11 @@ function I.clavier(oui)
 	end
 end
 -- Jauges : endurance toujours, puissance pendant un tir
-local rail = cadre(toile, { Name = "Endurance", AnchorPoint = Vector2.new(0.5, 1), Position = U(0.5, 0, 1, -14), Size = O(116, 5), BackgroundTransparency = 0.35 })
+local rail = cadre(toile, { Name = "Endurance", AnchorPoint = Vector2.new(0.5, 1), Position = U(0.5, -47, 1, -48), Size = O(260, 5), BackgroundTransparency = 0.35 })
 Style.arrondir(rail, "rond")
 I.endurance = cadre(rail, { Name = "Reste", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Style.Vif })
 Style.arrondir(I.endurance, "rond")
-local jauge = cadre(toile, { Name = "Puissance", AnchorPoint = Vector2.new(0.5, 1), Position = U(0.5, 0, 1, -100), Size = O(210, 12), BackgroundTransparency = 0.15, Visible = false })
+local jauge = cadre(toile, { Name = "Puissance", AnchorPoint = Vector2.new(0.5, 1), Position = U(0.5, 0, 1, -62), Size = O(210, 12), BackgroundTransparency = 0.15, Visible = false })
 Style.arrondir(jauge, 4)
 Style.contour(jauge, Style.Blanc, 1.5, 0.3)
 local plein = cadre(jauge, { Name = "Plein", Size = UDim2.fromScale(0, 1), ClipsDescendants = true, BackgroundTransparency = 1 })
@@ -175,8 +211,25 @@ local degrade = cadre(plein, { Size = O(210, 14), BackgroundColor3 = Style.Blanc
 Style.arrondir(degrade, 4)
 creer("UIGradient", { Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Style.Cyan), ColorSequenceKeypoint.new(0.6, Style.Vif), ColorSequenceKeypoint.new(0.86, Style.Or), ColorSequenceKeypoint.new(1, Style.Rouge) }) }, degrade)
 cadre(jauge, { Position = UDim2.fromScale(0.86, 0), Size = U(0, 2, 1, 0), BackgroundColor3 = Style.Blanc, ZIndex = 3 })
-function I.puissance(f)
+local jaugeMot = texte(jauge, { Name = "Mot", AnchorPoint = Vector2.new(0.5, 1), Position = U(0.5, 0, 0, -4), Size = O(210, 20), FontFace = Style.Titre, TextSize = 18, TextStrokeTransparency = 0.3, TextStrokeColor3 = Style.Nuit })
+-- Bandes noires de cinéma pendant la charge du tir surpuissant
+local bandes = {}
+for i = 1, 2 do
+	bandes[i] = cadre(toile, { Name = "Bande" .. i, AnchorPoint = Vector2.new(0.5, i - 1), Position = UDim2.fromScale(0.5, i - 1), Size = U(1.6, 0, 0, 0), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.1, ZIndex = -5, Visible = false })
+end
+local ferme = 0
+function I.cinema(k, dt)
+	ferme += (k - ferme) * math.min(1, dt * 9)
+	for _, x in bandes do
+		x.Visible = ferme > 0.02
+		x.Size = U(1.6, 0, 0, 44 * ferme)
+	end
+end
+function I.puissance(f, mot)
 	jauge.Visible = f ~= nil
+	if mot and jaugeMot.Text ~= mot then
+		jaugeMot.Text = mot
+	end
 	plein.Size = UDim2.fromScale(f or 0, 1)
 end
 

@@ -57,6 +57,7 @@ function Ballon.recevoir(m)
 	end
 	if m.g then -- une vraie frappe, pas un simple rappel
 		effet = Config.article("Effet", m.e or "Blanc")
+		Ballon.feu, sillage.Lifetime, etincelles.Rate = nil, 0.34, 60
 		sillage.Color = ColorSequence.new(effet.c[1], effet.c[2])
 		etincelles.Color = ColorSequence.new(effet.c[1], effet.c[2])
 	end
@@ -66,6 +67,13 @@ function Ballon.recevoir(m)
 		ecart = Vector3.zero
 	end
 	Ballon.libre = m.o == 0
+end
+-- Boule de feu : après un tir surpuissant
+function Ballon.embraser()
+	Ballon.feu = os.clock() + 1.4
+	local c = if effet and effet.id ~= "Blanc" then effet.c else { Color3.fromRGB(255, 226, 120), Color3.fromRGB(255, 84, 24) }
+	sillage.Color, etincelles.Color = ColorSequence.new(c[1], c[2]), ColorSequence.new(c[1], c[2])
+	sillage.Lifetime, etincelles.Rate = 0.75, 170
 end
 function Ballon.placer(p) -- pour le ralenti
 	coeur.CFrame = CFrame.new(p) * rot
@@ -117,6 +125,7 @@ function Ballon.image(dt, corps)
 	ombre.Size = V(0.03, 1.9 + fond * 1.6, 1.9 + fond * 1.6)
 	local rapide = Ballon.libre and Ballon.vitesse > 48
 	sillage.Enabled = rapide
-	etincelles.Enabled = rapide and effet ~= nil and effet.id ~= "Blanc"
+	local feu = Ballon.feu ~= nil and os.clock() < Ballon.feu
+	etincelles.Enabled = (rapide and effet ~= nil and effet.id ~= "Blanc") or feu or Ballon.aura == true
 end
 return Ballon

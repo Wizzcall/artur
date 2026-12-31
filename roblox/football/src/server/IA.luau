@@ -147,6 +147,7 @@ local function gardien(p)
 end
 
 ------------------------------------------------ avec la balle
+local STYLES = { "Normal", "Normal", "Normal", "Enroule", "Enroule", "Rasant", "Trivela", "Puissant", "Pointu" }
 local function porteur(p)
 	local s = M.sens(p.eq)
 	local cage = V(0, 0, s * L)
@@ -164,8 +165,18 @@ local function porteur(p)
 		if math.random() < envie then
 			local g = M.gardien(3 - p.eq)
 			local coin = if g and g.pos.X > 0.5 then -1 elseif g and g.pos.X < -0.5 then 1 else math.random(0, 1) * 2 - 1
-			M.tirer(p, coin * (0.45 + math.random() * 0.5), 0.05 + math.random() ^ 1.6 * 0.8, 0.35 + math.random() * 0.5, coin * (math.random() - 0.35) * 0.5)
+			M.tirer(p, coin * (0.45 + math.random() * 0.5), 0.05 + math.random() ^ 1.6 * 0.8, 0.35 + math.random() * 0.5, coin * (math.random() - 0.35) * 0.5, STYLES[math.random(#STYLES)])
 			return
+		end
+	end
+	local ud = M.unedeux -- on m'a demandé un une-deux : je remets tout de suite
+	if ud and ud.q == p then
+		if M.t < ud.fin and tenu > 0.12 and ud.p.pos then
+			M.unedeux = nil
+			M.passer(p, ud.p, false, nil, "Profondeur")
+			return
+		elseif M.t >= ud.fin then
+			M.unedeux = nil
 		end
 	end
 	-- Passer : sous pression, balle gardée trop longtemps, ou coéquipier qui appelle
@@ -265,7 +276,7 @@ function IA.penser(p)
 	local rang = M.rang[p]
 	if b.o and rang == 1 then
 		local o = b.o
-		if progres > 0.12 and o.poste ~= 1 then -- loin de notre but : il temporise, sans se jeter
+		if progres > 0.12 and o.poste ~= 1 and not (M.renfort and M.renfort.eq == p.eq and M.t < M.renfort.fin) then -- loin de notre but : il temporise, sans se jeter
 			p.but, p.sprint = o.pos + V(0, 0, -s * 9), dist(o.pos, p.pos) > 30
 			return
 		elseif o.poste == 1 then
@@ -278,6 +289,12 @@ function IA.penser(p)
 			M.tacler(p)
 		elseif d < 9 and d > 4.5 and o.vit.Magnitude > 15 and math.random() < 0.012 then
 			M.glisser(p, ((o.pos + o.vit * 0.25 - p.pos) * plat))
+		end
+		return
+	elseif rang == 2 and M.renfort and M.renfort.eq == p.eq and M.t < M.renfort.fin then -- on m'appelle en renfort
+		p.but, p.sprint = b.p * plat, true
+		if dist(b.p, p.pos) < 5 and math.random() < 0.05 then
+			M.tacler(p)
 		end
 		return
 	elseif rang == 2 then

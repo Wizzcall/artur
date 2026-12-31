@@ -54,6 +54,15 @@ function Style.changerIcone(i, nom)
 	local n = Style.Case[nom]
 	i.ImageRectOffset = Vector2.new(n % 4 * 256, math.floor(n / 4) * 256)
 end
+-- La planche des gestes : un dessin par action, tiré des vrais mouvements
+Style.CaseGeste = {}
+for i, n in string.split("Normal Puissant Enroule Trivela Rasant Pique Sol Appuyee Profondeur Centre Ouverture UneDeux Contenir Renfort Degager Cadenas Roulette Crochet Passement Rabona FeinteCorps Croqueta Rateau FeinteFrappe PetitPont Virgule GrandPont Sombrero Elastico Talon Toupie ArcEnCiel RabonaTir Pointu Volee Tete Ciseau Talonnade RabonaPasse Tacle Glissade Epaule Interception Contre PlongeonD Boxer Detente Sortie Parade Appel PlongeonG Plongeon AppelLoin", " ") do
+	Style.CaseGeste[n] = i - 1
+end
+function Style.changerGeste(i, nom)
+	local n = Style.CaseGeste[nom] or 0
+	i.Image, i.ImageRectSize, i.ImageRectOffset = "rbxassetid://" .. Images.Gestes, Vector2.new(128, 128), Vector2.new(n % 8 * 128, n // 8 * 128)
+end
 function Style.club(id)
 	local c = Clubs.parId[id] or Clubs.Tous[1]
 	return c, c.n

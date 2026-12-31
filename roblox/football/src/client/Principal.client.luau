@@ -4,6 +4,7 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Actions = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Actions"))
 local Dribbles = require(Shared:WaitForChild("Dribbles"))
 local Config = require(Shared:WaitForChild("Config"))
 local T = require(Shared:WaitForChild("Textes"))
@@ -131,7 +132,7 @@ local anneauBord = Style.contour(anneau, Style.Vif, 3)
 local pointMire = Style.cadre(mireGui, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.16, 0.16), BackgroundColor3 = Style.Vif })
 Style.arrondir(pointMire, "rond")
 local function force()
-	local u = (os.clock() - charge.debut) / Config.Tir.charge
+	local u = (os.clock() - charge.debut) / charge.t.charge
 	return if u <= 1 then math.max(0.08, u) else math.max(0.7, 1 - (u - 1) * 0.25)
 end
 -- x : -1 à 1 vu par le tireur, y : 0 à 1, courbe
@@ -145,9 +146,33 @@ local function visee()
 	end
 	return math.clamp(x, -1.05, 1.05), math.clamp(y, 0, 1.05), math.clamp(c, -1, 1)
 end
-local function commencerTir(depart)
-	if not charge and maPlace() > 0 and enJeu() then
-		charge = { debut = os.clock(), depart = depart, vise = nil }
+local function tirer(style, x, y, f, c)
+	local mien = jaiLaBalle()
+	Action:FireServer("Tir", { x = x, y = y, f = f, c = c, t = style })
+	if not mien then
+		return -- reprise : le serveur choisit le geste selon la hauteur de la balle
+	end
+	local t = Actions.Tirs[style]
+	if pret("GesteTir", 0.4) then
+		geste(t.geste)
+	end
+	if style == "Puissant" then
+		attente["T:Puissant"] = os.clock() + t.recharge
+		Camera.choc()
+	end
+end
+local function commencerTir(depart, style)
+	local t = Actions.Tirs[style]
+	if charge or maPlace() == 0 or not enJeu() or os.clock() < (attente["T:" .. style] or 0) then
+		return
+	end
+	charge = { debut = os.clock(), depart = depart, vise = nil, t = t, style = style }
+	if t.force then -- pointu : part aussitôt
+		local x, y, c = visee()
+		charge = nil
+		if jaiLaBalle() then
+			tirer(style, x, y, t.force, c)
+		end
 	end
 end
 local function lacherTir()
@@ -155,21 +180,19 @@ local function lacherTir()
 		return
 	end
 	local x, y, c = visee()
-	local f = force()
+	local f, style = force(), charge.style
 	charge = nil
 	if jaiLaBalle() or Ballon.libre then
-		Action:FireServer("Tir", { x = x, y = y, f = f, c = c })
-		if jaiLaBalle() and pret("GesteTir", 0.4) then
-			geste("Tir")
-		end
+		tirer(style, x, y, f, c)
 	end
 end
 
 ------------------------------------------------ les actes de chaque bouton
-local function passer(haut)
+local contient = false -- ralentit face au porteur, prêt à tacler
+local function passer(style)
 	if jaiLaBalle() and pret("Passe", 0.25) then
-		geste(if phase() == "Arret" and Ballon.hautes then "Touche" else "Passe")
-		Action:FireServer("Passe", { d = regard(), h = haut })
+		geste(if phase() == "Arret" and Ballon.hautes then "Touche" else Actions.Passes[style].geste)
+		Action:FireServer("Passe", { d = regard(), t = style })
 	end
 end
 local function sauter(n, g)
@@ -177,8 +200,16 @@ local function sauter(n, g)
 		Ballon.saut = { n = n, t = os.clock(), d = g.duree + 0.1, h = g.saut }
 	end
 end
-local function dribbler(k)
-	local g = Dribbles.parId[moi:GetAttribute("Drib" .. k)] or Dribbles.Liste[k]
+local function possedes(d)
+	return d.prix == 0 or table.find(string.split(moi:GetAttribute("Possede") or "", ","), d.id) ~= nil
+end
+local function dribbler(id)
+	local g = Dribbles.parId[id]
+	if not possedes(g) then
+		jouer("Refus", 0.5)
+		I.annoncer(Style.majuscules(T(g.nom)), T("Débloque-le dans la BOUTIQUE") .. "  ·  " .. Menu.milliers(g.prix), Style.Or, 1.6)
+		return
+	end
 	if not (jaiLaBalle() and phase() == "Jeu") or not pret("Crochet", g.recharge) then
 		return
 	end
@@ -190,63 +221,187 @@ local function dribbler(k)
 	geste(g.id, cote)
 	sauter(maPlace(), g)
 	jouer("Passe", 0.35, 1.25)
-	Action:FireServer("Crochet", { d = d, k = k })
+	Action:FireServer("Crochet", { d = d, k = id })
 end
-local ACTES = {
-	Passe = function()
-		passer(false)
-	end,
-	Centre = function()
-		passer(true)
-	end,
-	Degage = function()
-		passer(true)
-	end,
-	Crochet = function()
-		dribbler(1)
-	end,
-	Dribble2 = function()
-		dribbler(2)
-	end,
-	Dribble3 = function()
-		dribbler(3)
-	end,
-	Tacle = function()
-		if pret("Tacle", Config.Tacle.recharge) then
-			geste("Tacle")
-			Action:FireServer("Tacle", {})
+-- Les gestes qui se rechargent ensemble
+local RECHARGE = { Glissade = "Tacle", Epaule = "Tacle", Interception = "Etend", Contre = "Etend", Boxer = "Etend", Sortie = "Etend", Parade = "Etend", PlongeonG = "Plongeon", PlongeonD = "Plongeon", Detente = "Plongeon", AppelLoin = "Appel" }
+local function plonger(nom)
+	local _, r = perso()
+	if not r or phase() ~= "Jeu" or not pret("Plongeon", Config.Plongeon.recharge) then
+		return
+	end
+	local d = demande()
+	local droite = math.sign(cam.CFrame.RightVector.X + 0.001) -- vue du gardien
+	local x = if nom == "PlongeonD" then droite elseif nom == "PlongeonG" then -droite elseif math.abs(d.X) > 0.25 then math.sign(d.X) else math.sign(Ballon.p.X - r.CFrame.Position.X + 0.01)
+	ruee = { dir = V(x, 0, 0), v = Config.Plongeon.vitesse, fin = os.clock() + 0.34 }
+	sol = os.clock() + Config.Plongeon.duree + 0.3
+	geste("Plongeon", if r.CFrame.RightVector.X * x >= 0 then 1 else -1)
+	Action:FireServer("Plongeon", { d = V(x, 0, 0), h = nom == "Detente" or Ballon.p.Y > 5 })
+end
+local function defendre(nom)
+	local a = Actions.Defenses[nom]
+	if nom == "Plongeon" or RECHARGE[nom] == "Plongeon" then
+		return plonger(nom)
+	elseif nom == "Contenir" then
+		contient = true
+		Action:FireServer("Defense", { n = nom, oui = true })
+		return
+	elseif nom == "Degager" and not (jaiLaBalle() or Ballon.libre) then
+		return
+	end
+	if (nom ~= "Appel" and nom ~= "AppelLoin" and phase() ~= "Jeu") or not pret(RECHARGE[nom] or nom, a.recharge) then
+		return
+	end
+	local d = regard()
+	if nom == "Tacle" then
+		geste("Tacle")
+		Action:FireServer("Tacle", {})
+	elseif nom == "Glissade" then
+		ruee = { dir = d, v = Config.Glissade.vitesse, fin = os.clock() + Config.Glissade.duree }
+		sol = os.clock() + Config.Glissade.duree + Config.Glissade.sol
+		geste("Glissade")
+		Action:FireServer("Glissade", { d = d })
+	elseif nom == "Appel" or nom == "AppelLoin" then
+		geste("Appel")
+		Action:FireServer("Appel", { l = nom == "AppelLoin" })
+	else
+		if a.v or nom == "Epaule" then
+			ruee = { dir = d, v = a.v or 24, fin = os.clock() + (if a.v then 0.36 else 0.2) }
 		end
-	end,
-	Glissade = function()
-		if phase() == "Jeu" and pret("Glissade", Config.Glissade.recharge) then
-			local d = regard()
-			ruee = { dir = d, v = Config.Glissade.vitesse, fin = os.clock() + Config.Glissade.duree }
-			sol = os.clock() + Config.Glissade.duree + Config.Glissade.sol
-			geste("Glissade")
-			Action:FireServer("Glissade", { d = d })
+		if nom ~= "Degager" then
+			geste(if nom == "Sortie" then "Interception" elseif nom == "Renfort" then "Appel" else nom)
 		end
-	end,
-	Plongeon = function()
-		if phase() == "Jeu" and pret("Plongeon", Config.Plongeon.recharge) then
-			local _, r = perso()
-			if not r then
-				return
-			end
-			local d = demande()
-			local x = if math.abs(d.X) > 0.25 then math.sign(d.X) else math.sign(Ballon.p.X - r.CFrame.Position.X + 0.01)
-			ruee = { dir = V(x, 0, 0), v = Config.Plongeon.vitesse, fin = os.clock() + 0.34 }
-			sol = os.clock() + Config.Plongeon.duree + 0.3
-			geste("Plongeon", if r.CFrame.RightVector.X * x >= 0 then 1 else -1)
-			Action:FireServer("Plongeon", { d = V(x, 0, 0), h = Ballon.p.Y > 5 })
-		end
-	end,
-	Appel = function()
-		if pret("Appel", 2) then
-			geste("Appel")
-			Action:FireServer("Appel", {})
-		end
-	end,
+		Action:FireServer("Defense", { n = nom })
+	end
+end
+local function agir(id, depart)
+	local genre, nom = string.sub(id, 1, 1), string.sub(id, 3)
+	if genre == "T" then
+		commencerTir(depart, nom)
+	elseif genre == "P" then
+		passer(nom)
+	elseif genre == "D" then
+		dribbler(nom)
+	else
+		defendre(nom)
+	end
+end
+
+------------------------------------------------ les familles de boutons
+local situation, famille, page, avecBalle = "", "DEFENSE", 1, "TIR"
+local DISPO = {
+	Balle = { TIR = true, PASSE = true, DRIBBLE = true }, Arret = { TIR = true, PASSE = true }, Mains = { PASSE = true },
+	But = { DEFENSE = true, PASSE = true }, Libre = { TIR = true, PASSE = true, DEFENSE = true }, Amie = { PASSE = true, DEFENSE = true }, Eux = { DEFENSE = true, PASSE = true },
 }
+local function suite(prefixe, noms, premier, second)
+	local l = { premier, second }
+	for _, n in noms do
+		if prefixe .. n ~= premier and #l < 9 then
+			table.insert(l, prefixe .. n)
+		end
+	end
+	return l
+end
+local function mesDribbles()
+	local l, vus = {}, {}
+	local function mettre(d)
+		if d and not vus[d.id] then
+			vus[d.id] = true
+			table.insert(l, d)
+		end
+	end
+	for i = 1, 3 do
+		mettre(Dribbles.parId[moi:GetAttribute("Drib" .. i)])
+	end
+	for _, eus in { true, false } do
+		for _, d in Dribbles.Liste do
+			if possedes(d) == eus then
+				mettre(d)
+			end
+		end
+	end
+	return l
+end
+local G = Actions.Grilles
+local function composer()
+	local avec = situation == "Balle" or situation == "Arret"
+	if famille == "TIR" then
+		return if avec then suite("T:", G.TIR, "T:Normal", "P:Sol") else suite("T:", G.REPRISE, "T:Volee", "F:Appel")
+	elseif famille == "PASSE" then
+		if situation == "Mains" then
+			return { "F:Degager", "P:Sol", "P:Appuyee", "P:Profondeur" }
+		end
+		return if avec then suite("P:", G.PASSE, "P:Sol", "T:Normal") else { "F:Appel", false, "F:AppelLoin" }
+	elseif famille == "DRIBBLE" then
+		local tous, l, ferme = mesDribbles(), {}, {}
+		for i = page * 8 - 7, math.min(page * 8, #tous) do
+			table.insert(l, "D:" .. tous[i].id)
+			ferme["D:" .. tous[i].id] = not possedes(tous[i])
+		end
+		table.insert(l, 2, "P:Sol")
+		return l, ferme
+	end
+	return if situation == "But" then suite("F:", G.GARDIEN, "F:Plongeon", "F:Appel") else suite("F:", G.DEFENSE, "F:Tacle", "F:Appel")
+end
+local grilleCle = nil
+local function montrerGrille()
+	local cle = situation .. famille .. page .. (moi:GetAttribute("Possede") or "") .. tostring(moi:GetAttribute("Drib1")) .. tostring(moi:GetAttribute("Drib2")) .. tostring(moi:GetAttribute("Drib3"))
+	if cle ~= grilleCle then
+		grilleCle = cle
+		I.grille(composer())
+		I.famille(famille, DISPO[situation], if famille == "DRIBBLE" then page .. "/" .. math.ceil(#Dribbles.Liste / 8) else nil)
+	end
+	for i = 1, 9 do
+		local acte = I.boutons["A" .. i].acte
+		if acte then
+			local genre, nom = string.sub(acte, 1, 1), string.sub(acte, 3)
+			local fin = attente[if genre == "T" then acte elseif genre == "D" then "Crochet" elseif genre == "F" then RECHARGE[nom] or nom else "Passe"] or 0
+			I.recharge("A" .. i, if genre == "P" then 0 else math.max(0, fin - os.clock()))
+		end
+	end
+end
+-- La bonne famille arrive toute seule quand le jeu change ; un onglet touché reste jusqu'au prochain changement
+local function situer(s)
+	if s == situation then
+		return
+	end
+	situation, page = s, 1
+	famille = if s == "Balle" then avecBalle elseif s == "Arret" then (if Ballon.hautes then "PASSE" else "TIR") elseif s == "Mains" or s == "Amie" then "PASSE" elseif s == "Libre" then "TIR" else "DEFENSE"
+end
+local function choisir(f)
+	if Menu.ouvert or maPlace() == 0 or not (DISPO[situation] or {})[f] then
+		return
+	end
+	if f == famille and f == "DRIBBLE" then
+		page = page % math.ceil(#Dribbles.Liste / 8) + 1
+	else
+		page = 1
+	end
+	famille = f
+	if situation == "Balle" then
+		avecBalle = f
+	end
+	jouer("Clic", 0.35)
+end
+local function familleSuivante()
+	if famille == "DRIBBLE" and page * 8 < #Dribbles.Liste then
+		return choisir("DRIBBLE")
+	end
+	local i = table.find(I.Familles, famille) or 1
+	for k = 1, 4 do
+		local f = I.Familles[(i + k - 1) % 4 + 1]
+		if (DISPO[situation] or {})[f] then
+			return choisir(f)
+		end
+	end
+end
+for id, o in I.onglets do
+	o.b.InputBegan:Connect(function(e) -- au toucher, pas au relâcher : on ne perd pas une seconde
+		if e.UserInputType == Enum.UserInputType.Touch or e.UserInputType == Enum.UserInputType.MouseButton1 then
+			choisir(id)
+		end
+	end)
+end
 local function presser(nom, depart)
 	if Menu.ouvert or Ralenti.actif or maPlace() == 0 then
 		return
@@ -261,11 +416,7 @@ local function presser(nom, depart)
 		return
 	end
 	I.presser(nom, true)
-	if acte == "Tir" or acte == "Reprise" then
-		commencerTir(depart)
-	else
-		ACTES[acte]()
-	end
+	agir(acte, depart)
 end
 local function relacher(nom)
 	if I.boutons[nom] then
@@ -273,6 +424,10 @@ local function relacher(nom)
 	end
 	if charge and charge.par == nom then
 		lacherTir()
+	end
+	if contient then
+		contient = false
+		Action:FireServer("Defense", { n = "Contenir", oui = false })
 	end
 end
 local doigts = {}
@@ -304,8 +459,8 @@ UserInputService.InputEnded:Connect(function(e)
 	end
 end)
 local TOUCHES = {
-	[Enum.KeyCode.Space] = "A1", [Enum.KeyCode.E] = "A2", [Enum.KeyCode.Q] = "A3", [Enum.KeyCode.F] = "A4", [Enum.KeyCode.One] = "A4", [Enum.KeyCode.Two] = "A5", [Enum.KeyCode.Three] = "A6", [Enum.KeyCode.ButtonR1] = "A5", [Enum.KeyCode.ButtonL1] = "A6", [Enum.KeyCode.LeftShift] = "Sprint",
-	[Enum.KeyCode.ButtonR2] = "A1", [Enum.KeyCode.ButtonX] = "A2", [Enum.KeyCode.ButtonY] = "A3", [Enum.KeyCode.ButtonB] = "A4", [Enum.KeyCode.ButtonL2] = "Sprint",
+	[Enum.KeyCode.Space] = "A1", [Enum.KeyCode.E] = "A2", [Enum.KeyCode.One] = "A3", [Enum.KeyCode.Two] = "A4", [Enum.KeyCode.Three] = "A5", [Enum.KeyCode.Four] = "A6", [Enum.KeyCode.Five] = "A7", [Enum.KeyCode.Six] = "A8", [Enum.KeyCode.Seven] = "A9", [Enum.KeyCode.LeftShift] = "Sprint",
+	[Enum.KeyCode.ButtonR2] = "A1", [Enum.KeyCode.ButtonX] = "A2", [Enum.KeyCode.ButtonY] = "A3", [Enum.KeyCode.ButtonB] = "A4", [Enum.KeyCode.ButtonR1] = "A5", [Enum.KeyCode.DPadUp] = "A6", [Enum.KeyCode.DPadRight] = "A7", [Enum.KeyCode.DPadDown] = "A8", [Enum.KeyCode.DPadLeft] = "A9", [Enum.KeyCode.ButtonL2] = "Sprint",
 }
 UserInputService.InputBegan:Connect(function(e, pris)
 	if pris then
@@ -317,6 +472,8 @@ UserInputService.InputBegan:Connect(function(e, pris)
 		if charge and not charge.par then
 			charge.par = nom
 		end
+	elseif e.KeyCode == Enum.KeyCode.R or e.KeyCode == Enum.KeyCode.ButtonL1 then
+		familleSuivante()
 	elseif e.KeyCode == Enum.KeyCode.V then
 		I.annoncer(T(Camera.suivante()), nil, Style.Cyan, 1.2)
 	elseif e.KeyCode == Enum.KeyCode.M then
@@ -328,7 +485,11 @@ UserInputService.InputEnded:Connect(function(e)
 	if nom and charge and charge.par == nom and not charge.doigt then
 		relacher(nom)
 	elseif nom and nom ~= "Sprint" and I.boutons[nom] then
-		I.presser(nom, false)
+		if contient then
+			relacher(nom)
+		else
+			I.presser(nom, false)
+		end
 	end
 end)
 I.menu.Activated:Connect(function()
@@ -585,9 +746,19 @@ local RECUS = {
 			sauter(g.n, dr)
 		end
 		Ralenti.geste(g.n, g.g, sens)
+		if g.g == "Puissant" then -- tout le stade le sent
+			Ballon.embraser()
+			jouer("Frappe", 1, 0.72)
+			local _, moiR = perso()
+			if g.n ~= maPlace() and moiR and (moiR.CFrame.Position - Ballon.p).Magnitude < 60 then
+				Camera.secousse = 0.5
+			end
+		end
 		if m == moi.Character then
 			if g.g == "Chute" then
 				sol, ruee = os.clock() + 0.9, nil
+			elseif g.g == "Ciseau" then
+				sol, ruee = os.clock() + 1, nil
 			elseif os.clock() - (faits[g.g] or 0) < 0.6 then
 				return -- déjà joué au toucher du bouton
 			end
@@ -796,7 +967,7 @@ RunService:BindToRenderStep("Courir", Enum.RenderPriority.Input.Value + 1, funct
 		elseif endurance > 0.22 then
 			essouffle = false
 		end
-		local v = (if veut then Config.Vitesse.course else Config.Vitesse.marche) * (1 + Config.talent(moi, "Vitesse")) * (if jaiLaBalle() then Config.Vitesse.balle else 1) * (if charge then 0.72 else 1)
+		local v = (if veut then Config.Vitesse.course else Config.Vitesse.marche) * (1 + Config.talent(moi, "Vitesse")) * (if jaiLaBalle() then Config.Vitesse.balle else 1) * (if charge then 0.72 else 1) * (if contient then 0.6 else 1)
 		local but = d * v
 		elan += (but - elan) * math.min(1, dt * (if d.Magnitude < 0.05 then 6.5 else 4.6))
 		if elan.Magnitude < 0.6 and d.Magnitude < 0.05 then
@@ -897,30 +1068,13 @@ RunService.RenderStepped:Connect(function(dt)
 		Camera.jeu(dt, r, sensDe(monEquipe()), Ballon.p, jaiLaBalle(), sprint and elan.Magnitude > 17, gardien())
 	end
 	-- Boutons selon la situation
+	contient = contient and I.toile.Visible and not jaiLaBalle()
 	if I.toile.Visible then
 		local mien = jaiLaBalle()
 		local amie = Ballon.porteur > 0 and (if Ballon.porteur > Config.Joueurs then 2 else 1) == monEquipe()
 		local proche = Ballon.libre and (Ballon.p - r.CFrame.Position).Magnitude < 16
-		if mien and gardien() and ph == "Jeu" then
-			I.roles({ "Degage", "Passe", nil, nil })
-		elseif mien and ph == "Arret" then
-			I.roles({ "Tir", "Passe", "Centre", nil })
-		elseif mien then
-			I.roles({ "Tir", "Passe", "Centre", "Crochet", "Dribble2", "Dribble3" })
-			local vide = os.clock() < (attente.Crochet or 0)
-			for _, n in { "A4", "A5", "A6" } do
-				I.recharge(n, vide)
-			end
-		elseif gardien() then
-			I.recharge("A4", false)
-			I.roles({ "Plongeon", "Appel", nil, nil })
-		elseif proche then
-			I.roles({ "Reprise", "Appel", "Glissade", nil })
-		elseif amie then
-			I.roles({ "Appel", nil, nil, nil })
-		else
-			I.roles({ "Tacle", "Appel", "Glissade", nil })
-		end
+		situer(if mien and gardien() and ph == "Jeu" then "Mains" elseif mien then (if ph == "Arret" then "Arret" else "Balle") elseif gardien() then "But" elseif proche then "Libre" elseif amie then "Amie" else "Eux")
+		montrerGrille()
 		I.sprint(sprint, endurance)
 		if t > derniereRadar + 0.1 then
 			derniereRadar = t
@@ -934,7 +1088,11 @@ RunService.RenderStepped:Connect(function(dt)
 		charge = nil
 	end
 	mireGui.Enabled = charge ~= nil
-	I.puissance(if charge then force() else nil)
+	local fort = charge ~= nil and charge.style == "Puissant"
+	Camera.serre = if fort then 0.25 + force() * 0.75 elseif charge then force() * 0.3 else 0
+	Ballon.aura = fort and force() > 0.3
+	I.cinema(if fort then 1 else 0, dt)
+	I.puissance(if charge then force() else nil, if charge then T(charge.t.mot) else nil)
 	if charge then
 		local x, y = visee()
 		local s = sensDe(monEquipe())

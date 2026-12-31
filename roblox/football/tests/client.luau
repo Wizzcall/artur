@@ -192,11 +192,95 @@ T.avancer(0.1)
 ecran("jeu_avec")
 verifier("boutons du porteur", A.A1.Mot.Text == "TIR" and A.A2.Mot.Text == "PASSE" or ws:GetAttribute("Phase") ~= "Jeu")
 local function dribbles() return vus("Geste", function(g) return g.n == 11 and CFG.article("Drib", g.g) ~= nil end) end
-for _, x in { "A4", "A5", "A6" } do
-	local n = dribbles()
-	for _ = 1, 8 do if dribbles() > n then break end coller(20, function() return balle.o == 11 and ws:GetAttribute("Phase") == "Jeu" and A[x].Visible end) taper(A[x]) T.avancer(0.3) end
-	verifier("dribble " .. x .. " (" .. A[x].Mot.Text .. ")", dribbles() > n)
-	T.avancer(1.8)
+local function gestes(n) return vus("Geste", function(g) return g.n == 11 and g.g == n end) end
+local ACT = T.require(T.jeu:GetService("ReplicatedStorage").Shared.Actions)
+local function avoir() return coller(30, function() return balle.o == 11 and ws:GetAttribute("Phase") == "Jeu" and A.A2.Visible and A.FamilleTIR.Mot.TextTransparency == 0 and A.FamilleDRIBBLE.Mot.TextTransparency == 0 end) end
+local function onglet(n) taper(A["Famille" .. n]) T.avancer(0.05) end
+avoir() onglet("TIR") ecran("jeu_tir") onglet("PASSE") ecran("jeu_passe") onglet("DRIBBLE") ecran("jeu_dribble")
+verifier("dribbles : 9 boutons", A.A9.Visible and A.A2.Mot.Text == "PASSE")
+onglet("DRIBBLE") ecran("jeu_dribble2")
+verifier("page 2 des dribbles", A.FamilleDRIBBLE.Page.Text == "2/2")
+do local n = dribbles() taper(A.A8) T.avancer(0.2) verifier("dribble verrouillé refusé (" .. A.A8.Mot.Text .. ")", dribbles() == n) end
+for nom, t in { tablette = { 1024, 768 }, ordi = { 1920, 1080 }, petit = { 667, 375 } } do
+	ws.CurrentCamera.ViewportSize = (T.roblox :: any).Vector2.new(t[1], t[2]) T.avancer(0.1)
+	local to = A.Size
+	local L, H, faux = to.X.Scale * t[1], to.Y.Scale * t[2], 0
+	local l = {}
+	for _, n in { "A1", "A2", "A3", "A4", "A5", "A6", "A7", "A8", "A9", "Sprint" } do local b = A[n] table.insert(l, { L + b.Position.X.Offset, H + b.Position.Y.Offset, b.Size.X.Offset / 2, b.Size.X.Offset / 2 }) end
+	for i, x in l do
+		for j = i + 1, #l do if math.sqrt((x[1] - l[j][1]) ^ 2 + (x[2] - l[j][2]) ^ 2) < x[3] + l[j][3] then faux += 1 end end
+		if (x[2] + x[3] > H - 54 and x[1] - x[3] < L / 2 + 83) or x[1] + x[3] > L or x[2] - x[3] < 124 then faux += 1 end
+	end
+	verifier(nom .. " : aucun bouton ne se touche", faux == 0)
+end
+ws.CurrentCamera.ViewportSize = (T.roblox :: any).Vector2.new(844, 390) T.avancer(0.1)
+-- Chaque dribble, chaque passe et chaque tir, un par un, avec le vrai bouton
+local DR = T.require(T.jeu:GetService("ReplicatedStorage").Shared.Dribbles)
+local function essayer(fam, fois)
+	local rates, ids = {}, {}
+	if fam == "DRIBBLE" then
+		for _, d in DR.Liste do if d.prix == 0 and #ids < 8 then table.insert(ids, d.id) end end
+	else
+		ids = ACT.Grilles[fam]
+	end
+	for k, id in ids do
+		local g = if fam == "TIR" then ACT.Tirs[id].geste elseif fam == "PASSE" then ACT.Passes[id].geste else id
+		local n0 = gestes(g)
+		for _ = 1, 10 do
+			if gestes(g) > n0 or not avoir() then break end
+			onglet(fam)
+			local b
+			if fam == "DRIBBLE" then
+				for i = 1, 9 do if i ~= 2 and string.lower(A["A" .. i].Mot.Text) == string.lower(DR.parId[id].court) then b = A["A" .. i] end end
+				if not b then onglet(fam) for i = 1, 9 do if i ~= 2 and string.lower(A["A" .. i].Mot.Text) == string.lower(DR.parId[id].court) then b = A["A" .. i] end end end
+				if not b then break end
+			else
+				b = A["A" .. (if k == 1 then 1 else k + 1)]
+			end
+			if fam == "TIR" and k % 2 == 0 then -- une fois sur deux depuis le camp adverse
+				local s = ws:GetAttribute("Camp") racine().CFrame = (T.roblox :: any).CFrame.lookAt(V.new(6, 3, 100 * s), V.new(0, 3, 168 * s)) T.avancer(0.1)
+				if balle.o ~= 11 then continue end
+			end
+			taper(b, nil, nil, fois)
+			T.avancer(0.15)
+			if gestes(g) == n0 then T.avancer(1.6) end
+		end
+		if gestes(g) == n0 then table.insert(rates, id) end
+	end
+	verifier("chaque bouton " .. fam .. " fait son geste (" .. #ids .. ")" .. (if #rates > 0 then " sauf " .. table.concat(rates, ",") else ""), #rates == 0)
+end
+essayer("DRIBBLE") essayer("PASSE") essayer("TIR", 0.35)
+verifier("rabona, arc-en-ciel, passement joués", gestes("Rabona") > 0 and gestes("ArcEnCiel") > 0 and gestes("Passement") > 0)
+verifier("tirs spéciaux joués", gestes("Puissant") > 0 and gestes("Enroule") > 0 and gestes("Trivela") > 0 and gestes("Pique") > 0 and gestes("RabonaTir") > 0 and gestes("Pointu") > 0)
+verifier("passes spéciales jouées", gestes("Talonnade") > 0)
+-- Défense : au contact d'un adversaire
+for _, n in { "Epaule", "Interception", "Contre" } do
+	local i = (table.find(ACT.Grilles.DEFENSE, n) :: number) + 1
+	for _ = 1, 12 do
+		if gestes(n) > 0 then break end
+		T.avancer(20, function() return balle.o > 12 and ws:GetAttribute("Phase") == "Jeu" and A.Visible end)
+		onglet("DEFENSE") if n == "Epaule" then ecran("jeu_defense") end
+		local p = ballon() racine().CFrame = (T.roblox :: any).CFrame.new(p.X + 1, 3, p.Z)
+		taper(A["A" .. i]) T.avancer(2)
+	end
+	verifier("défense : " .. n, gestes(n) > 0)
+end
+-- Zoom du tir surpuissant
+do
+	local ok, dit = false, ""
+	for _ = 1, 8 do
+		if ok then break end
+		avoir() T.avancer(6.5) avoir() onglet("TIR")
+		local large, n = ws.CurrentCamera.FieldOfView, gestes("Puissant")
+		local mot = A.A3.Mot.Text
+		local e = { UserInputType = T.roblox.Enum.UserInputType.Touch, Position = { X = 700, Y = 300 }, KeyCode = T.roblox.Enum.KeyCode.Z }
+		A.A3.InputBegan:Fire(e) T.avancer(1.2) local serre, bande = ws.CurrentCamera.FieldOfView, A.Bande1.Visible ecran("jeu_power")
+		uis.InputEnded:Fire(e) T.avancer(0.35)
+		local apres = ws.CurrentCamera.FieldOfView
+		dit = string.format("%.0f, %.0f, %.0f", large, serre, apres)
+		ok = mot == "POWER SHOT" and gestes("Puissant") > n and bande and serre < large - 8 and apres > serre + 10
+	end
+	verifier("power shot : zoom, bandes noires, puis la vue s'ouvre (" .. dit .. ")", ok)
 end
 local function passes() return vus("Geste", function(g) return g.n == 11 and (g.g == "Passe" or g.g == "Touche") end) end
 a:SetAttribute("Commande", V.new(0, 0, 1))
@@ -206,10 +290,11 @@ verifier("passe", passes() > p0)
 a:SetAttribute("Commande", V.zero)
 -- Tirs visés près du but, jusqu'à marquer
 local function mesButs() return vus("But", function(b) return b.n == 11 end) end
-local tirs, mire = 0, false
+T.avancer(12, function() return ws:GetAttribute("Phase") ~= "But" end)
+local tirs, mire, deja = 0, false, mesButs()
 for _ = 1, 40 do
-	if mesButs() > 0 then break end
-	if not coller(40, function() return balle.o == 11 and ws:GetAttribute("Phase") == "Jeu" end) then break end
+	if mesButs() > deja then break end
+	if not coller(40, function() return balle.o == 11 and ws:GetAttribute("Phase") == "Jeu" end) then continue end
 	local s = ws:GetAttribute("Camp")
 	racine().CFrame = (T.roblox :: any).CFrame.lookAt(V.new(6, 3, 132 * s), V.new(0, 3, 168 * s))
 	T.avancer(0.12)
@@ -219,7 +304,7 @@ for _ = 1, 40 do
 	tirs += 1
 	T.avancer(2)
 end
-verifier("je marque (" .. tirs .. " tirs)", mesButs() == 1 and a:GetAttribute("Buts") == 1)
+verifier("je marque (" .. tirs .. " tirs)", mesButs() == deja + 1 and a:GetAttribute("Buts") == deja + 1)
 verifier("écran de but", jeu.But.Visible and jeu.But.Nom.Text == "ALICE" or ws:GetAttribute("Phase") ~= "But")
 ecran("but")
 local vuRalenti = false
@@ -256,7 +341,7 @@ local arb = ws:FindFirstChild("Arbitre")
 verifier("l'arbitre court sur le terrain, en tenue", arb ~= nil and arb:FindFirstChild("Tenue") ~= nil and math.abs(arb.HumanoidRootPart.CFrame.Position.X) < 125)
 -- Triche : messages absurdes
 local Act = T.jeu:GetService("ReplicatedStorage").Action
-for _, x in { { "Tir", "x" }, { "Tir", { x = 0 / 0, y = "a" } }, { "Entrer", "y" }, { "Entrer", 99 }, { "Passe", { d = V.new(0 / 0, 0, 0) } }, { "Acheter", 3, {} }, { "Inconnu" }, { 5 } } do Act:FireServer(table.unpack(x)) T.avancer(0.1) end
+for _, x in { { "Tir", "x" }, { "Tir", { x = 0 / 0, y = "a" } }, { "Entrer", "y" }, { "Entrer", 99 }, { "Passe", { d = V.new(0 / 0, 0, 0) } }, { "Acheter", 3, {} }, { "Inconnu" }, { 5 }, { "Tir", { t = {}, f = 1 } }, { "Tir", { t = "zz" } }, { "Passe", { t = 4 } }, { "Passe", { t = "zz" } }, { "Crochet", { k = 3 } }, { "Crochet", { k = "Toupie" } }, { "Defense", {} }, { "Defense", { n = {} } }, { "Defense", { n = "Boxer" } }, { "Appel", { l = 5 } } } do Act:FireServer(table.unpack(x)) T.avancer(0.1) end
 verifier("messages absurdes ignorés", T.erreurs == 0)
 verifier("fin de match : bilan", T.avancer(600, function() return ws:GetAttribute("Phase") == "Fin" or T.duree() > 85 end) and T.avancer(3) and jeu.Bilan.Visible and a:GetAttribute("Matchs") == 1)
 ecran("fin")

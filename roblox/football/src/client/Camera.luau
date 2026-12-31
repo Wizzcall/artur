@@ -4,7 +4,8 @@ local Config = require(Shared:WaitForChild("Config"))
 local V = Vector3.new
 local plat = V(1, 0, 1)
 local L = Config.DemiLongueur
-local Camera = { mode = 1, secousse = 0, zoom = 0 }
+local Camera = { mode = 1, secousse = 0, zoom = 0, serre = 0 }
+local serre = 0 -- de 0 à 1 : la caméra se rapproche pendant la charge d'un tir
 Camera.Modes = { "CAMÉRA : JOUEUR", "CAMÉRA : TÉLÉ", "CAMÉRA : LIBRE" }
 local cam = workspace.CurrentCamera
 local sens = V(0, 0, 1)
@@ -51,6 +52,9 @@ function Camera.fixe(oeil, vise, dt, angle, v)
 end
 -- `r` : ma racine ; `avant` : +1 ou -1, sens d'attaque ; `balle` : position ; `mienne` : j'ai la balle
 function Camera.jeu(dt, r, avant, balle, mienne, course, gardien)
+	serre += (Camera.serre - serre) * math.min(1, dt * (if Camera.serre > serre then 5 else 3.2))
+	Camera.zoom *= math.exp(-dt * 3)
+	local vif = if serre > 0.05 or Camera.zoom > 1 then 9 else 2
 	if Camera.mode == 3 then
 		cam.CameraType = Enum.CameraType.Custom
 		champ += (70 - champ) * math.min(1, dt * 5)
@@ -61,7 +65,7 @@ function Camera.jeu(dt, r, avant, balle, mienne, course, gardien)
 	local ici = r.CFrame.Position * plat
 	if Camera.mode == 2 then
 		local vise = ici:Lerp(balle * plat, 0.45)
-		champ += (44 - champ) * math.min(1, dt * 5)
+		champ += (44 - 12 * serre + Camera.zoom - champ) * math.min(1, dt * math.max(5, vif))
 		aller(CFrame.lookAt(V(Config.DemiLargeur + 6 + ici.X * 0.2, 52, math.clamp(vise.Z, -L + 30, L - 30)), vise + V(-4, 0, 0)), vitesse(5), dt)
 		return
 	end
@@ -87,11 +91,16 @@ function Camera.jeu(dt, r, avant, balle, mienne, course, gardien)
 		end
 	end
 	local loin, haut = if gardien then 19 else 25, if gardien then 13 else 11
+	loin, haut = loin * (1 - 0.52 * serre), haut * (1 - 0.55 * serre)
 	local vise = ici + V(0, 4, 0) + sens * 20
-	champ += ((if course then 65 else 61) + Camera.zoom - champ) * math.min(1, dt * 2)
+	champ += ((if course then 65 else 61) + Camera.zoom - 15 * serre - champ) * math.min(1, dt * vif)
 	suivi = if Camera.net or not suivi then ici else suivi:Lerp(ici, 1 - math.exp(-dt * 7))
 	local ecart = suivi - ici
 	aller(CFrame.lookAt(suivi - sens * loin + V(0, haut, 0), vise + ecart), vitesse(14), dt)
+end
+-- La frappe part : la vue s'ouvre d'un coup et tremble
+function Camera.choc()
+	Camera.serre, serre, Camera.zoom, Camera.secousse = 0, 0.25, 26, 1.1
 end
 -- Glisser le doigt sur la pelouse tourne la vue
 function Camera.glisser(dx)

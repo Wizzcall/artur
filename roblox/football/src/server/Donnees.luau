@@ -156,6 +156,9 @@ function Donnees.nouveau() end -- branché par le match : rhabille le joueur
 local function possede(d, id)
 	return table.find(string.split(d.Possede, ","), id) ~= nil
 end
+function Donnees.possede(j, id)
+	return profils[j] ~= nil and possede(profils[j].data, id)
+end
 -- Achète ou équipe un article ; améliore un talent
 function Donnees.acheter(j, rayon, id)
 	local d = profils[j] and profils[j].data

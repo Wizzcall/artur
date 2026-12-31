@@ -2677,6 +2677,73 @@ gui:Destroy()
       </Properties>
       <Item class="ModuleScript" referent="237">
         <Properties>
+          <string name="Name">Actions</string>
+          <string name="Source"><![CDATA[-- Tous les gestes que l'on peut demander avec un bouton. Le serveur et le téléphone lisent la même liste.
+local Actions = {}
+
+-- v : puissance ; sigma : imprécision ; courbe : effet vers l'extérieur ; y : hauteur imposée (0 à 1) ;
+-- charge : secondes pour remplir la jauge ; force : part tout de suite, sans jauge ; recharge : secondes avant de le refaire
+Actions.Tirs = {
+	Normal = { mot = "TIR", v = 1, sigma = 1, charge = 1, geste = "Tir" },
+	Puissant = { mot = "POWER SHOT", v = 1.3, sigma = 1.15, charge = 1.3, recharge = 6, geste = "Puissant" },
+	Enroule = { mot = "ENROULÉ", v = 0.84, sigma = 0.7, courbe = 0.95, charge = 0.9, geste = "Enroule" },
+	Trivela = { mot = "TRIVELA", v = 0.96, sigma = 0.95, courbe = -0.95, charge = 0.95, geste = "Trivela" },
+	Rasant = { mot = "RASANT", v = 1.02, sigma = 0.72, y = 0.02, charge = 0.9, geste = "Tir" },
+	Pique = { mot = "PIQUÉ", v = 1, sigma = 0.9, lob = true, charge = 0.7, geste = "Pique" },
+	RabonaTir = { mot = "RABONA", v = 0.86, sigma = 1.15, courbe = 0.4, charge = 1, geste = "RabonaTir" },
+	Pointu = { mot = "POINTU", v = 1.1, sigma = 1.1, charge = 1, force = 0.62, geste = "Pointu" },
+	-- sans contrôler, sur une balle libre
+	Volee = { mot = "VOLÉE", v = 0.95, sigma = 1, charge = 0.8, geste = "Tir", libre = true },
+	Tete = { mot = "TÊTE", v = 0.72, sigma = 0.8, charge = 0.6, geste = "Tete", libre = true, bas = 3 },
+	Ciseau = { mot = "RETOURNÉ", v = 1.05, sigma = 1.2, charge = 0.8, geste = "Ciseau", libre = true, bas = 2.2 },
+}
+-- haut : balle en l'air ; devant : en avance sur la course ; loin : cherche le coéquipier le plus avancé
+Actions.Passes = {
+	Sol = { mot = "PASSE", geste = "Passe" },
+	Appuyee = { mot = "APPUYÉE", v = 1.32, geste = "Passe" },
+	Profondeur = { mot = "PROFONDEUR", devant = 24, geste = "Passe" },
+	Centre = { mot = "CENTRE", haut = true, geste = "Passe" },
+	Ouverture = { mot = "OUVERTURE", haut = true, loin = true, devant = 12, geste = "Tir" },
+	Talonnade = { mot = "TALONNADE", arriere = true, v = 0.9, geste = "Talonnade" },
+	RabonaPasse = { mot = "RABONA", haut = true, sigma = 1.4, geste = "RabonaTir" },
+	UneDeux = { mot = "UNE-DEUX", retour = true, v = 1.1, geste = "Passe" },
+}
+Actions.Defenses = {
+	Tacle = { mot = "TACLE", recharge = 0.9 },
+	Glissade = { mot = "GLISSADE", recharge = 2.4 },
+	Epaule = { mot = "ÉPAULE", recharge = 1.6, rayon = 5.4, chance = 0.55 },
+	Interception = { mot = "INTERCEPTER", recharge = 1.8, duree = 0.5, rayon = 6.2, v = 27 },
+	Contre = { mot = "CONTRE", recharge = 1.8, duree = 0.7, rayon = 5.6 },
+	Contenir = { mot = "CONTENIR", chance = 0.16, v = 10.5 },
+	Renfort = { mot = "RENFORT", recharge = 5, duree = 4 },
+	Degager = { mot = "DÉGAGER", recharge = 0.6 },
+	-- gardien
+	Plongeon = { mot = "PLONGEON", recharge = 1.5 },
+	PlongeonG = { mot = "PLONGE GAUCHE", recharge = 1.5 },
+	PlongeonD = { mot = "PLONGE DROITE", recharge = 1.5 },
+	Detente = { mot = "DÉTENTE", recharge = 1.5 },
+	Boxer = { mot = "BOXER", recharge = 1.4, duree = 0.7, rayon = 6 },
+	Sortie = { mot = "SORTIE", recharge = 2, duree = 0.7, rayon = 5.6, v = 27 },
+	Parade = { mot = "PARADE PIED", recharge = 1.3, duree = 0.6, rayon = 5.6 },
+	-- sans la balle
+	Appel = { mot = "APPEL", recharge = 2 },
+	AppelLoin = { mot = "LANCE-MOI", recharge = 2.5 },
+}
+-- L'ordre des boutons, du plus utilisé au plus rare
+Actions.Grilles = {
+	TIR = { "Normal", "Puissant", "Enroule", "Trivela", "Rasant", "Pique", "RabonaTir", "Pointu" },
+	PASSE = { "Sol", "Profondeur", "Centre", "Appuyee", "UneDeux", "Talonnade", "Ouverture", "RabonaPasse" },
+	DEFENSE = { "Tacle", "Glissade", "Epaule", "Interception", "Contre", "Contenir", "Renfort", "Degager" },
+	GARDIEN = { "PlongeonD", "PlongeonG", "Detente", "Boxer", "Sortie", "Parade" },
+	REPRISE = { "Volee", "Tete", "Ciseau" },
+	APPEL = { "Appel", "AppelLoin" },
+}
+return Actions
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="238">
+        <Properties>
           <string name="Name">Balle</string>
           <string name="Source"><![CDATA[-- Le ballon : une physique calculée ici, la même sur le serveur et sur chaque téléphone.
 -- Le serveur n'envoie que les frappes ; chacun recalcule la trajectoire, sans saccade.
@@ -2857,7 +2924,7 @@ return Balle
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="238">
+      <Item class="ModuleScript" referent="239">
         <Properties>
           <string name="Name">Clubs</string>
           <string name="Source"><![CDATA[-- Ligues et clubs : villes et couleurs, écussons originaux (généré par images/clubs). Aucun nom ni logo officiel.
@@ -3067,7 +3134,7 @@ return Clubs
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="239">
+      <Item class="ModuleScript" referent="240">
         <Properties>
           <string name="Name">Config</string>
           <string name="Source"><![CDATA[-- Réglages du jeu de football. Le terrain est centré en (0, 0, 0), les buts sont en Z = ± DemiLongueur.
@@ -3239,7 +3306,7 @@ return Config
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="240">
+      <Item class="ModuleScript" referent="241">
         <Properties>
           <string name="Name">Corps</string>
           <string name="Source"><![CDATA[-- Les corps des footballeurs : modèles 3D soudés sur le squelette R15, tenues et mannequins de présentation.
@@ -3532,7 +3599,7 @@ return Corps
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="241">
+      <Item class="ModuleScript" referent="242">
         <Properties>
           <string name="Name">Dribbles</string>
           <string name="Source"><![CDATA[-- Les gestes techniques. mode : où part le joueur ; piege : chance de mettre l'adversaire dans le vent ;
@@ -3541,15 +3608,19 @@ local L = {
 	{ id = "Roulette", court = "Roulette", nom = "Roulette", quoi = "Un tour complet, balle protégée", prix = 0, mode = "avant", v = 23, duree = 0.42, abri = 0.75, piege = 0.25, portee = 8, recharge = 1.4 },
 	{ id = "Crochet", court = "Crochet", nom = "Crochet court", quoi = "Coupe net sur le côté", prix = 0, mode = "cote", v = 27, duree = 0.28, abri = 0.5, piege = 0.35, portee = 8, recharge = 1.1 },
 	{ id = "Passement", court = "Passement", nom = "Passement de jambes", quoi = "Le défenseur hésite", prix = 0, mode = "avant", v = 16, duree = 0.4, abri = 0.45, piege = 0.6, portee = 11, recharge = 1.5 },
-	{ id = "Croqueta", court = "Contact", nom = "Double contact", quoi = "D'un pied à l'autre, très rapide", prix = 500, mode = "cote", v = 31, duree = 0.24, abri = 0.55, piege = 0.45, portee = 8, recharge = 1 },
+	{ id = "Rabona", court = "Rabona", nom = "Feinte de rabona", quoi = "Le pied passe derrière l'autre jambe", prix = 0, mode = "cote", v = 21, duree = 0.4, abri = 0.6, piege = 0.6, portee = 10, recharge = 1.5 },
+	{ id = "ArcEnCiel", court = "Arc-en-ciel", nom = "Arc-en-ciel", quoi = "Le geste le plus fou du football", prix = 0, mode = "avant", v = 29, duree = 0.62, abri = 1, piege = 0.8, portee = 12, recharge = 2.6, saut = 10 },
+	{ id = "FeinteCorps", court = "Feinte corps", nom = "Feinte de corps", quoi = "Les épaules d'un côté, la balle de l'autre", prix = 0, mode = "cote", v = 20, duree = 0.3, abri = 0.4, piege = 0.5, portee = 9, recharge = 1.1 },
+	{ id = "Croqueta", court = "Contact", nom = "Double contact", quoi = "D'un pied à l'autre, très rapide", prix = 0, mode = "cote", v = 31, duree = 0.24, abri = 0.55, piege = 0.45, portee = 8, recharge = 1 },
 	{ id = "Rateau", court = "Râteau", nom = "Râteau", quoi = "Ramène la balle en arrière", prix = 500, mode = "arriere", v = 22, duree = 0.34, abri = 0.8, piege = 0.5, portee = 9, recharge = 1.3 },
 	{ id = "FeinteFrappe", court = "Feinte", nom = "Feinte de frappe", quoi = "Tout le monde croit au tir", prix = 700, mode = "cote", v = 18, duree = 0.45, abri = 0.5, piege = 0.75, portee = 15, recharge = 2 },
-	{ id = "PetitPont", court = "Petit pont", nom = "Petit pont", quoi = "Entre les jambes !", prix = 900, mode = "avant", v = 30, duree = 0.36, abri = 0.7, piege = 0.6, portee = 9, recharge = 1.7 },
+	{ id = "PetitPont", court = "Petit pont", nom = "Petit pont", quoi = "Entre les jambes !", prix = 0, mode = "avant", v = 30, duree = 0.36, abri = 0.7, piege = 0.6, portee = 9, recharge = 1.7 },
 	{ id = "Virgule", court = "Virgule", nom = "Virgule", quoi = "Extérieur puis intérieur du pied", prix = 1100, mode = "cote", v = 33, duree = 0.3, abri = 0.6, piege = 0.6, portee = 10, recharge = 1.4 },
 	{ id = "GrandPont", court = "Grand pont", nom = "Grand pont", quoi = "Pousse la balle et sprinte", prix = 1200, mode = "avant", v = 37, duree = 0.46, abri = 0.55, piege = 0.35, portee = 10, recharge = 2.2 },
 	{ id = "Sombrero", court = "Sombrero", nom = "Sombrero", quoi = "La balle passe par-dessus la tête", prix = 1600, mode = "avant", v = 26, duree = 0.55, abri = 0.9, piege = 0.7, portee = 10, recharge = 2.2, saut = 8 },
+	{ id = "Elastico", court = "Élastico", nom = "Élastico", quoi = "Extérieur, intérieur, en un éclair", prix = 1800, mode = "cote", v = 24, duree = 0.34, abri = 0.65, piege = 0.75, portee = 10, recharge = 1.5 },
+	{ id = "Talon", court = "Talon", nom = "Talon magique", quoi = "La balle passe derrière et te suit", prix = 1300, mode = "avant", v = 27, duree = 0.4, abri = 0.7, piege = 0.55, portee = 9, recharge = 1.8 },
 	{ id = "Toupie", court = "Double tour", nom = "Double roulette", quoi = "Deux tours, intouchable", prix = 2000, mode = "avant", v = 22, duree = 0.72, abri = 1.1, piege = 0.45, portee = 9, recharge = 2.3 },
-	{ id = "ArcEnCiel", court = "Arc-en-ciel", nom = "Arc-en-ciel", quoi = "Le geste le plus fou du football", prix = 3000, mode = "avant", v = 29, duree = 0.62, abri = 1, piege = 0.8, portee = 12, recharge = 2.6, saut = 10 },
 }
 local parId = {}
 for _, d in L do
@@ -3570,12 +3641,12 @@ return { Liste = L, parId = parId, direction = direction }
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="242">
+      <Item class="ModuleScript" referent="243">
         <Properties>
           <string name="Name">Images</string>
           <string name="Source"><![CDATA[-- Identifiants des images et des sons du jeu (fabriqués par images/ et sons/)
 return {
-	Icones = "92560344532855", Gens = { "102007341511916", "130051694721695", "96526687494226" }, Maillots = { "98934016447823", "132839812315178", "74524780784033" }, Pub = "117548744986056", Blasons = "89913354170145", Filet = "110215456848172", Ciel = "125358764974368", Affiche = "134198431119287",
+	Gestes = "111870692123122", Icones = "92560344532855", Gens = { "102007341511916", "130051694721695", "96526687494226" }, Maillots = { "98934016447823", "132839812315178", "74524780784033" }, Pub = "117548744986056", Blasons = "89913354170145", Filet = "110215456848172", Ciel = "125358764974368", Affiche = "134198431119287",
 	Hauts = { Azur = "83282714570667", Lava = "82912458162461", Orion = "76975055662066", Jade = "92987048510631", Volt = "126789679307495", Nuit = "81140974292594", Gardien = "85008393526565" },
 	Bas = { Azur = "83415142467178", Lava = "137021240180785", Orion = "113861231484943", Jade = "127140459600643", Volt = "133775514613916", Nuit = "119321018712581", Gardien = "110031638557819" },
 	Sons = { Frappe = 78261559776905, Passe = 129935237799954, Poteau = 81008213090455, Filet = 74816209507983, Rebond = 104649630085006, Clameur = 71143647465706, Ambiance = 114474325576544, Oh = 88848762519388, Sifflet = 9118113825, Clic = 15675028888, Lobby = 104799238797752, Onglet = 86634112116473, Valider = 82794997581657, Achat = 74223482639415, Refus = 92043403232856 },
@@ -3592,7 +3663,7 @@ return {
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="243">
+      <Item class="ModuleScript" referent="244">
         <Properties>
           <string name="Name">Modele</string>
           <string name="Source"><![CDATA[-- Mesures des modèles 3D (généré par modeles/export.py) : centre, taille, partie du corps
@@ -3654,7 +3725,7 @@ return {
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="244">
+      <Item class="ModuleScript" referent="245">
         <Properties>
           <string name="Name">Textes</string>
           <string name="Source"><![CDATA[-- Français par défaut ; anglais pour les autres langues.
@@ -3672,6 +3743,7 @@ local EN = {
 	["Garde le doigt sur TIR pour charger, glisse-le pour viser, lâche pour frapper."] = "Hold SHOOT to charge, slide your finger to aim, release to strike.", ["Pousse le joystick vers un coéquipier, puis PASSE. CENTRE l'envoie en l'air."] = "Push the stick towards a teammate, then PASS. LOB sends it in the air.", ["DRIBBLE te décale d'un coup : on ne peut plus te tacler un instant."] = "SKILL jukes you sideways: you can't be tackled for a moment.", ["TACLE de face, GLISSADE de loin. Par derrière, c'est faute !"] = "TACKLE from the front, SLIDE from afar. From behind, it's a foul!", ["APPEL : tes coéquipiers te passent la balle."] = "CALL: teammates pass you the ball.", ["Marque, passe, défends : tout rapporte des pièces pour progresser."] = "Score, assist, defend: everything earns coins to upgrade.",
 	["MATCH"] = "MATCH", ["ENTRAÎNEMENT"] = "TRAINING", ["NIVEAU"] = "RATING", ["CHOISIR CE CLUB"] = "PICK THIS CLUB", ["CHANGER DE CLUB"] = "CHANGE CLUB", ["Choisis ton poste. Ton adversaire sera tiré au sort dans la même ligue."] = "Pick your position. Your opponent is drawn from the same league.", ["FRANCE ÉLITE"] = "FRANCE TOP", ["ANGLETERRE"] = "ENGLAND", ["ESPAGNE"] = "SPAIN", ["ITALIE"] = "ITALY", ["ALLEMAGNE"] = "GERMANY", ["MONDE"] = "WORLD", ["BIENTÔT DISPONIBLE"] = "COMING SOON", ["CENTRE D'ENTRAÎNEMENT EN COURS"] = "TRAINING CENTRE IN PROGRESS", ["Le développeur travaille dessus en ce moment. Tu pourras y répéter tes gestes seul, et gagner des pièces."] = "The developer is working on it right now. You will be able to practise alone and earn coins.", ["COUPS FRANCS"] = "FREE KICKS", ["Contourne le mur, trouve la lucarne"] = "Bend it round the wall into the top corner", ["DRIBBLES"] = "DRIBBLING", ["Slalom chronométré entre les plots"] = "Timed slalom through the cones", ["GARDIEN"] = "GOALKEEPER", ["Arrête le plus de tirs possible"] = "Save as many shots as you can", ["PASSES"] = "PASSING", ["Vise juste, de plus en plus loin"] = "Hit the target, further each time", ["EN COURS"] = "IN PROGRESS", ["DE SÉRIE"] = "STANDARD", ["ÉDITION DU JOUR"] = "DAILY EDITION", ["ÉDITION SIGNATURE"] = "SIGNATURE EDITION", ["EXCLUSIF"] = "EXCLUSIVE", ["AUJOURD'HUI"] = "TODAY", ["CETTE SEMAINE"] = "THIS WEEK", ["EXCLUSIFS ROBUX"] = "ROBUX EXCLUSIVES", ["MA COLLECTION"] = "MY COLLECTION", ["POSSÉDÉ"] = "OWNED", ["ACHETER"] = "BUY", ["BIENTÔT"] = "SOON", ["Bientôt en vente"] = "On sale soon", ["Change dans"] = "Changes in", ["j"] = "d", ["Ton club jouera au prochain match"] = "Your club plays the next match", ["Garde le clic gauche pour charger, déplace la souris pour viser, relâche pour frapper."] = "Hold left click to charge, move the mouse to aim, release to strike.", ["E : passe vers le coéquipier visé. A : ballon en l'air."] = "E: pass to the teammate you face. A: ball in the air.",
 	["Roulette"] = "Roulette", ["Un tour complet, balle protégée"] = "A full spin, ball protected", ["Crochet court"] = "Short cut", ["Coupe net sur le côté"] = "A sharp cut to the side", ["Crochet"] = "Short cut", ["Passement de jambes"] = "Step-over", ["Le défenseur hésite"] = "The defender hesitates", ["Passement"] = "Step-over", ["Double contact"] = "Double touch", ["D'un pied à l'autre, très rapide"] = "One foot to the other, very fast", ["Contact"] = "Double touch", ["Râteau"] = "Drag back", ["Ramène la balle en arrière"] = "Pulls the ball back", ["Feinte de frappe"] = "Fake shot", ["Tout le monde croit au tir"] = "Everyone expects the shot", ["Feinte"] = "Fake shot", ["Petit pont"] = "Nutmeg", ["Entre les jambes !"] = "Through the legs!", ["Virgule"] = "Elastico", ["Extérieur puis intérieur du pied"] = "Outside then inside of the foot", ["Grand pont"] = "Knock and run", ["Pousse la balle et sprinte"] = "Push the ball and sprint", ["Sombrero"] = "Sombrero", ["La balle passe par-dessus la tête"] = "The ball goes over the head", ["Double roulette"] = "Double spin", ["Deux tours, intouchable"] = "Two spins, untouchable", ["Double tour"] = "Double spin", ["Arc-en-ciel"] = "Rainbow flick", ["Le geste le plus fou du football"] = "The craziest skill in football", ["DÉFIS"] = "QUESTS", ["DÉFIS DU JOUR"] = "DAILY QUESTS", ["RÉUSSI"] = "DONE", ["DÉFI RÉUSSI"] = "QUEST DONE", ["COLLECTION"] = "COLLECTION", ["METTRE SUR LE BOUTON"] = "PUT ON BUTTON", ["DEUXIÈME JAUNE"] = "SECOND YELLOW", ["CARTON ROUGE"] = "RED CARD", ["CARTON JAUNE"] = "YELLOW CARD", ["exclu"] = "sent off", ["Faute de"] = "Foul by", ["AVANTAGE"] = "ADVANTAGE", ["Jouez ! L'arbitre laisse continuer"] = "Play on!", ["ARBITRAGE VIDÉO"] = "VIDEO REVIEW", ["Penalty ou pas ? L'arbitre vérifie"] = "Penalty or not? The referee checks", ["PENALTY CONFIRMÉ"] = "PENALTY CONFIRMED", ["PAS DE PENALTY"] = "NO PENALTY", ["revient en jeu"] = "is back", ["Marque 3 buts"] = "Score 3 goals", ["Fais 2 passes décisives"] = "Make 2 assists", ["Récupère 10 ballons"] = "Win the ball 10 times", ["Réussis 12 dribbles"] = "Complete 12 skills", ["Gagne 2 matchs"] = "Win 2 matches", ["Fais 4 arrêts"] = "Make 4 saves", ["Joue 3 matchs"] = "Play 3 matches", ["Touches 1, 2, 3 : tes trois gestes. Change-les dans la BOUTIQUE, rayon DRIBBLES."] = "Keys 1, 2, 3: your three skills. Change them in the SHOP.", ["Trois boutons, trois gestes. Change-les dans la BOUTIQUE, rayon DRIBBLES."] = "Three buttons, three skills. Change them in the SHOP.", ["TACLE de face, GLISSADE de loin. Par derrière : faute, carton, et 40 s dehors si c'est rouge."] = "TACKLE from the front, SLIDE from afar. From behind: foul, card, and 40 s off if it is red.",
+	["POWER SHOT"] = "POWER SHOT", ["ENROULÉ"] = "CURL", ["TRIVELA"] = "TRIVELA", ["RASANT"] = "LOW SHOT", ["PIQUÉ"] = "CHIP", ["RABONA"] = "RABONA", ["POINTU"] = "TOE POKE", ["VOLÉE"] = "VOLLEY", ["TÊTE"] = "HEADER", ["RETOURNÉ"] = "BICYCLE", ["APPUYÉE"] = "DRIVEN", ["PROFONDEUR"] = "THROUGH", ["OUVERTURE"] = "LONG BALL", ["TALONNADE"] = "BACKHEEL", ["UNE-DEUX"] = "ONE-TWO", ["ÉPAULE"] = "SHOULDER", ["INTERCEPTER"] = "INTERCEPT", ["CONTRE"] = "BLOCK", ["CONTENIR"] = "JOCKEY", ["RENFORT"] = "DOUBLE UP", ["DÉGAGER"] = "CLEAR", ["PLONGE GAUCHE"] = "DIVE LEFT", ["PLONGE DROITE"] = "DIVE RIGHT", ["DÉTENTE"] = "HIGH DIVE", ["BOXER"] = "PUNCH", ["SORTIE"] = "RUSH OUT", ["PARADE PIED"] = "FOOT SAVE", ["LANCE-MOI"] = "THROUGH BALL", ["Débloque-le dans la BOUTIQUE"] = "Unlock it in the SHOP", ["Feinte de rabona"] = "Rabona fake", ["Le pied passe derrière l'autre jambe"] = "The foot goes behind the other leg", ["Rabona"] = "Rabona", ["Feinte de corps"] = "Body feint", ["Feinte corps"] = "Body feint", ["Les épaules d'un côté, la balle de l'autre"] = "Shoulders one way, ball the other", ["Élastico"] = "Elastico", ["Extérieur, intérieur, en un éclair"] = "Outside, inside, in a flash", ["Talon magique"] = "Magic heel", ["Talon"] = "Heel", ["La balle passe derrière et te suit"] = "The ball goes behind you and follows", ["E : passe vers le coéquipier visé. R change de famille : TIR, PASSE, DRIBBLE."] = "E: pass to the targeted teammate. R switches family: SHOOT, PASS, SKILL.", ["Seize gestes, touches 1 à 7. R sur DRIBBLE : page suivante. La BOUTIQUE choisit tes trois premiers."] = "Sixteen skills, keys 1 to 7. The SHOP picks your first three.", ["Seize gestes. Retouche l'onglet DRIBBLE pour la page 2. La BOUTIQUE choisit tes trois premiers."] = "Sixteen skills. Tap the SKILL tab again for page 2. The SHOP picks your first three.", ["Garde le doigt dessus : la caméra zoome, puis la balle part en feu. Six secondes de recharge."] = "Hold it: the camera zooms in, then the ball flies on fire. Six second cooldown.", ["Pousse le joystick vers un coéquipier, puis PASSE. L'onglet PASSE en propose huit : profondeur, centre, talonnade..."] = "Push the stick towards a teammate, then PASS. The PASS tab has eight of them: through, lob, backheel...",
 }
 local francais = true
 pcall(function()
@@ -3685,15 +3757,15 @@ end
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="245">
+  <Item class="ServerScriptService" referent="246">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Folder" referent="246">
+    <Item class="Folder" referent="247">
       <Properties>
         <string name="Name">Server</string>
       </Properties>
-      <Item class="ModuleScript" referent="247">
+      <Item class="ModuleScript" referent="248">
         <Properties>
           <string name="Name">Donnees</string>
           <string name="Source"><![CDATA[-- Sauvegarde : pièces, niveaux, statistiques, articles.
@@ -3854,6 +3926,9 @@ function Donnees.nouveau() end -- branché par le match : rhabille le joueur
 local function possede(d, id)
 	return table.find(string.split(d.Possede, ","), id) ~= nil
 end
+function Donnees.possede(j, id)
+	return profils[j] ~= nil and possede(profils[j].data, id)
+end
 -- Achète ou équipe un article ; améliore un talent
 function Donnees.acheter(j, rayon, id)
 	local d = profils[j] and profils[j].data
@@ -3930,7 +4005,7 @@ return Donnees
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="248">
+      <Item class="ModuleScript" referent="249">
         <Properties>
           <string name="Name">Equipes</string>
           <string name="Source"><![CDATA[-- Les joueurs : corps, maillots, numéros. Les robots complètent les équipes.
@@ -4251,7 +4326,7 @@ return Equipes
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="249">
+      <Item class="ModuleScript" referent="250">
         <Properties>
           <string name="Name">IA</string>
           <string name="Source"><![CDATA[-- Le cerveau des robots : placement, appels, pressing, passes, tirs, gardien.
@@ -4403,6 +4478,7 @@ local function gardien(p)
 end
 
 ------------------------------------------------ avec la balle
+local STYLES = { "Normal", "Normal", "Normal", "Enroule", "Enroule", "Rasant", "Trivela", "Puissant", "Pointu" }
 local function porteur(p)
 	local s = M.sens(p.eq)
 	local cage = V(0, 0, s * L)
@@ -4420,8 +4496,18 @@ local function porteur(p)
 		if math.random() < envie then
 			local g = M.gardien(3 - p.eq)
 			local coin = if g and g.pos.X > 0.5 then -1 elseif g and g.pos.X < -0.5 then 1 else math.random(0, 1) * 2 - 1
-			M.tirer(p, coin * (0.45 + math.random() * 0.5), 0.05 + math.random() ^ 1.6 * 0.8, 0.35 + math.random() * 0.5, coin * (math.random() - 0.35) * 0.5)
+			M.tirer(p, coin * (0.45 + math.random() * 0.5), 0.05 + math.random() ^ 1.6 * 0.8, 0.35 + math.random() * 0.5, coin * (math.random() - 0.35) * 0.5, STYLES[math.random(#STYLES)])
 			return
+		end
+	end
+	local ud = M.unedeux -- on m'a demandé un une-deux : je remets tout de suite
+	if ud and ud.q == p then
+		if M.t < ud.fin and tenu > 0.12 and ud.p.pos then
+			M.unedeux = nil
+			M.passer(p, ud.p, false, nil, "Profondeur")
+			return
+		elseif M.t >= ud.fin then
+			M.unedeux = nil
 		end
 	end
 	-- Passer : sous pression, balle gardée trop longtemps, ou coéquipier qui appelle
@@ -4521,7 +4607,7 @@ function IA.penser(p)
 	local rang = M.rang[p]
 	if b.o and rang == 1 then
 		local o = b.o
-		if progres > 0.12 and o.poste ~= 1 then -- loin de notre but : il temporise, sans se jeter
+		if progres > 0.12 and o.poste ~= 1 and not (M.renfort and M.renfort.eq == p.eq and M.t < M.renfort.fin) then -- loin de notre but : il temporise, sans se jeter
 			p.but, p.sprint = o.pos + V(0, 0, -s * 9), dist(o.pos, p.pos) > 30
 			return
 		elseif o.poste == 1 then
@@ -4534,6 +4620,12 @@ function IA.penser(p)
 			M.tacler(p)
 		elseif d < 9 and d > 4.5 and o.vit.Magnitude > 15 and math.random() < 0.012 then
 			M.glisser(p, ((o.pos + o.vit * 0.25 - p.pos) * plat))
+		end
+		return
+	elseif rang == 2 and M.renfort and M.renfort.eq == p.eq and M.t < M.renfort.fin then -- on m'appelle en renfort
+		p.but, p.sprint = b.p * plat, true
+		if dist(b.p, p.pos) < 5 and math.random() < 0.05 then
+			M.tacler(p)
 		end
 		return
 	elseif rang == 2 then
@@ -4592,7 +4684,7 @@ return IA
 ]]></string>
         </Properties>
       </Item>
-      <Item class="Script" referent="250">
+      <Item class="Script" referent="251">
         <Properties>
           <string name="Name">Principal</string>
           <token name="RunContext">0</token>
@@ -4604,6 +4696,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Balle = require(Shared:WaitForChild("Balle"))
 local Equipes = require(script.Parent:WaitForChild("Equipes"))
+local Actions = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Actions"))
 local Dribbles = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Dribbles"))
 local IA = require(script.Parent:WaitForChild("IA"))
 local Donnees = require(script.Parent:WaitForChild("Donnees"))
@@ -4773,7 +4866,15 @@ local function peutJouer(p)
 end
 
 -- `x` : -1 à 1 selon l'axe X du monde, `y` : 0 à 1 en hauteur, `courbe` : poussée vers X positif
-function M.tirer(p, x, y, force, courbe)
+function M.tirer(p, x, y, force, courbe, style)
+	local t = Actions.Tirs[style] or Actions.Tirs.Normal
+	if t.recharge then -- le tir surpuissant se mérite
+		if M.t < (p.puissant or 0) then
+			t = Actions.Tirs.Normal
+		else
+			p.puissant = M.t + t.recharge
+		end
+	end
 	if not peutJouer(p) then
 		return false
 	end
@@ -4782,7 +4883,12 @@ function M.tirer(p, x, y, force, courbe)
 		if b.o or M.tireur or dist(b.p, p.pos) > 5.5 or b.p.Y > Config.Controle.tete or M.t < (p.bloque or 0) then
 			return false
 		end
-		reprise = b.p.Y > 4.6
+		if not t.libre or b.p.Y < (t.bas or 0) then
+			t = if b.p.Y > 4.6 then Actions.Tirs.Tete else Actions.Tirs.Volee
+		end
+		reprise = true
+	elseif t.libre then
+		t = Actions.Tirs.Normal
 	end
 	local s = M.sens(p.eq)
 	local cage = V(0, 0, s * L)
@@ -4791,22 +4897,35 @@ function M.tirer(p, x, y, force, courbe)
 		return M.degager(p)
 	end
 	local d = dist(depart, cage)
-	if d > 170 or (depart.Z - cage.Z) * s > -1 then
-		return M.degager(p)
+	if d > (if t == Actions.Tirs.Normal then 170 else 260) or (depart.Z - cage.Z) * s > -1 then
+		return M.degager(p, nil, t.geste) -- trop loin pour viser : la balle part quand même devant
 	end
 	local talent = Config.talent(p.joueur, "Tir")
 	local gene = IA.gene(p.eq, p.pos)
-	local sigma = (0.5 + d * 0.019 + (if gene < 6 then 1.1 else 0) + math.max(0, force - 0.85) * 9) * (1 - talent) * (if p.joueur then 0.8 else 1.45)
+	local sigma = (0.5 + d * 0.019 + (if gene < 6 then 1.1 else 0) + math.max(0, force - 0.85) * 9) * (1 - talent) * (if p.joueur then 0.8 else 1.45) * t.sigma
+	force = t.force or force
+	y = t.y or y
+	if t.courbe then -- enroulé et trivela : l'effet dépend du côté visé
+		courbe = t.courbe * (if x >= 0 then 1 else -1)
+	end
 	local cible = V(x * (CAGE.demi - 1.4) + hasard(sigma), math.max(Balle.R + 0.2, y * (CAGE.hauteur - 1.6) + 1 + hasard(sigma * 0.55) + math.max(0, force - 0.88) * d * 0.09), cage.Z)
-	local vitesse = (Config.Tir.mini + (Config.Tir.maxi - Config.Tir.mini) * force) * (1 + talent * 0.4) * (if reprise then 0.78 else 1)
+	local vitesse = (Config.Tir.mini + (Config.Tir.maxi - Config.Tir.mini) * force) * (1 + talent * 0.4) * t.v
 	local spin = math.clamp(courbe, -1, 1) * 0.5 * s
-	lancer(p, Balle.viser(depart, cible, vitesse, spin), spin, "Tir")
+	if t.lob and not reprise and d > 9 then
+		spin = 0
+		lancer(p, Balle.lober(depart, V(cible.X, CAGE.hauteur * 0.45, cage.Z), 0.75 + d * 0.0125), 0, "Tir")
+	else
+		lancer(p, Balle.viser(depart, cible, vitesse, spin), spin, "Tir")
+	end
 	p.bilan.Tirs = (p.bilan.Tirs or 0) + 1
-	geste(p, if reprise then "Tete" else "Tir")
+	geste(p, t.geste)
+	if t.geste == "Ciseau" then
+		p.sol = M.t + 1
+	end
 	return true
 end
 -- Dégagement ou ballon en profondeur, droit devant
-function M.degager(p, dir)
+function M.degager(p, dir, g)
 	if not peutJouer(p) or b.o ~= p then
 		return false
 	end
@@ -4814,10 +4933,11 @@ function M.degager(p, dir)
 	local n = if p.poste == 1 then 125 else 85
 	local c = p.pos + u * n
 	lancer(p, Balle.lober(b.p, V(math.clamp(c.X, -W + 6, W - 6), 1, math.clamp(c.Z, -L + 6, L - 6)), 2.3), 0, "Passe")
-	geste(p, "Tir")
+	geste(p, g or "Tir")
 	return true
 end
-function M.passer(p, q, haut, dir)
+function M.passer(p, q, haut, dir, style)
+	local t = Actions.Passes[style] or Actions.Passes[if haut then "Centre" else "Sol"]
 	if not peutJouer(p) or b.o ~= p then
 		return false
 	end
@@ -4827,31 +4947,40 @@ function M.passer(p, q, haut, dir)
 		d = dist(q.pos, depart)
 		c = q.pos + q.vit * (if haut then 0.9 + d * 0.012 else d / (30 + d * 0.42)) * 0.85 + (if q.poste >= 7 and M.sens(p.eq) * (q.pos.Z - p.pos.Z) > 12 then V(0, 0, M.sens(p.eq) * 9) else Vector3.zero)
 	else
-		c = p.pos + dir * 50
+		c = p.pos + (dir or regard(p)) * 50
+	end
+	if t.devant then
+		c += V(0, 0, M.sens(p.eq) * t.devant)
 	end
 	c = V(math.clamp(c.X, -W + 3, W - 3), Balle.R, math.clamp(c.Z, -L + 3, L - 3))
 	d = math.max(6, dist(c, depart))
-	local sigma = d * 0.032 * (1 - Config.talent(p.joueur, "Passe")) * (if p.joueur then 0.7 else 1)
+	local sigma = d * 0.032 * (1 - Config.talent(p.joueur, "Passe")) * (if p.joueur then 0.7 else 1) * (t.sigma or 1)
 	c += V(hasard(sigma), 0, hasard(sigma))
 	if haut then
 		lancer(p, Balle.lober(depart, c, 0.9 + d * 0.012), 0, "Passe")
 	else
-		lancer(p, ((c - depart) * plat).Unit * math.min(92, 33 + d * 0.52), 0, "Passe")
+		lancer(p, ((c - depart) * plat).Unit * math.min(96, (33 + d * 0.52) * (t.v or 1)), 0, "Passe")
 	end
 	M.cible = q
-	geste(p, if b.haut then "Touche" else "Passe")
+	geste(p, if b.haut then "Touche" else t.geste)
+	if t.retour and q then
+		M.unedeux = { p = p, q = q, fin = M.t + 3.5 }
+		p.appel = M.t + 3
+	end
 	return true
 end
 local function pousser(p, dir, vitesse, duree)
 	p.elan, p.elanV, p.elanFin = dir, vitesse, M.t + duree
 end
--- `k` : bouton 1 à 3 pour une vraie personne, numéro du geste pour un robot
+-- `k` : nom du geste pour une vraie personne, son numéro pour un robot
 function M.crocheter(p, dir, k)
 	if b.o ~= p or b.mains or M.phase ~= "Jeu" or M.t < (p.crochet or 0) or M.t < (p.sol or 0) then
 		return
 	end
-	local g = if p.joueur then Dribbles.parId[p.joueur:GetAttribute("Drib" .. k)] else Dribbles.Liste[k]
-	g = g or Dribbles.Liste[1]
+	local g = if p.joueur then Dribbles.parId[k] else Dribbles.Liste[k]
+	if not g or (p.joueur and g.prix > 0 and not Donnees.possede(p.joueur, g.id)) then
+		return
+	end
 	p.crochet, p.abri = M.t + g.recharge - (if p.joueur then 0.1 else -0.6), M.t + g.abri
 	pousser(p, dir, g.v * (if p.joueur then 1 else 0.85), g.duree)
 	geste(p, g.id, dir)
@@ -4897,7 +5026,7 @@ function M.tacler(p)
 		return
 	end
 	local face = regard(o):Dot(((p.pos - o.pos) * plat + V(0.01, 0, 0)).Unit) -- 1 : on arrive de face
-	local chance = (if p.joueur then Config.Tacle.reussite else 0.32) + Config.talent(p.joueur, "Defense") - Config.talent(o.joueur, "Dribble") + (if face > 0.2 then 0.12 elseif face < -0.4 then -0.3 else 0)
+	local chance = (if p.joueur then Config.Tacle.reussite else 0.32) + Config.talent(p.joueur, "Defense") - Config.talent(o.joueur, "Dribble") + (if p.contenir and M.t < p.contenir then Actions.Defenses.Contenir.chance else 0) + (if face > 0.2 then 0.12 elseif face < -0.4 then -0.3 else 0)
 	if M.t > (o.abri or 0) and math.random() < chance then
 		o.bloque = M.t + 0.8
 		donner(p)
@@ -4919,6 +5048,54 @@ function M.glisser(p, dir)
 	p.tacle, p.glisse = M.t + Config.Glissade.recharge, { fin = M.t + Config.Glissade.duree, dir = dir }
 	pousser(p, dir, Config.Glissade.vitesse, Config.Glissade.duree)
 	geste(p, "Glissade", dir)
+end
+-- Charge à l'épaule : la balle saute, sans faute si on arrive de côté
+function M.epauler(p)
+	local a = Actions.Defenses.Epaule
+	if M.phase ~= "Jeu" or M.t < (p.tacle or 0) or M.t < (p.sol or 0) or b.o == p then
+		return
+	end
+	p.tacle = M.t + a.recharge
+	geste(p, "Epaule")
+	local o = b.o
+	if not o or o.eq == p.eq or b.mains or dist(o.pos, p.pos) > a.rayon then
+		return
+	end
+	local face = regard(o):Dot(((p.pos - o.pos) * plat + V(0.01, 0, 0)).Unit)
+	if M.t > (o.abri or 0) and math.random() < a.chance + Config.talent(p.joueur, "Defense") - Config.talent(o.joueur, "Dribble") then
+		local u = ((o.pos - p.pos) * plat + V(0.01, 0, 0)).Unit
+		o.bloque, o.sol = M.t + 0.9, M.t + 0.45
+		lancer(p, u * 20 + V(hasard(6), 3, hasard(6)), 0, "Contre")
+		geste(o, "Trompe", u)
+		if face < -0.55 and math.random() < 0.5 then
+			faute(p, o, false)
+		end
+	else
+		p.sol = M.t + 0.3
+	end
+end
+-- Tendre la jambe, contrer, boxer, sortir : pendant un instant on couvre plus de terrain
+function M.etendre(p, nom)
+	local a = Actions.Defenses[nom]
+	if M.phase ~= "Jeu" or M.t < (p.etend or 0) or M.t < (p.sol or 0) or b.o == p then
+		return
+	end
+	p.etend = M.t + a.recharge
+	p.large = { fin = M.t + a.duree, r = a.rayon, h = if nom == "Boxer" then 11 else 6 }
+	p.boxe = if nom == "Boxer" or nom == "Parade" then M.t + a.duree else nil
+	geste(p, if nom == "Sortie" then "Interception" else nom)
+end
+-- Loin devant, sans contrôler
+function M.liberer(p)
+	if b.o == p then
+		return M.degager(p)
+	end
+	if M.phase ~= "Jeu" or b.o or M.t < (p.sol or 0) or dist(b.p, p.pos) > 5.8 or b.p.Y > Config.Controle.tete then
+		return
+	end
+	local c = p.pos + V(hasard(14), 0, M.sens(p.eq) * 80)
+	lancer(p, Balle.lober(b.p, V(math.clamp(c.X, -W + 6, W - 6), 1, math.clamp(c.Z, -L + 6, L - 6)), 2.1), 0, "Contre")
+	geste(p, if b.p.Y > 4.6 then "Tete" else "Tir")
 end
 ------------------------------------------------ l'arbitre
 local arbitre = { but = V(12, 0, 0), occupe = 0 }
@@ -5127,7 +5304,7 @@ local function arreter(p, vitesse, ecart)
 		gagner(p, "Arret")
 		dire("Arret", { n = p.id })
 	end
-	if vitesse < 66 or math.random() < 0.45 then
+	if M.t >= (p.boxe or 0) and (vitesse < 66 or math.random() < 0.45) then
 		donner(p, true)
 	else -- repousse sur le côté
 		local s = M.sens(p.eq)
@@ -5157,8 +5334,12 @@ local function contacts(avant)
 			elseif M.cible == p then
 				rayon += 0.9
 			end
+			local tendu = p.large ~= nil and M.t < p.large.fin
+			if tendu then
+				rayon, haut = math.max(rayon, p.large.r), math.max(haut, p.large.h)
+			end
 			if d < rayon and pt.Y < haut and d < mieux then
-				if not gb then
+				if not gb and not tendu then
 					if vitesse > 60 and d > 2 then
 						continue -- trop rapide pour la contrôler
 					end
@@ -5666,21 +5847,38 @@ local ACTES = {
 	Tir = function(p, a)
 		local s = M.sens(p.eq)
 		local r = racine(p)
-		if b.o == p and not b.mains and M.phase == "Jeu" and r and regard(p):Dot(((V(0, 0, s * L) - p.pos) * plat).Unit) < -0.35 then
+		local simple = a.t == nil or a.t == "Normal" or a.t == "Rasant" or a.t == "Pointu"
+		if simple and b.o == p and not b.mains and M.phase == "Jeu" and r and regard(p):Dot(((V(0, 0, s * L) - p.pos) * plat).Unit) < -0.35 then
 			return M.degager(p) -- dos au but : il dégage
 		end
-		M.tirer(p, -s * nombre(a.x, -1.15, 1.15), nombre(a.y, 0, 1.1), nombre(a.f, 0, 1), -s * nombre(a.c, -1, 1))
+		M.tirer(p, -s * nombre(a.x, -1.15, 1.15), nombre(a.y, 0, 1.1), nombre(a.f, 0, 1), -s * nombre(a.c, -1, 1), if type(a.t) == "string" then a.t else nil)
 	end,
 	Passe = function(p, a)
 		local dir = direction(a.d) or regard(p)
-		if b.mains and p.poste == 1 and a.h then
+		local t = type(a.t) == "string" and Actions.Passes[a.t] or Actions.Passes.Sol
+		if b.mains and p.poste == 1 and t.haut then
 			return M.degager(p, dir)
+		end
+		if t.arriere then
+			dir = -regard(p)
 		end
 		local q, note = nil, 0
 		if b.o == p then
 			q, note = IA.receveur(p, dir)
+			if t.loin then -- ouverture : le plus avancé devant soi
+				local mieux = 40
+				for _, o in M.joueurs do
+					if o.eq == p.eq and o ~= p and o.pos and not M.horsJeu(o) then
+						local v = (o.pos - p.pos) * plat
+						local n = v.Magnitude * math.max(0, v.Unit:Dot(dir))
+						if v.Unit:Dot(dir) > 0.45 and v.Magnitude < 150 and n > mieux then
+							mieux, q, note = n, o, 0
+						end
+					end
+				end
+			end
 		end
-		M.passer(p, if note > -500 then q else nil, a.h == true, dir)
+		M.passer(p, if note > -500 then q else nil, t.haut == true, dir, if type(a.t) == "string" then a.t else nil)
 	end,
 	Tacle = function(p)
 		M.tacler(p)
@@ -5689,14 +5887,35 @@ local ACTES = {
 		M.glisser(p, direction(a.d) or regard(p))
 	end,
 	Crochet = function(p, a)
-		M.crocheter(p, direction(a.d) or regard(p), if a.k == 2 or a.k == 3 then a.k else 1)
+		M.crocheter(p, direction(a.d) or regard(p), if type(a.k) == "string" then a.k else "")
+	end,
+	Defense = function(p, a)
+		local n = a.n
+		if n == "Epaule" then
+			M.epauler(p)
+		elseif n == "Interception" or n == "Contre" then
+			M.etendre(p, n)
+		elseif (n == "Boxer" or n == "Sortie" or n == "Parade") and p.poste == 1 then
+			M.etendre(p, n)
+		elseif n == "Degager" then
+			M.liberer(p)
+		elseif n == "Contenir" then
+			p.contenir = if a.oui == true then M.t + 4 else nil
+		elseif n == "Renfort" and M.t > (p.renfort or 0) then
+			p.renfort = M.t + Actions.Defenses.Renfort.recharge
+			M.renfort = { eq = p.eq, fin = M.t + Actions.Defenses.Renfort.duree }
+			geste(p, "Appel")
+		end
 	end,
 	Plongeon = function(p, a)
 		local d = direction(a.d)
 		M.plonger(p, if d and math.abs(d.X) > 0.15 then math.sign(d.X) else math.sign(b.p.X - (p.pos or b.p).X + 0.01), a.h == true)
 	end,
-	Appel = function(p)
+	Appel = function(p, a)
 		if M.t > (p.finAppel or 0) then
+			if a.l == true and b.o and b.o.eq == p.eq and b.o ~= p and not b.o.joueur then -- « lance-moi » : la balle dans la course
+				M.unedeux = { p = p, q = b.o, fin = M.t + 2 }
+			end
 			p.appel, p.finAppel = M.t + 1.8, M.t + 2
 			geste(p, "Appel")
 		end
@@ -5993,7 +6212,7 @@ lancer()
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="251">
+      <Item class="ModuleScript" referent="252">
         <Properties>
           <string name="Name">Stade</string>
           <string name="Source"><![CDATA[-- Le stade : pelouse tondue, buts, bancs, deux anneaux de tribunes pleines, toit, écrans géants.
@@ -6339,27 +6558,27 @@ return Stade
       </Item>
     </Item>
   </Item>
-  <Item class="StarterGui" referent="252">
+  <Item class="StarterGui" referent="253">
     <Properties>
       <string name="Name">StarterGui</string>
       <token name="ScreenOrientation">2</token>
     </Properties>
   </Item>
-  <Item class="StarterPlayer" referent="253">
+  <Item class="StarterPlayer" referent="254">
     <Properties>
       <string name="Name">StarterPlayer</string>
       <float name="CharacterWalkSpeed">19</float>
       <bool name="EnableMouseLockOption">false</bool>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="254">
+    <Item class="StarterPlayerScripts" referent="255">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="Folder" referent="255">
+      <Item class="Folder" referent="256">
         <Properties>
           <string name="Name">Client</string>
         </Properties>
-        <Item class="ModuleScript" referent="256">
+        <Item class="ModuleScript" referent="257">
           <Properties>
             <string name="Name">Ballon</string>
             <string name="Source"><![CDATA[-- Le ballon à l'écran : chaque téléphone le calcule lui-même entre deux frappes, donc jamais de saccade.
@@ -6421,6 +6640,7 @@ function Ballon.recevoir(m)
 	end
 	if m.g then -- une vraie frappe, pas un simple rappel
 		effet = Config.article("Effet", m.e or "Blanc")
+		Ballon.feu, sillage.Lifetime, etincelles.Rate = nil, 0.34, 60
 		sillage.Color = ColorSequence.new(effet.c[1], effet.c[2])
 		etincelles.Color = ColorSequence.new(effet.c[1], effet.c[2])
 	end
@@ -6430,6 +6650,13 @@ function Ballon.recevoir(m)
 		ecart = Vector3.zero
 	end
 	Ballon.libre = m.o == 0
+end
+-- Boule de feu : après un tir surpuissant
+function Ballon.embraser()
+	Ballon.feu = os.clock() + 1.4
+	local c = if effet and effet.id ~= "Blanc" then effet.c else { Color3.fromRGB(255, 226, 120), Color3.fromRGB(255, 84, 24) }
+	sillage.Color, etincelles.Color = ColorSequence.new(c[1], c[2]), ColorSequence.new(c[1], c[2])
+	sillage.Lifetime, etincelles.Rate = 0.75, 170
 end
 function Ballon.placer(p) -- pour le ralenti
 	coeur.CFrame = CFrame.new(p) * rot
@@ -6481,13 +6708,14 @@ function Ballon.image(dt, corps)
 	ombre.Size = V(0.03, 1.9 + fond * 1.6, 1.9 + fond * 1.6)
 	local rapide = Ballon.libre and Ballon.vitesse > 48
 	sillage.Enabled = rapide
-	etincelles.Enabled = rapide and effet ~= nil and effet.id ~= "Blanc"
+	local feu = Ballon.feu ~= nil and os.clock() < Ballon.feu
+	etincelles.Enabled = (rapide and effet ~= nil and effet.id ~= "Blanc") or feu or Ballon.aura == true
 end
 return Ballon
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="257">
+        <Item class="ModuleScript" referent="258">
           <Properties>
             <string name="Name">Camera</string>
             <string name="Source"><![CDATA[-- Caméra : loin derrière le joueur, posée ; le doigt la tourne ; vue télé ; tour du stade pour le menu et les buts.
@@ -6496,7 +6724,8 @@ local Config = require(Shared:WaitForChild("Config"))
 local V = Vector3.new
 local plat = V(1, 0, 1)
 local L = Config.DemiLongueur
-local Camera = { mode = 1, secousse = 0, zoom = 0 }
+local Camera = { mode = 1, secousse = 0, zoom = 0, serre = 0 }
+local serre = 0 -- de 0 à 1 : la caméra se rapproche pendant la charge d'un tir
 Camera.Modes = { "CAMÉRA : JOUEUR", "CAMÉRA : TÉLÉ", "CAMÉRA : LIBRE" }
 local cam = workspace.CurrentCamera
 local sens = V(0, 0, 1)
@@ -6543,6 +6772,9 @@ function Camera.fixe(oeil, vise, dt, angle, v)
 end
 -- `r` : ma racine ; `avant` : +1 ou -1, sens d'attaque ; `balle` : position ; `mienne` : j'ai la balle
 function Camera.jeu(dt, r, avant, balle, mienne, course, gardien)
+	serre += (Camera.serre - serre) * math.min(1, dt * (if Camera.serre > serre then 5 else 3.2))
+	Camera.zoom *= math.exp(-dt * 3)
+	local vif = if serre > 0.05 or Camera.zoom > 1 then 9 else 2
 	if Camera.mode == 3 then
 		cam.CameraType = Enum.CameraType.Custom
 		champ += (70 - champ) * math.min(1, dt * 5)
@@ -6553,7 +6785,7 @@ function Camera.jeu(dt, r, avant, balle, mienne, course, gardien)
 	local ici = r.CFrame.Position * plat
 	if Camera.mode == 2 then
 		local vise = ici:Lerp(balle * plat, 0.45)
-		champ += (44 - champ) * math.min(1, dt * 5)
+		champ += (44 - 12 * serre + Camera.zoom - champ) * math.min(1, dt * math.max(5, vif))
 		aller(CFrame.lookAt(V(Config.DemiLargeur + 6 + ici.X * 0.2, 52, math.clamp(vise.Z, -L + 30, L - 30)), vise + V(-4, 0, 0)), vitesse(5), dt)
 		return
 	end
@@ -6579,11 +6811,16 @@ function Camera.jeu(dt, r, avant, balle, mienne, course, gardien)
 		end
 	end
 	local loin, haut = if gardien then 19 else 25, if gardien then 13 else 11
+	loin, haut = loin * (1 - 0.52 * serre), haut * (1 - 0.55 * serre)
 	local vise = ici + V(0, 4, 0) + sens * 20
-	champ += ((if course then 65 else 61) + Camera.zoom - champ) * math.min(1, dt * 2)
+	champ += ((if course then 65 else 61) + Camera.zoom - 15 * serre - champ) * math.min(1, dt * vif)
 	suivi = if Camera.net or not suivi then ici else suivi:Lerp(ici, 1 - math.exp(-dt * 7))
 	local ecart = suivi - ici
 	aller(CFrame.lookAt(suivi - sens * loin + V(0, haut, 0), vise + ecart), vitesse(14), dt)
+end
+-- La frappe part : la vue s'ouvre d'un coup et tremble
+function Camera.choc()
+	Camera.serre, serre, Camera.zoom, Camera.secousse = 0, 0.25, 26, 1.1
 end
 -- Glisser le doigt sur la pelouse tourne la vue
 function Camera.glisser(dx)
@@ -6593,7 +6830,7 @@ return Camera
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="258">
+        <Item class="ModuleScript" referent="259">
           <Properties>
             <string name="Name">Gestes</string>
             <string name="Source"><![CDATA[-- Les gestes des footballeurs : articulations animées par-dessus la course.
@@ -6624,6 +6861,26 @@ Gestes.Liste = {
 	Sombrero = { 0.7, { 0.12, { RightShoulder = { -10, 0, 42 }, LeftShoulder = { 20, 0, -42 }, RightElbow = { 35, 0, 0 }, LeftElbow = { 30, 0, 0 }, Root = { 6, 0, 0 }, RightHip = { 20, 0, 0 }, RightKnee = { -20, 0, 0 }, LeftKnee = { -30, 0, 0 }, haut = -0.25 } }, { 0.24, { RightShoulder = { -10, 0, 42 }, LeftShoulder = { 20, 0, -42 }, RightElbow = { 35, 0, 0 }, LeftElbow = { 30, 0, 0 }, Root = { 10, 0, 0 }, RightHip = { 82, 0, 0 }, RightKnee = { -25, 0, 0 }, LeftKnee = { -12, 0, 0 }, Neck = { 18, 0, 0 }, haut = 0.15 } }, { 0.5, { RightShoulder = { -10, 0, 42 }, LeftShoulder = { 20, 0, -42 }, RightElbow = { 35, 0, 0 }, LeftElbow = { 30, 0, 0 }, Root = { -12, -40, 0 }, Neck = { 26, 0, 0 }, LeftHip = { 40, 0, 0 }, LeftKnee = { -45, 0, 0 }, RightKnee = { -25, 0, 0 } } } },
 	Toupie = { 0.8, { 0.2, { RightShoulder = { -10, 0, 42 }, LeftShoulder = { 20, 0, -42 }, RightElbow = { 35, 0, 0 }, LeftElbow = { 30, 0, 0 }, Root = { -8, -190, -8 }, RightHip = { 24, 0, 0 }, RightKnee = { -50, 0, 0 }, LeftKnee = { -30, 0, 0 }, haut = -0.35 } }, { 0.4, { RightShoulder = { -10, 0, 42 }, LeftShoulder = { 20, 0, -42 }, RightElbow = { 35, 0, 0 }, LeftElbow = { 30, 0, 0 }, Root = { -10, -370, 8 }, LeftHip = { 24, 0, 0 }, LeftKnee = { -50, 0, 0 }, RightKnee = { -30, 0, 0 }, haut = -0.35 } }, { 0.6, { RightShoulder = { -10, 0, 42 }, LeftShoulder = { 20, 0, -42 }, RightElbow = { 35, 0, 0 }, LeftElbow = { 30, 0, 0 }, Root = { -8, -560, -8 }, RightHip = { 24, 0, 0 }, RightKnee = { -50, 0, 0 }, LeftKnee = { -30, 0, 0 }, haut = -0.3 } }, { 0.79, { RightShoulder = { -10, 0, 42 }, LeftShoulder = { 20, 0, -42 }, RightElbow = { 35, 0, 0 }, LeftElbow = { 30, 0, 0 }, Root = { 0, -720, 0 } } } },
 	ArcEnCiel = { 0.78, { 0.12, { RightShoulder = { -10, 0, 42 }, LeftShoulder = { 20, 0, -42 }, RightElbow = { 35, 0, 0 }, LeftElbow = { 30, 0, 0 }, Root = { -10, 0, 0 }, RightHip = { 30, 0, 0 }, RightKnee = { -20, 0, 0 }, LeftHip = { -12, 0, 0 }, LeftKnee = { -25, 0, 0 }, haut = -0.2 } }, { 0.28, { RightShoulder = { -40, 0, 55 }, LeftShoulder = { -40, 0, -55 }, RightElbow = { 35, 0, 0 }, LeftElbow = { 30, 0, 0 }, Root = { -26, 0, 0 }, Waist = { -10, 0, 0 }, RightHip = { -20, 0, 0 }, RightKnee = { -115, 0, 0 }, LeftHip = { -10, 0, 0 }, LeftKnee = { -105, 0, 0 }, haut = 1 } }, { 0.52, { RightShoulder = { -10, 0, 42 }, LeftShoulder = { 20, 0, -42 }, RightElbow = { 35, 0, 0 }, LeftElbow = { 30, 0, 0 }, Root = { -12, 0, 0 }, Neck = { 24, 0, 0 }, RightHip = { 40, 0, 0 }, RightKnee = { -40, 0, 0 } } } },
+	-- Frappes et passes spéciales
+	Puissant = { 0.95, { 0.16, { RightHip = { -78, 0, 8 }, RightKnee = { -105, 0, 0 }, LeftKnee = { -22, 0, 0 }, Waist = { 16, -34, 0 }, LeftShoulder = { 70, 0, -80 }, RightShoulder = { -62, 0, 40 }, Root = { 14, 0, 6 } } }, { 0.3, { RightHip = { 104, 0, 0 }, RightKnee = { -4, 0, 0 }, Waist = { -30, 38, 0 }, LeftShoulder = { -52, 0, -62 }, RightShoulder = { 74, 0, 34 }, Root = { 14, 0, 4 }, haut = 0.9 } }, { 0.55, { RightHip = { 72, 0, 0 }, RightKnee = { -20, 0, 0 }, Waist = { -22, 26, 0 }, LeftShoulder = { -40, 0, -50 }, RightShoulder = { 50, 0, 40 }, Root = { -8, 0, 0 }, haut = 0.2 } } },
+	Enroule = { 0.7, { 0.12, { RightHip = { -42, 30, 18 }, RightKnee = { -70, 0, 0 }, Waist = { 6, -26, 0 }, LeftShoulder = { 30, 0, -74 }, RightShoulder = { -30, 0, 34 }, Root = { 2, 0, 14 } } }, { 0.26, { RightHip = { 62, 48, -18 }, RightKnee = { -14, 0, 0 }, Waist = { -10, 30, 0 }, LeftShoulder = { -20, 0, -70 }, RightShoulder = { 30, 0, 44 }, Root = { 4, 14, 12 }, haut = 0.15 } } },
+	Trivela = { 0.7, { 0.12, { RightHip = { -46, -25, -12 }, RightKnee = { -80, 0, 0 }, Waist = { 8, -14, 0 }, LeftShoulder = { 40, 0, -60 }, RightShoulder = { -40, 0, 26 }, Root = { 4, 0, -10 } } }, { 0.26, { RightHip = { 70, -46, 24 }, RightKnee = { -10, 0, 0 }, Waist = { -14, -20, 0 }, LeftShoulder = { -30, 0, -60 }, RightShoulder = { 40, 0, 60 }, Root = { 6, -10, -12 }, haut = 0.25 } } },
+	Pique = { 0.55, { 0.09, { RightHip = { -26, 0, 0 }, RightKnee = { -60, 0, 0 }, Waist = { 6, 0, 0 }, Root = { 6, 0, 0 } } }, { 0.2, { RightHip = { 38, 0, 0 }, RightKnee = { -46, 0, 0 }, Root = { 16, 0, 0 }, Waist = { 6, 0, 0 }, LeftShoulder = { -20, 0, -50 }, RightShoulder = { 20, 0, 50 } } } },
+	Pointu = { 0.4, { 0.06, { RightHip = { -34, 0, 0 }, RightKnee = { -70, 0, 0 } } }, { 0.14, { RightHip = { 66, 0, 0 }, RightKnee = { -2, 0, 0 }, Waist = { -12, 8, 0 }, LeftShoulder = { -30, 0, -36 }, RightShoulder = { 34, 0, 24 } } } },
+	RabonaTir = { 0.75, { 0.14, { RightHip = { -58, 0, -10 }, RightKnee = { -70, 0, 0 }, LeftHip = { 18, 0, 10 }, LeftKnee = { -26, 0, 0 }, Waist = { 0, 24, 0 }, LeftShoulder = { 50, 0, -76 }, RightShoulder = { -20, 0, 70 }, Root = { 0, 0, -16 } } }, { 0.3, { RightHip = { -14, 0, -52 }, RightKnee = { -34, 0, 0 }, LeftHip = { 26, 0, 14 }, LeftKnee = { -30, 0, 0 }, Waist = { 4, -26, 0 }, LeftShoulder = { 20, 0, -92 }, RightShoulder = { 30, 0, 84 }, Root = { 8, 0, -22 }, haut = -0.15 } } },
+	Talonnade = { 0.5, { 0.09, { RightHip = { 40, 0, 0 }, RightKnee = { -20, 0, 0 }, Waist = { -6, 0, 0 } } }, { 0.2, { RightHip = { -34, 0, 0 }, RightKnee = { -72, 0, 0 }, Waist = { -14, -16, 0 }, LeftShoulder = { 36, 0, -36 }, RightShoulder = { -26, 0, 36 }, Neck = { 0, -30, 0 } } } },
+	Ciseau = { 1.35, { 0.16, { Root = { 40, 0, 0 }, LeftHip = { 80, 0, 0 }, LeftKnee = { -40, 0, 0 }, RightHip = { 10, 0, 0 }, RightKnee = { -70, 0, 0 }, RightShoulder = { -40, 0, 70 }, LeftShoulder = { -40, 0, -70 }, haut = 1.6 } }, { 0.34, { Root = { 104, 0, 0 }, RightHip = { 88, 0, 0 }, RightKnee = { -6, 0, 0 }, LeftHip = { 14, 0, 0 }, LeftKnee = { -50, 0, 0 }, RightShoulder = { -60, 0, 60 }, LeftShoulder = { -60, 0, -60 }, haut = 2.7 } }, { 0.62, { Root = { 86, 0, 0 }, RightHip = { 40, 0, 0 }, RightKnee = { -40, 0, 0 }, LeftHip = { 30, 0, 0 }, LeftKnee = { -60, 0, 0 }, RightShoulder = { -50, 0, 40 }, LeftShoulder = { -50, 0, -40 }, haut = -1.7 } }, { 0.95, { Root = { 80, 0, 0 }, RightHip = { 50, 0, 0 }, RightKnee = { -60, 0, 0 }, LeftHip = { 40, 0, 0 }, LeftKnee = { -70, 0, 0 }, haut = -1.7 } } },
+	-- Défense
+	Epaule = { 0.5, { 0.12, { Root = { -8, 26, -26 }, Waist = { -6, 18, -8 }, RightShoulder = { 14, 0, -4 }, RightElbow = { 84, 0, 0 }, LeftShoulder = { 40, 0, -46 }, LeftElbow = { 40, 0, 0 }, RightHip = { 24, 0, 14 }, LeftKnee = { -38, 0, 0 }, haut = -0.2 } }, { 0.3, { Root = { -4, 16, -14 }, RightElbow = { 70, 0, 0 } } } },
+	Interception = { 0.6, { 0.14, { Root = { -14, 0, 0 }, RightHip = { 78, 0, 10 }, RightKnee = { -4, 0, 0 }, LeftHip = { -34, 0, 0 }, LeftKnee = { -52, 0, 0 }, LeftShoulder = { 46, 0, -50 }, RightShoulder = { -44, 0, 44 }, haut = -0.8 } }, { 0.36, { Root = { -10, 0, 0 }, RightHip = { 70, 0, 8 }, RightKnee = { -10, 0, 0 }, LeftHip = { -26, 0, 0 }, LeftKnee = { -56, 0, 0 }, haut = -0.7 } } },
+	Contre = { 0.8, { 0.12, { RightHip = { 26, 0, 44 }, LeftHip = { 14, 0, -34 }, RightKnee = { -14, 0, 0 }, LeftKnee = { -30, 0, 0 }, RightShoulder = { -36, 0, 10 }, LeftShoulder = { -36, 0, -10 }, RightElbow = { 60, 0, 0 }, LeftElbow = { 60, 0, 0 }, Waist = { -8, 0, 0 }, haut = -0.75 } }, { 0.6, { RightHip = { 26, 0, 44 }, LeftHip = { 14, 0, -34 }, RightKnee = { -14, 0, 0 }, LeftKnee = { -30, 0, 0 }, RightShoulder = { -36, 0, 10 }, LeftShoulder = { -36, 0, -10 }, haut = -0.75 } } },
+	Boxer = { 0.75, { 0.12, { RightShoulder = { 120, 0, 0 }, LeftShoulder = { 120, 0, 0 }, RightElbow = { 90, 0, 0 }, LeftElbow = { 90, 0, 0 }, RightKnee = { -50, 0, 0 }, haut = 0.8 } }, { 0.26, { RightShoulder = { 158, 0, -8 }, LeftShoulder = { 158, 0, 8 }, RightElbow = { 4, 0, 0 }, LeftElbow = { 4, 0, 0 }, RightKnee = { -60, 0, 0 }, RightHip = { 40, 0, 0 }, haut = 2.4 } }, { 0.45, { RightShoulder = { 150, 0, -8 }, LeftShoulder = { 150, 0, 8 }, haut = 1.4 } } },
+	Parade = { 0.8, { 0.1, { RightHip = { 40, 0, 62 }, RightKnee = { -4, 0, 0 }, LeftHip = { 20, 0, -10 }, LeftKnee = { -96, 0, 0 }, RightShoulder = { 20, 0, 74 }, LeftShoulder = { 20, 0, -74 }, haut = -1.15 } }, { 0.55, { RightHip = { 40, 0, 62 }, LeftHip = { 20, 0, -10 }, LeftKnee = { -96, 0, 0 }, RightShoulder = { 20, 0, 74 }, LeftShoulder = { 20, 0, -74 }, haut = -1.15 } } },
+	-- Nouveaux dribbles
+	Rabona = { 0.6, { 0.14, { RightShoulder = { -10, 0, 42 }, LeftShoulder = { 20, 0, -42 }, RightElbow = { 35, 0, 0 }, LeftElbow = { 30, 0, 0 }, Root = { -4, 0, 12 }, RightHip = { -48, 0, -14 }, RightKnee = { -64, 0, 0 }, LeftKnee = { -30, 0, 0 }, Waist = { 0, 20, 0 }, haut = -0.2 } }, { 0.28, { RightShoulder = { -10, 0, 42 }, LeftShoulder = { 20, 0, -42 }, RightElbow = { 35, 0, 0 }, LeftElbow = { 30, 0, 0 }, Root = { -2, 0, -16 }, RightHip = { -12, 0, -50 }, RightKnee = { -40, 0, 0 }, LeftHip = { 22, 0, 12 }, LeftKnee = { -36, 0, 0 }, Waist = { 2, -22, 0 }, haut = -0.25 } }, { 0.42, { RightShoulder = { -10, 0, 42 }, LeftShoulder = { 20, 0, -42 }, RightElbow = { 35, 0, 0 }, LeftElbow = { 30, 0, 0 }, Root = { -10, 0, -10 }, RightHip = { 30, 0, 24 }, LeftKnee = { -40, 0, 0 }, haut = -0.2 } } },
+	FeinteCorps = { 0.46, { 0.13, { RightShoulder = { -10, 0, 42 }, LeftShoulder = { 20, 0, -42 }, RightElbow = { 35, 0, 0 }, LeftElbow = { 30, 0, 0 }, Root = { -8, 0, 26 }, Waist = { -6, 24, 12 }, Neck = { 0, 20, 0 }, LeftHip = { 14, 0, -26 }, LeftKnee = { -46, 0, 0 }, haut = -0.5 } }, { 0.3, { RightShoulder = { -10, 0, 42 }, LeftShoulder = { 20, 0, -42 }, RightElbow = { 35, 0, 0 }, LeftElbow = { 30, 0, 0 }, Root = { -14, 0, -20 }, Waist = { -6, -18, -8 }, RightHip = { 36, 0, 18 }, LeftKnee = { -30, 0, 0 }, haut = -0.25 } } },
+	Elastico = { 0.5, { 0.1, { RightShoulder = { -10, 0, 42 }, LeftShoulder = { 20, 0, -42 }, RightElbow = { 35, 0, 0 }, LeftElbow = { 30, 0, 0 }, Root = { -6, 0, -14 }, RightHip = { 40, 0, 46 }, RightKnee = { -16, 0, 0 }, LeftKnee = { -40, 0, 0 }, haut = -0.35 } }, { 0.2, { RightShoulder = { -10, 0, 42 }, LeftShoulder = { 20, 0, -42 }, RightElbow = { 35, 0, 0 }, LeftElbow = { 30, 0, 0 }, Root = { -6, 0, 18 }, RightHip = { 46, 0, -30 }, RightKnee = { -20, 0, 0 }, LeftKnee = { -44, 0, 0 }, Waist = { -4, -20, 0 }, haut = -0.4 } }, { 0.34, { RightShoulder = { -10, 0, 42 }, LeftShoulder = { 20, 0, -42 }, RightElbow = { 35, 0, 0 }, LeftElbow = { 30, 0, 0 }, Root = { -16, 0, 14 }, LeftHip = { 50, 0, -10 }, LeftKnee = { -40, 0, 0 }, RightHip = { -24, 0, 0 } } } },
+	Talon = { 0.56, { 0.12, { RightShoulder = { -10, 0, 42 }, LeftShoulder = { 20, 0, -42 }, RightElbow = { 35, 0, 0 }, LeftElbow = { 30, 0, 0 }, Root = { -10, 0, 0 }, RightHip = { 44, 0, -10 }, RightKnee = { -20, 0, 0 }, LeftKnee = { -30, 0, 0 } } }, { 0.24, { RightShoulder = { -10, 0, 42 }, LeftShoulder = { 20, 0, -42 }, RightElbow = { 35, 0, 0 }, LeftElbow = { 30, 0, 0 }, Root = { -20, 0, 0 }, RightHip = { -40, 0, -16 }, RightKnee = { -96, 0, 0 }, LeftHip = { 30, 0, 0 }, LeftKnee = { -40, 0, 0 }, haut = 0.2 } }, { 0.4, { RightShoulder = { -10, 0, 42 }, LeftShoulder = { 20, 0, -42 }, RightElbow = { 35, 0, 0 }, LeftElbow = { 30, 0, 0 }, Root = { -18, 0, 0 }, LeftHip = { -30, 0, 0 }, RightHip = { 56, 0, 0 }, RightKnee = { -50, 0, 0 } } } },
 	-- Le défenseur dans le vent, le fautif qui proteste
 	Trompe = { 0.95, { 0.18, { Root = { -4, 0, 28 }, RightHip = { 10, 0, 30 }, LeftHip = { 20, 0, 14 }, LeftKnee = { -50, 0, 0 }, RightShoulder = { 30, 0, 95 }, LeftShoulder = { -20, 0, -60 }, haut = -0.5 } }, { 0.45, { Root = { -30, 0, 20 }, RightHip = { 40, 0, 14 }, RightKnee = { -80, 0, 0 }, LeftHip = { -10, 0, 0 }, LeftKnee = { -70, 0, 0 }, RightShoulder = { 80, 0, 30 }, LeftShoulder = { 60, 0, -30 }, haut = -1.1 } }, { 0.75, { Root = { -14, 0, 6 }, RightHip = { 20, 0, 0 }, RightKnee = { -50, 0, 0 }, LeftKnee = { -40, 0, 0 }, haut = -0.5 } } },
 	Proteste = { 2.4, { 0.3, { RightShoulder = { 38, 0, 52 }, LeftShoulder = { 38, 0, -52 }, RightElbow = { 62, 0, 0 }, LeftElbow = { 62, 0, 0 }, Neck = { 8, -14, 0 } } }, { 1, { RightShoulder = { 52, 0, 40 }, LeftShoulder = { 52, 0, -40 }, RightElbow = { 80, 0, 0 }, LeftElbow = { 80, 0, 0 }, Neck = { 4, 16, 0 } } }, { 1.7, { RightShoulder = { 148, 0, -32 }, LeftShoulder = { 148, 0, 32 }, RightElbow = { 95, 0, 0 }, LeftElbow = { 95, 0, 0 }, Neck = { -24, 0, 0 } } }, { 2.1, { RightShoulder = { 148, 0, -32 }, LeftShoulder = { 148, 0, 32 }, RightElbow = { 95, 0, 0 }, LeftElbow = { 95, 0, 0 }, Neck = { -26, 0, 0 } } } },
@@ -6642,7 +6899,7 @@ Gestes.Liste = {
 	Roi = { 4.6, { 0.4, { RightShoulder = { 18, 0, 62 }, LeftShoulder = { 18, 0, -62 }, RightElbow = { 20, 0, 0 }, LeftElbow = { 20, 0, 0 }, Neck = { 14, 0, 0 }, Waist = { 8, 0, 0 } } }, { 3.8, { RightShoulder = { 24, 0, 70 }, LeftShoulder = { 24, 0, -70 }, Neck = { 18, 0, 0 }, Waist = { 10, 0, 0 } } } },
 }
 local MIROIR = {}
-for _, n in { "Roulette", "Crochet", "Passement", "Croqueta", "Rateau", "FeinteFrappe", "PetitPont", "Virgule", "GrandPont", "Sombrero", "Toupie", "ArcEnCiel", "Trompe" } do
+for _, n in { "Roulette", "Crochet", "Passement", "Croqueta", "Rateau", "FeinteFrappe", "PetitPont", "Virgule", "GrandPont", "Sombrero", "Toupie", "ArcEnCiel", "Trompe", "Rabona", "FeinteCorps", "Elastico", "Epaule", "Parade" } do
 	MIROIR[n] = true
 end
 Gestes.Joies = { Bras = true, Genoux = true, Avion = true, Salto = true, Roi = true }
@@ -6813,7 +7070,7 @@ return Gestes
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="259">
+        <Item class="ModuleScript" referent="260">
           <Properties>
             <string name="Name">Interface</string>
             <string name="Source"><![CDATA[-- Pendant le match : tableau d'affichage, radar, boutons, jauges, annonces.
@@ -6832,7 +7089,7 @@ local echelle = creer("UIScale", { Scale = 1 }, nil)
 local toile = cadre(gui, { Name = "Match", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false })
 echelle.Parent = toile
 function I.ajuster(vue)
-	local k = math.clamp(vue.Y / 390, 0.85, 2.1)
+	local k = math.clamp(math.min(vue.Y / 390, vue.X / 760), 0.8, 2.1)
 	echelle.Scale = k
 	toile.Size = UDim2.fromScale(1 / k, 1 / k)
 	return k
@@ -6868,7 +7125,7 @@ function I.tableau()
 end
 
 ------------------------------------------------ radar
-local radar = cadre(toile, { Name = "Radar", AnchorPoint = Vector2.new(0.5, 1), Position = U(0.5, 0, 1, -26), Size = O(116, 66), BackgroundColor3 = Color3.fromRGB(10, 22, 16), BackgroundTransparency = 0.55 })
+local radar = cadre(toile, { Name = "Radar", AnchorPoint = Vector2.new(1, 0), Position = U(1, -14, 0, 48), Size = O(130, 74), BackgroundColor3 = Color3.fromRGB(10, 22, 16), BackgroundTransparency = 0.55 })
 Style.arrondir(radar, 5)
 Style.contour(radar, Style.Blanc, 1, 0.55)
 cadre(radar, { Position = UDim2.fromScale(0.5, 0), Size = U(0, 1, 1, 0), BackgroundColor3 = Style.Blanc, BackgroundTransparency = 0.6 })
@@ -6908,57 +7165,93 @@ end
 ------------------------------------------------ boutons d'action
 I.boutons = {}
 local function rond(nom, t, position, touche)
-	local b = creer("ImageButton", { Name = nom, AnchorPoint = Vector2.new(0.5, 0.5), Position = position, Size = O(t, t), BackgroundColor3 = Style.Nuit, BackgroundTransparency = 0.55, BorderSizePixel = 0, AutoButtonColor = false, Image = "" }, toile)
+	local b = creer("ImageButton", { Name = nom, AnchorPoint = Vector2.new(0.5, 0.5), Position = position, Size = O(t, t), BackgroundColor3 = Style.Nuit, BackgroundTransparency = 0.42, BorderSizePixel = 0, AutoButtonColor = false, Image = "" }, toile)
 	Style.arrondir(b, "rond")
 	local bord = Style.contour(b, Style.Blanc, 1.5, 0.35)
-	local ic = Style.icone(b, "Tir", { Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromScale(0.5, 0.5) })
-	local mot = texte(b, { Name = "Mot", AnchorPoint = Vector2.new(0.5, 1), Position = U(0.5, 0, 1, -t * 0.12), Size = U(1.4, 0, 0, 12), FontFace = Style.Titre, TextSize = math.max(10, t * 0.145) })
+	local ic = Style.icone(b, "Tir", { Position = UDim2.fromScale(0.5, 0.42), Size = if nom == "Sprint" then UDim2.fromScale(0.5, 0.5) else UDim2.fromScale(0.64, 0.64) })
+	local mot = texte(b, { Name = "Mot", AnchorPoint = Vector2.new(0.5, 1), Position = U(0.5, 0, 1, if nom == "Sprint" then -t * 0.12 else -3), Size = U(1.4, 0, 0, 12), FontFace = Style.Titre, TextSize = math.max(10, t * 0.15), TextStrokeTransparency = 0.35, TextStrokeColor3 = Style.Nuit, ZIndex = 3 })
+	local compte = texte(b, { Name = "Compte", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = O(40, 26), FontFace = Style.Titre, TextSize = 22, Visible = false, ZIndex = 4 })
 	local aide = texte(b, { Name = "Touche", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.85, 0.12), Size = O(24, 18), BackgroundTransparency = 0, BackgroundColor3 = Style.Blanc, TextColor3 = Style.Nuit, FontFace = Style.Titre, TextSize = 12, Text = touche, Visible = false })
 	Style.arrondir(aide, 4)
-	local r = { b = b, bord = bord, icone = ic, mot = mot, aide = aide, t = t }
+	local r = { b = b, bord = bord, icone = ic, mot = mot, aide = aide, compte = compte, t = t }
 	I.boutons[nom] = r
 	return r
 end
-rond("A1", 80, U(1, -60, 1, -60), "CLIC")
-rond("A2", 64, U(1, -140, 1, -46), "E")
-rond("A3", 54, U(1, -122, 1, -112), "A")
-rond("A4", 54, U(1, -54, 1, -136), "F")
-rond("A5", 46, U(1, -110, 1, -170), "2")
-rond("A6", 46, U(1, -44, 1, -196), "3")
-rond("Sprint", 52, U(1, -206, 1, -36), "MAJ")
-local ACTES = {
-	Dribble2 = { "DRIBBLE", "Dribble", Style.Or }, Dribble3 = { "DRIBBLE", "Dribble", Style.Or },
-	Tir = { "TIR", "Tir", Style.Vif }, Passe = { "PASSE", "Passe", Style.Cyan }, Centre = { "CENTRE", "Centre", Style.Cyan }, Crochet = { "DRIBBLE", "Dribble", Style.Or },
-	Tacle = { "TACLE", "Tacle", Style.Rouge }, Glissade = { "GLISSADE", "Glissade", Style.Rouge }, Appel = { "APPEL", "Maillot", Style.Cyan }, Reprise = { "REPRISE", "Tir", Style.Vif }, Plongeon = { "PLONGEON", "Gant", Style.Or }, Degage = { "DÉGAGE", "Centre", Style.Vif },
-}
+rond("A1", 82, U(1, -58, 1, -58), "CLIC")
+rond("A2", 60, U(1, -138, 1, -42), "E")
+rond("A3", 56, U(1, -124, 1, -112), "1")
+rond("A4", 56, U(1, -52, 1, -139), "2")
+rond("A5", 50, U(1, -202, 1, -38), "3")
+rond("A6", 50, U(1, -190, 1, -100), "4")
+rond("A7", 50, U(1, -128, 1, -177), "5")
+rond("A8", 50, U(1, -54, 1, -204), "6")
+rond("A9", 50, U(1, -190, 1, -164), "7")
+rond("Sprint", 50, U(1, -262, 1, -34), "MAJ")
+local Actions = require(Shared:WaitForChild("Actions"))
 local Dribbles = require(Shared:WaitForChild("Dribbles"))
-local DRIB = { Crochet = 1, Dribble2 = 2, Dribble3 = 3 }
--- Recharge : le bouton se voile
-function I.recharge(nom, oui)
-	I.boutons[nom].icone.ImageTransparency = if oui then 0.6 else 0
+-- Les familles : un onglet choisit la grille de boutons
+I.Familles = { "TIR", "PASSE", "DRIBBLE", "DEFENSE" }
+local FAMILLES = { TIR = { "TIR", "Tir", Style.Vif }, PASSE = { "PASSE", "Passe", Style.Cyan }, DRIBBLE = { "DRIBBLE", "Dribble", Style.Or }, DEFENSE = { "DÉFENSE", "Tacle", Style.Rouge } }
+I.onglets = {}
+for i, id in I.Familles do
+	local f = FAMILLES[id]
+	local b = creer("TextButton", { Name = "Famille" .. id, AnchorPoint = Vector2.new(0.5, 1), Position = U(0.5, (i - 2.5) * 66 - 47, 1, -12), Size = O(62, 30), BackgroundColor3 = Style.Nuit, BackgroundTransparency = 0.35, BorderSizePixel = 0, AutoButtonColor = false, Text = "" }, toile)
+	Style.arrondir(b, 6)
+	local ic = Style.icone(b, f[2], { Position = U(0, 11, 0.5, 0), Size = O(15, 15), ImageColor3 = f[3] })
+	local m = texte(b, { Name = "Mot", Position = O(19, 0), Size = U(1, -21, 1, 0), FontFace = Style.Titre, TextSize = 12, Text = T(f[1]) })
+	local page = texte(b, { Name = "Page", AnchorPoint = Vector2.new(1, 0), Position = U(1, -3, 0, 1), Size = O(20, 9), TextSize = 8, TextXAlignment = Enum.TextXAlignment.Right, Visible = false })
+	I.onglets[id] = { b = b, icone = ic, mot = m, page = page, bord = Style.contour(b, f[3], 1.5, 0.2), couleur = f[3] }
 end
--- Donne un rôle à chaque bouton ; nil le cache
-function I.roles(liste)
-	for i = 1, 6 do
-		local r, acte = I.boutons["A" .. i], liste[i]
-		if r.acte ~= acte or r.b.Visible ~= (acte ~= nil) then
-			r.acte, r.b.Visible = acte, acte ~= nil
+function I.famille(choisie, dispo, page)
+	for id, o in I.onglets do
+		local oui, la = id == choisie, dispo[id] == true
+		o.libre = la
+		o.b.BackgroundColor3, o.b.BackgroundTransparency = if oui then o.couleur else Style.Nuit, if oui then 0.05 elseif la then 0.35 else 0.65
+		o.mot.TextColor3, o.icone.ImageColor3 = if oui then Style.Nuit else Style.Blanc, if oui then Style.Nuit else o.couleur
+		o.mot.TextTransparency, o.icone.ImageTransparency = if la then 0 else 0.6, if la then 0 else 0.6
+		o.bord.Enabled = la and not oui
+		o.page.Visible = oui and page ~= nil
+		if page then
+			o.page.Text, o.page.TextColor3 = page, Style.Nuit
+		end
+	end
+end
+-- `id` : T:tir, P:passe, D:dribble, F:défense. Rend mot, couleur, dessin
+local SOURCES = { T = { Actions.Tirs, Style.Vif }, P = { Actions.Passes, Style.Cyan }, F = { Actions.Defenses, Style.Rouge } }
+local function decrire(id)
+	local genre, nom = string.sub(id, 1, 1), string.sub(id, 3)
+	if genre == "D" then
+		local d = Dribbles.parId[nom]
+		return Style.majuscules(T(d.court)), Style.Or, nom
+	end
+	local s = SOURCES[genre]
+	return T(s[1][nom].mot), if nom == "Appel" or nom == "AppelLoin" then Style.Cyan elseif nom == "Puissant" then Style.Or else s[2], nom
+end
+-- Remplit les neuf boutons ; false en cache un. `ferme[id]` : geste pas encore acheté
+function I.grille(liste, ferme)
+	for i = 1, 9 do
+		local r, acte = I.boutons["A" .. i], liste[i] or nil
+		local clos = acte ~= nil and ferme ~= nil and ferme[acte] == true
+		if r.acte ~= acte or r.clos ~= clos or r.b.Visible ~= (acte ~= nil) then
+			r.acte, r.clos, r.b.Visible = acte, clos, acte ~= nil
 			if acte then
-				local a = ACTES[acte]
-				r.mot.Text, r.icone.ImageColor3 = T(a[1]), a[3]
-				Style.changerIcone(r.icone, a[2])
+				local mot, couleur, dessin = decrire(acte)
+				r.mot.Text, r.mot.TextColor3 = mot, if clos then Style.Gris else Style.Blanc
+				r.bord.Color, r.icone.ImageColor3 = if clos then Style.Gris else couleur, if clos then Style.Gris else Style.Blanc
+				Style.changerGeste(r.icone, if clos then "Cadenas" else dessin)
+				I.recharge("A" .. i, 0)
 			end
 		end
-		local k = DRIB[acte or ""]
-		if k then -- le nom du geste équipé
-			local d = Dribbles.parId[moi:GetAttribute("Drib" .. k)] or Dribbles.Liste[k]
-			local mot = Style.majuscules(T(d.court))
-			if r.mot.Text ~= mot then
-				r.mot.Text, r.mot.TextSize = mot, 10
-			end
-		else
-			r.mot.TextSize = math.max(10, r.t * 0.145)
-		end
+	end
+end
+-- Recharge : le dessin se voile, et les secondes s'affichent si c'est long
+function I.recharge(nom, reste)
+	local r = I.boutons[nom]
+	local n = if reste > 1.05 then math.ceil(reste) else 0
+	if r.voile ~= (reste > 0) or r.n ~= n then
+		r.voile, r.n = reste > 0, n
+		r.icone.ImageTransparency = if reste > 0 then 0.65 else 0
+		r.compte.Visible, r.compte.Text = n > 0, tostring(n)
 	end
 end
 I.boutons.Sprint.mot.Text = "SPRINT"
@@ -6981,11 +7274,11 @@ function I.clavier(oui)
 	end
 end
 -- Jauges : endurance toujours, puissance pendant un tir
-local rail = cadre(toile, { Name = "Endurance", AnchorPoint = Vector2.new(0.5, 1), Position = U(0.5, 0, 1, -14), Size = O(116, 5), BackgroundTransparency = 0.35 })
+local rail = cadre(toile, { Name = "Endurance", AnchorPoint = Vector2.new(0.5, 1), Position = U(0.5, -47, 1, -48), Size = O(260, 5), BackgroundTransparency = 0.35 })
 Style.arrondir(rail, "rond")
 I.endurance = cadre(rail, { Name = "Reste", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Style.Vif })
 Style.arrondir(I.endurance, "rond")
-local jauge = cadre(toile, { Name = "Puissance", AnchorPoint = Vector2.new(0.5, 1), Position = U(0.5, 0, 1, -100), Size = O(210, 12), BackgroundTransparency = 0.15, Visible = false })
+local jauge = cadre(toile, { Name = "Puissance", AnchorPoint = Vector2.new(0.5, 1), Position = U(0.5, 0, 1, -62), Size = O(210, 12), BackgroundTransparency = 0.15, Visible = false })
 Style.arrondir(jauge, 4)
 Style.contour(jauge, Style.Blanc, 1.5, 0.3)
 local plein = cadre(jauge, { Name = "Plein", Size = UDim2.fromScale(0, 1), ClipsDescendants = true, BackgroundTransparency = 1 })
@@ -6993,8 +7286,25 @@ local degrade = cadre(plein, { Size = O(210, 14), BackgroundColor3 = Style.Blanc
 Style.arrondir(degrade, 4)
 creer("UIGradient", { Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Style.Cyan), ColorSequenceKeypoint.new(0.6, Style.Vif), ColorSequenceKeypoint.new(0.86, Style.Or), ColorSequenceKeypoint.new(1, Style.Rouge) }) }, degrade)
 cadre(jauge, { Position = UDim2.fromScale(0.86, 0), Size = U(0, 2, 1, 0), BackgroundColor3 = Style.Blanc, ZIndex = 3 })
-function I.puissance(f)
+local jaugeMot = texte(jauge, { Name = "Mot", AnchorPoint = Vector2.new(0.5, 1), Position = U(0.5, 0, 0, -4), Size = O(210, 20), FontFace = Style.Titre, TextSize = 18, TextStrokeTransparency = 0.3, TextStrokeColor3 = Style.Nuit })
+-- Bandes noires de cinéma pendant la charge du tir surpuissant
+local bandes = {}
+for i = 1, 2 do
+	bandes[i] = cadre(toile, { Name = "Bande" .. i, AnchorPoint = Vector2.new(0.5, i - 1), Position = UDim2.fromScale(0.5, i - 1), Size = U(1.6, 0, 0, 0), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.1, ZIndex = -5, Visible = false })
+end
+local ferme = 0
+function I.cinema(k, dt)
+	ferme += (k - ferme) * math.min(1, dt * 9)
+	for _, x in bandes do
+		x.Visible = ferme > 0.02
+		x.Size = U(1.6, 0, 0, 44 * ferme)
+	end
+end
+function I.puissance(f, mot)
 	jauge.Visible = f ~= nil
+	if mot and jaugeMot.Text ~= mot then
+		jaugeMot.Text = mot
+	end
 	plein.Size = UDim2.fromScale(f or 0, 1)
 end
 
@@ -7252,7 +7562,7 @@ return I
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="260">
+        <Item class="ModuleScript" referent="261">
           <Properties>
             <string name="Name">Menu</string>
             <string name="Source"><![CDATA[-- Menu d'avant-match : ligue, club, poste ; entraînement, boutique, progression, aide.
@@ -7754,7 +8064,11 @@ local function rangee(y, rayon, l)
 		if rayon == "Crampons" then
 			creer("ImageLabel", { Name = "Photo", AnchorPoint = Vector2.new(0.5, 0), Position = U(0.5, 0, 0, 2), Size = O(92, 72), BackgroundTransparency = 1, Image = "rbxassetid://" .. Images.CrampAtlas, ImageRectSize = Vector2.new(256, 200), ImageRectOffset = Vector2.new(a.n % 4 * 256, a.n // 4 * 200) }, b)
 		else
-			Style.icone(b, if rayon == "Effet" then "Tir" elseif rayon == "Drib" then "Dribble" else "Coupe", { Position = U(0.5, 0, 0, 38), Size = O(44, 44), ImageColor3 = if a.c then a.c[2] else Style.Blanc })
+			local ic = Style.icone(b, if rayon == "Effet" then "Tir" elseif rayon == "Drib" then "Dribble" else "Coupe", { Position = U(0.5, 0, 0, 38), Size = O(44, 44), ImageColor3 = if a.c then a.c[2] else Style.Blanc })
+			if rayon == "Drib" then
+				Style.changerGeste(ic, a.id)
+				ic.Size, ic.ImageColor3 = O(62, 62), Style.Blanc
+			end
 		end
 		texte(b, { Name = "Nom", Position = O(4, 71), Size = U(1, -8, 0, 15), TextSize = 10, TextTruncate = Enum.TextTruncate.AtEnd, Text = T(a.nom) })
 		local prix = texte(b, { Name = "Prix", Position = O(4, 86), Size = U(1, -8, 0, 20), FontFace = Style.Titre, TextSize = 15 })
@@ -7837,12 +8151,12 @@ end)
 local clavier = UserInputService.KeyboardEnabled and not UserInputService.TouchEnabled
 for i, x in {
 	{ "Tir", "TIR", if clavier then "Garde le clic gauche pour charger, déplace la souris pour viser, relâche pour frapper." else "Garde le doigt sur TIR pour charger, glisse-le pour viser, lâche pour frapper." },
-	{ "Passe", "PASSE", if clavier then "E : passe vers le coéquipier visé. A : ballon en l'air." else "Pousse le joystick vers un coéquipier, puis PASSE. CENTRE l'envoie en l'air." },
-	{ "Dribble", "DRIBBLE", if clavier then "Touches 1, 2, 3 : tes trois gestes. Change-les dans la BOUTIQUE, rayon DRIBBLES." else "Trois boutons, trois gestes. Change-les dans la BOUTIQUE, rayon DRIBBLES." },
-	{ "Tacle", "TACLE", "TACLE de face, GLISSADE de loin. Par derrière : faute, carton, et 40 s dehors si c'est rouge." },
+	{ "Passe", "PASSE", if clavier then "E : passe vers le coéquipier visé. R change de famille : TIR, PASSE, DRIBBLE." else "Pousse le joystick vers un coéquipier, puis PASSE. L'onglet PASSE en propose huit : profondeur, centre, talonnade..." },
+	{ "Dribble", "DRIBBLE", if clavier then "Seize gestes, touches 1 à 7. R sur DRIBBLE : page suivante. La BOUTIQUE choisit tes trois premiers." else "Seize gestes. Retouche l'onglet DRIBBLE pour la page 2. La BOUTIQUE choisit tes trois premiers." },
+	{ "Tacle", "DÉFENSE", "TACLE de face, GLISSADE de loin. Par derrière : faute, carton, et 40 s dehors si c'est rouge." },
 	{ "Maillot", "APPEL", "APPEL : tes coéquipiers te passent la balle. Reste derrière le dernier défenseur, sinon hors-jeu !" },
 	{ "Camera", "CAMÉRA", if clavier then "Clic droit et souris pour tourner la vue. V : change de caméra." else "Glisse le doigt sur la pelouse pour tourner la vue. Le bouton caméra change de plan." },
-	{ "Piece", "PROGRESSER", "Marque, passe, défends : tout rapporte des pièces pour progresser." },
+	{ "Niveaux", "POWER SHOT", "Garde le doigt dessus : la caméra zoome, puis la balle part en feu. Six secondes de recharge." },
 } do
 	local c = cadre(pages["AIDE"], { Position = UDim2.fromScale(0, (i - 1) / 7), Size = U(1, 0, 1 / 7, -5), BackgroundColor3 = Style.Bleu })
 	Style.arrondir(c)
@@ -8036,7 +8350,7 @@ return Menu
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="261">
+        <Item class="LocalScript" referent="262">
           <Properties>
             <string name="Name">Principal</string>
             <string name="Source"><![CDATA[-- Le téléphone du joueur : déplacements, tirs visés, caméra, sons, annonces.
@@ -8045,6 +8359,7 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Actions = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Actions"))
 local Dribbles = require(Shared:WaitForChild("Dribbles"))
 local Config = require(Shared:WaitForChild("Config"))
 local T = require(Shared:WaitForChild("Textes"))
@@ -8172,7 +8487,7 @@ local anneauBord = Style.contour(anneau, Style.Vif, 3)
 local pointMire = Style.cadre(mireGui, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.16, 0.16), BackgroundColor3 = Style.Vif })
 Style.arrondir(pointMire, "rond")
 local function force()
-	local u = (os.clock() - charge.debut) / Config.Tir.charge
+	local u = (os.clock() - charge.debut) / charge.t.charge
 	return if u <= 1 then math.max(0.08, u) else math.max(0.7, 1 - (u - 1) * 0.25)
 end
 -- x : -1 à 1 vu par le tireur, y : 0 à 1, courbe
@@ -8186,9 +8501,33 @@ local function visee()
 	end
 	return math.clamp(x, -1.05, 1.05), math.clamp(y, 0, 1.05), math.clamp(c, -1, 1)
 end
-local function commencerTir(depart)
-	if not charge and maPlace() > 0 and enJeu() then
-		charge = { debut = os.clock(), depart = depart, vise = nil }
+local function tirer(style, x, y, f, c)
+	local mien = jaiLaBalle()
+	Action:FireServer("Tir", { x = x, y = y, f = f, c = c, t = style })
+	if not mien then
+		return -- reprise : le serveur choisit le geste selon la hauteur de la balle
+	end
+	local t = Actions.Tirs[style]
+	if pret("GesteTir", 0.4) then
+		geste(t.geste)
+	end
+	if style == "Puissant" then
+		attente["T:Puissant"] = os.clock() + t.recharge
+		Camera.choc()
+	end
+end
+local function commencerTir(depart, style)
+	local t = Actions.Tirs[style]
+	if charge or maPlace() == 0 or not enJeu() or os.clock() < (attente["T:" .. style] or 0) then
+		return
+	end
+	charge = { debut = os.clock(), depart = depart, vise = nil, t = t, style = style }
+	if t.force then -- pointu : part aussitôt
+		local x, y, c = visee()
+		charge = nil
+		if jaiLaBalle() then
+			tirer(style, x, y, t.force, c)
+		end
 	end
 end
 local function lacherTir()
@@ -8196,21 +8535,19 @@ local function lacherTir()
 		return
 	end
 	local x, y, c = visee()
-	local f = force()
+	local f, style = force(), charge.style
 	charge = nil
 	if jaiLaBalle() or Ballon.libre then
-		Action:FireServer("Tir", { x = x, y = y, f = f, c = c })
-		if jaiLaBalle() and pret("GesteTir", 0.4) then
-			geste("Tir")
-		end
+		tirer(style, x, y, f, c)
 	end
 end
 
 ------------------------------------------------ les actes de chaque bouton
-local function passer(haut)
+local contient = false -- ralentit face au porteur, prêt à tacler
+local function passer(style)
 	if jaiLaBalle() and pret("Passe", 0.25) then
-		geste(if phase() == "Arret" and Ballon.hautes then "Touche" else "Passe")
-		Action:FireServer("Passe", { d = regard(), h = haut })
+		geste(if phase() == "Arret" and Ballon.hautes then "Touche" else Actions.Passes[style].geste)
+		Action:FireServer("Passe", { d = regard(), t = style })
 	end
 end
 local function sauter(n, g)
@@ -8218,8 +8555,16 @@ local function sauter(n, g)
 		Ballon.saut = { n = n, t = os.clock(), d = g.duree + 0.1, h = g.saut }
 	end
 end
-local function dribbler(k)
-	local g = Dribbles.parId[moi:GetAttribute("Drib" .. k)] or Dribbles.Liste[k]
+local function possedes(d)
+	return d.prix == 0 or table.find(string.split(moi:GetAttribute("Possede") or "", ","), d.id) ~= nil
+end
+local function dribbler(id)
+	local g = Dribbles.parId[id]
+	if not possedes(g) then
+		jouer("Refus", 0.5)
+		I.annoncer(Style.majuscules(T(g.nom)), T("Débloque-le dans la BOUTIQUE") .. "  ·  " .. Menu.milliers(g.prix), Style.Or, 1.6)
+		return
+	end
 	if not (jaiLaBalle() and phase() == "Jeu") or not pret("Crochet", g.recharge) then
 		return
 	end
@@ -8231,63 +8576,187 @@ local function dribbler(k)
 	geste(g.id, cote)
 	sauter(maPlace(), g)
 	jouer("Passe", 0.35, 1.25)
-	Action:FireServer("Crochet", { d = d, k = k })
+	Action:FireServer("Crochet", { d = d, k = id })
 end
-local ACTES = {
-	Passe = function()
-		passer(false)
-	end,
-	Centre = function()
-		passer(true)
-	end,
-	Degage = function()
-		passer(true)
-	end,
-	Crochet = function()
-		dribbler(1)
-	end,
-	Dribble2 = function()
-		dribbler(2)
-	end,
-	Dribble3 = function()
-		dribbler(3)
-	end,
-	Tacle = function()
-		if pret("Tacle", Config.Tacle.recharge) then
-			geste("Tacle")
-			Action:FireServer("Tacle", {})
+-- Les gestes qui se rechargent ensemble
+local RECHARGE = { Glissade = "Tacle", Epaule = "Tacle", Interception = "Etend", Contre = "Etend", Boxer = "Etend", Sortie = "Etend", Parade = "Etend", PlongeonG = "Plongeon", PlongeonD = "Plongeon", Detente = "Plongeon", AppelLoin = "Appel" }
+local function plonger(nom)
+	local _, r = perso()
+	if not r or phase() ~= "Jeu" or not pret("Plongeon", Config.Plongeon.recharge) then
+		return
+	end
+	local d = demande()
+	local droite = math.sign(cam.CFrame.RightVector.X + 0.001) -- vue du gardien
+	local x = if nom == "PlongeonD" then droite elseif nom == "PlongeonG" then -droite elseif math.abs(d.X) > 0.25 then math.sign(d.X) else math.sign(Ballon.p.X - r.CFrame.Position.X + 0.01)
+	ruee = { dir = V(x, 0, 0), v = Config.Plongeon.vitesse, fin = os.clock() + 0.34 }
+	sol = os.clock() + Config.Plongeon.duree + 0.3
+	geste("Plongeon", if r.CFrame.RightVector.X * x >= 0 then 1 else -1)
+	Action:FireServer("Plongeon", { d = V(x, 0, 0), h = nom == "Detente" or Ballon.p.Y > 5 })
+end
+local function defendre(nom)
+	local a = Actions.Defenses[nom]
+	if nom == "Plongeon" or RECHARGE[nom] == "Plongeon" then
+		return plonger(nom)
+	elseif nom == "Contenir" then
+		contient = true
+		Action:FireServer("Defense", { n = nom, oui = true })
+		return
+	elseif nom == "Degager" and not (jaiLaBalle() or Ballon.libre) then
+		return
+	end
+	if (nom ~= "Appel" and nom ~= "AppelLoin" and phase() ~= "Jeu") or not pret(RECHARGE[nom] or nom, a.recharge) then
+		return
+	end
+	local d = regard()
+	if nom == "Tacle" then
+		geste("Tacle")
+		Action:FireServer("Tacle", {})
+	elseif nom == "Glissade" then
+		ruee = { dir = d, v = Config.Glissade.vitesse, fin = os.clock() + Config.Glissade.duree }
+		sol = os.clock() + Config.Glissade.duree + Config.Glissade.sol
+		geste("Glissade")
+		Action:FireServer("Glissade", { d = d })
+	elseif nom == "Appel" or nom == "AppelLoin" then
+		geste("Appel")
+		Action:FireServer("Appel", { l = nom == "AppelLoin" })
+	else
+		if a.v or nom == "Epaule" then
+			ruee = { dir = d, v = a.v or 24, fin = os.clock() + (if a.v then 0.36 else 0.2) }
 		end
-	end,
-	Glissade = function()
-		if phase() == "Jeu" and pret("Glissade", Config.Glissade.recharge) then
-			local d = regard()
-			ruee = { dir = d, v = Config.Glissade.vitesse, fin = os.clock() + Config.Glissade.duree }
-			sol = os.clock() + Config.Glissade.duree + Config.Glissade.sol
-			geste("Glissade")
-			Action:FireServer("Glissade", { d = d })
+		if nom ~= "Degager" then
+			geste(if nom == "Sortie" then "Interception" elseif nom == "Renfort" then "Appel" else nom)
 		end
-	end,
-	Plongeon = function()
-		if phase() == "Jeu" and pret("Plongeon", Config.Plongeon.recharge) then
-			local _, r = perso()
-			if not r then
-				return
-			end
-			local d = demande()
-			local x = if math.abs(d.X) > 0.25 then math.sign(d.X) else math.sign(Ballon.p.X - r.CFrame.Position.X + 0.01)
-			ruee = { dir = V(x, 0, 0), v = Config.Plongeon.vitesse, fin = os.clock() + 0.34 }
-			sol = os.clock() + Config.Plongeon.duree + 0.3
-			geste("Plongeon", if r.CFrame.RightVector.X * x >= 0 then 1 else -1)
-			Action:FireServer("Plongeon", { d = V(x, 0, 0), h = Ballon.p.Y > 5 })
-		end
-	end,
-	Appel = function()
-		if pret("Appel", 2) then
-			geste("Appel")
-			Action:FireServer("Appel", {})
-		end
-	end,
+		Action:FireServer("Defense", { n = nom })
+	end
+end
+local function agir(id, depart)
+	local genre, nom = string.sub(id, 1, 1), string.sub(id, 3)
+	if genre == "T" then
+		commencerTir(depart, nom)
+	elseif genre == "P" then
+		passer(nom)
+	elseif genre == "D" then
+		dribbler(nom)
+	else
+		defendre(nom)
+	end
+end
+
+------------------------------------------------ les familles de boutons
+local situation, famille, page, avecBalle = "", "DEFENSE", 1, "TIR"
+local DISPO = {
+	Balle = { TIR = true, PASSE = true, DRIBBLE = true }, Arret = { TIR = true, PASSE = true }, Mains = { PASSE = true },
+	But = { DEFENSE = true, PASSE = true }, Libre = { TIR = true, PASSE = true, DEFENSE = true }, Amie = { PASSE = true, DEFENSE = true }, Eux = { DEFENSE = true, PASSE = true },
 }
+local function suite(prefixe, noms, premier, second)
+	local l = { premier, second }
+	for _, n in noms do
+		if prefixe .. n ~= premier and #l < 9 then
+			table.insert(l, prefixe .. n)
+		end
+	end
+	return l
+end
+local function mesDribbles()
+	local l, vus = {}, {}
+	local function mettre(d)
+		if d and not vus[d.id] then
+			vus[d.id] = true
+			table.insert(l, d)
+		end
+	end
+	for i = 1, 3 do
+		mettre(Dribbles.parId[moi:GetAttribute("Drib" .. i)])
+	end
+	for _, eus in { true, false } do
+		for _, d in Dribbles.Liste do
+			if possedes(d) == eus then
+				mettre(d)
+			end
+		end
+	end
+	return l
+end
+local G = Actions.Grilles
+local function composer()
+	local avec = situation == "Balle" or situation == "Arret"
+	if famille == "TIR" then
+		return if avec then suite("T:", G.TIR, "T:Normal", "P:Sol") else suite("T:", G.REPRISE, "T:Volee", "F:Appel")
+	elseif famille == "PASSE" then
+		if situation == "Mains" then
+			return { "F:Degager", "P:Sol", "P:Appuyee", "P:Profondeur" }
+		end
+		return if avec then suite("P:", G.PASSE, "P:Sol", "T:Normal") else { "F:Appel", false, "F:AppelLoin" }
+	elseif famille == "DRIBBLE" then
+		local tous, l, ferme = mesDribbles(), {}, {}
+		for i = page * 8 - 7, math.min(page * 8, #tous) do
+			table.insert(l, "D:" .. tous[i].id)
+			ferme["D:" .. tous[i].id] = not possedes(tous[i])
+		end
+		table.insert(l, 2, "P:Sol")
+		return l, ferme
+	end
+	return if situation == "But" then suite("F:", G.GARDIEN, "F:Plongeon", "F:Appel") else suite("F:", G.DEFENSE, "F:Tacle", "F:Appel")
+end
+local grilleCle = nil
+local function montrerGrille()
+	local cle = situation .. famille .. page .. (moi:GetAttribute("Possede") or "") .. tostring(moi:GetAttribute("Drib1")) .. tostring(moi:GetAttribute("Drib2")) .. tostring(moi:GetAttribute("Drib3"))
+	if cle ~= grilleCle then
+		grilleCle = cle
+		I.grille(composer())
+		I.famille(famille, DISPO[situation], if famille == "DRIBBLE" then page .. "/" .. math.ceil(#Dribbles.Liste / 8) else nil)
+	end
+	for i = 1, 9 do
+		local acte = I.boutons["A" .. i].acte
+		if acte then
+			local genre, nom = string.sub(acte, 1, 1), string.sub(acte, 3)
+			local fin = attente[if genre == "T" then acte elseif genre == "D" then "Crochet" elseif genre == "F" then RECHARGE[nom] or nom else "Passe"] or 0
+			I.recharge("A" .. i, if genre == "P" then 0 else math.max(0, fin - os.clock()))
+		end
+	end
+end
+-- La bonne famille arrive toute seule quand le jeu change ; un onglet touché reste jusqu'au prochain changement
+local function situer(s)
+	if s == situation then
+		return
+	end
+	situation, page = s, 1
+	famille = if s == "Balle" then avecBalle elseif s == "Arret" then (if Ballon.hautes then "PASSE" else "TIR") elseif s == "Mains" or s == "Amie" then "PASSE" elseif s == "Libre" then "TIR" else "DEFENSE"
+end
+local function choisir(f)
+	if Menu.ouvert or maPlace() == 0 or not (DISPO[situation] or {})[f] then
+		return
+	end
+	if f == famille and f == "DRIBBLE" then
+		page = page % math.ceil(#Dribbles.Liste / 8) + 1
+	else
+		page = 1
+	end
+	famille = f
+	if situation == "Balle" then
+		avecBalle = f
+	end
+	jouer("Clic", 0.35)
+end
+local function familleSuivante()
+	if famille == "DRIBBLE" and page * 8 < #Dribbles.Liste then
+		return choisir("DRIBBLE")
+	end
+	local i = table.find(I.Familles, famille) or 1
+	for k = 1, 4 do
+		local f = I.Familles[(i + k - 1) % 4 + 1]
+		if (DISPO[situation] or {})[f] then
+			return choisir(f)
+		end
+	end
+end
+for id, o in I.onglets do
+	o.b.InputBegan:Connect(function(e) -- au toucher, pas au relâcher : on ne perd pas une seconde
+		if e.UserInputType == Enum.UserInputType.Touch or e.UserInputType == Enum.UserInputType.MouseButton1 then
+			choisir(id)
+		end
+	end)
+end
 local function presser(nom, depart)
 	if Menu.ouvert or Ralenti.actif or maPlace() == 0 then
 		return
@@ -8302,11 +8771,7 @@ local function presser(nom, depart)
 		return
 	end
 	I.presser(nom, true)
-	if acte == "Tir" or acte == "Reprise" then
-		commencerTir(depart)
-	else
-		ACTES[acte]()
-	end
+	agir(acte, depart)
 end
 local function relacher(nom)
 	if I.boutons[nom] then
@@ -8314,6 +8779,10 @@ local function relacher(nom)
 	end
 	if charge and charge.par == nom then
 		lacherTir()
+	end
+	if contient then
+		contient = false
+		Action:FireServer("Defense", { n = "Contenir", oui = false })
 	end
 end
 local doigts = {}
@@ -8345,8 +8814,8 @@ UserInputService.InputEnded:Connect(function(e)
 	end
 end)
 local TOUCHES = {
-	[Enum.KeyCode.Space] = "A1", [Enum.KeyCode.E] = "A2", [Enum.KeyCode.Q] = "A3", [Enum.KeyCode.F] = "A4", [Enum.KeyCode.One] = "A4", [Enum.KeyCode.Two] = "A5", [Enum.KeyCode.Three] = "A6", [Enum.KeyCode.ButtonR1] = "A5", [Enum.KeyCode.ButtonL1] = "A6", [Enum.KeyCode.LeftShift] = "Sprint",
-	[Enum.KeyCode.ButtonR2] = "A1", [Enum.KeyCode.ButtonX] = "A2", [Enum.KeyCode.ButtonY] = "A3", [Enum.KeyCode.ButtonB] = "A4", [Enum.KeyCode.ButtonL2] = "Sprint",
+	[Enum.KeyCode.Space] = "A1", [Enum.KeyCode.E] = "A2", [Enum.KeyCode.One] = "A3", [Enum.KeyCode.Two] = "A4", [Enum.KeyCode.Three] = "A5", [Enum.KeyCode.Four] = "A6", [Enum.KeyCode.Five] = "A7", [Enum.KeyCode.Six] = "A8", [Enum.KeyCode.Seven] = "A9", [Enum.KeyCode.LeftShift] = "Sprint",
+	[Enum.KeyCode.ButtonR2] = "A1", [Enum.KeyCode.ButtonX] = "A2", [Enum.KeyCode.ButtonY] = "A3", [Enum.KeyCode.ButtonB] = "A4", [Enum.KeyCode.ButtonR1] = "A5", [Enum.KeyCode.DPadUp] = "A6", [Enum.KeyCode.DPadRight] = "A7", [Enum.KeyCode.DPadDown] = "A8", [Enum.KeyCode.DPadLeft] = "A9", [Enum.KeyCode.ButtonL2] = "Sprint",
 }
 UserInputService.InputBegan:Connect(function(e, pris)
 	if pris then
@@ -8358,6 +8827,8 @@ UserInputService.InputBegan:Connect(function(e, pris)
 		if charge and not charge.par then
 			charge.par = nom
 		end
+	elseif e.KeyCode == Enum.KeyCode.R or e.KeyCode == Enum.KeyCode.ButtonL1 then
+		familleSuivante()
 	elseif e.KeyCode == Enum.KeyCode.V then
 		I.annoncer(T(Camera.suivante()), nil, Style.Cyan, 1.2)
 	elseif e.KeyCode == Enum.KeyCode.M then
@@ -8369,7 +8840,11 @@ UserInputService.InputEnded:Connect(function(e)
 	if nom and charge and charge.par == nom and not charge.doigt then
 		relacher(nom)
 	elseif nom and nom ~= "Sprint" and I.boutons[nom] then
-		I.presser(nom, false)
+		if contient then
+			relacher(nom)
+		else
+			I.presser(nom, false)
+		end
 	end
 end)
 I.menu.Activated:Connect(function()
@@ -8626,9 +9101,19 @@ local RECUS = {
 			sauter(g.n, dr)
 		end
 		Ralenti.geste(g.n, g.g, sens)
+		if g.g == "Puissant" then -- tout le stade le sent
+			Ballon.embraser()
+			jouer("Frappe", 1, 0.72)
+			local _, moiR = perso()
+			if g.n ~= maPlace() and moiR and (moiR.CFrame.Position - Ballon.p).Magnitude < 60 then
+				Camera.secousse = 0.5
+			end
+		end
 		if m == moi.Character then
 			if g.g == "Chute" then
 				sol, ruee = os.clock() + 0.9, nil
+			elseif g.g == "Ciseau" then
+				sol, ruee = os.clock() + 1, nil
 			elseif os.clock() - (faits[g.g] or 0) < 0.6 then
 				return -- déjà joué au toucher du bouton
 			end
@@ -8837,7 +9322,7 @@ RunService:BindToRenderStep("Courir", Enum.RenderPriority.Input.Value + 1, funct
 		elseif endurance > 0.22 then
 			essouffle = false
 		end
-		local v = (if veut then Config.Vitesse.course else Config.Vitesse.marche) * (1 + Config.talent(moi, "Vitesse")) * (if jaiLaBalle() then Config.Vitesse.balle else 1) * (if charge then 0.72 else 1)
+		local v = (if veut then Config.Vitesse.course else Config.Vitesse.marche) * (1 + Config.talent(moi, "Vitesse")) * (if jaiLaBalle() then Config.Vitesse.balle else 1) * (if charge then 0.72 else 1) * (if contient then 0.6 else 1)
 		local but = d * v
 		elan += (but - elan) * math.min(1, dt * (if d.Magnitude < 0.05 then 6.5 else 4.6))
 		if elan.Magnitude < 0.6 and d.Magnitude < 0.05 then
@@ -8938,30 +9423,13 @@ RunService.RenderStepped:Connect(function(dt)
 		Camera.jeu(dt, r, sensDe(monEquipe()), Ballon.p, jaiLaBalle(), sprint and elan.Magnitude > 17, gardien())
 	end
 	-- Boutons selon la situation
+	contient = contient and I.toile.Visible and not jaiLaBalle()
 	if I.toile.Visible then
 		local mien = jaiLaBalle()
 		local amie = Ballon.porteur > 0 and (if Ballon.porteur > Config.Joueurs then 2 else 1) == monEquipe()
 		local proche = Ballon.libre and (Ballon.p - r.CFrame.Position).Magnitude < 16
-		if mien and gardien() and ph == "Jeu" then
-			I.roles({ "Degage", "Passe", nil, nil })
-		elseif mien and ph == "Arret" then
-			I.roles({ "Tir", "Passe", "Centre", nil })
-		elseif mien then
-			I.roles({ "Tir", "Passe", "Centre", "Crochet", "Dribble2", "Dribble3" })
-			local vide = os.clock() < (attente.Crochet or 0)
-			for _, n in { "A4", "A5", "A6" } do
-				I.recharge(n, vide)
-			end
-		elseif gardien() then
-			I.recharge("A4", false)
-			I.roles({ "Plongeon", "Appel", nil, nil })
-		elseif proche then
-			I.roles({ "Reprise", "Appel", "Glissade", nil })
-		elseif amie then
-			I.roles({ "Appel", nil, nil, nil })
-		else
-			I.roles({ "Tacle", "Appel", "Glissade", nil })
-		end
+		situer(if mien and gardien() and ph == "Jeu" then "Mains" elseif mien then (if ph == "Arret" then "Arret" else "Balle") elseif gardien() then "But" elseif proche then "Libre" elseif amie then "Amie" else "Eux")
+		montrerGrille()
 		I.sprint(sprint, endurance)
 		if t > derniereRadar + 0.1 then
 			derniereRadar = t
@@ -8975,7 +9443,11 @@ RunService.RenderStepped:Connect(function(dt)
 		charge = nil
 	end
 	mireGui.Enabled = charge ~= nil
-	I.puissance(if charge then force() else nil)
+	local fort = charge ~= nil and charge.style == "Puissant"
+	Camera.serre = if fort then 0.25 + force() * 0.75 elseif charge then force() * 0.3 else 0
+	Ballon.aura = fort and force() > 0.3
+	I.cinema(if fort then 1 else 0, dt)
+	I.puissance(if charge then force() else nil, if charge then T(charge.t.mot) else nil)
 	if charge then
 		local x, y = visee()
 		local s = sensDe(monEquipe())
@@ -9033,7 +9505,7 @@ moi:SetAttribute("InterfacePrete", true)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="262">
+        <Item class="ModuleScript" referent="263">
           <Properties>
             <string name="Name">Ralenti</string>
             <string name="Source"><![CDATA[-- Le ralenti des buts : les cinq dernières secondes, rejouées avec des doubles des joueurs.
@@ -9192,7 +9664,7 @@ return Ralenti
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="263">
+        <Item class="ModuleScript" referent="264">
           <Properties>
             <string name="Name">Style</string>
             <string name="Source"><![CDATA[-- Identité visuelle : habillage d'une chaîne sportive. Noir encre, blanc, un seul vert ; lettres hautes, angles nets.
@@ -9250,6 +9722,15 @@ end
 function Style.changerIcone(i, nom)
 	local n = Style.Case[nom]
 	i.ImageRectOffset = Vector2.new(n % 4 * 256, math.floor(n / 4) * 256)
+end
+-- La planche des gestes : un dessin par action, tiré des vrais mouvements
+Style.CaseGeste = {}
+for i, n in string.split("Normal Puissant Enroule Trivela Rasant Pique Sol Appuyee Profondeur Centre Ouverture UneDeux Contenir Renfort Degager Cadenas Roulette Crochet Passement Rabona FeinteCorps Croqueta Rateau FeinteFrappe PetitPont Virgule GrandPont Sombrero Elastico Talon Toupie ArcEnCiel RabonaTir Pointu Volee Tete Ciseau Talonnade RabonaPasse Tacle Glissade Epaule Interception Contre PlongeonD Boxer Detente Sortie Parade Appel PlongeonG Plongeon AppelLoin", " ") do
+	Style.CaseGeste[n] = i - 1
+end
+function Style.changerGeste(i, nom)
+	local n = Style.CaseGeste[nom] or 0
+	i.Image, i.ImageRectSize, i.ImageRectOffset = "rbxassetid://" .. Images.Gestes, Vector2.new(128, 128), Vector2.new(n % 8 * 128, n // 8 * 128)
 end
 function Style.club(id)
 	local c = Clubs.parId[id] or Clubs.Tous[1]
@@ -9315,7 +9796,7 @@ return Style
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="264">
+  <Item class="Workspace" referent="265">
     <Properties>
       <string name="Name">Workspace</string>
       <Vector3 name="GlobalWind">
@@ -9326,7 +9807,7 @@ return Style
       <bool name="NeedsPivotMigration">false</bool>
       <bool name="StreamingEnabled">false</bool>
     </Properties>
-    <Item class="Terrain" referent="265">
+    <Item class="Terrain" referent="266">
       <Properties>
         <string name="Name">Terrain</string>
         <bool name="Decoration">false</bool>
