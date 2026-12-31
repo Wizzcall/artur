@@ -110,11 +110,23 @@ m("ParticleEmitter", "Emit", function() T.sons.particules = (T.sons.particules o
 m("BasePart", "SetNetworkOwner", function() end)
 m("MarketplaceService", "PromptGamePassPurchase", function() T.sons.Passe3D = (T.sons.Passe3D or 0) + 1 end)
 m("MarketplaceService", "UserOwnsGamePassAsync", function() return false end)
+local V3 = Vector3.new
+local idFans = string.match(fs.readFile("src/shared/Images.luau"), 'Fans3D = "(%d+)"')
 T.faussesPieces = true -- false : simule un chargement raté
 -- Import 3D volontairement tourné et à la mauvaise échelle : le jeu doit s'en remettre
 local Modele = luau.load(luau.compile(fs.readFile("src/shared/Modele.luau")), { environment = { Vector3 = Vector3 } })()
-m("InsertService", "LoadAsset", function()
+m("InsertService", "LoadAsset", function(_, id)
 	if not T.faussesPieces then error("asset refusé") end
+	if tostring(id) == idFans then
+		local a, g = Instance.new("Model"), CFrame.new(-9, 2, 6) * CFrame.Angles(0, math.pi / 2, 0) * CFrame.Angles(math.pi / 2, 0, 0)
+		local l = { RepereO = { V3(0, 0, 0), 0.2 }, RepereX = { V3(12, 0, 0), 0.2 }, RepereY = { V3(0, 12, 0), 0.2 }, RepereZ = { V3(0, 0, 12), 0.2 } }
+		for i = 0, 3 do l["Gens" .. i] = { V3(0, 2.8, 0), V3(11.5, 5.6, 2) } l["Couleurs" .. i] = { V3(0, 3.8, 0), V3(11, 3.6, 1.4) } end
+		for nom, x in l do
+			local p = Instance.new("MeshPart")
+			p.Name, p.Size, p.CFrame, p.Parent = nom, (if type(x[2]) == "number" then V3(x[2], x[2], x[2]) else x[2]) * 2.5, g * CFrame.new(x[1] * 2.5), a
+		end
+		return a
+	end
 	local a, g = Instance.new("Model"), CFrame.new(4, 5, 6) * CFrame.Angles(0, math.pi / 2, 0) * CFrame.Angles(math.pi / 2, 0, 0)
 	for nom, x in Modele.pieces do
 		local p = Instance.new("MeshPart")

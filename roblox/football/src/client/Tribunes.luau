@@ -5,6 +5,7 @@ local Lighting = game:GetService("Lighting")
 local Config = require(Shared:WaitForChild("Config"))
 local Images = require(Shared:WaitForChild("Images"))
 local Stades = require(Shared:WaitForChild("Stades"))
+local Foule = require(Shared:WaitForChild("Foule"))
 local L, W = Config.DemiLongueur, Config.DemiLargeur
 local V, A, M, rgb, N = Vector3.new, CFrame.Angles, Enum.Material, Color3.fromRGB, CFrame.new
 local X0, Z0 = W + 22, L + 28 -- pied des tribunes
@@ -91,6 +92,65 @@ local function plaque(t, r1, y1, r2, y2, ep, couleur, matiere, nom, props, larg)
 end
 
 ------------------------------------------------ gradins et public
+local foule = nil
+-- Premier rang : de vrais supporters en 3D, coude à coude
+local function rangee3D(t, r, sol, long, club, no)
+	local n = math.max(1, math.floor(long / Foule.Large + 0.12))
+	for k = 1, n do
+		local g = (k * 3 + no * 2) % Foule.Groupes
+		local cf = t.cf * N((k - (n + 1) / 2) * long / n, sol, r)
+		for _, nom in { "Gens", "Couleurs" } do
+			local m = foule:FindFirstChild(nom .. g):Clone()
+			m.CFrame = cf * m.CFrame
+			m.Name = "Fan"
+			m:SetAttribute("Phase", k * 1.7 + no)
+			m:SetAttribute("Rang", k)
+			m:SetAttribute("Groupe", nom .. g)
+			if nom == "Couleurs" then
+				m:SetAttribute("Club", club)
+			end
+			m.Parent = monde
+			faites += 1
+		end
+	end
+	if faites % 160 < 30 then
+		task.wait()
+	end
+end
+-- Grands drapeaux agités au milieu des supporters, surtout derrière les buts
+local function drapeaux(t, e)
+	local long = t.large(e.r)
+	local n = if t.genre == "court" then 9 elseif t.genre == "long" then 6 else 0
+	for k = 1, n do
+		local i = 2 + (k * 5) % math.max(3, math.min(e.n - 2, 9))
+		local o = t.cf * N((k - (n + 1) / 2) * long / n, e.y + i * e.dy + 3.4, e.r + i * e.dr - 1)
+		local grand = if t.genre == "court" then 1.25 else 1
+		local hampe = piece(V(0.22, 11 * grand, 0.22), o * N(0, 4.5 * grand, 0), rgb(226, 226, 220), nil, "Hampe")
+		hampe:SetAttribute("Phase", k * 2.1 + t.s)
+		for j = 0, 1 do -- deux bandes : première et deuxième couleur du club
+			local d = piece(V(8 * grand, 2.6 * grand, 0.12), o * N(4.1 * grand, (8.6 - j * 2.6) * grand, 0), BLANC, M.Fabric, "Drapeau")
+			d:SetAttribute("Club", 1)
+			d:SetAttribute("Bande", j)
+			d:SetAttribute("Phase", k * 2.1 + t.s)
+		end
+	end
+end
+-- Le tifo : une bâche qui couvre le virage pendant la présentation des équipes
+local function tifos(l)
+	for _, t in l do
+		if t.genre == "court" then
+			local e = etages(t)[1]
+			local n = math.min(e.n, 22)
+			local a, b = V(0, e.y + 7.4, e.r - 1), V(0, e.y + n * e.dy + 6.6, e.r + n * e.dr)
+			local larg = math.min(t.large(0) - 16, 150)
+			local bas, sommet3 = t.cf * a, t.cf * b
+			local x = t.cf.RightVector
+			local u = (sommet3 - bas).Unit
+			local p = piece(V(larg, (b - a).Magnitude, 0.2), CFrame.fromMatrix((bas + sommet3) / 2, x, u), BLANC, nil, "Tifo", { Transparency = 1 })
+			p:SetAttribute("Ratio", larg / (b - a).Magnitude)
+		end
+	end
+end
 local function gradins(l)
 	for no, t in l do
 		local E = etages(t)
@@ -116,12 +176,21 @@ local function gradins(l)
 				if long < 3 then
 					continue
 				end
-				local q = piece(V(long, 4.3, 0.1), t.cf * N(0, e.y + (i - 0.5) * e.dy + 2, r), BLANC, nil, "Public", { Transparency = 1 })
-				q:SetAttribute("Club", if t.genre == "coin" and t.q == 0 then 2 else 1) -- un coin pour les visiteurs
+				local club = if t.genre == "coin" and t.q == 0 then 2 else 1 -- un coin pour les visiteurs
+				local sol = e.y + (i - 0.45) * e.dy
+				if i == 1 and ne == 1 and foule and long > 9.5 then
+					rangee3D(t, r, sol, long, club, no)
+					continue
+				end
+				local q = piece(V(long, 5.375, 0.1), t.cf * N(0, sol + 3.2, r), BLANC, nil, "Public", { Transparency = 1 })
+				q:SetAttribute("Club", club)
 				q:SetAttribute("Rang", i + ne * 5)
-				local k, dec = (i + no + ne) % 3 + 1, (i * 6.3 + no * 9.1) % 17.2
-				texture(q, Face.Front, Images.Gens[k], 17.2, 4.3, { OffsetStudsU = dec, Color3 = rgb(214, 216, 222), Name = "Gens" })
-				texture(q, Face.Front, Images.Maillots[k], 17.2, 4.3, { OffsetStudsU = dec, Name = "Maillots", ZIndex = 2 })
+				local k, dec = (i + no + ne) % 3 + 1, (i * 7.7 + no * 9.1) % 23
+				texture(q, Face.Front, Images.Gens[k], 23, 5.375, { OffsetStudsU = dec, Color3 = rgb(222, 224, 230), Name = "Gens" })
+				texture(q, Face.Front, Images.Maillots[k], 23, 5.375, { OffsetStudsU = dec, Name = "Maillots", ZIndex = 2 })
+			end
+			if ne == 1 then
+				drapeaux(t, e)
 			end
 			-- allées et sorties
 			local m = t.large(e.r)
@@ -525,7 +594,9 @@ function Tribunes.montrer(id)
 	local ok, err = pcall(function()
 		piece(V(1500, 1, 1500), N(0, -3.4, 0), if S.ville then rgb(120, 122, 126) else rgb(74, 82, 92), M.Asphalt, "Esplanade")
 		local l = plan()
+		foule = game:GetService("ReplicatedStorage"):FindFirstChild("Foule")
 		gradins(l)
+		tifos(l)
 		fonds(l, if S.toit == "Tribune" then 5 elseif S.coin == 0 then 1 else math.max(2, (S.haut or 0) - S.fondY - 4))
 		Toits[S.toit](l)
 		ecrans(l)

@@ -151,6 +151,16 @@ do
 	for _, x in ws.Stade:GetDescendants() do if x.Name == "Maillots" and x.Parent:GetAttribute("Club") == 1 and x.Parent:GetAttribute("Rang") % 4 ~= 3 then d = x end end
 	local vert = T.require(T.jeu:GetService("ReplicatedStorage").Shared.Clubs).parId.FR2SOR.c1
 	verifier("tribunes aux couleurs du club", d ~= nil and math.abs(d.Color3.R - vert.R) + math.abs(d.Color3.G - vert.G) < 0.01)
+	local fan, drap, tif, sans = nil, nil, nil, 0
+	for _, x in ws.Stade.Tribunes:GetDescendants() do
+		if x.Name == "Fan" and x:GetAttribute("Club") then fan = fan or x if (x.Color.R > 0.9) ~= (x:GetAttribute("Rang") % 4 == 3) and x:GetAttribute("Club") == 1 then sans += 1 end end
+		if x.Name == "Drapeau" then drap = x elseif x.Name == "Tifo" then tif = x end
+	end
+	verifier("supporters 3D aux couleurs", fan ~= nil and sans == 0)
+	verifier("tifo déployé pendant la présentation", ws:GetAttribute("Phase") == "Presentation" and tif.Bache.Enabled)
+	local y, h, d0 = fan.CFrame.Position.Y, 0, drap.CFrame.Position
+	for _ = 1, 40 do T.avancer(0.05) h = math.max(h, math.abs(fan.CFrame.Position.Y - y)) end
+	verifier(string.format("la foule vit (%.2f), les drapeaux aussi (%.1f)", h, (drap.CFrame.Position - d0).Magnitude), h > 0.02 and h < 1.5 and (drap.CFrame.Position - d0).Magnitude < 9)
 	for _, m in ws:GetChildren() do if m:GetAttribute("Bord") and m:FindFirstChild("Tenue") then bord += 1 end end
 	verifier("deux entraîneurs et six remplaçants (" .. bord .. ")", bord == 8)
 	local g = ws.Remplacant11.LeftUpperLeg:FindFirstChild("LeftHip")
@@ -361,6 +371,7 @@ T.avancer(1)
 verifier("match suivant", ws:GetAttribute("Phase") == "Presentation" and not jeu.Bilan.Visible)
 Act:FireServer("Sortir")
 T.avancer(1)
+do local n = 0 for _, x in ws.Stade.Tribunes:GetDescendants() do if x.Name == "Tifo" and x.Bache.Enabled then n += 1 end end T.ecrire("tifos", n, ws:GetAttribute("Phase")) end
 verifier("quitter : retour au menu, le robot revient", menu.Enabled and a:GetAttribute("Place") == 0)
 do -- choisir son stade
 	local t = menu.Toile

@@ -563,6 +563,8 @@ end
 
 ------------------------------------------------ ambiance : foule, panneaux, écrans, filets
 local public, panneaux, ecrans, filets = {}, {}, {}, {}
+local fans, drapeaux, tifos = {}, {}, {}
+local niveau = 0 -- 0 : tout ; 1 et 2 : téléphone à la peine
 local ferveur, saut = 0, 0
 local reperer, habillerTribunes
 local tribunesDe = nil -- les deux clubs dont les tribunes portent les couleurs
@@ -575,6 +577,20 @@ task.spawn(function()
 	for _, p in ou:GetDescendants() do
 		if p.Name == "Public" then
 			table.insert(public, { p = p, cf = p.CFrame, d = #public * 2.39996, m = p:FindFirstChild("Maillots"), eq = p:GetAttribute("Club"), k = p:GetAttribute("Rang") or 0 })
+		elseif p.Name == "Fan" then
+			table.insert(fans, { p = p, cf = p.CFrame, d = p:GetAttribute("Phase"), eq = p:GetAttribute("Club"), k = p:GetAttribute("Rang") })
+			p.LocalTransparencyModifier = if niveau == 2 or niveau == 1 and p:GetAttribute("Rang") % 2 == 0 then 1 else 0
+		elseif p.Name == "Drapeau" or p.Name == "Hampe" then
+			table.insert(drapeaux, { p = p, cf = p.CFrame, d = p:GetAttribute("Phase"), eq = p:GetAttribute("Club"), bande = p:GetAttribute("Bande") })
+		elseif p.Name == "Tifo" then
+			local L_ = 460 * p:GetAttribute("Ratio")
+			local g = creer("SurfaceGui", { Name = "Bache", Face = Enum.NormalId.Front, CanvasSize = Vector2.new(L_, 460), LightInfluence = 0.6, Brightness = 1, Enabled = false, ClipsDescendants = true }, p)
+			local f = Style.cadre(g, { Name = "Toile", Size = UDim2.fromScale(1, 1), Position = UDim2.fromScale(0, 1) })
+			local b = {}
+			for k = 0, 8 do
+				b[k] = Style.cadre(f, { Position = UDim2.fromScale(k / 9, 0), Size = UDim2.fromScale(1 / 9 + 0.002, 1) })
+			end
+			table.insert(tifos, { g = g, f = f, b = b, e = Style.blason(f, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(420, 420), ZIndex = 3 }) })
 		elseif p.Name == "Pub" and p:IsA("BasePart") then
 			table.insert(panneaux, { i = p.SurfaceGui.Image, k = p:GetAttribute("Rang") })
 		elseif p.Name == "Filet" then
@@ -599,7 +615,7 @@ task.spawn(function()
 		local id = if choix and choix ~= "" then choix else workspace:GetAttribute("StadeDuMatch")
 		local m = id and Tribunes.montrer(id)
 		if m then
-			public, ecrans = {}, {}
+			public, ecrans, fans, drapeaux, tifos = {}, {}, {}, {}, {}
 			reperer(m)
 			tribunesDe = nil
 			habillerTribunes()
@@ -612,7 +628,7 @@ end)
 local fondSonore = creer("Sound", { Name = "Ambiance", SoundId = "rbxassetid://" .. require(Shared.Images).Sons.Ambiance, Looped = true, Volume = 0.22 }, workspace)
 fondSonore:Play()
 local musique = creer("Sound", { Name = "Lobby", SoundId = "rbxassetid://" .. require(Shared.Images).Sons.Lobby, Looped = true, Volume = 0 }, workspace)
-local tourPub, tranche = 0, 0
+local tourPub, tranche, imageFoule = 0, 0, 0
 local function ambiance(t, dt)
 	ferveur = math.max(0, ferveur - dt * 0.16)
 	musique.Volume += ((if Menu.ouvert and Menu.musique then 0.42 else 0) - musique.Volume) * math.min(1, dt * 1.8)
@@ -631,6 +647,48 @@ local function ambiance(t, dt)
 			x.p.CFrame = x.cf * CFrame.new(0, if ferveur > 0.05 then math.abs(math.sin(t * 6.5 + x.d)) * 1.3 * math.min(1, ferveur * 2) else 0, 0)
 		end
 	end
+	-- Premier rang en 3D : balancement au repos, bonds de joie quand ça chauffe
+	imageFoule += 1
+	if niveau < 2 then
+		local joie = math.min(1, ferveur * 1.6)
+		local pas = if joie > 0.05 then 3 else 6
+		for i = 1 + imageFoule % pas, #fans, pas do
+			local x = fans[i]
+			local s = math.sin(t * (2 + joie * 5) + x.d)
+			x.p.CFrame = x.cf * CFrame.Angles(0, 0, s * 0.012) + Vector3.new(0, math.abs(s) * (0.1 + joie * 1.15), 0)
+		end
+		if imageFoule % 2 == 0 then
+			for _, x in drapeaux do
+				local a = math.sin(t * (1.5 + joie * 1.6) + x.d)
+				local pied = x.pied
+				if not pied then
+					pied = x.cf -- pied de la hampe : tout le drapeau tourne autour
+					local h = x.p:GetAttribute("Bande")
+					x.haut = if h == nil then x.p.Size.Y * 0.41 else (8.6 - h * 2.6) * x.p.Size.X / 8
+					x.cote = if h == nil then 0 else 4.1 * x.p.Size.X / 8
+					pied = x.cf * CFrame.new(-x.cote, -x.haut, 0)
+					x.pied = pied
+				end
+				x.p.CFrame = pied * CFrame.Angles(0.12, 0, a * 0.42) * CFrame.new(0, x.haut, 0) * CFrame.Angles(0, if x.cote > 0 then math.sin(t * 5 + x.d) * 0.28 else 0, 0) * CFrame.new(x.cote, 0, 0)
+			end
+		end
+	end
+	-- Tifo : la bâche monte pendant la présentation, redescend au coup d'envoi
+	local voulu = workspace:GetAttribute("Phase") == "Presentation"
+	for _, x in tifos do
+		if x.vu ~= voulu then
+			x.vu = voulu
+			if voulu then
+				x.g.Enabled = true
+				Style.animer(x.f, 1.4, { Position = UDim2.fromScale(0, 0) })
+			else
+				Style.animer(x.f, 0.9, { Position = UDim2.fromScale(0, 1) })
+				task.delay(1, function()
+					x.g.Enabled = x.vu
+				end)
+			end
+		end
+	end
 	local n = math.floor(t / 9)
 	if n ~= tourPub then
 		tourPub = n
@@ -645,6 +703,25 @@ function habillerTribunes()
 		return
 	end
 	tribunesDe = cle
+	for _, x in fans do
+		if x.eq then
+			local c1, c2 = Style.couleurs(x.eq)
+			x.p.Color = if x.k % 4 == 3 then c2 else c1
+		end
+	end
+	for _, x in drapeaux do
+		if x.eq then
+			local c1, c2 = Style.couleurs(x.eq)
+			x.p.Color = if x.bande == 0 then c1 else c2
+		end
+	end
+	for _, x in tifos do
+		local c1, c2 = Style.couleurs(1)
+		for k, b in x.b do
+			b.BackgroundColor3 = if k % 2 == 0 then c1 else c2
+		end
+		Style.mettreBlason(x.e, workspace:GetAttribute("Club1"))
+	end
 	for _, x in public do
 		if x.m then
 			local c1, c2 = Style.couleurs(x.eq or 1)
@@ -653,7 +730,7 @@ function habillerTribunes()
 	end
 end
 -- Allège l'image quand le téléphone peine, et ne dessine pas ce qui est trop loin pour être vu
-local niveau, lent, moyenne, dernierTri = 0, 0, 60, 0
+local lent, moyenne, dernierTri = 0, 60, 0
 local reglages = setmetatable({}, { __mode = "k" })
 local function alleger(t, dt)
 	moyenne += (1 / math.max(dt, 0.001) - moyenne) * math.min(1, dt)
@@ -664,6 +741,9 @@ local function alleger(t, dt)
 	lent = if moyenne < 33 then lent + 0.5 else math.max(0, lent - 0.25)
 	if lent > 4 and niveau < 2 then
 		niveau, lent = niveau + 1, 0
+		for i, x in fans do -- moins de détails : un groupe 3D sur deux, puis plus aucun
+			x.p.LocalTransparencyModifier = if niveau == 2 or x.k % 2 == 0 then 1 else 0
+		end
 		if niveau == 2 then
 			game:GetService("Lighting").GlobalShadows = false
 		end

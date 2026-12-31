@@ -29,7 +29,7 @@ Stades.Liste = {
 		siege = rgb(24, 120, 66), siege2 = rgb(236, 238, 236), beton = rgb(168, 164, 158), balcon = rgb(20, 104, 58), ruban = rgb(236, 238, 236),
 		etages = { { r = 0.4, y = 3.2, n = 8, dr = 2.9, dy = 1.5, mur = 3.2 } }, grande = { { r = 0.4, y = 4, n = 16, dr = 2.9, dy = 1.75, mur = 4 } },
 		toit = "Simple", pylones = true, ville = "Immeubles", fondY = 16 },
-	{ id = "Bulle", nom = "LA BULLE", quoi = "Coussins lumineux, trois anneaux", heure = "Nuit", tonte = "Cercles", rayon = 30, coin = 4,
+	{ id = "Bulle", nom = "LA BULLE", quoi = "Coussins lumineux, trois anneaux", heure = "Nuit", tonte = "Cercles", rayon = 30, coin = 3,
 		siege = rgb(150, 154, 164), beton = rgb(120, 126, 138), balcon = rgb(40, 44, 54), ruban = rgb(236, 30, 50),
 		etages = { BAS, { r = 41, y = 32, n = 7, dr = 3.2, dy = 2.2, mur = 6 }, { r = 60, y = 54, n = 10, dr = 3.2, dy = 2.75, mur = 6 } }, toit = "Coussins", accent = rgb(255, 60, 70), ecran = { 80, 36 }, haut = 92, fondY = 82 },
 }

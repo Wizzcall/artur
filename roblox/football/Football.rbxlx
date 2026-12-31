@@ -3653,14 +3653,75 @@ return { Liste = L, parId = parId, direction = direction }
       </Item>
       <Item class="ModuleScript" referent="243">
         <Properties>
+          <string name="Name">Foule</string>
+          <string name="Source"><![CDATA[-- Les supporters en 3D : quatre groupes de six, chacun en deux pièces (« Gens » dessinés, « Couleurs » teintées au club).
+-- Le serveur les charge et les remet droits ; chaque téléphone les recopie autour du terrain.
+local RS = game:GetService("ReplicatedStorage")
+local Images = require(script.Parent:WaitForChild("Images"))
+local Foule = { Large = 11.5, Groupes = 4 }
+function Foule.installer()
+	local ok, asset = pcall(function()
+		return game:GetService("InsertService"):LoadAsset(tonumber(Images.Fans3D))
+	end)
+	if not ok or not asset then
+		warn("[Football] Supporters 3D indisponibles :", asset)
+		return false
+	end
+	local l = {}
+	for _, o in asset:GetDescendants() do
+		if o:IsA("MeshPart") then
+			l[o.Name] = o
+		end
+	end
+	local o, x, y, z = l.RepereO, l.RepereX, l.RepereY, l.RepereZ
+	if not (o and x and y and z) then
+		warn("[Football] Supporters 3D : repères absents")
+		return false
+	end
+	local p0 = o.CFrame.Position
+	local ex, ey, ez = x.CFrame.Position - p0, y.CFrame.Position - p0, z.CFrame.Position - p0
+	if ex.Magnitude < 0.001 or ex.Unit:Cross(ey.Unit):Dot(ez.Unit) < 0.98 then
+		warn("[Football] Supporters 3D : repères faux")
+		return false
+	end
+	local base, k = CFrame.fromMatrix(Vector3.zero, ex.Unit, ey.Unit, ez.Unit):Inverse(), ex.Magnitude / 12
+	local dossier = Instance.new("Folder")
+	dossier.Name = "Foule"
+	for g = 0, Foule.Groupes - 1 do
+		for _, nom in { "Gens", "Couleurs" } do
+			local s = l[nom .. g]
+			if not s then
+				warn("[Football] Supporters 3D : il manque", nom .. g)
+				return false
+			end
+			local p = s:Clone()
+			p:ClearAllChildren()
+			p.Name, p.Size = nom .. g, s.Size / k
+			p.CFrame = CFrame.new(base * (s.CFrame.Position - p0) / k) * (base * s.CFrame.Rotation)
+			p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = true, false, false, false, false
+			p.Material, p.Color = Enum.Material.SmoothPlastic, Color3.new(1, 1, 1)
+			p.TextureID = if nom == "Gens" then "rbxassetid://" .. Images.Fans else ""
+			p.Parent = dossier
+		end
+	end
+	asset:Destroy()
+	dossier.Parent = RS
+	return true
+end
+return Foule
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="244">
+        <Properties>
           <string name="Name">Images</string>
           <string name="Source"><![CDATA[-- Identifiants des images et des sons du jeu (fabriqués par images/ et sons/)
 return {
-	VuesStades = "117925092548967",
+	VuesStades = "125604775961650",
 	Sieges = "139469333288330", Facade = "71002006990768",
 	Cieux = { SoirCote = "120047147795315", SoirHaut = "128754594582883", NuitCote = "128735151649718", NuitHaut = "111833147782194" },
 	Tontes = { Bandes = "133226910193865", Damier = "139754622318748", Cercles = "120206477397464", Diagonales = "71598072988910" },
-	Gestes = "111870692123122", Icones = "92560344532855", Gens = { "102007341511916", "130051694721695", "96526687494226" }, Maillots = { "98934016447823", "132839812315178", "74524780784033" }, Pub = "117548744986056", Blasons = "89913354170145", Filet = "110215456848172", Ciel = "125358764974368", Affiche = "134198431119287",
+	Gestes = "111870692123122", Icones = "92560344532855", Gens = { "78440461858073", "79506915224618", "128676007051193" }, Maillots = { "125777579358593", "126256753065488", "92717932884357" }, Fans = "86649369905461", Fans3D = "98349680407918", Pub = "117548744986056", Blasons = "89913354170145", Filet = "110215456848172", Ciel = "125358764974368", Affiche = "134198431119287",
 	Hauts = { Azur = "83282714570667", Lava = "82912458162461", Orion = "76975055662066", Jade = "92987048510631", Volt = "126789679307495", Nuit = "81140974292594", Gardien = "85008393526565" },
 	Bas = { Azur = "83415142467178", Lava = "137021240180785", Orion = "113861231484943", Jade = "127140459600643", Volt = "133775514613916", Nuit = "119321018712581", Gardien = "110031638557819" },
 	Sons = { Frappe = 78261559776905, Passe = 129935237799954, Poteau = 81008213090455, Filet = 74816209507983, Rebond = 104649630085006, Clameur = 71143647465706, Ambiance = 114474325576544, Oh = 88848762519388, Sifflet = 9118113825, Clic = 15675028888, Lobby = 104799238797752, Onglet = 86634112116473, Valider = 82794997581657, Achat = 74223482639415, Refus = 92043403232856 },
@@ -3677,7 +3738,7 @@ return {
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="244">
+      <Item class="ModuleScript" referent="245">
         <Properties>
           <string name="Name">Modele</string>
           <string name="Source"><![CDATA[-- Mesures des modèles 3D (généré) : c, t : centre et taille à l'import ; f, e : centre et échelle de la silhouette finale ; r : partie du corps
@@ -3739,7 +3800,7 @@ return {
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="245">
+      <Item class="ModuleScript" referent="246">
         <Properties>
           <string name="Name">Stades</string>
           <string name="Source"><![CDATA[-- Les huit stades. Chacun reprend une grande famille d'architecture ; noms et dessins sont inventés.
@@ -3773,7 +3834,7 @@ Stades.Liste = {
 		siege = rgb(24, 120, 66), siege2 = rgb(236, 238, 236), beton = rgb(168, 164, 158), balcon = rgb(20, 104, 58), ruban = rgb(236, 238, 236),
 		etages = { { r = 0.4, y = 3.2, n = 8, dr = 2.9, dy = 1.5, mur = 3.2 } }, grande = { { r = 0.4, y = 4, n = 16, dr = 2.9, dy = 1.75, mur = 4 } },
 		toit = "Simple", pylones = true, ville = "Immeubles", fondY = 16 },
-	{ id = "Bulle", nom = "LA BULLE", quoi = "Coussins lumineux, trois anneaux", heure = "Nuit", tonte = "Cercles", rayon = 30, coin = 4,
+	{ id = "Bulle", nom = "LA BULLE", quoi = "Coussins lumineux, trois anneaux", heure = "Nuit", tonte = "Cercles", rayon = 30, coin = 3,
 		siege = rgb(150, 154, 164), beton = rgb(120, 126, 138), balcon = rgb(40, 44, 54), ruban = rgb(236, 30, 50),
 		etages = { BAS, { r = 41, y = 32, n = 7, dr = 3.2, dy = 2.2, mur = 6 }, { r = 60, y = 54, n = 10, dr = 3.2, dy = 2.75, mur = 6 } }, toit = "Coussins", accent = rgb(255, 60, 70), ecran = { 80, 36 }, haut = 92, fondY = 82 },
 }
@@ -3807,7 +3868,7 @@ return Stades
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="246">
+      <Item class="ModuleScript" referent="247">
         <Properties>
           <string name="Name">Textes</string>
           <string name="Source"><![CDATA[-- Français par défaut ; anglais pour les autres langues.
@@ -3840,15 +3901,15 @@ end
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="247">
+  <Item class="ServerScriptService" referent="248">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Folder" referent="248">
+    <Item class="Folder" referent="249">
       <Properties>
         <string name="Name">Server</string>
       </Properties>
-      <Item class="ModuleScript" referent="249">
+      <Item class="ModuleScript" referent="250">
         <Properties>
           <string name="Name">Donnees</string>
           <string name="Source"><![CDATA[-- Sauvegarde : pièces, niveaux, statistiques, articles.
@@ -4094,7 +4155,7 @@ return Donnees
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="250">
+      <Item class="ModuleScript" referent="251">
         <Properties>
           <string name="Name">Equipes</string>
           <string name="Source"><![CDATA[-- Les joueurs : corps, maillots, numéros. Les robots complètent les équipes.
@@ -4418,7 +4479,7 @@ return Equipes
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="251">
+      <Item class="ModuleScript" referent="252">
         <Properties>
           <string name="Name">IA</string>
           <string name="Source"><![CDATA[-- Le cerveau des robots : placement, appels, pressing, passes, tirs, gardien.
@@ -4776,7 +4837,7 @@ return IA
 ]]></string>
         </Properties>
       </Item>
-      <Item class="Script" referent="252">
+      <Item class="Script" referent="253">
         <Properties>
           <string name="Name">Principal</string>
           <token name="RunContext">0</token>
@@ -6258,6 +6319,7 @@ local function match()
 end
 
 require(script.Parent:WaitForChild("Stade")).construire()
+require(Shared:WaitForChild("Foule")).installer() -- en cas d'échec, le premier rang reste en images
 Corps.installer() -- en cas d'échec, on garde les avatars Roblox
 creerPlaces()
 arbitre.m = Equipes.arbitre({ Clubs.Tous[1].c1, Clubs.Tous[2].c1 })
@@ -6310,7 +6372,7 @@ lancer()
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="253">
+      <Item class="ModuleScript" referent="254">
         <Properties>
           <string name="Name">Stade</string>
           <string name="Source"><![CDATA[-- Le terrain : pelouse, lignes, buts, bancs, panneaux. Les tribunes sont construites par chaque téléphone (client/Tribunes).
@@ -6523,27 +6585,27 @@ return Stade
       </Item>
     </Item>
   </Item>
-  <Item class="StarterGui" referent="254">
+  <Item class="StarterGui" referent="255">
     <Properties>
       <string name="Name">StarterGui</string>
       <token name="ScreenOrientation">2</token>
     </Properties>
   </Item>
-  <Item class="StarterPlayer" referent="255">
+  <Item class="StarterPlayer" referent="256">
     <Properties>
       <string name="Name">StarterPlayer</string>
       <float name="CharacterWalkSpeed">19</float>
       <bool name="EnableMouseLockOption">false</bool>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="256">
+    <Item class="StarterPlayerScripts" referent="257">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="Folder" referent="257">
+      <Item class="Folder" referent="258">
         <Properties>
           <string name="Name">Client</string>
         </Properties>
-        <Item class="ModuleScript" referent="258">
+        <Item class="ModuleScript" referent="259">
           <Properties>
             <string name="Name">Allure</string>
             <string name="Source"><![CDATA[-- La course des footballeurs, calculée : foulée, bras, buste, et les pieds toujours posés sur l'herbe.
@@ -6693,7 +6755,7 @@ return Allure
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="259">
+        <Item class="ModuleScript" referent="260">
           <Properties>
             <string name="Name">Ballon</string>
             <string name="Source"><![CDATA[-- Le ballon à l'écran : chaque téléphone le calcule lui-même entre deux frappes, donc jamais de saccade.
@@ -6830,7 +6892,7 @@ return Ballon
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="260">
+        <Item class="ModuleScript" referent="261">
           <Properties>
             <string name="Name">Camera</string>
             <string name="Source"><![CDATA[-- Caméra : loin derrière le joueur, posée ; le doigt la tourne ; vue télé ; tour du stade pour le menu et les buts.
@@ -6945,7 +7007,7 @@ return Camera
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="261">
+        <Item class="ModuleScript" referent="262">
           <Properties>
             <string name="Name">Gestes</string>
             <string name="Source"><![CDATA[-- Les gestes des footballeurs : articulations animées par-dessus la course.
@@ -7265,7 +7327,7 @@ return Gestes
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="262">
+        <Item class="ModuleScript" referent="263">
           <Properties>
             <string name="Name">Interface</string>
             <string name="Source"><![CDATA[-- Pendant le match : tableau d'affichage, radar, boutons, jauges, annonces.
@@ -7757,7 +7819,7 @@ return I
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="263">
+        <Item class="ModuleScript" referent="264">
           <Properties>
             <string name="Name">Menu</string>
             <string name="Source"><![CDATA[-- Menu d'avant-match : ligue, club, poste ; entraînement, boutique, progression, aide.
@@ -8588,7 +8650,7 @@ return Menu
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="264">
+        <Item class="LocalScript" referent="265">
           <Properties>
             <string name="Name">Principal</string>
             <string name="Source"><![CDATA[-- Le téléphone du joueur : déplacements, tirs visés, caméra, sons, annonces.
@@ -9156,6 +9218,8 @@ end
 
 ------------------------------------------------ ambiance : foule, panneaux, écrans, filets
 local public, panneaux, ecrans, filets = {}, {}, {}, {}
+local fans, drapeaux, tifos = {}, {}, {}
+local niveau = 0 -- 0 : tout ; 1 et 2 : téléphone à la peine
 local ferveur, saut = 0, 0
 local reperer, habillerTribunes
 local tribunesDe = nil -- les deux clubs dont les tribunes portent les couleurs
@@ -9168,6 +9232,20 @@ task.spawn(function()
 	for _, p in ou:GetDescendants() do
 		if p.Name == "Public" then
 			table.insert(public, { p = p, cf = p.CFrame, d = #public * 2.39996, m = p:FindFirstChild("Maillots"), eq = p:GetAttribute("Club"), k = p:GetAttribute("Rang") or 0 })
+		elseif p.Name == "Fan" then
+			table.insert(fans, { p = p, cf = p.CFrame, d = p:GetAttribute("Phase"), eq = p:GetAttribute("Club"), k = p:GetAttribute("Rang") })
+			p.LocalTransparencyModifier = if niveau == 2 or niveau == 1 and p:GetAttribute("Rang") % 2 == 0 then 1 else 0
+		elseif p.Name == "Drapeau" or p.Name == "Hampe" then
+			table.insert(drapeaux, { p = p, cf = p.CFrame, d = p:GetAttribute("Phase"), eq = p:GetAttribute("Club"), bande = p:GetAttribute("Bande") })
+		elseif p.Name == "Tifo" then
+			local L_ = 460 * p:GetAttribute("Ratio")
+			local g = creer("SurfaceGui", { Name = "Bache", Face = Enum.NormalId.Front, CanvasSize = Vector2.new(L_, 460), LightInfluence = 0.6, Brightness = 1, Enabled = false, ClipsDescendants = true }, p)
+			local f = Style.cadre(g, { Name = "Toile", Size = UDim2.fromScale(1, 1), Position = UDim2.fromScale(0, 1) })
+			local b = {}
+			for k = 0, 8 do
+				b[k] = Style.cadre(f, { Position = UDim2.fromScale(k / 9, 0), Size = UDim2.fromScale(1 / 9 + 0.002, 1) })
+			end
+			table.insert(tifos, { g = g, f = f, b = b, e = Style.blason(f, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(420, 420), ZIndex = 3 }) })
 		elseif p.Name == "Pub" and p:IsA("BasePart") then
 			table.insert(panneaux, { i = p.SurfaceGui.Image, k = p:GetAttribute("Rang") })
 		elseif p.Name == "Filet" then
@@ -9192,7 +9270,7 @@ task.spawn(function()
 		local id = if choix and choix ~= "" then choix else workspace:GetAttribute("StadeDuMatch")
 		local m = id and Tribunes.montrer(id)
 		if m then
-			public, ecrans = {}, {}
+			public, ecrans, fans, drapeaux, tifos = {}, {}, {}, {}, {}
 			reperer(m)
 			tribunesDe = nil
 			habillerTribunes()
@@ -9205,7 +9283,7 @@ end)
 local fondSonore = creer("Sound", { Name = "Ambiance", SoundId = "rbxassetid://" .. require(Shared.Images).Sons.Ambiance, Looped = true, Volume = 0.22 }, workspace)
 fondSonore:Play()
 local musique = creer("Sound", { Name = "Lobby", SoundId = "rbxassetid://" .. require(Shared.Images).Sons.Lobby, Looped = true, Volume = 0 }, workspace)
-local tourPub, tranche = 0, 0
+local tourPub, tranche, imageFoule = 0, 0, 0
 local function ambiance(t, dt)
 	ferveur = math.max(0, ferveur - dt * 0.16)
 	musique.Volume += ((if Menu.ouvert and Menu.musique then 0.42 else 0) - musique.Volume) * math.min(1, dt * 1.8)
@@ -9224,6 +9302,48 @@ local function ambiance(t, dt)
 			x.p.CFrame = x.cf * CFrame.new(0, if ferveur > 0.05 then math.abs(math.sin(t * 6.5 + x.d)) * 1.3 * math.min(1, ferveur * 2) else 0, 0)
 		end
 	end
+	-- Premier rang en 3D : balancement au repos, bonds de joie quand ça chauffe
+	imageFoule += 1
+	if niveau < 2 then
+		local joie = math.min(1, ferveur * 1.6)
+		local pas = if joie > 0.05 then 3 else 6
+		for i = 1 + imageFoule % pas, #fans, pas do
+			local x = fans[i]
+			local s = math.sin(t * (2 + joie * 5) + x.d)
+			x.p.CFrame = x.cf * CFrame.Angles(0, 0, s * 0.012) + Vector3.new(0, math.abs(s) * (0.1 + joie * 1.15), 0)
+		end
+		if imageFoule % 2 == 0 then
+			for _, x in drapeaux do
+				local a = math.sin(t * (1.5 + joie * 1.6) + x.d)
+				local pied = x.pied
+				if not pied then
+					pied = x.cf -- pied de la hampe : tout le drapeau tourne autour
+					local h = x.p:GetAttribute("Bande")
+					x.haut = if h == nil then x.p.Size.Y * 0.41 else (8.6 - h * 2.6) * x.p.Size.X / 8
+					x.cote = if h == nil then 0 else 4.1 * x.p.Size.X / 8
+					pied = x.cf * CFrame.new(-x.cote, -x.haut, 0)
+					x.pied = pied
+				end
+				x.p.CFrame = pied * CFrame.Angles(0.12, 0, a * 0.42) * CFrame.new(0, x.haut, 0) * CFrame.Angles(0, if x.cote > 0 then math.sin(t * 5 + x.d) * 0.28 else 0, 0) * CFrame.new(x.cote, 0, 0)
+			end
+		end
+	end
+	-- Tifo : la bâche monte pendant la présentation, redescend au coup d'envoi
+	local voulu = workspace:GetAttribute("Phase") == "Presentation"
+	for _, x in tifos do
+		if x.vu ~= voulu then
+			x.vu = voulu
+			if voulu then
+				x.g.Enabled = true
+				Style.animer(x.f, 1.4, { Position = UDim2.fromScale(0, 0) })
+			else
+				Style.animer(x.f, 0.9, { Position = UDim2.fromScale(0, 1) })
+				task.delay(1, function()
+					x.g.Enabled = x.vu
+				end)
+			end
+		end
+	end
 	local n = math.floor(t / 9)
 	if n ~= tourPub then
 		tourPub = n
@@ -9238,6 +9358,25 @@ function habillerTribunes()
 		return
 	end
 	tribunesDe = cle
+	for _, x in fans do
+		if x.eq then
+			local c1, c2 = Style.couleurs(x.eq)
+			x.p.Color = if x.k % 4 == 3 then c2 else c1
+		end
+	end
+	for _, x in drapeaux do
+		if x.eq then
+			local c1, c2 = Style.couleurs(x.eq)
+			x.p.Color = if x.bande == 0 then c1 else c2
+		end
+	end
+	for _, x in tifos do
+		local c1, c2 = Style.couleurs(1)
+		for k, b in x.b do
+			b.BackgroundColor3 = if k % 2 == 0 then c1 else c2
+		end
+		Style.mettreBlason(x.e, workspace:GetAttribute("Club1"))
+	end
 	for _, x in public do
 		if x.m then
 			local c1, c2 = Style.couleurs(x.eq or 1)
@@ -9246,7 +9385,7 @@ function habillerTribunes()
 	end
 end
 -- Allège l'image quand le téléphone peine, et ne dessine pas ce qui est trop loin pour être vu
-local niveau, lent, moyenne, dernierTri = 0, 0, 60, 0
+local lent, moyenne, dernierTri = 0, 60, 0
 local reglages = setmetatable({}, { __mode = "k" })
 local function alleger(t, dt)
 	moyenne += (1 / math.max(dt, 0.001) - moyenne) * math.min(1, dt)
@@ -9257,6 +9396,9 @@ local function alleger(t, dt)
 	lent = if moyenne < 33 then lent + 0.5 else math.max(0, lent - 0.25)
 	if lent > 4 and niveau < 2 then
 		niveau, lent = niveau + 1, 0
+		for i, x in fans do -- moins de détails : un groupe 3D sur deux, puis plus aucun
+			x.p.LocalTransparencyModifier = if niveau == 2 or x.k % 2 == 0 then 1 else 0
+		end
 		if niveau == 2 then
 			game:GetService("Lighting").GlobalShadows = false
 		end
@@ -9784,7 +9926,7 @@ moi:SetAttribute("InterfacePrete", true)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="265">
+        <Item class="ModuleScript" referent="266">
           <Properties>
             <string name="Name">Ralenti</string>
             <string name="Source"><![CDATA[-- Le ralenti des buts : les cinq dernières secondes, rejouées avec des doubles des joueurs.
@@ -9926,7 +10068,7 @@ return Ralenti
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="266">
+        <Item class="ModuleScript" referent="267">
           <Properties>
             <string name="Name">Style</string>
             <string name="Source"><![CDATA[-- Identité visuelle : habillage d'une chaîne sportive. Noir encre, blanc, un seul vert ; lettres hautes, angles nets.
@@ -10055,7 +10197,7 @@ return Style
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="267">
+        <Item class="ModuleScript" referent="268">
           <Properties>
             <string name="Name">Tribunes</string>
             <string name="Source"><![CDATA[-- Construit le stade choisi sur le téléphone du joueur : tribunes, toit, ville autour, ciel et lumière.
@@ -10065,6 +10207,7 @@ local Lighting = game:GetService("Lighting")
 local Config = require(Shared:WaitForChild("Config"))
 local Images = require(Shared:WaitForChild("Images"))
 local Stades = require(Shared:WaitForChild("Stades"))
+local Foule = require(Shared:WaitForChild("Foule"))
 local L, W = Config.DemiLongueur, Config.DemiLargeur
 local V, A, M, rgb, N = Vector3.new, CFrame.Angles, Enum.Material, Color3.fromRGB, CFrame.new
 local X0, Z0 = W + 22, L + 28 -- pied des tribunes
@@ -10151,6 +10294,65 @@ local function plaque(t, r1, y1, r2, y2, ep, couleur, matiere, nom, props, larg)
 end
 
 ------------------------------------------------ gradins et public
+local foule = nil
+-- Premier rang : de vrais supporters en 3D, coude à coude
+local function rangee3D(t, r, sol, long, club, no)
+	local n = math.max(1, math.floor(long / Foule.Large + 0.12))
+	for k = 1, n do
+		local g = (k * 3 + no * 2) % Foule.Groupes
+		local cf = t.cf * N((k - (n + 1) / 2) * long / n, sol, r)
+		for _, nom in { "Gens", "Couleurs" } do
+			local m = foule:FindFirstChild(nom .. g):Clone()
+			m.CFrame = cf * m.CFrame
+			m.Name = "Fan"
+			m:SetAttribute("Phase", k * 1.7 + no)
+			m:SetAttribute("Rang", k)
+			m:SetAttribute("Groupe", nom .. g)
+			if nom == "Couleurs" then
+				m:SetAttribute("Club", club)
+			end
+			m.Parent = monde
+			faites += 1
+		end
+	end
+	if faites % 160 < 30 then
+		task.wait()
+	end
+end
+-- Grands drapeaux agités au milieu des supporters, surtout derrière les buts
+local function drapeaux(t, e)
+	local long = t.large(e.r)
+	local n = if t.genre == "court" then 9 elseif t.genre == "long" then 6 else 0
+	for k = 1, n do
+		local i = 2 + (k * 5) % math.max(3, math.min(e.n - 2, 9))
+		local o = t.cf * N((k - (n + 1) / 2) * long / n, e.y + i * e.dy + 3.4, e.r + i * e.dr - 1)
+		local grand = if t.genre == "court" then 1.25 else 1
+		local hampe = piece(V(0.22, 11 * grand, 0.22), o * N(0, 4.5 * grand, 0), rgb(226, 226, 220), nil, "Hampe")
+		hampe:SetAttribute("Phase", k * 2.1 + t.s)
+		for j = 0, 1 do -- deux bandes : première et deuxième couleur du club
+			local d = piece(V(8 * grand, 2.6 * grand, 0.12), o * N(4.1 * grand, (8.6 - j * 2.6) * grand, 0), BLANC, M.Fabric, "Drapeau")
+			d:SetAttribute("Club", 1)
+			d:SetAttribute("Bande", j)
+			d:SetAttribute("Phase", k * 2.1 + t.s)
+		end
+	end
+end
+-- Le tifo : une bâche qui couvre le virage pendant la présentation des équipes
+local function tifos(l)
+	for _, t in l do
+		if t.genre == "court" then
+			local e = etages(t)[1]
+			local n = math.min(e.n, 22)
+			local a, b = V(0, e.y + 7.4, e.r - 1), V(0, e.y + n * e.dy + 6.6, e.r + n * e.dr)
+			local larg = math.min(t.large(0) - 16, 150)
+			local bas, sommet3 = t.cf * a, t.cf * b
+			local x = t.cf.RightVector
+			local u = (sommet3 - bas).Unit
+			local p = piece(V(larg, (b - a).Magnitude, 0.2), CFrame.fromMatrix((bas + sommet3) / 2, x, u), BLANC, nil, "Tifo", { Transparency = 1 })
+			p:SetAttribute("Ratio", larg / (b - a).Magnitude)
+		end
+	end
+end
 local function gradins(l)
 	for no, t in l do
 		local E = etages(t)
@@ -10176,12 +10378,21 @@ local function gradins(l)
 				if long < 3 then
 					continue
 				end
-				local q = piece(V(long, 4.3, 0.1), t.cf * N(0, e.y + (i - 0.5) * e.dy + 2, r), BLANC, nil, "Public", { Transparency = 1 })
-				q:SetAttribute("Club", if t.genre == "coin" and t.q == 0 then 2 else 1) -- un coin pour les visiteurs
+				local club = if t.genre == "coin" and t.q == 0 then 2 else 1 -- un coin pour les visiteurs
+				local sol = e.y + (i - 0.45) * e.dy
+				if i == 1 and ne == 1 and foule and long > 9.5 then
+					rangee3D(t, r, sol, long, club, no)
+					continue
+				end
+				local q = piece(V(long, 5.375, 0.1), t.cf * N(0, sol + 3.2, r), BLANC, nil, "Public", { Transparency = 1 })
+				q:SetAttribute("Club", club)
 				q:SetAttribute("Rang", i + ne * 5)
-				local k, dec = (i + no + ne) % 3 + 1, (i * 6.3 + no * 9.1) % 17.2
-				texture(q, Face.Front, Images.Gens[k], 17.2, 4.3, { OffsetStudsU = dec, Color3 = rgb(214, 216, 222), Name = "Gens" })
-				texture(q, Face.Front, Images.Maillots[k], 17.2, 4.3, { OffsetStudsU = dec, Name = "Maillots", ZIndex = 2 })
+				local k, dec = (i + no + ne) % 3 + 1, (i * 7.7 + no * 9.1) % 23
+				texture(q, Face.Front, Images.Gens[k], 23, 5.375, { OffsetStudsU = dec, Color3 = rgb(222, 224, 230), Name = "Gens" })
+				texture(q, Face.Front, Images.Maillots[k], 23, 5.375, { OffsetStudsU = dec, Name = "Maillots", ZIndex = 2 })
+			end
+			if ne == 1 then
+				drapeaux(t, e)
 			end
 			-- allées et sorties
 			local m = t.large(e.r)
@@ -10585,7 +10796,9 @@ function Tribunes.montrer(id)
 	local ok, err = pcall(function()
 		piece(V(1500, 1, 1500), N(0, -3.4, 0), if S.ville then rgb(120, 122, 126) else rgb(74, 82, 92), M.Asphalt, "Esplanade")
 		local l = plan()
+		foule = game:GetService("ReplicatedStorage"):FindFirstChild("Foule")
 		gradins(l)
+		tifos(l)
 		fonds(l, if S.toit == "Tribune" then 5 elseif S.coin == 0 then 1 else math.max(2, (S.haut or 0) - S.fondY - 4))
 		Toits[S.toit](l)
 		ecrans(l)
@@ -10625,7 +10838,7 @@ return Tribunes
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="268">
+  <Item class="Workspace" referent="269">
     <Properties>
       <string name="Name">Workspace</string>
       <Vector3 name="GlobalWind">
@@ -10636,7 +10849,7 @@ return Tribunes
       <bool name="NeedsPivotMigration">false</bool>
       <bool name="StreamingEnabled">false</bool>
     </Properties>
-    <Item class="Terrain" referent="269">
+    <Item class="Terrain" referent="270">
       <Properties>
         <string name="Name">Terrain</string>
         <bool name="Decoration">false</bool>

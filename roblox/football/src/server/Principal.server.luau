@@ -1476,6 +1476,7 @@ local function match()
 end
 
 require(script.Parent:WaitForChild("Stade")).construire()
+require(Shared:WaitForChild("Foule")).installer() -- en cas d'échec, le premier rang reste en images
 Corps.installer() -- en cas d'échec, on garde les avatars Roblox
 creerPlaces()
 arbitre.m = Equipes.arbitre({ Clubs.Tous[1].c1, Clubs.Tous[2].c1 })
