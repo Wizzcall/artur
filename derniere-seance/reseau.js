@@ -23,7 +23,7 @@ const Reseau = (() => {
     }; return salle('parvis');
   };
   let pret = false, vu = 0, deja = false, fini = false, lu = 0;
-  const R = { base: null, code: '', partie: null, cause: '', site: false, async init() { if (!window.claude && location.hash !== '#essai') { R.site = pret = true; R.base = Direct(); return true; } try { R.base = location.hash === '#essai' ? essai() : await window.claude?.use?.('room') || null; if (!R.base) R.cause = 'salle absente'; } catch (e) { R.base = null; R.cause = String(e?.code || 'erreur'); } pret = true; vu = performance.now(); try { R.base?.onConnection?.(() => {}, e => { fini = true; R.cause = String(e?.code || 'coupée'); }); } catch {} return !!R.base; },
+  const R = { base: null, code: '', partie: null, cause: '', site: false, async init() { if (!window.claude && location.hash !== '#essai') { R.site = pret = true; R.base = Relais(); return true; } try { R.base = location.hash === '#essai' ? essai() : await window.claude?.use?.('room') || null; if (!R.base) R.cause = 'salle absente'; } catch (e) { R.base = null; R.cause = String(e?.code || 'erreur'); } pret = true; vu = performance.now(); try { R.base?.onConnection?.(() => {}, e => { fini = true; R.cause = String(e?.code || 'coupée'); }); } catch {} return !!R.base; },
     // null : connexion en cours, true : relié aux autres, false : impossible ici (lien public sans invitation, pas de compte)
     etat() { if (!pret) return null; if (R.site) return R.base.connected(); if (!R.base || fini) return false; const t = performance.now(); if (t - lu > 3000) vu = t; lu = t; let c = false; try { c = R.base.connected(); } catch {} if (c) { vu = t; deja = true; return true; } return t - vu > 8000 ? false : deja || null; } };
   const lire = s => { try { return s ? s.peers().filter(p => p.kind === 'viewer' && p.presence && p.presence.n !== undefined) : []; } catch { return []; } };
@@ -33,7 +33,7 @@ const Reseau = (() => {
   R.gens = () => { const g = groupe(); return lire(R.base).filter(p => !p.sameTab && (p.presence.w ?? null) === g); }; R.tous = () => lire(R.base).filter(p => !p.sameTab); R.moi = () => moi(R.base);
   R.dis = o => { R.base?.presence({ ...o, w: groupe() }).catch(() => {}); };
   R.rejoint = async nom => { if (!R.base) return false; R.partie = nom; return true; };
-  R.prive = async (code, cree) => { if (!R.base) return false; if (R.site && !await R.base.entre(code, cree)) { R.cause = R.base.cause; return false; } R.code = code; try { await R.base.presence({ w: groupe(), j: 1, d: 0, go: null }); return true; } catch (e) { R.code = ''; R.cause = String(e?.code || 'refus'); return false; } };
+  R.prive = async (code, n) => { if (!R.base) return false; if (R.site && !await R.base.entre(code)) { R.cause = R.base.cause; return false; } R.code = code; try { await R.base.presence({ ...(R.site ? { n } : {}), w: groupe(), j: 1, d: 0, go: null }); return true; } catch (e) { R.code = ''; R.cause = String(e?.code || 'refus'); return false; } };
   R.public = async () => { R.code = ''; if (R.site) R.base.ferme(); R.dis({ j: 1, d: 0, go: null }); };
   R.quitte = async () => { R.partie = null; };
   return R;
