@@ -6,7 +6,8 @@
 Mets tes vidéos dans clips/ : le nom commence par le numéro de l'emplacement
 (09.mp4, 09_marquinhos.mp4...). Plusieurs vidéos pour un même numéro = coupées à la suite.
 Pour partir d'un instant précis : 09_marquinhos@42.5.mp4 démarre à 42,5 s.
-Les moments listés dans REVERSE reçoivent l'effet « smooth reverse » (un cycle sur deux).
+Chaque partie est un mini-edit « smooth reverse » en 3 temps, dans l'ordre des noms :
+  10_1_but.mp4 (il marque), 10_2_trophee.mp4 (ils le lèvent), 10_3_ensemble.mp4 (tous ensemble).
 Emplacement sans vidéo = fond animé provisoire."""
 import argparse, re, subprocess, tempfile
 from concurrent.futures import ThreadPoolExecutor
@@ -35,7 +36,7 @@ PLANS = [
     ("16", 15.0, 358, "",                  "TOUS ENSEMBLE",           "", 0),
     ("17", 12.2, 365, "",                  "5 TROPHÉES. UNE ANNÉE.",  "2027, à nous.", 0),
 ]
-REVERSE = {"02", "06", "08", "10", "12", "15", "16"}      # moments montés en « smooth reverse »
+REVERSE = {p[0] for p in PLANS}      # toutes les parties sont montées en « smooth reverse »
 def sh(*a): subprocess.run(['ffmpeg', '-v', 'error', '-y', *map(str, a)], check=True)
 def probe(f, e, *a): return subprocess.run(['ffprobe', '-v', 'error', *a, '-show_entries', e, '-of', 'csv=p=0', str(f)], capture_output=True, text=True).stdout.strip()
 def police(t, poids):
@@ -152,7 +153,11 @@ def main():
             for j, f in enumerate(fs): (reverse if n in REVERSE and not a.sans_reverse else clip)(f, round(dur/len(fs), 3), T/f'{n}_{j}.mov')
             (T/f'{n}.txt').write_text(''.join(f"file '{T}/{n}_{j}.mov'\n" for j in range(len(fs)))); sh('-f', 'concat', '-safe', 0, '-i', T/f'{n}.txt', '-c', 'copy', brut)
         else:
-            manque.append(n); fond(T/f'{n}_f.mp4', dur, tr or i > 14, i); sh('-i', T/f'{n}_f.mp4', '-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo', '-c:v', 'copy', '-c:a', 'pcm_s16le', '-t', dur, brut)
+            # maquette : 3 temps par partie (il marque / le trophée / tous ensemble), chacun en reverse
+            manque.append(n); k = max(2, min(3, round(dur/3))); d3 = round(dur/k, 3)
+            for j in range(k):
+                fond(T/f'{n}_f{j}.mp4', d3+.3, tr or i > 14, i*7+j); (clip if a.sans_reverse else reverse)(T/f'{n}_f{j}.mp4', d3, T/f'{n}_{j}.mov')
+            (T/f'{n}.txt').write_text(''.join(f"file '{T}/{n}_{j}.mov'\n" for j in range(k))); sh('-f', 'concat', '-safe', 0, '-i', T/f'{n}.txt', '-c', 'copy', brut)
         o = T/f'{n}.mov'; final = n == PLANS[-1][0]; c = titre(p, T, final); x0 = xj(PLANS[i-1][2]) if i else 60; x1 = xj(p[2])
         k0 = max([q[6] for q in PLANS[:i]]+[0]); k1 = max(k0, tr); fin = dur-1.3 if final else min(dur-1.2, 6.2)
         E = lambda t0, d: f'pow(1-min(1,max(0,(t-{t0})/{d})),4)'          # décélération
