@@ -331,7 +331,7 @@ verifier("je marque (" .. tirs .. " tirs)", mesButs() == deja + 1 and a:GetAttri
 verifier("écran de but", jeu.But.Visible and jeu.But.Nom.Text == "ALICE" or ws:GetAttribute("Phase") ~= "But")
 ecran("but")
 local vuRalenti, jumeaux = false, 0
-T.avancer(9, function()
+T.avancer(12, function()
 	if ws:FindFirstChild("Double") then
 		for _, m in ws:GetChildren() do
 			local t = m:GetAttribute("Num") and m:FindFirstChild("Tenue")

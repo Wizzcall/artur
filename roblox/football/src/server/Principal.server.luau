@@ -31,6 +31,8 @@ local Clubs = require(Shared:WaitForChild("Clubs"))
 local Stades = require(Shared:WaitForChild("Stades"))
 local Corps = require(Shared:WaitForChild("Corps"))
 local Carriere = require(Shared:WaitForChild("Carriere"))
+local Sifflet = require(Shared:WaitForChild("Sifflet"))
+local Arbitrage = require(script.Parent:WaitForChild("Arbitrage"))
 local officiel = nil -- match de carrière en cours : { j, m = affiche, essai }
 local scores, clubs, tenues = { 0, 0 }, { Clubs.Tous[1], Clubs.Tous[2] }, {}
 local jeton, temps = 0, 0
@@ -119,6 +121,10 @@ end
 local signaler -- définie plus bas
 local function donner(p, mains)
 	local avant = M.dernier
+	if Arbitrage.actif then -- une personne au sifflet : c'est elle qui verra, ou pas
+		Arbitrage.recoit(p, avant)
+		M.illicites = nil
+	end
 	if M.illicites and M.phase == "Jeu" and avant and avant ~= p and avant.eq == p.eq and M.illicites[p] then
 		M.illicites = nil
 		signaler(p)
@@ -147,6 +153,9 @@ local function lancer(p, v, s, genre, depart)
 	M.dernier, M.cible = p, nil
 	-- Qui est hors-jeu au départ de la balle ? (jamais sur touche, corner ou six mètres)
 	M.illicites = nil
+	if Arbitrage.actif then
+		Arbitrage.passe(p)
+	end
 	if M.phase == "Jeu" or M.genre == "CoupFranc" then
 		for _, q in M.joueurs do
 			if q ~= p and q.eq == p.eq and q.pos and M.horsJeu(q) then
@@ -436,24 +445,25 @@ local function sanctionner(p, dur)
 	end
 	return c
 end
-local function montrerCarton(p, c)
+local function montrerCarton(p, c, definitif)
 	local deux = c == "Rouge" and (p.jaunes or 0) >= 2
-	dire("Carton", { n = p.id, nom = p.nom, eq = p.eq, c = c, deux = deux, dehors = Config.Arbitre.exclusion })
+	dire("Carton", { n = p.id, nom = p.nom, eq = p.eq, c = c, deux = deux, dehors = if definitif then nil else Config.Arbitre.exclusion })
 	direArbitre("Carton", Config.Arbitre.carton, p.pos)
 	if arbitre.m then
-		if p.pos then -- il est tout près du fautif
+		if p.pos and not Arbitrage.actif then -- il est tout près du fautif
 			local d = (V(0, 0, 0) - p.pos) * plat
 			d = if d.Magnitude > 1 then d.Unit else V(1, 0, 0)
 			arbitre.m:PivotTo(CFrame.lookAt(p.pos + d * 5.5 + V(0, arbitre.haut, 0), p.pos + V(0, arbitre.haut, 0)))
 		end
-		Equipes.carton(arbitre.m, c)
+		local m = arbitre.m
+		Equipes.carton(m, c)
 		task.delay(Config.Arbitre.carton, function()
-			Equipes.carton(arbitre.m, nil)
+			Equipes.carton(m, nil)
 		end)
 	end
 	geste(p, "Proteste")
 	if c == "Rouge" then
-		p.exclu, p.jaunes = M.t + Config.Arbitre.carton + Config.Arbitre.exclusion, 0
+		p.exclu, p.jaunes = if definitif then math.huge else M.t + Config.Arbitre.carton + Config.Arbitre.exclusion, 0
 		p.sort = M.t + Config.Arbitre.carton - 0.2
 	end
 end
@@ -508,6 +518,9 @@ local function siffler(p, o, lieu, surface, carton)
 	remise(if surface then "Penalty" else "CoupFranc", o.eq, if surface then point else lieu, if carton then Config.Arbitre.carton + 0.3 else 1.9)
 end
 function faute(p, o, dur)
+	if Arbitrage.actif then
+		return Arbitrage.faute(p, o, dur)
+	end
 	local cage = V(0, 0, -M.sens(p.eq) * L)
 	local lieu = o.pos
 	local surface = math.abs(lieu.X) < Config.Surface.demi and math.abs(lieu.Z - cage.Z) < Config.Surface.profondeur
@@ -549,6 +562,9 @@ local function suivreAvantage()
 	end
 end
 local function bougerArbitre()
+	if Arbitrage.actif then
+		return -- une vraie personne court
+	end
 	local m = arbitre.m
 	local r = m and m:FindFirstChild("HumanoidRootPart")
 	local h = m and m:FindFirstChildOfClass("Humanoid")
@@ -591,7 +607,9 @@ local function glissades()
 				if o then
 					o.sol, o.bloque = M.t + 0.9, M.t + 1
 					geste(o, "Chute", g.dir)
-					if regard(o):Dot(g.dir) > 0.45 and math.random() < 0.62 then
+					if g.truc == "Propre" or not g.truc and Arbitrage.actif and regard(o):Dot(g.dir) <= 0.45 then
+						Arbitrage.propre(p, o)
+					elseif g.truc or regard(o):Dot(g.dir) > 0.45 and math.random() < 0.62 then
 						faute(p, o, true)
 						return
 					end
@@ -737,6 +755,12 @@ function remise(genre, eq, pos, pause, verdict)
 				return
 			end
 		end
+		if Arbitrage.actif then -- un carton en attente, une contestation : le ballon attend
+			Arbitrage.patienter()
+			if mien ~= jeton then
+				return
+			end
+		end
 		pos *= plat
 		-- Le tireur : la vraie personne la mieux placée, sinon le robot le plus proche
 		local tireur, mieux = nil, math.huge
@@ -867,6 +891,9 @@ local function but(eq)
 	end
 	pretBut = true
 	M.avantage, M.enAttente = nil, nil
+	if Arbitrage.actif then
+		Arbitrage.but(eq)
+	end
 	direArbitre("Montre", 2.5, V(0, 0, 0))
 	task.delay(Config.Pauses.But, function()
 		pretBut = false
@@ -1021,6 +1048,9 @@ RunService.Heartbeat:Connect(function()
 	elseif M.phase == "Arret" then
 		executerRemise()
 	end
+	if Arbitrage.actif then
+		Arbitrage.image(dt)
+	end
 	bougerArbitre()
 	bougerJuges()
 	if M.phase == "Jeu" or M.phase == "Arret" then
@@ -1040,6 +1070,9 @@ RunService.Heartbeat:Connect(function()
 				p.pense = t + 0.08 + math.random() * 0.05
 				IA.penser(p)
 			end
+			if Arbitrage.actif then
+				Arbitrage.guider(p)
+			end
 			bouger(p, dt)
 		end
 	end
@@ -1049,7 +1082,7 @@ RunService.Heartbeat:Connect(function()
 			diffuser()
 		end
 		local total = M.duree or Config.MiTemps
-		workspace:SetAttribute("Temps", math.floor(((M.periode or 1) - 1) * total + math.min(temps, if M.periode == 3 then M.finale or Config.Prolongation else total + 9)))
+		workspace:SetAttribute("Temps", math.floor(((M.periode or 1) - 1) * total + math.min(temps, if M.periode == 3 then M.finale or Config.Prolongation elseif Arbitrage.actif then total + 45 else total + 9)))
 	end
 end)
 
@@ -1144,14 +1177,14 @@ end
 local entrees = {}
 local relancer
 local function entrer(j, id)
-	if type(id) ~= "number" or id ~= math.floor(id) then
+	if type(id) ~= "number" or id ~= math.floor(id) or j:GetAttribute("Siffle") then
 		return
 	end
 	local p = M.joueurs[id]
 	if not p or (p.joueur and p.joueur ~= j) or os.clock() < (entrees[j] or 0) then
 		return
 	end
-	if officiel and officiel.j ~= j and p.eq == 2 then
+	if officiel and officiel.j ~= j and (p.eq == 2 or officiel.sifflet) then
 		Jeu:FireClient(j, "Avis", "Match de carrière : rejoins l'autre équipe")
 		return
 	end
@@ -1204,10 +1237,64 @@ local function inscrire(j, moi)
 	end
 	envoyerCarriere(j, { r = r.r, gain = gain, trophee = r.trophee, titre = r.titre, fin = r.fin ~= nil, joue = moi ~= nil })
 end
+local function rendreSifflet(j) -- le robot reprend le sifflet
+	if j:GetAttribute("Siffle") then
+		j:SetAttribute("Siffle", nil)
+	end
+	Arbitrage.fermer()
+	if arbitre.robot then
+		arbitre.m, arbitre.robot = arbitre.robot, nil
+		arbitre.m.Parent = workspace
+		Equipes.carton(arbitre.m, nil)
+	end
+end
 local function abandonner(j)
 	if officiel and officiel.j == j then
+		local sifflet = officiel.sifflet
 		officiel = nil
+		if sifflet then
+			rendreSifflet(j)
+			relancer() -- plus personne pour répondre : un autre match commence
+		end
 	end
+end
+-- La personne devient l'arbitre
+local function incarnerArbitre(j)
+	local perso = j.Character
+	if not perso or not (officiel and officiel.sifflet and officiel.j == j) then
+		return
+	end
+	Equipes.normaliser(perso)
+	if j.Character ~= perso or not (officiel and officiel.j == j) then
+		return
+	end
+	if not arbitre.robot then
+		arbitre.robot = arbitre.m
+		arbitre.robot.Parent = nil
+	end
+	arbitre.m = perso
+	Equipes.tenueArbitre(perso, { tenues[1].c1, tenues[2].c1 })
+	Equipes.marquerArbitre(perso, j.DisplayName)
+	local h, r = perso:FindFirstChildOfClass("Humanoid"), perso:FindFirstChild("HumanoidRootPart")
+	local y = h.HipHeight + r.Size.Y / 2 + 0.05
+	perso:PivotTo(CFrame.lookAt(V(14, y, 0), V(0, y, 0)))
+end
+local function envoyerArbitre(j, extra)
+	Jeu:FireClient(j, "ArbitreCarriere", { a = Donnees.arbitre(j), x = extra })
+end
+local function inscrireArbitre(j, r)
+	local a = Donnees.arbitre(j)
+	if not a or a.fini then
+		return
+	end
+	local res = if r then Sifflet.jouer(a, r) else Sifflet.simuler(a)
+	if not res then
+		return
+	end
+	if res.gain > 0 then
+		Donnees.ajouter(j, "Pieces", res.gain)
+	end
+	envoyerArbitre(j, { note = (r or a.rapport).note, gain = res.gain, points = res.points, finale = res.finale, fin = res.fin ~= nil, joue = r ~= nil })
 end
 local function stadePrive()
 	local ok, id = pcall(function()
@@ -1223,24 +1310,38 @@ local function seulIci(j)
 	end
 	return true
 end
-local function jouerCarriere(j)
-	local c = Donnees.carriere(j)
-	local m = c and Carriere.prochain(c)
-	if not m or m.repos or officiel and officiel.j ~= j then
-		return
-	end
-	if not stadePrive() and not seulIci(j) then -- du monde ici : un stade rien que pour lui
+local function chezLui(j, genre) -- du monde ici : un stade rien que pour lui
+	if not stadePrive() and not seulIci(j) then
 		local ok = pcall(function()
 			Donnees.sauver(j)
 			local o = Instance.new("TeleportOptions")
 			o.ShouldReserveServer = true
-			o:SetTeleportData({ carriere = true })
+			o:SetTeleportData({ carriere = genre })
 			game:GetService("TeleportService"):TeleportAsync(game.PlaceId, { j }, o)
 		end)
 		Jeu:FireClient(j, "Avis", if ok then "On t'ouvre ton stade..." else "Stade indisponible, réessaie")
+		return false
+	end
+	return os.clock() >= (entrees[j] or 0)
+end
+local function jouerArbitre(j)
+	local a = Donnees.arbitre(j)
+	local m = a and Sifflet.prochain(a)
+	if not m or officiel or not arbitre.m or not chezLui(j, "arbitre") then
 		return
 	end
-	if os.clock() < (entrees[j] or 0) then
+	entrees[j] = os.clock() + 1.5
+	quitter(j)
+	officiel = { j = j, m = m, club = m.chez, sifflet = true, lance = true }
+	officiel.m = { chez = m.chez, visiteur = m.visiteur, adv = m.visiteur, nom = m.nom, tour = m.tour, t = m.t, neutre = m.neutre, enjeu = m.enjeu, video = m.video }
+	j:SetAttribute("Siffle", true)
+	relancer()
+	j:LoadCharacter()
+end
+local function jouerCarriere(j)
+	local c = Donnees.carriere(j)
+	local m = c and Carriere.prochain(c)
+	if not m or m.repos or officiel and (officiel.j ~= j or officiel.sifflet) or not chezLui(j, "joueur") then
 		return
 	end
 	officiel = { j = j, m = m, club = c.club }
@@ -1250,6 +1351,32 @@ local function jouerCarriere(j)
 	end
 end
 local cadenceC = {}
+local ARBITRE = {
+	Creer = function(j)
+		if not Donnees.arbitre(j) then
+			Donnees.poserArbitre(j, Sifflet.creer(math.random(1, 2 ^ 30), Config.Noms))
+			envoyerArbitre(j)
+		end
+	end,
+	Jouer = jouerArbitre,
+	Simuler = function(j)
+		if not (officiel and officiel.j == j) then
+			inscrireArbitre(j, nil)
+		end
+	end,
+	Progresser = function(j, id)
+		local a = Donnees.arbitre(j)
+		if a and type(id) == "string" and Sifflet.progresser(a, id) then
+			envoyerArbitre(j)
+		end
+	end,
+	Suivante = function(j)
+		local a = Donnees.arbitre(j)
+		if a and Sifflet.suivante(a) then
+			envoyerArbitre(j)
+		end
+	end,
+}
 local CARRIERE = {
 	Voir = function(j)
 		envoyerCarriere(j)
@@ -1387,6 +1514,13 @@ Action.OnServerEvent:Connect(function(j, quoi, a, c)
 			cadenceC[j] = os.clock() + 0.25
 			CARRIERE[a](j, c)
 		end
+	elseif quoi == "Arbitre" then
+		if type(a) == "string" and ARBITRE[a] and os.clock() > (cadenceC[j] or 0) then
+			cadenceC[j] = os.clock() + 0.25
+			ARBITRE[a](j, c)
+		end
+	elseif quoi == "Sifflet" then
+		Arbitrage.action(j, a, c)
 	elseif quoi == "Camera" then
 		if type(a) == "number" and a == math.floor(a) and a >= 1 and a <= 6 then
 			Donnees.camera(j, a)
@@ -1425,6 +1559,12 @@ local function arriver(j)
 	j.CharacterAdded:Connect(function(perso)
 		local p = placeDe(j)
 		if not p then
+			if j:GetAttribute("Siffle") then
+				perso:WaitForChild("HumanoidRootPart")
+				perso:WaitForChild("Humanoid")
+				task.wait(0.1)
+				incarnerArbitre(j)
+			end
 			return
 		end
 		perso:WaitForChild("HumanoidRootPart")
@@ -1443,15 +1583,20 @@ local function arriver(j)
 		return
 	end
 	envoyerCarriere(j)
+	envoyerArbitre(j)
 	local ok, d = pcall(function()
 		return j:GetJoinData().TeleportData
 	end)
-	if ok and type(d) == "table" and d.carriere == true then -- arrivé pour son match
+	if ok and type(d) == "table" and (d.carriere == true or d.carriere == "joueur" or d.carriere == "arbitre") then -- arrivé pour son match
 		repeat
 			task.wait(0.2)
 		until j:GetAttribute("InterfacePrete") or j.Parent ~= Players
 		if j.Parent == Players then
-			jouerCarriere(j)
+			if d.carriere == "arbitre" then
+				jouerArbitre(j)
+			else
+				jouerCarriere(j)
+			end
 		end
 	end
 end
@@ -1491,6 +1636,9 @@ local function periode(n, duree, premier, enOr)
 	attendre(function()
 		if enOr and scores[1] ~= scores[2] and pretBut then
 			return true
+		end
+		if Arbitrage.actif and n < 3 then
+			return Arbitrage.finie(n, duree)
 		end
 		-- L'arbitre laisse finir l'action
 		local danger = math.abs(b.p.Z) > L - 62 and temps < duree + 9
@@ -1552,6 +1700,10 @@ local function pause(s)
 				pour += if M.votes[p.joueur] then 1 else 0
 			end
 		end
+		if Arbitrage.actif then
+			humains += 1
+			pour += if M.votes[Arbitrage.actif.j] then 1 else 0
+		end
 		if humains > 0 and pour >= humains then
 			break
 		end
@@ -1570,7 +1722,7 @@ local function match()
 		local function f(id)
 			return 1 + math.clamp((Carriere.force(id) - 80) * 0.004, -0.06, 0.04)
 		end
-		M.duree, M.finale, M.force = Config.Carriere.MiTemps, Config.Carriere.ButEnOr, { f(clubs[1].id), f(clubs[2].id) }
+		M.duree, M.finale, M.force = if of.sifflet then Sifflet.MITEMPS else Config.Carriere.MiTemps, Config.Carriere.ButEnOr, { f(clubs[1].id), f(clubs[2].id) }
 	end
 	workspace:SetAttribute("Competition", if of then of.m.nom .. "|" .. of.m.tour else "")
 	scores, camp = { 0, 0 }, 1
@@ -1585,6 +1737,9 @@ local function match()
 	workspace:SetAttribute("Camp", camp)
 	M.avantage, M.enAttente = nil, nil
 	habillerTous()
+	if of and of.sifflet then
+		Arbitrage.ouvrir(of.j, Donnees.arbitre(of.j), of.m)
+	end
 	if arbitre.m then
 		Equipes.tenueArbitre(arbitre.m, { tenues[1].c1, tenues[2].c1 })
 		arbitre.m:PivotTo(CFrame.lookAt(V(0, arbitre.haut, 0), V(-W, arbitre.haut, 0)))
@@ -1651,6 +1806,11 @@ local function match()
 			gagner(p, if gagne then "Victoire" elseif perdu then "Defaite" else "Nul")
 		end
 	end
+	if of and officiel == of and of.sifflet and Arbitrage.actif then
+		local r = Arbitrage.resultat()
+		r.x, r.y = scores[1], scores[2]
+		inscrireArbitre(of.j, r)
+	end
 	local mien = of and officiel == of and placeDe(of.j)
 	if mien then
 		inscrire(of.j, { x = scores[mien.eq], y = scores[3 - mien.eq], b = mien.bilan.But or 0, p = mien.bilan.Passe or 0, note = tableau[mien.id].note })
@@ -1658,9 +1818,16 @@ local function match()
 	b.o = nil
 	phase("Fin")
 	dire("Fin", { scores = { scores[1], scores[2] }, homme = homme and homme.nom, n = homme and homme.id, tableau = tableau })
-	task.wait(Config.Pauses.Fin)
+	if of and of.sifflet then
+		pause(Config.Pauses.Fin * 3) -- le temps de lire son rapport
+	else
+		task.wait(Config.Pauses.Fin)
+	end
 	if of and officiel == of then -- retour au vestiaire
 		officiel = nil
+		if of.sifflet then
+			rendreSifflet(of.j)
+		end
 		quitter(of.j)
 		if of.j.Character then
 			of.j.Character:Destroy()
@@ -1672,8 +1839,38 @@ require(script.Parent:WaitForChild("Stade")).construire()
 require(Shared:WaitForChild("Foule")).installer() -- en cas d'échec, le premier rang reste en images
 Corps.installer() -- en cas d'échec, on garde les avatars Roblox
 creerPlaces()
+Arbitrage.brancher({
+	M = M, arbitre = arbitre, bord = bord, dire = dire, geste = geste, regard = regard, lancer = lancer, remise = remise,
+	montrerCarton = montrerCarton, engagement = engagement, direArbitre = direArbitre,
+	temps = function()
+		return temps
+	end,
+	stopper = function() -- coup de sifflet : tout s'arrête, sans remise pour l'instant
+		jeton += 1
+		if M.tireur then
+			figer(M.tireur, false)
+			M.tireur = nil
+		end
+		phase("Arret")
+		b.o, b.mains, b.haut, b.v, b.s, M.cible, b.genre = nil, false, false, b.v * 0.3, 0, nil, nil
+		diffuser("Arret")
+	end,
+	annulerBut = function(eq)
+		scores[eq] -= 1
+		workspace:SetAttribute("Score" .. eq, scores[eq])
+	end,
+	approcher = function(p) -- vient parler à l'arbitre
+		local r = arbitre.m and arbitre.m:FindFirstChild("HumanoidRootPart")
+		if r and p.pos then
+			local ici = r.CFrame.Position * plat
+			local d = (p.pos - ici) * plat
+			placer(p, ici + (if d.Magnitude > 0.5 then d.Unit else V(1, 0, 0)) * 6.5, ici)
+		end
+	end,
+})
 arbitre.m = Equipes.arbitre({ Clubs.Tous[1].c1, Clubs.Tous[2].c1 })
 if arbitre.m then
+	arbitre.m:SetAttribute("Arbitre", true) -- pas les juges de touche
 	arbitre.haut = arbitre.m:FindFirstChildOfClass("Humanoid").HipHeight + arbitre.m.HumanoidRootPart.Size.Y / 2 + 0.05
 end
 if arbitre.m then

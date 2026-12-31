@@ -6,7 +6,7 @@ local Camera = require(script.Parent:WaitForChild("Camera"))
 local V = Vector3.new
 local Config = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config"))
 local Ralenti = { actif = false }
-local DUREE, PAS = 5, 1 / 30
+local DUREE, PAS = 12, 1 / 30 -- assez long pour revoir une faute après un but
 local images, gestes = {}, {}
 local dernier = 0
 function Ralenti.geste(id, nom, cote)
@@ -61,8 +61,13 @@ local function doubler(m)
 end
 -- Rejoue jusqu'à `fin` (heure du but). `encore()` devient faux si la partie reprend. Rend la main quand c'est fini.
 local numero = 0
-function Ralenti.jouer(but, corps, encore, but3d)
-	local film, actes = table.clone(images), table.clone(gestes)
+local garde = nil -- l'action mise de côté au coup de sifflet
+function Ralenti.garder()
+	garde = { film = table.clone(images), actes = table.clone(gestes) }
+end
+-- `video` = { film, actes, lieu, angle } : l'arbitre revoit une action, au plus près
+function Ralenti.jouer(but, corps, encore, but3d, video)
+	local film, actes = if video then video.film else table.clone(images), if video then video.actes else table.clone(gestes)
 	if #film < 40 then
 		return
 	end
@@ -86,12 +91,12 @@ function Ralenti.jouer(but, corps, encore, but3d)
 			end
 		end
 		Camera.couper()
-		local t = math.max(film[1].t, but - 3.4)
-		local fin = math.min(film[#film].t, but + 0.7)
+		local t = math.max(film[1].t, but - (if video then 1.5 else 2.2))
+		local fin = math.min(film[#film].t, but + (if video then 1.1 else 0.7))
 		local k, cote = 1, if but3d.X >= 0 then 1 else -1
 		while t < fin and encore() do
 			local dt = task.wait()
-			local lent = if t > but - 1.1 then 0.34 else 0.72
+			local lent = if video then (if math.abs(t - but) < 0.45 then 0.2 else 0.5) elseif t > but - 1.1 then 0.34 else 0.72
 			local ta = t
 			t += dt * lent
 			while k < #film - 1 and film[k + 1].t < t do
@@ -116,7 +121,11 @@ function Ralenti.jouer(but, corps, encore, but3d)
 			Ballon.placer(p)
 			local s = math.sign(but3d.Z)
 			local proche = t >= but - 1.1
-			if plan == 1 then
+			if video then -- deux angles serrés sur le contact
+				local l = video.lieu:Lerp(V(p.X, 0, p.Z), 0.25)
+				local h = if video.angle == 1 then V(13 * cote, 4.2, 9 * s) else V(-11 * cote, 9.5, -12 * s)
+				Camera.fixe(l + h, l + V(0, 1.8, 0), dt, if video.angle == 1 then 44 else 40, 9)
+			elseif plan == 1 then
 				if not proche then -- suit l'action de côté, au ras du sol
 					Camera.fixe(V(p.X + 30 * cote, 7, p.Z - 20 * s), p + V(0, 2, 0), dt, 46, 6)
 				else -- derrière le filet
@@ -135,7 +144,7 @@ function Ralenti.jouer(but, corps, encore, but3d)
 					Camera.fixe(V(24 * cote, 15, but3d.Z - s * 34), p, dt, 38, 9)
 				end
 			end
-			if proche and not coupe then
+			if proche and not coupe and not video then
 				coupe = true
 				Camera.couper()
 			end
@@ -153,6 +162,19 @@ function Ralenti.jouer(but, corps, encore, but3d)
 	Camera.couper()
 	if not ok then
 		warn("[Football] Ralenti :", err)
+	end
+end
+function Ralenti.revoir(age, corps, lieu, encore)
+	local quand = os.clock() - age
+	local g = garde
+	garde = nil
+	if not g or #g.film < 40 or g.film[1].t > quand - 0.4 or g.film[#g.film].t < quand then
+		g = { film = table.clone(images), actes = table.clone(gestes) }
+	end
+	for angle = 1, 2 do
+		if #g.film >= 40 and encore() then
+			Ralenti.jouer(quand, corps, encore, lieu, { film = g.film, actes = g.actes, lieu = lieu, angle = angle })
+		end
 	end
 end
 return Ralenti

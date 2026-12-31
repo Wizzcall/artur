@@ -20,6 +20,7 @@ local Gestes = require(script.Parent:WaitForChild("Gestes"))
 local Ralenti = require(script.Parent:WaitForChild("Ralenti"))
 local Coulisses = require(script.Parent:WaitForChild("Coulisses"))
 local Pluie = require(script.Parent:WaitForChild("Pluie"))
+local Siffler = require(script.Parent:WaitForChild("Siffler"))
 local Corps = require(Shared:WaitForChild("Corps"))
 local cam = workspace.CurrentCamera
 local V = Vector3.new
@@ -61,6 +62,21 @@ local function monEquipe()
 end
 local function sensDe(eq)
 	return (if eq == 1 then 1 else -1) * (workspace:GetAttribute("Camp") or 1)
+end
+-- L'arbitre n'a pas de poste, mais il est bien sur la pelouse
+local function siffle()
+	return moi:GetAttribute("Siffle") == true
+end
+local function enPiste()
+	return maPlace() > 0 or siffle()
+end
+local function leArbitre()
+	for _, m in workspace:GetChildren() do
+		if m:GetAttribute("Arbitre") and m:FindFirstChild("HumanoidRootPart") then
+			return m
+		end
+	end
+	return nil
 end
 local function perso()
 	local c = moi.Character
@@ -407,7 +423,14 @@ for id, o in I.onglets do
 	end)
 end
 local function presser(nom, depart)
-	if Menu.ouvert or Ralenti.actif or maPlace() == 0 then
+	if siffle() and nom ~= "Sprint" then
+		local x = ({ A1 = "Siffler", A2 = "Avantage", A3 = "Calmer" })[nom]
+		if x and not Menu.ouvert then
+			Siffler.presser(x)
+		end
+		return
+	end
+	if Menu.ouvert or Ralenti.actif or not enPiste() then
 		return
 	end
 	if nom == "Sprint" then
@@ -529,6 +552,8 @@ UserInputService.InputEnded:Connect(function(e)
 	end
 end)
 I.clavier(UserInputService.KeyboardEnabled and not UserInputService.TouchEnabled)
+Siffler.clavier(UserInputService.KeyboardEnabled and not UserInputService.TouchEnabled)
+Siffler.brancher(corps)
 
 ------------------------------------------------ repères au sol et au-dessus des têtes
 local fleche = creer("BillboardGui", { Name = "Moi", Size = UDim2.fromOffset(24, 18), StudsOffsetWorldSpace = V(0, 4.6, 0), AlwaysOnTop = true, LightInfluence = 0, Enabled = false }, workspace)
@@ -817,7 +842,7 @@ end)
 local dansLeBut = nil
 local derniereFaute = nil
 local plan = 0 -- gros plan sur l'arbitre jusque-là
-local REMISES = { Engagement = "COUP D'ENVOI", Touche = "TOUCHE", Corner = "CORNER", SixMetres = "SIX MÈTRES", CoupFranc = "COUP FRANC", Penalty = "PENALTY" }
+local REMISES = { Engagement = "COUP D'ENVOI", Touche = "TOUCHE", Corner = "CORNER", SixMetres = "SIX MÈTRES", CoupFranc = "COUP FRANC", Penalty = "PENALTY", Balle = "BALLE À TERRE" }
 local function confettis(centre, c1, c2)
 	for i = 1, 3 do
 		local a = creer("Attachment", { WorldPosition = centre + V((i - 2) * 9, 16, 0) }, workspace.Terrain)
@@ -896,7 +921,7 @@ local RECUS = {
 	end,
 	-- L'arbitre s'exprime
 	Arbitre = function(a)
-		local m = workspace:FindFirstChild("Arbitre")
+		local m = leArbitre()
 		if m then
 			Gestes.jouer(m, a.g, 1)
 		end
@@ -926,12 +951,45 @@ local RECUS = {
 		I.carton(f, 2.7)
 		plan = os.clock() + 2.4
 	end,
-	Video = function()
+	Video = function(siffleur)
 		jouer("Sifflet", 0.4)
+		if siffleur then
+			return -- c'est lui qui regarde l'écran
+		end
 		I.annoncer(T("ARBITRAGE VIDÉO"), T("Penalty ou pas ? L'arbitre vérifie"), Style.Cyan, 2.9)
 		plan = os.clock() + 2.8
 	end,
+	Sifflet = Siffler.recevoir,
+	ArbitreCarriere = function(v)
+		Menu.arbitre(v.a, v.x)
+		Siffler.rapport(v.a, v.x)
+	end,
+	-- Un contact, peut-être une faute, peut-être rien : le stade réagit pareil
+	Contact = function(x)
+		local m = corps(x.n)
+		local r = m and m:FindFirstChild("HumanoidRootPart")
+		local loin = if r then (r.CFrame.Position - cam.CFrame.Position).Magnitude else 100
+		jouer("Rebond", math.clamp(1 - loin / 160, 0.15, 0.8), 0.6)
+		jouer("Oh", 0.5, 0.95 + math.random() * 0.1)
+		ferveur = math.max(ferveur, 0.4)
+	end,
+	CoupDeSifflet = function()
+		jouer("Sifflet", 0.8)
+	end,
+	Calme = function()
+		if siffle() then
+			I.bref(T("Tu calmes les deux capitaines"), Style.Cyan)
+		end
+	end,
+	Additionnel = function(n)
+		I.annoncer("+" .. n, T("Temps additionnel"), Style.Cyan, 2.5)
+	end,
 	Verdict = function(ok)
+		if type(ok) == "string" then
+			jouer(if ok == "But" then "Clameur" else "Oh", 0.9)
+			I.annoncer(T(if ok == "But" then "BUT ACCORDÉ" else "BUT ANNULÉ"), nil, if ok == "But" then Style.Vif else Style.Rouge, 2.4)
+			return
+		end
 		jouer("Oh", 0.8)
 		I.bref(T(if ok then "PENALTY CONFIRMÉ" else "PAS DE PENALTY"), if ok then Style.Rouge else Style.Vif)
 	end,
@@ -1042,6 +1100,9 @@ local RECUS = {
 		arretFilm = f.n or 0
 		task.delay(1.5, function()
 			if phase() == "Fin" and not Menu.ouvert then
+				if siffle() then
+					return -- il lit son rapport
+				end
 				I.bilan(f, if maPlace() > 0 then monEquipe() else 0)
 				local s = dernierSacre
 				dernierSacre = nil
@@ -1064,11 +1125,11 @@ end)
 ------------------------------------------------ déplacement : on lance et on freine, avec du poids
 RunService:BindToRenderStep("Courir", Enum.RenderPriority.Input.Value + 1, function(dt)
 	local c, r, h = perso()
-	if not h or not r or maPlace() == 0 then
+	if not h or not r or not enPiste() then
 		return
 	end
 	local t = os.clock()
-	if c:GetAttribute("Fige") or phase() == "Presentation" or phase() == "Fin" then
+	if c:GetAttribute("Fige") or Siffler.question or phase() == "Presentation" or phase() == "Fin" then
 		elan = Vector3.zero
 		h.WalkSpeed = 0
 		h:Move(Vector3.zero, false)
@@ -1087,14 +1148,15 @@ RunService:BindToRenderStep("Courir", Enum.RenderPriority.Input.Value + 1, funct
 		ruee = nil
 		local d = demande()
 		local veut = sprint and d.Magnitude > 0.5 and not essouffle and not charge
-		local duree = Config.Endurance.duree * (1 + Config.talent(moi, "Endurance"))
+		local physique = if siffle() then Menu.physique() else 0
+		local duree = Config.Endurance.duree * (if siffle() then 1.15 + physique * 0.14 else 1 + Config.talent(moi, "Endurance"))
 		endurance = math.clamp(endurance + (if veut then -dt / duree else dt / Config.Endurance.retour), 0, 1)
 		if endurance <= 0 then
 			essouffle = true
 		elseif endurance > 0.22 then
 			essouffle = false
 		end
-		local v = (if veut then Config.Vitesse.course else Config.Vitesse.marche) * (1 + Config.talent(moi, "Vitesse")) * (if jaiLaBalle() then Config.Vitesse.balle else 1) * (if charge then 0.72 else 1) * (if contient then 0.6 else 1)
+		local v = (if veut then Config.Vitesse.course else Config.Vitesse.marche) * (if siffle() then 1.06 + physique * 0.02 else 1 + Config.talent(moi, "Vitesse")) * (if jaiLaBalle() then Config.Vitesse.balle else 1) * (if charge then 0.72 else 1) * (if contient then 0.6 else 1)
 		local but = d * v
 		elan += (but - elan) * math.min(1, dt * (if d.Magnitude < 0.05 then 6.5 else 4.6))
 		if elan.Magnitude < 0.6 and d.Magnitude < 0.05 then
@@ -1141,7 +1203,7 @@ local function vestes(oui)
 	end
 	enVeste = oui
 	for _, m in connus do
-		local n = m:GetAttribute("Num")
+		local n = m.Parent and m:GetAttribute("Num")
 		if type(n) == "number" and n > 0 and m:FindFirstChild("Tenue") then
 			local c1 = Style.couleurs(if n > Config.Joueurs then 2 else 1)
 			Corps.veste(m, if oui then c1 else nil)
@@ -1156,6 +1218,7 @@ RunService.RenderStepped:Connect(function(dt)
 		vue = cam.ViewportSize
 		I.echelle = I.ajuster(vue)
 		I.ajusterPanneaux(math.clamp(math.min(vue.X / 844, vue.Y / 390), 0.7, 2.1))
+		Siffler.ajuster(math.clamp(math.min(vue.X / 844, vue.Y / 390), 0.7, 2.1))
 		Menu.ajuster(vue)
 	end
 	if t > prochain then
@@ -1173,13 +1236,13 @@ RunService.RenderStepped:Connect(function(dt)
 	ambiance(t, dt)
 	local c, r = perso()
 	local place, ph = maPlace(), phase()
-	local surTerrain = place > 0 and r ~= nil and not Menu.ouvert
+	local surTerrain = enPiste() and r ~= nil and not Menu.ouvert
 	I.toile.Visible = surTerrain and enJeu()
 	I.affiche(ph == "Presentation" and not Menu.ouvert)
 	if ph ~= dernierePhase then
 		dernierePhase, passe = ph, false
 	end
-	I.passer.Visible = place > 0 and not Menu.ouvert and not passe and (ph == "Presentation" or ph == "MiTemps" or ph == "But" and Ralenti.actif)
+	I.passer.Visible = enPiste() and not Menu.ouvert and not passe and (ph == "Presentation" or ph == "MiTemps" or ph == "But" and Ralenti.actif)
 	if ph ~= "Presentation" then
 		debutPresentation = nil
 	end
@@ -1191,7 +1254,7 @@ RunService.RenderStepped:Connect(function(dt)
 	enCoulisses = false
 	if Ralenti.actif then
 		-- le ralenti la dirige
-	elseif Menu.ouvert or place == 0 or not r then
+	elseif Menu.ouvert or not enPiste() or not r then
 		Menu.image(t)
 		local o, vise, angle = Menu.vuePoste()
 		if o then -- choix du poste : on voit tout le terrain depuis notre but
@@ -1233,8 +1296,10 @@ RunService.RenderStepped:Connect(function(dt)
 			local k = u - 5
 			Camera.fixe(V(-34 + k * 5, 30 - k * 4, -52 + k * 9), V(0, 0, 4), dt, 56, 30)
 		end
-	elseif t < plan and workspace:FindFirstChild("Arbitre") and workspace.Arbitre:FindFirstChild("HumanoidRootPart") then
-		local q = workspace.Arbitre.HumanoidRootPart.CFrame
+	elseif siffle() and Siffler.cadrer(r, dt) then
+		-- il juge : la caméra est à la hauteur de ses yeux
+	elseif t < plan and leArbitre() then
+		local q = leArbitre().HumanoidRootPart.CFrame
 		Camera.fixe(q * V(4.6, 2.2, -9.5), q * V(-0.6, 1.6, 0), dt, 42, 9)
 	elseif ph == "But" then
 		local m = dansLeBut and corps(dansLeBut.n)
@@ -1252,6 +1317,8 @@ RunService.RenderStepped:Connect(function(dt)
 		local m = ph == "Fin" and corps(arretFilm)
 		local q = m and m:FindFirstChild("HumanoidRootPart")
 		Camera.survol(t, dt, if q then q.CFrame.Position * plat else V(0, 0, 0), if q then 15 else 104, if q then 6 else 38, 0.18)
+	elseif siffle() then
+		Camera.arbitre(dt, r, Ballon.p, sprint and elan.Magnitude > 17)
 	else
 		Camera.jeu(dt, r, sensDe(monEquipe()), Ballon.p, jaiLaBalle(), sprint and elan.Magnitude > 17, gardien())
 	end
@@ -1265,7 +1332,14 @@ RunService.RenderStepped:Connect(function(dt)
 	vestes(mouille and ph == "Presentation")
 	-- Boutons selon la situation
 	contient = contient and I.toile.Visible and not jaiLaBalle()
-	if I.toile.Visible then
+	Siffler.image(t, surTerrain and enJeu(), if Menu.ouvert then "" else ph, r, Ballon.p)
+	if I.toile.Visible and siffle() then
+		I.sprint(sprint, endurance)
+		if t > derniereRadar + 0.1 then
+			derniereRadar = t
+			I.radar(corps, Ballon.p, 1, 0, r.CFrame.Position)
+		end
+	elseif I.toile.Visible then
 		local mien = jaiLaBalle()
 		local amie = Ballon.porteur > 0 and (if Ballon.porteur > Config.Joueurs then 2 else 1) == monEquipe()
 		local proche = Ballon.libre and (Ballon.p - r.CFrame.Position).Magnitude < 16
@@ -1297,11 +1371,11 @@ RunService.RenderStepped:Connect(function(dt)
 		anneauBord.Color, pointMire.BackgroundColor3 = couleur, couleur
 	end
 	for i, x in buts do
-		x.g.Enabled = I.toile.Visible
+		x.g.Enabled = I.toile.Visible and not siffle()
 		x.p.CFrame = CFrame.new(0, CAGE.hauteur + 7, (if i == 1 then L else -L) * sensDe(monEquipe()))
 	end
 	-- Flèches
-	fleche.Enabled, fleche.Adornee = surTerrain and enJeu() and Camera.mode ~= 0, r
+	fleche.Enabled, fleche.Adornee = surTerrain and enJeu() and not siffle(), r
 	local q = if surTerrain and jaiLaBalle() and not charge then prevu(regard(), r.CFrame.Position) else nil
 	receveur.Enabled = q ~= nil
 	if q then
@@ -1328,7 +1402,8 @@ end)
 
 ------------------------------------------------ entrée et sortie du terrain
 local function suivrePlace()
-	if maPlace() > 0 then
+	I.arbitrer(siffle())
+	if enPiste() then
 		Menu.ouvrir(false)
 		task.spawn(I.volet, monEquipe())
 		Camera.versBut(sensDe(monEquipe()))
@@ -1339,6 +1414,7 @@ local function suivrePlace()
 	end
 end
 moi:GetAttributeChangedSignal("Place"):Connect(suivrePlace)
+moi:GetAttributeChangedSignal("Siffle"):Connect(suivrePlace)
 moi:GetAttributeChangedSignal("Club"):Connect(Menu.fini)
 local function retrouverVue() -- la caméra choisie la dernière fois
 	local n = moi:GetAttribute("Vue")

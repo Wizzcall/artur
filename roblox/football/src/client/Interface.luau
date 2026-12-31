@@ -66,12 +66,19 @@ for id = 0, 2 * Config.Joueurs do
 end
 local repereMoi = Style.contour(points[1], Style.Blanc, 2)
 -- `avant` : je joue toujours de gauche à droite
-function I.radar(corpsDe, balle, avant, monId)
+local repereArbitre = cadre(radar, { Name = "Arbitre", AnchorPoint = Vector2.new(0.5, 0.5), Size = O(8, 8), BackgroundColor3 = Style.Vif, Visible = false, ZIndex = 4 })
+Style.arrondir(repereArbitre, "rond")
+Style.contour(repereArbitre, Style.Nuit, 1)
+function I.radar(corpsDe, balle, avant, monId, arbitre)
 	local function mettre(p, v)
 		p.Visible = true
 		p.Position = UDim2.fromScale(0.5 + math.clamp(v.Z * avant / Config.DemiLongueur, -1, 1) * 0.5, 0.5 - math.clamp(v.X * avant / Config.DemiLargeur, -1, 1) * 0.5)
 	end
 	mettre(points[0], balle)
+	repereArbitre.Visible = arbitre ~= nil
+	if arbitre then
+		mettre(repereArbitre, arbitre)
+	end
 	for id = 1, 2 * Config.Joueurs do
 		local m = corpsDe(id)
 		local r = m and m:FindFirstChild("HumanoidRootPart")
@@ -82,7 +89,7 @@ function I.radar(corpsDe, balle, avant, monId)
 			points[id].BackgroundColor3 = if (id <= Config.Joueurs) == (monId <= Config.Joueurs) then Style.Cyan else Color3.fromRGB(255, 122, 40)
 		end
 	end
-	if points[monId] then
+	if monId > 0 and points[monId] then
 		repereMoi.Parent = points[monId]
 	end
 end
@@ -188,6 +195,16 @@ function I.sprint(oui, reste)
 	r.icone.ImageColor3, r.mot.TextColor3 = if oui then Style.Nuit else Style.Blanc, if oui then Style.Nuit else Style.Blanc
 	I.endurance.Size = UDim2.fromScale(math.clamp(reste, 0, 1), 1)
 	I.endurance.BackgroundColor3 = if reste < 0.25 then Style.Rouge else Style.Vif
+end
+-- L'arbitre a ses propres boutons : ceux des joueurs disparaissent, sauf la course
+function I.arbitrer(oui)
+	for _, o in I.onglets do
+		o.b.Visible = not oui
+	end
+	if oui then
+		I.grille({})
+	end
+	I.boutons.Sprint.b.Position = if oui then U(1, -232, 1, -36) else U(1, -262, 1, -34)
 end
 function I.presser(nom, oui)
 	local r = I.boutons[nom]
@@ -311,7 +328,7 @@ function I.carton(f, d)
 	local rouge = f.c == "Rouge"
 	rectangle.BackgroundColor3, premier.Visible = if rouge then Color3.fromRGB(222, 28, 40) else Color3.fromRGB(250, 208, 20), f.deux == true
 	cartonMot.Text = T(if f.deux then "DEUXIÈME JAUNE" elseif rouge then "CARTON ROUGE" else "CARTON JAUNE")
-	cartonNom.Text = f.nom .. (if rouge then " · " .. T("exclu") .. " " .. f.dehors .. " s" else "")
+	cartonNom.Text = f.nom .. (if rouge then " · " .. T("exclu") .. (if f.dehors then " " .. f.dehors .. " s" else "") else "")
 	Style.mettreBlason(cartonBlason, Style.club(workspace:GetAttribute("Club" .. f.eq)).id)
 	fcarton.Visible, fcarton.Position, rectangle.Rotation = true, U(0.5, 0, 1, 150), -50
 	Style.animer(fcarton, 0.35, { Position = U(0.5, 0, 1, -30) }, Enum.EasingStyle.Back)

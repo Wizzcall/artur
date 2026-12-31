@@ -68,9 +68,13 @@ local V2 = (T.roblox :: any).Vector2
 local Act = T.jeu:GetService("ReplicatedStorage").Action
 local CAR = T.require(T.jeu:GetService("ReplicatedStorage").Shared.Carriere)
 local DON = T.require(T.jeu:GetService("ServerScriptService").Server.Donnees)
-local menuP = menu.Toile.Pages["CARRIÈRE"]
+local metierP = menu.Toile.Pages["CARRIÈRE"]
+local menuP = metierP.Joueur.Ecran
 local function vu(p) return p.Visible end
 menu.Toile["OngletCARRIÈRE"].Activated:Fire() T.avancer(0.3)
+verifier("deux métiers proposés", metierP.Choix.Visible and metierP.Choix:FindFirstChild("Joueur") ~= nil and metierP.Choix:FindFirstChild("Arbitre") ~= nil)
+ecran("car_choix")
+metierP.Choix.Joueur.Activated:Fire() T.avancer(0.3)
 verifier("sans carrière : écran de création", menuP.Debut.Visible and not menuP.Saison.Visible)
 menuP.Debut.Choix.LigueApres.Activated:Fire() for _ = 1, 4 do menuP.Debut.Choix.LigueApres.Activated:Fire() end
 menuP.Debut.Choix.Grille.Club2.Activated:Fire() T.avancer(0.3)

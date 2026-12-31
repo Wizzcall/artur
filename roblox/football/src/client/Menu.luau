@@ -647,10 +647,69 @@ for i, x in {
 end
 
 ------------------------------------------------ CARRIÈRE
-local carriere = require(script.Parent:WaitForChild("PageCarriere"))(pages["CARRIÈRE"], milliers)
-Menu.pageCarriere = carriere
+-- Deux métiers, une carte chacun ; puis l'écran du métier choisi
+local carriere, arbitre
+local metier = nil
+local choixMetier = cadre(pages["CARRIÈRE"], { Name = "Choix", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 })
+local metiers, cartesM = {}, {}
+local function montrerMetier(nom)
+	metier = nom
+	choixMetier.Visible = nom == nil
+	for n, z in metiers do
+		z.Visible = n == nom
+	end
+	if not nom then
+		cartesM.Joueur.Text, cartesM.Arbitre.Text = carriere.resume(), arbitre.resume()
+	end
+end
+for i, x in { { "Joueur", "JOUEUR", "Coupe" }, { "Arbitre", "ARBITRE", "Sifflet" } } do
+	local ecran = cadre(pages["CARRIÈRE"], { Name = x[1], Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false })
+	metiers[x[1]] = ecran
+	local retour = Style.bouton(ecran, { Name = "Retour", Size = U(0, 28, 1, 0) }, "‹", 28, Style.Bleu, Style.Blanc)
+	clic(retour, function()
+		montrerMetier(nil)
+	end)
+	local b = creer("ImageButton", { Name = x[1], Position = U((i - 1) / 2, if i == 1 then 0 else 5, 0, 0), Size = U(0.5, -5, 1, 0), BackgroundColor3 = Style.Bleu, BorderSizePixel = 0, ScaleType = Enum.ScaleType.Crop, Image = if Images.Metiers then "rbxassetid://" .. Images.Metiers[i] else "" }, choixMetier)
+	Style.arrondir(b)
+	local bas = cadre(b, { Name = "Bas", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = U(1, 0, 0, 92), BackgroundTransparency = 0.12 })
+	Style.arrondir(bas)
+	local fonction = if i == 1 then Style.icone else Style.iconeSifflet
+	fonction(bas, x[3], { Position = O(34, 32), Size = O(34, 34), ImageColor3 = Style.Vif })
+	texte(bas, { Name = "Mot", Position = O(62, 10), Size = U(1, -74, 0, 42), FontFace = Style.Titre, TextSize = 34, TextXAlignment = G, Text = T(x[2]) })
+	cartesM[x[1]] = texte(bas, { Name = "Resume", Position = O(16, 56), Size = U(1, -30, 0, 26), TextSize = 12, TextWrapped = true, TextXAlignment = G })
+	clic(b, function()
+		montrerMetier(x[1])
+	end)
+end
+local function dedans(nom)
+	return cadre(metiers[nom], { Name = "Ecran", Position = O(34, 0), Size = U(1, -34, 1, 0), BackgroundTransparency = 1 })
+end
+carriere = require(script.Parent:WaitForChild("PageCarriere"))(dedans("Joueur"), milliers)
+arbitre = require(script.Parent:WaitForChild("PageArbitre"))(dedans("Arbitre"), milliers)
+Menu.pageCarriere, Menu.pageArbitre = carriere, arbitre
+montrerMetier(nil)
+function Menu.physique()
+	return if arbitre.a then arbitre.a.t.Physique else 0
+end
+function Menu.arbitre(a, x)
+	arbitre.recevoir(a)
+	montrerMetier(metier)
+	if not x then
+		return
+	end
+	montrerMetier("Arbitre")
+	actuelle = "CARRIÈRE"
+	if Menu.ouvert then
+		Menu.aller(actuelle)
+	end
+	arbitre.vue(if x.joue then "RAPPORT" else "CLASSEMENT")
+	if not x.joue then
+		Menu.avis(T("NOTE") .. " " .. string.format("%.1f", x.note) .. "   +" .. milliers(x.gain), if x.note >= 7 then Style.Vif else Style.Or)
+	end
+end
 function Menu.carriere(c, x)
 	carriere.recevoir(c)
+	montrerMetier(metier)
 	if not x then
 		return
 	end
@@ -658,6 +717,7 @@ function Menu.carriere(c, x)
 	if Menu.ouvert then
 		Menu.aller(actuelle)
 	end
+	montrerMetier("Joueur")
 	carriere.vue("CLASSEMENT")
 	if not x.joue then
 		local mot = if x.trophee then T("TROPHÉE GAGNÉ !") elseif x.r == "G" then T("VICTOIRE") elseif x.r == "N" then T("MATCH NUL") else T("DÉFAITE")
@@ -725,7 +785,7 @@ local function accueil()
 		Style.mettreBlason(A.adv, p.adv)
 		A.saison.Text = T(p.nom) .. "  ·  " .. Style.club(p.adv).nom
 	else
-		A.saison.Text = T(if c then "Fin de saison : choisis ton club" else "Championnat, coupes, transferts")
+		A.saison.Text = T(if c then "Fin de saison : choisis ton club" else "Joueur ou arbitre : choisis ton métier")
 	end
 end
 -- La scène derrière le menu : rend la caméra, ou nil si rien n'est prêt

@@ -4205,6 +4205,8 @@ return {
 	Kits = { ALLAUG = "82632248992208", ALLBEB = "134026321926667", ALLBEF = "129926340584414", ALLBRM = "114328401117935", ALLCOL = "87356563139026", ALLDOR = "136753392167219", ALLFRA = "112654130518463", ALLFRI = "84149190619139", ALLGEL = "79301473471904", ALLHAM = "137798062427217", ALLHBR = "77118328998668", ALLLEV = "87651590650504", ALLLPZ = "70462904372197", ALLMAY = "127859418110194", ALLMGB = "97086098912163", ALLMUR = "118655229476071", ALLSTU = "87366019883034", ALLWOB = "70703650229895", ANGBIR = "105330625492284", ANGBMO = "128510594588500", ANGBRF = "135164766201270", ANGBRI = "100032703485114", ANGLBC = "81934661421376", ANGLBL = "70387761832624", ANGLBU = "83771940875260", ANGLEE = "116850532682397", ANGLEI = "121270555298181", ANGLES = "119715929933922", ANGLNO = "82183749928595", ANGLOU = "131177863508752", ANGLRO = "127713665632599", ANGLSU = "86110457679893", ANGMCI = "108285240130563", ANGMRO = "119791178795240", ANGNEW = "123002055373207", ANGNOT = "81968407879943", ANGSOU = "86718434470131", ANGWOL = "88879758350095", ARB1 = "102003180312471", ARB2 = "135149067883148", ESPBAR = "130607483548306", ESPBBL = "94014487053075", ESPBIL = "108634696969547", ESPGET = "116056709240836", ESPGIR = "106541068595895", ESPGRA = "121760355855124", ESPLPA = "97288594827957", ESPMAJ = "125227344487951", ESPMBL = "89125883027681", ESPMRG = "130715989760269", ESPMVA = "104193012114716", ESPPAM = "104803837448634", ESPSRO = "100506870473908", ESPSSE = "94797998758675", ESPSVE = "79777078197818", ESPVAD = "71699405132539", ESPVAL = "131185081899405", ESPVIG = "98017089848672", ESPVIL = "91466289130151", ESPVIT = "73478283875366", EURAMS = "85219073713923", EURATH = "113418109026515", EURBEL = "90011720029964", EURBRU = "105573055726764", EURBXL = "103227193378626", EURDON = "115679828047974", EUREIN = "101895738436946", EURGLB = "97655173948451", EURGLV = "85364126814594", EURICA = "128881236006435", EURILI = "113615465826262", EURINO = "87031175484423", EURLIR = "79948836061615", EURLIV = "116029804470957", EURPIR = "140288093218619", EURPOR = "77948867653628", EURROT = "124386738721662", EURSAL = "122071833810622", EXT1 = "85559973700980", EXT2 = "79099470944945", EXT3 = "108338292521565", FR1ANG = "139263238041088", FR1AUX = "122126406799450", FR1BRE = "97923287884877", FR1HAV = "120780234920359", FR1LEN = "114801022435961", FR1LIL = "87883525699948", FR1LOR = "109077787490262", FR1LYO = "137711608996118", FR1MAR = "119082340043768", FR1MCO = "126958523354729", FR1MET = "75112966381019", FR1NAN = "118264008050021", FR1NIC = "76835161989498", FR1PAR = "133727025523669", FR1PSU = "95362645110461", FR1REN = "132732396214358", FR1STR = "131282864161594", FR1TOU = "79307363906165", FR2AMI = "115137710975487", FR2ANN = "118681680806557", FR2BAS = "82823481013520", FR2BOR = "82267344518179", FR2BOU = "115557083344239", FR2CAE = "131909432794924", FR2CLE = "106089066294246", FR2DUN = "126052618217183", FR2GRE = "93088530433688", FR2GUI = "106433040885893", FR2LAV = "73496224217284", FR2LMA = "77952791007038", FR2MTP = "80384958784104", FR2NCY = "82319045364830", FR2PAU = "86874639719771", FR2REI = "107945757942383", FR2ROD = "123408409495909", FR2SOR = "99168085366664", FR2STE = "137099282450249", FR2TRO = "74620838802542", GAR1 = "98978141869891", GAR2 = "83577404466294", GAR3 = "85562654706940", ITABGA = "117027635153872", ITABOL = "134878626779184", ITACAG = "92851355704399", ITACOM = "122700134718155", ITAFLO = "110782345369447", ITAGBL = "106437203283675", ITAGRO = "76912821117618", ITALEC = "97891503866875", ITAMIB = "123710198034218", ITAMIR = "95587526053770", ITANAP = "74906723788870", ITAPAL = "120109714181984", ITAPRM = "96859203146005", ITARCI = "95450817966208", ITARRO = "108769830680186", ITATBN = "82642227893626", ITATGR = "110020820658667", ITAUDI = "88673888090191", ITAVEN = "117091273122065", ITAVER = "100783510247434", MONALR = "103628675478075", MONALV = "113805690209885", MONBAB = "130439083071211", MONBAR = "116288568900637", MONCAB = "102096920456505", MONCAI = "83633495814449", MONCRO = "85281941741713", MONCVE = "96018745606684", MONDJE = "133104847296301", MONKAB = "96932657920878", MONLAN = "94349400208280", MONMIA = "93680525344061", MONRAB = "71261392630271", MONRIB = "140256071061476", MONRIJ = "105227502309681", MONRIR = "82435175213044", MONSAN = "89666567563169", MONSPV = "85102167436549", MONTRB = "74609390117460", MONTRO = "93780266798378" },
 	Crampons = { Aurore = "116710066750857", Carbone = "71570447405017", Chrome = "130044993826663", Dragon = "96694329258239", Eclair = "91560729080257", Galaxie = "103788598443260", Jungle = "131789698994539", Lave = "108518600901582", Marbre = "104150346802684", Menthe = "81637384996236", Ocean = "76717942194053", Origine = "89283937209591", Phenix = "119021869883661", Rayon = "102800968067734", Rose = "89035001853878", Rubis = "121950918580524", Sable = "119279305274533", Spectre = "117556775608669", TitanOr = "85093762742470" },
 	-- Avant-match : tissu transparent, la couleur du club passe dessous
+	Sifflet = "87546053253149",
+	Metiers = { "119862051627478", "84083451467129" },
 	Echauf = "101948043809605", Veste = "96658791994583", Goutte = "79708045197888", Arbres = "129599702024475", Pluie = "106962423561495",
 	Manches = { "76749459857049", "100483962948345", "92265499902465", "118214433832055", "72027251593641" },
 }
@@ -4275,6 +4277,344 @@ return {
       </Item>
       <Item class="ModuleScript" referent="247">
         <Properties>
+          <string name="Name">Sifflet</string>
+          <string name="Source"><![CDATA[-- La carrière d'un arbitre : ce qu'il voit, ce que valent ses décisions, sa note, ses désignations, ses grades.
+-- Aucun lien avec l'écran ni le réseau. `a` est la sauvegarde ; le serveur la fait avancer, le téléphone la lit.
+local Clubs = require(script.Parent:WaitForChild("Clubs"))
+local Carriere = require(script.Parent:WaitForChild("Carriere"))
+local S = { VERSION = 1, MATCHS = 8, MITEMPS = 150 }
+-- Grades : ligues où l'on est désigné, vidéo ou non, prime par match
+S.Rangs = {
+	{ nom = "ARBITRE RÉGIONAL", ligues = { "FR2" }, video = false, prime = 80 },
+	{ nom = "ARBITRE NATIONAL", ligues = { "FR2", "FR1" }, video = false, prime = 130 },
+	{ nom = "ARBITRE ÉLITE", ligues = { "FR1" }, video = true, prime = 200 },
+	{ nom = "ARBITRE INTERNATIONAL", ligues = { "FR1", "ANG", "ESP", "ITA", "ALL" }, video = true, prime = 280 },
+	{ nom = "BADGE MONDIAL", ligues = { "ANG", "ESP", "ITA", "ALL", "FR1" }, video = true, prime = 380 },
+}
+S.Talents = {
+	{ id = "Physique", nom = "PHYSIQUE", quoi = "Tu cours plus vite et plus longtemps" },
+	{ id = "Vision", nom = "VISION", quoi = "Tu vois les détails de plus loin" },
+	{ id = "Autorite", nom = "AUTORITÉ", quoi = "Les joueurs se calment plus vite" },
+}
+S.TALENTMAX = 6
+S.MONTE, S.DESCEND = 7.3, 5.3 -- moyenne de la saison
+S.Primes = { Monte = 800, Finale = 600, Premier = 1500 }
+
+------------------------------------------------ le match
+S.CLAIR, S.FLOU = 48, 88 -- studs : au-delà, on ne distingue plus rien
+-- Ce que l'arbitre a vu, selon sa distance. Des clés, traduites à l'écran.
+function S.voir(inc, distance, vision, video)
+	local loin = 5 * (vision or 0)
+	local net = video or distance < S.CLAIR + loin
+	local flou = net or distance < S.FLOU + loin
+	local l = {}
+	if inc.genre == "Rien" then
+		return { "Aucun contact vu" }, true
+	end
+	if inc.genre == "HorsJeu" then
+		table.insert(l, if inc.drapeau then "Ton assistant a levé son drapeau" else "Ton assistant n'a pas bougé")
+		if video or distance < S.FLOU + loin and inc.marge ~= nil and math.abs(inc.marge) > 5 then
+			table.insert(l, if inc.vrai then "Il était derrière le dernier défenseur au départ de la passe" else "Il était couvert au départ de la passe")
+		else
+			table.insert(l, "C'était serré : impossible d'en être sûr")
+		end
+		return l, video == true
+	end
+	if inc.genre == "Main" then
+		table.insert(l, if flou then "Le ballon touche le bras" else "Trop loin pour en être sûr")
+		if flou then
+			table.insert(l, if not net then "Position du bras : mal vue" elseif inc.vrai then "Bras écarté du corps" else "Bras collé au corps")
+		end
+		return l, net
+	end
+	if not flou then
+		return { "Trop loin : tu as seulement vu la chute" }, false
+	end
+	if net then
+		table.insert(l, if inc.genre == "Simulation" then "Aucun contact : il se laisse tomber" elseif inc.genre == "Propre" then "Le ballon est joué en premier" else "La jambe est touchée, pas le ballon")
+		if inc.genre == "Faute" then
+			table.insert(l, if inc.grav == 2 then "Geste violent, l'adversaire est en danger" elseif inc.grav == 1 then "Tacle imprudent, en retard" else "Contact léger, sans méchanceté")
+			if inc.occasion then
+				table.insert(l, "Il partait seul au but")
+			end
+		end
+	else
+		table.insert(l, if inc.genre == "Simulation" then "Contact ? Tu n'es pas sûr" else "Il y a eu un contact")
+		table.insert(l, "Ballon touché ? Mal vu d'ici")
+	end
+	return l, net
+end
+-- Valeur d'une décision, de 0 à 1, et la bonne réponse. `choix` = { acte, carton } ; carton : 0, 1 jaune, 2 rouge
+-- actes : Laisser, Avantage, AvantagePerdu, CoupFranc, Penalty, Simulation, HorsJeu, Balle (balle à terre)
+function S.attendu(inc)
+	if inc.genre == "Faute" or inc.genre == "Main" and inc.vrai then
+		return if inc.surface then "Penalty" else "CoupFranc", inc.grav
+	elseif inc.genre == "Simulation" then
+		return "Simulation", 1
+	elseif inc.genre == "HorsJeu" and inc.vrai then
+		return "HorsJeu", 0
+	end
+	return "Laisser", 0
+end
+function S.juger(inc, choix)
+	local acte, carton = S.attendu(inc)
+	local n
+	if inc.genre == "Rien" then
+		return 0
+	end
+	if acte == "Laisser" then
+		n = if choix.acte == "Laisser" or choix.acte == "Avantage" then 1 elseif choix.acte == "Balle" then 0.3 else 0
+		return if choix.carton > 0 then n * 0.3 else n
+	end
+	if choix.acte == acte then
+		n = 1
+	elseif choix.acte == "Avantage" and (acte == "CoupFranc" or acte == "Penalty") then
+		n = if acte == "Penalty" then 0.5 else 1
+	elseif choix.acte == "AvantagePerdu" and (acte == "CoupFranc" or acte == "Penalty") then
+		n = if acte == "Penalty" then 0.2 else 0.55
+	elseif acte == "Simulation" then
+		return if choix.acte == "Laisser" then 0.5 elseif choix.acte == "Balle" then 0.4 else 0
+	elseif acte == "HorsJeu" then
+		return 0
+	elseif choix.acte == "CoupFranc" and acte == "Penalty" or choix.acte == "Penalty" and acte == "CoupFranc" then
+		n = 0.35
+	elseif choix.acte == "Laisser" then
+		return if inc.grav == 0 and not inc.surface then 0.3 else 0
+	else
+		return 0
+	end
+	if acte == "Simulation" or acte == "HorsJeu" then
+		return n
+	end
+	local ecart = math.abs(choix.carton - carton)
+	return n * 0.6 + (if ecart == 0 then 0.4 elseif ecart == 1 then 0.14 else 0)
+end
+function S.poids(inc)
+	if inc.genre == "Rien" then
+		return 1
+	elseif inc.genre == "HorsJeu" then
+		return if inc.but then 3 else 1.3
+	end
+	local acte, carton = S.attendu(inc)
+	return if acte == "Penalty" or carton == 2 or inc.but then 3 elseif acte == "Laisser" then (if inc.surface then 1.6 else 0.8) else 1.2 + carton * 0.4
+end
+-- Une contestation : la bonne réaction dépend des mots
+S.Mots = {
+	{ "Il n'y a rien, arbitre !", 0 }, { "Regardez-le mieux la prochaine fois !", 0 }, { "C'est toujours pour eux !", 0 }, { "Il l'a déjà fait trois fois !", 0 },
+	{ "T'as vraiment rien vu !", 1 }, { "Il applaudit pour se moquer de toi", 1 }, { "Il jette le ballon au loin", 1 }, { "T'es aveugle ou quoi ?", 1 },
+	{ "Il t'insulte devant tout le monde", 2 }, { "Il te bouscule avec le torse", 2 },
+}
+function S.jugerMot(grav, carton)
+	local e = math.abs(grav - carton)
+	return if e == 0 then 1 elseif e == 1 then 0.4 else 0
+end
+-- Temps additionnel, en minutes de jeu
+S.Arrets = { { "buts", "Buts", 0.5 }, { "cartons", "Cartons", 0.5 }, { "blesses", "Blessés", 1 }, { "videos", "Vidéos", 1 } }
+function S.additionnel(arrets)
+	local n = 1
+	for _, x in S.Arrets do
+		n += (arrets[x[1]] or 0) * x[3]
+	end
+	return math.clamp(math.floor(n + 0.5), 1, 8)
+end
+function S.noteTemps(donne, juste)
+	local e = math.abs(donne - juste)
+	return if e == 0 then 1 elseif e == 1 then 0.8 elseif e == 2 then 0.4 else 0
+end
+-- Distance au ballon : assez près pour voir, assez loin pour ne pas gêner
+function S.placement(d)
+	return if d < 10 then 0.3 elseif d <= 58 then 1 elseif d < 100 then 1 - (d - 58) / 42 else 0
+end
+-- `b` = { points, poids, place (0 à 1), tension (moyenne, 0 à 100), temps (0 à 1) }
+function S.noter(b)
+	local exact = if b.poids > 0 then b.points / b.poids else 0.7
+	local n = 10 * (exact * 0.62 + b.place * 0.17 + (1 - b.tension / 100) * 0.11 + b.temps * 0.1)
+	return math.floor(math.clamp(n, 1, 10) * 10 + 0.5) / 10, exact
+end
+
+------------------------------------------------ la carrière
+local function de(a)
+	a.g = a.g * 48271 % 2147483647
+	return a.g / 2147483647
+end
+local PRENOMS = { "A.", "B.", "C.", "D.", "E.", "F.", "G.", "H.", "J.", "K.", "L.", "M.", "N.", "P.", "R.", "S.", "T.", "V." }
+local function saison(a)
+	a.pas, a.fini, a.bilan, a.finale = 1, false, nil, nil
+	a.sm, a.sn, a.hist, a.affiche = 0, 0, {}, nil
+	a.autres = {}
+	local pris = {}
+	while #a.autres < 11 do
+		local nom = PRENOMS[1 + math.floor(de(a) * #PRENOMS)] .. " " .. a.noms[1 + math.floor(de(a) * #a.noms)]
+		if not pris[nom] then
+			pris[nom] = true
+			table.insert(a.autres, { nom, math.floor((5.9 + de(a) * 1.5 + a.rang * 0.12) * 100) / 100, 0 }) -- nom, niveau, somme des notes
+		end
+	end
+end
+function S.creer(graine, noms)
+	local a = { v = S.VERSION, g = math.max(1, math.floor(graine) % 2147483646), n = 1, rang = 1, m = 0, tn = 0, tj = 0, tr = 0, tp = 0, finales = 0, pts = 1, t = { Physique = 0, Vision = 0, Autorite = 0 }, noms = table.clone(noms), palmares = {} }
+	saison(a)
+	S.prochain(a)
+	return a
+end
+function S.moyenne(a)
+	return if a.sm > 0 then a.sn / a.sm else 0
+end
+-- Moi et les onze autres, à la moyenne
+function S.classement(a)
+	local j, l = a.sm, {}
+	for _, x in a.autres do
+		table.insert(l, { nom = x[1], n = if j > 0 then x[3] / j else 0 })
+	end
+	table.insert(l, { moi = true, n = S.moyenne(a) })
+	table.sort(l, function(x, y)
+		return x.n > y.n or x.n == y.n and (x.moi == true and y.moi ~= true or x.moi ~= true and y.moi ~= true and x.nom < y.nom)
+	end)
+	return l
+end
+function S.place(a)
+	for i, x in S.classement(a) do
+		if x.moi then
+			return i
+		end
+	end
+	return 12
+end
+-- La désignation : plus tes notes récentes sont bonnes, plus l'affiche est grande
+
+function S.prochain(a)
+	if a.fini then
+		return nil
+	end
+	if a.affiche then
+		return a.affiche
+	end
+	local r = S.Rangs[a.rang]
+	local m
+	if a.pas > S.MATCHS then
+		local monde = a.finale == "E"
+		local l = {}
+		for _, x in Clubs.Ligues do
+			for i, k in x.clubs do
+				if i <= 3 and (monde and x.id ~= "FR2" and x.id ~= "MON" or not monde and x.id == "FR1") then
+					table.insert(l, k.id)
+				end
+			end
+		end
+		local i = 1 + math.floor(de(a) * #l)
+		local k = (i - 1 + 1 + math.floor(de(a) * (#l - 1))) % #l + 1
+		m = { chez = l[i], visiteur = l[k], nom = if monde then "COUPE DES CHAMPIONS" else "COUPE NATIONALE", tour = "FINALE", t = a.finale, neutre = true, enjeu = 5 }
+	else
+		local coupe = a.pas % 4 == 0
+		local forme = if #a.hist == 0 then 6.5 else 0
+		for i = math.max(1, #a.hist - 2), #a.hist do
+			forme += a.hist[i][3] / math.min(3, #a.hist)
+		end
+		local id = r.ligues[1 + math.floor(de(a) * #r.ligues)]
+		local clubs
+		for _, x in Clubs.Ligues do
+			if x.id == id then
+				clubs = x.clubs
+			end
+		end
+		-- Haut du tableau si la forme est là
+		local haut = math.clamp((forme - 5.5) / 3, 0, 1)
+		local debut = math.floor((1 - haut) * (#clubs - 7) * (0.5 + de(a) * 0.5))
+		local i = 1 + debut + math.floor(de(a) * 7)
+		local k = i
+		while k == i do
+			k = 1 + debut + math.floor(de(a) * 7)
+		end
+		m = { chez = clubs[i].id, visiteur = clubs[k].id, nom = if coupe then "COUPE NATIONALE" else "CHAMPIONNAT", tour = if coupe then Carriere.Tours[math.min(3, a.pas // 4 + 1)] else "", j = a.pas, t = if coupe then "C" else "L", enjeu = math.clamp(1 + math.floor((Carriere.force(clubs[i].id) + Carriere.force(clubs[k].id) - 140) / 11) + (if coupe then 1 else 0), 1, 5) }
+	end
+	m.video = r.video or a.pas > S.MATCHS
+	m.prime = r.prime + (m.enjeu - 1) * 20 + (if a.pas > S.MATCHS then S.Primes.Finale else 0)
+	a.affiche = m
+	return m
+end
+-- Inscrit un match : r = { note, x, y (score), j, r, p (jaunes, rouges, penalties), l (décisions) }. Rend la prime et la suite.
+function S.jouer(a, r)
+	local m = S.prochain(a)
+	if not m then
+		return nil
+	end
+	a.m += 1
+	a.tn += r.note
+	a.tj += r.j
+	a.tr += r.r
+	a.tp += r.p
+	a.sm += 1
+	a.sn += r.note
+	for _, x in a.autres do
+		x[3] += math.clamp(x[2] + (de(a) - 0.5) * 2.4, 3, 9.8)
+	end
+	table.insert(a.hist, { m.chez, m.visiteur, r.note, r.x, r.y, r.j, r.r, r.p, m.t })
+	a.rapport = { chez = m.chez, visiteur = m.visiteur, note = r.note, x = r.x, y = r.y, d = r.detail, l = r.l }
+	local gagne = if r.note >= 8.5 then 2 elseif r.note >= 7 then 1 else 0
+	a.pts += gagne
+	local gain = math.floor(m.prime * (0.5 + r.note / 10))
+	if m.t ~= "L" and m.tour == "FINALE" then
+		a.finales += 1
+	end
+	local grande = a.pas > S.MATCHS
+	a.pas += 1
+	a.affiche = nil
+	local finale, fin = nil, nil
+	if a.pas == S.MATCHS + 1 and S.place(a) <= 3 then -- les trois meilleurs sifflent une finale
+		a.finale = if a.rang >= 4 and S.place(a) == 1 then "E" else "C"
+		finale = a.finale
+	elseif a.pas > S.MATCHS then
+		local moy, place = S.moyenne(a), S.place(a)
+		local monte = moy >= S.MONTE and a.rang < #S.Rangs
+		local descend = moy < S.DESCEND and a.rang > 1
+		fin = { n = a.n, rang = a.rang, moy = math.floor(moy * 100) / 100, place = place, monte = monte, descend = descend, finale = grande and a.finale or nil, prime = (if monte then S.Primes.Monte else 0) + (if place == 1 then S.Primes.Premier else 0) }
+		gain += fin.prime
+		a.fini, a.bilan = true, fin
+		table.insert(a.palmares, fin)
+		if #a.palmares > 20 then
+			table.remove(a.palmares, 1)
+		end
+	end
+	S.prochain(a)
+	return { gain = gain, points = gagne, finale = finale, fin = fin }
+end
+function S.suivante(a)
+	if not a.fini then
+		return false
+	end
+	a.rang = math.clamp(a.rang + (if a.bilan.monte then 1 elseif a.bilan.descend then -1 else 0), 1, #S.Rangs)
+	a.n += 1
+	saison(a)
+	S.prochain(a)
+	return true
+end
+function S.progresser(a, id)
+	if a.pts > 0 and a.t[id] and a.t[id] < S.TALENTMAX then
+		a.pts -= 1
+		a.t[id] += 1
+		return true
+	end
+	return false
+end
+-- Un match sans le jouer : une note autour de son niveau
+function S.simuler(a)
+	local m = S.prochain(a)
+	if not m then
+		return nil
+	end
+	local t = a.t.Physique + a.t.Vision + a.t.Autorite
+	local x, y = Carriere.simuler(a, m.chez, m.visiteur, m.neutre)
+	if x == y and m.t ~= "L" then
+		x += 1
+	end
+	return S.jouer(a, { note = math.floor(math.clamp(5.6 + t * 0.11 + (de(a) - 0.5) * 2.2, 3, 9) * 10) / 10, x = x, y = y, j = math.floor(de(a) * 5), r = if de(a) < 0.12 then 1 else 0, p = if de(a) < 0.25 then 1 else 0 })
+end
+return S
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="248">
+        <Properties>
           <string name="Name">Stades</string>
           <string name="Source"><![CDATA[-- Les huit stades. Chacun reprend une grande famille d'architecture ; noms et dessins sont inventés.
 -- étage : r = recul du premier rang, y = hauteur, n = rangs, dr / dy = profondeur / montée d'un rang, mur = hauteur du balcon devant
@@ -4341,11 +4681,27 @@ return Stades
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="248">
+      <Item class="ModuleScript" referent="249">
         <Properties>
           <string name="Name">Textes</string>
           <string name="Source"><![CDATA[-- Français par défaut ; anglais pour les autres langues.
 local EN = {
+	["Toi"] = "You", ["Faute"] = "Foul", ["Simulation"] = "Dive", ["Hors-jeu"] = "Offside", ["Main"] = "Handball", ["Contestation"] = "Dissent", ["jaune"] = "yellow", ["rouge"] = "red", ["à"] = "at", ["Calmer"] = "Calm down", ["Carton"] = "Card", ["Avantage"] = "Advantage", ["L'AVANTAGE EST FINI : UN CARTON ?"] = "ADVANTAGE OVER: A CARD?", ["Sans carton"] = "No card",
+	["SIFFLER"] = "WHISTLE", ["CLIC"] = "CLICK", ["CALMER"] = "CALM", ["TENSION"] = "TENSION", ["SIMULATION"] = "DIVE", ["BALLE À TERRE"] = "DROP BALL", ["VOIR LA VIDÉO"] = "WATCH VIDEO", ["SANS CARTON"] = "NO CARD", ["JAUNE"] = "YELLOW", ["ROUGE"] = "RED",
+	["VALIDER"] = "CONFIRM", ["CHOISIS TA DÉCISION"] = "MAKE YOUR CALL", ["DÉCISION APRÈS VIDÉO"] = "CALL AFTER VIDEO", ["ON TE CONTESTE"] = "DISSENT", ["POURQUOI AS-TU SIFFLÉ ?"] = "WHY DID YOU WHISTLE?", ["TA DÉCISION"] = "YOUR CALL", ["CONTESTE"] = "PROTESTING", ["ATTAQUANT"] = "ATTACKER", ["TOUCHÉ AU BRAS"] = "HIT ON THE ARM", ["DÉFENSEUR"] = "DEFENDER",
+	["TIREUR"] = "SHOOTER", ["À TERRE"] = "ON THE GROUND", ["CE QUE MONTRE LA VIDÉO"] = "WHAT THE VIDEO SHOWS", ["CE QUE TU AS VU"] = "WHAT YOU SAW", ["BUT VALABLE"] = "GOAL STANDS", ["RAPPORT DE L'OBSERVATEUR"] = "ASSESSOR'S REPORT", ["CONTINUER"] = "CONTINUE", ["DRAPEAU LEVÉ"] = "FLAG UP", ["Ton assistant signale un hors-jeu : siffle ou laisse jouer"] = "Your assistant flags offside: whistle or play on", ["L'AVANTAGE N'A RIEN DONNÉ"] = "NO ADVANTAGE GAINED",
+	["Tu peux encore siffler la faute"] = "You can still give the foul", ["TEMPS ÉCOULÉ"] = "TIME IS UP", ["Siffle la fin quand l'action est terminée"] = "Blow for the end once the move is over", ["Bonne décision"] = "Right call", ["Il n'y avait rien à siffler"] = "There was nothing to give", ["Il fallait"] = "It should have been", ["OBSERVATEUR : À MOITIÉ"] = "ASSESSOR: HALF RIGHT", ["OBSERVATEUR : BIEN VU"] = "ASSESSOR: WELL SEEN", ["OBSERVATEUR : ERREUR"] = "ASSESSOR: MISTAKE", ["CALME"] = "CALM",
+	["TENDU"] = "TENSE", ["ÉLECTRIQUE"] = "HEATED", ["SIFFLER LA FIN"] = "BLOW FOR THE END", ["CARRIÈRE D'ARBITRE"] = "REFEREE CAREER", ["Le match entier dépend de ton sifflet. Un observateur note chacune de tes décisions."] = "The whole match hangs on your whistle. An assessor marks every call.", ["PLACE-TOI"] = "GET IN POSITION", ["Reste à moins de 18 mètres du ballon : de près tu vois le contact, de loin tu devines."] = "Stay within 18 metres of the ball: up close you see the contact, from afar you guess.", ["DÉCIDE"] = "DECIDE", ["Coup franc, penalty, simulation, hors-jeu, ou laisse jouer. Attention aux plongeons !"] = "Free kick, penalty, dive, offside, or play on. Watch out for divers!", ["TIENS LE MATCH"] = "KEEP CONTROL",
+	["Jaune ou rouge au bon moment, et parle aux capitaines quand la tension monte."] = "Yellow or red at the right time, and talk to the captains when tension rises.", ["MONTE EN GRADE"] = "CLIMB THE RANKS", ["De la deuxième division à la finale des champions. La vidéo arrive au grade Élite."] = "From the second division to the champions final. Video review comes at Elite rank.", ["DEVENIR ARBITRE"] = "BECOME A REFEREE", ["ENJEU"] = "STAKES", ["ARBITRER"] = "REFEREE", ["MOYENNE"] = "AVERAGE", ["RANG"] = "RANK", ["RAPPORT"] = "REPORT", ["PROGRÈS"] = "PROGRESS",
+	["Ton premier rapport arrivera après ton premier match."] = "Your first report comes after your first match.", ["Aucun match cette saison"] = "No match this season", ["points à placer"] = "points to spend", ["point à placer"] = "point to spend", ["7 de note : +1, 8,5 : +2"] = "7 mark: +1, 8.5: +2", ["Finale des Champions"] = "Champions final", ["Finale de la Coupe"] = "Cup final", ["GRADE"] = "GRADE", ["PRIME"] = "BONUS", ["SAISON SUIVANTE"] = "NEXT SEASON",
+	["RÉTROGRADÉ"] = "DEMOTED", ["AVEC VIDÉO"] = "WITH VIDEO", ["SANS VIDÉO"] = "NO VIDEO", ["Finis premier pour siffler la finale des Champions"] = "Finish first to referee the Champions final", ["Promotion : 7,3 de moyenne en fin de saison"] = "Promotion: 7.3 average at season end", ["Prends le sifflet : 22 joueurs, une seule personne décide"] = "Take the whistle: 22 players, one person decides", ["Saison terminée : découvre ton nouveau grade"] = "Season over: see your new grade", ["Coup franc"] = "Free kick", ["Balle à terre"] = "Drop ball", ["Laisser jouer"] = "Play on",
+	["Avantage perdu"] = "Advantage lost", ["Tacle propre"] = "Clean tackle", ["Sifflé pour rien"] = "Needless whistle", ["DÉCISIONS"] = "DECISIONS", ["PLACEMENT"] = "POSITIONING", ["MAÎTRISE"] = "CONTROL", ["TEMPS"] = "TIME", ["NOTE DE L'OBSERVATEUR"] = "ASSESSOR'S MARK", ["Match simulé : pas de détail des décisions"] = "Simulated match: no decision details", ["MATCH DE RÉFÉRENCE"] = "FLAWLESS MATCH",
+	["BON ARBITRAGE"] = "WELL REFEREED", ["MATCH MOYEN"] = "AVERAGE MATCH", ["MATCH RATÉ"] = "POOR MATCH", ["coup de sifflet sans raison"] = "whistle for no reason", ["ARBITRE"] = "REFEREE", ["Joueur ou arbitre : choisis ton métier"] = "Player or referee: pick your job", ["Tu calmes les deux capitaines"] = "You calm both captains", ["Temps additionnel"] = "Stoppage time", ["BUT ACCORDÉ"] = "GOAL GIVEN", ["BUT ANNULÉ"] = "GOAL DISALLOWED",
+	["ARBITRE RÉGIONAL"] = "REGIONAL REFEREE", ["ARBITRE NATIONAL"] = "NATIONAL REFEREE", ["ARBITRE ÉLITE"] = "ELITE REFEREE", ["ARBITRE INTERNATIONAL"] = "INTERNATIONAL REFEREE", ["BADGE MONDIAL"] = "WORLD BADGE", ["PHYSIQUE"] = "FITNESS", ["Tu cours plus vite et plus longtemps"] = "You run faster and longer", ["VISION"] = "VISION", ["Tu vois les détails de plus loin"] = "You see details from further away", ["AUTORITÉ"] = "AUTHORITY",
+	["Les joueurs se calment plus vite"] = "Players calm down faster", ["Aucun contact vu"] = "No contact seen", ["Ton assistant a levé son drapeau"] = "Your assistant raised the flag", ["Ton assistant n'a pas bougé"] = "Your assistant kept the flag down", ["Il était derrière le dernier défenseur au départ de la passe"] = "He was behind the last defender when the pass was played", ["Il était couvert au départ de la passe"] = "He was onside when the pass was played", ["C'était serré : impossible d'en être sûr"] = "It was tight: impossible to be sure", ["Le ballon touche le bras"] = "The ball hits the arm", ["Trop loin pour en être sûr"] = "Too far away to be sure", ["Position du bras : mal vue"] = "Arm position: poor view",
+	["Bras écarté du corps"] = "Arm away from the body", ["Bras collé au corps"] = "Arm tight to the body", ["Trop loin : tu as seulement vu la chute"] = "Too far: you only saw the fall", ["Aucun contact : il se laisse tomber"] = "No contact: he throws himself down", ["Le ballon est joué en premier"] = "The ball is played first", ["La jambe est touchée, pas le ballon"] = "The leg is hit, not the ball", ["Geste violent, l'adversaire est en danger"] = "Violent challenge, opponent in danger", ["Tacle imprudent, en retard"] = "Reckless, late tackle", ["Contact léger, sans méchanceté"] = "Light contact, no malice", ["Il partait seul au but"] = "He was through on goal",
+	["Contact ? Tu n'es pas sûr"] = "Contact? You are not sure", ["Il y a eu un contact"] = "There was contact", ["Ballon touché ? Mal vu d'ici"] = "Got the ball? Poor view from here", ["Il n'y a rien, arbitre !"] = "That's nothing, ref!", ["Regardez-le mieux la prochaine fois !"] = "Watch him closer next time!", ["C'est toujours pour eux !"] = "It always goes their way!", ["Il l'a déjà fait trois fois !"] = "He's done that three times!", ["T'as vraiment rien vu !"] = "You saw nothing at all!", ["Il applaudit pour se moquer de toi"] = "He claps to mock you", ["Il jette le ballon au loin"] = "He throws the ball away",
+	["T'es aveugle ou quoi ?"] = "Are you blind or what?", ["Il t'insulte devant tout le monde"] = "He insults you in front of everyone", ["Il te bouscule avec le torse"] = "He shoves you with his chest",
 	["ÉCHAUFFEMENT"] = "WARM-UP", ["ÉCHAUFFEMENT SOUS LA PLUIE"] = "WARM-UP IN THE RAIN", ["COULOIR"] = "TUNNEL", ["VESTIAIRE"] = "DRESSING ROOM", ["MODE CARRIÈRE"] = "CAREER MODE", ["Championnat, coupes, transferts"] = "League, cups, transfers", ["Fin de saison : choisis ton club"] = "Season over: pick your club",
 	["T.A.B."] = "PENS",
 	["CARRIÈRE"] = "CAREER", ["MA CARRIÈRE"] = "MY CAREER", ["FORCE"] = "RATING", ["COMMENCER"] = "START", ["Une saison : le championnat, la coupe nationale et une coupe internationale. Finis dans les quatre premiers pour jouer la Coupe des Champions."] = "One season: the league, the national cup and an international cup. Finish in the top four to play the Champions Cup.", ["SIMULER"] = "SIMULATE", ["MATCHS"] = "MATCHES", ["BUTS"] = "GOALS", ["NOTE"] = "RATING", ["CLASSEMENT"] = "TABLE", ["COUPE"] = "CUP", ["BUTEURS"] = "SCORERS", ["PALMARÈS"] = "HONOURS", ["CLUB"] = "CLUB", ["DOM"] = "HOME", ["EXT"] = "AWAY", ["JOURNÉE"] = "MATCHDAY", ["CHAMPIONNAT"] = "LEAGUE", ["COUPE NATIONALE"] = "NATIONAL CUP", ["COUPE NOVA"] = "NOVA CUP", ["COUPE DES CHAMPIONS"] = "CHAMPIONS CUP", ["CHAMPIONS"] = "CHAMPIONS", ["8es DE FINALE"] = "ROUND OF 16", ["QUART DE FINALE"] = "QUARTER-FINAL", ["DEMI-FINALE"] = "SEMI-FINAL", ["FINALE"] = "FINAL", ["matchs"] = "matches", ["buts"] = "goals", ["passes"] = "assists", ["trophées"] = "trophies", ["Aucun trophée"] = "No trophy", ["OÙ JOUES-TU LA SAISON PROCHAINE ?"] = "WHERE DO YOU PLAY NEXT SEASON?", ["RESTER"] = "STAY", ["OFFRE"] = "OFFER", ["CHAMPION !"] = "CHAMPION!", ["FIN DE LA SAISON"] = "END OF SEASON", ["MONTÉE EN PREMIÈRE DIVISION"] = "PROMOTED", ["DESCENTE"] = "RELEGATED", ["Champion"] = "Champion", ["TROPHÉES"] = "TROPHIES", ["Objectif du président rempli"] = "Board objective met", ["Objectif du président manqué"] = "Board objective missed", ["TERRAIN NEUTRE"] = "NEUTRAL GROUND", ["À DOMICILE"] = "HOME", ["À L'EXTÉRIEUR"] = "AWAY", ["SAISON"] = "SEASON", ["OBJECTIF"] = "OBJECTIVE", ["être champion"] = "win the league", ["tu es"] = "you are", ["TROPHÉE GAGNÉ !"] = "TROPHY WON!", ["JOUEUR"] = "PLAYER", ["PRO"] = "PRO", ["TÉLÉ"] = "TV", ["TACTIQUE"] = "TACTICAL", ["ACTION"] = "ACTION", ["Match de carrière : rejoins l'autre équipe"] = "Career match: join the other team", ["On t'ouvre ton stade..."] = "Opening your stadium...", ["Stade indisponible, réessaie"] = "Stadium unavailable, try again", ["Glisse le doigt sur la pelouse pour tourner la vue. Le bouton caméra ouvre six vues : joueur, pro, télé, tactique, action, libre."] = "Slide your finger on the pitch to turn the view. The camera button opens six views: player, pro, TV, tactical, action, free.", ["Clic droit et souris pour tourner la vue. V : change de caméra (six vues)."] = "Right click and move to turn the view. V: change camera (six views).",
@@ -4377,15 +4733,723 @@ end
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="249">
+  <Item class="ServerScriptService" referent="250">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Folder" referent="250">
+    <Item class="Folder" referent="251">
       <Properties>
         <string name="Name">Server</string>
       </Properties>
-      <Item class="ModuleScript" referent="251">
+      <Item class="ModuleScript" referent="252">
+        <Properties>
+          <string name="Name">Arbitrage</string>
+          <string name="Source"><![CDATA[-- Le match d'un arbitre : 22 robots, une personne au sifflet. Chaque contact cache une vérité ; elle seule juge.
+-- Rien ici ne révèle la vérité au téléphone : il reçoit ce que l'arbitre a pu voir d'où il était.
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local S = require(Shared:WaitForChild("Sifflet"))
+local Jeu = game:GetService("ReplicatedStorage"):WaitForChild("Jeu")
+local V = Vector3.new
+local plat = V(1, 0, 1)
+local W, L = Config.DemiLargeur, Config.DemiLongueur
+local A = { actif = nil }
+local X, M, b, E -- outils du match, état du match, balle, état de l'arbitrage
+
+function A.brancher(outils)
+	X, M, b = outils, outils.M, outils.M.balle
+	A.outils = outils
+end
+local function dist(a, z)
+	return ((a - z) * plat).Magnitude
+end
+local function ici() -- où se tient l'arbitre
+	local r = X.arbitre.m and X.arbitre.m:FindFirstChild("HumanoidRootPart")
+	return if r then r.CFrame.Position * plat else V(0, 0, 0)
+end
+local function envoyer(cle, v)
+	Jeu:FireClient(E.j, "Sifflet", { cle, v })
+end
+local function dansSurface(lieu, eq, marge) -- la surface que défend `eq`
+	local z = -M.sens(eq) * L
+	marge = marge or 0
+	return math.abs(lieu.X) < Config.Surface.demi + marge and math.abs(lieu.Z - z) < Config.Surface.profondeur + marge
+end
+local function fiche(p)
+	return p and { n = p.id, nom = p.nom, eq = p.eq, num = Config.Postes[p.poste].numero, jaune = (p.jaunes or 0) > 0 }
+end
+local function minute()
+	local d = M.duree or Config.MiTemps
+	return math.clamp(math.ceil((((M.periode or 1) - 1) * d + math.min(X.temps(), d)) / d * 45), 1, 120)
+end
+
+------------------------------------------------ ouverture et fermeture
+function A.ouvrir(j, a, m)
+	E = {
+		j = j, a = a, m = m, points = 0, poids = 0, place = 0, nPlace = 0, tension = 14 + m.enjeu * 4, somme = 0, nTension = 0,
+		arrets = { buts = 0, cartons = 0, blesses = 0, videos = 0 }, ajout = {}, notesTemps = {}, l = {}, jaunes = 0, rouges = 0, penalties = 0,
+		justes = 0, videos = 0, prochaine = M.t + 14, releve = 0, exclus = { 0, 0 },
+	}
+	A.actif = E
+	j:SetAttribute("Tension", E.tension)
+end
+function A.fermer()
+	A.actif, E = nil, nil
+end
+function A.resultat()
+	local t = 0
+	for _, n in E.notesTemps do
+		t += n / #E.notesTemps
+	end
+	if #E.notesTemps == 0 then
+		t = 0.5
+	end
+	local bilan = { points = E.points, poids = E.poids, place = if E.nPlace > 0 then E.place / E.nPlace else 0, tension = if E.nTension > 0 then E.somme / E.nTension else 50, temps = t }
+	local note, exact = S.noter(bilan)
+	return { note = note, j = E.jaunes, r = E.rouges, p = E.penalties, l = E.l, detail = { math.floor(exact * 100 + 0.5), math.floor(bilan.place * 100 + 0.5), math.floor(100 - bilan.tension + 0.5), math.floor(t * 100 + 0.5) } }
+end
+
+------------------------------------------------ les incidents
+local function chauffer(n)
+	E.tension = math.clamp(E.tension + (if n > 0 then n * (1 - 0.07 * E.a.t.Autorite) else n), 0, 100)
+end
+-- L'incident est clos : on note la décision
+local function finir(inc, acte, carton, aide)
+	if E.inc == inc then
+		E.inc = nil
+	end
+	if inc.clos then
+		return 0
+	end
+	inc.clos = true
+	local n = S.juger(inc, { acte = acte, carton = carton }) * (if aide then 0.85 else 1)
+	local p = S.poids(inc) * (if inc.genre == "HorsJeu" and not inc.drapeau and not inc.but then 0.4 else 1)
+	E.points += n * p
+	E.poids += p
+	chauffer(if n < 0.4 then 7 * math.min(p, 2) elseif n < 0.75 then 3 else -5)
+	local vraiA, vraiC = S.attendu(inc)
+	local rien = inc.genre == "Propre" and acte == "Laisser"
+	if not rien and #E.l < 24 then
+		table.insert(E.l, { inc.min, inc.genre, acte, carton, vraiA, vraiC, math.floor(n * 100 + 0.5) })
+	end
+	if n >= 0.8 then
+		E.justes += 1
+	end
+	if not (rien or inc.genre == "HorsJeu" and acte == "Laisser" and inc.vrai and not inc.drapeau) then
+		envoyer("Observateur", { n = n, acte = vraiA, carton = vraiC, genre = inc.genre })
+	end
+	return n
+end
+local function ouvrir(inc)
+	if E.inc then
+		finir(E.inc, if E.inc.av then "Avantage" else "Laisser", 0)
+	end
+	inc.t, inc.min, inc.fin = M.t, minute(), M.t + (inc.duree or 5)
+	inc.dist = dist(ici(), inc.lieu)
+	E.inc = inc
+	E.prochaine = M.t + 15 + math.random() * 13 - E.tension * 0.05
+	return inc
+end
+local function seulAuBut(p, o) -- o partait seul au but, p l'arrête
+	local s = M.sens(o.eq)
+	if o.pos.Z * s < L - 110 or math.abs(o.pos.X) > 62 then
+		return false
+	end
+	for _, q in M.joueurs do
+		if q.eq == p.eq and q ~= p and q.poste ~= 1 and q.pos and q.pos.Z * s > o.pos.Z * s - 2 and math.abs(q.pos.X - o.pos.X) < 40 then
+			return false
+		end
+	end
+	return true
+end
+-- La balle s'échappe après le contact ; une fois sur deux un partenaire peut la jouer (avantage possible)
+local function relancer(p, o, dir)
+	local q, d = nil, 34
+	if math.random() < 0.5 then
+		for _, x in M.joueurs do
+			if x.pos and x ~= o and x.eq == o.eq and x.poste ~= 1 and dist(x.pos, b.p) < d then
+				q, d = x, dist(x.pos, b.p)
+			end
+		end
+	end
+	local v = if q then ((q.pos - b.p) * plat + V(0.01, 0, 0)).Unit * math.min(50, 20 + d) else dir * 22 + V(0, 4, 0)
+	X.lancer(p, v, 0, "Tacle")
+	M.cible = q
+end
+-- Une vraie faute : ni sifflet ni carton, seulement les faits
+function A.faute(p, o, dur)
+	if E.inc or p.poste == 1 then
+		return relancer(p, o, X.regard(p))
+	end
+	local t, r = E.tension / 100, math.random()
+	local grav = if r < (if dur then 0.07 + 0.13 * t else 0.02) then 2 elseif r < (if dur then 0.5 + 0.2 * t else 0.28) then 1 else 0
+	local surface, seul = dansSurface(o.pos, p.eq), seulAuBut(p, o)
+	if seul then
+		grav = math.max(grav, if surface then 1 else 2)
+	end
+	ouvrir({ genre = "Faute", grav = grav, occasion = seul, qui = p, sur = o, lieu = o.pos * plat, surface = surface })
+	o.sol, o.bloque = M.t + 1.2 + grav * 0.9, M.t + 1.2 + grav * 0.9
+	if grav == 2 and math.random() < 0.6 then
+		E.arrets.blesses += 1
+	end
+	X.dire("Contact", { n = o.id, p = p.id })
+	relancer(p, o, X.regard(p))
+	task.delay(1.6 + grav, function()
+		if A.actif == E and E and o.pos and M.phase == "Jeu" then
+			X.geste(o, "Proteste")
+		end
+	end)
+end
+-- Tacle propre : le ballon d'abord, même si l'adversaire tombe
+function A.propre(p, o)
+	if not E.inc and p.poste ~= 1 and o.pos then
+		ouvrir({ genre = "Propre", grav = 0, qui = p, sur = o, lieu = o.pos * plat, surface = dansSurface(o.pos, p.eq), duree = 4 })
+		X.dire("Contact", { n = o.id, p = p.id })
+	end
+end
+local function simuler(p, o)
+	ouvrir({ genre = "Simulation", grav = 1, qui = p, sur = o, lieu = o.pos * plat, surface = dansSurface(o.pos, p.eq) })
+	o.sol, o.bloque = M.t + 1.6, M.t + 1.6
+	X.geste(o, "Plonge", X.regard(o))
+	X.dire("Contact", { n = o.id, p = p.id })
+	local r = X.regard(o)
+	X.lancer(o, r * 16, 0, "Tacle")
+end
+local function bras(p, tireur)
+	local vrai = math.random() < 0.5
+	ouvrir({ genre = "Main", vrai = vrai, grav = 0, qui = p, sur = tireur, lieu = p.pos * plat, surface = dansSurface(p.pos, p.eq) })
+	X.geste(p, if vrai then "MainLoin" else "MainCorps")
+	X.dire("Contact", { n = p.id, main = true })
+	X.lancer(p, b.v * V(-0.22, 0.1, -0.22) + V(math.random() * 16 - 8, 5, 0), 0, "Contre")
+end
+-- Passe : qui était en position de hors-jeu, et de combien ?
+function A.passe(p)
+	E.marges = nil
+	if M.phase ~= "Jeu" then
+		return
+	end
+	local s = M.sens(p.eq)
+	local ligne = math.max(0, b.p.Z * s, M.ligneHorsJeu(p.eq) * s)
+	for _, q in M.joueurs do
+		if q ~= p and q.eq == p.eq and q.pos and q.pos.Z * s - ligne > -4 then
+			E.marges = E.marges or {}
+			E.marges[q] = q.pos.Z * s - ligne
+		end
+	end
+end
+function A.recoit(p, avant)
+	local marge = E.marges and E.marges[p]
+	E.marges = nil
+	if not marge or M.phase ~= "Jeu" or not avant or avant == p or avant.eq ~= p.eq or E.inc then
+		return
+	end
+	local vrai = marge > 1.5
+	local drapeau = math.random() < (if marge > 5 then 0.96 elseif vrai then 0.85 else 0.1)
+	if vrai or drapeau then
+		ouvrir({ genre = "HorsJeu", vrai = vrai, marge = marge, drapeau = drapeau, grav = 0, qui = p, lieu = p.pos * plat, surface = false, duree = if drapeau then 6 else 5 })
+		if drapeau then
+			X.bord.leve = M.t + 3.5
+			X.dire("Juge", if M.sens(p.eq) == 1 then 1 else 2)
+			envoyer("Drapeau")
+		end
+	end
+end
+
+------------------------------------------------ les questions posées à l'arbitre
+-- Tant qu'une question est ouverte, la remise en jeu attend
+local function poser(sorte, inc, duree, extra)
+	local q = { sorte = sorte, inc = inc, limite = M.t + duree }
+	E.question = q
+	local v = { s = sorte, duree = duree }
+	if inc then
+		local vu, net = S.voir(inc, inc.dist or 0, E.a.t.Vision, sorte == "Video")
+		v.vu, v.net, v.dist, v.age, v.lieu, v.min = vu, net, math.floor((inc.dist or 0) / 3.2 + 0.5), M.t - inc.t, inc.lieu, inc.min
+		v.qui, v.sur, v.but, v.main, v.horsjeu = fiche(inc.qui), fiche(inc.sur), inc.but == true, inc.genre == "Main", inc.genre == "HorsJeu"
+		q.penalty = inc.sur ~= nil and dansSurface(inc.lieu, inc.qui.eq, 10)
+		q.video = E.m.video and sorte == "Decision" and E.videos < 3 and inc.genre ~= "Rien"
+		v.penalty, v.video = q.penalty, q.video
+	end
+	for k, x in extra or {} do
+		v[k] = x
+		q[k] = x
+	end
+	envoyer("Question", v)
+	return q
+end
+local function fermerQuestion()
+	E.question = nil
+	envoyer("Fermer")
+end
+local function carton(p, n)
+	if n == 0 or not p or not p.pos then
+		return false
+	end
+	local c = if n == 2 then "Rouge" else "Jaune"
+	if n == 1 then
+		p.jaunes = (p.jaunes or 0) + 1
+		E.jaunes += 1
+		if p.jaunes >= 2 then
+			c = "Rouge"
+		end
+	end
+	if c == "Rouge" and p.poste == 1 then
+		c = "Jaune" -- jamais de but vide
+	end
+	E.arrets.cartons += 1
+	if c == "Rouge" then
+		E.rouges += 1
+		E.exclus[p.eq] += 1
+		X.montrerCarton(p, c, E.exclus[p.eq] <= 4) -- dehors pour de bon, sauf s'il ne reste plus assez de monde
+	else
+		X.montrerCarton(p, c, false)
+	end
+	return true
+end
+local function video(inc, rappel, avant)
+	E.arrets.videos += 1
+	E.videos += if rappel then 0 else 1
+	X.dire("Video", true)
+	X.direArbitre("Video", 3, nil)
+	poser("Video", inc, 34, { rappel = rappel, avant = avant })
+end
+-- Le stade ne comprend pas, ou n'est pas d'accord : quelqu'un vient le dire
+local function contester(n, eq)
+	if E.dernierMot and M.t < E.dernierMot + 40 or math.random() > (if n < 0.5 then 0.75 else 0.1 + E.tension / 260) then
+		return
+	end
+	local qui, d = nil, math.huge
+	for _, q in M.joueurs do
+		if q.eq == eq and q.pos and q.poste ~= 1 and dist(q.pos, ici()) < d then
+			qui, d = q, dist(q.pos, ici())
+		end
+	end
+	if qui then
+		local possibles = {}
+		for i, x in S.Mots do
+			if x[2] <= (if E.tension > 60 then 2 elseif E.tension > 28 then 1 else 0) then
+				table.insert(possibles, i)
+			end
+		end
+		E.dernierMot = M.t
+		E.conteste = { qui = qui, mot = possibles[math.random(#possibles)] }
+	end
+end
+local function borner(lieu)
+	return V(math.clamp(lieu.X, -W + 3, W - 3), 0, math.clamp(lieu.Z, -L + 4, L - 4))
+end
+-- La décision est prise : sifflet, geste, carton, remise
+local function appliquer(inc, acte, n, apres, rappel)
+	local p, o = inc.qui, inc.sur
+	local but = inc.but and inc.butPour
+	if apres and acte == "Balle" then
+		acte = "Laisser"
+	end
+	if not (acte == "CoupFranc" or acte == "Penalty" or acte == "Simulation") then
+		n = 0
+	end
+	local pts = if inc.genre == "Rien" then finir(inc, "Balle", 0) else finir(inc, acte, n, rappel)
+	if but then
+		if acte == "Laisser" or acte == "Balle" then
+			X.dire("Verdict", "But")
+			X.engagement(3 - but)
+			return
+		end
+		X.annulerBut(but)
+		E.arrets.buts -= 1
+		X.dire("Verdict", "Annule")
+	end
+	local puni = if acte == "Simulation" then o else p
+	local sorti = carton(puni, n)
+	local pause = if sorti then Config.Arbitre.carton + 0.3 else 1.7
+	if acte == "Penalty" and p then
+		E.penalties += 1
+		X.dire("Faute", { n = p.id, o = o and o.id, nom = p.nom, penalty = true })
+		if not sorti then
+			X.direArbitre("MontrePoint", 2)
+		end
+		X.remise("Penalty", 3 - p.eq, V(0, 0, -M.sens(p.eq) * L + M.sens(p.eq) * Config.Penalty), pause)
+	elseif acte == "HorsJeu" and p then
+		X.direArbitre("HorsJeu", 2)
+		X.dire("HorsJeu", { n = p.id, nom = p.nom, eq = p.eq })
+		X.remise("CoupFranc", 3 - p.eq, borner(inc.lieu), pause)
+	elseif (acte == "CoupFranc" or acte == "Simulation") and puni then
+		X.dire("Faute", { n = puni.id, nom = puni.nom })
+		if not sorti then
+			X.direArbitre("Montre", 2)
+		end
+		X.remise("CoupFranc", 3 - puni.eq, borner(inc.lieu), pause)
+	else
+		X.remise("Balle", if M.dernier then M.dernier.eq else 1, borner(b.p), 1.2)
+	end
+	contester(pts, if puni and acte ~= "Laisser" and acte ~= "Balle" then puni.eq elseif o then o.eq else math.random(1, 2))
+end
+-- Dans la remise, avant de poser le ballon : cartons en attente, contestations
+function A.patienter()
+	local moi = E
+	local function attendre()
+		while A.actif == moi and moi.question do
+			task.wait(0.1)
+		end
+	end
+	attendre()
+	if A.actif == moi and moi.enAttente then
+		local inc = moi.enAttente
+		moi.enAttente = nil
+		if inc.qui.pos then
+			poser("Carton", inc, 10)
+			attendre()
+			if A.actif == moi and moi.sorti then
+				task.wait(Config.Arbitre.carton)
+			end
+		else
+			finir(inc, "Avantage", 0)
+		end
+	end
+	if A.actif == moi and moi.conteste then
+		local c = moi.conteste
+		moi.conteste = nil
+		if c.qui.pos then
+			X.approcher(c.qui)
+			X.geste(c.qui, "Proteste")
+			poser("Contestation", nil, 9, { mot = c.mot, qui = fiche(c.qui), p = c.qui })
+			attendre()
+			if A.actif == moi and moi.sorti then
+				task.wait(Config.Arbitre.carton)
+			end
+		end
+	end
+	if moi then
+		moi.sorti = nil
+	end
+end
+
+------------------------------------------------ ce que fait l'arbitre
+local ACTES = { CoupFranc = true, Penalty = true, Simulation = true, HorsJeu = true, Balle = true }
+local function repondre(acte, n)
+	local q = E.question
+	local inc = q.inc
+	if q.sorte == "Carton" then
+		fermerQuestion()
+		finir(inc, "Avantage", n)
+		E.sorti = carton(inc.qui, n)
+	elseif q.sorte == "Contestation" then
+		fermerQuestion()
+		local grav = S.Mots[q.mot][2]
+		local pts = S.jugerMot(grav, n)
+		E.points += pts * 0.6
+		E.poids += 0.6
+		chauffer(if pts == 1 then -8 elseif pts > 0 then 3 else 8)
+		if #E.l < 24 then
+			table.insert(E.l, { minute(), "Contestation", "", n, "", grav, math.floor(pts * 100) })
+		end
+		envoyer("Observateur", { n = pts, genre = "Contestation", carton = grav })
+		E.sorti = carton(q.p, n)
+	else
+		if q.sorte == "Decision" and E.m.video and inc.genre ~= "Rien" and inc.genre ~= "HorsJeu" then
+			-- L'assistant vidéo n'intervient que pour une erreur manifeste : penalty ou carton rouge
+			local vraiA, vraiC = S.attendu(inc)
+			if (acte == "Penalty" or vraiA == "Penalty" or n == 2 or vraiC == 2) and S.juger(inc, { acte = acte, carton = n }) < 0.65 and math.random() < 0.9 then
+				return video(inc, true, { acte, n })
+			end
+		end
+		fermerQuestion()
+		appliquer(inc, acte, n, q.sorte == "Video", q.rappel)
+	end
+end
+local GESTES = {
+	Siffler = function()
+		if E.question then
+			return
+		end
+		local inc = E.inc
+		if inc and inc.but and M.phase == "But" or M.phase == "Jeu" then
+			if not inc and E.sonne then
+				E.siffleFin = true
+				return
+			end
+			X.dire("CoupDeSifflet")
+			X.direArbitre("Siffle", 1.2)
+			X.stopper()
+			poser("Decision", inc or { genre = "Rien", grav = 0, lieu = b.p * plat, t = M.t, min = minute(), dist = dist(ici(), b.p) }, 18)
+		end
+	end,
+	Avantage = function()
+		local inc = E.inc
+		if not inc or inc.av or inc.genre == "HorsJeu" or M.phase ~= "Jeu" or E.question then
+			return
+		end
+		inc.av, inc.fin = M.t, M.t + 6
+		X.dire("Avantage", { eq = inc.sur.eq })
+		X.direArbitre("Avantage", 0)
+	end,
+	Decider = function(a)
+		local q = E.question
+		if not q or type(a) ~= "table" then
+			return
+		end
+		local n = if a.carton == 1 then 1 elseif a.carton == 2 then 2 else 0
+		if q.sorte == "Carton" or q.sorte == "Contestation" then
+			repondre("", n)
+		elseif type(a.acte) == "string" and ACTES[a.acte] and (a.acte ~= "Penalty" or q.penalty) then
+			repondre(a.acte, n)
+		end
+	end,
+	Video = function()
+		local q = E.question
+		if q and q.sorte == "Decision" and q.video then
+			video(q.inc, false, nil)
+		end
+	end,
+	Ajouter = function(n)
+		if E.annexe and type(n) == "number" and n == math.floor(n) and n >= 1 and n <= 8 then
+			local juste = S.additionnel(E.arrets)
+			E.ajout[E.annexe.periode] = n
+			table.insert(E.notesTemps, S.noteTemps(n, juste))
+			E.annexe = nil
+			E.arrets = { buts = 0, cartons = 0, blesses = 0, videos = 0 }
+			X.dire("Additionnel", n)
+		end
+	end,
+	Calmer = function()
+		if (M.phase == "Arret" or M.phase == "But") and M.t > (E.calme or 0) then
+			E.calme = M.t + 40
+			chauffer(-9 - 3 * E.a.t.Autorite)
+			X.direArbitre("Calme", 2)
+			X.dire("Calme")
+		end
+	end,
+}
+function A.action(j, a, c)
+	if E and E.j == j and type(a) == "string" and GESTES[a] then
+		GESTES[a](c)
+	end
+end
+
+------------------------------------------------ le cours du match
+function A.but(eq)
+	E.arrets.buts += 1
+	chauffer(3)
+	local inc = E.inc
+	if not inc or inc.genre == "Rien" then
+		return
+	end
+	if inc.qui.eq == eq or inc.genre == "Simulation" and inc.sur.eq == eq then -- le but vient d'une action peut-être illicite
+		inc.but, inc.butPour, inc.fin = true, eq, M.t + 7
+		if E.m.video and M.periode ~= 3 then
+			inc.rappel = M.t + 3
+		end
+	else -- l'équipe lésée marque : l'avantage a tout réglé
+		E.inc = nil
+		if inc.genre == "Faute" or inc.genre == "Main" then
+			E.enAttente = inc
+		else
+			finir(inc, "Laisser", 0)
+		end
+	end
+end
+-- Un scénario se prépare : faute, tacle propre ou simulation. Jamais annoncé, jamais étiqueté.
+local function provoquer()
+	local o = b.o
+	if not o or not o.pos or o.poste == 1 or b.mains or M.t < (o.sol or 0) then
+		return
+	end
+	local p, d = nil, 10
+	for _, q in M.joueurs do
+		if q.eq ~= o.eq and q.poste ~= 1 and q.pos and M.t > (q.sol or 0) and M.t > (q.tacle or 0) and dist(q.pos, o.pos) < d then
+			p, d = q, dist(q.pos, o.pos)
+		end
+	end
+	if (E.genre or "HorsJeu") == "HorsJeu" and E.course == nil and math.random() < (if E.genre then 1 else 0.5) then
+		-- Un attaquant part dans le dos de la défense, parfois une seconde trop tôt
+		local s, q, mieux = M.sens(o.eq), nil, 70
+		for _, x in M.joueurs do
+			if x.eq == o.eq and x ~= o and x.poste >= Config.Joueurs - 4 and x.pos and M.t > (x.sol or 0) then
+				local e = math.abs(x.pos.Z * s - math.max(0, M.ligneHorsJeu(o.eq) * s))
+				if e < mieux and dist(x.pos, o.pos) > 18 and dist(x.pos, o.pos) < 110 then
+					q, mieux = x, e
+				end
+			end
+		end
+		if q and o.pos.Z * s > -40 then
+			E.course = { q = q, fin = M.t + 5, marge = if math.random() < 0.68 then 2.5 + math.random() * 6 else -3 + math.random() * 3.5 }
+			E.prochaine = M.t + 3
+			return
+		end
+	end
+	if not p then
+		return
+	end
+	E.genre = E.genre or (function()
+		local r = math.random()
+		return if r < 0.56 then "Faute" elseif r < 0.8 then "Propre" else "Simulation"
+	end)()
+	if E.genre == "Simulation" then
+		if d > 3 and d < 7 and o.vit.Magnitude > 8 then
+			E.genre = nil
+			simuler(p, o)
+		end
+	elseif d > 2.5 then
+		local vers = ((o.pos + o.vit * 0.22 - p.pos) * plat + V(0.01, 0, 0)).Unit
+		p.tacle = 0
+		M.glisser(p, vers)
+		if p.glisse then
+			p.glisse.truc = E.genre
+			E.genre = nil
+			E.prochaine = M.t + 3 -- s'il manque sa cible, on retentera
+		end
+	end
+end
+-- La course de l'attaquant : tout droit derrière la ligne, puis la passe part
+local function courir()
+	local c = E.course
+	if M.t > c.fin or M.phase ~= "Jeu" or b.o and b.o.eq ~= c.q.eq or b.o == c.q or not c.q.pos or E.inc then
+		E.course = nil
+		return
+	end
+	local s = M.sens(c.q.eq)
+	local ligne = math.max(0, b.p.Z * s, M.ligneHorsJeu(c.q.eq) * s)
+	c.but = V(c.q.pos.X, 0, math.min(L - 8, ligne + c.marge) * s)
+	local de = b.o
+	if de and math.abs(c.q.pos.Z * s - ligne - c.marge) < 1.6 and dist(c.q.pos, de.pos) < 125 and c.q.pos.Z * s > b.p.Z * s then
+		local q = c.q
+		E.course = nil
+		M.passer(de, q, dist(q.pos, de.pos) > 60)
+	end
+end
+function A.guider(p) -- appelé après la pensée du robot
+	local c = E.course
+	if c and c.q == p and c.but then
+		p.but, p.sprint = c.but, true
+	end
+end
+function A.image(dt)
+	local t = M.t
+	if E.course then
+		courir()
+	end
+	-- Le relevé de l'observateur
+	if t > E.releve then
+		E.releve = t + 0.5
+		if M.phase == "Jeu" then
+			E.place += S.placement(dist(ici(), b.p))
+			E.nPlace += 1
+		end
+		E.somme += E.tension
+		E.nTension += 1
+		E.tension += (18 - E.tension) * 0.006
+		E.j:SetAttribute("Tension", math.floor(E.tension + 0.5))
+	end
+	local q = E.question
+	if q then
+		if t > q.limite then
+			if q.sorte == "Video" then
+				repondre(if q.avant then q.avant[1] else "Balle", if q.avant then q.avant[2] else 0)
+			elseif q.sorte == "Decision" then
+				repondre(if q.inc.genre == "Rien" then "Balle" elseif q.inc.genre == "HorsJeu" then "HorsJeu" else "CoupFranc", 0)
+			else
+				repondre("", 0)
+			end
+		end
+		return
+	end
+	local inc = E.inc
+	if inc then
+		if inc.rappel and t > inc.rappel and M.phase == "But" then
+			inc.rappel = nil
+			X.stopper()
+			video(inc, true, nil)
+			return
+		end
+		if inc.av and not inc.juge and t < inc.av + 3 and b.o and b.o.eq ~= inc.sur.eq and M.phase == "Jeu" then
+			inc.juge, inc.perdu = true, true
+			envoyer("Perdu")
+		elseif inc.av and not inc.juge and t >= inc.av + 3 then
+			inc.juge = true
+			E.inc = nil
+			if inc.genre == "Faute" or inc.genre == "Main" and inc.vrai then
+				E.enAttente = inc
+			else
+				finir(inc, "Avantage", 0)
+			end
+		elseif t > inc.fin then
+			local acte, n = S.attendu(inc)
+			if E.m.video and not inc.perdu and (acte == "Penalty" or n == 2) and M.phase ~= "But" and math.random() < 0.85 then
+				X.stopper()
+				video(inc, true, nil)
+				return
+			end
+			finir(inc, if inc.perdu then "AvantagePerdu" else "Laisser", 0)
+			if inc.genre == "Faute" and M.phase == "Jeu" then
+				contester(0, inc.sur.eq)
+			end
+		end
+	end
+	if M.phase ~= "Jeu" then
+		return
+	end
+	local d = M.duree or Config.MiTemps
+	local n = M.periode or 1
+	if n <= 2 and not E.ajout[n] and not E.annexe and X.temps() > d - 14 then
+		E.annexe = { periode = n, limite = t + 11 }
+		envoyer("Additionnel", { duree = 11, arrets = E.arrets })
+	elseif E.annexe and t > E.annexe.limite then
+		envoyer("Fermer", "Additionnel")
+		GESTES.Ajouter(2)
+	end
+	if not E.inc then
+		-- Main : une frappe contrée de près
+		if b.genre == "Tir" and not b.o and E.tirVu ~= M.numero and b.p.Y > 1.4 and b.p.Y < 6.5 and b.v.Magnitude > 30 then
+			for _, x in M.joueurs do
+				if x.poste ~= 1 and x.pos and M.dernier and x.eq ~= M.dernier.eq and dist(x.pos, b.p) < 3.4 then
+					E.tirVu = M.numero
+					if math.random() < 0.4 then
+						bras(x, M.dernier)
+					end
+					return
+				end
+			end
+		end
+		if t > E.prochaine or b.o and b.o.pos and dansSurface(b.o.pos, 3 - b.o.eq) and t > E.prochaine - 12 then
+			provoquer()
+		end
+	end
+end
+-- Fin d'une mi-temps : c'est l'arbitre qui la siffle
+function A.finie(n, duree)
+	if not E.ajout[n] then
+		return false
+	end
+	local fin = duree + E.ajout[n] * duree / 45
+	local t = X.temps()
+	if t < fin or E.annexe or E.question then
+		return false
+	end
+	if not E.sonne then
+		E.sonne, E.siffleFin = true, false
+		envoyer("Sonnerie")
+	end
+	if E.inc or M.phase ~= "Jeu" then
+		return false
+	end
+	if E.siffleFin or t > fin + 16 then
+		local danger = math.abs(b.p.Z) > L - 62
+		local k = #E.notesTemps
+		if k > 0 then
+			E.notesTemps[k] *= if not E.siffleFin then 0.7 elseif danger and t < fin + 9 then 0.5 else 1
+		end
+		E.sonne, E.siffleFin = nil, nil
+		X.dire("CoupDeSifflet")
+		X.direArbitre("Siffle", 1.5)
+		envoyer("Fermer")
+		return true
+	end
+	return false
+end
+return A
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="253">
         <Properties>
           <string name="Name">Donnees</string>
           <string name="Source"><![CDATA[-- Sauvegarde : pièces, niveaux, statistiques, articles.
@@ -4536,6 +5600,14 @@ function Donnees.poserCarriere(j, c)
 		profils[j].data.Carriere = c
 	end
 end
+function Donnees.arbitre(j)
+	return profils[j] and profils[j].data.Arbitre
+end
+function Donnees.poserArbitre(j, a)
+	if profils[j] then
+		profils[j].data.Arbitre = a
+	end
+end
 function Donnees.camera(j, n)
 	if profils[j] then
 		profils[j].data.Vue = n
@@ -4646,7 +5718,7 @@ return Donnees
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="252">
+      <Item class="ModuleScript" referent="254">
         <Properties>
           <string name="Name">Equipes</string>
           <string name="Source"><![CDATA[-- Les joueurs : corps, maillots, numéros. Les robots complètent les équipes.
@@ -4758,6 +5830,20 @@ function Equipes.arbitre(couleurs)
 		end
 	end
 	return m
+end
+function Equipes.marquerArbitre(m, nom)
+	m:SetAttribute("Arbitre", true)
+	m:SetAttribute("Affiche", nom)
+	for _, o in m:GetDescendants() do
+		if o:IsA("BasePart") then
+			pcall(function()
+				o.CollisionGroup = "Joueurs"
+			end)
+		end
+	end
+	local h = m:FindFirstChildOfClass("Humanoid")
+	h.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+	h.UseJumpPower, h.JumpPower = true, 0
 end
 function Equipes.tenueArbitre(m, couleurs)
 	if Corps.pret() then
@@ -4970,7 +6056,7 @@ return Equipes
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="253">
+      <Item class="ModuleScript" referent="255">
         <Properties>
           <string name="Name">IA</string>
           <string name="Source"><![CDATA[-- Le cerveau des robots : placement, appels, pressing, passes, tirs, gardien.
@@ -5328,7 +6414,7 @@ return IA
 ]]></string>
         </Properties>
       </Item>
-      <Item class="Script" referent="254">
+      <Item class="Script" referent="256">
         <Properties>
           <string name="Name">Principal</string>
           <token name="RunContext">0</token>
@@ -5365,6 +6451,8 @@ local Clubs = require(Shared:WaitForChild("Clubs"))
 local Stades = require(Shared:WaitForChild("Stades"))
 local Corps = require(Shared:WaitForChild("Corps"))
 local Carriere = require(Shared:WaitForChild("Carriere"))
+local Sifflet = require(Shared:WaitForChild("Sifflet"))
+local Arbitrage = require(script.Parent:WaitForChild("Arbitrage"))
 local officiel = nil -- match de carrière en cours : { j, m = affiche, essai }
 local scores, clubs, tenues = { 0, 0 }, { Clubs.Tous[1], Clubs.Tous[2] }, {}
 local jeton, temps = 0, 0
@@ -5453,6 +6541,10 @@ end
 local signaler -- définie plus bas
 local function donner(p, mains)
 	local avant = M.dernier
+	if Arbitrage.actif then -- une personne au sifflet : c'est elle qui verra, ou pas
+		Arbitrage.recoit(p, avant)
+		M.illicites = nil
+	end
 	if M.illicites and M.phase == "Jeu" and avant and avant ~= p and avant.eq == p.eq and M.illicites[p] then
 		M.illicites = nil
 		signaler(p)
@@ -5481,6 +6573,9 @@ local function lancer(p, v, s, genre, depart)
 	M.dernier, M.cible = p, nil
 	-- Qui est hors-jeu au départ de la balle ? (jamais sur touche, corner ou six mètres)
 	M.illicites = nil
+	if Arbitrage.actif then
+		Arbitrage.passe(p)
+	end
 	if M.phase == "Jeu" or M.genre == "CoupFranc" then
 		for _, q in M.joueurs do
 			if q ~= p and q.eq == p.eq and q.pos and M.horsJeu(q) then
@@ -5770,24 +6865,25 @@ local function sanctionner(p, dur)
 	end
 	return c
 end
-local function montrerCarton(p, c)
+local function montrerCarton(p, c, definitif)
 	local deux = c == "Rouge" and (p.jaunes or 0) >= 2
-	dire("Carton", { n = p.id, nom = p.nom, eq = p.eq, c = c, deux = deux, dehors = Config.Arbitre.exclusion })
+	dire("Carton", { n = p.id, nom = p.nom, eq = p.eq, c = c, deux = deux, dehors = if definitif then nil else Config.Arbitre.exclusion })
 	direArbitre("Carton", Config.Arbitre.carton, p.pos)
 	if arbitre.m then
-		if p.pos then -- il est tout près du fautif
+		if p.pos and not Arbitrage.actif then -- il est tout près du fautif
 			local d = (V(0, 0, 0) - p.pos) * plat
 			d = if d.Magnitude > 1 then d.Unit else V(1, 0, 0)
 			arbitre.m:PivotTo(CFrame.lookAt(p.pos + d * 5.5 + V(0, arbitre.haut, 0), p.pos + V(0, arbitre.haut, 0)))
 		end
-		Equipes.carton(arbitre.m, c)
+		local m = arbitre.m
+		Equipes.carton(m, c)
 		task.delay(Config.Arbitre.carton, function()
-			Equipes.carton(arbitre.m, nil)
+			Equipes.carton(m, nil)
 		end)
 	end
 	geste(p, "Proteste")
 	if c == "Rouge" then
-		p.exclu, p.jaunes = M.t + Config.Arbitre.carton + Config.Arbitre.exclusion, 0
+		p.exclu, p.jaunes = if definitif then math.huge else M.t + Config.Arbitre.carton + Config.Arbitre.exclusion, 0
 		p.sort = M.t + Config.Arbitre.carton - 0.2
 	end
 end
@@ -5842,6 +6938,9 @@ local function siffler(p, o, lieu, surface, carton)
 	remise(if surface then "Penalty" else "CoupFranc", o.eq, if surface then point else lieu, if carton then Config.Arbitre.carton + 0.3 else 1.9)
 end
 function faute(p, o, dur)
+	if Arbitrage.actif then
+		return Arbitrage.faute(p, o, dur)
+	end
 	local cage = V(0, 0, -M.sens(p.eq) * L)
 	local lieu = o.pos
 	local surface = math.abs(lieu.X) < Config.Surface.demi and math.abs(lieu.Z - cage.Z) < Config.Surface.profondeur
@@ -5883,6 +6982,9 @@ local function suivreAvantage()
 	end
 end
 local function bougerArbitre()
+	if Arbitrage.actif then
+		return -- une vraie personne court
+	end
 	local m = arbitre.m
 	local r = m and m:FindFirstChild("HumanoidRootPart")
 	local h = m and m:FindFirstChildOfClass("Humanoid")
@@ -5925,7 +7027,9 @@ local function glissades()
 				if o then
 					o.sol, o.bloque = M.t + 0.9, M.t + 1
 					geste(o, "Chute", g.dir)
-					if regard(o):Dot(g.dir) > 0.45 and math.random() < 0.62 then
+					if g.truc == "Propre" or not g.truc and Arbitrage.actif and regard(o):Dot(g.dir) <= 0.45 then
+						Arbitrage.propre(p, o)
+					elseif g.truc or regard(o):Dot(g.dir) > 0.45 and math.random() < 0.62 then
 						faute(p, o, true)
 						return
 					end
@@ -6071,6 +7175,12 @@ function remise(genre, eq, pos, pause, verdict)
 				return
 			end
 		end
+		if Arbitrage.actif then -- un carton en attente, une contestation : le ballon attend
+			Arbitrage.patienter()
+			if mien ~= jeton then
+				return
+			end
+		end
 		pos *= plat
 		-- Le tireur : la vraie personne la mieux placée, sinon le robot le plus proche
 		local tireur, mieux = nil, math.huge
@@ -6201,6 +7311,9 @@ local function but(eq)
 	end
 	pretBut = true
 	M.avantage, M.enAttente = nil, nil
+	if Arbitrage.actif then
+		Arbitrage.but(eq)
+	end
 	direArbitre("Montre", 2.5, V(0, 0, 0))
 	task.delay(Config.Pauses.But, function()
 		pretBut = false
@@ -6355,6 +7468,9 @@ RunService.Heartbeat:Connect(function()
 	elseif M.phase == "Arret" then
 		executerRemise()
 	end
+	if Arbitrage.actif then
+		Arbitrage.image(dt)
+	end
 	bougerArbitre()
 	bougerJuges()
 	if M.phase == "Jeu" or M.phase == "Arret" then
@@ -6374,6 +7490,9 @@ RunService.Heartbeat:Connect(function()
 				p.pense = t + 0.08 + math.random() * 0.05
 				IA.penser(p)
 			end
+			if Arbitrage.actif then
+				Arbitrage.guider(p)
+			end
 			bouger(p, dt)
 		end
 	end
@@ -6383,7 +7502,7 @@ RunService.Heartbeat:Connect(function()
 			diffuser()
 		end
 		local total = M.duree or Config.MiTemps
-		workspace:SetAttribute("Temps", math.floor(((M.periode or 1) - 1) * total + math.min(temps, if M.periode == 3 then M.finale or Config.Prolongation else total + 9)))
+		workspace:SetAttribute("Temps", math.floor(((M.periode or 1) - 1) * total + math.min(temps, if M.periode == 3 then M.finale or Config.Prolongation elseif Arbitrage.actif then total + 45 else total + 9)))
 	end
 end)
 
@@ -6478,14 +7597,14 @@ end
 local entrees = {}
 local relancer
 local function entrer(j, id)
-	if type(id) ~= "number" or id ~= math.floor(id) then
+	if type(id) ~= "number" or id ~= math.floor(id) or j:GetAttribute("Siffle") then
 		return
 	end
 	local p = M.joueurs[id]
 	if not p or (p.joueur and p.joueur ~= j) or os.clock() < (entrees[j] or 0) then
 		return
 	end
-	if officiel and officiel.j ~= j and p.eq == 2 then
+	if officiel and officiel.j ~= j and (p.eq == 2 or officiel.sifflet) then
 		Jeu:FireClient(j, "Avis", "Match de carrière : rejoins l'autre équipe")
 		return
 	end
@@ -6538,10 +7657,64 @@ local function inscrire(j, moi)
 	end
 	envoyerCarriere(j, { r = r.r, gain = gain, trophee = r.trophee, titre = r.titre, fin = r.fin ~= nil, joue = moi ~= nil })
 end
+local function rendreSifflet(j) -- le robot reprend le sifflet
+	if j:GetAttribute("Siffle") then
+		j:SetAttribute("Siffle", nil)
+	end
+	Arbitrage.fermer()
+	if arbitre.robot then
+		arbitre.m, arbitre.robot = arbitre.robot, nil
+		arbitre.m.Parent = workspace
+		Equipes.carton(arbitre.m, nil)
+	end
+end
 local function abandonner(j)
 	if officiel and officiel.j == j then
+		local sifflet = officiel.sifflet
 		officiel = nil
+		if sifflet then
+			rendreSifflet(j)
+			relancer() -- plus personne pour répondre : un autre match commence
+		end
 	end
+end
+-- La personne devient l'arbitre
+local function incarnerArbitre(j)
+	local perso = j.Character
+	if not perso or not (officiel and officiel.sifflet and officiel.j == j) then
+		return
+	end
+	Equipes.normaliser(perso)
+	if j.Character ~= perso or not (officiel and officiel.j == j) then
+		return
+	end
+	if not arbitre.robot then
+		arbitre.robot = arbitre.m
+		arbitre.robot.Parent = nil
+	end
+	arbitre.m = perso
+	Equipes.tenueArbitre(perso, { tenues[1].c1, tenues[2].c1 })
+	Equipes.marquerArbitre(perso, j.DisplayName)
+	local h, r = perso:FindFirstChildOfClass("Humanoid"), perso:FindFirstChild("HumanoidRootPart")
+	local y = h.HipHeight + r.Size.Y / 2 + 0.05
+	perso:PivotTo(CFrame.lookAt(V(14, y, 0), V(0, y, 0)))
+end
+local function envoyerArbitre(j, extra)
+	Jeu:FireClient(j, "ArbitreCarriere", { a = Donnees.arbitre(j), x = extra })
+end
+local function inscrireArbitre(j, r)
+	local a = Donnees.arbitre(j)
+	if not a or a.fini then
+		return
+	end
+	local res = if r then Sifflet.jouer(a, r) else Sifflet.simuler(a)
+	if not res then
+		return
+	end
+	if res.gain > 0 then
+		Donnees.ajouter(j, "Pieces", res.gain)
+	end
+	envoyerArbitre(j, { note = (r or a.rapport).note, gain = res.gain, points = res.points, finale = res.finale, fin = res.fin ~= nil, joue = r ~= nil })
 end
 local function stadePrive()
 	local ok, id = pcall(function()
@@ -6557,24 +7730,38 @@ local function seulIci(j)
 	end
 	return true
 end
-local function jouerCarriere(j)
-	local c = Donnees.carriere(j)
-	local m = c and Carriere.prochain(c)
-	if not m or m.repos or officiel and officiel.j ~= j then
-		return
-	end
-	if not stadePrive() and not seulIci(j) then -- du monde ici : un stade rien que pour lui
+local function chezLui(j, genre) -- du monde ici : un stade rien que pour lui
+	if not stadePrive() and not seulIci(j) then
 		local ok = pcall(function()
 			Donnees.sauver(j)
 			local o = Instance.new("TeleportOptions")
 			o.ShouldReserveServer = true
-			o:SetTeleportData({ carriere = true })
+			o:SetTeleportData({ carriere = genre })
 			game:GetService("TeleportService"):TeleportAsync(game.PlaceId, { j }, o)
 		end)
 		Jeu:FireClient(j, "Avis", if ok then "On t'ouvre ton stade..." else "Stade indisponible, réessaie")
+		return false
+	end
+	return os.clock() >= (entrees[j] or 0)
+end
+local function jouerArbitre(j)
+	local a = Donnees.arbitre(j)
+	local m = a and Sifflet.prochain(a)
+	if not m or officiel or not arbitre.m or not chezLui(j, "arbitre") then
 		return
 	end
-	if os.clock() < (entrees[j] or 0) then
+	entrees[j] = os.clock() + 1.5
+	quitter(j)
+	officiel = { j = j, m = m, club = m.chez, sifflet = true, lance = true }
+	officiel.m = { chez = m.chez, visiteur = m.visiteur, adv = m.visiteur, nom = m.nom, tour = m.tour, t = m.t, neutre = m.neutre, enjeu = m.enjeu, video = m.video }
+	j:SetAttribute("Siffle", true)
+	relancer()
+	j:LoadCharacter()
+end
+local function jouerCarriere(j)
+	local c = Donnees.carriere(j)
+	local m = c and Carriere.prochain(c)
+	if not m or m.repos or officiel and (officiel.j ~= j or officiel.sifflet) or not chezLui(j, "joueur") then
 		return
 	end
 	officiel = { j = j, m = m, club = c.club }
@@ -6584,6 +7771,32 @@ local function jouerCarriere(j)
 	end
 end
 local cadenceC = {}
+local ARBITRE = {
+	Creer = function(j)
+		if not Donnees.arbitre(j) then
+			Donnees.poserArbitre(j, Sifflet.creer(math.random(1, 2 ^ 30), Config.Noms))
+			envoyerArbitre(j)
+		end
+	end,
+	Jouer = jouerArbitre,
+	Simuler = function(j)
+		if not (officiel and officiel.j == j) then
+			inscrireArbitre(j, nil)
+		end
+	end,
+	Progresser = function(j, id)
+		local a = Donnees.arbitre(j)
+		if a and type(id) == "string" and Sifflet.progresser(a, id) then
+			envoyerArbitre(j)
+		end
+	end,
+	Suivante = function(j)
+		local a = Donnees.arbitre(j)
+		if a and Sifflet.suivante(a) then
+			envoyerArbitre(j)
+		end
+	end,
+}
 local CARRIERE = {
 	Voir = function(j)
 		envoyerCarriere(j)
@@ -6721,6 +7934,13 @@ Action.OnServerEvent:Connect(function(j, quoi, a, c)
 			cadenceC[j] = os.clock() + 0.25
 			CARRIERE[a](j, c)
 		end
+	elseif quoi == "Arbitre" then
+		if type(a) == "string" and ARBITRE[a] and os.clock() > (cadenceC[j] or 0) then
+			cadenceC[j] = os.clock() + 0.25
+			ARBITRE[a](j, c)
+		end
+	elseif quoi == "Sifflet" then
+		Arbitrage.action(j, a, c)
 	elseif quoi == "Camera" then
 		if type(a) == "number" and a == math.floor(a) and a >= 1 and a <= 6 then
 			Donnees.camera(j, a)
@@ -6759,6 +7979,12 @@ local function arriver(j)
 	j.CharacterAdded:Connect(function(perso)
 		local p = placeDe(j)
 		if not p then
+			if j:GetAttribute("Siffle") then
+				perso:WaitForChild("HumanoidRootPart")
+				perso:WaitForChild("Humanoid")
+				task.wait(0.1)
+				incarnerArbitre(j)
+			end
 			return
 		end
 		perso:WaitForChild("HumanoidRootPart")
@@ -6777,15 +8003,20 @@ local function arriver(j)
 		return
 	end
 	envoyerCarriere(j)
+	envoyerArbitre(j)
 	local ok, d = pcall(function()
 		return j:GetJoinData().TeleportData
 	end)
-	if ok and type(d) == "table" and d.carriere == true then -- arrivé pour son match
+	if ok and type(d) == "table" and (d.carriere == true or d.carriere == "joueur" or d.carriere == "arbitre") then -- arrivé pour son match
 		repeat
 			task.wait(0.2)
 		until j:GetAttribute("InterfacePrete") or j.Parent ~= Players
 		if j.Parent == Players then
-			jouerCarriere(j)
+			if d.carriere == "arbitre" then
+				jouerArbitre(j)
+			else
+				jouerCarriere(j)
+			end
 		end
 	end
 end
@@ -6825,6 +8056,9 @@ local function periode(n, duree, premier, enOr)
 	attendre(function()
 		if enOr and scores[1] ~= scores[2] and pretBut then
 			return true
+		end
+		if Arbitrage.actif and n < 3 then
+			return Arbitrage.finie(n, duree)
 		end
 		-- L'arbitre laisse finir l'action
 		local danger = math.abs(b.p.Z) > L - 62 and temps < duree + 9
@@ -6886,6 +8120,10 @@ local function pause(s)
 				pour += if M.votes[p.joueur] then 1 else 0
 			end
 		end
+		if Arbitrage.actif then
+			humains += 1
+			pour += if M.votes[Arbitrage.actif.j] then 1 else 0
+		end
 		if humains > 0 and pour >= humains then
 			break
 		end
@@ -6904,7 +8142,7 @@ local function match()
 		local function f(id)
 			return 1 + math.clamp((Carriere.force(id) - 80) * 0.004, -0.06, 0.04)
 		end
-		M.duree, M.finale, M.force = Config.Carriere.MiTemps, Config.Carriere.ButEnOr, { f(clubs[1].id), f(clubs[2].id) }
+		M.duree, M.finale, M.force = if of.sifflet then Sifflet.MITEMPS else Config.Carriere.MiTemps, Config.Carriere.ButEnOr, { f(clubs[1].id), f(clubs[2].id) }
 	end
 	workspace:SetAttribute("Competition", if of then of.m.nom .. "|" .. of.m.tour else "")
 	scores, camp = { 0, 0 }, 1
@@ -6919,6 +8157,9 @@ local function match()
 	workspace:SetAttribute("Camp", camp)
 	M.avantage, M.enAttente = nil, nil
 	habillerTous()
+	if of and of.sifflet then
+		Arbitrage.ouvrir(of.j, Donnees.arbitre(of.j), of.m)
+	end
 	if arbitre.m then
 		Equipes.tenueArbitre(arbitre.m, { tenues[1].c1, tenues[2].c1 })
 		arbitre.m:PivotTo(CFrame.lookAt(V(0, arbitre.haut, 0), V(-W, arbitre.haut, 0)))
@@ -6985,6 +8226,11 @@ local function match()
 			gagner(p, if gagne then "Victoire" elseif perdu then "Defaite" else "Nul")
 		end
 	end
+	if of and officiel == of and of.sifflet and Arbitrage.actif then
+		local r = Arbitrage.resultat()
+		r.x, r.y = scores[1], scores[2]
+		inscrireArbitre(of.j, r)
+	end
 	local mien = of and officiel == of and placeDe(of.j)
 	if mien then
 		inscrire(of.j, { x = scores[mien.eq], y = scores[3 - mien.eq], b = mien.bilan.But or 0, p = mien.bilan.Passe or 0, note = tableau[mien.id].note })
@@ -6992,9 +8238,16 @@ local function match()
 	b.o = nil
 	phase("Fin")
 	dire("Fin", { scores = { scores[1], scores[2] }, homme = homme and homme.nom, n = homme and homme.id, tableau = tableau })
-	task.wait(Config.Pauses.Fin)
+	if of and of.sifflet then
+		pause(Config.Pauses.Fin * 3) -- le temps de lire son rapport
+	else
+		task.wait(Config.Pauses.Fin)
+	end
 	if of and officiel == of then -- retour au vestiaire
 		officiel = nil
+		if of.sifflet then
+			rendreSifflet(of.j)
+		end
 		quitter(of.j)
 		if of.j.Character then
 			of.j.Character:Destroy()
@@ -7006,8 +8259,38 @@ require(script.Parent:WaitForChild("Stade")).construire()
 require(Shared:WaitForChild("Foule")).installer() -- en cas d'échec, le premier rang reste en images
 Corps.installer() -- en cas d'échec, on garde les avatars Roblox
 creerPlaces()
+Arbitrage.brancher({
+	M = M, arbitre = arbitre, bord = bord, dire = dire, geste = geste, regard = regard, lancer = lancer, remise = remise,
+	montrerCarton = montrerCarton, engagement = engagement, direArbitre = direArbitre,
+	temps = function()
+		return temps
+	end,
+	stopper = function() -- coup de sifflet : tout s'arrête, sans remise pour l'instant
+		jeton += 1
+		if M.tireur then
+			figer(M.tireur, false)
+			M.tireur = nil
+		end
+		phase("Arret")
+		b.o, b.mains, b.haut, b.v, b.s, M.cible, b.genre = nil, false, false, b.v * 0.3, 0, nil, nil
+		diffuser("Arret")
+	end,
+	annulerBut = function(eq)
+		scores[eq] -= 1
+		workspace:SetAttribute("Score" .. eq, scores[eq])
+	end,
+	approcher = function(p) -- vient parler à l'arbitre
+		local r = arbitre.m and arbitre.m:FindFirstChild("HumanoidRootPart")
+		if r and p.pos then
+			local ici = r.CFrame.Position * plat
+			local d = (p.pos - ici) * plat
+			placer(p, ici + (if d.Magnitude > 0.5 then d.Unit else V(1, 0, 0)) * 6.5, ici)
+		end
+	end,
+})
 arbitre.m = Equipes.arbitre({ Clubs.Tous[1].c1, Clubs.Tous[2].c1 })
 if arbitre.m then
+	arbitre.m:SetAttribute("Arbitre", true) -- pas les juges de touche
 	arbitre.haut = arbitre.m:FindFirstChildOfClass("Humanoid").HipHeight + arbitre.m.HumanoidRootPart.Size.Y / 2 + 0.05
 end
 if arbitre.m then
@@ -7056,7 +8339,7 @@ lancer()
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="255">
+      <Item class="ModuleScript" referent="257">
         <Properties>
           <string name="Name">Stade</string>
           <string name="Source"><![CDATA[-- Le terrain : pelouse, lignes, buts, bancs, panneaux. Les tribunes sont construites par chaque téléphone (client/Tribunes).
@@ -7269,27 +8552,27 @@ return Stade
       </Item>
     </Item>
   </Item>
-  <Item class="StarterGui" referent="256">
+  <Item class="StarterGui" referent="258">
     <Properties>
       <string name="Name">StarterGui</string>
       <token name="ScreenOrientation">2</token>
     </Properties>
   </Item>
-  <Item class="StarterPlayer" referent="257">
+  <Item class="StarterPlayer" referent="259">
     <Properties>
       <string name="Name">StarterPlayer</string>
       <float name="CharacterWalkSpeed">19</float>
       <bool name="EnableMouseLockOption">false</bool>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="258">
+    <Item class="StarterPlayerScripts" referent="260">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="Folder" referent="259">
+      <Item class="Folder" referent="261">
         <Properties>
           <string name="Name">Client</string>
         </Properties>
-        <Item class="ModuleScript" referent="260">
+        <Item class="ModuleScript" referent="262">
           <Properties>
             <string name="Name">Allure</string>
             <string name="Source"><![CDATA[-- La course des footballeurs, calculée : foulée, bras, buste, et les pieds toujours posés sur l'herbe.
@@ -7439,7 +8722,7 @@ return Allure
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="261">
+        <Item class="ModuleScript" referent="263">
           <Properties>
             <string name="Name">Ballon</string>
             <string name="Source"><![CDATA[-- Le ballon à l'écran : chaque téléphone le calcule lui-même entre deux frappes, donc jamais de saccade.
@@ -7576,7 +8859,7 @@ return Ballon
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="262">
+        <Item class="ModuleScript" referent="264">
           <Properties>
             <string name="Name">Camera</string>
             <string name="Source"><![CDATA[-- Caméra : six vues au choix pendant le jeu, et les plans de la réalisation (tour du stade, travellings, gros plans).
@@ -7718,6 +9001,31 @@ function Camera.jeu(dt, r, avant, balle, mienne, course, gardien)
 	local ecart = suivi - ici
 	aller(CFrame.lookAt(suivi - sens * loin + V(0, haut, 0), vise + ecart), vitesse(14), dt)
 end
+-- L'arbitre : derrière lui, tournée vers le jeu ; la caméra devance un peu la balle
+local loinA = 18
+function Camera.arbitre(dt, r, balle, course)
+	if Camera.mode == 3 or Camera.mode == 4 or Camera.mode == 6 then
+		return Camera.jeu(dt, r, 1, balle, false, course, false)
+	end
+	local ici = r.CFrame.Position * plat
+	Camera.repos = math.max(0, (Camera.repos or 0) - dt)
+	local vers = (balle - ici) * plat
+	if Camera.tourne ~= 0 then
+		sens = CFrame.Angles(0, Camera.tourne, 0) * sens
+		Camera.tourne, Camera.repos = 0, 2.5
+	elseif Camera.repos <= 0 and vers.Magnitude > 4 then
+		local v = vers.Unit
+		local a = math.atan2(v.X, v.Z) - math.atan2(sens.X, sens.Z)
+		a = (a + math.pi) % (2 * math.pi) - math.pi
+		sens = CFrame.Angles(0, a * (if Camera.net then 1 else 1 - math.exp(-dt * 2.6)), 0) * sens
+	end
+	local recul = if Camera.mode == 5 then 11 elseif Camera.mode == 2 then 26 else 18
+	loinA += (recul - loinA) * math.min(1, dt * 4)
+	suivi = if Camera.net or not suivi then ici else suivi:Lerp(ici, 1 - math.exp(-dt * 8))
+	local loin = math.clamp(vers.Magnitude, 14, 70)
+	champ += (62 - loin * 0.16 + (if course then 4 else 0) - champ) * math.min(1, dt * 2.5)
+	aller(CFrame.lookAt(suivi - sens * loinA + V(0, loinA * 0.45, 0), suivi + sens * (loin * 0.7 + 6) + V(0, 2, 0)), vitesse(14), dt)
+end
 -- La frappe part : la vue s'ouvre d'un coup et tremble
 function Camera.choc()
 	Camera.serre, serre, Camera.zoom, Camera.secousse = 0, 0.25, 26, 1.1
@@ -7730,7 +9038,7 @@ return Camera
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="263">
+        <Item class="ModuleScript" referent="265">
           <Properties>
             <string name="Name">Coulisses</string>
             <string name="Source"><![CDATA[-- L'accueil vivant : pendant que le joueur choisit, on voit son club s'échauffer, attendre dans le couloir, se préparer au vestiaire.
@@ -8402,7 +9710,7 @@ return C
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="264">
+        <Item class="ModuleScript" referent="266">
           <Properties>
             <string name="Name">Gestes</string>
             <string name="Source"><![CDATA[-- Les gestes des footballeurs : articulations animées par-dessus la course.
@@ -8464,6 +9772,12 @@ Gestes.Liste = {
 	Carton = { 2.6, { 0.3, { RightShoulder = { 20, 0, 20 }, RightElbow = { 95, 0, 0 }, Waist = { -8, -8, 0 } } }, { 0.6, { RightShoulder = { 172, 0, 8 }, RightElbow = { 6, 0, 0 }, Neck = { 4, 0, 0 } } }, { 2.2, { RightShoulder = { 172, 0, 8 }, RightElbow = { 6, 0, 0 }, Neck = { 4, 0, 0 } } } },
 	Video = { 3, { 0.3, { RightShoulder = { 100, 0, 30 }, LeftShoulder = { 100, 0, -30 } } }, { 0.7, { RightShoulder = { 70, 0, 34 }, LeftShoulder = { 70, 0, -34 } } }, { 1, { RightShoulder = { 72, 0, -6 }, LeftShoulder = { 72, 0, 6 } } }, { 1.4, { RightShoulder = { 78, 0, 20 }, RightElbow = { 112, 0, 0 } } }, { 2.7, { RightShoulder = { 78, 0, 20 }, RightElbow = { 112, 0, 0 } } } },
 	HorsJeu = { 2.2, { 0.25, { RightShoulder = { 60, 0, 10 } } }, { 0.6, { RightShoulder = { 174, 0, 4 }, LeftShoulder = { 78, 0, 28 }, LeftElbow = { 112, 0, 0 } } }, { 1.8, { RightShoulder = { 174, 0, 4 } } } },
+	Siffle = { 1.2, { 0.16, { RightShoulder = { 72, 0, -34 }, RightElbow = { 122, 0, 0 }, Neck = { -4, 0, 0 }, LeftShoulder = { 6, 0, -10 } } }, { 0.85, { RightShoulder = { 74, 0, -34 }, RightElbow = { 122, 0, 0 }, Neck = { -6, 0, 0 }, Waist = { -4, 0, 0 } } } },
+	Calme = { 2.2, { 0.25, { RightShoulder = { 82, 0, 16 }, LeftShoulder = { 82, 0, -16 } } }, { 0.7, { RightShoulder = { 52, 0, 20 }, LeftShoulder = { 52, 0, -20 }, Neck = { -6, 0, 0 } } }, { 1.15, { RightShoulder = { 82, 0, 16 }, LeftShoulder = { 82, 0, -16 } } }, { 1.7, { RightShoulder = { 50, 0, 20 }, LeftShoulder = { 50, 0, -20 }, Neck = { -6, 0, 0 } } } },
+	-- Ce que l'arbitre doit démasquer : le plongeon exagéré, le bras écarté ou collé au corps
+	Plonge = { 1.7, { 0.16, { Root = { -14, 0, 0 }, Waist = { 16, 0, 0 }, RightShoulder = { 165, 0, 32 }, LeftShoulder = { 165, 0, -32 }, RightKnee = { -70, 0, 0 }, LeftKnee = { -70, 0, 0 }, haut = 0.5 } }, { 0.42, { Root = { -72, 0, 0 }, RightShoulder = { 160, 0, 30 }, LeftShoulder = { 160, 0, -30 }, RightKnee = { -60, 0, 0 }, LeftKnee = { -40, 0, 0 }, haut = -1.2 } }, { 1.3, { Root = { -80, 0, 24 }, RightShoulder = { 120, 0, 10 }, LeftShoulder = { 60, 0, -20 }, LeftHip = { 60, 0, 0 }, LeftKnee = { -100, 0, 0 }, haut = -1.65 } } },
+	MainLoin = { 0.8, { 0.1, { RightShoulder = { 24, 0, 96 }, LeftShoulder = { 24, 0, -96 }, RightHip = { 16, 0, 20 }, LeftHip = { 10, 0, -20 } } }, { 0.55, { RightShoulder = { 10, 0, 84 }, LeftShoulder = { 10, 0, -84 }, RightHip = { 16, 0, 20 }, LeftHip = { 10, 0, -20 } } } },
+	MainCorps = { 0.8, { 0.1, { RightShoulder = { 8, 0, -6 }, LeftShoulder = { 8, 0, 6 }, RightElbow = { 70, 0, 0 }, LeftElbow = { 70, 0, 0 }, Waist = { 0, 24, 0 }, Neck = { -10, -14, 0 } } }, { 0.55, { RightShoulder = { 8, 0, -6 }, LeftShoulder = { 8, 0, 6 }, RightElbow = { 70, 0, 0 }, LeftElbow = { 70, 0, 0 }, Waist = { 0, 24, 0 } } } },
 	-- Célébrations
 	Bras = { 5, { 0.3, { RightShoulder = { 168, 0, 24 }, LeftShoulder = { 168, 0, -24 }, Neck = { 16, 0, 0 }, haut = 0.6 } }, { 1.2, { RightShoulder = { 150, 0, 44 }, LeftShoulder = { 150, 0, -44 }, haut = 0 } }, { 1.6, { RightShoulder = { 172, 0, 20 }, LeftShoulder = { 172, 0, -20 }, haut = 1 } }, { 2.4, { RightShoulder = { 150, 0, 44 }, LeftShoulder = { 150, 0, -44 }, haut = 0 } }, { 2.8, { RightShoulder = { 172, 0, 20 }, LeftShoulder = { 172, 0, -20 }, haut = 1 } }, { 4.4, { RightShoulder = { 150, 0, 44 }, LeftShoulder = { 150, 0, -44 } } } },
 	Genoux = { 4.6, { 0.35, { Root = { 20, 0, 0 }, RightHip = { 18, 0, 0 }, LeftHip = { 18, 0, 0 }, RightKnee = { -112, 0, 0 }, LeftKnee = { -112, 0, 0 }, RightShoulder = { 60, 0, 75 }, LeftShoulder = { 60, 0, -75 }, Waist = { 14, 0, 0 }, Neck = { 12, 0, 0 }, haut = -1.15 } }, { 3.9, { Root = { 20, 0, 0 }, RightHip = { 18, 0, 0 }, LeftHip = { 18, 0, 0 }, RightKnee = { -112, 0, 0 }, LeftKnee = { -112, 0, 0 }, RightShoulder = { 150, 0, 50 }, LeftShoulder = { 150, 0, -50 }, Waist = { 18, 0, 0 }, Neck = { 16, 0, 0 }, haut = -1.15 } } },
@@ -8727,7 +10041,7 @@ return Gestes
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="265">
+        <Item class="ModuleScript" referent="267">
           <Properties>
             <string name="Name">Interface</string>
             <string name="Source"><![CDATA[-- Pendant le match : tableau d'affichage, radar, boutons, jauges, annonces.
@@ -8798,12 +10112,19 @@ for id = 0, 2 * Config.Joueurs do
 end
 local repereMoi = Style.contour(points[1], Style.Blanc, 2)
 -- `avant` : je joue toujours de gauche à droite
-function I.radar(corpsDe, balle, avant, monId)
+local repereArbitre = cadre(radar, { Name = "Arbitre", AnchorPoint = Vector2.new(0.5, 0.5), Size = O(8, 8), BackgroundColor3 = Style.Vif, Visible = false, ZIndex = 4 })
+Style.arrondir(repereArbitre, "rond")
+Style.contour(repereArbitre, Style.Nuit, 1)
+function I.radar(corpsDe, balle, avant, monId, arbitre)
 	local function mettre(p, v)
 		p.Visible = true
 		p.Position = UDim2.fromScale(0.5 + math.clamp(v.Z * avant / Config.DemiLongueur, -1, 1) * 0.5, 0.5 - math.clamp(v.X * avant / Config.DemiLargeur, -1, 1) * 0.5)
 	end
 	mettre(points[0], balle)
+	repereArbitre.Visible = arbitre ~= nil
+	if arbitre then
+		mettre(repereArbitre, arbitre)
+	end
 	for id = 1, 2 * Config.Joueurs do
 		local m = corpsDe(id)
 		local r = m and m:FindFirstChild("HumanoidRootPart")
@@ -8814,7 +10135,7 @@ function I.radar(corpsDe, balle, avant, monId)
 			points[id].BackgroundColor3 = if (id <= Config.Joueurs) == (monId <= Config.Joueurs) then Style.Cyan else Color3.fromRGB(255, 122, 40)
 		end
 	end
-	if points[monId] then
+	if monId > 0 and points[monId] then
 		repereMoi.Parent = points[monId]
 	end
 end
@@ -8920,6 +10241,16 @@ function I.sprint(oui, reste)
 	r.icone.ImageColor3, r.mot.TextColor3 = if oui then Style.Nuit else Style.Blanc, if oui then Style.Nuit else Style.Blanc
 	I.endurance.Size = UDim2.fromScale(math.clamp(reste, 0, 1), 1)
 	I.endurance.BackgroundColor3 = if reste < 0.25 then Style.Rouge else Style.Vif
+end
+-- L'arbitre a ses propres boutons : ceux des joueurs disparaissent, sauf la course
+function I.arbitrer(oui)
+	for _, o in I.onglets do
+		o.b.Visible = not oui
+	end
+	if oui then
+		I.grille({})
+	end
+	I.boutons.Sprint.b.Position = if oui then U(1, -232, 1, -36) else U(1, -262, 1, -34)
 end
 function I.presser(nom, oui)
 	local r = I.boutons[nom]
@@ -9043,7 +10374,7 @@ function I.carton(f, d)
 	local rouge = f.c == "Rouge"
 	rectangle.BackgroundColor3, premier.Visible = if rouge then Color3.fromRGB(222, 28, 40) else Color3.fromRGB(250, 208, 20), f.deux == true
 	cartonMot.Text = T(if f.deux then "DEUXIÈME JAUNE" elseif rouge then "CARTON ROUGE" else "CARTON JAUNE")
-	cartonNom.Text = f.nom .. (if rouge then " · " .. T("exclu") .. " " .. f.dehors .. " s" else "")
+	cartonNom.Text = f.nom .. (if rouge then " · " .. T("exclu") .. (if f.dehors then " " .. f.dehors .. " s" else "") else "")
 	Style.mettreBlason(cartonBlason, Style.club(workspace:GetAttribute("Club" .. f.eq)).id)
 	fcarton.Visible, fcarton.Position, rectangle.Rotation = true, U(0.5, 0, 1, 150), -50
 	Style.animer(fcarton, 0.35, { Position = U(0.5, 0, 1, -30) }, Enum.EasingStyle.Back)
@@ -9252,7 +10583,7 @@ return I
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="266">
+        <Item class="ModuleScript" referent="268">
           <Properties>
             <string name="Name">Menu</string>
             <string name="Source"><![CDATA[-- Menu d'avant-match : ligue, club, poste ; entraînement, boutique, progression, aide.
@@ -9904,10 +11235,69 @@ for i, x in {
 end
 
 ------------------------------------------------ CARRIÈRE
-local carriere = require(script.Parent:WaitForChild("PageCarriere"))(pages["CARRIÈRE"], milliers)
-Menu.pageCarriere = carriere
+-- Deux métiers, une carte chacun ; puis l'écran du métier choisi
+local carriere, arbitre
+local metier = nil
+local choixMetier = cadre(pages["CARRIÈRE"], { Name = "Choix", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 })
+local metiers, cartesM = {}, {}
+local function montrerMetier(nom)
+	metier = nom
+	choixMetier.Visible = nom == nil
+	for n, z in metiers do
+		z.Visible = n == nom
+	end
+	if not nom then
+		cartesM.Joueur.Text, cartesM.Arbitre.Text = carriere.resume(), arbitre.resume()
+	end
+end
+for i, x in { { "Joueur", "JOUEUR", "Coupe" }, { "Arbitre", "ARBITRE", "Sifflet" } } do
+	local ecran = cadre(pages["CARRIÈRE"], { Name = x[1], Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false })
+	metiers[x[1]] = ecran
+	local retour = Style.bouton(ecran, { Name = "Retour", Size = U(0, 28, 1, 0) }, "‹", 28, Style.Bleu, Style.Blanc)
+	clic(retour, function()
+		montrerMetier(nil)
+	end)
+	local b = creer("ImageButton", { Name = x[1], Position = U((i - 1) / 2, if i == 1 then 0 else 5, 0, 0), Size = U(0.5, -5, 1, 0), BackgroundColor3 = Style.Bleu, BorderSizePixel = 0, ScaleType = Enum.ScaleType.Crop, Image = if Images.Metiers then "rbxassetid://" .. Images.Metiers[i] else "" }, choixMetier)
+	Style.arrondir(b)
+	local bas = cadre(b, { Name = "Bas", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = U(1, 0, 0, 92), BackgroundTransparency = 0.12 })
+	Style.arrondir(bas)
+	local fonction = if i == 1 then Style.icone else Style.iconeSifflet
+	fonction(bas, x[3], { Position = O(34, 32), Size = O(34, 34), ImageColor3 = Style.Vif })
+	texte(bas, { Name = "Mot", Position = O(62, 10), Size = U(1, -74, 0, 42), FontFace = Style.Titre, TextSize = 34, TextXAlignment = G, Text = T(x[2]) })
+	cartesM[x[1]] = texte(bas, { Name = "Resume", Position = O(16, 56), Size = U(1, -30, 0, 26), TextSize = 12, TextWrapped = true, TextXAlignment = G })
+	clic(b, function()
+		montrerMetier(x[1])
+	end)
+end
+local function dedans(nom)
+	return cadre(metiers[nom], { Name = "Ecran", Position = O(34, 0), Size = U(1, -34, 1, 0), BackgroundTransparency = 1 })
+end
+carriere = require(script.Parent:WaitForChild("PageCarriere"))(dedans("Joueur"), milliers)
+arbitre = require(script.Parent:WaitForChild("PageArbitre"))(dedans("Arbitre"), milliers)
+Menu.pageCarriere, Menu.pageArbitre = carriere, arbitre
+montrerMetier(nil)
+function Menu.physique()
+	return if arbitre.a then arbitre.a.t.Physique else 0
+end
+function Menu.arbitre(a, x)
+	arbitre.recevoir(a)
+	montrerMetier(metier)
+	if not x then
+		return
+	end
+	montrerMetier("Arbitre")
+	actuelle = "CARRIÈRE"
+	if Menu.ouvert then
+		Menu.aller(actuelle)
+	end
+	arbitre.vue(if x.joue then "RAPPORT" else "CLASSEMENT")
+	if not x.joue then
+		Menu.avis(T("NOTE") .. " " .. string.format("%.1f", x.note) .. "   +" .. milliers(x.gain), if x.note >= 7 then Style.Vif else Style.Or)
+	end
+end
 function Menu.carriere(c, x)
 	carriere.recevoir(c)
+	montrerMetier(metier)
 	if not x then
 		return
 	end
@@ -9915,6 +11305,7 @@ function Menu.carriere(c, x)
 	if Menu.ouvert then
 		Menu.aller(actuelle)
 	end
+	montrerMetier("Joueur")
 	carriere.vue("CLASSEMENT")
 	if not x.joue then
 		local mot = if x.trophee then T("TROPHÉE GAGNÉ !") elseif x.r == "G" then T("VICTOIRE") elseif x.r == "N" then T("MATCH NUL") else T("DÉFAITE")
@@ -9982,7 +11373,7 @@ local function accueil()
 		Style.mettreBlason(A.adv, p.adv)
 		A.saison.Text = T(p.nom) .. "  ·  " .. Style.club(p.adv).nom
 	else
-		A.saison.Text = T(if c then "Fin de saison : choisis ton club" else "Championnat, coupes, transferts")
+		A.saison.Text = T(if c then "Fin de saison : choisis ton club" else "Joueur ou arbitre : choisis ton métier")
 	end
 end
 -- La scène derrière le menu : rend la caméra, ou nil si rien n'est prêt
@@ -10204,7 +11595,343 @@ return Menu
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="267">
+        <Item class="ModuleScript" referent="269">
+          <Properties>
+            <string name="Name">PageArbitre</string>
+            <string name="Source"><![CDATA[-- L'écran CARRIÈRE D'ARBITRE : désignation, grade, rapport, classement des arbitres, progression, palmarès.
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local Clubs = require(Shared:WaitForChild("Clubs"))
+local S = require(Shared:WaitForChild("Sifflet"))
+local T = require(Shared:WaitForChild("Textes"))
+local Style = require(script.Parent:WaitForChild("Style"))
+local Rapport = require(script.Parent:WaitForChild("Rapport"))
+local moi = game:GetService("Players").LocalPlayer
+local creer, cadre, texte = Style.creer, Style.cadre, Style.texte
+local U, O = UDim2.new, UDim2.fromOffset
+local G, D = Enum.TextXAlignment.Left, Enum.TextXAlignment.Right
+local FIN = Enum.TextTruncate.AtEnd
+local Action = game:GetService("ReplicatedStorage"):WaitForChild("Action")
+
+return function(page, milliers)
+	local P = { a = nil }
+	local function dire(quoi, v)
+		Action:FireServer("Arbitre", quoi, v)
+	end
+	local function panneau(parent, props)
+		local f = cadre(parent, props)
+		f.BackgroundColor3 = Style.Bleu
+		Style.arrondir(f)
+		return f
+	end
+	local function deux(n)
+		return string.format("%.2f", n)
+	end
+
+	------------------------------------------------ 1. le premier jour
+	local debut = cadre(page, { Name = "Debut", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 })
+	texte(debut, { Name = "Titre", Size = U(1, 0, 0, 40), FontFace = Style.Titre, TextSize = 32, TextXAlignment = G, Text = T("CARRIÈRE D'ARBITRE") })
+	texte(debut, { Name = "Sous", Position = O(0, 38), Size = U(1, 0, 0, 20), TextSize = 13, TextColor3 = Style.Gris, TextXAlignment = G, Text = T("Le match entier dépend de ton sifflet. Un observateur note chacune de tes décisions.") })
+	for i, x in {
+		{ "Oeil", "PLACE-TOI", "Reste à moins de 18 mètres du ballon : de près tu vois le contact, de loin tu devines." },
+		{ "Sifflet", "DÉCIDE", "Coup franc, penalty, simulation, hors-jeu, ou laisse jouer. Attention aux plongeons !" },
+		{ "Cartons", "TIENS LE MATCH", "Jaune ou rouge au bon moment, et parle aux capitaines quand la tension monte." },
+		{ "Chrono", "MONTE EN GRADE", "De la deuxième division à la finale des champions. La vidéo arrive au grade Élite." },
+	} do
+		local f = panneau(debut, { Name = "Point" .. i, Position = U((i - 1) / 4, 0, 0, 70), Size = U(0.25, -8, 1, -138) })
+		Style.iconeSifflet(f, x[1], { AnchorPoint = Vector2.new(0, 0), Position = O(14, 14), Size = O(44, 44), ImageColor3 = Style.Vif })
+		texte(f, { Name = "Mot", Position = O(14, 66), Size = U(1, -20, 0, 24), FontFace = Style.Titre, TextSize = 18, TextXAlignment = G, Text = T(x[2]) })
+		texte(f, { Name = "Quoi", Position = O(14, 92), Size = U(1, -26, 1, -98), TextSize = 12, TextColor3 = Style.Gris, TextWrapped = true, TextXAlignment = G, TextYAlignment = Enum.TextYAlignment.Top, Text = T(x[3]) })
+	end
+	local commencer = Style.bouton(debut, { Name = "Commencer", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = U(1, -8, 0, 56) }, T("DEVENIR ARBITRE"), 26, Style.Vif)
+	commencer.Activated:Connect(function()
+		Style.jouer("Valider", 0.55)
+		dire("Creer")
+	end)
+
+	------------------------------------------------ 2. la saison
+	local jeu = cadre(page, { Name = "Saison", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false })
+	local match = panneau(jeu, { Name = "Match", Size = U(0, 286, 1, -92), ClipsDescendants = true })
+	local mComp = texte(match, { Name = "Competition", Position = O(12, 6), Size = U(1, -24, 0, 22), FontFace = Style.Titre, TextSize = 18, TextXAlignment = G, TextColor3 = Style.Vif })
+	local mTour = texte(match, { Name = "Tour", Position = O(12, 6), Size = U(1, -24, 0, 22), TextSize = 11, TextXAlignment = D, TextColor3 = Style.Gris })
+	local cotes = {}
+	for i = 1, 2 do
+		local x = if i == 1 then 0.22 else 0.78
+		cotes[i] = {
+			e = Style.blason(match, { AnchorPoint = Vector2.new(0.5, 0), Position = U(x, 0, 0, 30), Size = O(62, 62) }),
+			n = texte(match, { Name = "Nom" .. i, AnchorPoint = Vector2.new(0.5, 0), Position = U(x, 0, 0, 93), Size = O(124, 20), FontFace = Style.Titre, TextSize = 15, TextTruncate = FIN }),
+		}
+	end
+	texte(match, { Name = "Contre", AnchorPoint = Vector2.new(0.5, 0), Position = U(0.5, 0, 0, 46), Size = O(50, 30), FontFace = Style.Titre, TextSize = 24, TextColor3 = Style.Gris, Text = "VS" })
+	-- Enjeu, vidéo, prime
+	local enjeu = {}
+	texte(match, { Name = "EnjeuMot", AnchorPoint = Vector2.new(0, 1), Position = U(0, 12, 1, -64), Size = O(50, 14), TextSize = 10, TextColor3 = Style.Gris, TextXAlignment = G, Text = T("ENJEU") })
+	for i = 1, 5 do
+		enjeu[i] = cadre(match, { Name = "Enjeu" .. i, AnchorPoint = Vector2.new(0, 1), Position = U(0, 48 + i * 13, 1, -67), Size = O(10, 8) })
+		Style.arrondir(enjeu[i], 2)
+	end
+	local mVideo = texte(match, { Name = "Video", AnchorPoint = Vector2.new(0.5, 1), Position = U(0.62, 0, 1, -62), Size = O(80, 18), FontFace = Style.Titre, TextSize = 12 })
+	local mPrime = texte(match, { Name = "Prime", AnchorPoint = Vector2.new(1, 1), Position = U(1, -12, 1, -62), Size = O(70, 18), FontFace = Style.Titre, TextSize = 14, TextColor3 = Style.Or, TextXAlignment = D })
+	local jouer = Style.bouton(match, { Name = "Jouer", AnchorPoint = Vector2.new(0, 1), Position = U(0, 10, 1, -10), Size = U(1, -116, 0, 48) }, T("ARBITRER"), 23, Style.Vif)
+	local simuler = Style.bouton(match, { Name = "Simuler", AnchorPoint = Vector2.new(1, 1), Position = U(1, -10, 1, -10), Size = O(90, 48) }, T("SIMULER"), 14, Style.Acier, Style.Blanc)
+	jouer.Activated:Connect(function()
+		Style.jouer("Valider", 0.55)
+		dire("Jouer")
+	end)
+	simuler.Activated:Connect(function()
+		Style.jouer("Clic", 0.4)
+		dire("Simuler")
+	end)
+	-- Le grade et la route vers le suivant
+	local fMoi = panneau(jeu, { Name = "Moi", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = O(286, 84) })
+	local rang = texte(fMoi, { Name = "Rang", Position = O(12, 4), Size = U(1, -24, 0, 22), FontFace = Style.Titre, TextSize = 16, TextXAlignment = G, TextTruncate = FIN })
+	local annee = texte(fMoi, { Name = "Annee", Position = O(12, 4), Size = U(1, -24, 0, 22), TextSize = 10, TextXAlignment = D, TextColor3 = Style.Gris })
+	local chiffres = {}
+	for i, n in { "MATCHS", "MOYENNE", "RANG" } do
+		chiffres[i] = texte(fMoi, { Name = "V" .. i, Position = U((i - 1) / 3, 0, 0, 24), Size = U(1 / 3, 0, 0, 24), FontFace = Style.Titre, TextSize = 21 })
+		texte(fMoi, { Name = "N" .. i, Position = U((i - 1) / 3, 0, 0, 46), Size = U(1 / 3, 0, 0, 12), TextSize = 9, TextColor3 = Style.Gris, Text = T(n) })
+	end
+	local cap = texte(fMoi, { Name = "Objectif", Position = O(12, 61), Size = U(1, -24, 0, 18), TextSize = 11, TextXAlignment = G, TextTruncate = FIN })
+
+	local vueT = "CLASSEMENT"
+	local zone = cadre(jeu, { Name = "Tableaux", Position = O(296, 0), Size = U(1, -296, 1, 0), BackgroundTransparency = 1 })
+	local ONGLETS = { "RAPPORT", "CLASSEMENT", "MATCHS", "PROGRÈS", "PALMARÈS" }
+	local ongl, volets = {}, {}
+	local dessiner
+	for i, n in ONGLETS do
+		local b, m = Style.bouton(zone, { Name = "Onglet" .. n, Position = U((i - 1) / 5, 0, 0, 0), Size = U(1 / 5, -4, 0, 30) }, T(n), 13, Style.Bleu, Style.Gris)
+		ongl[n] = { b = b, m = m }
+		b.Activated:Connect(function()
+			Style.jouer("Onglet", 0.5)
+			vueT = n
+			dessiner()
+		end)
+		volets[n] = cadre(zone, { Name = n, Position = O(0, 36), Size = U(1, 0, 1, -36), BackgroundTransparency = 1, Visible = false })
+	end
+	-- Rapport du dernier match
+	local rTete = texte(volets.RAPPORT, { Name = "Tete", Size = U(1, -6, 0, 24), FontFace = Style.Titre, TextSize = 15, TextXAlignment = G, TextTruncate = FIN })
+	local rCorps = cadre(volets.RAPPORT, { Name = "Corps", Position = O(0, 26), Size = U(1, 0, 1, -26), BackgroundTransparency = 1 })
+	local detail = Rapport.construire(rCorps, 1)
+	-- Lignes simples, réutilisées
+	local listes = {}
+	local function liste(nom, haut)
+		local s = creer("ScrollingFrame", { Name = "Liste", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 3, ScrollBarImageColor3 = Style.Gris, ScrollingDirection = Enum.ScrollingDirection.Y, CanvasSize = O(0, 0) }, volets[nom])
+		listes[nom] = { s = s, l = {}, h = haut }
+	end
+	liste("CLASSEMENT", 21)
+	liste("MATCHS", 28)
+	liste("PALMARÈS", 30)
+	local function ligne(nom, i, colonnes)
+		local z = listes[nom]
+		local l = z.l[i]
+		if not l then
+			local f = cadre(z.s, { Name = "L" .. i, Position = O(0, (i - 1) * (z.h + 2)), Size = U(1, -6, 0, z.h), BackgroundColor3 = Style.Bleu })
+			Style.arrondir(f, 3)
+			l = { f = f, bord = cadre(f, { Name = "Bord", Size = U(0, 3, 1, 0), BackgroundTransparency = 1 }), e = {} }
+			for k, x in colonnes do
+				l[k] = texte(f, { Name = "C" .. k, Position = U(x[1], x[2], 0, 0), Size = U(x[3], x[4], 1, 0), TextSize = x.t or 12, TextXAlignment = x.a or Enum.TextXAlignment.Center, FontFace = if x.g then Style.Titre else Style.Texte, TextTruncate = FIN })
+			end
+			z.l[i] = l
+		end
+		l.f.Visible = true
+		return l
+	end
+	local function finir(nom, n)
+		local z = listes[nom]
+		for i, l in z.l do
+			if i > n then
+				l.f.Visible = false
+			end
+		end
+		z.s.CanvasSize = O(0, n * (z.h + 2))
+	end
+	local DESSINS = {}
+	DESSINS.RAPPORT = function(a)
+		local r = a.rapport
+		rCorps.Visible = r ~= nil
+		if not r then
+			rTete.Text, rTete.TextColor3 = T("Ton premier rapport arrivera après ton premier match."), Style.Gris
+			return
+		end
+		rTete.Text, rTete.TextColor3 = Clubs.parId[r.chez].nom .. "  " .. r.x .. " - " .. r.y .. "  " .. Clubs.parId[r.visiteur].nom, Style.Blanc
+		detail.remplir(r)
+	end
+	DESSINS.CLASSEMENT = function(a)
+		local col = { { 0, 6, 0, 30, g = true, t = 14 }, { 0, 46, 1, -160, a = G, g = true, t = 14 }, { 1, -100, 0, 84, a = D, g = true, t = 15 } }
+		for i, x in S.classement(a) do
+			local l = ligne("CLASSEMENT", i, col)
+			l.f.BackgroundColor3 = if x.moi then Style.Acier else Style.Bleu
+			l.bord.BackgroundTransparency, l.bord.BackgroundColor3 = if i <= 3 then 0 else 1, Style.Or
+			l[1].Text, l[2].Text, l[3].Text = tostring(i), if x.moi then Style.majuscules(moi.DisplayName) else x.nom, if a.sm > 0 then deux(x.n) else "—"
+			l[2].TextColor3 = if x.moi then Style.Vif else Style.Blanc
+		end
+		finir("CLASSEMENT", 12)
+	end
+	DESSINS.MATCHS = function(a)
+		local col = { { 0, 34, 0.5, -96, a = D, g = true, t = 13 }, { 0.5, -60, 0, 56, g = true, t = 15 }, { 0.5, -2, 0.5, -100, a = G, g = true, t = 13 }, { 1, -92, 0, 50, t = 11 }, { 1, -40, 0, 34, g = true, t = 16 } }
+		local n = 0
+		for i = #a.hist, 1, -1 do
+			local h = a.hist[i]
+			n += 1
+			local l = ligne("MATCHS", n, col)
+			if not l.e[1] then
+				l.e[1] = Style.blason(l.f, { AnchorPoint = Vector2.new(0, 0.5), Position = U(0, 8, 0.5, 0), Size = O(24, 24) })
+				for k, x in { { "Jaune", Color3.fromRGB(250, 208, 20), -112 }, { "Rouge", Color3.fromRGB(222, 28, 40), -78 } } do
+					cadre(l.f, { Name = x[1], AnchorPoint = Vector2.new(0, 0.5), Position = U(1, x[3], 0.5, 0), Size = O(8, 12), BackgroundColor3 = x[2] })
+				end
+				l[4].Position, l[4].Size, l[4].TextXAlignment = U(1, -100, 0, 0), O(60, 28), G
+			end
+			Style.mettreBlason(l.e[1], h[1])
+			l[1].Text, l[2].Text, l[3].Text = Clubs.parId[h[1]].nom, h[4] .. " - " .. h[5], Clubs.parId[h[2]].nom
+			l[4].Text = h[6] .. "          " .. h[7]
+			l[5].Text, l[5].TextColor3 = string.format("%.1f", h[3]), Rapport.couleur(h[3])
+		end
+		if n == 0 then
+			n = 1
+			local l = ligne("MATCHS", 1, col)
+			l[1].Text, l[2].Text, l[3].Text, l[4].Text, l[5].Text = "", "", T("Aucun match cette saison"), "", ""
+		end
+		finir("MATCHS", n)
+	end
+	-- Trois qualités à faire monter
+	local talents = {}
+	local points = texte(volets["PROGRÈS"], { Name = "Points", Size = U(1, -6, 0, 26), FontFace = Style.Titre, TextSize = 17, TextXAlignment = G })
+	for i, t in S.Talents do
+		local f = panneau(volets["PROGRÈS"], { Name = t.id, Position = U(0, 0, (i - 1) / 3, 30 - (i - 1) * 10), Size = U(1, -6, 1 / 3, -16) })
+		Style.iconeSifflet(f, ({ "Avantage", "Oeil", "Calmer" })[i], { Position = U(0, 32, 0.5, 0), Size = O(32, 32), ImageColor3 = Style.Vif })
+		texte(f, { Name = "Nom", Position = U(0, 62, 0.5, -26), Size = O(200, 22), FontFace = Style.Titre, TextSize = 18, TextXAlignment = G, Text = T(t.nom) })
+		texte(f, { Name = "Quoi", Position = U(0, 62, 0.5, -5), Size = U(1, -130, 0, 16), TextSize = 11, TextColor3 = Style.Gris, TextXAlignment = G, TextTruncate = FIN, Text = T(t.quoi) })
+		local crans = {}
+		for k = 1, S.TALENTMAX do
+			crans[k] = cadre(f, { Name = "Cran" .. k, Position = U(0, 62 + (k - 1) * 34, 0.5, 16), Size = O(30, 7) })
+			Style.arrondir(crans[k], 2)
+		end
+		local b, m = Style.bouton(f, { Name = "Plus", AnchorPoint = Vector2.new(1, 0.5), Position = U(1, -12, 0.5, 0), Size = O(52, 46) }, "+", 28, Style.Vif)
+		b.Activated:Connect(function()
+			if P.a and P.a.pts > 0 and P.a.t[t.id] < S.TALENTMAX then
+				Style.jouer("Achat", 0.5)
+				dire("Progresser", t.id)
+			end
+		end)
+		talents[t.id] = { crans = crans, b = b, m = m }
+	end
+	DESSINS["PROGRÈS"] = function(a)
+		points.Text = a.pts .. " " .. T(if a.pts > 1 then "points à placer" else "point à placer") .. "   ·   " .. T("7 de note : +1, 8,5 : +2")
+		points.TextColor3 = if a.pts > 0 then Style.Vif else Style.Gris
+		for id, x in talents do
+			for k, c in x.crans do
+				c.BackgroundColor3 = if k <= a.t[id] then Style.Vif else Style.Acier
+			end
+			local oui = a.pts > 0 and a.t[id] < S.TALENTMAX
+			x.b.BackgroundColor3, x.m.TextColor3 = if oui then Style.Vif else Style.Acier, if oui then Style.Nuit else Style.Gris
+		end
+	end
+	DESSINS["PALMARÈS"] = function(a)
+		local col = { { 0, 6, 0, 40, g = true, t = 14 }, { 0, 52, 0.45, -52, a = G, g = true, t = 14 }, { 0.45, 6, 0.2, 0, g = true, t = 14 }, { 0.65, 6, 0.35, -16, a = D, t = 11 } }
+		local l = ligne("PALMARÈS", 1, col)
+		l.f.BackgroundColor3 = Style.Acier
+		l[1].Text, l[2].Text, l[3].Text = "", a.m .. " " .. T("matchs") .. "  ·  " .. a.finales .. " " .. T(if a.finales > 1 then "finales" else "finale"), if a.m > 0 then deux(a.tn / a.m) else "—"
+		l[4].Text = a.tj .. " " .. T("jaunes") .. "  ·  " .. a.tr .. " " .. T("rouges") .. "  ·  " .. a.tp .. " " .. T("pen.")
+		local n = 1
+		for i = #a.palmares, 1, -1 do
+			local x = a.palmares[i]
+			n += 1
+			l = ligne("PALMARÈS", n, col)
+			l[1].Text, l[2].Text, l[3].Text = "S" .. x.n, T(S.Rangs[x.rang].nom), deux(x.moy)
+			l[3].TextColor3 = Rapport.couleur(x.moy)
+			l[4].Text = if x.finale then T(if x.finale == "E" then "Finale des Champions" else "Finale de la Coupe") elseif x.monte then T("Promotion") elseif x.descend then T("Rétrogradé") else ""
+			l[4].TextColor3 = if x.finale then Style.Or elseif x.descend then Style.Rouge else Style.Vif
+		end
+		finir("PALMARÈS", n)
+	end
+
+	------------------------------------------------ 3. fin de saison
+	local fin = cadre(page, { Name = "FinSaison", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false })
+	local fTitre = texte(fin, { Name = "Titre", Size = U(1, 0, 0, 44), FontFace = Style.Titre, TextSize = 36, TextXAlignment = G })
+	local fSous = texte(fin, { Name = "Sous", Position = O(0, 44), Size = U(1, 0, 0, 20), TextSize = 13, TextColor3 = Style.Gris, TextXAlignment = G })
+	local cases = {}
+	for i, n in { "MOYENNE", "RANG", "GRADE", "PRIME" } do
+		local f = panneau(fin, { Name = "Case" .. i, Position = U((i - 1) / 4, 0, 0, 78), Size = U(0.25, -8, 1, -146) })
+		texte(f, { Name = "Mot", Position = O(14, 12), Size = U(1, -28, 0, 14), TextSize = 11, TextColor3 = Style.Gris, TextXAlignment = G, Text = T(n) })
+		cases[i] = texte(f, { Name = "Valeur", Position = O(14, 30), Size = U(1, -24, 1, -44), FontFace = Style.Titre, TextSize = if i == 3 then 22 else 46, TextWrapped = true, TextXAlignment = G })
+	end
+	local suite = Style.bouton(fin, { Name = "Suite", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = U(1, -8, 0, 56) }, T("SAISON SUIVANTE"), 26, Style.Vif)
+	suite.Activated:Connect(function()
+		Style.jouer("Valider", 0.55)
+		dire("Suivante")
+	end)
+	local function place(n)
+		return if n == 1 then "1er" else n .. "e"
+	end
+
+	------------------------------------------------ mise à jour
+	function dessiner()
+		local a = P.a
+		debut.Visible, jeu.Visible, fin.Visible = a == nil, a ~= nil and not a.fini, a ~= nil and a.fini == true
+		if not a then
+			return
+		elseif a.fini then
+			local b = a.bilan
+			fTitre.Text = T(if b.monte then "PROMOTION !" elseif b.descend then "RÉTROGRADÉ" else "FIN DE LA SAISON")
+			fTitre.TextColor3 = if b.monte then Style.Or elseif b.descend then Style.Rouge else Style.Blanc
+			fSous.Text = T(S.Rangs[a.rang].nom) .. "  ·  " .. T("SAISON") .. " " .. a.n .. (if b.finale then "  ·  " .. T(if b.finale == "E" then "Finale des Champions" else "Finale de la Coupe") else "")
+			local suivant = math.clamp(a.rang + (if b.monte then 1 elseif b.descend then -1 else 0), 1, #S.Rangs)
+			cases[1].Text, cases[1].TextColor3 = deux(b.moy), Rapport.couleur(b.moy)
+			cases[2].Text = place(b.place)
+			cases[3].Text = T(S.Rangs[suivant].nom)
+			cases[4].Text, cases[4].TextColor3 = "+" .. milliers(b.prime), Style.Or
+			return
+		end
+		local m, r = a.affiche, S.Rangs[a.rang]
+		mComp.Text, mComp.TextColor3 = T(m.nom), if m.t == "L" then Style.Vif else Style.Or
+		mTour.Text = if m.tour == "FINALE" then T("FINALE") else (if m.tour ~= "" then T(m.tour) .. "  ·  " else "") .. a.pas .. "/" .. S.MATCHS
+		for i, id in { m.chez, m.visiteur } do
+			Style.mettreBlason(cotes[i].e, id)
+			cotes[i].n.Text = Clubs.parId[id].nom
+		end
+		for i, e in enjeu do
+			e.BackgroundColor3 = if i <= m.enjeu then Style.Or else Style.Acier
+		end
+		mVideo.Text, mVideo.TextColor3 = T(if m.video then "AVEC VIDÉO" else "SANS VIDÉO"), if m.video then Style.Cyan else Style.Gris
+		mPrime.Text = "+" .. m.prime
+		rang.Text, annee.Text = T(r.nom), T("SAISON") .. " " .. a.n
+		local moy = S.moyenne(a)
+		chiffres[1].Text, chiffres[2].Text, chiffres[3].Text = tostring(a.sm), if a.sm > 0 then deux(moy) else "—", if a.sm > 0 then place(S.place(a)) else "—"
+		chiffres[2].TextColor3 = if a.sm > 0 then Rapport.couleur(moy) else Style.Blanc
+		cap.Text = T(if a.rang == #S.Rangs then "Finis premier pour siffler la finale des Champions" else "Promotion : 7,3 de moyenne en fin de saison")
+		cap.TextColor3 = if a.sm > 0 and moy >= S.MONTE then Style.Vif else Style.Gris
+		ongl["PROGRÈS"].m.Text = T("PROGRÈS") .. (if a.pts > 0 then " +" .. a.pts else "")
+		for n, x in ongl do
+			local ici = n == vueT
+			volets[n].Visible, x.b.BackgroundColor3 = ici, if ici then Style.Acier else Style.Bleu
+			x.m.TextColor3 = if ici then Style.Blanc elseif n == "PROGRÈS" and a.pts > 0 then Style.Vif else Style.Gris
+		end
+		DESSINS[vueT](a)
+	end
+	function P.recevoir(a)
+		P.a = a
+		dessiner()
+	end
+	function P.vue(n)
+		vueT = n
+		dessiner()
+	end
+	-- Une ligne pour la carte de choix
+	function P.resume()
+		local a = P.a
+		if not a then
+			return T("Prends le sifflet : 22 joueurs, une seule personne décide")
+		elseif a.fini then
+			return T("Saison terminée : découvre ton nouveau grade")
+		end
+		return T(S.Rangs[a.rang].nom) .. "  ·  " .. (if a.sm > 0 then deux(S.moyenne(a)) .. "  ·  " else "") .. Clubs.parId[a.affiche.chez].nom .. " - " .. Clubs.parId[a.affiche.visiteur].nom
+	end
+	dessiner()
+	return P
+end
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="270">
           <Properties>
             <string name="Name">PageCarriere</string>
             <string name="Source"><![CDATA[-- L'écran CARRIÈRE : créer son joueur, prochain match, classement, coupes, calendrier, palmarès, fin de saison.
@@ -10650,13 +12377,23 @@ return function(page, milliers)
 			montrerDebut()
 		end
 	end
+	function P.resume()
+		local c = P.c
+		if not c then
+			return T("Championnat, coupes, transferts : choisis ton club et ton poste")
+		elseif c.fini then
+			return T("Fin de saison : choisis ton club")
+		end
+		local m = Carriere.prochain(c)
+		return Clubs.parId[c.club].nom .. "  ·  " .. T("SAISON") .. " " .. c.n .. (if m and m.adv then "  ·  " .. T("contre") .. " " .. Clubs.parId[m.adv].nom else "")
+	end
 	dessiner()
 	return P
 end
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="268">
+        <Item class="ModuleScript" referent="271">
           <Properties>
             <string name="Name">Pluie</string>
             <string name="Source"><![CDATA[-- La pluie : gouttes autour de la caméra, éclaboussures au sol, bruit de fond. Tout se passe sur le téléphone.
@@ -10721,7 +12458,7 @@ return Pluie
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="269">
+        <Item class="LocalScript" referent="272">
           <Properties>
             <string name="Name">Principal</string>
             <string name="Source"><![CDATA[-- Le téléphone du joueur : déplacements, tirs visés, caméra, sons, annonces.
@@ -10746,6 +12483,7 @@ local Gestes = require(script.Parent:WaitForChild("Gestes"))
 local Ralenti = require(script.Parent:WaitForChild("Ralenti"))
 local Coulisses = require(script.Parent:WaitForChild("Coulisses"))
 local Pluie = require(script.Parent:WaitForChild("Pluie"))
+local Siffler = require(script.Parent:WaitForChild("Siffler"))
 local Corps = require(Shared:WaitForChild("Corps"))
 local cam = workspace.CurrentCamera
 local V = Vector3.new
@@ -10787,6 +12525,21 @@ local function monEquipe()
 end
 local function sensDe(eq)
 	return (if eq == 1 then 1 else -1) * (workspace:GetAttribute("Camp") or 1)
+end
+-- L'arbitre n'a pas de poste, mais il est bien sur la pelouse
+local function siffle()
+	return moi:GetAttribute("Siffle") == true
+end
+local function enPiste()
+	return maPlace() > 0 or siffle()
+end
+local function leArbitre()
+	for _, m in workspace:GetChildren() do
+		if m:GetAttribute("Arbitre") and m:FindFirstChild("HumanoidRootPart") then
+			return m
+		end
+	end
+	return nil
 end
 local function perso()
 	local c = moi.Character
@@ -11133,7 +12886,14 @@ for id, o in I.onglets do
 	end)
 end
 local function presser(nom, depart)
-	if Menu.ouvert or Ralenti.actif or maPlace() == 0 then
+	if siffle() and nom ~= "Sprint" then
+		local x = ({ A1 = "Siffler", A2 = "Avantage", A3 = "Calmer" })[nom]
+		if x and not Menu.ouvert then
+			Siffler.presser(x)
+		end
+		return
+	end
+	if Menu.ouvert or Ralenti.actif or not enPiste() then
 		return
 	end
 	if nom == "Sprint" then
@@ -11255,6 +13015,8 @@ UserInputService.InputEnded:Connect(function(e)
 	end
 end)
 I.clavier(UserInputService.KeyboardEnabled and not UserInputService.TouchEnabled)
+Siffler.clavier(UserInputService.KeyboardEnabled and not UserInputService.TouchEnabled)
+Siffler.brancher(corps)
 
 ------------------------------------------------ repères au sol et au-dessus des têtes
 local fleche = creer("BillboardGui", { Name = "Moi", Size = UDim2.fromOffset(24, 18), StudsOffsetWorldSpace = V(0, 4.6, 0), AlwaysOnTop = true, LightInfluence = 0, Enabled = false }, workspace)
@@ -11543,7 +13305,7 @@ end)
 local dansLeBut = nil
 local derniereFaute = nil
 local plan = 0 -- gros plan sur l'arbitre jusque-là
-local REMISES = { Engagement = "COUP D'ENVOI", Touche = "TOUCHE", Corner = "CORNER", SixMetres = "SIX MÈTRES", CoupFranc = "COUP FRANC", Penalty = "PENALTY" }
+local REMISES = { Engagement = "COUP D'ENVOI", Touche = "TOUCHE", Corner = "CORNER", SixMetres = "SIX MÈTRES", CoupFranc = "COUP FRANC", Penalty = "PENALTY", Balle = "BALLE À TERRE" }
 local function confettis(centre, c1, c2)
 	for i = 1, 3 do
 		local a = creer("Attachment", { WorldPosition = centre + V((i - 2) * 9, 16, 0) }, workspace.Terrain)
@@ -11622,7 +13384,7 @@ local RECUS = {
 	end,
 	-- L'arbitre s'exprime
 	Arbitre = function(a)
-		local m = workspace:FindFirstChild("Arbitre")
+		local m = leArbitre()
 		if m then
 			Gestes.jouer(m, a.g, 1)
 		end
@@ -11652,12 +13414,45 @@ local RECUS = {
 		I.carton(f, 2.7)
 		plan = os.clock() + 2.4
 	end,
-	Video = function()
+	Video = function(siffleur)
 		jouer("Sifflet", 0.4)
+		if siffleur then
+			return -- c'est lui qui regarde l'écran
+		end
 		I.annoncer(T("ARBITRAGE VIDÉO"), T("Penalty ou pas ? L'arbitre vérifie"), Style.Cyan, 2.9)
 		plan = os.clock() + 2.8
 	end,
+	Sifflet = Siffler.recevoir,
+	ArbitreCarriere = function(v)
+		Menu.arbitre(v.a, v.x)
+		Siffler.rapport(v.a, v.x)
+	end,
+	-- Un contact, peut-être une faute, peut-être rien : le stade réagit pareil
+	Contact = function(x)
+		local m = corps(x.n)
+		local r = m and m:FindFirstChild("HumanoidRootPart")
+		local loin = if r then (r.CFrame.Position - cam.CFrame.Position).Magnitude else 100
+		jouer("Rebond", math.clamp(1 - loin / 160, 0.15, 0.8), 0.6)
+		jouer("Oh", 0.5, 0.95 + math.random() * 0.1)
+		ferveur = math.max(ferveur, 0.4)
+	end,
+	CoupDeSifflet = function()
+		jouer("Sifflet", 0.8)
+	end,
+	Calme = function()
+		if siffle() then
+			I.bref(T("Tu calmes les deux capitaines"), Style.Cyan)
+		end
+	end,
+	Additionnel = function(n)
+		I.annoncer("+" .. n, T("Temps additionnel"), Style.Cyan, 2.5)
+	end,
 	Verdict = function(ok)
+		if type(ok) == "string" then
+			jouer(if ok == "But" then "Clameur" else "Oh", 0.9)
+			I.annoncer(T(if ok == "But" then "BUT ACCORDÉ" else "BUT ANNULÉ"), nil, if ok == "But" then Style.Vif else Style.Rouge, 2.4)
+			return
+		end
 		jouer("Oh", 0.8)
 		I.bref(T(if ok then "PENALTY CONFIRMÉ" else "PAS DE PENALTY"), if ok then Style.Rouge else Style.Vif)
 	end,
@@ -11768,6 +13563,9 @@ local RECUS = {
 		arretFilm = f.n or 0
 		task.delay(1.5, function()
 			if phase() == "Fin" and not Menu.ouvert then
+				if siffle() then
+					return -- il lit son rapport
+				end
 				I.bilan(f, if maPlace() > 0 then monEquipe() else 0)
 				local s = dernierSacre
 				dernierSacre = nil
@@ -11790,11 +13588,11 @@ end)
 ------------------------------------------------ déplacement : on lance et on freine, avec du poids
 RunService:BindToRenderStep("Courir", Enum.RenderPriority.Input.Value + 1, function(dt)
 	local c, r, h = perso()
-	if not h or not r or maPlace() == 0 then
+	if not h or not r or not enPiste() then
 		return
 	end
 	local t = os.clock()
-	if c:GetAttribute("Fige") or phase() == "Presentation" or phase() == "Fin" then
+	if c:GetAttribute("Fige") or Siffler.question or phase() == "Presentation" or phase() == "Fin" then
 		elan = Vector3.zero
 		h.WalkSpeed = 0
 		h:Move(Vector3.zero, false)
@@ -11813,14 +13611,15 @@ RunService:BindToRenderStep("Courir", Enum.RenderPriority.Input.Value + 1, funct
 		ruee = nil
 		local d = demande()
 		local veut = sprint and d.Magnitude > 0.5 and not essouffle and not charge
-		local duree = Config.Endurance.duree * (1 + Config.talent(moi, "Endurance"))
+		local physique = if siffle() then Menu.physique() else 0
+		local duree = Config.Endurance.duree * (if siffle() then 1.15 + physique * 0.14 else 1 + Config.talent(moi, "Endurance"))
 		endurance = math.clamp(endurance + (if veut then -dt / duree else dt / Config.Endurance.retour), 0, 1)
 		if endurance <= 0 then
 			essouffle = true
 		elseif endurance > 0.22 then
 			essouffle = false
 		end
-		local v = (if veut then Config.Vitesse.course else Config.Vitesse.marche) * (1 + Config.talent(moi, "Vitesse")) * (if jaiLaBalle() then Config.Vitesse.balle else 1) * (if charge then 0.72 else 1) * (if contient then 0.6 else 1)
+		local v = (if veut then Config.Vitesse.course else Config.Vitesse.marche) * (if siffle() then 1.06 + physique * 0.02 else 1 + Config.talent(moi, "Vitesse")) * (if jaiLaBalle() then Config.Vitesse.balle else 1) * (if charge then 0.72 else 1) * (if contient then 0.6 else 1)
 		local but = d * v
 		elan += (but - elan) * math.min(1, dt * (if d.Magnitude < 0.05 then 6.5 else 4.6))
 		if elan.Magnitude < 0.6 and d.Magnitude < 0.05 then
@@ -11867,7 +13666,7 @@ local function vestes(oui)
 	end
 	enVeste = oui
 	for _, m in connus do
-		local n = m:GetAttribute("Num")
+		local n = m.Parent and m:GetAttribute("Num")
 		if type(n) == "number" and n > 0 and m:FindFirstChild("Tenue") then
 			local c1 = Style.couleurs(if n > Config.Joueurs then 2 else 1)
 			Corps.veste(m, if oui then c1 else nil)
@@ -11882,6 +13681,7 @@ RunService.RenderStepped:Connect(function(dt)
 		vue = cam.ViewportSize
 		I.echelle = I.ajuster(vue)
 		I.ajusterPanneaux(math.clamp(math.min(vue.X / 844, vue.Y / 390), 0.7, 2.1))
+		Siffler.ajuster(math.clamp(math.min(vue.X / 844, vue.Y / 390), 0.7, 2.1))
 		Menu.ajuster(vue)
 	end
 	if t > prochain then
@@ -11899,13 +13699,13 @@ RunService.RenderStepped:Connect(function(dt)
 	ambiance(t, dt)
 	local c, r = perso()
 	local place, ph = maPlace(), phase()
-	local surTerrain = place > 0 and r ~= nil and not Menu.ouvert
+	local surTerrain = enPiste() and r ~= nil and not Menu.ouvert
 	I.toile.Visible = surTerrain and enJeu()
 	I.affiche(ph == "Presentation" and not Menu.ouvert)
 	if ph ~= dernierePhase then
 		dernierePhase, passe = ph, false
 	end
-	I.passer.Visible = place > 0 and not Menu.ouvert and not passe and (ph == "Presentation" or ph == "MiTemps" or ph == "But" and Ralenti.actif)
+	I.passer.Visible = enPiste() and not Menu.ouvert and not passe and (ph == "Presentation" or ph == "MiTemps" or ph == "But" and Ralenti.actif)
 	if ph ~= "Presentation" then
 		debutPresentation = nil
 	end
@@ -11917,7 +13717,7 @@ RunService.RenderStepped:Connect(function(dt)
 	enCoulisses = false
 	if Ralenti.actif then
 		-- le ralenti la dirige
-	elseif Menu.ouvert or place == 0 or not r then
+	elseif Menu.ouvert or not enPiste() or not r then
 		Menu.image(t)
 		local o, vise, angle = Menu.vuePoste()
 		if o then -- choix du poste : on voit tout le terrain depuis notre but
@@ -11959,8 +13759,10 @@ RunService.RenderStepped:Connect(function(dt)
 			local k = u - 5
 			Camera.fixe(V(-34 + k * 5, 30 - k * 4, -52 + k * 9), V(0, 0, 4), dt, 56, 30)
 		end
-	elseif t < plan and workspace:FindFirstChild("Arbitre") and workspace.Arbitre:FindFirstChild("HumanoidRootPart") then
-		local q = workspace.Arbitre.HumanoidRootPart.CFrame
+	elseif siffle() and Siffler.cadrer(r, dt) then
+		-- il juge : la caméra est à la hauteur de ses yeux
+	elseif t < plan and leArbitre() then
+		local q = leArbitre().HumanoidRootPart.CFrame
 		Camera.fixe(q * V(4.6, 2.2, -9.5), q * V(-0.6, 1.6, 0), dt, 42, 9)
 	elseif ph == "But" then
 		local m = dansLeBut and corps(dansLeBut.n)
@@ -11978,6 +13780,8 @@ RunService.RenderStepped:Connect(function(dt)
 		local m = ph == "Fin" and corps(arretFilm)
 		local q = m and m:FindFirstChild("HumanoidRootPart")
 		Camera.survol(t, dt, if q then q.CFrame.Position * plat else V(0, 0, 0), if q then 15 else 104, if q then 6 else 38, 0.18)
+	elseif siffle() then
+		Camera.arbitre(dt, r, Ballon.p, sprint and elan.Magnitude > 17)
 	else
 		Camera.jeu(dt, r, sensDe(monEquipe()), Ballon.p, jaiLaBalle(), sprint and elan.Magnitude > 17, gardien())
 	end
@@ -11991,7 +13795,14 @@ RunService.RenderStepped:Connect(function(dt)
 	vestes(mouille and ph == "Presentation")
 	-- Boutons selon la situation
 	contient = contient and I.toile.Visible and not jaiLaBalle()
-	if I.toile.Visible then
+	Siffler.image(t, surTerrain and enJeu(), if Menu.ouvert then "" else ph, r, Ballon.p)
+	if I.toile.Visible and siffle() then
+		I.sprint(sprint, endurance)
+		if t > derniereRadar + 0.1 then
+			derniereRadar = t
+			I.radar(corps, Ballon.p, 1, 0, r.CFrame.Position)
+		end
+	elseif I.toile.Visible then
 		local mien = jaiLaBalle()
 		local amie = Ballon.porteur > 0 and (if Ballon.porteur > Config.Joueurs then 2 else 1) == monEquipe()
 		local proche = Ballon.libre and (Ballon.p - r.CFrame.Position).Magnitude < 16
@@ -12023,11 +13834,11 @@ RunService.RenderStepped:Connect(function(dt)
 		anneauBord.Color, pointMire.BackgroundColor3 = couleur, couleur
 	end
 	for i, x in buts do
-		x.g.Enabled = I.toile.Visible
+		x.g.Enabled = I.toile.Visible and not siffle()
 		x.p.CFrame = CFrame.new(0, CAGE.hauteur + 7, (if i == 1 then L else -L) * sensDe(monEquipe()))
 	end
 	-- Flèches
-	fleche.Enabled, fleche.Adornee = surTerrain and enJeu() and Camera.mode ~= 0, r
+	fleche.Enabled, fleche.Adornee = surTerrain and enJeu() and not siffle(), r
 	local q = if surTerrain and jaiLaBalle() and not charge then prevu(regard(), r.CFrame.Position) else nil
 	receveur.Enabled = q ~= nil
 	if q then
@@ -12054,7 +13865,8 @@ end)
 
 ------------------------------------------------ entrée et sortie du terrain
 local function suivrePlace()
-	if maPlace() > 0 then
+	I.arbitrer(siffle())
+	if enPiste() then
 		Menu.ouvrir(false)
 		task.spawn(I.volet, monEquipe())
 		Camera.versBut(sensDe(monEquipe()))
@@ -12065,6 +13877,7 @@ local function suivrePlace()
 	end
 end
 moi:GetAttributeChangedSignal("Place"):Connect(suivrePlace)
+moi:GetAttributeChangedSignal("Siffle"):Connect(suivrePlace)
 moi:GetAttributeChangedSignal("Club"):Connect(Menu.fini)
 local function retrouverVue() -- la caméra choisie la dernière fois
 	local n = moi:GetAttribute("Vue")
@@ -12081,7 +13894,7 @@ Action:FireServer("Carriere", "Voir")
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="270">
+        <Item class="ModuleScript" referent="273">
           <Properties>
             <string name="Name">Ralenti</string>
             <string name="Source"><![CDATA[-- Le ralenti des buts : les cinq dernières secondes, rejouées avec des doubles des joueurs.
@@ -12092,7 +13905,7 @@ local Camera = require(script.Parent:WaitForChild("Camera"))
 local V = Vector3.new
 local Config = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config"))
 local Ralenti = { actif = false }
-local DUREE, PAS = 5, 1 / 30
+local DUREE, PAS = 12, 1 / 30 -- assez long pour revoir une faute après un but
 local images, gestes = {}, {}
 local dernier = 0
 function Ralenti.geste(id, nom, cote)
@@ -12147,8 +13960,13 @@ local function doubler(m)
 end
 -- Rejoue jusqu'à `fin` (heure du but). `encore()` devient faux si la partie reprend. Rend la main quand c'est fini.
 local numero = 0
-function Ralenti.jouer(but, corps, encore, but3d)
-	local film, actes = table.clone(images), table.clone(gestes)
+local garde = nil -- l'action mise de côté au coup de sifflet
+function Ralenti.garder()
+	garde = { film = table.clone(images), actes = table.clone(gestes) }
+end
+-- `video` = { film, actes, lieu, angle } : l'arbitre revoit une action, au plus près
+function Ralenti.jouer(but, corps, encore, but3d, video)
+	local film, actes = if video then video.film else table.clone(images), if video then video.actes else table.clone(gestes)
 	if #film < 40 then
 		return
 	end
@@ -12172,12 +13990,12 @@ function Ralenti.jouer(but, corps, encore, but3d)
 			end
 		end
 		Camera.couper()
-		local t = math.max(film[1].t, but - 3.4)
-		local fin = math.min(film[#film].t, but + 0.7)
+		local t = math.max(film[1].t, but - (if video then 1.5 else 2.2))
+		local fin = math.min(film[#film].t, but + (if video then 1.1 else 0.7))
 		local k, cote = 1, if but3d.X >= 0 then 1 else -1
 		while t < fin and encore() do
 			local dt = task.wait()
-			local lent = if t > but - 1.1 then 0.34 else 0.72
+			local lent = if video then (if math.abs(t - but) < 0.45 then 0.2 else 0.5) elseif t > but - 1.1 then 0.34 else 0.72
 			local ta = t
 			t += dt * lent
 			while k < #film - 1 and film[k + 1].t < t do
@@ -12202,7 +14020,11 @@ function Ralenti.jouer(but, corps, encore, but3d)
 			Ballon.placer(p)
 			local s = math.sign(but3d.Z)
 			local proche = t >= but - 1.1
-			if plan == 1 then
+			if video then -- deux angles serrés sur le contact
+				local l = video.lieu:Lerp(V(p.X, 0, p.Z), 0.25)
+				local h = if video.angle == 1 then V(13 * cote, 4.2, 9 * s) else V(-11 * cote, 9.5, -12 * s)
+				Camera.fixe(l + h, l + V(0, 1.8, 0), dt, if video.angle == 1 then 44 else 40, 9)
+			elseif plan == 1 then
 				if not proche then -- suit l'action de côté, au ras du sol
 					Camera.fixe(V(p.X + 30 * cote, 7, p.Z - 20 * s), p + V(0, 2, 0), dt, 46, 6)
 				else -- derrière le filet
@@ -12221,7 +14043,7 @@ function Ralenti.jouer(but, corps, encore, but3d)
 					Camera.fixe(V(24 * cote, 15, but3d.Z - s * 34), p, dt, 38, 9)
 				end
 			end
-			if proche and not coupe then
+			if proche and not coupe and not video then
 				coupe = true
 				Camera.couper()
 			end
@@ -12241,11 +14063,601 @@ function Ralenti.jouer(but, corps, encore, but3d)
 		warn("[Football] Ralenti :", err)
 	end
 end
+function Ralenti.revoir(age, corps, lieu, encore)
+	local quand = os.clock() - age
+	local g = garde
+	garde = nil
+	if not g or #g.film < 40 or g.film[1].t > quand - 0.4 or g.film[#g.film].t < quand then
+		g = { film = table.clone(images), actes = table.clone(gestes) }
+	end
+	for angle = 1, 2 do
+		if #g.film >= 40 and encore() then
+			Ralenti.jouer(quand, corps, encore, lieu, { film = g.film, actes = g.actes, lieu = lieu, angle = angle })
+		end
+	end
+end
 return Ralenti
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="271">
+        <Item class="ModuleScript" referent="274">
+          <Properties>
+            <string name="Name">Rapport</string>
+            <string name="Source"><![CDATA[-- Le rapport de l'observateur : la note, les quatre critères, et chaque décision comparée à la bonne.
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local T = require(Shared:WaitForChild("Textes"))
+local Style = require(script.Parent:WaitForChild("Style"))
+local cadre, texte, creer = Style.cadre, Style.texte, Style.creer
+local U, O = UDim2.new, UDim2.fromOffset
+local G, D = Enum.TextXAlignment.Left, Enum.TextXAlignment.Right
+local FIN = Enum.TextTruncate.AtEnd
+local R = {}
+R.Actes = { CoupFranc = "Coup franc", Penalty = "Penalty", Simulation = "Simulation", HorsJeu = "Hors-jeu", Balle = "Balle à terre", Laisser = "Laisser jouer", Avantage = "Avantage", AvantagePerdu = "Avantage perdu" }
+R.Genres = { Faute = "Faute", Propre = "Tacle propre", Simulation = "Simulation", HorsJeu = "Hors-jeu", Main = "Main", Contestation = "Contestation", Rien = "Sifflé pour rien" }
+local CARTONS = { [0] = "", "jaune", "rouge" }
+-- « Penalty + jaune »
+function R.decision(acte, carton, genre)
+	local c = T(CARTONS[carton] or "")
+	if genre == "Contestation" then
+		return if carton == 0 then T("Calmer") else T("Carton") .. " " .. c
+	end
+	return T(R.Actes[acte] or acte) .. (if carton > 0 then " + " .. c else "")
+end
+function R.couleur(n) -- de 0 à 10
+	return if n >= 7.5 then Style.Vif elseif n >= 5.5 then Style.Or else Style.Rouge
+end
+local CRITERES = { "DÉCISIONS", "PLACEMENT", "MAÎTRISE", "TEMPS" }
+function R.construire(parent, z)
+	local x = { barres = {}, lignes = {} }
+	local gauche = cadre(parent, { Name = "Note", Size = U(0, 176, 1, 0), BackgroundColor3 = Style.Bleu, ZIndex = z })
+	Style.arrondir(gauche)
+	texte(gauche, { Name = "Titre", Position = O(12, 8), Size = U(1, -24, 0, 14), TextSize = 10, TextColor3 = Style.Gris, TextXAlignment = G, Text = T("NOTE DE L'OBSERVATEUR"), ZIndex = z + 1 })
+	x.note = texte(gauche, { Name = "Valeur", Position = O(12, 20), Size = O(120, 64), FontFace = Style.Titre, TextSize = 62, TextXAlignment = G, ZIndex = z + 1 })
+	x.mot = texte(gauche, { Name = "Mot", Position = O(12, 84), Size = U(1, -24, 0, 20), FontFace = Style.Titre, TextSize = 15, TextXAlignment = G, ZIndex = z + 1 })
+	for i, n in CRITERES do
+		local y = 112 + (i - 1) * 32
+		texte(gauche, { Name = "C" .. i, Position = O(12, y), Size = U(1, -24, 0, 14), TextSize = 10, TextXAlignment = G, TextColor3 = Style.Gris, Text = T(n), ZIndex = z + 1 })
+		local v = texte(gauche, { Name = "V" .. i, Position = O(12, y), Size = U(1, -24, 0, 14), FontFace = Style.Titre, TextSize = 13, TextXAlignment = D, ZIndex = z + 1 })
+		local f = cadre(gauche, { Name = "Fond" .. i, Position = O(12, y + 17), Size = U(1, -24, 0, 6), BackgroundColor3 = Style.Acier, ZIndex = z + 1 })
+		Style.arrondir(f, "rond")
+		local p = cadre(f, { Name = "Plein", Size = UDim2.fromScale(0, 1), ZIndex = z + 2 })
+		Style.arrondir(p, "rond")
+		x.barres[i] = { v = v, p = p }
+	end
+	local liste = creer("ScrollingFrame", { Name = "Decisions", Position = O(184, 0), Size = U(1, -184, 1, 0), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 3, ScrollBarImageColor3 = Style.Gris, ScrollingDirection = Enum.ScrollingDirection.Y, CanvasSize = O(0, 0), ZIndex = z }, parent)
+	x.vide = texte(liste, { Name = "Vide", Size = U(1, 0, 0, 60), TextSize = 13, TextColor3 = Style.Gris, Text = T("Match simulé : pas de détail des décisions"), Visible = false, ZIndex = z + 1 })
+	local function ligne(i)
+		local l = x.lignes[i]
+		if not l then
+			local f = cadre(liste, { Name = "D" .. i, Position = O(0, (i - 1) * 35), Size = U(1, -6, 0, 32), BackgroundColor3 = Style.Bleu, ZIndex = z })
+			Style.arrondir(f, 3)
+			l = {
+				f = f,
+				bord = cadre(f, { Name = "Bord", Size = U(0, 4, 1, 0), ZIndex = z + 1 }),
+				min = texte(f, { Name = "Minute", Position = O(8, 0), Size = U(0, 34, 1, 0), FontFace = Style.Titre, TextSize = 15, TextColor3 = Style.Gris, ZIndex = z + 1 }),
+				genre = texte(f, { Name = "Genre", Position = O(48, 0), Size = U(0.36, -40, 1, 0), FontFace = Style.Titre, TextSize = 14, TextXAlignment = G, TextTruncate = FIN, ZIndex = z + 1 }),
+				choix = texte(f, { Name = "Choix", Position = U(0.36, 12, 0, 2), Size = U(0.64, -56, 0, 15), TextSize = 11, TextXAlignment = G, TextTruncate = FIN, ZIndex = z + 1 }),
+				vrai = texte(f, { Name = "Vrai", Position = U(0.36, 12, 0, 16), Size = U(0.64, -56, 0, 13), TextSize = 10, TextColor3 = Style.Gris, TextXAlignment = G, TextTruncate = FIN, ZIndex = z + 1 }),
+				pts = texte(f, { Name = "Points", AnchorPoint = Vector2.new(1, 0), Position = U(1, -8, 0, 0), Size = U(0, 36, 1, 0), FontFace = Style.Titre, TextSize = 15, TextXAlignment = D, ZIndex = z + 1 }),
+			}
+			x.lignes[i] = l
+		end
+		l.f.Visible = true
+		return l
+	end
+	function x.remplir(r)
+		local c = R.couleur(r.note)
+		x.note.Text, x.note.TextColor3 = string.format("%.1f", r.note), c
+		x.mot.Text, x.mot.TextColor3 = T(if r.note >= 8.5 then "MATCH DE RÉFÉRENCE" elseif r.note >= 7 then "BON ARBITRAGE" elseif r.note >= 5.5 then "MATCH MOYEN" else "MATCH RATÉ"), c
+		for i, b in x.barres do
+			local v = r.d and r.d[i]
+			b.v.Text = if v then v .. " %" else "—"
+			b.p.Size, b.p.BackgroundColor3 = UDim2.fromScale(math.clamp((v or 0) / 100, 0, 1), 1), R.couleur((v or 0) / 10)
+		end
+		local d = r.l or {}
+		x.vide.Visible = r.d == nil
+		for i, e in d do
+			local l = ligne(i)
+			local n = e[7]
+			local k = if n >= 80 then Style.Vif elseif n >= 40 then Style.Or else Style.Rouge
+			l.bord.BackgroundColor3, l.pts.TextColor3 = k, k
+			l.min.Text, l.genre.Text, l.pts.Text = e[1] .. "'", T(R.Genres[e[2]] or e[2]), n .. " %"
+			l.choix.Text = T("Toi") .. " : " .. (if e[2] == "Rien" then T("coup de sifflet sans raison") else R.decision(e[3], e[4], e[2]))
+			l.vrai.Text = if n >= 80 then T("Bonne décision") else T("Il fallait") .. " : " .. R.decision(e[5], e[6], e[2])
+		end
+		for i, l in x.lignes do
+			if i > #d then
+				l.f.Visible = false
+			end
+		end
+		liste.CanvasSize = O(0, #d * 35)
+		liste.CanvasPosition = Vector2.zero
+	end
+	return x
+end
+return R
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="275">
+          <Properties>
+            <string name="Name">Siffler</string>
+            <string name="Source"><![CDATA[-- L'arbitre au travail : ses boutons, ce qu'il a vu, sa décision, la vidéo, le temps additionnel, son rapport.
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local Action = game:GetService("ReplicatedStorage"):WaitForChild("Action")
+local Config = require(Shared:WaitForChild("Config"))
+local Regles = require(Shared:WaitForChild("Sifflet"))
+local T = require(Shared:WaitForChild("Textes"))
+local Style = require(script.Parent:WaitForChild("Style"))
+local Rapport = require(script.Parent:WaitForChild("Rapport"))
+local I = require(script.Parent:WaitForChild("Interface"))
+local Ralenti = require(script.Parent:WaitForChild("Ralenti"))
+local Camera = require(script.Parent:WaitForChild("Camera"))
+local moi = game:GetService("Players").LocalPlayer
+local cadre, texte, creer = Style.cadre, Style.texte, Style.creer
+local U, O, V = UDim2.new, UDim2.fromOffset, Vector3.new
+local plat = V(1, 0, 1)
+local G = Enum.TextXAlignment.Left
+local FIN = Enum.TextTruncate.AtEnd
+local P = { question = nil } -- question : ce qui est à l'écran
+local corps = nil -- fonction du jeu : le corps d'un joueur
+local function dire(...)
+	Action:FireServer("Sifflet", ...)
+end
+function P.brancher(c)
+	corps = c
+end
+function P.actif()
+	return moi:GetAttribute("Siffle") == true
+end
+
+------------------------------------------------ boutons du terrain
+local hud = cadre(I.toile, { Name = "Sifflet", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false })
+local boutons = {}
+local function rond(nom, icone, mot, t, x, y, touche, couleur)
+	local b = creer("ImageButton", { Name = nom, AnchorPoint = Vector2.new(0.5, 0.5), Position = U(1, x, 1, y), Size = O(t, t), BackgroundColor3 = Style.Nuit, BackgroundTransparency = 0.35, BorderSizePixel = 0, AutoButtonColor = false, Image = "" }, hud)
+	Style.arrondir(b, "rond")
+	local bord = Style.contour(b, couleur, 2, 0.1)
+	local ic = Style.iconeSifflet(b, icone, { Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromScale(0.5, 0.5) })
+	local m = texte(b, { Name = "Mot", AnchorPoint = Vector2.new(0.5, 1), Position = U(0.5, 0, 1, -t * 0.1), Size = U(1.4, 0, 0, 14), FontFace = Style.Titre, TextSize = math.max(10, t * 0.14), Text = T(mot), TextStrokeTransparency = 0.5, TextStrokeColor3 = Style.Nuit })
+	local aide = texte(b, { Name = "Touche", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.86, 0.12), Size = O(26, 16), BackgroundTransparency = 0, BackgroundColor3 = Style.Blanc, TextColor3 = Style.Nuit, FontFace = Style.Titre, TextSize = 10, Text = touche })
+	Style.arrondir(aide, 4)
+	local r = { b = b, t = t, ic = ic, mot = m, aide = aide, bord = bord, couleur = couleur }
+	boutons[nom] = r
+	b.InputBegan:Connect(function(e)
+		if e.UserInputType == Enum.UserInputType.Touch or e.UserInputType == Enum.UserInputType.MouseButton1 then
+			P.presser(nom)
+		end
+	end)
+	return r
+end
+rond("Siffler", "Sifflet", "SIFFLER", 100, -66, -66, "CLIC", Style.Vif)
+rond("Avantage", "Avantage", "AVANTAGE", 66, -160, -46, "E", Style.Cyan)
+rond("Calmer", "Calmer", "CALMER", 60, -146, -124, "1", Style.Or)
+function P.clavier(oui)
+	for _, r in boutons do
+		r.aide.Visible = oui
+	end
+end
+function P.presser(nom)
+	local r = boutons[nom]
+	if not r or not hud.Visible or P.question or Ralenti.actif then
+		return
+	end
+	Style.animer(r.b, 0.08, { Size = O(r.t * 0.88, r.t * 0.88) })
+	task.delay(0.1, function()
+		Style.animer(r.b, 0.12, { Size = O(r.t, r.t) })
+	end)
+	dire(nom)
+end
+-- Deux jauges sous le score : la tension du match, la distance au ballon
+local function jauge(nom, icone, mot, x)
+	local f = cadre(hud, { Name = nom, AnchorPoint = Vector2.new(0.5, 0), Position = U(0.5, x, 0, 44), Size = O(128, 24), BackgroundTransparency = 0.25 })
+	Style.arrondir(f)
+	Style.iconeSifflet(f, icone, { Position = U(0, 13, 0.5, 0), Size = O(15, 15) })
+	local m = texte(f, { Name = "Mot", Position = O(26, 2), Size = U(1, -32, 0, 12), TextSize = 9, TextXAlignment = G, Text = T(mot) })
+	local v = texte(f, { Name = "Valeur", Position = O(26, 2), Size = U(1, -32, 0, 12), TextSize = 10, FontFace = Style.Titre, TextXAlignment = Enum.TextXAlignment.Right })
+	local fond = cadre(f, { Name = "Fond", Position = O(26, 16), Size = U(1, -32, 0, 4), BackgroundColor3 = Style.Acier })
+	Style.arrondir(fond, "rond")
+	local p = cadre(fond, { Name = "Plein", Size = UDim2.fromScale(0, 1) })
+	Style.arrondir(p, "rond")
+	return { m = m, v = v, p = p }
+end
+local tension, distance = jauge("Tension", "Calmer", "TENSION", -67), jauge("Distance", "Oeil", "VUE", 67)
+-- L'oreillette : l'assistant, l'observateur, le quatrième arbitre
+local oreille = cadre(hud, { Name = "Oreillette", AnchorPoint = Vector2.new(0.5, 1), Position = U(0.5, -47, 1, -62), Size = O(330, 40), BackgroundTransparency = 0.08, Visible = false })
+Style.arrondir(oreille)
+local oBord = cadre(oreille, { Name = "Bord", Size = U(0, 5, 1, 0) })
+local oIcones = {}
+for _, n in { "Drapeau", "Oeil", "Chrono", "Avantage" } do
+	oIcones[n] = Style.iconeSifflet(oreille, n, { Name = n, Position = U(0, 26, 0.5, 0), Size = O(22, 22), Visible = false })
+end
+local oTitre = texte(oreille, { Name = "Titre", Position = O(46, 3), Size = U(1, -54, 0, 19), FontFace = Style.Titre, TextSize = 16, TextXAlignment = G, TextTruncate = FIN })
+local oMot = texte(oreille, { Name = "Mot", Position = O(46, 21), Size = U(1, -54, 0, 15), TextSize = 11, TextColor3 = Style.Gris, TextXAlignment = G, TextTruncate = FIN })
+local nOreille = 0
+local function entendre(icone, titre, mot, couleur, d)
+	nOreille += 1
+	local n = nOreille
+	oTitre.Text, oMot.Text, oBord.BackgroundColor3, oreille.Visible = titre, mot or "", couleur, true
+	for k, i in oIcones do
+		i.Visible, i.ImageColor3 = k == icone, couleur
+	end
+	oreille.Position = U(0.5, -47, 1, -40)
+	Style.animer(oreille, 0.2, { Position = U(0.5, -47, 1, -62) }, Enum.EasingStyle.Back)
+	task.delay(d or 3, function()
+		if n == nOreille then
+			oreille.Visible = false
+		end
+	end)
+end
+
+------------------------------------------------ le panneau de décision
+local ZP = 30
+local pan = cadre(I.gui, { Name = "Decision", AnchorPoint = Vector2.new(1, 0.5), Position = U(1, -14, 0.5, 0), Size = O(392, 350), BackgroundTransparency = 0.04, Visible = false, ZIndex = ZP, Active = true })
+Style.arrondir(pan)
+Style.contour(pan, Style.Acier, 1)
+local pTitre = texte(pan, { Name = "Titre", Position = O(14, 6), Size = U(1, -90, 0, 28), FontFace = Style.Titre, TextSize = 22, TextXAlignment = G, ZIndex = ZP + 1 })
+local pTemps = texte(pan, { Name = "Reste", AnchorPoint = Vector2.new(1, 0), Position = U(1, -14, 0, 6), Size = O(70, 28), FontFace = Style.Titre, TextSize = 22, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = ZP + 1 })
+local pBarre = cadre(pan, { Name = "Barre", Position = O(0, 36), Size = U(1, 0, 0, 3), BackgroundColor3 = Style.Vif, ZIndex = ZP + 1 })
+-- Les deux joueurs concernés
+local duel = {}
+for i = 1, 2 do
+	local f = cadre(pan, { Name = "Joueur" .. i, Position = U((i - 1) * 0.5, if i == 1 then 12 else 4, 0, 46), Size = U(0.5, -16, 0, 34), BackgroundColor3 = Style.Bleu, ZIndex = ZP + 1 })
+	Style.arrondir(f)
+	duel[i] = {
+		f = f,
+		e = Style.blason(f, { AnchorPoint = Vector2.new(0, 0.5), Position = U(0, 5, 0.5, 0), Size = O(27, 27), ZIndex = ZP + 2 }),
+		n = texte(f, { Name = "Nom", Position = O(38, 2), Size = U(1, -56, 0, 18), FontFace = Style.Titre, TextSize = 14, TextXAlignment = G, TextTruncate = FIN, ZIndex = ZP + 2 }),
+		r = texte(f, { Name = "Role", Position = O(38, 18), Size = U(1, -44, 0, 13), TextSize = 9, TextColor3 = Style.Gris, TextXAlignment = G, ZIndex = ZP + 2 }),
+		j = cadre(f, { Name = "Averti", AnchorPoint = Vector2.new(1, 0.5), Position = U(1, -8, 0.5, 0), Size = O(10, 15), BackgroundColor3 = Color3.fromRGB(250, 208, 20), Rotation = 8, ZIndex = ZP + 2 }),
+	}
+end
+-- Ce qu'il a vu
+local vu = cadre(pan, { Name = "Vu", Position = O(12, 86), Size = U(1, -24, 0, 80), BackgroundColor3 = Style.Bleu, ZIndex = ZP + 1 })
+Style.arrondir(vu)
+local vuIcone = Style.iconeSifflet(vu, "Oeil", { Position = O(20, 15), Size = O(20, 20), ZIndex = ZP + 2 })
+local vuTitre = texte(vu, { Name = "Titre", Position = O(38, 6), Size = U(1, -46, 0, 18), FontFace = Style.Titre, TextSize = 13, TextXAlignment = G, ZIndex = ZP + 2 })
+local vuLignes = {}
+for i = 1, 3 do
+	vuLignes[i] = texte(vu, { Name = "L" .. i, Position = O(12, 10 + i * 16), Size = U(1, -20, 0, 16), TextSize = 12, TextXAlignment = G, TextTruncate = FIN, ZIndex = ZP + 2 })
+end
+local citation = texte(vu, { Name = "Citation", Position = O(14, 24), Size = U(1, -28, 1, -30), FontFace = Style.Titre, TextSize = 19, TextWrapped = true, TextXAlignment = G, Visible = false, ZIndex = ZP + 2 })
+-- Sanction technique
+local actes = {}
+local choix = { acte = nil, carton = 0 }
+local peindre
+local function touche(nom, mot, x, y, l, h, taille)
+	local b, m = Style.bouton(pan, { Name = nom, Position = U(x, 12 - x * 24, 0, y), Size = U(l, -24 * l - 5, 0, h), ZIndex = ZP + 1 }, T(mot), taille or 15, Style.Acier, Style.Blanc)
+	m.ZIndex = ZP + 2
+	return { b = b, m = m, bord = Style.contour(b, Style.Vif, 2) }
+end
+for i, x in { { "CoupFranc", "COUP FRANC" }, { "Penalty", "PENALTY" }, { "Simulation", "SIMULATION" }, { "HorsJeu", "HORS-JEU" }, { "Balle", "BALLE À TERRE" }, { "Video", "VOIR LA VIDÉO" } } do
+	local a = touche(x[1], x[2], (i - 1) % 3 / 3, 172 + (i - 1) // 3 * 40, 1 / 3, 35, 14)
+	actes[x[1]] = a
+	a.b.Activated:Connect(function()
+		local q = P.question
+		if not q then
+			return
+		end
+		if x[1] == "Video" then
+			if q.video then
+				Style.jouer("Clic", 0.45)
+				dire("Video")
+			end
+		elseif (x[1] ~= "Penalty" or q.penalty) and (x[1] == "Balle" or q.qui) then
+			Style.jouer("Clic", 0.45)
+			choix.acte = x[1]
+			if x[1] == "Simulation" and choix.carton == 0 and not choix.touche then
+				choix.carton = 1
+			end
+			peindre()
+		end
+	end)
+end
+-- Sanction disciplinaire
+local cartons = {}
+for i, x in { { "Aucun", "SANS CARTON", Style.Acier }, { "Jaune", "JAUNE", Color3.fromRGB(250, 208, 20) }, { "Rouge", "ROUGE", Color3.fromRGB(222, 28, 40) } } do
+	local a = touche(x[1], x[2], (i - 1) / 3, 254, 1 / 3, 38, 15)
+	a.couleur = x[3]
+	cartons[i - 1] = a
+	a.b.Activated:Connect(function()
+		if P.question then
+			Style.jouer("Clic", 0.45)
+			choix.carton, choix.touche = i - 1, true
+			peindre()
+		end
+	end)
+end
+local valider, validerMot = Style.bouton(pan, { Name = "Valider", AnchorPoint = Vector2.new(0, 1), Position = U(0, 12, 1, -10), Size = U(1, -24, 0, 42), ZIndex = ZP + 1 }, T("VALIDER"), 21, Style.Vif)
+validerMot.ZIndex = ZP + 2
+function peindre()
+	local q = P.question
+	if not q then
+		return
+	end
+	local technique = q.s == "Decision" or q.s == "Video"
+	for nom, a in actes do
+		a.b.Visible = technique
+		local libre = if nom == "Penalty" then q.penalty elseif nom == "Video" then q.video == true elseif nom ~= "Balle" then q.qui ~= nil else true
+		if nom == "Video" then
+			a.b.Visible = technique and q.video == true
+		end
+		local ici = choix.acte == nom
+		a.b.BackgroundColor3 = if ici then Style.Vif elseif nom == "Video" then Style.Cyan else Style.Acier
+		a.b.BackgroundTransparency = if libre then 0 else 0.6
+		a.m.TextTransparency = if libre then 0 else 0.65
+		a.m.TextColor3 = if ici or nom == "Video" then Style.Nuit else Style.Blanc
+		a.bord.Enabled = ici
+	end
+	local sansCarton = technique and (choix.acte == "HorsJeu" or choix.acte == "Balle" or q.qui == nil)
+	for n, a in cartons do
+		local ici = choix.carton == n
+		a.b.Visible = not sansCarton
+		a.b.BackgroundColor3 = a.couleur
+		a.b.BackgroundTransparency = if ici then 0 else 0.55
+		a.m.TextColor3 = if n == 1 and ici then Style.Nuit else Style.Blanc
+		a.bord.Enabled, a.bord.Color = ici, Style.Blanc
+	end
+	local pret = not technique or choix.acte ~= nil
+	valider.BackgroundColor3, validerMot.TextColor3 = if pret then Style.Vif else Style.Acier, if pret then Style.Nuit else Style.Gris
+	validerMot.Text = if pret then T("VALIDER") else T("CHOISIS TA DÉCISION")
+end
+valider.Activated:Connect(function()
+	local q = P.question
+	if q and not Ralenti.actif and (q.s == "Carton" or q.s == "Contestation" or choix.acte) then
+		Style.jouer("Valider", 0.5)
+		dire("Decider", { acte = choix.acte, carton = choix.carton })
+	end
+end)
+local function joueur(i, x, role)
+	local d = duel[i]
+	d.f.Visible = x ~= nil
+	if x then
+		Style.mettreBlason(d.e, Style.club(workspace:GetAttribute("Club" .. x.eq)).id)
+		d.n.Text, d.r.Text, d.j.Visible = x.num .. "  " .. x.nom, T(role), x.jaune
+	end
+end
+local function montrer(q)
+	local technique = q.s == "Decision" or q.s == "Video"
+	choix.acte, choix.carton, choix.touche = nil, 0, false
+	if q.s == "Video" and q.avant then
+		choix.acte, choix.carton, choix.touche = q.avant[1], q.avant[2], true
+	elseif technique and not q.qui then
+		choix.acte = "Balle"
+	elseif technique and q.horsjeu then
+		choix.acte = "HorsJeu"
+	end
+	pTitre.Text = T(if q.s == "Video" then "DÉCISION APRÈS VIDÉO" elseif q.s == "Carton" then "L'AVANTAGE EST FINI : UN CARTON ?" elseif q.s == "Contestation" then "ON TE CONTESTE" elseif not q.qui then "POURQUOI AS-TU SIFFLÉ ?" else "TA DÉCISION")
+	pTitre.TextSize = if q.s == "Carton" then 17 else 22
+	if q.s == "Contestation" then
+		joueur(1, q.qui, "CONTESTE")
+		joueur(2, nil)
+	else
+		joueur(1, q.qui, if q.horsjeu then "ATTAQUANT" elseif q.main then "TOUCHÉ AU BRAS" else "DÉFENSEUR")
+		joueur(2, q.sur, if q.main then "TIREUR" else "À TERRE")
+	end
+	local parle = q.s == "Contestation"
+	citation.Visible, vuTitre.Visible, vuIcone.Visible = parle, not parle, not parle
+	for i, l in vuLignes do
+		local v = q.vu and q.vu[i]
+		l.Visible = v ~= nil and not parle
+		l.Text = if v then "•  " .. T(v) else ""
+		l.TextColor3 = if q.net then Style.Blanc else Style.Or
+	end
+	if parle then
+		citation.Text = T(Regles.Mots[q.mot][1])
+	else
+		vuTitre.Text = if q.s == "Video" then T("CE QUE MONTRE LA VIDÉO") else T("CE QUE TU AS VU") .. "  ·  " .. T("à") .. " " .. (q.dist or 0) .. " m"
+		vuTitre.TextColor3 = if q.net then Style.Vif else Style.Or
+	end
+	actes.Balle.m.Text = T(if q.but then "BUT VALABLE" elseif q.s == "Video" then "RIEN, ON JOUE" else "BALLE À TERRE")
+	cartons[0].m.Text = T(if parle then "CALMER" else "SANS CARTON")
+	-- Sans la sanction technique, le panneau se resserre
+	pan.Size = O(392, if technique then 350 else 274)
+	for n, a in cartons do
+		a.b.Position = U(n / 3, 12 - n / 3 * 24, 0, if technique then 254 else 174)
+	end
+	peindre()
+	pan.Visible = true
+	pan.Position = U(1, 60, 0.5, 0)
+	Style.animer(pan, 0.22, { Position = U(1, -14, 0.5, 0) })
+end
+
+------------------------------------------------ temps additionnel
+local add = cadre(I.gui, { Name = "Additionnel", AnchorPoint = Vector2.new(0.5, 0), Position = U(0.5, 0, 0, 76), Size = O(392, 104), BackgroundTransparency = 0.05, Visible = false, ZIndex = 20, Active = true })
+Style.arrondir(add)
+Style.iconeSifflet(add, "Chrono", { Position = O(24, 20), Size = O(24, 24), ImageColor3 = Style.Cyan, ZIndex = 21 })
+texte(add, { Name = "Titre", Position = O(46, 6), Size = U(1, -56, 0, 20), FontFace = Style.Titre, TextSize = 17, TextXAlignment = G, Text = T("COMBIEN DE MINUTES EN PLUS ?"), ZIndex = 21 })
+local addMot = texte(add, { Name = "Arrets", Position = O(46, 26), Size = U(1, -56, 0, 16), TextSize = 11, TextColor3 = Style.Gris, TextXAlignment = G, ZIndex = 21 })
+for i = 1, 8 do
+	local b, m = Style.bouton(add, { Name = "N" .. i, Position = U((i - 1) / 8, 8 - (i - 1), 0, 52), Size = U(1 / 8, -7, 0, 42), ZIndex = 21 }, "+" .. i, 20, Style.Acier, Style.Blanc)
+	m.ZIndex = 22
+	b.Activated:Connect(function()
+		Style.jouer("Valider", 0.5)
+		add.Visible = false
+		dire("Ajouter", i)
+	end)
+end
+
+------------------------------------------------ rapport de fin de match
+local rap = cadre(I.gui, { Name = "RapportMatch", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = O(700, 352), BackgroundTransparency = 0.04, Visible = false, ZIndex = 26, Active = true })
+Style.arrondir(rap)
+texte(rap, { Name = "Titre", Position = O(16, 6), Size = O(420, 32), FontFace = Style.Titre, TextSize = 24, TextXAlignment = G, Text = T("RAPPORT DE L'OBSERVATEUR"), ZIndex = 27 })
+local rGain = texte(rap, { Name = "Gain", AnchorPoint = Vector2.new(1, 0), Position = U(1, -180, 0, 6), Size = O(200, 32), FontFace = Style.Titre, TextSize = 18, TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = Style.Or, ZIndex = 27 })
+local rContinuer, rMot = Style.bouton(rap, { Name = "Continuer", AnchorPoint = Vector2.new(1, 0), Position = U(1, -12, 0, 6), Size = O(150, 34), ZIndex = 27 }, T("CONTINUER"), 17, Style.Vif)
+rMot.ZIndex = 28
+local rCorps = cadre(rap, { Name = "Corps", Position = O(12, 46), Size = U(1, -24, 1, -58), BackgroundTransparency = 1, ZIndex = 26 })
+local detail = Rapport.construire(rCorps, 27)
+local ferme = false
+rContinuer.Activated:Connect(function()
+	Style.jouer("Clic", 0.4)
+	ferme = true
+	rap.Visible = false
+	Action:FireServer("Passer")
+end)
+function P.rapport(a, x)
+	if a and a.rapport and x and x.joue then
+		detail.remplir(a.rapport)
+		rGain.Text = "+" .. x.gain .. (if x.points > 0 then "   ·   +" .. x.points .. " " .. T(if x.points > 1 then "points" else "point") else "")
+		ferme = false
+		P.fini = true
+	end
+end
+for _, f in { pan, add, rap } do
+	creer("UIScale", { Name = "Echelle" }, f)
+end
+
+------------------------------------------------ messages du match
+local recus = {}
+function recus.Question(q)
+	P.question, P.debut = q, os.clock()
+	I.annoncer("", nil, nil, 0)
+	if q.s == "Video" then
+		pan.Visible = false
+		-- On revoit vraiment l'action, sous deux angles, avec les gestes enregistrés
+		task.spawn(function()
+			I.coin.Visible = true
+			P.film = true
+			Ralenti.revoir(q.age, corps, q.lieu, function()
+				return P.question == q and P.actif()
+			end)
+			P.film = false
+			I.coin.Visible = false
+			if P.question == q then
+				montrer(q)
+			end
+		end)
+	else
+		if q.s == "Decision" then
+			Ralenti.garder()
+		end
+		montrer(q)
+	end
+end
+function recus.Fermer(quoi)
+	if quoi == "Additionnel" then
+		add.Visible = false
+		return
+	end
+	P.question = nil
+	pan.Visible = false
+end
+function recus.Drapeau()
+	Style.jouer("Clic", 0.6, 0.8)
+	entendre("Drapeau", T("DRAPEAU LEVÉ"), T("Ton assistant signale un hors-jeu : siffle ou laisse jouer"), Style.Or, 4)
+end
+function recus.Perdu()
+	entendre("Avantage", T("L'AVANTAGE N'A RIEN DONNÉ"), T("Tu peux encore siffler la faute"), Style.Or, 2.8)
+end
+function recus.Sonnerie()
+	Style.jouer("Clic", 0.6, 0.8)
+	entendre("Chrono", T("TEMPS ÉCOULÉ"), T("Siffle la fin quand l'action est terminée"), Style.Cyan, 6)
+	P.sonne = true
+end
+function recus.Additionnel(x)
+	local l = {}
+	for _, k in Regles.Arrets do
+		table.insert(l, T(k[2]) .. " " .. (x.arrets[k[1]] or 0))
+	end
+	addMot.Text, add.Visible = table.concat(l, "   ·   "), true
+end
+function recus.Observateur(x)
+	local bien = x.n >= 0.8
+	local mot
+	if bien then
+		mot = T("Bonne décision")
+	elseif x.genre == "Rien" then
+		mot = T("Il n'y avait rien à siffler")
+	else
+		mot = T("Il fallait") .. " : " .. Rapport.decision(x.acte or "", x.carton or 0, x.genre)
+	end
+	entendre("Oeil", T(if bien then "OBSERVATEUR : BIEN VU" elseif x.n >= 0.4 then "OBSERVATEUR : À MOITIÉ" else "OBSERVATEUR : ERREUR"), mot, if bien then Style.Vif elseif x.n >= 0.4 then Style.Or else Style.Rouge, 3.4)
+end
+function P.recevoir(v)
+	if recus[v[1]] then
+		recus[v[1]](v[2])
+	end
+end
+
+------------------------------------------------ chaque image
+local dernier = 0
+function P.image(t, enJeu, phase, r, balle)
+	local oui = P.actif()
+	hud.Visible = oui and enJeu
+	if not oui then
+		P.question, P.sonne, P.fini, pan.Visible, add.Visible, rap.Visible = nil, nil, nil, false, false, false
+		return
+	end
+	rap.Visible = phase == "Fin" and P.fini == true and not ferme
+	if phase ~= "Fin" then
+		P.fini = nil
+	end
+	if phase ~= "Jeu" and phase ~= "Arret" and phase ~= "But" then
+		add.Visible, P.sonne = false, nil
+	end
+	local q = P.question
+	if q then
+		local reste = math.max(0, q.duree - (t - P.debut))
+		pTemps.Text, pBarre.Size = math.ceil(reste) .. " s", U(reste / q.duree, 0, 0, 3)
+		pBarre.BackgroundColor3 = if reste < 4 then Style.Rouge else Style.Vif
+	end
+	if t < dernier + 0.12 or not enJeu then
+		return
+	end
+	dernier = t
+	local n = moi:GetAttribute("Tension") or 0
+	tension.p.Size, tension.p.BackgroundColor3 = UDim2.fromScale(n / 100, 1), if n < 35 then Style.Vif elseif n < 65 then Style.Or else Style.Rouge
+	tension.v.Text = T(if n < 35 then "CALME" elseif n < 65 then "TENDU" else "ÉLECTRIQUE")
+	local d = if r then ((r.CFrame.Position - balle) * plat).Magnitude else 0
+	local k = Regles.placement(d)
+	distance.p.Size, distance.p.BackgroundColor3 = UDim2.fromScale(math.clamp(k, 0.06, 1), 1), if k >= 0.9 then Style.Vif elseif k >= 0.45 then Style.Or else Style.Rouge
+	distance.v.Text = math.floor(d / 3.2 + 0.5) .. " m"
+	local jeu = phase == "Jeu"
+	for nom, x in boutons do
+		local libre = if nom == "Calmer" then not jeu else jeu
+		x.ic.ImageTransparency, x.mot.TextTransparency, x.bord.Transparency = if libre then 0 else 0.6, if libre then 0 else 0.6, if libre then 0.1 else 0.7
+	end
+	boutons.Siffler.mot.Text = T(if P.sonne then "SIFFLER LA FIN" else "SIFFLER")
+	boutons.Siffler.b.BackgroundColor3 = if P.sonne then Style.Vif else Style.Nuit
+	boutons.Siffler.ic.ImageColor3, boutons.Siffler.mot.TextColor3 = if P.sonne then Style.Nuit else Style.Blanc, if P.sonne then Style.Nuit else Style.Blanc
+end
+-- Panneau ouvert : l'arbitre fixe l'endroit de la faute. Rend vrai si la caméra est prise.
+function P.cadrer(r, dt)
+	local q = P.question
+	if not q or P.film or not q.lieu and q.s ~= "Contestation" then
+		return false
+	end
+	local ici = r.CFrame.Position
+	if q.s == "Contestation" then -- face à celui qui proteste
+		local m = q.qui and corps(q.qui.n)
+		local o = m and m:FindFirstChild("HumanoidRootPart")
+		if not o then
+			return false
+		end
+		local u = ((o.CFrame.Position - ici) * plat + V(0.01, 0, 0)).Unit
+		local cote = V(-u.Z, 0, u.X)
+		Camera.fixe(ici - u * 4 + V(0, 2.6, 0) - cote * 2.4, o.CFrame.Position + V(0, 1.2, 0) + cote * 2.6, dt, 46, 6)
+		return true
+	end
+	local u = (q.lieu - ici) * plat
+	local loin = u.Magnitude
+	u = if loin > 1 then u.Unit else V(0, 0, 1)
+	-- À gauche de l'écran : le panneau occupe la droite
+	local cote = V(-u.Z, 0, u.X)
+	local angle = math.clamp(54 - loin * 0.32, 20, 50)
+	Camera.fixe(ici - u * 9 + V(0, 7, 0), q.lieu + V(0, 1.5, 0) + cote * math.tan(math.rad(angle / 2)) * (loin + 9) * 0.85, dt, angle, 5)
+	return true
+end
+function P.ajuster(k)
+	for _, f in { pan, add, rap } do
+		f.Echelle.Scale = k
+	end
+end
+return P
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="276">
           <Properties>
             <string name="Name">Style</string>
             <string name="Source"><![CDATA[-- Identité visuelle : habillage d'une chaîne sportive. Noir encre, blanc, un seul vert ; lettres hautes, angles nets.
@@ -12313,6 +14725,14 @@ function Style.changerGeste(i, nom)
 	local n = Style.CaseGeste[nom] or 0
 	i.Image, i.ImageRectSize, i.ImageRectOffset = "rbxassetid://" .. Images.Gestes, Vector2.new(128, 128), Vector2.new(n % 8 * 128, n // 8 * 128)
 end
+-- La planche de l'arbitre
+Style.CaseSifflet = { Sifflet = 0, Avantage = 1, Cartons = 2, Calmer = 3, Video = 4, Drapeau = 5, Oeil = 6, Chrono = 7 }
+function Style.iconeSifflet(parent, nom, props)
+	local i = Style.icone(parent, "Tir", props)
+	local n = Style.CaseSifflet[nom]
+	i.Image, i.ImageRectOffset = "rbxassetid://" .. Images.Sifflet, Vector2.new(n % 4 * 256, n // 4 * 256)
+	return i
+end
 function Style.club(id)
 	local c = Clubs.parId[id] or Clubs.Tous[1]
 	return c, c.n
@@ -12374,7 +14794,7 @@ return Style
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="272">
+        <Item class="ModuleScript" referent="277">
           <Properties>
             <string name="Name">Tribunes</string>
             <string name="Source"><![CDATA[-- Construit le stade choisi sur le téléphone du joueur : tribunes, toit, ville autour, ciel et lumière.
@@ -13015,7 +15435,7 @@ return Tribunes
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="273">
+  <Item class="Workspace" referent="278">
     <Properties>
       <string name="Name">Workspace</string>
       <Vector3 name="GlobalWind">
@@ -13026,7 +15446,7 @@ return Tribunes
       <bool name="NeedsPivotMigration">false</bool>
       <bool name="StreamingEnabled">false</bool>
     </Properties>
-    <Item class="Terrain" referent="274">
+    <Item class="Terrain" referent="279">
       <Properties>
         <string name="Name">Terrain</string>
         <bool name="Decoration">false</bool>

@@ -137,6 +137,31 @@ function Camera.jeu(dt, r, avant, balle, mienne, course, gardien)
 	local ecart = suivi - ici
 	aller(CFrame.lookAt(suivi - sens * loin + V(0, haut, 0), vise + ecart), vitesse(14), dt)
 end
+-- L'arbitre : derrière lui, tournée vers le jeu ; la caméra devance un peu la balle
+local loinA = 18
+function Camera.arbitre(dt, r, balle, course)
+	if Camera.mode == 3 or Camera.mode == 4 or Camera.mode == 6 then
+		return Camera.jeu(dt, r, 1, balle, false, course, false)
+	end
+	local ici = r.CFrame.Position * plat
+	Camera.repos = math.max(0, (Camera.repos or 0) - dt)
+	local vers = (balle - ici) * plat
+	if Camera.tourne ~= 0 then
+		sens = CFrame.Angles(0, Camera.tourne, 0) * sens
+		Camera.tourne, Camera.repos = 0, 2.5
+	elseif Camera.repos <= 0 and vers.Magnitude > 4 then
+		local v = vers.Unit
+		local a = math.atan2(v.X, v.Z) - math.atan2(sens.X, sens.Z)
+		a = (a + math.pi) % (2 * math.pi) - math.pi
+		sens = CFrame.Angles(0, a * (if Camera.net then 1 else 1 - math.exp(-dt * 2.6)), 0) * sens
+	end
+	local recul = if Camera.mode == 5 then 11 elseif Camera.mode == 2 then 26 else 18
+	loinA += (recul - loinA) * math.min(1, dt * 4)
+	suivi = if Camera.net or not suivi then ici else suivi:Lerp(ici, 1 - math.exp(-dt * 8))
+	local loin = math.clamp(vers.Magnitude, 14, 70)
+	champ += (62 - loin * 0.16 + (if course then 4 else 0) - champ) * math.min(1, dt * 2.5)
+	aller(CFrame.lookAt(suivi - sens * loinA + V(0, loinA * 0.45, 0), suivi + sens * (loin * 0.7 + 6) + V(0, 2, 0)), vitesse(14), dt)
+end
 -- La frappe part : la vue s'ouvre d'un coup et tremble
 function Camera.choc()
 	Camera.serre, serre, Camera.zoom, Camera.secousse = 0, 0.25, 26, 1.1

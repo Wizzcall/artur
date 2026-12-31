@@ -108,6 +108,20 @@ function Equipes.arbitre(couleurs)
 	end
 	return m
 end
+function Equipes.marquerArbitre(m, nom)
+	m:SetAttribute("Arbitre", true)
+	m:SetAttribute("Affiche", nom)
+	for _, o in m:GetDescendants() do
+		if o:IsA("BasePart") then
+			pcall(function()
+				o.CollisionGroup = "Joueurs"
+			end)
+		end
+	end
+	local h = m:FindFirstChildOfClass("Humanoid")
+	h.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+	h.UseJumpPower, h.JumpPower = true, 0
+end
 function Equipes.tenueArbitre(m, couleurs)
 	if Corps.pret() then
 		Corps.vetir(m, { kit = Clubs.contraste(Clubs.Arbitres, couleurs), tete = 3, crampon = "Origine" })

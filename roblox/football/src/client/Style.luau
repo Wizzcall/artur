@@ -63,6 +63,14 @@ function Style.changerGeste(i, nom)
 	local n = Style.CaseGeste[nom] or 0
 	i.Image, i.ImageRectSize, i.ImageRectOffset = "rbxassetid://" .. Images.Gestes, Vector2.new(128, 128), Vector2.new(n % 8 * 128, n // 8 * 128)
 end
+-- La planche de l'arbitre
+Style.CaseSifflet = { Sifflet = 0, Avantage = 1, Cartons = 2, Calmer = 3, Video = 4, Drapeau = 5, Oeil = 6, Chrono = 7 }
+function Style.iconeSifflet(parent, nom, props)
+	local i = Style.icone(parent, "Tir", props)
+	local n = Style.CaseSifflet[nom]
+	i.Image, i.ImageRectOffset = "rbxassetid://" .. Images.Sifflet, Vector2.new(n % 4 * 256, n // 4 * 256)
+	return i
+end
 function Style.club(id)
 	local c = Clubs.parId[id] or Clubs.Tous[1]
 	return c, c.n

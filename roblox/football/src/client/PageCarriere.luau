@@ -441,6 +441,16 @@ return function(page, milliers)
 			montrerDebut()
 		end
 	end
+	function P.resume()
+		local c = P.c
+		if not c then
+			return T("Championnat, coupes, transferts : choisis ton club et ton poste")
+		elseif c.fini then
+			return T("Fin de saison : choisis ton club")
+		end
+		local m = Carriere.prochain(c)
+		return Clubs.parId[c.club].nom .. "  ·  " .. T("SAISON") .. " " .. c.n .. (if m and m.adv then "  ·  " .. T("contre") .. " " .. Clubs.parId[m.adv].nom else "")
+	end
 	dessiner()
 	return P
 end

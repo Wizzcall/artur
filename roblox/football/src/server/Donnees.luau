@@ -146,6 +146,14 @@ function Donnees.poserCarriere(j, c)
 		profils[j].data.Carriere = c
 	end
 end
+function Donnees.arbitre(j)
+	return profils[j] and profils[j].data.Arbitre
+end
+function Donnees.poserArbitre(j, a)
+	if profils[j] then
+		profils[j].data.Arbitre = a
+	end
+end
 function Donnees.camera(j, n)
 	if profils[j] then
 		profils[j].data.Vue = n
