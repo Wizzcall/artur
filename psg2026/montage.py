@@ -9,33 +9,34 @@ Pour partir d'un instant précis : 09_marquinhos@42.5.mp4 démarre à 42,5 s.
 Chaque partie est un mini-edit « smooth reverse » en 3 temps, dans l'ordre des noms :
   10_1_but.mp4 (il marque), 10_2_trophee.mp4 (ils le lèvent), 10_3_ensemble.mp4 (tous ensemble).
 Emplacement sans vidéo = fond animé provisoire."""
-import argparse, re, subprocess, tempfile
+import argparse, json, re, subprocess, tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 ICI = Path(__file__).resolve().parent; FPS, W, H, XF = 30, 1920, 1080, .6
-# numéro, durée, jour de l'année 2026, date affichée, titre, sous-titre, étoile gagnée (0 = aucune)
+# numéro, durée en mesures de 4 temps, jour de l'année 2026, date affichée, titre, sous-titre, étoile gagnée (0 = aucune)
 PLANS = [
-    ("01",  6.0,   8, "8 JANVIER",         "PSG – OM",                "Ramos égalise à la 90e+4", 0),
-    ("02", 11.0,   8, "TROPHÉE N°1",       "TROPHÉE DES CHAMPIONS",   "2-2 · 4-1 aux tirs au but", 1),
-    ("03",  8.0,  39, "8 FÉVRIER",         "PSG 5-0 OM",              "Le Classique à sens unique", 0),
-    ("04",  8.0,  72, "MARS",              "CHELSEA BALAYÉ",          "5-2 · 3-0", 0),
-    ("05",  8.0, 104, "14 AVRIL",          "ANFIELD SE TAIT",         "Liverpool 0-2 PSG · doublé de Dembélé", 0),
-    ("06", 10.0, 118, "28 AVRIL",          "PSG 5-4 BAYERN",          "Demi-finale de folie", 0),
-    ("07",  6.0, 126, "6 MAI · MUNICH",    "EN FINALE",               "Bayern 1-1 PSG", 0),
-    ("08", 13.0, 133, "TROPHÉE N°2",       "CHAMPIONS DE FRANCE",     "13 mai · 14e titre", 2),
-    ("09", 11.0, 150, "30 MAI · BUDAPEST", "PSG – ARSENAL",           "1-1 · 4-3 aux tirs au but", 0),
-    ("10", 19.0, 150, "TROPHÉE N°3",       "CHAMPIONS D’EUROPE",      "Deux fois de suite", 3),
-    ("11", 12.0, 151, "",                  "PARIS EN FÊTE",           "", 0),
-    ("12", 11.0, 224, "TROPHÉE N°4",       "SUPERCOUPE D’EUROPE",     "12 août · PSG 2-1 Aston Villa", 4),
-    ("13",  7.0, 287, "OCTOBRE",           "MAN CITY 2-4 PSG",        "", 0),
-    ("14",  7.0, 293, "20 OCTOBRE",        "PSG 4-2 BARÇA",           "", 0),
-    ("15", 12.0, 350, "TROPHÉE N°5",       "COUPE INTERCONTINENTALE", "16 décembre · PSG 2-0 Sundowns", 5),
-    ("16", 15.0, 358, "",                  "TOUS ENSEMBLE",           "", 0),
-    ("17", 12.2, 365, "",                  "5 TROPHÉES. UNE ANNÉE.",  "2027, à nous.", 0),
+    ("01",  3,   8, "8 JANVIER",         "PSG – OM",                "Ramos égalise à la 90e+4", 0),
+    ("02",  6,   8, "TROPHÉE N°1",       "TROPHÉE DES CHAMPIONS",   "2-2 · 4-1 aux tirs au but", 1),
+    ("03",  5,  39, "8 FÉVRIER",         "PSG 5-0 OM",              "Le Classique à sens unique", 0),
+    ("04",  4,  72, "MARS",              "CHELSEA BALAYÉ",          "5-2 · 3-0", 0),
+    ("05",  4, 104, "14 AVRIL",          "ANFIELD SE TAIT",         "Liverpool 0-2 PSG · doublé de Dembélé", 0),
+    ("06",  6, 118, "28 AVRIL",          "PSG 5-4 BAYERN",          "Demi-finale de folie", 0),
+    ("07",  3, 126, "6 MAI · MUNICH",    "EN FINALE",               "Bayern 1-1 PSG", 0),
+    ("08",  7, 133, "TROPHÉE N°2",       "CHAMPIONS DE FRANCE",     "13 mai · 14e titre", 2),
+    ("09",  6, 150, "30 MAI · BUDAPEST", "PSG – ARSENAL",           "1-1 · 4-3 aux tirs au but", 0),
+    ("10", 11, 150, "TROPHÉE N°3",       "CHAMPIONS D’EUROPE",      "Deux fois de suite", 3),
+    ("11",  7, 151, "",                  "PARIS EN FÊTE",           "", 0),
+    ("12",  6, 224, "TROPHÉE N°4",       "SUPERCOUPE D’EUROPE",     "12 août · PSG 2-1 Aston Villa", 4),
+    ("13",  4, 287, "OCTOBRE",           "MAN CITY 2-4 PSG",        "", 0),
+    ("14",  4, 293, "20 OCTOBRE",        "PSG 4-2 BARÇA",           "", 0),
+    ("15",  7, 350, "TROPHÉE N°5",       "COUPE INTERCONTINENTALE", "16 décembre · PSG 2-0 Sundowns", 5),
+    ("16",  8, 358, "",                  "TOUS ENSEMBLE",           "", 0),
+    ("17",  6, 365, "",                  "5 TROPHÉES. UNE ANNÉE.",  "2027, à nous.", 0),
 ]
+BPM = 140; MESURE = 240/BPM                              # toutes les coupes tombent sur la musique
 REVERSE = {p[0] for p in PLANS}      # toutes les parties sont montées en « smooth reverse »
 def sh(*a): subprocess.run(['ffmpeg', '-v', 'error', '-y', *map(str, a)], check=True)
 def probe(f, e, *a): return subprocess.run(['ffprobe', '-v', 'error', *a, '-show_entries', e, '-of', 'csv=p=0', str(f)], capture_output=True, text=True).stdout.strip()
@@ -105,21 +106,21 @@ def fond(out, dur, tr, graine):
             cv2.ellipse(im, (int(X), int(Y)), (int(s+1), max(1, int(s*abs(np.sin(cp[k]+t*5))))), float(cp[k]*57+t*140), 0, 360, (.30, .68, .95) if k % 3 else (.9, .9, .9), -1, cv2.LINE_AA)
         ff.stdin.write((np.clip(im, 0, 1)*255).astype('u1').tobytes())
     ff.stdin.close(); ff.wait()
-def clip(f, dur, out):
+def clip(f, dur, out, deb=None):
     """Met une vidéo au format 16:9 (verticale : fond flouté), étalonnée, à la durée voulue."""
-    m = re.search(r'@([\d.]+?)$', f.stem); deb = float(m[1]) if m else 0
+    m = re.search(r'@([\d.]+?)$', f.stem); deb = deb if deb is not None else float(m[1]) if m else 0
     w, h = map(int, probe(f, 'stream=width,height', '-select_streams', 'v:0').split('\n')[0].split(',')[:2])
-    g = 'eq=contrast=1.06:saturation=1.10,unsharp=5:5:.35,vignette=PI/6'
+    g = ('eq=contrast=1.12:saturation=.98:brightness=-.02,colorbalance=rs=-.03:bs=.09:bm=.03:rh=.04:bh=-.02,' if 'bibliotheque' in str(f) else 'eq=contrast=1.06:saturation=1.10,')+'unsharp=5:5:.35,vignette=PI/6'
     if w/h > 1.5: v = f'[0:v]scale={W}:{H}:force_original_aspect_ratio=increase:flags=lanczos,crop={W}:{H},{g}'
     else: v = f'[0:v]split[a][b];[a]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},gblur=40,eq=brightness=-.18[a];[b]scale={W}:{H}:force_original_aspect_ratio=decrease:flags=lanczos[b];[a][b]overlay=(W-w)/2:(H-h)/2,{g}'
     son = bool(probe(f, 'stream=index', '-select_streams', 'a:0')); e = [] if son else ['-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo']
     v += f',fps={FPS},setsar=1,tpad=stop_mode=clone:stop_duration={dur},trim=0:{dur},setpts=PTS-STARTPTS,format=yuv420p[v];[{0 if son else 1}:a]aresample=48000,aformat=channel_layouts=stereo,apad,atrim=0:{dur},asetpts=PTS-STARTPTS[a]'
     sh('-ss', deb, '-i', f, *e, '-filter_complex', v, '-map', '[v]', '-map', '[a]', '-c:v', 'libx264', '-crf', 15, '-preset', 'veryfast', '-c:a', 'pcm_s16le', '-t', dur, out)
 def ease(x): return x*x*(3-2*x)
-def reverse(f, dur, out):
+def reverse(f, dur, out, deb=None):
     """« Smooth reverse » : élan 5x qui se fige au ralenti 0,1x + zoom ease-out, puis retour arrière éclair avec flou de mouvement."""
     import cv2
-    n = max(1, round(dur/2.8)); cyc = dur/n; L = 1.7; plat = T_(out, '_plat.mov'); clip(f, round(n*L+.2, 3), plat)
+    n = max(1, round(dur/MESURE)); cyc = dur/n; L = 1.2; plat = T_(out, '_plat.mov'); clip(f, round(n*L+.2, 3), plat, deb)
     cap = cv2.VideoCapture(str(plat)); fr = []
     while True:
         ok, x = cap.read()
@@ -143,13 +144,20 @@ def reverse(f, dur, out):
 def T_(p, s): return p.with_name(p.stem+s)
 def main():
     a = argparse.ArgumentParser(); a.add_argument('--musique'); a.add_argument('--debut-musique', type=float, default=0)
-    a.add_argument('--ambiance', type=float, default=.35, help='volume du son des vidéos (0 à 1)'); a.add_argument('--plans', help='ne monter que ces numéros, ex. 10,12 (essai rapide)'); a.add_argument('--sans-reverse', action='store_true', help='désactive l\'effet smooth reverse sur les trophées'); a.add_argument('--sortie', default=str(ICI/'PSG_2026_LE_FILM.mp4')); a = a.parse_args()
+    a.add_argument('--ambiance', type=float, default=.35, help='volume du son des vidéos (0 à 1)'); a.add_argument('--plans', help='ne monter que ces numéros, ex. 10,12 (essai rapide)'); a.add_argument('--sans-reverse', action='store_true', help='désactive l\'effet smooth reverse sur les trophées'); a.add_argument('--sortie', default=str(ICI/'PSG_2026_LE_FILM.mp4')); a.add_argument('--sans-stock', action='store_true'); a = a.parse_args(); sel = json.loads((ICI/'selection.json').read_text())
     T = Path(tempfile.mkdtemp()); segs = []; manque = []; frise(T)
     fichiers = sorted(f for f in (ICI/'clips').glob('*') if f.suffix.lower() in ('.mp4', '.mov', '.mkv', '.webm', '.m4v'))
     def plan(ip):
         i, p = ip
-        n, dur, tr = p[0], p[1], p[6]; fs = [f for f in fichiers if re.match(n+r'(?!\d)', f.stem)]; brut = T/f'{n}_b.mov'
-        if fs:
+        n, tr = p[0], p[6]; _j = sum(q[1] for q in PLANS[:i]); dur = round((round((_j+p[1])*MESURE*FPS)-round(_j*MESURE*FPS))/FPS+XF, 4); fs = [f for f in fichiers if re.match(n+r'(?!\d)', f.stem)]; brut = T/f'{n}_b.mov'
+        j0 = sum(q[1] for q in PLANS[:i]); fr = lambda m: round(m*MESURE*FPS)/FPS
+        if not fs and n in sel and not a.sans_stock and all(any((ICI/'bibliotheque').glob(f'*/{x.split("@")[0]}_*.mp4')) for x in sel[n].split()):
+            m = j0
+            for j, x in enumerate(sel[n].split()):
+                f, d = re.match(r'(\w+)@([\d.]+)', x).groups(); k = int(x.split('*')[1]); dd = fr(m+k)-fr(m)+(XF if m+k == j0+p[1] else 0); m += k
+                (clip if a.sans_reverse else reverse)(next((ICI/'bibliotheque').glob(f'*/{f}_*.mp4')), round(dd, 4), T/f'{n}_{j}.mov', float(d))
+            (T/f'{n}.txt').write_text(''.join(f"file '{T}/{n}_{y}.mov'\n" for y in range(j+1))); sh('-f', 'concat', '-safe', 0, '-i', T/f'{n}.txt', '-c', 'copy', brut); fs = [Path('bibliothèque')]
+        elif fs:
             for j, f in enumerate(fs): (reverse if n in REVERSE and not a.sans_reverse else clip)(f, round(dur/len(fs), 3), T/f'{n}_{j}.mov')
             (T/f'{n}.txt').write_text(''.join(f"file '{T}/{n}_{j}.mov'\n" for j in range(len(fs)))); sh('-f', 'concat', '-safe', 0, '-i', T/f'{n}.txt', '-c', 'copy', brut)
         else:
@@ -166,7 +174,7 @@ def main():
         g = ';'.join([fl(2, .45), fl(3, .55), fl(4, .8), f'[6:v]format=rgba,fade=out:st=1.1:d=0.25:alpha=1[e0]', '[7:v]format=rgba,fade=in:st=1.0:d=0.3:alpha=1[e1]',
             f"[0:v][1:v]overlay=0:0[a0]", f"[a0][5:v]overlay=x='{x1-W}-{x1-x0}*{E(.3, 1.6)}':y=980:eval=frame[a1]", '[a1][e0]overlay=0:0[a2]', '[a2][e1]overlay=0:0[a3]',
             f"[a3][l2]overlay=x='-70*{E(.45, .8)}':y=0:eval=frame[a4]", f"[a4][l3]overlay=x='-160*{E(.55, .9)}':y=0:eval=frame[a5]", f"[a5][l4]overlay=x='-90*{E(.8, .9)}':y=0:eval=frame,fps={FPS},settb=1/{FPS},format=yuv420p[v]"])
-        sh('-i', brut, *im(T/'frise.png'), *im(c[0]), *im(c[1]), *im(c[2]), *im(T/'trait.png'), *im(T/f'et{k0}.png'), *im(T/f'et{k1}.png'), '-filter_complex', g, '-map', '[v]', '-map', '0:a', '-c:v', 'libx264', '-crf', 15, '-preset', 'veryfast', '-c:a', 'copy', '-t', dur, o)
+        sh('-i', brut, *im(T/'frise.png'), *im(c[0]), *im(c[1]), *im(c[2]), *im(T/'trait.png'), *im(T/f'et{k0}.png'), *im(T/f'et{k1}.png'), '-i', ICI/'sons/whoosh.mp3', '-i', ICI/('sons/stade_joie.mp3' if tr or final else 'sons/foule_victoire.mp3'), '-filter_complex', g+f";[0:a]volume={a.ambiance}[s0];[8:a]aresample=48000,aformat=channel_layouts=stereo,volume=0.55[s1];[9:a]aresample=48000,aformat=channel_layouts=stereo,volume={0.55 if tr or final else 0.22},afade=in:d=0.5,afade=out:st={min(dur, 9)-1.5:.3f}:d=1.5[s2];[s0][s1][s2]amix=inputs=3:duration=first:normalize=0[a]", '-map', '[v]', '-map', '[a]', '-c:v', 'libx264', '-crf', 15, '-preset', 'veryfast', '-c:a', 'pcm_s16le', '-ar', 48000, '-t', dur, o)
         print(n, p[4], '->', ', '.join(f.name for f in fs) or 'fond provisoire', flush=True); return o, dur
     with ThreadPoolExecutor(3) as ex: segs = list(ex.map(plan, [(i, p) for i, p in enumerate(PLANS) if not a.plans or p[0] in a.plans.split(',')]))
     manque.sort()
@@ -176,9 +184,10 @@ def main():
     v, s, t = '[0:v]', '[0:a]', di
     g.append(f'[0:a]aresample=48000,aformat=channel_layouts=stereo[s0]'); s = '[s0]'
     for i, (_, d) in enumerate(L[1:], 1):
-        # fondu enchaîné partout ; fondu par le blanc quand un trophée est soulevé
-        tr = 'fadewhite' if PLANS[i-1][6] else 'fade'
-        g.append(f'[{i}:a]volume={a.ambiance}[b{i}]'); g.append(f'{v}[{i}:v]xfade=transition={tr}:duration={XF}:offset={t-XF:.3f}[v{i}]'); g.append(f'{s}[b{i}]acrossfade=d={XF}[s{i}]'); v, s = f'[v{i}]', f'[s{i}]'; t += d-XF
+        q = [p for p in PLANS if not a.plans or p[0] in a.plans.split(',')][i-1]
+        # transitions variées ; fondu par le blanc quand un trophée est soulevé
+        tr = 'fadewhite' if q[6] else ('zoomin', 'smoothleft', 'fade', 'smoothup', 'fadegrays', 'smoothright')[i % 6] if i > 1 else 'fade'
+        g.append(f'[{i}:a]anull[b{i}]'); g.append(f'{v}[{i}:v]xfade=transition={tr}:duration={XF}:offset={t-XF:.3f}[v{i}]'); g.append(f'{s}[b{i}]acrossfade=d={XF}[s{i}]'); v, s = f'[v{i}]', f'[s{i}]'; t += d-XF
     g.append(f'{v}fade=out:st={t-1.6:.3f}:d=1.5,format=yuv420p[V]')
     if a.musique:
         cmd += ['-ss', a.debut_musique, '-i', a.musique]

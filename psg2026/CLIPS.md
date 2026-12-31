@@ -24,3 +24,9 @@
 | **15** | 12 s | **Coupe Intercontinentale** | https://youtu.be/Wz3MCbKWu7Y (beIN Sports) | groupe avec la coupe vers 13:00 |
 | **16** | 15 s | **Tous ensemble** | https://youtu.be/46vl_25iKDg (beIN Sports) | trophée levé vers 16:45 et 25:10 |
 | **17** | 12 s | **Final** | https://youtu.be/ObAqX3fKyZY (PSG) | vers 41:00 |
+
+## Version actuelle du film
+Le film utilise de vraies vidéos filmées (Mixkit et Coverr, licences libres), rangées dans `bibliotheque/` ; le détail est dans `bibliotheque/SOURCES.csv`.
+Ce sont des images d'illustration : on n'y voit ni les joueurs du PSG, ni les vrais matchs.
+L'ordre des plans est dans `selection.json` (`clip@début*mesures`). Dès qu'une vidéo est posée dans `clips/` avec le bon numéro (ex. `10_2_trophee@12.mp4`), elle remplace les images d'illustration de cette partie.
+Les vidéos et les sons ne sont pas dans Git : liens de téléchargement dans `SOURCES.csv`.
