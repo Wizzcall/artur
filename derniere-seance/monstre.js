@@ -93,7 +93,21 @@ class Zip {
         vec3 q=vR*230.,ce=floor(q),lo=fract(q)-.5,nn=normalize(vK);float al=hh(ce),pel=smoothstep(.17,.28,vn(vR*6.+4.)),touffe=vn(vR*58.),len=(.35+.65*al)*(.45+.75*touffe)*pel;
         lo-=nn*dot(lo,nn);if(pH>len||length(lo)>.62*(1.-pH/len*.75))discard;
         float sg=smoothstep(.56,.72,vn(vR*5.3+2.));diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.3,.5,.4)))*vec3(.8,.95,1.25),diffuseColor.rgb,.62)*mix(.12,1.15,pH)*(.65+.7*al)*(.6+.7*vn(vR*13.));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.05,.005,.004)*(1.+pH),sg*.85);`); };
-      const o = new T.SkinnedMesh(Zip.gf, m); o.frustumCulled = false; o.receiveShadow = true; o.castShadow = false; this.root.add(o); o.bind(this.peau.skeleton, new T.Matrix4()); this.poils.push(o); }
+      const o = new T.SkinnedMesh(Zip.gf, m); o.frustumCulled = false; o.receiveShadow = true; o.castShadow = false; this.root.add(o); o.bind(this.peau.skeleton, new T.Matrix4()); o.k = n; this.poils.push(o); }
+    // Versions allégées : de loin, on regroupe les sommets voisins et on garde moins de coques
+    Zip.l1 ||= [Zip.simple(Zip.geo, .016), Zip.simple(Zip.gf, .016)]; Zip.l2 ||= [Zip.simple(Zip.geo, .034), Zip.simple(Zip.gf, .034)]; this.niv = 0; this.tel = tel; this.N = N;
+    this.ombre = new T.SkinnedMesh(Zip.l2[0], new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); this.ombre.castShadow = true; this.ombre.frustumCulled = false; this.root.add(this.ombre); this.ombre.bind(this.peau.skeleton, new T.Matrix4()); this.peau.castShadow = false;
+  }
+  static simple(g, pas) {
+    const p = g.attributes.position, sk = g.attributes.skinIndex, c = g.attributes.color, m = new Map(), r = new Int32Array(p.count).fill(-1), ix = g.index.array, k = [];
+    const rep = i => { if (r[i] < 0) { const e = [Math.floor(p.getX(i) / pas), Math.floor(p.getY(i) / pas), Math.floor(p.getZ(i) / pas), sk.getX(i), c.getZ(i) > c.getX(i) * 1.5 ? 1 : 0].join(); let v = m.get(e); if (v === undefined) m.set(e, v = i); r[i] = v; } return r[i]; };
+    for (let i = 0; i < ix.length; i += 3) { const a = rep(ix[i]), b = rep(ix[i + 1]), d = rep(ix[i + 2]); if (a !== b && b !== d && a !== d) k.push(a, b, d); }
+    const o = new T.BufferGeometry(); for (const n in g.attributes) o.setAttribute(n, g.attributes[n]); o.setIndex(k); return o;
+  }
+  // Détail selon la distance à la caméra (fin : gros plans des scènes)
+  detail(d, fin) {
+    const n = fin || d < (this.tel ? 1.3 : 2.6) ? 0 : d < (this.tel ? 5 : 8) ? 1 : 2; const G = n ? Zip['l' + n] : [Zip.geo, Zip.gf]; if (n !== this.niv) { this.niv = n; this.peau.geometry = G[0]; for (const o of this.poils) o.geometry = G[1]; }
+    const N = this.N; for (const o of this.poils) o.visible = this.mode !== 'boule' && (n === 0 || (n === 1 ? this.tel || o.k % 2 === 0 : o.k === N || o.k === Math.round(N / 3) || o.k === Math.round(N * 2 / 3))); this.ombre.visible = this.mode !== 'boule';
   }
   // Œil noir et mouillé, veines rouges, un seul point pâle qui te fixe
   static texOeil() {

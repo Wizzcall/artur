@@ -10,11 +10,14 @@ Jeu d'horreur 3D à la première personne, pour téléphone et ordinateur, de 1 
 
 Le film d'ouverture est tourné en direct dans le cinéma lui-même (`Extrait` n'est qu'une caméra) : façade, hall, couloir, puis la salle où l'on se voit assis.
 
-Zip apparaît, patrouille et repart (`cerveau` dans `game.js`). S'il rate sa charge et percute un mur, il reste au sol (`assomme`), puis se relève enragé, plus rapide, et ses cris viennent de partout. Son pouvoir est la coupure (`noir`) : toute la lumière s'éteint et il n'attaque que ce qui bouge. Le sous-sol et les conduits d'aération sont décrits dans `lieu.js` ; Zip utilise aussi les conduits. La course est illimitée et l'esquive est gratuite.
+Zip apparaît, patrouille et repart (`cerveau` dans `game.js`). S'il rate sa charge et percute un mur, il reste au sol (`assomme`), puis se relève enragé, plus rapide, et ses cris viennent de partout. Son pouvoir est la coupure (`noir`) : toute la lumière s'éteint et il n'attaque que ce qui bouge. Le sous-sol, les conduits d'aération et les sept passages secrets (zone `K`, pans de mur qu'on pousse) sont décrits dans `lieu.js` ; Zip utilise aussi les conduits. La course est illimitée et l'esquive est gratuite.
 
 Zip voit très bien et entend la vraie voix du joueur si le micro est activé. Courir ne fait pas de bruit. Le son est mesuré sur l'appareil ; seul un niveau de 0 à 1 est partagé avec les coéquipiers.
 
-Les joueurs sont des bonshommes en blocs qui marchent, courent et s'accroupissent (accroupi, on est caché par les fauteuils et les meubles). Trois options s’achètent avec des tickets gagnés en jouant, sans argent réel : les réflexes (esquive rechargée plus vite), effrayer tout le monde et devenir Zip (les deux dernières à partir de 2 joueurs).
+Les joueurs sont des bonshommes en blocs qui marchent, courent et s'accroupissent (accroupi, on est caché par les fauteuils et les meubles). Quatre options : réflexes (esquive rechargée plus vite), invisibilité (10 s), effrayer tout le monde et devenir Zip (les deux dernières à partir de 2 joueurs). Elles sont affichées à 0,50 € et la création d'un serveur privé à 1,99 € par mois, mais **aucun paiement n'est branché** : seul le propriétaire peut les prendre, gratuitement.
+
+## Fluidité
+Le décor est découpé en blocs et `L.cadre` ne garde que ceux visibles depuis la caméra. Zip a trois niveaux de détail (`detail` dans `monstre.js`). La finesse de l'image s'adapte à la vitesse mesurée (`regle` dans `game.js`), avec un réglage dans le menu Pause.
 
 ## Fichiers
 - `game.js` : rendu, joueur, comportement du monstre, scènes, sursauts, fins.

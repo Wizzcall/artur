@@ -65,7 +65,7 @@ input[type=range]{width:100%;height:40px;accent-color:#fff}label{display:grid;ga
   <div id="chrono" hidden></div><div id="sub" aria-live="polite" style="opacity:0"></div>
   <button id="passer" class="alt" hidden>Passer</button><div id="stick" hidden><i></i></div>
   <button id="act" hidden><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12V6a1.6 1.6 0 0 1 3.200 0v5-7a1.600 1.600 0 0 1 3.200 0v7-5a1.600 1.600 0 0 1 3.200 0v8c0 4-2 7-6 7-3 0-5-2-7-6l-1-2c1-1.500 3-1 4.400 1Z"/></svg></i><span id="actT"></span></button>
-  <div id="pad"><button id="bCourir" aria-label="Courir" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="15" cy="4" r="1.8"/><path d="M5 11l4-3 4 1-3 6 4 2v5M10 15l-2 3H4M13 9l2 3h4"/></svg><span></span></button><button id="bAcc" aria-label="S’accroupir" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5l6 6 6-6M6 13l6 6 6-6"/></svg><span></span></button><button id="bEsq" aria-label="Esquive" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h11M3 16h11M12 4l8 8-8 8"/></svg><span></span></button><button id="bPeur" aria-label="Effrayer tout le monde" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a8 8 0 0 0-8 8v10l3-2 2.500 2 2.500-2 2.500 2 2.500-2 3 2V11a8 8 0 0 0-8-8ZM9 11v1M15 11v1"/></svg><span></span></button><button id="bBoule" aria-label="Foncer" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="14" cy="12" r="7"/><path d="M2 8h4M1 12h4M2 16h4"/></svg><span></span></button><button id="bDisp" aria-label="Devenir invisible" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l16 16M9 6c7-3 13 6 13 6l-3 3M6 8c-3 2-4 4-4 4s6 9 13 6"/></svg><span></span></button></div>
+  <div id="pad"><button id="bCourir" aria-label="Courir" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="15" cy="4" r="1.8"/><path d="M5 11l4-3 4 1-3 6 4 2v5M10 15l-2 3H4M13 9l2 3h4"/></svg><span></span></button><button id="bAcc" aria-label="S’accroupir" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5l6 6 6-6M6 13l6 6 6-6"/></svg><span></span></button><button id="bEsq" aria-label="Esquive" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h11M3 16h11M12 4l8 8-8 8"/></svg><span></span></button><button id="bPeur" aria-label="Effrayer tout le monde" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a8 8 0 0 0-8 8v10l3-2 2.500 2 2.500-2 2.500 2 2.500-2 3 2V11a8 8 0 0 0-8-8ZM9 11v1M15 11v1"/></svg><span></span></button><button id="bInv" aria-label="Devenir invisible, 10 secondes" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l16 16M9 6c7-3 13 6 13 6l-3 3M6 8c-3 2-4 4-4 4s6 9 13 6"/></svg><span></span></button><button id="bBoule" aria-label="Foncer" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="14" cy="12" r="7"/><path d="M2 8h4M1 12h4M2 16h4"/></svg><span></span></button><button id="bDisp" aria-label="Devenir invisible" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l16 16M9 6c7-3 13 6 13 6l-3 3M6 8c-3 2-4 4-4 4s6 9 13 6"/></svg><span></span></button></div>
   <div id="mic" hidden><i></i><span>Micro</span></div>
 </div>
 <section id="title" class="full">
@@ -86,14 +86,14 @@ input[type=range]{width:100%;height:40px;accent-color:#fff}label{display:grid;ga
 </section>
 <section id="shop" class="full" hidden>
   <h2>Boutique</h2><div id="solde"></div><div id="cartes"></div>
-  <small>Les tickets se gagnent en jouant. Il n’y a pas d’argent réel ici.</small><button id="fermer">Fermer</button>
+  <small>Chaque option s’utilise une fois.</small><button id="fermer">Fermer</button>
 </section>
 <section id="menu" class="full" hidden>
   <h2>Pause</h2>
   <label>Sensibilité du regard<input id="sens" type="range" min="0.4" max="2.2" step="0.1" value="1"></label>
   <label>Volume<input id="vol" type="range" min="0" max="1" step="0.05" value="0.9"></label>
   <label>Sensibilité du micro<input id="msens" type="range" min="0.5" max="2" step="0.1" value="1"></label>
-  <div class="ligne"><button id="back">Continuer</button><button id="micro2" class="alt">Activer le micro</button><button id="restart" class="alt">Quitter la séance</button></div>
+  <div class="ligne"><button id="back">Continuer</button><button id="image" class="alt"></button><button id="micro2" class="alt">Activer le micro</button><button id="restart" class="alt">Quitter la séance</button></div>
 </section>
 <section id="end" class="full" hidden>
   <h2 id="endT"></h2><p id="endP"></p><p id="score"></p>
