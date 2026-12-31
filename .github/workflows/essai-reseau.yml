@@ -1,5 +1,6 @@
 name: Essai du multijoueur entre deux machines
 on:
+  workflow_dispatch:
   push:
     branches: [claude/stoic-bohr-xd4cc5]
     paths: ['derniere-seance/relais.js', 'derniere-seance/reseau.js', 'derniere-seance/game.js', 'derniere-seance/atelier/essai-reseau.js', '.github/workflows/essai-reseau.yml']
