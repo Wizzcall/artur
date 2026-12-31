@@ -118,9 +118,9 @@ def clip(f, dur, out, deb=None):
     sh('-ss', deb, '-i', f, *e, '-filter_complex', v, '-map', '[v]', '-map', '[a]', '-c:v', 'libx264', '-crf', 15, '-preset', 'veryfast', '-c:a', 'pcm_s16le', '-t', dur, out)
 def ease(x): return x*x*(3-2*x)
 def reverse(f, dur, out, deb=None):
-    """« Smooth reverse » : élan 5x qui se fige au ralenti 0,1x + zoom ease-out, puis retour arrière éclair avec flou de mouvement."""
+    """« Smooth reverse » : avance puis retour arrière en continu, zoom et flou de mouvement, sans image figée."""
     import cv2
-    n = max(1, round(dur/MESURE)); cyc = dur/n; L = 1.2; plat = T_(out, '_plat.mov'); clip(f, round(n*L+.2, 3), plat, deb)
+    n = max(1, round(dur/MESURE)); cyc = dur/n; P, G = 1.3, .45; plat = T_(out, '_plat.mov'); clip(f, round((n-1)*G+P+.2, 3), plat, deb)
     cap = cv2.VideoCapture(str(plat)); fr = []
     while True:
         ok, x = cap.read()
@@ -130,10 +130,10 @@ def reverse(f, dur, out, deb=None):
         p = min(max(p*FPS, 0), len(fr)-1.001); i = int(p); a = p-i
         return cv2.addWeighted(fr[i], 1-a, fr[i+1], a, 0) if a > .02 else fr[i]
     def etat(t):                                  # temps de sortie -> (instant source, zoom)
-        t = min(max(t, 0), dur-1e-4); k = int(t/cyc); u = (t-k*cyc)/cyc; A = .80
-        if k % 2: e = ease(u); return k*L+L*u, 1.0+.07*u          # un cycle sur deux : lecture fluide, pour respirer
-        if u < A: v = u/A; e = 1-(1-v)**3; return k*L+L*(.92*e+.08*v), 1+.20*e
-        v = (u-A)/(1-A); e = v**3; return k*L+L*(1-.85*e), 1.20-.20*e+.35*e*v
+        # jamais d'arrêt : avance, demi-tour net, retour arrière complet ; la relance tombe sur le temps fort
+        t = min(max(t, 0), dur-1e-4); k = int(t/cyc); u = (t-k*cyc)/cyc; A = .52; fin = G if k < n-1 else 0
+        if u < A: e = 1-(1-u/A)**1.35; return k*G+P*e, 1+.14*e
+        e = ((u-A)/(1-A))**1.35; return k*G+P-(P-fin)*e, 1.14-.14*e
     ff = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-', '-i', str(plat), '-map', '0:v', '-map', '1:a', '-af', f'apad,atrim=0:{dur}', '-c:v', 'libx264', '-crf', '15', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', '-c:a', 'pcm_s16le', '-t', str(dur), str(out)], stdin=subprocess.PIPE)
     for i in range(round(dur*FPS)):
         t = i/FPS; (p0, z0), (p1, z1) = etat(t), etat(t+.6/FPS); K = min(8, 1+int(abs(p1-p0)*FPS*1.5+abs(z1-z0)*60)); acc = np.zeros((H, W, 3), 'f4')
@@ -175,7 +175,7 @@ def main():
         g = ';'.join([fl(2, .45), fl(3, .55), fl(4, .8), f'[6:v]format=rgba,fade=out:st=1.1:d=0.25:alpha=1[e0]', '[7:v]format=rgba,fade=in:st=1.0:d=0.3:alpha=1[e1]',
             f"[0:v][1:v]overlay=0:0[a0]", f"[a0][5:v]overlay=x='{x1-W}-{x1-x0}*{E(.3, 1.6)}':y=980:eval=frame[a1]", '[a1][e0]overlay=0:0[a2]', '[a2][e1]overlay=0:0[a3]',
             f"[a3][l2]overlay=x='-70*{E(.45, .8)}':y=0:eval=frame[a4]", f"[a4][l3]overlay=x='-160*{E(.55, .9)}':y=0:eval=frame[a5]", f"[a5][l4]overlay=x='-90*{E(.8, .9)}':y=0:eval=frame,fps={FPS},settb=1/{FPS},format=yuv420p[v]"])
-        sh('-i', brut, *im(T/'frise.png'), *im(c[0]), *im(c[1]), *im(c[2]), *im(T/'trait.png'), *im(T/f'et{k0}.png'), *im(T/f'et{k1}.png'), '-i', ICI/'sons/whoosh.mp3', '-i', ICI/('sons/stade_joie.mp3' if tr or final else 'sons/foule_victoire.mp3'), '-filter_complex', g+f";[0:a]volume={a.ambiance}[s0];[8:a]aresample=48000,aformat=channel_layouts=stereo,volume=0.55[s1];[9:a]aresample=48000,aformat=channel_layouts=stereo,volume={0.55 if tr or final else 0.22},afade=in:d=0.5,afade=out:st={min(dur, 9)-1.5:.3f}:d=1.5[s2];[s0][s1][s2]amix=inputs=3:duration=first:normalize=0[a]", '-map', '[v]', '-map', '[a]', '-c:v', 'libx264', '-crf', 15, '-preset', 'veryfast', '-c:a', 'pcm_s16le', '-ar', 48000, '-t', dur, o)
+        sh('-i', brut, *im(T/'frise.png'), *im(c[0]), *im(c[1]), *im(c[2]), *im(T/'trait.png'), *im(T/f'et{k0}.png'), *im(T/f'et{k1}.png'), '-i', ICI/'sons/whoosh.mp3', '-i', ICI/('sons/stade_joie.mp3' if tr or final else 'sons/foule_victoire.mp3'), '-filter_complex', g+f";[0:a]volume={a.ambiance}[s0];[8:a]aresample=48000,aformat=channel_layouts=stereo,volume=0.42,apad=whole_len={round(2*MESURE*48000)},aloop=loop=-1:size={round(2*MESURE*48000)},adelay={int(MESURE*350)}:all=1,atrim=0:{dur}[s1];[9:a]aresample=48000,aformat=channel_layouts=stereo,volume={0.55 if tr or final else 0.22},afade=in:d=0.5,afade=out:st={min(dur, 9)-1.5:.3f}:d=1.5[s2];[s0][s1][s2]amix=inputs=3:duration=first:normalize=0[a]", '-map', '[v]', '-map', '[a]', '-c:v', 'libx264', '-crf', 15, '-preset', 'veryfast', '-c:a', 'pcm_s16le', '-ar', 48000, '-t', dur, o)
         print(n, p[4], '->', ', '.join(f.name for f in fs) or 'fond provisoire', flush=True); return o, dur
     with ThreadPoolExecutor(3) as ex: segs = list(ex.map(plan, [(i, p) for i, p in enumerate(PLANS) if not a.plans or p[0] in a.plans.split(',')]))
     manque.sort()
