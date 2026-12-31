@@ -1,0 +1,121 @@
+"""PSG 2026 — assemble l'intro + tes vidéos du PSG + fondus + textes + musique.
+
+  python montage.py                          -> version avec bruitages seuls
+  python montage.py --musique ma_musique.mp3 [--debut-musique 12.5]
+
+Mets tes vidéos dans clips/ : le nom commence par le numéro de l'emplacement
+(09.mp4, 09_marquinhos.mp4...). Plusieurs vidéos pour un même numéro = coupées à la suite.
+Pour partir d'un instant précis : 09_marquinhos@42.5.mp4 démarre à 42,5 s.
+Emplacement sans vidéo = fond animé provisoire."""
+import argparse, re, subprocess, tempfile
+from pathlib import Path
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont, ImageFilter
+
+ICI = Path(__file__).resolve().parent; FPS, W, H, XF = 30, 1920, 1080, .6
+# numéro, durée, date, titre, sous-titre, trophée ?
+PLANS = [
+    ("01", 3.8, "8 JANVIER",   "PSG – OM",                 "Ramos égalise à la 90e+4", 0),
+    ("02", 5.2, "TROPHÉE N°1", "TROPHÉE DES CHAMPIONS",    "2-2 · 4-1 aux tirs au but", 1),
+    ("03", 5.0, "8 FÉVRIER",   "PSG 5-0 OM",               "Le Classique à sens unique", 0),
+    ("04", 3.8, "MARS",        "CHELSEA BALAYÉ",           "5-2 · 3-0", 0),
+    ("05", 4.2, "14 AVRIL",    "ANFIELD SE TAIT",          "Liverpool 0-2 PSG · doublé de Dembélé", 0),
+    ("06", 5.0, "28 AVRIL",    "PSG 5-4 BAYERN",           "Demi-finale de folie", 0),
+    ("07", 5.8, "TROPHÉE N°2", "CHAMPIONS DE FRANCE",      "13 mai · 14e titre", 1),
+    ("08", 5.6, "30 MAI · BUDAPEST", "PSG – ARSENAL",      "1-1 · 4-3 aux tirs au but", 0),
+    ("09", 8.5, "TROPHÉE N°3", "CHAMPIONS D'EUROPE",       "Deux fois de suite", 1),
+    ("10", 5.0, "",            "PARIS EN FÊTE",            "", 0),
+    ("11", 6.0, "TROPHÉE N°4", "SUPERCOUPE D'EUROPE",      "12 août · PSG 2-1 Aston Villa", 1),
+    ("12", 4.0, "OCTOBRE",     "MAN CITY 2-4 PSG",         "", 0),
+    ("13", 4.4, "20 OCTOBRE",  "PSG 4-2 BARÇA",            "", 0),
+    ("14", 6.2, "TROPHÉE N°5", "COUPE INTERCONTINENTALE",  "16 décembre · PSG 2-0 Sundowns", 1),
+    ("15", 6.5, "",            "5 TROPHÉES. UNE ANNÉE.",   "2027, à nous.", 2),
+]
+def sh(*a): subprocess.run(['ffmpeg', '-v', 'error', '-y', *map(str, a)], check=True)
+def probe(f, e, *a): return subprocess.run(['ffprobe', '-v', 'error', *a, '-show_entries', e, '-of', 'csv=p=0', str(f)], capture_output=True, text=True).stdout.strip()
+def police(t, poids):
+    n = subprocess.run(['fc-match', '-f', '%{file}|%{index}', f'Inter Display:style={poids}'], capture_output=True, text=True).stdout.split('|')
+    f = ImageFont.truetype(n[0], t)
+    try: f.set_variation_by_name(poids)
+    except Exception: pass
+    return f
+def texte(p, out):
+    _, _, date, titre, sous, tr = p; im = Image.new('RGBA', (W, H)); d = ImageDraw.Draw(im)
+    lignes = [(date, 34, 'SemiBold', (240, 196, 92) if tr else (222, 230, 248), 7), (titre, 132 if tr == 2 else 116 if tr else 100, 'Black', (255, 255, 255), -2), (sous, 40, 'Medium', (232, 237, 248), 0)]
+    y = 480 if tr == 2 else 905
+    if tr != 2: y -= sum(int(t*1.18) for s, t, *_ in lignes if s)-60
+    for s, t, w, c, sp in lignes:
+        if not s: continue
+        f = police(t, w); L = sum(f.getlength(k)+sp for k in s)
+        x = (W-L)/2 if tr == 2 else 110
+        for k in s: d.text((x, y), k, font=f, fill=c); x += f.getlength(k)+sp
+        y += int(t*1.24)
+    o = im.split()[3].filter(ImageFilter.GaussianBlur(16)).point(lambda v: min(255, int(v*1.1)))
+    bas = np.zeros((H, W, 4), 'u1')
+    bas[..., 3] = (np.clip((np.linspace(0, 1, H)-.5)/.5, 0, 1)**1.4*165)[:, None] if tr != 2 else 90
+    b = Image.fromarray(bas); b.alpha_composite(Image.merge('RGBA', [Image.new('L', (W, H))]*3+[o])); b.alpha_composite(im); b.save(out)
+def fond(out, dur, tr, graine):
+    """Fond provisoire : lumières de stade floues, confettis dorés sur les trophées."""
+    import cv2
+    w, h = 960, 540; r = np.random.default_rng(graine); n = 46
+    x, y, v, ra, ph = r.uniform(0, w, n), r.uniform(0, h*.7, n), r.uniform(-9, 9, n), r.uniform(12, 44, n), r.uniform(0, 6, n)
+    C = np.float32([[.9, .28, .10], [.55, .16, .05], [.20, .10, .85], [1, .9, .8]])[r.choice(4, n, p=[.4, .25, .22, .13])]
+    m = 150 if tr else 0; cx, cy, cv, cp = r.uniform(0, w, m), r.uniform(-h, h, m), r.uniform(60, 150, m), r.uniform(0, 6, m)
+    ff = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{w}x{h}', '-r', str(FPS), '-i', '-', '-vf', f'scale={W}:{H}:flags=bicubic,noise=alls=5:allf=t', '-c:v', 'libx264', '-crf', '15', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', str(out)], stdin=subprocess.PIPE)
+    base = np.linspace(.03, .10, h)[:, None, None]*np.float32([1, .35, .15])
+    for i in range(int(dur*FPS)+3):
+        t = i/FPS; im = np.zeros((h, w, 3), 'f4')+base
+        for k in range(n):
+            l = np.zeros((h, w), 'f4') if False else None
+            a = .16*(.6+.4*np.sin(ph[k]+t*1.3)); X, Y, R = int(x[k]+v[k]*t), int(y[k]), int(ra[k])
+            x0, x1, y0, y1 = max(0, X-R-2), min(w, X+R+2), max(0, Y-R-2), min(h, Y+R+2)
+            if x1 <= x0: continue
+            q = np.zeros((y1-y0, x1-x0), 'f4'); cv2.circle(q, (X-x0, Y-y0), R, 1., -1, cv2.LINE_AA); im[y0:y1, x0:x1] += q[..., None]*C[k]*a
+        im = cv2.GaussianBlur(im, (0, 0), 1.4)
+        for k in range(m):
+            Y = (cy[k]+cv[k]*t) % (h+40)-20; X = cx[k]+14*np.sin(cp[k]+t*2); s = 2+cv[k]/50
+            cv2.ellipse(im, (int(X), int(Y)), (int(s+1), max(1, int(s*abs(np.sin(cp[k]+t*5))))), float(cp[k]*57+t*140), 0, 360, (.30, .68, .95) if k % 3 else (.9, .9, .9), -1, cv2.LINE_AA)
+        ff.stdin.write((np.clip(im, 0, 1)*255).astype('u1').tobytes())
+    ff.stdin.close(); ff.wait()
+def clip(f, dur, out):
+    """Met une vidéo au format 16:9 (verticale : fond flouté), étalonnée, à la durée voulue."""
+    m = re.search(r'@([\d.]+?)$', f.stem); deb = float(m[1]) if m else 0
+    w, h = map(int, probe(f, 'stream=width,height', '-select_streams', 'v:0').split('\n')[0].split(',')[:2])
+    g = 'eq=contrast=1.06:saturation=1.10,unsharp=5:5:.35,vignette=PI/6'
+    if w/h > 1.5: v = f'[0:v]scale={W}:{H}:force_original_aspect_ratio=increase:flags=lanczos,crop={W}:{H},{g}'
+    else: v = f'[0:v]split[a][b];[a]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},gblur=40,eq=brightness=-.18[a];[b]scale={W}:{H}:force_original_aspect_ratio=decrease:flags=lanczos[b];[a][b]overlay=(W-w)/2:(H-h)/2,{g}'
+    son = bool(probe(f, 'stream=index', '-select_streams', 'a:0')); e = [] if son else ['-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo']
+    v += f',fps={FPS},setsar=1,tpad=stop_mode=clone:stop_duration={dur},trim=0:{dur},setpts=PTS-STARTPTS,format=yuv420p[v];[{0 if son else 1}:a]aresample=48000,aformat=channel_layouts=stereo,apad,atrim=0:{dur},asetpts=PTS-STARTPTS[a]'
+    sh('-ss', deb, '-i', f, *e, '-filter_complex', v, '-map', '[v]', '-map', '[a]', '-c:v', 'libx264', '-crf', 15, '-preset', 'veryfast', '-c:a', 'pcm_s16le', '-t', dur, out)
+def main():
+    a = argparse.ArgumentParser(); a.add_argument('--musique'); a.add_argument('--debut-musique', type=float, default=0)
+    a.add_argument('--ambiance', type=float, default=.35, help='volume du son des vidéos (0 à 1)'); a.add_argument('--sortie', default=str(ICI/'PSG_2026_LE_FILM.mp4')); a = a.parse_args()
+    T = Path(tempfile.mkdtemp()); segs = []; manque = []
+    fichiers = sorted(f for f in (ICI/'clips').glob('*') if f.suffix.lower() in ('.mp4', '.mov', '.mkv', '.webm', '.m4v'))
+    for i, p in enumerate(PLANS):
+        n, dur, tr = p[0], p[1], p[5]; fs = [f for f in fichiers if re.match(n+r'(?!\d)', f.stem)]; brut = T/f'{n}_b.mov'
+        if fs:
+            for j, f in enumerate(fs): clip(f, round(dur/len(fs), 3), T/f'{n}_{j}.mov')
+            (T/'l.txt').write_text(''.join(f"file '{T}/{n}_{j}.mov'\n" for j in range(len(fs)))); sh('-f', 'concat', '-safe', 0, '-i', T/'l.txt', '-c', 'copy', brut)
+        else:
+            manque.append(n); fond(T/f'{n}_f.mp4', dur, tr, i); sh('-i', T/f'{n}_f.mp4', '-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo', '-c:v', 'copy', '-c:a', 'pcm_s16le', '-t', dur, brut)
+        texte(p, T/f'{n}.png'); o = T/f'{n}.mov'; fin = dur-XF-.35
+        sh('-i', brut, '-loop', 1, '-framerate', FPS, '-t', dur, '-i', T/f'{n}.png', '-filter_complex', f"[1:v]format=rgba,fade=in:st={XF*.7}:d=.45:alpha=1,fade=out:st={fin}:d=.4:alpha=1[t];[0:v][t]overlay=0:0:shortest=0,fps={FPS},settb=1/{FPS},format=yuv420p[v]", '-map', '[v]', '-map', '0:a', '-c:v', 'libx264', '-crf', 14, '-preset', 'veryfast', '-c:a', 'copy', '-t', dur, o)
+        segs.append((o, dur)); print(n, p[3], '->', ', '.join(f.name for f in fs) or 'fond provisoire', flush=True)
+    intro = ICI/'intro.mp4'; di = float(probe(intro, 'format=duration')); L = [(intro, di)]+segs
+    cmd, g = [], []; 
+    for f, _ in L: cmd += ['-i', f]
+    v, s, t = '[0:v]', '[0:a]', di
+    g.append(f'[0:a]aresample=48000,aformat=channel_layouts=stereo[s0]'); s = '[s0]'
+    for i, (_, d) in enumerate(L[1:], 1):
+        # fondu enchaîné partout ; fondu par le blanc quand un trophée est soulevé
+        tr = 'fadewhite' if PLANS[i-1][5] == 1 else 'fade'
+        g.append(f'[{i}:a]volume={a.ambiance}[b{i}]'); g.append(f'{v}[{i}:v]xfade=transition={tr}:duration={XF}:offset={t-XF:.3f}[v{i}]'); g.append(f'{s}[b{i}]acrossfade=d={XF}[s{i}]'); v, s = f'[v{i}]', f'[s{i}]'; t += d-XF
+    g.append(f'{v}fade=out:st={t-1.6}:d=1.5,format=yuv420p[V]')
+    if a.musique:
+        cmd += ['-ss', a.debut_musique, '-i', a.musique]
+        g.append(f'[{len(L)}:a]aresample=48000,aformat=channel_layouts=stereo,loudnorm=I=-15:TP=-1.5,aresample=48000,adelay={int((di-.6)*1000)}:all=1,afade=in:st={di-.6}:d=.5,afade=out:st={t-3}:d=2.9[m];{s}[m]amix=inputs=2:duration=first:normalize=0,alimiter=limit=.95[A]')
+    else: g.append(f'{s}afade=out:st={t-2}:d=1.9[A]')
+    sh(*cmd, '-filter_complex', ';'.join(g), '-map', '[V]', '-map', '[A]', '-c:v', 'libx264', '-crf', 19, '-preset', 'medium', '-c:a', 'aac', '-b:a', '256k', '-movflags', '+faststart', '-t', f'{t:.3f}', a.sortie)
+    print(f'{a.sortie} — {t:.1f} s — emplacements sans vidéo : {", ".join(manque) or "aucun"}')
+if __name__ == '__main__': main()
