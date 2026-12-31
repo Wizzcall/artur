@@ -283,6 +283,47 @@ function I.fondu()
 	rideau.BackgroundTransparency = 0
 	Style.animer(rideau, 0.45, { BackgroundTransparency = 1 })
 end
+-- Volet télé : deux bandes aux couleurs du club traversent l'écran, l'écusson au centre. Rend la main quand tout est caché.
+local volet = cadre(gui, { Name = "Volet", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 25, Visible = false, ClipsDescendants = true })
+local bandes = {}
+for i = 1, 3 do
+	bandes[i] = cadre(volet, { Name = "Bande" .. i, AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromScale(1.5, 1.7), Rotation = 14, ZIndex = 25 + i })
+end
+local voletBlason = Style.blason(volet, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.34, 0.34), ZIndex = 30 })
+creer("UIAspectRatioConstraint", { AspectRatio = 1 }, voletBlason)
+local nVolet = 0
+function I.volet(eq)
+	nVolet += 1
+	local n = nVolet
+	local c1, c2 = Style.couleurs(eq or 1)
+	bandes[1].BackgroundColor3, bandes[2].BackgroundColor3, bandes[3].BackgroundColor3 = c2, c1, Style.Nuit
+	Style.mettreBlason(voletBlason, Style.club(workspace:GetAttribute("Club" .. (eq or 1))).id)
+	volet.Visible = true
+	voletBlason.Size = UDim2.fromScale(0, 0)
+	for i, x in bandes do
+		x.Position = UDim2.fromScale(-1.2, 0.5)
+		task.delay((i - 1) * 0.07, Style.animer, x, 0.3, { Position = UDim2.fromScale(0.5, 0.5) })
+	end
+	Style.animer(voletBlason, 0.42, { Size = UDim2.fromScale(0.34, 0.34) }, Enum.EasingStyle.Back)
+	task.wait(0.46)
+	task.delay(0.22, function()
+		if n ~= nVolet then
+			return
+		end
+		Style.animer(voletBlason, 0.18, { Size = UDim2.fromScale(0, 0) })
+		for i, x in bandes do
+			task.delay((3 - i) * 0.07, Style.animer, x, 0.32, { Position = UDim2.fromScale(2.2, 0.5) })
+		end
+		task.wait(0.5)
+		if n == nVolet then
+			volet.Visible = false
+		end
+	end)
+end
+-- Passer une scène
+I.passer = Style.bouton(gui, { Name = "Passer", AnchorPoint = Vector2.new(0.5, 1), Position = U(0.5, 0, 1, -14), Size = O(150, 32), Visible = false, ZIndex = 13 }, T("PASSER") .. "  »", 15, Style.Nuit, Style.Blanc)
+I.passer.BackgroundTransparency, I.passer.Mot.ZIndex = 0.25, 14
+Style.contour(I.passer, Style.Blanc, 1, 0.5)
 -- Pièces gagnées : « +60 » qui monte
 function I.gain(n)
 	local t = texte(gui, { Name = "Gain", AnchorPoint = Vector2.new(1, 0), Position = U(1, -20, 0, 62), Size = O(120, 28), FontFace = Style.Titre, TextSize = 26, TextColor3 = Style.Or, TextXAlignment = Enum.TextXAlignment.Right, Text = "+" .. n, ZIndex = 11 })
@@ -293,7 +334,7 @@ function I.gain(n)
 end
 
 ------------------------------------------------ fiche avant-match et bilan
-local affiche = cadre(gui, { Name = "Affiche", AnchorPoint = Vector2.new(0.5, 1), Position = U(0.5, 0, 1, -26), Size = O(560, 112), BackgroundTransparency = 1, Visible = false, ZIndex = 9 })
+local affiche = cadre(gui, { Name = "Affiche", AnchorPoint = Vector2.new(0.5, 1), Position = U(0.5, 0, 1, -58), Size = O(560, 112), BackgroundTransparency = 1, Visible = false, ZIndex = 9 })
 local cotes = {}
 for eq = 1, 2 do
 	local g = eq == 1

@@ -76,11 +76,56 @@ local function trouver(m)
 	end
 	return l
 end
+-- Le poids du corps : on se penche dans les virages, en avant au démarrage, en arrière au freinage
+local allures = setmetatable({}, { __mode = "k" })
+function Gestes.redresser(m)
+	local a = allures[m]
+	if a then
+		if a.j and a.j.Parent then
+			ecrire(a.j, a.o)
+		end
+		allures[m] = nil
+	end
+end
+function Gestes.pencher(m, dt)
+	local r = m:FindFirstChild("HumanoidRootPart")
+	if not r or actifs[m] or dt <= 0 then
+		return
+	end
+	local a, ici = allures[m], r.CFrame.Position
+	if not a then
+		local p = m:FindFirstChild("LowerTorso")
+		local j = p and p:FindFirstChild("Root")
+		local o = j and lire(j)
+		if o then
+			allures[m] = { j = j, o = o, p = ici, v = Vector3.zero, a = Vector3.zero, x = 0, z = 0 }
+		end
+		return
+	end
+	local d = (ici - a.p) * Vector3.new(1, 0, 1)
+	a.p = ici
+	if d.Magnitude > 4 then -- replacé d'un coup : on repart droit
+		a.v, a.a = Vector3.zero, Vector3.zero
+		return
+	end
+	local v = a.v:Lerp(d / dt, math.min(1, dt * 9))
+	a.a = a.a:Lerp((v - a.v) / dt, math.min(1, dt * 5))
+	a.v = v
+	local l = r.CFrame:VectorToObjectSpace(a.a)
+	local k = math.min(1, dt * 8)
+	a.x += (math.clamp(l.Z * 0.42, -13, 12) - math.clamp(v.Magnitude - 16, 0, 6) - a.x) * k
+	a.z += (math.clamp(-l.X * 0.5, -17, 17) - a.z) * k
+	if math.abs(a.x - (a.ex or 99)) + math.abs(a.z - (a.ez or 99)) > 0.6 then
+		a.ex, a.ez = a.x, a.z
+		ecrire(a.j, a.o * CFrame.Angles(math.rad(a.x), 0, math.rad(a.z)))
+	end
+end
 function Gestes.jouer(m, nom, sens)
 	if not m or not (Gestes.Liste[nom] or nom == "Plongeon") then
 		return
 	end
 	local e = actifs[m]
+	Gestes.redresser(m)
 	if not e then
 		e = { joints = trouver(m) }
 		actifs[m] = e

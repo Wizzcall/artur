@@ -121,6 +121,14 @@ end
 
 ------------------------------------------------ tribunes : chaque rangée fait le tour complet, coins compris
 local X0, Z0 = W + 22, L + 28
+-- Une rangée de supporters : les personnes, puis leurs maillots en blanc que chaque téléphone teinte aux couleurs du club
+local function supporters(q, i, decalage, camp)
+	local k = i % 3 + 1
+	q:SetAttribute("Club", camp)
+	q:SetAttribute("Rang", i)
+	texture(q, Enum.NormalId.Front, Images.Gens[k], 17.2, 4.3, { OffsetStudsU = decalage, Color3 = rgb(214, 216, 222), Name = "Gens" })
+	texture(q, Enum.NormalId.Front, Images.Maillots[k], 17.2, 4.3, { OffsetStudsU = decalage, Name = "Maillots", ZIndex = 2 })
+end
 local function anneau(i, y, recul, prof, haut, couleur, public)
 	local x, z = X0 + recul, Z0 + recul
 	local dx, dz = X0 - 14, Z0 - 14 -- longueur droite, avant le coin
@@ -128,7 +136,7 @@ local function anneau(i, y, recul, prof, haut, couleur, public)
 		piece(V(long, haut, prof + 0.4), cf * CFrame.new(0, y - haut / 2, prof / 2), couleur, M.Concrete, { CastShadow = false, Name = "Gradin" })
 		if public then
 			local q = piece(V(long, 4.3, 0.1), cf * CFrame.new(0, y + 2.1, prof * 0.45), BLANC, nil, { Transparency = 1, CastShadow = false, Name = "Public" })
-			texture(q, Enum.NormalId.Front, Images.Foule[(i + math.floor(long)) % 3 + 1], 17.2, 4.3, { OffsetStudsU = (i * 6.3 + long) % 17, Color3 = rgb(196, 198, 206) })
+			supporters(q, i + math.floor(long), (i * 6.3 + long) % 17.2, 1)
 		end
 	end
 	-- Repère local : -Z vers le terrain
@@ -145,7 +153,7 @@ local function anneau(i, y, recul, prof, haut, couleur, public)
 			piece(V(long + 2.4, haut, prof * 1.6), CFrame.lookAt(c, c + n) * CFrame.new(0, y - haut / 2 - 0.02, prof * 0.8), couleur, M.Concrete, { CastShadow = false, Name = "Gradin" })
 			if public then
 				local q = piece(V(long, 4.3, 0.1), CFrame.lookAt(c, c + n) * CFrame.new(0, y + 2.1, prof * 0.45), BLANC, nil, { Transparency = 1, CastShadow = false, Name = "Public" })
-				texture(q, Enum.NormalId.Front, Images.Foule[i % 3 + 1], 17.2, 4.3, { OffsetStudsU = (i * 9.1) % 17, Color3 = rgb(196, 198, 206) })
+				supporters(q, i, (i * 9.1) % 17.2, if s * t > 0 and s > 0 then 2 else 1) -- un coin pour les visiteurs
 			end
 		end
 	end

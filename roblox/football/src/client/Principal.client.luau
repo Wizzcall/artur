@@ -409,7 +409,7 @@ task.spawn(function()
 	end
 	for _, p in stade:GetDescendants() do
 		if p.Name == "Public" then
-			table.insert(public, { p = p, cf = p.CFrame, d = #public * 2.39996 })
+			table.insert(public, { p = p, cf = p.CFrame, d = #public * 2.39996, m = p:FindFirstChild("Maillots"), eq = p:GetAttribute("Club"), k = p:GetAttribute("Rang") or 0 })
 		elseif p.Name == "Pub" and p:IsA("BasePart") then
 			table.insert(panneaux, { i = p.SurfaceGui.Image, k = p:GetAttribute("Rang") })
 		elseif p.Name == "Filet" then
@@ -457,6 +457,59 @@ local function ambiance(t, dt)
 		end
 	end
 end
+-- Les tribunes portent les couleurs des deux clubs du jour
+local tribunesDe = nil
+local function habillerTribunes()
+	local cle = tostring(workspace:GetAttribute("Club1")) .. tostring(workspace:GetAttribute("Club2")) .. tostring(workspace:GetAttribute("Kit2")) .. #public
+	if cle == tribunesDe then
+		return
+	end
+	tribunesDe = cle
+	for _, x in public do
+		if x.m then
+			local c1, c2 = Style.couleurs(x.eq or 1)
+			x.m.Color3 = if x.k % 4 == 3 then c2 else c1
+		end
+	end
+end
+-- Allège l'image quand le téléphone peine, et ne dessine pas ce qui est trop loin pour être vu
+local niveau, lent, moyenne, dernierTri = 0, 0, 60, 0
+local reglages = setmetatable({}, { __mode = "k" })
+local function alleger(t, dt)
+	moyenne += (1 / math.max(dt, 0.001) - moyenne) * math.min(1, dt)
+	if t < dernierTri + 0.5 then
+		return
+	end
+	dernierTri = t
+	lent = if moyenne < 33 then lent + 0.5 else math.max(0, lent - 0.25)
+	if lent > 4 and niveau < 2 then
+		niveau, lent = niveau + 1, 0
+		if niveau == 2 then
+			game:GetService("Lighting").GlobalShadows = false
+		end
+	end
+	local oeil = cam.CFrame.Position
+	for _, m in workspace:GetChildren() do
+		local r = m:IsA("Model") and m:FindFirstChild("Tenue") and m:FindFirstChild("HumanoidRootPart")
+		if r then
+			local d = (r.CFrame.Position - oeil).Magnitude
+			local bord = m:GetAttribute("Bord")
+			local etat = (if d < (if niveau == 0 then 95 else 45) then 1 else 0) + (if bord and (d > 190 or niveau == 2) then 2 else 0)
+			if reglages[m] ~= etat then
+				reglages[m] = etat
+				for _, p in m.Tenue:GetChildren() do
+					if p:IsA("BasePart") then
+						if p:GetAttribute("Ombre") == nil then
+							p:SetAttribute("Ombre", p.CastShadow)
+						end
+						p.CastShadow = etat % 2 == 1 and p:GetAttribute("Ombre")
+						p.LocalTransparencyModifier = if etat >= 2 then 1 else 0
+					end
+				end
+			end
+		end
+	end
+end
 local function secouerFilet(p)
 	for _, f in filets do
 		if (f.cf.Position - p).Magnitude < 24 then
@@ -483,6 +536,13 @@ end
 
 ------------------------------------------------ messages de l'arbitre
 local arretFilm = 0
+local passe = false -- la scène en cours est passée
+I.passer.Activated:Connect(function()
+	jouer("Clic", 0.4)
+	passe = true
+	I.passer.Visible = false
+	Action:FireServer("Passer")
+end)
 local dansLeBut = nil
 local derniereFaute = nil
 local plan = 0 -- gros plan sur l'arbitre jusque-là
@@ -557,6 +617,12 @@ local RECUS = {
 		local m = workspace:FindFirstChild("Arbitre")
 		if m then
 			Gestes.jouer(m, a.g, 1)
+		end
+	end,
+	Juge = function(i)
+		local m = workspace:FindFirstChild("Juge" .. i)
+		if m then
+			Gestes.jouer(m, "HorsJeu", 1)
 		end
 	end,
 	HorsJeu = function(h)
@@ -640,6 +706,14 @@ local RECUS = {
 		confettis(V(0, 0, ou.Z - math.sign(ou.Z) * 8), c.c1, c.c2)
 		I.but(b, 3.4)
 		-- Le buteur fête, ses partenaires aussi, les autres baissent la tête
+		task.delay(0.6, function() -- sur le banc aussi
+			for i = 1, 2 do
+				local m = workspace:FindFirstChild("Entraineur" .. i)
+				if m then
+					Gestes.jouer(m, if i == b.eq then "Bras" else "Deception", 1)
+				end
+			end
+		end)
 		task.delay(0.9, function()
 			for id = 1, 2 * Config.Joueurs do
 				local m = corps(id)
@@ -657,13 +731,16 @@ local RECUS = {
 		end)
 		task.delay(3.7, function()
 			if phase() == "But" and dansLeBut == b and not Menu.ouvert then
-				I.fondu()
+				passe = false
+				I.volet(b.eq)
 				I.coin.Visible = true
 				Ralenti.jouer(quand, corps, function()
-					return phase() == "But" and not Menu.ouvert
+					return phase() == "But" and not Menu.ouvert and not passe
 				end, ou)
 				I.coin.Visible = false
-				I.fondu()
+				if phase() == "But" then
+					I.volet(b.eq)
+				end
 			end
 		end)
 	end,
@@ -733,6 +810,7 @@ end)
 ------------------------------------------------ chaque image
 local vue = Vector2.zero
 local debutPresentation = nil
+local dernierePhase = nil
 local derniereSeconde, derniereRadar = 0, 0
 RunService.RenderStepped:Connect(function(dt)
 	local t = os.clock()
@@ -751,12 +829,26 @@ RunService.RenderStepped:Connect(function(dt)
 		Ralenti.enregistrer(corps)
 	end
 	Gestes.image()
+	if not Ralenti.actif then
+		for id = 1, 2 * Config.Joueurs do
+			local m = corps(id)
+			local r = m and m:FindFirstChild("HumanoidRootPart")
+			if r and (r.CFrame.Position - cam.CFrame.Position).Magnitude < 130 then
+				Gestes.pencher(m, dt)
+			end
+		end
+	end
+	alleger(t, dt)
 	ambiance(t, dt)
 	local c, r = perso()
 	local place, ph = maPlace(), phase()
 	local surTerrain = place > 0 and r ~= nil and not Menu.ouvert
 	I.toile.Visible = surTerrain and enJeu()
 	I.affiche(ph == "Presentation" and not Menu.ouvert)
+	if ph ~= dernierePhase then
+		dernierePhase, passe = ph, false
+	end
+	I.passer.Visible = place > 0 and not Menu.ouvert and not passe and (ph == "Presentation" or ph == "MiTemps" or ph == "But" and Ralenti.actif)
 	if ph ~= "Presentation" then
 		debutPresentation = nil
 	end
@@ -863,6 +955,7 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 	if t > derniereSeconde + 0.25 then
 		derniereSeconde = t
+		habillerTribunes()
 		I.tableau()
 		I.pieces.Text = Menu.milliers(moi:GetAttribute("Pieces") or 0)
 		for _, e in ecrans do
@@ -883,7 +976,7 @@ end)
 local function suivrePlace()
 	if maPlace() > 0 then
 		Menu.ouvrir(false)
-		I.fondu()
+		task.spawn(I.volet, monEquipe())
 		Camera.versBut(sensDe(monEquipe()))
 		Camera.couper()
 		elan, endurance, sprint, ruee, sol = Vector3.zero, 1, false, nil, 0

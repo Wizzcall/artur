@@ -128,6 +128,50 @@ function Equipes.carton(m, couleur)
 	c.Parent = m
 end
 
+-- Drapeau du juge de touche
+function Equipes.drapeau(m, couleur)
+	local main = m:FindFirstChild("RightHand")
+	if not main then
+		return
+	end
+	for _, x in { { Vector3.new(0.07, 2.1, 0.07), CFrame.new(0, -0.9, -0.1), rgb(235, 235, 235) }, { Vector3.new(0.04, 0.8, 1), CFrame.new(0, -1.5, -0.65), couleur } } do
+		local p = Instance.new("Part")
+		p.Name, p.Size, p.Color, p.Material = "Drapeau", x[1], x[3], Enum.Material.SmoothPlastic
+		p.CanCollide, p.CanTouch, p.CanQuery, p.Massless = false, false, false, true
+		p.CFrame = main.CFrame * x[2]
+		local w = Instance.new("Weld")
+		w.Part0, w.Part1, w.C0, w.Parent = main, p, x[2], p
+		p.Parent = m
+	end
+end
+-- Ceux du bord : entraîneur debout, remplaçants assis. Ils ne bougent pas, donc ne coûtent presque rien.
+function Equipes.asseoir(m)
+	if m:GetAttribute("Assis") then
+		return
+	end
+	m:SetAttribute("Assis", true)
+	for _, x in { { "LeftUpperLeg", "LeftHip", 84 }, { "RightUpperLeg", "RightHip", 84 }, { "LeftLowerLeg", "LeftKnee", -84 }, { "RightLowerLeg", "RightKnee", -84 }, { "LeftUpperArm", "LeftShoulder", 34 }, { "RightUpperArm", "RightShoulder", 34 }, { "LeftLowerArm", "LeftElbow", 34 }, { "RightLowerArm", "RightElbow", 34 } } do
+		local p = m:FindFirstChild(x[1])
+		local j = p and p:FindFirstChild(x[2])
+		if j and j:IsA("Motor6D") then
+			j.C0 *= CFrame.Angles(math.rad(x[3]), 0, 0)
+		elseif j and j:IsA("AnimationConstraint") and j.Attachment0 then
+			j.Attachment0.CFrame *= CFrame.Angles(math.rad(x[3]), 0, 0)
+		end
+	end
+end
+function Equipes.bord(i, nom)
+	local m = if Corps.pret() then Equipes.robot(i) else nil
+	if not m then
+		return nil
+	end
+	m.Name = nom
+	m:SetAttribute("Bord", true)
+	m:FindFirstChildOfClass("Humanoid").DisplayName = ""
+	m.HumanoidRootPart.Anchored = true
+	return m
+end
+
 -- Met l'avatar d'une vraie personne en tenue : sa tête et ses cheveux, le corps de tout le monde
 function Equipes.normaliser(perso)
 	local h = perso:FindFirstChildOfClass("Humanoid")

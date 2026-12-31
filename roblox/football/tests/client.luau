@@ -143,6 +143,22 @@ do -- la calibration remet chaque pièce à sa place exacte
 end
 verifier("poste de buteur pris", a:GetAttribute("Place") == 11 and a.Character:GetAttribute("Num") == 11 and not menu.Enabled)
 ecran("presentation")
+T.avancer(0.8)
+do
+	local d, bord = nil, 0
+	for _, x in ws.Stade:GetDescendants() do if x.Name == "Maillots" and x.Parent:GetAttribute("Club") == 1 and x.Parent:GetAttribute("Rang") % 4 ~= 3 then d = x end end
+	local vert = T.require(T.jeu:GetService("ReplicatedStorage").Shared.Clubs).parId.FR2SOR.c1
+	verifier("tribunes aux couleurs du club", d ~= nil and math.abs(d.Color3.R - vert.R) + math.abs(d.Color3.G - vert.G) < 0.01)
+	for _, m in ws:GetChildren() do if m:GetAttribute("Bord") and m:FindFirstChild("Tenue") then bord += 1 end end
+	verifier("deux entraîneurs et six remplaçants (" .. bord .. ")", bord == 8)
+	local g = ws.Remplacant11.LeftUpperLeg:FindFirstChild("LeftHip")
+	verifier("remplaçants assis", g ~= nil and g.C0.LookVector.Y > 0.9)
+	verifier("deux juges avec drapeau", ws:FindFirstChild("Juge1") ~= nil and ws.Juge1:FindFirstChild("Drapeau") ~= nil and ws:FindFirstChild("Juge2") ~= nil)
+	verifier("bouton pour passer la présentation", jeu.Passer.Visible)
+	jeu.Passer.Activated:Fire()
+	T.avancer(0.6)
+	verifier("présentation passée", ws:GetAttribute("Phase") ~= "Presentation" and not jeu.Passer.Visible)
+end
 T.avancer(12, function() return ws:GetAttribute("Phase") == "Jeu" end)
 T.avancer(0.3)
 local moi = a.Character
@@ -232,6 +248,9 @@ J:FireAllClients("Carton", { n = 9, nom = "Moretti", eq = 2, c = "Rouge", deux =
 verifier("carton affiché", jeu.Carton.Visible and jeu.Carton.Mot.Text == "DEUXIÈME JAUNE" and jeu.Carton.Premier.Visible)
 ecran("carton") T.avancer(3)
 J:FireAllClients("Video") T.avancer(1) J:FireAllClients("Verdict", true) J:FireAllClients("Defi", 200) J:FireAllClients("Attente", "PARIS") T.avancer(0.5)
+J:FireAllClients("Juge", 1) J:FireAllClients("HorsJeu", { n = 3, nom = "Petrov", eq = 1 }) T.avancer(0.5)
+verifier("hors-jeu annoncé", jeu.Bandeau.Grand.Text == "HORS-JEU")
+verifier("les juges suivent la ligne de touche", math.abs(math.abs(ws.Juge1.HumanoidRootPart.CFrame.Position.X) - 111.2) < 3)
 verifier("aucune erreur d'arbitrage", T.erreurs == 0)
 local arb = ws:FindFirstChild("Arbitre")
 verifier("l'arbitre court sur le terrain, en tenue", arb ~= nil and arb:FindFirstChild("Tenue") ~= nil and math.abs(arb.HumanoidRootPart.CFrame.Position.X) < 125)

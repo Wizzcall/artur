@@ -73,6 +73,12 @@ function Ralenti.jouer(but, corps, encore, but3d)
 		return
 	end
 	Ralenti.actif = true
+	for id = 1, 2 * Config.Joueurs do
+		local m = corps(id)
+		if m then
+			Gestes.redresser(m)
+		end
+	end
 	local doubles, caches = {}, {}
 	local ok, err = pcall(function()
 		for id = 1, 2 * Config.Joueurs do

@@ -369,7 +369,31 @@ local function montrerCarton(p, c)
 		p.sort = M.t + Config.Arbitre.carton - 0.2
 	end
 end
+-- Juges de touche, entraîneurs et remplaçants
+local bord = { juges = {}, coachs = {}, banc = {} }
+local function bougerJuges()
+	for i, m in bord.juges do
+		local r, h = m:FindFirstChild("HumanoidRootPart"), m:FindFirstChildOfClass("Humanoid")
+		if r and h then
+			-- Chacun sa moitié : à hauteur du dernier défenseur, ou de la balle
+			local s = if i == 1 then 1 else -1
+			local eq = if M.sens(1) == s then 1 else 2
+			local z = math.max(2, b.p.Z * s, M.ligneHorsJeu(eq) * s)
+			local ici = r.CFrame.Position * plat
+			local d = V((W + 3.2) * s, 0, math.min(z, L) * s) - ici
+			if d.Magnitude < 1.6 or M.t < (bord.leve or 0) then
+				h:Move(Vector3.zero, false)
+				r.CFrame = r.CFrame:Lerp(CFrame.lookAt(r.CFrame.Position, r.CFrame.Position + V(-s, 0, 0)), 0.2)
+			else
+				h.WalkSpeed = math.clamp(d.Magnitude * 1.4, 5, 20)
+				h:Move(d.Unit, false)
+			end
+		end
+	end
+end
 function signaler(p)
+	bord.leve = M.t + 2.2
+	dire("Juge", if M.sens(p.eq) == 1 then 1 else 2)
 	dire("HorsJeu", { n = p.id, nom = p.nom, eq = p.eq })
 	direArbitre("HorsJeu", 2, nil)
 	remise("CoupFranc", 3 - p.eq, V(math.clamp(p.pos.X, -W + 3, W - 3), 0, p.pos.Z), 2)
@@ -881,6 +905,7 @@ RunService.Heartbeat:Connect(function()
 		executerRemise()
 	end
 	bougerArbitre()
+	bougerJuges()
 	if M.phase == "Jeu" or M.phase == "Arret" then
 		temps += dt
 		if t > repartition then
@@ -1088,6 +1113,10 @@ Action.OnServerEvent:Connect(function(j, quoi, a, c)
 		if j.Character then
 			j.Character:Destroy()
 		end
+	elseif quoi == "Passer" then
+		if M.votes then
+			M.votes[j] = true
+		end
 	elseif quoi == "Club" then
 		if type(a) == "string" and Clubs.parId[a] then
 			Donnees.club(j, a)
@@ -1210,6 +1239,25 @@ local function choisirClubs()
 		workspace:SetAttribute("Kit" .. eq, tenues[eq].kit)
 	end
 end
+-- Une pause que tout le monde peut passer
+local function pause(s)
+	M.votes = {}
+	local fin = os.clock() + s
+	while os.clock() < fin do
+		local humains, pour = 0, 0
+		for _, p in M.joueurs do
+			if p.joueur then
+				humains += 1
+				pour += if M.votes[p.joueur] then 1 else 0
+			end
+		end
+		if humains > 0 and pour >= humains then
+			break
+		end
+		task.wait(0.15)
+	end
+	M.votes = nil
+end
 local function match()
 	choisirClubs()
 	scores, camp = { 0, 0 }, 1
@@ -1227,6 +1275,18 @@ local function match()
 		Equipes.tenueArbitre(arbitre.m, { tenues[1].c1, tenues[2].c1 })
 		arbitre.m:PivotTo(CFrame.lookAt(V(0, arbitre.haut, 0), V(-W, arbitre.haut, 0)))
 	end
+	for i, m in bord.juges do
+		local s = if i == 1 then 1 else -1
+		Equipes.tenueArbitre(m, { tenues[1].c1, tenues[2].c1 })
+		m:PivotTo(CFrame.lookAt(V((W + 3.2) * s, arbitre.haut, 20 * s), V(0, arbitre.haut, 20 * s)))
+	end
+	for _, x in bord.banc do
+		Corps.vetir(x.m, { kit = tenues[x.eq].kit, tete = x.tete, crampon = "Origine" })
+		Equipes.asseoir(x.m) -- après la tenue, qui remet le squelette debout
+	end
+	for _, m in bord.coachs do
+		Equipes.tenueArbitre(m, { tenues[1].c1, tenues[2].c1, Color3.new(1, 0.9, 0.1) })
+	end
 	phase("Presentation")
 	diffuser("Pose")
 	for _, p in M.joueurs do
@@ -1237,12 +1297,12 @@ local function match()
 			figer(p, true)
 		end
 	end
-	task.wait(Config.Pauses.Presentation)
+	pause(Config.Pauses.Presentation)
 	local premier = math.random(1, 2)
 	periode(1, Config.MiTemps, premier)
 	phase("MiTemps")
 	dire("MiTemps", { scores[1], scores[2] })
-	task.wait(Config.Pauses.MiTemps)
+	pause(Config.Pauses.MiTemps)
 	camp = -1
 	workspace:SetAttribute("Camp", camp)
 	periode(2, Config.MiTemps, 3 - premier)
@@ -1288,6 +1348,29 @@ creerPlaces()
 arbitre.m = Equipes.arbitre({ Clubs.Tous[1].c1, Clubs.Tous[2].c1 })
 if arbitre.m then
 	arbitre.haut = arbitre.m:FindFirstChildOfClass("Humanoid").HipHeight + arbitre.m.HumanoidRootPart.Size.Y / 2 + 0.05
+end
+if arbitre.m then
+	for i = 1, 2 do
+		local m = Equipes.arbitre({ Clubs.Tous[1].c1, Clubs.Tous[2].c1 })
+		if m then
+			m.Name = "Juge" .. i
+			Equipes.drapeau(m, Color3.fromRGB(255, 196, 0))
+			bord.juges[i] = m
+		end
+		local cote = CFrame.lookAt(V(-W - 15, 0, if i == 1 then -46 else 46), V(0, 0, if i == 1 then -46 else 46))
+		local c = Equipes.bord(30 + i, "Entraineur" .. i)
+		if c then
+			c:PivotTo(cote * CFrame.new(3, arbitre.haut, -7))
+			bord.coachs[i] = c
+		end
+		for k = -1, 1 do
+			local a = Equipes.bord(33 + i * 3 + k, "Remplacant" .. i .. k + 2)
+			if a then
+				a:PivotTo(cote * CFrame.new(k * 5.8, arbitre.haut - 0.82, 0.75))
+				table.insert(bord.banc, { m = a, eq = i, tete = (i * 3 + k) % 5 })
+			end
+		end
+	end
 end
 afficherPlaces()
 for _, j in Players:GetPlayers() do
