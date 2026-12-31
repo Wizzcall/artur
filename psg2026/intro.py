@@ -78,7 +78,7 @@ if __name__ == '__main__':
     if len(sys.argv) > 4:
         init(); fs = [frame(round((float(s)-S0)*FPS)) for s in sys.argv[4:]]; fs = [cv2.resize(x, (960, 540), interpolation=cv2.INTER_AREA) for x in fs]
         cv2.imwrite(OUT, np.vstack([np.hstack(fs[j:j+2]) for j in range(0, len(fs), 2)])); sys.exit()
-    ff = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{W}x{H}', '-r', '30', '-i', '-', '-c:v', 'libx264', '-crf', '14', '-preset', 'medium', '-pix_fmt', 'yuv420p', OUT], stdin=subprocess.PIPE)
+    ff = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{W}x{H}', '-r', '30', '-i', '-', '-c:v', 'libx264', '-crf', '17', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', OUT], stdin=subprocess.PIPE)
     with Pool(4, init) as p:
         for x in p.imap(frame, range(round((S1-S0)*FPS)), 4): ff.stdin.write(x.tobytes())
     ff.stdin.close(); ff.wait()

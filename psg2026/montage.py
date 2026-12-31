@@ -6,8 +6,10 @@
 Mets tes vidéos dans clips/ : le nom commence par le numéro de l'emplacement
 (09.mp4, 09_marquinhos.mp4...). Plusieurs vidéos pour un même numéro = coupées à la suite.
 Pour partir d'un instant précis : 09_marquinhos@42.5.mp4 démarre à 42,5 s.
+Les trophées (02, 07, 09, 11, 14, 15) reçoivent l'effet « smooth reverse ».
 Emplacement sans vidéo = fond animé provisoire."""
 import argparse, re, subprocess, tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
@@ -61,7 +63,7 @@ def fond(out, dur, tr, graine):
     x, y, v, ra, ph = r.uniform(0, w, n), r.uniform(0, h*.7, n), r.uniform(-9, 9, n), r.uniform(12, 44, n), r.uniform(0, 6, n)
     C = np.float32([[.9, .28, .10], [.55, .16, .05], [.20, .10, .85], [1, .9, .8]])[r.choice(4, n, p=[.4, .25, .22, .13])]
     m = 150 if tr else 0; cx, cy, cv, cp = r.uniform(0, w, m), r.uniform(-h, h, m), r.uniform(60, 150, m), r.uniform(0, 6, m)
-    ff = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{w}x{h}', '-r', str(FPS), '-i', '-', '-vf', f'scale={W}:{H}:flags=bicubic,noise=alls=5:allf=t', '-c:v', 'libx264', '-crf', '15', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', str(out)], stdin=subprocess.PIPE)
+    ff = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{w}x{h}', '-r', str(FPS), '-i', '-', '-vf', f'scale={W}:{H}:flags=bicubic', '-c:v', 'libx264', '-crf', '15', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', str(out)], stdin=subprocess.PIPE)
     base = np.linspace(.03, .10, h)[:, None, None]*np.float32([1, .35, .15])
     for i in range(int(dur*FPS)+3):
         t = i/FPS; im = np.zeros((h, w, 3), 'f4')+base
@@ -87,21 +89,48 @@ def clip(f, dur, out):
     son = bool(probe(f, 'stream=index', '-select_streams', 'a:0')); e = [] if son else ['-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo']
     v += f',fps={FPS},setsar=1,tpad=stop_mode=clone:stop_duration={dur},trim=0:{dur},setpts=PTS-STARTPTS,format=yuv420p[v];[{0 if son else 1}:a]aresample=48000,aformat=channel_layouts=stereo,apad,atrim=0:{dur},asetpts=PTS-STARTPTS[a]'
     sh('-ss', deb, '-i', f, *e, '-filter_complex', v, '-map', '[v]', '-map', '[a]', '-c:v', 'libx264', '-crf', 15, '-preset', 'veryfast', '-c:a', 'pcm_s16le', '-t', dur, out)
+def reverse(f, dur, out):
+    """« Smooth reverse » : élan 5x qui se fige au ralenti 0,1x + zoom ease-out, puis retour arrière éclair avec flou de mouvement."""
+    import cv2
+    n = max(1, round(dur/2.8)); cyc = dur/n; L = 1.7; plat = T_(out, '_plat.mov'); clip(f, round(n*L+.2, 3), plat)
+    cap = cv2.VideoCapture(str(plat)); fr = []
+    while True:
+        ok, x = cap.read()
+        if not ok: break
+        fr.append(x)
+    def lire(p):
+        p = min(max(p*FPS, 0), len(fr)-1.001); i = int(p); a = p-i
+        return cv2.addWeighted(fr[i], 1-a, fr[i+1], a, 0) if a > .02 else fr[i]
+    def etat(t):                                  # temps de sortie -> (instant source, zoom)
+        t = min(max(t, 0), dur-1e-4); k = int(t/cyc); u = (t-k*cyc)/cyc; A = .80
+        if u < A: v = u/A; e = 1-(1-v)**3; return k*L+L*(.92*e+.08*v), 1+.20*e
+        v = (u-A)/(1-A); e = v**3; return k*L+L*(1-.85*e), 1.20-.20*e+.35*e*v
+    ff = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-', '-i', str(plat), '-map', '0:v', '-map', '1:a', '-af', f'apad,atrim=0:{dur}', '-c:v', 'libx264', '-crf', '15', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', '-c:a', 'pcm_s16le', '-t', str(dur), str(out)], stdin=subprocess.PIPE)
+    for i in range(round(dur*FPS)):
+        t = i/FPS; (p0, z0), (p1, z1) = etat(t), etat(t+.6/FPS); K = min(8, 1+int(abs(p1-p0)*FPS*1.5+abs(z1-z0)*60)); acc = np.zeros((H, W, 3), 'f4')
+        for j in range(K):
+            p, z = etat(t+.6*j/K/FPS); acc += cv2.warpAffine(lire(p), np.float32([[z, 0, W/2*(1-z)], [0, z, H*.45*(1-z)]]), (W, H), borderMode=cv2.BORDER_REPLICATE)
+        ff.stdin.write((acc/K).clip(0, 255).astype('u1').tobytes())
+    ff.stdin.close(); ff.wait()
+def T_(p, s): return p.with_name(p.stem+s)
 def main():
     a = argparse.ArgumentParser(); a.add_argument('--musique'); a.add_argument('--debut-musique', type=float, default=0)
-    a.add_argument('--ambiance', type=float, default=.35, help='volume du son des vidéos (0 à 1)'); a.add_argument('--sortie', default=str(ICI/'PSG_2026_LE_FILM.mp4')); a = a.parse_args()
+    a.add_argument('--ambiance', type=float, default=.35, help='volume du son des vidéos (0 à 1)'); a.add_argument('--sans-reverse', action='store_true', help='désactive l\'effet smooth reverse sur les trophées'); a.add_argument('--sortie', default=str(ICI/'PSG_2026_LE_FILM.mp4')); a = a.parse_args()
     T = Path(tempfile.mkdtemp()); segs = []; manque = []
     fichiers = sorted(f for f in (ICI/'clips').glob('*') if f.suffix.lower() in ('.mp4', '.mov', '.mkv', '.webm', '.m4v'))
-    for i, p in enumerate(PLANS):
+    def plan(ip):
+        i, p = ip
         n, dur, tr = p[0], p[1], p[5]; fs = [f for f in fichiers if re.match(n+r'(?!\d)', f.stem)]; brut = T/f'{n}_b.mov'
         if fs:
-            for j, f in enumerate(fs): clip(f, round(dur/len(fs), 3), T/f'{n}_{j}.mov')
-            (T/'l.txt').write_text(''.join(f"file '{T}/{n}_{j}.mov'\n" for j in range(len(fs)))); sh('-f', 'concat', '-safe', 0, '-i', T/'l.txt', '-c', 'copy', brut)
+            for j, f in enumerate(fs): (reverse if tr and not a.sans_reverse else clip)(f, round(dur/len(fs), 3), T/f'{n}_{j}.mov')
+            (T/f'{n}.txt').write_text(''.join(f"file '{T}/{n}_{j}.mov'\n" for j in range(len(fs)))); sh('-f', 'concat', '-safe', 0, '-i', T/f'{n}.txt', '-c', 'copy', brut)
         else:
             manque.append(n); fond(T/f'{n}_f.mp4', dur, tr, i); sh('-i', T/f'{n}_f.mp4', '-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo', '-c:v', 'copy', '-c:a', 'pcm_s16le', '-t', dur, brut)
         texte(p, T/f'{n}.png'); o = T/f'{n}.mov'; fin = dur-XF-.35
-        sh('-i', brut, '-loop', 1, '-framerate', FPS, '-t', dur, '-i', T/f'{n}.png', '-filter_complex', f"[1:v]format=rgba,fade=in:st={XF*.7}:d=.45:alpha=1,fade=out:st={fin}:d=.4:alpha=1[t];[0:v][t]overlay=0:0:shortest=0,fps={FPS},settb=1/{FPS},format=yuv420p[v]", '-map', '[v]', '-map', '0:a', '-c:v', 'libx264', '-crf', 14, '-preset', 'veryfast', '-c:a', 'copy', '-t', dur, o)
-        segs.append((o, dur)); print(n, p[3], '->', ', '.join(f.name for f in fs) or 'fond provisoire', flush=True)
+        sh('-i', brut, '-loop', 1, '-framerate', FPS, '-t', dur, '-i', T/f'{n}.png', '-filter_complex', f"[1:v]format=rgba,fade=in:st={XF*.7:.3f}:d=0.45:alpha=1,fade=out:st={fin:.3f}:d=0.4:alpha=1[t];[0:v][t]overlay=0:0:shortest=0,fps={FPS},settb=1/{FPS},format=yuv420p[v]", '-map', '[v]', '-map', '0:a', '-c:v', 'libx264', '-crf', 14, '-preset', 'veryfast', '-c:a', 'copy', '-t', dur, o)
+        print(n, p[3], '->', ', '.join(f.name for f in fs) or 'fond provisoire', flush=True); return o, dur
+    with ThreadPoolExecutor(3) as ex: segs = list(ex.map(plan, enumerate(PLANS)))
+    manque.sort()
     intro = ICI/'intro.mp4'; di = float(probe(intro, 'format=duration')); L = [(intro, di)]+segs
     cmd, g = [], []; 
     for f, _ in L: cmd += ['-i', f]
@@ -111,11 +140,11 @@ def main():
         # fondu enchaîné partout ; fondu par le blanc quand un trophée est soulevé
         tr = 'fadewhite' if PLANS[i-1][5] == 1 else 'fade'
         g.append(f'[{i}:a]volume={a.ambiance}[b{i}]'); g.append(f'{v}[{i}:v]xfade=transition={tr}:duration={XF}:offset={t-XF:.3f}[v{i}]'); g.append(f'{s}[b{i}]acrossfade=d={XF}[s{i}]'); v, s = f'[v{i}]', f'[s{i}]'; t += d-XF
-    g.append(f'{v}fade=out:st={t-1.6}:d=1.5,format=yuv420p[V]')
+    g.append(f'{v}fade=out:st={t-1.6:.3f}:d=1.5,format=yuv420p[V]')
     if a.musique:
         cmd += ['-ss', a.debut_musique, '-i', a.musique]
-        g.append(f'[{len(L)}:a]aresample=48000,aformat=channel_layouts=stereo,loudnorm=I=-15:TP=-1.5,aresample=48000,adelay={int((di-.6)*1000)}:all=1,afade=in:st={di-.6}:d=.5,afade=out:st={t-3}:d=2.9[m];{s}[m]amix=inputs=2:duration=first:normalize=0,alimiter=limit=.95[A]')
-    else: g.append(f'{s}afade=out:st={t-2}:d=1.9[A]')
-    sh(*cmd, '-filter_complex', ';'.join(g), '-map', '[V]', '-map', '[A]', '-c:v', 'libx264', '-crf', 19, '-preset', 'medium', '-c:a', 'aac', '-b:a', '256k', '-movflags', '+faststart', '-t', f'{t:.3f}', a.sortie)
+        g.append(f'[{len(L)}:a]aresample=48000,aformat=channel_layouts=stereo,loudnorm=I=-15:TP=-1.5,aresample=48000,adelay={int((di-.6)*1000)}:all=1,afade=in:st={di-.6:.3f}:d=0.5,afade=out:st={t-3:.3f}:d=2.9[m];{s}[m]amix=inputs=2:duration=first:normalize=0,alimiter=limit=.95[A]')
+    else: g.append(f'{s}afade=out:st={t-2:.3f}:d=1.9[A]')
+    sh(*cmd, '-filter_complex', ';'.join(g), '-map', '[V]', '-map', '[A]', '-c:v', 'libx264', '-crf', 19, '-preset', 'veryfast', '-c:a', 'aac', '-b:a', '256k', '-movflags', '+faststart', '-t', f'{t:.3f}', a.sortie)
     print(f'{a.sortie} — {t:.1f} s — emplacements sans vidéo : {", ".join(manque) or "aucun"}')
 if __name__ == '__main__': main()
