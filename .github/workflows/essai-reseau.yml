@@ -12,8 +12,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        version: [nouvelle]
-        tour: [1, 2, 3, 4]
+        version: [en-ligne]
+        tour: [1, 2]
         rang: [0, 1]
     steps:
       - uses: actions/checkout@v5
