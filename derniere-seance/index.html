@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Dernière Séance</title>
+<meta name="description" content="Seul ou jusqu’à 4 joueurs. Zip est sorti de l’écran. Trouve les cinq fusibles avant qu’il te trouve.">
+<meta property="og:title" content="Dernière Séance">
+<meta property="og:description" content="Seul ou jusqu’à 4 joueurs. Zip est sorti de l’écran. Trouve les cinq fusibles avant qu’il te trouve.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://wizzcall.github.io/artur/derniere-seance/">
+<meta property="og:image" content="https://wizzcall.github.io/artur/derniere-seance/apercu.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23120a0c'/><circle cx='11' cy='14' r='4' fill='%23ff4a2e'/><circle cx='21' cy='14' r='4' fill='%23ff4a2e'/></svg>">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Limelight&family=Montserrat:wght@600;800&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;background:#0b0c10;touch-action:none;overscroll-behavior:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+body{color-scheme:dark;color:#fff;font:600 15px/1.35 Montserrat,system-ui,sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+[hidden]{display:none!important}
+h1,h2{font-weight:800;line-height:.95;margin:0;letter-spacing:-.02em;text-wrap:balance}h1{font-size:clamp(40px,12vw,72px)}h2{font-size:28px}
+p{margin:0;max-width:36ch}small{font-size:13px;color:#cfcfd4;max-width:40ch}
+button{font:800 16px/1.1 Montserrat,system-ui,sans-serif;color:#111;background:#fff;border:0;border-radius:8px;min-height:48px;padding:8px 20px;cursor:pointer;touch-action:manipulation}
+button.alt{color:#fff;background:#ffffff24}button:disabled{opacity:.4;cursor:default}
+button:focus-visible{outline:3px solid #ffd27a;outline-offset:2px}
+.full{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center;overflow:auto;touch-action:pan-y}
+#title{align-items:flex-start;justify-content:flex-end;text-align:left;gap:16px;padding:24px 24px max(26px,4vh);background:linear-gradient(#0000 38%,#000d 78%)}
+.bas{display:flex;flex-direction:column;gap:10px;width:min(330px,100%)}.bas #go{font-size:20px;min-height:56px}
+.ligne{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center}.bas .ligne{justify-content:flex-start}.bas .ligne button{flex:1;padding-inline:10px;font-size:14px}
+input[type=text]{width:100%;height:46px;padding:0 14px;font:600 16px Montserrat,system-ui,sans-serif;color:#fff;background:#000a;border:1px solid #fff8;border-radius:8px;user-select:text;-webkit-user-select:text}
+input[type=range]{width:100%;height:40px;accent-color:#fff}label{display:grid;gap:2px;width:min(300px,80vw);text-align:left}
+#menu,#shop,#prive,#end{background:#0c0a0af0}
+#cartes{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;width:min(760px,100%)}
+.carte{flex:1 1 210px;display:flex;flex-direction:column;gap:8px;background:#ffffff14;border-radius:10px;padding:14px;text-align:left}
+.carte span{font-size:14px;color:#cfcfd4;flex:1}.carte button{min-height:44px;font-size:15px}
+#hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 1px 3px #000}#hud button{pointer-events:auto}
+#hud svg{display:block;width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 2px #000)}
+#goal{position:absolute;top:14px;left:14px;max-width:calc(100% - 175px);display:flex;flex-direction:column;gap:3px;font-size:15px}
+#nav{display:flex;align-items:center;gap:5px;color:#ffd27a;font-weight:800;font-size:14px}#hud #arrow{width:17px;height:17px;fill:currentColor;stroke:none}
+#droite{position:absolute;top:8px;right:8px;display:flex;gap:4px}#droite button{width:46px;min-height:46px;padding:0;display:grid;place-items:center;background:none;color:#fff}#droite #bShop{width:auto;padding:0 12px;background:#0007}
+#gauche{position:absolute;left:0;right:0;bottom:16px;display:flex;flex-direction:column;align-items:center;gap:6px}
+#fus{display:flex;gap:5px}#fus i{width:30px;height:30px;border-radius:6px;background:#0008;border:1.5px solid #fff5;display:grid;place-items:center;color:#fff3}#fus i.on{border-color:#ffd27a;color:#ffd27a}#hud #fus svg{width:17px;height:17px;fill:currentColor;stroke:none}
+#vies{color:#ff5b52;letter-spacing:3px;font-size:15px}#vies:empty{display:none}
+#chrono{position:absolute;top:64px;left:0;right:0;text-align:center;font-weight:800;font-size:44px}
+#sub{position:absolute;left:24px;right:24px;bottom:30vh;text-align:center;font-size:17px;transition:opacity .25s;text-shadow:0 1px 4px #000,0 0 10px #000}
+#point{position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px;border-radius:50%;background:#fffc;box-shadow:0 0 2px #000}
+#hud #act{position:absolute;left:50%;top:56%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:#111c;color:#fff;border-radius:12px;padding:6px 16px 6px 8px;white-space:nowrap}#act i{width:34px;height:34px;border-radius:50%;border:2.5px solid #fff;display:grid;place-items:center}#hud #act svg{width:18px;height:18px}
+#pad{position:absolute;right:14px;bottom:max(20px,3vh);display:grid;grid-template-columns:repeat(2,64px);gap:12px;direction:rtl}
+#pad button{position:relative;width:64px;height:64px;min-height:0;border-radius:50%;padding:0;display:grid;place-items:center;background:#0006;color:#fff;border:2px solid #fff9;direction:ltr}#pad button.on{background:#fff;color:#111}#pad button.on svg{filter:none}
+#pad span{position:absolute;right:-4px;top:-6px;background:#fff;color:#111;border-radius:10px;padding:2px 7px;font-size:12px;text-shadow:none}#pad span:empty{display:none}
+@media(max-aspect-ratio:1/1){#pad{bottom:92px}}
+#hud.parvis #pad{bottom:24px}#hud.parvis #goal{max-width:calc(100% - 226px)}
+#mic{position:absolute;left:14px;top:74px;width:80px;height:4px;background:#0008;border-radius:2px}#mic i{display:block;height:100%;width:0;background:#ff5b52}#mic span{position:absolute;left:0;top:7px;font-size:12px}
+#verr{position:absolute;left:50%;top:64px;transform:translateX(-50%);background:#fff;color:#111;font-weight:700;padding:10px 18px;border-radius:8px;white-space:nowrap;text-shadow:none;pointer-events:none}#hud.cine #verr{display:none}
+#stick{position:absolute;width:120px;height:120px;margin:-60px;border-radius:50%;background:#0004;border:2px solid #fff5}#stick i{position:absolute;left:33px;top:33px;width:50px;height:50px;border-radius:50%;background:#fffb}
+#passer{position:absolute;right:14px;bottom:18px}
+#hud.parvis :is(#gauche,#point){display:none}#hud.cine>:not(#sub,#passer){display:none!important}
+#slats{position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(#0a0402 0 4.4vh,#0a040200 5vh 10.4vh,#0a0402 11vh)}
+@media(max-height:480px){.full{gap:8px;padding:10px;justify-content:safe center}#title{justify-content:center;padding:14px 26px;background:linear-gradient(90deg,#000d,#0000 62%)}#title h1{font-size:38px}.bas{gap:7px}.bas #go{min-height:46px}button{min-height:44px}label{gap:0}#chrono{top:8px;font-size:34px}#sub{bottom:20vh}#tourne{display:none}#gauche{bottom:10px}}
+#privC{font-size:44px;font-weight:800;letter-spacing:.14em;color:#ffd27a;user-select:text;-webkit-user-select:text}#privIn input{width:190px}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="slats" hidden></div>
+<div id="hud" hidden><div id="verr" hidden>Clique pour verrouiller la souris</div>
+  <div id="point"></div>
+  <div id="goal" hidden><span id="goalT"></span><div id="nav"><svg id="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 20 21 12 16.5 4 21Z"/></svg><span id="dist"></span></div></div>
+  <div id="droite"><button id="bShop" hidden>Boutique</button><button id="bVue" aria-label="Changer de vue" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button><button id="pause" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button></div>
+  <div id="gauche"><div id="vies" aria-label="Vies"></div><div id="fus" aria-label="Fusibles"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10v4H7zM8 7h8v10H8zM7 18h10v4H7z"/></svg></i><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10v4H7zM8 7h8v10H8zM7 18h10v4H7z"/></svg></i><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10v4H7zM8 7h8v10H8zM7 18h10v4H7z"/></svg></i><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10v4H7zM8 7h8v10H8zM7 18h10v4H7z"/></svg></i><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10v4H7zM8 7h8v10H8zM7 18h10v4H7z"/></svg></i></div></div>
+  <div id="chrono" hidden></div><div id="sub" aria-live="polite" style="opacity:0"></div>
+  <button id="passer" class="alt" hidden>Passer</button><div id="stick" hidden><i></i></div>
+  <button id="act" hidden><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12V6a1.6 1.6 0 0 1 3.200 0v5-7a1.600 1.600 0 0 1 3.200 0v7-5a1.600 1.600 0 0 1 3.200 0v8c0 4-2 7-6 7-3 0-5-2-7-6l-1-2c1-1.500 3-1 4.400 1Z"/></svg></i><span id="actT"></span></button>
+  <div id="pad"><button id="bCourir" aria-label="Courir" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="15" cy="4" r="1.8"/><path d="M5 11l4-3 4 1-3 6 4 2v5M10 15l-2 3H4M13 9l2 3h4"/></svg><span></span></button><button id="bAcc" aria-label="S’accroupir" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5l6 6 6-6M6 13l6 6 6-6"/></svg><span></span></button><button id="bEsq" aria-label="Esquive" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h11M3 16h11M12 4l8 8-8 8"/></svg><span></span></button><button id="bPeur" aria-label="Effrayer tout le monde" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a8 8 0 0 0-8 8v10l3-2 2.500 2 2.500-2 2.500 2 2.500-2 3 2V11a8 8 0 0 0-8-8ZM9 11v1M15 11v1"/></svg><span></span></button><button id="bInv" aria-label="Devenir invisible, 10 secondes" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l16 16M9 6c7-3 13 6 13 6l-3 3M6 8c-3 2-4 4-4 4s6 9 13 6"/></svg><span></span></button><button id="bBoule" aria-label="Foncer" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="14" cy="12" r="7"/><path d="M2 8h4M1 12h4M2 16h4"/></svg><span></span></button><button id="bDisp" aria-label="Devenir invisible" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l16 16M9 6c7-3 13 6 13 6l-3 3M6 8c-3 2-4 4-4 4s6 9 13 6"/></svg><span></span></button></div>
+  <div id="mic" hidden><i></i><span>Micro</span></div>
+</div>
+<section id="title" class="full">
+  <h1>Dernière<br>Séance</h1>
+  <div class="bas">
+    <button id="go" disabled>Chargement…</button>
+    <input id="nom" type="text" maxlength="14" placeholder="Ton pseudo" aria-label="Ton pseudo" autocomplete="off">
+    <div class="ligne"><button id="serveur" class="alt">Serveur privé</button><button id="shopT" class="alt">Boutique</button><button id="micro" class="alt">Activer le micro</button></div>
+    <small id="microT">Horreur et sursauts. Avec le micro, Zip entend ta voix.</small>
+    <small id="tourne">Tourne ton téléphone : on voit mieux en largeur.</small>
+  </div>
+</section>
+<section id="prive" class="full" hidden>
+  <h2>Serveur privé</h2><div id="privC" hidden></div><p id="privT" aria-live="polite"></p>
+  <button id="privNew">Créer un serveur</button>
+  <form id="privIn" class="ligne"><input id="privCode" type="text" maxlength="5" placeholder="Code de ton ami" aria-label="Code de ton ami" autocomplete="off" autocapitalize="characters"><button id="privGo" class="alt">Rejoindre</button></form>
+  <div class="ligne"><button id="go2">Jouer</button><button id="inviter" class="alt" hidden>Inviter un ami</button><button id="privOut" class="alt" hidden>Quitter ce serveur</button><button id="privBack" class="alt">Retour</button></div>
+</section>
+<section id="shop" class="full" hidden>
+  <h2>Boutique</h2><div id="solde"></div><div id="cartes"></div>
+  <small>Chaque option s’utilise une fois.</small><button id="fermer">Fermer</button>
+</section>
+<section id="menu" class="full" hidden>
+  <h2>Pause</h2>
+  <label>Sensibilité du regard<input id="sens" type="range" min="0.4" max="2.2" step="0.1" value="1"></label>
+  <label>Volume<input id="vol" type="range" min="0" max="1" step="0.05" value="0.9"></label>
+  <label>Sensibilité du micro<input id="msens" type="range" min="0.5" max="2" step="0.1" value="1"></label>
+  <div class="ligne"><button id="back">Continuer</button><button id="image" class="alt"></button><button id="micro2" class="alt">Activer le micro</button><button id="serveur2" class="alt" hidden>Serveur privé</button><button id="restart" class="alt">Quitter la séance</button></div>
+</section>
+<section id="end" class="full" hidden>
+  <h2 id="endT"></h2><p id="endP"></p><p id="score"></p>
+  <div class="ligne"><button id="again">Rejouer</button><button id="shopE" class="alt">Boutique</button></div>
+</section>
+<script src="vendor/three.min.js?v=170c6789"></script>
+<script src="audio.js?v=273ea41d"></script>
+<script src="models.js?v=2b50f745"></script>
+<script src="monstre-data.js?v=e1799e1e"></script>
+<script src="monstre.js?v=f1355fdf"></script>
+<script src="matieres.js?v=9a00085b"></script>
+<script src="lieu.js?v=1e12583b"></script>
+<script src="parvis.js?v=ea7058a7"></script>
+<script src="extrait.js?v=4b8dc271"></script>
+<script src="direct.js?v=1f2e1c0f"></script>
+<script src="reseau.js?v=42985e9c"></script>
+<script src="game.js?v=2ec7af42"></script>
+</body>
+</html>
