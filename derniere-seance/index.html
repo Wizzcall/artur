@@ -52,6 +52,7 @@ input[type=range]{width:100%;height:40px;accent-color:#fff}label{display:grid;ga
 #slats{position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(#0a0402 0 4.4vh,#0a040200 5vh 10.4vh,#0a0402 11vh)}
 @media(max-height:480px){.full{gap:8px;padding:10px;justify-content:safe center}#title{justify-content:center;padding:14px 26px;background:linear-gradient(90deg,#000d,#0000 62%)}#title h1{font-size:38px}.bas{gap:7px}.bas #go{min-height:46px}button{min-height:44px}label{gap:0}#chrono{top:8px;font-size:34px}#sub{bottom:20vh}#tourne{display:none}#gauche{bottom:10px}}
 #privC{font-size:44px;font-weight:800;letter-spacing:.14em;color:#ffd27a;user-select:text;-webkit-user-select:text}#privIn input{width:190px}
+#versSite{color:#1a0f08;background:#ffd27a;border-radius:8px;padding:13px 20px;font-weight:800;text-decoration:none}#versSite[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -80,6 +81,7 @@ input[type=range]{width:100%;height:40px;accent-color:#fff}label{display:grid;ga
 </section>
 <section id="prive" class="full" hidden>
   <h2>Serveur privé</h2><div id="privC" hidden></div><p id="privT" aria-live="polite"></p>
+  <a id="versSite" href="https://wizzcall.github.io/artur/derniere-seance/" target="_blank" rel="noopener" hidden>Jouer avec des amis sur le site</a>
   <button id="privNew">Créer un serveur</button>
   <form id="privIn" class="ligne"><input id="privCode" type="text" maxlength="5" placeholder="Code de ton ami" aria-label="Code de ton ami" autocomplete="off" autocapitalize="characters"><button id="privGo" class="alt">Rejoindre</button></form>
   <div class="ligne"><button id="go2">Jouer</button><button id="inviter" class="alt" hidden>Inviter un ami</button><button id="privOut" class="alt" hidden>Quitter ce serveur</button><button id="privBack" class="alt">Retour</button></div>

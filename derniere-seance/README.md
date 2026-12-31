@@ -30,5 +30,5 @@ Ajouter `#essai` à l'adresse permet de tester le multijoueur entre deux onglets
 ## Le site
 
 `python3 site.py <dossier>` prépare la version à mettre sur GitHub Pages (dossier `derniere-seance/` de la branche `gh-pages`).
-Sur le site, `relais.js` relie les joueurs avec le code ou le lien d'invitation (`#serveur=CODE`), sans compte, par trois relais MQTT publics et gratuits (EMQX, HiveMQ, Eclipse) utilisés en même temps. Les messages sont chiffrés avec une clé tirée du code. Ces relais sont prévus pour les essais, sans garantie : si le jeu a du succès, il faudra le sien.
+Sur le site, `relais.js` relie les joueurs avec le code ou le lien d'invitation (`#serveur=CODE`), sans compte, par trois relais MQTT publics et gratuits (EMQX, HiveMQ, Mosquitto) utilisés en même temps. Les messages sont chiffrés avec une clé tirée du code. Ces relais sont prévus pour les essais, sans garantie : si le jeu a du succès, il faudra le sien.
 Il n'y a pas de devant de cinéma commun : on ne voit que les joueurs de son serveur privé. Le propriétaire est reconnu par une clé (`#cle=…`) dont seule l'empreinte est dans `game.js` ; c'est un confort, pas une protection, car tout le code tourne chez le joueur.

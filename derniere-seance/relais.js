@@ -2,7 +2,7 @@
 // Chacun envoie sur tous les relais joignables ; un seul en commun suffit. Il n'y a pas d'hôte : le serveur vit tant qu'un joueur y est.
 // Le sujet et la clé de chiffrement sont tirés du code : le relais ne voit ni le code, ni les pseudos.
 const Relais = () => {
-  const URLS = window.RELAIS || ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://mqtt.eclipseprojects.io/mqtt'];
+  const URLS = window.RELAIS || ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
   const SILENCE = 12000, MAX = 7, moi = Array.from(crypto.getRandomValues(new Uint8Array(8)), v => v.toString(16).padStart(2, '0')).join(''), enc = new TextEncoder(), dec = new TextDecoder();
   let mien = {}, autres = new Map(), sujet = '', cle = null, lignes = [], tour = 0, n = 0, change = false, dernier = 0, it = 0;
   const texte = s => { const b = enc.encode(s); return [b.length >> 8, b.length & 255, ...b]; };
