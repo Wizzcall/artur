@@ -19,7 +19,7 @@ tete = f'''<meta name="description" content="{texte}">
 '''
 h = h.replace('<meta name="viewport"', tete + '<meta name="viewport"', 1)
 # La police ne doit jamais retarder le jeu
-h, n = re.subn(r'<link rel="stylesheet" href="(https://fonts[^"]+)">', r'<link rel="stylesheet" href="\1" media="print" onload="this.media=\'all\'">', h)
+h, n = re.subn(r'<link rel="stylesheet" href="(https://fonts[^"]+)">', r'<link rel="stylesheet" href="\1" media="print" onload="this.media=`all`">', h)
 assert n == 1
 # Chaque version a ses propres adresses de fichiers, sinon le navigateur mélange l'ancienne et la nouvelle
 h = re.sub(r'<script src="([^"]+)"', lambda m: f'<script src="{m[1]}?v={hashlib.sha256((ici / m[1]).read_bytes()).hexdigest()[:8]}"', h)
