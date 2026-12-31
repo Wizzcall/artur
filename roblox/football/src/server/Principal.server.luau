@@ -30,6 +30,8 @@ local camp = 1 -- s'inverse à la mi-temps
 local Clubs = require(Shared:WaitForChild("Clubs"))
 local Stades = require(Shared:WaitForChild("Stades"))
 local Corps = require(Shared:WaitForChild("Corps"))
+local Carriere = require(Shared:WaitForChild("Carriere"))
+local officiel = nil -- match de carrière en cours : { j, m = affiche, essai }
 local scores, clubs, tenues = { 0, 0 }, { Clubs.Tous[1], Clubs.Tous[2] }, {}
 local jeton, temps = 0, 0
 function M.sens(eq)
@@ -898,6 +900,24 @@ end
 
 ------------------------------------------------ chaque image
 local repartition = 0
+-- Personne ne se bloque, mais on ne marche pas l'un dans l'autre : chacun s'écarte de qui le touche
+local PLACE = 2.7
+local function ecartement(p)
+	local e = Vector3.zero
+	for _, q in M.joueurs do
+		if q ~= p and q.pos then
+			local x, z = p.pos.X - q.pos.X, p.pos.Z - q.pos.Z
+			local d = math.sqrt(x * x + z * z)
+			if d < PLACE then
+				if d < 0.05 then
+					x, z, d = (if p.poste > q.poste then 1 else -1), 0, 1
+				end
+				e += V(x / d, 0, z / d) * (1 - math.min(d, PLACE) / PLACE)
+			end
+		end
+	end
+	return e
+end
 local function bouger(p, dt)
 	local h = p.modele:FindFirstChildOfClass("Humanoid")
 	local r = racine(p)
@@ -919,7 +939,13 @@ local function bouger(p, dt)
 		but = b.p + (if e.Magnitude > 0.5 then e.Unit else V(0, 0, -M.sens(p.eq))) * 30
 	end
 	local d = (but - p.pos) * plat
+	local e = if p.poste ~= 1 and b.o ~= p and p.pos then ecartement(p) else Vector3.zero
 	if d.Magnitude < (if p.poste == 1 then 0.7 else 1.6) then
+		if e.Magnitude > 0.2 then
+			h.WalkSpeed = 6
+			h:Move(e.Unit, false)
+			return
+		end
 		h:Move(Vector3.zero, false)
 		local vers = (b.p - p.pos) * plat -- à l'arrêt, il regarde la balle
 		if vers.Magnitude > 3 and b.o ~= p then
@@ -928,8 +954,9 @@ local function bouger(p, dt)
 		return
 	end
 	local v = if p.sprint then Config.Vitesse.robot else Config.Vitesse.marche * 0.86
-	h.WalkSpeed = v * (if b.o == p then Config.Vitesse.balle else 1) * (if d.Magnitude < 4 then 0.7 else 1)
-	h:Move(d.Unit, false)
+	h.WalkSpeed = v * (M.force and M.force[p.eq] or 1) * (if b.o == p then Config.Vitesse.balle else 1) * (if d.Magnitude < 4 then 0.7 else 1)
+	local cap = d.Unit + e * 2.2
+	h:Move(if cap.Magnitude > 0.1 then cap.Unit else d.Unit, false)
 end
 local dernierTick, dernierEnvoi = os.clock(), 0
 RunService.Heartbeat:Connect(function()
@@ -1021,8 +1048,8 @@ RunService.Heartbeat:Connect(function()
 		if not b.o then
 			diffuser()
 		end
-		local total = Config.MiTemps
-		workspace:SetAttribute("Temps", math.floor(((M.periode or 1) - 1) * total + math.min(temps, if M.periode == 3 then Config.Prolongation else total + 9)))
+		local total = M.duree or Config.MiTemps
+		workspace:SetAttribute("Temps", math.floor(((M.periode or 1) - 1) * total + math.min(temps, if M.periode == 3 then M.finale or Config.Prolongation else total + 9)))
 	end
 end)
 
@@ -1124,6 +1151,10 @@ local function entrer(j, id)
 	if not p or (p.joueur and p.joueur ~= j) or os.clock() < (entrees[j] or 0) then
 		return
 	end
+	if officiel and officiel.j ~= j and p.eq == 2 then
+		Jeu:FireClient(j, "Avis", "Match de carrière : rejoins l'autre équipe")
+		return
+	end
 	entrees[j] = os.clock() + 1.5
 	quitter(j)
 	local seul = true
@@ -1134,7 +1165,12 @@ local function entrer(j, id)
 	j:SetAttribute("Place", id)
 	afficherPlaces()
 	local voulu = Clubs.parId[j:GetAttribute("Club")]
-	if voulu and voulu ~= clubs[p.eq] then
+	if officiel then
+		if officiel.j == j and not officiel.lance then
+			officiel.lance = true
+			relancer()
+		end
+	elseif voulu and voulu ~= clubs[p.eq] then
 		if seul then
 			relancer() -- personne d'autre sur le terrain : le match recommence avec son club
 		else
@@ -1143,6 +1179,110 @@ local function entrer(j, id)
 	end
 	j:LoadCharacter() -- CharacterAdded termine le travail
 end
+
+------------------------------------------------ carrière
+local function envoyerCarriere(j, extra)
+	Jeu:FireClient(j, "Carriere", { c = Donnees.carriere(j), x = extra })
+end
+-- Le match est officiel : on l'inscrit, on paie, et l'écran du joueur apprend la suite
+local function inscrire(j, moi)
+	local c = Donnees.carriere(j)
+	if not c then
+		return
+	end
+	local r = Carriere.jouer(c, moi)
+	if not r then
+		return
+	end
+	local fin = Carriere.avancer(c) -- les jours où il ne joue pas
+	if fin and fin.fin then
+		r.fin = fin.fin
+	end
+	local gain = r.gain + (if r.fin then r.fin.prime else 0)
+	if gain > 0 then
+		Donnees.ajouter(j, "Pieces", gain)
+	end
+	envoyerCarriere(j, { r = r.r, gain = gain, trophee = r.trophee, titre = r.titre, fin = r.fin ~= nil, joue = moi ~= nil })
+end
+local function abandonner(j)
+	if officiel and officiel.j == j then
+		officiel = nil
+	end
+end
+local function stadePrive()
+	local ok, id = pcall(function()
+		return game.PrivateServerId
+	end)
+	return ok and id ~= ""
+end
+local function seulIci(j)
+	for _, q in Players:GetPlayers() do
+		if q ~= j then
+			return false
+		end
+	end
+	return true
+end
+local function jouerCarriere(j)
+	local c = Donnees.carriere(j)
+	local m = c and Carriere.prochain(c)
+	if not m or m.repos or officiel and officiel.j ~= j then
+		return
+	end
+	if not stadePrive() and not seulIci(j) then -- du monde ici : un stade rien que pour lui
+		local ok = pcall(function()
+			Donnees.sauver(j)
+			local o = Instance.new("TeleportOptions")
+			o.ShouldReserveServer = true
+			o:SetTeleportData({ carriere = true })
+			game:GetService("TeleportService"):TeleportAsync(game.PlaceId, { j }, o)
+		end)
+		Jeu:FireClient(j, "Avis", if ok then "On t'ouvre ton stade..." else "Stade indisponible, réessaie")
+		return
+	end
+	if os.clock() < (entrees[j] or 0) then
+		return
+	end
+	officiel = { j = j, m = m, club = c.club }
+	entrer(j, c.poste)
+	if j:GetAttribute("Place") ~= c.poste then
+		officiel = nil
+	end
+end
+local cadenceC = {}
+local CARRIERE = {
+	Voir = function(j)
+		envoyerCarriere(j)
+	end,
+	Creer = function(j, a)
+		if type(a) == "table" and type(a.club) == "string" and Clubs.parId[a.club] and not (officiel and officiel.j == j) then
+			local c = Carriere.creer(a.club, math.floor(if type(a.poste) == "number" and a.poste == a.poste then a.poste else 11), math.random(1, 2 ^ 30))
+			Donnees.poserCarriere(j, c)
+			Carriere.avancer(c)
+			envoyerCarriere(j)
+		end
+	end,
+	Jouer = jouerCarriere,
+	Simuler = function(j)
+		if not (officiel and officiel.j == j) then
+			inscrire(j, nil)
+		end
+	end,
+	Poste = function(j, a)
+		local c = Donnees.carriere(j)
+		if c and type(a) == "number" and a == math.floor(a) and a >= 1 and a <= Config.Joueurs then
+			c.poste = a
+			envoyerCarriere(j)
+		end
+	end,
+	Suivante = function(j, a)
+		local c = Donnees.carriere(j)
+		if c and type(a) == "string" and Carriere.suivante(c, a) then
+			Carriere.avancer(c)
+			envoyerCarriere(j)
+		end
+	end,
+}
 
 ------------------------------------------------ messages des téléphones
 local function nombre(x, a, z)
@@ -1237,9 +1377,19 @@ Action.OnServerEvent:Connect(function(j, quoi, a, c)
 	if quoi == "Entrer" then
 		entrer(j, a)
 	elseif quoi == "Sortir" then
+		abandonner(j)
 		quitter(j)
 		if j.Character then
 			j.Character:Destroy()
+		end
+	elseif quoi == "Carriere" then
+		if type(a) == "string" and CARRIERE[a] and os.clock() > (cadenceC[j] or 0) then
+			cadenceC[j] = os.clock() + 0.25
+			CARRIERE[a](j, c)
+		end
+	elseif quoi == "Camera" then
+		if type(a) == "number" and a == math.floor(a) and a >= 1 and a <= 6 then
+			Donnees.camera(j, a)
 		end
 	elseif quoi == "Passer" then
 		if M.votes then
@@ -1289,6 +1439,21 @@ local function arriver(j)
 		incarner(p, j)
 	end)
 	Donnees.charger(j)
+	if j.Parent ~= Players then
+		return
+	end
+	envoyerCarriere(j)
+	local ok, d = pcall(function()
+		return j:GetJoinData().TeleportData
+	end)
+	if ok and type(d) == "table" and d.carriere == true then -- arrivé pour son match
+		repeat
+			task.wait(0.2)
+		until j:GetAttribute("InterfacePrete") or j.Parent ~= Players
+		if j.Parent == Players then
+			jouerCarriere(j)
+		end
+	end
 end
 function Donnees.nouveau(j)
 	local p = placeDe(j)
@@ -1298,8 +1463,9 @@ function Donnees.nouveau(j)
 end
 Players.PlayerAdded:Connect(arriver)
 Players.PlayerRemoving:Connect(function(j)
+	abandonner(j)
 	quitter(j)
-	cadence[j], entrees[j] = nil, nil
+	cadence[j], entrees[j], cadenceC[j] = nil, nil, nil
 	Donnees.liberer(j)
 end)
 game:BindToClose(Donnees.tous)
@@ -1351,6 +1517,9 @@ local function choisirClubs()
 	if v[1] and v[1] == v[2] then
 		v[2] = nil
 	end
+	if officiel then
+		v = { Clubs.parId[officiel.club], Clubs.parId[officiel.m.adv] }
+	end
 	for eq = 1, 2 do
 		if not v[eq] then
 			local autre = v[3 - eq]
@@ -1391,7 +1560,19 @@ local function pause(s)
 	M.votes = nil
 end
 local function match()
+	local of = officiel
+	if of and not of.lance then -- le joueur n'est pas encore entré
+		of = nil
+	end
 	choisirClubs()
+	M.duree, M.finale, M.force = nil, nil, nil
+	if of then
+		local function f(id)
+			return 1 + math.clamp((Carriere.force(id) - 80) * 0.004, -0.06, 0.04)
+		end
+		M.duree, M.finale, M.force = Config.Carriere.MiTemps, Config.Carriere.ButEnOr, { f(clubs[1].id), f(clubs[2].id) }
+	end
+	workspace:SetAttribute("Competition", if of then of.m.nom .. "|" .. of.m.tour else "")
 	scores, camp = { 0, 0 }, 1
 	M.periode, temps, M.dernier, M.frappeur, M.tireur = 1, 0, nil, nil, nil
 	b.o, b.mains, b.haut, b.v, b.p = nil, false, false, Vector3.zero, V(0, Balle.R, 0)
@@ -1399,7 +1580,7 @@ local function match()
 		workspace:SetAttribute("Club" .. eq, clubs[eq].id)
 		workspace:SetAttribute("Score" .. eq, 0)
 	end
-	workspace:SetAttribute("StadeDuMatch", Stades.prochain(clubs[1].id, clubs[2].id, workspace:GetAttribute("StadeDuMatch")))
+	workspace:SetAttribute("StadeDuMatch", if of and of.m.neutre then "Nova" elseif of then Stades.prochain(of.m.chez, of.m.visiteur, workspace:GetAttribute("StadeDuMatch")) else Stades.prochain(clubs[1].id, clubs[2].id, workspace:GetAttribute("StadeDuMatch")))
 	workspace:SetAttribute("Temps", 0)
 	workspace:SetAttribute("Camp", camp)
 	M.avantage, M.enAttente = nil, nil
@@ -1432,16 +1613,16 @@ local function match()
 	end
 	pause(Config.Pauses.Presentation)
 	local premier = math.random(1, 2)
-	periode(1, Config.MiTemps, premier)
+	periode(1, M.duree or Config.MiTemps, premier)
 	phase("MiTemps")
 	dire("MiTemps", { scores[1], scores[2] })
 	pause(Config.Pauses.MiTemps)
 	camp = -1
 	workspace:SetAttribute("Camp", camp)
-	periode(2, Config.MiTemps, 3 - premier)
-	if scores[1] == scores[2] then
+	periode(2, M.duree or Config.MiTemps, 3 - premier)
+	if scores[1] == scores[2] and not (of and of.m.t == "L") then -- en championnat, un nul reste un nul
 		dire("Prolongation", true)
-		periode(3, Config.Prolongation, premier, true)
+		periode(3, M.finale or Config.Prolongation, premier, true)
 	end
 	-- Résultat
 	local homme, mieux = nil, -1
@@ -1469,10 +1650,21 @@ local function match()
 			gagner(p, if gagne then "Victoire" elseif perdu then "Defaite" else "Nul")
 		end
 	end
+	local mien = of and officiel == of and placeDe(of.j)
+	if mien then
+		inscrire(of.j, { x = scores[mien.eq], y = scores[3 - mien.eq], b = mien.bilan.But or 0, p = mien.bilan.Passe or 0, note = tableau[mien.id].note })
+	end
 	b.o = nil
 	phase("Fin")
 	dire("Fin", { scores = { scores[1], scores[2] }, homme = homme and homme.nom, n = homme and homme.id, tableau = tableau })
 	task.wait(Config.Pauses.Fin)
+	if of and officiel == of then -- retour au vestiaire
+		officiel = nil
+		quitter(of.j)
+		if of.j.Character then
+			of.j.Character:Destroy()
+		end
+	end
 end
 
 require(script.Parent:WaitForChild("Stade")).construire()

@@ -60,12 +60,15 @@ local function doubler(m)
 	return { m = c }
 end
 -- Rejoue jusqu'à `fin` (heure du but). `encore()` devient faux si la partie reprend. Rend la main quand c'est fini.
+local numero = 0
 function Ralenti.jouer(but, corps, encore, but3d)
 	local film, actes = table.clone(images), table.clone(gestes)
 	if #film < 40 then
 		return
 	end
 	Ralenti.actif = true
+	numero = numero % 3 + 1
+	local plan, coupe = numero, false -- trois réalisations, à tour de rôle
 	for id = 1, 2 * Config.Joueurs do
 		local m = corps(id)
 		if m then
@@ -112,10 +115,29 @@ function Ralenti.jouer(but, corps, encore, but3d)
 			local p = a.b:Lerp(z.b, u)
 			Ballon.placer(p)
 			local s = math.sign(but3d.Z)
-			if t < but - 1.1 then -- suit l'action de côté, au ras du sol
-				Camera.fixe(V(p.X + 30 * cote, 7, p.Z - 20 * s), p + V(0, 2, 0), dt, 46, 6)
-			else -- derrière le filet
-				Camera.fixe(V(9 * cote, 7.5, but3d.Z + s * 15), p, dt, 60, 9)
+			local proche = t >= but - 1.1
+			if plan == 1 then
+				if not proche then -- suit l'action de côté, au ras du sol
+					Camera.fixe(V(p.X + 30 * cote, 7, p.Z - 20 * s), p + V(0, 2, 0), dt, 46, 6)
+				else -- derrière le filet
+					Camera.fixe(V(9 * cote, 7.5, but3d.Z + s * 15), p, dt, 60, 9)
+				end
+			elseif plan == 2 then
+				if not proche then -- caméra sur câble, au-dessus de l'action
+					Camera.fixe(V(p.X * 0.8, 34, p.Z - 30 * s), p + V(0, 0, 8 * s), dt, 48, 5)
+				else -- sur la ligne de but, à côté du poteau
+					Camera.fixe(V(-26 * cote, 5, but3d.Z - s * 3), p, dt, 44, 10)
+				end
+			else
+				if not proche then -- à l'épaule, derrière le tireur
+					Camera.fixe(V(p.X - 5 * cote, 4.6, p.Z - 17 * s), p + V(0, 2.5, 12 * s), dt, 58, 7)
+				else -- grue dans la surface
+					Camera.fixe(V(24 * cote, 15, but3d.Z - s * 34), p, dt, 38, 9)
+				end
+			end
+			if proche and not coupe then
+				coupe = true
+				Camera.couper()
 			end
 		end
 	end)

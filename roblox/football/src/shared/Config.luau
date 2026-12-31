@@ -8,6 +8,7 @@ Config.Surface = { demi = 60, profondeur = 50, petite = 28, petiteProf = 17, ron
 Config.Penalty = 35
 Config.MiTemps = 240 -- le chrono avance en vraies secondes
 Config.Prolongation = 90 -- but en or
+Config.Carriere = { MiTemps = 180, ButEnOr = 420 } -- matchs de carrière plus courts ; en coupe, il faut un vainqueur
 Config.Pauses = { Presentation = 7, But = 11, MiTemps = 7, Fin = 13, Remise = 1.1, Delai = 7 }
 
 -- x : -1 à gauche, 1 à droite ; z : -1 son propre but, 1 le but adverse
@@ -25,6 +26,8 @@ Config.Postes = {
 	{ id = "BU", nom = "Buteur", x = 0, z = 0.2, numero = 9 },
 }
 Config.Joueurs = #Config.Postes
+-- Les robots sur le terrain et les buteurs des autres clubs
+Config.Noms = { "Diallo", "Moretti", "Vasquez", "Lindqvist", "Okafor", "Petrov", "Silvano", "Kerr", "Yamada", "Bennani", "Costa", "Novak", "Traoré", "Keller", "Almeida", "Rossi", "Jensen", "Haddad", "Mendy", "Ferro" }
 
 Config.Vitesse = { marche = 13.5, course = 21, balle = 0.92, robot = 19.5 }
 Config.Endurance = { duree = 10, retour = 11 } -- secondes de sprint, secondes pour récupérer

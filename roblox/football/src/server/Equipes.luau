@@ -14,7 +14,7 @@ pcall(function()
 	PhysicsService:CollisionGroupSetCollidable("Joueurs", "Joueurs", false) -- on ne se bloque pas les uns les autres
 end)
 
-local NOMS = { "Diallo", "Moretti", "Vasquez", "Lindqvist", "Okafor", "Petrov", "Silvano", "Kerr", "Yamada", "Bennani", "Costa", "Novak", "Traoré", "Keller", "Almeida", "Rossi", "Jensen", "Haddad", "Mendy", "Ferro" }
+local NOMS = Config.Noms
 local TEINTS = { rgb(240, 200, 164), rgb(214, 162, 120), rgb(150, 100, 70), rgb(102, 68, 50), rgb(226, 180, 138) }
 local CHEVEUX = { 62234425, 376548738, 7193419595, 9244010432, 9244060144, 9244097555, 9244150641, 9244033194, 7193451306, 376527350, 7193448258, 9243976603 }
 

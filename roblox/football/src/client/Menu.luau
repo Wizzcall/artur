@@ -50,12 +50,12 @@ texte(toile, { Name = "Titre2", Position = O(157, 0), Size = O(80, 46), FontFace
 local pages, onglets = {}, {}
 local actuelle = "MATCH"
 local pageDe = cadre(toile, { Name = "Pages", Position = O(14, 56), Size = U(1, -28, 1, -68), BackgroundTransparency = 1 })
-local x0 = 238
-for _, x in { { "MATCH", 54 }, { "STADES", 60 }, { "ENTRAÎNEMENT", 98 }, { "BOUTIQUE", 72 }, { "DÉFIS", 48 }, { "PROGRESSER", 86 }, { "AIDE", 40 } } do
+local x0 = 227
+for _, x in { { "MATCH", 48 }, { "CARRIÈRE", 66 }, { "STADES", 52 }, { "ENTRAÎNEMENT", 90 }, { "BOUTIQUE", 64 }, { "DÉFIS", 42 }, { "PROGRESSER", 78 }, { "AIDE", 34 } } do
 	pages[x[1]] = cadre(pageDe, { Name = x[1], Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false })
 	local b = creer("TextButton", { Name = "Onglet" .. x[1], Position = O(x0, 0), Size = O(x[2], 46), BackgroundTransparency = 1, BorderSizePixel = 0, Text = "" }, toile)
-	local t = texte(b, { Name = "Mot", Size = UDim2.fromScale(1, 1), FontFace = Style.Titre, TextSize = 17, Text = T(x[1]) })
-	local s = cadre(b, { Name = "Trait", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), Size = U(1, -18, 0, 3), BackgroundColor3 = Style.Vif, Visible = false })
+	local t = texte(b, { Name = "Mot", Size = UDim2.fromScale(1, 1), FontFace = Style.Titre, TextSize = 15, Text = T(x[1]) })
+	local s = cadre(b, { Name = "Trait", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), Size = U(1, -14, 0, 3), BackgroundColor3 = Style.Vif, Visible = false })
 	onglets[x[1]] = { t = t, s = s }
 	x0 += x[2]
 	b.Activated:Connect(function()
@@ -623,7 +623,7 @@ for i, x in {
 	{ "Dribble", "DRIBBLE", if clavier then "Seize gestes, touches 1 à 7. R sur DRIBBLE : page suivante. La BOUTIQUE choisit tes trois premiers." else "Seize gestes. Retouche l'onglet DRIBBLE pour la page 2. La BOUTIQUE choisit tes trois premiers." },
 	{ "Tacle", "DÉFENSE", "TACLE de face, GLISSADE de loin. Par derrière : faute, carton, et 40 s dehors si c'est rouge." },
 	{ "Maillot", "APPEL", "APPEL : tes coéquipiers te passent la balle. Reste derrière le dernier défenseur, sinon hors-jeu !" },
-	{ "Camera", "CAMÉRA", if clavier then "Clic droit et souris pour tourner la vue. V : change de caméra." else "Glisse le doigt sur la pelouse pour tourner la vue. Le bouton caméra change de plan." },
+	{ "Camera", "CAMÉRA", if clavier then "Clic droit et souris pour tourner la vue. V : change de caméra (six vues)." else "Glisse le doigt sur la pelouse pour tourner la vue. Le bouton caméra ouvre six vues : joueur, pro, télé, tactique, action, libre." },
 	{ "Niveaux", "POWER SHOT", "Garde le doigt dessus : la caméra zoome, puis la balle part en feu. Six secondes de recharge." },
 } do
 	local c = cadre(pages["AIDE"], { Position = UDim2.fromScale(0, (i - 1) / 7), Size = U(1, 0, 1 / 7, -5), BackgroundColor3 = Style.Bleu })
@@ -631,6 +631,25 @@ for i, x in {
 	Style.icone(c, x[1], { Position = U(0, 34, 0.5, 0), Size = O(32, 32), ImageColor3 = Style.Vif })
 	texte(c, { Position = O(68, 0), Size = U(0, 140, 1, 0), FontFace = Style.Titre, TextSize = 20, TextXAlignment = G, Text = T(x[2]) })
 	texte(c, { Position = O(210, 0), Size = U(1, -224, 1, 0), TextSize = 13, TextWrapped = true, TextXAlignment = G, Text = T(x[3]) })
+end
+
+------------------------------------------------ CARRIÈRE
+local carriere = require(script.Parent:WaitForChild("PageCarriere"))(pages["CARRIÈRE"], milliers)
+Menu.pageCarriere = carriere
+function Menu.carriere(c, x)
+	carriere.recevoir(c)
+	if not x then
+		return
+	end
+	actuelle = "CARRIÈRE" -- au retour du terrain, on retrouve sa saison
+	if Menu.ouvert then
+		Menu.aller(actuelle)
+	end
+	carriere.vue("CLASSEMENT")
+	if not x.joue then
+		local mot = if x.trophee then T("TROPHÉE GAGNÉ !") elseif x.r == "G" then T("VICTOIRE") elseif x.r == "N" then T("MATCH NUL") else T("DÉFAITE")
+		Menu.avis(mot .. (if x.gain > 0 then "   +" .. milliers(x.gain) else ""), if x.trophee then Style.Or elseif x.r == "G" then Style.Vif elseif x.r == "N" then Style.Blanc else Style.Rouge)
+	end
 end
 
 ------------------------------------------------ message bref
@@ -772,6 +791,7 @@ function Menu.fini() -- profil arrivé : retrouve le club habituel
 	local c = Clubs.parId[moi:GetAttribute("Club")]
 	if c then
 		clubVu, ligueVue = c, c.ligue
+		carriere.choisir(c)
 		montrerLigue()
 		montrerClub()
 	end

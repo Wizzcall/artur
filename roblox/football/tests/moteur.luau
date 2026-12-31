@@ -88,7 +88,7 @@ m("Instance", "WaitForChild", function(i, nom)
 	if not e then error("WaitForChild : " .. nom .. " absent de " .. i:GetFullName()) end
 	return e
 end)
-m("Sound", "Play", function(s) T.sons[s.Name] = (T.sons[s.Name] or 0) + 1 end)
+m("Sound", "Play", function(s) T.sons[s.Name] = (T.sons[s.Name] or 0) + 1 if T.entendre then T.entendre(s) end end)
 m("Sound", "Pause", function() end)
 m("Sound", "Stop", function() end)
 m("SoundService", "PlayLocalSound", function(_, s) T.sons[s.Name] = (T.sons[s.Name] or 0) + 1 end)

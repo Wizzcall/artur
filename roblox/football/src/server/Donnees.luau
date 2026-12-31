@@ -12,9 +12,9 @@ end)
 if not ok then
 	magasin = nil
 end
-local CLES = { "Pieces", "Buts", "Passes", "Arrets", "Victoires", "Matchs", "Possede", "Effet", "Joie", "Crampons", "Club", "Stade", "Drib1", "Drib2", "Drib3", "DefiJour", "Defi1", "Defi2", "Defi3" }
+local CLES = { "Pieces", "Buts", "Passes", "Arrets", "Victoires", "Matchs", "Possede", "Effet", "Joie", "Crampons", "Club", "Stade", "Drib1", "Drib2", "Drib3", "DefiJour", "Defi1", "Defi2", "Defi3", "Vue" }
 local function defaut()
-	local d = { Pieces = 250, Buts = 0, Passes = 0, Arrets = 0, Victoires = 0, Matchs = 0, Possede = "", Effet = "Blanc", Joie = "Bras", Crampons = "Origine", Club = "", Stade = "", Drib1 = "Roulette", Drib2 = "Crochet", Drib3 = "Passement", DefiJour = 0, Defi1 = 0, Defi2 = 0, Defi3 = 0 }
+	local d = { Pieces = 250, Buts = 0, Passes = 0, Arrets = 0, Victoires = 0, Matchs = 0, Possede = "", Effet = "Blanc", Joie = "Bras", Crampons = "Origine", Club = "", Stade = "", Vue = 1, Drib1 = "Roulette", Drib2 = "Crochet", Drib3 = "Passement", DefiJour = 0, Defi1 = 0, Defi2 = 0, Defi3 = 0 }
 	for _, t in Config.Talents do
 		d["T" .. t.id] = 0
 	end
@@ -134,6 +134,21 @@ end
 function Donnees.club(j, id)
 	if profils[j] then
 		profils[j].data.Club = id
+		publier(j)
+	end
+end
+-- La carrière, rangée avec le reste ; `nil` si le joueur n'en a pas encore
+function Donnees.carriere(j)
+	return profils[j] and profils[j].data.Carriere
+end
+function Donnees.poserCarriere(j, c)
+	if profils[j] then
+		profils[j].data.Carriere = c
+	end
+end
+function Donnees.camera(j, n)
+	if profils[j] then
+		profils[j].data.Vue = n
 		publier(j)
 	end
 end

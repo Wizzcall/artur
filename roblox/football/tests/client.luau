@@ -328,8 +328,18 @@ end
 verifier("je marque (" .. tirs .. " tirs)", mesButs() == deja + 1 and a:GetAttribute("Buts") == deja + 1)
 verifier("écran de but", jeu.But.Visible and jeu.But.Nom.Text == "ALICE" or ws:GetAttribute("Phase") ~= "But")
 ecran("but")
-local vuRalenti = false
-T.avancer(9, function() vuRalenti = vuRalenti or (jeu.Ralenti.Visible and ws:FindFirstChild("Double") ~= nil) return ws:GetAttribute("Phase") ~= "But" end)
+local vuRalenti, jumeaux = false, 0
+T.avancer(9, function()
+	if ws:FindFirstChild("Double") then
+		for _, m in ws:GetChildren() do
+			local t = m:GetAttribute("Num") and m:FindFirstChild("Tenue")
+			local mt = t and t:FindFirstChild("Maillot")
+			local lu, cache = pcall(function() return mt.LocalTransparencyModifier end)
+			if mt and not (lu and cache >= 1) then jumeaux += 1 end
+		end
+	end
+	vuRalenti = vuRalenti or (jeu.Ralenti.Visible and ws:FindFirstChild("Double") ~= nil) return ws:GetAttribute("Phase") ~= "But" end)
+verifier("ralenti : personne en double (" .. jumeaux .. ")", jumeaux == 0)
 verifier("ralenti montré, puis rangé", vuRalenti and not jeu.Ralenti.Visible and ws:FindFirstChild("Double") == nil)
 -- Gardien
 menu.Enabled = false

@@ -463,6 +463,12 @@ local TOUCHES = {
 	[Enum.KeyCode.Space] = "A1", [Enum.KeyCode.E] = "A2", [Enum.KeyCode.One] = "A3", [Enum.KeyCode.Two] = "A4", [Enum.KeyCode.Three] = "A5", [Enum.KeyCode.Four] = "A6", [Enum.KeyCode.Five] = "A7", [Enum.KeyCode.Six] = "A8", [Enum.KeyCode.Seven] = "A9", [Enum.KeyCode.LeftShift] = "Sprint",
 	[Enum.KeyCode.ButtonR2] = "A1", [Enum.KeyCode.ButtonX] = "A2", [Enum.KeyCode.ButtonY] = "A3", [Enum.KeyCode.ButtonB] = "A4", [Enum.KeyCode.ButtonR1] = "A5", [Enum.KeyCode.DPadUp] = "A6", [Enum.KeyCode.DPadRight] = "A7", [Enum.KeyCode.DPadDown] = "A8", [Enum.KeyCode.DPadLeft] = "A9", [Enum.KeyCode.ButtonL2] = "Sprint",
 }
+local function changerVue(n)
+	Camera.choisir(n)
+	Camera.couper()
+	Action:FireServer("Camera", n)
+	I.vues(Camera.Modes, n, nil)
+end
 UserInputService.InputBegan:Connect(function(e, pris)
 	if pris then
 		return
@@ -476,7 +482,7 @@ UserInputService.InputBegan:Connect(function(e, pris)
 	elseif e.KeyCode == Enum.KeyCode.R or e.KeyCode == Enum.KeyCode.ButtonL1 then
 		familleSuivante()
 	elseif e.KeyCode == Enum.KeyCode.V then
-		I.annoncer(T(Camera.suivante()), nil, Style.Cyan, 1.2)
+		changerVue(Camera.mode % #Camera.Modes + 1)
 	elseif e.KeyCode == Enum.KeyCode.M then
 		Menu.ouvrir(not Menu.ouvert)
 	end
@@ -498,7 +504,7 @@ I.menu.Activated:Connect(function()
 end)
 I.camera.Activated:Connect(function()
 	jouer("Clic", 0.4)
-	I.annoncer(T(Camera.suivante()), nil, Style.Cyan, 1.2)
+	I.vues(Camera.Modes, Camera.mode, changerVue)
 end)
 -- Glisser sur la pelouse (ou clic droit) tourne la caméra
 local vueDoigt = nil
@@ -763,7 +769,9 @@ local function alleger(t, dt)
 							p:SetAttribute("Ombre", p.CastShadow)
 						end
 						p.CastShadow = etat % 2 == 1 and p:GetAttribute("Ombre")
-						p.LocalTransparencyModifier = if etat >= 2 then 1 else 0
+						if bord then -- les joueurs du match, eux, sont cachés par le ralenti seulement
+							p.LocalTransparencyModifier = if etat >= 2 then 1 else 0
+						end
 					end
 				end
 			end
@@ -817,6 +825,7 @@ local function confettis(centre, c1, c2)
 		end)
 	end
 end
+local dernierSacre = nil -- trophée à annoncer après le coup de sifflet final
 local RECUS = {
 	Balle = function(m)
 		Ballon.recevoir(m)
@@ -1014,6 +1023,15 @@ local RECUS = {
 			end
 		end)
 	end,
+	Carriere = function(v)
+		Menu.carriere(v.c, v.x)
+		if v.x and v.x.joue then
+			dernierSacre = v.x
+		end
+	end,
+	Avis = function(mot)
+		Menu.avis(T(mot), Style.Or)
+	end,
 	Fin = function(f)
 		jouer("Sifflet", 0.6)
 		jouer("Clameur", 0.8)
@@ -1022,6 +1040,13 @@ local RECUS = {
 		task.delay(1.5, function()
 			if phase() == "Fin" and not Menu.ouvert then
 				I.bilan(f, if maPlace() > 0 then monEquipe() else 0)
+				local s = dernierSacre
+				dernierSacre = nil
+				if s and s.trophee then
+					I.annoncer(T(s.trophee), T("TROPHÉE GAGNÉ !"), Style.Or, 4)
+				elseif s and s.titre then
+					I.annoncer(T("CHAMPION !"), T("CHAMPIONNAT"), Style.Or, 4)
+				end
 			end
 		end)
 	end,
@@ -1104,7 +1129,7 @@ end
 
 ------------------------------------------------ chaque image
 local vue = Vector2.zero
-local debutPresentation = nil
+local debutPresentation, finBut = nil, nil
 local dernierePhase = nil
 local derniereSeconde, derniereRadar = 0, 0
 RunService.RenderStepped:Connect(function(dt)
@@ -1165,13 +1190,22 @@ RunService.RenderStepped:Connect(function(dt)
 		if u < 0.1 then
 			Camera.couper()
 		end
-		if u < 3.6 then
-			local k = u / 3.6
+		if u < 2.6 then
+			local k = u / 2.6
 			k = k * k * (3 - 2 * k)
-			Camera.fixe(V(-Config.DemiLargeur - 44 + k * 52, 6.4, 0), V(0, 12 - k * 6, 0), dt, 66, 30)
-		else
-			local z = math.sin((u - 3.6) * 0.5) * 44 - 20
-			Camera.fixe(V(-50, 8, z), V(0, 4, z * 0.7), dt, 54, 3)
+			Camera.fixe(V(-Config.DemiLargeur - 20.5 + k * 28.5, 6.4, 0), V(0, 12 - k * 6, 0), dt, 66, 30) -- plus loin, le premier rang boucherait la vue
+		elseif u < 5 then -- travelling devant les visages
+			if u - dt < 2.6 then
+				Camera.couper()
+			end
+			local z = (if monEquipe() == 2 then 1 else -1) * (44 - (u - 2.6) * 15)
+			Camera.fixe(V(-10, 5.6, z), V(0, 4.9, z * 0.86), dt, 36, 30)
+		else -- caméra sur câble, au-dessus du rond central
+			if u - dt < 5 then
+				Camera.couper()
+			end
+			local k = u - 5
+			Camera.fixe(V(-34 + k * 5, 30 - k * 4, -52 + k * 9), V(0, 0, 4), dt, 56, 30)
 		end
 	elseif t < plan and workspace:FindFirstChild("Arbitre") and workspace.Arbitre:FindFirstChild("HumanoidRootPart") then
 		local q = workspace.Arbitre.HumanoidRootPart.CFrame
@@ -1180,7 +1214,14 @@ RunService.RenderStepped:Connect(function(dt)
 		local m = dansLeBut and corps(dansLeBut.n)
 		local q = m and m:FindFirstChild("HumanoidRootPart")
 		local ici = if q then q.CFrame.Position else Ballon.p
-		Camera.fixe(V(ici.X * 0.62, 6.5, ici.Z - math.sign(ici.Z + 0.01) * 21), ici + V(0, 1.5, 0), dt, 50, 4)
+		finBut = if finBut and t < finBut + 20 then finBut else t
+		local u = t - finBut
+		if u < 1.4 then
+			Camera.fixe(V(ici.X * 0.62, 6.5, ici.Z - math.sign(ici.Z + 0.01) * 21), ici + V(0, 1.5, 0), dt, 50, 4)
+		else -- le steadicam tourne autour du buteur
+			local a = (u - 1.4) * 0.42 * (if ici.X > 0 then -1 else 1) + (if ici.Z > 0 then math.pi / 2 else -math.pi / 2)
+			Camera.fixe(ici + V(math.cos(a) * 11, 3.4, -math.sin(a) * 11), ici + V(0, 1.2, 0), dt, 46, 3.2)
+		end
 	elseif ph == "Fin" or ph == "MiTemps" then
 		local m = ph == "Fin" and corps(arretFilm)
 		local q = m and m:FindFirstChild("HumanoidRootPart")
@@ -1265,6 +1306,15 @@ local function suivrePlace()
 end
 moi:GetAttributeChangedSignal("Place"):Connect(suivrePlace)
 moi:GetAttributeChangedSignal("Club"):Connect(Menu.fini)
+local function retrouverVue() -- la caméra choisie la dernière fois
+	local n = moi:GetAttribute("Vue")
+	if type(n) == "number" and n ~= Camera.mode then
+		Camera.choisir(n)
+	end
+end
+moi:GetAttributeChangedSignal("Vue"):Connect(retrouverVue)
+retrouverVue()
 Menu.fini()
 suivrePlace()
 moi:SetAttribute("InterfacePrete", true)
+Action:FireServer("Carriere", "Voir")

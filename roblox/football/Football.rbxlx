@@ -2926,6 +2926,411 @@ return Balle
       </Item>
       <Item class="ModuleScript" referent="239">
         <Properties>
+          <string name="Name">Carriere</string>
+          <string name="Source"><![CDATA[-- La carrière d'un joueur : saisons, championnat, deux coupes, objectifs, offres. Aucun lien avec l'écran ni le réseau.
+-- `c` est la sauvegarde ; le serveur la fait avancer, le téléphone ne fait que la lire.
+local Clubs = require(script.Parent:WaitForChild("Clubs"))
+local C = { VERSION = 1 }
+C.Tours = { "8es DE FINALE", "QUART DE FINALE", "DEMI-FINALE", "FINALE" }
+C.Primes = { Victoire = 100, Champion = 2500, Coupe = 1200, Europe = 2000, Objectif = 600 }
+local PAYS = { FR1 = "FR2", FR2 = "FR1" } -- le seul pays à deux divisions : montées et descentes
+C.QUALIFIES = 4
+
+-- Hasard reproductible, rangé dans la sauvegarde : relancer la partie ne change pas un résultat
+local function de(c)
+	c.g = c.g * 48271 % 2147483647
+	return c.g / 2147483647
+end
+local function melanger(c, l)
+	for i = #l, 2, -1 do
+		local k = 1 + math.floor(de(c) * i)
+		l[i], l[k] = l[k], l[i]
+	end
+	return l
+end
+
+-- Force d'un club, de 62 à 90 : les ligues sont écrites des plus grands clubs aux plus petits
+local DIVISION = { FR1 = 0, ANG = 1, ESP = 1, ITA = 0, ALL = 0, EUR = -2, MON = -3, FR2 = -9 }
+function C.force(id)
+	local x = Clubs.parId[id]
+	if not x then
+		return 70
+	end
+	local rang = table.find(x.ligue.clubs, x) or 10
+	return math.floor(89 + (DIVISION[x.ligue.id] or -2) - (rang - 1) * 0.95 + 0.5)
+end
+-- Match entre robots : buts tirés selon l'écart de force et l'avantage du terrain
+function C.simuler(c, a, z, neutre)
+	local e = (C.force(a) - C.force(z)) / 11 + (if neutre then 0 else 0.22)
+	local function buts(m)
+		local n, p, seuil = 0, de(c), math.exp(-m)
+		while p > seuil and n < 7 do
+			n += 1
+			p *= de(c)
+		end
+		return n
+	end
+	return buts(math.clamp(1.3 + e * 0.55, 0.25, 3.6)), buts(math.clamp(1.3 - e * 0.55, 0.25, 3.6))
+end
+
+-- Championnat : chacun rencontre chaque autre une fois. Rend les affiches { chez, visiteur } d'une journée.
+function C.journees(c)
+	return #c.clubs - (1 - #c.clubs % 2)
+end
+function C.affiches(c, j)
+	local l = table.clone(c.clubs)
+	if #l % 2 == 1 then
+		table.insert(l, "")
+	end
+	local n, r = #l, {}
+	for i = 0, n / 2 - 1 do
+		local a = if i == 0 then n else (j - 1 + i) % (n - 1) + 1
+		local z = (j - 1 - i) % (n - 1) + 1
+		if l[a] ~= "" and l[z] ~= "" then
+			local inverse = if i == 0 then j % 2 == 0 else i % 2 == 1
+			table.insert(r, if inverse then { l[z], l[a] } else { l[a], l[z] })
+		end
+	end
+	return r
+end
+
+-- L'agenda de la saison : les journées, et les tours de coupe glissés entre elles
+local TYPES = { "C", "E" }
+function C.agenda(c)
+	local n, l = C.journees(c), {}
+	for j = 1, n do
+		table.insert(l, { t = "L", j = j })
+		for k, t in TYPES do
+			for tour = 1, 4 do
+				-- les finales ferment la saison
+				local apres = if tour == 4 then n else math.floor(n * (tour * 0.24 - 0.12 + (k - 1) * 0.1) + 0.5)
+				if apres == j then
+					table.insert(l, { t = t, j = tour })
+				end
+			end
+		end
+	end
+	return l
+end
+local function coupeDe(c, t)
+	return if t == "C" then c.coupe else c.europe
+end
+local function nouvelleCoupe(c, nom, clubs)
+	return { nom = nom, l = melanger(c, clubs), tour = 1, s = {} } -- l : clubs encore en lice ; s : scores de chaque tour
+end
+local function choisir(c, bassin, n)
+	local l = { c.club }
+	for _, id in bassin do
+		if #l < n and id ~= c.club then
+			table.insert(l, id)
+		end
+	end
+	return l
+end
+local function saison(c)
+	c.pas, c.fini, c.offres, c.bilan = 1, false, nil, nil
+	c.table, c.hist = {}, {}
+	c.m, c.b, c.p, c.notes = 0, 0, 0, 0
+	melanger(c, c.clubs)
+	for _, id in c.clubs do
+		c.table[id] = { 0, 0, 0, 0, 0 } -- gagnés, nuls, perdus, buts pour, buts contre
+	end
+	-- Coupe nationale : les clubs du pays ; ailleurs, ceux de la ligue
+	local pays = table.clone(c.clubs)
+	table.sort(pays, function(a, z)
+		return C.force(a) > C.force(z) or C.force(a) == C.force(z) and a < z
+	end)
+	local autre = PAYS[c.ligue]
+	if autre then
+		pays = choisir(c, pays, 11)
+		for _, x in Clubs.Ligues do
+			if x.id == autre then
+				for _, k in x.clubs do
+					if #pays < 16 and not table.find(pays, k.id) then
+						table.insert(pays, k.id)
+					end
+				end
+			end
+		end
+	end
+	c.coupe = nouvelleCoupe(c, "COUPE NATIONALE", choisir(c, pays, 16))
+	-- Les quatre premiers de la saison passée jouent la Coupe des Champions ; les autres, la Coupe Nova
+	local bassin = {}
+	for rang = 1, 6 do
+		for _, x in Clubs.Ligues do
+			if x.id ~= "FR2" then
+				local k = x.clubs[if c.qualifie then rang else rang + 6]
+				if k then
+					table.insert(bassin, k.id)
+				end
+			end
+		end
+	end
+	c.europe = nouvelleCoupe(c, if c.qualifie then "COUPE DES CHAMPIONS" else "COUPE NOVA", choisir(c, bassin, 16))
+	-- L'objectif du président dépend du rang attendu
+	local plus = 0
+	for _, id in c.clubs do
+		plus += if C.force(id) > C.force(c.club) then 1 else 0
+	end
+	c.but = if plus < 3 then 1 elseif plus < 7 then 4 elseif plus < 13 then 10 else #c.clubs - 3
+end
+function C.creer(club, poste, graine)
+	local x = Clubs.parId[club]
+	if not x then
+		return nil
+	end
+	local c = { v = C.VERSION, n = 1, g = math.max(1, graine % 2147483647), club = club, poste = math.clamp(poste, 1, 11), ligue = x.ligue.id, clubs = {}, palmares = {}, tm = 0, tb = 0, tp = 0, qualifie = false }
+	for _, k in x.ligue.clubs do
+		table.insert(c.clubs, k.id)
+	end
+	saison(c)
+	return c
+end
+
+function C.points(x)
+	return x[1] * 3 + x[2]
+end
+function C.classement(c)
+	local l = {}
+	for id, x in c.table do
+		table.insert(l, { id = id, j = x[1] + x[2] + x[3], g = x[1], n = x[2], p = x[3], d = x[4] - x[5], bp = x[4], pts = C.points(x) })
+	end
+	table.sort(l, function(a, z)
+		if a.pts ~= z.pts then
+			return a.pts > z.pts
+		elseif a.d ~= z.d then
+			return a.d > z.d
+		elseif a.bp ~= z.bp then
+			return a.bp > z.bp
+		end
+		return a.id < z.id
+	end)
+	return l
+end
+function C.rang(c)
+	for i, x in C.classement(c) do
+		if x.id == c.club then
+			return i
+		end
+	end
+	return 0
+end
+-- Mon prochain match : { t, j, chez, visiteur, adv, dom, neutre, nom, tour }, ou nil si la saison est finie
+function C.prochain(c)
+	if c.fini then
+		return nil
+	end
+	local e = C.agenda(c)[c.pas]
+	if not e then
+		return nil
+	end
+	if e.t == "L" then
+		for _, x in C.affiches(c, e.j) do
+			if x[1] == c.club or x[2] == c.club then
+				return { t = "L", j = e.j, chez = x[1], visiteur = x[2], adv = if x[1] == c.club then x[2] else x[1], dom = x[1] == c.club, nom = "CHAMPIONNAT", tour = "JOURNÉE " .. e.j }
+			end
+		end
+		return { t = "L", j = e.j, repos = true }
+	end
+	local k = coupeDe(c, e.t)
+	local i = table.find(k.l, c.club)
+	if not i then
+		return { t = e.t, j = e.j, repos = true }
+	end
+	local a, z = k.l[i - (i - 1) % 2], k.l[i - (i - 1) % 2 + 1]
+	return { t = e.t, j = e.j, chez = a, visiteur = z, adv = if a == c.club then z else a, dom = a == c.club, neutre = e.j == 4, nom = k.nom, tour = C.Tours[e.j] }
+end
+local function noter(c, a, z, x, y)
+	local ta, tz = c.table[a], c.table[z]
+	ta[4] += x
+	ta[5] += y
+	tz[4] += y
+	tz[5] += x
+	ta[if x > y then 1 elseif x == y then 2 else 3] += 1
+	tz[if y > x then 1 elseif x == y then 2 else 3] += 1
+end
+local function cloturer(c)
+	local l, rang = C.classement(c), C.rang(c)
+	local b = { n = c.n, club = c.club, ligue = c.ligue, rang = rang, champion = l[1].id, m = c.m, b = c.b, p = c.p, note = if c.m > 0 then math.floor(c.notes / c.m * 10 + 0.5) / 10 else 0, titres = {}, prime = 0, objectif = rang <= c.but }
+	if rang == 1 then
+		table.insert(b.titres, "CHAMPIONNAT")
+		b.prime += C.Primes.Champion
+	end
+	if c.coupe.l[1] == c.club then
+		table.insert(b.titres, c.coupe.nom)
+		b.prime += C.Primes.Coupe
+	end
+	if c.europe.l[1] == c.club then
+		table.insert(b.titres, c.europe.nom)
+		b.prime += C.Primes.Europe
+	end
+	b.prime += if b.objectif then C.Primes.Objectif else 0
+	b.monte = c.ligue == "FR2" and rang <= 2
+	b.descend = c.ligue == "FR1" and rang > #c.clubs - 2
+	table.insert(c.palmares, { n = c.n, club = c.club, rang = rang, m = c.m, b = c.b, p = c.p, t = table.clone(b.titres) })
+	if #c.palmares > 30 then
+		table.remove(c.palmares, 1)
+	end
+	-- Trois offres : plus la saison est belle, plus les clubs sont grands
+	local niveau = C.force(c.club) + (if rang <= c.but then 3 else -3) + #b.titres * 3 + math.clamp((b.note - 6.5) * 2, -4, 5)
+	local tous = {}
+	for _, x in Clubs.Tous do
+		if x.id ~= c.club and math.abs(C.force(x.id) - niveau) <= 4 then
+			table.insert(tous, x.id)
+		end
+	end
+	melanger(c, tous)
+	c.offres = { tous[1], tous[2], tous[3] }
+	c.bilan, c.fini = b, true
+	return b
+end
+-- Mon match est joué (ou simulé) : tout le monde joue le sien, puis on avance.
+-- moi = { x = buts de mon club, y = buts adverses, b = mes buts, p = mes passes, note, tab = vrai si victoire aux tirs au but }
+-- Rend le résultat { r = "G"|"N"|"P", gain, fin = bilan de saison }
+function C.jouer(c, moi)
+	local m = C.prochain(c)
+	if not m then
+		return nil
+	end
+	local e, retour = C.agenda(c)[c.pas], { gain = 0 }
+	if not m.repos and not moi then -- simulé
+		local x, y = C.simuler(c, m.chez, m.visiteur, m.neutre)
+		moi = { x = if m.dom then x else y, y = if m.dom then y else x }
+	end
+	if not m.repos then
+		local gagne = moi.x > moi.y or moi.x == moi.y and moi.tab == true
+		if m.t ~= "L" and moi.x == moi.y and moi.tab == nil then
+			gagne = de(c) < 0.5
+		end
+		retour.r = if gagne then "G" elseif m.t == "L" and moi.x == moi.y then "N" else "P"
+		table.insert(c.hist, { c.pas, m.adv, moi.x, moi.y, retour.r, if m.dom then 1 else 0 })
+		if moi.note then
+			c.m += 1
+			c.b += moi.b or 0
+			c.p += moi.p or 0
+			c.notes += moi.note
+			c.tm += 1
+			c.tb += moi.b or 0
+			c.tp += moi.p or 0
+			retour.gain += if retour.r == "G" then C.Primes.Victoire else 0
+		end
+	end
+	if e.t == "L" then
+		c.der = {}
+		for _, a in C.affiches(c, e.j) do
+			local x, y
+			if a[1] == c.club then
+				x, y = moi.x, moi.y
+			elseif a[2] == c.club then
+				x, y = moi.y, moi.x
+			else
+				x, y = C.simuler(c, a[1], a[2])
+			end
+			noter(c, a[1], a[2], x, y)
+			table.insert(c.der, { a[1], a[2], x, y })
+		end
+	else
+		local k = coupeDe(c, e.t)
+		local suite, scores = {}, {}
+		for i = 1, #k.l, 2 do
+			local a, z = k.l[i], k.l[i + 1]
+			local x, y, gagnant
+			if a == c.club or z == c.club then
+				x, y = if a == c.club then moi.x else moi.y, if a == c.club then moi.y else moi.x
+				gagnant = if (retour.r == "G") == (a == c.club) then a else z
+			else
+				x, y = C.simuler(c, a, z, e.j == 4)
+				gagnant = if x > y then a elseif y > x then z elseif de(c) < 0.5 then a else z
+			end
+			table.insert(suite, gagnant)
+			table.insert(scores, { a, z, x, y, gagnant })
+		end
+		k.s[e.j], k.l, k.tour = scores, suite, e.j + 1
+		if e.j == 4 and suite[1] == c.club then
+			retour.trophee = k.nom
+		end
+	end
+	c.pas += 1
+	if not C.agenda(c)[c.pas] then
+		retour.fin = cloturer(c)
+		if retour.fin.rang == 1 then
+			retour.titre = true
+		end
+	end
+	return retour
+end
+-- Les jours sans match pour moi passent tout seuls
+function C.avancer(c)
+	local dernier
+	while not c.fini do
+		local m = C.prochain(c)
+		if not m or not m.repos then
+			break
+		end
+		dernier = C.jouer(c, nil)
+	end
+	return dernier
+end
+-- Saison suivante, dans son club ou dans l'un des trois qui font une offre
+function C.suivante(c, club)
+	if not c.fini then
+		return false
+	end
+	local b = c.bilan
+	if club ~= c.club and not table.find(c.offres or {}, club) then
+		return false
+	end
+	c.n += 1
+	if club == c.club then
+		c.qualifie = b.rang <= C.QUALIFIES and c.ligue ~= "FR2"
+		if b.monte or b.descend then
+			c.ligue = PAYS[c.ligue]
+			c.clubs = {}
+			for _, x in Clubs.Ligues do
+				if x.id == c.ligue then
+					for _, k in x.clubs do
+						table.insert(c.clubs, k.id)
+					end
+				end
+			end
+			if not table.find(c.clubs, c.club) then -- il prend la place du dernier
+				c.clubs[#c.clubs] = c.club
+			end
+		end
+	else
+		local x = Clubs.parId[club]
+		local rang = table.find(x.ligue.clubs, x)
+		c.qualifie = rang <= C.QUALIFIES and x.ligue.id ~= "FR2"
+		c.club, c.ligue, c.clubs = club, x.ligue.id, {}
+		for _, k in x.ligue.clubs do
+			table.insert(c.clubs, k.id)
+		end
+	end
+	saison(c)
+	return true
+end
+-- Meilleurs buteurs du championnat : le buteur de chaque club, et moi
+function C.buteurs(c, noms)
+	local l = {}
+	for id, x in c.table do
+		local h = 0
+		for i = 1, #id do
+			h = (h * 31 + string.byte(id, i)) % 9973
+		end
+		table.insert(l, { nom = noms[h % #noms + 1], id = id, b = math.floor(x[4] * (0.34 + h % 17 / 100)) })
+	end
+	table.insert(l, { moi = true, id = c.club, b = c.b })
+	table.sort(l, function(a, z)
+		return if a.b ~= z.b then a.b > z.b else a.id < z.id
+	end)
+	return l
+end
+return C
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="240">
+        <Properties>
           <string name="Name">Clubs</string>
           <string name="Source"><![CDATA[-- Ligues et clubs : villes et couleurs, écussons originaux (généré par images/clubs). Aucun nom ni logo officiel.
 local rgb = Color3.fromRGB
@@ -3134,7 +3539,7 @@ return Clubs
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="240">
+      <Item class="ModuleScript" referent="241">
         <Properties>
           <string name="Name">Config</string>
           <string name="Source"><![CDATA[-- Réglages du jeu de football. Le terrain est centré en (0, 0, 0), les buts sont en Z = ± DemiLongueur.
@@ -3147,6 +3552,7 @@ Config.Surface = { demi = 60, profondeur = 50, petite = 28, petiteProf = 17, ron
 Config.Penalty = 35
 Config.MiTemps = 240 -- le chrono avance en vraies secondes
 Config.Prolongation = 90 -- but en or
+Config.Carriere = { MiTemps = 180, ButEnOr = 420 } -- matchs de carrière plus courts ; en coupe, il faut un vainqueur
 Config.Pauses = { Presentation = 7, But = 11, MiTemps = 7, Fin = 13, Remise = 1.1, Delai = 7 }
 
 -- x : -1 à gauche, 1 à droite ; z : -1 son propre but, 1 le but adverse
@@ -3164,6 +3570,8 @@ Config.Postes = {
 	{ id = "BU", nom = "Buteur", x = 0, z = 0.2, numero = 9 },
 }
 Config.Joueurs = #Config.Postes
+-- Les robots sur le terrain et les buteurs des autres clubs
+Config.Noms = { "Diallo", "Moretti", "Vasquez", "Lindqvist", "Okafor", "Petrov", "Silvano", "Kerr", "Yamada", "Bennani", "Costa", "Novak", "Traoré", "Keller", "Almeida", "Rossi", "Jensen", "Haddad", "Mendy", "Ferro" }
 
 Config.Vitesse = { marche = 13.5, course = 21, balle = 0.92, robot = 19.5 }
 Config.Endurance = { duree = 10, retour = 11 } -- secondes de sprint, secondes pour récupérer
@@ -3306,7 +3714,7 @@ return Config
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="241">
+      <Item class="ModuleScript" referent="242">
         <Properties>
           <string name="Name">Corps</string>
           <string name="Source"><![CDATA[-- Les corps des footballeurs : modèles 3D soudés sur le squelette R15, tenues et mannequins de présentation.
@@ -3609,7 +4017,7 @@ return Corps
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="242">
+      <Item class="ModuleScript" referent="243">
         <Properties>
           <string name="Name">Dribbles</string>
           <string name="Source"><![CDATA[-- Les gestes techniques. mode : où part le joueur ; piege : chance de mettre l'adversaire dans le vent ;
@@ -3651,7 +4059,7 @@ return { Liste = L, parId = parId, direction = direction }
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="243">
+      <Item class="ModuleScript" referent="244">
         <Properties>
           <string name="Name">Foule</string>
           <string name="Source"><![CDATA[-- Les supporters en 3D : quatre groupes de six, chacun en deux pièces (« Gens » dessinés, « Couleurs » teintées au club).
@@ -3712,7 +4120,7 @@ return Foule
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="244">
+      <Item class="ModuleScript" referent="245">
         <Properties>
           <string name="Name">Images</string>
           <string name="Source"><![CDATA[-- Identifiants des images et des sons du jeu (fabriqués par images/ et sons/)
@@ -3738,7 +4146,7 @@ return {
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="245">
+      <Item class="ModuleScript" referent="246">
         <Properties>
           <string name="Name">Modele</string>
           <string name="Source"><![CDATA[-- Mesures des modèles 3D (généré) : c, t : centre et taille à l'import ; f, e : centre et échelle de la silhouette finale ; r : partie du corps
@@ -3754,13 +4162,13 @@ return {
 		CuisseRight = { c = Vector3.new(0.3466, 2.1246, -0.0779), t = Vector3.new(0.5804, 0.9281, 0.6109), f = Vector3.new(0.3293, 2.2771, -0.0779), e = Vector3.new(0.95, 1.0812, 0.96), r = "RightUpperLeg" },
 		BrasRight = { c = Vector3.new(0.7889, 4.1714, -0.0866), t = Vector3.new(0.4228, 0.6047, 0.3756), f = Vector3.new(0.7153, 4.4446, -0.0823), e = Vector3.new(0.9, 0.95, 0.95), r = "RightUpperArm" },
 		AvantRight = { c = Vector3.new(0.8984, 3.2927, -0.3546), t = Vector3.new(0.3353, 1.4855, 0.7329), f = Vector3.new(0.8138, 3.6099, -0.3369), e = Vector3.new(0.9, 0.95, 0.95), r = "RightLowerArm" },
-		Maillot = { c = Vector3.new(0, 4.0395, -0.0876), t = Vector3.new(1.541, 2.2344, 1.0655), f = Vector3.new(0, 4.282, -0.0815), e = Vector3.new(0.89, 1, 0.93), r = "UpperTorso" },
-		Bassin = { c = Vector3.new(0, 3.2931, -0.0947), t = Vector3.new(1.1803, 0.5877, 0.8161), f = Vector3.new(0, 3.5356, -0.0947), e = Vector3.new(0.94, 1.02, 0.94), r = "LowerTorso" },
+		Maillot = { c = Vector3.new(0, 4.0395, -0.0876), t = Vector3.new(1.541, 2.2344, 1.0655), f = Vector3.new(0, 4.282, -0.0815), e = Vector3.new(0.915, 1, 0.985), r = "UpperTorso" },
+		Bassin = { c = Vector3.new(0, 3.2931, -0.0947), t = Vector3.new(1.1803, 0.5877, 0.8161), f = Vector3.new(0, 3.5356, -0.0947), e = Vector3.new(0.9, 1.02, 0.89), r = "LowerTorso" },
 		MancheLeft = { c = Vector3.new(-0.7313, 4.616, -0.0561), t = Vector3.new(0.5015, 0.743, 0.4626), f = Vector3.new(-0.6634, 4.867, -0.0533), e = Vector3.new(0.9, 0.95, 0.95), r = "LeftUpperArm" },
-		JambeLeft = { c = Vector3.new(-0.344, 2.8135, -0.0492), t = Vector3.new(0.7015, 1.3191, 0.863), f = Vector3.new(-0.3268, 3.0219, -0.0492), e = Vector3.new(0.95, 1.0812, 0.96), r = "LeftUpperLeg" },
+		JambeLeft = { c = Vector3.new(-0.344, 2.8135, -0.0492), t = Vector3.new(0.7015, 1.3191, 0.863), f = Vector3.new(-0.3268, 3.0219, -0.0492), e = Vector3.new(0.9, 1.0812, 0.89), r = "LeftUpperLeg" },
 		MancheRight = { c = Vector3.new(0.7279, 4.6165, -0.0568), t = Vector3.new(0.4983, 0.7448, 0.4705), f = Vector3.new(0.6603, 4.8675, -0.054), e = Vector3.new(0.9, 0.95, 0.95), r = "RightUpperArm" },
-		JambeRight = { c = Vector3.new(0.3438, 2.8135, -0.0497), t = Vector3.new(0.7011, 1.3191, 0.8587), f = Vector3.new(0.3266, 3.0219, -0.0497), e = Vector3.new(0.95, 1.0812, 0.96), r = "RightUpperLeg" },
-		Numero = { c = Vector3.new(0.0001, 4.3026, 0.2981), t = Vector3.new(0.7447, 0.7391, 0.0971), f = Vector3.new(0.0001, 4.5451, 0.2772), e = Vector3.new(0.89, 1, 0.93), r = "UpperTorso" },
+		JambeRight = { c = Vector3.new(0.3438, 2.8135, -0.0497), t = Vector3.new(0.7011, 1.3191, 0.8587), f = Vector3.new(0.3266, 3.0219, -0.0497), e = Vector3.new(0.9, 1.0812, 0.89), r = "RightUpperLeg" },
+		Numero = { c = Vector3.new(0.0001, 4.3026, 0.2981), t = Vector3.new(0.7447, 0.7391, 0.0971), f = Vector3.new(0.0001, 4.5451, 0.3024), e = Vector3.new(0.915, 1, 0.985), r = "UpperTorso" },
 		CramponLeft = { c = Vector3.new(-0.5198, 0.1937, -0.186), t = Vector3.new(0.3922, 0.3874, 0.9621), f = Vector3.new(-0.4938, 0.1937, -0.186), e = Vector3.new(0.97, 1, 1), r = "LeftFoot" },
 		CramponRight = { c = Vector3.new(0.5198, 0.1937, -0.186), t = Vector3.new(0.3922, 0.3874, 0.9621), f = Vector3.new(0.4938, 0.1937, -0.186), e = Vector3.new(0.97, 1, 1), r = "RightFoot" },
 		Tete0 = { c = Vector3.new(0, 5.4028, -0.2067), t = Vector3.new(0.671, 1.1001, 0.7675), f = Vector3.new(0, 5.632, -0.1964), e = Vector3.new(0.95, 0.95, 0.95), r = "Head" },
@@ -3800,7 +4208,7 @@ return {
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="246">
+      <Item class="ModuleScript" referent="247">
         <Properties>
           <string name="Name">Stades</string>
           <string name="Source"><![CDATA[-- Les huit stades. Chacun reprend une grande famille d'architecture ; noms et dessins sont inventés.
@@ -3868,11 +4276,13 @@ return Stades
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="247">
+      <Item class="ModuleScript" referent="248">
         <Properties>
           <string name="Name">Textes</string>
           <string name="Source"><![CDATA[-- Français par défaut ; anglais pour les autres langues.
 local EN = {
+	["T.A.B."] = "PENS",
+	["CARRIÈRE"] = "CAREER", ["MA CARRIÈRE"] = "MY CAREER", ["FORCE"] = "RATING", ["COMMENCER"] = "START", ["Une saison : le championnat, la coupe nationale et une coupe internationale. Finis dans les quatre premiers pour jouer la Coupe des Champions."] = "One season: the league, the national cup and an international cup. Finish in the top four to play the Champions Cup.", ["SIMULER"] = "SIMULATE", ["MATCHS"] = "MATCHES", ["BUTS"] = "GOALS", ["NOTE"] = "RATING", ["CLASSEMENT"] = "TABLE", ["COUPE"] = "CUP", ["BUTEURS"] = "SCORERS", ["PALMARÈS"] = "HONOURS", ["CLUB"] = "CLUB", ["DOM"] = "HOME", ["EXT"] = "AWAY", ["JOURNÉE"] = "MATCHDAY", ["CHAMPIONNAT"] = "LEAGUE", ["COUPE NATIONALE"] = "NATIONAL CUP", ["COUPE NOVA"] = "NOVA CUP", ["COUPE DES CHAMPIONS"] = "CHAMPIONS CUP", ["CHAMPIONS"] = "CHAMPIONS", ["8es DE FINALE"] = "ROUND OF 16", ["QUART DE FINALE"] = "QUARTER-FINAL", ["DEMI-FINALE"] = "SEMI-FINAL", ["FINALE"] = "FINAL", ["matchs"] = "matches", ["buts"] = "goals", ["passes"] = "assists", ["trophées"] = "trophies", ["Aucun trophée"] = "No trophy", ["OÙ JOUES-TU LA SAISON PROCHAINE ?"] = "WHERE DO YOU PLAY NEXT SEASON?", ["RESTER"] = "STAY", ["OFFRE"] = "OFFER", ["CHAMPION !"] = "CHAMPION!", ["FIN DE LA SAISON"] = "END OF SEASON", ["MONTÉE EN PREMIÈRE DIVISION"] = "PROMOTED", ["DESCENTE"] = "RELEGATED", ["Champion"] = "Champion", ["TROPHÉES"] = "TROPHIES", ["Objectif du président rempli"] = "Board objective met", ["Objectif du président manqué"] = "Board objective missed", ["TERRAIN NEUTRE"] = "NEUTRAL GROUND", ["À DOMICILE"] = "HOME", ["À L'EXTÉRIEUR"] = "AWAY", ["SAISON"] = "SEASON", ["OBJECTIF"] = "OBJECTIVE", ["être champion"] = "win the league", ["tu es"] = "you are", ["TROPHÉE GAGNÉ !"] = "TROPHY WON!", ["JOUEUR"] = "PLAYER", ["PRO"] = "PRO", ["TÉLÉ"] = "TV", ["TACTIQUE"] = "TACTICAL", ["ACTION"] = "ACTION", ["Match de carrière : rejoins l'autre équipe"] = "Career match: join the other team", ["On t'ouvre ton stade..."] = "Opening your stadium...", ["Stade indisponible, réessaie"] = "Stadium unavailable, try again", ["Glisse le doigt sur la pelouse pour tourner la vue. Le bouton caméra ouvre six vues : joueur, pro, télé, tactique, action, libre."] = "Slide your finger on the pitch to turn the view. The camera button opens six views: player, pro, TV, tactical, action, free.", ["Clic droit et souris pour tourner la vue. V : change de caméra (six vues)."] = "Right click and move to turn the view. V: change camera (six views).",
 	["STADES"] = "STADIUMS", ["STADE DU CLUB"] = "CLUB STADIUM", ["Grandes arches blanches"] = "Soaring white arches", ["Anneau de béton, toit fermé, de nuit"] = "Concrete ring at night", ["Une tribune géante derrière le but"] = "One giant stand behind the goal", ["Tours rondes et poutres rouges"] = "Round towers and red beams", ["Cuvette géante à ciel ouvert"] = "Giant open-air bowl", ["Quatre tribunes collées au terrain"] = "Four stands right by the pitch", ["Petit stade populaire au milieu des immeubles"] = "Small ground among the buildings", ["Coussins lumineux, trois anneaux"] = "Glowing cushions, three tiers",
 	["PASSER"] = "SKIP",
 	["HORS-JEU"] = "OFFSIDE", ["APPEL : tes coéquipiers te passent la balle. Reste derrière le dernier défenseur, sinon hors-jeu !"] = "CALL: your teammates pass to you. Stay behind the last defender or you're offside!", ["CAMÉRA"] = "CAMERA", ["Glisse le doigt sur la pelouse pour tourner la vue. Le bouton caméra change de plan."] = "Drag on the grass to turn the view. The camera button switches angle.", ["Clic droit et souris pour tourner la vue. V : change de caméra."] = "Right-click and drag to turn the view. V: switch camera.", ["Arrière gauche"] = "Left back", ["Arrière droit"] = "Right back", ["Défenseur central"] = "Centre back", ["Milieu défensif"] = "Holding midfielder", ["Milieu gauche"] = "Left midfielder", ["Milieu droit"] = "Right midfielder",
@@ -3901,15 +4311,15 @@ end
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="248">
+  <Item class="ServerScriptService" referent="249">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Folder" referent="249">
+    <Item class="Folder" referent="250">
       <Properties>
         <string name="Name">Server</string>
       </Properties>
-      <Item class="ModuleScript" referent="250">
+      <Item class="ModuleScript" referent="251">
         <Properties>
           <string name="Name">Donnees</string>
           <string name="Source"><![CDATA[-- Sauvegarde : pièces, niveaux, statistiques, articles.
@@ -3926,9 +4336,9 @@ end)
 if not ok then
 	magasin = nil
 end
-local CLES = { "Pieces", "Buts", "Passes", "Arrets", "Victoires", "Matchs", "Possede", "Effet", "Joie", "Crampons", "Club", "Stade", "Drib1", "Drib2", "Drib3", "DefiJour", "Defi1", "Defi2", "Defi3" }
+local CLES = { "Pieces", "Buts", "Passes", "Arrets", "Victoires", "Matchs", "Possede", "Effet", "Joie", "Crampons", "Club", "Stade", "Drib1", "Drib2", "Drib3", "DefiJour", "Defi1", "Defi2", "Defi3", "Vue" }
 local function defaut()
-	local d = { Pieces = 250, Buts = 0, Passes = 0, Arrets = 0, Victoires = 0, Matchs = 0, Possede = "", Effet = "Blanc", Joie = "Bras", Crampons = "Origine", Club = "", Stade = "", Drib1 = "Roulette", Drib2 = "Crochet", Drib3 = "Passement", DefiJour = 0, Defi1 = 0, Defi2 = 0, Defi3 = 0 }
+	local d = { Pieces = 250, Buts = 0, Passes = 0, Arrets = 0, Victoires = 0, Matchs = 0, Possede = "", Effet = "Blanc", Joie = "Bras", Crampons = "Origine", Club = "", Stade = "", Vue = 1, Drib1 = "Roulette", Drib2 = "Crochet", Drib3 = "Passement", DefiJour = 0, Defi1 = 0, Defi2 = 0, Defi3 = 0 }
 	for _, t in Config.Talents do
 		d["T" .. t.id] = 0
 	end
@@ -4051,6 +4461,21 @@ function Donnees.club(j, id)
 		publier(j)
 	end
 end
+-- La carrière, rangée avec le reste ; `nil` si le joueur n'en a pas encore
+function Donnees.carriere(j)
+	return profils[j] and profils[j].data.Carriere
+end
+function Donnees.poserCarriere(j, c)
+	if profils[j] then
+		profils[j].data.Carriere = c
+	end
+end
+function Donnees.camera(j, n)
+	if profils[j] then
+		profils[j].data.Vue = n
+		publier(j)
+	end
+end
 function Donnees.stade(j, id)
 	if profils[j] then
 		profils[j].data.Stade = id
@@ -4155,7 +4580,7 @@ return Donnees
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="251">
+      <Item class="ModuleScript" referent="252">
         <Properties>
           <string name="Name">Equipes</string>
           <string name="Source"><![CDATA[-- Les joueurs : corps, maillots, numéros. Les robots complètent les équipes.
@@ -4174,7 +4599,7 @@ pcall(function()
 	PhysicsService:CollisionGroupSetCollidable("Joueurs", "Joueurs", false) -- on ne se bloque pas les uns les autres
 end)
 
-local NOMS = { "Diallo", "Moretti", "Vasquez", "Lindqvist", "Okafor", "Petrov", "Silvano", "Kerr", "Yamada", "Bennani", "Costa", "Novak", "Traoré", "Keller", "Almeida", "Rossi", "Jensen", "Haddad", "Mendy", "Ferro" }
+local NOMS = Config.Noms
 local TEINTS = { rgb(240, 200, 164), rgb(214, 162, 120), rgb(150, 100, 70), rgb(102, 68, 50), rgb(226, 180, 138) }
 local CHEVEUX = { 62234425, 376548738, 7193419595, 9244010432, 9244060144, 9244097555, 9244150641, 9244033194, 7193451306, 376527350, 7193448258, 9243976603 }
 
@@ -4479,7 +4904,7 @@ return Equipes
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="252">
+      <Item class="ModuleScript" referent="253">
         <Properties>
           <string name="Name">IA</string>
           <string name="Source"><![CDATA[-- Le cerveau des robots : placement, appels, pressing, passes, tirs, gardien.
@@ -4837,7 +5262,7 @@ return IA
 ]]></string>
         </Properties>
       </Item>
-      <Item class="Script" referent="253">
+      <Item class="Script" referent="254">
         <Properties>
           <string name="Name">Principal</string>
           <token name="RunContext">0</token>
@@ -4873,6 +5298,8 @@ local camp = 1 -- s'inverse à la mi-temps
 local Clubs = require(Shared:WaitForChild("Clubs"))
 local Stades = require(Shared:WaitForChild("Stades"))
 local Corps = require(Shared:WaitForChild("Corps"))
+local Carriere = require(Shared:WaitForChild("Carriere"))
+local officiel = nil -- match de carrière en cours : { j, m = affiche, essai }
 local scores, clubs, tenues = { 0, 0 }, { Clubs.Tous[1], Clubs.Tous[2] }, {}
 local jeton, temps = 0, 0
 function M.sens(eq)
@@ -5741,6 +6168,24 @@ end
 
 ------------------------------------------------ chaque image
 local repartition = 0
+-- Personne ne se bloque, mais on ne marche pas l'un dans l'autre : chacun s'écarte de qui le touche
+local PLACE = 2.7
+local function ecartement(p)
+	local e = Vector3.zero
+	for _, q in M.joueurs do
+		if q ~= p and q.pos then
+			local x, z = p.pos.X - q.pos.X, p.pos.Z - q.pos.Z
+			local d = math.sqrt(x * x + z * z)
+			if d < PLACE then
+				if d < 0.05 then
+					x, z, d = (if p.poste > q.poste then 1 else -1), 0, 1
+				end
+				e += V(x / d, 0, z / d) * (1 - math.min(d, PLACE) / PLACE)
+			end
+		end
+	end
+	return e
+end
 local function bouger(p, dt)
 	local h = p.modele:FindFirstChildOfClass("Humanoid")
 	local r = racine(p)
@@ -5762,7 +6207,13 @@ local function bouger(p, dt)
 		but = b.p + (if e.Magnitude > 0.5 then e.Unit else V(0, 0, -M.sens(p.eq))) * 30
 	end
 	local d = (but - p.pos) * plat
+	local e = if p.poste ~= 1 and b.o ~= p and p.pos then ecartement(p) else Vector3.zero
 	if d.Magnitude < (if p.poste == 1 then 0.7 else 1.6) then
+		if e.Magnitude > 0.2 then
+			h.WalkSpeed = 6
+			h:Move(e.Unit, false)
+			return
+		end
 		h:Move(Vector3.zero, false)
 		local vers = (b.p - p.pos) * plat -- à l'arrêt, il regarde la balle
 		if vers.Magnitude > 3 and b.o ~= p then
@@ -5771,8 +6222,9 @@ local function bouger(p, dt)
 		return
 	end
 	local v = if p.sprint then Config.Vitesse.robot else Config.Vitesse.marche * 0.86
-	h.WalkSpeed = v * (if b.o == p then Config.Vitesse.balle else 1) * (if d.Magnitude < 4 then 0.7 else 1)
-	h:Move(d.Unit, false)
+	h.WalkSpeed = v * (M.force and M.force[p.eq] or 1) * (if b.o == p then Config.Vitesse.balle else 1) * (if d.Magnitude < 4 then 0.7 else 1)
+	local cap = d.Unit + e * 2.2
+	h:Move(if cap.Magnitude > 0.1 then cap.Unit else d.Unit, false)
 end
 local dernierTick, dernierEnvoi = os.clock(), 0
 RunService.Heartbeat:Connect(function()
@@ -5864,8 +6316,8 @@ RunService.Heartbeat:Connect(function()
 		if not b.o then
 			diffuser()
 		end
-		local total = Config.MiTemps
-		workspace:SetAttribute("Temps", math.floor(((M.periode or 1) - 1) * total + math.min(temps, if M.periode == 3 then Config.Prolongation else total + 9)))
+		local total = M.duree or Config.MiTemps
+		workspace:SetAttribute("Temps", math.floor(((M.periode or 1) - 1) * total + math.min(temps, if M.periode == 3 then M.finale or Config.Prolongation else total + 9)))
 	end
 end)
 
@@ -5967,6 +6419,10 @@ local function entrer(j, id)
 	if not p or (p.joueur and p.joueur ~= j) or os.clock() < (entrees[j] or 0) then
 		return
 	end
+	if officiel and officiel.j ~= j and p.eq == 2 then
+		Jeu:FireClient(j, "Avis", "Match de carrière : rejoins l'autre équipe")
+		return
+	end
 	entrees[j] = os.clock() + 1.5
 	quitter(j)
 	local seul = true
@@ -5977,7 +6433,12 @@ local function entrer(j, id)
 	j:SetAttribute("Place", id)
 	afficherPlaces()
 	local voulu = Clubs.parId[j:GetAttribute("Club")]
-	if voulu and voulu ~= clubs[p.eq] then
+	if officiel then
+		if officiel.j == j and not officiel.lance then
+			officiel.lance = true
+			relancer()
+		end
+	elseif voulu and voulu ~= clubs[p.eq] then
 		if seul then
 			relancer() -- personne d'autre sur le terrain : le match recommence avec son club
 		else
@@ -5986,6 +6447,110 @@ local function entrer(j, id)
 	end
 	j:LoadCharacter() -- CharacterAdded termine le travail
 end
+
+------------------------------------------------ carrière
+local function envoyerCarriere(j, extra)
+	Jeu:FireClient(j, "Carriere", { c = Donnees.carriere(j), x = extra })
+end
+-- Le match est officiel : on l'inscrit, on paie, et l'écran du joueur apprend la suite
+local function inscrire(j, moi)
+	local c = Donnees.carriere(j)
+	if not c then
+		return
+	end
+	local r = Carriere.jouer(c, moi)
+	if not r then
+		return
+	end
+	local fin = Carriere.avancer(c) -- les jours où il ne joue pas
+	if fin and fin.fin then
+		r.fin = fin.fin
+	end
+	local gain = r.gain + (if r.fin then r.fin.prime else 0)
+	if gain > 0 then
+		Donnees.ajouter(j, "Pieces", gain)
+	end
+	envoyerCarriere(j, { r = r.r, gain = gain, trophee = r.trophee, titre = r.titre, fin = r.fin ~= nil, joue = moi ~= nil })
+end
+local function abandonner(j)
+	if officiel and officiel.j == j then
+		officiel = nil
+	end
+end
+local function stadePrive()
+	local ok, id = pcall(function()
+		return game.PrivateServerId
+	end)
+	return ok and id ~= ""
+end
+local function seulIci(j)
+	for _, q in Players:GetPlayers() do
+		if q ~= j then
+			return false
+		end
+	end
+	return true
+end
+local function jouerCarriere(j)
+	local c = Donnees.carriere(j)
+	local m = c and Carriere.prochain(c)
+	if not m or m.repos or officiel and officiel.j ~= j then
+		return
+	end
+	if not stadePrive() and not seulIci(j) then -- du monde ici : un stade rien que pour lui
+		local ok = pcall(function()
+			Donnees.sauver(j)
+			local o = Instance.new("TeleportOptions")
+			o.ShouldReserveServer = true
+			o:SetTeleportData({ carriere = true })
+			game:GetService("TeleportService"):TeleportAsync(game.PlaceId, { j }, o)
+		end)
+		Jeu:FireClient(j, "Avis", if ok then "On t'ouvre ton stade..." else "Stade indisponible, réessaie")
+		return
+	end
+	if os.clock() < (entrees[j] or 0) then
+		return
+	end
+	officiel = { j = j, m = m, club = c.club }
+	entrer(j, c.poste)
+	if j:GetAttribute("Place") ~= c.poste then
+		officiel = nil
+	end
+end
+local cadenceC = {}
+local CARRIERE = {
+	Voir = function(j)
+		envoyerCarriere(j)
+	end,
+	Creer = function(j, a)
+		if type(a) == "table" and type(a.club) == "string" and Clubs.parId[a.club] and not (officiel and officiel.j == j) then
+			local c = Carriere.creer(a.club, math.floor(if type(a.poste) == "number" and a.poste == a.poste then a.poste else 11), math.random(1, 2 ^ 30))
+			Donnees.poserCarriere(j, c)
+			Carriere.avancer(c)
+			envoyerCarriere(j)
+		end
+	end,
+	Jouer = jouerCarriere,
+	Simuler = function(j)
+		if not (officiel and officiel.j == j) then
+			inscrire(j, nil)
+		end
+	end,
+	Poste = function(j, a)
+		local c = Donnees.carriere(j)
+		if c and type(a) == "number" and a == math.floor(a) and a >= 1 and a <= Config.Joueurs then
+			c.poste = a
+			envoyerCarriere(j)
+		end
+	end,
+	Suivante = function(j, a)
+		local c = Donnees.carriere(j)
+		if c and type(a) == "string" and Carriere.suivante(c, a) then
+			Carriere.avancer(c)
+			envoyerCarriere(j)
+		end
+	end,
+}
 
 ------------------------------------------------ messages des téléphones
 local function nombre(x, a, z)
@@ -6080,9 +6645,19 @@ Action.OnServerEvent:Connect(function(j, quoi, a, c)
 	if quoi == "Entrer" then
 		entrer(j, a)
 	elseif quoi == "Sortir" then
+		abandonner(j)
 		quitter(j)
 		if j.Character then
 			j.Character:Destroy()
+		end
+	elseif quoi == "Carriere" then
+		if type(a) == "string" and CARRIERE[a] and os.clock() > (cadenceC[j] or 0) then
+			cadenceC[j] = os.clock() + 0.25
+			CARRIERE[a](j, c)
+		end
+	elseif quoi == "Camera" then
+		if type(a) == "number" and a == math.floor(a) and a >= 1 and a <= 6 then
+			Donnees.camera(j, a)
 		end
 	elseif quoi == "Passer" then
 		if M.votes then
@@ -6132,6 +6707,21 @@ local function arriver(j)
 		incarner(p, j)
 	end)
 	Donnees.charger(j)
+	if j.Parent ~= Players then
+		return
+	end
+	envoyerCarriere(j)
+	local ok, d = pcall(function()
+		return j:GetJoinData().TeleportData
+	end)
+	if ok and type(d) == "table" and d.carriere == true then -- arrivé pour son match
+		repeat
+			task.wait(0.2)
+		until j:GetAttribute("InterfacePrete") or j.Parent ~= Players
+		if j.Parent == Players then
+			jouerCarriere(j)
+		end
+	end
 end
 function Donnees.nouveau(j)
 	local p = placeDe(j)
@@ -6141,8 +6731,9 @@ function Donnees.nouveau(j)
 end
 Players.PlayerAdded:Connect(arriver)
 Players.PlayerRemoving:Connect(function(j)
+	abandonner(j)
 	quitter(j)
-	cadence[j], entrees[j] = nil, nil
+	cadence[j], entrees[j], cadenceC[j] = nil, nil, nil
 	Donnees.liberer(j)
 end)
 game:BindToClose(Donnees.tous)
@@ -6194,6 +6785,9 @@ local function choisirClubs()
 	if v[1] and v[1] == v[2] then
 		v[2] = nil
 	end
+	if officiel then
+		v = { Clubs.parId[officiel.club], Clubs.parId[officiel.m.adv] }
+	end
 	for eq = 1, 2 do
 		if not v[eq] then
 			local autre = v[3 - eq]
@@ -6234,7 +6828,19 @@ local function pause(s)
 	M.votes = nil
 end
 local function match()
+	local of = officiel
+	if of and not of.lance then -- le joueur n'est pas encore entré
+		of = nil
+	end
 	choisirClubs()
+	M.duree, M.finale, M.force = nil, nil, nil
+	if of then
+		local function f(id)
+			return 1 + math.clamp((Carriere.force(id) - 80) * 0.004, -0.06, 0.04)
+		end
+		M.duree, M.finale, M.force = Config.Carriere.MiTemps, Config.Carriere.ButEnOr, { f(clubs[1].id), f(clubs[2].id) }
+	end
+	workspace:SetAttribute("Competition", if of then of.m.nom .. "|" .. of.m.tour else "")
 	scores, camp = { 0, 0 }, 1
 	M.periode, temps, M.dernier, M.frappeur, M.tireur = 1, 0, nil, nil, nil
 	b.o, b.mains, b.haut, b.v, b.p = nil, false, false, Vector3.zero, V(0, Balle.R, 0)
@@ -6242,7 +6848,7 @@ local function match()
 		workspace:SetAttribute("Club" .. eq, clubs[eq].id)
 		workspace:SetAttribute("Score" .. eq, 0)
 	end
-	workspace:SetAttribute("StadeDuMatch", Stades.prochain(clubs[1].id, clubs[2].id, workspace:GetAttribute("StadeDuMatch")))
+	workspace:SetAttribute("StadeDuMatch", if of and of.m.neutre then "Nova" elseif of then Stades.prochain(of.m.chez, of.m.visiteur, workspace:GetAttribute("StadeDuMatch")) else Stades.prochain(clubs[1].id, clubs[2].id, workspace:GetAttribute("StadeDuMatch")))
 	workspace:SetAttribute("Temps", 0)
 	workspace:SetAttribute("Camp", camp)
 	M.avantage, M.enAttente = nil, nil
@@ -6275,16 +6881,16 @@ local function match()
 	end
 	pause(Config.Pauses.Presentation)
 	local premier = math.random(1, 2)
-	periode(1, Config.MiTemps, premier)
+	periode(1, M.duree or Config.MiTemps, premier)
 	phase("MiTemps")
 	dire("MiTemps", { scores[1], scores[2] })
 	pause(Config.Pauses.MiTemps)
 	camp = -1
 	workspace:SetAttribute("Camp", camp)
-	periode(2, Config.MiTemps, 3 - premier)
-	if scores[1] == scores[2] then
+	periode(2, M.duree or Config.MiTemps, 3 - premier)
+	if scores[1] == scores[2] and not (of and of.m.t == "L") then -- en championnat, un nul reste un nul
 		dire("Prolongation", true)
-		periode(3, Config.Prolongation, premier, true)
+		periode(3, M.finale or Config.Prolongation, premier, true)
 	end
 	-- Résultat
 	local homme, mieux = nil, -1
@@ -6312,10 +6918,21 @@ local function match()
 			gagner(p, if gagne then "Victoire" elseif perdu then "Defaite" else "Nul")
 		end
 	end
+	local mien = of and officiel == of and placeDe(of.j)
+	if mien then
+		inscrire(of.j, { x = scores[mien.eq], y = scores[3 - mien.eq], b = mien.bilan.But or 0, p = mien.bilan.Passe or 0, note = tableau[mien.id].note })
+	end
 	b.o = nil
 	phase("Fin")
 	dire("Fin", { scores = { scores[1], scores[2] }, homme = homme and homme.nom, n = homme and homme.id, tableau = tableau })
 	task.wait(Config.Pauses.Fin)
+	if of and officiel == of then -- retour au vestiaire
+		officiel = nil
+		quitter(of.j)
+		if of.j.Character then
+			of.j.Character:Destroy()
+		end
+	end
 end
 
 require(script.Parent:WaitForChild("Stade")).construire()
@@ -6372,7 +6989,7 @@ lancer()
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="254">
+      <Item class="ModuleScript" referent="255">
         <Properties>
           <string name="Name">Stade</string>
           <string name="Source"><![CDATA[-- Le terrain : pelouse, lignes, buts, bancs, panneaux. Les tribunes sont construites par chaque téléphone (client/Tribunes).
@@ -6585,27 +7202,27 @@ return Stade
       </Item>
     </Item>
   </Item>
-  <Item class="StarterGui" referent="255">
+  <Item class="StarterGui" referent="256">
     <Properties>
       <string name="Name">StarterGui</string>
       <token name="ScreenOrientation">2</token>
     </Properties>
   </Item>
-  <Item class="StarterPlayer" referent="256">
+  <Item class="StarterPlayer" referent="257">
     <Properties>
       <string name="Name">StarterPlayer</string>
       <float name="CharacterWalkSpeed">19</float>
       <bool name="EnableMouseLockOption">false</bool>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="257">
+    <Item class="StarterPlayerScripts" referent="258">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="Folder" referent="258">
+      <Item class="Folder" referent="259">
         <Properties>
           <string name="Name">Client</string>
         </Properties>
-        <Item class="ModuleScript" referent="259">
+        <Item class="ModuleScript" referent="260">
           <Properties>
             <string name="Name">Allure</string>
             <string name="Source"><![CDATA[-- La course des footballeurs, calculée : foulée, bras, buste, et les pieds toujours posés sur l'herbe.
@@ -6755,7 +7372,7 @@ return Allure
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="260">
+        <Item class="ModuleScript" referent="261">
           <Properties>
             <string name="Name">Ballon</string>
             <string name="Source"><![CDATA[-- Le ballon à l'écran : chaque téléphone le calcule lui-même entre deux frappes, donc jamais de saccade.
@@ -6892,10 +7509,10 @@ return Ballon
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="261">
+        <Item class="ModuleScript" referent="262">
           <Properties>
             <string name="Name">Camera</string>
-            <string name="Source"><![CDATA[-- Caméra : loin derrière le joueur, posée ; le doigt la tourne ; vue télé ; tour du stade pour le menu et les buts.
+            <string name="Source"><![CDATA[-- Caméra : six vues au choix pendant le jeu, et les plans de la réalisation (tour du stade, travellings, gros plans).
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local V = Vector3.new
@@ -6903,14 +7520,19 @@ local plat = V(1, 0, 1)
 local L = Config.DemiLongueur
 local Camera = { mode = 1, secousse = 0, zoom = 0, serre = 0 }
 local serre = 0 -- de 0 à 1 : la caméra se rapproche pendant la charge d'un tir
-Camera.Modes = { "CAMÉRA : JOUEUR", "CAMÉRA : TÉLÉ", "CAMÉRA : LIBRE" }
+Camera.Modes = { "JOUEUR", "PRO", "TÉLÉ", "TACTIQUE", "ACTION", "LIBRE" }
+local RECUL = { [1] = { 25, 11, 61 }, [5] = { 14.5, 6, 68 } } -- distance, hauteur, angle derrière le joueur
 local cam = workspace.CurrentCamera
 local sens = V(0, 0, 1)
 local allure, suivi = 0, nil
+local visee, chariot = nil, nil -- le cadreur : ce qu'il vise, et où roule sa caméra
 Camera.tourne, Camera.repos = 0, 0
 local cf, champ = CFrame.lookAt(V(-90, 60, -60), V(0, 0, 0)), 62
 function Camera.suivante()
-	Camera.mode = Camera.mode % 3 + 1
+	return Camera.choisir(Camera.mode % #Camera.Modes + 1)
+end
+function Camera.choisir(n)
+	Camera.mode, visee, chariot = math.clamp(n, 1, #Camera.Modes), nil, nil
 	return Camera.Modes[Camera.mode]
 end
 local function aller(cible, vitesse, dt)
@@ -6952,7 +7574,7 @@ function Camera.jeu(dt, r, avant, balle, mienne, course, gardien)
 	serre += (Camera.serre - serre) * math.min(1, dt * (if Camera.serre > serre then 5 else 3.2))
 	Camera.zoom *= math.exp(-dt * 3)
 	local vif = if serre > 0.05 or Camera.zoom > 1 then 9 else 2
-	if Camera.mode == 3 then
+	if Camera.mode == 6 then
 		cam.CameraType = Enum.CameraType.Custom
 		champ += (70 - champ) * math.min(1, dt * 5)
 		cam.FieldOfView = champ
@@ -6960,12 +7582,41 @@ function Camera.jeu(dt, r, avant, balle, mienne, course, gardien)
 		return
 	end
 	local ici = r.CFrame.Position * plat
-	if Camera.mode == 2 then
-		local vise = ici:Lerp(balle * plat, 0.45)
-		champ += (44 - 12 * serre + Camera.zoom - champ) * math.min(1, dt * math.max(5, vif))
-		aller(CFrame.lookAt(V(Config.DemiLargeur + 6 + ici.X * 0.2, 52, math.clamp(vise.Z, -L + 30, L - 30)), vise + V(-4, 0, 0)), vitesse(5), dt)
+	if Camera.net then
+		visee, chariot = nil, nil
+	end
+	if Camera.mode >= 2 and Camera.mode <= 4 then
+		local b = balle * plat
+		local loin = (b - ici).Magnitude
+		if Camera.mode == 3 then
+			-- Télé : en haut de la tribune ; le cadreur anticipe, zoome quand l'action se resserre
+			local vise = ici:Lerp(b, 0.55) + V(0, 0, avant * 5)
+			visee = if visee then visee:Lerp(vise, 1 - math.exp(-dt * 3.4)) else vise
+			local z = math.clamp(visee.Z * 0.82, -L + 34, L - 34)
+			chariot = if chariot then chariot + (z - chariot) * (1 - math.exp(-dt * 1.5)) else z
+			local large = 30 + math.min(16, loin * 0.22) - 9 * serre + Camera.zoom
+			champ += (large - champ) * math.min(1, dt * math.max(1.6, vif))
+			aller(CFrame.lookAt(V(Config.DemiLargeur + 8 + visee.X * 0.15, 50, chariot), visee + V(-3, 1, 0)), vitesse(16), dt)
+		elseif Camera.mode == 2 then
+			-- Pro : dans l'axe de l'attaque, assez haut pour lire les appels ; recule si la balle s'éloigne
+			local devant = (b - ici) * avant
+			local vise = ici + V((b.X - ici.X) * 0.28, 0, math.clamp(b.Z - ici.Z, -16, 30) * 0.3)
+			visee = if visee then visee:Lerp(vise, 1 - math.exp(-dt * 5)) else vise
+			local recul = (34 + math.clamp(-devant.Z, 0, 40) * 0.55 + math.min(10, loin * 0.1)) * (1 - 0.35 * serre)
+			chariot = if chariot then chariot + (recul - chariot) * (1 - math.exp(-dt * 2.4)) else recul
+			champ += ((if course then 56 else 53) + Camera.zoom - 9 * serre - champ) * math.min(1, dt * vif)
+			aller(CFrame.lookAt(visee + V(0, chariot * 0.56, -avant * chariot), visee + V(0, 2, avant * 14)), vitesse(18), dt)
+		else
+			-- Tactique : tout le bloc, vu de derrière
+			local e = (b - ici) * 0.5
+			local vise = V(ici.X * 0.8 + math.clamp(e.X, -26, 26), 0, ici.Z + math.clamp(e.Z, -22, 22)) -- jamais au point de me perdre
+			visee = if visee then visee:Lerp(vise, 1 - math.exp(-dt * 3)) else vise
+			champ += (50 + Camera.zoom * 0.5 - 6 * serre - champ) * math.min(1, dt * vif)
+			aller(CFrame.lookAt(visee + V(0, 62, -avant * 58), visee + V(0, 0, avant * 12)), vitesse(16), dt)
+		end
 		return
 	end
+	local vue = RECUL[Camera.mode] or RECUL[1]
 	-- Derrière le joueur, loin et posée : elle tourne lentement, et seulement quand l'action sort du cadre
 	Camera.repos = math.max(0, (Camera.repos or 0) - dt)
 	if Camera.tourne ~= 0 then
@@ -6987,10 +7638,10 @@ function Camera.jeu(dt, r, avant, balle, mienne, course, gardien)
 			sens = CFrame.Angles(0, allure * dt, 0) * sens
 		end
 	end
-	local loin, haut = if gardien then 19 else 25, if gardien then 13 else 11
+	local loin, haut = if gardien then 19 else vue[1], if gardien then 13 else vue[2]
 	loin, haut = loin * (1 - 0.52 * serre), haut * (1 - 0.55 * serre)
 	local vise = ici + V(0, 4, 0) + sens * 20
-	champ += ((if course then 65 else 61) + Camera.zoom - 15 * serre - champ) * math.min(1, dt * vif)
+	champ += (vue[3] + (if course then 4 else 0) + Camera.zoom - 15 * serre - champ) * math.min(1, dt * vif)
 	suivi = if Camera.net or not suivi then ici else suivi:Lerp(ici, 1 - math.exp(-dt * 7))
 	local ecart = suivi - ici
 	aller(CFrame.lookAt(suivi - sens * loin + V(0, haut, 0), vise + ecart), vitesse(14), dt)
@@ -7007,7 +7658,7 @@ return Camera
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="262">
+        <Item class="ModuleScript" referent="263">
           <Properties>
             <string name="Name">Gestes</string>
             <string name="Source"><![CDATA[-- Les gestes des footballeurs : articulations animées par-dessus la course.
@@ -7327,7 +7978,7 @@ return Gestes
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="263">
+        <Item class="ModuleScript" referent="264">
           <Properties>
             <string name="Name">Interface</string>
             <string name="Source"><![CDATA[-- Pendant le match : tableau d'affichage, radar, boutons, jauges, annonces.
@@ -7573,6 +8224,32 @@ local function petit(nom, icone, position)
 	return b
 end
 I.menu, I.camera = petit("OuvrirMenu", "Maillot", O(112, 10)), petit("Vue", "Camera", O(154, 10))
+-- Les vues de caméra : une rangée qui se referme seule
+local vues = cadre(toile, { Name = "Vues", Position = O(112, 54), Size = O(438, 30), BackgroundTransparency = 1, Visible = false, ZIndex = 12 })
+local vuesB, nVues, choixVue = {}, 0, nil
+function I.vues(liste, n, f)
+	choixVue = f or choixVue
+	for i, nom in liste do
+		if not vuesB[i] then
+			local b, m = Style.bouton(vues, { Name = "Vue" .. i, Position = O((i - 1) * 73, 0), Size = O(69, 30), ZIndex = 12 }, T(nom), 13, Style.Nuit, Style.Blanc)
+			m.ZIndex = 13
+			vuesB[i] = { b = b, m = m }
+			b.Activated:Connect(function()
+				Style.jouer("Clic", 0.4)
+				choixVue(i)
+			end)
+		end
+		vuesB[i].b.BackgroundColor3, vuesB[i].m.TextColor3 = if i == n then Style.Vif else Style.Nuit, if i == n then Style.Nuit else Style.Blanc
+	end
+	vues.Visible = true
+	nVues += 1
+	local moment = nVues
+	task.delay(3, function()
+		if moment == nVues then
+			vues.Visible = false
+		end
+	end)
+end
 local bourse = cadre(toile, { Name = "Bourse", AnchorPoint = Vector2.new(1, 0), Position = U(1, -14, 0, 10), Size = O(98, 30), BackgroundTransparency = 0.2 })
 Style.arrondir(bourse, 6)
 Style.icone(bourse, "Piece", { Position = U(0, 17, 0.5, 0), Size = O(22, 22), ImageColor3 = Style.Or })
@@ -7731,9 +8408,16 @@ for eq = 1, 2 do
 end
 local vs = texte(affiche, { Name = "Contre", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = O(48, 48), BackgroundTransparency = 0, BackgroundColor3 = Style.Vif, TextColor3 = Style.Nuit, FontFace = Style.Titre, TextSize = 24, Text = "VS", ZIndex = 11 })
 Style.arrondir(vs, "rond")
+local enjeu = texte(affiche, { Name = "Enjeu", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 0), Size = O(420, 28), BackgroundTransparency = 0, BackgroundColor3 = Style.Nuit, FontFace = Style.Titre, TextSize = 17, TextColor3 = Style.Or, ZIndex = 9 })
 function I.affiche(oui)
 	affiche.Visible = oui
 	if oui then
+		local c = string.split(workspace:GetAttribute("Competition") or "", "|")
+		enjeu.Visible = #c == 2
+		if #c == 2 then
+			local j = string.match(c[2], "^JOURNÉE (%d+)$")
+			enjeu.Text = T(c[1]) .. "   ·   " .. (if j then T("JOURNÉE") .. " " .. j else T(c[2]))
+		end
 		for eq = 1, 2 do
 			local c = Style.club(workspace:GetAttribute("Club" .. eq))
 			cotes[eq].c.BackgroundColor3, cotes[eq].n.Text, cotes[eq].n.TextColor3 = c.c1, c.nom, Style.encre(c.c1)
@@ -7819,7 +8503,7 @@ return I
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="264">
+        <Item class="ModuleScript" referent="265">
           <Properties>
             <string name="Name">Menu</string>
             <string name="Source"><![CDATA[-- Menu d'avant-match : ligue, club, poste ; entraînement, boutique, progression, aide.
@@ -7874,12 +8558,12 @@ texte(toile, { Name = "Titre2", Position = O(157, 0), Size = O(80, 46), FontFace
 local pages, onglets = {}, {}
 local actuelle = "MATCH"
 local pageDe = cadre(toile, { Name = "Pages", Position = O(14, 56), Size = U(1, -28, 1, -68), BackgroundTransparency = 1 })
-local x0 = 238
-for _, x in { { "MATCH", 54 }, { "STADES", 60 }, { "ENTRAÎNEMENT", 98 }, { "BOUTIQUE", 72 }, { "DÉFIS", 48 }, { "PROGRESSER", 86 }, { "AIDE", 40 } } do
+local x0 = 227
+for _, x in { { "MATCH", 48 }, { "CARRIÈRE", 66 }, { "STADES", 52 }, { "ENTRAÎNEMENT", 90 }, { "BOUTIQUE", 64 }, { "DÉFIS", 42 }, { "PROGRESSER", 78 }, { "AIDE", 34 } } do
 	pages[x[1]] = cadre(pageDe, { Name = x[1], Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false })
 	local b = creer("TextButton", { Name = "Onglet" .. x[1], Position = O(x0, 0), Size = O(x[2], 46), BackgroundTransparency = 1, BorderSizePixel = 0, Text = "" }, toile)
-	local t = texte(b, { Name = "Mot", Size = UDim2.fromScale(1, 1), FontFace = Style.Titre, TextSize = 17, Text = T(x[1]) })
-	local s = cadre(b, { Name = "Trait", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), Size = U(1, -18, 0, 3), BackgroundColor3 = Style.Vif, Visible = false })
+	local t = texte(b, { Name = "Mot", Size = UDim2.fromScale(1, 1), FontFace = Style.Titre, TextSize = 15, Text = T(x[1]) })
+	local s = cadre(b, { Name = "Trait", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), Size = U(1, -14, 0, 3), BackgroundColor3 = Style.Vif, Visible = false })
 	onglets[x[1]] = { t = t, s = s }
 	x0 += x[2]
 	b.Activated:Connect(function()
@@ -8447,7 +9131,7 @@ for i, x in {
 	{ "Dribble", "DRIBBLE", if clavier then "Seize gestes, touches 1 à 7. R sur DRIBBLE : page suivante. La BOUTIQUE choisit tes trois premiers." else "Seize gestes. Retouche l'onglet DRIBBLE pour la page 2. La BOUTIQUE choisit tes trois premiers." },
 	{ "Tacle", "DÉFENSE", "TACLE de face, GLISSADE de loin. Par derrière : faute, carton, et 40 s dehors si c'est rouge." },
 	{ "Maillot", "APPEL", "APPEL : tes coéquipiers te passent la balle. Reste derrière le dernier défenseur, sinon hors-jeu !" },
-	{ "Camera", "CAMÉRA", if clavier then "Clic droit et souris pour tourner la vue. V : change de caméra." else "Glisse le doigt sur la pelouse pour tourner la vue. Le bouton caméra change de plan." },
+	{ "Camera", "CAMÉRA", if clavier then "Clic droit et souris pour tourner la vue. V : change de caméra (six vues)." else "Glisse le doigt sur la pelouse pour tourner la vue. Le bouton caméra ouvre six vues : joueur, pro, télé, tactique, action, libre." },
 	{ "Niveaux", "POWER SHOT", "Garde le doigt dessus : la caméra zoome, puis la balle part en feu. Six secondes de recharge." },
 } do
 	local c = cadre(pages["AIDE"], { Position = UDim2.fromScale(0, (i - 1) / 7), Size = U(1, 0, 1 / 7, -5), BackgroundColor3 = Style.Bleu })
@@ -8455,6 +9139,25 @@ for i, x in {
 	Style.icone(c, x[1], { Position = U(0, 34, 0.5, 0), Size = O(32, 32), ImageColor3 = Style.Vif })
 	texte(c, { Position = O(68, 0), Size = U(0, 140, 1, 0), FontFace = Style.Titre, TextSize = 20, TextXAlignment = G, Text = T(x[2]) })
 	texte(c, { Position = O(210, 0), Size = U(1, -224, 1, 0), TextSize = 13, TextWrapped = true, TextXAlignment = G, Text = T(x[3]) })
+end
+
+------------------------------------------------ CARRIÈRE
+local carriere = require(script.Parent:WaitForChild("PageCarriere"))(pages["CARRIÈRE"], milliers)
+Menu.pageCarriere = carriere
+function Menu.carriere(c, x)
+	carriere.recevoir(c)
+	if not x then
+		return
+	end
+	actuelle = "CARRIÈRE" -- au retour du terrain, on retrouve sa saison
+	if Menu.ouvert then
+		Menu.aller(actuelle)
+	end
+	carriere.vue("CLASSEMENT")
+	if not x.joue then
+		local mot = if x.trophee then T("TROPHÉE GAGNÉ !") elseif x.r == "G" then T("VICTOIRE") elseif x.r == "N" then T("MATCH NUL") else T("DÉFAITE")
+		Menu.avis(mot .. (if x.gain > 0 then "   +" .. milliers(x.gain) else ""), if x.trophee then Style.Or elseif x.r == "G" then Style.Vif elseif x.r == "N" then Style.Blanc else Style.Rouge)
+	end
 end
 
 ------------------------------------------------ message bref
@@ -8596,6 +9299,7 @@ function Menu.fini() -- profil arrivé : retrouve le club habituel
 	local c = Clubs.parId[moi:GetAttribute("Club")]
 	if c then
 		clubVu, ligueVue = c, c.ligue
+		carriere.choisir(c)
 		montrerLigue()
 		montrerClub()
 	end
@@ -8650,7 +9354,459 @@ return Menu
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="265">
+        <Item class="ModuleScript" referent="266">
+          <Properties>
+            <string name="Name">PageCarriere</string>
+            <string name="Source"><![CDATA[-- L'écran CARRIÈRE : créer son joueur, prochain match, classement, coupes, calendrier, palmarès, fin de saison.
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local Clubs = require(Shared:WaitForChild("Clubs"))
+local Carriere = require(Shared:WaitForChild("Carriere"))
+local T = require(Shared:WaitForChild("Textes"))
+local Style = require(script.Parent:WaitForChild("Style"))
+local moi = game:GetService("Players").LocalPlayer
+local creer, cadre, texte = Style.creer, Style.cadre, Style.texte
+local U, O = UDim2.new, UDim2.fromOffset
+local G, D = Enum.TextXAlignment.Left, Enum.TextXAlignment.Right
+local FIN = Enum.TextTruncate.AtEnd
+local Action = game:GetService("ReplicatedStorage"):WaitForChild("Action")
+
+return function(page, milliers)
+	local P = { c = nil }
+	local function dire(quoi, v)
+		Action:FireServer("Carriere", quoi, v)
+	end
+	local function clic(b, f)
+		b.Activated:Connect(function()
+			Style.jouer("Clic", 0.4)
+			f()
+		end)
+	end
+	local function panneau(parent, props)
+		local f = cadre(parent, props)
+		f.BackgroundColor3 = Style.Bleu
+		Style.arrondir(f)
+		return f
+	end
+	local function fleche(parent, props, sens, f)
+		local b = Style.bouton(parent, props, if sens < 0 then "‹" else "›", 26, Style.Acier, Style.Blanc)
+		clic(b, function()
+			f(sens)
+		end)
+		return b
+	end
+
+	------------------------------------------------ 1. pas encore de carrière
+	local debut = cadre(page, { Name = "Debut", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 })
+	local fiche = panneau(debut, { Name = "Fiche", Size = U(0, 270, 1, 0), ClipsDescendants = true })
+	local halo = cadre(fiche, { Name = "Halo", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Style.Blanc })
+	Style.arrondir(halo)
+	local degrade = creer("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(0.7, 1), NumberSequenceKeypoint.new(1, 1) }) }, halo)
+	texte(fiche, { Name = "Titre", Position = O(16, 8), Size = U(1, -32, 0, 30), FontFace = Style.Titre, TextSize = 24, TextXAlignment = G, Text = T("MA CARRIÈRE") })
+	local ecu = Style.blason(fiche, { AnchorPoint = Vector2.new(0.5, 0), Position = U(0.5, 0, 0, 42), Size = O(96, 96) })
+	local nomClub = texte(fiche, { Name = "Club", Position = O(10, 140), Size = U(1, -20, 0, 28), FontFace = Style.Titre, TextSize = 23, TextTruncate = FIN })
+	local infoClub = texte(fiche, { Name = "Info", Position = O(10, 167), Size = U(1, -20, 0, 18), TextSize = 11, TextColor3 = Style.Blanc })
+	local posteMot = texte(fiche, { Name = "Poste", AnchorPoint = Vector2.new(0, 1), Position = U(0, 46, 1, -72), Size = U(1, -92, 0, 34), FontFace = Style.Titre, TextSize = 17 })
+	local commencer = Style.bouton(fiche, { Name = "Commencer", AnchorPoint = Vector2.new(0, 1), Position = U(0, 10, 1, -10), Size = U(1, -20, 0, 52) }, T("COMMENCER"), 22, Style.Vif)
+	local droite = cadre(debut, { Name = "Choix", Position = O(280, 0), Size = U(1, -280, 1, 0), BackgroundTransparency = 1 })
+	local ligueMot = texte(droite, { Name = "Ligue", Position = O(42, 0), Size = U(1, -84, 0, 34), BackgroundTransparency = 0, BackgroundColor3 = Style.Bleu, FontFace = Style.Titre, TextSize = 18 })
+	Style.arrondir(ligueMot)
+	local annonce = texte(droite, { Name = "Annonce", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = U(1, 0, 0, 34), TextSize = 11, TextColor3 = Style.Gris, TextWrapped = true, TextXAlignment = G })
+	local ligueI, clubVu, posteVu = 1, Clubs.Tous[1], 11
+	local cartes = {}
+	for i = 1, 20 do
+		local b = creer("TextButton", { Name = "Club" .. i, Position = U((i - 1) % 7 / 7, 0, (i - 1) // 7 / 3, 0), Size = U(1 / 7, -5, 1 / 3, -5), BackgroundColor3 = Style.Bleu, BorderSizePixel = 0, Text = "" }, droite:FindFirstChild("Grille") or cadre(droite, { Name = "Grille", Position = O(0, 42), Size = U(1, 5, 1, -78), BackgroundTransparency = 1 }))
+		Style.arrondir(b)
+		local e = Style.blason(b, { AnchorPoint = Vector2.new(0.5, 0), Position = U(0.5, 0, 0, 5), Size = O(44, 44) })
+		cartes[i] = { b = b, e = e, m = texte(b, { Name = "Mot", AnchorPoint = Vector2.new(0, 1), Position = U(0, 2, 1, -2), Size = U(1, -4, 0, 24), FontFace = Style.Titre, TextSize = 10.5, TextWrapped = true }), bord = Style.contour(b, Style.Vif, 2) }
+	end
+	local function montrerDebut()
+		local l = Clubs.Ligues[ligueI]
+		ligueMot.Text = T(l.nom)
+		for i, x in cartes do
+			local k = l.clubs[i]
+			x.b.Visible = k ~= nil
+			if k then
+				Style.mettreBlason(x.e, k.id)
+				x.m.Text, x.bord.Enabled, x.b.BackgroundColor3 = k.nom, k == clubVu, if k == clubVu then Style.Acier else Style.Bleu
+			end
+		end
+		Style.mettreBlason(ecu, clubVu.id)
+		degrade.Color = ColorSequence.new(clubVu.c1)
+		nomClub.Text = clubVu.nom
+		infoClub.Text = T(clubVu.ligue.nom) .. "   ·   " .. T("FORCE") .. " " .. Carriere.force(clubVu.id)
+		posteMot.Text = Style.majuscules(T(Config.Postes[posteVu].nom))
+		annonce.Text = T("Une saison : le championnat, la coupe nationale et une coupe internationale. Finis dans les quatre premiers pour jouer la Coupe des Champions.")
+	end
+	for i, x in cartes do
+		clic(x.b, function()
+			clubVu = Clubs.Ligues[ligueI].clubs[i]
+			montrerDebut()
+		end)
+	end
+	local function changerLigue(s)
+		ligueI = (ligueI - 1 + s) % #Clubs.Ligues + 1
+		clubVu = Clubs.Ligues[ligueI].clubs[1]
+		montrerDebut()
+	end
+	fleche(droite, { Name = "LigueAvant", Size = O(36, 34) }, -1, changerLigue)
+	fleche(droite, { Name = "LigueApres", AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = O(36, 34) }, 1, changerLigue)
+	local function changerPoste(s)
+		posteVu = (posteVu - 1 + s) % #Config.Postes + 1
+		montrerDebut()
+	end
+	fleche(fiche, { Name = "PosteAvant", AnchorPoint = Vector2.new(0, 1), Position = U(0, 10, 1, -72), Size = O(36, 34) }, -1, changerPoste)
+	fleche(fiche, { Name = "PosteApres", AnchorPoint = Vector2.new(1, 1), Position = U(1, -10, 1, -72), Size = O(36, 34) }, 1, changerPoste)
+	commencer.Activated:Connect(function()
+		Style.jouer("Valider", 0.55)
+		dire("Creer", { club = clubVu.id, poste = posteVu })
+	end)
+
+	------------------------------------------------ 2. la saison
+	local jeu = cadre(page, { Name = "Saison", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false })
+	local match = panneau(jeu, { Name = "Match", Size = U(0, 286, 1, -92), ClipsDescendants = true })
+	local mComp = texte(match, { Name = "Competition", Position = O(12, 6), Size = U(1, -24, 0, 22), FontFace = Style.Titre, TextSize = 18, TextXAlignment = G, TextColor3 = Style.Vif })
+	local mTour = texte(match, { Name = "Tour", Position = O(12, 6), Size = U(1, -24, 0, 22), TextSize = 11, TextXAlignment = D, TextColor3 = Style.Gris })
+	local cotes = {}
+	for i = 1, 2 do
+		local x = if i == 1 then 0.22 else 0.78
+		cotes[i] = {
+			e = Style.blason(match, { AnchorPoint = Vector2.new(0.5, 0), Position = U(x, 0, 0, 34), Size = O(66, 66) }),
+			n = texte(match, { Name = "Nom" .. i, AnchorPoint = Vector2.new(0.5, 0), Position = U(x, 0, 0, 101), Size = O(124, 20), FontFace = Style.Titre, TextSize = 15, TextTruncate = FIN }),
+			f = texte(match, { Name = "Force" .. i, AnchorPoint = Vector2.new(0.5, 0), Position = U(x, 0, 0, 119), Size = O(124, 14), TextSize = 10, TextColor3 = Style.Gris }),
+		}
+	end
+	texte(match, { Name = "Contre", AnchorPoint = Vector2.new(0.5, 0), Position = U(0.5, 0, 0, 52), Size = O(50, 30), FontFace = Style.Titre, TextSize = 24, TextColor3 = Style.Gris, Text = "VS" })
+	local mLieu = texte(match, { Name = "Lieu", AnchorPoint = Vector2.new(0, 1), Position = U(0, 0, 1, -62), Size = U(1, 0, 0, 16), TextSize = 10, TextColor3 = Style.Gris })
+	local jouer = Style.bouton(match, { Name = "Jouer", AnchorPoint = Vector2.new(0, 1), Position = U(0, 10, 1, -10), Size = U(1, -122, 0, 48) }, T("JOUER"), 24, Style.Vif)
+	local simuler = Style.bouton(match, { Name = "Simuler", AnchorPoint = Vector2.new(1, 1), Position = U(1, -10, 1, -10), Size = O(96, 48) }, T("SIMULER"), 14, Style.Acier, Style.Blanc)
+	jouer.Activated:Connect(function()
+		Style.jouer("Valider", 0.55)
+		dire("Jouer")
+	end)
+	clic(simuler, function()
+		dire("Simuler")
+	end)
+	local fMoi = panneau(jeu, { Name = "Moi", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = O(286, 84) })
+	local moiNom = texte(fMoi, { Name = "Nom", Position = O(12, 4), Size = U(1, -24, 0, 22), FontFace = Style.Titre, TextSize = 15, TextXAlignment = G, TextTruncate = FIN })
+	local moiSaison = texte(fMoi, { Name = "Annee", Position = O(12, 4), Size = U(1, -24, 0, 22), TextSize = 10, TextXAlignment = D, TextColor3 = Style.Gris })
+	local chiffres = {}
+	for i, n in { "MATCHS", "BUTS", "PASSES", "NOTE" } do
+		local x = (i - 1) / 4
+		chiffres[i] = texte(fMoi, { Name = "V" .. i, Position = U(x, 0, 0, 24), Size = U(0.25, 0, 0, 24), FontFace = Style.Titre, TextSize = 22 })
+		texte(fMoi, { Name = "N" .. i, Position = U(x, 0, 0, 46), Size = U(0.25, 0, 0, 12), TextSize = 9, TextColor3 = Style.Gris, Text = T(n) })
+	end
+	local but = texte(fMoi, { Name = "Objectif", Position = O(12, 60), Size = U(1, -24, 0, 20), TextSize = 11, TextXAlignment = G })
+
+	local volets = {}
+	local vueT = "CLASSEMENT"
+	local zone = cadre(jeu, { Name = "Tableaux", Position = O(296, 0), Size = U(1, -296, 1, 0), BackgroundTransparency = 1 })
+	local ONGLETS = { "CLASSEMENT", "MATCHS", "COUPE", "EUROPE", "BUTEURS", "PALMARÈS" }
+	local ongl = {}
+	local dessiner
+	for i, n in ONGLETS do
+		local b, m = Style.bouton(zone, { Name = "Onglet" .. n, Position = U((i - 1) / 6, 0, 0, 0), Size = U(1 / 6, -4, 0, 30) }, T(n), 13, Style.Bleu, Style.Gris)
+		ongl[n] = { b = b, m = m }
+		b.Activated:Connect(function()
+			Style.jouer("Onglet", 0.5)
+			vueT = n
+			dessiner()
+		end)
+		volets[n] = creer("ScrollingFrame", { Name = n, Position = O(0, 36), Size = U(1, 0, 1, -36), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 3, ScrollBarImageColor3 = Style.Gris, ScrollingDirection = Enum.ScrollingDirection.Y, CanvasSize = O(0, 0), Visible = false }, zone)
+	end
+	-- Lignes réutilisées d'une vue à l'autre
+	local lignes = {}
+	local function ligne(volet, i, h, colonnes)
+		lignes[volet] = lignes[volet] or {}
+		local l = lignes[volet][i]
+		if not l then
+			local f = cadre(volets[volet], { Name = "L" .. i, Position = O(0, (i - 1) * (h + 2)), Size = U(1, -6, 0, h), BackgroundColor3 = Style.Bleu })
+			Style.arrondir(f, 3)
+			l = { f = f, bord = cadre(f, { Name = "Bord", Size = U(0, 3, 1, 0), BackgroundTransparency = 1 }), e = Style.blason(f, { AnchorPoint = Vector2.new(0, 0.5), Position = U(0, 38, 0.5, 0), Size = O(h - 3, h - 3) }) }
+			for k, x in colonnes do
+				l[k] = texte(f, { Name = "C" .. k, Position = U(x[1], x[2], 0, 0), Size = U(x[3], x[4], 1, 0), TextSize = x.t or 12, TextXAlignment = x.a or Enum.TextXAlignment.Center, FontFace = if x.g then Style.Titre else Style.Texte, TextTruncate = FIN })
+			end
+			lignes[volet][i] = l
+		end
+		l.f.Visible = true
+		return l
+	end
+	local function finir(volet, n, h)
+		for i, l in lignes[volet] or {} do
+			if i > n then
+				l.f.Visible = false
+			end
+		end
+		volets[volet].CanvasSize = O(0, n * (h + 2))
+	end
+	local LETTRE = { G = Style.Vif, N = Style.Gris, P = Style.Rouge }
+	local DESSINS = {}
+	DESSINS.CLASSEMENT = function(c)
+		local col = { { 0, 6, 0, 28, g = true, t = 14 }, { 0, 66, 1, -276, a = G, g = true, t = 14 } }
+		for i = 1, 6 do
+			table.insert(col, { 1, -210 + (i - 1) * 34, 0, 34, t = 11 })
+		end
+		col[8].g, col[8].t = true, 15
+		local e = ligne("CLASSEMENT", 1, 21, col)
+		e.f.BackgroundTransparency, e.e.Visible = 1, false
+		for k, m in { "", T("CLUB"), T("J"), T("G"), T("N"), T("P"), "+/-", "PTS" } do
+			e[k].Text, e[k].TextColor3, e[k].TextSize = m, Style.Gris, 10
+		end
+		local cl = Carriere.classement(c)
+		for i, x in cl do
+			local l = ligne("CLASSEMENT", i + 1, 21, col)
+			local mien = x.id == c.club
+			Style.mettreBlason(l.e, x.id)
+			l.f.BackgroundColor3 = if mien then Style.Acier else Style.Bleu
+			local zoneC = if c.ligue == "FR2" then (if i <= 2 then Style.Vif else nil) elseif i <= Carriere.QUALIFIES then Style.Cyan elseif c.ligue == "FR1" and i > #cl - 2 then Style.Rouge else nil
+			l.bord.BackgroundTransparency, l.bord.BackgroundColor3 = if zoneC then 0 else 1, zoneC or Style.Gris
+			for k, m in { i, Clubs.parId[x.id].nom, x.j, x.g, x.n, x.p, if x.d > 0 then "+" .. x.d else x.d, x.pts } do
+				l[k].Text = tostring(m)
+			end
+			l[2].TextColor3 = if mien then Style.Vif else Style.Blanc
+		end
+		finir("CLASSEMENT", #cl + 1, 21)
+		local v = volets.CLASSEMENT -- ma ligne toujours visible
+		v.CanvasPosition = Vector2.new(0, math.max(0, (Carriere.rang(c) + 3) * 23 - 282))
+	end
+	DESSINS.MATCHS = function(c)
+		local col = { { 0, 6, 0, 28, t = 11 }, { 0, 72, 1, -300, a = G, g = true, t = 15 }, { 1, -226, 0, 160, t = 10, a = D }, { 1, -58, 0, 52, g = true, t = 16 } }
+		local n = 0
+		local m = Carriere.prochain(c)
+		if m and not m.repos then
+			n = 1
+			local l = ligne("MATCHS", 1, 26, col)
+			Style.mettreBlason(l.e, m.adv)
+			l.f.BackgroundColor3, l.bord.BackgroundTransparency, l.bord.BackgroundColor3 = Style.Acier, 0, Style.Vif
+			l[1].Text, l[2].Text, l[3].Text, l[4].Text = if m.dom then T("DOM") else T("EXT"), Clubs.parId[m.adv].nom, T(m.nom), "?"
+			l[3].TextColor3, l[4].TextColor3 = Style.Vif, Style.Blanc
+		end
+		local agenda = Carriere.agenda(c)
+		for i = #c.hist, 1, -1 do
+			local h = c.hist[i]
+			n += 1
+			local l = ligne("MATCHS", n, 26, col)
+			local e = agenda[h[1]]
+			Style.mettreBlason(l.e, h[2])
+			l.f.BackgroundColor3, l.bord.BackgroundTransparency, l.bord.BackgroundColor3 = Style.Bleu, 0, LETTRE[h[5]]
+			l[1].Text, l[2].Text = if h[6] == 1 then T("DOM") else T("EXT"), Clubs.parId[h[2]].nom
+			l[3].Text = if e.t == "L" then T("JOURNÉE") .. " " .. e.j else T(if e.t == "C" then c.coupe.nom else c.europe.nom) .. (if h[3] == h[4] then "  ·  " .. T("T.A.B.") else "")
+			l[3].TextColor3 = Style.Gris
+			l[4].Text, l[4].TextColor3 = h[3] .. " - " .. h[4], LETTRE[h[5]]
+		end
+		finir("MATCHS", n, 26)
+	end
+	-- Tableau de coupe : quatre colonnes, des huitièmes à la finale
+	local arbres = {}
+	local function arbre(volet, c, k)
+		local a = arbres[volet]
+		if not a then
+			a = {}
+			arbres[volet] = a
+			for tour = 1, 4 do
+				local n = 2 ^ (4 - tour)
+				texte(volets[volet], { Name = "T" .. tour, Position = U((tour - 1) / 4, 0, 0, 0), Size = U(0.25, -6, 0, 14), TextSize = 9, TextColor3 = Style.Gris, Text = T(Carriere.Tours[tour]) })
+				a[tour] = {}
+				for i = 1, n do
+					local f = cadre(volets[volet], { Name = "M" .. tour .. "_" .. i, AnchorPoint = Vector2.new(0, 0.5), Position = U((tour - 1) / 4, 0, (i - 0.5) / n, 15 * (1 - (i - 0.5) / n)), Size = U(0.25, -8, 0, 29), BackgroundColor3 = Style.Bleu })
+					Style.arrondir(f, 3)
+					local x = { f = f }
+					for s = 1, 2 do
+						local y = (s - 1) * 14.5
+						x[s] = { e = Style.blason(f, { Position = O(3, y + 1), Size = O(13, 13) }), n = texte(f, { Name = "N" .. s, Position = O(20, y), Size = U(1, -40, 0, 14.5), FontFace = Style.Titre, TextSize = 11, TextXAlignment = G, TextTruncate = FIN }), b = texte(f, { Name = "B" .. s, AnchorPoint = Vector2.new(1, 0), Position = U(1, -5, 0, y), Size = O(24, 14.5), FontFace = Style.Titre, TextSize = 12, TextXAlignment = D }) }
+					end
+					a[tour][i] = x
+				end
+			end
+		end
+		for tour, l in a do
+			for i, x in l do
+				local s = k.s[tour] and k.s[tour][i]
+				local ids = if s then { s[1], s[2] } elseif tour == k.tour then { k.l[i * 2 - 1], k.l[i * 2] } else {}
+				local mien = false
+				for q = 1, 2 do
+					local id = ids[q]
+					x[q].e.Visible = id ~= nil
+					x[q].n.Text = if id then Clubs.parId[id].nom else "—"
+					x[q].b.Text = if s then s[2 + q] .. (if s[3] == s[4] and s[5] == id then " p" else "") else ""
+					if id then
+						Style.mettreBlason(x[q].e, id)
+					end
+					local perdu = s and s[5] ~= id
+					x[q].n.TextColor3 = if id == c.club then Style.Vif elseif not id or perdu then Style.Gris elseif tour == 4 and s then Style.Or else Style.Blanc
+					x[q].b.TextColor3 = if perdu then Style.Gris else Style.Blanc
+					mien = mien or id == c.club
+				end
+				x.f.BackgroundColor3 = if mien then Style.Acier else Style.Bleu
+			end
+		end
+	end
+	DESSINS.COUPE = function(c)
+		arbre("COUPE", c, c.coupe)
+	end
+	DESSINS.EUROPE = function(c)
+		arbre("EUROPE", c, c.europe)
+	end
+	DESSINS.BUTEURS = function(c)
+		local col = { { 0, 6, 0, 28, g = true, t = 14 }, { 0, 72, 0.5, -60, a = G, g = true, t = 15 }, { 0.5, 14, 0.5, -80, a = G, t = 11 }, { 1, -58, 0, 50, g = true, t = 18 } }
+		local n = 0
+		for i, x in Carriere.buteurs(c, Config.Noms) do
+			if n >= 14 and not x.moi then
+				continue
+			end
+			n += 1
+			local l = ligne("BUTEURS", n, 26, col)
+			Style.mettreBlason(l.e, x.id)
+			l.f.BackgroundColor3 = if x.moi then Style.Acier else Style.Bleu
+			l[1].Text, l[2].Text, l[3].Text, l[4].Text = tostring(i), if x.moi then moi.DisplayName else x.nom, Clubs.parId[x.id].nom, tostring(x.b)
+			l[2].TextColor3, l[3].TextColor3 = if x.moi then Style.Vif else Style.Blanc, Style.Gris
+		end
+		finir("BUTEURS", n, 26)
+	end
+	DESSINS["PALMARÈS"] = function(c)
+		local col = { { 0, 6, 0, 30, g = true, t = 14 }, { 0, 72, 0.4, -60, a = G, g = true, t = 15 }, { 0.4, 14, 0, 104, a = G, t = 11 }, { 0.4, 120, 0.6, -132, a = G, t = 11 } }
+		local l = ligne("PALMARÈS", 1, 30, col)
+		l.f.BackgroundColor3 = Style.Acier
+		Style.mettreBlason(l.e, c.club)
+		local titres = 0
+		for _, x in c.palmares do
+			titres += #x.t
+		end
+		l[1].Text, l[2].Text, l[3].Text, l[4].Text = "", T("CARRIÈRE"), c.tm .. " " .. T("matchs"), c.tb .. " " .. T("buts") .. "  ·  " .. c.tp .. " " .. T("passes") .. "  ·  " .. titres .. " " .. T("trophées")
+		local n = 1
+		for i = #c.palmares, 1, -1 do
+			local x = c.palmares[i]
+			n += 1
+			l = ligne("PALMARÈS", n, 30, col)
+			Style.mettreBlason(l.e, x.club)
+			local t = {}
+			for k, q in x.t do
+				t[k] = T(q)
+			end
+			l[1].Text, l[2].Text, l[3].Text = "S" .. x.n, Clubs.parId[x.club].nom, x.rang .. "e  ·  " .. x.b .. " " .. T("buts")
+			if x.rang == 1 then
+				l[3].Text = "1er  ·  " .. x.b .. " " .. T("buts")
+			end
+			l[4].Text, l[4].TextColor3 = if #t > 0 then table.concat(t, ", ") else T("Aucun trophée"), if #t > 0 then Style.Or else Style.Gris
+		end
+		finir("PALMARÈS", n, 30)
+	end
+
+	------------------------------------------------ 3. fin de saison
+	local fin = cadre(page, { Name = "FinSaison", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false })
+	local fHaut = panneau(fin, { Name = "Haut", Size = U(1, 0, 0, 118) })
+	local fEcu = Style.blason(fHaut, { Position = O(14, 14), Size = O(90, 90) })
+	local fTitre = texte(fHaut, { Name = "Titre", Position = O(120, 6), Size = O(420, 38), FontFace = Style.Titre, TextSize = 30, TextXAlignment = G })
+	local fRang = texte(fHaut, { Name = "Rang", Position = O(120, 42), Size = O(420, 22), TextSize = 14, TextXAlignment = G })
+	local fTrophees = texte(fHaut, { Name = "Trophees", Position = O(120, 64), Size = O(430, 24), FontFace = Style.Titre, TextSize = 18, TextXAlignment = G, TextTruncate = FIN })
+	local fObj = texte(fHaut, { Name = "Objectif", Position = O(120, 88), Size = O(430, 20), TextSize = 12, TextXAlignment = G })
+	local fStats = texte(fHaut, { Name = "Stats", AnchorPoint = Vector2.new(1, 0), Position = U(1, -18, 0, 12), Size = O(230, 50), FontFace = Style.Titre, TextSize = 19, TextXAlignment = D })
+	local fPrime = texte(fHaut, { Name = "Prime", AnchorPoint = Vector2.new(1, 0), Position = U(1, -18, 0, 66), Size = O(230, 40), FontFace = Style.Titre, TextSize = 28, TextXAlignment = D, TextColor3 = Style.Or })
+	texte(fin, { Name = "Invite", Position = O(0, 124), Size = U(1, 0, 0, 24), FontFace = Style.Titre, TextSize = 16, TextXAlignment = G, Text = T("OÙ JOUES-TU LA SAISON PROCHAINE ?") })
+	local offres = {}
+	for i = 1, 4 do
+		local b = creer("TextButton", { Name = "Offre" .. i, Position = U((i - 1) / 4, 0, 0, 150), Size = U(0.25, -8, 1, -150), BackgroundColor3 = Style.Bleu, BorderSizePixel = 0, Text = "" }, fin)
+		Style.arrondir(b)
+		local x = {
+			b = b,
+			t = texte(b, { Name = "Genre", Position = O(0, 6), Size = U(1, 0, 0, 16), TextSize = 10, TextColor3 = if i == 1 then Style.Vif else Style.Or, Text = T(if i == 1 then "RESTER" else "OFFRE") }),
+			e = Style.blason(b, { AnchorPoint = Vector2.new(0.5, 0), Position = U(0.5, 0, 0, 24), Size = O(74, 74) }),
+			n = texte(b, { Name = "Nom", Position = O(4, 100), Size = U(1, -8, 0, 24), FontFace = Style.Titre, TextSize = 17, TextTruncate = FIN }),
+			l = texte(b, { Name = "Ligue", Position = O(4, 122), Size = U(1, -8, 0, 16), TextSize = 10, TextColor3 = Style.Gris }),
+			f = texte(b, { Name = "Force", Position = O(4, 137), Size = U(1, -8, 0, 18), TextSize = 12 }),
+		}
+		offres[i] = x
+		b.Activated:Connect(function()
+			if x.id then
+				Style.jouer("Valider", 0.55)
+				dire("Suivante", x.id)
+			end
+		end)
+	end
+	local function place(n)
+		return if n == 1 then "1er" else n .. "e"
+	end
+	local function dessinerFin(c)
+		local b = c.bilan
+		Style.mettreBlason(fEcu, b.club)
+		fTitre.Text = T(if b.rang == 1 then "CHAMPION !" else "FIN DE LA SAISON") .. (if b.rang == 1 then "" else " " .. b.n)
+		fTitre.TextColor3 = if b.rang == 1 then Style.Or else Style.Blanc
+		fRang.Text = place(b.rang) .. "  ·  " .. Clubs.parId[b.club].nom .. (if b.monte then "  ·  " .. T("MONTÉE EN PREMIÈRE DIVISION") elseif b.descend then "  ·  " .. T("DESCENTE") else "") .. (if b.rang > 1 then "  ·  " .. T("Champion") .. " : " .. Clubs.parId[b.champion].nom else "")
+		local t = {}
+		for i, q in b.titres do
+			t[i] = T(q)
+		end
+		fTrophees.Text, fTrophees.TextColor3 = if #t > 0 then T("TROPHÉES") .. " : " .. table.concat(t, ", ") else T("Aucun trophée"), if #t > 0 then Style.Or else Style.Gris
+		fObj.Text, fObj.TextColor3 = T(if b.objectif then "Objectif du président rempli" else "Objectif du président manqué"), if b.objectif then Style.Vif else Style.Rouge
+		fStats.Text = b.b .. " " .. T("buts") .. "   " .. b.p .. " " .. T("passes") .. "\n" .. T("NOTE") .. " " .. string.format("%.1f", b.note)
+		fPrime.Text = if b.prime > 0 then "+" .. milliers(b.prime) else ""
+		for i, x in offres do
+			local id = if i == 1 then c.club else (c.offres or {})[i - 1]
+			x.id, x.b.Visible = id, id ~= nil
+			if id then
+				Style.mettreBlason(x.e, id)
+				x.n.Text, x.l.Text, x.f.Text = Clubs.parId[id].nom, T(Clubs.parId[id].ligue.nom), T("FORCE") .. " " .. Carriere.force(id)
+			end
+		end
+	end
+
+	------------------------------------------------ mise à jour
+	function dessiner()
+		local c = P.c
+		debut.Visible, jeu.Visible, fin.Visible = c == nil, c ~= nil and not c.fini, c ~= nil and c.fini == true
+		if not c then
+			montrerDebut()
+			return
+		elseif c.fini then
+			dessinerFin(c)
+			return
+		end
+		local m = Carriere.prochain(c)
+		mComp.Text, mTour.Text = T(m.nom), if m.t == "L" then T("JOURNÉE") .. " " .. m.j .. "/" .. Carriere.journees(c) else T(m.tour)
+		mComp.TextColor3 = if m.t == "L" then Style.Vif else Style.Or
+		for i, id in { m.chez, m.visiteur } do
+			Style.mettreBlason(cotes[i].e, id)
+			cotes[i].n.Text, cotes[i].n.TextColor3 = Clubs.parId[id].nom, if id == c.club then Style.Vif else Style.Blanc
+			cotes[i].f.Text = T("FORCE") .. " " .. Carriere.force(id)
+		end
+		mLieu.Text = T(if m.neutre then "TERRAIN NEUTRE" elseif m.dom then "À DOMICILE" else "À L'EXTÉRIEUR")
+		local rang = Carriere.rang(c)
+		moiNom.Text, moiSaison.Text = Style.majuscules(moi.DisplayName), T("SAISON") .. " " .. c.n .. "  ·  " .. Config.Postes[c.poste].id
+		for i, x in { c.m, c.b, c.p, if c.m > 0 then string.format("%.1f", c.notes / c.m) else "—" } do
+			chiffres[i].Text = tostring(x)
+		end
+		local joue = #c.hist > 0
+		but.Text = T("OBJECTIF") .. " : " .. (if c.but == 1 then T("être champion") else "top " .. c.but) .. (if joue then "   ·   " .. T("tu es") .. " " .. place(rang) else "")
+		but.TextColor3 = if not joue then Style.Gris elseif rang <= c.but then Style.Vif else Style.Or
+		ongl.EUROPE.m.Text = T(if c.europe.nom == "COUPE NOVA" then "NOVA" else "CHAMPIONS")
+		for n, x in ongl do
+			local ici = n == vueT
+			volets[n].Visible, x.b.BackgroundColor3, x.m.TextColor3 = ici, if ici then Style.Acier else Style.Bleu, if ici then Style.Blanc else Style.Gris
+		end
+		DESSINS[vueT](c)
+	end
+	function P.recevoir(c)
+		P.c = c
+		dessiner()
+	end
+	function P.vue(n)
+		vueT = n
+		dessiner()
+	end
+	function P.choisir(club) -- le club déjà choisi pour les matchs simples
+		clubVu = club
+		ligueI = table.find(Clubs.Ligues, club.ligue) or 1
+		if not P.c then
+			montrerDebut()
+		end
+	end
+	dessiner()
+	return P
+end
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="LocalScript" referent="267">
           <Properties>
             <string name="Name">Principal</string>
             <string name="Source"><![CDATA[-- Le téléphone du joueur : déplacements, tirs visés, caméra, sons, annonces.
@@ -9118,6 +10274,12 @@ local TOUCHES = {
 	[Enum.KeyCode.Space] = "A1", [Enum.KeyCode.E] = "A2", [Enum.KeyCode.One] = "A3", [Enum.KeyCode.Two] = "A4", [Enum.KeyCode.Three] = "A5", [Enum.KeyCode.Four] = "A6", [Enum.KeyCode.Five] = "A7", [Enum.KeyCode.Six] = "A8", [Enum.KeyCode.Seven] = "A9", [Enum.KeyCode.LeftShift] = "Sprint",
 	[Enum.KeyCode.ButtonR2] = "A1", [Enum.KeyCode.ButtonX] = "A2", [Enum.KeyCode.ButtonY] = "A3", [Enum.KeyCode.ButtonB] = "A4", [Enum.KeyCode.ButtonR1] = "A5", [Enum.KeyCode.DPadUp] = "A6", [Enum.KeyCode.DPadRight] = "A7", [Enum.KeyCode.DPadDown] = "A8", [Enum.KeyCode.DPadLeft] = "A9", [Enum.KeyCode.ButtonL2] = "Sprint",
 }
+local function changerVue(n)
+	Camera.choisir(n)
+	Camera.couper()
+	Action:FireServer("Camera", n)
+	I.vues(Camera.Modes, n, nil)
+end
 UserInputService.InputBegan:Connect(function(e, pris)
 	if pris then
 		return
@@ -9131,7 +10293,7 @@ UserInputService.InputBegan:Connect(function(e, pris)
 	elseif e.KeyCode == Enum.KeyCode.R or e.KeyCode == Enum.KeyCode.ButtonL1 then
 		familleSuivante()
 	elseif e.KeyCode == Enum.KeyCode.V then
-		I.annoncer(T(Camera.suivante()), nil, Style.Cyan, 1.2)
+		changerVue(Camera.mode % #Camera.Modes + 1)
 	elseif e.KeyCode == Enum.KeyCode.M then
 		Menu.ouvrir(not Menu.ouvert)
 	end
@@ -9153,7 +10315,7 @@ I.menu.Activated:Connect(function()
 end)
 I.camera.Activated:Connect(function()
 	jouer("Clic", 0.4)
-	I.annoncer(T(Camera.suivante()), nil, Style.Cyan, 1.2)
+	I.vues(Camera.Modes, Camera.mode, changerVue)
 end)
 -- Glisser sur la pelouse (ou clic droit) tourne la caméra
 local vueDoigt = nil
@@ -9418,7 +10580,9 @@ local function alleger(t, dt)
 							p:SetAttribute("Ombre", p.CastShadow)
 						end
 						p.CastShadow = etat % 2 == 1 and p:GetAttribute("Ombre")
-						p.LocalTransparencyModifier = if etat >= 2 then 1 else 0
+						if bord then -- les joueurs du match, eux, sont cachés par le ralenti seulement
+							p.LocalTransparencyModifier = if etat >= 2 then 1 else 0
+						end
 					end
 				end
 			end
@@ -9472,6 +10636,7 @@ local function confettis(centre, c1, c2)
 		end)
 	end
 end
+local dernierSacre = nil -- trophée à annoncer après le coup de sifflet final
 local RECUS = {
 	Balle = function(m)
 		Ballon.recevoir(m)
@@ -9669,6 +10834,15 @@ local RECUS = {
 			end
 		end)
 	end,
+	Carriere = function(v)
+		Menu.carriere(v.c, v.x)
+		if v.x and v.x.joue then
+			dernierSacre = v.x
+		end
+	end,
+	Avis = function(mot)
+		Menu.avis(T(mot), Style.Or)
+	end,
 	Fin = function(f)
 		jouer("Sifflet", 0.6)
 		jouer("Clameur", 0.8)
@@ -9677,6 +10851,13 @@ local RECUS = {
 		task.delay(1.5, function()
 			if phase() == "Fin" and not Menu.ouvert then
 				I.bilan(f, if maPlace() > 0 then monEquipe() else 0)
+				local s = dernierSacre
+				dernierSacre = nil
+				if s and s.trophee then
+					I.annoncer(T(s.trophee), T("TROPHÉE GAGNÉ !"), Style.Or, 4)
+				elseif s and s.titre then
+					I.annoncer(T("CHAMPION !"), T("CHAMPIONNAT"), Style.Or, 4)
+				end
 			end
 		end)
 	end,
@@ -9759,7 +10940,7 @@ end
 
 ------------------------------------------------ chaque image
 local vue = Vector2.zero
-local debutPresentation = nil
+local debutPresentation, finBut = nil, nil
 local dernierePhase = nil
 local derniereSeconde, derniereRadar = 0, 0
 RunService.RenderStepped:Connect(function(dt)
@@ -9820,13 +11001,22 @@ RunService.RenderStepped:Connect(function(dt)
 		if u < 0.1 then
 			Camera.couper()
 		end
-		if u < 3.6 then
-			local k = u / 3.6
+		if u < 2.6 then
+			local k = u / 2.6
 			k = k * k * (3 - 2 * k)
-			Camera.fixe(V(-Config.DemiLargeur - 44 + k * 52, 6.4, 0), V(0, 12 - k * 6, 0), dt, 66, 30)
-		else
-			local z = math.sin((u - 3.6) * 0.5) * 44 - 20
-			Camera.fixe(V(-50, 8, z), V(0, 4, z * 0.7), dt, 54, 3)
+			Camera.fixe(V(-Config.DemiLargeur - 20.5 + k * 28.5, 6.4, 0), V(0, 12 - k * 6, 0), dt, 66, 30) -- plus loin, le premier rang boucherait la vue
+		elseif u < 5 then -- travelling devant les visages
+			if u - dt < 2.6 then
+				Camera.couper()
+			end
+			local z = (if monEquipe() == 2 then 1 else -1) * (44 - (u - 2.6) * 15)
+			Camera.fixe(V(-10, 5.6, z), V(0, 4.9, z * 0.86), dt, 36, 30)
+		else -- caméra sur câble, au-dessus du rond central
+			if u - dt < 5 then
+				Camera.couper()
+			end
+			local k = u - 5
+			Camera.fixe(V(-34 + k * 5, 30 - k * 4, -52 + k * 9), V(0, 0, 4), dt, 56, 30)
 		end
 	elseif t < plan and workspace:FindFirstChild("Arbitre") and workspace.Arbitre:FindFirstChild("HumanoidRootPart") then
 		local q = workspace.Arbitre.HumanoidRootPart.CFrame
@@ -9835,7 +11025,14 @@ RunService.RenderStepped:Connect(function(dt)
 		local m = dansLeBut and corps(dansLeBut.n)
 		local q = m and m:FindFirstChild("HumanoidRootPart")
 		local ici = if q then q.CFrame.Position else Ballon.p
-		Camera.fixe(V(ici.X * 0.62, 6.5, ici.Z - math.sign(ici.Z + 0.01) * 21), ici + V(0, 1.5, 0), dt, 50, 4)
+		finBut = if finBut and t < finBut + 20 then finBut else t
+		local u = t - finBut
+		if u < 1.4 then
+			Camera.fixe(V(ici.X * 0.62, 6.5, ici.Z - math.sign(ici.Z + 0.01) * 21), ici + V(0, 1.5, 0), dt, 50, 4)
+		else -- le steadicam tourne autour du buteur
+			local a = (u - 1.4) * 0.42 * (if ici.X > 0 then -1 else 1) + (if ici.Z > 0 then math.pi / 2 else -math.pi / 2)
+			Camera.fixe(ici + V(math.cos(a) * 11, 3.4, -math.sin(a) * 11), ici + V(0, 1.2, 0), dt, 46, 3.2)
+		end
 	elseif ph == "Fin" or ph == "MiTemps" then
 		local m = ph == "Fin" and corps(arretFilm)
 		local q = m and m:FindFirstChild("HumanoidRootPart")
@@ -9920,13 +11117,22 @@ local function suivrePlace()
 end
 moi:GetAttributeChangedSignal("Place"):Connect(suivrePlace)
 moi:GetAttributeChangedSignal("Club"):Connect(Menu.fini)
+local function retrouverVue() -- la caméra choisie la dernière fois
+	local n = moi:GetAttribute("Vue")
+	if type(n) == "number" and n ~= Camera.mode then
+		Camera.choisir(n)
+	end
+end
+moi:GetAttributeChangedSignal("Vue"):Connect(retrouverVue)
+retrouverVue()
 Menu.fini()
 suivrePlace()
 moi:SetAttribute("InterfacePrete", true)
+Action:FireServer("Carriere", "Voir")
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="266">
+        <Item class="ModuleScript" referent="268">
           <Properties>
             <string name="Name">Ralenti</string>
             <string name="Source"><![CDATA[-- Le ralenti des buts : les cinq dernières secondes, rejouées avec des doubles des joueurs.
@@ -9991,12 +11197,15 @@ local function doubler(m)
 	return { m = c }
 end
 -- Rejoue jusqu'à `fin` (heure du but). `encore()` devient faux si la partie reprend. Rend la main quand c'est fini.
+local numero = 0
 function Ralenti.jouer(but, corps, encore, but3d)
 	local film, actes = table.clone(images), table.clone(gestes)
 	if #film < 40 then
 		return
 	end
 	Ralenti.actif = true
+	numero = numero % 3 + 1
+	local plan, coupe = numero, false -- trois réalisations, à tour de rôle
 	for id = 1, 2 * Config.Joueurs do
 		local m = corps(id)
 		if m then
@@ -10043,10 +11252,29 @@ function Ralenti.jouer(but, corps, encore, but3d)
 			local p = a.b:Lerp(z.b, u)
 			Ballon.placer(p)
 			local s = math.sign(but3d.Z)
-			if t < but - 1.1 then -- suit l'action de côté, au ras du sol
-				Camera.fixe(V(p.X + 30 * cote, 7, p.Z - 20 * s), p + V(0, 2, 0), dt, 46, 6)
-			else -- derrière le filet
-				Camera.fixe(V(9 * cote, 7.5, but3d.Z + s * 15), p, dt, 60, 9)
+			local proche = t >= but - 1.1
+			if plan == 1 then
+				if not proche then -- suit l'action de côté, au ras du sol
+					Camera.fixe(V(p.X + 30 * cote, 7, p.Z - 20 * s), p + V(0, 2, 0), dt, 46, 6)
+				else -- derrière le filet
+					Camera.fixe(V(9 * cote, 7.5, but3d.Z + s * 15), p, dt, 60, 9)
+				end
+			elseif plan == 2 then
+				if not proche then -- caméra sur câble, au-dessus de l'action
+					Camera.fixe(V(p.X * 0.8, 34, p.Z - 30 * s), p + V(0, 0, 8 * s), dt, 48, 5)
+				else -- sur la ligne de but, à côté du poteau
+					Camera.fixe(V(-26 * cote, 5, but3d.Z - s * 3), p, dt, 44, 10)
+				end
+			else
+				if not proche then -- à l'épaule, derrière le tireur
+					Camera.fixe(V(p.X - 5 * cote, 4.6, p.Z - 17 * s), p + V(0, 2.5, 12 * s), dt, 58, 7)
+				else -- grue dans la surface
+					Camera.fixe(V(24 * cote, 15, but3d.Z - s * 34), p, dt, 38, 9)
+				end
+			end
+			if proche and not coupe then
+				coupe = true
+				Camera.couper()
 			end
 		end
 	end)
@@ -10068,7 +11296,7 @@ return Ralenti
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="267">
+        <Item class="ModuleScript" referent="269">
           <Properties>
             <string name="Name">Style</string>
             <string name="Source"><![CDATA[-- Identité visuelle : habillage d'une chaîne sportive. Noir encre, blanc, un seul vert ; lettres hautes, angles nets.
@@ -10197,7 +11425,7 @@ return Style
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="268">
+        <Item class="ModuleScript" referent="270">
           <Properties>
             <string name="Name">Tribunes</string>
             <string name="Source"><![CDATA[-- Construit le stade choisi sur le téléphone du joueur : tribunes, toit, ville autour, ciel et lumière.
@@ -10838,7 +12066,7 @@ return Tribunes
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="269">
+  <Item class="Workspace" referent="271">
     <Properties>
       <string name="Name">Workspace</string>
       <Vector3 name="GlobalWind">
@@ -10849,7 +12077,7 @@ return Tribunes
       <bool name="NeedsPivotMigration">false</bool>
       <bool name="StreamingEnabled">false</bool>
     </Properties>
-    <Item class="Terrain" referent="270">
+    <Item class="Terrain" referent="272">
       <Properties>
         <string name="Name">Terrain</string>
         <bool name="Decoration">false</bool>

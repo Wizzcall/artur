@@ -241,6 +241,32 @@ local function petit(nom, icone, position)
 	return b
 end
 I.menu, I.camera = petit("OuvrirMenu", "Maillot", O(112, 10)), petit("Vue", "Camera", O(154, 10))
+-- Les vues de caméra : une rangée qui se referme seule
+local vues = cadre(toile, { Name = "Vues", Position = O(112, 54), Size = O(438, 30), BackgroundTransparency = 1, Visible = false, ZIndex = 12 })
+local vuesB, nVues, choixVue = {}, 0, nil
+function I.vues(liste, n, f)
+	choixVue = f or choixVue
+	for i, nom in liste do
+		if not vuesB[i] then
+			local b, m = Style.bouton(vues, { Name = "Vue" .. i, Position = O((i - 1) * 73, 0), Size = O(69, 30), ZIndex = 12 }, T(nom), 13, Style.Nuit, Style.Blanc)
+			m.ZIndex = 13
+			vuesB[i] = { b = b, m = m }
+			b.Activated:Connect(function()
+				Style.jouer("Clic", 0.4)
+				choixVue(i)
+			end)
+		end
+		vuesB[i].b.BackgroundColor3, vuesB[i].m.TextColor3 = if i == n then Style.Vif else Style.Nuit, if i == n then Style.Nuit else Style.Blanc
+	end
+	vues.Visible = true
+	nVues += 1
+	local moment = nVues
+	task.delay(3, function()
+		if moment == nVues then
+			vues.Visible = false
+		end
+	end)
+end
 local bourse = cadre(toile, { Name = "Bourse", AnchorPoint = Vector2.new(1, 0), Position = U(1, -14, 0, 10), Size = O(98, 30), BackgroundTransparency = 0.2 })
 Style.arrondir(bourse, 6)
 Style.icone(bourse, "Piece", { Position = U(0, 17, 0.5, 0), Size = O(22, 22), ImageColor3 = Style.Or })
@@ -399,9 +425,16 @@ for eq = 1, 2 do
 end
 local vs = texte(affiche, { Name = "Contre", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = O(48, 48), BackgroundTransparency = 0, BackgroundColor3 = Style.Vif, TextColor3 = Style.Nuit, FontFace = Style.Titre, TextSize = 24, Text = "VS", ZIndex = 11 })
 Style.arrondir(vs, "rond")
+local enjeu = texte(affiche, { Name = "Enjeu", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 0), Size = O(420, 28), BackgroundTransparency = 0, BackgroundColor3 = Style.Nuit, FontFace = Style.Titre, TextSize = 17, TextColor3 = Style.Or, ZIndex = 9 })
 function I.affiche(oui)
 	affiche.Visible = oui
 	if oui then
+		local c = string.split(workspace:GetAttribute("Competition") or "", "|")
+		enjeu.Visible = #c == 2
+		if #c == 2 then
+			local j = string.match(c[2], "^JOURNÉE (%d+)$")
+			enjeu.Text = T(c[1]) .. "   ·   " .. (if j then T("JOURNÉE") .. " " .. j else T(c[2]))
+		end
 		for eq = 1, 2 do
 			local c = Style.club(workspace:GetAttribute("Club" .. eq))
 			cotes[eq].c.BackgroundColor3, cotes[eq].n.Text, cotes[eq].n.TextColor3 = c.c1, c.nom, Style.encre(c.c1)
