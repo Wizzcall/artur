@@ -56,6 +56,7 @@ end
 function tache.cancel(e)
 	if type(e) == "table" then e.f = function() end elseif type(e) == "thread" then annules[e] = true end
 end
+T.tache = tache
 local function signal()
 	local s = { liste = {} }
 	function s:Connect(f)
@@ -182,6 +183,11 @@ function T.executer(script)
 		env[nom] = (roblox :: any)[nom]
 	end
 	env.typeof = roblox.typeof or typeof
+	env.Random = { new = function(g) -- tirage reproductible
+		local e = (g or 1) % 2147483647
+		local function u() e = e * 48271 % 2147483647 return e / 2147483647 end
+		return { NextNumber = function(_, x, y) return (x or 0) + u() * ((y or 1) - (x or 0)) end, NextInteger = function(_, x, y) return x + math.floor(u() * (y - x + 1)) end }
+	end }
 	return luau.load(luau.compile(script.Source, { optimizationLevel = 2 }), { debugName = script.Name, environment = env })()
 end
 function T.require(x)

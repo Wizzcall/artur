@@ -15,6 +15,7 @@ local I = require(script.Parent:WaitForChild("Interface"))
 local Menu = require(script.Parent:WaitForChild("Menu"))
 local Ballon = require(script.Parent:WaitForChild("Ballon"))
 local Camera = require(script.Parent:WaitForChild("Camera"))
+local Tribunes = require(script.Parent:WaitForChild("Tribunes"))
 local Gestes = require(script.Parent:WaitForChild("Gestes"))
 local Ralenti = require(script.Parent:WaitForChild("Ralenti"))
 local cam = workspace.CurrentCamera
@@ -563,12 +564,15 @@ end
 ------------------------------------------------ ambiance : foule, panneaux, écrans, filets
 local public, panneaux, ecrans, filets = {}, {}, {}, {}
 local ferveur, saut = 0, 0
+local reperer, habillerTribunes
+local tribunesDe = nil -- les deux clubs dont les tribunes portent les couleurs
 task.spawn(function()
 	local stade = workspace:WaitForChild("Stade", 30)
 	if not stade then
 		return
 	end
-	for _, p in stade:GetDescendants() do
+	reperer = function(ou)
+	for _, p in ou:GetDescendants() do
 		if p.Name == "Public" then
 			table.insert(public, { p = p, cf = p.CFrame, d = #public * 2.39996, m = p:FindFirstChild("Maillots"), eq = p:GetAttribute("Club"), k = p:GetAttribute("Rang") or 0 })
 		elseif p.Name == "Pub" and p:IsA("BasePart") then
@@ -587,6 +591,23 @@ task.spawn(function()
 			table.insert(ecrans, e)
 		end
 	end
+	end
+	reperer(stade)
+	-- Le stade choisi dans le menu, sinon celui du club qui reçoit
+	local function stadeVoulu()
+		local choix = moi:GetAttribute("Stade")
+		local id = if choix and choix ~= "" then choix else workspace:GetAttribute("StadeDuMatch")
+		local m = id and Tribunes.montrer(id)
+		if m then
+			public, ecrans = {}, {}
+			reperer(m)
+			tribunesDe = nil
+			habillerTribunes()
+		end
+	end
+	moi:GetAttributeChangedSignal("Stade"):Connect(stadeVoulu)
+	workspace:GetAttributeChangedSignal("StadeDuMatch"):Connect(stadeVoulu)
+	stadeVoulu()
 end)
 local fondSonore = creer("Sound", { Name = "Ambiance", SoundId = "rbxassetid://" .. require(Shared.Images).Sons.Ambiance, Looped = true, Volume = 0.22 }, workspace)
 fondSonore:Play()
@@ -618,9 +639,7 @@ local function ambiance(t, dt)
 		end
 	end
 end
--- Les tribunes portent les couleurs des deux clubs du jour
-local tribunesDe = nil
-local function habillerTribunes()
+function habillerTribunes()
 	local cle = tostring(workspace:GetAttribute("Club1")) .. tostring(workspace:GetAttribute("Club2")) .. tostring(workspace:GetAttribute("Kit2")) .. #public
 	if cle == tribunesDe then
 		return
@@ -1053,7 +1072,11 @@ RunService.RenderStepped:Connect(function(dt)
 		if o then -- choix du poste : on voit tout le terrain depuis notre but
 			Camera.fixe(o, vise, dt, angle, 30)
 		else
-		Camera.survol(t, dt, V(0, 0, 0), 112, 44, 0.035)
+		if Menu.stades() then
+			Camera.survol(t, dt, V(0, 22, 0), 96, 20, 0.12)
+		else
+			Camera.survol(t, dt, V(0, 0, 0), 112, 44, 0.035)
+		end
 		end
 	elseif ph == "Presentation" then
 		-- On sort du tunnel, puis on passe devant les joueurs

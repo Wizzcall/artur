@@ -1,4 +1,4 @@
--- Le stade : pelouse tondue, buts, bancs, deux anneaux de tribunes pleines, toit, écrans géants.
+-- Le terrain : pelouse, lignes, buts, bancs, panneaux. Les tribunes sont construites par chaque téléphone (client/Tribunes).
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Images = require(Shared:WaitForChild("Images"))
@@ -34,8 +34,7 @@ local function pelouse()
 	local n = 20
 	local pas = 2 * L / n
 	for i = -1, n do -- bandes de tonte
-		local clair = i % 2 == 0
-		piece(V(2 * W + 18, 0.1, pas), CFrame.new(0, -0.05, -L + (i + 0.5) * pas), if clair then rgb(164, 172, 160) else rgb(186, 192, 184), M.Grass, { CanCollide = true, Name = "Pelouse", MaterialVariant = if clair then "PelouseClaire" else "PelouseSombre" })
+		piece(V(2 * W + 18, 0.1, pas), CFrame.new(0, -0.05, -L + (i + 0.5) * pas), rgb(172, 180, 168), M.Grass, { CanCollide = true, Name = "Pelouse", MaterialVariant = "PelouseClaire" })
 	end
 	local function ligne(x, z, l, p)
 		piece(V(l, 0.04, p), CFrame.new(x, 0.02, z), BLANC, nil, { CastShadow = false, Name = "Ligne" })
@@ -119,137 +118,6 @@ local function buts()
 	end
 end
 
------------------------------------------------- tribunes : chaque rangée fait le tour complet, coins compris
-local X0, Z0 = W + 22, L + 28
--- Une rangée de supporters : les personnes, puis leurs maillots en blanc que chaque téléphone teinte aux couleurs du club
-local function supporters(q, i, decalage, camp)
-	local k = i % 3 + 1
-	q:SetAttribute("Club", camp)
-	q:SetAttribute("Rang", i)
-	texture(q, Enum.NormalId.Front, Images.Gens[k], 17.2, 4.3, { OffsetStudsU = decalage, Color3 = rgb(214, 216, 222), Name = "Gens" })
-	texture(q, Enum.NormalId.Front, Images.Maillots[k], 17.2, 4.3, { OffsetStudsU = decalage, Name = "Maillots", ZIndex = 2 })
-end
-local function anneau(i, y, recul, prof, haut, couleur, public)
-	local x, z = X0 + recul, Z0 + recul
-	local dx, dz = X0 - 14, Z0 - 14 -- longueur droite, avant le coin
-	local function cote(cf, long)
-		piece(V(long, haut, prof + 0.4), cf * CFrame.new(0, y - haut / 2, prof / 2), couleur, M.Concrete, { CastShadow = false, Name = "Gradin" })
-		if public then
-			local q = piece(V(long, 4.3, 0.1), cf * CFrame.new(0, y + 2.1, prof * 0.45), BLANC, nil, { Transparency = 1, CastShadow = false, Name = "Public" })
-			supporters(q, i + math.floor(long), (i * 6.3 + long) % 17.2, 1)
-		end
-	end
-	-- Repère local : -Z vers le terrain
-	for s = -1, 1, 2 do
-		cote(CFrame.lookAt(V(x * s, 0, 0), V(0, 0, 0)), 2 * dz)
-		cote(CFrame.lookAt(V(0, 0, z * s), V(0, 0, 0)), 2 * dx)
-		for t = -1, 1, 2 do
-			local a, b = V(x * s, 0, dz * t), V(dx * s, 0, z * t)
-			local u = (b - a).Unit
-			local n = V(-u.Z, 0, u.X)
-			n *= if n:Dot(V(s, 0, t)) > 0 then -1 else 1
-			local c = (a + b) / 2
-			local long = (b - a).Magnitude
-			piece(V(long + 2.4, haut, prof * 1.6), CFrame.lookAt(c, c + n) * CFrame.new(0, y - haut / 2 - 0.02, prof * 0.8), couleur, M.Concrete, { CastShadow = false, Name = "Gradin" })
-			if public then
-				local q = piece(V(long, 4.3, 0.1), CFrame.lookAt(c, c + n) * CFrame.new(0, y + 2.1, prof * 0.45), BLANC, nil, { Transparency = 1, CastShadow = false, Name = "Public" })
-				supporters(q, i, (i * 9.1) % 17.2, if s * t > 0 and s > 0 then 2 else 1) -- un coin pour les visiteurs
-			end
-		end
-	end
-end
--- Où tombe un tronçon du tour : côtés droits et coins coupés. `f(cf, long)` ; cf regarde le terrain.
-local function tour(recul, f)
-	local x, z, dx, dz = X0 + recul, Z0 + recul, X0 - 14, Z0 - 14
-	for s = -1, 1, 2 do
-		f(CFrame.lookAt(V(x * s, 0, 0), V(0, 0, 0)), 2 * dz, "long")
-		f(CFrame.lookAt(V(0, 0, z * s), V(0, 0, 0)), 2 * dx, "court")
-		for t = -1, 1, 2 do
-			local p, q = V(x * s, 0, dz * t), V(dx * s, 0, z * t)
-			local u = (q - p).Unit
-			local n = V(-u.Z, 0, u.X)
-			n *= if n:Dot(V(s, 0, t)) > 0 then -1 else 1
-			f(CFrame.lookAt((p + q) / 2, (p + q) / 2 + n), (q - p).Magnitude, "coin")
-		end
-	end
-end
-local function barre(a, b, d, c)
-	piece(V(d, d, (b - a).Magnitude), CFrame.lookAt((a + b) / 2, b), c or rgb(236, 240, 246), M.Metal, { CastShadow = false, Name = "Charpente" })
-end
-local function tribunes()
-	local beton, sombre = rgb(58, 64, 78), rgb(34, 40, 54)
-	anneau(0, 4.2, -1.4, 1.6, 5.6, rgb(24, 30, 46), false) -- mur de bord de terrain
-	for i = 1, 14 do
-		anneau(i, 3 + i * 1.75, i * 3.1 - 2.6, 3.1, 2.4, beton, true)
-	end
-	anneau(0, 34, 43, 3, 7, sombre, false) -- balcon
-	for i = 1, 17 do
-		anneau(i, 33 + i * 2.35, 43.5 + i * 3, 3, 3, beton, true)
-	end
-	anneau(0, 92, 98, 3, 60, rgb(196, 204, 216), false) -- mur du fond, clair
-	-- Bandeau publicitaire fin du balcon
-	tour(42.8, function(cf, long)
-		piece(V(long, 1.5, 0.3), cf * CFrame.new(0, 32.4, 0), rgb(24, 150, 214), M.Neon, { CastShadow = false, Name = "Ruban" })
-	end)
-	-- Escaliers clairs dans les gradins
-	for _, x in { { 0, 14, 3, 1.75, 3.1, -2.6 }, { 0, 17, 33, 2.35, 3, 43.5 } } do
-		local n, y, dy, dr, r0 = x[2], x[3], x[4], x[5], x[6]
-		tour(0, function(cf, long, genre)
-			if genre ~= "coin" then
-				for k = -3, 3 do
-					local p = k * long / 7.4
-					local a, z = V(p, y + dy + 0.35, r0 + dr + 1), V(p, y + n * dy + 0.35, r0 + n * dr + 1)
-					local bas, haut = cf * a, cf * z
-					piece(V(3.4, 0.5, (haut - bas).Magnitude + 2), CFrame.lookAt((bas + haut) / 2, haut), rgb(150, 158, 172), M.Concrete, { CastShadow = false, Name = "Escalier" })
-				end
-			end
-		end)
-	end
-	-- Toit blanc en arches, porté par une charpente
-	local function arche(cf, long, h1, h2)
-		local n = math.max(6, math.floor(long / 24))
-		local function haut(k)
-			return h1 + (h2 - h1) * math.sin(math.clamp(k / n, 0, 1) * math.pi)
-		end
-		for k = 0, n - 1 do
-			local x1, x2 = -long / 2 + long * k / n, -long / 2 + long * (k + 1) / n
-			local y1, y2 = haut(k), haut(k + 1)
-			-- trois rangées de voiles tendues, du bord vers le fond
-			for i, r in { { 26, 0 }, { 52, 5 }, { 78, 3 }, { 104, -8 } } do
-				local suivant = ({ { 52, 5 }, { 78, 3 }, { 104, -8 } })[i]
-				if suivant then
-					local a, b2 = V((x1 + x2) / 2, (y1 + y2) / 2 + r[2], r[1]), V((x1 + x2) / 2, (y1 + y2) / 2 + suivant[2], suivant[1])
-					local pente = CFrame.lookAt((a + b2) / 2, b2)
-					piece(V(math.sqrt((x2 - x1) ^ 2 + (y2 - y1) ^ 2) + 0.6, 0.5, (b2 - a).Magnitude + 0.4), cf * pente * A(0, 0, -math.atan2(y2 - y1, x2 - x1)), if (k + i) % 2 == 0 then rgb(236, 240, 246) else rgb(222, 228, 238), M.SmoothPlastic, { CastShadow = false, Name = "Toit", Transparency = 0.08 })
-				end
-			end
-			-- la poutre en treillis du bord
-			local p1, p2 = cf * V(x1, y1, 26), cf * V(x2, y2, 26)
-			local q1, q2 = cf * V(x1, y1 + 6, 27), cf * V(x2, y2 + 6, 27)
-			barre(p1, p2, 0.9)
-			barre(q1, q2, 0.9)
-			barre(p1, q2, 0.4)
-			barre(q1, p2, 0.4)
-			barre(cf * V(x1, y1 + 4.6, 52), cf * V(x1, y1, 26), 0.5)
-			if k % 2 == 0 then
-				piece(V(6, 1.8, 0.7), cf * CFrame.new((x1 + x2) / 2, (y1 + y2) / 2 - 1.8, 26) * A(0.7, 0, 0), rgb(250, 252, 255), M.Neon, { CastShadow = false, Name = "Projecteur" })
-			end
-		end
-	end
-	tour(0, function(cf, long, genre)
-		if genre == "long" then
-			arche(cf, long + 92, 92, 132)
-		elseif genre == "court" then
-			arche(cf, long + 92, 92, 122)
-		end
-	end)
-	-- Écrans géants derrière chaque but
-	for s = -1, 1, 2 do
-		local cf = CFrame.lookAt(V(0, 86, (Z0 + 58) * s), V(0, 40, 0))
-		piece(V(66, 27, 1.6), cf * CFrame.new(0, 0, 0.9), rgb(14, 16, 24), M.Metal, { CastShadow = false })
-		piece(V(62, 23, 0.2), cf, rgb(8, 12, 26), nil, { CastShadow = false, Name = "Ecran" })
-	end
-end
 local function abords()
 	-- Panneaux publicitaires bas : l'image défile sur chaque téléphone
 	local function panneaux(cf, long, trou)
@@ -321,7 +189,6 @@ function Stade.construire()
 	monde.Name = "Stade"
 	pelouse()
 	buts()
-	tribunes()
 	abords()
 	monde.Parent = workspace
 	-- Plein jour : le ciel bleu de Roblox et quelques nuages

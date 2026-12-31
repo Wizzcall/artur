@@ -28,6 +28,7 @@ local b = { p = V(0, Balle.R, 0), v = Vector3.zero, s = 0 } -- o : porteur, main
 local M = { joueurs = {}, balle = b, phase = "Presentation", t = os.clock(), trace = {}, debutTrace = 0, numero = 0, chasseurs = {}, rang = {} }
 local camp = 1 -- s'inverse à la mi-temps
 local Clubs = require(Shared:WaitForChild("Clubs"))
+local Stades = require(Shared:WaitForChild("Stades"))
 local Corps = require(Shared:WaitForChild("Corps"))
 local scores, clubs, tenues = { 0, 0 }, { Clubs.Tous[1], Clubs.Tous[2] }, {}
 local jeton, temps = 0, 0
@@ -1248,6 +1249,10 @@ Action.OnServerEvent:Connect(function(j, quoi, a, c)
 		if type(a) == "string" and Clubs.parId[a] then
 			Donnees.club(j, a)
 		end
+	elseif quoi == "Stade" then
+		if a == "" or type(a) == "string" and Stades.parId[a] then
+			Donnees.stade(j, a)
+		end
 	elseif quoi == "Acheter" then
 		Jeu:FireClient(j, "Achat", { rep = Donnees.acheter(j, a, c), id = c })
 		local p = placeDe(j)
@@ -1394,6 +1399,7 @@ local function match()
 		workspace:SetAttribute("Club" .. eq, clubs[eq].id)
 		workspace:SetAttribute("Score" .. eq, 0)
 	end
+	workspace:SetAttribute("StadeDuMatch", Stades.prochain(clubs[1].id, clubs[2].id, workspace:GetAttribute("StadeDuMatch")))
 	workspace:SetAttribute("Temps", 0)
 	workspace:SetAttribute("Camp", camp)
 	M.avantage, M.enAttente = nil, nil

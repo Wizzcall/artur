@@ -3,6 +3,7 @@
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Clubs = require(Shared:WaitForChild("Clubs"))
+local Stades = require(Shared:WaitForChild("Stades"))
 local Corps = require(Shared:WaitForChild("Corps"))
 local Dribbles = require(Shared:WaitForChild("Dribbles"))
 local Gestes = require(script.Parent:WaitForChild("Gestes"))
@@ -44,13 +45,13 @@ local function clic(b, f)
 end
 
 ------------------------------------------------ barre du haut
-texte(toile, { Name = "Titre1", Position = O(112, 0), Size = O(60, 46), FontFace = Style.Titre, TextSize = 24, TextXAlignment = G, Text = "NOVA" })
-texte(toile, { Name = "Titre2", Position = O(164, 0), Size = O(90, 46), FontFace = Style.Titre, TextSize = 24, TextXAlignment = G, TextColor3 = Style.Vif, Text = "FOOTBALL" })
+texte(toile, { Name = "Titre1", Position = O(112, 0), Size = O(60, 46), FontFace = Style.Titre, TextSize = 21, TextXAlignment = G, Text = "NOVA" })
+texte(toile, { Name = "Titre2", Position = O(157, 0), Size = O(80, 46), FontFace = Style.Titre, TextSize = 21, TextXAlignment = G, TextColor3 = Style.Vif, Text = "FOOTBALL" })
 local pages, onglets = {}, {}
 local actuelle = "MATCH"
 local pageDe = cadre(toile, { Name = "Pages", Position = O(14, 56), Size = U(1, -28, 1, -68), BackgroundTransparency = 1 })
-local x0 = 268
-for _, x in { { "MATCH", 58 }, { "ENTRAÎNEMENT", 102 }, { "BOUTIQUE", 76 }, { "DÉFIS", 52 }, { "PROGRESSER", 92 }, { "AIDE", 44 } } do
+local x0 = 238
+for _, x in { { "MATCH", 54 }, { "STADES", 60 }, { "ENTRAÎNEMENT", 98 }, { "BOUTIQUE", 72 }, { "DÉFIS", 48 }, { "PROGRESSER", 86 }, { "AIDE", 40 } } do
 	pages[x[1]] = cadre(pageDe, { Name = x[1], Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false })
 	local b = creer("TextButton", { Name = "Onglet" .. x[1], Position = O(x0, 0), Size = O(x[2], 46), BackgroundTransparency = 1, BorderSizePixel = 0, Text = "" }, toile)
 	local t = texte(b, { Name = "Mot", Size = UDim2.fromScale(1, 1), FontFace = Style.Titre, TextSize = 17, Text = T(x[1]) })
@@ -73,6 +74,9 @@ local bourse = cadre(toile, { Name = "Bourse", Position = O(732, 9), Size = O(98
 Style.arrondir(bourse)
 Style.icone(bourse, "Piece", { Position = U(0, 16, 0.5, 0), Size = O(20, 20), ImageColor3 = Style.Or })
 local pieces = texte(bourse, { Name = "Nombre", Position = O(30, 0), Size = U(1, -38, 1, 0), FontFace = Style.Titre, TextSize = 18, TextXAlignment = D, TextColor3 = Style.Or })
+function Menu.stades()
+	return false
+end
 function Menu.aller(nom)
 	actuelle = nom
 	for n, p in pages do
@@ -580,6 +584,37 @@ vAcheter.Activated:Connect(function()
 	end
 end)
 
+------------------------------------------------ STADES : on touche une carte, le vrai stade change derrière
+local Ps = pages["STADES"]
+local stFond = cadre(Ps, { Name = "Titre", Size = O(372, 66), BackgroundColor3 = Style.Nuit, BackgroundTransparency = 0.18 })
+Style.arrondir(stFond)
+local stNom = texte(Ps, { Name = "Nom", ZIndex = 2, Position = O(14, 1), Size = O(350, 40), FontFace = Style.Titre, TextSize = 32, TextXAlignment = G })
+local stQuoi = texte(Ps, { Name = "Quoi", ZIndex = 2, Position = O(14, 39), Size = O(350, 20), TextSize = 13, TextColor3 = Style.Vif, TextXAlignment = G })
+local cartes = creer("ScrollingFrame", { Name = "Cartes", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = U(1, 0, 0, 112), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 3, ScrollBarImageColor3 = Style.Vif, ScrollingDirection = Enum.ScrollingDirection.X, CanvasSize = O(9 * 136 - 8, 0) }, Ps)
+local stCartes = {}
+for i = 0, #Stades.Liste do
+	local s = Stades.Liste[i]
+	local id = if s then s.id else ""
+	local b = creer("TextButton", { Name = if s then id else "Auto", Position = O(i * 136, 0), Size = O(128, 104), BackgroundColor3 = Style.Bleu, BorderSizePixel = 0, Text = "", AutoButtonColor = false }, cartes)
+	Style.arrondir(b)
+	if s then
+		local v = creer("ImageLabel", { Name = "Vue", Position = O(4, 4), Size = O(120, 74), BackgroundColor3 = Style.Acier, BorderSizePixel = 0, Image = "rbxassetid://" .. Images.VuesStades, ImageRectSize = Vector2.new(336, 207), ImageRectOffset = Vector2.new((i - 1) % 3 * 341, (i - 1) // 3 * 212) }, b)
+		Style.arrondir(v, 4)
+	else
+		Style.icone(b, "Maillot", { Position = U(0.5, 0, 0, 40), Size = O(44, 44), ImageColor3 = Style.Vif })
+	end
+	texte(b, { Name = "Mot", Position = O(4, 80), Size = U(1, -8, 0, 20), FontFace = Style.Titre, TextSize = 13, TextScaled = false, Text = T(if s then s.nom else "STADE DU CLUB") })
+	stCartes[id] = { bord = Style.contour(b, Style.Vif, 3, 0) }
+	clic(b, function()
+		moi:SetAttribute("Stade", id) -- tout de suite ici, puis enregistré par le serveur
+		Action:FireServer("Stade", id)
+		Menu.actualiser()
+	end)
+end
+function Menu.stades()
+	return Menu.ouvert and actuelle == "STADES"
+end
+
 ------------------------------------------------ AIDE
 local clavier = UserInputService.KeyboardEnabled and not UserInputService.TouchEnabled
 for i, x in {
@@ -650,6 +685,14 @@ function Menu.actualiser()
 		x.barre.Size = UDim2.fromScale(n / d.n, 1)
 	end
 	defisFin.Text = T("Change dans") .. " " .. duree(86400 - os.time() % 86400)
+	if actuelle == "STADES" then
+		local choix = att("Stade", "")
+		local s = Stades.parId[if choix ~= "" then choix else workspace:GetAttribute("StadeDuMatch")]
+		stNom.Text, stQuoi.Text = T(if s then s.nom else ""), T(if s then s.quoi else "")
+		for id, x in stCartes do
+			x.bord.Enabled = id == choix
+		end
+	end
 	if actuelle ~= "BOUTIQUE" then
 		return
 	end
@@ -734,7 +777,7 @@ function Menu.fini() -- profil arrivé : retrouve le club habituel
 	end
 end
 function Menu.image(t) -- les modèles 3D tournent doucement
-	fond.Visible = Menu.vuePoste() == nil -- le stade en clair derrière les postes
+	fond.Visible = Menu.vuePoste() == nil and not Menu.stades() -- le stade en clair derrière les postes
 	if not Menu.ouvert then
 		return
 	end

@@ -3656,6 +3656,10 @@ return { Liste = L, parId = parId, direction = direction }
           <string name="Name">Images</string>
           <string name="Source"><![CDATA[-- Identifiants des images et des sons du jeu (fabriqués par images/ et sons/)
 return {
+	VuesStades = "117925092548967",
+	Sieges = "139469333288330", Facade = "71002006990768",
+	Cieux = { SoirCote = "120047147795315", SoirHaut = "128754594582883", NuitCote = "128735151649718", NuitHaut = "111833147782194" },
+	Tontes = { Bandes = "133226910193865", Damier = "139754622318748", Cercles = "120206477397464", Diagonales = "71598072988910" },
 	Gestes = "111870692123122", Icones = "92560344532855", Gens = { "102007341511916", "130051694721695", "96526687494226" }, Maillots = { "98934016447823", "132839812315178", "74524780784033" }, Pub = "117548744986056", Blasons = "89913354170145", Filet = "110215456848172", Ciel = "125358764974368", Affiche = "134198431119287",
 	Hauts = { Azur = "83282714570667", Lava = "82912458162461", Orion = "76975055662066", Jade = "92987048510631", Volt = "126789679307495", Nuit = "81140974292594", Gardien = "85008393526565" },
 	Bas = { Azur = "83415142467178", Lava = "137021240180785", Orion = "113861231484943", Jade = "127140459600643", Volt = "133775514613916", Nuit = "119321018712581", Gardien = "110031638557819" },
@@ -3737,9 +3741,78 @@ return {
       </Item>
       <Item class="ModuleScript" referent="245">
         <Properties>
+          <string name="Name">Stades</string>
+          <string name="Source"><![CDATA[-- Les huit stades. Chacun reprend une grande famille d'architecture ; noms et dessins sont inventés.
+-- étage : r = recul du premier rang, y = hauteur, n = rangs, dr / dy = profondeur / montée d'un rang, mur = hauteur du balcon devant
+local rgb = Color3.fromRGB
+local B, N = rgb(238, 241, 246), rgb(24, 28, 40)
+local BAS = { r = 0.4, y = 4.6, n = 14, dr = 3.1, dy = 1.75, mur = 4.6 }
+local Stades = {}
+Stades.Liste = {
+	{ id = "Nova", nom = "NOVA ARENA", quoi = "Grandes arches blanches", heure = "Jour", tonte = "Bandes", rayon = 14, coin = 1,
+		siege = rgb(70, 96, 150), beton = rgb(150, 158, 172), balcon = rgb(34, 42, 62), ruban = rgb(24, 150, 214),
+		etages = { BAS, { r = 43.5, y = 35, n = 15, dr = 3.3, dy = 2.6, mur = 7 } }, toit = "Arches", haut = 92, fondY = 84 },
+	{ id = "Parc", nom = "ARÈNE DES PRINCES", quoi = "Anneau de béton, toit fermé, de nuit", heure = "Nuit", tonte = "Damier", rayon = 30, coin = 4,
+		siege = rgb(28, 44, 92), siege2 = rgb(176, 26, 44), beton = rgb(176, 172, 166), balcon = rgb(18, 26, 54), ruban = rgb(230, 40, 60),
+		etages = { BAS, { r = 38, y = 34, n = 14, dr = 3.2, dy = 2.45, mur = 9, loges = true } }, toit = "Nervures", ecran = { 64, 34 }, haut = 80, fondY = 78 },
+	{ id = "Mur", nom = "LE GRAND MUR", quoi = "Une tribune géante derrière le but", heure = "Nuit", tonte = "Bandes", rayon = 14, coin = 1,
+		siege = rgb(236, 196, 20), siege2 = rgb(30, 30, 32), beton = rgb(96, 98, 104), balcon = rgb(22, 22, 24), ruban = rgb(255, 214, 0),
+		etages = { BAS, { r = 43, y = 33, n = 13, dr = 3.1, dy = 2.6, mur = 6 } },
+		sud = { { r = 0.4, y = 4.6, n = 29, dr = 2.75, dy = 2.12, mur = 4.6 } }, toit = "Mats", accent = rgb(255, 208, 0), ecran = { 66, 36 }, haut = 84, fondY = 74 },
+	{ id = "Tours", nom = "LES ONZE TOURS", quoi = "Tours rondes et poutres rouges", heure = "Soir", tonte = "Diagonales", rayon = 14, coin = 1,
+		siege = rgb(188, 40, 44), siege2 = rgb(36, 74, 160), beton = rgb(196, 190, 180), balcon = rgb(176, 170, 160), ruban = rgb(255, 176, 60),
+		etages = { BAS, { r = 40, y = 34, n = 8, dr = 3.1, dy = 2.3, mur = 8 }, { r = 60, y = 61, n = 9, dr = 3.1, dy = 2.8, mur = 9 } }, toit = "Poutres", accent = rgb(196, 34, 30), ecran = { 80, 38 }, haut = 98, fondY = 90 },
+	{ id = "Campo", nom = "CAMPO GRANDE", quoi = "Cuvette géante à ciel ouvert", heure = "Jour", tonte = "Damier", rayon = 30, coin = 3,
+		siege = rgb(38, 66, 150), siege2 = rgb(158, 24, 62), beton = rgb(204, 198, 186), balcon = rgb(212, 206, 194), ruban = rgb(246, 196, 40),
+		etages = { BAS, { r = 42, y = 30, n = 9, dr = 3.3, dy = 2.1, mur = 6 }, { r = 73, y = 54, n = 12, dr = 3.4, dy = 2.7, mur = 6 } }, toit = "Tribune", haut = 104, fondY = 88 },
+	{ id = "Anglais", nom = "OLD ROAD", quoi = "Quatre tribunes collées au terrain", heure = "Gris", tonte = "Bandes", rayon = 14, coin = 0,
+		siege = rgb(178, 24, 34), beton = rgb(150, 82, 62), balcon = rgb(140, 20, 28), ruban = rgb(240, 240, 240),
+		etages = { { r = 0.4, y = 3.6, n = 13, dr = 2.9, dy = 1.55, mur = 3.6 } }, grande = { { r = 0.4, y = 3.6, n = 13, dr = 2.9, dy = 1.55, mur = 3.6 }, { r = 35, y = 30, n = 11, dr = 3, dy = 2.3, mur = 6 } },
+		toit = "Pignons", pylones = true, ville = "Briques", fondY = 24 },
+	{ id = "Faubourg", nom = "STADE DU FAUBOURG", quoi = "Petit stade populaire au milieu des immeubles", heure = "Soir", tonte = "Bandes", rayon = 14, coin = 0,
+		siege = rgb(24, 120, 66), siege2 = rgb(236, 238, 236), beton = rgb(168, 164, 158), balcon = rgb(20, 104, 58), ruban = rgb(236, 238, 236),
+		etages = { { r = 0.4, y = 3.2, n = 8, dr = 2.9, dy = 1.5, mur = 3.2 } }, grande = { { r = 0.4, y = 4, n = 16, dr = 2.9, dy = 1.75, mur = 4 } },
+		toit = "Simple", pylones = true, ville = "Immeubles", fondY = 16 },
+	{ id = "Bulle", nom = "LA BULLE", quoi = "Coussins lumineux, trois anneaux", heure = "Nuit", tonte = "Cercles", rayon = 30, coin = 4,
+		siege = rgb(150, 154, 164), beton = rgb(120, 126, 138), balcon = rgb(40, 44, 54), ruban = rgb(236, 30, 50),
+		etages = { BAS, { r = 41, y = 32, n = 7, dr = 3.2, dy = 2.2, mur = 6 }, { r = 60, y = 54, n = 10, dr = 3.2, dy = 2.75, mur = 6 } }, toit = "Coussins", accent = rgb(255, 60, 70), ecran = { 80, 36 }, haut = 92, fondY = 82 },
+}
+Stades.parId = {}
+for _, s in Stades.Liste do
+	Stades.parId[s.id] = s
+end
+-- Chaque club a son type de stade ; à défaut, un des styles de son championnat
+local CLUBS = { FR1PAR = "Parc", FR1LYO = "Bulle", FR1MAR = "Nova", FR1LEN = "Anglais", FR2SOR = "Faubourg", FR2STE = "Anglais", FR2BOR = "Nova", ALLMUR = "Bulle", ALLDOR = "Mur", ALLBEF = "Faubourg", ALLHBR = "Faubourg", ITAMIR = "Tours", ITAMIB = "Tours", ESPBAR = "Campo", ESPMBL = "Campo", ESPBIL = "Nova", ANGMCI = "Bulle", ANGLNO = "Nova", ANGLBC = "Nova", EURICA = "Mur", EURILI = "Bulle" }
+local LIGUES = { FR1 = { "Nova", "Parc" }, FR2 = { "Faubourg", "Anglais" }, ANG = { "Anglais" }, ESP = { "Campo", "Nova" }, ITA = { "Tours", "Campo" }, ALL = { "Mur", "Bulle" }, EUR = { "Nova", "Mur", "Campo" }, MON = { "Campo", "Tours", "Nova" } }
+function Stades.duClub(id)
+	local l = LIGUES[string.sub(id, 1, 3)]
+	local s = CLUBS[id] or (l and l[string.byte(id, 6) % #l + 1])
+	return s or "Nova"
+end
+-- Le stade du club qui reçoit ; jamais deux fois de suite le même
+function Stades.prochain(chezNous, visiteur, avant)
+	for _, id in { Stades.duClub(chezNous), Stades.duClub(visiteur) } do
+		if id ~= avant then
+			return id
+		end
+	end
+	for i, s in Stades.Liste do
+		if s.id == avant then
+			return Stades.Liste[i % #Stades.Liste + 1].id
+		end
+	end
+	return "Nova"
+end
+return Stades
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="246">
+        <Properties>
           <string name="Name">Textes</string>
           <string name="Source"><![CDATA[-- Français par défaut ; anglais pour les autres langues.
 local EN = {
+	["STADES"] = "STADIUMS", ["STADE DU CLUB"] = "CLUB STADIUM", ["Grandes arches blanches"] = "Soaring white arches", ["Anneau de béton, toit fermé, de nuit"] = "Concrete ring at night", ["Une tribune géante derrière le but"] = "One giant stand behind the goal", ["Tours rondes et poutres rouges"] = "Round towers and red beams", ["Cuvette géante à ciel ouvert"] = "Giant open-air bowl", ["Quatre tribunes collées au terrain"] = "Four stands right by the pitch", ["Petit stade populaire au milieu des immeubles"] = "Small ground among the buildings", ["Coussins lumineux, trois anneaux"] = "Glowing cushions, three tiers",
 	["PASSER"] = "SKIP",
 	["HORS-JEU"] = "OFFSIDE", ["APPEL : tes coéquipiers te passent la balle. Reste derrière le dernier défenseur, sinon hors-jeu !"] = "CALL: your teammates pass to you. Stay behind the last defender or you're offside!", ["CAMÉRA"] = "CAMERA", ["Glisse le doigt sur la pelouse pour tourner la vue. Le bouton caméra change de plan."] = "Drag on the grass to turn the view. The camera button switches angle.", ["Clic droit et souris pour tourner la vue. V : change de caméra."] = "Right-click and drag to turn the view. V: switch camera.", ["Arrière gauche"] = "Left back", ["Arrière droit"] = "Right back", ["Défenseur central"] = "Centre back", ["Milieu défensif"] = "Holding midfielder", ["Milieu gauche"] = "Left midfielder", ["Milieu droit"] = "Right midfielder",
 	["TIR"] = "SHOOT", ["PASSE"] = "PASS", ["CENTRE"] = "LOB", ["DRIBBLE"] = "SKILL", ["TACLE"] = "TACKLE", ["APPEL"] = "CALL", ["GLISSADE"] = "SLIDE", ["REPRISE"] = "VOLLEY", ["PLONGEON"] = "DIVE", ["SPRINT"] = "SPRINT", ["DÉGAGE"] = "CLEAR",
@@ -3767,15 +3840,15 @@ end
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="246">
+  <Item class="ServerScriptService" referent="247">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Folder" referent="247">
+    <Item class="Folder" referent="248">
       <Properties>
         <string name="Name">Server</string>
       </Properties>
-      <Item class="ModuleScript" referent="248">
+      <Item class="ModuleScript" referent="249">
         <Properties>
           <string name="Name">Donnees</string>
           <string name="Source"><![CDATA[-- Sauvegarde : pièces, niveaux, statistiques, articles.
@@ -3792,9 +3865,9 @@ end)
 if not ok then
 	magasin = nil
 end
-local CLES = { "Pieces", "Buts", "Passes", "Arrets", "Victoires", "Matchs", "Possede", "Effet", "Joie", "Crampons", "Club", "Drib1", "Drib2", "Drib3", "DefiJour", "Defi1", "Defi2", "Defi3" }
+local CLES = { "Pieces", "Buts", "Passes", "Arrets", "Victoires", "Matchs", "Possede", "Effet", "Joie", "Crampons", "Club", "Stade", "Drib1", "Drib2", "Drib3", "DefiJour", "Defi1", "Defi2", "Defi3" }
 local function defaut()
-	local d = { Pieces = 250, Buts = 0, Passes = 0, Arrets = 0, Victoires = 0, Matchs = 0, Possede = "", Effet = "Blanc", Joie = "Bras", Crampons = "Origine", Club = "", Drib1 = "Roulette", Drib2 = "Crochet", Drib3 = "Passement", DefiJour = 0, Defi1 = 0, Defi2 = 0, Defi3 = 0 }
+	local d = { Pieces = 250, Buts = 0, Passes = 0, Arrets = 0, Victoires = 0, Matchs = 0, Possede = "", Effet = "Blanc", Joie = "Bras", Crampons = "Origine", Club = "", Stade = "", Drib1 = "Roulette", Drib2 = "Crochet", Drib3 = "Passement", DefiJour = 0, Defi1 = 0, Defi2 = 0, Defi3 = 0 }
 	for _, t in Config.Talents do
 		d["T" .. t.id] = 0
 	end
@@ -3917,6 +3990,12 @@ function Donnees.club(j, id)
 		publier(j)
 	end
 end
+function Donnees.stade(j, id)
+	if profils[j] then
+		profils[j].data.Stade = id
+		publier(j)
+	end
+end
 -- Pass acheté pendant la partie
 MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(j, passe, achete)
 	local p = profils[j]
@@ -4015,7 +4094,7 @@ return Donnees
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="249">
+      <Item class="ModuleScript" referent="250">
         <Properties>
           <string name="Name">Equipes</string>
           <string name="Source"><![CDATA[-- Les joueurs : corps, maillots, numéros. Les robots complètent les équipes.
@@ -4339,7 +4418,7 @@ return Equipes
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="250">
+      <Item class="ModuleScript" referent="251">
         <Properties>
           <string name="Name">IA</string>
           <string name="Source"><![CDATA[-- Le cerveau des robots : placement, appels, pressing, passes, tirs, gardien.
@@ -4697,7 +4776,7 @@ return IA
 ]]></string>
         </Properties>
       </Item>
-      <Item class="Script" referent="251">
+      <Item class="Script" referent="252">
         <Properties>
           <string name="Name">Principal</string>
           <token name="RunContext">0</token>
@@ -4731,6 +4810,7 @@ local b = { p = V(0, Balle.R, 0), v = Vector3.zero, s = 0 } -- o : porteur, main
 local M = { joueurs = {}, balle = b, phase = "Presentation", t = os.clock(), trace = {}, debutTrace = 0, numero = 0, chasseurs = {}, rang = {} }
 local camp = 1 -- s'inverse à la mi-temps
 local Clubs = require(Shared:WaitForChild("Clubs"))
+local Stades = require(Shared:WaitForChild("Stades"))
 local Corps = require(Shared:WaitForChild("Corps"))
 local scores, clubs, tenues = { 0, 0 }, { Clubs.Tous[1], Clubs.Tous[2] }, {}
 local jeton, temps = 0, 0
@@ -5951,6 +6031,10 @@ Action.OnServerEvent:Connect(function(j, quoi, a, c)
 		if type(a) == "string" and Clubs.parId[a] then
 			Donnees.club(j, a)
 		end
+	elseif quoi == "Stade" then
+		if a == "" or type(a) == "string" and Stades.parId[a] then
+			Donnees.stade(j, a)
+		end
 	elseif quoi == "Acheter" then
 		Jeu:FireClient(j, "Achat", { rep = Donnees.acheter(j, a, c), id = c })
 		local p = placeDe(j)
@@ -6097,6 +6181,7 @@ local function match()
 		workspace:SetAttribute("Club" .. eq, clubs[eq].id)
 		workspace:SetAttribute("Score" .. eq, 0)
 	end
+	workspace:SetAttribute("StadeDuMatch", Stades.prochain(clubs[1].id, clubs[2].id, workspace:GetAttribute("StadeDuMatch")))
 	workspace:SetAttribute("Temps", 0)
 	workspace:SetAttribute("Camp", camp)
 	M.avantage, M.enAttente = nil, nil
@@ -6225,10 +6310,10 @@ lancer()
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="252">
+      <Item class="ModuleScript" referent="253">
         <Properties>
           <string name="Name">Stade</string>
-          <string name="Source"><![CDATA[-- Le stade : pelouse tondue, buts, bancs, deux anneaux de tribunes pleines, toit, écrans géants.
+          <string name="Source"><![CDATA[-- Le terrain : pelouse, lignes, buts, bancs, panneaux. Les tribunes sont construites par chaque téléphone (client/Tribunes).
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Images = require(Shared:WaitForChild("Images"))
@@ -6264,8 +6349,7 @@ local function pelouse()
 	local n = 20
 	local pas = 2 * L / n
 	for i = -1, n do -- bandes de tonte
-		local clair = i % 2 == 0
-		piece(V(2 * W + 18, 0.1, pas), CFrame.new(0, -0.05, -L + (i + 0.5) * pas), if clair then rgb(164, 172, 160) else rgb(186, 192, 184), M.Grass, { CanCollide = true, Name = "Pelouse", MaterialVariant = if clair then "PelouseClaire" else "PelouseSombre" })
+		piece(V(2 * W + 18, 0.1, pas), CFrame.new(0, -0.05, -L + (i + 0.5) * pas), rgb(172, 180, 168), M.Grass, { CanCollide = true, Name = "Pelouse", MaterialVariant = "PelouseClaire" })
 	end
 	local function ligne(x, z, l, p)
 		piece(V(l, 0.04, p), CFrame.new(x, 0.02, z), BLANC, nil, { CastShadow = false, Name = "Ligne" })
@@ -6349,137 +6433,6 @@ local function buts()
 	end
 end
 
------------------------------------------------- tribunes : chaque rangée fait le tour complet, coins compris
-local X0, Z0 = W + 22, L + 28
--- Une rangée de supporters : les personnes, puis leurs maillots en blanc que chaque téléphone teinte aux couleurs du club
-local function supporters(q, i, decalage, camp)
-	local k = i % 3 + 1
-	q:SetAttribute("Club", camp)
-	q:SetAttribute("Rang", i)
-	texture(q, Enum.NormalId.Front, Images.Gens[k], 17.2, 4.3, { OffsetStudsU = decalage, Color3 = rgb(214, 216, 222), Name = "Gens" })
-	texture(q, Enum.NormalId.Front, Images.Maillots[k], 17.2, 4.3, { OffsetStudsU = decalage, Name = "Maillots", ZIndex = 2 })
-end
-local function anneau(i, y, recul, prof, haut, couleur, public)
-	local x, z = X0 + recul, Z0 + recul
-	local dx, dz = X0 - 14, Z0 - 14 -- longueur droite, avant le coin
-	local function cote(cf, long)
-		piece(V(long, haut, prof + 0.4), cf * CFrame.new(0, y - haut / 2, prof / 2), couleur, M.Concrete, { CastShadow = false, Name = "Gradin" })
-		if public then
-			local q = piece(V(long, 4.3, 0.1), cf * CFrame.new(0, y + 2.1, prof * 0.45), BLANC, nil, { Transparency = 1, CastShadow = false, Name = "Public" })
-			supporters(q, i + math.floor(long), (i * 6.3 + long) % 17.2, 1)
-		end
-	end
-	-- Repère local : -Z vers le terrain
-	for s = -1, 1, 2 do
-		cote(CFrame.lookAt(V(x * s, 0, 0), V(0, 0, 0)), 2 * dz)
-		cote(CFrame.lookAt(V(0, 0, z * s), V(0, 0, 0)), 2 * dx)
-		for t = -1, 1, 2 do
-			local a, b = V(x * s, 0, dz * t), V(dx * s, 0, z * t)
-			local u = (b - a).Unit
-			local n = V(-u.Z, 0, u.X)
-			n *= if n:Dot(V(s, 0, t)) > 0 then -1 else 1
-			local c = (a + b) / 2
-			local long = (b - a).Magnitude
-			piece(V(long + 2.4, haut, prof * 1.6), CFrame.lookAt(c, c + n) * CFrame.new(0, y - haut / 2 - 0.02, prof * 0.8), couleur, M.Concrete, { CastShadow = false, Name = "Gradin" })
-			if public then
-				local q = piece(V(long, 4.3, 0.1), CFrame.lookAt(c, c + n) * CFrame.new(0, y + 2.1, prof * 0.45), BLANC, nil, { Transparency = 1, CastShadow = false, Name = "Public" })
-				supporters(q, i, (i * 9.1) % 17.2, if s * t > 0 and s > 0 then 2 else 1) -- un coin pour les visiteurs
-			end
-		end
-	end
-end
--- Où tombe un tronçon du tour : côtés droits et coins coupés. `f(cf, long)` ; cf regarde le terrain.
-local function tour(recul, f)
-	local x, z, dx, dz = X0 + recul, Z0 + recul, X0 - 14, Z0 - 14
-	for s = -1, 1, 2 do
-		f(CFrame.lookAt(V(x * s, 0, 0), V(0, 0, 0)), 2 * dz, "long")
-		f(CFrame.lookAt(V(0, 0, z * s), V(0, 0, 0)), 2 * dx, "court")
-		for t = -1, 1, 2 do
-			local p, q = V(x * s, 0, dz * t), V(dx * s, 0, z * t)
-			local u = (q - p).Unit
-			local n = V(-u.Z, 0, u.X)
-			n *= if n:Dot(V(s, 0, t)) > 0 then -1 else 1
-			f(CFrame.lookAt((p + q) / 2, (p + q) / 2 + n), (q - p).Magnitude, "coin")
-		end
-	end
-end
-local function barre(a, b, d, c)
-	piece(V(d, d, (b - a).Magnitude), CFrame.lookAt((a + b) / 2, b), c or rgb(236, 240, 246), M.Metal, { CastShadow = false, Name = "Charpente" })
-end
-local function tribunes()
-	local beton, sombre = rgb(58, 64, 78), rgb(34, 40, 54)
-	anneau(0, 4.2, -1.4, 1.6, 5.6, rgb(24, 30, 46), false) -- mur de bord de terrain
-	for i = 1, 14 do
-		anneau(i, 3 + i * 1.75, i * 3.1 - 2.6, 3.1, 2.4, beton, true)
-	end
-	anneau(0, 34, 43, 3, 7, sombre, false) -- balcon
-	for i = 1, 17 do
-		anneau(i, 33 + i * 2.35, 43.5 + i * 3, 3, 3, beton, true)
-	end
-	anneau(0, 92, 98, 3, 60, rgb(196, 204, 216), false) -- mur du fond, clair
-	-- Bandeau publicitaire fin du balcon
-	tour(42.8, function(cf, long)
-		piece(V(long, 1.5, 0.3), cf * CFrame.new(0, 32.4, 0), rgb(24, 150, 214), M.Neon, { CastShadow = false, Name = "Ruban" })
-	end)
-	-- Escaliers clairs dans les gradins
-	for _, x in { { 0, 14, 3, 1.75, 3.1, -2.6 }, { 0, 17, 33, 2.35, 3, 43.5 } } do
-		local n, y, dy, dr, r0 = x[2], x[3], x[4], x[5], x[6]
-		tour(0, function(cf, long, genre)
-			if genre ~= "coin" then
-				for k = -3, 3 do
-					local p = k * long / 7.4
-					local a, z = V(p, y + dy + 0.35, r0 + dr + 1), V(p, y + n * dy + 0.35, r0 + n * dr + 1)
-					local bas, haut = cf * a, cf * z
-					piece(V(3.4, 0.5, (haut - bas).Magnitude + 2), CFrame.lookAt((bas + haut) / 2, haut), rgb(150, 158, 172), M.Concrete, { CastShadow = false, Name = "Escalier" })
-				end
-			end
-		end)
-	end
-	-- Toit blanc en arches, porté par une charpente
-	local function arche(cf, long, h1, h2)
-		local n = math.max(6, math.floor(long / 24))
-		local function haut(k)
-			return h1 + (h2 - h1) * math.sin(math.clamp(k / n, 0, 1) * math.pi)
-		end
-		for k = 0, n - 1 do
-			local x1, x2 = -long / 2 + long * k / n, -long / 2 + long * (k + 1) / n
-			local y1, y2 = haut(k), haut(k + 1)
-			-- trois rangées de voiles tendues, du bord vers le fond
-			for i, r in { { 26, 0 }, { 52, 5 }, { 78, 3 }, { 104, -8 } } do
-				local suivant = ({ { 52, 5 }, { 78, 3 }, { 104, -8 } })[i]
-				if suivant then
-					local a, b2 = V((x1 + x2) / 2, (y1 + y2) / 2 + r[2], r[1]), V((x1 + x2) / 2, (y1 + y2) / 2 + suivant[2], suivant[1])
-					local pente = CFrame.lookAt((a + b2) / 2, b2)
-					piece(V(math.sqrt((x2 - x1) ^ 2 + (y2 - y1) ^ 2) + 0.6, 0.5, (b2 - a).Magnitude + 0.4), cf * pente * A(0, 0, -math.atan2(y2 - y1, x2 - x1)), if (k + i) % 2 == 0 then rgb(236, 240, 246) else rgb(222, 228, 238), M.SmoothPlastic, { CastShadow = false, Name = "Toit", Transparency = 0.08 })
-				end
-			end
-			-- la poutre en treillis du bord
-			local p1, p2 = cf * V(x1, y1, 26), cf * V(x2, y2, 26)
-			local q1, q2 = cf * V(x1, y1 + 6, 27), cf * V(x2, y2 + 6, 27)
-			barre(p1, p2, 0.9)
-			barre(q1, q2, 0.9)
-			barre(p1, q2, 0.4)
-			barre(q1, p2, 0.4)
-			barre(cf * V(x1, y1 + 4.6, 52), cf * V(x1, y1, 26), 0.5)
-			if k % 2 == 0 then
-				piece(V(6, 1.8, 0.7), cf * CFrame.new((x1 + x2) / 2, (y1 + y2) / 2 - 1.8, 26) * A(0.7, 0, 0), rgb(250, 252, 255), M.Neon, { CastShadow = false, Name = "Projecteur" })
-			end
-		end
-	end
-	tour(0, function(cf, long, genre)
-		if genre == "long" then
-			arche(cf, long + 92, 92, 132)
-		elseif genre == "court" then
-			arche(cf, long + 92, 92, 122)
-		end
-	end)
-	-- Écrans géants derrière chaque but
-	for s = -1, 1, 2 do
-		local cf = CFrame.lookAt(V(0, 86, (Z0 + 58) * s), V(0, 40, 0))
-		piece(V(66, 27, 1.6), cf * CFrame.new(0, 0, 0.9), rgb(14, 16, 24), M.Metal, { CastShadow = false })
-		piece(V(62, 23, 0.2), cf, rgb(8, 12, 26), nil, { CastShadow = false, Name = "Ecran" })
-	end
-end
 local function abords()
 	-- Panneaux publicitaires bas : l'image défile sur chaque téléphone
 	local function panneaux(cf, long, trou)
@@ -6551,7 +6504,6 @@ function Stade.construire()
 	monde.Name = "Stade"
 	pelouse()
 	buts()
-	tribunes()
 	abords()
 	monde.Parent = workspace
 	-- Plein jour : le ciel bleu de Roblox et quelques nuages
@@ -6571,27 +6523,27 @@ return Stade
       </Item>
     </Item>
   </Item>
-  <Item class="StarterGui" referent="253">
+  <Item class="StarterGui" referent="254">
     <Properties>
       <string name="Name">StarterGui</string>
       <token name="ScreenOrientation">2</token>
     </Properties>
   </Item>
-  <Item class="StarterPlayer" referent="254">
+  <Item class="StarterPlayer" referent="255">
     <Properties>
       <string name="Name">StarterPlayer</string>
       <float name="CharacterWalkSpeed">19</float>
       <bool name="EnableMouseLockOption">false</bool>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="255">
+    <Item class="StarterPlayerScripts" referent="256">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="Folder" referent="256">
+      <Item class="Folder" referent="257">
         <Properties>
           <string name="Name">Client</string>
         </Properties>
-        <Item class="ModuleScript" referent="257">
+        <Item class="ModuleScript" referent="258">
           <Properties>
             <string name="Name">Allure</string>
             <string name="Source"><![CDATA[-- La course des footballeurs, calculée : foulée, bras, buste, et les pieds toujours posés sur l'herbe.
@@ -6741,7 +6693,7 @@ return Allure
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="258">
+        <Item class="ModuleScript" referent="259">
           <Properties>
             <string name="Name">Ballon</string>
             <string name="Source"><![CDATA[-- Le ballon à l'écran : chaque téléphone le calcule lui-même entre deux frappes, donc jamais de saccade.
@@ -6878,7 +6830,7 @@ return Ballon
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="259">
+        <Item class="ModuleScript" referent="260">
           <Properties>
             <string name="Name">Camera</string>
             <string name="Source"><![CDATA[-- Caméra : loin derrière le joueur, posée ; le doigt la tourne ; vue télé ; tour du stade pour le menu et les buts.
@@ -6993,7 +6945,7 @@ return Camera
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="260">
+        <Item class="ModuleScript" referent="261">
           <Properties>
             <string name="Name">Gestes</string>
             <string name="Source"><![CDATA[-- Les gestes des footballeurs : articulations animées par-dessus la course.
@@ -7313,7 +7265,7 @@ return Gestes
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="261">
+        <Item class="ModuleScript" referent="262">
           <Properties>
             <string name="Name">Interface</string>
             <string name="Source"><![CDATA[-- Pendant le match : tableau d'affichage, radar, boutons, jauges, annonces.
@@ -7805,7 +7757,7 @@ return I
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="262">
+        <Item class="ModuleScript" referent="263">
           <Properties>
             <string name="Name">Menu</string>
             <string name="Source"><![CDATA[-- Menu d'avant-match : ligue, club, poste ; entraînement, boutique, progression, aide.
@@ -7813,6 +7765,7 @@ return I
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Clubs = require(Shared:WaitForChild("Clubs"))
+local Stades = require(Shared:WaitForChild("Stades"))
 local Corps = require(Shared:WaitForChild("Corps"))
 local Dribbles = require(Shared:WaitForChild("Dribbles"))
 local Gestes = require(script.Parent:WaitForChild("Gestes"))
@@ -7854,13 +7807,13 @@ local function clic(b, f)
 end
 
 ------------------------------------------------ barre du haut
-texte(toile, { Name = "Titre1", Position = O(112, 0), Size = O(60, 46), FontFace = Style.Titre, TextSize = 24, TextXAlignment = G, Text = "NOVA" })
-texte(toile, { Name = "Titre2", Position = O(164, 0), Size = O(90, 46), FontFace = Style.Titre, TextSize = 24, TextXAlignment = G, TextColor3 = Style.Vif, Text = "FOOTBALL" })
+texte(toile, { Name = "Titre1", Position = O(112, 0), Size = O(60, 46), FontFace = Style.Titre, TextSize = 21, TextXAlignment = G, Text = "NOVA" })
+texte(toile, { Name = "Titre2", Position = O(157, 0), Size = O(80, 46), FontFace = Style.Titre, TextSize = 21, TextXAlignment = G, TextColor3 = Style.Vif, Text = "FOOTBALL" })
 local pages, onglets = {}, {}
 local actuelle = "MATCH"
 local pageDe = cadre(toile, { Name = "Pages", Position = O(14, 56), Size = U(1, -28, 1, -68), BackgroundTransparency = 1 })
-local x0 = 268
-for _, x in { { "MATCH", 58 }, { "ENTRAÎNEMENT", 102 }, { "BOUTIQUE", 76 }, { "DÉFIS", 52 }, { "PROGRESSER", 92 }, { "AIDE", 44 } } do
+local x0 = 238
+for _, x in { { "MATCH", 54 }, { "STADES", 60 }, { "ENTRAÎNEMENT", 98 }, { "BOUTIQUE", 72 }, { "DÉFIS", 48 }, { "PROGRESSER", 86 }, { "AIDE", 40 } } do
 	pages[x[1]] = cadre(pageDe, { Name = x[1], Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false })
 	local b = creer("TextButton", { Name = "Onglet" .. x[1], Position = O(x0, 0), Size = O(x[2], 46), BackgroundTransparency = 1, BorderSizePixel = 0, Text = "" }, toile)
 	local t = texte(b, { Name = "Mot", Size = UDim2.fromScale(1, 1), FontFace = Style.Titre, TextSize = 17, Text = T(x[1]) })
@@ -7883,6 +7836,9 @@ local bourse = cadre(toile, { Name = "Bourse", Position = O(732, 9), Size = O(98
 Style.arrondir(bourse)
 Style.icone(bourse, "Piece", { Position = U(0, 16, 0.5, 0), Size = O(20, 20), ImageColor3 = Style.Or })
 local pieces = texte(bourse, { Name = "Nombre", Position = O(30, 0), Size = U(1, -38, 1, 0), FontFace = Style.Titre, TextSize = 18, TextXAlignment = D, TextColor3 = Style.Or })
+function Menu.stades()
+	return false
+end
 function Menu.aller(nom)
 	actuelle = nom
 	for n, p in pages do
@@ -8390,6 +8346,37 @@ vAcheter.Activated:Connect(function()
 	end
 end)
 
+------------------------------------------------ STADES : on touche une carte, le vrai stade change derrière
+local Ps = pages["STADES"]
+local stFond = cadre(Ps, { Name = "Titre", Size = O(372, 66), BackgroundColor3 = Style.Nuit, BackgroundTransparency = 0.18 })
+Style.arrondir(stFond)
+local stNom = texte(Ps, { Name = "Nom", ZIndex = 2, Position = O(14, 1), Size = O(350, 40), FontFace = Style.Titre, TextSize = 32, TextXAlignment = G })
+local stQuoi = texte(Ps, { Name = "Quoi", ZIndex = 2, Position = O(14, 39), Size = O(350, 20), TextSize = 13, TextColor3 = Style.Vif, TextXAlignment = G })
+local cartes = creer("ScrollingFrame", { Name = "Cartes", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = U(1, 0, 0, 112), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 3, ScrollBarImageColor3 = Style.Vif, ScrollingDirection = Enum.ScrollingDirection.X, CanvasSize = O(9 * 136 - 8, 0) }, Ps)
+local stCartes = {}
+for i = 0, #Stades.Liste do
+	local s = Stades.Liste[i]
+	local id = if s then s.id else ""
+	local b = creer("TextButton", { Name = if s then id else "Auto", Position = O(i * 136, 0), Size = O(128, 104), BackgroundColor3 = Style.Bleu, BorderSizePixel = 0, Text = "", AutoButtonColor = false }, cartes)
+	Style.arrondir(b)
+	if s then
+		local v = creer("ImageLabel", { Name = "Vue", Position = O(4, 4), Size = O(120, 74), BackgroundColor3 = Style.Acier, BorderSizePixel = 0, Image = "rbxassetid://" .. Images.VuesStades, ImageRectSize = Vector2.new(336, 207), ImageRectOffset = Vector2.new((i - 1) % 3 * 341, (i - 1) // 3 * 212) }, b)
+		Style.arrondir(v, 4)
+	else
+		Style.icone(b, "Maillot", { Position = U(0.5, 0, 0, 40), Size = O(44, 44), ImageColor3 = Style.Vif })
+	end
+	texte(b, { Name = "Mot", Position = O(4, 80), Size = U(1, -8, 0, 20), FontFace = Style.Titre, TextSize = 13, TextScaled = false, Text = T(if s then s.nom else "STADE DU CLUB") })
+	stCartes[id] = { bord = Style.contour(b, Style.Vif, 3, 0) }
+	clic(b, function()
+		moi:SetAttribute("Stade", id) -- tout de suite ici, puis enregistré par le serveur
+		Action:FireServer("Stade", id)
+		Menu.actualiser()
+	end)
+end
+function Menu.stades()
+	return Menu.ouvert and actuelle == "STADES"
+end
+
 ------------------------------------------------ AIDE
 local clavier = UserInputService.KeyboardEnabled and not UserInputService.TouchEnabled
 for i, x in {
@@ -8460,6 +8447,14 @@ function Menu.actualiser()
 		x.barre.Size = UDim2.fromScale(n / d.n, 1)
 	end
 	defisFin.Text = T("Change dans") .. " " .. duree(86400 - os.time() % 86400)
+	if actuelle == "STADES" then
+		local choix = att("Stade", "")
+		local s = Stades.parId[if choix ~= "" then choix else workspace:GetAttribute("StadeDuMatch")]
+		stNom.Text, stQuoi.Text = T(if s then s.nom else ""), T(if s then s.quoi else "")
+		for id, x in stCartes do
+			x.bord.Enabled = id == choix
+		end
+	end
 	if actuelle ~= "BOUTIQUE" then
 		return
 	end
@@ -8544,7 +8539,7 @@ function Menu.fini() -- profil arrivé : retrouve le club habituel
 	end
 end
 function Menu.image(t) -- les modèles 3D tournent doucement
-	fond.Visible = Menu.vuePoste() == nil -- le stade en clair derrière les postes
+	fond.Visible = Menu.vuePoste() == nil and not Menu.stades() -- le stade en clair derrière les postes
 	if not Menu.ouvert then
 		return
 	end
@@ -8593,7 +8588,7 @@ return Menu
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="263">
+        <Item class="LocalScript" referent="264">
           <Properties>
             <string name="Name">Principal</string>
             <string name="Source"><![CDATA[-- Le téléphone du joueur : déplacements, tirs visés, caméra, sons, annonces.
@@ -8613,6 +8608,7 @@ local I = require(script.Parent:WaitForChild("Interface"))
 local Menu = require(script.Parent:WaitForChild("Menu"))
 local Ballon = require(script.Parent:WaitForChild("Ballon"))
 local Camera = require(script.Parent:WaitForChild("Camera"))
+local Tribunes = require(script.Parent:WaitForChild("Tribunes"))
 local Gestes = require(script.Parent:WaitForChild("Gestes"))
 local Ralenti = require(script.Parent:WaitForChild("Ralenti"))
 local cam = workspace.CurrentCamera
@@ -9161,12 +9157,15 @@ end
 ------------------------------------------------ ambiance : foule, panneaux, écrans, filets
 local public, panneaux, ecrans, filets = {}, {}, {}, {}
 local ferveur, saut = 0, 0
+local reperer, habillerTribunes
+local tribunesDe = nil -- les deux clubs dont les tribunes portent les couleurs
 task.spawn(function()
 	local stade = workspace:WaitForChild("Stade", 30)
 	if not stade then
 		return
 	end
-	for _, p in stade:GetDescendants() do
+	reperer = function(ou)
+	for _, p in ou:GetDescendants() do
 		if p.Name == "Public" then
 			table.insert(public, { p = p, cf = p.CFrame, d = #public * 2.39996, m = p:FindFirstChild("Maillots"), eq = p:GetAttribute("Club"), k = p:GetAttribute("Rang") or 0 })
 		elseif p.Name == "Pub" and p:IsA("BasePart") then
@@ -9185,6 +9184,23 @@ task.spawn(function()
 			table.insert(ecrans, e)
 		end
 	end
+	end
+	reperer(stade)
+	-- Le stade choisi dans le menu, sinon celui du club qui reçoit
+	local function stadeVoulu()
+		local choix = moi:GetAttribute("Stade")
+		local id = if choix and choix ~= "" then choix else workspace:GetAttribute("StadeDuMatch")
+		local m = id and Tribunes.montrer(id)
+		if m then
+			public, ecrans = {}, {}
+			reperer(m)
+			tribunesDe = nil
+			habillerTribunes()
+		end
+	end
+	moi:GetAttributeChangedSignal("Stade"):Connect(stadeVoulu)
+	workspace:GetAttributeChangedSignal("StadeDuMatch"):Connect(stadeVoulu)
+	stadeVoulu()
 end)
 local fondSonore = creer("Sound", { Name = "Ambiance", SoundId = "rbxassetid://" .. require(Shared.Images).Sons.Ambiance, Looped = true, Volume = 0.22 }, workspace)
 fondSonore:Play()
@@ -9216,9 +9232,7 @@ local function ambiance(t, dt)
 		end
 	end
 end
--- Les tribunes portent les couleurs des deux clubs du jour
-local tribunesDe = nil
-local function habillerTribunes()
+function habillerTribunes()
 	local cle = tostring(workspace:GetAttribute("Club1")) .. tostring(workspace:GetAttribute("Club2")) .. tostring(workspace:GetAttribute("Kit2")) .. #public
 	if cle == tribunesDe then
 		return
@@ -9651,7 +9665,11 @@ RunService.RenderStepped:Connect(function(dt)
 		if o then -- choix du poste : on voit tout le terrain depuis notre but
 			Camera.fixe(o, vise, dt, angle, 30)
 		else
-		Camera.survol(t, dt, V(0, 0, 0), 112, 44, 0.035)
+		if Menu.stades() then
+			Camera.survol(t, dt, V(0, 22, 0), 96, 20, 0.12)
+		else
+			Camera.survol(t, dt, V(0, 0, 0), 112, 44, 0.035)
+		end
 		end
 	elseif ph == "Presentation" then
 		-- On sort du tunnel, puis on passe devant les joueurs
@@ -9766,7 +9784,7 @@ moi:SetAttribute("InterfacePrete", true)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="264">
+        <Item class="ModuleScript" referent="265">
           <Properties>
             <string name="Name">Ralenti</string>
             <string name="Source"><![CDATA[-- Le ralenti des buts : les cinq dernières secondes, rejouées avec des doubles des joueurs.
@@ -9908,7 +9926,7 @@ return Ralenti
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="265">
+        <Item class="ModuleScript" referent="266">
           <Properties>
             <string name="Name">Style</string>
             <string name="Source"><![CDATA[-- Identité visuelle : habillage d'une chaîne sportive. Noir encre, blanc, un seul vert ; lettres hautes, angles nets.
@@ -10037,10 +10055,577 @@ return Style
 ]]></string>
           </Properties>
         </Item>
+        <Item class="ModuleScript" referent="267">
+          <Properties>
+            <string name="Name">Tribunes</string>
+            <string name="Source"><![CDATA[-- Construit le stade choisi sur le téléphone du joueur : tribunes, toit, ville autour, ciel et lumière.
+-- Rien ne passe par le réseau : on peut donc changer de stade d'un doigt, même en plein match.
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local Lighting = game:GetService("Lighting")
+local Config = require(Shared:WaitForChild("Config"))
+local Images = require(Shared:WaitForChild("Images"))
+local Stades = require(Shared:WaitForChild("Stades"))
+local L, W = Config.DemiLongueur, Config.DemiLargeur
+local V, A, M, rgb, N = Vector3.new, CFrame.Angles, Enum.Material, Color3.fromRGB, CFrame.new
+local X0, Z0 = W + 22, L + 28 -- pied des tribunes
+local BLANC = rgb(238, 241, 246)
+local Face = Enum.NormalId
+local Tribunes = { actuel = nil }
+local monde, S, faites = nil, nil, 0
+
+local function finir(p, taille, cf, couleur, matiere, nom, props)
+	p.Size, p.CFrame, p.Color, p.Material, p.Name = taille, cf, couleur, matiere or M.SmoothPlastic, nom or "Bloc"
+	p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = true, false, false, false, false
+	for cle, v in props or {} do
+		p[cle] = v
+	end
+	p.Parent = monde
+	faites += 1
+	if faites % 160 == 0 then -- le jeu reste fluide pendant la construction
+		task.wait()
+	end
+	return p
+end
+local function piece(taille, cf, couleur, matiere, nom, props)
+	return finir(Instance.new("Part"), taille, cf, couleur, matiere, nom, props)
+end
+local function coin(taille, cf, couleur, matiere, nom)
+	return finir(Instance.new("WedgePart"), taille, cf, couleur, matiere, nom)
+end
+local function texture(p, face, image, u, v, props)
+	local t = Instance.new("Texture")
+	t.Face, t.Texture, t.StudsPerTileU, t.StudsPerTileV = face, "rbxassetid://" .. image, u, v
+	for cle, x in props or {} do
+		t[cle] = x
+	end
+	t.Parent = p
+end
+local function barre(a, b, d, c, matiere)
+	return piece(V(d, d, (b - a).Magnitude), CFrame.lookAt((a + b) / 2, b), c or BLANC, matiere or M.Metal, "Charpente")
+end
+local function tube(a, b, d, c, matiere)
+	return piece(V((b - a).Magnitude, d, d), CFrame.lookAt((a + b) / 2, b) * A(0, math.pi / 2, 0), c, matiere or M.Metal, "Charpente", { Shape = Enum.PartType.Cylinder })
+end
+
+------------------------------------------------ plan : quatre côtés droits et des coins arrondis
+-- cf : pied de la tribune, -Z vers le terrain ; large(r) : longueur du tronçon à un recul donné
+local function plan()
+	local l, R = {}, S.rayon
+	local dx, dz = X0 - R, Z0 - R
+	for _, s in { 1, -1 } do
+		table.insert(l, { genre = "long", s = s, cf = CFrame.lookAt(V(X0 * s, 0, 0), V(0, 0, 0)), large = function() return 2 * dz end })
+		table.insert(l, { genre = "court", s = s, cf = CFrame.lookAt(V(0, 0, Z0 * s), V(0, 0, 0)), large = function() return 2 * dx end })
+	end
+	if S.coin == 0 then
+		return l
+	end
+	local pas = math.pi / 2 / S.coin
+	for q = 0, 3 do
+		local sx, sz = if q == 0 or q == 3 then 1 else -1, if q < 2 then 1 else -1
+		for k = 1, S.coin do
+			local a = q * math.pi / 2 + (k - 0.5) * pas
+			local dir, c = V(math.cos(a), 0, math.sin(a)), V(dx * sx, 0, dz * sz)
+			local f = 2 * math.tan(pas / 2)
+			table.insert(l, { genre = "coin", s = sz, q = q, k = k, cf = CFrame.lookAt(c + dir * R, c), large = function(r) return f * (R + r) end })
+		end
+	end
+	return l
+end
+local function etages(t)
+	if t.genre == "court" and t.s == -1 and S.sud then
+		return S.sud
+	elseif t.genre == "long" and t.s == 1 and S.grande then
+		return S.grande
+	end
+	return S.etages
+end
+local function sommet(t)
+	local e = etages(t)
+	e = e[#e]
+	return e.r + e.n * e.dr, e.y + e.n * e.dy
+end
+-- Plaque inclinée entre deux reculs et deux hauteurs ; `ep` d'épaisseur, le dessus passe par les deux points
+local function plaque(t, r1, y1, r2, y2, ep, couleur, matiere, nom, props, larg)
+	local a, b = V(0, y1, r1), V(0, y2, r2)
+	return piece(V(larg or t.large(math.max(r1, r2)) + 0.2, ep, (b - a).Magnitude), t.cf * CFrame.lookAt((a + b) / 2, a) * N(0, -ep / 2, 0), couleur, matiere, nom, props)
+end
+
+------------------------------------------------ gradins et public
+local function gradins(l)
+	for no, t in l do
+		local E = etages(t)
+		for ne, e in E do
+			local fin, haut = e.r + e.n * e.dr, e.y + e.n * e.dy
+			local hyp = math.sqrt(e.dr ^ 2 + e.dy ^ 2)
+			local c = if S.siege2 and (ne % 2 == 0 or #E == 1 and t.genre == "court") then S.siege2 else S.siege
+			local d = plaque(t, e.r, e.y, fin, haut, 1, rgb(90, 94, 104), M.Concrete, "Gradin")
+			texture(d, Face.Top, Images.Sieges, 10.8, hyp * 4, { Color3 = c })
+			-- balcon, liseré lumineux, loges vitrées
+			local bas = t.large(e.r) + 0.5
+			piece(V(bas, e.mur, 0.8), t.cf * N(0, e.y + 0.6 - e.mur / 2, e.r - 0.4), S.balcon, M.SmoothPlastic, "Balcon")
+			if ne > 1 or t.genre == "long" then
+				piece(V(bas, if ne > 1 then 1.1 else 0.35, 0.3), t.cf * N(0, e.y - (if ne > 1 then 1 else 0.1), e.r - 0.9), S.ruban, M.Neon, "Ruban")
+			end
+			if e.loges then
+				piece(V(bas, 3.6, 0.3), t.cf * N(0, e.y + 0.6 - e.mur + 2.2, e.r - 0.8), rgb(255, 214, 150), M.Neon, "Loges")
+			end
+			-- supporters : les personnes, puis leurs maillots teints aux couleurs du club
+			for i = 1, e.n do
+				local r = e.r + (i - 0.45) * e.dr
+				local long = t.large(r)
+				if long < 3 then
+					continue
+				end
+				local q = piece(V(long, 4.3, 0.1), t.cf * N(0, e.y + (i - 0.5) * e.dy + 2, r), BLANC, nil, "Public", { Transparency = 1 })
+				q:SetAttribute("Club", if t.genre == "coin" and t.q == 0 then 2 else 1) -- un coin pour les visiteurs
+				q:SetAttribute("Rang", i + ne * 5)
+				local k, dec = (i + no + ne) % 3 + 1, (i * 6.3 + no * 9.1) % 17.2
+				texture(q, Face.Front, Images.Gens[k], 17.2, 4.3, { OffsetStudsU = dec, Color3 = rgb(214, 216, 222), Name = "Gens" })
+				texture(q, Face.Front, Images.Maillots[k], 17.2, 4.3, { OffsetStudsU = dec, Name = "Maillots", ZIndex = 2 })
+			end
+			-- allées et sorties
+			local m = t.large(e.r)
+			local nb = if t.genre == "coin" then 0 else math.floor(m / 34)
+			for k = 0, nb do
+				local x = if nb == 0 then 0 else (k / nb - 0.5) * (m - 4)
+				if t.genre == "coin" and (m < 12 or S.coin == 1) then
+					break
+				end
+				plaque(t, e.r + 0.3, e.y + 1.5, fin, haut + 1.5, 0.4, rgb(170, 174, 182), M.Concrete, "Escalier", nil, 2.8).CFrame *= N(x, 0, 0)
+				if k > 0 and k % 2 == 1 and e.n > 7 then
+					local xs = x - m / nb / 2
+					local i = math.floor(e.n * 0.42)
+					local o = t.cf * N(xs, e.y + i * e.dy, e.r + i * e.dr)
+					piece(V(7.4, 5.6, 5), o * N(0, 2.2, 1), rgb(196, 198, 204), M.Concrete, "Sortie")
+					piece(V(4.4, 4.4, 0.3), o * N(0, 1.6, -1.6), rgb(64, 68, 78), nil, "Sortie")
+				end
+			end
+		end
+	end
+end
+-- Le mur derrière le dernier rang
+local function fonds(l, plus)
+	for _, t in l do
+		local r, y = sommet(t)
+		piece(V(t.large(r) + 0.6, y + plus, 1.5), t.cf * N(0, (y + plus) / 2, r + 1.2), S.beton, M.Concrete, "Mur")
+		if S.coin == 0 then -- pignons des tribunes séparées
+			for _, x in { -1, 1 } do
+				for _, e in etages(t) do
+					local h = e.n * e.dy
+					coin(V(1, h, e.n * e.dr), t.cf * N(x * (t.large(0) / 2 + 0.5), e.y + h / 2 - 0.3, e.r + e.n * e.dr / 2), S.beton, if S.ville == "Briques" then M.Brick else M.Concrete, "Pignon")
+					piece(V(1, e.y, e.n * e.dr), t.cf * N(x * (t.large(0) / 2 + 0.5), e.y / 2, e.r + e.n * e.dr / 2), S.beton, if S.ville == "Briques" then M.Brick else M.Concrete, "Pignon")
+				end
+			end
+		end
+	end
+end
+
+------------------------------------------------ toits
+local Toits = {}
+local function projecteurs(t, r, y, pas)
+	local m = t.large(r)
+	local n = math.max(1, math.floor(m / pas))
+	for k = 1, n do
+		piece(V(7, 1.6, 0.8), t.cf * N((k - (n + 1) / 2) * m / n, y, r) * A(0.7, 0, 0), rgb(250, 252, 255), M.Neon, "Projecteur")
+	end
+end
+-- arches blanches et voiles tendues
+function Toits.Arches(l)
+	for _, t in l do
+		if t.genre == "coin" then
+			continue
+		end
+		local long, h1, h2 = t.large(0) + 92, 92, if t.genre == "long" then 130 else 120
+		local n = math.floor(long / 26)
+		local function haut(k)
+			return h1 + (h2 - h1) * math.sin(k / n * math.pi)
+		end
+		for k = 0, n - 1 do
+			local x1, x2, y1, y2 = -long / 2 + long * k / n, -long / 2 + long * (k + 1) / n, haut(k), haut(k + 1)
+			local bande = { { 26, 0 }, { 60, 5 }, { 104, -8 } }
+			for i = 1, 2 do
+				local p, q = bande[i], bande[i + 1]
+				local a, b = V((x1 + x2) / 2, (y1 + y2) / 2 + p[2], p[1]), V((x1 + x2) / 2, (y1 + y2) / 2 + q[2], q[1])
+				piece(V(math.sqrt((x2 - x1) ^ 2 + (y2 - y1) ^ 2) + 0.6, 0.5, (b - a).Magnitude + 0.4), t.cf * CFrame.lookAt((a + b) / 2, b) * A(0, 0, -math.atan2(y2 - y1, x2 - x1)), if (k + i) % 2 == 0 then rgb(238, 241, 247) else rgb(220, 226, 237), nil, "Toit")
+			end
+			local p1, p2, q1, q2 = t.cf * V(x1, y1, 26), t.cf * V(x2, y2, 26), t.cf * V(x1, y1 + 6, 27), t.cf * V(x2, y2 + 6, 27)
+			barre(p1, p2, 0.9)
+			barre(q1, q2, 0.9)
+			barre(p1, q2, 0.4)
+			if k % 2 == 0 then
+				piece(V(6, 1.8, 0.7), t.cf * N((x1 + x2) / 2, (y1 + y2) / 2 - 1.8, 26) * A(0.7, 0, 0), rgb(250, 252, 255), M.Neon, "Projecteur")
+			end
+		end
+	end
+end
+-- anneau continu : toit plein, nervures de béton qui le traversent, lumière au bord
+function Toits.Nervures(l)
+	local h = S.haut
+	for i, t in l do
+		local rf = sommet(t)
+		local d = 0.05 * (i % 2)
+		plaque(t, 16, h - 1 + d, 46, h + 4 + d, 2, rgb(214, 216, 220), nil, "Toit")
+		plaque(t, 46, h + 4 + d, rf + 8, h + 1 + d, 2, rgb(196, 198, 204), nil, "Toit")
+		local m = t.large(16)
+		piece(V(m + 0.3, 3.4, 1), t.cf * N(0, h - 1.6, 15.6), rgb(34, 42, 66), nil, "Toit")
+		piece(V(m + 0.3, 0.7, 0.4), t.cf * N(0, h - 3, 15), rgb(250, 252, 255), M.Neon, "Projecteur")
+		projecteurs(t, 22, h - 3.4, 30)
+		local n = if t.genre == "coin" then 1 else math.floor(m / 30)
+		for k = 1, n do
+			local x = (k - (n + 1) / 2) * m / n
+			barre(t.cf * V(x, h + 2.6, 20), t.cf * V(x, h + 7, 48), 2.4, rgb(226, 224, 218), M.Concrete)
+			barre(t.cf * V(x, h + 7, 47), t.cf * V(x, h + 2, rf + 10), 2.4, rgb(226, 224, 218), M.Concrete)
+			barre(t.cf * V(x, h + 2, rf + 10), t.cf * V(x, 0, rf + 20), 2.8, rgb(206, 204, 198), M.Concrete)
+		end
+	end
+end
+-- toits plats suspendus à de grands mâts de couleur
+function Toits.Mats(l)
+	local h = S.haut
+	for i, t in l do
+		local rf = sommet(t)
+		plaque(t, 14, h + 3 + i * 0.02, rf + 4, h - 3 + i * 0.02, 1.4, rgb(58, 60, 66), nil, "Toit")
+		if t.genre == "coin" then
+			continue
+		end
+		local m = t.large(0)
+		piece(V(m + 24, 3, 1.4), t.cf * N(0, h + 2, 13.4), S.accent, nil, "Toit")
+		projecteurs(t, 18, h - 0.4, 26)
+		for _, x in { -1, 1 } do
+			local q = x * (m / 2 - (if t.genre == "long" then 26 else 8))
+			local tete = t.cf * V(q, h + 46, rf - 14)
+			tube(t.cf * V(q, 0, rf + 12), tete, 4, S.accent)
+			for _, c in { { q, 14 }, { q - 30, 16 }, { q + 30, 16 }, { q, 46 } } do
+				barre(tete, t.cf * V(c[1], h + 3, c[2]), 0.6, S.accent)
+			end
+		end
+		for k = -5, 5 do
+			barre(t.cf * V(k * m / 11, h + 1, 14), t.cf * V(k * m / 11, h - 5, rf + 2), 1, rgb(150, 152, 158))
+		end
+	end
+end
+-- tours cylindriques à anneaux, énormes poutres rouges posées dessus
+function Toits.Poutres(l)
+	local h = S.haut
+	for i, t in l do
+		local rf = sommet(t)
+		plaque(t, 20, h + i * 0.02, rf + 6, h + 5 + i * 0.02, 1, rgb(208, 218, 228), M.Glass, "Toit", { Transparency = 0.45 })
+		if t.genre == "coin" then
+			continue
+		end
+		projecteurs(t, 24, h - 2.6, 32)
+		local m = t.large(0)
+		for k = -6, 6 do
+			barre(t.cf * V(k * m / 13, h - 1.4, 19), t.cf * V(k * m / 13, h + 3.4, rf + 4), 1, rgb(230, 230, 228))
+		end
+		-- poutre en treillis au-dessus du bord du toit
+		local y1, y2, r, bout = h + 5, h + 17, 40, m / 2 + 58
+		for _, y in { y1, y2 } do
+			piece(V(2 * bout, 2.6, 2.6), t.cf * N(0, y, r), S.accent, M.Metal, "Charpente")
+		end
+		local n = math.floor(bout / 12)
+		for k = -n, n - 1 do
+			local a, b = V(k * bout / n, if k % 2 == 0 then y1 else y2, r), V((k + 1) * bout / n, if k % 2 == 0 then y2 else y1, r)
+			barre(t.cf * a, t.cf * b, 1.5, S.accent)
+		end
+	end
+	for _, x in { -1, 1 } do -- onze tours : quatre géantes aux coins, sept plus fines autour
+		for _, z in { -1, 1 } do
+			local o = V((X0 + 58) * x, 0, (Z0 + 58) * z)
+			piece(V(h + 26, 34, 34), N(o + V(0, (h + 26) / 2, 0)) * A(0, 0, math.pi / 2), S.beton, M.Concrete, "Tour", { Shape = Enum.PartType.Cylinder })
+			for k = 1, 9 do
+				piece(V(1.6, 36.5, 36.5), N(o + V(0, k * 13, 0)) * A(0, 0, math.pi / 2), rgb(150, 144, 134), M.Concrete, "Tour", { Shape = Enum.PartType.Cylinder })
+			end
+		end
+	end
+	for _, o in { V(X0 + 96, 0, -70), V(X0 + 96, 0, 70), V(-X0 - 96, 0, -70), V(-X0 - 96, 0, 70), V(-46, 0, Z0 + 96), V(46, 0, Z0 + 96), V(0, 0, -Z0 - 96) } do
+		piece(V(h + 8, 16, 16), N(o + V(0, h / 2 + 4, 0)) * A(0, 0, math.pi / 2), S.beton, M.Concrete, "Tour", { Shape = Enum.PartType.Cylinder })
+	end
+end
+-- cuvette ouverte : seule la tribune officielle est couverte
+function Toits.Tribune(l)
+	local h = S.haut
+	for _, t in l do
+		local rf, yf = sommet(t)
+		local m = t.large(rf)
+		piece(V(m + 0.6, 1.2, 2.4), t.cf * N(0, yf + 5.4, rf + 1), BLANC, nil, "Toit") -- corniche
+		if t.genre ~= "coin" then
+			for k = -4, 4 do -- drapeaux au sommet
+				local p = t.cf * V(k * m / 9, yf + 5, rf + 1)
+				barre(p, p + V(0, 15, 0), 0.5, BLANC)
+				local q = piece(V(0.2, 5, 8), N(p + V(0, 12, 4)), if k % 2 == 0 then S.siege else S.siege2, M.Fabric, "Fanion")
+				q:SetAttribute("Club", 1)
+			end
+		end
+		if t.genre == "long" and t.s == 1 then
+			plaque(t, 40, h + 14, rf + 8, h + 2, 2, BLANC, nil, "Toit", nil, m - 40)
+			piece(V(m - 40, 4, 1), t.cf * N(0, h + 13, 39.6), S.siege, nil, "Toit")
+			projecteurs(t, 44, h + 10, 34)
+			for k = -4, 4 do
+				local x = k * (m - 50) / 8
+				barre(t.cf * V(x, h + 11, 42), t.cf * V(x, h, rf + 4), 1.4, rgb(200, 204, 212))
+				barre(t.cf * V(x, h + 2, rf + 6), t.cf * V(x, yf, rf + 1), 2, rgb(200, 204, 212))
+			end
+		end
+	end
+	for _, x in { -1, 1 } do
+		for _, z in { -1, 1 } do
+			Tribunes.pylone(V((X0 + 92) * x, 0, (Z0 + 92) * z), 170)
+		end
+	end
+end
+-- quatre toits de tôle à fronton, sur poteaux
+function Toits.Pignons(l)
+	for _, t in l do
+		local rf, yf = sommet(t)
+		local m = t.large(0) + 4
+		local h = yf + 13
+		plaque(t, 3, h - 2, rf * 0.55, h + 7, 0.8, rgb(78, 84, 96), M.CorrodedMetal, "Toit", nil, m).Material = M.Metal
+		plaque(t, rf * 0.55, h + 7, rf + 4, h - 2, 0.8, rgb(66, 72, 84), M.Metal, "Toit", nil, m)
+		piece(V(m, 4.6, 0.8), t.cf * N(0, h - 2, 2.6), S.balcon, nil, "Toit")
+		piece(V(m, 0.5, 0.3), t.cf * N(0, h - 4, 2.1), BLANC, nil, "Toit")
+		piece(V(m, 14, 1.4), t.cf * N(0, yf + 6, rf + 2), S.beton, M.Brick, "Mur")
+		for _, x in { -1, 1 } do -- fronton triangulaire
+			local w = rf * 0.55 - 3
+			coin(V(0.8, 9, w), t.cf * N(x * m / 2, h + 2, 3 + w / 2), S.balcon, nil, "Pignon")
+			local w2 = rf + 4 - rf * 0.55
+			coin(V(0.8, 9, w2), t.cf * N(x * m / 2, h + 2, rf + 4 - w2 / 2) * A(0, math.pi, 0), S.balcon, nil, "Pignon")
+		end
+		local n = math.floor(m / 42)
+		for k = 0, n do
+			local x, r = (k / n - 0.5) * (m - 6), math.min(26, rf * 0.6)
+			barre(t.cf * V(x, 4, r), t.cf * V(x, h + 3, r), 1, BLANC)
+		end
+		projecteurs(t, 6, h - 4.4, 52)
+	end
+end
+-- petit stade : la grande tribune a un toit, les autres le ciel
+function Toits.Simple(l)
+	for _, t in l do
+		local rf, yf = sommet(t)
+		local m = t.large(0) + 2
+		if t.genre == "long" and t.s == 1 then
+			plaque(t, 4, yf + 15, rf + 4, yf + 9, 0.8, rgb(206, 210, 214), M.Metal, "Toit", nil, m)
+			piece(V(m, 3.4, 0.6), t.cf * N(0, yf + 14, 3.8), S.balcon, nil, "Toit")
+			projecteurs(t, 8, yf + 12.4, 40)
+			for k = 0, 7 do
+				local x = (k / 7 - 0.5) * (m - 6)
+				barre(t.cf * V(x, yf + 13, 6), t.cf * V(x, yf + 7, rf + 2), 0.9, rgb(120, 126, 134))
+				barre(t.cf * V(x, 0, rf + 2), t.cf * V(x, yf + 9, rf + 2), 1.4, rgb(120, 126, 134))
+			end
+			piece(V(m, 14, 0.6), t.cf * N(0, yf + 3, rf + 3), rgb(190, 194, 198), M.Metal, "Mur")
+		else
+			for k = 0, math.floor(m / 12) do -- garde-corps
+				local x = -m / 2 + k * 12
+				barre(t.cf * V(x, yf, rf + 0.4), t.cf * V(x, yf + 4.4, rf + 0.4), 0.35, S.balcon)
+			end
+			for _, y in { 2.4, 4.4 } do
+				piece(V(m, 0.35, 0.35), t.cf * N(0, yf + y, rf + 0.4), S.balcon, M.Metal, "Charpente")
+			end
+		end
+	end
+end
+-- enveloppe de coussins lumineux, en losanges décalés
+function Toits.Coussins(l)
+	local h = S.haut
+	local profil = { { 18, 0 }, { 34, 7 }, { 54, 11 }, { 76, 9 }, { 98, 0 } }
+	for i, t in l do
+		for j = 1, 4 do
+			local a, b = profil[j], profil[j + 1]
+			local n = if t.genre == "coin" then 1 elseif t.genre == "long" then 12 else 7
+			local m = t.large(b[1])
+			for k = 1, n do
+				local rouge = (k + j + (t.k or 0)) % 2 == 0
+				plaque(t, a[1], h + a[2], b[1], h + b[2], 1.4, if rouge then S.accent else rgb(236, 240, 248), if rouge then M.Neon else M.SmoothPlastic, "Toit", { Transparency = if rouge then 0.35 else 0.12 }, m / n - 0.7).CFrame *= N((k - (n + 1) / 2) * m / n, 0, 0)
+			end
+		end
+		local m = t.large(18)
+		piece(V(m + 0.3, 2.6, 0.8), t.cf * N(0, h - 1, 17.6), rgb(230, 234, 242), nil, "Toit")
+		piece(V(m + 0.3, 0.6, 0.4), t.cf * N(0, h - 2.6, 17.2), S.accent, M.Neon, "Ruban")
+		projecteurs(t, 24, h - 1.4, 34)
+	end
+end
+
+------------------------------------------------ autour du stade
+function Tribunes.pylone(o, h)
+	local dir = CFrame.lookAt(o * V(1, 0, 1) + V(0, h, 0), V(0, 0, 0))
+	for _, x in { -2.6, 2.6 } do
+		barre(o + dir.RightVector * x, o + V(0, h, 0) + dir.RightVector * x, 1.1, rgb(176, 182, 190))
+	end
+	for k = 1, math.floor(h / 14) do
+		barre(o + V(0, k * 14 - 14, 0) + dir.RightVector * -2.6, o + V(0, k * 14, 0) + dir.RightVector * 2.6, 0.5, rgb(176, 182, 190))
+	end
+	piece(V(22, 14, 1.2), dir, rgb(60, 66, 76), M.Metal, "Pylone")
+	for i = -1, 1 do
+		for j = -2, 2 do
+			piece(V(3.4, 3.4, 0.6), dir * N(j * 4.2, i * 4.4, -0.8), rgb(255, 250, 236), M.Neon, "Projecteur")
+		end
+	end
+end
+local function ville()
+	local hasard = Random.new(11)
+	local briques = S.ville == "Briques"
+	local function rue(cf, long)
+		local x = -long / 2
+		while x < long / 2 do
+			local w = hasard:NextInteger(24, 40)
+			local h = if briques then hasard:NextInteger(30, 40) else hasard:NextInteger(56, 118)
+			local ton = hasard:NextNumber(0.78, 1)
+			local c = if briques then Color3.new(0.66 * ton, 0.4 * ton, 0.32 * ton) else Color3.new(ton, 0.96 * ton, 0.9 * ton)
+			local recul = hasard:NextNumber(0, 12)
+			local p = piece(V(w - 1, h, 30), cf * N(x + w / 2, h / 2, 15 + recul), c, if briques then M.Brick else M.Concrete, "Immeuble")
+			texture(p, Face.Front, Images.Facade, 34, 34, { Color3 = c })
+			if briques then -- toits d'ardoise
+				coin(V(w - 1, 13, 15), cf * N(x + w / 2, h + 6.5, 7.5 + recul), rgb(70, 74, 84), M.Slate, "Immeuble")
+				coin(V(w - 1, 13, 15), cf * N(x + w / 2, h + 6.5, 22.5 + recul) * A(0, math.pi, 0), rgb(70, 74, 84), M.Slate, "Immeuble")
+			else
+				piece(V(w + 0.6, 2, 31), cf * N(x + w / 2, h + 1, 15 + recul), rgb(120, 124, 132), M.Concrete, "Immeuble")
+			end
+			x += w
+		end
+	end
+	for _, s in { 1, -1 } do
+		rue(CFrame.lookAt(V((X0 + 112) * s, 0, 0), V(0, 0, 0)), 2 * Z0 + 150)
+		rue(CFrame.lookAt(V(0, 0, (Z0 + 78) * s), V(0, 0, 0)), 2 * X0 + 130)
+	end
+end
+local function ecrans(l)
+	for _, t in l do
+		if t.genre == "court" and not (t.s == -1 and S.sud) then
+			local cf = CFrame.lookAt(t.cf * V(0, if S.ecran then S.ecran[1] else S.fondY + 6, if S.ecran then S.ecran[2] else 64), V(0, 34, 0))
+			if S.coin == 0 then -- petit écran sur pieds, à côté du virage
+				cf = CFrame.lookAt(t.cf * V(X0 - 2, 30, 14), V(0, 14, 0)) * N(0, 0, 0)
+				for _, x in { -14, 14 } do
+					barre(cf * V(x, 0, 1.4), (cf * V(x, 0, 1.4)) * V(1, 0, 1), 1.6, rgb(120, 126, 134))
+				end
+				piece(V(37, 15, 1.4), cf * N(0, 0, 0.8), rgb(14, 16, 24), M.Metal, "Cadre")
+				piece(V(35, 13, 0.2), cf, rgb(8, 12, 26), nil, "Ecran")
+			else
+				piece(V(66, 27, 1.6), cf * N(0, 0, 0.9), rgb(14, 16, 24), M.Metal, "Cadre")
+				piece(V(62, 23, 0.2), cf, rgb(8, 12, 26), nil, "Ecran")
+			end
+		end
+	end
+end
+
+------------------------------------------------ ciel, lumière et tonte
+local HEURES = {
+	Jour = { ClockTime = 14.6, Brightness = 2.6, Ambient = rgb(107, 115, 128), OutdoorAmbient = rgb(158, 168, 184), air = { 0.22, rgb(199, 219, 242), rgb(140, 168, 204), 0.6 }, bloom = 0.18, nuages = 0.46 },
+	Gris = { ClockTime = 12.4, Brightness = 1.7, Ambient = rgb(122, 127, 136), OutdoorAmbient = rgb(164, 170, 180), air = { 0.3, rgb(206, 212, 222), rgb(160, 168, 180), 1.4 }, bloom = 0.12, nuages = 0.86 },
+	Soir = { ClockTime = 16.7, Brightness = 2.3, Ambient = rgb(120, 108, 112), OutdoorAmbient = rgb(168, 146, 144), air = { 0.2, rgb(255, 206, 170), rgb(214, 140, 110), 0.7 }, bloom = 0.3, ciel = "Soir", teinte = rgb(255, 238, 222) },
+	-- Le « soleil » sert de projecteurs : ombres nettes sous un ciel de nuit
+	Nuit = { ClockTime = 13.2, Brightness = 2.7, Ambient = rgb(98, 104, 122), OutdoorAmbient = rgb(128, 136, 158), air = { 0.12, rgb(70, 82, 112), rgb(26, 32, 52), 0.2 }, bloom = 0.42, ciel = "Nuit", teinte = rgb(244, 248, 255) },
+}
+local function lumiere()
+	local h = HEURES[S.heure]
+	Lighting.ClockTime, Lighting.Brightness, Lighting.Ambient, Lighting.OutdoorAmbient = h.ClockTime, h.Brightness, h.Ambient, h.OutdoorAmbient
+	local air, eclat, teinte = Lighting:FindFirstChild("Air"), Lighting:FindFirstChild("Eclat"), Lighting:FindFirstChild("Teinte")
+	if air then
+		air.Density, air.Color, air.Decay, air.Haze = h.air[1], h.air[2], h.air[3], h.air[4]
+	end
+	if eclat then
+		eclat.Intensity = h.bloom
+	end
+	if teinte then
+		teinte.TintColor = h.teinte or rgb(255, 252, 247)
+	end
+	local vieux = Lighting:FindFirstChildOfClass("Sky")
+	local ciel = Instance.new("Sky")
+	ciel.CelestialBodiesShown, ciel.StarCount = false, 0
+	if h.ciel then
+		local cote, haut = "rbxassetid://" .. Images.Cieux[h.ciel .. "Cote"], "rbxassetid://" .. Images.Cieux[h.ciel .. "Haut"]
+		ciel.SkyboxBk, ciel.SkyboxFt, ciel.SkyboxLf, ciel.SkyboxRt, ciel.SkyboxUp, ciel.SkyboxDn = cote, cote, cote, cote, haut, haut
+	end
+	if vieux then
+		vieux:Destroy()
+	end
+	ciel.Parent = Lighting
+	local nuages = workspace.Terrain:FindFirstChildOfClass("Clouds")
+	if nuages then
+		nuages.Enabled, nuages.Cover = h.nuages ~= nil, h.nuages or 0
+	end
+end
+-- Un seul dessin couvre tout le terrain : tonte, herbe usée devant les buts et le long des touches
+local function pelouse(stade)
+	local lg, pr = 2 * W + 18, 2 * (L + 17)
+	for _, p in stade:GetChildren() do
+		if p.Name == "Pelouse" then
+			local t = p:FindFirstChild("Tonte")
+			if not t then
+				t = Instance.new("Texture")
+				t.Name, t.Face, t.StudsPerTileU, t.StudsPerTileV = "Tonte", Face.Top, lg, pr
+				t.OffsetStudsV = (p.CFrame.Position.Z - p.Size.Z / 2 + pr / 2) % pr
+				t.Parent = p
+			end
+			t.Texture = "rbxassetid://" .. Images.Tontes[S.tonte]
+		end
+	end
+end
+
+------------------------------------------------ assemblage
+local demande = 0
+-- Rend le modèle construit, ou nil si un autre stade a été demandé entre-temps
+function Tribunes.montrer(id)
+	if id == Tribunes.actuel or not Stades.parId[id] then
+		return nil
+	end
+	Tribunes.actuel = id
+	demande += 1
+	local n = demande
+	while Tribunes.occupe do
+		task.wait(0.05)
+	end
+	if n ~= demande then
+		return nil
+	end
+	Tribunes.occupe = true
+	S = Stades.parId[id]
+	monde = Instance.new("Model")
+	monde.Name, faites = "Tribunes", 0
+	local ok, err = pcall(function()
+		piece(V(1500, 1, 1500), N(0, -3.4, 0), if S.ville then rgb(120, 122, 126) else rgb(74, 82, 92), M.Asphalt, "Esplanade")
+		local l = plan()
+		gradins(l)
+		fonds(l, if S.toit == "Tribune" then 5 elseif S.coin == 0 then 1 else math.max(2, (S.haut or 0) - S.fondY - 4))
+		Toits[S.toit](l)
+		ecrans(l)
+		if S.pylones then
+			for _, x in { -1, 1 } do
+				for _, z in { -1, 1 } do
+					Tribunes.pylone(V((X0 + 26) * x, 0, (Z0 + 26) * z), 104)
+				end
+			end
+		end
+		if S.ville then
+			ville()
+		end
+	end)
+	Tribunes.occupe = false
+	if not ok then
+		warn("Stade " .. id .. " : " .. tostring(err))
+	end
+	local stade = workspace:FindFirstChild("Stade")
+	if n ~= demande or not stade then
+		monde:Destroy()
+		return nil
+	end
+	local vieux = stade:FindFirstChild("Tribunes")
+	monde.Parent = stade
+	if vieux then
+		vieux:Destroy()
+	end
+	lumiere()
+	pelouse(stade)
+	return monde
+end
+return Tribunes
+]]></string>
+          </Properties>
+        </Item>
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="266">
+  <Item class="Workspace" referent="268">
     <Properties>
       <string name="Name">Workspace</string>
       <Vector3 name="GlobalWind">
@@ -10051,7 +10636,7 @@ return Style
       <bool name="NeedsPivotMigration">false</bool>
       <bool name="StreamingEnabled">false</bool>
     </Properties>
-    <Item class="Terrain" referent="267">
+    <Item class="Terrain" referent="269">
       <Properties>
         <string name="Name">Terrain</string>
         <bool name="Decoration">false</bool>

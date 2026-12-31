@@ -18,6 +18,8 @@ T.suivre = function()
 	local p = a:GetAttribute("Place")
 	if a:GetAttribute("Club") ~= avant.c then avant.c = a:GetAttribute("Club") T.signalDe(a, "attrClub"):Fire() end
 	if p ~= avant.p then avant.p = p T.signalDe(a, "attrPlace"):Fire() end
+	if a:GetAttribute("Stade") ~= avant.s then avant.s = a:GetAttribute("Stade") T.signalDe(a, "attrStade"):Fire() end
+	if ws:GetAttribute("StadeDuMatch") ~= avant.m then avant.m = ws:GetAttribute("StadeDuMatch") T.signalDe(ws, "attrStadeDuMatch"):Fire() end
 end
 T.lancer(T.jeu:GetService("StarterPlayer").StarterPlayerScripts.Client.Principal)
 T.avancer(0.5)
@@ -360,19 +362,24 @@ verifier("match suivant", ws:GetAttribute("Phase") == "Presentation" and not jeu
 Act:FireServer("Sortir")
 T.avancer(1)
 verifier("quitter : retour au menu, le robot revient", menu.Enabled and a:GetAttribute("Place") == 0)
-verifier("aucune erreur ni alerte", T.erreurs == 0 and #T.alertes == 0)
-if dossier then
-	local l = {}
-	for _, p in ws.Stade:GetDescendants() do
-		if p:IsA("BasePart") then
-			local x = {}
-			for _, t in p:GetChildren() do if t:IsA("Texture") then table.insert(x, { f = t.Face.Name, i = t.Texture, u = t.StudsPerTileU, v = t.StudsPerTileV, ou = t.OffsetStudsU, c = { t.Color3.R, t.Color3.G, t.Color3.B }, t = t.Transparency }) elseif t:IsA("SurfaceGui") and t:FindFirstChild("Image") then table.insert(x, { f = "Front", pub = t.Image.ImageRectOffset.Y / 128 }) end end
-			table.insert(l, { n = p.Name, sh = p:IsA("Part") and p.Shape.Name or nil, c = { p.Color.R, p.Color.G, p.Color.B }, m = p.Material.Name, v = p.MaterialVariant, t = p.Transparency, s = { p.Size.X, p.Size.Y, p.Size.Z }, cf = { p.CFrame:GetComponents() }, x = x })
-		end
+do -- choisir son stade
+	local t = menu.Toile
+	t.OngletSTADES.Activated:Fire() T.avancer(0.3)
+	local P = t.Pages.STADES
+	verifier("stade du club par défaut", P.Cartes.Auto.UIStroke.Enabled and P.Nom.Text ~= "" and not menu.Fond.Visible)
+	for _, id in { "Faubourg", "Bulle", "Mur" } do
+		P.Cartes[id].Activated:Fire() T.avancer(1.5)
+		local n, pub, coul = 0, 0, 0
+		for _, x in ws.Stade:GetChildren() do if x.Name == "Tribunes" then n += 1 end end
+		for _, x in ws.Stade.Tribunes:GetDescendants() do if x.Name == "Maillots" then pub += 1 if x.Color3 ~= (T.roblox :: any).Color3.new(1, 1, 1) then coul += 1 end end end
+		verifier("stade " .. id .. " : choisi, enregistré, tribunes teintes (" .. coul .. "/" .. pub .. ")", a:GetAttribute("Stade") == id and n == 1 and P.Cartes[id].UIStroke.Enabled and coul > pub * 0.4)
 	end
-	T.ecrire("morceaux du stade", #l)
-	fs.writeFile(dossier .. "/stade.json", serde.encode("json", l))
+	T.avancer(0.3) ecran("menu_STADES")
+	Act:FireServer("Stade", "Rien") Act:FireServer("Stade", {}) T.avancer(0.2)
+	verifier("stade inconnu refusé", a:GetAttribute("Stade") == "Mur")
+	verifier("écrans géants recâblés", ws.Stade.Tribunes:FindFirstChild("Ecran", true):FindFirstChild("Affichage") ~= nil)
 end
+verifier("aucune erreur ni alerte", T.erreurs == 0 and #T.alertes == 0)
 T.ecrire(math.floor(T.duree()) .. " s")
 T.ecrire(if T.echecs == 0 then "TOUT EST BON" else T.echecs .. " ÉCHEC(S)")
 process.exit(T.echecs)
