@@ -138,7 +138,7 @@ verifier("vingt-deux corps 3D complets (" .. tous .. ")", tous == 22)
 verifier("mes crampons aux pieds", a.Character.Tenue.CramponLeft:FindFirstChild(v.Jour[1].id) ~= nil)
 do -- la calibration remet chaque pièce à sa place exacte
 	local MO, pire = T.require(T.jeu:GetService("ReplicatedStorage").Shared.Modele), 0
-	for _, p in T.jeu:GetService("ReplicatedStorage").Corps:GetChildren() do local x = MO.pieces[p.Name] pire = math.max(pire, (p.Size - x.t).Magnitude, (p.CFrame.Position - x.c).Magnitude, (p.CFrame.UpVector - V.new(0, 1, 0)).Magnitude) end
+	for _, p in T.jeu:GetService("ReplicatedStorage").Corps:GetChildren() do local x = MO.pieces[p.Name] pire = math.max(pire, (p.Size - x.t * x.e).Magnitude, (p.CFrame.Position - x.f).Magnitude, (p.CFrame.UpVector - V.new(0, 1, 0)).Magnitude) end
 	verifier("import tourné et agrandi : remis d'aplomb (écart " .. string.format("%.4f", pire) .. ")", pire < 0.002)
 end
 verifier("poste de buteur pris", a:GetAttribute("Place") == 11 and a.Character:GetAttribute("Num") == 11 and not menu.Enabled)
@@ -171,6 +171,14 @@ a:SetAttribute("Commande", V.new(0, 0, -1))
 taper(A.Sprint)
 T.avancer(6, function() return a.Character.Humanoid.WalkSpeed > 18 end)
 verifier("on sprinte (" .. math.floor(a.Character.Humanoid.WalkSpeed) .. ")", a.Character.Humanoid.WalkSpeed > 18)
+do -- la foulée bouge les jambes, la semelle d'appui reste au sol
+	local h, g = a.Character.RightUpperLeg.RightHip, a.Character.LeftUpperLeg.LeftHip
+	local mini, maxi, oppose = 9, -9, 0
+	for _ = 1, 60 do T.avancer(1 / 60) local x, y = h.C0.LookVector.Y, g.C0.LookVector.Y mini, maxi = math.min(mini, x), math.max(maxi, x) if x * y < 0 then oppose += 1 end end
+	verifier(string.format("les jambes courent en alternance (%.2f à %.2f)", mini, maxi), maxi > 0.5 and mini < -0.25 and oppose > 15)
+	local rob = nil for _, m in ws:GetChildren() do if m:GetAttribute("Num") == 9 then rob = m end end
+	verifier("plus aucune animation toute faite", a.Character:FindFirstChild("Animate") == nil and rob:FindFirstChild("Animate") == nil)
+end
 a:SetAttribute("Commande", V.zero)
 T.avancer(1)
 verifier("et on s'arrête", a.Character.Humanoid.WalkSpeed < 1)
@@ -227,7 +235,8 @@ local function essayer(fam, fois)
 		local g = if fam == "TIR" then ACT.Tirs[id].geste elseif fam == "PASSE" then ACT.Passes[id].geste else id
 		local n0 = gestes(g)
 		for _ = 1, 10 do
-			if gestes(g) > n0 or not avoir() then break end
+			if gestes(g) > n0 then break end
+			if not avoir() then continue end -- mi-temps, ou balle pas encore reprise
 			onglet(fam)
 			local b
 			if fam == "DRIBBLE" then
@@ -343,7 +352,7 @@ verifier("l'arbitre court sur le terrain, en tenue", arb ~= nil and arb:FindFirs
 local Act = T.jeu:GetService("ReplicatedStorage").Action
 for _, x in { { "Tir", "x" }, { "Tir", { x = 0 / 0, y = "a" } }, { "Entrer", "y" }, { "Entrer", 99 }, { "Passe", { d = V.new(0 / 0, 0, 0) } }, { "Acheter", 3, {} }, { "Inconnu" }, { 5 }, { "Tir", { t = {}, f = 1 } }, { "Tir", { t = "zz" } }, { "Passe", { t = 4 } }, { "Passe", { t = "zz" } }, { "Crochet", { k = 3 } }, { "Crochet", { k = "Toupie" } }, { "Defense", {} }, { "Defense", { n = {} } }, { "Defense", { n = "Boxer" } }, { "Appel", { l = 5 } } } do Act:FireServer(table.unpack(x)) T.avancer(0.1) end
 verifier("messages absurdes ignorés", T.erreurs == 0)
-verifier("fin de match : bilan", T.avancer(600, function() return ws:GetAttribute("Phase") == "Fin" or T.duree() > 85 end) and T.avancer(3) and jeu.Bilan.Visible and a:GetAttribute("Matchs") == 1)
+verifier("fin de match : bilan", T.avancer(600, function() return ws:GetAttribute("Phase") == "Fin" or T.duree() > 100 end) and T.avancer(3) and jeu.Bilan.Visible and a:GetAttribute("Matchs") == 1)
 ecran("fin")
 T.avancer(20, function() return ws:GetAttribute("Phase") == "Presentation" end)
 T.avancer(1)

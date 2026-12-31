@@ -750,7 +750,7 @@ function Menu.image(t) -- les modèles 3D tournent doucement
 		local nom, g = articleVu.id, Dribbles.parId[articleVu.id]
 		local dur = Gestes.Liste[nom][1]
 		local u = t % (dur + 0.9)
-		Corps.poser(danseur, Gestes.pose(nom, u, 1))
+		Corps.poser(danseur, Gestes.montrer(nom, u, t))
 		balleG.Transparency = if g then 0 else 1
 		if g then
 			local k = math.clamp(u / dur, 0, 1)

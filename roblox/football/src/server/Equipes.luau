@@ -60,6 +60,9 @@ function Equipes.robot(i)
 	end
 	m.Parent = workspace
 	pcall(function()
+		if Corps.pret() then
+			return -- chaque téléphone anime les corps lui-même (Allure, Gestes)
+		end
 		local a = h:FindFirstChildOfClass("Animator") or Instance.new("Animator")
 		a.Parent = h
 		local function piste(id)

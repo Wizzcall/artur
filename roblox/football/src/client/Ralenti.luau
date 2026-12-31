@@ -57,14 +57,7 @@ local function doubler(m)
 	local h = c:FindFirstChildOfClass("Humanoid")
 	h.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 	c.Parent = workspace
-	local piste
-	pcall(function()
-		local a = Instance.new("Animation")
-		a.AnimationId = "rbxassetid://913376220"
-		piste = (h:FindFirstChildOfClass("Animator") or h):LoadAnimation(a)
-		piste.Looped = true
-	end)
-	return { m = c, piste = piste }
+	return { m = c }
 end
 -- Rejoue jusqu'à `fin` (heure du but). `encore()` devient faux si la partie reprend. Rend la main quand c'est fini.
 function Ralenti.jouer(but, corps, encore, but3d)
@@ -93,7 +86,6 @@ function Ralenti.jouer(but, corps, encore, but3d)
 		local t = math.max(film[1].t, but - 3.4)
 		local fin = math.min(film[#film].t, but + 0.7)
 		local k, cote = 1, if but3d.X >= 0 then 1 else -1
-		local avant = {}
 		while t < fin and encore() do
 			local dt = task.wait()
 			local lent = if t > but - 1.1 then 0.34 else 0.72
@@ -109,16 +101,7 @@ function Ralenti.jouer(but, corps, encore, but3d)
 				if x and y then
 					local ici = x:Lerp(y, u)
 					d.m:PivotTo(ici)
-					local v = if avant[id] then (ici.Position - avant[id]).Magnitude / math.max(0.001, dt) else 0
-					avant[id] = ici.Position
-					if d.piste then
-						if v > 1.5 and not d.piste.IsPlaying then
-							d.piste:Play()
-						elseif v <= 1.5 then
-							d.piste:Stop()
-						end
-						d.piste:AdjustSpeed(math.max(0.2, v / 21))
-					end
+					Gestes.vivre(d.m, dt * lent, a.b)
 				end
 			end
 			for _, g in actes do

@@ -71,10 +71,14 @@ function Corps.installer()
 		end
 		local p = s:Clone()
 		p:ClearAllChildren()
+		local function etirer(axe) -- la silhouette finale, mesurée dans le repère de la pièce
+			return math.abs(axe.X) * m.e.X + math.abs(axe.Y) * m.e.Y + math.abs(axe.Z) * m.e.Z
+		end
+		t *= V(etirer(rot.RightVector), etirer(rot.UpVector), etirer(rot.LookVector))
 		p.Name, p.Size, p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.Massless = nom, t, false, false, false, false, true
 		p.Material, p.Color, p.TextureID = Enum.Material.SmoothPlastic, Color3.new(1, 1, 1), ""
 		p.CastShadow = m.t.Y > 0.5
-		p.CFrame = CF(m.c) * rot
+		p.CFrame = CF(m.f) * rot
 		p.Parent = dossier
 	end
 	asset:Destroy()
@@ -94,7 +98,7 @@ local function milieu(a, b)
 	return (J[a] + J[b]) / 2
 end
 local C = {
-	HumanoidRootPart = J.Root, LowerTorso = J.Root + V(0, 0.1, 0), UpperTorso = V(0, 4.3, -0.04), Head = V(0, 5.45, -0.18),
+	HumanoidRootPart = J.Root, LowerTorso = J.Root + V(0, 0.1, 0), UpperTorso = J.Waist + V(0, 0.75, -0.12), Head = J.Neck + V(0, 0.31, -0.13),
 }
 for _, c in { "Left", "Right" } do
 	C[c .. "UpperArm"], C[c .. "LowerArm"], C[c .. "Hand"] = milieu(c .. "Shoulder", c .. "Elbow"), milieu(c .. "Elbow", c .. "Wrist"), J[c .. "Wrist"] - V(0, 0.2, 0)
@@ -122,6 +126,10 @@ local function apparence(p, genre, id)
 end
 local function sous(perso, h)
 	h.AutomaticScalingEnabled = false
+	local animer = perso:FindFirstChild("Animate")
+	if animer then
+		animer:Destroy()
+	end
 	for _, o in perso:GetChildren() do
 		if o:IsA("Accessory") or o:IsA("Clothing") or o:IsA("ShirtGraphic") or o:IsA("CharacterMesh") then
 			o:Destroy()
@@ -151,8 +159,10 @@ local function sous(perso, h)
 			local j = b:FindFirstChild(nom)
 			if j and j:IsA("Motor6D") then
 				j.C0, j.C1 = c0, c1
+				j:SetAttribute("Repos", c0)
 			elseif j and j:IsA("AnimationConstraint") then
 				j.Attachment0.CFrame, j.Attachment1.CFrame = c0, c1
+				j:SetAttribute("Repos", c0)
 			end
 		end
 	end

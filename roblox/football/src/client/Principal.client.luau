@@ -978,6 +978,31 @@ RunService:BindToRenderStep("Courir", Enum.RenderPriority.Input.Value + 1, funct
 	h:Move(if elan.Magnitude > 0.5 then elan.Unit else Vector3.zero, false)
 end)
 
+------------------------------------------------ les corps : tous ceux qui sont debout, animés ici
+local vivants, prochainAppel = {}, 0
+local function animer(t, dt)
+	if t > prochainAppel then
+		prochainAppel, vivants = t + 0.5, {}
+		for _, m in workspace:GetChildren() do
+			if m:FindFirstChild("Tenue") and m:FindFirstChild("HumanoidRootPart") and not m:GetAttribute("Assis") and m.Name ~= "Double" then
+				table.insert(vivants, m)
+				Gestes.taire(m)
+			end
+		end
+	end
+	local oeil, regard = cam.CFrame.Position, cam.CFrame.LookVector
+	for _, m in vivants do
+		local r = m.Parent and m:FindFirstChild("HumanoidRootPart")
+		if r then
+			local d = r.CFrame.Position - oeil
+			local n = d.Magnitude
+			local num = m:GetAttribute("Num")
+			local gb = (num == 1 or num == Config.Joueurs + 1) and (Ballon.p - r.CFrame.Position).Magnitude < 110
+			Gestes.vivre(m, dt, Ballon.p, if n > 20 and d.Unit:Dot(regard) < 0.3 then 6 elseif n > 200 then 4 elseif n > 100 then 2 else 1, if gb then 1 else 0)
+		end
+	end
+end
+
 ------------------------------------------------ chaque image
 local vue = Vector2.zero
 local debutPresentation = nil
@@ -999,15 +1024,8 @@ RunService.RenderStepped:Connect(function(dt)
 		Ballon.image(dt, corps)
 		Ralenti.enregistrer(corps)
 	end
-	Gestes.image()
 	if not Ralenti.actif then
-		for id = 1, 2 * Config.Joueurs do
-			local m = corps(id)
-			local r = m and m:FindFirstChild("HumanoidRootPart")
-			if r and (r.CFrame.Position - cam.CFrame.Position).Magnitude < 130 then
-				Gestes.pencher(m, dt)
-			end
-		end
+		animer(t, dt)
 	end
 	alleger(t, dt)
 	ambiance(t, dt)

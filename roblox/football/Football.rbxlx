@@ -3382,10 +3382,14 @@ function Corps.installer()
 		end
 		local p = s:Clone()
 		p:ClearAllChildren()
+		local function etirer(axe) -- la silhouette finale, mesurée dans le repère de la pièce
+			return math.abs(axe.X) * m.e.X + math.abs(axe.Y) * m.e.Y + math.abs(axe.Z) * m.e.Z
+		end
+		t *= V(etirer(rot.RightVector), etirer(rot.UpVector), etirer(rot.LookVector))
 		p.Name, p.Size, p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.Massless = nom, t, false, false, false, false, true
 		p.Material, p.Color, p.TextureID = Enum.Material.SmoothPlastic, Color3.new(1, 1, 1), ""
 		p.CastShadow = m.t.Y > 0.5
-		p.CFrame = CF(m.c) * rot
+		p.CFrame = CF(m.f) * rot
 		p.Parent = dossier
 	end
 	asset:Destroy()
@@ -3405,7 +3409,7 @@ local function milieu(a, b)
 	return (J[a] + J[b]) / 2
 end
 local C = {
-	HumanoidRootPart = J.Root, LowerTorso = J.Root + V(0, 0.1, 0), UpperTorso = V(0, 4.3, -0.04), Head = V(0, 5.45, -0.18),
+	HumanoidRootPart = J.Root, LowerTorso = J.Root + V(0, 0.1, 0), UpperTorso = J.Waist + V(0, 0.75, -0.12), Head = J.Neck + V(0, 0.31, -0.13),
 }
 for _, c in { "Left", "Right" } do
 	C[c .. "UpperArm"], C[c .. "LowerArm"], C[c .. "Hand"] = milieu(c .. "Shoulder", c .. "Elbow"), milieu(c .. "Elbow", c .. "Wrist"), J[c .. "Wrist"] - V(0, 0.2, 0)
@@ -3433,6 +3437,10 @@ local function apparence(p, genre, id)
 end
 local function sous(perso, h)
 	h.AutomaticScalingEnabled = false
+	local animer = perso:FindFirstChild("Animate")
+	if animer then
+		animer:Destroy()
+	end
 	for _, o in perso:GetChildren() do
 		if o:IsA("Accessory") or o:IsA("Clothing") or o:IsA("ShirtGraphic") or o:IsA("CharacterMesh") then
 			o:Destroy()
@@ -3462,8 +3470,10 @@ local function sous(perso, h)
 			local j = b:FindFirstChild(nom)
 			if j and j:IsA("Motor6D") then
 				j.C0, j.C1 = c0, c1
+				j:SetAttribute("Repos", c0)
 			elseif j and j:IsA("AnimationConstraint") then
 				j.Attachment0.CFrame, j.Attachment1.CFrame = c0, c1
+				j:SetAttribute("Repos", c0)
 			end
 		end
 	end
@@ -3666,60 +3676,60 @@ return {
       <Item class="ModuleScript" referent="244">
         <Properties>
           <string name="Name">Modele</string>
-          <string name="Source"><![CDATA[-- Mesures des modèles 3D (généré par modeles/export.py) : centre, taille, partie du corps
+          <string name="Source"><![CDATA[-- Mesures des modèles 3D (généré) : c, t : centre et taille à l'import ; f, e : centre et échelle de la silhouette finale ; r : partie du corps
 return {
 	pieces = {
-		ChaussetteLeft = { c = Vector3.new(-0.5089, 0.8502, 0.002), t = Vector3.new(0.4456, 1.372, 0.7036), r = "LeftLowerLeg" },
-		MolletLeft = { c = Vector3.new(-0.4538, 1.6795, 0.0621), t = Vector3.new(0.3892, 0.5092, 0.4594), r = "LeftLowerLeg" },
-		CuisseLeft = { c = Vector3.new(-0.3466, 2.1245, -0.0779), t = Vector3.new(0.5804, 0.9282, 0.6109), r = "LeftUpperLeg" },
-		BrasLeft = { c = Vector3.new(-0.783, 4.1714, -0.0866), t = Vector3.new(0.4346, 0.6047, 0.3756), r = "LeftUpperArm" },
-		AvantLeft = { c = Vector3.new(-0.8973, 3.2935, -0.3546), t = Vector3.new(0.3374, 1.4872, 0.7329), r = "LeftLowerArm" },
-		ChaussetteRight = { c = Vector3.new(0.5093, 0.8502, 0.002), t = Vector3.new(0.4464, 1.372, 0.7036), r = "RightLowerLeg" },
-		MolletRight = { c = Vector3.new(0.4538, 1.6791, 0.062), t = Vector3.new(0.3892, 0.5083, 0.4595), r = "RightLowerLeg" },
-		CuisseRight = { c = Vector3.new(0.3466, 2.1246, -0.0779), t = Vector3.new(0.5804, 0.9281, 0.6109), r = "RightUpperLeg" },
-		BrasRight = { c = Vector3.new(0.7889, 4.1714, -0.0866), t = Vector3.new(0.4228, 0.6047, 0.3756), r = "RightUpperArm" },
-		AvantRight = { c = Vector3.new(0.8984, 3.2927, -0.3546), t = Vector3.new(0.3353, 1.4855, 0.7329), r = "RightLowerArm" },
-		Maillot = { c = Vector3.new(0, 4.0395, -0.0876), t = Vector3.new(1.541, 2.2344, 1.0655), r = "UpperTorso" },
-		Bassin = { c = Vector3.new(0, 3.2931, -0.0947), t = Vector3.new(1.1803, 0.5877, 0.8161), r = "LowerTorso" },
-		MancheLeft = { c = Vector3.new(-0.7313, 4.616, -0.0561), t = Vector3.new(0.5015, 0.743, 0.4626), r = "LeftUpperArm" },
-		JambeLeft = { c = Vector3.new(-0.344, 2.8135, -0.0492), t = Vector3.new(0.7015, 1.3191, 0.863), r = "LeftUpperLeg" },
-		MancheRight = { c = Vector3.new(0.7279, 4.6165, -0.0568), t = Vector3.new(0.4983, 0.7448, 0.4705), r = "RightUpperArm" },
-		JambeRight = { c = Vector3.new(0.3438, 2.8135, -0.0497), t = Vector3.new(0.7011, 1.3191, 0.8587), r = "RightUpperLeg" },
-		Numero = { c = Vector3.new(0.0001, 4.3026, 0.2981), t = Vector3.new(0.7447, 0.7391, 0.0971), r = "UpperTorso" },
-		CramponLeft = { c = Vector3.new(-0.5198, 0.1937, -0.186), t = Vector3.new(0.3922, 0.3874, 0.9621), r = "LeftFoot" },
-		CramponRight = { c = Vector3.new(0.5198, 0.1937, -0.186), t = Vector3.new(0.3922, 0.3874, 0.9621), r = "RightFoot" },
-		Tete0 = { c = Vector3.new(-0, 5.4028, -0.2067), t = Vector3.new(0.671, 1.1001, 0.7675), r = "Head" },
-		Cheveux0 = { c = Vector3.new(-0.0001, 5.7459, -0.1938), t = Vector3.new(0.5847, 0.6147, 0.7182), r = "Head" },
-		Tete1 = { c = Vector3.new(-0, 5.4234, -0.1966), t = Vector3.new(0.6953, 1.1388, 0.7628), r = "Head" },
-		Cheveux1 = { c = Vector3.new(-0.007, 5.7797, -0.1552), t = Vector3.new(0.5888, 0.6271, 0.6734), r = "Head" },
-		Tete2 = { c = Vector3.new(0, 5.3921, -0.1956), t = Vector3.new(0.6836, 1.1073, 0.7335), r = "Head" },
-		Cheveux2 = { c = Vector3.new(0.0001, 5.6653, -0.1671), t = Vector3.new(0.5695, 0.7532, 0.7096), r = "Head" },
-		Tete3 = { c = Vector3.new(-0, 5.4051, -0.2017), t = Vector3.new(0.6831, 1.1036, 0.7652), r = "Head" },
-		Cheveux3 = { c = Vector3.new(-0.0004, 5.7196, -0.1625), t = Vector3.new(0.5645, 0.5308, 0.6552), r = "Head" },
-		Tete4 = { c = Vector3.new(-0, 5.4046, -0.2048), t = Vector3.new(0.7052, 1.0969, 0.7597), r = "Head" },
-		Cheveux4 = { c = Vector3.new(0.0001, 5.765, -0.1962), t = Vector3.new(0.582, 0.6562, 0.7366), r = "Head" },
-		RepereO = { c = Vector3.new(0, 0, 0), t = Vector3.new(0.2, 0.2, 0.2), r = "" },
-		RepereX = { c = Vector3.new(12, 0, 0), t = Vector3.new(0.2, 0.2, 0.2), r = "" },
-		RepereY = { c = Vector3.new(0, 12, 0), t = Vector3.new(0.2, 0.2, 0.2), r = "" },
-		RepereZ = { c = Vector3.new(0, 0, 12), t = Vector3.new(0.2, 0.2, 0.2), r = "" },
+		ChaussetteLeft = { c = Vector3.new(-0.5089, 0.8502, 0.002), t = Vector3.new(0.4456, 1.372, 0.7036), f = Vector3.new(-0.4835, 0.8992, 0.002), e = Vector3.new(0.95, 1.0812, 0.96), r = "LeftLowerLeg" },
+		MolletLeft = { c = Vector3.new(-0.4538, 1.6795, 0.0621), t = Vector3.new(0.3892, 0.5092, 0.4594), f = Vector3.new(-0.4311, 1.7958, 0.0621), e = Vector3.new(0.95, 1.0812, 0.96), r = "LeftLowerLeg" },
+		CuisseLeft = { c = Vector3.new(-0.3466, 2.1245, -0.0779), t = Vector3.new(0.5804, 0.9282, 0.6109), f = Vector3.new(-0.3293, 2.277, -0.0779), e = Vector3.new(0.95, 1.0812, 0.96), r = "LeftUpperLeg" },
+		BrasLeft = { c = Vector3.new(-0.783, 4.1714, -0.0866), t = Vector3.new(0.4346, 0.6047, 0.3756), f = Vector3.new(-0.7099, 4.4446, -0.0823), e = Vector3.new(0.9, 0.95, 0.95), r = "LeftUpperArm" },
+		AvantLeft = { c = Vector3.new(-0.8973, 3.2935, -0.3546), t = Vector3.new(0.3374, 1.4872, 0.7329), f = Vector3.new(-0.8128, 3.6106, -0.3369), e = Vector3.new(0.9, 0.95, 0.95), r = "LeftLowerArm" },
+		ChaussetteRight = { c = Vector3.new(0.5093, 0.8502, 0.002), t = Vector3.new(0.4464, 1.372, 0.7036), f = Vector3.new(0.4838, 0.8992, 0.002), e = Vector3.new(0.95, 1.0812, 0.96), r = "RightLowerLeg" },
+		MolletRight = { c = Vector3.new(0.4538, 1.6791, 0.062), t = Vector3.new(0.3892, 0.5083, 0.4595), f = Vector3.new(0.4311, 1.7954, 0.062), e = Vector3.new(0.95, 1.0812, 0.96), r = "RightLowerLeg" },
+		CuisseRight = { c = Vector3.new(0.3466, 2.1246, -0.0779), t = Vector3.new(0.5804, 0.9281, 0.6109), f = Vector3.new(0.3293, 2.2771, -0.0779), e = Vector3.new(0.95, 1.0812, 0.96), r = "RightUpperLeg" },
+		BrasRight = { c = Vector3.new(0.7889, 4.1714, -0.0866), t = Vector3.new(0.4228, 0.6047, 0.3756), f = Vector3.new(0.7153, 4.4446, -0.0823), e = Vector3.new(0.9, 0.95, 0.95), r = "RightUpperArm" },
+		AvantRight = { c = Vector3.new(0.8984, 3.2927, -0.3546), t = Vector3.new(0.3353, 1.4855, 0.7329), f = Vector3.new(0.8138, 3.6099, -0.3369), e = Vector3.new(0.9, 0.95, 0.95), r = "RightLowerArm" },
+		Maillot = { c = Vector3.new(0, 4.0395, -0.0876), t = Vector3.new(1.541, 2.2344, 1.0655), f = Vector3.new(0, 4.282, -0.0815), e = Vector3.new(0.89, 1, 0.93), r = "UpperTorso" },
+		Bassin = { c = Vector3.new(0, 3.2931, -0.0947), t = Vector3.new(1.1803, 0.5877, 0.8161), f = Vector3.new(0, 3.5356, -0.0947), e = Vector3.new(0.94, 1.02, 0.94), r = "LowerTorso" },
+		MancheLeft = { c = Vector3.new(-0.7313, 4.616, -0.0561), t = Vector3.new(0.5015, 0.743, 0.4626), f = Vector3.new(-0.6634, 4.867, -0.0533), e = Vector3.new(0.9, 0.95, 0.95), r = "LeftUpperArm" },
+		JambeLeft = { c = Vector3.new(-0.344, 2.8135, -0.0492), t = Vector3.new(0.7015, 1.3191, 0.863), f = Vector3.new(-0.3268, 3.0219, -0.0492), e = Vector3.new(0.95, 1.0812, 0.96), r = "LeftUpperLeg" },
+		MancheRight = { c = Vector3.new(0.7279, 4.6165, -0.0568), t = Vector3.new(0.4983, 0.7448, 0.4705), f = Vector3.new(0.6603, 4.8675, -0.054), e = Vector3.new(0.9, 0.95, 0.95), r = "RightUpperArm" },
+		JambeRight = { c = Vector3.new(0.3438, 2.8135, -0.0497), t = Vector3.new(0.7011, 1.3191, 0.8587), f = Vector3.new(0.3266, 3.0219, -0.0497), e = Vector3.new(0.95, 1.0812, 0.96), r = "RightUpperLeg" },
+		Numero = { c = Vector3.new(0.0001, 4.3026, 0.2981), t = Vector3.new(0.7447, 0.7391, 0.0971), f = Vector3.new(0.0001, 4.5451, 0.2772), e = Vector3.new(0.89, 1, 0.93), r = "UpperTorso" },
+		CramponLeft = { c = Vector3.new(-0.5198, 0.1937, -0.186), t = Vector3.new(0.3922, 0.3874, 0.9621), f = Vector3.new(-0.4938, 0.1937, -0.186), e = Vector3.new(0.97, 1, 1), r = "LeftFoot" },
+		CramponRight = { c = Vector3.new(0.5198, 0.1937, -0.186), t = Vector3.new(0.3922, 0.3874, 0.9621), f = Vector3.new(0.4938, 0.1937, -0.186), e = Vector3.new(0.97, 1, 1), r = "RightFoot" },
+		Tete0 = { c = Vector3.new(0, 5.4028, -0.2067), t = Vector3.new(0.671, 1.1001, 0.7675), f = Vector3.new(0, 5.632, -0.1964), e = Vector3.new(0.95, 0.95, 0.95), r = "Head" },
+		Cheveux0 = { c = Vector3.new(-0.0001, 5.7459, -0.1938), t = Vector3.new(0.5847, 0.6147, 0.7182), f = Vector3.new(-0.0001, 5.958, -0.1841), e = Vector3.new(0.95, 0.95, 0.95), r = "Head" },
+		Tete1 = { c = Vector3.new(0, 5.4234, -0.1966), t = Vector3.new(0.6953, 1.1388, 0.7628), f = Vector3.new(0, 5.6516, -0.1868), e = Vector3.new(0.95, 0.95, 0.95), r = "Head" },
+		Cheveux1 = { c = Vector3.new(-0.007, 5.7797, -0.1552), t = Vector3.new(0.5888, 0.6271, 0.6734), f = Vector3.new(-0.0066, 5.9901, -0.1474), e = Vector3.new(0.95, 0.95, 0.95), r = "Head" },
+		Tete2 = { c = Vector3.new(0, 5.3921, -0.1956), t = Vector3.new(0.6836, 1.1073, 0.7335), f = Vector3.new(0, 5.6219, -0.1858), e = Vector3.new(0.95, 0.95, 0.95), r = "Head" },
+		Cheveux2 = { c = Vector3.new(0.0001, 5.6653, -0.1671), t = Vector3.new(0.5695, 0.7532, 0.7096), f = Vector3.new(0.0001, 5.8814, -0.1587), e = Vector3.new(0.95, 0.95, 0.95), r = "Head" },
+		Tete3 = { c = Vector3.new(0, 5.4051, -0.2017), t = Vector3.new(0.6831, 1.1036, 0.7652), f = Vector3.new(0, 5.6342, -0.1916), e = Vector3.new(0.95, 0.95, 0.95), r = "Head" },
+		Cheveux3 = { c = Vector3.new(-0.0004, 5.7196, -0.1625), t = Vector3.new(0.5645, 0.5308, 0.6552), f = Vector3.new(-0.0004, 5.933, -0.1544), e = Vector3.new(0.95, 0.95, 0.95), r = "Head" },
+		Tete4 = { c = Vector3.new(0, 5.4046, -0.2048), t = Vector3.new(0.7052, 1.0969, 0.7597), f = Vector3.new(0, 5.6337, -0.1946), e = Vector3.new(0.95, 0.95, 0.95), r = "Head" },
+		Cheveux4 = { c = Vector3.new(0.0001, 5.765, -0.1962), t = Vector3.new(0.582, 0.6562, 0.7366), f = Vector3.new(0.0001, 5.9761, -0.1864), e = Vector3.new(0.95, 0.95, 0.95), r = "Head" },
+		RepereO = { c = Vector3.new(0, 0, 0), t = Vector3.new(0.2, 0.2, 0.2), f = Vector3.new(0, 0, 0), e = Vector3.new(1, 1, 1), r = "" },
+		RepereX = { c = Vector3.new(12, 0, 0), t = Vector3.new(0.2, 0.2, 0.2), f = Vector3.new(12, 0, 0), e = Vector3.new(1, 1, 1), r = "" },
+		RepereY = { c = Vector3.new(0, 12, 0), t = Vector3.new(0.2, 0.2, 0.2), f = Vector3.new(0, 12, 0), e = Vector3.new(1, 1, 1), r = "" },
+		RepereZ = { c = Vector3.new(0, 0, 12), t = Vector3.new(0.2, 0.2, 0.2), f = Vector3.new(0, 0, 12), e = Vector3.new(1, 1, 1), r = "" },
 	},
 	joints = {
-		Neck = Vector3.new(-0, 5.1365, -0.051),
-		Waist = Vector3.new(0, 3.5458, 0.0861),
-		Root = Vector3.new(-0, 3.2538, -0.0229),
-		LeftShoulder = Vector3.new(-0.6964, 4.7854, -0.0727),
-		LeftElbow = Vector3.new(-0.8632, 3.9273, -0.0727),
-		LeftHip = Vector3.new(-0.3732, 3.2338, 0.0131),
-		LeftKnee = Vector3.new(-0.4486, 1.7941, 0.0131),
-		LeftAnkle = Vector3.new(-0.4891, 0.2467, 0.044),
-		LeftWrist = Vector3.new(-0.9832, 3.0398, -0.2893),
-		RightShoulder = Vector3.new(0.6964, 4.7854, -0.0727),
-		RightElbow = Vector3.new(0.8632, 3.9273, -0.0727),
-		RightHip = Vector3.new(0.3732, 3.2338, 0.0131),
-		RightKnee = Vector3.new(0.4486, 1.7941, 0.0131),
-		RightAnkle = Vector3.new(0.4891, 0.2467, 0.044),
-		RightWrist = Vector3.new(0.9832, 3.0398, -0.2893),
-		sol = Vector3.new(-0, 0, -0),
+		Neck = Vector3.new(0, 5.379, -0.0484),
+		Waist = Vector3.new(0, 3.7883, 0.0861),
+		Root = Vector3.new(0, 3.4963, -0.0229),
+		LeftShoulder = Vector3.new(-0.632, 5.0279, -0.0691),
+		LeftElbow = Vector3.new(-0.7821, 4.2127, -0.0691),
+		LeftHip = Vector3.new(-0.3545, 3.4763, 0.0131),
+		LeftKnee = Vector3.new(-0.4262, 1.9197, 0.0131),
+		LeftAnkle = Vector3.new(-0.4646, 0.2467, 0.044),
+		LeftWrist = Vector3.new(-0.8901, 3.3696, -0.2748),
+		RightShoulder = Vector3.new(0.632, 5.0279, -0.0691),
+		RightElbow = Vector3.new(0.7821, 4.2127, -0.0691),
+		RightHip = Vector3.new(0.3545, 3.4763, 0.0131),
+		RightKnee = Vector3.new(0.4262, 1.9197, 0.0131),
+		RightAnkle = Vector3.new(0.4646, 0.2467, 0.044),
+		RightWrist = Vector3.new(0.8901, 3.3696, -0.2748),
+		sol = Vector3.new(0, 0, 0),
 	},
 }
 ]]></string>
@@ -4070,6 +4080,9 @@ function Equipes.robot(i)
 	end
 	m.Parent = workspace
 	pcall(function()
+		if Corps.pret() then
+			return -- chaque téléphone anime les corps lui-même (Allure, Gestes)
+		end
 		local a = h:FindFirstChildOfClass("Animator") or Instance.new("Animator")
 		a.Parent = h
 		local function piste(id)
@@ -6580,6 +6593,156 @@ return Stade
         </Properties>
         <Item class="ModuleScript" referent="257">
           <Properties>
+            <string name="Name">Allure</string>
+            <string name="Source"><![CDATA[-- La course des footballeurs, calculée : foulée, bras, buste, et les pieds toujours posés sur l'herbe.
+local J = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Modele")).joints
+local Allure = {}
+local RAD = math.pi / 180
+-- Une foulée complète d'une jambe : { instant, angle }. 0 : le pied se pose ; puis il pousse, remonte et revient
+local COURSE = {
+	hanche = { { 0, 33 }, { 0.13, 6 }, { 0.29, -30 }, { 0.42, -20 }, { 0.6, 26 }, { 0.76, 56 }, { 0.88, 46 } },
+	genou = { { 0, -14 }, { 0.13, -36 }, { 0.29, -14 }, { 0.42, -72 }, { 0.58, -112 }, { 0.76, -74 }, { 0.9, -20 } },
+	pied = { { 0, 6 }, { 0.15, 16 }, { 0.3, -28 }, { 0.5, -18 }, { 0.75, 4 }, { 0.9, 6 } },
+}
+local MARCHE = {
+	hanche = { { 0, 23 }, { 0.3, 1 }, { 0.58, -19 }, { 0.7, -6 }, { 0.85, 24 } },
+	genou = { { 0, -4 }, { 0.14, -15 }, { 0.36, -6 }, { 0.56, -22 }, { 0.72, -58 }, { 0.88, -18 } },
+	pied = { { 0, 4 }, { 0.12, -3 }, { 0.4, 9 }, { 0.6, -18 }, { 0.75, 0 } },
+}
+-- Courbe douce qui boucle, mise en table une fois pour toutes
+local N = 64
+local function tabler(l)
+	local t, n = {}, #l
+	for i = 0, N - 1 do
+		local x, k = i / N, 1
+		for j = 1, n do
+			if l[j][1] <= x then
+				k = j
+			end
+		end
+		local function p(j)
+			local q = (j - 1) % n + 1
+			return l[q][1] + math.floor((j - 1) / n), l[q][2]
+		end
+		local x0, y0 = p(k - 1)
+		local x1, y1 = p(k)
+		local x2, y2 = p(k + 1)
+		local x3, y3 = p(k + 2)
+		local h, u = x2 - x1, (x - x1) / (x2 - x1)
+		local m1, m2 = (y2 - y0) / (x2 - x0) * h, (y3 - y1) / (x3 - x1) * h
+		local u2, u3 = u * u, u * u * u
+		t[i] = (2 * u3 - 3 * u2 + 1) * y1 + (u3 - 2 * u2 + u) * m1 + (3 * u2 - 2 * u3) * y2 + (u3 - u2) * m2
+	end
+	return t
+end
+for _, a in { COURSE, MARCHE } do
+	for nom, l in a do
+		a[nom] = tabler(l)
+	end
+end
+local function lire(t, phase)
+	local x = phase % 1 * N
+	local i = math.floor(x)
+	return t[i] + (t[(i + 1) % N] - t[i]) * (x - i)
+end
+-- Longueur d'une foulée complète (deux pas) selon la vitesse, en studs
+function Allure.foulee(v)
+	return math.clamp(2.6 + v * 0.5, 3.2, 12.2)
+end
+-- `v` : vitesse, `av` et `lat` : part vers l'avant et vers la droite (-1 à 1), `phase` : où en est la foulée, `t` : le temps, `garde` : 0 à 1, jambes fléchies
+function Allure.pose(v, av, lat, phase, t, garde)
+	local bouge = math.clamp(v / 2.5, 0, 1)
+	local k = math.clamp((v - 5) / 7, 0, 1) -- 0 : marche, 1 : course
+	k = k * k * (3 - 2 * k)
+	local vite = math.clamp((v - 13) / 8, 0, 1)
+	local ampli = bouge * (if av < -0.3 then 0.62 else 0.55 + 0.45 * math.abs(av)) * (1 - 0.28 * k * (1 - vite))
+	local souffle = math.sin(t * 2.1)
+	local calme = 1 - bouge
+	local fl = calme * (9 + 17 * garde) -- flexion à l'arrêt
+	local pose = {}
+	for i = 1, 2 do
+		local c, s, ph = if i == 1 then "Right" else "Left", if i == 1 then 1 else -1, phase + (i - 1) * 0.5
+		local h = lire(MARCHE.hanche, ph) * (1 - k) + lire(COURSE.hanche, ph) * k
+		local g = lire(MARCHE.genou, ph) * (1 - k) + lire(COURSE.genou, ph) * k
+		local p = lire(MARCHE.pied, ph) * (1 - k) + lire(COURSE.pied, ph) * k
+		local ecart = math.sin(ph * 2 * math.pi) * lat * 20 * bouge
+		pose[c .. "Hip"] = { h * ampli + fl, 0, s * (calme * (3 + 6 * garde) - 1.5 * bouge) + ecart }
+		pose[c .. "Knee"] = { g * (0.35 * bouge + 0.65 * ampli) - fl * 1.9, 0, 0 }
+		pose[c .. "Ankle"] = { p * ampli + fl * 0.9, 0, 0 }
+		-- Le bras part à l'opposé de la jambe
+		local b = -math.sin((ph + 0.17) * 2 * math.pi)
+		local ampleur = (17 + 21 * k + 12 * vite) * bouge
+		pose[c .. "Shoulder"] = { b * ampleur - 7 * k + calme * (4 + souffle * 1.2 + 22 * garde), -s * 10 * k * math.max(0, b), s * (calme * (3 + 20 * garde) + 5 * k - 2) }
+		pose[c .. "Elbow"] = { calme * (14 + 26 * garde) + bouge * (16 + 58 * k + 8 * vite + b * (6 + 12 * k)), 0, 0 }
+	end
+	local tour = math.sin((phase + 0.17) * 2 * math.pi) * bouge
+	local pas = math.sin(phase * 4 * math.pi)
+	local pente = -(1.5 + 6 * k + 6 * vite) * bouge * (if av < -0.3 then -0.4 else 1)
+	pose.Root = { pente - calme * (2 + 8 * garde), tour * (4 + 3 * k), math.sin(phase * 2 * math.pi + 0.6) * (1.6 + 1.4 * k) * bouge }
+	pose.Waist = { -calme * (1 + souffle * 0.8 + 3 * garde) - 2 * k * bouge + pas * 1.2 * k, -tour * (8 + 8 * k), -math.sin(phase * 2 * math.pi + 0.6) * 1.6 * bouge }
+	pose.Neck = { -pente * 0.7 + calme * (3 + 9 * garde) - pas * 1 * k, tour * (4 + 5 * k), 0 }
+	-- Entre deux appuis, le corps vole un tout petit peu
+	local vol = 0
+	if k > 0 then
+		local u = phase % 0.5
+		if u > 0.3 then
+			vol = math.sin((u - 0.3) / 0.2 * math.pi) * 0.2 * k * bouge
+		end
+	end
+	return pose, vol
+end
+local TALON, POINTE, DESSOUS = 0.28, -0.62, -J.RightAnkle.Y
+local sin, cos = math.sin, math.cos
+-- On ne suit que la hauteur : (x, y, z) est la ligne « vers le haut » de la rotation, sans fabriquer de CFrame
+local function tourner(x, y, z, a)
+	if not a then
+		return x, y, z
+	end
+	local q = a[1] * RAD
+	local c, s = cos(q), sin(q)
+	y, z = y * c + z * s, z * c - y * s
+	if a[2] ~= 0 then
+		q = a[2] * RAD
+		c, s = cos(q), sin(q)
+		x, z = x * c - z * s, x * s + z * c
+	end
+	if a[3] ~= 0 then
+		q = a[3] * RAD
+		c, s = cos(q), sin(q)
+		x, y = x * c + y * s, y * c - x * s
+	end
+	return x, y, z
+end
+local OS = {}
+for i, c in { "Right", "Left" } do
+	local h, g, p = J[c .. "Hip"], J[c .. "Knee"], J[c .. "Ankle"]
+	OS[i] = { c .. "Hip", c .. "Knee", c .. "Ankle", h - J.Root, g - h, p - g }
+end
+-- De combien monter le bassin pour que la semelle la plus basse touche juste le sol
+function Allure.sol(pose)
+	local bas = math.huge
+	local rx, ry, rz = tourner(0, 1, 0, pose.Root)
+	for _, o in OS do
+		local d = o[4]
+		local haut = J.Root.Y + rx * d.X + ry * d.Y + rz * d.Z
+		local x, y, z = rx, ry, rz
+		for k = 1, 3 do
+			x, y, z = tourner(x, y, z, pose[o[k]])
+			local e = o[4 + k]
+			if e then
+				haut += x * e.X + y * e.Y + z * e.Z
+			end
+		end
+		bas = math.min(bas, haut + y * DESSOUS + math.min(z * TALON, z * POINTE))
+	end
+	return -bas
+end
+return Allure
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="258">
+          <Properties>
             <string name="Name">Ballon</string>
             <string name="Source"><![CDATA[-- Le ballon à l'écran : chaque téléphone le calcule lui-même entre deux frappes, donc jamais de saccade.
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
@@ -6715,7 +6878,7 @@ return Ballon
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="258">
+        <Item class="ModuleScript" referent="259">
           <Properties>
             <string name="Name">Camera</string>
             <string name="Source"><![CDATA[-- Caméra : loin derrière le joueur, posée ; le doigt la tourne ; vue télé ; tour du stade pour le menu et les buts.
@@ -6830,13 +6993,14 @@ return Camera
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="259">
+        <Item class="ModuleScript" referent="260">
           <Properties>
             <string name="Name">Gestes</string>
             <string name="Source"><![CDATA[-- Les gestes des footballeurs : articulations animées par-dessus la course.
 -- Chaque geste : { durée, { instant, { articulation = { x, y, z } en degrés, haut = montée en studs } }, ... }
+local Allure = require(script.Parent:WaitForChild("Allure"))
 local Gestes = {}
-local ARTICULATIONS = { Root = "LowerTorso", Waist = "UpperTorso", Neck = "Head", RightHip = "RightUpperLeg", LeftHip = "LeftUpperLeg", RightKnee = "RightLowerLeg", LeftKnee = "LeftLowerLeg", RightAnkle = "RightFoot", RightShoulder = "RightUpperArm", LeftShoulder = "LeftUpperArm", RightElbow = "RightLowerArm", LeftElbow = "LeftLowerArm" }
+local ARTICULATIONS = { Root = "LowerTorso", Waist = "UpperTorso", Neck = "Head", RightHip = "RightUpperLeg", LeftHip = "LeftUpperLeg", RightKnee = "RightLowerLeg", LeftKnee = "LeftLowerLeg", RightAnkle = "RightFoot", LeftAnkle = "LeftFoot", RightShoulder = "RightUpperArm", LeftShoulder = "LeftUpperArm", RightElbow = "RightLowerArm", LeftElbow = "LeftLowerArm" }
 Gestes.Liste = {
 	Tir = { 0.62, { 0.09, { RightHip = { -55, 0, 0 }, RightKnee = { -75, 0, 0 }, Waist = { 8, -22, 0 }, LeftShoulder = { 40, 0, -60 }, RightShoulder = { -40, 0, 20 }, Root = { 8, 0, 0 } } }, { 0.2, { RightHip = { 85, 0, 0 }, RightKnee = { -8, 0, 0 }, Waist = { -16, 26, 0 }, LeftShoulder = { -40, 0, -50 }, RightShoulder = { 50, 0, 30 }, Root = { 12, 0, 0 }, haut = 0.25 } }, { 0.36, { RightHip = { 60, 0, 0 }, RightKnee = { -25, 0, 0 }, Waist = { -8, 14, 0 }, LeftShoulder = { -20, 0, -30 } } } },
 	Passe = { 0.42, { 0.07, { RightHip = { -30, 25, 0 }, RightKnee = { -40, 0, 0 }, Waist = { 0, -10, 0 } } }, { 0.16, { RightHip = { 45, 35, 0 }, RightKnee = { -8, 0, 0 }, Waist = { -6, 10, 0 }, LeftShoulder = { 10, 0, -30 } } } },
@@ -6862,7 +7026,7 @@ Gestes.Liste = {
 	Toupie = { 0.8, { 0.2, { RightShoulder = { -10, 0, 42 }, LeftShoulder = { 20, 0, -42 }, RightElbow = { 35, 0, 0 }, LeftElbow = { 30, 0, 0 }, Root = { -8, -190, -8 }, RightHip = { 24, 0, 0 }, RightKnee = { -50, 0, 0 }, LeftKnee = { -30, 0, 0 }, haut = -0.35 } }, { 0.4, { RightShoulder = { -10, 0, 42 }, LeftShoulder = { 20, 0, -42 }, RightElbow = { 35, 0, 0 }, LeftElbow = { 30, 0, 0 }, Root = { -10, -370, 8 }, LeftHip = { 24, 0, 0 }, LeftKnee = { -50, 0, 0 }, RightKnee = { -30, 0, 0 }, haut = -0.35 } }, { 0.6, { RightShoulder = { -10, 0, 42 }, LeftShoulder = { 20, 0, -42 }, RightElbow = { 35, 0, 0 }, LeftElbow = { 30, 0, 0 }, Root = { -8, -560, -8 }, RightHip = { 24, 0, 0 }, RightKnee = { -50, 0, 0 }, LeftKnee = { -30, 0, 0 }, haut = -0.3 } }, { 0.79, { RightShoulder = { -10, 0, 42 }, LeftShoulder = { 20, 0, -42 }, RightElbow = { 35, 0, 0 }, LeftElbow = { 30, 0, 0 }, Root = { 0, -720, 0 } } } },
 	ArcEnCiel = { 0.78, { 0.12, { RightShoulder = { -10, 0, 42 }, LeftShoulder = { 20, 0, -42 }, RightElbow = { 35, 0, 0 }, LeftElbow = { 30, 0, 0 }, Root = { -10, 0, 0 }, RightHip = { 30, 0, 0 }, RightKnee = { -20, 0, 0 }, LeftHip = { -12, 0, 0 }, LeftKnee = { -25, 0, 0 }, haut = -0.2 } }, { 0.28, { RightShoulder = { -40, 0, 55 }, LeftShoulder = { -40, 0, -55 }, RightElbow = { 35, 0, 0 }, LeftElbow = { 30, 0, 0 }, Root = { -26, 0, 0 }, Waist = { -10, 0, 0 }, RightHip = { -20, 0, 0 }, RightKnee = { -115, 0, 0 }, LeftHip = { -10, 0, 0 }, LeftKnee = { -105, 0, 0 }, haut = 1 } }, { 0.52, { RightShoulder = { -10, 0, 42 }, LeftShoulder = { 20, 0, -42 }, RightElbow = { 35, 0, 0 }, LeftElbow = { 30, 0, 0 }, Root = { -12, 0, 0 }, Neck = { 24, 0, 0 }, RightHip = { 40, 0, 0 }, RightKnee = { -40, 0, 0 } } } },
 	-- Frappes et passes spéciales
-	Puissant = { 0.95, { 0.16, { RightHip = { -78, 0, 8 }, RightKnee = { -105, 0, 0 }, LeftKnee = { -22, 0, 0 }, Waist = { 16, -34, 0 }, LeftShoulder = { 70, 0, -80 }, RightShoulder = { -62, 0, 40 }, Root = { 14, 0, 6 } } }, { 0.3, { RightHip = { 104, 0, 0 }, RightKnee = { -4, 0, 0 }, Waist = { -30, 38, 0 }, LeftShoulder = { -52, 0, -62 }, RightShoulder = { 74, 0, 34 }, Root = { 14, 0, 4 }, haut = 0.9 } }, { 0.55, { RightHip = { 72, 0, 0 }, RightKnee = { -20, 0, 0 }, Waist = { -22, 26, 0 }, LeftShoulder = { -40, 0, -50 }, RightShoulder = { 50, 0, 40 }, Root = { -8, 0, 0 }, haut = 0.2 } } },
+	Puissant = { 0.95, { 0.16, { RightHip = { -78, 0, 8 }, RightKnee = { -105, 0, 0 }, LeftKnee = { -22, 0, 0 }, Waist = { 16, -34, 0 }, LeftShoulder = { 70, 0, -80 }, RightShoulder = { -62, 0, 40 }, Root = { 14, 0, 6 } } }, { 0.3, { RightHip = { 104, 0, 0 }, RightKnee = { -4, 0, 0 }, Waist = { -30, 38, 0 }, LeftShoulder = { -52, 0, -62 }, RightShoulder = { 74, 0, 34 }, Root = { 14, 0, 4 }, haut = 0.3 } }, { 0.55, { RightHip = { 72, 0, 0 }, RightKnee = { -20, 0, 0 }, Waist = { -22, 26, 0 }, LeftShoulder = { -40, 0, -50 }, RightShoulder = { 50, 0, 40 }, Root = { -8, 0, 0 }, haut = 0.2 } } },
 	Enroule = { 0.7, { 0.12, { RightHip = { -42, 30, 18 }, RightKnee = { -70, 0, 0 }, Waist = { 6, -26, 0 }, LeftShoulder = { 30, 0, -74 }, RightShoulder = { -30, 0, 34 }, Root = { 2, 0, 14 } } }, { 0.26, { RightHip = { 62, 48, -18 }, RightKnee = { -14, 0, 0 }, Waist = { -10, 30, 0 }, LeftShoulder = { -20, 0, -70 }, RightShoulder = { 30, 0, 44 }, Root = { 4, 14, 12 }, haut = 0.15 } } },
 	Trivela = { 0.7, { 0.12, { RightHip = { -46, -25, -12 }, RightKnee = { -80, 0, 0 }, Waist = { 8, -14, 0 }, LeftShoulder = { 40, 0, -60 }, RightShoulder = { -40, 0, 26 }, Root = { 4, 0, -10 } } }, { 0.26, { RightHip = { 70, -46, 24 }, RightKnee = { -10, 0, 0 }, Waist = { -14, -20, 0 }, LeftShoulder = { -30, 0, -60 }, RightShoulder = { 40, 0, 60 }, Root = { 6, -10, -12 }, haut = 0.25 } } },
 	Pique = { 0.55, { 0.09, { RightHip = { -26, 0, 0 }, RightKnee = { -60, 0, 0 }, Waist = { 6, 0, 0 }, Root = { 6, 0, 0 } } }, { 0.2, { RightHip = { 38, 0, 0 }, RightKnee = { -46, 0, 0 }, Root = { 16, 0, 0 }, Waist = { 6, 0, 0 }, LeftShoulder = { -20, 0, -50 }, RightShoulder = { 20, 0, 50 } } } },
@@ -6903,8 +7067,6 @@ for _, n in { "Roulette", "Crochet", "Passement", "Croqueta", "Rateau", "FeinteF
 	MIROIR[n] = true
 end
 Gestes.Joies = { Bras = true, Genoux = true, Avion = true, Salto = true, Roi = true }
-local actifs = {} -- [modèle] = { geste, début, sens, joints = { [nom] = { articulation, origine } } }
-
 -- Une articulation bouge par C0 (Motor6D) ou par son attache (nouveaux avatars)
 local function lire(j)
 	if j:IsA("Motor6D") then
@@ -6926,66 +7088,39 @@ local function trouver(m)
 		local j = p and p:FindFirstChild(nom)
 		local o = j and lire(j)
 		if o then
-			l[nom] = { j, o }
+			l[nom] = { j, j:GetAttribute("Repos") or o }
 		end
 	end
 	return l
 end
--- Le poids du corps : on se penche dans les virages, en avant au démarrage, en arrière au freinage
-local allures = setmetatable({}, { __mode = "k" })
-function Gestes.redresser(m)
-	local a = allures[m]
-	if a then
-		if a.j and a.j.Parent then
-			ecrire(a.j, a.o)
+local corps = setmetatable({}, { __mode = "k" }) -- [modèle] = articulations, vitesse, foulée, geste en cours
+local function connaitre(m)
+	local e = corps[m]
+	if not e then
+		local r = m:FindFirstChild("HumanoidRootPart")
+		if not r then
+			return nil
 		end
-		allures[m] = nil
+		e = { joints = trouver(m), r = r, p = r.CFrame.Position, v = Vector3.zero, a = Vector3.zero, x = 0, z = 0, phase = math.random(), t = math.random() * 9, tete = 0, attente = 0, garde = 0, vu = 0 }
+		corps[m] = e
 	end
+	return e
 end
-function Gestes.pencher(m, dt)
-	local r = m:FindFirstChild("HumanoidRootPart")
-	if not r or actifs[m] or dt <= 0 then
-		return
-	end
-	local a, ici = allures[m], r.CFrame.Position
-	if not a then
-		local p = m:FindFirstChild("LowerTorso")
-		local j = p and p:FindFirstChild("Root")
-		local o = j and lire(j)
-		if o then
-			allures[m] = { j = j, o = o, p = ici, v = Vector3.zero, a = Vector3.zero, x = 0, z = 0 }
-		end
-		return
-	end
-	local d = (ici - a.p) * Vector3.new(1, 0, 1)
-	a.p = ici
-	if d.Magnitude > 4 then -- replacé d'un coup : on repart droit
-		a.v, a.a = Vector3.zero, Vector3.zero
-		return
-	end
-	local v = a.v:Lerp(d / dt, math.min(1, dt * 9))
-	a.a = a.a:Lerp((v - a.v) / dt, math.min(1, dt * 5))
-	a.v = v
-	local l = r.CFrame:VectorToObjectSpace(a.a)
-	local k = math.min(1, dt * 8)
-	a.x += (math.clamp(l.Z * 0.42, -13, 12) - math.clamp(v.Magnitude - 16, 0, 6) - a.x) * k
-	a.z += (math.clamp(-l.X * 0.5, -17, 17) - a.z) * k
-	if math.abs(a.x - (a.ex or 99)) + math.abs(a.z - (a.ez or 99)) > 0.6 then
-		a.ex, a.ez = a.x, a.z
-		ecrire(a.j, a.o * CFrame.Angles(math.rad(a.x), 0, math.rad(a.z)))
+-- Oublie le geste en cours
+function Gestes.redresser(m)
+	local e = corps[m]
+	if e then
+		e.nom, e.sortie = nil, nil
 	end
 end
 function Gestes.jouer(m, nom, sens)
 	if not m or not (Gestes.Liste[nom] or nom == "Plongeon") then
 		return
 	end
-	local e = actifs[m]
-	Gestes.redresser(m)
-	if not e then
-		e = { joints = trouver(m) }
-		actifs[m] = e
+	local e = connaitre(m)
+	if e then
+		e.nom, e.debut, e.sens, e.sortie, e.attente = nom, os.clock(), sens, nil, 99
 	end
-	e.nom, e.debut, e.sens = nom, os.clock(), sens
 end
 local function doux(x)
 	x = math.clamp(x, 0, 1)
@@ -7041,36 +7176,144 @@ function Gestes.pose(nom, t, cote)
 	return pose
 end
 local RAD = math.pi / 180
-function Gestes.image()
-	local t = os.clock()
-	for m, e in actifs do
-		if not m.Parent then
-			actifs[m] = nil
-			continue
+local JAMBES = { "RightHip", "LeftHip", "RightKnee", "LeftKnee", "RightAnkle", "LeftAnkle" }
+local NUL = { 0, 0, 0 }
+-- Pose complète : la course, puis le geste par-dessus, qui la remplace au lieu de s'y ajouter
+local function meler(base, vol, g, w)
+	local jambes = false
+	for _, n in JAMBES do
+		jambes = jambes or g[n] ~= nil
+	end
+	for n in ARTICULATIONS do
+		local a = g[n]
+		if not a and jambes and table.find(JAMBES, n) then
+			a = NUL
 		end
-		local pose = Gestes.pose(e.nom, t - e.debut, e.sens or 1)
-		for nom, j in e.joints do
-			if not j[1].Parent then
-				actifs[m] = nil
-				break
+		if a then
+			local b = base[n] or NUL
+			base[n] = { b[1] + (a[1] - b[1]) * w, b[2] + (a[2] - b[2]) * w, b[3] + (a[3] - b[3]) * w }
+		end
+	end
+	local haut = g.haut or 0
+	local libre = doux((math.abs(haut) - 0.35) / 0.4) * w -- saut, chute : la hauteur est voulue ; sinon les pieds touchent le sol
+	return Allure.sol(base) * (1 - libre) + haut * libre + vol * (1 - w)
+end
+-- Anime un joueur ; `vise` : ce qu'il regarde, `loin` : on saute des images
+function Gestes.vivre(m, dt, vise, loin, garde)
+	local e = connaitre(m)
+	if not e or dt <= 0 then
+		return
+	end
+	e.attente += 1
+	e.vu += dt
+	if e.attente < (loin or 1) and not e.nom then
+		return
+	end
+	dt, e.vu, e.attente = e.vu, 0, 0
+	local cf = e.r.CFrame
+	local d = (cf.Position - e.p) * Vector3.new(1, 0, 1)
+	e.p = cf.Position
+	if d.Magnitude > 3 + 60 * dt then -- replacé d'un coup
+		e.v, e.a, d = Vector3.zero, Vector3.zero, Vector3.zero
+	end
+	local v = e.v:Lerp(d / dt, math.min(1, dt * 10))
+	e.a = e.a:Lerp((v - e.v) / dt, math.min(1, dt * 5))
+	e.v = v
+	local allure = v.Magnitude
+	local l = cf:VectorToObjectSpace(v)
+	local av, lat = 1, 0
+	if allure > 0.4 then
+		av, lat = -l.Z / allure, l.X / allure
+	end
+	e.t += dt
+	e.phase += dt * allure / Allure.foulee(allure) * (if av < -0.3 then -1.5 else 1)
+	e.garde += ((garde or 0) - e.garde) * math.min(1, dt * 5)
+	local pose, vol = Allure.pose(allure, av, lat, e.phase, e.t, e.garde)
+	-- Le poids du corps : on se penche dans les virages, en avant au démarrage, en arrière au freinage
+	local ac = cf:VectorToObjectSpace(e.a)
+	local k = math.min(1, dt * 8)
+	e.x += (math.clamp(ac.Z * 0.36, -11, 10) - e.x) * k
+	e.z += (math.clamp(-ac.X * 0.5, -16, 16) - e.z) * k
+	pose.Root[1] += e.x
+	pose.Root[3] += e.z
+	-- Les yeux sur le ballon
+	local angle = 0
+	if vise then
+		local q = cf:PointToObjectSpace(vise)
+		angle = math.deg(math.atan2(-q.X, -q.Z))
+		angle = if math.abs(angle) > 125 then 0 else math.clamp(angle, -58, 58)
+	end
+	e.tete += (angle - e.tete) * math.min(1, dt * 6)
+	pose.Neck[2] += e.tete * 0.72
+	pose.Waist[2] += e.tete * 0.2
+	local haut
+	if e.nom then
+		local u = os.clock() - e.debut
+		local g = Gestes.pose(e.nom, u, e.sens or 1)
+		if g then
+			e.dernier = g
+			haut = meler(pose, vol, g, doux(u / 0.08))
+		else
+			e.nom = nil
+			if e.dernier then -- fin du geste : retour en douceur à la course
+				for n, a in e.dernier do
+					if n ~= "haut" then
+						e.dernier[n] = { (a[1] + 180) % 360 - 180, (a[2] + 180) % 360 - 180, (a[3] + 180) % 360 - 180 }
+					end
+				end
+				e.sortie, e.debut = e.dernier, os.clock()
 			end
-			local a = pose and pose[nom]
-			local cf = j[2]
-			if nom == "Root" and pose then
-				cf = cf + Vector3.new(0, pose.haut or 0, 0)
+		end
+	end
+	if e.sortie then
+		local w = 1 - doux((os.clock() - e.debut) / 0.18)
+		if w > 0 then
+			haut = meler(pose, vol, e.sortie, w)
+		else
+			e.sortie = nil
+		end
+	end
+	haut = haut or Allure.sol(pose) + vol
+	for nom, j in e.joints do
+		if not j[1].Parent then
+			corps[m] = nil
+			return
+		end
+		local a, o = pose[nom], j[2]
+		if nom == "Root" then
+			o += Vector3.new(0, haut, 0)
+		end
+		ecrire(j[1], if a then o * CFrame.Angles(a[1] * RAD, a[2] * RAD, a[3] * RAD) else o)
+	end
+end
+-- Pour les mannequins des menus : un geste seul, ou debout qui respire
+function Gestes.montrer(nom, u, t)
+	local pose = Allure.pose(0, 1, 0, 0, t, 0)
+	local g = Gestes.pose(nom, u, 1)
+	pose.haut = if g then meler(pose, 0, g, doux(u / 0.08) * doux((Gestes.Liste[nom][1] - u) / 0.12)) else Allure.sol(pose)
+	return pose
+end
+-- Les animations toutes faites de Roblox ne doivent pas s'ajouter aux nôtres
+function Gestes.taire(m)
+	local h = m:FindFirstChildOfClass("Humanoid")
+	local a = h and h:FindFirstChildOfClass("Animator")
+	local s = m:FindFirstChild("Animate")
+	if s and s:IsA("LocalScript") then
+		s.Enabled = false
+	end
+	if a then
+		pcall(function()
+			for _, p in a:GetPlayingAnimationTracks() do
+				p:Stop(0)
 			end
-			ecrire(j[1], if a then cf * CFrame.Angles(a[1] * RAD, a[2] * RAD, a[3] * RAD) else cf)
-		end
-		if not pose then
-			actifs[m] = nil
-		end
+		end)
 	end
 end
 return Gestes
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="260">
+        <Item class="ModuleScript" referent="261">
           <Properties>
             <string name="Name">Interface</string>
             <string name="Source"><![CDATA[-- Pendant le match : tableau d'affichage, radar, boutons, jauges, annonces.
@@ -7562,7 +7805,7 @@ return I
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="261">
+        <Item class="ModuleScript" referent="262">
           <Properties>
             <string name="Name">Menu</string>
             <string name="Source"><![CDATA[-- Menu d'avant-match : ligue, club, poste ; entraînement, boutique, progression, aide.
@@ -8317,7 +8560,7 @@ function Menu.image(t) -- les modèles 3D tournent doucement
 		local nom, g = articleVu.id, Dribbles.parId[articleVu.id]
 		local dur = Gestes.Liste[nom][1]
 		local u = t % (dur + 0.9)
-		Corps.poser(danseur, Gestes.pose(nom, u, 1))
+		Corps.poser(danseur, Gestes.montrer(nom, u, t))
 		balleG.Transparency = if g then 0 else 1
 		if g then
 			local k = math.clamp(u / dur, 0, 1)
@@ -8350,7 +8593,7 @@ return Menu
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="262">
+        <Item class="LocalScript" referent="263">
           <Properties>
             <string name="Name">Principal</string>
             <string name="Source"><![CDATA[-- Le téléphone du joueur : déplacements, tirs visés, caméra, sons, annonces.
@@ -9333,6 +9576,31 @@ RunService:BindToRenderStep("Courir", Enum.RenderPriority.Input.Value + 1, funct
 	h:Move(if elan.Magnitude > 0.5 then elan.Unit else Vector3.zero, false)
 end)
 
+------------------------------------------------ les corps : tous ceux qui sont debout, animés ici
+local vivants, prochainAppel = {}, 0
+local function animer(t, dt)
+	if t > prochainAppel then
+		prochainAppel, vivants = t + 0.5, {}
+		for _, m in workspace:GetChildren() do
+			if m:FindFirstChild("Tenue") and m:FindFirstChild("HumanoidRootPart") and not m:GetAttribute("Assis") and m.Name ~= "Double" then
+				table.insert(vivants, m)
+				Gestes.taire(m)
+			end
+		end
+	end
+	local oeil, regard = cam.CFrame.Position, cam.CFrame.LookVector
+	for _, m in vivants do
+		local r = m.Parent and m:FindFirstChild("HumanoidRootPart")
+		if r then
+			local d = r.CFrame.Position - oeil
+			local n = d.Magnitude
+			local num = m:GetAttribute("Num")
+			local gb = (num == 1 or num == Config.Joueurs + 1) and (Ballon.p - r.CFrame.Position).Magnitude < 110
+			Gestes.vivre(m, dt, Ballon.p, if n > 20 and d.Unit:Dot(regard) < 0.3 then 6 elseif n > 200 then 4 elseif n > 100 then 2 else 1, if gb then 1 else 0)
+		end
+	end
+end
+
 ------------------------------------------------ chaque image
 local vue = Vector2.zero
 local debutPresentation = nil
@@ -9354,15 +9622,8 @@ RunService.RenderStepped:Connect(function(dt)
 		Ballon.image(dt, corps)
 		Ralenti.enregistrer(corps)
 	end
-	Gestes.image()
 	if not Ralenti.actif then
-		for id = 1, 2 * Config.Joueurs do
-			local m = corps(id)
-			local r = m and m:FindFirstChild("HumanoidRootPart")
-			if r and (r.CFrame.Position - cam.CFrame.Position).Magnitude < 130 then
-				Gestes.pencher(m, dt)
-			end
-		end
+		animer(t, dt)
 	end
 	alleger(t, dt)
 	ambiance(t, dt)
@@ -9505,7 +9766,7 @@ moi:SetAttribute("InterfacePrete", true)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="263">
+        <Item class="ModuleScript" referent="264">
           <Properties>
             <string name="Name">Ralenti</string>
             <string name="Source"><![CDATA[-- Le ralenti des buts : les cinq dernières secondes, rejouées avec des doubles des joueurs.
@@ -9567,14 +9828,7 @@ local function doubler(m)
 	local h = c:FindFirstChildOfClass("Humanoid")
 	h.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 	c.Parent = workspace
-	local piste
-	pcall(function()
-		local a = Instance.new("Animation")
-		a.AnimationId = "rbxassetid://913376220"
-		piste = (h:FindFirstChildOfClass("Animator") or h):LoadAnimation(a)
-		piste.Looped = true
-	end)
-	return { m = c, piste = piste }
+	return { m = c }
 end
 -- Rejoue jusqu'à `fin` (heure du but). `encore()` devient faux si la partie reprend. Rend la main quand c'est fini.
 function Ralenti.jouer(but, corps, encore, but3d)
@@ -9603,7 +9857,6 @@ function Ralenti.jouer(but, corps, encore, but3d)
 		local t = math.max(film[1].t, but - 3.4)
 		local fin = math.min(film[#film].t, but + 0.7)
 		local k, cote = 1, if but3d.X >= 0 then 1 else -1
-		local avant = {}
 		while t < fin and encore() do
 			local dt = task.wait()
 			local lent = if t > but - 1.1 then 0.34 else 0.72
@@ -9619,16 +9872,7 @@ function Ralenti.jouer(but, corps, encore, but3d)
 				if x and y then
 					local ici = x:Lerp(y, u)
 					d.m:PivotTo(ici)
-					local v = if avant[id] then (ici.Position - avant[id]).Magnitude / math.max(0.001, dt) else 0
-					avant[id] = ici.Position
-					if d.piste then
-						if v > 1.5 and not d.piste.IsPlaying then
-							d.piste:Play()
-						elseif v <= 1.5 then
-							d.piste:Stop()
-						end
-						d.piste:AdjustSpeed(math.max(0.2, v / 21))
-					end
+					Gestes.vivre(d.m, dt * lent, a.b)
 				end
 			end
 			for _, g in actes do
@@ -9664,7 +9908,7 @@ return Ralenti
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="264">
+        <Item class="ModuleScript" referent="265">
           <Properties>
             <string name="Name">Style</string>
             <string name="Source"><![CDATA[-- Identité visuelle : habillage d'une chaîne sportive. Noir encre, blanc, un seul vert ; lettres hautes, angles nets.
@@ -9796,7 +10040,7 @@ return Style
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="265">
+  <Item class="Workspace" referent="266">
     <Properties>
       <string name="Name">Workspace</string>
       <Vector3 name="GlobalWind">
@@ -9807,7 +10051,7 @@ return Style
       <bool name="NeedsPivotMigration">false</bool>
       <bool name="StreamingEnabled">false</bool>
     </Properties>
-    <Item class="Terrain" referent="266">
+    <Item class="Terrain" referent="267">
       <Properties>
         <string name="Name">Terrain</string>
         <bool name="Decoration">false</bool>

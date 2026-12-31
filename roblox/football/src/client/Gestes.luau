@@ -1,7 +1,8 @@
 -- Les gestes des footballeurs : articulations animées par-dessus la course.
 -- Chaque geste : { durée, { instant, { articulation = { x, y, z } en degrés, haut = montée en studs } }, ... }
+local Allure = require(script.Parent:WaitForChild("Allure"))
 local Gestes = {}
-local ARTICULATIONS = { Root = "LowerTorso", Waist = "UpperTorso", Neck = "Head", RightHip = "RightUpperLeg", LeftHip = "LeftUpperLeg", RightKnee = "RightLowerLeg", LeftKnee = "LeftLowerLeg", RightAnkle = "RightFoot", RightShoulder = "RightUpperArm", LeftShoulder = "LeftUpperArm", RightElbow = "RightLowerArm", LeftElbow = "LeftLowerArm" }
+local ARTICULATIONS = { Root = "LowerTorso", Waist = "UpperTorso", Neck = "Head", RightHip = "RightUpperLeg", LeftHip = "LeftUpperLeg", RightKnee = "RightLowerLeg", LeftKnee = "LeftLowerLeg", RightAnkle = "RightFoot", LeftAnkle = "LeftFoot", RightShoulder = "RightUpperArm", LeftShoulder = "LeftUpperArm", RightElbow = "RightLowerArm", LeftElbow = "LeftLowerArm" }
 Gestes.Liste = {
 	Tir = { 0.62, { 0.09, { RightHip = { -55, 0, 0 }, RightKnee = { -75, 0, 0 }, Waist = { 8, -22, 0 }, LeftShoulder = { 40, 0, -60 }, RightShoulder = { -40, 0, 20 }, Root = { 8, 0, 0 } } }, { 0.2, { RightHip = { 85, 0, 0 }, RightKnee = { -8, 0, 0 }, Waist = { -16, 26, 0 }, LeftShoulder = { -40, 0, -50 }, RightShoulder = { 50, 0, 30 }, Root = { 12, 0, 0 }, haut = 0.25 } }, { 0.36, { RightHip = { 60, 0, 0 }, RightKnee = { -25, 0, 0 }, Waist = { -8, 14, 0 }, LeftShoulder = { -20, 0, -30 } } } },
 	Passe = { 0.42, { 0.07, { RightHip = { -30, 25, 0 }, RightKnee = { -40, 0, 0 }, Waist = { 0, -10, 0 } } }, { 0.16, { RightHip = { 45, 35, 0 }, RightKnee = { -8, 0, 0 }, Waist = { -6, 10, 0 }, LeftShoulder = { 10, 0, -30 } } } },
@@ -27,7 +28,7 @@ Gestes.Liste = {
 	Toupie = { 0.8, { 0.2, { RightShoulder = { -10, 0, 42 }, LeftShoulder = { 20, 0, -42 }, RightElbow = { 35, 0, 0 }, LeftElbow = { 30, 0, 0 }, Root = { -8, -190, -8 }, RightHip = { 24, 0, 0 }, RightKnee = { -50, 0, 0 }, LeftKnee = { -30, 0, 0 }, haut = -0.35 } }, { 0.4, { RightShoulder = { -10, 0, 42 }, LeftShoulder = { 20, 0, -42 }, RightElbow = { 35, 0, 0 }, LeftElbow = { 30, 0, 0 }, Root = { -10, -370, 8 }, LeftHip = { 24, 0, 0 }, LeftKnee = { -50, 0, 0 }, RightKnee = { -30, 0, 0 }, haut = -0.35 } }, { 0.6, { RightShoulder = { -10, 0, 42 }, LeftShoulder = { 20, 0, -42 }, RightElbow = { 35, 0, 0 }, LeftElbow = { 30, 0, 0 }, Root = { -8, -560, -8 }, RightHip = { 24, 0, 0 }, RightKnee = { -50, 0, 0 }, LeftKnee = { -30, 0, 0 }, haut = -0.3 } }, { 0.79, { RightShoulder = { -10, 0, 42 }, LeftShoulder = { 20, 0, -42 }, RightElbow = { 35, 0, 0 }, LeftElbow = { 30, 0, 0 }, Root = { 0, -720, 0 } } } },
 	ArcEnCiel = { 0.78, { 0.12, { RightShoulder = { -10, 0, 42 }, LeftShoulder = { 20, 0, -42 }, RightElbow = { 35, 0, 0 }, LeftElbow = { 30, 0, 0 }, Root = { -10, 0, 0 }, RightHip = { 30, 0, 0 }, RightKnee = { -20, 0, 0 }, LeftHip = { -12, 0, 0 }, LeftKnee = { -25, 0, 0 }, haut = -0.2 } }, { 0.28, { RightShoulder = { -40, 0, 55 }, LeftShoulder = { -40, 0, -55 }, RightElbow = { 35, 0, 0 }, LeftElbow = { 30, 0, 0 }, Root = { -26, 0, 0 }, Waist = { -10, 0, 0 }, RightHip = { -20, 0, 0 }, RightKnee = { -115, 0, 0 }, LeftHip = { -10, 0, 0 }, LeftKnee = { -105, 0, 0 }, haut = 1 } }, { 0.52, { RightShoulder = { -10, 0, 42 }, LeftShoulder = { 20, 0, -42 }, RightElbow = { 35, 0, 0 }, LeftElbow = { 30, 0, 0 }, Root = { -12, 0, 0 }, Neck = { 24, 0, 0 }, RightHip = { 40, 0, 0 }, RightKnee = { -40, 0, 0 } } } },
 	-- Frappes et passes spéciales
-	Puissant = { 0.95, { 0.16, { RightHip = { -78, 0, 8 }, RightKnee = { -105, 0, 0 }, LeftKnee = { -22, 0, 0 }, Waist = { 16, -34, 0 }, LeftShoulder = { 70, 0, -80 }, RightShoulder = { -62, 0, 40 }, Root = { 14, 0, 6 } } }, { 0.3, { RightHip = { 104, 0, 0 }, RightKnee = { -4, 0, 0 }, Waist = { -30, 38, 0 }, LeftShoulder = { -52, 0, -62 }, RightShoulder = { 74, 0, 34 }, Root = { 14, 0, 4 }, haut = 0.9 } }, { 0.55, { RightHip = { 72, 0, 0 }, RightKnee = { -20, 0, 0 }, Waist = { -22, 26, 0 }, LeftShoulder = { -40, 0, -50 }, RightShoulder = { 50, 0, 40 }, Root = { -8, 0, 0 }, haut = 0.2 } } },
+	Puissant = { 0.95, { 0.16, { RightHip = { -78, 0, 8 }, RightKnee = { -105, 0, 0 }, LeftKnee = { -22, 0, 0 }, Waist = { 16, -34, 0 }, LeftShoulder = { 70, 0, -80 }, RightShoulder = { -62, 0, 40 }, Root = { 14, 0, 6 } } }, { 0.3, { RightHip = { 104, 0, 0 }, RightKnee = { -4, 0, 0 }, Waist = { -30, 38, 0 }, LeftShoulder = { -52, 0, -62 }, RightShoulder = { 74, 0, 34 }, Root = { 14, 0, 4 }, haut = 0.3 } }, { 0.55, { RightHip = { 72, 0, 0 }, RightKnee = { -20, 0, 0 }, Waist = { -22, 26, 0 }, LeftShoulder = { -40, 0, -50 }, RightShoulder = { 50, 0, 40 }, Root = { -8, 0, 0 }, haut = 0.2 } } },
 	Enroule = { 0.7, { 0.12, { RightHip = { -42, 30, 18 }, RightKnee = { -70, 0, 0 }, Waist = { 6, -26, 0 }, LeftShoulder = { 30, 0, -74 }, RightShoulder = { -30, 0, 34 }, Root = { 2, 0, 14 } } }, { 0.26, { RightHip = { 62, 48, -18 }, RightKnee = { -14, 0, 0 }, Waist = { -10, 30, 0 }, LeftShoulder = { -20, 0, -70 }, RightShoulder = { 30, 0, 44 }, Root = { 4, 14, 12 }, haut = 0.15 } } },
 	Trivela = { 0.7, { 0.12, { RightHip = { -46, -25, -12 }, RightKnee = { -80, 0, 0 }, Waist = { 8, -14, 0 }, LeftShoulder = { 40, 0, -60 }, RightShoulder = { -40, 0, 26 }, Root = { 4, 0, -10 } } }, { 0.26, { RightHip = { 70, -46, 24 }, RightKnee = { -10, 0, 0 }, Waist = { -14, -20, 0 }, LeftShoulder = { -30, 0, -60 }, RightShoulder = { 40, 0, 60 }, Root = { 6, -10, -12 }, haut = 0.25 } } },
 	Pique = { 0.55, { 0.09, { RightHip = { -26, 0, 0 }, RightKnee = { -60, 0, 0 }, Waist = { 6, 0, 0 }, Root = { 6, 0, 0 } } }, { 0.2, { RightHip = { 38, 0, 0 }, RightKnee = { -46, 0, 0 }, Root = { 16, 0, 0 }, Waist = { 6, 0, 0 }, LeftShoulder = { -20, 0, -50 }, RightShoulder = { 20, 0, 50 } } } },
@@ -68,8 +69,6 @@ for _, n in { "Roulette", "Crochet", "Passement", "Croqueta", "Rateau", "FeinteF
 	MIROIR[n] = true
 end
 Gestes.Joies = { Bras = true, Genoux = true, Avion = true, Salto = true, Roi = true }
-local actifs = {} -- [modèle] = { geste, début, sens, joints = { [nom] = { articulation, origine } } }
-
 -- Une articulation bouge par C0 (Motor6D) ou par son attache (nouveaux avatars)
 local function lire(j)
 	if j:IsA("Motor6D") then
@@ -91,66 +90,39 @@ local function trouver(m)
 		local j = p and p:FindFirstChild(nom)
 		local o = j and lire(j)
 		if o then
-			l[nom] = { j, o }
+			l[nom] = { j, j:GetAttribute("Repos") or o }
 		end
 	end
 	return l
 end
--- Le poids du corps : on se penche dans les virages, en avant au démarrage, en arrière au freinage
-local allures = setmetatable({}, { __mode = "k" })
-function Gestes.redresser(m)
-	local a = allures[m]
-	if a then
-		if a.j and a.j.Parent then
-			ecrire(a.j, a.o)
+local corps = setmetatable({}, { __mode = "k" }) -- [modèle] = articulations, vitesse, foulée, geste en cours
+local function connaitre(m)
+	local e = corps[m]
+	if not e then
+		local r = m:FindFirstChild("HumanoidRootPart")
+		if not r then
+			return nil
 		end
-		allures[m] = nil
+		e = { joints = trouver(m), r = r, p = r.CFrame.Position, v = Vector3.zero, a = Vector3.zero, x = 0, z = 0, phase = math.random(), t = math.random() * 9, tete = 0, attente = 0, garde = 0, vu = 0 }
+		corps[m] = e
 	end
+	return e
 end
-function Gestes.pencher(m, dt)
-	local r = m:FindFirstChild("HumanoidRootPart")
-	if not r or actifs[m] or dt <= 0 then
-		return
-	end
-	local a, ici = allures[m], r.CFrame.Position
-	if not a then
-		local p = m:FindFirstChild("LowerTorso")
-		local j = p and p:FindFirstChild("Root")
-		local o = j and lire(j)
-		if o then
-			allures[m] = { j = j, o = o, p = ici, v = Vector3.zero, a = Vector3.zero, x = 0, z = 0 }
-		end
-		return
-	end
-	local d = (ici - a.p) * Vector3.new(1, 0, 1)
-	a.p = ici
-	if d.Magnitude > 4 then -- replacé d'un coup : on repart droit
-		a.v, a.a = Vector3.zero, Vector3.zero
-		return
-	end
-	local v = a.v:Lerp(d / dt, math.min(1, dt * 9))
-	a.a = a.a:Lerp((v - a.v) / dt, math.min(1, dt * 5))
-	a.v = v
-	local l = r.CFrame:VectorToObjectSpace(a.a)
-	local k = math.min(1, dt * 8)
-	a.x += (math.clamp(l.Z * 0.42, -13, 12) - math.clamp(v.Magnitude - 16, 0, 6) - a.x) * k
-	a.z += (math.clamp(-l.X * 0.5, -17, 17) - a.z) * k
-	if math.abs(a.x - (a.ex or 99)) + math.abs(a.z - (a.ez or 99)) > 0.6 then
-		a.ex, a.ez = a.x, a.z
-		ecrire(a.j, a.o * CFrame.Angles(math.rad(a.x), 0, math.rad(a.z)))
+-- Oublie le geste en cours
+function Gestes.redresser(m)
+	local e = corps[m]
+	if e then
+		e.nom, e.sortie = nil, nil
 	end
 end
 function Gestes.jouer(m, nom, sens)
 	if not m or not (Gestes.Liste[nom] or nom == "Plongeon") then
 		return
 	end
-	local e = actifs[m]
-	Gestes.redresser(m)
-	if not e then
-		e = { joints = trouver(m) }
-		actifs[m] = e
+	local e = connaitre(m)
+	if e then
+		e.nom, e.debut, e.sens, e.sortie, e.attente = nom, os.clock(), sens, nil, 99
 	end
-	e.nom, e.debut, e.sens = nom, os.clock(), sens
 end
 local function doux(x)
 	x = math.clamp(x, 0, 1)
@@ -206,29 +178,137 @@ function Gestes.pose(nom, t, cote)
 	return pose
 end
 local RAD = math.pi / 180
-function Gestes.image()
-	local t = os.clock()
-	for m, e in actifs do
-		if not m.Parent then
-			actifs[m] = nil
-			continue
+local JAMBES = { "RightHip", "LeftHip", "RightKnee", "LeftKnee", "RightAnkle", "LeftAnkle" }
+local NUL = { 0, 0, 0 }
+-- Pose complète : la course, puis le geste par-dessus, qui la remplace au lieu de s'y ajouter
+local function meler(base, vol, g, w)
+	local jambes = false
+	for _, n in JAMBES do
+		jambes = jambes or g[n] ~= nil
+	end
+	for n in ARTICULATIONS do
+		local a = g[n]
+		if not a and jambes and table.find(JAMBES, n) then
+			a = NUL
 		end
-		local pose = Gestes.pose(e.nom, t - e.debut, e.sens or 1)
-		for nom, j in e.joints do
-			if not j[1].Parent then
-				actifs[m] = nil
-				break
+		if a then
+			local b = base[n] or NUL
+			base[n] = { b[1] + (a[1] - b[1]) * w, b[2] + (a[2] - b[2]) * w, b[3] + (a[3] - b[3]) * w }
+		end
+	end
+	local haut = g.haut or 0
+	local libre = doux((math.abs(haut) - 0.35) / 0.4) * w -- saut, chute : la hauteur est voulue ; sinon les pieds touchent le sol
+	return Allure.sol(base) * (1 - libre) + haut * libre + vol * (1 - w)
+end
+-- Anime un joueur ; `vise` : ce qu'il regarde, `loin` : on saute des images
+function Gestes.vivre(m, dt, vise, loin, garde)
+	local e = connaitre(m)
+	if not e or dt <= 0 then
+		return
+	end
+	e.attente += 1
+	e.vu += dt
+	if e.attente < (loin or 1) and not e.nom then
+		return
+	end
+	dt, e.vu, e.attente = e.vu, 0, 0
+	local cf = e.r.CFrame
+	local d = (cf.Position - e.p) * Vector3.new(1, 0, 1)
+	e.p = cf.Position
+	if d.Magnitude > 3 + 60 * dt then -- replacé d'un coup
+		e.v, e.a, d = Vector3.zero, Vector3.zero, Vector3.zero
+	end
+	local v = e.v:Lerp(d / dt, math.min(1, dt * 10))
+	e.a = e.a:Lerp((v - e.v) / dt, math.min(1, dt * 5))
+	e.v = v
+	local allure = v.Magnitude
+	local l = cf:VectorToObjectSpace(v)
+	local av, lat = 1, 0
+	if allure > 0.4 then
+		av, lat = -l.Z / allure, l.X / allure
+	end
+	e.t += dt
+	e.phase += dt * allure / Allure.foulee(allure) * (if av < -0.3 then -1.5 else 1)
+	e.garde += ((garde or 0) - e.garde) * math.min(1, dt * 5)
+	local pose, vol = Allure.pose(allure, av, lat, e.phase, e.t, e.garde)
+	-- Le poids du corps : on se penche dans les virages, en avant au démarrage, en arrière au freinage
+	local ac = cf:VectorToObjectSpace(e.a)
+	local k = math.min(1, dt * 8)
+	e.x += (math.clamp(ac.Z * 0.36, -11, 10) - e.x) * k
+	e.z += (math.clamp(-ac.X * 0.5, -16, 16) - e.z) * k
+	pose.Root[1] += e.x
+	pose.Root[3] += e.z
+	-- Les yeux sur le ballon
+	local angle = 0
+	if vise then
+		local q = cf:PointToObjectSpace(vise)
+		angle = math.deg(math.atan2(-q.X, -q.Z))
+		angle = if math.abs(angle) > 125 then 0 else math.clamp(angle, -58, 58)
+	end
+	e.tete += (angle - e.tete) * math.min(1, dt * 6)
+	pose.Neck[2] += e.tete * 0.72
+	pose.Waist[2] += e.tete * 0.2
+	local haut
+	if e.nom then
+		local u = os.clock() - e.debut
+		local g = Gestes.pose(e.nom, u, e.sens or 1)
+		if g then
+			e.dernier = g
+			haut = meler(pose, vol, g, doux(u / 0.08))
+		else
+			e.nom = nil
+			if e.dernier then -- fin du geste : retour en douceur à la course
+				for n, a in e.dernier do
+					if n ~= "haut" then
+						e.dernier[n] = { (a[1] + 180) % 360 - 180, (a[2] + 180) % 360 - 180, (a[3] + 180) % 360 - 180 }
+					end
+				end
+				e.sortie, e.debut = e.dernier, os.clock()
 			end
-			local a = pose and pose[nom]
-			local cf = j[2]
-			if nom == "Root" and pose then
-				cf = cf + Vector3.new(0, pose.haut or 0, 0)
+		end
+	end
+	if e.sortie then
+		local w = 1 - doux((os.clock() - e.debut) / 0.18)
+		if w > 0 then
+			haut = meler(pose, vol, e.sortie, w)
+		else
+			e.sortie = nil
+		end
+	end
+	haut = haut or Allure.sol(pose) + vol
+	for nom, j in e.joints do
+		if not j[1].Parent then
+			corps[m] = nil
+			return
+		end
+		local a, o = pose[nom], j[2]
+		if nom == "Root" then
+			o += Vector3.new(0, haut, 0)
+		end
+		ecrire(j[1], if a then o * CFrame.Angles(a[1] * RAD, a[2] * RAD, a[3] * RAD) else o)
+	end
+end
+-- Pour les mannequins des menus : un geste seul, ou debout qui respire
+function Gestes.montrer(nom, u, t)
+	local pose = Allure.pose(0, 1, 0, 0, t, 0)
+	local g = Gestes.pose(nom, u, 1)
+	pose.haut = if g then meler(pose, 0, g, doux(u / 0.08) * doux((Gestes.Liste[nom][1] - u) / 0.12)) else Allure.sol(pose)
+	return pose
+end
+-- Les animations toutes faites de Roblox ne doivent pas s'ajouter aux nôtres
+function Gestes.taire(m)
+	local h = m:FindFirstChildOfClass("Humanoid")
+	local a = h and h:FindFirstChildOfClass("Animator")
+	local s = m:FindFirstChild("Animate")
+	if s and s:IsA("LocalScript") then
+		s.Enabled = false
+	end
+	if a then
+		pcall(function()
+			for _, p in a:GetPlayingAnimationTracks() do
+				p:Stop(0)
 			end
-			ecrire(j[1], if a then cf * CFrame.Angles(a[1] * RAD, a[2] * RAD, a[3] * RAD) else cf)
-		end
-		if not pose then
-			actifs[m] = nil
-		end
+		end)
 	end
 end
 return Gestes
