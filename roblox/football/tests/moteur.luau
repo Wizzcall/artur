@@ -78,7 +78,7 @@ local function signalDe(inst, nom)
 	return e.s
 end
 T.signalDe = signalDe
-for _, x in { { "Instance", "AttributeChanged" }, { "Players", "PlayerAdded" }, { "Players", "PlayerRemoving" }, { "Player", "CharacterAdded" }, { "RemoteEvent", "OnServerEvent" }, { "RemoteEvent", "OnClientEvent" }, { "RunService", "Heartbeat" }, { "RunService", "RenderStepped" }, { "RunService", "PreSimulation" }, { "GuiButton", "Activated" }, { "GuiObject", "InputBegan" }, { "GuiObject", "InputChanged" }, { "GuiObject", "InputEnded" }, { "UserInputService", "InputBegan" }, { "UserInputService", "InputEnded" }, { "UserInputService", "InputChanged" }, { "Humanoid", "Running" }, { "Humanoid", "Died" }, { "DataModel", "Loaded" }, { "Instance", "AncestryChanged" }, { "MarketplaceService", "PromptGamePassPurchaseFinished" } } do
+for _, x in { { "Instance", "AttributeChanged" }, { "Players", "PlayerAdded" }, { "Players", "PlayerRemoving" }, { "Player", "CharacterAdded" }, { "UserInputService", "LastInputTypeChanged" }, { "RemoteEvent", "OnServerEvent" }, { "RemoteEvent", "OnClientEvent" }, { "RunService", "Heartbeat" }, { "RunService", "RenderStepped" }, { "RunService", "PreSimulation" }, { "GuiButton", "Activated" }, { "GuiObject", "InputBegan" }, { "GuiObject", "InputChanged" }, { "GuiObject", "InputEnded" }, { "UserInputService", "InputBegan" }, { "UserInputService", "InputEnded" }, { "UserInputService", "InputChanged" }, { "Humanoid", "Running" }, { "Humanoid", "Died" }, { "DataModel", "Loaded" }, { "Instance", "AncestryChanged" }, { "MarketplaceService", "PromptGamePassPurchaseFinished" } } do
 	roblox.implementProperty(x[1], x[2], function(inst) return signalDe(inst, x[2]) end)
 end
 local function m(classe, nom, f) roblox.implementMethod(classe, nom, f) end
@@ -93,6 +93,17 @@ m("Sound", "Pause", function() end)
 m("Sound", "Stop", function() end)
 m("SoundService", "PlayLocalSound", function(_, s) T.sons[s.Name] = (T.sons[s.Name] or 0) + 1 end)
 m("TweenService", "Create", function(_, i, _, props) return { Play = function() for c, v in props do i[c] = v end end, Cancel = function() end } end)
+-- Manette et langue
+T.langue = (require("@lune/process").env.LANGUE or "fr") .. "-fr"
+jeu:GetService("UserInputService").GamepadEnabled = false
+jeu:GetService("GuiService").MenuIsOpen = false
+m("UserInputService", "GetFocusedTextBox", function() return nil end)
+m("UserInputService", "GetStringForKeyCode", function() return "" end)
+m("UserInputService", "GetImageForKeyCode", function() return "" end)
+m("UserInputService", "GetLastInputType", function() return roblox.Enum.UserInputType.Gamepad1 end)
+local json = require("@lune/serde")
+m("HttpService", "JSONEncode", function(_, v) return json.encode("json", v) end)
+m("HttpService", "JSONDecode", function(_, v) return json.decode("json", v) end)
 m("Workspace", "GetServerTimeNow", function() return maintenant end)
 m("DataModel", "BindToClose", function() end)
 m("DataModel", "IsLoaded", function() return true end)
@@ -211,6 +222,7 @@ function T.lancer(script) tache.spawn(function() T.executer(script) end) end
 function T.ajouter(nom, id)
 	local j = Instance.new("Player" :: any)
 	j.Name, j.UserId, j.DisplayName = nom, id, nom
+	j.LocaleId = T.langue
 	local pg, sc, mo = Instance.new("Folder"), Instance.new("Folder"), Instance.new("ModuleScript")
 	pg.Name, pg.Parent, sc.Name, sc.Parent = "PlayerGui", j, "PlayerScripts", j
 	mo.Name, mo.Source, mo.Parent = "PlayerModule", 'local j = script.Parent.Parent return { GetControls = function() return { GetMoveVector = function() return j:GetAttribute("Commande") or Vector3.zero end } end }', sc

@@ -23,8 +23,8 @@ function Camera.choisir(n)
 end
 local function aller(cible, vitesse, dt)
 	cf = cf:Lerp(cible, 1 - math.exp(-dt * vitesse))
-	local h = Camera.secousse
-	Camera.secousse = math.max(0, h - dt * 2.2)
+	local h = if Camera.calme then 0 else Camera.secousse
+	Camera.secousse = math.max(0, Camera.secousse - dt * 2.2)
 	cam.CameraType = Enum.CameraType.Scriptable
 	cam.CFrame = cf * CFrame.new((math.random() - 0.5) * h, (math.random() - 0.5) * h, 0)
 	cam.FieldOfView = champ
@@ -52,7 +52,12 @@ end
 function Camera.fixe(oeil, vise, dt, angle, v)
 	champ += ((angle or 50) - champ) * math.min(1, dt * 6)
 	if (vise - oeil).Magnitude > 0.5 then
-		aller(CFrame.lookAt(oeil, vise), vitesse(v or 7), dt)
+		local cible = CFrame.lookAt(oeil, vise)
+		if not Camera.calme and champ < 60 then -- caméra à l'épaule : elle respire un peu
+			local t, k = os.clock(), champ / 50 * 0.0042
+			cible *= CFrame.Angles(math.noise(t * 0.55, 1.5) * k * 2, math.noise(t * 0.45, 7.5) * k * 2, math.noise(t * 0.35, 3.5) * k)
+		end
+		aller(cible, vitesse(v or 7), dt)
 	end
 end
 -- Plan entièrement réglé par une mise en scène

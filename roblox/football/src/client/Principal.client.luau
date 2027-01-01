@@ -2,6 +2,7 @@
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
+local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Actions = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Actions"))
@@ -11,6 +12,8 @@ local T = require(Shared:WaitForChild("Textes"))
 local moi = Players.LocalPlayer
 local Jeu, Action = ReplicatedStorage:WaitForChild("Jeu"), ReplicatedStorage:WaitForChild("Action")
 local Style = require(script.Parent:WaitForChild("Style"))
+local Reglages = require(script.Parent:WaitForChild("Reglages"))
+local Navigation = require(script.Parent:WaitForChild("Navigation"))
 local I = require(script.Parent:WaitForChild("Interface"))
 local Menu = require(script.Parent:WaitForChild("Menu"))
 local Ballon = require(script.Parent:WaitForChild("Ballon"))
@@ -21,6 +24,8 @@ local Ralenti = require(script.Parent:WaitForChild("Ralenti"))
 local Coulisses = require(script.Parent:WaitForChild("Coulisses"))
 local Pluie = require(script.Parent:WaitForChild("Pluie"))
 local Siffler = require(script.Parent:WaitForChild("Siffler"))
+local Effets = require(script.Parent:WaitForChild("Effets"))
+Gestes.quand = Effets.geste
 local Corps = require(Shared:WaitForChild("Corps"))
 local cam = workspace.CurrentCamera
 local V = Vector3.new
@@ -111,6 +116,8 @@ local function demande()
 	local d = V(-avant.Z, 0, avant.X) * v.X - avant * v.Z
 	return if d.Magnitude > 1 then d.Unit else d
 end
+local vue = Vector2.zero -- taille de l'écran
+local passerScene, manette -- définis plus bas
 local elan, endurance, sprint, essouffle = Vector3.zero, 1, false, false
 local ruee = nil -- { dir, vitesse, fin } : crochet, glissade, plongeon
 local sol = 0 -- à terre jusque-là
@@ -176,7 +183,9 @@ local function tirer(style, x, y, f, c)
 	if pret("GesteTir", 0.4) then
 		geste(t.geste)
 	end
+	Reglages.vibrer(if style == "Puissant" then 1 else 0.3 + f * 0.4, if style == "Puissant" then 0.4 else 0.15)
 	if style == "Puissant" then
+		Effets.geste(moi.Character, "Puissant")
 		attente["T:Puissant"] = os.clock() + t.recharge
 		Camera.choc()
 	end
@@ -434,7 +443,7 @@ local function presser(nom, depart)
 		return
 	end
 	if nom == "Sprint" then
-		sprint = not sprint
+		sprint = if depart or Reglages.v.sprint ~= "Maintenir" then not sprint else true
 		return
 	end
 	local r = I.boutons[nom]
@@ -485,39 +494,74 @@ UserInputService.InputEnded:Connect(function(e)
 		relacher(nom)
 	end
 end)
-local TOUCHES = {
-	[Enum.KeyCode.Space] = "A1", [Enum.KeyCode.E] = "A2", [Enum.KeyCode.One] = "A3", [Enum.KeyCode.Two] = "A4", [Enum.KeyCode.Three] = "A5", [Enum.KeyCode.Four] = "A6", [Enum.KeyCode.Five] = "A7", [Enum.KeyCode.Six] = "A8", [Enum.KeyCode.Seven] = "A9", [Enum.KeyCode.LeftShift] = "Sprint",
-	[Enum.KeyCode.ButtonR2] = "A1", [Enum.KeyCode.ButtonX] = "A2", [Enum.KeyCode.ButtonY] = "A3", [Enum.KeyCode.ButtonB] = "A4", [Enum.KeyCode.ButtonR1] = "A5", [Enum.KeyCode.DPadUp] = "A6", [Enum.KeyCode.DPadRight] = "A7", [Enum.KeyCode.DPadDown] = "A8", [Enum.KeyCode.DPadLeft] = "A9", [Enum.KeyCode.ButtonL2] = "Sprint",
-}
 local function changerVue(n)
 	Camera.choisir(n)
 	Camera.couper()
 	Action:FireServer("Camera", n)
 	I.vues(Camera.Modes, n, nil)
 end
+local stickDroit = Vector2.zero
+-- Une touche du clavier ou de la manette. `pris` : Roblox l'a déjà utilisée (le saut, sur Espace et A) ; nos touches passent quand même
+local function gestePour(e, pris)
+	if e.UserInputType == Enum.UserInputType.MouseButton1 then
+		return not pris and "A1" or nil
+	end
+	if UserInputService:GetFocusedTextBox() or GuiService.MenuIsOpen then
+		return nil
+	end
+	return Reglages.geste(e.KeyCode)
+end
 UserInputService.InputBegan:Connect(function(e, pris)
-	if pris then
+	Reglages.noter(e.UserInputType)
+	if Menu.ouvert then
+		if Menu.reglages.touche(e.KeyCode) then
+			return
+		elseif e.KeyCode == Enum.KeyCode.ButtonL1 or e.KeyCode == Enum.KeyCode.ButtonR1 then
+			return Menu.tourner(if e.KeyCode == Enum.KeyCode.ButtonL1 then -1 else 1)
+		elseif e.KeyCode == Enum.KeyCode.ButtonB then
+			return Menu.reculer()
+		end
+	end
+	local nom = gestePour(e, pris)
+	if not nom then
 		return
 	end
-	local nom = TOUCHES[e.KeyCode] or (e.UserInputType == Enum.UserInputType.MouseButton1 and "A1")
-	if nom then
-		presser(nom, nil)
-		if charge and not charge.par then
-			charge.par = nom
-		end
-	elseif e.KeyCode == Enum.KeyCode.R or e.KeyCode == Enum.KeyCode.ButtonL1 then
+	local manette = Reglages.estManette(e.KeyCode.Name)
+	if manette and Navigation.choisi() and nom ~= "Menu" then
+		return -- un panneau est ouvert : la manette sert à choisir
+	end
+	if I.passer.Visible and (nom == "A1" or nom == "A2") and e.UserInputType ~= Enum.UserInputType.MouseButton1 then
+		return passerScene()
+	end
+	if nom == "Famille" then
 		familleSuivante()
-	elseif e.KeyCode == Enum.KeyCode.V then
-		changerVue(Camera.mode % #Camera.Modes + 1)
-	elseif e.KeyCode == Enum.KeyCode.M then
-		Menu.ouvrir(not Menu.ouvert)
+	elseif nom == "Vue" then
+		if enPiste() and not Menu.ouvert then
+			changerVue(Camera.mode % #Camera.Modes + 1)
+		end
+	elseif nom == "Menu" then
+		if enPiste() or not Menu.ouvert then
+			Menu.ouvrir(not Menu.ouvert)
+		end
+	else
+		local souris = e.UserInputType == Enum.UserInputType.MouseButton1
+		presser(nom, if souris then V(e.Position.X, e.Position.Y, 0) else nil)
+		if charge and not charge.par then
+			charge.par, charge.doigt = nom, if souris then e else nil
+			charge.stick = manette
+			doigts[e] = if souris then nom else nil
+		end
 	end
 end)
 UserInputService.InputEnded:Connect(function(e)
-	local nom = TOUCHES[e.KeyCode] or (e.UserInputType == Enum.UserInputType.MouseButton1 and not doigts[e] and "A1")
-	if nom and charge and charge.par == nom and not charge.doigt then
+	local nom = if e.UserInputType == Enum.UserInputType.MouseButton1 then "A1" else Reglages.geste(e.KeyCode)
+	if nom == "Sprint" then
+		if Reglages.v.sprint == "Maintenir" then
+			sprint = false
+		end
+	elseif nom and charge and charge.par == nom and not charge.doigt then
 		relacher(nom)
-	elseif nom and nom ~= "Sprint" and I.boutons[nom] then
+	elseif nom and I.boutons[nom] then
 		if contient then
 			relacher(nom)
 		else
@@ -525,6 +569,34 @@ UserInputService.InputEnded:Connect(function(e)
 		end
 	end
 end)
+-- Stick droit : tourne la vue ; pendant un tir, il vise
+UserInputService.InputChanged:Connect(function(e)
+	if e.KeyCode == Enum.KeyCode.Thumbstick2 then
+		local p = Vector2.new(e.Position.X, e.Position.Y)
+		stickDroit = if p.Magnitude > 0.18 then p else Vector2.zero
+		Reglages.noter(e.UserInputType)
+	end
+end)
+function manette(dt) -- à chaque image
+	if charge and charge.stick then
+		if stickDroit.Magnitude > 0 then
+			charge.vise = Vector2.new(stickDroit.X * 1.05, stickDroit.Y * 0.6)
+		end
+	elseif stickDroit.X ~= 0 and not Menu.ouvert and not Ralenti.actif then
+		Camera.glisser(stickDroit.X * 420 * dt * Reglages.v.vitesse / 5)
+	end
+	if not Navigation.active() then
+		return Navigation.lacher()
+	end
+	local panneau = not Menu.ouvert and Siffler.panneau()
+	if Menu.ouvert and not Menu.reglages.attend then
+		Navigation.tenir(Menu.page())
+	elseif panneau then
+		Navigation.tenir(panneau)
+	else
+		Navigation.lacher()
+	end
+end
 I.menu.Activated:Connect(function()
 	Menu.ouvrir(true)
 end)
@@ -542,7 +614,7 @@ UserInputService.InputBegan:Connect(function(e, pris)
 end)
 UserInputService.InputChanged:Connect(function(e)
 	if vueDoigt and (e == vueDoigt.e or vueDoigt.souris and e.UserInputType == Enum.UserInputType.MouseMovement) then
-		Camera.glisser((e.Position.X - vueDoigt.x) * 844 / math.max(844, cam.ViewportSize.X))
+		Camera.glisser((e.Position.X - vueDoigt.x) * 844 / math.max(844, cam.ViewportSize.X) * Reglages.v.vitesse / 5)
 		vueDoigt.x = e.Position.X
 	end
 end)
@@ -551,8 +623,21 @@ UserInputService.InputEnded:Connect(function(e)
 		vueDoigt = nil
 	end
 end)
-I.clavier(UserInputService.KeyboardEnabled and not UserInputService.TouchEnabled)
-Siffler.clavier(UserInputService.KeyboardEnabled and not UserInputService.TouchEnabled)
+Reglages.quand(function()
+	local a = Reglages.appareil
+	I.aides(a, Reglages[a], Reglages.dessiner)
+	Siffler.aides(a, Reglages[a], Reglages.dessiner)
+	Style.volumes.Stade, Style.volumes.Effets = Reglages.v.stade / 10, Reglages.v.effets / 10
+	Camera.calme = not Reglages.v.secousses
+	I.taille = ({ 0.9, 1, 1.1 })[Reglages.v.boutons] or 1
+	vue = Vector2.zero -- l'écran se remet à la bonne taille
+end)
+T.quand(function() -- autre langue : les neuf boutons se redessinent
+	grilleCle = nil
+	for i = 1, 9 do
+		I.boutons["A" .. i].acte = nil
+	end
+end)
 Siffler.brancher(corps)
 
 ------------------------------------------------ repères au sol et au-dessus des têtes
@@ -665,13 +750,13 @@ local musique = creer("Sound", { Name = "Lobby", SoundId = "rbxassetid://" .. re
 local tourPub, tranche, imageFoule = 0, 0, 0
 local function ambiance(t, dt)
 	ferveur = math.max(0, ferveur - dt * 0.16)
-	musique.Volume += ((if Menu.ouvert and Menu.musique then 0.42 else 0) - musique.Volume) * math.min(1, dt * 1.8)
+	musique.Volume += ((if Menu.ouvert then 0.06 * Reglages.v.musique else 0) - musique.Volume) * math.min(1, dt * 1.8)
 	if Menu.ouvert and not musique.Playing then
 		musique:Play()
 	elseif not Menu.ouvert and musique.Volume < 0.01 and musique.Playing then
 		musique:Pause()
 	end
-	fondSonore.Volume += ((if Menu.ouvert then 0.1 else 0.2) + ferveur * 0.35 - fondSonore.Volume) * math.min(1, dt * 3)
+	fondSonore.Volume += (((if Menu.ouvert then 0.1 else 0.2) + ferveur * 0.35) * Style.volumes.Stade - fondSonore.Volume) * math.min(1, dt * 3)
 	-- Une rangée sur quatre bouge à chaque image : fluide même sur un petit téléphone
 	if ferveur > 0.05 or saut > 0 then
 		tranche = (tranche + 1) % 4
@@ -718,7 +803,9 @@ local function ambiance(t, dt)
 			else
 				Style.animer(x.f, 0.9, { Position = UDim2.fromScale(0, 1) })
 				task.delay(1, function()
-					x.g.Enabled = x.vu
+					if x.g.Parent then
+						x.g.Enabled = x.vu
+					end
 				end)
 			end
 		end
@@ -764,7 +851,7 @@ function habillerTribunes()
 	end
 end
 -- Allège l'image quand le téléphone peine, et ne dessine pas ce qui est trop loin pour être vu
-local lent, moyenne, dernierTri = 0, 60, 0
+local lent, moyenne, dernierTri, qualiteVue = 0, 60, 0, "Auto"
 local reglages = setmetatable({}, { __mode = "k" })
 local function alleger(t, dt)
 	moyenne += (1 / math.max(dt, 0.001) - moyenne) * math.min(1, dt)
@@ -773,14 +860,15 @@ local function alleger(t, dt)
 	end
 	dernierTri = t
 	lent = if moyenne < 33 then lent + 0.5 else math.max(0, lent - 0.25)
-	if lent > 4 and niveau < 2 then
-		niveau, lent = niveau + 1, 0
+	local q = Reglages.v.qualite
+	local voulu = if q == "Belle" then 0 elseif q == "Legere" then 2 elseif qualiteVue ~= q then 0 elseif lent > 4 then math.min(2, niveau + 1) else niveau
+	qualiteVue = q
+	if voulu ~= niveau then
+		niveau, lent = voulu, 0
 		for i, x in fans do -- moins de détails : un groupe 3D sur deux, puis plus aucun
-			x.p.LocalTransparencyModifier = if niveau == 2 or x.k % 2 == 0 then 1 else 0
+			x.p.LocalTransparencyModifier = if niveau == 2 or niveau == 1 and x.k % 2 == 0 then 1 else 0
 		end
-		if niveau == 2 then
-			game:GetService("Lighting").GlobalShadows = false
-		end
+		game:GetService("Lighting").GlobalShadows = niveau < 2
 	end
 	local oeil = cam.CFrame.Position
 	for _, m in workspace:GetChildren() do
@@ -815,6 +903,22 @@ local function secouerFilet(p)
 		end
 	end
 end
+-- Trois fumigènes dans le virage, sous le tifo, aux couleurs du club
+local function fumer(eq, duree)
+	local x = tifos[1]
+	local p = x and x.g.Parent
+	if p then
+		local c1, c2 = Style.couleurs(eq)
+		local l = {}
+		for i = -1, 1 do
+			l[i + 2] = p.CFrame * CFrame.new(i * p.Size.X * 0.36, -p.Size.Y * 0.4, 0)
+		end
+		for i, cf in l do -- à l'endroit, quel que soit le sens de la bâche
+			l[i] = CFrame.new(cf.Position)
+		end
+		Effets.fumigene(l, if c1.R + c1.G + c1.B < 0.5 then c2 else c1, duree)
+	end
+end
 Ballon.contact = function(e, etat)
 	local v = etat.v.Magnitude
 	if e == "Poteau" then
@@ -826,6 +930,7 @@ Ballon.contact = function(e, etat)
 		jouer("Filet", 0.8)
 		secouerFilet(etat.p)
 	elseif v > 12 then
+		Effets.rebond(etat.p, v)
 		jouer("Rebond", math.clamp(v / 90, 0.1, 0.5), 0.9 + math.random() * 0.2)
 	end
 end
@@ -833,12 +938,13 @@ end
 ------------------------------------------------ messages de l'arbitre
 local arretFilm = 0
 local passe = false -- la scène en cours est passée
-I.passer.Activated:Connect(function()
+function passerScene()
 	jouer("Clic", 0.4)
 	passe = true
 	I.passer.Visible = false
 	Action:FireServer("Passer")
-end)
+end
+I.passer.Activated:Connect(passerScene)
 local dansLeBut = nil
 local derniereFaute = nil
 local plan = 0 -- gros plan sur l'arbitre jusque-là
@@ -1042,6 +1148,10 @@ local RECUS = {
 		jouer("Clameur", 1)
 		jouer("Sifflet", 0.4)
 		ferveur, Camera.secousse = 2.2, 0.8
+		Reglages.vibrer(1, 0.7)
+		if b.eq == 1 then
+			fumer(1, 9)
+		end
 		local c = Style.club(workspace:GetAttribute("Club" .. b.eq))
 		confettis(V(0, 0, ou.Z - math.sign(ou.Z) * 8), c.c1, c.c2)
 		I.but(b, 3.4)
@@ -1193,7 +1303,6 @@ local function animer(t, dt)
 end
 
 ------------------------------------------------ chaque image
-local vue = Vector2.zero
 local debutPresentation, finBut = nil, nil
 local enCoulisses, enVeste = false, false
 -- Entrée des joueurs sous la pluie : tout le monde garde sa veste jusqu'au coup d'envoi
@@ -1210,7 +1319,7 @@ local function vestes(oui)
 		end
 	end
 end
-local dernierePhase = nil
+local dernierePhase, fumee = nil, nil
 local derniereSeconde, derniereRadar = 0, 0
 RunService.RenderStepped:Connect(function(dt)
 	local t = os.clock()
@@ -1234,6 +1343,7 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 	alleger(t, dt)
 	ambiance(t, dt)
+	manette(dt)
 	local c, r = perso()
 	local place, ph = maPlace(), phase()
 	local surTerrain = enPiste() and r ~= nil and not Menu.ouvert
@@ -1328,8 +1438,32 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 	-- La pluie : sur l'échauffement de l'accueil, ou sur le match si la météo s'en mêle
 	local mouille = workspace:GetAttribute("Pluie") == true
-	Pluie.image(if enCoulisses then Coulisses.pluie else mouille and not (Menu.ouvert and Menu.stades()), cam.CFrame, dt, if Menu.ouvert then 0.16 else 0.3)
+	Pluie.image(if enCoulisses then Coulisses.pluie else mouille and not (Menu.ouvert and Menu.stades()), cam.CFrame, dt, (if Menu.ouvert then 0.16 else 0.3) * Style.volumes.Stade)
 	vestes(mouille and ph == "Presentation")
+	do -- gros plans : la mise au point suit ce que la caméra regarde
+		local net = nil
+		if enCoulisses then
+			net = cam.CFrame.Position + cam.CFrame.LookVector * 22
+		elseif Ralenti.actif then
+			net = Ralenti.vise
+		elseif not Menu.ouvert and enPiste() then
+			if ph == "Presentation" then
+				net = V(0, 4.9, cam.CFrame.Position.Z)
+			elseif ph == "But" then
+				local m = dansLeBut and corps(dansLeBut.n)
+				net = m and m:FindFirstChild("HumanoidRootPart") and m.HumanoidRootPart.CFrame.Position or Ballon.p
+			elseif t < plan and leArbitre() then
+				net = leArbitre().HumanoidRootPart.CFrame.Position
+			end
+		end
+		Effets.image(t, dt, if Ralenti.actif then Ralenti.gens else vivants, niveau, mouille, net, net ~= nil)
+		if ph == "Presentation" and fumee ~= "P" then
+			fumee = "P"
+			fumer(1, 12)
+		elseif ph ~= "Presentation" and ph ~= "But" then
+			fumee = nil
+		end
+	end
 	-- Boutons selon la situation
 	contient = contient and I.toile.Visible and not jaiLaBalle()
 	Siffler.image(t, surTerrain and enJeu(), if Menu.ouvert then "" else ph, r, Ballon.p)
@@ -1402,6 +1536,7 @@ end)
 
 ------------------------------------------------ entrée et sortie du terrain
 local function suivrePlace()
+	grilleCle = nil -- l'arbitre a pu vider les boutons
 	I.arbitrer(siffle())
 	if enPiste() then
 		Menu.ouvrir(false)
@@ -1424,6 +1559,14 @@ local function retrouverVue() -- la caméra choisie la dernière fois
 end
 moi:GetAttributeChangedSignal("Vue"):Connect(retrouverVue)
 retrouverVue()
+local function retrouverReglages() -- une seule fois : ensuite c'est le joueur qui décide
+	if moi:GetAttribute("Reglages") and not Reglages.lu then
+		Reglages.lu = true
+		Reglages.lire(moi.PlayerGui)
+	end
+end
+moi:GetAttributeChangedSignal("Reglages"):Connect(retrouverReglages)
+retrouverReglages()
 Menu.fini()
 suivrePlace()
 moi:SetAttribute("InterfacePrete", true)

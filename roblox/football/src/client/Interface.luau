@@ -9,12 +9,13 @@ local U, O = UDim2.new, UDim2.fromOffset
 local I = {}
 local gui = creer("ScreenGui", { Name = "Football", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 5, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, moi:WaitForChild("PlayerGui"))
 I.gui = gui
+I.taille = 1 -- taille des boutons, dans les réglages
 -- Tout grandit avec l'écran : dessiné pour un téléphone de 844 x 390
 local echelle = creer("UIScale", { Scale = 1 }, nil)
 local toile = cadre(gui, { Name = "Match", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false })
 echelle.Parent = toile
 function I.ajuster(vue)
-	local k = math.clamp(math.min(vue.Y / 390, vue.X / 760), 0.8, 2.1)
+	local k = math.clamp(math.min(vue.Y / 390, vue.X / 760), 0.8, 2.1) * I.taille
 	echelle.Scale = k
 	toile.Size = UDim2.fromScale(1 / k, 1 / k)
 	return k
@@ -96,29 +97,29 @@ end
 
 ------------------------------------------------ boutons d'action
 I.boutons = {}
-local function rond(nom, t, position, touche)
+local function rond(nom, t, position)
 	local b = creer("ImageButton", { Name = nom, AnchorPoint = Vector2.new(0.5, 0.5), Position = position, Size = O(t, t), BackgroundColor3 = Style.Nuit, BackgroundTransparency = 0.42, BorderSizePixel = 0, AutoButtonColor = false, Image = "" }, toile)
 	Style.arrondir(b, "rond")
 	local bord = Style.contour(b, Style.Blanc, 1.5, 0.35)
 	local ic = Style.icone(b, "Tir", { Position = UDim2.fromScale(0.5, 0.42), Size = if nom == "Sprint" then UDim2.fromScale(0.5, 0.5) else UDim2.fromScale(0.64, 0.64) })
 	local mot = texte(b, { Name = "Mot", AnchorPoint = Vector2.new(0.5, 1), Position = U(0.5, 0, 1, if nom == "Sprint" then -t * 0.12 else -3), Size = U(1.4, 0, 0, 12), FontFace = Style.Titre, TextSize = math.max(10, t * 0.15), TextStrokeTransparency = 0.35, TextStrokeColor3 = Style.Nuit, ZIndex = 3 })
 	local compte = texte(b, { Name = "Compte", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = O(40, 26), FontFace = Style.Titre, TextSize = 22, Visible = false, ZIndex = 4 })
-	local aide = texte(b, { Name = "Touche", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.85, 0.12), Size = O(24, 18), BackgroundTransparency = 0, BackgroundColor3 = Style.Blanc, TextColor3 = Style.Nuit, FontFace = Style.Titre, TextSize = 12, Text = touche, Visible = false })
+	local aide = texte(b, { Name = "Touche", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.85, 0.12), Size = O(24, 18), BackgroundTransparency = 0, BackgroundColor3 = Style.Blanc, TextColor3 = Style.Nuit, FontFace = Style.Titre, TextSize = 12, Visible = false })
 	Style.arrondir(aide, 4)
 	local r = { b = b, bord = bord, icone = ic, mot = mot, aide = aide, compte = compte, t = t }
 	I.boutons[nom] = r
 	return r
 end
-rond("A1", 82, U(1, -58, 1, -58), "CLIC")
-rond("A2", 60, U(1, -138, 1, -42), "E")
-rond("A3", 56, U(1, -124, 1, -112), "1")
-rond("A4", 56, U(1, -52, 1, -139), "2")
-rond("A5", 50, U(1, -202, 1, -38), "3")
-rond("A6", 50, U(1, -190, 1, -100), "4")
-rond("A7", 50, U(1, -128, 1, -177), "5")
-rond("A8", 50, U(1, -54, 1, -204), "6")
-rond("A9", 50, U(1, -190, 1, -164), "7")
-rond("Sprint", 50, U(1, -262, 1, -34), "MAJ")
+rond("A1", 82, U(1, -58, 1, -58))
+rond("A2", 60, U(1, -138, 1, -42))
+rond("A3", 56, U(1, -124, 1, -112))
+rond("A4", 56, U(1, -52, 1, -139))
+rond("A5", 50, U(1, -202, 1, -38))
+rond("A6", 50, U(1, -190, 1, -100))
+rond("A7", 50, U(1, -128, 1, -177))
+rond("A8", 50, U(1, -54, 1, -204))
+rond("A9", 50, U(1, -190, 1, -164))
+rond("Sprint", 50, U(1, -262, 1, -34))
 local Actions = require(Shared:WaitForChild("Actions"))
 local Dribbles = require(Shared:WaitForChild("Dribbles"))
 -- Les familles : un onglet choisit la grille de boutons
@@ -201,6 +202,8 @@ function I.arbitrer(oui)
 	for _, o in I.onglets do
 		o.b.Visible = not oui
 	end
+	I.juge = oui
+	I.aides()
 	if oui then
 		I.grille({})
 	end
@@ -210,9 +213,34 @@ function I.presser(nom, oui)
 	local r = I.boutons[nom]
 	Style.animer(r.b, 0.08, { Size = if oui then O(r.t * 0.9, r.t * 0.9) else O(r.t, r.t) })
 end
-function I.clavier(oui)
-	for _, r in I.boutons do
-		r.aide.Visible = oui
+-- Petites étiquettes : quelle touche fait quoi, selon ce que le joueur a dans les mains
+local petites = {}
+function I.etiquette(parent, geste, props)
+	local p = { Name = "Touche", AnchorPoint = Vector2.new(0.5, 0.5), Size = O(26, 16), BackgroundTransparency = 0, BackgroundColor3 = Style.Blanc, TextColor3 = Style.Nuit, FontFace = Style.Titre, TextSize = 11, Visible = false, ZIndex = 5 }
+	for c, v in props do
+		p[c] = v
+	end
+	petites[geste] = texte(parent, p)
+	Style.arrondir(petites[geste], 4)
+end
+I.etiquette(toile, "Famille", { AnchorPoint = Vector2.new(1, 1), Position = U(0.5, -182, 1, -19) })
+local quoi = { "tactile" }
+function I.aides(appareil, touches, dessiner)
+	if appareil then
+		quoi = { appareil, touches, dessiner }
+	end
+	appareil, touches, dessiner = quoi[1], quoi[2], quoi[3]
+	local function poser(t, geste)
+		t.Visible = appareil ~= "tactile" and not (I.juge and geste == "Famille")
+		if t.Visible then
+			dessiner(t, touches[geste])
+		end
+	end
+	for nom, r in I.boutons do
+		poser(r.aide, nom)
+	end
+	for geste, t in petites do
+		poser(t, geste)
 	end
 end
 -- Jauges : endurance toujours, puissance pendant un tir
@@ -258,6 +286,8 @@ local function petit(nom, icone, position)
 	return b
 end
 I.menu, I.camera = petit("OuvrirMenu", "Maillot", O(112, 10)), petit("Vue", "Camera", O(154, 10))
+I.etiquette(I.menu, "Menu", { Position = UDim2.fromScale(0.5, 1.08), Size = O(30, 14) })
+I.etiquette(I.camera, "Vue", { Position = UDim2.fromScale(0.5, 1.08), Size = O(30, 14) })
 -- Les vues de caméra : une rangée qui se referme seule
 local vues = cadre(toile, { Name = "Vues", Position = O(112, 54), Size = O(438, 30), BackgroundTransparency = 1, Visible = false, ZIndex = 12 })
 local vuesB, nVues, choixVue = {}, 0, nil
@@ -418,6 +448,9 @@ function I.volet(eq)
 end
 -- Passer une scène
 I.passer = Style.bouton(gui, { Name = "Passer", AnchorPoint = Vector2.new(0.5, 1), Position = U(0.5, 0, 1, -14), Size = O(150, 32), Visible = false, ZIndex = 13 }, T("PASSER") .. "  »", 15, Style.Nuit, Style.Blanc)
+T.quand(function()
+	I.passer.Mot.Text = T("PASSER") .. "  »"
+end)
 I.passer.BackgroundTransparency, I.passer.Mot.ZIndex = 0.25, 14
 Style.contour(I.passer, Style.Blanc, 1, 0.5)
 -- Pièces gagnées : « +60 » qui monte

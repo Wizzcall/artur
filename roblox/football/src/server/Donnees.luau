@@ -1,6 +1,7 @@
 -- Sauvegarde : pièces, niveaux, statistiques, articles.
 local DataStoreService = game:GetService("DataStoreService")
 local Players = game:GetService("Players")
+local HttpService = game:GetService("HttpService")
 local MarketplaceService = game:GetService("MarketplaceService")
 local RunService = game:GetService("RunService")
 local Config = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config"))
@@ -12,9 +13,9 @@ end)
 if not ok then
 	magasin = nil
 end
-local CLES = { "Pieces", "Buts", "Passes", "Arrets", "Victoires", "Matchs", "Possede", "Effet", "Joie", "Crampons", "Club", "Stade", "Drib1", "Drib2", "Drib3", "DefiJour", "Defi1", "Defi2", "Defi3", "Vue" }
+local CLES = { "Pieces", "Buts", "Passes", "Arrets", "Victoires", "Matchs", "Possede", "Effet", "Joie", "Crampons", "Club", "Stade", "Drib1", "Drib2", "Drib3", "DefiJour", "Defi1", "Defi2", "Defi3", "Vue", "Reglages" }
 local function defaut()
-	local d = { Pieces = 250, Buts = 0, Passes = 0, Arrets = 0, Victoires = 0, Matchs = 0, Possede = "", Effet = "Blanc", Joie = "Bras", Crampons = "Origine", Club = "", Stade = "", Vue = 1, Drib1 = "Roulette", Drib2 = "Crochet", Drib3 = "Passement", DefiJour = 0, Defi1 = 0, Defi2 = 0, Defi3 = 0 }
+	local d = { Pieces = 250, Buts = 0, Passes = 0, Arrets = 0, Victoires = 0, Matchs = 0, Possede = "", Effet = "Blanc", Joie = "Bras", Crampons = "Origine", Club = "", Stade = "", Vue = 1, Reglages = "", Drib1 = "Roulette", Drib2 = "Crochet", Drib3 = "Passement", DefiJour = 0, Defi1 = 0, Defi2 = 0, Defi3 = 0 }
 	for _, t in Config.Talents do
 		d["T" .. t.id] = 0
 	end
@@ -159,6 +160,42 @@ function Donnees.camera(j, n)
 		profils[j].data.Vue = n
 		publier(j)
 	end
+end
+-- Les réglages arrivent du téléphone : on ne garde que ce qu'on connaît
+local OPTIONS = { langue = "string", musique = "number", stade = "number", effets = "number", qualite = "string", flou = "boolean", secousses = "boolean", vitesse = "number", boutons = "number", sprint = "string", vibrations = "boolean" }
+local GESTES = { "A1", "A2", "A3", "A4", "A5", "A6", "A7", "A8", "A9", "Sprint", "Famille", "Vue", "Menu" }
+function Donnees.reglages(j, texte)
+	if not profils[j] or type(texte) ~= "string" or #texte > 1500 then
+		return
+	end
+	local su, d = pcall(HttpService.JSONDecode, HttpService, texte)
+	if not su or type(d) ~= "table" then
+		return
+	end
+	local r = { manette = {}, clavier = {} }
+	for cle, genre in OPTIONS do
+		local v = d[cle]
+		if type(v) == genre then
+			if genre == "number" then
+				v = if v == v then math.clamp(math.floor(v), 0, 10) else nil
+			elseif genre == "string" and not string.match(v, "^%a?%a?%a?%a?%a?%a?%a?%a?%a?%a?$") then
+				v = nil
+			end
+			r[cle] = v
+		end
+	end
+	for genre, l in r do
+		if type(l) == "table" and type(d[genre]) == "table" then
+			for _, g in GESTES do
+				local t = d[genre][g]
+				if type(t) == "string" and #t <= 20 and string.match(t, "^%w+$") then
+					l[g] = t
+				end
+			end
+		end
+	end
+	profils[j].data.Reglages = HttpService:JSONEncode(r)
+	publier(j)
 end
 function Donnees.stade(j, id)
 	if profils[j] then

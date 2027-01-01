@@ -10,9 +10,9 @@ local Gestes = require(script.Parent:WaitForChild("Gestes"))
 local Images = require(Shared:WaitForChild("Images"))
 local T = require(Shared:WaitForChild("Textes"))
 local Style = require(script.Parent:WaitForChild("Style"))
+local Reglages = require(script.Parent:WaitForChild("Reglages"))
 local Players = game:GetService("Players")
 local MarketplaceService = game:GetService("MarketplaceService")
-local UserInputService = game:GetService("UserInputService")
 local moi = Players.LocalPlayer
 local Action = game:GetService("ReplicatedStorage"):WaitForChild("Action")
 local creer, cadre, texte = Style.creer, Style.cadre, Style.texte
@@ -66,6 +66,23 @@ for _, x in { { "MATCH", 48 }, { "CARRIÈRE", 66 }, { "STADES", 52 }, { "ENTRAÎ
 		Menu.aller(x[1])
 	end)
 end
+-- Chaque onglet prend la place de son mot : les langues n'ont pas la même longueur
+local function placerOnglets()
+	local l, total = {}, 0
+	for _, n in { "MATCH", "CARRIÈRE", "STADES", "ENTRAÎNEMENT", "BOUTIQUE", "DÉFIS", "PROGRESSER", "AIDE" } do
+		local long = (utf8.len(T(n)) or #T(n)) + 1.9
+		table.insert(l, { onglets[n], long })
+		total += long
+	end
+	local x, pas = 227, 461 / total
+	for _, o in l do
+		local b = o[1].t.Parent
+		b.Position, b.Size, o[1].t.TextSize = O(x, 0), O(o[2] * pas, 46), math.min(15, math.floor(pas * 2.35 * 2) / 2)
+		x += o[2] * pas
+	end
+end
+placerOnglets()
+T.quand(placerOnglets)
 do -- le logo ramène à l'accueil
 	pages["ACCUEIL"] = cadre(pageDe, { Name = "ACCUEIL", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false })
 	local b = creer("TextButton", { Name = "OngletACCUEIL", Position = O(104, 0), Size = O(120, 46), BackgroundTransparency = 1, BorderSizePixel = 0, Text = "" }, toile)
@@ -76,13 +93,16 @@ do -- le logo ramène à l'accueil
 		Menu.aller("ACCUEIL")
 	end)
 end
-local son = creer("ImageButton", { Name = "Musique", Position = O(696, 9), Size = O(28, 28), BackgroundTransparency = 1, Image = "" }, toile)
-local sonIcone = Style.icone(son, "Son", { Size = UDim2.fromScale(0.8, 0.8) })
-Menu.musique = true
-clic(son, function()
-	Menu.musique = not Menu.musique
-	sonIcone.ImageTransparency = if Menu.musique then 0 else 0.65
-end)
+do -- l'engrenage ouvre les réglages
+	pages["RÉGLAGES"] = cadre(pageDe, { Name = "RÉGLAGES", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false })
+	local b = creer("ImageButton", { Name = "OngletRÉGLAGES", Position = O(690, 4), Size = O(38, 38), BackgroundTransparency = 1, Image = "" }, toile)
+	Style.engrenage(b, { Size = UDim2.fromScale(0.68, 0.68) })
+	local s = cadre(b, { Name = "Trait", AnchorPoint = Vector2.new(0.5, 1), Position = U(0.5, 0, 1, 4), Size = U(1, -8, 0, 3), BackgroundColor3 = Style.Vif, Visible = false })
+	onglets["RÉGLAGES"] = { t = creer("TextLabel", { Visible = false }, nil), s = s }
+	clic(b, function()
+		Menu.aller("RÉGLAGES")
+	end)
+end
 local bourse = cadre(toile, { Name = "Bourse", Position = O(732, 9), Size = O(98, 28), BackgroundColor3 = Style.Bleu })
 Style.arrondir(bourse)
 Style.icone(bourse, "Piece", { Position = U(0, 16, 0.5, 0), Size = O(20, 20), ImageColor3 = Style.Or })
@@ -448,7 +468,11 @@ local function articleDe(rayon)
 	return nil
 end
 local function milliers(n)
-	return (string.gsub(tostring(n), "(%d)(%d%d%d)$", "%1 %2"))
+	local t, k = tostring(n), 1
+	while k > 0 do
+		t, k = string.gsub(t, "^(%-?%d+)(%d%d%d)", "%1 %2")
+	end
+	return t
 end
 Menu.milliers = milliers
 local function etat(rayon, a)
@@ -628,22 +652,39 @@ function Menu.stades()
 	return Menu.ouvert and actuelle == "STADES"
 end
 
------------------------------------------------- AIDE
-local clavier = UserInputService.KeyboardEnabled and not UserInputService.TouchEnabled
-for i, x in {
-	{ "Tir", "TIR", if clavier then "Garde le clic gauche pour charger, déplace la souris pour viser, relâche pour frapper." else "Garde le doigt sur TIR pour charger, glisse-le pour viser, lâche pour frapper." },
-	{ "Passe", "PASSE", if clavier then "E : passe vers le coéquipier visé. R change de famille : TIR, PASSE, DRIBBLE." else "Pousse le joystick vers un coéquipier, puis PASSE. L'onglet PASSE en propose huit : profondeur, centre, talonnade..." },
-	{ "Dribble", "DRIBBLE", if clavier then "Seize gestes, touches 1 à 7. R sur DRIBBLE : page suivante. La BOUTIQUE choisit tes trois premiers." else "Seize gestes. Retouche l'onglet DRIBBLE pour la page 2. La BOUTIQUE choisit tes trois premiers." },
-	{ "Tacle", "DÉFENSE", "TACLE de face, GLISSADE de loin. Par derrière : faute, carton, et 40 s dehors si c'est rouge." },
-	{ "Maillot", "APPEL", "APPEL : tes coéquipiers te passent la balle. Reste derrière le dernier défenseur, sinon hors-jeu !" },
-	{ "Camera", "CAMÉRA", if clavier then "Clic droit et souris pour tourner la vue. V : change de caméra (six vues)." else "Glisse le doigt sur la pelouse pour tourner la vue. Le bouton caméra ouvre six vues : joueur, pro, télé, tactique, action, libre." },
-	{ "Niveaux", "POWER SHOT", "Garde le doigt dessus : la caméra zoome, puis la balle part en feu. Six secondes de recharge." },
-} do
-	local c = cadre(pages["AIDE"], { Position = UDim2.fromScale(0, (i - 1) / 7), Size = U(1, 0, 1 / 7, -5), BackgroundColor3 = Style.Bleu })
-	Style.arrondir(c)
-	Style.icone(c, x[1], { Position = U(0, 34, 0.5, 0), Size = O(32, 32), ImageColor3 = Style.Vif })
-	texte(c, { Position = O(68, 0), Size = U(0, 140, 1, 0), FontFace = Style.Titre, TextSize = 20, TextXAlignment = G, Text = T(x[2]) })
-	texte(c, { Position = O(210, 0), Size = U(1, -224, 1, 0), TextSize = 13, TextWrapped = true, TextXAlignment = G, Text = T(x[3]) })
+------------------------------------------------ RÉGLAGES et AIDE
+Menu.reglages = require(script.Parent:WaitForChild("PageReglages"))(pages["RÉGLAGES"], moi.PlayerGui)
+do
+	local l = {}
+	for i, x in {
+		{ "Tir", "TIR", "A1", "Garde le doigt sur TIR pour charger, glisse-le pour viser, lâche pour frapper.", "Maintiens le bouton TIR pour charger, vise avec la souris ou le stick droit, lâche pour frapper." },
+		{ "Passe", "PASSE", "A2", "Pousse le joystick vers un coéquipier, puis PASSE. L'onglet PASSE en propose huit : profondeur, centre, talonnade...", "Avance vers un coéquipier, puis PASSE. Change de famille pour en avoir huit : profondeur, centre, talonnade..." },
+		{ "Dribble", "DRIBBLE", "Famille", "Seize gestes. Retouche l'onglet DRIBBLE pour la page 2. La BOUTIQUE choisit tes trois premiers.", "Seize gestes, sur deux pages : change de famille pour les voir. La BOUTIQUE choisit tes trois premiers." },
+		{ "Tacle", "DÉFENSE", "A1", "TACLE de face, GLISSADE de loin. Par derrière : faute, carton, et 40 s dehors si c'est rouge." },
+		{ "Maillot", "APPEL", "A2", "APPEL : tes coéquipiers te passent la balle. Reste derrière le dernier défenseur, sinon hors-jeu !" },
+		{ "Camera", "CAMÉRA", "Vue", "Glisse le doigt sur la pelouse pour tourner la vue. Le bouton caméra ouvre six vues : joueur, pro, télé, tactique, action, libre.", "Stick droit, ou clic droit et souris, pour tourner la vue. Six caméras : joueur, pro, télé, tactique, action, libre." },
+		{ "Niveaux", "POWER SHOT", "A1", "Garde le doigt dessus : la caméra zoome, puis la balle part en feu. Six secondes de recharge.", "Garde le bouton enfoncé : la caméra zoome, puis la balle part en feu. Six secondes de recharge." },
+	} do
+		local c = cadre(pages["AIDE"], { Name = "L" .. i, Position = UDim2.fromScale(0, (i - 1) / 7), Size = U(1, 0, 1 / 7, -5), BackgroundColor3 = Style.Bleu })
+		Style.arrondir(c)
+		Style.icone(c, x[1], { Position = U(0, 34, 0.5, 0), Size = O(32, 32), ImageColor3 = Style.Vif })
+		texte(c, { Name = "Nom", Position = O(68, 0), Size = U(0, 140, 1, 0), FontFace = Style.Titre, TextSize = 20, TextXAlignment = G, Text = T(x[2]) })
+		local t = texte(c, { Name = "Touche", AnchorPoint = Vector2.new(1, 0.5), Position = U(1, -12, 0.5, 0), Size = O(52, 26), BackgroundTransparency = 0, BackgroundColor3 = Style.Blanc, TextColor3 = Style.Nuit, FontFace = Style.Titre, TextSize = 15 })
+		Style.arrondir(t)
+		l[i] = { x = x, t = t, m = texte(c, { Name = "Mot", Position = O(210, 0), Size = U(1, -284, 1, 0), TextSize = 13, TextWrapped = true, TextXAlignment = G }) }
+	end
+	local function aider() -- les conseils parlent de ce que le joueur a dans les mains
+		local doigt = Reglages.appareil == "tactile"
+		for _, o in l do
+			o.m.Text = T(if doigt then o.x[4] else o.x[5] or o.x[4])
+			o.t.Visible = not doigt
+			if not doigt then
+				Reglages.dessiner(o.t, Reglages[Reglages.appareil][o.x[3]])
+			end
+		end
+	end
+	Reglages.quand(aider)
+	T.quand(aider)
 end
 
 ------------------------------------------------ CARRIÈRE
@@ -750,7 +791,7 @@ do
 	end
 	local c, ct = carte("Carriere", 168, 0, 272, 72, "Coupe", "MODE CARRIÈRE")
 	ct.Position, ct.Size, ct.TextSize = O(50, 10), U(1, -54, 0, 28), 21
-	A.saison = texte(c, { Name = "Saison", Position = O(50, 38), Size = U(1, -110, 0, 20), TextSize = 12, TextColor3 = Style.Gris, TextXAlignment = G, TextTruncate = Enum.TextTruncate.AtEnd })
+	A.saison = texte(c, { Name = "Saison", Position = O(50, 36), Size = U(1, -60, 0, 28), TextSize = 11, TextColor3 = Style.Gris, TextXAlignment = G, TextYAlignment = Enum.TextYAlignment.Top, TextWrapped = true })
 	A.adv = Style.blason(c, { Name = "Adversaire", AnchorPoint = Vector2.new(1, 0.5), Position = U(1, -10, 0.5, 0), Size = O(52, 52), Visible = false })
 	clic(c, function()
 		Menu.aller("CARRIÈRE")
@@ -781,6 +822,7 @@ local function accueil()
 	local c = carriere.c
 	local p = c and Carriere.prochain(c)
 	A.adv.Visible = p ~= nil and p.adv ~= nil
+	A.saison.Size = U(1, if A.adv.Visible then -116 else -60, 0, 28)
 	if p and p.adv then
 		Style.mettreBlason(A.adv, p.adv)
 		A.saison.Text = T(p.nom) .. "  ·  " .. Style.club(p.adv).nom
@@ -932,6 +974,7 @@ function Menu.match()
 			local actif = choisi and not pris
 			p.m.ImageColor3, p.dos.BackgroundColor3, p.num.TextColor3 = c1, c1, if Clubs.ecart(c1, c2) > 0.5 then c2 else Style.encre(c1)
 			p.n.Text = if pris then qui elseif choisi then Style.majuscules(moi.DisplayName) else "+ " .. Style.majuscules(T(Config.Postes[i].nom))
+			p.n.TextSize = math.min(8.5, 148 / (utf8.len(p.n.Text) or 16))
 			p.n.TextColor3, p.fn.BackgroundColor3 = if actif then Style.Nuit else Style.Blanc, if actif then Style.Vif elseif pris then Style.Acier else Style.Nuit
 			p.bord.BackgroundColor3, p.bord.BackgroundTransparency = if actif then Style.Vif else Style.Blanc, if actif then 0.1 else 0.6
 			p.m.Size = if actif then O(52, 52) else O(44, 44)
@@ -991,6 +1034,39 @@ montrerLigue()
 montrerClub()
 rayonner("Crampons")
 etape(1)
+T.quand(function() -- autre langue : ce qui se compose de plusieurs mots se réécrit
+	retour.Mot.Text = "‹  " .. T("CHANGER DE CLUB")
+	validerMot.Text = T(if choix.Visible then "CHOISIR CE CLUB" else "JOUER")
+	montrerLigue()
+	montrerClub()
+	montrerArticle()
+	montrerMetier(metier)
+	Menu.actualiser()
+	Menu.match()
+end)
+-- À la manette : L1 et R1 changent de page, B revient en arrière
+local ORDRE = { "ACCUEIL", "MATCH", "CARRIÈRE", "STADES", "ENTRAÎNEMENT", "BOUTIQUE", "DÉFIS", "PROGRESSER", "AIDE", "RÉGLAGES" }
+function Menu.tourner(s)
+	Style.jouer("Onglet", 0.5)
+	Menu.aller(ORDRE[(table.find(ORDRE, actuelle) - 1 + s) % #ORDRE + 1])
+end
+function Menu.reculer()
+	if actuelle == "MATCH" and compo.Visible then
+		etape(1)
+	elseif actuelle == "CARRIÈRE" and metier then
+		montrerMetier(nil)
+	elseif actuelle ~= "ACCUEIL" then
+		Menu.aller("ACCUEIL")
+	elseif (moi:GetAttribute("Place") or 0) > 0 or moi:GetAttribute("Siffle") then
+		Menu.ouvrir(false)
+	else
+		return
+	end
+	Style.jouer("Clic", 0.4)
+end
+function Menu.page()
+	return pages[actuelle], if actuelle == "MATCH" and choix.Visible then "Go" else "Jouer"
+end
 Menu.aller("ACCUEIL")
 function Menu.ouvrir(oui)
 	gui.Enabled = oui

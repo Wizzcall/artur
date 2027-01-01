@@ -2,8 +2,13 @@
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Images = require(Shared:WaitForChild("Images"))
 local Clubs = require(Shared:WaitForChild("Clubs"))
+local T = require(Shared:WaitForChild("Textes"))
 local TweenService = game:GetService("TweenService")
 local Style = {}
+Clubs.traduire(T.langue)
+T.quand(function()
+	Clubs.traduire(T.langue)
+end)
 local rgb = Color3.fromRGB
 Style.Nuit, Style.Bleu, Style.Acier, Style.Blanc, Style.Gris, Style.Vif, Style.Cyan, Style.Rouge, Style.Or = rgb(10, 12, 17), rgb(23, 27, 36), rgb(48, 54, 68), rgb(255, 255, 255), rgb(158, 166, 182), rgb(38, 214, 122), rgb(126, 178, 232), rgb(226, 58, 62), rgb(224, 184, 98)
 Style.Titre = Font.new("rbxasset://fonts/families/Oswald.json", Enum.FontWeight.Bold)
@@ -39,7 +44,9 @@ function Style.texte(parent, props)
 	for cle, v in props do
 		p[cle] = v
 	end
-	return creer("TextLabel", p, parent)
+	local t = creer("TextLabel", p, parent)
+	T.marquer(t)
+	return t
 end
 Style.Case = { Tir = 0, Passe = 1, Centre = 2, Dribble = 3, Sprint = 4, Tacle = 5, Glissade = 6, Gant = 7, Camera = 8, Coupe = 9, Piece = 10, Maillot = 11, Niveaux = 12, Jouer = 13, Fermer = 14, Son = 15 }
 function Style.icone(parent, nom, props)
@@ -49,6 +56,11 @@ function Style.icone(parent, nom, props)
 		p[cle] = v
 	end
 	return creer("ImageLabel", p, parent)
+end
+function Style.engrenage(parent, props)
+	local i = Style.icone(parent, "Son", props)
+	i.Image, i.ImageRectOffset, i.ImageRectSize = "rbxassetid://" .. Images.Engrenage, Vector2.zero, Vector2.new(256, 256)
+	return i
 end
 function Style.changerIcone(i, nom)
 	local n = Style.Case[nom]
@@ -82,7 +94,7 @@ function Style.couleurs(eq)
 	return if e then e[1] else c.c1, if e then e[2] else c.c2
 end
 -- string.upper oublie les accents
-local ACCENTS = { ["é"] = "É", ["è"] = "È", ["ê"] = "Ê", ["à"] = "À", ["â"] = "Â", ["î"] = "Î", ["ô"] = "Ô", ["û"] = "Û", ["ç"] = "Ç", ["ï"] = "Ï", ["ë"] = "Ë" }
+local ACCENTS = { ["é"] = "É", ["è"] = "È", ["ê"] = "Ê", ["à"] = "À", ["â"] = "Â", ["î"] = "Î", ["ô"] = "Ô", ["û"] = "Û", ["ç"] = "Ç", ["ï"] = "Ï", ["ë"] = "Ë", ["ä"] = "Ä", ["ö"] = "Ö", ["ü"] = "Ü", ["á"] = "Á", ["í"] = "Í", ["ó"] = "Ó", ["ú"] = "Ú", ["ñ"] = "Ñ" }
 function Style.majuscules(t)
 	return (string.gsub(string.upper(t), "[\195][\128-\191]", ACCENTS))
 end
@@ -119,12 +131,15 @@ function Style.animer(o, duree, props, style, sens)
 end
 local dossier = creer("Folder", { Name = "SonsFoot" }, workspace)
 local sons = {}
+-- Trois volumes réglables : 1 = normal
+Style.volumes = { Musique = 1, Stade = 1, Effets = 1 }
+local DU_STADE = { Clameur = true, Oh = true }
 function Style.jouer(nom, volume, vitesse)
 	if not sons[nom] then
 		sons[nom] = creer("Sound", { Name = nom, SoundId = "rbxassetid://" .. Images.Sons[nom] }, dossier)
 	end
 	local s = sons[nom]
-	s.Volume, s.PlaybackSpeed = volume or 0.6, vitesse or 1
+	s.Volume, s.PlaybackSpeed = (volume or 0.6) * (if DU_STADE[nom] then Style.volumes.Stade else Style.volumes.Effets), vitesse or 1
 	s:Play()
 	return s
 end

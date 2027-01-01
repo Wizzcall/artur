@@ -324,9 +324,9 @@ return function(page, milliers)
 			for k, q in x.t do
 				t[k] = T(q)
 			end
-			l[1].Text, l[2].Text, l[3].Text = "S" .. x.n, Clubs.parId[x.club].nom, x.rang .. "e  ·  " .. x.b .. " " .. T("buts")
+			l[1].Text, l[2].Text, l[3].Text = "S" .. x.n, Clubs.parId[x.club].nom, T.rang(x.rang) .. "  ·  " .. x.b .. " " .. T("buts")
 			if x.rang == 1 then
-				l[3].Text = "1er  ·  " .. x.b .. " " .. T("buts")
+				l[3].Text = T.rang(1) .. "  ·  " .. x.b .. " " .. T("buts")
 			end
 			l[4].Text, l[4].TextColor3 = if #t > 0 then table.concat(t, ", ") else T("Aucun trophée"), if #t > 0 then Style.Or else Style.Gris
 		end
@@ -365,7 +365,7 @@ return function(page, milliers)
 		end)
 	end
 	local function place(n)
-		return if n == 1 then "1er" else n .. "e"
+		return T.rang(n)
 	end
 	local function dessinerFin(c)
 		local b = c.bilan
@@ -452,5 +452,6 @@ return function(page, milliers)
 		return Clubs.parId[c.club].nom .. "  ·  " .. T("SAISON") .. " " .. c.n .. (if m and m.adv then "  ·  " .. T("contre") .. " " .. Clubs.parId[m.adv].nom else "")
 	end
 	dessiner()
+	T.quand(dessiner)
 	return P
 end

@@ -5,7 +5,7 @@ local Ballon = require(script.Parent:WaitForChild("Ballon"))
 local Camera = require(script.Parent:WaitForChild("Camera"))
 local V = Vector3.new
 local Config = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config"))
-local Ralenti = { actif = false }
+local Ralenti = { actif = false, gens = {}, vise = nil } -- gens : les corps du ralenti ; vise : ce que la caméra regarde
 local DUREE, PAS = 12, 1 / 30 -- assez long pour revoir une faute après un but
 local images, gestes = {}, {}
 local dernier = 0
@@ -81,11 +81,13 @@ function Ralenti.jouer(but, corps, encore, but3d, video)
 		end
 	end
 	local doubles, caches = {}, {}
+	Ralenti.gens, Ralenti.vise = {}, but3d
 	local ok, err = pcall(function()
 		for id = 1, 2 * Config.Joueurs do
 			local m = corps(id)
 			if m and m:FindFirstChild("HumanoidRootPart") then
 				doubles[id] = doubler(m)
+				table.insert(Ralenti.gens, doubles[id].m)
 				cacher(m, true)
 				table.insert(caches, m)
 			end
@@ -119,6 +121,7 @@ function Ralenti.jouer(but, corps, encore, but3d, video)
 			end
 			local p = a.b:Lerp(z.b, u)
 			Ballon.placer(p)
+			Ralenti.vise = if video then video.lieu else p
 			local s = math.sign(but3d.Z)
 			local proche = t >= but - 1.1
 			if video then -- deux angles serrés sur le contact

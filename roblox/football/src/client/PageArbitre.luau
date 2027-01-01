@@ -260,7 +260,7 @@ return function(page, milliers)
 		dire("Suivante")
 	end)
 	local function place(n)
-		return if n == 1 then "1er" else n .. "e"
+		return T.rang(n)
 	end
 
 	------------------------------------------------ mise à jour
@@ -326,5 +326,6 @@ return function(page, milliers)
 		return T(S.Rangs[a.rang].nom) .. "  ·  " .. (if a.sm > 0 then deux(S.moyenne(a)) .. "  ·  " else "") .. Clubs.parId[a.affiche.chez].nom .. " - " .. Clubs.parId[a.affiche.visiteur].nom
 	end
 	dessiner()
+	T.quand(dessiner)
 	return P
 end

@@ -30,13 +30,13 @@ end
 ------------------------------------------------ boutons du terrain
 local hud = cadre(I.toile, { Name = "Sifflet", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false })
 local boutons = {}
-local function rond(nom, icone, mot, t, x, y, touche, couleur)
+local function rond(nom, icone, mot, t, x, y, couleur)
 	local b = creer("ImageButton", { Name = nom, AnchorPoint = Vector2.new(0.5, 0.5), Position = U(1, x, 1, y), Size = O(t, t), BackgroundColor3 = Style.Nuit, BackgroundTransparency = 0.35, BorderSizePixel = 0, AutoButtonColor = false, Image = "" }, hud)
 	Style.arrondir(b, "rond")
 	local bord = Style.contour(b, couleur, 2, 0.1)
 	local ic = Style.iconeSifflet(b, icone, { Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromScale(0.5, 0.5) })
 	local m = texte(b, { Name = "Mot", AnchorPoint = Vector2.new(0.5, 1), Position = U(0.5, 0, 1, -t * 0.1), Size = U(1.4, 0, 0, 14), FontFace = Style.Titre, TextSize = math.max(10, t * 0.14), Text = T(mot), TextStrokeTransparency = 0.5, TextStrokeColor3 = Style.Nuit })
-	local aide = texte(b, { Name = "Touche", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.86, 0.12), Size = O(26, 16), BackgroundTransparency = 0, BackgroundColor3 = Style.Blanc, TextColor3 = Style.Nuit, FontFace = Style.Titre, TextSize = 10, Text = touche })
+	local aide = texte(b, { Name = "Touche", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.86, 0.12), Size = O(26, 16), BackgroundTransparency = 0, BackgroundColor3 = Style.Blanc, TextColor3 = Style.Nuit, FontFace = Style.Titre, TextSize = 10 })
 	Style.arrondir(aide, 4)
 	local r = { b = b, t = t, ic = ic, mot = m, aide = aide, bord = bord, couleur = couleur }
 	boutons[nom] = r
@@ -47,12 +47,16 @@ local function rond(nom, icone, mot, t, x, y, touche, couleur)
 	end)
 	return r
 end
-rond("Siffler", "Sifflet", "SIFFLER", 100, -66, -66, "CLIC", Style.Vif)
-rond("Avantage", "Avantage", "AVANTAGE", 66, -160, -46, "E", Style.Cyan)
-rond("Calmer", "Calmer", "CALMER", 60, -146, -124, "1", Style.Or)
-function P.clavier(oui)
-	for _, r in boutons do
-		r.aide.Visible = oui
+rond("Siffler", "Sifflet", "SIFFLER", 100, -66, -66, Style.Vif)
+rond("Avantage", "Avantage", "AVANTAGE", 66, -160, -46, Style.Cyan)
+rond("Calmer", "Calmer", "CALMER", 60, -146, -124, Style.Or)
+function P.aides(appareil, touches, dessiner)
+	for nom, geste in { Siffler = "A1", Avantage = "A2", Calmer = "A3" } do
+		local t = boutons[nom].aide
+		t.Visible = appareil ~= "tactile"
+		if t.Visible then
+			dessiner(t, touches[geste])
+		end
 	end
 end
 function P.presser(nom)
@@ -463,6 +467,10 @@ function P.cadrer(r, dt)
 	local angle = math.clamp(54 - loin * 0.32, 20, 50)
 	Camera.fixe(ici - u * 9 + V(0, 7, 0), q.lieu + V(0, 1.5, 0) + cote * math.tan(math.rad(angle / 2)) * (loin + 9) * 0.85, dt, angle, 5)
 	return true
+end
+-- Le panneau ouvert, pour s'y promener à la manette
+function P.panneau()
+	return if rap.Visible then rap elseif pan.Visible then pan elseif add.Visible then add else nil
 end
 function P.ajuster(k)
 	for _, f in { pan, add, rap } do

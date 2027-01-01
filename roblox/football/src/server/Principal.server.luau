@@ -1499,7 +1499,7 @@ local ACTES = {
 		end
 	end,
 }
-local cadence = {}
+local cadence, cadenceR = {}, {}
 Action.OnServerEvent:Connect(function(j, quoi, a, c)
 	if quoi == "Entrer" then
 		entrer(j, a)
@@ -1524,6 +1524,11 @@ Action.OnServerEvent:Connect(function(j, quoi, a, c)
 	elseif quoi == "Camera" then
 		if type(a) == "number" and a == math.floor(a) and a >= 1 and a <= 6 then
 			Donnees.camera(j, a)
+		end
+	elseif quoi == "Reglages" then
+		if os.clock() > (cadenceR[j] or 0) then
+			cadenceR[j] = os.clock() + 0.4
+			Donnees.reglages(j, a)
 		end
 	elseif quoi == "Passer" then
 		if M.votes then
@@ -1610,7 +1615,7 @@ Players.PlayerAdded:Connect(arriver)
 Players.PlayerRemoving:Connect(function(j)
 	abandonner(j)
 	quitter(j)
-	cadence[j], entrees[j], cadenceC[j] = nil, nil, nil
+	cadence[j], cadenceR[j], entrees[j], cadenceC[j] = nil, nil, nil, nil
 	Donnees.liberer(j)
 end)
 game:BindToClose(Donnees.tous)

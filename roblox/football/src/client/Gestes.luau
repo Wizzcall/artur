@@ -125,6 +125,9 @@ function Gestes.jouer(m, nom, sens)
 	if not m or not (Gestes.Liste[nom] or nom == "Plongeon") then
 		return
 	end
+	if Gestes.quand then
+		Gestes.quand(m, nom)
+	end
 	local e = connaitre(m)
 	if e then
 		e.nom, e.debut, e.sens, e.sortie, e.attente = nom, os.clock(), sens, nil, 99

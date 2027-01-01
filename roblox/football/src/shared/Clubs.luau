@@ -201,4 +201,20 @@ function Clubs.contraste(choix, couleurs)
 	end
 	return mieux
 end
+-- Écrit les noms dans une langue : « LONDRES BLEU » devient « LONDON BLUE »
+function Clubs.traduire(langue)
+	local mots = require(script.Parent:WaitForChild("Langues"):WaitForChild("villes"))[langue] or {}
+	for _, c in Clubs.Tous do
+		c.nomFr = c.nomFr or c.nom
+		local nom = c.nomFr
+		for _, le in { "LE PIRÉE", "LE CAIRE" } do
+			nom = string.gsub(nom, le, mots[le] or le)
+		end
+		local l = string.split(nom, " ")
+		for i, m in l do
+			l[i] = mots[m] or m
+		end
+		c.nom = table.concat(l, " ")
+	end
+end
 return Clubs

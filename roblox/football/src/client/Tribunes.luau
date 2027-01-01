@@ -526,7 +526,16 @@ local HEURES = {
 	Nuit = { ClockTime = 13.2, Brightness = 2.7, Ambient = rgb(98, 104, 122), OutdoorAmbient = rgb(128, 136, 158), air = { 0.12, rgb(70, 82, 112), rgb(26, 32, 52), 0.2 }, bloom = 0.42, ciel = "Nuit", teinte = rgb(244, 248, 255) },
 }
 local function lumiere()
+	local pluie = workspace:GetAttribute("Pluie") == true
+	Tribunes.heure = S.heure
 	local h = HEURES[S.heure]
+	if pluie then -- plus de soleil : ciel bas, lumière grise, air chargé ; la nuit, les projecteurs bavent dans la pluie
+		h = if S.heure == "Nuit" then table.clone(h) else table.clone(HEURES.Gris)
+		h.Brightness *= if S.heure == "Nuit" then 0.82 else 0.78
+		h.air = if S.heure == "Nuit" then { 0.3, rgb(104, 116, 146), rgb(40, 48, 70), 1.2 } else { 0.38, rgb(178, 187, 200), rgb(132, 142, 158), 2.2 }
+		h.bloom, h.teinte = if S.heure == "Nuit" then 0.62 else 0.1, rgb(238, 244, 255)
+		h.nuages = if S.heure == "Nuit" then h.nuages else 0.97
+	end
 	Lighting.ClockTime, Lighting.Brightness, Lighting.Ambient, Lighting.OutdoorAmbient = h.ClockTime, h.Brightness, h.Ambient, h.OutdoorAmbient
 	local air, eclat, teinte = Lighting:FindFirstChild("Air"), Lighting:FindFirstChild("Eclat"), Lighting:FindFirstChild("Teinte")
 	if air then
@@ -567,6 +576,8 @@ local function pelouse(stade)
 				t.Parent = p
 			end
 			t.Texture = "rbxassetid://" .. Images.Tontes[S.tonte]
+			local pluie = workspace:GetAttribute("Pluie") == true -- l'herbe mouillée fonce et brille
+			t.Color3, p.Reflectance = if pluie then rgb(206, 214, 210) else rgb(255, 255, 255), if pluie then 0.07 else 0
 		end
 	end
 end
@@ -629,4 +640,12 @@ function Tribunes.montrer(id)
 	pelouse(stade)
 	return monde
 end
+-- Le temps change entre deux matchs
+workspace:GetAttributeChangedSignal("Pluie"):Connect(function()
+	local stade = workspace:FindFirstChild("Stade")
+	if Tribunes.actuel and stade and not Tribunes.occupe then
+		lumiere()
+		pelouse(stade)
+	end
+end)
 return Tribunes
