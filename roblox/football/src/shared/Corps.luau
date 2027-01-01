@@ -104,6 +104,10 @@ for _, c in { "Left", "Right" } do
 	C[c .. "UpperArm"], C[c .. "LowerArm"], C[c .. "Hand"] = milieu(c .. "Shoulder", c .. "Elbow"), milieu(c .. "Elbow", c .. "Wrist"), J[c .. "Wrist"] - V(0, 0.2, 0)
 	C[c .. "UpperLeg"], C[c .. "LowerLeg"], C[c .. "Foot"] = milieu(c .. "Hip", c .. "Knee"), milieu(c .. "Knee", c .. "Ankle"), J[c .. "Ankle"] + V(0, -0.1, -0.2)
 end
+-- L'épaule pivote dans la manche, pas au-dessus : sinon, bras levés, les manches se détachent du maillot.
+-- (fait après les centres : les pièces ne bougent pas, seul l'axe change)
+J = table.clone(J)
+J.LeftShoulder, J.RightShoulder = V(-0.68, 4.78, J.LeftShoulder.Z), V(0.68, 4.78, J.RightShoulder.Z)
 local LIENS = { Root = { "HumanoidRootPart", "LowerTorso" }, Waist = { "LowerTorso", "UpperTorso" }, Neck = { "UpperTorso", "Head" } }
 for _, c in { "Left", "Right" } do
 	LIENS[c .. "Shoulder"], LIENS[c .. "Elbow"], LIENS[c .. "Wrist"] = { "UpperTorso", c .. "UpperArm" }, { c .. "UpperArm", c .. "LowerArm" }, { c .. "LowerArm", c .. "Hand" }
