@@ -9,6 +9,8 @@ local Dribbles = require(Shared:WaitForChild("Dribbles"))
 local Gestes = require(script.Parent:WaitForChild("Gestes"))
 local Images = require(Shared:WaitForChild("Images"))
 local Profil = require(Shared:WaitForChild("Profil"))
+local Allure = require(script.Parent:WaitForChild("Allure"))
+local Lots = require(script.Parent:WaitForChild("Lots"))
 local Niveaux = require(Shared:WaitForChild("Niveaux"))
 local T = require(Shared:WaitForChild("Textes"))
 local Style = require(script.Parent:WaitForChild("Style"))
@@ -116,6 +118,10 @@ function Menu.aller(nom)
 	if Menu.creation then
 		nom = "JOUEUR" -- on finit d'abord son joueur
 	end
+	if nom ~= actuelle and pages[nom] then -- la page glisse en place
+		pages[nom].Position = O(22, 0)
+		Style.animer(pages[nom], 0.22, { Position = O(0, 0) })
+	end
 	actuelle = nom
 	for n, p in pages do
 		p.Visible = n == nom
@@ -142,7 +148,7 @@ local fiche = cadre(P, { Name = "Fiche", AnchorPoint = Vector2.new(1, 0), Positi
 Style.arrondir(fiche)
 local halo = cadre(fiche, { Name = "Halo", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Style.Blanc })
 local haloDegrade = creer("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.25), NumberSequenceKeypoint.new(0.75, 1), NumberSequenceKeypoint.new(1, 1) }) }, halo)
-local filigrane = Style.blason(fiche, { Name = "Filigrane", AnchorPoint = Vector2.new(0.5, 0), Position = U(0.5, 0, 0, 30), Size = O(180, 180), ImageTransparency = 0.82 })
+local filigrane = Style.blason(fiche, { Name = "Filigrane", AnchorPoint = Vector2.new(0.5, 0), Position = U(0.5, 0, 0, 52), Size = O(180, 180), ImageTransparency = 0.82 })
 local scene, sceneCam = vue3D(fiche, { Name = "Joueur3D", Position = O(0, 22), Size = U(1, 0, 1, -92) }, 26)
 sceneCam.CFrame = CFrame.lookAt(V(0, 3.4, -13.6), V(0, 3.05, 0))
 local mannequin
@@ -150,7 +156,7 @@ local ficheBlason = Style.blason(fiche, { Position = O(8, 8), Size = O(40, 40) }
 local ficheNom = texte(fiche, { Name = "Club", Position = O(54, 6), Size = U(1, -62, 0, 26), FontFace = Style.Titre, TextSize = 19, TextXAlignment = G, TextTruncate = Enum.TextTruncate.AtEnd })
 local ficheLigue = texte(fiche, { Name = "Ligue", Position = O(54, 29), Size = U(1, -62, 0, 16), TextSize = 10, TextColor3 = Style.Gris, TextXAlignment = G })
 local note = texte(fiche, { Name = "Note", AnchorPoint = Vector2.new(1, 1), Position = U(1, -10, 1, -84), Size = O(50, 34), FontFace = Style.Titre, TextSize = 32, TextXAlignment = D })
-local noteMot = texte(fiche, { Name = "NoteMot", AnchorPoint = Vector2.new(1, 1), Position = U(1, -10, 1, -72), Size = O(70, 12), TextSize = 9, TextColor3 = Style.Gris, TextXAlignment = D, Text = T("NIVEAU") })
+local noteMot = texte(fiche, { Name = "NoteMot", AnchorPoint = Vector2.new(1, 1), Position = U(1, -10, 1, -72), Size = O(70, 12), TextSize = 9, TextColor3 = Style.Gris, TextXAlignment = D, Text = T("NOTE") })
 local valider, validerMot = Style.bouton(fiche, { Name = "Go", AnchorPoint = Vector2.new(0, 1), Position = U(0, 10, 1, -10), Size = U(1, -20, 0, 52) }, "", 21, Style.Vif)
 
 ------------------------------------------------ MATCH, étape 1 : la ligue puis le club
@@ -392,43 +398,95 @@ end
 
 ------------------------------------------------ DÉFIS du jour
 local defis, defisFin = {}, nil
+local DICONES = { But = "Tir", Passe = "Passe", Recup = "Tacle", Dribble = "Dribble", Victoire = "Coupe", Arret = "Gant", Match = "Jouer" }
 do
 	local p = pages["DÉFIS"]
 	texte(p, { Name = "Titre", Position = O(2, 0), Size = O(420, 34), FontFace = Style.Titre, TextSize = 26, TextXAlignment = G, Text = T("DÉFIS DU JOUR") })
 	defisFin = texte(p, { Name = "Fin", AnchorPoint = Vector2.new(1, 0), Position = U(1, -4, 0, 4), Size = O(260, 28), TextSize = 12, TextColor3 = Style.Gris, TextXAlignment = D })
 	for i = 1, 3 do
-		local c = cadre(p, { Name = "Defi" .. i, Position = U(0, 0, (i - 1) / 3, 42 - (i - 1) * 14), Size = U(1, 0, 1 / 3, -22), BackgroundColor3 = Style.Bleu })
+		local c = cadre(p, { Name = "Defi" .. i, Position = U((i - 1) / 3, 0, 0, 42), Size = U(1 / 3, if i == 3 then 0 else -8, 1, -42), BackgroundColor3 = Style.Bleu })
 		Style.arrondir(c)
-		cadre(c, { Size = U(0, 4, 1, 0), BackgroundColor3 = Style.Or })
-		local nom = texte(c, { Name = "Nom", AnchorPoint = Vector2.new(0, 0.5), Position = U(0, 22, 0.32, 0), Size = O(480, 28), FontFace = Style.Titre, TextSize = 23, TextXAlignment = G })
-		local gain = texte(c, { Name = "Gain", AnchorPoint = Vector2.new(1, 0.5), Position = U(1, -20, 0.32, 0), Size = O(90, 30), FontFace = Style.Titre, TextSize = 26, TextColor3 = Style.Or, TextXAlignment = D })
-		local rail = cadre(c, { Name = "Rail", AnchorPoint = Vector2.new(0, 0.5), Position = U(0, 22, 0.74, 0), Size = U(1, -150, 0, 8), BackgroundColor3 = Style.Acier })
+		local rond = cadre(c, { Name = "Rond", AnchorPoint = Vector2.new(0.5, 0), Position = U(0.5, 0, 0, 18), Size = O(84, 84), BackgroundColor3 = Style.Nuit })
+		Style.arrondir(rond, "rond")
+		local bord = Style.contour(rond, Style.Or, 3)
+		local icone = Style.icone(rond, "Tir", { Size = O(50, 50), ImageColor3 = Style.Blanc })
+		local nom = texte(c, { Name = "Nom", Position = O(12, 110), Size = U(1, -24, 0, 50), FontFace = Style.Titre, TextSize = 20, TextWrapped = true })
+		local compte = texte(c, { Name = "Compte", AnchorPoint = Vector2.new(0, 1), Position = U(0, 12, 1, -78), Size = U(1, -24, 0, 24), FontFace = Style.Titre, TextSize = 17 })
+		local rail = cadre(c, { Name = "Rail", AnchorPoint = Vector2.new(0, 1), Position = U(0, 20, 1, -64), Size = U(1, -40, 0, 10), BackgroundColor3 = Style.Nuit })
 		Style.arrondir(rail, "rond")
 		local b = cadre(rail, { Name = "Fait", Size = UDim2.fromScale(0, 1), BackgroundColor3 = Style.Or })
 		Style.arrondir(b, "rond")
-		local compte = texte(c, { Name = "Compte", AnchorPoint = Vector2.new(1, 0.5), Position = U(1, -20, 0.74, 0), Size = O(100, 24), FontFace = Style.Titre, TextSize = 18, TextXAlignment = D })
-		defis[i] = { nom = nom, gain = gain, barre = b, compte = compte }
+		local prix = cadre(c, { Name = "Prix", AnchorPoint = Vector2.new(0, 1), Position = U(0, 12, 1, -12), Size = U(1, -24, 0, 38), BackgroundColor3 = Style.Acier })
+		Style.arrondir(prix)
+		Style.icone(prix, "Piece", { Position = U(0.5, -34, 0.5, 0), Size = O(24, 24), ImageColor3 = Style.Or })
+		local gain = texte(prix, { Name = "Gain", Position = U(0.5, -16, 0, 0), Size = U(0.5, 16, 1, 0), FontFace = Style.Titre, TextSize = 23, TextColor3 = Style.Or, TextXAlignment = G })
+		defis[i] = { nom = nom, gain = gain, barre = b, compte = compte, icone = icone, bord = bord }
 	end
 end
 
------------------------------------------------- PROGRESSER
+------------------------------------------------ le joueur en pied, sur l'accueil et dans PROGRESSER
+local pieds = {}
+local function enPied(parent, props, recul, vise)
+	local v, c = vue3D(parent, props, 24)
+	local x = { v = v, c = c, recul = recul, vise = vise }
+	table.insert(pieds, x)
+	return x
+end
+local function tourner(x, t, angle)
+	local cle = table.concat({ tenue.kit, tenue.crampon, tenue.haut or 1, tenue.large or 1, tenue.maillot or "", tenue.chaussettes or "" }, " ")
+	if x.cle ~= cle then
+		x.cle = cle
+		if x.m then
+			x.m:Destroy()
+		end
+		x.m = Corps.mannequin(tenue)
+		x.m.Parent = x.v
+		x.c.CFrame = CFrame.lookAt(V(0, x.vise + 0.6, -x.recul), V(0, x.vise, 0))
+	end
+	Corps.poser(x.m, Allure.pose(0, 1, 0, 0, t, 0), CFrame.Angles(0, angle, 0))
+end
+
+------------------------------------------------ PROGRESSER : sa carte à gauche, ses six qualités à droite
 local Q = pages["PROGRESSER"]
 local talents = {}
-for i, t in Config.Talents do
-	local c = cadre(Q, { Name = t.id, Position = U((i - 1) % 2 * 0.5, (i - 1) % 2 * 4, (i - 1) // 2 / 3, 0), Size = U(0.5, -4, 1 / 3, -8), BackgroundColor3 = Style.Bleu })
+local F = {}
+do
+	local c = cadre(Q, { Name = "Carte", Size = U(0, 226, 1, 0), BackgroundColor3 = Style.Bleu, ClipsDescendants = true })
 	Style.arrondir(c)
-	texte(c, { Position = O(16, 8), Size = O(180, 28), FontFace = Style.Titre, TextSize = 22, TextXAlignment = G, Text = T(t.nom) })
-	texte(c, { Position = O(16, 34), Size = O(280, 16), TextSize = 12, TextColor3 = Style.Gris, TextXAlignment = G, Text = T(t.quoi) })
-	local val = texte(c, { Name = "Valeur", AnchorPoint = Vector2.new(1, 0), Position = U(1, -14, 0, 4), Size = O(60, 36), FontFace = Style.Titre, TextSize = 32, TextXAlignment = D })
+	local h = cadre(c, { Name = "Halo", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Style.Blanc })
+	F.halo = creer("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.15), NumberSequenceKeypoint.new(0.7, 0.9), NumberSequenceKeypoint.new(1, 1) }) }, h)
+	F.pied = enPied(c, { Name = "Scene", Position = O(36, 6), Size = U(1, -36, 1, -92) }, 15, 2.95)
+	F.note = texte(c, { Name = "Note", Position = O(12, 6), Size = O(70, 50), FontFace = Style.Titre, TextSize = 46, TextXAlignment = G })
+	F.poste = texte(c, { Name = "Poste", Position = O(14, 54), Size = O(90, 16), FontFace = Style.Titre, TextSize = 13, TextXAlignment = G })
+	F.blason = Style.blason(c, { Position = O(13, 78), Size = O(40, 40) })
+	local bas = cadre(c, { Name = "Bas", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = U(1, 0, 0, 86), BackgroundTransparency = 0.1 })
+	F.nom = texte(bas, { Name = "Nom", Position = O(6, 4), Size = U(1, -12, 0, 26), FontFace = Style.Titre, TextSize = 21, TextTruncate = Enum.TextTruncate.AtEnd })
+	for i, t in Config.Talents do
+		local z = cadre(bas, { Name = "Q" .. t.id, Position = U((i - 1) / 6, 0, 0, 34), Size = U(1 / 6, 0, 0, 44), BackgroundTransparency = 1 })
+		F[t.id] = { v = texte(z, { Name = "Valeur", Size = U(1, 0, 0, 24), FontFace = Style.Titre, TextSize = 20 }), m = texte(z, { Name = "Mot", Position = O(0, 24), Size = U(1, 0, 0, 12), TextSize = 9, TextColor3 = Style.Gris }) }
+	end
+end
+local TICONES = { Vitesse = "Sprint", Tir = "Tir", Passe = "Passe", Dribble = "Dribble", Defense = "Tacle", Endurance = "Niveaux" }
+for i, t in Config.Talents do
+	local c = cadre(Q, { Name = t.id, Position = U((i - 1) % 2 * 0.5, 236 - (i - 1) % 2 * 115, (i - 1) // 2 / 3, (i - 1) // 2 * 3), Size = U(0.5, -121, 1 / 3, -6), BackgroundColor3 = Style.Bleu })
+	Style.arrondir(c)
+	local rond = cadre(c, { Name = "Rond", Position = O(12, 10), Size = O(38, 38), BackgroundColor3 = Style.Nuit })
+	Style.arrondir(rond, "rond")
+	Style.icone(rond, TICONES[t.id], { Size = O(24, 24), ImageColor3 = Style.Vif })
+	texte(c, { Name = "Nom", Position = O(60, 7), Size = U(1, -120, 0, 24), FontFace = Style.Titre, TextSize = 18, TextXAlignment = G, Text = T(t.nom) })
+	texte(c, { Name = "Quoi", Position = O(60, 31), Size = U(1, -110, 0, 26), TextSize = 9.5, TextColor3 = Style.Gris, TextXAlignment = G, TextYAlignment = Enum.TextYAlignment.Top, TextWrapped = true, Text = T(t.quoi) })
+	local val = texte(c, { Name = "Valeur", AnchorPoint = Vector2.new(1, 0), Position = U(1, -12, 0, 4), Size = O(60, 38), FontFace = Style.Titre, TextSize = 34, TextXAlignment = D })
 	local crans = {}
 	for k = 1, Config.NiveauMax do
-		crans[k] = cadre(c, { AnchorPoint = Vector2.new(0, 1), Position = U(0, 16 + (k - 1) * 23, 1, -22), Size = O(20, 7), BackgroundColor3 = Style.Acier })
+		crans[k] = cadre(c, { Name = "Cran" .. k, AnchorPoint = Vector2.new(0, 1), Position = U(0, 14 + (k - 1) * 16, 1, -20), Size = O(13, 9), BackgroundColor3 = Style.Acier })
 	end
-	local b, m = Style.bouton(c, { Name = "Monter", AnchorPoint = Vector2.new(1, 1), Position = U(1, -14, 1, -10), Size = O(108, 32) }, "", 17, Style.Or)
+	local b, m = Style.bouton(c, { Name = "Monter", AnchorPoint = Vector2.new(1, 1), Position = U(1, -10, 1, -9), Size = O(92, 32) }, "", 16, Style.Or)
+	m.Position, m.Size = O(26, 0), U(1, -30, 1, 0)
+	local sou = Style.icone(b, "Piece", { Position = U(0, 17, 0.5, 0), Size = O(20, 20), ImageColor3 = Style.Blanc })
 	b.Activated:Connect(function()
 		Action:FireServer("Acheter", "Talent", t.id)
 	end)
-	talents[t.id] = { val = val, crans = crans, b = b, m = m }
+	talents[t.id] = { val = val, crans = crans, b = b, m = m, sou = sou }
 end
 
 ------------------------------------------------ BOUTIQUE : la vitrine à gauche, les rayons à droite
@@ -794,38 +852,72 @@ do
 	A.club = texte(col, { Name = "Club", Position = O(78, 2), Size = O(260, 38), FontFace = Style.Titre, TextSize = 32, TextXAlignment = G })
 	A.infos = texte(col, { Name = "Infos", Position = O(78, 42), Size = O(260, 18), TextSize = 12, TextColor3 = Style.Gris, TextXAlignment = G })
 	local jouer, mot = Style.bouton(col, { Name = "Jouer", Position = O(0, 84), Size = O(272, 74) }, T("JOUER"), 34, Style.Vif)
-	mot.Position, mot.Size, mot.TextXAlignment = O(20, 0), U(1, -20, 1, 0), G
-	Style.icone(jouer, "Jouer", { Position = U(1, -40, 0.5, 0), Size = O(38, 38), ImageColor3 = Style.Nuit })
+	mot.Position, mot.Size, mot.TextXAlignment, mot.ZIndex = O(20, 0), U(1, -20, 1, 0), G, 2
+	Style.icone(jouer, "Jouer", { Position = U(1, -38, 0.5, 0), Size = O(40, 40), ImageColor3 = Style.Blanc, ZIndex = 2 })
 	clic(jouer, function()
 		Menu.aller("MATCH")
 	end)
-	-- Mon joueur : ce qu'on a créé en arrivant, modifiable à tout moment
-	local mj = creer("TextButton", { Name = "MonJoueur", AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = O(236, 54), BackgroundColor3 = Style.Bleu, BackgroundTransparency = 0.12, BorderSizePixel = 0, Text = "" }, page)
+	-- Lui, en grand, au milieu du vestiaire ; on touche sa plaque pour le modifier
+	local hero = cadre(page, { Name = "Heros", Position = O(284, -8), Size = U(1, -536, 1, -40), BackgroundTransparency = 1 })
+	local ombre3 = cadre(hero, { Name = "Ombre", AnchorPoint = Vector2.new(0.5, 1), Position = U(0.5, 0, 1, -3), Size = O(130, 15), BackgroundColor3 = Style.Nuit, BackgroundTransparency = 0.45 })
+	Style.arrondir(ombre3, "rond")
+	A.pied = enPied(hero, { Name = "Scene", Size = UDim2.fromScale(1, 1) }, 15.1, 3.02)
+	local mj = creer("TextButton", { Name = "MonJoueur", AnchorPoint = Vector2.new(0.5, 1), Position = U(0.5, 16, 1, 0), Size = O(244, 48), BackgroundColor3 = Style.Bleu, BorderSizePixel = 0, Text = "" }, page)
 	Style.arrondir(mj)
-	A.posteIcone = Style.icone(mj, "Tir", { Position = U(0, 27, 0.5, 0), Size = O(28, 28), ImageColor3 = Style.Vif })
-	texte(mj, { Name = "Mot", Position = O(52, 6), Size = U(1, -80, 0, 24), FontFace = Style.Titre, TextSize = 18, TextXAlignment = G, Text = T("MON JOUEUR") })
-	A.joueur = texte(mj, { Name = "Resume", Position = O(52, 29), Size = U(1, -80, 0, 16), TextSize = 10.5, TextColor3 = Style.Gris, TextXAlignment = G, TextTruncate = Enum.TextTruncate.AtEnd })
-	texte(mj, { Name = "Fleche", AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = U(0, 30, 1, 0), FontFace = Style.Titre, TextSize = 24, Text = "›" })
+	Style.presser(mj)
+	A.trait = cadre(mj, { Name = "Trait", Size = U(0, 52, 1, 0), BackgroundColor3 = Style.Vif })
+	Style.arrondir(A.trait)
+	A.note = texte(mj, { Name = "Note", Size = U(0, 52, 1, 0), FontFace = Style.Titre, TextSize = 29, TextColor3 = Style.Nuit, ZIndex = 2 })
+	A.nom = texte(mj, { Name = "Nom", Position = O(62, 3), Size = U(1, -94, 0, 25), FontFace = Style.Titre, TextSize = 19, TextXAlignment = G, TextTruncate = Enum.TextTruncate.AtEnd })
+	A.joueur = texte(mj, { Name = "Resume", Position = O(62, 27), Size = U(1, -94, 0, 15), TextSize = 9.5, TextColor3 = Style.Gris, TextXAlignment = G, TextTruncate = Enum.TextTruncate.AtEnd })
+	Style.engrenage(mj, { Position = U(1, -18, 0.5, 0), Size = O(20, 20), ImageColor3 = Style.Gris })
 	clic(mj, function()
 		Menu.creer()
 	end)
-	-- Mon niveau : la barre d'XP, et la route des lots quand on touche
-	local nv = creer("TextButton", { Name = "MonNiveau", AnchorPoint = Vector2.new(1, 0), Position = U(1, 0, 0, 60), Size = O(236, 50), BackgroundColor3 = Style.Bleu, BackgroundTransparency = 0.12, BorderSizePixel = 0, Text = "" }, page)
+	-- Mon niveau : la barre d'XP, le prochain lot, et la route des lots quand on touche
+	local nv = creer("TextButton", { Name = "MonNiveau", AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = O(236, 70), BackgroundColor3 = Style.Bleu, BorderSizePixel = 0, Text = "" }, page)
 	Style.arrondir(nv)
-	A.niveau = texte(nv, { Name = "Niveau", Position = O(14, 4), Size = O(110, 24), FontFace = Style.Titre, TextSize = 18, TextXAlignment = G })
-	A.xp = texte(nv, { Name = "XP", AnchorPoint = Vector2.new(1, 0), Position = U(1, -14, 0, 4), Size = O(110, 24), TextSize = 10.5, TextColor3 = Style.Cyan, TextXAlignment = D })
-	local rail = cadre(nv, { Name = "Rail", Position = O(14, 33), Size = U(1, -28, 0, 8), BackgroundColor3 = Style.Acier })
+	Style.presser(nv)
+	A.niveau = texte(nv, { Name = "Niveau", Position = O(14, 6), Size = O(130, 28), FontFace = Style.Titre, TextSize = 21, TextXAlignment = G })
+	A.xp = texte(nv, { Name = "XP", Position = O(14, 32), Size = O(130, 14), TextSize = 10, TextColor3 = Style.Cyan, TextXAlignment = G })
+	local rail = cadre(nv, { Name = "Rail", Position = O(14, 52), Size = U(1, -96, 0, 8), BackgroundColor3 = Style.Nuit })
 	Style.arrondir(rail, "rond")
 	A.barreXP = cadre(rail, { Name = "Plein", Size = UDim2.fromScale(0, 1), BackgroundColor3 = Style.Cyan })
 	Style.arrondir(A.barreXP, "rond")
+	A.lot = cadre(nv, { Name = "Lot", AnchorPoint = Vector2.new(1, 0.5), Position = U(1, -8, 0.5, 0), Size = O(64, 54), BackgroundColor3 = Style.Nuit })
+	Style.arrondir(A.lot)
 	clic(nv, function()
 		Menu.aller("NIVEAUX")
 		PN.ouvrir()
 		Menu.actualiser()
 	end)
+	-- Le défi le plus avancé du jour
+	local df = creer("TextButton", { Name = "DefiDuJour", AnchorPoint = Vector2.new(1, 0), Position = U(1, 0, 0, 78), Size = O(236, 62), BackgroundColor3 = Style.Bleu, BorderSizePixel = 0, Text = "" }, page)
+	Style.arrondir(df)
+	Style.presser(df)
+	A.defiIcone = Style.icone(df, "Tir", { Position = U(0, 30, 0.5, 0), Size = O(34, 34), ImageColor3 = Style.Or })
+	A.defiNom = texte(df, { Name = "Nom", Position = O(60, 7), Size = U(1, -70, 0, 20), FontFace = Style.Titre, TextSize = 14.5, TextXAlignment = G, TextTruncate = Enum.TextTruncate.AtEnd })
+	A.defiCompte = texte(df, { Name = "Compte", Position = O(60, 25), Size = U(1, -72, 0, 14), TextSize = 10, TextColor3 = Style.Gris, TextXAlignment = G })
+	local rail2 = cadre(df, { Name = "Rail", Position = O(60, 44), Size = U(1, -74, 0, 7), BackgroundColor3 = Style.Nuit })
+	Style.arrondir(rail2, "rond")
+	A.defiBarre = cadre(rail2, { Name = "Fait", Size = UDim2.fromScale(0, 1), BackgroundColor3 = Style.Or })
+	Style.arrondir(A.defiBarre, "rond")
+	clic(df, function()
+		Menu.aller("DÉFIS")
+	end)
+	-- Une image qui sort de l'ombre, à droite de la tuile
+	local function photo(b, props)
+		local i = creer("ImageLabel", props, b)
+		i.Name, i.BackgroundTransparency, i.BorderSizePixel = "Photo", 1, 0
+		Style.arrondir(i)
+		creer("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.55, 0.25), NumberSequenceKeypoint.new(1, 0) }) }, i)
+		return i
+	end
+	A.stade = photo(jouer, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = U(0, 150, 1, 0), Image = "rbxassetid://" .. Images.VuesStades, ImageRectSize = Vector2.new(336, 166) })
 	local function carte(nom, y, x, l, h, icone, titre)
-		local b = creer("TextButton", { Name = nom, Position = O(x, y), Size = O(l, h), BackgroundColor3 = Style.Bleu, BackgroundTransparency = 0.12, BorderSizePixel = 0, Text = "" }, col)
+		local b = creer("TextButton", { Name = nom, Position = O(x, y), Size = O(l, h), BackgroundColor3 = Style.Bleu, BorderSizePixel = 0, Text = "" }, col)
 		Style.arrondir(b)
+		Style.presser(b)
 		Style.icone(b, icone, { Position = U(0, 26, 0.5, 0), Size = O(28, 28), ImageColor3 = Style.Vif })
 		local t = texte(b, { Name = "Mot", Position = O(50, 0), Size = U(1, -54, 1, 0), FontFace = Style.Titre, TextSize = 18, TextXAlignment = G, Text = T(titre) })
 		return b, t
@@ -837,16 +929,21 @@ do
 	clic(c, function()
 		Menu.aller("CARRIÈRE")
 	end)
-	local b = carte("Boutique", 250, 0, 131, 72, "Maillot", "BOUTIQUE")
+	local b, bt = carte("Boutique", 250, 0, 131, 72, "Maillot", "BOUTIQUE")
+	b.Icone:Destroy() -- la paire du jour à la place du dessin
+	bt.Position, bt.Size, bt.TextSize = O(10, 48), U(1, -14, 0, 20), 15
+	A.paire = creer("ImageLabel", { Name = "Paire", AnchorPoint = Vector2.new(1, 0), Position = U(1, -6, 0, -4), Size = O(82, 64), BackgroundTransparency = 1, Image = "rbxassetid://" .. Images.CrampAtlas, ImageRectSize = Vector2.new(256, 200) }, b)
 	clic(b, function()
 		Menu.aller("BOUTIQUE")
 	end)
-	local d = carte("Defis", 250, 141, 131, 72, "Niveaux", "DÉFIS")
+	local d, dt = carte("Progresser", 250, 141, 131, 72, "Niveaux", "PROGRESSER")
+	d.Icone.Position, d.Icone.Size = O(28, 27), O(32, 32)
+	dt.Position, dt.Size, dt.TextSize = O(10, 48), U(1, -14, 0, 20), 15
 	clic(d, function()
-		Menu.aller("DÉFIS")
+		Menu.aller("PROGRESSER")
 	end)
 	-- Où l'on est, et passer à l'endroit suivant
-	local lieu = cadre(page, { Name = "Lieu", AnchorPoint = Vector2.new(1, 1), Position = UDim2.fromScale(1, 1), Size = O(276, 38), BackgroundTransparency = 0.2 })
+	local lieu = cadre(page, { Name = "Lieu", AnchorPoint = Vector2.new(1, 1), Position = UDim2.fromScale(1, 1), Size = O(236, 38), BackgroundTransparency = 0.2 })
 	Style.arrondir(lieu)
 	A.lieu = texte(lieu, { Name = "Mot", Position = O(42, 0), Size = U(1, -84, 1, 0), FontFace = Style.Titre, TextSize = 15 })
 	for i, x in { { "Avant", "‹", 0 }, { "Apres", "›", 1 } } do
@@ -860,14 +957,15 @@ local function page_MonJoueur(j)
 	pages["ACCUEIL"].MonJoueur.Visible = j ~= nil
 	if j then
 		local poste = Profil.parId.Poste[j.Poste]
-		Style.changerIcone(A.posteIcone, poste.icone)
+		local n = Config.note(moi)
+		A.note.Text, A.nom.Text = tostring(n), Style.majuscules(moi.DisplayName)
 		A.joueur.Text = T(poste.nom) .. " · " .. T(Profil.parId.Corps[j.Corps].nom)
 	end
 end
 local function accueil()
 	Style.mettreBlason(A.blason, clubVu.id)
 	A.club.Text = clubVu.nom
-	A.infos.Text = Style.majuscules(moi.DisplayName) .. "   ·   " .. T(clubVu.ligue.nom) .. "   ·   " .. T("FORCE") .. " " .. Carriere.force(clubVu.id)
+	A.infos.Text = T(clubVu.ligue.nom) .. "   ·   " .. T("FORCE") .. " " .. Carriere.force(clubVu.id)
 	local moiMeme = Profil.lire(moi:GetAttribute("Profil"))
 	page_MonJoueur(moiMeme)
 	local c = carriere.c
@@ -938,29 +1036,66 @@ function Menu.actualiser()
 	local nv, dans, besoin = Niveaux.de(att("XP", 0))
 	A.niveau.Text, A.xp.Text = T("NIVEAU") .. " " .. nv, if besoin == 0 then "MAX" else dans .. " / " .. besoin .. " XP"
 	A.barreXP.Size = UDim2.fromScale(if besoin == 0 then 1 else dans / besoin, 1)
+	if A.lotVu ~= nv then -- le prochain lot, en image
+		A.lotVu = nv
+		for _, o in A.lot:GetChildren() do
+			if o.Name == "Image" then
+				o:Destroy()
+			end
+		end
+		Lots.image(A.lot, Niveaux.lot(math.min(nv + 1, Niveaux.Max)), UDim2.fromScale(0.5, 0.5), 38)
+	end
 	if actuelle == "NIVEAUX" then
 		PN.dessiner()
 	end
 	note.Text = tostring(Config.note(moi))
 	for id, x in talents do
 		local n = att("T" .. id, 0)
-		x.val.Text = tostring(Config.qualite(moi, id))
+		local v = Config.qualite(moi, id)
+		x.val.Text, x.val.TextColor3, F[id].v.Text, F[id].v.TextColor3 = tostring(v), Style.valeur(v), tostring(v), Style.valeur(v)
 		for k, c in x.crans do
 			c.BackgroundColor3 = if k <= n then Style.Vif else Style.Acier
 		end
 		local max = n >= Config.NiveauMax
-		x.m.Text = if max then T("MAX") else "+1   " .. milliers(Config.prixTalent(n))
+		x.m.Text = if max then T("MAX") else milliers(Config.prixTalent(n))
+		x.sou.Visible, x.m.Position, x.m.Size = not max, O(if max then 0 else 26, 0), U(1, if max then 0 else -30, 1, 0)
 		x.b.BackgroundColor3 = if max or att("Pieces", 0) < Config.prixTalent(n) then Style.Gris else Style.Or
 	end
+	F.note.Text, F.nom.Text, F.halo.Color = tostring(Config.note(moi)), Style.majuscules(moi.DisplayName), ColorSequence.new(clubVu.c1:Lerp(Style.Nuit, 0.2))
+	Style.mettreBlason(F.blason, clubVu.id)
+	local pj = Profil.lire(moi:GetAttribute("Profil")) or Profil.Defaut
+	F.poste.Text = T(Profil.parId.Poste[pj.Poste].nom)
+	for _, t in Config.Talents do
+		local mot = T(t.nom)
+		F[t.id].m.Text = string.sub(mot, 1, (utf8.offset(mot, 4) or #mot + 1) - 1)
+	end
+	local st = workspace:GetAttribute("StadeDuMatch")
+	for i, s in Stades.Liste do
+		if s.id == st then
+			A.stade.ImageRectOffset = Vector2.new((i - 1) % 3 * 341, (i - 1) // 3 * 212 + 20)
+		end
+	end
+	A.paire.ImageRectOffset = Vector2.new(Config.vitrine(os.time()).Jour[1].n % 4 * 256, Config.vitrine(os.time()).Jour[1].n // 4 * 200)
+	local plusLoin = -1
 	local jour = os.time() // 86400
 	for i, d in Config.defisDuJour(os.time()) do
 		local x = defis[i]
 		local n = if att("DefiJour", 0) == jour then math.min(d.n, att("Defi" .. i, 0)) else 0
 		local fini = n >= d.n
 		x.nom.Text, x.gain.Text = T(d.nom), "+" .. d.gain
+		Style.changerIcone(x.icone, DICONES[d.id])
+		x.bord.Color = if fini then Style.Vif else Style.Or
+		if not fini and n / d.n > plusLoin then
+			plusLoin = n / d.n
+			Style.changerIcone(A.defiIcone, DICONES[d.id])
+			A.defiNom.Text, A.defiCompte.Text, A.defiBarre.Size = T(d.nom), n .. " / " .. d.n .. "   ·   +" .. d.gain .. " " .. T("crédits"), UDim2.fromScale(n / d.n, 1)
+		end
 		x.compte.Text = if fini then T("RÉUSSI") else n .. " / " .. d.n
 		x.compte.TextColor3, x.barre.BackgroundColor3 = if fini then Style.Vif else Style.Blanc, if fini then Style.Vif else Style.Or
 		x.barre.Size = UDim2.fromScale(n / d.n, 1)
+	end
+	if plusLoin < 0 then
+		A.defiNom.Text, A.defiCompte.Text, A.defiBarre.Size = T("Défis du jour terminés"), T("RÉUSSI"), UDim2.fromScale(1, 1)
 	end
 	defisFin.Text = T("Change dans") .. " " .. duree(86400 - os.time() % 86400)
 	if actuelle == "STADES" then
@@ -1065,6 +1200,7 @@ local PJ = require(script.Parent:WaitForChild("PageJoueur"))(pages["JOUEUR"], vu
 		Action:FireServer("Profil", p)
 		moi:SetAttribute("Profil", Profil.ecrire(p)) -- tout de suite à l'écran ; le serveur confirme
 		posteVu = Profil.parId.Poste[p.Poste].places[1]
+		montrerClub()
 		Menu.avis(T("Ton joueur est prêt !"), Style.Vif)
 	end
 	seule(false)
@@ -1109,6 +1245,10 @@ function Menu.image(t) -- les modèles 3D tournent doucement
 	derniereImage = t
 	if actuelle == "JOUEUR" then
 		PJ.image(t, dt)
+	elseif actuelle == "ACCUEIL" and Corps.pret() and A.pied.v.Parent.Visible then
+		tourner(A.pied, t, 0.25 + math.sin(t * 0.4) * 0.3)
+	elseif actuelle == "PROGRESSER" and Corps.pret() then
+		tourner(F.pied, t, 0.3 + math.sin(t * 0.5) * 0.25)
 	elseif actuelle == "MATCH" then
 		if not mannequin and Corps.pret() then
 			montrerClub()

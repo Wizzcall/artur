@@ -314,7 +314,7 @@ return {
 	["Garde le doigt sur TIR pour charger, glisse-le pour viser, lâche pour frapper."] = "Hold SHOOT to charge, slide your finger to aim, release to strike.",
 	["MATCH"] = "MATCH",
 	["ENTRAÎNEMENT"] = "TRAINING",
-	["NIVEAU"] = "RATING",
+	["NIVEAU"] = "LEVEL",
 	["CHOISIR CE CLUB"] = "PICK THIS CLUB",
 	["CHANGER DE CLUB"] = "CHANGE CLUB",
 	["Choisis ton poste. Ton adversaire sera tiré au sort dans la même ligue."] = "Pick your position. Your opponent is drawn from the same league.",
@@ -605,4 +605,5 @@ return {
 	["Plasma"] = "Plasma",
 	["Tir solaire"] = "Solar shot",
 	["Cosmos"] = "Cosmos",
+	["Défis du jour terminés"] = "Daily challenges done",
 }

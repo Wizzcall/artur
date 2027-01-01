@@ -605,4 +605,5 @@ return {
 	["Plasma"] = "Plasma",
 	["Tir solaire"] = "Tiro solar",
 	["Cosmos"] = "Cosmos",
+	["Défis du jour terminés"] = "Retos del día cumplidos",
 }

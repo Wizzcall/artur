@@ -314,7 +314,7 @@ return {
 	["Garde le doigt sur TIR pour charger, glisse-le pour viser, lâche pour frapper."] = "Halte SCHUSS zum Aufladen, zieh zum Zielen, lass los zum Schießen.",
 	["MATCH"] = "MATCH",
 	["ENTRAÎNEMENT"] = "TRAINING",
-	["NIVEAU"] = "NIVEAU",
+	["NIVEAU"] = "LEVEL",
 	["CHOISIR CE CLUB"] = "DIESEN VEREIN WÄHLEN",
 	["CHANGER DE CLUB"] = "VEREIN WECHSELN",
 	["Choisis ton poste. Ton adversaire sera tiré au sort dans la même ligue."] = "Wähle deine Position. Dein Gegner wird aus derselben Liga gelost.",
@@ -605,4 +605,5 @@ return {
 	["Plasma"] = "Plasma",
 	["Tir solaire"] = "Sonnenschuss",
 	["Cosmos"] = "Kosmos",
+	["Défis du jour terminés"] = "Tagesaufgaben geschafft",
 }

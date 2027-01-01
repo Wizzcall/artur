@@ -129,7 +129,7 @@ else
 		for c, t in textes() do
 			if l == "fr" then
 				if fr[c] and fr[c] ~= t and not string.find(c, "Zone") and not string.find(t, "%d") then table.insert(reste, fr[c] .. " -> " .. t) end
-			elseif d[t] and d[t] ~= t and fr[c] == t and not string.find(c, "ZoneLANGUE") then
+			elseif d[t] and d[t] ~= t and fr[c] == t and not string.find(c, "ZoneLANGUE") and not string.find(c, "QTir") then -- « TIR » abrège aussi TIRO
 				table.insert(reste, t)
 			end
 		end

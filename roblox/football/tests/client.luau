@@ -166,6 +166,8 @@ for nom, t in { tablette = { 1180, 820 }, ordi = { 1920, 1080 }, petit = { 667, 
 	local k = to:FindFirstChildOfClass("UIScale").Scale
 	verifier(nom .. " : le menu remplit l'écran sans déborder", to.Size.X.Offset * k <= t[1] + 0.5 and to.Size.Y.Offset * k <= t[2] + 0.5 and to.Size.Y.Offset * k > t[2] * 0.9)
 	ecran("menu_" .. nom)
+	menu.Toile.OngletACCUEIL.Activated:Fire() T.avancer(0.3) ecran("accueil_" .. nom)
+	menu.Toile.OngletMATCH.Activated:Fire() T.avancer(0.3)
 end
 ws.CurrentCamera.ViewportSize = (T.roblox :: any).Vector2.new(844, 390) T.avancer(0.2)
 M.Fiche.Go.Activated:Fire() T.avancer(0.3)

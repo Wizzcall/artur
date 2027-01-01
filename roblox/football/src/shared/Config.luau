@@ -72,11 +72,11 @@ function Config.prixTalent(niveau)
 	return 80 + niveau * 70
 end
 function Config.note(joueur)
-	local somme = 0
+	local somme = 0 -- la moyenne de ses qualités
 	for _, t in Config.Talents do
-		somme += joueur:GetAttribute("T" .. t.id) or 0
+		somme += Config.qualite(joueur, t.id)
 	end
-	return 60 + math.floor(somme * 39 / (Config.NiveauMax * #Config.Talents) + 0.5)
+	return math.floor(somme / #Config.Talents + 0.5)
 end
 -- La qualité affichée, de 30 à 99 : 70 pour un joueur moyen, plus ce qu'il est, ce qu'il a travaillé et ses crampons
 function Config.qualite(joueur, id, pts)

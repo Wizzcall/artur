@@ -10,7 +10,7 @@ T.quand(function()
 	Clubs.traduire(T.langue)
 end)
 local rgb = Color3.fromRGB
-Style.Nuit, Style.Bleu, Style.Acier, Style.Blanc, Style.Gris, Style.Vif, Style.Cyan, Style.Rouge, Style.Or = rgb(10, 12, 17), rgb(23, 27, 36), rgb(48, 54, 68), rgb(255, 255, 255), rgb(158, 166, 182), rgb(38, 214, 122), rgb(126, 178, 232), rgb(226, 58, 62), rgb(224, 184, 98)
+Style.Nuit, Style.Bleu, Style.Acier, Style.Blanc, Style.Gris, Style.Vif, Style.Cyan, Style.Rouge, Style.Or = rgb(10, 12, 17), rgb(30, 35, 48), rgb(58, 66, 84), rgb(255, 255, 255), rgb(158, 166, 182), rgb(38, 214, 122), rgb(126, 178, 232), rgb(226, 58, 62), rgb(224, 184, 98)
 Style.Titre = Font.new("rbxasset://fonts/families/Oswald.json", Enum.FontWeight.Bold)
 Style.Texte = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Bold)
 Style.Gras = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.ExtraBold)
@@ -30,7 +30,12 @@ function Style.cadre(parent, props)
 	end
 	return creer("Frame", p, parent)
 end
+-- Le relief : chaque carte est éclairée par le haut, rien n'est à plat
+local RELIEF = ColorSequence.new({ ColorSequenceKeypoint.new(0, rgb(255, 255, 255)), ColorSequenceKeypoint.new(0.5, rgb(226, 230, 238)), ColorSequenceKeypoint.new(1, rgb(188, 194, 208)) })
 function Style.arrondir(o, r)
+	if r ~= "rond" and (o.ClassName == "Frame" or o.ClassName == "TextButton") and not o:FindFirstChildOfClass("UIGradient") then
+		creer("UIGradient", { Name = "Relief", Rotation = 90, Color = RELIEF }, o)
+	end
 	return creer("UICorner", { CornerRadius = if r == "rond" then UDim.new(1, 0) else UDim.new(0, math.min(r or 4, 4)) }, o)
 end
 function Style.contour(o, couleur, e, t)
@@ -114,6 +119,24 @@ function Style.mettreBlason(i, id)
 	local k = (n - 1) % 36
 	i.Image, i.ImageRectOffset = "rbxassetid://" .. Images.Ecus[(n - 1) // 36 + 1], Vector2.new(k % 6 * 170, k // 6 * 170)
 end
+-- Le bouton s'enfonce sous le doigt
+function Style.presser(b)
+	local e = creer("UIScale", { Name = "Appui" }, b)
+	b.InputBegan:Connect(function(i)
+		if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
+			Style.animer(e, 0.07, { Scale = 0.95 })
+		end
+	end)
+	b.InputEnded:Connect(function()
+		if e.Scale < 1 then
+			Style.animer(e, 0.16, { Scale = 1 }, Enum.EasingStyle.Back)
+		end
+	end)
+end
+-- Une couleur par valeur : on voit tout de suite les points forts
+function Style.valeur(v)
+	return if v >= 80 then Style.Vif elseif v >= 65 then Style.Blanc elseif v >= 55 then Style.Or else Style.Rouge
+end
 function Style.bouton(parent, props, texte, taille, couleur, encre)
 	local p = { BackgroundColor3 = couleur or Style.Vif, BorderSizePixel = 0, Text = "", AutoButtonColor = true }
 	for cle, v in props do
@@ -121,6 +144,7 @@ function Style.bouton(parent, props, texte, taille, couleur, encre)
 	end
 	local b = creer("TextButton", p, parent)
 	Style.arrondir(b, 6)
+	Style.presser(b)
 	local t = Style.texte(b, { Name = "Mot", Size = UDim2.fromScale(1, 1), Text = texte, TextSize = taille or 18, FontFace = Style.Titre, TextColor3 = encre or Style.Nuit })
 	return b, t
 end
