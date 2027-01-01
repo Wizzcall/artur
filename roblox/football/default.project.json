@@ -26,6 +26,9 @@
         "EnableMouseLockOption": false
       },
       "StarterPlayerScripts": {
+        "RbxCharacterSounds": {
+          "$path": "src/silence.client.luau"
+        },
         "Client": {
           "$path": "src/client"
         }

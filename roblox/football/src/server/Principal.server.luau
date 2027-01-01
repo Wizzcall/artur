@@ -1999,7 +1999,7 @@ if arbitre.m then
 			local a = Equipes.bord(33 + i * 3 + k, "Remplacant" .. i .. k + 2)
 			if a then
 				a:PivotTo(cote * CFrame.new(k * 5.8, arbitre.haut - 0.82, 0.75))
-				table.insert(bord.banc, { m = a, eq = i, tete = (i * 3 + k) % 5 })
+				table.insert(bord.banc, { m = a, eq = i, tete = (i * 3 + k) % Corps.Tetes })
 			end
 		end
 	end

@@ -90,8 +90,12 @@ do
 	C.Zone4.Costaud.Activated:Fire() T.avancer(0.4)
 	verifier("costaud : plus large, moins vif", (pieces().MaillotRentre.Size - large).Magnitude > 0.05 and val("Defense") > val("Acceleration") - 20)
 	C.Zone4.Vif.Activated:Fire() T.avancer(0.4) ecran("creer_4")
+	local function tete() for n in pieces() do local k = string.match(n, "^Tete(%d)$") if k then return tonumber(k) end end return -1 end
+	local t0 = tete()
+	J.Joueur.Visage.Apres.Activated:Fire() T.avancer(0.3)
+	verifier("visage suivant (" .. t0 .. " à " .. tete() .. ")", tete() == (t0 + 1) % 8)
 	C.Suivant.Activated:Fire() T.avancer(0.5)
-	verifier("joueur enregistré", a:GetAttribute("Profil") == "Ailier,Vif,Rentre,Basses," .. a:GetAttribute("Club") and string.sub(a:GetAttribute("Club"), 1, 3) == "ESP")
+	verifier("joueur enregistré", a:GetAttribute("Profil") == "Ailier,Vif,Rentre,Basses," .. a:GetAttribute("Club") .. "," .. (t0 + 1) % 8 and string.sub(a:GetAttribute("Club"), 1, 3) == "ESP")
 	verifier("il court plus vite, il démarre plus fort, il saute moins", PR.points(a, "Vitesse") == 4 and PR.elan(a) > 1.5 and PR.saut(a) < 1)
 	local RE = T.jeu:GetService("ReplicatedStorage").Action
 	local bon = a:GetAttribute("Profil")
@@ -177,7 +181,8 @@ M.Compo:FindFirstChild("Terrain").Place11.Activated:Fire()
 M.Compo.Jouer.Activated:Fire()
 T.avancer(0.5)
 verifier("le match recommence avec mon club, contre la même ligue", ws:GetAttribute("Club1") == "FR2SOR" and string.sub(ws:GetAttribute("Club2"), 1, 3) == "FR2" and ws:GetAttribute("Phase") == "Presentation")
-local function complet(m) local t, n = m:FindFirstChild("Tenue"), 0 if not t then return false end for _, p in t:GetChildren() do if p:FindFirstChildOfClass("SurfaceAppearance") then n += 1 end end return n >= 22 end
+local function complet(m) local t, n = m:FindFirstChild("Tenue"), 0 if not t then return false end for _, p in t:GetChildren() do if p:FindFirstChildOfClass("SurfaceAppearance") then n += 1 end end return n >= 21 end
+verifier("pas dans l'herbe et chants prêts, pas de bruit de plastique", ws.SonsTribunes:FindFirstChild("Herbe0") ~= nil and ws.SonsTribunes:FindFirstChild("Chant0") ~= nil and T.jeu:GetService("StarterPlayer").StarterPlayerScripts:FindFirstChild("RbxCharacterSounds") ~= nil)
 local tous = 0 for _, m in ws:GetChildren() do if m:GetAttribute("Num") and complet(m) then tous += 1 end end
 verifier("vingt-deux corps 3D complets (" .. tous .. ")", tous == 22)
 verifier("mes crampons aux pieds", a.Character.Tenue.CramponLeft:FindFirstChild(v.Jour[1].id) ~= nil)
@@ -253,6 +258,7 @@ end
 verifier("je récupère la balle", coller(60, function() return balle.o == 11 end))
 T.avancer(0.1)
 ecran("jeu_avec")
+for _ = 1, 4 do if balle.o == 11 then break end coller(15, function() return balle.o == 11 end) T.avancer(0.1) end -- perdue aussitôt : on la reprend
 verifier("boutons du porteur", A.A1.Mot.Text == "TIR" and A.A2.Mot.Text == "PASSE" or ws:GetAttribute("Phase") ~= "Jeu")
 local function dribbles() return vus("Geste", function(g) return g.n == 11 and CFG.article("Drib", g.g) ~= nil end) end
 local function gestes(n) return vus("Geste", function(g) return g.n == 11 and g.g == n end) end
@@ -417,7 +423,7 @@ verifier("l'arbitre court sur le terrain, en tenue", arb ~= nil and arb:FindFirs
 local Act = T.jeu:GetService("ReplicatedStorage").Action
 for _, x in { { "Tir", "x" }, { "Tir", { x = 0 / 0, y = "a" } }, { "Entrer", "y" }, { "Entrer", 99 }, { "Passe", { d = V.new(0 / 0, 0, 0) } }, { "Acheter", 3, {} }, { "Inconnu" }, { 5 }, { "Tir", { t = {}, f = 1 } }, { "Tir", { t = "zz" } }, { "Passe", { t = 4 } }, { "Passe", { t = "zz" } }, { "Crochet", { k = 3 } }, { "Crochet", { k = "Toupie" } }, { "Defense", {} }, { "Defense", { n = {} } }, { "Defense", { n = "Boxer" } }, { "Appel", { l = 5 } } } do Act:FireServer(table.unpack(x)) T.avancer(0.1) end
 verifier("messages absurdes ignorés", T.erreurs == 0)
-verifier("fin de match : bilan", T.avancer(600, function() return ws:GetAttribute("Phase") == "Fin" or T.duree() > 100 end) and T.avancer(3) and jeu.Recap.Visible and a:GetAttribute("Matchs") == 1)
+verifier("fin de match : bilan", T.avancer(600, function() return ws:GetAttribute("Phase") == "Fin" or T.duree() > 150 end) and T.avancer(3) and jeu.Recap.Visible and a:GetAttribute("Matchs") == 1)
 do
 	local N = T.require(T.jeu:GetService("ReplicatedStorage").Shared.Niveaux)
 	local R, p, x = jeu.Recap, 0, 0

@@ -745,8 +745,25 @@ task.spawn(function()
 	workspace:GetAttributeChangedSignal("StadeDuMatch"):Connect(stadeVoulu)
 	stadeVoulu()
 end)
-local fondSonore = creer("Sound", { Name = "Ambiance", SoundId = "rbxassetid://" .. require(Shared.Images).Sons.Ambiance, Looped = true, Volume = 0.22 }, workspace)
-fondSonore:Play()
+local Ambiance = require(script.Parent:WaitForChild("Ambiance"))
+local tifoFin = 0 -- la bâche reste levée jusque-là
+-- Le ballon près d'un but : la foule retient son souffle
+local function danger()
+	if phase() ~= "Jeu" then
+		return 0
+	end
+	return math.clamp(1 - (Config.DemiLongueur - math.abs(Ballon.p.Z)) / 75, 0, 1) * math.clamp(1.3 - math.abs(Ballon.p.X) / 85, 0, 1)
+end
+Gestes.pas = function(m, allure, p)
+	if Menu.ouvert then
+		return
+	end
+	local c = moi.Character
+	local r = c and c:FindFirstChild("HumanoidRootPart")
+	if r then
+		Ambiance.pas(allure, (r.CFrame.Position - p).Magnitude, m == c)
+	end
+end
 local musique = creer("Sound", { Name = "Lobby", SoundId = "rbxassetid://" .. require(Shared.Images).Sons.Lobby, Looped = true, Volume = 0 }, workspace)
 local tourPub, tranche, imageFoule = 0, 0, 0
 local function ambiance(t, dt)
@@ -757,7 +774,7 @@ local function ambiance(t, dt)
 	elseif not Menu.ouvert and musique.Volume < 0.01 and musique.Playing then
 		musique:Pause()
 	end
-	fondSonore.Volume += (((if Menu.ouvert then 0.1 else 0.2) + ferveur * 0.35) * Style.volumes.Stade - fondSonore.Volume) * math.min(1, dt * 3)
+	Ambiance.image(t, dt, Menu.ouvert, phase(), ferveur, danger())
 	-- Une rangée sur quatre bouge à chaque image : fluide même sur un petit téléphone
 	if ferveur > 0.05 or saut > 0 then
 		tranche = (tranche + 1) % 4
@@ -793,8 +810,8 @@ local function ambiance(t, dt)
 			end
 		end
 	end
-	-- Tifo : la bâche monte pendant la présentation, redescend au coup d'envoi
-	local voulu = workspace:GetAttribute("Phase") == "Presentation"
+	-- Tifo : la bâche monte pendant la présentation et après un but du club qui reçoit
+	local voulu = workspace:GetAttribute("Phase") == "Presentation" or t < tifoFin
 	for _, x in tifos do
 		if x.vu ~= voulu then
 			x.vu = voulu
@@ -925,6 +942,7 @@ Ballon.contact = function(e, etat)
 	if e == "Poteau" then
 		jouer("Poteau", 0.9, 0.95 + math.random() * 0.1)
 		jouer("Oh", 0.8)
+		jouer("Deception", 3)
 		Camera.secousse = 0.5
 		ferveur = math.max(ferveur, 0.5)
 	elseif e == "Filet" then
@@ -1024,7 +1042,7 @@ local RECUS = {
 	Faute = function(f)
 		derniereFaute = f
 		jouer("Sifflet", 0.6)
-		jouer("Oh", 0.5)
+		jouer("Deception", 2.4)
 		ferveur = math.max(ferveur, 0.35)
 	end,
 	-- L'arbitre s'exprime
@@ -1054,7 +1072,7 @@ local RECUS = {
 	end,
 	Carton = function(f)
 		jouer("Sifflet", 0.6, 0.92)
-		jouer("Oh", 0.8, if f.c == "Rouge" then 0.85 else 1)
+		jouer("Huees", if f.c == "Rouge" then 1.1 else 0.7)
 		ferveur = math.max(ferveur, 0.6)
 		I.carton(f, 2.7)
 		plan = os.clock() + 2.4
@@ -1155,8 +1173,15 @@ local RECUS = {
 		local quand, ou = os.clock(), Ballon.p
 		dansLeBut = b
 		jouer("Clameur", 1)
+		jouer("Explosion", if b.eq == 1 then 1.5 else 0.6)
 		jouer("Sifflet", 0.4)
 		ferveur, Camera.secousse = 2.2, 0.8
+		if b.eq == 1 then
+			tifoFin = quand + 9
+			Ambiance.chanter(16, 2)
+		else
+			jouer("Deception", 3)
+		end
 		Reglages.vibrer(1, 0.7)
 		if b.eq == 1 then
 			fumer(1, 9)

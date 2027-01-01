@@ -25,8 +25,8 @@ Profil.Corps = {
 	{ id = "Vif", nom = "PETIT ET VIF", taille = 168, poids = 62, haut = 0.95, large = 0.96, pts = { Acceleration = 3, Dribble = 2, Vitesse = 1, Detente = -1, Tir = -2, Defense = -3 } },
 	{ id = "Athletique", nom = "ATHLÉTIQUE", taille = 178, poids = 74, haut = 1, large = 1, pts = {} },
 	{ id = "Elance", nom = "ÉLANCÉ", taille = 184, poids = 73, haut = 1.035, large = 0.94, pts = { Vitesse = 2, Detente = 2, Acceleration = -1, Tir = -1, Defense = -2 } },
-	{ id = "Costaud", nom = "COSTAUD", taille = 181, poids = 88, haut = 1.01, large = 1.13, pts = { Tir = 3, Defense = 3, Dribble = -2, Acceleration = -3, Vitesse = -1 } },
-	{ id = "Geant", nom = "GÉANT", taille = 195, poids = 92, haut = 1.085, large = 1.05, pts = { Detente = 4, Defense = 2, Tir = 1, Vitesse = -1, Acceleration = -3, Dribble = -3 } },
+	{ id = "Costaud", nom = "COSTAUD", taille = 181, poids = 88, haut = 1.01, large = 1.08, pts = { Tir = 3, Defense = 3, Dribble = -2, Acceleration = -3, Vitesse = -1 } },
+	{ id = "Geant", nom = "GÉANT", taille = 195, poids = 92, haut = 1.085, large = 1.02, pts = { Detente = 4, Defense = 2, Tir = 1, Vitesse = -1, Acceleration = -3, Dribble = -3 } },
 }
 Profil.Maillots = {
 	{ id = "Rentre", nom = "RENTRÉ", quoi = "Serré au corps, mais il tient chaud", pts = { Vitesse = 1, Endurance = -1 } },
@@ -48,9 +48,11 @@ for r, l in RAYONS do
 	end
 end
 Profil.Defaut = { Poste = "Buteur", Corps = "Athletique", Maillot = "Sorti", Chaussettes = "Moyennes", Club = "" }
--- Rangé en une ligne : « Poste,Corps,Maillot,Chaussettes,Club »
+Profil.Visages = 8 -- autant que Corps.Tetes
+-- Rangé en une ligne : « Poste,Corps,Maillot,Chaussettes,Club,Visage »
 function Profil.ecrire(p)
-	return table.concat({ p.Poste, p.Corps, p.Maillot, p.Chaussettes, p.Club or "" }, ",")
+	local s = table.concat({ p.Poste, p.Corps, p.Maillot, p.Chaussettes, p.Club or "" }, ",")
+	return if p.Visage then s .. "," .. p.Visage else s
 end
 local memoire = {}
 function Profil.lire(s) -- nil si rien n'a encore été choisi
@@ -63,6 +65,8 @@ function Profil.lire(s) -- nil si rien n'a encore été choisi
 			p[r] = if Profil.parId[r][l[i] or ""] then l[i] else Profil.Defaut[r]
 		end
 		p.Club = l[5] or ""
+		local v = tonumber(l[6] or "")
+		p.Visage = if v and v % 1 == 0 and v >= 0 and v < Profil.Visages then v else nil -- pas choisi : un visage au hasard, toujours le même
 		memoire[s] = p
 	end
 	return memoire[s]
@@ -76,6 +80,10 @@ function Profil.valide(p)
 		if type(p[r]) ~= "string" or not Profil.parId[r][p[r]] then
 			return false
 		end
+	end
+	local v = p.Visage
+	if v ~= nil and not (type(v) == "number" and v % 1 == 0 and v >= 0 and v < Profil.Visages) then
+		return false
 	end
 	return type(p.Club) == "string"
 end
@@ -106,6 +114,7 @@ end
 function Profil.tenue(p, t)
 	local c = Profil.parId.Corps[p.Corps]
 	t.haut, t.large, t.maillot, t.chaussettes = c.haut, c.large, p.Maillot, p.Chaussettes
+	t.tete = p.Visage or t.tete
 	return t
 end
 -- Les robots aussi ont chacun leur corps : un géant dans les buts, des défenseurs solides, des ailiers vifs

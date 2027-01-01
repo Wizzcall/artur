@@ -250,7 +250,11 @@ function Gestes.vivre(m, dt, vise, loin, garde)
 	local vire = math.abs(rv.X * ro.Z - rv.Z * ro.X) / dt
 	e.place = (e.place or 0) + (math.clamp((vire - 0.8) / 2.5, 0, 1) * math.clamp(1 - allure / 3, 0, 1) - (e.place or 0)) * math.min(1, dt * 8)
 	e.t += dt
+	local avant = math.floor(e.phase * 2)
 	e.phase += dt * math.max(allure / Allure.foulee(allure, av), e.place * 1.7)
+	if Gestes.pas and not e.nom and allure > 3 and math.floor(e.phase * 2) ~= avant then
+		Gestes.pas(m, allure, e.p) -- un pied se pose
+	end
 	e.garde += ((garde or 0) - e.garde) * math.min(1, dt * 5)
 	-- Le poids du corps : on se penche dans les virages, en avant au démarrage, en arrière au freinage
 	local ac = cf:VectorToObjectSpace(e.a)

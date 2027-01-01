@@ -5,7 +5,7 @@ local Modele = require(Shared:WaitForChild("Modele"))
 local Images = require(Shared:WaitForChild("Images"))
 local J, V, CF = Modele.joints, Vector3.new, CFrame.new
 local Corps = {}
-Corps.Tetes = 5
+Corps.Tetes = 8
 
 -- Matière de chaque morceau
 local function matiere(nom)
@@ -17,13 +17,13 @@ local function matiere(nom)
 		return "Crampon"
 	elseif nom == "Numero" then
 		return "Numero"
-	elseif string.find(nom, "^Bras") or string.find(nom, "^Avant") or string.find(nom, "^Cuisse") or string.find(nom, "^Mollet") or string.find(nom, "^Tibia") or nom == "Nuque" then
+	elseif string.find(nom, "^Bras") or string.find(nom, "^Avant") or string.find(nom, "^Cuisse") or string.find(nom, "^Mollet") or string.find(nom, "^Tibia") then
 		return "Peau"
 	end
 	return "Kit"
 end
-local TEINTS = { [0] = Color3.fromRGB(222, 176, 148), Color3.fromRGB(92, 60, 44), Color3.fromRGB(226, 184, 148), Color3.fromRGB(150, 102, 74), Color3.fromRGB(236, 196, 174) }
-local COIFFES = { [0] = Color3.fromRGB(48, 32, 24), Color3.fromRGB(20, 17, 16), Color3.fromRGB(18, 17, 19), Color3.fromRGB(22, 18, 17), Color3.fromRGB(158, 98, 52) }
+local TEINTS = { [0] = Color3.fromRGB(214, 164, 134), Color3.fromRGB(104, 67, 48), Color3.fromRGB(216, 172, 138), Color3.fromRGB(166, 114, 84), Color3.fromRGB(230, 184, 158), Color3.fromRGB(74, 47, 36), Color3.fromRGB(134, 88, 62), Color3.fromRGB(196, 146, 112) }
+local COIFFES = { [0] = Color3.fromRGB(44, 29, 20), Color3.fromRGB(15, 12, 11), Color3.fromRGB(17, 15, 16), Color3.fromRGB(18, 13, 11), Color3.fromRGB(138, 108, 74), Color3.fromRGB(13, 11, 10), Color3.fromRGB(24, 17, 13), Color3.fromRGB(36, 24, 17) }
 
 -- Maillot rentré ou sorti, chaussettes basses, moyennes ou hautes : quelle pièce porter ; `pieces` : les modèles chargés
 local function porte(nom, t, pieces)
@@ -134,10 +134,6 @@ for _, c in { "Left", "Right" } do
 	C[c .. "UpperArm"], C[c .. "LowerArm"], C[c .. "Hand"] = milieu(c .. "Shoulder", c .. "Elbow"), milieu(c .. "Elbow", c .. "Wrist"), J[c .. "Wrist"] - V(0, 0.2, 0)
 	C[c .. "UpperLeg"], C[c .. "LowerLeg"], C[c .. "Foot"] = milieu(c .. "Hip", c .. "Knee"), milieu(c .. "Knee", c .. "Ankle"), J[c .. "Ankle"] + V(0, -0.1, -0.2)
 end
--- L'épaule pivote dans la manche, pas au-dessus : sinon, bras levés, les manches se détachent du maillot.
--- (fait après les centres : les pièces ne bougent pas, seul l'axe change)
-J = table.clone(J)
-J.LeftShoulder, J.RightShoulder = V(-0.68, 4.78, J.LeftShoulder.Z), V(0.68, 4.78, J.RightShoulder.Z)
 local LIENS = { Root = { "HumanoidRootPart", "LowerTorso" }, Waist = { "LowerTorso", "UpperTorso" }, Neck = { "UpperTorso", "Head" } }
 for _, c in { "Left", "Right" } do
 	LIENS[c .. "Shoulder"], LIENS[c .. "Elbow"], LIENS[c .. "Wrist"] = { "UpperTorso", c .. "UpperArm" }, { c .. "UpperArm", c .. "LowerArm" }, { c .. "LowerArm", c .. "Hand" }

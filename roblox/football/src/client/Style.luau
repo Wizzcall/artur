@@ -157,7 +157,7 @@ local dossier = creer("Folder", { Name = "SonsFoot" }, workspace)
 local sons = {}
 -- Trois volumes réglables : 1 = normal
 Style.volumes = { Musique = 1, Stade = 1, Effets = 1 }
-local DU_STADE = { Clameur = true, Oh = true }
+local DU_STADE = { Clameur = true, Oh = true, Deception = true, Huees = true, Explosion = true }
 function Style.jouer(nom, volume, vitesse)
 	if not sons[nom] then
 		sons[nom] = creer("Sound", { Name = nom, SoundId = "rbxassetid://" .. Images.Sons[nom] }, dossier)

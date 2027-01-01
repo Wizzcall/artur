@@ -171,7 +171,7 @@ else
 	verifier("effets à 3 sur 10", R.v.effets == 3 and math.abs(Style.volumes.Effets - 0.3) < 1e-6)
 	for _ = 1, 12 do RG.ZoneSON.R2.Moins.Activated:Fire() end
 	T.avancer(3)
-	verifier("stade muet", R.v.stade == 0 and ws.Ambiance.Volume < 0.01)
+	verifier("stade muet", R.v.stade == 0 and ws.SonsTribunes.Ambiance.Volume < 0.01 and ws.SonsTribunes.Foule.Volume < 0.01 and ws.SonsTribunes.Tribune.Volume < 0.01 and ws.SonsTribunes.Chant0.Volume < 0.01)
 	RG["OngletIMAGE ET CONFORT"].Activated:Fire()
 	local zi = RG["ZoneIMAGE ET CONFORT"]
 	zi.R3.Choix2.Activated:Fire()

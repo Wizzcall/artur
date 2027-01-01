@@ -188,6 +188,7 @@ local function montrerClub()
 	ficheNom.Text, ficheLigue.Text = clubVu.nom, T(clubVu.ligue.nom)
 	haloDegrade.Color = ColorSequence.new(clubVu.c1)
 	tenue.kit, tenue.crampon = clubVu.id, moi:GetAttribute("Crampons") or "Origine"
+	tenue.tete = moi.UserId % Corps.Tetes
 	Profil.tenue(Profil.lire(moi:GetAttribute("Profil")) or Profil.Defaut, tenue)
 	local forme = tenue.haut .. " " .. tenue.large .. tenue.maillot .. tenue.chaussettes
 	if mannequin and mannequin:GetAttribute("Forme") ~= forme then -- il a changé de corpulence ou de tenue

@@ -159,8 +159,16 @@ return function(page, vue3D, finir)
 	local blason = Style.blason(centre, { Position = O(8, 8), Size = O(36, 36) })
 	local nom = texte(centre, { Name = "Nom", Position = O(50, 7), Size = U(1, -56, 0, 22), FontFace = Style.Titre, TextSize = 17, TextXAlignment = G, TextTruncate = Enum.TextTruncate.AtEnd })
 	local role = texte(centre, { Name = "Role", Position = O(50, 27), Size = U(1, -56, 0, 15), TextSize = 9.5, TextColor3 = Style.Blanc, TextXAlignment = G, TextTruncate = Enum.TextTruncate.AtEnd })
-	local scene, oeil = vue3D(centre, { Name = "Scene", Position = O(0, 46), Size = U(1, 0, 1, -46) }, 26)
+	local scene, oeil = vue3D(centre, { Name = "Scene", Position = O(0, 46), Size = U(1, 0, 1, -90) }, 26)
 	local mannequin, cle = nil, nil
+	-- Le visage : deux flèches sous le joueur
+	local rangee = cadre(centre, { Name = "Visage", AnchorPoint = Vector2.new(0, 1), Position = U(0, 8, 1, -8), Size = U(1, -16, 0, 34), BackgroundColor3 = Style.Nuit, BackgroundTransparency = 0.25, ZIndex = 3 })
+	Style.arrondir(rangee)
+	texte(rangee, { Name = "Mot", Position = O(36, 0), Size = U(1, -72, 1, 0), FontFace = Style.Titre, TextSize = 14, ZIndex = 4, Text = T("VISAGE") })
+	local fleches = {}
+	for i, x in { "‹", "›" } do
+		fleches[i] = creer("TextButton", { Name = if i == 1 then "Avant" else "Apres", AnchorPoint = Vector2.new(i - 1, 0), Position = UDim2.fromScale(i - 1, 0), Size = U(0, 40, 1, 0), BackgroundTransparency = 1, FontFace = Style.Titre, TextSize = 26, TextColor3 = Style.Blanc, Text = x, ZIndex = 5 }, rangee)
+	end
 
 	------------------------------------------------ les qualités
 	local droite = cadre(page, { Name = "Stats", AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = U(0, 206, 1, 0), BackgroundColor3 = Style.Bleu })
@@ -211,7 +219,7 @@ return function(page, vue3D, finir)
 
 	------------------------------------------------ ce qu'on voit
 	local courseFin, vit, phase = 0, 0, 0
-	local serre = 0 -- 0 : tout le corps, 1 : maillot, 2 : jambes
+	local serre = 0 -- 0 : tout le corps, 1 : maillot, 2 : jambes, 3 : visage
 	local vise, recul = V(0, 2.95, 0), 15.2
 	local function dessiner()
 		local c = Clubs.parId[choix.Club]
@@ -245,7 +253,7 @@ return function(page, vue3D, finir)
 			return
 		end
 		local t = tenue()
-		local k = table.concat({ t.kit, t.crampon, choix.Corps, t.maillot, t.chaussettes }, " ")
+		local k = table.concat({ t.kit, t.crampon, choix.Corps, t.maillot, t.chaussettes, t.tete }, " ")
 		if k == cle then
 			return
 		end
@@ -277,6 +285,13 @@ return function(page, vue3D, finir)
 		end
 		dessiner()
 		habiller()
+	end
+	for i, b in fleches do
+		clic(b, function()
+			choix.Visage = ((choix.Visage or moi.UserId % Corps.Tetes) + (if i == 1 then -1 else 1)) % Corps.Tetes
+			serre = 3
+			habiller()
+		end)
 	end
 	local function aller(n)
 		P.etape = n
@@ -335,11 +350,11 @@ return function(page, vue3D, finir)
 		end
 		local taille = Profil.parId.Corps[choix.Corps].haut
 		phase += dt * vit / taille / Allure.foulee(vit / taille, 1)
-		local tourne = if serre == 1 then 0.25 + math.sin(t * 0.9) * 0.9 elseif serre == 2 then 0.5 + math.sin(t * 0.8) * 0.5 else 0.45 + math.sin(t * 0.5) * 0.35 + vit / 19 * 0.55
+		local tourne = if serre == 1 then 0.25 + math.sin(t * 0.9) * 0.9 elseif serre == 2 then 0.5 + math.sin(t * 0.8) * 0.5 elseif serre == 3 then math.sin(t * 0.8) * 0.55 else 0.45 + math.sin(t * 0.5) * 0.35 + vit / 19 * 0.55
 		Corps.poser(mannequin, Allure.pose(vit / taille, 1, 0, phase, t, 0), CFrame.Angles(0, tourne, 0))
 		local k = math.min(1, dt * 6)
-		vise = vise:Lerp(if serre == 1 then V(0, 4.1, 0) elseif serre == 2 then V(0, 1.35, 0) else V(0, 3.05, 0), k)
-		recul += ((if serre == 1 then 8.4 elseif serre == 2 then 7.4 else 15.6) - recul) * k
+		vise = vise:Lerp(if serre == 1 then V(0, 4.1, 0) elseif serre == 2 then V(0, 1.35, 0) elseif serre == 3 then V(0, 5.95 * taille, 0) else V(0, 3.05, 0), k)
+		recul += ((if serre == 1 then 8.4 elseif serre == 2 then 7.4 elseif serre == 3 then 5 else 15.6) - recul) * k
 		oeil.CFrame = CFrame.lookAt(vise + V(0, recul * 0.05, -recul), vise)
 	end
 	T.quand(function()
