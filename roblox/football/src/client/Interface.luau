@@ -557,12 +557,14 @@ function I.bilan(f, monEq)
 		end
 	end
 end
+local recap = require(script.Parent:WaitForChild("Recap"))(gui)
+I.recap = recap.montrer
 -- Les panneaux du milieu grandissent aussi
-for _, f in { bandeau, but, affiche, bilan, coin } do
+for _, f in { bandeau, but, affiche, bilan, coin, recap.cadre } do
 	creer("UIScale", { Name = "Echelle" }, f)
 end
 function I.ajusterPanneaux(k)
-	for _, f in { bandeau, but, affiche, bilan, coin } do
+	for _, f in { bandeau, but, affiche, bilan, coin, recap.cadre } do
 		f.Echelle.Scale = k
 	end
 end

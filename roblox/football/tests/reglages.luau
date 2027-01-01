@@ -105,6 +105,8 @@ if langue then -- une partie lancée directement dans cette langue : référence
 		onglet(o)
 		ecran(langue .. "_" .. o)
 	end
+	menu.Toile.Pages.ACCUEIL.MonNiveau.Activated:Fire() T.avancer(0.3) ecran(langue .. "_NIVEAUX")
+	onglet("ACCUEIL")
 	menu.Toile.Pages.ACCUEIL.MonJoueur.Activated:Fire() T.avancer(0.3)
 	local CH = menu.Toile.Pages.JOUEUR.Choix
 	for i = 1, 4 do CH["Etape" .. i].Activated:Fire() T.avancer(0.3) ecran(langue .. "_J" .. i) end

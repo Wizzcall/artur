@@ -960,6 +960,7 @@ local function confettis(centre, c1, c2)
 		end)
 	end
 end
+local gains = nil -- ce que le match a rapporté, montré après le coup de sifflet final
 local dernierSacre = nil -- trophée à annoncer après le coup de sifflet final
 local RECUS = {
 	Balle = function(m)
@@ -1129,6 +1130,13 @@ local RECUS = {
 			jouer("Clic", 0.5, 1.3)
 		end
 	end,
+	Recap = function(r)
+		gains = r
+	end,
+	Niveau = function(n) -- hors de la fin de match : juste une annonce
+		jouer("Achat", 0.6)
+		I.bref(T("NIVEAU") .. " " .. n .. " !", Style.Cyan)
+	end,
 	Gain = function(g)
 		I.gain(g.n)
 	end,
@@ -1214,7 +1222,22 @@ local RECUS = {
 				if siffle() then
 					return -- il lit son rapport
 				end
-				I.bilan(f, if maPlace() > 0 then monEquipe() else 0)
+				local eq, r = if maPlace() > 0 then monEquipe() else 0, gains
+				gains = nil
+				if r then -- d'abord ce qu'on a gagné, puis les notes de tout le monde
+					local vu = false
+					local function notes()
+						if not vu and phase() == "Fin" and not Menu.ouvert then
+							I.recap(nil)
+							I.bilan(f, eq)
+						end
+						vu = true
+					end
+					I.recap(r, notes)
+					task.delay(8, notes)
+				else
+					I.bilan(f, eq)
+				end
 				local s = dernierSacre
 				dernierSacre = nil
 				if s and s.trophee then
@@ -1359,6 +1382,7 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 	if ph ~= "Fin" then
 		I.bilan(nil)
+		I.recap(nil)
 	end
 	-- Caméra
 	local avantCoulisses = enCoulisses

@@ -415,7 +415,17 @@ verifier("l'arbitre court sur le terrain, en tenue", arb ~= nil and arb:FindFirs
 local Act = T.jeu:GetService("ReplicatedStorage").Action
 for _, x in { { "Tir", "x" }, { "Tir", { x = 0 / 0, y = "a" } }, { "Entrer", "y" }, { "Entrer", 99 }, { "Passe", { d = V.new(0 / 0, 0, 0) } }, { "Acheter", 3, {} }, { "Inconnu" }, { 5 }, { "Tir", { t = {}, f = 1 } }, { "Tir", { t = "zz" } }, { "Passe", { t = 4 } }, { "Passe", { t = "zz" } }, { "Crochet", { k = 3 } }, { "Crochet", { k = "Toupie" } }, { "Defense", {} }, { "Defense", { n = {} } }, { "Defense", { n = "Boxer" } }, { "Appel", { l = 5 } } } do Act:FireServer(table.unpack(x)) T.avancer(0.1) end
 verifier("messages absurdes ignorés", T.erreurs == 0)
-verifier("fin de match : bilan", T.avancer(600, function() return ws:GetAttribute("Phase") == "Fin" or T.duree() > 100 end) and T.avancer(3) and jeu.Bilan.Visible and a:GetAttribute("Matchs") == 1)
+verifier("fin de match : bilan", T.avancer(600, function() return ws:GetAttribute("Phase") == "Fin" or T.duree() > 100 end) and T.avancer(3) and jeu.Recap.Visible and a:GetAttribute("Matchs") == 1)
+do
+	local N = T.require(T.jeu:GetService("ReplicatedStorage").Shared.Niveaux)
+	local R, p, x = jeu.Recap, 0, 0
+	for i = 1, 9 do local l = R["L" .. i] if l.Visible then p += tonumber(string.match(l.Pieces.Text, "%d+") or 0) x += tonumber(string.match(l.XP.Text, "%d+") or 0) end end
+	verifier("le total est la somme des lignes : " .. R.Total.Pieces.Text .. ", " .. R.Total.XP.Text, R.Total.Pieces.Text == "+" .. p and R.Total.XP.Text == "+" .. x .. " XP" and x > 0)
+	verifier("XP enregistrée (" .. a:GetAttribute("XP") .. ")", a:GetAttribute("XP") >= x and a.leaderstats.Niveau.Value == N.de(a:GetAttribute("XP")))
+	T.avancer(3) ecran("recap")
+	R.Niveau.Suite.Activated:Fire() T.avancer(0.2)
+	verifier("puis les notes", jeu.Bilan.Visible and not R.Visible)
+end
 ecran("fin")
 T.avancer(20, function() return ws:GetAttribute("Phase") == "Presentation" end)
 T.avancer(1)

@@ -7,6 +7,7 @@ local RunService = game:GetService("RunService")
 local Config = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config"))
 local Profil = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Profil"))
 local Clubs = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Clubs"))
+local Niveaux = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Niveaux"))
 local Donnees = {}
 local profils = {}
 local ok, magasin = pcall(function()
@@ -15,9 +16,9 @@ end)
 if not ok then
 	magasin = nil
 end
-local CLES = { "Pieces", "Buts", "Passes", "Arrets", "Victoires", "Matchs", "Possede", "Effet", "Joie", "Crampons", "Club", "Stade", "Drib1", "Drib2", "Drib3", "DefiJour", "Defi1", "Defi2", "Defi3", "Vue", "Reglages", "Profil" }
+local CLES = { "Pieces", "Buts", "Passes", "Arrets", "Victoires", "Matchs", "Possede", "Effet", "Joie", "Crampons", "Club", "Stade", "Drib1", "Drib2", "Drib3", "DefiJour", "Defi1", "Defi2", "Defi3", "Vue", "Reglages", "Profil", "XP" }
 local function defaut()
-	local d = { Pieces = 250, Buts = 0, Passes = 0, Arrets = 0, Victoires = 0, Matchs = 0, Possede = "", Effet = "Blanc", Joie = "Bras", Crampons = "Origine", Club = "", Stade = "", Vue = 1, Reglages = "", Profil = "", Drib1 = "Roulette", Drib2 = "Crochet", Drib3 = "Passement", DefiJour = 0, Defi1 = 0, Defi2 = 0, Defi3 = 0 }
+	local d = { Pieces = 250, Buts = 0, Passes = 0, Arrets = 0, Victoires = 0, Matchs = 0, Possede = "", Effet = "Blanc", Joie = "Bras", Crampons = "Origine", Club = "", Stade = "", Vue = 1, Reglages = "", Profil = "", XP = 0, Drib1 = "Roulette", Drib2 = "Crochet", Drib3 = "Passement", DefiJour = 0, Defi1 = 0, Defi2 = 0, Defi3 = 0 }
 	for _, t in Config.Talents do
 		d["T" .. t.id] = 0
 	end
@@ -34,7 +35,7 @@ local function publier(j)
 	end
 	local s = j:FindFirstChild("leaderstats")
 	if s then
-		s.Buts.Value, s.Victoires.Value = d.Buts, d.Victoires
+		s.Niveau.Value, s.Buts.Value, s.Victoires.Value = Niveaux.de(d.XP), d.Buts, d.Victoires
 	end
 end
 function Donnees.charger(j)
@@ -83,7 +84,7 @@ function Donnees.charger(j)
 	profils[j] = { data = data, sauvegardable = charge, passes = passes }
 	local s = Instance.new("Folder")
 	s.Name = "leaderstats"
-	for _, n in { "Buts", "Victoires" } do
+	for _, n in { "Niveau", "Buts", "Victoires" } do
 		local v = Instance.new("IntValue")
 		v.Name, v.Parent = n, s
 	end
@@ -107,7 +108,7 @@ function Donnees.sauver(j)
 end
 function Donnees.ajouter(j, cle, n)
 	if profils[j] then
-		profils[j].data[cle] += n
+		profils[j].data[cle] = math.max(0, profils[j].data[cle] + n)
 		publier(j)
 	end
 end
@@ -133,6 +134,45 @@ function Donnees.defi(j, quoi)
 	d.Pieces += gain
 	publier(j)
 	return gain
+end
+-- But annulé : le défi recule d'un cran, sauf s'il est déjà payé
+function Donnees.defaire(j, quoi)
+	local d = profils[j] and profils[j].data
+	if d and d.DefiJour == os.time() // 86400 then
+		for i, x in Config.defisDuJour(os.time()) do
+			local cle = "Defi" .. i
+			if x.id == quoi and d[cle] > 0 and d[cle] < x.n then
+				d[cle] -= 1
+			end
+		end
+		publier(j)
+	end
+end
+local possede -- définie plus bas
+-- Ajoute de l'XP et remet les lots des niveaux franchis ; rend l'XP avant, après, et ces lots
+function Donnees.xp(j, n)
+	local d = profils[j] and profils[j].data
+	if not d then
+		return 0, 0, {}
+	end
+	local avant, lots = d.XP, {}
+	local n1 = Niveaux.de(avant)
+	d.XP += n
+	for k = n1 + 1, (Niveaux.de(d.XP)) do
+		local lot = Niveaux.lot(k)
+		if lot.id then
+			if possede(d, lot.id) then -- déjà acheté : on rend son prix
+				lot.pieces += Config.article(lot.rayon, lot.id).prix
+				lot.id, lot.rayon = nil, nil
+			else
+				d.Possede ..= (if d.Possede == "" then "" else ",") .. lot.id
+			end
+		end
+		d.Pieces += lot.pieces
+		table.insert(lots, lot)
+	end
+	publier(j)
+	return avant, d.XP, lots
 end
 function Donnees.club(j, id)
 	if profils[j] then
@@ -236,7 +276,7 @@ MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(j, passe, ach
 	end
 end)
 function Donnees.nouveau() end -- branché par le match : rhabille le joueur
-local function possede(d, id)
+function possede(d, id)
 	return table.find(string.split(d.Possede, ","), id) ~= nil
 end
 function Donnees.possede(j, id)
@@ -272,6 +312,10 @@ function Donnees.acheter(j, rayon, id)
 	end
 	if a.rang == "Exclusif" then
 		if not table.find(profils[j].passes, id) then
+			return "Non"
+		end
+	elseif a.rang == "Niveau" then
+		if not possede(d, id) then
 			return "Non"
 		end
 	elseif a.prix > 0 and not possede(d, id) then

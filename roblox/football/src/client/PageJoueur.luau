@@ -10,7 +10,8 @@ local creer, cadre, texte = Style.creer, Style.cadre, Style.texte
 local U, O, V = UDim2.new, UDim2.fromOffset, Vector3.new
 local G, D = Enum.TextXAlignment.Left, Enum.TextXAlignment.Right
 local moi = game:GetService("Players").LocalPlayer
-local BASE, POINT = 70, 4 -- une qualité moyenne vaut 70 ; chaque point en vaut 4
+local Config = require(Shared:WaitForChild("Config"))
+local BASE = 70 -- une qualité moyenne
 local ETAPES = { { "POSTE", "QUEL EST TON POSTE ?" }, { "ÉQUIPE", "TON ÉQUIPE PRÉFÉRÉE ?" }, { "TENUE", "COMMENT PORTES-TU LA TENUE ?" }, { "CORPULENCE", "QUELLE EST TA CORPULENCE ?" } }
 -- page : où dessiner ; vue3D : fabrique une vue ; finir(profil) : appelé quand tout est choisi
 return function(page, vue3D, finir)
@@ -180,9 +181,6 @@ return function(page, vue3D, finir)
 		cadre(rail, { Name = "Moyenne", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(BASE / 100, 0.5), Size = U(0, 2, 1, 6), BackgroundColor3 = Style.Gris, ZIndex = 3 })
 		barres[s.id] = { val = val, plus = plus, plein = plein, ecart = ecart, n = nil }
 	end
-	local function valeur(pts)
-		return math.clamp(BASE + pts * POINT, 30, 99)
-	end
 	local RANG = { Poste = 1, Maillot = 3, Chaussettes = 3, Corps = 4 }
 	local function jauger()
 		local compte = {} -- la première fois, seules les questions déjà vues comptent
@@ -191,14 +189,14 @@ return function(page, vue3D, finir)
 		end
 		for _, s in Profil.Stats do
 			local x, pts = barres[s.id], Profil.somme(compte, s.id)
-			if x.n == pts then
+			local v = Config.qualite(moi, s.id, pts) -- avec ce qu'il a déjà travaillé
+			if x.n == pts and x.v == v then
 				continue
 			end
 			local bouge = x.n ~= nil
-			x.n = pts
-			local v = valeur(pts)
-			local couleur = if pts > 0 then Style.Vif elseif pts < 0 then Style.Rouge else Style.Gris
-			x.val.Text, x.plus.Text, x.plus.TextColor3 = tostring(v), if pts > 0 then "+" .. pts elseif pts < 0 then "−" .. -pts else "", couleur
+			x.n, x.v = pts, v
+			local couleur = if v > BASE then Style.Vif elseif v < BASE then Style.Rouge else Style.Gris
+			x.val.Text, x.plus.Text, x.plus.TextColor3 = tostring(v), if pts > 0 then "+" .. pts elseif pts < 0 then "−" .. -pts else "", if pts > 0 then Style.Vif else Style.Rouge
 			local bas, haut = math.min(v, BASE) / 100, math.max(v, BASE) / 100
 			local d = if bouge then 0.35 else 0
 			x.ecart.BackgroundColor3 = couleur

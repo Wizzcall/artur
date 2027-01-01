@@ -3570,7 +3570,7 @@ Config.Penalty = 35
 Config.MiTemps = 240 -- le chrono avance en vraies secondes
 Config.Prolongation = 90 -- but en or
 Config.Carriere = { MiTemps = 180, ButEnOr = 420 } -- matchs de carrière plus courts ; en coupe, il faut un vainqueur
-Config.Pauses = { Presentation = 7, But = 11, MiTemps = 7, Fin = 13, Remise = 1.1, Delai = 7 }
+Config.Pauses = { Presentation = 7, But = 11, MiTemps = 7, Fin = 17, Rapport = 39, Remise = 1.1, Delai = 7 }
 
 -- x : -1 à gauche, 1 à droite ; z : -1 son propre but, 1 le but adverse
 Config.Postes = {
@@ -3638,6 +3638,11 @@ function Config.note(joueur)
 	end
 	return 60 + math.floor(somme * 39 / (Config.NiveauMax * #Config.Talents) + 0.5)
 end
+-- La qualité affichée, de 30 à 99 : 70 pour un joueur moyen, plus ce qu'il est, ce qu'il a travaillé et ses crampons
+function Config.qualite(joueur, id, pts)
+	local a = Config.article("Crampons", joueur:GetAttribute("Crampons"))
+	return math.clamp(70 + (pts or Profil.points(joueur, id)) * 4 + ((joueur:GetAttribute("T" .. id) or 0) + (a.bonus[id] or 0)) * 2, 30, 99)
+end
 function Config.talent(joueur, id)
 	for _, t in Config.Talents do
 		if t.id == id and joueur then
@@ -3656,6 +3661,11 @@ Config.Rayons = {
 		{ id = "Glace", nom = "Tir glacé", prix = 400, c = { rgb(230, 252, 255), rgb(70, 190, 255) } },
 		{ id = "Foudre", nom = "Foudre", prix = 900, c = { rgb(255, 255, 210), rgb(150, 90, 255) } },
 		{ id = "Or", nom = "Pied d'or", prix = 1800, c = { rgb(255, 246, 190), rgb(255, 176, 30) } },
+		-- Ceux-là ne s'achètent pas : on les gagne en montant de niveau
+		{ id = "TirEmeraude", nom = "Tir émeraude", rang = "Niveau", niveau = 5, prix = 1, c = { rgb(214, 255, 226), rgb(30, 214, 120) } },
+		{ id = "TirPlasma", nom = "Plasma", rang = "Niveau", niveau = 12, prix = 1, c = { rgb(255, 224, 250), rgb(244, 70, 190) } },
+		{ id = "TirSolaire", nom = "Tir solaire", rang = "Niveau", niveau = 24, prix = 1, c = { rgb(255, 255, 224), rgb(255, 214, 40) } },
+		{ id = "TirCosmos", nom = "Cosmos", rang = "Niveau", niveau = 40, prix = 1, c = { rgb(206, 250, 255), rgb(120, 92, 255) } },
 	} },
 	{ id = "Joie", nom = "CÉLÉBRATIONS", articles = {
 		{ id = "Bras", nom = "Les bras au ciel", prix = 0 },
@@ -4874,6 +4884,36 @@ return {
 	["ÉQUIPE"] = "TEAM",
 	["Équilibré : ni bonus, ni malus"] = "Ausgewogen: kein Bonus, kein Malus",
 	["FRAPPE"] = "SCHUSS",
+	["CÉLÉBRATION"] = "JUBEL",
+	["CRÉDITS"] = "CREDITS",
+	["crédits"] = "Credits",
+	["TOTAL"] = "GESAMT",
+	["VOIR LES NOTES"] = "NOTEN ANSEHEN",
+	["NIVEAU MAXIMUM"] = "HÖCHSTES LEVEL",
+	["TU AS TOUT GAGNÉ"] = "DU HAST ALLES",
+	["PROCHAIN LOT"] = "NÄCHSTE BELOHNUNG",
+	["NIVEAU SUPÉRIEUR !"] = "LEVEL AUFGESTIEGEN!",
+	["MON NIVEAU"] = "MEIN LEVEL",
+	["MATCH GAGNÉ"] = "SPIEL GEWONNEN",
+	["MATCH JOUÉ"] = "SPIEL GESPIELT",
+	["PASSES DÉCISIVES"] = "VORLAGEN",
+	["ARRÊTS"] = "PARADEN",
+	["BALLONS RÉCUPÉRÉS"] = "BALLEROBERUNGEN",
+	["BELLE NOTE"] = "GUTE NOTE",
+	["DÉFIS RÉUSSIS"] = "AUFGABEN GESCHAFFT",
+	["PRIME DE CARRIÈRE"] = "KARRIEREPRÄMIE",
+	["UN BUT"] = "EIN TOR",
+	["UNE PASSE DÉCISIVE"] = "EINE VORLAGE",
+	["UN ARRÊT"] = "EINE PARADE",
+	["UN BALLON REPRIS"] = "BALLEROBERUNG",
+	["UN DRIBBLE"] = "EIN DRIBBLING",
+	["VICTOIRES"] = "SIEGE",
+	["RÉCOMPENSE DE NIVEAU"] = "LEVEL-BELOHNUNG",
+	["Atteins le niveau"] = "Erreiche Level",
+	["Tir émeraude"] = "Smaragdschuss",
+	["Plasma"] = "Plasma",
+	["Tir solaire"] = "Sonnenschuss",
+	["Cosmos"] = "Kosmos",
 }
 ]]></string>
           </Properties>
@@ -5458,6 +5498,36 @@ return {
 	["ÉQUIPE"] = "TEAM",
 	["Équilibré : ni bonus, ni malus"] = "Balanced: no bonus, no penalty",
 	["FRAPPE"] = "SHOOTING",
+	["CÉLÉBRATION"] = "CELEBRATION",
+	["CRÉDITS"] = "CREDITS",
+	["crédits"] = "credits",
+	["TOTAL"] = "TOTAL",
+	["VOIR LES NOTES"] = "SEE THE RATINGS",
+	["NIVEAU MAXIMUM"] = "MAX LEVEL",
+	["TU AS TOUT GAGNÉ"] = "YOU WON IT ALL",
+	["PROCHAIN LOT"] = "NEXT REWARD",
+	["NIVEAU SUPÉRIEUR !"] = "LEVEL UP!",
+	["MON NIVEAU"] = "MY LEVEL",
+	["MATCH GAGNÉ"] = "MATCH WON",
+	["MATCH JOUÉ"] = "MATCH PLAYED",
+	["PASSES DÉCISIVES"] = "ASSISTS",
+	["ARRÊTS"] = "SAVES",
+	["BALLONS RÉCUPÉRÉS"] = "BALLS WON",
+	["BELLE NOTE"] = "GOOD RATING",
+	["DÉFIS RÉUSSIS"] = "CHALLENGES DONE",
+	["PRIME DE CARRIÈRE"] = "CAREER BONUS",
+	["UN BUT"] = "A GOAL",
+	["UNE PASSE DÉCISIVE"] = "AN ASSIST",
+	["UN ARRÊT"] = "A SAVE",
+	["UN BALLON REPRIS"] = "A BALL WON",
+	["UN DRIBBLE"] = "A SKILL",
+	["VICTOIRES"] = "WINS",
+	["RÉCOMPENSE DE NIVEAU"] = "LEVEL REWARD",
+	["Atteins le niveau"] = "Reach level",
+	["Tir émeraude"] = "Emerald shot",
+	["Plasma"] = "Plasma",
+	["Tir solaire"] = "Solar shot",
+	["Cosmos"] = "Cosmos",
 }
 ]]></string>
           </Properties>
@@ -6042,6 +6112,36 @@ return {
 	["ÉQUIPE"] = "EQUIPO",
 	["Équilibré : ni bonus, ni malus"] = "Equilibrado: sin bonus ni penalización",
 	["FRAPPE"] = "DISPARO",
+	["CÉLÉBRATION"] = "CELEBRACIÓN",
+	["CRÉDITS"] = "CRÉDITOS",
+	["crédits"] = "créditos",
+	["TOTAL"] = "TOTAL",
+	["VOIR LES NOTES"] = "VER LAS NOTAS",
+	["NIVEAU MAXIMUM"] = "NIVEL MÁXIMO",
+	["TU AS TOUT GAGNÉ"] = "LO GANASTE TODO",
+	["PROCHAIN LOT"] = "PRÓXIMO PREMIO",
+	["NIVEAU SUPÉRIEUR !"] = "¡SUBES DE NIVEL!",
+	["MON NIVEAU"] = "MI NIVEL",
+	["MATCH GAGNÉ"] = "PARTIDO GANADO",
+	["MATCH JOUÉ"] = "PARTIDO JUGADO",
+	["PASSES DÉCISIVES"] = "ASISTENCIAS",
+	["ARRÊTS"] = "PARADAS",
+	["BALLONS RÉCUPÉRÉS"] = "BALONES RECUPERADOS",
+	["BELLE NOTE"] = "BUENA NOTA",
+	["DÉFIS RÉUSSIS"] = "RETOS CUMPLIDOS",
+	["PRIME DE CARRIÈRE"] = "PRIMA DE CARRERA",
+	["UN BUT"] = "UN GOL",
+	["UNE PASSE DÉCISIVE"] = "UNA ASISTENCIA",
+	["UN ARRÊT"] = "UNA PARADA",
+	["UN BALLON REPRIS"] = "BALÓN ROBADO",
+	["UN DRIBBLE"] = "UN REGATE",
+	["VICTOIRES"] = "VICTORIAS",
+	["RÉCOMPENSE DE NIVEAU"] = "PREMIO DE NIVEL",
+	["Atteins le niveau"] = "Llega al nivel",
+	["Tir émeraude"] = "Tiro esmeralda",
+	["Plasma"] = "Plasma",
+	["Tir solaire"] = "Tiro solar",
+	["Cosmos"] = "Cosmos",
 }
 ]]></string>
           </Properties>
@@ -6325,6 +6425,55 @@ return {
       </Item>
       <Item class="ModuleScript" referent="252">
         <Properties>
+          <string name="Name">Niveaux</string>
+          <string name="Source"><![CDATA[-- L'expérience : ce que rapporte un match, les niveaux, et ce qu'on gagne à chacun.
+local Niveaux = {}
+Niveaux.Max = 40
+-- XP par action ; `maxi` : au-delà, l'action ne rapporte plus rien dans ce match (répéter dix mille fois le même geste ne sert à rien)
+Niveaux.Actions = {
+	{ id = "But", nom = "BUTS", xp = 50 },
+	{ id = "Passe", nom = "PASSES DÉCISIVES", xp = 35 },
+	{ id = "Arret", nom = "ARRÊTS", xp = 25 },
+	{ id = "Recup", nom = "BALLONS RÉCUPÉRÉS", xp = 5, maxi = 20 },
+	{ id = "Dribble", nom = "DRIBBLES", xp = 4, maxi = 20 },
+}
+Niveaux.Resultats = { Victoire = 180, Nul = 130, Defaite = 100 } -- match joué en entier
+Niveaux.Arbitre = { base = 100, note = 12 }
+function Niveaux.cout(n) -- pour passer du niveau n au suivant : un match au début, quatre ou cinq à la fin
+	return 200 + 45 * (n - 1)
+end
+-- Rend : niveau, XP dans ce niveau, XP qu'il faut pour le suivant (0 au dernier)
+function Niveaux.de(xp)
+	local n = 1
+	while n < Niveaux.Max and xp >= Niveaux.cout(n) do
+		xp -= Niveaux.cout(n)
+		n += 1
+	end
+	return n, if n == Niveaux.Max then 0 else xp, if n == Niveaux.Max then 0 else Niveaux.cout(n)
+end
+function Niveaux.note(note) -- bien jouer compte aussi
+	return math.max(0, math.floor((note - 6) * 20 + 0.5))
+end
+-- XP d'une action répétée n fois dans le match
+function Niveaux.action(x, n)
+	return math.min(n, x.maxi or n) * x.xp
+end
+-- Les gros lots ; les autres niveaux donnent des crédits
+local LOTS = {
+	[3] = { "Joie", "Genoux" }, [5] = { "Effet", "TirEmeraude" }, [8] = { "Drib", "Rateau" }, [10] = { "Crampons", "Ocean" },
+	[12] = { "Effet", "TirPlasma" }, [15] = { "Crampons", "Galaxie" }, [18] = { "Drib", "Elastico" }, [20] = { "Joie", "Salto" },
+	[24] = { "Effet", "TirSolaire" }, [27] = { "Drib", "Toupie" }, [30] = { "Crampons", "Aurore" }, [35] = { "Joie", "Roi" }, [40] = { "Effet", "TirCosmos" },
+}
+function Niveaux.lot(n) -- ce qu'on reçoit en arrivant au niveau n : crédits, et parfois un article
+	local l = LOTS[n]
+	return { n = n, pieces = if l then 150 else 100 + n * 10, rayon = l and l[1], id = l and l[2] }
+end
+return Niveaux
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="253">
+        <Properties>
           <string name="Name">Profil</string>
           <string name="Source"><![CDATA[-- Le joueur de chacun : poste, club de cœur, maillot, chaussettes, corpulence. Chaque choix donne et retire des points.
 -- Le serveur et les téléphones lisent le même tableau ; `points` est vu par toutes les formules du match (Config.talent).
@@ -6446,7 +6595,7 @@ return Profil
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="253">
+      <Item class="ModuleScript" referent="254">
         <Properties>
           <string name="Name">Sifflet</string>
           <string name="Source"><![CDATA[-- La carrière d'un arbitre : ce qu'il voit, ce que valent ses décisions, sa note, ses désignations, ses grades.
@@ -6784,7 +6933,7 @@ return S
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="254">
+      <Item class="ModuleScript" referent="255">
         <Properties>
           <string name="Name">Stades</string>
           <string name="Source"><![CDATA[-- Les huit stades. Chacun reprend une grande famille d'architecture ; noms et dessins sont inventés.
@@ -6852,7 +7001,7 @@ return Stades
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="255">
+      <Item class="ModuleScript" referent="256">
         <Properties>
           <string name="Name">Textes</string>
           <string name="Source"><![CDATA[-- Les mots du jeu. T("phrase française") rend la phrase dans la langue choisie ; on peut changer de langue en pleine partie.
@@ -6925,15 +7074,15 @@ end })
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="256">
+  <Item class="ServerScriptService" referent="257">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Folder" referent="257">
+    <Item class="Folder" referent="258">
       <Properties>
         <string name="Name">Server</string>
       </Properties>
-      <Item class="ModuleScript" referent="258">
+      <Item class="ModuleScript" referent="259">
         <Properties>
           <string name="Name">Arbitrage</string>
           <string name="Source"><![CDATA[-- Le match d'un arbitre : 22 robots, une personne au sifflet. Chaque contact cache une vérité ; elle seule juge.
@@ -7641,7 +7790,7 @@ return A
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="259">
+      <Item class="ModuleScript" referent="260">
         <Properties>
           <string name="Name">Donnees</string>
           <string name="Source"><![CDATA[-- Sauvegarde : pièces, niveaux, statistiques, articles.
@@ -7653,6 +7802,7 @@ local RunService = game:GetService("RunService")
 local Config = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config"))
 local Profil = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Profil"))
 local Clubs = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Clubs"))
+local Niveaux = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Niveaux"))
 local Donnees = {}
 local profils = {}
 local ok, magasin = pcall(function()
@@ -7661,9 +7811,9 @@ end)
 if not ok then
 	magasin = nil
 end
-local CLES = { "Pieces", "Buts", "Passes", "Arrets", "Victoires", "Matchs", "Possede", "Effet", "Joie", "Crampons", "Club", "Stade", "Drib1", "Drib2", "Drib3", "DefiJour", "Defi1", "Defi2", "Defi3", "Vue", "Reglages", "Profil" }
+local CLES = { "Pieces", "Buts", "Passes", "Arrets", "Victoires", "Matchs", "Possede", "Effet", "Joie", "Crampons", "Club", "Stade", "Drib1", "Drib2", "Drib3", "DefiJour", "Defi1", "Defi2", "Defi3", "Vue", "Reglages", "Profil", "XP" }
 local function defaut()
-	local d = { Pieces = 250, Buts = 0, Passes = 0, Arrets = 0, Victoires = 0, Matchs = 0, Possede = "", Effet = "Blanc", Joie = "Bras", Crampons = "Origine", Club = "", Stade = "", Vue = 1, Reglages = "", Profil = "", Drib1 = "Roulette", Drib2 = "Crochet", Drib3 = "Passement", DefiJour = 0, Defi1 = 0, Defi2 = 0, Defi3 = 0 }
+	local d = { Pieces = 250, Buts = 0, Passes = 0, Arrets = 0, Victoires = 0, Matchs = 0, Possede = "", Effet = "Blanc", Joie = "Bras", Crampons = "Origine", Club = "", Stade = "", Vue = 1, Reglages = "", Profil = "", XP = 0, Drib1 = "Roulette", Drib2 = "Crochet", Drib3 = "Passement", DefiJour = 0, Defi1 = 0, Defi2 = 0, Defi3 = 0 }
 	for _, t in Config.Talents do
 		d["T" .. t.id] = 0
 	end
@@ -7680,7 +7830,7 @@ local function publier(j)
 	end
 	local s = j:FindFirstChild("leaderstats")
 	if s then
-		s.Buts.Value, s.Victoires.Value = d.Buts, d.Victoires
+		s.Niveau.Value, s.Buts.Value, s.Victoires.Value = Niveaux.de(d.XP), d.Buts, d.Victoires
 	end
 end
 function Donnees.charger(j)
@@ -7729,7 +7879,7 @@ function Donnees.charger(j)
 	profils[j] = { data = data, sauvegardable = charge, passes = passes }
 	local s = Instance.new("Folder")
 	s.Name = "leaderstats"
-	for _, n in { "Buts", "Victoires" } do
+	for _, n in { "Niveau", "Buts", "Victoires" } do
 		local v = Instance.new("IntValue")
 		v.Name, v.Parent = n, s
 	end
@@ -7753,7 +7903,7 @@ function Donnees.sauver(j)
 end
 function Donnees.ajouter(j, cle, n)
 	if profils[j] then
-		profils[j].data[cle] += n
+		profils[j].data[cle] = math.max(0, profils[j].data[cle] + n)
 		publier(j)
 	end
 end
@@ -7779,6 +7929,45 @@ function Donnees.defi(j, quoi)
 	d.Pieces += gain
 	publier(j)
 	return gain
+end
+-- But annulé : le défi recule d'un cran, sauf s'il est déjà payé
+function Donnees.defaire(j, quoi)
+	local d = profils[j] and profils[j].data
+	if d and d.DefiJour == os.time() // 86400 then
+		for i, x in Config.defisDuJour(os.time()) do
+			local cle = "Defi" .. i
+			if x.id == quoi and d[cle] > 0 and d[cle] < x.n then
+				d[cle] -= 1
+			end
+		end
+		publier(j)
+	end
+end
+local possede -- définie plus bas
+-- Ajoute de l'XP et remet les lots des niveaux franchis ; rend l'XP avant, après, et ces lots
+function Donnees.xp(j, n)
+	local d = profils[j] and profils[j].data
+	if not d then
+		return 0, 0, {}
+	end
+	local avant, lots = d.XP, {}
+	local n1 = Niveaux.de(avant)
+	d.XP += n
+	for k = n1 + 1, (Niveaux.de(d.XP)) do
+		local lot = Niveaux.lot(k)
+		if lot.id then
+			if possede(d, lot.id) then -- déjà acheté : on rend son prix
+				lot.pieces += Config.article(lot.rayon, lot.id).prix
+				lot.id, lot.rayon = nil, nil
+			else
+				d.Possede ..= (if d.Possede == "" then "" else ",") .. lot.id
+			end
+		end
+		d.Pieces += lot.pieces
+		table.insert(lots, lot)
+	end
+	publier(j)
+	return avant, d.XP, lots
 end
 function Donnees.club(j, id)
 	if profils[j] then
@@ -7882,7 +8071,7 @@ MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(j, passe, ach
 	end
 end)
 function Donnees.nouveau() end -- branché par le match : rhabille le joueur
-local function possede(d, id)
+function possede(d, id)
 	return table.find(string.split(d.Possede, ","), id) ~= nil
 end
 function Donnees.possede(j, id)
@@ -7918,6 +8107,10 @@ function Donnees.acheter(j, rayon, id)
 	end
 	if a.rang == "Exclusif" then
 		if not table.find(profils[j].passes, id) then
+			return "Non"
+		end
+	elseif a.rang == "Niveau" then
+		if not possede(d, id) then
 			return "Non"
 		end
 	elseif a.prix > 0 and not possede(d, id) then
@@ -7964,7 +8157,7 @@ return Donnees
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="260">
+      <Item class="ModuleScript" referent="261">
         <Properties>
           <string name="Name">Equipes</string>
           <string name="Source"><![CDATA[-- Les joueurs : corps, maillots, numéros. Les robots complètent les équipes.
@@ -8304,7 +8497,7 @@ return Equipes
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="261">
+      <Item class="ModuleScript" referent="262">
         <Properties>
           <string name="Name">IA</string>
           <string name="Source"><![CDATA[-- Le cerveau des robots : placement, appels, pressing, passes, tirs, gardien.
@@ -8662,7 +8855,7 @@ return IA
 ]]></string>
         </Properties>
       </Item>
-      <Item class="Script" referent="262">
+      <Item class="Script" referent="263">
         <Properties>
           <string name="Name">Principal</string>
           <token name="RunContext">0</token>
@@ -8679,6 +8872,7 @@ local Actions = require(game:GetService("ReplicatedStorage"):WaitForChild("Share
 local Dribbles = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Dribbles"))
 local IA = require(script.Parent:WaitForChild("IA"))
 local Donnees = require(script.Parent:WaitForChild("Donnees"))
+local Niveaux = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Niveaux"))
 Players.CharacterAutoLoads = false
 
 local L, W, CAGE = Config.DemiLongueur, Config.DemiLargeur, Config.But
@@ -8767,15 +8961,62 @@ end
 function M.gardien(eq)
 	return M.joueurs[(eq - 1) * Config.Joueurs + 1]
 end
-local function gagner(p, cle, n)
+local function gagner(p, cle, part) -- part : moins d'un entier si on n'a pas joué tout le match
 	p.bilan[cle] = (p.bilan[cle] or 0) + 1
 	if p.joueur then
-		Donnees.ajouter(p.joueur, "Pieces", Config.Gains[n or cle])
+		local n = math.floor(Config.Gains[cle] * (part or 1) + 0.5)
+		Donnees.ajouter(p.joueur, "Pieces", n)
 		local prime = Donnees.defi(p.joueur, cle)
 		if prime > 0 then
+			p.primes = (p.primes or 0) + prime
 			Jeu:FireClient(p.joueur, "Defi", prime)
 		end
-		Jeu:FireClient(p.joueur, "Gain", { quoi = cle, n = Config.Gains[n or cle] })
+		Jeu:FireClient(p.joueur, "Gain", { quoi = cle, n = n })
+	end
+end
+-- But annulé : tout ce qu'il avait rapporté repart
+local function perdre(p, cle, stat)
+	if (p.bilan[cle] or 0) > 0 then
+		p.bilan[cle] -= 1
+		if p.joueur then
+			Donnees.ajouter(p.joueur, "Pieces", -Config.Gains[cle])
+			Donnees.ajouter(p.joueur, stat, -1)
+			Donnees.defaire(p.joueur, cle)
+		end
+	end
+end
+-- L'XP du match, versée une seule fois : à la fin, ou en partant. `fin` : { resultat, part, note, prime }
+local function verser(p, fin)
+	if not p.joueur or p.verse then
+		return
+	end
+	p.verse = true
+	local l, xp = {}, 0
+	local function ligne(nom, fois, pieces, x)
+		xp += x
+		if pieces > 0 or x > 0 then
+			table.insert(l, { nom, fois, pieces, x })
+		end
+	end
+	if fin then
+		ligne(if fin.resultat == "Victoire" then "MATCH GAGNÉ" else "MATCH JOUÉ", 1, math.floor(Config.Gains[fin.resultat] * fin.part + 0.5), math.floor(Niveaux.Resultats[fin.resultat] * fin.part + 0.5))
+	end
+	for _, x in Niveaux.Actions do
+		local n = p.bilan[x.id] or 0
+		ligne(x.nom, n, n * Config.Gains[x.id], Niveaux.action(x, n))
+	end
+	if fin then
+		ligne("BELLE NOTE", 1, 0, math.floor(Niveaux.note(fin.note) * fin.part + 0.5))
+		ligne("DÉFIS RÉUSSIS", 1, p.primes or 0, 0)
+		ligne("PRIME DE CARRIÈRE", 1, fin.prime, 0)
+	end
+	if xp > 0 then
+		local avant, apres, lots = Donnees.xp(p.joueur, xp)
+		if fin then
+			Jeu:FireClient(p.joueur, "Recap", { resultat = fin.resultat, lignes = l, avant = avant, apres = apres, lots = lots })
+		elseif #lots > 0 then
+			Jeu:FireClient(p.joueur, "Niveau", lots[#lots].n)
+		end
 	end
 end
 
@@ -9539,6 +9780,7 @@ local function but(eq)
 	phase("But")
 	local auteur = if M.frappeur and M.frappeur.eq == eq then M.frappeur elseif M.dernier and M.dernier.eq == eq then M.dernier else nil
 	local passeur = auteur and auteur.offerte
+	M.comptes = { auteur, passeur ~= auteur and passeur or nil }
 	if auteur then
 		gagner(auteur, "But")
 		if auteur.joueur then
@@ -9818,6 +10060,7 @@ local function quitter(j)
 	if not p then
 		return
 	end
+	verser(p) -- ses gestes comptent, même s'il part avant la fin
 	local ici = p.pos
 	if b.o == p then
 		b.o, b.mains, b.haut = nil, false, false
@@ -9885,7 +10128,7 @@ local function entrer(j, id)
 	for _, q in M.joueurs do
 		seul = seul and q.joueur == nil
 	end
-	p.joueur, p.bilan = j, {}
+	p.joueur, p.bilan, p.primes, p.verse, p.arrive = j, {}, 0, false, M.t
 	j:SetAttribute("Place", id)
 	afficherPlaces()
 	local voulu = Clubs.parId[j:GetAttribute("Club")]
@@ -9927,6 +10170,7 @@ local function inscrire(j, moi)
 		Donnees.ajouter(j, "Pieces", gain)
 	end
 	envoyerCarriere(j, { r = r.r, gain = gain, trophee = r.trophee, titre = r.titre, fin = r.fin ~= nil, joue = moi ~= nil })
+	return gain
 end
 local function rendreSifflet(j) -- le robot reprend le sifflet
 	if j:GetAttribute("Siffle") then
@@ -9984,6 +10228,12 @@ local function inscrireArbitre(j, r)
 	end
 	if res.gain > 0 then
 		Donnees.ajouter(j, "Pieces", res.gain)
+	end
+	if r then -- il a vraiment sifflé le match
+		local _, _, lots = Donnees.xp(j, math.floor(Niveaux.Arbitre.base + r.note * Niveaux.Arbitre.note))
+		if #lots > 0 then
+			Jeu:FireClient(j, "Niveau", lots[#lots].n)
+		end
 	end
 	envoyerArbitre(j, { note = (r or a.rapport).note, gain = res.gain, points = res.points, finale = res.finale, fin = res.fin ~= nil, joue = r ~= nil })
 end
@@ -10460,8 +10710,10 @@ local function match()
 	workspace:SetAttribute("Pluie", math.random() < 0.25) -- un match sur quatre sous la pluie
 	phase("Presentation")
 	diffuser("Pose")
+	M.coupDEnvoi = M.t
 	for _, p in M.joueurs do
 		p.bilan, p.jaunes, p.offerte, p.fautes, p.exclu, p.sort = {}, 0, nil, 0, nil, nil
+		p.primes, p.verse = 0, false
 		if p.modele then -- les deux équipes alignées face à la tribune
 
 			placer(p, V(0, 0, (if p.eq == 1 then -1 else 1) * (6 + (p.poste - 1) * 3.4)), V(-W - 40, 0, (if p.eq == 1 then -1 else 1) * (6 + (p.poste - 1) * 3.4)))
@@ -10489,7 +10741,7 @@ local function match()
 			homme, mieux = p, n
 		end
 	end
-	local tableau = {}
+	local tableau, payes = {}, {}
 	for k2, p in M.joueurs do
 		local x = p.bilan
 		tableau[k2] = { nom = p.nom, eq = p.eq, poste = Config.Postes[p.poste].id, b = x.But or 0, p = x.Passe or 0, a = x.Arret or 0, r = x.Recup or 0, note = math.min(10, math.floor((5.8 + bilanDe(p) * 0.55 + (if scores[p.eq] > scores[3 - p.eq] then 0.6 else 0)) * 10) / 10) }
@@ -10498,13 +10750,17 @@ local function match()
 			Donnees.ajouter(p.joueur, "Matchs", 1)
 			local prime = Donnees.defi(p.joueur, "Match")
 			if prime > 0 then
+				p.primes = (p.primes or 0) + prime
 				Jeu:FireClient(p.joueur, "Defi", prime)
 			end
 			Donnees.ajouter(p.joueur, "Arrets", x.Arret or 0)
 			if gagne then
 				Donnees.ajouter(p.joueur, "Victoires", 1)
 			end
-			gagner(p, if gagne then "Victoire" elseif perdu then "Defaite" else "Nul")
+			-- Arrivé en cours de match : payé au temps passé sur le terrain
+			local fin = { resultat = if gagne then "Victoire" elseif perdu then "Defaite" else "Nul", part = math.clamp((M.t - math.max(M.coupDEnvoi, p.arrive or 0)) / math.max(1, M.t - M.coupDEnvoi), 0.25, 1), note = tableau[k2].note, prime = 0 }
+			gagner(p, fin.resultat, fin.part)
+			payes[p] = fin
 		end
 	end
 	if of and officiel == of and of.sifflet and Arbitrage.actif then
@@ -10512,15 +10768,19 @@ local function match()
 		r.x, r.y = scores[1], scores[2]
 		inscrireArbitre(of.j, r)
 	end
-	local mien = of and officiel == of and placeDe(of.j)
+	local mien, primeCarriere = of and officiel == of and placeDe(of.j), 0
 	if mien then
-		inscrire(of.j, { x = scores[mien.eq], y = scores[3 - mien.eq], b = mien.bilan.But or 0, p = mien.bilan.Passe or 0, note = tableau[mien.id].note })
+		primeCarriere = inscrire(of.j, { x = scores[mien.eq], y = scores[3 - mien.eq], b = mien.bilan.But or 0, p = mien.bilan.Passe or 0, note = tableau[mien.id].note })
+	end
+	for p, fin in payes do
+		fin.prime = if p == mien then primeCarriere or 0 else 0
+		verser(p, fin)
 	end
 	b.o = nil
 	phase("Fin")
 	dire("Fin", { scores = { scores[1], scores[2] }, homme = homme and homme.nom, n = homme and homme.id, tableau = tableau })
 	if of and of.sifflet then
-		pause(Config.Pauses.Fin * 3) -- le temps de lire son rapport
+		pause(Config.Pauses.Rapport) -- le temps de lire son rapport
 	else
 		task.wait(Config.Pauses.Fin)
 	end
@@ -10559,6 +10819,14 @@ Arbitrage.brancher({
 	annulerBut = function(eq)
 		scores[eq] -= 1
 		workspace:SetAttribute("Score" .. eq, scores[eq])
+		local c = M.comptes
+		M.comptes = nil
+		if c and c[1] then
+			perdre(c[1], "But", "Buts")
+			if c[2] then
+				perdre(c[2], "Passe", "Passes")
+			end
+		end
 	end,
 	approcher = function(p) -- vient parler à l'arbitre
 		local r = arbitre.m and arbitre.m:FindFirstChild("HumanoidRootPart")
@@ -10620,7 +10888,7 @@ lancer()
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="263">
+      <Item class="ModuleScript" referent="264">
         <Properties>
           <string name="Name">Stade</string>
           <string name="Source"><![CDATA[-- Le terrain : pelouse, lignes, buts, bancs, panneaux. Les tribunes sont construites par chaque téléphone (client/Tribunes).
@@ -10833,27 +11101,27 @@ return Stade
       </Item>
     </Item>
   </Item>
-  <Item class="StarterGui" referent="264">
+  <Item class="StarterGui" referent="265">
     <Properties>
       <string name="Name">StarterGui</string>
       <token name="ScreenOrientation">2</token>
     </Properties>
   </Item>
-  <Item class="StarterPlayer" referent="265">
+  <Item class="StarterPlayer" referent="266">
     <Properties>
       <string name="Name">StarterPlayer</string>
       <float name="CharacterWalkSpeed">19</float>
       <bool name="EnableMouseLockOption">false</bool>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="266">
+    <Item class="StarterPlayerScripts" referent="267">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="Folder" referent="267">
+      <Item class="Folder" referent="268">
         <Properties>
           <string name="Name">Client</string>
         </Properties>
-        <Item class="ModuleScript" referent="268">
+        <Item class="ModuleScript" referent="269">
           <Properties>
             <string name="Name">Allure</string>
             <string name="Source"><![CDATA[-- La course des footballeurs, calculée : foulée, bras, buste, et des pieds qui ne glissent pas sur l'herbe.
@@ -11059,7 +11327,7 @@ return Allure
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="269">
+        <Item class="ModuleScript" referent="270">
           <Properties>
             <string name="Name">Ballon</string>
             <string name="Source"><![CDATA[-- Le ballon à l'écran : chaque téléphone le calcule lui-même entre deux frappes, donc jamais de saccade.
@@ -11196,7 +11464,7 @@ return Ballon
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="270">
+        <Item class="ModuleScript" referent="271">
           <Properties>
             <string name="Name">Camera</string>
             <string name="Source"><![CDATA[-- Caméra : six vues au choix pendant le jeu, et les plans de la réalisation (tour du stade, travellings, gros plans).
@@ -11380,7 +11648,7 @@ return Camera
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="271">
+        <Item class="ModuleScript" referent="272">
           <Properties>
             <string name="Name">Coulisses</string>
             <string name="Source"><![CDATA[-- L'accueil vivant : pendant que le joueur choisit, on voit son club s'échauffer, attendre dans le couloir, se préparer au vestiaire.
@@ -12050,7 +12318,7 @@ return C
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="272">
+        <Item class="ModuleScript" referent="273">
           <Properties>
             <string name="Name">Effets</string>
             <string name="Source"><![CDATA[-- Le réalisme de l'image : ombres des projecteurs, herbe arrachée, éclaboussures, souffle froid, fumigènes, mise au point de cinéma.
@@ -12316,7 +12584,7 @@ return Effets
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="273">
+        <Item class="ModuleScript" referent="274">
           <Properties>
             <string name="Name">Gestes</string>
             <string name="Source"><![CDATA[-- Les gestes des footballeurs : articulations animées par-dessus la course.
@@ -12661,7 +12929,7 @@ return Gestes
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="274">
+        <Item class="ModuleScript" referent="275">
           <Properties>
             <string name="Name">Interface</string>
             <string name="Source"><![CDATA[-- Pendant le match : tableau d'affichage, radar, boutons, jauges, annonces.
@@ -13223,12 +13491,14 @@ function I.bilan(f, monEq)
 		end
 	end
 end
+local recap = require(script.Parent:WaitForChild("Recap"))(gui)
+I.recap = recap.montrer
 -- Les panneaux du milieu grandissent aussi
-for _, f in { bandeau, but, affiche, bilan, coin } do
+for _, f in { bandeau, but, affiche, bilan, coin, recap.cadre } do
 	creer("UIScale", { Name = "Echelle" }, f)
 end
 function I.ajusterPanneaux(k)
-	for _, f in { bandeau, but, affiche, bilan, coin } do
+	for _, f in { bandeau, but, affiche, bilan, coin, recap.cadre } do
 		f.Echelle.Scale = k
 	end
 end
@@ -13236,7 +13506,45 @@ return I
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="275">
+        <Item class="ModuleScript" referent="276">
+          <Properties>
+            <string name="Name">Lots</string>
+            <string name="Source"><![CDATA[-- Dessine une récompense de niveau : crédits, crampons, tir, dribble ou célébration.
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local T = require(Shared:WaitForChild("Textes"))
+local Config = require(Shared:WaitForChild("Config"))
+local Images = require(Shared:WaitForChild("Images"))
+local Style = require(script.Parent:WaitForChild("Style"))
+local Lots = {}
+local GENRES = { Crampons = "CRAMPONS", Effet = "TIR", Drib = "DRIBBLE", Joie = "CÉLÉBRATION" }
+function Lots.mots(lot) -- rend le nom et le genre
+	if not lot.id then
+		return lot.pieces .. "", T("CRÉDITS")
+	end
+	return Style.majuscules(T(Config.article(lot.rayon, lot.id).nom)), T(GENRES[lot.rayon])
+end
+function Lots.couleur(lot)
+	local a = lot.id and Config.article(lot.rayon, lot.id)
+	return if a and a.c then a.c[2] elseif lot.id then Style.Cyan else Style.Or
+end
+-- `t` : taille de l'image, centrée sur `position`
+function Lots.image(parent, lot, position, t, z)
+	if lot.rayon == "Crampons" then
+		local a = Config.article("Crampons", lot.id)
+		return Style.creer("ImageLabel", { Name = "Image", AnchorPoint = Vector2.new(0.5, 0.5), Position = position, Size = UDim2.fromOffset(t * 1.55, t * 1.21), BackgroundTransparency = 1, Image = "rbxassetid://" .. Images.CrampAtlas, ImageRectSize = Vector2.new(256, 200), ImageRectOffset = Vector2.new(a.n % 4 * 256, a.n // 4 * 200), ZIndex = z or 2 }, parent)
+	end
+	local i = Style.icone(parent, if lot.rayon == "Effet" then "Tir" elseif lot.rayon == "Joie" then "Coupe" elseif lot.rayon then "Dribble" else "Piece", { Name = "Image", Position = position, Size = UDim2.fromOffset(t, t), ImageColor3 = Lots.couleur(lot), ZIndex = z or 2 })
+	if lot.rayon == "Drib" then
+		Style.changerGeste(i, lot.id)
+		i.ImageColor3 = Style.Blanc
+	end
+	return i
+end
+return Lots
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="277">
           <Properties>
             <string name="Name">Menu</string>
             <string name="Source"><![CDATA[-- Menu d'avant-match : ligue, club, poste ; entraînement, boutique, progression, aide.
@@ -13250,6 +13558,7 @@ local Dribbles = require(Shared:WaitForChild("Dribbles"))
 local Gestes = require(script.Parent:WaitForChild("Gestes"))
 local Images = require(Shared:WaitForChild("Images"))
 local Profil = require(Shared:WaitForChild("Profil"))
+local Niveaux = require(Shared:WaitForChild("Niveaux"))
 local T = require(Shared:WaitForChild("Textes"))
 local Style = require(script.Parent:WaitForChild("Style"))
 local Reglages = require(script.Parent:WaitForChild("Reglages"))
@@ -13673,7 +13982,7 @@ end
 
 ------------------------------------------------ BOUTIQUE : la vitrine à gauche, les rayons à droite
 local B = pages["BOUTIQUE"]
-local RANGS = { Base = { "DE SÉRIE", Style.Gris }, Jour = { "ÉDITION DU JOUR", Style.Cyan }, Semaine = { "ÉDITION SIGNATURE", Color3.fromRGB(176, 132, 236) }, Exclusif = { "EXCLUSIF", Style.Or } }
+local RANGS = { Base = { "DE SÉRIE", Style.Gris }, Jour = { "ÉDITION DU JOUR", Style.Cyan }, Semaine = { "ÉDITION SIGNATURE", Color3.fromRGB(176, 132, 236) }, Exclusif = { "EXCLUSIF", Style.Or }, Niveau = { "RÉCOMPENSE DE NIVEAU", Style.Cyan } }
 local PLUS = { Vitesse = "VITESSE", Tir = "TIR", Passe = "PASSE", Dribble = "DRIBBLE", Defense = "DÉFENSE", Endurance = "ENDURANCE" }
 local vitrine = cadre(B, { Name = "Vitrine", Size = U(0, 280, 1, 0), BackgroundColor3 = Style.Bleu, ClipsDescendants = true })
 Style.arrondir(vitrine)
@@ -13868,6 +14177,8 @@ vAcheter.Activated:Connect(function()
 		else
 			Menu.avis(T("Bientôt en vente"), Style.Or)
 		end
+	elseif a.rang == "Niveau" and not etat(rayonVu, a) then
+		Menu.avis(T("Atteins le niveau") .. " " .. a.niveau, Style.Cyan)
 	else
 		Action:FireServer("Acheter", if rayonVu == "Drib" then "Drib" .. caseVue else rayonVu, a.id)
 	end
@@ -14022,6 +14333,9 @@ end
 local Coulisses = require(script.Parent:WaitForChild("Coulisses"))
 local Carriere = require(Shared:WaitForChild("Carriere"))
 local A = {}
+pages["NIVEAUX"] = cadre(pageDe, { Name = "NIVEAUX", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false })
+onglets["NIVEAUX"] = { t = creer("TextLabel", { Visible = false }, nil), s = cadre(nil, { Visible = false }) }
+local PN = require(script.Parent:WaitForChild("PageNiveaux"))(pages["NIVEAUX"])
 do
 	local page = pages["ACCUEIL"]
 	local col = cadre(page, { Name = "Colonne", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = O(272, 322), BackgroundTransparency = 1 })
@@ -14043,6 +14357,20 @@ do
 	texte(mj, { Name = "Fleche", AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = U(0, 30, 1, 0), FontFace = Style.Titre, TextSize = 24, Text = "›" })
 	clic(mj, function()
 		Menu.creer()
+	end)
+	-- Mon niveau : la barre d'XP, et la route des lots quand on touche
+	local nv = creer("TextButton", { Name = "MonNiveau", AnchorPoint = Vector2.new(1, 0), Position = U(1, 0, 0, 60), Size = O(236, 50), BackgroundColor3 = Style.Bleu, BackgroundTransparency = 0.12, BorderSizePixel = 0, Text = "" }, page)
+	Style.arrondir(nv)
+	A.niveau = texte(nv, { Name = "Niveau", Position = O(14, 4), Size = O(110, 24), FontFace = Style.Titre, TextSize = 18, TextXAlignment = G })
+	A.xp = texte(nv, { Name = "XP", AnchorPoint = Vector2.new(1, 0), Position = U(1, -14, 0, 4), Size = O(110, 24), TextSize = 10.5, TextColor3 = Style.Cyan, TextXAlignment = D })
+	local rail = cadre(nv, { Name = "Rail", Position = O(14, 33), Size = U(1, -28, 0, 8), BackgroundColor3 = Style.Acier })
+	Style.arrondir(rail, "rond")
+	A.barreXP = cadre(rail, { Name = "Plein", Size = UDim2.fromScale(0, 1), BackgroundColor3 = Style.Cyan })
+	Style.arrondir(A.barreXP, "rond")
+	clic(nv, function()
+		Menu.aller("NIVEAUX")
+		PN.ouvrir()
+		Menu.actualiser()
 	end)
 	local function carte(nom, y, x, l, h, icone, titre)
 		local b = creer("TextButton", { Name = nom, Position = O(x, y), Size = O(l, h), BackgroundColor3 = Style.Bleu, BackgroundTransparency = 0.12, BorderSizePixel = 0, Text = "" }, col)
@@ -14156,10 +14484,16 @@ function Menu.actualiser()
 		return if v == nil then d else v
 	end
 	pieces.Text = milliers(att("Pieces", 0))
+	local nv, dans, besoin = Niveaux.de(att("XP", 0))
+	A.niveau.Text, A.xp.Text = T("NIVEAU") .. " " .. nv, if besoin == 0 then "MAX" else dans .. " / " .. besoin .. " XP"
+	A.barreXP.Size = UDim2.fromScale(if besoin == 0 then 1 else dans / besoin, 1)
+	if actuelle == "NIVEAUX" then
+		PN.dessiner()
+	end
 	note.Text = tostring(Config.note(moi))
 	for id, x in talents do
 		local n = att("T" .. id, 0)
-		x.val.Text = tostring(60 + math.floor(n * 3.9))
+		x.val.Text = tostring(Config.qualite(moi, id))
 		for k, c in x.crans do
 			c.BackgroundColor3 = if k <= n then Style.Vif else Style.Acier
 		end
@@ -14192,8 +14526,8 @@ function Menu.actualiser()
 	for _, x in parId do
 		local eu, mis = etat(x.rayon, x.a)
 		x.bord.Enabled = x.a == articleVu
-		x.prix.Text = if mis then T("ÉQUIPÉ") elseif eu then T("POSSÉDÉ") elseif x.a.rang == "Exclusif" then x.a.prix .. " ROBUX" else milliers(x.a.prix)
-		x.prix.TextColor3 = if mis then Style.Vif elseif eu then Style.Blanc elseif x.a.rang == "Exclusif" or att("Pieces", 0) >= x.a.prix then Style.Or else Style.Gris
+		x.prix.Text = if mis then T("ÉQUIPÉ") elseif eu then T("POSSÉDÉ") elseif x.a.rang == "Exclusif" then x.a.prix .. " ROBUX" elseif x.a.rang == "Niveau" then T("NIVEAU") .. " " .. x.a.niveau else milliers(x.a.prix)
+		x.prix.TextColor3 = if mis then Style.Vif elseif eu then Style.Blanc elseif x.a.rang == "Niveau" then Style.Cyan elseif x.a.rang == "Exclusif" or att("Pieces", 0) >= x.a.prix then Style.Or else Style.Gris
 	end
 	if articleVu then
 		local eu, mis = etat(rayonVu, articleVu)
@@ -14205,8 +14539,8 @@ function Menu.actualiser()
 			end
 		end
 		local robux = articleVu.rang == "Exclusif"
-		local peut = eu or (robux and articleVu.passe > 0) or (not robux and att("Pieces", 0) >= articleVu.prix)
-		vAcheterMot.Text = if mis then T("ÉQUIPÉ") elseif eu then (if rayonVu == "Drib" then T("METTRE SUR LE BOUTON") .. " " .. caseVue else T("ÉQUIPER")) elseif robux then (if articleVu.passe > 0 then articleVu.prix .. " ROBUX" else T("BIENTÔT") .. " · " .. articleVu.prix .. " ROBUX") else T("ACHETER") .. "  ·  " .. milliers(articleVu.prix)
+		local peut = eu or (robux and articleVu.passe > 0) or (not robux and articleVu.rang ~= "Niveau" and att("Pieces", 0) >= articleVu.prix)
+		vAcheterMot.Text = if mis then T("ÉQUIPÉ") elseif eu then (if rayonVu == "Drib" then T("METTRE SUR LE BOUTON") .. " " .. caseVue else T("ÉQUIPER")) elseif robux then (if articleVu.passe > 0 then articleVu.prix .. " ROBUX" else T("BIENTÔT") .. " · " .. articleVu.prix .. " ROBUX") elseif articleVu.rang == "Niveau" then T("NIVEAU") .. " " .. articleVu.niveau else T("ACHETER") .. "  ·  " .. milliers(articleVu.prix)
 		vAcheter.BackgroundColor3 = if mis then Style.Acier elseif not peut then Style.Gris elseif robux then Style.Or elseif eu then Style.Blanc else Style.Vif
 		vAcheterMot.TextColor3 = if mis then Style.Blanc else Style.Nuit
 	end
@@ -14413,7 +14747,7 @@ return Menu
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="276">
+        <Item class="ModuleScript" referent="278">
           <Properties>
             <string name="Name">Navigation</string>
             <string name="Source"><![CDATA[-- Les menus à la manette : il y a toujours un bouton choisi, entouré de vert, et on passe de l'un à l'autre au stick.
@@ -14472,7 +14806,7 @@ return N
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="277">
+        <Item class="ModuleScript" referent="279">
           <Properties>
             <string name="Name">PageArbitre</string>
             <string name="Source"><![CDATA[-- L'écran CARRIÈRE D'ARBITRE : désignation, grade, rapport, classement des arbitres, progression, palmarès.
@@ -14809,7 +15143,7 @@ end
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="278">
+        <Item class="ModuleScript" referent="280">
           <Properties>
             <string name="Name">PageCarriere</string>
             <string name="Source"><![CDATA[-- L'écran CARRIÈRE : créer son joueur, prochain match, classement, coupes, calendrier, palmarès, fin de saison.
@@ -15272,7 +15606,7 @@ end
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="279">
+        <Item class="ModuleScript" referent="281">
           <Properties>
             <string name="Name">PageJoueur</string>
             <string name="Source"><![CDATA[-- CRÉE TON JOUEUR : poste, équipe préférée, tenue, corpulence. Le joueur en 3D et ses qualités changent sous les yeux.
@@ -15287,7 +15621,8 @@ local creer, cadre, texte = Style.creer, Style.cadre, Style.texte
 local U, O, V = UDim2.new, UDim2.fromOffset, Vector3.new
 local G, D = Enum.TextXAlignment.Left, Enum.TextXAlignment.Right
 local moi = game:GetService("Players").LocalPlayer
-local BASE, POINT = 70, 4 -- une qualité moyenne vaut 70 ; chaque point en vaut 4
+local Config = require(Shared:WaitForChild("Config"))
+local BASE = 70 -- une qualité moyenne
 local ETAPES = { { "POSTE", "QUEL EST TON POSTE ?" }, { "ÉQUIPE", "TON ÉQUIPE PRÉFÉRÉE ?" }, { "TENUE", "COMMENT PORTES-TU LA TENUE ?" }, { "CORPULENCE", "QUELLE EST TA CORPULENCE ?" } }
 -- page : où dessiner ; vue3D : fabrique une vue ; finir(profil) : appelé quand tout est choisi
 return function(page, vue3D, finir)
@@ -15457,9 +15792,6 @@ return function(page, vue3D, finir)
 		cadre(rail, { Name = "Moyenne", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(BASE / 100, 0.5), Size = U(0, 2, 1, 6), BackgroundColor3 = Style.Gris, ZIndex = 3 })
 		barres[s.id] = { val = val, plus = plus, plein = plein, ecart = ecart, n = nil }
 	end
-	local function valeur(pts)
-		return math.clamp(BASE + pts * POINT, 30, 99)
-	end
 	local RANG = { Poste = 1, Maillot = 3, Chaussettes = 3, Corps = 4 }
 	local function jauger()
 		local compte = {} -- la première fois, seules les questions déjà vues comptent
@@ -15468,14 +15800,14 @@ return function(page, vue3D, finir)
 		end
 		for _, s in Profil.Stats do
 			local x, pts = barres[s.id], Profil.somme(compte, s.id)
-			if x.n == pts then
+			local v = Config.qualite(moi, s.id, pts) -- avec ce qu'il a déjà travaillé
+			if x.n == pts and x.v == v then
 				continue
 			end
 			local bouge = x.n ~= nil
-			x.n = pts
-			local v = valeur(pts)
-			local couleur = if pts > 0 then Style.Vif elseif pts < 0 then Style.Rouge else Style.Gris
-			x.val.Text, x.plus.Text, x.plus.TextColor3 = tostring(v), if pts > 0 then "+" .. pts elseif pts < 0 then "−" .. -pts else "", couleur
+			x.n, x.v = pts, v
+			local couleur = if v > BASE then Style.Vif elseif v < BASE then Style.Rouge else Style.Gris
+			x.val.Text, x.plus.Text, x.plus.TextColor3 = tostring(v), if pts > 0 then "+" .. pts elseif pts < 0 then "−" .. -pts else "", if pts > 0 then Style.Vif else Style.Rouge
 			local bas, haut = math.min(v, BASE) / 100, math.max(v, BASE) / 100
 			local d = if bouge then 0.35 else 0
 			x.ecart.BackgroundColor3 = couleur
@@ -15634,7 +15966,91 @@ end
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="280">
+        <Item class="ModuleScript" referent="282">
+          <Properties>
+            <string name="Name">PageNiveaux</string>
+            <string name="Source"><![CDATA[-- Page MON NIVEAU : la barre d'XP, la route des quarante lots, ce qui rapporte, et les statistiques de toujours.
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local T = require(Shared:WaitForChild("Textes"))
+local Config = require(Shared:WaitForChild("Config"))
+local Niveaux = require(Shared:WaitForChild("Niveaux"))
+local Style = require(script.Parent:WaitForChild("Style"))
+local Lots = require(script.Parent:WaitForChild("Lots"))
+local creer, cadre, texte = Style.creer, Style.cadre, Style.texte
+local U, O = UDim2.new, UDim2.fromOffset
+local G, D = Enum.TextXAlignment.Left, Enum.TextXAlignment.Right
+local moi = game:GetService("Players").LocalPlayer
+local PAS = 116
+return function(page)
+	local P = {}
+	local num = texte(page, { Name = "Numero", Position = O(0, 0), Size = O(74, 56), BackgroundTransparency = 0, BackgroundColor3 = Style.Cyan, TextColor3 = Style.Nuit, FontFace = Style.Titre, TextSize = 40 })
+	Style.arrondir(num)
+	texte(page, { Name = "Mot", Position = O(88, 0), Size = O(300, 28), FontFace = Style.Titre, TextSize = 22, TextXAlignment = G, Text = T("MON NIVEAU") })
+	local compte = texte(page, { Name = "Compte", AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = O(260, 28), FontFace = Style.Titre, TextSize = 17, TextColor3 = Style.Cyan, TextXAlignment = D })
+	local rail = cadre(page, { Name = "Rail", Position = O(88, 36), Size = U(1, -88, 0, 12), BackgroundColor3 = Style.Acier })
+	Style.arrondir(rail, "rond")
+	local plein = cadre(rail, { Name = "Plein", Size = UDim2.fromScale(0, 1), BackgroundColor3 = Style.Cyan })
+	Style.arrondir(plein, "rond")
+	local route = creer("ScrollingFrame", { Name = "Route", Position = O(0, 68), Size = U(1, 0, 1, -190), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 3, ScrollBarImageColor3 = Style.Cyan, ScrollingDirection = Enum.ScrollingDirection.X, CanvasSize = O((Niveaux.Max - 1) * PAS, 0) }, page)
+	local cartes = {}
+	for n = 2, Niveaux.Max do
+		local lot = Niveaux.lot(n)
+		local c = cadre(route, { Name = "N" .. n, Position = O((n - 2) * PAS + 2, 2), Size = U(0, PAS - 8, 1, -10), BackgroundColor3 = Style.Bleu })
+		Style.arrondir(c)
+		local teinte = Lots.couleur(lot)
+		texte(c, { Name = "Niveau", Position = O(8, 3), Size = O(60, 20), FontFace = Style.Titre, TextSize = 15, TextXAlignment = G, TextColor3 = if lot.id then teinte else Style.Blanc, Text = tostring(n) })
+		local image = Lots.image(c, lot, U(0.5, 0, 0.45, 0), if lot.id then 50 else 32)
+		local nom, genre = Lots.mots(lot)
+		local mNom = texte(c, { Name = "Nom", AnchorPoint = Vector2.new(0, 1), Position = U(0, 3, 1, -18), Size = U(1, -6, 0, 17), FontFace = Style.Titre, TextSize = if lot.id then 11.5 else 15, TextTruncate = Enum.TextTruncate.AtEnd, Text = nom })
+		local mGenre = texte(c, { Name = "Genre", AnchorPoint = Vector2.new(0, 1), Position = U(0, 3, 1, -5), Size = U(1, -6, 0, 13), TextSize = 9, TextColor3 = Style.Gris, Text = genre })
+		cartes[n] = { lot = lot, c = c, image = image, nom = mNom, genre = mGenre, bord = Style.contour(c, Style.Cyan, 2), fait = Style.icone(c, "Coupe", { Name = "Fait", AnchorPoint = Vector2.new(1, 0), Position = U(1, -6, 0, 5), Size = O(15, 15), ImageColor3 = Style.Vif }) }
+	end
+	-- Ce qui rapporte
+	local bas = cadre(page, { Name = "Gains", AnchorPoint = Vector2.new(0, 1), Position = U(0, 0, 1, -62), Size = U(1, 0, 0, 52), BackgroundTransparency = 1 })
+	local l = { { "VICTOIRE", Config.Gains.Victoire, Niveaux.Resultats.Victoire }, { "MATCH JOUÉ", Config.Gains.Defaite, Niveaux.Resultats.Defaite } }
+	for _, x in Niveaux.Actions do
+		table.insert(l, { ({ But = "UN BUT", Passe = "UNE PASSE DÉCISIVE", Arret = "UN ARRÊT", Recup = "UN BALLON REPRIS", Dribble = "UN DRIBBLE" })[x.id], Config.Gains[x.id], x.xp })
+	end
+	for i, x in l do
+		local c = cadre(bas, { Name = "G" .. i, Position = UDim2.fromScale((i - 1) / #l, 0), Size = U(1 / #l, -5, 1, 0), BackgroundColor3 = Style.Bleu })
+		Style.arrondir(c)
+		texte(c, { Name = "Quoi", Position = O(2, 4), Size = U(1, -4, 0, 14), TextSize = 8.5, TextColor3 = Style.Gris, TextTruncate = Enum.TextTruncate.AtEnd, Text = T(x[1]) })
+		texte(c, { Name = "XP", Position = O(2, 16), Size = U(1, -4, 0, 18), FontFace = Style.Titre, TextSize = 14, TextColor3 = Style.Cyan, Text = "+" .. x[3] .. " XP" })
+		texte(c, { Name = "Pieces", Position = O(2, 32), Size = U(1, -4, 0, 16), FontFace = Style.Titre, TextSize = 12, TextColor3 = Style.Or, Text = "+" .. x[2] .. " " .. T("crédits") })
+	end
+	-- Depuis le début
+	local stats = {}
+	for i, x in { { "Matchs", "MATCHS" }, { "Victoires", "VICTOIRES" }, { "Buts", "BUTS" }, { "Passes", "PASSES DÉCISIVES" }, { "Arrets", "ARRÊTS" } } do
+		local c = cadre(page, { Name = "S" .. x[1], AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale((i - 1) / 5, 1), Size = U(0.2, -5, 0, 52), BackgroundColor3 = Style.Acier })
+		Style.arrondir(c)
+		stats[x[1]] = texte(c, { Name = "Valeur", Position = O(0, 2), Size = U(1, 0, 0, 30), FontFace = Style.Titre, TextSize = 25 })
+		texte(c, { Name = "Mot", Position = O(2, 32), Size = U(1, -4, 0, 14), TextSize = 9.5, TextColor3 = Style.Gris, Text = T(x[2]) })
+	end
+	function P.ouvrir() -- la route s'ouvre là où on en est
+		local n = Niveaux.de(moi:GetAttribute("XP") or 0)
+		route.CanvasPosition = Vector2.new(math.max(0, (n - 3) * PAS), 0)
+	end
+	function P.dessiner()
+		local n, dans, besoin = Niveaux.de(moi:GetAttribute("XP") or 0)
+		num.Text = tostring(n)
+		compte.Text = if besoin == 0 then T("NIVEAU MAXIMUM") else dans .. " / " .. besoin .. " XP"
+		plein.Size = UDim2.fromScale(if besoin == 0 then 1 else dans / besoin, 1)
+		for k, x in cartes do
+			x.fait.Visible, x.bord.Enabled = k <= n, k == n + 1
+			x.c.BackgroundColor3 = if k <= n then Style.Acier else Style.Bleu
+			x.image.ImageTransparency = if k <= n + 1 then 0 else 0.35
+			x.nom.Text, x.genre.Text = Lots.mots(x.lot)
+		end
+		for cle, m in stats do
+			m.Text = tostring(moi:GetAttribute(cle) or 0)
+		end
+	end
+	return P
+end
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="283">
           <Properties>
             <string name="Name">PageReglages</string>
             <string name="Source"><![CDATA[-- Page RÉGLAGES : langue, touches de la manette et du clavier, sons, image.
@@ -15860,7 +16276,7 @@ end
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="281">
+        <Item class="ModuleScript" referent="284">
           <Properties>
             <string name="Name">Pluie</string>
             <string name="Source"><![CDATA[-- La pluie : gouttes autour de la caméra, éclaboussures au sol, bruit de fond. Tout se passe sur le téléphone.
@@ -15925,7 +16341,7 @@ return Pluie
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="282">
+        <Item class="LocalScript" referent="285">
           <Properties>
             <string name="Name">Principal</string>
             <string name="Source"><![CDATA[-- Le téléphone du joueur : déplacements, tirs visés, caméra, sons, annonces.
@@ -16890,6 +17306,7 @@ local function confettis(centre, c1, c2)
 		end)
 	end
 end
+local gains = nil -- ce que le match a rapporté, montré après le coup de sifflet final
 local dernierSacre = nil -- trophée à annoncer après le coup de sifflet final
 local RECUS = {
 	Balle = function(m)
@@ -17059,6 +17476,13 @@ local RECUS = {
 			jouer("Clic", 0.5, 1.3)
 		end
 	end,
+	Recap = function(r)
+		gains = r
+	end,
+	Niveau = function(n) -- hors de la fin de match : juste une annonce
+		jouer("Achat", 0.6)
+		I.bref(T("NIVEAU") .. " " .. n .. " !", Style.Cyan)
+	end,
 	Gain = function(g)
 		I.gain(g.n)
 	end,
@@ -17144,7 +17568,22 @@ local RECUS = {
 				if siffle() then
 					return -- il lit son rapport
 				end
-				I.bilan(f, if maPlace() > 0 then monEquipe() else 0)
+				local eq, r = if maPlace() > 0 then monEquipe() else 0, gains
+				gains = nil
+				if r then -- d'abord ce qu'on a gagné, puis les notes de tout le monde
+					local vu = false
+					local function notes()
+						if not vu and phase() == "Fin" and not Menu.ouvert then
+							I.recap(nil)
+							I.bilan(f, eq)
+						end
+						vu = true
+					end
+					I.recap(r, notes)
+					task.delay(8, notes)
+				else
+					I.bilan(f, eq)
+				end
 				local s = dernierSacre
 				dernierSacre = nil
 				if s and s.trophee then
@@ -17289,6 +17728,7 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 	if ph ~= "Fin" then
 		I.bilan(nil)
+		I.recap(nil)
 	end
 	-- Caméra
 	local avantCoulisses = enCoulisses
@@ -17507,7 +17947,7 @@ Action:FireServer("Carriere", "Voir")
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="283">
+        <Item class="ModuleScript" referent="286">
           <Properties>
             <string name="Name">Ralenti</string>
             <string name="Source"><![CDATA[-- Le ralenti des buts : les cinq dernières secondes, rejouées avec des doubles des joueurs.
@@ -17696,7 +18136,7 @@ return Ralenti
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="284">
+        <Item class="ModuleScript" referent="287">
           <Properties>
             <string name="Name">Rapport</string>
             <string name="Source"><![CDATA[-- Le rapport de l'observateur : la note, les quatre critères, et chaque décision comparée à la bonne.
@@ -17795,7 +18235,140 @@ return R
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="285">
+        <Item class="ModuleScript" referent="288">
+          <Properties>
+            <string name="Name">Recap</string>
+            <string name="Source"><![CDATA[-- Fin de match : ce que le match a rapporté, ligne par ligne, puis la barre d'XP qui monte et les lots gagnés.
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local T = require(Shared:WaitForChild("Textes"))
+local Niveaux = require(Shared:WaitForChild("Niveaux"))
+local Style = require(script.Parent:WaitForChild("Style"))
+local Lots = require(script.Parent:WaitForChild("Lots"))
+local cadre, texte = Style.cadre, Style.texte
+local U, O = UDim2.new, UDim2.fromOffset
+local G, D = Enum.TextXAlignment.Left, Enum.TextXAlignment.Right
+return function(gui)
+	local R = {}
+	local f = cadre(gui, { Name = "Recap", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52), Size = O(640, 330), BackgroundTransparency = 0.05, Visible = false, ZIndex = 9 })
+	Style.arrondir(f, 8)
+	R.cadre = f
+	local titre = texte(f, { Name = "Titre", Position = O(20, 8), Size = O(330, 40), FontFace = Style.Titre, TextSize = 32, TextXAlignment = G, ZIndex = 10 })
+	local lignes = {}
+	for i = 1, 9 do
+		local l = cadre(f, { Name = "L" .. i, Position = O(20, 54 + (i - 1) * 24), Size = O(330, 21), BackgroundColor3 = Style.Bleu, Visible = false, ZIndex = 10 })
+		Style.arrondir(l, 3)
+		lignes[i] = {
+			l = l,
+			nom = texte(l, { Name = "Nom", Position = O(8, 0), Size = U(1, -150, 1, 0), TextSize = 11, TextXAlignment = G, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 11 }),
+			pieces = texte(l, { Name = "Pieces", AnchorPoint = Vector2.new(1, 0), Position = U(1, -78, 0, 0), Size = U(0, 60, 1, 0), FontFace = Style.Titre, TextSize = 14, TextColor3 = Style.Or, TextXAlignment = D, ZIndex = 11 }),
+			xp = texte(l, { Name = "XP", AnchorPoint = Vector2.new(1, 0), Position = U(1, -8, 0, 0), Size = U(0, 66, 1, 0), FontFace = Style.Titre, TextSize = 14, TextColor3 = Style.Cyan, TextXAlignment = D, ZIndex = 11 }),
+		}
+	end
+	local total = cadre(f, { Name = "Total", AnchorPoint = Vector2.new(0, 1), Position = U(0, 20, 1, -14), Size = O(330, 38), BackgroundColor3 = Style.Acier, ZIndex = 10 })
+	Style.arrondir(total, 4)
+	texte(total, { Name = "Mot", Position = O(10, 0), Size = O(120, 38), FontFace = Style.Titre, TextSize = 18, TextXAlignment = G, Text = T("TOTAL"), ZIndex = 11 })
+	Style.icone(total, "Piece", { Position = O(150, 19), Size = O(20, 20), ImageColor3 = Style.Or, ZIndex = 11 })
+	local tPieces = texte(total, { Name = "Pieces", Position = O(165, 0), Size = O(70, 38), FontFace = Style.Titre, TextSize = 22, TextColor3 = Style.Or, TextXAlignment = G, ZIndex = 11 })
+	local tXP = texte(total, { Name = "XP", AnchorPoint = Vector2.new(1, 0), Position = U(1, -10, 0, 0), Size = O(100, 38), FontFace = Style.Titre, TextSize = 22, TextColor3 = Style.Cyan, TextXAlignment = D, ZIndex = 11 })
+	-- À droite : le niveau
+	local d = cadre(f, { Name = "Niveau", Position = O(366, 14), Size = U(1, -380, 1, -28), BackgroundColor3 = Style.Bleu, ZIndex = 10 })
+	Style.arrondir(d, 6)
+	texte(d, { Name = "Mot", Position = O(0, 10), Size = U(1, 0, 0, 16), TextSize = 11, TextColor3 = Style.Gris, Text = T("NIVEAU"), ZIndex = 11 })
+	local num = texte(d, { Name = "Numero", Position = O(0, 22), Size = U(1, 0, 0, 62), FontFace = Style.Titre, TextSize = 56, ZIndex = 11 })
+	local rail = cadre(d, { Name = "Rail", Position = O(18, 90), Size = U(1, -36, 0, 10), BackgroundColor3 = Style.Nuit, ZIndex = 11 })
+	Style.arrondir(rail, "rond")
+	local plein = cadre(rail, { Name = "Plein", Size = UDim2.fromScale(0, 1), BackgroundColor3 = Style.Cyan, ZIndex = 12 })
+	Style.arrondir(plein, "rond")
+	local compte = texte(d, { Name = "Compte", Position = O(18, 102), Size = U(1, -36, 0, 18), TextSize = 11, TextColor3 = Style.Gris, ZIndex = 11 })
+	local lotTitre = texte(d, { Name = "LotTitre", Position = O(10, 126), Size = U(1, -20, 0, 20), FontFace = Style.Titre, TextSize = 15, ZIndex = 11 })
+	local lotBoite = cadre(d, { Name = "Lots", Position = O(10, 148), Size = U(1, -20, 0, 96), BackgroundTransparency = 1, ZIndex = 11 })
+	local suite, suiteMot = Style.bouton(d, { Name = "Suite", AnchorPoint = Vector2.new(0, 1), Position = U(0, 12, 1, -12), Size = U(1, -24, 0, 36), ZIndex = 11 }, T("VOIR LES NOTES"), 16, Style.Vif)
+	suiteMot.ZIndex = 12
+	local apres = nil
+	suite.Activated:Connect(function()
+		Style.jouer("Clic", 0.4)
+		local g = apres
+		apres = nil
+		if g then
+			g()
+		end
+	end)
+	local function montrerLots(l, mot)
+		lotTitre.Text = mot
+		for _, o in lotBoite:GetChildren() do
+			o:Destroy()
+		end
+		local n = math.min(#l, 3)
+		for i = 1, n do
+			local c = cadre(lotBoite, { Name = "Lot" .. i, Position = U((i - 1) / n, 2, 0, 0), Size = U(1 / n, -4, 1, 0), BackgroundColor3 = Style.Acier, ZIndex = 11 })
+			Style.arrondir(c, 5)
+			Lots.image(c, l[i], U(0.5, 0, 0, 34), if n == 3 then 36 else 46, 12)
+			local nom, genre = Lots.mots(l[i])
+			texte(c, { Name = "Nom", Position = O(2, 64), Size = U(1, -4, 0, 16), FontFace = Style.Titre, TextSize = if n == 1 then 15 else 11, TextTruncate = Enum.TextTruncate.AtEnd, Text = nom, ZIndex = 12 })
+			texte(c, { Name = "Genre", Position = O(2, 79), Size = U(1, -4, 0, 12), TextSize = 8.5, TextColor3 = Lots.couleur(l[i]), Text = genre, ZIndex = 12 })
+		end
+	end
+	local jeton = 0
+	local function ecrireNiveau(n, dans, besoin)
+		num.Text = tostring(n)
+		compte.Text = if besoin == 0 then T("NIVEAU MAXIMUM") else dans .. " / " .. besoin .. " XP"
+	end
+	-- r : { resultat, lignes = { { nom, fois, pieces, xp } }, avant, apres, lots } ; fin : quand on passe à la suite ; nil : on range
+	function R.montrer(r, fin)
+		jeton += 1
+		local mien = jeton
+		f.Visible, apres = r ~= nil, fin
+		if not r then
+			return
+		end
+		titre.Text = T(if r.resultat == "Victoire" then "VICTOIRE" elseif r.resultat == "Defaite" then "DÉFAITE" else "MATCH NUL")
+		titre.TextColor3 = if r.resultat == "Victoire" then Style.Vif elseif r.resultat == "Defaite" then Style.Rouge else Style.Blanc
+		local p, x = 0, 0
+		for i, l in lignes do
+			local q = r.lignes[i]
+			l.l.Visible = q ~= nil
+			if q then
+				p += q[3]
+				x += q[4]
+				l.nom.Text = T(q[1]) .. (if q[2] > 1 then "  ×" .. q[2] else "")
+				l.pieces.Text, l.xp.Text = if q[3] > 0 then "+" .. q[3] else "", if q[4] > 0 then "+" .. q[4] .. " XP" else ""
+			end
+		end
+		tPieces.Text, tXP.Text = "+" .. p, "+" .. x .. " XP"
+		-- La barre se remplit, niveau après niveau
+		local n, dans, besoin = Niveaux.de(r.avant)
+		local nf, df, bf = Niveaux.de(r.apres)
+		ecrireNiveau(n, dans, besoin)
+		num.TextColor3 = Style.Blanc
+		plein.Size = UDim2.fromScale(if besoin > 0 then dans / besoin else 1, 1)
+		montrerLots({ Niveaux.lot(math.min(n + 1, Niveaux.Max)) }, if n >= Niveaux.Max then T("TU AS TOUT GAGNÉ") else T("PROCHAIN LOT"))
+		task.spawn(function()
+			task.wait(0.7)
+			while n < nf and jeton == mien do
+				Style.animer(plein, 0.55, { Size = UDim2.fromScale(1, 1) })
+				task.wait(0.6)
+				if jeton ~= mien then
+					return
+				end
+				n += 1
+				plein.Size = UDim2.fromScale(0, 1)
+				ecrireNiveau(n, 0, if n < Niveaux.Max then Niveaux.cout(n) else 0)
+				num.TextColor3 = Style.Vif
+				Style.jouer("Achat", 0.6)
+				montrerLots(r.lots, T("NIVEAU SUPÉRIEUR !"))
+			end
+			if jeton == mien then
+				ecrireNiveau(nf, df, bf)
+				Style.animer(plein, 0.7, { Size = UDim2.fromScale(if bf > 0 then df / bf else 1, 1) })
+			end
+		end)
+	end
+	return R
+end
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="289">
           <Properties>
             <string name="Name">Reglages</string>
             <string name="Source"><![CDATA[-- Les réglages du joueur : langue, touches, sons, image. Gardés avec sa partie.
@@ -18004,7 +18577,7 @@ return R
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="286">
+        <Item class="ModuleScript" referent="290">
           <Properties>
             <string name="Name">Siffler</string>
             <string name="Source"><![CDATA[-- L'arbitre au travail : ses boutons, ce qu'il a vu, sa décision, la vidéo, le temps additionnel, son rapport.
@@ -18490,7 +19063,7 @@ return P
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="287">
+        <Item class="ModuleScript" referent="291">
           <Properties>
             <string name="Name">Style</string>
             <string name="Source"><![CDATA[-- Identité visuelle : habillage d'une chaîne sportive. Noir encre, blanc, un seul vert ; lettres hautes, angles nets.
@@ -18642,7 +19215,7 @@ return Style
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="288">
+        <Item class="ModuleScript" referent="292">
           <Properties>
             <string name="Name">Tribunes</string>
             <string name="Source"><![CDATA[-- Construit le stade choisi sur le téléphone du joueur : tribunes, toit, ville autour, ciel et lumière.
@@ -19302,7 +19875,7 @@ return Tribunes
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="289">
+  <Item class="Workspace" referent="293">
     <Properties>
       <string name="Name">Workspace</string>
       <Vector3 name="GlobalWind">
@@ -19313,7 +19886,7 @@ return Tribunes
       <bool name="NeedsPivotMigration">false</bool>
       <bool name="StreamingEnabled">false</bool>
     </Properties>
-    <Item class="Terrain" referent="290">
+    <Item class="Terrain" referent="294">
       <Properties>
         <string name="Name">Terrain</string>
         <bool name="Decoration">false</bool>

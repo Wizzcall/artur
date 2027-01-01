@@ -10,7 +10,7 @@ Config.Penalty = 35
 Config.MiTemps = 240 -- le chrono avance en vraies secondes
 Config.Prolongation = 90 -- but en or
 Config.Carriere = { MiTemps = 180, ButEnOr = 420 } -- matchs de carrière plus courts ; en coupe, il faut un vainqueur
-Config.Pauses = { Presentation = 7, But = 11, MiTemps = 7, Fin = 13, Remise = 1.1, Delai = 7 }
+Config.Pauses = { Presentation = 7, But = 11, MiTemps = 7, Fin = 17, Rapport = 39, Remise = 1.1, Delai = 7 }
 
 -- x : -1 à gauche, 1 à droite ; z : -1 son propre but, 1 le but adverse
 Config.Postes = {
@@ -78,6 +78,11 @@ function Config.note(joueur)
 	end
 	return 60 + math.floor(somme * 39 / (Config.NiveauMax * #Config.Talents) + 0.5)
 end
+-- La qualité affichée, de 30 à 99 : 70 pour un joueur moyen, plus ce qu'il est, ce qu'il a travaillé et ses crampons
+function Config.qualite(joueur, id, pts)
+	local a = Config.article("Crampons", joueur:GetAttribute("Crampons"))
+	return math.clamp(70 + (pts or Profil.points(joueur, id)) * 4 + ((joueur:GetAttribute("T" .. id) or 0) + (a.bonus[id] or 0)) * 2, 30, 99)
+end
 function Config.talent(joueur, id)
 	for _, t in Config.Talents do
 		if t.id == id and joueur then
@@ -96,6 +101,11 @@ Config.Rayons = {
 		{ id = "Glace", nom = "Tir glacé", prix = 400, c = { rgb(230, 252, 255), rgb(70, 190, 255) } },
 		{ id = "Foudre", nom = "Foudre", prix = 900, c = { rgb(255, 255, 210), rgb(150, 90, 255) } },
 		{ id = "Or", nom = "Pied d'or", prix = 1800, c = { rgb(255, 246, 190), rgb(255, 176, 30) } },
+		-- Ceux-là ne s'achètent pas : on les gagne en montant de niveau
+		{ id = "TirEmeraude", nom = "Tir émeraude", rang = "Niveau", niveau = 5, prix = 1, c = { rgb(214, 255, 226), rgb(30, 214, 120) } },
+		{ id = "TirPlasma", nom = "Plasma", rang = "Niveau", niveau = 12, prix = 1, c = { rgb(255, 224, 250), rgb(244, 70, 190) } },
+		{ id = "TirSolaire", nom = "Tir solaire", rang = "Niveau", niveau = 24, prix = 1, c = { rgb(255, 255, 224), rgb(255, 214, 40) } },
+		{ id = "TirCosmos", nom = "Cosmos", rang = "Niveau", niveau = 40, prix = 1, c = { rgb(206, 250, 255), rgb(120, 92, 255) } },
 	} },
 	{ id = "Joie", nom = "CÉLÉBRATIONS", articles = {
 		{ id = "Bras", nom = "Les bras au ciel", prix = 0 },

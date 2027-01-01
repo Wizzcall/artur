@@ -11,6 +11,7 @@ local Actions = require(game:GetService("ReplicatedStorage"):WaitForChild("Share
 local Dribbles = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Dribbles"))
 local IA = require(script.Parent:WaitForChild("IA"))
 local Donnees = require(script.Parent:WaitForChild("Donnees"))
+local Niveaux = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Niveaux"))
 Players.CharacterAutoLoads = false
 
 local L, W, CAGE = Config.DemiLongueur, Config.DemiLargeur, Config.But
@@ -99,15 +100,62 @@ end
 function M.gardien(eq)
 	return M.joueurs[(eq - 1) * Config.Joueurs + 1]
 end
-local function gagner(p, cle, n)
+local function gagner(p, cle, part) -- part : moins d'un entier si on n'a pas joué tout le match
 	p.bilan[cle] = (p.bilan[cle] or 0) + 1
 	if p.joueur then
-		Donnees.ajouter(p.joueur, "Pieces", Config.Gains[n or cle])
+		local n = math.floor(Config.Gains[cle] * (part or 1) + 0.5)
+		Donnees.ajouter(p.joueur, "Pieces", n)
 		local prime = Donnees.defi(p.joueur, cle)
 		if prime > 0 then
+			p.primes = (p.primes or 0) + prime
 			Jeu:FireClient(p.joueur, "Defi", prime)
 		end
-		Jeu:FireClient(p.joueur, "Gain", { quoi = cle, n = Config.Gains[n or cle] })
+		Jeu:FireClient(p.joueur, "Gain", { quoi = cle, n = n })
+	end
+end
+-- But annulé : tout ce qu'il avait rapporté repart
+local function perdre(p, cle, stat)
+	if (p.bilan[cle] or 0) > 0 then
+		p.bilan[cle] -= 1
+		if p.joueur then
+			Donnees.ajouter(p.joueur, "Pieces", -Config.Gains[cle])
+			Donnees.ajouter(p.joueur, stat, -1)
+			Donnees.defaire(p.joueur, cle)
+		end
+	end
+end
+-- L'XP du match, versée une seule fois : à la fin, ou en partant. `fin` : { resultat, part, note, prime }
+local function verser(p, fin)
+	if not p.joueur or p.verse then
+		return
+	end
+	p.verse = true
+	local l, xp = {}, 0
+	local function ligne(nom, fois, pieces, x)
+		xp += x
+		if pieces > 0 or x > 0 then
+			table.insert(l, { nom, fois, pieces, x })
+		end
+	end
+	if fin then
+		ligne(if fin.resultat == "Victoire" then "MATCH GAGNÉ" else "MATCH JOUÉ", 1, math.floor(Config.Gains[fin.resultat] * fin.part + 0.5), math.floor(Niveaux.Resultats[fin.resultat] * fin.part + 0.5))
+	end
+	for _, x in Niveaux.Actions do
+		local n = p.bilan[x.id] or 0
+		ligne(x.nom, n, n * Config.Gains[x.id], Niveaux.action(x, n))
+	end
+	if fin then
+		ligne("BELLE NOTE", 1, 0, math.floor(Niveaux.note(fin.note) * fin.part + 0.5))
+		ligne("DÉFIS RÉUSSIS", 1, p.primes or 0, 0)
+		ligne("PRIME DE CARRIÈRE", 1, fin.prime, 0)
+	end
+	if xp > 0 then
+		local avant, apres, lots = Donnees.xp(p.joueur, xp)
+		if fin then
+			Jeu:FireClient(p.joueur, "Recap", { resultat = fin.resultat, lignes = l, avant = avant, apres = apres, lots = lots })
+		elseif #lots > 0 then
+			Jeu:FireClient(p.joueur, "Niveau", lots[#lots].n)
+		end
 	end
 end
 
@@ -871,6 +919,7 @@ local function but(eq)
 	phase("But")
 	local auteur = if M.frappeur and M.frappeur.eq == eq then M.frappeur elseif M.dernier and M.dernier.eq == eq then M.dernier else nil
 	local passeur = auteur and auteur.offerte
+	M.comptes = { auteur, passeur ~= auteur and passeur or nil }
 	if auteur then
 		gagner(auteur, "But")
 		if auteur.joueur then
@@ -1150,6 +1199,7 @@ local function quitter(j)
 	if not p then
 		return
 	end
+	verser(p) -- ses gestes comptent, même s'il part avant la fin
 	local ici = p.pos
 	if b.o == p then
 		b.o, b.mains, b.haut = nil, false, false
@@ -1217,7 +1267,7 @@ local function entrer(j, id)
 	for _, q in M.joueurs do
 		seul = seul and q.joueur == nil
 	end
-	p.joueur, p.bilan = j, {}
+	p.joueur, p.bilan, p.primes, p.verse, p.arrive = j, {}, 0, false, M.t
 	j:SetAttribute("Place", id)
 	afficherPlaces()
 	local voulu = Clubs.parId[j:GetAttribute("Club")]
@@ -1259,6 +1309,7 @@ local function inscrire(j, moi)
 		Donnees.ajouter(j, "Pieces", gain)
 	end
 	envoyerCarriere(j, { r = r.r, gain = gain, trophee = r.trophee, titre = r.titre, fin = r.fin ~= nil, joue = moi ~= nil })
+	return gain
 end
 local function rendreSifflet(j) -- le robot reprend le sifflet
 	if j:GetAttribute("Siffle") then
@@ -1316,6 +1367,12 @@ local function inscrireArbitre(j, r)
 	end
 	if res.gain > 0 then
 		Donnees.ajouter(j, "Pieces", res.gain)
+	end
+	if r then -- il a vraiment sifflé le match
+		local _, _, lots = Donnees.xp(j, math.floor(Niveaux.Arbitre.base + r.note * Niveaux.Arbitre.note))
+		if #lots > 0 then
+			Jeu:FireClient(j, "Niveau", lots[#lots].n)
+		end
 	end
 	envoyerArbitre(j, { note = (r or a.rapport).note, gain = res.gain, points = res.points, finale = res.finale, fin = res.fin ~= nil, joue = r ~= nil })
 end
@@ -1792,8 +1849,10 @@ local function match()
 	workspace:SetAttribute("Pluie", math.random() < 0.25) -- un match sur quatre sous la pluie
 	phase("Presentation")
 	diffuser("Pose")
+	M.coupDEnvoi = M.t
 	for _, p in M.joueurs do
 		p.bilan, p.jaunes, p.offerte, p.fautes, p.exclu, p.sort = {}, 0, nil, 0, nil, nil
+		p.primes, p.verse = 0, false
 		if p.modele then -- les deux équipes alignées face à la tribune
 
 			placer(p, V(0, 0, (if p.eq == 1 then -1 else 1) * (6 + (p.poste - 1) * 3.4)), V(-W - 40, 0, (if p.eq == 1 then -1 else 1) * (6 + (p.poste - 1) * 3.4)))
@@ -1821,7 +1880,7 @@ local function match()
 			homme, mieux = p, n
 		end
 	end
-	local tableau = {}
+	local tableau, payes = {}, {}
 	for k2, p in M.joueurs do
 		local x = p.bilan
 		tableau[k2] = { nom = p.nom, eq = p.eq, poste = Config.Postes[p.poste].id, b = x.But or 0, p = x.Passe or 0, a = x.Arret or 0, r = x.Recup or 0, note = math.min(10, math.floor((5.8 + bilanDe(p) * 0.55 + (if scores[p.eq] > scores[3 - p.eq] then 0.6 else 0)) * 10) / 10) }
@@ -1830,13 +1889,17 @@ local function match()
 			Donnees.ajouter(p.joueur, "Matchs", 1)
 			local prime = Donnees.defi(p.joueur, "Match")
 			if prime > 0 then
+				p.primes = (p.primes or 0) + prime
 				Jeu:FireClient(p.joueur, "Defi", prime)
 			end
 			Donnees.ajouter(p.joueur, "Arrets", x.Arret or 0)
 			if gagne then
 				Donnees.ajouter(p.joueur, "Victoires", 1)
 			end
-			gagner(p, if gagne then "Victoire" elseif perdu then "Defaite" else "Nul")
+			-- Arrivé en cours de match : payé au temps passé sur le terrain
+			local fin = { resultat = if gagne then "Victoire" elseif perdu then "Defaite" else "Nul", part = math.clamp((M.t - math.max(M.coupDEnvoi, p.arrive or 0)) / math.max(1, M.t - M.coupDEnvoi), 0.25, 1), note = tableau[k2].note, prime = 0 }
+			gagner(p, fin.resultat, fin.part)
+			payes[p] = fin
 		end
 	end
 	if of and officiel == of and of.sifflet and Arbitrage.actif then
@@ -1844,15 +1907,19 @@ local function match()
 		r.x, r.y = scores[1], scores[2]
 		inscrireArbitre(of.j, r)
 	end
-	local mien = of and officiel == of and placeDe(of.j)
+	local mien, primeCarriere = of and officiel == of and placeDe(of.j), 0
 	if mien then
-		inscrire(of.j, { x = scores[mien.eq], y = scores[3 - mien.eq], b = mien.bilan.But or 0, p = mien.bilan.Passe or 0, note = tableau[mien.id].note })
+		primeCarriere = inscrire(of.j, { x = scores[mien.eq], y = scores[3 - mien.eq], b = mien.bilan.But or 0, p = mien.bilan.Passe or 0, note = tableau[mien.id].note })
+	end
+	for p, fin in payes do
+		fin.prime = if p == mien then primeCarriere or 0 else 0
+		verser(p, fin)
 	end
 	b.o = nil
 	phase("Fin")
 	dire("Fin", { scores = { scores[1], scores[2] }, homme = homme and homme.nom, n = homme and homme.id, tableau = tableau })
 	if of and of.sifflet then
-		pause(Config.Pauses.Fin * 3) -- le temps de lire son rapport
+		pause(Config.Pauses.Rapport) -- le temps de lire son rapport
 	else
 		task.wait(Config.Pauses.Fin)
 	end
@@ -1891,6 +1958,14 @@ Arbitrage.brancher({
 	annulerBut = function(eq)
 		scores[eq] -= 1
 		workspace:SetAttribute("Score" .. eq, scores[eq])
+		local c = M.comptes
+		M.comptes = nil
+		if c and c[1] then
+			perdre(c[1], "But", "Buts")
+			if c[2] then
+				perdre(c[2], "Passe", "Passes")
+			end
+		end
 	end,
 	approcher = function(p) -- vient parler à l'arbitre
 		local r = arbitre.m and arbitre.m:FindFirstChild("HumanoidRootPart")

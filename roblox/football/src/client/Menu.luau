@@ -9,6 +9,7 @@ local Dribbles = require(Shared:WaitForChild("Dribbles"))
 local Gestes = require(script.Parent:WaitForChild("Gestes"))
 local Images = require(Shared:WaitForChild("Images"))
 local Profil = require(Shared:WaitForChild("Profil"))
+local Niveaux = require(Shared:WaitForChild("Niveaux"))
 local T = require(Shared:WaitForChild("Textes"))
 local Style = require(script.Parent:WaitForChild("Style"))
 local Reglages = require(script.Parent:WaitForChild("Reglages"))
@@ -432,7 +433,7 @@ end
 
 ------------------------------------------------ BOUTIQUE : la vitrine à gauche, les rayons à droite
 local B = pages["BOUTIQUE"]
-local RANGS = { Base = { "DE SÉRIE", Style.Gris }, Jour = { "ÉDITION DU JOUR", Style.Cyan }, Semaine = { "ÉDITION SIGNATURE", Color3.fromRGB(176, 132, 236) }, Exclusif = { "EXCLUSIF", Style.Or } }
+local RANGS = { Base = { "DE SÉRIE", Style.Gris }, Jour = { "ÉDITION DU JOUR", Style.Cyan }, Semaine = { "ÉDITION SIGNATURE", Color3.fromRGB(176, 132, 236) }, Exclusif = { "EXCLUSIF", Style.Or }, Niveau = { "RÉCOMPENSE DE NIVEAU", Style.Cyan } }
 local PLUS = { Vitesse = "VITESSE", Tir = "TIR", Passe = "PASSE", Dribble = "DRIBBLE", Defense = "DÉFENSE", Endurance = "ENDURANCE" }
 local vitrine = cadre(B, { Name = "Vitrine", Size = U(0, 280, 1, 0), BackgroundColor3 = Style.Bleu, ClipsDescendants = true })
 Style.arrondir(vitrine)
@@ -627,6 +628,8 @@ vAcheter.Activated:Connect(function()
 		else
 			Menu.avis(T("Bientôt en vente"), Style.Or)
 		end
+	elseif a.rang == "Niveau" and not etat(rayonVu, a) then
+		Menu.avis(T("Atteins le niveau") .. " " .. a.niveau, Style.Cyan)
 	else
 		Action:FireServer("Acheter", if rayonVu == "Drib" then "Drib" .. caseVue else rayonVu, a.id)
 	end
@@ -781,6 +784,9 @@ end
 local Coulisses = require(script.Parent:WaitForChild("Coulisses"))
 local Carriere = require(Shared:WaitForChild("Carriere"))
 local A = {}
+pages["NIVEAUX"] = cadre(pageDe, { Name = "NIVEAUX", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false })
+onglets["NIVEAUX"] = { t = creer("TextLabel", { Visible = false }, nil), s = cadre(nil, { Visible = false }) }
+local PN = require(script.Parent:WaitForChild("PageNiveaux"))(pages["NIVEAUX"])
 do
 	local page = pages["ACCUEIL"]
 	local col = cadre(page, { Name = "Colonne", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = O(272, 322), BackgroundTransparency = 1 })
@@ -802,6 +808,20 @@ do
 	texte(mj, { Name = "Fleche", AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = U(0, 30, 1, 0), FontFace = Style.Titre, TextSize = 24, Text = "›" })
 	clic(mj, function()
 		Menu.creer()
+	end)
+	-- Mon niveau : la barre d'XP, et la route des lots quand on touche
+	local nv = creer("TextButton", { Name = "MonNiveau", AnchorPoint = Vector2.new(1, 0), Position = U(1, 0, 0, 60), Size = O(236, 50), BackgroundColor3 = Style.Bleu, BackgroundTransparency = 0.12, BorderSizePixel = 0, Text = "" }, page)
+	Style.arrondir(nv)
+	A.niveau = texte(nv, { Name = "Niveau", Position = O(14, 4), Size = O(110, 24), FontFace = Style.Titre, TextSize = 18, TextXAlignment = G })
+	A.xp = texte(nv, { Name = "XP", AnchorPoint = Vector2.new(1, 0), Position = U(1, -14, 0, 4), Size = O(110, 24), TextSize = 10.5, TextColor3 = Style.Cyan, TextXAlignment = D })
+	local rail = cadre(nv, { Name = "Rail", Position = O(14, 33), Size = U(1, -28, 0, 8), BackgroundColor3 = Style.Acier })
+	Style.arrondir(rail, "rond")
+	A.barreXP = cadre(rail, { Name = "Plein", Size = UDim2.fromScale(0, 1), BackgroundColor3 = Style.Cyan })
+	Style.arrondir(A.barreXP, "rond")
+	clic(nv, function()
+		Menu.aller("NIVEAUX")
+		PN.ouvrir()
+		Menu.actualiser()
 	end)
 	local function carte(nom, y, x, l, h, icone, titre)
 		local b = creer("TextButton", { Name = nom, Position = O(x, y), Size = O(l, h), BackgroundColor3 = Style.Bleu, BackgroundTransparency = 0.12, BorderSizePixel = 0, Text = "" }, col)
@@ -915,10 +935,16 @@ function Menu.actualiser()
 		return if v == nil then d else v
 	end
 	pieces.Text = milliers(att("Pieces", 0))
+	local nv, dans, besoin = Niveaux.de(att("XP", 0))
+	A.niveau.Text, A.xp.Text = T("NIVEAU") .. " " .. nv, if besoin == 0 then "MAX" else dans .. " / " .. besoin .. " XP"
+	A.barreXP.Size = UDim2.fromScale(if besoin == 0 then 1 else dans / besoin, 1)
+	if actuelle == "NIVEAUX" then
+		PN.dessiner()
+	end
 	note.Text = tostring(Config.note(moi))
 	for id, x in talents do
 		local n = att("T" .. id, 0)
-		x.val.Text = tostring(60 + math.floor(n * 3.9))
+		x.val.Text = tostring(Config.qualite(moi, id))
 		for k, c in x.crans do
 			c.BackgroundColor3 = if k <= n then Style.Vif else Style.Acier
 		end
@@ -951,8 +977,8 @@ function Menu.actualiser()
 	for _, x in parId do
 		local eu, mis = etat(x.rayon, x.a)
 		x.bord.Enabled = x.a == articleVu
-		x.prix.Text = if mis then T("ÉQUIPÉ") elseif eu then T("POSSÉDÉ") elseif x.a.rang == "Exclusif" then x.a.prix .. " ROBUX" else milliers(x.a.prix)
-		x.prix.TextColor3 = if mis then Style.Vif elseif eu then Style.Blanc elseif x.a.rang == "Exclusif" or att("Pieces", 0) >= x.a.prix then Style.Or else Style.Gris
+		x.prix.Text = if mis then T("ÉQUIPÉ") elseif eu then T("POSSÉDÉ") elseif x.a.rang == "Exclusif" then x.a.prix .. " ROBUX" elseif x.a.rang == "Niveau" then T("NIVEAU") .. " " .. x.a.niveau else milliers(x.a.prix)
+		x.prix.TextColor3 = if mis then Style.Vif elseif eu then Style.Blanc elseif x.a.rang == "Niveau" then Style.Cyan elseif x.a.rang == "Exclusif" or att("Pieces", 0) >= x.a.prix then Style.Or else Style.Gris
 	end
 	if articleVu then
 		local eu, mis = etat(rayonVu, articleVu)
@@ -964,8 +990,8 @@ function Menu.actualiser()
 			end
 		end
 		local robux = articleVu.rang == "Exclusif"
-		local peut = eu or (robux and articleVu.passe > 0) or (not robux and att("Pieces", 0) >= articleVu.prix)
-		vAcheterMot.Text = if mis then T("ÉQUIPÉ") elseif eu then (if rayonVu == "Drib" then T("METTRE SUR LE BOUTON") .. " " .. caseVue else T("ÉQUIPER")) elseif robux then (if articleVu.passe > 0 then articleVu.prix .. " ROBUX" else T("BIENTÔT") .. " · " .. articleVu.prix .. " ROBUX") else T("ACHETER") .. "  ·  " .. milliers(articleVu.prix)
+		local peut = eu or (robux and articleVu.passe > 0) or (not robux and articleVu.rang ~= "Niveau" and att("Pieces", 0) >= articleVu.prix)
+		vAcheterMot.Text = if mis then T("ÉQUIPÉ") elseif eu then (if rayonVu == "Drib" then T("METTRE SUR LE BOUTON") .. " " .. caseVue else T("ÉQUIPER")) elseif robux then (if articleVu.passe > 0 then articleVu.prix .. " ROBUX" else T("BIENTÔT") .. " · " .. articleVu.prix .. " ROBUX") elseif articleVu.rang == "Niveau" then T("NIVEAU") .. " " .. articleVu.niveau else T("ACHETER") .. "  ·  " .. milliers(articleVu.prix)
 		vAcheter.BackgroundColor3 = if mis then Style.Acier elseif not peut then Style.Gris elseif robux then Style.Or elseif eu then Style.Blanc else Style.Vif
 		vAcheterMot.TextColor3 = if mis then Style.Blanc else Style.Nuit
 	end
