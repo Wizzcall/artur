@@ -41,7 +41,7 @@ Actions.Defenses = {
 	Plongeon = { mot = "PLONGEON", recharge = 1.5 },
 	PlongeonG = { mot = "PLONGE GAUCHE", recharge = 1.5 },
 	PlongeonD = { mot = "PLONGE DROITE", recharge = 1.5 },
-	Detente = { mot = "DÉTENTE", recharge = 1.5 },
+	Detente = { mot = "ENVOL", recharge = 1.5 },
 	Boxer = { mot = "BOXER", recharge = 1.4, duree = 0.7, rayon = 6 },
 	Sortie = { mot = "SORTIE", recharge = 2, duree = 0.7, rayon = 5.6, v = 27 },
 	Parade = { mot = "PARADE PIED", recharge = 1.3, duree = 0.6, rayon = 5.6 },

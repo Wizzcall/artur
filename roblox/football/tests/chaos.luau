@@ -12,6 +12,7 @@ uis.KeyboardEnabled, uis.TouchEnabled = false, true
 T.lancer(T.jeu:GetService("ServerScriptService").Server.Principal)
 local a = T.ajouter("Alice", 1)
 T.Players.LocalPlayer = a
+a:SetAttribute("Profil", "Buteur,Athletique,Sorti,Moyennes,") -- son joueur est déjà créé
 local avant = {}
 T.suivre = function()
 	local p = a:GetAttribute("Place")
@@ -36,7 +37,7 @@ local function visible(o)
 	return o and o:IsA("ScreenGui") and o.Enabled
 end
 local SALE = { -1, 0, 0.5, 1e9, 0 / 0, 1 / 0, "", "x", "Normal", "Sol", "Voir", "Nova", "FR1PAR", true, false, {}, { d = 1 }, { d = V.new(0 / 0, 0, 0) }, { x = "a", y = {}, f = 0 / 0, c = 1e30, t = "Normal" }, { t = "Rien" }, { n = "Contenir", oui = 3 }, { n = {} }, { acte = "Penalty", carton = 9 }, { acte = {}, carton = "x" }, { k = "Roulette", d = "non" } }
-local CMDS = { "Tir", "Passe", "Crochet", "Tacle", "Glissade", "Plongeon", "Defense", "Appel", "Entrer", "Sortir", "Club", "Stade", "Camera", "Reglages", "Acheter", "Passer", "Carriere", "Arbitre", "Sifflet", "Reglages", "Inconnu" }
+local CMDS = { "Profil", "Tir", "Passe", "Crochet", "Tacle", "Glissade", "Plongeon", "Defense", "Appel", "Entrer", "Sortir", "Club", "Stade", "Camera", "Reglages", "Acheter", "Passer", "Carriere", "Arbitre", "Sifflet", "Reglages", "Inconnu" }
 local SOUS = { "Creer", "Jouer", "Simuler", "Progresser", "Suivante", "Voir", "Siffler", "Avantage", "Decider", "Video", "Ajouter", "Calmer", "Choisir" }
 local function sale() return SALE[math.random(#SALE)] end
 local TOUCHES = { "Space", "E", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "LeftShift", "R", "V", "M", "ButtonA", "ButtonB", "ButtonX", "ButtonY", "ButtonR1", "ButtonL1", "ButtonR2", "ButtonL2", "ButtonSelect", "ButtonStart", "DPadUp", "DPadDown", "DPadLeft", "DPadRight" }

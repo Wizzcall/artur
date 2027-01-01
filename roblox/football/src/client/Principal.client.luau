@@ -8,6 +8,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Actions = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Actions"))
 local Dribbles = require(Shared:WaitForChild("Dribbles"))
 local Config = require(Shared:WaitForChild("Config"))
+local Profil = require(Shared:WaitForChild("Profil"))
 local T = require(Shared:WaitForChild("Textes"))
 local moi = Players.LocalPlayer
 local Jeu, Action = ReplicatedStorage:WaitForChild("Jeu"), ReplicatedStorage:WaitForChild("Action")
@@ -262,7 +263,7 @@ local function plonger(nom)
 	local d = demande()
 	local droite = math.sign(cam.CFrame.RightVector.X + 0.001) -- vue du gardien
 	local x = if nom == "PlongeonD" then droite elseif nom == "PlongeonG" then -droite elseif math.abs(d.X) > 0.25 then math.sign(d.X) else math.sign(Ballon.p.X - r.CFrame.Position.X + 0.01)
-	ruee = { dir = V(x, 0, 0), v = Config.Plongeon.vitesse, fin = os.clock() + 0.34 }
+	ruee = { dir = V(x, 0, 0), v = Config.Plongeon.vitesse * Profil.saut(moi), fin = os.clock() + 0.34 }
 	sol = os.clock() + Config.Plongeon.duree + 0.3
 	geste("Plongeon", if r.CFrame.RightVector.X * x >= 0 then 1 else -1)
 	Action:FireServer("Plongeon", { d = V(x, 0, 0), h = nom == "Detente" or Ballon.p.Y > 5 })
@@ -850,7 +851,7 @@ function habillerTribunes()
 		end
 	end
 end
--- Allège l'image quand le téléphone peine, et ne dessine pas ce qui est trop loin pour être vu
+-- Allège l'image quand le téléphone peine (30 images par seconde en économie d'énergie, c'est normal), et ne dessine pas ce qui est trop loin pour être vu
 local lent, moyenne, dernierTri, qualiteVue = 0, 60, 0, "Auto"
 local reglages = setmetatable({}, { __mode = "k" })
 local function alleger(t, dt)
@@ -859,7 +860,7 @@ local function alleger(t, dt)
 		return
 	end
 	dernierTri = t
-	lent = if moyenne < 33 then lent + 0.5 else math.max(0, lent - 0.25)
+	lent = if moyenne < 26 then lent + 0.5 else math.max(0, lent - 0.25)
 	local q = Reglages.v.qualite
 	local voulu = if q == "Belle" then 0 elseif q == "Legere" then 2 elseif qualiteVue ~= q then 0 elseif lent > 4 then math.min(2, niveau + 1) else niveau
 	qualiteVue = q
@@ -1268,7 +1269,7 @@ RunService:BindToRenderStep("Courir", Enum.RenderPriority.Input.Value + 1, funct
 		end
 		local v = (if veut then Config.Vitesse.course else Config.Vitesse.marche) * (if siffle() then 1.06 + physique * 0.02 else 1 + Config.talent(moi, "Vitesse")) * (if jaiLaBalle() then Config.Vitesse.balle else 1) * (if charge then 0.72 else 1) * (if contient then 0.6 else 1)
 		local but = d * v
-		elan += (but - elan) * math.min(1, dt * (if d.Magnitude < 0.05 then 6.5 else 4.6))
+		elan += (but - elan) * math.min(1, dt * (if d.Magnitude < 0.05 then 6.5 else 4.6 * (if siffle() then 1 else Profil.elan(moi))))
 		if elan.Magnitude < 0.6 and d.Magnitude < 0.05 then
 			elan = Vector3.zero
 		end
@@ -1551,6 +1552,7 @@ end
 moi:GetAttributeChangedSignal("Place"):Connect(suivrePlace)
 moi:GetAttributeChangedSignal("Siffle"):Connect(suivrePlace)
 moi:GetAttributeChangedSignal("Club"):Connect(Menu.fini)
+moi:GetAttributeChangedSignal("Profil"):Connect(Menu.profil)
 local function retrouverVue() -- la caméra choisie la dernière fois
 	local n = moi:GetAttribute("Vue")
 	if type(n) == "number" and n ~= Camera.mode then
@@ -1568,6 +1570,7 @@ end
 moi:GetAttributeChangedSignal("Reglages"):Connect(retrouverReglages)
 retrouverReglages()
 Menu.fini()
+Menu.profil()
 suivrePlace()
 moi:SetAttribute("InterfacePrete", true)
 Action:FireServer("Carriere", "Voir")

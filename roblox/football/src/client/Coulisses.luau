@@ -119,9 +119,7 @@ local function sautille(a, s)
 	return pose
 end
 local function court(v, dist, s, lat)
-	local pose, vol = Allure.pose(v, 1, lat or 0, dist / Allure.foulee(v), s, 0)
-	pose.haut = Allure.sol(pose) + vol
-	return pose
+	return Allure.pose(v, 1, lat or 0, dist / Allure.foulee(v, 1), s, 0)
 end
 local function trottine(s) -- montées de genoux sur place
 	local f = s * 2.6 * PI

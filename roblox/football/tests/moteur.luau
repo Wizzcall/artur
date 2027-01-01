@@ -123,6 +123,7 @@ m("MarketplaceService", "PromptGamePassPurchase", function() T.sons.Passe3D = (T
 m("MarketplaceService", "UserOwnsGamePassAsync", function() return false end)
 local V3 = Vector3.new
 local idFans = string.match(fs.readFile("src/shared/Images.luau"), 'Fans3D = "(%d+)"')
+local idTenues = string.match(fs.readFile("src/shared/Images.luau"), 'Tenues = "(%d+)"')
 T.faussesPieces = true -- false : simule un chargement raté
 -- Import 3D volontairement tourné et à la mauvaise échelle : le jeu doit s'en remettre
 local Modele = luau.load(luau.compile(fs.readFile("src/shared/Modele.luau")), { environment = { Vector3 = Vector3 } })()
@@ -139,7 +140,9 @@ m("InsertService", "LoadAsset", function(_, id)
 		return a
 	end
 	local a, g = Instance.new("Model"), CFrame.new(4, 5, 6) * CFrame.Angles(0, math.pi / 2, 0) * CFrame.Angles(math.pi / 2, 0, 0)
+	local plus = tostring(id) == idTenues
 	for nom, x in Modele.pieces do
+		if x.r ~= "" and (x.plus == true) ~= plus then continue end
 		local p = Instance.new("MeshPart")
 		p.Name, p.Size, p.CFrame, p.Parent = nom, x.t * 2.5, g * CFrame.new(x.c * 2.5), a
 	end

@@ -14,6 +14,7 @@ local uis = T.jeu:GetService("UserInputService")
 uis.KeyboardEnabled, uis.TouchEnabled = false, true
 if langue then T.langue = langue .. "-xx" end
 T.lancer(T.jeu:GetService("ServerScriptService").Server.Principal)
+T.stockage["j_1"] = { Profil = "Buteur,Athletique,Sorti,Moyennes," } -- son joueur est déjà créé
 local a = T.ajouter("Alice", 1)
 T.Players.LocalPlayer = a
 local avant = {}
@@ -104,6 +105,10 @@ if langue then -- une partie lancée directement dans cette langue : référence
 		onglet(o)
 		ecran(langue .. "_" .. o)
 	end
+	menu.Toile.Pages.ACCUEIL.MonJoueur.Activated:Fire() T.avancer(0.3)
+	local CH = menu.Toile.Pages.JOUEUR.Choix
+	for i = 1, 4 do CH["Etape" .. i].Activated:Fire() T.avancer(0.3) ecran(langue .. "_J" .. i) end
+	CH.Etape1.Activated:Fire() CH.Precedent.Activated:Fire() T.avancer(0.3)
 	onglet("RÉGLAGES")
 	for _, z in { "MANETTE", "CLAVIER", "SON", "IMAGE ET CONFORT" } do
 		RG["Onglet" .. z].Activated:Fire() T.avancer(0.2)
@@ -188,6 +193,16 @@ else
 	verifier("nettoyées : " .. a:GetAttribute("Reglages"), d.virus == nil and d.musique == 10 and d.langue == nil and d.manette.A1 == nil and d.manette.A2 == "ButtonY" and d.manette.Z == nil and d.flou == nil)
 	-- Menus à la manette
 	onglet("ACCUEIL")
+	menu.Toile.Pages.ACCUEIL.MonJoueur.Activated:Fire() T.avancer(0.3)
+	touche(E.KeyCode.ButtonR1) T.avancer(0.2)
+	local PJ = menu.Toile.Pages.JOUEUR
+	verifier("mon joueur à la manette : on reste sur la page, SUIVANT est choisi", PJ.Visible and GS.SelectedObject and GS.SelectedObject.Name == "Suivant")
+	ecran("joueur_manette")
+	GS.SelectedObject.Activated:Fire() T.avancer(0.2)
+	touche(E.KeyCode.ButtonB) T.avancer(0.2)
+	verifier("B revient d'une étape", PJ.Choix.Zone1.Visible)
+	touche(E.KeyCode.ButtonB) T.avancer(0.3)
+	verifier("B encore : accueil", menu.Toile.Pages.ACCUEIL.Visible)
 	touche(E.KeyCode.ButtonR1) T.avancer(0.2)
 	verifier("la manette est reconnue, un bouton est choisi : " .. tostring(GS.SelectedObject and GS.SelectedObject.Name), R.appareil == "manette" and GS.SelectedObject ~= nil)
 	verifier("R1 : page suivante", menu.Toile.Pages.MATCH.Visible)

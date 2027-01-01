@@ -104,12 +104,13 @@ end
 local corps = setmetatable({}, { __mode = "k" }) -- [modèle] = articulations, vitesse, foulée, geste en cours
 local function connaitre(m)
 	local e = corps[m]
-	if not e then
+	local taille = m:GetAttribute("Taille") or 1
+	if not e or e.taille ~= taille then -- nouveau corps, ou corpulence changée
 		local r = m:FindFirstChild("HumanoidRootPart")
 		if not r then
 			return nil
 		end
-		e = { joints = trouver(m), r = r, p = r.CFrame.Position, v = Vector3.zero, a = Vector3.zero, x = 0, z = 0, phase = math.random(), t = math.random() * 9, tete = 0, attente = 0, garde = 0, vu = 0 }
+		e = { taille = taille, joints = trouver(m), r = r, p = r.CFrame.Position, v = Vector3.zero, a = Vector3.zero, x = 0, z = 0, phase = math.random(), t = math.random() * 9, tete = 0, attente = 0, garde = 0, vu = 0 }
 		corps[m] = e
 	end
 	return e
@@ -190,7 +191,7 @@ local RAD = math.pi / 180
 local JAMBES = { "RightHip", "LeftHip", "RightKnee", "LeftKnee", "RightAnkle", "LeftAnkle" }
 local NUL = { 0, 0, 0 }
 -- Pose complète : la course, puis le geste par-dessus, qui la remplace au lieu de s'y ajouter
-local function meler(base, vol, g, w)
+local function meler(base, g, w)
 	local jambes = false
 	for _, n in JAMBES do
 		jambes = jambes or g[n] ~= nil
@@ -206,8 +207,10 @@ local function meler(base, vol, g, w)
 		end
 	end
 	local haut = g.haut or 0
-	local libre = doux((math.abs(haut) - 0.35) / 0.4) * w -- saut, chute : la hauteur est voulue ; sinon les pieds touchent le sol
-	return Allure.sol(base) * (1 - libre) + haut * libre + vol * (1 - w)
+	local libre = doux((math.abs(haut) - 0.35) / 0.4) -- saut, chute : la hauteur est voulue ; sinon les pieds touchent le sol
+	local course = base.haut or 0
+	local voulu = if jambes or libre > 0 then Allure.sol(base) * (1 - libre) + haut * libre else course
+	return course + (voulu - course) * w
 end
 -- Anime un joueur ; `vise` : ce qu'il regarde, `loin` : on saute des images
 function Gestes.vivre(m, dt, vise, loin, garde)
@@ -230,23 +233,31 @@ function Gestes.vivre(m, dt, vise, loin, garde)
 	local v = e.v:Lerp(d / dt, math.min(1, dt * 10))
 	e.a = e.a:Lerp((v - e.v) / dt, math.min(1, dt * 5))
 	e.v = v
-	local allure = v.Magnitude
+	local allure = v.Magnitude / e.taille -- un grand fait de plus grands pas
 	local l = cf:VectorToObjectSpace(v)
 	local av, lat = 1, 0
-	if allure > 0.4 then
+	if allure > 0.6 then
 		av, lat = -l.Z / allure, l.X / allure
 	end
+	local k = math.min(1, dt * 9) -- le sens de la course change en douceur, jamais d'une image à l'autre
+	e.av, e.lat = (e.av or 1) + (av - (e.av or 1)) * k, (e.lat or 0) + (lat - (e.lat or 0)) * k
+	local n = math.max(0.3, math.sqrt(e.av * e.av + e.lat * e.lat))
+	av, lat = e.av / n, e.lat / n
+	-- Il pivote sans avancer : petits pas sur place
+	local rv = cf.RightVector
+	local ro = e.rv or rv
+	e.rv = rv
+	local vire = math.abs(rv.X * ro.Z - rv.Z * ro.X) / dt
+	e.place = (e.place or 0) + (math.clamp((vire - 0.8) / 2.5, 0, 1) * math.clamp(1 - allure / 3, 0, 1) - (e.place or 0)) * math.min(1, dt * 8)
 	e.t += dt
-	e.phase += dt * allure / Allure.foulee(allure) * (if av < -0.3 then -1.5 else 1)
+	e.phase += dt * math.max(allure / Allure.foulee(allure, av), e.place * 1.7)
 	e.garde += ((garde or 0) - e.garde) * math.min(1, dt * 5)
-	local pose, vol = Allure.pose(allure, av, lat, e.phase, e.t, e.garde)
 	-- Le poids du corps : on se penche dans les virages, en avant au démarrage, en arrière au freinage
 	local ac = cf:VectorToObjectSpace(e.a)
-	local k = math.min(1, dt * 8)
-	e.x += (math.clamp(ac.Z * 0.36, -11, 10) - e.x) * k
-	e.z += (math.clamp(-ac.X * 0.5, -16, 16) - e.z) * k
-	pose.Root[1] += e.x
-	pose.Root[3] += e.z
+	k = math.min(1, dt * 7)
+	e.x += (math.clamp(ac.Z * 0.34, -13, 9) - e.x) * k
+	e.z += (math.clamp(-ac.X * 0.42, -15, 15) - e.z) * k
+	local pose = Allure.pose(allure, av, lat, e.phase, e.t, e.garde, e.x, e.z, e.place)
 	-- Les yeux sur le ballon
 	local angle = 0
 	if vise then
@@ -263,7 +274,7 @@ function Gestes.vivre(m, dt, vise, loin, garde)
 		local g = Gestes.pose(e.nom, u, e.sens or 1)
 		if g then
 			e.dernier = g
-			haut = meler(pose, vol, g, doux(u / 0.08))
+			haut = meler(pose, g, doux(u / 0.1))
 		else
 			e.nom = nil
 			if e.dernier then -- fin du geste : retour en douceur à la course
@@ -277,14 +288,14 @@ function Gestes.vivre(m, dt, vise, loin, garde)
 		end
 	end
 	if e.sortie then
-		local w = 1 - doux((os.clock() - e.debut) / 0.18)
+		local w = 1 - doux((os.clock() - e.debut) / 0.24)
 		if w > 0 then
-			haut = meler(pose, vol, e.sortie, w)
+			haut = meler(pose, e.sortie, w)
 		else
 			e.sortie = nil
 		end
 	end
-	haut = haut or Allure.sol(pose) + vol
+	haut = haut or pose.haut
 	for nom, j in e.joints do
 		if not j[1].Parent then
 			corps[m] = nil
@@ -292,7 +303,7 @@ function Gestes.vivre(m, dt, vise, loin, garde)
 		end
 		local a, o = pose[nom], j[2]
 		if nom == "Root" then
-			o += Vector3.new(0, haut, 0)
+			o += Vector3.new(0, haut * e.taille, 0)
 		end
 		ecrire(j[1], if a then o * CFrame.Angles(a[1] * RAD, a[2] * RAD, a[3] * RAD) else o)
 	end
@@ -301,12 +312,12 @@ end
 function Gestes.montrer(nom, u, t)
 	local pose = Allure.pose(0, 1, 0, 0, t, 0)
 	local g = Gestes.pose(nom, u, 1)
-	pose.haut = if g then meler(pose, 0, g, doux(u / 0.08) * doux((Gestes.Liste[nom][1] - u) / 0.12)) else Allure.sol(pose)
+	pose.haut = if g then meler(pose, g, doux(u / 0.08) * doux((Gestes.Liste[nom][1] - u) / 0.12)) else pose.haut
 	return pose
 end
 -- Pose un geste par-dessus une pose de course (`w` : 0 à 1) ; la hauteur du bassin est recalculée
 function Gestes.superposer(pose, g, w)
-	pose.haut = if g then meler(pose, 0, g, w or 1) else Allure.sol(pose)
+	pose.haut = if g then meler(pose, g, w or 1) else pose.haut
 	return pose
 end
 -- Les animations toutes faites de Roblox ne doivent pas s'ajouter aux nôtres

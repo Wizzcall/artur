@@ -17,7 +17,7 @@ local function matiere(nom)
 		return "Crampon"
 	elseif nom == "Numero" then
 		return "Numero"
-	elseif string.find(nom, "^Bras") or string.find(nom, "^Avant") or string.find(nom, "^Cuisse") or string.find(nom, "^Mollet") then
+	elseif string.find(nom, "^Bras") or string.find(nom, "^Avant") or string.find(nom, "^Cuisse") or string.find(nom, "^Mollet") or string.find(nom, "^Tibia") or nom == "Nuque" then
 		return "Peau"
 	end
 	return "Kit"
@@ -25,11 +25,34 @@ end
 local TEINTS = { [0] = Color3.fromRGB(222, 176, 148), Color3.fromRGB(92, 60, 44), Color3.fromRGB(226, 184, 148), Color3.fromRGB(150, 102, 74), Color3.fromRGB(236, 196, 174) }
 local COIFFES = { [0] = Color3.fromRGB(48, 32, 24), Color3.fromRGB(20, 17, 16), Color3.fromRGB(18, 17, 19), Color3.fromRGB(22, 18, 17), Color3.fromRGB(158, 98, 52) }
 
+-- Maillot rentré ou sorti, chaussettes basses, moyennes ou hautes : quelle pièce porter ; `pieces` : les modèles chargés
+local function porte(nom, t, pieces)
+	local rentre = t.maillot == "Rentre" and pieces:FindFirstChild("MaillotRentre") ~= nil
+	if nom == "Maillot" then
+		return not rentre
+	elseif nom == "MaillotRentre" then
+		return rentre
+	end
+	local genre = string.match(nom, "^Chaussette(%a-)Left$") or string.match(nom, "^Chaussette(%a-)Right$")
+	local tibia = string.find(nom, "^Tibia") ~= nil
+	if genre or tibia then
+		local voulu = if not pieces:FindFirstChild("TibiaLeft") then "" elseif t.chaussettes == "Basses" then "Basse" elseif t.chaussettes == "Moyennes" then "Mi" else ""
+		return if tibia then voulu ~= "" else genre == voulu
+	end
+	return true
+end
+-- La corpulence : tout le corps est agrandi en hauteur et en largeur, la tête seulement en hauteur
+local function gabarit(t)
+	local h = t.haut or 1
+	local l = h * (t.large or 1)
+	return h, V(l, h, l)
+end
+
 ------------------------------------------------ serveur : charge les modèles et les remet à la bonne échelle
 -- L'import peut changer l'échelle ou tourner l'ensemble : quatre petits repères donnent la transformation exacte.
-function Corps.installer()
+local function importer(id, plus, dossier)
 	local ok, asset = pcall(function()
-		return game:GetService("InsertService"):LoadAsset(tonumber(Images.Joueurs))
+		return game:GetService("InsertService"):LoadAsset(tonumber(id))
 	end)
 	if not ok or not asset then
 		warn("[Football] Corps 3D indisponibles :", asset)
@@ -49,11 +72,9 @@ function Corps.installer()
 			base, k = CFrame.fromMatrix(Vector3.zero, ex.Unit, ey.Unit, ez.Unit), ex.Magnitude / 12
 		end
 	end
-	local dossier = Instance.new("Folder")
-	dossier.Name = "Corps"
 	local manque, faux = {}, 0
 	for nom, m in Modele.pieces do
-		if m.r == "" then
+		if m.r == "" or (m.plus == true) ~= plus then
 			continue
 		end
 		local s = l[nom]
@@ -86,6 +107,15 @@ function Corps.installer()
 		warn("[Football] Corps 3D incomplets :", table.concat(manque, " "), "tailles inattendues :", faux)
 		return false
 	end
+	return true
+end
+function Corps.installer()
+	local dossier = Instance.new("Folder")
+	dossier.Name = "Corps"
+	if not importer(Images.Joueurs, false, dossier) then
+		return false
+	end
+	importer(Images.Tenues, true, dossier) -- raté : tout le monde garde la tenue de base
 	dossier.Parent = RS
 	return true
 end
@@ -128,7 +158,7 @@ local function apparence(p, genre, id)
 		a:Clone().Parent = p
 	end
 end
-local function sous(perso, h)
+local function sous(perso, h, haut, ech)
 	h.AutomaticScalingEnabled = false
 	local animer = perso:FindFirstChild("Animate")
 	if animer then
@@ -153,7 +183,7 @@ local function sous(perso, h)
 	for nom, x in LIENS do
 		local a, b = perso:FindFirstChild(x[1]), perso:FindFirstChild(x[2])
 		if a and b then
-			local c0, c1 = CF(J[nom] - C[x[1]]), CF(J[nom] - C[x[2]])
+			local c0, c1 = CF((J[nom] - C[x[1]]) * ech), CF((J[nom] - C[x[2]]) * (if nom == "Neck" then V(haut, haut, haut) else ech))
 			for i, p in { a, b } do
 				local att = p:FindFirstChild(nom .. "RigAttachment")
 				if att then
@@ -171,9 +201,24 @@ local function sous(perso, h)
 		end
 	end
 	local r = perso.HumanoidRootPart
-	h.HipHeight = C.HumanoidRootPart.Y - r.Size.Y / 2
+	h.HipHeight = C.HumanoidRootPart.Y * haut - r.Size.Y / 2
+	perso:SetAttribute("Taille", haut)
 end
--- tenue = { kit, tete, crampon, numero, encre }
+-- Une pièce à la bonne corpulence ; `m` : ses mesures
+local function grandir(p, m, haut, ech)
+	local k = if m.r == "Head" then V(haut, haut, haut) else ech
+	local rot = p.CFrame.Rotation
+	local function etirer(axe)
+		return math.abs(axe.X) * k.X + math.abs(axe.Y) * k.Y + math.abs(axe.Z) * k.Z
+	end
+	p.Size *= V(etirer(rot.RightVector), etirer(rot.UpVector), etirer(rot.LookVector))
+	return k
+end
+-- Où va une pièce quand le corps grandit : la tête suit le cou
+local function place(p, m, haut, ech)
+	return if m.r == "Head" then J.Neck * ech + (p - J.Neck) * haut else p * ech
+end
+-- tenue = { kit, tete, crampon, numero, encre, haut, large, maillot, chaussettes }
 function Corps.vetir(perso, t)
 	local pieces = RS:FindFirstChild("Corps")
 	local h = perso:FindFirstChildOfClass("Humanoid")
@@ -181,25 +226,29 @@ function Corps.vetir(perso, t)
 		return false
 	end
 	local d = perso:FindFirstChild("Tenue")
-	if d and d:GetAttribute("Tete") ~= t.tete then
+	local haut, ech = gabarit(t)
+	local forme = table.concat({ t.tete, haut, ech.X, t.maillot or "", t.chaussettes or "" }, " ")
+	if d and d:GetAttribute("Forme") ~= forme then
 		d:Destroy()
 		d = nil
 	end
 	if not d then
-		sous(perso, h)
+		sous(perso, h, haut, ech)
 		d = Instance.new("Folder")
 		d.Name = "Tenue"
 		d:SetAttribute("Tete", t.tete)
+		d:SetAttribute("Forme", forme)
 		for _, s in pieces:GetChildren() do
 			local genre, m = matiere(s.Name), Modele.pieces[s.Name]
-			if (genre == "Tete" or genre == "Cheveux") and string.sub(s.Name, -1) ~= tostring(t.tete) then
+			if (genre == "Tete" or genre == "Cheveux") and string.sub(s.Name, -1) ~= tostring(t.tete) or not porte(s.Name, t, pieces) then
 				continue
 			end
 			local os = perso:FindFirstChild(m.r)
 			if os then
 				local p = s:Clone()
 				local w = Instance.new("Weld")
-				w.Name, w.Part0, w.Part1, w.C0, w.Parent = "Soudure", os, p, CF(-C[m.r]) * s.CFrame, p
+				local k = grandir(p, m, haut, ech)
+				w.Name, w.Part0, w.Part1, w.C0, w.Parent = "Soudure", os, p, CF((s.CFrame.Position - C[m.r]) * k) * s.CFrame.Rotation, p
 				p.CFrame = os.CFrame * w.C0
 				p.Parent = d
 			end
@@ -253,13 +302,18 @@ function Corps.mannequin(t)
 	end
 	local m = Instance.new("Model")
 	m.Name = "Mannequin"
+	local haut, ech = gabarit(t)
+	m:SetAttribute("Haut", haut)
+	m:SetAttribute("Ech", ech)
 	for _, s in pieces:GetChildren() do
 		local genre = matiere(s.Name)
-		if genre == "Numero" or ((genre == "Tete" or genre == "Cheveux") and string.sub(s.Name, -1) ~= tostring(t.tete)) then
+		if genre == "Numero" or ((genre == "Tete" or genre == "Cheveux") and string.sub(s.Name, -1) ~= tostring(t.tete)) or not porte(s.Name, t, pieces) then
 			continue
 		end
 		local p = s:Clone()
 		p.Anchored = true
+		p.CFrame = CF(place(s.CFrame.Position, Modele.pieces[s.Name], haut, ech)) * s.CFrame.Rotation
+		grandir(p, Modele.pieces[s.Name], haut, ech)
 		image(p, genre, t)
 		p.Parent = m
 	end
@@ -270,16 +324,17 @@ local ORDRE = { "Root", "Waist", "Neck", "LeftShoulder", "LeftElbow", "LeftWrist
 local RAD = math.pi / 180
 function Corps.poser(m, pose, base)
 	local os = { HumanoidRootPart = base or CFrame.identity }
+	local haut, ech = m:GetAttribute("Haut") or 1, m:GetAttribute("Ech") or V(1, 1, 1)
 	for _, nom in ORDRE do
 		local a, l = pose and pose[nom], LIENS[nom]
-		local c = os[l[1]] * CF(J[nom] + (if nom == "Root" and pose then V(0, pose.haut or 0, 0) else Vector3.zero))
-		os[l[2]] = (if a then c * CFrame.Angles(a[1] * RAD, a[2] * RAD, a[3] * RAD) else c) * CF(-J[nom])
+		local c = os[l[1]] * CF(J[nom] * ech + (if nom == "Root" and pose then V(0, (pose.haut or 0) * haut, 0) else Vector3.zero))
+		os[l[2]] = (if a then c * CFrame.Angles(a[1] * RAD, a[2] * RAD, a[3] * RAD) else c) * CF(-J[nom] * ech)
 	end
 	local pieces = RS:FindFirstChild("Corps")
 	for _, p in m:GetChildren() do
 		local s, d = pieces:FindFirstChild(p.Name), Modele.pieces[p.Name]
 		if s and d then
-			p.CFrame = os[d.r] * s.CFrame
+			p.CFrame = os[d.r] * CF(place(s.CFrame.Position, d, haut, ech)) * s.CFrame.Rotation
 		end
 	end
 end
@@ -293,7 +348,7 @@ local SOMBRE = Color3.fromRGB(26, 29, 38)
 local function avantMatch(p, tete, couleur, veste)
 	local genre = matiere(p.Name)
 	if genre == "Kit" then
-		local haut = p.Name == "Maillot" or string.find(p.Name, "^Manche") ~= nil
+		local haut = string.find(p.Name, "^Maillot") ~= nil or string.find(p.Name, "^Manche") ~= nil
 		p.TextureID, p.Color = "rbxassetid://" .. (if veste then Images.Veste else Images.Echauf), if haut then couleur else SOMBRE
 	elseif veste and genre == "Peau" and (string.find(p.Name, "^Bras") or string.find(p.Name, "^Avant")) then
 		p.TextureID, p.Color = "rbxassetid://" .. Images.Manches[tete + 1], couleur

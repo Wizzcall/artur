@@ -2721,7 +2721,7 @@ Actions.Defenses = {
 	Plongeon = { mot = "PLONGEON", recharge = 1.5 },
 	PlongeonG = { mot = "PLONGE GAUCHE", recharge = 1.5 },
 	PlongeonD = { mot = "PLONGE DROITE", recharge = 1.5 },
-	Detente = { mot = "DÉTENTE", recharge = 1.5 },
+	Detente = { mot = "ENVOL", recharge = 1.5 },
 	Boxer = { mot = "BOXER", recharge = 1.4, duree = 0.7, rayon = 6 },
 	Sortie = { mot = "SORTIE", recharge = 2, duree = 0.7, rayon = 5.6, v = 27 },
 	Parade = { mot = "PARADE PIED", recharge = 1.3, duree = 0.6, rayon = 5.6 },
@@ -3559,6 +3559,7 @@ return Clubs
         <Properties>
           <string name="Name">Config</string>
           <string name="Source"><![CDATA[-- Réglages du jeu de football. Le terrain est centré en (0, 0, 0), les buts sont en Z = ± DemiLongueur.
+local Profil = require(script.Parent:WaitForChild("Profil"))
 local Config = {}
 Config.Nom = "NOVA FOOTBALL"
 -- Taille réelle : un joueur fait 5,8 studs, le terrain 105 m sur 68 m
@@ -3641,7 +3642,7 @@ function Config.talent(joueur, id)
 	for _, t in Config.Talents do
 		if t.id == id and joueur then
 			local a = Config.article("Crampons", joueur:GetAttribute("Crampons"))
-			return ((joueur:GetAttribute("T" .. id) or 0) + (a.bonus[id] or 0)) * t.effet
+			return ((joueur:GetAttribute("T" .. id) or 0) + (a.bonus[id] or 0) + Profil.points(joueur, id) * (if id == "Vitesse" then 1.5 else 1)) * t.effet
 		end
 	end
 	return 0
@@ -3752,7 +3753,7 @@ local function matiere(nom)
 		return "Crampon"
 	elseif nom == "Numero" then
 		return "Numero"
-	elseif string.find(nom, "^Bras") or string.find(nom, "^Avant") or string.find(nom, "^Cuisse") or string.find(nom, "^Mollet") then
+	elseif string.find(nom, "^Bras") or string.find(nom, "^Avant") or string.find(nom, "^Cuisse") or string.find(nom, "^Mollet") or string.find(nom, "^Tibia") or nom == "Nuque" then
 		return "Peau"
 	end
 	return "Kit"
@@ -3760,11 +3761,34 @@ end
 local TEINTS = { [0] = Color3.fromRGB(222, 176, 148), Color3.fromRGB(92, 60, 44), Color3.fromRGB(226, 184, 148), Color3.fromRGB(150, 102, 74), Color3.fromRGB(236, 196, 174) }
 local COIFFES = { [0] = Color3.fromRGB(48, 32, 24), Color3.fromRGB(20, 17, 16), Color3.fromRGB(18, 17, 19), Color3.fromRGB(22, 18, 17), Color3.fromRGB(158, 98, 52) }
 
+-- Maillot rentré ou sorti, chaussettes basses, moyennes ou hautes : quelle pièce porter ; `pieces` : les modèles chargés
+local function porte(nom, t, pieces)
+	local rentre = t.maillot == "Rentre" and pieces:FindFirstChild("MaillotRentre") ~= nil
+	if nom == "Maillot" then
+		return not rentre
+	elseif nom == "MaillotRentre" then
+		return rentre
+	end
+	local genre = string.match(nom, "^Chaussette(%a-)Left$") or string.match(nom, "^Chaussette(%a-)Right$")
+	local tibia = string.find(nom, "^Tibia") ~= nil
+	if genre or tibia then
+		local voulu = if not pieces:FindFirstChild("TibiaLeft") then "" elseif t.chaussettes == "Basses" then "Basse" elseif t.chaussettes == "Moyennes" then "Mi" else ""
+		return if tibia then voulu ~= "" else genre == voulu
+	end
+	return true
+end
+-- La corpulence : tout le corps est agrandi en hauteur et en largeur, la tête seulement en hauteur
+local function gabarit(t)
+	local h = t.haut or 1
+	local l = h * (t.large or 1)
+	return h, V(l, h, l)
+end
+
 ------------------------------------------------ serveur : charge les modèles et les remet à la bonne échelle
 -- L'import peut changer l'échelle ou tourner l'ensemble : quatre petits repères donnent la transformation exacte.
-function Corps.installer()
+local function importer(id, plus, dossier)
 	local ok, asset = pcall(function()
-		return game:GetService("InsertService"):LoadAsset(tonumber(Images.Joueurs))
+		return game:GetService("InsertService"):LoadAsset(tonumber(id))
 	end)
 	if not ok or not asset then
 		warn("[Football] Corps 3D indisponibles :", asset)
@@ -3784,11 +3808,9 @@ function Corps.installer()
 			base, k = CFrame.fromMatrix(Vector3.zero, ex.Unit, ey.Unit, ez.Unit), ex.Magnitude / 12
 		end
 	end
-	local dossier = Instance.new("Folder")
-	dossier.Name = "Corps"
 	local manque, faux = {}, 0
 	for nom, m in Modele.pieces do
-		if m.r == "" then
+		if m.r == "" or (m.plus == true) ~= plus then
 			continue
 		end
 		local s = l[nom]
@@ -3821,6 +3843,15 @@ function Corps.installer()
 		warn("[Football] Corps 3D incomplets :", table.concat(manque, " "), "tailles inattendues :", faux)
 		return false
 	end
+	return true
+end
+function Corps.installer()
+	local dossier = Instance.new("Folder")
+	dossier.Name = "Corps"
+	if not importer(Images.Joueurs, false, dossier) then
+		return false
+	end
+	importer(Images.Tenues, true, dossier) -- raté : tout le monde garde la tenue de base
 	dossier.Parent = RS
 	return true
 end
@@ -3863,7 +3894,7 @@ local function apparence(p, genre, id)
 		a:Clone().Parent = p
 	end
 end
-local function sous(perso, h)
+local function sous(perso, h, haut, ech)
 	h.AutomaticScalingEnabled = false
 	local animer = perso:FindFirstChild("Animate")
 	if animer then
@@ -3888,7 +3919,7 @@ local function sous(perso, h)
 	for nom, x in LIENS do
 		local a, b = perso:FindFirstChild(x[1]), perso:FindFirstChild(x[2])
 		if a and b then
-			local c0, c1 = CF(J[nom] - C[x[1]]), CF(J[nom] - C[x[2]])
+			local c0, c1 = CF((J[nom] - C[x[1]]) * ech), CF((J[nom] - C[x[2]]) * (if nom == "Neck" then V(haut, haut, haut) else ech))
 			for i, p in { a, b } do
 				local att = p:FindFirstChild(nom .. "RigAttachment")
 				if att then
@@ -3906,9 +3937,24 @@ local function sous(perso, h)
 		end
 	end
 	local r = perso.HumanoidRootPart
-	h.HipHeight = C.HumanoidRootPart.Y - r.Size.Y / 2
+	h.HipHeight = C.HumanoidRootPart.Y * haut - r.Size.Y / 2
+	perso:SetAttribute("Taille", haut)
 end
--- tenue = { kit, tete, crampon, numero, encre }
+-- Une pièce à la bonne corpulence ; `m` : ses mesures
+local function grandir(p, m, haut, ech)
+	local k = if m.r == "Head" then V(haut, haut, haut) else ech
+	local rot = p.CFrame.Rotation
+	local function etirer(axe)
+		return math.abs(axe.X) * k.X + math.abs(axe.Y) * k.Y + math.abs(axe.Z) * k.Z
+	end
+	p.Size *= V(etirer(rot.RightVector), etirer(rot.UpVector), etirer(rot.LookVector))
+	return k
+end
+-- Où va une pièce quand le corps grandit : la tête suit le cou
+local function place(p, m, haut, ech)
+	return if m.r == "Head" then J.Neck * ech + (p - J.Neck) * haut else p * ech
+end
+-- tenue = { kit, tete, crampon, numero, encre, haut, large, maillot, chaussettes }
 function Corps.vetir(perso, t)
 	local pieces = RS:FindFirstChild("Corps")
 	local h = perso:FindFirstChildOfClass("Humanoid")
@@ -3916,25 +3962,29 @@ function Corps.vetir(perso, t)
 		return false
 	end
 	local d = perso:FindFirstChild("Tenue")
-	if d and d:GetAttribute("Tete") ~= t.tete then
+	local haut, ech = gabarit(t)
+	local forme = table.concat({ t.tete, haut, ech.X, t.maillot or "", t.chaussettes or "" }, " ")
+	if d and d:GetAttribute("Forme") ~= forme then
 		d:Destroy()
 		d = nil
 	end
 	if not d then
-		sous(perso, h)
+		sous(perso, h, haut, ech)
 		d = Instance.new("Folder")
 		d.Name = "Tenue"
 		d:SetAttribute("Tete", t.tete)
+		d:SetAttribute("Forme", forme)
 		for _, s in pieces:GetChildren() do
 			local genre, m = matiere(s.Name), Modele.pieces[s.Name]
-			if (genre == "Tete" or genre == "Cheveux") and string.sub(s.Name, -1) ~= tostring(t.tete) then
+			if (genre == "Tete" or genre == "Cheveux") and string.sub(s.Name, -1) ~= tostring(t.tete) or not porte(s.Name, t, pieces) then
 				continue
 			end
 			local os = perso:FindFirstChild(m.r)
 			if os then
 				local p = s:Clone()
 				local w = Instance.new("Weld")
-				w.Name, w.Part0, w.Part1, w.C0, w.Parent = "Soudure", os, p, CF(-C[m.r]) * s.CFrame, p
+				local k = grandir(p, m, haut, ech)
+				w.Name, w.Part0, w.Part1, w.C0, w.Parent = "Soudure", os, p, CF((s.CFrame.Position - C[m.r]) * k) * s.CFrame.Rotation, p
 				p.CFrame = os.CFrame * w.C0
 				p.Parent = d
 			end
@@ -3988,13 +4038,18 @@ function Corps.mannequin(t)
 	end
 	local m = Instance.new("Model")
 	m.Name = "Mannequin"
+	local haut, ech = gabarit(t)
+	m:SetAttribute("Haut", haut)
+	m:SetAttribute("Ech", ech)
 	for _, s in pieces:GetChildren() do
 		local genre = matiere(s.Name)
-		if genre == "Numero" or ((genre == "Tete" or genre == "Cheveux") and string.sub(s.Name, -1) ~= tostring(t.tete)) then
+		if genre == "Numero" or ((genre == "Tete" or genre == "Cheveux") and string.sub(s.Name, -1) ~= tostring(t.tete)) or not porte(s.Name, t, pieces) then
 			continue
 		end
 		local p = s:Clone()
 		p.Anchored = true
+		p.CFrame = CF(place(s.CFrame.Position, Modele.pieces[s.Name], haut, ech)) * s.CFrame.Rotation
+		grandir(p, Modele.pieces[s.Name], haut, ech)
 		image(p, genre, t)
 		p.Parent = m
 	end
@@ -4005,16 +4060,17 @@ local ORDRE = { "Root", "Waist", "Neck", "LeftShoulder", "LeftElbow", "LeftWrist
 local RAD = math.pi / 180
 function Corps.poser(m, pose, base)
 	local os = { HumanoidRootPart = base or CFrame.identity }
+	local haut, ech = m:GetAttribute("Haut") or 1, m:GetAttribute("Ech") or V(1, 1, 1)
 	for _, nom in ORDRE do
 		local a, l = pose and pose[nom], LIENS[nom]
-		local c = os[l[1]] * CF(J[nom] + (if nom == "Root" and pose then V(0, pose.haut or 0, 0) else Vector3.zero))
-		os[l[2]] = (if a then c * CFrame.Angles(a[1] * RAD, a[2] * RAD, a[3] * RAD) else c) * CF(-J[nom])
+		local c = os[l[1]] * CF(J[nom] * ech + (if nom == "Root" and pose then V(0, (pose.haut or 0) * haut, 0) else Vector3.zero))
+		os[l[2]] = (if a then c * CFrame.Angles(a[1] * RAD, a[2] * RAD, a[3] * RAD) else c) * CF(-J[nom] * ech)
 	end
 	local pieces = RS:FindFirstChild("Corps")
 	for _, p in m:GetChildren() do
 		local s, d = pieces:FindFirstChild(p.Name), Modele.pieces[p.Name]
 		if s and d then
-			p.CFrame = os[d.r] * s.CFrame
+			p.CFrame = os[d.r] * CF(place(s.CFrame.Position, d, haut, ech)) * s.CFrame.Rotation
 		end
 	end
 end
@@ -4028,7 +4084,7 @@ local SOMBRE = Color3.fromRGB(26, 29, 38)
 local function avantMatch(p, tete, couleur, veste)
 	local genre = matiere(p.Name)
 	if genre == "Kit" then
-		local haut = p.Name == "Maillot" or string.find(p.Name, "^Manche") ~= nil
+		local haut = string.find(p.Name, "^Maillot") ~= nil or string.find(p.Name, "^Manche") ~= nil
 		p.TextureID, p.Color = "rbxassetid://" .. (if veste then Images.Veste else Images.Echauf), if haut then couleur else SOMBRE
 	elseif veste and genre == "Peau" and (string.find(p.Name, "^Bras") or string.find(p.Name, "^Avant")) then
 		p.TextureID, p.Color = "rbxassetid://" .. Images.Manches[tete + 1], couleur
@@ -4216,7 +4272,7 @@ return {
 	Bas = { Azur = "83415142467178", Lava = "137021240180785", Orion = "113861231484943", Jade = "127140459600643", Volt = "133775514613916", Nuit = "119321018712581", Gardien = "110031638557819" },
 	Sons = { Frappe = 78261559776905, Passe = 129935237799954, Poteau = 81008213090455, Filet = 74816209507983, Rebond = 104649630085006, Clameur = 71143647465706, Ambiance = 114474325576544, Oh = 88848762519388, Sifflet = 9118113825, Clic = 15675028888, Lobby = 104799238797752, Onglet = 86634112116473, Valider = 82794997581657, Achat = 74223482639415, Refus = 92043403232856 },
 	-- 3D (généré)
-	Joueurs = "121332693161435",
+	Joueurs = "121332693161435", Tenues = "85612512685551",
 	CrampAtlas = "100312000814437",
 	Ecus = { "138168790798758", "132289785877935", "73017062448074", "72582237194880", "128192832218409" },
 	Tete = { "82529039642083", "120861079488201", "86309351746404", "114134236778788", "99757412524464" },
@@ -4672,7 +4728,8 @@ return {
 	["DÉGAGER"] = "KLÄREN",
 	["PLONGE GAUCHE"] = "LINKS HECHTEN",
 	["PLONGE DROITE"] = "RECHTS HECHTEN",
-	["DÉTENTE"] = "HOCH HECHTEN",
+	["ENVOL"] = "HOCH HECHTEN",
+	["DÉTENTE"] = "SPRUNG",
 	["BOXER"] = "FAUSTEN",
 	["SORTIE"] = "RAUSLAUFEN",
 	["PARADE PIED"] = "FUSSABWEHR",
@@ -4774,6 +4831,49 @@ return {
 	["ENTR"] = "ENTER",
 	["RET"] = "RÜCK",
 	["VERR"] = "FESTST",
+	["ACCÉL."] = "ANTRITT",
+	["ACCÉLÉRATION"] = "ANTRITT",
+	["AILIER"] = "FLÜGELSPIELER",
+	["ATHLÉTIQUE"] = "ATHLETISCH",
+	["BASSES"] = "KURZ",
+	["BUTEUR"] = "STÜRMER",
+	["Bonus de cœur : avec ton club préféré, +1 en tir et +1 en endurance"] = "Herzensbonus: mit deinem Lieblingsklub +1 Schuss und +1 Ausdauer",
+	["CHAUSSETTES"] = "STUTZEN",
+	["COMMENT PORTES-TU LA TENUE ?"] = "WIE TRÄGST DU DAS TRIKOT?",
+	["CORPULENCE"] = "STATUR",
+	["COSTAUD"] = "KRÄFTIG",
+	["CRÉE TON JOUEUR"] = "ERSTELLE DEINEN SPIELER",
+	["ENDUR."] = "AUSDAUER",
+	["ENREGISTRER"] = "SPEICHERN",
+	["ENTRER SUR LE TERRAIN"] = "AUF DEN PLATZ",
+	["GÉANT"] = "RIESE",
+	["HAUTES"] = "HOCH",
+	["Il laisse passer l'air, mais il flotte"] = "Luftig, aber es flattert",
+	["L'équilibre"] = "Die Mitte",
+	["LATÉRAL"] = "AUSSENVERTEIDIGER",
+	["MAILLOT"] = "TRIKOT",
+	["MILIEU"] = "MITTELFELD",
+	["MON JOUEUR"] = "MEIN SPIELER",
+	["MOYENNES"] = "MITTEL",
+	["Mollets libres, tibias exposés"] = "Freie Waden, offene Schienbeine",
+	["PETIT ET VIF"] = "KLEIN & FLINK",
+	["POSTE"] = "POSITION",
+	["QUEL EST TON POSTE ?"] = "WAS IST DEINE POSITION?",
+	["QUELLE EST TA CORPULENCE ?"] = "WIE BIST DU GEBAUT?",
+	["RENTRÉ"] = "IN DER HOSE",
+	["RETOUR"] = "ZURÜCK",
+	["SORTI"] = "ÜBER DER HOSE",
+	["SUIVANT"] = "WEITER",
+	["Serré au corps, mais il tient chaud"] = "Eng am Körper, aber warm",
+	["TENUE"] = "OUTFIT",
+	["TES QUALITÉS"] = "DEINE STÄRKEN",
+	["TON ÉQUIPE PRÉFÉRÉE ?"] = "DEIN LIEBLINGSTEAM?",
+	["Tibias protégés, jambes serrées"] = "Geschützte Schienbeine, enge Beine",
+	["Ton joueur est prêt !"] = "Dein Spieler ist bereit!",
+	["ÉLANCÉ"] = "SCHLANK",
+	["ÉQUIPE"] = "TEAM",
+	["Équilibré : ni bonus, ni malus"] = "Ausgewogen: kein Bonus, kein Malus",
+	["FRAPPE"] = "SCHUSS",
 }
 ]]></string>
           </Properties>
@@ -5212,7 +5312,8 @@ return {
 	["DÉGAGER"] = "CLEAR",
 	["PLONGE GAUCHE"] = "DIVE LEFT",
 	["PLONGE DROITE"] = "DIVE RIGHT",
-	["DÉTENTE"] = "HIGH DIVE",
+	["ENVOL"] = "HIGH DIVE",
+	["DÉTENTE"] = "JUMPING",
 	["BOXER"] = "PUNCH",
 	["SORTIE"] = "RUSH OUT",
 	["PARADE PIED"] = "FOOT SAVE",
@@ -5314,6 +5415,49 @@ return {
 	["ENTR"] = "ENTER",
 	["RET"] = "BACK",
 	["VERR"] = "CAPS",
+	["ACCÉL."] = "ACCEL.",
+	["ACCÉLÉRATION"] = "ACCELERATION",
+	["AILIER"] = "WINGER",
+	["ATHLÉTIQUE"] = "ATHLETIC",
+	["BASSES"] = "LOW",
+	["BUTEUR"] = "STRIKER",
+	["Bonus de cœur : avec ton club préféré, +1 en tir et +1 en endurance"] = "Heart bonus: with your favourite club, +1 shooting and +1 stamina",
+	["CHAUSSETTES"] = "SOCKS",
+	["COMMENT PORTES-TU LA TENUE ?"] = "HOW DO YOU WEAR THE KIT?",
+	["CORPULENCE"] = "BUILD",
+	["COSTAUD"] = "STRONG",
+	["CRÉE TON JOUEUR"] = "CREATE YOUR PLAYER",
+	["ENDUR."] = "STAMINA",
+	["ENREGISTRER"] = "SAVE",
+	["ENTRER SUR LE TERRAIN"] = "STEP ONTO THE PITCH",
+	["GÉANT"] = "GIANT",
+	["HAUTES"] = "HIGH",
+	["Il laisse passer l'air, mais il flotte"] = "Lets the air through, but flaps around",
+	["L'équilibre"] = "The balance",
+	["LATÉRAL"] = "FULL-BACK",
+	["MAILLOT"] = "SHIRT",
+	["MILIEU"] = "MIDFIELDER",
+	["MON JOUEUR"] = "MY PLAYER",
+	["MOYENNES"] = "MEDIUM",
+	["Mollets libres, tibias exposés"] = "Free calves, exposed shins",
+	["PETIT ET VIF"] = "SMALL & QUICK",
+	["POSTE"] = "POSITION",
+	["QUEL EST TON POSTE ?"] = "WHAT IS YOUR POSITION?",
+	["QUELLE EST TA CORPULENCE ?"] = "WHAT IS YOUR BUILD?",
+	["RENTRÉ"] = "TUCKED IN",
+	["RETOUR"] = "BACK",
+	["SORTI"] = "UNTUCKED",
+	["SUIVANT"] = "NEXT",
+	["Serré au corps, mais il tient chaud"] = "Close to the body, but it gets hot",
+	["TENUE"] = "KIT",
+	["TES QUALITÉS"] = "YOUR ABILITIES",
+	["TON ÉQUIPE PRÉFÉRÉE ?"] = "YOUR FAVOURITE TEAM?",
+	["Tibias protégés, jambes serrées"] = "Protected shins, tight legs",
+	["Ton joueur est prêt !"] = "Your player is ready!",
+	["ÉLANCÉ"] = "SLENDER",
+	["ÉQUIPE"] = "TEAM",
+	["Équilibré : ni bonus, ni malus"] = "Balanced: no bonus, no penalty",
+	["FRAPPE"] = "SHOOTING",
 }
 ]]></string>
           </Properties>
@@ -5752,7 +5896,8 @@ return {
 	["DÉGAGER"] = "DESPEJAR",
 	["PLONGE GAUCHE"] = "ESTIRADA IZQ.",
 	["PLONGE DROITE"] = "ESTIRADA DER.",
-	["DÉTENTE"] = "ESTIRADA ALTA",
+	["ENVOL"] = "ESTIRADA ALTA",
+	["DÉTENTE"] = "SALTO",
 	["BOXER"] = "PUÑOS",
 	["SORTIE"] = "SALIDA",
 	["PARADE PIED"] = "PARADA PIE",
@@ -5854,6 +5999,49 @@ return {
 	["ENTR"] = "INTRO",
 	["RET"] = "RETR",
 	["VERR"] = "BLOQ",
+	["ACCÉL."] = "ACELER.",
+	["ACCÉLÉRATION"] = "ACELERACIÓN",
+	["AILIER"] = "EXTREMO",
+	["ATHLÉTIQUE"] = "ATLÉTICO",
+	["BASSES"] = "BAJAS",
+	["BUTEUR"] = "DELANTERO",
+	["Bonus de cœur : avec ton club préféré, +1 en tir et +1 en endurance"] = "Bonus de corazón: con tu club favorito, +1 en tiro y +1 en resistencia",
+	["CHAUSSETTES"] = "CALCETAS",
+	["COMMENT PORTES-TU LA TENUE ?"] = "¿CÓMO LLEVAS EL UNIFORME?",
+	["CORPULENCE"] = "FÍSICO",
+	["COSTAUD"] = "FUERTE",
+	["CRÉE TON JOUEUR"] = "CREA TU JUGADOR",
+	["ENDUR."] = "RESIST.",
+	["ENREGISTRER"] = "GUARDAR",
+	["ENTRER SUR LE TERRAIN"] = "SALIR AL CAMPO",
+	["GÉANT"] = "GIGANTE",
+	["HAUTES"] = "ALTAS",
+	["Il laisse passer l'air, mais il flotte"] = "Deja pasar el aire, pero ondea",
+	["L'équilibre"] = "El equilibrio",
+	["LATÉRAL"] = "LATERAL",
+	["MAILLOT"] = "CAMISETA",
+	["MILIEU"] = "CENTROCAMPISTA",
+	["MON JOUEUR"] = "MI JUGADOR",
+	["MOYENNES"] = "MEDIAS",
+	["Mollets libres, tibias exposés"] = "Gemelos libres, tibias expuestas",
+	["PETIT ET VIF"] = "PEQUEÑO Y ÁGIL",
+	["POSTE"] = "PUESTO",
+	["QUEL EST TON POSTE ?"] = "¿CUÁL ES TU PUESTO?",
+	["QUELLE EST TA CORPULENCE ?"] = "¿CUÁL ES TU FÍSICO?",
+	["RENTRÉ"] = "POR DENTRO",
+	["RETOUR"] = "VOLVER",
+	["SORTI"] = "POR FUERA",
+	["SUIVANT"] = "SIGUIENTE",
+	["Serré au corps, mais il tient chaud"] = "Pegada al cuerpo, pero da calor",
+	["TENUE"] = "UNIFORME",
+	["TES QUALITÉS"] = "TUS CUALIDADES",
+	["TON ÉQUIPE PRÉFÉRÉE ?"] = "¿TU EQUIPO FAVORITO?",
+	["Tibias protégés, jambes serrées"] = "Tibias protegidas, piernas apretadas",
+	["Ton joueur est prêt !"] = "¡Tu jugador está listo!",
+	["ÉLANCÉ"] = "ESBELTO",
+	["ÉQUIPE"] = "EQUIPO",
+	["Équilibré : ni bonus, ni malus"] = "Equilibrado: sin bonus ni penalización",
+	["FRAPPE"] = "DISPARO",
 }
 ]]></string>
           </Properties>
@@ -6068,7 +6256,7 @@ return {
       <Item class="ModuleScript" referent="251">
         <Properties>
           <string name="Name">Modele</string>
-          <string name="Source"><![CDATA[-- Mesures des modèles 3D (généré) : c, t : centre et taille à l'import ; f, e : centre et échelle de la silhouette finale ; r : partie du corps
+          <string name="Source"><![CDATA[-- Mesures des modèles 3D (généré) : c, t : centre et taille à l'import ; f, e : centre et échelle de la silhouette finale ; r : partie du corps ; plus : vient du second import (Images.Tenues)
 return {
 	pieces = {
 		ChaussetteLeft = { c = Vector3.new(-0.5089, 0.8502, 0.002), t = Vector3.new(0.4456, 1.372, 0.7036), f = Vector3.new(-0.4835, 0.8992, 0.002), e = Vector3.new(0.95, 1.0812, 0.96), r = "LeftLowerLeg" },
@@ -6100,6 +6288,14 @@ return {
 		Cheveux3 = { c = Vector3.new(-0.0004, 5.7196, -0.1625), t = Vector3.new(0.5645, 0.5308, 0.6552), f = Vector3.new(-0.0004, 5.933, -0.1544), e = Vector3.new(0.95, 0.95, 0.95), r = "Head" },
 		Tete4 = { c = Vector3.new(0, 5.4046, -0.2048), t = Vector3.new(0.7052, 1.0969, 0.7597), f = Vector3.new(0, 5.6337, -0.1946), e = Vector3.new(0.95, 0.95, 0.95), r = "Head" },
 		Cheveux4 = { c = Vector3.new(0.0001, 5.765, -0.1962), t = Vector3.new(0.582, 0.6562, 0.7366), f = Vector3.new(0.0001, 5.9761, -0.1864), e = Vector3.new(0.95, 0.95, 0.95), r = "Head" },
+		ChaussetteBasseLeft = { c = Vector3.new(-0.5166, 0.4321, -0.0389), t = Vector3.new(0.2996, 0.5358, 0.6217), f = Vector3.new(-0.4908, 0.4471, -0.0373), e = Vector3.new(0.95, 1.0812, 0.96), r = "LeftLowerLeg", plus = true },
+		ChaussetteMiLeft = { c = Vector3.new(-0.5056, 0.6471, -0.0012), t = Vector3.new(0.467, 0.9658, 0.6972), f = Vector3.new(-0.4804, 0.6796, -0.001), e = Vector3.new(0.95, 1.0812, 0.96), r = "LeftLowerLeg", plus = true },
+		TibiaLeft = { c = Vector3.new(-0.509, 0.8495, -0.0058), t = Vector3.new(0.382, 1.3815, 0.6554), f = Vector3.new(-0.4836, 0.8985, -0.0055), e = Vector3.new(0.95, 1.0812, 0.96), r = "LeftLowerLeg", plus = true },
+		ChaussetteBasseRight = { c = Vector3.new(0.5176, 0.4321, -0.0389), t = Vector3.new(0.3015, 0.5358, 0.6217), f = Vector3.new(0.4917, 0.4472, -0.0373), e = Vector3.new(0.95, 1.0812, 0.96), r = "RightLowerLeg", plus = true },
+		ChaussetteMiRight = { c = Vector3.new(0.5062, 0.6471, -0.0011), t = Vector3.new(0.4676, 0.9658, 0.6973), f = Vector3.new(0.4808, 0.6796, -0.001), e = Vector3.new(0.95, 1.0812, 0.96), r = "RightLowerLeg", plus = true },
+		TibiaRight = { c = Vector3.new(0.5094, 0.8495, -0.0058), t = Vector3.new(0.3827, 1.3815, 0.6554), f = Vector3.new(0.4839, 0.8985, -0.0055), e = Vector3.new(0.95, 1.0812, 0.96), r = "RightLowerLeg", plus = true },
+		MaillotRentre = { c = Vector3.new(0, 4.2633, -0.0975), t = Vector3.new(1.541, 1.7867, 0.8768), f = Vector3.new(0, 4.5059, -0.0912), e = Vector3.new(0.915, 1, 0.985), r = "UpperTorso", plus = true },
+		Nuque = { c = Vector3.new(0, 5.28, -0.1), t = Vector3.new(0.424, 0.6, 0.4), f = Vector3.new(0, 5.5154, -0.095), e = Vector3.new(0.95, 0.95, 0.95), r = "Head", plus = true },
 		RepereO = { c = Vector3.new(0, 0, 0), t = Vector3.new(0.2, 0.2, 0.2), f = Vector3.new(0, 0, 0), e = Vector3.new(1, 1, 1), r = "" },
 		RepereX = { c = Vector3.new(12, 0, 0), t = Vector3.new(0.2, 0.2, 0.2), f = Vector3.new(12, 0, 0), e = Vector3.new(1, 1, 1), r = "" },
 		RepereY = { c = Vector3.new(0, 12, 0), t = Vector3.new(0.2, 0.2, 0.2), f = Vector3.new(0, 12, 0), e = Vector3.new(1, 1, 1), r = "" },
@@ -6128,6 +6324,129 @@ return {
         </Properties>
       </Item>
       <Item class="ModuleScript" referent="252">
+        <Properties>
+          <string name="Name">Profil</string>
+          <string name="Source"><![CDATA[-- Le joueur de chacun : poste, club de cœur, maillot, chaussettes, corpulence. Chaque choix donne et retire des points.
+-- Le serveur et les téléphones lisent le même tableau ; `points` est vu par toutes les formules du match (Config.talent).
+local Profil = {}
+Profil.Stats = {
+	{ id = "Vitesse", nom = "VITESSE", court = "VITESSE" },
+	{ id = "Acceleration", nom = "ACCÉLÉRATION", court = "ACCÉL." },
+	{ id = "Detente", nom = "DÉTENTE", court = "DÉTENTE" },
+	{ id = "Tir", nom = "FRAPPE", court = "FRAPPE" },
+	{ id = "Passe", nom = "PASSE", court = "PASSE" },
+	{ id = "Dribble", nom = "DRIBBLE", court = "DRIBBLE" },
+	{ id = "Defense", nom = "DÉFENSE", court = "DÉFENSE" },
+	{ id = "Endurance", nom = "ENDURANCE", court = "ENDUR." },
+}
+-- places : numéros dans Config.Postes, du préféré au moins bon
+Profil.Postes = {
+	{ id = "Gardien", nom = "GARDIEN", icone = "Gant", places = { 1 }, pts = { Detente = 4, Defense = 3, Passe = 1, Vitesse = -2 } },
+	{ id = "Defenseur", nom = "DÉFENSEUR", icone = "Tacle", places = { 4, 3 }, pts = { Defense = 4, Detente = 2, Endurance = 1, Dribble = -1 } },
+	{ id = "Lateral", nom = "LATÉRAL", icone = "Sprint", places = { 5, 2 }, pts = { Endurance = 3, Vitesse = 2, Defense = 2, Tir = -1 } },
+	{ id = "Milieu", nom = "MILIEU", icone = "Passe", places = { 8, 7, 6 }, pts = { Passe = 4, Endurance = 2, Dribble = 1, Detente = -1 } },
+	{ id = "Ailier", nom = "AILIER", icone = "Dribble", places = { 10, 9 }, pts = { Dribble = 3, Acceleration = 3, Vitesse = 2, Defense = -2 } },
+	{ id = "Buteur", nom = "BUTEUR", icone = "Tir", places = { 11 }, pts = { Tir = 4, Acceleration = 2, Detente = 1, Defense = -1 } },
+}
+-- haut, large : le corps en 3D, par rapport au modèle
+Profil.Corps = {
+	{ id = "Vif", nom = "PETIT ET VIF", taille = 168, poids = 62, haut = 0.95, large = 0.96, pts = { Acceleration = 3, Dribble = 2, Vitesse = 1, Detente = -1, Tir = -2, Defense = -3 } },
+	{ id = "Athletique", nom = "ATHLÉTIQUE", taille = 178, poids = 74, haut = 1, large = 1, pts = {} },
+	{ id = "Elance", nom = "ÉLANCÉ", taille = 184, poids = 73, haut = 1.035, large = 0.94, pts = { Vitesse = 2, Detente = 2, Acceleration = -1, Tir = -1, Defense = -2 } },
+	{ id = "Costaud", nom = "COSTAUD", taille = 181, poids = 88, haut = 1.01, large = 1.13, pts = { Tir = 3, Defense = 3, Dribble = -2, Acceleration = -3, Vitesse = -1 } },
+	{ id = "Geant", nom = "GÉANT", taille = 195, poids = 92, haut = 1.085, large = 1.05, pts = { Detente = 4, Defense = 2, Tir = 1, Vitesse = -1, Acceleration = -3, Dribble = -3 } },
+}
+Profil.Maillots = {
+	{ id = "Rentre", nom = "RENTRÉ", quoi = "Serré au corps, mais il tient chaud", pts = { Vitesse = 1, Endurance = -1 } },
+	{ id = "Sorti", nom = "SORTI", quoi = "Il laisse passer l'air, mais il flotte", pts = { Endurance = 1, Vitesse = -1 } },
+}
+Profil.Chaussettes = {
+	{ id = "Basses", nom = "BASSES", quoi = "Mollets libres, tibias exposés", pts = { Acceleration = 2, Defense = -2 } },
+	{ id = "Moyennes", nom = "MOYENNES", quoi = "L'équilibre", pts = {} },
+	{ id = "Hautes", nom = "HAUTES", quoi = "Tibias protégés, jambes serrées", pts = { Defense = 2, Acceleration = -2 } },
+}
+Profil.Coeur = { Tir = 1, Endurance = 1 } -- quand on joue pour son club préféré
+Profil.Ordre = { "Poste", "Corps", "Maillot", "Chaussettes" }
+local RAYONS = { Poste = Profil.Postes, Corps = Profil.Corps, Maillot = Profil.Maillots, Chaussettes = Profil.Chaussettes }
+Profil.parId = {}
+for r, l in RAYONS do
+	Profil.parId[r] = {}
+	for _, x in l do
+		Profil.parId[r][x.id] = x
+	end
+end
+Profil.Defaut = { Poste = "Buteur", Corps = "Athletique", Maillot = "Sorti", Chaussettes = "Moyennes", Club = "" }
+-- Rangé en une ligne : « Poste,Corps,Maillot,Chaussettes,Club »
+function Profil.ecrire(p)
+	return table.concat({ p.Poste, p.Corps, p.Maillot, p.Chaussettes, p.Club or "" }, ",")
+end
+local memoire = {}
+function Profil.lire(s) -- nil si rien n'a encore été choisi
+	if type(s) ~= "string" or s == "" then
+		return nil
+	end
+	if memoire[s] == nil then
+		local l, p = string.split(s, ","), {}
+		for i, r in Profil.Ordre do
+			p[r] = if Profil.parId[r][l[i] or ""] then l[i] else Profil.Defaut[r]
+		end
+		p.Club = l[5] or ""
+		memoire[s] = p
+	end
+	return memoire[s]
+end
+-- Un choix venu d'un téléphone : chaque mot doit être connu
+function Profil.valide(p)
+	if type(p) ~= "table" then
+		return false
+	end
+	for _, r in Profil.Ordre do
+		if type(p[r]) ~= "string" or not Profil.parId[r][p[r]] then
+			return false
+		end
+	end
+	return type(p.Club) == "string"
+end
+-- Points d'un profil pour une qualité ; `club` : le club pour lequel il joue
+function Profil.somme(p, stat, club)
+	local n = 0
+	for _, r in Profil.Ordre do
+		local x = Profil.parId[r][p[r] or ""]
+		n += x and x.pts[stat] or 0
+	end
+	if club and club ~= "" and p.Club == club then
+		n += Profil.Coeur[stat] or 0
+	end
+	return n
+end
+function Profil.points(joueur, stat)
+	local p = joueur and Profil.lire(joueur:GetAttribute("Profil"))
+	return if p then Profil.somme(p, stat, joueur:GetAttribute("Club")) else 0
+end
+-- Ce que valent les points là où il n'y a pas de talent : démarrage et détente
+function Profil.elan(joueur)
+	return math.clamp(1 + Profil.points(joueur, "Acceleration") * 0.1, 0.45, 2)
+end
+function Profil.saut(joueur)
+	return math.clamp(1 + Profil.points(joueur, "Detente") * 0.045, 0.7, 1.45)
+end
+-- Ce que le corps doit porter : lu par Corps.vetir et les mannequins
+function Profil.tenue(p, t)
+	local c = Profil.parId.Corps[p.Corps]
+	t.haut, t.large, t.maillot, t.chaussettes = c.haut, c.large, p.Maillot, p.Chaussettes
+	return t
+end
+-- Les robots aussi ont chacun leur corps : un géant dans les buts, des défenseurs solides, des ailiers vifs
+local GABARITS = { { "Geant", "Elance" }, { "Athletique", "Vif" }, { "Costaud", "Geant" }, { "Geant", "Costaud" }, { "Athletique", "Elance" }, { "Costaud", "Athletique" }, { "Athletique", "Vif" }, { "Vif", "Elance" }, { "Vif", "Athletique" }, { "Elance", "Vif" }, { "Elance", "Costaud" } }
+function Profil.robot(id, poste)
+	local n = id * 7 + id // 11 * 3
+	return { Corps = GABARITS[poste][id // 12 + 1], Maillot = if n % 3 == 0 then "Rentre" else "Sorti", Chaussettes = ({ "Hautes", "Moyennes", "Hautes", "Basses", "Moyennes" })[n % 5 + 1] }
+end
+return Profil
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="253">
         <Properties>
           <string name="Name">Sifflet</string>
           <string name="Source"><![CDATA[-- La carrière d'un arbitre : ce qu'il voit, ce que valent ses décisions, sa note, ses désignations, ses grades.
@@ -6465,7 +6784,7 @@ return S
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="253">
+      <Item class="ModuleScript" referent="254">
         <Properties>
           <string name="Name">Stades</string>
           <string name="Source"><![CDATA[-- Les huit stades. Chacun reprend une grande famille d'architecture ; noms et dessins sont inventés.
@@ -6533,7 +6852,7 @@ return Stades
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="254">
+      <Item class="ModuleScript" referent="255">
         <Properties>
           <string name="Name">Textes</string>
           <string name="Source"><![CDATA[-- Les mots du jeu. T("phrase française") rend la phrase dans la langue choisie ; on peut changer de langue en pleine partie.
@@ -6606,15 +6925,15 @@ end })
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="255">
+  <Item class="ServerScriptService" referent="256">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Folder" referent="256">
+    <Item class="Folder" referent="257">
       <Properties>
         <string name="Name">Server</string>
       </Properties>
-      <Item class="ModuleScript" referent="257">
+      <Item class="ModuleScript" referent="258">
         <Properties>
           <string name="Name">Arbitrage</string>
           <string name="Source"><![CDATA[-- Le match d'un arbitre : 22 robots, une personne au sifflet. Chaque contact cache une vérité ; elle seule juge.
@@ -7322,7 +7641,7 @@ return A
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="258">
+      <Item class="ModuleScript" referent="259">
         <Properties>
           <string name="Name">Donnees</string>
           <string name="Source"><![CDATA[-- Sauvegarde : pièces, niveaux, statistiques, articles.
@@ -7332,6 +7651,8 @@ local HttpService = game:GetService("HttpService")
 local MarketplaceService = game:GetService("MarketplaceService")
 local RunService = game:GetService("RunService")
 local Config = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config"))
+local Profil = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Profil"))
+local Clubs = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Clubs"))
 local Donnees = {}
 local profils = {}
 local ok, magasin = pcall(function()
@@ -7340,9 +7661,9 @@ end)
 if not ok then
 	magasin = nil
 end
-local CLES = { "Pieces", "Buts", "Passes", "Arrets", "Victoires", "Matchs", "Possede", "Effet", "Joie", "Crampons", "Club", "Stade", "Drib1", "Drib2", "Drib3", "DefiJour", "Defi1", "Defi2", "Defi3", "Vue", "Reglages" }
+local CLES = { "Pieces", "Buts", "Passes", "Arrets", "Victoires", "Matchs", "Possede", "Effet", "Joie", "Crampons", "Club", "Stade", "Drib1", "Drib2", "Drib3", "DefiJour", "Defi1", "Defi2", "Defi3", "Vue", "Reglages", "Profil" }
 local function defaut()
-	local d = { Pieces = 250, Buts = 0, Passes = 0, Arrets = 0, Victoires = 0, Matchs = 0, Possede = "", Effet = "Blanc", Joie = "Bras", Crampons = "Origine", Club = "", Stade = "", Vue = 1, Reglages = "", Drib1 = "Roulette", Drib2 = "Crochet", Drib3 = "Passement", DefiJour = 0, Defi1 = 0, Defi2 = 0, Defi3 = 0 }
+	local d = { Pieces = 250, Buts = 0, Passes = 0, Arrets = 0, Victoires = 0, Matchs = 0, Possede = "", Effet = "Blanc", Joie = "Bras", Crampons = "Origine", Club = "", Stade = "", Vue = 1, Reglages = "", Profil = "", Drib1 = "Roulette", Drib2 = "Crochet", Drib3 = "Passement", DefiJour = 0, Defi1 = 0, Defi2 = 0, Defi3 = 0 }
 	for _, t in Config.Talents do
 		d["T" .. t.id] = 0
 	end
@@ -7464,6 +7785,21 @@ function Donnees.club(j, id)
 		profils[j].data.Club = id
 		publier(j)
 	end
+end
+-- Le joueur créé à l'arrivée : poste, corps, tenue, club préféré
+function Donnees.profil(j, p)
+	if not profils[j] or not Profil.valide(p) or not Clubs.parId[p.Club] then
+		return false
+	end
+	local d = profils[j].data
+	local avant = Profil.lire(d.Profil)
+	if not avant or avant.Club ~= p.Club then
+		d.Club = p.Club
+	end
+	d.Profil = Profil.ecrire(p)
+	publier(j)
+	Donnees.nouveau(j)
+	return true
 end
 -- La carrière, rangée avec le reste ; `nil` si le joueur n'en a pas encore
 function Donnees.carriere(j)
@@ -7628,7 +7964,7 @@ return Donnees
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="259">
+      <Item class="ModuleScript" referent="260">
         <Properties>
           <string name="Name">Equipes</string>
           <string name="Source"><![CDATA[-- Les joueurs : corps, maillots, numéros. Les robots complètent les équipes.
@@ -7639,6 +7975,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local Images = require(Shared:WaitForChild("Images"))
 local Corps = require(Shared:WaitForChild("Corps"))
 local Clubs = require(Shared:WaitForChild("Clubs"))
+local Profil = require(Shared:WaitForChild("Profil"))
 local Equipes = {}
 local rgb = Color3.fromRGB
 
@@ -7898,13 +8235,14 @@ function Equipes.habiller(p, club, tenues)
 	if Corps.pret() then
 		local kit, couleur = if p.poste == 1 then tenues.gardien else tenues.kit, if p.poste == 1 then Clubs.Gardiens[tenues.gardien] else tenues.c1
 		local clair = couleur.R * 0.3 + couleur.G * 0.59 + couleur.B * 0.11 > 0.56
-		if Corps.vetir(perso, {
+		local sien = p.joueur and Profil.lire(p.joueur:GetAttribute("Profil")) or if p.joueur then Profil.Defaut else Profil.robot(p.id, p.poste)
+		if Corps.vetir(perso, Profil.tenue(sien, {
 			kit = kit,
 			tete = if p.joueur then p.joueur.UserId % Corps.Tetes else (p.id * 3 + p.id // 6) % Corps.Tetes,
 			crampon = if p.joueur then Config.article("Crampons", p.joueur:GetAttribute("Crampons")).id else PAIRES[p.id % #PAIRES + 1],
 			numero = Config.Postes[p.poste].numero,
 			encre = if clair then "n" else "b",
-		}) then
+		})) then
 			return marquer(p, perso)
 		end
 	end
@@ -7966,7 +8304,7 @@ return Equipes
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="260">
+      <Item class="ModuleScript" referent="261">
         <Properties>
           <string name="Name">IA</string>
           <string name="Source"><![CDATA[-- Le cerveau des robots : placement, appels, pressing, passes, tirs, gardien.
@@ -8324,7 +8662,7 @@ return IA
 ]]></string>
         </Properties>
       </Item>
-      <Item class="Script" referent="261">
+      <Item class="Script" referent="262">
         <Properties>
           <string name="Name">Principal</string>
           <token name="RunContext">0</token>
@@ -8335,6 +8673,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Balle = require(Shared:WaitForChild("Balle"))
+local Profil = require(Shared:WaitForChild("Profil"))
 local Equipes = require(script.Parent:WaitForChild("Equipes"))
 local Actions = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Actions"))
 local Dribbles = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Dribbles"))
@@ -8532,7 +8871,7 @@ function M.tirer(p, x, y, force, courbe, style)
 	end
 	local reprise = false
 	if b.o ~= p then -- reprise de volée ou tête
-		if b.o or M.tireur or dist(b.p, p.pos) > 5.5 or b.p.Y > Config.Controle.tete or M.t < (p.bloque or 0) then
+		if b.o or M.tireur or dist(b.p, p.pos) > 5.5 or b.p.Y > Config.Controle.tete * Profil.saut(p.joueur) or M.t < (p.bloque or 0) then
 			return false
 		end
 		if not t.libre or b.p.Y < (t.bas or 0) then
@@ -8661,7 +9000,7 @@ function M.plonger(p, sensX, haut)
 	end
 	p.plonge, p.vole = M.t + Config.Plongeon.recharge, M.t + Config.Plongeon.duree
 	local dir = V(sensX, 0, 0)
-	pousser(p, dir, Config.Plongeon.vitesse, 0.34)
+	pousser(p, dir, Config.Plongeon.vitesse * Profil.saut(p.joueur), 0.34)
 	p.sol = nil
 	p.apres = M.t + Config.Plongeon.duree
 	geste(p, "Plongeon", V(sensX, if haut then 1 else 0, 0))
@@ -8742,7 +9081,7 @@ function M.liberer(p)
 	if b.o == p then
 		return M.degager(p)
 	end
-	if M.phase ~= "Jeu" or b.o or M.t < (p.sol or 0) or dist(b.p, p.pos) > 5.8 or b.p.Y > Config.Controle.tete then
+	if M.phase ~= "Jeu" or b.o or M.t < (p.sol or 0) or dist(b.p, p.pos) > 5.8 or b.p.Y > Config.Controle.tete * Profil.saut(p.joueur) then
 		return
 	end
 	local c = p.pos + V(hasard(14), 0, M.sens(p.eq) * 80)
@@ -8989,6 +9328,10 @@ local function contacts(avant)
 			if gb then
 				local vole = M.t < (p.vole or 0)
 				rayon, haut = if vole then 5.4 else Config.Plongeon.debout, if vole then 9.8 else 8.6
+				if p.joueur then -- la détente du gardien : il couvre plus ou moins de but
+					local s = Profil.saut(p.joueur)
+					rayon, haut = rayon * (0.5 + s * 0.5), haut * s
+				end
 				if p.rate == M.numero then
 					continue
 				end
@@ -9288,6 +9631,7 @@ local function bouger(p, dt)
 	end
 	if p.fige or M.t < (p.sol or 0) or M.tireur == p or (p.apres and M.t < p.apres) then
 		h:Move(Vector3.zero, false)
+		p.lance = nil
 		return
 	end
 	local but = p.but or p.pos
@@ -9297,23 +9641,40 @@ local function bouger(p, dt)
 	end
 	local d = (but - p.pos) * plat
 	local e = if p.poste ~= 1 and b.o ~= p and p.pos then ecartement(p) else Vector3.zero
-	if d.Magnitude < (if p.poste == 1 then 0.7 else 1.6) then
+	-- Comme un vrai joueur : il lance sa course, ralentit avant d'arriver, et ne repart pas pour un pas
+	local vit = p.lance or Vector3.zero
+	local function aller(voulu, nerf)
+		vit += (voulu - vit) * math.min(1, dt * nerf)
+		p.lance = vit
+		local n = vit.Magnitude
+		h.WalkSpeed = math.floor(n * 4 + 0.5) / 4
+		h:Move(if n > 0.7 then vit / n else Vector3.zero, false)
+	end
+	local seuil = if p.poste == 1 then 0.7 else 1.6
+	if d.Magnitude < (if p.pose then seuil * 2.2 else seuil) then
+		p.pose = true
 		if e.Magnitude > 0.2 then
-			h.WalkSpeed = 6
-			h:Move(e.Unit, false)
+			aller(e.Unit * 6, 6)
 			return
 		end
-		h:Move(Vector3.zero, false)
+		aller(Vector3.zero, 8)
+		if vit.Magnitude > 2 then
+			return
+		end
 		local vers = (b.p - p.pos) * plat -- à l'arrêt, il regarde la balle
 		if vers.Magnitude > 3 and b.o ~= p then
 			r.CFrame = r.CFrame:Lerp(CFrame.lookAt(r.CFrame.Position, r.CFrame.Position + vers), math.min(1, dt * 8))
 		end
 		return
 	end
+	p.pose = false
 	local v = if p.sprint then Config.Vitesse.robot else Config.Vitesse.marche * 0.86
-	h.WalkSpeed = v * (M.force and M.force[p.eq] or 1) * (if b.o == p then Config.Vitesse.balle else 1) * (if d.Magnitude < 4 then 0.7 else 1)
+	v = v * (M.force and M.force[p.eq] or 1) * (if b.o == p then Config.Vitesse.balle else 1)
+	if p.sprint ~= true and d.Magnitude < 9 then
+		v = math.min(v, 4.5 + d.Magnitude * 1.3)
+	end
 	local cap = d.Unit + e * 2.2
-	h:Move(if cap.Magnitude > 0.1 then cap.Unit else d.Unit, false)
+	aller((if cap.Magnitude > 0.1 then cap.Unit else d.Unit) * v, if p.poste == 1 then 9 else 5.5)
 end
 local dernierTick, dernierEnvoi = os.clock(), 0
 RunService.Heartbeat:Connect(function()
@@ -9868,6 +10229,11 @@ Action.OnServerEvent:Connect(function(j, quoi, a, c)
 		if type(a) == "string" and Clubs.parId[a] then
 			Donnees.club(j, a)
 		end
+	elseif quoi == "Profil" then
+		if os.clock() > (cadenceR[j] or 0) then
+			cadenceR[j] = os.clock() + 0.4
+			Donnees.profil(j, a)
+		end
 	elseif quoi == "Stade" then
 		if a == "" or type(a) == "string" and Stades.parId[a] then
 			Donnees.stade(j, a)
@@ -10254,7 +10620,7 @@ lancer()
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="262">
+      <Item class="ModuleScript" referent="263">
         <Properties>
           <string name="Name">Stade</string>
           <string name="Source"><![CDATA[-- Le terrain : pelouse, lignes, buts, bancs, panneaux. Les tribunes sont construites par chaque téléphone (client/Tribunes).
@@ -10467,128 +10833,184 @@ return Stade
       </Item>
     </Item>
   </Item>
-  <Item class="StarterGui" referent="263">
+  <Item class="StarterGui" referent="264">
     <Properties>
       <string name="Name">StarterGui</string>
       <token name="ScreenOrientation">2</token>
     </Properties>
   </Item>
-  <Item class="StarterPlayer" referent="264">
+  <Item class="StarterPlayer" referent="265">
     <Properties>
       <string name="Name">StarterPlayer</string>
       <float name="CharacterWalkSpeed">19</float>
       <bool name="EnableMouseLockOption">false</bool>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="265">
+    <Item class="StarterPlayerScripts" referent="266">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="Folder" referent="266">
+      <Item class="Folder" referent="267">
         <Properties>
           <string name="Name">Client</string>
         </Properties>
-        <Item class="ModuleScript" referent="267">
+        <Item class="ModuleScript" referent="268">
           <Properties>
             <string name="Name">Allure</string>
-            <string name="Source"><![CDATA[-- La course des footballeurs, calculée : foulée, bras, buste, et les pieds toujours posés sur l'herbe.
+            <string name="Source"><![CDATA[-- La course des footballeurs, calculée : foulée, bras, buste, et des pieds qui ne glissent pas sur l'herbe.
 local J = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Modele")).joints
 local Allure = {}
 local RAD = math.pi / 180
--- Une foulée complète d'une jambe : { instant, angle }. 0 : le pied se pose ; puis il pousse, remonte et revient
-local COURSE = {
-	hanche = { { 0, 33 }, { 0.13, 6 }, { 0.29, -30 }, { 0.42, -20 }, { 0.6, 26 }, { 0.76, 56 }, { 0.88, 46 } },
-	genou = { { 0, -14 }, { 0.13, -36 }, { 0.29, -14 }, { 0.42, -72 }, { 0.58, -112 }, { 0.76, -74 }, { 0.9, -20 } },
-	pied = { { 0, 6 }, { 0.15, 16 }, { 0.3, -28 }, { 0.5, -18 }, { 0.75, 4 }, { 0.9, 6 } },
+local sin, cos, V = math.sin, math.cos, Vector3.new
+-- Trois allures, mélangées selon la vitesse. On décrit le PIED, pas les angles : tant qu'il est posé il recule exactement
+-- à la vitesse du joueur, donc il ne glisse jamais ; la hanche, le genou et la cheville s'en déduisent.
+-- pose : part de la foulée au sol ; devant : où le pied se pose ; bas, rebond : hauteur du bassin
+-- En l'air : loin (0 : où il a quitté le sol, 1 : où il va se poser), haut (studs), bout (angle du pied, pointe en bas = négatif)
+local INSTANTS = { 0, 0.14, 0.3, 0.5, 0.7, 0.86, 1 }
+local ALLURES = {
+	{ v = 5, pose = 0.6, devant = 1.05, bas = 0.2, rebond = -0.04, talon = 16, levee = 34, large = 0.3, tronc = 3, bras = { 12, 20 }, coude = { 22, 9 }, tour = 4,
+		loin = { 0, 0.02, 0.2, 0.52, 0.86, 1.03, 1 }, haut = { 0, 0.14, 0.24, 0.14, 0.12, 0.14, 0 }, bout = { -34, -46, -36, -6, 12, 18, 16 } },
+	{ v = 12.5, pose = 0.35, devant = 0.8, bas = 0.36, rebond = 0.11, talon = 5, levee = 42, large = 0.21, tronc = 10, bras = { 16, 44 }, coude = { 94, 10 }, tour = 7,
+		loin = { 0, -0.05, 0.12, 0.5, 0.9, 1.08, 1 }, haut = { 0, 0.42, 0.78, 0.74, 0.42, 0.16, 0 }, bout = { -42, -66, -72, -40, -6, 7, 5 } },
+	{ v = 21, pose = 0.26, devant = 1, bas = 0.38, rebond = 0.1, talon = 0, levee = 46, large = 0.15, tronc = 15, bras = { 30, 64 }, coude = { 102, 16 }, tour = 9,
+		loin = { 0, -0.05, 0.12, 0.52, 0.94, 1.12, 1 }, haut = { 0, 0.62, 1.16, 1.22, 0.78, 0.28, 0 }, bout = { -46, -80, -92, -50, -12, 2, 0 } },
 }
-local MARCHE = {
-	hanche = { { 0, 23 }, { 0.3, 1 }, { 0.58, -19 }, { 0.7, -6 }, { 0.85, 24 } },
-	genou = { { 0, -4 }, { 0.14, -15 }, { 0.36, -6 }, { 0.56, -22 }, { 0.72, -58 }, { 0.88, -18 } },
-	pied = { { 0, 4 }, { 0.12, -3 }, { 0.4, 9 }, { 0.6, -18 }, { 0.75, 0 } },
-}
--- Courbe douce qui boucle, mise en table une fois pour toutes
-local N = 64
-local function tabler(l)
-	local t, n = {}, #l
-	for i = 0, N - 1 do
-		local x, k = i / N, 1
-		for j = 1, n do
-			if l[j][1] <= x then
-				k = j
+local function lisse(x)
+	x = math.clamp(x, 0, 1)
+	return x * x * (3 - 2 * x)
+end
+-- Courbe douce passant par les sept points ; `p0` et `p1` : pentes au départ et à l'arrivée
+local function courbe(t, u, p0, p1)
+	local k = 1
+	while k < 6 and u > INSTANTS[k + 1] do
+		k += 1
+	end
+	local x1, x2 = INSTANTS[k], INSTANTS[k + 1]
+	local h = x2 - x1
+	local m1 = if k == 1 then p0 else (t[k + 1] - t[k - 1]) / (x2 - INSTANTS[k - 1])
+	local m2 = if k == 6 then p1 else (t[k + 2] - t[k]) / (INSTANTS[k + 2] - x1)
+	local w = (u - x1) / h
+	local w2, w3 = w * w, w * w * w
+	return (2 * w3 - 3 * w2 + 1) * t[k] + (w3 - 2 * w2 + w) * m1 * h + (3 * w2 - 2 * w3) * t[k + 1] + (w3 - w2) * m2 * h
+end
+-- Longueur d'une foulée complète (deux pas), en studs ; `av` : part vers l'avant, de -1 à 1
+function Allure.foulee(v, av)
+	return math.clamp(2.6 + v * 0.5, 3.2, 12.6) * (if av then 0.66 + 0.34 * math.max(0, av) else 1)
+end
+------------------------------------------------ la jambe : du pied voulu aux angles
+local MEMBRES = {}
+for i, c in { "Right", "Left" } do
+	local h, g, p = J[c .. "Hip"], J[c .. "Knee"], J[c .. "Ankle"]
+	local t, m = g - h, p - g
+	MEMBRES[i] = { hanche = c .. "Hip", genou = c .. "Knee", pied = c .. "Ankle", epaule = c .. "Shoulder", coude = c .. "Elbow", h = h - J.Root, p = p, t = t, m = m, a = -t.Y, b = math.sqrt(m.Y * m.Y + m.Z * m.Z), d = math.atan2(m.Z, -m.Y), s = if i == 1 then 1 else -1 }
+end
+local DROIT = 0.9965 -- une jambe n'est jamais tendue à fond
+local function plier(pose, o, bassin, x, y, z, bout)
+	local q = bassin:PointToObjectSpace(V(x, y, z)) - o.h
+	local a, b = o.a, o.b
+	local plan = math.sqrt(math.max(0.01, q.Y * q.Y + q.Z * q.Z + q.X * q.X - (o.t.X + o.m.X) ^ 2))
+	local doux = (a + b) * 0.955 -- près de la jambe tendue, le genou se ferme en douceur au lieu de claquer
+	if plan > doux then
+		local reste = (a + b) * DROIT - doux
+		plan = doux + reste * (1 - math.exp(-(plan - doux) / reste))
+	end
+	plan = math.max(plan, 1.05)
+	-- genou
+	local g = -math.acos(math.clamp((plan * plan - a * a - b * b) / (2 * a * b), -1, 1)) - o.d
+	local cg, sg = cos(g), sin(g)
+	local wx, wy, wz = o.t.X + o.m.X, o.t.Y + o.m.Y * cg - o.m.Z * sg, o.m.Y * sg + o.m.Z * cg
+	-- hanche : d'abord l'écart sur le côté, puis l'avant-arrière
+	local n = math.sqrt(wx * wx + wy * wy)
+	local c = math.asin(math.clamp(q.X / n, -1, 1)) - math.atan2(wx, -wy)
+	c = math.clamp(c, -0.7, 0.7)
+	local yy = wx * sin(c) + wy * cos(c)
+	local h = math.atan2(q.Z, q.Y) - math.atan2(wz, yy)
+	h = (h + math.pi) % (2 * math.pi) - math.pi
+	pose[o.hanche], pose[o.genou] = { h / RAD, 0, c / RAD }, { g / RAD, 0, 0 }
+	-- cheville : le pied garde l'inclinaison voulue par rapport au sol
+	local r = (bassin.Rotation * CFrame.Angles(h, 0, c) * CFrame.Angles(g, 0, 0)):Inverse() * CFrame.Angles(bout * RAD, 0, 0)
+	local ax, ay, az = r:ToEulerAnglesXYZ()
+	pose[o.pied] = { math.clamp(ax / RAD, -58, 32), math.clamp(ay / RAD, -25, 25), math.clamp(az / RAD, -25, 25) }
+end
+local SEMELLE, ARRIERE, AVANT = -J.RightAnkle.Y, 0.26, -0.44 -- sous la cheville : hauteur, talon, appui des orteils
+-- `v` : vitesse, `av` et `lat` : part vers l'avant et vers la droite (-1 à 1), `phase` : où en est la foulée, `t` : le temps
+-- `garde` : 0 à 1, jambes fléchies ; `px`, `pz` : le corps penché par l'élan ; `place` : pas sur place pour pivoter (0 à 1)
+-- La hauteur du bassin est rendue dans pose.haut
+function Allure.pose(v, av, lat, phase, t, garde, px, pz, place)
+	px, pz, place = px or 0, pz or 0, place or 0
+	local bouge = lisse(v / 2.2)
+	local i = if v < ALLURES[2].v then 1 else 2
+	local A, B = ALLURES[i], ALLURES[i + 1]
+	local w = lisse((v - A.v) / (B.v - A.v))
+	local function x(cle)
+		return A[cle] + (B[cle] - A[cle]) * w
+	end
+	local avant = math.max(0, av)
+	local cote = math.abs(lat)
+	local appui, devant, large = x("pose"), x("devant"), x("large")
+	local elan = 0.55 + 0.45 * avant -- en arrière et de côté : petits pas rasants
+	local longueur = Allure.foulee(v, av) * appui -- chemin du pied au sol
+	devant = math.min(devant * (0.5 + 0.5 * avant), longueur * 0.45)
+	local calme = 1 - bouge
+	local souffle, balance = sin(t * 2.1), sin(t * 0.62)
+	local pose = {}
+	local cycle = phase * 2 * math.pi
+	-- Le bassin : bas quand une jambe porte, haut entre deux appuis
+	local bas = x("bas") * bouge + calme * (0.035 + 0.3 * garde)
+	local haut = -bas - x("rebond") * bouge * cos(2 * cycle - 2 * math.pi * appui) - math.abs(pz) * 0.006
+	local tronc = x("tronc") * bouge * (if av < -0.3 then -0.3 else 0.35 + 0.65 * avant)
+	local tour = cos(cycle + 0.44) * x("tour") * bouge * elan -- la hanche suit la jambe qui part devant
+	local porte = cos(cycle - math.pi * appui) * bouge -- 1 : la jambe droite porte le corps
+	pose.Root = { -tronc * 0.5 + px * 0.55 - calme * (1 + 7 * garde), tour, pz + porte * (1.6 + 1.4 * cote) + calme * balance * 1.2 }
+	local bassin = CFrame.new(J.Root + V(porte * 0.05 + calme * balance * 0.07, haut, 0)) * CFrame.Angles(pose.Root[1] * RAD, pose.Root[2] * RAD, pose.Root[3] * RAD)
+	for n = 1, 2 do
+		local o = MEMBRES[n]
+		local ph = (phase + (n - 1) * 0.5) % 1
+		local loin, leve, bout
+		if ph < appui then
+			local u = ph / appui
+			loin = devant - longueur * u
+			leve = 0
+			bout = x("talon") * (1 - lisse(u / 0.22)) - x("levee") * lisse((u - 0.42) / 0.58) ^ 1.3
+		else
+			local u = (ph - appui) / (1 - appui)
+			local pente = -(1 - appui) / appui * 0.75
+			local a, b = courbe(A.loin, u, pente, pente), courbe(B.loin, u, pente, pente)
+			loin = devant - longueur + longueur * (a + (b - a) * w)
+			a, b = courbe(A.haut, u, 1.2, -0.9), courbe(B.haut, u, 2.6, -1.2)
+			leve = math.max(0, a + (b - a) * w) * elan
+			a, b = courbe(A.bout, u, -90, -10), courbe(B.bout, u, -160, -10)
+			bout = a + (b - a) * w
+			if place > 0 then
+				leve = math.max(leve, sin(u * math.pi) * 0.22 * place)
 			end
 		end
-		local function p(j)
-			local q = (j - 1) % n + 1
-			return l[q][1] + math.floor((j - 1) / n), l[q][2]
-		end
-		local x0, y0 = p(k - 1)
-		local x1, y1 = p(k)
-		local x2, y2 = p(k + 1)
-		local x3, y3 = p(k + 2)
-		local h, u = x2 - x1, (x - x1) / (x2 - x1)
-		local m1, m2 = (y2 - y0) / (x2 - x0) * h, (y3 - y1) / (x3 - x1) * h
-		local u2, u3 = u * u, u * u * u
-		t[i] = (2 * u3 - 3 * u2 + 1) * y1 + (u3 - 2 * u2 + u) * m1 + (3 * u2 - 2 * u3) * y2 + (u3 - u2) * m2
+		bout *= bouge * (0.35 + 0.65 * avant)
+		loin *= bouge
+		leve *= math.max(bouge, place)
+		-- Au repos, les pieds sont à leur place ; en courant, ils se rapprochent de la ligne du milieu
+		local ecart = o.p.X + o.s * calme * (0.06 + 0.26 * garde) + (o.s * (large + 0.1 * cote) - o.p.X) * bouge
+		local recul = calme * (if n == 1 then 0.1 else -0.12) * (1 - garde)
+		local pivot = if bout > 0 then ARRIERE else AVANT
+		local c, s = cos(bout * RAD), sin(bout * RAD)
+		-- le pied tourne autour du talon ou des orteils, qui restent au sol
+		local y, z = leve - (SEMELLE * c - pivot * s), pivot - (SEMELLE * s + pivot * c)
+		plier(pose, o, bassin, ecart + lat * loin, y, o.p.Z - av * loin + z + recul, bout)
+		-- Le bras part à l'opposé de la jambe du même côté
+		local b = -cos((ph + 0.07) * 2 * math.pi)
+		local br, co = b * (if b > 0 then A.bras[1] + (B.bras[1] - A.bras[1]) * w else A.bras[2] + (B.bras[2] - A.bras[2]) * w), A.coude[1] + (B.coude[1] - A.coude[1]) * w
+		local jeu = A.coude[2] + (B.coude[2] - A.coude[2]) * w
+		br *= bouge * elan
+		pose[o.epaule] = { br + calme * (3 + souffle * 1.2 + 24 * garde), o.s * (5 - 15 * math.max(0, b) * w) * bouge, o.s * (calme * (4 + 20 * garde) + bouge * (3 + 5 * w + 6 * cote)) }
+		pose[o.coude] = { calme * (13 + souffle + 26 * garde) + bouge * (co + jeu * cos((ph - 0.5 + 0.13) * 2 * math.pi)), 0, 0 }
 	end
-	return t
-end
-for _, a in { COURSE, MARCHE } do
-	for nom, l in a do
-		a[nom] = tabler(l)
-	end
-end
-local function lire(t, phase)
-	local x = phase % 1 * N
-	local i = math.floor(x)
-	return t[i] + (t[(i + 1) % N] - t[i]) * (x - i)
-end
--- Longueur d'une foulée complète (deux pas) selon la vitesse, en studs
-function Allure.foulee(v)
-	return math.clamp(2.6 + v * 0.5, 3.2, 12.2)
-end
--- `v` : vitesse, `av` et `lat` : part vers l'avant et vers la droite (-1 à 1), `phase` : où en est la foulée, `t` : le temps, `garde` : 0 à 1, jambes fléchies
-function Allure.pose(v, av, lat, phase, t, garde)
-	local bouge = math.clamp(v / 2.5, 0, 1)
-	local k = math.clamp((v - 5) / 7, 0, 1) -- 0 : marche, 1 : course
-	k = k * k * (3 - 2 * k)
-	local vite = math.clamp((v - 13) / 8, 0, 1)
-	local ampli = bouge * (if av < -0.3 then 0.62 else 0.55 + 0.45 * math.abs(av)) * (1 - 0.28 * k * (1 - vite))
-	local souffle = math.sin(t * 2.1)
-	local calme = 1 - bouge
-	local fl = calme * (9 + 17 * garde) -- flexion à l'arrêt
-	local pose = {}
-	for i = 1, 2 do
-		local c, s, ph = if i == 1 then "Right" else "Left", if i == 1 then 1 else -1, phase + (i - 1) * 0.5
-		local h = lire(MARCHE.hanche, ph) * (1 - k) + lire(COURSE.hanche, ph) * k
-		local g = lire(MARCHE.genou, ph) * (1 - k) + lire(COURSE.genou, ph) * k
-		local p = lire(MARCHE.pied, ph) * (1 - k) + lire(COURSE.pied, ph) * k
-		local ecart = math.sin(ph * 2 * math.pi) * lat * 20 * bouge
-		pose[c .. "Hip"] = { h * ampli + fl, 0, s * (calme * (3 + 6 * garde) - 1.5 * bouge) + ecart }
-		pose[c .. "Knee"] = { g * (0.35 * bouge + 0.65 * ampli) - fl * 1.9, 0, 0 }
-		pose[c .. "Ankle"] = { p * ampli + fl * 0.9, 0, 0 }
-		-- Le bras part à l'opposé de la jambe
-		local b = -math.sin((ph + 0.17) * 2 * math.pi)
-		local ampleur = (17 + 21 * k + 12 * vite) * bouge
-		pose[c .. "Shoulder"] = { b * ampleur - 7 * k + calme * (4 + souffle * 1.2 + 22 * garde), -s * 10 * k * math.max(0, b), s * (calme * (3 + 20 * garde) + 5 * k - 2) }
-		pose[c .. "Elbow"] = { calme * (14 + 26 * garde) + bouge * (16 + 58 * k + 8 * vite + b * (6 + 12 * k)), 0, 0 }
-	end
-	local tour = math.sin((phase + 0.17) * 2 * math.pi) * bouge
-	local pas = math.sin(phase * 4 * math.pi)
-	local pente = -(1.5 + 6 * k + 6 * vite) * bouge * (if av < -0.3 then -0.4 else 1)
-	pose.Root = { pente - calme * (2 + 8 * garde), tour * (4 + 3 * k), math.sin(phase * 2 * math.pi + 0.6) * (1.6 + 1.4 * k) * bouge }
-	pose.Waist = { -calme * (1 + souffle * 0.8 + 3 * garde) - 2 * k * bouge + pas * 1.2 * k, -tour * (8 + 8 * k), -math.sin(phase * 2 * math.pi + 0.6) * 1.6 * bouge }
-	pose.Neck = { -pente * 0.7 + calme * (3 + 9 * garde) - pas * 1 * k, tour * (4 + 5 * k), 0 }
-	-- Entre deux appuis, le corps vole un tout petit peu
-	local vol = 0
-	if k > 0 then
-		local u = phase % 0.5
-		if u > 0.3 then
-			vol = math.sin((u - 0.3) / 0.2 * math.pi) * 0.2 * k * bouge
-		end
-	end
-	return pose, vol
+	-- Les épaules tournent à l'inverse du bassin ; la tête reste droite et regarde devant
+	local vrille = -tour * 2.3
+	pose.Waist = { -tronc * 0.5 + px * 0.45 - calme * (1 + souffle * 0.8 + 4 * garde) - sin(2 * cycle) * 1.1 * bouge, vrille, -porte * 1.8 - pz * 0.25 - calme * balance * 1.2 }
+	pose.Neck = { (tronc - px) * 0.75 + calme * (2 + 11 * garde) + sin(2 * cycle) * 0.8 * bouge, -(tour + vrille) * 0.9, -pz * 0.45 }
+	pose.haut = haut
+	return pose
 end
 local TALON, POINTE, DESSOUS = 0.28, -0.62, -J.RightAnkle.Y
-local sin, cos = math.sin, math.cos
 -- On ne suit que la hauteur : (x, y, z) est la ligne « vers le haut » de la rotation, sans fabriquer de CFrame
 local function tourner(x, y, z, a)
 	if not a then
@@ -10637,7 +11059,7 @@ return Allure
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="268">
+        <Item class="ModuleScript" referent="269">
           <Properties>
             <string name="Name">Ballon</string>
             <string name="Source"><![CDATA[-- Le ballon à l'écran : chaque téléphone le calcule lui-même entre deux frappes, donc jamais de saccade.
@@ -10774,7 +11196,7 @@ return Ballon
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="269">
+        <Item class="ModuleScript" referent="270">
           <Properties>
             <string name="Name">Camera</string>
             <string name="Source"><![CDATA[-- Caméra : six vues au choix pendant le jeu, et les plans de la réalisation (tour du stade, travellings, gros plans).
@@ -10958,7 +11380,7 @@ return Camera
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="270">
+        <Item class="ModuleScript" referent="271">
           <Properties>
             <string name="Name">Coulisses</string>
             <string name="Source"><![CDATA[-- L'accueil vivant : pendant que le joueur choisit, on voit son club s'échauffer, attendre dans le couloir, se préparer au vestiaire.
@@ -11082,9 +11504,7 @@ local function sautille(a, s)
 	return pose
 end
 local function court(v, dist, s, lat)
-	local pose, vol = Allure.pose(v, 1, lat or 0, dist / Allure.foulee(v), s, 0)
-	pose.haut = Allure.sol(pose) + vol
-	return pose
+	return Allure.pose(v, 1, lat or 0, dist / Allure.foulee(v, 1), s, 0)
 end
 local function trottine(s) -- montées de genoux sur place
 	local f = s * 2.6 * PI
@@ -11630,7 +12050,7 @@ return C
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="271">
+        <Item class="ModuleScript" referent="272">
           <Properties>
             <string name="Name">Effets</string>
             <string name="Source"><![CDATA[-- Le réalisme de l'image : ombres des projecteurs, herbe arrachée, éclaboussures, souffle froid, fumigènes, mise au point de cinéma.
@@ -11896,7 +12316,7 @@ return Effets
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="272">
+        <Item class="ModuleScript" referent="273">
           <Properties>
             <string name="Name">Gestes</string>
             <string name="Source"><![CDATA[-- Les gestes des footballeurs : articulations animées par-dessus la course.
@@ -12005,12 +12425,13 @@ end
 local corps = setmetatable({}, { __mode = "k" }) -- [modèle] = articulations, vitesse, foulée, geste en cours
 local function connaitre(m)
 	local e = corps[m]
-	if not e then
+	local taille = m:GetAttribute("Taille") or 1
+	if not e or e.taille ~= taille then -- nouveau corps, ou corpulence changée
 		local r = m:FindFirstChild("HumanoidRootPart")
 		if not r then
 			return nil
 		end
-		e = { joints = trouver(m), r = r, p = r.CFrame.Position, v = Vector3.zero, a = Vector3.zero, x = 0, z = 0, phase = math.random(), t = math.random() * 9, tete = 0, attente = 0, garde = 0, vu = 0 }
+		e = { taille = taille, joints = trouver(m), r = r, p = r.CFrame.Position, v = Vector3.zero, a = Vector3.zero, x = 0, z = 0, phase = math.random(), t = math.random() * 9, tete = 0, attente = 0, garde = 0, vu = 0 }
 		corps[m] = e
 	end
 	return e
@@ -12091,7 +12512,7 @@ local RAD = math.pi / 180
 local JAMBES = { "RightHip", "LeftHip", "RightKnee", "LeftKnee", "RightAnkle", "LeftAnkle" }
 local NUL = { 0, 0, 0 }
 -- Pose complète : la course, puis le geste par-dessus, qui la remplace au lieu de s'y ajouter
-local function meler(base, vol, g, w)
+local function meler(base, g, w)
 	local jambes = false
 	for _, n in JAMBES do
 		jambes = jambes or g[n] ~= nil
@@ -12107,8 +12528,10 @@ local function meler(base, vol, g, w)
 		end
 	end
 	local haut = g.haut or 0
-	local libre = doux((math.abs(haut) - 0.35) / 0.4) * w -- saut, chute : la hauteur est voulue ; sinon les pieds touchent le sol
-	return Allure.sol(base) * (1 - libre) + haut * libre + vol * (1 - w)
+	local libre = doux((math.abs(haut) - 0.35) / 0.4) -- saut, chute : la hauteur est voulue ; sinon les pieds touchent le sol
+	local course = base.haut or 0
+	local voulu = if jambes or libre > 0 then Allure.sol(base) * (1 - libre) + haut * libre else course
+	return course + (voulu - course) * w
 end
 -- Anime un joueur ; `vise` : ce qu'il regarde, `loin` : on saute des images
 function Gestes.vivre(m, dt, vise, loin, garde)
@@ -12131,23 +12554,31 @@ function Gestes.vivre(m, dt, vise, loin, garde)
 	local v = e.v:Lerp(d / dt, math.min(1, dt * 10))
 	e.a = e.a:Lerp((v - e.v) / dt, math.min(1, dt * 5))
 	e.v = v
-	local allure = v.Magnitude
+	local allure = v.Magnitude / e.taille -- un grand fait de plus grands pas
 	local l = cf:VectorToObjectSpace(v)
 	local av, lat = 1, 0
-	if allure > 0.4 then
+	if allure > 0.6 then
 		av, lat = -l.Z / allure, l.X / allure
 	end
+	local k = math.min(1, dt * 9) -- le sens de la course change en douceur, jamais d'une image à l'autre
+	e.av, e.lat = (e.av or 1) + (av - (e.av or 1)) * k, (e.lat or 0) + (lat - (e.lat or 0)) * k
+	local n = math.max(0.3, math.sqrt(e.av * e.av + e.lat * e.lat))
+	av, lat = e.av / n, e.lat / n
+	-- Il pivote sans avancer : petits pas sur place
+	local rv = cf.RightVector
+	local ro = e.rv or rv
+	e.rv = rv
+	local vire = math.abs(rv.X * ro.Z - rv.Z * ro.X) / dt
+	e.place = (e.place or 0) + (math.clamp((vire - 0.8) / 2.5, 0, 1) * math.clamp(1 - allure / 3, 0, 1) - (e.place or 0)) * math.min(1, dt * 8)
 	e.t += dt
-	e.phase += dt * allure / Allure.foulee(allure) * (if av < -0.3 then -1.5 else 1)
+	e.phase += dt * math.max(allure / Allure.foulee(allure, av), e.place * 1.7)
 	e.garde += ((garde or 0) - e.garde) * math.min(1, dt * 5)
-	local pose, vol = Allure.pose(allure, av, lat, e.phase, e.t, e.garde)
 	-- Le poids du corps : on se penche dans les virages, en avant au démarrage, en arrière au freinage
 	local ac = cf:VectorToObjectSpace(e.a)
-	local k = math.min(1, dt * 8)
-	e.x += (math.clamp(ac.Z * 0.36, -11, 10) - e.x) * k
-	e.z += (math.clamp(-ac.X * 0.5, -16, 16) - e.z) * k
-	pose.Root[1] += e.x
-	pose.Root[3] += e.z
+	k = math.min(1, dt * 7)
+	e.x += (math.clamp(ac.Z * 0.34, -13, 9) - e.x) * k
+	e.z += (math.clamp(-ac.X * 0.42, -15, 15) - e.z) * k
+	local pose = Allure.pose(allure, av, lat, e.phase, e.t, e.garde, e.x, e.z, e.place)
 	-- Les yeux sur le ballon
 	local angle = 0
 	if vise then
@@ -12164,7 +12595,7 @@ function Gestes.vivre(m, dt, vise, loin, garde)
 		local g = Gestes.pose(e.nom, u, e.sens or 1)
 		if g then
 			e.dernier = g
-			haut = meler(pose, vol, g, doux(u / 0.08))
+			haut = meler(pose, g, doux(u / 0.1))
 		else
 			e.nom = nil
 			if e.dernier then -- fin du geste : retour en douceur à la course
@@ -12178,14 +12609,14 @@ function Gestes.vivre(m, dt, vise, loin, garde)
 		end
 	end
 	if e.sortie then
-		local w = 1 - doux((os.clock() - e.debut) / 0.18)
+		local w = 1 - doux((os.clock() - e.debut) / 0.24)
 		if w > 0 then
-			haut = meler(pose, vol, e.sortie, w)
+			haut = meler(pose, e.sortie, w)
 		else
 			e.sortie = nil
 		end
 	end
-	haut = haut or Allure.sol(pose) + vol
+	haut = haut or pose.haut
 	for nom, j in e.joints do
 		if not j[1].Parent then
 			corps[m] = nil
@@ -12193,7 +12624,7 @@ function Gestes.vivre(m, dt, vise, loin, garde)
 		end
 		local a, o = pose[nom], j[2]
 		if nom == "Root" then
-			o += Vector3.new(0, haut, 0)
+			o += Vector3.new(0, haut * e.taille, 0)
 		end
 		ecrire(j[1], if a then o * CFrame.Angles(a[1] * RAD, a[2] * RAD, a[3] * RAD) else o)
 	end
@@ -12202,12 +12633,12 @@ end
 function Gestes.montrer(nom, u, t)
 	local pose = Allure.pose(0, 1, 0, 0, t, 0)
 	local g = Gestes.pose(nom, u, 1)
-	pose.haut = if g then meler(pose, 0, g, doux(u / 0.08) * doux((Gestes.Liste[nom][1] - u) / 0.12)) else Allure.sol(pose)
+	pose.haut = if g then meler(pose, g, doux(u / 0.08) * doux((Gestes.Liste[nom][1] - u) / 0.12)) else pose.haut
 	return pose
 end
 -- Pose un geste par-dessus une pose de course (`w` : 0 à 1) ; la hauteur du bassin est recalculée
 function Gestes.superposer(pose, g, w)
-	pose.haut = if g then meler(pose, 0, g, w or 1) else Allure.sol(pose)
+	pose.haut = if g then meler(pose, g, w or 1) else pose.haut
 	return pose
 end
 -- Les animations toutes faites de Roblox ne doivent pas s'ajouter aux nôtres
@@ -12230,7 +12661,7 @@ return Gestes
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="273">
+        <Item class="ModuleScript" referent="274">
           <Properties>
             <string name="Name">Interface</string>
             <string name="Source"><![CDATA[-- Pendant le match : tableau d'affichage, radar, boutons, jauges, annonces.
@@ -12805,7 +13236,7 @@ return I
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="274">
+        <Item class="ModuleScript" referent="275">
           <Properties>
             <string name="Name">Menu</string>
             <string name="Source"><![CDATA[-- Menu d'avant-match : ligue, club, poste ; entraînement, boutique, progression, aide.
@@ -12818,6 +13249,7 @@ local Corps = require(Shared:WaitForChild("Corps"))
 local Dribbles = require(Shared:WaitForChild("Dribbles"))
 local Gestes = require(script.Parent:WaitForChild("Gestes"))
 local Images = require(Shared:WaitForChild("Images"))
+local Profil = require(Shared:WaitForChild("Profil"))
 local T = require(Shared:WaitForChild("Textes"))
 local Style = require(script.Parent:WaitForChild("Style"))
 local Reglages = require(script.Parent:WaitForChild("Reglages"))
@@ -12921,6 +13353,9 @@ function Menu.stades()
 	return false
 end
 function Menu.aller(nom)
+	if Menu.creation then
+		nom = "JOUEUR" -- on finit d'abord son joueur
+	end
 	actuelle = nom
 	for n, p in pages do
 		p.Visible = n == nom
@@ -12987,9 +13422,16 @@ local function montrerClub()
 	ficheNom.Text, ficheLigue.Text = clubVu.nom, T(clubVu.ligue.nom)
 	haloDegrade.Color = ColorSequence.new(clubVu.c1)
 	tenue.kit, tenue.crampon = clubVu.id, moi:GetAttribute("Crampons") or "Origine"
+	Profil.tenue(Profil.lire(moi:GetAttribute("Profil")) or Profil.Defaut, tenue)
+	local forme = tenue.haut .. " " .. tenue.large .. tenue.maillot .. tenue.chaussettes
+	if mannequin and mannequin:GetAttribute("Forme") ~= forme then -- il a changé de corpulence ou de tenue
+		mannequin:Destroy()
+		mannequin = nil
+	end
 	if not mannequin then
 		mannequin = Corps.mannequin(tenue)
 		if mannequin then
+			mannequin:SetAttribute("Forme", forme)
 			mannequin.Parent = scene
 		end
 	else
@@ -13592,6 +14034,16 @@ do
 	clic(jouer, function()
 		Menu.aller("MATCH")
 	end)
+	-- Mon joueur : ce qu'on a créé en arrivant, modifiable à tout moment
+	local mj = creer("TextButton", { Name = "MonJoueur", AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = O(236, 54), BackgroundColor3 = Style.Bleu, BackgroundTransparency = 0.12, BorderSizePixel = 0, Text = "" }, page)
+	Style.arrondir(mj)
+	A.posteIcone = Style.icone(mj, "Tir", { Position = U(0, 27, 0.5, 0), Size = O(28, 28), ImageColor3 = Style.Vif })
+	texte(mj, { Name = "Mot", Position = O(52, 6), Size = U(1, -80, 0, 24), FontFace = Style.Titre, TextSize = 18, TextXAlignment = G, Text = T("MON JOUEUR") })
+	A.joueur = texte(mj, { Name = "Resume", Position = O(52, 29), Size = U(1, -80, 0, 16), TextSize = 10.5, TextColor3 = Style.Gris, TextXAlignment = G, TextTruncate = Enum.TextTruncate.AtEnd })
+	texte(mj, { Name = "Fleche", AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = U(0, 30, 1, 0), FontFace = Style.Titre, TextSize = 24, Text = "›" })
+	clic(mj, function()
+		Menu.creer()
+	end)
 	local function carte(nom, y, x, l, h, icone, titre)
 		local b = creer("TextButton", { Name = nom, Position = O(x, y), Size = O(l, h), BackgroundColor3 = Style.Bleu, BackgroundTransparency = 0.12, BorderSizePixel = 0, Text = "" }, col)
 		Style.arrondir(b)
@@ -13625,10 +14077,20 @@ do
 		end)
 	end
 end
+local function page_MonJoueur(j)
+	pages["ACCUEIL"].MonJoueur.Visible = j ~= nil
+	if j then
+		local poste = Profil.parId.Poste[j.Poste]
+		Style.changerIcone(A.posteIcone, poste.icone)
+		A.joueur.Text = T(poste.nom) .. " · " .. T(Profil.parId.Corps[j.Corps].nom)
+	end
+end
 local function accueil()
 	Style.mettreBlason(A.blason, clubVu.id)
 	A.club.Text = clubVu.nom
 	A.infos.Text = Style.majuscules(moi.DisplayName) .. "   ·   " .. T(clubVu.ligue.nom) .. "   ·   " .. T("FORCE") .. " " .. Carriere.force(clubVu.id)
+	local moiMeme = Profil.lire(moi:GetAttribute("Profil"))
+	page_MonJoueur(moiMeme)
 	local c = carriere.c
 	local p = c and Carriere.prochain(c)
 	A.adv.Visible = p ~= nil and p.adv ~= nil
@@ -13800,6 +14262,48 @@ function Menu.match()
 	quitter.Visible = mien > 0
 	poserPlaces()
 end
+------------------------------------------------ CRÉE TON JOUEUR : la première chose qu'on voit, une seule fois
+pages["JOUEUR"] = cadre(pageDe, { Name = "JOUEUR", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false })
+onglets["JOUEUR"] = { t = creer("TextLabel", { Visible = false }, nil), s = cadre(nil, { Visible = false }) }
+local titreJoueur = texte(toile, { Name = "TitreJoueur", Position = O(240, 0), Size = O(400, 46), FontFace = Style.Titre, TextSize = 21, TextXAlignment = G, Visible = false, Text = T("CRÉE TON JOUEUR") })
+local function seule(oui) -- pendant la création, rien d'autre à toucher en haut
+	Menu.creation = oui
+	titreJoueur.Visible, bourse.Visible = oui, not oui
+	for _, b in toile:GetChildren() do
+		if string.find(b.Name, "^Onglet") and b.Name ~= "OngletACCUEIL" then
+			b.Visible = not oui
+		end
+	end
+end
+local PJ = require(script.Parent:WaitForChild("PageJoueur"))(pages["JOUEUR"], vue3D, function(p)
+	if p then
+		Action:FireServer("Profil", p)
+		moi:SetAttribute("Profil", Profil.ecrire(p)) -- tout de suite à l'écran ; le serveur confirme
+		posteVu = Profil.parId.Poste[p.Poste].places[1]
+		Menu.avis(T("Ton joueur est prêt !"), Style.Vif)
+	end
+	seule(false)
+	Menu.aller("ACCUEIL")
+end)
+Menu.pageJoueur = PJ
+function Menu.creer()
+	PJ.ouvrir(Profil.lire(moi:GetAttribute("Profil")), moi:GetAttribute("Club"))
+	seule(true)
+	Menu.aller("JOUEUR")
+end
+function Menu.profil() -- la sauvegarde est lue : nouveau joueur, on lui pose les questions
+	local s = moi:GetAttribute("Profil")
+	local p = Profil.lire(s)
+	if p then
+		if not Menu.profilVu then
+			posteVu = Profil.parId.Poste[p.Poste].places[1]
+		end
+		Menu.profilVu = true
+		montrerClub()
+	elseif s == "" and not Menu.creation then
+		Menu.creer()
+	end
+end
 function Menu.fini() -- profil arrivé : retrouve le club habituel
 	local c = Clubs.parId[moi:GetAttribute("Club")]
 	if c then
@@ -13809,13 +14313,18 @@ function Menu.fini() -- profil arrivé : retrouve le club habituel
 		montrerClub()
 	end
 end
+local derniereImage = 0
 function Menu.image(t) -- les modèles 3D tournent doucement
 	fond.Visible = Menu.vuePoste() == nil and not Menu.stades() and actuelle ~= "ACCUEIL" -- le stade en clair derrière les postes
 	ombre.Visible = actuelle == "ACCUEIL"
 	if not Menu.ouvert then
 		return
 	end
-	if actuelle == "MATCH" then
+	local dt = math.clamp(t - derniereImage, 0, 0.1)
+	derniereImage = t
+	if actuelle == "JOUEUR" then
+		PJ.image(t, dt)
+	elseif actuelle == "MATCH" then
 		if not mannequin and Corps.pret() then
 			montrerClub()
 		end
@@ -13857,10 +14366,21 @@ end)
 -- À la manette : L1 et R1 changent de page, B revient en arrière
 local ORDRE = { "ACCUEIL", "MATCH", "CARRIÈRE", "STADES", "ENTRAÎNEMENT", "BOUTIQUE", "DÉFIS", "PROGRESSER", "AIDE", "RÉGLAGES" }
 function Menu.tourner(s)
+	if Menu.creation then
+		return
+	end
 	Style.jouer("Onglet", 0.5)
 	Menu.aller(ORDRE[(table.find(ORDRE, actuelle) - 1 + s) % #ORDRE + 1])
 end
 function Menu.reculer()
+	if Menu.creation then
+		if not PJ.reculer() and not PJ.premier then
+			seule(false)
+			Menu.aller("ACCUEIL")
+		end
+		Style.jouer("Clic", 0.4)
+		return
+	end
 	if actuelle == "MATCH" and compo.Visible then
 		etape(1)
 	elseif actuelle == "CARRIÈRE" and metier then
@@ -13875,7 +14395,7 @@ function Menu.reculer()
 	Style.jouer("Clic", 0.4)
 end
 function Menu.page()
-	return pages[actuelle], if actuelle == "MATCH" and choix.Visible then "Go" else "Jouer"
+	return pages[actuelle], if actuelle == "JOUEUR" then "Suivant" elseif actuelle == "MATCH" and choix.Visible then "Go" else "Jouer"
 end
 Menu.aller("ACCUEIL")
 function Menu.ouvrir(oui)
@@ -13893,7 +14413,7 @@ return Menu
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="275">
+        <Item class="ModuleScript" referent="276">
           <Properties>
             <string name="Name">Navigation</string>
             <string name="Source"><![CDATA[-- Les menus à la manette : il y a toujours un bouton choisi, entouré de vert, et on passe de l'un à l'autre au stick.
@@ -13952,7 +14472,7 @@ return N
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="276">
+        <Item class="ModuleScript" referent="277">
           <Properties>
             <string name="Name">PageArbitre</string>
             <string name="Source"><![CDATA[-- L'écran CARRIÈRE D'ARBITRE : désignation, grade, rapport, classement des arbitres, progression, palmarès.
@@ -14289,7 +14809,7 @@ end
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="277">
+        <Item class="ModuleScript" referent="278">
           <Properties>
             <string name="Name">PageCarriere</string>
             <string name="Source"><![CDATA[-- L'écran CARRIÈRE : créer son joueur, prochain match, classement, coupes, calendrier, palmarès, fin de saison.
@@ -14752,7 +15272,369 @@ end
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="278">
+        <Item class="ModuleScript" referent="279">
+          <Properties>
+            <string name="Name">PageJoueur</string>
+            <string name="Source"><![CDATA[-- CRÉE TON JOUEUR : poste, équipe préférée, tenue, corpulence. Le joueur en 3D et ses qualités changent sous les yeux.
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local T = require(Shared:WaitForChild("Textes"))
+local Profil = require(Shared:WaitForChild("Profil"))
+local Clubs = require(Shared:WaitForChild("Clubs"))
+local Corps = require(Shared:WaitForChild("Corps"))
+local Style = require(script.Parent:WaitForChild("Style"))
+local Allure = require(script.Parent:WaitForChild("Allure"))
+local creer, cadre, texte = Style.creer, Style.cadre, Style.texte
+local U, O, V = UDim2.new, UDim2.fromOffset, Vector3.new
+local G, D = Enum.TextXAlignment.Left, Enum.TextXAlignment.Right
+local moi = game:GetService("Players").LocalPlayer
+local BASE, POINT = 70, 4 -- une qualité moyenne vaut 70 ; chaque point en vaut 4
+local ETAPES = { { "POSTE", "QUEL EST TON POSTE ?" }, { "ÉQUIPE", "TON ÉQUIPE PRÉFÉRÉE ?" }, { "TENUE", "COMMENT PORTES-TU LA TENUE ?" }, { "CORPULENCE", "QUELLE EST TA CORPULENCE ?" } }
+-- page : où dessiner ; vue3D : fabrique une vue ; finir(profil) : appelé quand tout est choisi
+return function(page, vue3D, finir)
+	local P = { etape = 1, premier = true }
+	local choix = table.clone(Profil.Defaut)
+	local touche = {} -- ce qui a vraiment été choisi, pas proposé
+	local function clic(b, f, son)
+		b.Activated:Connect(function()
+			Style.jouer(son or "Clic", 0.45)
+			f()
+		end)
+	end
+	local gauche = cadre(page, { Name = "Choix", Size = U(1, -392, 1, 0), BackgroundTransparency = 1 })
+	local titre = texte(gauche, { Name = "Titre", Size = U(1, 0, 0, 30), FontFace = Style.Titre, TextSize = 23, TextXAlignment = G })
+	local pas, zones = {}, {}
+	for i, e in ETAPES do
+		local b = creer("TextButton", { Name = "Etape" .. i, Position = U((i - 1) / 4, 0, 0, 34), Size = U(0.25, -5, 0, 24), BackgroundTransparency = 1, BorderSizePixel = 0, Text = "" }, gauche)
+		local m = texte(b, { Name = "Mot", Size = U(1, 0, 1, -5), TextSize = 10, TextXAlignment = G, Text = T(e[1]) })
+		local t = cadre(b, { Name = "Trait", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = U(1, 0, 0, 3), BackgroundColor3 = Style.Acier })
+		Style.arrondir(t, "rond")
+		pas[i] = { b = b, m = m, t = t }
+		zones[i] = cadre(gauche, { Name = "Zone" .. i, Position = O(0, 66), Size = U(1, 0, 1, -114), BackgroundTransparency = 1, Visible = false })
+	end
+	local avant = Style.bouton(gauche, { Name = "Precedent", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = O(110, 40) }, T("RETOUR"), 16, Style.Bleu, Style.Blanc)
+	local apres, apresMot = Style.bouton(gauche, { Name = "Suivant", AnchorPoint = Vector2.new(1, 1), Position = U(1, -5, 1, 0), Size = U(1, -125, 0, 40) }, "", 20, Style.Vif)
+
+	------------------------------------------------ les cartes
+	local cartes = {} -- { rayon, id, b, bord }
+	-- Les points d'un choix : vert ce qu'il donne, rouge ce qu'il coûte
+	local function effets(parent, pts, y, centre, taille)
+		local l = {}
+		for _, s in Profil.Stats do
+			if pts[s.id] then
+				table.insert(l, { s, pts[s.id] })
+			end
+		end
+		table.sort(l, function(a, b)
+			return a[2] > b[2]
+		end)
+		if #l == 0 then
+			texte(parent, { Name = "Equilibre", Position = O(if centre then 3 else 10, y), Size = U(1, if centre then -6 else -16, 0, 28), TextSize = taille, TextColor3 = Style.Gris, TextWrapped = true, TextXAlignment = if centre then Enum.TextXAlignment.Center else G, TextYAlignment = Enum.TextYAlignment.Top, Text = T("Équilibré : ni bonus, ni malus") })
+		end
+		for i, x in l do
+			local haut = y + (i - 1) * (taille + 4.5)
+			local couleur = if x[2] > 0 then Style.Vif else Style.Rouge
+			texte(parent, { Name = "Pts" .. i, Position = O(if centre then 2 else 10, haut), Size = O(21, taille + 3), FontFace = Style.Gras, TextSize = taille, TextColor3 = couleur, TextXAlignment = D, Text = (if x[2] > 0 then "+" else "−") .. math.abs(x[2]) })
+			texte(parent, { Name = "Stat" .. i, Position = O(if centre then 27 else 36, haut), Size = U(1, if centre then -28 else -40, 0, taille + 3), TextSize = taille, TextXAlignment = G, TextTruncate = Enum.TextTruncate.AtEnd, Text = T(x[1].court) })
+		end
+	end
+	local choisir
+	local function carte(parent, rayon, x, props)
+		local p = { Name = x.id, BackgroundColor3 = Style.Bleu, BorderSizePixel = 0, Text = "" }
+		for cle, v in props do
+			p[cle] = v
+		end
+		local b = creer("TextButton", p, parent)
+		Style.arrondir(b)
+		table.insert(cartes, { rayon = rayon, id = x.id, b = b, bord = Style.contour(b, Style.Vif, 2) })
+		clic(b, function()
+			choisir(rayon, x.id)
+		end)
+		return b
+	end
+	-- 1. Le poste
+	for i, x in Profil.Postes do
+		local b = carte(zones[1], "Poste", x, { Position = U((i - 1) % 3 / 3, 0, (i - 1) // 3 / 2, 0), Size = U(1 / 3, -6, 0.5, -6) })
+		Style.icone(b, x.icone, { Position = O(20, 18), Size = O(22, 22), ImageColor3 = Style.Vif })
+		texte(b, { Name = "Nom", Position = O(34, 5), Size = U(1, -36, 0, 26), FontFace = Style.Titre, TextSize = 15, TextXAlignment = G, Text = T(x.nom) })
+		effets(b, x.pts, 35, false, 9.5)
+	end
+	-- 2. L'équipe préférée
+	local ligueVue = Clubs.Ligues[1]
+	local ligues, clubsB = {}, {}
+	local colonne = cadre(zones[2], { Name = "Ligues", Size = U(0, 112, 1, -24), BackgroundTransparency = 1 })
+	local grille = creer("ScrollingFrame", { Name = "Clubs", Position = O(118, 0), Size = U(1, -118, 1, -24), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 4, ScrollBarImageColor3 = Style.Gris, ScrollingDirection = Enum.ScrollingDirection.Y }, zones[2])
+	texte(zones[2], { Name = "Coeur", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = U(1, 0, 0, 18), TextSize = 11, TextColor3 = Style.Or, TextXAlignment = G, TextTruncate = Enum.TextTruncate.AtEnd, Text = T("Bonus de cœur : avec ton club préféré, +1 en tir et +1 en endurance") })
+	for i, l in Clubs.Ligues do
+		local b, m = Style.bouton(colonne, { Name = l.id, Position = UDim2.fromScale(0, (i - 1) / #Clubs.Ligues), Size = U(1, 0, 1 / #Clubs.Ligues, -3) }, T(l.nom), 11.5, Style.Bleu, Style.Blanc)
+		ligues[i] = { b = b, m = m, l = l }
+	end
+	for i = 1, 20 do
+		local b = creer("TextButton", { Name = "Club" .. i, Position = U((i - 1) % 4 / 4, 2, 0, (i - 1) // 4 * 80 + 2), Size = U(0.25, -9, 0, 75), BackgroundColor3 = Style.Bleu, BorderSizePixel = 0, Text = "" }, grille)
+		Style.arrondir(b)
+		local e = Style.blason(b, { AnchorPoint = Vector2.new(0.5, 0), Position = U(0.5, 0, 0, 5), Size = O(42, 42) })
+		local m = texte(b, { Name = "Mot", Position = O(2, 48), Size = U(1, -4, 0, 25), FontFace = Style.Titre, TextSize = 10, TextWrapped = true })
+		clubsB[i] = { b = b, e = e, m = m, bord = Style.contour(b, Style.Vif, 2) }
+		clic(b, function()
+			choisir("Club", ligueVue.clubs[i].id)
+		end)
+	end
+	local function montrerLigue()
+		for _, x in ligues do
+			local ici = x.l == ligueVue
+			x.b.BackgroundColor3, x.m.TextColor3 = if ici then Style.Acier else Style.Bleu, if ici then Style.Blanc else Style.Gris
+		end
+		for i, x in clubsB do
+			local c = ligueVue.clubs[i]
+			x.b.Visible = c ~= nil
+			if c then
+				Style.mettreBlason(x.e, c.id)
+				x.m.Text, x.bord.Enabled, x.b.BackgroundColor3 = c.nom, c.id == choix.Club, if c.id == choix.Club then Style.Acier else Style.Bleu
+			end
+		end
+		grille.CanvasSize = O(0, math.ceil(#ligueVue.clubs / 4) * 80 + 4)
+	end
+	for _, x in ligues do
+		clic(x.b, function()
+			ligueVue = x.l
+			grille.CanvasPosition = Vector2.zero
+			montrerLigue()
+		end)
+	end
+	-- 3. La tenue
+	for k, r in { { "MAILLOT", "Maillot", Profil.Maillots }, { "CHAUSSETTES", "Chaussettes", Profil.Chaussettes } } do
+		local z = cadre(zones[3], { Name = r[2], Position = U(0, 0, (k - 1) / 2, 0), Size = U(1, 0, 0.5, -4), BackgroundTransparency = 1 })
+		texte(z, { Name = "Mot", Size = U(1, 0, 0, 16), TextSize = 11, TextColor3 = Style.Gris, TextXAlignment = G, Text = T(r[1]) })
+		for i, x in r[3] do
+			local n = #r[3]
+			local b = carte(z, r[2], x, { Position = U((i - 1) / n, 0, 0, 18), Size = U(1 / n, -6, 1, -20) })
+			texte(b, { Name = "Nom", Position = O(10, 2), Size = U(1, -14, 0, 22), FontFace = Style.Titre, TextSize = 16, TextXAlignment = G, Text = T(x.nom) })
+			texte(b, { Name = "Quoi", Position = O(10, 23), Size = U(1, -14, 0, 24), TextSize = 9, TextColor3 = Style.Gris, TextWrapped = true, TextXAlignment = G, TextYAlignment = Enum.TextYAlignment.Top, Text = T(x.quoi) })
+			if next(x.pts) then
+				effets(b, x.pts, 49, false, 9.5)
+			end
+		end
+	end
+	-- 4. La corpulence : chaque carte montre le vrai corps
+	local corps = {}
+	for i, x in Profil.Corps do
+		local b = carte(zones[4], "Corps", x, { Position = U((i - 1) / 5, 0, 0, 0), Size = U(0.2, -5, 1, -4), ClipsDescendants = true })
+		local v, c = vue3D(b, { Name = "Corps3D", Position = O(0, 2), Size = U(1, 0, 1, -124) }, 24)
+		c.CFrame = CFrame.lookAt(V(0, 3.3, -17.6), V(0, 3.3, 0))
+		local bas = cadre(b, { Name = "Bas", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = U(1, 0, 0, 120), BackgroundTransparency = 1 })
+		texte(bas, { Name = "Nom", Position = O(2, 0), Size = U(1, -4, 0, 18), FontFace = Style.Titre, TextSize = 12.5, Text = T(x.nom) })
+		texte(bas, { Name = "Mesures", Position = O(2, 17), Size = U(1, -4, 0, 13), TextSize = 8.5, TextColor3 = Style.Gris, Text = string.format("%d,%02d m · %d kg", x.taille // 100, x.taille % 100, x.poids) })
+		effets(bas, x.pts, 34, true, 8.5)
+		corps[i] = { v = v, x = x }
+	end
+
+	------------------------------------------------ le joueur en 3D
+	local centre = cadre(page, { Name = "Joueur", AnchorPoint = Vector2.new(1, 0), Position = U(1, -214, 0, 0), Size = U(0, 172, 1, 0), BackgroundColor3 = Style.Bleu, ClipsDescendants = true })
+	Style.arrondir(centre)
+	local halo = cadre(centre, { Name = "Halo", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Style.Blanc })
+	local haloDegrade = creer("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.3), NumberSequenceKeypoint.new(0.8, 1), NumberSequenceKeypoint.new(1, 1) }) }, halo)
+	local blason = Style.blason(centre, { Position = O(8, 8), Size = O(36, 36) })
+	local nom = texte(centre, { Name = "Nom", Position = O(50, 7), Size = U(1, -56, 0, 22), FontFace = Style.Titre, TextSize = 17, TextXAlignment = G, TextTruncate = Enum.TextTruncate.AtEnd })
+	local role = texte(centre, { Name = "Role", Position = O(50, 27), Size = U(1, -56, 0, 15), TextSize = 9.5, TextColor3 = Style.Blanc, TextXAlignment = G, TextTruncate = Enum.TextTruncate.AtEnd })
+	local scene, oeil = vue3D(centre, { Name = "Scene", Position = O(0, 46), Size = U(1, 0, 1, -46) }, 26)
+	local mannequin, cle = nil, nil
+
+	------------------------------------------------ les qualités
+	local droite = cadre(page, { Name = "Stats", AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = U(0, 206, 1, 0), BackgroundColor3 = Style.Bleu })
+	Style.arrondir(droite)
+	texte(droite, { Name = "Titre", Position = O(12, 5), Size = U(1, -24, 0, 22), FontFace = Style.Titre, TextSize = 17, TextXAlignment = G, Text = T("TES QUALITÉS") })
+	local barres = {}
+	for i, s in Profil.Stats do
+		local z = cadre(droite, { Name = s.id, Position = U(0, 12, (i - 1) / 8, 30 - (i - 1) * 4.2), Size = U(1, -24, 1 / 8, -4), BackgroundTransparency = 1 })
+		texte(z, { Name = "Mot", Size = U(1, -66, 0, 18), TextSize = 10.5, TextXAlignment = G, TextTruncate = Enum.TextTruncate.AtEnd, Text = T(s.nom) })
+		local val = texte(z, { Name = "Valeur", AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = O(26, 18), FontFace = Style.Titre, TextSize = 16, TextXAlignment = D })
+		local plus = texte(z, { Name = "Ecart", AnchorPoint = Vector2.new(1, 0), Position = U(1, -28, 0, 0), Size = O(36, 18), FontFace = Style.Gras, TextSize = 10.5, TextXAlignment = D })
+		local rail = cadre(z, { Name = "Rail", Position = O(0, 20), Size = U(1, 0, 0, 7), BackgroundColor3 = Style.Nuit })
+		Style.arrondir(rail, "rond")
+		local plein = cadre(rail, { Name = "Plein", Size = UDim2.fromScale(0.7, 1), BackgroundColor3 = Style.Blanc })
+		Style.arrondir(plein, "rond")
+		local ecart = cadre(rail, { Name = "Delta", Size = UDim2.fromScale(0, 1), BackgroundColor3 = Style.Vif })
+		Style.arrondir(ecart, "rond")
+		cadre(rail, { Name = "Moyenne", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(BASE / 100, 0.5), Size = U(0, 2, 1, 6), BackgroundColor3 = Style.Gris, ZIndex = 3 })
+		barres[s.id] = { val = val, plus = plus, plein = plein, ecart = ecart, n = nil }
+	end
+	local function valeur(pts)
+		return math.clamp(BASE + pts * POINT, 30, 99)
+	end
+	local RANG = { Poste = 1, Maillot = 3, Chaussettes = 3, Corps = 4 }
+	local function jauger()
+		local compte = {} -- la première fois, seules les questions déjà vues comptent
+		for r, v in choix do
+			compte[r] = if P.premier and (RANG[r] or 2) > P.etape then nil else v
+		end
+		for _, s in Profil.Stats do
+			local x, pts = barres[s.id], Profil.somme(compte, s.id)
+			if x.n == pts then
+				continue
+			end
+			local bouge = x.n ~= nil
+			x.n = pts
+			local v = valeur(pts)
+			local couleur = if pts > 0 then Style.Vif elseif pts < 0 then Style.Rouge else Style.Gris
+			x.val.Text, x.plus.Text, x.plus.TextColor3 = tostring(v), if pts > 0 then "+" .. pts elseif pts < 0 then "−" .. -pts else "", couleur
+			local bas, haut = math.min(v, BASE) / 100, math.max(v, BASE) / 100
+			local d = if bouge then 0.35 else 0
+			x.ecart.BackgroundColor3 = couleur
+			Style.animer(x.plein, d, { Size = UDim2.fromScale(bas, 1) })
+			Style.animer(x.ecart, d, { Position = UDim2.fromScale(bas, 0), Size = UDim2.fromScale(haut - bas, 1) })
+			if bouge then
+				x.val.TextColor3 = couleur
+				Style.animer(x.val, 0.9, { TextColor3 = Style.Blanc })
+			end
+		end
+	end
+
+	------------------------------------------------ ce qu'on voit
+	local courseFin, vit, phase = 0, 0, 0
+	local serre = 0 -- 0 : tout le corps, 1 : maillot, 2 : jambes
+	local vise, recul = V(0, 2.95, 0), 15.2
+	local function dessiner()
+		local c = Clubs.parId[choix.Club]
+		if c then
+			Style.mettreBlason(blason, c.id)
+			end
+		haloDegrade.Color = ColorSequence.new(if c then c.c1:Lerp(Style.Nuit, 0.25) else Style.Acier) -- le nom reste lisible, même en maillot blanc
+		blason.Visible = c ~= nil
+		nom.Text = Style.majuscules(moi.DisplayName)
+		role.Text = T(Profil.parId.Poste[choix.Poste].nom) .. " · " .. T(Profil.parId.Corps[choix.Corps].nom)
+		for _, x in cartes do
+			local ici = choix[x.rayon] == x.id
+			x.bord.Enabled, x.b.BackgroundColor3 = ici, if ici then Style.Acier else Style.Bleu
+		end
+		for i, x in pas do
+			x.t.BackgroundColor3, x.m.TextColor3 = if i == P.etape then Style.Vif elseif i < P.etape or not P.premier then Style.Blanc else Style.Acier, if i == P.etape then Style.Blanc else Style.Gris
+			zones[i].Visible = i == P.etape
+		end
+		titre.Text = T(ETAPES[P.etape][2])
+		avant.Visible = P.etape > 1 or not P.premier
+		apresMot.Text = T(if P.etape == 4 then (if P.premier then "ENTRER SUR LE TERRAIN" else "ENREGISTRER") else "SUIVANT")
+		apres.BackgroundColor3 = if P.etape == 2 and not c then Style.Gris else Style.Vif
+		jauger()
+	end
+	local function tenue()
+		local club = Clubs.parId[choix.Club] or Clubs.Tous[1]
+		return Profil.tenue(choix, { kit = club.id, tete = moi.UserId % Corps.Tetes, crampon = moi:GetAttribute("Crampons") or "Origine" })
+	end
+	local function habiller()
+		if not Corps.pret() then
+			return
+		end
+		local t = tenue()
+		local k = table.concat({ t.kit, t.crampon, choix.Corps, t.maillot, t.chaussettes }, " ")
+		if k == cle then
+			return
+		end
+		cle = k
+		if mannequin then
+			mannequin:Destroy()
+		end
+		mannequin = Corps.mannequin(t)
+		mannequin.Parent = scene
+		for _, x in corps do
+			if x.m then
+				x.m:Destroy()
+			end
+			local u = tenue()
+			u.haut, u.large = x.x.haut, x.x.large
+			x.m = Corps.mannequin(u)
+			Corps.poser(x.m, Allure.pose(0, 1, 0, 0, 1, 0), CFrame.Angles(0, 0.3, 0))
+			x.m.Parent = x.v
+		end
+	end
+	function choisir(rayon, id)
+		choix[rayon], touche[rayon] = id, true
+		serre = if rayon == "Maillot" then 1 elseif rayon == "Chaussettes" then 2 else 0
+		if rayon == "Club" then
+			montrerLigue()
+		end
+		if serre == 0 then
+			courseFin = os.clock() + 2.4 -- il part en courant : on voit le corps bouger
+		end
+		dessiner()
+		habiller()
+	end
+	local function aller(n)
+		P.etape = n
+		serre = 0
+		dessiner()
+	end
+	function P.reculer() -- rend faux s'il n'y a plus d'étape avant
+		if P.etape > 1 then
+			aller(P.etape - 1)
+			return true
+		end
+		return false
+	end
+	clic(avant, function()
+		if not P.reculer() then
+			finir(nil)
+		end
+	end)
+	for i, x in pas do
+		clic(x.b, function()
+			if i <= P.etape or not P.premier then
+				aller(i)
+			end
+		end)
+	end
+	clic(apres, function()
+		if P.etape == 2 and not Clubs.parId[choix.Club] then
+			return
+		end
+		if P.etape < 4 then
+			aller(P.etape + 1)
+		else
+			finir(table.clone(choix))
+		end
+	end, "Valider")
+	-- Ouvre la création ; `p` : le joueur déjà enregistré, nil la première fois
+	function P.ouvrir(p, club)
+		P.premier = p == nil
+		choix = table.clone(p or Profil.Defaut)
+		if not Clubs.parId[choix.Club] then
+			choix.Club = if Clubs.parId[club or ""] then club else ""
+		end
+		ligueVue = if Clubs.parId[choix.Club] then Clubs.parId[choix.Club].ligue else Clubs.Ligues[1]
+		montrerLigue()
+		habiller()
+		aller(1)
+	end
+	function P.image(t, dt) -- à chaque image, quand la page est ouverte
+		habiller()
+		if not mannequin then
+			return
+		end
+		vit += ((if t < courseFin then 19 else 0) - vit) * math.min(1, dt * 5)
+		if vit < 0.05 then
+			vit = 0
+		end
+		local taille = Profil.parId.Corps[choix.Corps].haut
+		phase += dt * vit / taille / Allure.foulee(vit / taille, 1)
+		local tourne = if serre == 1 then 0.25 + math.sin(t * 0.9) * 0.9 elseif serre == 2 then 0.5 + math.sin(t * 0.8) * 0.5 else 0.45 + math.sin(t * 0.5) * 0.35 + vit / 19 * 0.55
+		Corps.poser(mannequin, Allure.pose(vit / taille, 1, 0, phase, t, 0), CFrame.Angles(0, tourne, 0))
+		local k = math.min(1, dt * 6)
+		vise = vise:Lerp(if serre == 1 then V(0, 4.1, 0) elseif serre == 2 then V(0, 1.35, 0) else V(0, 3.05, 0), k)
+		recul += ((if serre == 1 then 8.4 elseif serre == 2 then 7.4 else 15.6) - recul) * k
+		oeil.CFrame = CFrame.lookAt(vise + V(0, recul * 0.05, -recul), vise)
+	end
+	T.quand(function()
+		dessiner()
+		montrerLigue()
+	end)
+	P.choix = function()
+		return choix
+	end
+	dessiner()
+	return P
+end
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="280">
           <Properties>
             <string name="Name">PageReglages</string>
             <string name="Source"><![CDATA[-- Page RÉGLAGES : langue, touches de la manette et du clavier, sons, image.
@@ -14978,7 +15860,7 @@ end
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="279">
+        <Item class="ModuleScript" referent="281">
           <Properties>
             <string name="Name">Pluie</string>
             <string name="Source"><![CDATA[-- La pluie : gouttes autour de la caméra, éclaboussures au sol, bruit de fond. Tout se passe sur le téléphone.
@@ -15043,7 +15925,7 @@ return Pluie
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="280">
+        <Item class="LocalScript" referent="282">
           <Properties>
             <string name="Name">Principal</string>
             <string name="Source"><![CDATA[-- Le téléphone du joueur : déplacements, tirs visés, caméra, sons, annonces.
@@ -15056,6 +15938,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Actions = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Actions"))
 local Dribbles = require(Shared:WaitForChild("Dribbles"))
 local Config = require(Shared:WaitForChild("Config"))
+local Profil = require(Shared:WaitForChild("Profil"))
 local T = require(Shared:WaitForChild("Textes"))
 local moi = Players.LocalPlayer
 local Jeu, Action = ReplicatedStorage:WaitForChild("Jeu"), ReplicatedStorage:WaitForChild("Action")
@@ -15310,7 +16193,7 @@ local function plonger(nom)
 	local d = demande()
 	local droite = math.sign(cam.CFrame.RightVector.X + 0.001) -- vue du gardien
 	local x = if nom == "PlongeonD" then droite elseif nom == "PlongeonG" then -droite elseif math.abs(d.X) > 0.25 then math.sign(d.X) else math.sign(Ballon.p.X - r.CFrame.Position.X + 0.01)
-	ruee = { dir = V(x, 0, 0), v = Config.Plongeon.vitesse, fin = os.clock() + 0.34 }
+	ruee = { dir = V(x, 0, 0), v = Config.Plongeon.vitesse * Profil.saut(moi), fin = os.clock() + 0.34 }
 	sol = os.clock() + Config.Plongeon.duree + 0.3
 	geste("Plongeon", if r.CFrame.RightVector.X * x >= 0 then 1 else -1)
 	Action:FireServer("Plongeon", { d = V(x, 0, 0), h = nom == "Detente" or Ballon.p.Y > 5 })
@@ -15898,7 +16781,7 @@ function habillerTribunes()
 		end
 	end
 end
--- Allège l'image quand le téléphone peine, et ne dessine pas ce qui est trop loin pour être vu
+-- Allège l'image quand le téléphone peine (30 images par seconde en économie d'énergie, c'est normal), et ne dessine pas ce qui est trop loin pour être vu
 local lent, moyenne, dernierTri, qualiteVue = 0, 60, 0, "Auto"
 local reglages = setmetatable({}, { __mode = "k" })
 local function alleger(t, dt)
@@ -15907,7 +16790,7 @@ local function alleger(t, dt)
 		return
 	end
 	dernierTri = t
-	lent = if moyenne < 33 then lent + 0.5 else math.max(0, lent - 0.25)
+	lent = if moyenne < 26 then lent + 0.5 else math.max(0, lent - 0.25)
 	local q = Reglages.v.qualite
 	local voulu = if q == "Belle" then 0 elseif q == "Legere" then 2 elseif qualiteVue ~= q then 0 elseif lent > 4 then math.min(2, niveau + 1) else niveau
 	qualiteVue = q
@@ -16316,7 +17199,7 @@ RunService:BindToRenderStep("Courir", Enum.RenderPriority.Input.Value + 1, funct
 		end
 		local v = (if veut then Config.Vitesse.course else Config.Vitesse.marche) * (if siffle() then 1.06 + physique * 0.02 else 1 + Config.talent(moi, "Vitesse")) * (if jaiLaBalle() then Config.Vitesse.balle else 1) * (if charge then 0.72 else 1) * (if contient then 0.6 else 1)
 		local but = d * v
-		elan += (but - elan) * math.min(1, dt * (if d.Magnitude < 0.05 then 6.5 else 4.6))
+		elan += (but - elan) * math.min(1, dt * (if d.Magnitude < 0.05 then 6.5 else 4.6 * (if siffle() then 1 else Profil.elan(moi))))
 		if elan.Magnitude < 0.6 and d.Magnitude < 0.05 then
 			elan = Vector3.zero
 		end
@@ -16599,6 +17482,7 @@ end
 moi:GetAttributeChangedSignal("Place"):Connect(suivrePlace)
 moi:GetAttributeChangedSignal("Siffle"):Connect(suivrePlace)
 moi:GetAttributeChangedSignal("Club"):Connect(Menu.fini)
+moi:GetAttributeChangedSignal("Profil"):Connect(Menu.profil)
 local function retrouverVue() -- la caméra choisie la dernière fois
 	local n = moi:GetAttribute("Vue")
 	if type(n) == "number" and n ~= Camera.mode then
@@ -16616,13 +17500,14 @@ end
 moi:GetAttributeChangedSignal("Reglages"):Connect(retrouverReglages)
 retrouverReglages()
 Menu.fini()
+Menu.profil()
 suivrePlace()
 moi:SetAttribute("InterfacePrete", true)
 Action:FireServer("Carriere", "Voir")
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="281">
+        <Item class="ModuleScript" referent="283">
           <Properties>
             <string name="Name">Ralenti</string>
             <string name="Source"><![CDATA[-- Le ralenti des buts : les cinq dernières secondes, rejouées avec des doubles des joueurs.
@@ -16811,7 +17696,7 @@ return Ralenti
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="282">
+        <Item class="ModuleScript" referent="284">
           <Properties>
             <string name="Name">Rapport</string>
             <string name="Source"><![CDATA[-- Le rapport de l'observateur : la note, les quatre critères, et chaque décision comparée à la bonne.
@@ -16910,7 +17795,7 @@ return R
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="283">
+        <Item class="ModuleScript" referent="285">
           <Properties>
             <string name="Name">Reglages</string>
             <string name="Source"><![CDATA[-- Les réglages du joueur : langue, touches, sons, image. Gardés avec sa partie.
@@ -17119,7 +18004,7 @@ return R
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="284">
+        <Item class="ModuleScript" referent="286">
           <Properties>
             <string name="Name">Siffler</string>
             <string name="Source"><![CDATA[-- L'arbitre au travail : ses boutons, ce qu'il a vu, sa décision, la vidéo, le temps additionnel, son rapport.
@@ -17605,7 +18490,7 @@ return P
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="285">
+        <Item class="ModuleScript" referent="287">
           <Properties>
             <string name="Name">Style</string>
             <string name="Source"><![CDATA[-- Identité visuelle : habillage d'une chaîne sportive. Noir encre, blanc, un seul vert ; lettres hautes, angles nets.
@@ -17757,7 +18642,7 @@ return Style
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="286">
+        <Item class="ModuleScript" referent="288">
           <Properties>
             <string name="Name">Tribunes</string>
             <string name="Source"><![CDATA[-- Construit le stade choisi sur le téléphone du joueur : tribunes, toit, ville autour, ciel et lumière.
@@ -18417,7 +19302,7 @@ return Tribunes
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="287">
+  <Item class="Workspace" referent="289">
     <Properties>
       <string name="Name">Workspace</string>
       <Vector3 name="GlobalWind">
@@ -18428,7 +19313,7 @@ return Tribunes
       <bool name="NeedsPivotMigration">false</bool>
       <bool name="StreamingEnabled">false</bool>
     </Properties>
-    <Item class="Terrain" referent="288">
+    <Item class="Terrain" referent="290">
       <Properties>
         <string name="Name">Terrain</string>
         <bool name="Decoration">false</bool>

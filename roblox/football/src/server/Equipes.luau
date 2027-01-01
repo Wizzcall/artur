@@ -6,6 +6,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local Images = require(Shared:WaitForChild("Images"))
 local Corps = require(Shared:WaitForChild("Corps"))
 local Clubs = require(Shared:WaitForChild("Clubs"))
+local Profil = require(Shared:WaitForChild("Profil"))
 local Equipes = {}
 local rgb = Color3.fromRGB
 
@@ -265,13 +266,14 @@ function Equipes.habiller(p, club, tenues)
 	if Corps.pret() then
 		local kit, couleur = if p.poste == 1 then tenues.gardien else tenues.kit, if p.poste == 1 then Clubs.Gardiens[tenues.gardien] else tenues.c1
 		local clair = couleur.R * 0.3 + couleur.G * 0.59 + couleur.B * 0.11 > 0.56
-		if Corps.vetir(perso, {
+		local sien = p.joueur and Profil.lire(p.joueur:GetAttribute("Profil")) or if p.joueur then Profil.Defaut else Profil.robot(p.id, p.poste)
+		if Corps.vetir(perso, Profil.tenue(sien, {
 			kit = kit,
 			tete = if p.joueur then p.joueur.UserId % Corps.Tetes else (p.id * 3 + p.id // 6) % Corps.Tetes,
 			crampon = if p.joueur then Config.article("Crampons", p.joueur:GetAttribute("Crampons")).id else PAIRES[p.id % #PAIRES + 1],
 			numero = Config.Postes[p.poste].numero,
 			encre = if clair then "n" else "b",
-		}) then
+		})) then
 			return marquer(p, perso)
 		end
 	end

@@ -1,4 +1,4 @@
--- Mesures des modèles 3D (généré) : c, t : centre et taille à l'import ; f, e : centre et échelle de la silhouette finale ; r : partie du corps
+-- Mesures des modèles 3D (généré) : c, t : centre et taille à l'import ; f, e : centre et échelle de la silhouette finale ; r : partie du corps ; plus : vient du second import (Images.Tenues)
 return {
 	pieces = {
 		ChaussetteLeft = { c = Vector3.new(-0.5089, 0.8502, 0.002), t = Vector3.new(0.4456, 1.372, 0.7036), f = Vector3.new(-0.4835, 0.8992, 0.002), e = Vector3.new(0.95, 1.0812, 0.96), r = "LeftLowerLeg" },
@@ -30,6 +30,14 @@ return {
 		Cheveux3 = { c = Vector3.new(-0.0004, 5.7196, -0.1625), t = Vector3.new(0.5645, 0.5308, 0.6552), f = Vector3.new(-0.0004, 5.933, -0.1544), e = Vector3.new(0.95, 0.95, 0.95), r = "Head" },
 		Tete4 = { c = Vector3.new(0, 5.4046, -0.2048), t = Vector3.new(0.7052, 1.0969, 0.7597), f = Vector3.new(0, 5.6337, -0.1946), e = Vector3.new(0.95, 0.95, 0.95), r = "Head" },
 		Cheveux4 = { c = Vector3.new(0.0001, 5.765, -0.1962), t = Vector3.new(0.582, 0.6562, 0.7366), f = Vector3.new(0.0001, 5.9761, -0.1864), e = Vector3.new(0.95, 0.95, 0.95), r = "Head" },
+		ChaussetteBasseLeft = { c = Vector3.new(-0.5166, 0.4321, -0.0389), t = Vector3.new(0.2996, 0.5358, 0.6217), f = Vector3.new(-0.4908, 0.4471, -0.0373), e = Vector3.new(0.95, 1.0812, 0.96), r = "LeftLowerLeg", plus = true },
+		ChaussetteMiLeft = { c = Vector3.new(-0.5056, 0.6471, -0.0012), t = Vector3.new(0.467, 0.9658, 0.6972), f = Vector3.new(-0.4804, 0.6796, -0.001), e = Vector3.new(0.95, 1.0812, 0.96), r = "LeftLowerLeg", plus = true },
+		TibiaLeft = { c = Vector3.new(-0.509, 0.8495, -0.0058), t = Vector3.new(0.382, 1.3815, 0.6554), f = Vector3.new(-0.4836, 0.8985, -0.0055), e = Vector3.new(0.95, 1.0812, 0.96), r = "LeftLowerLeg", plus = true },
+		ChaussetteBasseRight = { c = Vector3.new(0.5176, 0.4321, -0.0389), t = Vector3.new(0.3015, 0.5358, 0.6217), f = Vector3.new(0.4917, 0.4472, -0.0373), e = Vector3.new(0.95, 1.0812, 0.96), r = "RightLowerLeg", plus = true },
+		ChaussetteMiRight = { c = Vector3.new(0.5062, 0.6471, -0.0011), t = Vector3.new(0.4676, 0.9658, 0.6973), f = Vector3.new(0.4808, 0.6796, -0.001), e = Vector3.new(0.95, 1.0812, 0.96), r = "RightLowerLeg", plus = true },
+		TibiaRight = { c = Vector3.new(0.5094, 0.8495, -0.0058), t = Vector3.new(0.3827, 1.3815, 0.6554), f = Vector3.new(0.4839, 0.8985, -0.0055), e = Vector3.new(0.95, 1.0812, 0.96), r = "RightLowerLeg", plus = true },
+		MaillotRentre = { c = Vector3.new(0, 4.2633, -0.0975), t = Vector3.new(1.541, 1.7867, 0.8768), f = Vector3.new(0, 4.5059, -0.0912), e = Vector3.new(0.915, 1, 0.985), r = "UpperTorso", plus = true },
+		Nuque = { c = Vector3.new(0, 5.28, -0.1), t = Vector3.new(0.424, 0.6, 0.4), f = Vector3.new(0, 5.5154, -0.095), e = Vector3.new(0.95, 0.95, 0.95), r = "Head", plus = true },
 		RepereO = { c = Vector3.new(0, 0, 0), t = Vector3.new(0.2, 0.2, 0.2), f = Vector3.new(0, 0, 0), e = Vector3.new(1, 1, 1), r = "" },
 		RepereX = { c = Vector3.new(12, 0, 0), t = Vector3.new(0.2, 0.2, 0.2), f = Vector3.new(12, 0, 0), e = Vector3.new(1, 1, 1), r = "" },
 		RepereY = { c = Vector3.new(0, 12, 0), t = Vector3.new(0.2, 0.2, 0.2), f = Vector3.new(0, 12, 0), e = Vector3.new(1, 1, 1), r = "" },

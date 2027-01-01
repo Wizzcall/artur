@@ -8,6 +8,7 @@ local Corps = require(Shared:WaitForChild("Corps"))
 local Dribbles = require(Shared:WaitForChild("Dribbles"))
 local Gestes = require(script.Parent:WaitForChild("Gestes"))
 local Images = require(Shared:WaitForChild("Images"))
+local Profil = require(Shared:WaitForChild("Profil"))
 local T = require(Shared:WaitForChild("Textes"))
 local Style = require(script.Parent:WaitForChild("Style"))
 local Reglages = require(script.Parent:WaitForChild("Reglages"))
@@ -111,6 +112,9 @@ function Menu.stades()
 	return false
 end
 function Menu.aller(nom)
+	if Menu.creation then
+		nom = "JOUEUR" -- on finit d'abord son joueur
+	end
 	actuelle = nom
 	for n, p in pages do
 		p.Visible = n == nom
@@ -177,9 +181,16 @@ local function montrerClub()
 	ficheNom.Text, ficheLigue.Text = clubVu.nom, T(clubVu.ligue.nom)
 	haloDegrade.Color = ColorSequence.new(clubVu.c1)
 	tenue.kit, tenue.crampon = clubVu.id, moi:GetAttribute("Crampons") or "Origine"
+	Profil.tenue(Profil.lire(moi:GetAttribute("Profil")) or Profil.Defaut, tenue)
+	local forme = tenue.haut .. " " .. tenue.large .. tenue.maillot .. tenue.chaussettes
+	if mannequin and mannequin:GetAttribute("Forme") ~= forme then -- il a changé de corpulence ou de tenue
+		mannequin:Destroy()
+		mannequin = nil
+	end
 	if not mannequin then
 		mannequin = Corps.mannequin(tenue)
 		if mannequin then
+			mannequin:SetAttribute("Forme", forme)
 			mannequin.Parent = scene
 		end
 	else
@@ -782,6 +793,16 @@ do
 	clic(jouer, function()
 		Menu.aller("MATCH")
 	end)
+	-- Mon joueur : ce qu'on a créé en arrivant, modifiable à tout moment
+	local mj = creer("TextButton", { Name = "MonJoueur", AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = O(236, 54), BackgroundColor3 = Style.Bleu, BackgroundTransparency = 0.12, BorderSizePixel = 0, Text = "" }, page)
+	Style.arrondir(mj)
+	A.posteIcone = Style.icone(mj, "Tir", { Position = U(0, 27, 0.5, 0), Size = O(28, 28), ImageColor3 = Style.Vif })
+	texte(mj, { Name = "Mot", Position = O(52, 6), Size = U(1, -80, 0, 24), FontFace = Style.Titre, TextSize = 18, TextXAlignment = G, Text = T("MON JOUEUR") })
+	A.joueur = texte(mj, { Name = "Resume", Position = O(52, 29), Size = U(1, -80, 0, 16), TextSize = 10.5, TextColor3 = Style.Gris, TextXAlignment = G, TextTruncate = Enum.TextTruncate.AtEnd })
+	texte(mj, { Name = "Fleche", AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = U(0, 30, 1, 0), FontFace = Style.Titre, TextSize = 24, Text = "›" })
+	clic(mj, function()
+		Menu.creer()
+	end)
 	local function carte(nom, y, x, l, h, icone, titre)
 		local b = creer("TextButton", { Name = nom, Position = O(x, y), Size = O(l, h), BackgroundColor3 = Style.Bleu, BackgroundTransparency = 0.12, BorderSizePixel = 0, Text = "" }, col)
 		Style.arrondir(b)
@@ -815,10 +836,20 @@ do
 		end)
 	end
 end
+local function page_MonJoueur(j)
+	pages["ACCUEIL"].MonJoueur.Visible = j ~= nil
+	if j then
+		local poste = Profil.parId.Poste[j.Poste]
+		Style.changerIcone(A.posteIcone, poste.icone)
+		A.joueur.Text = T(poste.nom) .. " · " .. T(Profil.parId.Corps[j.Corps].nom)
+	end
+end
 local function accueil()
 	Style.mettreBlason(A.blason, clubVu.id)
 	A.club.Text = clubVu.nom
 	A.infos.Text = Style.majuscules(moi.DisplayName) .. "   ·   " .. T(clubVu.ligue.nom) .. "   ·   " .. T("FORCE") .. " " .. Carriere.force(clubVu.id)
+	local moiMeme = Profil.lire(moi:GetAttribute("Profil"))
+	page_MonJoueur(moiMeme)
 	local c = carriere.c
 	local p = c and Carriere.prochain(c)
 	A.adv.Visible = p ~= nil and p.adv ~= nil
@@ -990,6 +1021,48 @@ function Menu.match()
 	quitter.Visible = mien > 0
 	poserPlaces()
 end
+------------------------------------------------ CRÉE TON JOUEUR : la première chose qu'on voit, une seule fois
+pages["JOUEUR"] = cadre(pageDe, { Name = "JOUEUR", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false })
+onglets["JOUEUR"] = { t = creer("TextLabel", { Visible = false }, nil), s = cadre(nil, { Visible = false }) }
+local titreJoueur = texte(toile, { Name = "TitreJoueur", Position = O(240, 0), Size = O(400, 46), FontFace = Style.Titre, TextSize = 21, TextXAlignment = G, Visible = false, Text = T("CRÉE TON JOUEUR") })
+local function seule(oui) -- pendant la création, rien d'autre à toucher en haut
+	Menu.creation = oui
+	titreJoueur.Visible, bourse.Visible = oui, not oui
+	for _, b in toile:GetChildren() do
+		if string.find(b.Name, "^Onglet") and b.Name ~= "OngletACCUEIL" then
+			b.Visible = not oui
+		end
+	end
+end
+local PJ = require(script.Parent:WaitForChild("PageJoueur"))(pages["JOUEUR"], vue3D, function(p)
+	if p then
+		Action:FireServer("Profil", p)
+		moi:SetAttribute("Profil", Profil.ecrire(p)) -- tout de suite à l'écran ; le serveur confirme
+		posteVu = Profil.parId.Poste[p.Poste].places[1]
+		Menu.avis(T("Ton joueur est prêt !"), Style.Vif)
+	end
+	seule(false)
+	Menu.aller("ACCUEIL")
+end)
+Menu.pageJoueur = PJ
+function Menu.creer()
+	PJ.ouvrir(Profil.lire(moi:GetAttribute("Profil")), moi:GetAttribute("Club"))
+	seule(true)
+	Menu.aller("JOUEUR")
+end
+function Menu.profil() -- la sauvegarde est lue : nouveau joueur, on lui pose les questions
+	local s = moi:GetAttribute("Profil")
+	local p = Profil.lire(s)
+	if p then
+		if not Menu.profilVu then
+			posteVu = Profil.parId.Poste[p.Poste].places[1]
+		end
+		Menu.profilVu = true
+		montrerClub()
+	elseif s == "" and not Menu.creation then
+		Menu.creer()
+	end
+end
 function Menu.fini() -- profil arrivé : retrouve le club habituel
 	local c = Clubs.parId[moi:GetAttribute("Club")]
 	if c then
@@ -999,13 +1072,18 @@ function Menu.fini() -- profil arrivé : retrouve le club habituel
 		montrerClub()
 	end
 end
+local derniereImage = 0
 function Menu.image(t) -- les modèles 3D tournent doucement
 	fond.Visible = Menu.vuePoste() == nil and not Menu.stades() and actuelle ~= "ACCUEIL" -- le stade en clair derrière les postes
 	ombre.Visible = actuelle == "ACCUEIL"
 	if not Menu.ouvert then
 		return
 	end
-	if actuelle == "MATCH" then
+	local dt = math.clamp(t - derniereImage, 0, 0.1)
+	derniereImage = t
+	if actuelle == "JOUEUR" then
+		PJ.image(t, dt)
+	elseif actuelle == "MATCH" then
 		if not mannequin and Corps.pret() then
 			montrerClub()
 		end
@@ -1047,10 +1125,21 @@ end)
 -- À la manette : L1 et R1 changent de page, B revient en arrière
 local ORDRE = { "ACCUEIL", "MATCH", "CARRIÈRE", "STADES", "ENTRAÎNEMENT", "BOUTIQUE", "DÉFIS", "PROGRESSER", "AIDE", "RÉGLAGES" }
 function Menu.tourner(s)
+	if Menu.creation then
+		return
+	end
 	Style.jouer("Onglet", 0.5)
 	Menu.aller(ORDRE[(table.find(ORDRE, actuelle) - 1 + s) % #ORDRE + 1])
 end
 function Menu.reculer()
+	if Menu.creation then
+		if not PJ.reculer() and not PJ.premier then
+			seule(false)
+			Menu.aller("ACCUEIL")
+		end
+		Style.jouer("Clic", 0.4)
+		return
+	end
 	if actuelle == "MATCH" and compo.Visible then
 		etape(1)
 	elseif actuelle == "CARRIÈRE" and metier then
@@ -1065,7 +1154,7 @@ function Menu.reculer()
 	Style.jouer("Clic", 0.4)
 end
 function Menu.page()
-	return pages[actuelle], if actuelle == "MATCH" and choix.Visible then "Go" else "Jouer"
+	return pages[actuelle], if actuelle == "JOUEUR" then "Suivant" elseif actuelle == "MATCH" and choix.Visible then "Go" else "Jouer"
 end
 Menu.aller("ACCUEIL")
 function Menu.ouvrir(oui)

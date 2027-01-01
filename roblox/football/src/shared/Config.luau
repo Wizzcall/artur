@@ -1,4 +1,5 @@
 -- Réglages du jeu de football. Le terrain est centré en (0, 0, 0), les buts sont en Z = ± DemiLongueur.
+local Profil = require(script.Parent:WaitForChild("Profil"))
 local Config = {}
 Config.Nom = "NOVA FOOTBALL"
 -- Taille réelle : un joueur fait 5,8 studs, le terrain 105 m sur 68 m
@@ -81,7 +82,7 @@ function Config.talent(joueur, id)
 	for _, t in Config.Talents do
 		if t.id == id and joueur then
 			local a = Config.article("Crampons", joueur:GetAttribute("Crampons"))
-			return ((joueur:GetAttribute("T" .. id) or 0) + (a.bonus[id] or 0)) * t.effet
+			return ((joueur:GetAttribute("T" .. id) or 0) + (a.bonus[id] or 0) + Profil.points(joueur, id) * (if id == "Vitesse" then 1.5 else 1)) * t.effet
 		end
 	end
 	return 0

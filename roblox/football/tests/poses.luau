@@ -2,7 +2,8 @@
 local fs, luau, serde, process = require("@lune/fs"), require("@lune/luau"), require("@lune/serde"), require("@lune/process")
 local roblox = require("@lune/roblox") :: any
 local CF, V = roblox.CFrame, roblox.Vector3
-local G = luau.load(luau.compile(fs.readFile("src/client/Gestes.luau")), { environment = { Vector3 = V, CFrame = CF } })()
+local Allure = { pose = function() return { haut = 0 } end, foulee = function() return 1 end }
+local G = luau.load(luau.compile(fs.readFile("src/client/Gestes.luau")), { environment = { Vector3 = V, CFrame = CF, script = { Parent = { WaitForChild = function() end } }, require = function() return Allure end } })()
 local OS = { { "Bassin", nil, "Root", { 0, -1, 0 }, { 0, -0.2, 0 }, { 2, 0.4, 1 } }, { "Torse", "Bassin", "Waist", { 0, 0.2, 0 }, { 0, -0.8, 0 }, { 2, 1.6, 1 } }, { "Tete", "Torse", "Neck", { 0, 0.8, 0 }, { 0, -0.6, 0 }, { 1.15, 1.2, 1.15 } },
 	{ "CD", "Bassin", "RightHip", { 0.5, -0.2, 0 }, { 0, 0.42, 0 }, { 0.95, 1.2, 1 } }, { "JD", "CD", "RightKnee", { 0, -0.4, 0 }, { 0, 0.38, 0 }, { 0.9, 1.2, 0.95 } }, { "PD", "JD", "RightAnkle", { 0, -0.55, 0 }, { 0, 0.1, 0 }, { 1, 0.3, 1.2 } },
 	{ "CG", "Bassin", "LeftHip", { -0.5, -0.2, 0 }, { 0, 0.42, 0 }, { 0.95, 1.2, 1 } }, { "JG", "CG", "LeftKnee", { 0, -0.4, 0 }, { 0, 0.38, 0 }, { 0.9, 1.2, 0.95 } }, { "PG", "JG", "LeftAnkle", { 0, -0.55, 0 }, { 0, 0.1, 0 }, { 1, 0.3, 1.2 } },

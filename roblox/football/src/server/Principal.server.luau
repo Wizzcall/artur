@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Balle = require(Shared:WaitForChild("Balle"))
+local Profil = require(Shared:WaitForChild("Profil"))
 local Equipes = require(script.Parent:WaitForChild("Equipes"))
 local Actions = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Actions"))
 local Dribbles = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Dribbles"))
@@ -202,7 +203,7 @@ function M.tirer(p, x, y, force, courbe, style)
 	end
 	local reprise = false
 	if b.o ~= p then -- reprise de volée ou tête
-		if b.o or M.tireur or dist(b.p, p.pos) > 5.5 or b.p.Y > Config.Controle.tete or M.t < (p.bloque or 0) then
+		if b.o or M.tireur or dist(b.p, p.pos) > 5.5 or b.p.Y > Config.Controle.tete * Profil.saut(p.joueur) or M.t < (p.bloque or 0) then
 			return false
 		end
 		if not t.libre or b.p.Y < (t.bas or 0) then
@@ -331,7 +332,7 @@ function M.plonger(p, sensX, haut)
 	end
 	p.plonge, p.vole = M.t + Config.Plongeon.recharge, M.t + Config.Plongeon.duree
 	local dir = V(sensX, 0, 0)
-	pousser(p, dir, Config.Plongeon.vitesse, 0.34)
+	pousser(p, dir, Config.Plongeon.vitesse * Profil.saut(p.joueur), 0.34)
 	p.sol = nil
 	p.apres = M.t + Config.Plongeon.duree
 	geste(p, "Plongeon", V(sensX, if haut then 1 else 0, 0))
@@ -412,7 +413,7 @@ function M.liberer(p)
 	if b.o == p then
 		return M.degager(p)
 	end
-	if M.phase ~= "Jeu" or b.o or M.t < (p.sol or 0) or dist(b.p, p.pos) > 5.8 or b.p.Y > Config.Controle.tete then
+	if M.phase ~= "Jeu" or b.o or M.t < (p.sol or 0) or dist(b.p, p.pos) > 5.8 or b.p.Y > Config.Controle.tete * Profil.saut(p.joueur) then
 		return
 	end
 	local c = p.pos + V(hasard(14), 0, M.sens(p.eq) * 80)
@@ -659,6 +660,10 @@ local function contacts(avant)
 			if gb then
 				local vole = M.t < (p.vole or 0)
 				rayon, haut = if vole then 5.4 else Config.Plongeon.debout, if vole then 9.8 else 8.6
+				if p.joueur then -- la détente du gardien : il couvre plus ou moins de but
+					local s = Profil.saut(p.joueur)
+					rayon, haut = rayon * (0.5 + s * 0.5), haut * s
+				end
 				if p.rate == M.numero then
 					continue
 				end
@@ -958,6 +963,7 @@ local function bouger(p, dt)
 	end
 	if p.fige or M.t < (p.sol or 0) or M.tireur == p or (p.apres and M.t < p.apres) then
 		h:Move(Vector3.zero, false)
+		p.lance = nil
 		return
 	end
 	local but = p.but or p.pos
@@ -967,23 +973,40 @@ local function bouger(p, dt)
 	end
 	local d = (but - p.pos) * plat
 	local e = if p.poste ~= 1 and b.o ~= p and p.pos then ecartement(p) else Vector3.zero
-	if d.Magnitude < (if p.poste == 1 then 0.7 else 1.6) then
+	-- Comme un vrai joueur : il lance sa course, ralentit avant d'arriver, et ne repart pas pour un pas
+	local vit = p.lance or Vector3.zero
+	local function aller(voulu, nerf)
+		vit += (voulu - vit) * math.min(1, dt * nerf)
+		p.lance = vit
+		local n = vit.Magnitude
+		h.WalkSpeed = math.floor(n * 4 + 0.5) / 4
+		h:Move(if n > 0.7 then vit / n else Vector3.zero, false)
+	end
+	local seuil = if p.poste == 1 then 0.7 else 1.6
+	if d.Magnitude < (if p.pose then seuil * 2.2 else seuil) then
+		p.pose = true
 		if e.Magnitude > 0.2 then
-			h.WalkSpeed = 6
-			h:Move(e.Unit, false)
+			aller(e.Unit * 6, 6)
 			return
 		end
-		h:Move(Vector3.zero, false)
+		aller(Vector3.zero, 8)
+		if vit.Magnitude > 2 then
+			return
+		end
 		local vers = (b.p - p.pos) * plat -- à l'arrêt, il regarde la balle
 		if vers.Magnitude > 3 and b.o ~= p then
 			r.CFrame = r.CFrame:Lerp(CFrame.lookAt(r.CFrame.Position, r.CFrame.Position + vers), math.min(1, dt * 8))
 		end
 		return
 	end
+	p.pose = false
 	local v = if p.sprint then Config.Vitesse.robot else Config.Vitesse.marche * 0.86
-	h.WalkSpeed = v * (M.force and M.force[p.eq] or 1) * (if b.o == p then Config.Vitesse.balle else 1) * (if d.Magnitude < 4 then 0.7 else 1)
+	v = v * (M.force and M.force[p.eq] or 1) * (if b.o == p then Config.Vitesse.balle else 1)
+	if p.sprint ~= true and d.Magnitude < 9 then
+		v = math.min(v, 4.5 + d.Magnitude * 1.3)
+	end
 	local cap = d.Unit + e * 2.2
-	h:Move(if cap.Magnitude > 0.1 then cap.Unit else d.Unit, false)
+	aller((if cap.Magnitude > 0.1 then cap.Unit else d.Unit) * v, if p.poste == 1 then 9 else 5.5)
 end
 local dernierTick, dernierEnvoi = os.clock(), 0
 RunService.Heartbeat:Connect(function()
@@ -1537,6 +1560,11 @@ Action.OnServerEvent:Connect(function(j, quoi, a, c)
 	elseif quoi == "Club" then
 		if type(a) == "string" and Clubs.parId[a] then
 			Donnees.club(j, a)
+		end
+	elseif quoi == "Profil" then
+		if os.clock() > (cadenceR[j] or 0) then
+			cadenceR[j] = os.clock() + 0.4
+			Donnees.profil(j, a)
 		end
 	elseif quoi == "Stade" then
 		if a == "" or type(a) == "string" and Stades.parId[a] then

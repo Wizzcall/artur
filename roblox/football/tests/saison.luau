@@ -13,6 +13,7 @@ uis.KeyboardEnabled, uis.TouchEnabled = false, true
 T.lancer(T.jeu:GetService("ServerScriptService").Server.Principal)
 local a = T.ajouter("Alice", 1)
 T.Players.LocalPlayer = a
+a:SetAttribute("Profil", "Buteur,Athletique,Sorti,Moyennes,") -- son joueur est déjà créé
 local avant = {}
 T.suivre = function()
 	local p = a:GetAttribute("Place")

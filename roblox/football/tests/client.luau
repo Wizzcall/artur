@@ -19,6 +19,7 @@ T.suivre = function()
 	if a:GetAttribute("Club") ~= avant.c then avant.c = a:GetAttribute("Club") T.signalDe(a, "attrClub"):Fire() end
 	if p ~= avant.p then avant.p = p T.signalDe(a, "attrPlace"):Fire() end
 	if a:GetAttribute("Reglages") ~= avant.r then avant.r = a:GetAttribute("Reglages") T.signalDe(a, "attrReglages"):Fire() end
+	if a:GetAttribute("Profil") ~= avant.f then avant.f = a:GetAttribute("Profil") T.signalDe(a, "attrProfil"):Fire() end
 	if a:GetAttribute("Stade") ~= avant.s then avant.s = a:GetAttribute("Stade") T.signalDe(a, "attrStade"):Fire() end
 	if ws:GetAttribute("StadeDuMatch") ~= avant.m then avant.m = ws:GetAttribute("StadeDuMatch") T.signalDe(ws, "attrStadeDuMatch"):Fire() end
 end
@@ -65,6 +66,43 @@ end
 local function vus(cle, cond) local n = 0 for _, r in T.recus do if r[2] == cle and (not cond or cond(r[3])) then n += 1 end end return n end
 
 verifier("menu ouvert à l'arrivée", menu.Enabled and not jeu.Match.Visible)
+verifier("nouveau joueur : on lui demande de créer son joueur", menu.Toile.Pages.JOUEUR.Visible and not menu.Toile.OngletMATCH.Visible and not menu.Toile.Bourse.Visible)
+do
+	local J, PR = menu.Toile.Pages.JOUEUR, T.require(T.jeu:GetService("ReplicatedStorage").Shared.Profil)
+	local C = J.Choix
+	local function val(s) return tonumber(J.Stats[s].Valeur.Text) end
+	menu.Toile.OngletACCUEIL.Activated:Fire()
+	verifier("impossible d'y échapper", J.Visible)
+	local v0 = val("Vitesse")
+	C.Zone1.Ailier.Activated:Fire() T.avancer(0.8) ecran("creer_1")
+	verifier("ailier : la vitesse affichée monte (" .. v0 .. " à " .. val("Vitesse") .. ")", val("Vitesse") > v0 and J.Stats.Vitesse.Ecart.Text ~= "")
+	C.Suivant.Activated:Fire() T.avancer(0.2)
+	C.Suivant.Activated:Fire() T.avancer(0.2)
+	verifier("pas d'équipe, pas de suite", C.Zone2.Visible)
+	C.Zone2.Ligues.ESP.Activated:Fire() C.Zone2.Clubs.Club2.Activated:Fire() T.avancer(0.3) ecran("creer_2")
+	C.Suivant.Activated:Fire() T.avancer(0.2)
+	local function pieces() local l = {} for _, x in J.Joueur.Scene.Mannequin:GetChildren() do l[x.Name] = x end return l end
+	C.Zone3.Maillot.Rentre.Activated:Fire() C.Zone3.Chaussettes.Basses.Activated:Fire() T.avancer(0.8) ecran("creer_3")
+	local l = pieces()
+	verifier("maillot rentré et chaussettes basses sur le joueur", l.MaillotRentre ~= nil and l.Maillot == nil and l.ChaussetteBasseLeft ~= nil and l.TibiaLeft ~= nil and l.ChaussetteLeft == nil)
+	C.Suivant.Activated:Fire() T.avancer(0.2)
+	local large = l.MaillotRentre.Size
+	C.Zone4.Costaud.Activated:Fire() T.avancer(0.4)
+	verifier("costaud : plus large, moins vif", (pieces().MaillotRentre.Size - large).Magnitude > 0.05 and val("Defense") > val("Acceleration") - 20)
+	C.Zone4.Vif.Activated:Fire() T.avancer(0.4) ecran("creer_4")
+	C.Suivant.Activated:Fire() T.avancer(0.5)
+	verifier("joueur enregistré", a:GetAttribute("Profil") == "Ailier,Vif,Rentre,Basses," .. a:GetAttribute("Club") and string.sub(a:GetAttribute("Club"), 1, 3) == "ESP")
+	verifier("il court plus vite, il démarre plus fort, il saute moins", PR.points(a, "Vitesse") == 4 and PR.elan(a) > 1.5 and PR.saut(a) < 1)
+	local RE = T.jeu:GetService("ReplicatedStorage").Action
+	local bon = a:GetAttribute("Profil")
+	T.avancer(1) RE:FireServer("Profil", { Poste = "Dieu", Corps = "Vif", Maillot = "Rentre", Chaussettes = "Basses", Club = "FR2SOR" })
+	T.avancer(1) RE:FireServer("Profil", { Poste = "Ailier", Corps = "Vif", Maillot = "Rentre", Chaussettes = "Basses", Club = "x" })
+	T.avancer(1) RE:FireServer("Profil", "Ailier")
+	verifier("triche refusée", a:GetAttribute("Profil") == bon)
+	menu.Toile.Pages.ACCUEIL.MonJoueur.Activated:Fire() T.avancer(0.2)
+	verifier("modifiable depuis l'accueil", J.Visible and C.Precedent.Visible)
+	C.Precedent.Activated:Fire() T.avancer(0.3)
+end
 verifier("accueil d'abord", menu.Toile.Pages.ACCUEIL.Visible and ws:FindFirstChild("Coulisses") ~= nil)
 ecran("menu_ACCUEIL")
 for _, o in { "ENTRAÎNEMENT", "PROGRESSER", "BOUTIQUE", "DÉFIS", "AIDE", "MATCH" } do
@@ -137,7 +175,7 @@ M.Compo:FindFirstChild("Terrain").Place11.Activated:Fire()
 M.Compo.Jouer.Activated:Fire()
 T.avancer(0.5)
 verifier("le match recommence avec mon club, contre la même ligue", ws:GetAttribute("Club1") == "FR2SOR" and string.sub(ws:GetAttribute("Club2"), 1, 3) == "FR2" and ws:GetAttribute("Phase") == "Presentation")
-local function complet(m) local t, n = m:FindFirstChild("Tenue"), 0 if not t then return false end for _, p in t:GetChildren() do if p:FindFirstChildOfClass("SurfaceAppearance") then n += 1 end end return n == 21 end
+local function complet(m) local t, n = m:FindFirstChild("Tenue"), 0 if not t then return false end for _, p in t:GetChildren() do if p:FindFirstChildOfClass("SurfaceAppearance") then n += 1 end end return n >= 22 end
 local tous = 0 for _, m in ws:GetChildren() do if m:GetAttribute("Num") and complet(m) then tous += 1 end end
 verifier("vingt-deux corps 3D complets (" .. tous .. ")", tous == 22)
 verifier("mes crampons aux pieds", a.Character.Tenue.CramponLeft:FindFirstChild(v.Jour[1].id) ~= nil)
